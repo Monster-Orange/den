@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import { writeRecord } from "../../../src/shared/agents/records.js";
 import {
   agentHubTokenDir,
   readAgentTokenProblems,
-} from "../../../src/shared/hub-agent-tokens.js";
+} from "../../../src/hub-link/hub-agent-tokens.js";
 import { configuredRemoveStoppedAfter } from "../../../src/shared/den-config.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
@@ -19,7 +19,7 @@ import {
   resumeAgent,
   startAgent,
   startFresh,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);

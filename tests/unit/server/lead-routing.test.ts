@@ -2,8 +2,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
-import { bellView, NotificationStore } from "../../../src/shared/notifications";
-import { Attention } from "../../../src/ui/server/attention";
+import {
+  bellView,
+  NotificationStore,
+} from "../../../src/notifications/notifications";
+import { Attention } from "../../../src/notifications/attention";
 import {
   LEAD_ROLES,
   leadAskText,
@@ -184,7 +187,11 @@ describe("issue 101: an agent's question goes to its lead", () => {
 describe("issue 101: the words", () => {
   it("bell.m.toLead is in en, es and ja", () => {
     const root = path.join(__dirname, "../../../src/ui/server/public");
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"])
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ])
       expect([f, fs.readFileSync(path.join(root, f), "utf8")]).toEqual([
         f,
         expect.stringMatching(
@@ -194,7 +201,7 @@ describe("issue 101: the words", () => {
   });
 
   it("ask_human says the question went to the lead, when it did", async () => {
-    const { callTool } = await import("../../../src/ui/mcp/tools.js");
+    const { callTool } = await import("../../../src/mcp/tools.js");
     const api = {
       baseUrl: "http://localhost:47003",
       async get(p: string) {

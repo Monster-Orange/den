@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { resolveAgentsDeps, stopAgent } from "../../../src/ui/cli/agent-ops.js";
+import { resolveAgentsDeps, stopAgent } from "../../../src/agents/agent-ops.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);

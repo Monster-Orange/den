@@ -3,12 +3,12 @@ import {
   feedPointerText,
   feedWord,
   parseAppFeeds,
-} from "../../../src/shared/agents/app-feeds";
+} from "../../../src/apps/app-feeds";
 import {
   EMBED_DEFAULTS,
   embedSettings,
   patchEmbed,
-} from "../../../src/ui/server/embed-settings";
+} from "../../../src/apps/embed-settings";
 import type { UserConfig } from "../../../src/shared/den-config";
 
 const feed = { project: "north", name: "chat" };

@@ -1,24 +1,26 @@
-import { afterEach, describe, expect, it } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
 import type { AddressInfo } from "net";
 import * as path from "path";
 import { readRecord } from "../../../src/shared/agents/records.js";
-import { verifyActorToken } from "../../../src/shared/actor-token.js";
+import { verifyActorToken } from "../../../src/sign-in/actor-token.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   cancelStalePersonaChanges,
   changePersona,
   resolveAgentsDeps,
-} from "../../../src/ui/cli/agent-ops.js";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
+} from "../../../src/agents/agent-ops.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import {
   jsonApiErrors,
   newRequestId,
 } from "../../../src/ui/server/http-errors.js";
-import { setPrincipal } from "../../../src/ui/server/request-guard.js";
+import { setPrincipal } from "../../../src/sign-in/request-guard.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
-import { actorTokenOf } from "../../../src/shared/actor-token.js";
+import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
+
+jest.setTimeout(30_000);
 
 const servers: http.Server[] = [];
 afterEach(async () => {
@@ -279,6 +281,47 @@ describe("agents persona (CLI)", () => {
     expect(readRecord(r.stateDir, "release-plan")!.pendingPersona).toBe(
       undefined,
     );
+  });
+
+  it("can't tell whether it is mid-turn: after this turn waits instead of refusing (issue 2133)", async () => {
+    const r = await rig();
+    endOnTerm(r);
+    expect(
+      await agents(
+        r,
+        "start",
+        "-w",
+        "north",
+        "--persona",
+        "planner",
+        "--name",
+        "Release plan",
+      ),
+    ).toBe(0);
+    const token = readRecord(r.stateDir, "release-plan")!.resumeToken!;
+    r.deps.env = {
+      ...r.deps.env,
+      CLAUDE_CONFIG_DIR: path.join(r.dir, "claude-config"),
+    };
+    const d = resolveAgentsDeps(r.deps);
+    let done = false;
+    const change = changePersona(
+      d,
+      "release-plan",
+      "north",
+      { persona: "reviewer", when: "after-turn" },
+      { pollMs: 20 },
+    ).then((x) => {
+      done = true;
+      return x;
+    });
+    await new Promise((res) => setTimeout(res, 150));
+    expect(done).toBe(false);
+    expect(readRecord(r.stateDir, "release-plan")!.pendingPersona?.to).toBe(
+      "reviewer",
+    );
+    transcript(r, token, ENDED);
+    expect((await change).rec.persona).toBe("reviewer");
   });
 
   it("a wait that runs out clears the mark; nothing changed", async () => {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
 import type * as http from "http";
 import { Readable } from "stream";
-import { auditRowHash } from "../../../src/shared/audit-queue.js";
-import { cliAuditRequest } from "../../../src/ui/server/audit-cli-route.js";
+import { auditRowHash } from "../../../src/logs-audit/audit-queue.js";
+import { cliAuditRequest } from "../../../src/logs-audit/audit-cli-route.js";
 
 const req = (body: string | Buffer[]) =>
   Readable.from(

@@ -21,15 +21,15 @@ import {
   UPLOAD_DEFAULTS,
 } from "../../shared/agents/uploads.js";
 import { DEFAULT_RUNTIME_ID } from "../../shared/agents/runtimes.js";
-import { isAgentTokenEnv } from "../../shared/actor-token.js";
+import { isAgentTokenEnv } from "../../sign-in/actor-token.js";
 import { initLoginPath } from "../../shared/agents/runtime-search.js";
-import { HostError } from "../../shared/sessions/client.js";
+import { HostError } from "../../sessions/client.js";
 import { checkHandback } from "../../shared/agents/handback.js";
 import { checkHandoff } from "../../shared/agents/handoff.js";
 import { handoffFile, reasonText } from "../../shared/agents/rotation.js";
 import { shownDepths, sortHelpers } from "../../shared/agents/helpers.js";
 import { isConfigError } from "../../shared/config-error.js";
-import { auditConfig } from "../../shared/config-audit.js";
+import { auditConfig } from "../../logs-audit/config-audit.js";
 import {
   parseRotateValue,
   type OverrideScope,
@@ -58,7 +58,6 @@ import {
   agentRecord,
   keepAgentConversation,
   setAgentResumeOnRestart,
-  askForHandoff,
   rotationSettings,
   setRotationSetting,
   removeAgent,
@@ -87,7 +86,7 @@ import {
   subagentsReport,
   type SubagentsReport,
   workspacePermissionOf,
-} from "./agent-ops.js";
+} from "../../agents/agent-ops.js";
 import {
   checkIntent,
   PERMISSION_INTENTS,
@@ -97,7 +96,7 @@ import {
   DEN_CLAUDE_PERMISSIONS,
   permissionModesOf,
 } from "../../shared/agents/den-claude.js";
-import { workspacePermissionKey } from "../../shared/environment-manager/workspaces.js";
+import { workspacePermissionKey } from "../../projects/environment-manager/workspaces.js";
 import {
   INHERIT,
   SUBAGENT_FORCE_MIN,
@@ -111,7 +110,7 @@ import {
   parseArgs,
   UsageError,
   workspaceFlag,
-} from "./sessions-command.js";
+} from "../../sessions/sessions-command.js";
 
 export {
   agentMcp,
@@ -120,13 +119,14 @@ export {
   plainLines,
   type AgentRow,
   type AgentsDeps,
-} from "./agent-ops.js";
+} from "../../agents/agent-ops.js";
+import { handoff, handoffTarget } from "../../agents/handoff-cli.js";
 import {
   isServerScope,
   SERVER_AGENT_ID,
 } from "../../shared/agents/server-agent.js";
 import { localDateTime } from "../../shared/local-time.js";
-import { throughServer } from "./person-server.js";
+import { throughServer } from "../../sign-in/person-server-cli.js";
 
 export const AGENTS_HELP = {
   usage:
@@ -172,8 +172,9 @@ export const AGENTS_HELP = {
     "{cli} agents set <id> [-w <ws>] resume_on_restart on|off|default",
     "    whether it resumes on its own after a restart (default: its persona's;",
     "    a standing persona's is on). A person's only",
-    "{cli} agents handoff <id> [-w <ws>]",
-    "    ask a running agent, at idle, to write its handoff",
+    "{cli} agents handoff <id> [-w <ws>] [--now | --cancel]",
+    "    ask a running agent to write its handoff; mid-turn it is queued until",
+    "    the turn ends. --now: send it at once; --cancel: drop a queued one",
     "{cli} agents helpers <id> [-w <ws>] [--all] [--json]",
     "    the helpers it started in its own session (Claude Code's Agent and",
     "    Workflow subagents): what each does, its type, model, branch, state and",
@@ -1133,13 +1134,6 @@ async function setAgent(args: string[], d: AgentsResolved): Promise<number> {
   return 0;
 }
 
-async function handoff(args: string[], d: AgentsResolved): Promise<number> {
-  const { id, ws } = idAndWorkspace("agents handoff", args);
-  const rec = await askForHandoff(d, id, ws);
-  d.out(`asked ${rec.id} to write its handoff; Den relaunches it from it`);
-  return 0;
-}
-
 async function relaunch(args: string[], d: AgentsResolved): Promise<number> {
   const at = args.indexOf("--from-handoff");
   let fromHandoff: { file?: string } | undefined;
@@ -1732,7 +1726,7 @@ async function tokenCmd(
     );
     return 0;
   }
-  const { secretsStatus } = await import("../../shared/secrets/index.js");
+  const { secretsStatus } = await import("../../secrets/stores/index.js");
   const backend = (
     deps.tokenDeps?.status ??
     (() => secretsStatus(undefined, d.env, { detect: false }))
@@ -1847,20 +1841,20 @@ async function tokenClearCmd(
 }
 
 export interface AccountsCliDeps {
-  provider?: () => import("../../shared/secrets/types.js").SecretsProvider;
+  provider?: () => import("../../secrets/stores/types.js").SecretsProvider;
   status?: () => ReturnType<
-    typeof import("../../shared/secrets/index.js").secretsStatus
+    typeof import("../../secrets/stores/index.js").secretsStatus
   >;
   ref?: (
     name: string,
-  ) => import("../../shared/secrets/types.js").SecretRef | null;
+  ) => import("../../secrets/stores/types.js").SecretRef | null;
   saveRefAs?: (
     name: string,
-    ref: Partial<import("../../shared/secrets/types.js").SecretRef>,
+    ref: Partial<import("../../secrets/stores/types.js").SecretRef>,
   ) => void;
   userRef?: (
     name: string,
-  ) => Partial<import("../../shared/secrets/types.js").SecretRef> | undefined;
+  ) => Partial<import("../../secrets/stores/types.js").SecretRef> | undefined;
   dropRef?: (name: string) => void;
 }
 
@@ -2080,7 +2074,7 @@ async function accountsCmd(
     }
     const backend = (
       ad.status ??
-      (await import("../../shared/secrets/index.js")).secretsStatus.bind(
+      (await import("../../secrets/stores/index.js")).secretsStatus.bind(
         null,
         undefined,
         d.env,
@@ -2766,7 +2760,11 @@ export async function cmdAgents(
           return await setAgent(rest, d);
         case "handoff":
           await loadAgentWorkspaces(deps);
-          return await handoff(rest, d);
+          return await handoff(
+            idAndWorkspace("agents handoff", handoffTarget(rest)),
+            d,
+            rest,
+          );
         case "import":
           await loadAgentWorkspaces(deps);
           return await bringIn(rest, d);

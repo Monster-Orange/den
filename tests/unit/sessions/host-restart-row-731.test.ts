@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import { EventEmitter } from "events";
-import { mintActorToken } from "../../../src/shared/actor-token.js";
+import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 import * as fs from "fs";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -9,32 +9,32 @@ import * as path from "path";
 import {
   refreshSessionHost,
   type RefreshDeps,
-} from "../../../src/shared/sessions/host-refresh.js";
+} from "../../../src/sessions/host-refresh.js";
 import {
   HOST_RESTART_ACTION,
   HOST_RESTART_TITLE,
   readHostRefreshState,
   writeHostRefreshState,
   type HostRefreshState,
-} from "../../../src/shared/sessions/host-refresh-state.js";
-import type { HostClient } from "../../../src/shared/sessions/client.js";
+} from "../../../src/sessions/host-refresh-state.js";
+import type { HostClient } from "../../../src/sessions/client.js";
 import { localDateTime } from "../../../src/shared/local-time.js";
-import { hostModuleLines } from "../../../src/ui/cli/doctor-ptys.js";
-import { hostRefreshFailedLine } from "../../../src/ui/server/agent-routes.js";
+import { hostModuleLines } from "../../../src/doctor/doctor-ptys.js";
+import { hostRefreshFailedLine } from "../../../src/agents/agent-routes.js";
 import {
   createApprovalQueue,
   handleApprovalRoutes,
-} from "../../../src/ui/server/approval-routes.js";
+} from "../../../src/approvals/approval-routes.js";
 import {
   CRITICAL_HELD_ACTIONS,
   heldActions,
-} from "../../../src/ui/server/held-actions.js";
-import { hostRestartOp } from "../../../src/ui/server/host-restart-held.js";
+} from "../../../src/approvals/held-actions.js";
+import { hostRestartOp } from "../../../src/updates/host-restart-held.js";
 import {
   setPrincipal,
   type GuardResult,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 
 const STOP_ALL = /sessions host --stop/;
 const tmps: string[] = [];

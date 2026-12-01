@@ -2,10 +2,7 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import {
-  GateStore,
-  MEASURE_TAIL_MAX_BYTES,
-} from "../../../src/shared/gates/store.js";
+import { GateStore, MEASURE_TAIL_MAX_BYTES } from "../../../src/gate/store.js";
 
 const tmps: string[] = [];
 afterEach(() => {

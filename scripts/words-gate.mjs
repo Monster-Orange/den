@@ -91,7 +91,7 @@ const diff = git(
   "--no-color",
   "-M30%",
   "-C30%",
-  "--diff-filter=ACMR",
+  "--diff-filter=ACDMR",
   base,
   "--",
   "src/*.ts",

@@ -2,16 +2,16 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { assign } from "../../../src/shared/gates/boxes.js";
+import { assign } from "../../../src/gate/boxes.js";
 import {
   GATE_DEFAULTS,
   grants,
   loadHold,
   type GateEntry,
-} from "../../../src/shared/gates/rules.js";
-import { GateStore, checkGatePatch } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
-import { slotLine } from "../../../src/ui/cli/gate-command.js";
+} from "../../../src/gate/rules.js";
+import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
+import { slotLine } from "../../../src/gate/cli/gate-command.js";
 import { readSettingsSources } from "../server/helpers/settings-sources.js";
 
 const T0 = Date.parse("2026-11-22T17:00:00Z");
@@ -197,8 +197,12 @@ describe("the Gate page and the setting's words", () => {
   const read = (f: string) => fs.readFileSync(path.join(pub, f), "utf-8");
 
   it("the panel's row has the reason in en, es and ja", () => {
-    expect(read("gate-chip.js")).toMatch(/t\("gate\.loadHold"/);
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"])
+    expect(read("../../../gate/ui/gate-chip.js")).toMatch(/t\("gate\.loadHold"/);
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ])
       expect(read(f)).toMatch(
         /"gate\.loadHold":\s*"[^"]*\{load\}[^"]*\{limit\}/,
       );
@@ -206,7 +210,11 @@ describe("the Gate page and the setting's words", () => {
 
   it("the Settings row has its words in en, es and ja", () => {
     expect(readSettingsSources()).toContain('"gate_slots.cpu_hold_load"');
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       expect(read(f)).toContain('"set.server.gate_cpu_hold_load":');
       expect(read(f)).toContain('"set.server.gate_cpu_hold_load.d":');
     }

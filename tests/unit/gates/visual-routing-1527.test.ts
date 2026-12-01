@@ -11,8 +11,8 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { type BoxProbe } from "../../../src/shared/gates/boxes.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
+import { type BoxProbe } from "../../../src/gate/boxes.js";
+import { GateStore } from "../../../src/gate/store.js";
 import {
   envMismatch,
   hasVisualTag,
@@ -22,12 +22,12 @@ import {
   visualRecordOf,
   type BrowserRead,
   type VisualEnv,
-} from "../../../src/shared/gates/visual.js";
+} from "../../../src/gate/visual.js";
 import {
   boxStatusLines,
   cmdGate,
   type GateDeps,
-} from "../../../src/ui/cli/gate-command.js";
+} from "../../../src/gate/cli/gate-command.js";
 
 const tmps: string[] = [];
 afterEach(() => {

@@ -1,6 +1,6 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
 
-jest.mock("../../../src/shared/dev-metrics/emit.js", () => ({
+jest.mock("../../../src/logs-audit/dev-metrics/emit.js", () => ({
   recordInvocation: jest.fn(),
   recordFailure: jest.fn(),
 }));
@@ -14,11 +14,11 @@ const deploy =
       aborted: () => boolean,
     ) => Promise<boolean>
   >();
-jest.mock("../../../src/ui/server/release-service.js", () => ({
+jest.mock("../../../src/updates/release-service.js", () => ({
   releaseService: { deploy },
 }));
 
-import { deploySessions } from "../../../src/ui/server/release-deploy-session.js";
+import { deploySessions } from "../../../src/updates/release-deploy-session.js";
 
 type Ev = { type: string; [k: string]: unknown };
 

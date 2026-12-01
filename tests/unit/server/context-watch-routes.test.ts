@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import {
   jsonApiErrors,
   newRequestId,
@@ -17,10 +17,10 @@ import {
   writeCompacting,
   writeInstructionCheck,
 } from "../../../src/shared/agents/context-watch.js";
-import { listedSessions } from "../../../src/ui/server/session-routes.js";
-import { agentRefusal } from "../../../src/ui/server/request-guard.js";
-import { routeClass } from "../../../src/ui/server/route-classes.js";
-import type { SessionInfo } from "../../../src/shared/sessions/types.js";
+import { listedSessions } from "../../../src/sessions/session-routes.js";
+import { agentRefusal } from "../../../src/sign-in/request-guard.js";
+import { routeClass } from "../../../src/sign-in/route-classes.js";
+import type { SessionInfo } from "../../../src/sessions/types.js";
 import { cleanupRigs, rig, type Rig } from "../agents/helpers/rig.js";
 
 const servers: http.Server[] = [];

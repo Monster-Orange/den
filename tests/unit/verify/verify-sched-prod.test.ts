@@ -2,10 +2,10 @@ import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { readVerifyModules } from "../../../src/shared/verify/config.js";
-import { planVerify } from "../../../src/shared/verify/plan.js";
-import { runPlan } from "../../../src/shared/verify/run.js";
-import { methodRules } from "../../../src/shared/verify/guard.js";
+import { readVerifyModules } from "../../../src/gate/verify/config.js";
+import { planVerify } from "../../../src/gate/verify/plan.js";
+import { runPlan } from "../../../src/gate/verify/run.js";
+import { methodRules } from "../../../src/gate/verify/guard.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-sched-prod-"));
 afterAll(() => fs.rmSync(stateDir, { recursive: true, force: true }));

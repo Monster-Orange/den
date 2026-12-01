@@ -6,7 +6,7 @@ import * as path from "path";
 import {
   distributionGitHubOwner,
   managedReposOrg,
-} from "../../../src/shared/smoke/git-remote.js";
+} from "../../../src/gate/smoke/git-remote.js";
 
 let tmp: string;
 let engine: string;

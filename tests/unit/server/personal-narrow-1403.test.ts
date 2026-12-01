@@ -5,22 +5,22 @@ import {
   areasOf,
   criticalWhy,
   policyFor,
-} from "../../../src/shared/approval-policy.js";
+} from "../../../src/approvals/approval-policy.js";
 import { SERVER_SCOPE } from "../../../src/shared/agents/server-agent.js";
-import { stableNotOlder } from "../../../src/ui/server/den-update.js";
-import { heldActions } from "../../../src/ui/server/held-actions.js";
-import { checkHubLinkHeld } from "../../../src/ui/server/hub-link-held.js";
-import type { HubProjectChoice } from "../../../src/shared/hub/hub-project-link.js";
+import { stableNotOlder } from "../../../src/updates/den-update.js";
+import { heldActions } from "../../../src/approvals/held-actions.js";
+import { checkHubLinkHeld } from "../../../src/hub-link/hub-link-held.js";
+import type { HubProjectChoice } from "../../../src/hub-link/hub-project-link.js";
 import { sandboxOnHeldOp } from "../../../src/shared/agents/sandbox-rollout.js";
 import {
   checkPersonaCreate,
   checkPersonaUpdate,
   createPersona,
   resolveAgentsDeps,
-} from "../../../src/ui/cli/agent-ops.js";
-import { gateBoxOps } from "../../../src/ui/server/gate-routes.js";
-import { hostRestartOp } from "../../../src/ui/server/host-restart-held.js";
-import { selfUpdateAsks } from "../../../src/ui/server/server-restart.js";
+} from "../../../src/agents/agent-ops.js";
+import { gateBoxOps } from "../../../src/gate/gate-routes.js";
+import { hostRestartOp } from "../../../src/updates/host-restart-held.js";
+import { selfUpdateAsks } from "../../../src/updates/server-restart.js";
 import { cleanupRigs, rig } from "../agents/helpers/rig.js";
 
 afterEach(cleanupRigs);

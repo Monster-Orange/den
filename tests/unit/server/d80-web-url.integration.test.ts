@@ -12,7 +12,7 @@ import {
   migrateWebUrl,
   readWebUrl,
   setWebUrl,
-} from "../../../src/shared/web/web-url.js";
+} from "../../../src/edge/web-url.js";
 import type { UserConfig } from "../../../src/shared/den-config.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");

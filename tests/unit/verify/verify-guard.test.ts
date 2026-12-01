@@ -4,7 +4,7 @@ import {
   allowedRequest,
   guardProbe,
   type RequestLog,
-} from "../../../src/shared/verify/guard.js";
+} from "../../../src/gate/verify/guard.js";
 
 describe("methodRules", () => {
   it("production: GET, HEAD, OPTIONS; others: every method", () => {

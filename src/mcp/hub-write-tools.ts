@@ -10,14 +10,14 @@ import {
   parseHubRef,
   hubPut,
   hubPull,
-} from "../shared/hub/hub-files.js";
-import { actorTokenOf } from "../shared/actor-token.js";
+} from "../hub-link/hub-files.js";
+import { actorTokenOf } from "../sign-in/actor-token.js";
 import { Refusal } from "../ui/mcp/guards.js";
 import * as path from "path";
 import { z } from "zod";
 import { needArg } from "./approval-ask.js";
 import { ScopeRefusal } from "../ui/mcp/scope.js";
-import { checkIssueWrite } from "../shared/issue-write.js";
+import { checkIssueWrite } from "../github/issue-write.js";
 import { DenHttpError } from "../ui/mcp/api.js";
 
 async function hubVia(tool: string, ctx: ToolContext): Promise<HubVia> {

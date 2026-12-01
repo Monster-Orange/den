@@ -9,9 +9,9 @@ import { createDenApi } from "../../../src/ui/mcp/api.js";
 import {
   identifyServer,
   webReadyWaits,
-} from "../../../src/ui/cli/server-identity.js";
-import { readWebAuthConfig } from "../../../src/shared/web/web-session.js";
-import { denWebBase } from "../../../src/shared/web/web-dial.js";
+} from "../../../src/edge/server-identity.js";
+import { readWebAuthConfig } from "../../../src/sign-in/web-session.js";
+import { denWebBase } from "../../../src/edge/web-dial.js";
 
 const OWN = { root: "/srv/acme", product: "acme" };
 const headers = () => ({ "x-den-actor": "agent" });

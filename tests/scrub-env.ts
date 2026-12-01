@@ -1,5 +1,5 @@
-import { isCredentialEnv } from "../src/shared/secret-env";
-import { AGENT_ACTOR_ENV } from "../src/shared/sessions/env-names";
+import { isCredentialEnv } from "../src/secrets/secret-env";
+import { AGENT_ACTOR_ENV } from "../src/sessions/env-names";
 
 export const isSecretEnv = isCredentialEnv;
 

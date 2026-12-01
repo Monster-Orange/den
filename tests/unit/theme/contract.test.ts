@@ -7,7 +7,7 @@ import {
   contrastRatio,
   validateThemeDir,
   type ThemeManifest,
-} from "../../../src/shared/theme/contract.js";
+} from "../../../src/page-kit/theme/contract.js";
 import { ico, png, webp } from "../../fixtures/images.js";
 
 const light = {

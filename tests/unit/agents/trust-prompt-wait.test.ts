@@ -3,9 +3,9 @@ import * as fs from "fs";
 import * as path from "path";
 import * as vm from "vm";
 import { readRecord } from "../../../src/shared/agents/records.js";
-import * as ops from "../../../src/ui/cli/agent-ops.js";
+import * as ops from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { listedSessions } from "../../../src/ui/server/session-routes.js";
+import { listedSessions } from "../../../src/sessions/session-routes.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);
@@ -163,7 +163,11 @@ describe("issue 659: the words, in en, es and ja", () => {
       },
       Intl,
     });
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"])
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ])
       try {
         vm.runInContext(fs.readFileSync(path.join(PUBLIC, f), "utf-8"), ctx);
       } catch {

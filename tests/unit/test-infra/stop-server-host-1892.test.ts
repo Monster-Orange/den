@@ -5,8 +5,8 @@ import * as net from "net";
 import * as os from "os";
 import * as path from "path";
 import { spawnServer, stopServer } from "../../child-servers.js";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 
 const ENGINE = path.resolve(__dirname, "..", "..", "..");
 const LOADER = path.join(ENGINE, "node_modules/tsx/dist/loader.mjs");

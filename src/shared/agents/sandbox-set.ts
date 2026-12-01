@@ -6,7 +6,7 @@ import {
   reviewLines,
   type DetailKey,
   type ReviewLine,
-} from "../review-lines.js";
+} from "../../approvals/review-lines.js";
 import { sandboxRequired, sandboxSetting } from "./sandbox.js";
 import { isServerScope } from "./server-agent.js";
 

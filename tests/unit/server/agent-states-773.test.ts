@@ -8,9 +8,9 @@ import {
   NotificationStore,
   bellPrefs,
   type BellPrefs,
-} from "../../../src/shared/notifications.js";
+} from "../../../src/notifications/notifications.js";
 import { SeenMarks } from "../../../src/shared/seen-mark.js";
-import { Attention } from "../../../src/ui/server/attention.js";
+import { Attention } from "../../../src/notifications/attention.js";
 import {
   agentStateOf,
   agentSubject,
@@ -20,13 +20,13 @@ import {
   withAgentStates,
   type AgentStateDeps,
 } from "../../../src/ui/server/agent-state.js";
-import { handleNotificationRoutes } from "../../../src/ui/server/notification-routes.js";
+import { handleNotificationRoutes } from "../../../src/notifications/notification-routes.js";
 import {
   setPrincipal,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
-import { osUser } from "../../../src/shared/web/web-secret.js";
-import { FIXTURE_PRINCIPAL } from "../../../src/shared/fixture-person.js";
+} from "../../../src/sign-in/request-guard.js";
+import { osUser } from "../../../src/sign-in/web-secret.js";
+import { FIXTURE_PRINCIPAL } from "../../../src/test-installs/fixture-person.js";
 
 let dir = "";
 let clock = 1_800_000_000_000;

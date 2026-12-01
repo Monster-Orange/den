@@ -3,7 +3,7 @@ import {
   mcpLoadFailures,
   readHubMcpInit,
 } from "../../shared/agents/hub-mcp-connect.js";
-import { HUB_SERVER } from "../../shared/hub.js";
+import { HUB_SERVER } from "../../hub-link/hub.js";
 import { listRecords } from "../../shared/agents/records.js";
 import {
   AgentError,
@@ -15,7 +15,7 @@ import {
   restartAgent,
   typeIntoAgent,
   type AgentsResolved,
-} from "./agent-ops.js";
+} from "../../agents/agent-ops.js";
 
 export const RECONNECTED_LINE =
   "Den restarted you to load Hub's tools (hub_*): Hub didn't answer when you started. This is the same conversation; carry on.";

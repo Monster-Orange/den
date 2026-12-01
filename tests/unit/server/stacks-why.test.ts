@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
-import { emptyStacksReason } from "../../../src/shared/stacks/status.js";
+import { emptyStacksReason } from "../../../src/projects/stacks/status.js";
 import {
   defaultReadonlyRouteDeps,
   handleReadonlyRoutes,
-} from "../../../src/ui/server/readonly-routes.js";
+} from "../../../src/projects/readonly-routes.js";
 
 describe("emptyStacksReason", () => {
   it("names the org config and the workspace's manifests", () => {

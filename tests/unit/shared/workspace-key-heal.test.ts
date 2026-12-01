@@ -7,7 +7,7 @@ let tmp = "";
 let root = "";
 const before = process.env.DEN_ROOT;
 type Mod =
-  typeof import("../../../src/shared/environment-manager/workspaces.js");
+  typeof import("../../../src/projects/environment-manager/workspaces.js");
 let m: Mod;
 const file = () => path.join(root, "config", "local", "workspaces.yml");
 
@@ -32,7 +32,7 @@ beforeAll(async () => {
   );
   process.env.DEN_ROOT = root;
   jest.resetModules();
-  m = await import("../../../src/shared/environment-manager/workspaces.js");
+  m = await import("../../../src/projects/environment-manager/workspaces.js");
   fs.mkdirSync(path.join(m.DEN_WORKSPACES_DIR, "den hub"), { recursive: true });
 });
 

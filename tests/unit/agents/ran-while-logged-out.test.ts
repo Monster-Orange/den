@@ -13,7 +13,7 @@ import {
   logoutWatchTick,
   noteRanWhileLoggedOut,
   startLogoutWatch,
-} from "../../../src/ui/server/agent-routes.js";
+} from "../../../src/agents/agent-routes.js";
 
 const tmps: string[] = [];
 afterEach(() => {
@@ -230,7 +230,11 @@ describe("the bell note on return", () => {
     (key) => {
       const pub = path.resolve(__dirname, "../../../src/ui/server/public");
       const re = new RegExp(`"${key.replace(/\./g, "\\.")}":\\s*"([^"]+)"`);
-      for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+      for (const f of [
+        "../../../page-frame/ui/shell.js",
+        "i18n/es.js",
+        "i18n/ja.js",
+      ]) {
         const src = fs.readFileSync(path.join(pub, f), "utf-8");
         const m = re.exec(src);
         expect(m && f).toBe(f);

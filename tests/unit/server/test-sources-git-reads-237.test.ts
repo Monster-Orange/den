@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { readRepoHeads } from "../../../src/ui/server/test-sources.js";
+import { readRepoHeads } from "../../../src/gate/test-sources.js";
 import { GIT_READS, gitReadsAtOnce } from "../../../src/shared/git-reads.js";
 
 describe("issue 237: the Tests page's git reads are bounded", () => {

@@ -47,10 +47,7 @@
  * Its capture writes the record.
  */
 import { visualOff } from "../helpers/visual-guard.js";
-import {
-  visualEnvOf,
-  writeVisualEnv,
-} from "../../../src/shared/gates/visual.js";
+import { visualEnvOf, writeVisualEnv } from "../../../src/gate/visual.js";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
@@ -186,8 +183,7 @@ const ALLOWED_STYLES: Record<string, Array<[string, string]>> = {
   "header.den-top margin-left": [["-233px", "0px"]],
 };
 
-const ALLOWED_MOVES: Record<string, [number, number, number, number]> = {
-};
+const ALLOWED_MOVES: Record<string, [number, number, number, number]> = {};
 
 function allowMoves(key: string, want: Measure[]): Measure[] {
   return want.map((m) => {
@@ -442,7 +438,9 @@ async function show(p: Page, area: Area): Promise<void> {
       timeout: 30_000,
     });
   } else if (area === "working") {
-    await p.evaluate(`${pageImport("/busy-den.js")}.then(() => true)`);
+    await p.evaluate(
+      `${pageImport("/page-kit/ui/busy-den.js")}.then(() => true)`,
+    );
     await p.evaluate(() => {
       type Fn = (...a: unknown[]) => Promise<unknown>;
       const sh = (window as never as { denShell: { busyAction: Fn; api: Fn } })

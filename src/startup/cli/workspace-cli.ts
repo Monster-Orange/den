@@ -4,8 +4,8 @@ import {
   workspacePersonRefusal,
   seedResetRefusal,
   seedResetViaServer,
-} from "../../ui/cli/workspace-person.js";
-import { personServerFor } from "../../ui/cli/person-server.js";
+} from "../../projects/workspace-person.js";
+import { personServerFor } from "../../sign-in/person-server-cli.js";
 import chalk from "chalk";
 import { DenCliChecks } from "./checks-cli.js";
 import {
@@ -26,14 +26,14 @@ import {
   generateVSCodeWorkspace,
   syncJetBrainsWorkspaceSymlinks,
   DEN_WORKSPACES_DIR,
-} from "../../shared/environment-manager/workspaces.js";
+} from "../../projects/environment-manager/workspaces.js";
 import {
   readCatalog,
   resolveRepoCloneSource,
   needsGhRepair,
   upsertCatalogEntry,
-} from "../../shared/environment-manager/catalog.js";
-import { githubOrgFor } from "../../shared/environment-manager/workspace-org.js";
+} from "../../projects/environment-manager/catalog.js";
+import { githubOrgFor } from "../../projects/environment-manager/workspace-org.js";
 import {
   ensureManagedServiceClone,
   fetchAndFastForward,
@@ -45,17 +45,17 @@ import {
   deleteWorkspaceDirectory,
   checkBehindCount,
   pullRepo,
-} from "../../shared/environment-manager/workspace-manager.js";
+} from "../../projects/environment-manager/workspace-manager.js";
 import * as nodePath from "path";
 import * as fs from "fs";
-import { spinner as ora } from "../../ui/cli/spinner.js";
+import { spinner as ora } from "../../shared/cli/spinner.js";
 import { product } from "../../shared/product.js";
-import { seedSecretsFromSibling } from "../../shared/environment-manager/secrets-check.js";
+import { seedSecretsFromSibling } from "../../projects/environment-manager/secrets-check.js";
 import {
   recoverStalledSetup,
   confirmWithTimeout,
   STALLED_SETUP_CONFIRM_TIMEOUT_MS,
-} from "../../ui/cli/stalled-setup-recovery.js";
+} from "../../projects/stalled-setup-recovery.js";
 import {
   blueprintWorkspaces,
   isMultiBlueprint,
@@ -66,36 +66,36 @@ import {
   seedDefaultWorkspace,
   defaultWorkspaceNeedsSeeding,
   topUpDefaultWorkspace,
-} from "../../shared/environment-manager/default-workspace.js";
+} from "../../projects/environment-manager/default-workspace.js";
 import { plural, noun } from "../../shared/plural.js";
-import { cliPrompts } from "../../ui/cli/prompts.js";
-import { takeAppFlag } from "../../ui/cli/applications-command.js";
-import { resolveTargetWorkspace } from "../../ui/cli/target-workspace.js";
+import { cliPrompts } from "../../shared/cli/prompts.js";
+import { takeAppFlag } from "../../apps/applications-command.js";
+import { resolveTargetWorkspace } from "../../projects/target-workspace.js";
 import {
   orgFlag,
   registerOrg,
   orgListRows,
   sameOrg,
   printOrgWarnings,
-} from "../../ui/cli/org-command.js";
-import { readManifest } from "../../shared/manifest/read-manifest.js";
-import { getGitHubCoords } from "../../shared/smoke/git-remote.js";
+} from "../../projects/org-command.js";
+import { readManifest } from "../../projects/manifest/read-manifest.js";
+import { getGitHubCoords } from "../../gate/smoke/git-remote.js";
 import { getReposRoot, readUserConfig } from "../../shared/den-config.js";
 import { execSync } from "child_process";
-import { loadAliasResolver } from "../../shared/environment-manager/derivation/load-alias.js";
-import { resolveCwdRepo } from "../../ui/cli/invocation-target.js";
-import { stackNamespaceRows } from "../../shared/stacks/namespace.js";
-import { newTable } from "../../ui/cli/table.js";
+import { loadAliasResolver } from "../../projects/environment-manager/derivation/load-alias.js";
+import { resolveCwdRepo } from "../../projects/invocation-target.js";
+import { stackNamespaceRows } from "../../projects/stacks/namespace.js";
+import { newTable } from "../../shared/cli/table.js";
 import {
   releaseWorkspaceDaemons,
   getWorkspaceServices,
-} from "../../shared/environment-manager/service-runner.js";
+} from "../../projects/environment-manager/service-runner.js";
 import {
   runningComposeProjects,
   runningWorkspaceStacks,
-} from "../../shared/stacks/status.js";
-import { composeStacksNotice } from "../../ui/cli/workspace-notes.js";
-import { workspaceNameRefusal } from "../../shared/workspace-name.js";
+} from "../../projects/stacks/status.js";
+import { composeStacksNotice } from "../../projects/workspace-notes.js";
+import { workspaceNameRefusal } from "../../projects/workspace-name.js";
 import { getDistRoot, getStateDir } from "../../shared/paths.js";
 import { WORKSPACE_SUBCOMMANDS } from "./help-cli.js";
 import { listRecords } from "../../shared/agents/records.js";

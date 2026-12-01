@@ -3,13 +3,13 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import { APPEARANCE_DEFAULTS } from "../../../src/ui/server/appearance-prefs.js";
-import { GRAPH_DEFAULTS } from "../../../src/ui/server/graph-prefs.js";
+import { GRAPH_DEFAULTS } from "../../../src/projects/graph-prefs.js";
 import { SHELL_DEFAULTS } from "../../../src/ui/server/shell-prefs.js";
-import { EMBED_DEFAULTS } from "../../../src/ui/server/embed-settings.js";
+import { EMBED_DEFAULTS } from "../../../src/apps/embed-settings.js";
 import {
   DEN_SETTINGS,
   DEN_SETTING_CATEGORIES,
-} from "../../../src/ui/server/public/settings-registry.js";
+} from "../../../src/settings/ui/settings-registry.js";
 
 const INDEX = fs.readFileSync(
   path.join(process.cwd(), "src", "ui", "server", "index.ts"),
@@ -86,6 +86,7 @@ const BLOCKS: Record<string, Record<string, unknown>> = {
     max_per_project: true,
     max_subagents: true,
     subagents_respect_load_hold: true,
+    handoff_queue_minutes: true,
   },
   reports: {
     screenshot_keep_days: true,
@@ -311,6 +312,7 @@ describe("the settings inventory (R21)", () => {
         "agents_limits.max_concurrent",
         "agents_limits.max_subagents",
         "agents_limits.subagents_respect_load_hold",
+        "agents_limits.handoff_queue_minutes",
         "skill_packs",
         "agents_limits.max_per_project",
         "reports.screenshot_keep_days",
@@ -466,7 +468,14 @@ describe("the registry's rules", () => {
 
   it("the shell refuses a distribution row with a write, or an unknown scope", () => {
     const shell = fs.readFileSync(
-      path.join(process.cwd(), "src", "ui", "server", "public", "shell.js"),
+      path.join(
+        process.cwd(),
+        "src",
+        "ui",
+        "server",
+        "public",
+        "../../../page-frame/ui/shell.js",
+      ),
       "utf-8",
     );
     expect(shell).toMatch(

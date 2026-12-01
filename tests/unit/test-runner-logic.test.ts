@@ -28,13 +28,13 @@ jest.mock("inquirer", () => ({
     .mockResolvedValue({ shouldContinue: false, shouldSetup: false }),
 }));
 
-jest.mock("../../src/shared/auth/token-refresh.js", () => ({
+jest.mock("../../src/sign-in/auth/token-refresh.js", () => ({
   refreshAuthIfNeeded: jest.fn().mockResolvedValue(true),
 }));
 
 import { EventEmitter } from "events";
 import { spawn } from "child_process";
-import { TestRunner } from "../../src/ui/cli/test-runner.js";
+import { TestRunner } from "../../src/gate/cli/test-runner.js";
 import { enginePath as ENG, engineBin } from "../../src/shared/engine.js";
 const playwrightBin = () => engineBin("playwright");
 
@@ -441,13 +441,13 @@ describe("TestRunner.buildCommand — all pillars", () => {
     });
     expect(
       steps.some((s) =>
-        s.args.includes(ENG("src/pillars/smoke/setup-global.ts")),
+        s.args.includes(ENG("src/gate/pillars/smoke/setup-global.ts")),
       ),
     ).toBe(true);
     expect(
       steps.some((s) =>
         s.args.includes(
-          `--config=${ENG("src/pillars/smoke/playwright-global.config.ts")}`,
+          `--config=${ENG("src/gate/pillars/smoke/playwright-global.config.ts")}`,
         ),
       ),
     ).toBe(true);
@@ -481,7 +481,7 @@ describe("TestRunner.buildCommand — all pillars", () => {
       environment: "local",
       modules: ["items"],
     });
-    expect(steps[0].args).toContain(ENG("src/pillars/api/tests/items/"));
+    expect(steps[0].args).toContain(ENG("src/gate/pillars/api/tests/items/"));
   });
 
   it("synthetic: produces two steps (stage + run)", () => {

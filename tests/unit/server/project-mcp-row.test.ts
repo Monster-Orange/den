@@ -2,12 +2,12 @@ import { afterEach, beforeAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
 import type { ProjectMcpServer } from "../../../src/shared/agents/project-mcp.js";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import {
   AGENT_PERSON_WRITES,
   setPrincipal,
-} from "../../../src/ui/server/request-guard.js";
-import { routeClass } from "../../../src/ui/server/route-classes.js";
+} from "../../../src/sign-in/request-guard.js";
+import { routeClass } from "../../../src/sign-in/route-classes.js";
 import { cleanupRigs, rig } from "../agents/helpers/rig.js";
 import { installEnShell } from "./helpers/en-catalog.js";
 
@@ -173,7 +173,7 @@ describe("issue 352: each row has Change and Remove", () => {
       }
     ).window.denShell.t;
     ({ projectMcpHtml } =
-      await import("../../../src/ui/server/public/settings-registry.js"));
+      await import("../../../src/settings/ui/settings-registry.js"));
   });
 
   it("a Change and a Remove button per server, labelled with its name", () => {

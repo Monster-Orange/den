@@ -1,4 +1,4 @@
-import { cmdGate } from "../../../src/ui/cli/gate-command.js";
+import { cmdGate } from "../../../src/gate/cli/gate-command.js";
 
 const worker =
   (process.env.REAP_STUBBORN === "1"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { capHeldOf, noteCapHeld } from "../../../src/ui/server/cap-bell.js";
+import { capHeldOf, noteCapHeld } from "../../../src/notifications/cap-bell.js";
 import { enCatalog, langCatalog } from "./helpers/en-catalog.js";
 
 type Added = Parameters<Parameters<typeof noteCapHeld>[0]["add"]>[0];
@@ -98,7 +98,8 @@ describe("issue 1634: a resume a cap refused, after a restart", () => {
     const fs = await import("fs");
     const os = await import("os");
     const path = await import("path");
-    const { noteCapsHeld } = await import("../../../src/ui/server/cap-bell.js");
+    const { noteCapsHeld } =
+      await import("../../../src/notifications/cap-bell.js");
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-cap-bell-"));
     fs.mkdirSync(path.join(dir, "agents"), { recursive: true });
     fs.writeFileSync(

@@ -2,10 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import {
-  ensureEdgeProof,
-  readEdgeProof,
-} from "../../../src/shared/edge/proof.js";
+import { ensureEdgeProof, readEdgeProof } from "../../../src/edge/proof.js";
 import {
   edgeDynamicFile,
   edgeProofRotation,
@@ -13,7 +10,7 @@ import {
   rotateEdgeProofAtStart,
   rotateEdgeProofOnce,
   stacksWithGeneratedSecrets,
-} from "../../../src/shared/edge/runtime.js";
+} from "../../../src/edge/runtime.js";
 
 let dir = "";
 beforeEach(() => {

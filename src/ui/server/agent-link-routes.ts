@@ -1,6 +1,6 @@
 import type * as http from "http";
 import { AGENT_ID_RE, readRecord } from "../../shared/agents/records.js";
-import { WORKSPACE_NAME_RE } from "../../shared/agent-actor.js";
+import { WORKSPACE_NAME_RE } from "../../sign-in/agent-actor.js";
 
 const LINK_PATH = /^\/p\/([^/]+)\/agents\/([^/]+)\/?$/;
 

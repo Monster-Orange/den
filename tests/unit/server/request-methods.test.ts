@@ -3,8 +3,8 @@ import type * as http from "http";
 import {
   checkRequest,
   type GuardContext,
-} from "../../../src/ui/server/request-guard.js";
-import { ROUTES } from "../../../src/ui/server/route-classes.js";
+} from "../../../src/sign-in/request-guard.js";
+import { ROUTES } from "../../../src/sign-in/route-classes.js";
 
 const PORT = 7811;
 const ctx: GuardContext = {

@@ -10,7 +10,7 @@ import {
   runnerArgs,
   runnerScript,
   type BoxRunnerSpec,
-} from "../../../src/shared/gates/box-runners.js";
+} from "../../../src/gate/box-runners.js";
 
 const spec = (o: Partial<BoxRunnerSpec> = {}): BoxRunnerSpec => ({
   project: "south",

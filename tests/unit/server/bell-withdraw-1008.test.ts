@@ -8,18 +8,18 @@ import {
   bellPrefs,
   bellView,
   NotificationStore,
-} from "../../../src/shared/notifications.js";
-import { Attention } from "../../../src/ui/server/attention.js";
-import { recentActions } from "../../../src/ui/server/audit.js";
-import { handleNotificationRoutes } from "../../../src/ui/server/notification-routes.js";
+} from "../../../src/notifications/notifications.js";
+import { Attention } from "../../../src/notifications/attention.js";
+import { recentActions } from "../../../src/logs-audit/audit.js";
+import { handleNotificationRoutes } from "../../../src/notifications/notification-routes.js";
 import {
   setPrincipal,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
-import { callTool, type ToolContext } from "../../../src/ui/mcp/tools.js";
+} from "../../../src/sign-in/request-guard.js";
+import { callTool, type ToolContext } from "../../../src/mcp/tools.js";
 import type { DenApi } from "../../../src/ui/mcp/api.js";
 import { assertAllowedRequest } from "../../../src/ui/mcp/api.js";
-import { cmdAsk } from "../../../src/ui/cli/ask-command.js";
+import { cmdAsk } from "../../../src/approvals/ask-command.js";
 
 const dirs: string[] = [];
 const tmp = (p: string) => {
@@ -373,13 +373,16 @@ describe("issue 1008: the tool and the CLI", () => {
 describe("issue 1008: the strings are in en, es and ja", () => {
   const PUBLIC = path.resolve(__dirname, "../../../src/ui/server/public");
   const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf-8");
-  it.each(["shell.js", "i18n/es.js", "i18n/ja.js"])("%s", (f) => {
-    const src = read(f);
-    for (const k of [
-      "bell.m.settled",
-      "bell.m.settledYou",
-      "bell.m.settledLate",
-    ])
-      expect(src).toContain(`"${k}":`);
-  });
+  it.each(["../../../page-frame/ui/shell.js", "i18n/es.js", "i18n/ja.js"])(
+    "%s",
+    (f) => {
+      const src = read(f);
+      for (const k of [
+        "bell.m.settled",
+        "bell.m.settledYou",
+        "bell.m.settledLate",
+      ])
+        expect(src).toContain(`"${k}":`);
+    },
+  );
 });

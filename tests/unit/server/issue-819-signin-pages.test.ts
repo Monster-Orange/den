@@ -2,13 +2,13 @@ import { describe, expect, it } from "@jest/globals";
 import {
   landingAfterSignIn,
   safeLanding,
-} from "../../../src/ui/server/public/error-page.js";
+} from "../../../src/page-kit/ui/error-page.js";
 import {
   approveRefusal,
   pairCodeReady,
   typedPairCode,
   waitingLine,
-} from "../../../src/ui/server/public/settings-registry.js";
+} from "../../../src/settings/ui/settings-registry.js";
 
 const ORIGIN = "https://den.example.test";
 const at = (pathname: string, search: string) => ({
@@ -21,7 +21,9 @@ const at = (pathname: string, search: string) => ({
 describe("item 3: the landing after a sign-in stays on this site", () => {
   it("next=/%09/elsewhere.example lands on /, from /signin and from /auth", () => {
     for (const p of ["/signin", "/auth"])
-      expect(landingAfterSignIn(at(p, "?next=/%09/elsewhere.example"))).toBe("/");
+      expect(landingAfterSignIn(at(p, "?next=/%09/elsewhere.example"))).toBe(
+        "/",
+      );
   });
 
   it("other control characters, another origin, a backslash or the sign-in link itself: /", () => {

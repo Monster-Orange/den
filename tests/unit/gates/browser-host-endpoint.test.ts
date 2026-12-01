@@ -12,10 +12,10 @@ import {
   isHostAddress,
   normalizeAddress,
   parsePublished,
-} from "../../../src/shared/gates/browser-container.js";
-import { GateStore, checkGatePatch } from "../../../src/shared/gates/store.js";
-import { cmdGate, type GateDeps } from "../../../src/ui/cli/gate-command.js";
-import { callTool, type ToolContext } from "../../../src/ui/mcp/tools.js";
+} from "../../../src/gate/browser-container.js";
+import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
+import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
+import { callTool, type ToolContext } from "../../../src/mcp/tools.js";
 import type { DenApi } from "../../../src/ui/mcp/api.js";
 
 const tmps: string[] = [];
@@ -123,7 +123,7 @@ describe("docker's published bindings", () => {
         "--import",
         "tsx",
         "-e",
-        'import { dockerCandidates } from "./src/shared/gates/browser-container.ts"; console.log(JSON.stringify(dockerCandidates()));',
+        'import { dockerCandidates } from "./src/gate/browser-container.ts"; console.log(JSON.stringify(dockerCandidates()));',
       ],
       {
         cwd: path.join(__dirname, "../../.."),

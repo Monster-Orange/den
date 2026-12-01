@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import {
   feedAddressLocal,
   isPublicAddress,
-} from "../../../src/shared/agents/feed-address.js";
-import { criticalWhy } from "../../../src/shared/approval-policy.js";
+} from "../../../src/apps/feed-address.js";
+import { criticalWhy } from "../../../src/approvals/approval-policy.js";
 import {
   checkEventFeedAdd,
   resolveAgentsDeps,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { cleanupRigs, rig } from "./helpers/rig.js";
 

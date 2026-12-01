@@ -2,11 +2,11 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { type GateEntry } from "../../../src/shared/gates/rules.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
-import { cmdGate, type GateDeps } from "../../../src/ui/cli/gate-command.js";
-import { callTool, type ToolContext } from "../../../src/ui/mcp/tools.js";
+import { type GateEntry } from "../../../src/gate/rules.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
+import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
+import { callTool, type ToolContext } from "../../../src/mcp/tools.js";
 import type { DenApi } from "../../../src/ui/mcp/api.js";
 
 const tmps: string[] = [];
@@ -231,12 +231,16 @@ describe("clause 4: gate status shows the yield until the entry starts", () => {
 
   it("the queue view's words are in en, es and ja", () => {
     const pub = path.join(__dirname, "../../../src/ui/server/public");
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"])
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ])
       expect(fs.readFileSync(path.join(pub, f), "utf-8")).toMatch(
         /"gate\.yielded":\s*\n?\s*"[^"]*\{to\}/,
       );
-    expect(fs.readFileSync(path.join(pub, "gate-chip.js"), "utf-8")).toContain(
-      "gate.yielded",
-    );
+    expect(
+      fs.readFileSync(path.join(pub, "../../../gate/ui/gate-chip.js"), "utf-8"),
+    ).toContain("gate.yielded");
   });
 });

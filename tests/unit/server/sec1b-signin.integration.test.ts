@@ -10,9 +10,9 @@ import * as path from "path";
 import {
   cliAuthHeaders,
   readWebSecret,
-} from "../../../src/shared/web/web-secret.js";
-import { mintLoginCode } from "../../../src/shared/web/web-session.js";
-import { mintClaimCode } from "../../../src/shared/claim-code.js";
+} from "../../../src/sign-in/web-secret.js";
+import { mintLoginCode } from "../../../src/sign-in/web-session.js";
+import { mintClaimCode } from "../../../src/sign-in/claim-code.js";
 import {
   spawnServer,
   startDenServer,
@@ -584,7 +584,8 @@ describe("the route classes", () => {
     expect(page.body).toContain(`den web login --origin http://${EDGE}`);
     expect(page.body).not.toMatch(/<input[^>]*type="password"/);
     expect(
-      (await call("GET", "/shell.js", { host: EDGE, ...AWAY })).status,
+      (await call("GET", "/page-frame/ui/shell.js", { host: EDGE, ...AWAY }))
+        .status,
     ).toBe(200);
     const c = await signIn({ host: EDGE, ...AWAY });
     expect(

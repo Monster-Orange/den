@@ -5,7 +5,7 @@ import {
   readRecord,
   listRecords,
 } from "../shared/agents/records.js";
-import type { SessionInfo } from "../shared/sessions/types.js";
+import type { SessionInfo } from "../sessions/types.js";
 import {
   type AgentsResolved,
   EXIT_POLL_MS,
@@ -20,7 +20,7 @@ import {
   realOr,
   workspaceRepoFolders,
 } from "./import-create-cli.js";
-import { withClient } from "../ui/cli/sessions-command.js";
+import { withClient } from "../sessions/sessions-command.js";
 import {
   sessionOf,
   type Started,
@@ -41,8 +41,8 @@ import {
   startAgent,
   type StartRequest,
 } from "./start-cli.js";
-import { HostError } from "../shared/sessions/client.js";
-import { revokeAgentTokens } from "../shared/actor-token.js";
+import { HostError } from "../sessions/client.js";
+import { revokeAgentTokens } from "../sign-in/actor-token.js";
 import { removeSessionTmp } from "../shared/agents/sandbox.js";
 import {
   rotationOf,
@@ -88,10 +88,11 @@ import {
   withAgentLock,
   AgentLockBusy,
 } from "../shared/agents/agent-lock.js";
-import { auditConfig } from "../shared/config-audit.js";
-import { NotificationStore } from "../shared/notifications.js";
+import { auditConfig } from "../logs-audit/config-audit.js";
+import { NotificationStore } from "../notifications/notifications.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
-import { sessionName } from "../shared/sessions/names.js";
+import { sessionName } from "../sessions/names.js";
+import { handoffQueueMsOf, tellTurnWaitExpired } from "./handoff-queue.js";
 
 export interface Stopped {
   rec: AgentRecord;
@@ -865,11 +866,9 @@ export async function changePersona(
         ],
       },
     );
-  if (busy === null && req.when === "after-turn")
-    throw refused(
-      `${where}: Den can't tell when agent ${rec.id}'s turn ends; stop it now instead (--now)`,
-    );
   if (req.when !== "after-turn") return switchPersona(d, rec, req, where);
+  const waitMs =
+    opts.maxMs ?? (busy === null ? handoffQueueMsOf(d) : restartWaitOf(d));
   writeRecord(d.stateDir(), {
     ...rec,
     pendingPersona: {
@@ -879,16 +878,13 @@ export async function changePersona(
     },
   });
   try {
-    const deadline = Date.now() + (opts.maxMs ?? restartWaitOf(d));
-    while (busy) {
-      if (Date.now() >= deadline)
-        throw await stillBusyWhy(
-          d,
-          agentRecord(d, id, ws),
-          where,
-          opts.maxMs ?? restartWaitOf(d),
-          "nothing changed",
-        );
+    const deadline = Date.now() + waitMs;
+    while (busy !== false) {
+      if (Date.now() >= deadline) {
+        if (busy === null) tellTurnWaitExpired(d, rec, "persona change");
+        const r = agentRecord(d, id, ws);
+        throw await stillBusyWhy(d, r, where, waitMs, "nothing changed");
+      }
       await new Promise((r) => setTimeout(r, opts.pollMs ?? TURN_POLL_MS));
       busy = await agentBusy(d, agentRecord(d, id, ws));
     }

@@ -17,7 +17,7 @@ import {
   writeRecord,
   type AgentRecord,
 } from "../../../src/shared/agents/records.js";
-import { agentRows } from "../../../src/ui/cli/agent-ops.js";
+import { agentRows } from "../../../src/agents/agent-ops.js";
 
 const dirs: string[] = [];
 afterEach(() => {

@@ -3,7 +3,7 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { newTable } from "../../../src/ui/cli/table.js";
+import { newTable } from "../../../src/shared/cli/table.js";
 
 const ESC = "\u001b[";
 

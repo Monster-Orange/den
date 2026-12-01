@@ -3,8 +3,8 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as vm from "vm";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { gateBoxOps } from "../../../src/ui/server/gate-routes.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { gateBoxOps } from "../../../src/gate/gate-routes.js";
 import { UI_LANGUAGES } from "../../../src/shared/ui-language.js";
 
 type Table = Record<string, string>;
@@ -20,7 +20,7 @@ function catalogs(): Record<string, Table> {
   const ctx = vm.createContext({ window, document, Intl });
   const files = [
     ...UI_LANGUAGES.filter((l) => l !== "en").map((l) => `i18n/${l}.js`),
-    "shell.js",
+    "../../../page-frame/ui/shell.js",
   ];
   for (const f of files)
     try {

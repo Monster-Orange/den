@@ -3,9 +3,9 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { GateStore, checkGatePatch } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
-import { cmdGate, type GateDeps } from "../../../src/ui/cli/gate-command.js";
+import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
+import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
 import { readSettingsSources } from "../server/helpers/settings-sources.js";
 
 const HOOK = path.resolve("src/shared/agents/guardrails/pretooluse.mjs");
@@ -249,7 +249,11 @@ describe("issue 1264: the CLI and the Settings page show and change routing", ()
   const read = (f: string) => fs.readFileSync(path.join(pub, f), "utf-8");
 
   it("en, es and ja have the rows' words and the count's", () => {
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       const src = read(f);
       for (const k of [
         "gate_route_agents",

@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { stagePerfTree } from "../../../src/pillars/perf/staging.js";
+import { stagePerfTree } from "../../../src/gate/pillars/perf/staging.js";
 
 function withTempDir(run: (tempDir: string) => void): void {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-perf-staging-"));

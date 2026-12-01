@@ -36,9 +36,9 @@ import {
   secretsStatus,
   secretsStrategy,
   secretsStrategyIds,
-} from "../../../src/shared/secrets/index.js";
+} from "../../../src/secrets/stores/index.js";
 import { getStrategy } from "../../../src/shared/strategies/registry.js";
-import { webServerEnv } from "../../../src/ui/cli/web-command.js";
+import { webServerEnv } from "../../../src/edge/web-command.js";
 
 function pathWith(bins: string[]): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-detect-"));

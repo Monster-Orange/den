@@ -20,21 +20,21 @@ jest.mock("child_process", () => ({
   spawn: spawnMock,
 }));
 
-jest.mock("../../src/pillars/smoke/discover.js", () => ({
+jest.mock("../../src/gate/pillars/smoke/discover.js", () => ({
   findManifest: findManifestMock,
   resolveRepoPath: resolveRepoPathMock,
 }));
 
-jest.mock("../../src/pillars/smoke/fixture-manager.js", () => ({
+jest.mock("../../src/gate/pillars/smoke/fixture-manager.js", () => ({
   acquireFixture: acquireFixtureMock,
   releaseFixturesForConsumer: releaseFixturesForConsumerMock,
 }));
 
-jest.mock("../../src/pillars/smoke/fixtures.js", () => ({
+jest.mock("../../src/gate/pillars/smoke/fixtures.js", () => ({
   resolvePerformanceStorageFixture: resolvePerformanceStorageFixtureMock,
 }));
 
-jest.mock("../../src/shared/perf/report-store.js", () => ({
+jest.mock("../../src/gate/perf/report-store.js", () => ({
   resetCurrentPerfRunReport: jest.fn(),
   writeCurrentPerfRunReport: jest.fn(() => ({
     pillar: "performance",
@@ -48,7 +48,7 @@ jest.mock("../../src/shared/perf/report-store.js", () => ({
 import {
   runPerfModules,
   resolveBaseUrlFromManifest,
-} from "../../src/pillars/perf/run.js";
+} from "../../src/gate/pillars/perf/run.js";
 
 const SAMPLE_REPO = "sample-repo";
 const SAMPLE_SERVICE = "sample-service";

@@ -6,7 +6,7 @@ import {
   createPersona,
   resolveAgentsDeps,
   runPersonaUpdate,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { parsePersona } from "../../../src/shared/agents/personas.js";
 import { PERSONA_KEYS } from "../../../src/shared/agents/persona-store.js";
 import { cleanupRigs, rig } from "./helpers/rig.js";

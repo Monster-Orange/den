@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { AgentError } from "../../../src/ui/cli/agent-ops.js";
+import { AgentError } from "../../../src/agents/agent-ops.js";
 import {
   QUOTE_END,
   checkSharedPage,

@@ -7,7 +7,7 @@ import {
   createRequestLedger,
   ledgerGate,
   secretRoute,
-} from "../../../src/ui/server/request-ledger.js";
+} from "../../../src/logs-audit/request-ledger.js";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-ledger-"));
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));

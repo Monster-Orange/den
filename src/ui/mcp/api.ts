@@ -1,12 +1,12 @@
 import { product } from "../../shared/product.js";
-import { cliAuthHeaders } from "../../shared/web/web-secret.js";
+import { cliAuthHeaders } from "../../sign-in/web-secret.js";
 import {
   foreignServerMessage,
   identifyServer,
   type OwnServer,
   type ServerIdentity,
   webReadyWaits,
-} from "../cli/server-identity.js";
+} from "../../edge/server-identity.js";
 import { LIFECYCLE_CMDS, Refusal } from "./guards.js";
 
 export type Query = Record<string, string | string[] | undefined>;

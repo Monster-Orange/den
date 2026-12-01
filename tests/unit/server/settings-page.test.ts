@@ -10,7 +10,7 @@ import {
 import {
   DEN_SETTINGS,
   DEN_SETTING_CATEGORIES,
-} from "../../../src/ui/server/public/settings-registry.js";
+} from "../../../src/settings/ui/settings-registry.js";
 
 describe("issue 158: the loop's addition", () => {
   it("its field stops at the server's limit, so a long paste isn't a bare 400", () => {

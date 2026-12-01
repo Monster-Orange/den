@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { BOX_LIMITS, checkBox } from "../../shared/gates/boxes.js";
+import { BOX_LIMITS, checkBox } from "../../gate/boxes.js";
 import { Refusal } from "./guards.js";
-import type { DenTool, ToolContext } from "./tools.js";
+import type { DenTool, ToolContext } from "../../mcp/tools.js";
 
 type Args = Record<string, unknown>;
 

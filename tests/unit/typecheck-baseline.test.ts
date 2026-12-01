@@ -5,11 +5,11 @@ import * as path from "path";
 const FILE = path.join(__dirname, "../../tsconfig.typecheck.json");
 
 const KNOWN = [
-  "src/pillars/api/playwright.config.ts",
-  "src/pillars/browser/playwright.config.ts",
-  "src/pillars/smoke/playwright.config.ts",
-  "src/shared/auth/token-injection.ts",
-  "src/pillars/browser/fixtures/index.ts",
+  "src/gate/pillars/api/playwright.config.ts",
+  "src/gate/pillars/browser/playwright.config.ts",
+  "src/gate/pillars/smoke/playwright.config.ts",
+  "src/sign-in/auth/token-injection.ts",
+  "src/gate/pillars/browser/fixtures/index.ts",
 ];
 
 function baseline(): { entry: string; comment: string }[] {
@@ -37,10 +37,10 @@ describe("the type check's baseline (den#145)", () => {
     const entries = baseline().map((b) => b.entry);
     for (const f of [
       "src/ui/server/index.ts",
-      "src/ui/cli/index.ts",
-      "src/shared/manifest/schema.ts",
-      "src/shared/manifest/validate-manifest.ts",
-      "src/shared/manifest/migrate-manifest.ts",
+      "src/startup/cli-main.ts",
+      "src/projects/manifest/schema.ts",
+      "src/projects/manifest/validate-manifest.ts",
+      "src/projects/manifest/migrate-manifest.ts",
     ])
       expect(entries).not.toContain(f);
   });

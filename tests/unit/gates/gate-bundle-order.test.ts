@@ -2,15 +2,15 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { assign } from "../../../src/shared/gates/boxes.js";
-import { readClasses } from "../../../src/shared/gates/classes.js";
+import { assign } from "../../../src/gate/boxes.js";
+import { readClasses } from "../../../src/gate/classes.js";
 import {
   GATE_DEFAULTS,
   grants,
   queueOrder,
   type GateEntry,
-} from "../../../src/shared/gates/rules.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
+} from "../../../src/gate/rules.js";
+import { GateStore } from "../../../src/gate/store.js";
 
 const T0 = Date.parse("2026-11-20T19:00:00");
 const at = (min: number) => new Date(T0 + min * 60_000).toISOString();

@@ -13,16 +13,16 @@ jest.mock("../../../src/shared/den-config.js", () => ({
   ...jest.requireActual<object>("../../../src/shared/den-config.js"),
   readReleaseConfig: jest.fn(),
 }));
-jest.mock("../../../src/shared/manifest/workspace-manifests.js", () => ({
+jest.mock("../../../src/projects/manifest/workspace-manifests.js", () => ({
   listReposWithManifests: jest.fn(() => []),
 }));
-jest.mock("../../../src/shared/environment-manager/catalog.js", () => ({
+jest.mock("../../../src/projects/environment-manager/catalog.js", () => ({
   readCatalog: jest.fn(() => ({})),
 }));
 
 import { execFile } from "child_process";
-import { listReposWithManifests } from "../../../src/shared/manifest/workspace-manifests.js";
-import { readCatalog } from "../../../src/shared/environment-manager/catalog.js";
+import { listReposWithManifests } from "../../../src/projects/manifest/workspace-manifests.js";
+import { readCatalog } from "../../../src/projects/environment-manager/catalog.js";
 import {
   readReleaseConfig,
   resolveReleaseTarget,
@@ -33,7 +33,7 @@ import {
   DEPLOYS_OFF_MESSAGE,
   type ReleaseEvent,
   type DeployPlanEntry,
-} from "../../../src/ui/server/release-service.js";
+} from "../../../src/updates/release-service.js";
 
 const mockExecFile = execFile as unknown as jest.Mock;
 const mockReadReleaseConfig = readReleaseConfig as jest.MockedFunction<

@@ -7,7 +7,14 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
 const SHELL = fs.readFileSync(
-  path.join(process.cwd(), "src", "ui", "server", "public", "shell.js"),
+  path.join(
+    process.cwd(),
+    "src",
+    "ui",
+    "server",
+    "public",
+    "../../../page-frame/ui/shell.js",
+  ),
   "utf-8",
 );
 let browser: Browser | null = null;
@@ -45,7 +52,7 @@ async function mount(
     const url = new URL(r.request().url());
     const kit = kitAsset(url.pathname);
     if (kit) return r.fulfill(kit);
-    if (url.pathname === "/shell.js")
+    if (url.pathname === "/page-frame/ui/shell.js")
       return r.fulfill({
         contentType: "text/javascript; charset=utf-8",
         body: SHELL,
@@ -58,7 +65,7 @@ async function mount(
     return r.fulfill({
       contentType: "text/html; charset=utf-8",
       body: kitPage(
-        `<!doctype html><html><head><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; }</style></head><body>${opts.before ?? ""}<div id="den-shell" data-page="${page}"></div><script src="/shell.js"></script><main id="den-content">page${opts.after ?? ""}</main></body></html>`,
+        `<!doctype html><html><head><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; }</style></head><body>${opts.before ?? ""}<div id="den-shell" data-page="${page}"></div><script src="/page-frame/ui/shell.js"></script><main id="den-content">page${opts.after ?? ""}</main></body></html>`,
       ),
     });
   });
@@ -378,7 +385,6 @@ describe("the top bar's scope", () => {
     await p.context().close();
   });
 });
-
 
 type Shell = {
   setOrg(o: unknown): boolean;

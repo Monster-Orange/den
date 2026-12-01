@@ -1,10 +1,13 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { bellView, NotificationStore } from "../../../src/shared/notifications";
-import { Attention } from "../../../src/ui/server/attention";
+import {
+  bellView,
+  NotificationStore,
+} from "../../../src/notifications/notifications";
+import { Attention } from "../../../src/notifications/attention";
 import * as conv from "../../../src/shared/agents/conversations";
-import * as uc from "../../../src/ui/server/update-check";
+import * as uc from "../../../src/updates/update-check";
 
 let dir = "";
 let clock = 1_000_000;

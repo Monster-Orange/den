@@ -9,19 +9,16 @@ import {
   checkBox,
   type BoxProbe,
   type GateBox,
-} from "../../../src/shared/gates/boxes.js";
-import {
-  GATE_DEFAULTS,
-  type GateEntry,
-} from "../../../src/shared/gates/rules.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
+} from "../../../src/gate/boxes.js";
+import { GATE_DEFAULTS, type GateEntry } from "../../../src/gate/rules.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
 import {
   boxStatusLines,
   cmdGate,
   playwrightVersion,
   type GateDeps,
-} from "../../../src/ui/cli/gate-command.js";
+} from "../../../src/gate/cli/gate-command.js";
 
 const tmps: string[] = [];
 afterEach(() => {

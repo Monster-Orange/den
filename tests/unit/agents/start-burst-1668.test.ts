@@ -6,7 +6,7 @@ import { writeRecord } from "../../../src/shared/agents/records.js";
 import {
   markInterrupted,
   resolveAgentsDeps,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { restartQueue } from "../../../src/ui/server/restart-queue-service.js";
 
 const AGENTS = 40;

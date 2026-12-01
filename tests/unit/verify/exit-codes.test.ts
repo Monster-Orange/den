@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 
-import * as outcome from "../../../src/shared/run-outcome.js";
-import { getRunDonePayload } from "../../../src/ui/server/perf-report.js";
-import { TestRunner } from "../../../src/ui/cli/test-runner.js";
-import { callTool } from "../../../src/ui/mcp/tools.js";
+import * as outcome from "../../../src/gate/run-outcome.js";
+import { getRunDonePayload } from "../../../src/gate/perf-report.js";
+import { TestRunner } from "../../../src/gate/cli/test-runner.js";
+import { callTool } from "../../../src/mcp/tools.js";
 import type { Pillar } from "../../../src/shared/types/index.js";
 
 const SEVEN: Pillar[] = [

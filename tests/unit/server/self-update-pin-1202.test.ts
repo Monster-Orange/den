@@ -8,8 +8,8 @@ import {
   pinBellMessage,
   pinGit,
   readPinRecord,
-} from "../../../src/ui/server/pin-commit.js";
-import { pinDoctorText } from "../../../src/shared/pin-record.js";
+} from "../../../src/updates/pin-commit.js";
+import { pinDoctorText } from "../../../src/updates/pin-record.js";
 
 let tmp: string;
 let remote: string;

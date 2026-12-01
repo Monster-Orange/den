@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   createRequestLedger,
   validRequestId,
-} from "../../../src/ui/server/request-ledger.js";
+} from "../../../src/logs-audit/request-ledger.js";
 
 describe("request ledger (BUSY-1)", () => {
   const owner = "s:abc";

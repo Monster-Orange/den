@@ -4,7 +4,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { pathToFileURL } from "url";
-import { resolveServerEntrypoint } from "../../../src/ui/cli/web-command.js";
+import { resolveServerEntrypoint } from "../../../src/edge/web-command.js";
 import { startDenServer, stopServer } from "../../child-servers.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");

@@ -2,19 +2,19 @@ import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { readPolicySetting } from "../../../src/shared/approval-policy.js";
+import { readPolicySetting } from "../../../src/approvals/approval-policy.js";
 import type { InstallMode } from "../../../src/shared/den-config.js";
-import type { Docker } from "../../../src/shared/gates/ephemeral.js";
-import { GATE_MEANINGS } from "../../../src/shared/gates/meanings.js";
+import type { Docker } from "../../../src/gate/ephemeral.js";
+import { GATE_MEANINGS } from "../../../src/gate/meanings.js";
 import {
   checkGateSettingsSet,
   type GateSettingsSetDeps,
-} from "../../../src/shared/gates/settings-set.js";
-import { GateStore, checkGatePatch } from "../../../src/shared/gates/store.js";
-import { throwawayLines } from "../../../src/ui/cli/doctor-throwaway.js";
-import { cmdGate, type GateDeps } from "../../../src/ui/cli/gate-command.js";
+} from "../../../src/gate/settings-set.js";
+import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
+import { throwawayLines } from "../../../src/doctor/doctor-throwaway.js";
+import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
 import { settingKind } from "../../../src/ui/cli/setting-change.js";
-import { GateNotices } from "../../../src/ui/server/gate-notices.js";
+import { GateNotices } from "../../../src/gate/gate-notices.js";
 import { readSettingsSources } from "../server/helpers/settings-sources.js";
 
 const root = fs.realpathSync(
@@ -241,7 +241,11 @@ describe("the CLI and the Settings page", () => {
   it("a Settings row, with its words in en, es and ja", () => {
     expect(readSettingsSources()).toContain('"gate_slots.throwaway_sweep"');
     const pub = path.join(process.cwd(), "src/ui/server/public");
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       const src = fs.readFileSync(path.join(pub, f), "utf-8");
       expect(src).toContain('"set.server.gate_throwaway_sweep":');
       expect(src).toContain('"set.server.gate_throwaway_sweep.d":');

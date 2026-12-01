@@ -5,10 +5,10 @@ import type { AddressInfo } from "net";
 import * as path from "path";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import { claudeSlug } from "../../../src/shared/agents/conversations.js";
-import { repoFolders } from "../../../src/shared/environment-manager/workspaces.js";
-import { verifyActorToken } from "../../../src/shared/actor-token.js";
+import { repoFolders } from "../../../src/projects/environment-manager/workspaces.js";
+import { verifyActorToken } from "../../../src/sign-in/actor-token.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import {
   agentImportRefusal,
   AGENT_IMPORT_ACTION,
@@ -17,9 +17,9 @@ import {
   jsonApiErrors,
   newRequestId,
 } from "../../../src/ui/server/http-errors.js";
-import { setPrincipal } from "../../../src/ui/server/request-guard.js";
+import { setPrincipal } from "../../../src/sign-in/request-guard.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
-import { actorTokenOf } from "../../../src/shared/actor-token.js";
+import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
 
 const servers: http.Server[] = [];
 afterEach(async () => {

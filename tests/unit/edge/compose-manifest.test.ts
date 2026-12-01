@@ -1,12 +1,12 @@
 import { describe, it, expect } from "@jest/globals";
-import { buildAliasResolver } from "../../../src/shared/environment-manager/derivation/alias.js";
-import { deriveComposeEdges } from "../../../src/shared/environment-manager/derivation/rules-compose.js";
+import { buildAliasResolver } from "../../../src/projects/environment-manager/derivation/alias.js";
+import { deriveComposeEdges } from "../../../src/projects/environment-manager/derivation/rules-compose.js";
 import {
   composeCommands,
   composeHealthCmd,
   effectiveLocalCommands,
-} from "../../../src/shared/stacks/manifest-commands.js";
-import { shouldDetachServiceCommand } from "../../../src/shared/environment-manager/service-runner.js";
+} from "../../../src/projects/stacks/manifest-commands.js";
+import { shouldDetachServiceCommand } from "../../../src/projects/environment-manager/service-runner.js";
 import type { RawManifest } from "../../../src/shared/types/index.js";
 
 const repo = (content: string) => ({

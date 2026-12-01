@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import type { VerifyModule } from "../../../src/shared/verify/config.js";
+import type { VerifyModule } from "../../../src/gate/verify/config.js";
 import {
   cmdFiles,
   listSchedules,
@@ -17,7 +17,7 @@ import {
   productionLimit,
   shortestGapMs,
   metadataHost,
-} from "../../../src/shared/verify/schedules.js";
+} from "../../../src/gate/verify/schedules.js";
 
 const REPO = fs.mkdtempSync(path.join(os.tmpdir(), "den-sched-repo-"));
 fs.mkdirSync(path.join(REPO, "scripts"));

@@ -747,6 +747,9 @@
     "busy.restartW": "Reiniciando {name}…",
     "busy.restartS": "{name} reiniciado.",
     "busy.restartF": "No se pudo reiniciar {name}.",
+    "busy.hqCancelW": "Cancelando el relevo en cola de {name}…",
+    "busy.hqCancelS": "Se canceló el relevo en cola de {name}.",
+    "busy.hqCancelF": "No se pudo cancelar el relevo en cola de {name}.",
     "busy.modeW": "Cambiando el modo de {name}…",
     "busy.packsW": "Configurando los paquetes de habilidades de {name}…",
     "busy.packsS": "Los paquetes de habilidades de {name} están configurados.",
@@ -1442,6 +1445,9 @@
       "Sin subagentes nuevos bajo carga",
     "set.agents.subagents_respect_load_hold.d":
       "Activado, mientras la carga de la máquina supere el techo de carga de los agentes, se rechaza un subagente nuevo, y al agente se le dice el nombre de este ajuste. Desactivado, los subagentes se inician sea cual sea la carga. __DEN_CLI__ config agents.subagents_respect_load_hold=true",
+    "set.agents.handoff_queue_minutes": "Espera del relevo en cola",
+    "set.agents.handoff_queue_minutes.d":
+      "Cuánto espera a que termine el turno un relevo o un relanzamiento pedido mientras un agente está a mitad de turno. Pasado este tiempo se descarta y la campana lo avisa. __DEN_CLI__ config agents.handoff_queue_minutes=30",
     "set.agents.skill_packs": "Paquetes de habilidades",
     "set.agents.skill_packs.d":
       "Paquetes de habilidades que Den da a sus agentes. Cada uno va incluido en Den en una versión fijada y nunca se descarga. __DEN_CLI__ config skill_packs.on=false",
@@ -2084,7 +2090,10 @@
       "Rota tras {n} compactación ({src}); al tocar: {mode} ({src2})",
     "ag.rc.fromNever": "Nunca rota ({src}); al tocar: {mode} ({src2})",
     "ag.rc.midTurn":
-      "{id} está a mitad de turno: pídelo de nuevo cuando termine",
+      "En cola: {id} entrega el relevo cuando termine su turno actual",
+    "ag.hq.pill": "Relevo en cola",
+    "ag.hq.cancel": "Cancelar",
+    "ag.hq.cancelName": "Cancelar el relevo en cola de {id}",
     "ag.rc.neverN": "nunca",
     "ag.rc.mode.auto": "relanzar solo",
     "ag.rc.mode.ask": "preguntar",
@@ -3186,6 +3195,8 @@
     "bell.m.rsFailed": "{id} no se reinició",
     "bell.m.noHub": "{n} agentes empezaron sin Hub",
     "bell.m.restartFailed": "{name} no volvió tras un reinicio: {why}",
+    "bell.m.turnWaitExpired":
+      "{name}: caducó la petición en cola: Den no vio terminar su turno en {minutes} min. Pídelo de nuevo, o hazlo ahora para interrumpirlo.",
     "bell.m.unaskedExit":
       "{name} terminó sin que Den lo pidiera (salida {code}): {why}",
     "bell.m.trust": "{name}: En espera: ¿confiar en esta carpeta?",

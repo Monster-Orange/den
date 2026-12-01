@@ -1,9 +1,3 @@
-/**
- * Small image files made in the test, for the raster-mark and favicon
- * rules: a real PNG (any size, one color or noise), WebP headers (VP8,
- * VP8L, VP8X: only what the validator reads), and an ICO wrapping a PNG.
- * Nothing is copied from outside the repo.
- */
 import * as zlib from "zlib";
 
 const CRC_TABLE = (() => {
@@ -31,11 +25,6 @@ function chunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([len, td, crc]);
 }
 
-/**
- * An RGBA PNG of `width`×`height`, filled with `rgba`, or with
- * deterministic noise (which does not compress: a large file) when
- * `noise` is set.
- */
 export function png(
   width: number,
   height: number,
@@ -46,12 +35,11 @@ export function png(
   let seed = 12345;
   for (let y = 0; y < height; y++) {
     const row = y * (width * 4 + 1);
-    raw[row] = 0; // filter: none
+    raw[row] = 0;
     for (let x = 0; x < width; x++) {
       const o = row + 1 + x * 4;
       if (opts.noise) {
         for (let i = 0; i < 4; i++) {
-          // xorshift32
           seed ^= seed << 13;
           seed ^= seed >>> 17;
           seed ^= seed << 5;
@@ -68,8 +56,8 @@ export function png(
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // RGBA
+  ihdr[8] = 8;
+  ihdr[9] = 6;
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", ihdr),
@@ -88,7 +76,6 @@ function riff(fourcc: string, payload: Buffer): Buffer {
   return Buffer.concat([head, payload]);
 }
 
-/** A WebP header of `width`×`height` in one of its three forms. */
 export function webp(
   width: number,
   height: number,
@@ -118,12 +105,11 @@ export function webp(
   return riff("VP8 ", p);
 }
 
-/** An .ico holding one PNG image. */
 export function ico(image: Buffer = png(32, 32)): Buffer {
   const head = Buffer.alloc(22);
   head.writeUInt16LE(0, 0);
-  head.writeUInt16LE(1, 2); // type: icon
-  head.writeUInt16LE(1, 4); // one image
+  head.writeUInt16LE(1, 2);
+  head.writeUInt16LE(1, 4);
   head[6] = 32;
   head[7] = 32;
   head.writeUInt16LE(1, 10);

@@ -5,7 +5,7 @@ import * as path from "path";
 import {
   heldActions,
   type HeldActionDeps,
-} from "../../../src/ui/server/held-actions.js";
+} from "../../../src/approvals/held-actions.js";
 
 function fakes(): {
   deps: HeldActionDeps;

@@ -21,38 +21,43 @@ import {
   readPolicySetting,
   settingChoice,
   type SettingCategory,
-} from "../../shared/approval-policy.js";
-import { patchHubAllowTools, patchHubUrl } from "../../shared/hub.js";
-import { patchHubDeliveryLoop } from "../../shared/hub/hub-loop.js";
-import { patchAlerts } from "../../shared/alerts.js";
+} from "../../approvals/approval-policy.js";
+import { patchHubAllowTools, patchHubUrl } from "../../hub-link/hub.js";
+import { patchHubDeliveryLoop } from "../../hub-link/hub-loop.js";
+import { patchAlerts } from "../../notifications/alerts.js";
 import { checkIntent } from "../../shared/agents/permissions.js";
 import { parseMachineName } from "../../shared/cli-command.js";
-import { patchEditorOpen } from "../../shared/editor-open-pref.js";
-import { patchEmbed } from "../../shared/embed-settings.js";
+import { patchEditorOpen } from "../../projects/editor-open-pref.js";
+import { patchEmbed } from "../../apps/embed-settings.js";
 import {
   isKnownEditorKey,
   isKnownTerminalKey,
   SUPPORTED_LANGUAGES,
-} from "../../shared/editor-catalog.js";
+} from "../../projects/editor-catalog.js";
 import { plainText } from "../../shared/agents/sandbox-set.js";
 import {
   line,
   reviewLines,
   type DetailKey,
   type ReviewLine,
-} from "../../shared/review-lines.js";
+} from "../../approvals/review-lines.js";
 import { configKeyNames, patchConfigKey } from "./config-command.js";
 import { patchCliRows } from "../../shared/settings-cli-rows.js";
-import { GATE_DEFAULTS, onOff } from "../../shared/gates/rules.js";
+import { GATE_DEFAULTS, onOff } from "../../gate/rules.js";
 import {
   readSkillPacksConfig,
   SKILL_PACKS_DIR,
-} from "../../shared/skill-packs/launch.js";
+} from "../../projects/skill-packs/launch.js";
 import {
   defaultSkills,
   parseAgentSkillPacks,
-} from "../../shared/skill-packs/config.js";
-import { readPacks } from "../../shared/skill-packs/pin.js";
+} from "../../projects/skill-packs/config.js";
+import { readPacks } from "../../projects/skill-packs/pin.js";
+import {
+  LOWER_WIDENS,
+  SAFE_AT_ZERO,
+  ZERO_IS_UNLIMITED,
+} from "./setting-cap-rules.js";
 
 export const SETTING_CHANGE_ACTION = "setting_change";
 export const SETTING_REASON_MAX = 300;
@@ -111,6 +116,7 @@ export const NARROW_SETTINGS: readonly string[] = [
   "agents.restart_wait_minutes",
   "agents.rotation_wait_minutes",
   "agents.unasked_exit_window_minutes",
+  "agents.handoff_queue_minutes",
   "agents.lock_wait_minutes",
   "agents.exited_shell_minutes",
   "agents.shell_path_timeout_seconds",
@@ -1129,20 +1135,6 @@ export const CAP_KEYS = [
   "agents.lock_wait_minutes",
   "agents.exited_shell_minutes",
 ] as const;
-
-const LOWER_WIDENS: readonly string[] = [
-  "agents.unasked_exit_window_minutes",
-  "agents.lock_wait_minutes",
-];
-const SAFE_AT_ZERO: readonly string[] = ["agents.unasked_exit_window_minutes"];
-
-const ZERO_IS_UNLIMITED: readonly string[] = [
-  "agents.max_concurrent",
-  "agents.max_per_project",
-  "sessions.max_concurrent",
-  "agents.resume.load_ceiling",
-  "agents.exited_shell_minutes",
-];
 
 const isCap = (key: string): key is (typeof CAP_KEYS)[number] =>
   (CAP_KEYS as readonly string[]).includes(key);

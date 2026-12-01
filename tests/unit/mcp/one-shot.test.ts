@@ -9,7 +9,7 @@ import {
   DIRECT_WRITE_TOOL_NAMES,
   HUB_FILE_TOOL_NAMES,
   READ_TOOL_NAMES,
-} from "../../../src/ui/mcp/tools.js";
+} from "../../../src/mcp/tools.js";
 import type { DenApi, Query } from "../../../src/ui/mcp/api.js";
 import type { ResolvedMcpConfig } from "../../../src/shared/den-config.js";
 

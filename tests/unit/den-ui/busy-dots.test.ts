@@ -8,6 +8,7 @@ import {
 } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
+import { browserRoots } from "../helpers/browser-files.js";
 
 const SRC = path.join(__dirname, "../../../packages/den-ui/src");
 const read = (f: string) => fs.readFileSync(path.join(SRC, f), "utf-8");
@@ -826,7 +827,10 @@ describe('issue 699: data-instant="<reason>"', () => {
     expect(held(b)).toBe(true);
   });
   it("no kit file and no page Den serves has a data-instant with no reason", () => {
-    const dirs = [SRC, path.join(__dirname, "../../../src/ui/server/public")];
+    const dirs = [
+      SRC,
+      ...browserRoots(path.join(__dirname, "../../../src/ui/server/public")),
+    ];
     const bad: string[] = [];
     const walk = (d: string) => {
       for (const e of fs.readdirSync(d, { withFileTypes: true })) {

@@ -3,13 +3,13 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as yaml from "yaml";
-import { readEdgeConfig } from "../../../src/shared/edge/config.js";
+import { readEdgeConfig } from "../../../src/edge/config.js";
 import {
   renderEdgeCompose,
   renderEdgeDynamic,
   routeUrl,
-} from "../../../src/shared/edge/render.js";
-import { ensureCerts } from "../../../src/shared/edge/runtime.js";
+} from "../../../src/edge/render.js";
+import { ensureCerts } from "../../../src/edge/runtime.js";
 import {
   __resetTlsWarningForTests,
   edgeTlsWarnings,
@@ -19,10 +19,10 @@ import {
   tlsStrategy,
   tlsStrategyIds,
   warnImplicitTlsOnce,
-} from "../../../src/shared/edge/tls.js";
+} from "../../../src/edge/tls.js";
 import { getStrategy } from "../../../src/shared/strategies/registry.js";
-import { renderStackRoutes } from "../../../src/shared/stacks/render.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+import { renderStackRoutes } from "../../../src/projects/stacks/render.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 
 const TEAM = "edge:\n  org: acme\n  domain: acme.localhost\n";
 

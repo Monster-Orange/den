@@ -6,7 +6,7 @@ import {
   it,
   jest,
 } from "@jest/globals";
-import { assertStorageAdminProbe } from "../../../src/pillars/smoke/admin-probe.js";
+import { assertStorageAdminProbe } from "../../../src/gate/pillars/smoke/admin-probe.js";
 
 const originalFetch = global.fetch;
 

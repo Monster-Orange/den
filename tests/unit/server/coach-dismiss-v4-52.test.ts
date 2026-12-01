@@ -8,13 +8,13 @@ import {
   readDismissals,
   undismissFinding,
   type CoachFinding,
-} from "../../../src/shared/coach/findings.js";
-import { COACH_DEFAULTS } from "../../../src/shared/coach/settings.js";
+} from "../../../src/coach/findings.js";
+import { COACH_DEFAULTS } from "../../../src/coach/settings.js";
 import {
   COACH_ROUTES,
   handleCoachRoute,
   type CoachRouteDeps,
-} from "../../../src/ui/server/coach-routes.js";
+} from "../../../src/coach/coach-routes.js";
 
 const tmp: string[] = [];
 afterEach(() => {

@@ -11,27 +11,27 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { cmdWebClaimLink } from "../../../src/ui/cli/web-command.js";
+import { cmdWebClaimLink } from "../../../src/edge/web-command.js";
 import {
   migrateWebUrl,
   readWebUrl,
   setWebUrl,
   type WebUrl,
-} from "../../../src/shared/web/web-url.js";
+} from "../../../src/edge/web-url.js";
 import {
   setConfigAuditSink,
   type ConfigAuditRow,
-} from "../../../src/shared/config-audit.js";
+} from "../../../src/logs-audit/config-audit.js";
 import type { UserConfig } from "../../../src/shared/den-config.js";
-import { httpsAddress } from "../../../src/ui/server/named-address.js";
-import { addressLines } from "../../../src/ui/cli/doctor-command.js";
-import { parseCreateArgs } from "../../../src/ui/cli/create.js";
-import { denRouteTarget } from "../../../src/ui/cli/edge-command.js";
+import { httpsAddress } from "../../../src/edge/named-address.js";
+import { addressLines } from "../../../src/doctor/doctor-command.js";
+import { parseCreateArgs } from "../../../src/distribution/create.js";
+import { denRouteTarget } from "../../../src/edge/edge-command.js";
 import {
   adoptAllowed,
   handleWebUrlRoutes,
   type WebUrlRouteDeps,
-} from "../../../src/ui/server/web-url-routes.js";
+} from "../../../src/edge/web-url-routes.js";
 
 const LOOP = "https://acme.localhost";
 const ALIAS = "https://acme.internal";

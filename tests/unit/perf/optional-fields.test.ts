@@ -1,6 +1,6 @@
 import { describe, it, expect } from "@jest/globals";
 
-import { resolveFieldEnv } from "../../../src/shared/perf/optional-fields.js";
+import { resolveFieldEnv } from "../../../src/gate/perf/optional-fields.js";
 import type { PerfOptionalField } from "../../../src/shared/types/index.js";
 
 const smokeField: PerfOptionalField = {

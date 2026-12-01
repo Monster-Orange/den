@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import {
   agentsRestoreHubWaitSeconds,
   agentsRestoreOnBoot,
@@ -11,8 +11,8 @@ import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   markInterrupted,
   resolveAgentsDeps,
-} from "../../../src/ui/cli/agent-ops.js";
-import { noteStartedWithoutHub } from "../../../src/ui/server/agent-routes.js";
+} from "../../../src/agents/agent-ops.js";
+import { noteStartedWithoutHub } from "../../../src/agents/agent-routes.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);

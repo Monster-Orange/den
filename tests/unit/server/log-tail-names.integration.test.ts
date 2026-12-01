@@ -8,7 +8,7 @@ import {
   startFrameServer,
   type FrameServer,
 } from "./helpers/error-frame-server.js";
-import { tailArgv } from "../../../src/ui/server/log-history.js";
+import { tailArgv } from "../../../src/logs-audit/log-history.js";
 
 let s: FrameServer | null = null;
 

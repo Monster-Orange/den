@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
-import { loadPty } from "../../../src/shared/sessions/pty.js";
+import { loadPty } from "../../../src/sessions/pty.js";
 import { signIn } from "./helpers/signed-in.js";
 import {
   startAgentsPageServer,

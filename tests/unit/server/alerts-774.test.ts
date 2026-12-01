@@ -2,16 +2,16 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
-import { NotificationStore } from "../../../src/shared/notifications.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 import {
   ALERT_WORDS,
   alertBody,
   alertPrefs,
   alertSettings,
   patchAlerts,
-} from "../../../src/ui/server/alerts.js";
-import { AlertFeed } from "../../../src/ui/server/alert-feed.js";
-import { Attention } from "../../../src/ui/server/attention.js";
+} from "../../../src/notifications/alerts.js";
+import { AlertFeed } from "../../../src/notifications/alert-feed.js";
+import { Attention } from "../../../src/notifications/attention.js";
 import { UI_LANGUAGES } from "../../../src/shared/ui-language.js";
 import {
   alertPlan,
@@ -22,9 +22,9 @@ import {
   badgeColors,
   badgeText,
   titleWithCount,
-} from "../../../src/ui/server/public/tab-count.js";
+} from "../../../src/page-kit/ui/tab-count.js";
 import { ALERT_SOUNDS } from "../../../src/ui/server/public/alert-sounds.js";
-import { DEN_SETTINGS } from "../../../src/ui/server/public/settings-registry.js";
+import { DEN_SETTINGS } from "../../../src/settings/ui/settings-registry.js";
 
 type Row = {
   read: (ctx: unknown) => unknown;

@@ -6,12 +6,12 @@ import {
   agentInputState,
   resolveAgentsDeps,
   typeIntoAgent,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import {
   embedDelivery,
   SeenDeliveries,
-} from "../../../src/shared/hub/hub-delivery.js";
-import { DeliveryLoop } from "../../../src/shared/hub/hub-delivery-loop.js";
+} from "../../../src/hub-link/hub-delivery.js";
+import { DeliveryLoop } from "../../../src/hub-link/hub-delivery-loop.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);

@@ -6,7 +6,7 @@ import {
   playwrightVersion,
   PW_DOWN_DEPTH,
   PW_DOWN_DIRS,
-} from "../../../src/ui/cli/gate-command.js";
+} from "../../../src/gate/cli/gate-command.js";
 
 const tmps: string[] = [];
 afterEach(() => {

@@ -13,7 +13,7 @@ import {
   sandboxFor,
   SESSION_TMP_RE,
 } from "../../../src/shared/agents/sandbox.js";
-import { noteEnded } from "../../../src/ui/cli/agent-ops.js";
+import { noteEnded } from "../../../src/agents/agent-ops.js";
 import {
   REFUSAL_NOTE,
   refusalNote,

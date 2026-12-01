@@ -2,8 +2,9 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { realFile, sourceFiles } from "../helpers/source-dirs.js";
 import { listRecords } from "../../../src/shared/agents/records.js";
-import { KIND_TIERS } from "../../../src/shared/plugins/manifest.js";
+import { KIND_TIERS } from "../../../src/page-kit/plugins/manifest.js";
 import {
   agentUsage,
   attributedPct,
@@ -60,11 +61,13 @@ describe("the usage plugin kind", () => {
 
   it("the usage modules import no network code: it reads locally and never sends", () => {
     const dir = path.join(process.cwd(), "src", "shared", "usage");
-    const files = fs.readdirSync(dir).filter((x) => x.endsWith(".ts"));
+    const files = sourceFiles(dir, { match: /\.ts$/ });
     expect(files.length).toBeGreaterThanOrEqual(3);
     for (const file of [
-      ...files.map((x) => path.join(dir, x)),
-      path.join(process.cwd(), "src", "ui", "cli", "usage-command.ts"),
+      ...files,
+      realFile(
+        path.join(process.cwd(), "src", "ui", "cli", "usage-command.ts"),
+      ),
     ]) {
       const src = fs.readFileSync(file, "utf-8");
       expect([

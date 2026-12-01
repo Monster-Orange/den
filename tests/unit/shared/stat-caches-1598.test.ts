@@ -60,7 +60,7 @@ describe("issue 1598: 1. assertDenConfigValid", () => {
 describe("issue 1598: 2. repoFingerprint", () => {
   it("an input file edited in one tick, same size: the fingerprint moves", async () => {
     const { repoFingerprint } =
-      await import("../../../src/shared/environment-manager/derivation/cache.js");
+      await import("../../../src/projects/environment-manager/derivation/cache.js");
     const dir = tmp();
     const mk = path.join(dir, "Makefile");
     fs.writeFileSync(mk, "up:\n\t@echo one\n");
@@ -72,7 +72,7 @@ describe("issue 1598: 2. repoFingerprint", () => {
 
   it("settled files: the same fingerprint, as before", async () => {
     const { repoFingerprint } =
-      await import("../../../src/shared/environment-manager/derivation/cache.js");
+      await import("../../../src/projects/environment-manager/derivation/cache.js");
     const dir = tmp();
     const mk = path.join(dir, "Makefile");
     fs.writeFileSync(mk, "up:\n\t@echo one\n");
@@ -116,7 +116,7 @@ describe("issue 1598: 4. isQuarantined", () => {
 
 describe("issue 1598: 5. the notifications store's lock", () => {
   it("re-made in one tick by another taker (same inode and time): kept, not taken", async () => {
-    const n = await import("../../../src/shared/notifications.js");
+    const n = await import("../../../src/notifications/notifications.js");
     const lock = path.join(tmp(), "notifications.json.lock");
     fs.mkdirSync(lock);
     fs.writeFileSync(path.join(lock, "pid"), "2147483646");
@@ -131,7 +131,7 @@ describe("issue 1598: 5. the notifications store's lock", () => {
   });
 
   it("re-made in one tick with the same pid text: the nonce alone tells it apart", async () => {
-    const n = await import("../../../src/shared/notifications.js");
+    const n = await import("../../../src/notifications/notifications.js");
     const lock = path.join(tmp(), "notifications.json.lock");
     fs.mkdirSync(lock);
     fs.writeFileSync(path.join(lock, "pid"), "2147483646");
@@ -146,7 +146,7 @@ describe("issue 1598: 5. the notifications store's lock", () => {
   });
 
   it("a lock it takes: its pid file is the plain pid (an older Den reads it), the nonce its own file", async () => {
-    const n = await import("../../../src/shared/notifications.js");
+    const n = await import("../../../src/notifications/notifications.js");
     const file = path.join(tmp(), "notifications.json");
     expect(n.tryStoreLock(file)).toBe(true);
     const lock = `${file}.lock`;
@@ -160,7 +160,7 @@ describe("issue 1598: 5. the notifications store's lock", () => {
   });
 
   it("a stale lock, untouched: taken back, as before", async () => {
-    const n = await import("../../../src/shared/notifications.js");
+    const n = await import("../../../src/notifications/notifications.js");
     const lock = path.join(tmp(), "notifications.json.lock");
     fs.mkdirSync(lock);
     fs.writeFileSync(path.join(lock, "pid"), "2147483646");

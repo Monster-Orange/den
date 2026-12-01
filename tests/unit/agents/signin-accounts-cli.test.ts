@@ -4,7 +4,7 @@ import * as path from "path";
 import type {
   SecretRef,
   SecretsProvider,
-} from "../../../src/shared/secrets/types.js";
+} from "../../../src/secrets/stores/types.js";
 import {
   ACCOUNTS_FILE,
   listAccounts,

@@ -8,7 +8,7 @@ import {
   markCleanStop,
   recordBoot,
   runByServiceManager,
-} from "../../../src/shared/crash-loop.js";
+} from "../../../src/updates/crash-loop.js";
 
 const S = { restarts: 3, minutes: 10, maxWaitSeconds: 100 };
 const T0 = Date.parse("2026-11-12T16:32:00Z");

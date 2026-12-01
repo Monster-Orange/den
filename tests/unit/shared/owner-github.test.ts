@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   ownerGithubLine,
   recordOwnerGithub,
-} from "../../../src/shared/owner-github.js";
+} from "../../../src/github/owner-github.js";
 import type { UserConfig } from "../../../src/shared/den-config.js";
 
 function store(start: Record<string, unknown> = {}) {

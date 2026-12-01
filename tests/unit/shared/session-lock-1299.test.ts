@@ -11,7 +11,7 @@ import {
   WEB_SESSIONS_LOCK,
   WebSessionStore,
   webSessionsPath,
-} from "../../../src/shared/web/web-session.js";
+} from "../../../src/sign-in/web-session.js";
 import {
   patchCliRows,
   PERSON_ONLY_SETTINGS,
@@ -143,7 +143,11 @@ describe("issue 1299: web.sessions_lock_wait_ms", () => {
     expect(readSettingsSources()).toMatch(
       /id: "access\.sessions_lock_wait"[\s\S]{0,900}web_sessions\.lock_wait_ms/,
     );
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       expect([f, read(f).includes('"set.access.sessions_lock_wait":')]).toEqual(
         [f, true],
       );

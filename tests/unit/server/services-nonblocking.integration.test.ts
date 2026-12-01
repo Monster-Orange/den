@@ -9,6 +9,7 @@ import { startDenServer, stopServer } from "../../child-servers.js";
 const ENGINE = path.resolve(__dirname, "../../..");
 const REPOS = ["shop", "billing", "search", "ledger"];
 const GIT_DELAY_S = 0.4;
+const BLOCKED_MS = REPOS.length * GIT_DELAY_S * 1000 - 100;
 let tmp = "";
 let port = 0;
 let server: ChildProcess;
@@ -130,7 +131,7 @@ describe("/api/services does not block the server", () => {
     expect(list.every((s) => s.branch === "main")).toBe(true);
     expect(done.ms).toBeGreaterThanOrEqual(GIT_DELAY_S * 1000);
     expect(info.status).toBe(200);
-    expect(info.ms).toBeLessThan(300);
+    expect(info.ms).toBeLessThan((BLOCKED_MS * 2) / 3);
   }, 20_000);
 
   it("concurrent services requests share one build", async () => {

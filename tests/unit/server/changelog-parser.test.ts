@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from "@jest/globals";
-import { parseChangelog } from "../../../src/ui/server/changelog-parser.js";
+import { parseChangelog } from "../../../src/updates/changelog-parser.js";
 
 describe("parseChangelog", () => {
   it("parses a single version entry with Added section", () => {

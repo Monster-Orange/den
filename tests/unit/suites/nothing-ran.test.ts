@@ -1,18 +1,18 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 
 const services: unknown[] = [];
-jest.mock("../../../src/shared/manifest/workspace-manifests.js", () => ({
+jest.mock("../../../src/projects/manifest/workspace-manifests.js", () => ({
   ...jest.requireActual<object>(
-    "../../../src/shared/manifest/workspace-manifests.js",
+    "../../../src/projects/manifest/workspace-manifests.js",
   ),
   listServicesWithManifests: jest.fn(() => services),
 }));
 
-import { main } from "../../../src/pillars/suites/run.js";
-import { NOTHING_RAN_EXIT } from "../../../src/shared/run-outcome.js";
-import { getRunDonePayload } from "../../../src/ui/server/perf-report.js";
-import { TestRunner } from "../../../src/ui/cli/test-runner.js";
-import { callTool } from "../../../src/ui/mcp/tools.js";
+import { main } from "../../../src/gate/pillars/suites/run.js";
+import { NOTHING_RAN_EXIT } from "../../../src/gate/run-outcome.js";
+import { getRunDonePayload } from "../../../src/gate/perf-report.js";
+import { TestRunner } from "../../../src/gate/cli/test-runner.js";
+import { callTool } from "../../../src/mcp/tools.js";
 
 const repo = (name: string, tests: object) => ({
   address: `${name}/web`,

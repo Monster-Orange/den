@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
-import * as ka from "../../../src/ui/server/keep-alive.js";
+import * as ka from "../../../src/shared/http/keep-alive.js";
 import {
   readWebKeepAliveSeconds,
   WEB_KEEP_ALIVE_SECONDS_DEFAULT,

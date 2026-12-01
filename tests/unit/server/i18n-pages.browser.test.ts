@@ -9,7 +9,7 @@ import {
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
 import { kitAsset, kitPseudo } from "./helpers/kit-shell.js";
-import { NotificationStore } from "../../../src/shared/notifications.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -26,7 +26,10 @@ function pseudo(): Record<string, string> {
   });
   try {
     vm.runInContext(
-      fs.readFileSync(path.join(PUBLIC, "shell.js"), "utf-8"),
+      fs.readFileSync(
+        path.join(PUBLIC, "../../../page-frame/ui/shell.js"),
+        "utf-8",
+      ),
       ctx,
     );
   } catch {

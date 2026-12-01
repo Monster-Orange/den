@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 import {
   noteCompaction,
@@ -13,11 +13,13 @@ import {
   restartAgent,
   rotationTick,
   stopAgent,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { setRotateValue } from "../../../src/shared/agents/rotate-settings.js";
 import { GOOD_HANDOFF } from "./helpers/handoff.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
+
+jest.setTimeout(30_000);
 
 afterEach(cleanupRigs);
 

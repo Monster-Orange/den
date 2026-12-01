@@ -11,8 +11,8 @@ import { signIn } from "./helpers/signed-in.js";
 import { startDenServer, stopServer } from "../../child-servers.js";
 import { pageImport } from "./helpers/page-import.js";
 import { launchBrowser } from "../helpers/browser.js";
-import { writeHostRefreshState } from "../../../src/shared/sessions/host-refresh-state.js";
-import { writeCheckState } from "../../../src/shared/update-check-state.js";
+import { writeHostRefreshState } from "../../../src/sessions/host-refresh-state.js";
+import { writeCheckState } from "../../../src/updates/update-check-state.js";
 
 const ENGINE = process.cwd();
 let PORT = 0;
@@ -537,7 +537,7 @@ describe("the top bar's overlays (0.3.0-dev.20: R6, R8, R10, R15, R17)", () => {
       await p.waitForSelector(".den-drawer");
       await p.keyboard.press("Escape");
       await p.evaluate(
-        `${pageImport("/topbar.js")}.then((m) => void m.askSudo({ command: "sudo true" }))`,
+        `${pageImport("/page-frame/ui/topbar.js")}.then((m) => void m.askSudo({ command: "sudo true" }))`,
       );
       await p.waitForSelector("#den-lock-pop");
       await p.keyboard.press("Escape");

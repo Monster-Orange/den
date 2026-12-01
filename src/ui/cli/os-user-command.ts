@@ -3,7 +3,7 @@ import * as os from "os";
 import * as path from "path";
 import { createInterface } from "readline/promises";
 import { spawnSync } from "child_process";
-import { isAgentTokenEnv } from "../../shared/actor-token.js";
+import { isAgentTokenEnv } from "../../sign-in/actor-token.js";
 import { AGENT_SANDBOX_ENV } from "../../shared/agents/sandbox.js";
 import {
   launcherScript,
@@ -30,7 +30,7 @@ import {
   setUserOsUser,
 } from "../../shared/den-config.js";
 import { getEngineRoot, getStateDir } from "../../shared/paths.js";
-import type { OnboardCheck } from "./doctor-onboard.js";
+import type { OnboardCheck } from "../../doctor/doctor-onboard.js";
 
 export interface OsUserCommandDeps {
   platform: NodeJS.Platform;

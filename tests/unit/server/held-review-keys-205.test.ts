@@ -6,7 +6,7 @@ import ts from "typescript";
 import {
   heldActions,
   type HeldActionDeps,
-} from "../../../src/ui/server/held-actions.js";
+} from "../../../src/approvals/held-actions.js";
 
 const SRC = path.join(process.cwd(), "src");
 const PUBLIC = path.join(SRC, "ui", "server", "public");
@@ -64,7 +64,11 @@ function catalogs(): Record<string, Record<string, string>> {
     addEventListener: () => {},
   };
   const ctx = vm.createContext({ window, document, Intl });
-  for (const f of ["i18n/es.js", "i18n/ja.js", "shell.js"]) {
+  for (const f of [
+    "i18n/es.js",
+    "i18n/ja.js",
+    "../../../page-frame/ui/shell.js",
+  ]) {
     try {
       vm.runInContext(fs.readFileSync(path.join(PUBLIC, f), "utf-8"), ctx);
     } catch {

@@ -23,7 +23,7 @@ import {
   swapHold,
   type GateEntry,
   type MachineReading,
-} from "../../../src/shared/gates/rules.js";
+} from "../../../src/gate/rules.js";
 import {
   GateStore,
   backgroundReading,
@@ -32,14 +32,14 @@ import {
   realSwapUsedGb,
   serverFreeMemory,
   serverSwapUsedGb,
-} from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
+} from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
 import {
   machineLines,
   memoryHoldWords,
   swapHoldWords,
-} from "../../../src/ui/cli/gate-command.js";
-import { memoryMeasureLines } from "../../../src/ui/cli/doctor-command.js";
+} from "../../../src/gate/cli/gate-command.js";
+import { memoryMeasureLines } from "../../../src/doctor/doctor-command.js";
 
 const dirs: string[] = [];
 const ENV = { ...process.env };

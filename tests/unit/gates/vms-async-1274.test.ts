@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
 import {
   peekVms,
   resetVmCache,
   type VmReading,
-} from "../../../src/shared/gates/vms.js";
+} from "../../../src/gate/vms.js";
 
 const GB = 1024 ** 3;
 const reading: VmReading = {

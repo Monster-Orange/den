@@ -2,10 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import {
-  edgeKeyDirs,
-  narrowEdgeDirs,
-} from "../../../src/shared/edge/key-dirs.js";
+import { edgeKeyDirs, narrowEdgeDirs } from "../../../src/edge/key-dirs.js";
 
 const TEAM = "edge:\n  org: acme\n  domain: acme.localhost\n";
 

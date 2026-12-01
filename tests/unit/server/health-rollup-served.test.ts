@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { ROUTES } from "../../../src/ui/server/route-classes.js";
-import { serveUiAsset } from "../../../src/ui/server/ui-assets.js";
+import { ROUTES } from "../../../src/sign-in/route-classes.js";
+import { serveUiAsset } from "../../../src/page-kit/ui-assets.js";
 
 const ROOT = path.join(__dirname, "../../..");
 const PUBLIC = path.join(ROOT, "src/ui/server/public");

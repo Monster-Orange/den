@@ -1,10 +1,12 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
+import { browserEntries } from "../helpers/browser-files.js";
+import { sourceFiles } from "../helpers/source-dirs.js";
 
 const ROOT = process.cwd();
 const PUBLIC = path.join(ROOT, "src", "ui", "server", "public");
-const INJECT = path.join(PUBLIC, "report-inject.js");
+const INJECT = path.join(ROOT, "src", "reports", "ui", "report-inject.js");
 
 const CONSTRUCT =
   /<dialog\b|createElement\(\s*["']dialog["']\s*\)|role=\\?["'](?:alert)?dialog\\?["']|setAttribute\(\s*["']role["']\s*,\s*["'](?:alert)?dialog["']|\bden-drawer(?![\w-])|showPopover\(|\bpopover=|\.popover\s*=/;
@@ -13,8 +15,8 @@ const LAYER =
   /<dialog\b|createElement\(\s*["']dialog["']\s*\)|role=\\?["'](?:alert)?dialog\\?["']|setAttribute\(\s*["']role["']\s*,\s*["'](?:alert)?dialog["']|\bden-drawer(?![\w-])/;
 
 const NOT_POPUPS: Record<string, string> = {
-  "src/ui/server/public/report-inject.js": "the injector's own selectors",
-  "src/ui/server/public/popover.js": "how pop-ups close: a selector list",
+  "src/reports/ui/report-inject.js": "the injector's own selectors",
+  "src/page-kit/ui/popover.js": "how pop-ups close: a selector list",
 };
 
 const OWN: {
@@ -48,19 +50,19 @@ const OWN: {
     why: "the rail as a drawer on a phone: its scrim covers the top bar, so the kit draws Report in it",
   },
   {
-    file: "src/ui/server/public/shell.js",
+    file: "src/page-frame/ui/shell.js",
     anchor: "topShow",
     mark: null,
     why: "puts a pop-up built elsewhere in the top layer; builds none",
   },
   {
-    file: "src/ui/server/public/shell.js",
+    file: "src/page-frame/ui/shell.js",
     anchor: "data-den-top-added",
     mark: null,
     why: "puts a pop-up built elsewhere in the top layer; builds none",
   },
   {
-    file: "src/ui/server/public/topbar.js",
+    file: "src/page-frame/ui/topbar.js",
     anchor: "pop.showPopover",
     mark: /createElement\("dialog"\)/,
     why: "shows the admin password ask, a dialog the injector sees",
@@ -89,7 +91,12 @@ interface Site {
 
 function sites(): Site[] {
   const files = [
-    ...walk(path.join(ROOT, "src", "ui")),
+    ...sourceFiles(path.join(ROOT, "src", "ui"), {
+      match: /\.(js|ts|html)$/,
+      deep: true,
+      domains: true,
+      root: ROOT,
+    }),
     ...walk(path.join(ROOT, "packages", "den-ui", "src")),
   ].filter((f) => /\.(js|ts|html)$/.test(f) && !f.endsWith(".d.ts"));
   const out: Site[] = [];
@@ -163,14 +170,19 @@ describe("every pop-up the code can build gets Report (issue 81)", () => {
   });
 
   it("every page starts the injector", () => {
-    const shell = fs.readFileSync(path.join(PUBLIC, "shell.js"), "utf-8");
+    const shell = fs.readFileSync(
+      path.join(PUBLIC, "../../../page-frame/ui/shell.js"),
+      "utf-8",
+    );
     expect(shell).toMatch(/startReportInjector\(/);
-    const pages = fs.readdirSync(PUBLIC).filter((f) => f.endsWith(".html"));
+    const pages = browserEntries(PUBLIC).filter((f) => f.endsWith(".html"));
     expect(pages.length).toBeGreaterThan(0);
     expect(
       pages.filter(
         (f) =>
-          !fs.readFileSync(path.join(PUBLIC, f), "utf-8").includes("/shell.js"),
+          !fs
+            .readFileSync(path.join(PUBLIC, f), "utf-8")
+            .includes("/page-frame/ui/shell.js"),
       ),
     ).toEqual([]);
   });

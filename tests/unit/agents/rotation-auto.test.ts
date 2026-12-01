@@ -3,8 +3,8 @@ import * as fs from "fs";
 import * as http from "http";
 import type { AddressInfo } from "net";
 import * as path from "path";
-import { connectHost } from "../../../src/shared/sessions/client.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import {
   noteCompaction,
@@ -22,11 +22,11 @@ import {
   resolveAgentsDeps,
   rotationTick,
   type AgentsResolved,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
-import { recentActions } from "../../../src/ui/server/audit.js";
-import { ACTOR_TOKEN_ENV } from "../../../src/shared/actor-token.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
+import { recentActions } from "../../../src/logs-audit/audit.js";
+import { ACTOR_TOKEN_ENV } from "../../../src/sign-in/actor-token.js";
 import { GOOD_HANDOFF } from "./helpers/handoff.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
@@ -237,15 +237,15 @@ describe("Relaunch now, Keep this conversation (D28)", () => {
     });
   });
 
-  it("Write handoff is refused mid-turn; Relaunch now on a stopped agent resumes it to write one", async () => {
+  it("Write handoff is queued mid-turn (issue 2133); Relaunch now on a stopped agent resumes it to write one", async () => {
     const r = await rig();
     const t1 = await started(r);
     compact(r, "be-dev", 3);
     turn(r, "be-dev", true);
     const d = resolveAgentsDeps(r.deps);
-    await expect(
-      askForHandoff(d, "be-dev", "north", sender().send),
-    ).rejects.toThrow(/mid-turn/);
+    expect(
+      await askForHandoff(d, "be-dev", "north", sender().send),
+    ).toMatchObject({ queued: true });
     expect(await agents(r, "stop", "be-dev")).toBe(0);
     r.made[r.made.length - 1].exit(0);
     await settle();

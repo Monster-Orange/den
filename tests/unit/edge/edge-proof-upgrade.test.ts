@@ -9,13 +9,10 @@ import {
   ensureEdgeProof,
   readEdgeProof,
   rotateEdgeProof,
-} from "../../../src/shared/edge/proof.js";
-import { edgeProofMiddleware } from "../../../src/shared/edge/render.js";
-import {
-  EDGE_DYNAMIC_FILE,
-  syncEdgeProof,
-} from "../../../src/shared/edge/runtime.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+} from "../../../src/edge/proof.js";
+import { edgeProofMiddleware } from "../../../src/edge/render.js";
+import { EDGE_DYNAMIC_FILE, syncEdgeProof } from "../../../src/edge/runtime.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 
 let dir = "";
 beforeEach(() => {

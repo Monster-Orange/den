@@ -8,7 +8,9 @@ const LOADER = pathToFileURL(
   path.join(ENGINE, "node_modules/tsx/dist/loader.mjs"),
 ).href;
 const DRIVER = path.join(__dirname, "helpers", "spinner-driver.mjs");
-const MODULE = pathToFileURL(path.join(ENGINE, "src/ui/cli/spinner.ts")).href;
+const MODULE = pathToFileURL(
+  path.join(ENGINE, "src/shared/cli/spinner.ts"),
+).href;
 
 function drive(columns: string, tty: "tty" | "pipe") {
   const env: NodeJS.ProcessEnv = { ...process.env, TERM: "xterm-256color" };

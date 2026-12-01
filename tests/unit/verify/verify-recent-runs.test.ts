@@ -7,7 +7,7 @@ import {
   removeRunRecord,
   writeRunRecord,
   type RunRecord,
-} from "../../../src/shared/verify/records.js";
+} from "../../../src/gate/verify/records.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-verify-recent-"));
 afterAll(() => fs.rmSync(stateDir, { recursive: true, force: true }));

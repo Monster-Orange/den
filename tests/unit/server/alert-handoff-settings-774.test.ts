@@ -4,7 +4,7 @@ import {
   alertPrefs,
   alertSettings,
   patchAlerts,
-} from "../../../src/shared/alerts.js";
+} from "../../../src/notifications/alerts.js";
 import type { UserConfig } from "../../../src/shared/den-config.js";
 
 describe("774: alerts.tab_first_seconds and alerts.max_streams", () => {
@@ -48,8 +48,7 @@ describe("774: alerts.tab_first_seconds and alerts.max_streams", () => {
   });
 
   it("Settings › Notifications has a row for each, in every language", async () => {
-    const reg =
-      await import("../../../src/ui/server/public/settings-registry.js");
+    const reg = await import("../../../src/settings/ui/settings-registry.js");
     const rows = (
       reg as unknown as { DEN_SETTINGS: { id: string; keys?: string[] }[] }
     ).DEN_SETTINGS;
@@ -57,7 +56,7 @@ describe("774: alerts.tab_first_seconds and alerts.max_streams", () => {
     const cap = rows.find((r) => r.id === "notifications.max_streams");
     expect(first?.keys).toEqual(["alerts.tab_first_seconds"]);
     expect(cap?.keys).toEqual(["alerts.max_streams"]);
-    const en = fs.readFileSync("src/ui/server/public/shell.js", "utf-8");
+    const en = fs.readFileSync("src/page-frame/ui/shell.js", "utf-8");
     for (const k of [
       "set.notifications.tab_first",
       "set.notifications.tab_first.d",

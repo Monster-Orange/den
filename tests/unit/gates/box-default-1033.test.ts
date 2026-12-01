@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { type BoxProbe } from "../../../src/shared/gates/boxes.js";
-import { GateStore, checkGatePatch } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
-import { cmdGate, type GateDeps } from "../../../src/ui/cli/gate-command.js";
+import { type BoxProbe } from "../../../src/gate/boxes.js";
+import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
+import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
 import { readSettingsSources } from "../server/helpers/settings-sources.js";
 
 const tmps: string[] = [];
@@ -330,13 +330,21 @@ describe("the two settings: gate settings and the Settings page", () => {
     const reg = readSettingsSources();
     for (const id of ["gate_box_default", "gate_host_only"]) {
       expect(reg).toContain(`id: "server.${id}"`);
-      for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+      for (const f of [
+        "../../../page-frame/ui/shell.js",
+        "i18n/es.js",
+        "i18n/ja.js",
+      ]) {
         const s = fs.readFileSync(path.join(pub, f), "utf-8");
         expect(s).toContain(`"set.server.${id}":`);
         expect(s).toContain(`"set.server.${id}.d":`);
       }
     }
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       const s = fs.readFileSync(path.join(pub, f), "utf-8");
       expect(s).toContain(`"set.server.gate_box_default.any":`);
       expect(s).toContain(`"set.server.gate_box_default.local":`);

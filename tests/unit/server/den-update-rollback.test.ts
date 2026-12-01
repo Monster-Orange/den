@@ -8,7 +8,7 @@ import {
   updateDir,
   type Ran,
   type UpdateDeps,
-} from "../../../src/ui/server/den-update.js";
+} from "../../../src/updates/den-update.js";
 
 const NAME = "@example/den";
 const DOCTOR_OK = JSON.stringify({ checks: [] });

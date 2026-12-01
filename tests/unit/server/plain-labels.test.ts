@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@jest/globals";
-import { deviceLine } from "../../../src/ui/server/public/settings-registry.js";
+import { deviceLine } from "../../../src/settings/ui/settings-registry.js";
 import {
   agentRefusal,
   type AgentPrincipal,
-} from "../../../src/ui/server/request-guard.js";
+} from "../../../src/sign-in/request-guard.js";
 
 const now = Date.now();
 const base = { name: "Chrome on macOS", createdAt: now, lastSeenAt: now };

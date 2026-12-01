@@ -8,7 +8,7 @@ import {
   agentViewOffText,
   agentViewScopeRefusal,
 } from "../../../src/shared/agent-view.js";
-import { routeClass } from "../../../src/ui/server/route-classes.js";
+import { routeClass } from "../../../src/sign-in/route-classes.js";
 
 const AGENT = "agent:builder";
 const who = { agent: AGENT, workspace: "north" };
@@ -57,7 +57,7 @@ describe("clause 2: viewing only, by route class", () => {
     ["GET", "/agents"],
     ["GET", "/settings"],
     ["GET", "/"],
-    ["GET", "/shell.js"],
+    ["GET", "/page-frame/ui/shell.js"],
     ["GET", "/api/workspaces"],
     ["GET", "/api/settings"],
     ["GET", "/api/session"],

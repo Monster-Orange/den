@@ -7,7 +7,7 @@ import {
   cardShown,
   checkResult,
 } from "../../../src/ui/server/public/address-card.js";
-import { proxyRoutes } from "../../../src/shared/edge/proxy-route.js";
+import { proxyRoutes } from "../../../src/edge/proxy-route.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
@@ -21,7 +21,10 @@ function enCatalog(): Record<string, string> {
   const ctx = vm.createContext({ window, document, Intl });
   try {
     vm.runInContext(
-      fs.readFileSync(path.join(PUBLIC, "shell.js"), "utf-8"),
+      fs.readFileSync(
+        path.join(PUBLIC, "../../../page-frame/ui/shell.js"),
+        "utf-8",
+      ),
       ctx,
     );
   } catch {

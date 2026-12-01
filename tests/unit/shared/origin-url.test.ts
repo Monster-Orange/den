@@ -6,7 +6,7 @@ import * as path from "path";
 import {
   originUrlFromConfig,
   readOriginUrl,
-} from "../../../src/shared/git/origin-url.js";
+} from "../../../src/github/git/origin-url.js";
 
 let tmp = "";
 const git = (cwd: string, args: string[]): string => {

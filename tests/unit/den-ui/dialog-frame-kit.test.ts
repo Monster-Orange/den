@@ -7,7 +7,7 @@ import {
   configureDialog,
   dialogHtml,
 } from "../../../packages/den-ui/src/dialog.js";
-import { dialogHtml as denDialogHtml } from "../../../src/ui/server/public/dialog-den.js";
+import { dialogHtml as denDialogHtml } from "../../../src/page-kit/ui/dialog-den.js";
 
 const ROOT = path.join(__dirname, "../../..");
 const CSS = fs.readFileSync(

@@ -7,10 +7,10 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
-import { NotificationStore } from "../../../src/shared/notifications.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 import { agentLinks, agentPagePath } from "../../../src/shared/agent-links.js";
-import { agentLink } from "../../../src/shared/alerts.js";
-import { noteCapHeld } from "../../../src/ui/server/cap-bell.js";
+import { agentLink } from "../../../src/notifications/alerts.js";
+import { noteCapHeld } from "../../../src/notifications/cap-bell.js";
 import {
   SERVER_AGENT_ID,
   SERVER_SCOPE,

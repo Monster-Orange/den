@@ -10,7 +10,7 @@ import {
   setSudoPassword,
   tempParentProblem,
   sweepStaleSudoDirs,
-} from "../../../src/ui/server/sudo-store.js";
+} from "../../../src/secrets/sudo-store.js";
 import { product } from "../../../src/shared/product.js";
 
 const PW = "not-a-real-password";

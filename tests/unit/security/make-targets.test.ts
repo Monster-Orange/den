@@ -63,7 +63,7 @@ describe("make/security.mk command construction (make -n)", () => {
     ]);
     expect(code).toBe(0);
     expect(output).toMatch(
-      /src\/pillars\/security\/run\.ts --env=dev\s+--mode=all --dry-run/,
+      /src\/gate\/pillars\/security\/run\.ts --env=dev\s+--mode=all --dry-run/,
     );
   });
 

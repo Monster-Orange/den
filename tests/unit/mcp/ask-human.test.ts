@@ -3,7 +3,7 @@ import {
   READ_TOOL_NAMES,
   callTool,
   type ToolContext,
-} from "../../../src/ui/mcp/tools.js";
+} from "../../../src/mcp/tools.js";
 import {
   DenHttpError,
   assertAllowedRequest,

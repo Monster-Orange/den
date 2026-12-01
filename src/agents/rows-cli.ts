@@ -16,7 +16,7 @@ import {
   rotationInfo,
   newestHandoff,
 } from "../shared/agents/rotation.js";
-import type { SessionInfo } from "../shared/sessions/types.js";
+import type { SessionInfo } from "../sessions/types.js";
 import {
   type McpLoadFailure,
   mcpLoadFailures,
@@ -28,16 +28,18 @@ import {
   HELPERS_READ_ONLY_NOTE,
   type HelperTranscript,
 } from "../shared/agents/helpers.js";
-import { state, contractInfo, withClient } from "../ui/cli/sessions-command.js";
+import * as sessionsCli from "../sessions/sessions-command.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import { agentSessionName } from "../shared/agents/session-name.js";
 import { personaChangeRefusal } from "./lifecycle-cli.js";
+import { sameMcpUrl } from "./mcp-url.js";
+import { handoffQueuedField } from "./handoff-queue.js";
 import {
   defaultSessionTmpBase,
   removeSessionTmp,
 } from "../shared/agents/sandbox.js";
-import { resolveWorkspaceInput } from "../shared/environment-manager/workspaces.js";
-import { WORKSPACE_NAME_RE } from "../shared/agent-actor.js";
+import { resolveWorkspaceInput } from "../projects/environment-manager/workspaces.js";
+import { WORKSPACE_NAME_RE } from "../sign-in/agent-actor.js";
 import {
   usage,
   type AgentsResolved,
@@ -47,7 +49,7 @@ import {
   defaultDenBase,
   refused,
 } from "./deps-cli.js";
-import { inWorkspace } from "../shared/sessions/names.js";
+import { inWorkspace } from "../sessions/names.js";
 import { policyResolver, addPersonaNewer, personas } from "./personas-cli.js";
 import {
   inAgentOrder,
@@ -65,7 +67,7 @@ import {
 } from "../shared/agents/den-tools-version.js";
 import * as fs from "fs";
 import * as path from "path";
-import { HUB_SERVER } from "../shared/hub.js";
+import { HUB_SERVER } from "../hub-link/hub.js";
 import { sessionOf, plainLines } from "./start-cli.js";
 import {
   type AgentLinks,
@@ -80,12 +82,13 @@ import {
   isEnded,
   writeClearedAt,
 } from "../shared/agents/helpers-cleared.js";
-import type { HostClient } from "../shared/sessions/client.js";
-import { redactSecrets } from "../shared/redact.js";
+import type { HostClient } from "../sessions/client.js";
+import { redactSecrets } from "../secrets/redact.js";
 import type { ResolvedAgentsConfig } from "../shared/den-config.js";
 
 export interface AgentRow {
   agent: string;
+  handoffQueued?: { relaunch: boolean; at: string };
   personaNewer?: { version: string; hash: string };
   displayName?: string;
   subagentModel?: string;
@@ -149,7 +152,7 @@ export function rowState(
   if (rec?.restartFailed) return "interrupted";
   if (rec?.endedAt)
     return rec.exitCode === undefined ? "exited" : `exited (${rec.exitCode})`;
-  if (s && s.exitCode !== undefined) return state(s);
+  if (s && s.exitCode !== undefined) return sessionsCli.state(s);
   return "interrupted";
 }
 
@@ -222,13 +225,14 @@ export function agentRows(
       ...(rec.outcome ? { outcome: rec.outcome } : {}),
       ...(rec.usage ? { usage: rec.usage } : {}),
       ...(rot ? { rotation: rot } : {}),
+      ...(stateDir ? handoffQueuedField(stateDir, rec) : {}),
       ...(rec.rotations?.length
         ? {
             rotations: rec.rotations.length,
             lastRotation: rec.rotations[rec.rotations.length - 1],
           }
         : {}),
-      ...(s ? { session: contractInfo(s) } : {}),
+      ...(s ? { session: sessionsCli.contractInfo(s) } : {}),
     };
   };
   for (const s of sessions) {
@@ -324,7 +328,7 @@ export async function listAgents(
     } finally {
       c?.close();
     }
-  } else all = await withClient(d, (c) => c.list());
+  } else all = await sessionsCli.withClient(d, (c) => c.list());
   const sessions = all.filter((s) => inWorkspace(s, d.dist, ws));
   const records = listRecords(d.stateDir()).filter((r) => r.workspace === ws);
   noteEnded(d.stateDir(), sessions, records, d.sessionTmpBase);
@@ -440,30 +444,6 @@ export function hubNow(
 
 export const defaultHubNow = (fresh = false): Promise<string | null> =>
   hubNow({ hub: defaultHub, denBase: defaultDenBase }, fresh);
-
-const LOOPBACK_HOST = /^(localhost|127(\.\d{1,3}){3}|::1)$/;
-
-export function sameMcpUrl(had: unknown, now: string): boolean {
-  if (had === now) return true;
-  if (typeof had !== "string") return false;
-  let a: URL, b: URL;
-  try {
-    a = new URL(had);
-    b = new URL(now);
-  } catch {
-    return false;
-  }
-  const host = (u: URL) => u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  const loop = (u: URL) => LOOPBACK_HOST.test(host(u));
-  const trail = (p: string) => p.replace(/\/+$/, "") || "/";
-  return (
-    (host(a) === host(b) || (loop(a) && loop(b))) &&
-    a.protocol === b.protocol &&
-    a.port === b.port &&
-    trail(a.pathname) === trail(b.pathname) &&
-    a.search === b.search
-  );
-}
 
 export function mcpStaleOf(
   filesDir: string,

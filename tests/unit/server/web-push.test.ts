@@ -14,7 +14,7 @@ import {
   pushEach,
   pushService,
   vapidKeys,
-} from "../../../src/ui/server/web-push.js";
+} from "../../../src/notifications/web-push.js";
 import { startPushStub, type PushStub } from "./helpers/push-stub.js";
 
 let dir = "";

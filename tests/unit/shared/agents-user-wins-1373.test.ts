@@ -142,7 +142,7 @@ describe("issue 1373: user.yml's agent limits win", () => {
   });
 
   it("Doctor notes a limit both files set differently: user.yml's wins", async () => {
-    const doctor = await import("../../../src/ui/cli/doctor-command.js");
+    const doctor = await import("../../../src/doctor/doctor-command.js");
     const r = doctor.configLines(
       "Acme",
       () => null,

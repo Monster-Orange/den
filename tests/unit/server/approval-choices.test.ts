@@ -4,19 +4,19 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
-import { mintActorToken } from "../../../src/shared/actor-token.js";
+import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 import {
   chosenOf,
   createApprovalQueue,
   handleApprovalRoutes,
   type HeldActions,
-} from "../../../src/ui/server/approval-routes.js";
+} from "../../../src/approvals/approval-routes.js";
 import {
   setPrincipal,
   type GuardResult,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
-import { heldActions } from "../../../src/ui/server/held-actions.js";
+} from "../../../src/sign-in/request-guard.js";
+import { heldActions } from "../../../src/approvals/held-actions.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-apchoice-"));
 const ran: Record<string, unknown>[] = [];

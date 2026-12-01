@@ -5,9 +5,9 @@ import * as os from "os";
 import * as path from "path";
 import { spawnServer, stopServer } from "../../child-servers.js";
 import { SERVED_PAGES } from "./helpers/served-pages.js";
-import { ROUTES } from "../../../src/ui/server/route-classes.js";
-import { callbackPage } from "../../../src/ui/server/hub-connect.js";
-import { sitePage } from "../../../src/ui/server/ui-assets.js";
+import { ROUTES } from "../../../src/sign-in/route-classes.js";
+import { callbackPage } from "../../../src/hub-link/hub-connect.js";
+import { sitePage } from "../../../src/page-kit/ui-assets.js";
 
 const PORT = 23876 + Math.floor(Math.random() * 1000);
 const SITE = path.join(process.cwd(), "packages", "den-ui", "src", "site");

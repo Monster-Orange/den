@@ -1,11 +1,9 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import {
-  kitAssetFile,
-  serveUiAsset,
-} from "../../../src/ui/server/ui-assets.js";
-import { ROUTES } from "../../../src/ui/server/route-classes.js";
+import { kitAssetFile, serveUiAsset } from "../../../src/page-kit/ui-assets.js";
+import { ROUTES } from "../../../src/sign-in/route-classes.js";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const ROOT = path.join(__dirname, "../../..");
 const PUBLIC = path.join(ROOT, "src/ui/server/public");
@@ -97,8 +95,7 @@ describe("den-ui at /kit/", () => {
   });
 
   it("every page loads the kit's fonts, tokens and base, in that order, before the theme", () => {
-    const pages = fs
-      .readdirSync(PUBLIC)
+    const pages = browserEntries(PUBLIC)
       .filter((f) => f.endsWith(".html"))
       .filter((f) =>
         fs.readFileSync(path.join(PUBLIC, f), "utf-8").includes("/theme.css"),

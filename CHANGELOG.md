@@ -4,6 +4,24 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.96] - 2026-12-01
+
+### Fixed
+
+- Asking a busy agent to hand off or relaunch no longer fails with "is mid-turn: ask again when its turn ends" (issue 2133). Den queues the request and sends it when the agent's turn ends. A second request says it's already queued. The request can be cancelled, and it ends if the agent stops. If the turn hasn't ended after `agents.handoff_queue_minutes` (default 30), the request expires and the bell says so. `den agents handoff <id> --now` still interrupts the turn. Changing an agent's persona "after this turn" now also waits when Den can't tell whether the agent is mid-turn, instead of refusing.
+- A relaunch asked while a plain handoff is already queued now turns the queued request into a relaunch, and says so, instead of being dropped (issue 2137). `den agents handoff` lists `--now` and `--cancel`, and the expiry notice is fully translated.
+- Updating Den while its server runs no longer leaves a server that fails every page (issue 2144). Before, the old server kept running on the new files, and `den web up` called it "a non-Den server" and left it alone. Now `den web up` and `den web restart` see that it is Den's own server from this Den's folder, stop it, and start the new version. `den web down` stops it too. Anything else on the port is still refused and left running, and Den still sends a token only to a server that proves it is this Den.
+
+### Changed
+
+- Den's source is arranged in one folder per domain under `src/` (issue 2041), and comments are out of the code. The old import paths are gone: code outside Den that imports one of Den's source files by its old path (a deep import, which the package's `./*` export allows) breaks and must import it from its new folder. The start-up entries (`src/ui/cli/index.ts`, `create-main.ts`, `mcp-main.ts`) keep their old paths, so `bin/den`, the service and installed Dens start as before. Nothing changes for people or distributions that only run Den.
+- Den serves a domain's browser files from `src/<domain>/ui/` at `/<domain>/ui/<file>`, so page code can move next to its domain. The build copies those folders, and the tests that read every browser file read them too. Nothing moves yet.
+- The UI kit (den-ui 0.23.2): `themes/sketch.css` no longer starts with a comment line. A new distribution's `bin/<cli>` shim from `den create` no longer has one either. Nothing else in either file changes.
+
+### Known issues
+
+- After this update, Den restarts the terminal host once. Agents pick up where they were; open shell terminals close.
+
 ## [0.4.95] - 2026-11-30
 
 ### Fixed

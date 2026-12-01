@@ -10,7 +10,7 @@ import {
   resolveAgentsDeps,
   runPersonaCreate,
   runPersonaUpdate,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { SERVER_SCOPE } from "../../../src/shared/agents/server-agent.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 

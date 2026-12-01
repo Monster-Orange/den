@@ -9,7 +9,7 @@ const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf-8");
 
 const PAGES: Record<string, string[]> = {
   Edge: ["edge.html", "edge-page.js"],
-  Tests: ["index.html", "perf-report.js"],
+  Tests: ["index.html", "../../../gate/ui/perf-report.js"],
   Release: ["release.html", "view-scope.js"],
   Logs: ["logs.html"],
   Environments: ["environments.html", "view-scope.js"],

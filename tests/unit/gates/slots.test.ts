@@ -3,19 +3,15 @@ import { spawn, spawnSync, type ChildProcess } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { BOX_DEFAULTS } from "../../../src/shared/gates/boxes.js";
+import { BOX_DEFAULTS } from "../../../src/gate/boxes.js";
 import {
   GATE_DEFAULTS,
   expectedStart,
   grants,
   overrun,
   type GateEntry,
-} from "../../../src/shared/gates/rules.js";
-import {
-  GateStore,
-  checkGatePatch,
-  gateDir,
-} from "../../../src/shared/gates/store.js";
+} from "../../../src/gate/rules.js";
+import { GateStore, checkGatePatch, gateDir } from "../../../src/gate/store.js";
 import { PERSON_ONLY_SETTINGS } from "../../../src/shared/settings-cli-rows.js";
 
 const tmps: string[] = [];

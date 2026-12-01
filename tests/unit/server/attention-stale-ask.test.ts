@@ -6,8 +6,8 @@ import {
   NotificationStore,
   bellPrefs,
   bellView,
-} from "../../../src/shared/notifications";
-import { Attention } from "../../../src/ui/server/attention";
+} from "../../../src/notifications/notifications";
+import { Attention } from "../../../src/notifications/attention";
 
 let dir = "";
 let clock = Date.parse("2026-01-02T03:04:05.000Z");

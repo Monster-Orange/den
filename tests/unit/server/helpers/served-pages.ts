@@ -1,4 +1,4 @@
-import { ROUTES } from "../../../../src/ui/server/route-classes.js";
+import { ROUTES } from "../../../../src/sign-in/route-classes.js";
 
 export const SERVED_PAGES: string[] = ROUTES.filter(
   (r) =>

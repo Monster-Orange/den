@@ -1,19 +1,3 @@
-// A fake bed for gate/448.mjs (tests/unit/test-infra/gate-448-clauses.test.ts):
-// a Playwright-like page over a fake Den with two projects, no browser.
-// `policy` is what the fake Den's rail Terminal opens:
-//   "good":   the running shell used last in view (All: in every project),
-//             else a new one;
-//   "first":  the first running shell listed in view (the live bug under
-//             All projects), else a new one;
-//   "exited": the shell used last in view, exited or not;
-//   "new":    always a new shell (the bug the issue was filed for).
-// `words` is what the shell bar's New terminal says, per language:
-//   "good":    en, es and ja words; "english": English in every language;
-//   "keys":    the catalog key where es or ja has no text.
-// The language is Den's setting (GET/POST /api/settings through ctx.api,
-// the person's token); <html lang> follows it on the next page.
-// Invented names only.
-
 export function fakeBed({
   policy = "good",
   projects = ["north", "south"],
@@ -37,7 +21,7 @@ export function fakeBed({
         : WORDS[lang][i];
   let n = 0;
   let clock = 1000;
-  const sessions = []; // { id, workspace, kind, startedAt, usedAt, exited }
+  const sessions = [];
   let scope = "all";
   const den = { sessions, policy, starts: 0, closes: [] };
 
@@ -128,7 +112,6 @@ export function fakeBed({
           if (screen) {
             page.focused = screen[1];
             page.keyed = screen[1];
-            // A person's click marks the shell used (this browser's own record).
             const s = sessions.find((x) => x.id === screen[1]);
             if (s && !s.exited) s.usedAt = ++clock;
             return;
@@ -167,7 +150,6 @@ export function fakeBed({
     async click() {},
   };
 
-  /** The fake Den's rail Terminal, by `policy`. */
   function rail() {
     const q = new URL(page.url, "http://bed.invalid").searchParams;
     const asked = q.get("project");
@@ -213,7 +195,6 @@ export function fakeBed({
       p.focused = null;
     },
     async until(f, _ms) {
-      // As the bed's: the ms it took (0 when already true), or null.
       for (let i = 0; i < 50; i++) if (await f()) return i * 100;
       return null;
     },

@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { wireRestartNow } from "../../../src/ui/server/public/restart-result.js";
+import { wireRestartNow } from "../../../src/updates/ui/restart-result.js";
 
 type Handler = () => Promise<void>;
 

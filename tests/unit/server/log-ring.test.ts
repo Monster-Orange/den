@@ -2,8 +2,8 @@ import { describe, expect, it } from "@jest/globals";
 import {
   forgetSecretValues,
   rememberSecretValues,
-} from "../../../src/shared/secret-values.js";
-import { createLogRing } from "../../../src/ui/server/log-ring.js";
+} from "../../../src/secrets/secret-values.js";
+import { createLogRing } from "../../../src/logs-audit/log-ring.js";
 
 const TOKEN = `ghp_${"A1b2C3d4E5".repeat(4)}`;
 

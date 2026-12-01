@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { GateStore, checkGatePatch } from "../../../src/shared/gates/store.js";
-import { gateView } from "../../../src/shared/gates/view.js";
-import type { VmReading } from "../../../src/shared/gates/vms.js";
-import { machineLines, slotLine } from "../../../src/ui/cli/gate-command.js";
+import { GateStore, checkGatePatch } from "../../../src/gate/store.js";
+import { gateView } from "../../../src/gate/view.js";
+import type { VmReading } from "../../../src/gate/vms.js";
+import { machineLines, slotLine } from "../../../src/gate/cli/gate-command.js";
 
 const GB = 1024 ** 3;
 const T0 = Date.parse("2026-11-22T21:00:00Z");
@@ -145,7 +145,7 @@ describe("the Gate pop-up and its words (issue 1274)", () => {
   const pub = path.join(process.cwd(), "src/ui/server/public");
   const read = (f: string) => fs.readFileSync(path.join(pub, f), "utf-8");
   it("the pop-up says a memory wait, and the VMs, from the view", () => {
-    const js = read("gate-chip.js");
+    const js = read("../../../gate/ui/gate-chip.js");
     expect(js).toMatch(/t\("gate\.memoryHold"/);
     expect(js).toMatch(/t\("gate\.vmsOver"/);
     expect(js).toMatch(/t\("gate\.vms"/);
@@ -153,7 +153,11 @@ describe("the Gate pop-up and its words (issue 1274)", () => {
     expect(js).toMatch(/body\.machine/);
   });
   it("en, es and ja each have the words, with their numbers", () => {
-    for (const f of ["shell.js", "i18n/es.js", "i18n/ja.js"]) {
+    for (const f of [
+      "../../../page-frame/ui/shell.js",
+      "i18n/es.js",
+      "i18n/ja.js",
+    ]) {
       const s = read(f);
       expect(s).toMatch(/"gate\.memoryHold":\s*"[^"]*\{free\}[^"]*\{limit\}/);
       expect(s).toMatch(/"gate\.vms":\s*"[^"]*\{promised\}[^"]*\{limit\}/);

@@ -2,10 +2,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
-import { NotificationStore } from "../../../src/shared/notifications";
-import { Attention } from "../../../src/ui/server/attention";
-import { HELD_CODES } from "../../../src/shared/hub/hub-delivery-loop";
-import { heldBell } from "../../../src/ui/server/hub-delivery-service";
+import { NotificationStore } from "../../../src/notifications/notifications";
+import { Attention } from "../../../src/notifications/attention";
+import { HELD_CODES } from "../../../src/hub-link/hub-delivery-loop";
+import { heldBell } from "../../../src/hub-link/hub-delivery-service";
 import type { AgentRecord } from "../../../src/shared/agents/records";
 
 let dir = "";
@@ -86,7 +86,10 @@ describe("issue 701: held Hub comments in the bell", () => {
 
   it("every reason's key is said in en, es and ja", () => {
     const root = path.join(__dirname, "../../../src/ui/server/public");
-    const en = fs.readFileSync(path.join(root, "shell.js"), "utf-8");
+    const en = fs.readFileSync(
+      path.join(root, "../../../page-frame/ui/shell.js"),
+      "utf-8",
+    );
     const es = fs.readFileSync(path.join(root, "i18n/es.js"), "utf-8");
     const ja = fs.readFileSync(path.join(root, "i18n/ja.js"), "utf-8");
     const keys = [

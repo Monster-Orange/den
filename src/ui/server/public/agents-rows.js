@@ -25,6 +25,7 @@ import {
   SERVER_WS,
   TITLE,
   agd,
+  agentPath,
   api,
   esc,
   restartKey,
@@ -35,7 +36,7 @@ import {
 import { viewWorkspaces, visibleIds } from "/agents-url.js";
 import { formatTime, timeHtml } from "/kit/time.js";
 import { modeLabel, overrideTagsHtml, ownModeLabel } from "/persona-ui.js";
-import { restartRowHtml } from "/restart-result.js";
+import { restartRowHtml } from "/updates/ui/restart-result.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
 
 function stateTone(r) {
@@ -274,6 +275,25 @@ function rotFromText(rot) {
       src2: rot.from.on_due,
     },
   );
+}
+
+function queuedHandoffHtml(r) {
+  if (!r.handoffQueued) return "";
+  const id = r.agent;
+  return (
+    `<span class="agcant" data-handoff-queued>${esc(t("ag.hq.pill"))}</span>` +
+    `<button type="button" class="den-btn sm" data-act="hq-cancel" aria-label="${esc(t("ag.hq.cancelName", { id }))}">${esc(t("ag.hq.cancel"))}</button>`
+  );
+}
+
+export async function cancelQueued(r, button, refresh) {
+  await window.denShell.busyAction(
+    "cancel-handoff",
+    (headers) =>
+      api("POST", agentPath(r, "handoff"), { cancel: true }, { headers }),
+    { button, vars: { name: r.agent } },
+  );
+  await refresh();
 }
 
 function rotCalloutHtml(r) {
@@ -570,6 +590,7 @@ function rowHtml(r) {
   const callout =
     r.kind === "agent"
       ? rotCalloutHtml(r) +
+        queuedHandoffHtml(r) +
         modeApplyHtml(r) +
         restartAnswerHtml(r) +
         compactingHtml(r)

@@ -8,7 +8,7 @@ import {
   notificationLockSettings,
   notificationsSaved,
   useNotificationConfig,
-} from "../../../src/shared/notifications.js";
+} from "../../../src/notifications/notifications.js";
 
 const tmps: string[] = [];
 const kids: ChildProcess[] = [];
@@ -26,7 +26,7 @@ const dir = () => {
 };
 
 function child(body: string): ChildProcess {
-  const src = path.join(ROOT, "src/shared/notifications.ts");
+  const src = path.join(ROOT, "src/notifications/notifications.ts");
   const code =
     `const { NotificationStore } = await import(${JSON.stringify(src)});` +
     body;

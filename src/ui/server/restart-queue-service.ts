@@ -7,7 +7,7 @@ import {
 } from "../../shared/agents/restart-queue.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { agentsResume, type UserConfig } from "../../shared/den-config.js";
-import type { NotificationStore } from "../../shared/notifications.js";
+import type { NotificationStore } from "../../notifications/notifications.js";
 import { getStateDir } from "../../shared/paths.js";
 import { readRecord } from "../../shared/agents/records.js";
 

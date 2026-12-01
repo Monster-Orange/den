@@ -12,7 +12,7 @@ import {
   type SecretsConfig,
   type SecretsProvider,
   type SecretsProviderName,
-} from "../secrets/index.js";
+} from "../../secrets/stores/index.js";
 import {
   readDenConfig,
   readUserConfig,

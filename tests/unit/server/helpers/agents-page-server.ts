@@ -2,8 +2,8 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
-import { SessionHost } from "../../../../src/shared/sessions/host.js";
-import type { PtyLoad } from "../../../../src/shared/sessions/pty.js";
+import { SessionHost } from "../../../../src/sessions/host.js";
+import type { PtyLoad } from "../../../../src/sessions/pty.js";
 import {
   writeRecord,
   type AgentRecord,
@@ -13,9 +13,9 @@ import {
   type ScriptedPty,
 } from "../../sessions/helpers/fake-pty.js";
 import { denAuth } from "./den-auth.js";
-import { ensureWebSecret } from "../../../../src/shared/web/web-secret.js";
-import { setupFixturePerson } from "../../../../src/shared/fixture-person.js";
-import { writeCreationRecord } from "../../../../src/shared/test-operator.js";
+import { ensureWebSecret } from "../../../../src/sign-in/web-secret.js";
+import { setupFixturePerson } from "../../../../src/test-installs/fixture-person.js";
+import { writeCreationRecord } from "../../../../src/test-installs/test-operator.js";
 import { writeTestEdgeProof } from "./edge-proof.js";
 import { CLAUDE_SHIM } from "../../agents/helpers/rig.js";
 import {

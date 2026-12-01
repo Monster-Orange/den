@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { GateStore, type GroupOps } from "../../../src/shared/gates/store.js";
+import { GateStore, type GroupOps } from "../../../src/gate/store.js";
 import type {
   GroupState,
   RecordedProcessGroup,

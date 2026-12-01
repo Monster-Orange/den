@@ -3,7 +3,7 @@ import {
   callTool,
   toolsFor,
   type ToolContext,
-} from "../../../src/ui/mcp/tools.js";
+} from "../../../src/mcp/tools.js";
 import { DenHttpError, type DenApi } from "../../../src/ui/mcp/api.js";
 import type { ResolvedMcpConfig } from "../../../src/shared/den-config.js";
 

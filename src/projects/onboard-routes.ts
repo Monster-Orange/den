@@ -1,0 +1,116 @@
+import * as http from "http";
+import { AUDIT_HEADERS } from "../sign-in/agent-actor.js";
+import { getStateDir } from "../shared/paths.js";
+import { readWebPort } from "../edge/config.js";
+import { DEFAULT_PORT } from "../shared/constants.js";
+import { sendJson } from "../ui/server/http-helpers.js";
+import {
+  checkOnboardPath,
+  manifestDraft,
+  onboardStatus,
+  processPathRules,
+  reposDetect,
+  type OnboardStatus,
+  type PathRules,
+  type RegisteredRepo,
+} from "./onboard-reads.js";
+import { defaultStatusDeps, registeredRepos } from "./onboard-command.js";
+import type { ManifestValidator } from "./repo-command.js";
+import { runnableCli } from "../doctor/doctor-onboard.js";
+import { denWebBase } from "../edge/web-dial.js";
+
+export interface OnboardRouteDeps {
+  rules: () => PathRules;
+  validate: ManifestValidator;
+  registered: () => RegisteredRepo[];
+  bin: () => string;
+  status: (o: { viaMcp: boolean }) => Promise<OnboardStatus>;
+}
+
+export function defaultOnboardRouteDeps(
+  validate: ManifestValidator,
+  version: string,
+): OnboardRouteDeps {
+  return {
+    rules: () => processPathRules(getStateDir()),
+    validate,
+    registered: registeredRepos,
+    bin: runnableCli,
+    status: async ({ viaMcp }) => {
+      let port: number;
+      try {
+        port = readWebPort();
+      } catch {
+        port = DEFAULT_PORT;
+      }
+      return onboardStatus(
+        await defaultStatusDeps({
+          webUrl: denWebBase(port),
+          probeWeb: async () => ({ kind: "up", version }),
+          viaMcp,
+        }),
+      );
+    },
+  };
+}
+
+const param = (url: URL, k: string): string | undefined =>
+  url.searchParams.get(k) ?? undefined;
+
+export async function handleOnboardRoutes(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  pathname: string,
+  url: URL,
+  deps: OnboardRouteDeps,
+): Promise<boolean> {
+  if (
+    pathname !== "/api/onboard/status" &&
+    pathname !== "/api/onboard/repos" &&
+    pathname !== "/api/onboard/manifest"
+  )
+    return false;
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    res.writeHead(405, { Allow: "GET" });
+    res.end("read-only");
+    return true;
+  }
+  try {
+    if (pathname === "/api/onboard/status") {
+      const viaMcp = req.headers[AUDIT_HEADERS.actor] === "agent";
+      sendJson(res, await deps.status({ viaMcp }));
+      return true;
+    }
+    const rules = deps.rules();
+    const check = checkOnboardPath(param(url, "path"), rules);
+    if (!check.ok) {
+      sendJson(res, { ok: false, error: check.error }, 400);
+      return true;
+    }
+    if (pathname === "/api/onboard/repos") {
+      const max = Number(param(url, "max"));
+      sendJson(
+        res,
+        reposDetect(check.dir, rules, {
+          registered: deps.registered,
+          bin: deps.bin(),
+          ...(Number.isInteger(max) && max > 0 ? { maxRepos: max } : {}),
+        }),
+      );
+      return true;
+    }
+    sendJson(
+      res,
+      manifestDraft(check.dir, rules, deps.validate, {
+        name: param(url, "name"),
+        run: param(url, "run"),
+        noRun: param(url, "no_run") === "1",
+        down: param(url, "down"),
+        health: param(url, "health"),
+      }),
+    );
+  } catch (e) {
+    sendJson(res, { ok: false, error: (e as Error).message }, 500);
+  }
+  return true;
+}

@@ -36,17 +36,14 @@ import {
 } from "../ui/mcp/scope.js";
 import { DenHttpError, type Query } from "../ui/mcp/api.js";
 import { AGENT_VIEW_LINK_NOTE } from "../shared/agent-view-note.js";
-import { gateView } from "../shared/gates/view.js";
+import { gateView } from "../gate/view.js";
 import {
   browserSlotCheckOn,
   browserSlotRefusal,
-} from "../shared/gates/browser-container.js";
+} from "../gate/browser-container.js";
 import * as path from "path";
 import { getStateDir } from "../shared/paths.js";
-import {
-  GatePriorityRefused,
-  GateYieldRefused,
-} from "../shared/gates/store.js";
+import { GatePriorityRefused, GateYieldRefused } from "../gate/store.js";
 import { needArg, getApproval } from "./approval-ask.js";
 import {
   statusView,

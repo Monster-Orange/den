@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 
-const CLI = path.join(__dirname, "../../../src/ui/cli");
+const CLI = path.join(__dirname, "../../../src/projects");
 const FILES = ["service-command.ts"];
 
 function printedLines(src: string): { n: number; text: string }[] {

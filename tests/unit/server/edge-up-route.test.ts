@@ -1,14 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
-import { handleEdgeUpRoute } from "../../../src/ui/server/edge-up-routes.js";
+import { handleEdgeUpRoute } from "../../../src/edge/edge-up-routes.js";
 import {
   checkRequest,
   type AgentPrincipal,
   type GuardContext,
-} from "../../../src/ui/server/request-guard.js";
-import { routeClass } from "../../../src/ui/server/route-classes.js";
-import type { EdgeUpOutcome } from "../../../src/shared/edge/spec.js";
+} from "../../../src/sign-in/request-guard.js";
+import { routeClass } from "../../../src/sign-in/route-classes.js";
+import type { EdgeUpOutcome } from "../../../src/edge/spec.js";
 
 const PATH = "/api/edge/up";
 

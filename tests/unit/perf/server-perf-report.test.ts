@@ -2,8 +2,8 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { afterEach, describe, expect, it } from "@jest/globals";
-import { getRunDonePayload } from "../../../src/ui/server/perf-report.js";
-import { PERF_CURRENT_REPORT_FILE } from "../../../src/shared/perf/report-paths.js";
+import { getRunDonePayload } from "../../../src/gate/perf-report.js";
+import { PERF_CURRENT_REPORT_FILE } from "../../../src/gate/perf/report-paths.js";
 
 const tmpDirs: string[] = [];
 

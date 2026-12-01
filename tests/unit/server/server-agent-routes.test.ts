@@ -8,13 +8,13 @@ import {
   createApprovalQueue,
   handleApprovalRoutes,
   type HeldActions,
-} from "../../../src/ui/server/approval-routes.js";
+} from "../../../src/approvals/approval-routes.js";
 import {
   setPrincipal,
   type GuardResult,
   type Principal,
-} from "../../../src/ui/server/request-guard.js";
-import { mintActorToken } from "../../../src/shared/actor-token.js";
+} from "../../../src/sign-in/request-guard.js";
+import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 import { SERVER_SCOPE } from "../../../src/shared/agents/server-agent.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import { cleanupRigs, rig, type Rig } from "../agents/helpers/rig.js";

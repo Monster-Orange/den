@@ -7,10 +7,10 @@ import {
   READ_TOOL_NAMES,
   callTool,
   type ToolContext,
-} from "../../../src/ui/mcp/tools.js";
+} from "../../../src/mcp/tools.js";
 import type { DenApi } from "../../../src/ui/mcp/api.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { GATE_DEFAULTS } from "../../../src/shared/gates/rules.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { GATE_DEFAULTS } from "../../../src/gate/rules.js";
 
 const tmps: string[] = [];
 afterEach(() => {

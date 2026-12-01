@@ -8,14 +8,14 @@ import {
   heldWriteWaitMinutes,
 } from "../../../src/shared/den-config.js";
 import { patchCliRows } from "../../../src/shared/settings-cli-rows.js";
-import { ApprovalQueue } from "../../../src/ui/server/approvals.js";
+import { ApprovalQueue } from "../../../src/approvals/approvals.js";
 import {
   approvalView,
   createApprovalQueue,
   type HeldActions,
-} from "../../../src/ui/server/approval-routes.js";
-import { heldWaiting } from "../../../src/ui/server/held-bell.js";
-import { toolsFor } from "../../../src/ui/mcp/tools.js";
+} from "../../../src/approvals/approval-routes.js";
+import { heldWaiting } from "../../../src/notifications/held-bell.js";
+import { toolsFor } from "../../../src/mcp/tools.js";
 
 const MIN = 60_000;
 const tmp = (p: string) => fs.mkdtempSync(path.join(os.tmpdir(), p));

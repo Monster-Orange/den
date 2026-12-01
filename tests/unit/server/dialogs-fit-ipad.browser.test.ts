@@ -78,9 +78,9 @@ async function agentsPage(ctx: BrowserContext): Promise<Page> {
   await p.addScriptTag({
     type: "module",
     content: [
-      'import { askConfirm } from "/dialog-den.js";',
-      'import { busyAction } from "/busy-den.js";',
-      'import { openReport } from "/report-den.js";',
+      'import { askConfirm } from "/page-kit/ui/dialog-den.js";',
+      'import { busyAction } from "/page-kit/ui/busy-den.js";',
+      'import { openReport } from "/reports/ui/report-den.js";',
       "window.fitKit = { askConfirm, busyAction, openReport };",
     ].join("\n"),
   });

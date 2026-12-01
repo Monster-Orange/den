@@ -1,4 +1,4 @@
-import { REPO_SECRETS_FILE } from "../credential-paths.js";
+import { REPO_SECRETS_FILE } from "../../secrets/credential-paths.js";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";

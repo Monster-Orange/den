@@ -3,14 +3,14 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { cmdService } from "../../../src/ui/cli/service-command.js";
-import { whereRows, type WhereDeps } from "../../../src/ui/cli/doctor-where.js";
+import { cmdService } from "../../../src/projects/service-command.js";
+import { whereRows, type WhereDeps } from "../../../src/doctor/doctor-where.js";
 import { noteKeepRunningOffer } from "../../../src/ui/server/keep-running-routes.js";
 import {
   bellPrefs,
   bellView,
   type Notification,
-} from "../../../src/shared/notifications.js";
+} from "../../../src/notifications/notifications.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import type { TokenStatus } from "../../../src/shared/agents/signin-token.js";
 

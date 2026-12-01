@@ -6,13 +6,10 @@ import {
   writeRecord,
   type AgentRecord,
 } from "../../../src/shared/agents/records.js";
-import { COACH_DEFAULTS } from "../../../src/shared/coach/settings.js";
-import {
-  coachRunsDir,
-  readCoachReport,
-} from "../../../src/shared/coach/store.js";
-import { dismissFinding } from "../../../src/shared/coach/findings.js";
-import { cmdCoach } from "../../../src/ui/cli/coach-command.js";
+import { COACH_DEFAULTS } from "../../../src/coach/settings.js";
+import { coachRunsDir, readCoachReport } from "../../../src/coach/store.js";
+import { dismissFinding } from "../../../src/coach/findings.js";
+import { cmdCoach } from "../../../src/coach/coach-command.js";
 import type { UsageSource } from "../../../src/shared/usage/sources.js";
 import type { TranscriptStats } from "../../../src/shared/usage/transcript.js";
 

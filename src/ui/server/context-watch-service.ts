@@ -15,7 +15,7 @@ import {
   type ContextWatchSettings,
 } from "../../shared/agents/context-watch.js";
 import type { Compaction } from "../../shared/agents/transcript-follow.js";
-import type { NotificationStore } from "../../shared/notifications.js";
+import type { NotificationStore } from "../../notifications/notifications.js";
 import { getStateDir } from "../../shared/paths.js";
 
 const CHECK_MS = 5000;
@@ -138,8 +138,9 @@ export function startContextWatch(o: { log: (line: string) => void }): void {
       if (!deps) {
         const { getRuntime } = await import("../../shared/agents/runtimes.js");
         const { readUserConfig } = await import("../../shared/den-config.js");
-        const { notificationDeps } = await import("./notification-service.js");
-        const { webDeps } = await import("./agent-routes.js");
+        const { notificationDeps } =
+          await import("../../notifications/notification-service.js");
+        const { webDeps } = await import("../../agents/agent-routes.js");
         const wd = webDeps();
         deps = {
           stateDir: getStateDir,

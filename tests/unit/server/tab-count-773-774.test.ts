@@ -4,10 +4,10 @@ import path from "node:path";
 import { PassThrough } from "node:stream";
 import type * as http from "node:http";
 import { describe, expect, it } from "@jest/globals";
-import { isNeedsYouRow } from "../../../src/ui/server/session-routes.js";
-import { handleNotificationRoutes } from "../../../src/ui/server/notification-routes.js";
-import { NotificationStore } from "../../../src/shared/notifications.js";
-import { setPrincipal } from "../../../src/ui/server/request-guard.js";
+import { isNeedsYouRow } from "../../../src/sessions/session-routes.js";
+import { handleNotificationRoutes } from "../../../src/notifications/notification-routes.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
+import { setPrincipal } from "../../../src/sign-in/request-guard.js";
 
 const row = (extra: Record<string, unknown>) => ({
   kind: "agent",
@@ -41,7 +41,7 @@ describe("one rule for needs you (the page, the rail, the tab)", () => {
   it("the rail's count and the tab's both use it", () => {
     const src = (f: string) =>
       fs.readFileSync(path.join("src", "ui", "server", f), "utf-8");
-    expect(src("session-routes.ts")).toMatch(
+    expect(src("../../sessions/session-routes.ts")).toMatch(
       /if \(isNeedsYouRow\(r\)\) needs \+= 1/,
     );
     const fn = /function needsYouCount\(\)[^{]*\{([\s\S]*?)\n\}/.exec(
@@ -82,7 +82,7 @@ describe("GET /api/alerts: the count may come from an async source", () => {
 describe("the tab count shares one list for a moment (every tab polls every 5 s)", () => {
   it("calls within 2 s share one host list; a later call lists again", async () => {
     const { needsYouShared } =
-      await import("../../../src/ui/server/session-routes.js");
+      await import("../../../src/sessions/session-routes.js");
     let lists = 0;
     const deps = {
       connectExisting: async () => ({
@@ -106,7 +106,7 @@ describe("the tab count shares one list for a moment (every tab polls every 5 s)
 
   it("a new alert since (the feed moved on) lists again at once: an alert never carries the old count", async () => {
     const { needsYouShared } =
-      await import("../../../src/ui/server/session-routes.js");
+      await import("../../../src/sessions/session-routes.js");
     let lists = 0;
     const deps = {
       connectExisting: async () => ({

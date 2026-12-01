@@ -3,7 +3,7 @@ import {
   PROJECT_COLOURS_KEY,
   projectColour,
 } from "./workspace-picker.js";
-import { dialogHtml, mountDialog } from "./dialog-den.js";
+import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
 
 const esc = (s) =>
   String(s ?? "").replace(

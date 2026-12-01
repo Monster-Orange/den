@@ -13,7 +13,7 @@ import {
   type RuntimeChoice,
   type Started,
   rotationOf,
-} from "./agent-ops.js";
+} from "../../agents/agent-ops.js";
 import { readRecord } from "../../shared/agents/records.js";
 import {
   SERVER_AGENT_ID,
@@ -111,7 +111,7 @@ export function pickModel(
 }
 
 export async function freshDen(): Promise<boolean> {
-  const ws = await import("../../shared/environment-manager/workspaces.js");
+  const ws = await import("../../projects/environment-manager/workspaces.js");
   let file: ReturnType<typeof ws.readWorkspacesFile>;
   try {
     file = ws.readWorkspacesFile();

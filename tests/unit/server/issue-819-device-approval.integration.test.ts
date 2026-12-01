@@ -5,21 +5,21 @@ import * as fs from "fs";
 import * as http from "http";
 import * as os from "os";
 import * as path from "path";
-import { mintClaimCode } from "../../../src/shared/claim-code.js";
-import { mintActorToken } from "../../../src/shared/actor-token.js";
-import { newConfirmCode } from "../../../src/shared/confirm-code.js";
-import { MAX_LOGIN_WAITS } from "../../../src/ui/server/login-waits.js";
+import { mintClaimCode } from "../../../src/sign-in/claim-code.js";
+import { mintActorToken } from "../../../src/sign-in/actor-token.js";
+import { newConfirmCode } from "../../../src/sign-in/confirm-code.js";
+import { MAX_LOGIN_WAITS } from "../../../src/sign-in/login-waits.js";
 import {
   approveKeyHash,
   checkLoginCode,
   mintLoginCode,
   WEB_SESSIONS_FILE,
-} from "../../../src/shared/web/web-session.js";
+} from "../../../src/sign-in/web-session.js";
 import {
   cliAuthHeaders,
   readWebSecret,
-} from "../../../src/shared/web/web-secret.js";
-import { sessionPaths } from "../../../src/shared/sessions/paths.js";
+} from "../../../src/sign-in/web-secret.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
 import { startDenServer, stopServer } from "../../child-servers.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");

@@ -4,17 +4,17 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as path from "path";
 import type { ProjectMcpServer } from "../../../src/shared/agents/project-mcp.js";
-import { isCriticalWrite } from "../../../src/shared/approval-policy.js";
+import { isCriticalWrite } from "../../../src/approvals/approval-policy.js";
 import {
   checkProjectMcpAdd,
   resolveAgentsDeps,
   runProjectMcpAdd,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { projectMcpLines } from "../../../src/ui/cli/doctor-command.js";
-import { handleAgentRoutes } from "../../../src/ui/server/agent-routes.js";
-import { heldActions } from "../../../src/ui/server/held-actions.js";
-import { routeClass } from "../../../src/ui/server/route-classes.js";
+import { projectMcpLines } from "../../../src/doctor/doctor-command.js";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
+import { heldActions } from "../../../src/approvals/held-actions.js";
+import { routeClass } from "../../../src/sign-in/route-classes.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
 const VALUE = "trk_TESTONLY_never_shown_51a2";

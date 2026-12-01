@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { writeRecord } from "../../../src/shared/agents/records.js";
-import { listedSessions } from "../../../src/ui/server/session-routes.js";
+import { listedSessions } from "../../../src/sessions/session-routes.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-launchd-"));
 afterAll(() => fs.rmSync(stateDir, { recursive: true, force: true }));

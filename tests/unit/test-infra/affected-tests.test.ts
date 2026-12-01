@@ -243,7 +243,7 @@ describe("tests that read a changed file as text (issue 1707)", () => {
       TESTS.map((t) => [t, fs.readFileSync(path.join(ROOT, t), "utf-8")]),
     );
     const n = naming(
-      ["src/ui/server/index.ts", "src/ui/cli/web-command.ts"],
+      ["src/ui/server/index.ts", "src/edge/web-command.ts"],
       sources,
     );
     expect(n["tests/unit/server/birth-import-first-814.test.ts"]).toEqual([
@@ -288,8 +288,8 @@ describe("the map (tests/affected-map.json)", () => {
   it("the everything list covers what the issue names", () => {
     for (const f of [
       "packages/den-ui/src/kit.js",
-      "src/ui/server/request-guard.ts",
-      "src/ui/server/route-classes.ts",
+      "src/sign-in/request-guard.ts",
+      "src/sign-in/route-classes.ts",
       "package.json",
       "package-lock.json",
       "jest.config.js",
@@ -311,7 +311,7 @@ describe("the map (tests/affected-map.json)", () => {
 
   it("a pull request touching one page runs only that page's specs plus smoke", () => {
     const s = select({
-      changed: ["src/ui/server/public/verify-page.js"],
+      changed: ["src/gate/ui/verify-page.js"],
       allTests: TESTS,
       related: [],
       map: MAP,
@@ -323,7 +323,7 @@ describe("the map (tests/affected-map.json)", () => {
       const why = s.files[f].join("; ");
       expect([
         f,
-        /^(smoke|mapped: src\/ui\/server\/public\/verify-page\.js)/.test(why),
+        /^(smoke|mapped: src\/gate\/ui\/verify-page\.js)/.test(why),
       ]).toEqual([f, true]);
     }
     expect(files).not.toContain(
@@ -337,7 +337,7 @@ describe("the map (tests/affected-map.json)", () => {
 
   it("a Settings row change runs the pin test and every test that reads the Settings files", () => {
     const s = select({
-      changed: ["src/ui/server/public/settings-registry.js"],
+      changed: ["src/settings/ui/settings-registry.js"],
       allTests: TESTS,
       related: [],
       map: MAP,
@@ -354,6 +354,28 @@ describe("the map (tests/affected-map.json)", () => {
     expect(files).toContain("tests/unit/server/settings-sources.test.ts");
   });
 
+  it("a Settings part in src/settings/ui/, and a module only a part imports, run the Settings page's specs", () => {
+    const rules = call<Map["rules"]>(MAP_GEN, "buildRules");
+    for (const f of [
+      "src/settings/ui/settings-ui-hub.js",
+      "src/page-kit/ui/qr.js",
+    ]) {
+      const s = select({
+        changed: [f],
+        allTests: TESTS,
+        related: [],
+        map: { ...MAP, rules },
+        importersOf: {},
+      });
+      expect([
+        f,
+        Object.keys(s.files).includes(
+          "tests/unit/server/settings-hub.browser.test.ts",
+        ),
+      ]).toEqual([f, true]);
+    }
+  });
+
   it("a change to the Settings pin's fixture runs the pin test", () => {
     const s = select({
       changed: ["tests/fixtures/settings-registry-order.json"],
@@ -368,13 +390,13 @@ describe("the map (tests/affected-map.json)", () => {
 
   it("a pull request touching the request guard runs everything", () => {
     const s = select({
-      changed: ["src/ui/server/request-guard.ts"],
+      changed: ["src/sign-in/request-guard.ts"],
       allTests: TESTS,
       related: [],
       map: MAP,
     });
     expect(s.all).toBe(true);
-    expect(s.allBecause).toEqual(["src/ui/server/request-guard.ts"]);
+    expect(s.allBecause).toEqual(["src/sign-in/request-guard.ts"]);
     expect(Object.keys(s.files)).toHaveLength(TESTS.length);
   });
 
@@ -409,21 +431,21 @@ describe("the map (tests/affected-map.json)", () => {
 
 describe("tests that start Den as a process (issue 708)", () => {
   const PR_704 = [
-    "src/shared/hub/hub-delivery-loop.ts",
-    "src/shared/hub/hub-delivery.ts",
-    "src/ui/cli/agent-ops.ts",
-    "src/ui/server/attention.ts",
-    "src/ui/server/hub-delivery-service.ts",
+    "src/hub-link/hub-delivery-loop.ts",
+    "src/hub-link/hub-delivery.ts",
+    "src/agents/agent-ops.ts",
+    "src/notifications/attention.ts",
+    "src/hub-link/hub-delivery-service.ts",
     "src/ui/server/index.ts",
     "tests/unit/server/attention-answered.test.ts",
     "tests/unit/server/delivery-idle-input.test.ts",
-    "tests/unit/shared/hub-delivery-held-ack.test.ts",
-    "tests/unit/shared/hub-delivery-loop.test.ts",
+    "tests/unit/hub-link/hub-delivery-held-ack.test.ts",
+    "tests/unit/hub-link/hub-delivery-loop.test.ts",
   ];
 
   it("issue 728: a test declared in subjects runs on its subject, though it starts a scaffolded distribution's bin the pattern can't see", () => {
     const s = select({
-      changed: ["src/ui/cli/doctor-command.ts"],
+      changed: ["src/doctor/doctor-command.ts"],
       allTests: TESTS,
       related: [],
       map: MAP,
@@ -446,7 +468,7 @@ describe("tests that start Den as a process (issue 708)", () => {
     });
     expect(s.all).toBe(false);
     expect(Object.keys(s.files)).toContain(
-      "tests/unit/server/hub-delivery.integration.test.ts",
+      "tests/unit/hub-link/hub-delivery.integration.test.ts",
     );
     const starters = Object.entries(s.files).filter(([, why]) =>
       why.some((w) => /starts Den/.test(w)),
@@ -457,13 +479,13 @@ describe("tests that start Den as a process (issue 708)", () => {
 
   it("finds them: by a helper, bin/den, or tsx on an entry", () => {
     const starts = call<string[]>(MAP_GEN, "startsDen", [
-      "tests/unit/server/hub-delivery.integration.test.ts",
+      "tests/unit/hub-link/hub-delivery.integration.test.ts",
       "tests/unit/cli/validate-all.integration.test.ts",
       "tests/unit/mcp/stdio-integration.test.ts",
-      "tests/unit/shared/hub-delivery-loop.test.ts",
+      "tests/unit/hub-link/hub-delivery-loop.test.ts",
     ]);
     expect(starts).toEqual([
-      "tests/unit/server/hub-delivery.integration.test.ts",
+      "tests/unit/hub-link/hub-delivery.integration.test.ts",
       "tests/unit/cli/validate-all.integration.test.ts",
       "tests/unit/mcp/stdio-integration.test.ts",
     ]);
@@ -472,17 +494,19 @@ describe("tests that start Den as a process (issue 708)", () => {
   it("a subject: source files named like it, or named in it", () => {
     const subj = (t: string, text = "") =>
       call<string[]>(MAP_GEN, "subjectOf", t, text, {});
-    expect(subj("tests/unit/server/hub-delivery.integration.test.ts")).toEqual(
+    expect(
+      subj("tests/unit/hub-link/hub-delivery.integration.test.ts"),
+    ).toEqual(
       [
-        "src/shared/hub/hub-delivery-journal.ts",
-        "src/shared/hub/hub-delivery-loop.ts",
-        "src/shared/hub/hub-delivery.ts",
-        "src/ui/server/hub-delivery-service.ts",
+        "src/hub-link/hub-delivery-journal.ts",
+        "src/hub-link/hub-delivery-loop.ts",
+        "src/hub-link/hub-delivery-service.ts",
+        "src/hub-link/hub-delivery.ts",
       ].sort(),
     );
     expect(
       subj("tests/unit/x/odd-name.integration.test.ts", "see crash-loop.ts"),
-    ).toEqual(["src/shared/crash-loop.ts"]);
+    ).toEqual(["src/updates/crash-loop.ts"]);
     expect(subj("tests/unit/x/odd-name.integration.test.ts")).toEqual([]);
   });
 
@@ -532,7 +556,7 @@ describe("shell.js and the top-level data files run their readers, not everythin
     );
 
   it("shell.js: every browser spec, every test that names it, the helpers' importers and smoke", () => {
-    const s = pick("src/ui/server/public/shell.js", {
+    const s = pick("src/page-frame/ui/shell.js", {
       "tests/unit/server/helpers/en-catalog.ts": [
         "tests/unit/server/x.test.ts",
       ],
@@ -542,7 +566,7 @@ describe("shell.js and the top-level data files run their readers, not everythin
     const files = new Set(Object.keys(s.files));
     const want = [
       ...TESTS.filter((t) => t.endsWith(".browser.test.ts")),
-      ...readers("shell.js"),
+      ...readers("../../../page-frame/ui/shell.js"),
       ...MAP.smoke,
     ];
     expect(want.filter((t) => !files.has(t))).toEqual([]);
@@ -565,6 +589,10 @@ describe("shell.js and the top-level data files run their readers, not everythin
   it.each([
     ["tests/quarantine.json", "tests/unit/test-infra/quarantine.test.ts"],
     ["tests/shard-times.json", "tests/unit/test-infra/shard-plan.test.ts"],
+    [
+      "tests/fixtures/gate/bad/407.mjs",
+      "tests/unit/test-infra/gate-checks.test.ts",
+    ],
   ])("%s runs %s, not everything", (f, t) => {
     const s = pick(f);
     expect(s.all).toBe(false);
@@ -1006,7 +1034,7 @@ describe("the UI catalogs (public/i18n/*.js), from a fake diff", () => {
   it("ui-language.ts, ui-assets.ts and the catalog helpers still run everything", () => {
     for (const f of [
       "src/shared/ui-language.ts",
-      "src/ui/server/ui-assets.ts",
+      "src/page-kit/ui-assets.ts",
       "tests/unit/server/helpers/en-catalog.ts",
       "tests/unit/server/helpers/kit-shell.ts",
     ]) {

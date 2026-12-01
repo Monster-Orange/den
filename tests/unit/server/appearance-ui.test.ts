@@ -10,7 +10,7 @@ import {
   themeOptions,
 } from "../../../src/ui/server/public/appearance.js";
 import { markHtml } from "../../../packages/den-ui/src/shell-html.js";
-
+import { browserEntries } from "../helpers/browser-files.js";
 
 type Listener = (e: FakeEvent) => unknown;
 interface FakeEvent {
@@ -176,7 +176,6 @@ const doc = {
     await Promise.all((this.listeners[t] ?? []).map((f) => f(ev)));
   },
 };
-
 
 const MARKS = {
   sun: { svg: "/theme/sun/mark.svg", svg_dark: "/theme/sun/mark-dark.svg" },
@@ -570,11 +569,11 @@ describe("the user menu (initAppearance, R10)", () => {
 
 describe("pages", () => {
   const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
-  it.each(fs.readdirSync(PUBLIC).filter((f) => f.endsWith(".html")))(
+  it.each(browserEntries(PUBLIC).filter((f) => f.endsWith(".html")))(
     "%s has the shell's mark slot and no favicon image in the header",
     (f) => {
       const page = fs.readFileSync(path.join(PUBLIC, f), "utf-8");
-      expect(page).toContain('<script src="/shell.js"></script>');
+      expect(page).toContain('<script src="/page-frame/ui/shell.js"></script>');
       expect(
         fs.readFileSync(
           path.join(

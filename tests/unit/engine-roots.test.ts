@@ -10,7 +10,7 @@ import {
   tsxCommand,
 } from "../../src/shared/engine.js";
 import { getDistRoot, getEngineRoot } from "../../src/shared/paths.js";
-import { renderDistribution } from "../../src/ui/cli/create.js";
+import { renderDistribution } from "../../src/distribution/create.js";
 
 const REAL_BIN = path.resolve("bin/den");
 
@@ -198,13 +198,13 @@ describe("engine helpers resolve from two roots", () => {
 
     expect(getDistRoot()).toBe(dist);
     expect(getEngineRoot()).toBe(engine);
-    expect(enginePath("src/pillars/api")).toBe(
-      path.join(engine, "src/pillars/api"),
+    expect(enginePath("src/gate/pillars/api")).toBe(
+      path.join(engine, "src/gate/pillars/api"),
     );
     expect(distPath("reports")).toBe(path.join(dist, "reports"));
-    expect(tsxCommand("src/pillars/perf/run.ts", "--env", "local")).toEqual({
+    expect(tsxCommand("src/gate/pillars/perf/run.ts", "--env", "local")).toEqual({
       command: path.join(dist, "node_modules", ".bin", "tsx"),
-      args: [path.join(engine, "src/pillars/perf/run.ts"), "--env", "local"],
+      args: [path.join(engine, "src/gate/pillars/perf/run.ts"), "--env", "local"],
     });
   });
 

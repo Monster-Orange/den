@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   buildPerfRunReport,
   normalizeK6Summary,
-} from "../../../src/shared/perf/report-normalizer.js";
+} from "../../../src/gate/perf/report-normalizer.js";
 
 describe("normalizeK6Summary", () => {
   const summary = {

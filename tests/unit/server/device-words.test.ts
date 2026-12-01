@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { deviceWords } from "../../../src/ui/server/public/settings-registry.js";
+import { deviceWords } from "../../../src/settings/ui/settings-registry.js";
 
 const tr = (k: string, _en: string, v?: Record<string, string>) =>
   `[${k}${v ? ` ${Object.values(v).join("|")}` : ""}]`;

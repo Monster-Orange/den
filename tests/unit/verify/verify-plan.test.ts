@@ -1,10 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
-import { readVerifyModules } from "../../../src/shared/verify/config.js";
+import { readVerifyModules } from "../../../src/gate/verify/config.js";
 import {
   moduleChanges,
   type GitProbe,
-} from "../../../src/shared/verify/changes.js";
-import { planVerify } from "../../../src/shared/verify/plan.js";
+} from "../../../src/gate/verify/changes.js";
+import { planVerify } from "../../../src/gate/verify/plan.js";
 
 const shop = readVerifyModules({
   repo: "shop",

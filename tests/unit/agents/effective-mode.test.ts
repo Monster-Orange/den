@@ -6,7 +6,7 @@ import {
   checkProjectMode,
   effectiveMode,
   resolveAgentsDeps,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { getRuntime } from "../../../src/shared/agents/runtime.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";

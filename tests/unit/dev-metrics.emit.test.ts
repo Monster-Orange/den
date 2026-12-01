@@ -6,7 +6,7 @@ import {
   buildEnvelope,
   record,
   recordInvocation,
-} from "../../src/shared/dev-metrics/emit.js";
+} from "../../src/logs-audit/dev-metrics/emit.js";
 
 const FIXTURES = path.resolve("tests/unit/fixtures/dev-metrics");
 

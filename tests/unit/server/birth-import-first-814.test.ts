@@ -14,9 +14,9 @@ function importsOf(src: string): string[] {
 }
 
 describe("issue 814: index.ts imports the test-install birth first", () => {
-  it("its first import is ./test-install-birth.js", () => {
+  it("its first import is test-installs/test-install-birth.js", () => {
     const first = importsOf(fs.readFileSync(FILE, "utf-8"))[0];
-    expect(first).toBe("./test-install-birth.js");
+    expect(first).toBe("../../test-installs/test-install-birth.js");
   });
 
   it("the parser reads multi-line imports in order", () => {

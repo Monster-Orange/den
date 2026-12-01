@@ -1,12 +1,21 @@
 import { type AgentsResolved, refused, usage } from "./deps-cli.js";
 import { sendFirstInstruction } from "./input-cli.js";
-import type { SessionInfo } from "../shared/sessions/types.js";
+import type { SessionInfo } from "../sessions/types.js";
 import {
+  busyAgentHolds,
   hostSessions,
   type Relaunched,
   relaunchAgent,
   undoUnbegunRelaunch,
 } from "./relaunch-cli.js";
+import {
+  clearQueuedHandoff,
+  handoffQueueMsOf,
+  tellTurnWaitExpired,
+  queueHandoff,
+  queuedHandoff,
+  readQueuedHandoff,
+} from "./handoff-queue.js";
 import { policyResolver, rotationOf, listPersonas } from "./personas-cli.js";
 import {
   listRecords,
@@ -51,8 +60,8 @@ import {
   type OverrideScope,
 } from "../shared/agents/rotate-settings.js";
 import { UNASKED_EXIT_WINDOW_MINUTES_DEFAULT } from "../shared/den-config.js";
-import { auditConfig } from "../shared/config-audit.js";
-import { NotificationStore } from "../shared/notifications.js";
+import { auditConfig } from "../logs-audit/config-audit.js";
+import { NotificationStore } from "../notifications/notifications.js";
 import { agentRows } from "./rows-cli.js";
 
 export const ROTATION_TICK_MS = 15_000;
@@ -224,8 +233,15 @@ export async function askForHandoff(
   id: string,
   ws?: string,
   send: typeof sendFirstInstruction = sendFirstInstruction,
-  o: { relaunch?: boolean } = {},
-): Promise<AgentRecord & { resumed?: boolean }> {
+  o: { relaunch?: boolean; now?: boolean } = {},
+): Promise<
+  AgentRecord & {
+    resumed?: boolean;
+    queued?: true;
+    already?: true;
+    relaunchAdded?: true;
+  }
+> {
   const rec = agentRecord(d, id, ws);
   const s = sessionOf(await hostSessions(d), rec);
   if (!s || s.exited) {
@@ -239,8 +255,15 @@ export async function askForHandoff(
     noteAsked(files, new Date(), true);
     return { ...r.rec, resumed: true };
   }
-  if ((await agentTurnBusy(d, rec)) === true)
-    throw refused(`agent ${rec.id} is mid-turn: ask again when its turn ends`);
+  if (!o.now && (await agentTurnBusy(d, rec)) === true) {
+    const q = queueHandoff(d, rec, o.relaunch === true);
+    return {
+      ...rec,
+      queued: true,
+      ...(q.already ? { already: true } : {}),
+      ...(q.relaunchAdded ? { relaunchAdded: true } : {}),
+    };
+  }
   const rot = rotationOf(d, rec);
   const files = agentFilesDir(d.stateDir(), rec.id);
   const text = rotationInstruction(
@@ -254,6 +277,51 @@ export async function askForHandoff(
     throw refused(`agent ${rec.id}'s session did not take the prompt`);
   noteAsked(files, new Date(), o.relaunch === true);
   return rec;
+}
+
+export type HandoffQueueEvent = {
+  kind: "fired" | "expired" | "dropped" | "failed";
+  agent: string;
+  workspace: string;
+  relaunch: boolean;
+  why?: string;
+};
+
+export async function handoffQueueTick(
+  d: AgentsResolved,
+  now: Date = new Date(),
+  o: { send?: typeof sendFirstInstruction } = {},
+): Promise<HandoffQueueEvent[]> {
+  const events: HandoffQueueEvent[] = [];
+  for (const rec of listRecords(d.stateDir())) {
+    const q = readQueuedHandoff(d, rec.id);
+    if (!q) continue;
+    const who = { agent: rec.id, workspace: rec.workspace };
+    const ev = { ...who, relaunch: q.relaunch };
+    try {
+      if (!queuedHandoff(d, rec)) {
+        clearQueuedHandoff(d, rec.id);
+        events.push({ kind: "dropped", ...ev });
+        continue;
+      }
+      if (now.getTime() - Date.parse(q.at) >= handoffQueueMsOf(d)) {
+        clearQueuedHandoff(d, rec.id);
+        tellTurnWaitExpired(d, rec, "handoff");
+        events.push({ kind: "expired", ...ev });
+        continue;
+      }
+      if ((await busyAgentHolds(d, [rec.id])).some((h) => !h.job)) continue;
+      clearQueuedHandoff(d, rec.id);
+      await askForHandoff(d, rec.id, rec.workspace, o.send, {
+        relaunch: q.relaunch,
+        now: true,
+      });
+      events.push({ kind: "fired", ...ev });
+    } catch (e) {
+      events.push({ kind: "failed", ...ev, why: (e as Error).message });
+    }
+  }
+  return events;
 }
 
 export async function resumeOrRelaunch(

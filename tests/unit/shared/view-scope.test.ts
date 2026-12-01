@@ -7,7 +7,7 @@ import {
   storedScope,
   storedView,
   takeScopeFlag,
-} from "../../../src/shared/environment-manager/scope.js";
+} from "../../../src/projects/environment-manager/scope.js";
 
 const ws = {
   active: ["ws-b", "ws-a", "ws-c"],

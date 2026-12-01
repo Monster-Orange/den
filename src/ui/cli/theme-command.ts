@@ -4,8 +4,8 @@ import chalk from "chalk";
 import { getDistRoot, getEngineRoot } from "../../shared/paths.js";
 import { product } from "../../shared/product.js";
 import { readBrand } from "../../shared/brand.js";
-import { THEME_FILE } from "../../shared/theme/contract.js";
-import { PLUGIN_ID, PLUGIN_ID_RULE } from "../../shared/plugins/manifest.js";
+import { THEME_FILE } from "../../page-kit/theme/contract.js";
+import { PLUGIN_ID, PLUGIN_ID_RULE } from "../../page-kit/plugins/manifest.js";
 import {
   PLUGINS_DIR,
   hashFiles,
@@ -13,8 +13,11 @@ import {
   pluginDirFor,
   type LockEntry,
   type PluginSource,
-} from "../../shared/plugins/store.js";
-import { runPluginCommand, type PluginDeps } from "./plugin-command.js";
+} from "../../page-kit/plugins/store.js";
+import {
+  runPluginCommand,
+  type PluginDeps,
+} from "../../page-kit/plugin-command.js";
 
 export {
   LOCK_FILE,
@@ -24,8 +27,8 @@ export {
   refKind,
   type GitRunner,
   type LockEntry,
-} from "../../shared/plugins/store.js";
-export { validationSummary } from "./plugin-command.js";
+} from "../../page-kit/plugins/store.js";
+export { validationSummary } from "../../page-kit/plugin-command.js";
 
 export type ThemeSource = PluginSource;
 export const parseThemeSource = parsePluginSource;

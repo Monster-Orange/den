@@ -1,13 +1,13 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { NotificationStore } from "../../../src/shared/notifications";
+import { NotificationStore } from "../../../src/notifications/notifications";
 import {
   Attention,
   RESUME_AFTER_MS,
   SETTLE_MS,
-} from "../../../src/ui/server/attention";
-import { bellsOf } from "../../../src/ui/server/notification-service";
+} from "../../../src/notifications/attention";
+import { bellsOf } from "../../../src/notifications/notification-service";
 import type { AgentRecord } from "../../../src/shared/agents/records";
 
 let dir = "";

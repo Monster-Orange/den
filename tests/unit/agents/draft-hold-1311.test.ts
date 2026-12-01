@@ -7,7 +7,7 @@ import {
   heldForDraft,
   resolveAgentsDeps,
   typeIntoAgent,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import {
   clearDraft,
   draftPending,
@@ -21,7 +21,7 @@ import {
   type DenConfig,
 } from "../../../src/shared/den-config.js";
 import * as cliRows from "../../../src/shared/settings-cli-rows.js";
-import { DEN_SETTINGS } from "../../../src/ui/server/public/settings-registry.js";
+import { DEN_SETTINGS } from "../../../src/settings/ui/settings-registry.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);

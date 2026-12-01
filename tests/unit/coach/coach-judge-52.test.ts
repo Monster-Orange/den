@@ -6,24 +6,24 @@ import {
   judgeReport,
   makeClaudeRun,
   type ModelRun,
-} from "../../../src/shared/coach/judge.js";
-import { askMetrics, type AskStats } from "../../../src/shared/coach/asks.js";
+} from "../../../src/coach/judge.js";
+import { askMetrics, type AskStats } from "../../../src/coach/asks.js";
 import {
   coachWindow,
   type CoachAgentRow,
   type CoachReport,
-} from "../../../src/shared/coach/breakdown.js";
+} from "../../../src/coach/breakdown.js";
 import {
   COACH_DEFAULTS,
   JUDGE_DEFAULTS,
   checkCoachConfig,
-} from "../../../src/shared/coach/settings.js";
+} from "../../../src/coach/settings.js";
 import {
   readAgentsConfig,
   type DenConfig,
   type UserConfig,
 } from "../../../src/shared/den-config.js";
-import { teamJudgeKey } from "../../../src/ui/cli/doctor-command.js";
+import { teamJudgeKey } from "../../../src/doctor/doctor-command.js";
 
 const MIN = 60_000;
 const DAY = 86_400_000;
@@ -320,9 +320,8 @@ async function runCoachWith(judgeRun: ModelRun) {
   const os = await import("os");
   const path = await import("path");
   const { writeRecord } = await import("../../../src/shared/agents/records.js");
-  const { runCoach } = await import("../../../src/shared/coach/run.js");
-  const { readCoachReport } =
-    await import("../../../src/shared/coach/store.js");
+  const { runCoach } = await import("../../../src/coach/run.js");
+  const { readCoachReport } = await import("../../../src/coach/store.js");
   const st = fs.mkdtempSync(path.join(os.tmpdir(), "den-coach-judge-"));
   try {
     const rec = {
@@ -495,7 +494,7 @@ describe("T-d review fixes", () => {
     const os = await import("os");
     const path = await import("path");
     const { judgeSpentSince, recordJudgeSpend } =
-      await import("../../../src/shared/coach/store.js");
+      await import("../../../src/coach/store.js");
     const st = fs.mkdtempSync(path.join(os.tmpdir(), "den-coach-spend-"));
     try {
       recordJudgeSpend(st, NOW - 2 * DAY, 500);

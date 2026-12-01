@@ -5,17 +5,17 @@ import * as net from "net";
 import * as os from "os";
 import * as path from "path";
 import type { AddressInfo } from "net";
-import { cmdWebLogin } from "../../../src/ui/cli/web-command.js";
-import { ensureWebSecret } from "../../../src/shared/web/web-secret.js";
+import { cmdWebLogin } from "../../../src/edge/web-command.js";
+import { ensureWebSecret } from "../../../src/sign-in/web-secret.js";
 import {
   DEN_IDENTITY_PATH,
   identityBody,
   identityKey,
-} from "../../../src/shared/den-identity.js";
+} from "../../../src/sign-in/den-identity.js";
 import {
   checkAddress,
   upAddressLines,
-} from "../../../src/shared/edge/address-check.js";
+} from "../../../src/edge/address-check.js";
 
 let tmp = "";
 const servers: http.Server[] = [];

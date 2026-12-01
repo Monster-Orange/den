@@ -5,7 +5,7 @@ import {
   MCP_ACTIONS,
   type ResolvedMcpConfig,
 } from "../shared/den-config.js";
-import { redactSecrets } from "../shared/redact.js";
+import { redactSecrets } from "../secrets/redact.js";
 import {
   DenHttpError,
   DenWebDown,

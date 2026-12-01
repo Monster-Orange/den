@@ -7,13 +7,13 @@ import {
   cmdWebFixturePerson,
   cmdWebLogin,
   cmdWebLoginWait,
-} from "../../../src/ui/cli/web-command.js";
+} from "../../../src/edge/web-command.js";
 import { cmdConfig } from "../../../src/ui/cli/config-command.js";
 import {
   fixturePersonPath,
   setupFixturePerson,
-} from "../../../src/shared/fixture-person.js";
-import { ensureWebSecret } from "../../../src/shared/web/web-secret.js";
+} from "../../../src/test-installs/fixture-person.js";
+import { ensureWebSecret } from "../../../src/sign-in/web-secret.js";
 
 let tmp = "";
 const AGENT_KEYS = ["DEN_AGENT", "DEN_ACTOR_TOKEN", "DEN_ACTOR_TOKEN_FILE"];

@@ -8,9 +8,9 @@ import {
   parseEstimate,
   type GateDeps,
   type GateRun,
-} from "../../../src/ui/cli/gate-command.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { GATE_DEFAULTS } from "../../../src/shared/gates/rules.js";
+} from "../../../src/gate/cli/gate-command.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { GATE_DEFAULTS } from "../../../src/gate/rules.js";
 
 const tmps: string[] = [];
 const kids: ChildProcess[] = [];

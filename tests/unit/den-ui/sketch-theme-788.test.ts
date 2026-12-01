@@ -6,13 +6,13 @@ import {
   checkContrast,
   validateThemeDir,
   type ThemeManifest,
-} from "../../../src/shared/theme/contract.js";
+} from "../../../src/page-kit/theme/contract.js";
 import {
   COLOR_TOKENS,
   renderThemeCss,
   renderThemeTokens,
 } from "../../../src/ui/server/theme-runtime.js";
-import { KIT_FILES } from "../../../src/ui/server/ui-assets.js";
+import { KIT_FILES } from "../../../src/page-kit/ui-assets.js";
 import { declOf, propsOf, resolve } from "./kit-css.js";
 
 const ROOT = path.resolve(__dirname, "../../..");

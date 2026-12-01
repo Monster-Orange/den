@@ -7,7 +7,7 @@ import {
   registerInstall,
   registryDir,
 } from "../../../src/shared/install-registry.js";
-import { edgeKeyDirs } from "../../../src/shared/edge/key-dirs.js";
+import { edgeKeyDirs } from "../../../src/edge/key-dirs.js";
 import { product } from "../../../src/shared/product.js";
 
 let tmp: string;

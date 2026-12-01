@@ -2,7 +2,7 @@ import { readAgentsConfig } from "../den-config.js";
 import {
   readWorkspacesFile,
   writeWorkspacesFile,
-} from "../environment-manager/workspaces.js";
+} from "../../projects/environment-manager/workspaces.js";
 import type { WorkspacesFile } from "../types/index.js";
 
 export const INSTALL_KEY = "agents.max_per_project";

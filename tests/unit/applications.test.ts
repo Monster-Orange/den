@@ -2,13 +2,10 @@ import { describe, it, expect } from "@jest/globals";
 import {
   findApplication,
   resolveApplications,
-} from "../../src/shared/applications.js";
-import { resolveOrg } from "../../src/shared/org.js";
-import {
-  appRepos,
-  takeAppFlag,
-} from "../../src/ui/cli/applications-command.js";
-import { unknownCommandFlags } from "../../src/ui/cli/flag-parser.js";
+} from "../../src/apps/applications.js";
+import { resolveOrg } from "../../src/projects/org.js";
+import { appRepos, takeAppFlag } from "../../src/apps/applications-command.js";
+import { unknownCommandFlags } from "../../src/shared/cli/flag-parser.js";
 
 describe("resolveApplications", () => {
   it("puts declared repos in their application and makes every other repo its own", () => {

@@ -2,8 +2,8 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import * as vm from "vm";
-import { signinMethods } from "../../../src/ui/server/signin-methods.js";
-import { methodsBlock } from "../../../src/ui/server/public/error-page.js";
+import { signinMethods } from "../../../src/sign-in/signin-methods.js";
+import { methodsBlock } from "../../../src/page-kit/ui/error-page.js";
 
 type Table = Record<string, string>;
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
@@ -17,7 +17,11 @@ function catalogs(): Record<string, Table> {
     addEventListener: () => {},
   };
   const ctx = vm.createContext({ window, document, Intl });
-  for (const f of ["i18n/es.js", "i18n/ja.js", "shell.js"]) {
+  for (const f of [
+    "i18n/es.js",
+    "i18n/ja.js",
+    "../../../page-frame/ui/shell.js",
+  ]) {
     try {
       vm.runInContext(read(f), ctx, { filename: f });
     } catch {

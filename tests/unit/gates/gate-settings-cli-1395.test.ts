@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { cmdGate } from "../../../src/ui/cli/gate-command.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { cmdGate } from "../../../src/gate/cli/gate-command.js";
 import type {
   PersonServer,
   ServerAnswer,
-} from "../../../src/ui/cli/person-server.js";
+} from "../../../src/sign-in/person-server-cli.js";
 
 let dir = "";
 beforeEach(() => {

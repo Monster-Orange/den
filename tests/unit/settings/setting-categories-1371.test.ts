@@ -9,7 +9,7 @@ import {
   undoSettingChange,
   type SettingChangeDeps,
 } from "../../../src/ui/cli/setting-change.js";
-import { notePolicyRun } from "../../../src/ui/server/approval-routes.js";
+import { notePolicyRun } from "../../../src/approvals/approval-routes.js";
 import type { DenConfig } from "../../../src/shared/den-config.js";
 import {
   approvalsView,
@@ -17,7 +17,7 @@ import {
   policyFor,
   readPolicySetting,
   settingChoice,
-} from "../../../src/shared/approval-policy.js";
+} from "../../../src/approvals/approval-policy.js";
 
 let dir = "";
 

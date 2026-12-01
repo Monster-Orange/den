@@ -12,8 +12,8 @@ import {
   startBoxRunner,
   type BoxRunnerSpec,
   type RunnerStatus,
-} from "../../../src/shared/gates/box-runners.js";
-import { sftpProbe, type GateBox } from "../../../src/shared/gates/boxes.js";
+} from "../../../src/gate/box-runners.js";
+import { sftpProbe, type GateBox } from "../../../src/gate/boxes.js";
 
 const TOKEN = "AAAQ-secret-token-921";
 

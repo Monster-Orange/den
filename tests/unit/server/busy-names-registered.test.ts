@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "@jest/globals";
+import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
@@ -16,19 +17,19 @@ const NOT_LITERAL: Record<
     calls: 1,
     names: ["check-edge-address", "edge-take-over"],
   },
-  "settings-registry.js name": {
+  "../../../settings/ui/settings-ui-devices.js name": {
     calls: 1,
     names: ["push-test", "push-forget"],
   },
-  "settings-registry.js kind": {
+  "../../../settings/ui/settings-ui-projects.js kind": {
     calls: 3,
     names: ["save", "follow-project", "remove-mcp", "add-feed", "remove-feed"],
   },
-  "coach-tab.js name": {
+  "../../../coach/ui/coach-tab.js name": {
     calls: 1,
     names: ["coach-dismiss", "coach-apply", "coach-undismiss", "coach-counts"],
   },
-  "shell.js name": {
+  "../../../page-frame/ui/shell.js name": {
     calls: 2,
     pass: "denShell.busyAction and holdDots hand the page's name to the kit",
   },
@@ -39,7 +40,10 @@ const NOT_LITERAL: Record<
 };
 
 function registered(): Set<string> {
-  const src = fs.readFileSync(path.join(PUBLIC, "busy-den.js"), "utf-8");
+  const src = fs.readFileSync(
+    path.join(PUBLIC, "../../../page-kit/ui/busy-den.js"),
+    "utf-8",
+  );
   return new Set(
     [...src.matchAll(/^ {2}"?([a-z0-9-]+)"?: \{/gm)].map((m) => m[1]!),
   );
@@ -53,8 +57,9 @@ interface Use {
 
 function scan(): { used: Use[] } {
   const used: Use[] = [];
-  for (const f of fs.readdirSync(PUBLIC).sort()) {
-    if (!/\.(js|html)$/.test(f) || f === "busy-den.js") continue;
+  for (const f of browserEntries(PUBLIC).sort()) {
+    if (!/\.(js|html)$/.test(f) || f === "../../../page-kit/ui/busy-den.js")
+      continue;
     const src = fs.readFileSync(path.join(PUBLIC, f), "utf-8");
     for (const m of src.matchAll(/\bbusyAction\(\s*([^\s,]+)\s*,/g)) {
       const arg = m[1]!;

@@ -8,8 +8,8 @@ import * as search from "../../../src/shared/agents/runtime-search.js";
 import {
   listRuntimes,
   resolveAgentsDeps,
-} from "../../../src/ui/cli/agent-ops.js";
-import { DEN_SETTINGS } from "../../../src/ui/server/public/settings-registry.js";
+} from "../../../src/agents/agent-ops.js";
+import { DEN_SETTINGS } from "../../../src/settings/ui/settings-registry.js";
 import { cleanupRigs, rig } from "./helpers/rig.js";
 
 const tmps: string[] = [];

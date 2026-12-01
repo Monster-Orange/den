@@ -6,14 +6,14 @@ import * as os from "os";
 import * as http from "http";
 import * as path from "path";
 import type { ChildProcess } from "child_process";
-import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/shared/edge/config.js";
+import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/edge/config.js";
 import {
   EDGE_ORG_LABEL,
   EDGE_ROOT_LABEL,
   edgeCommand,
   edgeNames,
-} from "../../../src/shared/edge/render.js";
-import type { EdgeConfig } from "../../../src/shared/edge/types.js";
+} from "../../../src/edge/render.js";
+import type { EdgeConfig } from "../../../src/edge/types.js";
 import { startDenServer, stopServer } from "../../child-servers.js";
 import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
 

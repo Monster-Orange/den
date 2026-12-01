@@ -10,8 +10,8 @@ import {
   listAgents,
   resolveAgentsDeps,
   staleAgents,
-} from "../../../src/ui/cli/agent-ops.js";
-import { listedSessions } from "../../../src/ui/server/session-routes.js";
+} from "../../../src/agents/agent-ops.js";
+import { listedSessions } from "../../../src/sessions/session-routes.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
 afterEach(async () => {
@@ -129,7 +129,7 @@ describe("issue 1223: a running agent on an older Den's tools is stale", () => {
   });
 });
 
-import { restartOfferHtml } from "../../../src/ui/server/public/settings-registry.js";
+import { restartOfferHtml } from "../../../src/settings/ui/settings-registry.js";
 
 describe("issue 1223: Settings' Hub restart offer counts Hub's stale agents only", () => {
   const den = { from: OLD, to: NOW };

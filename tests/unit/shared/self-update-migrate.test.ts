@@ -4,7 +4,7 @@ import {
   migrateSelfUpdate,
   readServerAgentConfig,
 } from "../../../src/shared/den-config.js";
-import { teamSelfUpdateKey } from "../../../src/ui/cli/doctor-command.js";
+import { teamSelfUpdateKey } from "../../../src/doctor/doctor-command.js";
 
 function fakeUser(start: UserConfig = {}) {
   let user: UserConfig = structuredClone(start);

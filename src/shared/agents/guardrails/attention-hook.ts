@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { actorTokenOf } from "../../actor-token.js";
+import { actorTokenOf } from "../../../sign-in/actor-token.js";
 import { recordLost } from "./lost-marks.js";
 import {
   HOOK_CALL_DEFAULT,

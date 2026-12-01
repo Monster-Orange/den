@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   resolveTerminalApp,
   shellQuote,
-} from "../../src/shared/terminal/tabs.js";
+} from "../../src/sessions/terminal/tabs.js";
 
 describe("terminal tab helpers", () => {
   it("shell-quotes paths safely for tab commands", () => {

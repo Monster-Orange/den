@@ -5,12 +5,12 @@ import {
   lagLine,
   rateLimit,
   slowRequestLine,
-} from "../../../src/ui/server/slow-log.js";
-import { routePattern } from "../../../src/ui/server/route-classes.js";
+} from "../../../src/logs-audit/slow-log.js";
+import { routePattern } from "../../../src/sign-in/route-classes.js";
 import {
   SERVER_LOG_LIMITS,
   serverLogSetting,
-} from "../../../src/shared/server-log-file.js";
+} from "../../../src/logs-audit/server-log-file.js";
 import { patchCliRows } from "../../../src/shared/settings-cli-rows.js";
 
 describe("issue 1681: what a slow-request line names", () => {

@@ -2,13 +2,13 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import type { UiLanguage } from "../../../src/shared/gates/browser-container.js";
+import type { UiLanguage } from "../../../src/gate/browser-container.js";
 import {
   PRIORITY_OFF_RUN,
   PRIORITY_OFF_STATUS,
-} from "../../../src/shared/gates/meanings.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
-import { cmdGate, type GateDeps } from "../../../src/ui/cli/gate-command.js";
+} from "../../../src/gate/meanings.js";
+import { GateStore } from "../../../src/gate/store.js";
+import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
 
 const tmps: string[] = [];
 afterEach(() => {

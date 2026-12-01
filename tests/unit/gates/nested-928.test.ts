@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { cmdGate, type GateDeps } from "../../../src/ui/cli/gate-command.js";
-import { GateStore } from "../../../src/shared/gates/store.js";
+import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
+import { GateStore } from "../../../src/gate/store.js";
 
 const tmps: string[] = [];
 afterEach(() => {

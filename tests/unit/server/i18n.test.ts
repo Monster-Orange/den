@@ -2,21 +2,22 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import * as vm from "vm";
-import { UI_MODULES } from "../../../src/ui/server/ui-assets.js";
+import { UI_MODULES } from "../../../src/page-kit/ui-assets.js";
 import {
   UI_LANGUAGES,
   catalogPath,
   localizePage,
   uiLanguage,
 } from "../../../src/shared/ui-language.js";
-import { EN_FALLBACK as TOPBAR_EN } from "../../../src/ui/server/public/topbar.js";
+import { EN_FALLBACK as TOPBAR_EN } from "../../../src/page-frame/ui/topbar.js";
 import { EN_FALLBACK as APPEARANCE_EN } from "../../../src/ui/server/public/appearance.js";
 import { EN_FALLBACK as PICKER_EN } from "../../../src/ui/server/public/workspace-picker.js";
 import {
   DEN_SETTINGS,
   DEN_SETTING_CATEGORIES,
-} from "../../../src/ui/server/public/settings-registry.js";
+} from "../../../src/settings/ui/settings-registry.js";
 import { readSettingsSources } from "./helpers/settings-sources.js";
+import { browserEntries } from "../helpers/browser-files.js";
 
 type Table = Record<string, string>;
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
@@ -40,7 +41,7 @@ function catalogs(...files: string[]): {
       /* empty */
     }
   }
-  const shell = read("shell.js");
+  const shell = read("../../../page-frame/ui/shell.js");
   const langs = /var LANGUAGES = (\[[\s\S]*?\]);/.exec(shell);
   return {
     messages: window.denMessages as Record<string, Table>,
@@ -53,7 +54,7 @@ function catalogs(...files: string[]): {
 const NON_EN = UI_LANGUAGES.filter((l) => l !== "en");
 const { messages, languages } = catalogs(
   ...NON_EN.map((l) => `i18n/${l}.js`),
-  "shell.js",
+  "../../../page-frame/ui/shell.js",
 );
 const EN = messages.en;
 const vars = (s: string) =>
@@ -143,7 +144,7 @@ describe("the catalogs", () => {
     };
     const twice: Record<string, string[]> = {};
     for (const [file, start] of [
-      ["shell.js", /^ {2}MESSAGES\.en = \{/],
+      ["../../../page-frame/ui/shell.js", /^ {2}MESSAGES\.en = \{/],
       ["i18n/es.js", /^ {2}m\.es = \{/],
       ["i18n/ja.js", /^ {2}m\.ja = \{/],
     ] as const) {
@@ -158,7 +159,7 @@ describe("the catalogs", () => {
 
   it("every key the UI looks up by name is in en", () => {
     const keys = new Set<string>();
-    for (const f of fs.readdirSync(PUBLIC).filter((x) => x.endsWith(".js")))
+    for (const f of browserEntries(PUBLIC).filter((x) => x.endsWith(".js")))
       for (const m of read(f).matchAll(/\btr?\(\s*"([\w.]+)"/g)) keys.add(m[1]);
     for (const k of ["page", "service", "app", "agent", "action", "setting"])
       keys.add(`kind.${k}`);
@@ -176,7 +177,7 @@ describe("the catalogs", () => {
   });
 
   it.each([
-    ["topbar.js", TOPBAR_EN],
+    ["../../../page-frame/ui/topbar.js", TOPBAR_EN],
     ["appearance.js", APPEARANCE_EN],
     ["workspace-picker.js", PICKER_EN],
   ] as [string, Table][])("%s's EN_FALLBACK is en's words", (_f, table) => {
@@ -186,7 +187,7 @@ describe("the catalogs", () => {
 });
 
 describe("UK-2: Den's actions on the kit's working pop-up (busy-den.js)", () => {
-  const src = read("busy-den.js");
+  const src = read("../../../page-kit/ui/busy-den.js");
   const table = src.slice(src.indexOf("export const DEN_ACTIONS"));
   const names = [...table.matchAll(/^ {2}"?([\w-]+)"?: \{$/gm)].map(
     (m) => m[1],
@@ -210,7 +211,7 @@ describe("UK-2: Den's actions on the kit's working pop-up (busy-den.js)", () => 
 
   it("every action a page starts is one Den names", () => {
     const used = new Set<string>();
-    for (const f of fs.readdirSync(PUBLIC).filter((x) => x.endsWith(".js")))
+    for (const f of browserEntries(PUBLIC).filter((x) => x.endsWith(".js")))
       for (const m of read(f).matchAll(/busyAction\(\s*"([\w-]+)"/g))
         used.add(m[1]);
     expect(used.size).toBeGreaterThan(5);
@@ -219,7 +220,7 @@ describe("UK-2: Den's actions on the kit's working pop-up (busy-den.js)", () => 
 });
 
 describe("issue 209, T1: the Verify page's v.* words", () => {
-  const page = read("verify-page.js");
+  const page = read("../../../gate/ui/verify-page.js");
   const used = new Set(
     [...page.matchAll(/"(v\.[a-z0-9_]+(?:\.[a-z0-9_]+)*)"/g)].map((m) => m[1]),
   );
@@ -276,7 +277,7 @@ describe("the Settings page in every language (0.4.45)", () => {
   it("a page's static data-t words are en's, word for word", () => {
     const off: string[] = [];
     const norm = (x: string) => x.replace(/\s+/g, " ").trim();
-    for (const f of fs.readdirSync(PUBLIC).filter((x) => x.endsWith(".html"))) {
+    for (const f of browserEntries(PUBLIC).filter((x) => x.endsWith(".html"))) {
       const html = read(f);
       for (const m of html.matchAll(/data-t="([\w.-]+)"[^>]*>([^<]*)</g))
         if (EN[m[1]] === undefined || norm(EN[m[1]]) !== norm(m[2]))
@@ -338,7 +339,7 @@ describe("the languages", () => {
 
 describe("localizePage", () => {
   const page =
-    '<!doctype html><html lang="en"><body><div id="den-shell"></div><script src="/shell.js"></script></body></html>';
+    '<!doctype html><html lang="en"><body><div id="den-shell"></div><script src="/page-frame/ui/shell.js"></script></body></html>';
 
   it("serves English exactly as on disk", () => {
     expect(localizePage(page, "en")).toBe(page);
@@ -348,7 +349,7 @@ describe("localizePage", () => {
     const out = localizePage(page, "ja");
     expect(out).toContain('<html lang="ja">');
     expect(out).toContain(
-      '<script src="/i18n/ja.js"></script><script src="/shell.js"></script>',
+      '<script src="/i18n/ja.js"></script><script src="/page-frame/ui/shell.js"></script>',
     );
   });
 

@@ -5,13 +5,13 @@ import * as path from "path";
 const ROOT = path.join(__dirname, "../../..");
 
 const FIXED = [
-  "src/shared/alerts.ts",
-  "src/shared/edge/address-check.ts",
-  "src/shared/edge/address-words.ts",
-  "src/shared/gates/browser-container.ts",
-  "src/shared/edge/bridge-listen.ts",
-  "src/shared/health/rollup.ts",
-  "src/shared/peer-process.ts",
+  "src/notifications/alerts.ts",
+  "src/edge/address-check.ts",
+  "src/edge/address-words.ts",
+  "src/gate/browser-container.ts",
+  "src/edge/bridge-listen.ts",
+  "src/doctor/rollup.ts",
+  "src/sign-in/peer-process.ts",
   "src/shared/settings-cli-rows.ts",
 ];
 
@@ -32,12 +32,12 @@ describe("shared files import nothing from src/ui", () => {
     expect(uiImports(file)).toEqual([]);
   });
 
-  it("src/shared/ui-language.ts holds the UI's language list, and the old path only re-exports it", () => {
+  it("src/shared/ui-language.ts holds the UI's language list, and the old path is gone", () => {
     expect(fs.existsSync(path.join(ROOT, "src/shared/ui-language.ts"))).toBe(
       true,
     );
-    expect(
-      fs.readFileSync(path.join(ROOT, "src/ui/server/ui-language.ts"), "utf-8"),
-    ).toBe('export * from "../../shared/ui-language.js";\n');
+    expect(fs.existsSync(path.join(ROOT, "src/ui/server/ui-language.ts"))).toBe(
+      false,
+    );
   });
 });

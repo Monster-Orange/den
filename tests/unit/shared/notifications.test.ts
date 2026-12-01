@@ -7,7 +7,7 @@ import {
   MAX_NOTIFICATIONS,
   NotificationStore,
   readNotificationConfig,
-} from "../../../src/shared/notifications";
+} from "../../../src/notifications/notifications";
 
 let dir = "";
 let clock = Date.parse("2026-11-13T09:00:00Z");

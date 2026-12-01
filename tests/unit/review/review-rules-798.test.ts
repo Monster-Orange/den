@@ -9,11 +9,11 @@ import {
   reviewLoosenings,
   type Review,
   type ReviewPr,
-} from "../../../src/shared/review/rules.js";
+} from "../../../src/github/review/rules.js";
 import {
   validateManifest,
   validateManifestLayers,
-} from "../../../src/shared/manifest/validate-manifest.js";
+} from "../../../src/projects/manifest/validate-manifest.js";
 import { product } from "../../../src/shared/product.js";
 
 const YML = product().manifestYml;

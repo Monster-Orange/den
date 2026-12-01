@@ -6,8 +6,8 @@ import {
   noteActivity,
   readActivity,
 } from "../../../src/shared/agents/activity.js";
-import { NotificationStore } from "../../../src/shared/notifications.js";
-import { Attention } from "../../../src/ui/server/attention.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
+import { Attention } from "../../../src/notifications/attention.js";
 
 const tmps: string[] = [];
 afterEach(() => {

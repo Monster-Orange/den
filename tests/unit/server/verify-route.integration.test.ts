@@ -28,7 +28,7 @@ describe("issue 209, T2: the Verify page's address", () => {
     const r = await s!.req("GET", "/verify", { headers: HTML });
     expect(r.status).toBe(200);
     expect(r.body).toContain('data-page="verify"');
-    expect(r.body).toContain("/verify-page.js");
+    expect(r.body).toContain("/gate/ui/verify-page.js");
   });
 
   it("/test-runs serves the older test kinds' page", async () => {

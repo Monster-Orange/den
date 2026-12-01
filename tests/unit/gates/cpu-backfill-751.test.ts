@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
-import { assign } from "../../../src/shared/gates/boxes.js";
-import { readClasses } from "../../../src/shared/gates/classes.js";
+import { assign } from "../../../src/gate/boxes.js";
+import { readClasses } from "../../../src/gate/classes.js";
 import {
   GATE_DEFAULTS,
   expectedStart,
@@ -8,7 +8,7 @@ import {
   queueOrder,
   queuePlace,
   type GateEntry,
-} from "../../../src/shared/gates/rules.js";
+} from "../../../src/gate/rules.js";
 
 const T0 = Date.parse("2026-11-20T06:00:00Z");
 const iso = (min: number) => new Date(T0 + min * 60_000).toISOString();

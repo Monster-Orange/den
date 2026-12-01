@@ -8,8 +8,8 @@ const saved = {
   DEN_ROOT: process.env.DEN_ROOT,
   DEN_HOME: process.env.DEN_HOME,
 };
-let ROUTES: typeof import("../../../src/ui/server/route-classes.js").ROUTES;
-let agentRefusal: typeof import("../../../src/ui/server/request-guard.js").agentRefusal;
+let ROUTES: typeof import("../../../src/sign-in/route-classes.js").ROUTES;
+let agentRefusal: typeof import("../../../src/sign-in/request-guard.js").agentRefusal;
 
 beforeAll(async () => {
   root = fs.realpathSync(
@@ -23,8 +23,8 @@ beforeAll(async () => {
   );
   process.env.DEN_ROOT = root;
   process.env.DEN_HOME = path.join(root, "home");
-  ({ ROUTES } = await import("../../../src/ui/server/route-classes.js"));
-  ({ agentRefusal } = await import("../../../src/ui/server/request-guard.js"));
+  ({ ROUTES } = await import("../../../src/sign-in/route-classes.js"));
+  ({ agentRefusal } = await import("../../../src/sign-in/request-guard.js"));
 });
 
 afterAll(() => {

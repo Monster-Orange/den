@@ -18,7 +18,7 @@ import {
   toggleInline,
 } from "../../../packages/den-ui/src/markdown-editor.js";
 import { en, es, ja } from "../../../packages/den-ui/src/strings.js";
-import { KIT_FILES } from "../../../src/ui/server/ui-assets.js";
+import { KIT_FILES } from "../../../src/page-kit/ui-assets.js";
 
 const ROOT = path.join(__dirname, "../../..");
 const KIT = path.join(ROOT, "packages/den-ui");

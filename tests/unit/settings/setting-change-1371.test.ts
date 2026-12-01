@@ -20,8 +20,8 @@ import {
   type DenConfig,
   type UserConfig,
 } from "../../../src/shared/den-config.js";
-import { readWebAuthConfig } from "../../../src/shared/web/web-session.js";
-import { policyFor } from "../../../src/shared/approval-policy.js";
+import { readWebAuthConfig } from "../../../src/sign-in/web-session.js";
+import { policyFor } from "../../../src/approvals/approval-policy.js";
 
 let dir = "";
 let audits: { detail: string; reason?: string }[] = [];
@@ -446,7 +446,7 @@ describe("USER_ONLY_WIDENING matches what den-config reads (issue 1371)", () => 
     },
     "secrets.onepassword.token": () => {
       const src = fs.readFileSync(
-        path.join(__dirname, "../../../src/shared/secrets/index.ts"),
+        path.join(__dirname, "../../../src/secrets/stores/index.ts"),
         "utf-8",
       );
       expect(src).toMatch(/token: user\.onepassword\?\.token \?\? undefined/);

@@ -8,9 +8,9 @@ import {
   resolveAgentsDeps,
   sendFirstInstruction,
   typeIntoAgent,
-} from "../../../src/ui/cli/agent-ops.js";
+} from "../../../src/agents/agent-ops.js";
 import { typeMessage } from "../../../src/ui/server/agent-say.js";
-import type { SessionInfo } from "../../../src/shared/sessions/types.js";
+import type { SessionInfo } from "../../../src/sessions/types.js";
 import { getRuntime, runtimeIds } from "../../../src/shared/agents/runtime.js";
 import "../../../src/shared/agents/runtimes.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";

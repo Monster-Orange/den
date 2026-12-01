@@ -16,8 +16,8 @@ import {
   handleKeepRunningRoutes,
   type KeepRunningDeps,
 } from "../../../src/ui/server/keep-running-routes.js";
-import { cmdService } from "../../../src/ui/cli/service-command.js";
-import type { ServiceMode } from "../../../src/ui/cli/doctor-where.js";
+import { cmdService } from "../../../src/projects/service-command.js";
+import type { ServiceMode } from "../../../src/doctor/doctor-where.js";
 
 const tmps: string[] = [];
 afterEach(() => {
