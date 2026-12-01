@@ -158,8 +158,15 @@ function pins(r, v, ctx) {
   );
 }
 
+export function hookOf(r, k) {
+  if (typeof r?.[k] === "function") return r[k];
+  const f = r?.control?.render?.[k];
+  return typeof f === "function" ? f : null;
+}
+
 export function shellRowOf(r, ctx) {
-  if (typeof r.shell === "function") return r.shell(ctx);
+  const own = hookOf(r, "shell");
+  if (own) return own(ctx, r);
   const c = r.control || {};
   const t = c.type || "readonly";
   const v = read(r, ctx);

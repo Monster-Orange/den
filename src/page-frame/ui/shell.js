@@ -2758,6 +2758,7 @@
     "acd.gAccount": "Account",
     "acd.gLook": "Look",
     "acd.agentsTab": "Agents tab",
+    "acd.projectsGraph": "Projects & graph",
     "acd.title": "Account",
     "acd.profile": "Profile",
     "acd.profileD": "Who is signed in to this Den.",

@@ -304,6 +304,183 @@ function alertRows() {
   ];
 }
 
+function soundsShell(ctx, row) {
+  return [
+    {
+      kind: "toggle",
+      instant: true,
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      checked: ctx.data.alerts?.sound === true,
+    },
+    {
+      kind: "action",
+      id: `${row.id}|try`,
+      label: L("set.notifications.alert_sound.try", "Try them"),
+      buttons: ["needs", "finished"].map((k) => ({
+        label: L(
+          `set.notifications.alert_sound.${k}`,
+          k === "needs" ? "\u25b6 Needs you" : "\u25b6 Finished",
+        ),
+        action: `${row.id}|play|${k}`,
+      })),
+    },
+  ];
+}
+
+function soundsAct(action) {
+  const [, verb, which] = String(action).split("|");
+  if (verb === "play") playAlertSound(window, which);
+  return false;
+}
+
+const PUSH_WHY = {
+  unsupported: () =>
+    L(
+      "set.notifications.phone.none",
+      "This browser can't get push. On an iPhone, add __DEN_TITLE__ to the Home Screen (Share, then Add to Home Screen) and open it from there.",
+    ),
+  denied: () =>
+    L(
+      "set.notifications.desktop.denied",
+      "This browser blocks notifications from this page. Allow them in its site settings, then turn this on.",
+    ),
+  failed: () =>
+    L("set.notifications.phone.failed", "Couldn't turn on push here."),
+};
+
+async function pushShell(ctx, row) {
+  const ok = pushSupported();
+  const sub = ok ? await pushSubscription().catch(() => null) : null;
+  return {
+    kind: "toggle",
+    instant: true,
+    id: `${row.id}|on`,
+    label: row.label,
+    help: ok ? row.description : `${row.description} ${PUSH_WHY.unsupported()}`,
+    checked: !!sub && ctx.data.alerts?.phone !== false,
+    readOnly: !ok,
+  };
+}
+
+async function pushAct(action, ctx, _el, value) {
+  if (String(action).split("|")[1] !== "on") return false;
+  const api = (m, p, b) => ctx.shell.api(m, p, b);
+  const send = (path, body) => ctx.shell.api("POST", path, body);
+  let got = "ok";
+  try {
+    if (value) got = await pushOn(api, send);
+    else await pushOff(send);
+  } catch {
+    got = "failed";
+  }
+  if (got !== "ok") throw new Error(PUSH_WHY[got]?.() ?? PUSH_WHY.failed());
+  if (value) await ctx.post({ alerts: { phone: true } });
+  window.dispatchEvent(new CustomEvent("den:push-devices"));
+  return true;
+}
+
+let pushTests = null;
+
+const pushOutcome = (d) =>
+  d.reached
+    ? L("set.notifications.test.reached", "Sent: its push service took it.")
+    : d.gone
+      ? L(
+          "set.notifications.test.gone",
+          "Gone: this device no longer takes push, so it was removed.",
+        )
+      : d.status
+        ? L(
+            "set.notifications.test.refused",
+            "Not sent: its push service answered {status}.",
+            { status: d.status },
+          )
+        : L(
+            "set.notifications.test.noAnswer",
+            "Not sent: no answer from its push service in time (Push wait).",
+          );
+
+async function pushDevicesShell(ctx, row) {
+  const r = await ctx.shell.api("GET", "/api/alerts/devices").catch(() => null);
+  const devices = Array.isArray(r?.devices) ? r.devices : [];
+  const mine = await thisDeviceId();
+  return [
+    {
+      kind: "list",
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      empty: L(
+        "set.notifications.devices.none",
+        "No device gets push yet. Open __DEN_TITLE__ on your phone (Pair a device, under Access, signs it in), then turn on Alerts on this device by push there.",
+      ),
+      rows: devices.map((d) => {
+        const test = pushTests?.get(d.id);
+        return {
+          title: [d.device, pushServiceName(d.service)]
+            .filter(Boolean)
+            .join(" \u00b7 "),
+          reason: [
+            d.id === mine
+              ? L("set.notifications.devices.this", "(this device)")
+              : "",
+            L("set.notifications.devices.added", "Added {t}", {
+              t: shortTime(d.at),
+            }),
+            test ? pushOutcome(test) : "",
+          ]
+            .filter(Boolean)
+            .join(" \u00b7 "),
+          as: "div",
+          actions: [
+            {
+              label: L("set.notifications.devices.forget", "Forget"),
+              action: `${row.id}|forget|${d.id}`,
+            },
+          ],
+        };
+      }),
+    },
+    {
+      kind: "action",
+      id: `${row.id}|test`,
+      label: L("set.notifications.devices.test", "Send a test alert"),
+      buttons: [
+        {
+          label: L("set.notifications.devices.test", "Send a test alert"),
+          action: `${row.id}|test`,
+          disabled: devices.length === 0,
+        },
+      ],
+    },
+  ];
+}
+
+async function pushDevicesAct(action, ctx) {
+  const [, verb, id] = String(action).split("|");
+  if (verb === "test") {
+    const r = await ctx.shell.api("POST", "/api/alerts/test", {});
+    if (Array.isArray(r?.devices))
+      pushTests = new Map(r.devices.map((d) => [d.id, d]));
+    return true;
+  }
+  if (verb === "forget" && id) {
+    pushTests?.delete(id);
+    await ctx.shell.api("POST", "/api/alerts/forget", { id });
+    return true;
+  }
+  return false;
+}
+
+drawSounds.shell = soundsShell;
+drawSounds.act = soundsAct;
+drawPush.shell = pushShell;
+drawPush.act = pushAct;
+drawPushDevices.shell = pushDevicesShell;
+drawPushDevices.act = pushDevicesAct;
+
 function drawSounds(host, ctx, io) {
   const on = ctx.data.alerts?.sound === true;
   host.innerHTML =

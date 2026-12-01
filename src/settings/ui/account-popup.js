@@ -1,6 +1,6 @@
 import { mountSettingsShell, settingsPaneHtml } from "/kit/settings-shell.js";
 import { localizeRow, settingRows, settingsCtx } from "/settings-page.js";
-import { ACTION_SEP, shellRowOf, shellSaver } from "./shell-rows.js";
+import { ACTION_SEP, hookOf, shellRowOf, shellSaver } from "./shell-rows.js";
 import {
   appearanceState,
   ensureAppearance,
@@ -30,7 +30,7 @@ const TITLE = {
   appearance: "setc.appearance",
   editor: "setc.editor",
   navigation: "setc.navigation",
-  graph: "setc.graph",
+  graph: "acd.projectsGraph",
   alerts: "setc.notifications",
   agents: "acd.agentsTab",
 };
@@ -117,10 +117,10 @@ const signedInNow = () =>
     .catch(() => false);
 
 let custom = null;
-function paneRows(pane, ctx) {
+async function paneRows(pane, ctx) {
   const out = [];
   for (const r of rowsOf(pane)) {
-    const s = shellRowOf(r, ctx);
+    const s = await Promise.resolve(shellRowOf(r, ctx)).catch(() => null);
     if (s != null) out.push(...(Array.isArray(s) ? s : [s]));
     else {
       custom.set(r.id, r);
@@ -149,14 +149,17 @@ async function spec(current) {
     closeHref: here.pathname + here.search,
     current: ACCOUNT_PANES.includes(current) ? current : undefined,
     link: { label: t("n.settings"), href: "/?settings=general" },
-    panes: ACCOUNT_PANES.map((id) => ({
-      id,
-      title: t(TITLE[id]),
-      group: t(ACCOUNT_GROUPS[id]),
-      icon: ICONS[id],
-      desc: id === "profile" ? esc(t("acd.profileD")) : undefined,
-      rows: id === "profile" ? profileRows(signedIn) : paneRows(id, ctx),
-    })),
+    panes: await Promise.all(
+      ACCOUNT_PANES.map(async (id) => ({
+        id,
+        title: t(TITLE[id]),
+        group: t(ACCOUNT_GROUPS[id]),
+        icon: ICONS[id],
+        desc: id === "profile" ? esc(t("acd.profileD")) : undefined,
+        rows:
+          id === "profile" ? profileRows(signedIn) : await paneRows(id, ctx),
+      })),
+    ),
   };
 }
 
@@ -215,6 +218,13 @@ function signOut(button) {
   ).then((ok) => ok !== null && redrawPane());
 }
 
+const rowOfAction = (action) => {
+  const id = String(action ?? "").split(ACTION_SEP)[0];
+  return shell()
+    .settings()
+    .find((r) => r.id === id);
+};
+
 let nav = null;
 export function accountNav() {
   if (nav) return nav;
@@ -228,7 +238,13 @@ export function accountNav() {
     keys: [],
     fromUrl: false,
     src: (pane) => spec(pane),
-    onChange: async (id, value) => {
+    onChange: async (id, value, el) => {
+      const act0 = hookOf(rowOfAction(id), "act");
+      if (act0 && String(id).includes(ACTION_SEP)) {
+        if ((await act0(id, await ready(), el, value)) !== false)
+          await redrawPane();
+        return;
+      }
       const s = await saverOf();
       await s.onChange(id, value);
       const r = rows().find((x) => x.id === String(id).split(ACTION_SEP)[0]);
@@ -245,6 +261,16 @@ export function accountNav() {
           encodeURIComponent(location.pathname + location.search),
       );
     if (action === "acct|signout") return signOut(e.target);
+    const act = hookOf(rowOfAction(action), "act");
+    if (act) {
+      try {
+        if ((await act(action, await ready(), e.target)) !== false)
+          await redrawPane();
+      } catch (err) {
+        shell()?.errorToast?.(err);
+      }
+      return;
+    }
     const s = await saverOf();
     if (await s.onAction(action).catch(() => false)) await redrawPane();
   });
