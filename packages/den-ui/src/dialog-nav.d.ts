@@ -72,10 +72,21 @@ export interface DialogNavOptions {
    * <dialog class="dn">, or a function that returns that HTML or element.
    */
   src: string | ((pane: string | null) => string | HTMLDialogElement | Promise<string | HTMLDialogElement>);
-  /** Clicks on these open it (default: a[data-dn-open], a[data-nav="<param>"]). */
+  /**
+   * Clicks on these open it. Default: a[data-dn-open], a#den-ident,
+   * #den-ident a, a[data-den-account], a[data-nav="<param>"].
+   */
   openers?: string;
   /** Opens at load when the URL carries ?<param>= (default true). */
   fromUrl?: boolean;
+  /**
+   * Draws a pane in the browser: called the first time a pane shows
+   * whose body is empty or marked data-dn-load, and again on refresh().
+   * The body has aria-busy until the promise settles.
+   */
+  load?: (pane: string, body: HTMLElement) => void | Promise<void>;
+  /** The script's own words (loading, failed); default the kit's. */
+  words?: { loading?: string; failed?: string; title?: string; close?: string };
   /** Called each time a dialog or a lazy pane is put on the page. */
   onMount?: (root: HTMLElement) => void;
   /** Called when src or a lazy pane fails (default: a console line). */
@@ -97,6 +108,8 @@ export interface DialogNav {
   close(opts?: { force?: boolean }): void;
   /** Shows a pane in the open dialog. */
   show(pane: string, entry?: string): void;
+  /** Runs load() for the pane again (default: the current one). */
+  refresh(pane?: string): Promise<void>;
   isOpen(): boolean;
   /** The open dialog's pane, else null. */
   current(): string | null;
