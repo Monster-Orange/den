@@ -183,8 +183,14 @@ export interface ShellListRow {
   id: string;
   label: string;
   help?: string;
-  /** Kit list rows; `actions` draw beside each (Remove, Set path…). */
-  rows: (ListRowOptions & { actions?: ShellButton[] })[];
+  /**
+   * ↑ ↓ on every row (↑ off on the first, ↓ off on the last), named
+   * "Move <title> up/down". They fire dn:action {action: "move-up" | "move-down",
+   * row: <list id>, item: <row id or index>}.
+   */
+  move?: boolean;
+  /** Kit list rows (give each an `id` for move); `actions` draw beside each (Remove, Set path…). */
+  rows: (ListRowOptions & { id?: string; actions?: ShellButton[] })[];
   /** The kit pager's next/previous links; they load inside the pane. */
   pager?: { prev?: string; next?: string; label?: string };
   /** "+ Add …" under the list: a link, or an inline form that opens in place. */
