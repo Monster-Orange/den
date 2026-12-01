@@ -2755,6 +2755,22 @@
     "set.access.devices": "Linked devices",
     "ident.toast": "This device is signed in to {name} on {host}",
     "acct.roleOwner": "Owner",
+    "acd.title": "Account",
+    "acd.profile": "Profile",
+    "acd.profileD": "Who is signed in to this Den.",
+    "acd.name": "Name",
+    "acd.login": "GitHub",
+    "acd.role": "Role",
+    "acd.local": "This computer",
+    "acd.browser": "This browser",
+    "acd.search": "Search account",
+    "acd.back": "Back to {title}",
+    "acd.none": "Nothing matches “{q}”",
+    "acd.close": "Close",
+    "acd.loadFailed":
+      "Couldn't load your settings. Reload the page to try again.",
+    "acd.moved": "Your own settings are in Account.",
+    "acd.open": "Open Account",
     "set.access.waiting": "Waiting devices",
     "set.embed.url_max": "Longest link context",
     "set.embed.app_keys": "App keys",
@@ -5549,6 +5565,7 @@
       order: orderOf("setting", r),
       from: r.from || null,
       helpInControl: r.helpInControl === true,
+      account: typeof r.account === "string" ? r.account : null,
     });
     settingCommand(r);
     checkOrphansSoon();
@@ -5582,11 +5599,13 @@
   function settingCommand(r) {
     var cat = r.category;
     var key = "set." + r.id;
-    var href =
-      "/settings?q=" +
-      encodeURIComponent(r.label) +
-      "#" +
-      encodeURIComponent(cat);
+    var pane = typeof r.account === "string" ? r.account : null;
+    var href = pane
+      ? "/?account=" + encodeURIComponent(pane)
+      : "/settings?q=" +
+        encodeURIComponent(r.label) +
+        "#" +
+        encodeURIComponent(cat);
     registerCommand({
       id: "setting:" + r.id,
       label:
@@ -5595,14 +5614,15 @@
               return t(key);
             }
           : r.label,
-      keywords: (Array.isArray(r.keywords) ? r.keywords : []).concat([
-        cat,
-        "settings",
-      ]),
+      keywords: (Array.isArray(r.keywords) ? r.keywords : []).concat(
+        pane ? [cat, "account"] : [cat, "settings"],
+      ),
       kind: "setting",
       href: href,
       run: function () {
-        location.assign(href);
+        var open = window.denShell && window.denShell.openAccount;
+        if (pane && typeof open === "function") open(pane);
+        else location.assign(href);
       },
       from: r.from || null,
     });
@@ -6493,8 +6513,7 @@
       ],
       after:
         '<select id="env-sel" hidden aria-hidden="true" tabindex="-1"><option value="local">local</option></select>',
-    }) +
-    DUI.searchHtml({ lang: lang });
+    }) + DUI.searchHtml({ lang: lang });
   var slotEnd =
     '<button type="button" class="den-chip" id="den-status" aria-haspopup="dialog" aria-expanded="false" aria-busy="true">' +
     '<span class="den-dot off" aria-hidden="true"></span><span class="den-n">' +
@@ -7002,7 +7021,7 @@
       : { local: true, lang: lang };
     return Object.assign(who, {
       navId: "identity",
-      href: "/settings#access",
+      href: "/?account=profile",
       id: "den-ident",
       attrs: { "data-ident": id.kind },
     });
@@ -9956,7 +9975,40 @@
     settingsCategories: function () {
       return SETTING_CATS.slice().sort(byOrder);
     },
+    accountWho: function () {
+      return accountModel();
+    },
+    openAccount: openAccount,
   };
+
+  var accountMod = null;
+  function openAccount(pane, opener) {
+    accountMod =
+      accountMod ||
+      import("/settings/ui/account-popup.js").catch(function (err) {
+        accountMod = null;
+        throw err;
+      });
+    return accountMod.then(function (m) {
+      return m.openAccount(pane || null, opener || null);
+    });
+  }
+  document.addEventListener(
+    "click",
+    function (e) {
+      if (accountMod) return;
+      var a = e.target && e.target.closest && e.target.closest("#den-ident");
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey)
+        return;
+      e.preventDefault();
+      openAccount(null, a);
+    },
+    true,
+  );
+  (function () {
+    var q = new URLSearchParams(location.search);
+    if (q.has("account")) openAccount(q.get("account"));
+  })();
 
   var queued = Array.isArray(window.denShellQueue) ? window.denShellQueue : [];
   function runQueued(fn) {

@@ -30,6 +30,7 @@
     <link rel="stylesheet" href="/kit/base.css" />
     <link rel="stylesheet" href="/theme.css" id="theme-css" />
     <link rel="stylesheet" href="/persona-ui.css" />
+    <link rel="stylesheet" href="/settings/ui/settings-rows.css" />
     <title>__DEN_TITLE__ · Settings</title>
     <style>
       /* 0.4.45 mock v6: where the project's name comes from, in words. */
@@ -513,77 +514,6 @@
         color: var(--muted);
         font-size: 13px;
       }
-      /* .seg: segmented buttons */
-      .seg {
-        display: inline-flex;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-button);
-        overflow: hidden;
-        flex-wrap: wrap;
-      }
-      .seg button {
-        background: none;
-        border: 0;
-        padding: 6px 12px;
-        cursor: pointer;
-        color: var(--muted);
-      }
-      .seg button[aria-pressed="true"] {
-        background: color-mix(in srgb, var(--accent) 16%, transparent);
-        color: var(--text);
-        font-weight: 500;
-      }
-      /* .row: label | control */
-      .set-row + .set-row {
-        border-top: 1px solid var(--border);
-        margin-top: 6px;
-        padding-top: 6px;
-      }
-      .row {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        flex-wrap: wrap;
-        padding: 6px 0;
-      }
-      .row .l {
-        width: 120px;
-        color: var(--muted);
-        font-size: 13px;
-        align-self: flex-start;
-        padding-top: 6px;
-      }
-      .row .ctl {
-        flex: 1 1 300px;
-        min-width: 0;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-      }
-      .set-scope {
-        font: 10px var(--mono);
-        color: var(--faint);
-        border: 1px dashed var(--border-strong);
-        border-radius: 4px;
-        padding: 0 4px;
-        align-self: flex-start;
-        margin-top: 8px;
-        white-space: nowrap;
-      }
-      .set-scope[data-scope="workspace"] {
-        color: var(--accent-text);
-        border-color: color-mix(in srgb, var(--accent) 40%, transparent);
-      }
-      .set-row .d {
-        color: var(--muted);
-        font-size: 12.5px;
-        padding: 0 0 4px 132px;
-      }
-      .set-note {
-        color: var(--muted);
-        font-size: 12.5px;
-      }
       /* Issue 252: an agent's row in a project's Agents' mode opens its
          mode on a click anywhere on it. */
       .pmode-row {
@@ -609,82 +539,6 @@
       [data-pmode-list] {
         list-style: none;
         padding-left: 0;
-      }
-      .set-warn {
-        flex-basis: 100%;
-        margin: 4px 0 0 !important;
-        color: var(--warn) !important;
-      }
-      .set-saved {
-        display: block;
-        padding-left: 132px;
-        font-size: 12.5px;
-      }
-      .set-saved:empty {
-        display: none;
-      }
-      .set-saved.ok {
-        color: var(--ok);
-      }
-      .set-saved.bad {
-        color: var(--bad);
-      }
-      .set-ro {
-        color: var(--text);
-        padding: 6px 0;
-        overflow-wrap: anywhere;
-      }
-      .set-radios {
-        display: grid;
-        gap: 2px;
-        flex: 1;
-      }
-      .set-radio {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 5px 8px;
-        border-radius: var(--radius-button);
-        cursor: pointer;
-      }
-      .set-radio:hover {
-        background: var(--sunken);
-      }
-      /* Not installed: the option stays readable (WCAG AA); only its
-         radio dims. */
-      .set-radio.off {
-        color: var(--muted);
-        cursor: default;
-      }
-      .set-radio.off:hover {
-        background: none;
-      }
-      .set-radio.off input {
-        opacity: 0.5;
-      }
-      .set-radio input {
-        accent-color: var(--accent);
-        margin: 0;
-      }
-      .set-tag {
-        font: 11px var(--mono);
-        color: var(--muted);
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        padding: 0 6px;
-      }
-      /* Settings › Agents › Runtimes (AG-0.5): one row per runtime. */
-      .set-custom {
-        flex: 1 1 100%;
-        min-width: 0;
-      }
-      /* Issue 774: Sounds' switch, then a play button for each sound. */
-      .set-sound-try {
-        display: inline-flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-left: 10px;
-        vertical-align: middle;
       }
       .rt-scope {
         display: flex;
@@ -1023,102 +877,9 @@
           grid-column: 1 / -1;
         }
       }
-      .set-langs {
-        display: grid;
-        gap: 4px;
-        flex: 1;
-      }
-      .set-lang {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
-      .set-lang label {
-        width: 110px;
-        font-size: 13px;
-      }
-      select,
-      input[type="number"],
-      input[type="text"] {
-        border: 1px solid var(--border);
-        background: var(--surface);
-        border-radius: var(--radius-button);
-        padding: 5px 8px;
-        color: var(--text);
-      }
-      input[type="number"] {
-        width: 100px;
-      }
-      .set-check {
-        width: 16px;
-        height: 16px;
-        accent-color: var(--accent);
-        margin: 6px 0;
-      }
-      .set-unit {
-        color: var(--muted);
-        font-size: 13px;
-      }
       /* Buttons are the kit's .den-btn (issue 673). */
       .set-save {
         margin-top: 6px;
-      }
-      /* .navlist: Navigation's pages and pins */
-      .navlist {
-        display: grid;
-        gap: 4px;
-        flex: 1;
-      }
-      .navlist .it {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 6px 8px;
-        border: 1px solid var(--border);
-        border-radius: var(--radius-button);
-        background: var(--bg);
-      }
-      .navlist .it .nm {
-        flex: 1;
-        min-width: 0;
-      }
-      .navlist .it.off .nm {
-        color: var(--faint);
-        text-decoration: line-through;
-      }
-      .set-grp {
-        color: var(--faint);
-        font-size: 12px;
-      }
-      .den-mono {
-        font-family: var(--mono);
-        font-size: 12.5px;
-      }
-      /* .swatches */
-      .swatches {
-        display: flex;
-        gap: 6px;
-        flex-wrap: wrap;
-        margin-top: 10px;
-        padding-bottom: 14px;
-        flex-basis: 100%;
-      }
-      .sw {
-        /* The prototype's swatch is content-box: 34px plus its border. */
-        box-sizing: content-box;
-        width: 34px;
-        height: 34px;
-        border-radius: 6px;
-        border: 1px solid var(--border);
-        position: relative;
-      }
-      .sw span {
-        position: absolute;
-        top: 38px;
-        left: 0;
-        font: 9px var(--mono);
-        color: var(--faint);
-        white-space: nowrap;
       }
       /* .empty */
       .empty {
@@ -1139,10 +900,6 @@
           position: static;
           display: flex;
           overflow-x: auto;
-        }
-        .set-row .d,
-        .set-saved {
-          padding-left: 0;
         }
       }
       @media (max-width: 720px) {
@@ -1193,6 +950,12 @@
           >
         </div>
       </div>
+      <p class="set-note" data-acct-moved>
+        <span data-t="acd.moved">Your own settings are in Account.</span>
+        <a href="/?account=profile" data-acct-open data-t="acd.open"
+          >Open Account</a
+        >
+      </p>
       <p class="set-count" id="set-count" aria-live="polite"></p>
       <div class="set-layout">
         <nav
@@ -1217,6 +980,7 @@
           setAppearance,
         } from "/appearance.js";
         import { registerDenSettings } from "/settings/ui/settings-registry.js";
+        import { accountPaneFor } from "/settings/ui/account-rows.js";
         import { mountSettings } from "/settings-page.js";
         void Promise.all([
           initHealth(),
@@ -1234,6 +998,23 @@
         if (typeof ResizeObserver === "function")
           new ResizeObserver(setTop).observe(ph);
         registerDenSettings(window.denShell);
+        const movedTo = () =>
+          accountPaneFor(
+            decodeURIComponent(location.hash.replace(/^#/, "")),
+            window.denShell.settings(),
+          );
+        const openMoved = () => {
+          const pane = movedTo();
+          if (pane) void window.denShell.openAccount(pane);
+        };
+        document.addEventListener("click", (e) => {
+          const a = e.target.closest?.("[data-acct-open]");
+          if (!a || e.button || e.metaKey || e.ctrlKey) return;
+          e.preventDefault();
+          void window.denShell.openAccount(null, a);
+        });
+        window.addEventListener("hashchange", openMoved);
+        openMoved();
         void mountSettings({
           shell: window.denShell,
           appearance: { appearanceState, ensureAppearance, setAppearance },

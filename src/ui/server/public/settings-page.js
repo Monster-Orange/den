@@ -628,6 +628,7 @@ export async function mountSettings(deps) {
     );
   }
   function rowShown(r) {
+    if (r.account) return false;
     try {
       return typeof r.shown !== "function" || r.shown(ctx) !== false;
     } catch {

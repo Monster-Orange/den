@@ -1940,6 +1940,21 @@
     "ident.toast":
       "Este dispositivo tiene la sesión iniciada en {name} en {host}",
     "acct.roleOwner": "Propietario",
+    "acd.title": "Cuenta",
+    "acd.profile": "Perfil",
+    "acd.profileD": "Quién ha iniciado sesión en este Den.",
+    "acd.name": "Nombre",
+    "acd.login": "GitHub",
+    "acd.role": "Rol",
+    "acd.local": "Este equipo",
+    "acd.browser": "Este navegador",
+    "acd.search": "Buscar en la cuenta",
+    "acd.back": "Volver a {title}",
+    "acd.none": "Nada coincide con «{q}»",
+    "acd.close": "Cerrar",
+    "acd.loadFailed": "No se pudieron cargar tus ajustes. Recarga la página para intentarlo de nuevo.",
+    "acd.moved": "Tus propios ajustes están en Cuenta.",
+    "acd.open": "Abrir Cuenta",
     "set.access.approveNeedsBrowser":
       "Para aprobar un dispositivo hace falta un navegador con la sesión iniciada. Vuelve a iniciar sesión en esta página y apruébalo.",
     "set.access.approveNotAgent":
