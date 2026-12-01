@@ -10033,10 +10033,12 @@
       var a =
         e.target &&
         e.target.closest &&
-        e.target.closest(".dn a[data-acct-open], .dn a[data-settings-open]");
+        e.target.closest(".dn a[data-acct-open], .dn a[data-settings-open], .dn a.dn-k-link");
       if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey)
         return;
-      var to = a.hasAttribute("data-acct-open") ? "account" : "settings";
+      var q = new URLSearchParams((a.getAttribute("href") || "").split("?")[1] || "");
+      var to = a.hasAttribute("data-acct-open") || q.has("account") ? "account" : a.hasAttribute("data-settings-open") || q.has("settings") ? "settings" : null;
+      if (!to) return;
       var from = to === "account" ? "settings" : "account";
       if (!a.closest(".dn").querySelector || !document.querySelector("dialog#dn-" + from + "[open]"))
         return;
