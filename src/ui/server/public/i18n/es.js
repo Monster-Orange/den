@@ -4630,9 +4630,22 @@
     "setc.graph": "Grafo",
     "setc.graph.d":
       "Cómo se dispone el grafo y cómo muestra sus proyectos la página Proyectos. Los controles de esas páginas también los cambian.",
-    "setc.workspace": "Configuración del proyecto",
-    "setc.workspace.d":
-      "Ajustes de un proyecto. Siguen al proyecto que ves en la barra superior.",
+    "setc.workspace": "General",
+    "setc.workspace.d": "El nombre, los enlaces y el aspecto de este proyecto.",
+    "setc.projects": "Proyectos",
+    "setc.projects.d":
+      "Tus proyectos: su orden y cómo se enlaza cada uno con Hub.",
+    "setc.defaults": "Valores por defecto",
+    "setc.defaults.d":
+      "Lo que recibe cada proyecto hasta que fija el suyo. El ajuste propio del proyecto gana.",
+    "setc.project-agents": "Agentes",
+    "setc.project-agents.d":
+      "Los agentes de este proyecto: cuántos, su modo, qué escrituras necesitan tu permiso y herramientas extra.",
+    "set.ui.account": "Cuenta",
+    "set.ui.settingsFor": "Ajustes de",
+    "set.level.den": "Este Den",
+    "set.level.projects": "Todos los proyectos",
+    "set.level.project": "Este proyecto",
     "setc.agents": "Agentes",
     "setc.agents.d":
       "Los runtimes en los que se ejecutan los agentes, primero los instalados. Las rutas que defines valen solo para esta máquina: en todas partes (config/local/user.yml) o para un proyecto (config/local/workspaces.yml), que tiene prioridad.",

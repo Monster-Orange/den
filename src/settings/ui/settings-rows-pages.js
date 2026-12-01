@@ -276,7 +276,7 @@ export const PAGE_ROWS = [
   },
   {
     id: "shell.projectOrder",
-    category: "navigation",
+    category: "projects",
     label: "Project order",
     description:
       "The order of projects in the header's picker and Manage projects. A to Z by the name shown unless you move them in Manage projects. Yours only: never shared and never sent to Hub.",
@@ -498,7 +498,7 @@ export const PAGE_ROWS = [
 
   {
     id: "workspace.agents_max_per_project",
-    category: "workspace",
+    category: "project-agents",
     label: "Agents per project: this project",
     description:
       "How many of this project's agents may run at once. Empty or 0 uses Agents per project. It can only be lower than that. A start past it is refused, and says which cap holds it.",
@@ -513,7 +513,7 @@ export const PAGE_ROWS = [
   },
   {
     id: "workspace.agents_mode",
-    category: "workspace",
+    category: "project-agents",
     label: "Agents' mode: this project (overrides the Den-wide default)",
     description:
       "The mode this project's agents run in, over the Den-wide default. Which wins: an agent's own setting, then the project, then the Den-wide default, then its persona. Each agent below says its mode and where it comes from. A change reaches running agents after their turn, on its own.",
@@ -534,7 +534,7 @@ export const PAGE_ROWS = [
 
   {
     id: "workspace.approvals_policy",
-    category: "workspace",
+    category: "project-agents",
     label: "Agents' writes here",
     description:
       "What an agent in this project may do without your Allow, over Agent writes. A write that widens what an agent may do, touches secrets, deletes data or spends money always asks.",
@@ -552,7 +552,7 @@ export const PAGE_ROWS = [
   },
   {
     id: "workspace.approvals_watch",
-    category: "workspace",
+    category: "project-agents",
     label: "Watched here",
     description:
       "An agent's write on any of these asks you first, whatever its kind. Comma-separated: project:<name>, repo:<name>, service:<repo>/<name>, persona:<id>, agent:<id>, or a bare name.",
@@ -565,7 +565,7 @@ export const PAGE_ROWS = [
   },
   {
     id: "workspace.approvals_critical",
-    category: "workspace",
+    category: "project-agents",
     label: "Critical here",
     description:
       "Kinds of agent write that always ask you in this project. Comma-separated, for example repo_clone, service_try.",
@@ -580,7 +580,7 @@ export const PAGE_ROWS = [
   },
   {
     id: "workspace.mcp_servers",
-    category: "workspace",
+    category: "project-agents",
     label: "Agents' extra MCP servers: this project",
     description:
       "HTTP MCP servers this project's agents get, besides Den's and Hub's, by name and address. A bearer is read from the install's secrets store at each call and is never shown. Change or remove one here. An agent asks with project_mcp_add, project_mcp_update or project_mcp_remove, and you Allow it.",
@@ -591,7 +591,7 @@ export const PAGE_ROWS = [
   },
   {
     id: "workspace.event_feeds",
-    category: "workspace",
+    category: "project-agents",
     label: "App event feeds: this project",
     description:
       "Events an app of this project sends on its own stream, for one agent. Den types the agent a short line when some are unread, when it is idle, never mid-turn; the agent reads them with app_feed_read. Each feed says whether it is connected and when its last event came. Add or remove one here; an agent asks with project_event_feed_add or project_event_feed_remove. A bearer is a secrets.refs name, never a value.",
@@ -603,7 +603,7 @@ export const PAGE_ROWS = [
 
   {
     id: "agents.approvals_policy",
-    category: "agents",
+    category: "defaults",
     label: "Agent writes",
     description:
       "What an agent may do without your Allow. Run and tell me: it runs, and your updates say so. A write that widens what an agent may do, touches secrets, deletes data or spends money always asks, as does one on something you watch or pinned.",
@@ -739,7 +739,7 @@ export const PAGE_ROWS = [
   },
   {
     id: "agents.approvals_watch",
-    category: "agents",
+    category: "defaults",
     label: "Watched",
     description:
       "An agent's write on any of these asks you first, whatever its kind; so does one on a repo or service you pinned. Comma-separated: project:<name>, repo:<name>, service:<repo>/<name>, persona:<id>, agent:<id>, or a bare name.",
@@ -753,7 +753,7 @@ export const PAGE_ROWS = [
   },
   {
     id: "agents.approvals_critical",
-    category: "agents",
+    category: "defaults",
     label: "Critical",
     description:
       "Kinds of agent write that always ask you, in every project. Comma-separated, for example repo_clone, service_try.",

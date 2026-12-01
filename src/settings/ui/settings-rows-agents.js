@@ -240,7 +240,7 @@ export const AGENT_ROWS = [
   },
   {
     id: "agents.default_mode",
-    category: "agents",
+    category: "defaults",
     label: "Agents' mode: Den-wide default",
     description:
       "The mode every agent runs in, the __DEN_TITLE__ agent too, unless its project overrides it. Which wins: an agent's own setting, then the project, then the Den-wide default, then its persona. A change reaches running agents after their turn, on its own.",
@@ -626,7 +626,7 @@ export const AGENT_ROWS = [
 
   {
     id: "agents.hub_delivery_loop",
-    category: "hub",
+    category: "defaults",
     label: "Hub delivery loop",
     description:
       "On, every agent Den starts in a project connected to Hub gets the delivery loop in its instructions: requirement docs in Hub, issues linked in full, review and feedback in Hub's threads, status from git. Off for every project here unless a project turns it on. Reaches an agent at its next start.",
@@ -672,7 +672,7 @@ export const AGENT_ROWS = [
 
   {
     id: "agents.hub_link_all",
-    category: "hub",
+    category: "projects",
     label: "Unclear matches",
     description:
       "Linking ties a project to its Hub project, so its agents file docs, mocks and comments there. Den lists a project here only when it can't tell which Hub project fits. Pick one and press Link. Until then, nothing is filed for that project.",

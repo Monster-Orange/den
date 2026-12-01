@@ -2,13 +2,7 @@ import { playAlertSound } from "/alert-sounds.js";
 import { pushOff, pushOn, pushSubscription, pushSupported } from "/alerts.js";
 import { formatTime, formatTitle } from "/kit/time.js";
 import { qrSvg } from "/page-kit/ui/qr.js";
-import {
-  HUB_BELL_KINDS,
-  L,
-  escHtml,
-  seg,
-  shortTime,
-} from "./settings-common.js";
+import { L, escHtml, seg, shortTime } from "./settings-common.js";
 
 export function bellRows() {
   const BELL_ROWS = [
@@ -43,7 +37,7 @@ export function bellRows() {
   return [
     ...BELL_ROWS.map(([k, label, description]) => ({
       id: `notifications.${k}`,
-      category: HUB_BELL_KINDS.has(k) ? "hub" : "notifications",
+      category: "notifications",
       label,
       description,
       keywords: ["notifications", "bell", "badge", "kinds", k],
