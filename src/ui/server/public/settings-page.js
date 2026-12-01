@@ -719,9 +719,8 @@ export async function mountSettings(deps) {
     const label = contexts().find((x) => x.id === here)?.label || "";
     const h1 = document.querySelector(".ph h1");
     if (h1)
-      h1.textContent = label && !state.q
-        ? `${L("n.settings")} · ${label}`
-        : L("n.settings");
+      h1.textContent =
+        label && !state.q ? `${L("n.settings")} · ${label}` : L("n.settings");
     navEl.innerHTML =
       contextsHtml(here) +
       levelGroups(list, levels)
@@ -737,7 +736,9 @@ export async function mountSettings(deps) {
             secs.map((x) => navLink(x, cur)).join("") +
             "</div>",
         )
-        .join("");
+        .join("") +
+      `<div class="set-foot"><a href="?account=appearance" data-acct-open>` +
+      `<span>${esc(L("set.ui.account"))}</span> <span aria-hidden="true">↗</span></a></div>`;
   }
   function localSections() {
     const all = allSections();

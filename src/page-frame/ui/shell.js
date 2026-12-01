@@ -1076,6 +1076,7 @@
     "setc.project-agents": "Agents",
     "setc.project-agents.d":
       "This project's agents: how many, their mode, which writes need your Allow, and extra tools.",
+    "set.ui.account": "Account",
     "set.ui.settingsFor": "Settings for",
     "set.level.den": "This Den",
     "set.level.projects": "All projects",
