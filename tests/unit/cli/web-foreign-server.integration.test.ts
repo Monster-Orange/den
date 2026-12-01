@@ -60,10 +60,11 @@ async function startFake(
   cwd: string,
   info: object,
   broken = false,
+  denEntry = true,
 ): Promise<Fake> {
   const child = spawnServer(
     process.execPath,
-    [FAKE, path.join(ENGINE, "src/ui/server/index.ts")],
+    denEntry ? [FAKE, path.join(ENGINE, "src/ui/server/index.ts")] : [FAKE],
     {
       cwd,
       env: {
@@ -293,6 +294,23 @@ describe("a server from an older install of this Den folder that fails server-in
     expect(status).toBe(0);
     expect(alive(fake)).toBe(false);
   }, 120_000);
+
+  it("a failing process in this Den's folder that isn't Den's server is refused, and left running", async () => {
+    const root = makeRoot("ours-broken-not-den");
+    const fake = await startFake(root, {}, true, false);
+    for (const action of ["up", "down", "restart"]) {
+      const { out, status } = await denAsync(root, [
+        action,
+        ...(action === "down" ? [] : ["--no-open"]),
+        "--port",
+        `${fake.port}`,
+      ]);
+      expect(out).toContain(`port ${fake.port} is in use by a non-Den server`);
+      expect(status).toBe(1);
+    }
+    await new Promise((r) => setTimeout(r, 500));
+    expect(alive(fake)).toBe(true);
+  }, 240_000);
 
   it("the same failing server run from another folder is still refused, and left running", async () => {
     const root = makeRoot("ours-broken-other");

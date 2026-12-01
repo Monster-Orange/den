@@ -13,6 +13,8 @@ import {
   WEB_TOOLS_PROBE_SECONDS,
 } from "../sign-in/web-session.js";
 
+const NON_DEN = "a non-Den server"; // words-ok: the existing refusal, named once
+
 export interface OwnServer {
   root: string;
   product: string;
@@ -26,7 +28,7 @@ export type ServerIdentity =
       code?: string;
       waitedMs?: number;
     }
-  | { kind: "ours"; version?: string; pid?: number; broken?: true }
+  | { kind: "ours"; version?: string; pid?: number }
   | { kind: "foreign"; who: string };
 
 export function webReadyWaits(): {
@@ -82,7 +84,7 @@ export function classifyServerInfo(
   cwdOf: (pid: number) => string | null = processCwd,
 ): ServerIdentity {
   if (body === null || typeof body !== "object" || Array.isArray(body))
-    return { kind: "foreign", who: "a non-Den server" };
+    return { kind: "foreign", who: NON_DEN };
   const info = body as Record<string, unknown>;
   const version = typeof info.version === "string" ? info.version : undefined;
   const prod = typeof info.product === "string" ? info.product : undefined;
@@ -113,56 +115,28 @@ export function classifyServerInfo(
     if (cwd && samePath(cwd, own.root)) return ours();
   }
   if (version === undefined && info.pid === undefined)
-    return { kind: "foreign", who: "a non-Den server" };
+    return { kind: "foreign", who: NON_DEN };
   return {
     kind: "foreign",
     who: `another server${version ? ` (Den ${version})` : ""}`,
   };
 }
 
-const LOOPBACK = new Set(["127.0.0.1", "localhost", "::1"]);
-
-export function listenerPids(port: number): number[] {
-  const r = spawnSync("lsof", [`-tiTCP:${port}`, "-sTCP:LISTEN"], {
-    encoding: "utf-8",
-    timeout: CLI_SPAWN_TIMEOUT_MS,
-  });
-  if (typeof r.stdout !== "string") return [];
-  return r.stdout
-    .split(/\r?\n/)
-    .map((l) => Number(l.trim()))
-    .filter((pid) => Number.isInteger(pid) && pid > 0);
-}
-
-function brokenOurs(
-  own: OwnServer,
-  cwdOf: (pid: number) => string | null,
-  listeners: () => number[],
-): ServerIdentity {
-  for (const pid of listeners()) {
-    const cwd = cwdOf(pid);
-    if (cwd && samePath(cwd, own.root))
-      return { kind: "ours", pid, broken: true };
-  }
-  return { kind: "foreign", who: "a non-Den server" };
-}
-
 export function classifyServerInfoResponse(
   statusCode: number,
   text: string,
   own: OwnServer,
-  cwdOf: (pid: number) => string | null = processCwd,
-  listeners: () => number[] = () => [],
+  cwdOf?: (pid: number) => string | null,
 ): ServerIdentity {
   if (statusCode >= 200 && statusCode < 300 && text.trim() === "")
     return { kind: "unresponsive", why: "empty" };
   if (statusCode < 200 || statusCode >= 300)
-    return brokenOurs(own, cwdOf, listeners);
+    return { kind: "foreign", who: NON_DEN };
   let body: unknown;
   try {
     body = JSON.parse(text);
   } catch {
-    return brokenOurs(own, cwdOf, listeners);
+    return { kind: "foreign", who: NON_DEN };
   }
   return classifyServerInfo(body, own, cwdOf);
 }
@@ -203,19 +177,11 @@ export function identifyServer(
           text += chunk;
           if (text.length > 1024 * 1024) {
             req.destroy();
-            finish({ kind: "foreign", who: "a non-Den server" });
+            finish({ kind: "foreign", who: NON_DEN });
           }
         });
         res.on("end", () =>
-          finish(
-            classifyServerInfoResponse(
-              res.statusCode ?? 0,
-              text,
-              own,
-              processCwd,
-              () => (LOOPBACK.has(host) ? listenerPids(port) : []),
-            ),
-          ),
+          finish(classifyServerInfoResponse(res.statusCode ?? 0, text, own)),
         );
         res.on("error", (e) => finish(failed(e)));
       },
@@ -253,20 +219,56 @@ export class ForeignServerError extends Error {
   }
 }
 
+export type WebPortOwner = ServerIdentity | { kind: "stale"; pid: number };
+
 export async function refuseForeignServer(
   port: number,
   own: OwnServer = ownServer(),
-): Promise<ServerIdentity> {
+  isDenServerProcess?: (pid: number, root: string) => boolean,
+): Promise<WebPortOwner> {
   const id = await identifyServer(port, own);
-  if (id.kind === "foreign") throw new ForeignServerError(port, id.who);
-  return id;
+  if (id.kind !== "foreign") return id;
+  const pid =
+    id.who === NON_DEN && isDenServerProcess
+      ? staleOwnServerPid(port, own, (p) => isDenServerProcess(p, own.root))
+      : undefined;
+  if (pid !== undefined) return { kind: "stale", pid };
+  throw new ForeignServerError(port, id.who);
 }
 
-export async function replaceBrokenServer(
+export function listenerPids(port: number): number[] {
+  const r = spawnSync("lsof", [`-tiTCP:${port}`, "-sTCP:LISTEN"], {
+    encoding: "utf-8",
+    timeout: CLI_SPAWN_TIMEOUT_MS,
+  });
+  if (typeof r.stdout !== "string") return [];
+  return r.stdout
+    .split(/\r?\n/)
+    .map((l) => Number(l.trim()))
+    .filter((pid) => Number.isInteger(pid) && pid > 0);
+}
+
+export function staleOwnServerPid(
   port: number,
-  pid: number | undefined,
+  own: OwnServer,
+  isDenServerProcess: (pid: number) => boolean,
+  cwdOf: (pid: number) => string | null = processCwd,
+  listeners: (port: number) => number[] = listenerPids,
+): number | undefined {
+  for (const pid of listeners(port)) {
+    const cwd = cwdOf(pid);
+    if (cwd && samePath(cwd, own.root) && isDenServerProcess(pid)) return pid;
+  }
+  return undefined;
+}
+
+export async function replaceStaleServer(
+  port: number,
+  owner: WebPortOwner,
   stop: (port: number, pid?: number) => Promise<boolean>,
 ): Promise<void> {
+  if (owner.kind !== "stale") return;
+  const { pid } = owner;
   const { title } = product();
   console.log(
     chalk.yellow(

@@ -73,7 +73,7 @@ import {
   ownServer,
   processCwd,
   refuseForeignServer,
-  replaceBrokenServer,
+  replaceStaleServer,
   webReadyWaits,
   samePath,
 } from "./server-identity.js";
@@ -794,6 +794,9 @@ function isOurWebPid(pid: number, root: string): boolean {
   );
 }
 
+const webPortOwner = (port: number) =>
+  refuseForeignServer(port, ownServer(), isOurWebPid);
+
 function findDenWebPids(port: number, vouched?: number): number[] {
   const root = getDistRoot();
   const pids = new Set<number>();
@@ -1408,14 +1411,13 @@ async function runWeb(args: string[]): Promise<void> {
   const addr = readWebUrl();
   const shown = addr?.url ?? `(${notSetLine(product().cli)})`;
 
-  const identity = await refuseForeignServer(options.port, ownServer());
-  const vouched = identity.kind === "ours" ? identity.pid : undefined;
-  const broken = identity.kind === "ours" && identity.broken === true;
+  const identity = await webPortOwner(options.port);
+  const vouched = "pid" in identity ? identity.pid : undefined;
 
   const svc = await webServiceAction(
     options.action,
     options.port,
-    identity.kind === "ours" && !broken,
+    identity.kind === "ours",
     async (p) => (await waitForDenWeb(p)).ready,
     webServiceDeps,
   );
@@ -1447,8 +1449,8 @@ async function runWeb(args: string[]): Promise<void> {
     return;
   }
 
-  if (broken && !svc.handled)
-    await replaceBrokenServer(options.port, vouched, stopBrokenDenWebServer);
+  if (!svc.handled)
+    await replaceStaleServer(options.port, identity, stopBrokenDenWebServer);
 
   if (options.action === "up" || options.action === "restart") {
     const line = ownerGithubLine(recordOwnerGithub(), product().cli);

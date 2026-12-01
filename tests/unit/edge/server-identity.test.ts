@@ -3,6 +3,7 @@ import {
   classifyServerInfo,
   classifyServerInfoResponse,
   foreignServerMessage,
+  staleOwnServerPid,
 } from "../../../src/edge/server-identity.js";
 
 const OWN = { root: "/srv/acme", product: "acme" };
@@ -65,36 +66,60 @@ describe("classifyServerInfo", () => {
     );
   });
 
-  it("a failing server-info from a listener in our folder: ours, broken, with its pid", () => {
+  it("a failing server-info is never ours, whoever listens: no caller may send it a token", () => {
+    const failed = '{"ok":false,"code":"internal"}';
+    expect(
+      classifyServerInfoResponse(500, failed, OWN, () => "/srv/acme"),
+    ).toEqual({
+      kind: "foreign",
+      who: "a non-Den server",
+    });
+  });
+
+  it("a stale server of ours: in our folder and running Den's server entry", () => {
     const cwds: Record<number, string> = {
       7: "/srv/elsewhere",
       42: "/srv/acme",
+      43: "/srv/acme",
     };
     const cwdOf = (pid: number): string | null => cwds[pid] ?? null;
-    const failed = '{"ok":false,"code":"internal","requestId":"16ae6811"}';
-    expect(
-      classifyServerInfoResponse(500, failed, OWN, cwdOf, () => [7, 42]),
-    ).toEqual({ kind: "ours", pid: 42, broken: true });
-    expect(
-      classifyServerInfoResponse(200, "<html>", OWN, cwdOf, () => [42]),
-    ).toEqual({ kind: "ours", pid: 42, broken: true });
+    const denServer = (pid: number): boolean => pid === 42 || pid === 7;
+    expect(staleOwnServerPid(1, OWN, denServer, cwdOf, () => [7, 43, 42])).toBe(
+      42,
+    );
   });
 
-  it("a failing server-info from any other listener stays foreign", () => {
-    const failed = '{"ok":false,"code":"internal"}';
-    for (const cwdOf of [noCwd, (): string | null => "/srv/other"])
-      expect(
-        classifyServerInfoResponse(500, failed, OWN, cwdOf, () => [42]),
-      ).toEqual({ kind: "foreign", who: "a non-Den server" });
+  it("not stale: another folder, an unknown folder, or not Den's server entry", () => {
+    const yes = (): boolean => true;
+    const no = (): boolean => false;
     expect(
-      classifyServerInfoResponse(
-        500,
-        failed,
+      staleOwnServerPid(
+        1,
         OWN,
+        yes,
+        () => "/srv/other",
+        () => [42],
+      ),
+    ).toBeUndefined();
+    expect(staleOwnServerPid(1, OWN, yes, noCwd, () => [42])).toBeUndefined();
+    expect(
+      staleOwnServerPid(
+        1,
+        OWN,
+        no,
+        () => "/srv/acme",
+        () => [42],
+      ),
+    ).toBeUndefined();
+    expect(
+      staleOwnServerPid(
+        1,
+        OWN,
+        yes,
         () => "/srv/acme",
         () => [],
       ),
-    ).toEqual({ kind: "foreign", who: "a non-Den server" });
+    ).toBeUndefined();
   });
 
   it("an empty 200 is a server still starting, not a foreign one", () => {
