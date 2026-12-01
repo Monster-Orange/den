@@ -155,3 +155,9 @@
 @media (pointer: coarse) { .dn-k-ra .den-btn, .dn-k-act .den-btn, .dn-k-pager .den-btn, .dn-k-addl, .dn-k-add > summary { min-height: var(--tap); min-width: var(--tap); } }
 .dn-k select, .dn-k-f select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
 @media (pointer: coarse) { .dn-k-list .den-lrow { padding-block: 4px; } }
+.dn-k-list .den-lrow-t { -webkit-line-clamp: 2; line-clamp: 2; }
+.dn-k-mv { display: inline-grid; place-items: center; padding: 0; width: 28px; }
+@media (pointer: coarse) { .dn-k-mv { width: var(--tap); } }
+.dn-k-rsw { gap: 6px; }
+.dn-k-rsw-l { font-size: var(--fs-xs); color: var(--muted); }
+@media (max-width: 600px) { .dn-k-rsw-l { display: none; } }

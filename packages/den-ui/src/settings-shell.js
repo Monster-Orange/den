@@ -106,11 +106,11 @@ const actionAttrs = (a) =>
     ...(a.attrs ?? {}),
   });
 
-function actionsHtml(list, lang) {
+function actionsHtml(list, lang, name) {
   return (list ?? [])
     .map((a) => {
       if (a.switch)
-        return `<label class="dn-k-rsw"><input type="checkbox" role="switch" class="den-switch-input" data-den-switch data-dn-rsw="${esc(a.action ?? "")}" aria-label="${esc(a.label)}"${a.checked ? " checked" : ""}${a.disabled ? " disabled" : ""}></label>`;
+        return `<label class="dn-k-rsw"><span class="dn-k-rsw-l" aria-hidden="true">${esc(a.label)}</span><input type="checkbox" role="switch" class="den-switch-input" data-den-switch data-dn-rsw="${esc(a.action ?? "")}" aria-label="${esc(name ? `${a.label}: ${name}` : a.label)}"${a.checked ? " checked" : ""}${a.disabled ? " disabled" : ""}></label>`;
       const variant = a.danger ? "danger" : a.primary ? "primary" : "secondary";
       const off = a.disabled ? " disabled" : "";
       if (a.href)
@@ -269,14 +269,16 @@ function rowHtml(r, lang) {
           `<div class="dn-k-act">${actionsHtml(r.buttons, lang)}</div>`,
       );
     case "list": {
-      const rows = (r.rows ?? [])
-        .map((x) =>
-          listRowHtml({
-            ...x,
-            lang,
-            end: (x.end ?? "") + (x.actions?.length ? `<span class="dn-k-ra">${actionsHtml(x.actions, lang)}</span>` : ""),
-          }),
-        )
+      const all = r.rows ?? [];
+      const moveBtn = (x, i, dir) => {
+        const off = dir === "up" ? i === 0 : i === all.length - 1;
+        return `<button type="button" class="${buttonClass("secondary", "sm")} dn-k-mv" data-dn-action="move-${dir}" data-dn-item="${esc(x.id ?? String(i))}" aria-label="${esc(kitT(lang, `kit.lrow.move${dir === "up" ? "Up" : "Down"}`, { name: x.title }))}"${off ? " disabled" : ""}><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${dir === "up" ? "M4 10l4-4 4 4" : "M4 6l4 4 4-4"}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+      };
+      const rows = all
+        .map((x, i) => {
+          const acts = (r.move ? moveBtn(x, i, "up") + moveBtn(x, i, "down") : "") + actionsHtml(x.actions, lang, x.title);
+          return listRowHtml({ ...x, lang, end: (x.end ?? "") + (acts ? `<span class="dn-k-ra">${acts}</span>` : "") });
+        })
         .join("");
       const pager = r.pager
         ? `<nav class="dn-k-pager" aria-label="${esc(r.pager.label ?? r.label)}">` +
@@ -292,8 +294,8 @@ function rowHtml(r, lang) {
       return wrap(
         `<div class="dn-k-txt">${head(r)}</div>` +
           (rows ? `<ul class="den-lrows" aria-label="${esc(r.label)}">${rows}</ul>` : `<p class="dn-k-empty">${esc(r.empty ?? "")}</p>`) +
-          pager +
-          add,
+          add +
+          pager,
       );
     }
     case "note":
@@ -540,7 +542,7 @@ export function mountSettingsShell(o) {
       return;
     }
     if (t.matches("button[data-dn-action]") && (!t.form || t.type === "button"))
-      t.dispatchEvent(new CustomEvent("dn:action", { bubbles: true, detail: { action: t.dataset.dnAction, row: t.closest("[data-dn-row]")?.dataset.entry } }));
+      t.dispatchEvent(new CustomEvent("dn:action", { bubbles: true, detail: { action: t.dataset.dnAction, row: t.closest("[data-dn-row]")?.dataset.entry, ...(t.dataset.dnItem != null ? { item: t.dataset.dnItem } : {}) } }));
   };
   const mpValue = (row) => [...row.querySelectorAll(".dn-k-chip")].map((c) => c.dataset.v);
   const mpOpen = (row, open) => {
