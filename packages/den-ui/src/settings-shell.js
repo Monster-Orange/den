@@ -4,7 +4,7 @@ import { settingFieldHtml, hydrateSettingField } from "./setting-field.js";
 import { listRowHtml } from "./list-row.js";
 import { buttonClass } from "./button.js";
 import { switchHtml } from "./switch.js";
-import { askConfirm } from "./dialog.js";
+import { askConfirm, dialogHtml, mountDialog } from "./dialog.js";
 import { esc, kitT } from "./strings.js";
 import { icon } from "./icons.js";
 
@@ -87,7 +87,14 @@ function inputHtml(r) {
   return r.unit ? `<span class="dn-k-unit">${input}<span class="dn-k-u">${esc(r.unit)}</span></span>` : input;
 }
 
+const mpValsHtml = (name, list) => list.map((v) => `<input type="hidden" name="${esc(name)}" value="${esc(v)}">`).join("");
+
 function fieldHtml(r) {
+  if (r.kind === "multipicker")
+    return (
+      `<div class="dn-k dn-k-multipicker dn-k-f dn-k-f-mp" data-dn-row="multipicker" data-entry="${esc(r.id)}">${multipickerHtml(r, r.lang ?? "en")}` +
+      `<span class="dn-k-mp-vals" data-name="${esc(r.name ?? r.id)}" hidden>${mpValsHtml(r.name ?? r.id, r.value ?? [])}</span></div>`
+    );
   if (r.kind === "toggles")
     return (
       `<fieldset class="dn-k-f dn-k-f-toggles dn-k-tg" data-entry="${esc(r.id)}"${r.readOnly ? " disabled" : ""}${r.help ? ` aria-describedby="${esc(r.id)}-h"` : ""}>` +
@@ -459,7 +466,7 @@ export function updateField(root, id, patch = {}) {
   }
   if (patch.error !== undefined) {
     box.querySelector(`#${CSS.escape(errId(id))}`)?.remove();
-    const ctl = box.querySelector(`#${CSS.escape(id)}-i`) ?? box.querySelector(".dn-k-opts");
+    const ctl = box.querySelector(`#${CSS.escape(id)}-i`) ?? box.querySelector(".dn-k-opts, .dn-k-mp-add");
     const ids = (ctl?.getAttribute("aria-describedby") ?? "").split(" ").filter((x) => x && x !== errId(id));
     if (patch.error) {
       box.insertAdjacentHTML("beforeend", errHtml(id, patch.error));
@@ -470,14 +477,125 @@ export function updateField(root, id, patch = {}) {
     if (ids.length) ctl?.setAttribute("aria-describedby", ids.join(" "));
     else ctl?.removeAttribute("aria-describedby");
   }
+  if (patch.ask !== undefined) {
+    box.querySelector(":scope > .dn-k-ask")?.remove();
+    if (patch.ask) {
+      const a = patch.ask;
+      box.insertAdjacentHTML(
+        "beforeend",
+        `<div class="dn-k-ask" role="status" data-dn-ask="${esc(id)}"><p class="dn-k-ask-t">${esc(a.text)}</p><div class="dn-k-ask-b">` +
+          (a.buttons ?? []).map((b, i) => btn(b.label, { type: "button", variant: b.primary ?? i === 0 ? "primary" : "secondary", size: "md", attrs: ` data-dn-action="${esc(b.action)}"` })).join("") +
+          `</div></div>`,
+      );
+      box.querySelector(":scope > .dn-k-ask button")?.focus();
+    }
+  }
   return true;
 }
 
+export function formDialog(spec, o = {}) {
+  const id = spec.id ?? "dn-form-dlg";
+  const lang = spec.lang ?? (document.documentElement.lang || "en");
+  const f = spec.form ?? {};
+  const form = { ...f, kind: "form", id: f.id ?? `${id}-f`, action: f.action ?? "", cancel: f.cancel ?? {}, lang };
+  const h = mountDialog(dialogHtml({ kind: "panel", sheet: true, id, title: spec.title, subtitle: spec.subtitle, className: "dn-k-fdlg", body: `<div class="dn-k-fbody">${rowHtml(form, lang)}</div>` }));
+  const d = h.dialog;
+  const el = d.querySelector("form.dn-k-form");
+  el.noValidate = true;
+  const w = wireShell({ kind: "form", sel: `#${CSS.escape(id)}`, noNav: true, validate: o.validate });
+  let result = null;
+  const done = (v) => {
+    result = v;
+    h.close(v ? "submit" : "cancel");
+  };
+  const bad = () =>
+    [...el.querySelectorAll("input, select, textarea")].find((i) => !i.disabled && i.type !== "hidden" && ((i.required && !String(i.value).trim()) || !i.checkValidity()));
+  const errorsIn = async (errors) => {
+    let first = null;
+    for (const [k, msg] of Object.entries(errors ?? {})) {
+      if (!updateField(d, k, { error: msg })) continue;
+      first ??= d.querySelector(`[data-entry="${CSS.escape(k)}"]`);
+    }
+    first?.querySelector(`#${CSS.escape(first.dataset.entry)}-i, input:not([type=hidden]), select, textarea, button`)?.focus();
+    return Boolean(first);
+  };
+  const onSubmit = async (e) => {
+    if (e.target !== el) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const b = e.submitter ?? null;
+    if (!b?.formNoValidate) {
+      const x = bad();
+      if (x) {
+        const box = x.closest("[data-entry]");
+        if (box) updateField(d, box.dataset.entry, { error: x.validationMessage || kitT(lang, "kit.form.required") });
+        x.focus();
+        return;
+      }
+    }
+    if (!o.onSubmit) return done({ data: new FormData(el, b ?? undefined), submitter: b });
+    const data = new FormData(el, b ?? undefined);
+    el.setAttribute("aria-busy", "true");
+    if (b) b.disabled = true;
+    try {
+      const r = await o.onSubmit(data, { form: el, submitter: b, dialog: d });
+      if (r?.errors && (await errorsIn(r.errors))) return;
+      done({ data, submitter: b, result: r });
+    } catch (err) {
+      if (!(await errorsIn(err?.errors))) {
+        updateField(d, form.id, { error: err?.message || kitT(lang, "kit.dn.failed") });
+        b?.focus();
+      }
+    } finally {
+      el.removeAttribute("aria-busy");
+      if (b) b.disabled = false;
+      w.reqForms(d);
+    }
+  };
+  const onInput = (e) => {
+    const box = e.target.closest?.("[data-entry]");
+    if (box && el.contains(box) && box.querySelector(":scope > .dn-k-err")) updateField(d, box.dataset.entry, { error: null });
+  };
+  const onAction = (e) => {
+    if (e.detail?.action === "cancel" && e.detail.row === form.id) return void h.close("cancel");
+    o.onAction?.(e.detail.action, e.detail.row, e);
+  };
+  d.addEventListener("submit", onSubmit, true);
+  d.addEventListener("input", onInput);
+  d.addEventListener("dn:action", onAction);
+  const closed = new Promise((res) =>
+    d.addEventListener(
+      "close",
+      () => {
+        w.destroy();
+        res(result);
+      },
+      { once: true },
+    ),
+  );
+  h.show(o.opener);
+  const ft = [...d.querySelectorAll(":scope > .dk-ft")].pop();
+  const foot = el.querySelector(".dn-k-foot");
+  if (ft && foot) {
+    const rep = [...ft.children];
+    foot.prepend(...ft.childNodes);
+    ft.remove();
+    rep[0]?.classList.add("dn-k-rep");
+    for (const b of foot.querySelectorAll("button:not([type])")) b.type = "button";
+  }
+  w.reqForms(d);
+  return { dialog: d, form: el, closed, close: () => h.close("cancel"), update: (fid, patch) => updateField(d, fid, patch) };
+}
+
 export function mountSettingsShell(o) {
+  return wireShell(o);
+}
+
+function wireShell(o) {
   const kind = o.kind;
-  const sel = `#${shellId(kind)}`;
+  const sel = o.sel ?? `#${shellId(kind)}`;
   const headers = { accept: "text/html", "x-dn-pane": "1" };
-  const nav = mountDialogNav({
+  const nav = o.noNav ? { destroy() {} } : mountDialogNav({
     param: kind,
     keys: o.keys ?? ["project"],
     openers: o.openers,
@@ -637,7 +755,7 @@ export function mountSettingsShell(o) {
       return;
     }
     if (t.matches("button[data-dn-action]") && (!t.form || t.type === "button"))
-      t.dispatchEvent(new CustomEvent("dn:action", { bubbles: true, detail: { action: t.dataset.dnAction, row: t.closest("[data-dn-row]")?.dataset.entry, ...(t.dataset.dnItem != null ? { item: t.dataset.dnItem } : {}) } }));
+      t.dispatchEvent(new CustomEvent("dn:action", { bubbles: true, detail: { action: t.dataset.dnAction, row: t.closest("[data-dn-ask]")?.dataset.dnAsk ?? t.closest("[data-dn-row]")?.dataset.entry, ...(t.dataset.dnItem != null ? { item: t.dataset.dnItem } : {}) } }));
   };
   const mpValue = (row) => [...row.querySelectorAll(".dn-k-chip")].map((c) => c.dataset.v);
   const mpOpen = (row, open) => {
@@ -714,6 +832,13 @@ export function mountSettingsShell(o) {
     await mpSave(row, before, q);
   };
   const mpSave = async (row, before, focusTo) => {
+    const vals = row.querySelector(":scope > .dn-k-mp-vals");
+    if (vals) {
+      vals.innerHTML = mpValsHtml(vals.dataset.name, mpValue(row));
+      vals.dispatchEvent(new Event("input", { bubbles: true }));
+      focusTo?.focus();
+      return;
+    }
     const tried = mpValue(row);
     const triedChips = row.querySelector(".dn-k-chips").innerHTML;
     const setChips = (html, list) => {
@@ -896,6 +1021,7 @@ export function mountSettingsShell(o) {
   return {
     ...nav,
     load,
+    reqForms,
     destroy() {
       document.removeEventListener("submit", onSubmit, true);
       document.removeEventListener("click", onClick, true);
