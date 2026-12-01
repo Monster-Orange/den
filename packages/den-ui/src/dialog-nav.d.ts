@@ -46,11 +46,24 @@ export interface DialogNavContext {
   label: string;
   href: string;
   current?: boolean;
+  /**
+   * Makes this item a group ("All projects") with a ▸/▾ toggle; the children sit indented
+   * under it. Closed, only the current child shows; open, a filter box and a list that
+   * scrolls inside itself. Open or closed is kept per browser (localStorage) and fires
+   * "dn:context-group" ({group, open}). On a phone the drop-down puts them in an optgroup.
+   */
+  children?: DialogNavContext[];
+  /** A group's open state before the saved one is read. Default closed. */
+  open?: boolean;
+  /** A group's filter placeholder. Default: the kit's "Filter projects". */
+  filterLabel?: string;
 }
 
 export interface DialogNavContexts {
   /** Default: the kit's "Settings for". */
   label?: string;
+  /** Names the saved open/closed state and the group ids ("settings"). */
+  key?: string;
   items: DialogNavContext[];
   /** A small ghost button under the list: "+ <label>" ("New project"). */
   add?: { label: string; href: string };
@@ -200,4 +213,10 @@ export declare function hydrateDialogNav(
 ): void;
 
 /** Wires a contextsHtml block outside the pop-up: the select goes to its option's href. */
+/**
+ * Wires every .dn-ctx in root (or root itself) when the host draws its own pop-up:
+ * the group toggle, filter, keys, the phone drop-down, and "dn:context" (cancelable,
+ * {id, href}) on a pick. Safe to call twice; the kit's own pop-up wires itself.
+ * Styles: dialog-nav-contexts.css alone (dialog-nav.css imports it).
+ */
 export declare function hydrateContexts(root: Element | null): void;
