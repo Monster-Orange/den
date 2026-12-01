@@ -52,6 +52,7 @@
     "./tabs.css": "./src/tabs.css",
     "./dialog-nav": "./src/dialog-nav.js",
     "./dialog-nav.css": "./src/dialog-nav.css",
+    "./dialog-nav-contexts.css": "./src/dialog-nav-contexts.css",
     "./preview": "./src/preview.js",
     "./preview-frame": "./src/preview-frame.js",
     "./filter-bar": "./src/filter-bar.js",
