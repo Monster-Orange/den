@@ -270,6 +270,11 @@ export const en = {
   "kit.lrow.more": "{n} more",
   "kit.lrow.prev": "Previous",
   "kit.lrow.next": "Next",
+  "kit.mp.add": "Add",
+  "kit.mp.filter": "Filter",
+  "kit.mp.none": "Nothing matches “{q}”",
+  "kit.mp.remove": "Remove {label}",
+  "kit.mp.empty": "None yet",
   "kit.verb.tryAgain": "Try again",
 };
 
@@ -552,6 +557,11 @@ export const es = {
   "kit.lrow.more": "{n} más",
   "kit.lrow.prev": "Anterior",
   "kit.lrow.next": "Siguiente",
+  "kit.mp.add": "Añadir",
+  "kit.mp.filter": "Filtrar",
+  "kit.mp.none": "Nada coincide con “{q}”",
+  "kit.mp.remove": "Quitar {label}",
+  "kit.mp.empty": "Ninguno aún",
   "kit.verb.tryAgain": "Reintentar",
 };
 
@@ -834,6 +844,11 @@ export const ja = {
   "kit.lrow.more": "他 {n} 件",
   "kit.lrow.prev": "前へ",
   "kit.lrow.next": "次へ",
+  "kit.mp.add": "追加",
+  "kit.mp.filter": "絞り込み",
+  "kit.mp.none": "「{q}」に一致するものはありません",
+  "kit.mp.remove": "{label}を削除",
+  "kit.mp.empty": "まだありません",
   "kit.verb.tryAgain": "再試行",
 };
 
