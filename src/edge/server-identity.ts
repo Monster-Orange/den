@@ -13,8 +13,6 @@ import {
   WEB_TOOLS_PROBE_SECONDS,
 } from "../sign-in/web-session.js";
 
-const NON_DEN = "a non-Den server"; // words-ok: the existing refusal, named once
-
 export interface OwnServer {
   root: string;
   product: string;
@@ -29,7 +27,7 @@ export type ServerIdentity =
       waitedMs?: number;
     }
   | { kind: "ours"; version?: string; pid?: number }
-  | { kind: "foreign"; who: string };
+  | { kind: "foreign"; who: string; failed?: true };
 
 export function webReadyWaits(): {
   probeMs: number;
@@ -84,7 +82,7 @@ export function classifyServerInfo(
   cwdOf: (pid: number) => string | null = processCwd,
 ): ServerIdentity {
   if (body === null || typeof body !== "object" || Array.isArray(body))
-    return { kind: "foreign", who: NON_DEN };
+    return { kind: "foreign", who: "a non-Den server" };
   const info = body as Record<string, unknown>;
   const version = typeof info.version === "string" ? info.version : undefined;
   const prod = typeof info.product === "string" ? info.product : undefined;
@@ -115,7 +113,7 @@ export function classifyServerInfo(
     if (cwd && samePath(cwd, own.root)) return ours();
   }
   if (version === undefined && info.pid === undefined)
-    return { kind: "foreign", who: NON_DEN };
+    return { kind: "foreign", who: "a non-Den server" };
   return {
     kind: "foreign",
     who: `another server${version ? ` (Den ${version})` : ""}`,
@@ -131,14 +129,31 @@ export function classifyServerInfoResponse(
   if (statusCode >= 200 && statusCode < 300 && text.trim() === "")
     return { kind: "unresponsive", why: "empty" };
   if (statusCode < 200 || statusCode >= 300)
-    return { kind: "foreign", who: NON_DEN };
+    return { kind: "foreign", who: "a non-Den server" };
   let body: unknown;
   try {
     body = JSON.parse(text);
   } catch {
-    return { kind: "foreign", who: NON_DEN };
+    return { kind: "foreign", who: "a non-Den server" };
   }
   return classifyServerInfo(body, own, cwdOf);
+}
+
+function markFailed(
+  statusCode: number,
+  text: string,
+  own: OwnServer,
+): ServerIdentity {
+  const id = classifyServerInfoResponse(statusCode, text, own);
+  if (id.kind !== "foreign") return id;
+  const ok = statusCode >= 200 && statusCode < 300;
+  let json = true;
+  try {
+    JSON.parse(text);
+  } catch {
+    json = false;
+  }
+  return ok && json ? id : { ...id, failed: true };
 }
 
 export function identifyServer(
@@ -177,12 +192,10 @@ export function identifyServer(
           text += chunk;
           if (text.length > 1024 * 1024) {
             req.destroy();
-            finish({ kind: "foreign", who: NON_DEN });
+            finish({ kind: "foreign", who: "a non-Den server" });
           }
         });
-        res.on("end", () =>
-          finish(classifyServerInfoResponse(res.statusCode ?? 0, text, own)),
-        );
+        res.on("end", () => finish(markFailed(res.statusCode ?? 0, text, own)));
         res.on("error", (e) => finish(failed(e)));
       },
     );
@@ -229,7 +242,7 @@ export async function refuseForeignServer(
   const id = await identifyServer(port, own);
   if (id.kind !== "foreign") return id;
   const pid =
-    id.who === NON_DEN && isDenServerProcess
+    id.failed && isDenServerProcess
       ? staleOwnServerPid(port, own, (p) => isDenServerProcess(p, own.root))
       : undefined;
   if (pid !== undefined) return { kind: "stale", pid };
