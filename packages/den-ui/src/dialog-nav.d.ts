@@ -153,6 +153,10 @@ export interface DialogNavOpenOptions {
   push?: boolean;
   /** Scroll to and flash this [data-entry] inside the pane. */
   entry?: string;
+  /** Open in this context: the owned keys' values ({project: "billing"}). */
+  ctx?: Record<string, string | null | undefined>;
+  /** Or take the pane and the owned keys from an address. */
+  href?: string;
 }
 
 export interface DialogNav {
