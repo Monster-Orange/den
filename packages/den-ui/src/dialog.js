@@ -369,6 +369,13 @@ function attrsOf(o) {
   return s;
 }
 
+const KIT_OWNS = new Set(["aria-label", "title", "class", "style"]);
+function ownAttrs(o) {
+  return Object.fromEntries(
+    Object.entries(o ?? {}).filter(([k]) => !KIT_OWNS.has(k.toLowerCase())),
+  );
+}
+
 function actionHtml(a) {
   const cls =
     "den-btn dk-btn" +
@@ -431,7 +438,7 @@ function panelInner(spec, ids) {
       ? `<span class="dk-sub" id="${esc(ids.sub)}">${esc(spec.subtitle)}</span>`
       : "") +
     `<span class="dk-acts">${actionsHtml(spec.headActions)}` +
-    `<form class="dk-x-f" method="dialog"><button type="submit" class="den-btn dk-btn dk-x" value="close" data-dk="close"${attrsOf(spec.closeAttrs)}>${esc(close)}</button></form>` +
+    `<form class="dk-x-f" method="dialog"><button type="submit" class="den-btn dk-btn dk-x" value="close" data-dk="close" aria-label="${esc(close)}" title="${esc(close)}"${attrsOf(ownAttrs(spec.closeAttrs))}><span class="dk-x-i" aria-hidden="true">✕</span></button></form>` +
     `</span></div>` +
     `<div class="dk-body" id="${esc(ids.body)}"${attrsOf(spec.bodyAttrs)}>${spec.body ?? ""}</div>` +
     (spec.foot ?? "") +
