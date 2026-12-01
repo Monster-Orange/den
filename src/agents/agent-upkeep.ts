@@ -17,13 +17,18 @@ import {
   pruneStopped,
   resumeAfterHostRestart,
   rotationTick,
+  handoffQueueTick,
   runningAgentIds,
   skillPackCheck,
   skillPackRestartDetail,
   trustTick,
   undoUnbegunRelaunches,
 } from "./agent-ops.js";
-import type { AgentsResolved } from "./agent-ops.js";
+import type {
+  AgentsResolved,
+  ExitEvent,
+  HandoffQueueEvent,
+} from "./agent-ops.js";
 import {
   CONSOLE_AWAY_FILE,
   consoleOwnerUid,
@@ -623,18 +628,8 @@ export function startAgentUpkeep(
           );
         else log(`  ⚠ rotation of ${who}: ${e.why}`);
       }
-      for (const e of await exitTick(d)) {
-        const who = `${e.agent} in ${e.workspace}`;
-        if (e.kind === "resumed" || e.kind === "relaunched")
-          log(
-            `Agent ${who} ended without Den asking (exit ${e.code}); ${e.kind === "relaunched" ? "relaunched from its handoff" : "resumed"}`,
-          );
-        else if (e.kind === "left")
-          log(
-            `  ⚠ agent ${who} ended without Den asking (exit ${e.code}): ${e.why}`,
-          );
-        else log(`Agent ${who} quit by itself (exit 0)`);
-      }
+      logHandoffQueue(await handoffQueueTick(d), log);
+      logExits(await exitTick(d), log);
       for (const id of await undoUnbegunRelaunches(d))
         log(
           `Agent ${id}: its relaunch never began; its handoff is back, so it can relaunch again`,
@@ -714,3 +709,36 @@ export function startAgentUpkeep(
 }
 
 export let applyModesNow: () => Promise<void> = async () => undefined;
+
+function logHandoffQueue(
+  events: HandoffQueueEvent[],
+  log: (line: string) => void,
+): void {
+  for (const e of events) {
+    const who = `${e.agent} in ${e.workspace}`;
+    if (e.kind === "fired") {
+      const what = `ask ${who} for its queued handoff${e.relaunch ? ", then relaunch" : ""}: its turn ended`;
+      recordAction(null, { verb: "agents", detail: what });
+      log(`Asked ${who} for its queued handoff: its turn ended`);
+    } else if (e.kind === "expired")
+      log(`  ⚠ ${who}'s queued handoff expired: its turn didn't end in time`);
+    else if (e.kind === "dropped")
+      log(`Dropped ${who}'s queued handoff: it isn't running`);
+    else log(`  ⚠ queued handoff of ${who}: ${e.why}`);
+  }
+}
+
+function logExits(events: ExitEvent[], log: (line: string) => void): void {
+  for (const e of events) {
+    const who = `${e.agent} in ${e.workspace}`;
+    if (e.kind === "resumed" || e.kind === "relaunched")
+      log(
+        `Agent ${who} ended without Den asking (exit ${e.code}); ${e.kind === "relaunched" ? "relaunched from its handoff" : "resumed"}`,
+      );
+    else if (e.kind === "left")
+      log(
+        `  ⚠ agent ${who} ended without Den asking (exit ${e.code}): ${e.why}`,
+      );
+    else log(`Agent ${who} quit by itself (exit 0)`);
+  }
+}

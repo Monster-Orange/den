@@ -279,6 +279,7 @@ export {
   setAgentResumeOnRestart,
   keepAgentConversation,
   askForHandoff,
+  handoffQueueTick,
   resumeOrRelaunch,
   exitSeenAt,
   exitTick,
@@ -286,6 +287,11 @@ export {
   rotationSettings,
   setRotationSetting,
 } from "./ticks-cli.js";
-export type { RotationEvent, ExitEvent, RotationChoices } from "./ticks-cli.js";
+export type {
+  RotationEvent,
+  ExitEvent,
+  RotationChoices,
+  HandoffQueueEvent,
+} from "./ticks-cli.js";
 
 export type { DetailKey };

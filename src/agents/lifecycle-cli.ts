@@ -92,6 +92,7 @@ import { auditConfig } from "../logs-audit/config-audit.js";
 import { NotificationStore } from "../notifications/notifications.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import { sessionName } from "../sessions/names.js";
+import { handoffQueueMsOf, tellTurnWaitExpired } from "./handoff-queue.js";
 
 export interface Stopped {
   rec: AgentRecord;
@@ -865,11 +866,9 @@ export async function changePersona(
         ],
       },
     );
-  if (busy === null && req.when === "after-turn")
-    throw refused(
-      `${where}: Den can't tell when agent ${rec.id}'s turn ends; stop it now instead (--now)`,
-    );
   if (req.when !== "after-turn") return switchPersona(d, rec, req, where);
+  const waitMs =
+    opts.maxMs ?? (busy === null ? handoffQueueMsOf(d) : restartWaitOf(d));
   writeRecord(d.stateDir(), {
     ...rec,
     pendingPersona: {
@@ -879,16 +878,13 @@ export async function changePersona(
     },
   });
   try {
-    const deadline = Date.now() + (opts.maxMs ?? restartWaitOf(d));
-    while (busy) {
-      if (Date.now() >= deadline)
-        throw await stillBusyWhy(
-          d,
-          agentRecord(d, id, ws),
-          where,
-          opts.maxMs ?? restartWaitOf(d),
-          "nothing changed",
-        );
+    const deadline = Date.now() + waitMs;
+    while (busy !== false) {
+      if (Date.now() >= deadline) {
+        if (busy === null) tellTurnWaitExpired(d, rec, "persona change");
+        const r = agentRecord(d, id, ws);
+        throw await stillBusyWhy(d, r, where, waitMs, "nothing changed");
+      }
       await new Promise((r) => setTimeout(r, opts.pollMs ?? TURN_POLL_MS));
       busy = await agentBusy(d, agentRecord(d, id, ws));
     }

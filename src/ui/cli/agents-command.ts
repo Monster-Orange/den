@@ -120,7 +120,7 @@ export {
   type AgentRow,
   type AgentsDeps,
 } from "../../agents/agent-ops.js";
-import { handoff } from "../../agents/handoff-cli.js";
+import { handoff, handoffTarget } from "../../agents/handoff-cli.js";
 import {
   isServerScope,
   SERVER_AGENT_ID,
@@ -2759,7 +2759,11 @@ export async function cmdAgents(
           return await setAgent(rest, d);
         case "handoff":
           await loadAgentWorkspaces(deps);
-          return await handoff(idAndWorkspace("agents handoff", rest), d);
+          return await handoff(
+            idAndWorkspace("agents handoff", handoffTarget(rest)),
+            d,
+            rest,
+          );
         case "import":
           await loadAgentWorkspaces(deps);
           return await bringIn(rest, d);

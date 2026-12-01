@@ -1334,6 +1334,7 @@ export const RESTART_WAIT_MINUTES_DEFAULT = 120;
 
 export const ROTATION_WAIT_MINUTES_DEFAULT = 240;
 export const UNASKED_EXIT_WINDOW_MINUTES_DEFAULT = 10;
+export const HANDOFF_QUEUE_MINUTES_DEFAULT = 30;
 export const DRAFT_HOLD_MAX_MINUTES = {
   default: 30,
   min: 1,
@@ -1365,6 +1366,7 @@ const AGENT_MINUTE_KEYS = [
   ["rotation_wait_minutes", "rotationWaitMs", false],
   ["unasked_exit_window_minutes", "unaskedExitWindowMs", true],
   ["lock_wait_minutes", "lockWaitMs", false],
+  ["handoff_queue_minutes", "handoffQueueMs", false],
 ] as const;
 
 export const TOKEN_PEER_WAIT_MS_DEFAULT = 30_000;
@@ -1385,6 +1387,7 @@ export const AGENTS_RESERVED_KEYS = [
   "restart_wait_minutes",
   "rotation_wait_minutes",
   "unasked_exit_window_minutes",
+  "handoff_queue_minutes",
   "draft_hold_max_minutes",
   "lock_wait_minutes",
   "exited_shell_minutes",
@@ -1498,6 +1501,7 @@ export interface ResolvedAgentsConfig {
   restartWaitMs: number;
   rotationWaitMs?: number;
   unaskedExitWindowMs: number;
+  handoffQueueMs: number;
   draftHoldMaxMs?: number;
   lockWaitMs?: number;
   exitedShellMinutes?: number;
@@ -1727,6 +1731,7 @@ export const AGENTS_USER_LIMIT_KEYS = [
   "restart_wait_minutes",
   "rotation_wait_minutes",
   "unasked_exit_window_minutes",
+  "handoff_queue_minutes",
   "lock_wait_minutes",
   "exited_shell_minutes",
 ] as const;
@@ -1773,6 +1778,7 @@ const AGENT_LIMIT_DEFAULTS: Readonly<
   restart_wait_minutes: RESTART_WAIT_MINUTES_DEFAULT,
   rotation_wait_minutes: ROTATION_WAIT_MINUTES_DEFAULT,
   unasked_exit_window_minutes: UNASKED_EXIT_WINDOW_MINUTES_DEFAULT,
+  handoff_queue_minutes: HANDOFF_QUEUE_MINUTES_DEFAULT,
   lock_wait_minutes: LOCK_WAIT_MINUTES_DEFAULT,
   exited_shell_minutes: DEFAULT_EXITED_SHELL_MINUTES,
 };
@@ -1965,6 +1971,7 @@ function parseAgentsConfig(config: DenConfig): ResolvedAgentsConfig {
     restartWaitMs: RESTART_WAIT_MINUTES_DEFAULT * 60_000,
     rotationWaitMs: ROTATION_WAIT_MINUTES_DEFAULT * 60_000,
     unaskedExitWindowMs: UNASKED_EXIT_WINDOW_MINUTES_DEFAULT * 60_000,
+    handoffQueueMs: HANDOFF_QUEUE_MINUTES_DEFAULT * 60_000,
     tokenBinding: tb !== false,
     tokenPeerWaitMs: typeof pw === "number" ? pw : TOKEN_PEER_WAIT_MS_DEFAULT,
     personaPacks: [],

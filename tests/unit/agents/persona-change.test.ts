@@ -283,6 +283,47 @@ describe("agents persona (CLI)", () => {
     );
   });
 
+  it("can't tell whether it is mid-turn: after this turn waits instead of refusing (issue 2133)", async () => {
+    const r = await rig();
+    endOnTerm(r);
+    expect(
+      await agents(
+        r,
+        "start",
+        "-w",
+        "north",
+        "--persona",
+        "planner",
+        "--name",
+        "Release plan",
+      ),
+    ).toBe(0);
+    const token = readRecord(r.stateDir, "release-plan")!.resumeToken!;
+    r.deps.env = {
+      ...r.deps.env,
+      CLAUDE_CONFIG_DIR: path.join(r.dir, "claude-config"),
+    };
+    const d = resolveAgentsDeps(r.deps);
+    let done = false;
+    const change = changePersona(
+      d,
+      "release-plan",
+      "north",
+      { persona: "reviewer", when: "after-turn" },
+      { pollMs: 20 },
+    ).then((x) => {
+      done = true;
+      return x;
+    });
+    await new Promise((res) => setTimeout(res, 150));
+    expect(done).toBe(false);
+    expect(readRecord(r.stateDir, "release-plan")!.pendingPersona?.to).toBe(
+      "reviewer",
+    );
+    transcript(r, token, ENDED);
+    expect((await change).rec.persona).toBe("reviewer");
+  });
+
   it("a wait that runs out clears the mark; nothing changed", async () => {
     const r = await rig();
     await planner(r, WORKING);
