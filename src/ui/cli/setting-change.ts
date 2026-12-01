@@ -116,6 +116,7 @@ export const NARROW_SETTINGS: readonly string[] = [
   "agents.restart_wait_minutes",
   "agents.rotation_wait_minutes",
   "agents.unasked_exit_window_minutes",
+  "agents.handoff_queue_minutes",
   "agents.lock_wait_minutes",
   "agents.exited_shell_minutes",
   "agents.shell_path_timeout_seconds",
