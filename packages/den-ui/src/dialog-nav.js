@@ -1,5 +1,6 @@
 import { askConfirm, dialogHtml, mountDialog } from "./dialog.js";
 import { esc, kitT } from "./strings.js";
+import { buttonHtml } from "./button.js";
 
 const WORD_KEYS = ["search", "list", "back", "none", "discard", "discardYes", "discardNo"];
 
@@ -16,6 +17,37 @@ const attrs = (o) =>
 
 const hrefOf = (base, param, id) =>
   `${base}${base.includes("?") ? "&" : "?"}${param}=${encodeURIComponent(id)}`;
+
+const MANY = 8;
+
+export function contextsHtml(c, lang = "en") {
+  const items = c?.items ?? [];
+  if (!items.length) return "";
+  const label = c.label ?? kitT(lang, "kit.dn.settingsFor");
+  const links = items
+    .map(
+      (it) =>
+        `<a class="dn-ctx-row" href="${esc(it.href)}" data-context="${esc(it.id)}"${it.current ? ' aria-current="true"' : ""}><span class="dn-ctx-l">${esc(it.label)}</span></a>`,
+    )
+    .join("");
+  const opts = items
+    .map(
+      (it) =>
+        `<option value="${esc(it.href)}" data-context="${esc(it.id)}"${it.current ? " selected" : ""}>${esc(it.label)}</option>`,
+    )
+    .join("");
+  return (
+    `<div class="dn-ctx${items.length > MANY ? " dn-ctx-many" : ""}">` +
+    `<p class="dn-cap dn-ctx-cap" aria-hidden="true">${esc(label)}</p>` +
+    `<nav class="dn-ctx-list" aria-label="${esc(label)}">${links}</nav>` +
+    `<label class="dn-ctx-pick"><span class="sr">${esc(label)}</span><select data-context-pick>${opts}</select></label>` +
+    (c.add?.href
+      ? `<div class="dn-ctx-extra">${buttonHtml({ label: `+ ${c.add.label}`, href: c.add.href, variant: "ghost", size: "sm", attrs: { "data-context-add": true } })}</div>`
+      : "") +
+    (c.extra ? `<div class="dn-ctx-extra">${c.extra}</div>` : "") +
+    `</div>`
+  );
+}
 
 export function dialogNavHtml(o) {
   const lang = o.lang || "en";
@@ -52,6 +84,7 @@ export function dialogNavHtml(o) {
     .join("");
   const grid =
     `<div class="dn-grid"><div class="dn-side">` +
+    contextsHtml(o.contexts, lang) +
     `<div class="dn-search" role="search"><label class="sr" for="${esc(o.id)}-q">${esc(w.search)}</label>` +
     `<input type="search" id="${esc(o.id)}-q" class="dn-q" placeholder="${esc(w.search)}" autocomplete="off" aria-keyshortcuts="/"></div>` +
     `<nav class="dn-list" aria-label="${esc(w.list)}">${rows}</nav>` +
@@ -204,6 +237,13 @@ function wireCommon(root, h) {
   root.addEventListener("click", (e) => {
     const a = e.target.closest?.("a");
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if (a.matches(".dn-ctx-row")) {
+      const go = root.dispatchEvent(
+        new CustomEvent("dn:context", { bubbles: true, cancelable: true, detail: { id: a.dataset.context, href: a.getAttribute("href") } }),
+      );
+      if (!go) e.preventDefault();
+      return;
+    }
     if (a.matches(".dn-row, .dn-hit")) {
       e.preventDefault();
       h.pick(a.dataset.pane, a.dataset.entry);
@@ -231,12 +271,22 @@ function wireCommon(root, h) {
     if (!phone()) h.pick(to.dataset.pane);
   });
   root.addEventListener("change", (e) => {
+    const pickEl = e.target.closest?.("select[data-context-pick]");
+    if (pickEl) {
+      const opt = pickEl.selectedOptions[0];
+      const go = root.dispatchEvent(
+        new CustomEvent("dn:context", { bubbles: true, cancelable: true, detail: { id: opt?.dataset.context, href: pickEl.value } }),
+      );
+      if (go && pickEl.value) location.assign(pickEl.value);
+      return;
+    }
     const el = e.target;
     const form = el.form;
     if (!form?.matches("form[data-dn-auto]") || !el.matches("select, input[type=radio], input[type=checkbox]")) return;
     form.requestSubmit();
   });
   root.classList.add("dn-js");
+  for (const c of root.querySelectorAll(".dn-ctx")) c.classList.add("dn-ctx-js");
 }
 
 function showPane(root, pane, named) {
@@ -572,4 +622,18 @@ export function mountDialogNav(o) {
       window.removeEventListener("popstate", onPop);
     },
   };
+}
+
+export function hydrateContexts(root) {
+  const pickEl = root?.querySelector?.("select[data-context-pick]");
+  if (!pickEl || pickEl.dataset.dnWired || root.closest?.(".dn-js")) return;
+  pickEl.dataset.dnWired = "1";
+  pickEl.closest(".dn-ctx")?.classList.add("dn-ctx-js");
+  pickEl.addEventListener("change", () => {
+    const opt = pickEl.selectedOptions[0];
+    const go = pickEl.dispatchEvent(
+      new CustomEvent("dn:context", { bubbles: true, cancelable: true, detail: { id: opt?.dataset.context, href: pickEl.value } }),
+    );
+    if (go && pickEl.value) location.assign(pickEl.value);
+  });
 }
