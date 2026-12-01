@@ -2240,6 +2240,7 @@
         "src/page-kit/ui/value-words.js",
         "src/settings/ui/settings-common.js",
         "src/settings/ui/settings-registry.js",
+        "src/settings/ui/settings-rows-agent-limits.js",
         "src/settings/ui/settings-rows-agents.js",
         "src/settings/ui/settings-rows-pages.js",
         "src/settings/ui/settings-rows-server.js",
