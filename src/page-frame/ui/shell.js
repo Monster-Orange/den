@@ -1149,7 +1149,7 @@
     "set.editor.open.o.vscode": "VS Code",
     "set.editor.open.o.cursor": "Cursor",
     "set.editor.open.o.zed": "Zed",
-    "set.editor.open.o.none": "None (copy)",
+    "set.editor.open.o.none": "None",
     "set.editor_overrides.d":
       "For repos whose stack.yml names a language, open this editor instead of the default.",
     "set.terminal.d":
@@ -1306,6 +1306,9 @@
       "A short sound with each desktop alert, one for “needs you” and a softer one for “finished”. Plays only while a __DEN_TITLE__ tab is open; a closed tab or a phone uses its own alert sound.",
     "set.notifications.alert_sound.needs": "▶ Needs you",
     "set.notifications.alert_sound.try": "Try them",
+    "set.notifications.devices.check": "Check delivery",
+    "set.notifications.test.unknown":
+      "Not sent: {service} no longer knows this device ({status}). Turn push off and on again on the phone, or Forget it.",
     "set.notifications.alert_sound.finished": "▶ Finished",
     "set.notifications.tab_count": "Count in the tab",
     "set.notifications.tab_count.d":
@@ -3898,6 +3901,7 @@
     "pe.dupT": "Duplicate persona",
     "pe.edit": "Edit persona",
     "pe.dup": "Duplicate",
+    "pe.more": "More for {n}",
     "pe.editB": "Edit",
     "pe.view": "View",
     "pe.save": "Save persona",

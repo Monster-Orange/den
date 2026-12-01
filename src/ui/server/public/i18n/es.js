@@ -3096,6 +3096,7 @@
     "pe.dupT": "Duplicar persona",
     "pe.edit": "Editar persona",
     "pe.dup": "Duplicar",
+    "pe.more": "Más para {n}",
     "pe.editB": "Editar",
     "pe.view": "Ver",
     "pe.save": "Guardar persona",
@@ -4788,7 +4789,7 @@
     "set.editor.open.o.vscode": "VS Code",
     "set.editor.open.o.cursor": "Cursor",
     "set.editor.open.o.zed": "Zed",
-    "set.editor.open.o.none": "Ninguno (copiar)",
+    "set.editor.open.o.none": "Ninguno",
     "set.editor_overrides.d":
       "Para los repositorios cuyo stack.yml indica un lenguaje, abre este editor en lugar del predeterminado.",
     "set.terminal.d":
@@ -4948,6 +4949,9 @@
       "Un sonido corto con cada aviso en el escritorio, uno para “te necesita” y otro más suave para “terminó”. Solo suena con una pestaña de __DEN_TITLE__ abierta; una pestaña cerrada o un teléfono usan su propio sonido de aviso.",
     "set.notifications.alert_sound.needs": "▶ Te necesita",
     "set.notifications.alert_sound.try": "Pruébalos",
+    "set.notifications.devices.check": "Comprobar la entrega",
+    "set.notifications.test.unknown":
+      "No enviado: {service} ya no conoce este dispositivo ({status}). Desactiva y vuelve a activar las notificaciones push en el teléfono, u olvídalo.",
     "set.notifications.alert_sound.finished": "▶ Terminó",
     "set.notifications.tab_count": "Contador en la pestaña",
     "set.notifications.tab_count.d":

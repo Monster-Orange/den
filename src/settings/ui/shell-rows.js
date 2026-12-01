@@ -84,7 +84,7 @@ function navlist(r, v, ctx) {
       const same = (j) => items[j] && items[j].group === n.group;
       return {
         title: name,
-        reason: gl(n.group),
+        reason: esc(gl(n.group)),
         as: "div",
         attrs: off ? { "data-off": "1" } : {},
         actions: [
