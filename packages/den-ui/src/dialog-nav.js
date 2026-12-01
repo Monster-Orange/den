@@ -42,7 +42,7 @@ export function dialogNavHtml(o) {
           ? " data-dn-load"
           : "";
       return (
-        `<section class="dn-pane" id="${esc(`${o.id}-p-${p.id}`)}" data-pane="${esc(p.id)}" data-terms="${esc((p.terms ?? "").toLowerCase())}" aria-labelledby="${esc(`${o.id}-h-${p.id}`)}"${p.id === cur ? "" : " hidden"}>` +
+        `<section class="dn-pane" id="${esc(`${o.id}-p-${p.id}`)}" data-pane="${esc(p.id)}" data-terms="${esc((p.terms ?? "").toLowerCase())}"${p.entries?.length ? ` data-dn-entries="${esc(JSON.stringify(p.entries))}"` : ""} aria-labelledby="${esc(`${o.id}-h-${p.id}`)}"${p.id === cur ? "" : " hidden"}>` +
         `<div class="dn-pane-head"><a class="dn-back" href="${esc(o.base)}" data-dn-back aria-label="${back}">←</a>` +
         `<h3 class="dn-pane-title" id="${esc(`${o.id}-h-${p.id}`)}">${esc(p.title)}</h3></div>` +
         (p.desc ? `<p class="dn-desc">${p.desc}</p>` : "") +
@@ -118,9 +118,14 @@ function search(root, raw) {
       label.textContent = title;
       continue;
     }
-    const hits = [...(pane?.querySelectorAll("[data-entry]") ?? [])]
-      .filter((e) => lower(`${e.dataset.entry} ${e.textContent}`).includes(q))
-      .slice(0, 6);
+    const listed = entriesOf(pane);
+    const seen = new Set(listed.map((e) => e.id));
+    const hits = [
+      ...listed.filter((e) => lower(e.label).includes(q)),
+      ...[...(pane?.querySelectorAll("[data-entry]") ?? [])]
+        .filter((e) => !seen.has(e.dataset.entry) && lower(`${e.dataset.entry} ${e.textContent}`).includes(q))
+        .map((e) => ({ id: e.dataset.entry, label: e.querySelector("h2, h3, h4, legend, label")?.textContent?.trim() || e.dataset.entry })),
+    ].slice(0, 6);
     const self = lower(title).includes(q) || lower(pane?.dataset.terms).includes(q);
     r.hidden = !self && !hits.length;
     label.innerHTML = bold(title, q);
@@ -131,9 +136,8 @@ function search(root, raw) {
       a.className = "dn-hit";
       a.href = r.getAttribute("href");
       a.dataset.pane = r.dataset.pane;
-      a.dataset.entry = e.dataset.entry;
-      const text = e.querySelector("h2, h3, h4, legend, label")?.textContent?.trim() || e.dataset.entry;
-      a.innerHTML = bold(text, q);
+      a.dataset.entry = e.id;
+      a.innerHTML = bold(e.label, q);
       after.after(a);
       after = a;
     }
@@ -151,8 +155,19 @@ function search(root, raw) {
   }
 }
 
-function flash(root, pane, entry) {
-  const el = paneEl(root, pane)?.querySelector(`[data-entry="${CSS.escape(entry)}"]`);
+function entriesOf(pane) {
+  try {
+    const v = JSON.parse(pane?.dataset.dnEntries || "[]");
+    return Array.isArray(v) ? v.filter((e) => e && typeof e.id === "string").map((e) => ({ id: e.id, label: String(e.label ?? e.id) })) : [];
+  } catch {
+    return [];
+  }
+}
+
+function flash(root, pane, entry, tries = 0) {
+  const at = paneEl(root, pane)?.querySelector(`[data-entry="${CSS.escape(entry)}"]`);
+  if (!at && tries < 40) return void setTimeout(() => flash(root, pane, entry, tries + 1), 50);
+  const el = at;
   if (!el) return;
   el.scrollIntoView({ block: "center" });
   el.classList.remove("dn-flash");
@@ -412,14 +427,23 @@ export function mountDialogNav(o) {
     if (state) close({ quiet: true });
     let dlg = cached;
     if (!dlg) {
-      let skel = mountDialog(skeleton(), { opener });
-      void skel.closed.then(() => (skel = null));
+      const building = build(pane);
+      let skel = null;
+      let dropped = false;
+      const slow = setTimeout(() => {
+        skel = mountDialog(skeleton(), { opener });
+        void skel.closed.then(() => {
+          if (skel) dropped = true;
+          skel = null;
+        });
+      }, 150);
       opener?.setAttribute("aria-busy", "true");
-      dlg = await build(pane);
+      dlg = await building;
+      clearTimeout(slow);
       opener?.removeAttribute("aria-busy");
-      const dropped = !skel;
       if (skel) {
         const sk = skel;
+        skel = null;
         sk.close();
         await sk.closed;
       }
@@ -534,6 +558,11 @@ export function mountDialogNav(o) {
       if (!state) return;
       await fillPane(state.dlg, pane ?? state.dlg.dataset.dnCurrent, o, true);
     },
+    entries(pane, list) {
+      const sec = (state?.dlg ?? cached) && paneEl(state?.dlg ?? cached, pane);
+      if (sec) sec.dataset.dnEntries = JSON.stringify(list ?? []);
+    },
+    dialog: () => state?.dlg ?? null,
     isOpen: () => Boolean(state),
     current: () => state?.dlg.dataset.dnCurrent ?? null,
     destroy() {

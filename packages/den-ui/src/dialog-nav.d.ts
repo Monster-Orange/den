@@ -16,6 +16,11 @@ export interface DialogNavPane {
   terms?: string;
   /** HTML the caller escaped: the pane's content. */
   body?: string;
+  /**
+   * Rows the search box finds before the pane is drawn; a hit opens the
+   * pane and flashes its [data-entry="<id>"] (waits up to 2 s for load()).
+   */
+  entries?: { id: string; label: string }[];
   /** A URL whose HTML replaces the body when the pane first shows. */
   lazy?: string;
 }
@@ -112,6 +117,14 @@ export interface DialogNav {
   show(pane: string, entry?: string): void;
   /** Runs load() for the pane again (default: the current one). */
   refresh(pane?: string): Promise<void>;
+  /** Replaces a pane's search entries (they change with live data). */
+  entries(pane: string, list: { id: string; label: string }[]): void;
+  /**
+   * The open <dialog>, else null. It is a modal in the top layer: a
+   * product's own pop-ups (a Radix portal) mount inside it, or use the
+   * kit's dialogs, which stack over it.
+   */
+  dialog(): HTMLDialogElement | null;
   isOpen(): boolean;
   /** The open dialog's pane, else null. */
   current(): string | null;
