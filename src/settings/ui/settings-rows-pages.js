@@ -1,3 +1,4 @@
+import { renderRuntimes } from "./settings-ui-runtimes.js";
 import { themeNotice, themeOptions } from "/appearance.js";
 import {
   browserTimeZone,
@@ -581,6 +582,20 @@ export const PAGE_ROWS = [
           ),
         },
       }),
+  },
+  {
+    id: "workspace.runtimes",
+    category: "project-agents",
+    label: "Runtimes: this project",
+    description:
+      "The path each runtime uses in this project only, over the Den-wide path in This Den. Clear it to use the Den-wide path again.",
+    keywords: ["runtime", "claude", "codex", "path", "bin", "project"],
+    scope: "workspace",
+    control: {
+      type: "custom",
+      render: (h, c) => renderRuntimes(h, c, { ws: c.workspace || "" }),
+    },
+    read: () => null,
   },
   {
     id: "workspace.agents_mode",

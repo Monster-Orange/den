@@ -407,6 +407,9 @@
     "set.workspace.gate_class.d":
       "このプロジェクトの重い実行が待つゲートのクラス。既定では「この Den」の Den 全体のクラス規則に従います。クラスの一覧と時間帯はそちらにあります。",
     "set.workspace.gate_class.default": "既定（Den 全体の規則）",
+    "set.workspace.runtimes": "ランタイム: このプロジェクト",
+    "set.workspace.runtimes.d":
+      "このプロジェクトだけで各ランタイムが使うパス。「この Den」の Den 全体のパスより優先されます。消すと Den 全体のパスに戻ります。",
     "set.workspace.colour.d":
       "このプロジェクトのエージェント、タブ、「宛先」の行、上部バーの表示に使う色です。「自動」なら毎回同じ色が選ばれます。あなただけのもので、共有も Hub への送信もされません。",
     "ws.manage": "プロジェクトを管理…",
