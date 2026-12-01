@@ -93,7 +93,7 @@ export function tellTurnWaitExpired(
   d: AgentsResolved,
   rec: AgentRecord,
   what: "handoff" | "persona change",
-): void {
+): boolean {
   const name = rec.displayName || rec.persona || rec.id;
   const minutes = Math.round(handoffQueueMsOf(d) / 60_000);
   try {
@@ -105,8 +105,9 @@ export function tellTurnWaitExpired(
       msg: { key: "bell.m.turnWaitExpired", vars: { name, what, minutes } },
       link: `/agents?project=${encodeURIComponent(rec.workspace)}`,
     });
+    return true;
   } catch {
-    /* empty */
+    return false;
   }
 }
 
