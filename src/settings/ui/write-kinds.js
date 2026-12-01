@@ -56,7 +56,14 @@ export function criticalShell(ctx, row, list, base = null) {
   const own = Array.isArray(list) ? list : [];
   const all = new Set(Array.isArray(base) ? base : []);
   const lines = [helpOf(row), t("crit.off")];
-  if (base) lines.push(t("crit.dflt", { n: all.size }));
+  if (base)
+    lines.push(
+      all.size === 0
+        ? t("crit.dfltNone")
+        : all.size === 1
+          ? t("crit.dfltOne")
+          : t("crit.dflt", { n: all.size }),
+    );
   return {
     kind: "toggles",
     id: `${row.id}|set`,

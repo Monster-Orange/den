@@ -528,7 +528,11 @@ function settingsNav() {
       if (!actOf(r) || !String(id).includes("|"))
         return (await saving()).onChange(id, value);
       const { ctx } = await ready();
-      if ((await actOf(r)(id, ctx, el, value)) !== false) void redrawPane();
+      const drawn = el?.closest?.(
+        '[data-dn-row="multipicker"], [data-dn-row="toggles"]',
+      );
+      if ((await actOf(r)(id, ctx, el, value)) !== false && !drawn)
+        void redrawPane();
     },
     onPane: (pane, body) => void wireBody(pane, body),
   });
