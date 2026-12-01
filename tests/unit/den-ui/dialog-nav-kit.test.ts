@@ -1,0 +1,103 @@
+import { describe, expect, it } from "@jest/globals";
+import * as fs from "fs";
+import * as path from "path";
+import { dialogNavHtml } from "../../../packages/den-ui/src/dialog-nav.js";
+
+const SRC = path.join(__dirname, "../../../packages/den-ui/src");
+
+const PANES = [
+  { id: "profile", title: "Profile", group: "You", body: "<p>Ward</p>" },
+  { id: "prefs", title: "Preferences", group: "You", terms: "Theme Mode", body: "" },
+  { id: "devices", title: "Devices <&>", group: "Security", desc: "Browsers", body: "<p>x</p>" },
+];
+const spec = (o: Record<string, unknown> = {}) => ({
+  id: "dn-account",
+  title: "Account",
+  param: "account",
+  panes: PANES,
+  base: "/",
+  closeHref: "/",
+  ...o,
+});
+
+describe("den-ui dialog-nav: the account pop-up's HTML", () => {
+  it("is a kit panel dialog with Hub's dn hooks", () => {
+    const h = dialogNavHtml({ ...spec(), as: "dialog" });
+    expect(h).toMatch(/^<dialog\b[^>]*\bid="dn-account"/);
+    expect(h).toMatch(/<dialog\b[^>]*class="[^"]*\bdn\b/);
+    expect(h).toMatch(/<dialog\b[^>]*data-dn-param="account"/);
+    expect(h).toMatch(/<dialog\b[^>]*data-dn-current="profile"/);
+    expect(h).toContain('class="dk-body"');
+    expect(h).toContain('data-dk="close"');
+  });
+
+  it("draws one row and one section per pane, the first one shown", () => {
+    const h = dialogNavHtml(spec());
+    const rows = [...h.matchAll(/<a class="dn-row" href="([^"]*)" data-pane="([^"]*)"([^>]*)>/g)];
+    expect(rows.map((r) => r[2])).toEqual(["profile", "prefs", "devices"]);
+    expect(rows[0][1]).toBe("/?account=profile");
+    expect(rows[0][3]).toContain('aria-current="true"');
+    expect(rows[1][3]).not.toContain("aria-current");
+    const secs = [...h.matchAll(/<section class="dn-pane" id="([^"]*)" data-pane="([^"]*)"[^>]*?( hidden)?>/g)];
+    expect(secs.map((s) => [s[2], Boolean(s[3])])).toEqual([
+      ["profile", false],
+      ["prefs", true],
+      ["devices", true],
+    ]);
+    expect(h).toContain('data-terms="theme mode"');
+  });
+
+  it("opens at current, and falls back to the first for an unknown pane", () => {
+    expect(dialogNavHtml(spec({ current: "devices" }))).toMatch(/data-dn-current="devices"/);
+    expect(dialogNavHtml(spec({ current: "nope" }))).toMatch(/data-dn-current="profile"/);
+  });
+
+  it("captions each group once, escapes titles, and keeps body HTML", () => {
+    const h = dialogNavHtml(spec());
+    expect(h.match(/class="dn-cap"/g)).toHaveLength(2);
+    expect(h).toContain("Devices &lt;&amp;&gt;");
+    expect(h).toContain("<p>Ward</p>");
+    expect(h).toContain('<p class="dn-desc">Browsers</p>');
+  });
+
+  it("marks empty and lazy bodies for load()", () => {
+    const h = dialogNavHtml(spec({ panes: [...PANES, { id: "n", title: "N", lazy: "/x?a=1&b=2" }] }));
+    expect(h).toMatch(/data-pane="prefs"[\s\S]*?<div class="dn-pane-body" data-dn-load>/);
+    expect(h).toContain('data-dn-lazy="/x?a=1&amp;b=2"');
+  });
+
+  it("has a search box, back links, a no-match line and the foot", () => {
+    const h = dialogNavHtml(spec({ foot: '<a href="/settings">Settings ↗</a>' }));
+    expect(h).toContain('class="dn-q"');
+    expect(h).toContain('id="dn-account-q"');
+    expect(h.match(/data-dn-back/g)).toHaveLength(3);
+    expect(h).toContain("data-dn-none hidden");
+    expect(h).toContain('<div class="dn-foot"><a href="/settings">Settings ↗</a></div>');
+  });
+
+  it("uses the kit's words in the page's language, and the caller's", () => {
+    const es = dialogNavHtml(spec({ lang: "es" }));
+    expect(es).toContain('placeholder="Buscar"');
+    expect(es).toContain(">Cerrar</button>");
+    const ja = dialogNavHtml(spec({ lang: "ja", words: { search: "探す" } }));
+    expect(ja).toContain('placeholder="探す"');
+    expect(ja).toContain(">閉じる</button>");
+  });
+
+  it("as a page, is a region with a Close link", () => {
+    const h = dialogNavHtml(spec({ as: "page", closeHref: "/home" }));
+    expect(h).toMatch(/^<div class="dn dn-page" id="dn-account" role="region"/);
+    expect(h).toContain('href="/home" data-dn-close');
+  });
+
+  it("is exported, typed and styled", () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(SRC, "../package.json"), "utf8"));
+    expect(pkg.exports["./dialog-nav"]).toBe("./src/dialog-nav.js");
+    expect(pkg.exports["./dialog-nav.css"]).toBe("./src/dialog-nav.css");
+    const dts = fs.readFileSync(path.join(SRC, "dialog-nav.d.ts"), "utf8");
+    for (const n of ["dialogNavHtml", "mountDialogNav", "hydrateDialogNav"]) expect(dts).toContain(`function ${n}`);
+    const css = fs.readFileSync(path.join(SRC, "dialog-nav.css"), "utf8");
+    expect(css).toContain("dialog.dn");
+    expect(css).toMatch(/@media \(max-width: 600px\)/);
+  });
+});

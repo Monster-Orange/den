@@ -53,7 +53,9 @@ export interface DialogNavSpec {
   notice?: string;
   /** HTML the caller escaped: under the side list (sign out). */
   foot?: string;
-  /** Default: the kit's words in the page's language. */
+  /** The page's language for the kit's words (default "en"). */
+  lang?: string;
+  /** Default: the kit's words in that language. */
   words?: Partial<DialogNavWords>;
   /** Opened at a named pane (on a phone: the pane, not the list). */
   named?: boolean;
@@ -127,4 +129,7 @@ export interface DialogNav {
 export declare function mountDialogNav(opts: DialogNavOptions): DialogNav;
 
 /** Wires a page-form (as: "page") pop-up in place. */
-export declare function hydrateDialogNav(root: HTMLElement): void;
+export declare function hydrateDialogNav(
+  root: HTMLElement,
+  opts?: Pick<DialogNavOptions, "load" | "onMount" | "onFail">,
+): void;

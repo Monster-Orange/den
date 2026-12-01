@@ -253,6 +253,15 @@ export const en = {
   "kit.verb.cancel": "Cancel",
   "kit.verb.delete": "Delete",
   "kit.verb.close": "Close",
+  "kit.dn.search": "Search",
+  "kit.dn.list": "Sections",
+  "kit.dn.back": "Back to {title}",
+  "kit.dn.none": "Nothing matches “{q}”",
+  "kit.dn.discard": "Discard your change to {field}?",
+  "kit.dn.discardYes": "Discard",
+  "kit.dn.discardNo": "Keep editing",
+  "kit.dn.loading": "Loading…",
+  "kit.dn.failed": "This didn't load. Close it and try again.",
   "kit.verb.tryAgain": "Try again",
 };
 
@@ -518,6 +527,15 @@ export const es = {
   "kit.verb.cancel": "Cancelar",
   "kit.verb.delete": "Eliminar",
   "kit.verb.close": "Cerrar",
+  "kit.dn.search": "Buscar",
+  "kit.dn.list": "Secciones",
+  "kit.dn.back": "Volver a {title}",
+  "kit.dn.none": "Nada coincide con “{q}”",
+  "kit.dn.discard": "¿Descartar el cambio en {field}?",
+  "kit.dn.discardYes": "Descartar",
+  "kit.dn.discardNo": "Seguir editando",
+  "kit.dn.loading": "Cargando…",
+  "kit.dn.failed": "No se ha cargado. Ciérralo y vuelve a intentarlo.",
   "kit.verb.tryAgain": "Reintentar",
 };
 
@@ -783,6 +801,15 @@ export const ja = {
   "kit.verb.cancel": "キャンセル",
   "kit.verb.delete": "削除",
   "kit.verb.close": "閉じる",
+  "kit.dn.search": "検索",
+  "kit.dn.list": "セクション",
+  "kit.dn.back": "{title}に戻る",
+  "kit.dn.none": "「{q}」に一致するものはありません",
+  "kit.dn.discard": "{field}の変更を破棄しますか？",
+  "kit.dn.discardYes": "破棄",
+  "kit.dn.discardNo": "編集を続ける",
+  "kit.dn.loading": "読み込み中…",
+  "kit.dn.failed": "読み込めませんでした。閉じてもう一度お試しください。",
   "kit.verb.tryAgain": "再試行",
 };
 
