@@ -451,14 +451,6 @@ async function saving() {
   return saver;
 }
 
-// The kit calls onPane when a pane is swapped in, not on the first open.
-document.addEventListener("dn:open", (e) => {
-  const dlg = e.target?.closest?.("dialog.dn");
-  if (!dlg || !nav?.isOpen()) return;
-  const pane = dlg.querySelector(".dn-pane:not([hidden])");
-  const body = pane?.querySelector(".dn-pane-body");
-  if (pane && body) void wireBody(pane.dataset.pane, body);
-});
 // A kit button fires dn:action {action, row}. A row with its own act()
 // handles it (Restart, Delete…); else the shared saver does (list moves).
 document.addEventListener("dn:action", async (e) => {
@@ -515,6 +507,7 @@ function settingsNav() {
   nav = mountSettingsShell({
     kind: "settings",
     keys: ["project"],
+    fromUrl: false,
     src: (pane, c) => spec(pane, c?.project ?? null),
     onChange: async (id, value) => (await saving()).onChange(id, value),
     onPane: (pane, body) => void wireBody(pane, body),
@@ -550,17 +543,6 @@ export async function openSettings(pane, opener, o = {}) {
   }
   const want =
     paneFor(level === "den" ? paneIdOf(pane, "den") : pane, level) || "general";
-  // A fresh shell opens itself from the address; don't open it twice.
-  const u = new URL(location.href);
-  if (
-    !nav &&
-    u.searchParams.has("settings") &&
-    (u.searchParams.get("project") || null) ===
-      (level === "project" ? project : null)
-  ) {
-    settingsNav();
-    return;
-  }
   return settingsNav().open(want, {
     opener: opener ?? null,
     ctx: level === "project" ? { project } : {},
