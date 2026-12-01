@@ -584,3 +584,58 @@ dialog.pe-dlg::backdrop {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.pe-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3, 12px);
+}
+.pe-head .pe-what {
+  flex: 1;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm, 13px);
+}
+.pe-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  margin: var(--space-3, 12px) 0;
+}
+.pe-tools .pe-q {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.pe-gh {
+  margin: var(--space-3, 12px) 0 var(--space-1, 4px);
+  font-size: var(--fs-xs, 12px);
+  font-weight: 600;
+  color: var(--muted);
+}
+.pe-gh span {
+  font-weight: 400;
+}
+.pe-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pe-desc {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-xs, 12px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pe-menu {
+  display: grid;
+  gap: 2px;
+  min-width: 160px;
+}
+.pe-menu .pe-mi {
+  justify-content: flex-start;
+}
+.pe-empty {
+  color: var(--muted);
+}

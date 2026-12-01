@@ -703,35 +703,122 @@ export function openPersonaEditor(o) {
 }
 
 
+const KIT = () =>
+  Promise.all([
+    import("/kit/list-row.js"),
+    import("/kit/button.js"),
+    import("/kit/filter-bar.js"),
+    import("/kit/popover.js"),
+  ]).then(([lr, btn, fb, pop]) => ({ ...lr, ...btn, ...fb, ...pop }));
+
+function personaCss() {
+  for (const href of ["/kit/list-row.css", "/kit/button.css", "/kit/filter-bar.css", "/kit/popover.css", "/persona-ui.css"])
+    if (!document.querySelector(`link[href="${href}"]`)) {
+      const l = document.createElement("link");
+      l.rel = "stylesheet";
+      l.href = href;
+      document.head.append(l);
+    }
+}
+
 export function renderPersonasSettings(host, ctx) {
-  const f = { q: "", cat: "", src: "" };
+  const f = { q: "", cat: [], src: [] };
   let data = null;
-  const row = (p) => {
-    const mine = p.origin === "local";
+  let kit = null;
+  let bar = null;
+  const matches = (p) =>
+    (!f.cat.length || f.cat.includes(p.category)) &&
+    (!f.src.length || f.src.includes(originOf(p))) &&
+    matchPersona(p, { q: f.q }, data.categories);
+  const line = (p) => {
     const rt = personaRuntime(data, p);
-    const stale = isStale(data, rt, p.model, p.version);
-    return (
-      `<div class="prow" data-pid="${esc(p.id)}"><div class="pn">${personaNameHtml(p)} ${originBadge(p)}${stale ? ` ${newerBadge()}${mine ? ` <button type="button" class="lnk" data-x="latest">${esc(t("ver.use"))}</button>` : ""}` : ""}</div>` +
-      `<div class="pd" translate="no">${esc(p.description || "")}</div>` +
-      `<div class="pm"><span class="mono"><span translate="no">${esc(runtimeLabel(data, rt))}</span>${p.model ? ` · ${esc(p.model)} · ${esc(versionLabel(p.version))}` : ""}</span> · ${esc(t(`pm.${p.permission || "ask"}`))}</div>` +
-      `<div class="pa"><button type="button" class="den-btn sm" data-x="${mine ? "edit" : "view"}">${esc(t(mine ? "pe.editB" : "pe.view"))}</button>` +
-      `<button type="button" class="den-btn sm" data-x="dup">${esc(t("pe.dup"))}</button>` +
-      (mine
-        ? `<button type="button" class="den-btn sm" data-x="del">${esc(t("pe.del"))}</button>`
-        : "") +
-      `</div></div>`
-    );
+    return [
+      p.role || p.id,
+      [runtimeLabel(data, rt), p.model].filter(Boolean).join(" / "),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  };
+  const rowHtml = (p) => {
+    const stale = isStale(data, personaRuntime(data, p), p.model, p.version);
+    return kit.listRowHtml({
+      title: personaName(p),
+      as: "li",
+      badges: [originBadge(p), ...(stale ? [newerBadge()] : [])],
+      reason: esc(line(p)),
+      extra: p.description
+        ? `<span class="pe-desc" translate="no">${esc(p.description)}</span>`
+        : "",
+      end: `<button type="button" class="${kit.buttonClass("ghost", "sm")} pe-more" data-x="menu" aria-haspopup="menu" aria-label="${esc(t("pe.more", { n: personaName(p) }))}">⋯</button>`,
+      attrs: { "data-pid": p.id },
+    });
   };
   const drawList = () => {
-    const l = host.querySelector(".plist");
-    if (l)
-      l.innerHTML = personaListHtml(f, data.personas, data.categories, row);
+    const l = host.querySelector(".pe-list");
+    if (!l) return;
+    const xs = data.personas.filter(matches);
+    if (!xs.length) {
+      l.innerHTML = `<p class="pe-empty">${esc(t("pf.none"))}</p>`;
+      return;
+    }
+    const order = [
+      ...new Set([
+        ...(data.categories ?? []).map((c) => c.id),
+        ...xs.map((p) => p.category),
+      ]),
+    ];
+    l.innerHTML = order
+      .filter((id) => xs.some((p) => p.category === id))
+      .map((id) => {
+        const g = xs.filter((p) => p.category === id);
+        return (
+          `<h4 class="pe-gh">${esc(categoryLabel(data.categories, id))} <span>${g.length}</span></h4>` +
+          `<ul class="den-lrows pe-rows" aria-label="${esc(categoryLabel(data.categories, id))}">${g.map(rowHtml).join("")}</ul>`
+        );
+      })
+      .join("");
   };
+  const facets = () => [
+    {
+      id: "cat",
+      label: t("pf.cat"),
+      options: (data.categories ?? [])
+        .filter((c) => data.personas.some((p) => p.category === c.id))
+        .map((c) => ({
+          value: c.id,
+          label: categoryLabel(data.categories, c.id),
+          count: data.personas.filter((p) => p.category === c.id).length,
+        })),
+    },
+    {
+      id: "src",
+      label: t("pf.src"),
+      options: ORIGINS.filter((o) =>
+        data.personas.some((p) => originOf(p) === o),
+      ).map((o) => ({
+        value: o,
+        label: t(`pe.src.${o}`),
+        count: data.personas.filter((p) => originOf(p) === o).length,
+      })),
+    },
+  ];
   const draw = () => {
+    bar?.destroy();
     host.innerHTML =
-      `<div class="pe-set"><div class="fldh"><span class="helpl">${esc(t("pe.what"))}</span><span class="sp"></span><button type="button" class="den-btn sm" data-x="new">${esc(t("ag.new.newP"))}</button></div>` +
-      filterBarHtml(f, "set", data.personas, data.categories) +
-      `<div class="plist" role="group" aria-label="${esc(t("set.agents.personas"))}"></div></div>`;
+      `<div class="pe-set">` +
+      `<div class="pe-head"><p class="pe-what">${esc(t("pe.what"))}</p>` +
+      `<button type="button" class="${kit.buttonClass("primary", "sm")}" data-x="new">${esc(t("ag.new.newP"))}</button></div>` +
+      `<div class="pe-tools"><input type="search" class="pe-q" value="${esc(f.q)}" placeholder="${esc(t("pf.search"))}" aria-label="${esc(t("pf.search"))}" autocomplete="off" spellcheck="false"><div class="pe-bar"></div></div>` +
+      `<div class="pe-list" role="group" aria-label="${esc(t("set.agents.personas"))}"></div></div>`;
+    bar = kit.mountFilterBar(host.querySelector(".pe-bar"), {
+      facets: facets(),
+      selected: { cat: f.cat, src: f.src },
+      onChange: (sel) => {
+        f.cat = sel.cat ?? [];
+        f.src = sel.src ?? [];
+        drawList();
+      },
+    });
     drawList();
   };
   const load = async () => {
@@ -740,39 +827,22 @@ export function renderPersonasSettings(host, ctx) {
       return;
     }
     try {
-      data = normalizeData(await api("GET", "/api/personas"));
+      personaCss();
+      [kit, data] = await Promise.all([
+        kit ?? KIT(),
+        api("GET", "/api/personas").then(normalizeData),
+      ]);
       draw();
     } catch (e) {
       host.innerHTML = `<div class="set-note">${esc(e?.message || t("pe.loadFail"))}</div>`;
     }
   };
-  host.addEventListener("input", (e) => {
-    if (e.target.id !== "set-q") return;
-    f.q = e.target.value;
-    drawList();
-  });
-  host.addEventListener("click", async (e) => {
-    const chip = e.target.closest("[data-pf]");
-    if (chip) {
-      f[chip.dataset.pf] = chip.dataset.v;
-      for (const c of host.querySelectorAll(`[data-pf="${chip.dataset.pf}"]`))
-        c.setAttribute("aria-pressed", String(c.dataset.v === chip.dataset.v));
-      return drawList();
-    }
-    const b = e.target.closest("[data-x]");
-    if (!b) return;
-    const x = b.dataset.x;
-    const reload = async () => {
-      forgetPersonaDetails();
-      await load();
-    };
-    if (x === "clear") {
-      f.q = f.cat = f.src = "";
-      return draw();
-    }
+  const reload = async () => {
+    forgetPersonaDetails();
+    await load();
+  };
+  const run = async (x, id, b) => {
     if (x === "new") return void openPersonaEditor({ data, onSaved: reload });
-    const id = b.closest("[data-pid]")?.dataset.pid;
-    if (!id) return;
     const release = window.denShell?.holdDots
       ? window.denShell.holdDots(b)
       : () => {};
@@ -805,6 +875,43 @@ export function renderPersonasSettings(host, ctx) {
     } finally {
       void release();
     }
+  };
+  const menu = (anchor, id) => {
+    const p = data.personas.find((x) => x.id === id);
+    if (!p) return;
+    const mine = p.origin === "local";
+    const stale = isStale(data, personaRuntime(data, p), p.model, p.version);
+    const item = (x, label, danger) =>
+      `<button type="button" role="menuitem" class="${kit.buttonClass(danger ? "danger" : "ghost", "sm")} pe-mi" data-mx="${x}">${esc(label)}</button>`;
+    const pop = kit.openPopover(anchor, {
+      label: t("pe.more", { n: personaName(p) }),
+      content:
+        `<div class="pe-menu" role="menu">` +
+        item(mine ? "edit" : "view", t(mine ? "pe.editB" : "pe.view")) +
+        item("dup", t("pe.dup")) +
+        (stale && mine ? item("latest", t("ver.use")) : "") +
+        (mine ? item("del", t("pe.del"), true) : "") +
+        `</div>`,
+    });
+    pop.el.querySelector(".pe-mi")?.focus();
+    pop.el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-mx]");
+      if (!b) return;
+      pop.close();
+      void run(b.dataset.mx, id, anchor);
+    });
+  };
+  host.addEventListener("input", (e) => {
+    if (!e.target.matches?.(".pe-q")) return;
+    f.q = e.target.value;
+    drawList();
+  });
+  host.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-x]");
+    if (!b) return;
+    if (b.dataset.x === "new") return void run("new", null, b);
+    if (b.dataset.x === "menu")
+      return menu(b, b.closest("[data-pid]")?.dataset.pid);
   });
   void load();
 }

@@ -3793,6 +3793,7 @@
     "pe.dupT": "Duplicate persona",
     "pe.edit": "Edit persona",
     "pe.dup": "Duplicate",
+    "pe.more": "More for {n}",
     "pe.editB": "Edit",
     "pe.view": "View",
     "pe.save": "Save persona",
