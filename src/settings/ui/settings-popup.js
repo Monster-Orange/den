@@ -277,6 +277,17 @@ let current = { level: "den", project: null };
 // (shell-rows.js, shellRowOf). A row may carry its own `shell(ctx)`. A
 // pane with any row the kit can't hold yet is drawn as `body`, the way
 // it was, and wired in onPane; assertSettingsShell lists those panes.
+// A row's kit form: its own shell(ctx, row), or one its custom widget
+// carries (render.shell), so a widget's file owns both of its forms.
+const hook = (r, k) =>
+  typeof r?.[k] === "function"
+    ? r[k]
+    : typeof r?.control?.render?.[k] === "function"
+      ? r.control.render[k]
+      : null;
+const shellOf = (r) => hook(r, "shell");
+const actOf = (r) => hook(r, "act");
+
 let convert = null;
 function converter() {
   convert ??= import("/settings/ui/shell-rows.js")
@@ -344,8 +355,8 @@ async function paneOf(c, level, ctx, counts, conv) {
   const kit = await Promise.all(
     rows.map(async (r) =>
       withSource(
-        typeof r.shell === "function"
-          ? await Promise.resolve(r.shell(ctx, r)).catch(() => null)
+        shellOf(r)
+          ? await Promise.resolve(shellOf(r)(ctx, r)).catch(() => null)
           : conv(r, ctx),
         sourceOf(r, c.id, ctx, counts),
       ),
@@ -463,10 +474,9 @@ document.addEventListener("dn:action", async (e) => {
     .find((x) => x.id === rowId);
   let again = false;
   try {
-    again =
-      typeof r?.act === "function"
-        ? (await r.act(e.detail.action, ctx, e.target)) !== false
-        : await (await saving()).onAction(e.detail.action);
+    again = actOf(r)
+      ? (await actOf(r)(e.detail.action, ctx, e.target)) !== false
+      : await (await saving()).onAction(e.detail.action);
   } catch (err) {
     shell()?.errorToast?.(err);
   }
