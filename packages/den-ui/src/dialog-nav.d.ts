@@ -41,6 +41,21 @@ export interface DialogNavWords {
   discardNo: string;
 }
 
+export interface DialogNavContext {
+  id: string;
+  label: string;
+  href: string;
+  current?: boolean;
+}
+
+export interface DialogNavContexts {
+  /** Default: the kit's "Settings for". */
+  label?: string;
+  items: DialogNavContext[];
+  /** HTML the caller escaped: under the list ("New project"). */
+  extra?: string;
+}
+
 export interface DialogNavSpec {
   /** The dialog's id; parts follow (<id>-title, <id>-q, <id>-p-<pane>). */
   id: string;
@@ -60,6 +75,13 @@ export interface DialogNavSpec {
   foot?: string;
   /** The page's language for the kit's words (default "en"). */
   lang?: string;
+  /**
+   * "Settings for": the levels above the panes (This Den, All projects,
+   * each project). A list on wide screens, a select under 860 px. Each is
+   * a link; "dn:context" ({id, href}, cancelable) fires before it goes.
+   * Needs group-header.css.
+   */
+  contexts?: DialogNavContexts;
   /** Default: the kit's words in that language. */
   words?: Partial<DialogNavWords>;
   /** Opened at a named pane (on a phone: the pane, not the list). */
@@ -67,6 +89,9 @@ export interface DialogNavSpec {
   /** "dialog": a kit panel <dialog class="dn">. "page": a region. */
   as?: "dialog" | "page";
 }
+
+/** The "Settings for" block alone (a page's own side list). Pure. */
+export declare function contextsHtml(c: DialogNavContexts | null | undefined, lang?: string): string;
 
 /** The whole pop-up as HTML, working with no script. Pure. */
 export declare function dialogNavHtml(spec: DialogNavSpec): string;
@@ -146,3 +171,6 @@ export declare function hydrateDialogNav(
   root: HTMLElement,
   opts?: Pick<DialogNavOptions, "load" | "onMount" | "onFail">,
 ): void;
+
+/** Wires a contextsHtml block outside the pop-up: the select goes to its option's href. */
+export declare function hydrateContexts(root: Element | null): void;
