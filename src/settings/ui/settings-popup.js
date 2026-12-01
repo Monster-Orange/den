@@ -223,6 +223,7 @@ function ensureCss() {
     "/kit/dialog-nav.css",
     "/kit/group-header.css",
     "/settings/ui/settings-rows.css",
+    "/settings/ui/settings-widgets.css",
   ])
     if (!document.querySelector(`link[href="${href}"]`)) {
       const l = document.createElement("link");

@@ -420,6 +420,9 @@
     "set.workspace.gate_class.d":
       "La clase de la cola en la que esperan las ejecuciones pesadas de este proyecto. Por defecto sigue las reglas de clase de todo el Den en Este Den. La lista de clases y las franjas siguen allí.",
     "set.workspace.gate_class.default": "Por defecto (reglas de todo el Den)",
+    "set.workspace.runtimes": "Runtimes: este proyecto",
+    "set.workspace.runtimes.d":
+      "La ruta que usa cada runtime solo en este proyecto, por encima de la ruta de todo el Den en Este Den. Bórrala para volver a la ruta de todo el Den.",
     "set.workspace.colour.d":
       "El color de los agentes, pestañas, línea «Para» y chip de la barra superior de este proyecto. Automático elige uno, siempre el mismo; solo tuyo, nunca compartido ni enviado a Hub.",
     "ws.manage": "Gestionar proyectos…",

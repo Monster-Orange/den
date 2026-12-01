@@ -118,6 +118,7 @@
     ["workspace.hub_delivery_loop_extra", "workspace"],
     ["workspace.agents_max_per_project", "project-agents"],
     ["workspace.gate_class", "project-agents"],
+    ["workspace.runtimes", "project-agents"],
     ["workspace.agents_mode", "project-agents"],
     ["workspace.approvals_policy", "project-agents"],
     ["workspace.approvals_watch", "project-agents"],

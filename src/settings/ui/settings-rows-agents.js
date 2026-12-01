@@ -573,7 +573,10 @@ export const AGENT_ROWS = [
       "agent",
     ],
     scope: "user",
-    control: { type: "custom", render: renderRuntimes },
+    control: {
+      type: "custom",
+      render: (h, c) => renderRuntimes(h, c, { ws: "" }),
+    },
     read: () => null,
   },
 

@@ -105,21 +105,23 @@ export function runtimeFocusFrom(search, wss) {
   };
 }
 
-export function renderRuntimes(host, ctx) {
+export function renderRuntimes(host, ctx, only = null) {
   const wss = ctx.workspaces || [];
   const focus = runtimeFocusFrom(globalThis.location?.search, wss);
-  let ws = focus.ws;
+  let ws = only ? (only.ws ?? "") : focus.ws;
   const draw = (rows, note) => {
     host.innerHTML =
-      `<div class="rt-scope"><label for="rt-ws">${escR(L("set.ui.rt.pathsFor", "Paths for"))}</label> <select id="rt-ws" data-focus-key="rt-ws">` +
-      `<option value="">${escR(L("set.ui.rt.everyProject", "every project (user.yml)"))}</option>` +
-      wss
-        .map(
-          (w) =>
-            `<option value="${escR(w)}"${w === ws ? " selected" : ""}>${escR(w)} (workspaces.yml)</option>`,
-        )
-        .join("") +
-      `</select></div>` +
+      (only
+        ? ""
+        : `<div class="rt-scope"><label for="rt-ws">${escR(L("set.ui.rt.pathsFor", "Paths for"))}</label> <select id="rt-ws" data-focus-key="rt-ws">` +
+          `<option value="">${escR(L("set.ui.rt.everyProject", "every project (user.yml)"))}</option>` +
+          wss
+            .map(
+              (w) =>
+                `<option value="${escR(w)}"${w === ws ? " selected" : ""}>${escR(w)} (workspaces.yml)</option>`,
+            )
+            .join("") +
+          `</select></div>`) +
       (note ? `<div class="set-note">${escR(note)}</div>` : "") +
       `<div class="rt-list" role="list">${rows.map((r) => runtimeRowHtml(r, ws)).join("")}</div>`;
   };
