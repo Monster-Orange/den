@@ -429,7 +429,7 @@ async function pushDevicesShell(ctx, row) {
           title: [d.device, pushServiceName(d.service)]
             .filter(Boolean)
             .join(" \u00b7 "),
-          reason: [
+          reason: escHtml([
             d.id === mine
               ? L("set.notifications.devices.this", "(this device)")
               : "",
@@ -439,7 +439,7 @@ async function pushDevicesShell(ctx, row) {
             test ? pushOutcome(test) : "",
           ]
             .filter(Boolean)
-            .join(" \u00b7 "),
+            .join(" \u00b7 ")),
           as: "div",
           actions: [
             {
