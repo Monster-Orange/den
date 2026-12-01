@@ -568,7 +568,7 @@ export function mountSettingsShell(o) {
       e.preventDefault();
       e.stopPropagation();
       const c = JSON.parse(t.dataset.dnConfirm);
-      for (const step of c.steps ?? [c]) if (!(await askConfirm({ danger: !!c.danger, ...step }))) return;
+      for (const step of c.steps ?? [c]) if (!(await askConfirm({ danger: !!c.danger, ...step, message: step.message ?? step.body }))) return;
       delete t.dataset.dnConfirm;
       try {
         if (t.form) t.form.requestSubmit(t);

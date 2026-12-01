@@ -162,6 +162,7 @@ export interface ShellButton {
   switch?: boolean;
   checked?: boolean;
   /** Ask first (the kit's askConfirm). `steps` asks each in turn. */
+  /** Asked first. `body` is one line under the title: what happens ("Agents already using it keep their current prompt."). */
   confirm?: { title?: string; body?: string; okLabel?: string; danger?: boolean; steps?: { title?: string; body?: string; okLabel?: string }[] };
   attrs?: Record<string, string>;
 }
