@@ -3755,6 +3755,13 @@
     "ap.mcp.removeWarn":
       "Agents in {project} lose the tools of {name} at their next start or resume.",
     "ap.mcp.urlChange": "MCP {name}: {from} → {to}",
+    "crit.off": "Off: agents follow the Agent writes setting above.",
+    "crit.dflt": "{n} are on for all projects.",
+    "crit.dfltOne": "1 is on for all projects.",
+    "crit.dfltNone": "None are on for all projects.",
+    "crit.fromAll": "On for all projects",
+    "crit.setHere": "Set here",
+    "crit.w.alsoAll": "Also watched in every project: {names}.",
     "crit.w.add": "Add",
     "crit.w.none": "None yet",
     "crit.w.projects": "Projects",

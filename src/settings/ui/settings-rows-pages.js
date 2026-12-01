@@ -702,7 +702,12 @@ export const PAGE_ROWS = [
     scope: "workspace",
     control: { type: "text" },
     shell: async (ctx, row) =>
-      watchShell(ctx, row, ctx.wsSettings?.approvals_watch),
+      watchShell(
+        ctx,
+        row,
+        ctx.wsSettings?.approvals_watch,
+        ctx.data?.approvals_watch ?? [],
+      ),
     act: (action, ctx, el, value) =>
       listAct(action, ctx.wsSettings?.approvals_watch, value, (v) =>
         ctx.saveWorkspace({ approvals_watch: v || null }),
@@ -721,7 +726,12 @@ export const PAGE_ROWS = [
     scope: "workspace",
     control: { type: "text" },
     shell: (ctx, row) =>
-      criticalShell(ctx, row, ctx.wsSettings?.approvals_critical),
+      criticalShell(
+        ctx,
+        row,
+        ctx.wsSettings?.approvals_critical,
+        ctx.data?.approvals_critical ?? [],
+      ),
     act: (action, ctx, el, value) =>
       listAct(
         action,
@@ -729,6 +739,7 @@ export const PAGE_ROWS = [
         value,
         (v) => ctx.saveWorkspace({ approvals_critical: v || null }),
         isWriteKind,
+        ctx.data?.approvals_critical,
       ),
     read: (ctx) => (ctx.wsSettings?.approvals_critical ?? []).join(", "),
     write: (v, ctx) =>

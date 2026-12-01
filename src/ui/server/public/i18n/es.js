@@ -2955,6 +2955,13 @@
     "ap.mcp.removeWarn":
       "Los agentes de {project} pierden las herramientas de {name} en su próximo inicio o reanudación.",
     "ap.mcp.urlChange": "MCP {name}: de {from} a {to}",
+    "crit.off": "Desactivado: los agentes siguen el ajuste de escrituras de agentes de arriba.",
+    "crit.dflt": "{n} están activados para todos los proyectos.",
+    "crit.dfltOne": "1 está activado para todos los proyectos.",
+    "crit.dfltNone": "Ninguno está activado para todos los proyectos.",
+    "crit.fromAll": "Activado para todos los proyectos",
+    "crit.setHere": "Elegido aquí",
+    "crit.w.alsoAll": "También vigilados en todos los proyectos: {names}.",
     "crit.w.add": "Añadir",
     "crit.w.none": "Ninguno todavía",
     "crit.w.projects": "Proyectos",

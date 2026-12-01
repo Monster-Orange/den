@@ -51,27 +51,52 @@ const helpOf = (row) => {
   return h.endsWith(".") ? h : `${h}.`;
 };
 
-export function criticalShell(ctx, row, list) {
+export function criticalShell(ctx, row, list, base = null) {
   const t = (k, v) => ctx.shell.t(k, v);
+  const own = Array.isArray(list) ? list : [];
+  const all = new Set(Array.isArray(base) ? base : []);
+  const lines = [helpOf(row), t("crit.off")];
+  if (base)
+    lines.push(
+      all.size === 0
+        ? t("crit.dfltNone")
+        : all.size === 1
+          ? t("crit.dfltOne")
+          : t("crit.dflt", { n: all.size }),
+    );
   return {
     kind: "toggles",
     id: `${row.id}|set`,
     label: row.label,
-    help: helpOf(row),
-    value: Array.isArray(list) ? list : [],
+    help: lines.join(" "),
+    value: [...new Set([...own, ...all])],
     groups: WRITE_GROUPS.map((g) => ({
       label: t(`crit.g.${g}`),
       items: WRITE_KINDS.filter(([grp]) => grp === g).map(([, kind]) => ({
         value: kind,
         label: t(`crit.k.${kind}`),
+        ...(all.has(kind)
+          ? { help: t("crit.fromAll") }
+          : base && own.includes(kind)
+            ? { help: t("crit.setHere") }
+            : {}),
       })),
     })),
   };
 }
 
-export async function listAct(action, list, value, save, known = null) {
+export async function listAct(
+  action,
+  list,
+  value,
+  save,
+  known = null,
+  base = null,
+) {
   if (String(action).split("|")[1] !== "set" || !Array.isArray(value))
     return false;
+  const inherited = new Set(Array.isArray(base) ? base : []);
+  value = value.filter((v) => !inherited.has(v));
   const keep = known
     ? (Array.isArray(list) ? list : []).filter((k) => !known(k))
     : [];
