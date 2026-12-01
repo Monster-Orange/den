@@ -1360,6 +1360,13 @@ export function agentsDraftHoldMaxMinutes(
 
 export const SUBAGENTS_PER_AGENT_SLOT = 2;
 
+const AGENT_MINUTE_KEYS = [
+  ["restart_wait_minutes", "restartWaitMs", false],
+  ["rotation_wait_minutes", "rotationWaitMs", false],
+  ["unasked_exit_window_minutes", "unaskedExitWindowMs", true],
+  ["lock_wait_minutes", "lockWaitMs", false],
+] as const;
+
 export const TOKEN_PEER_WAIT_MS_DEFAULT = 30_000;
 
 export const AGENTS_RESERVED_KEYS = [
@@ -2002,29 +2009,18 @@ function parseAgentsConfig(config: DenConfig): ResolvedAgentsConfig {
       );
     out.turnReadMaxBytes = Math.round(turnMb * 1024 * 1024);
   }
-  const rw = raw.restart_wait_minutes;
-  if (rw !== undefined && rw !== null) {
-    if (typeof rw !== "number" || !Number.isFinite(rw) || rw <= 0)
+  for (const [key, field, zeroOk] of AGENT_MINUTE_KEYS) {
+    const v = (raw as Record<string, unknown>)[key];
+    if (v === undefined || v === null) continue;
+    if (
+      typeof v !== "number" ||
+      !Number.isFinite(v) ||
+      (zeroOk ? v < 0 : v <= 0)
+    )
       throw new Error(
-        `agents.restart_wait_minutes: minutes, above 0 (got ${JSON.stringify(rw)})`,
+        `agents.${key}: minutes, ${zeroOk ? "0 or more" : "above 0"} (got ${JSON.stringify(v)})`,
       );
-    out.restartWaitMs = Math.round(rw * 60_000);
-  }
-  const tw = raw.rotation_wait_minutes;
-  if (tw !== undefined && tw !== null) {
-    if (typeof tw !== "number" || !Number.isFinite(tw) || tw <= 0)
-      throw new Error(
-        `agents.rotation_wait_minutes: minutes, above 0 (got ${JSON.stringify(tw)})`,
-      );
-    out.rotationWaitMs = Math.round(tw * 60_000);
-  }
-  const uw = raw.unasked_exit_window_minutes;
-  if (uw !== undefined && uw !== null) {
-    if (typeof uw !== "number" || !Number.isFinite(uw) || uw < 0)
-      throw new Error(
-        `agents.unasked_exit_window_minutes: minutes, 0 or more (got ${JSON.stringify(uw)})`,
-      );
-    out.unaskedExitWindowMs = Math.round(uw * 60_000);
+    out[field] = Math.round(v * 60_000);
   }
   const dh = (raw as { draft_hold_max_minutes?: unknown })
     .draft_hold_max_minutes;
@@ -2040,14 +2036,6 @@ function parseAgentsConfig(config: DenConfig): ResolvedAgentsConfig {
         `agents.draft_hold_max_minutes: minutes, ${DRAFT_HOLD_MAX_MINUTES.min} to ${DRAFT_HOLD_MAX_MINUTES.max} (got ${JSON.stringify(dh)})`,
       );
     out.draftHoldMaxMs = Math.round(dh * 60_000);
-  }
-  const lw = raw.lock_wait_minutes;
-  if (lw !== undefined && lw !== null) {
-    if (typeof lw !== "number" || !Number.isFinite(lw) || lw <= 0)
-      throw new Error(
-        `agents.lock_wait_minutes: minutes, above 0 (got ${JSON.stringify(lw)})`,
-      );
-    out.lockWaitMs = Math.round(lw * 60_000);
   }
   const exitedMin = raw.exited_shell_minutes;
   if (exitedMin !== undefined && exitedMin !== null) {
