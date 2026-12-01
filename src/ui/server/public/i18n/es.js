@@ -3005,7 +3005,7 @@
     "pe.dupT": "Duplicar persona",
     "pe.edit": "Editar persona",
     "pe.dup": "Duplicar",
-    "pe.more": "Más para {n}",
+    "pe.more": "Acciones para {n}",
     "pe.editB": "Editar",
     "pe.view": "Ver",
     "pe.save": "Guardar persona",

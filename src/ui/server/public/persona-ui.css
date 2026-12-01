@@ -608,12 +608,16 @@ dialog.pe-dlg::backdrop {
 }
 .pe-gh {
   margin: var(--space-3, 12px) 0 var(--space-1, 4px);
-  font-size: var(--fs-xs, 12px);
-  font-weight: 600;
-  color: var(--muted);
 }
-.pe-gh span {
+.pe-gh .pe-n {
   font-weight: 400;
+}
+:where(.set, .acct-rows) .row:has(> .ctl .pe-set) {
+  flex-direction: column;
+  align-items: stretch;
+}
+:where(.set, .acct-rows) .row:has(> .ctl .pe-set) > .l {
+  width: auto;
 }
 .pe-rows {
   margin: 0;

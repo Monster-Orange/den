@@ -749,7 +749,7 @@ export function renderPersonasSettings(host, ctx) {
       extra: p.description
         ? `<span class="pe-desc" translate="no">${esc(p.description)}</span>`
         : "",
-      end: `<button type="button" class="${kit.buttonClass("ghost", "sm")} pe-more" data-x="menu" aria-haspopup="menu" aria-label="${esc(t("pe.more", { n: personaName(p) }))}">⋯</button>`,
+      end: `<span class="dn-k-ra"><button type="button" class="${kit.buttonClass("ghost", "sm")} pe-more" data-x="menu" aria-haspopup="menu" aria-label="${esc(t("pe.more", { n: personaName(p) }))}">⋯</button></span>`,
       attrs: { "data-pid": p.id },
     });
   };
@@ -772,7 +772,7 @@ export function renderPersonasSettings(host, ctx) {
       .map((id) => {
         const g = xs.filter((p) => p.category === id);
         return (
-          `<h4 class="pe-gh">${esc(categoryLabel(data.categories, id))} <span>${g.length}</span></h4>` +
+          `<div class="dn-k-fg pe-gh"><h4 class="dn-k-fg-l">${esc(categoryLabel(data.categories, id))} <span class="pe-n">· ${g.length}</span></h4></div>` +
           `<ul class="den-lrows pe-rows" aria-label="${esc(categoryLabel(data.categories, id))}">${g.map(rowHtml).join("")}</ul>`
         );
       })
