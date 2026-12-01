@@ -109,6 +109,8 @@ const actionAttrs = (a) =>
 function actionsHtml(list, lang) {
   return (list ?? [])
     .map((a) => {
+      if (a.switch)
+        return `<label class="dn-k-rsw"><input type="checkbox" role="switch" class="den-switch-input" data-den-switch data-dn-rsw="${esc(a.action ?? "")}" aria-label="${esc(a.label)}"${a.checked ? " checked" : ""}${a.disabled ? " disabled" : ""}></label>`;
       const variant = a.danger ? "danger" : a.primary ? "primary" : "secondary";
       const off = a.disabled ? " disabled" : "";
       if (a.href)
@@ -405,7 +407,7 @@ export function mountSettingsShell(o) {
       say("saved");
     } catch (err) {
       say("");
-      if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"]')) el.checked = !el.checked;
+      if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"], .den-lrow')) el.checked = !el.checked;
       const lang = row.querySelector(".dn-k-state")?.dataset.lang || document.documentElement.lang || "en";
       const p = document.createElement("p");
       p.className = "dn-k-err dn-k-err-save";
@@ -416,7 +418,7 @@ export function mountSettingsShell(o) {
       p.querySelector(".dn-k-retry").addEventListener("click", () => {
         p.remove();
         if (retry) return void retry();
-        if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"]')) {
+        if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"], .den-lrow')) {
           el.checked = !el.checked;
           el.dispatchEvent(new Event("change", { bubbles: true }));
         } else void save(row, id, value, el).catch(() => {});
@@ -447,6 +449,12 @@ export function mountSettingsShell(o) {
   const onChangeEv = (e) => {
     const t = e.target;
     if (!o.onChange || !t.closest?.(sel) || t.form || !t.matches("input, select, textarea")) return;
+    if (t.matches("[data-dn-rsw]")) {
+      const lrow = t.closest(".den-lrow");
+      if (!lrow.querySelector(":scope > .dn-k-state")) lrow.insertAdjacentHTML("beforeend", `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(t.closest("[data-dn-row]")?.querySelector(".dn-k-state")?.dataset.lang ?? (document.documentElement.lang || "en"))}"></span>`);
+      void save(lrow, t.dataset.dnRsw, t.checked, t).catch(() => {});
+      return;
+    }
     const row = t.closest('[data-dn-row="picker"], [data-dn-row="pickers"], [data-dn-row="text"], [data-dn-row="toggles"], .dn-k-instant');
     if (row?.dataset.dnRow === "toggles") {
       const counts = () => {
