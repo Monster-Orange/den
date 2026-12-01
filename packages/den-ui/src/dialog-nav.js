@@ -84,9 +84,9 @@ export function dialogNavHtml(o) {
     .join("");
   const grid =
     `<div class="dn-grid"><div class="dn-side">` +
-    contextsHtml(o.contexts, lang) +
     `<div class="dn-search" role="search"><label class="sr" for="${esc(o.id)}-q">${esc(w.search)}</label>` +
     `<input type="search" id="${esc(o.id)}-q" class="dn-q" placeholder="${esc(w.search)}" autocomplete="off" aria-keyshortcuts="/"></div>` +
+    contextsHtml(o.contexts, lang) +
     `<nav class="dn-list" aria-label="${esc(w.list)}">${rows}</nav>` +
     (o.foot ? `<div class="dn-foot">${o.foot}</div>` : "") +
     `</div><div class="dn-panes">` +

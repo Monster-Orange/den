@@ -125,7 +125,8 @@ describe("den-ui dialog-nav: Settings for (contexts)", () => {
     expect(contextsHtml({ items }, "es")).toContain('<span class="sr">Ajustes de</span>');
     expect(contextsHtml({ items: [] })).toBe("");
     const h = dialogNavHtml({ ...spec(), contexts: { items, add: { label: "New project", href: "/new?a=1&b=2" } } });
-    expect(h.indexOf('class="dn-ctx"')).toBeLessThan(h.indexOf('class="dn-search"'));
+    expect(h.indexOf('class="dn-search"')).toBeLessThan(h.indexOf('class="dn-ctx"'));
+    expect(h.indexOf('class="dn-ctx"')).toBeLessThan(h.indexOf('class="dn-list"'));
     expect(h).toMatch(/<div class="dn-ctx-extra"><a class="den-btn ghost sm" href="\/new\?a=1&amp;b=2"[^>]*data-context-add[^>]*>\+ New project<\/a><\/div>/);
   });
   it("switches long sets (over 8) to the select, and escapes the caption", () => {
