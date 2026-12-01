@@ -39,6 +39,7 @@ export function watchGroups(ctx, choices) {
   return GROUPS.map(([kind, key]) => ({
     id: kind,
     label: t(key),
+    tag: t(`crit.w.tag.${kind}`),
     items: (choices[kind] ?? []).map((x) => ({
       value: `${kind}:${x.id}`,
       label: x.name,
