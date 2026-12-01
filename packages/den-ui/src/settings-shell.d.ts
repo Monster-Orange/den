@@ -329,6 +329,18 @@ export interface SettingsShell extends DialogNav {
 export declare function mountSettingsShell(o: SettingsShellOptions): SettingsShell;
 
 /**
+ * Changes one field of a kit form in place, in the browser: a picker's
+ * `options` (the value is kept when it is still an option), a field's
+ * `value` (counters follow), or its `error` ("" clears it). Focus and the
+ * other fields are left alone. False when `root` has no field `id`.
+ */
+export declare function updateField(
+  root: ParentNode,
+  id: string,
+  patch: { options?: ShellPickerRow["options"]; value?: string; error?: string },
+): boolean;
+
+/**
  * The contract both products run on their own data (jest + jsdom or a
  * browser): the root is the kit's shell, every row is a kit row kind, and
  * no product nav, list, header or ✕ is inside. Returns the panes that still

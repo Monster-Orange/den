@@ -420,6 +420,55 @@ async function swapInto(body, html, paneId) {
   }
 }
 
+export function updateField(root, id, patch = {}) {
+  const box = root?.querySelector?.(`[data-entry="${CSS.escape(id)}"]`);
+  if (!box) return false;
+  const radios = box.querySelector(".dn-k-opts");
+  const select = box.querySelector(`select#${CSS.escape(id)}-i`);
+  if (patch.options && (radios || select)) {
+    const first = box.querySelector("input[type=radio], select");
+    const cur = patch.value ?? (select ? select.value : box.querySelector("input[type=radio]:checked")?.value);
+    const html = inputHtml({
+      kind: "picker",
+      id,
+      name: first.name,
+      style: select ? "select" : radios.classList.contains("dn-k-seg") ? "seg" : "radio",
+      options: patch.options,
+      value: patch.options.some((o) => o.value === cur) ? cur : undefined,
+      required: select?.required,
+      readOnly: [...box.querySelectorAll("input[type=radio], select")].every((i) => i.disabled),
+    });
+    const old = radios ?? select;
+    if (old.nextElementSibling?.matches(".dn-k-seg-sel")) old.nextElementSibling.remove();
+    old.insertAdjacentHTML("afterend", html);
+    old.remove();
+    window.dispatchEvent(new Event("resize"));
+  } else if (patch.value !== undefined) {
+    const v = String(patch.value);
+    const field = box.querySelector(`#${CSS.escape(id)}-i`);
+    if (field && field.matches("input:not([type=radio]), textarea, select")) {
+      field.value = v;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    } else for (const r of box.querySelectorAll("input[type=radio]")) r.checked = r.value === v;
+    const folded = radios?.nextElementSibling?.matches(".dn-k-seg-sel") ? radios.nextElementSibling : null;
+    if (folded) folded.value = v;
+  }
+  if (patch.error !== undefined) {
+    box.querySelector(`#${CSS.escape(errId(id))}`)?.remove();
+    const ctl = box.querySelector(`#${CSS.escape(id)}-i`) ?? box.querySelector(".dn-k-opts");
+    const ids = (ctl?.getAttribute("aria-describedby") ?? "").split(" ").filter((x) => x && x !== errId(id));
+    if (patch.error) {
+      box.insertAdjacentHTML("beforeend", errHtml(id, patch.error));
+      ids.unshift(errId(id));
+    }
+    ctl?.toggleAttribute("aria-invalid", !!patch.error);
+    if (patch.error) ctl?.setAttribute("aria-invalid", "true");
+    if (ids.length) ctl?.setAttribute("aria-describedby", ids.join(" "));
+    else ctl?.removeAttribute("aria-describedby");
+  }
+  return true;
+}
+
 export function mountSettingsShell(o) {
   const kind = o.kind;
   const sel = `#${shellId(kind)}`;
