@@ -234,7 +234,14 @@ export async function askForHandoff(
   ws?: string,
   send: typeof sendFirstInstruction = sendFirstInstruction,
   o: { relaunch?: boolean; now?: boolean } = {},
-): Promise<AgentRecord & { resumed?: boolean; queued?: true; already?: true }> {
+): Promise<
+  AgentRecord & {
+    resumed?: boolean;
+    queued?: true;
+    already?: true;
+    relaunchAdded?: true;
+  }
+> {
   const rec = agentRecord(d, id, ws);
   const s = sessionOf(await hostSessions(d), rec);
   if (!s || s.exited) {
@@ -249,8 +256,13 @@ export async function askForHandoff(
     return { ...r.rec, resumed: true };
   }
   if (!o.now && (await agentTurnBusy(d, rec)) === true) {
-    const { already } = queueHandoff(d, rec, o.relaunch === true);
-    return { ...rec, queued: true, ...(already ? { already: true } : {}) };
+    const q = queueHandoff(d, rec, o.relaunch === true);
+    return {
+      ...rec,
+      queued: true,
+      ...(q.already ? { already: true } : {}),
+      ...(q.relaunchAdded ? { relaunchAdded: true } : {}),
+    };
   }
   const rot = rotationOf(d, rec);
   const files = agentFilesDir(d.stateDir(), rec.id);

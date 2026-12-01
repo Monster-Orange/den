@@ -3196,7 +3196,7 @@
     "bell.m.noHub": "{n} agentes empezaron sin Hub",
     "bell.m.restartFailed": "{name} no volvió tras un reinicio: {why}",
     "bell.m.turnWaitExpired":
-      "{name}: caducó lo que estaba en cola ({what}): Den no vio terminar su turno en {minutes} min. Pídelo de nuevo, o hazlo ahora para interrumpirlo.",
+      "{name}: caducó la petición en cola: Den no vio terminar su turno en {minutes} min. Pídelo de nuevo, o hazlo ahora para interrumpirlo.",
     "bell.m.unaskedExit":
       "{name} terminó sin que Den lo pidiera (salida {code}): {why}",
     "bell.m.trust": "{name}: En espera: ¿confiar en esta carpeta?",

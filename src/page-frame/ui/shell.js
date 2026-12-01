@@ -3980,7 +3980,7 @@
     "bell.m.unaskedExit":
       "{name} ended without Den asking (exit {code}): {why}",
     "bell.m.turnWaitExpired":
-      "{name}'s queued {what} expired: Den didn't see its turn end within {minutes} min. Ask again, or do it now to interrupt it.",
+      "{name}'s queued request expired: Den didn't see its turn end within {minutes} min. Ask again, or do it now to interrupt it.",
     "bell.m.trust": "{name}: Waiting: trust this folder?",
     "bell.m.trustDeclined":
       "{name}: Didn't start: this folder isn't trusted. Resume and choose Yes.",
