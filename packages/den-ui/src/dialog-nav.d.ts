@@ -1,0 +1,148 @@
+/**
+ * The kit's Account / Settings pop-up: a side list of panes, a search box
+ * and one section per pane, in a kit panel dialog (or as a page). The
+ * same as Den Hub's dialogNav in look and behaviour.
+ */
+export interface DialogNavPane {
+  id: string;
+  title: string;
+  /** The inside of a 24x24 <svg> (paths), the caller's own markup. */
+  icon?: string;
+  /** A caption over this row when it differs from the row before. */
+  group?: string;
+  /** HTML the caller escaped: a line under the pane's heading. */
+  desc?: string;
+  /** Extra words the search box matches for this pane. */
+  terms?: string;
+  /** HTML the caller escaped: the pane's content. */
+  body?: string;
+  /**
+   * Rows the search box finds before the pane is drawn; a hit opens the
+   * pane and flashes its [data-entry="<id>"] (waits up to 2 s for load()).
+   */
+  entries?: { id: string; label: string }[];
+  /** A URL whose HTML replaces the body when the pane first shows. */
+  lazy?: string;
+}
+
+export interface DialogNavWords {
+  /** The search box's label and placeholder. */
+  search: string;
+  /** The side list's name. */
+  list: string;
+  close: string;
+  /** The phone back link's label; {title} is the dialog's title. */
+  back: string;
+  /** No match; {q} is what was typed. */
+  none: string;
+  /** Asked before closing over an edited field; {field} is its label. */
+  discard: string;
+  discardYes: string;
+  discardNo: string;
+}
+
+export interface DialogNavSpec {
+  /** The dialog's id; parts follow (<id>-title, <id>-q, <id>-p-<pane>). */
+  id: string;
+  title: string;
+  /** The URL query key that names the pane (?account=profile). */
+  param: string;
+  panes: DialogNavPane[];
+  /** The pane shown first (default: the first). */
+  current?: string;
+  /** The page URL the pane links add ?<param>=<pane> to. */
+  base: string;
+  /** Close's link when there is no script. */
+  closeHref: string;
+  /** HTML the caller escaped: a status line over the panes. */
+  notice?: string;
+  /** HTML the caller escaped: under the side list (sign out). */
+  foot?: string;
+  /** The page's language for the kit's words (default "en"). */
+  lang?: string;
+  /** Default: the kit's words in that language. */
+  words?: Partial<DialogNavWords>;
+  /** Opened at a named pane (on a phone: the pane, not the list). */
+  named?: boolean;
+  /** "dialog": a kit panel <dialog class="dn">. "page": a region. */
+  as?: "dialog" | "page";
+}
+
+/** The whole pop-up as HTML, working with no script. Pure. */
+export declare function dialogNavHtml(spec: DialogNavSpec): string;
+
+export interface DialogNavOptions {
+  /** The URL query key, the same as the spec's param. */
+  param: string;
+  /**
+   * Where the dialog comes from: a URL that answers with HTML holding
+   * <dialog class="dn">, or a function that returns that HTML or element.
+   */
+  src: string | ((pane: string | null) => string | HTMLDialogElement | Promise<string | HTMLDialogElement>);
+  /**
+   * Clicks on these open it. Default: a[data-dn-open], a#den-ident,
+   * #den-ident a, a[data-den-account], a[data-nav="<param>"].
+   */
+  openers?: string;
+  /** Opens at load when the URL carries ?<param>= (default true). */
+  fromUrl?: boolean;
+  /**
+   * Draws a pane in the browser: called the first time a pane shows
+   * whose body is empty or marked data-dn-load, and again on refresh().
+   * The body has aria-busy until the promise settles.
+   */
+  load?: (pane: string, body: HTMLElement) => void | Promise<void>;
+  /** The script's own words (loading, failed); default the kit's. */
+  words?: { loading?: string; failed?: string; title?: string; close?: string };
+  /** Called each time a dialog or a lazy pane is put on the page. */
+  onMount?: (root: HTMLElement) => void;
+  /** Called when src or a lazy pane fails (default: a console line). */
+  onFail?: (url: string, why: string) => void;
+}
+
+export interface DialogNavOpenOptions {
+  /** Focus goes back here on close. */
+  opener?: Element | null;
+  /** Push a history entry so Back closes it (default true). */
+  push?: boolean;
+  /** Scroll to and flash this [data-entry] inside the pane. */
+  entry?: string;
+}
+
+export interface DialogNav {
+  open(pane?: string | null, opts?: DialogNavOpenOptions): Promise<void>;
+  /** Asks first when a field was edited, unless force. */
+  close(opts?: { force?: boolean }): void;
+  /** Shows a pane in the open dialog. */
+  show(pane: string, entry?: string): void;
+  /** Runs load() for the pane again (default: the current one). */
+  refresh(pane?: string): Promise<void>;
+  /** Replaces a pane's search entries (they change with live data). */
+  entries(pane: string, list: { id: string; label: string }[]): void;
+  /**
+   * The open <dialog>, else null. It is a modal in the top layer: a
+   * product's own pop-ups (a Radix portal) mount inside it, or use the
+   * kit's dialogs, which stack over it.
+   */
+  dialog(): HTMLDialogElement | null;
+  isOpen(): boolean;
+  /** The open dialog's pane, else null. */
+  current(): string | null;
+  /** Takes off the listeners; closes it if open. */
+  destroy(): void;
+}
+
+/**
+ * The browser half: opens on clicks of the openers, as a modal, with the
+ * pane in the URL; Esc, a backdrop click, Close and Back close it. Search,
+ * arrow keys, lazy panes, data-dn-auto forms and the discard question.
+ * Events on the <dialog>, bubbling: "dn:open", "dn:pane" ({pane}),
+ * "dn:close".
+ */
+export declare function mountDialogNav(opts: DialogNavOptions): DialogNav;
+
+/** Wires a page-form (as: "page") pop-up in place. */
+export declare function hydrateDialogNav(
+  root: HTMLElement,
+  opts?: Pick<DialogNavOptions, "load" | "onMount" | "onFail">,
+): void;

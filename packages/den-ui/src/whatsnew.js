@@ -64,7 +64,7 @@ function makeFrame() {
     ids: { h: "cl-title", body: "cl-body" },
     title: t("kit.whatsnew.title"),
     closeLabel: close,
-    closeAttrs: { id: "cl-close-btn", title: close, "aria-label": close },
+    closeAttrs: { id: "cl-close-btn" },
     report: report || "",
     attrs: report ? null : { "data-dk-report": true },
     actions: [

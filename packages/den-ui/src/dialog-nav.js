@@ -1,0 +1,575 @@
+import { askConfirm, dialogHtml, mountDialog } from "./dialog.js";
+import { esc, kitT } from "./strings.js";
+
+const WORD_KEYS = ["search", "list", "back", "none", "discard", "discardYes", "discardNo"];
+
+function wordsOf(lang, given) {
+  const w = { close: kitT(lang, "kit.verb.close") };
+  for (const k of WORD_KEYS) w[k] = kitT(lang, `kit.dn.${k}`);
+  return { ...w, ...(given || {}) };
+}
+
+const attrs = (o) =>
+  Object.entries(o)
+    .map(([k, v]) => (v === true ? ` ${k}` : ` ${k}="${esc(v)}"`))
+    .join("");
+
+const hrefOf = (base, param, id) =>
+  `${base}${base.includes("?") ? "&" : "?"}${param}=${encodeURIComponent(id)}`;
+
+export function dialogNavHtml(o) {
+  const lang = o.lang || "en";
+  const w = wordsOf(lang, o.words);
+  const panes = o.panes || [];
+  const cur = panes.some((p) => p.id === o.current) ? o.current : (panes[0]?.id ?? "");
+  const titleId = `${o.id}-title`;
+  let group;
+  const rows = panes
+    .map((p) => {
+      const cap = p.group && p.group !== group ? `<p class="dn-cap" aria-hidden="true">${esc(p.group)}</p>` : "";
+      group = p.group;
+      const icon = p.icon ? `<svg class="dn-ic" viewBox="0 0 24 24" aria-hidden="true">${p.icon}</svg>` : "";
+      return `${cap}<a class="dn-row" href="${esc(hrefOf(o.base, o.param, p.id))}" data-pane="${esc(p.id)}"${p.id === cur ? ' aria-current="true"' : ""}>${icon}<span class="dn-row-t">${esc(p.title)}</span></a>`;
+    })
+    .join("");
+  const back = esc(String(w.back).replace("{title}", o.title));
+  const sections = panes
+    .map((p) => {
+      const body = p.body ?? "";
+      const load = p.lazy
+        ? ` data-dn-lazy="${esc(p.lazy)}"`
+        : body.trim() === ""
+          ? " data-dn-load"
+          : "";
+      return (
+        `<section class="dn-pane" id="${esc(`${o.id}-p-${p.id}`)}" data-pane="${esc(p.id)}" data-terms="${esc((p.terms ?? "").toLowerCase())}"${p.entries?.length ? ` data-dn-entries="${esc(JSON.stringify(p.entries))}"` : ""} aria-labelledby="${esc(`${o.id}-h-${p.id}`)}"${p.id === cur ? "" : " hidden"}>` +
+        `<div class="dn-pane-head"><a class="dn-back" href="${esc(o.base)}" data-dn-back aria-label="${back}">←</a>` +
+        `<h3 class="dn-pane-title" id="${esc(`${o.id}-h-${p.id}`)}">${esc(p.title)}</h3></div>` +
+        (p.desc ? `<p class="dn-desc">${p.desc}</p>` : "") +
+        `<div class="dn-pane-body"${load}>${body}</div></section>`
+      );
+    })
+    .join("");
+  const grid =
+    `<div class="dn-grid"><div class="dn-side">` +
+    `<div class="dn-search" role="search"><label class="sr" for="${esc(o.id)}-q">${esc(w.search)}</label>` +
+    `<input type="search" id="${esc(o.id)}-q" class="dn-q" placeholder="${esc(w.search)}" autocomplete="off" aria-keyshortcuts="/"></div>` +
+    `<nav class="dn-list" aria-label="${esc(w.list)}">${rows}</nav>` +
+    (o.foot ? `<div class="dn-foot">${o.foot}</div>` : "") +
+    `</div><div class="dn-panes">` +
+    (o.notice ? `<p class="notice dn-notice" role="status">${o.notice}</p>` : "") +
+    sections +
+    `<p class="dn-none muted" data-dn-none hidden>${esc(w.none)}</p>` +
+    `</div></div>`;
+  const cls = o.named ? " dn-at-pane" : "";
+  const data = {
+    "data-dn": true,
+    "data-dn-param": o.param,
+    "data-dn-current": cur,
+    "data-dn-discard": w.discard,
+    "data-dn-yes": w.discardYes,
+    "data-dn-no": w.discardNo,
+  };
+  if (o.as === "dialog")
+    return dialogHtml({
+      kind: "panel",
+      id: o.id,
+      className: `dn${cls}`,
+      title: o.title,
+      closeLabel: w.close,
+      ids: { h: titleId },
+      attrs: data,
+      body: grid,
+    });
+  return (
+    `<div class="dn dn-page${cls}" id="${esc(o.id)}" role="region" aria-labelledby="${esc(titleId)}"${attrs(data)}>` +
+    `<div class="dk-hd dn-hd"><h2 class="dn-title" id="${esc(titleId)}" tabindex="-1">${esc(o.title)}</h2>` +
+    `<span class="dk-acts dn-acts"><a class="den-btn dk-btn dk-x" href="${esc(o.closeHref)}" data-dn-close>${esc(w.close)}</a></span></div>` +
+    grid +
+    `</div>`
+  );
+}
+
+const lower = (s) => (s || "").toLocaleLowerCase();
+const bold = (text, q) => {
+  const i = lower(text).indexOf(q);
+  return i < 0
+    ? esc(text)
+    : `${esc(text.slice(0, i))}<b>${esc(text.slice(i, i + q.length))}</b>${esc(text.slice(i + q.length))}`;
+};
+const phone = () => window.matchMedia("(max-width: 600px)").matches;
+const fire = (root, name, detail) =>
+  root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
+const paneEl = (root, pane) => root.querySelector(`.dn-pane[data-pane="${CSS.escape(pane)}"]`);
+
+function search(root, raw) {
+  const q = lower(raw.trim());
+  const list = root.querySelector(".dn-list");
+  const none = root.querySelector("[data-dn-none]");
+  if (!list) return;
+  for (const h of list.querySelectorAll(".dn-hit, .dn-empty")) h.remove();
+  let any = false;
+  for (const r of list.querySelectorAll(".dn-row")) {
+    const pane = paneEl(root, r.dataset.pane);
+    const label = r.querySelector(".dn-row-t") ?? r;
+    const title = r.dataset.title ?? (r.dataset.title = label.textContent);
+    if (!q) {
+      r.hidden = false;
+      label.textContent = title;
+      continue;
+    }
+    const listed = entriesOf(pane);
+    const seen = new Set(listed.map((e) => e.id));
+    const hits = [
+      ...listed.filter((e) => lower(e.label).includes(q)),
+      ...[...(pane?.querySelectorAll("[data-entry]") ?? [])]
+        .filter((e) => !seen.has(e.dataset.entry) && lower(`${e.dataset.entry} ${e.textContent}`).includes(q))
+        .map((e) => ({ id: e.dataset.entry, label: e.querySelector("h2, h3, h4, legend, label")?.textContent?.trim() || e.dataset.entry })),
+    ].slice(0, 6);
+    const self = lower(title).includes(q) || lower(pane?.dataset.terms).includes(q);
+    r.hidden = !self && !hits.length;
+    label.innerHTML = bold(title, q);
+    any ||= !r.hidden;
+    let after = r;
+    for (const e of hits) {
+      const a = document.createElement("a");
+      a.className = "dn-hit";
+      a.href = r.getAttribute("href");
+      a.dataset.pane = r.dataset.pane;
+      a.dataset.entry = e.id;
+      a.innerHTML = bold(e.label, q);
+      after.after(a);
+      after = a;
+    }
+  }
+  for (const c of list.querySelectorAll(".dn-cap")) c.hidden = Boolean(q);
+  if (none) {
+    none.hidden = !q || any;
+    none.textContent = (none.dataset.tpl ?? (none.dataset.tpl = none.textContent)).replace("{q}", raw.trim());
+    if (q && !any) {
+      const p = document.createElement("p");
+      p.className = "dn-empty";
+      p.textContent = none.textContent;
+      list.append(p);
+    }
+  }
+}
+
+function entriesOf(pane) {
+  try {
+    const v = JSON.parse(pane?.dataset.dnEntries || "[]");
+    return Array.isArray(v) ? v.filter((e) => e && typeof e.id === "string").map((e) => ({ id: e.id, label: String(e.label ?? e.id) })) : [];
+  } catch {
+    return [];
+  }
+}
+
+function flash(root, pane, entry, tries = 0) {
+  const at = paneEl(root, pane)?.querySelector(`[data-entry="${CSS.escape(entry)}"]`);
+  if (!at && tries < 40) return void setTimeout(() => flash(root, pane, entry, tries + 1), 50);
+  const el = at;
+  if (!el) return;
+  el.scrollIntoView({ block: "center" });
+  el.classList.remove("dn-flash");
+  void el.offsetWidth;
+  el.classList.add("dn-flash");
+  el.addEventListener("animationend", () => el.classList.remove("dn-flash"), { once: true });
+  el.querySelector("input, select, textarea, button")?.focus({ preventScroll: true });
+}
+
+function toList(root) {
+  root.classList.remove("dn-at-pane");
+  root.querySelector(`.dn-row[data-pane="${CSS.escape(root.dataset.dnCurrent)}"]`)?.focus();
+}
+
+function wireCommon(root, h) {
+  const q = root.querySelector(".dn-q");
+  q?.addEventListener("input", () => search(root, q.value));
+  root.addEventListener("keydown", (e) => {
+    if (!q || e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+    if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+    e.preventDefault();
+    q.focus();
+  });
+  q?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const first = root.querySelector(".dn-hit:not([hidden]), .dn-row:not([hidden])");
+      if (first) h.pick(first.dataset.pane, first.dataset.entry);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      root.querySelector(".dn-hit:not([hidden]), .dn-row:not([hidden])")?.focus();
+    }
+  });
+  root.addEventListener("click", (e) => {
+    const a = e.target.closest?.("a");
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if (a.matches(".dn-row, .dn-hit")) {
+      e.preventDefault();
+      h.pick(a.dataset.pane, a.dataset.entry);
+    } else if (a.hasAttribute("data-dn-back")) {
+      e.preventDefault();
+      h.back();
+    } else if (a.hasAttribute("data-dn-close") && h.close) {
+      e.preventDefault();
+      h.close();
+    }
+  });
+  root.querySelector(".dn-list")?.addEventListener("keydown", (e) => {
+    const rows = [...root.querySelectorAll(".dn-row:not([hidden])")];
+    const i = rows.indexOf(document.activeElement);
+    if (i < 0) return;
+    const to =
+      e.key === "ArrowDown" ? rows[i + 1]
+      : e.key === "ArrowUp" ? rows[i - 1]
+      : e.key === "Home" ? rows[0]
+      : e.key === "End" ? rows[rows.length - 1]
+      : null;
+    if (!to) return;
+    e.preventDefault();
+    to.focus();
+    if (!phone()) h.pick(to.dataset.pane);
+  });
+  root.addEventListener("change", (e) => {
+    const el = e.target;
+    const form = el.form;
+    if (!form?.matches("form[data-dn-auto]") || !el.matches("select, input[type=radio], input[type=checkbox]")) return;
+    form.requestSubmit();
+  });
+  root.classList.add("dn-js");
+}
+
+function showPane(root, pane, named) {
+  const panes = root.querySelectorAll(".dn-pane");
+  if (![...panes].some((p) => p.dataset.pane === pane)) pane = panes[0]?.dataset.pane;
+  for (const p of panes) p.hidden = p.dataset.pane !== pane;
+  for (const r of root.querySelectorAll(".dn-row")) {
+    if (r.dataset.pane === pane) r.setAttribute("aria-current", "true");
+    else r.removeAttribute("aria-current");
+  }
+  const was = root.dataset.dnCurrent;
+  root.dataset.dnCurrent = pane ?? "";
+  root.classList.toggle("dn-at-pane", Boolean(named));
+  if (pane && pane !== was) fire(root, "dn:pane", { pane });
+  return pane;
+}
+
+export function hydrateDialogNav(root, o = {}) {
+  if (!root || root.dataset.dnWired) return;
+  root.dataset.dnWired = "1";
+  const h = {
+    pick(pane, entry) {
+      const at = showPane(root, pane, true);
+      const q = root.querySelector(".dn-q");
+      if (q?.value) {
+        q.value = "";
+        search(root, "");
+      }
+      if (at) void fillPane(root, at, o);
+      if (entry) requestAnimationFrame(() => flash(root, at, entry));
+    },
+    back: () => toList(root),
+  };
+  wireCommon(root, h);
+  const at = root.dataset.dnCurrent;
+  if (at) void fillPane(root, at, o);
+}
+
+async function fillPane(root, pane, o, again = false) {
+  const sec = paneEl(root, pane);
+  if (!sec) return;
+  const fail = o.onFail ?? ((url, why) => console.warn(`dialog-nav: ${url} ${why}`));
+  for (const box of sec.querySelectorAll("[data-dn-lazy]:not([data-dn-loading])")) {
+    box.setAttribute("data-dn-loading", "");
+    box.setAttribute("aria-busy", "true");
+    const r = await fetch(box.dataset.dnLazy, { credentials: "same-origin", headers: { accept: "text/html" } }).catch(() => null);
+    box.removeAttribute("data-dn-loading");
+    box.removeAttribute("aria-busy");
+    if (!r?.ok) {
+      fail(box.dataset.dnLazy, r ? `answered ${r.status}` : "had no answer");
+      continue;
+    }
+    box.innerHTML = await r.text();
+    box.removeAttribute("data-dn-lazy");
+    o.onMount?.(root);
+  }
+  if (typeof o.load !== "function") return;
+  const body = sec.querySelector(".dn-pane-body");
+  if (!body || body.hasAttribute("data-dn-loading")) return;
+  if (!again && !body.hasAttribute("data-dn-load")) return;
+  body.setAttribute("data-dn-loading", "");
+  body.setAttribute("aria-busy", "true");
+  try {
+    await o.load(pane, body);
+    body.removeAttribute("data-dn-load");
+  } catch (err) {
+    fail(pane, `load failed: ${err?.message ?? err}`);
+  } finally {
+    body.removeAttribute("data-dn-loading");
+    body.removeAttribute("aria-busy");
+  }
+}
+
+function unsaved(dlg) {
+  for (const el of dlg.querySelectorAll(
+    ".dn-pane input:not([type]), .dn-pane input[type=text], .dn-pane input[type=email], .dn-pane input[type=url], .dn-pane input[type=number], .dn-pane textarea",
+  )) {
+    if (el.value !== el.defaultValue) return el;
+  }
+  return null;
+}
+
+export function mountDialogNav(o) {
+  const param = o.param;
+  const openers =
+    o.openers ??
+    `a[data-dn-open], a#den-ident, #den-ident a, a[data-den-account], a[data-nav="${param}"]`;
+  const lang = () => document.documentElement.lang || "en";
+  let state = null;
+  let clearOnPop = false;
+  let gone = false;
+
+  function urlWith(pane) {
+    const u = new URL(location.href);
+    u.searchParams.delete(param);
+    u.searchParams.delete("at");
+    if (pane != null) u.searchParams.set(param, pane);
+    return u.pathname + u.search + u.hash;
+  }
+
+  async function build(pane) {
+    let got;
+    if (typeof o.src === "function") got = await o.src(pane ?? null);
+    else {
+      const u = new URL(o.src, location.href);
+      if (pane) u.searchParams.set(param, pane);
+      const r = await fetch(u, { credentials: "same-origin", headers: { accept: "text/html" } }).catch(() => null);
+      if (!r?.ok) {
+        (o.onFail ?? ((url, why) => console.warn(`dialog-nav: ${url} ${why}`)))(String(o.src), r ? `answered ${r.status}` : "had no answer");
+        return null;
+      }
+      got = await r.text();
+    }
+    if (typeof got === "string") {
+      const tpl = document.createElement("template");
+      tpl.innerHTML = got.trim();
+      got = tpl.content.querySelector("dialog.dn");
+    }
+    return got instanceof HTMLDialogElement ? got : null;
+  }
+
+  function skeleton() {
+    const w = o.words || {};
+    const rows = '<span class="dn-skel-row"></span>'.repeat(6);
+    const body = `<div class="dn-grid"><div class="dn-side">${rows}</div><div class="dn-panes"><p class="dn-skel-say">${esc(w.loading ?? kitT(lang(), "kit.dn.loading"))}</p></div></div>`;
+    return dialogHtml({ kind: "panel", id: "dn-skel", className: "dn dn-skel", title: w.title ?? "", closeLabel: w.close ?? undefined, attrs: { "aria-busy": "true" }, body });
+  }
+
+  function pick(pane, entry) {
+    if (!state) return;
+    const { dlg } = state;
+    const at = showPane(dlg, pane, true);
+    const q = dlg.querySelector(".dn-q");
+    if (q?.value) {
+      q.value = "";
+      search(dlg, "");
+    }
+    if (phone() && !state.paned) {
+      history.pushState({ dn: param, pane: at }, "", urlWith(at));
+      state.depth++;
+      state.paned = true;
+    } else history.replaceState(history.state, "", urlWith(at));
+    if (at) void fillPane(dlg, at, o);
+    if (entry) requestAnimationFrame(() => flash(dlg, at, entry));
+  }
+
+  function wire(dlg) {
+    if (dlg.dataset.dnWired) return;
+    dlg.dataset.dnWired = "1";
+    const q = dlg.querySelector(".dn-q");
+    const out = (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (q?.value) {
+        q.value = "";
+        search(dlg, "");
+        q.focus();
+        return;
+      }
+      close();
+    };
+    dlg.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !e.isComposing) out(e);
+    }, true);
+    dlg.addEventListener("cancel", out);
+    dlg.addEventListener("submit", (e) => {
+      if (e.target.matches?.(".dk-x-f")) out(e);
+    }, true);
+    dlg.addEventListener("click", (e) => {
+      if (e.target === dlg) close();
+    });
+    wireCommon(dlg, {
+      pick,
+      back() {
+        if (state?.dlg === dlg && state.paned) return history.back();
+        toList(dlg);
+        if (state?.dlg === dlg) history.replaceState(history.state, "", urlWith(""));
+      },
+      close: () => close(),
+    });
+  }
+
+  let cached = null;
+  async function open(pane, oo = {}) {
+    if (gone) return;
+    const push = oo.push ?? true;
+    const opener = oo.opener ?? null;
+    if (state) close({ quiet: true });
+    let dlg = cached;
+    if (!dlg) {
+      const building = build(pane);
+      let skel = null;
+      let dropped = false;
+      const slow = setTimeout(() => {
+        skel = mountDialog(skeleton(), { opener });
+        void skel.closed.then(() => {
+          if (skel) dropped = true;
+          skel = null;
+        });
+      }, 150);
+      opener?.setAttribute("aria-busy", "true");
+      dlg = await building;
+      clearTimeout(slow);
+      opener?.removeAttribute("aria-busy");
+      if (skel) {
+        const sk = skel;
+        skel = null;
+        sk.close();
+        await sk.closed;
+      }
+      if (!dlg || dropped) return;
+      cached = dlg;
+    }
+    document.body.append(dlg);
+    wire(dlg);
+    const mounted = dlg._dnMounted ?? (dlg._dnMounted = mountDialog(dlg, { show: false, focus: ".dn-q", remove: false }));
+    o.onMount?.(dlg);
+    const want = pane || dlg.dataset.dnCurrent;
+    const at = showPane(dlg, want, Boolean(pane) && !!want);
+    state = { dlg, pushed: push, opener, depth: push ? 1 : 0, paned: false };
+    document.documentElement.classList.add("dn-lock");
+    mounted.show(opener);
+    if (push) history.pushState({ dn: param }, "", urlWith(phone() && !pane ? "" : at));
+    else history.replaceState(history.state, "", urlWith(phone() && !pane ? "" : at));
+    if (at) void fillPane(dlg, at, o);
+    fire(dlg, "dn:open", { pane: at });
+    if (oo.entry && at) requestAnimationFrame(() => flash(dlg, at, oo.entry));
+  }
+
+  function ask(dlg, el) {
+    const field = (el.labels?.[0]?.textContent || el.getAttribute("aria-label") || el.name || "").trim();
+    void askConfirm({
+      message: (dlg.dataset.dnDiscard || "").replace("{field}", field),
+      okLabel: dlg.dataset.dnYes,
+      cancelLabel: dlg.dataset.dnNo,
+      danger: true,
+      opener: el,
+    }).then((yes) => {
+      if (yes) close({ force: true });
+      else el.focus();
+    });
+  }
+
+  function close(c = {}) {
+    if (!state) return;
+    if (!c.force && !c.quiet && !c.popped) {
+      const el = unsaved(state.dlg);
+      if (el) return ask(state.dlg, el);
+    }
+    const { dlg, pushed, depth } = state;
+    state = null;
+    for (const el of dlg.querySelectorAll(".dn-pane input, .dn-pane textarea")) {
+      if ("defaultValue" in el) el.value = el.defaultValue;
+    }
+    fire(dlg, "dn:close", { param });
+    dlg._dnMounted?.close("close");
+    dlg.remove();
+    document.documentElement.classList.remove("dn-lock");
+    if (c.quiet || c.popped) return;
+    if (!pushed && depth) clearOnPop = true;
+    if (depth) history.go(-depth);
+    else history.replaceState(history.state, "", urlWith(null));
+  }
+
+  function onClick(e) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+    const a = e.target.closest?.(openers);
+    if (!a || (a.closest(".dn") && !a.hasAttribute("data-dn-open"))) return;
+    if (document.querySelector(".dn-page")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const href = a.getAttribute("data-dn-open") || a.getAttribute("href") || "";
+    let pane = null;
+    try {
+      pane = new URL(href, location.href).searchParams.get(param);
+    } catch {}
+    void open(pane, { opener: a, push: true });
+  }
+
+  function onPop() {
+    if (clearOnPop) {
+      clearOnPop = false;
+      history.replaceState(history.state, "", urlWith(null));
+      return;
+    }
+    if (!state) return;
+    const u = new URL(location.href);
+    if (!u.searchParams.has(param)) return close({ popped: true });
+    const pane = u.searchParams.get(param);
+    if (state.paned && !pane) {
+      state.paned = false;
+      state.depth--;
+      toList(state.dlg);
+    } else if (!state.paned && pane && phone() && history.state?.pane) {
+      state.paned = true;
+      state.depth++;
+      showPane(state.dlg, pane, true);
+    }
+  }
+
+  document.addEventListener("click", onClick, true);
+  window.addEventListener("popstate", onPop);
+
+  if (o.fromUrl !== false) {
+    const u = new URL(location.href);
+    if (u.searchParams.has(param) && !document.querySelector(".dn-page")) {
+      const pane = u.searchParams.get(param) || null;
+      void open(pane, { push: false });
+    }
+  }
+
+  return {
+    open,
+    close,
+    show(pane, entry) {
+      if (state) pick(pane, entry);
+    },
+    async refresh(pane) {
+      if (!state) return;
+      await fillPane(state.dlg, pane ?? state.dlg.dataset.dnCurrent, o, true);
+    },
+    entries(pane, list) {
+      const sec = (state?.dlg ?? cached) && paneEl(state?.dlg ?? cached, pane);
+      if (sec) sec.dataset.dnEntries = JSON.stringify(list ?? []);
+    },
+    dialog: () => state?.dlg ?? null,
+    isOpen: () => Boolean(state),
+    current: () => state?.dlg.dataset.dnCurrent ?? null,
+    destroy() {
+      if (state) close({ force: true, quiet: true });
+      gone = true;
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("popstate", onPop);
+    },
+  };
+}
