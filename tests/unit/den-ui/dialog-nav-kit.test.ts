@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { dialogNavHtml } from "../../../packages/den-ui/src/dialog-nav.js";
+import { contextsHtml, dialogNavHtml } from "../../../packages/den-ui/src/dialog-nav.js";
 
 const SRC = path.join(__dirname, "../../../packages/den-ui/src");
 
@@ -99,5 +99,40 @@ describe("den-ui dialog-nav: the account pop-up's HTML", () => {
     const css = fs.readFileSync(path.join(SRC, "dialog-nav.css"), "utf8");
     expect(css).toContain("dialog.dn");
     expect(css).toMatch(/@media \(max-width: 600px\)/);
+  });
+});
+
+describe("den-ui dialog-nav: Settings for (contexts)", () => {
+  const items = [
+    { id: "den", label: "This Den", href: "/settings?settings=general", current: true },
+    { id: "projects", label: "All projects", href: "/settings?settings=projects" },
+    { id: "p-a&b", label: "A & B", href: "/settings?settings=general&project=a" },
+  ];
+  it("draws a linked list and a select, one per context, the current marked", () => {
+    const h = contextsHtml({ items });
+    const links = [...h.matchAll(/<a class="dn-ctx-row" href="([^"]*)" data-context="([^"]*)"([^>]*)>/g)];
+    expect(links.map((l) => l[2])).toEqual(["den", "projects", "p-a&amp;b"]);
+    expect(links[2][1]).toBe("/settings?settings=general&amp;project=a");
+    expect(links[0][3]).toContain('aria-current="true"');
+    expect(h).toContain('<nav class="dn-ctx-list" aria-label="Settings for">');
+    expect(h).toContain('<p class="dn-cap dn-ctx-cap" aria-hidden="true">Settings for</p>');
+    expect(h).toMatch(/<option value="\/settings\?settings=general" data-context="den" selected>This Den<\/option>/);
+    expect(h).toContain(">A &amp; B</option>");
+    expect(h).toContain('<span class="sr">Settings for</span><select data-context-pick>');
+  });
+  it("uses the kit's words, sits above search in the pop-up, and is empty with no items", () => {
+    expect(contextsHtml({ items }, "ja")).toContain('aria-label="設定の対象"');
+    expect(contextsHtml({ items }, "es")).toContain('<span class="sr">Ajustes de</span>');
+    expect(contextsHtml({ items: [] })).toBe("");
+    const h = dialogNavHtml({ ...spec(), contexts: { items, add: { label: "New project", href: "/new?a=1&b=2" } } });
+    expect(h.indexOf('class="dn-ctx"')).toBeLessThan(h.indexOf('class="dn-search"'));
+    expect(h).toMatch(/<div class="dn-ctx-extra"><a class="den-btn ghost sm" href="\/new\?a=1&amp;b=2"[^>]*data-context-add[^>]*>\+ New project<\/a><\/div>/);
+  });
+  it("switches long sets (over 8) to the select, and escapes the caption", () => {
+    const many = Array.from({ length: 9 }, (_, i) => ({ id: `p${i}`, label: `P${i}`, href: `/p${i}` }));
+    expect(contextsHtml({ items: many })).toContain('<div class="dn-ctx dn-ctx-many">');
+    expect(contextsHtml({ items: many.slice(0, 8) })).toContain('<div class="dn-ctx">');
+    expect(contextsHtml({ items, label: "A & <B>" })).toContain("A &amp; &lt;B&gt;</");
+    expect(contextsHtml({ items, label: "A & <B>" })).not.toContain("<B>");
   });
 });
