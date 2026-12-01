@@ -270,12 +270,10 @@ export async function replaceBrokenServer(
   const { title } = product();
   console.log(
     chalk.yellow(
-      `\n  The ${title} web server on port ${port} (pid ${pid}) is from an older install of this folder and fails its requests.`,
+      `\n  ${title} web on port ${port} (pid ${pid}) is from an older install of this folder and fails its requests.`,
     ),
   );
   console.log(chalk.gray(`  Stopping it to start this version...`));
   if (!(await stop(port, pid)))
-    throw new Error(
-      `Could not stop the broken ${title} web server on port ${port}.`,
-    );
+    throw new Error(`Could not stop the broken ${title} web on port ${port}.`);
 }
