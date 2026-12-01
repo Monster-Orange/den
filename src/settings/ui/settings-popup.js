@@ -1,4 +1,4 @@
-import { dialogNavHtml, mountDialogNav } from "/kit/dialog-nav.js";
+import { mountSettingsShell } from "/kit/settings-shell.js";
 import {
   localizeCategory,
   localizeRow,
@@ -273,96 +273,196 @@ function addNotes(body, cat, ctx, counts) {
 
 let current = { level: "den", project: null };
 
-async function load(pane, body) {
-  const made = await ready();
-  const { ctx } = made;
-  const cat = catOf(pane, current.level);
-  if (current.level === "project") {
-    ctx.workspace = current.project;
-    await made.loadWorkspaceSettings();
-  }
-  const rows = rowsOf(cat);
-  const counts = cat === "defaults" ? await overrideCounts(made) : null;
-  const kit = settingRows(ctx, {
-    redraw: () => draw(),
-    tag: () => "",
-    wsName,
-  });
-  function draw() {
-    body.innerHTML =
-      (cat === "projects" ? projectListHtml(ctx) : "") +
-      `<div class="acct-rows">${rows.map(kit.drawRow).join("")}</div>`;
-    for (const r of rows) kit.wireRow(r);
-    addNotes(body, cat, ctx, counts);
-  }
-  draw();
+// Den rows become the kit's row kinds through the shared converter
+// (shell-rows.js, shellRowOf). A row may carry its own `shell(ctx)`. A
+// pane with any row the kit can't hold yet is drawn as `body`, the way
+// it was, and wired in onPane; assertSettingsShell lists those panes.
+let convert = null;
+function converter() {
+  convert ??= import("/settings/ui/shell-rows.js")
+    .then((m) => m.shellRowOf)
+    .catch(() => () => null);
+  return convert;
 }
 
-function html(ctx, pane, project) {
+function withSource(row, text) {
+  if (!row || !text) return row;
+  if (row.kind === "picker") return { ...row, source: text };
+  if (row.kind === "text" || row.kind === "toggle")
+    return { ...row, help: row.help ? `${row.help} ${text}` : text };
+  return row;
+}
+
+function sourceOf(r, cat, ctx, counts) {
+  for (const [own, def] of OVERRIDES) {
+    if (r.id === own && cat !== "defaults") {
+      const d = rowById(def);
+      const v = d && valueText(d, ctx);
+      return `${v ? t("set.ui.defaultIs", { value: v }) : t("set.ui.defaultNone")} (${levelLabel("projects")})`;
+    }
+    if (r.id === def && cat === "defaults" && counts?.[def] != null) {
+      const n = counts[def];
+      return n === 0
+        ? t("set.ui.ownNone")
+        : n === 1
+          ? t("set.ui.ownOne")
+          : t("set.ui.ownMany", { n: String(n) });
+    }
+  }
+  return null;
+}
+
+function projectListRow(ctx) {
+  return {
+    kind: "list",
+    id: "projects.list",
+    label: levelLabel("projects"),
+    rows: ctx.workspaces.map((w) => ({
+      title: wsName(w),
+      actions: [
+        {
+          label: t("pj.setup"),
+          href: hrefFor("general", w),
+          attrs: { "data-dn-open": hrefFor("general", w) },
+        },
+      ],
+    })),
+  };
+}
+
+const bodyCats = new Map();
+
+async function paneOf(c, level, ctx, counts, conv) {
+  const rows = rowsOf(c.id);
+  const base = {
+    id: paneIdOf(c.id, level),
+    title: c.label,
+    desc: c.description ? esc(c.description) : undefined,
+    terms: rows.map((r) => r.label).join(" "),
+  };
+  const kit = rows.map((r) =>
+    withSource(
+      (typeof r.shell === "function" ? r.shell(ctx) : null) ?? conv(r, ctx),
+      sourceOf(r, c.id, ctx, counts),
+    ),
+  );
+  if (kit.every(Boolean)) {
+    bodyCats.delete(base.id);
+    return {
+      ...base,
+      rows: [
+        ...(c.id === "projects" ? [projectListRow(ctx)] : []),
+        ...kit.flat(),
+      ],
+    };
+  }
+  const draw = settingRows(ctx, { redraw: () => {}, tag: () => "", wsName });
+  bodyCats.set(base.id, c.id);
+  return {
+    ...base,
+    body:
+      (c.id === "projects" ? projectListHtml(ctx) : "") +
+      `<div class="acct-rows">${rows.map(draw.drawRow).join("")}</div>`,
+  };
+}
+
+async function spec(pane, project) {
+  const made = await ready();
+  const { ctx } = made;
   if (project && ctx.workspaces.includes(project))
     current = { level: "project", project };
   else current = { level: levelOf(pane, null), project: null };
   const level = current.level;
-  const cats = categoriesAt(level);
-  const panes = cats.map((c) => ({
-    id: paneIdOf(c.id, level),
-    title: c.label,
-    desc: c.description ? esc(c.description) : undefined,
-    terms: rowsOf(c.id)
-      .map((r) => r.label)
-      .join(" "),
-  }));
-  const label =
-    level === "project" ? wsName(current.project) : levelLabel(level);
-  const here = level === "project" ? `project:${current.project}` : level;
-  const items = [
-    {
-      id: "den",
-      label: levelLabel("den"),
-      href: hrefFor("general", null),
-      current: here === "den",
-    },
-    {
-      id: "projects",
-      label: levelLabel("projects"),
-      href: hrefFor("projects", null),
-      current: here === "projects",
-      children: ctx.workspaces.map((w) => ({
-        id: `project:${w}`,
-        label: wsName(w),
-        href: hrefFor("general", w),
-        current: here === `project:${w}`,
-      })),
-    },
-  ];
+  if (level === "project") {
+    ctx.workspace = current.project;
+    await made.loadWorkspaceSettings();
+  }
+  const counts = level === "projects" ? await overrideCounts(made) : null;
+  const conv = await converter();
+  const panes = [];
+  for (const c of categoriesAt(level))
+    panes.push(await paneOf(c, level, ctx, counts, conv));
   const base = new URL(location.href);
   base.searchParams.delete("settings");
   const close = new URL(base);
   close.searchParams.delete("project");
-  return dialogNavHtml({
-    id: "dn-settings",
-    title: `${t("n.settings")} · ${label}`,
-    param: "settings",
-    as: "dialog",
+  return {
+    kind: "settings",
+    title: t("n.settings"),
+    levels: [
+      { id: "den", label: levelLabel("den"), href: hrefFor("general", null) },
+      {
+        id: "projects",
+        label: levelLabel("projects"),
+        href: hrefFor("projects", null),
+        children: ctx.workspaces.map((w) => ({
+          id: `project:${w}`,
+          label: wsName(w),
+          href: hrefFor("general", w),
+        })),
+      },
+    ],
+    level: level === "project" ? `project:${current.project}` : level,
+    panes,
+    current: pane || undefined,
+    link: { label: t("set.ui.account"), href: "/?account=appearance" },
     base: base.pathname + base.search,
     closeHref: close.pathname + close.search,
     lang: shell()?.lang?.() || document.documentElement.lang || "en",
-    contexts: { label: t("set.ui.settingsFor"), key: "settings", items },
-    panes,
-    foot: `<a href="?account=appearance" data-acct-open>${esc(t("set.ui.account"))} ↗</a>`,
-    words: {
-      search: t("set.ui.search"),
-      list: `${t("n.settings")} · ${label}`,
-      close: t("acd.close"),
-      back: t("acd.back"),
-      none: t("acd.none"),
-    },
-  });
+    words: { settingsFor: t("set.ui.settingsFor"), search: t("set.ui.search") },
+  };
 }
+
+// A body pane is the old drawing: wire its rows, and redraw on save.
+async function wireBody(pane, body) {
+  const cat = bodyCats.get(pane);
+  if (!cat || !body || body.dataset.denWired) return;
+  body.dataset.denWired = "1";
+  const made = await ready();
+  const { ctx } = made;
+  const rows = rowsOf(cat);
+  const counts = cat === "defaults" ? await overrideCounts(made) : null;
+  const host = body.querySelector(".acct-rows")?.parentElement ?? body;
+  const kit = settingRows(ctx, { redraw: () => draw(), tag: () => "", wsName });
+  function draw() {
+    host.innerHTML =
+      (cat === "projects" ? projectListHtml(ctx) : "") +
+      `<div class="acct-rows">${rows.map(kit.drawRow).join("")}</div>`;
+    wire();
+  }
+  function wire() {
+    for (const r of rows) kit.wireRow(r);
+    addNotes(host, cat, ctx, counts);
+  }
+  wire();
+}
+
+let saver = null;
+async function saving() {
+  if (saver) return saver;
+  const { ctx } = await ready();
+  const { shellSaver } = await import("/settings/ui/shell-rows.js");
+  saver = shellSaver(() => shell().settings(), ctx);
+  return saver;
+}
+
+// The kit calls onPane when a pane is swapped in, not on the first open.
+document.addEventListener("dn:open", (e) => {
+  const dlg = e.target?.closest?.("dialog.dn");
+  if (!dlg || !nav?.isOpen()) return;
+  const pane = dlg.querySelector(".dn-pane:not([hidden])");
+  const body = pane?.querySelector(".dn-pane-body");
+  if (pane && body) void wireBody(pane.dataset.pane, body);
+});
+document.addEventListener("dn:action", async (e) => {
+  const dlg = e.target?.closest?.("dialog.dn");
+  if (!dlg || !nav?.isOpen() || e.detail?.action == null) return;
+  if (await (await saving()).onAction(e.detail.action)) await nav.refresh?.();
+});
 
 function ensureCss() {
   for (const href of [
-    "/kit/dialog-nav.css",
+    "/kit/settings-shell.css",
     "/kit/group-header.css",
     "/settings/ui/settings-rows.css",
     "/settings/ui/settings-widgets.css",
@@ -376,17 +476,16 @@ function ensureCss() {
 }
 
 let nav = null;
-function settingsNav(fromUrl) {
+function settingsNav() {
   if (nav) return nav;
   ensureCss();
   registerDenSettings(shell());
-  nav = mountDialogNav({
-    param: "settings",
+  nav = mountSettingsShell({
+    kind: "settings",
     keys: ["project"],
-    src: async (pane, c) => html((await ready()).ctx, pane, c?.project ?? null),
-    fromUrl,
-    load,
-    words: { title: t("n.settings"), close: t("acd.close") },
+    src: (pane, c) => spec(pane, c?.project ?? null),
+    onChange: async (id, value) => (await saving()).onChange(id, value),
+    onPane: (pane, body) => void wireBody(pane, body),
   });
   return nav;
 }
@@ -419,7 +518,18 @@ export async function openSettings(pane, opener, o = {}) {
   }
   const want =
     paneFor(level === "den" ? paneIdOf(pane, "den") : pane, level) || "general";
-  return settingsNav(false).open(want, {
+  // A fresh shell opens itself from the address; don't open it twice.
+  const u = new URL(location.href);
+  if (
+    !nav &&
+    u.searchParams.has("settings") &&
+    (u.searchParams.get("project") || null) ===
+      (level === "project" ? project : null)
+  ) {
+    settingsNav();
+    return;
+  }
+  return settingsNav().open(want, {
     opener: opener ?? null,
     ctx: level === "project" ? { project } : {},
   });
