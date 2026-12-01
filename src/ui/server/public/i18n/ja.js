@@ -1899,6 +1899,8 @@
     "acd.gAccount": "あなた",
     "acd.gLook": "表示",
     "acd.agentsTab": "エージェントタブ",
+    "acd.projectsGraph": "プロジェクトとグラフ",
+    "acd.shown": "表示",
     "acd.title": "あなたの設定",
     "acd.profile": "プロフィール",
     "acd.profileD": "この Den にサインインしている人。",
@@ -4797,6 +4799,7 @@
     "set.notifications.alert_sound.d":
       "デスクトップ通知ごとに短い音を鳴らします。「あなたが必要」用と、より控えめな「終わりました」用の 2 つです。__DEN_TITLE__ のタブが開いているときだけ鳴ります。閉じたタブやスマートフォンは、それぞれの通知音を使います。",
     "set.notifications.alert_sound.needs": "▶ あなたが必要",
+    "set.notifications.alert_sound.try": "試しに鳴らす",
     "set.notifications.alert_sound.finished": "▶ 終わりました",
     "set.notifications.tab_count": "タブのカウント",
     "set.notifications.tab_count.d":

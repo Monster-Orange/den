@@ -270,6 +270,8 @@ export const en = {
   "kit.lrow.more": "{n} more",
   "kit.lrow.prev": "Previous",
   "kit.lrow.next": "Next",
+  "kit.lrow.moveUp": "Move {name} up",
+  "kit.lrow.moveDown": "Move {name} down",
   "kit.mp.add": "Add",
   "kit.mp.filter": "Filter",
   "kit.mp.none": "Nothing matches “{q}”",
@@ -278,6 +280,9 @@ export const en = {
   "kit.tg.count": "{on} of {n} on",
   "kit.mp.gone": "(gone)",
   "kit.form.required": "(required)",
+  "kit.form.count": "{n} / {max}",
+  "kit.form.countNear": "{n} of {max} characters",
+  "kit.form.countFull": "{n} of {max} characters, limit reached",
   "kit.verb.tryAgain": "Try again",
 };
 
@@ -560,6 +565,8 @@ export const es = {
   "kit.lrow.more": "{n} más",
   "kit.lrow.prev": "Anterior",
   "kit.lrow.next": "Siguiente",
+  "kit.lrow.moveUp": "Subir {name}",
+  "kit.lrow.moveDown": "Bajar {name}",
   "kit.mp.add": "Añadir",
   "kit.mp.filter": "Filtrar",
   "kit.mp.none": "Nada coincide con “{q}”",
@@ -568,6 +575,9 @@ export const es = {
   "kit.tg.count": "{on} de {n} activados",
   "kit.mp.gone": "(ya no existe)",
   "kit.form.required": "(obligatorio)",
+  "kit.form.count": "{n} / {max}",
+  "kit.form.countNear": "{n} de {max} caracteres",
+  "kit.form.countFull": "{n} de {max} caracteres, límite alcanzado",
   "kit.verb.tryAgain": "Reintentar",
 };
 
@@ -850,6 +860,8 @@ export const ja = {
   "kit.lrow.more": "他 {n} 件",
   "kit.lrow.prev": "前へ",
   "kit.lrow.next": "次へ",
+  "kit.lrow.moveUp": "{name}を上へ移動",
+  "kit.lrow.moveDown": "{name}を下へ移動",
   "kit.mp.add": "追加",
   "kit.mp.filter": "絞り込み",
   "kit.mp.none": "「{q}」に一致するものはありません",
@@ -858,6 +870,9 @@ export const ja = {
   "kit.tg.count": "{n} 件中 {on} 件オン",
   "kit.mp.gone": "（削除済み）",
   "kit.form.required": "（必須）",
+  "kit.form.count": "{n} / {max}",
+  "kit.form.countNear": "{max}文字中{n}文字",
+  "kit.form.countFull": "{max}文字中{n}文字、上限に達しました",
   "kit.verb.tryAgain": "再試行",
 };
 

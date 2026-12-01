@@ -202,16 +202,16 @@
   color: var(--bad);
   font-size: var(--fs-s);
 }
-.den-btn.dk-danger,
-.den-btn.dk-danger:not([aria-busy="true"]):hover {
+.den-btn.danger.dk-danger,
+.den-btn.danger.dk-danger:not([aria-busy="true"]):hover {
   background: var(--danger-bg, var(--bad));
   border-color: var(--danger-border, var(--bad));
   color: var(--danger-text, var(--on-accent));
   border-width: var(--danger-edge-width, 1px);
   border-style: var(--danger-edge-style, var(--edge-style, solid));
 }
-.den-btn.dk-danger:disabled,
-.den-btn.dk-danger:disabled:hover {
+.den-btn.danger.dk-danger:disabled,
+.den-btn.danger.dk-danger:disabled:hover {
   color: var(--btn-disabled-text, var(--danger-text, var(--on-accent)));
 }
 @media (max-width: 480px) {

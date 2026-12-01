@@ -1965,6 +1965,8 @@
     "acd.gAccount": "Cuenta",
     "acd.gLook": "Aspecto",
     "acd.agentsTab": "Pestaña Agentes",
+    "acd.projectsGraph": "Proyectos y grafo",
+    "acd.shown": "Visible",
     "acd.title": "Cuenta",
     "acd.profile": "Perfil",
     "acd.profileD": "Quién ha iniciado sesión en este Den.",
@@ -4943,6 +4945,7 @@
     "set.notifications.alert_sound.d":
       "Un sonido corto con cada aviso en el escritorio, uno para “te necesita” y otro más suave para “terminó”. Solo suena con una pestaña de __DEN_TITLE__ abierta; una pestaña cerrada o un teléfono usan su propio sonido de aviso.",
     "set.notifications.alert_sound.needs": "▶ Te necesita",
+    "set.notifications.alert_sound.try": "Pruébalos",
     "set.notifications.alert_sound.finished": "▶ Terminó",
     "set.notifications.tab_count": "Contador en la pestaña",
     "set.notifications.tab_count.d":
