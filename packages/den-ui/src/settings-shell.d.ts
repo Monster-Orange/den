@@ -55,6 +55,12 @@ export interface ShellMultiPickerRow {
   /** Shown when nothing is chosen (default: the kit's "None yet"). */
   empty?: string;
   readOnly?: boolean;
+  /**
+   * People may add a value that is not an item: typing it shows "Add “…”" at
+   * the top of the list (Enter adds it too). The mount's `validate` can refuse
+   * it. Chosen values with no item are drawn as ordinary chips, not "(gone)".
+   */
+  free?: boolean;
 }
 
 /** Grouped switches; onChange(id, string[]) carries the values that are on. */
@@ -242,8 +248,14 @@ export interface SettingsShellSpec {
   kind: "settings" | "account";
   /** The pop-up's title before " · <level>" (the product's words). */
   title: string;
-  /** Levels for the switcher; Account passes none. */
+  /** Levels for the switcher; Account passes none. Ignored when `nav` is given. */
   levels?: ShellLevel[];
+  /**
+   * Settings option D, sidebar only: every level and project in one side list,
+   * nothing in the header, the pane's breadcrumb "{level or project} › {section}".
+   * `panes` are still the shown scope's panes, with their rows.
+   */
+  nav?: import("./dialog-nav.js").DialogNavTree;
   /** The current level's id (a project's id when one is chosen). */
   level?: string;
   /** The current level's panes, in order; `group` captions them. */
@@ -313,6 +325,8 @@ export interface SettingsShellOptions {
    * words to show) and the kit shows it on the row. The row stays in the pane.
    */
   onChange?: (id: string, value: unknown, el: Element) => Promise<unknown> | unknown;
+  /** A multipicker `free` value someone typed: return the words to show to refuse it, or null to take it. */
+  validate?: (id: string, value: string) => string | null | undefined | Promise<string | null | undefined>;
   /** false: don't open from ?<kind>= when mounted (the product opens it). Either way, open() for a pane already being built returns the same promise; it never stacks a second pop-up. */
   fromUrl?: boolean;
 }
@@ -327,6 +341,18 @@ export interface SettingsShell extends DialogNav {
  */
 
 export declare function mountSettingsShell(o: SettingsShellOptions): SettingsShell;
+
+/**
+ * Changes one field of a kit form in place, in the browser: a picker's
+ * `options` (the value is kept when it is still an option), a field's
+ * `value` (counters follow), or its `error` ("" clears it). Focus and the
+ * other fields are left alone. False when `root` has no field `id`.
+ */
+export declare function updateField(
+  root: ParentNode,
+  id: string,
+  patch: { options?: ShellPickerRow["options"]; value?: string; error?: string },
+): boolean;
 
 /**
  * The contract both products run on their own data (jest + jsdom or a
