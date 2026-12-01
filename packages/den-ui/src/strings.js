@@ -275,6 +275,7 @@ export const en = {
   "kit.mp.none": "Nothing matches “{q}”",
   "kit.mp.remove": "Remove {label}",
   "kit.mp.empty": "None yet",
+  "kit.tg.count": "{on} of {n} on",
   "kit.verb.tryAgain": "Try again",
 };
 
@@ -562,6 +563,7 @@ export const es = {
   "kit.mp.none": "Nada coincide con “{q}”",
   "kit.mp.remove": "Quitar {label}",
   "kit.mp.empty": "Ninguno aún",
+  "kit.tg.count": "{on} de {n} activados",
   "kit.verb.tryAgain": "Reintentar",
 };
 
@@ -849,6 +851,7 @@ export const ja = {
   "kit.mp.none": "「{q}」に一致するものはありません",
   "kit.mp.remove": "{label}を削除",
   "kit.mp.empty": "まだありません",
+  "kit.tg.count": "{n} 件中 {on} 件オン",
   "kit.verb.tryAgain": "再試行",
 };
 
