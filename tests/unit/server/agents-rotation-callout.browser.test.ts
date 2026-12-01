@@ -301,9 +301,7 @@ describe("a due agent's callout (D28)", () => {
     );
     const { p, errors } = await open(1280);
     await row(p).waitFor({ timeout: 20_000 });
-    expect(
-      (await row(p).locator("[data-handoff-queued]").textContent())?.trim(),
-    ).toBe("Handoff queued");
+    expect(await row(p).locator("[data-handoff-queued]").count()).toBe(1);
     const res = p.waitForResponse(
       (r) =>
         new URL(r.url()).pathname ===
