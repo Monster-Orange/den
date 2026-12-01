@@ -226,6 +226,7 @@ export function accountNav() {
   nav = mountSettingsShell({
     kind: "account",
     keys: [],
+    fromUrl: false,
     src: (pane) => spec(pane),
     onChange: async (id, value) => {
       const s = await saverOf();
@@ -251,9 +252,7 @@ export function accountNav() {
 }
 
 export function openAccount(pane, opener) {
-  const fresh = !nav;
   const n = accountNav();
-  if (fresh && new URL(location.href).searchParams.has("account")) return;
   const want = ACCOUNT_PANES.includes(pane) ? pane : null;
   return n.open(want, { opener: opener ?? null });
 }

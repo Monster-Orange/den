@@ -91,17 +91,19 @@ function navlist(r, v, ctx) {
           {
             label: "↑",
             action: act(r.id, "up", n.id),
+            disabled: !same(i - 1),
             attrs: {
               "aria-label": L("set.ui.moveUp", { name }),
-              ...(same(i - 1) ? {} : { "aria-disabled": "true" }),
+              
             },
           },
           {
             label: "↓",
             action: act(r.id, "down", n.id),
+            disabled: !same(i + 1),
             attrs: {
               "aria-label": L("set.ui.moveDown", { name }),
-              ...(same(i + 1) ? {} : { "aria-disabled": "true" }),
+              
             },
           },
           {
@@ -130,17 +132,19 @@ function pins(r, v, ctx) {
         {
           label: "↑",
           action: act(r.id, "up", p),
+          disabled: i === 0,
           attrs: {
             "aria-label": L("set.ui.moveUp", { name: p }),
-            ...(i === 0 ? { "aria-disabled": "true" } : {}),
+            
           },
         },
         {
           label: "↓",
           action: act(r.id, "down", p),
+          disabled: i === list.length - 1,
           attrs: {
             "aria-label": L("set.ui.moveDown", { name: p }),
-            ...(i === list.length - 1 ? { "aria-disabled": "true" } : {}),
+            
           },
         },
         {
@@ -172,6 +176,7 @@ export function shellRowOf(r, ctx) {
     return {
       kind: "toggle",
       ...base,
+      instant: true,
       checked: !!v,
       ...(c.notice?.(ctx) ? { help: `${r.description ?? ""} ${c.notice(ctx)}`.trim() } : {}),
     };
