@@ -7,7 +7,8 @@ const WORD_KEYS = ["search", "list", "back", "none", "discard", "discardYes", "d
 function wordsOf(lang, given) {
   const w = { close: kitT(lang, "kit.verb.close") };
   for (const k of WORD_KEYS) w[k] = kitT(lang, `kit.dn.${k}`);
-  return { ...w, ...(given || {}) };
+  for (const [k, v] of Object.entries(given || {})) if (v != null) w[k] = v;
+  return w;
 }
 
 const attrs = (o) =>
@@ -673,7 +674,16 @@ export function mountDialogNav(o) {
   }
 
   let cached = null;
-  async function open(pane, oo = {}) {
+  const inflight = new Map();
+  function open(pane, oo = {}) {
+    const k = `${pane ?? ""}|${oo.href ?? ""}|${JSON.stringify(oo.ctx ?? null)}`;
+    if (inflight.has(k)) return inflight.get(k);
+    const p = openNow(pane, oo).finally(() => inflight.delete(k));
+    inflight.set(k, p);
+    return p;
+  }
+
+  async function openNow(pane, oo = {}) {
     if (gone) return;
     let push = oo.push ?? true;
     let opener = oo.opener ?? null;
