@@ -41,7 +41,7 @@ export function personaDraft(data, src, dup, t) {
   const first = roles.find((r) => r.id === "sde") ?? roles[0];
   if (!src)
     return {
-      displayName: "",
+      displayName: first?.id || "",
       role: first?.id || "",
       category: first?.category || "engineering",
       description: "",
@@ -147,18 +147,6 @@ export function personaFormRow(data, o, t) {
       { kind: "text", id: PF.name, name: "displayName", label: t("pe.name"), value: d.displayName, placeholder: t("pe.nameP"), required: true, maxLength: LIMITS.name, ...lock },
       {
         kind: "picker",
-        id: PF.role,
-        name: "role",
-        label: t("pe.role"),
-        help: t("pe.roleHelp"),
-        style: "select",
-        required: true,
-        value: d.role,
-        options: roles.map((r) => ({ value: r.id, label: r.id })),
-        ...lock,
-      },
-      {
-        kind: "picker",
         id: PF.category,
         name: "category",
         label: t("pe.cat"),
@@ -169,6 +157,18 @@ export function personaFormRow(data, o, t) {
       },
       { kind: "text", id: PF.description, name: "description", label: t("pe.desc"), value: d.description, maxLength: LIMITS.description, ...lock },
       { kind: "group", label: t("pf.g.what") },
+      {
+        kind: "picker",
+        id: PF.role,
+        name: "role",
+        label: t("pe.role"),
+        help: t("pf.roleHelp"),
+        style: "select",
+        required: true,
+        value: d.role,
+        options: roles.map((r) => ({ value: r.id, label: r.id })),
+        ...lock,
+      },
       { kind: "text", id: PF.instructions, name: "instructions", label: t("pe.instr"), value: d.instructions, multiline: true, rows: 12, mono: true, required: true, maxLength: LIMITS.instructions, ...lock },
       { kind: "group", label: t("pf.g.how") },
       {
@@ -222,8 +222,8 @@ export function personaFormRow(data, o, t) {
         name: "skillPacks",
         label: t("pf.packs"),
         help: Array.isArray(d.skillPacks)
-          ? t("pe.packsList", { list: d.skillPacks.join(", ") })
-          : t("ag.packs.default"),
+          ? t("pf.packsOwn", { n: d.skillPacks.length })
+          : t("pf.packsInstall"),
         checked: packsOn,
         ...lock,
       },
@@ -231,14 +231,26 @@ export function personaFormRow(data, o, t) {
   };
 }
 
-export function rolePrefill(data, prev, roleId) {
+export const FILLED = ["instructions", "category", "permission"];
+
+export function roleFill(data, roleId) {
   const r = (data?.roles ?? []).find((x) => x.id === roleId);
-  if (!r) return {};
-  const out = {};
-  if (prev.instructionsUntouched) out.instructions = r.instructions || "";
-  if (prev.permissionUntouched) out.permission = r.mode || "ask";
-  if (prev.categoryUntouched && r.category) out.category = r.category;
-  return out;
+  if (!r) return null;
+  return {
+    instructions: r.instructions || "",
+    category: r.category || "engineering",
+    permission: r.mode || "ask",
+  };
+}
+
+export function rolePick(data, state, roleId) {
+  const fill = roleFill(data, roleId);
+  if (!fill) return { fill: {} };
+  const name =
+    state.nameFollowsRole ? { displayName: roleId } : {};
+  const edited = FILLED.some((k) => state.current[k] !== state.filled[k]);
+  if (edited) return { ask: true, fill, name };
+  return { fill: { ...fill, ...name } };
 }
 
 export function commandRefusal(value, t) {
