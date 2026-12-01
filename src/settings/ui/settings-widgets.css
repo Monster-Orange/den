@@ -932,4 +932,9 @@
       flex: 1 1 100%;
     }
   }
+  .set-default {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--faint);
+  }
 }

@@ -4506,6 +4506,11 @@
     "setc.project-agents.d":
       "このプロジェクトのエージェント：数、モード、許可が必要な書き込み、追加ツールです。",
     "set.ui.account": "あなたの設定",
+    "set.ui.defaultIs": "既定: {value}",
+    "set.ui.defaultNone": "既定: なし",
+    "set.ui.ownNone": "独自に設定したプロジェクトはありません",
+    "set.ui.ownOne": "1 つのプロジェクトが独自に設定",
+    "set.ui.ownMany": "{n} 個のプロジェクトが独自に設定",
     "set.ui.settingsFor": "設定の対象",
     "set.level.den": "この Den",
     "set.level.projects": "すべてのプロジェクト",

@@ -137,6 +137,106 @@ function projectListHtml(ctx) {
   );
 }
 
+const has = (v) => v != null && v !== "" && !(Array.isArray(v) && !v.length);
+const OVERRIDES = [
+  [
+    "workspace.hub_delivery_loop",
+    "agents.hub_delivery_loop",
+    "hub_delivery_loop",
+  ],
+  [
+    "workspace.agents_max_per_project",
+    "agents.max_per_project",
+    "agents_max_per_project",
+  ],
+  ["workspace.agents_mode", "agents.default_mode", null],
+  ["workspace.approvals_policy", "agents.approvals_policy", "approvals_policy"],
+  ["workspace.approvals_watch", "agents.approvals_watch", "approvals_watch"],
+  [
+    "workspace.approvals_critical",
+    "agents.approvals_critical",
+    "approvals_critical",
+  ],
+];
+
+function rowById(id) {
+  const sh = shell();
+  const r = sh.settings().find((x) => x.id === id);
+  return r ? localizeRow(r, sh.tr) : null;
+}
+
+function valueText(r, ctx) {
+  let v;
+  try {
+    v = r.read?.(ctx);
+  } catch {
+    v = null;
+  }
+  if (!has(v)) return null;
+  let opts = r.control?.options;
+  if (typeof opts === "function") opts = opts(ctx);
+  const o = Array.isArray(opts)
+    ? opts.find((x) => String(x.value) === String(v))
+    : null;
+  return o ? o.label : String(v);
+}
+
+function noteHtml(text, href, link) {
+  return (
+    `<p class="set-default">${esc(text)} ` +
+    `(<a href="${esc(href)}" data-settings-open>${esc(link)}</a>)</p>`
+  );
+}
+
+async function overrideCounts(made) {
+  const { ctx, getJson } = made;
+  const all = await Promise.all(
+    ctx.workspaces.map((w) =>
+      getJson(
+        `/api/workspaces/settings?workspace=${encodeURIComponent(w)}`,
+      ).catch(() => null),
+    ),
+  );
+  const n = {};
+  for (const [, def, field] of OVERRIDES)
+    if (field) n[def] = all.filter((x) => x && has(x[field])).length;
+  return n;
+}
+
+function addNotes(body, cat, ctx, counts) {
+  const all = levelLabel("projects");
+  for (const [own, def] of OVERRIDES) {
+    if (cat === "project-agents" || cat === "workspace") {
+      const el = body.querySelector(`[data-setting="${own}"]`);
+      const d = rowById(def);
+      if (!el || !d) continue;
+      const v = valueText(d, ctx);
+      el.insertAdjacentHTML(
+        "beforeend",
+        noteHtml(
+          v ? t("set.ui.defaultIs", { value: v }) : t("set.ui.defaultNone"),
+          hrefFor("defaults", null),
+          all,
+        ),
+      );
+    } else if (cat === "defaults" && counts?.[def] != null) {
+      const el = body.querySelector(`[data-setting="${def}"]`);
+      if (!el) continue;
+      const n = counts[def];
+      el.insertAdjacentHTML(
+        "beforeend",
+        `<p class="set-default">${esc(
+          n === 0
+            ? t("set.ui.ownNone")
+            : n === 1
+              ? t("set.ui.ownOne")
+              : t("set.ui.ownMany", { n: String(n) }),
+        )}</p>`,
+      );
+    }
+  }
+}
+
 let current = { level: "den", project: null };
 let rebuilding = false;
 
@@ -149,6 +249,7 @@ async function load(pane, body) {
     await made.loadWorkspaceSettings();
   }
   const rows = rowsOf(cat);
+  const counts = cat === "defaults" ? await overrideCounts(made) : null;
   const kit = settingRows(ctx, {
     redraw: () => draw(),
     tag: () => "",
@@ -159,6 +260,7 @@ async function load(pane, body) {
       (cat === "projects" ? projectListHtml(ctx) : "") +
       `<div class="acct-rows">${rows.map(kit.drawRow).join("")}</div>`;
     for (const r of rows) kit.wireRow(r);
+    addNotes(body, cat, ctx, counts);
   }
   draw();
 }
@@ -268,12 +370,14 @@ document.addEventListener("dn:context", (e) => {
   });
 });
 document.addEventListener("click", (e) => {
-  const a = e.target?.closest?.("#dn-settings a.dn-ctx-row-link");
+  const a = e.target?.closest?.(
+    "#dn-settings a.dn-ctx-row-link, #dn-settings .dn-pane-body a[data-settings-open]",
+  );
   if (!a || e.metaKey || e.ctrlKey || e.button) return;
   e.preventDefault();
   const u = new URL(a.getAttribute("href"), location.href);
   history.replaceState(history.state, "", u.pathname + u.search);
-  void openSettings("general", null, {
+  void openSettings(u.searchParams.get("settings") || "general", null, {
     project: u.searchParams.get("project"),
     rebuild: true,
   });

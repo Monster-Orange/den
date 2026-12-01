@@ -4651,6 +4651,11 @@
     "setc.project-agents.d":
       "Los agentes de este proyecto: cuántos, su modo, qué escrituras necesitan tu permiso y herramientas extra.",
     "set.ui.account": "Cuenta",
+    "set.ui.defaultIs": "Por defecto: {value}",
+    "set.ui.defaultNone": "Por defecto: ninguno",
+    "set.ui.ownNone": "Ningún proyecto tiene el suyo",
+    "set.ui.ownOne": "1 proyecto tiene el suyo",
+    "set.ui.ownMany": "{n} proyectos tienen el suyo",
     "set.ui.settingsFor": "Ajustes de",
     "set.level.den": "Este Den",
     "set.level.projects": "Todos los proyectos",

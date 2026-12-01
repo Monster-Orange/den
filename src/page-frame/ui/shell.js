@@ -1084,6 +1084,11 @@
     "setc.project-agents.d":
       "This project's agents: how many, their mode, which writes need your Allow, and extra tools.",
     "set.ui.account": "Account",
+    "set.ui.defaultIs": "Default: {value}",
+    "set.ui.defaultNone": "Default: none",
+    "set.ui.ownNone": "No project sets its own",
+    "set.ui.ownOne": "1 project sets its own",
+    "set.ui.ownMany": "{n} projects set their own",
     "set.ui.settingsFor": "Settings for",
     "set.level.den": "This Den",
     "set.level.projects": "All projects",
