@@ -20,7 +20,7 @@
 @media (prefers-reduced-motion: reduce) { .dn-ctx-tog > svg { transition: none; } }
 .dn-ctx:not(.dn-ctx-js) .dn-ctx-tog { visibility: hidden; }
 .dn-ctx-kids { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 0; flex: 0 1 auto; padding-left: 34px; }
-.dn-ctx-scroll { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 0 1 auto; min-height: 136px; max-height: 288px; overflow-y: auto; scroll-snap-type: y proximity; --dn-fade-t: 0px; --dn-fade-b: 0px; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--dn-fade-t), #000 calc(100% - var(--dn-fade-b)), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 var(--dn-fade-t), #000 calc(100% - var(--dn-fade-b)), transparent 100%); overscroll-behavior: contain; scrollbar-gutter: stable; }
+.dn-ctx-scroll { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 0 1 auto; min-height: 136px; max-height: 288px; overflow-y: auto; scroll-snap-type: y proximity; --dn-fade-t: 0px; --dn-fade-b: 0px; -webkit-mask-image: linear-gradient(to bottom, transparent 0, currentcolor var(--dn-fade-t), currentcolor calc(100% - var(--dn-fade-b)), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, currentcolor var(--dn-fade-t), currentcolor calc(100% - var(--dn-fade-b)), transparent 100%); overscroll-behavior: contain; scrollbar-gutter: stable; }
 .dn-ctx-scroll.dn-ctx-up { --dn-fade-t: 12px; }
 .dn-ctx-scroll.dn-ctx-down { --dn-fade-b: 12px; }
 .dn-ctx-kid { min-height: 32px; padding-top: 6px; padding-bottom: 6px; scroll-snap-align: start; }
