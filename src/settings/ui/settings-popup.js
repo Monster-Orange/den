@@ -314,23 +314,27 @@ function html(ctx, pane, project) {
   }));
   const label =
     level === "project" ? wsName(current.project) : levelLabel(level);
+  const here = level === "project" ? `project:${current.project}` : level;
   const items = [
-    { id: "den", label: levelLabel("den"), href: hrefFor("general", null) },
+    {
+      id: "den",
+      label: levelLabel("den"),
+      href: hrefFor("general", null),
+      current: here === "den",
+    },
     {
       id: "projects",
       label: levelLabel("projects"),
       href: hrefFor("projects", null),
+      current: here === "projects",
+      children: ctx.workspaces.map((w) => ({
+        id: `project:${w}`,
+        label: wsName(w),
+        href: hrefFor("general", w),
+        current: here === `project:${w}`,
+      })),
     },
-    ...ctx.workspaces.map((w) => ({
-      id: `project:${w}`,
-      label: wsName(w),
-      href: hrefFor("general", w),
-    })),
-  ].map((it) => ({
-    ...it,
-    current:
-      it.id === (level === "project" ? `project:${current.project}` : level),
-  }));
+  ];
   const base = new URL(location.href);
   base.searchParams.delete("settings");
   const close = new URL(base);
@@ -343,7 +347,7 @@ function html(ctx, pane, project) {
     base: base.pathname + base.search,
     closeHref: close.pathname + close.search,
     lang: shell()?.lang?.() || document.documentElement.lang || "en",
-    contexts: { label: t("set.ui.settingsFor"), items },
+    contexts: { label: t("set.ui.settingsFor"), key: "settings", items },
     panes,
     foot: `<a href="?account=appearance" data-acct-open>${esc(t("set.ui.account"))} ↗</a>`,
     words: {

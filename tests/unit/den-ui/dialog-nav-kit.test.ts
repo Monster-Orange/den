@@ -136,4 +136,17 @@ describe("den-ui dialog-nav: Settings for (contexts)", () => {
     expect(contextsHtml({ items, label: "A & <B>" })).toContain("A &amp; &lt;B&gt;</");
     expect(contextsHtml({ items, label: "A & <B>" })).not.toContain("<B>");
   });
+  it("nests children under a group with a toggle, a filter, a scroll box and an optgroup", () => {
+    const kids = Array.from({ length: 40 }, (_, i) => ({ id: `p${i}`, label: `Projet É${i}`, href: `/s?project=p${i}`, current: i === 7 }));
+    const h = contextsHtml({ key: "settings", items: [{ id: "den", label: "This Den", href: "/s" }, { id: "all", label: "All projects", href: "/s?all=1", children: kids }] });
+    expect(h).toContain('<div class="dn-ctx" data-ctx-key="settings">');
+    expect(h).toContain('<div class="dn-ctx-grp" data-ctx-group="all">');
+    expect(h).toContain('<button type="button" class="dn-ctx-tog" aria-expanded="false" aria-controls="dn-ctx-settings-all" aria-label="Show or hide All projects">');
+    expect(h).toContain('<div class="dn-ctx-kids" id="dn-ctx-settings-all" role="group" aria-label="All projects"><input class="dn-ctx-q" type="search" placeholder="Filter projects"');
+    expect(h.match(/class="dn-ctx-row dn-ctx-kid"/g)).toHaveLength(40);
+    expect(h).toContain('data-q="projet e7" title="Projet É7" aria-current="true"');
+    expect(h).toContain('<optgroup label="All projects"><option value="/s?project=p0" data-context="p0">Projet É0</option>');
+    expect(h).not.toContain("dn-ctx-many");
+    expect(contextsHtml({ items: [{ id: "a", label: "A", href: "/a", children: [], open: true, filterLabel: "Filtre" }] }, "ja")).toMatch(/dn-ctx-grp dn-ctx-open[\s\S]*aria-expanded="true"[\s\S]*placeholder="Filtre"/);
+  });
 });
