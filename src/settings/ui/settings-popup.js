@@ -5,7 +5,7 @@ import {
   settingRows,
   settingsCtx,
 } from "/settings-page.js";
-import { projectLabel } from "/workspace-picker.js";
+import { projectColour, projectLabel } from "/workspace-picker.js";
 import {
   appearanceState,
   ensureAppearance,
@@ -370,12 +370,74 @@ async function paneOf(c, level, ctx, counts, conv) {
   };
 }
 
+const RECENT = "den-settings-recent-projects";
+function recentProjects() {
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENT) || "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function noteRecent(project) {
+  try {
+    localStorage.setItem(
+      RECENT,
+      JSON.stringify(
+        [project, ...recentProjects().filter((x) => x !== project)].slice(
+          0,
+          12,
+        ),
+      ),
+    );
+  } catch {
+    return;
+  }
+}
+
+function navTree(ctx) {
+  const at = (level) =>
+    categoriesAt(level).map((c) => {
+      const id = paneIdOf(c.id, level);
+      return { id, title: c.label, href: hrefFor(id, null) };
+    });
+  const panes = categoriesAt("project").map((c) => ({
+    id: paneIdOf(c.id, "project"),
+    title: c.label,
+  }));
+  const colour = (w) => projectColour(wsPayload, w);
+  return {
+    levels: [
+      { id: "den", label: levelLabel("den"), panes: at("den") },
+      { id: "projects", label: levelLabel("projects"), panes: at("projects") },
+    ],
+    projects: ctx.workspaces.length
+      ? {
+          label: t("pj.title"),
+          items: ctx.workspaces.map((w) => ({
+            id: w,
+            label: wsName(w),
+            ...(colour(w) ? { color: `var(--pc-${colour(w)})` } : {}),
+          })),
+          panes,
+          href: hrefFor("PANE", "PROJECT")
+            .replace("PANE", "{pane}")
+            .replace("PROJECT", "{project}"),
+          recent: recentProjects().filter((w) => ctx.workspaces.includes(w)),
+        }
+      : undefined,
+    level: current.level,
+    ...(current.project ? { project: current.project } : {}),
+  };
+}
+
 async function spec(pane, project) {
   const made = await ready();
   const { ctx } = made;
-  if (project && ctx.workspaces.includes(project))
+  if (project && ctx.workspaces.includes(project)) {
     current = { level: "project", project };
-  else current = { level: levelOf(pane, null), project: null };
+    noteRecent(project);
+  } else current = { level: levelOf(pane, null), project: null };
   const level = current.level;
   if (level === "project") {
     ctx.workspace = current.project;
@@ -393,20 +455,7 @@ async function spec(pane, project) {
   return {
     kind: "settings",
     title: t("n.settings"),
-    levels: [
-      { id: "den", label: levelLabel("den"), href: hrefFor("general", null) },
-      {
-        id: "projects",
-        label: levelLabel("projects"),
-        href: hrefFor("projects", null),
-        children: ctx.workspaces.map((w) => ({
-          id: `project:${w}`,
-          label: wsName(w),
-          href: hrefFor("general", w),
-        })),
-      },
-    ],
-    level: level === "project" ? `project:${current.project}` : level,
+    nav: navTree(ctx),
     panes,
     current: pane || undefined,
     link: { label: t("set.ui.account"), href: "/?account=appearance" },
