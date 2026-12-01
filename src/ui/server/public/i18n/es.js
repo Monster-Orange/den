@@ -4847,6 +4847,8 @@
     "set.agents.helpers_shown.o.3": "3",
     "set.agents.helpers_shown.o.5": "5",
     "set.agents.helpers_shown.o.10": "10",
+    "setc.alerts-server": "Entrega de avisos",
+    "setc.alerts-server.d": "Cómo este Den lleva los avisos a tus pestañas abiertas y dispositivos: cuánto espera, cuánto se guarda un push y cuántas pestañas los reciben. Se aplican a todo el Den.",
     "setc.notifications": "Notificaciones",
     "setc.notifications.d":
       "Qué aparece en la campana y se suma a su insignia. Son decisiones tuyas. Apagado significa sin elemento en la campana y sin insignia. El registro de actividad lo sigue anotando.",

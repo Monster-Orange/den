@@ -76,6 +76,14 @@ export const DEN_SETTING_CATEGORIES = [
       "What shows in the bell and counts on its badge. These are your own choices. Off means no bell item and no badge. The activity trail still records it.",
   },
   {
+    id: "alerts-server",
+    level: "den",
+    label: "Alert delivery",
+    order: 56.2,
+    description:
+      "How this Den gets alerts to your open tabs and devices: how long it waits, how long a push is kept, and how many tabs get them. They apply to the whole Den.",
+  },
+  {
     id: "access",
     level: "den",
     label: "Access",

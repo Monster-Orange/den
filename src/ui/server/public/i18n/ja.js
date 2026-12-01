@@ -4702,6 +4702,8 @@
     "set.agents.helpers_shown.o.3": "3",
     "set.agents.helpers_shown.o.5": "5",
     "set.agents.helpers_shown.o.10": "10",
+    "setc.alerts-server": "通知の配信",
+    "setc.alerts-server.d": "この Den が開いているタブやデバイスに通知を届ける方法です。待つ時間、プッシュを保つ時間、受け取るタブの数を決めます。Den 全体に適用されます。",
     "setc.notifications": "通知",
     "setc.notifications.d":
       "ベルに表示し、バッジで数えるものです。あなた個人の選択です。オフにするとベルの項目もバッジも出ません。アクティビティ記録には残ります。",
