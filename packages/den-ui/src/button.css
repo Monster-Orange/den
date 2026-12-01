@@ -60,7 +60,10 @@ a.den-btn[aria-disabled="true"]:not([aria-busy="true"]) {
 }
 .den-btn.primary:disabled,
 a.den-btn.primary[aria-disabled="true"]:not([aria-busy="true"]) {
-  color: var(--btn-disabled-text, var(--primary-text, var(--on-accent)));
+  opacity: 1;
+  background: var(--sunken);
+  border-color: var(--border);
+  color: var(--btn-disabled-text, var(--muted));
 }
 .den-btn.danger:disabled,
 .den-btn.danger:disabled:hover,
