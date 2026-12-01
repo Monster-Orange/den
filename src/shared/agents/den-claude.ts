@@ -41,7 +41,10 @@ import { statSettled } from "../stat-settled.js";
 import { distributionBin, shellQuote } from "../cli-command.js";
 import { getDistRoot, getEngineRoot } from "../paths.js";
 import { gateDir } from "../../gate/store.js";
-import { AUDIT_FILE, AUDIT_SET_ASIDE_DIR } from "../../logs-audit/audit-file.js";
+import {
+  AUDIT_FILE,
+  AUDIT_SET_ASIDE_DIR,
+} from "../../logs-audit/audit-file.js";
 import {
   LaunchError,
   mcpConfigJson,
@@ -458,6 +461,8 @@ function shellSpellings(p: string, home?: string): string[] {
   return [...new Set(out)];
 }
 
+export const DENIED_TOOLS: readonly string[] = ["Artifact"];
+
 export const SIGN_IN_DENY_RULES: readonly string[] = [
   "Bash(*web login*)",
   "Bash(*web claim-link*)",
@@ -634,11 +639,10 @@ function common(input: LaunchInput): {
       ? mergeHooks(guarded, sandboxRefusalHooks())
       : guarded,
     input.attention
-      ? attentionHooks(
-          input.attention.base,
-          input.attention.call,
-          { file: path.join(input.filesDir, LOST_FILE), agent: input.agentId },
-        )
+      ? attentionHooks(input.attention.base, input.attention.call, {
+          file: path.join(input.filesDir, LOST_FILE),
+          agent: input.agentId,
+        })
       : null,
   );
   const allHooks = input.attention
@@ -661,20 +665,14 @@ function common(input: LaunchInput): {
   const ask = den?.ask ?? [];
   const noConnectors = input.claudeAiConnectors !== true;
   const strays = noConnectors ? null : strayMcpServers(input);
-  const settings =
-    input.stateDir ||
-    input.personConfigDir ||
-    allHooks ||
-    allow.length ||
-    noConnectors
-      ? settingsPath(input)
-      : null;
+  const settings = settingsPath(input);
   return {
     argv: [
       "--mcp-config",
       file,
       ...(noConnectors ? ["--strict-mcp-config"] : []),
-      ...(settings ? ["--settings", settings] : []),
+      "--settings",
+      settings,
       ...(input.skillPacks ?? []).flatMap((p) => ["--plugin-dir", p.dir]),
       "--permission-mode",
       mode,
@@ -693,81 +691,75 @@ function common(input: LaunchInput): {
     ],
     files: {
       [file]: mcpConfigJson(input.mcp),
-      ...(settings
-        ? {
-            [settings]: `${JSON.stringify(
-              {
-                permissions: {
-                  ...(allow.length ? { allow } : {}),
-                  ...(ask.length ? { ask } : {}),
-                  deny: [
-                    ...ownFilesDenyRules([settings, file], input.env?.HOME),
-                    ...(input.skillPacks ?? []).map(
-                      (p) => `Edit(/${path.resolve(p.dir)}/**)`,
-                    ),
-                    ...(gate
-                      ? ownFilesDenyRules([gate.settings], input.env?.HOME)
-                      : []),
-                    ...(input.stateDir
-                      ? bothSpellings(input.stateDir).flatMap((d) =>
-                          stateDirDenyRules(d, input.env?.HOME, {
-                            trailReadable: input.trailReadable === true,
-                          }),
-                        )
-                      : []),
-                    ...credentialDirRules(
-                      (input.edgeKeyDirs ?? []).flatMap(bothSpellings),
-                      input.env?.HOME,
-                    ),
-                    ...(input.repoDirs?.length || input.playwrightAuthDir
-                      ? repoSecretDenyRules(
-                          (input.repoDirs ?? []).flatMap(bothSpellings),
-                          input.playwrightAuthDir
-                            ? bothSpellings(input.playwrightAuthDir)
-                            : [],
-                          input.env?.HOME,
-                        )
-                      : []),
-                    ...(input.otherStateDirs ?? []).flatMap((d) =>
-                      stateDirDenyRules(d, input.env?.HOME),
-                    ),
-                    ...(input.testAnnounceDir
-                      ? announceDirDenyRules(
-                          input.testAnnounceDir,
-                          input.env?.HOME,
-                        )
-                      : []),
-                    ...(input.installRegistryDir
-                      ? bothSpellings(input.installRegistryDir).flatMap((d) =>
-                          announceDirDenyRules(d, input.env?.HOME),
-                        )
-                      : []),
-                    ...(input.personConfigDir
-                      ? personConfigDenyRules(
-                          input.personConfigDir,
-                          input.distConfigFile,
-                          input.env?.HOME,
-                        )
-                      : []),
-                  ],
-                },
-                ...(allHooks ? { hooks: allHooks } : {}),
-                ...(noConnectors ? { disableClaudeAiConnectors: true } : {}),
-                ...(strays
-                  ? {
-                      deniedMcpServers: strays.user.map((serverName) => ({
-                        serverName,
-                      })),
-                      enableAllProjectMcpServers: false,
-                      disabledMcpjsonServers: strays.project,
-                    }
-                  : {}),
-              },
-              null,
-              2,
-            )}\n`,
-          }
-        : {}),
+      [settings]: `${JSON.stringify(
+        {
+          permissions: {
+            ...(allow.length ? { allow } : {}),
+            ...(ask.length ? { ask } : {}),
+            deny: [
+              ...DENIED_TOOLS,
+              ...ownFilesDenyRules([settings, file], input.env?.HOME),
+              ...(input.skillPacks ?? []).map(
+                (p) => `Edit(/${path.resolve(p.dir)}/**)`,
+              ),
+              ...(gate
+                ? ownFilesDenyRules([gate.settings], input.env?.HOME)
+                : []),
+              ...(input.stateDir
+                ? bothSpellings(input.stateDir).flatMap((d) =>
+                    stateDirDenyRules(d, input.env?.HOME, {
+                      trailReadable: input.trailReadable === true,
+                    }),
+                  )
+                : []),
+              ...credentialDirRules(
+                (input.edgeKeyDirs ?? []).flatMap(bothSpellings),
+                input.env?.HOME,
+              ),
+              ...(input.repoDirs?.length || input.playwrightAuthDir
+                ? repoSecretDenyRules(
+                    (input.repoDirs ?? []).flatMap(bothSpellings),
+                    input.playwrightAuthDir
+                      ? bothSpellings(input.playwrightAuthDir)
+                      : [],
+                    input.env?.HOME,
+                  )
+                : []),
+              ...(input.otherStateDirs ?? []).flatMap((d) =>
+                stateDirDenyRules(d, input.env?.HOME),
+              ),
+              ...(input.testAnnounceDir
+                ? announceDirDenyRules(input.testAnnounceDir, input.env?.HOME)
+                : []),
+              ...(input.installRegistryDir
+                ? bothSpellings(input.installRegistryDir).flatMap((d) =>
+                    announceDirDenyRules(d, input.env?.HOME),
+                  )
+                : []),
+              ...(input.personConfigDir
+                ? personConfigDenyRules(
+                    input.personConfigDir,
+                    input.distConfigFile,
+                    input.env?.HOME,
+                  )
+                : []),
+            ],
+          },
+          ...(allHooks ? { hooks: allHooks } : {}),
+          ...(noConnectors ? { disableClaudeAiConnectors: true } : {}),
+          ...(strays
+            ? {
+                deniedMcpServers: strays.user.map((serverName) => ({
+                  serverName,
+                })),
+                enableAllProjectMcpServers: false,
+                disabledMcpjsonServers: strays.project,
+              }
+            : {}),
+        },
+        null,
+        2,
+      )}\n`,
     },
     warnings:
       mode === "bypassPermissions"

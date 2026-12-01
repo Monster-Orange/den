@@ -14,6 +14,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- Den's agents never publish a Claude Artifact. Den now always writes each Claude agent's settings file, and its deny list starts with the Artifact tool. Every agent's instructions say that docs, mocks, designs, prototypes, plans and reports go into Den Hub as records, through Den's Hub tools. A person's own deny rules in their Claude settings still apply.
 - Den's source is arranged in one folder per domain under `src/` (issue 2041), and comments are out of the code. The old import paths are gone: code outside Den that imports one of Den's source files by its old path (a deep import, which the package's `./*` export allows) breaks and must import it from its new folder. The start-up entries (`src/ui/cli/index.ts`, `create-main.ts`, `mcp-main.ts`) keep their old paths, so `bin/den`, the service and installed Dens start as before. Nothing changes for people or distributions that only run Den.
 - Den serves a domain's browser files from `src/<domain>/ui/` at `/<domain>/ui/<file>`, so page code can move next to its domain. The build copies those folders, and the tests that read every browser file read them too. Nothing moves yet.
 - The UI kit (den-ui 0.23.2): `themes/sketch.css` no longer starts with a comment line. A new distribution's `bin/<cli>` shim from `den create` no longer has one either. Nothing else in either file changes.
