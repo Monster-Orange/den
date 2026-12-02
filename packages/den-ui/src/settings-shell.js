@@ -4,7 +4,7 @@ import { settingFieldHtml, hydrateSettingField } from "./setting-field.js";
 import { listRowHtml } from "./list-row.js";
 import { buttonClass } from "./button.js";
 import { switchHtml } from "./switch.js";
-import { askConfirm } from "./dialog.js";
+import { askConfirm, dialogHtml, mountDialog } from "./dialog.js";
 import { esc, kitT } from "./strings.js";
 import { icon } from "./icons.js";
 
@@ -87,7 +87,14 @@ function inputHtml(r) {
   return r.unit ? `<span class="dn-k-unit">${input}<span class="dn-k-u">${esc(r.unit)}</span></span>` : input;
 }
 
+const mpValsHtml = (name, list) => list.map((v) => `<input type="hidden" name="${esc(name)}" value="${esc(v)}">`).join("");
+
 function fieldHtml(r) {
+  if (r.kind === "multipicker")
+    return (
+      `<div class="dn-k dn-k-multipicker dn-k-f dn-k-f-mp" data-dn-row="multipicker" data-entry="${esc(r.id)}">${multipickerHtml(r, r.lang ?? "en")}` +
+      `<span class="dn-k-mp-vals" data-name="${esc(r.name ?? r.id)}" hidden>${mpValsHtml(r.name ?? r.id, r.value ?? [])}</span></div>`
+    );
   if (r.kind === "toggles")
     return (
       `<fieldset class="dn-k-f dn-k-f-toggles dn-k-tg" data-entry="${esc(r.id)}"${r.readOnly ? " disabled" : ""}${r.help ? ` aria-describedby="${esc(r.id)}-h"` : ""}>` +
@@ -189,14 +196,16 @@ function multipickerHtml(r, lang) {
   return (
     `<div class="dn-k-txt">${head(r)}</div>` +
     `<ul class="dn-k-chips" aria-label="${esc(r.label)}" data-empty="${esc(r.empty ?? kitT(lang, "kit.mp.empty"))}">` +
-    value.map((v) => chipHtml(v, items.get(v) ?? { ...prefixTags(r).get(prefixOf(v)), label: r.names?.[v] }, lang)).join("") +
+    value.map((v) => chipHtml(v, items.get(v) ?? { ...prefixTags(r).get(prefixOf(v)), label: r.names?.[v], live: !!r.free }, lang)).join("") +
     `</ul>` +
     (ro
       ? ""
       : `<button type="button" class="${buttonClass("secondary", "sm")} dn-k-mp-add" aria-expanded="false" aria-controls="${esc(pop)}">+ ${esc(r.addLabel ?? kitT(lang, "kit.mp.add"))}</button>` +
-        `<div class="dn-k-mp-pop" id="${esc(pop)}" hidden>` +
+        `<div class="dn-k-mp-pop" id="${esc(pop)}"${r.free ? " data-free" : ""} hidden>` +
         `<input class="dn-k-mp-q" type="search" autocomplete="off" spellcheck="false" placeholder="${esc(r.filterLabel ?? kitT(lang, "kit.mp.filter"))}" aria-label="${esc(r.filterLabel ?? kitT(lang, "kit.mp.filter"))}">` +
+        (r.free ? `<p class="dn-k-mp-err" id="${esc(pop)}-err" role="alert" hidden></p>` : "") +
         `<div class="dn-k-mp-list">` +
+        (r.free ? `<button type="button" class="dn-k-mp-opt dn-k-mp-free" id="${esc(pop)}-free" data-word="${esc(kitT(lang, "kit.mp.addFree"))}" hidden></button>` : "") +
         (r.groups ?? [])
           .map(
             (g, gi) =>
@@ -362,7 +371,8 @@ export function settingsShellHtml(spec) {
   const lang = spec.lang || "en";
   const cur = flat(spec.levels).find((l) => l.id === spec.level);
   const mark = (l) => ({ id: l.id, label: l.label, href: l.href, current: l.id === spec.level, ...(l.children ? { children: l.children.map(mark) } : {}) });
-  const contexts = spec.levels?.length
+  const tree = spec.nav ?? null;
+  const contexts = !tree && spec.levels?.length
     ? { key: spec.kind, label: spec.words?.settingsFor, items: spec.levels.map(mark) }
     : undefined;
   if (contexts && spec.words?.filter) for (const it of contexts.items) if (it.children) it.filterLabel = spec.words.filter;
@@ -384,15 +394,16 @@ export function settingsShellHtml(spec) {
   return dialogNavHtml({
     id: shellId(spec.kind),
     as: spec.as ?? "dialog",
-    title: cur ? `${spec.title} · ${cur.label}` : spec.title,
+    title: cur && !tree ? `${spec.title} · ${cur.label}` : spec.title,
     param: spec.kind,
     base: spec.base,
     closeHref: spec.closeHref,
     lang,
     current: spec.current,
     contexts,
+    tree: tree ?? undefined,
     attrs: { "data-dn-shell": spec.kind },
-    words: { search: spec.words?.search ?? (spec.kind === "settings" ? kitT(lang, "kit.dn.searchSettings") : undefined) },
+    words: { search: spec.words?.search ?? (tree ? kitT(lang, "kit.dn.searchTree") : spec.kind === "settings" ? kitT(lang, "kit.dn.searchSettings") : undefined) },
     foot: spec.link
       ? [spec.link]
           .flat()
@@ -420,11 +431,171 @@ async function swapInto(body, html, paneId) {
   }
 }
 
+export function updateField(root, id, patch = {}) {
+  const box = root?.querySelector?.(`[data-entry="${CSS.escape(id)}"]`);
+  if (!box) return false;
+  const radios = box.querySelector(".dn-k-opts");
+  const select = box.querySelector(`select#${CSS.escape(id)}-i`);
+  if (patch.options && (radios || select)) {
+    const first = box.querySelector("input[type=radio], select");
+    const cur = patch.value ?? (select ? select.value : box.querySelector("input[type=radio]:checked")?.value);
+    const html = inputHtml({
+      kind: "picker",
+      id,
+      name: first.name,
+      style: select ? "select" : radios.classList.contains("dn-k-seg") ? "seg" : "radio",
+      options: patch.options,
+      value: patch.options.some((o) => o.value === cur) ? cur : undefined,
+      required: select?.required,
+      readOnly: [...box.querySelectorAll("input[type=radio], select")].every((i) => i.disabled),
+    });
+    const old = radios ?? select;
+    if (old.nextElementSibling?.matches(".dn-k-seg-sel")) old.nextElementSibling.remove();
+    old.insertAdjacentHTML("afterend", html);
+    old.remove();
+    window.dispatchEvent(new Event("resize"));
+  } else if (patch.value !== undefined) {
+    const v = String(patch.value);
+    const field = box.querySelector(`#${CSS.escape(id)}-i`);
+    if (field && field.matches("input:not([type=radio]), textarea, select")) {
+      field.value = v;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    } else for (const r of box.querySelectorAll("input[type=radio]")) r.checked = r.value === v;
+    const folded = radios?.nextElementSibling?.matches(".dn-k-seg-sel") ? radios.nextElementSibling : null;
+    if (folded) folded.value = v;
+  }
+  if (patch.error !== undefined) {
+    box.querySelector(`#${CSS.escape(errId(id))}`)?.remove();
+    const ctl = box.querySelector(`#${CSS.escape(id)}-i`) ?? box.querySelector(".dn-k-opts, .dn-k-mp-add");
+    const ids = (ctl?.getAttribute("aria-describedby") ?? "").split(" ").filter((x) => x && x !== errId(id));
+    if (patch.error) {
+      box.insertAdjacentHTML("beforeend", errHtml(id, patch.error));
+      ids.unshift(errId(id));
+    }
+    ctl?.toggleAttribute("aria-invalid", !!patch.error);
+    if (patch.error) ctl?.setAttribute("aria-invalid", "true");
+    if (ids.length) ctl?.setAttribute("aria-describedby", ids.join(" "));
+    else ctl?.removeAttribute("aria-describedby");
+  }
+  if (patch.ask !== undefined) {
+    box.querySelector(":scope > .dn-k-ask")?.remove();
+    if (patch.ask) {
+      const a = patch.ask;
+      box.insertAdjacentHTML(
+        "beforeend",
+        `<div class="dn-k-ask" role="status" data-dn-ask="${esc(id)}"><p class="dn-k-ask-t">${esc(a.text)}</p><div class="dn-k-ask-b">` +
+          (a.buttons ?? []).map((b, i) => btn(b.label, { type: "button", variant: b.primary ?? i === 0 ? "primary" : "secondary", size: "md", attrs: ` data-dn-action="${esc(b.action)}"` })).join("") +
+          `</div></div>`,
+      );
+      box.querySelector(":scope > .dn-k-ask button")?.focus();
+    }
+  }
+  return true;
+}
+
+export function formDialog(spec, o = {}) {
+  const id = spec.id ?? "dn-form-dlg";
+  const lang = spec.lang ?? (document.documentElement.lang || "en");
+  const f = spec.form ?? {};
+  const form = { ...f, kind: "form", id: f.id ?? `${id}-f`, action: f.action ?? "", cancel: f.cancel ?? {}, lang };
+  const h = mountDialog(dialogHtml({ kind: "panel", sheet: true, id, title: spec.title, subtitle: spec.subtitle, className: "dn-k-fdlg", body: `<div class="dn-k-fbody">${rowHtml(form, lang)}</div>` }));
+  const d = h.dialog;
+  const el = d.querySelector("form.dn-k-form");
+  el.noValidate = true;
+  const w = wireShell({ kind: "form", sel: `#${CSS.escape(id)}`, noNav: true, validate: o.validate });
+  let result = null;
+  const done = (v) => {
+    result = v;
+    h.close(v ? "submit" : "cancel");
+  };
+  const bad = () =>
+    [...el.querySelectorAll("input, select, textarea")].find((i) => !i.disabled && i.type !== "hidden" && ((i.required && !String(i.value).trim()) || !i.checkValidity()));
+  const errorsIn = async (errors) => {
+    let first = null;
+    for (const [k, msg] of Object.entries(errors ?? {})) {
+      if (!updateField(d, k, { error: msg })) continue;
+      first ??= d.querySelector(`[data-entry="${CSS.escape(k)}"]`);
+    }
+    first?.querySelector(`#${CSS.escape(first.dataset.entry)}-i, input:not([type=hidden]), select, textarea, button`)?.focus();
+    return Boolean(first);
+  };
+  const onSubmit = async (e) => {
+    if (e.target !== el) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const b = e.submitter ?? null;
+    if (!b?.formNoValidate) {
+      const x = bad();
+      if (x) {
+        const box = x.closest("[data-entry]");
+        if (box) updateField(d, box.dataset.entry, { error: x.validationMessage || kitT(lang, "kit.form.required") });
+        x.focus();
+        return;
+      }
+    }
+    if (!o.onSubmit) return done({ data: new FormData(el, b ?? undefined), submitter: b });
+    const data = new FormData(el, b ?? undefined);
+    el.setAttribute("aria-busy", "true");
+    if (b) b.disabled = true;
+    try {
+      const r = await o.onSubmit(data, { form: el, submitter: b, dialog: d });
+      if (r?.errors && (await errorsIn(r.errors))) return;
+      done({ data, submitter: b, result: r });
+    } catch (err) {
+      if (!(await errorsIn(err?.errors))) {
+        updateField(d, form.id, { error: err?.message || kitT(lang, "kit.dn.failed") });
+        b?.focus();
+      }
+    } finally {
+      el.removeAttribute("aria-busy");
+      if (b) b.disabled = false;
+      w.reqForms(d);
+    }
+  };
+  const onInput = (e) => {
+    const box = e.target.closest?.("[data-entry]");
+    if (box && el.contains(box) && box.querySelector(":scope > .dn-k-err")) updateField(d, box.dataset.entry, { error: null });
+  };
+  const onAction = (e) => {
+    if (e.detail?.action === "cancel" && e.detail.row === form.id) return void h.close("cancel");
+    o.onAction?.(e.detail.action, e.detail.row, e);
+  };
+  d.addEventListener("submit", onSubmit, true);
+  d.addEventListener("input", onInput);
+  d.addEventListener("dn:action", onAction);
+  const closed = new Promise((res) =>
+    d.addEventListener(
+      "close",
+      () => {
+        w.destroy();
+        res(result);
+      },
+      { once: true },
+    ),
+  );
+  h.show(o.opener);
+  const ft = [...d.querySelectorAll(":scope > .dk-ft")].pop();
+  const foot = el.querySelector(".dn-k-foot");
+  if (ft && foot) {
+    const rep = [...ft.children];
+    foot.prepend(...ft.childNodes);
+    ft.remove();
+    rep[0]?.classList.add("dn-k-rep");
+    for (const b of foot.querySelectorAll("button:not([type])")) b.type = "button";
+  }
+  w.reqForms(d);
+  return { dialog: d, form: el, closed, close: () => h.close("cancel"), update: (fid, patch) => updateField(d, fid, patch) };
+}
+
 export function mountSettingsShell(o) {
+  return wireShell(o);
+}
+
+function wireShell(o) {
   const kind = o.kind;
-  const sel = `#${shellId(kind)}`;
+  const sel = o.sel ?? `#${shellId(kind)}`;
   const headers = { accept: "text/html", "x-dn-pane": "1" };
-  const nav = mountDialogNav({
+  const nav = o.noNav ? { destroy() {} } : mountDialogNav({
     param: kind,
     keys: o.keys ?? ["project"],
     openers: o.openers,
@@ -584,7 +755,7 @@ export function mountSettingsShell(o) {
       return;
     }
     if (t.matches("button[data-dn-action]") && (!t.form || t.type === "button"))
-      t.dispatchEvent(new CustomEvent("dn:action", { bubbles: true, detail: { action: t.dataset.dnAction, row: t.closest("[data-dn-row]")?.dataset.entry, ...(t.dataset.dnItem != null ? { item: t.dataset.dnItem } : {}) } }));
+      t.dispatchEvent(new CustomEvent("dn:action", { bubbles: true, detail: { action: t.dataset.dnAction, row: t.closest("[data-dn-ask]")?.dataset.dnAsk ?? t.closest("[data-dn-row]")?.dataset.entry, ...(t.dataset.dnItem != null ? { item: t.dataset.dnItem } : {}) } }));
   };
   const mpValue = (row) => [...row.querySelectorAll(".dn-k-chip")].map((c) => c.dataset.v);
   const mpOpen = (row, open) => {
@@ -614,10 +785,60 @@ export function mountSettingsShell(o) {
       any ||= n > 0;
     }
     const none = row.querySelector(".dn-k-mp-none");
-    none.hidden = any;
-    none.textContent = any ? "" : none.dataset.none.replace("{q}", raw.trim());
+    const free = row.querySelector(".dn-k-mp-free");
+    const typed = raw.trim();
+    const err = row.querySelector(".dn-k-mp-err");
+    if (err) {
+      err.hidden = true;
+      err.textContent = "";
+      row.querySelector(".dn-k-mp-q").removeAttribute("aria-invalid");
+      row.querySelector(".dn-k-mp-q").removeAttribute("aria-describedby");
+    }
+    if (free) {
+      const lc = typed.toLowerCase();
+      const exact = !!mpExact(row, lc) || mpValue(row).some((v) => v.toLowerCase() === lc);
+      free.hidden = !typed || exact;
+      free.dataset.v = typed;
+      free.innerHTML = `<span class="dn-k-mp-plus" aria-hidden="true">+</span><span>${esc(free.dataset.word.replace("{q}", typed))}</span>`;
+      free.classList.toggle("dn-k-mp-act", !free.hidden);
+      const q = row.querySelector(".dn-k-mp-q");
+      if (free.hidden) q.removeAttribute("aria-activedescendant");
+      else q.setAttribute("aria-activedescendant", free.id);
+    }
+    none.hidden = any || (free && !free.hidden);
+    none.textContent = none.hidden ? "" : none.dataset.none.replace("{q}", typed);
+  };
+  const mpExact = (row, lc) =>
+    [...row.querySelectorAll(".dn-k-mp-opt:not(.dn-k-mp-free)")].find((o) => o.dataset.v.toLowerCase() === lc || o.dataset.label.toLowerCase() === lc);
+  const mpFree = async (row, v) => {
+    const q = row.querySelector(".dn-k-mp-q");
+    const err = row.querySelector(".dn-k-mp-err");
+    const why = o.validate ? await o.validate(row.dataset.entry, v) : null;
+    if (why) {
+      err.textContent = String(why);
+      err.hidden = false;
+      q.setAttribute("aria-invalid", "true");
+      q.setAttribute("aria-describedby", err.id);
+      row.querySelector(".dn-k-mp-free").hidden = true;
+      q.removeAttribute("aria-activedescendant");
+      q.focus();
+      return;
+    }
+    const before = { list: mpValue(row), html: row.querySelector(".dn-k-chips").innerHTML };
+    const lang = row.querySelector(".dn-k-state")?.dataset.lang || "en";
+    row.querySelector(".dn-k-chips").insertAdjacentHTML("beforeend", chipHtml(v, { label: v, live: true }, lang));
+    q.value = "";
+    mpFilter(row, "");
+    await mpSave(row, before, q);
   };
   const mpSave = async (row, before, focusTo) => {
+    const vals = row.querySelector(":scope > .dn-k-mp-vals");
+    if (vals) {
+      vals.innerHTML = mpValsHtml(vals.dataset.name, mpValue(row));
+      vals.dispatchEvent(new Event("input", { bubbles: true }));
+      focusTo?.focus();
+      return;
+    }
     const tried = mpValue(row);
     const triedChips = row.querySelector(".dn-k-chips").innerHTML;
     const setChips = (html, list) => {
@@ -644,6 +865,7 @@ export function mountSettingsShell(o) {
       return;
     }
     if (t.matches(".dn-k-mp-add")) mpOpen(row, row.querySelector(".dn-k-mp-pop").hidden);
+    else if (t.matches(".dn-k-mp-free")) void mpFree(row, t.dataset.v);
     else if (t.matches(".dn-k-mp-opt")) {
       if (t.getAttribute("aria-disabled") === "true") return;
       const before = { list: mpValue(row), html: row.querySelector(".dn-k-chips").innerHTML };
@@ -671,8 +893,16 @@ export function mountSettingsShell(o) {
       row.querySelector(".dn-k-mp-add").focus();
       return;
     }
+    if (e.key === "Enter" && !e.isComposing && e.target.matches(".dn-k-mp-q")) {
+      e.preventDefault();
+      const free = pop.querySelector(".dn-k-mp-free:not([hidden])");
+      const same = free ? null : e.target.value.trim() && mpExact(row, e.target.value.trim().toLowerCase());
+      if (free) void mpFree(row, free.dataset.v);
+      else if (same && same.getAttribute("aria-disabled") !== "true") same.click();
+      return;
+    }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const opts = [...pop.querySelectorAll(".dn-k-mp-opt")].filter((o) => !o.hidden && !o.closest(".dn-k-mp-g").hidden);
+    const opts = [...pop.querySelectorAll(".dn-k-mp-opt")].filter((o) => !o.hidden && !o.closest(".dn-k-mp-g")?.hidden);
     if (!opts.length) return;
     e.preventDefault();
     const i = opts.indexOf(e.target);
@@ -791,6 +1021,7 @@ export function mountSettingsShell(o) {
   return {
     ...nav,
     load,
+    reqForms,
     destroy() {
       document.removeEventListener("submit", onSubmit, true);
       document.removeEventListener("click", onClick, true);
@@ -812,6 +1043,31 @@ export function mountSettingsShell(o) {
 
 const KINDS = new Set(["toggle", "toggles", "multipicker", "text", "picker", "pickers", "form", "action", "list", "note"]);
 
+function treeContract(shell, tree, bad) {
+  const hd = shell.querySelector(".dk-hd, .dn-hd");
+  if (shell.querySelector(".dn-ctx")) bad.push("nav: a level switcher besides the side list");
+  if (hd && hd.querySelector("select, input, [role=tablist], [role=combobox], .dn-seg, nav")) bad.push("nav: a control in the header");
+  if (/·/.test(hd?.querySelector("h2")?.textContent ?? "")) bad.push("nav: the level is in the header title");
+  const heads = [...tree.querySelectorAll(":scope > .dn-lv")].map((l) => l.dataset.lv);
+  if (!heads.length) bad.push("nav: no levels in the side list");
+  if (heads.includes("projects") && heads.at(-1) !== "projects") bad.push("nav: Projects is not last in the side list");
+  const cur = [...tree.querySelectorAll('[aria-current="true"], [aria-current="page"]')];
+  if (cur.length !== 1) bad.push(`nav: ${cur.length} sections marked current, not 1`);
+  else if (cur[0].dataset.pane !== shell.dataset.dnCurrent) bad.push(`nav: the marked section "${cur[0].dataset.pane}" is not the pane shown "${shell.dataset.dnCurrent}"`);
+  const pane = shell.querySelector(`.dn-pane[data-pane="${CSS.escape(shell.dataset.dnCurrent ?? "")}"]`);
+  const crumb = pane?.querySelector(".dn-pane-head .dn-crumb");
+  if (!crumb?.querySelector(".dn-crumb-s")?.textContent.trim() || !crumb.querySelector(".dn-pane-title")) bad.push("nav: the pane has no breadcrumb {level or project} › {section}");
+  const pjs = tree.querySelector(".dn-pjs");
+  const az = tree.querySelector('.dn-sort button[data-sort="az"]');
+  if (pjs && (!az || az.getAttribute("aria-pressed") === "true")) {
+    const names = [...pjs.querySelectorAll(":scope > .dn-pj")].map((p) => p.querySelector(".dn-tl").textContent);
+    const coll = new Intl.Collator(document.documentElement.lang || "en", { sensitivity: "base", numeric: true });
+    if (names.some((n, i) => i && coll.compare(names[i - 1], n) > 0)) bad.push("nav: projects are not A–Z");
+  }
+  const open = cur[0]?.closest(".dn-pj, .dn-lv");
+  if (open && (open.matches(".dn-pj:not(.dn-open)") || open.closest(".dn-lv.dn-shut"))) bad.push("nav: the current section is inside a closed level or project");
+}
+
 export function assertSettingsShell(root) {
   const bad = [];
   const shell = root?.matches?.("[data-dn-shell]") ? root : root?.querySelector?.("[data-dn-shell]");
@@ -820,12 +1076,14 @@ export function assertSettingsShell(root) {
   if (shell.matches("dialog") && !shell.querySelector(".dk-x")) bad.push("no kit ✕ in the header");
   if (shell.querySelectorAll(".dn-side").length !== 1) bad.push("not exactly one kit side column");
   if (!shell.querySelector(".dn-side > .dn-search .dn-q")) bad.push("no kit search box");
-  if (!shell.querySelector(".dn-side > .dn-list")) bad.push("no kit pane list");
+  const tree = shell.querySelector(".dn-side > .dn-tree");
+  if (!tree && !shell.querySelector(".dn-side > .dn-list")) bad.push("no kit pane list");
+  if (tree) treeContract(shell, tree, bad);
   for (const a of shell.querySelectorAll(".dn-list > :not(.dn-row):not(.dn-cap):not(.dn-empty)")) bad.push(`a product item in the pane list: <${a.tagName.toLowerCase()} class="${a.className}">`);
-  for (const n of shell.querySelectorAll(".dn-side > *:not(.dn-search):not(.dn-ctx):not(.dn-list):not(.dn-foot):not([data-dn-none])"))
+  for (const n of shell.querySelectorAll(".dn-side > *:not(.dn-search):not(.dn-ctx):not(.dn-list):not(.dn-tree):not(.dn-foot):not([data-dn-none])"))
     bad.push(`a product part in the side column: <${n.tagName.toLowerCase()} class="${n.className}">`);
   for (const n of shell.querySelectorAll("nav, header"))
-    if (!n.closest(".dn-list, .dn-ctx, [data-dn-body], .dk-hd") && !n.matches(".dn-list, .dn-ctx-list, .dn-k-pager, .dk-hd"))
+    if (!n.closest(".dn-list, .dn-tree, .dn-ctx, [data-dn-body], .dk-hd") && !n.matches(".dn-list, .dn-tree, .dn-ctx-list, .dn-k-pager, .dk-hd"))
       bad.push(`a product <${n.tagName.toLowerCase()}> outside a body pane`);
   const bodyPanes = [];
   for (const b of shell.querySelectorAll(".dn-pane-body")) {
