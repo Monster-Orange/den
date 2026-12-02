@@ -538,7 +538,11 @@ export function patchCliRows(
         ok: false,
         error: `coach: not a Coach setting (${Object.keys(rest).join(", ")}); it takes enabled`,
       };
-    if (enabled !== undefined && enabled !== null && typeof enabled !== "boolean")
+    if (
+      enabled !== undefined &&
+      enabled !== null &&
+      typeof enabled !== "boolean"
+    )
       return { ok: false, error: "coach.enabled is true, false or null" };
     if (enabled !== undefined)
       apply.push(() => {

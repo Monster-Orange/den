@@ -40,7 +40,10 @@ describe("issue 801: the read-only Coach is on by default", () => {
     expect(checkCoachConfig({ enabled: false }).enabled).toBe(false);
     expect(
       readAgentsConfig(
-        { environments: [], agents: { coach: { enabled: false } } } as unknown as DenConfig,
+        {
+          environments: [],
+          agents: { coach: { enabled: false } },
+        } as unknown as DenConfig,
         {} as UserConfig,
       ).coach?.enabled,
     ).toBe(false);
@@ -67,9 +70,9 @@ describe("issue 801: a person turns the Coach on or off in Settings", () => {
     expect(readAgentsConfig(off, user({ enabled: true })).coach?.enabled).toBe(
       true,
     );
-    expect(readAgentsConfig(bare, user({ enabled: false })).coach?.enabled).toBe(
-      false,
-    );
+    expect(
+      readAgentsConfig(bare, user({ enabled: false })).coach?.enabled,
+    ).toBe(false);
   });
 
   it("saving coach.enabled writes agents.coach.enabled and keeps the judge", () => {
@@ -134,10 +137,7 @@ describe("issue 801: a person turns the Coach on or off in Settings", () => {
       `href="${COACH_SETTINGS_LINK}"`,
     );
     expect(COACH_SETTINGS_LINK).toBe(`/settings#${COACH_ROW}`);
-    for (const f of [
-      "src/coach/coach-routes.ts",
-      "src/coach/coach-command.ts",
-    ])
+    for (const f of ["src/coach/coach-routes.ts", "src/coach/coach-command.ts"])
       expect([f, read(f).includes("agents.coach.enabled")]).toEqual([f, false]);
     for (const f of [
       "src/page-frame/ui/shell.js",
