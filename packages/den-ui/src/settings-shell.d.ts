@@ -114,6 +114,7 @@ export interface ShellButton {
   form?: ShellForm;
   danger?: boolean;
   primary?: boolean;
+  large?: boolean;
   disabled?: boolean;
   switch?: boolean;
   checked?: boolean;
@@ -203,7 +204,8 @@ export interface ShellListRow {
   empty?: string;
 }
 
-export interface ShellPane extends Omit<DialogNavPane, "body"> {
+export interface ShellPane extends Omit<DialogNavPane, "body" | "actions"> {
+  actions?: ShellButton[];
   rows?: ShellRow[];
   body?: string;
 }

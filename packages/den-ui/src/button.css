@@ -53,6 +53,17 @@
   padding: 2px 9px;
   font-size: 12.5px;
 }
+.den-btn.lg {
+  min-height: 44px;
+  padding: 8px 18px;
+  font-weight: 600;
+}
+@media (max-width: 480px) {
+  .den-btn.lg {
+    width: 100%;
+    justify-content: center;
+  }
+}
 .den-btn:disabled,
 a.den-btn[aria-disabled="true"]:not([aria-busy="true"]) {
   opacity: var(--btn-disabled-opacity, 0.6);

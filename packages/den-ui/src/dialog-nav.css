@@ -36,7 +36,9 @@ html.dn-lock, html.dn-lock body { overflow: hidden; }
 .dn-pane { display: flex; flex-direction: column; padding: var(--space-5) var(--space-6) var(--space-7, 48px); }
 .dn-pane[hidden] { display: none; }
 .dn-pane > * { grid-column: auto; max-width: 100%; }
-.dn-pane-head { display: flex; align-items: center; gap: var(--space-2); }
+.dn-pane-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.dn-pane-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
+@media (max-width: 480px) { .dn-pane-acts { flex: 1 1 100%; margin-left: 0; } }
 .dn-pane-title { margin: 0; font-size: var(--fs-l, 1.125rem); font-weight: 600; }
 .dn-desc { margin: var(--space-1, 4px) 0 var(--space-3); color: var(--muted); font-size: var(--fs-s); }
 .dn-set { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-5); align-items: start; margin: 0; padding: var(--space-4) 0; border-bottom: 1px var(--edge-style, solid) var(--border); }

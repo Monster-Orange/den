@@ -1,7 +1,7 @@
 /** The general button's look: secondary (the base), the accent fill, or ghost (no edge or fill until hovered). */
 export type ButtonVariant = "secondary" | "primary" | "danger" | "ghost";
 /** The general button's size: md (the base) or small. */
-export type ButtonSize = "md" | "sm";
+export type ButtonSize = "md" | "sm" | "lg";
 
 export interface ButtonOptions {
   /** The host's words (escaped). */

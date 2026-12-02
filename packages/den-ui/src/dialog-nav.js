@@ -324,7 +324,9 @@ export function dialogNavHtml(o) {
         `<section class="dn-pane" id="${esc(`${o.id}-p-${p.id}`)}" data-pane="${esc(p.id)}" data-terms="${esc((p.terms ?? "").toLowerCase())}"${p.entries?.length ? ` data-dn-entries="${esc(JSON.stringify(p.entries))}"` : ""} aria-labelledby="${esc(`${o.id}-h-${p.id}`)}"${p.id === cur ? "" : " hidden"}>` +
         `<div class="dn-pane-head"><a class="dn-back" href="${esc(o.base)}" data-dn-back aria-label="${back}">←</a>` +
         (scope ? `<div class="dn-crumb">${dotHtml(scope.color)}<span class="dn-crumb-s" title="${esc(scope.label)}">${esc(scope.label)}</span><span class="dn-crumb-sep" aria-hidden="true">›</span>` : "") +
-        `<h3 class="dn-pane-title" id="${esc(`${o.id}-h-${p.id}`)}">${esc(p.title)}</h3>${scope ? "</div>" : ""}</div>` +
+        `<h3 class="dn-pane-title" id="${esc(`${o.id}-h-${p.id}`)}">${esc(p.title)}</h3>${scope ? "</div>" : ""}` +
+        (p.actions ? `<div class="dn-pane-acts">${p.actions}</div>` : "") +
+        `</div>` +
         (p.desc ? `<p class="dn-desc">${p.desc}</p>` : "") +
         `<div class="dn-pane-body"${load}>${body}</div></section>`
       );

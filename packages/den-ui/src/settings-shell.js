@@ -151,12 +151,13 @@ const actionAttrs = (a) =>
   });
 
 function actionsHtml(list, lang, name) {
-  const size = name ? "sm" : "md";
+  const base = name ? "sm" : "md";
   return (list ?? [])
     .map((a) => {
       if (a.switch)
         return `<label class="dn-k-rsw"><span class="dn-k-rsw-l" aria-hidden="true">${esc(a.label)}</span><input type="checkbox" role="switch" class="den-switch-input" data-den-switch data-dn-rsw="${esc(a.action ?? "")}" aria-label="${esc(name ? `${a.label}: ${name}` : a.label)}"${a.checked ? " checked" : ""}${a.disabled ? " disabled" : ""}></label>`;
       const variant = a.danger ? "danger" : a.primary ? "primary" : "secondary";
+      const size = a.large ? "lg" : base;
       const off = a.disabled ? " disabled" : "";
       if (a.href)
         return a.disabled
@@ -480,6 +481,7 @@ export function settingsShellHtml(spec) {
       desc: p.desc,
       terms: p.terms,
       lazy: p.lazy,
+      actions: p.actions?.length ? actionsHtml(p.actions, lang) : undefined,
       entries: entries.length ? entries : undefined,
       body: p.lazy && !p.rows && p.body == null ? undefined : settingsPaneHtml(spec, p.id),
     };

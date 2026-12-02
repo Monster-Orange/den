@@ -1,7 +1,7 @@
 import { esc } from "./strings.js";
 
 const VARIANTS = { secondary: "", primary: "primary", danger: "danger", ghost: "ghost" };
-const SIZES = { md: "", sm: "sm" };
+const SIZES = { md: "", sm: "sm", lg: "lg" };
 const TYPES = ["button", "submit", "reset"];
 
 function extra(attrs) {

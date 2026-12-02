@@ -41,6 +41,7 @@ const spec = (status: number) =>
       {
         id: "prefs",
         title: "Preferences",
+        actions: [{ label: "New project", primary: true, large: true, action: "new" }],
         rows: [
           {
             kind: "picker",
@@ -181,6 +182,14 @@ for (const engine of ["chromium", "webkit"])
           })
         ).problems.filter((x: string) => squash ? x.includes("Try again") : true);
       await expect(run(false)).resolves.toEqual([]);
+      const wide = await settingsContract(p, {
+        widths: [1280],
+        open: async (pg: Page) => {
+          await pg.goto(`${ORIGIN}/home?settings=prefs`);
+          await pg.locator('dialog[open] [data-entry="cm"] form').waitFor();
+        },
+      });
+      expect(wide.problems).toEqual([]);
       const bad = await run(true);
       expect(bad).toHaveLength(1);
       await p.context().close();
@@ -219,6 +228,34 @@ for (const engine of ["chromium", "webkit"])
         expect(Math.round((await add.boundingBox())!.height)).toBeGreaterThanOrEqual(min);
         await p.context().close();
       });
+
+    it("at 1280, a pane's actions sit at the end of its title row", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 1280);
+      const title = p.getByRole("heading", { name: "Preferences" });
+      const act = p.getByRole("button", { name: "New project" });
+      const [t, a] = [(await title.boundingBox())!, (await act.boundingBox())!];
+      expect(Math.abs(t.y + t.height / 2 - (a.y + a.height / 2))).toBeLessThan(4);
+      expect(a.x).toBeGreaterThan(t.x + t.width);
+      await p.context().close();
+    });
+
+    it("at 390, the large primary is 44px tall and as wide as the pane, with no sideways scroll", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 390);
+      const act = p.getByRole("button", { name: "New project" });
+      const a = (await act.boundingBox())!;
+      const pane = await p.getByRole("region", { name: "Preferences" }).evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const b = el.getBoundingClientRect();
+        return { left: b.left + parseFloat(cs.paddingLeft), right: b.right - parseFloat(cs.paddingRight), sideways: document.documentElement.scrollWidth > innerWidth };
+      });
+      expect(Math.round(a.height)).toBeGreaterThanOrEqual(44);
+      expect(Math.round(a.x)).toBeLessThanOrEqual(Math.round(pane.left) + 1);
+      expect(Math.round(a.x + a.width)).toBeGreaterThanOrEqual(Math.round(pane.right) - 1);
+      expect(pane.sideways).toBe(false);
+      await p.context().close();
+    });
 
     it("the contract fails a read-only row that shows a Save", async () => {
       if (skip()) return;

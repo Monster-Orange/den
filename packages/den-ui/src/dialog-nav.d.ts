@@ -8,6 +8,7 @@ export interface DialogNavPane {
   body?: string;
   entries?: { id: string; label: string }[];
   lazy?: string;
+  actions?: string;
 }
 
 export interface DialogNavWords {
