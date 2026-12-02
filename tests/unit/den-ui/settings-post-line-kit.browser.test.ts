@@ -1,0 +1,256 @@
+import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import * as fs from "fs";
+import * as path from "path";
+import type { Browser, Page, Route } from "playwright";
+import { settingsContract } from "../../../packages/den-ui/src/settings-contract.js";
+import { settingsShellHtml } from "../../../packages/den-ui/src/settings-shell.js";
+import { closeBrowserSuite } from "../../browser-teardown.js";
+import { launchBrowser } from "../helpers/browser.js";
+
+const SRC = path.join(__dirname, "../../../packages/den-ui/src");
+const ORIGIN = "http://kit.test";
+const browsers: Record<string, Browser> = {};
+
+beforeAll(async () => {
+  try {
+    const pw = await import("playwright");
+    for (const [name, kind] of [
+      ["chromium", pw.chromium],
+      ["webkit", pw.webkit],
+    ] as const)
+      browsers[name] = await launchBrowser(kind);
+  } catch (err) {
+    if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
+    throw err;
+  }
+}, 90_000);
+
+afterAll(async () => {
+  await closeBrowserSuite({ browsers: Object.values(browsers) });
+}, 60_000);
+
+type Spec = Parameters<typeof settingsShellHtml>[0];
+const spec = (status: number) =>
+  ({
+    kind: "settings",
+    title: "Settings",
+    base: "/",
+    closeHref: "/",
+    current: "prefs",
+    panes: [
+      {
+        id: "prefs",
+        title: "Preferences",
+        rows: [
+          {
+            kind: "picker",
+            id: "cm",
+            label: "Commenting",
+            value: "now",
+            form: { action: `/post/${status}/cm` },
+            options: [
+              { value: "now", label: "Send each comment now" },
+              { value: "review", label: "Add to a review" },
+            ],
+          },
+          { kind: "text", id: "tz", label: "Time zone", value: "UTC", form: { action: `/post/${status}/tz` } },
+          { kind: "toggle", id: "keys", label: "Keyboard shortcuts", checked: true, form: { action: `/post/${status}/keys` } },
+          { kind: "toggle", id: "sounds", label: "Sounds", instant: true, checked: false },
+          { kind: "text", id: "tok", label: "Install token", value: "abc", readOnly: true, multiline: true },
+          { kind: "text", id: "key", label: "App key", value: "k-123", readOnly: true, copy: true },
+          { kind: "action", id: "hub", label: "Den Hub", buttons: [{ label: "Link", action: "link" }] },
+          { kind: "form", id: "so", action: `/post/${status}/so`, submit: "Sign out everywhere", rows: [] },
+          { kind: "multipicker", id: "who", label: "Who may approve", value: [], groups: [{ label: "Agents", items: [{ value: "a", label: "App Kit" }] }] },
+        ],
+      },
+      { id: "about", title: "About", rows: [{ kind: "note", id: "ver", html: "<p>Version 1</p>" }] },
+    ],
+  }) as unknown as Spec;
+
+const PAGE = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+${["tokens", "base", "dialog", "button", "dialog-nav", "settings-shell", "switch", "setting-row"].map((c) => `<link rel="stylesheet" href="/${c}.css">`).join("")}
+<style id="squash"></style></head><body>
+<script type="module">
+import { mountSettingsShell, settingsShellProblems, SHELL_KINDS } from "/settings-shell.js";
+window.problems = () => settingsShellProblems(document.getElementById("dn-settings"), SHELL_KINDS).bad;
+const status = Number(new URL(location.href).searchParams.get("status") || 200);
+window.shell = mountSettingsShell({ kind: "settings", src: async () => (await fetch("/spec/" + status)).json(), onChange: async () => { throw new Error("Not saved."); } });
+if (new URL(location.href).searchParams.get("squash")) document.getElementById("squash").textContent = ".dn-k-retry { min-height: 0 !important; }";
+window.shell.open("prefs");
+</script></body></html>`;
+
+async function openPage(browser: Browser, status: number, width = 1280): Promise<{ p: Page; posts: string[] }> {
+  const ctx = await browser.newContext({ viewport: { width, height: 860 }, reducedMotion: "reduce" });
+  const p = await ctx.newPage();
+  await p.addInitScript(() => {
+    const w = window as unknown as { copied: string[] };
+    w.copied = [];
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t: string) => void w.copied.push(t) }, configurable: true });
+  });
+  const posts: string[] = [];
+  await p.route(`${ORIGIN}/**`, async (r: Route) => {
+    const u = new URL(r.request().url());
+    if (u.pathname.startsWith("/spec/")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(spec(Number(u.pathname.slice(6)))) });
+    if (u.pathname.startsWith("/post/")) {
+      posts.push(`${u.pathname} ${r.request().postData() ?? ""}`);
+      const code = Number(/^\/post\/(\d+)\//.exec(u.pathname)?.[1]);
+      return r.fulfill({ status: code, contentType: "text/html", body: code < 400 ? settingsShellHtml(spec(code)) : "" });
+    }
+    const f = u.pathname.slice(1);
+    if (/^[a-z-]+\.(js|css)$/.test(f) && fs.existsSync(path.join(SRC, f)))
+      return r.fulfill({ contentType: f.endsWith(".css") ? "text/css" : "text/javascript", body: fs.readFileSync(path.join(SRC, f), "utf-8") });
+    return r.fulfill({ contentType: "text/html", body: PAGE });
+  });
+  await p.goto(`${ORIGIN}/home?settings=prefs&status=${status}`);
+  await p.locator('dialog[open] [data-entry="cm"] form').waitFor();
+  return { p, posts };
+}
+
+const said = (p: Page, id: string, text: string) =>
+  p.locator(`[data-entry="${id}"] form > [role="status"][aria-live="polite"]`, { hasText: new RegExp(`^${text}$`) }).waitFor({ timeout: 5_000 });
+
+for (const engine of ["chromium", "webkit"])
+  describe(`den-ui settings: a row that posts its own form (${engine})`, () => {
+    const skip = () => !browsers[engine];
+
+    it("a picker posts on change and says Saved on the redrawn row", async () => {
+      if (skip()) return;
+      const { p, posts } = await openPage(browsers[engine]!, 200);
+      await p.getByRole("radio", { name: "Add to a review" }).check();
+      await said(p, "cm", "Saved");
+      expect(posts).toHaveLength(1);
+      expect(posts[0]).toContain("/post/200/cm");
+      await p.context().close();
+    });
+
+    it("a text row's Save says Saved", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200);
+      await p.getByRole("textbox", { name: "Time zone" }).fill("Europe/Paris");
+      await p.locator('[data-entry="tz"]').getByRole("button", { name: "Save" }).click();
+      await said(p, "tz", "Saved");
+      await p.context().close();
+    });
+
+    it("a toggle's Save says Saved in its own state line", async () => {
+      if (skip()) return;
+      const { p, posts } = await openPage(browsers[engine]!, 200);
+      await p.getByRole("switch", { name: "Keyboard shortcuts" }).uncheck();
+      await p.locator('[data-entry="keys"]').getByRole("button", { name: "Save" }).click();
+      await p.locator('[data-entry="keys"] form [role="status"]', { hasText: /^Saved$/ }).waitFor({ timeout: 5_000 });
+      expect(posts[0]).toContain("/post/200/keys");
+      await p.context().close();
+    });
+
+    it("a failed post says Not saved with Try again", async () => {
+      if (skip()) return;
+      const { p, posts } = await openPage(browsers[engine]!, 500);
+      await p.getByRole("radio", { name: "Add to a review" }).check();
+      const err = p.locator('[data-entry="cm"] [role="alert"]');
+      await err.filter({ hasText: "Not saved." }).waitFor({ timeout: 5_000 });
+      const again = p.waitForRequest((q) => q.url().includes("/post/500/cm"));
+      await err.getByRole("button", { name: "Try again" }).click();
+      await again;
+      expect(posts).toHaveLength(2);
+      await p.context().close();
+    });
+
+    it("at 390, Try again after a failed switch save is 44px tall", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 390);
+      await p.getByRole("switch", { name: "Sounds" }).click();
+      const again = p.locator('[data-entry="sounds"] [role="alert"]').getByRole("button", { name: "Try again" });
+      await again.waitFor({ timeout: 5_000 });
+      expect(Math.round((await again.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+      await p.context().close();
+    });
+
+    it("the contract measures Try again at 390, and fails a product rule that shrinks it", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 390);
+      const run = async (squash: boolean) =>
+        (
+          await settingsContract(p, {
+            widths: [390],
+            open: async (pg: Page) => {
+              await pg.goto(`${ORIGIN}/home?settings=prefs${squash ? "&squash=1" : ""}`);
+              await pg.locator('dialog[open] [data-entry="cm"] form').waitFor();
+            },
+          })
+        ).problems.filter((x: string) => squash ? x.includes("Try again") : true);
+      await expect(run(false)).resolves.toEqual([]);
+      const bad = await run(true);
+      expect(bad).toHaveLength(1);
+      await p.context().close();
+    }, 120_000);
+
+    it("Copy on a read-only row copies its value, says Copied, and is 44px at 390", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 390);
+      const row = p.locator('[data-entry="key"]');
+      const copy = row.getByRole("button", { name: "Copy" });
+      expect(Math.round((await copy.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+      await copy.click();
+      await row.getByRole("button", { name: "Copied" }).waitFor({ timeout: 2_000 });
+      await expect(p.evaluate(() => (window as unknown as { copied: string[] }).copied)).resolves.toEqual(["k-123"]);
+      await row.getByRole("button", { name: "Copy" }).waitFor({ timeout: 5_000 });
+      await p.context().close();
+    });
+
+    it("at 1280, action, form and text-row buttons are at least 32px tall", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 1280);
+      await p.addStyleTag({ content: "body { font-size: 13px; line-height: 1.2; }" });
+      for (const [row, name] of [["hub", "Link"], ["so", "Sign out everywhere"], ["tz", "Save"]]) {
+        const b = p.locator(`[data-entry="${row}"]`).getByRole("button", { name });
+        expect(Math.round((await b.boundingBox())!.height)).toBeGreaterThanOrEqual(32);
+      }
+      await p.context().close();
+    });
+
+    for (const [width, min] of [[390, 44], [1280, 32]] as const)
+      it(`at ${width}, the multipicker's + Add is at least ${min}px tall`, async () => {
+        if (skip()) return;
+        const { p } = await openPage(browsers[engine]!, 200, width);
+        await p.addStyleTag({ content: "body { font-size: 13px; line-height: 1.2; }" });
+        const add = p.locator('[data-entry="who"]').getByRole("button", { name: /Add/ });
+        expect(Math.round((await add.boundingBox())!.height)).toBeGreaterThanOrEqual(min);
+        await p.context().close();
+      });
+
+    it("at 1280, a form row with no Cancel puts its submit at the form's right edge", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 1280);
+      const got = await p.locator('[data-entry="so"]').evaluate((row) => {
+        const f = row.closest("form") ?? row.querySelector("form")!;
+        const b = [...f.querySelectorAll("button")].find((x) => x.textContent!.trim() === "Sign out everywhere")!;
+        const fr = f.getBoundingClientRect();
+        return Math.round(fr.right - parseFloat(getComputedStyle(f).paddingRight) - b.getBoundingClientRect().right);
+      });
+      expect(Math.abs(got)).toBeLessThanOrEqual(1);
+      await p.context().close();
+    });
+
+    it("the contract fails a read-only row that shows a Save", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200);
+      await p.evaluate(() => document.querySelector('[data-entry="tok"]')!.insertAdjacentHTML("beforeend", '<button type="button" disabled>Save</button>'));
+      await expect(p.evaluate(() => (window as unknown as { problems: () => string[] }).problems())).resolves.toEqual([
+        'pane "prefs": read-only row "tok" shows a Save',
+      ]);
+      await p.context().close();
+    });
+
+    it("the contract passes with the line, and fails a posting row without one", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200);
+      await expect(p.evaluate(() => (window as unknown as { problems: () => string[] }).problems())).resolves.toEqual([]);
+      await p.evaluate(() => document.querySelector('[data-entry="cm"] form > [role="status"]')!.remove());
+      await expect(p.evaluate(() => (window as unknown as { problems: () => string[] }).problems())).resolves.toEqual([
+        'pane "prefs": posting row "cm" has no kit save line',
+      ]);
+      await p.context().close();
+    });
+  });

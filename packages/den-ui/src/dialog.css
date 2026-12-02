@@ -191,6 +191,17 @@
 .dk-ft > :first-child:not(.dk-btn) {
   margin-right: auto;
 }
+.dk-ft-s {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+@media (max-width: 480px) {
+  .dk-panel > .dk-ft > .den-btn {
+    flex: 1 1 auto;
+  }
+}
 .dk-btn {
   font-size: var(--fs-s);
   min-height: var(--tap-min);

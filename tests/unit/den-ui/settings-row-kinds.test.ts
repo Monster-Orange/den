@@ -255,3 +255,34 @@ describe("den-ui settings rows: an action row that failed", () => {
     expect(fine).toContain('<span class="dn-k-status" role="status">Linked.</span>');
   });
 });
+
+describe("den-ui settings rows: a row that posts its own form has a save line", () => {
+  const line = '<span class="dn-k-state" role="status" aria-live="polite" data-lang="en"';
+  const formOf = (h: string) => h.slice(h.indexOf("<form"), h.indexOf("</form>") + 7);
+  it("a picker that posts on change", () => {
+    const f = formOf(rowOf(shell([{ kind: "picker", id: "cm", label: "Commenting", value: "now", form: { action: "/t/prefs/cm" }, options: [{ value: "now", label: "Send each comment now" }, { value: "review", label: "Add to a review" }] }]), "cm"));
+    expect(f).toContain(`${line}></span></form>`);
+  });
+  it("a text row that posts with Save", () => {
+    const f = formOf(rowOf(shell([{ kind: "text", id: "tz", label: "Time zone", value: "UTC", form: { action: "/t/prefs/tz" } }]), "tz"));
+    expect(f).toContain(`${line}></span></form>`);
+  });
+  it("saved: true starts it at Saved, said once", () => {
+    const f = formOf(rowOf(shell([{ kind: "picker", id: "cm", label: "Commenting", value: "now", saved: true, form: { action: "/t/prefs/cm" }, options: [{ value: "now", label: "Now" }] }]), "cm"));
+    expect(f).toContain(`${line} data-dn-said="saved"></span></form>`);
+  });
+  it("a row that doesn't post has no form and no extra line", () => {
+    const h = rowOf(shell([{ kind: "picker", id: "cm", label: "Commenting", value: "now", options: [{ value: "now", label: "Now" }] }]), "cm");
+    expect(h).not.toContain("<form");
+  });
+});
+
+describe("den-ui settings rows: a read-only text row", () => {
+  it("draws no Save and no form, multi-line or not", () => {
+    for (const multiline of [true, false]) {
+      const h = rowOf(shell([{ kind: "text", id: "tok", label: "Token", value: "abc", readOnly: true, multiline }]), "tok");
+      expect(h).not.toContain("<form");
+      expect(h).not.toContain("<button");
+    }
+  });
+});

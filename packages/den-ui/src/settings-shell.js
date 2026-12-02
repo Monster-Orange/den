@@ -170,6 +170,7 @@ function actionsHtml(list, lang, name) {
 }
 
 const stateHtml = (r, lang) => `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(r.lang ?? lang)}"></span>`;
+const postLine = (r, lang) => `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(r.lang ?? lang)}"${r.saved ? ' data-dn-said="saved"' : ""}></span>`;
 
 function mpItems(r) {
   const m = new Map();
@@ -310,14 +311,14 @@ function rowHtml(r, lang) {
         (r.form ? formOpen(r.form) : "") +
           fieldHtml(r) +
           (r.form && !r.readOnly ? `<div class="dn-k-act">${btn(r.save ?? kitT(lang, "kit.verb.save"), { variant: "primary", size: "md" })}</div>` : "") +
-          (r.form ? `</form>` : ""),
+          (r.form ? `${postLine(r, lang)}</form>` : ""),
       );
     case "picker":
       return wrap(
         (r.form ? formOpen(r.form, " data-dn-auto") : "") +
           fieldHtml(r) +
           (r.form && !r.readOnly ? `<div class="dn-k-act dn-k-nojs">${btn(kitT(lang, "kit.verb.save"), { size: "md" })}</div>` : "") +
-          (r.form ? `</form>` : ""),
+          (r.form ? `${postLine(r, lang)}</form>` : ""),
       );
     case "pickers":
       return wrap(
@@ -681,6 +682,10 @@ export function formDialog(spec, o = {}) {
   return { dialog: d, form: el, closed, close: () => h.close("cancel"), update: (fid, patch) => updateField(d, fid, patch) };
 }
 
+export function saveErrorHtml(lang, text) {
+  return `<p class="dn-k-err dn-k-err-save" role="alert" data-dn-save><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5v4M8 11.2v.1" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg><span>${esc(text)}</span>${btn(kitT(lang, "kit.verb.tryAgain"), { type: "button", cls: "dn-k-retry" })}</p>`;
+}
+
 export function mountSettingsShell(o) {
   return wireShell(o);
 }
@@ -711,8 +716,9 @@ function wireShell(o) {
           } else void save(row, id, value, el).catch(() => {});
         }), el)
       : undefined;
+  const lineOf = (row) => row.querySelector(":scope > .dn-k-state") ?? row.querySelector(":scope.den-setrow .den-setrow-state");
   const saveWith = async (row, run, again, el) => {
-    const st = row.querySelector(":scope > .dn-k-state");
+    const st = lineOf(row);
     const say = (k) => {
       if (st) st.textContent = settingStateText(k, st.dataset.lang || "en");
     };
@@ -728,12 +734,9 @@ function wireShell(o) {
       say("");
       if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"], .den-lrow')) el.checked = !el.checked;
       const lang = row.querySelector(".dn-k-state")?.dataset.lang || document.documentElement.lang || "en";
-      const p = document.createElement("p");
-      p.className = "dn-k-err dn-k-err-save";
-      p.setAttribute("role", "alert");
-      p.dataset.dnSave = "";
-      p.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5v4M8 11.2v.1" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg><span></span>${btn(kitT(lang, "kit.verb.tryAgain"), { type: "button", cls: "dn-k-retry" })}`;
-      p.querySelector("span").textContent = err?.message || kitT(lang, "kit.dn.failed");
+      const t = document.createElement("template");
+      t.innerHTML = saveErrorHtml(lang, err?.message || kitT(lang, "kit.dn.failed"));
+      const p = t.content.firstElementChild;
       p.querySelector(".dn-k-retry").addEventListener("click", () => {
         p.remove();
         again();
@@ -904,7 +907,7 @@ function wireShell(o) {
     after(body);
   }
   const sayOnce = (root) => {
-    const lines = [...root.querySelectorAll(".dn-k-state[data-dn-said]")];
+    const lines = [...root.querySelectorAll(".dn-k-state[data-dn-said], .den-setrow-state[data-dn-said]")];
     if (!lines.length) return;
     requestAnimationFrame(() => {
       for (const st of lines) {
@@ -958,9 +961,11 @@ function wireShell(o) {
       }
     };
     await saveWith(f, run, () => void submitForm(f, sub, body).catch(() => {}), sub);
-    const now = currentBody()?.querySelector(`form[data-entry="${CSS.escape(id ?? "")}"]`);
+    const rowId = f.closest("[data-entry]")?.dataset.entry ?? "";
+    const box = currentBody()?.querySelector(`[data-entry="${CSS.escape(rowId)}"]`);
+    const now = box?.matches("form") ? box : box?.querySelector(":scope > form");
     if (said && now && now !== f) {
-      const st = now.querySelector(":scope > .dn-k-state");
+      const st = lineOf(now);
       if (st) st.dataset.dnSaid = said;
       sayOnce(now);
     }
@@ -1015,9 +1020,24 @@ function wireShell(o) {
       orderSet(ol, before);
     }
   }
+  const copyText = async (t) => {
+    const box = t.closest("[data-den-setfield]")?.querySelector("input, textarea");
+    if (!box) return;
+    const lang = t.closest("[lang]")?.getAttribute("lang") || document.documentElement.lang || "en";
+    try {
+      await navigator.clipboard.writeText(box.value);
+    } catch {
+      box.select();
+      return;
+    }
+    t.textContent = kitT(lang, "kit.verb.copied");
+    clearTimeout(t._dnCopied);
+    t._dnCopied = setTimeout(() => (t.textContent = kitT(lang, "kit.verb.copy")), 2000);
+  };
   const onClick = async (e) => {
-    const t = e.target.closest?.(`${sel} [data-dn-in-pane], ${sel} [data-dn-confirm], ${sel} button[data-dn-action]`);
+    const t = e.target.closest?.(`${sel} [data-dn-in-pane], ${sel} [data-dn-confirm], ${sel} button[data-dn-action], ${sel} button[data-den-copy]`);
     if (!t || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if (t.matches("[data-den-copy]")) return void copyText(t);
     if (t.matches('[data-dn-row="order"] [data-dn-action^="move-"]')) return void orderMove(t);
     if (t.dataset.dnConfirm) {
       e.preventDefault();
@@ -1438,9 +1458,12 @@ export function settingsShellProblems(shell, kinds) {
         bad.push(`pane "${b.closest(".dn-pane")?.dataset.pane}": a row that is not a kit row kind: <${c.tagName.toLowerCase()} class="${c.className}">`);
     }
   }
-  for (const f of shell.querySelectorAll('.dn-pane-body form[data-dn-row="form"]'))
-    if (!f.querySelector(':scope > .dn-k-state[role="status"][aria-live="polite"]'))
-      bad.push(`pane "${f.closest(".dn-pane")?.dataset.pane}": form row "${f.dataset.entry}" has no kit save line`);
+  for (const f of shell.querySelectorAll('.dn-pane-body form[data-dn-row="form"], .dn-pane-body :is([data-dn-row="text"], [data-dn-row="picker"], [data-dn-row="toggle"]) > form'))
+    if (!f.querySelector(':scope > .dn-k-state[role="status"][aria-live="polite"], :scope.den-setrow .den-setrow-state[role="status"]'))
+      bad.push(`pane "${f.closest(".dn-pane")?.dataset.pane}": ${f.matches("[data-dn-row]") ? "form" : "posting"} row "${f.closest("[data-entry]")?.dataset.entry}" has no kit save line`);
+  for (const row of shell.querySelectorAll('.dn-pane-body [data-dn-row="text"]'))
+    if (row.querySelector("input[readonly], textarea[readonly]") && row.querySelector("button:not([data-den-copy])"))
+      bad.push(`pane "${row.closest(".dn-pane")?.dataset.pane}": read-only row "${row.dataset.entry}" shows a Save`);
   const previews = [...shell.querySelectorAll("[data-dn-preview]")].map((n) => n.getAttribute("data-dn-preview"));
   return { bad, bodyPanes, previews };
 }

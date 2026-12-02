@@ -96,15 +96,22 @@ export function settingFieldHtml(o = {}) {
     ">" +
     esc(err) +
     "</p>" +
-    '<div class="den-setfield-do">' +
-    buttonHtml({
-      label: saveWords(lang, o.save),
-      variant: "primary",
-      size: "sm",
-      disabled: true,
-      attrs: { "data-den-setfield-save": "" },
-    }) +
-    "</div></div>"
+    (o.readOnly
+      ? o.copy
+        ? '<div class="den-setfield-do">' +
+          buttonHtml({ label: kitT(lang, "kit.verb.copy"), size: "sm", attrs: { "data-den-copy": "" } }).replace(' data-den-copy=""', " data-den-copy") +
+          "</div>"
+        : ""
+      : '<div class="den-setfield-do">' +
+        buttonHtml({
+          label: saveWords(lang, o.save),
+          variant: "primary",
+          size: "sm",
+          disabled: true,
+          attrs: { "data-den-setfield-save": "" },
+        }) +
+        "</div>") +
+    "</div>"
   );
 }
 
