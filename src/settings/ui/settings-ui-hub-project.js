@@ -4,6 +4,7 @@ import {
   ROT_SCOPES,
   escR,
   rotPickItems,
+  rotTargetName,
   rotationHtml,
   rotationValue,
   withArticle,
@@ -222,10 +223,7 @@ export function wireHubProject(host, ctx, url, t, b) {
   const put = (hub, pressed) => {
     host.querySelectorAll("button, select").forEach((x) => (x.disabled = true));
     err("");
-    const release = window.denShell?.holdDots?.(pressed) ?? (async () => {});
-    return ctx.shell
-      .api("PUT", url, { hub })
-      .finally(release)
+    return hubpPut(ctx, url, hub, pressed)
       .then(() => renderHubProject(host, ctx))
       .catch((e) => {
         host
@@ -264,25 +262,11 @@ export function wireHubProject(host, ctx, url, t, b) {
       if (!nm) return err(t("hubp.nameEmpty"));
       if (nm.length > HUBP_NAME_MAX) return err(t("hubp.nameLong"));
       err("");
-      return ctx.shell
-        .busyAction(
-          "create-hub",
-          (headers) =>
-            ctx.shell.api(
-              "POST",
-              url.replace(/\/hub-project$/, "/hub-create"),
-              { name: nm },
-              { headers },
-            ),
-          {
-            button: go,
-            vars: { name: nm },
-            onFail: (x) => err(x?.message || t("hubp.createF")),
-          },
-        )
-        .then((r) => {
-          if (r !== undefined && r !== null) return renderHubProject(host, ctx);
-        });
+      return hubpCreate(ctx, url, nm, go, (x) =>
+        err(x?.message || t("hubp.createF")),
+      ).then((r) => {
+        if (r !== undefined && r !== null) return renderHubProject(host, ctx);
+      });
     }
     if (v) put(v, go);
   });
@@ -307,6 +291,312 @@ export function wireHubProject(host, ctx, url, t, b) {
       if (yes) put(null, unlinkBtn);
     }),
   );
+}
+
+function hubpPut(ctx, url, hub, pressed) {
+  const release =
+    globalThis.window?.denShell?.holdDots?.(pressed) ?? (async () => {});
+  return ctx.shell.api("PUT", url, { hub }).finally(release);
+}
+
+function hubpCreate(ctx, url, name, button, onFail) {
+  return ctx.shell.busyAction(
+    "create-hub",
+    (headers) =>
+      ctx.shell.api(
+        "POST",
+        url.replace(/\/hub-project$/, "/hub-create"),
+        { name },
+        { headers },
+      ),
+    { button, vars: { name }, onFail },
+  );
+}
+
+const hubpUrl = (ws) => `/api/workspaces/${encodeURIComponent(ws)}/hub-project`;
+
+export const hubpAsk = {
+  confirm: (o) =>
+    import("/page-kit/ui/dialog-den.js").then((m) => m.askConfirm(o)),
+};
+
+let hubpSaid = null;
+let hubpNow = "";
+
+function hubpUnlinkConfirm(t, ws, hub) {
+  return {
+    title: t("hubp.unlinkAsk", { project: ws, hub }),
+    body: t("hubp.unlinkDoes", { project: ws, hub }),
+    okLabel: t("hubp.unlinkYes"),
+    danger: true,
+  };
+}
+
+export async function hubProjectShell(ctx, row) {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const head = {
+    kind: "action",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    buttons: [],
+  };
+  const ws = ctx.workspace;
+  if (!ws) return { ...head, status: t("set.ui.noProject") };
+  if (ctx.shell?.configInvalid?.() === true) return head;
+  let b;
+  try {
+    b = (await ctx.shell.api("GET", hubpUrl(ws))) || {};
+  } catch {
+    return { ...head, status: t("hubp.failed") };
+  }
+  const said = hubpSaid;
+  hubpSaid = null;
+  const lines = (...xs) => xs.filter(Boolean).join(" ");
+  if (!b.connected)
+    return {
+      ...head,
+      status: t("hubp.noHub"),
+      buttons: [{ label: t("hubp.connectBtn"), href: "/settings#agents.hub" }],
+    };
+  const un = Array.isArray(b.uncovered) ? b.uncovered : [];
+  const orgs = [
+    ...new Map(un.map((u) => [String(u.org).toLowerCase(), u])).values(),
+  ];
+  const tail = [
+    ...(un.length || b.error
+      ? [
+          {
+            kind: "action",
+            id: `${row.id}|seen`,
+            label: t("hubp.sideHub"),
+            status: lines(
+              ...un.map((u) => t("hubp.cantSee", { repo: u.repo })),
+              b.error ? t("hubp.failed") : "",
+            ),
+            buttons: orgs
+              .map((u) => ({
+                org: u.org,
+                href: un.find(
+                  (x) =>
+                    String(x.org).toLowerCase() ===
+                      String(u.org).toLowerCase() && x.installUrl,
+                )?.installUrl,
+              }))
+              .filter((x) => /^https:\/\/github\.com\//.test(x.href || ""))
+              .map((x) => ({
+                label: t("hubp.giveAccess", { org: x.org }),
+                href: x.href,
+                primary: true,
+              })),
+          },
+        ]
+      : []),
+  ];
+  const linked = b.hub;
+  const sugg = (b.suggestions || []).filter((p) => p?.id);
+  const rest = (b.projects || []).filter(
+    (p) => p?.id && !sugg.some((x) => x.id === p.id),
+  );
+  if (linked?.id && ![...sugg, ...rest].some((p) => p.id === linked.id))
+    rest.unshift(linked);
+  const item = (p, hint) => ({
+    value: String(p.id),
+    label: p.name || p.slug,
+    ...(hint ? { hint } : {}),
+  });
+  const groups = [
+    {
+      id: "suggested",
+      label: t("hubp.suggested"),
+      items: sugg.map((p) =>
+        item(p, t(p.why === "repo" ? "hubp.whyRepo" : "hubp.whyName")),
+      ),
+    },
+    {
+      id: "others",
+      label: t("hubp.others"),
+      items: rest.map((p) =>
+        item(p, p.name && p.name !== p.slug ? p.slug : ""),
+      ),
+    },
+  ].filter((g) => g.items.length);
+  const others = groups.some((g) =>
+    g.items.some((i) => i.value !== String(linked?.id ?? "")),
+  );
+  const pick = (label, help) => ({
+    kind: "searchpicker",
+    id: `${row.id}|pick`,
+    label,
+    ...(help ? { help } : {}),
+    value: linked?.id ? String(linked.id) : null,
+    groups,
+    ...(linked?.id ? { clearLabel: t("hubp.unlink") } : {}),
+  });
+  const own = String(b.name || ws).slice(0, HUBP_NAME_MAX);
+  const create = {
+    kind: "form",
+    id: `${row.id}.create`,
+    label: t("hubp.createOpt", { name: own }),
+    action: "",
+    attrs: { "data-den-act": row.id },
+    rows: [
+      {
+        kind: "text",
+        id: `${row.id}.name`,
+        name: "name",
+        label: t("hubp.newName"),
+        value: own,
+        maxLength: HUBP_NAME_MAX,
+      },
+    ],
+    submit: t("hubp.create"),
+    ...(said ? { error: said } : {}),
+  };
+  const unlinkBtn = (hub) => ({
+    label: t("hubp.unlink"),
+    action: `${row.id}|unlink`,
+    confirm: hubpUnlinkConfirm(t, ws, hub),
+  });
+  if (linked) {
+    const hub = linked.name || linked.slug;
+    hubpNow = hub;
+    return [
+      {
+        ...head,
+        help: lines(
+          row.description,
+          t("hubp.linkedWhen"),
+          t("hubp.byId"),
+          t("hubp.unlinkDoes", { project: ws, hub }),
+        ),
+        status: t("hubp.does", { project: ws, hub }),
+        buttons: [unlinkBtn(hub)],
+      },
+      pick(t("hubp.switchL"), others ? t("hubp.moreNote") : t("hubp.noOther")),
+      ...tail,
+    ];
+  }
+  const ask = b.create && typeof b.create === "object" ? b.create : null;
+  if (ask && !ask.outcome) {
+    const url =
+      typeof ask.url === "string" && /^https?:\/\//.test(ask.url)
+        ? ask.url
+        : "";
+    return [
+      {
+        ...head,
+        help: lines(
+          row.description,
+          b.owner === true
+            ? t("hubp.youAllow", { project: ws })
+            : b.company
+              ? t("hubp.ownerMust", { company: b.company, project: ws })
+              : t("hubp.ownerMustAny", { project: ws }),
+        ),
+        status: t("hubp.asked", { name: ask.name, project: ws }),
+        buttons:
+          b.owner === true && url
+            ? [{ label: t("hubp.allowBtn"), href: url }]
+            : [],
+        refresh: { every: HUBP_POLL_MS / 1000 },
+      },
+      ...tail,
+    ];
+  }
+  const ended =
+    ask?.outcome === "declined" || ask?.outcome === "superseded"
+      ? t(ask.outcome === "declined" ? "hubp.declined" : "hubp.ended", {
+          name: ask.name,
+        })
+      : "";
+  const away =
+    b.elsewhere && typeof b.elsewhere === "object" ? b.elsewhere : null;
+  if (away)
+    return [
+      {
+        ...head,
+        status: t("hubp.elsewhere", {
+          project: ws,
+          name: String(away.name || ""),
+          host: hubHostOf(away.origin),
+          company: String(away.company || ""),
+          nowHost: hubHostOf(away.now?.origin),
+          nowCompany: String(away.now?.company || ""),
+        }),
+        buttons: [unlinkBtn(String(away.name || ""))],
+      },
+      ...(groups.length ? [pick(t("hubp.linkProject", { project: ws }))] : []),
+      create,
+      ...tail,
+    ];
+  if (b.pick)
+    return [
+      {
+        ...head,
+        status: t("hubp.waiting", { project: ws }),
+        buttons: [{ label: t("hubp.pickBtn"), href: HUB_PICK_HREF }],
+      },
+      ...tail,
+    ];
+  return [
+    {
+      ...head,
+      help: lines(
+        row.description,
+        ended,
+        t("hubp.scope", { project: ws }),
+        groups.length ? "" : t("hubp.none"),
+      ),
+      status: t("hubp.notLinked", { project: ws }),
+    },
+    ...(groups.length ? [pick(t("hubp.linkProject", { project: ws }))] : []),
+    create,
+    ...tail,
+  ];
+}
+
+export async function hubProjectAct(action, ctx, el, value) {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const ws = ctx.workspace;
+  if (!ws) return false;
+  const url = hubpUrl(ws);
+  const [, verb] = String(action).split("|");
+  const save = async (hub) => {
+    try {
+      await hubpPut(ctx, url, hub, el);
+    } catch {
+      throw new Error(t("set.ui.notSaved"));
+    }
+    return true;
+  };
+  if (verb === "unlink") return save(null);
+  if (verb === "pick") {
+    if (value != null && value !== "") return save(String(value));
+    const ask = hubpUnlinkConfirm(t, ws, hubpNow);
+    const ok = await hubpAsk.confirm({ ...ask, message: ask.body });
+    return ok ? save(null) : true;
+  }
+  if (verb !== "submit") return false;
+  const f = el?.closest?.("form") ?? el;
+  const nm = String(f?.querySelector?.('[name="name"]')?.value ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!nm) hubpSaid = t("hubp.nameEmpty");
+  else if (nm.length > HUBP_NAME_MAX) hubpSaid = t("hubp.nameLong");
+  else
+    await hubpCreate(
+      ctx,
+      url,
+      nm,
+      f?.querySelector?.('button[type="submit"]') ?? undefined,
+      () => {
+        hubpSaid = t("hubp.createF");
+      },
+    ).catch(() => {
+      hubpSaid = t("hubp.createF");
+    });
+  return true;
 }
 
 export function hubLinkAllHtml(b, t) {
@@ -1983,14 +2273,11 @@ export function renderRotation(host, ctx) {
     return Number(host.querySelector("#rot-a-n").value);
   };
   const put = async (body, pressed) => {
-    const release = window.denShell?.holdDots?.(pressed) ?? (async () => {});
     try {
-      await ctx.shell.api("PUT", "/api/agents/rotation", body);
+      await rotPut(ctx, body, pressed);
       await load();
     } catch (x) {
       fail(x);
-    } finally {
-      await release();
     }
   };
   host.addEventListener("change", (e) => {
@@ -2058,3 +2345,234 @@ export function renderRotation(host, ctx) {
   });
   void load();
 }
+
+async function rotPut(ctx, body, pressed) {
+  const release =
+    globalThis.window?.denShell?.holdDots?.(pressed) ?? (async () => {});
+  try {
+    await ctx.shell.api("PUT", "/api/agents/rotation", body);
+  } finally {
+    await release();
+  }
+}
+
+let rotFor = null;
+
+const ROT_KEY_EN = {
+  after_compactions: "After compactions",
+  on_due: "When due",
+  on_pr_merged: "When its PR merges",
+};
+const ROT_OPTS = {
+  on_due: ["auto", "ask", "off"],
+  on_pr_merged: ["true", "false"],
+};
+const rotKeyL = (k) => L(`set.ui.rot.key.${k}`, ROT_KEY_EN[k] ?? k);
+const rotScopeL = (s) => {
+  const x = ROT_SCOPES.find((r) => r[0] === s);
+  return x ? L(`set.ui.rot.scope.${s}`, x[1]) : s;
+};
+const rotText = (v) => (v === undefined || v === null ? "" : String(v));
+function rotWord(k, v) {
+  const s = rotText(v);
+  if (k === "on_due")
+    return (
+      {
+        auto: L("set.ui.rot.auto", "Auto"),
+        ask: L("set.ui.rot.ask", "Ask"),
+        off: L("set.ui.off", "Off"),
+      }[s] ?? s
+    );
+  if (k === "on_pr_merged")
+    return s === "true"
+      ? L("set.ui.rot.relaunch", "Relaunch")
+      : s === "false"
+        ? L("set.ui.rot.keep", "Keep going")
+        : s;
+  return s;
+}
+
+function rotFields(id, vals, none, help) {
+  return Object.keys(ROT_KEY_EN).map((k) => {
+    const base = {
+      id: `${id}|${k}`,
+      label: rotKeyL(k),
+      ...(help(k) ? { help: help(k) } : {}),
+      value: rotText(vals[k]),
+    };
+    if (!ROT_OPTS[k]) return { kind: "text", ...base, placeholder: none(k) };
+    return {
+      kind: "picker",
+      ...base,
+      options: [
+        { value: "", label: none(k) },
+        ...ROT_OPTS[k].map((o) => ({ value: o, label: rotWord(k, o) })),
+      ],
+    };
+  });
+}
+
+function rotTargets(c) {
+  const item = (scope, id, label, hint) => ({
+    value: `${scope}:${id}`,
+    label,
+    ...(hint ? { hint } : {}),
+  });
+  const of = {
+    "persona-workspace": (c.personas || []).flatMap((p) =>
+      (c.workspaces || []).map((w) => {
+        const id = `${p.id}@${w.id}`;
+        return item(
+          "persona-workspace",
+          id,
+          rotTargetName("persona-workspace", id, c).name,
+        );
+      }),
+    ),
+  };
+  return ROT_SCOPES.map(([scope]) => ({
+    id: scope,
+    label: rotScopeL(scope),
+    items:
+      of[scope] ??
+      rotPickItems(scope, c).map((x) => item(scope, x.id, x.label, x.sub)),
+  })).filter((g) => g.items.length);
+}
+
+renderRotation.shell = async (ctx, row) => {
+  const head = {
+    kind: "action",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    buttons: [],
+  };
+  if (ctx.shell?.configInvalid?.() === true)
+    return {
+      ...head,
+      status: ctx.shell.t("set.ui.rot.fixConfig"),
+    };
+  let b;
+  try {
+    b = (await ctx.shell.api("GET", "/api/agents/rotation?choices=1")) || {};
+  } catch {
+    return {
+      ...head,
+      status: L("set.ui.rot.loadFailed", "The rotation settings did not load."),
+    };
+  }
+  const c = b.choices || {};
+  const inst = b.install || {};
+  const fromOrg = (k) => b.org?.[k] !== undefined;
+  const inherit = (k) =>
+    L("set.ui.rot.inherit", "inherit ({v})", {
+      v: rotText(fromOrg(k) ? b.org[k] : b.defaults?.[k]),
+    });
+  const source = (k) =>
+    inst[k] !== undefined
+      ? L("set.ui.rot.install", "this install")
+      : fromOrg(k)
+        ? ctx.shell.t("set.ui.rot.org", { v: rotText(b.org[k]) })
+        : L("set.ui.rot.default", "default: {v}", {
+            v: rotText(b.defaults?.[k]),
+          });
+  const overrides = [];
+  for (const [scope, byTarget] of Object.entries(b.overrides || {}))
+    for (const [target, vals] of Object.entries(byTarget || {}))
+      for (const [k, v] of Object.entries(vals || {})) {
+        const who = rotTargetName(scope, target, c);
+        const setting = rotKeyL(k);
+        overrides.push({
+          title: who.gone
+            ? L("set.ui.rot.gone", "{name} (gone)", { name: who.name })
+            : who.name,
+          kind: escR(rotScopeL(scope)),
+          reason: escR(`${setting}: ${rotWord(k, v)}`),
+          actions: [
+            {
+              label: who.gone
+                ? L("set.ui.rot.remove", "Remove")
+                : L("set.ui.rot.clear", "Clear"),
+              action: `${row.id}|clear|${scope}|${k}|${target}`,
+              attrs: {
+                "aria-label": L(
+                  who.gone ? "set.ui.rot.removeX" : "set.ui.rot.clearX",
+                  who.gone
+                    ? "Remove {setting} for {name}"
+                    : "Clear {setting} for {name}",
+                  { setting, name: who.name },
+                ),
+              },
+            },
+          ],
+        });
+      }
+  const groups = rotTargets(c);
+  const chosen = groups.some((g) => g.items.some((i) => i.value === rotFor))
+    ? rotFor
+    : null;
+  const [scope, ...rest] = String(chosen ?? "").split(":");
+  const target = rest.join(":");
+  return [
+    head,
+    ...rotFields(row.id, inst, inherit, source),
+    {
+      kind: "list",
+      id: `${row.id}|overrides`,
+      label: L("set.ui.rot.caption", "Overrides (the most specific wins)"),
+      rows: overrides,
+      empty: L(
+        "set.ui.rot.none",
+        "No overrides: every agent uses this install's values.",
+      ),
+    },
+    {
+      kind: "searchpicker",
+      id: `${row.id}|for`,
+      label: L("set.ui.rot.add", "Add override"),
+      value: chosen,
+      groups,
+    },
+    ...(chosen
+      ? rotFields(
+          `${row.id}|ov`,
+          b.overrides?.[scope]?.[target] || {},
+          () => L("set.ui.rot.noOverride", "No override"),
+          () => "",
+        )
+      : []),
+  ];
+};
+
+renderRotation.act = async (action, ctx, el, value) => {
+  const [, verb, ...rest] = String(action).split("|");
+  if (verb === "for") {
+    rotFor = value == null || value === "" ? null : String(value);
+    return true;
+  }
+  const val = (k) =>
+    value == null || String(value).trim() === ""
+      ? null
+      : rotationValue(k, value);
+  let body;
+  if (verb === "clear") {
+    const [scope, key, ...target] = rest;
+    body = { scope, target: target.join("|"), key, value: null };
+  } else if (verb === "ov" && rotFor && ROT_KEY_EN[rest[0]]) {
+    const [scope, ...target] = rotFor.split(":");
+    body = {
+      scope,
+      target: target.join(":"),
+      key: rest[0],
+      value: val(rest[0]),
+    };
+  } else if (ROT_KEY_EN[verb])
+    body = { scope: "install", key: verb, value: val(verb) };
+  else return false;
+  try {
+    await rotPut(ctx, body, el);
+  } catch {
+    throw new Error(L("set.ui.notSaved", "Not saved"));
+  }
+  return true;
+};

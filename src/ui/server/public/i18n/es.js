@@ -4495,6 +4495,7 @@
     "set.ui.hub.waiting": "Esperando a que apruebes esta instalación en Hub…",
     "set.ui.hub.notConnectedLine": "Sin conectar. Escribe la dirección de tu Hub y pulsa Conectar.",
     "set.ui.yourProjects": "Tus proyectos",
+    "set.ui.rot.noOverride": "Sin excepción",
     "set.ui.hub.docs": "Leer sobre Hub",
     "set.ui.hub.force": "Quitarlo aquí de todos modos",
     "set.ui.hub.notDisconnected": "No se desconectó",

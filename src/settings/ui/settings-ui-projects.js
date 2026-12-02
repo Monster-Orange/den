@@ -12,7 +12,12 @@ import {
   saveProjectColour,
 } from "/project-colour-picker.js";
 import { escR } from "./settings-ui-runtimes.js";
-import { hubProjectHtml, wireHubProject } from "./settings-ui-hub-project.js";
+import {
+  hubProjectAct,
+  hubProjectHtml,
+  hubProjectShell,
+  wireHubProject,
+} from "./settings-ui-hub-project.js";
 
 const PMODES = ["none", "ask", "edits", "auto", "all"];
 
@@ -929,6 +934,10 @@ export function renderHubProject(host, ctx) {
       host.innerHTML = `<p class="set-note" data-hubp-error>${escR(t("hubp.failed"))}</p>`;
     });
 }
+
+renderHubProject.shell = (ctx, row) => hubProjectShell(ctx, row);
+renderHubProject.act = (action, ctx, el, value) =>
+  hubProjectAct(action, ctx, el, value);
 
 export function projectOrderHtml(custom, t, href = "/local-dev") {
   return (
