@@ -58,6 +58,8 @@ const spec = (status: number) =>
           { kind: "toggle", id: "sounds", label: "Sounds", instant: true, checked: false },
           { kind: "text", id: "tok", label: "Install token", value: "abc", readOnly: true, multiline: true },
           { kind: "text", id: "key", label: "App key", value: "k-123", readOnly: true, copy: true },
+          { kind: "action", id: "hub", label: "Den Hub", buttons: [{ label: "Link", action: "link" }] },
+          { kind: "multipicker", id: "who", label: "Who may approve", value: [], groups: [{ label: "Agents", items: [{ value: "a", label: "App Kit" }] }] },
         ],
       },
       { id: "about", title: "About", rows: [{ kind: "note", id: "ver", html: "<p>Version 1</p>" }] },
@@ -195,6 +197,25 @@ for (const engine of ["chromium", "webkit"])
       await row.getByRole("button", { name: "Copy" }).waitFor({ timeout: 5_000 });
       await p.context().close();
     });
+
+    it("at 1280, an action row's button is at least 32px tall", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 1280);
+      await p.addStyleTag({ content: "body { font-size: 13px; line-height: 1.2; }" });
+      const link = p.locator('[data-entry="hub"]').getByRole("button", { name: "Link" });
+      expect(Math.round((await link.boundingBox())!.height)).toBeGreaterThanOrEqual(32);
+      await p.context().close();
+    });
+
+    for (const [width, min] of [[390, 44], [1280, 32]] as const)
+      it(`at ${width}, the multipicker's + Add is at least ${min}px tall`, async () => {
+        if (skip()) return;
+        const { p } = await openPage(browsers[engine]!, 200, width);
+        await p.addStyleTag({ content: "body { font-size: 13px; line-height: 1.2; }" });
+        const add = p.locator('[data-entry="who"]').getByRole("button", { name: /Add/ });
+        expect(Math.round((await add.boundingBox())!.height)).toBeGreaterThanOrEqual(min);
+        await p.context().close();
+      });
 
     it("the contract fails a read-only row that shows a Save", async () => {
       if (skip()) return;
