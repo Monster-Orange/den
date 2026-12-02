@@ -35,6 +35,7 @@ export type ShellRow =
   | ({ kind: "list" } & ShellListRow)
   | ({ kind: "order" } & ShellOrderRow)
   | ({ kind: "swatch" } & ShellSwatchRow)
+  | ({ kind: "searchpicker" } & ShellSearchPickerRow)
   | { kind: "note"; id: string; html: string; attrs?: Record<string, string> };
 
 /**
@@ -169,6 +170,19 @@ export interface ShellActionRow {
   refresh?: { every?: number; on?: string };
 }
 
+export interface ShellSearchPickerRow {
+  id: string;
+  label: string;
+  help?: string;
+  value: string | null;
+  groups: { id?: string; label: string; tag?: string; items: { value: string; label: string; hint?: string }[] }[];
+  placeholder?: string;
+  clearLabel?: string;
+  empty?: string;
+  readOnly?: boolean;
+  refresh?: { every?: number; on?: string };
+}
+
 export interface ShellSwatchRow {
   id: string;
   name?: string;
@@ -252,6 +266,7 @@ export interface SettingsShellSpec {
   title: string;
   levels?: ShellLevel[];
   nav?: import("./dialog-nav.js").DialogNavTree;
+  named?: boolean;
   /** The current level's id (a project's id when one is chosen). */
   level?: string;
   /** The current level's panes, in order; `group` captions them. */
