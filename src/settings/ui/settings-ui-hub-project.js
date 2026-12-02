@@ -1055,7 +1055,7 @@ renderHub.shell = async (ctx, row) => {
         status: lines([
           flashText,
           ...extra.text,
-          t("set.ui.hub.notConnected"),
+          t("set.ui.hub.notConnectedLine"),
           ...eds.text,
           b.problem && b.url && !/^not connected yet/.test(b.problem)
             ? b.problem

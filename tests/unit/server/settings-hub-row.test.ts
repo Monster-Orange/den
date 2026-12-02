@@ -104,7 +104,7 @@ describe("Settings › Hub as kit rows", () => {
   it("not connected: one status line, a docs link, Save beside Connect", async () => {
     const { ctx } = fake({ "GET /api/hub": { configured: false } });
     const r = await hub.shell(ctx, row);
-    expect(head(r).status).toBe("set.ui.hub.notConnected");
+    expect(head(r).status).toBe("set.ui.hub.notConnectedLine");
     expect(buttons(r).some((b) => /docs\/hub\.md$/.test(b.href ?? ""))).toBe(
       true,
     );

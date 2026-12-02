@@ -4325,7 +4325,7 @@
     "set.ui.appKeyMake": "キーを作成",
     "set.ui.appKeyNoOrigin": "まず上のリストにウェブアプリを追加してください。",
     "set.ui.hub.waiting": "Hub でこのインストールの承認を待っています…",
-    "set.ui.hub.notConnected": "未接続です。Hub のアドレスを入力して、接続を押してください。",
+    "set.ui.hub.notConnectedLine": "未接続です。Hub のアドレスを入力して、接続を押してください。",
     "set.ui.hub.docs": "Hub について読む",
     "set.ui.hub.force": "ここで削除する",
     "set.ui.hub.notDisconnected": "切断されていません",

@@ -844,7 +844,7 @@
     "set.ui.appKeyMake": "Make key",
     "set.ui.appKeyNoOrigin": "Add the web app to the list above first.",
     "set.ui.hub.waiting": "Waiting for you to approve this install in Hub…",
-    "set.ui.hub.notConnected": "Not connected. Type your Hub's address, then Connect.",
+    "set.ui.hub.notConnectedLine": "Not connected. Type your Hub's address, then Connect.",
     "set.ui.hub.docs": "Read about Hub",
     "set.ui.hub.force": "Remove it here anyway",
     "set.ui.hub.notDisconnected": "Not disconnected",
