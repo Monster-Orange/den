@@ -729,11 +729,79 @@ drawOwner.shell = async (ctx, row) => {
     return statusRow(row, `${W.ownerIs()} @${o.owner.login} (${o.owner.id})`, [
       { label: W.unlink(), action: `${row.id}|unlink` },
     ]);
-  if (o.clientId) return null;
+  if (o.clientId) return ownerLinkRow(row);
   return statusRow(row, `${W.noOwner()} ${W.noClient("web.github_client_id")}`);
 };
 
+let ownerFlow = null;
+
+function ownerLinkRow(row) {
+  if (ownerFlow?.code)
+    return statusRow(
+      row,
+      `${L(
+        "set.ui.enterCode",
+        "Enter this code at {link} and approve the app. It asks for no permissions.",
+        { link: ownerFlow.url.replace(/^https:\/\//, "") },
+      )} ${ownerFlow.code}`,
+      [
+        {
+          label: L("set.ui.openGithub", "Open GitHub"),
+          href: ownerFlow.url,
+          attrs: { target: "_blank", rel: "noopener noreferrer" },
+        },
+      ],
+    );
+  return statusRow(
+    row,
+    ownerFlow?.failed
+      ? `${W.noOwner()} ${L("set.ui.linkFailed", "Linking failed. Try again.")}`
+      : W.noOwner(),
+    [
+      {
+        label: L("set.ui.linkGithub", "Link your GitHub account"),
+        action: `${row.id}|link`,
+        primary: true,
+      },
+    ],
+  );
+}
+
+function ownerRedraw() {
+  globalThis.document?.querySelector?.("dialog.dn[open]")?.dispatchEvent(
+    new CustomEvent("dn:action", {
+      bubbles: true,
+      detail: { action: "access.owner|refresh" },
+    }),
+  );
+}
+
+function ownerPoll(id) {
+  setTimeout(async () => {
+    const b = await getJson(`/api/web/owner/link/${encodeURIComponent(id)}`);
+    if (b?.state === "pending") return ownerPoll(id);
+    ownerFlow = b?.state === "ok" ? null : { failed: true };
+    ownerRedraw();
+  }, 1500);
+}
+
+async function ownerLink(ctx) {
+  try {
+    const f = await ctx.shell.api("POST", "/api/web/owner/link", {});
+    ownerFlow = {
+      code: f.userCode,
+      url: f.verificationUri || "https://github.com/login/device",
+    };
+    if (f.id) ownerPoll(f.id);
+  } catch {
+    ownerFlow = { failed: true };
+  }
+  return true;
+}
+
 drawOwner.act = async (action, ctx, button) => {
+  if (action === "access.owner|refresh") return true;
+  if (action === "access.owner|link") return ownerLink(ctx);
   if (action !== "access.owner|unlink") return false;
   const release = window.denShell?.holdDots?.(button) ?? (async () => {});
   try {
