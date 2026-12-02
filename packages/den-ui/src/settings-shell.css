@@ -22,6 +22,7 @@
 :where(.dn-k-act) .den-btn:not(.sm), :where(.dn-k-mp-add) { min-height: 32px; }
 .dn-k-form, .dn-k-text { flex-direction: column; }
 .dn-k-form .dn-k-act, .dn-k-text .dn-k-act { flex: none; }
+.dn-k-form > .dn-k-act { justify-content: flex-end; }
 .dn-k-ftitle { margin: 0; font-size: var(--fs-l); font-weight: 600; color: var(--text); }
 .dn-k-ftitle + .dn-k-fg, .dn-k-ftitle + .dn-k-h + .dn-k-fg { margin-top: 4px; }
 .dn-k-form > .dn-k-h { margin: 0; }

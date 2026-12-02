@@ -65,6 +65,7 @@ export interface DialogSpec {
   actions?: DialogAction[];
   /** panel: actions in the header, before Close. */
   headActions?: DialogAction[];
+  start?: string;
   /** panel: the ✕'s accessible name and tooltip (default: the kit's Close, in the page's language). */
   closeLabel?: string;
   /** panel: extra attributes on the ✕ (not aria-label, title, class or style: the kit owns those). */
@@ -106,6 +107,7 @@ export interface MountedDialog {
 }
 /** The whole <dialog>, working with no script. Pure. */
 export declare function dialogHtml(spec: DialogSpec): string;
+export declare function dialogFrame(spec: DialogSpec): HTMLDialogElement;
 /** The 0.9 form: the inside of askConfirm, askText or tell's dialog. */
 export declare function dialogHtml(
   kind: DialogKind,

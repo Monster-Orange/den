@@ -220,6 +220,19 @@ for (const engine of ["chromium", "webkit"])
         await p.context().close();
       });
 
+    it("at 1280, a form row with no Cancel puts its submit at the form's right edge", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 1280);
+      const got = await p.locator('[data-entry="so"]').evaluate((row) => {
+        const f = row.closest("form") ?? row.querySelector("form")!;
+        const b = [...f.querySelectorAll("button")].find((x) => x.textContent!.trim() === "Sign out everywhere")!;
+        const fr = f.getBoundingClientRect();
+        return Math.round(fr.right - parseFloat(getComputedStyle(f).paddingRight) - b.getBoundingClientRect().right);
+      });
+      expect(Math.abs(got)).toBeLessThanOrEqual(1);
+      await p.context().close();
+    });
+
     it("the contract fails a read-only row that shows a Save", async () => {
       if (skip()) return;
       const { p } = await openPage(browsers[engine]!, 200);
