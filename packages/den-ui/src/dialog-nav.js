@@ -647,15 +647,9 @@ function toList(root) {
   root.querySelector(`.dn-row[data-pane="${CSS.escape(root.dataset.dnCurrent)}"]`)?.focus();
 }
 
-function wireCommon(root, h) {
+function wireInner(root, h) {
   const q = root.querySelector(".dn-q");
   q?.addEventListener("input", () => search(root, q.value));
-  root.addEventListener("keydown", (e) => {
-    if (!q || e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
-    if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
-    e.preventDefault();
-    q.focus();
-  });
   q?.addEventListener("keydown", (e) => {
     const first = () =>
       root.querySelector(".dn-tree")
@@ -669,21 +663,6 @@ function wireCommon(root, h) {
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
       first()?.focus();
-    }
-  });
-  root.addEventListener("click", (e) => {
-    const a = e.target.closest?.("a");
-    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-    if (a.matches(".dn-ctx-row")) return;
-    if (a.matches(".dn-row, .dn-hit")) {
-      e.preventDefault();
-      h.pick(a.dataset.pane, a.dataset.entry);
-    } else if (a.hasAttribute("data-dn-back")) {
-      e.preventDefault();
-      h.back();
-    } else if (a.hasAttribute("data-dn-close") && h.close) {
-      e.preventDefault();
-      h.close();
     }
   });
   root.querySelector(".dn-list")?.addEventListener("keydown", (e) => {
@@ -701,6 +680,35 @@ function wireCommon(root, h) {
     to.focus();
     if (!phone()) h.pick(to.dataset.pane);
   });
+  for (const c of root.querySelectorAll(".dn-ctx")) wireCtx(c);
+  const tree = root.querySelector(".dn-tree");
+  if (tree) wireTree(root, tree);
+}
+
+function wireCommon(root, h) {
+  root._dnWire = h;
+  root.addEventListener("keydown", (e) => {
+    const q = root.querySelector(".dn-q");
+    if (!q || e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+    if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+    e.preventDefault();
+    q.focus();
+  });
+  root.addEventListener("click", (e) => {
+    const a = e.target.closest?.("a");
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if (a.matches(".dn-ctx-row")) return;
+    if (a.matches(".dn-row, .dn-hit")) {
+      e.preventDefault();
+      h.pick(a.dataset.pane, a.dataset.entry);
+    } else if (a.hasAttribute("data-dn-back")) {
+      e.preventDefault();
+      h.back();
+    } else if (a.hasAttribute("data-dn-close") && h.close) {
+      e.preventDefault();
+      h.close();
+    }
+  });
   root.addEventListener("change", (e) => {
     const el = e.target;
     const form = el.form;
@@ -708,9 +716,7 @@ function wireCommon(root, h) {
     form.requestSubmit();
   });
   root.classList.add("dn-js");
-  for (const c of root.querySelectorAll(".dn-ctx")) wireCtx(c);
-  const tree = root.querySelector(".dn-tree");
-  if (tree) wireTree(root, tree);
+  wireInner(root, h);
 }
 
 function showPane(root, pane, named) {
@@ -1034,12 +1040,25 @@ export function mountDialogNav(o) {
     const el = unsaved(state.dlg);
     if (el) return ask(state.dlg, el);
     const pane = takeKeys(href);
-    const { opener, pushed, depth } = state;
+    const { dlg } = state;
     cached = null;
-    close({ quiet: true });
-    await open(pane || null, { push: false, opener });
-    if (state) Object.assign(state, { pushed, depth });
-    state?.dlg.querySelector('.dn-ctx-row[aria-current], select[data-context-pick]')?.focus?.();
+    dlg.setAttribute("aria-busy", "true");
+    const next = await build(pane || null);
+    dlg.removeAttribute("aria-busy");
+    if (!next || state?.dlg !== dlg) return;
+    const keep = new Set(["open", "data-dn-wired", "style"]);
+    for (const a of [...dlg.attributes]) if (!keep.has(a.name) && !next.hasAttribute(a.name)) dlg.removeAttribute(a.name);
+    for (const a of [...next.attributes]) if (!keep.has(a.name)) dlg.setAttribute(a.name, a.value);
+    dlg.classList.add("dn-js");
+    dlg.replaceChildren(...next.childNodes);
+    wireInner(dlg, dlg._dnWire);
+    dlg._dnMounted?.show(state.opener);
+    o.onMount?.(dlg);
+    const at = showPane(dlg, pane || dlg.dataset.dnCurrent, Boolean(pane));
+    history.replaceState(history.state, "", urlWith(phone() && !pane ? "" : at));
+    if (at) void fillPane(dlg, at, o);
+    fire(dlg, "dn:open", { pane: at });
+    (dlg.querySelector('.dn-pj-h[aria-current], .dn-pj.dn-open > .dn-pj-h, .dn-ctx-row[aria-current], select[data-context-pick]') ?? dlg.querySelector(".dn-q"))?.focus?.();
   }
 
   function ask(dlg, el) {
