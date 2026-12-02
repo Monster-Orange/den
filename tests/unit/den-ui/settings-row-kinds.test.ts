@@ -130,3 +130,13 @@ describe("den-ui settings rows: swatch", () => {
     expect(sw("rose")).toMatch(/<span class="dn-k-sw-l">Rose<\/span>/);
   });
 });
+
+describe("den-ui settings shell: opened at a named pane", () => {
+  const draw = (named?: boolean) =>
+    settingsShellHtml({ kind: "settings", title: "Settings", base: "/", closeHref: "/", current: "p", named, panes: [{ id: "p", title: "P", rows: [] }] } as unknown as Spec);
+
+  it("passes named through, so a phone opens on the pane", () => {
+    expect(draw(true)).toContain("dn-at-pane");
+    expect(draw()).not.toContain("dn-at-pane");
+  });
+});

@@ -455,6 +455,7 @@ export function settingsShellHtml(spec) {
     closeHref: spec.closeHref,
     lang,
     current: spec.current,
+    named: spec.named,
     contexts,
     tree: tree ?? undefined,
     attrs: { "data-dn-shell": spec.kind },
