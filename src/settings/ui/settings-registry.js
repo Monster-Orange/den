@@ -57,7 +57,7 @@ export const DEN_SETTING_CATEGORIES = [
     label: "Agents",
     order: 55.7,
     description:
-      "The runtimes agents run on, installed first. Paths you set are this machine's only: everywhere (config/local/user.yml) or for one project (config/local/workspaces.yml), which wins.",
+      "The runtimes agents run on, installed first. Paths you set are this machine's only: for everywhere, or for one project, which wins.",
   },
   {
     id: "hub",

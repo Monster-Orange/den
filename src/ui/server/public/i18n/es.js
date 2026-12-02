@@ -1828,7 +1828,7 @@
     "hubgh.retry": "Comprobar de nuevo",
     "set.distribution.hub_github": "Acceso de Den Hub a GitHub",
     "set.agents.hub_github": "Acceso de Den Hub a GitHub",
-    "hubla.noProjects": "Aún no hay proyectos.",
+    "hubla.noProjects": "Ninguno: cada proyecto tiene su proyecto de Hub.",
     "hubla.linked.one": "{n} proyecto vinculado.",
     "hubla.linked": "{n} proyectos vinculados.",
     "hubla.failed": "{n} sin vincular: {names}. Inténtalo de nuevo.",
@@ -4494,6 +4494,7 @@
       "Primero añade la aplicación web a la lista de arriba.",
     "set.ui.hub.waiting": "Esperando a que apruebes esta instalación en Hub…",
     "set.ui.hub.notConnectedLine": "Sin conectar. Escribe la dirección de tu Hub y pulsa Conectar.",
+    "set.ui.yourProjects": "Tus proyectos",
     "set.ui.hub.docs": "Leer sobre Hub",
     "set.ui.hub.force": "Quitarlo aquí de todos modos",
     "set.ui.hub.notDisconnected": "No se desconectó",
@@ -4775,7 +4776,7 @@
     "set.level.project": "Este proyecto",
     "setc.agents": "Agentes",
     "setc.agents.d":
-      "Los runtimes en los que se ejecutan los agentes, primero los instalados. Las rutas que defines valen solo para esta máquina: en todas partes (config/local/user.yml) o para un proyecto (config/local/workspaces.yml), que tiene prioridad.",
+      "Los runtimes en los que se ejecutan los agentes, primero los instalados. Las rutas que defines valen solo para esta máquina: para todas partes o para un proyecto, que tiene prioridad.",
     "setc.access": "Acceso",
     "setc.access.d":
       "Accede a este Den desde tus otros dispositivos: inicia sesión con GitHub como su propietario o empareja un dispositivo con un enlace de un solo uso. En localhost no se pide nada.",

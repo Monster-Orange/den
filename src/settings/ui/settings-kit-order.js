@@ -22,7 +22,7 @@ export async function orderShell(ctx, row) {
     kind: "order",
     id: row.id,
     label: row.label,
-    help: `${row.description} ${t(custom ? "ws.order.mine" : "ws.order.az")}`,
+    help: row.description,
     items: list.map((s) => ({ value: s, label: projectLabel(ws, s) })),
     ...(custom ? { reset: { label: t("ws.order.reset") } } : {}),
   };
