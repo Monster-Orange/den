@@ -14,6 +14,10 @@
   font: 14px/1.45 var(--sans);
   color: var(--text);
 }
+.den-popover[popover] {
+  inset: auto;
+  margin: 0;
+}
 .den-popover:focus {
   outline: none;
 }

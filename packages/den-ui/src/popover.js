@@ -70,7 +70,11 @@ export function openPopover(anchor, o = {}) {
   else if (o.label) el.setAttribute("aria-label", o.label);
   if (typeof o.content === "string") el.innerHTML = o.content;
   else if (o.content instanceof Node) el.append(o.content);
-  document.body.append(el);
+  (anchor.closest?.("dialog[open]") ?? document.body).append(el);
+  if (typeof el.showPopover === "function") {
+    el.popover = "manual";
+    el.showPopover();
+  }
 
   const button = isButton(anchor);
   if (button) {

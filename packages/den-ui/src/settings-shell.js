@@ -17,7 +17,12 @@ const attrsOf = (a) =>
     .map(([k, v]) => (v === true ? ` ${k}` : ` ${k}="${esc(v)}"`))
     .join("");
 
-const csrfHtml = (f) => (f?.csrf ? `<input type="hidden" name="${esc(f.field ?? "csrf")}" value="${esc(f.csrf)}">` : "");
+const csrfHtml = (f) =>
+  (f?.csrf ? `<input type="hidden" name="${esc(f.field ?? "csrf")}" value="${esc(f.csrf)}">` : "") +
+  Object.entries(f?.hidden ?? {})
+    .filter(([k, v]) => k && v != null)
+    .map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`)
+    .join("");
 const formOpen = (f, extra = "") =>
   `<form method="${esc(f.method ?? "post")}" action="${esc(f.action)}"${extra}>${csrfHtml(f)}`;
 const errId = (id) => `${id}-err`;
