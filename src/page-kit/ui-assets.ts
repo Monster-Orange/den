@@ -147,6 +147,8 @@ export const KIT_FILES: readonly string[] = [
   "report.css",
   "report-shot.js",
   "kit.js",
+  "popups.html",
+  "popups.js",
   "fonts/rubik-latin-400-normal.woff2",
   "fonts/rubik-latin-ext-400-normal.woff2",
   "fonts/rubik-latin-500-normal.woff2",
@@ -369,7 +371,9 @@ export function serveUiAsset(
           ? "text/javascript; charset=utf-8"
           : kit.endsWith(".svg")
             ? "image/svg+xml"
-            : "font/woff2",
+            : kit.endsWith(".html")
+              ? "text/html; charset=utf-8"
+              : "font/woff2",
       "Cache-Control": bytes ? "public, max-age=86400" : "no-cache",
     });
     res.end(
