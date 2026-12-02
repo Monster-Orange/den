@@ -34,6 +34,7 @@ export type ShellRow =
   | ({ kind: "action" } & ShellActionRow)
   | ({ kind: "list" } & ShellListRow)
   | ({ kind: "order" } & ShellOrderRow)
+  | ({ kind: "swatch" } & ShellSwatchRow)
   | { kind: "note"; id: string; html: string; attrs?: Record<string, string> };
 
 /**
@@ -165,6 +166,18 @@ export interface ShellActionRow {
   help?: string;
   status?: string;
   buttons: ShellButton[];
+  refresh?: { every?: number; on?: string };
+}
+
+export interface ShellSwatchRow {
+  id: string;
+  name?: string;
+  label: string;
+  help?: string;
+  value: string | null;
+  auto?: { label: string; value: string };
+  options: { value: string; label: string }[];
+  readOnly?: boolean;
   refresh?: { every?: number; on?: string };
 }
 
