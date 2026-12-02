@@ -1385,42 +1385,39 @@ const MP_ROW = '[data-dn-row="multipicker"], [data-dn-row="searchpicker"]';
 
 const KINDS = new Set(["toggle", "toggles", "multipicker", "text", "picker", "pickers", "form", "action", "list", "order", "swatch", "searchpicker", "note"]);
 
-function treeContract(shell, tree, bad) {
-  const hd = shell.querySelector(".dk-hd, .dn-hd");
-  if (shell.querySelector(".dn-ctx")) bad.push("nav: a level switcher besides the side list");
-  if (hd && hd.querySelector("select, input, [role=tablist], [role=combobox], .dn-seg, nav")) bad.push("nav: a control in the header");
-  if (/·/.test(hd?.querySelector("h2")?.textContent ?? "")) bad.push("nav: the level is in the header title");
-  const heads = [...tree.querySelectorAll(":scope > .dn-lv")].map((l) => l.dataset.lv);
-  if (!heads.length) bad.push("nav: no levels in the side list");
-  if (heads.includes("projects") && heads.at(-1) !== "projects") bad.push("nav: Projects is not last in the side list");
-  const cur = [...tree.querySelectorAll('[aria-current="true"], [aria-current="page"]')];
-  if (cur.length !== 1) bad.push(`nav: ${cur.length} sections marked current, not 1`);
-  else if (cur[0].dataset.pane !== shell.dataset.dnCurrent) bad.push(`nav: the marked section "${cur[0].dataset.pane}" is not the pane shown "${shell.dataset.dnCurrent}"`);
-  const pane = shell.querySelector(`.dn-pane[data-pane="${CSS.escape(shell.dataset.dnCurrent ?? "")}"]`);
-  const crumb = pane?.querySelector(".dn-pane-head .dn-crumb");
-  if (!crumb?.querySelector(".dn-crumb-s")?.textContent.trim() || !crumb.querySelector(".dn-pane-title")) bad.push("nav: the pane has no breadcrumb {level or project} › {section}");
-  const pjs = tree.querySelector(".dn-pjs");
-  const az = tree.querySelector('.dn-sort button[data-sort="az"]');
-  if (pjs && (!az || az.getAttribute("aria-pressed") === "true")) {
-    const names = [...pjs.querySelectorAll(":scope > .dn-pj")].map((p) => p.querySelector(".dn-tl").textContent);
-    const coll = new Intl.Collator(document.documentElement.lang || "en", { sensitivity: "base", numeric: true });
-    if (names.some((n, i) => i && coll.compare(names[i - 1], n) > 0)) bad.push("nav: projects are not A–Z");
-  }
-  const open = cur[0]?.closest(".dn-pj, .dn-lv");
-  if (open && (open.matches(".dn-pj:not(.dn-open)") || open.closest(".dn-lv.dn-shut"))) bad.push("nav: the current section is inside a closed level or project");
-}
-
-export function assertSettingsShell(root) {
+export function settingsShellProblems(shell, kinds) {
   const bad = [];
-  const shell = root?.matches?.("[data-dn-shell]") ? root : root?.querySelector?.("[data-dn-shell]");
-  if (!shell) throw new Error("assertSettingsShell: no kit shell ([data-dn-shell]) found");
+  const treeChecks = (tree) => {
+    const hd = shell.querySelector(".dk-hd, .dn-hd");
+    if (shell.querySelector(".dn-ctx")) bad.push("nav: a level switcher besides the side list");
+    if (hd && hd.querySelector("select, input, [role=tablist], [role=combobox], .dn-seg, nav")) bad.push("nav: a control in the header");
+    if (/·/.test(hd?.querySelector("h2")?.textContent ?? "")) bad.push("nav: the level is in the header title");
+    const heads = [...tree.querySelectorAll(":scope > .dn-lv")].map((l) => l.dataset.lv);
+    if (!heads.length) bad.push("nav: no levels in the side list");
+    if (heads.includes("projects") && heads.at(-1) !== "projects") bad.push("nav: Projects is not last in the side list");
+    const cur = [...tree.querySelectorAll('[aria-current="true"], [aria-current="page"]')];
+    if (cur.length !== 1) bad.push(`nav: ${cur.length} sections marked current, not 1`);
+    else if (cur[0].dataset.pane !== shell.dataset.dnCurrent) bad.push(`nav: the marked section "${cur[0].dataset.pane}" is not the pane shown "${shell.dataset.dnCurrent}"`);
+    const pane = shell.querySelector(`.dn-pane[data-pane="${CSS.escape(shell.dataset.dnCurrent ?? "")}"]`);
+    const crumb = pane?.querySelector(".dn-pane-head .dn-crumb");
+    if (!crumb?.querySelector(".dn-crumb-s")?.textContent.trim() || !crumb.querySelector(".dn-pane-title")) bad.push("nav: the pane has no breadcrumb {level or project} › {section}");
+    const pjs = tree.querySelector(".dn-pjs");
+    const az = tree.querySelector('.dn-sort button[data-sort="az"]');
+    if (pjs && (!az || az.getAttribute("aria-pressed") === "true")) {
+      const names = [...pjs.querySelectorAll(":scope > .dn-pj")].map((p) => p.querySelector(".dn-tl").textContent);
+      const coll = new Intl.Collator(document.documentElement.lang || "en", { sensitivity: "base", numeric: true });
+      if (names.some((n, i) => i && coll.compare(names[i - 1], n) > 0)) bad.push("nav: projects are not A–Z");
+    }
+    const open = cur[0]?.closest(".dn-pj, .dn-lv");
+    if (open && (open.matches(".dn-pj:not(.dn-open)") || open.closest(".dn-lv.dn-shut"))) bad.push("nav: the current section is inside a closed level or project");
+  };
   if (!shell.matches("dialog.dn, .dn.dn-page")) bad.push("the shell root is not the kit's dialog-nav");
   if (shell.matches("dialog") && !shell.querySelector(".dk-x")) bad.push("no kit ✕ in the header");
   if (shell.querySelectorAll(".dn-side").length !== 1) bad.push("not exactly one kit side column");
   if (!shell.querySelector(".dn-side > .dn-search .dn-q")) bad.push("no kit search box");
   const tree = shell.querySelector(".dn-side > .dn-tree");
   if (!tree && !shell.querySelector(".dn-side > .dn-list")) bad.push("no kit pane list");
-  if (tree) treeContract(shell, tree, bad);
+  if (tree) treeChecks(tree);
   for (const a of shell.querySelectorAll(".dn-list > :not(.dn-row):not(.dn-cap):not(.dn-empty)")) bad.push(`a product item in the pane list: <${a.tagName.toLowerCase()} class="${a.className}">`);
   for (const n of shell.querySelectorAll(".dn-side > *:not(.dn-search):not(.dn-ctx):not(.dn-list):not(.dn-tree):not(.dn-foot):not([data-dn-none])"))
     bad.push(`a product part in the side column: <${n.tagName.toLowerCase()} class="${n.className}">`);
@@ -1436,11 +1433,23 @@ export function assertSettingsShell(root) {
         continue;
       }
       if (c.matches(".dn-notice")) continue;
-      if (!c.matches("[data-dn-row]") || !KINDS.has(c.getAttribute("data-dn-row")))
+      if (!c.matches("[data-dn-row]") || !kinds.includes(c.getAttribute("data-dn-row")))
         bad.push(`pane "${b.closest(".dn-pane")?.dataset.pane}": a row that is not a kit row kind: <${c.tagName.toLowerCase()} class="${c.className}">`);
     }
   }
-  if (bad.length) throw new Error(`assertSettingsShell:\n- ${bad.join("\n- ")}`);
+  for (const f of shell.querySelectorAll('.dn-pane-body form[data-dn-row="form"]'))
+    if (!f.querySelector(':scope > .dn-k-state[role="status"][aria-live="polite"]'))
+      bad.push(`pane "${f.closest(".dn-pane")?.dataset.pane}": form row "${f.dataset.entry}" has no kit save line`);
   const previews = [...shell.querySelectorAll("[data-dn-preview]")].map((n) => n.getAttribute("data-dn-preview"));
+  return { bad, bodyPanes, previews };
+}
+
+export const SHELL_KINDS = [...KINDS];
+
+export function assertSettingsShell(root) {
+  const shell = root?.matches?.("[data-dn-shell]") ? root : root?.querySelector?.("[data-dn-shell]");
+  if (!shell) throw new Error("assertSettingsShell: no kit shell ([data-dn-shell]) found");
+  const { bad, bodyPanes, previews } = settingsShellProblems(shell, SHELL_KINDS);
+  if (bad.length) throw new Error(`assertSettingsShell:\n- ${bad.join("\n- ")}`);
   return { bodyPanes, previews };
 }
