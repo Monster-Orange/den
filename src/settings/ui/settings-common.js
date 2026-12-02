@@ -127,8 +127,10 @@ export function quietCtx(ctx) {
   const quiet = Object.create(ctx);
   quiet.shell = shell;
   quiet.post = async (patch) => {
-    const reply = await shell.busyAction("save", (headers) =>
-      sh.api("POST", "/api/settings", patch, { headers }),
+    const reply = await shell.busyAction(
+      "save",
+      (headers) => sh.api("POST", "/api/settings", patch, { headers }),
+      { button: offPage() },
     );
     for (const [k, v] of Object.entries(reply ?? {}))
       if (k !== "ok" && v !== undefined) ctx.data[k] = v;
