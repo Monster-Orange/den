@@ -1105,8 +1105,97 @@ export function drawDevices(host, ctx) {
 drawDevices.shell = async (ctx, row) => {
   const b = await getJson("/api/web/sessions", true);
   if (!b) return statusRow(row, W.devicesSignedIn(), [signInButton(ctx)]);
-  if ((b.sessions || []).length) return null;
-  return statusRow(row, W.noDevices());
+  const list = b.sessions || [];
+  if (!list.length) return statusRow(row, W.noDevices());
+  const now = Date.now();
+  const signOut = L("set.ui.signOutAll", "Sign out everywhere");
+  return [
+    {
+      kind: "list",
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      rows: list.map((d) => {
+        const l = deviceLine(d, now);
+        return {
+          title: l.title,
+          as: "div",
+          ...(l.current
+            ? {
+                badges: [escHtml(L("set.ui.thisDevice", "This device"))],
+              }
+            : {}),
+          reason: escHtml(l.detail),
+          attrs: { "data-id": d.id },
+          actions: [
+            {
+              label: L("set.ui.revoke", "Revoke"),
+              action: `${row.id}|revoke|${d.id}`,
+            },
+          ],
+        };
+      }),
+    },
+    {
+      kind: "form",
+      id: `${row.id}|signout`,
+      action: "",
+      attrs: { "data-den-act": row.id },
+      label: signOut,
+      help: L(
+        "set.ui.signOutAllB",
+        "This signs out every browser and phone, including this one. Each signs in again the usual way.",
+      ),
+      rows: [
+        {
+          kind: "toggle",
+          id: `${row.id}|rotate`,
+          name: "rotate",
+          label: L(
+            "set.ui.signOutRotate",
+            "Also replace the sign-in secret. Running agents stop until they are restarted.",
+          ),
+          checked: false,
+        },
+      ],
+      submit: signOut,
+      danger: true,
+    },
+  ];
+};
+
+const fieldOf = (f, name) => f?.elements?.namedItem?.(name) ?? null;
+const formOf = (el) => el?.closest?.("form") ?? null;
+const submitOf = (f, el) => f?.querySelector?.('button[type="submit"]') ?? el;
+const splitAct = (action) => {
+  const [, verb, ...rest] = String(action ?? "").split("|");
+  return { verb, item: rest.join("|") };
+};
+
+drawDevices.act = async (action, ctx, el) => {
+  const { verb, item } = splitAct(action);
+  if (verb === "revoke" && item) {
+    await ctx.shell.busyAction(
+      "save",
+      (headers) =>
+        ctx.shell.api("POST", "/api/web/logout", { id: item }, { headers }),
+      { button: el },
+    );
+    return true;
+  }
+  if (verb !== "submit") return false;
+  const f = formOf(el);
+  const rotate = !!fieldOf(f, "rotate")?.checked;
+  const r = await ctx.shell.busyAction(
+    "sign-out-all",
+    (headers) =>
+      ctx.shell.api("POST", "/api/web/logout", rotate ? { rotate: true } : {}, {
+        headers,
+      }),
+    { button: submitOf(f, el) },
+  );
+  if (r !== undefined) globalThis.location?.reload?.();
+  return false;
 };
 
 function clockOf(iso) {
@@ -1297,10 +1386,101 @@ export function drawWaiting(host, ctx) {
   load();
 }
 
-drawWaiting.shell = async (ctx, row) =>
-  (await getJson("/api/web/waiting", true))
-    ? null
-    : statusRow(row, W.waitingSignedIn(), [signInButton(ctx)]);
+const waitingErrors = new Map();
+
+drawWaiting.shell = async (ctx, row) => {
+  const b = await getJson("/api/web/waiting", true);
+  if (!b) return statusRow(row, W.waitingSignedIn(), [signInButton(ctx)]);
+  const now = Date.now();
+  const list = (b.waiting || []).filter(
+    (w) =>
+      w &&
+      typeof w.ref === "string" &&
+      !(w.expiresAt && Date.parse(w.expiresAt) <= now),
+  );
+  if (!list.length)
+    return statusRow(
+      row,
+      L(
+        "set.ui.noWaiting",
+        "No computers are waiting. A signed-out page on another computer shows a code; it appears here to approve.",
+      ),
+    );
+  const errors = new Map(waitingErrors);
+  waitingErrors.clear();
+  const lines = list.map((w) => [w, waitingLine(w, now)]);
+  return [
+    {
+      kind: "list",
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      rows: lines.map(([w, l]) => ({
+        title: l.title,
+        as: "div",
+        reason: escHtml(l.detail),
+        attrs: { "data-ref": w.ref },
+        actions: [
+          {
+            label: L("set.ui.deny", "Deny"),
+            action: `${row.id}|deny|${w.ref}`,
+          },
+        ],
+      })),
+    },
+    ...lines.map(([w, l], i) => ({
+      kind: "form",
+      id: `${row.id}|approve|${i}`,
+      action: "",
+      attrs: { "data-den-act": row.id },
+      hidden: { ref: w.ref },
+      label: l.title,
+      ...(errors.get(w.ref) ? { error: errors.get(w.ref) } : {}),
+      rows: [
+        {
+          kind: "text",
+          id: `${row.id}|code|${i}`,
+          name: "code",
+          label: L("set.ui.codeLabel", "Code on its screen"),
+          placeholder: "K7Q-42M",
+          maxLength: 12,
+          mono: true,
+          required: true,
+          autofocus: i === 0,
+        },
+      ],
+      submit: L("set.ui.approve", "Approve"),
+    })),
+  ];
+};
+
+drawWaiting.act = async (action, ctx, el) => {
+  const { verb, item } = splitAct(action);
+  const f = verb === "submit" ? formOf(el) : null;
+  const ref = verb === "deny" ? item : String(fieldOf(f, "ref")?.value ?? "");
+  if (!ref || (verb !== "deny" && verb !== "submit")) return false;
+  const code = typedPairCode(fieldOf(f, "code")?.value);
+  if (verb === "submit" && !pairCodeReady(code)) {
+    waitingErrors.set(ref, approveRefusal({ code: "malformed" }));
+    return true;
+  }
+  try {
+    await ctx.shell.busyAction(
+      verb === "deny" ? "decide-deny" : "decide-allow",
+      (headers) =>
+        ctx.shell.api(
+          "POST",
+          verb === "deny" ? "/api/web/deny" : "/api/web/approve",
+          verb === "deny" ? { ref } : { ref, code },
+          { headers },
+        ),
+      { button: verb === "deny" ? el : submitOf(f, el), quietFail: true },
+    );
+  } catch (e) {
+    waitingErrors.set(ref, approveRefusal(e));
+  }
+  return true;
+};
 
 export function drawPair(host, ctx) {
   let timer = null;
@@ -1368,10 +1548,12 @@ export function drawPair(host, ctx) {
 
 let edgeDone = null;
 
+let pairDone = null;
+
 drawPair.shell = async (ctx, row) => {
   const b = await getJson("/api/web/pair");
   if (!b) return statusRow(row, W.pairSignedIn());
-  if ((b.hosts || []).length) return null;
+  if ((b.hosts || []).length) return pairRows(row, b.hosts);
   const done = edgeDone;
   edgeDone = null;
   const edge = await getJson("/api/edge", true);
@@ -1390,7 +1572,70 @@ drawPair.shell = async (ctx, row) => {
   );
 };
 
+function pairRows(row, hosts) {
+  const done = pairDone;
+  pairDone = null;
+  const out = [
+    {
+      kind: "form",
+      id: `${row.id}|form`,
+      action: "",
+      attrs: { "data-den-act": row.id },
+      label: row.label,
+      help: row.description,
+      rows: [
+        {
+          kind: "picker",
+          id: `${row.id}|host`,
+          name: "host",
+          label: L("set.ui.edgeHost", "Edge hostname"),
+          style: "select",
+          options: hosts.map((h) => ({ value: h, label: h })),
+          value: done?.host && hosts.includes(done.host) ? done.host : hosts[0],
+        },
+      ],
+      submit: L("set.access.pair", "Pair a device"),
+    },
+  ];
+  if (done?.url) {
+    const s = Math.max(
+      0,
+      Math.round((Date.parse(done.expiresAt) - Date.now()) / 1000),
+    );
+    out.push({
+      kind: "note",
+      id: `${row.id}|link`,
+      html:
+        `<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">` +
+        `<div id="set-pair-qr" style="line-height:0">${qrSvg(done.url, { scale: 4, margin: 4 })}</div>` +
+        `<div style="flex:1 1 220px;min-width:0"><p class="dn-k-h">${escHtml(L("set.ui.pairScan", "Scan it with the other device, or open the link there. It works once, until it expires (below), and signs that browser in for good."))}</p>` +
+        `<a id="set-pair-link" href="${escHtml(done.url)}" style="font:12px var(--mono);overflow-wrap:anywhere">${escHtml(done.url)}</a>` +
+        `<p class="dn-k-h" id="set-pair-left">${escHtml(
+          s
+            ? L("set.ui.expiresIn", "Expires in {s} s.", { s })
+            : L(
+                "set.ui.pairExpired",
+                "This link expired. Pair again for a new one.",
+              ),
+        )}</p></div></div>`,
+    });
+  }
+  return out;
+}
+
 drawPair.act = async (action, ctx, button) => {
+  if (action === "access.pair|submit") {
+    const f = formOf(button);
+    const host = String(fieldOf(f, "host")?.value ?? "");
+    const p = await ctx.shell.busyAction(
+      "save",
+      (headers) =>
+        ctx.shell.api("POST", "/api/web/pair", { host }, { headers }),
+      { button: submitOf(f, button), toastFast: false },
+    );
+    pairDone = p?.url ? { ...p, host } : null;
+    return true;
+  }
   if (action !== "access.pair|edge-up") return false;
   let r;
   try {

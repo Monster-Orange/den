@@ -1,7 +1,16 @@
 import { openAgentModeMenu } from "/persona-ui.js";
 import { formatTime } from "/kit/time.js";
-import { projectColour, projectLabel } from "/workspace-picker.js";
-import { chosenColour, pickProjectColour } from "/project-colour-picker.js";
+import {
+  PROJECT_COLOURS,
+  projectColour,
+  projectLabel,
+} from "/workspace-picker.js";
+import {
+  automaticColour,
+  chosenColour,
+  pickProjectColour,
+  saveProjectColour,
+} from "/project-colour-picker.js";
 import { escR } from "./settings-ui-runtimes.js";
 import { hubProjectHtml, wireHubProject } from "./settings-ui-hub-project.js";
 
@@ -1130,6 +1139,45 @@ export function renderProjectColour(host, ctx) {
   });
 }
 
+renderProjectColour.shell = async (ctx, row) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const plain = (status) => ({
+    kind: "action",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    status,
+    buttons: [],
+  });
+  const ws = ctx.workspace;
+  if (!ws) return plain(t("set.ui.noProject"));
+  let data;
+  try {
+    data = await ctx.shell.api("GET", "/api/workspaces");
+  } catch {
+    return plain(t("set.ui.rowFailed"));
+  }
+  const auto = automaticColour(data, ws);
+  if (!projectColour(data, ws) || !auto) return plain(t("set.ui.none"));
+  return {
+    kind: "swatch",
+    id: `${row.id}|colour`,
+    label: row.label,
+    help: row.description,
+    value: chosenColour(data, ws) || null,
+    auto: { label: t("pc.auto"), value: auto },
+    options: PROJECT_COLOURS.map((c) => ({ value: c, label: t(`pc.${c}`) })),
+  };
+};
+
+renderProjectColour.act = async (action, ctx, el, value) => {
+  const [, verb] = String(action).split("|");
+  if (verb !== "colour" || !ctx.workspace) return false;
+  const picked = PROJECT_COLOURS.includes(value) ? value : "";
+  await saveProjectColour(ctx.shell, ctx.workspace, picked, el);
+  return false;
+};
+
 export function renderProjectName(host, ctx) {
   const ws = ctx.workspace;
   if (!ws || ctx.shell?.configInvalid?.() === true) {
@@ -1546,7 +1594,7 @@ renderAddress.shell = async (ctx, row) => {
   const said = addrSaid;
   addrSaid = null;
   const now = [
-    w?.url ? t("addr.now", { url: w.url }) : t("addr.unset"),
+    w?.url ? "" : t("addr.unset"),
     w?.url && w.loopback ? t("addr.loopback", { url: w.url }) : "",
   ]
     .filter(Boolean)
@@ -1554,8 +1602,6 @@ renderAddress.shell = async (ctx, row) => {
   return {
     kind: "form",
     id: row.id,
-    label: row.label,
-    help: row.description,
     action: "",
     attrs: { "data-den-act": row.id },
     rows: [
@@ -1563,8 +1609,10 @@ renderAddress.shell = async (ctx, row) => {
         kind: "text",
         id: `${row.id}.url`,
         name: "url",
-        label: t("addr.label"),
-        help: said && !said.bad ? said.text : now,
+        label: row.label,
+        help: [row.description, said && !said.bad ? said.text : now]
+          .filter(Boolean)
+          .join(" "),
         value: w?.url ?? "",
         placeholder: "https://__DEN_CLI__.local.example.com",
       },

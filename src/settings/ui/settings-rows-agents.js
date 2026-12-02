@@ -25,6 +25,7 @@ import {
   EMBED_ROWS,
   renderKeepRunning,
 } from "./settings-ui-access.js";
+import { keepRunningAct, keepRunningShell } from "./settings-kit-keep.js";
 
 const signInHref = () =>
   "/signin?again=1&next=" +
@@ -773,6 +774,8 @@ export const AGENT_ROWS = [
     ],
     scope: "user",
     control: { type: "custom", render: renderKeepRunning },
+    shell: keepRunningShell,
+    act: keepRunningAct,
     read: () => null,
   },
 

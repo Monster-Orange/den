@@ -1940,7 +1940,7 @@
       "誤ったコードを数える時間です。過ぎると、もう一度承認を試せます。__DEN_CLI__ config web.approve_window_seconds=30",
     "set.access.agent_view": "エージェントによるページの閲覧 (読み取り専用)",
     "set.access.agent_view.d":
-      "オンにすると、ここで動くエージェントが自分自身としてこのページを読み取り専用で開き、確認やスクリーンショットができます (page_view)。何も変更せず、開いたページはそのエージェントの名前で記録されます。オフにすると、閲覧がオフであることがエージェントに伝えられます。 __DEN_CLI__ config web.agent_view=true",
+      "オンにすると、ここで動くエージェントが自分自身としてこのページを読み取り専用で開き、確認やスクリーンショットができます。何も変更せず、開いたページはそのエージェントの名前で記録されます。オフにすると、閲覧がオフであることがエージェントに伝えられます。",
     "set.access.agent_view_minutes": "エージェントの閲覧時間 (分)",
     "set.access.agent_view_minutes.d":
       "エージェントの読み取り専用の閲覧が続く時間。過ぎると終わります。 __DEN_CLI__ config web.agent_view_minutes=10",
@@ -4351,6 +4351,8 @@
     "set.ui.appKeyMake": "キーを作成",
     "set.ui.appKeyNoOrigin": "まず上のリストにウェブアプリを追加してください。",
     "set.ui.hub.waiting": "Hub でこのインストールの承認を待っています…",
+    "set.ui.hub.notConnectedLine": "未接続です。Hub のアドレスを入力して、接続を押してください。",
+    "set.ui.hub.docs": "Hub について読む",
     "set.ui.hub.force": "ここで削除する",
     "set.ui.hub.notDisconnected": "切断されていません",
     "set.ui.appKeyNone": "アプリキーはまだありません。",
@@ -4493,7 +4495,7 @@
     "set.ui.hub.badConfig": "user.yml の hub が無効です",
     "setc.hub": "Hub",
     "setc.hub.d":
-      "Den Hub は、会社のドキュメント、モック、コメント、承認が集まる場所です。このインストールを接続すると、すべてのエージェントがそこで検索・公開でき、自分の作業へのコメントや決定を受け取ります。Den のドキュメントの docs/hub.md を参照してください。",
+      "Den Hub は、会社のドキュメント、モック、コメント、承認が集まる場所です。このインストールを接続すると、すべてのエージェントがそこで検索・公開でき、自分の作業へのコメントや決定を受け取ります。",
     "set.ui.hub.addrNotUrl":
       "Web アドレスではありません。https:// で始めてください",
     "set.ui.hub.addrHttps":

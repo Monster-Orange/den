@@ -94,3 +94,83 @@ describe("den-ui settings rows: button sizes", () => {
     expect(classesOf(h, "Remove").split(" ")).toContain("sm");
   });
 });
+
+describe("den-ui settings rows: swatch", () => {
+  const sw = (value: string | null) =>
+    rowOf(
+      shell([{ kind: "swatch", id: "colour", label: "Colour", help: "Shown on the project's tab.", value, auto: { label: "Automatic (Teal)", value: "teal" },
+        options: [{ value: "teal", label: "Teal" }, { value: "rose", label: "Rose" }, { value: 'x"); background:url(evil', label: "Bad" }] }]),
+      "colour",
+    );
+  const radios = (h: string) => [...h.matchAll(/<input type="radio"[^>]*>/g)].map((m) => m[0]);
+
+  it("draws a radio group, the automatic choice first, each colour from its token", () => {
+    const h = sw("rose");
+    expect(h).toMatch(/data-dn-row="swatch"/);
+    expect(h).toMatch(/role="radiogroup" aria-label="Colour"/);
+    expect(radios(h).map((r) => r.match(/value="([^"]*)"/)?.[1])).toEqual(["", "teal", "rose"]);
+    expect(h).toContain("var(--pc-teal)");
+    expect(h).toContain("var(--pc-rose)");
+    expect(h).not.toContain("evil");
+  });
+
+  it("checks the chosen colour and names it next to the label", () => {
+    const h = sw("rose");
+    expect(radios(h).filter((r) => r.includes(" checked")).map((r) => r.match(/value="([^"]*)"/)?.[1])).toEqual(["rose"]);
+    expect(h).toMatch(/class="dn-k-sw-now"[^]*Rose/);
+  });
+
+  it("checks Automatic when the value is null", () => {
+    const h = sw(null);
+    expect(radios(h).filter((r) => r.includes(" checked")).map((r) => r.match(/value="([^"]*)"/)?.[1])).toEqual([""]);
+    expect(h).toMatch(/class="dn-k-sw-now"[^]*Automatic \(Teal\)/);
+  });
+
+  it("names every swatch for screen readers", () => {
+    expect(sw("rose")).toMatch(/<span class="dn-k-sw-l">Rose<\/span>/);
+  });
+});
+
+describe("den-ui settings shell: opened at a named pane", () => {
+  const draw = (named?: boolean) =>
+    settingsShellHtml({ kind: "settings", title: "Settings", base: "/", closeHref: "/", current: "p", named, panes: [{ id: "p", title: "P", rows: [] }] } as unknown as Spec);
+
+  it("passes named through, so a phone opens on the pane", () => {
+    expect(draw(true)).toContain("dn-at-pane");
+    expect(draw()).not.toContain("dn-at-pane");
+  });
+});
+
+describe("den-ui settings rows: search-picker", () => {
+  const groups = [
+    { id: "a", label: "Agents", tag: "agent", items: [{ value: "app-kit", label: "App Kit", hint: "be-dev" }, { value: "lane-5", label: "Lane 5" }] },
+    { id: "p", label: "People", items: [{ value: "ward", label: "Ward <W>" }] },
+  ];
+  const sp = (value: string | null, more: Record<string, unknown> = {}) =>
+    rowOf(shell([{ kind: "searchpicker", id: "target", label: "Rotation target", value, groups, placeholder: "Find an agent", ...more }]), "target");
+
+  it("shows the chosen item, with Change and Clear", () => {
+    const h = sp("app-kit");
+    expect(h).toMatch(/data-dn-row="searchpicker"/);
+    expect(h).toMatch(/class="dn-k-sp-now"[^>]*>[^]*App Kit[^]*be-dev/);
+    expect(h).toMatch(/<button type="button" class="[^"]*dn-k-mp-add"[^>]*aria-expanded="false"[^>]*>Change<\/button>/);
+    expect(h).toMatch(/<button type="button" class="[^"]*dn-k-sp-clear"[^>]*>Clear<\/button>/);
+  });
+
+  it("offers Choose and no Clear when nothing is chosen, and shows the empty words", () => {
+    const h = sp(null, { empty: "No target" });
+    expect(h).toMatch(/>Choose<\/button>/);
+    expect(h).not.toContain("dn-k-sp-clear");
+    expect(h).toMatch(/class="dn-k-sp-now[^"]*"[^>]*>No target</);
+  });
+
+  it("lists every group's items in one filterable list, the chosen one marked, all escaped", () => {
+    const h = sp("lane-5", { clearLabel: "No target" });
+    expect([...h.matchAll(/class="dn-k-mp-opt"[^>]*data-v="([^"]*)"/g)].map((m) => m[1])).toEqual(["app-kit", "lane-5", "ward"]);
+    expect(h).toMatch(/data-v="lane-5"[^>]*aria-current="true"/);
+    expect(h).not.toMatch(/aria-disabled/);
+    expect(h).toContain("Ward &lt;W&gt;");
+    expect(h).toMatch(/placeholder="Find an agent"/);
+    expect(h).toMatch(/>No target<\/button>/);
+  });
+});

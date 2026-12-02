@@ -65,7 +65,7 @@ export const DEN_SETTING_CATEGORIES = [
     label: "Hub",
     order: 55.5,
     description:
-      "Den Hub is where your company's docs, mocks, comments and approvals live. Connect this install, and every agent can search and publish there, and gets the comments and decisions on its work. See docs/hub.md in Den's docs.",
+      "Den Hub is where your company's docs, mocks, comments and approvals live. Connect this install, and every agent can search and publish there, and gets the comments and decisions on its work.",
   },
   {
     id: "notifications",

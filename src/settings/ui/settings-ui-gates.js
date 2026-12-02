@@ -121,7 +121,15 @@ export function drawSkillPack(host, ctx, api, name) {
 
 export function skillPackShell(ctx, row, name) {
   const p = ctx.data?.skill_packs?.packs?.find((x) => x.name === name);
-  if (!p) return [];
+  if (!p)
+    return {
+      kind: "action",
+      id: row.id,
+      label: row.label,
+      help: row.description?.split(" __DEN_CLI__")[0],
+      status: ctx.shell.t("set.ui.rowFailed"),
+      buttons: [],
+    };
   const tree = `${p.source}/tree/${p.commit}/${p.path}`;
   const licence = `${p.source}/blob/${p.commit}/${p.path}/LICENSE`;
   return [
@@ -458,7 +466,7 @@ drawAppKeys.shell = async (ctx, row) => {
       help: row.description,
       rows,
       empty: keys.ok
-        ? L("set.ui.appKeyNone", "No app keys yet.")
+        ? ctx.shell.t("set.ui.appKeyNone")
         : ctx.shell.t("set.ui.rowFailed"),
     },
   ];
@@ -494,13 +502,20 @@ drawAppKeys.shell = async (ctx, row) => {
       ),
     );
   if (!origins.length) {
-    out.push({
-      kind: "action",
-      id: `${row.id}.noorigin`,
-      label: "",
-      status: ctx.shell.t("set.ui.appKeyNoOrigin"),
-      buttons: [{ label: ctx.shell.t("set.ui.appKeyMake"), disabled: true }],
-    });
+    if (keys.ok)
+      out[0].rows = [
+        ...out[0].rows,
+        {
+          id: `${row.id}.noorigin`,
+          title: out[0].rows.length
+            ? ctx.shell.t("set.ui.appKeyMake")
+            : out[0].empty,
+          reason: escHtml(ctx.shell.t("set.ui.appKeyNoOrigin")),
+          actions: [
+            { label: ctx.shell.t("set.ui.appKeyMake"), disabled: true },
+          ],
+        },
+      ];
     return out;
   }
   if (!agents.length) return out;

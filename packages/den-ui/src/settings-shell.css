@@ -210,3 +210,24 @@
 .dn-k-ord-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .dn-k-ord { margin: 0; padding: 0; }
 .dn-k-order > .dn-k-act { justify-content: flex-start; }
+.dn-k-swatch { flex-direction: column; align-items: stretch; }
+.dn-k-swatch > * { flex: none; }
+.dn-k-sw-now { display: inline-flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); font-size: var(--fs-s); color: var(--muted); }
+.dn-k-sw { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.dn-k-sw-o { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; }
+.dn-k-sw-o > input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.dn-k-sw-dot { display: inline-block; width: 20px; height: 20px; border-radius: 50%; border: 1px var(--edge-style, solid) var(--border); background: var(--surface); }
+.dn-k-sw-o .dn-k-sw-dot { width: 24px; height: 24px; }
+.dn-k-sw-auto .dn-k-sw-dot { box-shadow: inset 0 0 0 3px var(--surface); }
+.dn-k-sw-o:has(> input:checked) { box-shadow: 0 0 0 2px var(--text); }
+.dn-k-sw-o:has(> input:focus) { outline: 2px solid var(--focus-ring, var(--accent)); outline-offset: var(--focus-offset, 2px); }
+.dn-k-sw-o:has(> input:disabled) { opacity: 0.45; cursor: not-allowed; }
+.dn-k-sw-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (pointer: coarse) { .dn-k-sw-o { width: var(--tap); height: var(--tap); } }
+.dn-k-searchpicker { flex-direction: column; align-items: stretch; gap: var(--space-2); position: relative; }
+.dn-k-searchpicker > * { flex: none; }
+.dn-k-searchpicker > .dn-k-state { text-align: start; min-height: 1em; }
+.dn-k-sp-cur { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.dn-k-sp-now { display: inline-flex; align-items: baseline; gap: var(--space-2); min-width: 0; margin-right: auto; font-weight: 500; overflow-wrap: anywhere; }
+.dn-k-sp-empty { color: var(--muted); font-weight: 400; }
+.dn-k-mp-opt[aria-current="true"] { font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
