@@ -96,15 +96,18 @@ export function settingFieldHtml(o = {}) {
     ">" +
     esc(err) +
     "</p>" +
-    '<div class="den-setfield-do">' +
-    buttonHtml({
-      label: saveWords(lang, o.save),
-      variant: "primary",
-      size: "sm",
-      disabled: true,
-      attrs: { "data-den-setfield-save": "" },
-    }) +
-    "</div></div>"
+    (o.readOnly
+      ? ""
+      : '<div class="den-setfield-do">' +
+        buttonHtml({
+          label: saveWords(lang, o.save),
+          variant: "primary",
+          size: "sm",
+          disabled: true,
+          attrs: { "data-den-setfield-save": "" },
+        }) +
+        "</div>") +
+    "</div>"
   );
 }
 

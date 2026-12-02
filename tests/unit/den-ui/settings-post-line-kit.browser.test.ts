@@ -56,6 +56,7 @@ const spec = (status: number) =>
           { kind: "text", id: "tz", label: "Time zone", value: "UTC", form: { action: `/post/${status}/tz` } },
           { kind: "toggle", id: "keys", label: "Keyboard shortcuts", checked: true, form: { action: `/post/${status}/keys` } },
           { kind: "toggle", id: "sounds", label: "Sounds", instant: true, checked: false },
+          { kind: "text", id: "tok", label: "Install token", value: "abc", readOnly: true, multiline: true },
         ],
       },
       { id: "about", title: "About", rows: [{ kind: "note", id: "ver", html: "<p>Version 1</p>" }] },
@@ -175,6 +176,16 @@ for (const engine of ["chromium", "webkit"])
       expect(bad).toHaveLength(1);
       await p.context().close();
     }, 120_000);
+
+    it("the contract fails a read-only row that shows a Save", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200);
+      await p.evaluate(() => document.querySelector('[data-entry="tok"]')!.insertAdjacentHTML("beforeend", '<button type="button" disabled>Save</button>'));
+      await expect(p.evaluate(() => (window as unknown as { problems: () => string[] }).problems())).resolves.toEqual([
+        'pane "prefs": read-only row "tok" shows a Save',
+      ]);
+      await p.context().close();
+    });
 
     it("the contract passes with the line, and fails a posting row without one", async () => {
       if (skip()) return;

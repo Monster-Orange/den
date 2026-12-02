@@ -1446,6 +1446,10 @@ export function settingsShellProblems(shell, kinds) {
   for (const f of shell.querySelectorAll('.dn-pane-body form[data-dn-row="form"], .dn-pane-body :is([data-dn-row="text"], [data-dn-row="picker"], [data-dn-row="toggle"]) > form'))
     if (!f.querySelector(':scope > .dn-k-state[role="status"][aria-live="polite"], :scope.den-setrow .den-setrow-state[role="status"]'))
       bad.push(`pane "${f.closest(".dn-pane")?.dataset.pane}": ${f.matches("[data-dn-row]") ? "form" : "posting"} row "${f.closest("[data-entry]")?.dataset.entry}" has no kit save line`);
+  const saveWords = new Set(["en", "es", "ja"].flatMap((l) => [kitT(l, "kit.verb.save"), kitT(l, "kit.setrow.save")]));
+  for (const row of shell.querySelectorAll('.dn-pane-body [data-dn-row="text"]'))
+    if (row.querySelector("input[readonly], textarea[readonly]") && [...row.querySelectorAll("button")].some((b) => saveWords.has(b.textContent.trim())))
+      bad.push(`pane "${row.closest(".dn-pane")?.dataset.pane}": read-only row "${row.dataset.entry}" shows a Save`);
   const previews = [...shell.querySelectorAll("[data-dn-preview]")].map((n) => n.getAttribute("data-dn-preview"));
   return { bad, bodyPanes, previews };
 }

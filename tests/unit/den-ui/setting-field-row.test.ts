@@ -124,6 +124,8 @@ describe("settingFieldHtml (setting-field.js)", () => {
       '<p class="den-setfield-err" id="folders-err" role="alert">Not a folder: ~/x</p>',
     );
     expect(h).toMatch(/<textarea[^>]* readonly/);
+    expect(h).not.toContain("data-den-setfield-save");
+    expect(h).not.toContain("den-setfield-do");
   });
 });
 
