@@ -76,12 +76,13 @@ const openAccount = async (p: Page) => {
 
 const customRows = async (p: Page, panes: string[]) => {
   await p.setViewportSize({ width: 1280, height: 860 });
-  await openAccount(p);
   const out: string[] = [];
   for (const pane of panes) {
-    await p.locator(`dialog#dn-account .dn-side a.dn-row[data-pane="${pane}"]`).first().click();
-    await p.waitForSelector(`dialog#dn-account .dn-pane[data-pane="${pane}"]:not([hidden]) .dn-pane-body:not([aria-busy])`);
-    const ids = await p.$$eval(`dialog#dn-account .dn-pane[data-pane="${pane}"] [data-acct-custom]`, (els) =>
+    await p.goto(`${base()}/?account=${pane}`);
+    const shown = `dialog#dn-account[open] section[data-pane="${pane}"]:not([hidden])`;
+    await p.waitForSelector(shown, { timeout: 15_000 });
+    await p.waitForFunction((sel) => !document.querySelector(`${sel} [aria-busy], ${sel} [data-dn-load], ${sel} [data-dn-lazy]`), shown);
+    const ids = await p.$$eval(`${shown} [data-acct-custom]`, (els) =>
       els.map((e) => (e as HTMLElement).dataset.acctCustom ?? ""),
     );
     out.push(...ids.map((id) => `${pane}/${id}`));
