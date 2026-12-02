@@ -167,6 +167,36 @@ for (const engine of ["chromium", "webkit"])
       await p.context().close();
     });
 
+    it("a menu inside is not wrapped in a dialog; the anchor says menu, or keeps its own", async () => {
+      if (skip()) return;
+      const p = await open();
+      const got = await p.evaluate(() => {
+        const { openOn } = window as unknown as {
+          openOn: (i: string, n: number, o: object) => string;
+        };
+        const menu = () => {
+          const m = document.createElement("div");
+          m.setAttribute("role", "menu");
+          m.innerHTML = '<button role="menuitem" type="button">One</button>';
+          return m;
+        };
+        const id = openOn("open", 1, { content: menu(), label: "Actions" });
+        const el = document.getElementById(id)!;
+        const first = {
+          role: el.getAttribute("role"),
+          label: el.firstElementChild!.getAttribute("aria-label"),
+          haspopup: document.getElementById("open")!.getAttribute("aria-haspopup"),
+        };
+        document.getElementById("other")!.setAttribute("aria-haspopup", "true");
+        openOn("other", 2, { content: menu(), label: "More" });
+        return { ...first, kept: document.getElementById("other")!.getAttribute("aria-haspopup") };
+      });
+      expect(got).toEqual({ role: null, label: "Actions", haspopup: "menu", kept: "true" });
+      await expect(p.getByRole("dialog").count()).resolves.toBe(0);
+      await expect(p.getByRole("menu", { name: "More" }).count()).resolves.toBe(1);
+      await p.context().close();
+    });
+
     it("Esc closes it, gives focus back to the anchor, and calls onClose once", async () => {
       if (skip()) return;
       const p = await open();

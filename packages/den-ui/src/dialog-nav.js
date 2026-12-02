@@ -229,6 +229,72 @@ function wireCtx(el) {
   });
 }
 
+const COLOR = /^(#[0-9a-f]{3,8}|(?:rgb|hsl)a?\([\d\s.,%/-]+\)|var\(--[\w-]+\))$/i;
+const dotHtml = (c) => (c && COLOR.test(String(c)) ? `<span class="dn-dot" style="background:${esc(c)}" aria-hidden="true"></span>` : "");
+const CHEV = '<svg class="dn-chev" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const fillHref = (tpl, pane, project) =>
+  String(tpl).replace(/\{pane\}/g, encodeURIComponent(pane)).replace(/\{project\}/g, encodeURIComponent(project ?? ""));
+
+export function treeScope(t) {
+  if (!t) return null;
+  if (t.level === "project") {
+    const p = t.projects?.items?.find((x) => x.id === t.project);
+    return p ? { label: p.label, color: p.color } : null;
+  }
+  const l = (t.levels ?? []).find((x) => x.id === t.level);
+  return l ? { label: l.label } : null;
+}
+
+function treeHtml(t, o, cur, lang) {
+  const row = (p, href, here, to) =>
+    here
+      ? `<a class="dn-row" href="${esc(href)}" data-pane="${esc(p.id)}"${p.id === cur ? ' aria-current="true"' : ""}><span class="dn-row-t">${esc(p.title)}</span></a>`
+      : `<a class="dn-trow" href="${esc(href)}" data-dn-to="${esc(to)}"><span class="dn-row-t">${esc(p.title)}</span></a>`;
+  const head = (cls, ctl, label, sub, open, extra = "") =>
+    `<button type="button" class="${cls}" aria-expanded="${open}" aria-controls="${esc(ctl)}">${CHEV}${extra}<span class="dn-tl" title="${esc(label)}">${esc(label)}</span>${sub ? `<span class="dn-tk">${esc(sub)}</span>` : ""}</button>`;
+  const levels = (t.levels ?? [])
+    .map((l) => {
+      const kid = `${o.id}-lv-${l.id}`;
+      const here = t.level === l.id;
+      return (
+        `<div class="dn-lv" data-lv="${esc(l.id)}">${head("dn-lv-h", kid, l.label, l.sub, true)}` +
+        `<div class="dn-lv-kids" id="${esc(kid)}">${(l.panes ?? []).map((p) => row(p, p.href, here, l.id)).join("")}</div></div>`
+      );
+    })
+    .join("");
+  const pj = t.projects;
+  let projects = "";
+  if (pj && (pj.items ?? []).length) {
+    const coll = new Intl.Collator(lang, { sensitivity: "base", numeric: true });
+    const items = [...pj.items].sort((a, b) => coll.compare(a.label, b.label));
+    const panes = pj.panes ?? [];
+    const recent = (pj.recent ?? []).filter((id) => items.some((x) => x.id === id));
+    const kid = `${o.id}-lv-projects`;
+    const list = items
+      .map((x) => {
+        const open = t.level === "project" && t.project === x.id;
+        const pk = `${o.id}-pj-${x.id}`;
+        return (
+          `<div class="dn-pj${open ? " dn-open" : ""}" data-pj="${esc(x.id)}" data-q="${esc(fold(x.label))}">` +
+          head("dn-pj-h", pk, x.label, x.note, open, dotHtml(x.color)) +
+          `<div class="dn-pj-kids" id="${esc(pk)}">${panes.map((p) => row(p, fillHref(pj.href, p.id, x.id), open, x.id)).join("")}</div></div>`
+        );
+      })
+      .join("");
+    const sortBtn = (v, label) => `<button type="button" aria-pressed="${v === "az"}" data-sort="${v}">${esc(label)}</button>`;
+    projects =
+      `<div class="dn-lv dn-lv-pj" data-lv="projects">${head("dn-lv-h", kid, pj.label, String(items.length), true)}` +
+      `<div class="dn-lv-kids" id="${esc(kid)}">` +
+      (items.length > 1
+        ? `<div class="dn-sort" role="group" aria-label="${esc(kitT(lang, "kit.dn.sortLabel"))}"><span class="dn-sort-l" aria-hidden="true">${esc(kitT(lang, "kit.dn.sort"))}</span><span class="dn-seg">${sortBtn("az", kitT(lang, "kit.dn.sortAz"))}${sortBtn("recent", kitT(lang, "kit.dn.sortRecent"))}</span></div>`
+        : "") +
+      `<div class="dn-pjs" data-dn-recent="${esc(recent.join(" "))}" data-dn-pjhref="${esc(pj.href)}" data-dn-pjpanes="${esc(panes.map((p) => p.id).join(" "))}">${list}</div>` +
+      (items.length > 1 ? `<button type="button" class="dn-more" hidden>${esc(kitT(lang, "kit.dn.showAll", { n: items.length }))}</button>` : "") +
+      `</div></div>`;
+  }
+  return `<nav class="dn-tree" aria-label="${esc(o.words?.list ?? kitT(lang, "kit.dn.list"))}" data-dn-level="${esc(t.level === "project" ? `project:${t.project}` : t.level)}">${levels}${projects}</nav>`;
+}
+
 export function dialogNavHtml(o) {
   const lang = o.lang || "en";
   const w = wordsOf(lang, o.words);
@@ -245,6 +311,7 @@ export function dialogNavHtml(o) {
     })
     .join("");
   const back = esc(String(w.back).replace("{title}", o.title));
+  const scope = treeScope(o.tree);
   const sections = panes
     .map((p) => {
       const body = p.body ?? "";
@@ -256,7 +323,8 @@ export function dialogNavHtml(o) {
       return (
         `<section class="dn-pane" id="${esc(`${o.id}-p-${p.id}`)}" data-pane="${esc(p.id)}" data-terms="${esc((p.terms ?? "").toLowerCase())}"${p.entries?.length ? ` data-dn-entries="${esc(JSON.stringify(p.entries))}"` : ""} aria-labelledby="${esc(`${o.id}-h-${p.id}`)}"${p.id === cur ? "" : " hidden"}>` +
         `<div class="dn-pane-head"><a class="dn-back" href="${esc(o.base)}" data-dn-back aria-label="${back}">←</a>` +
-        `<h3 class="dn-pane-title" id="${esc(`${o.id}-h-${p.id}`)}">${esc(p.title)}</h3></div>` +
+        (scope ? `<div class="dn-crumb">${dotHtml(scope.color)}<span class="dn-crumb-s" title="${esc(scope.label)}">${esc(scope.label)}</span><span class="dn-crumb-sep" aria-hidden="true">›</span>` : "") +
+        `<h3 class="dn-pane-title" id="${esc(`${o.id}-h-${p.id}`)}">${esc(p.title)}</h3>${scope ? "</div>" : ""}</div>` +
         (p.desc ? `<p class="dn-desc">${p.desc}</p>` : "") +
         `<div class="dn-pane-body"${load}>${body}</div></section>`
       );
@@ -266,8 +334,7 @@ export function dialogNavHtml(o) {
     `<div class="dn-grid"><div class="dn-side">` +
     `<div class="dn-search" role="search"><label class="sr" for="${esc(o.id)}-q">${esc(w.search)}</label>` +
     `<input type="search" id="${esc(o.id)}-q" class="dn-q" placeholder="${esc(w.search)}" autocomplete="off" aria-keyshortcuts="/"></div>` +
-    contextsHtml(o.contexts, lang) +
-    `<nav class="dn-list" aria-label="${esc(w.list)}">${rows}</nav>` +
+    (o.tree ? treeHtml(o.tree, o, cur, lang) : contextsHtml(o.contexts, lang) + `<nav class="dn-list" aria-label="${esc(w.list)}">${rows}</nav>`) +
     (o.foot ? `<div class="dn-foot">${o.foot}</div>` : "") +
     `</div><div class="dn-panes">` +
     (o.notice ? `<p class="notice dn-notice" role="status">${o.notice}</p>` : "") +
@@ -316,13 +383,17 @@ const fire = (root, name, detail) =>
   root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
 const paneEl = (root, pane) => root.querySelector(`.dn-pane[data-pane="${CSS.escape(pane)}"]`);
 
+const entryLabel = (e) => e.querySelector("h2, h3, h4, legend, label, .dn-k-l, .dn-set-t")?.textContent?.trim() || "";
+const entryHelp = (e) => [...e.querySelectorAll(".dn-k-h, .dn-set-h")].map((h) => h.textContent).join(" ");
+
 function search(root, raw) {
   const q = lower(raw.trim());
-  const list = root.querySelector(".dn-list");
+  const list = root.querySelector(".dn-list, .dn-tree");
   const none = root.querySelector("[data-dn-none]");
   if (!list) return;
   for (const h of list.querySelectorAll(".dn-hit, .dn-empty")) h.remove();
   let any = false;
+  const inTree = list.matches(".dn-tree");
   for (const r of list.querySelectorAll(".dn-row")) {
     const pane = paneEl(root, r.dataset.pane);
     const label = r.querySelector(".dn-row-t") ?? r;
@@ -337,8 +408,10 @@ function search(root, raw) {
     const hits = [
       ...listed.filter((e) => lower(e.label).includes(q)),
       ...[...(pane?.querySelectorAll("[data-entry]") ?? [])]
-        .filter((e) => !seen.has(e.dataset.entry) && lower(`${e.dataset.entry} ${e.textContent}`).includes(q))
-        .map((e) => ({ id: e.dataset.entry, label: e.querySelector("h2, h3, h4, legend, label")?.textContent?.trim() || e.dataset.entry })),
+        .filter((e) => !seen.has(e.dataset.entry))
+        .map((e) => ({ e, id: e.dataset.entry, label: entryLabel(e) }))
+        .filter(({ e, label }) => label && lower(`${label} ${entryHelp(e)}`).includes(q))
+        .map(({ id, label }) => ({ id, label })),
     ].slice(0, 6);
     const self = lower(title).includes(q) || lower(pane?.dataset.terms).includes(q);
     r.hidden = !self && !hits.length;
@@ -351,12 +424,19 @@ function search(root, raw) {
       a.href = r.getAttribute("href");
       a.dataset.pane = r.dataset.pane;
       a.dataset.entry = e.id;
-      a.innerHTML = bold(e.label, q);
+      a.innerHTML = inTree ? `<span class="dn-hit-t">${bold(e.label, q)}</span>` : bold(e.label, q);
+      if (inTree) {
+        const c = document.createElement("span");
+        c.className = "dn-hit-in";
+        c.textContent = kitT(document.documentElement.lang || "en", "kit.dn.hitIn", { section: title });
+        a.append(c);
+      }
       after.after(a);
       after = a;
     }
   }
   for (const c of list.querySelectorAll(".dn-cap")) c.hidden = Boolean(q);
+  if (list.matches(".dn-tree")) any = treeFilter(list, q) || any;
   if (none) {
     none.hidden = !q || any;
     none.textContent = (none.dataset.tpl ?? (none.dataset.tpl = none.textContent)).replace("{q}", raw.trim());
@@ -369,10 +449,181 @@ function search(root, raw) {
   }
 }
 
+const seen = (el) => el.getClientRects().length > 0;
+
+function treeFilter(tree, q) {
+  tree.classList.toggle("dn-searching", Boolean(q));
+  for (const r of tree.querySelectorAll(".dn-trow")) {
+    const label = r.querySelector(".dn-row-t");
+    const title = r.dataset.title ?? (r.dataset.title = label.textContent);
+    r.hidden = Boolean(q) && !lower(title).includes(q);
+    label.innerHTML = q ? bold(title, q) : esc(title);
+  }
+  for (const p of tree.querySelectorAll(".dn-pj")) {
+    const label = p.querySelector(".dn-pj-h .dn-tl");
+    const title = label.dataset.title ?? (label.dataset.title = label.textContent);
+    const named = Boolean(q) && lower(title).includes(q);
+    label.innerHTML = named ? bold(title, q) : esc(title);
+    if (named) for (const r of p.querySelectorAll(".dn-row, .dn-trow")) r.hidden = false;
+    const kids = p.classList.contains("dn-open") && [...p.querySelectorAll(".dn-row, .dn-trow")].some((r) => !r.hidden);
+    p.hidden = Boolean(q) && !named && !kids;
+  }
+  let any = false;
+  for (const l of tree.querySelectorAll(".dn-lv")) {
+    const has = [...l.querySelectorAll(".dn-row, .dn-trow, .dn-pj")].some((r) => !r.hidden && !r.closest(".dn-pj:not(.dn-open) > .dn-pj-kids"));
+    l.hidden = Boolean(q) && !has;
+    l.querySelector(":scope > .dn-lv-h").setAttribute("aria-expanded", String(q ? has : !l.classList.contains("dn-shut")));
+    any ||= Boolean(q) && has;
+  }
+  return any;
+}
+
+const TREE = new Map();
+const SORT_KEY = "den-ui:dn-sort:";
+const RECENT_KEY = "den-ui:dn-recent:";
+const RECENT_MAX = 8;
+
+function keptRecent(id, here, pjs) {
+  let list = [];
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENT_KEY + id) || "[]");
+    if (Array.isArray(v)) list = v.filter((x) => typeof x === "string");
+  } catch {}
+  const known = new Set([...(pjs?.querySelectorAll(".dn-pj") ?? [])].map((p) => p.dataset.pj));
+  if (here) list = [here, ...list.filter((x) => x !== here)].slice(0, RECENT_MAX);
+  try {
+    if (here) localStorage.setItem(RECENT_KEY + id, JSON.stringify(list));
+  } catch {}
+  return list.filter((x) => known.has(x));
+}
+
+function treeState(root) {
+  let st = TREE.get(root.id);
+  if (!st) TREE.set(root.id, (st = { shut: new Set(), pj: null, here: null, order: null }));
+  return st;
+}
+
+function showCurrent(root, tree) {
+  const cur = tree.querySelector('[aria-current="true"]');
+  const side = tree.closest(".dn-side");
+  if (!cur || !side || !seen(cur)) return;
+  const box = side.getBoundingClientRect();
+  const top = side.querySelector(":scope > .dn-search")?.getBoundingClientRect().bottom ?? box.top;
+  const bottom = side.querySelector(":scope > .dn-foot")?.getBoundingClientRect().top ?? box.bottom;
+  const at = cur.getBoundingClientRect();
+  if (at.top >= top && at.bottom <= bottom) return;
+  side.scrollTop += at.top - (top + bottom) / 2 + at.height / 2;
+}
+
+function wireTree(root, tree) {
+  const st = treeState(root);
+  const pjs = tree.querySelector(".dn-pjs");
+  const level = tree.dataset.dnLevel ?? "";
+  const here = level.startsWith("project:") ? level.slice(8) : null;
+  if (here && st.here !== here) st.pj = here;
+  st.here = here;
+  const kept = keptRecent(root.id, here, pjs);
+  if (pjs && !st.order) {
+    const given = (pjs.dataset.dnRecent || "").split(" ").filter(Boolean);
+    st.order = given.length ? given : kept;
+  }
+  if (pjs && here && st.order && !st.order.includes(here)) st.order.push(here);
+  const setLv = (l, open) => {
+    l.classList.toggle("dn-shut", !open);
+    l.querySelector(":scope > .dn-lv-h").setAttribute("aria-expanded", String(open));
+    if (open) st.shut.delete(l.dataset.lv);
+    else st.shut.add(l.dataset.lv);
+  };
+  const drawPj = (p, open) => {
+    p.classList.toggle("dn-open", open);
+    p.querySelector(":scope > .dn-pj-h").setAttribute("aria-expanded", String(open));
+  };
+  const setPj = (p, open) => {
+    st.pj = open ? p.dataset.pj : st.pj === p.dataset.pj ? null : st.pj;
+    for (const o of tree.querySelectorAll(".dn-pj")) drawPj(o, o.dataset.pj === st.pj);
+  };
+  for (const l of tree.querySelectorAll(".dn-lv")) setLv(l, !st.shut.has(l.dataset.lv));
+  for (const p of tree.querySelectorAll(".dn-pj")) drawPj(p, p.dataset.pj === st.pj);
+  let sort = "az";
+  try {
+    sort = localStorage.getItem(SORT_KEY + root.id) === "recent" ? "recent" : "az";
+  } catch {}
+  const applySort = () => {
+    const recent = sort === "recent" && st.order?.length;
+    for (const b of tree.querySelectorAll(".dn-sort button")) b.setAttribute("aria-pressed", String(b.dataset.sort === (recent ? "recent" : "az")));
+    for (const p of pjs?.querySelectorAll(".dn-pj") ?? []) {
+      const i = recent ? st.order.indexOf(p.dataset.pj) : -1;
+      p.style.order = recent && i >= 0 ? String(i) : "";
+      p.toggleAttribute("data-off", Boolean(recent) && i < 0);
+    }
+    const more = tree.querySelector(".dn-more");
+    if (more) more.hidden = !recent || !pjs?.querySelector(".dn-pj[data-off]");
+  };
+  if (pjs?.closest(".dn-lv")?.querySelector(".dn-sort")) applySort();
+  requestAnimationFrame(() => showCurrent(root, tree));
+  const fire = (to, href) => root.dispatchEvent(new CustomEvent("dn:context", { bubbles: true, cancelable: true, detail: { id: to, href } }));
+  const go = (to, href) => {
+    if (fire(to, href)) location.assign(href);
+  };
+  tree.addEventListener("click", (e) => {
+    const t = e.target.closest?.("button, a");
+    if (!t || !tree.contains(t)) return;
+    if (t.matches(".dn-lv-h")) setLv(t.parentElement, t.parentElement.classList.contains("dn-shut"));
+    else if (t.matches(".dn-pj-h")) {
+      const p = t.parentElement;
+      if (p.classList.contains("dn-open")) return setPj(p, false);
+      setPj(p, true);
+      if (p.dataset.pj === here) return;
+      const panes = (pjs.dataset.dnPjpanes || "").split(" ").filter(Boolean);
+      const cur = root.dataset.dnCurrent;
+      const pane = here && panes.includes(cur) ? cur : panes[0];
+      if (pane) go(p.dataset.pj, fillHref(pjs.dataset.dnPjhref, pane, p.dataset.pj));
+    } else if (t.matches(".dn-sort button")) {
+      sort = t.dataset.sort === "recent" ? "recent" : "az";
+      try {
+        localStorage.setItem(SORT_KEY + root.id, sort);
+      } catch {}
+      applySort();
+    } else if (t.matches(".dn-more")) {
+      sort = "az";
+      try {
+        localStorage.setItem(SORT_KEY + root.id, sort);
+      } catch {}
+      applySort();
+      tree.querySelector('.dn-sort button[data-sort="az"]')?.focus();
+    } else if (t.matches("a.dn-trow")) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+      if (!fire(t.dataset.dnTo, t.getAttribute("href"))) e.preventDefault();
+    }
+  });
+  tree.addEventListener("keydown", (e) => {
+    const t = e.target;
+    const items = [...tree.querySelectorAll(".dn-lv-h, .dn-pj-h, .dn-row, .dn-trow, .dn-more")].filter((x) => !x.hidden && seen(x));
+    const i = items.indexOf(t);
+    if (i < 0) return;
+    let to = null;
+    if (e.key === "ArrowDown") to = items[i + 1];
+    else if (e.key === "ArrowUp") to = items[i - 1] ?? root.querySelector(".dn-q");
+    else if (e.key === "Home") to = items[0];
+    else if (e.key === "End") to = items[items.length - 1];
+    else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && t.matches(".dn-lv-h, .dn-pj-h")) {
+      const box = t.parentElement;
+      const open = box.matches(".dn-lv") ? !box.classList.contains("dn-shut") : box.classList.contains("dn-open");
+      if (e.key === "ArrowRight" && !open) box.matches(".dn-lv") ? setLv(box, true) : setPj(box, true);
+      else if (e.key === "ArrowLeft" && open) box.matches(".dn-lv") ? setLv(box, false) : setPj(box, false);
+      else if (e.key === "ArrowLeft") to = box.parentElement.closest(".dn-pj, .dn-lv")?.querySelector(":scope > button");
+      else to = items[i + 1];
+    } else if (e.key === "ArrowLeft" && t.matches(".dn-row, .dn-trow")) to = t.closest(".dn-pj, .dn-lv")?.querySelector(":scope > button");
+    else return;
+    e.preventDefault();
+    to?.focus();
+  });
+}
+
 function entriesOf(pane) {
   try {
     const v = JSON.parse(pane?.dataset.dnEntries || "[]");
-    return Array.isArray(v) ? v.filter((e) => e && typeof e.id === "string").map((e) => ({ id: e.id, label: String(e.label ?? e.id) })) : [];
+    return Array.isArray(v) ? v.filter((e) => e && typeof e.id === "string" && e.label).map((e) => ({ id: e.id, label: String(e.label) })) : [];
   } catch {
     return [];
   }
@@ -406,13 +657,18 @@ function wireCommon(root, h) {
     q.focus();
   });
   q?.addEventListener("keydown", (e) => {
+    const first = () =>
+      root.querySelector(".dn-tree")
+        ? [...root.querySelectorAll(".dn-tree .dn-hit, .dn-tree .dn-row, .dn-tree .dn-trow, .dn-tree .dn-pj-h")].find((x) => !x.hidden && seen(x))
+        : root.querySelector(".dn-hit:not([hidden]), .dn-row:not([hidden])");
     if (e.key === "Enter") {
       e.preventDefault();
-      const first = root.querySelector(".dn-hit:not([hidden]), .dn-row:not([hidden])");
-      if (first) h.pick(first.dataset.pane, first.dataset.entry);
+      const f = first();
+      if (f?.matches(".dn-hit, .dn-row")) h.pick(f.dataset.pane, f.dataset.entry);
+      else f?.click();
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
-      root.querySelector(".dn-hit:not([hidden]), .dn-row:not([hidden])")?.focus();
+      first()?.focus();
     }
   });
   root.addEventListener("click", (e) => {
@@ -453,6 +709,8 @@ function wireCommon(root, h) {
   });
   root.classList.add("dn-js");
   for (const c of root.querySelectorAll(".dn-ctx")) wireCtx(c);
+  const tree = root.querySelector(".dn-tree");
+  if (tree) wireTree(root, tree);
 }
 
 function showPane(root, pane, named) {
@@ -686,12 +944,17 @@ export function mountDialogNav(o) {
   }
 
   let cached = null;
-  const inflight = new Map();
+  let inflight = null;
+  let inflightKey = "";
   function open(pane, oo = {}) {
     const k = `${pane ?? ""}|${oo.href ?? ""}|${JSON.stringify(oo.ctx ?? null)}`;
-    if (inflight.has(k)) return inflight.get(k);
-    const p = openNow(pane, oo).finally(() => inflight.delete(k));
-    inflight.set(k, p);
+    if (inflight && inflightKey === k) return inflight;
+    const run = inflight ? inflight.catch(() => {}).then(() => openNow(pane, { ...oo, push: false })) : openNow(pane, oo);
+    const p = run.finally(() => {
+      if (inflight === p) inflight = null;
+    });
+    inflight = p;
+    inflightKey = k;
     return p;
   }
 
@@ -801,6 +1064,7 @@ export function mountDialogNav(o) {
     }
     const { dlg, pushed, depth } = state;
     state = null;
+    if (!c.quiet) TREE.delete(dlg.id);
     for (const el of dlg.querySelectorAll(".dn-pane input, .dn-pane textarea")) {
       if ("defaultValue" in el) el.value = el.defaultValue;
     }
@@ -875,7 +1139,6 @@ export function mountDialogNav(o) {
   return {
     open,
     close,
-    /** Drops the built dialog, so the next open builds it again. */
     reset() {
       cached = null;
     },
