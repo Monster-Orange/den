@@ -75,6 +75,14 @@ describe("den-ui dialog-nav: the account pop-up's HTML", () => {
     expect(h).toContain('<div class="dn-foot"><a href="/settings">Settings ↗</a></div>');
   });
 
+  it("as a pop-up, puts the foot's links at the start of the footer, not in the sidebar", () => {
+    const h = dialogNavHtml(spec({ as: "dialog", foot: '<a href="/account">Account ↗</a>' }));
+    const side = h.slice(h.indexOf('class="dn-side"'), h.indexOf('class="dn-panes"'));
+    expect(side).not.toContain("Account ↗");
+    const foot = h.slice(h.lastIndexOf('class="dk-ft"'));
+    expect(foot).toMatch(/data-dk-start>.*Account ↗.*<\/span>/);
+  });
+
   it("uses the kit's words in the page's language, and the caller's", () => {
     const es = dialogNavHtml(spec({ lang: "es", as: "dialog" }));
     expect(es).toContain('placeholder="Buscar"');
