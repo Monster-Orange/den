@@ -155,7 +155,7 @@ export function personaFormRow(data, o, t) {
         options: cats.map((c) => ({ value: c.id, label: categoryLabel(cats, c.id) })),
         ...lock,
       },
-      { kind: "text", id: PF.description, name: "description", label: t("pe.desc"), value: d.description, maxLength: LIMITS.description, ...lock },
+      { kind: "text", id: PF.description, name: "description", label: t("pe.desc"), value: d.description, required: true, maxLength: LIMITS.description, ...lock },
       { kind: "group", label: t("pf.g.what") },
       {
         kind: "picker",
@@ -288,6 +288,7 @@ export function personaFieldErrors(body, t) {
   if (!body.displayName) out[PF.name] = t("pf.need.name");
   if (!body.role) out[PF.role] = t("pf.need.role");
   if (!body.instructions.trim()) out[PF.instructions] = t("pf.need.instr");
+  if (!body.description) out[PF.description] = t("pf.need.desc");
   const bad = body.allowedCommands.find((c) => commandProblem(c));
   if (bad) out[PF.allowedCommands] = t("pe.badCmd", { c: bad });
   return out;
