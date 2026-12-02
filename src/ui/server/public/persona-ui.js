@@ -791,3 +791,181 @@ export function renderPersonasSettings(host, ctx) {
   });
   void load();
 }
+
+const PERSONAS_ROW = "agents.personas";
+let personaData = null;
+
+const KIT_POP = () =>
+  Promise.all([import("/kit/popover.js"), import("/kit/button.js")]).then(
+    ([pop, btn]) => ({ ...pop, ...btn }),
+  );
+
+function personaLine(data, p) {
+  return [
+    p.role || p.id,
+    [runtimeLabel(data, personaRuntime(data, p)), p.model]
+      .filter(Boolean)
+      .join(" / "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+export async function personasShell(ctx, row) {
+  const configInvalid =
+    (ctx?.shell ?? window.denShell)?.configInvalid?.() === true;
+  const head = {
+    kind: "action",
+    id: PERSONAS_ROW,
+    label: row?.label ?? t("set.agents.personas"),
+    help: t("pe.what"),
+    status: "",
+    buttons: configInvalid
+      ? []
+      : [{ label: t("ag.new.newP"), action: `${PERSONAS_ROW}|new` }],
+  };
+  if (configInvalid) return [{ ...head, help: t("pe.configFirst") }];
+  const data = (personaData = normalizeData(await api("GET", "/api/personas")));
+  const cats = data.categories ?? [];
+  const order = [
+    ...new Set([
+      ...cats.map((c) => c.id),
+      ...data.personas.map((p) => p.category),
+    ]),
+  ].filter((id) => data.personas.some((p) => p.category === id));
+  return [
+    head,
+    ...order.map((id) => {
+      const g = data.personas.filter((p) => p.category === id);
+      return {
+        kind: "list",
+        id: `${PERSONAS_ROW}|cat|${id}`,
+        label: `${categoryLabel(cats, id)} · ${g.length}`,
+        rows: g.map((p) => {
+          const stale = isStale(data, personaRuntime(data, p), p.model, p.version);
+          return {
+            id: p.id,
+            title: personaName(p),
+            as: "li",
+            badges: [originBadge(p), ...(stale ? [newerBadge()] : [])],
+            badgesInline: true,
+            reason: esc(personaLine(data, p)),
+            extra: p.description
+              ? `<span class="pe-desc" translate="no">${esc(p.description)}</span>`
+              : "",
+            attrs: { "data-pid": p.id },
+            actions: [
+              {
+                label: "⋯",
+                action: `${PERSONAS_ROW}|menu|${p.id}`,
+                attrs: {
+                  "aria-label": t("pe.more", { n: personaName(p) }),
+                  "aria-haspopup": "menu",
+                },
+              },
+            ],
+          };
+        }),
+      };
+    }),
+  ];
+}
+
+function refreshPersonas() {
+  forgetPersonaDetails();
+  document
+    .querySelector("dialog#dn-settings")
+    ?.dispatchEvent(
+      new CustomEvent("dn:action", {
+        bubbles: true,
+        detail: { action: `${PERSONAS_ROW}|refresh`, row: PERSONAS_ROW },
+      }),
+    );
+}
+
+async function personaRun(x, id, anchor) {
+  const data = personaData;
+  if (x === "new") return void openPersonaEditor({ data, onSaved: refreshPersonas });
+  const release = window.denShell?.holdDots
+    ? window.denShell.holdDots(anchor)
+    : () => {};
+  try {
+    const p = await personaDetail(id);
+    if (x === "latest") {
+      const sh = window.denShell;
+      const body = {
+        displayName: p.displayName || "",
+        role: p.role,
+        category: p.category,
+        description: p.description,
+        instructions: p.instructions,
+        runtime: personaRuntime(data, p),
+        model: p.model || "",
+        version: "latest",
+        permission: p.permission || "ask",
+        allowedCommands: p.allowedCommands ?? [],
+      };
+      const r = await sh.busyAction(
+        "save",
+        (headers) =>
+          sh.api("POST", `/api/personas/${encodeURIComponent(id)}`, body, { headers }),
+        { button: anchor, success: () => t("ver.usedLatest", { n: personaName(p) }) },
+      );
+      if (r !== undefined && r !== null) refreshPersonas();
+      return;
+    }
+    openPersonaEditor({ data, src: p, dup: x === "dup", onSaved: refreshPersonas });
+  } catch (err) {
+    window.denShell?.errorToast?.(err);
+  } finally {
+    void release();
+  }
+}
+
+async function personaMenu(anchor, id) {
+  const p = personaData?.personas.find((x) => x.id === id);
+  if (!p || !anchor) return;
+  const kit = await KIT_POP();
+  const mine = p.origin === "local";
+  const stale = isStale(personaData, personaRuntime(personaData, p), p.model, p.version);
+  const item = (x, label) =>
+    `<button type="button" role="menuitem" class="${kit.buttonClass("ghost", "sm")} pe-mi" data-mx="${x}">${esc(label)}</button>`;
+  const pop = kit.openPopover(anchor, {
+    label: t("pe.more", { n: personaName(p) }),
+    content:
+      `<div class="pe-menu" role="menu">` +
+      item(mine ? "edit" : "view", t(mine ? "pe.editB" : "pe.view")) +
+      item("dup", t("pe.dup")) +
+      (stale && mine ? item("latest", t("ver.use")) : "") +
+      `</div>`,
+  });
+  pop.el.querySelector(".pe-mi")?.focus();
+  pop.el.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mx]");
+    if (!b) return;
+    pop.close();
+    void personaRun(b.dataset.mx, id, anchor);
+  });
+}
+
+export async function personasAct(action, _ctx, el) {
+  const [, verb, id] = String(action).split("|");
+  if (verb === "refresh") return true;
+  if (verb === "new") {
+    await personaRun("new", null, el);
+    return false;
+  }
+  if (verb === "menu") {
+    const anchor =
+      el?.closest?.("button") ??
+      document.querySelector(
+        `dialog#dn-settings [data-dn-action="${CSS.escape(action)}"]`,
+      );
+    await personaMenu(anchor, id);
+    return false;
+  }
+  return false;
+}
+
+renderPersonasSettings.shell = personasShell;
+renderPersonasSettings.act = personasAct;
