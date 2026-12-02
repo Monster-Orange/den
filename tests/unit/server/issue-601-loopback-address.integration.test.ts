@@ -111,8 +111,8 @@ beforeAll(async () => {
       "web:",
       `  url: https://${LOOP_NAMED}`,
       "  address_check_cache_seconds: 3600",
-      "  address_check_timeout_seconds: 1",
-      "  address_check_retries: 0",
+      "  address_check_timeout_seconds: 5",
+      "  address_check_retries: 2",
       "",
     ].join("\n"),
   );
