@@ -37,15 +37,7 @@ function ctxWith(api: (c: Call) => unknown) {
         busyAction: async (
           _kind: string,
           run: (h: Record<string, string>) => Promise<unknown>,
-          opts: { onFail?: (e: unknown) => void },
-        ) => {
-          try {
-            return await run({});
-          } catch (e) {
-            opts.onFail?.(e);
-            return undefined;
-          }
-        },
+        ) => run({}),
       },
     },
   };
@@ -80,67 +72,84 @@ function useFakeFormData() {
 const flat = (r: unknown): Kit[] => (Array.isArray(r) ? r : [r]) as Kit[];
 
 describe("Settings: the address row is drawn by the kit", () => {
-  it("shows the current address and a form", async () => {
+  it("is one form: the setting's words, the address now as its status, the field", async () => {
     const { ctx } = ctxWith(() => ({ url: "https://den.example.com" }));
     expect(typeof hooked.shell).toBe("function");
     const rows = flat(await hooked.shell!(ctx, ROW));
-    expect(rows.length).toBeGreaterThan(0);
-    const text = JSON.stringify(rows);
-    expect(text).not.toContain("t:addr.now");
-    const form = rows.find((r) => r.kind === "form");
-    expect(form).toBeTruthy();
-    expect(form!.attrs?.["data-den-act"]).toBe("server.address");
-    const field = form!.rows!.find((x) => x.name === "url");
-    expect(field?.value).toBe("https://den.example.com");
-  });
-
-  it("is one row: the setting's words, the current address, the field", async () => {
-    const { ctx } = ctxWith(() => ({}));
-    const rows = flat(await hooked.shell!(ctx, ROW));
     expect(rows).toHaveLength(1);
-    expect(rows[0]!.kind).toBe("form");
-    expect(rows[0]!.id).toBe(ROW.id);
-    expect(rows[0]!.label).toBeUndefined();
-    const field = rows[0]!.rows!.find((x) => x.name === "url") as {
+    const form = rows[0]!;
+    expect(form.kind).toBe("form");
+    expect(form.id).toBe(ROW.id);
+    expect(form.label).toBe(ROW.label);
+    expect(form.help).toBe(ROW.description);
+    expect(form.status).toBe("t:addr.now:https://den.example.com");
+    expect(form.attrs?.["data-den-act"]).toBe("server.address");
+    const field = form.rows!.find((x) => x.name === "url") as {
       label?: string;
       help?: string;
+      value?: string;
     };
-    expect(field.label).toBe(ROW.label);
-    expect(field.help).toBe("Help t:addr.unset");
+    expect(field.value).toBe("https://den.example.com");
+    expect(field.label).toBe("t:addr.label");
+    expect(field.help).toBeUndefined();
   });
 
-  it("check and save posts the address and redraws", async () => {
+  it("unset: the status says so", async () => {
+    const { ctx } = ctxWith(() => ({}));
+    const form = flat(await hooked.shell!(ctx, ROW))[0]!;
+    expect(form.status).toBe("t:addr.unset");
+  });
+
+  it("a loopback address: the status warns after the address", async () => {
+    const { ctx } = ctxWith(() => ({
+      url: "http://127.0.0.1:4916",
+      loopback: true,
+    }));
+    const form = flat(await hooked.shell!(ctx, ROW))[0]!;
+    expect(form.status).toBe(
+      "t:addr.now:http://127.0.0.1:4916 t:addr.loopback:http://127.0.0.1:4916",
+    );
+  });
+
+  it("check and save posts the address and resolves with its saved line", async () => {
     useFakeFormData();
     const { ctx, calls } = ctxWith((c) =>
       c.method === "POST" ? { url: "https://new.example.com" } : { url: "" },
     );
-    const ok = await hooked.act!(
+    const res = await hooked.act!(
       "server.address|submit",
       ctx,
       fakeForm({ url: " https://new.example.com " }),
     );
-    expect(ok).toBe(true);
+    expect(res).toEqual({
+      said: "t:addr.saved:https://new.example.com",
+      redraw: true,
+    });
     expect(calls).toContainEqual({
       method: "POST",
       url: "/api/web-url",
       body: { url: "https://new.example.com" },
     });
-    const rows = flat(await hooked.shell!(ctx, ROW));
-    expect(JSON.stringify(rows)).toContain(
-      "t:addr.saved:https://new.example.com",
-    );
   });
 
-  it("an empty address is not posted", async () => {
+  it("an empty address is not posted: the save rejects with why", async () => {
     useFakeFormData();
     const { ctx, calls } = ctxWith(() => ({ url: "" }));
-    expect(
-      await hooked.act!("server.address|submit", ctx, fakeForm({ url: "" })),
-    ).toBe(true);
+    await expect(
+      hooked.act!("server.address|submit", ctx, fakeForm({ url: "" })),
+    ).rejects.toThrow("t:addr.empty");
     expect(calls.filter((c) => c.method === "POST")).toEqual([]);
-    expect(JSON.stringify(flat(await hooked.shell!(ctx, ROW)))).toContain(
-      "t:addr.empty",
-    );
+  });
+
+  it("an address that doesn't answer: the save rejects with Den's reason", async () => {
+    useFakeFormData();
+    const { ctx } = ctxWith((c) => {
+      if (c.method === "POST") throw new Error("Nothing answered there.");
+      return { url: "" };
+    });
+    await expect(
+      hooked.act!("server.address|submit", ctx, fakeForm({ url: "https://x" })),
+    ).rejects.toThrow("Nothing answered there.");
   });
 
   it("a failed read shows a plain line, never the server's text", async () => {

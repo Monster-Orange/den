@@ -320,7 +320,6 @@ export const hubpAsk = {
     import("/page-kit/ui/dialog-den.js").then((m) => m.askConfirm(o)),
 };
 
-let hubpSaid = null;
 let hubpNow = "";
 
 function hubpUnlinkConfirm(t, ws, hub) {
@@ -350,8 +349,6 @@ export async function hubProjectShell(ctx, row) {
   } catch {
     return { ...head, status: t("hubp.failed") };
   }
-  const said = hubpSaid;
-  hubpSaid = null;
   const lines = (...xs) => xs.filter(Boolean).join(" ");
   if (!b.connected)
     return {
@@ -451,7 +448,6 @@ export async function hubProjectShell(ctx, row) {
       },
     ],
     submit: t("hubp.create"),
-    ...(said ? { error: said } : {}),
   };
   const unlinkBtn = (hub) => ({
     label: t("hubp.unlink"),
@@ -582,21 +578,12 @@ export async function hubProjectAct(action, ctx, el, value) {
   const nm = String(f?.querySelector?.('[name="name"]')?.value ?? "")
     .replace(/\s+/g, " ")
     .trim();
-  if (!nm) hubpSaid = t("hubp.nameEmpty");
-  else if (nm.length > HUBP_NAME_MAX) hubpSaid = t("hubp.nameLong");
-  else
-    await hubpCreate(
-      ctx,
-      url,
-      nm,
-      f?.querySelector?.('button[type="submit"]') ?? undefined,
-      () => {
-        hubpSaid = t("hubp.createF");
-      },
-    ).catch(() => {
-      hubpSaid = t("hubp.createF");
-    });
-  return true;
+  if (!nm) throw new Error(t("hubp.nameEmpty"));
+  if (nm.length > HUBP_NAME_MAX) throw new Error(t("hubp.nameLong"));
+  await hubpCreate(ctx, url, nm).catch(() => {
+    throw new Error(t("hubp.createF"));
+  });
+  return { said: t("hubp.createS"), redraw: true };
 }
 
 export function hubLinkAllHtml(b, t) {
@@ -794,10 +781,16 @@ renderHubLinkAll.act = async (action, ctx, el) => {
     project = el?.dataset?.hublaLink;
     hub = el?.dataset?.hublaHub;
   } else if (parts[2] === "submit") {
-    const f = el instanceof HTMLFormElement ? el : el?.closest?.("form");
+    const f = el?.closest?.("form") ?? el;
     project = parts[1];
-    hub = f ? String(new FormData(f).get("hub") ?? "") : "";
-    button = f?.querySelector('button[type="submit"]') ?? el;
+    const picked = f?.elements?.namedItem?.("hub");
+    hub = String(picked?.value ?? "");
+    if (!project) return false;
+    if (!hub) throw new Error(t("ub.pick", { project }));
+    hubLinkSaid = {
+      result: await linkHubProjects(ctx, [{ project, hub }]),
+    };
+    return { redraw: true };
   }
   if (!project || !hub) return false;
   let error = "";
@@ -1229,7 +1222,7 @@ function hubEditions(e, t) {
 
 function hubSaidParts(row, said, t) {
   const text = [
-    said?.shared !== undefined ? t("hub.sf.shared") : "",
+    said?.shared !== undefined && !said.inForm ? t("hub.sf.shared") : "",
     said?.allow ? t("hub.sf.allow") : "",
     said?.error || "",
   ];
@@ -1497,7 +1490,7 @@ const typedUrl = (el) =>
     .trim()
     .replace(/\/+$/, "");
 
-async function hubConnectFlow(ctx, body, button) {
+async function hubConnectFlow(ctx, body, button, inForm = false) {
   const t = (k, v) => ctx.shell.t(k, v);
   let mark = "";
   try {
@@ -1516,13 +1509,17 @@ async function hubConnectFlow(ctx, body, button) {
         onFail: (e) => {
           hubSaid =
             e?.code === "state_folder_shared"
-              ? { shared: e.data?.hub ?? "" }
-              : { error: e?.message || t("busy.connF") };
+              ? { shared: e.data?.hub ?? "", inForm }
+              : inForm
+                ? hubSaid
+                : { error: e?.message || t("busy.connF") };
         },
       },
     );
-  } catch {
-    return true;
+  } catch (e) {
+    if (inForm && e?.code !== "state_folder_shared")
+      throw new Error(e?.message || t("busy.connF"));
+    return inForm ? { said: t("hub.sf.shared"), redraw: true } : true;
   }
   if (!r?.location) return true;
   hubFlow = { url: r.location, at: Date.now(), mark };
@@ -1554,11 +1551,15 @@ async function hubDisconnect(ctx, force, button) {
   return true;
 }
 
-async function hubSaveUrl(ctx, url, button) {
+async function hubSaveUrl(ctx, url, button, inForm = false) {
   const t = (k, v) => ctx.shell.t(k, v);
   if (url !== null) {
-    if (!url) return false;
+    if (!url) {
+      if (inForm) throw new Error(t("addr.empty"));
+      return false;
+    }
     const p = hubAddressProblem(url);
+    if (p && inForm) throw new Error(p);
     if (p) {
       hubSaid = { error: p };
       return true;
@@ -1604,6 +1605,7 @@ async function hubSaveUrl(ctx, url, button) {
       },
     };
   } catch (e) {
+    if (inForm) throw new Error(e?.message || "");
     hubSaid = { error: e?.message || t("busy.saveF") };
   }
   return true;
@@ -1615,7 +1617,7 @@ renderHub.act = async (action, ctx, el, value) => {
   const button =
     formOf(el)?.querySelector?.('button[type="submit"]') ?? el ?? undefined;
   if (verb === "submit")
-    return hubConnectFlow(ctx, { url: typedUrl(el) }, button);
+    return hubConnectFlow(ctx, { url: typedUrl(el) }, button, true);
   if (verb === "connect") {
     const next = hubNext;
     hubNext = null;
@@ -1633,8 +1635,9 @@ renderHub.act = async (action, ctx, el, value) => {
   }
   if (verb === "disconnect") return hubDisconnect(ctx, false, el);
   if (verb === "force") return hubDisconnect(ctx, true, el);
-  if (verb === "save" || (verb === "addr" && item === "submit"))
-    return hubSaveUrl(ctx, typedUrl(el), button);
+  if (verb === "addr" && item === "submit")
+    return hubSaveUrl(ctx, typedUrl(el), button, true);
+  if (verb === "save") return hubSaveUrl(ctx, typedUrl(el), button);
   if (verb === "clear") return hubSaveUrl(ctx, null, el);
   if (verb === "tools") {
     await ctx.shell.busyAction("save", (headers) =>

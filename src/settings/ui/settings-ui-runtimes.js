@@ -225,7 +225,6 @@ function postRuntimePath(ctx, id, ws, bin) {
 }
 
 const rtEditing = new Set();
-const rtErrors = new Map();
 const rtKey = (rowId, id) => `${rowId}|${id}`;
 
 export async function runtimesShell(ctx, row, only) {
@@ -278,15 +277,13 @@ function runtimeShellRows(rowId, r, ws) {
   ].filter(Boolean);
   const st = `${ws}\n${key}`;
   const editing = rtEditing.has(st);
-  const err = rtErrors.get(st) || "";
-  rtErrors.delete(st);
   const out = [
     {
       kind: "action",
       id: key,
       label: name,
       help: where.join(" · ") || undefined,
-      status: !editing && err ? `${status} · ${err}` : status,
+      status,
       buttons: [
         editing
           ? {
@@ -309,7 +306,6 @@ function runtimeShellRows(rowId, r, ws) {
       id: `${key}|path`,
       action: "",
       attrs: { "data-den-act": key },
-      error: err || undefined,
       rows: [
         {
           kind: "text",
@@ -322,6 +318,7 @@ function runtimeShellRows(rowId, r, ws) {
               }),
           placeholder: `/absolute/path/to/${r.id === "den-claude" ? "claude" : r.id}`,
           value: mine ? r.path || "" : "",
+          required: true,
         },
       ],
       submit: L("set.ui.rt.save", "Save"),
@@ -371,20 +368,21 @@ export async function runtimesAct(action, ctx, el, only) {
   else if (verb === "cancel") rtEditing.delete(key);
   if (verb === "edit" || verb === "cancel") return true;
   let bin = null;
-  let pressed = el;
   if (verb === "pin") bin = el?.dataset?.bin || null;
   else if (verb === "submit") {
-    const f = el instanceof HTMLFormElement ? el : el?.closest?.("form");
-    bin = String(f ? (new FormData(f).get("bin") ?? "") : "").trim();
-    pressed = f?.querySelector('button[type="submit"]') ?? el;
+    const f = el?.closest?.("form") ?? el;
+    bin = String(f?.elements?.namedItem?.("bin")?.value ?? "").trim();
   } else if (verb !== "clear") return false;
   if (verb !== "clear" && !bin) return false;
-  const release = window.denShell?.holdDots?.(pressed) ?? (async () => {});
+  const release =
+    verb === "submit"
+      ? async () => {}
+      : (globalThis.window?.denShell?.holdDots?.(el) ?? (async () => {}));
   try {
     await postRuntimePath(ctx, id, only.ws ?? "", bin);
     rtEditing.delete(key);
   } catch (x) {
-    rtErrors.set(key, x?.message || L("set.ui.notSaved", "Not saved"));
+    throw new Error(x?.message || "");
   } finally {
     await release();
   }

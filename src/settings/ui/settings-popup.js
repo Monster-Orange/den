@@ -12,6 +12,7 @@ import {
   setAppearance,
 } from "/appearance.js";
 import { registerDenSettings, SETTING_LEVELS } from "./settings-registry.js";
+import { submitRow } from "./settings-common.js";
 
 const PANE_OF = { workspace: "general", "project-agents": "agents" };
 const CAT_OF = { general: "workspace", agents: "project-agents" };
@@ -490,24 +491,6 @@ async function saving() {
   return saver;
 }
 
-window.addEventListener(
-  "submit",
-  (e) => {
-    const f = e.target;
-    const id = f?.dataset?.denAct;
-    if (!id || !f.closest?.("dialog.dn")) return;
-    e.preventDefault();
-    e.stopPropagation();
-    f.dispatchEvent(
-      new CustomEvent("dn:action", {
-        bubbles: true,
-        detail: { action: `${id}|submit`, row: id },
-      }),
-    );
-  },
-  true,
-);
-
 document.addEventListener("dn:action", async (e) => {
   const dlg = e.target?.closest?.("dialog.dn");
   if (!dlg || !nav?.isOpen() || e.detail?.action == null) return;
@@ -574,6 +557,10 @@ function settingsNav() {
       );
       if ((await actOf(r)(id, ctx, el, value)) !== false && !drawn)
         void redrawPane();
+    },
+    onSubmit: async (_rowId, form, submitter) => {
+      const { ctx } = await ready();
+      return submitRow(form, submitter, shell().settings(), actOf, ctx);
     },
     onPane: (pane, body) => void wireBody(pane, body),
   });

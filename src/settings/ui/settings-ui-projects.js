@@ -731,7 +731,9 @@ renderProjectMcp.act = async (action, ctx, el) => {
   if (verb !== "submit") return false;
   const f = formOf(el);
   const d = f ? new FormData(f) : new FormData();
-  const v = await ctx.shell.api("GET", mcpUrl(ws));
+  const v = await ctx.shell.api("GET", mcpUrl(ws)).catch(() => {
+    throw new Error(ctx.shell.t("set.ui.rowFailed"));
+  });
   const cur = (v?.servers ?? []).find((x) => x.name === name);
   const next = String(d.get("url") ?? "").trim();
   const bearer = String(d.get("bearer") ?? "").trim();
@@ -1293,6 +1295,10 @@ async function projectNameOf(ctx, ws) {
     : null;
   return { cfg, check };
 }
+const nameRead = (ctx, ws) =>
+  projectNameOf(ctx, ws).catch(() => {
+    throw new Error(ctx.shell.t("set.ui.rowFailed"));
+  });
 
 renderProjectName.shell = async (ctx, row) => {
   const ws = ctx.workspace;
@@ -1431,7 +1437,7 @@ renderProjectName.act = async (action, ctx, el) => {
     return r !== undefined;
   }
   if (verb === "ask" && sub === "submit") {
-    const { cfg } = await projectNameOf(ctx, ws);
+    const { cfg } = await nameRead(ctx, ws);
     const c = projectNameCheck(
       fieldOf(el, "name"),
       cfg?.hub_project?.name ?? "",
@@ -1441,7 +1447,7 @@ renderProjectName.act = async (action, ctx, el) => {
       if (c.why === "same") renaming.delete(ws);
       return c.why === "same";
     }
-    const r = await ctx.shell.busyAction(
+    await ctx.shell.busyAction(
       "ask-hub",
       (headers) =>
         ctx.shell.api(
@@ -1452,12 +1458,11 @@ renderProjectName.act = async (action, ctx, el) => {
         ),
       { vars: { name: c.name } },
     );
-    if (r === undefined) return false;
     renaming.delete(ws);
-    return true;
+    return { said: t("pname.askS"), redraw: true };
   }
   if (verb !== "submit") return false;
-  const { cfg } = await projectNameOf(ctx, ws);
+  const { cfg } = await nameRead(ctx, ws);
   const start =
     typeof cfg?.name === "string" && cfg.name.trim() ? cfg.name.trim() : ws;
   const c = projectNameCheck(fieldOf(el, "name"), start);
@@ -1584,8 +1589,6 @@ export function renderAddress(host, ctx) {
     });
 }
 
-let addrSaid = null;
-
 renderAddress.shell = async (ctx, row) => {
   const t = (k, v) => ctx.shell.t(k, v);
   const base = { id: row.id, label: row.label, help: row.description };
@@ -1600,28 +1603,26 @@ renderAddress.shell = async (ctx, row) => {
       buttons: [],
     };
   }
-  const said = addrSaid;
-  addrSaid = null;
-  const now = [
-    w?.url ? "" : t("addr.unset"),
-    w?.url && w.loopback ? t("addr.loopback", { url: w.url }) : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const status = w?.url
+    ? [
+        t("addr.now", { url: w.url }),
+        w.loopback ? t("addr.loopback", { url: w.url }) : "",
+      ]
+        .filter(Boolean)
+        .join(" ")
+    : t("addr.unset");
   return {
     kind: "form",
-    id: row.id,
+    ...base,
     action: "",
     attrs: { "data-den-act": row.id },
+    status,
     rows: [
       {
         kind: "text",
         id: `${row.id}.url`,
         name: "url",
-        label: row.label,
-        help: [row.description, said && !said.bad ? said.text : now]
-          .filter(Boolean)
-          .join(" "),
+        label: t("addr.label"),
         value: w?.url ?? "",
         placeholder: "https://__DEN_CLI__.local.example.com",
       },
@@ -1636,52 +1637,36 @@ renderAddress.shell = async (ctx, row) => {
           },
         }
       : {}),
-    ...(said?.bad ? { error: said.text } : {}),
   };
 };
 
 renderAddress.act = async (action, ctx, el) => {
   const t = (k, v) => ctx.shell.t(k, v);
   const [, verb, ...rest] = String(action).split("|");
-  const f = el?.closest?.("form") ?? el;
   const adopt = verb === "adopt";
   if (!adopt && verb !== "submit") return false;
   const url = adopt
     ? rest.join("|")
-    : String(new FormData(f).get("url") ?? "").trim();
-  if (!url) {
-    addrSaid = { text: t("addr.empty"), bad: true };
-    return true;
-  }
+    : String(new FormData(el?.closest?.("form") ?? el).get("url") ?? "").trim();
+  if (!url) throw new Error(t("addr.empty"));
   const done = adopt ? "addr.adopted" : "addr.saved";
-  const r = await ctx.shell
-    .busyAction(
-      "check-address",
-      (headers) =>
-        ctx.shell.api(
-          "POST",
-          adopt ? "/api/web-url/adopt" : "/api/web-url",
-          { url },
-          { headers },
-        ),
-      {
-        button: adopt
-          ? el
-          : (f?.querySelector?.('button[type="submit"]') ?? undefined),
-        vars: { url },
-        success: (x) => t(done, { url: x?.url ?? url }),
-        onFail: (x) => {
-          addrSaid = { text: x?.message || t("addr.notSaved"), bad: true };
-        },
-      },
-    )
-    .catch((x) => {
-      addrSaid = { text: x?.message || t("addr.notSaved"), bad: true };
-      return undefined;
-    });
-  if (r !== undefined)
-    addrSaid = { text: t(done, { url: r?.url ?? url }), bad: false };
-  return true;
+  const r = await ctx.shell.busyAction(
+    "check-address",
+    (headers) =>
+      ctx.shell.api(
+        "POST",
+        adopt ? "/api/web-url/adopt" : "/api/web-url",
+        { url },
+        { headers },
+      ),
+    {
+      ...(adopt ? { button: el } : {}),
+      vars: { url },
+      success: (x) => t(done, { url: x?.url ?? url }),
+    },
+  );
+  if (adopt) return r !== undefined;
+  return { said: t(done, { url: r?.url ?? url }), redraw: true };
 };
 
 export function hubUncoveredHtml(list, t) {

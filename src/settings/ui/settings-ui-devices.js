@@ -1194,8 +1194,6 @@ export function drawWaiting(host, ctx) {
   load();
 }
 
-const waitingErrors = new Map();
-
 drawWaiting.shell = async (ctx, row) => {
   const b = await getJson("/api/web/waiting", true);
   if (!b) return statusRow(row, W.waitingSignedIn(), [signInButton(ctx)]);
@@ -1214,8 +1212,6 @@ drawWaiting.shell = async (ctx, row) => {
         "No computers are waiting. A signed-out page on another computer shows a code; it appears here to approve.",
       ),
     );
-  const errors = new Map(waitingErrors);
-  waitingErrors.clear();
   const lines = list.map((w) => [w, waitingLine(w, now)]);
   return [
     {
@@ -1243,7 +1239,6 @@ drawWaiting.shell = async (ctx, row) => {
       attrs: { "data-den-act": row.id },
       hidden: { ref: w.ref },
       label: l.title,
-      ...(errors.get(w.ref) ? { error: errors.get(w.ref) } : {}),
       rows: [
         {
           kind: "text",
@@ -1268,10 +1263,8 @@ drawWaiting.act = async (action, ctx, el) => {
   const ref = verb === "deny" ? item : String(fieldOf(f, "ref")?.value ?? "");
   if (!ref || (verb !== "deny" && verb !== "submit")) return false;
   const code = typedPairCode(fieldOf(f, "code")?.value);
-  if (verb === "submit" && !pairCodeReady(code)) {
-    waitingErrors.set(ref, approveRefusal({ code: "malformed" }));
-    return true;
-  }
+  if (verb === "submit" && !pairCodeReady(code))
+    throw new Error(approveRefusal({ code: "malformed" }));
   try {
     await ctx.shell.busyAction(
       verb === "deny" ? "decide-deny" : "decide-allow",
@@ -1285,7 +1278,7 @@ drawWaiting.act = async (action, ctx, el) => {
       { button: verb === "deny" ? el : submitOf(f, el), quietFail: true },
     );
   } catch (e) {
-    waitingErrors.set(ref, approveRefusal(e));
+    throw new Error(approveRefusal(e));
   }
   return true;
 };
