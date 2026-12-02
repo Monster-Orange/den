@@ -494,12 +494,13 @@ drawAppKeys.shell = async (ctx, row) => {
       ),
     );
   if (!origins.length) {
-    out.push(
-      appKeyNote(
-        `${row.id}.noorigin`,
-        L("set.ui.appKeyNoOrigin", "Add the web app to the list above first."),
-      ),
-    );
+    out.push({
+      kind: "action",
+      id: `${row.id}.noorigin`,
+      label: "",
+      status: ctx.shell.t("set.ui.appKeyNoOrigin"),
+      buttons: [{ label: ctx.shell.t("set.ui.appKeyMake"), disabled: true }],
+    });
     return out;
   }
   if (!agents.length) return out;

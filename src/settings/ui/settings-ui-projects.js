@@ -1551,39 +1551,36 @@ renderAddress.shell = async (ctx, row) => {
   ]
     .filter(Boolean)
     .join(" ");
-  return [
-    {
-      kind: "action",
-      ...base,
-      status: said && !said.bad ? said.text : now,
-      buttons: w?.offer
-        ? [
-            {
-              label: t("addr.adopt", { alias: w.offer }),
-              action: `${row.id}|adopt|${w.offer}`,
-            },
-          ]
-        : [],
-    },
-    {
-      kind: "form",
-      id: `${row.id}.form`,
-      action: "",
-      attrs: { "data-den-act": row.id },
-      rows: [
-        {
-          kind: "text",
-          id: `${row.id}.url`,
-          name: "url",
-          label: t("addr.label"),
-          value: w?.url ?? "",
-          placeholder: "https://__DEN_CLI__.local.example.com",
-        },
-      ],
-      submit: t("addr.check"),
-      ...(said?.bad ? { error: said.text } : {}),
-    },
-  ];
+  return {
+    kind: "form",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    action: "",
+    attrs: { "data-den-act": row.id },
+    rows: [
+      {
+        kind: "text",
+        id: `${row.id}.url`,
+        name: "url",
+        label: t("addr.label"),
+        help: said && !said.bad ? said.text : now,
+        value: w?.url ?? "",
+        placeholder: "https://__DEN_CLI__.local.example.com",
+      },
+    ],
+    submit: t("addr.check"),
+    ...(w?.offer
+      ? {
+          aside: {
+            label: t("addr.adopt", { alias: w.offer }),
+            action: `${row.id}|adopt|${w.offer}`,
+            danger: false,
+          },
+        }
+      : {}),
+    ...(said?.bad ? { error: said.text } : {}),
+  };
 };
 
 renderAddress.act = async (action, ctx, el) => {

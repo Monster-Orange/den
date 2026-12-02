@@ -6,10 +6,12 @@ type Hooked = Fn & { shell?: Fn; act?: Fn };
 type Kit = {
   kind: string;
   id: string;
+  label?: string;
+  help?: string;
   status?: string;
   error?: string;
   attrs?: Record<string, string>;
-  rows?: { kind: string; name?: string; value?: string }[];
+  rows?: { kind: string; name?: string; value?: string; help?: string }[];
 };
 
 const SERVER = "ECONNREFUSED 127.0.0.1:7000 internal stack";
@@ -90,6 +92,17 @@ describe("Settings: the address row is drawn by the kit", () => {
     expect(form!.attrs?.["data-den-act"]).toBe("server.address");
     const field = form!.rows!.find((x) => x.name === "url");
     expect(field?.value).toBe("https://den.example.com");
+  });
+
+  it("is one row: the setting's words, the current address, the field", async () => {
+    const { ctx } = ctxWith(() => ({}));
+    const rows = flat(await hooked.shell!(ctx, ROW));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.kind).toBe("form");
+    expect(rows[0]!.id).toBe(ROW.id);
+    expect(rows[0]!.label).toBe(ROW.label);
+    const field = rows[0]!.rows!.find((x) => x.name === "url");
+    expect(field?.help).toBe("t:addr.unset");
   });
 
   it("check and save posts the address and redraws", async () => {

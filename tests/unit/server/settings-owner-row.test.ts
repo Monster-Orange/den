@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
-import { drawOwner } from "../../../src/settings/ui/settings-ui-devices.js";
+import {
+  drawDevices,
+  drawOwner,
+  drawWaiting,
+} from "../../../src/settings/ui/settings-ui-devices.js";
 
 type Row = {
   kind?: string;
@@ -56,4 +60,30 @@ describe("Access › Owner with GitHub sign-in set up and no owner yet", () => {
       "https://github.com/login/device",
     ]);
   });
+});
+
+describe("Access › devices, signed out", () => {
+  for (const [name, draw] of [
+    ["Linked devices", drawDevices],
+    ["Waiting devices", drawWaiting],
+  ] as [string, unknown][]) {
+    it(`${name} gives a Sign in link`, async () => {
+      globalThis.fetch = (async () => ({
+        ok: false,
+        json: async () => ({}),
+      })) as unknown as typeof fetch;
+      (globalThis as { location?: unknown }).location = {
+        pathname: "/",
+        search: "?settings=general",
+        hash: "",
+      };
+      const r = await (draw as unknown as Hooks).shell(ctx(null), row);
+      expect(r?.buttons).toEqual([
+        {
+          label: "shell.signin.btn",
+          href: "/signin?next=" + encodeURIComponent("/?settings=general"),
+        },
+      ]);
+    });
+  }
 });

@@ -604,6 +604,13 @@ const W = {
   edgeApply: () => L("set.ui.edgeApply", "Apply"),
 };
 
+const signInButton = (ctx) => ({
+  label: ctx.shell.t("shell.signin.btn"),
+  href:
+    "/signin?next=" +
+    encodeURIComponent(location.pathname + location.search + location.hash),
+});
+
 const statusRow = (row, status, buttons = []) => ({
   kind: "action",
   id: row.id,
@@ -905,7 +912,7 @@ export function drawDevices(host, ctx) {
 
 drawDevices.shell = async (ctx, row) => {
   const b = await getJson("/api/web/sessions", true);
-  if (!b) return statusRow(row, W.devicesSignedIn());
+  if (!b) return statusRow(row, W.devicesSignedIn(), [signInButton(ctx)]);
   if ((b.sessions || []).length) return null;
   return statusRow(row, W.noDevices());
 };
@@ -1101,7 +1108,7 @@ export function drawWaiting(host, ctx) {
 drawWaiting.shell = async (ctx, row) =>
   (await getJson("/api/web/waiting", true))
     ? null
-    : statusRow(row, W.waitingSignedIn());
+    : statusRow(row, W.waitingSignedIn(), [signInButton(ctx)]);
 
 export function drawPair(host, ctx) {
   let timer = null;

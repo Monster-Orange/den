@@ -150,7 +150,16 @@ describe("the app keys row draws with the kit", () => {
   it("with no web app listed, says to add one instead of the form", async () => {
     const out = (await hooked.shell(ctxWith(ANSWERS, [], []), ROW)) as Kit[];
     expect(out.find((r) => r.kind === "form")).toBeUndefined();
-    expect(JSON.stringify(out)).toContain("Add the web app");
+    const next = out.find((r) => r.id === `${ROW.id}.noorigin`) as {
+      kind: string;
+      status?: string;
+      buttons?: { label: string; disabled?: boolean }[];
+    };
+    expect(next.kind).toBe("action");
+    expect(next.status).toBe("t:set.ui.appKeyNoOrigin");
+    expect(next.buttons).toEqual([
+      { label: "t:set.ui.appKeyMake", disabled: true },
+    ]);
   });
 
   it("a failed read shows no server text", async () => {
