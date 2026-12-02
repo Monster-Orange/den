@@ -4544,6 +4544,7 @@
     "set.ui.default": "既定",
     "set.ui.saved": "✓ 保存しました",
     "set.ui.saveFailed": "✗ 保存に失敗しました",
+    "set.ui.rowFailed": "この設定を読み込めませんでした。設定を閉じて、もう一度開くと再試行します。",
     "set.ui.loadFailed": "設定を読み込めませんでした。",
     "set.ui.reload": "再読み込みしてもう一度お試しください。",
     "set.ui.matching": "{n} 件が一致",

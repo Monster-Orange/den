@@ -1054,6 +1054,7 @@
     "set.ui.default": "Default",
     "set.ui.saved": "✓ Saved",
     "set.ui.saveFailed": "✗ Save failed",
+    "set.ui.rowFailed": "Couldn't load this setting. Close Settings and open it again to retry.",
     "set.ui.loadFailed": "Settings did not load.",
     "set.ui.reload": "Reload to try again.",
     "set.ui.matching": "{n} matching",

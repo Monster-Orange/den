@@ -4688,6 +4688,7 @@
     "set.ui.default": "Predeterminado",
     "set.ui.saved": "✓ Guardado",
     "set.ui.saveFailed": "✗ No se pudo guardar",
+    "set.ui.rowFailed": "No se pudo cargar este ajuste. Cierra Ajustes y vuelve a abrirlo para intentarlo de nuevo.",
     "set.ui.loadFailed": "No se cargaron los ajustes.",
     "set.ui.reload": "Vuelve a cargar para intentarlo de nuevo.",
     "set.ui.matching": "{n} coincidencias",

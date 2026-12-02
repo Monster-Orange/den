@@ -209,7 +209,7 @@ export function renderProjectMode(host, ctx) {
       );
     })
     .catch((e) => {
-      host.innerHTML = `<p class="set-note" data-pmode-error>${escR(e?.message || t("pmode.failed"))}</p>`;
+      host.innerHTML = `<p class="set-note" data-pmode-error>${escR(t("pmode.failed"))}</p>`;
     });
 }
 
@@ -594,7 +594,7 @@ export function renderProjectMcp(host, ctx) {
       );
     })
     .catch((e) => {
-      host.innerHTML = `<p class="set-note" data-pmcp-error>${escR(e?.message || t("pmcp.failed"))}</p>`;
+      host.innerHTML = `<p class="set-note" data-pmcp-error>${escR(t("pmcp.failed"))}</p>`;
     });
 }
 
@@ -917,7 +917,7 @@ export function renderHubProject(host, ctx) {
       wireHubProject(host, ctx, url, t, b);
     })
     .catch((e) => {
-      host.innerHTML = `<p class="set-note" data-hubp-error>${escR(e?.message || t("hubp.failed"))}</p>`;
+      host.innerHTML = `<p class="set-note" data-hubp-error>${escR(t("hubp.failed"))}</p>`;
     });
 }
 
