@@ -682,7 +682,7 @@ export function drawOwner(host, ctx) {
   function startLink() {
     const b = host.querySelector("#set-owner-link");
     const release = window.denShell?.holdDots?.(b) ?? (async () => {});
-    api("POST", "/api/web/owner/link", {})
+    startOwnerLink(api)
       .then(
         (f) => Promise.resolve(release()).then(() => f),
         (e) =>
@@ -729,13 +729,15 @@ drawOwner.shell = async (ctx, row) => {
     return statusRow(row, `${W.ownerIs()} @${o.owner.login} (${o.owner.id})`, [
       { label: W.unlink(), action: `${row.id}|unlink` },
     ]);
-  if (o.clientId) return ownerLinkRow(row);
+  if (o.clientId) return ownerLinkRow(row, ctx);
   return statusRow(row, `${W.noOwner()} ${W.noClient("web.github_client_id")}`);
 };
 
 let ownerFlow = null;
 
-function ownerLinkRow(row) {
+const startOwnerLink = (api) => api("POST", "/api/web/owner/link", {});
+
+function ownerLinkRow(row, ctx) {
   if (ownerFlow?.code)
     return statusRow(
       row,
@@ -759,7 +761,7 @@ function ownerLinkRow(row) {
       : W.noOwner(),
     [
       {
-        label: L("set.ui.linkGithub", "Link your GitHub account"),
+        label: ctx.shell.t("set.ui.linkGithub"),
         action: `${row.id}|link`,
         primary: true,
       },
@@ -787,7 +789,7 @@ function ownerPoll(id) {
 
 async function ownerLink(ctx) {
   try {
-    const f = await ctx.shell.api("POST", "/api/web/owner/link", {});
+    const f = await startOwnerLink((m, p, b) => ctx.shell.api(m, p, b));
     ownerFlow = {
       code: f.userCode,
       url: f.verificationUri || "https://github.com/login/device",
