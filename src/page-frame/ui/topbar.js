@@ -1229,22 +1229,24 @@ function lockFormHtml(need) {
     id: "den-lock-pop",
     ids: { h: "den-lock-t" },
     className: "den-lock-pop",
+    size: "sm",
+    form: { id: "den-lock-form" },
     title: t("lock.needs", { cmd: needWhat(need) }),
     closeLabel: t("dlg.close"),
     body:
-      `<form class="den-lock-form" id="den-lock-form">${lockStepHtml(need)}` +
+      `<div class="den-lock-form">${lockStepHtml(need)}` +
       `<input type="password" id="den-lock-pw" class="dk-in" placeholder="${esc(t("lock.pw"))}" aria-label="${esc(t("lock.pw"))}" autocomplete="current-password">` +
       `<label class="den-lock-save"${save ? "" : " hidden"}><input type="checkbox" id="den-lock-vault"> <span>${esc(save ?? "")}</span></label>` +
       '<span class="den-lock-err" id="den-lock-err" role="alert" hidden></span>' +
       `<span class="den-note den-lock-cfg"${note ? "" : " hidden"}>${esc(note ?? "")}</span>` +
-      `<span class="den-note">${esc(t("lock.note"))}</span></form>`,
+      `<span class="den-note">${esc(t("lock.note"))}</span></div>`,
     actions: [
       { label: t("dlg.cancel"), value: "cancel" },
       {
         label: t("lock.go"),
         value: "go",
         kind: "primary",
-        attrs: { id: "den-lock-go", form: "den-lock-form" },
+        attrs: { id: "den-lock-go" },
       },
     ],
   });
@@ -1273,6 +1275,7 @@ function openLock() {
   });
   const pop = h.dialog;
   const onSubmit = async (e) => {
+    if (e.submitter && e.submitter.id !== "den-lock-go") return;
     e.preventDefault();
     const input = $("den-lock-pw");
     const btn = $("den-lock-go");

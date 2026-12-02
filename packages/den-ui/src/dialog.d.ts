@@ -66,6 +66,8 @@ export interface DialogSpec {
   /** panel: actions in the header, before Close. */
   headActions?: DialogAction[];
   start?: string;
+  form?: { id?: string; action?: string; method?: string };
+  size?: "sm" | "md" | "lg";
   /** panel: the ✕'s accessible name and tooltip (default: the kit's Close, in the page's language). */
   closeLabel?: string;
   /** panel: extra attributes on the ✕ (not aria-label, title, class or style: the kit owns those). */
@@ -93,6 +95,7 @@ export interface MountDialogOptions {
   focus?: string;
   /** When it closes: the action's value; "cancel" for Esc, "close" for Close. */
   onClose?: (value: string, dialog: HTMLDialogElement) => void;
+  onAction?: (value: string, dialog: HTMLDialogElement, button: HTMLButtonElement | null) => void | Promise<unknown>;
   /** Take it off the page once closed (default: true for HTML). */
   remove?: boolean;
   /** false: mount only; show() later. */

@@ -445,14 +445,13 @@ function rowHtml(r, lang) {
   }
 }
 
-const ONE_LINE = /<input (?![^>]*type="(?:hidden|checkbox|radio)")[^>]*>/;
+const CONTROL = /<input (?![^>]*type="(?:hidden|checkbox|radio)")[^>]*>|<select\b[\s\S]*?<\/select>|<textarea\b[\s\S]*?<\/textarea>/;
 
 function withAct(field, act) {
   if (!act) return field;
-  const m = field.match(new RegExp(ONE_LINE.source, "g"));
-  if (m?.length !== 1 || /<(?:textarea|select)\b/.test(field)) return field + act;
-  const withCount = new RegExp(`(${ONE_LINE.source})(<span class="dn-k-count"[^>]*>[\\s\\S]*?</span></span>)?`);
-  return field.replace(withCount, (_, input, count) => `<div class="dn-k-inrow"><div class="dn-k-incol">${input}${count ?? ""}</div>${act}</div>`);
+  if (field.match(new RegExp(CONTROL.source, "g"))?.length !== 1 || /type="(?:checkbox|radio)"/.test(field)) return field + act;
+  const withCount = new RegExp(`(${CONTROL.source})(<span class="dn-k-count"[^>]*>[\\s\\S]*?</span></span>)?`);
+  return field.replace(withCount, (_, control, count) => `<div class="dn-k-inrow"><div class="dn-k-incol">${control}${count ?? ""}</div>${act}</div>`);
 }
 
 function formBody(r, lang, act) {
