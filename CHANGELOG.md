@@ -6,11 +6,11 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.98] - unreleased
 
-## [0.4.97] - 2026-12-01
-
 ### Security
 
 - cross-spawn 7.1.0 fixes a command injection on Windows.
+
+## [0.4.97] - 2026-12-01
 
 ### Changed
 
