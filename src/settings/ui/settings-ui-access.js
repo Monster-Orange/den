@@ -284,7 +284,7 @@ export const ACCESS_ROWS = [
     category: "access",
     label: "Agents may view pages, read-only",
     description:
-      "On, an agent running here may open these pages read-only, as itself, to look or take a screenshot (page_view). It changes nothing, and each page it opens is logged with its name. Off, the agent is told views are off. __DEN_CLI__ config web.agent_view=true",
+      "On, an agent running here may open these pages read-only, as itself, to look or take a screenshot. It changes nothing, and each page it opens is logged with its name. Off, the agent is told views are off.",
     keywords: ["agent", "view", "read-only", "page_view", "web.agent_view"],
     scope: "user",
     keys: ["web_agent_view.on"],

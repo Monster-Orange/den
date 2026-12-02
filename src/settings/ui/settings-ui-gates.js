@@ -458,7 +458,7 @@ drawAppKeys.shell = async (ctx, row) => {
       help: row.description,
       rows,
       empty: keys.ok
-        ? L("set.ui.appKeyNone", "No app keys yet.")
+        ? ctx.shell.t("set.ui.appKeyNone")
         : ctx.shell.t("set.ui.rowFailed"),
     },
   ];
@@ -494,13 +494,20 @@ drawAppKeys.shell = async (ctx, row) => {
       ),
     );
   if (!origins.length) {
-    out.push({
-      kind: "action",
-      id: `${row.id}.noorigin`,
-      label: "",
-      status: ctx.shell.t("set.ui.appKeyNoOrigin"),
-      buttons: [{ label: ctx.shell.t("set.ui.appKeyMake"), disabled: true }],
-    });
+    if (keys.ok)
+      out[0].rows = [
+        ...out[0].rows,
+        {
+          id: `${row.id}.noorigin`,
+          title: out[0].rows.length
+            ? ctx.shell.t("set.ui.appKeyMake")
+            : out[0].empty,
+          reason: escHtml(ctx.shell.t("set.ui.appKeyNoOrigin")),
+          actions: [
+            { label: ctx.shell.t("set.ui.appKeyMake"), disabled: true },
+          ],
+        },
+      ];
     return out;
   }
   if (!agents.length) return out;

@@ -86,7 +86,7 @@ describe("Settings: the address row is drawn by the kit", () => {
     const rows = flat(await hooked.shell!(ctx, ROW));
     expect(rows.length).toBeGreaterThan(0);
     const text = JSON.stringify(rows);
-    expect(text).toContain("t:addr.now:https://den.example.com");
+    expect(text).not.toContain("t:addr.now");
     const form = rows.find((r) => r.kind === "form");
     expect(form).toBeTruthy();
     expect(form!.attrs?.["data-den-act"]).toBe("server.address");
@@ -100,9 +100,13 @@ describe("Settings: the address row is drawn by the kit", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]!.kind).toBe("form");
     expect(rows[0]!.id).toBe(ROW.id);
-    expect(rows[0]!.label).toBe(ROW.label);
-    const field = rows[0]!.rows!.find((x) => x.name === "url");
-    expect(field?.help).toBe("t:addr.unset");
+    expect(rows[0]!.label).toBeUndefined();
+    const field = rows[0]!.rows!.find((x) => x.name === "url") as {
+      label?: string;
+      help?: string;
+    };
+    expect(field.label).toBe(ROW.label);
+    expect(field.help).toBe("Help t:addr.unset");
   });
 
   it("check and save posts the address and redraws", async () => {

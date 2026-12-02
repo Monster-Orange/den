@@ -101,6 +101,23 @@ describe("Settings › Hub as kit rows", () => {
     expect(head(r).refresh).toBeUndefined();
   });
 
+  it("not connected: one status line, a docs link, Save beside Connect", async () => {
+    const { ctx } = fake({ "GET /api/hub": { configured: false } });
+    const r = await hub.shell(ctx, row);
+    expect(head(r).status).toBe("set.ui.hub.notConnected");
+    expect(buttons(r).some((b) => /docs\/hub\.md$/.test(b.href ?? ""))).toBe(
+      true,
+    );
+    const form = list(r).find((x) => x.kind === "form") as unknown as {
+      aside?: unknown;
+      cancel?: { action?: string };
+      rows: { mono?: boolean }[];
+    };
+    expect(form.aside).toBeUndefined();
+    expect(form.cancel?.action).toBe("agents.hub|save");
+    expect(form.rows[0]!.mono).toBeUndefined();
+  });
+
   it("Connect starts the flow, and the row waits for Hub with a live refresh", async () => {
     const f = fake({
       "GET /api/hub": { configured: false },

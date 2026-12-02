@@ -1546,7 +1546,7 @@ renderAddress.shell = async (ctx, row) => {
   const said = addrSaid;
   addrSaid = null;
   const now = [
-    w?.url ? t("addr.now", { url: w.url }) : t("addr.unset"),
+    w?.url ? "" : t("addr.unset"),
     w?.url && w.loopback ? t("addr.loopback", { url: w.url }) : "",
   ]
     .filter(Boolean)
@@ -1554,8 +1554,6 @@ renderAddress.shell = async (ctx, row) => {
   return {
     kind: "form",
     id: row.id,
-    label: row.label,
-    help: row.description,
     action: "",
     attrs: { "data-den-act": row.id },
     rows: [
@@ -1563,8 +1561,10 @@ renderAddress.shell = async (ctx, row) => {
         kind: "text",
         id: `${row.id}.url`,
         name: "url",
-        label: t("addr.label"),
-        help: said && !said.bad ? said.text : now,
+        label: row.label,
+        help: [row.description, said && !said.bad ? said.text : now]
+          .filter(Boolean)
+          .join(" "),
         value: w?.url ?? "",
         placeholder: "https://__DEN_CLI__.local.example.com",
       },

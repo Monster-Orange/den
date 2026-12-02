@@ -2003,7 +2003,7 @@
       "Durante cuánto tiempo se cuentan los códigos incorrectos. Cuando pasa, se puede volver a intentar aprobar. __DEN_CLI__ config web.approve_window_seconds=30",
     "set.access.agent_view": "Los agentes pueden ver las páginas, solo lectura",
     "set.access.agent_view.d":
-      "Activado, un agente que funciona aquí puede abrir estas páginas en solo lectura, como él mismo, para mirar o hacer una captura (page_view). No cambia nada, y cada página que abre queda registrada con su nombre. Desactivado, se le dice al agente que las vistas están desactivadas. __DEN_CLI__ config web.agent_view=true",
+      "Activado, un agente que funciona aquí puede abrir estas páginas en solo lectura, como él mismo, para mirar o hacer una captura. No cambia nada, y cada página que abre queda registrada con su nombre. Desactivado, se le dice al agente que las vistas están desactivadas.",
     "set.access.agent_view_minutes":
       "Duración de la vista de un agente, en minutos",
     "set.access.agent_view_minutes.d":
@@ -4467,6 +4467,8 @@
     "set.ui.appKeyNoOrigin":
       "Primero añade la aplicación web a la lista de arriba.",
     "set.ui.hub.waiting": "Esperando a que apruebes esta instalación en Hub…",
+    "set.ui.hub.notConnected": "Sin conectar. Escribe la dirección de tu Hub y pulsa Conectar.",
+    "set.ui.hub.docs": "Leer sobre Hub",
     "set.ui.hub.force": "Quitarlo aquí de todos modos",
     "set.ui.hub.notDisconnected": "No se desconectó",
     "set.ui.appKeyNone": "Aún no hay claves de aplicación.",
@@ -4609,7 +4611,7 @@
     "set.ui.hub.badConfig": "hub en user.yml no es válido",
     "setc.hub": "Hub",
     "setc.hub.d":
-      "Den Hub es donde viven los documentos, maquetas, comentarios y aprobaciones de tu empresa. Conecta esta instalación y cada agente podrá buscar y publicar allí, y recibirá los comentarios y decisiones sobre su trabajo. Consulta docs/hub.md en la documentación de Den.",
+      "Den Hub es donde viven los documentos, maquetas, comentarios y aprobaciones de tu empresa. Conecta esta instalación y cada agente podrá buscar y publicar allí, y recibirá los comentarios y decisiones sobre su trabajo.",
     "set.ui.hub.addrNotUrl":
       "Eso no es una dirección web. Empieza por https://",
     "set.ui.hub.addrHttps":

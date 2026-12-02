@@ -844,6 +844,8 @@
     "set.ui.appKeyMake": "Make key",
     "set.ui.appKeyNoOrigin": "Add the web app to the list above first.",
     "set.ui.hub.waiting": "Waiting for you to approve this install in Hub…",
+    "set.ui.hub.notConnected": "Not connected. Type your Hub's address, then Connect.",
+    "set.ui.hub.docs": "Read about Hub",
     "set.ui.hub.force": "Remove it here anyway",
     "set.ui.hub.notDisconnected": "Not disconnected",
     "set.ui.appKeyNone": "No app keys yet.",
@@ -1213,7 +1215,7 @@
     "set.agents.helpers_shown.o.10": "10",
     "setc.hub": "Hub",
     "setc.hub.d":
-      "Den Hub is where your company's docs, mocks, comments and approvals live. Connect this install, and every agent can search and publish there, and gets the comments and decisions on its work. See docs/hub.md in Den's docs.",
+      "Den Hub is where your company's docs, mocks, comments and approvals live. Connect this install, and every agent can search and publish there, and gets the comments and decisions on its work.",
     "setc.alerts-server": "Alert delivery",
     "setc.alerts-server.d": "How this Den gets alerts to your open tabs and devices: how long it waits, how long a push is kept, and how many tabs get them. They apply to the whole Den.",
     "setc.notifications": "Notifications",
@@ -2845,7 +2847,7 @@
       "How long wrong codes are counted for. Once it passes, approving can be tried again. __DEN_CLI__ config web.approve_window_seconds=30",
     "set.access.agent_view": "Agents may view pages, read-only",
     "set.access.agent_view.d":
-      "On, an agent running here may open these pages read-only, as itself, to look or take a screenshot (page_view). It changes nothing, and each page it opens is logged with its name. Off, the agent is told views are off. __DEN_CLI__ config web.agent_view=true",
+      "On, an agent running here may open these pages read-only, as itself, to look or take a screenshot. It changes nothing, and each page it opens is logged with its name. Off, the agent is told views are off.",
     "set.access.agent_view_minutes": "An agent's view lasts, in minutes",
     "set.access.agent_view_minutes.d":
       "How long an agent's read-only view of these pages lasts, then it ends. __DEN_CLI__ config web.agent_view_minutes=10",

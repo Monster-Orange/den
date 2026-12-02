@@ -895,7 +895,6 @@ function hubUrlField(row, b, t) {
     label: t("set.ui.hub.address"),
     placeholder: "https://hub.example.com",
     value: b.url || "",
-    mono: true,
   };
 }
 
@@ -965,6 +964,8 @@ function hubSaidParts(row, said, t) {
   ];
   return { text, buttons };
 }
+
+const HUB_DOCS = "https://github.com/Monster-Orange/den/blob/main/docs/hub.md";
 
 renderHub.shell = async (ctx, row) => {
   const t = (k, v) => ctx.shell.t(k, v);
@@ -1054,9 +1055,7 @@ renderHub.shell = async (ctx, row) => {
         status: lines([
           flashText,
           ...extra.text,
-          b.url ? "" : t("set.ui.hub.empty"),
-          t("set.ui.hub.connectLinks"),
-          t("set.ui.hub.connectNote"),
+          t("set.ui.hub.notConnected"),
           ...eds.text,
           b.problem && b.url && !/^not connected yet/.test(b.problem)
             ? b.problem
@@ -1066,6 +1065,11 @@ renderHub.shell = async (ctx, row) => {
           ...next,
           ...extra.buttons,
           ...eds.buttons,
+          {
+            label: `${t("set.ui.hub.docs")} ↗`,
+            href: HUB_DOCS,
+            attrs: { target: "_blank", rel: "noopener" },
+          },
           ...(b.url
             ? [{ label: t("set.ui.hub.clear"), action: `${row.id}|clear` }]
             : []),
@@ -1078,11 +1082,7 @@ renderHub.shell = async (ctx, row) => {
         attrs: { "data-den-act": row.id },
         rows: [hubUrlField(row, b, t)],
         submit: t("set.ui.hub.connect"),
-        aside: {
-          label: t("set.ui.hub.save"),
-          action: `${row.id}|save`,
-          danger: false,
-        },
+        cancel: { label: t("set.ui.hub.save"), action: `${row.id}|save` },
       },
     ];
   }
