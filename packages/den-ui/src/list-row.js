@@ -22,13 +22,14 @@ export function listRowHtml(o) {
     more > 0
       ? `<span class="den-lrow-more" title="${esc(hidden)}" aria-label="${esc(kitT(lang, "kit.lrow.more", { n: more }))}">+${more}</span>`
       : "";
+  const badgeHtml = badges.slice(0, shown).join("") + moreHtml;
   const meta =
     (o.kind ?? "") +
     (o.ref ? `<span class="den-lrow-ref">${esc(o.ref)}</span>` : "") +
-    badges.slice(0, shown).join("") +
-    moreHtml;
+    (o.badgesInline ? "" : badgeHtml);
+  const title = `<span class="den-lrow-t">${esc(o.title)}</span>`;
   const inner =
-    `<span class="den-lrow-t">${esc(o.title)}</span>` +
+    (o.badgesInline && badgeHtml ? `<span class="den-lrow-h">${title}${badgeHtml}</span>` : title) +
     (meta ? `<span class="den-lrow-meta">${meta}</span>` : "") +
     (o.reason ? `<span class="den-lrow-why">${o.reason}</span>` : "") +
     (o.extra ?? "");

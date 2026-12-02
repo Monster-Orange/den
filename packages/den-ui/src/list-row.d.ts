@@ -16,6 +16,7 @@ export interface ListRowOptions {
   badges?: string[];
   /** How many badges show before +N (default 3). */
   badgesShown?: number;
+  badgesInline?: boolean;
   /** HTML the caller escaped: one muted line, cut with … when long. */
   reason?: string;
   /** HTML the caller escaped: more lines inside the link (warnings). */
