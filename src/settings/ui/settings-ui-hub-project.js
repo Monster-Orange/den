@@ -2357,7 +2357,6 @@ async function rotPut(ctx, body, pressed) {
 }
 
 let rotFor = null;
-const ROT_FIX_EN = "Fix the config first: the org's rotation is read from it."; // words-ok: the catalog's existing words, moved as they are
 
 const ROT_KEY_EN = {
   after_compactions: "After compactions",
@@ -2451,7 +2450,7 @@ renderRotation.shell = async (ctx, row) => {
   if (ctx.shell?.configInvalid?.() === true)
     return {
       ...head,
-      status: L("set.ui.rot.fixConfig", ROT_FIX_EN),
+      status: ctx.shell.t("set.ui.rot.fixConfig"),
     };
   let b;
   try {
@@ -2473,7 +2472,7 @@ renderRotation.shell = async (ctx, row) => {
     inst[k] !== undefined
       ? L("set.ui.rot.install", "this install")
       : fromOrg(k)
-        ? L("set.ui.rot.org", "org config: {v}", { v: rotText(b.org[k]) }) // words-ok: moved word for word into the catalog (0.4.45)
+        ? ctx.shell.t("set.ui.rot.org", { v: rotText(b.org[k]) })
         : L("set.ui.rot.default", "default: {v}", {
             v: rotText(b.defaults?.[k]),
           });
