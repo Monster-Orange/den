@@ -118,6 +118,8 @@ html.dn-lock, html.dn-lock body { overflow: hidden; }
   .dn-grid:has(> .dn-side > .dn-tree) { grid-template-columns: 268px minmax(0, 1fr); }
 }
 .dn-side:has(> .dn-tree) { gap: var(--space-2); padding: 0 var(--space-2) var(--space-5); }
+.dn-side:has(> .dn-tree):has(> .dn-foot) { padding-bottom: 0; }
+.dn-side:has(> .dn-tree) > .dn-foot { bottom: 0; z-index: 2; margin: auto calc(-1 * var(--space-2)) 0; }
 .dn-side:has(> .dn-tree) > .dn-search { position: sticky; top: 0; z-index: 2; margin: 0 calc(-1 * var(--space-2)); padding: var(--space-3) calc(var(--space-2) + 2px) var(--space-2); background: var(--sunken); }
 .dn-tree { display: flex; flex-direction: column; gap: 2px; flex: none; }
 .dn-lv { padding-bottom: 6px; }
@@ -158,6 +160,7 @@ html.dn-lock, html.dn-lock body { overflow: hidden; }
 .dn-crumb .dn-pane-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 600px) {
   .dn-side:has(> .dn-tree) { padding: 0 var(--space-2) var(--space-5); }
+  .dn-side:has(> .dn-tree):has(> .dn-foot) { padding-bottom: 0; }
   .dn-side:has(> .dn-tree) > .dn-search { padding-top: var(--space-2); }
   .dn-tree .dn-hit { min-height: 44px; }
   .dn-lv-h, .dn-pj-h, .dn-more, .dn-tree .dn-row, .dn-trow { min-height: 44px; }

@@ -487,6 +487,18 @@ function treeState(root) {
   return st;
 }
 
+function showCurrent(root, tree) {
+  const cur = tree.querySelector('[aria-current="true"]');
+  const side = tree.closest(".dn-side");
+  if (!cur || !side || !seen(cur)) return;
+  const box = side.getBoundingClientRect();
+  const top = side.querySelector(":scope > .dn-search")?.getBoundingClientRect().bottom ?? box.top;
+  const bottom = side.querySelector(":scope > .dn-foot")?.getBoundingClientRect().top ?? box.bottom;
+  const at = cur.getBoundingClientRect();
+  if (at.top >= top && at.bottom <= bottom) return;
+  side.scrollTop += at.top - (top + bottom) / 2 + at.height / 2;
+}
+
 function wireTree(root, tree) {
   const st = treeState(root);
   const pjs = tree.querySelector(".dn-pjs");
@@ -525,9 +537,10 @@ function wireTree(root, tree) {
       p.toggleAttribute("data-off", Boolean(recent) && i < 0);
     }
     const more = tree.querySelector(".dn-more");
-    if (more) more.hidden = !recent;
+    if (more) more.hidden = !recent || !pjs?.querySelector(".dn-pj[data-off]");
   };
   if (pjs?.closest(".dn-lv")?.querySelector(".dn-sort")) applySort();
+  requestAnimationFrame(() => showCurrent(root, tree));
   const fire = (to, href) => root.dispatchEvent(new CustomEvent("dn:context", { bubbles: true, cancelable: true, detail: { id: to, href } }));
   const go = (to, href) => {
     if (fire(to, href)) location.assign(href);
