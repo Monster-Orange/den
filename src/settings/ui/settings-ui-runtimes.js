@@ -229,8 +229,7 @@ const rtErrors = new Map();
 const rtKey = (rowId, id) => `${rowId}|${id}`;
 
 export async function runtimesShell(ctx, row, only) {
-  if (!only) return null;
-  const ws = only.ws ?? "";
+  const ws = only?.ws ?? "";
   const base = {
     kind: "action",
     id: row.id,
@@ -254,10 +253,7 @@ export async function runtimesShell(ctx, row, only) {
     );
     list = (b?.runtimes || []).filter((r) => r.setting);
   } catch {
-    return {
-      ...base,
-      status: L("set.ui.rt.noLoad", "The runtimes did not load."),
-    };
+    return { ...base, status: ctx.shell.t("set.ui.rowFailed") };
   }
   return [base, ...list.flatMap((r) => runtimeShellRows(row.id, r, ws))];
 }

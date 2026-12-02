@@ -121,7 +121,15 @@ export function drawSkillPack(host, ctx, api, name) {
 
 export function skillPackShell(ctx, row, name) {
   const p = ctx.data?.skill_packs?.packs?.find((x) => x.name === name);
-  if (!p) return [];
+  if (!p)
+    return {
+      kind: "action",
+      id: row.id,
+      label: row.label,
+      help: row.description?.split(" __DEN_CLI__")[0],
+      status: ctx.shell.t("set.ui.rowFailed"),
+      buttons: [],
+    };
   const tree = `${p.source}/tree/${p.commit}/${p.path}`;
   const licence = `${p.source}/blob/${p.commit}/${p.path}/LICENSE`;
   return [
