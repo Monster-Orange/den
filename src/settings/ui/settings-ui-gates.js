@@ -256,13 +256,7 @@ drawOrigins.act = async (action, ctx, el) => {
     .map((x) => x.trim())
     .filter(Boolean);
   const r = ctx.shell.settings().find((x) => x.id === "embed.origins");
-  let ok = false;
-  try {
-    ok = (await r.write(v, ctx)) !== false;
-  } catch {
-    ok = false;
-  }
-  if (!ok) throw new Error(L("set.ui.saveFailed", "✗ Save failed"));
+  if ((await r.write(v, ctx)) === false) throw new Error("");
   return true;
 };
 
@@ -590,7 +584,7 @@ drawAppKeys.act = async (action, ctx, el) => {
     },
     submitOf(f),
   );
-  return true;
+  return { said: ctx.shell.t("busy.askAllowS"), redraw: true };
 };
 
 if (

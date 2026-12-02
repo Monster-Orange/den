@@ -21,12 +21,12 @@ type Kit = {
 
 const SERVER = 'project "payments" does not exist';
 
-function ctxOf(over: Record<string, unknown> = {}, api?: Fn) {
+type Api = (m: string, url: string) => unknown;
+
+function ctxOf(over: Record<string, unknown> = {}, api?: Api) {
   const calls: unknown[][] = [];
-  const call =
-    api ??
-    ((m: string, url: string) =>
-      Promise.resolve(m === "GET" ? {} : { ok: true }));
+  const call: Api =
+    api ?? ((m) => Promise.resolve(m === "GET" ? {} : { ok: true }));
   return {
     calls,
     ctx: {
@@ -36,7 +36,7 @@ function ctxOf(over: Record<string, unknown> = {}, api?: Fn) {
         t: (k: string) => `t:${k}`,
         api: (...a: unknown[]) => {
           calls.push(a);
-          return call(...a);
+          return call(String(a[0]), String(a[1]));
         },
         busyAction: (_k: string, run: Fn) => run({ "x-busy": "1" }),
         configInvalid: () => false,
@@ -113,6 +113,31 @@ describe("workspace.name as kit rows", () => {
       "/api/workspaces/rename",
       { oldName: "payments", newName: "Billing" },
     ]);
+  });
+});
+
+describe("workspace.name: a failed save rejects", () => {
+  const hooked = renderProjectName as unknown as Hooked;
+
+  it("a refused rename rejects with Den's words", async () => {
+    const { ctx } = ctxOf({}, (m: string) =>
+      m === "GET"
+        ? Promise.resolve({ workspaces: { payments: { name: "Payments" } } })
+        : Promise.reject(new Error("That name is taken.")),
+    );
+    await expect(
+      hooked.act("workspace.name|submit", ctx, formWith({ name: "Billing" })),
+    ).rejects.toThrow("That name is taken.");
+  });
+
+  it("a failed read rejects with a plain line, never the server's text", async () => {
+    const { ctx } = ctxOf({}, () => Promise.reject(new Error(SERVER)));
+    const err = await Promise.resolve(
+      hooked.act("workspace.name|submit", ctx, formWith({ name: "Billing" })),
+    ).catch((e: Error) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).not.toContain(SERVER);
+    expect((err as Error).message).toBe("t:set.ui.rowFailed");
   });
 });
 

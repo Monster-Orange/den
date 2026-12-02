@@ -153,6 +153,35 @@ describe("Settings › Hub as kit rows", () => {
     expect(head(done).status).toContain("hub.justConnected");
   });
 
+  it("a Connect that fails rejects with Den's words", async () => {
+    const f = fake({
+      "GET /api/hub": { configured: false },
+      "POST /api/hub/connect": new Error("Hub didn't answer."),
+    });
+    const el = { querySelector: () => ({ value: "https://hub.example.com" }) };
+    await expect(hub.act("agents.hub|submit", f.ctx, el)).rejects.toThrow(
+      "Hub didn't answer.",
+    );
+    expect(opened).toEqual([]);
+  });
+
+  it("Hub's address Save: a bad address rejects before anything is sent", async () => {
+    const f = fake({ "GET /api/hub": { configured: false } });
+    const el = { querySelector: () => ({ value: "not a url" }) };
+    await expect(hub.act("agents.hub|addr|submit", f.ctx, el)).rejects.toThrow(
+      "https://",
+    );
+    expect(f.calls.filter((c) => c.method === "POST")).toEqual([]);
+  });
+
+  it("Hub's address Save: an empty address rejects", async () => {
+    const f = fake({ "GET /api/hub": { configured: false } });
+    const el = { querySelector: () => ({ value: "  " }) };
+    await expect(hub.act("agents.hub|addr|submit", f.ctx, el)).rejects.toThrow(
+      "addr.empty",
+    );
+  });
+
   it("connected: the company in the status, and a Disconnect that asks first", async () => {
     const f = fake({
       "GET /api/hub": {

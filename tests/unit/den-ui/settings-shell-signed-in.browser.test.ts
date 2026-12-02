@@ -162,3 +162,51 @@ for (const level of LEVELS)
         expect(errors).toEqual([]);
       }, 240_000);
   });
+
+describe("Settings, signed in: a form saves through the kit's save line", () => {
+  it("This Den › Server › Den's address, empty: Not saved with why, no toast, no busy pop-up", async () => {
+    if (!browser || !s) return;
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      reducedMotion: "reduce",
+    });
+    try {
+      const p = await ctx.newPage();
+      await signInPage(p, s.stateDir, s.base, "/?settings=server");
+      await settled(p);
+      await p.evaluate(() => {
+        const w = window as unknown as {
+          denShell: Record<string, (...a: unknown[]) => unknown>;
+          toasts: unknown[];
+        };
+        w.toasts = [];
+        for (const k of ["toast", "errorToast"]) {
+          const was = w.denShell[k];
+          w.denShell[k] = (...a: unknown[]) => {
+            w.toasts.push([k, ...a]);
+            return was?.apply(w.denShell, a);
+          };
+        }
+      });
+      const form = p.locator('form[data-entry="server.address"]');
+      await form.getByRole("textbox").fill("");
+      await form.locator('button[type="submit"]').click();
+      const line = form.getByRole("alert");
+      await line.waitFor();
+      expect(await line.textContent()).toContain(
+        "Not saved. Type an address first.",
+      );
+      expect(
+        await form.getByRole("button", { name: "Try again" }).count(),
+      ).toBe(1);
+      expect(
+        await p.evaluate(
+          () => (window as unknown as { toasts: unknown[] }).toasts,
+        ),
+      ).toEqual([]);
+      expect(await p.locator("den-busy").count()).toBe(0);
+    } finally {
+      await ctx.close();
+    }
+  }, 120_000);
+});

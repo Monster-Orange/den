@@ -44,6 +44,7 @@ const tokenField = (id, label, set, t) => ({
   mono: true,
   label,
   value: "",
+  required: true,
   ...(set ? { placeholder: t("acct.setUnknown") } : {}),
 });
 

@@ -123,7 +123,10 @@ describe("the app keys row draws with the kit", () => {
       origin: "https://app.example.com",
       label: " Shop ",
     });
-    expect(await hooked.act("embed.app_keys|submit", ctx, f)).toBe(true);
+    expect(await hooked.act("embed.app_keys|submit", ctx, f)).toEqual({
+      said: "t:busy.askAllowS",
+      redraw: true,
+    });
     const post = calls.find((c) => c.method === "POST");
     expect(post?.path).toBe("/api/approvals");
     expect(post?.body).toEqual({
@@ -135,6 +138,17 @@ describe("the app keys row draws with the kit", () => {
         label: "Shop",
       },
     });
+  });
+
+  it("a refused ask rejects the save with Den's words", async () => {
+    const ctx = ctxWith(
+      { ...ANSWERS, "POST /api/approvals": new Error("Asks are off.") },
+      [],
+    );
+    const f = new FakeForm({ agent: "payments/ada", origin: "x", label: "" });
+    await expect(hooked.act("embed.app_keys|submit", ctx, f)).rejects.toThrow(
+      "Asks are off.",
+    );
   });
 
   it("asks to revoke a key", async () => {

@@ -3,6 +3,7 @@ import { renderHubProject } from "../../../src/settings/ui/settings-ui-projects.
 import {
   HUB_PICK_HREF,
   hubpAsk,
+  renderHubLinkAll,
 } from "../../../src/settings/ui/settings-ui-hub-project.js";
 
 type Item = { value: string; label: string; hint?: string };
@@ -208,11 +209,14 @@ describe("Settings › a project's Hub project as kit rows", () => {
   it("Create asks Hub through busyAction; an empty name says so", async () => {
     const read = { connected: true, project: "payments", projects: [] };
     const { ctx, calls } = fake(read);
-    expect(await hp.act("workspace.hub|submit", ctx, formEl("  "))).toBe(true);
+    await expect(
+      hp.act("workspace.hub|submit", ctx, formEl("  ")),
+    ).rejects.toThrow("t:hubp.nameEmpty");
     expect(calls).toEqual([]);
-    expect(form(await hp.shell(ctx, row))?.error).toBe("t:hubp.nameEmpty");
     expect(form(await hp.shell(ctx, row))?.error).toBeUndefined();
-    await hp.act("workspace.hub|submit", ctx, formEl("New  one"));
+    expect(
+      await hp.act("workspace.hub|submit", ctx, formEl("New  one")),
+    ).toEqual({ said: "t:hubp.createS", redraw: true });
     expect(calls).toEqual([
       {
         m: "POST",
@@ -221,6 +225,15 @@ describe("Settings › a project's Hub project as kit rows", () => {
         busy: "create-hub",
       },
     ]);
+  });
+
+  it("Create that Hub refuses rejects with a plain line", async () => {
+    const read = { connected: true, project: "payments", projects: [] };
+    const { ctx } = fake(read, { failWrite: true });
+    const err = await hp
+      .act("workspace.hub|submit", ctx, formEl("New"))
+      .catch((e: Error) => e);
+    expect((err as Error).message).toBe("t:hubp.createF");
   });
 
   it("asked Hub to create: who allows it, with Allow in Hub for an owner", async () => {
@@ -289,5 +302,45 @@ describe("Settings › a project's Hub project as kit rows", () => {
     const r = await hp.shell(ctx, row);
     expect(head(r).status).toBe("t:hubp.failed");
     expect(JSON.stringify(r)).not.toContain(SERVER);
+  });
+});
+
+describe("All projects › Hub links: a project's Link form", () => {
+  const la = renderHubLinkAll as unknown as Hooks;
+  const pick = (hub: string) => ({
+    elements: {
+      namedItem: (n: string) => (n === "hub" ? { value: hub } : null),
+    },
+    closest: () => null,
+  });
+
+  it("nothing picked rejects with what to do", async () => {
+    const { ctx, calls } = fake({});
+    await expect(
+      la.act("projects.hub|payments|submit", ctx, pick("")),
+    ).rejects.toThrow("t:ub.pick");
+    expect(calls).toEqual([]);
+  });
+
+  it("a link Hub refuses rejects with Den's words", async () => {
+    const { ctx } = fake({}, { failWrite: true });
+    await expect(
+      la.act("projects.hub|payments|submit", ctx, pick("h1")),
+    ).rejects.toThrow(SERVER);
+  });
+
+  it("a link sends the pick and resolves", async () => {
+    const { ctx, calls } = fake({});
+    expect(
+      await la.act("projects.hub|payments|submit", ctx, pick("h1")),
+    ).toEqual({ redraw: true });
+    expect(calls).toEqual([
+      {
+        m: "POST",
+        p: "/api/hub/link-suggestions",
+        b: { links: [{ project: "payments", hub: "h1" }] },
+        busy: "link",
+      },
+    ]);
   });
 });

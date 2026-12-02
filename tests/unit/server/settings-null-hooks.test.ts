@@ -4,7 +4,10 @@ import {
   drawPair,
   drawWaiting,
 } from "../../../src/settings/ui/settings-ui-devices.js";
-import { runtimesShell } from "../../../src/settings/ui/settings-ui-runtimes.js";
+import {
+  runtimesAct,
+  runtimesShell,
+} from "../../../src/settings/ui/settings-ui-runtimes.js";
 import { skillPackShell } from "../../../src/settings/ui/settings-ui-gates.js";
 
 type Btn = { label: string; action?: string; href?: string };
@@ -138,20 +141,31 @@ describe("Access › Waiting devices, signed in", () => {
     expect(c.calls[0]?.h).toBeTruthy();
   });
 
-  it("a refused code shows as the form's error", async () => {
+  it("a refused code rejects the save with a plain line", async () => {
     const c = ctx({
       fail: Object.assign(new Error(SERVER), { code: "wrong" }),
     });
-    await (drawWaiting as unknown as Hooks).act(
-      "access.waiting|submit",
-      c,
-      form({ ref: "w1", code: "AAAAAA" }),
-    );
+    const err = await (drawWaiting as unknown as Hooks)
+      .act("access.waiting|submit", c, form({ ref: "w1", code: "AAAAAA" }))
+      .catch((e: Error) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).toBeTruthy();
+    expect((err as Error).message).not.toContain(SERVER);
     answer(waiting);
     const r = list(await (drawWaiting as unknown as Hooks).shell(c, row));
-    const f = r.find((x) => x?.kind === "form");
-    expect(f?.error).toBeTruthy();
-    expect(f?.error).not.toContain(SERVER);
+    expect(r.find((x) => x?.kind === "form")?.error).toBeUndefined();
+  });
+
+  it("a short code rejects before anything is sent", async () => {
+    const c = ctx();
+    await expect(
+      (drawWaiting as unknown as Hooks).act(
+        "access.waiting|submit",
+        c,
+        form({ ref: "w1", code: "AB" }),
+      ),
+    ).rejects.toThrow();
+    expect(c.calls).toEqual([]);
   });
 
   it("Deny goes through the busy pop-up", async () => {
@@ -249,6 +263,47 @@ describe("This Den › Agents › Runtimes", () => {
       ws: "",
     })) as Kit;
     expect(r.status).toBe("t:set.ui.rowFailed");
+  });
+
+  it("draws a runtime's row with its path", async () => {
+    const r = await runtimesShell(
+      ctx({
+        api: {
+          runtimes: [
+            { id: "claude", label: "Claude", setting: true, path: "/bin/c" },
+          ],
+        },
+      }),
+      row,
+      { ws: "north" },
+    );
+    expect(JSON.stringify(r)).toContain("/bin/c");
+  });
+
+  it("a refused path rejects the save with Den's words", async () => {
+    const c = ctx({ fail: new Error("That file isn't there.") });
+    await expect(
+      runtimesAct("agents.runtimes|claude|submit", c, form({ bin: "/x" }), {
+        ws: "",
+      }),
+    ).rejects.toThrow("That file isn't there.");
+  });
+
+  it("a saved path resolves", async () => {
+    const c = ctx();
+    expect(
+      await runtimesAct(
+        "agents.runtimes|claude|submit",
+        c,
+        form({ bin: "/usr/bin/claude" }),
+        { ws: "" },
+      ),
+    ).toBe(true);
+    expect(c.calls[0]).toMatchObject({
+      m: "POST",
+      p: "/api/agents/runtimes/claude/path",
+      b: { scope: "global", bin: "/usr/bin/claude" },
+    });
   });
 });
 
