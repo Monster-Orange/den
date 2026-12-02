@@ -845,6 +845,7 @@
     "set.ui.appKeyNoOrigin": "Add the web app to the list above first.",
     "set.ui.hub.waiting": "Waiting for you to approve this install in Hub…",
     "set.ui.hub.notConnectedLine": "Not connected. Type your Hub's address, then Connect.",
+    "set.ui.yourProjects": "Your projects",
     "set.ui.hub.docs": "Read about Hub",
     "set.ui.hub.force": "Remove it here anyway",
     "set.ui.hub.notDisconnected": "Not disconnected",
@@ -1114,7 +1115,7 @@
     "set.level.project": "This project",
     "setc.agents": "Agents",
     "setc.agents.d":
-      "The runtimes agents run on, installed first. Paths you set are this machine's only: everywhere (config/local/user.yml) or for one project (config/local/workspaces.yml), which wins.",
+      "The runtimes agents run on, installed first. Paths you set are this machine's only: for everywhere, or for one project, which wins.",
     "setc.access": "Access",
     "setc.access.d":
       "Reach this Den from your other devices: sign in with GitHub as its owner, or pair a device with a one-time link. On localhost nothing asks.",
@@ -2151,7 +2152,7 @@
     "hubgh.retry": "Check again",
     "set.distribution.hub_github": "Den Hub's GitHub access",
     "set.agents.hub_github": "Den Hub's GitHub access",
-    "hubla.noProjects": "No projects here yet.",
+    "hubla.noProjects": "None: every project has its Hub project.",
     "hubla.linked.one": "Linked {n} project.",
     "hubla.linked": "Linked {n} projects.",
     "hubla.failed": "{n} couldn't be linked: {names}. Try again.",

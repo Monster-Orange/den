@@ -1763,7 +1763,7 @@
     "hubgh.retry": "もう一度確認",
     "set.distribution.hub_github": "Den Hub の GitHub アクセス",
     "set.agents.hub_github": "Den Hub の GitHub アクセス",
-    "hubla.noProjects": "まだプロジェクトがありません。",
+    "hubla.noProjects": "ありません。どのプロジェクトにも Hub プロジェクトがあります。",
     "hubla.linked": "{n} 件のプロジェクトをリンクしました。",
     "hubla.failed":
       "{n} 件をリンクできませんでした: {names}。もう一度お試しください。",
@@ -4326,6 +4326,7 @@
     "set.ui.appKeyNoOrigin": "まず上のリストにウェブアプリを追加してください。",
     "set.ui.hub.waiting": "Hub でこのインストールの承認を待っています…",
     "set.ui.hub.notConnectedLine": "未接続です。Hub のアドレスを入力して、接続を押してください。",
+    "set.ui.yourProjects": "あなたのプロジェクト",
     "set.ui.hub.docs": "Hub について読む",
     "set.ui.hub.force": "ここで削除する",
     "set.ui.hub.notDisconnected": "切断されていません",
@@ -4605,7 +4606,7 @@
     "set.level.project": "このプロジェクト",
     "setc.agents": "エージェント",
     "setc.agents.d":
-      "エージェントが動くランタイムです。インストール済みのものが先に並びます。設定したパスはこのマシンだけのものです。全体 (config/local/user.yml) か 1 つのプロジェクト (config/local/workspaces.yml) に設定でき、プロジェクトの設定が優先されます。",
+      "エージェントが動くランタイムです。インストール済みのものが先に並びます。設定したパスはこのマシンだけのものです。全体か 1 つのプロジェクトに設定でき、プロジェクトの設定が優先されます。",
     "setc.access": "アクセス",
     "setc.access.d":
       "ほかのデバイスからこの Den にアクセスします。オーナーとして GitHub でサインインするか、一回限りのリンクでデバイスをペアリングします。localhost では何も求められません。",

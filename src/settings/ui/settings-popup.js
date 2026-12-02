@@ -316,7 +316,7 @@ function projectListRow(ctx) {
   return {
     kind: "list",
     id: "projects.list",
-    label: levelLabel("projects"),
+    label: t("set.ui.yourProjects"),
     rows: ctx.workspaces.map((w) => ({
       title: wsName(w),
       actions: [
