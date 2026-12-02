@@ -704,7 +704,7 @@ function paletteItems() {
       sub: hub.href ? hub.team || undefined : hub.why,
       off: !hub.href,
       keywords: ["hub", "company", "docs", "comments"],
-      ...page(hub.href || "/settings#agents.hub"),
+      ...page(hub.href || "/?settings=agents.hub"),
     });
   for (const n of s?.nav?.() ?? []) {
     if (n.when && !n.when(st)) continue;

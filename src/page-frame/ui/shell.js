@@ -7114,7 +7114,7 @@
       return {
         id: "hub",
         cls: "den-hub",
-        href: "/settings#agents.hub",
+        href: "/?settings=agents.hub",
         label: label,
         icon: "hub",
         kind: "hub",
