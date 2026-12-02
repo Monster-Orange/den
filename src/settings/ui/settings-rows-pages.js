@@ -22,6 +22,7 @@ import {
   upgradeTimes,
 } from "/kit/time.js";
 import { L, effective, graphRow, seg } from "./settings-common.js";
+import { editorAct, editorShell } from "./settings-kit-editor.js";
 import {
   renderAppFeeds,
   renderHubProject,
@@ -479,6 +480,8 @@ export const PAGE_ROWS = [
     keywords: ["workspace", "editor", "ide", "override"],
     scope: "workspace",
     control: { type: "workspace-editor" },
+    shell: editorShell,
+    act: editorAct,
     read: (ctx) => ctx.wsSettings?.editor ?? "",
     write: (v, ctx) => ctx.saveWorkspace({ editor: v || null }),
   },
