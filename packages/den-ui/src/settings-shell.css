@@ -19,7 +19,7 @@
 .dn-k-opts { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-s); }
 .dn-k-opt, .dn-k-chk { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; flex-wrap: wrap; }
 .dn-k-act { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); flex: none; }
-:where([data-dn-row="action"] .dn-k-act) .den-btn, :where(.dn-k-mp-add) { min-height: 32px; }
+:where(.dn-k-act) .den-btn:not(.sm), :where(.dn-k-mp-add) { min-height: 32px; }
 .dn-k-form, .dn-k-text { flex-direction: column; }
 .dn-k-form .dn-k-act, .dn-k-text .dn-k-act { flex: none; }
 .dn-k-ftitle { margin: 0; font-size: var(--fs-l); font-weight: 600; color: var(--text); }

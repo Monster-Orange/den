@@ -59,6 +59,7 @@ const spec = (status: number) =>
           { kind: "text", id: "tok", label: "Install token", value: "abc", readOnly: true, multiline: true },
           { kind: "text", id: "key", label: "App key", value: "k-123", readOnly: true, copy: true },
           { kind: "action", id: "hub", label: "Den Hub", buttons: [{ label: "Link", action: "link" }] },
+          { kind: "form", id: "so", action: `/post/${status}/so`, submit: "Sign out everywhere", rows: [] },
           { kind: "multipicker", id: "who", label: "Who may approve", value: [], groups: [{ label: "Agents", items: [{ value: "a", label: "App Kit" }] }] },
         ],
       },
@@ -198,12 +199,14 @@ for (const engine of ["chromium", "webkit"])
       await p.context().close();
     });
 
-    it("at 1280, an action row's button is at least 32px tall", async () => {
+    it("at 1280, action, form and text-row buttons are at least 32px tall", async () => {
       if (skip()) return;
       const { p } = await openPage(browsers[engine]!, 200, 1280);
       await p.addStyleTag({ content: "body { font-size: 13px; line-height: 1.2; }" });
-      const link = p.locator('[data-entry="hub"]').getByRole("button", { name: "Link" });
-      expect(Math.round((await link.boundingBox())!.height)).toBeGreaterThanOrEqual(32);
+      for (const [row, name] of [["hub", "Link"], ["so", "Sign out everywhere"], ["tz", "Save"]]) {
+        const b = p.locator(`[data-entry="${row}"]`).getByRole("button", { name });
+        expect(Math.round((await b.boundingBox())!.height)).toBeGreaterThanOrEqual(32);
+      }
       await p.context().close();
     });
 
