@@ -309,8 +309,7 @@ function rowHtml(r, lang) {
       if (!r.form && r.type !== "number") return wrap(settingFieldHtml({ ...r, lang: r.lang ?? lang }));
       return wrap(
         (r.form ? formOpen(r.form) : "") +
-          fieldHtml(r) +
-          (r.form && !r.readOnly ? `<div class="dn-k-act">${btn(r.save ?? kitT(lang, "kit.verb.save"), { variant: "primary", size: "md" })}</div>` : "") +
+          withAct(fieldHtml(r), r.form && !r.readOnly ? `<div class="dn-k-act">${btn(r.save ?? kitT(lang, "kit.verb.save"), { variant: "primary", size: "md" })}</div>` : "") +
           (r.form ? `${postLine(r, lang)}</form>` : ""),
       );
     case "picker":
@@ -341,8 +340,7 @@ function rowHtml(r, lang) {
         (r.help ? `<p class="dn-k-h">${esc(r.help)}</p>` : "") +
         (r.status ? `<p class="dn-k-status" role="status">${esc(r.status)}</p>` : "") +
         errHtml(r.id, r.error) +
-        (r.rows ?? []).map((f) => fieldHtml({ lang, ...f, inForm: true })).join("") +
-        `<div class="dn-k-act${r.cancel ? " dn-k-foot" : ""}">` +
+        formBody(r, lang, `<div class="dn-k-act${r.cancel ? " dn-k-foot" : ""}">` +
         (r.aside
           ? btn(r.aside.label, {
               type: r.aside.formAction ? "submit" : "button",
@@ -360,7 +358,7 @@ function rowHtml(r, lang) {
             : btn(r.cancel.label ?? kitT(lang, "kit.verb.cancel"), { type: "button", size: "md", attrs: ` data-dn-action="${esc(r.cancel.action ?? "cancel")}"` })
           : "") +
         btn(r.submit ?? kitT(lang, "kit.verb.save"), { variant: r.danger ? "danger" : "primary", size: "md" }) +
-        `</div><span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(r.lang ?? lang)}"${r.saved ? ' data-dn-said="saved"' : ""}></span></form>`
+        `</div>`) + `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(r.lang ?? lang)}"${r.saved ? ' data-dn-said="saved"' : ""}></span></form>`
       );
     case "action":
       return wrap(
@@ -445,6 +443,23 @@ function rowHtml(r, lang) {
     default:
       return wrap(`<p class="dn-k-err" role="alert">${esc(`Unknown row kind: ${r.kind}`)}</p>`);
   }
+}
+
+const ONE_LINE = /<input (?![^>]*type="(?:hidden|checkbox|radio)")[^>]*>/;
+
+function withAct(field, act) {
+  if (!act) return field;
+  const m = field.match(new RegExp(ONE_LINE.source, "g"));
+  if (m?.length !== 1 || /<(?:textarea|select)\b/.test(field)) return field + act;
+  const withCount = new RegExp(`(${ONE_LINE.source})(<span class="dn-k-count"[^>]*>[\\s\\S]*?</span></span>)?`);
+  return field.replace(withCount, (_, input, count) => `<div class="dn-k-inrow"><div class="dn-k-incol">${input}${count ?? ""}</div>${act}</div>`);
+}
+
+function formBody(r, lang, act) {
+  const fields = (r.rows ?? []).map((f) => fieldHtml({ lang, ...f, inForm: true }));
+  const shown = (r.rows ?? []).filter((f) => f.kind !== "hidden");
+  if (fields.length === 1 && shown.length === 1 && !r.cancel) return withAct(fields[0], act);
+  return fields.join("") + act;
 }
 
 export function settingsPaneHtml(spec, paneId) {

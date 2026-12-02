@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pop-up gallery</title>
+<link rel="stylesheet" href="./fonts.css">
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./base.css">
+<link rel="stylesheet" href="./button.css">
+<link rel="stylesheet" href="./dialog.css">
+<link rel="stylesheet" href="./dialog-nav.css">
+<link rel="stylesheet" href="./settings-shell.css">
+<link rel="stylesheet" href="./switch.css">
+<link rel="stylesheet" href="./setting-row.css">
+<link rel="stylesheet" href="./setting-field.css">
+<link rel="stylesheet" href="./popover.css">
+<style>
+  body { font-family: var(--sans); margin: 0; padding: 24px; background: var(--bg); color: var(--text); }
+  .gal-h { margin: 0 0 4px; font-size: 20px; }
+  .gal-sub { margin: 0 0 16px; color: var(--muted); }
+  .gal-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; padding: 0; margin: 16px 0; list-style: none; }
+  .gal-list .den-btn { width: 100%; min-height: 44px; justify-content: flex-start; }
+  .gal-w { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
+  .gal-phone { position: fixed; inset: 0; background: var(--kit-scrim); display: grid; place-items: center; z-index: 10; }
+  .gal-phone[hidden] { display: none; }
+  .gal-phone iframe { width: 390px; height: min(844px, calc(100vh - 80px)); border: 1px solid var(--border-strong); border-radius: 12px; background: var(--bg); }
+  .gal-phone .den-btn { position: absolute; top: 12px; right: 12px; }
+  .gal-long p { margin: 0 0 12px; }
+  .gal-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+  .gal-dl dt { color: var(--muted); }
+  .gal-dl dd { margin: 0; }
+  .gal-f { display: grid; gap: 4px; margin: 0 0 12px; }
+  .gal-f input { min-height: 36px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
+  .gal-wait { display: flex; gap: 12px; align-items: center; }
+  .gal-spin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--accent); animation: gal-spin 0.9s linear infinite; }
+  @keyframes gal-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .gal-spin { animation: none; } }
+</style>
+</head>
+<body>
+<h1 class="gal-h">Pop-up gallery</h1>
+<p class="gal-sub">Every pop-up below is the real kit frame: a header with the title and ✕, a body that scrolls, and a footer with Report at the start and the actions at the end, primary last.</p>
+<label class="gal-w"><input type="checkbox" id="gal-390"> Show each one at 390 px</label>
+<ul class="gal-list" id="gal-list"></ul>
+<div class="gal-phone" id="gal-phone" hidden><iframe title="At 390 px" id="gal-frame"></iframe><button type="button" class="den-btn" id="gal-phone-x">Close the 390 view</button></div>
+<script type="module" src="./popups.js"></script>
+</body>
+</html>

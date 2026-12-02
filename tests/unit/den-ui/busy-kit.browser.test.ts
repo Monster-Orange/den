@@ -368,6 +368,30 @@ describe("UK-2 kit: the working pop-up", () => {
     await p.context().close();
   });
 
+  for (const width of [1280, 390])
+    it(`at ${width}, the failure pop-up has a header with its title and ✕, a body, and a footer below it with Report first and Try again last`, async () => {
+      if (skip()) return;
+      const { p } = await open([[400, 500]], { width });
+      await go(p, "send");
+      await dlg(p).locator("h2", { hasText: "Could not send" }).waitFor();
+      const got = await dlg(p).evaluate((d) => {
+        const h = d.querySelector("h2")!;
+        const x = d.querySelector('button[aria-label="Close"]');
+        const r = (e: Element) => e.getBoundingClientRect();
+        const btns = [...d.querySelectorAll("[data-bz]")].filter((b) => b !== x && r(b).top > r(h).bottom);
+        const body = d.querySelector("pre")!.closest("details")!;
+        return {
+          xOnTitleRow: !!x && Math.abs(r(x).top + r(x).height / 2 - (r(h).top + r(h).height / 2)) < 6,
+          footBelowBody: btns.every((b) => r(b).top >= r(body).bottom && b.parentElement!.parentElement === d),
+          order: btns.map((b) => (b as HTMLElement).dataset.bz),
+          onScreen: btns.every((b) => r(b).bottom <= innerHeight),
+        };
+      });
+      expect(got).toEqual({ xOnTitleRow: true, footBelowBody: true, order: ["report", "close", "retry"], onScreen: true });
+      await dlg(p).locator('[data-bz="close"]').click();
+      await p.context().close();
+    });
+
   it("no answer (the connection dropped): Try again sends the same id", async () => {
     if (skip()) return;
     const { p, probe } = await open([
