@@ -892,7 +892,8 @@ async function personaRun(x, id, anchor) {
   try {
     const p = await personaDetail(id);
     if (x === "latest") {
-      await api("POST", `/api/personas/${encodeURIComponent(id)}`, {
+      const sh = window.denShell;
+      const body = {
         displayName: p.displayName || "",
         role: p.role,
         category: p.category,
@@ -903,9 +904,15 @@ async function personaRun(x, id, anchor) {
         version: "latest",
         permission: p.permission || "ask",
         allowedCommands: p.allowedCommands ?? [],
-      });
-      window.denShell?.toast?.(t("ver.usedLatest", { n: personaName(p) }));
-      return void refreshPersonas();
+      };
+      const r = await sh.busyAction(
+        "save",
+        (headers) =>
+          sh.api("POST", `/api/personas/${encodeURIComponent(id)}`, body, { headers }),
+        { button: anchor, success: () => t("ver.usedLatest", { n: personaName(p) }) },
+      );
+      if (r !== undefined && r !== null) refreshPersonas();
+      return;
     }
     openPersonaEditor({ data, src: p, dup: x === "dup", onSaved: refreshPersonas });
   } catch (err) {
