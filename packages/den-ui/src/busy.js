@@ -350,7 +350,7 @@ export function busyAction(name, run, opts = {}) {
     const body = html.replace(h, "").replace(ft, "");
     const x = word("close");
     dl.innerHTML =
-      `<div class="bz-hd">${h}<button type="button" class="den-btn bz-x" data-bz="x" aria-label="${esc(x)}" title="${esc(x)}"${state === "working" ? " disabled" : ""}><span aria-hidden="true">✕</span></button></div>` +
+      `<div class="bz-hd">${h}${state === "working" ? "" : `<button type="button" class="den-btn bz-x" data-bz="x" aria-label="${esc(x)}" title="${esc(x)}"><span aria-hidden="true">✕</span></button>`}</div>` +
       `<div class="bz-b">${body}</div>` +
       ft;
     if (!dl.open) {

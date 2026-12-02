@@ -61,6 +61,43 @@ const sizeProblems = (page, width) =>
     { sel: SHELL, narrow: width < 480 },
   );
 
+const fitProblems = (page, width) =>
+  page.evaluate(
+    ({ sel, narrow }) => {
+      const out = [];
+      const shell = document.querySelector(sel);
+      const pane = shell?.querySelector(".dn-pane:not([hidden])");
+      const id = pane?.dataset.pane;
+      if (shell?.matches("dialog") && !shell.querySelector("[data-dk-start] :is(button, a)")) out.push(`at ${innerWidth}px: the pop-up's footer has no Report`);
+      const FIELD = 'input:is([type="text"], [type="number"], [type="email"], [type="url"], [type="search"], [type="password"], :not([type])), select, textarea';
+      const SKIP = ".den-lrow, .dn-k-mp, .dn-k-seg, .dn-k-tg, .dn-k-ask, .dn-search, [hidden]";
+      const box = (el) => el.getBoundingClientRect();
+      const inner = (el) => {
+        const cs = getComputedStyle(el);
+        return box(el).width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      };
+      const nameOf = (f) => (f.labels?.[0]?.textContent ?? f.getAttribute("aria-label") ?? f.name ?? "").trim().replace(/\s+/g, " ");
+      const fields = [...(pane?.querySelectorAll(`.dn-pane-body :is(${FIELD})`) ?? [])].filter((f) => !f.closest(SKIP) && box(f).width > 0);
+      for (const f of fields) {
+        const row = f.closest("[data-dn-row]");
+        if (!row) continue;
+        const inrow = f.closest(".dn-k-inrow");
+        const act = inrow?.querySelector(":scope > .dn-k-act");
+        const room = inner(row) - (act && !narrow ? box(act).width + parseFloat(getComputedStyle(inrow).columnGap || "0") : 0);
+        if (box(f).width < room - 4) out.push(`pane "${id}" at ${innerWidth}px: field "${nameOf(f)}" is ${Math.round(box(f).width)}px in a ${Math.round(room)}px column`);
+      }
+      if (!narrow)
+        for (const form of pane?.querySelectorAll(".dn-pane-body form") ?? []) {
+          const mine = fields.filter((f) => f.form === form);
+          const btn = form.querySelector(".dn-k-act .den-btn");
+          if (mine.length !== 1 || !btn || box(btn).width === 0 || form.querySelector('input[type="radio"], input[type="checkbox"]')) continue;
+          if (box(btn).top >= box(mine[0]).bottom - 1) out.push(`pane "${id}" at ${innerWidth}px: the one-field form "${form.closest("[data-entry]")?.dataset.entry ?? ""}" puts "${btn.textContent.trim()}" below its field`);
+        }
+      return out;
+    },
+    { sel: SHELL, narrow: width < 480 },
+  );
+
 export async function settingsContract(page, o) {
   const widths = o.widths ?? [1280, 390];
   const problems = new Set();
@@ -95,6 +132,7 @@ export async function settingsContract(page, o) {
       for (const b of r.bad) problems.add(b);
       for (const b of r.bodyPanes) bodyPanes.add(b);
       for (const p of await sizeProblems(page, width)) problems.add(p);
+      for (const p of await fitProblems(page, width)) problems.add(p);
       if (width < 480) for (const p of await retryProblems(page)) problems.add(p);
     }
     const first = panes[0];
