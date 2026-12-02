@@ -238,3 +238,20 @@ describe("den-ui settings contract: one file both products run", () => {
     expect(s.SHELL_KINDS).toEqual(expect.arrayContaining(["form", "order", "swatch", "searchpicker"]));
   });
 });
+
+describe("den-ui form dialog: groups stack at every width", () => {
+  it("never wraps a form's groups side by side", () => {
+    const css = readFileSync("packages/den-ui/src/settings-shell.css", "utf8");
+    expect(css).toMatch(/\.dn-k-form \{[^}]*flex-wrap: nowrap;/);
+    expect(css).toMatch(/\.dn-k-form > \.dn-k-fg \{ flex: none; \}/);
+  });
+});
+
+describe("den-ui settings rows: an action row that failed", () => {
+  it("says its status as an alert, so the contract sees it", () => {
+    const failed = rowOf(shell([{ kind: "action", id: "x", label: "Hub", status: "Couldn't load this setting.", failed: true, buttons: [] }]), "x");
+    expect(failed).toContain('<span class="dn-k-status dn-k-failed" role="alert">Couldn&#39;t load this setting.</span>');
+    const fine = rowOf(shell([{ kind: "action", id: "x", label: "Hub", status: "Linked.", buttons: [] }]), "x");
+    expect(fine).toContain('<span class="dn-k-status" role="status">Linked.</span>');
+  });
+});

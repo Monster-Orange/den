@@ -10,6 +10,7 @@
 .dn-k-l { font-size: var(--fs-s); font-weight: 500; color: var(--text); }
 .dn-k-h, .dn-k-src, .dn-k-hint, .dn-k-empty { font-size: var(--fs-xs); color: var(--muted); }
 .dn-k-status { font-size: var(--fs-xs); color: var(--text); }
+.dn-k-status.dn-k-failed { color: var(--bad); font-weight: 500; }
 .dn-k-f { display: flex; flex-direction: column; gap: 4px; flex: 1 1 100%; min-width: 0; }
 .dn-k-f input[type="text"], .dn-k-f input[type="number"], .dn-k-f textarea, .dn-k-f select { box-sizing: border-box; width: 100%; max-width: 420px; min-height: 36px; padding: 6px 8px; border: 1px var(--edge-style, solid) var(--border); border-radius: var(--radius-button, var(--r-btn)); background: var(--bg); color: var(--text); font: inherit; font-size: var(--fs-s); }
 .dn-k-f input[type="number"] { max-width: 160px; }
@@ -109,7 +110,7 @@
 .dn-k .den-switch-label, .dn-k .den-setrow-l > span { font-size: var(--fs-s); font-weight: 500; }
 .dn-k .den-switch-help, .dn-k .den-setrow-help { font-size: var(--fs-xs); }
 .dn-k-foot { justify-content: flex-end; width: 100%; padding-top: var(--space-2); }
-.dn-k-form { flex-direction: column; align-items: stretch; }
+.dn-k-form { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
 .dn-k-form .dn-k-f textarea { min-height: 5em; resize: vertical; }
 .dn-k-f-toggles { gap: 0; }
 .dn-k-f-toggles > .dn-k-h { margin-bottom: 4px; }
@@ -172,6 +173,7 @@
 .dn-k-rsw-l { font-size: var(--fs-xs); color: var(--muted); }
 @media (max-width: 600px) { .dn-k-rsw-l { display: none; } }
 .dn-k-fg { flex: 1 1 100%; display: flex; flex-direction: column; gap: 2px; }
+.dn-k-form > .dn-k-fg { flex: none; }
 .dn-k-f + .dn-k-fg { margin-top: 8px; padding-top: 12px; border-top: 1px var(--edge-style, solid) var(--border); }
 .dn-k-fg-l { margin: 0; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .dn-k-f-value .dn-k-v { font-size: var(--fs-s); color: var(--text); overflow-wrap: anywhere; min-height: 20px; }
@@ -195,7 +197,7 @@
 .dn-k-fbody { flex: 1 0 auto; display: flex; flex-direction: column; padding: var(--space-4) var(--space-5) 0; }
 .dn-k-fbody > .dn-k-form { flex: 1 0 auto; padding: 0; border: 0; }
 .dn-k-fbody > .dn-k-form > .dn-k-foot { margin-top: auto; }
-.dn-k-foot > .dn-k-rep { margin-right: auto; }
+.dn-k-foot > .dn-k-rep, .dn-k-foot > .den-rb-in { margin-right: auto; }
 .dn-k-foot > .dn-k-rep + .dn-k-aside { margin-right: 0; }
 .dn-k-fbody > .dn-k-form > .dn-k-foot { position: sticky; bottom: 0; margin: auto calc(-1 * var(--space-5)) 0; padding: var(--space-3) var(--space-5); background: var(--raised); border-top: 1px var(--edge-style, solid) var(--border); }
 .dn-k-f-mp { border: 0; padding: 0; }
