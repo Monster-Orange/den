@@ -1,5 +1,9 @@
 
-import { checkCoachConfig, type CoachSettings } from "../coach/settings.js";
+import {
+  checkCoachConfig,
+  type CoachSettings,
+  userCoach,
+} from "../coach/settings.js";
 import { checkEnvHoldConfig, type EnvHoldSettings } from "./agents/env-hold.js";
 import { HELPER_DEFAULTS, type HelperSettings } from "./agents/helpers.js";
 import { uploadsBlock, type UploadSettings } from "./agents/uploads.js";
@@ -265,10 +269,7 @@ export interface UserConfig {
     sandbox?: unknown;
     os_login?: unknown;
     git?: unknown;
-    coach?: {
-      enabled?: unknown;
-      judge?: { enabled?: unknown } | null;
-    } | null;
+    coach?: { judge?: { enabled?: unknown } | null } | null;
     runtime_catalog?: unknown;
     remove_stopped_after?: unknown;
     restore_on_boot?: unknown;
@@ -1675,16 +1676,10 @@ export function readAgentsConfig(
     () => userJudgeEnabled(u),
     path.relative(ROOT, USER_CONFIG_PATH),
   );
-  const coachOn = asConfigError(
-    () => userCoachEnabled(u),
+  out.coach = asConfigError(
+    () => userCoach(out.coach, u.agents?.coach, judgeOn === true),
     path.relative(ROOT, USER_CONFIG_PATH),
   );
-  out.coach = out.coach ?? checkCoachConfig(undefined);
-  out.coach = {
-    ...out.coach,
-    ...(coachOn === undefined ? {} : { enabled: coachOn }),
-    judge: { ...out.coach.judge, enabled: judgeOn === true },
-  };
   out.skillPacks = { den: c.skill_packs, user: u.skill_packs };
   out.maxSubagents ??= SUBAGENTS_PER_AGENT_SLOT * out.maxConcurrent;
   out.subagentsRespectLoadHold ??= true;
@@ -1717,16 +1712,6 @@ export function readAgentsConfig(
     if (g) out.git = g;
   }
   return out;
-}
-
-function userCoachEnabled(u: UserConfig): boolean | undefined {
-  const v = u.agents?.coach?.enabled;
-  if (v === undefined || v === null) return undefined;
-  if (typeof v !== "boolean")
-    throw new Error(
-      `agents.coach.enabled must be true or false (got ${JSON.stringify(v)})`,
-    );
-  return v;
 }
 
 function userJudgeEnabled(u: UserConfig): boolean {
