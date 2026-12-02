@@ -19,6 +19,7 @@
 .dn-k-opts { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-s); }
 .dn-k-opt, .dn-k-chk { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; flex-wrap: wrap; }
 .dn-k-act { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); flex: none; }
+:where(.dn-k-act) .den-btn:not(.sm), :where(.dn-k-mp-add) { min-height: 32px; }
 .dn-k-form, .dn-k-text { flex-direction: column; }
 .dn-k-form .dn-k-act, .dn-k-text .dn-k-act { flex: none; }
 .dn-k-ftitle { margin: 0; font-size: var(--fs-l); font-weight: 600; color: var(--text); }
@@ -163,7 +164,7 @@
 .dn-k-list .den-lrow > .dn-k-err-save { margin-bottom: var(--space-2); }
 .dn-k-ra { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 .dn-k-rsw { display: inline-flex; align-items: center; min-height: var(--tap); cursor: pointer; }
-@media (pointer: coarse), (max-width: 480px) { .dn-k-ra .den-btn, .dn-k-act .den-btn, .dn-k-pager .den-btn, .dn-k-retry, .dn-k-addl, .dn-k-add > summary { min-height: var(--tap); min-width: var(--tap); } }
+@media (pointer: coarse), (max-width: 480px) { .dn-k-ra .den-btn, .dn-k-act .den-btn, .dn-k-pager .den-btn, .dn-k-retry, .dn-k-mp-add, .dn-k-addl, .dn-k-add > summary { min-height: var(--tap); min-width: var(--tap); } }
 .dn-k select, .dn-k-f select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
 @media (pointer: coarse) { .dn-k-list .den-lrow, .dn-k-order .den-lrow { padding-block: 4px; } }
 .dn-k-list .den-lrow-t, .dn-k-order .den-lrow-t { -webkit-line-clamp: 2; line-clamp: 2; }

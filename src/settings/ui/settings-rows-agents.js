@@ -35,13 +35,24 @@ const signedInNow = () =>
     .then((r) => (r.ok ? r.json() : null))
     .then((b) => b?.signedIn === true)
     .catch(() => false);
-const signOut = (ctx) => ctx.shell.api("POST", "/api/session/logout", {});
+const holdOf = (btn) => window.denShell?.holdDots?.(btn) ?? (async () => {});
+const signOut = (ctx, btn) => {
+  const release = holdOf(btn);
+  return ctx.shell.api("POST", "/api/session/logout", {}).catch(async (err) => {
+    await release();
+    throw err;
+  });
+};
 const sudoStatus = () =>
   fetch("/api/sudo-password/status", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
-const forgetSudo = (ctx) =>
-  ctx.shell.api("POST", "/api/sudo-password/forget", {});
+const forgetSudo = (ctx, btn) => {
+  const release = holdOf(btn);
+  return ctx.shell
+    .api("POST", "/api/sudo-password/forget", {})
+    .finally(release);
+};
 function sudoWhere(st) {
   const saved = st?.saved;
   return saved === "vault"
@@ -559,6 +570,19 @@ export const AGENT_ROWS = [
     write: (v, ctx) => ctx.post({ agents_layout: v }),
   },
   {
+    id: "agents.coach",
+    category: "agents",
+    label: "Coach",
+    description:
+      "On (the default), the Coach tab reads how this __DEN_TITLE__'s own agents spend tokens and time, and writes a report. It reads only on this machine, sends nothing anywhere and changes nothing. Off, the Coach tab says it's off.",
+    keywords: ["coach", "tokens", "usage", "report", "on", "off"],
+    scope: "user",
+    keys: ["coach.enabled"],
+    control: { type: "toggle" },
+    read: (ctx) => ctx.data.coach?.enabled !== false,
+    write: (v, ctx) => ctx.post({ coach: { enabled: !!v } }),
+  },
+  {
     id: "agents.coach_counts",
     category: "agents",
     label: "Coach tab: show counts as",
@@ -871,12 +895,10 @@ export const AGENT_ROWS = [
         return false;
       }
       if (verb !== "signout") return false;
-      const release = window.denShell?.holdDots?.(btn) ?? (async () => {});
       try {
-        await signOut(ctx);
+        await signOut(ctx, btn);
         return true;
       } catch {
-        await release();
         return false;
       }
     },
@@ -893,11 +915,9 @@ export const AGENT_ROWS = [
             .querySelector("#set-signin")
             ?.addEventListener("click", () => location.assign(signInHref()));
           host.querySelector("#set-signout")?.addEventListener("click", (e) => {
-            const release =
-              window.denShell?.holdDots?.(e.currentTarget) ?? (async () => {});
-            signOut(ctx)
+            signOut(ctx, e.currentTarget)
               .then(() => draw(false))
-              .catch(() => release());
+              .catch(() => null);
           });
         };
         host.innerHTML = `<button type="button" class="den-btn" style="visibility:hidden" aria-hidden="true" tabindex="-1">${escR(L("set.ui.signIn", "Sign in"))}</button>`;
@@ -934,10 +954,7 @@ export const AGENT_ROWS = [
     },
     act: async (action, ctx, btn) => {
       if (String(action).split("|")[1] !== "forget") return false;
-      const release = window.denShell?.holdDots?.(btn) ?? (async () => {});
-      await forgetSudo(ctx)
-        .catch(() => null)
-        .finally(release);
+      await forgetSudo(ctx, btn).catch(() => null);
       return true;
     },
     control: {
@@ -955,10 +972,7 @@ export const AGENT_ROWS = [
           host
             .querySelector("#set-sudo-forget")
             ?.addEventListener("click", (e) => {
-              const release =
-                window.denShell?.holdDots?.(e.currentTarget) ??
-                (async () => {});
-              forgetSudo(ctx).finally(release).then(load, load);
+              forgetSudo(ctx, e.currentTarget).then(load, load);
             });
         };
         const load = () => sudoStatus().then(draw);

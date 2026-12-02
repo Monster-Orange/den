@@ -556,7 +556,7 @@ describe("the ⌘K palette (R17)", () => {
     await p.context().close();
   }, 30_000);
 
-  it('every SETTINGS row is a palette row: "terminal" finds Default terminal; Enter opens it on /settings', async () => {
+  it('every SETTINGS row is a palette row: "terminal" finds Default terminal; Enter opens it in Account, over the page', async () => {
     if (!browser) return;
     const { p } = await mount();
     await p.keyboard.press("Meta+k");
@@ -583,7 +583,7 @@ describe("the ⌘K palette (R17)", () => {
     await p.fill("#den-pal-q", "default terminal");
     expect(await palRow(p, "#den-pal-o-0")).toBe("Default terminal SETTING");
     await p.keyboard.press("Enter");
-    await p.waitForURL(/\/settings\?q=Default%20terminal#editor$/, {
+    await p.waitForURL(/\/services\?account=editor$/, {
       timeout: 5000,
     });
     await p.context().close();
@@ -631,7 +631,7 @@ describe("the ⌘K palette (R17)", () => {
       [
         "default terminal",
         "Default terminal SETTING",
-        /\/settings\?q=Default%20terminal#editor$/,
+        /\/\?account=editor$/,
       ],
       ["qqpage", "Plugin page ACTION", /\/plugin-page$/],
     ];

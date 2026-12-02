@@ -838,11 +838,9 @@ export function drawOwner(host, ctx) {
         `<button type="button" class="den-btn" id="set-owner-unlink">${escHtml(W.unlink())}</button>`;
       const unlink = host.querySelector("#set-owner-unlink");
       unlink.addEventListener("click", () => {
-        const release = window.denShell?.holdDots?.(unlink) ?? (async () => {});
-        ownerUnlink(ctx)
+        ownerUnlink(ctx, unlink)
           .then(load)
-          .catch((e) => fail(e.message))
-          .finally(release);
+          .catch((e) => fail(e.message));
       });
       return;
     }
@@ -880,15 +878,7 @@ export function drawOwner(host, ctx) {
       );
   function startLink() {
     const b = host.querySelector("#set-owner-link");
-    const release = window.denShell?.holdDots?.(b) ?? (async () => {});
-    startOwnerLink(api)
-      .then(
-        (f) => Promise.resolve(release()).then(() => f),
-        (e) =>
-          Promise.resolve(release()).then(() => {
-            throw e;
-          }),
-      )
+    startOwnerLink(api, b)
       .then((f) => {
         if (b) b.disabled = true;
         const box = host.querySelector("#set-owner-flow");
@@ -919,7 +909,13 @@ export function drawOwner(host, ctx) {
   load();
 }
 
-const ownerUnlink = (ctx) => ctx.shell.api("POST", "/api/web/owner/unlink", {});
+const holdOf = (button) =>
+  globalThis.window?.denShell?.holdDots?.(button) ?? (async () => {});
+
+const ownerUnlink = (ctx, button) => {
+  const release = holdOf(button);
+  return ctx.shell.api("POST", "/api/web/owner/unlink", {}).finally(release);
+};
 
 drawOwner.shell = async (ctx, row) => {
   const o = await getJson("/api/web/owner");
@@ -934,7 +930,10 @@ drawOwner.shell = async (ctx, row) => {
 
 let ownerFlow = null;
 
-const startOwnerLink = (api) => api("POST", "/api/web/owner/link", {});
+const startOwnerLink = (api, button) => {
+  const release = holdOf(button);
+  return api("POST", "/api/web/owner/link", {}).finally(release);
+};
 
 function ownerLinkRow(row, ctx) {
   if (ownerFlow?.code)
@@ -986,9 +985,9 @@ function ownerPoll(id) {
   }, 1500);
 }
 
-async function ownerLink(ctx) {
+async function ownerLink(ctx, button) {
   try {
-    const f = await startOwnerLink((m, p, b) => ctx.shell.api(m, p, b));
+    const f = await startOwnerLink((m, p, b) => ctx.shell.api(m, p, b), button);
     ownerFlow = {
       code: f.userCode,
       url: f.verificationUri || "https://github.com/login/device",
@@ -1002,14 +1001,9 @@ async function ownerLink(ctx) {
 
 drawOwner.act = async (action, ctx, button) => {
   if (action === "access.owner|refresh") return true;
-  if (action === "access.owner|link") return ownerLink(ctx);
+  if (action === "access.owner|link") return ownerLink(ctx, button);
   if (action !== "access.owner|unlink") return false;
-  const release = window.denShell?.holdDots?.(button) ?? (async () => {});
-  try {
-    await ownerUnlink(ctx);
-  } finally {
-    await release();
-  }
+  await ownerUnlink(ctx, button);
   return true;
 };
 

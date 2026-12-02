@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
-import { drawAppKeys } from "../../../src/settings/ui/settings-ui-gates.js";
+import {
+  drawAppKeys,
+  newAppKeyRow,
+} from "../../../src/settings/ui/settings-ui-gates.js";
 
 const SERVER = 'app keys table "embed_keys" is locked';
 const ROW = { id: "embed.app_keys", label: "App keys", description: "Keys" };
@@ -149,6 +152,16 @@ describe("the app keys row draws with the kit", () => {
     await expect(hooked.act("embed.app_keys|submit", ctx, f)).rejects.toThrow(
       "Asks are off.",
     );
+  });
+
+  it("a new key shows once as the kit's read-only text row with Copy", () => {
+    expect(newAppKeyRow("embed.app_keys", "dk_once")).toMatchObject({
+      kind: "text",
+      id: "embed.app_keys.new",
+      value: "dk_once",
+      readOnly: true,
+      copy: true,
+    });
   });
 
   it("asks to revoke a key", async () => {

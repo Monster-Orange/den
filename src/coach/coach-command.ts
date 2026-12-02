@@ -20,7 +20,7 @@ export const COACH_HELP = {
   lines: [
     "The Coach: how this Den's own agents spend tokens and time, per agent,",
     "over every conversation each had in the window. Read on this machine,",
-    "counts only; nothing is sent anywhere. Off until agents.coach.enabled.",
+    "counts only; nothing is sent anywhere. On unless turned off in Settings.",
     "",
     "{cli} coach run [--json]",
     "    read the last agents.coach.window_days days (default 7), save the",
@@ -123,9 +123,7 @@ export async function cmdCoach(
         (() => readAgentsConfig().coach ?? { ...COACH_DEFAULTS })
       )();
       if (!settings.enabled) {
-        err(
-          `The Coach is off. Turn it on with agents.coach.enabled: true in ${product().configFile}.`,
-        );
+        err("The Coach is off. Turn it on in Settings › Agents › Coach.");
         return 1;
       }
       const r = await runCoach({

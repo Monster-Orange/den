@@ -158,10 +158,12 @@ export function shellRowOf(r, ctx) {
   const ro = !r.write;
   if (t === "readonly" || (ro && t !== "custom"))
     return {
-      kind: "action",
-      ...base,
-      status: v == null || typeof v === "object" ? "" : String(v),
-      buttons: [],
+      kind: "text",
+      id: r.id,
+      label: r.label,
+      help: r.description,
+      value: v == null || typeof v === "object" ? "" : String(v),
+      readOnly: true,
     };
   if (t === "toggle")
     return {

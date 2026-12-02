@@ -1430,6 +1430,7 @@ renderProjectName.act = async (action, ctx, el) => {
       (headers) =>
         ctx.shell.api("POST", "/api/hub/names-check", {}, { headers }),
       {
+        button: el,
         success: (x) =>
           t(hubNamesStale(x) === null ? "pname.retryS" : "pname.retryF"),
       },
@@ -1456,7 +1457,7 @@ renderProjectName.act = async (action, ctx, el) => {
           { name: c.name },
           { headers },
         ),
-      { vars: { name: c.name } },
+      { button: el, vars: { name: c.name } },
     );
     renaming.delete(ws);
     return { said: t("pname.askS"), redraw: true };
@@ -1471,13 +1472,16 @@ renderProjectName.act = async (action, ctx, el) => {
     return false;
   }
   try {
-    await ctx.shell.busyAction("save", (headers) =>
-      ctx.shell.api(
-        "POST",
-        "/api/workspaces/rename",
-        { oldName: ws, newName: c.name },
-        { headers },
-      ),
+    await ctx.shell.busyAction(
+      "save",
+      (headers) =>
+        ctx.shell.api(
+          "POST",
+          "/api/workspaces/rename",
+          { oldName: ws, newName: c.name },
+          { headers },
+        ),
+      { button: el },
     );
   } catch (x) {
     throw new Error(x?.message || t("pname.failed"));

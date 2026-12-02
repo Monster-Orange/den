@@ -512,6 +512,8 @@ async function openPersonaForm(o) {
         const body = pf.personaBody(fdata, orig);
         const errors = pf.personaFieldErrors(body, t);
         if (Object.keys(errors).length) return { errors };
+        const release =
+          window.denShell?.holdDots?.(fd.form.querySelector('button[type="submit"]')) ?? (() => {});
         try {
           const r = isNew
             ? await api("POST", "/api/personas", body)
@@ -522,6 +524,8 @@ async function openPersonaForm(o) {
           const field = pf.fieldOfServerError(err?.message);
           if (field) return { errors: { [field]: err.message } };
           throw err;
+        } finally {
+          release();
         }
       },
     },
@@ -533,6 +537,8 @@ async function openPersonaForm(o) {
     permission: f.elements.permission?.value ?? "",
   });
   const remove = async () => {
+    const release =
+      window.denShell?.holdDots?.(fd.form.querySelector('[data-dn-action="delete"]')) ?? (() => {});
     try {
       await api("DELETE", `/api/personas/${encodeURIComponent(src.id)}`);
       forgetPersonaDetails();
@@ -540,6 +546,8 @@ async function openPersonaForm(o) {
       await o.onSaved?.(null);
     } catch (err) {
       window.denShell?.errorToast?.(err);
+    } finally {
+      release();
     }
   };
   f.addEventListener("input", (e) => {

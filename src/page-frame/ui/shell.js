@@ -1204,6 +1204,8 @@
     "set.agents.layout.o.focus": "Focus",
     "set.agents.layout.o.tabs": "Tabs",
     "set.agents.layout.o.tile": "Tile",
+    "set.agents.coach.d":
+      "On (the default), the Coach tab reads how this __DEN_TITLE__'s own agents spend tokens and time, and writes a report. It reads only on this machine, sends nothing anywhere and changes nothing. Off, the Coach tab says it's off.",
     "set.agents.coach_counts.d":
       "Total shows the window's counts; Per day divides them by its days. Percents and averages stay the same. The Coach tab's switch sets it too.",
     "set.agents.coach_counts.o.total": "Total",
@@ -1974,8 +1976,6 @@
       "Run {cmd} in a terminal on {host}, then open the link it prints.",
     "err.signin.methods.stuck":
       "{name} can't be signed into from another computer yet. Sign in with GitHub isn't set up, and no browser is signed in to {name} to approve this one.",
-    "err.signin.methods.stuckHere":
-      "On {host} itself? Run {cmd} in Terminal there and open the link it prints. That signs this browser in.",
     "err.signin.methods.fixClient":
       "To fix it, on {host} set {setting} to a GitHub App client id in {file}, then run {restart}. Then Sign in with GitHub works from any computer.",
     "err.signin.methods.fixOwner":
@@ -2794,6 +2794,7 @@
     "set.agents.default_mode.o.auto": "Auto mode",
     "set.agents.default_mode.o.all": "Auto-approve all",
     "set.agents.layout": "Agents tab layout",
+    "set.agents.coach": "Coach",
     "set.agents.coach_counts": "Coach tab: show counts as",
     "set.agents.keep_running": "Keep agents running after logout",
     "set.cli.local_dev": "Local environment",
@@ -4566,7 +4567,7 @@
     "co.off.p":
       "Coach reads how this __DEN_TITLE__'s agents use tokens and writes a report. It reads only this __DEN_TITLE__'s own agents, sends nothing off this machine and changes nothing.",
     "co.off.how":
-      "To turn it on: Settings → Agents → Coach → turn on. Or set agents.coach.enabled: true.",
+      "To turn it on: Settings → Agents → Coach. Open Settings goes straight to it.",
     "co.openSettings": "Open Settings",
     "co.tile.window": "Window",
     "co.days": "{n} days",
@@ -7116,7 +7117,7 @@
       return {
         id: "hub",
         cls: "den-hub",
-        href: "/settings#agents.hub",
+        href: "/?settings=agents.hub",
         label: label,
         icon: "hub",
         kind: "hub",
@@ -8627,10 +8628,7 @@
       });
   }
   function setEngine(info) {
-    var v =
-      info && info.stale && host.dataset.apiOff !== "1"
-        ? String(info.onDisk || "?")
-        : null;
+    var v = info && info.stale ? String(info.onDisk || "?") : null;
     upd.want = v;
     if (!v || updDismissed(v)) return hideUpdate();
     if (upd.pill && upd.version === v) return;
@@ -10140,12 +10138,10 @@
       var a =
         e.target &&
         e.target.closest &&
-        e.target.closest(".dn a[data-acct-open], .dn a[data-settings-open], .dn a.dn-k-link");
+        e.target.closest(".dn a[data-acct-open], .dn a[data-settings-open]");
       if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey)
         return;
-      var q = new URLSearchParams((a.getAttribute("href") || "").split("?")[1] || "");
-      var to = a.hasAttribute("data-acct-open") || q.has("account") ? "account" : a.hasAttribute("data-settings-open") || q.has("settings") ? "settings" : null;
-      if (!to) return;
+      var to = a.hasAttribute("data-acct-open") ? "account" : "settings";
       var from = to === "account" ? "settings" : "account";
       if (!a.closest(".dn").querySelector || !document.querySelector("dialog#dn-" + from + "[open]"))
         return;

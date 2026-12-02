@@ -1055,8 +1055,6 @@
       "{host} のターミナルで {cmd} を実行し、表示されたリンクを開きます。",
     "err.signin.methods.stuck":
       "{name} にはまだ他のコンピューターからサインインできません。GitHub でのサインインが設定されておらず、このデバイスを承認できる、{name} にサインイン済みのブラウザーもありません。",
-    "err.signin.methods.stuckHere":
-      "{host} を使っていますか？そこのターミナルで {cmd} を実行し、表示されたリンクを開いてください。このブラウザーでサインインできます。",
     "err.signin.methods.fixClient":
       "解決するには、{host} で {file} の {setting} に GitHub App のクライアント ID を設定し、{restart} を実行します。そうすれば、どのコンピューターからでも GitHub でサインインできます。",
     "err.signin.methods.fixOwner":
@@ -3639,7 +3637,7 @@
     "co.off.p":
       "Coach は、この __DEN_TITLE__ のエージェントがトークンをどう使っているかを読み、レポートを書きます。この __DEN_TITLE__ 自身のエージェントだけを読み、このマシンの外には何も送らず、何も変えません。",
     "co.off.how":
-      "オンにするには：設定 → エージェント → Coach → オン。または agents.coach.enabled: true を設定します。",
+      "オンにするには：設定 → エージェント → Coach。「設定を開く」でそこへ直接移動します。",
     "co.openSettings": "設定を開く",
     "co.tile.window": "期間",
     "co.days": "{n} 日",
@@ -4720,6 +4718,9 @@
     "set.agents.layout.o.focus": "フォーカス",
     "set.agents.layout.o.tabs": "タブ",
     "set.agents.layout.o.tile": "タイル",
+    "set.agents.coach": "Coach",
+    "set.agents.coach.d":
+      "オン（既定）のとき、Coach タブはこの __DEN_TITLE__ 自身のエージェントがトークンと時間をどう使っているかを読み、レポートを書きます。このマシンの上だけで読み、どこにも何も送らず、何も変えません。オフのとき、Coach タブはオフであることを表示します。",
     "set.agents.coach_counts": "Coach タブ：件数の表示",
     "set.agents.coach_counts.d":
       "合計は期間の件数を、1 日あたりは日数で割った件数を表示します。割合と平均は変わりません。Coach タブの切り替えでも変えられます。",

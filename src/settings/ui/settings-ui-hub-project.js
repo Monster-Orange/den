@@ -1640,13 +1640,16 @@ renderHub.act = async (action, ctx, el, value) => {
   if (verb === "save") return hubSaveUrl(ctx, typedUrl(el), button);
   if (verb === "clear") return hubSaveUrl(ctx, null, el);
   if (verb === "tools") {
-    await ctx.shell.busyAction("save", (headers) =>
-      ctx.shell.api(
-        "POST",
-        "/api/settings",
-        { hub_allow_tools: value === true },
-        { headers },
-      ),
+    await ctx.shell.busyAction(
+      "save",
+      (headers) =>
+        ctx.shell.api(
+          "POST",
+          "/api/settings",
+          { hub_allow_tools: value === true },
+          { headers },
+        ),
+      { button: el },
     );
     return true;
   }

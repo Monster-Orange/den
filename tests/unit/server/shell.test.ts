@@ -137,12 +137,13 @@ describe("the shell's source", () => {
   it("lists pages only in its NAV registry (R11a)", () => {
     const all = [...SHELL.matchAll(/href: "(\/[^"]*)"/g)].map((m) => m[1]);
     const hrefs = all.filter((h) => !h.includes("#") && !h.includes("?"));
-    for (const h of all.filter((x) => x.includes("#") || x.includes("?")))
+    for (const h of all.filter((x) => (x.includes("#") || x.includes("?")) && !x.startsWith("/?")))
       expect([h, hrefs.includes(h.split(/[#?]/)[0])]).toEqual([h, true]);
-    expect(all.filter((h) => h.includes("#")).sort()).toEqual([
-      "/settings#agents.hub",
+    expect(all.filter((h) => h.includes("#"))).toEqual([]);
+    expect(all.filter((h) => h.includes("?")).sort()).toEqual([
+      "/?account=profile",
+      "/?settings=agents.hub",
     ]);
-    expect(all.filter((h) => h.includes("?"))).toEqual(["/?account=profile"]);
     expect(hrefs.sort()).toEqual(
       [
         "/agents",
@@ -152,7 +153,6 @@ describe("the shell's source", () => {
         "/graph",
         "/local-dev",
         "/logs",
-        "/settings",
         "/release",
         "/services",
         "/test-runs",

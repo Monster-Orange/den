@@ -341,6 +341,7 @@ function failedRow(r) {
     help: r.description,
     buttons: [],
     status: t("set.ui.rowFailed"),
+    failed: true,
   };
 }
 

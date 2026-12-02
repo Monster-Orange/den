@@ -1077,8 +1077,6 @@
       "Ejecuta {cmd} en una terminal en {host} y abre el enlace que imprime.",
     "err.signin.methods.stuck":
       "Aún no se puede iniciar sesión en {name} desde otro ordenador. Iniciar sesión con GitHub no está configurado, y no hay ningún navegador con sesión iniciada en {name} que apruebe este.",
-    "err.signin.methods.stuckHere":
-      "¿Estás en {host}? Ejecuta {cmd} en Terminal allí y abre el enlace que muestra. Así inicias sesión en este navegador.",
     "err.signin.methods.fixClient":
       "Para arreglarlo, en {host} pon en {setting} un id de cliente de GitHub App en {file} y ejecuta {restart}. Así Iniciar sesión con GitHub funciona desde cualquier ordenador.",
     "err.signin.methods.fixOwner":
@@ -3774,7 +3772,7 @@
     "co.off.p":
       "El Coach lee cómo usan los tokens los agentes de este __DEN_TITLE__ y escribe un informe. Solo lee los agentes de este __DEN_TITLE__, no envía nada fuera de esta máquina y no cambia nada.",
     "co.off.how":
-      "Para activarlo: Ajustes → Agentes → Coach → activar. O pon agents.coach.enabled: true.",
+      "Para activarlo: Ajustes → Agentes → Coach. Abrir Ajustes te lleva directo allí.",
     "co.openSettings": "Abrir Ajustes",
     "co.tile.window": "Periodo",
     "co.days": "{n} días",
@@ -4864,6 +4862,9 @@
     "set.agents.layout.o.focus": "Enfoque",
     "set.agents.layout.o.tabs": "Pestañas",
     "set.agents.layout.o.tile": "Mosaico",
+    "set.agents.coach": "Coach",
+    "set.agents.coach.d":
+      "Activado (lo predeterminado), la pestaña Coach lee cómo gastan tokens y tiempo los propios agentes de este __DEN_TITLE__ y escribe un informe. Solo lee en esta máquina, no envía nada a ningún sitio y no cambia nada. Desactivado, la pestaña Coach dice que está apagado.",
     "set.agents.coach_counts": "Pestaña Coach: mostrar recuentos como",
     "set.agents.coach_counts.d":
       "Total muestra los recuentos del periodo; Por día los divide entre sus días. Los porcentajes y las medias no cambian. El interruptor de la pestaña Coach también lo cambia.",
