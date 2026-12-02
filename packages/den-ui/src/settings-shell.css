@@ -14,6 +14,11 @@
 .dn-k-f { display: flex; flex-direction: column; gap: 4px; flex: 1 1 100%; min-width: 0; }
 .dn-k-f input[type="text"], .dn-k-f input[type="number"], .dn-k-f textarea, .dn-k-f select { box-sizing: border-box; width: 100%; max-width: 420px; min-height: 36px; padding: 6px 8px; border: 1px var(--edge-style, solid) var(--border); border-radius: var(--radius-button, var(--r-btn)); background: var(--bg); color: var(--text); font: inherit; font-size: var(--fs-s); }
 .dn-k-f input[type="number"] { max-width: 160px; }
+.dn-k-inrow { display: flex; align-items: flex-start; gap: var(--space-2); }
+.dn-k-incol { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dn-k-f .dn-k-incol > input[type="text"], .dn-k-f .dn-k-incol > input[type="number"], .dn-k-incol > .dn-k-count { max-width: none; }
+.dn-k-inrow > .dn-k-act { flex: none; min-height: 36px; }
+@media (max-width: 480px) { .dn-k-inrow { flex-direction: column; align-items: stretch; } .dn-k-inrow > .dn-k-act > .den-btn { flex: 1 1 auto; } }
 .dn-k-f [aria-invalid="true"] { border-color: var(--danger, var(--accent)); }
 .dn-k-f :focus-visible { outline: 2px solid var(--focus-ring, var(--accent)); outline-offset: var(--focus-offset, 1px); }
 .dn-k-opts { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-s); }
