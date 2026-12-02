@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import type { Browser, Page, Route } from "playwright";
+import { settingsContract } from "../../../packages/den-ui/src/settings-contract.js";
 import { settingsShellHtml } from "../../../packages/den-ui/src/settings-shell.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
@@ -54,8 +55,10 @@ const spec = (status: number) =>
           },
           { kind: "text", id: "tz", label: "Time zone", value: "UTC", form: { action: `/post/${status}/tz` } },
           { kind: "toggle", id: "keys", label: "Keyboard shortcuts", checked: true, form: { action: `/post/${status}/keys` } },
+          { kind: "toggle", id: "sounds", label: "Sounds", instant: true, checked: false },
         ],
       },
+      { id: "about", title: "About", rows: [{ kind: "note", id: "ver", html: "<p>Version 1</p>" }] },
     ],
   }) as unknown as Spec;
 
@@ -63,17 +66,18 @@ const PAGE = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${["tokens", "base", "dialog", "button", "dialog-nav", "settings-shell", "switch", "setting-row"].map((c) => `<link rel="stylesheet" href="/${c}.css">`).join("")}
-</head><body>
+<style id="squash"></style></head><body>
 <script type="module">
 import { mountSettingsShell, settingsShellProblems, SHELL_KINDS } from "/settings-shell.js";
 window.problems = () => settingsShellProblems(document.getElementById("dn-settings"), SHELL_KINDS).bad;
 const status = Number(new URL(location.href).searchParams.get("status") || 200);
-window.shell = mountSettingsShell({ kind: "settings", src: async () => (await fetch("/spec/" + status)).json() });
+window.shell = mountSettingsShell({ kind: "settings", src: async () => (await fetch("/spec/" + status)).json(), onChange: async () => { throw new Error("Not saved."); } });
+if (new URL(location.href).searchParams.get("squash")) document.getElementById("squash").textContent = ".dn-k-retry { min-height: 0 !important; }";
 window.shell.open("prefs");
 </script></body></html>`;
 
-async function openPage(browser: Browser, status: number): Promise<{ p: Page; posts: string[] }> {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: "reduce" });
+async function openPage(browser: Browser, status: number, width = 1280): Promise<{ p: Page; posts: string[] }> {
+  const ctx = await browser.newContext({ viewport: { width, height: 860 }, reducedMotion: "reduce" });
   const p = await ctx.newPage();
   const posts: string[] = [];
   await p.route(`${ORIGIN}/**`, async (r: Route) => {
@@ -142,6 +146,36 @@ for (const engine of ["chromium", "webkit"])
       expect(posts).toHaveLength(2);
       await p.context().close();
     });
+
+    it("at 390, Try again after a failed switch save is 44px tall", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 390);
+      await p.getByRole("switch", { name: "Sounds" }).click();
+      const again = p.locator('[data-entry="sounds"] [role="alert"]').getByRole("button", { name: "Try again" });
+      await again.waitFor({ timeout: 5_000 });
+      expect(Math.round((await again.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+      await p.context().close();
+    });
+
+    it("the contract measures Try again at 390, and fails a product rule that shrinks it", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 390);
+      const run = async (squash: boolean) =>
+        (
+          await settingsContract(p, {
+            widths: [390],
+            open: async (pg: Page) => {
+              await pg.goto(`${ORIGIN}/home?settings=prefs${squash ? "&squash=1" : ""}`);
+              await pg.locator('dialog[open] [data-entry="cm"] form').waitFor();
+            },
+          })
+        ).problems.filter((x: string) => squash ? x.includes("Try again") : true);
+      await expect(run(false)).resolves.toEqual([]);
+      const bad = await run(true);
+      expect(bad).toHaveLength(1);
+      expect(bad[0]).toMatch(/^pane "prefs" at 390px: Try again after a failed save is \d+px tall, under 44$/);
+      await p.context().close();
+    }, 120_000);
 
     it("the contract passes with the line, and fails a posting row without one", async () => {
       if (skip()) return;

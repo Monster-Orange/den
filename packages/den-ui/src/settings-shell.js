@@ -682,6 +682,10 @@ export function formDialog(spec, o = {}) {
   return { dialog: d, form: el, closed, close: () => h.close("cancel"), update: (fid, patch) => updateField(d, fid, patch) };
 }
 
+export function saveErrorHtml(lang, text) {
+  return `<p class="dn-k-err dn-k-err-save" role="alert" data-dn-save><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5v4M8 11.2v.1" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg><span>${esc(text)}</span>${btn(kitT(lang, "kit.verb.tryAgain"), { type: "button", cls: "dn-k-retry" })}</p>`;
+}
+
 export function mountSettingsShell(o) {
   return wireShell(o);
 }
@@ -730,12 +734,9 @@ function wireShell(o) {
       say("");
       if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"], .den-lrow')) el.checked = !el.checked;
       const lang = row.querySelector(".dn-k-state")?.dataset.lang || document.documentElement.lang || "en";
-      const p = document.createElement("p");
-      p.className = "dn-k-err dn-k-err-save";
-      p.setAttribute("role", "alert");
-      p.dataset.dnSave = "";
-      p.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.75" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5v4M8 11.2v.1" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg><span></span>${btn(kitT(lang, "kit.verb.tryAgain"), { type: "button", cls: "dn-k-retry" })}`;
-      p.querySelector("span").textContent = err?.message || kitT(lang, "kit.dn.failed");
+      const t = document.createElement("template");
+      t.innerHTML = saveErrorHtml(lang, err?.message || kitT(lang, "kit.dn.failed"));
+      const p = t.content.firstElementChild;
       p.querySelector(".dn-k-retry").addEventListener("click", () => {
         p.remove();
         again();

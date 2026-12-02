@@ -375,6 +375,7 @@ export declare function updateField(
 
 export type FormDialogAnswer = void | { errors?: Record<string, string> };
 
+export declare function saveErrorHtml(lang: string, text: string): string;
 export declare function formDialog(
   spec: { id?: string; title: string; subtitle?: string; lang?: string; form: Omit<ShellFormRow, "kind" | "id" | "action"> & { id?: string; action?: string } },
   o?: {
