@@ -203,3 +203,18 @@ describe("issue 1054: a held action's failure line", () => {
     expect(DIALOG_WORDS.ja.failed).not.toBe(DIALOG_WORDS.en.failed);
   });
 });
+
+describe("the frame's size option", () => {
+  const css = fs.readFileSync(path.join(__dirname, "../../../packages/den-ui/src/dialog.css"), "utf-8");
+  for (const [size, px] of [["sm", 440], ["md", 640]] as const)
+    it(`size "${size}" is ${px} px wide, capped by the window`, () => {
+      const html = dialogHtml({ kind: "panel", title: "T", size, body: "" });
+      const cls = /<dialog[^>]* class="([^"]*)"/.exec(html)![1]!.split(" ");
+      const rule = cls.map((c) => new RegExp(`\\.dk-panel\\.${c}\\s*\\{[^}]*width:\\s*min\\(${px}px, calc\\(100vw - 32px\\)\\)`)).some((re) => re.test(css));
+      expect(rule).toBe(true);
+    });
+  it('size "lg", or none, keeps today\'s 820 px', () => {
+    const html = dialogHtml({ kind: "panel", title: "T", size: "lg", body: "" });
+    expect(/<dialog[^>]* class="([^"]*)"/.exec(html)![1]).toBe("dk-dlg dk-panel");
+  });
+});
