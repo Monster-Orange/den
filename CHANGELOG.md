@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- The Approvals and pairing pop-ups use the UI kit's pop-up frame: the title and Close at the top, a body that scrolls, and Report, Later, Deny and Allow in the footer, Allow last. Close and Esc act as Later. Each is 640 px wide on a desktop.
 - The UI kit (den-ui 0.24.0): `dialog-nav`, the Account pop-up the same as Den Hub's. It has a side list of panes with group captions, a search box, one section per pane, and the pane in the URL (`?account=<pane>`). Esc, Close, a backdrop click and Back close it. On a phone you get the list first, then the pane. Panes can be drawn in the browser with `load(pane, body)`. `dialogNavHtml(spec)` draws it, `mountDialogNav(opts)` opens it from `#den-ident`, `a[data-dn-open]` or code, and `dialog-nav.css` styles it.
 
 ### Fixed

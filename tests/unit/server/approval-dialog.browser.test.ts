@@ -139,7 +139,7 @@ async function page(signIn: boolean): Promise<Page> {
       () => localStorage.getItem("den.approveKey")?.length === 43,
     );
   }
-  await p.goto(`${base()}/settings`);
+  await p.goto(`${base()}/`);
   return p;
 }
 
@@ -153,7 +153,7 @@ describe("the approval dialog (ON-3)", () => {
       "set up EVERYTHING",
     );
     await p.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });
-    expect(await p.textContent("#den-ap-h")).toBe(
+    expect(await p.textContent("#den-ap-dlg-h")).toBe(
       "Something on this machine (no agent identity) wants to:",
     );
     expect(await p.isVisible("#den-ap-who")).toBe(true);
@@ -175,8 +175,8 @@ describe("the approval dialog (ON-3)", () => {
       const r = d.getBoundingClientRect();
       return { w: Math.round(r.width), cls: d.className };
     });
-    expect(box.cls).toContain("pe-dlg");
-    expect(box.w).toBe(638);
+    expect(box.cls).toContain("dk-panel");
+    expect(box.w).toBe(640);
     await p.click("#den-ap-allow");
     await closed(p);
     expect(await stateOf(id)).toBe("done");
