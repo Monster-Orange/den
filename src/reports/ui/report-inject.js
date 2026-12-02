@@ -15,7 +15,7 @@ export const FOOTERS = [
   ".den-svp-foot",
   ".btns",
   ".dk-ft",
-  "[data-den-foot]",
+  "[data-dk-foot]",
 ];
 
 function popoverOpen(el) {
