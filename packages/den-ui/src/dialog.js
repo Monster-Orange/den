@@ -591,7 +591,7 @@ export function mountDialog(target, o = {}) {
       e.preventDefault();
       return;
     }
-    if (typeof o.onAction !== "function") return;
+    if (typeof o.onAction !== "function" || btn?.getAttribute("formmethod") === "dialog") return;
     const value = btn?.value ?? "";
     const p = o.onAction(value, d, btn);
     if (!p || typeof p.then !== "function") return;

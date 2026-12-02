@@ -66,7 +66,6 @@ const CASES = [
     body: '<label class="gal-f">Name<input name="name" required></label><label class="gal-f">Short name<input name="short" maxlength="12"></label>',
     actions: [{ label: "Create", value: "ok", kind: "primary" }, { label: "Cancel", value: "cancel" }],
   }, async (value, d) => {
-    if (value !== "ok") return;
     window.created = Object.fromEntries(new FormData(d.querySelector("form#gal-np")));
     d.close(value);
   })],

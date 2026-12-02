@@ -52,8 +52,8 @@
   font-size: var(--fs-xl);
   line-height: 1;
 }
-.bz-x:disabled {
-  visibility: hidden;
+.bz-hd {
+  min-height: var(--tap-min);
 }
 .bz-dlg > .bz-b {
   overflow: auto;
