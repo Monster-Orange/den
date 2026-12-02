@@ -35,6 +35,7 @@ const settingsSpec = {
   base: location.pathname,
   closeHref: location.pathname,
   current: "general",
+  link: { label: "Account", href: "#account", open: false },
   panes: [
     { id: "general", title: "General", rows: [
       { kind: "form", id: "g-one", label: "A form with one field", action: "#", submit: "Save name", rows: [{ kind: "text", id: "g-pname", label: "Project name", help: "Its buttons sit level with the field, at the end.", value: "default", maxLength: 60 }] },

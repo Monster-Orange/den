@@ -168,3 +168,6 @@ html.dn-lock, html.dn-lock body { overflow: hidden; }
   .dn-seg button { min-height: 36px; padding: 4px 12px; }
   .dn-crumb-s { max-width: 50%; }
 }
+.dn-ft-links { display: inline-flex; flex-wrap: wrap; align-items: center; font-size: var(--fs-s); }
+.dn-ft-links > a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-2); }
+@media (pointer: coarse), (max-width: 480px) { .dn-ft-links > a { min-height: var(--tap); } }
