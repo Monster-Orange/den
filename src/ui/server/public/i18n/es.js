@@ -3019,6 +3019,7 @@
     "pf.need.name": "Ponle un nombre.",
     "pf.need.role": "Elige un rol.",
     "pf.need.instr": "Escribe sus instrucciones.",
+    "pf.need.desc": "Di en una línea qué hace.",
     "pf.packs": "Cargar paquetes de skills",
     "pf.roleHelp": "Rellena Instrucciones, Categoría y Permiso. Puedes cambiarlos después.",
     "pf.roleAsk": "¿Reemplazar tus Instrucciones, Categoría y Permiso por los de {role}?",
