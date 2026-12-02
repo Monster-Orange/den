@@ -34,6 +34,13 @@ describe("den-ui list row", () => {
     expect(listRowHtml({ title: "T", as: "div", attrs: { "data-id": "7", onclick: "x" } as never })).toMatch(/^<div class="den-lrow" data-id="7"><div class="den-lrow-a"/);
     expect(listRowsHtml([{ title: "A" }, { title: "B" }], { label: "Related" })).toMatch(/^<ul class="den-lrows" aria-label="Related"><li /);
   });
+  it("with badgesInline, draws the badges on the title's line, after the name", () => {
+    const h = listRowHtml({ title: "be-dev", badges: ['<span class="b">built-in</span>'], kind: "persona", reason: "Writes code" });
+    const inline = listRowHtml({ title: "be-dev", badges: ['<span class="b">built-in</span>'], kind: "persona", reason: "Writes code", badgesInline: true });
+    expect(h).toMatch(/<span class="den-lrow-meta">persona<span class="b">built-in<\/span><\/span>/);
+    expect(inline).toMatch(/<span class="den-lrow-h"><span class="den-lrow-t">be-dev<\/span><span class="b">built-in<\/span><\/span><span class="den-lrow-meta">persona<\/span><span class="den-lrow-why">Writes code<\/span>/);
+  });
+
   it("is exported, typed and styled", () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(SRC, "../package.json"), "utf8"));
     expect(pkg.exports["./list-row"]).toBe("./src/list-row.js");
