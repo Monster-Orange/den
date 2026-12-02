@@ -1,5 +1,5 @@
 import { esc as kitEsc, kitT } from "./strings.js";
-import { focusBack, openerOf } from "./dialog.js";
+import { dialogWord, focusBack, openerOf } from "./dialog.js";
 
 const cfg = {
   lang: "en",
@@ -467,6 +467,29 @@ ${
   const linkBtn = (href, label, pri) =>
     `<a href="${esc(href)}" target="_blank" rel="noopener"${pri ? ' class="fb-pri"' : ""}>${esc(label)}</a>`;
 
+  function frameOf(h) {
+    const head = /^\s*<h2 tabindex="-1">([\s\S]*?)<\/h2>/.exec(h);
+    let rest = head ? h.slice(head[0].length) : h;
+    const at = rest.lastIndexOf('<div class="fb-btns">');
+    let acts = "";
+    if (at >= 0) {
+      const end = rest.indexOf("</div>", at);
+      acts = rest.slice(at + '<div class="fb-btns">'.length, end);
+      rest = rest.slice(0, at) + rest.slice(end + 6);
+    }
+    const t0 = document.createElement("template");
+    t0.innerHTML = acts;
+    const kids = [...t0.content.children];
+    const ordered = [...kids.filter((k) => !k.classList.contains("fb-pri")), ...kids.filter((k) => k.classList.contains("fb-pri"))];
+    const close = dialogWord("close");
+    return (
+      `<div class="fb-hd"><h2 tabindex="-1">${head ? head[1] : ""}</h2>` +
+      `<button type="button" class="fb-x" data-act="x" aria-label="${esc(close)}" title="${esc(close)}"><span aria-hidden="true">✕</span></button></div>` +
+      `<div class="fb-b">${rest}</div>` +
+      `<div class="fb-ft fb-btns">${ordered.map((k) => k.outerHTML).join("")}</div>`
+    );
+  }
+
   function render(focusSel) {
     let h = "";
     let role = "dialog";
@@ -588,7 +611,7 @@ ${st.link ? `<p class="fb-fine">${esc(t("kit.report.siAlt"))} ${linkBtn(st.link,
     dlg.setAttribute("role", role);
     dlg.setAttribute("aria-label", label);
     dlg.dataset.step = st.step;
-    dlg.innerHTML = `<div class="fb-b">${h}</div>`;
+    dlg.innerHTML = frameOf(h);
     sizeShotBoxes();
     paintShot();
     const focus =
@@ -953,6 +976,7 @@ ${st.link ? `<p class="fb-fine">${esc(t("kit.report.siAlt"))} ${linkBtn(st.link,
       go("review");
       return void preview();
     }
+    if (act === "x") return onEsc();
     if (act === "cancel") return dirty() ? go("keep") : close();
     if (act === "discard" || act === "done") {
       const then = st.then;

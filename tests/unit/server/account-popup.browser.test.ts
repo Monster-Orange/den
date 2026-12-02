@@ -200,6 +200,11 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
       const d = document.querySelector("dialog#dn-account");
       return !!d?.querySelector('section[data-pane]:not([hidden])') && !d.querySelector("[aria-busy], [data-dn-load], [data-dn-lazy]") && d.contains(document.activeElement);
     });
+    if (await p.isVisible("#den-pair-dlg[open] #den-pair-later")) {
+      await p.click("#den-pair-later");
+      await p.waitForFunction(() => !document.querySelector("#den-pair-dlg[open]"));
+      await p.waitForFunction(() => !!document.activeElement?.closest("dialog#dn-account"));
+    }
     await p.keyboard.press("Escape");
     await p.waitForFunction(
       () =>
