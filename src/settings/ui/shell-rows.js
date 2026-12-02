@@ -158,10 +158,12 @@ export function shellRowOf(r, ctx) {
   const ro = !r.write;
   if (t === "readonly" || (ro && t !== "custom"))
     return {
-      kind: "action",
-      ...base,
-      status: v == null || typeof v === "object" ? "" : String(v),
-      buttons: [],
+      kind: "text",
+      id: r.id,
+      label: r.label,
+      help: r.description,
+      value: v == null || typeof v === "object" ? "" : String(v),
+      readOnly: true,
     };
   if (t === "toggle")
     return {
@@ -169,7 +171,9 @@ export function shellRowOf(r, ctx) {
       ...base,
       instant: true,
       checked: !!v,
-      ...(c.notice?.(ctx) ? { help: `${r.description ?? ""} ${c.notice(ctx)}`.trim() } : {}),
+      ...(c.notice?.(ctx)
+        ? { help: `${r.description ?? ""} ${c.notice(ctx)}`.trim() }
+        : {}),
     };
   if (t === "text")
     return {
@@ -199,7 +203,10 @@ export function shellRowOf(r, ctx) {
       value: String(sel ? sel.value : (v ?? "")),
       style: t === "theme" || t === "seg" ? "seg" : t,
       ...(t === "theme"
-        ? { preview: notice(r, ctx) + swatchesHtml(ctx.shell.t("set.ui.swatches")) }
+        ? {
+            preview:
+              notice(r, ctx) + swatchesHtml(ctx.shell.t("set.ui.swatches")),
+          }
         : notice(r, ctx)
           ? { preview: notice(r, ctx) }
           : {}),
@@ -317,7 +324,11 @@ export function shellSaver(rowsFor, ctx) {
     if (t === "pins") {
       const list = (v || []).slice();
       if (verb === "remove") {
-        await write(r, list.filter((p) => p !== item), ctx);
+        await write(
+          r,
+          list.filter((p) => p !== item),
+          ctx,
+        );
         return true;
       }
       const i = list.indexOf(item);

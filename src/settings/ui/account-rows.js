@@ -47,6 +47,10 @@ export function withAccountPane(row) {
   return pane ? { ...row, account: pane } : row;
 }
 
+export function movedCategory(id) {
+  return BY_CATEGORY[id] ?? null;
+}
+
 export function accountPaneFor(target, rows = []) {
   if (!target) return null;
   if (!BY_CATEGORY[target] && rows.some((r) => r.category === target)) return null;

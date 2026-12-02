@@ -1,3 +1,19 @@
+import { criticalShell, isWriteKind, listAct } from "./write-kinds.js";
+import { watchShell } from "./watch-picks.js";
+import {
+  renderRuntimes,
+  runtimesAct,
+  runtimesShell,
+} from "./settings-ui-runtimes.js";
+import {
+  renderProjectActive,
+  renderProjectCliDefault,
+  renderProjectDelete,
+  shellProjectActive,
+  shellProjectCliDefault,
+  shellProjectDelete,
+  actProject,
+} from "./settings-ui-project-actions.js";
 import { themeNotice, themeOptions } from "/appearance.js";
 import {
   browserTimeZone,
@@ -6,6 +22,8 @@ import {
   upgradeTimes,
 } from "/kit/time.js";
 import { L, effective, graphRow, seg } from "./settings-common.js";
+import { editorAct, editorShell } from "./settings-kit-editor.js";
+import { orderAct, orderShell } from "./settings-kit-order.js";
 import {
   renderAppFeeds,
   renderHubProject,
@@ -15,6 +33,36 @@ import {
   renderProjectName,
   renderProjectOrder,
 } from "./settings-ui-projects.js";
+
+const listOf = (s) =>
+  String(s ?? "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+const classList = (order, map) => [
+  ...new Set([
+    ...listOf(order),
+    ...listOf(map)
+      .map((e) => e.slice(e.indexOf("=") + 1).trim())
+      .filter(Boolean),
+  ]),
+];
+export function projectClass(map, ws) {
+  if (!ws) return "";
+  for (const e of listOf(map)) {
+    const i = e.indexOf("=");
+    if (i > 0 && e.slice(0, i).trim() === ws) return e.slice(i + 1).trim();
+  }
+  return "";
+}
+export function withProjectClass(map, ws, cls) {
+  const rest = listOf(map).filter((e) => {
+    const i = e.indexOf("=");
+    return !(i > 0 && e.slice(0, i).trim() === ws);
+  });
+  const out = cls ? [`${ws}=${cls}`, ...rest] : rest;
+  return out.length ? out.join(",") : null;
+}
 
 export const PAGE_ROWS = [
   {
@@ -135,7 +183,7 @@ export const PAGE_ROWS = [
   },
   {
     id: "appearance.org-theme",
-    category: "appearance",
+    category: "distribution",
     label: "Org default theme",
     description: "The theme everyone gets until they pick one (brand.theme).",
     keywords: ["theme", "brand", "org default", "distribution"],
@@ -276,13 +324,15 @@ export const PAGE_ROWS = [
   },
   {
     id: "shell.projectOrder",
-    category: "navigation",
+    category: "projects",
     label: "Project order",
     description:
       "The order of projects in the header's picker and Manage projects. A to Z by the name shown unless you move them in Manage projects. Yours only: never shared and never sent to Hub.",
     keywords: ["project", "order", "sort", "reorder", "picker", "a to z"],
     scope: "user",
     control: { type: "custom", render: renderProjectOrder },
+    shell: orderShell,
+    act: orderAct,
     keys: ["shell.projectOrder"],
     read: (ctx) => ctx.data?.shell?.projectOrder ?? [],
     write: (v, ctx) =>
@@ -411,7 +461,7 @@ export const PAGE_ROWS = [
   {
     id: "workspace.colour",
     category: "workspace",
-    label: "Colour",
+    label: "Colour · only you see this",
     description:
       "The colour of this project's agents, tabs, To line and top bar chip. Automatic picks one, the same every time; yours only, never shared or sent to Hub.",
     keywords: ["colour", "color", "hue", "project"],
@@ -433,6 +483,8 @@ export const PAGE_ROWS = [
     keywords: ["workspace", "editor", "ide", "override"],
     scope: "workspace",
     control: { type: "workspace-editor" },
+    shell: editorShell,
+    act: editorAct,
     read: (ctx) => ctx.wsSettings?.editor ?? "",
     write: (v, ctx) => ctx.saveWorkspace({ editor: v || null }),
   },
@@ -497,8 +549,46 @@ export const PAGE_ROWS = [
   },
 
   {
-    id: "workspace.agents_max_per_project",
+    id: "workspace.active",
     category: "workspace",
+    label: "Active",
+    description:
+      "Whether this project's services may run. Deactivate stops them and keeps everything else.",
+    keywords: ["active", "activate", "deactivate", "project"],
+    scope: "workspace",
+    control: { type: "custom", render: renderProjectActive },
+    shell: (ctx, row) => shellProjectActive(ctx, row),
+    act: actProject,
+    read: () => null,
+  },
+  {
+    id: "workspace.cli_default",
+    category: "workspace",
+    label: "CLI default",
+    description: "The project the den command uses when you don't name one.",
+    keywords: ["cli", "default", "focus", "project"],
+    scope: "workspace",
+    control: { type: "custom", render: renderProjectCliDefault },
+    shell: (ctx, row) => shellProjectCliDefault(ctx, row),
+    act: actProject,
+    read: () => null,
+  },
+  {
+    id: "workspace.delete",
+    category: "workspace",
+    label: "Delete project",
+    description:
+      "Removes this project from Den. You choose whether its folder, repos and agents go too.",
+    keywords: ["delete", "remove", "project"],
+    scope: "workspace",
+    control: { type: "custom", render: renderProjectDelete },
+    shell: (ctx, row) => shellProjectDelete(ctx, row),
+    act: actProject,
+    read: () => null,
+  },
+  {
+    id: "workspace.agents_max_per_project",
+    category: "project-agents",
     label: "Agents per project: this project",
     description:
       "How many of this project's agents may run at once. Empty or 0 uses Agents per project. It can only be lower than that. A start past it is refused, and says which cap holds it.",
@@ -512,8 +602,66 @@ export const PAGE_ROWS = [
       }),
   },
   {
+    id: "workspace.gate_class",
+    category: "project-agents",
+    label: "Gate class",
+    description:
+      "Which gate class this project's heavy runs wait in. Default follows the Den-wide class rules in This Den. The class list and windows stay there.",
+    keywords: ["gate", "slot", "class", "priority", "project"],
+    scope: "workspace",
+    keys: ["gate_slots.class_map"],
+    control: {
+      type: "select",
+      options: (ctx) => [
+        {
+          value: "",
+          label:
+            ctx.shell?.tr?.(
+              "set.workspace.gate_class.default",
+              "Default (Den-wide rules)",
+            ) ?? "Default (Den-wide rules)",
+        },
+        ...classList(
+          ctx.data.gate_slots?.classOrder,
+          ctx.data.gate_slots?.classMap,
+        ).map((c) => ({
+          value: c,
+          label: c,
+        })),
+      ],
+    },
+    read: (ctx) => projectClass(ctx.data.gate_slots?.classMap, ctx.workspace),
+    write: (v, ctx) =>
+      ctx.post({
+        gate_slots: {
+          class_map: withProjectClass(
+            ctx.data.gate_slots?.classMap,
+            ctx.workspace,
+            v,
+          ),
+        },
+      }),
+  },
+  {
+    id: "workspace.runtimes",
+    category: "project-agents",
+    label: "Runtimes: this project",
+    description:
+      "The path each runtime uses in this project only, over the Den-wide path in This Den. Clear it to use the Den-wide path again.",
+    keywords: ["runtime", "claude", "codex", "path", "bin", "project"],
+    scope: "workspace",
+    control: {
+      type: "custom",
+      render: (h, c) => renderRuntimes(h, c, { ws: c.workspace || "" }),
+    },
+    shell: (ctx, row) => runtimesShell(ctx, row, { ws: ctx.workspace || "" }),
+    act: (action, ctx, el) =>
+      runtimesAct(action, ctx, el, { ws: ctx.workspace || "" }),
+    read: () => null,
+  },
+  {
     id: "workspace.agents_mode",
-    category: "workspace",
+    category: "project-agents",
     label: "Agents' mode: this project (overrides the Den-wide default)",
     description:
       "The mode this project's agents run in, over the Den-wide default. Which wins: an agent's own setting, then the project, then the Den-wide default, then its persona. Each agent below says its mode and where it comes from. A change reaches running agents after their turn, on its own.",
@@ -534,7 +682,7 @@ export const PAGE_ROWS = [
 
   {
     id: "workspace.approvals_policy",
-    category: "workspace",
+    category: "project-agents",
     label: "Agents' writes here",
     description:
       "What an agent in this project may do without your Allow, over Agent writes. A write that widens what an agent may do, touches secrets, deletes data or spends money always asks.",
@@ -552,26 +700,53 @@ export const PAGE_ROWS = [
   },
   {
     id: "workspace.approvals_watch",
-    category: "workspace",
+    category: "project-agents",
     label: "Watched here",
     description:
       "An agent's write on any of these asks you first, whatever its kind. Comma-separated: project:<name>, repo:<name>, service:<repo>/<name>, persona:<id>, agent:<id>, or a bare name.",
     keywords: ["watch", "watched", "favorite", "approval", "allow", "ask"],
     scope: "workspace",
     control: { type: "text" },
+    shell: async (ctx, row) =>
+      watchShell(
+        ctx,
+        row,
+        ctx.wsSettings?.approvals_watch,
+        ctx.data?.approvals_watch ?? [],
+      ),
+    act: (action, ctx, el, value) =>
+      listAct(action, ctx.wsSettings?.approvals_watch, value, (v) =>
+        ctx.saveWorkspace({ approvals_watch: v || null }),
+      ),
     read: (ctx) => (ctx.wsSettings?.approvals_watch ?? []).join(", "),
     write: (v, ctx) =>
       ctx.saveWorkspace({ approvals_watch: String(v ?? "").trim() || null }),
   },
   {
     id: "workspace.approvals_critical",
-    category: "workspace",
+    category: "project-agents",
     label: "Critical here",
     description:
       "Kinds of agent write that always ask you in this project. Comma-separated, for example repo_clone, service_try.",
     keywords: ["critical", "approval", "allow", "ask", "policy"],
     scope: "workspace",
     control: { type: "text" },
+    shell: (ctx, row) =>
+      criticalShell(
+        ctx,
+        row,
+        ctx.wsSettings?.approvals_critical,
+        ctx.data?.approvals_critical ?? [],
+      ),
+    act: (action, ctx, el, value) =>
+      listAct(
+        action,
+        ctx.wsSettings?.approvals_critical,
+        value,
+        (v) => ctx.saveWorkspace({ approvals_critical: v || null }),
+        isWriteKind,
+        ctx.data?.approvals_critical,
+      ),
     read: (ctx) => (ctx.wsSettings?.approvals_critical ?? []).join(", "),
     write: (v, ctx) =>
       ctx.saveWorkspace({
@@ -580,7 +755,7 @@ export const PAGE_ROWS = [
   },
   {
     id: "workspace.mcp_servers",
-    category: "workspace",
+    category: "project-agents",
     label: "Agents' extra MCP servers: this project",
     description:
       "HTTP MCP servers this project's agents get, besides Den's and Hub's, by name and address. A bearer is read from the install's secrets store at each call and is never shown. Change or remove one here. An agent asks with project_mcp_add, project_mcp_update or project_mcp_remove, and you Allow it.",
@@ -591,7 +766,7 @@ export const PAGE_ROWS = [
   },
   {
     id: "workspace.event_feeds",
-    category: "workspace",
+    category: "project-agents",
     label: "App event feeds: this project",
     description:
       "Events an app of this project sends on its own stream, for one agent. Den types the agent a short line when some are unread, when it is idle, never mid-turn; the agent reads them with app_feed_read. Each feed says whether it is connected and when its last event came. Add or remove one here; an agent asks with project_event_feed_add or project_event_feed_remove. A bearer is a secrets.refs name, never a value.",
@@ -603,7 +778,7 @@ export const PAGE_ROWS = [
 
   {
     id: "agents.approvals_policy",
-    category: "agents",
+    category: "defaults",
     label: "Agent writes",
     description:
       "What an agent may do without your Allow. Run and tell me: it runs, and your updates say so. A write that widens what an agent may do, touches secrets, deletes data or spends money always asks, as does one on something you watch or pinned.",
@@ -739,7 +914,7 @@ export const PAGE_ROWS = [
   },
   {
     id: "agents.approvals_watch",
-    category: "agents",
+    category: "defaults",
     label: "Watched",
     description:
       "An agent's write on any of these asks you first, whatever its kind; so does one on a repo or service you pinned. Comma-separated: project:<name>, repo:<name>, service:<repo>/<name>, persona:<id>, agent:<id>, or a bare name.",
@@ -747,13 +922,18 @@ export const PAGE_ROWS = [
     scope: "user",
     keys: ["approvals_watch"],
     control: { type: "text" },
+    shell: async (ctx, row) => watchShell(ctx, row, ctx.data.approvals_watch),
+    act: (action, ctx, el, value) =>
+      listAct(action, ctx.data.approvals_watch, value, (v) =>
+        ctx.post({ approvals_watch: v || null }),
+      ),
     read: (ctx) => (ctx.data.approvals_watch ?? []).join(", "),
     write: (v, ctx) =>
       ctx.post({ approvals_watch: String(v ?? "").trim() || null }),
   },
   {
     id: "agents.approvals_critical",
-    category: "agents",
+    category: "defaults",
     label: "Critical",
     description:
       "Kinds of agent write that always ask you, in every project. Comma-separated, for example repo_clone, service_try.",
@@ -761,6 +941,15 @@ export const PAGE_ROWS = [
     scope: "user",
     keys: ["approvals_critical"],
     control: { type: "text" },
+    shell: (ctx, row) => criticalShell(ctx, row, ctx.data.approvals_critical),
+    act: (action, ctx, el, value) =>
+      listAct(
+        action,
+        ctx.data.approvals_critical,
+        value,
+        (v) => ctx.post({ approvals_critical: v || null }),
+        isWriteKind,
+      ),
     read: (ctx) => (ctx.data.approvals_critical ?? []).join(", "),
     write: (v, ctx) =>
       ctx.post({ approvals_critical: String(v ?? "").trim() || null }),

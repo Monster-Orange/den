@@ -2,6 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      (function () {
+        var q = new URLSearchParams(location.search);
+        var h = decodeURIComponent(location.hash.replace(/^#/, ""));
+        var u = new URLSearchParams();
+        u.set("settings", q.get("settings") || h || "general");
+        var p = q.get("project") || q.get("ws");
+        if (p) u.set("project", p);
+        location.replace("/?" + u.toString());
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>
       // Mode before first paint: yours (the server fills it in below),
@@ -436,6 +447,33 @@
         transition:
           background 0.4s,
           outline-color 0.4s;
+      }
+      .set-ng,
+      .set-ctx-list {
+        display: grid;
+        gap: 2px;
+      }
+      .set-ctx {
+        padding-bottom: 8px;
+        margin-bottom: 8px;
+        border-bottom: 1px var(--edge-style, solid) var(--border);
+      }
+      .set-ctx-pick {
+        display: none;
+      }
+      .set-foot {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px var(--edge-style, solid) var(--border);
+      }
+      .set-foot a {
+        display: block;
+        padding: 6px 10px;
+        color: var(--muted);
+        text-decoration: none;
+      }
+      .set-foot a:hover {
+        color: var(--text);
       }
       .set-nav {
         position: sticky;
@@ -901,6 +939,30 @@
           display: flex;
           overflow-x: auto;
         }
+        .set-nav {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .set-ctx-list {
+          display: none;
+        }
+        .set-ctx-pick {
+          display: block;
+        }
+        .set-ctx-pick select {
+          width: 100%;
+        }
+        .set-ng {
+          overflow-x: auto;
+          display: flex;
+          flex: none;
+          align-items: center;
+          gap: 2px;
+        }
+        .set-ng .den-grph {
+          border-top: 0;
+          padding: 0 4px 0 8px;
+        }
       }
       @media (max-width: 720px) {
         html body.den-has-shell > #den-content {
@@ -973,7 +1035,10 @@
           ensureAppearance,
           setAppearance,
         } from "/appearance.js";
-        import { registerDenSettings } from "/settings/ui/settings-registry.js";
+        import {
+          registerDenSettings,
+          SETTING_LEVELS,
+        } from "/settings/ui/settings-registry.js";
         import { accountPaneFor } from "/settings/ui/account-rows.js";
         import { mountSettings } from "/settings-page.js";
         void Promise.all([
@@ -1005,6 +1070,7 @@
         openMoved();
         void mountSettings({
           shell: window.denShell,
+          levels: SETTING_LEVELS,
           appearance: { appearanceState, ensureAppearance, setAppearance },
         });
       </script>

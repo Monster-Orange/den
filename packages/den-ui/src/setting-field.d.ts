@@ -30,6 +30,7 @@ export interface SettingFieldOptions {
   error?: SettingFieldWords;
   /** This person can't change it. */
   readOnly?: boolean;
+  copy?: boolean;
   lang?: string;
 }
 

@@ -409,7 +409,27 @@
     "pc.gold": "Gold",
     "pc.brown": "Brown",
     "pc.slate": "Slate",
-    "set.workspace.colour": "Colour",
+    "set.workspace.colour": "Colour · only you see this",
+    "set.workspace.gate_class": "Gate class",
+    "set.workspace.gate_class.d":
+      "Which gate class this project's heavy runs wait in. Default follows the Den-wide class rules in This Den. The class list and windows stay there.",
+    "set.workspace.gate_class.default": "Default (Den-wide rules)",
+    "set.workspace.runtimes": "Runtimes: this project",
+    "set.workspace.runtimes.d":
+      "The path each runtime uses in this project only, over the Den-wide path in This Den. Clear it to use the Den-wide path again.",
+    "set.workspace.active": "Active",
+    "set.workspace.active.d":
+      "Whether this project's services may run. Deactivate stops them and keeps everything else.",
+    "set.workspace.cli_default": "CLI default",
+    "set.workspace.cli_default.d":
+      "The project the den command uses when you don't name one.",
+    "set.workspace.delete": "Delete project",
+    "set.workspace.delete.d":
+      "Removes this project from Den. You choose whether its folder, repos and agents go too.",
+    "set.ui.pa.on": "Active: its services may run",
+    "set.ui.pa.off": "Not active",
+    "set.ui.pa.isDefault": "This is the CLI's default project",
+    "set.ui.pa.keepDefault": "The default project can't be deleted",
     "set.workspace.colour.d":
       "The colour of this project's agents, tabs, To line and top bar chip. Automatic picks one, the same every time; yours only, never shared or sent to Hub.",
     "ws.manage": "Manage projects…",
@@ -691,7 +711,7 @@
     "pj.activateDefault": "activate + make CLI default",
     "pj.openGraph": "Open in Graph →",
     "pj.moreProject": "More for this project",
-    "pj.setup": "Project setup",
+    "pj.setup": "Project settings",
     "pj.renameDots": "Rename…",
     "pj.deleteDots": "Delete…",
     "pj.project": "Project",
@@ -823,6 +843,13 @@
     "set.ui.appKeyLabel": "Name (optional)",
     "set.ui.appKeyMake": "Make key",
     "set.ui.appKeyNoOrigin": "Add the web app to the list above first.",
+    "set.ui.hub.waiting": "Waiting for you to approve this install in Hub…",
+    "set.ui.hub.notConnectedLine": "Not connected. Type your Hub's address, then Connect.",
+    "set.ui.yourProjects": "Your projects",
+    "set.ui.rot.noOverride": "No override",
+    "set.ui.hub.docs": "Read about Hub",
+    "set.ui.hub.force": "Remove it here anyway",
+    "set.ui.hub.notDisconnected": "Not disconnected",
     "set.ui.appKeyNone": "No app keys yet.",
     "set.ui.appKeyUsed": "last used {when}",
     "set.ui.appKeyUnused": "never used",
@@ -1034,6 +1061,7 @@
     "set.ui.default": "Default",
     "set.ui.saved": "✓ Saved",
     "set.ui.saveFailed": "✗ Save failed",
+    "set.ui.rowFailed": "Couldn't load this setting. Close Settings and open it again to retry.",
     "set.ui.loadFailed": "Settings did not load.",
     "set.ui.reload": "Reload to try again.",
     "set.ui.matching": "{n} matching",
@@ -1066,12 +1094,29 @@
     "setc.graph": "Graph",
     "setc.graph.d":
       "How the graph is laid out, and how the Projects page shows its projects. The pages' own controls set these too.",
-    "setc.workspace": "Project setup",
-    "setc.workspace.d":
-      "Settings for one project. They follow the project you view in the top bar.",
+    "setc.workspace": "General",
+    "setc.workspace.d": "This project's own name, links and look.",
+    "setc.projects": "Projects",
+    "setc.projects.d": "Your projects: their order, and how each links to Hub.",
+    "setc.defaults": "Defaults",
+    "setc.defaults.d":
+      "What every project gets until it sets its own. A project's own setting wins.",
+    "setc.project-agents": "Agents",
+    "setc.project-agents.d":
+      "This project's agents: how many, their mode, which writes need your Allow, and extra tools.",
+    "set.ui.account": "Account",
+    "set.ui.defaultIs": "Default: {value}",
+    "set.ui.defaultNone": "Default: none",
+    "set.ui.ownNone": "No project sets its own",
+    "set.ui.ownOne": "1 project sets its own",
+    "set.ui.ownMany": "{n} projects set their own",
+    "set.ui.settingsFor": "Settings for",
+    "set.level.den": "This Den",
+    "set.level.projects": "All projects",
+    "set.level.project": "This project",
     "setc.agents": "Agents",
     "setc.agents.d":
-      "The runtimes agents run on, installed first. Paths you set are this machine's only: everywhere (config/local/user.yml) or for one project (config/local/workspaces.yml), which wins.",
+      "The runtimes agents run on, installed first. Paths you set are this machine's only: for everywhere, or for one project, which wins.",
     "setc.access": "Access",
     "setc.access.d":
       "Reach this Den from your other devices: sign in with GitHub as its owner, or pair a device with a one-time link. On localhost nothing asks.",
@@ -1172,7 +1217,9 @@
     "set.agents.helpers_shown.o.10": "10",
     "setc.hub": "Hub",
     "setc.hub.d":
-      "Den Hub is where your company's docs, mocks, comments and approvals live. Connect this install, and every agent can search and publish there, and gets the comments and decisions on its work. See docs/hub.md in Den's docs.",
+      "Den Hub is where your company's docs, mocks, comments and approvals live. Connect this install, and every agent can search and publish there, and gets the comments and decisions on its work.",
+    "setc.alerts-server": "Alert delivery",
+    "setc.alerts-server.d": "How this Den gets alerts to your open tabs and devices: how long it waits, how long a push is kept, and how many tabs get them. They apply to the whole Den.",
     "setc.notifications": "Notifications",
     "setc.notifications.d":
       "What shows in the bell and counts on its badge. These are your own choices. Off means no bell item and no badge. The activity trail still records it.",
@@ -2110,7 +2157,7 @@
     "hubgh.retry": "Check again",
     "set.distribution.hub_github": "Den Hub's GitHub access",
     "set.agents.hub_github": "Den Hub's GitHub access",
-    "hubla.noProjects": "No projects here yet.",
+    "hubla.noProjects": "None: every project has its Hub project.",
     "hubla.linked.one": "Linked {n} project.",
     "hubla.linked": "Linked {n} projects.",
     "hubla.failed": "{n} couldn't be linked: {names}. Try again.",
@@ -2808,7 +2855,7 @@
       "How long wrong codes are counted for. Once it passes, approving can be tried again. __DEN_CLI__ config web.approve_window_seconds=30",
     "set.access.agent_view": "Agents may view pages, read-only",
     "set.access.agent_view.d":
-      "On, an agent running here may open these pages read-only, as itself, to look or take a screenshot (page_view). It changes nothing, and each page it opens is logged with its name. Off, the agent is told views are off. __DEN_CLI__ config web.agent_view=true",
+      "On, an agent running here may open these pages read-only, as itself, to look or take a screenshot. It changes nothing, and each page it opens is logged with its name. Off, the agent is told views are off.",
     "set.access.agent_view_minutes": "An agent's view lasts, in minutes",
     "set.access.agent_view_minutes.d":
       "How long an agent's read-only view of these pages lasts, then it ends. __DEN_CLI__ config web.agent_view_minutes=10",
@@ -3722,6 +3769,73 @@
     "ap.mcp.removeWarn":
       "Agents in {project} lose the tools of {name} at their next start or resume.",
     "ap.mcp.urlChange": "MCP {name}: {from} → {to}",
+    "crit.off": "Off: agents follow the Agent writes setting above.",
+    "crit.dflt": "{n} are on for all projects.",
+    "crit.dfltOne": "1 is on for all projects.",
+    "crit.dfltNone": "None are on for all projects.",
+    "crit.fromAll": "On for all projects",
+    "crit.setHere": "Set here",
+    "crit.w.alsoAll": "Also watched in every project: {names}.",
+    "crit.w.tag.project": "Project",
+    "crit.w.tag.repo": "Repo",
+    "crit.w.tag.service": "Service",
+    "crit.w.tag.persona": "Persona",
+    "crit.w.tag.agent": "Agent",
+    "crit.w.add": "Add",
+    "crit.w.none": "None yet",
+    "crit.w.projects": "Projects",
+    "crit.w.repos": "Repos",
+    "crit.w.services": "Services",
+    "crit.w.personas": "Personas",
+    "crit.w.agents": "Agents",
+    "crit.g.projects": "Projects and repos",
+    "crit.g.agents": "Agents and personas",
+    "crit.g.den": "Den itself",
+    "crit.g.tests": "Test runs and test boxes",
+    "crit.g.keys": "Keys for apps",
+    "crit.k.workspace_create": "Create a project",
+    "crit.k.repo_add": "Add a repo to a project",
+    "crit.k.repo_clone": "Clone a repo",
+    "crit.k.project_mode": "Change a project's agent mode",
+    "crit.k.project_agent_cap": "Change how many agents a project runs",
+    "crit.k.project_mcp_add": "Add an MCP server to a project",
+    "crit.k.project_mcp_update": "Change a project's MCP server",
+    "crit.k.project_mcp_remove": "Remove a project's MCP server",
+    "crit.k.project_event_feed_add": "Add an app event feed",
+    "crit.k.project_event_feed_remove": "Remove an app event feed",
+    "crit.k.hub_project_create": "Create a project in Hub",
+    "crit.k.hub_link": "Link a project to Hub",
+    "crit.k.service_try": "Try a service",
+    "crit.k.verify_run": "Run checks against an environment",
+    "crit.k.pr_close": "Close a pull request",
+    "crit.k.agent_create": "Start a new agent",
+    "crit.k.agent_mode": "Change an agent's mode",
+    "crit.k.agent_folder": "Change an agent's folder",
+    "crit.k.agent_sandbox_set": "Change an agent's sandbox",
+    "crit.k.agent_import": "Bring in an agent from elsewhere",
+    "crit.k.persona_create": "Create a persona",
+    "crit.k.persona_update": "Change a persona",
+    "crit.k.setting_change": "Change a Den setting",
+    "crit.k.approval_policy": "Change what needs your Allow",
+    "crit.k.den_update": "Update Den",
+    "crit.k.den_restart": "Restart Den",
+    "crit.k.host_restart": "Restart the terminal host",
+    "crit.k.den_pin_commit": "Pin Den to a version",
+    "crit.k.den_sandbox_on": "Turn on Den's sandbox",
+    "crit.k.den_env_hold_on": "Hold back what agents get from the environment",
+    "crit.k.den_env_allow_keep": "Let agents keep named variables",
+    "crit.k.web_url_set": "Change Den's web address",
+    "crit.k.state_folder_own": "Take over Den's state folder",
+    "crit.k.hub_connect": "Connect Den to Hub",
+    "crit.k.report": "Send a report",
+    "crit.k.gate_settings_set": "Change how test runs take turns",
+    "crit.k.gate_box_set": "Add or change a test box",
+    "crit.k.gate_box_remove": "Remove a test box",
+    "crit.k.gate_runner_token_create": "Make a key for a test runner",
+    "crit.k.gate_runner_entry_set": "Change a test runner's entry",
+    "crit.k.test_person_setup": "Set up a test install's test person",
+    "crit.k.embed_key_create": "Make a key for an app",
+    "crit.k.embed_key_revoke": "Revoke an app's key",
     "pmode.none": "Use Den-wide",
     "pmode.following": "Following Den-wide: {m}",
     "pmode.setHere": "Set for this project: {m} (Den-wide is {dw})",
@@ -5558,6 +5672,7 @@
       label: c.label || c.id,
       order: orderOf("settings category", c),
       description: c.description || "",
+      level: typeof c.level === "string" ? c.level : null,
       from: c.from || null,
     });
     settingsChanged();
@@ -5597,6 +5712,8 @@
       from: r.from || null,
       helpInControl: r.helpInControl === true,
       account: typeof r.account === "string" ? r.account : null,
+      shell: typeof r.shell === "function" ? r.shell : null,
+      act: typeof r.act === "function" ? r.act : null,
     });
     settingCommand(r);
     checkOrphansSoon();
@@ -5633,10 +5750,7 @@
     var pane = typeof r.account === "string" ? r.account : null;
     var href = pane
       ? "/?account=" + encodeURIComponent(pane)
-      : "/settings?q=" +
-        encodeURIComponent(r.label) +
-        "#" +
-        encodeURIComponent(cat);
+      : "/?settings=" + encodeURIComponent(cat);
     registerCommand({
       id: "setting:" + r.id,
       label:
@@ -5652,7 +5766,9 @@
       href: href,
       run: function () {
         var open = window.denShell && window.denShell.openAccount;
+        var openS = window.denShell && window.denShell.openSettings;
         if (pane && typeof open === "function") open(pane);
+        else if (!pane && typeof openS === "function") openS(cat);
         else location.assign(href);
       },
       from: r.from || null,
@@ -6518,7 +6634,7 @@
     id: "settings",
     label: "n.settings",
     icon: "settings",
-    href: "/settings",
+    href: "?settings=general",
   };
 
   var slotStart =
@@ -10010,8 +10126,97 @@
       return accountModel();
     },
     openAccount: openAccount,
+    openSettings: openSettings,
   };
 
+  document.addEventListener(
+    "click",
+    function (e) {
+      var a =
+        e.target &&
+        e.target.closest &&
+        e.target.closest(".dn a[data-acct-open], .dn a[data-settings-open]");
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey)
+        return;
+      var to = a.hasAttribute("data-acct-open") ? "account" : "settings";
+      var from = to === "account" ? "settings" : "account";
+      if (!a.closest(".dn").querySelector || !document.querySelector("dialog#dn-" + from + "[open]"))
+        return;
+      e.preventDefault();
+      e.stopPropagation();
+      var href = a.getAttribute("href") || "";
+      var at = href.indexOf("?") >= 0 ? href.slice(href.indexOf("?")) : "";
+      var u = new URL(location.href);
+      u.searchParams.delete(from);
+      if (from === "settings") u.searchParams.delete("project");
+      u.searchParams.set(to, new URLSearchParams(at).get(to) || (to === "account" ? "profile" : "general"));
+      u.hash = "";
+      location.assign(u.pathname + u.search);
+    },
+    true,
+  );
+  var settingsMod = null;
+  function openSettings(pane, opener) {
+    settingsMod =
+      settingsMod ||
+      import("/settings/ui/settings-popup.js").catch(function (err) {
+        settingsMod = null;
+        throw err;
+      });
+    return settingsMod.then(function (m) {
+      return m.openSettings(pane || null, opener || null);
+    });
+  }
+  document.addEventListener(
+    "click",
+    function (e) {
+      if (settingsMod) return;
+      var a =
+        e.target &&
+        e.target.closest &&
+        e.target.closest('a[data-nav="settings"], a[data-settings-open]');
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey)
+        return;
+      if (a.closest(".dn")) return;
+      e.preventDefault();
+      var href = a.getAttribute("href") || "";
+      var at = href.indexOf("?") >= 0 ? href.slice(href.indexOf("?")) : "";
+      openSettings(new URLSearchParams(at).get("settings") || "general", a);
+    },
+    true,
+  );
+  (function () {
+    var q = new URLSearchParams(location.search);
+    if (!q.has("settings") || q.has("account")) return;
+    var want = q.get("settings");
+    Promise.all([
+      import("/settings/ui/account-rows.js"),
+      import("/settings/ui/settings-registry.js"),
+    ])
+      .then(function (mods) {
+        var m = mods[0];
+        var api = window.denShell;
+        if (api) mods[1].registerDenSettings(api);
+        var cats = (api && api.settingsCategories && api.settingsCategories()) || [];
+        var isCat = cats.some(function (c) {
+          return c.id === want;
+        });
+        var pane =
+          m.movedCategory(want) ||
+          (isCat
+            ? null
+            : m.accountPaneFor(want, (api && api.settings && api.settings()) || []));
+        if (!pane) return openSettings(want);
+        var u = new URL(location.href);
+        u.searchParams.delete("settings");
+        u.searchParams.set("account", pane);
+        history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+        return openAccount(pane);
+      })
+      .catch(function () {
+        openSettings(want);
+      });
+  })();
   var accountMod = null;
   function openAccount(pane, opener) {
     accountMod =

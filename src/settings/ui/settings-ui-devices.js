@@ -2,13 +2,7 @@ import { playAlertSound } from "/alert-sounds.js";
 import { pushOff, pushOn, pushSubscription, pushSupported } from "/alerts.js";
 import { formatTime, formatTitle } from "/kit/time.js";
 import { qrSvg } from "/page-kit/ui/qr.js";
-import {
-  HUB_BELL_KINDS,
-  L,
-  escHtml,
-  seg,
-  shortTime,
-} from "./settings-common.js";
+import { L, escHtml, seg, shortTime } from "./settings-common.js";
 
 export function bellRows() {
   const BELL_ROWS = [
@@ -43,7 +37,7 @@ export function bellRows() {
   return [
     ...BELL_ROWS.map(([k, label, description]) => ({
       id: `notifications.${k}`,
-      category: HUB_BELL_KINDS.has(k) ? "hub" : "notifications",
+      category: "notifications",
       label,
       description,
       keywords: ["notifications", "bell", "badge", "kinds", k],
@@ -251,7 +245,7 @@ function alertRows() {
     })),
     {
       id: "notifications.push_timeout",
-      category: "notifications",
+      category: "alerts-server",
       label: "Push wait",
       description:
         "How long __DEN_TITLE__ waits for a push service to take one alert for a device. After this, that alert is left; the next one tries again. __DEN_CLI__ config alerts.push_timeout_seconds=30",
@@ -264,7 +258,7 @@ function alertRows() {
     },
     {
       id: "notifications.push_ttl",
-      category: "notifications",
+      category: "alerts-server",
       label: "Push kept for",
       description:
         "How long a push service keeps an alert for a device that is off or offline, in seconds. 86400 is a day; 0 drops it unless the device is on now. __DEN_CLI__ config alerts.push_ttl_seconds=86400",
@@ -277,7 +271,7 @@ function alertRows() {
     },
     {
       id: "notifications.tab_first",
-      category: "notifications",
+      category: "alerts-server",
       label: "Open tab first",
       description:
         "When a __DEN_TITLE__ tab is open and in front on a device that also gets push, the tab shows the alert and the push to that device is skipped. If the tab hasn't shown it within this many seconds, the push goes. __DEN_CLI__ config alerts.tab_first_seconds=3",
@@ -290,7 +284,7 @@ function alertRows() {
     },
     {
       id: "notifications.max_streams",
-      category: "notifications",
+      category: "alerts-server",
       label: "Open tabs that get alerts",
       description:
         "How many open __DEN_TITLE__ tabs of yours get alerts at once. Past this, the oldest stops getting them until it is reloaded. __DEN_CLI__ config alerts.max_streams=20",
@@ -767,6 +761,67 @@ export function deviceLine(d, now = Date.now()) {
   };
 }
 
+const W = {
+  ownerIs: () => L("set.ui.ownerIs", "Owner:"),
+  unlink: () => L("set.ui.unlink", "Unlink"),
+  noOwner: () => L("set.ui.noOwner", "This Den has no owner identity yet."),
+  noClient: (key) =>
+    L(
+      "set.ui.noClient",
+      "Linking needs a GitHub App client id, and none is configured: set {key} in config/local/user.yml, then restart the server.", // words-ok: moved word for word into the catalog (0.4.45)
+      { key },
+    ),
+  ownerSignedIn: () =>
+    L("set.ui.ownerSignedIn", "The owner can only be shown signed in."),
+  noDevices: () =>
+    L(
+      "set.ui.noDevices",
+      "No linked devices. A browser that signs in with GitHub, is approved with a code, or opens a one-time link appears here.",
+    ),
+  devicesSignedIn: () =>
+    L("set.ui.devicesSignedIn", "The devices can only be listed signed in."),
+  waitingSignedIn: () =>
+    L(
+      "set.ui.waitingSignedIn",
+      "Waiting devices can only be listed signed in, or on this machine.",
+    ),
+  noPairHost: (cmd) =>
+    L(
+      "set.ui.noPairHost",
+      "No edge hostname routes to __DEN_TITLE__, so there is no address another device could open. Add one to the config's edge block (edge.aliases for a VPN name), then use the button below: it starts the edge, or applies the change to the one running. {cmd}",
+      { cmd },
+    ),
+  pairSignedIn: () => L("set.ui.pairSignedIn", "Pairing works only signed in."),
+  edgeStart: () => L("set.ui.edgeStart", "Start the edge"),
+  edgeApply: () => L("set.ui.edgeApply", "Apply"),
+};
+
+const signInButton = (ctx) => ({
+  label: ctx.shell.t("shell.signin.btn"),
+  href:
+    "/signin?next=" +
+    encodeURIComponent(location.pathname + location.search + location.hash),
+});
+
+const statusRow = (row, status, buttons = []) => ({
+  kind: "action",
+  id: row.id,
+  label: row.label,
+  help: row.description,
+  ...(status ? { status } : {}),
+  buttons,
+});
+
+async function getJson(path, needOk) {
+  try {
+    const r = await fetch(path, { cache: "no-store" });
+    if (needOk && !r.ok) return null;
+    return await r.json();
+  } catch {
+    return null;
+  }
+}
+
 const ROW_STYLE =
   "display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;padding:6px 0;border-top:1px solid var(--border)";
 const CODE_STYLE =
@@ -779,27 +834,21 @@ export function drawOwner(host, ctx) {
     clearTimeout(timer);
     if (o.owner) {
       host.innerHTML =
-        `<output class="set-ro" id="set-owner">${escHtml(L("set.ui.ownerIs", "Owner:"))} <b>@${escHtml(o.owner.login)}</b> <span class="set-note">(${escHtml(o.owner.id)})</span></output> ` +
-        `<button type="button" class="den-btn" id="set-owner-unlink">${escHtml(L("set.ui.unlink", "Unlink"))}</button>`;
+        `<output class="set-ro" id="set-owner">${escHtml(W.ownerIs())} <b>@${escHtml(o.owner.login)}</b> <span class="set-note">(${escHtml(o.owner.id)})</span></output> ` +
+        `<button type="button" class="den-btn" id="set-owner-unlink">${escHtml(W.unlink())}</button>`;
       const unlink = host.querySelector("#set-owner-unlink");
       unlink.addEventListener("click", () => {
-        const release = window.denShell?.holdDots?.(unlink) ?? (async () => {});
-        api("POST", "/api/web/owner/unlink", {})
+        ownerUnlink(ctx, unlink)
           .then(load)
-          .catch((e) => fail(e.message))
-          .finally(release);
+          .catch((e) => fail(e.message));
       });
       return;
     }
     host.innerHTML =
-      `<output class="set-ro" id="set-owner">${escHtml(L("set.ui.noOwner", "This Den has no owner identity yet."))}</output> ` +
+      `<output class="set-ro" id="set-owner">${escHtml(W.noOwner())}</output> ` +
       (o.clientId
         ? `<button type="button" class="den-btn primary" id="set-owner-link">${escHtml(L("set.ui.linkGithub", "Link your GitHub account"))}</button>`
-        : `<span class="set-note" id="set-owner-noclient" style="flex-basis:100%">${L(
-            "set.ui.noClient",
-            "Linking needs a GitHub App client id, and none is configured: set {key} in config/local/user.yml, then restart the server.", // words-ok: moved word for word into the catalog (0.4.45)
-            { key: "<code>web.github_client_id</code>" },
-          )}</span>`) +
+        : `<span class="set-note" id="set-owner-noclient" style="flex-basis:100%">${W.noClient("<code>web.github_client_id</code>")}</span>`) +
       '<div id="set-owner-flow" style="flex-basis:100%" aria-live="polite"></div>';
     host.querySelector("#set-owner-link")?.addEventListener("click", startLink);
   };
@@ -829,15 +878,7 @@ export function drawOwner(host, ctx) {
       );
   function startLink() {
     const b = host.querySelector("#set-owner-link");
-    const release = window.denShell?.holdDots?.(b) ?? (async () => {});
-    api("POST", "/api/web/owner/link", {})
-      .then(
-        (f) => Promise.resolve(release()).then(() => f),
-        (e) =>
-          Promise.resolve(release()).then(() => {
-            throw e;
-          }),
-      )
+    startOwnerLink(api, b)
       .then((f) => {
         if (b) b.disabled = true;
         const box = host.querySelector("#set-owner-flow");
@@ -862,11 +903,109 @@ export function drawOwner(host, ctx) {
       .then((r) => r.json())
       .then(draw)
       .catch(() => {
-        host.innerHTML = `<output class="set-ro">${escHtml(L("set.ui.ownerSignedIn", "The owner can only be shown signed in."))}</output>`;
+        host.innerHTML = `<output class="set-ro">${escHtml(W.ownerSignedIn())}</output>`;
       });
   }
   load();
 }
+
+const holdOf = (button) =>
+  globalThis.window?.denShell?.holdDots?.(button) ?? (async () => {});
+
+const ownerUnlink = (ctx, button) => {
+  const release = holdOf(button);
+  return ctx.shell.api("POST", "/api/web/owner/unlink", {}).finally(release);
+};
+
+drawOwner.shell = async (ctx, row) => {
+  const o = await getJson("/api/web/owner");
+  if (!o) return statusRow(row, W.ownerSignedIn());
+  if (o.owner)
+    return statusRow(row, `${W.ownerIs()} @${o.owner.login} (${o.owner.id})`, [
+      { label: W.unlink(), action: `${row.id}|unlink` },
+    ]);
+  if (o.clientId) return ownerLinkRow(row, ctx);
+  return statusRow(row, `${W.noOwner()} ${W.noClient("web.github_client_id")}`);
+};
+
+let ownerFlow = null;
+
+const startOwnerLink = (api, button) => {
+  const release = holdOf(button);
+  return api("POST", "/api/web/owner/link", {}).finally(release);
+};
+
+function ownerLinkRow(row, ctx) {
+  if (ownerFlow?.code)
+    return statusRow(
+      row,
+      `${L(
+        "set.ui.enterCode",
+        "Enter this code at {link} and approve the app. It asks for no permissions.",
+        { link: ownerFlow.url.replace(/^https:\/\//, "") },
+      )} ${ownerFlow.code}`,
+      [
+        {
+          label: L("set.ui.openGithub", "Open GitHub"),
+          href: ownerFlow.url,
+          attrs: { target: "_blank", rel: "noopener noreferrer" },
+        },
+      ],
+    );
+  return statusRow(
+    row,
+    ownerFlow?.failed
+      ? `${W.noOwner()} ${L("set.ui.linkFailed", "Linking failed. Try again.")}`
+      : W.noOwner(),
+    [
+      {
+        label: ctx.shell.t("set.ui.linkGithub"),
+        action: `${row.id}|link`,
+        primary: true,
+      },
+    ],
+  );
+}
+
+function ownerRedraw() {
+  globalThis.document?.querySelector?.("dialog.dn[open]")?.dispatchEvent(
+    new CustomEvent("dn:action", {
+      bubbles: true,
+      detail: { action: "access.owner|refresh" },
+    }),
+  );
+}
+
+function ownerPoll(id) {
+  setTimeout(async () => {
+    const b = await getJson(`/api/web/owner/link/${encodeURIComponent(id)}`);
+    if (b?.state === "pending") return ownerPoll(id);
+    ownerFlow = b?.state === "ok" ? null : { failed: true };
+    ownerRedraw();
+  }, 1500);
+}
+
+async function ownerLink(ctx, button) {
+  try {
+    const f = await startOwnerLink((m, p, b) => ctx.shell.api(m, p, b), button);
+    ownerFlow = {
+      code: f.userCode,
+      url: f.verificationUri || "https://github.com/login/device",
+    };
+    if (f.id) ownerPoll(f.id);
+  } catch {
+    ownerFlow = { failed: true };
+  }
+  return true;
+}
+
+drawOwner.act = async (action, ctx, button) => {
+  if (action === "access.owner|refresh") return true;
+  if (action === "access.owner|link") return ownerLink(ctx, button);
+  if (action !== "access.owner|unlink") return false;
+  await ownerUnlink(ctx, button);
+  return true;
+};
 
 export function drawDevices(host, ctx) {
   const load = () =>
@@ -877,7 +1016,7 @@ export function drawDevices(host, ctx) {
       .then((b) => {
         const list = b.sessions || [];
         if (!list.length) {
-          host.innerHTML = `<output class="set-ro" id="set-devices">${escHtml(L("set.ui.noDevices", "No linked devices. A browser that signs in with GitHub, is approved with a code, or opens a one-time link appears here."))}</output>`;
+          host.innerHTML = `<output class="set-ro" id="set-devices">${escHtml(W.noDevices())}</output>`;
           return;
         }
         const now = Date.now();
@@ -952,10 +1091,106 @@ export function drawDevices(host, ctx) {
         );
       })
       .catch(() => {
-        host.innerHTML = `<output class="set-ro">${escHtml(L("set.ui.devicesSignedIn", "The devices can only be listed signed in."))}</output>`;
+        host.innerHTML = `<output class="set-ro">${escHtml(W.devicesSignedIn())}</output>`;
       });
   load();
 }
+
+drawDevices.shell = async (ctx, row) => {
+  const b = await getJson("/api/web/sessions", true);
+  if (!b) return statusRow(row, W.devicesSignedIn(), [signInButton(ctx)]);
+  const list = b.sessions || [];
+  if (!list.length) return statusRow(row, W.noDevices());
+  const now = Date.now();
+  const signOut = L("set.ui.signOutAll", "Sign out everywhere");
+  return [
+    {
+      kind: "list",
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      rows: list.map((d) => {
+        const l = deviceLine(d, now);
+        return {
+          title: l.title,
+          as: "div",
+          ...(l.current
+            ? {
+                badges: [escHtml(L("set.ui.thisDevice", "This device"))],
+              }
+            : {}),
+          reason: escHtml(l.detail),
+          attrs: { "data-id": d.id },
+          actions: [
+            {
+              label: L("set.ui.revoke", "Revoke"),
+              action: `${row.id}|revoke|${d.id}`,
+            },
+          ],
+        };
+      }),
+    },
+    {
+      kind: "form",
+      id: `${row.id}|signout`,
+      action: "",
+      attrs: { "data-den-act": row.id },
+      label: signOut,
+      help: L(
+        "set.ui.signOutAllB",
+        "This signs out every browser and phone, including this one. Each signs in again the usual way.",
+      ),
+      rows: [
+        {
+          kind: "toggle",
+          id: `${row.id}|rotate`,
+          name: "rotate",
+          label: L(
+            "set.ui.signOutRotate",
+            "Also replace the sign-in secret. Running agents stop until they are restarted.",
+          ),
+          checked: false,
+        },
+      ],
+      submit: signOut,
+      danger: true,
+    },
+  ];
+};
+
+const fieldOf = (f, name) => f?.elements?.namedItem?.(name) ?? null;
+const formOf = (el) => el?.closest?.("form") ?? null;
+const submitOf = (f, el) => f?.querySelector?.('button[type="submit"]') ?? el;
+const splitAct = (action) => {
+  const [, verb, ...rest] = String(action ?? "").split("|");
+  return { verb, item: rest.join("|") };
+};
+
+drawDevices.act = async (action, ctx, el) => {
+  const { verb, item } = splitAct(action);
+  if (verb === "revoke" && item) {
+    await ctx.shell.busyAction(
+      "save",
+      (headers) =>
+        ctx.shell.api("POST", "/api/web/logout", { id: item }, { headers }),
+      { button: el },
+    );
+    return true;
+  }
+  if (verb !== "submit") return false;
+  const f = formOf(el);
+  const rotate = !!fieldOf(f, "rotate")?.checked;
+  const r = await ctx.shell.busyAction(
+    "sign-out-all",
+    (headers) =>
+      ctx.shell.api("POST", "/api/web/logout", rotate ? { rotate: true } : {}, {
+        headers,
+      }),
+    { button: submitOf(f, el) },
+  );
+  if (r !== undefined) globalThis.location?.reload?.();
+  return false;
+};
 
 function clockOf(iso) {
   return formatTime(iso, { style: "time" });
@@ -1139,11 +1374,100 @@ export function drawWaiting(host, ctx) {
       })
       .catch(() => {
         shown = "";
-        host.innerHTML = `<output class="set-ro">${escHtml(L("set.ui.waitingSignedIn", "Waiting devices can only be listed signed in, or on this machine."))}</output>`;
+        host.innerHTML = `<output class="set-ro">${escHtml(W.waitingSignedIn())}</output>`;
       });
   };
   load();
 }
+
+drawWaiting.shell = async (ctx, row) => {
+  const b = await getJson("/api/web/waiting", true);
+  if (!b) return statusRow(row, W.waitingSignedIn(), [signInButton(ctx)]);
+  const now = Date.now();
+  const list = (b.waiting || []).filter(
+    (w) =>
+      w &&
+      typeof w.ref === "string" &&
+      !(w.expiresAt && Date.parse(w.expiresAt) <= now),
+  );
+  if (!list.length)
+    return statusRow(
+      row,
+      L(
+        "set.ui.noWaiting",
+        "No computers are waiting. A signed-out page on another computer shows a code; it appears here to approve.",
+      ),
+    );
+  const lines = list.map((w) => [w, waitingLine(w, now)]);
+  return [
+    {
+      kind: "list",
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      rows: lines.map(([w, l]) => ({
+        title: l.title,
+        as: "div",
+        reason: escHtml(l.detail),
+        attrs: { "data-ref": w.ref },
+        actions: [
+          {
+            label: L("set.ui.deny", "Deny"),
+            action: `${row.id}|deny|${w.ref}`,
+          },
+        ],
+      })),
+    },
+    ...lines.map(([w, l], i) => ({
+      kind: "form",
+      id: `${row.id}|approve|${i}`,
+      action: "",
+      attrs: { "data-den-act": row.id },
+      hidden: { ref: w.ref },
+      label: l.title,
+      rows: [
+        {
+          kind: "text",
+          id: `${row.id}|code|${i}`,
+          name: "code",
+          label: L("set.ui.codeLabel", "Code on its screen"),
+          placeholder: "K7Q-42M",
+          maxLength: 12,
+          mono: true,
+          required: true,
+          autofocus: i === 0,
+        },
+      ],
+      submit: L("set.ui.approve", "Approve"),
+    })),
+  ];
+};
+
+drawWaiting.act = async (action, ctx, el) => {
+  const { verb, item } = splitAct(action);
+  const f = verb === "submit" ? formOf(el) : null;
+  const ref = verb === "deny" ? item : String(fieldOf(f, "ref")?.value ?? "");
+  if (!ref || (verb !== "deny" && verb !== "submit")) return false;
+  const code = typedPairCode(fieldOf(f, "code")?.value);
+  if (verb === "submit" && !pairCodeReady(code))
+    throw new Error(approveRefusal({ code: "malformed" }));
+  try {
+    await ctx.shell.busyAction(
+      verb === "deny" ? "decide-deny" : "decide-allow",
+      (headers) =>
+        ctx.shell.api(
+          "POST",
+          verb === "deny" ? "/api/web/deny" : "/api/web/approve",
+          verb === "deny" ? { ref } : { ref, code },
+          { headers },
+        ),
+      { button: verb === "deny" ? el : submitOf(f, el), quietFail: true },
+    );
+  } catch (e) {
+    throw new Error(approveRefusal(e));
+  }
+  return true;
+};
 
 export function drawPair(host, ctx) {
   let timer = null;
@@ -1152,10 +1476,8 @@ export function drawPair(host, ctx) {
     .then((b) => {
       const hosts = b.hosts || [];
       if (!hosts.length) {
-        host.innerHTML = `<output class="set-ro" id="set-pair">${L(
-          "set.ui.noPairHost",
-          "No edge hostname routes to __DEN_TITLE__, so there is no address another device could open. Add one to the config's edge block (edge.aliases for a VPN name), then use the button below: it starts the edge, or applies the change to the one running. {cmd}",
-          { cmd: "<code>__DEN_CLI__ edge up</code>" },
+        host.innerHTML = `<output class="set-ro" id="set-pair">${W.noPairHost(
+          "<code>__DEN_CLI__ edge up</code>",
         )}</output>`;
         drawEdgeUp(host, ctx);
         return;
@@ -1207,9 +1529,111 @@ export function drawPair(host, ctx) {
       host.querySelector("#set-pair-go").addEventListener("click", go);
     })
     .catch(() => {
-      host.innerHTML = `<output class="set-ro">${escHtml(L("set.ui.pairSignedIn", "Pairing works only signed in."))}</output>`;
+      host.innerHTML = `<output class="set-ro">${escHtml(W.pairSignedIn())}</output>`;
     });
 }
+
+let edgeDone = null;
+
+let pairDone = null;
+
+drawPair.shell = async (ctx, row) => {
+  const b = await getJson("/api/web/pair");
+  if (!b) return statusRow(row, W.pairSignedIn());
+  if ((b.hosts || []).length) return pairRows(row, b.hosts);
+  const done = edgeDone;
+  edgeDone = null;
+  const edge = await getJson("/api/edge", true);
+  const apply = !!edge?.up || (done && done.kind !== "current");
+  return statusRow(
+    row,
+    [W.noPairHost("__DEN_CLI__ edge up"), done ? edgeUpText(done) : ""]
+      .filter(Boolean)
+      .join(" "),
+    [
+      {
+        label: apply ? W.edgeApply() : W.edgeStart(),
+        action: `${row.id}|edge-up`,
+      },
+    ],
+  );
+};
+
+function pairRows(row, hosts) {
+  const done = pairDone;
+  pairDone = null;
+  const out = [
+    {
+      kind: "form",
+      id: `${row.id}|form`,
+      action: "",
+      attrs: { "data-den-act": row.id },
+      label: row.label,
+      help: row.description,
+      rows: [
+        {
+          kind: "picker",
+          id: `${row.id}|host`,
+          name: "host",
+          label: L("set.ui.edgeHost", "Edge hostname"),
+          style: "select",
+          options: hosts.map((h) => ({ value: h, label: h })),
+          value: done?.host && hosts.includes(done.host) ? done.host : hosts[0],
+        },
+      ],
+      submit: L("set.access.pair", "Pair a device"),
+    },
+  ];
+  if (done?.url) {
+    const s = Math.max(
+      0,
+      Math.round((Date.parse(done.expiresAt) - Date.now()) / 1000),
+    );
+    out.push({
+      kind: "note",
+      id: `${row.id}|link`,
+      html:
+        `<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">` +
+        `<div id="set-pair-qr" style="line-height:0">${qrSvg(done.url, { scale: 4, margin: 4 })}</div>` +
+        `<div style="flex:1 1 220px;min-width:0"><p class="dn-k-h">${escHtml(L("set.ui.pairScan", "Scan it with the other device, or open the link there. It works once, until it expires (below), and signs that browser in for good."))}</p>` +
+        `<a id="set-pair-link" href="${escHtml(done.url)}" style="font:12px var(--mono);overflow-wrap:anywhere">${escHtml(done.url)}</a>` +
+        `<p class="dn-k-h" id="set-pair-left">${escHtml(
+          s
+            ? L("set.ui.expiresIn", "Expires in {s} s.", { s })
+            : L(
+                "set.ui.pairExpired",
+                "This link expired. Pair again for a new one.",
+              ),
+        )}</p></div></div>`,
+    });
+  }
+  return out;
+}
+
+drawPair.act = async (action, ctx, button) => {
+  if (action === "access.pair|submit") {
+    const f = formOf(button);
+    const host = String(fieldOf(f, "host")?.value ?? "");
+    const p = await ctx.shell.busyAction(
+      "save",
+      (headers) =>
+        ctx.shell.api("POST", "/api/web/pair", { host }, { headers }),
+      { button: submitOf(f, button), toastFast: false },
+    );
+    pairDone = p?.url ? { ...p, host } : null;
+    return true;
+  }
+  if (action !== "access.pair|edge-up") return false;
+  let r;
+  try {
+    r = await edgeUp(ctx, button);
+  } catch {
+    return false;
+  }
+  if (!r?.outcome) return false;
+  edgeDone = r.outcome;
+  return true;
+};
 
 function edgeUpText(o) {
   if (o?.kind === "started") return L("set.ui.edgeStarted", "Edge started");
@@ -1232,7 +1656,7 @@ function drawEdgeUp(host, ctx) {
   const box = document.createElement("div");
   box.style.cssText = "flex-basis:100%;margin-top:8px";
   box.innerHTML =
-    `<button type="button" class="den-btn sm" id="set-edge-up">${escHtml(L("set.ui.edgeStart", "Start the edge"))}</button>` +
+    `<button type="button" class="den-btn sm" id="set-edge-up">${escHtml(W.edgeStart())}</button>` +
     '<p class="set-note" id="set-edge-up-out" aria-live="polite" hidden></p>';
   host.appendChild(box);
   const btn = box.querySelector("#set-edge-up");
@@ -1240,26 +1664,29 @@ function drawEdgeUp(host, ctx) {
   fetch("/api/edge", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
     .then((b) => {
-      if (b?.up) btn.textContent = L("set.ui.edgeApply", "Apply");
+      if (b?.up) btn.textContent = W.edgeApply();
     })
     .catch(() => {});
   btn.addEventListener("click", async () => {
     btn.disabled = true;
     out.hidden = true;
     try {
-      const r = await ctx.shell.busyAction(
-        "edge-up",
-        (headers) => ctx.shell.api("POST", "/api/edge/up", {}, { headers }),
-        { button: btn, success: (r) => edgeUpText(r?.outcome) },
-      );
+      const r = await edgeUp(ctx, btn);
       if (r?.outcome) {
         out.textContent = edgeUpText(r.outcome);
         out.hidden = false;
-        if (r.outcome.kind !== "current")
-          btn.textContent = L("set.ui.edgeApply", "Apply");
+        if (r.outcome.kind !== "current") btn.textContent = W.edgeApply();
       }
     } finally {
       btn.disabled = false;
     }
   });
+}
+
+function edgeUp(ctx, button) {
+  return ctx.shell.busyAction(
+    "edge-up",
+    (headers) => ctx.shell.api("POST", "/api/edge/up", {}, { headers }),
+    { button, success: (r) => edgeUpText(r?.outcome) },
+  );
 }
