@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.97] - unreleased
 
+### Security
+
+- cross-spawn 7.1.0 fixes a command injection on Windows.
+
 ### Changed
 
 - Den's agents never publish a Claude Artifact. Den now always writes each Claude agent's settings file, and its deny list starts with the Artifact tool. Every agent's instructions say that docs, mocks, designs, prototypes, plans and reports go into Den Hub as records, through Den's Hub tools. A person's own deny rules in their Claude settings still apply.
