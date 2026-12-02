@@ -34,6 +34,8 @@ const sizeProblems = (page, width) =>
         if (!narrow && !inList && !b.matches(".dn-k-mv, .dn-k-sw-o, .dn-k-retry") && b.closest(".dn-k-act") && h < 32)
           out.push(`pane "${id}" at ${innerWidth}px: "${b.textContent.trim()}" is ${h}px tall, under 32`);
       }
+      for (const a of pane?.querySelectorAll('.dn-pane-body [role="alert"]') ?? [])
+        if (seen(a) && a.textContent.trim()) out.push(`pane "${id}": an error shows on arrival: "${a.textContent.trim().slice(0, 120)}"`);
       if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`pane "${id}" at ${innerWidth}px: the page scrolls sideways`);
       const back = pane?.querySelector(".dn-back");
       if (narrow && back && seen(back) && Math.round(back.getBoundingClientRect().height) < 44) out.push(`pane "${id}" at ${innerWidth}px: ← back is under 44px`);
@@ -47,6 +49,9 @@ export async function settingsContract(page, o) {
   const problems = new Set();
   const bodyPanes = new Set();
   const visited = new Set();
+  const onError = (e) => problems.add(`page error: ${String(e?.message ?? e).split("\n")[0]}`);
+  page.on("pageerror", onError);
+  try {
   for (const width of widths) {
     const narrow = width <= 600;
     await page.setViewportSize({ width, height: narrow ? 844 : 860 });
@@ -96,6 +101,9 @@ export async function settingsContract(page, o) {
       const open = await page.waitForFunction(() => !document.querySelector("dialog[data-dn-shell][open]"), null, { timeout: 3000 }).then(() => false, () => true);
       if (open) problems.add(`at ${width}px: Esc doesn't close Settings`);
     }
+  }
+  } finally {
+    page.off("pageerror", onError);
   }
   return { problems: [...problems], bodyPanes: [...bodyPanes], visited: [...visited] };
 }
