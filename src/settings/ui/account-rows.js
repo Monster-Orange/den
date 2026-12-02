@@ -53,6 +53,7 @@ export function movedCategory(id) {
 
 export function accountPaneFor(target, rows = []) {
   if (!target) return null;
+  if (!BY_CATEGORY[target] && rows.some((r) => r.category === target)) return null;
   if (ACCOUNT_PANES.includes(target)) return target;
   if (BY_CATEGORY[target]) return BY_CATEGORY[target];
   const row = rows.find((r) => r.id === target);

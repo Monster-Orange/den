@@ -1139,7 +1139,6 @@ export function mountDialogNav(o) {
   return {
     open,
     close,
-    /** Drops the built dialog, so the next open builds it again. */
     reset() {
       cached = null;
     },

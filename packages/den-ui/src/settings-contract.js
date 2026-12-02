@@ -1,4 +1,4 @@
-import { settingsShellProblems, SHELL_KINDS } from "./settings-shell.js";
+import { saveErrorHtml, settingsShellProblems, SHELL_KINDS } from "./settings-shell.js";
 
 const SHELL = "[data-dn-shell]";
 const ROWS = `${SHELL} .dn-side a.dn-row[data-pane]`;
@@ -12,6 +12,23 @@ const settle = (page) =>
     },
     SHELL,
     { timeout: 10000 },
+  );
+
+const retryProblems = (page) =>
+  page.evaluate(
+    ({ sel, html }) => {
+      const pane = document.querySelector(sel)?.querySelector(".dn-pane:not([hidden])");
+      const row = pane?.querySelector('.dn-pane-body [data-dn-row="toggle"], .dn-pane-body [data-dn-row="toggles"], .dn-pane-body [data-dn-row="text"], .dn-pane-body [data-dn-row="picker"]');
+      if (!row) return [];
+      const t = document.createElement("template");
+      t.innerHTML = html;
+      const line = t.content.firstElementChild;
+      row.append(line);
+      const h = Math.round(line.querySelector("button").getBoundingClientRect().height);
+      line.remove();
+      return h < 44 ? [`pane "${pane.dataset.pane}" at ${innerWidth}px: Try again after a failed save is ${h}px tall, under 44`] : [];
+    },
+    { sel: SHELL, html: saveErrorHtml("en", "Not saved.") },
   );
 
 const sizeProblems = (page, width) =>
@@ -78,6 +95,7 @@ export async function settingsContract(page, o) {
       for (const b of r.bad) problems.add(b);
       for (const b of r.bodyPanes) bodyPanes.add(b);
       for (const p of await sizeProblems(page, width)) problems.add(p);
+      if (width < 480) for (const p of await retryProblems(page)) problems.add(p);
     }
     const first = panes[0];
     if (first) {
