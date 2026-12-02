@@ -305,6 +305,7 @@ export function buildRules(map = readMap()) {
         "tests/unit/server/i18n-shell.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
+        ...others.filter((t) => /i18n\/(?:en|es|ja|\$\{)/.test(read(t))),
       ],
       importers: ["tests/unit/server/helpers/en-catalog.ts"],
       mentions: true,
@@ -354,13 +355,10 @@ export function buildRules(map = readMap()) {
       why: "tests that read examples/",
     },
     {
-      when: ["src/page-frame/ui/shell.js", `${PUB}/i18n/en.js`],
-      run: [
-        ...specs,
-        ...others.filter((t) => /shell\.js|i18n\/en\.js/.test(read(t))),
-      ],
-      importers: [...helpersNaming("shell.js"), ...helpersNaming("en.js")],
-      why: "the shared shell and its English catalog: every spec, and the tests and helpers that read them",
+      when: ["src/page-frame/ui/shell.js"],
+      run: [...specs, ...others.filter((t) => read(t).includes("shell.js"))],
+      importers: helpersNaming("shell.js"),
+      why: "the shared shell: every spec, and the tests and helpers that read it",
     },
     ...fs
       .readdirSync(path.join(ROOT, "tests"), { withFileTypes: true })
