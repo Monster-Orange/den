@@ -69,18 +69,21 @@ export const DIALOG_WORDS = {
     ok: "OK",
     cancel: "Cancel",
     close: "Close",
+    report: "Report an issue",
     failed: "That didn't work. Try again.",
   },
   es: {
     ok: "Aceptar",
     cancel: "Cancelar",
     close: "Cerrar",
+    report: "Informar de un problema",
     failed: "No ha funcionado. Inténtalo de nuevo.",
   },
   ja: {
     ok: "OK",
     cancel: "キャンセル",
     close: "閉じる",
+    report: "問題を報告",
     failed: "うまくいきませんでした。もう一度お試しください。",
   },
 };
@@ -337,6 +340,25 @@ const esc = (s) =>
   );
 
 const KIT_SHEET = /(^|\/)(tokens|base|fonts|busy|shell|update-pill)\.css$/;
+function reportHtml() {
+  const own = typeof hook.report === "function" && hook.report();
+  if (own) return own;
+  wireReport();
+  return `<button type="button" class="den-btn dk-btn dk-rep" data-dk-report-open>${esc(dialogWord("report"))}</button>`;
+}
+
+let reportWired = false;
+function wireReport() {
+  if (reportWired || typeof document === "undefined") return;
+  reportWired = true;
+  document.addEventListener("click", (e) => {
+    const b = e.target instanceof Element ? e.target.closest("[data-dk-report-open]") : null;
+    if (!b) return;
+    e.preventDefault();
+    void import("./report.js").then((m) => m.openReport({ opener: b }));
+  });
+}
+
 function ensureCss() {
   if (document.getElementById("dk-css")) return;
   let near = null;
@@ -465,7 +487,7 @@ export function dialogHtml(spec, opts, askIds) {
   if (typeof spec === "string") {
     const s = askSpec(spec, opts, "dk");
     s.ids = { h: askIds?.h, m: askIds?.m };
-    s.report = (typeof hook.report === "function" && hook.report()) || "";
+    s.report = reportHtml();
     return confirmInner(s, idsOf(s));
   }
   const s = spec ?? {};
@@ -534,7 +556,7 @@ export function answerOf(kind, ok, text) {
 
 function addReport(d) {
   if (d.hasAttribute("data-dk-report")) return;
-  const html = (typeof hook.report === "function" && hook.report()) || "";
+  const html = reportHtml();
   if (!html) return;
   d.setAttribute("data-dk-report", "");
   const foot = d.querySelector("[data-dk-start]") ?? d.querySelector("[data-dk-foot]") ?? [...d.querySelectorAll(".dk-ft")].pop();

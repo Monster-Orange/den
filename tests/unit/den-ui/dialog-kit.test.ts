@@ -89,7 +89,7 @@ describe("den#133 kit: the words and the markup", () => {
     expect(html).not.toContain("dk-primary");
   });
 
-  it("text: a field with its first value; tell: no Cancel; no Report when off", () => {
+  it("text: a field with its first value; tell: no Cancel; the kit's own Report when the product passes none", () => {
     configureDialog({ report: () => "" });
     const text = dialogHtml("text", { title: "Rename", value: 'x"y' }, ids);
     expect(text).toContain('data-dk="field"');
@@ -98,7 +98,7 @@ describe("den#133 kit: the words and the markup", () => {
     expect(text).toContain("dk-primary");
     const tellHtml = dialogHtml("tell", { message: "Done" }, ids);
     expect(tellHtml).not.toContain('data-dk="cancel"');
-    expect(tellHtml).not.toContain("Report");
+    expect(tellHtml).toContain("data-dk-report-open");
   });
 
   it("focus starts on the safe answer for danger, the field for text, else OK", () => {
