@@ -33,6 +33,7 @@ export type ShellRow =
   | ShellFormRow
   | ({ kind: "action" } & ShellActionRow)
   | ({ kind: "list" } & ShellListRow)
+  | ({ kind: "order" } & ShellOrderRow)
   | { kind: "note"; id: string; html: string; attrs?: Record<string, string> };
 
 /**
@@ -77,11 +78,11 @@ export interface ShellTogglesRow {
 type ShellForm = { action: string; method?: string; csrf?: string; field?: string; hidden?: Record<string, string> };
 
 /** One text or number field. With `form`, it posts (one Save); without, setting-field draws it. */
-export interface ShellTextRow extends Omit<SettingFieldOptions, "label" | "help" | "placeholder" | "error" | "save"> {
+export interface ShellTextRow extends Omit<SettingFieldOptions, "label" | "help" | "placeholder" | "error" | "save" | "type"> {
   label: string;
   help?: string;
   placeholder?: string;
-  type?: "text" | "number";
+  type?: "text" | "number" | "password";
   /** After a number box: "px". */
   unit?: string;
   min?: number;
@@ -164,6 +165,16 @@ export interface ShellActionRow {
   help?: string;
   status?: string;
   buttons: ShellButton[];
+  refresh?: { every?: number; on?: string };
+}
+
+export interface ShellOrderRow {
+  id: string;
+  label: string;
+  help?: string;
+  items: { value: string; label: string; hint?: string }[];
+  reset?: { label: string };
+  refresh?: { every?: number; on?: string };
 }
 
 export interface ShellPickerRow {
@@ -291,6 +302,7 @@ export interface SettingsShellOptions {
   /** Runs after the first draw and each pane shown or swapped (hydrate product parts there). */
   onPane?: (pane: string, body: Element) => void;
   onFail?: (url: string, why: string) => void;
+  refreshRow?: (id: string) => Promise<ShellRow | null | undefined>;
   /**
    * Saves rows that have no `form` (Den's JSON POST): toggle, text, picker,
    * number, pickers items, and toggles/multipicker (a string[]). Resolve when saved; reject (an Error with the
