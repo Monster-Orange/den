@@ -114,6 +114,14 @@ describe("settingFieldHtml (setting-field.js)", () => {
     expect(h).toContain('placeholder="&quot;&gt;&lt;i&gt;"');
   });
 
+  it("a read-only row with copy draws Copy in place of Save", () => {
+    const h = settingFieldHtml({ ...base, readOnly: true, copy: true, lang: "en" });
+    expect(h).toMatch(/<button type="button" class="den-btn sm" data-den-copy>Copy<\/button>/);
+    expect(h).not.toContain("data-den-setfield-save");
+    const edit = settingFieldHtml({ ...base, copy: true, lang: "en" });
+    expect(edit).not.toContain("data-den-copy");
+  });
+
   it("an error drawn at once, and a row nobody can change", () => {
     const h = settingFieldHtml({
       ...base,

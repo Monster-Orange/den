@@ -57,6 +57,7 @@ const spec = (status: number) =>
           { kind: "toggle", id: "keys", label: "Keyboard shortcuts", checked: true, form: { action: `/post/${status}/keys` } },
           { kind: "toggle", id: "sounds", label: "Sounds", instant: true, checked: false },
           { kind: "text", id: "tok", label: "Install token", value: "abc", readOnly: true, multiline: true },
+          { kind: "text", id: "key", label: "App key", value: "k-123", readOnly: true, copy: true },
         ],
       },
       { id: "about", title: "About", rows: [{ kind: "note", id: "ver", html: "<p>Version 1</p>" }] },
@@ -80,6 +81,11 @@ window.shell.open("prefs");
 async function openPage(browser: Browser, status: number, width = 1280): Promise<{ p: Page; posts: string[] }> {
   const ctx = await browser.newContext({ viewport: { width, height: 860 }, reducedMotion: "reduce" });
   const p = await ctx.newPage();
+  await p.addInitScript(() => {
+    const w = window as unknown as { copied: string[] };
+    w.copied = [];
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t: string) => void w.copied.push(t) }, configurable: true });
+  });
   const posts: string[] = [];
   await p.route(`${ORIGIN}/**`, async (r: Route) => {
     const u = new URL(r.request().url());
@@ -176,6 +182,19 @@ for (const engine of ["chromium", "webkit"])
       expect(bad).toHaveLength(1);
       await p.context().close();
     }, 120_000);
+
+    it("Copy on a read-only row copies its value, says Copied, and is 44px at 390", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 390);
+      const row = p.locator('[data-entry="key"]');
+      const copy = row.getByRole("button", { name: "Copy" });
+      expect(Math.round((await copy.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
+      await copy.click();
+      await row.getByRole("button", { name: "Copied" }).waitFor({ timeout: 2_000 });
+      await expect(p.evaluate(() => (window as unknown as { copied: string[] }).copied)).resolves.toEqual(["k-123"]);
+      await row.getByRole("button", { name: "Copy" }).waitFor({ timeout: 5_000 });
+      await p.context().close();
+    });
 
     it("the contract fails a read-only row that shows a Save", async () => {
       if (skip()) return;

@@ -300,6 +300,8 @@ export const en = {
   "kit.form.countNear": "{n} of {max} characters",
   "kit.form.countFull": "{n} of {max} characters, limit reached",
   "kit.verb.tryAgain": "Try again",
+  "kit.verb.copy": "Copy",
+  "kit.verb.copied": "Copied",
 };
 
 export const es = {
@@ -611,6 +613,8 @@ export const es = {
   "kit.form.countNear": "{n} de {max} caracteres",
   "kit.form.countFull": "{n} de {max} caracteres, límite alcanzado",
   "kit.verb.tryAgain": "Reintentar",
+  "kit.verb.copy": "Copiar",
+  "kit.verb.copied": "Copiado",
 };
 
 export const ja = {
@@ -922,6 +926,8 @@ export const ja = {
   "kit.form.countNear": "{max}文字中{n}文字",
   "kit.form.countFull": "{max}文字中{n}文字、上限に達しました",
   "kit.verb.tryAgain": "再試行",
+  "kit.verb.copy": "コピー",
+  "kit.verb.copied": "コピーしました",
 };
 
 export const STRINGS = { en, es, ja };

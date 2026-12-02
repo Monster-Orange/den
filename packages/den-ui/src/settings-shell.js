@@ -1020,9 +1020,24 @@ function wireShell(o) {
       orderSet(ol, before);
     }
   }
+  const copyText = async (t) => {
+    const box = t.closest("[data-den-setfield]")?.querySelector("input, textarea");
+    if (!box) return;
+    const lang = t.closest("[lang]")?.getAttribute("lang") || document.documentElement.lang || "en";
+    try {
+      await navigator.clipboard.writeText(box.value);
+    } catch {
+      box.select();
+      return;
+    }
+    t.textContent = kitT(lang, "kit.verb.copied");
+    clearTimeout(t._dnCopied);
+    t._dnCopied = setTimeout(() => (t.textContent = kitT(lang, "kit.verb.copy")), 2000);
+  };
   const onClick = async (e) => {
-    const t = e.target.closest?.(`${sel} [data-dn-in-pane], ${sel} [data-dn-confirm], ${sel} button[data-dn-action]`);
+    const t = e.target.closest?.(`${sel} [data-dn-in-pane], ${sel} [data-dn-confirm], ${sel} button[data-dn-action], ${sel} button[data-den-copy]`);
     if (!t || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if (t.matches("[data-den-copy]")) return void copyText(t);
     if (t.matches('[data-dn-row="order"] [data-dn-action^="move-"]')) return void orderMove(t);
     if (t.dataset.dnConfirm) {
       e.preventDefault();
@@ -1446,9 +1461,8 @@ export function settingsShellProblems(shell, kinds) {
   for (const f of shell.querySelectorAll('.dn-pane-body form[data-dn-row="form"], .dn-pane-body :is([data-dn-row="text"], [data-dn-row="picker"], [data-dn-row="toggle"]) > form'))
     if (!f.querySelector(':scope > .dn-k-state[role="status"][aria-live="polite"], :scope.den-setrow .den-setrow-state[role="status"]'))
       bad.push(`pane "${f.closest(".dn-pane")?.dataset.pane}": ${f.matches("[data-dn-row]") ? "form" : "posting"} row "${f.closest("[data-entry]")?.dataset.entry}" has no kit save line`);
-  const saveWords = new Set(["en", "es", "ja"].flatMap((l) => [kitT(l, "kit.verb.save"), kitT(l, "kit.setrow.save")]));
   for (const row of shell.querySelectorAll('.dn-pane-body [data-dn-row="text"]'))
-    if (row.querySelector("input[readonly], textarea[readonly]") && [...row.querySelectorAll("button")].some((b) => saveWords.has(b.textContent.trim())))
+    if (row.querySelector("input[readonly], textarea[readonly]") && row.querySelector("button:not([data-den-copy])"))
       bad.push(`pane "${row.closest(".dn-pane")?.dataset.pane}": read-only row "${row.dataset.entry}" shows a Save`);
   const previews = [...shell.querySelectorAll("[data-dn-preview]")].map((n) => n.getAttribute("data-dn-preview"));
   return { bad, bodyPanes, previews };
