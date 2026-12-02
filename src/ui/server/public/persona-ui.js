@@ -440,266 +440,142 @@ export function overrideTagsHtml(r) {
 }
 
 
-function editorBody(dlg, s) {
-  const v = (sel) => dlg.querySelector(sel)?.value ?? "";
-  return {
-    displayName: v("#pe-name").trim(),
-    role: v("#pe-role"),
-    category: v("#pe-cat"),
-    description: v("#pe-desc").trim(),
-    instructions: v("#pe-instr"),
-    runtime: v("#pe-rt"),
-    model: v("#pe-model"),
-    version: v("#pe-ver") || "latest",
-    permission: s.intent,
-    allowedCommands: splitCommands(v("#pe-tools")),
-    ...(v("#pe-packs") === "list"
-      ? {}
-      : { skillPacks: v("#pe-packs") === "off" ? "off" : null }),
-  };
-}
-
-function runtimeOptionsHtml(data, cur) {
-  const rts = (data?.runtimes ?? []).filter((r) => r.id !== "generic");
-  const opt = (r) =>
-    `<option value="${esc(r.id)}"${r.id === cur ? " selected" : ""}>${esc(r.label || r.id)}${r.available ? (r.version ? ` · ${esc(r.version)}` : "") : ` · ${esc(t("rt.missing"))}`}</option>`;
-  const ins = rts.filter((r) => r.available);
-  const out = rts.filter((r) => !r.available);
-  return (
-    `<optgroup label="${esc(t("rt.installed"))}">${ins.map(opt).join("")}</optgroup>` +
-    (out.length
-      ? `<optgroup label="${esc(t("rt.missing"))}">${out.map(opt).join("")}</optgroup>`
-      : "")
-  );
-}
-
 export function openPersonaEditor(o) {
+  void openPersonaForm(o).catch((err) => window.denShell?.errorToast?.(err));
+}
+
+function kitCss(href) {
+  if (document.querySelector(`link[href="${href}"]`)) return;
+  const l = document.createElement("link");
+  l.rel = "stylesheet";
+  l.href = href;
+  document.head.append(l);
+}
+
+async function openPersonaForm(o) {
+  kitCss("/kit/settings-shell.css");
+  const [{ formDialog }, pf] = await Promise.all([
+    import("/kit/settings-shell.js"),
+    import("./persona-form.js"),
+  ]);
   const data = o.data;
   const src = o.src ?? null;
   const ro = Boolean(src && !o.dup && src.origin !== "local");
-  const isNew = !src || o.dup;
-  const roles = data?.roles ?? [];
-  const firstRole = roles.find((r) => r.id === "sde") ?? roles[0];
-  const d = src
-    ? {
-        displayName: o.dup
-          ? t("pe.copy", { n: src.displayName || src.id })
-          : src.displayName || "",
-        role: src.role || firstRole?.id || "",
-        category: src.category || "engineering",
-        description: src.description || "",
-        instructions: src.instructions || "",
-        runtime: src.runtime || personaRuntime(data, src),
-        model: src.model || "",
-        version: src.version || "latest",
-        permission: src.permission || "ask",
-        allowedCommands: [...(src.allowedCommands ?? [])],
-        skillPacks: src.skillPacks ?? null,
-      }
-    : {
-        displayName: "",
-        role: firstRole?.id || "",
-        category: firstRole?.category || "engineering",
-        description: "",
-        instructions: "",
-        runtime: personaRuntime(data, null),
-        model: "",
-        version: "latest",
-        permission: firstRole?.mode || "ask",
-        allowedCommands: [],
-        skillPacks: null,
-      };
-  const s = {
-    intent: d.permission,
-    role: d.role,
-    runtime: d.runtime,
-    extras: d.allowedCommands,
-  };
-  const dis = ro ? " disabled" : "";
+  const isNew = !src || Boolean(o.dup);
+  const orig = pf.personaDraft(data, src, o.dup, t);
+  const { kind: _k, id: _i, method: _m, action: _a, ...form } = pf.personaFormRow(data, o, t);
   const title = ro
     ? personaName(src)
     : isNew
       ? t(o.dup ? "pe.dupT" : "pe.new")
       : t("pe.edit");
-  const dlg = document.createElement("dialog");
-  dlg.className = "ag-dlg pe-dlg";
-  dlg.id = "pe-dlg";
-  dlg.setAttribute("aria-labelledby", "pe-h");
-  const cats = data?.categories ?? [];
-  dlg.innerHTML =
-    `<form method="dialog" id="pe-form" novalidate>` +
-    `<h2 id="pe-h">${esc(title)}</h2>` +
-    (ro ? `<p class="help">${originBadge(src)} ${esc(t("pe.ro"))}</p>` : "") +
-    `<div class="two"><label class="fld"><span>${esc(t("pe.name"))}</span><input type="text" id="pe-name" maxlength="40" value="${esc(d.displayName)}" placeholder="${esc(t("pe.nameP"))}"${dis}></label>` +
-    `<label class="fld"><span>${esc(t("pe.role"))}</span><select id="pe-role"${dis}>${roles.map((r) => `<option value="${esc(r.id)}"${r.id === d.role ? " selected" : ""}>${esc(r.id)}</option>`).join("")}</select></label></div>` +
-    `<div class="helpl">${esc(t("pe.roleHelp"))}</div>` +
-    `<div class="two"><label class="fld"><span>${esc(t("pe.cat"))}</span><select id="pe-cat"${dis}>${cats.map((c) => `<option value="${esc(c.id)}"${c.id === d.category ? " selected" : ""}>${esc(categoryLabel(cats, c.id))}</option>`).join("")}</select></label>` +
-    `<label class="fld"><span>${esc(t("pe.desc"))}</span><input type="text" id="pe-desc" maxlength="200" value="${esc(d.description)}"${dis}></label></div>` +
-    `<label class="fld"><span>${esc(t("pe.instr"))}</span><textarea id="pe-instr" rows="5" spellcheck="true"${dis}>${esc(d.instructions)}</textarea></label>` +
-    `<div class="two"><label class="fld"><span>${esc(t("pe.runtime"))}</span><select id="pe-rt"${dis}>${runtimeOptionsHtml(data, d.runtime)}</select></label>` +
-    `<label class="fld"><span>${esc(t("pe.model"))}</span><select id="pe-model"${dis}>${modelOptionsHtml(data, d.runtime, d.model, t("pe.rtDefault"))}</select></label></div>` +
-    `<div class="two"><label class="fld"><span>${esc(t("pe.ver"))}</span><select id="pe-ver"${dis}>${versionOptionsHtml(data, d.runtime, d.model, d.version)}</select></label><span class="helpl" id="pe-newer">${isStale(data, d.runtime, d.model, d.version) ? `${newerBadge()} <button type="button" class="lnk" data-x="latest">${esc(t("ver.use"))}</button>` : ""}</span></div>` +
-    `<label class="fld"><span>${esc(t("pe.packs"))}</span><select id="pe-packs"${dis}>` +
-    `<option value=""${d.skillPacks === null ? " selected" : ""}>${esc(t("ag.packs.default"))}</option>` +
-    `<option value="off"${d.skillPacks === "off" ? " selected" : ""}>${esc(t("ag.packs.off"))}</option>` +
-    (Array.isArray(d.skillPacks)
-      ? `<option value="list" selected>${esc(t("pe.packsList", { list: d.skillPacks.join(", ") }))}</option>`
-      : "") +
-    `</select></label>` +
-    `<div class="pblk">${permBlockHtml("pe", data, { ...s, disabled: ro, extrasOpen: s.extras.length > 0 })}</div>` +
-    `<p class="err" id="pe-err" role="alert" hidden></p>` +
-    `<div class="btns">${!isNew && src.origin === "local" ? `<button type="button" class="den-btn" data-x="del">${esc(t("pe.del"))}</button>` : ""}<span class="sp"></span>` +
-    `<button type="button" class="den-btn" data-x="cancel">${esc(t("ag.cancel"))}</button>` +
-    (ro
-      ? `<button type="button" class="den-btn primary" data-x="dup">${esc(t("pe.dup"))}</button>`
-      : `<button type="submit" class="den-btn primary" id="pe-go">${esc(t("pe.save"))}</button>`) +
-    `</div></form>`;
-  document.body.append(dlg);
-  const $ = (sel) => dlg.querySelector(sel);
-  const close = () => {
-    dlg.close?.();
-    dlg.remove();
-    o.onClosed?.();
+  let filled = pf.roleFill(data, orig.role) ?? {
+    instructions: orig.instructions,
+    category: orig.category,
+    permission: orig.permission,
   };
-  dlg.addEventListener("cancel", (e) => {
-    e.preventDefault();
-    close();
+  if (isNew && !o.dup)
+    filled = {
+      instructions: orig.instructions,
+      category: orig.category,
+      permission: orig.permission,
+    };
+  let nameFollowsRole = isNew && !o.dup;
+  let lastRole = orig.role;
+  let pending = null;
+  const fd = formDialog(
+    { id: "pe-form-dlg", title, form },
+    {
+      opener: document.activeElement instanceof HTMLElement ? document.activeElement : undefined,
+      validate: (id, value) =>
+        id === pf.PF.allowedCommands ? pf.commandRefusal(value, t) : null,
+      onAction: (action) => {
+        if (action === "cancel") return fd.close();
+        if (action === "delete") return void remove();
+        if (action === "replace" && pending) {
+          for (const [k, v] of Object.entries(pending.fill))
+            fd.update(pf.PF[k], { value: v });
+          filled = { ...pending.fill };
+          pending = null;
+          fd.update(pf.PF.role, { ask: null });
+        } else if (action === "keep") {
+          pending = null;
+          fd.update(pf.PF.role, { ask: null });
+        }
+      },
+      onSubmit: async (fdata) => {
+        if (ro) {
+          fd.close();
+          openPersonaEditor({ ...o, dup: true });
+          return;
+        }
+        const body = pf.personaBody(fdata, orig);
+        const errors = pf.personaFieldErrors(body, t);
+        if (Object.keys(errors).length) return { errors };
+        try {
+          const r = isNew
+            ? await api("POST", "/api/personas", body)
+            : await api("POST", `/api/personas/${encodeURIComponent(src.id)}`, body);
+          forgetPersonaDetails();
+          window.denShell?.toast?.(t("pe.saved", { n: personaName(r.persona) }));
+          void o.onSaved?.(r.persona);
+        } catch (err) {
+          const field = pf.fieldOfServerError(err?.message);
+          if (field) return { errors: { [field]: err.message } };
+          throw err;
+        }
+      },
+    },
+  );
+  const f = fd.form;
+  const current = () => ({
+    instructions: f.elements.instructions?.value ?? "",
+    category: f.elements.category?.value ?? "",
+    permission: f.elements.permission?.value ?? "",
   });
-  const sync = () => {
-    s.extras = splitCommands($("#pe-tools").value);
-    s.role = $("#pe-role").value;
-    s.runtime = $("#pe-rt").value;
-    syncPermBlock(dlg, "pe", data, s);
-  };
-  const prev = { instr: d.instructions, intent: s.intent, cat: d.category };
-  const prefill = () => {
-    if (!isNew || o.dup) return;
-    const r = roles.find((x) => x.id === $("#pe-role").value);
-    if (!r) return;
-    const ti = $("#pe-instr");
-    if (ti.value === prev.instr) ti.value = prev.instr = r.instructions || "";
-    if (s.intent === prev.intent) s.intent = prev.intent = r.mode || "ask";
-    const cs = $("#pe-cat");
-    if (cs.value === prev.cat && r.category) cs.value = prev.cat = r.category;
-  };
-  if (isNew && !o.dup) prefill();
-  sync();
-  $("#pe-role").addEventListener("change", () => {
-    prefill();
-    sync();
-  });
-  $("#pe-tools").addEventListener("input", sync);
-  const newer = () => {
-    $("#pe-newer").innerHTML = isStale(
-      data,
-      $("#pe-rt").value,
-      $("#pe-model").value,
-      $("#pe-ver").value,
-    )
-      ? `${newerBadge()} <button type="button" class="lnk" data-x="latest">${esc(t("ver.use"))}</button>`
-      : "";
-  };
-  $("#pe-rt").addEventListener("change", () => {
-    $("#pe-model").innerHTML = modelOptionsHtml(
-      data,
-      $("#pe-rt").value,
-      "",
-      t("pe.rtDefault"),
-    );
-    $("#pe-ver").innerHTML = versionOptionsHtml(
-      data,
-      $("#pe-rt").value,
-      "",
-      "latest",
-    );
-    sync();
-    newer();
-  });
-  $("#pe-model").addEventListener("change", () => {
-    $("#pe-ver").innerHTML = versionOptionsHtml(
-      data,
-      $("#pe-rt").value,
-      $("#pe-model").value,
-      "latest",
-    );
-    newer();
-  });
-  $("#pe-ver").addEventListener("change", newer);
-  dlg.addEventListener("click", async (e) => {
-    const pm = e.target.closest("[data-pm]");
-    if (pm && !pm.disabled) {
-      e.preventDefault();
-      s.intent = pm.dataset.pm;
-      sync();
-      return;
-    }
-    const b = e.target.closest("[data-x]");
-    if (!b) return;
-    const x = b.dataset.x;
-    if (x === "cancel") close();
-    else if (x === "raw") window.denShell?.toast?.(t("pe.rawLater"));
-    else if (x === "latest") {
-      $("#pe-ver").value = "latest";
-      newer();
-    } else if (x === "dup") {
-      close();
-      openPersonaEditor({ ...o, dup: true });
-    } else if (x === "del") {
-      const release = window.denShell?.holdDots
-        ? window.denShell.holdDots(b)
-        : () => {};
-      try {
-        await api("DELETE", `/api/personas/${encodeURIComponent(src.id)}`);
-        forgetPersonaDetails();
-        window.denShell?.toast?.(t("pe.deleted", { n: personaName(src) }));
-        dlg.close?.();
-        dlg.remove();
-        await o.onSaved?.(null);
-      } catch (err) {
-        showErr(err);
-      } finally {
-        void release();
-      }
-    }
-  });
-  const showErr = (err) => {
-    const el = $("#pe-err");
-    el.textContent = err?.message || String(err);
-    el.hidden = false;
-  };
-  $("#pe-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (ro) return;
-    const body = editorBody(dlg, s);
-    const bad = body.allowedCommands.find((c) => commandProblem(c));
-    if (bad) return showErr(new Error(t("pe.badCmd", { c: bad })));
-    const go = $("#pe-go");
-    const release = window.denShell?.holdDots
-      ? window.denShell.holdDots(go)
-      : () => {};
+  const remove = async () => {
     try {
-      const r = isNew
-        ? await api("POST", "/api/personas", body)
-        : await api(
-            "POST",
-            `/api/personas/${encodeURIComponent(src.id)}`,
-            body,
-          );
+      await api("DELETE", `/api/personas/${encodeURIComponent(src.id)}`);
       forgetPersonaDetails();
-      window.denShell?.toast?.(t("pe.saved", { n: personaName(r.persona) }));
-      dlg.close?.();
-      dlg.remove();
-      await o.onSaved?.(r.persona);
+      window.denShell?.toast?.(t("pe.deleted", { n: personaName(src) }));
+      fd.close();
+      await o.onSaved?.(null);
     } catch (err) {
-      showErr(err);
-    } finally {
-      void release();
+      window.denShell?.errorToast?.(err);
+    }
+  };
+  f.addEventListener("input", (e) => {
+    if (e.isTrusted && e.target?.name === "displayName") nameFollowsRole = false;
+  });
+  f.addEventListener("change", (e) => {
+    const n = e.target?.name;
+    if (n === "role") {
+      const role = e.target.value;
+      if (role === lastRole) return;
+      lastRole = role;
+      const pick = pf.rolePick(data, { nameFollowsRole, filled, current: current() }, role);
+      if (pick.ask) {
+        pending = pick;
+        if (pick.name?.displayName) fd.update(pf.PF.name, { value: pick.name.displayName });
+        fd.update(pf.PF.role, {
+          ask: {
+            text: t("pf.roleAsk", { role }),
+            buttons: [
+              { label: t("pf.roleReplace"), action: "replace" },
+              { label: t("pf.roleKeep"), action: "keep" },
+            ],
+          },
+        });
+        return;
+      }
+      for (const [k, v] of Object.entries(pick.fill))
+        fd.update(k === "displayName" ? pf.PF.name : pf.PF[k], { value: v });
+      filled = { ...pf.roleFill(data, role) };
+    } else if (n === "runtime") {
+      fd.update(pf.PF.model, { options: pf.modelOptions(data, e.target.value, t), value: "" });
     }
   });
-  if (typeof dlg.showModal === "function") dlg.showModal();
-  else dlg.setAttribute("open", "");
-  (ro ? $('[data-x="dup"]') : $("#pe-name"))?.focus();
-  return dlg;
+  return fd.dialog;
 }
 
 
