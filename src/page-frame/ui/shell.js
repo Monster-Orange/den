@@ -9557,6 +9557,18 @@
     if (at) parts.push(t("pair.fromLogin", { time: at }));
     return parts.join(" ");
   }
+  function prGone(code) {
+    if (code === "ended" || code === "unknown") return t("pair.ended");
+    return code === "expired" ? t("pair.expired") : "";
+  }
+  function prWhy(code) {
+    if (code === "approve_not_agent" || code === "fixture_cannot_approve")
+      return t("set.access.approveNotAgent");
+    if (code === "approve_needs_browser" || code === "signin_to_approve")
+      return t("set.access.approveNeedsBrowser");
+    if (code === "wrong" || code === "malformed") return t("pair.wrong");
+    return code === "rate_limited" ? t("pair.busy") : "";
+  }
   function prDialog(m) {
     if (pr.dlg) return pr.dlg;
     pr.frame = frameOf(
@@ -9635,25 +9647,9 @@
             if (verb === "approve") toast(t("pair.allowed"));
           },
           function (e) {
-            var code = e && e.code;
-            var gone =
-              code === "ended" || code === "unknown"
-                ? t("pair.ended")
-                : code === "expired"
-                  ? t("pair.expired")
-                  : "";
-            var who =
-              code === "approve_not_agent" || code === "fixture_cannot_approve"
-                ? t("set.access.approveNotAgent")
-                : code === "approve_needs_browser" ||
-                    code === "signin_to_approve"
-                  ? t("set.access.approveNeedsBrowser")
-                  : code === "wrong" || code === "malformed"
-                    ? t("pair.wrong")
-                    : code === "rate_limited"
-                      ? t("pair.busy")
-                      : "";
-            err.textContent = gone || who || (e && e.message) || String(e);
+            var gone = prGone(e && e.code);
+            err.textContent =
+              gone || prWhy(e && e.code) || (e && e.message) || String(e);
             err.hidden = false;
             if (gone) {
               allow.hidden = true;
