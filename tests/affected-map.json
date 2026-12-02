@@ -292,6 +292,11 @@
     "tests/unit/den-ui/den-topbar-kit.browser.test.ts": [
       "src/page-frame/ui/header.js"
     ],
+    "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts": [
+      "src/settings/ui/settings-popup.js",
+      "src/settings/ui/settings-ui-*.js",
+      "packages/den-ui/src/settings-shell.js"
+    ],
     "tests/unit/edge/edge-proof-traefik.integration.test.ts": [
       "src/edge/proof.ts",
       "src/edge/render.ts"
