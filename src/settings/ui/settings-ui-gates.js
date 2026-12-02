@@ -422,6 +422,20 @@ const appKeyNote = (id, text, attrs) => ({
   ...(attrs ? { attrs } : {}),
 });
 
+export const newAppKeyRow = (id, key) => ({
+  kind: "text",
+  id: `${id}.new`,
+  label: L("set.ui.appKeyNew", "New app key"),
+  help: L(
+    "set.ui.appKeyOnce",
+    "Copy this key into the web app's backend now. It is not shown again.",
+  ),
+  value: key,
+  readOnly: true,
+  copy: true,
+  mono: true,
+});
+
 drawAppKeys.shell = async (ctx, row) => {
   if (ctx.shell?.configInvalid?.() === true) return [];
   const origins = Array.isArray(ctx.data?.embed?.origins)
@@ -467,26 +481,7 @@ drawAppKeys.shell = async (ctx, row) => {
   const key = appKeyWait.key;
   appKeyWait.key = null;
   if (key) {
-    out.push(
-      {
-        kind: "note",
-        id: `${row.id}.new`,
-        html:
-          `<p class="dn-k-h">${escHtml(L("set.ui.appKeyOnce", "Copy this key into the web app's backend now. It is not shown again."))}</p>` +
-          `<input type="text" readonly data-appkey-new style="width:100%;font-family:var(--mono)" aria-label="${escHtml(L("set.ui.appKeyNew", "New app key"))}" value="${escHtml(key)}">`,
-      },
-      {
-        kind: "action",
-        id: `${row.id}.copy`,
-        label: L("set.ui.appKeyNew", "New app key"),
-        buttons: [
-          {
-            label: L("set.ui.copy", "Copy"),
-            action: [row.id, "copy"].join(SEP),
-          },
-        ],
-      },
-    );
+    out.push(newAppKeyRow(row.id, key));
   } else if (appKeyWait.id)
     out.push(
       appKeyNote(
@@ -557,13 +552,6 @@ drawAppKeys.shell = async (ctx, row) => {
 drawAppKeys.act = async (action, ctx, el) => {
   const { verb, item } = verbOf(action);
   if (verb === "shown") return true;
-  if (verb === "copy") {
-    const box = el?.closest?.("dialog")?.querySelector?.("[data-appkey-new]");
-    if (box && typeof navigator !== "undefined" && navigator.clipboard)
-      void navigator.clipboard.writeText(box.value);
-    box?.select?.();
-    return false;
-  }
   if (verb === "revoke" && item) {
     await askAllow(ctx, "embed_key_revoke", { id: item }, el);
     return true;

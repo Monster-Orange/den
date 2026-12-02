@@ -163,14 +163,12 @@ export function shellRowOf(r, ctx) {
   const ro = !r.write;
   if (t === "readonly" || (ro && t !== "custom"))
     return {
-      kind: "note",
+      kind: "text",
       id: r.id,
-      html:
-        `<div class="dn-k-txt"><span class="dn-k-l">${esc(r.label)}</span>` +
-        (r.description
-          ? `<span class="dn-k-h">${esc(r.description)}</span>`
-          : "") +
-        `</div><output class="set-ro">${esc(typeof v === "object" ? "" : v)}</output>`,
+      label: r.label,
+      help: r.description,
+      value: v == null || typeof v === "object" ? "" : String(v),
+      readOnly: true,
     };
   if (t === "toggle")
     return {
