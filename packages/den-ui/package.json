@@ -47,6 +47,7 @@
     "./switch": "./src/switch.js",
     "./switch.css": "./src/switch.css",
     "./pager": "./src/pager.js",
+    "./popups": "./src/popups.js",
     "./pager.css": "./src/pager.css",
     "./tabs": "./src/tabs.js",
     "./tabs.css": "./src/tabs.css",
