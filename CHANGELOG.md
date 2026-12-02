@@ -4,6 +4,12 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.97] - 2026-12-01
+
+### Changed
+
+- Den's agents never publish a Claude Artifact. Den now always writes each Claude agent's settings file, and its deny list starts with the Artifact tool. Every agent's instructions say that docs, mocks, designs, prototypes, plans and reports go into Den Hub as records, through Den's Hub tools. A person's own deny rules in their Claude settings still apply.
+
 ## [0.4.96] - 2026-12-01
 
 ### Fixed

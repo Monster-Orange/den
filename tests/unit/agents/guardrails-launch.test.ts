@@ -129,6 +129,7 @@ describe("a default-pack persona's launch", () => {
     expect(l.settings).toEqual({
       permissions: {
         deny: [
+          "Artifact",
           ...ownFilesDenyRules([
             path.join(files, "settings.json"),
             path.join(files, "mcp.json"),
