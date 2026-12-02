@@ -18,6 +18,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- The Coach is on by default (issue 801). It is read-only: it reads how this Den's agents spend tokens and time, on this machine, and changes nothing. Its judge stays off and person-only. A new Settings › Agents › Coach row turns it on or off; it saves `agents.coach.enabled` in `config/local/user.yml`, which wins over the Den's own setting. Only a person can change it. The Coach tab's Open Settings button, the Coach's off message and `den coach run` now point to that row.
 - Den's source is arranged in one folder per domain under `src/` (issue 2041), and comments are out of the code. The old import paths are gone: code outside Den that imports one of Den's source files by its old path (a deep import, which the package's `./*` export allows) breaks and must import it from its new folder. The start-up entries (`src/ui/cli/index.ts`, `create-main.ts`, `mcp-main.ts`) keep their old paths, so `bin/den`, the service and installed Dens start as before. Nothing changes for people or distributions that only run Den.
 - Den serves a domain's browser files from `src/<domain>/ui/` at `/<domain>/ui/<file>`, so page code can move next to its domain. The build copies those folders, and the tests that read every browser file read them too. Nothing moves yet.
 - The UI kit (den-ui 0.23.2): `themes/sketch.css` no longer starts with a comment line. A new distribution's `bin/<cli>` shim from `den create` no longer has one either. Nothing else in either file changes.

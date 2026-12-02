@@ -114,12 +114,12 @@ afterAll(async () => {
 });
 
 describe("the Coach's routes on a real server", () => {
-  it("GET says the Coach is off by default, with no report yet", async () => {
+  it("GET says the Coach is on by default, with no report yet", async () => {
     const r = await call("GET", "/api/coach");
     expect(r.status).toBe(200);
     expect(r.json).toMatchObject({
       ok: true,
-      settings: { enabled: false, window_days: 7 },
+      settings: { enabled: true, window_days: 7 },
       report: null,
       running: false,
     });
@@ -132,6 +132,7 @@ describe("the Coach's routes on a real server", () => {
   });
 
   it("a person's Run now while the Coach is off is refused, saying how to turn it on", async () => {
+    setConfig(["agents:", "  coach:", "    enabled: false"]);
     const r = await call("POST", "/api/coach/run", person.headers);
     expect(r.status).toBe(409);
     expect(r.json).toMatchObject({ ok: false, code: "coach_off" });

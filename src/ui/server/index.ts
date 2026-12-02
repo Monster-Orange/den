@@ -5845,6 +5845,15 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
         return null;
       }
     })(),
+    coach: (() => {
+      try {
+        return {
+          enabled: readAgentsConfig(undefined, user).coach?.enabled !== false,
+        };
+      } catch {
+        return null;
+      }
+    })(),
     agent_issue_writes: (() => {
       try {
         const c = issueWriteSettings(() => user, readDenConfig);
@@ -9505,6 +9514,7 @@ async function handleRequest(
           agents_resume?: unknown;
           restore_services_on_boot?: unknown;
           agent_issue_writes?: unknown;
+          coach?: unknown;
           agent_context?: unknown;
           reports?: unknown;
           server_log?: unknown;
@@ -9575,6 +9585,7 @@ async function handleRequest(
             agents_resume: body.agents_resume,
             restore_services_on_boot: body.restore_services_on_boot,
             agent_issue_writes: body.agent_issue_writes,
+            coach: body.coach,
             agent_context: body.agent_context,
             reports: body.reports,
             server_log: body.server_log,
