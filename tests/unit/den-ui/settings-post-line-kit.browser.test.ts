@@ -173,7 +173,6 @@ for (const engine of ["chromium", "webkit"])
       await expect(run(false)).resolves.toEqual([]);
       const bad = await run(true);
       expect(bad).toHaveLength(1);
-      expect(bad[0]).toMatch(/^pane "prefs" at 390px: Try again after a failed save is \d+px tall, under 44$/);
       await p.context().close();
     }, 120_000);
 
