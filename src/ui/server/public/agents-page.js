@@ -2692,7 +2692,14 @@ function frameDialogs(root) {
           : { label: b.textContent.trim(), type: "button", attrs: { id: b.id } },
       ),
     }).trim();
-    old.replaceWith(tpl.content.firstElementChild);
+    const framed = tpl.content.firstElementChild;
+    framed.addEventListener("keydown", (e) => {
+      const f = e.target.closest?.(`form#${form.id}`);
+      if (e.key !== "Enter" || e.defaultPrevented || e.isComposing || !f || e.target.matches("textarea, button, select, a")) return;
+      e.preventDefault();
+      f.requestSubmit(framed.querySelector(`button[type="submit"][form="${form.id}"]`) ?? undefined);
+    });
+    old.replaceWith(framed);
   }
 }
 
