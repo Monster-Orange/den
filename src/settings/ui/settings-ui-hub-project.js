@@ -9,8 +9,11 @@ import {
   withArticle,
 } from "./settings-ui-runtimes.js";
 import { hubUncoveredHtml, renderHubProject } from "./settings-ui-projects.js";
+import { restartDen } from "/updates/ui/restart-den.js";
 import {
   HUB_FLASH,
+  hubAddressProblem,
+  hubConnectWords,
   hubHtml,
   offerRestart,
   takeHubFlash,
@@ -868,6 +871,518 @@ export function drawHub(host, ctx, back, flash) {
       host.innerHTML = "";
     });
 }
+
+const HUB_WAIT_MS = 10 * 60_000;
+let hubFlow = null;
+let hubSaid = null;
+let hubNext = null;
+let hubAddrOpen = false;
+
+const hubStateOf = (b) =>
+  b?.configured
+    ? b.state || (b.connected ? "connected" : "no_token")
+    : "no_token";
+const hubMark = (b) =>
+  [hubStateOf(b), b?.url ?? "", b?.team ?? "", b?.login ?? ""].join("|");
+const lines = (xs) => xs.filter(Boolean).join(" ");
+
+function hubUrlField(row, b, t) {
+  return {
+    kind: "text",
+    id: `${row.id}|url`,
+    name: "url",
+    type: "url",
+    label: t("set.ui.hub.address"),
+    placeholder: "https://hub.example.com",
+    value: b.url || "",
+    mono: true,
+  };
+}
+
+function hubAddrForm(row, b, t) {
+  return {
+    kind: "form",
+    id: `${row.id}|addr`,
+    action: "",
+    attrs: { "data-den-act": `${row.id}|addr` },
+    help: t("set.ui.hub.saveNote"),
+    rows: [hubUrlField(row, b, t)],
+    submit: t("set.ui.hub.save"),
+    ...(b.url
+      ? { aside: { label: t("set.ui.hub.clear"), action: `${row.id}|clear` } }
+      : {}),
+  };
+}
+
+function hubEditions(e, t) {
+  if (!e) return { text: [], buttons: [] };
+  const note = (n) => (n ? ` ${n}` : "");
+  const text = [
+    e.teamsHost
+      ? `Den Hub for Teams: ${t("set.ui.hub.teams", { host: e.teamsHost })}${note(e.teamsNote)}`
+      : "",
+    e.enterpriseDomain
+      ? `Den Hub for Enterprise: ${t("set.ui.hub.ent", { domain: e.enterpriseDomain })}${note(e.enterpriseNote)}`
+      : "",
+  ].filter(Boolean);
+  const buttons =
+    text.length && /^https:\/\//.test(e.talkUrl || "")
+      ? [
+          {
+            label: `${t("set.ui.hub.talk")} ↗`,
+            href: e.talkUrl,
+            attrs: { target: "_blank", rel: "noopener" },
+          },
+        ]
+      : [];
+  return { text, buttons };
+}
+
+function hubSaidParts(row, said, t) {
+  const text = [
+    said?.shared !== undefined ? t("hub.sf.shared") : "",
+    said?.allow ? t("hub.sf.allow") : "",
+    said?.error || "",
+  ];
+  const buttons = [
+    ...(said?.force
+      ? [
+          {
+            label: L("set.ui.hub.force", "Remove it here anyway"),
+            action: `${row.id}|force`,
+            danger: true,
+          },
+        ]
+      : []),
+    ...(said?.shared !== undefined
+      ? [
+          {
+            label: t("hub.sf.offer"),
+            action: `${row.id}|own|${said.shared}`,
+          },
+        ]
+      : []),
+  ];
+  return { text, buttons };
+}
+
+renderHub.shell = async (ctx, row) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const base = {
+    kind: "action",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    buttons: [],
+  };
+  if (ctx.shell?.configInvalid?.() === true) return base;
+  const back = takeHubFlash();
+  let b;
+  try {
+    b = await ctx.shell.api("GET", "/api/hub");
+  } catch {
+    return { ...base, status: t("set.ui.rowFailed") };
+  }
+  b = b || { configured: false };
+  if (b.connectNext) hubNext = b.connectNext;
+  const said = hubSaid;
+  hubSaid = null;
+  let flash = said?.flash ?? null;
+  if (!flash && b.connect) flash = b.connect;
+  else if (!flash && back && HUB_FLASH[back])
+    flash = { ok: HUB_FLASH[back][0], message: HUB_FLASH[back][1] };
+  if (hubFlow) {
+    const over = Date.now() - hubFlow.at > HUB_WAIT_MS;
+    const moved = hubMark(b) !== hubFlow.mark;
+    if (!flash && !over && !moved)
+      return {
+        ...base,
+        status: L(
+          "set.ui.hub.waiting",
+          "Waiting for you to approve this install in Hub…",
+        ),
+        refresh: { every: 2 },
+        buttons: [
+          {
+            label: t("ag.grp.openHub"),
+            href: hubFlow.url,
+            primary: true,
+            attrs: { target: "_blank", rel: "noopener noreferrer" },
+          },
+          { label: t("set.ui.cancel"), action: `${row.id}|cancel` },
+        ],
+      };
+    hubFlow = null;
+    if (!flash && over) flash = { ok: false, message: HUB_FLASH.expired[1] };
+    else if (!flash && hubStateOf(b) === "connected")
+      flash = { ok: true, words: b.team ? { team: b.team } : {} };
+  }
+  const flashText = flash
+    ? flash.words
+      ? hubConnectWords(flash.words, t).join(" ")
+      : flash.message
+    : "";
+  const extra = hubSaidParts(row, said, t);
+  const state = hubStateOf(b);
+  if (state === "bad_config")
+    return [
+      {
+        ...base,
+        status: lines([
+          flashText,
+          b.problem || t("set.ui.hub.badConfig"),
+          ...extra.text,
+        ]),
+        buttons: extra.buttons,
+      },
+      hubAddrForm(row, b, t),
+    ];
+  if (state === "no_token") {
+    const eds = hubEditions(b.editions, t);
+    const next = hubNext
+      ? [
+          {
+            label: t("set.ui.hub.connect"),
+            action: `${row.id}|connect`,
+            primary: true,
+          },
+        ]
+      : [];
+    return [
+      {
+        ...base,
+        status: lines([
+          flashText,
+          ...extra.text,
+          b.url ? "" : t("set.ui.hub.empty"),
+          t("set.ui.hub.connectLinks"),
+          t("set.ui.hub.connectNote"),
+          ...eds.text,
+          b.problem && b.url && !/^not connected yet/.test(b.problem)
+            ? b.problem
+            : "",
+        ]),
+        buttons: [
+          ...next,
+          ...extra.buttons,
+          ...eds.buttons,
+          ...(b.url
+            ? [{ label: t("set.ui.hub.clear"), action: `${row.id}|clear` }]
+            : []),
+        ],
+      },
+      {
+        kind: "form",
+        id: `${row.id}|connect`,
+        action: "",
+        attrs: { "data-den-act": row.id },
+        rows: [hubUrlField(row, b, t)],
+        submit: t("set.ui.hub.connect"),
+        aside: {
+          label: t("set.ui.hub.save"),
+          action: `${row.id}|save`,
+          danger: false,
+        },
+      },
+    ];
+  }
+  const word = {
+    connected: "set.ui.hub.connected",
+    rejected: "set.ui.hub.rejected",
+    forbidden: "set.ui.hub.forbidden",
+    unreachable: "set.ui.hub.unreachable",
+  }[state];
+  const host = hubHostOf(b.url);
+  const first = state === "connected" && !!b.team;
+  const who = [
+    b.role === "owner" || b.role === "member"
+      ? t("hubrv.youAre", { role: t(`hubrv.role.${b.role}`) })
+      : "",
+    b.login ? t("hubrv.signedAs", { login: b.login }) : "",
+  ].filter(Boolean);
+  const just =
+    first && flash?.ok
+      ? lines([
+          t("hub.justConnected", { company: b.team, host }),
+          flash.words ? hubConnectWords(flash.words, t, false).join(" ") : "",
+        ])
+      : flashText;
+  const sw =
+    b.switching && typeof b.switching.to === "string"
+      ? t("hub.switching", { to: b.switching.to, from: b.url || "" })
+      : b.switchEnded && typeof b.switchEnded.to === "string"
+        ? t("hub.switchEnded", { to: b.switchEnded.to, from: b.url || "" })
+        : "";
+  const why =
+    state === "rejected"
+      ? t("set.ui.hub.whyRejected")
+      : state === "forbidden"
+        ? t("set.ui.hub.whyForbidden")
+        : state === "unreachable"
+          ? b.problem || t("set.ui.hub.noAnswer")
+          : b.legacy
+            ? t("hub.legacy")
+            : "";
+  const about = first
+    ? [`${b.team} · ${[host, ...who].filter(Boolean).join(" · ")}`]
+    : [
+        `Hub: ${b.url || ""}`,
+        b.team ? `${t("set.ui.hub.company")}: ${b.team}` : "",
+        b.role ? `${t("set.ui.hub.role")}: ${b.role}` : "",
+        b.login ? `${t("set.ui.hub.signedInAs")}: ${b.login}` : "",
+      ];
+  const status = lines([
+    just,
+    sw,
+    `${t("set.ui.hub.status")}: ${t(word || "set.ui.hub.notConnected")}.`,
+    ...about,
+    b.label ? `${t("set.ui.hub.thisInstall")}: ${b.label}` : "",
+    why,
+    b.denUrl?.url
+      ? t("set.ui.hub.denUrlRefused", {
+          url: b.denUrl.url,
+          why: b.denUrl.error || String(b.denUrl.status || ""),
+        })
+      : "",
+    ...extra.text,
+  ]);
+  const buttons = [
+    ...(sw && b.switching
+      ? [
+          {
+            label: t("hub.switchSignin"),
+            action: `${row.id}|signin`,
+            primary: true,
+          },
+        ]
+      : []),
+    ...(state === "rejected" || b.legacy
+      ? [
+          {
+            label: t("hub.reconnect"),
+            action: `${row.id}|connect`,
+            primary: true,
+          },
+        ]
+      : state === "connected"
+        ? [{ label: t("hubrv.switch"), action: `${row.id}|switch` }]
+        : []),
+    ...(b.teamUrl && /^https?:\/\//i.test(b.teamUrl) && b.team
+      ? [{ label: b.team, href: b.teamUrl }]
+      : []),
+    ...(first
+      ? [{ label: t("hub.addressMore"), action: `${row.id}|address` }]
+      : []),
+    {
+      label: t("set.ui.hub.disconnect"),
+      action: `${row.id}|disconnect`,
+      danger: true,
+      confirm: {
+        title: t("set.ui.hub.disconnect"),
+        body: t("set.ui.hub.disconnectWarn"),
+        okLabel: t("set.ui.hub.disconnect"),
+        danger: true,
+      },
+    },
+    ...extra.buttons,
+  ];
+  const on = b.allowTools !== false;
+  return [
+    { ...base, status, buttons },
+    ...(!first || hubAddrOpen ? [hubAddrForm(row, b, t)] : []),
+    {
+      kind: "toggle",
+      instant: true,
+      id: `${row.id}|tools`,
+      label: t("set.ui.hub.tools"),
+      help: t(on ? "set.ui.hub.toolsOn" : "set.ui.hub.toolsOff"),
+      checked: on,
+    },
+  ];
+};
+
+const formOf = (el) => el?.closest?.("form") ?? el;
+const typedUrl = (el) =>
+  String(formOf(el)?.querySelector?.('[name="url"]')?.value ?? "")
+    .trim()
+    .replace(/\/+$/, "");
+
+async function hubConnectFlow(ctx, body, button) {
+  const t = (k, v) => ctx.shell.t(k, v);
+  let mark = "";
+  try {
+    mark = hubMark(await ctx.shell.api("GET", "/api/hub?rail=1"));
+  } catch {
+    mark = "";
+  }
+  let r;
+  try {
+    r = await ctx.shell.busyAction(
+      "connect",
+      (headers) => ctx.shell.api("POST", "/api/hub/connect", body, { headers }),
+      {
+        button,
+        skipDone: () => true,
+        onFail: (e) => {
+          hubSaid =
+            e?.code === "state_folder_shared"
+              ? { shared: e.data?.hub ?? "" }
+              : { error: e?.message || t("busy.connF") };
+        },
+      },
+    );
+  } catch {
+    return true;
+  }
+  if (!r?.location) return true;
+  hubFlow = { url: r.location, at: Date.now(), mark };
+  globalThis.window?.open?.(r.location, "_blank", "noopener,noreferrer");
+  return true;
+}
+
+async function hubDisconnect(ctx, force, button) {
+  const t = (k, v) => ctx.shell.t(k, v);
+  try {
+    const r = await ctx.shell.busyAction(
+      "save",
+      (headers) =>
+        ctx.shell.api(
+          "POST",
+          "/api/hub/disconnect",
+          force ? { force: true } : {},
+          { headers },
+        ),
+      { button, success: (x) => x?.message || t("busy.saveS") },
+    );
+    hubSaid = { flash: { ok: true, message: r?.message || "" } };
+  } catch (e) {
+    hubSaid = {
+      error: e?.message || L("set.ui.hub.notDisconnected", "Not disconnected"),
+      force: !force,
+    };
+  }
+  return true;
+}
+
+async function hubSaveUrl(ctx, url, button) {
+  const t = (k, v) => ctx.shell.t(k, v);
+  if (url !== null) {
+    if (!url) return false;
+    const p = hubAddressProblem(url);
+    if (p) {
+      hubSaid = { error: p };
+      return true;
+    }
+  }
+  try {
+    const r = await ctx.shell.busyAction(
+      "save",
+      async (headers) => {
+        const cur = await ctx.shell
+          .api("GET", "/api/hub?rail=1")
+          .catch(() => null);
+        const st = hubStateOf(cur);
+        const was = String(cur?.url ?? "").replace(/\/+$/, "");
+        if (st !== "no_token" && st !== "bad_config" && url !== was)
+          await ctx.shell
+            .api("POST", "/api/hub/disconnect", {}, { headers })
+            .catch(() =>
+              ctx.shell.api(
+                "POST",
+                "/api/hub/disconnect",
+                { force: true },
+                { headers },
+              ),
+            )
+            .catch(() => undefined);
+        return ctx.shell.api(
+          "POST",
+          "/api/settings",
+          { hub_url: url },
+          { headers },
+        );
+      },
+      { button },
+    );
+    if (!r) return true;
+    await restartDen({ confirm: false, from: "settings" });
+    hubAddrOpen = false;
+    hubSaid = {
+      flash: {
+        ok: true,
+        message: url ? t("set.ui.hub.saved") : t("set.ui.hub.cleared"),
+      },
+    };
+  } catch (e) {
+    hubSaid = { error: e?.message || t("busy.saveF") };
+  }
+  return true;
+}
+
+renderHub.act = async (action, ctx, el, value) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const [, verb, item] = String(action).split("|");
+  const button =
+    formOf(el)?.querySelector?.('button[type="submit"]') ?? el ?? undefined;
+  if (verb === "submit")
+    return hubConnectFlow(ctx, { url: typedUrl(el) }, button);
+  if (verb === "connect") {
+    const next = hubNext;
+    hubNext = null;
+    return hubConnectFlow(ctx, next ? { url: next } : {}, el);
+  }
+  if (verb === "switch") return hubConnectFlow(ctx, {}, el);
+  if (verb === "signin") return hubConnectFlow(ctx, { switch: true }, el);
+  if (verb === "cancel") {
+    hubFlow = null;
+    return true;
+  }
+  if (verb === "address") {
+    hubAddrOpen = !hubAddrOpen;
+    return true;
+  }
+  if (verb === "disconnect") return hubDisconnect(ctx, false, el);
+  if (verb === "force") return hubDisconnect(ctx, true, el);
+  if (verb === "save" || (verb === "addr" && item === "submit"))
+    return hubSaveUrl(ctx, typedUrl(el), button);
+  if (verb === "clear") return hubSaveUrl(ctx, null, el);
+  if (verb === "tools") {
+    await ctx.shell.busyAction("save", (headers) =>
+      ctx.shell.api(
+        "POST",
+        "/api/settings",
+        { hub_allow_tools: value === true },
+        { headers },
+      ),
+    );
+    return true;
+  }
+  if (verb === "own") {
+    const hub = item || "";
+    try {
+      const r = await ctx.shell.busyAction(
+        "ask-allow",
+        (headers) =>
+          ctx.shell.api(
+            "POST",
+            "/api/approvals",
+            { action: "state_folder_own", args: hub ? { hub } : {} },
+            { headers },
+          ),
+        { button: el },
+      );
+      hubSaid = r ? { allow: true } : null;
+      if (r)
+        globalThis.window?.dispatchEvent?.(
+          new CustomEvent("den:approvals-poll"),
+        );
+    } catch (e) {
+      hubSaid = { error: e?.message || t("busy.connF") };
+    }
+    return true;
+  }
+  return false;
+};
 
 function wireHub(host, ctx) {
   const err = (msg, retry) => {

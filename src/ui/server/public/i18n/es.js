@@ -4466,6 +4466,9 @@
     "set.ui.appKeyMake": "Crear clave",
     "set.ui.appKeyNoOrigin":
       "Primero añade la aplicación web a la lista de arriba.",
+    "set.ui.hub.waiting": "Esperando a que apruebes esta instalación en Hub…",
+    "set.ui.hub.force": "Quitarlo aquí de todos modos",
+    "set.ui.hub.notDisconnected": "No se desconectó",
     "set.ui.appKeyNone": "Aún no hay claves de aplicación.",
     "set.ui.appKeyUsed": "último uso {when}",
     "set.ui.appKeyUnused": "nunca usada",
