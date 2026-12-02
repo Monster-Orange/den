@@ -408,8 +408,8 @@ renderHubLinkAll.shell = async (ctx, row) => {
   let b;
   try {
     b = await ctx.shell.api("GET", "/api/hub/link-suggestions");
-  } catch (e) {
-    return { ...base, status: e?.message || t("hubp.failed") };
+  } catch {
+    return { ...base, status: t("hubp.failed") };
   }
   if (!b || !b.connected)
     return {
@@ -593,7 +593,7 @@ function drawHubLinkAll(host, ctx, result) {
       );
     })
     .catch((e) => {
-      host.innerHTML = `<p class="set-note" data-hubla data-hubla-state="error">${escR(e?.message || t("hubp.failed"))}</p>`;
+      host.innerHTML = `<p class="set-note" data-hubla data-hubla-state="error">${escR(t("hubp.failed"))}</p>`;
     });
 }
 
@@ -601,7 +601,7 @@ export function hubGithubHtml(b, t) {
   if (!b || !b.connected)
     return `<p class="set-note" data-hubgh data-hubgh-state="offline">${escR(t("hubgh.offline"))}</p>`;
   if (b.error)
-    return `<p class="set-note" data-hubgh data-hubgh-state="error">${escR(t("hubgh.failed"))} ${escR(b.error)}</p>`;
+    return `<p class="set-note" data-hubgh data-hubgh-state="error">${escR(t("hubgh.failed"))}</p>`;
   const orgs = b.orgs || [];
   if (!orgs.length)
     return `<p class="set-note" data-hubgh data-hubgh-state="none">${escR(t("hubgh.noOrgs"))}</p>`;
@@ -705,11 +705,11 @@ renderHubGithub.shell = async (ctx, row) => {
   let b;
   try {
     b = await ctx.shell.api("GET", "/api/hub/github");
-  } catch (e) {
-    return { ...base, status: e?.message || t("hubgh.failed") };
+  } catch {
+    return { ...base, status: t("hubgh.failed") };
   }
   if (!b || !b.connected) return { ...base, status: t("hubgh.offline") };
-  if (b.error) return { ...base, status: `${t("hubgh.failed")} ${b.error}` };
+  if (b.error) return { ...base, status: t("hubgh.failed") };
   const orgs = b.orgs || [];
   if (!orgs.length) return { ...base, status: t("hubgh.noOrgs") };
   const dot = (d) => `<span class="rt-dot ${d}"></span>`;
@@ -804,7 +804,7 @@ export function renderHubGithub(host, ctx) {
         );
       })
       .catch((e) => {
-        host.innerHTML = `<p class="set-note" data-hubgh data-hubgh-state="error">${escR(e?.message || t("hubgh.failed"))}</p>`;
+        host.innerHTML = `<p class="set-note" data-hubgh data-hubgh-state="error">${escR(t("hubgh.failed"))}</p>`;
       });
   const resync = () => hubSync(ctx).then(draw);
   if (!host.dataset.hubghWired) {
@@ -1426,7 +1426,7 @@ export function renderRotation(host, ctx) {
         wireAdd(b?.choices || {});
       })
       .catch((x) => {
-        host.innerHTML = `<div class="set-note">${escR(x?.message || L("set.ui.rot.loadFailed", "The rotation settings did not load."))}</div>`;
+        host.innerHTML = `<div class="set-note">${escR(L("set.ui.rot.loadFailed", "The rotation settings did not load."))}</div>`;
       });
   };
   let picks = {};

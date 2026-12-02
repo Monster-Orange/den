@@ -253,10 +253,10 @@ export async function runtimesShell(ctx, row, only) {
       `/api/agents/runtimes${ws ? `?workspace=${encodeURIComponent(ws)}` : ""}`,
     );
     list = (b?.runtimes || []).filter((r) => r.setting);
-  } catch (e) {
+  } catch {
     return {
       ...base,
-      status: e?.message || L("set.ui.rt.noLoad", "The runtimes did not load."),
+      status: L("set.ui.rt.noLoad", "The runtimes did not load."),
     };
   }
   return [base, ...list.flatMap((r) => runtimeShellRows(row.id, r, ws))];

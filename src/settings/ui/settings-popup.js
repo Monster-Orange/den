@@ -332,6 +332,17 @@ function projectListRow(ctx) {
 
 const bodyCats = new Map();
 
+function failedRow(r) {
+  return {
+    kind: "action",
+    id: r.id,
+    label: r.label,
+    help: r.description,
+    buttons: [],
+    status: t("set.ui.rowFailed"),
+  };
+}
+
 async function paneOf(c, level, ctx, counts, conv) {
   const rows = rowsOf(c.id);
   const base = {
@@ -344,7 +355,7 @@ async function paneOf(c, level, ctx, counts, conv) {
     rows.map(async (r) =>
       withSource(
         shellOf(r)
-          ? await Promise.resolve(shellOf(r)(ctx, r)).catch(() => null)
+          ? await Promise.resolve(shellOf(r)(ctx, r)).catch(() => failedRow(r))
           : conv(r, ctx),
         sourceOf(r, c.id, ctx, counts),
       ),
