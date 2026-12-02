@@ -66,6 +66,7 @@ export interface DialogSpec {
   /** panel: actions in the header, before Close. */
   headActions?: DialogAction[];
   start?: string;
+  form?: { id?: string; action?: string; method?: string };
   size?: "sm" | "md" | "lg";
   /** panel: the ✕'s accessible name and tooltip (default: the kit's Close, in the page's language). */
   closeLabel?: string;

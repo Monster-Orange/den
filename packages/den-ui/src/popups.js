@@ -62,8 +62,13 @@ const CASES = [
   ["form", "A form", () => frame({
     title: "New project",
     size: "md",
-    body: '<form id="gal-np" class="gal-np"><label class="gal-f">Name<input name="name" required></label><label class="gal-f">Short name<input name="short" maxlength="12"></label></form>',
-    actions: [{ label: "Create", value: "ok", kind: "primary", attrs: { form: "gal-np" } }, { label: "Cancel", value: "cancel" }],
+    form: { id: "gal-np" },
+    body: '<label class="gal-f">Name<input name="name" required></label><label class="gal-f">Short name<input name="short" maxlength="12"></label>',
+    actions: [{ label: "Create", value: "ok", kind: "primary" }, { label: "Cancel", value: "cancel" }],
+  }, async (value, d) => {
+    if (value !== "ok") return;
+    window.created = Object.fromEntries(new FormData(d.querySelector("form#gal-np")));
+    d.close(value);
   })],
   ["report", "Report an issue (3 steps)", () => void openReport({ opener: document.activeElement })],
   ["long", "A long body, footer pinned", () => frame({

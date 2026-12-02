@@ -434,8 +434,13 @@ const lastIsPrimary = (list) => {
 
 function panelInner(spec, ids) {
   const close = spec.closeLabel ?? dialogWord("close");
-  const tag = spec.actions?.length ? "form" : "div";
-  const foot = `<${tag} class="dk-ft"${tag === "form" ? ' method="dialog"' : ""}><span class="dk-ft-s" data-dk-start>${spec.report ?? ""}${spec.start ?? ""}</span>${actionsHtml(lastIsPrimary(spec.actions))}</${tag}>`;
+  const shared = spec.form ? true : false;
+  const tag = spec.actions?.length && !shared ? "form" : "div";
+  const acts = shared
+    ? lastIsPrimary(spec.actions).map((a) => (a.kind === "primary" || a.kind === "danger" || a.href != null ? a : { ...a, attrs: { formmethod: "dialog", ...a.attrs } }))
+    : lastIsPrimary(spec.actions);
+  const foot = `<${tag} class="dk-ft"${tag === "form" ? ' method="dialog"' : ""}><span class="dk-ft-s" data-dk-start>${spec.report ?? ""}${spec.start ?? ""}</span>${actionsHtml(acts)}</${tag}>`;
+  const bodyHtml = `<div class="dk-body" id="${esc(ids.body)}"${attrsOf(spec.bodyAttrs)}>${spec.body ?? ""}</div>` + (spec.foot ?? "");
   return (
     `<div class="dk-hd"><h2 id="${esc(ids.h)}" tabindex="-1">${esc(spec.title ?? "")}</h2>` +
     (spec.subtitle != null
@@ -444,9 +449,9 @@ function panelInner(spec, ids) {
     `<span class="dk-acts">${actionsHtml(spec.headActions)}` +
     `<form class="dk-x-f" method="dialog"><button type="submit" class="den-btn dk-btn dk-x" value="close" data-dk="close" aria-label="${esc(close)}" title="${esc(close)}"${attrsOf(ownAttrs(spec.closeAttrs))}><span class="dk-x-i" aria-hidden="true">✕</span></button></form>` +
     `</span></div>` +
-    `<div class="dk-body" id="${esc(ids.body)}"${attrsOf(spec.bodyAttrs)}>${spec.body ?? ""}</div>` +
-    (spec.foot ?? "") +
-    foot
+    (shared
+      ? `<form class="dk-frm" id="${esc(spec.form.id ?? `${ids.id}-f`)}" method="${esc(spec.form.method ?? "post")}"${spec.form.action != null ? ` action="${esc(spec.form.action)}"` : ""}>${bodyHtml}${foot}</form>`
+      : bodyHtml + foot)
   );
 }
 
@@ -660,7 +665,7 @@ export function mountDialog(target, o = {}) {
       e.key === "Enter" &&
       t?.matches?.("input:not([type=checkbox]):not([type=radio])")
     ) {
-      const main = t.form?.querySelector(".dk-primary, .dk-danger");
+      const main = [...(t.form?.elements ?? [])].find((el) => el.matches(".dk-primary, .dk-danger"));
       if (main) {
         e.preventDefault();
         main.click();
