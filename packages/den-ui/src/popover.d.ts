@@ -10,6 +10,7 @@ export interface PopoverOptions {
   labelledBy?: string;
   /** The side asked for; it flips when that side has no room. */
   placement?: PopoverPlacement;
+  role?: "dialog" | "menu";
   /** Called once, when it closes for any reason. */
   onClose?: () => void;
 }

@@ -43,7 +43,7 @@ const PAGE = (mode: string) => `<!doctype html>
 import { listRowsHtml } from "/list-row.js";
 const pill = (t) => '<span class="pill">' + t + '</span>';
 const rows = [
-  { title: ${JSON.stringify(LONG_TITLE)}, href: "/r/1", kind: pill("Doc"), ref: "Monster-Orange/den#2140",
+  { title: ${JSON.stringify(LONG_TITLE)}, href: "/r/1", attrs: { "data-t": "long" }, kind: pill("Doc"), ref: "Monster-Orange/den#2140",
     badges: [pill("Approved v10 · v11 not reviewed"), pill("P1")], reason: "Mentioned by hub-design in the Settings map v5 review thread",
     end: '<button class="den-btn ghost sm" type="button">Remove</button>' },
   { title: "Short", href: "/r/2", badges: [pill("a"), pill("b"), pill("c"), pill("d"), pill("e")] },
@@ -77,21 +77,25 @@ async function openPage(browser: Browser, o: { mode?: string; width?: number } =
 }
 
 const measure = (p: Page, sel: string) =>
-  p.evaluate((s) => {
-    const row = document.querySelector(`${s} .den-lrow`) as HTMLElement;
-    const t = row.querySelector(".den-lrow-t") as HTMLElement;
+  p.evaluate(([s, title]) => {
+    const row = document.querySelector(`${s} [data-t="long"]`) as HTMLElement;
+    const spans = [...row.querySelectorAll("span")];
+    const t = spans.find((x) => x.textContent === title) as HTMLElement;
+    const end = row.querySelector("button")!.parentElement as HTMLElement;
+    const why = spans.find((x) => x.textContent!.startsWith("Mentioned by")) as HTMLElement;
+    const meta = spans.find((x) => x.textContent === "P1")!.parentElement as HTMLElement;
     const lh = parseFloat(getComputedStyle(t).lineHeight);
     return {
       rowW: row.clientWidth,
       rowScroll: row.scrollWidth,
       titleW: t.getBoundingClientRect().width,
       titleLines: Math.round(t.getBoundingClientRect().height / lh),
-      endVisible: (row.querySelector(".den-lrow-end") as HTMLElement).getBoundingClientRect().right <= row.getBoundingClientRect().right + 1,
-      endUnder: (row.querySelector(".den-lrow-end") as HTMLElement).getBoundingClientRect().top >= (row.querySelector(".den-lrow-why") as HTMLElement).getBoundingClientRect().bottom - 1,
-      badgeFits: [...row.querySelectorAll(".den-lrow-meta > *")].every((b) => b.getBoundingClientRect().right <= row.getBoundingClientRect().right + 1),
+      endVisible: end.getBoundingClientRect().right <= row.getBoundingClientRect().right + 1,
+      endUnder: end.getBoundingClientRect().top >= why.getBoundingClientRect().bottom - 1,
+      badgeFits: [...meta.children].every((b) => b.getBoundingClientRect().right <= row.getBoundingClientRect().right + 1),
       pageScroll: document.documentElement.scrollWidth > innerWidth,
     };
-  }, sel);
+  }, [sel, LONG_TITLE] as const);
 
 const lum = (rgb: string) => {
   const [r, g, b] = (rgb.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => {
