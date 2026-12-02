@@ -513,7 +513,7 @@ describe("the package ships every kit file", () => {
   });
 
   it("Den serves each one at /kit/ (KIT_FILES)", () => {
-    const bundlerOnly = ["markdown-editor.js", "markdown-editor.css"];
+    const bundlerOnly = ["markdown-editor.js", "markdown-editor.css", "settings-contract.js"];
     const src = fs
       .readdirSync(path.join(PKG, "src"))
       .filter((f) => /\.(js|css)$/.test(f) && !bundlerOnly.includes(f));

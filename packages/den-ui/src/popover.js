@@ -64,12 +64,15 @@ export function openPopover(anchor, o = {}) {
   const el = document.createElement("div");
   el.className = "den-pop den-popover";
   el.id = `den-popover-${++seq}`;
-  el.setAttribute("role", "dialog");
   el.tabIndex = -1;
-  if (o.labelledBy) el.setAttribute("aria-labelledby", o.labelledBy);
-  else if (o.label) el.setAttribute("aria-label", o.label);
   if (typeof o.content === "string") el.innerHTML = o.content;
   else if (o.content instanceof Node) el.append(o.content);
+  const menu = o.role === "menu" || el.firstElementChild?.getAttribute("role") === "menu";
+  if (menu) el.dataset.denMenu = "";
+  else el.setAttribute("role", "dialog");
+  if (o.labelledBy) el.setAttribute("aria-labelledby", o.labelledBy);
+  else if (o.label && !menu) el.setAttribute("aria-label", o.label);
+  else if (o.label && !el.firstElementChild?.hasAttribute("aria-label")) el.firstElementChild?.setAttribute("aria-label", o.label);
   (anchor.closest?.("dialog[open]") ?? document.body).append(el);
   if (typeof el.showPopover === "function") {
     el.popover = "manual";
@@ -78,7 +81,7 @@ export function openPopover(anchor, o = {}) {
 
   const button = isButton(anchor);
   if (button) {
-    anchor.setAttribute("aria-haspopup", "dialog");
+    if (!anchor.hasAttribute("aria-haspopup")) anchor.setAttribute("aria-haspopup", menu ? "menu" : "dialog");
     anchor.setAttribute("aria-expanded", "true");
     anchor.setAttribute("aria-controls", el.id);
   }

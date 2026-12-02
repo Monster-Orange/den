@@ -168,6 +168,7 @@ export interface ShellActionRow {
   label: string;
   help?: string;
   status?: string;
+  failed?: boolean;
   buttons: ShellButton[];
   refresh?: { every?: number; on?: string };
 }
@@ -395,3 +396,5 @@ export declare function formDialog(
  * use `body` so a test can pin that list.
  */
 export declare function assertSettingsShell(root: Element): { bodyPanes: string[]; previews: string[] };
+export declare const SHELL_KINDS: string[];
+export declare function settingsShellProblems(shell: Element, kinds: string[]): { bad: string[]; bodyPanes: string[]; previews: string[] };

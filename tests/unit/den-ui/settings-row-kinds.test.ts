@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import { readFileSync } from "node:fs";
 import { settingsShellHtml } from "../../../packages/den-ui/src/settings-shell.js";
 
 type Spec = Parameters<typeof settingsShellHtml>[0];
@@ -223,5 +224,34 @@ describe("den-ui settings rows: form status, list labelHidden and more", () => {
     expect(empty).not.toContain("onclick");
     const rows = rowOf(shell([{ kind: "list", id: "ag", label: "Agents", rows: [{ id: "a", title: "A" }], more: { label: "All agents", href: "/agents" } }]), "ag");
     expect(rows).toMatch(/<\/ul><a class="dn-k-more" href="\/agents">All agents<\/a>/);
+  });
+});
+
+describe("den-ui settings contract: one file both products run", () => {
+  it("is exported from the package and shares the shell's checks", async () => {
+    const pkg = JSON.parse(readFileSync("packages/den-ui/package.json", "utf8"));
+    expect(pkg.exports["./settings-contract"]).toBe("./src/settings-contract.js");
+    const c = await import("../../../packages/den-ui/src/settings-contract.js");
+    expect(typeof c.settingsContract).toBe("function");
+    expect(typeof c.expectSettingsContract).toBe("function");
+    const s = await import("../../../packages/den-ui/src/settings-shell.js");
+    expect(s.SHELL_KINDS).toEqual(expect.arrayContaining(["form", "order", "swatch", "searchpicker"]));
+  });
+});
+
+describe("den-ui form dialog: groups stack at every width", () => {
+  it("never wraps a form's groups side by side", () => {
+    const css = readFileSync("packages/den-ui/src/settings-shell.css", "utf8");
+    expect(css).toMatch(/\.dn-k-form \{[^}]*flex-wrap: nowrap;/);
+    expect(css).toMatch(/\.dn-k-form > \.dn-k-fg \{ flex: none; \}/);
+  });
+});
+
+describe("den-ui settings rows: an action row that failed", () => {
+  it("says its status as an alert, so the contract sees it", () => {
+    const failed = rowOf(shell([{ kind: "action", id: "x", label: "Hub", status: "Couldn't load this setting.", failed: true, buttons: [] }]), "x");
+    expect(failed).toContain('<span class="dn-k-status dn-k-failed" role="alert">Couldn&#39;t load this setting.</span>');
+    const fine = rowOf(shell([{ kind: "action", id: "x", label: "Hub", status: "Linked.", buttons: [] }]), "x");
+    expect(fine).toContain('<span class="dn-k-status" role="status">Linked.</span>');
   });
 });
