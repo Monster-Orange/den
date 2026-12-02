@@ -2806,6 +2806,7 @@
         "tests/unit/agents/trust-prompt-wait.test.ts",
         "tests/unit/cli/cli-page-controls.test.ts",
         "tests/unit/cli/config-keys-in-settings.test.ts",
+        "tests/unit/coach/coach-on-by-default-801.test.ts",
         "tests/unit/den-ui/account-name-parity.test.ts",
         "tests/unit/den-ui/button-kit.test.ts",
         "tests/unit/den-ui/dialog-frame-guard.test.ts",
