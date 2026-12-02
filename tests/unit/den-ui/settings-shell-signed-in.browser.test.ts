@@ -64,8 +64,10 @@ interface Seen {
 async function settled(p: Page): Promise<void> {
   await p.waitForFunction(
     () => {
-      const d = document.querySelector("dialog.dn[open]");
-      const b = d?.querySelector(".dn-pane:not([hidden]) .dn-pane-body");
+      const pane = document.querySelector(
+        "dialog[open] section[data-pane]:not([hidden])",
+      );
+      const b = pane?.lastElementChild;
       return (
         !!b &&
         !b.hasAttribute("data-dn-load") &&
@@ -76,24 +78,13 @@ async function settled(p: Page): Promise<void> {
     undefined,
     { timeout: 20_000 },
   );
-  let last = "";
-  for (let i = 0; i < 40; i++) {
-    const now = await p.evaluate(
-      () =>
-        document.querySelector("dialog.dn[open] .dn-pane:not([hidden])")
-          ?.innerHTML ?? "",
-    );
-    if (now === last) return;
-    last = now;
-    await p.waitForTimeout(250);
-  }
 }
 
 const look = (p: Page): Promise<Seen> =>
   p.evaluate(`(async () => {
     const m = await ${pageImport("/kit/settings-shell.js")};
     const d = document.querySelector("dialog.dn[open]");
-    const pane = d.querySelector(".dn-pane:not([hidden])");
+    const pane = d.querySelector("section[data-pane]:not([hidden])");
     const failed = [...(pane ? pane.querySelectorAll("[data-entry]") : [])]
       .filter((r) => (r.textContent || "").includes(${JSON.stringify(FAILED)}))
       .map((r) => r.dataset.entry + ": " + (r.textContent || "").trim());
