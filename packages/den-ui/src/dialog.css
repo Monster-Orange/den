@@ -93,6 +93,12 @@
   flex-direction: column;
   overflow: hidden;
 }
+.dk-panel.dk-sm {
+  width: min(440px, calc(100vw - 32px));
+}
+.dk-panel.dk-md {
+  width: min(640px, calc(100vw - 32px));
+}
 .dk-panel:not([open]) {
   display: none;
 }

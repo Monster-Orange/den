@@ -476,7 +476,7 @@ export function dialogHtml(spec, opts, askIds) {
       ? ` aria-describedby="${esc(ids.m)}"`
       : "";
   return (
-    `<dialog id="${esc(ids.id)}" class="dk-dlg dk-${kind}${kind === "panel" && s.sheet ? " dk-sheet" : ""}${s.className ? ` ${esc(s.className)}` : ""}"` +
+    `<dialog id="${esc(ids.id)}" class="dk-dlg dk-${kind}${kind === "panel" && s.sheet ? " dk-sheet" : ""}${kind === "panel" && (s.size === "sm" || s.size === "md") ? ` dk-${s.size}` : ""}${s.className ? ` ${esc(s.className)}` : ""}"` +
     ` data-dk-kind="${esc(s.dataKind ?? kind)}" role="${esc(role)}"${named}${described}` +
     attrsOf(s.attrs) +
     (s.report ? " data-dk-report" : "") +
