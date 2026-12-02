@@ -517,7 +517,6 @@ async function openPersonaForm(o) {
             ? await api("POST", "/api/personas", body)
             : await api("POST", `/api/personas/${encodeURIComponent(src.id)}`, body);
           forgetPersonaDetails();
-          window.denShell?.toast?.(t("pe.saved", { n: personaName(r.persona) }));
           void o.onSaved?.(r.persona);
         } catch (err) {
           const field = pf.fieldOfServerError(err?.message);
@@ -537,7 +536,6 @@ async function openPersonaForm(o) {
     try {
       await api("DELETE", `/api/personas/${encodeURIComponent(src.id)}`);
       forgetPersonaDetails();
-      window.denShell?.toast?.(t("pe.deleted", { n: personaName(src) }));
       fd.close();
       await o.onSaved?.(null);
     } catch (err) {
@@ -825,6 +823,7 @@ export async function personasShell(ctx, row) {
       : [{ label: t("ag.new.newP"), action: `${PERSONAS_ROW}|new` }],
   };
   if (configInvalid) return [{ ...head, help: t("pe.configFirst") }];
+  personaCss();
   const data = (personaData = normalizeData(await api("GET", "/api/personas")));
   const cats = data.categories ?? [];
   const order = [
