@@ -60,6 +60,8 @@ const spec = (status: number) =>
           { kind: "text", id: "key", label: "App key", value: "k-123", readOnly: true, copy: true },
           { kind: "action", id: "hub", label: "Den Hub", buttons: [{ label: "Link", action: "link" }] },
           { kind: "form", id: "so", action: `/post/${status}/so`, submit: "Sign out everywhere", rows: [] },
+          { kind: "form", id: "nm", label: "Name", action: `/post/${status}/nm`, submit: "Save name", rows: [{ kind: "text", id: "pname", label: "Project name", value: "default", maxLength: 60 }] },
+          { kind: "form", id: "two", label: "Both", action: `/post/${status}/two`, submit: "Save both", rows: [{ kind: "text", id: "fa", label: "First", value: "" }, { kind: "text", id: "fb", label: "Second", value: "" }] },
           { kind: "multipicker", id: "who", label: "Who may approve", value: [], groups: [{ label: "Agents", items: [{ value: "a", label: "App Kit" }] }] },
         ],
       },
@@ -118,7 +120,7 @@ for (const engine of ["chromium", "webkit"])
     it("a picker posts on change and says Saved on the redrawn row", async () => {
       if (skip()) return;
       const { p, posts } = await openPage(browsers[engine]!, 200);
-      await p.getByRole("radio", { name: "Add to a review" }).check();
+      await p.getByRole("radio", { name: "Add to a review" }).click();
       await said(p, "cm", "Saved");
       expect(posts).toHaveLength(1);
       expect(posts[0]).toContain("/post/200/cm");
@@ -232,6 +234,28 @@ for (const engine of ["chromium", "webkit"])
       expect(Math.abs(got)).toBeLessThanOrEqual(1);
       await p.context().close();
     });
+
+    for (const width of [1280, 390])
+      it(`at ${width}, a one-field form's buttons sit ${width > 480 ? "level with the field, at the end" : "under the field, full width"}; a two-field form's stay under its fields`, async () => {
+        if (skip()) return;
+        const { p } = await openPage(browsers[engine]!, 200, width);
+        const box = async (row: string, role: "textbox" | "button", name: string) => (await p.locator(`[data-entry="${row}"]`).getByRole(role, { name }).boundingBox())!;
+        const input = await box("nm", "textbox", "Project name");
+        const save = await box("nm", "button", "Save name");
+        const form = (await p.locator('[data-entry="nm"]').boundingBox())!;
+        if (width > 480) {
+          expect(Math.abs(input.y + input.height / 2 - (save.y + save.height / 2))).toBeLessThan(3);
+          expect(save.x).toBeGreaterThan(input.x + input.width);
+          expect(Math.abs(form.x + form.width - (save.x + save.width))).toBeLessThan(3);
+        } else {
+          expect(save.y).toBeGreaterThanOrEqual(input.y + input.height);
+          expect(Math.abs(save.width - input.width)).toBeLessThan(2);
+        }
+        const second = await box("two", "textbox", "Second");
+        const both = await box("two", "button", "Save both");
+        expect(both.y).toBeGreaterThanOrEqual(second.y + second.height);
+        await p.context().close();
+      });
 
     it("the contract fails a read-only row that shows a Save", async () => {
       if (skip()) return;

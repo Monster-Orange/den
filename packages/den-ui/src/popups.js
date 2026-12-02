@@ -37,7 +37,8 @@ const settingsSpec = {
   current: "general",
   panes: [
     { id: "general", title: "General", rows: [
-      { kind: "text", id: "g-name", label: "Name", value: "My Den", form: { action: "#" } },
+      { kind: "form", id: "g-one", label: "A form with one field", action: "#", submit: "Save name", rows: [{ kind: "text", id: "g-pname", label: "Project name", help: "Its buttons sit level with the field, at the end.", value: "default", maxLength: 60 }] },
+      { kind: "form", id: "g-two", label: "A form with two fields", action: "#", submit: "Save", rows: [{ kind: "text", id: "g-first", label: "First name", value: "" }, { kind: "text", id: "g-last", label: "Last name", value: "" }] },
       { kind: "toggle", id: "g-sounds", label: "Sounds", instant: true, checked: true },
     ] },
     { id: "theme", title: "Theme", rows: [
