@@ -56,8 +56,11 @@ export interface CoachSettings {
   judge: JudgeSettings;
 }
 
+export const COACH_ROW = "agents.coach";
+export const COACH_SETTINGS_LINK = `/settings#${COACH_ROW}`;
+
 export const COACH_DEFAULTS: Readonly<CoachSettings> = Object.freeze({
-  enabled: false,
+  enabled: true,
   window_days: 7,
   keep_runs: 100,
   findings: FINDING_DEFAULTS,

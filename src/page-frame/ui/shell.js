@@ -1204,6 +1204,8 @@
     "set.agents.layout.o.focus": "Focus",
     "set.agents.layout.o.tabs": "Tabs",
     "set.agents.layout.o.tile": "Tile",
+    "set.agents.coach.d":
+      "On (the default), the Coach tab reads how this __DEN_TITLE__'s own agents spend tokens and time, and writes a report. It reads only on this machine, sends nothing anywhere and changes nothing. Off, the Coach tab says it's off.",
     "set.agents.coach_counts.d":
       "Total shows the window's counts; Per day divides them by its days. Percents and averages stay the same. The Coach tab's switch sets it too.",
     "set.agents.coach_counts.o.total": "Total",
@@ -2792,6 +2794,7 @@
     "set.agents.default_mode.o.auto": "Auto mode",
     "set.agents.default_mode.o.all": "Auto-approve all",
     "set.agents.layout": "Agents tab layout",
+    "set.agents.coach": "Coach",
     "set.agents.coach_counts": "Coach tab: show counts as",
     "set.agents.keep_running": "Keep agents running after logout",
     "set.cli.local_dev": "Local environment",
@@ -4564,7 +4567,7 @@
     "co.off.p":
       "Coach reads how this __DEN_TITLE__'s agents use tokens and writes a report. It reads only this __DEN_TITLE__'s own agents, sends nothing off this machine and changes nothing.",
     "co.off.how":
-      "To turn it on: Settings → Agents → Coach → turn on. Or set agents.coach.enabled: true.",
+      "To turn it on: Settings → Agents → Coach. Open Settings goes straight to it.",
     "co.openSettings": "Open Settings",
     "co.tile.window": "Window",
     "co.days": "{n} days",

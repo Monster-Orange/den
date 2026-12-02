@@ -570,6 +570,19 @@ export const AGENT_ROWS = [
     write: (v, ctx) => ctx.post({ agents_layout: v }),
   },
   {
+    id: "agents.coach",
+    category: "agents",
+    label: "Coach",
+    description:
+      "On (the default), the Coach tab reads how this __DEN_TITLE__'s own agents spend tokens and time, and writes a report. It reads only on this machine, sends nothing anywhere and changes nothing. Off, the Coach tab says it's off.",
+    keywords: ["coach", "tokens", "usage", "report", "on", "off"],
+    scope: "user",
+    keys: ["coach.enabled"],
+    control: { type: "toggle" },
+    read: (ctx) => ctx.data.coach?.enabled !== false,
+    write: (v, ctx) => ctx.post({ coach: { enabled: !!v } }),
+  },
+  {
     id: "agents.coach_counts",
     category: "agents",
     label: "Coach tab: show counts as",

@@ -103,6 +103,7 @@ const BLOCKS: Record<string, Record<string, unknown>> = {
     load_ceiling: true,
     max_wait_seconds: true,
   },
+  coach: { enabled: true },
   agent_issue_writes: {
     roles: true,
     per_hour: true,
@@ -328,6 +329,7 @@ describe("the settings inventory (R21)", () => {
         "agent_issue_writes.per_hour",
         "agent_issue_writes.visibility_minutes",
         "agent_issue_writes.public",
+        "coach.enabled",
         "agent_context.compaction_loop_count",
         "agent_context.compaction_loop_minutes",
         "agent_context.pause_after_loop",

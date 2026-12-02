@@ -83,6 +83,12 @@
       "approvals_watch"
     ]
   },
+  "agents.coach": {
+    "scope": "user",
+    "keys": [
+      "coach.enabled"
+    ]
+  },
   "agents.coach_counts": {
     "scope": "user",
     "keys": [

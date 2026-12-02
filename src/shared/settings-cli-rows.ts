@@ -36,6 +36,7 @@ import { SERVER_LOG_LIMITS } from "../logs-audit/server-log-file.js";
 
 export const PERSON_ONLY_SETTINGS = [
   "agents_default_mode",
+  "coach",
   "skill_packs",
   "local_dev",
   "cli_tabs",
@@ -526,6 +527,34 @@ export function patchCliRows(
       if (v === null) delete user[k];
       else user[k] = v;
     });
+  }
+  const coach = body.coach;
+  if (coach !== undefined) {
+    if (!isObj(coach))
+      return { ok: false, error: "coach is an object: enabled" };
+    const { enabled, ...rest } = coach;
+    if (Object.keys(rest).length)
+      return {
+        ok: false,
+        error: `coach: not a Coach setting (${Object.keys(rest).join(", ")}); it takes enabled`,
+      };
+    if (
+      enabled !== undefined &&
+      enabled !== null &&
+      typeof enabled !== "boolean"
+    )
+      return { ok: false, error: "coach.enabled is true, false or null" };
+    if (enabled !== undefined)
+      apply.push(() => {
+        const a = isObj(user.agents) ? { ...user.agents } : {};
+        const c = isObj(a.coach) ? { ...a.coach } : {};
+        if (enabled === null) delete c.enabled;
+        else c.enabled = enabled;
+        if (Object.keys(c).length) a.coach = c;
+        else delete a.coach;
+        if (Object.keys(a).length) user.agents = a;
+        else delete user.agents;
+      });
   }
   const keep = body.keep_running_after_logout;
   if (keep !== undefined) {
