@@ -1,0 +1,110 @@
+import { settingsShellProblems, SHELL_KINDS } from "./settings-shell.js";
+
+const SHELL = "[data-dn-shell]";
+const ROWS = `${SHELL} .dn-side a.dn-row[data-pane]`;
+
+const settle = (page) =>
+  page.waitForFunction(
+    (sel) => {
+      const d = document.querySelector(sel);
+      const b = d?.querySelector(".dn-pane:not([hidden]) .dn-pane-body");
+      return !!b && !b.hasAttribute("aria-busy") && !b.hasAttribute("data-dn-load") && !b.querySelector("[data-dn-lazy]");
+    },
+    SHELL,
+    { timeout: 10000 },
+  );
+
+const sizeProblems = (page, width) =>
+  page.evaluate(
+    ({ sel, narrow }) => {
+      const out = [];
+      const shell = document.querySelector(sel);
+      const pane = shell?.querySelector(".dn-pane:not([hidden])");
+      const id = pane?.dataset.pane;
+      const seen = (el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+      };
+      const min = narrow ? 44 : 0;
+      for (const b of pane?.querySelectorAll(".dn-pane-body .den-btn, .dn-pane-body .dn-k-mv, .dn-pane-body .dn-k-sw-o") ?? []) {
+        if (!seen(b) || b.closest(".dn-k-mp-pop[hidden], [hidden]")) continue;
+        const h = Math.round(b.getBoundingClientRect().height);
+        const inList = !!b.closest(".den-lrow");
+        if (narrow && h < min) out.push(`pane "${id}" at ${innerWidth}px: "${b.textContent.trim() || b.getAttribute("aria-label") || b.className}" is ${h}px tall, under 44`);
+        if (!narrow && !inList && !b.matches(".dn-k-mv, .dn-k-sw-o, .dn-k-retry") && b.closest(".dn-k-act") && h < 32)
+          out.push(`pane "${id}" at ${innerWidth}px: "${b.textContent.trim()}" is ${h}px tall, under 32`);
+      }
+      if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`pane "${id}" at ${innerWidth}px: the page scrolls sideways`);
+      const back = pane?.querySelector(".dn-back");
+      if (narrow && back && seen(back) && Math.round(back.getBoundingClientRect().height) < 44) out.push(`pane "${id}" at ${innerWidth}px: ← back is under 44px`);
+      return out;
+    },
+    { sel: SHELL, narrow: width < 480 },
+  );
+
+export async function settingsContract(page, o) {
+  const widths = o.widths ?? [1280, 390];
+  const problems = new Set();
+  const bodyPanes = new Set();
+  const visited = new Set();
+  for (const width of widths) {
+    const narrow = width <= 600;
+    await page.setViewportSize({ width, height: narrow ? 844 : 860 });
+    await o.open(page);
+    await page.waitForSelector(SHELL, { timeout: 10000 });
+    const panes = await page.$$eval(ROWS, (as) => [...new Set(as.map((a) => a.dataset.pane))]);
+    if (!panes.length) problems.add(`at ${width}px: no sections in the side list`);
+    for (const pane of panes) {
+      if (narrow) {
+        const back = page.locator(`${SHELL} .dn-pane:not([hidden]) .dn-back`);
+        if (await back.isVisible().catch(() => false)) await back.click();
+      }
+      await page.locator(`${ROWS}[data-pane="${pane}"]`).first().click();
+      try {
+        await settle(page);
+      } catch {
+        problems.add(`pane "${pane}" at ${width}px: did not finish loading in 10s`);
+        continue;
+      }
+      visited.add(pane);
+      const shown = await page.$eval(SHELL, (d) => d.dataset.dnCurrent ?? d.querySelector(".dn-pane:not([hidden])")?.dataset.pane);
+      if (shown !== pane) problems.add(`at ${width}px: clicking "${pane}" showed "${shown}"`);
+      const r = await page.$eval(SHELL, settingsShellProblems, SHELL_KINDS);
+      for (const b of r.bad) problems.add(b);
+      for (const b of r.bodyPanes) bodyPanes.add(b);
+      for (const p of await sizeProblems(page, width)) problems.add(p);
+    }
+    const first = panes[0];
+    if (first) {
+      if (narrow) {
+        const back = page.locator(`${SHELL} .dn-pane:not([hidden]) .dn-back`);
+        if (await back.isVisible().catch(() => false)) await back.click();
+      }
+      const title = (await page.locator(`${ROWS}[data-pane="${first}"]`).first().textContent())?.trim() ?? "";
+      await page.locator(`${SHELL} .dn-q`).fill(title);
+      const hit = await page.waitForFunction(
+        ({ sel, p }) => [...document.querySelectorAll(`${sel} .dn-side [data-pane="${p}"]`)].some((a) => a.getClientRects().length && !a.closest("[hidden]")),
+        { sel: SHELL, p: first },
+        { timeout: 3000 },
+      ).catch(() => null);
+      if (!hit) problems.add(`at ${width}px: searching "${title}" doesn't show its section`);
+      await page.locator(`${SHELL} .dn-q`).fill("");
+    }
+    if (await page.$("dialog[data-dn-shell][open]")) {
+      await page.keyboard.press("Escape");
+      if (await page.locator(`${SHELL} .dn-q`).evaluate((q) => q === document.activeElement).catch(() => false)) await page.keyboard.press("Escape");
+      const open = await page.waitForFunction(() => !document.querySelector("dialog[data-dn-shell][open]"), null, { timeout: 3000 }).then(() => false, () => true);
+      if (open) problems.add(`at ${width}px: Esc doesn't close Settings`);
+    }
+  }
+  return { problems: [...problems], bodyPanes: [...bodyPanes], visited: [...visited] };
+}
+
+export async function expectSettingsContract(page, o) {
+  const r = await settingsContract(page, o);
+  const allowed = new Set(o.allowBodyPanes ?? []);
+  const left = r.bodyPanes.filter((p) => !allowed.has(p));
+  const lines = [...r.problems, ...left.map((p) => `pane "${p}" still draws its own body (data-dn-body), not kit rows`)];
+  if (lines.length) throw new Error(`settings contract:\n- ${lines.join("\n- ")}`);
+  return r;
+}

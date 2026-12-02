@@ -395,3 +395,5 @@ export declare function formDialog(
  * use `body` so a test can pin that list.
  */
 export declare function assertSettingsShell(root: Element): { bodyPanes: string[]; previews: string[] };
+export declare const SHELL_KINDS: string[];
+export declare function settingsShellProblems(shell: Element, kinds: string[]): { bad: string[]; bodyPanes: string[]; previews: string[] };
