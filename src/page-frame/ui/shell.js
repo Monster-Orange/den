@@ -846,6 +846,7 @@
     "set.ui.hub.waiting": "Waiting for you to approve this install in Hub…",
     "set.ui.hub.notConnectedLine": "Not connected. Type your Hub's address, then Connect.",
     "set.ui.yourProjects": "Your projects",
+    "set.ui.rot.noOverride": "No override",
     "set.ui.hub.docs": "Read about Hub",
     "set.ui.hub.force": "Remove it here anyway",
     "set.ui.hub.notDisconnected": "Not disconnected",
