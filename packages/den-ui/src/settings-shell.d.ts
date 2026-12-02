@@ -168,6 +168,7 @@ export interface ShellActionRow {
   label: string;
   help?: string;
   status?: string;
+  failed?: boolean;
   buttons: ShellButton[];
   refresh?: { every?: number; on?: string };
 }

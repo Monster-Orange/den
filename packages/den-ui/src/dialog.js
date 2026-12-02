@@ -522,7 +522,7 @@ function addReport(d) {
   const html = (typeof hook.report === "function" && hook.report()) || "";
   if (!html) return;
   d.setAttribute("data-dk-report", "");
-  const foot = [...d.querySelectorAll(".dk-ft")].pop();
+  const foot = d.querySelector("[data-dk-foot]") ?? [...d.querySelectorAll(".dk-ft")].pop();
   if (foot) foot.insertAdjacentHTML("afterbegin", html);
   else d.insertAdjacentHTML("beforeend", `<div class="dk-ft">${html}</div>`);
 }
