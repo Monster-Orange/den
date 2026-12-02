@@ -102,6 +102,7 @@ export interface ShellTextRow extends Omit<SettingFieldOptions, "label" | "help"
   mono?: boolean;
   autofocus?: boolean;
   form?: ShellForm | null;
+  saved?: boolean;
 }
 
 export interface ShellFormGroup {
@@ -227,6 +228,7 @@ export interface ShellPickerRow {
   error?: string;
   /** With a form, it posts on change (a Save shows with no script). */
   form?: ShellForm | null;
+  saved?: boolean;
   required?: boolean;
 }
 

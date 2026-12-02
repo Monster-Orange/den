@@ -170,6 +170,7 @@ function actionsHtml(list, lang, name) {
 }
 
 const stateHtml = (r, lang) => `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(r.lang ?? lang)}"></span>`;
+const postLine = (r, lang) => `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(r.lang ?? lang)}"${r.saved ? ' data-dn-said="saved"' : ""}></span>`;
 
 function mpItems(r) {
   const m = new Map();
@@ -310,14 +311,14 @@ function rowHtml(r, lang) {
         (r.form ? formOpen(r.form) : "") +
           fieldHtml(r) +
           (r.form && !r.readOnly ? `<div class="dn-k-act">${btn(r.save ?? kitT(lang, "kit.verb.save"), { variant: "primary", size: "md" })}</div>` : "") +
-          (r.form ? `</form>` : ""),
+          (r.form ? `${postLine(r, lang)}</form>` : ""),
       );
     case "picker":
       return wrap(
         (r.form ? formOpen(r.form, " data-dn-auto") : "") +
           fieldHtml(r) +
           (r.form && !r.readOnly ? `<div class="dn-k-act dn-k-nojs">${btn(kitT(lang, "kit.verb.save"), { size: "md" })}</div>` : "") +
-          (r.form ? `</form>` : ""),
+          (r.form ? `${postLine(r, lang)}</form>` : ""),
       );
     case "pickers":
       return wrap(
@@ -711,8 +712,9 @@ function wireShell(o) {
           } else void save(row, id, value, el).catch(() => {});
         }), el)
       : undefined;
+  const lineOf = (row) => row.querySelector(":scope > .dn-k-state") ?? row.querySelector(":scope.den-setrow .den-setrow-state");
   const saveWith = async (row, run, again, el) => {
-    const st = row.querySelector(":scope > .dn-k-state");
+    const st = lineOf(row);
     const say = (k) => {
       if (st) st.textContent = settingStateText(k, st.dataset.lang || "en");
     };
@@ -904,7 +906,7 @@ function wireShell(o) {
     after(body);
   }
   const sayOnce = (root) => {
-    const lines = [...root.querySelectorAll(".dn-k-state[data-dn-said]")];
+    const lines = [...root.querySelectorAll(".dn-k-state[data-dn-said], .den-setrow-state[data-dn-said]")];
     if (!lines.length) return;
     requestAnimationFrame(() => {
       for (const st of lines) {
@@ -958,9 +960,11 @@ function wireShell(o) {
       }
     };
     await saveWith(f, run, () => void submitForm(f, sub, body).catch(() => {}), sub);
-    const now = currentBody()?.querySelector(`form[data-entry="${CSS.escape(id ?? "")}"]`);
+    const rowId = f.closest("[data-entry]")?.dataset.entry ?? "";
+    const box = currentBody()?.querySelector(`[data-entry="${CSS.escape(rowId)}"]`);
+    const now = box?.matches("form") ? box : box?.querySelector(":scope > form");
     if (said && now && now !== f) {
-      const st = now.querySelector(":scope > .dn-k-state");
+      const st = lineOf(now);
       if (st) st.dataset.dnSaid = said;
       sayOnce(now);
     }
@@ -1438,9 +1442,9 @@ export function settingsShellProblems(shell, kinds) {
         bad.push(`pane "${b.closest(".dn-pane")?.dataset.pane}": a row that is not a kit row kind: <${c.tagName.toLowerCase()} class="${c.className}">`);
     }
   }
-  for (const f of shell.querySelectorAll('.dn-pane-body form[data-dn-row="form"]'))
-    if (!f.querySelector(':scope > .dn-k-state[role="status"][aria-live="polite"]'))
-      bad.push(`pane "${f.closest(".dn-pane")?.dataset.pane}": form row "${f.dataset.entry}" has no kit save line`);
+  for (const f of shell.querySelectorAll('.dn-pane-body form[data-dn-row="form"], .dn-pane-body :is([data-dn-row="text"], [data-dn-row="picker"], [data-dn-row="toggle"]) > form'))
+    if (!f.querySelector(':scope > .dn-k-state[role="status"][aria-live="polite"], :scope.den-setrow .den-setrow-state[role="status"]'))
+      bad.push(`pane "${f.closest(".dn-pane")?.dataset.pane}": ${f.matches("[data-dn-row]") ? "form" : "posting"} row "${f.closest("[data-entry]")?.dataset.entry}" has no kit save line`);
   const previews = [...shell.querySelectorAll("[data-dn-preview]")].map((n) => n.getAttribute("data-dn-preview"));
   return { bad, bodyPanes, previews };
 }
