@@ -426,12 +426,15 @@ function confirmInner(spec, ids) {
   );
 }
 
+const lastIsPrimary = (list) => {
+  const all = list ?? [];
+  const main = (a) => a.kind === "primary" || a.kind === "danger";
+  return [...all.filter((a) => !main(a)), ...all.filter(main)];
+};
+
 function panelInner(spec, ids) {
   const close = spec.closeLabel ?? dialogWord("close");
-  const foot =
-    spec.actions?.length || spec.report
-      ? `<form class="dk-ft" method="dialog">${spec.report ?? ""}${actionsHtml(spec.actions)}</form>`
-      : "";
+  const foot = `<form class="dk-ft" method="dialog"><span class="dk-ft-s" data-dk-start>${spec.report ?? ""}${spec.start ?? ""}</span>${actionsHtml(lastIsPrimary(spec.actions))}</form>`;
   return (
     `<div class="dk-hd"><h2 id="${esc(ids.h)}" tabindex="-1">${esc(spec.title ?? "")}</h2>` +
     (spec.subtitle != null
@@ -444,6 +447,12 @@ function panelInner(spec, ids) {
     (spec.foot ?? "") +
     foot
   );
+}
+
+export function dialogFrame(spec) {
+  const t = document.createElement("template");
+  t.innerHTML = dialogHtml({ ...spec, kind: "panel" });
+  return t.content.firstElementChild;
 }
 
 export function dialogHtml(spec, opts, askIds) {
@@ -522,7 +531,7 @@ function addReport(d) {
   const html = (typeof hook.report === "function" && hook.report()) || "";
   if (!html) return;
   d.setAttribute("data-dk-report", "");
-  const foot = d.querySelector("[data-dk-foot]") ?? [...d.querySelectorAll(".dk-ft")].pop();
+  const foot = d.querySelector("[data-dk-start]") ?? d.querySelector("[data-dk-foot]") ?? [...d.querySelectorAll(".dk-ft")].pop();
   if (foot) foot.insertAdjacentHTML("afterbegin", html);
   else d.insertAdjacentHTML("beforeend", `<div class="dk-ft">${html}</div>`);
 }
