@@ -176,7 +176,7 @@ describe("the approval dialog (ON-3)", () => {
       return { w: Math.round(r.width), cls: d.className };
     });
     expect(box.cls).toContain("dk-panel");
-    expect(box.w).toBeLessThanOrEqual(1440 - 32);
+    expect(box.w).toBe(640);
     await p.click("#den-ap-allow");
     await closed(p);
     expect(await stateOf(id)).toBe("done");
