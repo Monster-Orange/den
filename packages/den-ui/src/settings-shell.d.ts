@@ -164,6 +164,7 @@ export interface ShellActionRow {
   help?: string;
   status?: string;
   buttons: ShellButton[];
+  refresh?: { every?: number; on?: string };
 }
 
 export interface ShellPickerRow {
@@ -291,6 +292,7 @@ export interface SettingsShellOptions {
   /** Runs after the first draw and each pane shown or swapped (hydrate product parts there). */
   onPane?: (pane: string, body: Element) => void;
   onFail?: (url: string, why: string) => void;
+  refreshRow?: (id: string) => Promise<ShellRow | null | undefined>;
   /**
    * Saves rows that have no `form` (Den's JSON POST): toggle, text, picker,
    * number, pickers items, and toggles/multipicker (a string[]). Resolve when saved; reject (an Error with the
