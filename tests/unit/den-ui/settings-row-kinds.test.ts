@@ -94,3 +94,39 @@ describe("den-ui settings rows: button sizes", () => {
     expect(classesOf(h, "Remove").split(" ")).toContain("sm");
   });
 });
+
+describe("den-ui settings rows: swatch", () => {
+  const sw = (value: string | null) =>
+    rowOf(
+      shell([{ kind: "swatch", id: "colour", label: "Colour", help: "Shown on the project's tab.", value, auto: { label: "Automatic (Teal)", value: "teal" },
+        options: [{ value: "teal", label: "Teal" }, { value: "rose", label: "Rose" }, { value: 'x"); background:url(evil', label: "Bad" }] }]),
+      "colour",
+    );
+  const radios = (h: string) => [...h.matchAll(/<input type="radio"[^>]*>/g)].map((m) => m[0]);
+
+  it("draws a radio group, the automatic choice first, each colour from its token", () => {
+    const h = sw("rose");
+    expect(h).toMatch(/data-dn-row="swatch"/);
+    expect(h).toMatch(/role="radiogroup" aria-label="Colour"/);
+    expect(radios(h).map((r) => r.match(/value="([^"]*)"/)?.[1])).toEqual(["", "teal", "rose"]);
+    expect(h).toContain("var(--pc-teal)");
+    expect(h).toContain("var(--pc-rose)");
+    expect(h).not.toContain("evil");
+  });
+
+  it("checks the chosen colour and names it next to the label", () => {
+    const h = sw("rose");
+    expect(radios(h).filter((r) => r.includes(" checked")).map((r) => r.match(/value="([^"]*)"/)?.[1])).toEqual(["rose"]);
+    expect(h).toMatch(/class="dn-k-sw-now"[^]*Rose/);
+  });
+
+  it("checks Automatic when the value is null", () => {
+    const h = sw(null);
+    expect(radios(h).filter((r) => r.includes(" checked")).map((r) => r.match(/value="([^"]*)"/)?.[1])).toEqual([""]);
+    expect(h).toMatch(/class="dn-k-sw-now"[^]*Automatic \(Teal\)/);
+  });
+
+  it("names every swatch for screen readers", () => {
+    expect(sw("rose")).toMatch(/<span class="dn-k-sw-l">Rose<\/span>/);
+  });
+});

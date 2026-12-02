@@ -363,6 +363,26 @@ function rowHtml(r, lang) {
           pager,
       );
     }
+    case "swatch": {
+      const tok = (v) => (typeof v === "string" && /^[a-z0-9-]{1,32}$/i.test(v) ? v : null);
+      const dot = (v) => (tok(v) ? `<span class="dn-k-sw-dot" style="background:var(--pc-${tok(v)})" aria-hidden="true"></span>` : `<span class="dn-k-sw-dot" aria-hidden="true"></span>`);
+      const opts = [...(r.auto ? [{ value: "", label: r.auto.label, shows: r.auto.value }] : []), ...(r.options ?? []).filter((x) => tok(x.value)).map((x) => ({ ...x, shows: x.value }))];
+      const cur = r.value == null ? "" : String(r.value);
+      const now = opts.find((x) => x.value === cur);
+      const ro = r.readOnly ? " disabled" : "";
+      return wrap(
+        `<div class="dn-k-txt">${head(r)}<span class="dn-k-sw-now">${now ? dot(now.shows) + `<span class="dn-k-sw-nl">${esc(now.label)}</span>` : ""}</span></div>` +
+          `<div class="dn-k-sw" role="radiogroup" aria-label="${esc(r.label)}">` +
+          opts
+            .map(
+              (x) =>
+                `<label class="dn-k-sw-o${x.value === "" ? " dn-k-sw-auto" : ""}" title="${esc(x.label)}"><input type="radio" name="${esc(r.name ?? r.id)}" value="${esc(x.value)}" data-dn-shows="${esc(tok(x.shows) ?? "")}"${x.value === cur ? " checked" : ""}${ro}>${dot(x.shows)}<span class="dn-k-sw-l">${esc(x.label)}</span></label>`,
+            )
+            .join("") +
+          `</div>` +
+          stateHtml(r, lang),
+      );
+    }
     case "order": {
       const all = r.items ?? [];
       const items = all
@@ -753,6 +773,26 @@ function wireShell(o) {
       const lrow = t.closest(".den-lrow");
       if (!lrow.querySelector(":scope > .dn-k-state")) lrow.insertAdjacentHTML("beforeend", `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(t.closest("[data-dn-row]")?.querySelector(".dn-k-state")?.dataset.lang ?? (document.documentElement.lang || "en"))}"></span>`);
       void save(lrow, t.dataset.dnRsw, t.checked, t).catch(() => {});
+      return;
+    }
+    const sw = t.closest('[data-dn-row="swatch"]');
+    if (sw) {
+      const was = sw.dataset.dnWas ?? [...sw.querySelectorAll("input[type=radio]")].find((i) => i.defaultChecked)?.value ?? "";
+      const show = (v) => {
+        const i = [...sw.querySelectorAll("input[type=radio]")].find((x) => x.value === v);
+        if (!i) return;
+        i.checked = true;
+        const now = sw.querySelector(".dn-k-sw-now");
+        now.innerHTML = i.nextElementSibling.outerHTML + `<span class="dn-k-sw-nl"></span>`;
+        now.querySelector(".dn-k-sw-nl").textContent = i.parentElement.querySelector(".dn-k-sw-l").textContent;
+      };
+      const go = (v) => {
+        show(v);
+        return save(sw, sw.dataset.entry, v === "" ? null : v, t, () => void go(v))
+          .then(() => (sw.dataset.dnWas = v))
+          .catch(() => show(was));
+      };
+      void go(t.value);
       return;
     }
     const row = t.closest('[data-dn-row="picker"], [data-dn-row="pickers"], [data-dn-row="text"], [data-dn-row="toggles"], .dn-k-instant');
@@ -1169,7 +1209,7 @@ function wireShell(o) {
   };
 }
 
-const KINDS = new Set(["toggle", "toggles", "multipicker", "text", "picker", "pickers", "form", "action", "list", "order", "note"]);
+const KINDS = new Set(["toggle", "toggles", "multipicker", "text", "picker", "pickers", "form", "action", "list", "order", "swatch", "note"]);
 
 function treeContract(shell, tree, bad) {
   const hd = shell.querySelector(".dk-hd, .dn-hd");
