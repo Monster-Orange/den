@@ -1221,6 +1221,208 @@ export function renderProjectName(host, ctx) {
     });
 }
 
+const renaming = new Set();
+
+const fieldOf = (el, name) => {
+  const f = el?.tagName === "FORM" ? el : el?.closest?.("form");
+  return String(f?.querySelector?.(`[name="${name}"]`)?.value ?? "");
+};
+
+async function projectNameOf(ctx, ws) {
+  const b = await ctx.shell.api("GET", "/api/workspaces");
+  const cfg = b?.workspaces?.[ws] ?? {};
+  const check = cfg?.hub_project
+    ? await ctx.shell.api("GET", "/api/hub/names-check").catch(() => null)
+    : null;
+  return { cfg, check };
+}
+
+renderProjectName.shell = async (ctx, row) => {
+  const ws = ctx.workspace;
+  if (!ws || ctx.shell?.configInvalid?.() === true) return [];
+  const t = (k, v) => ctx.shell.t(k, v);
+  let got;
+  try {
+    got = await projectNameOf(ctx, ws);
+  } catch {
+    return {
+      kind: "action",
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      status: t("set.ui.rowFailed"),
+      buttons: [],
+    };
+  }
+  const { cfg, check } = got;
+  const hub = cfg?.hub_project?.name;
+  if (typeof hub === "string" && hub.trim()) {
+    const stale = hubNamesStale(check);
+    const ask = cfg?.hub_rename;
+    const asked = ask && typeof ask.to === "string" && ask.to ? ask : null;
+    const off = !!asked || stale !== null;
+    if (off) renaming.delete(ws);
+    const status = [
+      `${hub.trim()} · ${t("pname.hubChip")}`,
+      asked ? t("pname.pending", { to: asked.to }) : "",
+      stale === null
+        ? ""
+        : stale === "never"
+          ? t("pname.offlineNever")
+          : t("pname.offline", { n: stale }),
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return [
+      {
+        kind: "action",
+        id: row.id,
+        label: row.label,
+        help: t("pname.hubHelp"),
+        status,
+        buttons: [
+          ...(renaming.has(ws)
+            ? []
+            : [
+                {
+                  label: t("pname.rename"),
+                  action: `${row.id}|rename`,
+                  ...(off ? { disabled: true } : {}),
+                },
+              ]),
+          ...(stale === null
+            ? []
+            : [{ label: t("pname.retry"), action: `${row.id}|retry` }]),
+          ...(asked && /^https?:\/\//.test(String(asked.url ?? ""))
+            ? [{ label: t("pname.openHub"), href: asked.url }]
+            : []),
+        ],
+      },
+      ...(renaming.has(ws)
+        ? [
+            {
+              kind: "form",
+              id: `${row.id}.ask`,
+              action: "",
+              attrs: { "data-den-act": `${row.id}|ask` },
+              rows: [
+                {
+                  kind: "text",
+                  id: `${row.id}.ask.name`,
+                  name: "name",
+                  label: t("pname.newName"),
+                  help: t("pname.askHelp"),
+                  value: hub.trim(),
+                  maxLength: PNAME_MAX,
+                  autofocus: true,
+                },
+              ],
+              submit: t("pname.ask"),
+              cancel: { label: t("pname.cancel"), action: `${row.id}|cancel` },
+            },
+          ]
+        : []),
+    ];
+  }
+  const own =
+    typeof cfg?.name === "string" && cfg.name.trim() ? cfg.name.trim() : ws;
+  return {
+    kind: "form",
+    id: `${row.id}.form`,
+    action: "",
+    label: row.label,
+    attrs: { "data-den-act": row.id },
+    rows: [
+      {
+        kind: "text",
+        id: `${row.id}.name`,
+        name: "name",
+        label: t("pname.label"),
+        help: t("pname.localHelp"),
+        value: own,
+        maxLength: PNAME_MAX,
+        required: true,
+      },
+    ],
+    submit: t("pname.save"),
+  };
+};
+
+renderProjectName.act = async (action, ctx, el) => {
+  const ws = ctx.workspace;
+  if (!ws) return false;
+  const t = (k, v) => ctx.shell.t(k, v);
+  const [, verb, sub] = String(action).split("|");
+  if (verb === "rename") {
+    renaming.add(ws);
+    return true;
+  }
+  if (verb === "cancel") {
+    renaming.delete(ws);
+    return true;
+  }
+  if (verb === "retry") {
+    const r = await ctx.shell.busyAction(
+      "check-hub",
+      (headers) =>
+        ctx.shell.api("POST", "/api/hub/names-check", {}, { headers }),
+      {
+        success: (x) =>
+          t(hubNamesStale(x) === null ? "pname.retryS" : "pname.retryF"),
+      },
+    );
+    return r !== undefined;
+  }
+  if (verb === "ask" && sub === "submit") {
+    const { cfg } = await projectNameOf(ctx, ws);
+    const c = projectNameCheck(
+      fieldOf(el, "name"),
+      cfg?.hub_project?.name ?? "",
+    );
+    if (!c.ok) {
+      if (c.why === "empty") throw new Error(t("pname.empty"));
+      if (c.why === "same") renaming.delete(ws);
+      return c.why === "same";
+    }
+    const r = await ctx.shell.busyAction(
+      "ask-hub",
+      (headers) =>
+        ctx.shell.api(
+          "POST",
+          `/api/workspaces/${encodeURIComponent(ws)}/hub-rename`,
+          { name: c.name },
+          { headers },
+        ),
+      { vars: { name: c.name } },
+    );
+    if (r === undefined) return false;
+    renaming.delete(ws);
+    return true;
+  }
+  if (verb !== "submit") return false;
+  const { cfg } = await projectNameOf(ctx, ws);
+  const start =
+    typeof cfg?.name === "string" && cfg.name.trim() ? cfg.name.trim() : ws;
+  const c = projectNameCheck(fieldOf(el, "name"), start);
+  if (!c.ok) {
+    if (c.why === "empty") throw new Error(t("pname.empty"));
+    return false;
+  }
+  try {
+    await ctx.shell.busyAction("save", (headers) =>
+      ctx.shell.api(
+        "POST",
+        "/api/workspaces/rename",
+        { oldName: ws, newName: c.name },
+        { headers },
+      ),
+    );
+  } catch (x) {
+    throw new Error(x?.message || t("pname.failed"));
+  }
+  return true;
+};
+
 export function addressHtml(w, t) {
   const now = w?.url
     ? `<p class="set-status" data-addr-now>${escR(t("addr.now", { url: w.url }))}</p>`
@@ -1324,6 +1526,106 @@ export function renderAddress(host, ctx) {
       host.innerHTML = `<p class="set-note">${escR(e?.message || t("addr.notSaved"))}</p>`;
     });
 }
+
+let addrSaid = null;
+
+renderAddress.shell = async (ctx, row) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const base = { id: row.id, label: row.label, help: row.description };
+  let w;
+  try {
+    w = await ctx.shell.api("GET", "/api/web-url");
+  } catch {
+    return {
+      kind: "action",
+      ...base,
+      status: t("set.ui.rowFailed"),
+      buttons: [],
+    };
+  }
+  const said = addrSaid;
+  addrSaid = null;
+  const now = [
+    w?.url ? t("addr.now", { url: w.url }) : t("addr.unset"),
+    w?.url && w.loopback ? t("addr.loopback", { url: w.url }) : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return {
+    kind: "form",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    action: "",
+    attrs: { "data-den-act": row.id },
+    rows: [
+      {
+        kind: "text",
+        id: `${row.id}.url`,
+        name: "url",
+        label: t("addr.label"),
+        help: said && !said.bad ? said.text : now,
+        value: w?.url ?? "",
+        placeholder: "https://__DEN_CLI__.local.example.com",
+      },
+    ],
+    submit: t("addr.check"),
+    ...(w?.offer
+      ? {
+          aside: {
+            label: t("addr.adopt", { alias: w.offer }),
+            action: `${row.id}|adopt|${w.offer}`,
+            danger: false,
+          },
+        }
+      : {}),
+    ...(said?.bad ? { error: said.text } : {}),
+  };
+};
+
+renderAddress.act = async (action, ctx, el) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const [, verb, ...rest] = String(action).split("|");
+  const f = el?.closest?.("form") ?? el;
+  const adopt = verb === "adopt";
+  if (!adopt && verb !== "submit") return false;
+  const url = adopt
+    ? rest.join("|")
+    : String(new FormData(f).get("url") ?? "").trim();
+  if (!url) {
+    addrSaid = { text: t("addr.empty"), bad: true };
+    return true;
+  }
+  const done = adopt ? "addr.adopted" : "addr.saved";
+  const r = await ctx.shell
+    .busyAction(
+      "check-address",
+      (headers) =>
+        ctx.shell.api(
+          "POST",
+          adopt ? "/api/web-url/adopt" : "/api/web-url",
+          { url },
+          { headers },
+        ),
+      {
+        button: adopt
+          ? el
+          : (f?.querySelector?.('button[type="submit"]') ?? undefined),
+        vars: { url },
+        success: (x) => t(done, { url: x?.url ?? url }),
+        onFail: (x) => {
+          addrSaid = { text: x?.message || t("addr.notSaved"), bad: true };
+        },
+      },
+    )
+    .catch((x) => {
+      addrSaid = { text: x?.message || t("addr.notSaved"), bad: true };
+      return undefined;
+    });
+  if (r !== undefined)
+    addrSaid = { text: t(done, { url: r?.url ?? url }), bad: false };
+  return true;
+};
 
 export function hubUncoveredHtml(list, t) {
   const un = Array.isArray(list) ? list : [];

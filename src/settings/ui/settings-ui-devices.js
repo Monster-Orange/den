@@ -796,6 +796,13 @@ const W = {
   edgeApply: () => L("set.ui.edgeApply", "Apply"),
 };
 
+const signInButton = (ctx) => ({
+  label: ctx.shell.t("shell.signin.btn"),
+  href:
+    "/signin?next=" +
+    encodeURIComponent(location.pathname + location.search + location.hash),
+});
+
 const statusRow = (row, status, buttons = []) => ({
   kind: "action",
   id: row.id,
@@ -874,7 +881,7 @@ export function drawOwner(host, ctx) {
   function startLink() {
     const b = host.querySelector("#set-owner-link");
     const release = window.denShell?.holdDots?.(b) ?? (async () => {});
-    api("POST", "/api/web/owner/link", {})
+    startOwnerLink(api)
       .then(
         (f) => Promise.resolve(release()).then(() => f),
         (e) =>
@@ -921,11 +928,81 @@ drawOwner.shell = async (ctx, row) => {
     return statusRow(row, `${W.ownerIs()} @${o.owner.login} (${o.owner.id})`, [
       { label: W.unlink(), action: `${row.id}|unlink` },
     ]);
-  if (o.clientId) return null;
+  if (o.clientId) return ownerLinkRow(row, ctx);
   return statusRow(row, `${W.noOwner()} ${W.noClient("web.github_client_id")}`);
 };
 
+let ownerFlow = null;
+
+const startOwnerLink = (api) => api("POST", "/api/web/owner/link", {});
+
+function ownerLinkRow(row, ctx) {
+  if (ownerFlow?.code)
+    return statusRow(
+      row,
+      `${L(
+        "set.ui.enterCode",
+        "Enter this code at {link} and approve the app. It asks for no permissions.",
+        { link: ownerFlow.url.replace(/^https:\/\//, "") },
+      )} ${ownerFlow.code}`,
+      [
+        {
+          label: L("set.ui.openGithub", "Open GitHub"),
+          href: ownerFlow.url,
+          attrs: { target: "_blank", rel: "noopener noreferrer" },
+        },
+      ],
+    );
+  return statusRow(
+    row,
+    ownerFlow?.failed
+      ? `${W.noOwner()} ${L("set.ui.linkFailed", "Linking failed. Try again.")}`
+      : W.noOwner(),
+    [
+      {
+        label: ctx.shell.t("set.ui.linkGithub"),
+        action: `${row.id}|link`,
+        primary: true,
+      },
+    ],
+  );
+}
+
+function ownerRedraw() {
+  globalThis.document?.querySelector?.("dialog.dn[open]")?.dispatchEvent(
+    new CustomEvent("dn:action", {
+      bubbles: true,
+      detail: { action: "access.owner|refresh" },
+    }),
+  );
+}
+
+function ownerPoll(id) {
+  setTimeout(async () => {
+    const b = await getJson(`/api/web/owner/link/${encodeURIComponent(id)}`);
+    if (b?.state === "pending") return ownerPoll(id);
+    ownerFlow = b?.state === "ok" ? null : { failed: true };
+    ownerRedraw();
+  }, 1500);
+}
+
+async function ownerLink(ctx) {
+  try {
+    const f = await startOwnerLink((m, p, b) => ctx.shell.api(m, p, b));
+    ownerFlow = {
+      code: f.userCode,
+      url: f.verificationUri || "https://github.com/login/device",
+    };
+    if (f.id) ownerPoll(f.id);
+  } catch {
+    ownerFlow = { failed: true };
+  }
+  return true;
+}
+
 drawOwner.act = async (action, ctx, button) => {
+  if (action === "access.owner|refresh") return true;
+  if (action === "access.owner|link") return ownerLink(ctx);
   if (action !== "access.owner|unlink") return false;
   const release = window.denShell?.holdDots?.(button) ?? (async () => {});
   try {
@@ -1027,7 +1104,7 @@ export function drawDevices(host, ctx) {
 
 drawDevices.shell = async (ctx, row) => {
   const b = await getJson("/api/web/sessions", true);
-  if (!b) return statusRow(row, W.devicesSignedIn());
+  if (!b) return statusRow(row, W.devicesSignedIn(), [signInButton(ctx)]);
   if ((b.sessions || []).length) return null;
   return statusRow(row, W.noDevices());
 };
@@ -1223,7 +1300,7 @@ export function drawWaiting(host, ctx) {
 drawWaiting.shell = async (ctx, row) =>
   (await getJson("/api/web/waiting", true))
     ? null
-    : statusRow(row, W.waitingSignedIn());
+    : statusRow(row, W.waitingSignedIn(), [signInButton(ctx)]);
 
 export function drawPair(host, ctx) {
   let timer = null;

@@ -12,17 +12,6 @@ import { escR } from "./settings-ui-runtimes.js";
 
 export const EMBED_ROWS = [
   {
-    id: "embed.app_keys",
-    category: "embed",
-    label: "App keys",
-    description:
-      "A key for a web app's own backend on this computer: it can pass on its person's messages to one agent, typed after the agent's turn, and read that agent's state. Nothing else. You allow each key, it is shown once, and you can revoke it here.",
-    keywords: ["embed", "key", "app key", "web app", "message", "revoke"],
-    scope: "user",
-    control: { type: "custom", render: drawAppKeys },
-    read: () => null,
-  },
-  {
     id: "embed.origins",
     category: "embed",
     label: "Web apps that may embed agents",
@@ -34,6 +23,17 @@ export const EMBED_ROWS = [
     control: { type: "custom", render: drawOrigins },
     read: (ctx) => ctx.data.embed?.origins ?? [],
     write: (v, ctx) => ctx.post({ embed: { origins: v.length ? v : null } }),
+  },
+  {
+    id: "embed.app_keys",
+    category: "embed",
+    label: "App keys",
+    description:
+      "A key for a web app's own backend on this computer: it can pass on its person's messages to one agent, typed after the agent's turn, and read that agent's state. Nothing else. You allow each key, it is shown once, and you can revoke it here.",
+    keywords: ["embed", "key", "app key", "web app", "message", "revoke"],
+    scope: "user",
+    control: { type: "custom", render: drawAppKeys },
+    read: () => null,
   },
   {
     id: "embed.context_max_kb",

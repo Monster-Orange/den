@@ -230,9 +230,16 @@ function multipickerHtml(r, lang) {
   );
 }
 
+const liveAttrs = (f) => {
+  if (!f) return "";
+  const every = Number(f.every) > 0 ? ` data-dn-every="${Math.max(1, Math.round(Number(f.every)))}"` : "";
+  const on = typeof f.on === "string" && /^[\w:.-]{1,64}$/.test(f.on) ? ` data-dn-on="${f.on}"` : "";
+  return every + on;
+};
+
 function rowHtml(r, lang) {
   const wrap = (inner, cls = "") =>
-    `<div class="dn-k dn-k-${r.kind}${cls}" data-dn-row="${esc(r.kind)}" data-entry="${esc(r.id)}"${attrsOf(r.attrs)}>${inner}</div>`;
+    `<div class="dn-k dn-k-${r.kind}${cls}" data-dn-row="${esc(r.kind)}" data-entry="${esc(r.id)}"${liveAttrs(r.refresh)}${attrsOf(r.attrs)}>${inner}</div>`;
   switch (r.kind) {
     case "toggle":
       if (r.instant)
@@ -664,8 +671,58 @@ function wireShell(o) {
     reqForms(body);
     segFit(body);
     segRo?.observe(body);
+    liveRows(body);
     if (o.onPane) o.onPane(currentPane(), body);
   };
+  const lives = new Map();
+  const stopLive = (id) => {
+    const l = lives.get(id);
+    if (!l) return;
+    clearInterval(l.timer);
+    if (l.on) window.removeEventListener(l.on, l.tick);
+    lives.delete(id);
+  };
+  const liveRow = (body, id) => {
+    const row = body.querySelector(`[data-dn-row][data-entry="${CSS.escape(id)}"]`);
+    return row && body.isConnected && !body.closest("[hidden]") && body.closest("dialog")?.open !== false ? row : null;
+  };
+  async function refreshLive(body, id) {
+    const l = lives.get(id);
+    if (!l || l.busy) return;
+    if (!liveRow(body, id)) return stopLive(id);
+    l.busy = true;
+    try {
+      const next = await o.refreshRow(id);
+      const row = liveRow(body, id);
+      if (!next || !row || lives.get(id) !== l) return;
+      const focusables = [...row.querySelectorAll("input, select, textarea, button, a[href]")];
+      const at = focusables.indexOf(document.activeElement);
+      const t = document.createElement("template");
+      t.innerHTML = rowHtml({ ...next, id }, document.documentElement.lang || "en");
+      const fresh = t.content.firstElementChild;
+      if (!fresh) return;
+      row.replaceWith(fresh);
+      reqForms(fresh);
+      if (at >= 0) (fresh.querySelectorAll("input, select, textarea, button, a[href]")[at] ?? fresh.querySelector("button, a[href], input"))?.focus();
+    } catch (err) {
+      o.onFail?.(`refresh:${id}`, err instanceof Error ? err.message : String(err));
+    } finally {
+      l.busy = false;
+    }
+  }
+  function liveRows(body) {
+    for (const id of [...lives.keys()]) if (lives.get(id).body !== body || !liveRow(body, id)) stopLive(id);
+    if (!o.refreshRow) return;
+    for (const row of body.querySelectorAll("[data-dn-row][data-dn-every], [data-dn-row][data-dn-on]")) {
+      const id = row.dataset.entry;
+      if (lives.has(id)) continue;
+      const l = { body, on: row.dataset.dnOn, busy: false };
+      l.tick = () => refreshLive(body, id);
+      if (row.dataset.dnEvery) l.timer = setInterval(l.tick, Number(row.dataset.dnEvery) * 1000);
+      if (l.on) window.addEventListener(l.on, l.tick);
+      lives.set(id, l);
+    }
+  }
   const onChangeEv = (e) => {
     const t = e.target;
     if (!o.onChange || !t.closest?.(sel) || t.form || !t.matches("input, select, textarea")) return;
@@ -1041,6 +1098,7 @@ function wireShell(o) {
       document.removeEventListener("dn:pane", onPaneShown);
       document.removeEventListener("dn:open", onPaneShown);
       document.removeEventListener("change", onChangeEv);
+      for (const id of [...lives.keys()]) stopLive(id);
       nav.destroy();
     },
   };
