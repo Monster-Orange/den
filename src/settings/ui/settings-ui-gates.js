@@ -398,6 +398,206 @@ export function drawAppKeys(host, ctx) {
   draw();
 }
 
+const appKeyWait = { id: null, key: null };
+
+const askAllow = async (ctx, action, args, button) => {
+  const b = await ctx.shell.busyAction(
+    "ask-allow",
+    (headers) =>
+      ctx.shell.api("POST", "/api/approvals", { action, args }, { headers }),
+    { button },
+  );
+  appKeyWait.id = (b && b.id) || null;
+  appKeyWait.key = null;
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new CustomEvent("den:approvals-poll"));
+};
+
+const appKeyNote = (id, text, attrs) => ({
+  kind: "note",
+  id,
+  html: `<p class="dn-k-h">${escHtml(text)}</p>`,
+  ...(attrs ? { attrs } : {}),
+});
+
+drawAppKeys.shell = async (ctx, row) => {
+  if (ctx.shell?.configInvalid?.() === true) return [];
+  const origins = Array.isArray(ctx.data?.embed?.origins)
+    ? ctx.data.embed.origins
+    : [];
+  const [keys, sessions] = await Promise.all([
+    getList(ctx, "/api/embed/app-keys"),
+    getList(ctx, "/api/sessions"),
+  ]);
+  const agents = (sessions.b.sessions || []).filter(
+    (r) => r.kind === "agent" && !r.server,
+  );
+  const rows = (keys.b.keys || []).map((k) => ({
+    title: k.label || k.id,
+    ref: `${k.project} / ${k.agent} · ${k.origin}`,
+    reason: escHtml(
+      [usedText(k), k.revokedAt ? revokedText(k) : ""]
+        .filter(Boolean)
+        .join(" · "),
+    ),
+    attrs: { "data-key": k.id },
+    actions: k.revokedAt
+      ? []
+      : [
+          {
+            label: L("set.ui.appKeyRevoke", "Revoke"),
+            action: [row.id, "revoke", k.id].join(SEP),
+          },
+        ],
+  }));
+  const out = [
+    {
+      kind: "list",
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      rows,
+      empty: keys.ok
+        ? L("set.ui.appKeyNone", "No app keys yet.")
+        : ctx.shell.t("set.ui.rowFailed"),
+    },
+  ];
+  const key = appKeyWait.key;
+  appKeyWait.key = null;
+  if (key) {
+    out.push(
+      {
+        kind: "note",
+        id: `${row.id}.new`,
+        html:
+          `<p class="dn-k-h">${escHtml(L("set.ui.appKeyOnce", "Copy this key into the web app's backend now. It is not shown again."))}</p>` +
+          `<input type="text" readonly data-appkey-new style="width:100%;font-family:var(--mono)" aria-label="${escHtml(L("set.ui.appKeyNew", "New app key"))}" value="${escHtml(key)}">`,
+      },
+      {
+        kind: "action",
+        id: `${row.id}.copy`,
+        label: L("set.ui.appKeyNew", "New app key"),
+        buttons: [
+          {
+            label: L("set.ui.copy", "Copy"),
+            action: [row.id, "copy"].join(SEP),
+          },
+        ],
+      },
+    );
+  } else if (appKeyWait.id)
+    out.push(
+      appKeyNote(
+        `${row.id}.wait`,
+        L("set.ui.appKeyAllow", "Allow it in the dialog."),
+        { "data-appkey-wait": appKeyWait.id },
+      ),
+    );
+  if (!origins.length) {
+    out.push(
+      appKeyNote(
+        `${row.id}.noorigin`,
+        L("set.ui.appKeyNoOrigin", "Add the web app to the list above first."),
+      ),
+    );
+    return out;
+  }
+  if (!agents.length) return out;
+  out.push({
+    kind: "form",
+    id: `${row.id}.add`,
+    action: "",
+    attrs: { "data-den-act": row.id },
+    rows: [
+      {
+        kind: "picker",
+        id: `${row.id}.add.agent`,
+        name: "agent",
+        label: L("set.ui.appKeyAgent", "Agent"),
+        style: "select",
+        value: `${agents[0].workspace}/${agents[0].agent}`,
+        options: agents.map((r) => ({
+          value: `${r.workspace}/${r.agent}`,
+          label: `${r.workspace} / ${r.displayName || r.agent}`,
+        })),
+      },
+      {
+        kind: "picker",
+        id: `${row.id}.add.origin`,
+        name: "origin",
+        label: L("set.ui.appKeyOrigin", "Web app"),
+        style: "select",
+        value: origins[0],
+        options: origins.map((o) => ({ value: o, label: o })),
+      },
+      {
+        kind: "text",
+        id: `${row.id}.add.label`,
+        name: "label",
+        type: "text",
+        maxLength: 80,
+        label: L("set.ui.appKeyLabel", "Name (optional)"),
+        value: "",
+      },
+    ],
+    submit: L("set.ui.appKeyMake", "Make key"),
+  });
+  return out;
+};
+drawAppKeys.act = async (action, ctx, el) => {
+  const { verb, item } = verbOf(action);
+  if (verb === "shown") return true;
+  if (verb === "copy") {
+    const box = el?.closest?.("dialog")?.querySelector?.("[data-appkey-new]");
+    if (box && typeof navigator !== "undefined" && navigator.clipboard)
+      void navigator.clipboard.writeText(box.value);
+    box?.select?.();
+    return false;
+  }
+  if (verb === "revoke" && item) {
+    await askAllow(ctx, "embed_key_revoke", { id: item }, el);
+    return true;
+  }
+  if (verb !== "submit") return false;
+  const f = formOf(el);
+  const d = new FormData(f);
+  const pick = String(d.get("agent") ?? "");
+  const cut = pick.indexOf("/");
+  await askAllow(
+    ctx,
+    "embed_key_create",
+    {
+      project: cut < 0 ? pick : pick.slice(0, cut),
+      agent: cut < 0 ? "" : pick.slice(cut + 1),
+      origin: String(d.get("origin") ?? ""),
+      label: String(d.get("label") ?? "").trim(),
+    },
+    submitOf(f),
+  );
+  return true;
+};
+
+if (
+  typeof window !== "undefined" &&
+  typeof window.addEventListener === "function"
+)
+  window.addEventListener("den:approval-done", (ev) => {
+    const d = ev.detail || {};
+    if (!appKeyWait.id || d.id !== appKeyWait.id) return;
+    const wait = document.querySelector(
+      `dialog.dn [data-appkey-wait="${CSS.escape(appKeyWait.id)}"]`,
+    );
+    appKeyWait.id = null;
+    if (!wait) return;
+    appKeyWait.key = (d.result && d.result.once && d.result.once.key) || null;
+    wait.dispatchEvent(
+      new CustomEvent("dn:action", {
+        bubbles: true,
+        detail: { action: "embed.app_keys|shown", row: "embed.app_keys" },
+      }),
+    );
+  });
+
 export function drawGateOutside(host, ctx) {
   host.innerHTML = `<div id="set-outside-list" style="flex-basis:100%" aria-live="polite"></div>`;
   const list = host.querySelector("#set-outside-list");
