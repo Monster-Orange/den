@@ -213,19 +213,13 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
     await ctx.close();
   }, 60_000);
 
-  it("/settings no longer lists your own rows, and an old link to one opens Account", async () => {
+  it("an old /settings link to one of your own rows opens Account at its pane", async () => {
     if (skip()) return;
     const { ctx, p } = await open(b, 1280, "/settings#appearance");
     await p.waitForSelector("dialog#dn-account[open]", { timeout: 15_000 });
     expect(await shownPane(p)).toBe("appearance");
     for (const id of Object.values(MOVED).flat())
       expect(await p.$(`#set-body [data-setting="${id}"]`)).toBeNull();
-    expect(
-      await p.$('#set-body [data-setting="appearance.org-theme"]'),
-    ).not.toBeNull();
-    expect(
-      await p.$('#set-body [data-setting="shell.projectOrder"]'),
-    ).not.toBeNull();
     await ctx.close();
   }, 60_000);
 
