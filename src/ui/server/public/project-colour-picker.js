@@ -96,12 +96,7 @@ export async function pickProjectColour({ slug, name, data, opener }) {
       ?.value ?? chosen;
   if (picked === chosen) return false;
   try {
-    const body = { shell: { projectColours: { [slug]: picked || null } } };
-    const run = (headers) => sh.api("POST", "/api/settings", body, { headers });
-    const r = sh.busyAction
-      ? await sh.busyAction("project-colour", run, { button: opener })
-      : await run({});
-    if (r && r.ok === false) throw new Error(r.error || "refused");
+    await saveProjectColour(sh, slug, picked, opener);
   } catch (e) {
     sh?.toast?.(t("pc.failed", { err: e?.message || String(e) }));
     return false;
@@ -112,6 +107,16 @@ export async function pickProjectColour({ slug, name, data, opener }) {
     else delete next[slug];
     data.projectColours = next;
   }
+  return true;
+}
+
+export async function saveProjectColour(sh, slug, picked, button) {
+  const body = { shell: { projectColours: { [slug]: picked || null } } };
+  const run = (headers) => sh.api("POST", "/api/settings", body, { headers });
+  const r = sh.busyAction
+    ? await sh.busyAction("project-colour", run, { button })
+    : await run({});
+  if (r && r.ok === false) throw new Error(r.error || "refused");
   try {
     window.dispatchEvent(
       new CustomEvent("den:project-colours", { detail: { slug, picked } }),
@@ -124,5 +129,4 @@ export async function pickProjectColour({ slug, name, data, opener }) {
   } catch {
     /* empty */
   }
-  return true;
 }
