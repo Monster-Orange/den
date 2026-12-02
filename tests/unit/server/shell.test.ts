@@ -55,7 +55,7 @@ describe("every page mounts the shell", () => {
   });
 
   it.each(Object.entries(PAGES))(
-    "%s starts its body with the shell, then shell.js",
+    "%s starts its body with the shell, then en.js and shell.js",
     (file, { page, healthEnv }) => {
       const html = read(file);
       const body = html.slice(html.indexOf("<body"));
@@ -63,7 +63,7 @@ describe("every page mounts the shell", () => {
       const pin = healthEnv ? ` data-health-env="${healthEnv}"` : "";
       expect(first).toMatch(
         new RegExp(
-          `^<!--[^\\n]*-->\\s*<div id="den-shell" data-page="${page}"${pin}></div>\\s*<script src="/page-frame/ui/shell.js"></script>`,
+          `^<!--[^\\n]*-->\\s*<div id="den-shell" data-page="${page}"${pin}></div>\\s*<script src="/i18n/en.js"></script>\\s*<script src="/page-frame/ui/shell.js"></script>`,
         ),
       );
     },

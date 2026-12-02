@@ -17,6 +17,10 @@ const SHELL = fs.readFileSync(
   ),
   "utf-8",
 );
+const EN_CATALOG = fs.readFileSync(
+  path.join(process.cwd(), "src", "ui", "server", "public", "i18n", "en.js"),
+  "utf-8",
+);
 let browser: Browser | null = null;
 
 beforeAll(async () => {
@@ -57,6 +61,11 @@ async function mount(
         contentType: "text/javascript; charset=utf-8",
         body: SHELL,
       });
+    if (url.pathname === "/i18n/en.js")
+      return r.fulfill({
+        contentType: "text/javascript; charset=utf-8",
+        body: EN_CATALOG,
+      });
     if (url.pathname === "/api/settings") {
       if (r.request().method() === "POST")
         posts.push(JSON.parse(r.request().postData() ?? "null"));
@@ -65,7 +74,7 @@ async function mount(
     return r.fulfill({
       contentType: "text/html; charset=utf-8",
       body: kitPage(
-        `<!doctype html><html><head><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; }</style></head><body>${opts.before ?? ""}<div id="den-shell" data-page="${page}"></div><script src="/page-frame/ui/shell.js"></script><main id="den-content">page${opts.after ?? ""}</main></body></html>`,
+        `<!doctype html><html><head><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; }</style></head><body>${opts.before ?? ""}<div id="den-shell" data-page="${page}"></div><script src="/i18n/en.js"></script><script src="/page-frame/ui/shell.js"></script><main id="den-content">page${opts.after ?? ""}</main></body></html>`,
       ),
     });
   });

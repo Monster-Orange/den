@@ -11,14 +11,14 @@
    "fnMax": 96
   },
   "src/agents/agent-routes.ts": {
-   "lines": 1179,
+   "lines": 1167,
    "fnOver": 1,
-   "fnMax": 1030
+   "fnMax": 1018
   },
   "src/agents/agent-upkeep.ts": {
-   "lines": 697,
+   "lines": 723,
    "fnOver": 1,
-   "fnMax": 222
+   "fnMax": 212
   },
   "src/agents/deps-cli.ts": {
    "lines": 858,
@@ -39,7 +39,7 @@
    "fnMax": 122
   },
   "src/agents/lifecycle-cli.ts": {
-   "lines": 1335,
+   "lines": 1331,
    "fnOver": 3,
    "fnMax": 243
   },
@@ -53,8 +53,8 @@
    "fnMax": 134
   },
   "src/agents/rows-cli.ts": {
-   "lines": 812,
-   "fnMax": 63
+   "lines": 794,
+   "fnMax": 64
   },
   "src/agents/start-cli.ts": {
    "lines": 1232,
@@ -62,7 +62,7 @@
    "fnMax": 198
   },
   "src/agents/ticks-cli.ts": {
-   "lines": 533,
+   "lines": 599,
    "fnMax": 114
   },
   "src/approvals/approval-policy.ts": {
@@ -194,9 +194,9 @@
    "fnMax": 63
   },
   "src/edge/web-command.ts": {
-   "lines": 2746,
+   "lines": 2741,
    "fnOver": 3,
-   "fnMax": 298
+   "fnMax": 297
   },
   "src/edge/web-url-command.ts": {
    "lines": 149,
@@ -588,9 +588,9 @@
    "fnMax": 73
   },
   "src/page-frame/ui/shell.js": {
-   "lines": 10267,
+   "lines": 4987,
    "fnOver": 1,
-   "fnMax": 10267
+   "fnMax": 4987
   },
   "src/page-frame/ui/topbar.js": {
    "lines": 1324,
@@ -612,11 +612,11 @@
    "fnMax": 109
   },
   "src/page-kit/ui-assets.ts": {
-   "lines": 454,
+   "lines": 455,
    "fnMax": 62
   },
   "src/page-kit/ui/busy-den.js": {
-   "lines": 499,
+   "lines": 508,
    "fnMax": 40
   },
   "src/page-kit/ui/combobox.js": {
@@ -794,9 +794,9 @@
    "fnMax": 159
   },
   "src/sessions/session-routes.ts": {
-   "lines": 1699,
+   "lines": 1697,
    "fnOver": 3,
-   "fnMax": 254
+   "fnMax": 249
   },
   "src/sessions/sessions-command.ts": {
    "lines": 749,
@@ -804,7 +804,7 @@
    "fnMax": 155
   },
   "src/settings/ui/settings-rows-agents.js": {
-   "lines": 1038,
+   "lines": 963,
    "fnMax": 36
   },
   "src/settings/ui/settings-rows-pages.js": {
@@ -862,9 +862,9 @@
    "fnMax": 68
   },
   "src/shared/agents/den-claude.ts": {
-   "lines": 1059,
+   "lines": 1050,
    "fnOver": 1,
-   "fnMax": 199
+   "fnMax": 186
   },
   "src/shared/agents/detect/engine.ts": {
    "lines": 325,
@@ -921,7 +921,7 @@
    "fnMax": 71
   },
   "src/shared/agents/personas.ts": {
-   "lines": 366,
+   "lines": 369,
    "fnOver": 1,
    "fnMax": 153
   },
@@ -967,9 +967,9 @@
    "fnMax": 82
   },
   "src/shared/den-config.ts": {
-   "lines": 2542,
+   "lines": 2536,
    "fnOver": 2,
-   "fnMax": 223
+   "fnMax": 205
   },
   "src/shared/settings-cli-rows.ts": {
    "lines": 814,
@@ -1047,7 +1047,7 @@
    "fnMax": 102
   },
   "src/ui/cli/agents-command.ts": {
-   "lines": 2777,
+   "lines": 2776,
    "fnOver": 2,
    "fnMax": 235
   },
@@ -1076,7 +1076,7 @@
    "fnMax": 63
   },
   "src/ui/cli/setting-change.ts": {
-   "lines": 1507,
+   "lines": 1501,
    "fnOver": 1,
    "fnMax": 189
   },
@@ -1110,7 +1110,7 @@
    "fnMax": 69
   },
   "src/ui/server/index.ts": {
-   "lines": 11401,
+   "lines": 11390,
    "fnOver": 8,
    "fnMax": 3985
   },
@@ -1149,9 +1149,9 @@
    "fnMax": 169
   },
   "src/ui/server/public/agents-page.js": {
-   "lines": 3044,
+   "lines": 3032,
    "fnOver": 1,
-   "fnMax": 427
+   "fnMax": 422
   },
   "src/ui/server/public/agents-panes.js": {
    "lines": 281,
@@ -1159,8 +1159,8 @@
    "fnMax": 137
   },
   "src/ui/server/public/agents-rows.js": {
-   "lines": 666,
-   "fnMax": 92
+   "lines": 685,
+   "fnMax": 93
   },
   "src/ui/server/public/agents-term.js": {
    "lines": 454,
@@ -1191,6 +1191,11 @@
    "lines": 1234,
    "fnOver": 2,
    "fnMax": 140
+  },
+  "src/ui/server/public/i18n/en.js": {
+   "lines": 5282,
+   "fnOver": 1,
+   "fnMax": 5282
   },
   "src/ui/server/public/pane-reconnect.js": {
    "lines": 126,
@@ -1347,5 +1352,5 @@
  ],
  "breaks": {},
  "domainCycles": [],
- "dupPct": 0.8
+ "dupPct": 0.79
 }

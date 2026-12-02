@@ -135,7 +135,10 @@ describe("issue 698: every Den button that waits shows the kit's dots", () => {
   });
 
   it("3. no page writes its own in-progress words over a button's label", () => {
-    const progress = progressWords(all);
+    const progress = progressWords({
+      ...all,
+      "i18n/en.js": fs.readFileSync(path.join(PUBLIC, "i18n/en.js"), "utf-8"),
+    });
     expect(progress.has("busy.saveW")).toBe(true);
     const bad: string[] = [];
     for (const [f, src] of Object.entries(all))

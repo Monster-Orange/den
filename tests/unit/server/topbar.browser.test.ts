@@ -119,7 +119,7 @@ async function mount(o: Opts = {}): Promise<{
     const json = (j: unknown, status = 200) => r.fulfill({ status, json: j });
     const kitShell = kitAsset(url.pathname);
     if (kitShell) return r.fulfill(kitShell);
-    const file = /^\/([\w-]+\.js)$/.exec(url.pathname);
+    const file = /^\/((?:i18n\/)?[\w-]+\.js)$/.exec(url.pathname);
     const served =
       (file &&
         (uiModuleFile(url.pathname, PUBLIC) ?? path.join(PUBLIC, file[1]))) ||
@@ -247,7 +247,7 @@ async function mount(o: Opts = {}): Promise<{
       contentType: "text/html; charset=utf-8",
       body: kitPage(
         `<!doctype html><html><head><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; --accent: blue; --bad: red; --ok: green; --faint: gray; --border: #888; }</style></head><body>` +
-          `${o.before ?? ""}<div id="den-shell" data-page="${which}"></div><script src="/page-frame/ui/shell.js"></script>` +
+          `${o.before ?? ""}<div id="den-shell" data-page="${which}"></div><script src="/i18n/en.js"></script><script src="/page-frame/ui/shell.js"></script>` +
           `<main id="den-content"><button id="before">before</button>${o.after ?? ""}</main>` +
           `<script type="module">window.__hdr = await import("/page-frame/ui/header.js"); window.__hdr.initHealth();</script></body></html>`,
       ),
