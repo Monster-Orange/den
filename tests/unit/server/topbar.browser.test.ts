@@ -729,7 +729,7 @@ describe("the admin password, asked only when sudo needs it (R8, LK-0)", () => {
     expect(await p.getAttribute("#den-lock-pop", "role")).toBe("dialog");
     await p.waitForSelector("#den-lock-pop [data-den-report]");
     expect(await text(p, "#den-lock-pop")).toBe(
-      "sudo touch /etc/acme-test needs your admin password shop/db Save to 1Password Continue Den uses it only for sudo. Agents can't enter it. Report ⌘⇧F",
+      "sudo touch /etc/acme-test needs your admin password ✕ shop/db Save to 1Password Den uses it only for sudo. Agents can't enter it. Report ⌘⇧F Cancel Continue",
     );
     expect(await focused(p)).toBe("den-lock-pw");
     await p.fill("#den-lock-pw", "wrong");
@@ -743,6 +743,17 @@ describe("the admin password, asked only when sudo needs it (R8, LK-0)", () => {
     await p.waitForFunction(
       () => (window as unknown as { __asked?: unknown }).__asked === false,
     );
+    expect(await p.isHidden("#den-lock")).toBe(true);
+    await p.evaluate((n) => {
+      const w = window as unknown as { __hdr: Hdr; __asked?: unknown };
+      w.__asked = undefined;
+      void w.__hdr.askSudo(n).then((ok) => (w.__asked = ok));
+    }, NEED);
+    await p.click('#den-lock-pop .dk-ft [data-dk="cancel"]');
+    await p.waitForFunction(
+      () => (window as unknown as { __asked?: unknown }).__asked === false,
+    );
+    expect(await p.$("#den-lock-pop")).toBeNull();
     expect(await p.isHidden("#den-lock")).toBe(true);
     await p.evaluate((n) => {
       const w = window as unknown as { __hdr: Hdr; __asked?: unknown };

@@ -3,6 +3,7 @@ import { hydrateSearch } from "/kit/shell-client.js";
 import { isMac } from "/term-input.js";
 import { formatTime } from "/kit/time.js";
 import { healthReason } from "/page-kit/ui/value-words.js";
+import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
 
 
 export function statusSummary(row) {
@@ -1214,29 +1215,39 @@ function saveLabel() {
     : t("lock.saveTo", { s: sudo.vault.label || sudo.vault.backend });
 }
 
-function needsHtml(need) {
-  const step =
-    need?.command && need?.step
-      ? `<span class="den-note den-lock-step">${esc(need.step)}</span>`
-      : "";
-  return (
-    `<b id="den-lock-t">${esc(t("lock.needs", { cmd: needWhat(need) }))}</b>` +
-    step
-  );
+function lockStepHtml(need) {
+  return need?.command && need?.step
+    ? `<span class="den-note den-lock-step">${esc(need.step)}</span>`
+    : "";
 }
 
 function lockFormHtml(need) {
   const save = saveLabel();
   const note = notConfiguredNote();
-  return (
-    `<form class="den-lock-form">${needsHtml(need)}` +
-    `<input type="password" id="den-lock-pw" placeholder="${esc(t("lock.pw"))}" aria-label="${esc(t("lock.pw"))}" autocomplete="current-password">` +
-    `<label class="den-lock-save"${save ? "" : " hidden"}><input type="checkbox" id="den-lock-vault"> <span>${esc(save ?? "")}</span></label>` +
-    '<span class="den-lock-err" id="den-lock-err" role="alert" hidden></span>' +
-    `<span class="den-note den-lock-cfg"${note ? "" : " hidden"}>${esc(note ?? "")}</span>` +
-    `<button class="den-btn primary" type="submit" id="den-lock-go">${esc(t("lock.go"))}</button>` +
-    `<span class="den-note">${esc(t("lock.note"))}</span></form>`
-  );
+  return dialogHtml({
+    kind: "panel",
+    id: "den-lock-pop",
+    ids: { h: "den-lock-t" },
+    className: "den-lock-pop",
+    title: t("lock.needs", { cmd: needWhat(need) }),
+    closeLabel: t("dlg.close"),
+    body:
+      `<form class="den-lock-form" id="den-lock-form">${lockStepHtml(need)}` +
+      `<input type="password" id="den-lock-pw" class="dk-in" placeholder="${esc(t("lock.pw"))}" aria-label="${esc(t("lock.pw"))}" autocomplete="current-password">` +
+      `<label class="den-lock-save"${save ? "" : " hidden"}><input type="checkbox" id="den-lock-vault"> <span>${esc(save ?? "")}</span></label>` +
+      '<span class="den-lock-err" id="den-lock-err" role="alert" hidden></span>' +
+      `<span class="den-note den-lock-cfg"${note ? "" : " hidden"}>${esc(note ?? "")}</span>` +
+      `<span class="den-note">${esc(t("lock.note"))}</span></form>`,
+    actions: [
+      { label: t("dlg.cancel"), value: "cancel" },
+      {
+        label: t("lock.go"),
+        value: "go",
+        kind: "primary",
+        attrs: { id: "den-lock-go", form: "den-lock-form" },
+      },
+    ],
+  });
 }
 
 function openLock() {
@@ -1250,12 +1261,17 @@ function openLock() {
   closeOverlay(false);
   sh()?.closeMenu?.();
   void checkVault();
-  const pop = document.createElement("dialog");
-  pop.className = "den-pop den-lock-pop";
-  pop.id = "den-lock-pop";
-  pop.setAttribute("role", "dialog");
-  pop.setAttribute("aria-labelledby", "den-lock-t");
-  pop.innerHTML = lockFormHtml(w.need) + (sh()?.reportFoot?.() ?? "");
+  let held = false;
+  const h = mountDialog(lockFormHtml(w.need), {
+    focus: "#den-lock-pw",
+    onClose: () => {
+      chip.setAttribute("aria-expanded", "false");
+      if (held || overlay?.el !== h.dialog) return;
+      overlay = null;
+      settleSudo(false);
+    },
+  });
+  const pop = h.dialog;
   const onSubmit = async (e) => {
     e.preventDefault();
     const input = $("den-lock-pw");
@@ -1296,56 +1312,21 @@ function openLock() {
       if (btn.isConnected) btn.disabled = false;
     }
   };
-  pop.querySelector("form").addEventListener("submit", onSubmit);
-  document.body.appendChild(pop);
-  const underModal = [...document.querySelectorAll("dialog")].some(
-    (d) => d !== pop && d.open && d.matches(":modal"),
-  );
-  try {
-    if (underModal) pop.showModal();
-    else if (typeof pop.showPopover === "function") {
-      pop.setAttribute("popover", "manual");
-      pop.showPopover();
-    } else pop.show();
-  } catch {
-    pop.setAttribute("open", "");
-  }
-  const decline = () => {
-    closeOverlay(true);
-    settleSudo(false);
-  };
-  pop.addEventListener("cancel", (e) => {
-    e.preventDefault();
-    decline();
-  });
-  const r = chip.getBoundingClientRect();
-  pop.style.top = `${r.bottom + 6}px`;
-  pop.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8))}px`;
+  pop.querySelector("#den-lock-form").addEventListener("submit", onSubmit);
   chip.setAttribute("aria-expanded", "true");
   chip.setAttribute("aria-controls", pop.id);
-  pop.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      decline();
-    }
-  });
   overlay = {
     kind: "lock",
     el: pop,
     close(refocus) {
+      held = true;
+      h.close("close");
       pop.remove();
       chip.setAttribute("aria-expanded", "false");
       if (refocus && chip.isConnected && !chip.hidden) chip.focus();
     },
   };
-  (
-    pop.querySelector("input:not([type='checkbox'])") ||
-    pop.querySelector("button") ||
-    pop
-  ).focus();
 }
-
 
 export function initTopbar(opts = {}) {
   hooks = { ...hooks, ...opts };
