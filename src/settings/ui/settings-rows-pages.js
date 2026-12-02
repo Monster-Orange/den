@@ -23,6 +23,7 @@ import {
 } from "/kit/time.js";
 import { L, effective, graphRow, seg } from "./settings-common.js";
 import { editorAct, editorShell } from "./settings-kit-editor.js";
+import { orderAct, orderShell } from "./settings-kit-order.js";
 import {
   renderAppFeeds,
   renderHubProject,
@@ -330,6 +331,8 @@ export const PAGE_ROWS = [
     keywords: ["project", "order", "sort", "reorder", "picker", "a to z"],
     scope: "user",
     control: { type: "custom", render: renderProjectOrder },
+    shell: orderShell,
+    act: orderAct,
     keys: ["shell.projectOrder"],
     read: (ctx) => ctx.data?.shell?.projectOrder ?? [],
     write: (v, ctx) =>
