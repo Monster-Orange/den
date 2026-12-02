@@ -76,14 +76,15 @@ function inputHtml(r) {
       `</select>`
     );
   }
-  const type = r.type === "number" ? "number" : "text";
+  const type = r.type === "number" ? "number" : r.type === "password" ? "password" : "text";
   const req = r.required ? " required" : "";
   const bounds =
     ["min", "max", "step"].map((k) => (r[k] != null ? ` ${k}="${esc(r[k])}"` : "")).join("") +
     (r.maxLength != null ? ` maxlength="${esc(r.maxLength)}"` : "") +
     (r.autofocus ? " autofocus" : "") +
+    (type === "password" ? ' autocomplete="off"' : "") +
     req;
-  const val = Array.isArray(r.value) ? r.value.join("\n") : (r.value ?? "");
+  const val = type === "password" ? "" : Array.isArray(r.value) ? r.value.join("\n") : (r.value ?? "");
   const desc = described(r);
   const mono = r.mono ? ' class="dn-k-mono"' : "";
   if (r.multiline)
@@ -150,6 +151,7 @@ const actionAttrs = (a) =>
   });
 
 function actionsHtml(list, lang, name) {
+  const size = name ? "sm" : "md";
   return (list ?? [])
     .map((a) => {
       if (a.switch)
@@ -158,11 +160,11 @@ function actionsHtml(list, lang, name) {
       const off = a.disabled ? " disabled" : "";
       if (a.href)
         return a.disabled
-          ? `<a class="${buttonClass(variant, "sm")}" role="link" aria-disabled="true"${actionAttrs(a)}>${esc(a.label)}</a>`
-          : `<a class="${buttonClass(variant, "sm")}" href="${esc(a.href)}"${actionAttrs(a)}>${esc(a.label)}</a>`;
+          ? `<a class="${buttonClass(variant, size)}" role="link" aria-disabled="true"${actionAttrs(a)}>${esc(a.label)}</a>`
+          : `<a class="${buttonClass(variant, size)}" href="${esc(a.href)}"${actionAttrs(a)}>${esc(a.label)}</a>`;
       if (a.form)
-        return formOpen(a.form, ' class="dn-k-actf"') + btn(a.label, { variant, attrs: actionAttrs(a) + off }) + `</form>`;
-      return btn(a.label, { variant, type: "button", attrs: actionAttrs(a) + off });
+        return formOpen(a.form, ' class="dn-k-actf"') + btn(a.label, { variant, size, attrs: actionAttrs(a) + off }) + `</form>`;
+      return btn(a.label, { variant, size, type: "button", attrs: actionAttrs(a) + off });
     })
     .join("");
 }
@@ -237,6 +239,9 @@ const liveAttrs = (f) => {
   return every + on;
 };
 
+const moveBtnHtml = (lang, item, name, dir, off) =>
+  `<button type="button" class="${buttonClass("secondary", "sm")} dn-k-mv" data-dn-action="move-${dir}" data-dn-item="${esc(item)}" aria-label="${esc(kitT(lang, `kit.lrow.move${dir === "up" ? "Up" : "Down"}`, { name }))}"${off ? " disabled" : ""}><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${dir === "up" ? "M4 10l4-4 4 4" : "M4 6l4 4 4-4"}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+
 function rowHtml(r, lang) {
   const wrap = (inner, cls = "") =>
     `<div class="dn-k dn-k-${r.kind}${cls}" data-dn-row="${esc(r.kind)}" data-entry="${esc(r.id)}"${liveAttrs(r.refresh)}${attrsOf(r.attrs)}>${inner}</div>`;
@@ -275,14 +280,14 @@ function rowHtml(r, lang) {
       return wrap(
         (r.form ? formOpen(r.form) : "") +
           fieldHtml(r) +
-          (r.form && !r.readOnly ? `<div class="dn-k-act">${btn(r.save ?? kitT(lang, "kit.verb.save"), { variant: "primary" })}</div>` : "") +
+          (r.form && !r.readOnly ? `<div class="dn-k-act">${btn(r.save ?? kitT(lang, "kit.verb.save"), { variant: "primary", size: "md" })}</div>` : "") +
           (r.form ? `</form>` : ""),
       );
     case "picker":
       return wrap(
         (r.form ? formOpen(r.form, " data-dn-auto") : "") +
           fieldHtml(r) +
-          (r.form && !r.readOnly ? `<div class="dn-k-act dn-k-nojs">${btn(kitT(lang, "kit.verb.save"))}</div>` : "") +
+          (r.form && !r.readOnly ? `<div class="dn-k-act dn-k-nojs">${btn(kitT(lang, "kit.verb.save"), { size: "md" })}</div>` : "") +
           (r.form ? `</form>` : ""),
       );
     case "pickers":
@@ -311,7 +316,7 @@ function rowHtml(r, lang) {
           ? btn(r.aside.label, {
               type: r.aside.formAction ? "submit" : "button",
               variant: r.aside.danger === false ? "secondary" : "danger",
-              size: r.cancel ? "md" : "sm",
+              size: "md",
               cls: "dn-k-aside",
               attrs:
                 (r.aside.formAction ? ` formaction="${esc(r.aside.formAction)}" formnovalidate` : "") +
@@ -321,9 +326,9 @@ function rowHtml(r, lang) {
         (r.cancel
           ? r.cancel.href
             ? `<a class="${buttonClass("secondary", "md")}" href="${esc(r.cancel.href)}"${r.cancel.inPane ? " data-dn-in-pane" : ""}>${esc(r.cancel.label ?? kitT(lang, "kit.verb.cancel"))}</a>`
-            : btn(r.cancel.label ?? kitT(lang, "kit.verb.cancel"), { type: "button", size: r.cancel ? "md" : "sm", attrs: ` data-dn-action="${esc(r.cancel.action ?? "cancel")}"` })
+            : btn(r.cancel.label ?? kitT(lang, "kit.verb.cancel"), { type: "button", size: "md", attrs: ` data-dn-action="${esc(r.cancel.action ?? "cancel")}"` })
           : "") +
-        btn(r.submit ?? kitT(lang, "kit.verb.save"), { variant: r.danger ? "danger" : "primary", size: r.cancel ? "md" : "sm" }) +
+        btn(r.submit ?? kitT(lang, "kit.verb.save"), { variant: r.danger ? "danger" : "primary", size: "md" }) +
         `</div></form>`
       );
     case "action":
@@ -333,10 +338,7 @@ function rowHtml(r, lang) {
       );
     case "list": {
       const all = r.rows ?? [];
-      const moveBtn = (x, i, dir) => {
-        const off = dir === "up" ? i === 0 : i === all.length - 1;
-        return `<button type="button" class="${buttonClass("secondary", "sm")} dn-k-mv" data-dn-action="move-${dir}" data-dn-item="${esc(x.id ?? String(i))}" aria-label="${esc(kitT(lang, `kit.lrow.move${dir === "up" ? "Up" : "Down"}`, { name: x.title }))}"${off ? " disabled" : ""}><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${dir === "up" ? "M4 10l4-4 4 4" : "M4 6l4 4 4-4"}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
-      };
+      const moveBtn = (x, i, dir) => moveBtnHtml(lang, x.id ?? String(i), x.title, dir, dir === "up" ? i === 0 : i === all.length - 1);
       const rows = all
         .map((x, i) => {
           const acts = (r.move ? moveBtn(x, i, "up") + moveBtn(x, i, "down") : "") + actionsHtml(x.actions, lang, x.title);
@@ -359,6 +361,27 @@ function rowHtml(r, lang) {
           (rows ? `<ul class="den-lrows" aria-label="${esc(r.label)}">${rows}</ul>` : `<p class="dn-k-empty">${esc(r.empty ?? "")}</p>`) +
           add +
           pager,
+      );
+    }
+    case "order": {
+      const all = r.items ?? [];
+      const items = all
+        .map((x, i) =>
+          listRowHtml({
+            lang,
+            title: x.label,
+            kind: x.hint ? esc(x.hint) : "",
+            attrs: { "data-v": x.value },
+            end: `<span class="dn-k-ra">${moveBtnHtml(lang, x.value, x.label, "up", i === 0)}${moveBtnHtml(lang, x.value, x.label, "down", i === all.length - 1)}</span>`,
+          }),
+        )
+        .join("");
+      return wrap(
+        `<div class="dn-k-txt">${head(r)}</div>` +
+          `<ol class="den-lrows dn-k-ord" aria-label="${esc(r.label)}">${items}</ol>` +
+          `<span class="dn-k-ord-live" aria-live="polite"></span>` +
+          (r.reset ? `<div class="dn-k-act">${btn(r.reset.label, { type: "button", variant: "ghost", size: "md", attrs: ` data-dn-action="${esc(r.id)}|reset"` })}</div>` : "") +
+          stateHtml(r, lang),
       );
     }
     case "note":
@@ -794,9 +817,51 @@ function wireShell(o) {
     }
     await answer(r, body);
   };
+  const orderVals = (ol) => [...ol.children].map((li) => li.dataset.v);
+  const orderEnds = (ol) => {
+    const lis = [...ol.children];
+    lis.forEach((li, i) => {
+      li.querySelector('[data-dn-action="move-up"]').disabled = i === 0;
+      li.querySelector('[data-dn-action="move-down"]').disabled = i === lis.length - 1;
+    });
+  };
+  const orderSet = (ol, vals) => {
+    for (const v of vals) {
+      const li = [...ol.children].find((x) => x.dataset.v === v);
+      if (li) ol.append(li);
+    }
+    orderEnds(ol);
+  };
+  async function orderMove(t) {
+    const row = t.closest('[data-dn-row="order"]');
+    const ol = row.querySelector(".dn-k-ord");
+    const li = t.closest("li");
+    const up = t.dataset.dnAction === "move-up";
+    const sib = up ? li.previousElementSibling : li.nextElementSibling;
+    if (!sib || !ol) return;
+    const before = orderVals(ol);
+    if (up) sib.before(li);
+    else sib.after(li);
+    orderEnds(ol);
+    (t.disabled ? li.querySelector(`[data-dn-action="move-${up ? "down" : "up"}"]`) : t).focus();
+    const lang = row.querySelector(".dn-k-state")?.dataset.lang || "en";
+    const live = row.querySelector(".dn-k-ord-live");
+    const n = [...ol.children].indexOf(li) + 1;
+    if (live) live.textContent = kitT(lang, "kit.k.moved", { name: li.querySelector(".den-lrow-t")?.textContent ?? "", n, total: ol.children.length });
+    const next = orderVals(ol);
+    try {
+      await save(row, row.dataset.entry, next, t, async () => {
+        orderSet(ol, next);
+        await save(row, row.dataset.entry, next, t).catch(() => orderSet(ol, before));
+      });
+    } catch {
+      orderSet(ol, before);
+    }
+  }
   const onClick = async (e) => {
     const t = e.target.closest?.(`${sel} [data-dn-in-pane], ${sel} [data-dn-confirm], ${sel} button[data-dn-action]`);
     if (!t || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if (t.matches('[data-dn-row="order"] [data-dn-action^="move-"]')) return void orderMove(t);
     if (t.dataset.dnConfirm) {
       e.preventDefault();
       e.stopPropagation();
@@ -1104,7 +1169,7 @@ function wireShell(o) {
   };
 }
 
-const KINDS = new Set(["toggle", "toggles", "multipicker", "text", "picker", "pickers", "form", "action", "list", "note"]);
+const KINDS = new Set(["toggle", "toggles", "multipicker", "text", "picker", "pickers", "form", "action", "list", "order", "note"]);
 
 function treeContract(shell, tree, bad) {
   const hd = shell.querySelector(".dk-hd, .dn-hd");
