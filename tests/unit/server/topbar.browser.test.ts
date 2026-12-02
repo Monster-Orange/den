@@ -749,7 +749,7 @@ describe("the admin password, asked only when sudo needs it (R8, LK-0)", () => {
       w.__asked = undefined;
       void w.__hdr.askSudo(n).then((ok) => (w.__asked = ok));
     }, NEED);
-    await p.click('#den-lock-pop .dk-ft [data-dk="cancel"]');
+    await p.click('#den-lock-pop [data-dk="cancel"]');
     await p.waitForFunction(
       () => (window as unknown as { __asked?: unknown }).__asked === false,
     );
