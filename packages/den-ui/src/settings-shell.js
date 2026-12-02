@@ -76,14 +76,15 @@ function inputHtml(r) {
       `</select>`
     );
   }
-  const type = r.type === "number" ? "number" : "text";
+  const type = r.type === "number" ? "number" : r.type === "password" ? "password" : "text";
   const req = r.required ? " required" : "";
   const bounds =
     ["min", "max", "step"].map((k) => (r[k] != null ? ` ${k}="${esc(r[k])}"` : "")).join("") +
     (r.maxLength != null ? ` maxlength="${esc(r.maxLength)}"` : "") +
     (r.autofocus ? " autofocus" : "") +
+    (type === "password" ? ' autocomplete="off"' : "") +
     req;
-  const val = Array.isArray(r.value) ? r.value.join("\n") : (r.value ?? "");
+  const val = type === "password" ? "" : Array.isArray(r.value) ? r.value.join("\n") : (r.value ?? "");
   const desc = described(r);
   const mono = r.mono ? ' class="dn-k-mono"' : "";
   if (r.multiline)
@@ -150,6 +151,7 @@ const actionAttrs = (a) =>
   });
 
 function actionsHtml(list, lang, name) {
+  const size = name ? "sm" : "md";
   return (list ?? [])
     .map((a) => {
       if (a.switch)
@@ -158,11 +160,11 @@ function actionsHtml(list, lang, name) {
       const off = a.disabled ? " disabled" : "";
       if (a.href)
         return a.disabled
-          ? `<a class="${buttonClass(variant, "sm")}" role="link" aria-disabled="true"${actionAttrs(a)}>${esc(a.label)}</a>`
-          : `<a class="${buttonClass(variant, "sm")}" href="${esc(a.href)}"${actionAttrs(a)}>${esc(a.label)}</a>`;
+          ? `<a class="${buttonClass(variant, size)}" role="link" aria-disabled="true"${actionAttrs(a)}>${esc(a.label)}</a>`
+          : `<a class="${buttonClass(variant, size)}" href="${esc(a.href)}"${actionAttrs(a)}>${esc(a.label)}</a>`;
       if (a.form)
-        return formOpen(a.form, ' class="dn-k-actf"') + btn(a.label, { variant, attrs: actionAttrs(a) + off }) + `</form>`;
-      return btn(a.label, { variant, type: "button", attrs: actionAttrs(a) + off });
+        return formOpen(a.form, ' class="dn-k-actf"') + btn(a.label, { variant, size, attrs: actionAttrs(a) + off }) + `</form>`;
+      return btn(a.label, { variant, size, type: "button", attrs: actionAttrs(a) + off });
     })
     .join("");
 }
@@ -193,6 +195,52 @@ function chipHtml(v, it, lang) {
   );
 }
 
+function mpPopHtml(r, lang, pop, mark, ph) {
+  const filter = ph ?? r.filterLabel ?? kitT(lang, "kit.mp.filter");
+  return (
+    `<div class="dn-k-mp-pop" id="${esc(pop)}"${r.free ? " data-free" : ""} hidden>` +
+    `<input class="dn-k-mp-q" type="search" autocomplete="off" spellcheck="false" placeholder="${esc(filter)}" aria-label="${esc(filter)}">` +
+    (r.free ? `<p class="dn-k-mp-err" id="${esc(pop)}-err" role="alert" hidden></p>` : "") +
+    `<div class="dn-k-mp-list">` +
+    (r.free ? `<button type="button" class="dn-k-mp-opt dn-k-mp-free" id="${esc(pop)}-free" data-word="${esc(kitT(lang, "kit.mp.addFree"))}" hidden></button>` : "") +
+    (r.groups ?? [])
+      .map(
+        (g, gi) =>
+          `<div class="dn-k-mp-g" role="group" aria-labelledby="${esc(`${pop}-g${gi}`)}"><div class="dn-k-mp-gh" id="${esc(`${pop}-g${gi}`)}">${esc(g.label)}</div>` +
+          (g.items ?? [])
+            .map(
+              (it) =>
+                `<button type="button" class="dn-k-mp-opt" data-v="${esc(it.value)}" data-label="${esc(it.label)}" data-group="${esc(g.label)}"${g.tag ? ` data-tag="${esc(g.tag)}"` : ""}${mark(it.value)}>` +
+                `<span class="dn-k-mp-ol">${esc(it.label)}</span>${it.hint ? `<span class="dn-k-mp-oh">${esc(it.hint)}</span>` : ""}</button>`,
+            )
+            .join("") +
+          `</div>`,
+      )
+      .join("") +
+    `</div><p class="dn-k-mp-none" hidden data-none="${esc(kitT(lang, "kit.mp.none"))}"></p></div>`
+  );
+}
+
+function searchpickerHtml(r, lang) {
+  const pop = `${r.id}-mp`;
+  const cur = r.value == null ? null : (r.groups ?? []).flatMap((g) => g.items ?? []).find((it) => it.value === r.value) ?? { value: r.value, label: r.value };
+  const ro = !!r.readOnly;
+  const nowHtml = cur
+    ? `<span class="dn-k-sp-now"><span class="dn-k-sp-l">${esc(cur.label)}</span>${cur.hint ? `<span class="dn-k-mp-oh">${esc(cur.hint)}</span>` : ""}</span>`
+    : `<span class="dn-k-sp-now dn-k-sp-empty">${esc(r.empty ?? kitT(lang, "kit.sp.empty"))}</span>`;
+  return (
+    `<div class="dn-k-txt">${head(r)}</div>` +
+    `<div class="dn-k-sp-cur" data-empty="${esc(r.empty ?? kitT(lang, "kit.sp.empty"))}" data-clear="${esc(r.clearLabel ?? kitT(lang, "kit.sp.clear"))}">${nowHtml}` +
+    (ro
+      ? ""
+      : `<button type="button" class="${buttonClass("secondary", "md")} dn-k-mp-add" aria-expanded="false" aria-controls="${esc(pop)}" aria-label="${esc(kitT(lang, cur ? "kit.sp.changeOf" : "kit.sp.chooseOf", { label: r.label }))}">${esc(kitT(lang, cur ? "kit.sp.change" : "kit.sp.choose"))}</button>` +
+        (cur ? `<button type="button" class="${buttonClass("ghost", "md")} dn-k-sp-clear">${esc(r.clearLabel ?? kitT(lang, "kit.sp.clear"))}</button>` : "")) +
+    `</div>` +
+    (ro ? "" : mpPopHtml({ ...r, free: false }, lang, pop, (v) => (v === r.value ? ' aria-current="true"' : ""), r.placeholder)) +
+    stateHtml(r, lang)
+  );
+}
+
 function multipickerHtml(r, lang) {
   const items = mpItems(r);
   const value = r.value ?? [];
@@ -206,33 +254,24 @@ function multipickerHtml(r, lang) {
     (ro
       ? ""
       : `<button type="button" class="${buttonClass("secondary", "sm")} dn-k-mp-add" aria-expanded="false" aria-controls="${esc(pop)}">+ ${esc(r.addLabel ?? kitT(lang, "kit.mp.add"))}</button>` +
-        `<div class="dn-k-mp-pop" id="${esc(pop)}"${r.free ? " data-free" : ""} hidden>` +
-        `<input class="dn-k-mp-q" type="search" autocomplete="off" spellcheck="false" placeholder="${esc(r.filterLabel ?? kitT(lang, "kit.mp.filter"))}" aria-label="${esc(r.filterLabel ?? kitT(lang, "kit.mp.filter"))}">` +
-        (r.free ? `<p class="dn-k-mp-err" id="${esc(pop)}-err" role="alert" hidden></p>` : "") +
-        `<div class="dn-k-mp-list">` +
-        (r.free ? `<button type="button" class="dn-k-mp-opt dn-k-mp-free" id="${esc(pop)}-free" data-word="${esc(kitT(lang, "kit.mp.addFree"))}" hidden></button>` : "") +
-        (r.groups ?? [])
-          .map(
-            (g, gi) =>
-              `<div class="dn-k-mp-g" role="group" aria-labelledby="${esc(`${pop}-g${gi}`)}"><div class="dn-k-mp-gh" id="${esc(`${pop}-g${gi}`)}">${esc(g.label)}</div>` +
-              (g.items ?? [])
-                .map(
-                  (it) =>
-                    `<button type="button" class="dn-k-mp-opt" data-v="${esc(it.value)}" data-label="${esc(it.label)}" data-group="${esc(g.label)}"${g.tag ? ` data-tag="${esc(g.tag)}"` : ""}${value.includes(it.value) ? ' aria-disabled="true"' : ""}>` +
-                    `<span class="dn-k-mp-ol">${esc(it.label)}</span>${it.hint ? `<span class="dn-k-mp-oh">${esc(it.hint)}</span>` : ""}</button>`,
-                )
-                .join("") +
-              `</div>`,
-          )
-          .join("") +
-        `</div><p class="dn-k-mp-none" hidden data-none="${esc(kitT(lang, "kit.mp.none"))}"></p></div>`) +
+        mpPopHtml(r, lang, pop, (v) => (value.includes(v) ? ' aria-disabled="true"' : ""))) +
     stateHtml(r, lang)
   );
 }
 
+const liveAttrs = (f) => {
+  if (!f) return "";
+  const every = Number(f.every) > 0 ? ` data-dn-every="${Math.max(1, Math.round(Number(f.every)))}"` : "";
+  const on = typeof f.on === "string" && /^[\w:.-]{1,64}$/.test(f.on) ? ` data-dn-on="${f.on}"` : "";
+  return every + on;
+};
+
+const moveBtnHtml = (lang, item, name, dir, off) =>
+  `<button type="button" class="${buttonClass("secondary", "sm")} dn-k-mv" data-dn-action="move-${dir}" data-dn-item="${esc(item)}" aria-label="${esc(kitT(lang, `kit.lrow.move${dir === "up" ? "Up" : "Down"}`, { name }))}"${off ? " disabled" : ""}><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${dir === "up" ? "M4 10l4-4 4 4" : "M4 6l4 4 4-4"}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+
 function rowHtml(r, lang) {
   const wrap = (inner, cls = "") =>
-    `<div class="dn-k dn-k-${r.kind}${cls}" data-dn-row="${esc(r.kind)}" data-entry="${esc(r.id)}"${attrsOf(r.attrs)}>${inner}</div>`;
+    `<div class="dn-k dn-k-${r.kind}${cls}" data-dn-row="${esc(r.kind)}" data-entry="${esc(r.id)}"${liveAttrs(r.refresh)}${attrsOf(r.attrs)}>${inner}</div>`;
   switch (r.kind) {
     case "toggle":
       if (r.instant)
@@ -244,6 +283,8 @@ function rowHtml(r, lang) {
       return wrap(settingRowHtml({ ...r, lang: r.lang ?? lang }));
     case "multipicker":
       return wrap(multipickerHtml(r, lang));
+    case "searchpicker":
+      return wrap(searchpickerHtml(r, lang));
     case "toggles":
       return wrap(
         `<div class="dn-k-txt">${head(r)}</div>` +
@@ -268,14 +309,14 @@ function rowHtml(r, lang) {
       return wrap(
         (r.form ? formOpen(r.form) : "") +
           fieldHtml(r) +
-          (r.form && !r.readOnly ? `<div class="dn-k-act">${btn(r.save ?? kitT(lang, "kit.verb.save"), { variant: "primary" })}</div>` : "") +
+          (r.form && !r.readOnly ? `<div class="dn-k-act">${btn(r.save ?? kitT(lang, "kit.verb.save"), { variant: "primary", size: "md" })}</div>` : "") +
           (r.form ? `</form>` : ""),
       );
     case "picker":
       return wrap(
         (r.form ? formOpen(r.form, " data-dn-auto") : "") +
           fieldHtml(r) +
-          (r.form && !r.readOnly ? `<div class="dn-k-act dn-k-nojs">${btn(kitT(lang, "kit.verb.save"))}</div>` : "") +
+          (r.form && !r.readOnly ? `<div class="dn-k-act dn-k-nojs">${btn(kitT(lang, "kit.verb.save"), { size: "md" })}</div>` : "") +
           (r.form ? `</form>` : ""),
       );
     case "pickers":
@@ -297,6 +338,7 @@ function rowHtml(r, lang) {
         csrfHtml(r) +
         (r.label ? `<p class="dn-k-l dn-k-ftitle">${esc(r.label)}</p>` : "") +
         (r.help ? `<p class="dn-k-h">${esc(r.help)}</p>` : "") +
+        (r.status ? `<p class="dn-k-status" role="status">${esc(r.status)}</p>` : "") +
         errHtml(r.id, r.error) +
         (r.rows ?? []).map((f) => fieldHtml({ lang, ...f, inForm: true })).join("") +
         `<div class="dn-k-act${r.cancel ? " dn-k-foot" : ""}">` +
@@ -304,7 +346,7 @@ function rowHtml(r, lang) {
           ? btn(r.aside.label, {
               type: r.aside.formAction ? "submit" : "button",
               variant: r.aside.danger === false ? "secondary" : "danger",
-              size: r.cancel ? "md" : "sm",
+              size: "md",
               cls: "dn-k-aside",
               attrs:
                 (r.aside.formAction ? ` formaction="${esc(r.aside.formAction)}" formnovalidate` : "") +
@@ -314,10 +356,10 @@ function rowHtml(r, lang) {
         (r.cancel
           ? r.cancel.href
             ? `<a class="${buttonClass("secondary", "md")}" href="${esc(r.cancel.href)}"${r.cancel.inPane ? " data-dn-in-pane" : ""}>${esc(r.cancel.label ?? kitT(lang, "kit.verb.cancel"))}</a>`
-            : btn(r.cancel.label ?? kitT(lang, "kit.verb.cancel"), { type: "button", size: r.cancel ? "md" : "sm", attrs: ` data-dn-action="${esc(r.cancel.action ?? "cancel")}"` })
+            : btn(r.cancel.label ?? kitT(lang, "kit.verb.cancel"), { type: "button", size: "md", attrs: ` data-dn-action="${esc(r.cancel.action ?? "cancel")}"` })
           : "") +
-        btn(r.submit ?? kitT(lang, "kit.verb.save"), { variant: r.danger ? "danger" : "primary", size: r.cancel ? "md" : "sm" }) +
-        `</div></form>`
+        btn(r.submit ?? kitT(lang, "kit.verb.save"), { variant: r.danger ? "danger" : "primary", size: "md" }) +
+        `</div><span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(r.lang ?? lang)}"${r.saved ? ' data-dn-said="saved"' : ""}></span></form>`
       );
     case "action":
       return wrap(
@@ -326,10 +368,7 @@ function rowHtml(r, lang) {
       );
     case "list": {
       const all = r.rows ?? [];
-      const moveBtn = (x, i, dir) => {
-        const off = dir === "up" ? i === 0 : i === all.length - 1;
-        return `<button type="button" class="${buttonClass("secondary", "sm")} dn-k-mv" data-dn-action="move-${dir}" data-dn-item="${esc(x.id ?? String(i))}" aria-label="${esc(kitT(lang, `kit.lrow.move${dir === "up" ? "Up" : "Down"}`, { name: x.title }))}"${off ? " disabled" : ""}><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${dir === "up" ? "M4 10l4-4 4 4" : "M4 6l4 4 4-4"}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
-      };
+      const moveBtn = (x, i, dir) => moveBtnHtml(lang, x.id ?? String(i), x.title, dir, dir === "up" ? i === 0 : i === all.length - 1);
       const rows = all
         .map((x, i) => {
           const acts = (r.move ? moveBtn(x, i, "up") + moveBtn(x, i, "down") : "") + actionsHtml(x.actions, lang, x.title);
@@ -347,11 +386,57 @@ function rowHtml(r, lang) {
         : r.add.kind === "form"
           ? `<details class="dn-k-add"><summary class="${buttonClass("ghost", "sm")}">+ ${esc(r.add.label)}</summary>${rowHtml(r.add, lang)}</details>`
           : `<a class="${buttonClass("ghost", "sm")} dn-k-addl" href="${esc(r.add.href)}">+ ${esc(r.add.label)}</a>`;
+      const more = r.more?.href
+        ? `<a class="dn-k-more" href="${esc(r.more.href)}"${attrsOf(r.more.attrs)}>${esc(r.more.label)}${r.more.external ? " ↗" : ""}</a>`
+        : "";
+      const txt = r.labelHidden ? (r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : "") : head(r);
       return wrap(
-        `<div class="dn-k-txt">${head(r)}</div>` +
+        (txt ? `<div class="dn-k-txt">${txt}</div>` : "") +
           (rows ? `<ul class="den-lrows" aria-label="${esc(r.label)}">${rows}</ul>` : `<p class="dn-k-empty">${esc(r.empty ?? "")}</p>`) +
+          more +
           add +
           pager,
+      );
+    }
+    case "swatch": {
+      const tok = (v) => (typeof v === "string" && /^[a-z0-9-]{1,32}$/i.test(v) ? v : null);
+      const dot = (v) => (tok(v) ? `<span class="dn-k-sw-dot" style="background:var(--pc-${tok(v)})" aria-hidden="true"></span>` : `<span class="dn-k-sw-dot" aria-hidden="true"></span>`);
+      const opts = [...(r.auto ? [{ value: "", label: r.auto.label, shows: r.auto.value }] : []), ...(r.options ?? []).filter((x) => tok(x.value)).map((x) => ({ ...x, shows: x.value }))];
+      const cur = r.value == null ? "" : String(r.value);
+      const now = opts.find((x) => x.value === cur);
+      const ro = r.readOnly ? " disabled" : "";
+      return wrap(
+        `<div class="dn-k-txt">${head(r)}<span class="dn-k-sw-now">${now ? dot(now.shows) + `<span class="dn-k-sw-nl">${esc(now.label)}</span>` : ""}</span></div>` +
+          `<div class="dn-k-sw" role="radiogroup" aria-label="${esc(r.label)}">` +
+          opts
+            .map(
+              (x) =>
+                `<label class="dn-k-sw-o${x.value === "" ? " dn-k-sw-auto" : ""}" title="${esc(x.label)}"><input type="radio" name="${esc(r.name ?? r.id)}" value="${esc(x.value)}" data-dn-shows="${esc(tok(x.shows) ?? "")}"${x.value === cur ? " checked" : ""}${ro}>${dot(x.shows)}<span class="dn-k-sw-l">${esc(x.label)}</span></label>`,
+            )
+            .join("") +
+          `</div>` +
+          stateHtml(r, lang),
+      );
+    }
+    case "order": {
+      const all = r.items ?? [];
+      const items = all
+        .map((x, i) =>
+          listRowHtml({
+            lang,
+            title: x.label,
+            kind: x.hint ? esc(x.hint) : "",
+            attrs: { "data-v": x.value },
+            end: `<span class="dn-k-ra">${moveBtnHtml(lang, x.value, x.label, "up", i === 0)}${moveBtnHtml(lang, x.value, x.label, "down", i === all.length - 1)}</span>`,
+          }),
+        )
+        .join("");
+      return wrap(
+        `<div class="dn-k-txt">${head(r)}</div>` +
+          `<ol class="den-lrows dn-k-ord" aria-label="${esc(r.label)}">${items}</ol>` +
+          `<span class="dn-k-ord-live" aria-live="polite"></span>` +
+          (r.reset ? `<div class="dn-k-act">${btn(r.reset.label, { type: "button", variant: "ghost", size: "md", attrs: ` data-dn-action="${esc(r.id)}|reset"` })}</div>` : "") +
+          stateHtml(r, lang),
       );
     }
     case "note":
@@ -366,7 +451,9 @@ export function settingsPaneHtml(spec, paneId) {
   const p = (spec.panes ?? []).find((x) => x.id === (paneId ?? spec.current)) ?? spec.panes?.[0];
   if (!p) return "";
   const notice = spec.notice && p.id === (spec.current ?? spec.panes[0].id) ? `<p class="dn-notice" role="status">${esc(spec.notice)}</p>` : "";
-  if (p.rows) return notice + p.rows.map((r) => rowHtml(r, lang)).join("");
+  const said = p.id === (spec.current ?? spec.panes[0].id) ? spec.saved : undefined;
+  const isSaid = (r) => r.kind === "form" && (said === true || (typeof said === "string" && said !== "" && (said === r.id || said === r.saveState)));
+  if (p.rows) return notice + p.rows.map((r) => rowHtml(isSaid(r) ? { ...r, saved: true } : r, lang)).join("");
   return notice + `<div class="dn-kbody" data-dn-body="${esc(p.id)}">${p.body ?? ""}</div>`;
 }
 
@@ -405,6 +492,7 @@ export function settingsShellHtml(spec) {
     closeHref: spec.closeHref,
     lang,
     current: spec.current,
+    named: spec.named,
     contexts,
     tree: tree ?? undefined,
     attrs: { "data-dn-shell": spec.kind },
@@ -613,8 +701,16 @@ function wireShell(o) {
   });
   const currentBody = () => document.querySelector(`${sel} .dn-pane:not([hidden]) .dn-pane-body`);
   const currentPane = () => document.querySelector(`${sel} .dn-pane:not([hidden])`)?.dataset.pane ?? "";
-  const save = async (row, id, value, el, retry) => {
-    if (!o.onChange) return;
+  const save = (row, id, value, el, retry) =>
+    o.onChange
+      ? saveWith(row, () => o.onChange(id, value, el), retry ?? (() => {
+          if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"], .den-lrow')) {
+            el.checked = !el.checked;
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+          } else void save(row, id, value, el).catch(() => {});
+        }), el)
+      : undefined;
+  const saveWith = async (row, run, again, el) => {
     const st = row.querySelector(":scope > .dn-k-state");
     const say = (k) => {
       if (st) st.textContent = settingStateText(k, st.dataset.lang || "en");
@@ -623,8 +719,10 @@ function wireShell(o) {
     row.setAttribute("aria-busy", "true");
     row.querySelector(":scope > .dn-k-err[data-dn-save]")?.remove();
     try {
-      await o.onChange(id, value, el);
+      const res = await run();
       say("saved");
+      if (st && typeof res?.said === "string" && res.said) st.textContent = res.said;
+      return res;
     } catch (err) {
       say("");
       if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"], .den-lrow')) el.checked = !el.checked;
@@ -637,11 +735,7 @@ function wireShell(o) {
       p.querySelector("span").textContent = err?.message || kitT(lang, "kit.dn.failed");
       p.querySelector(".dn-k-retry").addEventListener("click", () => {
         p.remove();
-        if (retry) return void retry();
-        if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"], .den-lrow')) {
-          el.checked = !el.checked;
-          el.dispatchEvent(new Event("change", { bubbles: true }));
-        } else void save(row, id, value, el).catch(() => {});
+        again();
       });
       row.append(p);
       throw err;
@@ -664,8 +758,59 @@ function wireShell(o) {
     reqForms(body);
     segFit(body);
     segRo?.observe(body);
+    liveRows(body);
+    sayOnce(body);
     if (o.onPane) o.onPane(currentPane(), body);
   };
+  const lives = new Map();
+  const stopLive = (id) => {
+    const l = lives.get(id);
+    if (!l) return;
+    clearInterval(l.timer);
+    if (l.on) window.removeEventListener(l.on, l.tick);
+    lives.delete(id);
+  };
+  const liveRow = (body, id) => {
+    const row = body.querySelector(`[data-dn-row][data-entry="${CSS.escape(id)}"]`);
+    return row && body.isConnected && !body.closest("[hidden]") && body.closest("dialog")?.open !== false ? row : null;
+  };
+  async function refreshLive(body, id) {
+    const l = lives.get(id);
+    if (!l || l.busy) return;
+    if (!liveRow(body, id)) return stopLive(id);
+    l.busy = true;
+    try {
+      const next = await o.refreshRow(id);
+      const row = liveRow(body, id);
+      if (!next || !row || lives.get(id) !== l) return;
+      const focusables = [...row.querySelectorAll("input, select, textarea, button, a[href]")];
+      const at = focusables.indexOf(document.activeElement);
+      const t = document.createElement("template");
+      t.innerHTML = rowHtml({ ...next, id }, document.documentElement.lang || "en");
+      const fresh = t.content.firstElementChild;
+      if (!fresh) return;
+      row.replaceWith(fresh);
+      reqForms(fresh);
+      if (at >= 0) (fresh.querySelectorAll("input, select, textarea, button, a[href]")[at] ?? fresh.querySelector("button, a[href], input"))?.focus();
+    } catch (err) {
+      o.onFail?.(`refresh:${id}`, err instanceof Error ? err.message : String(err));
+    } finally {
+      l.busy = false;
+    }
+  }
+  function liveRows(body) {
+    for (const id of [...lives.keys()]) if (lives.get(id).body !== body || !liveRow(body, id)) stopLive(id);
+    if (!o.refreshRow) return;
+    for (const row of body.querySelectorAll("[data-dn-row][data-dn-every], [data-dn-row][data-dn-on]")) {
+      const id = row.dataset.entry;
+      if (lives.has(id)) continue;
+      const l = { body, on: row.dataset.dnOn, busy: false };
+      l.tick = () => refreshLive(body, id);
+      if (row.dataset.dnEvery) l.timer = setInterval(l.tick, Number(row.dataset.dnEvery) * 1000);
+      if (l.on) window.addEventListener(l.on, l.tick);
+      lives.set(id, l);
+    }
+  }
   const onChangeEv = (e) => {
     const t = e.target;
     if (!o.onChange || !t.closest?.(sel) || t.form || !t.matches("input, select, textarea")) return;
@@ -673,6 +818,26 @@ function wireShell(o) {
       const lrow = t.closest(".den-lrow");
       if (!lrow.querySelector(":scope > .dn-k-state")) lrow.insertAdjacentHTML("beforeend", `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(t.closest("[data-dn-row]")?.querySelector(".dn-k-state")?.dataset.lang ?? (document.documentElement.lang || "en"))}"></span>`);
       void save(lrow, t.dataset.dnRsw, t.checked, t).catch(() => {});
+      return;
+    }
+    const sw = t.closest('[data-dn-row="swatch"]');
+    if (sw) {
+      const was = sw.dataset.dnWas ?? [...sw.querySelectorAll("input[type=radio]")].find((i) => i.defaultChecked)?.value ?? "";
+      const show = (v) => {
+        const i = [...sw.querySelectorAll("input[type=radio]")].find((x) => x.value === v);
+        if (!i) return;
+        i.checked = true;
+        const now = sw.querySelector(".dn-k-sw-now");
+        now.innerHTML = i.nextElementSibling.outerHTML + `<span class="dn-k-sw-nl"></span>`;
+        now.querySelector(".dn-k-sw-nl").textContent = i.parentElement.querySelector(".dn-k-sw-l").textContent;
+      };
+      const go = (v) => {
+        show(v);
+        return save(sw, sw.dataset.entry, v === "" ? null : v, t, () => void go(v))
+          .then(() => (sw.dataset.dnWas = v))
+          .catch(() => show(was));
+      };
+      void go(t.value);
       return;
     }
     const row = t.closest('[data-dn-row="picker"], [data-dn-row="pickers"], [data-dn-row="text"], [data-dn-row="toggles"], .dn-k-instant');
@@ -718,28 +883,141 @@ function wireShell(o) {
     }
     await answer(r, body);
   }
+  async function redrawPane() {
+    const body = currentBody();
+    const pane = currentPane();
+    if (!body || !o.src) return;
+    const q = new URLSearchParams(location.search);
+    const ctx = Object.fromEntries((o.keys ?? ["project"]).filter((k) => q.has(k)).map((k) => [k, q.get(k)]));
+    let html;
+    if (typeof o.src === "function") html = settingsShellHtml({ ...(await o.src(pane, ctx)), kind, as: "dialog" });
+    else {
+      const u = new URL(o.src, location.href);
+      u.searchParams.set(kind, pane);
+      for (const [k, v] of Object.entries(ctx)) u.searchParams.set(k, v);
+      const r = await fetch(u, { credentials: "same-origin", headers: { accept: "text/html", "x-dn-shell": "1" } }).catch(() => null);
+      if (!r?.ok) return;
+      html = await r.text();
+    }
+    await swapInto(body, html, pane);
+    after(body);
+  }
+  const sayOnce = (root) => {
+    const lines = [...root.querySelectorAll(".dn-k-state[data-dn-said]")];
+    if (!lines.length) return;
+    requestAnimationFrame(() => {
+      for (const st of lines) {
+        const said = st.dataset.dnSaid;
+        st.removeAttribute("data-dn-said");
+        st.textContent = said === "saved" ? settingStateText("saved", st.dataset.lang || "en") : said;
+      }
+    });
+  };
+  const notSaved = (lang, why) => kitT(lang, "kit.form.notSaved") + (why ? ` ${why}` : "");
+  async function postForm(f, sub, body) {
+    const method = (f.getAttribute("method") || "get").toUpperCase();
+    const data = new FormData(f, sub ?? undefined);
+    const u = new URL(sub?.getAttribute("formaction") || f.getAttribute("action") || location.href, location.href);
+    if (method === "GET") for (const [k, v] of data) u.searchParams.set(k, String(v));
+    const r = await fetch(u, { method, body: method === "GET" ? undefined : data, credentials: "same-origin", headers }).catch(() => null);
+    if (!r) {
+      HTMLFormElement.prototype.submit.call(f);
+      return null;
+    }
+    if (r.status >= 500) throw new Error(notSaved(f.querySelector(":scope > .dn-k-state")?.dataset.lang || "en"));
+    await answer(r, body);
+    return r.ok ? "saved" : null;
+  }
+  async function submitForm(f, sub, body) {
+    const id = f.dataset.entry;
+    const lang = f.querySelector(":scope > .dn-k-state")?.dataset.lang || document.documentElement.lang || "en";
+    let said = null;
+    const run = async () => {
+      if (sub) sub.disabled = true;
+      try {
+        if (o.onSubmit) {
+          let res;
+          try {
+            res = await o.onSubmit(id, f, sub);
+          } catch (err) {
+            throw new Error(notSaved(lang, err instanceof Error ? err.message : ""));
+          }
+          if (res !== false) {
+            if (res?.redraw && f.isConnected) {
+              said = typeof res.said === "string" && res.said ? res.said : "saved";
+              await redrawPane();
+            }
+            return res;
+          }
+        }
+        said = await postForm(f, sub, body);
+        return undefined;
+      } finally {
+        if (sub) sub.disabled = false;
+      }
+    };
+    await saveWith(f, run, () => void submitForm(f, sub, body).catch(() => {}), sub);
+    const now = currentBody()?.querySelector(`form[data-entry="${CSS.escape(id ?? "")}"]`);
+    if (said && now && now !== f) {
+      const st = now.querySelector(":scope > .dn-k-state");
+      if (st) st.dataset.dnSaid = said;
+      sayOnce(now);
+    }
+  }
   const onSubmit = async (e) => {
     const f = e.target;
     if (!(f instanceof HTMLFormElement) || !f.closest(sel) || f.matches(".dk-x-f") || f.method === "dialog") return;
     const body = f.closest(".dn-pane-body");
     if (!body || (o.onForm && o.onForm(f) === false)) return;
     e.preventDefault();
-    const method = (f.getAttribute("method") || "get").toUpperCase();
-    const data = new FormData(f, e.submitter ?? undefined);
-    const u = new URL(e.submitter?.getAttribute("formaction") || f.getAttribute("action") || location.href, location.href);
-    if (method === "GET") for (const [k, v] of data) u.searchParams.set(k, String(v));
-    f.setAttribute("aria-busy", "true");
-    const r = await fetch(u, { method, body: method === "GET" ? undefined : data, credentials: "same-origin", headers }).catch(() => null);
-    f.removeAttribute("aria-busy");
-    if (!r) {
-      HTMLFormElement.prototype.submit.call(f);
-      return;
-    }
-    await answer(r, body);
+    if (f.getAttribute("aria-busy") === "true") return;
+    await submitForm(f, e.submitter ?? null, body).catch(() => {});
   };
+  const orderVals = (ol) => [...ol.children].map((li) => li.dataset.v);
+  const orderEnds = (ol) => {
+    const lis = [...ol.children];
+    lis.forEach((li, i) => {
+      li.querySelector('[data-dn-action="move-up"]').disabled = i === 0;
+      li.querySelector('[data-dn-action="move-down"]').disabled = i === lis.length - 1;
+    });
+  };
+  const orderSet = (ol, vals) => {
+    for (const v of vals) {
+      const li = [...ol.children].find((x) => x.dataset.v === v);
+      if (li) ol.append(li);
+    }
+    orderEnds(ol);
+  };
+  async function orderMove(t) {
+    const row = t.closest('[data-dn-row="order"]');
+    const ol = row.querySelector(".dn-k-ord");
+    const li = t.closest("li");
+    const up = t.dataset.dnAction === "move-up";
+    const sib = up ? li.previousElementSibling : li.nextElementSibling;
+    if (!sib || !ol) return;
+    const before = orderVals(ol);
+    if (up) sib.before(li);
+    else sib.after(li);
+    orderEnds(ol);
+    (t.disabled ? li.querySelector(`[data-dn-action="move-${up ? "down" : "up"}"]`) : t).focus();
+    const lang = row.querySelector(".dn-k-state")?.dataset.lang || "en";
+    const live = row.querySelector(".dn-k-ord-live");
+    const n = [...ol.children].indexOf(li) + 1;
+    if (live) live.textContent = kitT(lang, "kit.k.moved", { name: li.querySelector(".den-lrow-t")?.textContent ?? "", n, total: ol.children.length });
+    const next = orderVals(ol);
+    try {
+      await save(row, row.dataset.entry, next, t, async () => {
+        orderSet(ol, next);
+        await save(row, row.dataset.entry, next, t).catch(() => orderSet(ol, before));
+      });
+    } catch {
+      orderSet(ol, before);
+    }
+  }
   const onClick = async (e) => {
     const t = e.target.closest?.(`${sel} [data-dn-in-pane], ${sel} [data-dn-confirm], ${sel} button[data-dn-action]`);
     if (!t || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if (t.matches('[data-dn-row="order"] [data-dn-action^="move-"]')) return void orderMove(t);
     if (t.dataset.dnConfirm) {
       e.preventDefault();
       e.stopPropagation();
@@ -861,15 +1139,64 @@ function wireShell(o) {
     }
     focusTo?.focus();
   };
+  async function spPick(row, v) {
+    const lang = row.querySelector(".dn-k-state")?.dataset.lang || "en";
+    const cur = row.querySelector(".dn-k-sp-cur");
+    const before = cur.innerHTML;
+    const was = row.querySelector('.dn-k-mp-opt[aria-current="true"]')?.dataset.v ?? null;
+    if (v === was) {
+      mpOpen(row, false);
+      row.querySelector(".dn-k-mp-add")?.focus();
+      return;
+    }
+    const opt = v == null ? null : [...row.querySelectorAll(".dn-k-mp-opt")].find((o) => o.dataset.v === v);
+    const draw = (val, o) => {
+      spMark(row, val);
+      const label = row.querySelector(".dn-k-l")?.textContent ?? "";
+      const now = document.createElement("span");
+      now.className = "dn-k-sp-now" + (o ? "" : " dn-k-sp-empty");
+      if (o) {
+        const l = document.createElement("span");
+        l.className = "dn-k-sp-l";
+        l.textContent = o.dataset.label;
+        now.append(l);
+        const h = o.querySelector(".dn-k-mp-oh");
+        if (h) now.append(h.cloneNode(true));
+      } else now.textContent = cur.dataset.empty;
+      const add = cur.querySelector(".dn-k-mp-add");
+      add.textContent = kitT(lang, o ? "kit.sp.change" : "kit.sp.choose");
+      add.setAttribute("aria-label", kitT(lang, o ? "kit.sp.changeOf" : "kit.sp.chooseOf", { label }));
+      cur.querySelector(".dn-k-sp-now").replaceWith(now);
+      let clr = cur.querySelector(".dn-k-sp-clear");
+      if (o && !clr) {
+        add.insertAdjacentHTML("afterend", `<button type="button" class="${buttonClass("ghost", "md")} dn-k-sp-clear"></button>`);
+        clr = cur.querySelector(".dn-k-sp-clear");
+        clr.textContent = cur.dataset.clear;
+      } else if (!o && clr) clr.remove();
+    };
+    draw(v, opt);
+    mpOpen(row, false);
+    row.querySelector(".dn-k-mp-add")?.focus();
+    try {
+      await save(row, row.dataset.entry, v, row.querySelector(".dn-k-mp-add"), () => void spPick(row, v));
+    } catch {
+      cur.innerHTML = before;
+      spMark(row, was);
+    }
+  }
   const onMpClick = (e) => {
-    const t = e.target.closest?.(`${sel} [data-dn-row="multipicker"] button`);
-    const row = t?.closest('[data-dn-row="multipicker"]');
+    const t = e.target.closest?.(`${sel} [data-dn-row="multipicker"] button, ${sel} [data-dn-row="searchpicker"] button`);
+    const row = t?.closest(MP_ROW);
     if (!row) {
       for (const p of document.querySelectorAll(`${sel} .dn-k-mp-pop:not([hidden])`))
-        if (!p.closest('[data-dn-row="multipicker"]').contains(e.target)) mpOpen(p.closest('[data-dn-row="multipicker"]'), false);
+        if (!p.closest(MP_ROW).contains(e.target)) mpOpen(p.closest(MP_ROW), false);
       return;
     }
     if (t.matches(".dn-k-mp-add")) mpOpen(row, row.querySelector(".dn-k-mp-pop").hidden);
+    else if (row.dataset.dnRow === "searchpicker") {
+      if (t.matches(".dn-k-mp-opt")) void spPick(row, t.dataset.v);
+      else if (t.matches(".dn-k-sp-clear")) void spPick(row, null);
+    }
     else if (t.matches(".dn-k-mp-free")) void mpFree(row, t.dataset.v);
     else if (t.matches(".dn-k-mp-opt")) {
       if (t.getAttribute("aria-disabled") === "true") return;
@@ -888,7 +1215,7 @@ function wireShell(o) {
     }
   };
   const onMpKey = (e) => {
-    const row = e.target.closest?.(`${sel} [data-dn-row="multipicker"]`);
+    const row = e.target.closest?.(`${sel} [data-dn-row="multipicker"], ${sel} [data-dn-row="searchpicker"]`);
     const pop = row?.querySelector(".dn-k-mp-pop");
     if (!pop || pop.hidden || !pop.contains(e.target)) return;
     if (e.key === "Escape" && !e.isComposing) {
@@ -1010,7 +1337,7 @@ function wireShell(o) {
   document.addEventListener("change", onReqInput);
   document.addEventListener("toggle", onToggleEv, true);
   const onMpInput = (e) => {
-    if (e.target.matches?.(`${sel} .dn-k-mp-q`)) mpFilter(e.target.closest('[data-dn-row="multipicker"]'), e.target.value);
+    if (e.target.matches?.(`${sel} .dn-k-mp-q`)) mpFilter(e.target.closest(MP_ROW), e.target.value);
   };
   document.addEventListener("click", onMpClick);
   document.addEventListener("keydown", onMpKey, true);
@@ -1041,12 +1368,22 @@ function wireShell(o) {
       document.removeEventListener("dn:pane", onPaneShown);
       document.removeEventListener("dn:open", onPaneShown);
       document.removeEventListener("change", onChangeEv);
+      for (const id of [...lives.keys()]) stopLive(id);
       nav.destroy();
     },
   };
 }
 
-const KINDS = new Set(["toggle", "toggles", "multipicker", "text", "picker", "pickers", "form", "action", "list", "note"]);
+const spMark = (row, v) => {
+  for (const x of row.querySelectorAll(".dn-k-mp-opt")) {
+    if (x.dataset.v === v) x.setAttribute("aria-current", "true");
+    else x.removeAttribute("aria-current");
+  }
+};
+
+const MP_ROW = '[data-dn-row="multipicker"], [data-dn-row="searchpicker"]';
+
+const KINDS = new Set(["toggle", "toggles", "multipicker", "text", "picker", "pickers", "form", "action", "list", "order", "swatch", "searchpicker", "note"]);
 
 function treeContract(shell, tree, bad) {
   const hd = shell.querySelector(".dk-hd, .dn-hd");

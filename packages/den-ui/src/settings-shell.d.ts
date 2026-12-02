@@ -33,6 +33,9 @@ export type ShellRow =
   | ShellFormRow
   | ({ kind: "action" } & ShellActionRow)
   | ({ kind: "list" } & ShellListRow)
+  | ({ kind: "order" } & ShellOrderRow)
+  | ({ kind: "swatch" } & ShellSwatchRow)
+  | ({ kind: "searchpicker" } & ShellSearchPickerRow)
   | { kind: "note"; id: string; html: string; attrs?: Record<string, string> };
 
 /**
@@ -77,11 +80,11 @@ export interface ShellTogglesRow {
 type ShellForm = { action: string; method?: string; csrf?: string; field?: string; hidden?: Record<string, string> };
 
 /** One text or number field. With `form`, it posts (one Save); without, setting-field draws it. */
-export interface ShellTextRow extends Omit<SettingFieldOptions, "label" | "help" | "placeholder" | "error" | "save"> {
+export interface ShellTextRow extends Omit<SettingFieldOptions, "label" | "help" | "placeholder" | "error" | "save" | "type"> {
   label: string;
   help?: string;
   placeholder?: string;
-  type?: "text" | "number";
+  type?: "text" | "number" | "password";
   /** After a number box: "px". */
   unit?: string;
   min?: number;
@@ -137,6 +140,8 @@ export interface ShellFormRow extends ShellForm {
   error?: string;
   /** The kit's savestate form key (data-ss-form). */
   saveState?: string;
+  saved?: boolean;
+  status?: string;
   attrs?: Record<string, string>;
 }
 
@@ -164,6 +169,41 @@ export interface ShellActionRow {
   help?: string;
   status?: string;
   buttons: ShellButton[];
+  refresh?: { every?: number; on?: string };
+}
+
+export interface ShellSearchPickerRow {
+  id: string;
+  label: string;
+  help?: string;
+  value: string | null;
+  groups: { id?: string; label: string; tag?: string; items: { value: string; label: string; hint?: string }[] }[];
+  placeholder?: string;
+  clearLabel?: string;
+  empty?: string;
+  readOnly?: boolean;
+  refresh?: { every?: number; on?: string };
+}
+
+export interface ShellSwatchRow {
+  id: string;
+  name?: string;
+  label: string;
+  help?: string;
+  value: string | null;
+  auto?: { label: string; value: string };
+  options: { value: string; label: string }[];
+  readOnly?: boolean;
+  refresh?: { every?: number; on?: string };
+}
+
+export interface ShellOrderRow {
+  id: string;
+  label: string;
+  help?: string;
+  items: { value: string; label: string; hint?: string }[];
+  reset?: { label: string };
+  refresh?: { every?: number; on?: string };
 }
 
 export interface ShellPickerRow {
@@ -202,6 +242,8 @@ export interface ShellListRow {
   id: string;
   label: string;
   help?: string;
+  labelHidden?: boolean;
+  more?: { label: string; href: string; external?: boolean; attrs?: Record<string, string> };
   move?: boolean;
   rows: (ListRowOptions & { id?: string; actions?: ShellButton[] })[];
   /** The kit pager's next/previous links; they load inside the pane. */
@@ -228,6 +270,8 @@ export interface SettingsShellSpec {
   title: string;
   levels?: ShellLevel[];
   nav?: import("./dialog-nav.js").DialogNavTree;
+  named?: boolean;
+  saved?: boolean | string;
   /** The current level's id (a project's id when one is chosen). */
   level?: string;
   /** The current level's panes, in order; `group` captions them. */
@@ -291,6 +335,8 @@ export interface SettingsShellOptions {
   /** Runs after the first draw and each pane shown or swapped (hydrate product parts there). */
   onPane?: (pane: string, body: Element) => void;
   onFail?: (url: string, why: string) => void;
+  refreshRow?: (id: string) => Promise<ShellRow | null | undefined>;
+  onSubmit?: (rowId: string, form: HTMLFormElement, submitter: HTMLElement | null) => Promise<false | void | { said?: string; redraw?: boolean }> | false | void | { said?: string; redraw?: boolean };
   /**
    * Saves rows that have no `form` (Den's JSON POST): toggle, text, picker,
    * number, pickers items, and toggles/multipicker (a string[]). Resolve when saved; reject (an Error with the
