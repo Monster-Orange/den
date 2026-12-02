@@ -141,6 +141,7 @@ export interface ShellFormRow extends ShellForm {
   /** The kit's savestate form key (data-ss-form). */
   saveState?: string;
   saved?: boolean;
+  status?: string;
   attrs?: Record<string, string>;
 }
 
@@ -241,6 +242,8 @@ export interface ShellListRow {
   id: string;
   label: string;
   help?: string;
+  labelHidden?: boolean;
+  more?: { label: string; href: string; external?: boolean; attrs?: Record<string, string> };
   move?: boolean;
   rows: (ListRowOptions & { id?: string; actions?: ShellButton[] })[];
   /** The kit pager's next/previous links; they load inside the pane. */

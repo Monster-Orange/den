@@ -338,6 +338,7 @@ function rowHtml(r, lang) {
         csrfHtml(r) +
         (r.label ? `<p class="dn-k-l dn-k-ftitle">${esc(r.label)}</p>` : "") +
         (r.help ? `<p class="dn-k-h">${esc(r.help)}</p>` : "") +
+        (r.status ? `<p class="dn-k-status" role="status">${esc(r.status)}</p>` : "") +
         errHtml(r.id, r.error) +
         (r.rows ?? []).map((f) => fieldHtml({ lang, ...f, inForm: true })).join("") +
         `<div class="dn-k-act${r.cancel ? " dn-k-foot" : ""}">` +
@@ -385,9 +386,14 @@ function rowHtml(r, lang) {
         : r.add.kind === "form"
           ? `<details class="dn-k-add"><summary class="${buttonClass("ghost", "sm")}">+ ${esc(r.add.label)}</summary>${rowHtml(r.add, lang)}</details>`
           : `<a class="${buttonClass("ghost", "sm")} dn-k-addl" href="${esc(r.add.href)}">+ ${esc(r.add.label)}</a>`;
+      const more = r.more?.href
+        ? `<a class="dn-k-more" href="${esc(r.more.href)}"${attrsOf(r.more.attrs)}>${esc(r.more.label)}${r.more.external ? " ↗" : ""}</a>`
+        : "";
+      const txt = r.labelHidden ? (r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : "") : head(r);
       return wrap(
-        `<div class="dn-k-txt">${head(r)}</div>` +
+        (txt ? `<div class="dn-k-txt">${txt}</div>` : "") +
           (rows ? `<ul class="den-lrows" aria-label="${esc(r.label)}">${rows}</ul>` : `<p class="dn-k-empty">${esc(r.empty ?? "")}</p>`) +
+          more +
           add +
           pager,
       );
