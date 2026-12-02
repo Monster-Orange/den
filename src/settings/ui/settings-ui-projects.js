@@ -1325,6 +1325,109 @@ export function renderAddress(host, ctx) {
     });
 }
 
+let addrSaid = null;
+
+renderAddress.shell = async (ctx, row) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const base = { id: row.id, label: row.label, help: row.description };
+  let w;
+  try {
+    w = await ctx.shell.api("GET", "/api/web-url");
+  } catch {
+    return {
+      kind: "action",
+      ...base,
+      status: t("set.ui.rowFailed"),
+      buttons: [],
+    };
+  }
+  const said = addrSaid;
+  addrSaid = null;
+  const now = [
+    w?.url ? t("addr.now", { url: w.url }) : t("addr.unset"),
+    w?.url && w.loopback ? t("addr.loopback", { url: w.url }) : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return [
+    {
+      kind: "action",
+      ...base,
+      status: said && !said.bad ? said.text : now,
+      buttons: w?.offer
+        ? [
+            {
+              label: t("addr.adopt", { alias: w.offer }),
+              action: `${row.id}|adopt|${w.offer}`,
+            },
+          ]
+        : [],
+    },
+    {
+      kind: "form",
+      id: `${row.id}.form`,
+      action: "",
+      attrs: { "data-den-act": row.id },
+      rows: [
+        {
+          kind: "text",
+          id: `${row.id}.url`,
+          name: "url",
+          label: t("addr.label"),
+          value: w?.url ?? "",
+          placeholder: "https://__DEN_CLI__.local.example.com",
+        },
+      ],
+      submit: t("addr.check"),
+      ...(said?.bad ? { error: said.text } : {}),
+    },
+  ];
+};
+
+renderAddress.act = async (action, ctx, el) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const [, verb, ...rest] = String(action).split("|");
+  const f = el?.closest?.("form") ?? el;
+  const adopt = verb === "adopt";
+  if (!adopt && verb !== "submit") return false;
+  const url = adopt
+    ? rest.join("|")
+    : String(new FormData(f).get("url") ?? "").trim();
+  if (!url) {
+    addrSaid = { text: t("addr.empty"), bad: true };
+    return true;
+  }
+  const done = adopt ? "addr.adopted" : "addr.saved";
+  const r = await ctx.shell
+    .busyAction(
+      "check-address",
+      (headers) =>
+        ctx.shell.api(
+          "POST",
+          adopt ? "/api/web-url/adopt" : "/api/web-url",
+          { url },
+          { headers },
+        ),
+      {
+        button: adopt
+          ? el
+          : (f?.querySelector?.('button[type="submit"]') ?? undefined),
+        vars: { url },
+        success: (x) => t(done, { url: x?.url ?? url }),
+        onFail: (x) => {
+          addrSaid = { text: x?.message || t("addr.notSaved"), bad: true };
+        },
+      },
+    )
+    .catch((x) => {
+      addrSaid = { text: x?.message || t("addr.notSaved"), bad: true };
+      return undefined;
+    });
+  if (r !== undefined)
+    addrSaid = { text: t(done, { url: r?.url ?? url }), bad: false };
+  return true;
+};
+
 export function hubUncoveredHtml(list, t) {
   const un = Array.isArray(list) ? list : [];
   if (!un.length) return "";
