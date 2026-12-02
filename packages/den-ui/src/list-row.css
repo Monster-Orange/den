@@ -5,6 +5,9 @@
 a.den-lrow-a:hover { background: var(--sunken); }
 a.den-lrow-a:focus-visible { outline: 2px solid var(--focus-ring, var(--accent)); outline-offset: var(--focus-offset, 0px); }
 .den-lrow-t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-weight: 600; line-height: 1.35; }
+.den-lrow-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-2); min-width: 0; }
+.den-lrow-h > .den-lrow-t { flex: 0 1 auto; min-width: 0; }
+.den-lrow-h > :not(.den-lrow-t) { flex: none; font-size: var(--fs-xs); }
 .den-lrow-meta { box-sizing: border-box; width: 0; min-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); font-size: var(--fs-xs); }
 .den-lrow-meta > * { min-width: 0; max-width: 100%; }
 .den-lrow-meta > :not(.den-lrow-ref) { white-space: normal; overflow-wrap: anywhere; }

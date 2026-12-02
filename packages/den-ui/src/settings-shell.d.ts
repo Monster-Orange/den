@@ -74,7 +74,7 @@ export interface ShellTogglesRow {
   readOnly?: boolean;
 }
 
-type ShellForm = { action: string; method?: string; csrf?: string; field?: string };
+type ShellForm = { action: string; method?: string; csrf?: string; field?: string; hidden?: Record<string, string> };
 
 /** One text or number field. With `form`, it posts (one Save); without, setting-field draws it. */
 export interface ShellTextRow extends Omit<SettingFieldOptions, "label" | "help" | "placeholder" | "error" | "save"> {

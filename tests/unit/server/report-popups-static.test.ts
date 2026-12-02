@@ -62,6 +62,12 @@ const OWN: {
     why: "puts a pop-up built elsewhere in the top layer; builds none",
   },
   {
+    file: "packages/den-ui/src/popover.js",
+    anchor: "showPopover",
+    mark: /setAttribute\("role", "dialog"\)/,
+    why: "puts the kit popover, a role=dialog the injector sees, in the top layer over a modal",
+  },
+  {
     file: "src/page-frame/ui/topbar.js",
     anchor: "pop.showPopover",
     mark: /createElement\("dialog"\)/,
