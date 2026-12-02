@@ -97,6 +97,7 @@ export interface DialogNavSpec {
    * Needs button.css for `add`.
    */
   contexts?: DialogNavContexts;
+  tree?: DialogNavTree;
   /** Default: the kit's words in that language. */
   words?: Partial<DialogNavWords>;
   /** Opened at a named pane (on a phone: the pane, not the list). */
@@ -220,3 +221,24 @@ export declare function hydrateDialogNav(
  * Styles: dialog-nav-contexts.css alone (dialog-nav.css imports it).
  */
 export declare function hydrateContexts(root: Element | null): void;
+
+export interface DialogNavTreePane {
+  id: string;
+  title: string;
+  href: string;
+}
+
+export interface DialogNavTree {
+  levels: { id: string; label: string; sub?: string; panes: DialogNavTreePane[] }[];
+  projects?: {
+    label: string;
+    items: { id: string; label: string; color?: string; note?: string }[];
+    panes: { id: string; title: string }[];
+    href: string;
+    recent?: string[];
+  };
+  level: string;
+  project?: string;
+}
+
+export declare function treeScope(t: DialogNavTree | null | undefined): { label: string; color?: string } | null;
