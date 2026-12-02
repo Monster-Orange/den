@@ -4,11 +4,6 @@ import * as path from "path";
 import type { Browser, Page, Route } from "playwright";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
-import * as strings from "../../../packages/den-ui/src/strings.js";
-
-const { kitT } = strings as unknown as {
-  kitT: (l: string, k: string, v?: object) => string;
-};
 
 const ROOT = path.join(__dirname, "../../..");
 const SRC = path.join(ROOT, "packages/den-ui/src");

@@ -434,7 +434,8 @@ const lastIsPrimary = (list) => {
 
 function panelInner(spec, ids) {
   const close = spec.closeLabel ?? dialogWord("close");
-  const foot = `<form class="dk-ft" method="dialog"><span class="dk-ft-s" data-dk-start>${spec.report ?? ""}${spec.start ?? ""}</span>${actionsHtml(lastIsPrimary(spec.actions))}</form>`;
+  const tag = spec.actions?.length ? "form" : "div";
+  const foot = `<${tag} class="dk-ft"${tag === "form" ? ' method="dialog"' : ""}><span class="dk-ft-s" data-dk-start>${spec.report ?? ""}${spec.start ?? ""}</span>${actionsHtml(lastIsPrimary(spec.actions))}</${tag}>`;
   return (
     `<div class="dk-hd"><h2 id="${esc(ids.h)}" tabindex="-1">${esc(spec.title ?? "")}</h2>` +
     (spec.subtitle != null

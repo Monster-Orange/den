@@ -49,6 +49,7 @@
 }
 .fb-x:focus-visible {
   outline: 2px solid var(--focus-ring, var(--accent-text, var(--accent)));
+  outline-offset: var(--focus-offset, 2px);
 }
 .fb-dlg > .fb-b {
   overflow: auto;
