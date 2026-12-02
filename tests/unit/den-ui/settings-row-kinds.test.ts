@@ -276,3 +276,13 @@ describe("den-ui settings rows: a row that posts its own form has a save line", 
     expect(h).not.toContain("<form");
   });
 });
+
+describe("den-ui settings rows: a read-only text row", () => {
+  it("draws no Save and no form, multi-line or not", () => {
+    for (const multiline of [true, false]) {
+      const h = rowOf(shell([{ kind: "text", id: "tok", label: "Token", value: "abc", readOnly: true, multiline }]), "tok");
+      expect(h).not.toContain("<form");
+      expect(h).not.toContain("<button");
+    }
+  });
+});
