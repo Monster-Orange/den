@@ -363,7 +363,7 @@ function rowHtml(r, lang) {
       );
     case "action":
       return wrap(
-        `<div class="dn-k-txt">${head(r)}${r.status ? `<span class="dn-k-status" role="status">${esc(r.status)}</span>` : ""}</div>` +
+        `<div class="dn-k-txt">${head(r)}${r.status ? `<span class="dn-k-status${r.failed ? ' dn-k-failed" role="alert"' : '" role="status"'}>${esc(r.status)}</span>` : ""}</div>` +
           `<div class="dn-k-act">${actionsHtml(r.buttons, lang)}</div>`,
       );
     case "list": {
@@ -669,6 +669,7 @@ export function formDialog(spec, o = {}) {
   h.show(o.opener);
   const ft = [...d.querySelectorAll(":scope > .dk-ft")].pop();
   const foot = el.querySelector(".dn-k-foot");
+  foot?.setAttribute("data-dk-foot", "");
   if (ft && foot) {
     const rep = [...ft.children];
     foot.prepend(...ft.childNodes);
