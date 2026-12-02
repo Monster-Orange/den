@@ -174,3 +174,54 @@ describe("den-ui settings rows: search-picker", () => {
     expect(h).toMatch(/>No target<\/button>/);
   });
 });
+
+describe("den-ui settings rows: a form row's save line", () => {
+  const forms = (saved?: unknown, rowSaved?: boolean) =>
+    settingsShellHtml({ kind: "settings", title: "Settings", base: "/", closeHref: "/", current: "p", saved, panes: [{ id: "p", title: "P", rows: [
+      { kind: "form", id: "one", label: "One", action: "/one", saveState: "k-one", saved: rowSaved, rows: [] },
+      { kind: "form", id: "two", label: "Two", action: "/two", rows: [] },
+    ] }] } as unknown as Spec);
+  const lineOf = (h: string, id: string) => {
+    const f = h.slice(h.indexOf(`data-entry="${id}"`), h.indexOf("</form>", h.indexOf(`data-entry="${id}"`)));
+    return f.match(/<span class="dn-k-state"[^>]*>/)?.[0] ?? "missing";
+  };
+
+  it("draws a polite status line in every form row", () => {
+    for (const id of ["one", "two"]) expect(lineOf(forms(), id)).toMatch(/role="status" aria-live="polite"/);
+    expect(lineOf(forms(), "one")).not.toContain("data-dn-said");
+  });
+
+  it("starts a form at Saved when the spec names it, by id or save key, or names them all", () => {
+    expect(lineOf(forms("k-one"), "one")).toContain('data-dn-said="saved"');
+    expect(lineOf(forms("k-one"), "two")).not.toContain("data-dn-said");
+    expect(lineOf(forms("two"), "two")).toContain('data-dn-said="saved"');
+    expect(lineOf(forms(true), "one")).toContain('data-dn-said="saved"');
+    expect(lineOf(forms(true), "two")).toContain('data-dn-said="saved"');
+    expect(lineOf(forms(undefined, true), "one")).toContain('data-dn-said="saved"');
+  });
+});
+
+describe("den-ui settings rows: form status, list labelHidden and more", () => {
+  it("draws a form's status after its help and before its fields", () => {
+    const h = shell([{ kind: "form", id: "addr", label: "Address", help: "Where Den answers.", status: "Set: den.example", action: "/a", rows: [{ kind: "text", id: "host", label: "Host" }] }]);
+    const help = h.indexOf("Where Den answers."), st = h.indexOf('<p class="dn-k-status" role="status">Set: den.example</p>'), field = h.indexOf('name="host"');
+    expect(st).toBeGreaterThan(help);
+    expect(field).toBeGreaterThan(st);
+  });
+
+  it("hides a list's label but keeps it as the list's name", () => {
+    const h = rowOf(shell([{ kind: "list", id: "ag", label: "Agents", labelHidden: true, help: "Who works here.", rows: [{ id: "a", title: "A" }] }]), "ag");
+    expect(h).not.toContain('<span class="dn-k-l">Agents</span>');
+    expect(h).toContain('aria-label="Agents"');
+    expect(h).toContain("Who works here.");
+  });
+
+  it("draws a list's next-step link after the rows or the empty line, with ↗ when it leaves", () => {
+    const more = { label: "Change in Workflow", href: "/p/den/workflow?x=1&y=2", external: true, attrs: { "data-k": "w", onclick: "bad" } };
+    const empty = rowOf(shell([{ kind: "list", id: "ag", label: "Agents", rows: [], empty: "No agent may approve work.", more }]), "ag");
+    expect(empty).toMatch(/No agent may approve work\.<\/p><a class="dn-k-more" href="\/p\/den\/workflow\?x=1&amp;y=2" data-k="w">Change in Workflow ↗<\/a>/);
+    expect(empty).not.toContain("onclick");
+    const rows = rowOf(shell([{ kind: "list", id: "ag", label: "Agents", rows: [{ id: "a", title: "A" }], more: { label: "All agents", href: "/agents" } }]), "ag");
+    expect(rows).toMatch(/<\/ul><a class="dn-k-more" href="\/agents">All agents<\/a>/);
+  });
+});
