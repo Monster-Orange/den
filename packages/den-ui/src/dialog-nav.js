@@ -285,11 +285,11 @@ function treeHtml(t, o, cur, lang) {
     projects =
       `<div class="dn-lv dn-lv-pj" data-lv="projects">${head("dn-lv-h", kid, pj.label, String(items.length), true)}` +
       `<div class="dn-lv-kids" id="${esc(kid)}">` +
-      (recent.length
+      (items.length > 1
         ? `<div class="dn-sort" role="group" aria-label="${esc(kitT(lang, "kit.dn.sortLabel"))}"><span class="dn-sort-l" aria-hidden="true">${esc(kitT(lang, "kit.dn.sort"))}</span><span class="dn-seg">${sortBtn("az", kitT(lang, "kit.dn.sortAz"))}${sortBtn("recent", kitT(lang, "kit.dn.sortRecent"))}</span></div>`
         : "") +
       `<div class="dn-pjs" data-dn-recent="${esc(recent.join(" "))}" data-dn-pjhref="${esc(pj.href)}" data-dn-pjpanes="${esc(panes.map((p) => p.id).join(" "))}">${list}</div>` +
-      (recent.length ? `<button type="button" class="dn-more" hidden>${esc(kitT(lang, "kit.dn.showAll", { n: items.length }))}</button>` : "") +
+      (items.length > 1 ? `<button type="button" class="dn-more" hidden>${esc(kitT(lang, "kit.dn.showAll", { n: items.length }))}</button>` : "") +
       `</div></div>`;
   }
   return `<nav class="dn-tree" aria-label="${esc(o.words?.list ?? kitT(lang, "kit.dn.list"))}" data-dn-level="${esc(t.level === "project" ? `project:${t.project}` : t.level)}">${levels}${projects}</nav>`;
@@ -480,6 +480,22 @@ function treeFilter(tree, q) {
 
 const TREE = new Map();
 const SORT_KEY = "den-ui:dn-sort:";
+const RECENT_KEY = "den-ui:dn-recent:";
+const RECENT_MAX = 8;
+
+function keptRecent(id, here, pjs) {
+  let list = [];
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENT_KEY + id) || "[]");
+    if (Array.isArray(v)) list = v.filter((x) => typeof x === "string");
+  } catch {}
+  const known = new Set([...(pjs?.querySelectorAll(".dn-pj") ?? [])].map((p) => p.dataset.pj));
+  if (here) list = [here, ...list.filter((x) => x !== here)].slice(0, RECENT_MAX);
+  try {
+    if (here) localStorage.setItem(RECENT_KEY + id, JSON.stringify(list));
+  } catch {}
+  return list.filter((x) => known.has(x));
+}
 
 function treeState(root) {
   let st = TREE.get(root.id);
@@ -506,7 +522,11 @@ function wireTree(root, tree) {
   const here = level.startsWith("project:") ? level.slice(8) : null;
   if (here && st.here !== here) st.pj = here;
   st.here = here;
-  if (pjs && !st.order) st.order = (pjs.dataset.dnRecent || "").split(" ").filter(Boolean);
+  const kept = keptRecent(root.id, here, pjs);
+  if (pjs && !st.order) {
+    const given = (pjs.dataset.dnRecent || "").split(" ").filter(Boolean);
+    st.order = given.length ? given : kept;
+  }
   if (pjs && here && st.order && !st.order.includes(here)) st.order.push(here);
   const setLv = (l, open) => {
     l.classList.toggle("dn-shut", !open);
