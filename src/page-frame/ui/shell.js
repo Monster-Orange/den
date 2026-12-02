@@ -9203,36 +9203,60 @@
       );
     return out.join(" ");
   }
-  function apDialog() {
+  var kitDialog = null;
+  function kitDlg() {
+    if (!kitDialog) kitDialog = import("/kit/dialog.js");
+    return kitDialog;
+  }
+  function frameOf(m, spec, onLater) {
+    return m.mountDialog(m.dialogHtml(Object.assign({ kind: "panel" }, spec)), {
+      show: false,
+      remove: false,
+      onClose: function (v) {
+        if (v === "close" || v === "cancel") onLater();
+      },
+    });
+  }
+  function apDialog(m) {
     if (ap.dlg) return ap.dlg;
-    var d = document.createElement("dialog");
-    d.className = "pe-dlg den-ap-dlg";
-    d.id = "den-ap-dlg";
-    d.setAttribute("aria-labelledby", "den-ap-h");
-    d.innerHTML =
-      '<form method="dialog">' +
-      '<h2 id="den-ap-h"></h2>' +
-      '<p class="help den-ap-who" id="den-ap-who" hidden></p>' +
-      '<p class="den-ap-what" id="den-ap-what"></p>' +
-      '<p class="help" id="den-ap-note" hidden></p>' +
-      '<div class="den-ap-own" id="den-ap-own" hidden>' +
-      '<p class="help" id="den-ap-own-h"></p>' +
-      '<ul class="den-ap-own-list" id="den-ap-own-list"></ul>' +
-      '<label class="den-ap-follow" id="den-ap-follow-row">' +
-      '<input type="checkbox" id="den-ap-follow"> ' +
-      '<span id="den-ap-follow-l"></span></label>' +
-      "</div>" +
-      '<pre class="den-ap-det" id="den-ap-det" hidden></pre>' +
-      '<p class="help" id="den-ap-waits"></p>' +
-      '<p class="err" id="den-ap-err" role="alert" hidden></p>' +
-      '<div class="btns">' +
-      '<button type="button" class="den-btn" id="den-ap-review" aria-expanded="false" aria-controls="den-ap-det"></button>' +
-      '<span class="sp help" id="den-ap-more"></span>' +
-      '<button type="button" class="den-btn" id="den-ap-later"></button>' +
-      '<button type="button" class="den-btn" id="den-ap-deny"></button>' +
-      '<button type="button" class="den-btn primary" id="den-ap-allow"></button>' +
-      "</div></form>";
-    document.body.appendChild(d);
+    ap.frame = frameOf(
+      m,
+      {
+        id: "den-ap-dlg",
+        className: "den-ap-dlg",
+        title: "",
+        body:
+          '<p class="help den-ap-who" id="den-ap-who" hidden></p>' +
+          '<p class="den-ap-what" id="den-ap-what"></p>' +
+          '<p class="help" id="den-ap-note" hidden></p>' +
+          '<div class="den-ap-own" id="den-ap-own" hidden>' +
+          '<p class="help" id="den-ap-own-h"></p>' +
+          '<ul class="den-ap-own-list" id="den-ap-own-list"></ul>' +
+          '<label class="den-ap-follow" id="den-ap-follow-row">' +
+          '<input type="checkbox" id="den-ap-follow"> ' +
+          '<span id="den-ap-follow-l"></span></label>' +
+          "</div>" +
+          '<button type="button" class="den-btn" id="den-ap-review" aria-expanded="false" aria-controls="den-ap-det"></button>' +
+          '<pre class="den-ap-det" id="den-ap-det" hidden></pre>' +
+          '<p class="help" id="den-ap-waits"></p>' +
+          '<p class="err" id="den-ap-err" role="alert" hidden></p>',
+        start: '<span class="help" id="den-ap-more"></span>',
+        actions: [
+          { label: "", type: "button", attrs: { id: "den-ap-later" } },
+          { label: "", type: "button", attrs: { id: "den-ap-deny" } },
+          {
+            label: "",
+            type: "button",
+            kind: "primary",
+            attrs: { id: "den-ap-allow" },
+          },
+        ],
+      },
+      function () {
+        if (ap.shown) apLater();
+      },
+    );
+    var d = ap.frame.dialog;
     var $ = function (id) {
       return d.querySelector("#" + id);
     };
@@ -9243,10 +9267,6 @@
       $("den-ap-review").setAttribute("aria-expanded", String(!det.hidden));
     });
     $("den-ap-later").addEventListener("click", function () {
-      apLater();
-    });
-    d.addEventListener("cancel", function (e) {
-      e.preventDefault();
       apLater();
     });
     $("den-ap-deny").addEventListener("click", function () {
@@ -9264,16 +9284,21 @@
   }
   function apClose() {
     ap.shown = null;
-    if (ap.dlg && ap.dlg.open) ap.dlg.close();
+    if (ap.dlg && ap.dlg.open) ap.dlg.close("done");
   }
   function apShow(a, more) {
-    var d = apDialog();
+    kitDlg().then(function (m) {
+      apFill(m, a, more);
+    });
+  }
+  function apFill(m, a, more) {
+    var d = apDialog(m);
     var $ = function (id) {
       return d.querySelector("#" + id);
     };
     var same = ap.shown && ap.shown.id === a.id;
     ap.shown = a;
-    $("den-ap-h").textContent = t("ap.title", {
+    $("den-ap-dlg-h").textContent = t("ap.title", {
       agent: a.agent ? t("ap.agent", { name: a.agent }) : t("ap.noAgent"),
     });
     $("den-ap-who").hidden = !!a.agent;
@@ -9300,7 +9325,8 @@
     $("den-ap-waits").textContent = t("ap.waits", {
       time: localTime(a.expiresAt),
     });
-    $("den-ap-more").textContent = more ? t("ap.more", { n: more }) : "";
+    var moreEl = $("den-ap-more");
+    if (moreEl) moreEl.textContent = more ? t("ap.more", { n: more }) : "";
     $("den-ap-later").textContent = t("ap.later");
     $("den-ap-deny").textContent = t("ap.deny");
     $("den-ap-allow").textContent = t("ap.allow");
@@ -9312,11 +9338,11 @@
     }
     if (!d.open)
       apCss().then(function () {
-        if (ap.shown && ap.shown.id === a.id && !d.open) d.showModal();
+        if (ap.shown && ap.shown.id === a.id && !d.open) ap.frame.show();
       });
   }
   function apError(msg) {
-    var e = apDialog().querySelector("#den-ap-err");
+    var e = ap.dlg.querySelector("#den-ap-err");
     e.textContent = msg;
     e.hidden = false;
   }
@@ -9531,31 +9557,41 @@
     if (at) parts.push(t("pair.fromLogin", { time: at }));
     return parts.join(" ");
   }
-  function prDialog() {
+  function prDialog(m) {
     if (pr.dlg) return pr.dlg;
-    var d = document.createElement("dialog");
-    d.className = "pe-dlg den-ap-dlg";
-    d.id = "den-pair-dlg";
-    d.setAttribute("aria-labelledby", "den-pair-h");
-    d.innerHTML =
-      '<form method="dialog" autocomplete="off">' +
-      '<h2 id="den-pair-h"></h2>' +
-      '<p class="den-ap-what" id="den-pair-what"></p>' +
-      '<p class="help" id="den-pair-from"></p>' +
-      '<p class="help" id="den-pair-when"></p>' +
-      '<p class="help den-ap-who" id="den-pair-unexpected"></p>' +
-      '<label for="den-pair-code-in" id="den-pair-code-label" style="display:block;font-weight:600;margin-top:8px"></label>' +
-      '<input id="den-pair-code-in" class="den-pair-code" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="12" ' +
-      'style="display:block;font:600 22px var(--mono);letter-spacing:.08em;width:10ch;margin:4px 0 0;padding:4px 8px;border:1px solid var(--line-strong, var(--line, currentColor));border-radius:6px;background:var(--bg, transparent);color:inherit">' +
-      '<p class="help" id="den-pair-help"></p>' +
-      '<p class="err" id="den-pair-err" role="alert" hidden></p>' +
-      '<div class="btns">' +
-      '<span class="sp"></span>' +
-      '<button type="button" class="den-btn" id="den-pair-later"></button>' +
-      '<button type="button" class="den-btn" id="den-pair-deny"></button>' +
-      '<button type="button" class="den-btn primary" id="den-pair-allow" disabled></button>' +
-      "</div></form>";
-    document.body.appendChild(d);
+    pr.frame = frameOf(
+      m,
+      {
+        id: "den-pair-dlg",
+        className: "den-ap-dlg",
+        title: "",
+        body:
+          '<p class="den-ap-what" id="den-pair-what"></p>' +
+          '<p class="help" id="den-pair-from"></p>' +
+          '<p class="help" id="den-pair-when"></p>' +
+          '<p class="help den-ap-who" id="den-pair-unexpected"></p>' +
+          '<label for="den-pair-code-in" id="den-pair-code-label" style="display:block;font-weight:600;margin-top:8px"></label>' +
+          '<input id="den-pair-code-in" class="den-pair-code" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="12" ' +
+          'style="display:block;font:600 22px var(--mono);letter-spacing:.08em;width:10ch;margin:4px 0 0;padding:4px 8px;border:1px solid var(--line-strong, var(--line, currentColor));border-radius:6px;background:var(--bg, transparent);color:inherit">' +
+          '<p class="help" id="den-pair-help"></p>' +
+          '<p class="err" id="den-pair-err" role="alert" hidden></p>',
+        actions: [
+          { label: "", type: "button", attrs: { id: "den-pair-later" } },
+          { label: "", type: "button", attrs: { id: "den-pair-deny" } },
+          {
+            label: "",
+            type: "button",
+            kind: "primary",
+            attrs: { id: "den-pair-allow", disabled: true },
+          },
+        ],
+      },
+      function () {
+        if (pr.shown) pr.later[pr.shown.ref] = true;
+        pr.shown = null;
+      },
+    );
+    var d = pr.frame.dialog;
     var input = d.querySelector("#den-pair-code-in");
     var allow = d.querySelector("#den-pair-allow");
     var sync = function () {
@@ -9565,13 +9601,9 @@
     var later = function () {
       if (pr.shown) pr.later[pr.shown.ref] = true;
       pr.shown = null;
-      if (d.open) d.close();
+      if (d.open) d.close("done");
     };
     d.querySelector("#den-pair-later").addEventListener("click", later);
-    d.addEventListener("cancel", function (e) {
-      e.preventDefault();
-      later();
-    });
     var decide = function (verb) {
       var w = pr.shown;
       if (!w) return;
@@ -9599,7 +9631,7 @@
         .then(
           function () {
             pr.shown = null;
-            if (d.open) d.close();
+            if (d.open) d.close("done");
             if (verb === "approve") toast(t("pair.allowed"));
           },
           function (e) {
@@ -9642,7 +9674,8 @@
     allow.addEventListener("click", function () {
       decide("approve");
     });
-    d.querySelector("form").addEventListener("submit", function (e) {
+    input.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" || e.isComposing) return;
       e.preventDefault();
       if (!allow.disabled && !allow.hidden) decide("approve");
     });
@@ -9650,12 +9683,18 @@
     return d;
   }
   function prShow(w) {
-    var d = prDialog();
+    pr.shown = w;
+    kitDlg().then(function (m) {
+      if (pr.shown === w) prFill(m, w);
+    });
+  }
+  function prFill(m, w) {
+    var d = prDialog(m);
     var $ = function (id) {
       return d.querySelector("#" + id);
     };
     pr.shown = w;
-    $("den-pair-h").textContent = t("pair.title");
+    $("den-pair-dlg-h").textContent = t("pair.title");
     $("den-pair-what").textContent = t("pair.what", {
       device: w.device || t("pair.aDevice"),
       client: /^(127\.|::1$|::ffff:127\.)/.test(String(w.client || ""))
@@ -9690,7 +9729,7 @@
     $("den-pair-deny").hidden = false;
     $("den-pair-allow").hidden = false;
     $("den-pair-allow").disabled = true;
-    if (!d.open) d.showModal();
+    if (!d.open) pr.frame.show();
     $("den-pair-deny").focus();
   }
   function prPoll() {
@@ -9730,7 +9769,7 @@
           });
           if (!list.length) {
             pr.shown = null;
-            if (pr.dlg && pr.dlg.open) pr.dlg.close();
+            if (pr.dlg && pr.dlg.open) pr.dlg.close("done");
             return;
           }
           var same =
