@@ -335,7 +335,7 @@ export function dialogNavHtml(o) {
     `<div class="dn-search" role="search"><label class="sr" for="${esc(o.id)}-q">${esc(w.search)}</label>` +
     `<input type="search" id="${esc(o.id)}-q" class="dn-q" placeholder="${esc(w.search)}" autocomplete="off" aria-keyshortcuts="/"></div>` +
     (o.tree ? treeHtml(o.tree, o, cur, lang) : contextsHtml(o.contexts, lang) + `<nav class="dn-list" aria-label="${esc(w.list)}">${rows}</nav>`) +
-    (o.foot ? `<div class="dn-foot">${o.foot}</div>` : "") +
+    (o.foot && o.as !== "dialog" ? `<div class="dn-foot">${o.foot}</div>` : "") +
     `</div><div class="dn-panes">` +
     (o.notice ? `<p class="notice dn-notice" role="status">${o.notice}</p>` : "") +
     sections +
@@ -360,6 +360,7 @@ export function dialogNavHtml(o) {
       closeLabel: w.close,
       ids: { h: titleId },
       attrs: data,
+      start: o.foot ? `<span class="dn-ft-links">${o.foot}</span>` : undefined,
       body: grid,
     });
   return (
