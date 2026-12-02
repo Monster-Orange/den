@@ -343,6 +343,16 @@ function failedRow(r) {
   };
 }
 
+async function kitRowOf(r, ctx) {
+  const row = await Promise.resolve(shellOf(r)(ctx, r)).catch((e) => {
+    console.warn(`settings: ${r.id} failed to draw`, e);
+    return null;
+  });
+  if (row) return row;
+  console.warn(`settings: ${r.id} drew nothing`);
+  return failedRow(r);
+}
+
 async function paneOf(c, level, ctx, counts, conv) {
   const rows = rowsOf(c.id);
   const base = {
@@ -354,9 +364,7 @@ async function paneOf(c, level, ctx, counts, conv) {
   const kit = await Promise.all(
     rows.map(async (r) =>
       withSource(
-        shellOf(r)
-          ? await Promise.resolve(shellOf(r)(ctx, r)).catch(() => failedRow(r))
-          : conv(r, ctx),
+        shellOf(r) ? await kitRowOf(r, ctx) : conv(r, ctx),
         sourceOf(r, c.id, ctx, counts),
       ),
     ),
