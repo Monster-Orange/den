@@ -61,6 +61,8 @@ const spec = (status: number) =>
           { kind: "action", id: "hub", label: "Den Hub", buttons: [{ label: "Link", action: "link" }] },
           { kind: "form", id: "so", action: `/post/${status}/so`, submit: "Sign out everywhere", rows: [] },
           { kind: "form", id: "nm", label: "Name", action: `/post/${status}/nm`, submit: "Save name", rows: [{ kind: "text", id: "pname", label: "Project name", value: "default", maxLength: 60 }] },
+          { kind: "form", id: "lim", label: "Docs per page", action: `/post/${status}/lim`, submit: "Save", rows: [{ kind: "text", type: "number", id: "per", label: "Per page", value: "500" }] },
+          { kind: "form", id: "mdl", label: "Model", action: `/post/${status}/mdl`, submit: "Save", rows: [{ kind: "picker", style: "select", id: "model", label: "Model", value: "a", options: [{ value: "a", label: "Small" }, { value: "b", label: "Large" }] }] },
           { kind: "form", id: "two", label: "Both", action: `/post/${status}/two`, submit: "Save both", rows: [{ kind: "text", id: "fa", label: "First", value: "" }, { kind: "text", id: "fb", label: "Second", value: "" }] },
           { kind: "multipicker", id: "who", label: "Who may approve", value: [], groups: [{ label: "Agents", items: [{ value: "a", label: "App Kit" }] }] },
         ],
@@ -79,7 +81,10 @@ import { mountSettingsShell, settingsShellProblems, SHELL_KINDS } from "/setting
 window.problems = () => settingsShellProblems(document.getElementById("dn-settings"), SHELL_KINDS).bad;
 const status = Number(new URL(location.href).searchParams.get("status") || 200);
 window.shell = mountSettingsShell({ kind: "settings", src: async () => (await fetch("/spec/" + status)).json(), onChange: async () => { throw new Error("Not saved."); } });
-if (new URL(location.href).searchParams.get("squash")) document.getElementById("squash").textContent = ".dn-k-retry { min-height: 0 !important; }";
+const SQUASH = { "1": ".dn-k-retry { min-height: 0 !important; }", narrow: ".dn-k-f input, .dn-k-f select { max-width: 430px !important; }", below: ".dn-k-inrow { flex-direction: column !important; }" };
+const sq = new URL(location.href).searchParams.get("squash");
+if (sq) document.getElementById("squash").textContent = SQUASH[sq] ?? "";
+if (sq === "noreport") new MutationObserver(() => document.querySelectorAll("[data-dk-start] > *").forEach((n) => n.remove())).observe(document.body, { childList: true, subtree: true });
 window.shell.open("prefs");
 </script></body></html>`;
 
@@ -187,6 +192,56 @@ for (const engine of ["chromium", "webkit"])
       expect(bad).toHaveLength(1);
       await p.context().close();
     }, 120_000);
+
+    const fit = async (p: Page, width: number, squash: string) =>
+      (
+        await settingsContract(p, {
+          widths: [width],
+          open: async (pg: Page) => {
+            await pg.goto(`${ORIGIN}/home?settings=prefs${squash ? `&squash=${squash}` : ""}`);
+            await pg.locator('dialog[open] [data-entry="cm"] form').waitFor();
+          },
+        })
+      ).problems;
+
+    it("the contract passes at 1280 with every field filling its row and each one-field form on one row", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 1280);
+      await expect(fit(p, 1280, "")).resolves.toEqual([]);
+      await p.context().close();
+    }, 120_000);
+
+    it("the contract fails a field held narrower than its row", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 1280);
+      const bad = (await fit(p, 1280, "narrow")).filter((x: string) => /field "Per page"/.test(x));
+      expect(bad).toHaveLength(1);
+      await p.context().close();
+    }, 120_000);
+
+    it("the contract fails a one-field form whose button sits below its field", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 1280);
+      const bad = (await fit(p, 1280, "below")).filter((x: string) => /"lim"/.test(x));
+      expect(bad).toHaveLength(1);
+      await p.context().close();
+    }, 120_000);
+
+    it("the contract fails a pop-up whose footer has no Report", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 1280);
+      const bad = (await fit(p, 1280, "noreport")).filter((x: string) => /no Report/.test(x));
+      expect(bad).toHaveLength(1);
+      await p.context().close();
+    }, 120_000);
+
+    it("with no Report passed in, the footer draws the kit's own, and it opens Report an issue", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 1280);
+      await p.locator("dialog[open]").getByRole("button", { name: "Report an issue" }).click();
+      await p.getByRole("heading", { name: "Report an issue" }).waitFor({ timeout: 5_000 });
+      await p.context().close();
+    });
 
     it("Copy on a read-only row copies its value, says Copied, and is 44px at 390", async () => {
       if (skip()) return;
