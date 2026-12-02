@@ -140,3 +140,37 @@ describe("den-ui settings shell: opened at a named pane", () => {
     expect(draw()).not.toContain("dn-at-pane");
   });
 });
+
+describe("den-ui settings rows: search-picker", () => {
+  const groups = [
+    { id: "a", label: "Agents", tag: "agent", items: [{ value: "app-kit", label: "App Kit", hint: "be-dev" }, { value: "lane-5", label: "Lane 5" }] },
+    { id: "p", label: "People", items: [{ value: "ward", label: "Ward <W>" }] },
+  ];
+  const sp = (value: string | null, more: Record<string, unknown> = {}) =>
+    rowOf(shell([{ kind: "searchpicker", id: "target", label: "Rotation target", value, groups, placeholder: "Find an agent", ...more }]), "target");
+
+  it("shows the chosen item, with Change and Clear", () => {
+    const h = sp("app-kit");
+    expect(h).toMatch(/data-dn-row="searchpicker"/);
+    expect(h).toMatch(/class="dn-k-sp-now"[^>]*>[^]*App Kit[^]*be-dev/);
+    expect(h).toMatch(/<button type="button" class="[^"]*dn-k-mp-add"[^>]*aria-expanded="false"[^>]*>Change<\/button>/);
+    expect(h).toMatch(/<button type="button" class="[^"]*dn-k-sp-clear"[^>]*>Clear<\/button>/);
+  });
+
+  it("offers Choose and no Clear when nothing is chosen, and shows the empty words", () => {
+    const h = sp(null, { empty: "No target" });
+    expect(h).toMatch(/>Choose<\/button>/);
+    expect(h).not.toContain("dn-k-sp-clear");
+    expect(h).toMatch(/class="dn-k-sp-now[^"]*"[^>]*>No target</);
+  });
+
+  it("lists every group's items in one filterable list, the chosen one marked, all escaped", () => {
+    const h = sp("lane-5", { clearLabel: "No target" });
+    expect([...h.matchAll(/class="dn-k-mp-opt"[^>]*data-v="([^"]*)"/g)].map((m) => m[1])).toEqual(["app-kit", "lane-5", "ward"]);
+    expect(h).toMatch(/data-v="lane-5"[^>]*aria-current="true"/);
+    expect(h).not.toMatch(/aria-disabled/);
+    expect(h).toContain("Ward &lt;W&gt;");
+    expect(h).toMatch(/placeholder="Find an agent"/);
+    expect(h).toMatch(/>No target<\/button>/);
+  });
+});

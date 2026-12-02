@@ -224,3 +224,10 @@
 .dn-k-sw-o:has(> input:disabled) { opacity: 0.45; cursor: not-allowed; }
 .dn-k-sw-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (pointer: coarse) { .dn-k-sw-o { width: var(--tap); height: var(--tap); } }
+.dn-k-searchpicker { flex-direction: column; align-items: stretch; gap: var(--space-2); position: relative; }
+.dn-k-searchpicker > * { flex: none; }
+.dn-k-searchpicker > .dn-k-state { text-align: start; min-height: 1em; }
+.dn-k-sp-cur { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.dn-k-sp-now { display: inline-flex; align-items: baseline; gap: var(--space-2); min-width: 0; margin-right: auto; font-weight: 500; overflow-wrap: anywhere; }
+.dn-k-sp-empty { color: var(--muted); font-weight: 400; }
+.dn-k-mp-opt[aria-current="true"] { font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }

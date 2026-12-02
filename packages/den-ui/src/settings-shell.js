@@ -195,6 +195,52 @@ function chipHtml(v, it, lang) {
   );
 }
 
+function mpPopHtml(r, lang, pop, mark, ph) {
+  const filter = ph ?? r.filterLabel ?? kitT(lang, "kit.mp.filter");
+  return (
+    `<div class="dn-k-mp-pop" id="${esc(pop)}"${r.free ? " data-free" : ""} hidden>` +
+    `<input class="dn-k-mp-q" type="search" autocomplete="off" spellcheck="false" placeholder="${esc(filter)}" aria-label="${esc(filter)}">` +
+    (r.free ? `<p class="dn-k-mp-err" id="${esc(pop)}-err" role="alert" hidden></p>` : "") +
+    `<div class="dn-k-mp-list">` +
+    (r.free ? `<button type="button" class="dn-k-mp-opt dn-k-mp-free" id="${esc(pop)}-free" data-word="${esc(kitT(lang, "kit.mp.addFree"))}" hidden></button>` : "") +
+    (r.groups ?? [])
+      .map(
+        (g, gi) =>
+          `<div class="dn-k-mp-g" role="group" aria-labelledby="${esc(`${pop}-g${gi}`)}"><div class="dn-k-mp-gh" id="${esc(`${pop}-g${gi}`)}">${esc(g.label)}</div>` +
+          (g.items ?? [])
+            .map(
+              (it) =>
+                `<button type="button" class="dn-k-mp-opt" data-v="${esc(it.value)}" data-label="${esc(it.label)}" data-group="${esc(g.label)}"${g.tag ? ` data-tag="${esc(g.tag)}"` : ""}${mark(it.value)}>` +
+                `<span class="dn-k-mp-ol">${esc(it.label)}</span>${it.hint ? `<span class="dn-k-mp-oh">${esc(it.hint)}</span>` : ""}</button>`,
+            )
+            .join("") +
+          `</div>`,
+      )
+      .join("") +
+    `</div><p class="dn-k-mp-none" hidden data-none="${esc(kitT(lang, "kit.mp.none"))}"></p></div>`
+  );
+}
+
+function searchpickerHtml(r, lang) {
+  const pop = `${r.id}-mp`;
+  const cur = r.value == null ? null : (r.groups ?? []).flatMap((g) => g.items ?? []).find((it) => it.value === r.value) ?? { value: r.value, label: r.value };
+  const ro = !!r.readOnly;
+  const nowHtml = cur
+    ? `<span class="dn-k-sp-now"><span class="dn-k-sp-l">${esc(cur.label)}</span>${cur.hint ? `<span class="dn-k-mp-oh">${esc(cur.hint)}</span>` : ""}</span>`
+    : `<span class="dn-k-sp-now dn-k-sp-empty">${esc(r.empty ?? kitT(lang, "kit.sp.empty"))}</span>`;
+  return (
+    `<div class="dn-k-txt">${head(r)}</div>` +
+    `<div class="dn-k-sp-cur" data-empty="${esc(r.empty ?? kitT(lang, "kit.sp.empty"))}" data-clear="${esc(r.clearLabel ?? kitT(lang, "kit.sp.clear"))}">${nowHtml}` +
+    (ro
+      ? ""
+      : `<button type="button" class="${buttonClass("secondary", "md")} dn-k-mp-add" aria-expanded="false" aria-controls="${esc(pop)}" aria-label="${esc(kitT(lang, cur ? "kit.sp.changeOf" : "kit.sp.chooseOf", { label: r.label }))}">${esc(kitT(lang, cur ? "kit.sp.change" : "kit.sp.choose"))}</button>` +
+        (cur ? `<button type="button" class="${buttonClass("ghost", "md")} dn-k-sp-clear">${esc(r.clearLabel ?? kitT(lang, "kit.sp.clear"))}</button>` : "")) +
+    `</div>` +
+    (ro ? "" : mpPopHtml({ ...r, free: false }, lang, pop, (v) => (v === r.value ? ' aria-current="true"' : ""), r.placeholder)) +
+    stateHtml(r, lang)
+  );
+}
+
 function multipickerHtml(r, lang) {
   const items = mpItems(r);
   const value = r.value ?? [];
@@ -208,26 +254,7 @@ function multipickerHtml(r, lang) {
     (ro
       ? ""
       : `<button type="button" class="${buttonClass("secondary", "sm")} dn-k-mp-add" aria-expanded="false" aria-controls="${esc(pop)}">+ ${esc(r.addLabel ?? kitT(lang, "kit.mp.add"))}</button>` +
-        `<div class="dn-k-mp-pop" id="${esc(pop)}"${r.free ? " data-free" : ""} hidden>` +
-        `<input class="dn-k-mp-q" type="search" autocomplete="off" spellcheck="false" placeholder="${esc(r.filterLabel ?? kitT(lang, "kit.mp.filter"))}" aria-label="${esc(r.filterLabel ?? kitT(lang, "kit.mp.filter"))}">` +
-        (r.free ? `<p class="dn-k-mp-err" id="${esc(pop)}-err" role="alert" hidden></p>` : "") +
-        `<div class="dn-k-mp-list">` +
-        (r.free ? `<button type="button" class="dn-k-mp-opt dn-k-mp-free" id="${esc(pop)}-free" data-word="${esc(kitT(lang, "kit.mp.addFree"))}" hidden></button>` : "") +
-        (r.groups ?? [])
-          .map(
-            (g, gi) =>
-              `<div class="dn-k-mp-g" role="group" aria-labelledby="${esc(`${pop}-g${gi}`)}"><div class="dn-k-mp-gh" id="${esc(`${pop}-g${gi}`)}">${esc(g.label)}</div>` +
-              (g.items ?? [])
-                .map(
-                  (it) =>
-                    `<button type="button" class="dn-k-mp-opt" data-v="${esc(it.value)}" data-label="${esc(it.label)}" data-group="${esc(g.label)}"${g.tag ? ` data-tag="${esc(g.tag)}"` : ""}${value.includes(it.value) ? ' aria-disabled="true"' : ""}>` +
-                    `<span class="dn-k-mp-ol">${esc(it.label)}</span>${it.hint ? `<span class="dn-k-mp-oh">${esc(it.hint)}</span>` : ""}</button>`,
-                )
-                .join("") +
-              `</div>`,
-          )
-          .join("") +
-        `</div><p class="dn-k-mp-none" hidden data-none="${esc(kitT(lang, "kit.mp.none"))}"></p></div>`) +
+        mpPopHtml(r, lang, pop, (v) => (value.includes(v) ? ' aria-disabled="true"' : ""))) +
     stateHtml(r, lang)
   );
 }
@@ -256,6 +283,8 @@ function rowHtml(r, lang) {
       return wrap(settingRowHtml({ ...r, lang: r.lang ?? lang }));
     case "multipicker":
       return wrap(multipickerHtml(r, lang));
+    case "searchpicker":
+      return wrap(searchpickerHtml(r, lang));
     case "toggles":
       return wrap(
         `<div class="dn-k-txt">${head(r)}</div>` +
@@ -1024,15 +1053,64 @@ function wireShell(o) {
     }
     focusTo?.focus();
   };
+  async function spPick(row, v) {
+    const lang = row.querySelector(".dn-k-state")?.dataset.lang || "en";
+    const cur = row.querySelector(".dn-k-sp-cur");
+    const before = cur.innerHTML;
+    const was = row.querySelector('.dn-k-mp-opt[aria-current="true"]')?.dataset.v ?? null;
+    if (v === was) {
+      mpOpen(row, false);
+      row.querySelector(".dn-k-mp-add")?.focus();
+      return;
+    }
+    const opt = v == null ? null : [...row.querySelectorAll(".dn-k-mp-opt")].find((o) => o.dataset.v === v);
+    const draw = (val, o) => {
+      spMark(row, val);
+      const label = row.querySelector(".dn-k-l")?.textContent ?? "";
+      const now = document.createElement("span");
+      now.className = "dn-k-sp-now" + (o ? "" : " dn-k-sp-empty");
+      if (o) {
+        const l = document.createElement("span");
+        l.className = "dn-k-sp-l";
+        l.textContent = o.dataset.label;
+        now.append(l);
+        const h = o.querySelector(".dn-k-mp-oh");
+        if (h) now.append(h.cloneNode(true));
+      } else now.textContent = cur.dataset.empty;
+      const add = cur.querySelector(".dn-k-mp-add");
+      add.textContent = kitT(lang, o ? "kit.sp.change" : "kit.sp.choose");
+      add.setAttribute("aria-label", kitT(lang, o ? "kit.sp.changeOf" : "kit.sp.chooseOf", { label }));
+      cur.querySelector(".dn-k-sp-now").replaceWith(now);
+      let clr = cur.querySelector(".dn-k-sp-clear");
+      if (o && !clr) {
+        add.insertAdjacentHTML("afterend", `<button type="button" class="${buttonClass("ghost", "md")} dn-k-sp-clear"></button>`);
+        clr = cur.querySelector(".dn-k-sp-clear");
+        clr.textContent = cur.dataset.clear;
+      } else if (!o && clr) clr.remove();
+    };
+    draw(v, opt);
+    mpOpen(row, false);
+    row.querySelector(".dn-k-mp-add")?.focus();
+    try {
+      await save(row, row.dataset.entry, v, row.querySelector(".dn-k-mp-add"), () => void spPick(row, v));
+    } catch {
+      cur.innerHTML = before;
+      spMark(row, was);
+    }
+  }
   const onMpClick = (e) => {
-    const t = e.target.closest?.(`${sel} [data-dn-row="multipicker"] button`);
-    const row = t?.closest('[data-dn-row="multipicker"]');
+    const t = e.target.closest?.(`${sel} [data-dn-row="multipicker"] button, ${sel} [data-dn-row="searchpicker"] button`);
+    const row = t?.closest(MP_ROW);
     if (!row) {
       for (const p of document.querySelectorAll(`${sel} .dn-k-mp-pop:not([hidden])`))
-        if (!p.closest('[data-dn-row="multipicker"]').contains(e.target)) mpOpen(p.closest('[data-dn-row="multipicker"]'), false);
+        if (!p.closest(MP_ROW).contains(e.target)) mpOpen(p.closest(MP_ROW), false);
       return;
     }
     if (t.matches(".dn-k-mp-add")) mpOpen(row, row.querySelector(".dn-k-mp-pop").hidden);
+    else if (row.dataset.dnRow === "searchpicker") {
+      if (t.matches(".dn-k-mp-opt")) void spPick(row, t.dataset.v);
+      else if (t.matches(".dn-k-sp-clear")) void spPick(row, null);
+    }
     else if (t.matches(".dn-k-mp-free")) void mpFree(row, t.dataset.v);
     else if (t.matches(".dn-k-mp-opt")) {
       if (t.getAttribute("aria-disabled") === "true") return;
@@ -1051,7 +1129,7 @@ function wireShell(o) {
     }
   };
   const onMpKey = (e) => {
-    const row = e.target.closest?.(`${sel} [data-dn-row="multipicker"]`);
+    const row = e.target.closest?.(`${sel} [data-dn-row="multipicker"], ${sel} [data-dn-row="searchpicker"]`);
     const pop = row?.querySelector(".dn-k-mp-pop");
     if (!pop || pop.hidden || !pop.contains(e.target)) return;
     if (e.key === "Escape" && !e.isComposing) {
@@ -1173,7 +1251,7 @@ function wireShell(o) {
   document.addEventListener("change", onReqInput);
   document.addEventListener("toggle", onToggleEv, true);
   const onMpInput = (e) => {
-    if (e.target.matches?.(`${sel} .dn-k-mp-q`)) mpFilter(e.target.closest('[data-dn-row="multipicker"]'), e.target.value);
+    if (e.target.matches?.(`${sel} .dn-k-mp-q`)) mpFilter(e.target.closest(MP_ROW), e.target.value);
   };
   document.addEventListener("click", onMpClick);
   document.addEventListener("keydown", onMpKey, true);
@@ -1210,7 +1288,16 @@ function wireShell(o) {
   };
 }
 
-const KINDS = new Set(["toggle", "toggles", "multipicker", "text", "picker", "pickers", "form", "action", "list", "order", "swatch", "note"]);
+const spMark = (row, v) => {
+  for (const x of row.querySelectorAll(".dn-k-mp-opt")) {
+    if (x.dataset.v === v) x.setAttribute("aria-current", "true");
+    else x.removeAttribute("aria-current");
+  }
+};
+
+const MP_ROW = '[data-dn-row="multipicker"], [data-dn-row="searchpicker"]';
+
+const KINDS = new Set(["toggle", "toggles", "multipicker", "text", "picker", "pickers", "form", "action", "list", "order", "swatch", "searchpicker", "note"]);
 
 function treeContract(shell, tree, bad) {
   const hd = shell.querySelector(".dk-hd, .dn-hd");

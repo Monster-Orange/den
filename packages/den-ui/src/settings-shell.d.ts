@@ -35,6 +35,7 @@ export type ShellRow =
   | ({ kind: "list" } & ShellListRow)
   | ({ kind: "order" } & ShellOrderRow)
   | ({ kind: "swatch" } & ShellSwatchRow)
+  | ({ kind: "searchpicker" } & ShellSearchPickerRow)
   | { kind: "note"; id: string; html: string; attrs?: Record<string, string> };
 
 /**
@@ -166,6 +167,19 @@ export interface ShellActionRow {
   help?: string;
   status?: string;
   buttons: ShellButton[];
+  refresh?: { every?: number; on?: string };
+}
+
+export interface ShellSearchPickerRow {
+  id: string;
+  label: string;
+  help?: string;
+  value: string | null;
+  groups: { id?: string; label: string; tag?: string; items: { value: string; label: string; hint?: string }[] }[];
+  placeholder?: string;
+  clearLabel?: string;
+  empty?: string;
+  readOnly?: boolean;
   refresh?: { every?: number; on?: string };
 }
 
