@@ -358,7 +358,7 @@ function rowHtml(r, lang) {
             : btn(r.cancel.label ?? kitT(lang, "kit.verb.cancel"), { type: "button", size: "md", attrs: ` data-dn-action="${esc(r.cancel.action ?? "cancel")}"` })
           : "") +
         btn(r.submit ?? kitT(lang, "kit.verb.save"), { variant: r.danger ? "danger" : "primary", size: "md" }) +
-        `</div></form>`
+        `</div><span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(r.lang ?? lang)}"${r.saved ? ' data-dn-said="saved"' : ""}></span></form>`
       );
     case "action":
       return wrap(
@@ -445,7 +445,9 @@ export function settingsPaneHtml(spec, paneId) {
   const p = (spec.panes ?? []).find((x) => x.id === (paneId ?? spec.current)) ?? spec.panes?.[0];
   if (!p) return "";
   const notice = spec.notice && p.id === (spec.current ?? spec.panes[0].id) ? `<p class="dn-notice" role="status">${esc(spec.notice)}</p>` : "";
-  if (p.rows) return notice + p.rows.map((r) => rowHtml(r, lang)).join("");
+  const said = p.id === (spec.current ?? spec.panes[0].id) ? spec.saved : undefined;
+  const isSaid = (r) => r.kind === "form" && (said === true || (typeof said === "string" && said !== "" && (said === r.id || said === r.saveState)));
+  if (p.rows) return notice + p.rows.map((r) => rowHtml(isSaid(r) ? { ...r, saved: true } : r, lang)).join("");
   return notice + `<div class="dn-kbody" data-dn-body="${esc(p.id)}">${p.body ?? ""}</div>`;
 }
 
@@ -693,8 +695,16 @@ function wireShell(o) {
   });
   const currentBody = () => document.querySelector(`${sel} .dn-pane:not([hidden]) .dn-pane-body`);
   const currentPane = () => document.querySelector(`${sel} .dn-pane:not([hidden])`)?.dataset.pane ?? "";
-  const save = async (row, id, value, el, retry) => {
-    if (!o.onChange) return;
+  const save = (row, id, value, el, retry) =>
+    o.onChange
+      ? saveWith(row, () => o.onChange(id, value, el), retry ?? (() => {
+          if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"], .den-lrow')) {
+            el.checked = !el.checked;
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+          } else void save(row, id, value, el).catch(() => {});
+        }), el)
+      : undefined;
+  const saveWith = async (row, run, again, el) => {
     const st = row.querySelector(":scope > .dn-k-state");
     const say = (k) => {
       if (st) st.textContent = settingStateText(k, st.dataset.lang || "en");
@@ -703,8 +713,10 @@ function wireShell(o) {
     row.setAttribute("aria-busy", "true");
     row.querySelector(":scope > .dn-k-err[data-dn-save]")?.remove();
     try {
-      await o.onChange(id, value, el);
+      const res = await run();
       say("saved");
+      if (st && typeof res?.said === "string" && res.said) st.textContent = res.said;
+      return res;
     } catch (err) {
       say("");
       if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"], .den-lrow')) el.checked = !el.checked;
@@ -717,11 +729,7 @@ function wireShell(o) {
       p.querySelector("span").textContent = err?.message || kitT(lang, "kit.dn.failed");
       p.querySelector(".dn-k-retry").addEventListener("click", () => {
         p.remove();
-        if (retry) return void retry();
-        if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"], .den-lrow')) {
-          el.checked = !el.checked;
-          el.dispatchEvent(new Event("change", { bubbles: true }));
-        } else void save(row, id, value, el).catch(() => {});
+        again();
       });
       row.append(p);
       throw err;
@@ -745,6 +753,7 @@ function wireShell(o) {
     segFit(body);
     segRo?.observe(body);
     liveRows(body);
+    sayOnce(body);
     if (o.onPane) o.onPane(currentPane(), body);
   };
   const lives = new Map();
@@ -868,24 +877,95 @@ function wireShell(o) {
     }
     await answer(r, body);
   }
+  async function redrawPane() {
+    const body = currentBody();
+    const pane = currentPane();
+    if (!body || !o.src) return;
+    const q = new URLSearchParams(location.search);
+    const ctx = Object.fromEntries((o.keys ?? ["project"]).filter((k) => q.has(k)).map((k) => [k, q.get(k)]));
+    let html;
+    if (typeof o.src === "function") html = settingsShellHtml({ ...(await o.src(pane, ctx)), kind, as: "dialog" });
+    else {
+      const u = new URL(o.src, location.href);
+      u.searchParams.set(kind, pane);
+      for (const [k, v] of Object.entries(ctx)) u.searchParams.set(k, v);
+      const r = await fetch(u, { credentials: "same-origin", headers: { accept: "text/html", "x-dn-shell": "1" } }).catch(() => null);
+      if (!r?.ok) return;
+      html = await r.text();
+    }
+    await swapInto(body, html, pane);
+    after(body);
+  }
+  const sayOnce = (root) => {
+    const lines = [...root.querySelectorAll(".dn-k-state[data-dn-said]")];
+    if (!lines.length) return;
+    requestAnimationFrame(() => {
+      for (const st of lines) {
+        const said = st.dataset.dnSaid;
+        st.removeAttribute("data-dn-said");
+        st.textContent = said === "saved" ? settingStateText("saved", st.dataset.lang || "en") : said;
+      }
+    });
+  };
+  const notSaved = (lang, why) => kitT(lang, "kit.form.notSaved") + (why ? ` ${why}` : "");
+  async function postForm(f, sub, body) {
+    const method = (f.getAttribute("method") || "get").toUpperCase();
+    const data = new FormData(f, sub ?? undefined);
+    const u = new URL(sub?.getAttribute("formaction") || f.getAttribute("action") || location.href, location.href);
+    if (method === "GET") for (const [k, v] of data) u.searchParams.set(k, String(v));
+    const r = await fetch(u, { method, body: method === "GET" ? undefined : data, credentials: "same-origin", headers }).catch(() => null);
+    if (!r) {
+      HTMLFormElement.prototype.submit.call(f);
+      return null;
+    }
+    if (r.status >= 500) throw new Error(notSaved(f.querySelector(":scope > .dn-k-state")?.dataset.lang || "en"));
+    await answer(r, body);
+    return r.ok ? "saved" : null;
+  }
+  async function submitForm(f, sub, body) {
+    const id = f.dataset.entry;
+    const lang = f.querySelector(":scope > .dn-k-state")?.dataset.lang || document.documentElement.lang || "en";
+    let said = null;
+    const run = async () => {
+      if (sub) sub.disabled = true;
+      try {
+        if (o.onSubmit) {
+          let res;
+          try {
+            res = await o.onSubmit(id, f, sub);
+          } catch (err) {
+            throw new Error(notSaved(lang, err instanceof Error ? err.message : ""));
+          }
+          if (res !== false) {
+            if (res?.redraw && f.isConnected) {
+              said = typeof res.said === "string" && res.said ? res.said : "saved";
+              await redrawPane();
+            }
+            return res;
+          }
+        }
+        said = await postForm(f, sub, body);
+        return undefined;
+      } finally {
+        if (sub) sub.disabled = false;
+      }
+    };
+    await saveWith(f, run, () => void submitForm(f, sub, body).catch(() => {}), sub);
+    const now = currentBody()?.querySelector(`form[data-entry="${CSS.escape(id ?? "")}"]`);
+    if (said && now && now !== f) {
+      const st = now.querySelector(":scope > .dn-k-state");
+      if (st) st.dataset.dnSaid = said;
+      sayOnce(now);
+    }
+  }
   const onSubmit = async (e) => {
     const f = e.target;
     if (!(f instanceof HTMLFormElement) || !f.closest(sel) || f.matches(".dk-x-f") || f.method === "dialog") return;
     const body = f.closest(".dn-pane-body");
     if (!body || (o.onForm && o.onForm(f) === false)) return;
     e.preventDefault();
-    const method = (f.getAttribute("method") || "get").toUpperCase();
-    const data = new FormData(f, e.submitter ?? undefined);
-    const u = new URL(e.submitter?.getAttribute("formaction") || f.getAttribute("action") || location.href, location.href);
-    if (method === "GET") for (const [k, v] of data) u.searchParams.set(k, String(v));
-    f.setAttribute("aria-busy", "true");
-    const r = await fetch(u, { method, body: method === "GET" ? undefined : data, credentials: "same-origin", headers }).catch(() => null);
-    f.removeAttribute("aria-busy");
-    if (!r) {
-      HTMLFormElement.prototype.submit.call(f);
-      return;
-    }
-    await answer(r, body);
+    if (f.getAttribute("aria-busy") === "true") return;
+    await submitForm(f, e.submitter ?? null, body).catch(() => {});
   };
   const orderVals = (ol) => [...ol.children].map((li) => li.dataset.v);
   const orderEnds = (ol) => {

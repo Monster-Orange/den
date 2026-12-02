@@ -140,6 +140,7 @@ export interface ShellFormRow extends ShellForm {
   error?: string;
   /** The kit's savestate form key (data-ss-form). */
   saveState?: string;
+  saved?: boolean;
   attrs?: Record<string, string>;
 }
 
@@ -267,6 +268,7 @@ export interface SettingsShellSpec {
   levels?: ShellLevel[];
   nav?: import("./dialog-nav.js").DialogNavTree;
   named?: boolean;
+  saved?: boolean | string;
   /** The current level's id (a project's id when one is chosen). */
   level?: string;
   /** The current level's panes, in order; `group` captions them. */
@@ -331,6 +333,7 @@ export interface SettingsShellOptions {
   onPane?: (pane: string, body: Element) => void;
   onFail?: (url: string, why: string) => void;
   refreshRow?: (id: string) => Promise<ShellRow | null | undefined>;
+  onSubmit?: (rowId: string, form: HTMLFormElement, submitter: HTMLElement | null) => Promise<false | void | { said?: string; redraw?: boolean }> | false | void | { said?: string; redraw?: boolean };
   /**
    * Saves rows that have no `form` (Den's JSON POST): toggle, text, picker,
    * number, pickers items, and toggles/multipicker (a string[]). Resolve when saved; reject (an Error with the

@@ -174,3 +174,29 @@ describe("den-ui settings rows: search-picker", () => {
     expect(h).toMatch(/>No target<\/button>/);
   });
 });
+
+describe("den-ui settings rows: a form row's save line", () => {
+  const forms = (saved?: unknown, rowSaved?: boolean) =>
+    settingsShellHtml({ kind: "settings", title: "Settings", base: "/", closeHref: "/", current: "p", saved, panes: [{ id: "p", title: "P", rows: [
+      { kind: "form", id: "one", label: "One", action: "/one", saveState: "k-one", saved: rowSaved, rows: [] },
+      { kind: "form", id: "two", label: "Two", action: "/two", rows: [] },
+    ] }] } as unknown as Spec);
+  const lineOf = (h: string, id: string) => {
+    const f = h.slice(h.indexOf(`data-entry="${id}"`), h.indexOf("</form>", h.indexOf(`data-entry="${id}"`)));
+    return f.match(/<span class="dn-k-state"[^>]*>/)?.[0] ?? "missing";
+  };
+
+  it("draws a polite status line in every form row", () => {
+    for (const id of ["one", "two"]) expect(lineOf(forms(), id)).toMatch(/role="status" aria-live="polite"/);
+    expect(lineOf(forms(), "one")).not.toContain("data-dn-said");
+  });
+
+  it("starts a form at Saved when the spec names it, by id or save key, or names them all", () => {
+    expect(lineOf(forms("k-one"), "one")).toContain('data-dn-said="saved"');
+    expect(lineOf(forms("k-one"), "two")).not.toContain("data-dn-said");
+    expect(lineOf(forms("two"), "two")).toContain('data-dn-said="saved"');
+    expect(lineOf(forms(true), "one")).toContain('data-dn-said="saved"');
+    expect(lineOf(forms(true), "two")).toContain('data-dn-said="saved"');
+    expect(lineOf(forms(undefined, true), "one")).toContain('data-dn-said="saved"');
+  });
+});
