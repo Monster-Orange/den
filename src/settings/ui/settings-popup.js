@@ -381,31 +381,6 @@ async function paneOf(c, level, ctx, counts, conv) {
   };
 }
 
-const RECENT = "den-settings-recent-projects";
-function recentProjects() {
-  try {
-    const v = JSON.parse(localStorage.getItem(RECENT) || "[]");
-    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
-function noteRecent(project) {
-  try {
-    localStorage.setItem(
-      RECENT,
-      JSON.stringify(
-        [project, ...recentProjects().filter((x) => x !== project)].slice(
-          0,
-          12,
-        ),
-      ),
-    );
-  } catch {
-    return;
-  }
-}
-
 function navTree(ctx) {
   const at = (level) =>
     categoriesAt(level).map((c) => {
@@ -434,7 +409,6 @@ function navTree(ctx) {
           href: hrefFor("PANE", "PROJECT")
             .replace("PANE", "{pane}")
             .replace("PROJECT", "{project}"),
-          recent: recentProjects().filter((w) => ctx.workspaces.includes(w)),
         }
       : undefined,
     level: current.level,
@@ -445,10 +419,9 @@ function navTree(ctx) {
 async function spec(pane, project) {
   const made = await ready();
   const { ctx } = made;
-  if (project && ctx.workspaces.includes(project)) {
+  if (project && ctx.workspaces.includes(project))
     current = { level: "project", project };
-    noteRecent(project);
-  } else current = { level: levelOf(pane, null), project: null };
+  else current = { level: levelOf(pane, null), project: null };
   const level = current.level;
   if (level === "project") {
     ctx.workspace = current.project;
