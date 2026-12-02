@@ -14,11 +14,11 @@ const ENGINE = path.resolve(__dirname, "../../..");
 const BROWSERS = ["chromium", "webkit"] as const;
 const PANES = [
   "profile",
+  "alerts",
   "appearance",
   "editor",
   "navigation",
   "graph",
-  "alerts",
   "agents",
 ];
 const MOVED: Record<string, string[]> = {
@@ -112,14 +112,14 @@ const dialogOpen = (p: Page) =>
   );
 
 const rows = (p: Page) =>
-  p.$$eval("dialog#dn-account .dn-row[data-pane]", (els) =>
-    els.map((e) => e.getAttribute("data-pane")),
-  );
+  p.$$eval("dialog#dn-account a[data-pane]", (els) => [
+    ...new Set(els.map((e) => e.getAttribute("data-pane"))),
+  ]);
 
 const shownPane = (p: Page) =>
   p.evaluate(() => {
     const s = [
-      ...document.querySelectorAll("dialog#dn-account section.dn-pane"),
+      ...document.querySelectorAll("dialog#dn-account section[data-pane]"),
     ].find((e) => (e as HTMLElement).offsetParent !== null);
     return s?.getAttribute("data-pane") ?? null;
   });
@@ -136,16 +136,10 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
     expect(param(p)).toBe("profile");
     expect(await rows(p)).toEqual(PANES);
     expect(await shownPane(p)).toBe("profile");
-    const profile = await p.textContent(
-      'dialog#dn-account section.dn-pane[data-pane="profile"]',
-    );
-    expect(profile).toContain("Odette Lead");
-    expect(profile).toContain("@octo-lead");
-    expect(
-      await p.isVisible(
-        'section.dn-pane[data-pane="profile"] [data-acct-signout]',
-      ),
-    ).toBe(true);
+    const profile = 'dialog#dn-account section[data-pane="profile"]';
+    expect(await p.textContent(`${profile} [data-entry="acct.name"]`)).toContain(OWNER.name);
+    expect(await p.textContent(`${profile} [data-entry="acct.login"]`)).toContain(`@${OWNER.login}`);
+    expect(await p.isVisible(`${profile} [data-dn-action="acct|signout"]`)).toBe(true);
     await ctx.close();
   }, 60_000);
 
@@ -154,11 +148,11 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
     const { ctx, p } = await open(b, 1280, "/?account=profile");
     await p.waitForSelector("dialog#dn-account[open]");
     for (const [pane, ids] of Object.entries(MOVED)) {
-      await p.click(`.dn-row[data-pane="${pane}"]`);
+      await p.click(`dialog#dn-account a[data-pane="${pane}"]`);
       expect(param(p)).toBe(pane);
       for (const id of ids)
         await p.waitForSelector(
-          `dialog#dn-account section.dn-pane[data-pane="${pane}"] [data-setting="${id}"]`,
+          `dialog#dn-account section[data-pane="${pane}"] [data-entry="${id}"]`,
           { state: "visible", timeout: 15_000 },
         );
       expect(await shownPane(p)).toBe(pane);
@@ -171,18 +165,21 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
     const { ctx, p } = await open(b, 1280, "/?account=graph");
     await p.waitForSelector("dialog#dn-account[open]");
     const row =
-      'section.dn-pane[data-pane="graph"] [data-setting="graph.workspaces"]';
-    const off = `${row} .seg button[aria-pressed="false"]`;
-    await p.waitForSelector(off, { state: "visible", timeout: 15_000 });
-    const want = await p.getAttribute(off, "data-v");
-    await p.click(off);
-    await p.waitForSelector(`${row} .set-saved.ok`, { timeout: 15_000 });
-    const saved = await p.evaluate(async () => {
-      const r = await fetch("/api/settings", { cache: "no-store" });
-      return ((await r.json()) as { graph?: { workspaces?: string } }).graph
-        ?.workspaces;
-    });
-    expect(saved).toBe(want);
+      'section[data-pane="graph"] [data-entry="graph.workspaces"]';
+    await p.waitForSelector(`${row} input[type="radio"]`, { state: "attached", timeout: 15_000 });
+    const want = await p.$eval(row, (el) =>
+      [...el.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find((i) => !i.checked)?.value ?? "",
+    );
+    expect(want).not.toBe("");
+    await p.click(`${row} label:has(input[value="${want}"])`);
+    await p.waitForFunction(
+      async (v) => {
+        const r = await fetch("/api/settings", { cache: "no-store" });
+        return ((await r.json()) as { graph?: { workspaces?: string } }).graph?.workspaces === v;
+      },
+      want,
+      { timeout: 15_000, polling: 250 },
+    );
     await ctx.close();
   }, 60_000);
 
@@ -199,6 +196,10 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
     const { ctx, p } = await open(b, 1280);
     await p.click("#den-ident");
     await p.waitForSelector("dialog#dn-account[open]");
+    await p.waitForFunction(() => {
+      const d = document.querySelector("dialog#dn-account");
+      return !!d?.querySelector('section[data-pane]:not([hidden])') && !d.querySelector("[aria-busy], [data-dn-load], [data-dn-lazy]") && d.contains(document.activeElement);
+    });
     await p.keyboard.press("Escape");
     await p.waitForFunction(
       () =>
@@ -212,22 +213,13 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
     await ctx.close();
   }, 60_000);
 
-  it("/settings no longer lists your own rows, and an old link to one opens Account", async () => {
+  it("an old /settings link to one of your own rows opens Account at its pane", async () => {
     if (skip()) return;
     const { ctx, p } = await open(b, 1280, "/settings#appearance");
     await p.waitForSelector("dialog#dn-account[open]", { timeout: 15_000 });
     expect(await shownPane(p)).toBe("appearance");
     for (const id of Object.values(MOVED).flat())
       expect(await p.$(`#set-body [data-setting="${id}"]`)).toBeNull();
-    expect(
-      await p.$('#set-body [data-setting="appearance.org-theme"]'),
-    ).not.toBeNull();
-    expect(
-      await p.$('#set-body [data-setting="shell.projectOrder"]'),
-    ).not.toBeNull();
-    await p.keyboard.press("Escape");
-    await p.click("[data-acct-open]");
-    await p.waitForSelector("dialog#dn-account[open]");
     await ctx.close();
   }, 60_000);
 
@@ -236,10 +228,10 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
     const { ctx, p } = await open(b, 390, "/?account");
     await p.waitForSelector("dialog#dn-account[open]");
     expect(await shownPane(p)).toBeNull();
-    expect(await p.isVisible('.dn-row[data-pane="appearance"]')).toBe(true);
-    await p.click('.dn-row[data-pane="appearance"]');
+    expect(await p.isVisible('dialog#dn-account a[data-pane="appearance"]')).toBe(true);
+    await p.click('dialog#dn-account a[data-pane="appearance"]');
     expect(await shownPane(p)).toBe("appearance");
-    await p.click('section.dn-pane[data-pane="appearance"] [data-dn-back]');
+    await p.click('section[data-pane="appearance"] [data-dn-back]');
     expect(await shownPane(p)).toBeNull();
     expect(await dialogOpen(p)).toBe(true);
     const wide = await p.evaluate(

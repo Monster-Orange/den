@@ -42,14 +42,23 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
   let tried = false;
   const send = () => {
     tried = true;
-    // busy-ok: sent from the last dialog's button, which the kit dialog holds
-    return window.denShell
-      .api("DELETE", "/api/workspaces", {
-        name,
-        ...choice,
-        ...agentsChoice,
-      })
-      .then(() => (deleted = true));
+    return window.denShell.busyAction(
+      "delete-project",
+      (headers) =>
+        window.denShell.api(
+          "DELETE",
+          "/api/workspaces",
+          { name, ...choice, ...agentsChoice },
+          { headers },
+        ),
+      {
+        button: document.querySelector(
+          'dialog[open] button[value="ok"], dialog[open] button[value="go"]',
+        ),
+        vars: { name },
+        onDone: () => (deleted = true),
+      },
+    );
   };
   const sure = await askConfirm({
     title: dT("dlg.delProjT"),
