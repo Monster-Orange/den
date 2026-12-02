@@ -201,6 +201,12 @@
   .dk-panel > .dk-ft > .den-btn {
     flex: 1 1 auto;
   }
+  .dk-panel > .dk-ft > .dk-ft-s:not(:empty) {
+    flex: 1 1 100%;
+  }
+  .dk-ft-s .den-btn {
+    min-height: var(--tap);
+  }
 }
 .dk-btn {
   font-size: var(--fs-s);
