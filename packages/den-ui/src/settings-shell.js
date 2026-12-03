@@ -710,6 +710,7 @@ function wireShell(o) {
   const headers = { accept: "text/html", "x-dn-pane": "1" };
   const nav = o.noNav ? { destroy() {} } : mountDialogNav({
     param: kind,
+    words: o.words,
     keys: o.keys ?? ["project"],
     openers: o.openers,
     onFail: o.onFail,
@@ -1053,7 +1054,7 @@ function wireShell(o) {
   const copyText = async (t) => {
     const box = t.closest("[data-den-setfield]")?.querySelector("input, textarea");
     if (!box) return;
-    const lang = t.closest("[lang]")?.getAttribute("lang") || document.documentElement.lang || "en";
+    const lang = t.dataset.lang || t.closest("[lang]")?.getAttribute("lang") || document.documentElement.lang || "en";
     let ok = false;
     try {
       await navigator.clipboard.writeText(box.value);
@@ -1067,8 +1068,21 @@ function wireShell(o) {
       }
     }
     t.textContent = kitT(lang, ok ? "kit.verb.copied" : "kit.verb.copyFailed");
+    let said = t.parentElement.querySelector(":scope > .dn-k-copied");
+    if (!said) {
+      said = document.createElement("span");
+      said.className = "dn-k-sr dn-k-copied";
+      said.setAttribute("role", "status");
+      said.setAttribute("aria-live", "polite");
+      t.after(said);
+    }
+    said.textContent = "";
+    requestAnimationFrame(() => (said.textContent = t.textContent));
     clearTimeout(t._dnCopied);
-    t._dnCopied = setTimeout(() => (t.textContent = kitT(lang, "kit.verb.copy")), 2000);
+    t._dnCopied = setTimeout(() => {
+      t.textContent = kitT(lang, "kit.verb.copy");
+      said.textContent = "";
+    }, 2000);
   };
   const onClick = async (e) => {
     const t = e.target.closest?.(`${sel} [data-dn-in-pane], ${sel} [data-dn-confirm], ${sel} button[data-dn-action], ${sel} button[data-den-copy]`);
