@@ -6,11 +6,19 @@
       (function () {
         var q = new URLSearchParams(location.search);
         var raw = location.hash.replace(/^#/, "");
-        var go = function (place, keep) {
+        var go = function (place, keep, used) {
           var u = new URLSearchParams();
-          u.set("settings", q.get("settings") || place || "general");
+          var at = q.get("settings") || place || "general";
+          var rt = q.get("runtime");
+          var mapRt = !!rt && /^(agents|workspace)\.runtimes$/.test(at);
+          u.set("settings", mapRt ? at + "|" + rt : at);
           var p = q.get("project") || q.get("ws");
           if (p) u.set("project", p);
+          q.forEach(function (v, k) {
+            if (k === "settings" || k === "project" || k === "ws") return;
+            if ((k === "runtime" && mapRt) || (k === "q" && used)) return;
+            u.append(k, v);
+          });
           location.replace("/?" + u.toString() + (keep ? location.hash : ""));
         };
         var ask = q.get("q") || "";
@@ -26,22 +34,24 @@
               m[0].DEN_SETTINGS.find(function (r) {
                 return r.id === ask || (r.keywords || []).includes(ask);
               });
-            if (hit) return go(hit.id, false);
+            if (hit) return go(hit.id, false, true);
             var h = "";
             try {
               h = decodeURIComponent(raw);
             } catch (e) {
               h = "";
             }
+            var head = h.split("|")[0];
             var known =
-              !!h &&
-              (m[0].DEN_SETTING_CATEGORIES.some(function (c) {
-                return c.id === h;
+              !!head &&
+              (head === "general" ||
+                m[0].DEN_SETTING_CATEGORIES.some(function (c) {
+                return c.id === head;
               }) ||
                 m[0].DEN_SETTINGS.some(function (r) {
-                  return r.id === h;
+                  return r.id === head;
                 }) ||
-                m[1].ACCOUNT_PANES.includes(h));
+                m[1].ACCOUNT_PANES.includes(head));
             go(known ? h : "", !known);
           },
           function () {

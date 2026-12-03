@@ -21,6 +21,10 @@ config and manifest changes a distribution must make to move to it under
 - Every agent's instructions now say how to run and QA a stack with Den's own tools (issue 2171): `stacks` and `services` to see it, `service_try` to start it, `edge_status` for its routes, and `logs_search` and `logs_tail` for its logs. QA URLs are always `https://<route>.<stack>.<edge domain>`, never a loopback address or a raw port. Agents never run docker, compose or traefik by hand, and they report a missing or broken Den tool instead of working around it.
 - Settings and Account show Close and Report in Den's language, not the UI kit's English. A button that asks first, such as the sign-in token's Clear, now runs its action after you press OK.
 
+### Fixed
+
+- An old /settings link keeps its query: every parameter reaches the Settings pop-up, ws= becomes project=, and a link with runtime= opens that runtime's row. So, after Connect in Hub, the pop-up's Hub row says whether it connected.
+
 ### Security
 
 - cross-spawn 7.1.0 fixes a command injection on Windows.
