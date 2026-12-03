@@ -1,5 +1,5 @@
 /* eslint-env browser */
-import { doctorChecks } from "./lib/read-json.mjs";
+import { doctorChecks, readJson } from "./lib/read-json.mjs";
 export const issue = 367;
 export const clauses = [
   "the push timeout and time-to-live are rows in Settings › Notifications, with the same permissive defaults",
@@ -16,11 +16,35 @@ const ROWS = {
 
 export const readOnly = true;
 
+const LOOP_HOST = (h) =>
+  /^(localhost|.*\.localhost|127\..*|\[?::1\]?|0\.0\.0\.0)$/i.test(h);
+
+const httpsOrigin = (u) => {
+  try {
+    const x = new URL(String(u ?? ""));
+    return x.protocol === "https:" && !LOOP_HOST(x.hostname) ? x.origin : null;
+  } catch {
+    return null;
+  }
+};
+
 export async function setup(ctx) {
-  const d = ctx.cli(["doctor", "--json"]);
-  const checks = doctorChecks(d);
-  const c = checks.find((x) => x?.id === "push_contact");
-  return { push: c ? String(c.detail ?? "") : null };
+  const w = await ctx.cli(["web", "url", "--json"]);
+  const web = readJson(w, "web url", { codes: [0, 1] });
+  const d = await ctx.cli(["doctor", "--json"]);
+  const c = doctorChecks(d).find((x) => x?.id === "push_contact");
+  return {
+    webUrl: web?.url ?? null,
+    push: c
+      ? {
+          status: c.status,
+          code: c.code ?? null,
+          contact: c.contact ?? null,
+          subject: c.subject ?? null,
+          settings: c.settings ?? null,
+        }
+      : null,
+  };
 }
 
 const ROW = (id) => `dialog[open] [data-entry="${id}"]`;
@@ -33,9 +57,7 @@ export async function run(ctx, s) {
   const rows = await ctx.page.evaluate(
     (ids) =>
       ids.map((id) => {
-        const row = document.querySelector(
-          `dialog[open] [data-entry="${id}"]`,
-        );
+        const row = document.querySelector(`dialog[open] [data-entry="${id}"]`);
         const input = row?.querySelector('input[type="number"]');
         return {
           id,
@@ -57,14 +79,11 @@ export async function run(ctx, s) {
 
 export function expect(cells) {
   const r0 = cells[0].result;
-  const push = r0.push ?? "";
-  const https = /push services are given https:\/\/\S+ as the contact/.test(
-    push,
-  );
-  const fallback =
-    /push alerts may not reach phones: with no https address, push services are given mailto:\S+ as the contact/.test(
-      push,
-    );
+  const push = r0.push;
+  const origin = httpsOrigin(r0.webUrl);
+  const said = push
+    ? `web.url ${r0.webUrl ?? "unset"}; push ${push.status} ${push.code}: ${push.contact} ${push.subject}${push.settings ? `, settings ${push.settings}` : ""}`
+    : "doctor has no push line";
   return [
     {
       clause: clauses[0],
@@ -90,22 +109,27 @@ export function expect(cells) {
     },
     {
       clause: clauses[1],
-      ok: https || fallback,
-      detail: push || "doctor has no push line",
+      ok:
+        !!push &&
+        (origin
+          ? push.contact === "https" && push.subject === origin
+          : push.contact === "mailto" &&
+            String(push.subject ?? "").startsWith("mailto:")),
+      detail: said,
     },
-    fallback
+    push?.status === "warn"
       ? {
           clause: clauses[2],
-          ok: /Set one in Settings › Den's address .*web url https:\/\//.test(
-            push,
-          ),
-          detail: push,
+          ok:
+            push.code === "mailto_fallback" &&
+            push.settings === "/settings?q=web.url",
+          detail: said,
         }
       : {
           clause: clauses[2],
           ok: null,
-          skip: "needs-no-https-address",
-          detail: `this install has an https address: ${push || "no push line"}`,
+          skip: "needs-phone-subscription",
+          detail: `needs a phone subscription; unit tests cover it (${said})`,
         },
     {
       clause: clauses[3],

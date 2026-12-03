@@ -25,7 +25,7 @@ function hostRow(ctx) {
     (x) => x?.id === "terminal_host_module",
   );
   return c
-    ? { status: c.status, detail: String(c.detail ?? ""), host: c.host ?? null }
+    ? { status: c.status, code: c.code ?? null, host: c.host ?? null }
     : null;
 }
 
@@ -93,7 +93,9 @@ export function expect(r) {
   const c1 = !!h && h.den === res.installed && (other || res.kept === true);
   const after = res.after ?? {};
   const c2 =
-    after.status === "ok" && !!after.host?.pty?.path && res.ptyListed === true;
+    after.code === "current" &&
+    !!after.host?.pty?.path &&
+    res.ptyListed === true;
   const c3 =
     res.start === 0 && res.runningMs !== null && res.runningMs !== undefined;
   const c4 = res.bell === true || res.audit === true || res.kept === true;
@@ -110,10 +112,7 @@ export function expect(r) {
     {
       clause: clauses[1],
       ok: c2,
-      ...note(
-        c2,
-        `row ${after.status}: ${after.detail}; listed ${res.ptyListed}`,
-      ),
+      ...note(c2, `row ${after.status} ${after.code}; listed ${res.ptyListed}`),
     },
     {
       clause: clauses[2],

@@ -1,3 +1,4 @@
+import { readJson } from "./lib/read-json.mjs";
 export const issue = 1391;
 export const items = [1391, 1403, 1371];
 export const clauses = [
@@ -94,12 +95,19 @@ async function personalLeg(ctx) {
   } catch (e) {
     return { error: `den2 (personal): ${msg(e)}` };
   }
-  const doc = d2.cli(["agents", "doctor", "-w", WS]);
-  out.doctorLine =
-    String(doc?.out ?? "")
-      .split("\n")
-      .find((l) => /Install mode:/.test(l))
-      ?.trim() ?? null;
+  try {
+    const doc = readJson(
+      d2.cli(["agents", "doctor", "-w", WS, "--json"]),
+      "agents doctor",
+      { codes: [0, 1] },
+    );
+    out.doctorMode = {
+      mode: doc?.sandbox?.mode ?? null,
+      from: doc?.sandbox?.modeFrom ?? null,
+    };
+  } catch (e) {
+    out.doctorMode = { error: msg(e) };
+  }
   const s = await d2.api("/api/settings").catch((e) => ({ error: msg(e) }));
   out.settings = {
     mode: s?.install_mode ?? null,
@@ -276,10 +284,12 @@ export function expect(cells) {
     row(
       clauses[0],
       !pe &&
-        /Install mode: personal \(default\)/.test(p.doctorLine ?? "") &&
+        p.doctorMode?.mode === "personal" &&
+        p.doctorMode?.from === "default" &&
         p.settings?.mode === "personal" &&
         p.settings?.from === "default",
-      pe ?? `doctor: ${p.doctorLine}; settings: ${JSON.stringify(p.settings)}`,
+      pe ??
+        `doctor: ${JSON.stringify(p.doctorMode)}; settings: ${JSON.stringify(p.settings)}`,
     ),
     row(
       clauses[1],

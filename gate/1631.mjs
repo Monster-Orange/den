@@ -1,3 +1,4 @@
+import { doctorChecks } from "./lib/read-json.mjs";
 export const issue = 1631;
 export const clauses = [
   "a fresh Claude Code agent starts with Den's pinned pstack folder, and that folder holds pstack's skills",
@@ -59,7 +60,18 @@ export async function run(ctx, state) {
   await ctx.until(() => packDirs(ctx) !== null, 20000);
   r.first = packDirs(ctx);
   r.firstSkills = r.first?.length ? builtSkills(ctx, r.first[0]) : [];
-  r.doctor = await ctx.cli(["doctor"], { timeout: 60000 });
+  try {
+    const checks = doctorChecks(
+      await ctx.cli(["doctor", "--json"], { timeout: 60000 }),
+    );
+    const code = (id) => checks.find((c) => c?.id === id)?.code ?? null;
+    r.doctor = {
+      pack: code("skill-packs:pack:pstack"),
+      copy: code("skill-packs:copy:pstack"),
+    };
+  } catch (e) {
+    r.doctor = { error: String(e?.message ?? e).slice(0, 200) };
+  }
   r.set = await ctx.cli(["config", `${KEY}=off`]);
   r.summary = await ctx.cli(["config", "skill_packs"]);
   const before = cut(
@@ -178,20 +190,12 @@ export function expect(cells) {
       detail: `config set: ${main.set?.code}; restarted by Den: ${main.autoMs != null ? `${main.autoMs} ms` : "no"}; running: ${!!main.restartMs}; pack folders after: ${JSON.stringify(main.after)}`,
     });
   }
-  const doc = `${main.doctor?.out ?? ""}`;
+  const doc = main.doctor ?? {};
   rows.push({
     clause: clauses[2],
     ok:
-      /pstack pinned at [0-9a-f]{7}: \d+ files match the pin, MIT licence present/.test(
-        doc,
-      ) && /(Den's own copy|your own pstack plugin)/.test(doc),
-    detail: cut(
-      doc
-        .split("\n")
-        .filter((l) => l.includes("pstack"))
-        .join(" | "),
-      300,
-    ),
+      doc.pack === "pin_match" && ["den_copy", "own_plugin"].includes(doc.copy),
+    detail: cut(JSON.stringify(doc), 300),
   });
   const sum = `${main.summary?.out ?? ""}`;
   rows.push({
