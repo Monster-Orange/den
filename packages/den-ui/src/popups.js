@@ -1,4 +1,4 @@
-import { configureDialog, dialogFrame, mountDialog } from "./dialog.js";
+import { configureDialog, dialogFrame, dialogHtml, mountDialog, mountPop } from "./dialog.js";
 import { configureReport, openReport } from "./report.js";
 import { mountSettingsShell } from "./settings-shell.js";
 import { setProduct } from "./strings.js";
@@ -51,6 +51,23 @@ const settingsSpec = {
   ],
 };
 
+let pop = null;
+function anchored() {
+  pop ??= mountPop(dialogHtml({
+    id: "gal-flt",
+    anchored: true,
+    title: "Filter",
+    body: '<form id="gal-flt-f"><label class="gal-c"><input type="checkbox" name="s" value="open" data-pop-focus> Open</label><label class="gal-c"><input type="checkbox" name="s" value="done"> Done</label></form>',
+    actions: [{ label: "Apply", value: "apply", kind: "primary", attrs: { form: "gal-flt-f" } }, { label: "Cancel", value: "cancel" }],
+  }), {
+    onAction: () => {
+      window.filtered = new FormData(document.getElementById("gal-flt-f")).getAll("s");
+    },
+  });
+  document.getElementById("gal-flt-f").addEventListener("submit", (e) => e.preventDefault());
+  pop.show(document.querySelector('[data-gal="anchored"]'));
+}
+
 const CASES = [
   ["confirm", "A short confirm", () => frame({
     title: "Delete this project?",
@@ -94,12 +111,12 @@ const CASES = [
     });
     setTimeout(() => h.close("done"), 10_000);
   }],
+  ["anchored", "Anchored pop-up (a filter)", anchored],
 ];
 
 const list = document.getElementById("gal-list");
 for (const [id, label] of CASES)
   list.insertAdjacentHTML("beforeend", `<li><button type="button" class="den-btn" data-gal="${id}">${label}</button></li>`);
-list.insertAdjacentHTML("beforeend", '<li><button type="button" class="den-btn" disabled>Anchored pop-up (coming tonight)</button></li>');
 
 const phone = document.getElementById("gal-phone");
 const at390 = document.getElementById("gal-390");
