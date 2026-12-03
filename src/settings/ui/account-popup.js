@@ -1,6 +1,12 @@
 import { mountSettingsShell, settingsPaneHtml } from "/kit/settings-shell.js";
 import { localizeRow, settingRows } from "/settings-page.js";
-import { ACTION_SEP, hookOf, shellRowOf, shellSaver } from "./shell-rows.js";
+import {
+  ACTION_SEP,
+  hookOf,
+  noticesInPlace,
+  shellRowOf,
+  shellSaver,
+} from "./shell-rows.js";
 import { registerDenSettings } from "./settings-registry.js";
 import { ACCOUNT_GROUPS, ACCOUNT_PANES } from "./account-rows.js";
 import { escHtml as esc } from "./settings-common.js";
@@ -210,6 +216,7 @@ export function accountNav() {
       await s.onChange(id, value);
       const r = rows().find((x) => x.id === String(id).split(ACTION_SEP)[0]);
       if (REDRAW.has(r?.control?.type)) await redrawPane();
+      else noticesInPlace(nav?.dialog(), rows(), await ready());
     },
     onPane: async (_pane, body) => drawCustom(body, await ready()),
   });

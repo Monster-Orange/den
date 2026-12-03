@@ -509,8 +509,16 @@ function settingsNav() {
       const r = shell()
         .settings()
         .find((x) => x.id === String(id).split("|")[0]);
-      if (!actOf(r) || !String(id).includes("|"))
-        return (await saving()).onChange(id, value);
+      if (!actOf(r) || !String(id).includes("|")) {
+        const res = await (await saving()).onChange(id, value);
+        const { noticesInPlace } = await import("/settings/ui/shell-rows.js");
+        noticesInPlace(
+          nav?.dialog?.(),
+          r ? rowsOf(r.category) : [],
+          (await ready()).ctx,
+        );
+        return res;
+      }
       const { ctx } = await ready();
       const drawn = el?.closest?.(
         '[data-dn-row="multipicker"], [data-dn-row="toggles"]',
