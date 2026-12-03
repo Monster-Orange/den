@@ -86,11 +86,8 @@ import {
   recordBoot,
   runByServiceManager,
 } from "../../updates/crash-loop.js";
-import {
-  PERSON_ONLY_SETTINGS,
-  FIXTURE_PAGE_SETTINGS,
-  patchCliRows,
-} from "../../shared/settings-cli-rows.js";
+import { patchCliRows } from "../../shared/settings-cli-rows.js";
+import { personOnlyFields } from "../../shared/settings-who.js";
 import {
   composeHealthTarget,
   containerCheckLabel,
@@ -742,7 +739,6 @@ import {
   helpersShown,
   patchAgentsLayout,
   coachCounts,
-  coachChangeRefusal,
   patchCoachPrefs,
   patchHelpersShown,
 } from "./agents-layout-pref.js";
@@ -9553,11 +9549,7 @@ async function handleRequest(
           );
         const user = readUserConfig();
         const fixture = fixturePersonOf(req);
-        const personOnly = PERSON_ONLY_SETTINGS.filter(
-          (k) =>
-            (body as Record<string, unknown>)[k] !== undefined &&
-            !(fixture && FIXTURE_PAGE_SETTINGS.includes(k)),
-        );
+        const personOnly = personOnlyFields(body, fixture);
         if (personOnly.length && notAPersonOf(req))
           return sendJson(
             res,
@@ -9567,10 +9559,6 @@ async function handleRequest(
             },
             403,
           );
-        {
-          const refused = coachChangeRefusal(body.coach, notAPersonOf(req));
-          if (refused) return sendJson(res, { ok: false, error: refused }, 403);
-        }
         {
           const c = patchCliRows(user as Record<string, unknown>, {
             local_dev: body.local_dev,

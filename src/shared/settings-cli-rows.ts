@@ -93,19 +93,6 @@ export const PERSON_ONLY_SETTINGS = [
 
 export const FIXTURE_PAGE_SETTINGS: readonly string[] = ["shell"];
 
-export const SETTINGS_ANYONE: Readonly<Record<string, string>> = {
-  graph: "the graph page's layout",
-  appearance: "light or dark, and the accent",
-  language: "the language pages are shown in",
-  time_zone: "the time zone pages show date-times in",
-  agents_layout: "how the Agents page lays out its cards",
-  agents_helpers_shown: "whether helper agents show on the Agents page",
-  coach_counts: "whether the Coach tab shows counts as totals or per day",
-  coach: "whether the Coach runs; only a person changes its judge",
-  bell_kinds: "which kinds of notice the bell shows",
-  bell_fold_days: "how many days before the bell folds old notices",
-};
-
 interface Limit {
   key: string;
   min: number;

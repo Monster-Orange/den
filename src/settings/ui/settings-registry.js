@@ -211,9 +211,9 @@ export {
   projectNameHtml,
   pnameRenameHtml,
   projectColourHtml,
-  addressHtml,
   hubUncoveredHtml,
 } from "./settings-ui-projects.js";
+export { addressHtml } from "./settings-ui-address.js";
 export {
   HUBP_CREATE,
   HUB_PICK_HREF,
