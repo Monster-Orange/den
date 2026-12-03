@@ -742,6 +742,7 @@ import {
   helpersShown,
   patchAgentsLayout,
   coachCounts,
+  coachChangeRefusal,
   patchCoachPrefs,
   patchHelpersShown,
 } from "./agents-layout-pref.js";
@@ -9566,6 +9567,10 @@ async function handleRequest(
             },
             403,
           );
+        {
+          const refused = coachChangeRefusal(body.coach, notAPersonOf(req));
+          if (refused) return sendJson(res, { ok: false, error: refused }, 403);
+        }
         {
           const c = patchCliRows(user as Record<string, unknown>, {
             local_dev: body.local_dev,
