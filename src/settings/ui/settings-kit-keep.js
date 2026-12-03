@@ -19,7 +19,7 @@ const fieldOf = (el, name) => {
 
 const ownRows = (v) => v.runtime !== "den-claude" || v.accounts.length > 1;
 
-document.addEventListener("click", (e) => {
+globalThis.document?.addEventListener("click", (e) => {
   const go = e.target?.closest?.("dialog [data-keep-token-go]");
   if (!go) return;
   e.preventDefault();
