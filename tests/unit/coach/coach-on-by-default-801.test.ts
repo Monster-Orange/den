@@ -8,10 +8,7 @@ import {
   JUDGE_DEFAULTS,
   checkCoachConfig,
 } from "../../../src/coach/settings.js";
-import {
-  PERSON_ONLY_SETTINGS,
-  patchCliRows,
-} from "../../../src/shared/settings-cli-rows.js";
+import { patchCoachPrefs } from "../../../src/ui/server/agents-layout-pref.js";
 import { DEN_SETTINGS } from "../../../src/settings/ui/settings-registry.js";
 import {
   readAgentsConfig,
@@ -79,18 +76,22 @@ describe("issue 801: a person turns the Coach on or off in Settings", () => {
     const u: Record<string, unknown> = {
       agents: { coach: { judge: { enabled: true } } },
     };
-    expect(patchCliRows(u, { coach: { enabled: false } }).ok).toBe(true);
+    expect(
+      patchCoachPrefs(u as UserConfig, undefined, { enabled: false }).ok,
+    ).toBe(true);
     expect(u.agents).toEqual({
       coach: { enabled: false, judge: { enabled: true } },
     });
-    expect(patchCliRows(u, { coach: { enabled: null } }).ok).toBe(true);
+    expect(
+      patchCoachPrefs(u as UserConfig, undefined, { enabled: null }).ok,
+    ).toBe(true);
     expect(u.agents).toEqual({ coach: { judge: { enabled: true } } });
-    expect(patchCliRows(u, { coach: { enabled: "yes" } }).ok).toBe(false);
-    expect(patchCliRows(u, { coach: { other: 1 } }).ok).toBe(false);
-  });
-
-  it("only a person changes it", () => {
-    expect(PERSON_ONLY_SETTINGS).toContain("coach");
+    expect(
+      patchCoachPrefs(u as UserConfig, undefined, { enabled: "yes" }).ok,
+    ).toBe(false);
+    expect(patchCoachPrefs(u as UserConfig, undefined, { other: 1 }).ok).toBe(
+      false,
+    );
   });
 
   it("Settings › Agents has a Coach on/off row", async () => {

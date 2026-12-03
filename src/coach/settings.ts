@@ -1,4 +1,3 @@
-
 export interface FindingThresholds {
   subagent_opus_pct: number;
   min_subagent_calls: number;
@@ -181,4 +180,22 @@ export function checkCoachConfig(raw: unknown): CoachSettings {
   if (r.keep_runs !== undefined)
     out.keep_runs = wholeIn("keep_runs", r.keep_runs, 1, 10_000);
   return out;
+}
+
+export function userCoach(
+  den: CoachSettings | undefined,
+  mine: unknown,
+  judgeOn: boolean,
+): CoachSettings {
+  const base = den ?? checkCoachConfig(undefined);
+  const on = (mine as { enabled?: unknown } | null | undefined)?.enabled;
+  if (on !== undefined && on !== null && typeof on !== "boolean")
+    throw new Error(
+      `agents.coach.enabled must be true or false (got ${JSON.stringify(on)})`,
+    );
+  return {
+    ...base,
+    ...(typeof on === "boolean" ? { enabled: on } : {}),
+    judge: { ...base.judge, enabled: judgeOn },
+  };
 }

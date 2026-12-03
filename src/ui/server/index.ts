@@ -742,7 +742,7 @@ import {
   helpersShown,
   patchAgentsLayout,
   coachCounts,
-  patchCoachCounts,
+  patchCoachPrefs,
   patchHelpersShown,
 } from "./agents-layout-pref.js";
 import {
@@ -9585,7 +9585,6 @@ async function handleRequest(
             agents_resume: body.agents_resume,
             restore_services_on_boot: body.restore_services_on_boot,
             agent_issue_writes: body.agent_issue_writes,
-            coach: body.coach,
             agent_context: body.agent_context,
             reports: body.reports,
             server_log: body.server_log,
@@ -9718,10 +9717,8 @@ async function handleRequest(
           const l = patchAgentsLayout(user, body.agents_layout);
           if (!l.ok) return send400(res, l.error);
         }
-        if (body.coach_counts !== undefined) {
-          const c = patchCoachCounts(user, body.coach_counts);
-          if (!c.ok) return send400(res, c.error);
-        }
+        const co = patchCoachPrefs(user, body.coach_counts, body.coach);
+        if (!co.ok) return send400(res, co.error);
         if (body.agents_helpers_shown !== undefined) {
           const h = patchHelpersShown(user, body.agents_helpers_shown);
           if (!h.ok) return send400(res, h.error);
