@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
-import { openSettingRow } from "./helpers/settings-popup.js";
+import { openSettingRow, settledPane } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -154,7 +154,17 @@ describe("issue 225: Settings › Project › Agents' mode", () => {
   it("a change offers to apply to the N agents with their own setting; pressed, they follow", async () => {
     if (skip()) return;
     const { p, posts } = await page();
+    await p.evaluate(() => {
+      const w = window as unknown as { redrawn?: boolean };
+      document.addEventListener("dn:open", () => (w.redrawn = true), {
+        once: true,
+      });
+    });
     await p.selectOption(`${MODE} select`, "auto");
+    await p.waitForFunction(
+      () => (window as unknown as { redrawn?: boolean }).redrawn === true,
+    );
+    await settledPane(p);
     await p.waitForFunction(
       (sel) =>
         !!document.querySelector<HTMLInputElement>(

@@ -63,6 +63,7 @@ const spec = (status: number) =>
           { kind: "form", id: "nm", label: "Name", action: `/post/${status}/nm`, submit: "Save name", rows: [{ kind: "text", id: "pname", label: "Project name", value: "default", maxLength: 60 }] },
           { kind: "form", id: "lim", label: "Docs per page", action: `/post/${status}/lim`, submit: "Save", rows: [{ kind: "text", type: "number", id: "per", label: "Per page", value: "500" }] },
           { kind: "form", id: "mdl", label: "Model", action: `/post/${status}/mdl`, submit: "Save", rows: [{ kind: "picker", style: "select", id: "model", label: "Model", value: "a", options: [{ value: "a", label: "Small" }, { value: "b", label: "Large" }] }] },
+          { kind: "form", id: "rl", label: "Roles", action: `/post/${status}/rl`, submit: "Save", cancel: {}, aside: { label: "Back to the defaults", danger: false }, rows: [{ kind: "text", id: "rn", label: "Role", value: "" }] },
           { kind: "form", id: "two", label: "Both", action: `/post/${status}/two`, submit: "Save both", rows: [{ kind: "text", id: "fa", label: "First", value: "" }, { kind: "text", id: "fb", label: "Second", value: "" }] },
           { kind: "multipicker", id: "who", label: "Who may approve", value: [], groups: [{ label: "Agents", items: [{ value: "a", label: "App Kit" }] }] },
         ],
@@ -308,6 +309,19 @@ for (const engine of ["chromium", "webkit"])
         await p.addStyleTag({ content: "body { font-size: 13px; line-height: 1.2; }" });
         const add = p.locator('[data-entry="who"]').getByRole("button", { name: /Add/ });
         expect(Math.round((await add.boundingBox())!.height)).toBeGreaterThanOrEqual(min);
+        await p.context().close();
+      });
+
+    for (const width of [390, 560])
+      it(`at ${width} with a mouse, a form's Save, Cancel and aside are 44px tall`, async () => {
+        if (skip()) return;
+        const { p } = await openPage(browsers[engine]!, 200, width);
+        const row = p.locator('[data-entry="rl"]');
+        const got: Record<string, number> = {};
+        for (const name of ["Save", "Cancel", "Back to the defaults"])
+          got[name] = Math.round((await row.getByRole("button", { name, exact: true }).boundingBox())!.height);
+        expect(got).toEqual({ Save: expect.any(Number), Cancel: expect.any(Number), "Back to the defaults": expect.any(Number) });
+        expect(Math.min(...Object.values(got))).toBeGreaterThanOrEqual(44);
         await p.context().close();
       });
 

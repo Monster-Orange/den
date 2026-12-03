@@ -115,6 +115,7 @@ const acts = (p: Page) =>
     .locator(".agacts [data-act]")
     .evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.act));
 const ROT = "agents.rotation";
+const SCOUT = "Scout the builder";
 const rot = (p: Page, part: string) =>
   p.locator(`dialog[open] [data-entry="${ROT}|${part}"]`);
 const overrides = (p: Page) =>
@@ -360,7 +361,7 @@ describe("the add override form (D30)", () => {
         resumeToken: TOKEN,
         session: { backend: "den-pty", id: sessionId },
         sessionName: "acme-north:scout",
-        displayName: "Scout the builder",
+        displayName: SCOUT,
       });
       setRotateValue(s!.stateDir, "agent", "ghost", "on_due", "off");
       const { p, errors } = await openRotation(width);
@@ -368,6 +369,9 @@ describe("the add override form (D30)", () => {
         .getByRole("listitem")
         .filter({ has: p.locator('[title="ghost (gone)"]') });
       await gone.waitFor();
+      expect(await gone.locator("[title]").getAttribute("title")).toBe(
+        "ghost (gone)",
+      );
       expect(await gone.textContent()).toContain("When due: Off");
       expect(
         await gone
@@ -383,14 +387,15 @@ describe("the add override form (D30)", () => {
       const picker = await chooseFor(p, "scou");
       await p.keyboard.press("ArrowDown");
       const opt = p.locator(":focus");
-      expect(await opt.getAttribute("data-label")).toBe("Scout the builder");
-      expect(
-        (await opt.textContent())?.replace("Scout the builder", "").trim(),
-      ).toMatch(/^north · /);
+      expect(await opt.getAttribute("data-label")).toBe(SCOUT);
+      expect((await opt.textContent())?.replace(SCOUT, "").trim()).toMatch(
+        /^north · /,
+      );
       await p.keyboard.press("Enter");
       await picker
-        .locator('[aria-current="true"][data-label="Scout the builder"]')
-        .waitFor({ state: "attached" });
+        .getByRole("button", { name: "Change Add override" })
+        .waitFor({ state: "visible" });
+      expect(await picker.innerText()).toContain(SCOUT);
       const due = rot(p, "ov|on_due");
       await due.waitFor();
       expect(await due.isVisible()).toBe(true);

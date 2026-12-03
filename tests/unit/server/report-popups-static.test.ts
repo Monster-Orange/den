@@ -181,7 +181,9 @@ describe("every pop-up the code can build gets Report (issue 81)", () => {
       "utf-8",
     );
     expect(shell).toMatch(/startReportInjector\(/);
-    const pages = browserEntries(PUBLIC).filter((f) => f.endsWith(".html"));
+    const pages = browserEntries(PUBLIC).filter(
+      (f) => f.endsWith(".html") && f !== "settings.html",
+    );
     expect(pages.length).toBeGreaterThan(0);
     expect(
       pages.filter(

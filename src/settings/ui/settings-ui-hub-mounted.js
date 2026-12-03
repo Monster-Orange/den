@@ -35,15 +35,13 @@ function holdHubAddress(el) {
 }
 
 renderHub.mounted = (el, ctx) => {
-  el.parentElement
-    ?.querySelectorAll(`[data-hub-extras="${el.dataset.entry}"]`)
-    .forEach((x) => x.remove());
+  el.querySelectorAll("[data-hub-extras]").forEach((x) => x.remove());
   holdHubAddress(el);
   const b = renderHub.state;
   if (!b) return;
   const box = document.createElement("div");
   box.dataset.hubExtras = el.dataset.entry;
-  el.after(box);
+  el.append(box);
   if (
     b.configured &&
     (b.state || (b.connected ? "connected" : "")) === "connected"

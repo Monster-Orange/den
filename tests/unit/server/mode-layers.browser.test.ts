@@ -183,6 +183,14 @@ describe("issue 268: the Den-wide default and a project's override say which is 
     await dw.click();
     await p.waitForSelector(DW);
     expect(await openPaneOf(p).getAttribute("data-pane")).toBe("defaults");
+    await p.waitForFunction(
+      (sel) => {
+        const r = document.querySelector(sel)?.getBoundingClientRect();
+        return !!r && r.top >= 0 && r.top < innerHeight / 2;
+      },
+      DW,
+      { timeout: 5000 },
+    );
     await p.context().close();
   }, 60_000);
 

@@ -5,12 +5,49 @@
     <script>
       (function () {
         var q = new URLSearchParams(location.search);
-        var h = decodeURIComponent(location.hash.replace(/^#/, ""));
-        var u = new URLSearchParams();
-        u.set("settings", q.get("settings") || h || "general");
-        var p = q.get("project") || q.get("ws");
-        if (p) u.set("project", p);
-        location.replace("/?" + u.toString());
+        var raw = location.hash.replace(/^#/, "");
+        var go = function (place, keep) {
+          var u = new URLSearchParams();
+          u.set("settings", q.get("settings") || place || "general");
+          var p = q.get("project") || q.get("ws");
+          if (p) u.set("project", p);
+          location.replace("/?" + u.toString() + (keep ? location.hash : ""));
+        };
+        var ask = q.get("q") || "";
+        if (!raw && !ask) return go("", false);
+        if (!ask && !/^[A-Za-z0-9_.|-]+$/.test(raw)) return go("", true);
+        Promise.all([
+          import("/settings/ui/settings-registry.js"),
+          import("/settings/ui/account-rows.js"),
+        ]).then(
+          function (m) {
+            var hit =
+              ask &&
+              m[0].DEN_SETTINGS.find(function (r) {
+                return r.id === ask || (r.keywords || []).includes(ask);
+              });
+            if (hit) return go(hit.id, false);
+            var h = "";
+            try {
+              h = decodeURIComponent(raw);
+            } catch (e) {
+              h = "";
+            }
+            var known =
+              !!h &&
+              (m[0].DEN_SETTING_CATEGORIES.some(function (c) {
+                return c.id === h;
+              }) ||
+                m[0].DEN_SETTINGS.some(function (r) {
+                  return r.id === h;
+                }) ||
+                m[1].ACCOUNT_PANES.includes(h));
+            go(known ? h : "", !known);
+          },
+          function () {
+            go("", true);
+          },
+        );
       })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -979,10 +1016,6 @@
     </style>
   </head>
   <body>
-    <!-- The shell: top bar and rail, the same on every page (shell.js). -->
-    <div id="den-shell" data-page="settings"></div>
-    <script src="/page-frame/ui/shell.js"></script>
-
     <!-- The page's one main landmark: everything after the shell. -->
     <main id="den-content">
       <div class="ph">
@@ -1021,59 +1054,6 @@
         ></nav>
         <div class="set" id="set-body"></div>
       </div>
-
-      <script type="module">
-        import {
-          applyDenConfig,
-          initChangelog,
-          initHealth,
-          initLogBadge,
-          initWorkspacePill,
-        } from "/page-frame/ui/header.js";
-        import {
-          appearanceState,
-          ensureAppearance,
-          setAppearance,
-        } from "/appearance.js";
-        import {
-          registerDenSettings,
-          SETTING_LEVELS,
-        } from "/settings/ui/settings-registry.js";
-        import { accountPaneFor } from "/settings/ui/account-rows.js";
-        import { mountSettings } from "/settings-page.js";
-        void Promise.all([
-          initHealth(),
-          initWorkspacePill(),
-          applyDenConfig(),
-          initChangelog(),
-        ]).then(initLogBadge);
-        // R21a: the category list sticks just below the sticky header.
-        const ph = document.querySelector("#den-content > .ph");
-        const setTop = () =>
-          document
-            .getElementById("den-content")
-            .style.setProperty("--set-top", `${ph.offsetHeight + 16}px`);
-        setTop();
-        if (typeof ResizeObserver === "function")
-          new ResizeObserver(setTop).observe(ph);
-        registerDenSettings(window.denShell);
-        const movedTo = () =>
-          accountPaneFor(
-            decodeURIComponent(location.hash.replace(/^#/, "")),
-            window.denShell.settings(),
-          );
-        const openMoved = () => {
-          const pane = movedTo();
-          if (pane) void window.denShell.openAccount(pane);
-        };
-        window.addEventListener("hashchange", openMoved);
-        openMoved();
-        void mountSettings({
-          shell: window.denShell,
-          levels: SETTING_LEVELS,
-          appearance: { appearanceState, ensureAppearance, setAppearance },
-        });
-      </script>
     </main>
   </body>
 </html>

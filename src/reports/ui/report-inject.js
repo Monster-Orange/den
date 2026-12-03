@@ -40,7 +40,7 @@ function own(layer, el) {
 export function addTo(layer, html) {
   if (!html || layer.matches(SKIP) || layer.closest(SKIP)) return false;
   if (!shown(layer)) return false;
-  const has = [...layer.querySelectorAll("[data-den-report]")].some((b) =>
+  const has = [...layer.querySelectorAll("[data-den-report], [data-dk-report-open]")].some((b) =>
     own(layer, b),
   );
   if (has) return false;

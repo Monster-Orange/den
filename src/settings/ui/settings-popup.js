@@ -260,6 +260,20 @@ function withSource(row, text) {
   return row;
 }
 
+function scoped(row, r, ctx) {
+  if (!row) return row;
+  const file = ctx.data?.distribution?.file;
+  const note =
+    r.scope === "distribution"
+      ? t(file ? "set.ui.setByIn" : "set.ui.setBy", { file })
+      : "";
+  const one = (x) => ({
+    ...withSource(x, note),
+    attrs: { ...x.attrs, "data-scope": r.scope ?? "user" },
+  });
+  return Array.isArray(row) ? row.map(one) : one(row);
+}
+
 function sourceOf(r, cat, ctx, counts) {
   for (const [own, def] of OVERRIDES) {
     if (r.id === own && cat !== "defaults") {
@@ -311,7 +325,13 @@ function failedRow(r) {
   };
 }
 
+const drawn = new Map();
 async function kitRowOf(r, ctx) {
+  if (drawn.has(r.id)) {
+    const kept = drawn.get(r.id);
+    drawn.delete(r.id);
+    return kept;
+  }
   const row = await Promise.resolve(shellOf(r)(ctx, r)).catch((e) => {
     console.warn(`settings: ${r.id} failed to draw`, e);
     return null;
@@ -331,9 +351,13 @@ async function paneOf(c, level, ctx, counts, conv) {
   };
   const kit = await Promise.all(
     rows.map(async (r) =>
-      withSource(
-        shellOf(r) ? await kitRowOf(r, ctx) : conv(r, ctx),
-        sourceOf(r, c.id, ctx, counts),
+      scoped(
+        withSource(
+          shellOf(r) ? await kitRowOf(r, ctx) : conv(r, ctx),
+          sourceOf(r, c.id, ctx, counts),
+        ),
+        r,
+        ctx,
       ),
     ),
   );
@@ -493,8 +517,10 @@ async function refreshRow(id) {
     .settings()
     .find((x) => [x.id, `${x.id}|`, `${x.id}.`].some((k) => id.startsWith(k)));
   if (!r || !shellOf(r)) return null;
-  const next = [await kitRowOf(r, ctx)].flat().find((x) => x?.id === id);
+  const rows = await kitRowOf(r, ctx);
+  const next = [rows].flat().find((x) => x?.id === id);
   if (next?.refresh) return next;
+  drawn.set(r.id, rows);
   void redrawPane();
   return null;
 }
@@ -540,8 +566,16 @@ function settingsNav() {
       const r = shell()
         .settings()
         .find((x) => x.id === String(id).split("|")[0]);
-      if (!actOf(r) || !String(id).includes("|"))
-        return (await saving()).onChange(id, value);
+      if (!actOf(r) || !String(id).includes("|")) {
+        const res = await (await saving()).onChange(id, value);
+        const { noticesInPlace } = await import("/settings/ui/shell-rows.js");
+        noticesInPlace(
+          nav?.dialog?.(),
+          r ? rowsOf(r.category) : [],
+          (await ready()).ctx,
+        );
+        return res;
+      }
       const { ctx } = await ready();
       const drawn = el?.closest?.(
         '[data-dn-row="multipicker"], [data-dn-row="toggles"]',

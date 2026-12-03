@@ -108,6 +108,47 @@ const fitProblems = (page, width) =>
     { sel: SHELL, narrow: width < 480 },
   );
 
+export const footerOf = (page, sel = SHELL) =>
+  page.evaluate((sel) => {
+    const d = document.querySelector(sel)?.closest("dialog") ?? document.querySelector(sel);
+    const items = [...(d?.querySelectorAll(".dk-ft button, .dk-ft a, .dn-k-foot button, .dn-k-foot a") ?? [])].filter((e) => e.getBoundingClientRect().width > 0);
+    const label = (e) => {
+      const c = e.cloneNode(true);
+      for (const k of c.querySelectorAll("kbd, [aria-hidden='true']")) k.remove();
+      return (e.getAttribute("aria-label") || c.textContent || "").replace(/\s+/g, " ").trim();
+    };
+    const isReport = (e) => e.matches("[data-den-report], [data-dk-report-open]");
+    return {
+      labels: items.map(label),
+      lines: items
+        .map((e) => e.getBoundingClientRect())
+        .sort((x, y) => x.top - y.top)
+        .reduce((acc, r) => (acc.length && r.top < acc[acc.length - 1] - 1 ? acc : [...acc, r.bottom]), []).length,
+      reports: items.filter(isReport).length,
+      reportFirst: items.length > 0 && isReport(items[0]),
+      clipped: items.filter((e) => e.scrollWidth > e.clientWidth + 1 || [...e.querySelectorAll("span")].some((x) => x.scrollWidth > x.clientWidth + 1)).map(label),
+      outside: items
+        .filter((e) => {
+          const r = e.getBoundingClientRect();
+          const f = e.closest(".dk-ft, .dn-k-foot")?.getBoundingClientRect();
+          return !!f && (r.right > f.right + 0.5 || r.left < f.left - 0.5);
+        })
+        .map(label),
+      overlaps: items.flatMap((e, i) =>
+        items.slice(i + 1).flatMap((o) => {
+          const a = e.getBoundingClientRect();
+          const b = o.getBoundingClientRect();
+          return a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5 ? [`${label(e)} / ${label(o)}`] : [];
+        }),
+      ),
+      short: (() => {
+        const f = items[0]?.closest(".dk-ft, .dn-k-foot")?.getBoundingClientRect();
+        const dr = d?.getBoundingClientRect();
+        return f && dr ? Math.round(Math.max(Math.abs(f.left - dr.left), Math.abs(dr.right - f.right))) : 0;
+      })(),
+    };
+  }, sel);
+
 export async function settingsContract(page, o) {
   const widths = o.widths ?? [1280, 390];
   const problems = new Set();
@@ -121,6 +162,16 @@ export async function settingsContract(page, o) {
     await page.setViewportSize({ width, height: narrow ? 844 : 860 });
     await o.open(page);
     await page.waitForSelector(SHELL, { timeout: 10000 });
+    if (o.footer) {
+      const f = await footerOf(page);
+      const want = o.footer.lines?.[width];
+      if (JSON.stringify(f.labels) !== JSON.stringify(o.footer.labels)) problems.add(`at ${width}px: the footer reads ${JSON.stringify(f.labels)}, not ${JSON.stringify(o.footer.labels)}`);
+      if (want != null && f.lines !== want) problems.add(`at ${width}px: the footer takes ${f.lines} line(s), not ${want}`);
+      if (f.short > 1) problems.add(`at ${width}px: the footer stops ${f.short}px from the pop-up's edge`);
+      if (f.overlaps.length) problems.add(`at ${width}px: footer items overlap: ${f.overlaps.join(", ")}`);
+      if (f.clipped.length || f.outside.length) problems.add(`at ${width}px: the footer clips ${JSON.stringify(f.clipped)} and pushes ${JSON.stringify(f.outside)} past its edge`);
+      if (f.reports !== 1 || !f.reportFirst) problems.add(`at ${width}px: the footer has ${f.reports} Report button(s)${f.reportFirst ? "" : ", and none at its start"}; it needs exactly one, first`);
+    }
     const listed = await page.$$eval(ROWS, (as) => [...new Set(as.map((a) => a.dataset.pane))]);
     if (!listed.length) problems.add(`at ${width}px: no sections in the side list`);
     for (const want of o.panes ?? []) if (!listed.includes(want)) problems.add(`at ${width}px: pane "${want}" is not in the side list`);

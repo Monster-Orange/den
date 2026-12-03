@@ -150,13 +150,13 @@ export async function submitRow(form, submitter, rows, actOf, ctx) {
   const act = actOf(rows.find((r) => r.id === id.split("|")[0]));
   if (!act) return false;
   let res;
-  submitter?.setAttribute("aria-busy", "true");
+  submitter?.setAttribute?.("aria-busy", "true");
   try {
     res = await act(`${id}|submit`, quietCtx(ctx), submitter ?? form);
   } catch (e) {
     throw asError(e);
   } finally {
-    submitter?.removeAttribute("aria-busy");
+    submitter?.removeAttribute?.("aria-busy");
   }
   if (res && typeof res === "object") return res;
   return res === false ? undefined : { redraw: true };

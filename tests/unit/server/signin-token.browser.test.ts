@@ -78,20 +78,25 @@ async function settingsPage() {
       /* empty */
     }
   });
-  await signInPage(p, s!.stateDir, s!.base, "/settings#agents");
-  await p.waitForSelector("[data-keep-token-input]");
+  await signInPage(p, s!.stateDir, s!.base, "/?settings=agents.keep_running");
+  await p.waitForSelector(INPUT);
   return { p, bodies };
 }
+
+const FORM = 'form[data-den-act="agents.keep_running|token"]';
+const INPUT = `${FORM} input[name="token"]`;
+const SAVE = `${FORM} button[type="submit"]`;
+const CLEAR = '[data-dn-action="agents.keep_running|clear"]';
+const LINE = '[data-entry="agents.keep_running.token"]';
+const ASK = 'dialog[data-dk-kind="confirm"][open]';
 
 describe("#299: Settings › Sign-in token", () => {
   it("Save writes it to the store; it is in no response, the page or the log; the row says set <date>", async () => {
     if (skip()) return;
     const { p, bodies } = await settingsPage();
-    const row = p.locator("[data-keep]");
-    await expect(
-      row.locator("[data-keep-token]").getAttribute("data-keep-token"),
-    ).resolves.toBe("missing");
-    const input = p.locator("[data-keep-token-input]");
+    expect(await p.locator(CLEAR).count()).toBe(0);
+    const input = p.locator(INPUT);
+    expect(await input.getAttribute("placeholder")).toBeNull();
     expect(await input.getAttribute("type")).toBe("password");
     await input.fill(TOKEN);
     const saved = p.waitForResponse(
@@ -99,12 +104,12 @@ describe("#299: Settings › Sign-in token", () => {
         r.url().endsWith("/api/agents/signin-token") &&
         r.request().method() === "POST",
     );
-    await p.locator("[data-keep-token-save]").click();
+    await p.locator(SAVE).click();
     expect((await saved).status()).toBe(200);
-    await p.waitForSelector('[data-keep-token="set"]');
-    await p.waitForTimeout(500);
+    await p.waitForSelector(CLEAR);
+    await p.waitForSelector(`${INPUT}[placeholder]`);
     expect(await input.inputValue()).toBe("");
-    expect(await p.locator('[data-keep-token="set"]').textContent()).toMatch(
+    expect(await p.locator(LINE).textContent()).toMatch(
       /set [A-Z][a-z]{2} \d{1,2}(, 20\d\d)?\b/,
     );
     const kept = path.join(s!.tmp, "kept");
@@ -118,7 +123,7 @@ describe("#299: Settings › Sign-in token", () => {
     expect(settings).toMatch(/"agent_signin":\{"configured":true/);
     expect(s!.log()).not.toContain(TOKEN);
     await p.reload();
-    await p.waitForSelector('[data-keep-token="set"]');
+    await p.waitForSelector(CLEAR);
     expect(await p.content()).not.toContain(TOKEN);
     await p.context().close();
   });
@@ -126,9 +131,9 @@ describe("#299: Settings › Sign-in token", () => {
   it("one line names the only terminal step, with a copy button that copies exactly `claude setup-token`", async () => {
     if (skip()) return;
     const { p } = await settingsPage();
-    const line = p.locator("[data-keep-setup]");
+    const line = p.locator('[data-entry="agents.keep_running.setup"]');
     expect(await line.textContent()).toContain("claude setup-token");
-    await p.locator("[data-keep-copy]").click();
+    await p.locator('[data-dn-action="agents.keep_running|copy"]').click();
     expect(
       await p.evaluate(
         () => (window as unknown as { __copied: string[] }).__copied,
@@ -140,17 +145,32 @@ describe("#299: Settings › Sign-in token", () => {
   it("Clear asks first (the kit's dialog); Cancel keeps it, OK removes it from the store and the row says no token", async () => {
     if (skip()) return;
     const { p, bodies } = await settingsPage();
-    await p.locator("[data-keep-token-input]").fill(TOKEN);
-    await p.locator("[data-keep-token-save]").click();
-    await p.waitForSelector('[data-keep-token="set"]');
-    await p.waitForTimeout(500);
+    const deletes: string[] = [];
+    p.on("request", (r) => {
+      if (
+        r.url().endsWith("/api/agents/signin-token") &&
+        r.method() === "DELETE"
+      )
+        deletes.push(r.url());
+    });
+    await p.locator(INPUT).fill(TOKEN);
+    const saved = p.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/agents/signin-token") &&
+        r.request().method() === "POST",
+    );
+    await p.locator(SAVE).click();
+    expect((await saved).status()).toBe(200);
+    await p.waitForSelector(CLEAR);
+    await p.waitForSelector(`${INPUT}[placeholder]`);
     const kept = path.join(s!.tmp, "kept");
     expect(fs.readdirSync(kept)).toHaveLength(1);
-    const clear = p.locator("[data-keep-token-clear]");
+    const clear = p.locator(CLEAR);
     expect(await clear.isVisible()).toBe(true);
     await clear.click();
-    await p.locator('dialog [data-dk="cancel"]').click();
-    await p.waitForTimeout(300);
+    await p.locator(`${ASK} [data-dk="cancel"]`).click();
+    await p.waitForSelector(ASK, { state: "detached" });
+    expect(deletes).toEqual([]);
     expect(fs.readdirSync(kept)).toHaveLength(1);
     await clear.click();
     const removed = p.waitForResponse(
@@ -158,12 +178,13 @@ describe("#299: Settings › Sign-in token", () => {
         r.url().endsWith("/api/agents/signin-token") &&
         r.request().method() === "DELETE",
     );
-    await p.locator('dialog [data-dk="ok"]').click();
+    await p.locator(`${ASK} [data-dk="ok"]`).click();
     const res = await removed;
     expect(
       `${res.status()} ${res.status() === 200 ? "" : await res.text()}`,
     ).toBe("200 ");
-    await p.waitForSelector('[data-keep-token="missing"]');
+    await p.waitForSelector(CLEAR, { state: "detached" });
+    expect(await p.locator(INPUT).getAttribute("placeholder")).toBeNull();
     expect(fs.readdirSync(kept)).toEqual([]);
     expect(fs.readFileSync(path.join(s!.tmp, "deleted"), "utf-8")).toMatch(
       /_AGENT_SIGNIN_TOKEN/,

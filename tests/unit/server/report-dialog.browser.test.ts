@@ -137,7 +137,7 @@ async function page(
       );
     return json(r, 404, { ok: false });
   });
-  await signInPage(p, s!.stateDir, s!.base, "/settings");
+  await signInPage(p, s!.stateDir, s!.base, "/agents");
   await p.waitForFunction(() => !!(window as { denShell?: unknown }).denShell);
   expect(await p.evaluate(() => document.documentElement.lang)).toBe(lang);
   return p;
@@ -451,7 +451,7 @@ describe("FB: Report an issue, the dialog", () => {
     await closePage(p);
   });
 
-  it("a failed send: Try again is first and sends the same text again; Finish later stays", async () => {
+  it("a failed send: Try again is the primary, at the end, and sends the same text again; Finish later stays", async () => {
     if (skip()) return;
     const f = fresh([422, { ok: false, error: "GitHub refused the label." }]);
     const p = await page(f);
@@ -460,8 +460,10 @@ describe("FB: Report an issue, the dialog", () => {
     await dlg(p).locator('[data-act="send"]').click();
     await dlg(p).getByRole("heading", { name: "Not sent" }).waitFor();
     await dlg(p).getByText("GitHub refused the label.").waitFor();
-    const first = dlg(p).locator(".fb-btns > *").first();
-    expect(await first.getAttribute("data-act")).toBe("retry");
+    const first = dlg(p).locator('[data-act="retry"]');
+    expect(
+      await first.evaluate((e) => e === e.parentElement?.lastElementChild),
+    ).toBe(true);
     expect(await first.getAttribute("class")).toBe("fb-pri");
     expect(await first.textContent()).toBe("Try again");
     expect(await dlg(p).locator('.fb-btns [data-act="later"]').count()).toBe(1);
@@ -484,7 +486,7 @@ describe("FB: Report an issue, the dialog", () => {
     await closePage(p);
   });
 
-  it("a failed send with GitHub's own page to finish on: Try again first, that page next", async () => {
+  it("a failed send with GitHub's own page to finish on: that page first, Try again at the end", async () => {
     if (skip()) return;
     const f = fresh([
       422,
@@ -508,10 +510,10 @@ describe("FB: Report an issue, the dialog", () => {
         ]),
       );
     expect(acts).toEqual([
-      ["retry", true],
       ["A", false],
       ["later", false],
       ["back-review", false],
+      ["retry", true],
     ]);
     await closePage(p);
   });
