@@ -1225,6 +1225,9 @@
       "Vigilancia de GitHub: minutos antes de avisar otra vez un resultado",
     "set.server.github_retell.d":
       "Cuando la pull request de una vigilancia terminada no recibe un push nuevo ni un comentario en estos minutos, Den le avisa a su agente el resultado una vez más. Una vigilancia de archivo se avisa otra vez tras el mismo tiempo. __DEN_CLI__ config github.watch_retell_minutes=15",
+    "set.server.github_retell_tries": "Vigilancia de GitHub: intentos antes de dejar de avisar de nuevo",
+    "set.server.github_retell_tries.d":
+      "Antes de avisar de nuevo un resultado, Den le pregunta a GitHub si la pull request cambió. Cuando GitHub no responde, Den lo intenta otra vez tras el intervalo de vigilancia, luego el doble de tiempo cada vez, y para tras este número de intentos. Nunca pregunta mientras el presupuesto de la API de GitHub está por debajo del mínimo de Den. __DEN_CLI__ config github.watch_retell_tries=5",
     "set.server.ready_probe": "Comprobación de que está listo, en segundos",
     "set.server.ready_probe.d":
       "Cuánto espera cada comprobación de que __DEN_TITLE__ está en marcha a que responda. Una máquina ocupada responde tarde; una respuesta tardía también vale. __DEN_CLI__ config web.ready_probe_seconds=10",

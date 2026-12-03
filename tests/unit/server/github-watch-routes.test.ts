@@ -49,6 +49,7 @@ function setup(principal: unknown) {
       maxOpenHours: 24,
       rerunLookMinutes: 5,
       retellMinutes: 15,
+      retellTries: 5,
     }),
     relay: async () => true,
   });

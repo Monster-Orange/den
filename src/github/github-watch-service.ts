@@ -44,6 +44,10 @@ export function watchFollowUps(): WatchFollowUps {
       relay: (dv) => relay(dv),
       watches: () => githubWatcher().watches,
       retellMinutes: () => settingsNow().retellMinutes,
+      retellTries: () => settingsNow().retellTries,
+      intervalSeconds: () => settingsNow().intervalSeconds,
+      mayCall: () => githubWatcher().mayCall(),
+      noteAnswer: (r) => githubWatcher().noteAnswer(r),
       maxOpenHours: () => settingsNow().maxOpenHours,
       file: path.join(getStateDir(), "github", "follow-ups.json"),
     });

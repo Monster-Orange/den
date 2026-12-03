@@ -9,6 +9,7 @@ import {
   type GithubWatchSettings,
 } from "../../../../src/github/watch/settings.js";
 import type { Delivery } from "../../../../src/hub-link/hub-delivery.js";
+import type { GhGet } from "../../../../src/github/watch/gh-http.js";
 import { FakeGithub } from "./fake-github.js";
 
 const A = "acme/north";
@@ -22,6 +23,8 @@ let gh: FakeGithub;
 let sent: Delivery[];
 let settings: GithubWatchSettings;
 let files: Map<string, { mtimeMs: number; size: number }>;
+let stuck: ((p: string) => number | null) | null;
+let asked: string[];
 
 const textOf = (d: Delivery) => JSON.stringify(d);
 
@@ -35,14 +38,32 @@ function pair() {
     },
     now,
   });
+  const fget: GhGet = async (p) => {
+    asked.push(p);
+    const code = stuck?.(p) ?? null;
+    return code === null
+      ? gh.get(p)
+      : {
+          status: code,
+          headers:
+            code === 429
+              ? { ...gh.headers(), "retry-after": "3600" }
+              : gh.headers(),
+          body: { message: "x" },
+        };
+  };
   const f = new WatchFollowUps({
-    get: (p) => gh.get(p),
+    get: fget,
+    mayCall: () => w.mayCall(),
+    noteAnswer: (r) => w.noteAnswer(r),
     relay: async (dv) => {
       sent.push(dv);
       return true;
     },
     watches: () => w.watches,
     retellMinutes: () => settings.retellMinutes,
+    retellTries: () => settings.retellTries,
+    intervalSeconds: () => settings.intervalSeconds,
     maxOpenHours: () => settings.maxOpenHours,
     now,
     stat: (p) => files.get(p) ?? null,
@@ -83,18 +104,22 @@ async function finishedWatch(agent = "den-lane-3") {
   expect(r.ok).toBe(true);
   passed(SHA1);
   await minutes(p, 2);
-  expect(sent.map(textOf).join(" ")).toContain("finished");
+  const id = r.ok ? r.watch.id : "";
+  const first = sent.find((d) => d.id.endsWith(`github-watch-${id}`));
+  expect(first).toBeDefined();
   sent = [];
-  return { ...p, id: r.ok ? r.watch.id : "" };
+  return { ...p, id, first: first! };
 }
 
-const again = () => sent.filter((d) => textOf(d).includes("still waiting"));
+const again = () => sent.filter((d) => d.id.endsWith("-again"));
 
 beforeEach(() => {
   t = Date.parse("2030-01-01T12:00:00Z");
   gh = new FakeGithub(now);
   sent = [];
   files = new Map();
+  stuck = null;
+  asked = [];
   settings = { ...githubWatchSettings({}), intervalSeconds: 60 };
   gh.pr(A, 1, SHA1);
 });
@@ -106,9 +131,15 @@ describe("issue 2195: a finished result that sits is told once more", () => {
     expect(again()).toHaveLength(0);
     await minutes(p, 4);
     expect(again()).toHaveLength(1);
-    expect(textOf(again()[0])).toContain("den-lane-3");
-    expect(textOf(again()[0])).toMatch(/still waiting after 1[56] minutes/);
-    expect(textOf(again()[0])).toContain("1 passed");
+    expect(again()[0].agent).toBe("den-lane-3");
+    expect(again()[0].id).toMatch(new RegExp(`github-watch-${p.id}-again$`));
+    const doneAt = p.w.watches.find((w) => w.id === p.id)!.doneAt!;
+    const after = Date.parse(again()[0].createdAt) - doneAt;
+    expect(after).toBeGreaterThanOrEqual(15 * MIN);
+    expect(after).toBeLessThanOrEqual(16 * MIN);
+    expect(again()[0].text).toContain(
+      (p.first.text ?? "-").replace(/^Den: /, ""),
+    );
     await minutes(p, 20);
     expect(again()).toHaveLength(1);
   });
@@ -191,6 +222,106 @@ describe("issue 2195: a finished result that sits is told once more", () => {
     expect(at(46)).toBe(15);
     expect(at("20")).toBe(15);
   });
+
+  it("is a Setting: github.watch_retell_tries, 5 by default, 1 to 10", () => {
+    expect(githubWatchSettings({}).retellTries).toBe(5);
+    const at = (v: unknown) =>
+      githubWatchSettings({ github: { watch_retell_tries: v } }).retellTries;
+    expect(at(1)).toBe(1);
+    expect(at(10)).toBe(10);
+    expect(at(0)).toBe(5);
+    expect(at(11)).toBe(5);
+  });
+});
+
+describe("issue 2195: the re-tell spends the shared GitHub budget with the watcher's guards", () => {
+  it("a pull request that's gone (404) counts as acted: one call, no re-tell", async () => {
+    const p = await finishedWatch();
+    stuck = (path) => (path.includes("/pulls/1") ? 404 : null);
+    await minutes(p, 120);
+    expect(again()).toHaveLength(0);
+    expect(asked).toHaveLength(1);
+  });
+
+  it("an answer that never clears (502) backs off and gives up after github.watch_retell_tries", async () => {
+    const p = await finishedWatch();
+    stuck = (path) => (path.includes("/pulls/1") ? 502 : null);
+    await minutes(p, 240);
+    expect(again()).toHaveLength(0);
+    expect(asked).toHaveLength(5);
+  });
+
+  it("tries again on the watcher's interval, doubling, up to github.watch_retell_tries", async () => {
+    const p = await finishedWatch();
+    settings = { ...settings, retellTries: 3, intervalSeconds: 120 };
+    stuck = (path) => (path.includes("/pulls/1") ? 500 : null);
+    const at: number[] = [];
+    for (let i = 0; i < 60; i++) {
+      const n = asked.length;
+      await minutes(p, 1);
+      if (asked.length > n) at.push(t);
+    }
+    expect(at).toHaveLength(3);
+    expect([at[1] - at[0], at[2] - at[1]]).toEqual([2 * MIN, 4 * MIN]);
+  });
+
+  it("a 500 or 403 that brings the budget under github.api_budget_floor: no further call", async () => {
+    for (const code of [500, 403]) {
+      const p = await finishedWatch(`den-lane-${code}`);
+      asked = [];
+      stuck = (path) => {
+        if (!path.includes("/pulls/1")) return null;
+        gh.remaining = settings.budgetFloor - 1;
+        return code;
+      };
+      await minutes(p, 30);
+      expect(t).toBeLessThan(gh.reset * 1000);
+      expect([code, asked.length]).toEqual([code, 1]);
+      gh = new FakeGithub(now);
+      gh.pr(A, 1, SHA1);
+      sent = [];
+    }
+  });
+
+  it("a stuck watch doesn't hold up another agent's due re-tell", async () => {
+    gh.pr(A, 2, SHA1);
+    const p = await finishedWatch();
+    await p.w.create({
+      agent: "den-lane-4",
+      project: "north",
+      repo: A,
+      pr: 2,
+      allowedRepos: [A],
+    });
+    stuck = (path) => (path.includes("/pulls/1") ? 502 : null);
+    await minutes(p, 20);
+    expect(again()).toHaveLength(1);
+    expect(again()[0].agent).toBe("den-lane-4");
+  });
+
+  it("asks GitHub nothing while the budget is under github.api_budget_floor", async () => {
+    const p = await finishedWatch();
+    gh.remaining = settings.budgetFloor - 1;
+    await p.w.create({
+      agent: "den-lane-4",
+      project: "north",
+      repo: A,
+      pr: 1,
+      allowedRepos: [A],
+    });
+    asked = [];
+    await minutes(p, 30);
+    expect(asked).toHaveLength(0);
+    expect(p.w.status().pausedUntil).not.toBeNull();
+  });
+
+  it("a rate-limit answer to its own call pauses the watcher, and it stops", async () => {
+    const p = await finishedWatch();
+    stuck = (path) => (path.includes("/pulls/1") ? 429 : null);
+    await minutes(p, 30);
+    expect(asked).toHaveLength(1);
+    expect(p.w.status().pausedUntil).not.toBeNull();
+  });
 });
 
 describe("issue 2195: a file watch tells its agent when the file is written", () => {
@@ -211,8 +342,16 @@ describe("issue 2195: a file watch tells its agent when the file is written", ()
     expect(sent).toHaveLength(1);
     expect(textOf(sent[0])).toContain("den-builder");
     expect(textOf(sent[0])).toContain(F);
-    expect(textOf(sent[0])).toContain("812 bytes");
-    expect(p.f.list("den-builder")[0].state).toBe("done");
+    const v = p.f.list("den-builder")[0];
+    expect(sent[0].id).toMatch(new RegExp(`file-watch-${v.id}$`));
+    expect(v).toMatchObject({
+      state: "done",
+      size: 812,
+      writtenAt: new Date(t - MIN + 1).toISOString(),
+      delivered: true,
+      ended: false,
+      retold: false,
+    });
   });
 
   it("a file already there from before the watch isn't news", async () => {
@@ -230,6 +369,7 @@ describe("issue 2195: a file watch tells its agent when the file is written", ()
     await minutes(p, 1);
     await minutes(p, 16);
     expect(again()).toHaveLength(1);
+    expect(p.f.list("den-builder")[0].retold).toBe(true);
     await minutes(p, 20);
     expect(again()).toHaveLength(1);
 
@@ -249,7 +389,10 @@ describe("issue 2195: a file watch tells its agent when the file is written", ()
     t += settings.maxOpenHours * 3600_000;
     await minutes(p, 1);
     expect(sent).toHaveLength(1);
-    expect(textOf(sent[0])).toContain("ended");
+    const v = p.f.list("den-builder")[0];
+    expect(sent[0].id).toMatch(new RegExp(`file-watch-${v.id}$`));
+    expect(v).toMatchObject({ state: "done", ended: true, delivered: true });
+    expect(v.size).toBeUndefined();
     await minutes(p, 30);
     expect(sent).toHaveLength(1);
   });

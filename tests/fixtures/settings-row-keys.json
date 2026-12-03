@@ -1398,5 +1398,11 @@
     "keys": [
       "github.watch_retell_minutes"
     ]
+  },
+  "server.github_retell_tries": {
+    "scope": "user",
+    "keys": [
+      "github.watch_retell_tries"
+    ]
   }
 }

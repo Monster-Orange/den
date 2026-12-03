@@ -374,6 +374,15 @@ export class GithubWatcher {
   }
 
 
+  mayCall(): boolean {
+    const now = this.now();
+    return !this.paused(now) && !this.budgetLow(now, this.d.settings());
+  }
+
+  noteAnswer(r: GhResponse): void {
+    this.noteRate(r, this.now());
+  }
+
   async tick(): Promise<void> {
     const now = this.now();
     this.prune(now);

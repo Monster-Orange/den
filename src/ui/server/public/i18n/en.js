@@ -29,5 +29,9 @@
       "GitHub watch: minutes before a result is told again",
     "set.server.github_retell.d":
       "When a finished watch's pull request gets no new push and no comment for this many minutes, Den tells its agent the result once more. A file watch is told again after the same time. __DEN_CLI__ config github.watch_retell_minutes=15",
+    "set.server.github_retell_tries":
+      "GitHub watch: tries before a re-tell gives up",
+    "set.server.github_retell_tries.d":
+      "Before it tells a result again, Den asks GitHub whether the pull request moved. When GitHub doesn't answer, Den tries again after the watch interval, then twice as long each time, and stops after this many tries. It never asks while GitHub's API budget is under Den's floor. __DEN_CLI__ config github.watch_retell_tries=5",
   };
 })((window.denMessages = window.denMessages || {}));

@@ -124,4 +124,17 @@ export const GITHUB_WATCH_ROWS = [
     read: (ctx) => ctx.data.github?.watch_retell_minutes ?? 15,
     write: (v, ctx) => ctx.post({ github: { watch_retell_minutes: v } }),
   },
+  {
+    id: "server.github_retell_tries",
+    category: "server",
+    label: "GitHub watch: tries before a re-tell gives up",
+    description:
+      "Before it tells a result again, Den asks GitHub whether the pull request moved. When GitHub doesn't answer, Den tries again after the watch interval, then twice as long each time, and stops after this many tries. It never asks while GitHub's API budget is under Den's floor. __DEN_CLI__ config github.watch_retell_tries=5",
+    keywords: ["github", "watch", "remind", "github.watch_retell_tries"],
+    scope: "user",
+    keys: ["github.watch_retell_tries"],
+    control: { type: "number", min: 1, max: 10, step: 1 },
+    read: (ctx) => ctx.data.github?.watch_retell_tries ?? 5,
+    write: (v, ctx) => ctx.post({ github: { watch_retell_tries: v } }),
+  },
 ];

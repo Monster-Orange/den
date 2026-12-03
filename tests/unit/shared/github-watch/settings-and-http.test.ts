@@ -17,6 +17,7 @@ describe("github.* Settings", () => {
       maxOpenHours: 24,
       rerunLookMinutes: 5,
       retellMinutes: 15,
+      retellTries: 5,
     });
   });
 
@@ -40,6 +41,7 @@ describe("github.* Settings", () => {
       maxOpenHours: 24,
       rerunLookMinutes: 5,
       retellMinutes: 15,
+      retellTries: 5,
     });
   });
 
