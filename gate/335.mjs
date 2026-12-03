@@ -22,32 +22,32 @@ export async function setup(ctx) {
   return { doctorCode: d.code, doctor: lines };
 }
 
+const ROW = 'dialog[open] [data-entry="workspace.mcp_servers"]';
+
 export async function run(ctx, s) {
-  await ctx.goto(ctx.page, "/settings");
-  const row = ctx.page.locator(
-    '.set-row[data-setting="workspace.mcp_servers"]',
-  );
+  await ctx.goto(ctx.page, "/?settings=workspace.mcp_servers");
+  const row = ctx.page.locator(ROW);
   await row.waitFor({ timeout: 15000 }).catch(() => {});
-  await ctx.page
-    .waitForSelector("[data-pmcp-none], [data-pmcp-list], [data-pmcp-error]", {
-      timeout: 15000,
-    })
-    .catch(() => {});
-  const seen = await ctx.page.evaluate(() => {
-    const r = document.querySelector(
-      '.set-row[data-setting="workspace.mcp_servers"]',
-    );
+  const seen = await ctx.page.evaluate((sel) => {
+    const r = document.querySelector(sel);
     if (!r) return null;
+    const items = [...r.querySelectorAll("li")];
     return {
-      none: !!r.querySelector("[data-pmcp-none]"),
-      error: r.querySelector("[data-pmcp-error]")?.textContent ?? null,
-      servers: [...r.querySelectorAll("[data-pmcp]")].map((li) => ({
-        name: li.getAttribute("data-pmcp"),
-        text: li.textContent.trim(),
+      none: items.length === 0 && !r.querySelector('[role="alert"]'),
+      error: r.querySelector('[role="alert"]')?.textContent ?? null,
+      servers: items.map((li) => ({
+        name:
+          li
+            .querySelector('[data-dn-action*="|edit|"]')
+            ?.getAttribute("data-dn-action")
+            ?.split("|")
+            .slice(2)
+            .join("|") ?? null,
+        text: (li.querySelector("[title]")?.textContent ?? "").trim(),
       })),
       text: r.innerText,
     };
-  });
+  }, ROW);
   await row.scrollIntoViewIfNeeded().catch(() => {});
   await ctx.shot(`mcp-servers-${ctx.browser}-${ctx.width}`);
   return { ...s, seen };

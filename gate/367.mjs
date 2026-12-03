@@ -23,15 +23,19 @@ export async function setup(ctx) {
   return { push: c ? String(c.detail ?? "") : null };
 }
 
+const ROW = (id) => `dialog[open] [data-entry="${id}"]`;
+
 export async function run(ctx, s) {
-  await ctx.goto(ctx.page, "/settings#notifications");
+  await ctx.goto(ctx.page, "/?settings=notifications.push_timeout");
   await ctx.page
-    .waitForSelector(".set-row[data-setting]", { timeout: 15000 })
+    .waitForSelector(ROW("notifications.push_timeout"), { timeout: 15000 })
     .catch(() => {});
   const rows = await ctx.page.evaluate(
     (ids) =>
       ids.map((id) => {
-        const row = document.querySelector(`.set-row[data-setting="${id}"]`);
+        const row = document.querySelector(
+          `dialog[open] [data-entry="${id}"]`,
+        );
         const input = row?.querySelector('input[type="number"]');
         return {
           id,
@@ -44,7 +48,7 @@ export async function run(ctx, s) {
     Object.keys(ROWS),
   );
   await ctx.page
-    .locator('.set-row[data-setting="notifications.push_timeout"]')
+    .locator(ROW("notifications.push_timeout"))
     .scrollIntoViewIfNeeded()
     .catch(() => {});
   await ctx.shot(`push-rows-${ctx.browser}-${ctx.width}`);

@@ -1223,6 +1223,12 @@
       "src/settings/ui/settings-popup.js",
       "src/settings/ui/account-popup.js",
       "src/ui/server/public/persona-ui.js"
+    ],
+    "tests/unit/server/runtime-link-focus.browser.test.ts": [
+      "src/ui/server/public/settings.html",
+      "src/settings/ui/settings-popup.js",
+      "src/settings/ui/settings-ui-runtimes.js",
+      "packages/den-ui/src/dialog-nav.js"
     ]
   },
   "subjectless": [],
@@ -1544,6 +1550,7 @@
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
+        "tests/unit/server/runtime-link-focus.browser.test.ts",
         "tests/unit/server/sec1a-cross-origin.browser.test.ts",
         "tests/unit/server/sec1b-signin.browser.test.ts",
         "tests/unit/server/sec2a-github-steps.browser.test.ts",
@@ -1746,6 +1753,7 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
+        "tests/unit/server/runtime-link-focus.browser.test.ts",
         "tests/unit/server/sec1a-cross-origin.browser.test.ts",
         "tests/unit/server/sec1b-signin.browser.test.ts",
         "tests/unit/server/sec2a-pair.browser.test.ts",
@@ -2011,6 +2019,7 @@
         "tests/unit/server/report-shot-filing.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
+        "tests/unit/server/runtime-link-focus.browser.test.ts",
         "tests/unit/server/sec1a-cross-origin.browser.test.ts",
         "tests/unit/server/sec1b-signin.browser.test.ts",
         "tests/unit/server/sec2a-github-steps.browser.test.ts",
@@ -2251,6 +2260,7 @@
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
+        "tests/unit/server/runtime-link-focus.browser.test.ts",
         "tests/unit/server/scope-retry-1051.browser.test.ts",
         "tests/unit/server/sec1a-cross-origin.browser.test.ts",
         "tests/unit/server/sec1b-signin.browser.test.ts",
@@ -2511,6 +2521,7 @@
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
+        "tests/unit/server/runtime-link-focus.browser.test.ts",
         "tests/unit/server/scope-retry-1051.browser.test.ts",
         "tests/unit/server/sec1a-cross-origin.browser.test.ts",
         "tests/unit/server/sec1b-signin.browser.test.ts",
@@ -2579,6 +2590,7 @@
         "tests/unit/server/sec1a-request-checks.integration.test.ts",
         "tests/unit/server/sec1b-signin.integration.test.ts",
         "tests/unit/server/sec2a-github-signin.integration.test.ts",
+        "tests/unit/server/sec2a-pair.browser.test.ts",
         "tests/unit/server/settings-page.integration.test.ts"
       ],
       "why": "settings.html: the tests that GET /settings over HTTP"
@@ -2950,6 +2962,7 @@
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
+        "tests/unit/server/runtime-link-focus.browser.test.ts",
         "tests/unit/server/scope-retry-1051.browser.test.ts",
         "tests/unit/server/sec1a-cross-origin.browser.test.ts",
         "tests/unit/server/sec1b-signin.browser.test.ts",
@@ -5164,6 +5177,16 @@
     {
       "when": ["src/gate/run-history.ts"],
       "run": ["tests/unit/server/runs-dock.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/dialog-nav.js",
+        "src/settings/ui/settings-popup.js",
+        "src/settings/ui/settings-ui-runtimes.js",
+        "src/ui/server/public/settings.html"
+      ],
+      "run": ["tests/unit/server/runtime-link-focus.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

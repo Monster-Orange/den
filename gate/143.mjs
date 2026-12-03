@@ -109,15 +109,19 @@ export async function setup(ctx) {
   return { webReady: s?.web_ready ?? null, ci: await ciRun(ctx) };
 }
 
+const ROW = (id) => `dialog[open] [data-entry="${id}"]`;
+
 export async function run(ctx, s) {
-  await ctx.goto(ctx.page, "/settings");
+  await ctx.goto(ctx.page, `/?settings=${ROWS[0]}`);
   await ctx.page
-    .waitForSelector(".set-row[data-setting]", { timeout: 15000 })
+    .waitForSelector(ROW(ROWS[0]), { timeout: 15000 })
     .catch(() => {});
   const rows = await ctx.page.evaluate(
     (ids) =>
       ids.map((id) => {
-        const row = document.querySelector(`.set-row[data-setting="${id}"]`);
+        const row = document.querySelector(
+          `dialog[open] [data-entry="${id}"]`,
+        );
         const input = row?.querySelector('input[type="number"]');
         return {
           id,
@@ -132,7 +136,7 @@ export async function run(ctx, s) {
   const first = rows.find((r) => r.shown);
   if (first)
     await ctx.page
-      .locator(`.set-row[data-setting="${first.id}"]`)
+      .locator(ROW(first.id))
       .scrollIntoViewIfNeeded()
       .catch(() => {});
   await ctx.shot(`server-rows-${ctx.browser}-${ctx.width}`);

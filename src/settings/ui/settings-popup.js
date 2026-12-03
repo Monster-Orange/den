@@ -605,11 +605,12 @@ function paneFor(pane, level) {
 export async function openSettings(pane, opener, o = {}) {
   const { ctx } = await ready();
   let project = o.project !== undefined ? o.project : here().project;
+  const [head, tail] = String(pane ?? "").split("|");
   const row = shell()
     .settings()
-    .find((r) => r.id === pane);
+    .find((r) => r.id === head);
   if (row) pane = row.category;
-  const entry = row?.id;
+  const entry = row && tail ? `${row.id}|${tail}` : row?.id;
   let level = levelOf(pane, project);
   if (level === "project") {
     if (!ctx.workspaces.includes(project)) {

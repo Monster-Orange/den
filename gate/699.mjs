@@ -8,6 +8,7 @@ export const matrix = { browsers: ["chromium", "webkit"], widths: [1280] };
 export const timeoutMs = 180000;
 
 const DOTS_MS = 3000;
+const BTN = 'dialog[open] [data-dn-action="access.pair|edge-up"]';
 
 export async function setup() {
   return {};
@@ -48,29 +49,32 @@ export async function run(ctx) {
       });
     });
 
-    await ctx.goto(p, "/settings#access");
-    const btn = p.locator("#set-edge-up");
+    await ctx.goto(p, "/?settings=access");
+    const btn = p.locator(BTN);
     await btn.waitFor({ timeout: 20000 });
     await btn.scrollIntoViewIfNeeded();
     const label = ((await btn.textContent()) ?? "").trim();
     const box0 = await btn.boundingBox();
 
-    await p.evaluate(() => {
+    await p.evaluate((sel) => {
       const w = window;
       w.g699 = { click: null, dots: null, popup: null, state: null };
+      const open0 = new Set(document.querySelectorAll("dialog[open]"));
       document.addEventListener(
         "click",
         (e) => {
-          if (e.target?.closest?.("#set-edge-up") && w.g699.click == null)
+          if (e.target?.closest?.(sel) && w.g699.click == null)
             w.g699.click = performance.now();
         },
         true,
       );
       new MutationObserver(() => {
         const t = performance.now();
-        if (w.g699.dots == null && document.querySelector("#set-edge-up .bz-dots"))
+        if (w.g699.dots == null && document.querySelector(`${sel} > [aria-hidden="true"]`))
           w.g699.dots = t;
-        const dlg = document.querySelector("dialog[open]");
+        const dlg = [...document.querySelectorAll("dialog[open]")].find(
+          (d) => !open0.has(d),
+        );
         if (w.g699.popup == null && dlg) {
           w.g699.popup = t;
           w.g699.state = dlg.dataset.state ?? null;
@@ -81,11 +85,11 @@ export async function run(ctx) {
         attributes: true,
         attributeFilter: ["open", "data-state"],
       });
-    });
+    }, BTN);
 
     await btn.click();
     await p
-      .locator("#set-edge-up .bz-dots")
+      .locator(`${BTN} > [aria-hidden="true"]`)
       .waitFor({ state: "attached", timeout: 2000 })
       .catch(() => {});
     const box1 = await btn.boundingBox();
@@ -93,7 +97,7 @@ export async function run(ctx) {
       dots: b.querySelectorAll(".bz-dots > i").length,
       dotsHidden: b.querySelector(".bz-dots")?.getAttribute("aria-hidden") ?? null,
       busy: b.getAttribute("aria-busy"),
-      disabled: b.disabled,
+      ariaDisabled: b.getAttribute("aria-disabled"),
       name: b.getAttribute("aria-label") ?? "",
       lbl: (b.querySelector(".bz-lbl")?.textContent ?? "").trim(),
       lblShown:
@@ -105,6 +109,16 @@ export async function run(ctx) {
       .count()
       .catch(() => 0);
     await ctx.shotOf(p, `699-dots-${ctx.browser}`);
+    await btn.click({ timeout: 2000 }).catch(() => {});
+    await btn.focus().catch(() => {});
+    await p.keyboard.press("Enter");
+    await p
+      .waitForRequest("**/api/edge/up", { timeout: 1500 })
+      .catch(() => null);
+    const pressed = {
+      posts,
+      focus: await btn.evaluate((b) => document.activeElement === b),
+    };
 
     const noAnswerMs = await p.evaluate(
       async () => (await import("/kit/busy.js")).NO_ANSWER_MS,
@@ -144,6 +158,7 @@ export async function run(ctx) {
       box1: box1 && { w: Math.round(box1.width), h: Math.round(box1.height) },
       now,
       byName,
+      pressed,
       dotsMs: t?.click != null && t?.dots != null ? Math.round(t.dots - t.click) : null,
       popupMs:
         t?.click != null && t?.popup != null ? Math.round(t.popup - t.click) : null,
@@ -178,7 +193,9 @@ export function expect(cells) {
     r.now?.dots === 3 &&
     r.now.dotsHidden === "true" &&
     r.now.busy === "true" &&
-    r.now.disabled === true &&
+    r.now.ariaDisabled === "true" &&
+    r.pressed?.posts === 1 &&
+    r.pressed.focus === true &&
     !!r.label &&
     r.now.name === r.label &&
     r.now.lbl === r.label &&
@@ -204,7 +221,7 @@ export function expect(cells) {
       ok: list.length > 0 && each((r) => dots(r)).every(Boolean),
       detail: each(
         (r, c) =>
-          `${who(r, c)}: "${r.label}" ${r.now?.dots ?? 0} dots ${r.dotsMs ?? "?"} ms after the click, aria-busy ${r.now?.busy}, disabled ${r.now?.disabled}, name "${r.now?.name}" (by role ${r.byName}), size ${JSON.stringify(r.box0)} → ${JSON.stringify(r.box1)}, ${r.posts ?? 0} request(s)`,
+          `${who(r, c)}: "${r.label}" ${r.now?.dots ?? 0} dots ${r.dotsMs ?? "?"} ms after the click, aria-busy ${r.now?.busy}, aria-disabled ${r.now?.ariaDisabled}, after a second click and Enter ${r.pressed?.posts ?? "?"} request(s) with focus ${r.pressed?.focus ? "kept" : "lost"}, name "${r.now?.name}" (by role ${r.byName}), size ${JSON.stringify(r.box0)} → ${JSON.stringify(r.box1)}, ${r.posts ?? 0} request(s)`,
       ).join(" | "),
       evidence: list.map(({ result, cell }) => `699-dots-${who(result ?? {}, cell ?? {})}`),
     },

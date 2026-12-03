@@ -155,7 +155,10 @@ async function hubLeg(ctx) {
     if (mk.code !== 0 && !/already/i.test(mkSaid))
       return {
         ...out,
-        ...fail("project", `workspace create ${WS}: ${mk.code} ${mkSaid.trim().slice(0, 160)}`),
+        ...fail(
+          "project",
+          `workspace create ${WS}: ${mk.code} ${mkSaid.trim().slice(0, 160)}`,
+        ),
       };
     const act = d2.cli(["workspace", "activate", WS]);
     if (act.code !== 0)
@@ -431,6 +434,22 @@ export async function run(ctx, s) {
         };
       });
       await ctx.shotOf(p, `line-${k}-${tag}`);
+      if (k === "none" && lines[k].link) {
+        await p.locator("[data-note='groups-hub'] a[href]").click();
+        await p
+          .waitForURL((u) => u.searchParams.has("settings"), {
+            timeout: 15000,
+          })
+          .catch(() => {});
+        lines[k].lands = await p
+          .waitForFunction(
+            (s) => !!document.querySelector(s),
+            'dialog#dn-settings[open] section[data-pane]:not([hidden]) :is([data-entry="agents.hub"], [data-entry^="agents.hub|"], [data-entry^="agents.hub."])',
+            { timeout: 15000 },
+          )
+          .then(() => true)
+          .catch(() => false);
+      }
     }
     out.lines = lines;
   } finally {
@@ -504,11 +523,12 @@ export function expect(cells) {
         (r) =>
           L(r, "none").note === "groups-hub" &&
           L(r, "none").link === "/settings#agents.hub" &&
+          L(r, "none").lands === true &&
           L(r, "none").groupUi === 0,
       ),
       detail: say(
         (r) =>
-          `"${L(r, "none").text}" → ${L(r, "none").link}; group UI ${L(r, "none").groupUi}; by project ${L(r, "none").byProject}`,
+          `"${L(r, "none").text}" → ${L(r, "none").link} (${L(r, "none").lands ? "Settings at the Hub row" : "no Hub row in the Settings pop-up"}); group UI ${L(r, "none").groupUi}; by project ${L(r, "none").byProject}`,
       ),
       evidence: shots("line-none"),
     },

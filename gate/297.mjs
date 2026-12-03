@@ -8,8 +8,11 @@ export const clauses = [
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280] };
 export const timeoutMs = 240000;
 
-function audit() {
-  const main = document.querySelector("main") || document.body;
+function audit(root) {
+  const main =
+    (root && document.querySelector(root)) ||
+    document.querySelector("main") ||
+    document.body;
   const shown = (e) =>
     !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length) &&
     getComputedStyle(e).visibility !== "hidden";
@@ -113,9 +116,48 @@ export async function run(ctx) {
   ]);
   if (!pages.includes("/settings")) pages.push("/settings");
   const found = {};
+  const DLG = "dialog#dn-settings[open]";
   for (const scheme of ["light", "dark"]) {
     await ctx.page.emulateMedia({ colorScheme: scheme });
     for (const p of pages) {
+      if (p === "/settings") {
+        await ctx.goto(ctx.page, "/?settings=general").catch(() => {});
+        await ctx.page
+          .waitForSelector(
+            `${DLG} section[data-pane="general"]:not([hidden]) [data-entry]`,
+            { timeout: 20000 },
+          )
+          .catch(() => {});
+        const panes = await ctx.page
+          .$$eval(`${DLG} a[data-pane]:not([data-entry])`, (as) => [
+            ...new Set(as.map((a) => a.dataset.pane)),
+          ])
+          .catch(() => []);
+        const bad = panes.length ? [] : ["no Settings pop-up panes"];
+        for (const pane of panes) {
+          await ctx.page
+            .evaluate(
+              (s) => document.querySelector(s)?.click(),
+              `${DLG} a[data-pane="${pane}"]:not([data-entry])`,
+            )
+            .catch(() => {});
+          await ctx.page
+            .waitForSelector(
+              `${DLG} section[data-pane="${pane}"]:not([hidden])`,
+              { timeout: 10000 },
+            )
+            .catch(() => {});
+          await ctx.sleep(500);
+          const got = await ctx.page
+            .evaluate(audit, DLG)
+            .catch((e) => [`audit failed: ${String(e).slice(0, 80)}`]);
+          bad.push(...got.map((g) => `${pane}: ${g}`));
+          if (pane === "general")
+            await ctx.shot(`settings-${scheme}-${ctx.browser}-${ctx.width}`);
+        }
+        if (bad.length) found[`${p} ${scheme}`] = [...new Set(bad)].slice(0, 6);
+        continue;
+      }
       await ctx.goto(ctx.page, p).catch(() => {});
       await ctx.page
         .waitForSelector("main", { timeout: 10000 })
@@ -125,8 +167,6 @@ export async function run(ctx) {
         .evaluate(audit)
         .catch((e) => [`audit failed: ${String(e).slice(0, 80)}`]);
       if (bad.length) found[`${p} ${scheme}`] = [...new Set(bad)].slice(0, 6);
-      if (p === "/settings")
-        await ctx.shot(`settings-${scheme}-${ctx.browser}-${ctx.width}`);
     }
   }
   return { pages, found };
