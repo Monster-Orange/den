@@ -87,7 +87,7 @@ describe("sign-in on this machine too", () => {
     expect(await signedIn(page)).toBe(false);
     expect(await write(page)).toBe("401");
     await line.getByRole("button", { name: "Sign in" }).click();
-    await page.waitForURL(/\/signin\?next=%2Fsettings/);
+    await page.waitForURL(/\/signin\?next=%2F%3Fsettings%3Dgeneral$/);
     expect(await page.textContent("#den-signin-where")).toContain(
       "runs on this computer",
     );

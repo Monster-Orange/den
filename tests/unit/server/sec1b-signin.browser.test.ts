@@ -105,7 +105,7 @@ describe("a sign-in on this machine too (0.4.71)", () => {
     expect(await signedIn(p)).toBe(false);
     await signInPage(p, stateDir, `http://localhost:${port}`, "/");
     await p.goto(`http://localhost:${port}/signin?next=%2Fsettings`);
-    await p.waitForURL(`http://localhost:${port}/settings`);
+    await p.waitForURL(`http://localhost:${port}/?settings=general`);
     expect(await signedIn(p)).toBe(true);
     await ctx.close();
   }, 60_000);
