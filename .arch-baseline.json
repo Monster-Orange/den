@@ -588,9 +588,9 @@
    "fnMax": 73
   },
   "src/page-frame/ui/shell.js": {
-   "lines": 10267,
+   "lines": 10626,
    "fnOver": 1,
-   "fnMax": 10267
+   "fnMax": 10626
   },
   "src/page-frame/ui/topbar.js": {
    "lines": 1324,
@@ -808,31 +808,31 @@
    "fnMax": 36
   },
   "src/settings/ui/settings-rows-pages.js": {
-   "lines": 779,
-   "fnMax": 15
+   "lines": 967,
+   "fnMax": 17
   },
   "src/settings/ui/settings-rows-server.js": {
    "lines": 1401,
    "fnMax": 14
   },
   "src/settings/ui/settings-ui-access.js": {
-   "lines": 839,
+   "lines": 952,
    "fnMax": 107
   },
   "src/settings/ui/settings-ui-devices.js": {
-   "lines": 1050,
+   "lines": 1633,
    "fnOver": 2,
    "fnMax": 213
   },
   "src/settings/ui/settings-ui-gates.js": {
-   "lines": 702,
+   "lines": 1397,
    "fnOver": 3,
-   "fnMax": 225
+   "fnMax": 219
   },
   "src/settings/ui/settings-ui-hub-project.js": {
-   "lines": 1275,
-   "fnOver": 4,
-   "fnMax": 170
+   "lines": 2525,
+   "fnOver": 6,
+   "fnMax": 233
   },
   "src/settings/ui/settings-ui-hub.js": {
    "lines": 473,
@@ -840,12 +840,16 @@
    "fnMax": 170
   },
   "src/settings/ui/settings-ui-projects.js": {
-   "lines": 874,
-   "fnMax": 91
+   "lines": 1661,
+   "fnOver": 1,
+   "fnMax": 124
   },
   "src/settings/ui/settings-ui-runtimes.js": {
    "lines": 379,
    "fnMax": 112
+  },
+  "src/settings/ui/settings-widgets.css": {
+   "lines": 945
   },
   "src/shared/agents/catalog.ts": {
    "lines": 481,
@@ -1149,9 +1153,9 @@
    "fnMax": 169
   },
   "src/ui/server/public/agents-page.js": {
-   "lines": 3044,
+   "lines": 3074,
    "fnOver": 1,
-   "fnMax": 427
+   "fnMax": 423
   },
   "src/ui/server/public/agents-panes.js": {
    "lines": 281,
@@ -1204,18 +1208,18 @@
    "lines": 576
   },
   "src/ui/server/public/persona-ui.js": {
-   "lines": 766,
-   "fnOver": 1,
-   "fnMax": 228
+   "lines": 911,
+   "fnOver": 2,
+   "fnMax": 194
   },
   "src/ui/server/public/server-agent-page.js": {
    "lines": 499,
    "fnMax": 97
   },
   "src/ui/server/public/settings-page.js": {
-   "lines": 876,
-   "fnOver": 2,
-   "fnMax": 756
+   "lines": 1053,
+   "fnOver": 3,
+   "fnMax": 498
   },
   "src/ui/server/public/svc-panel.js": {
    "lines": 623,
