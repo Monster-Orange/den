@@ -357,6 +357,31 @@ describe("issue 2208: a new or reworded English assert fails even when the count
     ]);
   });
 
+  it("a reword that shortens the literal fails", () => {
+    const dir = repo({
+      "tests/unit/a.test.ts": 'expect(t).toBe("Save the changes now");\n',
+    });
+    commit(dir, {
+      "tests/unit/a.test.ts": 'expect(t).toBe("Save the changes");\n',
+    });
+    expect(failed(dir)).toEqual([
+      1,
+      [["tests/unit/a.test.ts", "englishAsserts", [1]]],
+    ]);
+  });
+
+  it("copy that shrinks elsewhere in the diff doesn't excuse a new assert on its words", () => {
+    const dir = repo({
+      "tests/unit/a.test.ts": 'expect(t).toBe("Open the door please");\n',
+      "src/i18n/en.js": 'export const s = "Save the changes now";\n',
+    });
+    commit(dir, {
+      "src/i18n/en.js": 'export const s = "Save";\n',
+      "tests/unit/a.test.ts": 'expect(t).toBe("Save the changes");\n',
+    });
+    expect(failed(dir)[0]).toBe(1);
+  });
+
   it("the same assert moved to a new file passes", () => {
     const dir = repo({ "tests/unit/a.test.ts": SAVED });
     fs.rmSync(path.join(dir, "tests/unit/a.test.ts"));

@@ -558,16 +558,36 @@ export function diffLines(root, mb) {
   return { added, removed };
 }
 
+const REGEX_START = /(?:^|[=(,:[!&|?{};]|\breturn)\s*\//g;
+
+export function literalsIn(line) {
+  const out = new Set();
+  for (let i = 0; i < line.length; i++) {
+    const q = line[i];
+    if (q !== '"' && q !== "'" && q !== "`") continue;
+    const lit = literalAt(line, i);
+    if (!lit) break;
+    out.add(lit[0]);
+    i += lit[0].length + 1;
+  }
+  for (const m of line.matchAll(REGEX_START)) {
+    const lit = literalAt(line, m.index + m[0].length - 1);
+    if (lit) out.add(lit[0]);
+  }
+  return out;
+}
+
 export function addedProse(src, file, allow, added, removed) {
   const lits = [];
   scan(src, lits);
+  const gone = new Set(removed.flatMap((r) => [...literalsIn(r)]));
   const counted = new Set(countIn(src, file, allow).englishAsserts);
   const lines = lits
     .filter(
       (h) =>
         counted.has(h.line) &&
         (added.has(h.line) || added.has(h.at)) &&
-        !removed.some((r) => r.includes(h.text)),
+        !gone.has(h.text),
     )
     .map((h) => h.line);
   return [...new Set(lines)].sort((a, b) => a - b);
