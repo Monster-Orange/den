@@ -19,6 +19,7 @@ export interface FollowUpDeps {
   now?: () => number;
   file?: string;
   stat?: (p: string) => { mtimeMs: number; size: number } | null;
+  canRead?: (agent: string, file: string) => boolean;
 }
 
 export interface FileWatchView {
@@ -232,6 +233,14 @@ export class WatchFollowUps {
     );
   }
 
+  private agentReads(w: FileWatch): boolean {
+    try {
+      return this.d.canRead?.(w.agent, w.file) ?? true;
+    } catch {
+      return false;
+    }
+  }
+
   private mayCall(): boolean {
     return this.d.mayCall?.() ?? true;
   }
@@ -290,7 +299,7 @@ export class WatchFollowUps {
     const maxMs = this.d.maxOpenHours() * 3600_000;
     for (const w of this.files) {
       if (!w.doneAt) {
-        const st = this.stat(w.file);
+        const st = this.agentReads(w) ? this.stat(w.file) : null;
         if (st && st.mtimeMs >= w.createdAt) {
           w.doneAt = now;
           w.size = st.size;

@@ -67,6 +67,8 @@ function pair() {
     maxOpenHours: () => settings.maxOpenHours,
     now,
     stat: (p) => files.get(p) ?? null,
+    canRead: (agent, file) =>
+      !file.startsWith("/den-state/") && !file.includes(`/other-of-${agent}/`),
   });
   return { w, f };
 }
@@ -395,6 +397,36 @@ describe("issue 2195: a file watch tells its agent when the file is written", ()
     expect(v.size).toBeUndefined();
     await minutes(p, 30);
     expect(sent).toHaveLength(1);
+  });
+
+  it("a path the agent's sandbox can't read answers as a missing file: its size and time never appear", async () => {
+    const p = pair();
+    const H = "/den-state/web-sessions.json";
+    const M = "/beds/auto/v9/verdict.md";
+    const hidden = p.f.watchFile({ agent: "den-builder", project: "north", file: H });
+    const missing = p.f.watchFile({ agent: "den-builder", project: "north", file: M });
+    expect(hidden.ok && missing.ok).toBe(true);
+    const shape = (r: typeof hidden) =>
+      r.ok ? { ...r.watch, id: "", file: "" } : r;
+    expect(shape(hidden)).toEqual(shape(missing));
+    files.set(H, { mtimeMs: t + 1, size: 4242 });
+    await minutes(p, 30);
+    expect(sent).toHaveLength(0);
+    const v = p.f.list("den-builder").find((x) => x.file === H)!;
+    expect(v).toMatchObject({ state: "waiting", delivered: false });
+    expect(v.size).toBeUndefined();
+    expect(v.writtenAt).toBeUndefined();
+    expect(JSON.stringify(p.f.list("den-builder"))).not.toContain("4242");
+  });
+
+  it("the rule is the watching agent's own: a path hidden from it is never told, even once written", async () => {
+    const p = pair();
+    const F2 = "/beds/other-of-den-builder/verdict.md";
+    p.f.watchFile({ agent: "den-builder", project: "north", file: F2 });
+    files.set(F2, { mtimeMs: t + 1, size: 7 });
+    await minutes(p, 5);
+    expect(sent).toHaveLength(0);
+    expect(p.f.list("den-builder")[0].size).toBeUndefined();
   });
 
   it("refuses a path that isn't absolute or has .. in it", () => {
