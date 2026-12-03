@@ -30,7 +30,7 @@ function carriesTheRule(text: string) {
   for (const t of ["service_try", "edge_status"])
     expect([t, text.includes(`\`${t}\``)]).toEqual([t, true]);
   expect(text).toMatch(QA_URL);
-  expect(text).toMatch(/localhost/);
+  expect(text).toMatch(/loopback/);
   expect(text).toMatch(/docker/);
   expect(text).toMatch(/traefik/);
   expect(text).toMatch(/`report`/);

@@ -94,7 +94,7 @@ Den runs your project's stacks for you. Use its tools, not your own scripts:
 - `logs_search` and `logs_tail` read a service's logs.
 
 QA URLs are always `https://<route>.<stack>.<edge domain>`, from
-`edge_status`. Never hand anyone a localhost address.
+`edge_status`. Never hand anyone a loopback address or a raw port.
 
 Never run docker, compose or traefik by hand, and never edit the edge's or a
 gateway's files. If a Den tool is missing, broken or unclear, file it with
