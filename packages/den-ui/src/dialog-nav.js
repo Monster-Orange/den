@@ -630,13 +630,22 @@ function entriesOf(pane) {
   }
 }
 
+function inPane(el) {
+  if (!el.closest("dialog")) return el.scrollIntoView({ block: "center" });
+  let box = el.parentElement;
+  while (box && box.localName !== "dialog" && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+  if (!box || box.localName === "dialog") return;
+  const r = el.getBoundingClientRect();
+  box.scrollTop += r.top - box.getBoundingClientRect().top - (box.clientHeight - r.height) / 2;
+}
+
 function flash(root, pane, entry, tries = 0) {
   const e = CSS.escape(entry);
   const at = paneEl(root, pane)?.querySelector(`[data-entry="${e}"], [data-entry^="${e}|"], [data-entry^="${e}."]`);
   if (!at && tries < 40) return void setTimeout(() => flash(root, pane, entry, tries + 1), 50);
   const el = at;
   if (!el) return;
-  el.scrollIntoView({ block: "center" });
+  inPane(el);
   el.classList.remove("dn-flash");
   void el.offsetWidth;
   el.classList.add("dn-flash");
