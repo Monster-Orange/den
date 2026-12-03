@@ -271,7 +271,7 @@ describe("the signed-out page through the edge, with an empty GitHub client id",
     expect(ref).not.toBe("");
     const pane = s.locator("#dn-settings");
     const row = pane.locator(`[data-ref="${ref}"]`);
-    await row.waitFor({ state: "attached" });
+    await row.waitFor({ state: "visible" });
     expect(await row.textContent()).toMatch(/Chrome on \w+/);
     expect(await row.textContent()).not.toContain(code);
     const form = pane.locator(`form:has(input[name="ref"][value="${ref}"])`);
