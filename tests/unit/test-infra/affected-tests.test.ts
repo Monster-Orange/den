@@ -902,7 +902,7 @@ describe("ci.yml (issue 398)", () => {
     ])
       expect([gate, text.includes(gate)]).toEqual([gate, true]);
     expect(runs(ci.jobs.fast)).toMatch(
-      /affected-tests\.mjs "\$BASE" HEAD --out affected\.txt --summary "\$GITHUB_STEP_SUMMARY"/,
+      /affected-tests\.mjs "\$BASE" HEAD --out affected\.txt --browser-out browser\.txt --summary "\$GITHUB_STEP_SUMMARY"/,
     );
     for (const name of ["pr", "pr-shards"]) {
       expect([name, ci.jobs[name].strategy?.matrix?.node]).toEqual([

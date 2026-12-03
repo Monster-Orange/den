@@ -35,7 +35,7 @@ describe("issue 2193: ci.yml picks the tests in `fast`, so the shards don't wait
     );
     expect(pick?.run).toContain("scripts/ci-force-all.mjs");
     expect(pick?.run).toMatch(
-      /shard-plan\.cjs --files plan-files\.txt \$plan --count/,
+      /shard-plan\.cjs --files plan-files\.txt \$plan --browser-files browser\.txt --count/,
     );
     for (const out of ["shards", "shard_count", "nav", "osuser", "selection"])
       expect([out, ci.jobs.fast.outputs?.[out]]).toEqual([
@@ -70,7 +70,7 @@ describe("issue 2193: ci.yml picks the tests in `fast`, so the shards don't wait
       .find((r) => r.includes("shard-plan.cjs"));
     expect(pick).toMatch(/plan=--affected/);
     expect(pick).toMatch(
-      /shard-plan\.cjs --files affected\.txt \$plan --shard/,
+      /shard-plan\.cjs --files affected\.txt \$plan --browser-files browser\.txt --shard/,
     );
   });
 });

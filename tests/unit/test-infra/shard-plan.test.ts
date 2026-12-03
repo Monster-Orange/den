@@ -192,7 +192,7 @@ describe("issue 998: ci.yml's Nodes and shards", () => {
       /if \[ "\$\(head -1 affected\.txt\)" = ALL \]; then\s*\n\s*npx jest --listTests[^\n]*> affected\.txt/,
     );
     expect(pick).toMatch(
-      /shard-plan\.cjs --files affected\.txt \$plan --shard/,
+      /shard-plan\.cjs --files affected\.txt \$plan --browser-files browser\.txt --shard/,
     );
     expect(pick).not.toMatch(/: > affected\.txt/);
   });
