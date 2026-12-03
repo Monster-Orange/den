@@ -439,12 +439,10 @@ function kitCss(href) {
 
 async function openPersonaForm(o) {
   kitCss("/kit/settings-shell.css");
-  const [{ formDialog }, pf, { useDenWords }] = await Promise.all([
-    import("/kit/settings-shell.js"),
-    import("./persona-form.js"),
-    import("/page-kit/ui/dialog-den.js"),
+  const [{ formDialog }, pf] = await Promise.all([
+    import("/kit/settings-shell.js"), import("./persona-form.js"),
+    import("/page-kit/ui/dialog-den.js").then((m) => m.useDenWords()),
   ]);
-  useDenWords();
   const data = o.data;
   const src = o.src ?? null;
   const ro = Boolean(src && !o.dup && src.origin !== "local");
