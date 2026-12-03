@@ -105,13 +105,15 @@ async function settingsAt(
 async function runtimes(p: Page, list: string): Promise<[string, boolean][]> {
   return p
     .locator(`dialog[open] [data-dn-row="action"][data-entry^="${list}|"]`)
-    .evaluateAll((rows) =>
-      rows.map((r) => [
-        (r as HTMLElement).dataset.entry!.split("|")[1],
-        (r.querySelector('[role="status"]')?.textContent ?? "")
-          .trim()
-          .startsWith("✓"),
-      ]),
+    .evaluateAll(
+      (rows, prefix) =>
+        rows.map((r) => [
+          (r as HTMLElement).dataset.entry!.slice(prefix.length),
+          (r.querySelector('[role="status"]')?.textContent ?? "")
+            .trim()
+            .startsWith("✓"),
+        ]),
+      `${list}|`,
     ) as Promise<[string, boolean][]>;
 }
 
