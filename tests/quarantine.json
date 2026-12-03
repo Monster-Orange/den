@@ -189,19 +189,6 @@
       }
     },
     {
-      "file": "tests/unit/hub-link/hub-switch.browser.test.ts",
-      "test": "issue 1632: switching Hubs in the browser connected to one Hub, a pending switch shows; a failed sign-in keeps the old Hub and says why; a good one switches",
-      "issue": 2222,
-      "added": "2026-12-03",
-      "evidence": {
-        "failed_run": 47188336504,
-        "failed_job": 144549277466,
-        "job": "pr-shards (24.13.0, 7)",
-        "sha": "1e9b7d0dff06198ae6fadcbfc03c5ed1e0d0f491",
-        "note": "No CI run on this sha passed it (a red is never re-run). On the same sha, the whole file passed 3 of 3 through this repo's browser gate (Chromium and WebKit in the Playwright container, one worker). It passed on the previous sha 31e1cd167 and in the 0.4.98-dev.2 release dry run; the pull request changed only CHANGELOG.md and three skips in another file."
-      }
-    },
-    {
       "file": "tests/unit/server/bell-decide-746.browser.test.ts",
       "test": "the bell's Allow and Deny (issue 746) Deny in the bell runs nothing",
       "issue": 2224,
