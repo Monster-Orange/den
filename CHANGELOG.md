@@ -39,6 +39,7 @@ config and manifest changes a distribution must make to move to it under
 - Settings: where the browser blocks the clipboard, Copy does nothing and says nothing. It works on localhost and on https.
 - Settings: "Copied" may not be read aloud by a screen reader, and it shows in English in Spanish and Japanese.
 - Settings: the pop-up loads again each time it opens.
+- Edge access log: one test of the access log through a real Traefik is skipped, because its container sometimes fails to start on the CI runner (issue 2225).
 - Hub projects: offering to create a Hub project beside the picker, with Hub's Allow in place, was not checked on the release test machine, because its test Hub could not start.
 - Hub comments: a comment for an agent that asked its person a question reaching that agent, once, was not checked on the release test machine, because its test Hub could not start.
 - Agents by group: the group view and Message group were not checked on the release test machine, because its test Hub could not start.
