@@ -16,36 +16,65 @@ export async function setup() {
   return {};
 }
 
+const HUB = "workspace.hub";
+const ROWS = `dialog[open] section[data-pane]:not([hidden]) :is([data-entry="${HUB}"], [data-entry^="${HUB}|"], [data-entry^="${HUB}."])`;
+
 export async function run(ctx) {
-  await ctx.goto(ctx.page, "/settings");
-  const row = ctx.page.locator('.set-row[data-setting="workspace.hub"]');
+  await ctx.goto(ctx.page, `/?settings=${HUB}`);
+  const row = ctx.page.locator(`dialog[open] [data-entry="${HUB}"]`);
   await row.waitFor({ timeout: 15000 }).catch(() => {});
-  await ctx.page
-    .waitForSelector(
-      '.set-row[data-setting="workspace.hub"] [data-hubp], .set-row[data-setting="workspace.hub"] [data-hubp-error]',
-      { timeout: 20000 },
-    )
-    .catch(() => {});
-  const r = await ctx.page.evaluate(() => {
-    const host = document.querySelector(
-      '.set-row[data-setting="workspace.hub"]',
-    );
-    if (!host) return { row: false };
-    const box = host.querySelector("[data-hubp]");
-    const sel = host.querySelector("#hubp-sel");
-    const first = sel?.options?.[0] ?? null;
-    const input = host.querySelector("#hubp-new");
-    return {
-      row: true,
-      state:
-        box?.getAttribute("data-hubp-state") ??
-        (host.querySelector("[data-hubp-error]") ? "error" : null),
-      firstValue: first?.value ?? null,
-      firstText: first?.textContent?.trim() ?? null,
-      inputValue: input?.value ?? null,
-      inputEditable: !!input && !input.readOnly && !input.disabled,
-    };
-  });
+  const r = await ctx.page.evaluate(
+    ([sel, hub]) => {
+      const rows = [...document.querySelectorAll(sel)];
+      if (!rows.length) return { row: false };
+      const has = (q) => rows.some((x) => x.matches(q) || x.querySelector(q));
+      const create = rows.find((x) =>
+        x.matches(`[data-entry="${hub}.create"]`),
+      );
+      const pick = rows.find((x) => x.matches(`[data-entry="${hub}|pick"]`));
+      const unlink = has(`[data-dn-action="${hub}|unlink"]`);
+      const failed = globalThis.denShell?.t?.("hubp.failed");
+      const state = has('a[href="/settings#agents.hub"]')
+        ? "offline"
+        : has('a[href="/settings#agents.hub_link_all"]')
+          ? "pick"
+          : has("[data-dn-every]")
+            ? "creating"
+            : create && unlink
+              ? "elsewhere"
+              : unlink
+                ? "linked"
+                : create
+                  ? "unlinked"
+                  : rows.some((x) => (x.textContent ?? "").includes(failed))
+                    ? "error"
+                    : null;
+      const createFirst =
+        !!create &&
+        (!pick ||
+          !!(
+            pick.compareDocumentPosition(create) &
+            Node.DOCUMENT_POSITION_PRECEDING
+          ));
+      const firstPick = pick?.querySelector("button[data-v]") ?? null;
+      const input = create?.querySelector('[name="name"]') ?? null;
+      return {
+        row: true,
+        state,
+        firstValue: createFirst
+          ? "__create"
+          : (firstPick?.getAttribute("data-v") ?? null),
+        firstText: createFirst
+          ? (
+              create.querySelector(":scope > p:not([role])")?.textContent ?? ""
+            ).trim()
+          : (firstPick?.getAttribute("data-label") ?? null),
+        inputValue: input?.value ?? null,
+        inputEditable: !!input && !input.readOnly && !input.disabled,
+      };
+    },
+    [ROWS, HUB],
+  );
   await row.scrollIntoViewIfNeeded().catch(() => {});
   await ctx.shot(`hub-project-${ctx.browser}-${ctx.width}`);
   return r;
