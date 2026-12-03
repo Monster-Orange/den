@@ -94,6 +94,19 @@ describe("clause 8: memory headroom", () => {
     expect(v.reason).toMatch(/box low on memory: 1500 MB free, needs 2048 MB/);
   });
 
+  it("issue 2209: a low box's saved state keeps its free memory in MB as a number", async () => {
+    const s = storeWith([{ name: "b1" }], {
+      state: "open",
+      freeMemMb: 1500.7,
+    });
+    ask(s.store, { where: "b1" });
+    await s.store.checkBoxes();
+    expect(s.store.boxStates().b1).toMatchObject({
+      state: "low",
+      free_mem_mb: 1500,
+    });
+  });
+
   it("enough free memory: the slot is given; the minimum is a box setting", async () => {
     const s = storeWith([{ name: "b1", min_free_mem_mb: 1024 }], {
       state: "open",

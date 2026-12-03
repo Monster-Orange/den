@@ -59,13 +59,13 @@ export async function run(ctx, s) {
   }
   const n = await ctx.api("/api/notifications").catch(() => null);
   out.bell = JSON.stringify(n ?? "").includes("record:terminal-host-restarted");
-  const audit = ctx.readBed("state:audit.jsonl") ?? "";
-  out.audit = /"verb":"terminal-host","detail":"terminal host restarted/.test(
-    audit,
-  );
-  out.kept = /"verb":"terminal-host","detail":"host kept: code unchanged/.test(
-    audit,
-  );
+  const codes = (ctx.readBed("state:audit.jsonl") ?? "")
+    .split("\n")
+    .map(parse)
+    .filter((e) => e?.verb === "terminal-host")
+    .map((e) => e.code);
+  out.audit = codes.includes("restarted");
+  out.kept = codes.includes("kept");
   ctx.log?.(`563: ${JSON.stringify(out)}`);
   return out;
 }

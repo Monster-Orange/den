@@ -543,6 +543,8 @@ export async function handleAgentRoutes(
         verb: "agents",
         detail,
         ...(reason ? { outcome: "refused" as const, reason } : {}),
+        code: verb,
+        ...(id ? { target: id } : {}),
       },
       principalOf(req),
     );

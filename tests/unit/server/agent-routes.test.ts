@@ -412,6 +412,21 @@ describe("POST /api/workspaces/<ws>/agents (start)", () => {
     });
   });
 
+  it("issue 2209: an agent action's audit row names its verb as code and its agent as target", async () => {
+    const a = await api();
+    await start(a, "north", { persona: "planner" });
+    const { status } = await a.call(
+      "POST",
+      "/api/workspaces/north/agents/planner/stop",
+    );
+    expect(status).toBe(200);
+    expect(recentActions().at(-1)).toMatchObject({
+      verb: "agents",
+      code: "stop",
+      target: "planner",
+    });
+  });
+
   it("an x-den-actor header alone is no agent (SEC-1c): ignored, kept as an unverified claim", async () => {
     const a = await api();
     await start(a, "north", { persona: "planner" });

@@ -1509,7 +1509,7 @@ import {
   callerMiss,
   peerSettled,
   personCallerRefusal,
-  refusalDetail,
+  refusalAction,
   tokenCaller,
   watchPeer,
 } from "../../sign-in/token-binding.js";
@@ -2358,23 +2358,17 @@ const GUARD: GuardContext = {
         const from = tokenCaller(req, root);
         if (from !== "ok") {
           const why = from === "unknown" ? callerMiss(req) : null;
-          const gone = why === "gone";
           recordAction(
             null,
-            {
-              verb: "agent-token",
-              detail: refusalDetail({
-                actor: rec.actor,
-                from,
-                caller: callerPid(req),
-                root,
-                method: req.method ?? "GET",
-                path: new URL(req.url ?? "/", "http://x").pathname,
-                why,
-              }),
-              ...(gone ? {} : { outcome: "refused" as const }),
-              reason: gone ? "token_caller_gone" : `token_${from}`,
-            },
+            refusalAction({
+              actor: rec.actor,
+              from,
+              caller: callerPid(req),
+              root,
+              method: req.method ?? "GET",
+              path: new URL(req.url ?? "/", "http://x").pathname,
+              why,
+            }),
             rec.actor,
           );
           return "elsewhere";

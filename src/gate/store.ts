@@ -46,6 +46,7 @@ import {
   type BoxState,
   type GateBox,
 } from "./boxes.js";
+import { boxStateOf } from "./box-state.js";
 import {
   checkRunnerEntry,
   entryKey,
@@ -2358,11 +2359,7 @@ export class GateStore {
           const st = readBoxStates(this.dir);
           const at = new Date(this.now()).toISOString();
           for (const { n, r } of found)
-            st[n] = {
-              state: r.state,
-              ...(r.reason ? { reason: r.reason.slice(0, 200) } : {}),
-              at,
-            };
+            st[n] = boxStateOf(r, at);
           writeBoxStates(this.dir, st);
           this.settle();
           return found.some((f) => f.r.state !== "open");

@@ -135,6 +135,43 @@ describe("issue 609: an unplaced caller's reason", () => {
   });
 });
 
+describe("issue 2209: the refusal's audit row carries its reason as a code", () => {
+  const base = {
+    actor: "agent:planner",
+    caller: null,
+    root: ROOT,
+    method: "POST",
+    path: "/x",
+  };
+
+  it("a caller Den couldn't place: reason token_unknown, code the miss", () => {
+    for (const why of [
+      "timeout",
+      "failed",
+      "none",
+      "several",
+      "waiting",
+    ] as const)
+      expect(tb.refusalAction({ ...base, from: "unknown", why })).toMatchObject(
+        {
+          verb: "agent-token",
+          outcome: "refused",
+          reason: "token_unknown",
+          code: why,
+        },
+      );
+  });
+
+  it("gone: not refused, reason token_caller_gone, code gone; elsewhere has no code", () => {
+    const g = tb.refusalAction({ ...base, from: "unknown", why: "gone" });
+    expect(g).toMatchObject({ reason: "token_caller_gone", code: "gone" });
+    expect(g.outcome).toBeUndefined();
+    const e = tb.refusalAction({ ...base, from: "elsewhere", why: null });
+    expect(e).toMatchObject({ reason: "token_elsewhere", outcome: "refused" });
+    expect(e.code).toBeUndefined();
+  });
+});
+
 describe("issue 609: the lookup says why it found no caller (macOS, fake lsof)", () => {
   const PORT = 52922;
   const TO = 7777;

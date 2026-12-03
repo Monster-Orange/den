@@ -78,8 +78,8 @@ export async function run(ctx, s) {
   const row = hostRow(ctx);
   out.detail = String(row?.detail ?? "").slice(0, 400);
   out.ts = row?.ts ?? null;
-  out.kept = /^host kept: code unchanged/.test(out.detail);
-  out.restarted = /^terminal host restarted/.test(out.detail);
+  out.kept = row?.code === "kept";
+  out.restarted = row?.code === "restarted";
   if (!out.restarted) return out;
   const a = row?.agents ?? {};
   out.lists = {
@@ -87,9 +87,8 @@ export async function run(ctx, s) {
     failed: Array.isArray(a.failed) ? a.failed : [],
     cut: Array.isArray(a.cut) ? a.cut : [],
   };
-  const m =
-    /resumed (\d+), failed (\d+), cut mid-turn (\d+)/.exec(out.detail) ?? [];
-  out.counts = { resumed: +m[1], failed: +m[2], cut: +m[3] };
+  const n = row?.counts ?? {};
+  out.counts = { resumed: n.resumed, failed: n.failed, cut: n.cut };
   const at = Date.parse(out.ts ?? "");
   out.records = {};
   for (const id of out.lists.resumed) {

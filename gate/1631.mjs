@@ -1,4 +1,4 @@
-import { doctorChecks } from "./lib/read-json.mjs";
+import { doctorChecks, readJson } from "./lib/read-json.mjs";
 export const issue = 1631;
 export const clauses = [
   "a fresh Claude Code agent starts with Den's pinned pstack folder, and that folder holds pstack's skills",
@@ -73,7 +73,7 @@ export async function run(ctx, state) {
     r.doctor = { error: String(e?.message ?? e).slice(0, 200) };
   }
   r.set = await ctx.cli(["config", `${KEY}=off`]);
-  r.summary = await ctx.cli(["config", "skill_packs"]);
+  r.summary = await ctx.cli(["config", "skill_packs", "--json"]);
   const before = cut(
     ctx.readBed(`state:agent-files/${ID}/settings.json`),
     4000,
@@ -198,12 +198,20 @@ export function expect(cells) {
     detail: cut(JSON.stringify(doc), 300),
   });
   const sum = `${main.summary?.out ?? ""}`;
+  let facts = {};
+  try {
+    facts = readJson(main.summary, "config skill_packs") ?? {};
+  } catch {
+    facts = {};
+  }
+  const pack = (facts.packs ?? []).find((p) => p?.name === "pstack");
   rows.push({
     clause: clauses[3],
     ok:
       main.summary?.code === 0 &&
-      /pstack: MIT, pinned at [0-9a-f]{7}/.test(sum) &&
-      sum.includes(`${ID}: set by the agent`),
+      pack?.license === "MIT" &&
+      /^[0-9a-f]{7,}$/.test(pack?.commit ?? "") &&
+      (facts.off ?? []).some((a) => a?.id === ID && a?.why === "agent"),
     detail: cut(sum.replace(/\n/g, " | "), 300),
   });
   const bad = pages.filter(
