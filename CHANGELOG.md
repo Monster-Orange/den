@@ -42,7 +42,7 @@ config and manifest changes a distribution must make to move to it under
 - Hub projects: offering to create a Hub project beside the picker, with Hub's Allow in place, was not checked on the release test machine, because its test Hub could not start.
 - Hub comments: a comment for an agent that asked its person a question reaching that agent, once, was not checked on the release test machine, because its test Hub could not start.
 - Agents by group: the group view and Message group were not checked on the release test machine, because its test Hub could not start.
-- With Settings open, a waiting approval opens behind it; press Esc to see it.
+- With Settings open, a waiting approval opens behind it; press Esc to see it. Its 3 browser tests are skipped in this release until the fix (issue 2213).
 
 ## [0.4.97] - 2026-12-01
 
