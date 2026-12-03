@@ -54,8 +54,8 @@ function pair() {
   };
   const f = new WatchFollowUps({
     get: fget,
-    mayCall: () => w.mayCall(),
-    noteAnswer: (r) => w.noteAnswer(r),
+    mayCall: () => !w.paused(),
+    noteAnswer: (r) => w.noteRate(r),
     relay: async (dv) => {
       sent.push(dv);
       return true;

@@ -374,15 +374,6 @@ export class GithubWatcher {
   }
 
 
-  mayCall(): boolean {
-    const now = this.now();
-    return !this.paused(now) && !this.budgetLow(now, this.d.settings());
-  }
-
-  noteAnswer(r: GhResponse): void {
-    this.noteRate(r, this.now());
-  }
-
   async tick(): Promise<void> {
     const now = this.now();
     this.prune(now);
@@ -955,7 +946,7 @@ export class GithubWatcher {
   }
 
 
-  private noteRate(r: GhResponse, now: number): boolean {
+  noteRate(r: GhResponse, now = this.now()): boolean {
     const h = r.headers ?? {};
     const rem = Number(h["x-ratelimit-remaining"]);
     const lim = Number(h["x-ratelimit-limit"]);
@@ -1082,7 +1073,7 @@ export class GithubWatcher {
     if (!this.pause || this.pause.until < until) this.pause = { until, why };
   }
 
-  private paused(now: number): { until: number; why: PauseWhy } | null {
+  paused(now = this.now()): { until: number; why: PauseWhy } | null {
     return this.pause && this.pause.until > now ? this.pause : null;
   }
 

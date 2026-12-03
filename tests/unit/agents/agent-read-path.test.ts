@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { agentReadPath } from "../../../src/agents/deps-cli.js";
+import { agentReadPath } from "../../../src/agents/agent-read-path.js";
 import { registerInstall } from "../../../src/shared/install-registry.js";
 
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "drp-")));

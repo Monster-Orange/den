@@ -7,7 +7,7 @@ import { GithubWatcher } from "./watch/watcher.js";
 import { WatchFollowUps } from "./watch/follow-up.js";
 import type { Delivery } from "../hub-link/hub-delivery.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
-import { agentReadPath } from "../agents/deps-cli.js";
+import { agentReadPath } from "../agents/agent-read-path.js";
 import { runGh } from "../reports/report-routes.js";
 
 const PUMP_MS = 5000;
@@ -47,8 +47,8 @@ export function watchFollowUps(): WatchFollowUps {
       retellMinutes: () => settingsNow().retellMinutes,
       retellTries: () => settingsNow().retellTries,
       intervalSeconds: () => settingsNow().intervalSeconds,
-      mayCall: () => githubWatcher().mayCall(),
-      noteAnswer: (r) => githubWatcher().noteAnswer(r),
+      mayCall: () => !githubWatcher().paused(),
+      noteAnswer: (r) => githubWatcher().noteRate(r),
       readPath: (agent, file) =>
         agentReadPath(
           {

@@ -60,9 +60,6 @@ import {
   sandboxSetting,
   makeSessionTmp,
   defaultSessionTmpBase,
-  agentSandboxPolicy,
-  realPath,
-  sandboxReadsFile,
 } from "../shared/agents/sandbox.js";
 import type { RuntimeCopy } from "../shared/agents/runtime-search.js";
 import { type AgentMcp, getRuntime } from "../shared/agents/runtimes.js";
@@ -497,7 +494,7 @@ function defaultMcpServer(cli: string): {
   return { command: [e.command, ...e.args], env: s.env };
 }
 
-function signingKeyRefusedDirs(
+export function signingKeyRefusedDirs(
   stateDir: string,
   distRoot: string,
   env: NodeJS.ProcessEnv,
@@ -513,30 +510,6 @@ function signingKeyRefusedDirs(
     /* empty */
   }
   return [...new Set(out)];
-}
-
-export function agentReadPath(
-  o: {
-    stateDir: string;
-    distRoot: string;
-    env: NodeJS.ProcessEnv;
-    agentId: string;
-  },
-  file: string,
-): string | null {
-  try {
-    const i = agentSandboxInput(o);
-    const policy = agentSandboxPolicy({
-      ...i,
-      deniedDirs: [
-        ...(i.deniedDirs ?? []),
-        ...signingKeyRefusedDirs(o.stateDir, o.distRoot, o.env),
-      ],
-    });
-    return sandboxReadsFile(file, policy) ? realPath(file) : null;
-  } catch {
-    return null;
-  }
 }
 
 export function agentsMayReadTrail(
