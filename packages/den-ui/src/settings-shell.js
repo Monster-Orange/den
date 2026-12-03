@@ -1060,7 +1060,7 @@ function wireShell(o) {
       for (const step of c.steps ?? [c]) if (!(await askConfirm({ danger: !!c.danger, ...step, message: step.message ?? step.body }))) return;
       delete t.dataset.dnConfirm;
       try {
-        if (t.form) t.form.requestSubmit(t);
+        if (t.form && t.type === "submit") t.form.requestSubmit(t);
         else t.click();
       } finally {
         t.dataset.dnConfirm = JSON.stringify(c);
