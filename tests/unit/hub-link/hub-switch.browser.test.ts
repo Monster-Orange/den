@@ -182,7 +182,7 @@ const bellKeys = (): string[] => {
 const switchFile = () => path.join(s!.stateDir, "hub", "switch.json");
 
 describe("issue 1632: switching Hubs in the browser", () => {
-  it.skip("connected to one Hub, a pending switch shows; a failed sign-in keeps the old Hub and says why; a good one switches (skipped until issue 2222: a failed Hub sign-in's reason can go to the new tab instead of Settings)", async () => {
+  it("connected to one Hub, a pending switch shows; a failed sign-in keeps the old Hub and says why; a good one switches", async () => {
     if (!browser) return;
     const p = await settings();
     await p.fill(
