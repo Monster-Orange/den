@@ -105,6 +105,7 @@ export interface MountedDialog {
   dialog: HTMLDialogElement;
   show(opener?: Element | null): MountedDialog;
   close(value?: string): void;
+  destroy(): void;
   /** The value it closes with; renewed on each show(). */
   closed: Promise<string>;
 }

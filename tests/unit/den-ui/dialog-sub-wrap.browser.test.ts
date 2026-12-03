@@ -52,14 +52,15 @@ async function measure(browser: Browser, width: number) {
   await p.waitForFunction(() => (window as { ready?: boolean }).ready === true, null, { timeout: 10_000 });
   const m = await p.evaluate(() => {
     const r = (s: string) => (document.querySelector(s) as HTMLElement).getBoundingClientRect();
-    const h = document.querySelector(".dk-hd h2") as HTMLElement;
+    const h = document.getElementById("dk-dlg-h") as HTMLElement;
+    const hd = h.parentElement!.getBoundingClientRect();
     return {
-      titleLines: r(".dk-hd h2").height < parseFloat(getComputedStyle(h).fontSize) * 1.9 ? 1 : 2,
-      subBelowTitle: r(".dk-sub").top >= r(".dk-hd h2").bottom - 1,
-      subFullWidth: r(".dk-sub").width >= r(".dk-hd").width * 0.8,
-      closeTopRight: r(".dk-x").top < r(".dk-sub").top && r(".dk-x").right >= r(".dk-hd").right - 32,
-      shown: r(".dk-hd").width > 0,
-      subBeside: Math.abs(r(".dk-sub").top - r(".dk-hd h2").top) < 4,
+      titleLines: r("#dk-dlg-h").height < parseFloat(getComputedStyle(h).fontSize) * 1.9 ? 1 : 2,
+      subBelowTitle: r("#dk-dlg-sub").top >= r("#dk-dlg-h").bottom - 1,
+      subFullWidth: r("#dk-dlg-sub").width >= hd.width * 0.8,
+      closeTopRight: r('[data-dk="close"]').top < r("#dk-dlg-sub").top && r('[data-dk="close"]').right >= hd.right - 32,
+      shown: hd.width > 0,
+      subBeside: Math.abs(r("#dk-dlg-sub").top - r("#dk-dlg-h").top) < 4,
     };
   });
   await ctx.close();

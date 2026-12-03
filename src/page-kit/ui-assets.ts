@@ -258,6 +258,7 @@ export function kitShellScript(
         `const { ${names.join(", ")} } = (function () {\n` +
         stripBlockComments(fs.readFileSync(file, "utf-8"))
           .replace(/^import\s+[^;]+;\s*$/gm, "")
+          .replace(/\bimport\("\.\/([\w-]+\.js)"\)/g, 'import("/kit/$1")')
           .replace(/^export\s+(?=(async\s+)?function|const|let|class)/gm, "") +
         `\nreturn { ${names.join(", ")} };\n})();`,
     );
@@ -355,7 +356,7 @@ export function serveUiAsset(
       "Content-Type": "text/javascript; charset=utf-8",
       "Cache-Control": "no-store",
     });
-    res.end(js);
+    res.end(stampServed("den-ui-shell.js", js));
     return true;
   }
   if (pathname.startsWith("/kit/")) {
