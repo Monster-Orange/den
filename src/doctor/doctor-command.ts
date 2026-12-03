@@ -217,6 +217,8 @@ export interface DoctorRow {
   warnings: string[];
   notes?: string[];
   idle?: true;
+  code?: string;
+  edgeImage?: import("../edge/render.js").EdgeImageKind;
 }
 
 export interface DoctorRowsOpts {
@@ -268,6 +270,7 @@ const SELECTORS: Record<string, Selector> = {
         reason: "no edge: block",
         problem: false,
         warnings: [],
+        code: "no_edge",
       };
     try {
       const cfg = readEdgeConfig();
@@ -289,6 +292,7 @@ const SELECTORS: Record<string, Selector> = {
           image.status === "ok" ? image.detail : null,
           edgeAccessHealthy(cfg),
         ].filter((n): n is string => !!n),
+        edgeImage: image.image,
       };
     } catch (err) {
       return {
@@ -528,6 +532,16 @@ export function strategyCheck(r: DoctorRow): OnboardCheck {
         : "ok",
     detail: `${sel} ${r.available ? "available" : r.idle ? "not in use yet, unavailable" : "unavailable"}${why}${r.warnings.length ? ` (${r.warnings.join("; ")})` : ""}`,
     ...(r.notes?.length ? { notes: [...r.notes] } : {}),
+    code:
+      r.code ??
+      (!r.selected
+        ? "config_error"
+        : r.available
+          ? "available"
+          : r.idle
+            ? "idle"
+            : "unavailable"),
+    ...(r.edgeImage ? { edgeImage: r.edgeImage } : {}),
   };
 }
 
@@ -690,6 +704,7 @@ export function whereCheck(r: WhereRow): OnboardCheck {
     id: `where:${r.what.replace(" ", "-")}`,
     status: r.status === "info" ? "ok" : r.status,
     detail: `${r.session}${r.detail ? `: ${r.detail}` : ""}`,
+    ...(r.code ? { code: r.code } : {}),
   };
 }
 
@@ -1009,12 +1024,18 @@ export function projectMcpLines(
         id: `mcp:server:${ws}:${sv.name}`,
         status: unset ? "warn" : "ok",
         detail,
+        code: unset ? "bearer_unset" : "ok",
       });
     }
     problems.forEach((pr, i) => {
       const detail = `${ws}: ${pr}`;
       lines.push(`  mcp server  ⚠  ${detail}`);
-      checks.push({ id: `mcp:server:${ws}:bad:${i}`, status: "warn", detail });
+      checks.push({
+        id: `mcp:server:${ws}:bad:${i}`,
+        status: "warn",
+        detail,
+        code: "bad_entry",
+      });
     });
   }
   return { lines, checks };
@@ -1199,6 +1220,7 @@ export function addressLines(
         id: "address",
         status: "fail",
         detail,
+        code: alias ? "loopback_alias" : "loopback",
         ...(url ? { url } : {}),
         settings: ADDRESS_SETTINGS_LINK,
         ...(alias
@@ -1218,6 +1240,7 @@ export function addressLines(
         id: "address",
         status: "fail",
         detail,
+        code: "not_set",
         settings: ADDRESS_SETTINGS_LINK,
         ask: `What address do people open this ${title} at (for example https://${cli}.local.example.com)? Then run \`${cli} web url <address>\`.`,
       },
@@ -1236,6 +1259,7 @@ export function addressLines(
           id: "address",
           status: "warn",
           detail,
+          code: "edge_unchecked",
           ...(said.address ? { url: said.address } : {}),
         },
       };
@@ -1254,7 +1278,12 @@ export function addressLines(
       `  address  ${w.confirmed ? "✓" : "⚠"}  ${detail}`,
     ],
     problem: false,
-    check: { id: "address", status: w.confirmed ? "ok" : "warn", detail },
+    check: {
+      id: "address",
+      status: w.confirmed ? "ok" : "warn",
+      detail,
+      code: w.confirmed ? "confirmed" : "unconfirmed",
+    },
   };
 }
 
@@ -1284,6 +1313,7 @@ export async function addressCheckLines(
       id: "address_reaches",
       status: d.status,
       detail: d.lines.join(" "),
+      code: d.code,
       ...(st.address ? { url: st.address } : {}),
     },
     works: w.url.startsWith("https:") && st.wantedAnswer === "den",
@@ -1339,7 +1369,7 @@ export function sessionHostLines(
     const detail = `no address yet: the Address row says what to set. Until one is set, the sign-in lives on localhost here`;
     return {
       lines: ["", `${title} doctor: Sign-in`, "", `  sign-in  ℹ  ${detail}`],
-      check: { id: "signin_host", status: "ok", detail },
+      check: { id: "signin_host", status: "ok", detail, code: "no_address" },
     };
   }
   const named = w.url.startsWith("https:") && works ? w.url : null;
@@ -1361,6 +1391,11 @@ export function sessionHostLines(
       id: "signin_host",
       status: named ? "ok" : "warn",
       detail,
+      code: named
+        ? "https_proven"
+        : w.url.startsWith("https:")
+          ? "https_not_answering"
+          : "not_https",
       ...(named ? {} : { settings: ADDRESS_SETTINGS_LINK }),
     },
   };
@@ -1429,11 +1464,21 @@ export function pushContactLines(
   subscriptions?: number,
 ): { lines: string[]; check: OnboardCheck } {
   const c = pushContact(w?.url);
+  const facts = {
+    contact: c.accepted ? ("https" as const) : ("mailto" as const),
+    subject: c.subject,
+  };
   if (!c.accepted && subscriptions === 0) {
     const detail = `no phone has push alerts on yet. When one does, it needs an https address: Settings › Den's address (${ADDRESS_SETTINGS_LINK})`;
     return {
       lines: ["", `${title} doctor: Push alerts`, "", `  push  ℹ  ${detail}`],
-      check: { id: "push_contact", status: "ok", detail },
+      check: {
+        id: "push_contact",
+        status: "ok",
+        detail,
+        code: "no_subscriptions",
+        ...facts,
+      },
     };
   }
   const detail = c.accepted
@@ -1450,6 +1495,8 @@ export function pushContactLines(
       id: "push_contact",
       status: c.accepted ? "ok" : "warn",
       detail,
+      code: c.accepted ? "https_contact" : "mailto_fallback",
+      ...facts,
       ...(c.accepted ? {} : { settings: ADDRESS_SETTINGS_LINK }),
     },
   };
@@ -2086,7 +2133,19 @@ export function oldPinsLines(
     .join("; ");
   return {
     lines,
-    check: { id: "pins", status: skipped.length ? "warn" : "ok", detail },
+    check: {
+      id: "pins",
+      status: skipped.length ? "warn" : "ok",
+      detail,
+      code:
+        kept.length && skipped.length
+          ? "kept_and_skipped"
+          : kept.length
+            ? "kept"
+            : "skipped",
+      kept: [...kept],
+      skipped: [...skipped],
+    },
   };
 }
 

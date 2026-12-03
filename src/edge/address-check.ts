@@ -316,7 +316,11 @@ export function upNoticeLines(
 export function doctorAddressLines(
   s: AddressState,
   w: NoticeWords,
-): { status: "ok" | "warn"; lines: string[] } {
+): {
+  status: "ok" | "warn";
+  lines: string[];
+  code: "not_running" | "is_this_den" | "not_reachable" | "port_held";
+} {
   const v = {
     title: w.title,
     cli: w.cli,
@@ -332,11 +336,13 @@ export function doctorAddressLines(
   if (!s.directOk && s.wantedAnswer !== "den")
     return {
       status: "warn",
+      code: "not_running",
       lines: [addressWord(w.lang, "doctor.unchecked", v)],
     };
   if (s.wantedAnswer === "den" || !s.wanted)
     return {
       status: "ok",
+      code: "is_this_den",
       lines: [
         addressWord(w.lang, "doctor.ok", {
           ...v,
@@ -360,7 +366,11 @@ export function doctorAddressLines(
     lines.push(addressWord(w.lang, "doctor.options", v));
     lines.push(addressWord(w.lang, "doctor.route", v));
   }
-  return { status: "warn", lines };
+  return {
+    status: "warn",
+    lines,
+    code: s.wantedAnswer === "other" ? "port_held" : "not_reachable",
+  };
 }
 
 const NOTICE_FILE = "address-notice.json";

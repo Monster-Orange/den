@@ -110,12 +110,14 @@ export async function ptyLines(
   const m = d.machine();
   const parts: string[] = [];
   let fail = false;
+  let over = false;
+  let near = false;
   if (open === null)
     parts.push(
       "the terminal host's PTYs: not known (none runs, or it can't count them)",
     );
   else {
-    const over = open > s.warnAbove;
+    over = open > s.warnAbove;
     fail ||= over;
     parts.push(
       `the terminal host holds ${plural(open, "PTY")}` +
@@ -125,7 +127,7 @@ export async function ptyLines(
     );
   }
   if (m) {
-    const near = m.inUse >= (m.max * s.machineWarnPercent) / 100;
+    near = m.inUse >= (m.max * s.machineWarnPercent) / 100;
     fail ||= near;
     parts.push(
       `the machine uses ${m.inUse} of ${m.max}` +
@@ -142,6 +144,24 @@ export async function ptyLines(
       id: "terminal_host_ptys",
       status: fail ? "fail" : mark === "⚠" ? "warn" : "ok",
       detail,
+      code:
+        over && near
+          ? "host_over_and_machine_near"
+          : over
+            ? "host_over_limit"
+            : near
+              ? "machine_near_limit"
+              : open === null
+                ? m
+                  ? "host_unknown"
+                  : "unknown"
+                : "ok",
+      ptys: {
+        host: open,
+        warnAbove: s.warnAbove,
+        machineUsed: m?.inUse ?? null,
+        machineMax: m?.max ?? null,
+      },
     },
     problem: fail,
   };
@@ -203,13 +223,15 @@ export async function hostModuleLines(
     h = null;
   }
   let detail: string;
+  let code: string;
   let status: "ok" | "warn" | "fail" = "ok";
   let refresh: OnboardCheck["refresh"];
   let held: OnboardCheck["held"];
-  if (!h)
+  if (!h) {
+    code = "no_host";
     detail =
       "no terminal host runs (it starts with the first agent or terminal)";
-  else {
+  } else {
     const need = hostCheck(h, d.installed());
     if (need) {
       const head = `restart needed: ${need.restart === "code" ? "host code changed" : "terminal module changed"} (${need.why}): new agents and terminals may fail to start`;
@@ -221,6 +243,7 @@ export async function hostModuleLines(
       }
       if (r?.state === "waiting") {
         status = "warn";
+        code = "restart_when_idle";
         let zone: string | undefined;
         try {
           zone = d.zone?.();
@@ -241,6 +264,7 @@ export async function hostModuleLines(
         };
       } else {
         status = "fail";
+        code = r?.state === "failed" ? "restart_failed" : "restart_needed";
         held = { action: HOST_RESTART_ACTION, title: HOST_RESTART_TITLE };
         const failed =
           r?.state === "failed"
@@ -256,10 +280,12 @@ export async function hostModuleLines(
           };
         detail = `${head}${failed}; fix: ask for "${HOST_RESTART_TITLE}" (the held write ${HOST_RESTART_ACTION}, one Allow): it waits for agents mid-turn, restarts the host and resumes them`;
       }
-    } else
+    } else {
+      code = "current";
       detail = h.pty
         ? `current: the terminal host runs the installed code and terminal module (${h.pty.path})`
         : "current: the terminal host runs the installed code (no terminal module loaded yet)";
+    }
   }
   const fail = status === "fail";
   const mark = status === "ok" ? "✓" : status === "warn" ? "⚠" : "✗";
@@ -269,6 +295,7 @@ export async function hostModuleLines(
       id: "terminal_host_module",
       status,
       detail,
+      code,
       ...(held
         ? {
             fix: `${HOST_RESTART_ACTION}: ${HOST_RESTART_TITLE} (a held write, one Allow)`,

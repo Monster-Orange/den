@@ -16,6 +16,7 @@ import { approvalsState } from "../mcp/tools.js";
 import type { WebProbe } from "../ui/cli/mcp-connect.js";
 import { denWebBase } from "../edge/web-dial.js";
 import { readWebUrl } from "../edge/web-url.js";
+import type { EdgeImageKind } from "../edge/render.js";
 
 export type CheckStatus = "ok" | "warn" | "fail";
 
@@ -45,6 +46,19 @@ export interface OnboardCheck {
     why?: string;
   };
   held?: { action: string; title: string };
+  code?: string;
+  contact?: "https" | "mailto";
+  subject?: string;
+  edgeImage?: EdgeImageKind;
+  ptys?: {
+    host: number | null;
+    warnAbove: number | null;
+    machineUsed: number | null;
+    machineMax: number | null;
+  };
+  heldBy?: { agent: string; reason: string | null; count: number }[];
+  kept?: string[];
+  skipped?: string[];
 }
 
 export const SIGNIN_HOST_RISK =
