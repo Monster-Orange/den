@@ -64,7 +64,7 @@ export async function run(ctx) {
   const row = doctorChecks(d).find((x) => x?.id === "address") ?? null;
 
   const look = async () => {
-    await ctx.goto(ctx.page, "/settings?q=web.url");
+    await ctx.goto(ctx.page, "/?settings=server.address");
     return ctx.page
       .evaluate(async () => {
         const r = await fetch("/api/web-url", { credentials: "same-origin" });
@@ -111,8 +111,10 @@ export async function run(ctx) {
         .close()
         .catch(() => {});
     }
-    await ctx.goto(ctx.page, "/settings?q=web.url");
-    const btn = ctx.page.locator(`[data-addr-adopt="${here.offer}"]`);
+    await ctx.goto(ctx.page, "/?settings=server.address");
+    const btn = ctx.page.locator(
+      `dialog[open] [data-dn-action=${JSON.stringify(`server.address|adopt|${here.offer}`)}]`,
+    );
     offer.shown = await btn
       .waitFor({ timeout: 15000 })
       .then(() => true)
