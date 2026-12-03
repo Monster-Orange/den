@@ -19,6 +19,7 @@ config and manifest changes a distribution must make to move to it under
 
 - The Coach is on by default (issue 801). It is read-only: it reads how this Den's agents spend tokens and time, on this machine, and changes nothing. Its judge stays off and person-only. A new Settings › Agents › Coach row turns it on or off; it saves `agents.coach.enabled` in `config/local/user.yml`, which wins over the Den's own setting. Running the Coach stays person-only. The Coach tab's Open Settings button, the Coach's off message and `den coach run` now point to that row.
 - Every agent's instructions now say how to run and QA a stack with Den's own tools (issue 2171): `stacks` and `services` to see it, `service_try` to start it, `edge_status` for its routes, and `logs_search` and `logs_tail` for its logs. QA URLs are always `https://<route>.<stack>.<edge domain>`, never a loopback address or a raw port. Agents never run docker, compose or traefik by hand, and they report a missing or broken Den tool instead of working around it.
+- Settings and Account show Close and Report in Den's language, not the UI kit's English. A button that asks first, such as the sign-in token's Clear, now runs its action after you press OK.
 
 ### Security
 

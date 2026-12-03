@@ -1,11 +1,11 @@
-import { askConfirm, dialogHtml, mountDialog } from "./dialog.js";
+import { askConfirm, dialogHtml, dialogWord, mountDialog } from "./dialog.js";
 import { esc, kitT } from "./strings.js";
 import { buttonHtml } from "./button.js";
 
 const WORD_KEYS = ["search", "list", "back", "none", "discard", "discardYes", "discardNo"];
 
 function wordsOf(lang, given) {
-  const w = { close: kitT(lang, "kit.verb.close") };
+  const w = { close: dialogWord("close") };
   for (const k of WORD_KEYS) w[k] = kitT(lang, `kit.dn.${k}`);
   for (const [k, v] of Object.entries(given || {})) if (v != null) w[k] = v;
   return w;
