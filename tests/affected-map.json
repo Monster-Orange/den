@@ -2103,6 +2103,7 @@
         "src/settings/ui/settings-ui-project-actions.js",
         "src/settings/ui/settings-ui-projects.js",
         "src/settings/ui/settings-ui-runtimes.js",
+        "src/settings/ui/sign-out-confirm.js",
         "src/settings/ui/watch-picks.js",
         "src/settings/ui/write-kinds.js",
         "src/shared/health/rollup-rule.js",
