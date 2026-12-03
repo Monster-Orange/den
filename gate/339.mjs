@@ -54,30 +54,26 @@ function readLists(ctx) {
       const runtime = list
         .getAttribute("data-entry")
         .slice(`${key}.acct.`.length);
-      const add = pane.querySelector(
-        `[data-dn-action="${CSS.escape(`${key}|add|${runtime}`)}"]`,
-      );
+      const addAct = `${key}|add|${runtime}`;
+      const add = pane.querySelector(`[data-dn-action="${addAct}"]`);
       const accounts = [...(list?.querySelectorAll("li") ?? [])].map((li) => {
         const head = li.querySelector("[title]");
         const name = head?.getAttribute("title") ?? "";
         const up = li.querySelector(
           `[data-dn-action^="${key}|up|${runtime}|"]`,
         );
-        const id = up?.getAttribute("data-dn-action").split("|")[3] ?? "";
-        const form = pane.querySelector(
-          `form[data-den-act="${CSS.escape(`${key}|acct|${runtime}|${id}`)}"]`,
-        );
+        const upAct = up?.getAttribute("data-dn-action") ?? "";
+        const id = upAct.slice(`${key}|up|${runtime}|`.length);
+        const formAct = `${key}|acct|${runtime}|${id}`;
+        const form = pane.querySelector(`form[data-den-act="${formAct}"]`);
         const token = form?.querySelector('input[name="token"]');
+        const downAct = `${key}|down|${runtime}|${id}`;
         return {
           status: (head?.textContent ?? "").replace(name, "").trim() || null,
           token: token?.type ?? null,
           tokenEmpty: !token?.value,
           save: !!form?.querySelector('button[type="submit"]'),
-          reorder:
-            !!up &&
-            !!li.querySelector(
-              `[data-dn-action="${CSS.escape(`${key}|down|${runtime}|${id}`)}"]`,
-            ),
+          reorder: !!up && !!li.querySelector(`[data-dn-action="${downAct}"]`),
         };
       });
       const shown = [list, add?.closest("[data-entry]")]
@@ -109,7 +105,7 @@ async function flip(ctx, on) {
 export async function run(ctx, s) {
   const before = await keepNow(ctx);
   const out = { ...s, before, offShown: null, seen: { vendors: [], text: "" } };
-  if (before.service) return { ...out, service: before.service };
+  if (before.service && !before.on) return { ...out, service: before.service };
   await ctx.goto(ctx.page, `/?settings=${KEY}`);
   await ctx.page.waitForSelector(SWITCH, { timeout: 20000 });
   if (!before.on) out.offShown = await ctx.page.locator(LISTS).count();
