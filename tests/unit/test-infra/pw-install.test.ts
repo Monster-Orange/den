@@ -263,6 +263,7 @@ exit \${FAKE_DPKG_EXIT:-0}
     ).toContain("cached_1.0_amd64.deb");
     expect(fs.readdirSync(cache).sort()).toEqual([
       "cached_1.0_amd64.deb",
+      "den-apt-complete",
       "fetched_1.0_amd64.deb",
     ]);
   });
