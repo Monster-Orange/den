@@ -211,6 +211,22 @@ for (const engine of ["chromium", "webkit"])
       await p.context().close();
     }, 120_000);
 
+    it("the contract checks only the panes it is given, and names one that is not in the side list", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 1280);
+      const r = await settingsContract(p, {
+        widths: [1280],
+        panes: ["about", "gone"],
+        open: async (pg: Page) => {
+          await pg.goto(`${ORIGIN}/home?settings=prefs`);
+          await pg.locator('dialog[open] [data-entry="cm"] form').waitFor();
+        },
+      });
+      expect(r.visited).toEqual(["about"]);
+      expect(r.problems.filter((x: string) => x.includes('"gone"'))).toHaveLength(1);
+      await p.context().close();
+    }, 120_000);
+
     it("the contract fails a field held narrower than its row", async () => {
       if (skip()) return;
       const { p } = await openPage(browsers[engine]!, 200, 1280);

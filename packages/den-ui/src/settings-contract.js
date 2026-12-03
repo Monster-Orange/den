@@ -111,8 +111,10 @@ export async function settingsContract(page, o) {
     await page.setViewportSize({ width, height: narrow ? 844 : 860 });
     await o.open(page);
     await page.waitForSelector(SHELL, { timeout: 10000 });
-    const panes = await page.$$eval(ROWS, (as) => [...new Set(as.map((a) => a.dataset.pane))]);
-    if (!panes.length) problems.add(`at ${width}px: no sections in the side list`);
+    const listed = await page.$$eval(ROWS, (as) => [...new Set(as.map((a) => a.dataset.pane))]);
+    if (!listed.length) problems.add(`at ${width}px: no sections in the side list`);
+    for (const want of o.panes ?? []) if (!listed.includes(want)) problems.add(`at ${width}px: pane "${want}" is not in the side list`);
+    const panes = o.panes ? listed.filter((p) => o.panes.includes(p)) : listed;
     for (const pane of panes) {
       if (narrow) {
         const back = page.locator(`${SHELL} .dn-pane:not([hidden]) .dn-back`);
