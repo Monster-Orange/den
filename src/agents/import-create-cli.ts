@@ -503,7 +503,7 @@ export function defaultAgentFolder(
     prev?.workspace === ws &&
     isDir(prev.cwd) &&
     !(repos.size && path.resolve(prev.cwd) === top) &&
-    recordedInProject(d, ws, prev.cwd)
+    inProject(d, ws, prev.cwd)
   )
     return prev.cwd;
   const linked = prev?.repo ? repos.get(prev.repo) : undefined;
@@ -688,13 +688,9 @@ export async function createAgent(
   };
 }
 
-export function recordedInProject(
-  d: AgentsResolved,
-  ws: string,
-  dir: string,
-): boolean {
+export function inProject(d: AgentsResolved, ws: string, dir: string): boolean {
   try {
-    startFolder(d, ws, dir, dir);
+    startFolder(d, ws, dir);
     return true;
   } catch {
     return false;

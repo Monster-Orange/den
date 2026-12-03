@@ -9,16 +9,15 @@ import type { AgentsDeps, AgentsResolved, Started } from "./agent-ops.js";
 import { HostError } from "../sessions/client.js";
 import { agentSessionName } from "../shared/agents/session-name.js";
 import {
+  conversationFolders,
+  listWorkspaceServices,
   readWorkspacesFile,
   resolveWorkspaceDir,
 } from "../projects/environment-manager/workspaces.js";
-import {
-  agentProjectFolders,
-  agentServiceFolders,
-} from "../projects/environment-manager/local-checkout.js";
 import { getReposRoot } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
+import { readCatalog } from "../projects/environment-manager/catalog.js";
 
 export interface AgentRouteDeps {
   agents?: AgentsDeps;
@@ -76,16 +75,19 @@ export function webDeps(over: AgentsDeps = {}): AgentsResolved {
     ...(over.workspaceDir
       ? {}
       : {
-          workspaceFolders: (ws: string, cwd?: string) => {
+          workspaceFolders: (ws: string) => {
             const cfg = readWorkspacesFile().workspaces[ws];
             if (!cfg) throw new AgentError(`project "${ws}" does not exist`);
-            return agentProjectFolders(ws, cfg, getReposRoot(), cwd);
+            return conversationFolders(ws, cfg, getReposRoot());
           },
         }),
     workspaceServices: (ws) => {
       const cfg = readWorkspacesFile().workspaces[ws];
       if (!cfg) return [];
-      return agentServiceFolders(ws, cfg, getReposRoot());
+      return listWorkspaceServices(cfg, readCatalog(), ws).map((r) => ({
+        address: r.address,
+        path: r.repoPath,
+      }));
     },
     stdout: NO_TTY,
     out: () => undefined,
