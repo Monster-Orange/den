@@ -5,7 +5,7 @@ import {
   drawRunnerEntries,
   drawRunnerTokens,
 } from "./settings-ui-gates.js";
-import { renderAddress } from "./settings-ui-projects.js";
+import { renderAddress } from "./settings-ui-address.js";
 import { drawRestart } from "./settings-ui-access.js";
 
 export const SERVER_ROWS = [

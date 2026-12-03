@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
-import { renderAddress } from "../../../src/settings/ui/settings-ui-projects.js";
+import { renderAddress } from "../../../src/settings/ui/settings-ui-address.js";
 
 type Fn = (...a: unknown[]) => unknown;
 type Hooked = Fn & { shell?: Fn; act?: Fn };

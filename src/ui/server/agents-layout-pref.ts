@@ -88,16 +88,6 @@ export function patchCoachCounts(
   return { ok: true };
 }
 
-export function coachChangeRefusal(
-  c: unknown,
-  notAPerson: boolean,
-): string | null {
-  if (!notAPerson || c === null || typeof c !== "object" || Array.isArray(c))
-    return null;
-  const judge = Object.keys(c).some((k) => k !== "enabled");
-  return judge ? "only a person can change the Coach's judge" : null;
-}
-
 export function patchCoachPrefs(
   user: UserConfig,
   counts: unknown,
