@@ -112,9 +112,8 @@ export async function run(ctx) {
         .catch(() => {});
     }
     await ctx.goto(ctx.page, "/?settings=server.address");
-    const btn = ctx.page.locator(
-      `dialog[open] [data-dn-action=${JSON.stringify(`server.address|adopt|${here.offer}`)}]`,
-    );
+    const adoptAct = `server.address|adopt|${here.offer}`;
+    const btn = ctx.page.locator(`dialog[open] [data-dn-action="${adoptAct}"]`);
     offer.shown = await btn
       .waitFor({ timeout: 15000 })
       .then(() => true)
