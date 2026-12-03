@@ -365,7 +365,7 @@ describe("issue 406: the account entry is the kit's, name over @login", () => {
     await sameAsKit({ name: NAME, login: OWNER.login }, async (ctx) => {
       await signIn(ctx, stateDir, `http://localhost:${port}`);
       const p = await ctx.newPage();
-      await p.goto(`http://localhost:${port}/settings`);
+      await p.goto(`http://localhost:${port}/`);
       return p;
     });
   }, 240_000);
@@ -398,7 +398,7 @@ describe("issue 406: the account entry is the kit's, name over @login", () => {
           },
         ]);
         const p = await ctx.newPage();
-        await p.goto(`http://${EDGE}:${port}/settings`);
+        await p.goto(`http://${EDGE}:${port}/`);
         return p;
       },
       { extraHTTPHeaders: AWAY },
@@ -439,7 +439,7 @@ describe("issue 406: the account entry is the kit's, name over @login", () => {
     await sameAsKit({ login: OWNER.login }, async (c) => {
       await signIn(c, stateDir, `http://localhost:${port}`);
       const pg = await c.newPage();
-      await pg.goto(`http://localhost:${port}/settings`);
+      await pg.goto(`http://localhost:${port}/`);
       return pg;
     });
   }, 240_000);
@@ -468,7 +468,7 @@ describe("issue 406: the account entry is the kit's, name over @login", () => {
         );
         await signIn(c, stateDir, `http://localhost:${port}`);
         const pg = await c.newPage();
-        await pg.goto(`http://localhost:${port}/settings`);
+        await pg.goto(`http://localhost:${port}/`);
         await pg.waitForFunction(
           () => !!document.querySelector('[data-hub="connected"]'),
           undefined,
