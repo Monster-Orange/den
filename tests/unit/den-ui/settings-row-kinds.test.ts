@@ -286,3 +286,31 @@ describe("den-ui settings rows: a read-only text row", () => {
     }
   });
 });
+
+describe("den-ui settings rows: a field's help is read with it", () => {
+  const h = shell([
+    { kind: "text", id: "pjn", label: "Name", help: "What people see.", value: "Web", maxLength: 40, form: { action: "/x" } },
+    {
+      kind: "form",
+      id: "f",
+      action: "/f",
+      rows: [
+        { kind: "text", id: "fq", label: "Quota", type: "number", help: "Per day.", value: "5" },
+        { kind: "picker", style: "select", id: "fm", label: "Model", help: "Used for new chats.", value: "a", options: [{ value: "a", label: "A" }, { value: "b", label: "B" }] },
+        { kind: "text", id: "fn", label: "Note", help: "Shown on the card.", multiline: true, maxLength: 200, value: "" },
+      ],
+    },
+  ]);
+  for (const [id, help] of [
+    ["pjn", "What people see."],
+    ["fq", "Per day."],
+    ["fm", "Used for new chats."],
+    ["fn", "Shown on the card."],
+  ])
+    it(`${id}: the control's aria-describedby names its help first, and the help has that id once`, () => {
+      const ctl = new RegExp(`<(?:input|select|textarea)[^>]*\\bid="${id}-i"[^>]*>`).exec(h)?.[0] ?? "";
+      expect(/aria-describedby="([^"]*)"/.exec(ctl)?.[1]?.split(" ")[0]).toBe(`${id}-h`);
+      expect(h.split(`id="${id}-h"`).length - 1).toBe(1);
+      expect(new RegExp(`id="${id}-h"[^>]*>${help.replace(".", "\\.")}<`).test(h)).toBe(true);
+    });
+});

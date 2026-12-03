@@ -30,6 +30,7 @@ afterAll(async () => {
 }, 60_000);
 
 type Spec = Parameters<typeof settingsShellHtml>[0];
+const HELP: Record<string, string> = { en: "What people see. Change it any time.", es: "Lo que ve la gente. Cámbialo cuando quieras.", ja: "みんなに見える名前です。いつでも変えられます。" };
 const spec = (status: number, lang = "en") =>
   ({
     kind: "settings",
@@ -55,6 +56,7 @@ const spec = (status: number, lang = "en") =>
             ],
           },
           { kind: "text", id: "tz", label: "Time zone", value: "UTC", form: { action: `/post/${status}/tz` } },
+          { kind: "text", id: "pn", label: "Short name", help: HELP[lang] ?? HELP.en, value: "web", maxLength: 20, form: { action: `/post/${status}/pn` } },
           { kind: "toggle", id: "keys", label: "Keyboard shortcuts", checked: true, form: { action: `/post/${status}/keys` } },
           { kind: "toggle", id: "sounds", label: "Sounds", instant: true, checked: false },
           { kind: "text", id: "tok", label: "Install token", value: "abc", readOnly: true, multiline: true },
@@ -304,6 +306,26 @@ for (const engine of ["chromium", "webkit"])
       await p.getByRole("heading", { name: "Report an issue" }).waitFor({ timeout: 5_000 });
       await p.context().close();
     });
+
+    for (const lang of ["en", "es", "ja"])
+      it(`${lang}: a text field's description reads its help note, then its counter, and no id is used twice`, async () => {
+        if (skip()) return;
+        const { p } = await openPage(browsers[engine]!, 200, 1280, lang);
+        const got = await p.evaluate(() => {
+          const box = document.querySelector('dialog[open] [data-entry="pn"] input[id$="-i"]')!;
+          const ids = (box.getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean);
+          const all = [...document.querySelectorAll("[id]")].map((e) => e.id);
+          return {
+            parts: ids.map((id) => document.getElementById(id)?.textContent?.trim() ?? null),
+            twice: all.filter((id, i) => all.indexOf(id) !== i),
+          };
+        });
+        expect(got.parts[0]).toBe(HELP[lang]);
+        expect(got.parts).toHaveLength(2);
+        expect(got.parts[1]).toMatch(/3.*20/);
+        expect(got.twice).toEqual([]);
+        await p.context().close();
+      });
 
     for (const [lang, copied] of [
       ["en", "Copied"],
