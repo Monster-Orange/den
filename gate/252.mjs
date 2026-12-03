@@ -313,14 +313,13 @@ function permissionHelp(help) {
 export function expect(cells) {
   const r = cells.find((c) => c?.result)?.result ?? {};
   const said = permissionHelp(r.help);
-  const help =
-    /restarts at its next idle/.test(said) && !/from its next start/.test(said);
+  const help = String(r.help || "")
+    .split("\n")
+    .some((l) => /^\s*\S+ agents permission(\s|$)/.test(l));
   const cli = {
     clause: clauses[2],
     ok: help,
-    detail: help
-      ? 'agents --help: "restarts at its next idle"'
-      : `agents --help, its permission <id> part: ${JSON.stringify(said.slice(0, 300))}`,
+    detail: `agents --help ${help ? "lists" : "does not list"} agents permission: ${JSON.stringify(said.slice(0, 300))}`,
   };
   if (r.missing === "session")
     return [

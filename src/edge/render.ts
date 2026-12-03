@@ -337,6 +337,12 @@ export function accessLogNoTraceNotice(cfg: EdgeConfig): string | null {
     : `Access log on without request ids: ${cfg.image} is older than Traefik v3.`;
 }
 
+export function accessLogNoTraceTag(cfg: EdgeConfig): string | null {
+  if (!cfg.accessLog?.enabled || edgeTracesRequests(cfg)) return null;
+  const version = traefikMajor(cfg.image) === null ? "unknown" : "old_major";
+  return `edge: access_log_no_request_ids image=${cfg.image} version=${version}`;
+}
+
 export type EdgeImageKind = "v3" | "old_major" | "unknown";
 
 export function edgeImageCheck(cfg: Pick<EdgeConfig, "image">): {
