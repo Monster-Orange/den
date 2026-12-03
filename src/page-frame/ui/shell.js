@@ -8445,9 +8445,20 @@
     });
 
   var BANNERS = {};
-  function bannerHost() {
+  function bannerSpot() {
     var main =
       document.getElementById && document.getElementById("den-content");
+    var acts = Object.keys(BANNERS).some(function (id) {
+      return BANNERS[id].action;
+    });
+    var over =
+      acts &&
+      main &&
+      document.querySelector("dialog.dn[open]:not(.dn-skel) .dn-panes");
+    return over || main;
+  }
+  function bannerHost() {
+    var main = bannerSpot();
     if (!main) return null;
     var box = document.getElementById("den-banners");
     if (!box) {
@@ -8528,6 +8539,19 @@
       })
       .join("");
   }
+  if (typeof MutationObserver !== "undefined")
+    new MutationObserver(function (list) {
+      for (var i = 0; i < list.length; i++)
+        if (list[i].target.matches && list[i].target.matches("dialog.dn")) {
+          var box = document.getElementById("den-banners");
+          if (!box || box.parentNode !== bannerSpot()) paintBanners();
+          return;
+        }
+    }).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["open"],
+      subtree: true,
+    });
   document.addEventListener("click", function (e) {
     var x = e.target && e.target.closest && e.target.closest("[data-bn-x]");
     if (x) {
@@ -9213,7 +9237,7 @@
     return kitDialog;
   }
   function frameOf(m, spec, onLater) {
-    return m.mountDialog(m.dialogHtml(Object.assign({ kind: "panel" }, spec)), {
+    return m.mountDialog(m.dialogHtml(Object.assign({ kind: "panel", size: "md" }, spec)), {
       show: false,
       remove: false,
       onClose: function (v) {
@@ -10512,7 +10536,6 @@
     "  border-radius: var(--radius-button); padding: 6px 8px; font: inherit; font-size: 13.3333px; line-height: normal; }",
     ".den-pop .den-note, .den-pop .den-mnote { color: var(--muted); font-size: 12.5px; margin: 0; }",
     ".den-pop .den-mnote { padding: 4px 8px; max-width: 260px; }",
-    ".dk-panel.den-ap-dlg { width: min(640px, calc(100vw - 32px)); }",
     ".den-lock-form { display: grid; gap: 8px; margin: 0; padding: 8px 0; }",
     ".den-lock-form .den-note { color: var(--muted); font-size: 12.5px; margin: 0; }",
     ".den-lock-save { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12.5px; }",
