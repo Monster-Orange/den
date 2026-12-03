@@ -150,7 +150,7 @@ async function open(
     await route.fulfill({ response: res, json: j });
   });
   const p = await ctx.newPage();
-  await signInPage(p, s!.stateDir, s!.base, "/settings");
+  await signInPage(p, s!.stateDir, s!.base, "/");
   await p.waitForFunction(
     () =>
       "denShell" in window &&
@@ -311,7 +311,7 @@ const EXPECT: Record<string, string[]> = {
 };
 
 for (const b of BROWSERS)
-  describe(`nav inventory, ${b}`, () => {
+  describe(`nav inventory, ${b} (the home page, /)`, () => {
     for (const [w, h] of WIDTHS)
       it(`Den's nav is the reference at ${w}`, async () => {
         if (skip(b)) return;

@@ -1,4 +1,5 @@
 import { mountSettingsShell, settingsPaneHtml } from "/kit/settings-shell.js";
+import { useDenDialog } from "/page-kit/ui/dialog-den.js";
 import { localizeRow, settingRows } from "/settings-page.js";
 import { ACTION_SEP, hookOf, shellRowOf, shellSaver } from "./shell-rows.js";
 import { registerDenSettings } from "./settings-registry.js";
@@ -184,6 +185,7 @@ export function accountNav() {
   if (nav) return nav;
   ensureCssHere();
   registerDenSettings(shell());
+  useDenDialog();
   const rows = () => [...ACCOUNT_PANES.flatMap((p) => rowsOf(p))];
   let saver = null;
   const saverOf = async () => (saver ??= shellSaver(rows, await ready()));
