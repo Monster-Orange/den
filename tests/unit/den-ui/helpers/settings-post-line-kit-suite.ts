@@ -10,6 +10,15 @@ import { launchBrowser } from "../../helpers/browser.js";
 const SRC = path.join(__dirname, "../../../../packages/den-ui/src");
 const ORIGIN = "http://kit.test";
 
+type Spec = Parameters<typeof settingsShellHtml>[0];
+declare const document: {
+  querySelector(selector: string): {
+    insertAdjacentHTML(where: string, html: string): void;
+    remove(): void;
+  } | null;
+};
+declare function getComputedStyle(element: unknown): { paddingRight: string };
+
 const spec = (status: number) =>
   ({
     kind: "settings",

@@ -32,9 +32,12 @@ function call<T>(fn: string, ...args: unknown[]): T {
         `import { readFileSync } from "node:fs"; const m = await import(${JSON.stringify(AFFECTED)}); const r = m[${JSON.stringify(fn)}](...JSON.parse(readFileSync(process.argv[1], "utf-8"))); process.stdout.write(JSON.stringify(r instanceof Set ? [...r] : r));`,
         file,
       ],
-      { encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 },
+      { encoding: "utf-8", maxBuffer: 64 * 1024 * 1024, timeout: 20_000 },
     );
     return JSON.parse(out) as T;
+  } catch (err) {
+    const { status, signal } = err as { status?: number; signal?: string };
+    throw new Error(`${fn}: status ${status}, signal ${signal}`);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -260,6 +263,35 @@ describe("issue 2193: browser tests get shards of their own, and only those inst
     expect(call<string[]>("browserTests", sources, tests).sort()).toEqual([
       "tests/a.integration.test.ts",
       "tests/c.browser.test.ts",
+    ]);
+  });
+  it("two helpers that import each other, with Playwright behind them: the walk ends, and the test is a browser test", () => {
+    const sources = {
+      "tests/unit/helpers/a.ts":
+        'import { b } from "./b.js";\nimport { chromium } from "playwright";\n',
+      "tests/unit/helpers/b.ts": 'import { a } from "./a.js";\n',
+      "tests/loop.test.ts": 'import { b } from "./unit/helpers/b.js";\n',
+      "tests/plain.test.ts": "export {};\n",
+    };
+    const tests = Object.keys(sources).filter((f) => f.endsWith(".test.ts"));
+    expect(call<string[]>("browserTests", sources, tests)).toEqual([
+      "tests/loop.test.ts",
+    ]);
+  });
+
+  it("a chain forty imports deep is followed to its end", () => {
+    const depth = 40;
+    const sources: Record<string, string> = {
+      "tests/unit/helpers/h0.ts": 'import { chromium } from "playwright";\n',
+      "tests/deep.test.ts": `import { h } from "./unit/helpers/h${depth - 1}.js";\n`,
+      "tests/plain.test.ts": "export {};\n",
+    };
+    for (let i = 1; i < depth; i++)
+      sources[`tests/unit/helpers/h${i}.ts`] =
+        `import { h } from "./h${i - 1}.js";\n`;
+    const tests = Object.keys(sources).filter((f) => f.endsWith(".test.ts"));
+    expect(call<string[]>("browserTests", sources, tests)).toEqual([
+      "tests/deep.test.ts",
     ]);
   });
 });
