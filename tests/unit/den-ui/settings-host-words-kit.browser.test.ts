@@ -58,7 +58,7 @@ async function openPage(browser: Browser): Promise<Page> {
     return r.fulfill({ contentType: "text/html", body: PAGE });
   });
   await p.goto(`${ORIGIN}/home`);
-  await p.locator("[data-host-report]").first().waitFor({ timeout: 10_000 }).catch(() => undefined);
+  await p.getByRole("button", { name: "XX-report" }).waitFor({ timeout: 10_000 }).catch(() => undefined);
   return p;
 }
 
