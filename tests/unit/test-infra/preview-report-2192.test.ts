@@ -1,4 +1,6 @@
 import { execFileSync } from "node:child_process";
+import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { describe, expect, it } from "@jest/globals";
 
@@ -212,8 +214,6 @@ describe("preview-report: the preview's result line (issue 2192)", () => {
   });
 
   describe("--merge: one part's file from its main run and its docker run", () => {
-    const fs = require("node:fs") as typeof import("node:fs");
-    const os = require("node:os") as typeof import("node:os");
     const merge = (rest: unknown, docker: unknown) => {
       const d = fs.mkdtempSync(path.join(os.tmpdir(), "preview-merge-"));
       const at = (n: string, v: unknown) => {
