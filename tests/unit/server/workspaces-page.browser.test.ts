@@ -293,12 +293,16 @@ describe("R24c: the workspace header", () => {
     await settledPane(p);
     const pane = openPaneOf(p);
     expect(await pane.getAttribute("data-pane")).toBe("general");
-    await pane
-      .locator(
-        '[data-entry="workspace.name"], [data-entry^="workspace.name."], [data-entry^="workspace.name|"]',
-      )
-      .first()
-      .waitFor({ timeout: 20_000 });
+    await p.waitForSelector(
+      ["", ".", "|"]
+        .map((x) =>
+          x
+            ? `dialog#dn-settings[open] section[data-pane="general"] [data-entry^="workspace.name${x}"]`
+            : 'dialog#dn-settings[open] section[data-pane="general"] [data-entry="workspace.name"]',
+        )
+        .join(", "),
+      { timeout: 20_000 },
+    );
     const to = new URL(p.url());
     expect({
       path: to.pathname,

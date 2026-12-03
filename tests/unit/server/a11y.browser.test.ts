@@ -240,10 +240,9 @@ const SURFACES: {
         'dialog#dn-settings[open] section[data-pane="general"]:not([hidden]) [data-entry]',
         { timeout: 20_000 },
       );
-      await p
-        .locator('ul[aria-label="Linked devices"]')
-        .first()
-        .waitFor({ timeout: 20_000 });
+      await p.waitForSelector('ul[aria-label="Linked devices"]', {
+        timeout: 20_000,
+      });
       const r = await scan(p, "dialog#dn-settings[open]");
       await p.context().close();
       return r;
