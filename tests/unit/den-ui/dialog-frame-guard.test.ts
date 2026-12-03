@@ -41,7 +41,7 @@ const NOT_MOVED: Known = {
     why: "the Agents page's own pop-ups, not yet on the frame",
   },
   "src/ui/server/public/persona-ui.css": {
-    n: 6,
+    n: 4,
     why: "the persona form's pop-up, not yet on the frame",
   },
 };
@@ -161,6 +161,13 @@ describe("issues 669, 670: Den's pages draw no dialog of their own", () => {
       expect([f, k.why.length > 20, fs.existsSync(path.join(ROOT, f))]).toEqual(
         [f, true, true],
       );
+  });
+
+  it("each file not moved yet still has exactly its count, so a removed one leaves no allowance behind", () => {
+    const dialogs = scan();
+    const layers = scan(overlays);
+    for (const [f, k] of Object.entries(NOT_MOVED)) expect([f, dialogs[f] ?? 0]).toEqual([f, k.n]);
+    for (const [f, k] of Object.entries(LAYERS)) expect([f, layers[f] ?? 0]).toEqual([f, k.n]);
   });
 
   it("the frame is the kit's dialog, and it is there", () => {
