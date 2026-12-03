@@ -24,7 +24,7 @@ const LEFT: Record<string, number> = {
   "../../../page-frame/ui/shell.js": 4,
   "svc-panel.js": 1,
   "../../../page-frame/ui/topbar.js": 2,
-  "../../../settings/ui/settings-rows-agents.js": 2,
+  "../../../settings/ui/settings-rows-signin.js": 2,
   "../../../settings/ui/settings-ui-devices.js": 5,
   "../../../settings/ui/settings-ui-hub-project.js": 5,
   "../../../settings/ui/settings-ui-hub.js": 1,

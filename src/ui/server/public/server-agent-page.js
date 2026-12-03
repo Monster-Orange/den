@@ -57,7 +57,7 @@ export function serverAgentView(s, o = {}) {
       autoStart: false,
       terminal: null,
     };
-  if (s.fresh)
+  if (s.fresh && !o.popup)
     return {
       sub,
       body: `<p class="note" data-note="starting">${esc(t("sa.starting"))}</p>${readsOnly}`,
@@ -188,7 +188,11 @@ function paint() {
     body.innerHTML = "";
     return null;
   }
-  const v = serverAgentView(s, { trustLater: st.trustLater });
+  const q = new URLSearchParams(location.search);
+  const v = serverAgentView(s, {
+    trustLater: st.trustLater,
+    popup: q.has("settings") || q.has("account"),
+  });
   sub.textContent = v.sub;
   body.innerHTML = v.body;
   const opts = runtimeOptionsHtml(s);

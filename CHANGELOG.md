@@ -6,6 +6,18 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.98] - unreleased
 
+### Added
+
+- Settings groups its rows by level: This Den, All projects, and each project (issue 2140). One sidebar lists every level, with search; switching projects keeps your place and does not flash.
+- Account is its own pop-up, opened from your name in the top bar, the same as Den Hub's. Settings and Account link to each other from their footers.
+- Den's pop-ups move onto one frame from the UI kit: the title and Close (✕) at the top, a body that is the only part that scrolls, and a footer that stays put, with Report first and the actions last, the main one at the end. On a phone the footer buttons fill the width. Fields fill their pane, and a form with one field keeps its buttons on the field's row. Settings, Account, the lock screen, the Agents page's Start, Rename, Move and Repo, and Approvals and pairing use it.
+- The Approvals and pairing pop-ups use the UI kit's pop-up frame: the title and Close at the top, a body that scrolls, and Report, Later, Deny and Allow in the footer, Allow last. Close and Esc act as Later. Each is 640 px wide on a desktop.
+- The UI kit (den-ui 0.24.0): `dialog-nav`, the Account pop-up the same as Den Hub's. It has a side list of panes with group captions, a search box, one section per pane, and the pane in the URL (`?account=<pane>`). Esc, Close, a backdrop click and Back close it. On a phone you get the list first, then the pane. Panes can be drawn in the browser with `load(pane, body)`. `dialogNavHtml(spec)` draws it, `mountDialogNav(opts)` opens it from `#den-ident`, `a[data-dn-open]` or code, and `dialog-nav.css` styles it. Also in 0.24.0: the pop-up frame (`mountDialog` with `size` sm 440, md 640 or lg 820 px, and `form` for a body and footer that share one form), a list row for long names, a subtitle that drops under the title on a phone, and a gallery of every pop-up at `/kit/popups.html`.
+
+### Changed
+
+- The Coach is on by default (issue 801). It is read-only: it reads how this Den's agents spend tokens and time, on this machine, and changes nothing. Its judge stays off and person-only. A new Settings › Agents › Coach row turns it on or off; it saves `agents.coach.enabled` in `config/local/user.yml`, which wins over the Den's own setting. Running the Coach stays person-only. The Coach tab's Open Settings button, the Coach's off message and `den coach run` now point to that row.
+
 ### Security
 
 - cross-spawn 7.1.0 fixes a command injection on Windows.
@@ -18,11 +30,6 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.96] - 2026-12-01
 
-### Added
-
-- The Approvals and pairing pop-ups use the UI kit's pop-up frame: the title and Close at the top, a body that scrolls, and Report, Later, Deny and Allow in the footer, Allow last. Close and Esc act as Later. Each is 640 px wide on a desktop.
-- The UI kit (den-ui 0.24.0): `dialog-nav`, the Account pop-up the same as Den Hub's. It has a side list of panes with group captions, a search box, one section per pane, and the pane in the URL (`?account=<pane>`). Esc, Close, a backdrop click and Back close it. On a phone you get the list first, then the pane. Panes can be drawn in the browser with `load(pane, body)`. `dialogNavHtml(spec)` draws it, `mountDialogNav(opts)` opens it from `#den-ident`, `a[data-dn-open]` or code, and `dialog-nav.css` styles it.
-
 ### Fixed
 
 - Asking a busy agent to hand off or relaunch no longer fails with "is mid-turn: ask again when its turn ends" (issue 2133). Den queues the request and sends it when the agent's turn ends. A second request says it's already queued. The request can be cancelled, and it ends if the agent stops. If the turn hasn't ended after `agents.handoff_queue_minutes` (default 30), the request expires and the bell says so. `den agents handoff <id> --now` still interrupts the turn. Changing an agent's persona "after this turn" now also waits when Den can't tell whether the agent is mid-turn, instead of refusing.
@@ -32,7 +39,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
-- The Coach is on by default (issue 801). It is read-only: it reads how this Den's agents spend tokens and time, on this machine, and changes nothing. Its judge stays off and person-only. A new Settings › Agents › Coach row turns it on or off; it saves `agents.coach.enabled` in `config/local/user.yml`, which wins over the Den's own setting. Running the Coach stays person-only. The Coach tab's Open Settings button, the Coach's off message and `den coach run` now point to that row.
 - Den's source is arranged in one folder per domain under `src/` (issue 2041), and comments are out of the code. The old import paths are gone: code outside Den that imports one of Den's source files by its old path (a deep import, which the package's `./*` export allows) breaks and must import it from its new folder. The start-up entries (`src/ui/cli/index.ts`, `create-main.ts`, `mcp-main.ts`) keep their old paths, so `bin/den`, the service and installed Dens start as before. Nothing changes for people or distributions that only run Den.
 - Den serves a domain's browser files from `src/<domain>/ui/` at `/<domain>/ui/<file>`, so page code can move next to its domain. The build copies those folders, and the tests that read every browser file read them too. Nothing moves yet.
 - The UI kit (den-ui 0.23.2): `themes/sketch.css` no longer starts with a comment line. A new distribution's `bin/<cli>` shim from `den create` no longer has one either. Nothing else in either file changes.
