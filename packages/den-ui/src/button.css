@@ -1,4 +1,5 @@
 .den-btn {
+  box-sizing: border-box;
   border: 1px var(--edge-style, solid) var(--border);
   background: var(--surface);
   border-radius: var(--radius-button);
@@ -40,6 +41,14 @@
   border-width: var(--danger-edge-width, 1px);
   border-style: var(--danger-edge-style, var(--edge-style, solid));
 }
+.den-btn.ghost {
+  background: transparent;
+  border-color: transparent;
+}
+.den-btn.ghost:not([aria-busy="true"]):hover {
+  border-color: transparent;
+  background: var(--surface);
+}
 .den-btn.sm {
   padding: 2px 9px;
   font-size: 12.5px;
@@ -52,7 +61,10 @@ a.den-btn[aria-disabled="true"]:not([aria-busy="true"]) {
 }
 .den-btn.primary:disabled,
 a.den-btn.primary[aria-disabled="true"]:not([aria-busy="true"]) {
-  color: var(--btn-disabled-text, var(--primary-text, var(--on-accent)));
+  opacity: 1;
+  background: var(--sunken);
+  border-color: var(--border);
+  color: var(--btn-disabled-text, var(--muted));
 }
 .den-btn.danger:disabled,
 .den-btn.danger:disabled:hover,

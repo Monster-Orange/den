@@ -125,7 +125,7 @@ describe("the identity chip", () => {
     expect(await chip(p)).toEqual({
       text: "Local",
       kind: "local",
-      href: "/settings#access",
+      href: "/?account=profile",
     });
     expect(await p.locator(".den-toast").count()).toBe(0);
     const box = await p.evaluate(() => {
@@ -225,7 +225,7 @@ describe("the identity chip", () => {
     expect(await chip(p)).toEqual({
       text: "Local",
       kind: "device",
-      href: "/settings#access",
+      href: "/?account=profile",
     });
     await whatsNewStaysShut(p);
     const row = p.locator(".set-device").filter({ hasText: "This device" });

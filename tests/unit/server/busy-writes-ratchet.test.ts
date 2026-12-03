@@ -16,7 +16,7 @@ const LEFT: Record<string, number> = {
   "../../../page-kit/ui/error-page.js": 4,
   "graph.js": 1,
   "../../../page-frame/ui/header.js": 2,
-  "local-dev.html": 17,
+  "local-dev.html": 16,
   "persona-ui.js": 5,
   "release.html": 4,
   "server-agent-page.js": 4,

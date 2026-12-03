@@ -126,7 +126,7 @@ async function typeCodeIn(a: Page, code: string): Promise<void> {
 }
 async function allowFrom(a: Page, code: string): Promise<void> {
   await typeCodeIn(a, code);
-  expect(await a.textContent("#den-pair-h")).toBe("Allow this computer?");
+  expect(await a.textContent("#den-pair-dlg-h")).toBe("Allow this computer?");
   await a.click("#den-pair-allow");
   await a.waitForFunction(
     () =>

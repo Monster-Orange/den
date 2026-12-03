@@ -54,7 +54,7 @@ function catalogs(): Record<string, Table> {
 describe("issue 1333 (1, 4): the dialog's markup", () => {
   const shell = read("../../../page-frame/ui/shell.js");
   const markup = shell.slice(
-    shell.indexOf('d.id = "den-pair-dlg"'),
+    shell.indexOf('id: "den-pair-dlg"'),
     shell.indexOf("function prShow("),
   );
 

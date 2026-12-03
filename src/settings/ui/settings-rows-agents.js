@@ -2,9 +2,18 @@ import { renderPersonasSettings } from "/persona-ui.js";
 import { L, distRow, seg } from "./settings-common.js";
 import { AGENT_LIMIT_ROWS } from "./settings-rows-agent-limits.js";
 import { renderDenWideMode } from "./settings-ui-projects.js";
-import { drawSkillPack } from "./settings-ui-gates.js";
+import {
+  drawSkillPack,
+  skillPackAct,
+  skillPackShell,
+} from "./settings-ui-gates.js";
 import { bellRows } from "./settings-ui-devices.js";
-import { escR, renderRuntimes } from "./settings-ui-runtimes.js";
+import {
+  escR,
+  renderRuntimes,
+  runtimesAct,
+  runtimesShell,
+} from "./settings-ui-runtimes.js";
 import {
   renderHub,
   renderHubGithub,
@@ -16,6 +25,44 @@ import {
   EMBED_ROWS,
   renderKeepRunning,
 } from "./settings-ui-access.js";
+import { keepRunningAct, keepRunningShell } from "./settings-kit-keep.js";
+
+const signInHref = () =>
+  "/signin?again=1&next=" +
+  encodeURIComponent(location.pathname + location.search + location.hash);
+const signedInNow = () =>
+  fetch("/api/session", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((b) => b?.signedIn === true)
+    .catch(() => false);
+const holdOf = (btn) => window.denShell?.holdDots?.(btn) ?? (async () => {});
+const signOut = (ctx, btn) => {
+  const release = holdOf(btn);
+  return ctx.shell.api("POST", "/api/session/logout", {}).catch(async (err) => {
+    await release();
+    throw err;
+  });
+};
+const sudoStatus = () =>
+  fetch("/api/sudo-password/status", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+const forgetSudo = (ctx, btn) => {
+  const release = holdOf(btn);
+  return ctx.shell
+    .api("POST", "/api/sudo-password/forget", {})
+    .finally(release);
+};
+function sudoWhere(st) {
+  const saved = st?.saved;
+  return saved === "vault"
+    ? L("set.ui.savedIn", "Saved in {vault}", {
+        vault: st.vault?.label || L("set.ui.theVault", "the vault"),
+      })
+    : saved === "session"
+      ? L("set.ui.savedMemory", "Held in memory until Den restarts")
+      : L("set.ui.notSaved", "Not saved");
+}
 
 export const AGENT_ROWS = [
   {
@@ -240,7 +287,7 @@ export const AGENT_ROWS = [
   },
   {
     id: "agents.default_mode",
-    category: "agents",
+    category: "defaults",
     label: "Agents' mode: Den-wide default",
     description:
       "The mode every agent runs in, the __DEN_TITLE__ agent too, unless its project overrides it. Which wins: an agent's own setting, then the project, then the Den-wide default, then its persona. A change reaches running agents after their turn, on its own.",
@@ -331,6 +378,8 @@ export const AGENT_ROWS = [
       type: "custom",
       render: (host, ctx, api) => drawSkillPack(host, ctx, api, "pstack"),
     },
+    shell: (ctx, row) => skillPackShell(ctx, row, "pstack"),
+    act: (action, ctx, el, value) => skillPackAct(action, ctx, "pstack", value),
     read: (ctx) =>
       ctx.data.skill_packs?.packs?.find((p) => p.name === "pstack") ?? null,
     write: (v, ctx) => ctx.post({ skill_packs: v }),
@@ -521,6 +570,19 @@ export const AGENT_ROWS = [
     write: (v, ctx) => ctx.post({ agents_layout: v }),
   },
   {
+    id: "agents.coach",
+    category: "agents",
+    label: "Coach",
+    description:
+      "On (the default), the Coach tab reads how this __DEN_TITLE__'s own agents spend tokens and time, and writes a report. It reads only on this machine, sends nothing anywhere and changes nothing. Off, the Coach tab says it's off.",
+    keywords: ["coach", "tokens", "usage", "report", "on", "off"],
+    scope: "user",
+    keys: ["coach.enabled"],
+    control: { type: "toggle" },
+    read: (ctx) => ctx.data.coach?.enabled !== false,
+    write: (v, ctx) => ctx.post({ coach: { enabled: !!v } }),
+  },
+  {
     id: "agents.coach_counts",
     category: "agents",
     label: "Coach tab: show counts as",
@@ -573,7 +635,12 @@ export const AGENT_ROWS = [
       "agent",
     ],
     scope: "user",
-    control: { type: "custom", render: renderRuntimes },
+    shell: (ctx, row) => runtimesShell(ctx, row, { ws: "" }),
+    act: (action, ctx, el) => runtimesAct(action, ctx, el, { ws: "" }),
+    control: {
+      type: "custom",
+      render: (h, c) => renderRuntimes(h, c, { ws: "" }),
+    },
     read: () => null,
   },
 
@@ -626,7 +693,7 @@ export const AGENT_ROWS = [
 
   {
     id: "agents.hub_delivery_loop",
-    category: "hub",
+    category: "defaults",
     label: "Hub delivery loop",
     description:
       "On, every agent Den starts in a project connected to Hub gets the delivery loop in its instructions: requirement docs in Hub, issues linked in full, review and feedback in Hub's threads, status from git. Off for every project here unless a project turns it on. Reaches an agent at its next start.",
@@ -672,7 +739,7 @@ export const AGENT_ROWS = [
 
   {
     id: "agents.hub_link_all",
-    category: "hub",
+    category: "projects",
     label: "Unclear matches",
     description:
       "Linking ties a project to its Hub project, so its agents file docs, mocks and comments there. Den lists a project here only when it can't tell which Hub project fits. Pick one and press Link. Until then, nothing is filed for that project.",
@@ -731,6 +798,8 @@ export const AGENT_ROWS = [
     ],
     scope: "user",
     control: { type: "custom", render: renderKeepRunning },
+    shell: keepRunningShell,
+    act: keepRunningAct,
     read: () => null,
   },
 
@@ -795,6 +864,44 @@ export const AGENT_ROWS = [
       "Every browser signs in once, on this machine too, and stays signed in. Here, __DEN_CLI__ web up opens a one-time sign-in link; a browser that isn't signed in can look but change nothing. From another machine: Sign in with GitHub, or a one-time link (__DEN_CLI__ web login). Settings › Access lists the signed-in browsers.",
     keywords: ["sign in", "sign out", "login", "logout", "session", "browser"],
     scope: "user",
+    shell: async (ctx, row) => {
+      const signedIn = await signedInNow();
+      return {
+        kind: "action",
+        id: row.id,
+        label: row.label,
+        help: row.description,
+        status: signedIn
+          ? L("set.ui.signedIn", "Signed in")
+          : L("set.ui.notSignedIn", "Not signed in"),
+        buttons: [
+          signedIn
+            ? {
+                label: L("set.ui.signOut", "Sign out"),
+                action: `${row.id}|signout`,
+              }
+            : {
+                label: L("set.ui.signIn", "Sign in"),
+                primary: true,
+                action: `${row.id}|signin`,
+              },
+        ],
+      };
+    },
+    act: async (action, ctx, btn) => {
+      const verb = String(action).split("|")[1];
+      if (verb === "signin") {
+        location.assign(signInHref());
+        return false;
+      }
+      if (verb !== "signout") return false;
+      try {
+        await signOut(ctx, btn);
+        return true;
+      } catch {
+        return false;
+      }
+    },
     control: {
       type: "custom",
       render(host, ctx) {
@@ -806,28 +913,15 @@ export const AGENT_ROWS = [
               `<button type="button" class="den-btn primary" id="set-signin">${escR(L("set.ui.signIn", "Sign in"))}</button>`;
           host
             .querySelector("#set-signin")
-            ?.addEventListener("click", () =>
-              location.assign(
-                "/signin?again=1&next=" +
-                  encodeURIComponent(
-                    location.pathname + location.search + location.hash,
-                  ),
-              ),
-            );
+            ?.addEventListener("click", () => location.assign(signInHref()));
           host.querySelector("#set-signout")?.addEventListener("click", (e) => {
-            const release =
-              window.denShell?.holdDots?.(e.currentTarget) ?? (async () => {});
-            ctx.shell
-              .api("POST", "/api/session/logout", {})
+            signOut(ctx, e.currentTarget)
               .then(() => draw(false))
-              .catch(() => release());
+              .catch(() => null);
           });
         };
         host.innerHTML = `<button type="button" class="den-btn" style="visibility:hidden" aria-hidden="true" tabindex="-1">${escR(L("set.ui.signIn", "Sign in"))}</button>`;
-        fetch("/api/session", { cache: "no-store" })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((b) => draw(b?.signedIn === true))
-          .catch(() => draw(false));
+        void signedInNow().then(draw);
       },
     },
     read: () => null,
@@ -840,19 +934,35 @@ export const AGENT_ROWS = [
       "Used only when a command Den runs needs sudo, and asked for only then. It is no sign-in: nothing else needs it.",
     keywords: ["admin", "password", "sudo", "forget", "vault", "1password"],
     scope: "user",
+    shell: async (ctx, row) => {
+      const st = await sudoStatus();
+      return {
+        kind: "action",
+        id: row.id,
+        label: row.label,
+        help: row.description,
+        status: sudoWhere(st),
+        buttons: st?.saved
+          ? [
+              {
+                label: L("set.ui.forget", "Forget"),
+                action: `${row.id}|forget`,
+              },
+            ]
+          : [],
+      };
+    },
+    act: async (action, ctx, btn) => {
+      if (String(action).split("|")[1] !== "forget") return false;
+      await forgetSudo(ctx, btn).catch(() => null);
+      return true;
+    },
     control: {
       type: "custom",
       render(host, ctx) {
         const draw = (st) => {
           const saved = st?.saved;
-          const where =
-            saved === "vault"
-              ? L("set.ui.savedIn", "Saved in {vault}", {
-                  vault: st.vault?.label || L("set.ui.theVault", "the vault"),
-                })
-              : saved === "session"
-                ? L("set.ui.savedMemory", "Held in memory until Den restarts")
-                : L("set.ui.notSaved", "Not saved");
+          const where = sudoWhere(st);
           host.innerHTML =
             '<output class="set-ro" id="set-sudo"></output>' +
             (saved
@@ -862,20 +972,10 @@ export const AGENT_ROWS = [
           host
             .querySelector("#set-sudo-forget")
             ?.addEventListener("click", (e) => {
-              const release =
-                window.denShell?.holdDots?.(e.currentTarget) ??
-                (async () => {});
-              ctx.shell
-                .api("POST", "/api/sudo-password/forget", {})
-                .finally(release)
-                .then(load, load);
+              forgetSudo(ctx, e.currentTarget).then(load, load);
             });
         };
-        const load = () =>
-          fetch("/api/sudo-password/status", { cache: "no-store" })
-            .then((r) => (r.ok ? r.json() : null))
-            .then(draw)
-            .catch(() => draw(null));
+        const load = () => sudoStatus().then(draw);
         void load();
       },
     },

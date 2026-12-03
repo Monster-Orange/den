@@ -195,7 +195,7 @@ function empty(state) {
     return (
       `<div class="co-emp" data-note="coach-off"><h3>${esc(t("co.off.h"))}</h3>` +
       `<p>${esc(t("co.off.p"))}</p><p>${esc(t("co.off.how"))}</p>` +
-      `<a class="den-btn" href="/settings#agents">${esc(t("co.openSettings"))}</a></div>`
+      `<a class="den-btn" href="/settings#agents.coach">${esc(t("co.openSettings"))}</a></div>`
     );
   if (state === "running")
     return `<div class="co-emp" data-note="coach-running"><h3>${esc(t("co.running.h"))}</h3><p>${esc(t("co.running.p"))}</p></div>`;

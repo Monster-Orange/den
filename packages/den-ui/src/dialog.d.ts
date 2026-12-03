@@ -65,9 +65,12 @@ export interface DialogSpec {
   actions?: DialogAction[];
   /** panel: actions in the header, before Close. */
   headActions?: DialogAction[];
-  /** panel: Close's word (default: the kit's, in the page's language). */
+  start?: string;
+  form?: { id?: string; action?: string; method?: string };
+  size?: "sm" | "md" | "lg";
+  /** panel: the ✕'s accessible name and tooltip (default: the kit's Close, in the page's language). */
   closeLabel?: string;
-  /** panel: extra attributes on Close. */
+  /** panel: extra attributes on the ✕ (not aria-label, title, class or style: the kit owns those). */
   closeAttrs?: Record<string, string | number | boolean | null | undefined>;
   /** panel: extra attributes on the body. */
   bodyAttrs?: Record<string, string | number | boolean | null | undefined>;
@@ -92,6 +95,7 @@ export interface MountDialogOptions {
   focus?: string;
   /** When it closes: the action's value; "cancel" for Esc, "close" for Close. */
   onClose?: (value: string, dialog: HTMLDialogElement) => void;
+  onAction?: (value: string, dialog: HTMLDialogElement, button: HTMLButtonElement | null) => void | Promise<unknown>;
   /** Take it off the page once closed (default: true for HTML). */
   remove?: boolean;
   /** false: mount only; show() later. */
@@ -106,6 +110,7 @@ export interface MountedDialog {
 }
 /** The whole <dialog>, working with no script. Pure. */
 export declare function dialogHtml(spec: DialogSpec): string;
+export declare function dialogFrame(spec: DialogSpec): HTMLDialogElement;
 /** The 0.9 form: the inside of askConfirm, askText or tell's dialog. */
 export declare function dialogHtml(
   kind: DialogKind,

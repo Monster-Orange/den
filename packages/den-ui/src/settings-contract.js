@@ -1,0 +1,174 @@
+import { saveErrorHtml, settingsShellProblems, SHELL_KINDS } from "./settings-shell.js";
+
+const SHELL = "[data-dn-shell]";
+const ROWS = `${SHELL} .dn-side a.dn-row[data-pane]`;
+
+const settle = (page) =>
+  page.waitForFunction(
+    (sel) => {
+      const d = document.querySelector(sel);
+      const b = d?.querySelector(".dn-pane:not([hidden]) .dn-pane-body");
+      return !!b && !b.hasAttribute("aria-busy") && !b.hasAttribute("data-dn-load") && !b.querySelector("[data-dn-lazy]");
+    },
+    SHELL,
+    { timeout: 10000 },
+  );
+
+const retryProblems = (page) =>
+  page.evaluate(
+    ({ sel, html }) => {
+      const pane = document.querySelector(sel)?.querySelector(".dn-pane:not([hidden])");
+      const row = pane?.querySelector('.dn-pane-body [data-dn-row="toggle"], .dn-pane-body [data-dn-row="toggles"], .dn-pane-body [data-dn-row="text"], .dn-pane-body [data-dn-row="picker"]');
+      if (!row) return [];
+      const t = document.createElement("template");
+      t.innerHTML = html;
+      const line = t.content.firstElementChild;
+      row.append(line);
+      const h = Math.round(line.querySelector("button").getBoundingClientRect().height);
+      line.remove();
+      return h < 44 ? [`pane "${pane.dataset.pane}" at ${innerWidth}px: Try again after a failed save is ${h}px tall, under 44`] : [];
+    },
+    { sel: SHELL, html: saveErrorHtml("en", "Not saved.") },
+  );
+
+const sizeProblems = (page, width) =>
+  page.evaluate(
+    ({ sel, narrow }) => {
+      const out = [];
+      const shell = document.querySelector(sel);
+      const pane = shell?.querySelector(".dn-pane:not([hidden])");
+      const id = pane?.dataset.pane;
+      const seen = (el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+      };
+      const min = narrow ? 44 : 0;
+      for (const b of pane?.querySelectorAll(".dn-pane-body .den-btn, .dn-pane-body .dn-k-mv, .dn-pane-body .dn-k-sw-o") ?? []) {
+        if (!seen(b) || b.closest(".dn-k-mp-pop[hidden], [hidden]")) continue;
+        const h = Math.round(b.getBoundingClientRect().height);
+        const inList = !!b.closest(".den-lrow");
+        if (narrow && h < min) out.push(`pane "${id}" at ${innerWidth}px: "${b.textContent.trim() || b.getAttribute("aria-label") || b.className}" is ${h}px tall, under 44`);
+        if (!narrow && !inList && !b.matches(".dn-k-mv, .dn-k-sw-o, .dn-k-retry") && b.closest(".dn-k-act") && h < 32)
+          out.push(`pane "${id}" at ${innerWidth}px: "${b.textContent.trim()}" is ${h}px tall, under 32`);
+      }
+      for (const a of pane?.querySelectorAll('.dn-pane-body [role="alert"]') ?? [])
+        if (seen(a) && a.textContent.trim()) out.push(`pane "${id}": an error shows on arrival: "${a.textContent.trim().slice(0, 120)}"`);
+      if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`pane "${id}" at ${innerWidth}px: the page scrolls sideways`);
+      const back = pane?.querySelector(".dn-back");
+      if (narrow && back && seen(back) && Math.round(back.getBoundingClientRect().height) < 44) out.push(`pane "${id}" at ${innerWidth}px: ← back is under 44px`);
+      return out;
+    },
+    { sel: SHELL, narrow: width < 480 },
+  );
+
+const fitProblems = (page, width) =>
+  page.evaluate(
+    ({ sel, narrow }) => {
+      const out = [];
+      const shell = document.querySelector(sel);
+      const pane = shell?.querySelector(".dn-pane:not([hidden])");
+      const id = pane?.dataset.pane;
+      if (shell?.matches("dialog") && !shell.querySelector("[data-dk-start] :is(button, a)")) out.push(`at ${innerWidth}px: the pop-up's footer has no Report`);
+      const FIELD = 'input:is([type="text"], [type="number"], [type="email"], [type="url"], [type="search"], [type="password"], :not([type])), select, textarea';
+      const SKIP = ".den-lrow, .dn-k-mp, .dn-k-seg, .dn-k-tg, .dn-k-ask, .dn-search, [hidden]";
+      const box = (el) => el.getBoundingClientRect();
+      const inner = (el) => {
+        const cs = getComputedStyle(el);
+        return box(el).width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      };
+      const nameOf = (f) => (f.labels?.[0]?.textContent ?? f.getAttribute("aria-label") ?? f.name ?? "").trim().replace(/\s+/g, " ");
+      const fields = [...(pane?.querySelectorAll(`.dn-pane-body :is(${FIELD})`) ?? [])].filter((f) => !f.closest(SKIP) && box(f).width > 0);
+      for (const f of fields) {
+        const row = f.closest("[data-dn-row]");
+        if (!row) continue;
+        const inrow = f.closest(".dn-k-inrow");
+        const act = inrow?.querySelector(":scope > .dn-k-act");
+        const room = inner(row) - (act && !narrow ? box(act).width + parseFloat(getComputedStyle(inrow).columnGap || "0") : 0);
+        if (box(f).width < room - 4) out.push(`pane "${id}" at ${innerWidth}px: field "${nameOf(f)}" is ${Math.round(box(f).width)}px in a ${Math.round(room)}px column`);
+      }
+      if (!narrow)
+        for (const form of pane?.querySelectorAll(".dn-pane-body form") ?? []) {
+          const mine = fields.filter((f) => f.form === form);
+          const btn = form.querySelector(".dn-k-act .den-btn");
+          if (mine.length !== 1 || !btn || box(btn).width === 0 || form.querySelector('input[type="radio"], input[type="checkbox"]')) continue;
+          if (box(btn).top >= box(mine[0]).bottom - 1) out.push(`pane "${id}" at ${innerWidth}px: the one-field form "${form.closest("[data-entry]")?.dataset.entry ?? ""}" puts "${btn.textContent.trim()}" below its field`);
+        }
+      return out;
+    },
+    { sel: SHELL, narrow: width < 480 },
+  );
+
+export async function settingsContract(page, o) {
+  const widths = o.widths ?? [1280, 390];
+  const problems = new Set();
+  const bodyPanes = new Set();
+  const visited = new Set();
+  const onError = (e) => problems.add(`page error: ${String(e?.message ?? e).split("\n")[0]}`);
+  page.on("pageerror", onError);
+  try {
+  for (const width of widths) {
+    const narrow = width <= 600;
+    await page.setViewportSize({ width, height: narrow ? 844 : 860 });
+    await o.open(page);
+    await page.waitForSelector(SHELL, { timeout: 10000 });
+    const panes = await page.$$eval(ROWS, (as) => [...new Set(as.map((a) => a.dataset.pane))]);
+    if (!panes.length) problems.add(`at ${width}px: no sections in the side list`);
+    for (const pane of panes) {
+      if (narrow) {
+        const back = page.locator(`${SHELL} .dn-pane:not([hidden]) .dn-back`);
+        if (await back.isVisible().catch(() => false)) await back.click();
+      }
+      await page.locator(`${ROWS}[data-pane="${pane}"]`).first().click();
+      try {
+        await settle(page);
+      } catch {
+        problems.add(`pane "${pane}" at ${width}px: did not finish loading in 10s`);
+        continue;
+      }
+      visited.add(pane);
+      const shown = await page.$eval(SHELL, (d) => d.dataset.dnCurrent ?? d.querySelector(".dn-pane:not([hidden])")?.dataset.pane);
+      if (shown !== pane) problems.add(`at ${width}px: clicking "${pane}" showed "${shown}"`);
+      const r = await page.$eval(SHELL, settingsShellProblems, SHELL_KINDS);
+      for (const b of r.bad) problems.add(b);
+      for (const b of r.bodyPanes) bodyPanes.add(b);
+      for (const p of await sizeProblems(page, width)) problems.add(p);
+      for (const p of await fitProblems(page, width)) problems.add(p);
+      if (width < 480) for (const p of await retryProblems(page)) problems.add(p);
+    }
+    const first = panes[0];
+    if (first) {
+      if (narrow) {
+        const back = page.locator(`${SHELL} .dn-pane:not([hidden]) .dn-back`);
+        if (await back.isVisible().catch(() => false)) await back.click();
+      }
+      const title = (await page.locator(`${ROWS}[data-pane="${first}"]`).first().textContent())?.trim() ?? "";
+      await page.locator(`${SHELL} .dn-q`).fill(title);
+      const hit = await page.waitForFunction(
+        ({ sel, p }) => [...document.querySelectorAll(`${sel} .dn-side [data-pane="${p}"]`)].some((a) => a.getClientRects().length && !a.closest("[hidden]")),
+        { sel: SHELL, p: first },
+        { timeout: 3000 },
+      ).catch(() => null);
+      if (!hit) problems.add(`at ${width}px: searching "${title}" doesn't show its section`);
+      await page.locator(`${SHELL} .dn-q`).fill("");
+    }
+    if (await page.$("dialog[data-dn-shell][open]")) {
+      await page.keyboard.press("Escape");
+      if (await page.locator(`${SHELL} .dn-q`).evaluate((q) => q === document.activeElement).catch(() => false)) await page.keyboard.press("Escape");
+      const open = await page.waitForFunction(() => !document.querySelector("dialog[data-dn-shell][open]"), null, { timeout: 3000 }).then(() => false, () => true);
+      if (open) problems.add(`at ${width}px: Esc doesn't close Settings`);
+    }
+  }
+  } finally {
+    page.off("pageerror", onError);
+  }
+  return { problems: [...problems], bodyPanes: [...bodyPanes], visited: [...visited] };
+}
+
+export async function expectSettingsContract(page, o) {
+  const r = await settingsContract(page, o);
+  const allowed = new Set(o.allowBodyPanes ?? []);
+  const left = r.bodyPanes.filter((p) => !allowed.has(p));
+  const lines = [...r.problems, ...left.map((p) => `pane "${p}" still draws its own body (data-dn-body), not kit rows`)];
+  if (lines.length) throw new Error(`settings contract:\n- ${lines.join("\n- ")}`);
+  return r;
+}

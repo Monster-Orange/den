@@ -7,6 +7,9 @@ export interface SwitchModel {
   help?: string;
   /** The input's id (default: den-sw-N). */
   id?: string;
+  badge?: string;
+  name?: string;
+  value?: string;
 }
 
 export interface SwitchOptions {

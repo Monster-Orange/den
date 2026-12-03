@@ -39,6 +39,7 @@ export const UI_MODULES: readonly string[] = [
   "/transcript-view.js",
   "/agent-start.js",
   "/persona-ui.js",
+  "/persona-form.js",
   "/persona-ui.css",
   "/term-input.js",
   "/term-drop.js",
@@ -57,6 +58,7 @@ export const UI_MODULES: readonly string[] = [
   "/terminals-list.js",
   "/pty-refusal.js",
   "/ws-delete-agents.js",
+  "/project-delete.js",
   "/add-service.js",
 ];
 
@@ -128,6 +130,13 @@ export const KIT_FILES: readonly string[] = [
   "pager.css",
   "tabs.js",
   "tabs.css",
+  "dialog-nav.js",
+  "dialog-nav.css",
+  "dialog-nav-contexts.css",
+  "settings-shell.js",
+  "settings-shell.css",
+  "list-row.js",
+  "list-row.css",
   "strings.js",
   "icons.js",
   "shell-html.js",
@@ -140,6 +149,8 @@ export const KIT_FILES: readonly string[] = [
   "report.css",
   "report-shot.js",
   "kit.js",
+  "popups.html",
+  "popups.js",
   "fonts/rubik-latin-400-normal.woff2",
   "fonts/rubik-latin-ext-400-normal.woff2",
   "fonts/rubik-latin-500-normal.woff2",
@@ -362,7 +373,9 @@ export function serveUiAsset(
           ? "text/javascript; charset=utf-8"
           : kit.endsWith(".svg")
             ? "image/svg+xml"
-            : "font/woff2",
+            : kit.endsWith(".html")
+              ? "text/html; charset=utf-8"
+              : "font/woff2",
       "Cache-Control": bytes ? "public, max-age=86400" : "no-cache",
     });
     res.end(
