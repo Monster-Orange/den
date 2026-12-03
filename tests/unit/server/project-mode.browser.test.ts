@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -115,16 +116,19 @@ async function page(): Promise<{ p: Page; posts: unknown[] }> {
       ),
     }),
   );
-  await signInPage(p, s!.stateDir, s!.base, "/settings?ws=north#workspace");
-  await p.waitForSelector(
-    '[data-setting="workspace.agents_mode"] [data-pmode-list]',
-  );
+  await signInPage(p, s!.stateDir, s!.base, "/");
+  await openSettingRow(p, s!.base, "workspace.agents_mode", {
+    project: "north",
+  });
+  await p.waitForSelector(`${LIST} li`);
   return { p, posts: f.posts };
 }
 
-const ROW = '[data-setting="workspace.agents_mode"]';
+const MODE = 'dialog[open] [data-entry="workspace.agents_mode|mode"]';
+const LIST = 'dialog[open] [data-entry="workspace.agents_mode.agents"]';
+const FOLLOW = 'dialog[open] [data-entry="workspace.agents_mode.follow"]';
 const lines = (p: Page) =>
-  p.$$eval(`${ROW} [data-pmode-agent]`, (els) =>
+  p.$$eval(`${LIST} li > div[title]`, (els) =>
     els.map((e) => (e.textContent ?? "").trim()),
   );
 
@@ -138,9 +142,7 @@ describe("issue 225: Settings › Project › Agents' mode", () => {
       "pinned: Ask, from its own setting",
       "quiet: All, from its own setting",
     ]);
-    expect(
-      await p.getAttribute(`${ROW} [data-pmode="edits"]`, "aria-pressed"),
-    ).toBe("true");
+    expect(await p.isChecked(`${MODE} input[value="edits"]`)).toBe(true);
     expect(
       await p.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
@@ -152,26 +154,21 @@ describe("issue 225: Settings › Project › Agents' mode", () => {
   it("a change offers to apply to the N agents with their own setting; pressed, they follow", async () => {
     if (skip()) return;
     const { p, posts } = await page();
-    await p.click(`${ROW} [data-pmode="auto"]`);
+    await p.selectOption(`${MODE} select`, "auto");
     await p.waitForFunction(
       (sel) =>
-        document
-          .querySelector(`${sel} [data-pmode="auto"]`)
-          ?.getAttribute("aria-pressed") === "true",
-      ROW,
+        !!document.querySelector<HTMLInputElement>(
+          `${sel} input[value="auto"]:checked`,
+        ),
+      MODE,
     );
     expect(posts).toEqual([{ mode: "auto" }]);
-    expect(
-      await p.getAttribute(`${ROW} [data-pmode-offer]`, "data-pmode-offer"),
-    ).toBe("2");
-    expect((await p.textContent(`${ROW} [data-pmode-follow]`))?.trim()).toBe(
+    expect(await p.locator(`${FOLLOW} button`).count()).toBe(1);
+    expect((await p.textContent(`${FOLLOW} button`))?.trim()).toBe(
       "Also apply to the 2 agents with their own setting",
     );
-    await p.click(`${ROW} [data-pmode-follow]`);
-    await p.waitForFunction(
-      (sel) => !document.querySelector(`${sel} [data-pmode-offer]`),
-      ROW,
-    );
+    await p.click(`${FOLLOW} button`);
+    await p.waitForFunction((sel) => !document.querySelector(sel), FOLLOW);
     expect(posts).toEqual([{ mode: "auto" }, { follow: true }]);
     expect(await lines(p)).toEqual([
       "lead: Auto, from the project",
