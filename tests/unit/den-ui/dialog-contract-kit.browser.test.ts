@@ -41,7 +41,7 @@ async function newPage(b: Browser): Promise<Page> {
 
 const gallery = (which: string, then?: (p: Page) => Promise<void>) => async (p: Page) => {
   await p.goto(`${ORIGIN}/kit/popups.html?open=${which}`);
-  await p.locator("dialog[open] .dk-ft").first().waitFor();
+  await p.waitForFunction(() => !!document.querySelector("dialog[open] [data-dk-start]"));
   await then?.(p);
 };
 
@@ -49,15 +49,15 @@ const BREAK: Record<string, (p: Page) => Promise<void>> = {
   "no Report": (p) => p.evaluate(() => document.querySelector("dialog[open] [data-dk-start]")!.replaceChildren()),
   "primary first": (p) =>
     p.evaluate(() => {
-      const ft = document.querySelector("dialog[open] .dk-ft")!;
-      ft.querySelector("[data-dk-start]")!.after(ft.querySelector(".dk-danger")!);
+      const start = document.querySelector("dialog[open] [data-dk-start]")!;
+      start.after(start.parentElement!.querySelector('[data-dk="ok"]')!);
     }),
   "small ✕": (p) => p.evaluate(() => document.querySelector<HTMLElement>('dialog[open] [data-dk="close"]')!.setAttribute("style", "inline-size: 20px; block-size: 20px")),
   "the whole pop-up scrolls": (p) =>
     p.evaluate(() => {
       const d = document.querySelector<HTMLElement>("dialog[open]")!;
       d.style.overflow = "auto";
-      const b = d.querySelector<HTMLElement>(".dk-body")!;
+      const b = d.querySelector<HTMLElement>('[id$="-body"]')!;
       b.style.overflow = "visible";
       b.style.flex = "none";
       b.insertAdjacentHTML("beforeend", "<div style='height: 2000px'></div>");
@@ -96,7 +96,7 @@ for (const engine of ["chromium", "webkit"])
       const p = await newPage(browsers[engine]!);
       const r = await dialogContract(p, {
         sizes: [[390, 844]],
-        open: gallery("confirm", (pg) => pg.evaluate(() => document.querySelector<HTMLElement>("dialog[open] .dk-danger")!.setAttribute("style", "min-height: 0; height: 30px"))),
+        open: gallery("confirm", (pg) => pg.evaluate(() => document.querySelector<HTMLElement>('dialog[open] [data-dk="ok"]')!.setAttribute("style", "min-height: 0; height: 30px"))),
       });
       expect(r.problems.filter((x) => /"Delete" is 30px tall, under 44/.test(x))).toHaveLength(1);
       await p.context().close();
