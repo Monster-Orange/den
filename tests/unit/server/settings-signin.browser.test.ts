@@ -8,6 +8,7 @@ import {
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { seeWhatsNew } from "./helpers/whats-new-seen.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 
 jest.setTimeout(60_000);
 
@@ -53,19 +54,23 @@ describe.each(ENGINES)("issue 393 in %s: Browser sign-in", (e) => {
   it("not signed in: the row has a Sign in button, and it opens the sign-in page", async () => {
     if (!browsers[e] || !s) return;
     const p = await open(e);
-    await p.goto(`${s.base}/settings#cli`);
-    const btn = p.locator("#set-signin");
+    const row = await openSettingRow(p, s.base, "cli.signin");
+    const btn = row.locator('[data-dn-action="cli.signin|signin"]');
     await btn.waitFor({ timeout: 20_000 });
-    const row = btn.locator("xpath=..");
     const says = (await row.textContent()) ?? "";
     expect(says).toContain("Not signed in");
     expect(says).not.toMatch(/\brun\b|web login/i);
     expect(await btn.textContent()).toBe("Sign in");
-    expect(await p.locator("#set-signout").count()).toBe(0);
+    expect(
+      await p.locator('[data-dn-action="cli.signin|signout"]').count(),
+    ).toBe(0);
 
+    const here = new URL(p.url());
     await btn.click();
     await p.waitForURL(/\/signin\?again=1&next=/, { timeout: 15_000 });
-    expect(new URL(p.url()).searchParams.get("next")).toBe("/settings#cli");
+    const next = new URL(p.url()).searchParams.get("next");
+    expect(next).toBe(here.pathname + here.search + here.hash);
+    expect(new URL(next!, s.base).searchParams.get("settings")).toBe("cli");
     await p.waitForSelector("#den-signin", { timeout: 15_000 });
     await p.context().close();
   });
@@ -73,9 +78,14 @@ describe.each(ENGINES)("issue 393 in %s: Browser sign-in", (e) => {
   it("signed in: Sign out, and no Sign in", async () => {
     if (!browsers[e] || !s) return;
     const p = await open(e);
-    await signInPage(p, s.stateDir, s.base, "/settings#cli");
-    await p.locator("#set-signout").waitFor({ timeout: 20_000 });
-    expect(await p.locator("#set-signin").count()).toBe(0);
+    await signInPage(p, s.stateDir, s.base, "/");
+    const row = await openSettingRow(p, s.base, "cli.signin");
+    await row
+      .locator('[data-dn-action="cli.signin|signout"]')
+      .waitFor({ timeout: 20_000 });
+    expect(
+      await p.locator('[data-dn-action="cli.signin|signin"]').count(),
+    ).toBe(0);
     await p.context().close();
   });
 });
