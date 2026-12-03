@@ -25,6 +25,8 @@ export async function setup(ctx) {
   };
 }
 
+const ADDRESS_LINK = "/settings?q=web.url";
+
 const ROW = (id) => `dialog[open] [data-entry="${id}"]`;
 
 export async function run(ctx, s) {
@@ -60,7 +62,7 @@ export function expect(cells) {
   const push = r0.push;
   const said = JSON.stringify(push);
   const warn = push?.status === "warn";
-  const named = typeof push?.settings === "string" && push.settings.length > 0;
+  const named = push?.settings === ADDRESS_LINK;
   return [
     {
       clause: clauses[0],
@@ -84,13 +86,23 @@ export function expect(cells) {
         ({ cell }) => `push-rows-${cell.browser}-${cell.width}.png`,
       ),
     },
-    {
-      clause: clauses[1],
-      ok: !!push && (push.status === "ok" || (warn && named)),
-      detail: push
-        ? `doctor's push_contact: ${said}`
-        : "doctor has no push_contact check",
-    },
+    push?.status === "ok"
+      ? {
+          clause: clauses[1],
+          ok: null,
+          skip: "needs-push-contact-code",
+          detail: `needs doctor's push contact code (issue 2209); unit tests cover it (doctor's push_contact: ${said})`,
+        }
+      : {
+          clause: clauses[1],
+          ok:
+            warn &&
+            typeof push.settings === "string" &&
+            push.settings.length > 0,
+          detail: push
+            ? `doctor's push_contact: ${said}`
+            : "doctor has no push_contact check",
+        },
     warn
       ? {
           clause: clauses[2],
