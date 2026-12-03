@@ -9,7 +9,7 @@ import {
   startAgent,
   startFolder,
 } from "../../../src/agents/agent-ops.js";
-import { inProject } from "../../../src/agents/import-create-cli.js";
+import { recordedInProject } from "../../../src/agents/import-create-cli.js";
 import {
   DEN_SERVICES_DIR,
   listWorkspaceServices,
@@ -83,7 +83,7 @@ describe("a repo switched to managed mode on a branch", () => {
       repo,
       session: { id: "gone" } as never,
     });
-    expect(inProject(d, "north", local)).toBe(true);
+    expect(recordedInProject(d, "north", local)).toBe(true);
     const again = await startAgent(d, {
       workspace: "north",
       persona: "planner",
@@ -102,36 +102,56 @@ describe("a repo switched to managed mode on a branch", () => {
     expect(s.rec.cwd).toBe(local);
   });
 
-  it("the managed checkout given as a folder is still refused", async () => {
+  it("the managed checkout is refused, given by hand or recorded", async () => {
     const { r } = await managedRig();
     const running = checkout(path.join(DEN_SERVICES_DIR, repo), origin, branch);
     made.push(path.join(DEN_SERVICES_DIR, repo));
-    expect(() =>
-      startFolder(resolveAgentsDeps(r.deps), "north", running),
-    ).toThrow(/is not inside project north/);
+    const d = resolveAgentsDeps(r.deps);
+    expect(() => startFolder(d, "north", running)).toThrow(
+      /is not inside project north/,
+    );
+    expect(recordedInProject(d, "north", running)).toBe(false);
   });
 
   it("an agent recorded in that repo's checkout outside the repos folder relaunches there", async () => {
-    const { r } = await managedRig();
+    const { r, local } = await managedRig();
     const elsewhere = checkout(tmp("den-elsewhere-"), origin, "work-copy");
     const d = resolveAgentsDeps(r.deps);
     const s = await startAgent(d, {
       workspace: "north",
       persona: "planner",
-      folder: elsewhere,
+      folder: local,
     });
     writeRecord(r.stateDir, {
       ...readRecord(r.stateDir, s.rec.id)!,
       id: "elsewhere",
+      cwd: elsewhere,
       repo,
       session: { id: "gone" } as never,
     });
+    expect(recordedInProject(d, "north", elsewhere)).toBe(true);
     const again = await startAgent(d, {
       workspace: "north",
       persona: "planner",
       id: "elsewhere",
     });
     expect(again.rec.cwd).toBe(elsewhere);
+  });
+
+  it("a clone of that repo outside the repos folder, given by hand, is refused", async () => {
+    const { r } = await managedRig();
+    const elsewhere = checkout(tmp("den-elsewhere-"), origin, "work-copy");
+    const d = resolveAgentsDeps(r.deps);
+    expect(() => startFolder(d, "north", elsewhere)).toThrow(
+      /is not inside project north/,
+    );
+    await expect(
+      startAgent(d, {
+        workspace: "north",
+        persona: "planner",
+        folder: elsewhere,
+      }),
+    ).rejects.toThrow(/is not inside project north/);
   });
 
   it("a folder with the repo's name but another remote is not the project's", async () => {

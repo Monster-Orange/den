@@ -107,3 +107,11 @@ export function agentServiceFolders(
       s.repoPath,
   }));
 }
+
+export function ownFolder(real: string, recorded?: string): string | undefined {
+  try {
+    return recorded && fs.realpathSync(recorded) === real ? real : undefined;
+  } catch {
+    return undefined;
+  }
+}
