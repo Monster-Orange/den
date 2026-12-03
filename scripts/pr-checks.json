@@ -71,11 +71,22 @@
     {
       "ci": [
         "Pick the tests this change affects",
-        "mapfile -t files < affected.txt && npm test -- --passWithNoTests \"${files[@]}\""
+        "mapfile -t files < affected.txt && npm test -- --passWithNoTests --json --outputFile=\"$RUNNER_TEMP/results-skip.json\" \"${files[@]}\"",
+        "mapfile -t files < affected.txt && npm test -- --passWithNoTests --json --outputFile=\"$RUNNER_TEMP/results-only.json\" \"${files[@]}\""
       ],
       "name": "affected tests",
       "quick": false,
-      "builtin": "tests"
+      "builtin": "tests",
+      "ciOnlyTests": {
+        "run": ["node", "scripts/visual-tests.mjs"],
+        "reason": "pixel-reference specs, whose references were taken in CI's pinned Linux image; CI's visual job runs them"
+      }
+    },
+    {
+      "ci": "Checks that failed",
+      "name": "checks that failed",
+      "quick": false,
+      "builtin": "summary"
     }
   ],
   "ciOnly": [
@@ -122,6 +133,10 @@
     {
       "ci": "Quarantined tests (never blocks)",
       "reason": "never blocks: CI runs it with continue-on-error, so it can't fail a pull request"
+    },
+    {
+      "ci": "Test results",
+      "reason": "jest's results: uploads to the GitHub run"
     }
   ]
 }

@@ -19,6 +19,7 @@ interface Check {
   quick: boolean;
   run?: string[];
   builtin?: string;
+  ciOnlyTests?: { run: string[]; reason: string };
 }
 
 const list = JSON.parse(
@@ -89,6 +90,19 @@ describe("issue 2191: every step of CI's pr job has a local equivalent", () => {
           true,
         ]);
     }
+  });
+
+  it("the tests leave out only a listed CI-only set, with a reason", () => {
+    const tests = list.checks.filter((c) => c.builtin === "tests");
+    expect(tests.length).toBe(1);
+    const only = tests[0].ciOnlyTests;
+    expect(only?.reason.length).toBeGreaterThan(0);
+    expect(only?.run[0]).toBe("node");
+    expect(fs.existsSync(path.join(ROOT, only?.run[1] ?? ""))).toBe(true);
+  });
+
+  it("the failure summary runs last", () => {
+    expect(list.checks[list.checks.length - 1].builtin).toBe("summary");
   });
 
   it("the quick set is the six pre-push runs", () => {

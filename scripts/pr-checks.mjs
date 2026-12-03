@@ -2,7 +2,8 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -68,6 +69,14 @@ const gateCli = () => {
   return ok ? cli : null;
 };
 
+const jestBin = join(
+  dirname(
+    createRequire(join(root, "package.json")).resolve("jest/package.json"),
+  ),
+  "bin",
+  "jest.js",
+);
+
 const secs = (t) => ((Date.now() - t) / 1000).toFixed(1);
 
 function run(cmd, args, env = {}) {
@@ -128,7 +137,7 @@ const builtins = {
     const dir = fromTip("scripts/arch-ratchet");
     return node([join(dir, "arch-ratchet.mjs"), "--check", "--base", base]);
   },
-  async tests() {
+  async tests(c) {
     const out = join(tmp, "affected.txt");
     if (
       !(await node(["scripts/affected-tests.mjs", base, "HEAD", "--out", out]))
@@ -142,9 +151,31 @@ const builtins = {
         ["scripts/ci-force-all.mjs", "pull_request", base],
         { cwd: root, encoding: "utf-8" },
       ).trim() === "yes";
-    if (all) files = [];
-    if (!all && !files.length) {
-      console.log("pr-checks: this change affects no tests");
+    if (all)
+      files = execFileSync(process.execPath, [jestBin, "--listTests"], {
+        cwd: root,
+        encoding: "utf-8",
+        maxBuffer: 64 << 20,
+      })
+        .split("\n")
+        .filter(Boolean)
+        .map((f) => relative(root, f))
+        .sort();
+    const [cmd, ...args] = c.ciOnlyTests.run;
+    const ciOnly = new Set(
+      execFileSync(cmd === "node" ? process.execPath : cmd, args, {
+        cwd: root,
+        encoding: "utf-8",
+      })
+        .split("\n")
+        .filter(Boolean),
+    );
+    const left = files.filter((f) => ciOnly.has(f));
+    files = files.filter((f) => !ciOnly.has(f));
+    for (const f of left)
+      console.log(`pr-checks: CI only, ${c.ciOnlyTests.reason}: ${f}`);
+    if (!files.length) {
+      console.log("pr-checks: no tests to run here");
       return true;
     }
     const jest = [
@@ -160,12 +191,6 @@ const builtins = {
     let ok = true;
     for (const docker of ["skip", "only"]) {
       const e = { ...env, DEN_TEST_DOCKER: docker };
-      if (all) {
-        ok =
-          (await gated("browser", `all ${docker}`, jest, e, ["--all-tests"])) &&
-          ok;
-        continue;
-      }
       if (cpu.length)
         ok = (await gated("cpu", `cpu ${docker}`, [...jest, ...cpu], e)) && ok;
       if (browser.length)
@@ -179,6 +204,10 @@ const builtins = {
     }
     return ok;
   },
+  async summary() {
+    for (const name of failed) console.error(`pr-checks: failed: ${name}`);
+    return failed.length === 0;
+  },
 };
 
 const failed = [];
@@ -186,22 +215,27 @@ const t0 = Date.now();
 console.log(
   `pr-checks: ${checks.length} checks against ${baseRef} (merge base ${base.slice(0, 9)})`,
 );
-for (const c of checks) {
-  const t = Date.now();
-  let ok;
-  if (c.builtin) ok = await builtins[c.builtin]();
-  else {
-    const args = c.run.map((a) => a.replaceAll("{base}", base));
-    if (c.gate) ok = await gated(c.gate, c.name, args);
-    else if (args[0] === "node") ok = await node(args.slice(1));
-    else ok = await run(args[0], args.slice(1));
+try {
+  for (const c of checks) {
+    const t = Date.now();
+    let ok;
+    try {
+      if (c.builtin) ok = await builtins[c.builtin](c);
+      else {
+        const args = c.run.map((a) => a.replaceAll("{base}", base));
+        if (c.gate) ok = await gated(c.gate, c.name, args);
+        else if (args[0] === "node") ok = await node(args.slice(1));
+        else ok = await run(args[0], args.slice(1));
+      }
+    } catch (e) {
+      console.error(`pr-checks: ${c.name}: ${e.message}`);
+      ok = false;
+    }
+    console.log(`pr-checks: ${ok ? "ok" : "FAILED"} ${c.name} (${secs(t)} s)`);
+    if (!ok && c.builtin !== "summary") failed.push(c.name);
   }
-  console.log(`pr-checks: ${ok ? "ok" : "FAILED"} ${c.name} (${secs(t)} s)`);
-  if (!ok) failed.push(c.name);
+} finally {
+  fs.rmSync(tmp, { recursive: true, force: true });
 }
-fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`pr-checks: ${secs(t0)} s in all`);
-if (failed.length) {
-  console.error(`pr-checks: failed: ${failed.join(", ")}`);
-  process.exit(1);
-}
+if (failed.length) process.exit(1);
