@@ -210,4 +210,70 @@ describe("preview-report: the preview's result line (issue 2192)", () => {
     );
     expect(out).toBe("pending: full suite: running\n");
   });
+
+  describe("--merge: one part's file from its main run and its docker run", () => {
+    const fs = require("node:fs") as typeof import("node:fs");
+    const os = require("node:os") as typeof import("node:os");
+    const merge = (rest: unknown, docker: unknown) => {
+      const d = fs.mkdtempSync(path.join(os.tmpdir(), "preview-merge-"));
+      const at = (n: string, v: unknown) => {
+        if (v === undefined) return path.join(d, `${n}-absent.json`);
+        const f = path.join(d, `${n}.json`);
+        fs.writeFileSync(f, typeof v === "string" ? v : JSON.stringify(v));
+        return f;
+      };
+      const out = path.join(d, "out", "part-3.json");
+      execFileSync(process.execPath, [
+        SCRIPT,
+        "--merge",
+        "yes",
+        "--rest",
+        at("rest", rest),
+        "--docker",
+        at("docker", docker),
+        "--out",
+        out,
+      ]);
+      const made = fs.existsSync(out)
+        ? JSON.parse(fs.readFileSync(out, "utf-8"))
+        : null;
+      fs.rmSync(d, { recursive: true, force: true });
+      return made;
+    };
+    const one = (name: string) => ({
+      testResults: [
+        { name: `${ROOT}/${name}`, status: "passed", assertionResults: [] },
+      ],
+    });
+
+    it("both runs: the part holds both", () => {
+      expect(
+        merge(
+          one("tests/unit/a.test.ts"),
+          one("tests/unit/d.test.ts"),
+        ).testResults.map((r: { name: string }) => path.basename(r.name)),
+      ).toEqual(["a.test.ts", "d.test.ts"]);
+    });
+
+    it("main run only: the part holds it", () => {
+      expect(
+        merge(one("tests/unit/a.test.ts"), undefined).testResults,
+      ).toHaveLength(1);
+    });
+
+    it("docker results alone are no part: it reads as a gap", () => {
+      const made = merge(undefined, one("tests/unit/d.test.ts"));
+      expect(made).toBeNull();
+      expect(
+        statusOf(summarize([{ part: "3", json: made }], ROOT), "affected")
+          .description,
+      ).toBe("affected: 1 gap: part 3 left no result");
+    });
+
+    it("a main run that left broken JSON is no part either", () => {
+      expect(
+        merge('{"testResults": [', one("tests/unit/d.test.ts")),
+      ).toBeNull();
+    });
+  });
 });

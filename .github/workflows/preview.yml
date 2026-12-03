@@ -59,6 +59,13 @@ jobs:
             echo "shards=$(seq -s, 1 "$count" | sed 's/^/[/; s/$/]/')" >> "$GITHUB_OUTPUT"
             echo "count=$count" >> "$GITHUB_OUTPUT"
           fi
+      - name: Post the affected set as failed when no plan was made
+        if: ${{ failure() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/preview-report.mjs --dir . --parts 0 --label affected --context "preview / affected" --post yes
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: preview-affected-list
@@ -110,10 +117,7 @@ jobs:
           mapfile -t files < shard.txt && npm test -- --passWithNoTests --json --outputFile="$RUNNER_TEMP/docker.json" "${files[@]}"
       - name: This part's result
         if: ${{ !cancelled() }}
-        run: |
-          mkdir -p part
-          ls "$RUNNER_TEMP"/rest.json "$RUNNER_TEMP"/docker.json 2>/dev/null | xargs -r jq -s '{testResults: (map(.testResults) | add)}' > part/part-${{ matrix.shard }}.json
-          [ -s part/part-${{ matrix.shard }}.json ] || rm -f part/part-${{ matrix.shard }}.json
+        run: node scripts/preview-report.mjs --merge yes --rest "$RUNNER_TEMP/rest.json" --docker "$RUNNER_TEMP/docker.json" --out part/part-${{ matrix.shard }}.json
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -182,10 +186,7 @@ jobs:
         run: npm test -- --shard=${{ matrix.shard }}/10 --passWithNoTests --json --outputFile="$RUNNER_TEMP/docker.json"
       - name: This part's result
         if: ${{ !cancelled() }}
-        run: |
-          mkdir -p part
-          ls "$RUNNER_TEMP"/rest.json "$RUNNER_TEMP"/docker.json 2>/dev/null | xargs -r jq -s '{testResults: (map(.testResults) | add)}' > part/part-${{ matrix.shard }}.json
-          [ -s part/part-${{ matrix.shard }}.json ] || rm -f part/part-${{ matrix.shard }}.json
+        run: node scripts/preview-report.mjs --merge yes --rest "$RUNNER_TEMP/rest.json" --docker "$RUNNER_TEMP/docker.json" --out part/part-${{ matrix.shard }}.json
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
