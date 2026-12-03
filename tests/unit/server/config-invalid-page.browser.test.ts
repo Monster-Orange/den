@@ -165,7 +165,9 @@ describe("a page navigation with an invalid config", () => {
       expect(
         await page
           .locator(
-            `.den-rail a[href="${p === "/logs" ? "/settings" : "/logs"}"]`,
+            p === "/logs"
+              ? '#den-rail a[data-nav="settings"]'
+              : '#den-rail a[href="/logs"]',
           )
           .count(),
       ).toBeGreaterThan(0);
