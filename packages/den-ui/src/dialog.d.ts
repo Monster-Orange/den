@@ -20,7 +20,7 @@ export declare function configureDialog(h?: {
   /** Where dialog.css is, for a page that doesn't link it. */
   css?: string | null;
 }): void;
-export declare function dialogWord(key: string): string;
+export declare function dialogWord(key: string, lang?: string): string;
 /** One action in a frame: a link (href), else a button. */
 export interface DialogAction {
   label: string;

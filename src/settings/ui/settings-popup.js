@@ -1,4 +1,5 @@
 import { mountSettingsShell } from "/kit/settings-shell.js";
+import { useDenDialog } from "/page-kit/ui/dialog-den.js";
 import { localizeCategory, localizeRow, settingRows } from "/settings-page.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
 import { registerDenSettings, SETTING_LEVELS } from "./settings-registry.js";
@@ -514,6 +515,7 @@ function settingsNav() {
   if (nav) return nav;
   ensureCssHere();
   registerDenSettings(shell());
+  useDenDialog();
   nav = mountSettingsShell({
     kind: "settings",
     keys: ["project"],

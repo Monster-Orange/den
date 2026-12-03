@@ -311,16 +311,18 @@ function shutOf(c, value) {
   else if (c.tagName === "DETAILS") {
     c.open = false;
     c.querySelector(":scope > summary")?.focus?.();
-  } else if (c.hasAttribute("popover")) c.hidePopover?.();
-  else c.dispatchEvent(new CustomEvent("dk-close"));
+  } else {
+    c.dispatchEvent(new CustomEvent("dk-close"));
+    if (c.hasAttribute("popover") && c.matches?.(":popover-open")) c.hidePopover?.();
+  }
 }
 
 export function configureDialog(h) {
   Object.assign(hook, h ?? {});
 }
 
-export function dialogWord(key) {
-  const l = hook.lang();
+export function dialogWord(key, lang) {
+  const l = lang || hook.lang();
   return (
     hook.words?.[l]?.[key] ??
     DIALOG_WORDS[l]?.[key] ??
@@ -698,7 +700,10 @@ export function mountDialog(target, o = {}) {
     }
   };
   d.addEventListener("keydown", onKey);
+  let torn = false;
   function teardown() {
+    if (torn) return;
+    torn = true;
     gone = true;
     document.removeEventListener("submit", onSubmit, true);
     d.removeEventListener("cancel", onCancel);
