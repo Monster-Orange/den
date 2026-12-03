@@ -3083,7 +3083,8 @@
       "when": ["tests/affected-map.json"],
       "run": [
         "tests/unit/test-infra/affected-tests.test.ts",
-        "tests/unit/test-infra/queue-merge-tests.test.ts"
+        "tests/unit/test-infra/queue-merge-tests.test.ts",
+        "tests/unit/test-infra/pr-checks-2193.test.ts"
       ],
       "why": "tests that read tests/affected-map.json"
     },
@@ -3226,6 +3227,7 @@
       "when": ["scripts/affected-tests.mjs"],
       "run": [
         "tests/unit/test-infra/fast-checks.test.ts",
+        "tests/unit/test-infra/pr-checks-2193.test.ts",
         "tests/unit/test-infra/queue-merge-tests.test.ts"
       ],
       "why": "tests that run scripts/affected-tests.mjs"
@@ -3459,6 +3461,7 @@
       "when": ["scripts/shard-plan.cjs"],
       "run": [
         "tests/unit/test-infra/fast-checks.test.ts",
+        "tests/unit/test-infra/pr-checks-2193.test.ts",
         "tests/unit/test-infra/shard-plan.test.ts"
       ],
       "why": "tests that run scripts/shard-plan.cjs"

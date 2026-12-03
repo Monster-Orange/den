@@ -126,14 +126,21 @@ function main(argv) {
   const times = fs.existsSync(timesFile)
     ? (JSON.parse(fs.readFileSync(timesFile, "utf-8")).files ?? {})
     : {};
+  const affected = argv.includes("--affected");
   const p = plan({
     files: list,
     times,
     workers: Number(arg(argv, "--workers", process.env.DEN_TEST_WORKERS || 2)),
     limitMin: Number(
-      arg(argv, "--limit-min", process.env.DEN_SHARD_LIMIT_MIN || 9),
+      arg(
+        argv,
+        "--limit-min",
+        (affected
+          ? process.env.DEN_AFFECTED_SHARD_LIMIT_MIN
+          : process.env.DEN_SHARD_LIMIT_MIN) || (affected ? 4 : 9),
+      ),
     ),
-    minShards: Number(arg(argv, "--min", 6)),
+    minShards: Number(arg(argv, "--min", affected ? 1 : 6)),
     maxShards: Number(arg(argv, "--max", 24)),
   });
   if (argv.includes("--count")) {
