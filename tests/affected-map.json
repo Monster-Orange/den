@@ -3288,6 +3288,7 @@
       "when": ["scripts/ci-ok.mjs"],
       "run": [
         "tests/unit/scripts/node22-tests.test.ts",
+        "tests/unit/test-infra/ci-all-failures-2191.test.ts",
         "tests/unit/test-infra/ci-ok.test.ts"
       ],
       "why": "tests that run scripts/ci-ok.mjs"
