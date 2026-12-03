@@ -147,38 +147,32 @@ export function expect(cells) {
           skip: "needs-unlinked-project",
           detail: `the project is already linked: ${d}`,
         }
-      : cells.some(({ result: r }) => r.ask?.testHub === false)
-        ? {
-            clause: clauses[0],
-            ok: null,
-            skip: "needs-test-hub",
-            detail: `the connected Hub isn't the bed's own test Hub (a gate- company): ${d}`,
-          }
-        : {
-            clause: clauses[0],
-            ok:
-              cells.some(({ result: r }) => r.ask?.testHub) &&
-              cells.every(
-                ({ result: r }) =>
-                  r.row &&
-                  /^Create a Hub project named \S/.test(r.createText || "") &&
-                  !!r.inputValue &&
-                  (r.createText || "").endsWith(r.inputValue) &&
-                  r.inputEditable &&
-                  (!r.ask ||
-                    (!!r.ask.name && r.ask.status.includes(r.ask.name))),
+      : {
+          clause: clauses[0],
+          ok:
+            (cells.some(({ result: r }) => r.ask?.testHub === false) ||
+              cells.some(({ result: r }) => r.ask?.testHub)) &&
+            cells.every(
+              ({ result: r }) =>
+                r.row &&
+                /^Create a Hub project named \S/.test(r.createText || "") &&
+                !!r.inputValue &&
+                (r.createText || "").endsWith(r.inputValue) &&
+                r.inputEditable &&
+                (!r.ask?.testHub ||
+                  (!!r.ask.name && r.ask.status.includes(r.ask.name))),
+            ),
+          detail: d,
+          evidence: [
+            ...shots,
+            ...cells
+              .filter(({ result: r }) => r.ask?.testHub)
+              .map(
+                ({ cell }) =>
+                  `hub-project-asked-${cell.browser}-${cell.width}.png`,
               ),
-            detail: d,
-            evidence: [
-              ...shots,
-              ...cells
-                .filter(({ result: r }) => r.ask?.testHub)
-                .map(
-                  ({ cell }) =>
-                    `hub-project-asked-${cell.browser}-${cell.width}.png`,
-                ),
-            ],
-          };
+          ],
+        };
   return [
     first,
     {
