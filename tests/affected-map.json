@@ -1215,6 +1215,14 @@
     ],
     "tests/unit/server/sign-out-everywhere.browser.test.ts": [
       "src/settings/ui/settings-ui-devices.js"
+    ],
+    "tests/unit/server/popup-footer.browser.test.ts": [
+      "src/reports/ui/report-inject.js",
+      "packages/den-ui/src/dialog.js",
+      "packages/den-ui/src/dialog-nav.js",
+      "src/settings/ui/settings-popup.js",
+      "src/settings/ui/account-popup.js",
+      "src/ui/server/public/persona-ui.js"
     ]
   },
   "subjectless": [],
@@ -1303,6 +1311,7 @@
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
+        "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
         "tests/unit/server/report-dialog.browser.test.ts",
@@ -1527,6 +1536,7 @@
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
+        "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-mcp-row.browser.test.ts",
         "tests/unit/server/project-mode.browser.test.ts",
@@ -1833,6 +1843,7 @@
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
+        "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
         "tests/unit/server/report-dialog.browser.test.ts",
@@ -1989,6 +2000,7 @@
         "tests/unit/server/peek.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
+        "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-mcp-row.browser.test.ts",
         "tests/unit/server/project-mode.browser.test.ts",
@@ -2274,6 +2286,7 @@
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
+        "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-mcp-row.browser.test.ts",
         "tests/unit/server/project-mode.browser.test.ts",
@@ -2373,6 +2386,7 @@
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
+        "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/report-dialog.browser.test.ts",
         "tests/unit/server/settings-hub-github.browser.test.ts",
@@ -2696,6 +2710,7 @@
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
+        "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
         "tests/unit/server/project-mcp-row.browser.test.ts",
         "tests/unit/server/project-mode.browser.test.ts",
@@ -4785,6 +4800,18 @@
     {
       "when": ["src/page-kit/ui-assets.ts", "src/ui/server/theme-runtime.ts"],
       "run": ["tests/unit/server/popup-font.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/dialog-nav.js",
+        "packages/den-ui/src/dialog.js",
+        "src/reports/ui/report-inject.js",
+        "src/settings/ui/account-popup.js",
+        "src/settings/ui/settings-popup.js",
+        "src/ui/server/public/persona-ui.js"
+      ],
+      "run": ["tests/unit/server/popup-footer.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

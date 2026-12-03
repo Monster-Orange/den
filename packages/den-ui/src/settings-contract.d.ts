@@ -4,6 +4,7 @@ export interface SettingsContractOptions {
   open: (page: Page) => Promise<void>;
   widths?: number[];
   allowBodyPanes?: string[];
+  footer?: { labels: string[]; lines?: Record<number, number> };
 }
 
 export interface SettingsContractResult {
@@ -12,5 +13,6 @@ export interface SettingsContractResult {
   visited: string[];
 }
 
+export declare function footerOf(page: Page, sel?: string): Promise<{ labels: string[]; lines: number; reports: number; reportFirst: boolean; clipped: string[]; outside: string[] }>;
 export declare function settingsContract(page: Page, o: SettingsContractOptions): Promise<SettingsContractResult>;
 export declare function expectSettingsContract(page: Page, o: SettingsContractOptions): Promise<SettingsContractResult>;
