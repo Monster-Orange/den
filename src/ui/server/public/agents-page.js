@@ -17,7 +17,7 @@ import { startGateChip } from "/gate/ui/gate-chip.js";
 import { latestShell } from "/shell-pick.js";
 import { belongsOn, newTerminalChoices } from "/terminals-list.js";
 import { startFailTail, startFailText } from "/pty-refusal.js";
-import { askConfirm, holdOpen } from "/page-kit/ui/dialog-den.js";
+import { askConfirm, dialogHtml, holdOpen } from "/page-kit/ui/dialog-den.js";
 import { reconnectOptions } from "/pane-reconnect.js";
 
 import { makeComposer } from "/agent-composer.js";
@@ -2660,8 +2660,52 @@ function openStoppedMenu(r, opener) {
   });
 }
 
+const FRAMED = ["ag-dlg", "ag-rn", "ag-job", "ag-ln", "ag-mv"];
+
+function frameDialogs(root) {
+  for (const id of FRAMED) {
+    const old = root.querySelector(`dialog#${id}`) ?? document.getElementById(id);
+    if (!old || old.classList.contains("dk-dlg")) continue;
+    const form = old.querySelector("form");
+    if (!form) continue;
+    const h = form.querySelector("h2");
+    const btns = form.querySelector(":scope > .btns");
+    const buttons = btns ? [...btns.querySelectorAll("button")] : [];
+    h?.remove();
+    btns?.remove();
+    const describedby = old.getAttribute("aria-describedby");
+    const own = old.classList.contains("pe-dlg");
+    const tpl = document.createElement("template");
+    tpl.innerHTML = dialogHtml({
+      kind: "panel",
+      id,
+      ids: { h: h?.id || `${id}-h` },
+      className: [...old.classList].filter((c) => c !== "pe-dlg").join(" "),
+      role: old.getAttribute("role") ?? undefined,
+      title: h?.textContent.trim() ?? "",
+      closeLabel: t("dlg.close"),
+      attrs: describedby ? { "aria-describedby": describedby } : undefined,
+      body: own ? `<div class="pe-dlg">${form.outerHTML}</div>` : form.outerHTML,
+      actions: buttons.map((b) =>
+        b.type === "submit"
+          ? { label: b.textContent.trim(), kind: "primary", attrs: { id: b.id, form: form.id } }
+          : { label: b.textContent.trim(), type: "button", attrs: { id: b.id } },
+      ),
+    }).trim();
+    const framed = tpl.content.firstElementChild;
+    framed.addEventListener("keydown", (e) => {
+      const f = e.target.closest?.(`form#${form.id}`);
+      if (e.key !== "Enter" || e.defaultPrevented || e.isComposing || !f || e.target.matches("textarea, button, select, a")) return;
+      e.preventDefault();
+      f.requestSubmit(framed.querySelector(`button[type="submit"][form="${form.id}"]`) ?? undefined);
+    });
+    old.replaceWith(framed);
+  }
+}
+
 export async function mountAgentsPage(root) {
   if (!root) return;
+  frameDialogs(root);
   st.root = root;
   {
     const agx = root.querySelector("#agx");

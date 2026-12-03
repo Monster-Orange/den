@@ -115,13 +115,15 @@ describe("the Coach's routes", () => {
   });
 
   it("Run now while the Coach is off is refused, saying how to turn it on", async () => {
-    const h = harness({ settings: () => ({ ...COACH_DEFAULTS }) });
+    const h = harness({
+      settings: () => ({ ...COACH_DEFAULTS, enabled: false }),
+    });
     await h.call("POST", "/api/coach/run");
     expect(h.runs()).toBe(0);
     expect(h.sent[0].status).toBe(409);
     expect(h.sent[0].body).toMatchObject({ ok: false, code: "coach_off" });
-    expect((h.sent[0].body as { error: string }).error).toMatch(
-      /agents\.coach\.enabled/,
+    expect((h.sent[0].body as { error: string }).error).not.toMatch(
+      /agents\.coach/,
     );
   });
 

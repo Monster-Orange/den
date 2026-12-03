@@ -3,6 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -67,8 +68,54 @@ async function page(
   return p;
 }
 
-const text = (p: Page, sel: string) =>
-  p.$eval(sel, (e) => (e.textContent ?? "").replace(/\s+/g, " ").trim());
+const DEN_WIDE = "agents.runtimes";
+const NORTH = "workspace.runtimes";
+const entry = (p: Page, id: string) =>
+  p.locator(`dialog[open] [data-entry="${id}"]`);
+const rtRow = (p: Page, list: string, rt: string) => entry(p, `${list}|${rt}`);
+
+async function parts(
+  p: Page,
+  list: string,
+  rt: string,
+): Promise<{ name: string; where: string; status: string }> {
+  return rtRow(p, list, rt).evaluate((r) => {
+    const status = r.querySelector('[role="status"]')!;
+    const [name, where] = [...status.parentElement!.children].map((e) =>
+      e === status ? "" : (e.textContent ?? "").replace(/\s+/g, " ").trim(),
+    );
+    return {
+      name,
+      where,
+      status: (status.textContent ?? "").replace(/\s+/g, " ").trim(),
+    };
+  });
+}
+
+async function settingsAt(
+  key: string,
+  width = 1440,
+  project?: string,
+): Promise<Page> {
+  const p = await page("/", width, 900, true);
+  await openSettingRow(p, s!.base, key, { project });
+  return p;
+}
+
+async function runtimes(p: Page, list: string): Promise<[string, boolean][]> {
+  return p
+    .locator(`dialog[open] [data-dn-row="action"][data-entry^="${list}|"]`)
+    .evaluateAll(
+      (rows, prefix) =>
+        rows.map((r) => [
+          (r as HTMLElement).dataset.entry!.slice(prefix.length),
+          (r.querySelector('[role="status"]')?.textContent ?? "")
+            .trim()
+            .startsWith("✓"),
+        ]),
+      `${list}|`,
+    ) as Promise<[string, boolean][]>;
+}
 
 function fake(dir: string, name: string, version: string): string {
   const bin = path.join(s!.tmp, dir, name);
@@ -84,36 +131,26 @@ function fake(dir: string, name: string, version: string): string {
 describe("Settings › Agents › Runtimes (AG-0.5)", () => {
   it("lists each runtime, installed first, with its version, path and source; Set path refuses what isn't it; a workspace's own path is set and cleared", async () => {
     if (skip()) return;
-    const p = await page("/settings#agents", 1440, 900, true);
-    await p.waitForSelector('.rt[data-runtime="codex"]');
-    expect(
-      await p.$$eval(".rt", (els) =>
-        els.map((e) => [
-          (e as HTMLElement).dataset.runtime,
-          (e as HTMLElement).dataset.available,
-        ]),
-      ),
-    ).toEqual([
-      ["den-claude", "true"],
-      ["codex", "true"],
-      ["gemini", "false"],
-      ["grok", "false"],
-      ["antigravity", "false"],
+    const p = await settingsAt(DEN_WIDE);
+    await rtRow(p, DEN_WIDE, "codex").waitFor({ timeout: 20_000 });
+    expect(await runtimes(p, DEN_WIDE)).toEqual([
+      ["den-claude", true],
+      ["codex", true],
+      ["gemini", false],
+      ["grok", false],
+      ["antigravity", false],
     ]);
-    const row = '.rt[data-runtime="codex"]';
-    expect(await text(p, `${row} .rt-n`)).toBe(
-      "Codex CLI OpenAI Den tools: coming",
-    );
-    expect(await text(p, `${row} .rt-s`)).toBe("✓ 0.50.0");
-    expect(await text(p, `${row} .rt-w`)).toBe(
-      `${path.join(s!.tmp, "bin", "codex")} detected · PATH`,
-    );
-    expect(await text(p, '.rt[data-runtime="den-claude"] .rt-n')).toBe(
-      "Claude Code Anthropic",
-    );
-    expect(await text(p, '.rt[data-runtime="gemini"] .rt-s')).toBe(
-      "Not installed",
-    );
+    const PATH = `${path.join(s!.tmp, "bin", "codex")} · detected · PATH`;
+    expect(await parts(p, DEN_WIDE, "codex")).toEqual({
+      name: "Codex CLI",
+      where: `OpenAI · Den tools: coming · ${PATH}`,
+      status: "✓ 0.50.0",
+    });
+    const claude = await parts(p, DEN_WIDE, "den-claude");
+    expect(claude.name).toBe("Claude Code");
+    expect(claude.where).toMatch(/^Anthropic\b/);
+    expect(claude.where).not.toContain("Den tools");
+    expect((await parts(p, DEN_WIDE, "gemini")).status).toBe("Not installed");
     if (SHOTS)
       await p.screenshot({
         path: path.join(SHOTS, "ag05-settings-runtimes.png"),
@@ -121,58 +158,70 @@ describe("Settings › Agents › Runtimes (AG-0.5)", () => {
       });
 
     const other = fake("other", "codex", "1.2.3");
-    await p.click(`${row} [data-set-path]`);
-    await p.fill(`${row} input`, other);
-    await p.click(`${row} .rt-f [type=submit]`);
-    await p.waitForSelector(`${row} .rt-err:not([hidden])`);
-    expect(await text(p, `${row} .rt-err`)).toMatch(/is not Codex CLI/);
+    await rtRow(p, DEN_WIDE, "codex")
+      .getByRole("button", { name: "Set path…" })
+      .click();
+    const form = entry(p, `${DEN_WIDE}|codex|path`);
+    await form
+      .getByRole("textbox", { name: "Path to Codex CLI (every project)" })
+      .fill(other);
+    await form.getByRole("button", { name: "Save" }).click();
+    const refused = form.getByRole("alert");
+    await refused.waitFor();
+    expect(await refused.textContent()).toMatch(/is not Codex CLI/);
     const userYml = path.join(s!.tmp, "dist", "config", "local", "user.yml");
     const before = fs.existsSync(userYml)
       ? fs.readFileSync(userYml, "utf-8")
       : "";
     expect(before).not.toContain(other);
+    await p.context().close();
 
     const north = fake("north-bin", "codex", "codex-cli 0.52.0");
-    await p.selectOption("#rt-ws", "north");
-    await p.waitForSelector(`${row} .rt-fl:has-text("for north")`, {
-      state: "attached",
-    });
-    await p.click(`${row} [data-set-path]`);
-    await p.fill(`${row} input`, north);
-    await p.click(`${row} .rt-f [type=submit]`);
-    await p.waitForSelector(`${row} [data-clear-path]`);
-    expect(await text(p, `${row} .rt-s`)).toBe("✓ 0.52.0");
-    expect(await text(p, `${row} .rt-w`)).toBe(`${north} project`);
-    const wsYml = fs.readFileSync(
-      path.join(s!.tmp, "dist", "config", "local", "workspaces.yml"),
-      "utf-8",
-    );
-    expect(wsYml).toContain(north);
-    if (SHOTS)
-      await p.screenshot({
-        path: path.join(SHOTS, "ag05-settings-workspace-path.png"),
-        fullPage: true,
-      });
-    await p.selectOption("#rt-ws", "");
-    await p.waitForFunction(
-      (sel) =>
-        document.querySelector(sel)?.textContent?.includes("detected · PATH"),
-      `${row} .rt-w`,
-    );
-    await p.selectOption("#rt-ws", "north");
-    await p.waitForSelector(`${row} [data-clear-path]`);
-    await p.click(`${row} [data-clear-path]`);
-    await p.waitForSelector(`${row} [data-clear-path]`, { state: "detached" });
-    expect(await text(p, `${row} .rt-w`)).toContain("detected · PATH");
-    expect(
+    const wsYml = () =>
       fs.readFileSync(
         path.join(s!.tmp, "dist", "config", "local", "workspaces.yml"),
         "utf-8",
-      ),
-    ).not.toContain(north);
+      );
+    const q = await settingsAt(NORTH, 1440, "north");
+    const nRow = rtRow(q, NORTH, "codex");
+    await nRow.waitFor({ timeout: 20_000 });
+    await nRow.getByRole("button", { name: "Set path…" }).click();
+    const nForm = entry(q, `${NORTH}|codex|path`);
+    await nForm
+      .getByRole("textbox", { name: "Path to Codex CLI for north" })
+      .fill(north);
+    await nForm.getByRole("button", { name: "Save" }).click();
+    await nRow.getByRole("button", { name: "Clear" }).waitFor();
+    expect(await parts(q, NORTH, "codex")).toEqual({
+      name: "Codex CLI",
+      where: `OpenAI · Den tools: coming · ${north} · project`,
+      status: "✓ 0.52.0",
+    });
+    expect(wsYml()).toContain(north);
+    if (SHOTS)
+      await q.screenshot({
+        path: path.join(SHOTS, "ag05-settings-workspace-path.png"),
+        fullPage: true,
+      });
+    await q.context().close();
+
+    const all = await settingsAt(DEN_WIDE);
+    await rtRow(all, DEN_WIDE, "codex").waitFor({ timeout: 20_000 });
+    expect((await parts(all, DEN_WIDE, "codex")).where).toContain(PATH);
+    await all.context().close();
+
+    const r = await settingsAt(NORTH, 1440, "north");
+    const clear = rtRow(r, NORTH, "codex").getByRole("button", {
+      name: "Clear",
+    });
+    await clear.waitFor({ timeout: 20_000 });
+    await clear.click();
+    await clear.waitFor({ state: "detached" });
+    expect((await parts(r, NORTH, "codex")).where).toContain(PATH);
+    expect(wsYml()).not.toContain(north);
     expect(fs.existsSync(s!.ran)).toBe(false);
-    await p.context().close();
-  }, 60_000);
+    await r.context().close();
+  }, 120_000);
 });
 
 describe("Settings › Agents › Runtimes: no collisions in any language", () => {
@@ -183,31 +232,43 @@ describe("Settings › Agents › Runtimes: no collisions in any language", () =
         expect(await s!.settings({ language: lang })).toBe(200);
       try {
         for (const width of [1280, 390]) {
-          const p = await page("/settings#agents", width, 900, true);
-          await p.waitForSelector('.rt[data-runtime="grok"]');
-          const hits = await p.$$eval(".rt", (rows) => {
-            const out: string[] = [];
-            const over = (a: DOMRect, b: DOMRect) =>
-              a.left < b.right - 0.5 &&
-              b.left < a.right - 0.5 &&
-              a.top < b.bottom - 0.5 &&
-              b.top < a.bottom - 0.5;
-            for (const r of rows) {
-              const id = (r as HTMLElement).dataset.runtime;
-              const status = r
-                .querySelector(".rt-s > span")!
-                .getBoundingClientRect();
-              const cell = r.querySelector(".rt-n")!.getBoundingClientRect();
-              for (const e of r.querySelectorAll(".rt-n > *")) {
-                const b = e.getBoundingClientRect();
-                if (over(b, status))
-                  out.push(`${id}: ${e.textContent} over the status`);
-                if (b.right > cell.right + 0.5)
-                  out.push(`${id}: ${e.textContent} past its cell`);
+          const p = await settingsAt(DEN_WIDE, width);
+          await rtRow(p, DEN_WIDE, "grok").waitFor({ timeout: 20_000 });
+          const hits = await p
+            .locator(
+              `dialog[open] [data-dn-row="action"][data-entry^="${DEN_WIDE}|"]`,
+            )
+            .evaluateAll((rows) => {
+              const out: string[] = [];
+              const over = (a: DOMRect, b: DOMRect) =>
+                a.left < b.right - 0.5 &&
+                b.left < a.right - 0.5 &&
+                a.top < b.bottom - 0.5 &&
+                b.top < a.bottom - 0.5;
+              for (const r of rows) {
+                const id = (r as HTMLElement).dataset.entry;
+                const status = r.querySelector('[role="status"]')!;
+                const cell = status.parentElement!;
+                const box = cell.getBoundingClientRect();
+                const texts = [...cell.children];
+                const buttons = [...r.querySelectorAll("button")];
+                for (const e of texts) {
+                  const b = e.getBoundingClientRect();
+                  for (const o of texts)
+                    if (o !== e && e.compareDocumentPosition(o) & 4)
+                      if (over(b, o.getBoundingClientRect()))
+                        out.push(
+                          `${id}: ${e.textContent} over ${o.textContent}`,
+                        );
+                  for (const o of buttons)
+                    if (over(b, o.getBoundingClientRect()))
+                      out.push(`${id}: ${e.textContent} over ${o.textContent}`);
+                  if (b.right > box.right + 0.5)
+                    out.push(`${id}: ${e.textContent} past its cell`);
+                }
               }
-            }
-            return out;
-          });
+              return out;
+            });
           expect([lang, width, hits]).toEqual([lang, width, []]);
           await p.context().close();
         }

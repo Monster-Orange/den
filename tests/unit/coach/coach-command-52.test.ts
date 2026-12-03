@@ -86,9 +86,7 @@ describe("coach run", () => {
     const st = state();
     const r = await run(["run"], st, false);
     expect(r.code).toBe(1);
-    expect(r.err.join("\n")).toMatch(
-      /The Coach is off\. Turn it on with agents\.coach\.enabled: true/,
-    );
+    expect(r.err.join("\n")).not.toMatch(/agents\.coach/);
     expect(fs.existsSync(coachRunsDir(st))).toBe(false);
   });
 

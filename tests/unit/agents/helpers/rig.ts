@@ -40,7 +40,14 @@ const tmps: string[] = [];
 const hosts: SessionHost[] = [];
 
 export async function cleanupRigs(): Promise<void> {
+  await cleanupRigsAfter();
+}
+
+export async function cleanupRigsAfter(
+  settled?: () => Promise<void>,
+): Promise<void> {
   for (const h of hosts.splice(0)) await h.close();
+  await settled?.();
   for (const d of tmps.splice(0))
     fs.rmSync(d, { recursive: true, force: true });
 }

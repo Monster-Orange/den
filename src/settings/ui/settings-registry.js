@@ -1,19 +1,28 @@
 import { SERVER_ROWS } from "./settings-rows-server.js";
 import { PAGE_ROWS } from "./settings-rows-pages.js";
 import { AGENT_ROWS } from "./settings-rows-agents.js";
+import { withAccountPane } from "./account-rows.js";
 import { restartResultHtml } from "/updates/ui/restart-result.js";
 
 export { restartResultHtml };
 
+export const SETTING_LEVELS = [
+  { id: "den", label: "This Den", order: 10 },
+  { id: "projects", label: "All projects", order: 20 },
+  { id: "project", label: "This project", order: 30 },
+];
+
 export const DEN_SETTING_CATEGORIES = [
   {
     id: "appearance",
+    level: "den",
     label: "Appearance",
     order: 10,
     description: "Mode follows your system unless you pick one.",
   },
   {
     id: "editor",
+    level: "den",
     label: "Editor & terminal",
     order: 20,
     description:
@@ -21,6 +30,7 @@ export const DEN_SETTING_CATEGORIES = [
   },
   {
     id: "navigation",
+    level: "den",
     label: "Navigation",
     order: 30,
     description:
@@ -28,6 +38,7 @@ export const DEN_SETTING_CATEGORIES = [
   },
   {
     id: "graph",
+    level: "den",
     label: "Graph",
     order: 40,
     description:
@@ -35,48 +46,62 @@ export const DEN_SETTING_CATEGORIES = [
   },
   {
     id: "workspace",
-    label: "Project setup",
-    order: 50,
-    description:
-      "Settings for one project. They follow the project you view in the top bar.",
+    level: "project",
+    label: "General",
+    order: 80,
+    description: "This project's own name, links and look.",
   },
   {
     id: "agents",
+    level: "den",
     label: "Agents",
-    order: 55,
+    order: 55.7,
     description:
-      "The runtimes agents run on, installed first. Paths you set are this machine's only: everywhere (config/local/user.yml) or for one project (config/local/workspaces.yml), which wins.",
+      "The runtimes agents run on, installed first. Paths you set are this machine's only: for everywhere, or for one project, which wins.",
   },
   {
     id: "hub",
+    level: "den",
     label: "Hub",
     order: 55.5,
     description:
-      "Den Hub is where your company's docs, mocks, comments and approvals live. Connect this install, and every agent can search and publish there, and gets the comments and decisions on its work. See docs/hub.md in Den's docs.",
+      "Den Hub is where your company's docs, mocks, comments and approvals live. Connect this install, and every agent can search and publish there, and gets the comments and decisions on its work.",
   },
   {
     id: "notifications",
+    level: "den",
     label: "Notifications",
     order: 56,
     description:
       "What shows in the bell and counts on its badge. These are your own choices. Off means no bell item and no badge. The activity trail still records it.",
   },
   {
+    id: "alerts-server",
+    level: "den",
+    label: "Alert delivery",
+    order: 56.2,
+    description:
+      "How this Den gets alerts to your open tabs and devices: how long it waits, how long a push is kept, and how many tabs get them. They apply to the whole Den.",
+  },
+  {
     id: "access",
+    level: "den",
     label: "Access",
-    order: 57,
+    order: 54,
     description:
       "Reach this Den from your other devices: sign in with GitHub as its owner, or pair a device with a one-time link. On localhost nothing asks.",
   },
   {
     id: "embed",
+    level: "den",
     label: "Embedding",
-    order: 57.5,
+    order: 58.5,
     description:
       "Let other web apps link to your agents. A link fills an agent's message box. Nothing is sent until you press Send.",
   },
   {
     id: "secrets",
+    level: "den",
     label: "Secrets",
     order: 58,
     description:
@@ -84,13 +109,15 @@ export const DEN_SETTING_CATEGORIES = [
   },
   {
     id: "server",
+    level: "den",
     label: "Server",
-    order: 59,
+    order: 54.5,
     description:
       "The Den web server this page talks to. A restart keeps agents and services running.",
   },
   {
     id: "cli",
+    level: "den",
     label: "Command line",
     order: 60,
     description:
@@ -98,10 +125,34 @@ export const DEN_SETTING_CATEGORIES = [
   },
   {
     id: "distribution",
+    level: "den",
     label: "Distribution",
     order: 90,
     description:
       "What the distribution sets for everyone. Read-only here: it lives in the distribution's tracked config.",
+  },
+  {
+    id: "projects",
+    level: "projects",
+    label: "Projects",
+    order: 70,
+    description: "Your projects: their order, and how each links to Hub.",
+  },
+  {
+    id: "defaults",
+    level: "projects",
+    label: "Defaults",
+    order: 75,
+    description:
+      "What every project gets until it sets its own. A project's own setting wins.",
+  },
+  {
+    id: "project-agents",
+    level: "project",
+    label: "Agents",
+    order: 85,
+    description:
+      "This project's agents: how many, their mode, which writes need your Allow, and extra tools.",
   },
 ];
 
@@ -109,7 +160,7 @@ export const DEN_SETTINGS = [...SERVER_ROWS, ...PAGE_ROWS, ...AGENT_ROWS];
 
 export function registerDenSettings(shell) {
   for (const c of DEN_SETTING_CATEGORIES) shell.registerSettingsCategory(c);
-  for (const r of DEN_SETTINGS) shell.registerSetting(r);
+  for (const r of DEN_SETTINGS) shell.registerSetting(withAccountPane(r));
 }
 export {
   drawPushDevices,
@@ -160,9 +211,9 @@ export {
   projectNameHtml,
   pnameRenameHtml,
   projectColourHtml,
-  addressHtml,
   hubUncoveredHtml,
 } from "./settings-ui-projects.js";
+export { addressHtml } from "./settings-ui-address.js";
 export {
   HUBP_CREATE,
   HUB_PICK_HREF,

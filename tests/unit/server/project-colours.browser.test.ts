@@ -8,6 +8,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
 
@@ -265,9 +266,15 @@ describe("project colours (issue 168)", () => {
       const a = await agentsPage(width);
       expect((await colours(a)).north.row).toBe(pick);
       await a.context().close();
-      const set = await open("/settings?project=north#workspace", { width });
-      await set.waitForSelector("[data-pc-now][data-pc]", { timeout: 20_000 });
-      expect(await set.getAttribute("[data-pc-now]", "data-pc")).toBe(pick);
+      const set = await open("/", { width });
+      const row = await openSettingRow(set, s!.base, "workspace.colour", {
+        project: "north",
+      });
+      const now = row.locator('input[type="radio"]:checked');
+      await row
+        .locator('label:has(input[type="radio"]:checked)')
+        .waitFor({ timeout: 20_000 });
+      expect(await now.getAttribute("data-dn-shows")).toBe(pick);
       await set.context().close();
     }, 90_000);
 

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -118,15 +119,26 @@ async function page(
       }),
     });
   });
-  await signInPage(p, s!.stateDir, s!.base, "/settings?ws=north#workspace");
-  await p.waitForSelector(`${ROW} [data-feed-list]`);
+  await signInPage(p, s!.stateDir, s!.base, "/");
+  const row = await openSettingRow(p, s!.base, "workspace.event_feeds", {
+    project: "north",
+  });
+  await row.locator(RMB("chat")).waitFor();
+  errors.length = 0;
   return { p, sent, slow };
 }
 
-const ROW = '[data-setting="workspace.event_feeds"]';
+const ROW = 'dialog[open] [data-entry="workspace.event_feeds"]';
+const ADD = 'dialog[open] form[data-entry="workspace.event_feeds.add"]';
+const RMB = (n: string) =>
+  `button[data-dn-action="workspace.event_feeds|remove|${n}"]`;
+const RM = (n: string) => `${ROW} ${RMB(n)}`;
+const FEED = (n: string) => `${ROW} li:has(${RMB(n)})`;
 const names = (p: Page) =>
-  p.$$eval(`${ROW} [data-feed]`, (els) =>
-    els.map((e) => e.getAttribute("data-feed")),
+  p.$$eval(`${ROW} li[data-feed-state] button[data-dn-action]`, (els) =>
+    els.map((e) =>
+      (e.getAttribute("data-dn-action") ?? "").split("|").slice(2).join("|"),
+    ),
   );
 
 describe.each(["chromium", "webkit"] as const)(
@@ -142,31 +154,30 @@ describe.each(["chromium", "webkit"] as const)(
           window as unknown as { denShell: { t: (k: string) => string } }
         ).denShell.t("feed.noEvents"),
       );
-      const last = (name: string) =>
-        p.textContent(`${ROW} [data-feed="${name}"] [data-feed-last]`);
-      expect(
-        await p.getAttribute(`${ROW} [data-feed="chat"]`, "data-feed-state"),
-      ).toBe("connected");
+      const last = (name: string) => p.textContent(FEED(name));
+      expect(await p.getAttribute(FEED("chat"), "data-feed-state")).toBe(
+        "connected",
+      );
       expect(await last("chat")).not.toContain(none);
       expect(
-        await p.$$eval(`${ROW} [data-feed-agent-pick] option`, (els) =>
+        await p.$$eval(`${ADD} select[name="agent"] option`, (els) =>
           els.map((e) => (e as HTMLOptionElement).value),
         ),
       ).toEqual(["planner", "scout"]);
-      await p.fill(`${ROW} [data-feed-name]`, "tasks");
-      await p.selectOption(`${ROW} [data-feed-agent-pick]`, "scout");
-      await p.fill(`${ROW} [data-feed-url]`, URL_B);
-      await p.fill(`${ROW} [data-feed-bearer]`, "tasks_feed_token");
+      await p.fill(`${ADD} input[name="name"]`, "tasks");
+      await p.selectOption(`${ADD} select[name="agent"]`, "scout");
+      await p.fill(`${ADD} input[name="url"]`, URL_B);
+      await p.fill(`${ADD} input[name="bearer"]`, "tasks_feed_token");
       slow.ms = 1500;
-      await p.click(`${ROW} [data-feed-addbtn]`);
+      await p.click(`${ADD} button[type="submit"]`);
       await p.waitForFunction(
         (sel) =>
           document
-            .querySelector(`${sel} [data-feed-addbtn]`)
+            .querySelector(`${sel} button[type="submit"]`)
             ?.getAttribute("aria-busy") === "true",
-        ROW,
+        ADD,
       );
-      await p.waitForSelector(`${ROW} [data-feed="tasks"]`);
+      await p.waitForSelector(FEED("tasks"));
       expect(sent).toEqual([
         {
           method: "POST",
@@ -193,12 +204,12 @@ describe.each(["chromium", "webkit"] as const)(
     it("Remove asks first: Cancel sends nothing; Remove sends DELETE and the feed goes", async () => {
       if (!b()) return;
       const { p, sent } = await page(b()!);
-      await p.click(`${ROW} [data-feed-remove="chat"]`);
+      await p.click(RM("chat"));
       await p.locator('dialog [data-dk="cancel"]').click();
       expect(sent).toEqual([]);
-      await p.click(`${ROW} [data-feed-remove="chat"]`);
+      await p.click(RM("chat"));
       await p.locator('dialog [data-dk="ok"]').click();
-      await p.waitForSelector(`${ROW} [data-feed-none]`);
+      await p.waitForSelector(`${ROW} > p`);
       expect(sent).toEqual([
         { method: "DELETE", name: "chat", body: undefined },
       ]);

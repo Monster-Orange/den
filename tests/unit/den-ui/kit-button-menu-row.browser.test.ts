@@ -67,7 +67,7 @@ const VISUAL_RECORD = "tests/unit/den-ui/fixtures/visual-env.json";
 const DEN_RULES = `
 .den-btn { border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius-button);
   padding: 6px 12px; cursor: pointer; font: inherit; font-weight: 500; white-space: nowrap; color: var(--text);
-  text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; }
 .den-btn.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--border)); }
 .den-btn:hover { border-color: var(--border-strong); }
 .den-btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }

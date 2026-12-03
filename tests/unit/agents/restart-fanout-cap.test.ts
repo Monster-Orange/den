@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
 import * as path from "path";
@@ -12,6 +12,7 @@ import {
 import { RestartQueue } from "../../../src/shared/agents/restart-queue.js";
 import { RestartLive } from "../../../src/ui/server/restart-live.js";
 import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
+import { restartLive } from "../../../src/agents/agent-config-routes.js";
 import {
   jsonApiErrors,
   newRequestId,
@@ -20,14 +21,27 @@ import {
   markOperatorAct,
   setPrincipal,
 } from "../../../src/sign-in/request-guard.js";
-import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
+import { cleanupRigsAfter, rig, settle, type Rig } from "./helpers/rig.js";
 
 const servers: http.Server[] = [];
 afterEach(async () => {
   for (const s of servers.splice(0))
     await new Promise<void>((res) => s.close(() => res()));
-  await cleanupRigs();
+  await cleanupRigsAfter(waveOver);
 });
+
+async function waveOver(): Promise<void> {
+  const live = await restartLive();
+  if (!live.progress()) return;
+  const spy = jest.spyOn(live, "done");
+  await new Promise<void>((resolve) =>
+    spy.mockImplementation((o) => {
+      RestartLive.prototype.done.call(live, o);
+      if (!live.progress()) resolve();
+    }),
+  );
+  spy.mockRestore();
+}
 
 const OPERATOR = "x-gate-test-operator";
 

@@ -556,7 +556,7 @@ describe("the ⌘K palette (R17)", () => {
     await p.context().close();
   }, 30_000);
 
-  it('every SETTINGS row is a palette row: "terminal" finds Default terminal; Enter opens it on /settings', async () => {
+  it('every SETTINGS row is a palette row: "terminal" finds Default terminal; Enter opens it in Account, over the page', async () => {
     if (!browser) return;
     const { p } = await mount();
     await p.keyboard.press("Meta+k");
@@ -583,7 +583,7 @@ describe("the ⌘K palette (R17)", () => {
     await p.fill("#den-pal-q", "default terminal");
     expect(await palRow(p, "#den-pal-o-0")).toBe("Default terminal SETTING");
     await p.keyboard.press("Enter");
-    await p.waitForURL(/\/settings\?q=Default%20terminal#editor$/, {
+    await p.waitForURL(/\/services\?account=editor$/, {
       timeout: 5000,
     });
     await p.context().close();
@@ -631,7 +631,7 @@ describe("the ⌘K palette (R17)", () => {
       [
         "default terminal",
         "Default terminal SETTING",
-        /\/settings\?q=Default%20terminal#editor$/,
+        /\/\?account=editor$/,
       ],
       ["qqpage", "Plugin page ACTION", /\/plugin-page$/],
     ];
@@ -729,7 +729,7 @@ describe("the admin password, asked only when sudo needs it (R8, LK-0)", () => {
     expect(await p.getAttribute("#den-lock-pop", "role")).toBe("dialog");
     await p.waitForSelector("#den-lock-pop [data-den-report]");
     expect(await text(p, "#den-lock-pop")).toBe(
-      "sudo touch /etc/acme-test needs your admin password shop/db Save to 1Password Continue Den uses it only for sudo. Agents can't enter it. Report ⌘⇧F",
+      "sudo touch /etc/acme-test needs your admin password ✕ shop/db Save to 1Password Den uses it only for sudo. Agents can't enter it. Report ⌘⇧F Cancel Continue",
     );
     expect(await focused(p)).toBe("den-lock-pw");
     await p.fill("#den-lock-pw", "wrong");
@@ -743,6 +743,17 @@ describe("the admin password, asked only when sudo needs it (R8, LK-0)", () => {
     await p.waitForFunction(
       () => (window as unknown as { __asked?: unknown }).__asked === false,
     );
+    expect(await p.isHidden("#den-lock")).toBe(true);
+    await p.evaluate((n) => {
+      const w = window as unknown as { __hdr: Hdr; __asked?: unknown };
+      w.__asked = undefined;
+      void w.__hdr.askSudo(n).then((ok) => (w.__asked = ok));
+    }, NEED);
+    await p.click('#den-lock-pop [data-dk="cancel"]');
+    await p.waitForFunction(
+      () => (window as unknown as { __asked?: unknown }).__asked === false,
+    );
+    expect(await p.$("#den-lock-pop")).toBeNull();
     expect(await p.isHidden("#den-lock")).toBe(true);
     await p.evaluate((n) => {
       const w = window as unknown as { __hdr: Hdr; __asked?: unknown };

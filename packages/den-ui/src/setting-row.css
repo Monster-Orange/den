@@ -1,3 +1,4 @@
+@import url("./switch.css");
 .den-setrow {
   display: flex;
   flex-direction: column;
@@ -8,15 +9,18 @@
 }
 .den-setrow-l {
   display: flex;
-  gap: 10px;
-  align-items: flex-start;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  cursor: pointer;
   font-weight: 600;
   color: var(--text);
 }
 .den-setrow-l input {
-  margin: 3px 0 0;
+  order: 2;
+  margin: 0;
   flex: none;
-  accent-color: var(--accent-fill);
 }
 .den-setrow-help {
   margin: 0;
@@ -40,11 +44,6 @@
   .den-setrow-l {
     min-height: var(--tap);
     align-items: center;
-  }
-  .den-setrow-l input {
-    width: 22px;
-    height: 22px;
-    margin: 0;
   }
   .den-setrow-act .den-btn {
     min-height: var(--tap);

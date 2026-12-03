@@ -12,6 +12,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { openSettingRow, settledPane } from "./helpers/settings-popup.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
@@ -171,20 +172,42 @@ async function page(answer?: unknown, width = 1440): Promise<Page> {
         body: JSON.stringify(answer),
       }),
     );
+  await signInPage(p, s!.stateDir, s!.base, "/");
   const answered = p.waitForResponse((r) => r.url().endsWith("/api/hub"));
-  await signInPage(p, s!.stateDir, s!.base, "/settings");
+  await openSettingRow(p, s!.base, "agents.hub");
   await answered;
-  await p.waitForSelector('[data-setting="agents.hub"]');
   return p;
 }
 
+const HUB = 'dialog[open] [data-entry="agents.hub"]';
+const HUB_ROWS =
+  'dialog[open] :is([data-entry="agents.hub"], [data-entry^="agents.hub|"])';
+const STATUS = `${HUB} [role="status"]`;
+const URL_IN = 'dialog[open] [data-entry="agents.hub|url"] input';
+const CONNECT_FORM = 'dialog[open] [data-entry="agents.hub|connect"]';
+const ADDR_FORM = 'dialog[open] [data-entry="agents.hub|addr"]';
+const ACT = (verb: string) =>
+  `dialog[open] [data-dn-action="agents.hub|${verb}"]`;
+const BTN = (verb: string) =>
+  `dialog[open] button[data-dn-action="agents.hub|${verb}"]`;
+const CONNECTED = ACT("switch");
+const ASK = 'dialog[open][data-dk-kind="confirm"]';
+const TOOLS = 'dialog[open] [data-entry="agents.hub|tools"] input';
+const TOOLS_NOTE = 'dialog[open] [id="agents.hub|tools-i-help"]';
+
 const shown = (p: Page) =>
-  p.$eval(
-    '[data-setting="agents.hub"]',
-    (el) => !(el as HTMLElement).closest("[hidden]"),
-  );
+  p.$eval(HUB, (el) => !(el as HTMLElement).closest("[hidden]"));
 const hubText = (p: Page) =>
-  p.$eval('[data-setting="agents.hub"]', (el) => el.textContent ?? "");
+  p.$$eval(HUB_ROWS, (els) => els.map((el) => el.textContent ?? "").join(" "));
+const hubSays = (p: Page, re: RegExp, timeout = 20_000) =>
+  p.waitForFunction(
+    ([sel, src]) =>
+      [...document.querySelectorAll(sel)].some((el) =>
+        new RegExp(src).test(el.textContent ?? ""),
+      ),
+    [HUB_ROWS, re.source] as const,
+    { timeout },
+  );
 const fits = (p: Page) =>
   p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
@@ -192,23 +215,30 @@ describe("#267: Settings › Hub, a section of its own, with Hub's address", () 
   it("Hub's rows sit in their own section, with the same ids", async () => {
     if (skip()) return;
     const p = await page(undefined);
+    const paneOf = (id: string) =>
+      p.$eval(`dialog[open] [data-entry="${id}"]`, (el) =>
+        el.closest("section[data-pane]")?.getAttribute("data-pane"),
+      );
+    for (const id of ["agents.hub", "distribution.hub_github"])
+      expect(await paneOf(id)).toBe("hub");
+    expect(await p.textContent('dialog[open] a[data-pane="hub"]')).toMatch(
+      /Hub/,
+    );
+    expect(await p.innerHTML('dialog[open] section[data-pane="hub"]')).toMatch(
+      /docs\/hub\.md/,
+    );
+    await openSettingRow(p, s!.base, "agents.hub_link_all");
+    expect(await paneOf("agents.hub_link_all")).toBe("projects");
+    await p.goto(new URL("/?account=alerts", s!.base).href);
+    await settledPane(p);
     for (const id of [
-      "agents.hub",
-      "agents.hub_link_all",
-      "distribution.hub_github",
       "notifications.hub",
       "notifications.pick",
       "notifications.shared",
-    ])
-      expect(
-        await p.$eval(`[data-setting="${id}"]`, (el) =>
-          el.closest("section[data-cat]")?.getAttribute("data-cat"),
-        ),
-      ).toBe("hub");
-    expect(await p.textContent('a.set-ni[data-cat="hub"]')).toMatch(/Hub/);
-    expect(await p.textContent('section[data-cat="hub"]')).toMatch(
-      /docs\/hub\.md/,
-    );
+    ]) {
+      await p.waitForSelector(`dialog[open] [data-entry="${id}"]`);
+      expect(await paneOf(id)).toBe("alerts");
+    }
     await p.context().close();
   });
 
@@ -221,16 +251,18 @@ describe("#267: Settings › Hub, a section of its own, with Hub's address", () 
       problem:
         "hub.url must be https (http only to this machine): http://hub.example.com",
     });
-    await p.waitForSelector("#hub-addr");
-    await p.fill("#hub-addr", "http://hub.example.com");
+    await p.waitForSelector(`${ADDR_FORM} input[name="url"]`);
+    await p.fill(`${ADDR_FORM} input[name="url"]`, "http://hub.example.com");
     expect(await p.isVisible("[data-hub-addr-problem]")).toBe(true);
     expect(await p.textContent("[data-hub-addr-problem]")).toMatch(
       /https:\/\//,
     );
-    expect(await p.isDisabled('[data-hub-action="save-url"]')).toBe(true);
-    await p.fill("#hub-addr", "https://hub.example.com");
+    expect(await p.isDisabled(`${ADDR_FORM} button[type="submit"]`)).toBe(true);
+    await p.fill(`${ADDR_FORM} input[name="url"]`, "https://hub.example.com");
     expect(await p.isVisible("[data-hub-addr-problem]")).toBe(false);
-    expect(await p.isDisabled('[data-hub-action="save-url"]')).toBe(false);
+    expect(await p.isDisabled(`${ADDR_FORM} button[type="submit"]`)).toBe(
+      false,
+    );
     await p.context().close();
   });
 
@@ -243,6 +275,18 @@ describe("#267: Settings › Hub, a section of its own, with Hub's address", () 
       url: "https://hub.example.com",
       team: "Example Co",
     });
+    await p.route("**/api/hub?rail=1", (r) =>
+      r.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          configured: true,
+          connected: true,
+          state: "connected",
+          url: "https://hub.example.com",
+          team: "Example Co",
+        }),
+      }),
+    );
     const calls: string[] = [];
     await p.route("**/api/hub/disconnect", (r) => {
       calls.push("disconnect");
@@ -264,11 +308,25 @@ describe("#267: Settings › Hub, a section of its own, with Hub's address", () 
       return r.abort();
     });
     expect(await hubText(p)).toMatch(/Example Co/);
-    expect(await p.isVisible("#hub-addr")).toBe(false);
-    await p.click('[data-hub-action="address"]');
-    expect(await p.inputValue("#hub-addr")).toBe("https://hub.example.com");
-    await p.fill("#hub-addr", "https://other.example.com/");
-    await p.click('[data-hub-action="save-url"]');
+    expect(await p.isVisible(`${ADDR_FORM} input[name="url"]`)).toBe(false);
+    await p.click(ACT("address"));
+    await p.waitForSelector(`${ADDR_FORM} input[name="url"]`);
+    expect(await p.inputValue(`${ADDR_FORM} input[name="url"]`)).toBe(
+      "https://hub.example.com",
+    );
+    await p.fill(`${ADDR_FORM} input[name="url"]`, "not a url");
+    await p.waitForSelector("[data-hub-addr-problem]");
+    expect(await p.isVisible("[data-hub-addr-problem]")).toBe(true);
+    expect(await p.isDisabled(`${ADDR_FORM} button[type="submit"]`)).toBe(true);
+    expect(calls).toEqual([]);
+    await p.fill(
+      `${ADDR_FORM} input[name="url"]`,
+      "https://other.example.com/",
+    );
+    expect(await p.isDisabled(`${ADDR_FORM} button[type="submit"]`)).toBe(
+      false,
+    );
+    await p.click(`${ADDR_FORM} button[type="submit"]`);
     for (let i = 0; i < 100 && !calls.includes("restart"); i++)
       await p.waitForTimeout(100);
     expect(calls).toEqual([
@@ -284,16 +342,12 @@ describe("Settings › Hub (HUB-1.7)", () => {
   it("no hub.url: the row asks for Hub's address and Connect; Connect with none says so", async () => {
     if (skip()) return;
     const p = await page(undefined, 375);
-    await p.waitForSelector("[data-hub-connect]");
+    await p.waitForSelector(CONNECT_FORM);
     expect(await shown(p)).toBe(true);
-    expect(await p.inputValue("#hub-url")).toBe("");
-    await p.click('[data-hub-action="connect"]');
-    await p.waitForSelector(
-      '[data-setting="agents.hub"] .rt-err:not([hidden])',
-    );
-    expect(await p.textContent('[data-setting="agents.hub"] .rt-err')).toMatch(
-      /type Hub's address first/,
-    );
+    expect(await p.inputValue(URL_IN)).toBe("");
+    await p.click(`${CONNECT_FORM} button[type="submit"]`);
+    await hubSays(p, /type Hub's address first/);
+    expect(await hubText(p)).toMatch(/type Hub's address first/);
     expect(await fits(p)).toBeLessThanOrEqual(0);
     await p.context().close();
   }, 60_000);
@@ -312,10 +366,10 @@ describe("Settings › Hub (HUB-1.7)", () => {
       label: "den on north-box",
       allowTools: true,
     });
-    await p.waitForSelector('[data-hub-state="connected"]');
+    await p.waitForSelector(CONNECTED);
     const text = await hubText(p);
     for (const t of [
-      "https://hub.example.test",
+      "hub.example.test",
       "Connected",
       "Acme Co",
       "member",
@@ -324,13 +378,13 @@ describe("Settings › Hub (HUB-1.7)", () => {
     ])
       expect(text).toContain(t);
     expect(
-      await p.$eval('[data-hub-co] a[href*="/c/acme-co"]', (a) => [
+      await p.$eval(`${HUB} a[href*="/c/acme-co"]`, (a) => [
         a.getAttribute("target"),
         a.getAttribute("href"),
       ]),
     ).toEqual([null, "https://hub.example.test/c/acme-co"]);
-    expect(await p.$('[data-hub-action="disconnect"]')).not.toBeNull();
-    expect(await p.$('button[data-hub-action="connect"]')).toBeNull();
+    expect(await p.$(ACT("disconnect"))).not.toBeNull();
+    expect(await p.$(BTN("connect"))).toBeNull();
     await p.context().close();
   }, 60_000);
 
@@ -346,11 +400,9 @@ describe("Settings › Hub (HUB-1.7)", () => {
       },
       375,
     );
-    await p.waitForSelector('[data-hub-state="rejected"]');
-    expect(await p.textContent("[data-hub-problem]")).toMatch(/Reconnect/);
-    expect(await p.textContent('button[data-hub-action="connect"]')).toBe(
-      "Reconnect",
-    );
+    await p.waitForSelector(BTN("connect"));
+    expect(await p.textContent(STATUS)).toMatch(/Reconnect/);
+    expect(await p.textContent(BTN("connect"))).toBe("Reconnect");
     expect(await fits(p)).toBeLessThanOrEqual(0);
     await p.context().close();
   }, 60_000);
@@ -364,11 +416,9 @@ describe("Settings › Hub (HUB-1.7)", () => {
       state: "forbidden",
       problem: "your role (viewer) no longer allows Den installs",
     });
-    await p.waitForSelector('[data-hub-state="forbidden"]');
-    expect(await p.textContent("[data-hub-problem]")).toMatch(
-      /Ask a Hub admin/,
-    );
-    expect(await p.$('button[data-hub-action="connect"]')).toBeNull();
+    await p.waitForSelector(STATUS);
+    expect(await p.textContent(STATUS)).toMatch(/Ask a Hub admin/);
+    expect(await p.$(BTN("connect"))).toBeNull();
     await p.context().close();
   }, 60_000);
 
@@ -403,35 +453,33 @@ describe("Settings › Hub (HUB-1.7)", () => {
             }),
           });
     });
-    await p.click('[data-hub-action="disconnect"]');
-    const ask = p.locator("[data-hub-confirm]");
+    await p.click(ACT("disconnect"));
+    const ask = p.locator(ASK);
     await ask.waitFor();
     expect(await ask.textContent()).toContain(
       "This revokes this Den's Hub key on Hub. Agents lose Hub until you Connect again.",
     );
     expect(
-      await p.evaluate(() =>
-        document.activeElement?.getAttribute("data-hub-action"),
-      ),
-    ).toBe("disconnect-no");
-    await p.click('[data-hub-action="disconnect-no"]');
+      await p.evaluate(() => document.activeElement?.getAttribute("data-dk")),
+    ).toBe("cancel");
+    await p.click(`${ASK} [data-dk="cancel"]`);
+    await ask.waitFor({ state: "detached" });
     expect(await ask.isHidden()).toBe(true);
     expect(
       await p.evaluate(() =>
-        document.activeElement?.getAttribute("data-hub-action"),
+        document.activeElement?.getAttribute("data-dn-action"),
       ),
-    ).toBe("disconnect");
-    await p.click('[data-hub-action="disconnect"]');
+    ).toBe("agents.hub|disconnect");
+    await p.click(ACT("disconnect"));
     await ask.waitFor();
     await p.keyboard.press("Escape");
+    await ask.waitFor({ state: "detached" });
     expect(await ask.isHidden()).toBe(true);
     expect(posted).toEqual([]);
-    await p.click('[data-hub-action="disconnect"]');
-    await p.click('[data-hub-action="disconnect-yes"]');
-    await p.waitForSelector('[data-hub-action="force"]');
-    expect(await p.textContent('[data-setting="agents.hub"] .rt-err')).toMatch(
-      /Nothing was removed/,
-    );
+    await p.click(ACT("disconnect"));
+    await p.click(`${ASK} [data-dk="ok"]`);
+    await p.waitForSelector(ACT("force"));
+    expect(await p.textContent(STATUS)).toMatch(/Nothing was removed/);
     await p.unroute("**/api/hub");
     await p.route("**/api/hub", (r) =>
       r.fulfill({
@@ -444,11 +492,11 @@ describe("Settings › Hub (HUB-1.7)", () => {
         }),
       }),
     );
-    await p.click('[data-hub-action="force"]');
-    await p.waitForSelector("[data-hub-flash]");
+    await p.click(ACT("force"));
+    await p.waitForSelector(CONNECT_FORM);
     expect(posted).toEqual([{}, { force: true }]);
-    expect(await p.textContent("[data-hub-flash]")).toMatch(/Disconnected/);
-    expect(await p.inputValue("#hub-url")).toBe("https://hub.example.test");
+    expect(await p.textContent(STATUS)).toMatch(/Disconnected/);
+    expect(await p.inputValue(URL_IN)).toBe("https://hub.example.test");
     await p.context().close();
   }, 60_000);
 
@@ -486,18 +534,20 @@ describe("Settings › Hub (HUB-1.7)", () => {
         body: JSON.stringify(answer),
       }),
     );
-    expect(await p.isChecked("#hub-allow-tools")).toBe(true);
-    expect(await p.$eval("[data-hub-tools-note]", (el) => el.textContent)).toBe(
+    expect(await p.isChecked(TOOLS)).toBe(true);
+    expect(await p.$eval(TOOLS_NOTE, (el) => el.textContent)).toBe(
       "Agents can publish and comment in Hub without asking; writes are versioned and stay in this install's team.",
     );
-    await p.click("#hub-allow-tools");
-    await p.waitForFunction(() =>
-      /ask before each Hub tool/.test(
-        document.querySelector("[data-hub-tools-note]")?.textContent ?? "",
-      ),
+    await p.click(TOOLS);
+    await p.waitForFunction(
+      (sel) =>
+        /ask before each Hub tool/.test(
+          document.querySelector(sel)?.textContent ?? "",
+        ),
+      TOOLS_NOTE,
     );
     expect(posted).toEqual([{ hub_allow_tools: false }]);
-    expect(await p.isChecked("#hub-allow-tools")).toBe(false);
+    expect(await p.isChecked(TOOLS)).toBe(false);
     await p.context().close();
   }, 60_000);
 
@@ -587,7 +637,7 @@ describe("Settings › Hub (HUB-1.7)", () => {
       state: "connected",
       allowTools: true,
     });
-    await p.waitForSelector('[data-hub-state="connected"]');
+    await p.waitForSelector(CONNECTED);
     await p.waitForTimeout(300);
     expect(await p.$("[data-hub-restart]")).toBeNull();
     await p.context().close();
@@ -597,13 +647,13 @@ describe("Settings › Hub (HUB-1.7)", () => {
     if (skip()) return;
     hub.deny = true;
     const p = await page();
-    await p.fill("#hub-url", hub.url);
-    await p.click('[data-hub-action="connect"]');
-    await p.waitForSelector('[data-hub-flash="failed"]', { timeout: 20_000 });
-    expect(await p.textContent("[data-hub-flash]")).toMatch(/declined on Hub/);
+    await p.fill(URL_IN, hub.url);
+    await p.click(`${CONNECT_FORM} button[type="submit"]`);
+    await hubSays(p, /declined on Hub/);
+    expect(await p.textContent(STATUS)).toMatch(/declined on Hub/);
     expect(new URL(p.url()).searchParams.get("hub")).toBeNull();
     expect(hub.exchanged).toEqual([]);
-    await p.waitForSelector("[data-hub-connect]");
+    await p.waitForSelector(CONNECT_FORM);
     await p.context().close();
     hub.deny = false;
   }, 60_000);
@@ -619,9 +669,9 @@ describe("Settings › Hub (HUB-1.7)", () => {
           () => undefined,
         );
     });
-    await p.fill("#hub-url", hub.url);
-    await p.click('[data-hub-action="connect"]');
-    await p.waitForSelector('[data-hub-state="connected"]', {
+    await p.fill(URL_IN, hub.url);
+    await p.click(`${CONNECT_FORM} button[type="submit"]`);
+    await p.waitForSelector(CONNECTED, {
       timeout: 20_000,
     });
     const asked = hub.seen.find((x) => x.path === "/connect")!.q;
@@ -630,9 +680,7 @@ describe("Settings › Hub (HUB-1.7)", () => {
     expect(asked.code_challenge).toHaveLength(43);
     expect(asked.state.length).toBeGreaterThanOrEqual(8);
     expect(asked.install).toMatch(/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}$/);
-    expect(await p.textContent("[data-hub-flash]")).toMatch(
-      /Connected to Acme Co \(/,
-    );
+    expect(await p.textContent(STATUS)).toMatch(/Connected to Acme Co \(/);
     const text = await hubText(p);
     for (const t of ["Acme Co", "member", "pat", "den on test-box"])
       expect(text).toContain(t);
@@ -657,15 +705,15 @@ describe("Settings › Hub (HUB-1.7)", () => {
     expect(replay.status).toBe(400);
     expect(hub.exchanged).toHaveLength(1);
     expect(await p.content()).not.toContain(TOKEN);
-    await p.click('[data-hub-action="disconnect"]');
-    await p.click('[data-hub-action="disconnect-yes"]');
-    await p.waitForSelector("[data-hub-connect]");
-    expect(await p.textContent("[data-hub-flash]")).toMatch(
+    await p.click(ACT("disconnect"));
+    await p.click(`${ASK} [data-dk="ok"]`);
+    await p.waitForSelector(CONNECT_FORM);
+    expect(await p.textContent(STATUS)).toMatch(
       /Hub revoked this install's token/,
     );
     expect(hub.revoked).toBe(true);
     expect(fs.existsSync(file)).toBe(false);
-    expect(await p.inputValue("#hub-url")).toBe(hub.url);
+    expect(await p.inputValue(URL_IN)).toBe(hub.url);
     await new Promise((r) => setTimeout(r, 200));
     expect(bodies.length).toBeGreaterThan(0);
     for (const b of bodies) expect(b).not.toContain(TOKEN);

@@ -125,7 +125,7 @@ describe("the identity chip", () => {
     expect(await chip(p)).toEqual({
       text: "Local",
       kind: "local",
-      href: "/settings#access",
+      href: "/?account=profile",
     });
     expect(await p.locator(".den-toast").count()).toBe(0);
     const box = await p.evaluate(() => {
@@ -174,7 +174,7 @@ describe("the identity chip", () => {
     });
     const p = await ctx.newPage();
     const origin = `http://${EDGE}:${port}`;
-    const r = await p.goto(signInUrl(stateDir, origin, "/settings#access"));
+    const r = await p.goto(signInUrl(stateDir, origin, "/?settings=access.devices"));
     expect(r?.status()).toBe(401);
     await p.waitForSelector("#den-pair-code");
     const code = ((await p.textContent("#den-pair-code")) ?? "").trim();
@@ -212,7 +212,11 @@ describe("the identity chip", () => {
       body: JSON.stringify({ code }),
     });
     expect(ok.status).toBe(200);
-    await p.waitForURL((u) => u.pathname === "/settings", { timeout: 20_000 });
+    await p.waitForURL(
+      (u) =>
+        u.pathname === "/" && u.searchParams.get("settings") === "access.devices",
+      { timeout: 20_000 },
+    );
     const toast = await p.waitForFunction(
       () =>
         (window as unknown as { __toasts?: string[] }).__toasts?.find((t) =>
@@ -225,14 +229,16 @@ describe("the identity chip", () => {
     expect(await chip(p)).toEqual({
       text: "Local",
       kind: "device",
-      href: "/settings#access",
+      href: "/?account=profile",
     });
     await whatsNewStaysShut(p);
-    const row = p.locator(".set-device").filter({ hasText: "This device" });
+    const row = p
+      .locator('[data-entry="access.devices"] [data-id]')
+      .filter({ hasText: "This device" });
     await row.waitFor();
     expect(await row.count()).toBe(1);
     expect((await row.textContent())?.replace(/\s+/g, " ")).toMatch(
-      /Chrome on \w+ · This device.*approved with a code · created just now · from 203\.0\.113\.7 \(Chrome on \w+\) · last seen just now.*Revoke/,
+      /Chrome on \w+\s*This device.*approved with a code · created just now · from 203\.0\.113\.7 \(Chrome on \w+\) · last seen just now.*Revoke/,
     );
     await p.reload();
     expect((await chip(p)).kind).toBe("device");

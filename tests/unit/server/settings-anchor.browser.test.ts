@@ -7,6 +7,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 
 type Engine = "chromium" | "webkit";
 const ENGINES: Engine[] = ["chromium", "webkit"];
@@ -14,7 +15,9 @@ const browsers: Partial<Record<Engine, Browser>> = {};
 let s: AgentsPageServer | null = null;
 let latest = "";
 const errors: string[] = [];
-const ROW = '[data-setting="agents.keep_running"]';
+const ROW =
+  'dialog[open] [data-entry="agents.keep_running"], dialog[open] [data-entry^="agents.keep_running|"]';
+const PERSONAS = 'dialog[open] [data-entry^="agents.personas|"]';
 const HELD_MS = 1500;
 
 beforeAll(async () => {
@@ -57,8 +60,8 @@ async function open(e: Engine): Promise<{ p: Page; landed: Promise<void> }> {
     }
   }, latest);
   const first = await ctx.newPage();
-  await signInPage(first, s!.stateDir, s!.base, "/settings");
-  await first.waitForSelector(ROW);
+  await signInPage(first, s!.stateDir, s!.base, "/");
+  await openSettingRow(first, s!.base, "agents.keep_running");
   const p = await ctx.newPage();
   p.on("pageerror", (x) => errors.push(`${e}: ${x.message}`));
   let done!: () => void;
@@ -86,7 +89,7 @@ describe("issue 163: a link to a Settings row stays on it while late content loa
       if (skip()) return;
       const { p, landed } = await open(e);
       await landed;
-      await p.waitForSelector('[data-setting="agents.personas"] .plist');
+      await p.waitForSelector(PERSONAS);
       await p.waitForTimeout(300);
       const { top, height } = await rowBox(p);
       expect({ e, top, inView: top >= 0 && top < 900 - height }).toEqual({
@@ -95,7 +98,7 @@ describe("issue 163: a link to a Settings row stays on it while late content loa
         inView: true,
       });
       expect(
-        await p.$eval(ROW, (el) => el.classList.contains("set-arrived")),
+        await p.$eval(ROW, (el) => el.contains(document.activeElement)),
       ).toBe(true);
       await p.context().close();
     },
@@ -113,9 +116,13 @@ describe("issue 163: a link to a Settings row stays on it while late content loa
       await p.mouse.wheel(0, -20000);
       await p.waitForTimeout(300);
       await landed;
-      await p.waitForSelector('[data-setting="agents.personas"] .plist');
+      await p.waitForSelector(PERSONAS);
       await p.waitForTimeout(800);
-      const top = await p.$eval("#den-content", (el) => el.scrollTop);
+      const top = await p.$eval(ROW, (el) => {
+        let at = el.parentElement;
+        while (at && at.scrollHeight <= at.clientHeight) at = at.parentElement;
+        return at ? at.scrollTop : -1;
+      });
       expect({ e, top }).toEqual({ e, top: 0 });
       await p.context().close();
     },

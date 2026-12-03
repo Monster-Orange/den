@@ -263,7 +263,9 @@ describe("Connect your GitHub account, on this computer", () => {
       });
 
     gh.approve(userCode, OWNER);
-    await p.waitForURL(`http://${EDGE}:${port}/settings`, { timeout: 15_000 });
+    await p.waitForURL(`http://${EDGE}:${port}/?settings=general`, {
+      timeout: 15_000,
+    });
     await p.waitForFunction(
       () => !document.querySelector("#den-signin"),
       null,
@@ -273,7 +275,10 @@ describe("Connect your GitHub account, on this computer", () => {
     );
     expect(readWebOwner(stateDir)).toMatchObject({ login: "octo-owner" });
     await p.waitForFunction(
-      () => (document.querySelector("#set-body")?.children.length ?? 0) > 0,
+      () =>
+        document.querySelectorAll(
+          '#dn-settings section[data-pane="general"] [data-dn-row]',
+        ).length > 0,
       null,
       { timeout: 15_000 },
     );

@@ -12,6 +12,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { openPaneOf, settledPane } from "./helpers/settings-popup.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
@@ -85,7 +86,7 @@ afterAll(async () => {
 
 const skip = () => !browser;
 
-async function open(url: string, ready: string): Promise<Page> {
+async function open(url: string): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width: 375, height: 900 },
     reducedMotion: "reduce",
@@ -100,80 +101,95 @@ async function open(url: string, ready: string): Promise<Page> {
   }, latest);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(e.message));
-  await signInPage(p, s!.stateDir, s!.base, url);
-  if (new URL(p.url()).hash !== new URL(url, s!.base).hash)
-    await p.goto(`${s!.base}${url}`);
-  await p.waitForSelector(ready);
+  await signInPage(p, s!.stateDir, s!.base, "/");
+  await p.goto(`${s!.base}${url}`);
+  if (url.startsWith("/settings")) await settledPane(p);
   return p;
 }
 
-const DW = '[data-setting="agents.default_mode"]';
-const PR = '[data-setting="workspace.agents_mode"]';
+const entry = (id: string) => `dialog[open] [data-entry="${id}"]`;
+const DW = entry("agents.default_mode");
+const DW_OVER = entry("agents.default_mode.overrides");
+const PR = entry("workspace.agents_mode|mode");
+const AGENTS = entry("workspace.agents_mode.agents");
+const labelOf = (row: string) => `[id="${row}-l"]`;
+const DW_L = labelOf("agents.default_mode");
+const PR_L = labelOf("workspace.agents_mode|mode");
+const agentRow = (id: string) =>
+  `${AGENTS} li:has([data-dn-action="workspace.agents_mode|pick|${id}"])`;
 const text = async (p: Page, sel: string) =>
   ((await p.textContent(sel)) ?? "").replace(/\s+/g, " ").trim();
+const exactly = (p: Page, sel: string, words: string) =>
+  p.locator(sel).getByText(words, { exact: true }).count();
+const checked = (p: Page, sel: string) =>
+  p.locator(`${sel} input[type="radio"]:checked`).getAttribute("value");
+const optionLabel = (p: Page, sel: string, v: string) =>
+  text(p, `${sel} input[value="${v}"] + span`);
+async function choose(p: Page, sel: string, v: string): Promise<void> {
+  const folded = p.locator(`${sel} select`);
+  if (await folded.isVisible()) await folded.selectOption(v);
+  else await p.locator(`${sel} input[value="${v}"]`).check();
+}
 const ORDER =
   "Which wins: an agent's own setting, then the project, then the Den-wide default, then its persona.";
 
 describe("issue 268: the Den-wide default and a project's override say which is which", () => {
   it("the Den-wide row: its layer, the order, what is in effect, and 1 project overrides this, linked", async () => {
     if (skip()) return;
-    const p = await open(
-      "/settings#agents.default_mode",
-      `${DW} [data-dw-overrides]`,
-    );
-    expect(await text(p, `${DW} .l`)).toBe("Agents' mode: Den-wide default");
-    expect(await text(p, `${DW} .d`)).toContain(ORDER);
+    const p = await open("/settings#agents.default_mode");
+    await p.waitForSelector(DW_OVER);
+    expect(await text(p, DW_L)).toBe("Agents' mode: Den-wide default");
+    expect(await text(p, DW)).toContain(ORDER);
+    expect(await checked(p, DW)).toBe("auto");
+    expect(await exactly(p, DW, "In effect Den-wide: Auto mode")).toBe(1);
+    expect(await text(p, DW_OVER)).toBe("1 project overrides this: north");
+    expect(await openPaneOf(p).getAttribute("data-pane")).toBe("defaults");
     expect(
-      await p.getAttribute(`${DW} [data-dwmode="auto"]`, "aria-pressed"),
+      await p.getAttribute(
+        'dialog[open] a[data-pane="defaults"]',
+        "aria-current",
+      ),
     ).toBe("true");
-    expect(await text(p, `${DW} [data-dw-now]`)).toBe(
-      "In effect Den-wide: Auto mode",
-    );
-    expect(await text(p, `${DW} [data-dw-overrides]`)).toBe(
-      "1 project overrides this: north",
-    );
-    expect(await p.getAttribute(`${DW} [data-dw-overrides] a`, "href")).toBe(
-      "/settings?project=north#workspace.agents_mode",
-    );
-    await p.waitForFunction(
-      () =>
-        document
-          .querySelector('.set-ni[data-cat="agents"]')
-          ?.getAttribute("aria-current") === "true",
-    );
     expect(
       await p.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       ),
     ).toBeLessThanOrEqual(0);
+    await p.click(`${DW_OVER} a`);
+    await p.waitForSelector(PR);
+    expect(new URL(p.url()).searchParams.get("project")).toBe("north");
+    expect(await openPaneOf(p).getAttribute("data-pane")).toBe("agents");
     await p.context().close();
   }, 60_000);
 
   it("a project that follows: Following Den-wide, and a link to change it", async () => {
     if (skip()) return;
-    const p = await open(
-      "/settings?project=south#workspace.agents_mode",
-      `${PR} [data-pmode-now]`,
-    );
-    expect(await text(p, `${PR} .l`)).toBe(
+    const p = await open("/settings?project=south#workspace.agents_mode");
+    await p.waitForSelector(agentRow("scout"));
+    expect(await text(p, PR_L)).toBe(
       "Agents' mode: this project (overrides the Den-wide default)",
     );
-    expect(await text(p, `${PR} .d`)).toContain(ORDER);
-    expect(await text(p, `${PR} [data-pmode-now]`)).toBe(
-      "Following Den-wide: Auto mode",
-    );
-    expect(
-      await p.getAttribute(`${PR} [data-pmode="none"]`, "aria-pressed"),
-    ).toBe("true");
-    expect(await text(p, `${PR} [data-pmode="none"]`)).toBe("Use Den-wide");
-    expect(await text(p, `${PR} [data-pmode-dw]`)).toBe(
-      "Change the Den-wide default",
-    );
-    expect(await p.getAttribute(`${PR} [data-pmode-dw]`, "href")).toBe(
-      "/settings#agents.default_mode",
-    );
-    expect(await text(p, `${PR} [data-pmode-agent="scout"]`)).toBe(
+    expect(await text(p, PR)).toContain(ORDER);
+    expect(await exactly(p, PR, "Following Den-wide: Auto mode")).toBe(1);
+    expect(await checked(p, PR)).toBe("none");
+    expect(await optionLabel(p, PR, "none")).toBe("Use Den-wide");
+    expect(await text(p, agentRow("scout"))).toContain(
       "scout: Auto, from the Den-wide default",
+    );
+    const dw = openPaneOf(p).getByRole("link", {
+      name: "Change the Den-wide default",
+    });
+    expect(await dw.count()).toBe(1);
+    await dw.click();
+    await p.waitForSelector(DW);
+    expect(await openPaneOf(p).getAttribute("data-pane")).toBe("defaults");
+    await p.waitForFunction(
+      (sel) => {
+        const r = document.querySelector(sel)?.getBoundingClientRect();
+        return !!r && r.top >= 0 && r.top < innerHeight / 2;
+      },
+      DW,
+      { timeout: 5000 },
     );
     await p.context().close();
   }, 60_000);
@@ -181,7 +197,8 @@ describe("issue 268: the Den-wide default and a project's override say which is 
   it("the Agents list says the same words for each agent's source", async () => {
     if (skip()) return;
     const row = (id: string) => `#agl .agr[data-id="${sid[id]}"] [data-mode]`;
-    const p = await open("/agents", row("scout"));
+    const p = await open("/agents");
+    await p.waitForSelector(row("scout"));
     await p.waitForSelector(row("lead"));
     expect(await text(p, row("lead"))).toBe("mode: Ask, from the project");
     expect(await text(p, row("scout"))).toBe(
@@ -192,67 +209,81 @@ describe("issue 268: the Den-wide default and a project's override say which is 
 
   it("a project that overrides: Set for this project; Use Den-wide clears it", async () => {
     if (skip()) return;
-    const p = await open(
-      "/settings?project=north#workspace.agents_mode",
-      `${PR} [data-pmode-now]`,
-    );
-    expect(await text(p, `${PR} [data-pmode-now]`)).toBe(
-      "Set for this project: Ask for everything (Den-wide is Auto mode)",
-    );
-    expect(await text(p, `${PR} [data-pmode-agent="lead"]`)).toBe(
+    const p = await open("/settings?project=north#workspace.agents_mode");
+    await p.waitForSelector(agentRow("lead"));
+    expect(
+      await exactly(
+        p,
+        PR,
+        "Set for this project: Ask for everything (Den-wide is Auto mode)",
+      ),
+    ).toBe(1);
+    expect(await text(p, agentRow("lead"))).toContain(
       "lead: Ask, from the project",
     );
-    await p.click(`${PR} [data-pmode="none"]`);
-    await p.waitForFunction(
-      (sel) =>
-        /Following Den-wide: Auto mode/.test(
-          document.querySelector(`${sel} [data-pmode-now]`)?.textContent ?? "",
-        ),
-      PR,
-    );
+    await choose(p, PR, "none");
+    await p
+      .locator(PR)
+      .getByText("Following Den-wide: Auto mode", { exact: true })
+      .waitFor({ state: "visible", timeout: 15_000 });
     expect(
       ((await s!.settingsGet()) as { agents_mode_overrides?: unknown })
         .agents_mode_overrides,
     ).toEqual([]);
     await p.goto(`${s!.base}/settings#agents.default_mode`);
-    await p.waitForSelector(`${DW} [data-dw-overrides]`);
-    expect(await text(p, `${DW} [data-dw-overrides]`)).toBe(
-      "No project overrides this.",
-    );
+    await settledPane(p);
+    await p.waitForSelector(DW_OVER);
+    expect(await text(p, DW_OVER)).toBe("No project overrides this.");
     await p.context().close();
   }, 60_000);
 
-  for (const [name, url, sel] of [
-    ["the Den-wide row", "/settings#agents.default_mode", DW],
-    ["a project's row", "/settings?project=south#workspace.agents_mode", PR],
+  for (const [name, url, label] of [
+    ["the Den-wide row", "/settings#agents.default_mode", DW_L],
+    ["a project's row", "/settings?project=south#workspace.agents_mode", PR_L],
   ] as const)
     for (const width of [1280, 375])
       it(`a deep link to ${name} at ${width} px shows its label, below the bars`, async () => {
         if (skip()) return;
-        const p = await open(url, `${sel} .l`);
+        const p = await open(url);
         await p.setViewportSize({ width, height: 900 });
         await p.goto(`${s!.base}${url}`);
-        await p.waitForSelector(`${sel} .l`);
-        await p.waitForTimeout(400);
+        await settledPane(p);
+        await p.waitForSelector(`dialog[open] ${label}`);
+        await p
+          .waitForFunction(
+            (q) => {
+              const box = document.querySelector(q)?.getBoundingClientRect();
+              const head = document
+                .getElementById("dn-settings-title")
+                ?.parentElement?.getBoundingClientRect();
+              return (
+                !!box &&
+                !!head &&
+                box.top >= head.bottom &&
+                box.bottom <= window.innerHeight
+              );
+            },
+            `dialog[open] ${label}`,
+            { timeout: 5_000 },
+          )
+          .catch(() => {});
         const r = await p.evaluate((q) => {
-          const label = document.querySelector(`${q} .l`)!;
-          const box = label.getBoundingClientRect();
-          const bottomOf = (s2: string) =>
-            document.querySelector(s2)?.getBoundingClientRect().bottom ?? 0;
+          const el = document.querySelector(q)!;
+          const box = el.getBoundingClientRect();
           const hit = document.elementFromPoint(
             box.left + Math.min(20, box.width / 2),
             box.top + box.height / 2,
           );
           return {
             top: box.top,
-            under: Math.max(
-              bottomOf(".den-top"),
-              bottomOf("#den-content > .ph"),
-            ),
-            hitsLabel: !!hit && label.contains(hit),
+            under:
+              document
+                .getElementById("dn-settings-title")
+                ?.parentElement?.getBoundingClientRect().bottom ?? 0,
+            hitsLabel: !!hit && el.contains(hit),
             inView: box.bottom <= window.innerHeight,
           };
-        }, sel);
+        }, `dialog[open] ${label}`);
         expect(r.hitsLabel).toBe(true);
         expect(r.top).toBeGreaterThanOrEqual(r.under);
         expect(r.inView).toBe(true);

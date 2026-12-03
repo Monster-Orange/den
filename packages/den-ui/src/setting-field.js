@@ -38,7 +38,8 @@ export function settingFieldHtml(o = {}) {
     ? ' placeholder="' + esc(words(lang, o.placeholder)) + '"'
     : "";
   const ro = o.readOnly ? " readonly" : "";
-  const value = asText(o.value);
+  const secret = o.type === "password" && !o.multiline;
+  const value = secret ? "" : asText(o.value);
   const rows = Number.isInteger(o.rows) && o.rows > 0 ? o.rows : 4;
   const box = o.multiline
     ? '<textarea id="' +
@@ -56,7 +57,9 @@ export function settingFieldHtml(o = {}) {
       ">" +
       esc(value) +
       "</textarea>"
-    : '<input type="text" id="' +
+    : '<input type="' +
+      (secret ? 'password" autocomplete="off' : "text") +
+      '" id="' +
       inId +
       '" name="' +
       esc(name) +
@@ -93,15 +96,22 @@ export function settingFieldHtml(o = {}) {
     ">" +
     esc(err) +
     "</p>" +
-    '<div class="den-setfield-do">' +
-    buttonHtml({
-      label: saveWords(lang, o.save),
-      variant: "primary",
-      size: "sm",
-      disabled: true,
-      attrs: { "data-den-setfield-save": "" },
-    }) +
-    "</div></div>"
+    (o.readOnly
+      ? o.copy
+        ? '<div class="den-setfield-do">' +
+          buttonHtml({ label: kitT(lang, "kit.verb.copy"), size: "sm", attrs: { "data-den-copy": "" } }).replace(' data-den-copy=""', " data-den-copy") +
+          "</div>"
+        : ""
+      : '<div class="den-setfield-do">' +
+        buttonHtml({
+          label: saveWords(lang, o.save),
+          variant: "primary",
+          size: "sm",
+          disabled: true,
+          attrs: { "data-den-setfield-save": "" },
+        }) +
+        "</div>") +
+    "</div>"
   );
 }
 
@@ -146,7 +156,7 @@ export function hydrateSettingField(el, opts = {}) {
       await busy(save, async () => {
         const r = await opts.onSave(typed, fieldLines(typed));
         if (!dead) {
-          saved = typeof r === "string" ? r : typed;
+          saved = box.type === "password" ? "" : typeof r === "string" ? r : typed;
           box.value = saved;
         }
         ok = true;

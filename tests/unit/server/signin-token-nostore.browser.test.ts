@@ -47,18 +47,32 @@ describe("no secrets store: the sign-in token field says so", () => {
     p.on("response", (r) => {
       if (r.url().endsWith("/api/agents/signin-token")) posts.push(r.status());
     });
-    await signInPage(p, s!.stateDir, s!.base, "/settings#agents");
-    await p.waitForSelector("[data-keep-token-input]");
-    const note = p.locator("[data-keep-token-note]");
+    await signInPage(p, s!.stateDir, s!.base, "/?settings=agents.keep_running");
+    const note = p.locator('[data-entry="agents.keep_running.nostore"]');
+    await note.waitFor();
     await expect(note.isVisible()).resolves.toBe(true);
-    expect(await note.textContent()).toMatch(/no secrets store/i);
-    expect(await p.locator("[data-keep-token-save]").isDisabled()).toBe(true);
-    expect(await p.locator("[data-keep-token-input]").isDisabled()).toBe(true);
+    expect(await note.textContent()).toBe(
+      await p.evaluate(() =>
+        (
+          window as unknown as { denShell: { t: (k: string) => string } }
+        ).denShell.t("keep.noStore"),
+      ),
+    );
+    expect(
+      await p.locator('form[data-den-act="agents.keep_running|token"]').count(),
+    ).toBe(0);
+    expect(
+      await p
+        .locator('[data-entry^="agents.keep_running"] input[name="token"]')
+        .count(),
+    ).toBe(0);
     expect(JSON.stringify(await s!.settingsGet())).toMatch(
       /"agent_signin":\{[^}]*"no_store":true/,
     );
-    const row = p.locator("[data-keep-token]");
-    expect(await row.getAttribute("data-keep-token")).toBe("missing");
+    expect(
+      await p.locator('[data-dn-action="agents.keep_running|clear"]').count(),
+    ).toBe(0);
+    const row = p.locator('[data-entry="agents.keep_running.token"]');
     const said = (await row.textContent()) ?? "";
     expect(said).toMatch(/secrets\.provider/);
     expect(said).not.toMatch(/will not be able to sign in/);

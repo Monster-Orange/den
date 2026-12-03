@@ -569,24 +569,19 @@ describe("the user menu (initAppearance, R10)", () => {
 
 describe("pages", () => {
   const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
-  it.each(browserEntries(PUBLIC).filter((f) => f.endsWith(".html")))(
-    "%s has the shell's mark slot and no favicon image in the header",
-    (f) => {
-      const page = fs.readFileSync(path.join(PUBLIC, f), "utf-8");
-      expect(page).toContain('<script src="/page-frame/ui/shell.js"></script>');
-      expect(
-        fs.readFileSync(
-          path.join(
-            process.cwd(),
-            "packages",
-            "den-ui",
-            "src",
-            "shell-html.js",
-          ),
-          "utf-8",
-        ),
-      ).toMatch(/<span class="den-mark" id="den-mark"/);
-      expect(page).not.toMatch(/<img[^>]*src="\/favicon\.ico"/);
-    },
-  );
+  it.each(
+    browserEntries(PUBLIC).filter(
+      (f) => f.endsWith(".html") && f !== "settings.html",
+    ),
+  )("%s has the shell's mark slot and no favicon image in the header", (f) => {
+    const page = fs.readFileSync(path.join(PUBLIC, f), "utf-8");
+    expect(page).toContain('<script src="/page-frame/ui/shell.js"></script>');
+    expect(
+      fs.readFileSync(
+        path.join(process.cwd(), "packages", "den-ui", "src", "shell-html.js"),
+        "utf-8",
+      ),
+    ).toMatch(/<span class="den-mark" id="den-mark"/);
+    expect(page).not.toMatch(/<img[^>]*src="\/favicon\.ico"/);
+  });
 });

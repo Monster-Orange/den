@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, BrowserType, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
 import {
   startAgentsPageServer,
@@ -137,26 +138,36 @@ for (const name of ["chromium", "webkit"] as const) {
       expect((await bell.textContent())?.trim()).toBe(LA);
       expect(await bell.getAttribute("title")).toMatch(/Pacific/);
 
-      await signInPage(p, s!.stateDir, s!.base, "/settings#appearance");
+      const pick = (await openSettingRow(p, s!.base, "time_zone")).getByRole(
+        "combobox",
+        { name: "Time zone" },
+      );
       await p.waitForFunction(
         () => !!(window as { denShell?: unknown }).denShell,
       );
-      const pick = p.locator('[id^="setting-time"] select');
       await pick.waitFor();
       expect(await pick.inputValue()).toBe("");
       expect(await pick.locator("option").first().textContent()).toContain(
         "America/Los_Angeles",
       );
+      await p.keyboard.press("Escape");
+      await p.waitForFunction(() => !document.querySelector("dialog[open]"));
       const bell2 = await bellTime(p);
       expect((await bell2.textContent())?.trim()).toBe(LA);
       await p.evaluate(() => {
         (window as { tzMark?: number }).tzMark = 1;
       });
+      await p.click("#den-ident");
+      await p.click('dialog[open] a[data-pane="appearance"]');
+      await pick.waitFor();
       try {
         await pick.selectOption("Asia/Tokyo");
         await p.waitForFunction(
           () => document.documentElement.dataset.denTz === "Asia/Tokyo",
         );
+        await p.keyboard.press("Escape");
+        await p.waitForFunction(() => !document.querySelector("dialog[open]"));
+        await bellTime(p);
         await p.waitForFunction(
           (want) =>
             [...document.querySelectorAll("#den-bell-pop .den-bell-row")]

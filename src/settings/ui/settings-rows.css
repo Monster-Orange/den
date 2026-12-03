@@ -1,0 +1,270 @@
+/* Settings rows: on /settings (.set) and in the Account pop-up (.acct-rows). */
+/* .seg: segmented buttons */
+:where(.set, .acct-rows) .seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  overflow: hidden;
+  flex-wrap: wrap;
+}
+:where(.set, .acct-rows) .seg button {
+  background: none;
+  border: 0;
+  padding: 6px 12px;
+  cursor: pointer;
+  color: var(--muted);
+}
+:where(.set, .acct-rows) .seg button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--text);
+  font-weight: 500;
+}
+/* .row: label | control */
+:where(.set, .acct-rows) .set-row + .set-row {
+  border-top: 1px solid var(--border);
+  margin-top: 6px;
+  padding-top: 6px;
+}
+:where(.set, .acct-rows) .row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+}
+:where(.set, .acct-rows) .row .l {
+  width: 120px;
+  color: var(--muted);
+  font-size: 13px;
+  align-self: flex-start;
+  padding-top: 6px;
+}
+:where(.set, .acct-rows) .row .ctl {
+  flex: 1 1 300px;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+:where(.set, .acct-rows) .set-scope {
+  font: 10px var(--mono);
+  color: var(--faint);
+  border: 1px dashed var(--border-strong);
+  border-radius: 4px;
+  padding: 0 4px;
+  align-self: flex-start;
+  margin-top: 8px;
+  white-space: nowrap;
+}
+:where(.set, .acct-rows) .set-scope[data-scope="workspace"] {
+  color: var(--accent-text);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+:where(.set, .acct-rows) .set-row .d {
+  color: var(--muted);
+  font-size: 12.5px;
+  padding: 0 0 4px 132px;
+}
+:where(.set, .acct-rows) .set-note {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+:where(.set, .acct-rows, .dn-k) .set-warn {
+  flex-basis: 100%;
+  margin: 4px 0 0 !important;
+  color: var(--warn) !important;
+}
+:where(.set, .acct-rows) .set-saved {
+  display: block;
+  padding-left: 132px;
+  font-size: 12.5px;
+}
+:where(.set, .acct-rows) .set-saved:empty {
+  display: none;
+}
+:where(.set, .acct-rows) .set-saved.ok {
+  color: var(--ok);
+}
+:where(.set, .acct-rows) .set-saved.bad {
+  color: var(--bad);
+}
+:where(.set, .acct-rows) .set-ro {
+  color: var(--text);
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+:where(.set, .acct-rows) .set-radios {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+}
+:where(.set, .acct-rows) .set-radio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--radius-button);
+  cursor: pointer;
+}
+:where(.set, .acct-rows) .set-radio:hover {
+  background: var(--sunken);
+}
+/* Not installed: the option stays readable (WCAG AA); only its
+   radio dims. */
+:where(.set, .acct-rows) .set-radio.off {
+  color: var(--muted);
+  cursor: default;
+}
+:where(.set, .acct-rows) .set-radio.off:hover {
+  background: none;
+}
+:where(.set, .acct-rows) .set-radio.off input {
+  opacity: 0.5;
+}
+:where(.set, .acct-rows) .set-radio input {
+  accent-color: var(--accent);
+  margin: 0;
+}
+:where(.set, .acct-rows) .set-tag {
+  font: 11px var(--mono);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 6px;
+}
+/* Settings › Agents › Runtimes (AG-0.5): one row per runtime. */
+:where(.set, .acct-rows) .set-custom {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+/* Issue 774: Sounds' switch, then a play button for each sound. */
+:where(.set, .acct-rows) .set-sound-try {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: 10px;
+  vertical-align: middle;
+}
+:where(.set, .acct-rows) .set-langs {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+}
+:where(.set, .acct-rows) .set-lang {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+:where(.set, .acct-rows) .set-lang label {
+  width: 110px;
+  font-size: 13px;
+}
+:where(.set, .acct-rows) select,
+:where(.set, .acct-rows) input[type="number"],
+:where(.set, .acct-rows) input[type="text"] {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--radius-button);
+  padding: 5px 8px;
+  color: var(--text);
+}
+:where(.set, .acct-rows) input[type="number"] {
+  width: 100px;
+}
+:where(.set, .acct-rows) .set-check {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  margin: 6px 0;
+}
+:where(.set, .acct-rows) .set-unit {
+  color: var(--muted);
+  font-size: 13px;
+}
+/* .navlist: Navigation's pages and pins */
+:where(.set, .acct-rows) .navlist {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+}
+:where(.set, .acct-rows) .navlist .it {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--bg);
+}
+:where(.set, .acct-rows) .navlist .it .nm {
+  flex: 1;
+  min-width: 0;
+}
+:where(.set, .acct-rows) .navlist .it.off .nm {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+:where(.set, .acct-rows) .set-grp {
+  color: var(--faint);
+  font-size: 12px;
+}
+:where(.set, .acct-rows) .den-mono {
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+/* .swatches */
+:where(.set, .acct-rows, .dn-k) .swatches {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-bottom: 14px;
+  flex-basis: 100%;
+}
+:where(.set, .acct-rows, .dn-k) .sw {
+  /* The prototype's swatch is content-box: 34px plus its border. */
+  box-sizing: content-box;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  position: relative;
+}
+:where(.set, .acct-rows, .dn-k) .sw span {
+  position: absolute;
+  top: 38px;
+  left: 0;
+  font: 9px var(--mono);
+  color: var(--faint);
+  white-space: nowrap;
+}
+@media (max-width: 860px) {
+  :where(.set, .acct-rows) .set-row .d,
+  :where(.set, .acct-rows) .set-saved {
+    padding-left: 0;
+  }
+}
+
+.acct-rows .set-scope {
+  display: none;
+}
+@media (max-width: 600px) {
+  :where(.set, .acct-rows) .row .l {
+    width: 100%;
+    padding-top: 0;
+  }
+}
+:where(.set, .acct-rows) .row .ctl select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+:where(.dn-k) .set-push-result {
+  margin: 2px 0 0;
+  font-size: var(--fs-xs);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:where(.dn-k) .set-push-result.set-note {
+  color: var(--muted);
+}
