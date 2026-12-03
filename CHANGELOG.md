@@ -24,6 +24,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A waiting approval opens above the Settings pop-up, never behind it, so Allow can be pressed without closing Settings first. The UI kit (den-ui 0.25.0): `mountDialog` takes `onTop`, for a pop-up that needs the person. It stays above any pop-up opened after it, keeping what was typed in it and its focus, and Esc closes only it. The Approvals and pairing pop-ups and What's new use it. (issues 2213, 2185)
 - An old /settings link keeps its query: every parameter reaches the Settings pop-up, ws= becomes project=, and a link with runtime= opens that runtime's row. So, after Connect in Hub, the pop-up's Hub row says whether it connected.
 - Relaunching or starting an agent after its repo was switched to managed mode on a branch no longer fails with "folder … is not inside project". The repo's local checkout stays in the project, so agents keep working there; services still run from the managed copy, which stays outside the project's folders. The local checkout counts only when its git remote is that repo's.
 

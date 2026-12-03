@@ -9243,6 +9243,7 @@
     return m.mountDialog(m.dialogHtml(Object.assign({ kind: "panel", size: "md" }, spec)), {
       show: false,
       remove: false,
+      onTop: true,
       onClose: function (v) {
         if (v === "close" || v === "cancel") onLater();
       },
