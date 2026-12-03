@@ -76,3 +76,16 @@ export function importersWithin(changed, importers, depth) {
   }
   return seen;
 }
+
+const PLAYWRIGHT = /^(?:playwright|playwright-core|@playwright\/test)(?:\/|$)/;
+
+export function importsPackage(text, pattern = PLAYWRIGHT) {
+  for (const m of text.matchAll(SPECIFIER)) if (pattern.test(m[1])) return true;
+  return false;
+}
+
+export function testsReachingPlaywright(sources, tests) {
+  const seeds = Object.keys(sources).filter((f) => importsPackage(sources[f]));
+  const reached = importersWithin(seeds, importersFrom(sources), Infinity);
+  return tests.filter((t) => t.endsWith(".browser.test.ts") || reached.has(t));
+}

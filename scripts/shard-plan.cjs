@@ -30,6 +30,15 @@ function pack(files, timeOf, n, workers) {
   }));
 }
 
+function fit(files, timeOf, workers, limit, lo, hi) {
+  let packed = pack(files, timeOf, lo, workers);
+  for (let n = lo; n <= hi; n++) {
+    packed = pack(files, timeOf, n, workers);
+    if (packed.every((s) => s.load <= limit)) break;
+  }
+  return packed;
+}
+
 function plan({
   files,
   times,
@@ -37,6 +46,7 @@ function plan({
   limitMin = 9,
   minShards = 6,
   maxShards = 24,
+  browser = null,
 }) {
   const limit = limitMin * 60;
   const known = Object.values(times).filter((t) => typeof t === "number");
@@ -46,23 +56,62 @@ function plan({
   const sorted = uniq.sort(
     (a, b) => timeOf(b) - timeOf(a) || (a < b ? -1 : a > b ? 1 : 0),
   );
+  const needs = (f) => !browser || browser.has(f);
   const oversized = sorted.filter((f) => timeOf(f) > limit);
   const rest = sorted.filter((f) => timeOf(f) <= limit);
-  const lo = Math.max(1, minShards - oversized.length);
-  const hi = Math.max(lo, maxShards - oversized.length);
-  let packed = pack(rest, timeOf, lo, workers);
-  for (let n = lo; n <= hi; n++) {
-    packed = pack(rest, timeOf, n, workers);
-    if (packed.every((s) => s.load <= limit)) break;
+  const room = Math.max(1, maxShards - oversized.length);
+  let groups;
+  if (!browser) {
+    const lo = Math.max(1, minShards - oversized.length);
+    groups = [
+      {
+        browser: true,
+        shards: fit(rest, timeOf, workers, limit, lo, Math.max(lo, room)),
+      },
+    ];
+  } else {
+    const parts = [rest.filter(needs), rest.filter((f) => !needs(f))];
+    const lo = Math.max(1, minShards - oversized.length);
+    groups = parts.map((part, i) => ({
+      browser: i === 0,
+      shards: part.length ? fit(part, timeOf, workers, limit, 1, room) : [],
+    }));
+    const count = () => groups.reduce((n, g) => n + g.shards.length, 0);
+    const parts_ = (g) => parts[g.browser ? 0 : 1];
+    while (count() < lo) {
+      const g = groups
+        .filter((x) => x.shards.length && x.shards.length < parts_(x).length)
+        .sort(
+          (x, y) =>
+            Math.max(...y.shards.map((s) => s.load)) -
+            Math.max(...x.shards.map((s) => s.load)),
+        )[0];
+      if (!g) break;
+      g.shards = pack(parts_(g), timeOf, g.shards.length + 1, workers);
+    }
+    while (count() > room) {
+      const g = [...groups].sort(
+        (x, y) => y.shards.length - x.shards.length,
+      )[0];
+      g.shards = pack(parts_(g), timeOf, g.shards.length - 1, workers);
+    }
+    if (!count()) groups[1].shards = pack([], timeOf, 1, workers);
   }
   const all = [
-    ...oversized.map((f) => ({ files: [f], load: timeOf(f) })),
-    ...packed,
+    ...oversized.map((f) => ({
+      files: [f],
+      load: timeOf(f),
+      browser: needs(f),
+    })),
+    ...groups.flatMap((g) =>
+      g.shards.map((s) => ({ ...s, browser: g.browser })),
+    ),
   ];
   return {
     count: all.length,
     shards: all.map((s) => s.files),
     loads: all.map((s) => s.load),
+    browser: all.map((s) => s.browser),
     oversized,
     timeOf,
   };
@@ -127,6 +176,17 @@ function main(argv) {
     ? (JSON.parse(fs.readFileSync(timesFile, "utf-8")).files ?? {})
     : {};
   const affected = argv.includes("--affected");
+  const browserFile = arg(argv, "--browser-files");
+  const browser =
+    browserFile && fs.existsSync(browserFile)
+      ? new Set(
+          fs
+            .readFileSync(browserFile, "utf-8")
+            .split("\n")
+            .map((x) => x.trim())
+            .filter(Boolean),
+        )
+      : null;
   const p = plan({
     files: list,
     times,
@@ -142,8 +202,12 @@ function main(argv) {
     ),
     minShards: Number(arg(argv, "--min", affected ? 1 : 6)),
     maxShards: Number(arg(argv, "--max", 24)),
+    browser,
   });
-  if (argv.includes("--count")) {
+  if (arg(argv, "--browser")) {
+    const i = Number(arg(argv, "--browser")) - 1;
+    process.stdout.write(`${p.browser[i] ?? true}\n`);
+  } else if (argv.includes("--count")) {
     process.stdout.write(`${p.count}\n`);
   } else if (arg(argv, "--shard")) {
     const i = Number(arg(argv, "--shard")) - 1;
@@ -152,7 +216,7 @@ function main(argv) {
   } else {
     const lines = p.shards.map(
       (s, i) =>
-        `shard ${i + 1}: ${s.length} files, ~${(p.loads[i] / 60).toFixed(1)} min`,
+        `shard ${i + 1}: ${s.length} files, ~${(p.loads[i] / 60).toFixed(1)} min${p.browser[i] ? ", browser" : ""}`,
     );
     for (const f of p.oversized)
       lines.push(
