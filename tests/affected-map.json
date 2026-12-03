@@ -2066,6 +2066,7 @@
         "src/ui/server/public/peek.css",
         "src/ui/server/public/peek.js",
         "src/ui/server/public/persona-form.js",
+        "src/ui/server/public/persona-model.js",
         "src/ui/server/public/persona-ui.css",
         "src/ui/server/public/persona-ui.js",
         "src/ui/server/public/project-colour-picker.js",

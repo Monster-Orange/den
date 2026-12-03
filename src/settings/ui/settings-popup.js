@@ -1,18 +1,9 @@
 import { mountSettingsShell } from "/kit/settings-shell.js";
-import {
-  localizeCategory,
-  localizeRow,
-  settingRows,
-  settingsCtx,
-} from "/settings-page.js";
+import { localizeCategory, localizeRow, settingRows } from "/settings-page.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
-import {
-  appearanceState,
-  ensureAppearance,
-  setAppearance,
-} from "/appearance.js";
 import { registerDenSettings, SETTING_LEVELS } from "./settings-registry.js";
-import { submitRow } from "./settings-common.js";
+import { escHtml as esc, submitRow } from "./settings-common.js";
+import { ensureCss, loadSettings, once, shell, t } from "./popup-common.js";
 
 const PANE_OF = { workspace: "general", "project-agents": "agents" };
 const CAT_OF = { general: "workspace", agents: "project-agents" };
@@ -29,48 +20,16 @@ function catOf(pane, level) {
   return pane;
 }
 
-const shell = () => window.denShell;
-const t = (k, vars) => shell()?.t?.(k, vars) ?? k;
-const esc = (s) =>
-  String(s ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
-
-let setup = null;
 let wsPayload = null;
-function ready() {
-  setup ??= (async () => {
-    const sh = shell();
-    registerDenSettings(sh);
-    const made = settingsCtx({
-      shell: sh,
-      appearance: { appearanceState, ensureAppearance, setAppearance },
-    });
-    const { ctx, getJson } = made;
-    const [data, appearance, scope, ws] = await Promise.all([
-      getJson("/api/settings").catch(() => null),
-      ensureAppearance().catch(() => ({})),
-      getJson("/api/scope").catch(() => null),
-      getJson("/api/workspaces").catch(() => null),
-    ]);
-    if (!data) throw new Error(t("acd.loadFailed"));
-    ctx.data = data;
-    ctx.appearance = appearance;
-    ctx.scope = scope;
-    wsPayload = ws;
-    const all = Object.keys(ws?.workspaces || {});
-    ctx.workspaces = all.length ? all : scope?.inView || [];
-    return made;
-  })();
-  setup.catch(() => {
-    setup = null;
-  });
-  return setup;
-}
+const ready = once(async () => {
+  const made = await loadSettings(["/api/scope", "/api/workspaces"]);
+  const [scope, ws] = made.rest;
+  made.ctx.scope = scope;
+  wsPayload = ws;
+  const all = Object.keys(ws?.workspaces || {});
+  made.ctx.workspaces = all.length ? all : scope?.inView || [];
+  return made;
+});
 
 const wsName = (slug) => (wsPayload ? projectLabel(wsPayload, slug) : slug);
 
@@ -521,25 +480,18 @@ async function redrawPane() {
   });
 }
 
-function ensureCss() {
-  for (const href of [
+const ensureCssHere = () =>
+  ensureCss([
     "/kit/settings-shell.css",
     "/kit/group-header.css",
     "/settings/ui/settings-rows.css",
     "/settings/ui/settings-widgets.css",
-  ])
-    if (!document.querySelector(`link[href="${href}"]`)) {
-      const l = document.createElement("link");
-      l.rel = "stylesheet";
-      l.href = href;
-      document.head.append(l);
-    }
-}
+  ]);
 
 let nav = null;
 function settingsNav() {
   if (nav) return nav;
-  ensureCss();
+  ensureCssHere();
   registerDenSettings(shell());
   nav = mountSettingsShell({
     kind: "settings",
@@ -581,6 +533,7 @@ export async function openSettings(pane, opener, o = {}) {
     .settings()
     .find((r) => r.id === pane);
   if (row) pane = row.category;
+  const entry = row?.id;
   let level = levelOf(pane, project);
   if (level === "project") {
     if (!ctx.workspaces.includes(project)) {
@@ -598,5 +551,6 @@ export async function openSettings(pane, opener, o = {}) {
   return settingsNav().open(want, {
     opener: opener ?? null,
     ctx: level === "project" ? { project } : {},
+    entry,
   });
 }
