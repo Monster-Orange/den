@@ -92,7 +92,13 @@ async function paneRows(pane, ctx) {
   const out = [];
   for (const r of rowsOf(pane)) {
     const s = await Promise.resolve(shellRowOf(r, ctx)).catch(() => null);
-    if (s != null) out.push(...(Array.isArray(s) ? s : [s]));
+    if (s != null)
+      out.push(
+        ...(Array.isArray(s) ? s : [s]).map((x) => ({
+          ...x,
+          attrs: { ...x.attrs, "data-scope": r.scope ?? "user" },
+        })),
+      );
     else {
       custom.set(r.id, r);
       out.push({
