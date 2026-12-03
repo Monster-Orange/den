@@ -731,6 +731,17 @@ function wireShell(o) {
         }), el)
       : undefined;
   const lineOf = (row) => row.querySelector(":scope > .dn-k-state") ?? row.querySelector(":scope.den-setrow .den-setrow-state");
+  const live = (row) => row.isConnected && row.closest("dialog")?.open !== false;
+  const backOnline = (ms) =>
+    new Promise((r) => {
+      const done = () => {
+        clearTimeout(t);
+        window.removeEventListener("online", done);
+        r();
+      };
+      const t = setTimeout(done, ms);
+      window.addEventListener("online", done);
+    });
   const saveWith = async (row, run, again, el) => {
     const st = lineOf(row);
     const say = (k) => {
@@ -740,7 +751,18 @@ function wireShell(o) {
     row.setAttribute("aria-busy", "true");
     row.querySelector(":scope > .dn-k-err[data-dn-save]")?.remove();
     try {
-      const res = await run();
+      let res;
+      for (let i = 0; ; i++) {
+        try {
+          res = await run();
+          break;
+        } catch (err) {
+          if (!err?.lost || !live(row)) throw err;
+          if (st) st.textContent = kitT(st.dataset.lang || "en", "kit.savestate.error");
+          await backOnline(Math.min(1000 * 2 ** i, 15000));
+          if (!live(row)) throw err;
+        }
+      }
       say("saved");
       if (st && typeof res?.said === "string" && res.said) st.textContent = res.said;
       return res;
@@ -935,10 +957,7 @@ function wireShell(o) {
     const u = new URL(sub?.getAttribute("formaction") || f.getAttribute("action") || location.href, location.href);
     if (method === "GET") for (const [k, v] of data) u.searchParams.set(k, String(v));
     const r = await fetch(u, { method, body: method === "GET" ? undefined : data, credentials: "same-origin", headers }).catch(() => null);
-    if (!r) {
-      HTMLFormElement.prototype.submit.call(f);
-      return null;
-    }
+    if (!r) throw Object.assign(new Error(notSaved(f.querySelector(":scope > .dn-k-state")?.dataset.lang || "en")), { lost: true });
     if (r.status >= 500) throw new Error(notSaved(f.querySelector(":scope > .dn-k-state")?.dataset.lang || "en"));
     await answer(r, body);
     return r.ok ? "saved" : null;

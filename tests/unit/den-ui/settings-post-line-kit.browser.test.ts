@@ -30,9 +30,10 @@ afterAll(async () => {
 }, 60_000);
 
 type Spec = Parameters<typeof settingsShellHtml>[0];
-const spec = (status: number) =>
+const spec = (status: number, lang = "en") =>
   ({
     kind: "settings",
+    lang,
     title: "Settings",
     base: "/",
     closeHref: "/",
@@ -89,7 +90,7 @@ if (sq === "noreport") new MutationObserver(() => document.querySelectorAll("[da
 window.shell.open("prefs");
 </script></body></html>`;
 
-async function openPage(browser: Browser, status: number, width = 1280): Promise<{ p: Page; posts: string[] }> {
+async function openPage(browser: Browser, status: number, width = 1280, lang = "en"): Promise<{ p: Page; posts: string[] }> {
   const ctx = await browser.newContext({ viewport: { width, height: 860 }, reducedMotion: "reduce" });
   const p = await ctx.newPage();
   await p.addInitScript(() => {
@@ -100,11 +101,11 @@ async function openPage(browser: Browser, status: number, width = 1280): Promise
   const posts: string[] = [];
   await p.route(`${ORIGIN}/**`, async (r: Route) => {
     const u = new URL(r.request().url());
-    if (u.pathname.startsWith("/spec/")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(spec(Number(u.pathname.slice(6)))) });
+    if (u.pathname.startsWith("/spec/")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(spec(Number(u.pathname.slice(6)), lang)) });
     if (u.pathname.startsWith("/post/")) {
       posts.push(`${u.pathname} ${r.request().postData() ?? ""}`);
       const code = Number(/^\/post\/(\d+)\//.exec(u.pathname)?.[1]);
-      return r.fulfill({ status: code, contentType: "text/html", body: code < 400 ? settingsShellHtml(spec(code)) : "" });
+      return r.fulfill({ status: code, contentType: "text/html", body: code < 400 ? settingsShellHtml(spec(code, lang)) : "" });
     }
     const f = u.pathname.slice(1);
     if (/^[a-z-]+\.(js|css)$/.test(f) && fs.existsSync(path.join(SRC, f)))
@@ -122,6 +123,32 @@ const said = (p: Page, id: string, text: string) =>
 for (const engine of ["chromium", "webkit"])
   describe(`den-ui settings: a row that posts its own form (${engine})`, () => {
     const skip = () => !browsers[engine];
+
+    for (const [lang, retrying, saved] of [
+      ["en", "Not saved. Retrying…", "Saved"],
+      ["es", "No se guardó. Reintentando…", "Guardado"],
+      ["ja", "保存できていません。再試行しています…", "保存しました"],
+    ])
+      it(`${lang}: a lost connection keeps the page and the typed text, says "${retrying}", retries, then says "${saved}"`, async () => {
+        if (skip()) return;
+        const { p, posts } = await openPage(browsers[engine]!, 200, 1280, lang);
+        await p.evaluate(() => ((window as unknown as { stay: number }).stay = 1));
+        let down = 2;
+        await p.route(`${ORIGIN}/post/**`, (r: Route) => (down-- > 0 ? r.abort("internetdisconnected") : r.fallback()));
+        const name = p.locator('form[data-entry="nm"] input');
+        await name.fill("renamed");
+        await p.locator('form[data-entry="nm"]').getByRole("button", { name: "Save name" }).click();
+        const line = (text: string) => p.locator('form[data-entry="nm"] > .dn-k-state', { hasText: new RegExp(`^${text}$`) }).waitFor({ timeout: 10_000 });
+        await line(retrying);
+        expect(await name.inputValue()).toBe("renamed");
+        expect(await p.locator('form[data-entry="nm"] .dn-k-retry').count()).toBe(0);
+        await line(saved);
+        expect(await p.evaluate(() => (window as unknown as { stay?: number }).stay)).toBe(1);
+        expect(down).toBeLessThan(0);
+        expect(posts).toHaveLength(1);
+        expect(posts[0]).toContain("renamed");
+        await p.context().close();
+      }, 30_000);
 
     it("a picker posts on change and says Saved on the redrawn row", async () => {
       if (skip()) return;
