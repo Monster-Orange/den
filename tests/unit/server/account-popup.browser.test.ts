@@ -276,3 +276,40 @@ describe.each(BROWSERS)("the Settings pop-up, in %s", (b) => {
     await ctx.close();
   }, 60_000);
 });
+
+describe("an old /settings link with a hash it doesn't own", () => {
+  const FAKE = "A".repeat(20) + "b".repeat(20) + "_-9";
+  const queries = (p: Page) => {
+    const seen: string[] = [];
+    p.on("request", (r) => {
+      const u = new URL(r.url());
+      seen.push(u.pathname + u.search);
+    });
+    return seen;
+  };
+  it("keeps the hash as a hash, so the page takes it and no request carries it", async () => {
+    if (skip()) return;
+    const ctx = await browsers.chromium!.newContext({ viewport: { width: 1280, height: 900 } });
+    await signIn(ctx, stateDir, base());
+    const p = await ctx.newPage();
+    const seen = queries(p);
+    await p.goto(`${base()}/settings#ak=${FAKE}`);
+    await p.waitForURL((u) => u.pathname === "/" && u.searchParams.get("settings") === "general");
+    await p.waitForSelector("#den-ident");
+    expect(await p.evaluate(() => localStorage.getItem("den.approveKey"))).toBe(FAKE);
+    expect(seen.filter((s) => /ak(=|%3D)/i.test(s) || s.includes(FAKE))).toEqual([]);
+    await ctx.close();
+  }, 60_000);
+  it("passes any other unknown hash through unchanged, never into the query", async () => {
+    if (skip()) return;
+    const ctx = await browsers.chromium!.newContext({ viewport: { width: 1280, height: 900 } });
+    await signIn(ctx, stateDir, base());
+    const p = await ctx.newPage();
+    const seen = queries(p);
+    await p.goto(`${base()}/settings#not-a-setting-x7`);
+    await p.waitForURL((u) => u.pathname === "/" && u.searchParams.get("settings") === "general");
+    expect(new URL(p.url()).hash).toBe("#not-a-setting-x7");
+    expect(seen.filter((s) => s.includes("not-a-setting-x7"))).toEqual([]);
+    await ctx.close();
+  }, 60_000);
+});

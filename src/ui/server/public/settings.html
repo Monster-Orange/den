@@ -5,12 +5,41 @@
     <script>
       (function () {
         var q = new URLSearchParams(location.search);
-        var h = decodeURIComponent(location.hash.replace(/^#/, ""));
-        var u = new URLSearchParams();
-        u.set("settings", q.get("settings") || h || "general");
-        var p = q.get("project") || q.get("ws");
-        if (p) u.set("project", p);
-        location.replace("/?" + u.toString());
+        var raw = location.hash.replace(/^#/, "");
+        var go = function (place, keep) {
+          var u = new URLSearchParams();
+          u.set("settings", q.get("settings") || place || "general");
+          var p = q.get("project") || q.get("ws");
+          if (p) u.set("project", p);
+          location.replace("/?" + u.toString() + (keep ? location.hash : ""));
+        };
+        if (!raw) return go("", false);
+        Promise.all([
+          import("/settings/ui/settings-registry.js"),
+          import("/settings/ui/account-rows.js"),
+        ]).then(
+          function (m) {
+            var h = "";
+            try {
+              h = decodeURIComponent(raw);
+            } catch (e) {
+              h = "";
+            }
+            var known =
+              !!h &&
+              (m[0].DEN_SETTING_CATEGORIES.some(function (c) {
+                return c.id === h;
+              }) ||
+                m[0].DEN_SETTINGS.some(function (r) {
+                  return r.id === h;
+                }) ||
+                m[1].ACCOUNT_PANES.includes(h));
+            go(known ? h : "", !known);
+          },
+          function () {
+            go("", true);
+          },
+        );
       })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
