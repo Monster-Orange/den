@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@jest/globals";
+import { afterAll, describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -7,6 +7,15 @@ import * as yaml from "yaml";
 
 const ROOT = process.cwd();
 const SCRIPT = path.join(ROOT, "scripts", "ci-ok.mjs");
+const made: string[] = [];
+const tmp = (prefix: string) => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  made.push(d);
+  return d;
+};
+afterAll(() => {
+  for (const d of made) fs.rmSync(d, { recursive: true, force: true });
+});
 
 interface Step {
   id?: string;
@@ -31,7 +40,7 @@ const steps = (job: string): Step[] => ci.jobs[job]?.steps ?? [];
 const runsTests = (s: Step) => /\bnpm test\b/.test(s.run ?? "");
 
 function ciOk(env: Record<string, string>, args: string[] = []) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-2191-"));
+  const dir = tmp("den-2191-");
   const out = path.join(dir, "out");
   const summary = path.join(dir, "summary");
   const p = spawnSync(process.execPath, [SCRIPT, ...args], {
@@ -66,7 +75,7 @@ const NEEDS_OK = {
 };
 
 function results(files: Record<string, unknown>) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-2191-results-"));
+  const dir = tmp("den-2191-results-");
   for (const [name, body] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
     fs.writeFileSync(path.join(dir, name), JSON.stringify(body));
