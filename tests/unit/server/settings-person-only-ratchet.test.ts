@@ -1,10 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import {
-  PERSON_ONLY_SETTINGS,
-  SETTINGS_ANYONE,
-} from "../../../src/shared/settings-cli-rows.js";
+import { PERSON_ONLY_SETTINGS } from "../../../src/shared/settings-cli-rows.js";
+import { SETTINGS_ANYONE } from "../../../src/shared/settings-who.js";
 
 const SRC = fs.readFileSync(
   path.join(__dirname, "../../../src/ui/server/index.ts"),
