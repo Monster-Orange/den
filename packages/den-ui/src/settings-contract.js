@@ -133,6 +133,18 @@ export const footerOf = (page, sel = SHELL) =>
           return !!f && (r.right > f.right + 0.5 || r.left < f.left - 0.5);
         })
         .map(label),
+      overlaps: items.flatMap((e, i) =>
+        items.slice(i + 1).flatMap((o) => {
+          const a = e.getBoundingClientRect();
+          const b = o.getBoundingClientRect();
+          return a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5 ? [`${label(e)} / ${label(o)}`] : [];
+        }),
+      ),
+      short: (() => {
+        const f = items[0]?.closest(".dk-ft, .dn-k-foot")?.getBoundingClientRect();
+        const dr = d?.getBoundingClientRect();
+        return f && dr ? Math.round(Math.max(Math.abs(f.left - dr.left), Math.abs(dr.right - f.right))) : 0;
+      })(),
     };
   }, sel);
 
@@ -154,6 +166,8 @@ export async function settingsContract(page, o) {
       const want = o.footer.lines?.[width];
       if (JSON.stringify(f.labels) !== JSON.stringify(o.footer.labels)) problems.add(`at ${width}px: the footer reads ${JSON.stringify(f.labels)}, not ${JSON.stringify(o.footer.labels)}`);
       if (want != null && f.lines !== want) problems.add(`at ${width}px: the footer takes ${f.lines} line(s), not ${want}`);
+      if (f.short > 1) problems.add(`at ${width}px: the footer stops ${f.short}px from the pop-up's edge`);
+      if (f.overlaps.length) problems.add(`at ${width}px: footer items overlap: ${f.overlaps.join(", ")}`);
       if (f.clipped.length || f.outside.length) problems.add(`at ${width}px: the footer clips ${JSON.stringify(f.clipped)} and pushes ${JSON.stringify(f.outside)} past its edge`);
       if (f.reports !== 1 || !f.reportFirst) problems.add(`at ${width}px: the footer has ${f.reports} Report button(s)${f.reportFirst ? "" : ", and none at its start"}; it needs exactly one, first`);
     }

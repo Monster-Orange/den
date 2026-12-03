@@ -62,12 +62,18 @@ const BREAK: Record<string, (p: Page) => Promise<void>> = {
       b.style.flex = "none";
       b.insertAdjacentHTML("beforeend", "<div style='height: 2000px'></div>");
     }),
+  "overlapping footer buttons": (p) =>
+    p.evaluate(() => document.querySelector<HTMLElement>('dialog[open] [data-dk="ok"]')!.setAttribute("style", "margin-inline-start: -60px")),
+  "a footer short of the edge": (p) =>
+    p.evaluate(() => document.querySelector<HTMLElement>("dialog[open] [data-dk-start]")!.parentElement!.setAttribute("style", "margin-inline-end: 30px")),
 };
 const WANT: Record<string, RegExp> = {
   "no Report": /no Report at its start/,
   "primary first": /primary is not the footer's last action/,
   "small ✕": /the ✕ is 20x20px, under (36|44)/,
   "the whole pop-up scrolls": /(itself scrolls|body does not scroll)/,
+  "overlapping footer buttons": /overlap$/,
+  "a footer short of the edge": /footer spans .* not the pop-up's/,
 };
 
 for (const engine of ["chromium", "webkit"])

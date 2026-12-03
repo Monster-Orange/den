@@ -13,7 +13,7 @@ export { dialogHtml, holdOpen };
 const sh = () => window.denShell;
 const t = (key, vars) => sh()?.t?.(key, vars) ?? key;
 
-export function useDenDialog() {
+export function useDenWords() {
   const lang = sh()?.lang?.() || "en";
   configureDialog({
     lang: () => lang,
@@ -22,8 +22,15 @@ export function useDenDialog() {
         ok: t("dlg.ok"),
         cancel: t("dlg.cancel"),
         close: t("dlg.close"),
+        report: t("fb.title"),
       },
     },
+  });
+}
+
+export function useDenDialog() {
+  useDenWords();
+  configureDialog({
     report: () => sh()?.reportButton?.(true) ?? "",
     hold: (b) => sh()?.holdDots?.(b),
   });
