@@ -1,6 +1,56 @@
 {
   "checks": [
     {
+      "ci": "Guardrail lint",
+      "name": "guardrail lint",
+      "quick": true,
+      "builtin": "guardrail"
+    },
+    {
+      "ci": "Structure lint",
+      "name": "structure lint",
+      "quick": true,
+      "builtin": "structure"
+    },
+    {
+      "ci": "node scripts/shim-imports.mjs",
+      "name": "shim imports",
+      "quick": true,
+      "run": ["node", "scripts/shim-imports.mjs"]
+    },
+    {
+      "ci": "node scripts/brittle-ratchet.mjs --base \"${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}\"",
+      "name": "brittle ratchet",
+      "quick": true,
+      "run": ["node", "scripts/brittle-ratchet.mjs", "--base", "{base}"]
+    },
+    {
+      "ci": "node scripts/affected-map.mjs --check",
+      "name": "affected map",
+      "quick": true,
+      "run": ["node", "scripts/affected-map.mjs", "--check"]
+    },
+    {
+      "ci": "node scripts/kit-version.mjs",
+      "name": "kit version",
+      "quick": true,
+      "run": ["node", "scripts/kit-version.mjs"]
+    },
+    {
+      "ci": "npm run typecheck",
+      "name": "typecheck",
+      "quick": false,
+      "gate": "cpu",
+      "run": ["npm", "run", "typecheck"]
+    },
+    {
+      "ci": "npm run lint",
+      "name": "lint",
+      "quick": false,
+      "gate": "cpu",
+      "run": ["npm", "run", "lint"]
+    },
+    {
       "ci": "Org-name gate",
       "name": "org-name gate",
       "quick": false,
@@ -11,6 +61,21 @@
       "name": "org-name gate, commit messages",
       "quick": false,
       "run": ["node", "scripts/org-name-commits.mjs", "{base}..HEAD"]
+    },
+    {
+      "ci": "bash scripts/dist-smoke.sh",
+      "name": "dist smoke",
+      "quick": false,
+      "run": ["bash", "scripts/dist-smoke.sh"]
+    },
+    {
+      "ci": [
+        "Pick the tests this change affects",
+        "mapfile -t files < affected.txt && npm test -- --passWithNoTests \"${files[@]}\""
+      ],
+      "name": "affected tests",
+      "quick": false,
+      "builtin": "tests"
     }
   ],
   "ciOnly": [

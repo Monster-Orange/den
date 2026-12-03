@@ -14,7 +14,7 @@ interface Step {
 }
 
 interface Check {
-  ci: string;
+  ci: string | string[];
   name: string;
   quick: boolean;
   run?: string[];
@@ -35,7 +35,8 @@ const key = (s: Step): string =>
   s.name ?? (s.run ? s.run.split("\n")[0] : (s.uses ?? "").split("@")[0]);
 
 const steps = pr.steps.map((s) => ({ key: key(s), run: s.run ?? "" }));
-const local = new Set(list.checks.map((c) => c.ci));
+const cis = (c: Check): string[] => ([] as string[]).concat(c.ci);
+const local = new Set(list.checks.flatMap(cis));
 const ciOnly = new Set(list.ciOnly.map((c) => c.ci));
 
 const QUICK = [
@@ -57,7 +58,10 @@ describe("issue 2191: every step of CI's pr job has a local equivalent", () => {
 
   it("each entry names a step the pr job has, once", () => {
     const keys = new Set(steps.map((s) => s.key));
-    const named = [...list.checks.map((c) => c.ci), ...list.ciOnly.map((c) => c.ci)];
+    const named = [
+      ...list.checks.flatMap(cis),
+      ...list.ciOnly.map((c) => c.ci),
+    ];
     expect(named.filter((k) => !keys.has(k))).toEqual([]);
     expect(named.length).toBe(new Set(named).size);
   });
@@ -91,7 +95,7 @@ describe("issue 2191: every step of CI's pr job has a local equivalent", () => {
     expect(
       list.checks
         .filter((c) => c.quick)
-        .map((c) => c.ci)
+        .flatMap(cis)
         .sort(),
     ).toEqual([...QUICK].sort());
   });
