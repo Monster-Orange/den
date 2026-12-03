@@ -1,13 +1,10 @@
 import { mountSettingsShell, settingsPaneHtml } from "/kit/settings-shell.js";
-import { localizeRow, settingRows, settingsCtx } from "/settings-page.js";
+import { localizeRow, settingRows } from "/settings-page.js";
 import { ACTION_SEP, hookOf, shellRowOf, shellSaver } from "./shell-rows.js";
-import {
-  appearanceState,
-  ensureAppearance,
-  setAppearance,
-} from "/appearance.js";
 import { registerDenSettings } from "./settings-registry.js";
 import { ACCOUNT_GROUPS, ACCOUNT_PANES } from "./account-rows.js";
+import { escHtml as esc } from "./settings-common.js";
+import { ensureCss, loadSettings, once, shell, t } from "./popup-common.js";
 
 const ICONS = {
   profile:
@@ -35,40 +32,7 @@ const TITLE = {
   agents: "acd.agentsTab",
 };
 
-const shell = () => window.denShell;
-const t = (k, vars) => shell()?.t?.(k, vars) ?? k;
-const esc = (s) =>
-  String(s ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
-
-let setup = null;
-function ready() {
-  setup ??= (async () => {
-    const sh = shell();
-    registerDenSettings(sh);
-    const { ctx, getJson } = settingsCtx({
-      shell: sh,
-      appearance: { appearanceState, ensureAppearance, setAppearance },
-    });
-    const [data, appearance] = await Promise.all([
-      getJson("/api/settings").catch(() => null),
-      ensureAppearance().catch(() => ({})),
-    ]);
-    if (!data) throw new Error(t("acd.loadFailed"));
-    ctx.data = data;
-    ctx.appearance = appearance;
-    return ctx;
-  })();
-  setup.catch(() => {
-    setup = null;
-  });
-  return setup;
-}
+const ready = once(async () => (await loadSettings()).ctx);
 
 function rowsOf(pane) {
   const sh = shell();
@@ -194,18 +158,8 @@ async function redrawPane() {
   body.dispatchEvent(new CustomEvent("dn:pane", { bubbles: true }));
 }
 
-function ensureCss() {
-  for (const href of [
-    "/kit/settings-shell.css",
-    "/settings/ui/settings-rows.css",
-  ])
-    if (!document.querySelector(`link[href="${href}"]`)) {
-      const l = document.createElement("link");
-      l.rel = "stylesheet";
-      l.href = href;
-      document.head.append(l);
-    }
-}
+const ensureCssHere = () =>
+  ensureCss(["/kit/settings-shell.css", "/settings/ui/settings-rows.css"]);
 
 function signOut(button) {
   const sh = shell();
@@ -228,7 +182,7 @@ const rowOfAction = (action) => {
 let nav = null;
 export function accountNav() {
   if (nav) return nav;
-  ensureCss();
+  ensureCssHere();
   registerDenSettings(shell());
   const rows = () => [...ACCOUNT_PANES.flatMap((p) => rowsOf(p))];
   let saver = null;

@@ -1,4 +1,4 @@
-import { INTENTS, categoryLabel, commandProblem, rolePreset } from "./persona-ui.js";
+import { INTENTS, categoryLabel, commandProblem, rolePreset } from "./persona-model.js";
 
 export const PF = {
   name: "pf-name",

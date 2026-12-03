@@ -1,3 +1,11 @@
+import {
+  INTENTS,
+  categoryLabel,
+  commandProblem,
+  rolePreset,
+} from "./persona-model.js";
+
+export { INTENTS, categoryLabel, commandProblem, rolePreset };
 
 const t = (key, vars) => window.denShell?.t?.(key, vars) ?? key;
 export const esc = (s) =>
@@ -10,12 +18,7 @@ export const esc = (s) =>
   );
 const api = (method, url, body) => window.denShell.api(method, url, body);
 
-export const INTENTS = ["ask", "edits", "auto", "all"];
 export const ORIGINS = ["builtin", "distribution", "project", "local"];
-
-const PREFIX_RE = /^[A-Za-z0-9][A-Za-z0-9 ._/:=@%+,-]*$/;
-const PATTERN_RE = /[*?[\]^$(){}|]/;
-const MAX_COMMAND_LEN = 120;
 
 const DEN_CATEGORIES = [
   "engineering",
@@ -43,14 +46,6 @@ export function normalizeData(data) {
   };
 }
 
-export function commandProblem(c) {
-  if ([...c].length > MAX_COMMAND_LEN) return "long";
-  if (PATTERN_RE.test(c)) return "pattern";
-  if (!PREFIX_RE.test(c) || /\s{2,}/.test(c) || c !== c.trim())
-    return "invalid";
-  return null;
-}
-
 export function splitCommands(text) {
   return [
     ...new Set(
@@ -60,12 +55,6 @@ export function splitCommands(text) {
         .filter(Boolean),
     ),
   ];
-}
-
-export function categoryLabel(categories, id) {
-  const c = (categories ?? []).find((x) => x.id === id);
-  if (!c) return id ?? "";
-  return c.source === "den" ? t(`cat.${c.id}`) : c.label;
 }
 
 export function personaNameHtml(p) {
@@ -160,10 +149,6 @@ export function personaRuntime(data, p) {
 
 export function runtimeInstalled(data, p) {
   return runtimeOf(data, personaRuntime(data, p))?.available !== false;
-}
-
-export function rolePreset(data, role) {
-  return (data?.roles ?? []).find((r) => r.id === role)?.preset ?? [];
 }
 
 export function versionLabel(v) {
