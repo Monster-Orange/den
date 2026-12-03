@@ -31,8 +31,10 @@ const errHtml = (id, error) =>
 const invalid = (id, error) => (error ? ` aria-invalid="true" aria-describedby="${esc(errId(id))}"` : "");
 const counted = (r) => r.maxLength != null && r.type !== "number" && !r.readOnly && r.counter !== false;
 const countId = (id) => `${id}-n`;
+const helpId = (id) => `${id}-h`;
+const helpHtml = (r) => (r.help ? `<span class="dn-k-h" data-dk="help"${r.id ? ` id="${esc(helpId(r.id))}"` : ""}>${esc(r.help)}</span>` : "");
 const described = (r) => {
-  const ids = [r.error ? errId(r.id) : null, counted(r) ? countId(r.id) : null].filter(Boolean);
+  const ids = [r.help ? helpId(r.id) : null, r.error ? errId(r.id) : null, counted(r) ? countId(r.id) : null].filter(Boolean);
   return (r.error ? ' aria-invalid="true"' : "") + (ids.length ? ` aria-describedby="${esc(ids.join(" "))}"` : "");
 };
 const countText = (lang, n, max) => kitT(lang, "kit.form.count", { n, max });
@@ -48,7 +50,7 @@ const countHtml = (r) => {
   );
 };
 const head = (r) =>
-  `<span class="dn-k-l">${esc(r.label)}</span>` + (r.help ? `<span class="dn-k-h" data-dk="help">${esc(r.help)}</span>` : "");
+  `<span class="dn-k-l">${esc(r.label)}</span>` + helpHtml(r);
 const btn = (label, o = {}) =>
   `<button type="${o.type ?? "submit"}" class="${buttonClass(o.variant ?? "secondary", o.size ?? "sm")}${o.cls ? ` ${o.cls}` : ""}"${o.attrs ?? ""}>${esc(label)}</button>`;
 
@@ -71,7 +73,7 @@ function inputHtml(r) {
         `</span>`
       );
     return (
-      `<select name="${name}" id="${esc(r.id)}-i" aria-labelledby="${esc(r.id)}-l"${r.required ? " required" : ""}${invalid(r.id, r.error)}${ro}>` +
+      `<select name="${name}" id="${esc(r.id)}-i" aria-labelledby="${esc(r.id)}-l"${r.required ? " required" : ""}${described(r)}${ro}>` +
       opts.map((o) => `<option value="${esc(o.value)}"${o.value === r.value ? " selected" : ""}${o.disabled ? " disabled" : ""}>${esc(o.label)}${o.hint ? ` (${esc(o.hint)})` : ""}</option>`).join("") +
       `</select>`
     );
@@ -133,7 +135,7 @@ function fieldHtml(r) {
       : `<label class="dn-k-l" for="${esc(r.id)}-i">${esc(r.label)}${req}</label>`;
   return (
     `<div class="dn-k-f dn-k-f-${r.kind}"${r.inForm ? ` data-entry="${esc(r.id)}"` : ""}>${lab}` +
-    (r.help ? `<span class="dn-k-h" data-dk="help">${esc(r.help)}</span>` : "") +
+    helpHtml(r) +
     inputHtml(r) +
     countHtml(r) +
     (r.source ? `<span class="dn-k-src">${esc(r.source)}</span>` : "") +
