@@ -252,6 +252,23 @@ describe("issue 2208: business-critical wording, listed in the allow-list file",
     ).toEqual([2, 5]);
   });
 
+  it("an entry with no selector excuses nothing, not every unnamed assert", () => {
+    const SETUP = [
+      "export function setup(r) {",
+      '  return r.header === "Licensed under the Apache License";',
+      "}",
+      "",
+    ].join("\n");
+    for (const selector of [null, "", "  "]) {
+      const allow = [
+        { file: "gate/701.mjs", selector, why: "legal" },
+      ] as unknown as Parameters<typeof countIn>[2];
+      expect(countIn(SETUP, "gate/701.mjs", allow).englishAsserts).toEqual([
+        2,
+      ]);
+    }
+  });
+
   it("every run prints each allow-list entry with the lines it excused", () => {
     const dir = repo({});
     commit(dir, {

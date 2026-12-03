@@ -323,13 +323,18 @@ export const wordingOnly = (file) =>
   /^tests\/(?:.*\/)?[^/]+\.test\.[^/]+$/.test(file) &&
   !/\.browser\./.test(file);
 
+const listable = (e) =>
+  WHY.includes(e?.why) &&
+  typeof e?.selector === "string" &&
+  e.selector.trim() !== "";
+
 export function countIn(src, file, allow = []) {
   const hits = scan(src);
   if (wordingOnly(file))
     for (const k of KINDS) if (k !== "englishAsserts") hits[k] = [];
   const ok = new Set(
     (Array.isArray(allow) ? allow : [])
-      .filter((e) => e?.file === file && WHY.includes(e?.why))
+      .filter((e) => e?.file === file && listable(e))
       .map((e) => e.selector),
   );
   if (!ok.size) return hits;
@@ -339,7 +344,7 @@ export function countIn(src, file, allow = []) {
 }
 
 export function allowedIn(src, entry) {
-  if (!WHY.includes(entry?.why)) return [];
+  if (!listable(entry)) return [];
   const name = nameAt(src);
   return scan(src).englishAsserts.filter((n) => name(n) === entry.selector);
 }
