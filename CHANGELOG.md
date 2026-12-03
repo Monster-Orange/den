@@ -4,17 +4,38 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.96] - unreleased
+## [0.4.98] - unreleased
 
 ### Added
 
-- The UI kit (den-ui 0.24.0): `dialog-nav`, the Account pop-up the same as Den Hub's. It has a side list of panes with group captions, a search box, one section per pane, and the pane in the URL (`?account=<pane>`). Esc, Close, a backdrop click and Back close it. On a phone you get the list first, then the pane. Panes can be drawn in the browser with `load(pane, body)`. `dialogNavHtml(spec)` draws it, `mountDialogNav(opts)` opens it from `#den-ident`, `a[data-dn-open]` or code, and `dialog-nav.css` styles it.
+- Settings groups its rows by level: This Den, All projects, and each project (issue 2140). One sidebar lists every level, with search; switching projects keeps your place and does not flash.
+- Account is its own pop-up, opened from your name in the top bar, the same as Den Hub's. Settings and Account link to each other from their footers.
+- Den's pop-ups move onto one frame from the UI kit: the title and Close (✕) at the top, a body that is the only part that scrolls, and a footer that stays put, with Report first and the actions last, the main one at the end. On a phone the footer buttons fill the width. Fields fill their pane, and a form with one field keeps its buttons on the field's row. Settings, Account, the lock screen, the Agents page's Start, Rename, Move and Repo, and Approvals and pairing use it.
+- The Approvals and pairing pop-ups use the UI kit's pop-up frame: the title and Close at the top, a body that scrolls, and Report, Later, Deny and Allow in the footer, Allow last. Close and Esc act as Later. Each is 640 px wide on a desktop.
+- The UI kit (den-ui 0.24.0): `dialog-nav`, the Account pop-up the same as Den Hub's. It has a side list of panes with group captions, a search box, one section per pane, and the pane in the URL (`?account=<pane>`). Esc, Close, a backdrop click and Back close it. On a phone you get the list first, then the pane. Panes can be drawn in the browser with `load(pane, body)`. `dialogNavHtml(spec)` draws it, `mountDialogNav(opts)` opens it from `#den-ident`, `a[data-dn-open]` or code, and `dialog-nav.css` styles it. Also in 0.24.0: the pop-up frame (`mountDialog` with `size` sm 440, md 640 or lg 820 px, and `form` for a body and footer that share one form), a list row for long names, a subtitle that drops under the title on a phone, and a gallery of every pop-up at `/kit/popups.html`.
+
+### Changed
+
+- The Coach is on by default (issue 801). It is read-only: it reads how this Den's agents spend tokens and time, on this machine, and changes nothing. Its judge stays off and person-only. A new Settings › Agents › Coach row turns it on or off; it saves `agents.coach.enabled` in `config/local/user.yml`, which wins over the Den's own setting. Running the Coach stays person-only. The Coach tab's Open Settings button, the Coach's off message and `den coach run` now point to that row.
+
+### Security
+
+- cross-spawn 7.1.0 fixes a command injection on Windows.
+
+## [0.4.97] - 2026-12-01
+
+### Changed
+
+- Den's agents never publish a Claude Artifact. Den now always writes each Claude agent's settings file, and its deny list starts with the Artifact tool. Every agent's instructions say that docs, mocks, designs, prototypes, plans and reports go into Den Hub as records, through Den's Hub tools. A person's own deny rules in their Claude settings still apply.
+
+## [0.4.96] - 2026-12-01
 
 ### Fixed
 
 - Asking a busy agent to hand off or relaunch no longer fails with "is mid-turn: ask again when its turn ends" (issue 2133). Den queues the request and sends it when the agent's turn ends. A second request says it's already queued. The request can be cancelled, and it ends if the agent stops. If the turn hasn't ended after `agents.handoff_queue_minutes` (default 30), the request expires and the bell says so. `den agents handoff <id> --now` still interrupts the turn. Changing an agent's persona "after this turn" now also waits when Den can't tell whether the agent is mid-turn, instead of refusing.
 - A relaunch asked while a plain handoff is already queued now turns the queued request into a relaunch, and says so, instead of being dropped (issue 2137). `den agents handoff` lists `--now` and `--cancel`, and the expiry notice is fully translated.
 - Updating Den while its server runs no longer leaves a server that fails every page (issue 2144). Before, the old server kept running on the new files, and `den web up` called it "a non-Den server" and left it alone. Now `den web up` and `den web restart` see that it is Den's own server from this Den's folder, stop it, and start the new version. `den web down` stops it too. Anything else on the port is still refused and left running, and Den still sends a token only to a server that proves it is this Den.
+- The UI kit adds `expectDialogContract` (`@monster-orange/den-ui/dialog-contract`), a shared test for Den and Den Hub: at 1280x800 and 390x844 it fails a pop-up whose header lacks its title or a ✕ of at least 36 px (44 on a phone), whose body is not the only part that scrolls, or whose footer lacks Report at its start or puts the main action anywhere but last.
 
 ### Changed
 

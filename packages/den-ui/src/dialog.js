@@ -467,7 +467,8 @@ function panelInner(spec, ids) {
     if (pop) return { ...a, type: "button", attrs: { ...hide, ...a.attrs } };
     return shared ? { ...a, attrs: { formmethod: "dialog", ...a.attrs } } : a;
   });
-  const foot = `<${tag} class="dk-ft"${tag === "form" ? ' method="dialog"' : ""}><span class="dk-ft-s" data-dk-start>${spec.report ?? ""}${spec.start ?? ""}</span>${actionsHtml(acts)}</${tag}>`;
+  const ownFoot = !spec.actions?.length && !spec.report && !spec.start && /\bdk-ft\b/.test(spec.foot ?? "");
+  const foot = ownFoot ? "" : `<${tag} class="dk-ft"${tag === "form" ? ' method="dialog"' : ""}><span class="dk-ft-s" data-dk-start>${spec.report ?? ""}${spec.start ?? ""}</span>${actionsHtml(acts)}</${tag}>`;
   const bodyHtml = `<div class="dk-body" id="${esc(ids.body)}"${attrsOf(spec.bodyAttrs)}>${spec.body ?? ""}</div>` + (spec.foot ?? "");
   return (
     `<div class="dk-hd"><h2 id="${esc(ids.h)}" tabindex="-1">${esc(spec.title ?? "")}</h2>` +
@@ -615,7 +616,8 @@ export function mountDialog(target, o = {}) {
   let settle = null;
   let gone = false;
   let shown = false;
-  const handle = { dialog: d, show, close, closed: Promise.resolve("") };
+  let dropping = false;
+  const handle = { dialog: d, show, close, destroy, closed: Promise.resolve("") };
 
   const onSubmit = (e) => {
     const btn = e.submitter ?? null;
@@ -665,11 +667,12 @@ export function mountDialog(target, o = {}) {
     return handle;
   }
 
-  d.addEventListener("cancel", (e) => {
+  const onCancel = (e) => {
     e.preventDefault();
     if (!holding.has(d)) close("cancel");
-  });
-  d.addEventListener("keydown", (e) => {
+  };
+  d.addEventListener("cancel", onCancel);
+  const onKey = (e) => {
     if (e.isComposing) return;
     if (e.key === "Escape") {
       e.preventDefault();
@@ -704,7 +707,21 @@ export function mountDialog(target, o = {}) {
         main.click();
       }
     }
-  });
+  };
+  d.addEventListener("keydown", onKey);
+  function teardown() {
+    gone = true;
+    document.removeEventListener("submit", onSubmit, true);
+    d.removeEventListener("cancel", onCancel);
+    d.removeEventListener("keydown", onKey);
+    d.removeEventListener("close", finish);
+    watch?.disconnect();
+  }
+  function destroy() {
+    dropping = true;
+    if (shown && !d.open) finish();
+    if (!shown) teardown();
+  }
   const finish = () => {
     if (!shown || d.open) return;
     shown = false;
@@ -718,11 +735,9 @@ export function mountDialog(target, o = {}) {
     if (!(w && focusBack(w))) focusBack(opener);
     opener = null;
     if (remove) {
-      gone = true;
-      document.removeEventListener("submit", onSubmit, true);
-      watch?.disconnect();
+      teardown();
       d.remove();
-    }
+    } else if (dropping) teardown();
   };
   d.addEventListener("close", finish);
   const watch =

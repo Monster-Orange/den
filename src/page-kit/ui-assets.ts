@@ -39,6 +39,8 @@ export const UI_MODULES: readonly string[] = [
   "/transcript-view.js",
   "/agent-start.js",
   "/persona-ui.js",
+  "/persona-form.js",
+  "/persona-model.js",
   "/persona-ui.css",
   "/term-input.js",
   "/term-drop.js",
@@ -57,6 +59,7 @@ export const UI_MODULES: readonly string[] = [
   "/terminals-list.js",
   "/pty-refusal.js",
   "/ws-delete-agents.js",
+  "/project-delete.js",
   "/add-service.js",
 ];
 
@@ -256,6 +259,7 @@ export function kitShellScript(
         `const { ${names.join(", ")} } = (function () {\n` +
         stripBlockComments(fs.readFileSync(file, "utf-8"))
           .replace(/^import\s+[^;]+;\s*$/gm, "")
+          .replace(/\bimport\("\.\/([\w-]+\.js)"\)/g, 'import("/kit/$1")')
           .replace(/^export\s+(?=(async\s+)?function|const|let|class)/gm, "") +
         `\nreturn { ${names.join(", ")} };\n})();`,
     );
@@ -353,7 +357,7 @@ export function serveUiAsset(
       "Content-Type": "text/javascript; charset=utf-8",
       "Cache-Control": "no-store",
     });
-    res.end(js);
+    res.end(stampServed("den-ui-shell.js", js));
     return true;
   }
   if (pathname.startsWith("/kit/")) {

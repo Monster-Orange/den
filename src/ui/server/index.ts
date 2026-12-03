@@ -742,7 +742,7 @@ import {
   helpersShown,
   patchAgentsLayout,
   coachCounts,
-  patchCoachCounts,
+  patchCoachPrefs,
   patchHelpersShown,
 } from "./agents-layout-pref.js";
 import {
@@ -5845,6 +5845,15 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
         return null;
       }
     })(),
+    coach: (() => {
+      try {
+        return {
+          enabled: readAgentsConfig(undefined, user).coach?.enabled !== false,
+        };
+      } catch {
+        return null;
+      }
+    })(),
     agent_issue_writes: (() => {
       try {
         const c = issueWriteSettings(() => user, readDenConfig);
@@ -9505,6 +9514,7 @@ async function handleRequest(
           agents_resume?: unknown;
           restore_services_on_boot?: unknown;
           agent_issue_writes?: unknown;
+          coach?: unknown;
           agent_context?: unknown;
           reports?: unknown;
           server_log?: unknown;
@@ -9707,10 +9717,8 @@ async function handleRequest(
           const l = patchAgentsLayout(user, body.agents_layout);
           if (!l.ok) return send400(res, l.error);
         }
-        if (body.coach_counts !== undefined) {
-          const c = patchCoachCounts(user, body.coach_counts);
-          if (!c.ok) return send400(res, c.error);
-        }
+        const co = patchCoachPrefs(user, body.coach_counts, body.coach);
+        if (!co.ok) return send400(res, co.error);
         if (body.agents_helpers_shown !== undefined) {
           const h = patchHelpersShown(user, body.agents_helpers_shown);
           if (!h.ok) return send400(res, h.error);

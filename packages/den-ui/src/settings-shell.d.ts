@@ -238,7 +238,7 @@ export declare function settingsPaneHtml(spec: SettingsShellSpec, paneId?: strin
 
 export interface SettingsShellOptions {
   kind: "settings" | "account";
-  src: string | ((pane: string, ctx: Record<string, string>) => SettingsShellSpec | Promise<SettingsShellSpec>);
+  src: string | ((pane: string | null, ctx: Record<string, string>) => SettingsShellSpec | Promise<SettingsShellSpec>);
   keys?: string[];
   openers?: string;
   onForm?: (form: HTMLFormElement) => boolean | void;

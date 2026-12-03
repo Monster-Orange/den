@@ -349,6 +349,9 @@ export function serverPersona(): Persona {
   };
 }
 
+export const WORK_GOES_TO_HUB =
+  "Docs, mocks, designs, prototypes, plans and reports go into Den Hub as records, through Den's Hub tools. Never publish a Claude Artifact.";
+
 export function rolePrompt(
   persona: Persona,
   agentId: string,
@@ -372,6 +375,7 @@ export function rolePrompt(
     "When one of Den's settings needs changing, ask for it with setting_change (the MCP tool) and say why: the person allows it in Den. Never hand your person a YAML edit.",
   );
   lines.push(addressBriefLine(webUrl));
+  lines.push(WORK_GOES_TO_HUB);
   if (persona.context.length)
     lines.push(`Read first: ${persona.context.join("; ")}.`);
   const shared = persona.guardrails?.instructions

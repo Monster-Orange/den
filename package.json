@@ -1,6 +1,6 @@
 {
   "name": "@monster-orange/den",
-  "version": "0.4.96-dev.3",
+  "version": "0.4.98-dev.1",
   "description": "Den: a local multi-repo dev orchestrator, HTTPS edge and E2E harness",
   "type": "module",
   "bin": {
@@ -127,6 +127,7 @@
     "flatted": "^3.4.2",
     "picomatch": "^2.3.2",
     "brace-expansion": "^2.0.3",
+    "cross-spawn": "^7.1.0",
     "@typescript-eslint/typescript-estree": {
       "minimatch": {
         ".": "^11.0.1",
