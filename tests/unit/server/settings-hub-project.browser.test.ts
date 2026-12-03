@@ -496,7 +496,7 @@ describe("Settings › Project setup › Hub project (H5)", () => {
         )
         .first()
         .textContent(),
-    ).toBe("Type a name for the Hub project.");
+    ).toContain(await tr(p, "hubp.nameEmpty"));
     await nameField(p).fill("North Star");
     await submitBtn(p).click();
     await openPaneOf(p)
