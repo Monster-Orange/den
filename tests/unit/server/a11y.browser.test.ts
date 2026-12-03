@@ -233,6 +233,36 @@ const SURFACES: {
     },
   },
   {
+    name: "the Settings pop-up",
+    async run(scheme, z) {
+      const p = await page("/?settings=general", scheme, z);
+      await p.waitForSelector(
+        'dialog#dn-settings[open] section[data-pane="general"]:not([hidden]) [data-entry]',
+        { timeout: 20_000 },
+      );
+      await p
+        .locator('ul[aria-label="Linked devices"]')
+        .first()
+        .waitFor({ timeout: 20_000 });
+      const r = await scan(p, "dialog#dn-settings[open]");
+      await p.context().close();
+      return r;
+    },
+  },
+  {
+    name: "the Account pop-up",
+    async run(scheme, z) {
+      const p = await page("/?account=profile", scheme, z);
+      await p.waitForSelector(
+        'dialog#dn-account[open] section[data-pane="profile"]:not([hidden]) [data-entry]',
+        { timeout: 20_000 },
+      );
+      const r = await scan(p, "dialog#dn-account[open]");
+      await p.context().close();
+      return r;
+    },
+  },
+  {
     name: "the server agent's page",
     async run(scheme, z) {
       const p = await page("/server-agent", scheme, z);
