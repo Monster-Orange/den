@@ -1221,6 +1221,10 @@
       "Vigilancia de GitHub: minutos entre revisiones de reejecución",
     "set.server.github_rerun_look.d":
       "Durante una hora después de avisar el resultado de una ejecución, el vigilante de GitHub mira con esta frecuencia si se volvió a ejecutar, y una reejecución abre la vigilancia de nuevo. Menos revisiones gastan menos del presupuesto por hora de GitHub. __DEN_CLI__ config github.rerun_look_minutes=5",
+    "set.server.github_retell":
+      "Vigilancia de GitHub: minutos antes de avisar otra vez un resultado",
+    "set.server.github_retell.d":
+      "Cuando la pull request de una vigilancia terminada no recibe un push nuevo ni un comentario en estos minutos, Den le avisa a su agente el resultado una vez más. Una vigilancia de archivo se avisa otra vez tras el mismo tiempo. __DEN_CLI__ config github.watch_retell_minutes=15",
     "set.server.ready_probe": "Comprobación de que está listo, en segundos",
     "set.server.ready_probe.d":
       "Cuánto espera cada comprobación de que __DEN_TITLE__ está en marcha a que responda. Una máquina ocupada responde tarde; una respuesta tardía también vale. __DEN_CLI__ config web.ready_probe_seconds=10",

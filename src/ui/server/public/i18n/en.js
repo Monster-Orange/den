@@ -25,5 +25,9 @@
       "GitHub watch: minutes between re-run looks",
     "set.server.github_rerun_look.d":
       "For an hour after a run's result is told, the GitHub watcher looks this often for a re-run of it, and a re-run opens the watch again. Fewer looks spend less of GitHub's hourly budget. __DEN_CLI__ config github.rerun_look_minutes=5",
+    "set.server.github_retell":
+      "GitHub watch: minutes before a result is told again",
+    "set.server.github_retell.d":
+      "When a finished watch's pull request gets no new push and no comment for this many minutes, Den tells its agent the result once more. A file watch is told again after the same time. __DEN_CLI__ config github.watch_retell_minutes=15",
   };
 })((window.denMessages = window.denMessages || {}));
