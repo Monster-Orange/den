@@ -1,0 +1,62 @@
+{
+  "checks": [
+    {
+      "ci": "Org-name gate",
+      "name": "org-name gate",
+      "quick": false,
+      "run": ["node", "scripts/org-name-gate.mjs"]
+    },
+    {
+      "ci": "Org-name gate, commit messages",
+      "name": "org-name gate, commit messages",
+      "quick": false,
+      "run": ["node", "scripts/org-name-commits.mjs", "{base}..HEAD"]
+    }
+  ],
+  "ciOnly": [
+    {
+      "ci": "The box's labels are set when its switch is on",
+      "reason": "runner labels: it checks the repo's self-hosted runner variables, which exist only on GitHub"
+    },
+    {
+      "ci": "actions/checkout",
+      "reason": "runner setup: the local command runs in the checkout you have"
+    },
+    {
+      "ci": "actions/setup-node",
+      "reason": "runner setup: the local command runs on the Node you have"
+    },
+    {
+      "ci": "npm ci",
+      "reason": "runner setup: the local command uses the node_modules you have"
+    },
+    {
+      "ci": "What this run tests",
+      "reason": "release record: it writes tested.json for the release check, which counts only CI runs"
+    },
+    {
+      "ci": "actions/upload-artifact",
+      "reason": "release record and screenshots: uploads to the GitHub run"
+    },
+    {
+      "ci": "bash scripts/ci-pw-install.sh version >> \"$GITHUB_OUTPUT\"",
+      "reason": "Playwright install: the cache key for a fresh runner"
+    },
+    {
+      "ci": "actions/cache",
+      "reason": "Playwright install: the runner's browser cache"
+    },
+    {
+      "ci": "Playwright's browsers and system packages (scripts/ci-pw-install.sh)",
+      "reason": "Playwright install: browser tests run locally on the gate's browser slot"
+    },
+    {
+      "ci": "Issue 455 screenshots",
+      "reason": "screenshots: uploads to the GitHub run"
+    },
+    {
+      "ci": "Quarantined tests (never blocks)",
+      "reason": "never blocks: CI runs it with continue-on-error, so it can't fail a pull request"
+    }
+  ]
+}
