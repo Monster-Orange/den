@@ -70,7 +70,7 @@ export async function run(ctx) {
       );
       new MutationObserver(() => {
         const t = performance.now();
-        if (w.g699.dots == null && document.querySelector(`${sel} .bz-dots`))
+        if (w.g699.dots == null && document.querySelector(`${sel} > [aria-hidden="true"]`))
           w.g699.dots = t;
         const dlg = [...document.querySelectorAll("dialog[open]")].find(
           (d) => !open0.has(d),
@@ -89,7 +89,7 @@ export async function run(ctx) {
 
     await btn.click();
     await p
-      .locator(`${BTN} .bz-dots`)
+      .locator(`${BTN} > [aria-hidden="true"]`)
       .waitFor({ state: "attached", timeout: 2000 })
       .catch(() => {});
     const box1 = await btn.boundingBox();
@@ -112,7 +112,9 @@ export async function run(ctx) {
     await btn.click({ timeout: 2000 }).catch(() => {});
     await btn.focus().catch(() => {});
     await p.keyboard.press("Enter");
-    await p.waitForTimeout(300);
+    await p
+      .waitForRequest("**/api/edge/up", { timeout: 1500 })
+      .catch(() => null);
     const pressed = {
       posts,
       focus: await btn.evaluate((b) => document.activeElement === b),
