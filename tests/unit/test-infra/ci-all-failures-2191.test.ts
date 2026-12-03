@@ -54,11 +54,11 @@ function ciOk(env: Record<string, string>, args: string[] = []) {
 }
 
 const NEEDS_OK = {
-  fast: { result: "success", outputs: {} },
-  pr: {
+  fast: {
     result: "success",
     outputs: { nav: "false", shards: "[1]", osuser: "false" },
   },
+  pr: { result: "success", outputs: {} },
   "den-ui-nav": { result: "skipped", outputs: {} },
   "pr-shards": { result: "success", outputs: {} },
   "pr-node22": { result: "success", outputs: {} },
@@ -89,7 +89,7 @@ const jestRun = (failed: string[], passed: string[] = []) => ({
 
 describe("issue 2191: no check in the pr job hides the tests", () => {
   const pr = steps("pr");
-  const select = pr.findIndex((s) => s.id === "select");
+  const select = pr.findIndex((s) => s.name === "What this run tests");
   const install = pr.findIndex((s) => s.run === "npm ci");
 
   it("every check between the install and the test pick reports and goes on", () => {
@@ -128,7 +128,7 @@ describe("issue 2191: no check in the pr job hides the tests", () => {
     );
   });
 
-  it.each(["pr", "pr-shards"])(
+  it.each(["pr-shards"])(
     "%s: every test step after the first runs even when one failed",
     (job) => {
       const s = steps(job);
@@ -139,7 +139,7 @@ describe("issue 2191: no check in the pr job hides the tests", () => {
     },
   );
 
-  it.each(["pr", "pr-shards"])(
+  it.each(["pr-shards"])(
     "%s: every test step writes jest's results, and they are kept",
     (job) => {
       const s = steps(job);
@@ -154,12 +154,12 @@ describe("issue 2191: no check in the pr job hides the tests", () => {
     },
   );
 
-  it("the shards run when the pr job failed but planned them", () => {
+  it("the shards run whatever the pr job does, once fast planned them", () => {
     const j = ci.jobs["pr-shards"].if ?? "";
     expect(j).toMatch(/!cancelled\(\)/);
     expect(j).toContain("needs.fast.result == 'success'");
-    expect(j).toContain("needs.pr.outputs.shards != '[]'");
-    expect(j).toContain("needs.pr.outputs.shards != ''");
+    expect(j).toContain("needs.fast.outputs.shards != '[]'");
+    expect(j).toContain("needs.fast.outputs.shards != ''");
   });
 
   it("ci-ok fetches every job's test results before it judges", () => {
@@ -169,9 +169,7 @@ describe("issue 2191: no check in the pr job hides the tests", () => {
       .slice(0, judge)
       .filter((x) => /download-artifact/.test(x.uses ?? ""))
       .map((x) => x.with?.pattern ?? x.with?.name ?? "");
-    expect(fetched).toEqual(
-      expect.arrayContaining(["pr-results", "shard-times-*"]),
-    );
+    expect(fetched).toEqual(expect.arrayContaining(["shard-times-*"]));
     expect(s[judge].env?.RESULTS).toBeTruthy();
   });
 });

@@ -178,8 +178,12 @@ describe("issue 998: ci.yml's Nodes and shards", () => {
     const rec = doc.jobs.pr.steps.find((s) =>
       (s.run ?? "").includes("tested.json"),
     );
-    expect(rec?.run).toMatch(
-      /sel=affected\s*\n\s*if \[ "\$\(head -1 affected\.txt\)" = ALL \]; then sel=all; fi/,
+    expect(rec?.run).toContain('sel="${{ needs.fast.outputs.selection }}"');
+    const select = doc.jobs.fast.steps.find(
+      (s) => (s as { id?: string }).id === "select",
+    );
+    expect(select?.run).toMatch(
+      /if \[ "\$\(head -1 affected\.txt\)" = ALL \]; then\s*\n[^\n]*\n\s*echo 'selection=all'/,
     );
     const pick = doc.jobs["pr-shards"].steps
       .map((s) => s.run ?? "")
@@ -187,7 +191,9 @@ describe("issue 998: ci.yml's Nodes and shards", () => {
     expect(pick).toMatch(
       /if \[ "\$\(head -1 affected\.txt\)" = ALL \]; then\s*\n\s*npx jest --listTests[^\n]*> affected\.txt/,
     );
-    expect(pick).toMatch(/shard-plan\.cjs --files affected\.txt --shard/);
+    expect(pick).toMatch(
+      /shard-plan\.cjs --files affected\.txt \$plan --shard/,
+    );
     expect(pick).not.toMatch(/: > affected\.txt/);
   });
 
@@ -228,7 +234,7 @@ describe("issue 998: ci.yml's Nodes and shards", () => {
     for (const s of sh.steps.filter((st) => /\bnpm test\b/.test(st.run ?? "")))
       expect(s.run).not.toMatch(/--shard=/);
     expect(text).toMatch(/\[ -s shard\.txt \]/);
-    const select = doc.jobs.pr.steps.map((s) => s.run ?? "").join("\n");
+    const select = doc.jobs.fast.steps.map((s) => s.run ?? "").join("\n");
     expect(select).toContain("scripts/shard-plan.cjs");
   });
 });

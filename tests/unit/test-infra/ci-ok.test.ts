@@ -50,7 +50,7 @@ function run(
     Object.fromEntries(
       Object.entries(all).map(([k, v]) => [
         k,
-        { result: v, outputs: k === "pr" ? out : {} },
+        { result: v, outputs: k === "fast" ? out : {} },
       ]),
     ),
   );
@@ -134,9 +134,7 @@ describe("issue 843: ci-ok, the merge queue's one required check", () => {
       .filter(([k]) => k !== "ci-ok")
       .filter(
         ([k, j]) =>
-          k === "fast" ||
-          /pull_request/.test(j.if ?? "") ||
-          needs(j).includes("pr"),
+          k === "fast" || /pull_request|needs\.fast\.outputs/.test(j.if ?? ""),
       )
       .map(([k]) => k)
       .sort();

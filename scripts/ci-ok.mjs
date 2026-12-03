@@ -74,10 +74,11 @@ function failingFiles(dir) {
 
 const needs = readJson("NEEDS", process.env.NEEDS);
 const pr = needs.pr?.outputs ?? {};
+const picked = needs.fast?.outputs ?? {};
 const maySkip = {
-  "den-ui-nav": pr.nav !== "true",
-  "pr-shards": pr.shards === "[]",
-  "os-user-linux": pr.osuser !== "true",
+  "den-ui-nav": picked.nav !== "true",
+  "pr-shards": picked.shards === "[]",
+  "os-user-linux": picked.osuser !== "true",
 };
 
 let ok = true;

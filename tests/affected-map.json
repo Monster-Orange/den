@@ -3227,6 +3227,7 @@
       "when": ["scripts/affected-tests.mjs"],
       "run": [
         "tests/unit/test-infra/fast-checks.test.ts",
+        "tests/unit/test-infra/pr-checks-2193-ci.test.ts",
         "tests/unit/test-infra/pr-checks-2193.test.ts",
         "tests/unit/test-infra/queue-merge-tests.test.ts"
       ],
@@ -3263,6 +3264,7 @@
       "when": ["scripts/ci-force-all.mjs"],
       "run": [
         "tests/unit/scripts/node22-tests.test.ts",
+        "tests/unit/test-infra/pr-checks-2193-ci.test.ts",
         "tests/unit/test-infra/release-tree-check.test.ts"
       ],
       "why": "tests that run scripts/ci-force-all.mjs"
@@ -3462,6 +3464,7 @@
       "when": ["scripts/shard-plan.cjs"],
       "run": [
         "tests/unit/test-infra/fast-checks.test.ts",
+        "tests/unit/test-infra/pr-checks-2193-ci.test.ts",
         "tests/unit/test-infra/pr-checks-2193.test.ts",
         "tests/unit/test-infra/shard-plan.test.ts"
       ],
