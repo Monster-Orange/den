@@ -173,7 +173,7 @@ describe("translated pages fit", () => {
       const name = await openSettingRow(p, s!.base, "workspace.name", {
         project: "north",
       });
-      const helps = await name.locator(".dn-k-h").evaluateAll(
+      const helps = await name.locator('[data-dk="help"]').evaluateAll(
         (xs) =>
           xs.filter((x) => {
             const r = x.getBoundingClientRect();
