@@ -61,9 +61,18 @@ describe("sign-in on this machine too", () => {
     const context = await browser.newContext();
     const page = await context.newPage();
     page.on("pageerror", (e) => errors.push(String(e)));
+    const asked: string[] = [];
+    page.on("request", (r) => {
+      const u = new URL(r.url());
+      asked.push(u.pathname + u.search);
+    });
     await signInPage(page, path.join(s!.tmp, "den-home"), s!.base, "/settings");
-    await page.waitForURL(`${s!.base}/settings`);
+    await page.waitForURL(`${s!.base}/?settings=general`);
     await page.waitForFunction(() => "denShell" in window);
+    expect(
+      await page.evaluate(() => localStorage.getItem("den.approveKey")),
+    ).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(asked.filter((u) => /ak(=|%3D)/i.test(u))).toEqual([]);
     expect(await signedIn(page)).toBe(true);
     expect(await write(page)).toBe("ok");
     expect(await page.locator('[data-banner="signin"]').count()).toBe(0);
@@ -87,7 +96,7 @@ describe("sign-in on this machine too", () => {
     expect(await signedIn(page)).toBe(false);
     expect(await write(page)).toBe("401");
     await line.getByRole("button", { name: "Sign in" }).click();
-    await page.waitForURL(/\/signin\?next=%2Fsettings/);
+    await page.waitForURL(/\/signin\?next=%2F%3Fsettings%3Dgeneral$/);
     expect(await page.textContent("#den-signin-where")).toContain(
       "runs on this computer",
     );

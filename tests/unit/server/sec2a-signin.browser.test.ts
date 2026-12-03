@@ -11,6 +11,7 @@ import { startDenServer } from "../../child-servers.js";
 import { startFakeGithub, type FakeGithub } from "./helpers/fake-github.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { openSettingsAt } from "./helpers/settings-popup.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const EDGE = "den.acme.localhost";
@@ -231,6 +232,19 @@ describe("Sign in with GitHub on the edge's signed-out page", () => {
   }, 90_000);
 });
 
+const DEVICE = '[data-entry="access.devices"] [data-id]';
+const SIGNOUT = 'form[data-den-act="access.devices"] button[type="submit"]';
+const ROTATE = 'form[data-den-act="access.devices"] input[name="rotate"]';
+const ASK = 'dialog[data-dk-kind="confirm"][open]';
+const say = (p: Page, k: string) =>
+  p.evaluate(
+    (key) =>
+      (
+        window as unknown as { denShell: { t: (k: string) => string } }
+      ).denShell.t(key),
+    k,
+  );
+
 describe("Settings › Access", () => {
   it("shows the owner, the linked devices with Revoke, and Pair a device's QR code and link", async () => {
     if (skip()) return;
@@ -246,21 +260,22 @@ describe("Settings › Access", () => {
     });
     const p = await ctx.newPage();
     await claimIn(p);
-    await p.goto(`http://localhost:${port}/settings#access`);
+    await openSettingsAt(p, `http://localhost:${port}`, "access");
     await p.waitForFunction(() =>
       Object.keys(localStorage).some((k) => k.endsWith("-changelog-seen")),
     );
     expect(await p.$("#cl-overlay.open")).toBeNull();
     await p.waitForTimeout(4000);
     expect(await p.$("#den-pair-dlg[open]")).toBeNull();
-    await p.waitForSelector("#set-owner");
-    expect((await p.textContent("#set-owner"))?.replace(/\s+/g, " ")).toBe(
-      "Owner: @octo-owner (github:4242)",
+    const OWNER = '[data-entry="access.owner"] [role="status"]';
+    await p.waitForSelector(OWNER);
+    expect((await p.textContent(OWNER))?.replace(/\s+/g, " ")).toBe(
+      `${await say(p, "set.ui.ownerIs")} @octo-owner (github:4242)`,
     );
-    await p.waitForSelector(".set-device");
-    const before = await p.locator(".set-device").count();
+    await p.waitForSelector(DEVICE);
+    const before = await p.locator(DEVICE).count();
     expect(before).toBeGreaterThanOrEqual(1);
-    const rows = await p.locator(".set-device").allTextContents();
+    const rows = await p.locator(DEVICE).allTextContents();
     expect(rows).toEqual(
       expect.arrayContaining([
         expect.stringMatching(
@@ -271,14 +286,14 @@ describe("Settings › Access", () => {
         ),
       ]),
     );
-    const section = p.locator("#setting-access-owner");
+    const section = p.locator('[data-entry="access.owner"]');
     const access = () =>
       p
-        .waitForSelector(".set-device")
+        .waitForSelector(DEVICE)
         .then(() => section.scrollIntoViewIfNeeded());
     await shots(p, "settings-access", access);
 
-    await p.click("#set-pair-go");
+    await p.click('form[data-den-act="access.pair"] button[type="submit"]');
     await p.waitForSelector("#set-pair-qr svg");
     const link = await p.getAttribute("#set-pair-link", "href");
     expect(link?.startsWith(`http://${EDGE}/auth?c=`)).toBe(true);
@@ -290,10 +305,18 @@ describe("Settings › Access", () => {
       await p.locator("#set-pair-qr").scrollIntoViewIfNeeded();
     });
 
-    await p.locator("[data-revoke]").first().click();
+    const other = await p.evaluate(async () => {
+      const r = await fetch("/api/web/sessions", { cache: "no-store" });
+      const b = (await r.json()) as {
+        sessions: { id: string; current?: boolean }[];
+      };
+      return b.sessions.find((x) => !x.current)?.id ?? "";
+    });
+    expect(other).not.toBe("");
+    await p.click(`[data-dn-action="access.devices|revoke|${other}"]`);
     await p.waitForFunction(
-      (n) => document.querySelectorAll(".set-device").length < n,
-      before,
+      ([sel, n]) => document.querySelectorAll(sel as string).length < (n as number),
+      [DEVICE, before],
       { timeout: 20_000 },
     );
     await ctx.close();
@@ -319,23 +342,24 @@ describe("Settings › Access", () => {
     await b.p.waitForSelector("#den-gh-code");
     gh.approve(lastCode(), { id: 4242, login: "octo-owner" });
     await b.p.waitForFunction(() => !document.querySelector("#den-signin"));
-    await a.p.goto(`http://localhost:${port}/settings#access`);
-    await a.p.waitForSelector(".set-device");
+    await openSettingsAt(a.p, `http://localhost:${port}`, "access.devices");
+    await a.p.waitForSelector(DEVICE);
     const secret = readWebSecret(stateDir)!.toString("hex");
-    await a.p.click("[data-signout-all]");
-    const ask = a.p.locator("[data-signout-ask]");
+    await a.p.click(SIGNOUT);
+    const ask = a.p.locator(ASK);
     await ask.waitFor();
     expect(await ask.textContent()).toContain(
-      "This signs out every browser and phone, including this one.",
+      await say(a.p, "set.ui.signOutAllB"),
     );
-    expect(await a.p.isChecked("[data-signout-rotate]")).toBe(false);
-    await a.p.click("[data-signout-no]");
+    expect(await a.p.isChecked(ROTATE)).toBe(false);
+    await a.p.click(`${ASK} [data-dk="cancel"]`);
     await ask.waitFor({ state: "detached" });
     expect(await signedIn(b.p)).toBe(200);
-    await a.p.click("[data-signout-all]");
-    await a.p.check("[data-signout-rotate]");
+    await a.p.check(ROTATE, { force: true });
+    await a.p.click(SIGNOUT);
+    await ask.waitFor();
     const out = a.p.waitForResponse((r) => r.url().endsWith("/api/web/logout"));
-    await a.p.click("[data-signout-yes]");
+    await a.p.click(`${ASK} [data-dk="ok"]`);
     const r = await out;
     expect(r.request().postDataJSON()).toEqual({ rotate: true });
     expect(r.status()).toBe(200);

@@ -271,7 +271,9 @@ describe("project colours (issue 168)", () => {
         project: "north",
       });
       const now = row.locator('input[type="radio"]:checked');
-      await now.waitFor({ state: "attached", timeout: 20_000 });
+      await row
+        .locator('label:has(input[type="radio"]:checked)')
+        .waitFor({ timeout: 20_000 });
       expect(await now.getAttribute("data-dn-shows")).toBe(pick);
       await set.context().close();
     }, 90_000);

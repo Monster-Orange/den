@@ -37,7 +37,7 @@ import { configureDialog } from "/dialog.js";
 import { mountSettingsShell } from "/settings-shell.js";
 configureDialog({
   lang: () => "xx",
-  words: { xx: { ok: "XX-ok", cancel: "XX-cancel", close: "XX-close" } },
+  words: { xx: { ok: "XX-ok", cancel: "XX-cancel", close: "XX-close", report: "XX-report-issue" } },
   report: () => '<button type="button" class="den-btn" data-host-report>XX-report</button>',
 });
 const spec = {
@@ -58,7 +58,7 @@ async function openPage(browser: Browser): Promise<Page> {
     return r.fulfill({ contentType: "text/html", body: PAGE });
   });
   await p.goto(`${ORIGIN}/home`);
-  await p.getByRole("button", { name: "XX-report" }).waitFor({ timeout: 10_000 }).catch(() => undefined);
+  await p.getByRole("button", { name: "XX-report-issue" }).waitFor({ timeout: 10_000 }).catch(() => undefined);
   return p;
 }
 
@@ -71,12 +71,13 @@ for (const engine of ["chromium", "webkit"])
   describe(`den-ui settings: the host's dialog words (${engine})`, () => {
     const skip = () => !browsers[engine];
 
-    it("Close and Report come from the host's words, never the kit's English", async () => {
+    it("Close and Report come from the host's words; Report is the frame's own button, not the host's", async () => {
       if (skip()) return;
       const p = await openPage(browsers[engine]!);
       const seen = await labels(p);
       expect(seen).toContain("XX-close");
-      expect(seen).toContain("XX-report");
+      expect(seen).toContain("XX-report-issue");
+      expect(seen).not.toContain("XX-report");
       expect(seen.filter((s) => s === "Close" || s === "Report an issue")).toEqual([]);
       await p.context().close();
     });

@@ -68,22 +68,34 @@ describe("issue 339: Settings › sign-in accounts", () => {
         /* empty */
       }
     });
-    await signInPage(p, s!.stateDir, s!.base, "/settings#agents");
-    const vendor = p.locator('[data-acct-runtime="den-claude"]');
-    await vendor.waitFor({ state: "attached" });
-    expect(await vendor.locator("[data-acct]").count()).toBe(0);
-    await vendor.locator("[data-acct-add]").click();
-    const b = vendor.locator('[data-acct="2"]');
-    await b.waitFor();
-    expect(await vendor.locator("[data-acct]").count()).toBe(2);
+    await signInPage(p, s!.stateDir, s!.base, "/?settings=agents.keep_running");
+    const KR = "agents.keep_running";
+    const UP = `[data-dn-action^="${KR}|up|den-claude|"]`;
+    const UP_B = `[data-dn-action="${KR}|up|den-claude|2"]`;
+    const FORM_B = `form[data-den-act="${KR}|acct|den-claude|2"]`;
+    const order = () =>
+      p.$$eval(UP, (els) =>
+        els.map((e) => e.getAttribute("data-dn-action")!.split("|").pop()),
+      );
+    const add = p.locator(`[data-dn-action="${KR}|add|den-claude"]`);
+    await add.waitFor({ state: "attached" });
+    expect(await p.locator(UP).count()).toBe(0);
+    await add.click();
+    await p.waitForSelector(UP_B);
+    expect(await p.locator(UP).count()).toBe(2);
+    const b = p.locator(`[data-entry="${KR}.acct.den-claude"] li`, {
+      has: p.locator(UP_B),
+    });
     expect(await b.textContent()).toContain("Claude account B");
-    expect(await b.getAttribute("data-acct-state")).toBe("missing");
-    expect(await p.locator("[data-keep-token-input]").isVisible()).toBe(false);
-    const input = b.locator("[data-acct-token]");
+    const input = p.locator(`${FORM_B} input[name="token"]`);
+    expect(await input.getAttribute("placeholder")).toBeNull();
+    expect(
+      await p.locator(`form[data-den-act="${KR}|token"]`).count(),
+    ).toBe(0);
     expect(await input.getAttribute("type")).toBe("password");
     await input.fill(TOKEN);
-    await b.locator("[data-acct-save]").click();
-    await p.waitForSelector('[data-acct="2"][data-acct-state="set"]');
+    await p.locator(`${FORM_B} button[type="submit"]`).click();
+    await p.waitForSelector(`${FORM_B} input[name="token"][placeholder]`);
     expect(await input.inputValue()).toBe("");
     const kept = fs.readdirSync(path.join(s!.tmp, "kept"));
     expect(kept).toHaveLength(1);
@@ -91,23 +103,19 @@ describe("issue 339: Settings › sign-in accounts", () => {
     expect(fs.readFileSync(path.join(s!.tmp, "kept", kept[0]!), "utf-8")).toBe(
       TOKEN,
     );
-    await b.locator("[data-acct-up]").click();
+    await p.locator(UP_B).click();
     await p.waitForFunction(
-      () =>
+      (sel) =>
         document
-          .querySelector('[data-acct-runtime="den-claude"] [data-acct]')
-          ?.getAttribute("data-acct") === "2",
+          .querySelector(sel)
+          ?.getAttribute("data-dn-action")
+          ?.endsWith("|2") === true,
+      UP,
     );
     await p.reload();
-    await p.waitForSelector('[data-acct-runtime="den-claude"] [data-acct]', {
-      state: "attached",
-    });
-    expect(
-      await p
-        .locator('[data-acct-runtime="den-claude"] [data-acct]')
-        .first()
-        .getAttribute("data-acct"),
-    ).toBe("2");
+    await p.waitForSelector(UP_B, { state: "attached" });
+    expect((await order()).indexOf("2")).toBe(0);
+    expect(await order()).toHaveLength(2);
     for (const x of bodies) expect(x).not.toContain(TOKEN);
     expect(await p.content()).not.toContain(TOKEN);
     expect(JSON.stringify(await s!.settingsGet())).not.toContain(TOKEN);

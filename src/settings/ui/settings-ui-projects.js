@@ -257,7 +257,7 @@ renderProjectMode.shell = async (ctx, row) => {
     {
       kind: "note",
       id: `${row.id}.denwide`,
-      html: `<a href="?settings=defaults" data-dn-open="?settings=defaults">${escR(t("pmode.changeDw"))}</a>`,
+      html: `<a href="/?settings=agents.default_mode">${escR(t("pmode.changeDw"))}</a>`,
     },
     {
       kind: "list",

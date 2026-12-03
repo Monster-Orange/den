@@ -1178,6 +1178,7 @@ drawDevices.act = async (action, ctx, el) => {
   if (verb !== "submit") return false;
   const f = formOf(el);
   const rotate = !!fieldOf(f, "rotate")?.checked;
+  if (!(await (await import("./sign-out-confirm.js")).askSignOutAll(rotate))) return false;
   const r = await ctx.shell.busyAction(
     "sign-out-all",
     (headers) =>

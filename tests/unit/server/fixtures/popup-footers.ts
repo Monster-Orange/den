@@ -1,0 +1,17 @@
+export const FOOTERS: Record<string, { labels: string[]; reports: number; reportFirst: boolean }> = {
+  "settings en 1280": { labels: ["Report an issue", "Account ↗"], reports: 1, reportFirst: true },
+  "settings en 390": { labels: ["Report an issue", "Account ↗"], reports: 1, reportFirst: true },
+  "settings es 1280": { labels: ["Informar de un problema", "Cuenta ↗"], reports: 1, reportFirst: true },
+  "settings es 390": { labels: ["Informar de un problema", "Cuenta ↗"], reports: 1, reportFirst: true },
+  "settings ja 1280": { labels: ["問題を報告", "あなたの設定 ↗"], reports: 1, reportFirst: true },
+  "settings ja 390": { labels: ["問題を報告", "あなたの設定 ↗"], reports: 1, reportFirst: true },
+  "account en 1280": { labels: ["Report an issue", "Settings ↗"], reports: 1, reportFirst: true },
+  "account en 390": { labels: ["Report an issue", "Settings ↗"], reports: 1, reportFirst: true },
+  "account es 1280": { labels: ["Informar de un problema", "Ajustes ↗"], reports: 1, reportFirst: true },
+  "account es 390": { labels: ["Informar de un problema", "Ajustes ↗"], reports: 1, reportFirst: true },
+  "account ja 1280": { labels: ["問題を報告", "設定 ↗"], reports: 1, reportFirst: true },
+  "account ja 390": { labels: ["問題を報告", "設定 ↗"], reports: 1, reportFirst: true },
+  "persona en 390": { labels: ["Report an issue", "Cancel", "Create persona"], reports: 1, reportFirst: true },
+  "persona es 390": { labels: ["Informar de un problema", "Cancelar", "Crear persona"], reports: 1, reportFirst: true },
+  "persona ja 390": { labels: ["問題を報告", "キャンセル", "ペルソナを作成"], reports: 1, reportFirst: true },
+};
