@@ -331,6 +331,11 @@ import {
 } from "../../shared/den-config.js";
 import { useNotificationConfig } from "../../notifications/notifications.js";
 
+const LOCAL_HEALTH_DEPS = {
+  health: (r: ResolvedService) => checkServiceHealth(r, "local"),
+  refreshRoutes: refreshServiceRoutes,
+};
+
 useNotificationConfig(() => readUserConfig().notifications);
 import {
   CONFIG_ERROR_STATUS,
@@ -630,6 +635,7 @@ import {
 import { containerState } from "../../edge/runtime.js";
 import { sh as edgeSh } from "../../edge/exec.js";
 import { runEdgeUp } from "../../edge/up.js";
+import { refreshServiceRoutes } from "../../projects/stacks/status.js";
 import {
   agentTokenStatus,
   clearAgentToken,
@@ -4604,7 +4610,7 @@ function approvalDeps(): ApprovalDeps {
         },
         {
           run: runServiceCommand,
-          health: (r) => checkServiceHealth(r, "local"),
+          ...LOCAL_HEALTH_DEPS,
           secretEnv: (a, c, w) => prepareServiceSecretEnv(a, c, w),
         },
       );
@@ -7587,7 +7593,7 @@ async function handleRequest(
           },
           {
             run: runServiceCommand,
-            health: (r) => checkServiceHealth(r, "local"),
+            ...LOCAL_HEALTH_DEPS,
             secretEnv: (address, cmd, workspace) =>
               prepareServiceSecretEnv(address, cmd, workspace),
           },

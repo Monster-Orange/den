@@ -8,6 +8,7 @@ import {
   resolveStackSecretEnv,
   stackDown,
   stackHealth,
+  stackRoutesHealth,
   stackLogs,
   stackPs,
   stackRestartService,
@@ -28,6 +29,7 @@ import {
 import { resolveStackNamespace } from "./stacks/namespace.js";
 import type { StackConfig } from "./stacks/types.js";
 import { STACK_HEALTH_UNKNOWN_EXIT } from "../shared/constants.js";
+import { pingHttp } from "./environment-manager/health.js";
 
 function serviceFlag(args: string[]): { service?: string; rest: string[] } {
   const rest: string[] = [];
@@ -57,7 +59,10 @@ export async function resolveStacksSecretEnv(
   return out;
 }
 
-function stackHealthCommand(args: string[], service?: string): void {
+async function stackHealthCommand(
+  args: string[],
+  service?: string,
+): Promise<void> {
   let failed = false;
   let unknown = false;
   try {
@@ -69,9 +74,15 @@ function stackHealthCommand(args: string[], service?: string): void {
       );
     for (const n of names) {
       const s = ctx.stacks[n];
-      const h = s
+      let h: { ok: boolean | null; detail: string } = s
         ? stackHealth(ctx, s, service)
         : { ok: false, detail: `unknown stack "${n}"` };
+      if (s && h.ok === true) {
+        const routes = await stackRoutesHealth(ctx, s, service, (u) =>
+          pingHttp(u),
+        );
+        if (!routes.ok) h = routes;
+      }
       if (h.ok === false) failed = true;
       if (h.ok === null) unknown = true;
       const mark =

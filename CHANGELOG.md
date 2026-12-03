@@ -6,6 +6,12 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.98] - unreleased
 
+### Fixed
+
+- A stack's edge routes follow the edge's domain (issue 2170). They were written only by `stack up`, so after the domain changed the edge kept serving the old names while the stack still read healthy. Now every edge start, every `stack up`, and an up or `service_try` on a healthy service re-render them. A stack is healthy only when its routed URLs answer. If the edge says it has no route, health says so and names the `stack up` that fixes it.
+- `stack up` and `stack down` no longer refuse the same stack started from the other checkout, for example after switching a repo between dev-managed and managed (issue 2173). `stack down` stops those containers, keeping their volumes. `stack up` and `stack restart` say to run `stack down` first, then `stack up`.
+- `stack up` detaches the edge from the stack's networks before Compose recreates them, and rejoins after (issue 2174). Before, Compose failed with "network … has active endpoints". `stack down` detaches it too, even when the compose file can't be read. If another container still holds a network, the error names it and says how to detach it.
+
 ### Security
 
 - cross-spawn 7.1.0 fixes a command injection on Windows.
