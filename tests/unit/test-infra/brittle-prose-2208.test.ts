@@ -337,3 +337,55 @@ describe("issue 2208: business-critical wording, listed in the allow-list file",
     expect(judged(unlisted).code).toBe(1);
   });
 });
+
+describe("issue 2208: a new or reworded English assert fails even when the count holds", () => {
+  const SAVED =
+    'it("saves", () => {\n  expect(t).toContain("Saved your changes");\n});\n';
+  const REWORDED =
+    'it("saves", () => {\n  expect(t).toContain("Your changes were saved");\n});\n';
+  const failed = (dir: string) => {
+    const r = judged(dir);
+    return [r.code, r.failures.map((f) => [f.file, f.kind, f.lines])];
+  };
+
+  it("a reworded literal fails", () => {
+    const dir = repo({ "tests/unit/a.test.ts": SAVED });
+    commit(dir, { "tests/unit/a.test.ts": REWORDED });
+    expect(failed(dir)).toEqual([
+      1,
+      [["tests/unit/a.test.ts", "englishAsserts", [2]]],
+    ]);
+  });
+
+  it("the same assert moved to a new file passes", () => {
+    const dir = repo({ "tests/unit/a.test.ts": SAVED });
+    fs.rmSync(path.join(dir, "tests/unit/a.test.ts"));
+    commit(dir, {
+      "tests/unit/b.test.ts":
+        'import { x } from "./x";\nconst one = 1;\nconst two = 2;\n' + SAVED,
+    });
+    expect(failed(dir)).toEqual([0, []]);
+  });
+
+  it("the same assert wrapped over several lines passes", () => {
+    const dir = repo({ "tests/unit/a.test.ts": SAVED });
+    commit(dir, {
+      "tests/unit/a.test.ts":
+        'it("saves", () => {\n  expect(t).toContain(\n    "Saved your changes",\n  );\n});\n',
+    });
+    expect(failed(dir)).toEqual([0, []]);
+  });
+
+  it("a reworded literal in an allow-listed test passes", () => {
+    const dir = repo({ "tests/unit/a.test.ts": SAVED });
+    commit(dir, {
+      "tests/unit/a.test.ts": REWORDED,
+      ".brittle-allow.json": JSON.stringify({
+        wording: [
+          { file: "tests/unit/a.test.ts", selector: "saves", why: "consent" },
+        ],
+      }),
+    });
+    expect(failed(dir)).toEqual([0, []]);
+  });
+});

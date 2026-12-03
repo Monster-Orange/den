@@ -219,12 +219,23 @@ function literalText(lit) {
   return t;
 }
 
-export function scan(src) {
+export function scan(src, lits = null) {
   const code = codeOnly(src);
   const starts = [0];
   for (let i = 0; i < src.length; i++) if (src[i] === "\n") starts.push(i + 1);
   const hits = Object.fromEntries(KINDS.map((k) => [k, []]));
-  const add = (kind, idx) => hits[kind].push(lineOf(starts, idx));
+  const add = (kind, idx, litAt = null) => {
+    hits[kind].push(lineOf(starts, idx));
+    if (lits && litAt !== null) {
+      const lit = literalAt(src, litAt);
+      if (lit)
+        lits.push({
+          line: lineOf(starts, idx),
+          at: lineOf(starts, litAt),
+          text: lit[0],
+        });
+    }
+  };
   let m;
 
   for (m of code.matchAll(/\bwaitForTimeout\s*\(/g)) add("sleeps", m.index);
@@ -271,7 +282,7 @@ export function scan(src) {
     if (lit[1] === "/")
       text = text.replace(/\\b|\\s\+?|\^|\$/g, " ").replace(/\\(.)/g, "$1");
     if (lit[1] === "`" && text.includes("${")) continue;
-    if (isEnglish(text, 2)) add("englishAsserts", m.index);
+    if (isEnglish(text, 2)) add("englishAsserts", m.index, at);
   }
   for (m of code.matchAll(TEXT_FINDERS)) {
     const at = m.index + m[0].length;
@@ -280,7 +291,7 @@ export function scan(src) {
       lit &&
       isEnglish(lit[1] === "/" ? lit[0].replace(/\\./g, "") : lit[0], 1)
     )
-      add("englishAsserts", m.index);
+      add("englishAsserts", m.index, at);
   }
   const prose = (at) => {
     const lit = literalAt(src, at);
@@ -289,19 +300,20 @@ export function scan(src) {
     return parts.some((p) => proseWords(literalText([p, lit[1]])) >= 2);
   };
   for (m of code.matchAll(TEXT_CALLS))
-    if (prose(m.index + m[0].length)) add("englishAsserts", m.index);
+    if (prose(m.index + m[0].length))
+      add("englishAsserts", m.index, m.index + m[0].length);
   for (m of code.matchAll(COMPARES))
     if (
       code[m.index - 1] !== "=" &&
       code[m.index - 1] !== "!" &&
       prose(m.index + m[0].length)
     )
-      add("englishAsserts", m.index);
+      add("englishAsserts", m.index, m.index + m[0].length);
   for (m of code.matchAll(REGEX_TESTS)) {
     let open = m.index - 1;
     while (open >= 0 && code[open] !== "/" && code[open] !== "\n") open--;
     if (open >= 0 && code[open] === "/" && prose(open))
-      add("englishAsserts", m.index);
+      add("englishAsserts", m.index, open);
   }
   for (const k of KINDS) hits[k] = [...new Set(hits[k])].sort((a, b) => a - b);
   return hits;
@@ -497,6 +509,70 @@ export function changedFiles(root, mb, globs) {
   return out.sort((a, b) => (a.file < b.file ? -1 : 1));
 }
 
+export function diffLines(root, mb) {
+  const r = gitIn(root)(
+    "-c",
+    "core.quotePath=false",
+    "diff",
+    "-U0",
+    "-M",
+    "--no-color",
+    "--no-ext-diff",
+    mb,
+    "HEAD",
+    "--",
+  );
+  if (r.status !== 0) throw new GitError(`git diff: ${r.stderr.trim()}`);
+  const added = new Map();
+  const removed = [];
+  let file = null;
+  let left = 0;
+  let right = 0;
+  let at = 0;
+  for (const l of r.stdout.split("\n")) {
+    if (left > 0 || right > 0) {
+      if (l.startsWith("+")) {
+        added.get(file)?.add(at++);
+        right--;
+      } else if (l.startsWith("-")) {
+        removed.push(l.slice(1));
+        left--;
+      } else if (!l.startsWith("\\")) {
+        left--;
+        right--;
+        at++;
+      }
+      continue;
+    }
+    let m;
+    if ((m = /^\+\+\+ b\/(.*)$/.exec(l))) {
+      file = m[1];
+      if (!added.has(file)) added.set(file, new Set());
+    } else if (l.startsWith("+++ ")) file = null;
+    else if ((m = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(l))) {
+      left = m[1] === undefined ? 1 : Number(m[1]);
+      at = Number(m[2]);
+      right = m[3] === undefined ? 1 : Number(m[3]);
+    }
+  }
+  return { added, removed };
+}
+
+export function addedProse(src, file, allow, added, removed) {
+  const lits = [];
+  scan(src, lits);
+  const counted = new Set(countIn(src, file, allow).englishAsserts);
+  const lines = lits
+    .filter(
+      (h) =>
+        counted.has(h.line) &&
+        (added.has(h.line) || added.has(h.at)) &&
+        !removed.some((r) => r.includes(h.text)),
+    )
+    .map((h) => h.line);
+  return [...new Set(lines)].sort((a, b) => a - b);
+}
+
 function showAt(root, rev, file) {
   const r = gitIn(root)("show", `${rev}:${file}`);
   if (r.status !== 0)
@@ -529,12 +605,25 @@ export function judge(root, base, globs) {
       lines: r.status === 0 ? allowedIn(r.stdout, e) : [],
     };
   });
+  const diff = diffLines(root, mb);
   for (const { file, from } of changedFiles(root, mb, globs)) {
     const was = from ? countOf(showAt(root, mb, from), from, allowBase) : {};
-    const now = countOf(showAt(root, "HEAD", file), file, allowHead);
+    const head = showAt(root, "HEAD", file);
+    const now = countOf(head, file, allowHead);
     const wasN = Object.fromEntries(KINDS.map((k) => [k, was[k]?.length ?? 0]));
     const r = compareFile(file, wasN, now, !from);
     failures.push(...r.failures);
+    if (!r.failures.some((f) => f.kind === "englishAsserts")) {
+      const lines = addedProse(
+        head,
+        file,
+        allowHead,
+        diff.added.get(file) ?? new Set(),
+        diff.removed,
+      );
+      if (lines.length)
+        failures.push({ file, kind: "englishAsserts", added: true, lines });
+    }
     lower.push(...r.lower);
     const row = {};
     for (const k of KINDS)
@@ -731,8 +820,11 @@ function main(argv) {
     );
     for (const f of r.failures) {
       const where = f.lines.length === 1 ? "line" : "lines";
+      const what = f.added
+        ? `${f.kind} new or reworded on added ${where}`
+        : `${f.kind} ${f.base} -> ${f.head}${f.newFile ? " (new file)" : ""}, ${where}`;
       console.error(
-        `  ${f.file}: ${f.kind} ${f.base} -> ${f.head}${f.newFile ? " (new file)" : ""}, ${where} ${f.lines.join(", ")}\n    ${ADVICE[f.kind]}`,
+        `  ${f.file}: ${what} ${f.lines.join(", ")}\n    ${ADVICE[f.kind]}`,
       );
     }
     console.error("\nRewrite the new lines the way each note says.");
