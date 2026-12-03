@@ -10,7 +10,13 @@ export const KINDS = [
   "classSelectors",
   "englishAsserts",
 ];
-const DEFAULT_FILES = ["tests/**/*.browser.*", "gate/*.mjs"];
+const DEFAULT_FILES = [
+  "tests/**/*.browser.*",
+  "tests/**/*.test.*",
+  "gate/*.mjs",
+];
+export const ALLOW_FILE = ".brittle-allow.json";
+export const WHY = ["legal", "pricing", "security", "consent"];
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "coverage"]);
 
 const ADVICE = {
@@ -31,7 +37,6 @@ const ADVICE = {
     "assert on state (a data-* value, a count, an aria-* attribute) or the " +
     "i18n key's text, not a literal English sentence",
 };
-
 
 export function codeOnly(src) {
   const out = src.split("");
@@ -192,6 +197,27 @@ const ASSERT_CALLS =
 const LIST_INDEX =
   /(?<![\w$.])(?:rows|lines|cells|items|cols|columns|parts|boxes|els|elements|nodes|buttons|btns|links|tabs|cards|options|texts|labels|words|fields|out|output|stdout)\s*\[\s*\d+\s*\]/g;
 const TEXT_FINDERS = /\b(getByText)\s*\([\s\u0001]*/g;
+const TEXT_CALLS =
+  /\.(includes|startsWith|endsWith|indexOf|search|match)\s*\([\s\u0001]*/g;
+const COMPARES = /[!=]==?[\s\u0001]*/g;
+const REGEX_TESTS = /\/[dgimsuy]*\s*\.\s*(?:test|exec)\s*\(/g;
+
+export function proseWords(text) {
+  return text
+    .split(/\s+/)
+    .filter((w) => /^[("'‘“]?[A-Za-z][a-z'’]+[)"'’”.,:;!?…]*$/.test(w)).length;
+}
+
+function literalText(lit) {
+  let t = lit[0];
+  if (lit[1] === "/")
+    t = t
+      .replace(/\\[bBsSdDwW][+*?]?|\.[*+?]|[\^$()|?+*]/g, " ")
+      .replace(/\[[^\]]*\]/g, " ")
+      .replace(/\\(.)/g, "$1");
+  if (lit[1] === "`") t = t.replace(/\$\{[^}]*\}/g, " ");
+  return t;
+}
 
 export function scan(src) {
   const code = codeOnly(src);
@@ -256,10 +282,90 @@ export function scan(src) {
     )
       add("englishAsserts", m.index);
   }
-  for (const k of KINDS) hits[k].sort((a, b) => a - b);
+  const prose = (at) => {
+    const lit = literalAt(src, at);
+    if (!lit) return false;
+    const parts = lit[1] === "/" ? lit[0].split("|") : [lit[0]];
+    return parts.some((p) => proseWords(literalText([p, lit[1]])) >= 2);
+  };
+  for (m of code.matchAll(TEXT_CALLS))
+    if (prose(m.index + m[0].length)) add("englishAsserts", m.index);
+  for (m of code.matchAll(COMPARES))
+    if (
+      code[m.index - 1] !== "=" &&
+      code[m.index - 1] !== "!" &&
+      prose(m.index + m[0].length)
+    )
+      add("englishAsserts", m.index);
+  for (m of code.matchAll(REGEX_TESTS)) {
+    let open = m.index - 1;
+    while (open >= 0 && code[open] !== "/" && code[open] !== "\n") open--;
+    if (open >= 0 && code[open] === "/" && prose(open))
+      add("englishAsserts", m.index);
+  }
+  for (const k of KINDS) hits[k] = [...new Set(hits[k])].sort((a, b) => a - b);
   return hits;
 }
 
+export const wordingOnly = (file) =>
+  /^tests\/(?:.*\/)?[^/]+\.test\.[^/]+$/.test(file) &&
+  !/\.browser\./.test(file);
+
+export function countIn(src, file, allow = []) {
+  const hits = scan(src);
+  if (wordingOnly(file))
+    for (const k of KINDS) if (k !== "englishAsserts") hits[k] = [];
+  const ok = new Set(
+    (Array.isArray(allow) ? allow : [])
+      .filter((e) => e?.file === file && WHY.includes(e?.why))
+      .map((e) => e.selector),
+  );
+  if (!ok.size) return hits;
+  const name = nameAt(src);
+  hits.englishAsserts = hits.englishAsserts.filter((n) => !ok.has(name(n)));
+  return hits;
+}
+
+export function allowedIn(src, entry) {
+  if (!WHY.includes(entry?.why)) return [];
+  const name = nameAt(src);
+  return scan(src).englishAsserts.filter((n) => name(n) === entry.selector);
+}
+
+function nameAt(src) {
+  const lines = src.split("\n");
+  const listed = /export\s+const\s+clauses\s*=\s*\[([\s\S]*?)\n\s*\]/.exec(src);
+  const clauses = listed
+    ? [
+        ...listed[1].matchAll(
+          /"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|`([^`]*)`/g,
+        ),
+      ].map((m) => m[1] ?? m[2] ?? m[3])
+    : [];
+  const title = /\b(?:it|test)(?:\.\w+)?\(\s*(["'`])(.+?)\1/;
+  const clause = /\bclause:\s*(?:clauses\[(\d+)\]|(["'`])(.+?)\2)/;
+  return (n) => {
+    for (let d = 0; d <= 15; d++)
+      for (const at of d ? [n - 1 - d, n - 1 + d] : [n - 1]) {
+        const m = clause.exec(lines[at] ?? "");
+        if (m) return m[1] !== undefined ? clauses[Number(m[1])] : m[3];
+      }
+    for (let at = n - 1; at >= 0; at--) {
+      const m = title.exec(lines[at]);
+      if (m) return m[2];
+    }
+    return null;
+  };
+}
+
+export function allowIn(root) {
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(root, ALLOW_FILE), "utf8"));
+    return Array.isArray(j?.wording) ? j.wording : [];
+  } catch {
+    return [];
+  }
+}
 
 export function globRe(glob) {
   let re = "";
@@ -299,9 +405,8 @@ function listFiles(root, globs) {
   return out.sort();
 }
 
-
-const countOf = (src) => {
-  const hits = scan(src);
+const countOf = (src, file, allow) => {
+  const hits = countIn(src, file, allow);
   return Object.fromEntries(KINDS.map((k) => [k, hits[k]]));
 };
 
@@ -404,9 +509,29 @@ export function judge(root, base, globs) {
   const files = {};
   const failures = [];
   const lower = [];
+  const allowAt = (rev) => {
+    const r = gitIn(root)("show", `${rev}:${ALLOW_FILE}`);
+    try {
+      const w = r.status === 0 ? JSON.parse(r.stdout).wording : [];
+      return Array.isArray(w) ? w : [];
+    } catch {
+      return [];
+    }
+  };
+  const allowBase = allowAt(mb);
+  const allowHead = allowAt("HEAD");
+  const allowed = allowHead.map((e) => {
+    const r = gitIn(root)("show", `HEAD:${e?.file}`);
+    return {
+      file: e?.file,
+      selector: e?.selector,
+      why: e?.why,
+      lines: r.status === 0 ? allowedIn(r.stdout, e) : [],
+    };
+  });
   for (const { file, from } of changedFiles(root, mb, globs)) {
-    const was = from ? countOf(showAt(root, mb, from)) : {};
-    const now = countOf(showAt(root, "HEAD", file));
+    const was = from ? countOf(showAt(root, mb, from), from, allowBase) : {};
+    const now = countOf(showAt(root, "HEAD", file), file, allowHead);
     const wasN = Object.fromEntries(KINDS.map((k) => [k, was[k]?.length ?? 0]));
     const r = compareFile(file, wasN, now, !from);
     failures.push(...r.failures);
@@ -417,7 +542,7 @@ export function judge(root, base, globs) {
         row[k] = { base: wasN[k], head: now[k].length, lines: now[k] };
     files[file] = row;
   }
-  return { mergeBase: mb, files, failures, lower };
+  return { mergeBase: mb, files, failures, lower, allowed };
 }
 
 export function reportSince(root, rev, globs) {
@@ -431,9 +556,17 @@ export function reportSince(root, rev, globs) {
     throw new GitError(`git ls-tree ${sha}: ${ls.stderr.trim()}`);
   const res = globs.map(globRe);
   const was = {};
+  const al = git("show", `${sha}:${ALLOW_FILE}`);
+  let allowSince = [];
+  try {
+    const w = al.status === 0 ? JSON.parse(al.stdout).wording : [];
+    allowSince = Array.isArray(w) ? w : [];
+  } catch {
+    allowSince = [];
+  }
   for (const f of ls.stdout.split("\0").filter(Boolean).sort()) {
     if (!res.some((x) => x.test(f))) continue;
-    const hits = scan(showAt(root, sha, f));
+    const hits = countIn(showAt(root, sha, f), f, allowSince);
     const row = {};
     for (const k of KINDS) if (hits[k].length) row[k] = hits[k].length;
     if (Object.keys(row).length) was[f] = row;
@@ -460,8 +593,9 @@ export function reportSince(root, rev, globs) {
 
 export function report(root, globs) {
   const files = {};
+  const allow = allowIn(root);
   for (const f of listFiles(root, globs)) {
-    const hits = scan(fs.readFileSync(path.join(root, f), "utf8"));
+    const hits = countIn(fs.readFileSync(path.join(root, f), "utf8"), f, allow);
     const row = {};
     for (const k of KINDS) if (hits[k].length) row[k] = hits[k].length;
     if (Object.keys(row).length) files[f] = row;
@@ -582,6 +716,15 @@ function main(argv) {
     return r.failures.length ? 1 : 0;
   }
   const against = `${o.base} (merge base ${r.mergeBase.slice(0, 12)})`;
+  if (r.allowed.length) {
+    console.log(
+      `brittle-ratchet: ${r.allowed.length} business-critical wording exception(s) in ${ALLOW_FILE}:`,
+    );
+    for (const a of r.allowed)
+      console.log(
+        `  ${a.file} "${a.selector}" (${a.why}): ${a.lines.length ? `line(s) ${a.lines.join(", ")}` : "no lines"}`,
+      );
+  }
   if (r.failures.length) {
     console.error(
       `brittle-ratchet: ${r.failures.length} count(s) went up in files this change touched, against ${against} (issue 839)\n`,
