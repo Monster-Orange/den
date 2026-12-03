@@ -130,6 +130,22 @@ describe("issue 2191: every step of CI's pr job has a local equivalent", () => {
     );
   });
 
+  it("with no base branch (a fork, a shallow clone) --quick steps aside and the full run stops", () => {
+    const status = (args: string[]) =>
+      spawnSync(
+        process.execPath,
+        [
+          path.join(ROOT, "scripts", "pr-checks.mjs"),
+          "--base",
+          "refs/no/such-base",
+          ...args,
+        ],
+        { cwd: ROOT, encoding: "utf-8" },
+      ).status;
+    expect(status(["--quick"])).toBe(0);
+    expect(status(["--no-tests"])).toBe(2);
+  });
+
   it(".husky/pre-push runs the quick checks, with DEN_PREPUSH_PR=0 to skip them", () => {
     const hook = fs.readFileSync(
       path.join(ROOT, ".husky", "pre-push"),

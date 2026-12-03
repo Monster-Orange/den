@@ -39,9 +39,11 @@ try {
   base = git("merge-base", "HEAD", tip);
 } catch {
   console.error(
-    `pr-checks: can't find ${baseRef}. Run git fetch origin, or pass --base <ref>.`,
+    quick
+      ? `pr-checks: no ${baseRef} here, so the quick checks step aside; CI runs them.`
+      : `pr-checks: can't find ${baseRef}. Run git fetch origin, or pass --base <ref>.`,
   );
-  process.exit(2);
+  process.exit(quick ? 0 : 2);
 }
 
 const tmp = fs.realpathSync(
@@ -53,13 +55,9 @@ const hasAt = (ref, file) =>
 const fromTip = (dir) => {
   const out = join(tmp, "base");
   fs.mkdirSync(out, { recursive: true });
-  execFileSync(
-    "sh",
-    ["-c", `git archive "${tip}" ${dir} | tar -x -C "${out}"`],
-    {
-      cwd: root,
-    },
-  );
+  const tar = join(tmp, "base.tar");
+  execFileSync("git", ["archive", "-o", tar, tip, dir], { cwd: root });
+  execFileSync("tar", ["-x", "-f", tar, "-C", out]);
   return join(out, dir);
 };
 
