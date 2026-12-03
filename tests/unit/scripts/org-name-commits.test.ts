@@ -155,6 +155,7 @@ describe("pre-push hook", () => {
         DEN_HOOK_ROOT: ROOT,
         DEN_PREPUSH_FILES: "0",
         DEN_PREPUSH_FAST: "0",
+        DEN_PREPUSH_PR: "0",
         ...env,
       },
     });
@@ -216,6 +217,7 @@ describe("pre-push hook", () => {
           DEN_ROOT: path.join(dir, "a-distribution"),
           DEN_PREPUSH_FILES: "0",
           DEN_PREPUSH_FAST: "0",
+          DEN_PREPUSH_PR: "0",
           DEN_ORG_NAMES_FILE: names,
         },
       });
