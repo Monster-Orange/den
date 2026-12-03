@@ -3,6 +3,7 @@ import type { Page } from "playwright-core";
 export interface SettingsContractOptions {
   open: (page: Page) => Promise<void>;
   widths?: number[];
+  panes?: string[];
   allowBodyPanes?: string[];
 }
 

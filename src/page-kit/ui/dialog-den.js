@@ -13,7 +13,7 @@ export { dialogHtml, holdOpen };
 const sh = () => window.denShell;
 const t = (key, vars) => sh()?.t?.(key, vars) ?? key;
 
-function setUp() {
+export function useDenDialog() {
   const lang = sh()?.lang?.() || "en";
   configureDialog({
     lang: () => lang,
@@ -30,21 +30,21 @@ function setUp() {
 }
 
 export function askConfirm(opts) {
-  setUp();
+  useDenDialog();
   return kitConfirm(opts);
 }
 
 export function askText(opts) {
-  setUp();
+  useDenDialog();
   return kitText(opts);
 }
 
 export function tell(opts) {
-  setUp();
+  useDenDialog();
   return kitTell(opts);
 }
 
 export function mountDialog(target, opts) {
-  setUp();
+  useDenDialog();
   return kitMount(target, opts);
 }

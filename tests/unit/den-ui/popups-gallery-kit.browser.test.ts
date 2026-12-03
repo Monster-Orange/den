@@ -89,4 +89,29 @@ for (const engine of ["chromium", "webkit"])
         expect(got).toEqual({ below: true, last: true, atEnd: true, ruled: true });
         await p.context().close();
       });
+
+    it("its anchored filter opens under its own button, and Apply sends the ticks", async () => {
+      if (skip()) return;
+      const p = await b2(browsers[engine]!);
+      const t = await p.locator('[data-gal="anchored"]').evaluate((e) => e.getBoundingClientRect().bottom);
+      const top = await p.locator("#gal-flt").evaluate((e) => e.getBoundingClientRect().top);
+      expect(top).toBeGreaterThanOrEqual(t);
+      await p.getByRole("checkbox", { name: "Done" }).check();
+      await p.getByRole("button", { name: "Apply" }).click();
+      expect(await p.evaluate(() => (window as unknown as { filtered?: string[] }).filtered)).toEqual(["done"]);
+      expect(await p.locator("#gal-flt").evaluate((e) => e.matches(":popover-open"))).toBe(false);
+      await p.context().close();
+    });
   });
+
+async function b2(b: Browser): Promise<Page> {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  const p = await ctx.newPage();
+  await p.route(`${ORIGIN}/**`, (r: Route) => {
+    const f = path.join(SRC, new URL(r.request().url()).pathname.replace(/^\/kit\//, ""));
+    return fs.existsSync(f) ? r.fulfill({ contentType: TYPES[path.extname(f)] ?? "text/plain", body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: "" });
+  });
+  await p.goto(`${ORIGIN}/kit/popups.html?open=anchored`);
+  await p.waitForFunction(() => document.querySelector("#gal-flt")?.matches(":popover-open"));
+  return p;
+}

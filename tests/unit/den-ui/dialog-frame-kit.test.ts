@@ -129,6 +129,16 @@ describe("issue 669: the confirm frame", () => {
 });
 
 describe("issue 670: the large dialog frame", () => {
+  it("a panel that brings its own footer and no actions gets no second, empty footer", () => {
+    const html = dialogHtml({ kind: "panel", id: "rel-modal", title: "", foot: '<div class="dk-ft"><span id="modal-ftr"></span></div>' });
+    expect(html.match(/class="dk-ft"/g)).toHaveLength(1);
+    expect(html).toContain('<span id="modal-ftr">');
+  });
+
+  it("a panel with no actions and no footer of its own still gets the kit's footer", () => {
+    expect(dialogHtml({ kind: "panel", id: "bare", title: "Bare" })).toContain("data-dk-start");
+  });
+
   it("has a heading, a close in the header, a scrolling body and a footer", () => {
     configureDialog({ lang: () => "en", words: {}, report: null });
     const html = dialogHtml(PANEL);

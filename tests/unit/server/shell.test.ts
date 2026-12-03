@@ -137,13 +137,15 @@ describe("the shell's source", () => {
   it("lists pages only in its NAV registry (R11a)", () => {
     const all = [...SHELL.matchAll(/href: "(\/[^"]*)"/g)].map((m) => m[1]);
     const hrefs = all.filter((h) => !h.includes("#") && !h.includes("?"));
-    for (const h of all.filter((x) => x.includes("#") || x.includes("?")))
+    for (const h of all.filter(
+      (x) => (x.includes("#") || x.includes("?")) && !x.startsWith("/?"),
+    ))
       expect([h, hrefs.includes(h.split(/[#?]/)[0])]).toEqual([h, true]);
-    expect(all.filter((h) => h.includes("#")).sort()).toEqual([
-      "/settings#access",
-      "/settings#agents.hub",
+    expect(all.filter((h) => h.includes("#"))).toEqual([]);
+    expect(all.filter((h) => h.includes("?")).sort()).toEqual([
+      "/?account=profile",
+      "/?settings=agents.hub",
     ]);
-    expect(all.filter((h) => h.includes("?"))).toEqual([]);
     expect(hrefs.sort()).toEqual(
       [
         "/agents",
@@ -153,7 +155,6 @@ describe("the shell's source", () => {
         "/graph",
         "/local-dev",
         "/logs",
-        "/settings",
         "/release",
         "/services",
         "/test-runs",
@@ -240,12 +241,12 @@ describe("Environments groups services by their repo's org", () => {
   });
 });
 
-describe("the old settings entry points go to the Settings page (R21)", () => {
+describe("the old settings entry points open the Settings pop-up (R21)", () => {
   const local = read("local-dev.html");
-  it("Workspaces' ⋯ menu links to the workspace's settings; the list's ⚙ footer is gone (R24b/c)", () => {
+  it("Workspaces' ⋯ menu links to the project's settings; the list's ⚙ footer is gone (R24b/c)", () => {
     expect(local).not.toContain("sidebar-settings-btn");
     expect(local).toMatch(
-      /<a role="menuitem" href="\/settings\?project=\$\{enc\}#workspace">\$\{escHtml\(pT\("pj\.setup", "Project setup"\)\)\}<\/a>/,
+      /<a role="menuitem" href="\/settings\?settings=general&amp;project=\$\{enc\}">\$\{escHtml\(pT\("pj\.setup", /,
     );
     expect(local).toContain("const enc = encodeURIComponent(wsName);");
     expect(local.match(/location\.href = "\/settings#editor"/g)).toHaveLength(
@@ -266,7 +267,7 @@ describe("the old settings entry points go to the Settings page (R21)", () => {
       expect([gone, local.includes(gone)]).toEqual([gone, false]);
   });
   it("the rail's Settings item and the user menu's All settings", () => {
-    expect(SHELL).toMatch(/href: "\/settings",/);
+    expect(SHELL).toMatch(/href: "\?settings=general",/);
     expect(SHELL).toMatch(/settings: \{\s*href: SETTINGS\.href,/);
     expect(KIT).toMatch(/settingsHtml\(settings, lang\)/);
     expect(read("appearance.js")).toContain(

@@ -2311,7 +2311,7 @@
           <div class="action-menu-wrap ws-more">
             <button type="button" class="switch-btn" data-action="toggle-svc-menu" data-menu-id="ws-more-menu" aria-haspopup="menu" aria-expanded="false" aria-label="${escHtml(pT("pj.moreFor", "More for {ws}", { ws: projectLabel(wsData, wsName) }))}" title="${escHtml(pT("pj.moreProject", "More for this project"))}">⋯</button>
             <div class="action-dropdown" id="ws-more-menu" role="menu" style="display:none">
-              <a role="menuitem" href="/settings?project=${enc}#workspace">${escHtml(pT("pj.setup", "Project setup"))}</a>
+              <a role="menuitem" href="/settings?settings=general&amp;project=${enc}">${escHtml(pT("pj.setup", "Project settings"))}</a>
               <button type="button" role="menuitem" data-action="rename-ws">${escHtml(pT("pj.renameDots", "Rename…"))}</button>
               ${wsName !== "default" ? `<button type="button" role="menuitem" class="danger" data-action="delete-ws">${escHtml(pT("pj.deleteDots", "Delete…"))}</button>` : ""}
             </div>
@@ -4073,120 +4073,11 @@
         // ── Delete workspace ──────────────────────────────────────────────────────
         window.deleteWorkspace = async function (e, name) {
           e.stopPropagation();
-
-          const dT = (k, v) => window.denShell?.t?.(k, v) ?? k;
-          // What qualifies for deletion, first: so the last dialog shown is
-          // known, and its own button sends (issue 1054).
-          const preview = await fetch(
-            `/api/workspaces/cleanup-preview?name=${encodeURIComponent(name)}`,
-          )
-            .then((r) => r.json())
-            .catch(() => ({ devManaged: [], denManaged: [] }));
-          const wsDir = wsData?.resolvedDirs?.[name];
-          // Steps 2–4, each Delete or Keep: the directory, dev-managed repos,
-          // managed repos this workspace alone owns (each only if any).
-          const list = (rs) => rs.map((r) => `  • ${r.address}`).join("\n");
-          const steps = [
-            wsDir && {
-              key: "cleanupDirectory",
-              title: dT("dlg.dirT"),
-              message: dT("dlg.dir", { dir: wsDir }),
-            },
-            preview.devManaged?.length > 0 && {
-              key: "cleanupDev",
-              title: dT("dlg.reposT"),
-              message: dT("dlg.devRepos", {
-                n: preview.devManaged.length,
-                list: list(preview.devManaged),
-              }),
-            },
-            preview.denManaged?.length > 0 && {
-              key: "cleanupDen",
-              title: dT("dlg.reposT"),
-              message: dT("dlg.denRepos", {
-                n: preview.denManaged.length,
-                list: list(preview.denManaged),
-              }),
-            },
-          ].filter(Boolean);
-          const hasAgents = !!preview.agents?.length;
-
-          // Issue 1054: the last dialog's own button sends the delete and
-          // holds the kit's dots until the answer; the dialog then closes,
-          // and a refusal is said in it. No Working pop-up.
-          const choice = {
-            cleanupDirectory: false,
-            cleanupDev: false,
-            cleanupDen: false,
-          };
-          let agentsChoice = {};
-          let deleted = false;
-          let tried = false;
-          const send = () => {
-            tried = true;
-            // busy-ok: sent from the last dialog's button, which the kit dialog holds
-            return window.denShell
-              .api("DELETE", "/api/workspaces", {
-                name,
-                ...choice,
-                ...agentsChoice,
-              })
-              .then(() => (deleted = true));
-          };
-
-          // Step 1: confirm workspace removal
-          const sure = await askConfirm({
-            title: dT("dlg.delProjT"),
-            message: dT("dlg.delProj", { ws: name }),
-            okLabel: dT("dlg.delete"),
-            danger: true,
-            onAnswer:
-              !hasAgents && !steps.length
-                ? (yes) => (yes ? send() : undefined)
-                : undefined,
+          const { deleteProject } = await import("/project-delete.js");
+          const deleted = await deleteProject(name, {
+            dir: wsData?.resolvedDirs?.[name] ?? null,
+            others: Object.keys(wsData?.workspaces ?? {}),
           });
-          if (!sure) return;
-
-          // D71: its agents: stop them or move them, never left behind.
-          if (hasAgents) {
-            const { askWorkspaceAgents } = await import("/ws-delete-agents.js");
-            const picked = await askWorkspaceAgents({
-              ws: name,
-              agents: preview.agents,
-              others: Object.keys(wsData?.workspaces ?? {}).filter(
-                (w) => w !== name,
-              ),
-              onGo: steps.length
-                ? undefined
-                : (c) => {
-                    agentsChoice = c ?? {};
-                    return send();
-                  },
-            });
-            if (!picked) return;
-            agentsChoice = picked;
-          }
-
-          for (const [i, st] of steps.entries()) {
-            const last = i === steps.length - 1;
-            choice[st.key] = await askConfirm({
-              title: st.title,
-              message: st.message,
-              okLabel: dT("dlg.delete"),
-              cancelLabel: dT("dlg.keep"),
-              danger: true,
-              // Delete or Keep: on the last step, either one sends.
-              onAnswer: last
-                ? (yes) => {
-                    choice[st.key] = yes;
-                    return send();
-                  }
-                : undefined,
-            });
-          }
-          // Esc on the last step is Keep, as before: sent from here.
-          if (!tried)
-            await send().catch((err) => window.denShell.errorToast(err));
           if (deleted) {
             if (activeWs === name) {
               activeWs = null;

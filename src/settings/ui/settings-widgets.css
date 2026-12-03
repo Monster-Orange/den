@@ -1,0 +1,945 @@
+/* Row widgets inside the Settings and Account pop-ups. */
+:where(.dn-pane-body) {
+  /* 0.4.45 mock v6: where the project's name comes from, in words. */
+  .pname-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font: 11.5px var(--mono);
+    color: var(--accent-text);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 2px 9px;
+    white-space: nowrap;
+  }
+  .pname-chip i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  /* Issue 167 (mock v6 A2, A3): Rename asked of Hub, and waiting. */
+  .pname-nm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+  }
+  .pname-held {
+    margin: 8px 0;
+    padding: 10px 12px;
+    border: 1px dashed var(--border-strong, var(--border));
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .pname-held input {
+    width: min(100%, 360px);
+  }
+  .pname-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  /* Issue 167 (mock v6 A0): the Hub project row's read-only pair, its
+         More, and the Unlink question. */
+  .hubp-pair {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 0 0 6px;
+  }
+  .hubp-pair > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .hubp-pair small {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .hubp-pair b {
+    overflow-wrap: anywhere;
+  }
+  /* Issue 651: the list and its buttons (Link or Create; linked, Switch
+         and Unlink) in one row, wrapping only where the row runs out. The
+         new name, when it shows, takes a line of its own. */
+  .hubp-pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin: 0 0 6px;
+  }
+  .hubp-pick select {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .hubp-pick .hubp-new {
+    flex: 1 0 100%;
+  }
+  .hubp-pick .hubp-new[hidden] {
+    display: none;
+  }
+  .hubp-more summary {
+    cursor: pointer;
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+  }
+  /* Issue 167 (mock v6 B): Unclear matches, one group per project;
+         40px touch targets; at 600px and under the rows stack. */
+  .hubla-group {
+    margin: 0 0 12px;
+    padding: 8px 12px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .hubla-group legend {
+    padding: 0 4px;
+  }
+  .hubla-choice {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 40px;
+  }
+  .hubla-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+  }
+  @media (max-width: 600px) {
+    .hubla-list li {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .hubla-group button,
+    .hubla-list button {
+      min-height: 40px;
+    }
+  }
+  /* Issue 646: Connect's review (mock v4, shape B): a row per project,
+         the picker opens in the row; at 700px and under the rows stack. */
+  .hub-rv {
+    margin: 12px 0 0;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: grid;
+    gap: 10px;
+  }
+  .hub-rv-h {
+    margin: 0;
+    font-size: 16px;
+  }
+  .hub-rv-rows {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .hub-rv-row {
+    display: grid;
+    grid-template-columns: minmax(120px, 160px) 1fr auto;
+    gap: 6px 14px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    align-items: center;
+  }
+  .hub-rv-row:first-child {
+    border-top: 0;
+  }
+  .hub-rv-row.chg {
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+  }
+  .hub-rv-pj {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .hub-rv-key {
+    font-weight: 400;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .hub-rv-pp {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .hub-rv-pp:has(.hub-pick) {
+    grid-column: 2 / -1;
+  }
+  .hub-rv-why {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .hub-rv-why.new {
+    color: var(--accent-text);
+  }
+  .hub-rv-why.warn {
+    color: var(--warn);
+  }
+  .hub-rv-row button {
+    min-height: 40px;
+  }
+  .hub-rv-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .hub-rv-prog {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .hub-pick {
+    display: grid;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    grid-column: 1 / -1;
+  }
+  .hub-pick h4 {
+    margin: 0;
+    font-size: 14px;
+  }
+  .hub-pick-list {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    max-height: 260px;
+    overflow-y: auto;
+    display: grid;
+  }
+  .hub-pick-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 10px;
+    text-align: left;
+    border: 0;
+    border-top: 1px solid var(--border);
+    background: none;
+    color: inherit;
+    font: inherit;
+    padding: 8px 10px;
+    min-height: 40px;
+    cursor: pointer;
+  }
+  .hub-pick-row:first-child {
+    border-top: 0;
+  }
+  .hub-pick-row[hidden] {
+    display: none;
+  }
+  .hub-pick-row.sel {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .hub-pick-row small {
+    grid-column: 1 / -1;
+    color: var(--muted);
+  }
+  .hub-pick-tag {
+    font-size: 12px;
+    color: var(--ok);
+  }
+  .hub-pick-q {
+    padding: 6px 10px;
+    min-height: 40px;
+  }
+  .hub-pick-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  @media (max-width: 700px) {
+    .hub-rv-row {
+      grid-template-columns: 1fr auto;
+    }
+    .hub-rv-pj,
+    .hub-rv-pp:has(.hub-pick) {
+      grid-column: 1 / -1;
+    }
+  }
+  /* The Settings page (R21): the prototype's (den-shell.html) page
+         header, sections, rows, segmented buttons, swatches and navigation
+         list, ported as they are; --r is --radius, --r-btn is
+         --radius-button. The category list on the left has no prototype
+         counterpart: it is drawn like the rail's items (.ni). */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  button,
+  input,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+  /* .main */
+  html body.den-has-shell > #den-content {
+    overflow: auto;
+    min-width: 0;
+    padding: 20px 24px 32px 24px;
+    font: 14px/1.45 var(--sans);
+    color: var(--text);
+    display: block;
+  }
+  #den-content :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* .ph: the page header */
+  .ph {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .ph h1 {
+    font: 600 22px/1.2 var(--display);
+    margin: 0;
+    text-wrap: balance;
+  }
+  .ph .sub {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  /* R21a (Ward QA 2026-11-05): the header with its search stays put
+         while the rows scroll under it; so does the category list, below
+         it (--set-top: the header's height, set by the page). */
+  .ph {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: var(--bg);
+    box-shadow:
+      0 -20px 0 0 var(--bg),
+      0 12px 0 0 var(--bg);
+  }
+  .ph .act {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .ph input[type="search"] {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: var(--radius-button);
+    padding: 6px 10px;
+    min-width: 0;
+    width: 220px;
+    color: var(--text);
+  }
+  .set-count {
+    margin: -8px 0 12px;
+    min-height: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .set-count:empty {
+    display: none;
+  }
+  .den-sr,
+  .set-row .d.den-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  kbd {
+    font: 11px var(--mono);
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 0 5px;
+    color: var(--muted);
+    background: var(--surface);
+  }
+  /* Categories | rows */
+  .set-layout {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 760px);
+    gap: 24px;
+    align-items: start;
+  }
+  #set-body section[data-cat],
+  #set-body [data-setting] {
+    /* Issue 268: a row's deep link lands below the sticky header too. */
+    scroll-margin-top: var(--set-top, 0px);
+  }
+  /* Issue 163: where a link arrived, marked for a moment. */
+  #set-body .set-arrived {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: var(--radius-button);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+    transition:
+      background 0.4s,
+      outline-color 0.4s;
+  }
+  .set-ng,
+  .set-ctx-list {
+    display: grid;
+    gap: 2px;
+  }
+  .set-ctx {
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px var(--edge-style, solid) var(--border);
+  }
+  .set-ctx-pick {
+    display: none;
+  }
+  .set-foot {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px var(--edge-style, solid) var(--border);
+  }
+  .set-foot a {
+    display: block;
+    padding: 6px 10px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .set-foot a:hover {
+    color: var(--text);
+  }
+  .set-nav {
+    position: sticky;
+    top: var(--set-top, 0px);
+    display: grid;
+    gap: 2px;
+  }
+  /* drawn like the rail's .ni */
+  .set-ni {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: var(--radius-button);
+    color: var(--muted);
+    text-decoration: none;
+    position: relative;
+  }
+  .set-ni:hover {
+    background: var(--sunken);
+    color: var(--text);
+  }
+  .set-ni[aria-current="true"] {
+    background: color-mix(in srgb, var(--accent) 13%, transparent);
+    color: var(--text);
+    font-weight: 500;
+  }
+  .set-ni-l {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .den-bdg {
+    font: 11px var(--mono);
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--sunken);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .den-tagx {
+    font: 10px var(--mono);
+    color: var(--faint);
+    border: 1px dashed var(--border-strong);
+    border-radius: 4px;
+    padding: 0 4px;
+    font-weight: 400;
+    vertical-align: middle;
+  }
+  /* .set: sections */
+  .set {
+    display: grid;
+    gap: 22px;
+    max-width: 760px;
+    min-width: 0;
+  }
+  .set section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    scroll-margin-top: 8px;
+  }
+  /* A category's heading: h2 under the page's h1 (issue 297). */
+  .set section > h2 {
+    margin: 0 0 4px;
+    font: 600 15px var(--display);
+  }
+  .set section > h2:focus {
+    outline: none;
+  }
+  .set p {
+    margin: 0 0 12px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  /* Issue 252: an agent's row in a project's Agents' mode opens its
+         mode on a click anywhere on it. */
+  .pmode-row {
+    display: block;
+    width: 100%;
+    min-height: 32px;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .pmode-row:hover {
+    background: color-mix(in srgb, var(--border-strong) 50%, transparent);
+  }
+  .pmode-row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  [data-pmode-list] {
+    list-style: none;
+    padding-left: 0;
+  }
+  .rt-scope {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .rt-list {
+    display: grid;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-button);
+  }
+  .rt {
+    display: grid;
+    grid-template-columns:
+      minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 2fr)
+      auto;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .rt + .rt {
+    border-top: 1px solid var(--border);
+  }
+  .rt-v {
+    color: var(--muted);
+  }
+  /* The tag stays in its cell: on a line of its own when the name
+         takes the room, wrapping inside it when the cell is narrow. */
+  .rt-n .set-tag {
+    display: inline-block;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+    border-radius: 8px;
+  }
+  .rt-ok {
+    color: var(--ok);
+  }
+  .rt-bad {
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .rt-w {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .rt-p {
+    font-size: 12px;
+  }
+  .rt-f {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .rt-f[hidden],
+  .rt-err[hidden] {
+    display: none;
+  }
+  /* Issue 456: the other copies found, under the one used. */
+  .rt-o {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 4px;
+    font-size: 12.5px;
+  }
+  .rt-oh,
+  .rt-ov {
+    color: var(--muted);
+  }
+  .rt-oi {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* D28: Settings › Agents › Rotation. */
+  .rot-inst {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .rot-f,
+  .rot-add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .rot-f label {
+    flex: 0 0 150px;
+  }
+  .rot-f input,
+  .rot-f select,
+  .rot-add input,
+  .rot-add select {
+    flex: 1 1 140px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* A select never cuts its own words: it wraps to its own line. */
+  .rot-f select {
+    min-width: min(100%, max-content);
+  }
+  .rot-add {
+    margin-top: 10px;
+  }
+  /* HUB-1.5: Settings › Hub. */
+  /* Issue 646 (mock v2, 1b): the connected company first and big. */
+  .hub-co {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 8px;
+  }
+  .hub-co-name {
+    display: block;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .hub-co .set-note {
+    margin: 2px 0 0;
+  }
+  .hub-st {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 12px;
+    margin: 0;
+  }
+  .hub-st dt {
+    color: var(--muted);
+  }
+  .hub-st dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* HUB-1.7: Connect / Disconnect. */
+  .hub-connect {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    align-items: center;
+  }
+  .hub-connect input {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
+  .hub-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .hub-flash.ok {
+    color: var(--ok, inherit);
+  }
+  .hub-flash.warn {
+    color: var(--warn, inherit);
+  }
+  .hub-tools {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 10px;
+  }
+  /* D30: the add form: each control with its label, wrapping. */
+  .rot-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1 1 200px;
+    flex-wrap: wrap;
+  }
+  .rot-pick[hidden] {
+    display: none;
+  }
+  .rot-pick input[type="number"] {
+    width: 6em;
+    flex: 0 0 auto;
+  }
+  .rot-never {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .rot-gone {
+    color: var(--muted);
+  }
+  /* The shared picker (combobox.js). */
+  .den-combo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1 1 200px;
+    flex-wrap: wrap;
+  }
+  .den-combo-box {
+    position: relative;
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+  .den-combo-box input {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .den-combo-list {
+    position: absolute;
+    z-index: 20;
+    left: 0;
+    right: 0;
+    top: calc(100% + 2px);
+    max-height: 240px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  }
+  .den-combo-list[hidden] {
+    display: none;
+  }
+  .den-combo-list li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 8px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .den-combo-list li[aria-selected="true"] {
+    background: var(--sunken);
+  }
+  .den-combo-list li[aria-disabled="true"] {
+    color: var(--muted);
+    cursor: default;
+  }
+  .den-combo-s {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .rot-ov caption {
+    text-align: left;
+    color: var(--muted);
+    font-size: 12.5px;
+    padding-bottom: 4px;
+  }
+  .rot-ov th,
+  .rot-ov td {
+    padding: 4px 10px 4px 0;
+    text-align: left;
+    /* Break a key at its "_", never mid-word. */
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .rot-ov th {
+    word-break: keep-all;
+  }
+  /* Narrow: each override is a card of label/value lines, so no
+         column is squeezed into breaking words mid-letter. */
+  @media (max-width: 560px) {
+    .rot-ov thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+    .rot-ov,
+    .rot-ov tbody,
+    .rot-ov tr,
+    .rot-ov td {
+      display: block;
+      width: 100%;
+    }
+    .rot-ov caption {
+      display: block;
+    }
+    .rot-ov tr[data-rot-row] {
+      padding: 6px 0;
+      border-top: 1px solid var(--border);
+    }
+    .rot-ov td {
+      display: flex;
+      gap: 8px;
+      padding: 2px 0;
+      overflow-wrap: anywhere;
+    }
+    .rot-ov td[data-l]::before {
+      content: attr(data-l);
+      flex: 0 0 64px;
+      color: var(--muted);
+      font-family: inherit;
+    }
+    .rot-ov td.rot-act {
+      padding-top: 4px;
+    }
+  }
+  .rt-fl {
+    flex-basis: 100%;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .rt-f input {
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+  .rt-err {
+    flex-basis: 100%;
+    color: var(--bad);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 640px) {
+    .rt {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .rt-w {
+      grid-column: 1 / -1;
+    }
+  }
+  /* Buttons are the kit's .den-btn (issue 673). */
+  .set-save {
+    margin-top: 6px;
+  }
+  /* .empty */
+  .empty {
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+    padding: 28px;
+    color: var(--muted);
+    max-width: 640px;
+  }
+  .empty b {
+    color: var(--text);
+  }
+  @media (max-width: 860px) {
+    .set-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .set-nav {
+      position: static;
+      display: flex;
+      overflow-x: auto;
+    }
+    .set-nav {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .set-ctx-list {
+      display: none;
+    }
+    .set-ctx-pick {
+      display: block;
+    }
+    .set-ctx-pick select {
+      width: 100%;
+    }
+    .set-ng {
+      overflow-x: auto;
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 2px;
+    }
+    .set-ng .den-grph {
+      border-top: 0;
+      padding: 0 4px 0 8px;
+    }
+  }
+  @media (max-width: 720px) {
+    html body.den-has-shell > #den-content {
+      padding: 16px;
+    }
+    .ph input[type="search"] {
+      width: 100%;
+    }
+    .ph .act {
+      margin-left: 0;
+      flex: 1 1 100%;
+    }
+  }
+  .set-default {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--faint);
+  }
+  .set-projects + .acct-rows > .set-row:first-child {
+    border-top: 1px solid var(--border);
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+}

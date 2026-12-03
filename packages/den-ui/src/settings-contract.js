@@ -2,6 +2,7 @@ import { saveErrorHtml, settingsShellProblems, SHELL_KINDS } from "./settings-sh
 
 const SHELL = "[data-dn-shell]";
 const ROWS = `${SHELL} .dn-side a.dn-row[data-pane]`;
+const SOON = { timeout: 5000 };
 
 const settle = (page) =>
   page.waitForFunction(
@@ -70,7 +71,7 @@ const fitProblems = (page, width) =>
       const id = pane?.dataset.pane;
       if (shell?.matches("dialog") && !shell.querySelector("[data-dk-start] :is(button, a)")) out.push(`at ${innerWidth}px: the pop-up's footer has no Report`);
       const FIELD = 'input:is([type="text"], [type="number"], [type="email"], [type="url"], [type="search"], [type="password"], :not([type])), select, textarea';
-      const SKIP = ".den-lrow, .dn-k-mp, .dn-k-seg, .dn-k-tg, .dn-k-ask, .dn-search, [hidden]";
+      const SKIP = ".den-lrow, .dn-k-mp, .dn-k-seg, .dn-k-tg, .dn-k-ask, .dn-k-grid, .dn-search, [hidden]";
       const box = (el) => el.getBoundingClientRect();
       const inner = (el) => {
         const cs = getComputedStyle(el);
@@ -81,9 +82,17 @@ const fitProblems = (page, width) =>
       for (const f of fields) {
         const row = f.closest("[data-dn-row]");
         if (!row) continue;
-        const inrow = f.closest(".dn-k-inrow");
-        const act = inrow?.querySelector(":scope > .dn-k-act");
-        const room = inner(row) - (act && !narrow ? box(act).width + parseFloat(getComputedStyle(inrow).columnGap || "0") : 0);
+        const fb = box(f);
+        let beside = 0;
+        for (let el = f; el && el !== row; el = el.parentElement) {
+          const gap = parseFloat(getComputedStyle(el.parentElement).columnGap) || 0;
+          for (const sib of el.parentElement.children) {
+            if (sib === el) continue;
+            const sb = box(sib);
+            if (sb.width > 0 && sb.top < fb.bottom - 1 && sb.bottom > fb.top + 1) beside += sb.width + gap;
+          }
+        }
+        const room = inner(row) - beside;
         if (box(f).width < room - 4) out.push(`pane "${id}" at ${innerWidth}px: field "${nameOf(f)}" is ${Math.round(box(f).width)}px in a ${Math.round(room)}px column`);
       }
       if (!narrow)
@@ -91,6 +100,7 @@ const fitProblems = (page, width) =>
           const mine = fields.filter((f) => f.form === form);
           const btn = form.querySelector(".dn-k-act .den-btn");
           if (mine.length !== 1 || !btn || box(btn).width === 0 || form.querySelector('input[type="radio"], input[type="checkbox"]')) continue;
+          if ([...form.querySelectorAll(".dn-k-act .den-btn")].filter((b) => box(b).width > 0).length > 1) continue;
           if (box(btn).top >= box(mine[0]).bottom - 1) out.push(`pane "${id}" at ${innerWidth}px: the one-field form "${form.closest("[data-entry]")?.dataset.entry ?? ""}" puts "${btn.textContent.trim()}" below its field`);
         }
       return out;
@@ -111,14 +121,16 @@ export async function settingsContract(page, o) {
     await page.setViewportSize({ width, height: narrow ? 844 : 860 });
     await o.open(page);
     await page.waitForSelector(SHELL, { timeout: 10000 });
-    const panes = await page.$$eval(ROWS, (as) => [...new Set(as.map((a) => a.dataset.pane))]);
-    if (!panes.length) problems.add(`at ${width}px: no sections in the side list`);
+    const listed = await page.$$eval(ROWS, (as) => [...new Set(as.map((a) => a.dataset.pane))]);
+    if (!listed.length) problems.add(`at ${width}px: no sections in the side list`);
+    for (const want of o.panes ?? []) if (!listed.includes(want)) problems.add(`at ${width}px: pane "${want}" is not in the side list`);
+    const panes = o.panes ? listed.filter((p) => o.panes.includes(p)) : listed;
     for (const pane of panes) {
       if (narrow) {
         const back = page.locator(`${SHELL} .dn-pane:not([hidden]) .dn-back`);
-        if (await back.isVisible().catch(() => false)) await back.click();
+        if (await back.isVisible().catch(() => false)) await back.click(SOON);
       }
-      await page.locator(`${ROWS}[data-pane="${pane}"]`).first().click();
+      await page.locator(`${ROWS}[data-pane="${pane}"]`).first().click(SOON);
       try {
         await settle(page);
       } catch {
@@ -139,21 +151,21 @@ export async function settingsContract(page, o) {
     if (first) {
       if (narrow) {
         const back = page.locator(`${SHELL} .dn-pane:not([hidden]) .dn-back`);
-        if (await back.isVisible().catch(() => false)) await back.click();
+        if (await back.isVisible().catch(() => false)) await back.click(SOON);
       }
-      const title = (await page.locator(`${ROWS}[data-pane="${first}"]`).first().textContent())?.trim() ?? "";
-      await page.locator(`${SHELL} .dn-q`).fill(title);
+      const title = (await page.locator(`${ROWS}[data-pane="${first}"]`).first().textContent(SOON))?.trim() ?? "";
+      await page.locator(`${SHELL} .dn-q`).fill(title, SOON);
       const hit = await page.waitForFunction(
         ({ sel, p }) => [...document.querySelectorAll(`${sel} .dn-side [data-pane="${p}"]`)].some((a) => a.getClientRects().length && !a.closest("[hidden]")),
         { sel: SHELL, p: first },
         { timeout: 3000 },
       ).catch(() => null);
       if (!hit) problems.add(`at ${width}px: searching "${title}" doesn't show its section`);
-      await page.locator(`${SHELL} .dn-q`).fill("");
+      await page.locator(`${SHELL} .dn-q`).fill("", SOON);
     }
     if (await page.$("dialog[data-dn-shell][open]")) {
       await page.keyboard.press("Escape");
-      if (await page.locator(`${SHELL} .dn-q`).evaluate((q) => q === document.activeElement).catch(() => false)) await page.keyboard.press("Escape");
+      if (await page.evaluate((sel) => !!document.activeElement?.matches?.(`${sel} .dn-q`), SHELL)) await page.keyboard.press("Escape");
       const open = await page.waitForFunction(() => !document.querySelector("dialog[data-dn-shell][open]"), null, { timeout: 3000 }).then(() => false, () => true);
       if (open) problems.add(`at ${width}px: Esc doesn't close Settings`);
     }

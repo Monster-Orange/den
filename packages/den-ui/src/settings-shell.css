@@ -161,7 +161,7 @@
 .dn-k-opts:not(.dn-k-seg) input[type="radio"]:disabled { opacity: 0.5; cursor: not-allowed; }
 .dn-k-opts:not(.dn-k-seg) .dn-k-opt { display: flex; align-items: center; gap: var(--space-2); min-height: 32px; }
 @media (prefers-reduced-motion: reduce) { .dn-k-opts:not(.dn-k-seg) input[type="radio"] { transition: none; } }
-@media (pointer: coarse) { .dn-k-opts:not(.dn-k-seg) .dn-k-opt { min-height: var(--tap); } }
+@media (pointer: coarse), (max-width: 480px) { .dn-k-opts:not(.dn-k-seg) .dn-k-opt { min-height: var(--tap); } }
 .dn-k-list .den-lrow, .dn-k-order .den-lrow { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); }
 .dn-k-list .den-lrow-a, .dn-k-order .den-lrow-a { flex: 1 1 8em; padding: var(--space-2) 0; min-height: var(--tap); justify-content: center; }
 .dn-k-list .den-lrow-t, .dn-k-order .den-lrow-t { font-weight: 500; font-size: var(--fs-s); -webkit-line-clamp: 1; line-clamp: 1; }

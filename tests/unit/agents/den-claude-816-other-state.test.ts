@@ -68,9 +68,10 @@ describe("issue 816: announced test installs' state folders", () => {
 
   it("none announced: the rules are the agent's own only", () => {
     const files = input().filesDir!;
-    expect(deny(input()).filter((r) => !r.includes(files))).toEqual(
-      stateDirDenyRules("/home/someone/.acme"),
-    );
+    expect(deny(input()).filter((r) => !r.includes(files))).toEqual([
+      "Artifact",
+      ...stateDirDenyRules("/home/someone/.acme"),
+    ]);
   });
 });
 

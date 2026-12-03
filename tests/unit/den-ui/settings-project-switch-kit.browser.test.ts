@@ -51,6 +51,22 @@ window.ready = true;
 async function openPage(browser: Browser): Promise<Page> {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: "reduce" });
   const p = await ctx.newPage();
+  await p.addInitScript(() => {
+    const w = window as unknown as { live: number };
+    const on = new Set<unknown>();
+    Object.defineProperty(w, "live", { get: () => on.size });
+    const add = EventTarget.prototype.addEventListener;
+    const drop = EventTarget.prototype.removeEventListener;
+    const counts = (t: EventTarget, type: string, o: unknown) => t === document && type === "submit" && (o === true || (typeof o === "object" && !!o && (o as { capture?: boolean }).capture === true));
+    EventTarget.prototype.addEventListener = function (type: string, fn: EventListenerOrEventListenerObject | null, o?: boolean | AddEventListenerOptions) {
+      if (counts(this, type, o)) on.add(fn);
+      return add.call(this, type, fn, o);
+    };
+    EventTarget.prototype.removeEventListener = function (type: string, fn: EventListenerOrEventListenerObject | null, o?: boolean | EventListenerOptions) {
+      if (counts(this, type, o)) on.delete(fn);
+      return drop.call(this, type, fn, o);
+    };
+  });
   await p.route(`${ORIGIN}/**`, async (r: Route) => {
     const u = new URL(r.request().url());
     const f = u.pathname.slice(1);
@@ -94,6 +110,25 @@ for (const engine of ["chromium", "webkit"])
       });
       expect(got).toEqual({ same: true, closes: 0, gaps: 0, focusInside: true });
       expect(new URL(p.url()).searchParams.get("project")).toBe("pb");
+      await p.context().close();
+    });
+
+    it("closing Settings and opening a fresh one again and again leaves no listener behind", async () => {
+      if (skip()) return;
+      const p = await openPage(browsers[engine]!);
+      const live = () => p.evaluate(() => (window as unknown as { live: number }).live);
+      const before = await live();
+      for (let i = 0; i < 3; i++) {
+        await p.evaluate(async () => {
+          const s = (window as unknown as { shell: { close: () => void; reset: () => void; open: (pane: string) => Promise<unknown> } }).shell;
+          s.close();
+          await new Promise((r) => setTimeout(r, 50));
+          s.reset();
+          await s.open("general");
+        });
+        await p.locator('[data-of="general:pa"]').waitFor({ timeout: 5_000 });
+      }
+      expect(await live()).toBe(before);
       await p.context().close();
     });
   });

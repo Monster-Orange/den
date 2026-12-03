@@ -87,3 +87,41 @@ export function patchCoachCounts(
   else delete user.agents;
   return { ok: true };
 }
+
+export function patchCoachPrefs(
+  user: UserConfig,
+  counts: unknown,
+  c: unknown,
+): { ok: true } | { ok: false; error: string } {
+  if (c !== undefined) {
+    const { enabled, ...rest } = (c ?? {}) as Record<string, unknown>;
+    if (c === null || typeof c !== "object" || Array.isArray(c))
+      return { ok: false, error: "coach is an object: enabled" };
+    if (Object.keys(rest).length)
+      return { ok: false, error: "coach takes only enabled" };
+    if (
+      enabled !== undefined &&
+      enabled !== null &&
+      typeof enabled !== "boolean"
+    )
+      return { ok: false, error: "coach.enabled is true, false or null" };
+  }
+  if (counts !== undefined) {
+    const r = patchCoachCounts(user, counts);
+    if (!r.ok) return r;
+  }
+  const on = (c as { enabled?: unknown } | undefined)?.enabled;
+  if (on === undefined) return { ok: true };
+  const agents = { ...(user.agents ?? {}) } as Record<string, unknown>;
+  const coach = { ...((agents.coach as object | undefined) ?? {}) } as Record<
+    string,
+    unknown
+  >;
+  if (on === null) delete coach.enabled;
+  else coach.enabled = on;
+  if (Object.keys(coach).length) agents.coach = coach;
+  else delete agents.coach;
+  if (Object.keys(agents).length) user.agents = agents as UserConfig["agents"];
+  else delete user.agents;
+  return { ok: true };
+}

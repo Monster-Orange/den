@@ -118,9 +118,9 @@ function fakeSource(
 }
 
 describe("agents.coach settings", () => {
-  it("are off by default, over a 7-day window", () => {
+  it("are on by default, over a 7-day window", () => {
     expect(COACH_DEFAULTS).toEqual({
-      enabled: false,
+      enabled: true,
       window_days: 7,
       keep_runs: 100,
       findings: FINDING_DEFAULTS,

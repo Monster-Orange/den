@@ -307,20 +307,22 @@ function settleHold(work, btn, done, place, opts) {
 }
 
 function shutOf(c, value) {
-  if (c.tagName === "DIALOG") c.close(value);
+  if (c.hasAttribute("popover")) {
+    c.dispatchEvent(new CustomEvent("dk-close"));
+    if (c.matches?.(":popover-open")) c.hidePopover?.();
+  } else if (c.tagName === "DIALOG") c.close(value);
   else if (c.tagName === "DETAILS") {
     c.open = false;
     c.querySelector(":scope > summary")?.focus?.();
-  } else if (c.hasAttribute("popover")) c.hidePopover?.();
-  else c.dispatchEvent(new CustomEvent("dk-close"));
+  } else c.dispatchEvent(new CustomEvent("dk-close"));
 }
 
 export function configureDialog(h) {
   Object.assign(hook, h ?? {});
 }
 
-export function dialogWord(key) {
-  const l = hook.lang();
+export function dialogWord(key, lang) {
+  const l = lang || hook.lang();
   return (
     hook.words?.[l]?.[key] ??
     DIALOG_WORDS[l]?.[key] ??
@@ -457,11 +459,17 @@ const lastIsPrimary = (list) => {
 function panelInner(spec, ids) {
   const close = spec.closeLabel ?? dialogWord("close");
   const shared = spec.form ? true : false;
-  const tag = spec.actions?.length && !shared ? "form" : "div";
-  const acts = shared
-    ? lastIsPrimary(spec.actions).map((a) => (a.kind === "primary" || a.kind === "danger" || a.href != null ? a : { ...a, attrs: { formmethod: "dialog", ...a.attrs } }))
-    : lastIsPrimary(spec.actions);
-  const foot = `<${tag} class="dk-ft"${tag === "form" ? ' method="dialog"' : ""}><span class="dk-ft-s" data-dk-start>${spec.report ?? ""}${spec.start ?? ""}</span>${actionsHtml(acts)}</${tag}>`;
+  const pop = spec.anchored ? true : false;
+  const hide = { popovertarget: ids.id, popovertargetaction: "hide" };
+  const tag = spec.actions?.length && !shared && !pop ? "form" : "div";
+  const plain = (a) => !(a.kind === "primary" || a.kind === "danger" || a.href != null);
+  const acts = lastIsPrimary(spec.actions).map((a) => {
+    if (!plain(a)) return a;
+    if (pop) return { ...a, type: "button", attrs: { ...hide, ...a.attrs } };
+    return shared ? { ...a, attrs: { formmethod: "dialog", ...a.attrs } } : a;
+  });
+  const ownFoot = !spec.actions?.length && !spec.report && !spec.start && /\bdk-ft\b/.test(spec.foot ?? "");
+  const foot = ownFoot ? "" : `<${tag} class="dk-ft"${tag === "form" ? ' method="dialog"' : ""}><span class="dk-ft-s" data-dk-start>${spec.report ?? ""}${spec.start ?? ""}</span>${actionsHtml(acts)}</${tag}>`;
   const bodyHtml = `<div class="dk-body" id="${esc(ids.body)}"${attrsOf(spec.bodyAttrs)}>${spec.body ?? ""}</div>` + (spec.foot ?? "");
   return (
     `<div class="dk-hd"><h2 id="${esc(ids.h)}" tabindex="-1">${esc(spec.title ?? "")}</h2>` +
@@ -469,7 +477,9 @@ function panelInner(spec, ids) {
       ? `<span class="dk-sub" id="${esc(ids.sub)}">${esc(spec.subtitle)}</span>`
       : "") +
     `<span class="dk-acts">${actionsHtml(spec.headActions)}` +
-    `<form class="dk-x-f" method="dialog"><button type="submit" class="den-btn dk-btn dk-x" value="close" data-dk="close" aria-label="${esc(close)}" title="${esc(close)}"${attrsOf(ownAttrs(spec.closeAttrs))}><span class="dk-x-i" aria-hidden="true">✕</span></button></form>` +
+    (pop
+      ? `<button type="button" class="den-btn dk-btn dk-x" value="close" data-dk="close" aria-label="${esc(close)}" title="${esc(close)}"${attrsOf(hide)}${attrsOf(ownAttrs(spec.closeAttrs))}><span class="dk-x-i" aria-hidden="true">✕</span></button>`
+      : `<form class="dk-x-f" method="dialog"><button type="submit" class="den-btn dk-btn dk-x" value="close" data-dk="close" aria-label="${esc(close)}" title="${esc(close)}"${attrsOf(ownAttrs(spec.closeAttrs))}><span class="dk-x-i" aria-hidden="true">✕</span></button></form>`) +
     `</span></div>` +
     (shared
       ? `<form class="dk-frm" id="${esc(spec.form.id ?? `${ids.id}-f`)}" method="${esc(spec.form.method ?? "post")}"${spec.form.action != null ? ` action="${esc(spec.form.action)}"` : ""}>${bodyHtml}${foot}</form>`
@@ -491,7 +501,9 @@ export function dialogHtml(spec, opts, askIds) {
     return confirmInner(s, idsOf(s));
   }
   const s = spec ?? {};
-  const kind = s.kind === "panel" ? "panel" : "confirm";
+  const kind = s.kind === "panel" || s.anchored ? "panel" : "confirm";
+  const pop = s.anchored ? true : false;
+  const size = s.size === "sm" || s.size === "md" ? s.size : pop && s.size !== "lg" ? "sm" : "";
   const ids = idsOf(s);
   const role = s.role ?? (kind === "panel" ? "dialog" : "alertdialog");
   let named = "";
@@ -503,11 +515,12 @@ export function dialogHtml(spec, opts, askIds) {
       ? ` aria-describedby="${esc(ids.m)}"`
       : "";
   return (
-    `<dialog id="${esc(ids.id)}" class="dk-dlg dk-${kind}${kind === "panel" && s.sheet ? " dk-sheet" : ""}${kind === "panel" && (s.size === "sm" || s.size === "md") ? ` dk-${s.size}` : ""}${s.className ? ` ${esc(s.className)}` : ""}"` +
+    `<dialog id="${esc(ids.id)}" class="dk-dlg dk-${kind}${kind === "panel" && s.sheet ? " dk-sheet" : ""}${kind === "panel" && size ? ` dk-${size}` : ""}${pop ? " dk-pop" : ""}${s.className ? ` ${esc(s.className)}` : ""}"` +
     ` data-dk-kind="${esc(s.dataKind ?? kind)}" role="${esc(role)}"${named}${described}` +
     attrsOf(s.attrs) +
+    (pop ? ' popover="auto"' : "") +
     (s.report ? " data-dk-report" : "") +
-    (s.open ? " open" : "") +
+    (s.open && !pop ? " open" : "") +
     `>` +
     (kind === "panel" ? panelInner(s, ids) : confirmInner(s, ids)) +
     `</dialog>`
@@ -604,7 +617,8 @@ export function mountDialog(target, o = {}) {
   let settle = null;
   let gone = false;
   let shown = false;
-  const handle = { dialog: d, show, close, closed: Promise.resolve("") };
+  let dropping = false;
+  const handle = { dialog: d, show, close, destroy, closed: Promise.resolve("") };
 
   const onSubmit = (e) => {
     const btn = e.submitter ?? null;
@@ -654,11 +668,12 @@ export function mountDialog(target, o = {}) {
     return handle;
   }
 
-  d.addEventListener("cancel", (e) => {
+  const onCancel = (e) => {
     e.preventDefault();
     if (!holding.has(d)) close("cancel");
-  });
-  d.addEventListener("keydown", (e) => {
+  };
+  d.addEventListener("cancel", onCancel);
+  const onKey = (e) => {
     if (e.isComposing) return;
     if (e.key === "Escape") {
       e.preventDefault();
@@ -693,7 +708,24 @@ export function mountDialog(target, o = {}) {
         main.click();
       }
     }
-  });
+  };
+  d.addEventListener("keydown", onKey);
+  let torn = false;
+  function teardown() {
+    if (torn) return;
+    torn = true;
+    gone = true;
+    document.removeEventListener("submit", onSubmit, true);
+    d.removeEventListener("cancel", onCancel);
+    d.removeEventListener("keydown", onKey);
+    d.removeEventListener("close", finish);
+    watch?.disconnect();
+  }
+  function destroy() {
+    dropping = true;
+    if (shown && !d.open) finish();
+    if (!shown) teardown();
+  }
   const finish = () => {
     if (!shown || d.open) return;
     shown = false;
@@ -707,11 +739,9 @@ export function mountDialog(target, o = {}) {
     if (!(w && focusBack(w))) focusBack(opener);
     opener = null;
     if (remove) {
-      gone = true;
-      document.removeEventListener("submit", onSubmit, true);
-      watch?.disconnect();
+      teardown();
       d.remove();
-    }
+    } else if (dropping) teardown();
   };
   d.addEventListener("close", finish);
   const watch =
@@ -720,6 +750,142 @@ export function mountDialog(target, o = {}) {
       : null;
   watch?.observe(d, { attributes: true, attributeFilter: ["open"] });
   if (o.show !== false) show();
+  return handle;
+}
+
+const POP_EDGE = 16;
+const POP_GAP = 4;
+const sheetNow = () => globalThis.matchMedia?.("(max-width: 600px)").matches ?? false;
+
+export function mountPop(target, o = {}) {
+  ensureCss();
+  let d = target;
+  if (typeof target === "string") {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = target.trim();
+    d = tpl.content.firstElementChild;
+    if (d.id) document.getElementById(d.id)?.remove();
+  }
+  if (!d.hasAttribute("popover")) d.setAttribute("popover", "auto");
+  if (!d.isConnected) document.body.append(d);
+  addReport(d);
+  const sel = d.id ? `[popovertarget="${CSS.escape(d.id)}"], [aria-controls="${CSS.escape(d.id)}"]` : null;
+  const triggers = () => [...new Set([o.trigger, ...(sel ? document.querySelectorAll(sel) : [])].filter(Boolean))];
+  for (const t of triggers()) t.setAttribute("aria-expanded", "false");
+  let trigger = null;
+  let value = "cancel";
+  let settle = null;
+  const handle = { dialog: d, show, close, place, closed: Promise.resolve("") };
+  const isOpen = () => d.matches(":popover-open");
+
+  function place() {
+    if (!isOpen()) return;
+    if (sheetNow() || !trigger?.isConnected) {
+      d.removeAttribute("data-dk-placed");
+      return;
+    }
+    const r = trigger.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight;
+    if (r.bottom < 0 || r.top > vh) {
+      close("cancel");
+      return;
+    }
+    const below = vh - r.bottom - POP_GAP - POP_EDGE;
+    const above = r.top - POP_GAP - POP_EDGE;
+    const up = above > below;
+    d.style.setProperty("--dk-max", `${Math.max(0, Math.floor(up ? above : below))}px`);
+    d.setAttribute("data-dk-placed", up ? "above" : "below");
+    const w = d.offsetWidth;
+    const h = d.offsetHeight;
+    const left = Math.max(POP_EDGE, Math.min(r.right - w, vw - POP_EDGE - w));
+    const top = up ? r.top - POP_GAP - h : r.bottom + POP_GAP;
+    d.style.setProperty("--dk-left", `${Math.round(left)}px`);
+    d.style.setProperty("--dk-top", `${Math.round(top)}px`);
+  }
+
+  function focusIn() {
+    const body = d.querySelector(".dk-body");
+    const first = d.querySelector("[data-pop-focus]") ?? (body ? shownIn(body)[0] : null) ?? d.querySelector(".dk-hd h2");
+    first?.focus?.();
+  }
+
+  const onScroll = () => place();
+  const onClick = (e) => {
+    const t = e.target instanceof Element && sel ? e.target.closest(sel) : null;
+    if (t) trigger = t;
+  };
+  document.addEventListener("click", onClick, true);
+
+  const act = (btn) => {
+    value = btn.value || "ok";
+    if (typeof o.onAction !== "function") return null;
+    return o.onAction(value, d, btn);
+  };
+  d.addEventListener("click", (e) => {
+    const btn = e.target instanceof Element ? e.target.closest(".dk-primary, .dk-danger") : null;
+    if (!btn || btn.tagName !== "BUTTON" || btn.form || holding.has(d)) return;
+    const r = act(btn);
+    if (r && typeof r.then === "function") void holdOpen(d, r, { button: btn, value });
+    else if (r !== false) close(value);
+  });
+  const onSubmit = (e) => {
+    const btn = e.submitter ?? null;
+    if (!btn || !d.contains(btn)) return;
+    if (holding.has(d)) {
+      e.preventDefault();
+      return;
+    }
+    const r = act(btn);
+    if (r && typeof r.then === "function") {
+      e.preventDefault();
+      void holdOpen(d, r, { button: btn, value });
+    } else if (r !== false) close(value);
+    else e.preventDefault();
+  };
+  document.addEventListener("submit", onSubmit, true);
+
+  d.addEventListener("beforetoggle", (e) => {
+    if (e.newState !== "open") return;
+    value = "cancel";
+    trigger = trigger ?? o.trigger ?? triggers()[0] ?? null;
+    requestAnimationFrame(place);
+  });
+  d.addEventListener("toggle", (e) => {
+    const open = e.newState === "open";
+    if (open === (settle != null)) return;
+    for (const t of triggers()) t.setAttribute("aria-expanded", String(open));
+    if (open) {
+      handle.closed = new Promise((r) => (settle = r));
+      place();
+      window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+      window.addEventListener("resize", onScroll);
+      focusIn();
+      o.onToggle?.(true, d);
+      return;
+    }
+    window.removeEventListener("scroll", onScroll, { capture: true });
+    window.removeEventListener("resize", onScroll);
+    const at = document.activeElement;
+    if (!at || at === document.body || d.contains(at)) trigger?.focus?.();
+    const s = settle;
+    settle = null;
+    trigger = null;
+    o.onToggle?.(false, d);
+    o.onClose?.(value, d);
+    s?.(value);
+  });
+
+  function show(from) {
+    trigger = from ?? o.trigger ?? trigger ?? triggers()[0] ?? null;
+    if (!isOpen()) d.showPopover();
+    return handle;
+  }
+  function close(v = "cancel") {
+    value = v;
+    if (isOpen()) d.hidePopover();
+  }
+  if (o.show) show();
   return handle;
 }
 

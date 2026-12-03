@@ -20,7 +20,7 @@ export declare function configureDialog(h?: {
   /** Where dialog.css is, for a page that doesn't link it. */
   css?: string | null;
 }): void;
-export declare function dialogWord(key: string): string;
+export declare function dialogWord(key: string, lang?: string): string;
 /** One action in a frame: a link (href), else a button. */
 export interface DialogAction {
   label: string;
@@ -68,6 +68,7 @@ export interface DialogSpec {
   start?: string;
   form?: { id?: string; action?: string; method?: string };
   size?: "sm" | "md" | "lg";
+  anchored?: boolean;
   /** panel: the ✕'s accessible name and tooltip (default: the kit's Close, in the page's language). */
   closeLabel?: string;
   /** panel: extra attributes on the ✕ (not aria-label, title, class or style: the kit owns those). */
@@ -105,9 +106,25 @@ export interface MountedDialog {
   dialog: HTMLDialogElement;
   show(opener?: Element | null): MountedDialog;
   close(value?: string): void;
+  destroy(): void;
   /** The value it closes with; renewed on each show(). */
   closed: Promise<string>;
 }
+export interface MountPopOptions {
+  trigger?: HTMLElement | null;
+  onAction?: (value: string, dialog: HTMLDialogElement, button: HTMLButtonElement) => void | false | Promise<unknown>;
+  onToggle?: (open: boolean, dialog: HTMLDialogElement) => void;
+  onClose?: (value: string, dialog: HTMLDialogElement) => void;
+  show?: boolean;
+}
+export interface MountedPop {
+  dialog: HTMLDialogElement;
+  show(trigger?: HTMLElement | null): MountedPop;
+  close(value?: string): void;
+  place(): void;
+  closed: Promise<string>;
+}
+export declare function mountPop(target: string | HTMLDialogElement, opts?: MountPopOptions): MountedPop;
 /** The whole <dialog>, working with no script. Pure. */
 export declare function dialogHtml(spec: DialogSpec): string;
 export declare function dialogFrame(spec: DialogSpec): HTMLDialogElement;

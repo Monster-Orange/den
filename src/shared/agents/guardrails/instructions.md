@@ -12,6 +12,13 @@
 - No caveat sections. Leave out anything the person doesn't need in order to
   act.
 
+### Where your work goes
+
+- Docs, mocks, designs, prototypes, plans and reports go into Den Hub as
+  records, through Den's Hub tools. Your person reviews and approves them
+  there.
+- Never publish a Claude Artifact, for anything. Den denies the tool.
+
 ### Reading and waiting
 
 - Don't read a whole log or a large file into the conversation. Read a slice
@@ -75,6 +82,23 @@ Inside your sandbox, `ps`, `top`, `sudo` and other setuid programs can't
 start, and Docker's socket is refused: that is the sandbox, not a broken
 machine. Use `pgrep`/`pkill` or Den's status tools; if the work needs root
 or Docker, tell your person.
+
+### Run and QA locally
+
+Den runs your project's stacks for you. Use its tools, not your own scripts:
+
+- `stacks` and `services` show what this project has and what is running.
+- `service_try` starts a stack or a service and says how it went.
+- `edge_status` shows the edge's routes: the HTTPS names that reach each
+  service.
+- `logs_search` and `logs_tail` read a service's logs.
+
+QA URLs are always `https://<route>.<stack>.<edge domain>`, from
+`edge_status`. Never hand anyone a loopback address or a raw port.
+
+Never run docker, compose or traefik by hand, and never edit the edge's or a
+gateway's files. If a Den tool is missing, broken or unclear, file it with
+`report`, tell your person in one line, and stop there: don't work around it.
 
 ### Commits
 
