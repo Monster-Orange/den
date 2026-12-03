@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -46,7 +47,7 @@ const tr = (p: Page, key: string, vars: Record<string, string> = {}) =>
       ),
     [key, vars] as const,
   );
-const ROW = '[data-setting="agents.hub"]';
+const ROW = "dialog[open] section[data-pane]:not([hidden])";
 const WEB = { id: "proj_web1", slug: "web", name: "Web" };
 const DOCS = { id: "proj_docs1", slug: "docs", name: "Docs" };
 const OTHER = { id: "proj_o1", slug: "other", name: "Other" };
@@ -139,7 +140,8 @@ async function page(
       body: JSON.stringify(b),
     });
   });
-  await signInPage(p, s!.stateDir, s!.base, "/settings");
+  await signInPage(p, s!.stateDir, s!.base, "/");
+  await openSettingRow(p, s!.base, "agents.hub");
   await p.waitForSelector(`${ROW} [data-hub-review]`);
   return p;
 }
@@ -169,7 +171,9 @@ describe("issue 646: Connect's review in Settings › Hub", () => {
     expect(text).toContain(await tr(p, "hubrv.why.repo"));
     expect(text).toContain(await tr(p, "hubrv.why.name"));
     expect(text).toContain(await tr(p, "hubrv.create", { name: "east" }));
-    expect(await p.$(`${ROW} [data-hub-switch]`)).not.toBeNull();
+    expect(
+      await p.$(`${ROW} button[data-dn-action="agents.hub|switch"]`),
+    ).not.toBeNull();
     await p.click(`${ROW} [data-hub-rv-change="south"]`);
     await p.waitForSelector(`${ROW} [data-hub-pick="south"]`);
     expect(await p.locator(`${ROW} [data-hub-pick-id]`).count()).toBe(3);
