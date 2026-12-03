@@ -14,7 +14,10 @@ import {
   readWorkspacesFile,
   resolveWorkspaceDir,
 } from "../projects/environment-manager/workspaces.js";
-import { agentServiceFolders } from "../projects/environment-manager/local-checkout.js";
+import {
+  agentProjectFolders,
+  agentServiceFolders,
+} from "../projects/environment-manager/local-checkout.js";
 import { getReposRoot } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
@@ -76,22 +79,16 @@ export function webDeps(over: AgentsDeps = {}): AgentsResolved {
     ...(over.workspaceDir
       ? {}
       : {
-          workspaceFolders: (ws: string) => {
+          workspaceFolders: (ws: string, cwd?: string) => {
             const cfg = readWorkspacesFile().workspaces[ws];
             if (!cfg) throw new AgentError(`project "${ws}" does not exist`);
-            return conversationFolders(ws, cfg, getReposRoot(), readCatalog());
+            return agentProjectFolders(ws, cfg, getReposRoot(), cwd);
           },
         }),
     workspaceServices: (ws) => {
       const cfg = readWorkspacesFile().workspaces[ws];
       if (!cfg) return [];
-      const catalog = readCatalog();
-      return agentServiceFolders(
-        listWorkspaceServices(cfg, catalog, ws),
-        cfg,
-        catalog,
-        getReposRoot(),
-      );
+      return agentServiceFolders(ws, cfg, getReposRoot());
     },
     stdout: NO_TTY,
     out: () => undefined,

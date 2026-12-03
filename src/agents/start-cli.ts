@@ -1053,7 +1053,7 @@ export function startFolder(
   }
   if (!fs.statSync(real).isDirectory())
     throw usage(`${where}: folder ${dir} is not a directory`);
-  if (!inScope(real, d.workspaceFolders(ws)))
+  if (!inScope(real, d.workspaceFolders(ws, real)))
     throw refused(
       `${where}: folder ${dir} is not inside project ${ws}`,
       [],

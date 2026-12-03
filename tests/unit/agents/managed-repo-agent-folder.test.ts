@@ -12,10 +12,12 @@ import {
 import { inProject } from "../../../src/agents/import-create-cli.js";
 import {
   DEN_SERVICES_DIR,
-  conversationFolders,
   listWorkspaceServices,
 } from "../../../src/projects/environment-manager/workspaces.js";
-import { agentServiceFolders } from "../../../src/projects/environment-manager/local-checkout.js";
+import {
+  agentProjectFolders,
+  agentServiceFolders,
+} from "../../../src/projects/environment-manager/local-checkout.js";
 import type {
   ServiceCatalog,
   WorkspaceConfig,
@@ -36,30 +38,30 @@ const managedCfg = (): WorkspaceConfig => ({
   services: { [repo]: { mode: "managed", branch } },
 });
 
-function checkout(root: string, remote: string): string {
-  const dir = path.join(root, repo);
+const origin = `https://github.com/acme/${repo}.git`;
+
+function checkout(root: string, remote: string, name = repo): string {
+  const dir = path.join(root, name);
   fs.mkdirSync(dir, { recursive: true });
   execFileSync("git", ["init", "-q", dir]);
   execFileSync("git", ["-C", dir, "remote", "add", "origin", remote]);
   return dir;
 }
 
-async function managedRig(remote = `https://github.com/acme/${repo}.git`) {
-  const reposRoot = fs.realpathSync(
-    fs.mkdtempSync(path.join(os.tmpdir(), "den-repos-")),
-  );
-  made.push(reposRoot);
+function tmp(prefix: string): string {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
+  made.push(dir);
+  return dir;
+}
+
+async function managedRig(remote = origin) {
+  const reposRoot = tmp("den-repos-");
   const local = checkout(reposRoot, remote);
   const cfg = managedCfg();
   const r: Rig = await rig({
-    workspaceFolders: (ws) => conversationFolders(ws, cfg, reposRoot, catalog),
-    workspaceServices: () =>
-      agentServiceFolders(
-        listWorkspaceServices(cfg, catalog, "north"),
-        cfg,
-        catalog,
-        reposRoot,
-      ),
+    workspaceFolders: (ws, cwd) =>
+      agentProjectFolders(ws, cfg, reposRoot, cwd, catalog),
+    workspaceServices: (ws) => agentServiceFolders(ws, cfg, reposRoot, catalog),
   });
   return { r, local };
 }
@@ -102,12 +104,34 @@ describe("a repo switched to managed mode on a branch", () => {
 
   it("the managed checkout given as a folder is still refused", async () => {
     const { r } = await managedRig();
-    const running = path.join(DEN_SERVICES_DIR, repo, branch);
-    fs.mkdirSync(running, { recursive: true });
+    const running = checkout(path.join(DEN_SERVICES_DIR, repo), origin, branch);
     made.push(path.join(DEN_SERVICES_DIR, repo));
     expect(() =>
       startFolder(resolveAgentsDeps(r.deps), "north", running),
     ).toThrow(/is not inside project north/);
+  });
+
+  it("an agent recorded in that repo's checkout outside the repos folder relaunches there", async () => {
+    const { r } = await managedRig();
+    const elsewhere = checkout(tmp("den-elsewhere-"), origin, "work-copy");
+    const d = resolveAgentsDeps(r.deps);
+    const s = await startAgent(d, {
+      workspace: "north",
+      persona: "planner",
+      folder: elsewhere,
+    });
+    writeRecord(r.stateDir, {
+      ...readRecord(r.stateDir, s.rec.id)!,
+      id: "elsewhere",
+      repo,
+      session: { id: "gone" } as never,
+    });
+    const again = await startAgent(d, {
+      workspace: "north",
+      persona: "planner",
+      id: "elsewhere",
+    });
+    expect(again.rec.cwd).toBe(elsewhere);
   });
 
   it("a folder with the repo's name but another remote is not the project's", async () => {
