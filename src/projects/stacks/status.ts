@@ -11,7 +11,14 @@ import {
   getWorkspaceByName,
   listWorkspaceServices,
 } from "../environment-manager/workspaces.js";
-import { readManifestStacks, readStacks } from "./config.js";
+import {
+  manifestStackName,
+  readManifestStacks,
+  readStacks,
+} from "./config.js";
+import { readManifest } from "../manifest/read-manifest.js";
+import { isPrimary } from "./manifest-commands.js";
+import type { ResolvedService } from "../../shared/types/index.js";
 import { STACK_NAMESPACE_RE } from "../../shared/den-config.js";
 import {
   resolveStackNamespace,
@@ -20,6 +27,7 @@ import {
 import { projectName } from "./render.js";
 import {
   projectOwnership,
+  refreshStackRoutes,
   rejoinEdgeNetworks,
   stackHealth,
   stackOwner,
@@ -86,6 +94,17 @@ export function loadStackContext(denWorkspace?: string | null): StackContext {
     denWorkspace: fkWs,
     namespaceSource: source,
   };
+}
+
+export function refreshServiceRoutes(
+  r: ResolvedService,
+  workspace?: string,
+): boolean {
+  const m = readManifest(r.repoPath);
+  if (!m?.compose || !isPrimary(m, r.subsystem)) return false;
+  const ctx = loadStackContext(workspace ?? getFocusedWorkspaceName());
+  const s = ctx.stacks[manifestStackName(m, r.repoName)];
+  return s ? refreshStackRoutes(ctx, s) : false;
 }
 
 export interface ProjectClash {

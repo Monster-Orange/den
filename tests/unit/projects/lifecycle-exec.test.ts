@@ -94,6 +94,38 @@ describe("streamLifecycleExec", () => {
     ]);
   });
 
+  it("issue 2170: up on a healthy service still re-renders its edge routes, and says so when they changed", async () => {
+    const h = harness("ok");
+    const asked: string[] = [];
+    h.deps.refreshRoutes = (r, ws) => {
+      asked.push(`${r.address} ${ws}`);
+      return true;
+    };
+    await h.go("up");
+    expect(asked).toEqual(["shop/web undefined"]);
+    expect(h.runs).toEqual([]);
+    expect(
+      h.events.some(
+        (e) => e.type === "line" && /routes/.test(String(e.text)),
+      ),
+    ).toBe(true);
+  });
+
+  it("issue 2170: a routes refresh that fails is said, and up still ends ok", async () => {
+    const h = harness("ok");
+    h.deps.refreshRoutes = () => {
+      throw new Error("compose config failed");
+    };
+    await h.go("up");
+    expect(
+      h.events.some(
+        (e) =>
+          e.type === "line" && /compose config failed/.test(String(e.text)),
+      ),
+    ).toBe(true);
+    expect(h.events.at(-1)).toMatchObject({ type: "done", exitCode: 0 });
+  });
+
   it("up on a down service runs it, announcing the detach", async () => {
     const h = harness("error", (o) => {
       setImmediate(() => {

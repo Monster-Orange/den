@@ -6,13 +6,14 @@ import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { getReposRoot } from "../../shared/den-config.js";
 import { getStateDir } from "../../shared/paths.js";
 import { product } from "../../shared/product.js";
-import { edgeNames } from "../../edge/render.js";
+import { edgeNames, routeUrl } from "../../edge/render.js";
 import type { EdgeConfig } from "../../edge/types.js";
 import {
   containerName,
   DEN_OWNER_LABEL,
   expandEnv,
   linkNetwork,
+  parseTarget,
   projectName,
   providerServices,
   renderOverride,
@@ -101,6 +102,7 @@ export interface ProjectOwnership {
   foreign: string[];
   ours: number;
   known: boolean;
+  elsewhere?: { name: string; dir: string }[];
 }
 
 export function projectOwnership(
@@ -116,7 +118,7 @@ export function projectOwnership(
       "--filter",
       `label=com.docker.compose.project=${project}`,
       "--format",
-      `{{.Names}}\t{{.Label "${DEN_OWNER_LABEL}"}}\t{{.Label "com.docker.compose.project.config_files"}}`,
+      `{{.Names}}\t{{.Label "${DEN_OWNER_LABEL}"}}\t{{.Label "com.docker.compose.project.config_files"}}\t{{.Label "com.docker.compose.project.working_dir"}}`,
     ]);
   } catch {
     return { project, foreign: [], ours: 0, known: false };
@@ -130,26 +132,41 @@ export function projectOwnership(
     s.files[0] ?? "docker-compose.yml",
   );
   const foreign: string[] = [];
+  const elsewhere: { name: string; dir: string }[] = [];
   let ours = 0;
   for (const line of r.out.split("\n").filter(Boolean)) {
-    const [name = "", label = "", files = ""] = line.split("\t");
+    const [name = "", label = "", files = "", dir = ""] = line.split("\t");
     const list = files.split(",").map((f) => f.trim());
     const isOurs = label
       ? label === mine
       : list.includes(override) && list.includes(base);
     if (isOurs) ours++;
+    else if (label && list.includes(override)) elsewhere.push({ name, dir });
     else foreign.push(name);
   }
-  return { project, foreign, ours, known: true };
+  return { project, foreign, ours, known: true, elsewhere };
 }
+
+const stackCommand = (ctx: StackContext, verb: string, s: StackConfig) =>
+  `${product().cli} stack ${verb} ${s.name}${ctx.denWorkspace ? ` -w ${ctx.denWorkspace}` : ""}`;
 
 export function assertStackOwned(
   ctx: StackContext,
   s: StackConfig,
   verb: "up" | "down" | "restart",
-): void {
+): ProjectOwnership {
   const o = projectOwnership(ctx, s);
-  if (!o.foreign.length) return;
+  const other = o.elsewhere ?? [];
+  if (!o.foreign.length && other.length && verb !== "down") {
+    const dirs = [...new Set(other.map((c) => c.dir || "another checkout"))];
+    throw new Error(
+      `stack ${s.name}: ${other.length} of this stack's containers run from another checkout ` +
+        `(${dirs.join(", ")}). \`stack ${verb}\` won't mix the two. Stop them first with ` +
+        `\`${stackCommand(ctx, "down", s)}\` (volumes are kept), then run ` +
+        `\`${stackCommand(ctx, "up", s)}\`.`,
+    );
+  }
+  if (!o.foreign.length) return o;
   const shown = o.foreign.slice(0, 5).join(", ");
   const more = o.foreign.length > 5 ? ` and ${o.foreign.length - 5} more` : "";
   throw new Error(
@@ -289,20 +306,94 @@ function stackRoutesFile(edge: EdgeConfig, project: string): string {
   return path.join(edge.stateDir, "dynamic", `stack-${project}.yml`);
 }
 
+function edgeNetworks(edge: EdgeConfig): string[] {
+  return run("docker", [
+    "inspect",
+    "-f",
+    "{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}",
+    edgeNames(edge.org).container,
+  ])
+    .out.split(/\s+/)
+    .filter(Boolean);
+}
+
+function detachEdge(
+  ctx: StackContext,
+  s: StackConfig,
+  resolved: ResolvedProject | null,
+): void {
+  const project = projectName(s.name, ctx.workspace);
+  const own = new Set(
+    Object.values(resolved?.networks ?? {})
+      .map((n) => n?.name)
+      .filter((n): n is string => !!n),
+  );
+  const container = edgeNames(ctx.edge.org).container;
+  for (const n of edgeNetworks(ctx.edge))
+    if (n.startsWith(`${project}_`) || own.has(n))
+      run("docker", ["network", "disconnect", n, container]);
+}
+
+function heldNetwork(
+  ctx: StackContext,
+  s: StackConfig,
+  err: Error,
+): Error {
+  const m =
+    /network (\S+) has active endpoints \(name:"([^"]+)"/.exec(err.message);
+  if (!m) return err;
+  return new Error(
+    `stack ${s.name}: container ${m[2]} is still attached to network ${m[1]}, so Compose can't recreate it. ` +
+      `Stop ${m[2]}, or detach it with \`docker network disconnect ${m[1]} ${m[2]}\`, ` +
+      `then run \`${stackCommand(ctx, "up", s)}\`.\n${err.message}`,
+  );
+}
+
+export function refreshStackRoutes(
+  ctx: StackContext,
+  s: StackConfig,
+): boolean {
+  const file = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
+  if (!fs.existsSync(file)) return false;
+  const text = renderStackRoutes(ctx.edge, s, resolve(ctx, s));
+  if (fs.readFileSync(file, "utf-8") === text) return false;
+  writeFileAtomic(file, text);
+  return true;
+}
+
+export async function stackRoutesHealth(
+  ctx: StackContext,
+  s: StackConfig,
+  service: string | undefined,
+  ping: (
+    url: string,
+  ) => Promise<{ ok: boolean | null; status?: number; error?: string }>,
+): Promise<{ ok: boolean; detail: string }> {
+  const urls = Object.entries(s.routes)
+    .filter(([, t]) => !service || parseTarget(t).service === service)
+    .map(([route]) => routeUrl(`${route}.${s.name}`, ctx.edge));
+  if (!urls.length) return { ok: true, detail: "no routes" };
+  const bad: string[] = [];
+  for (const url of urls) {
+    const r = await ping(url);
+    if (r.ok === false)
+      bad.push(`${url}: ${r.error ?? (r.status ? `HTTP ${r.status}` : "no answer")}`);
+  }
+  return bad.length
+    ? {
+        ok: false,
+        detail: `${bad.join("; ")}. Run \`${stackCommand(ctx, "up", s)}\` to re-render its routes.`,
+      }
+    : { ok: true, detail: `${urls.length} route(s) answer` };
+}
+
 export function rejoinEdgeNetworks(
   contexts: StackContext[],
   onLine: (line: string) => void = console.log,
 ): string[] {
   if (!contexts.length) return [];
   const edge = contexts[0].edge;
-  const on = new Set(
-    run("docker", [
-      "inspect",
-      "-f",
-      "{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}",
-      edgeNames(edge.org).container,
-    ]).out.split(/\s+/),
-  );
+  const on = new Set(edgeNetworks(edge));
   const joined: string[] = [];
   const seen = new Set<string>();
   for (const ctx of contexts) {
@@ -320,6 +411,8 @@ export function rejoinEdgeNetworks(
       ]);
       if (up.code !== 0 || !up.out) continue;
       try {
+        if (refreshStackRoutes(ctx, s))
+          onLine(`  re-rendered the routes of ${project}`);
         for (const n of joinEdge(
           edge,
           routedNetworks(s, resolve(ctx, s)),
@@ -370,27 +463,32 @@ export function stackUp(
     }
   }
   assertStackOwned(ctx, s, "up");
+  detachEdge(ctx, s, resolved);
   const dir = stackDir(ctx, s);
   fs.mkdirSync(dir, { recursive: true });
   writeFileAtomic(
     path.join(dir, "override.yml"),
     renderOverride(s, resolved, ctx.workspace, stackOwner(ctx, s)),
   );
-  must(
-    "docker",
-    [
-      ...overrideArgs(ctx, s),
-      "up",
-      "-d",
-      ...(opts.build ? ["--build"] : []),
-      "--remove-orphans",
-    ],
-    {
-      cwd: repoDir(s),
-      env: { ...composeEnv(ctx, s), ...secrets },
-      inherit: true,
-    },
-  );
+  try {
+    must(
+      "docker",
+      [
+        ...overrideArgs(ctx, s),
+        "up",
+        "-d",
+        ...(opts.build ? ["--build"] : []),
+        "--remove-orphans",
+      ],
+      {
+        cwd: repoDir(s),
+        env: { ...composeEnv(ctx, s), ...secrets },
+        inherit: true,
+      },
+    );
+  } catch (e) {
+    throw heldNetwork(ctx, s, e as Error);
+  }
   for (const c of Object.values(ctx.stacks)) {
     if (!c.uses.includes(s.name)) continue;
     const net = linkNetwork(c.name, s.name, ctx.workspace);
@@ -408,23 +506,24 @@ export function stackUp(
 }
 
 export function stackDown(ctx: StackContext, s: StackConfig): void {
-  assertStackOwned(ctx, s, "down");
+  const own = assertStackOwned(ctx, s, "down");
   fs.rmSync(stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace)), {
     force: true,
   });
-  const edge = edgeNames(ctx.edge.org).container;
   const dir = repoDir(s);
   const override = path.join(stackDir(ctx, s), "override.yml");
   const args = fs.existsSync(override)
     ? overrideArgs(ctx, s)
     : baseArgs(ctx, s);
+  let resolved: ResolvedProject | null = null;
   try {
-    for (const n of routedNetworks(s, resolve(ctx, s)))
-      run("docker", ["network", "disconnect", n, edge]);
+    resolved = resolve(ctx, s);
   } catch {
-    /* empty */
+    resolved = null;
   }
-  must("docker", [...args, "down"], {
+  detachEdge(ctx, s, resolved);
+  const orphans = own.elsewhere?.length ? ["--remove-orphans"] : [];
+  must("docker", [...args, "down", ...orphans], {
     cwd: dir,
     env: composeEnv(ctx, s),
     inherit: true,
