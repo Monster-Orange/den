@@ -166,6 +166,8 @@ Held (each waits for the person's Allow):
 - `workspace_create`: create a project.
 - `repo_clone`: clone a repo into the repos folder.
 - `repo_add`: add a repo to a project.
+- `repo_mode`: run a project's repo from a managed clone of a branch, or
+  from the person's checkout; `up: true` restarts it from the new source.
 - `service_try`: start one service and say how it went.
 - `agent_create`: start an agent in a project.
 - `agent_folder`: move an agent to another repo or folder of its project.

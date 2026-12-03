@@ -31,6 +31,16 @@ config and manifest changes a distribution must make to move to it under
 - A stack's edge routes follow the edge's domain (issue 2170). They were written only by `stack up`, so after the domain changed the edge kept serving the old names while the stack still read healthy. Now every edge start, every `stack up`, and an up or `service_try` on a healthy service re-render them. A stack is healthy only when its routed URLs answer. If the edge says it has no route, health says so and names the `stack up` that fixes it.
 - `stack up` and `stack down` no longer refuse the same stack started from the other checkout, for example after switching a repo between dev-managed and managed (issue 2173). `stack down` stops those containers, keeping their volumes. `stack up` and `stack restart` say to run `stack down` first, then `stack up`.
 - `stack up` detaches the edge from the stack's networks before Compose recreates them, and rejoins after (issue 2174). Before, Compose failed with "network … has active endpoints". `stack down` detaches it too, even when the compose file can't be read. If another container still holds a network, the error names it and says how to detach it.
+- `setup` on a service with no setup command succeeds and says there is nothing to run (issue 2172). Before, it failed with "command
+  setup not found", after the clone had worked.
+- `use-managed --branch` clones the branch before it switches, and a clone that fails changes nothing and names the next step (issue
+  2169). With `--up` it then restarts the repo's stacks from the new source. Before, the switch cloned nothing and the next `up` failed.
+
+### Added
+
+- Agents can switch a project's repo between Den's managed clone of a branch and the person's checkout, with the `repo_mode` tool, held
+  for the person's Allow, and restart it from the new source (issue 2168). The Services page's switch to managed asks for the branch
+  (default main); before, it always ran main.
 
 ### Security
 
