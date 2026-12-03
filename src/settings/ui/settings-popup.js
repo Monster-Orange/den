@@ -482,7 +482,25 @@ document.addEventListener("dn:action", async (e) => {
   if (again) await redrawPane();
 });
 
-async function redrawPane() {
+async function refreshRow(id) {
+  const { ctx } = await ready();
+  const r = shell()
+    .settings()
+    .find((x) => [x.id, `${x.id}|`, `${x.id}.`].some((k) => id.startsWith(k)));
+  if (!r || !shellOf(r)) return null;
+  const next = [await kitRowOf(r, ctx)].flat().find((x) => x?.id === id);
+  if (next?.refresh) return next;
+  void redrawPane();
+  return null;
+}
+
+let redrawing = null;
+function redrawPane() {
+  redrawing ??= redrawNow().finally(() => (redrawing = null));
+  return redrawing;
+}
+
+async function redrawNow() {
   const dlg = nav?.dialog?.();
   const pane =
     dlg?.querySelector(".dn-pane:not([hidden])")?.dataset.pane ||
@@ -529,6 +547,7 @@ function settingsNav() {
       const { ctx } = await ready();
       return submitRow(form, submitter, shell().settings(), actOf, ctx);
     },
+    refreshRow,
     onPane: (pane, body) => {
       void wireBody(pane, body);
       void mountRows(body);

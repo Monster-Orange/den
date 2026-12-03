@@ -9,6 +9,7 @@ import {
   hubAddressProblem,
   offerRestart,
 } from "./settings-ui-hub.js";
+import { renderHubProject } from "./settings-ui-projects.js";
 
 function holdHubAddress(el) {
   const form = el.parentElement?.querySelector(
@@ -78,4 +79,19 @@ renderHubLinkAll.mounted = (el) => {
     f.addEventListener("change", sync);
     sync();
   }
+};
+
+renderHubProject.mounted = (el, ctx) => {
+  const form = el.parentElement?.querySelector(
+    `[data-entry="${el.dataset.entry}.create"]`,
+  );
+  const label = form?.querySelector(":scope > p");
+  const name = form?.querySelector('[name="name"]');
+  if (!label || !name) return;
+  const first = name.value;
+  name.addEventListener("input", () => {
+    label.textContent = ctx.shell.t("hubp.createOpt", {
+      name: name.value.replace(/\s+/g, " ").trim() || first,
+    });
+  });
 };

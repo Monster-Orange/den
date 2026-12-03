@@ -493,7 +493,7 @@ export async function hubProjectShell(ctx, row) {
         status: t("hubp.asked", { name: ask.name, project: ws }),
         buttons:
           b.owner === true && url
-            ? [{ label: t("hubp.allowBtn"), href: url }]
+            ? [{ label: t("hubp.allowBtn"), href: url, external: true }]
             : [],
         refresh: { every: HUBP_POLL_MS / 1000 },
       },

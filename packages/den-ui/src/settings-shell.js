@@ -161,7 +161,7 @@ function actionsHtml(list, lang, name) {
       if (a.href)
         return a.disabled
           ? `<a class="${buttonClass(variant, size)}" role="link" aria-disabled="true"${actionAttrs(a)}>${esc(a.label)}</a>`
-          : `<a class="${buttonClass(variant, size)}" href="${esc(a.href)}"${actionAttrs(a)}>${esc(a.label)}</a>`;
+          : `<a class="${buttonClass(variant, size)}" href="${esc(a.href)}"${a.external ? ' target="_blank" rel="noopener noreferrer"' : ""}${actionAttrs(a)}>${esc(a.label)}</a>`;
       if (a.form)
         return formOpen(a.form, ' class="dn-k-actf"') + btn(a.label, { variant, size, attrs: actionAttrs(a) + off }) + `</form>`;
       return btn(a.label, { variant, size, type: "button", attrs: actionAttrs(a) + off });
