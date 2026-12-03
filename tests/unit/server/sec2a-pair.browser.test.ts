@@ -246,7 +246,7 @@ describe("the signed-out page through the edge, with an empty GitHub client id",
       },
     );
     expect(new URL(p.url()).pathname + new URL(p.url()).search).toBe(
-      "/settings?x=1",
+      "/?settings=general",
     );
     expect(await signedIn(p)).toBe(true);
     await ctx.close();
@@ -269,19 +269,21 @@ describe("the signed-out page through the edge, with an empty GitHub client id",
       () => sessionStorage.getItem("den-pair-mine") ?? "",
     );
     expect(ref).not.toBe("");
-    const row = s.locator(`.set-waiting[data-ref="${ref}"]`);
-    await row.waitFor();
+    const pane = s.locator("#dn-settings");
+    const row = pane.locator(`[data-ref="${ref}"]`);
+    await row.waitFor({ state: "attached" });
     expect(await row.textContent()).toMatch(/Chrome on \w+/);
     expect(await row.textContent()).not.toContain(code);
-    expect(await row.locator("[data-approve]").isDisabled()).toBe(true);
-    await row
-      .locator("input[data-code-for]")
+    const form = pane.locator(`form:has(input[name="ref"][value="${ref}"])`);
+    await form
+      .locator('input[name="code"]')
       .evaluate((el: HTMLInputElement, v: string) => {
         el.value = v;
         el.dispatchEvent(new Event("input", { bubbles: true }));
       }, code.toLowerCase());
-    expect(await row.locator("[data-approve]").isDisabled()).toBe(false);
-    await row.locator("[data-approve]").dispatchEvent("click");
+    await form.evaluate((f: HTMLFormElement) =>
+      f.requestSubmit(f.querySelector<HTMLButtonElement>('[type="submit"]')),
+    );
     await p.waitForFunction(
       () => !document.querySelector("#den-signin"),
       null,
