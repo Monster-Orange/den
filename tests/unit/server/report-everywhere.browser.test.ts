@@ -197,7 +197,7 @@ describe("the Report button in every pop-up (FB, den#81)", () => {
 
   it("the palette, the status drawer, the bell and the admin password ask", async () => {
     if (skip()) return;
-    const p = await open("/settings");
+    const p = await open("/agents");
     await hideWhatsNew(p);
     await p.keyboard.press("Control+k");
     await p.waitForSelector(".den-pal");
@@ -303,8 +303,9 @@ describe("the Report button in every pop-up (FB, den#81)", () => {
       await p.evaluate(
         () =>
           document
-            .querySelector("#ag-dlg .btns")
-            ?.firstElementChild?.matches("[data-den-report]") ?? false,
+            .querySelector("#ag-dlg [data-dk-start]")
+            ?.parentElement?.querySelector("button, a")
+            ?.matches("[data-den-report]") ?? false,
       ),
     ).toBe(true);
     await p.context().close();
