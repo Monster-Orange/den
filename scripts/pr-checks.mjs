@@ -96,7 +96,7 @@ function run(cmd, args, env = {}) {
 
 const node = (args, env) => run(process.execPath, args, env);
 
-async function gated(kind, label, args, env = {}, extra = []) {
+async function gated(kind, label, args, env = {}, minutes = 2) {
   const cli = gateCli();
   if (!cli) {
     console.error(
@@ -111,7 +111,8 @@ async function gated(kind, label, args, env = {}, extra = []) {
       "run",
       "--kind",
       kind,
-      ...extra,
+      "--estimate",
+      `${Math.ceil(minutes)}m`,
       "--label",
       `pr-checks ${label}`,
       "--",
@@ -192,7 +193,14 @@ const builtins = {
     for (const docker of ["skip", "only"]) {
       const e = { ...env, DEN_TEST_DOCKER: docker };
       if (cpu.length)
-        ok = (await gated("cpu", `cpu ${docker}`, [...jest, ...cpu], e)) && ok;
+        ok =
+          (await gated(
+            "cpu",
+            `cpu ${docker}`,
+            [...jest, ...cpu],
+            e,
+            1 + cpu.length / 20,
+          )) && ok;
       if (browser.length)
         ok =
           (await gated(
@@ -200,6 +208,7 @@ const builtins = {
             `browser ${docker}`,
             [...jest, ...browser],
             e,
+            1 + browser.length / 2,
           )) && ok;
     }
     return ok;
