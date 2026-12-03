@@ -3292,6 +3292,11 @@
       "why": "tests that run scripts/ci-pw-install.sh"
     },
     {
+      "when": ["scripts/dev-tag.sh"],
+      "run": ["tests/unit/scripts/dev-tag.test.ts"],
+      "why": "tests that run scripts/dev-tag.sh"
+    },
+    {
       "when": ["scripts/dist-smoke.sh"],
       "run": [
         "tests/unit/test-infra/dist-smoke-env-1689.test.ts",

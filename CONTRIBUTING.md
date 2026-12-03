@@ -582,6 +582,17 @@ trusted publishing (no token anywhere):
   such tag of the version is in the release commit's history
   (`scripts/release-ancestry.sh`): a candidate of the same version that
   passed its gate but isn't in the promoted commit stops the release.
+- Cut a dev tag with `scripts/dev-tag.sh <X.Y.Z> <N> <commit>
+  <message-file>`, never by hand (issue 2194). The bed runs the
+  candidate's signed commit on `rel/<X.Y.Z>` first. The script cuts the
+  signed tag only when the bed's verdict for that commit is PASS, names
+  the commit's tree, and has no FAIL beside it; the commit's `release/bed`
+  status on GitHub is success; the commit is signed by a key in
+  `.github/release-signers`; and its `package.json` says
+  `<X.Y.Z>-dev.<N>`. `--check` runs the checks and cuts nothing. It
+  never pushes. The dry run below checks the same status first
+  (`scripts/bed-status.sh`), so a tag cut by hand on an unproven commit
+  goes red.
 - Every pushed dev tag starts the release's dry run
   (`.github/workflows/release-dry-run.yml`, issue 615). It applies the
   release commit's edits to the runner's copy only

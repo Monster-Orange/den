@@ -132,7 +132,9 @@ describe("release-dry-run.yml: the release on every dev tag, publishing nothing"
         name,
         name === "box-watch"
           ? { actions: "write", contents: "read" }
-          : undefined,
+          : name === "plan"
+            ? { contents: "read", statuses: "read" }
+            : undefined,
       ]);
     expect(raw).not.toMatch(/id-token/);
     expect(
@@ -173,6 +175,23 @@ describe("release-dry-run.yml: the release on every dev tag, publishing nothing"
     expect(w.jobs.gates.secrets).toEqual({
       DEN_ORG_NAMES: "${{ secrets.DEN_ORG_NAMES }}",
     });
+  });
+
+  it("issue 2194: the plan stops first unless the bed's release/bed on the tagged commit is success", () => {
+    const steps = w.jobs.plan.steps ?? [];
+    const at = steps.findIndex((s) =>
+      /^sh scripts\/bed-status\.sh "\$GITHUB_SHA"$/.test((s.run ?? "").trim()),
+    );
+    const plan = steps.findIndex((s) =>
+      /release-dry-run\.mjs plan/.test(s.run ?? ""),
+    );
+    expect(at).toBeGreaterThan(-1);
+    expect(at).toBeLessThan(plan);
+    expect(
+      steps.slice(0, at).filter((s) => s.run).map((s) => s.name),
+    ).toEqual(["The box's labels are set when its switch is on"]);
+    expect(steps[at].env).toEqual({ GH_TOKEN: "${{ github.token }}" });
+    expect(steps[at].if).toBeUndefined();
   });
 
   it("the plan decides the versions at the tag; the gates run them", () => {

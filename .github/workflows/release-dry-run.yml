@@ -5,7 +5,7 @@
 #   -dev.N, and the kit's own (packages/den-ui). A kit changed since the version npm has, with that version unchanged,
 #   fails here: the candidate bumps the kit, never the release commit.
 # - gates: release.yml's own checks, tests and pack (release-gates.yml), each on a copy with those versions applied.
-# Nothing is tagged, committed, pushed or published, and no token is here: it reads the repository only.
+# Nothing is tagged, committed, pushed or published, and no write token is here: it reads the repository and statuses only.
 #
 # Where it runs (issue 1492): the serial jobs (plan, then gates' checks and pack) may use the install's self-hosted
 # runners, so a candidate's dry run doesn't wait behind pull-request CI in the hosted queue. Only when the
@@ -37,6 +37,9 @@ jobs:
   plan:
     runs-on: ${{ (vars.DEN_RELEASE_SELF_HOSTED == 'on' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-dev.') && vars.DEN_RELEASE_RUNNER_LABELS) && fromJSON(vars.DEN_RELEASE_RUNNER_LABELS) || 'ubuntu-latest' }}
     timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: read
     outputs:
       den: ${{ steps.plan.outputs.den }}
       kit: ${{ steps.plan.outputs.kit }}
@@ -54,6 +57,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22.14.0
+      - name: The bed passed this commit (release/bed is success, issue 2194)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh scripts/bed-status.sh "$GITHUB_SHA"
       - name: The versions the release will carry
         id: plan
         run: node scripts/release-dry-run.mjs plan "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
