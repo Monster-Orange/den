@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@jest/globals";
+import { afterAll, describe, expect, it } from "@jest/globals";
 import { execFileSync, spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -8,6 +8,16 @@ const ROOT = path.join(__dirname, "../../..");
 const AFFECTED = path.join(ROOT, "scripts", "affected-tests.mjs");
 const PLAN = path.join(ROOT, "scripts", "shard-plan.cjs");
 const MAP_FILE = path.join(ROOT, "tests", "affected-map.json");
+
+const made: string[] = [];
+function tmp(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-2193-"));
+  made.push(dir);
+  return dir;
+}
+afterAll(() => {
+  for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
+});
 
 function call<T>(fn: string, ...args: unknown[]): T {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-2193-"));
@@ -80,10 +90,7 @@ describe("issue 2193: a pull request's related tests stop two imports from the c
 
 describe("issue 2193: never an empty list", () => {
   function select(map: string) {
-    const out = path.join(
-      fs.mkdtempSync(path.join(os.tmpdir(), "den-2193-")),
-      "affected.txt",
-    );
+    const out = path.join(tmp(), "affected.txt");
     const r = spawnSync(
       process.execPath,
       [AFFECTED, "HEAD", "HEAD", "--out", out, "--map", map],
@@ -103,7 +110,7 @@ describe("issue 2193: never an empty list", () => {
   });
 
   it("an empty list fails the selection, and writes no list", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-2193-"));
+    const dir = tmp();
     const map = path.join(dir, "map.json");
     fs.writeFileSync(
       map,
@@ -125,7 +132,7 @@ describe("issue 2193: an affected set is planned in short shards", () => {
     times: Record<string, number>,
     extra: string[],
   ) {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-2193-"));
+    const dir = tmp();
     fs.writeFileSync(path.join(dir, "files.txt"), files.join("\n") + "\n");
     fs.writeFileSync(
       path.join(dir, "times.json"),
