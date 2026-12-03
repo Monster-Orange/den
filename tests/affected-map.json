@@ -3383,6 +3383,11 @@
       "why": "tests that run scripts/org-names.js"
     },
     {
+      "when": ["scripts/preview-report.mjs"],
+      "run": ["tests/unit/test-infra/preview-report-2192.test.ts"],
+      "why": "tests that run scripts/preview-report.mjs"
+    },
+    {
       "when": ["scripts/pw-server.mjs"],
       "run": ["tests/unit/scripts/pw-server-635.test.ts"],
       "why": "tests that run scripts/pw-server.mjs"
