@@ -24,7 +24,11 @@ function catOf(pane, level) {
 
 let wsPayload = null;
 const ready = once(async () => {
-  const made = await loadSettings(["/api/scope", "/api/workspaces"]);
+  const made = await loadSettings(
+    shell().configInvalid?.() === true
+      ? ["/api/scope"]
+      : ["/api/scope", "/api/workspaces"],
+  );
   const [scope, ws] = made.rest;
   made.ctx.scope = scope;
   wsPayload = ws;

@@ -831,7 +831,7 @@ function wireShell(o) {
   }
   const onChangeEv = (e) => {
     const t = e.target;
-    if (!o.onChange || !t.closest?.(sel) || t.form || !t.matches("input, select, textarea")) return;
+    if (!o.onChange || !t.closest?.(sel) || t.form || !t.matches("input, select, textarea") || t.matches(".dn-k-seg-sel")) return;
     if (t.matches("[data-dn-rsw]")) {
       const lrow = t.closest(".den-lrow");
       if (!lrow.querySelector(":scope > .dn-k-state")) lrow.insertAdjacentHTML("beforeend", `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(t.closest("[data-dn-row]")?.querySelector(".dn-k-state")?.dataset.lang ?? (document.documentElement.lang || "en"))}"></span>`);
