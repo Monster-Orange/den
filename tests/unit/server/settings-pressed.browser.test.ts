@@ -76,7 +76,7 @@ describe("Settings: the pressed button follows the save (0.4.13)", () => {
       await s!.settings({ [key]: null });
       const p = await page("/");
       const box = await openSettingRow(p, s!.base, row);
-      await box.locator('input[type="radio"]').first().waitFor();
+      await box.locator(`input[type="radio"][value="${before}"]`).waitFor();
       expect(await pressed(p, row)).toEqual([before]);
       let navigated = false;
       p.on("framenavigated", (f) => {
