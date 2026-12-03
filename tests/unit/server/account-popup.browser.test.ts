@@ -93,11 +93,20 @@ afterAll(async () => {
 const skip = () => !browsers.chromium || !browsers.webkit;
 const base = () => `http://localhost:${port}`;
 
-async function open(b: (typeof BROWSERS)[number], width: number, at = "/") {
+async function open(
+  b: (typeof BROWSERS)[number],
+  width: number,
+  at = "/",
+  noneWaiting = false,
+) {
   const ctx = await browsers[b]!.newContext({
     viewport: { width, height: width > 600 ? 900 : 760 },
   });
   await signIn(ctx, stateDir, base());
+  if (noneWaiting)
+    await ctx.route("**/api/web/waiting", (r) =>
+      r.fulfill({ json: { waiting: [] } }),
+    );
   const p = await ctx.newPage();
   await p.goto(base() + at);
   await p.waitForSelector("#den-ident");
@@ -193,24 +202,22 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
 
   it("Esc closes it, clears ?account, and puts focus back on the entry", async () => {
     if (skip()) return;
-    const { ctx, p } = await open(b, 1280);
+    const { ctx, p } = await open(b, 1280, "/", true);
     await p.click("#den-ident");
     await p.waitForSelector("dialog#dn-account[open]");
     await p.waitForFunction(() => {
       const d = document.querySelector("dialog#dn-account");
       return !!d?.querySelector('section[data-pane]:not([hidden])') && !d.querySelector("[aria-busy], [data-dn-load], [data-dn-lazy]") && d.contains(document.activeElement);
     });
-    if (await p.isVisible("#den-pair-dlg[open] #den-pair-later")) {
-      await p.click("#den-pair-later");
-      await p.waitForFunction(() => !document.querySelector("#den-pair-dlg[open]"));
-      await p.waitForFunction(() => !!document.activeElement?.closest("dialog#dn-account"));
-    }
-    await p.keyboard.press("Escape");
-    await p.waitForFunction(
-      () =>
-        !(document.querySelector("dialog#dn-account") as HTMLDialogElement)
-          ?.open,
+    await p.evaluate(() =>
+      document.querySelector("dialog#dn-account")?.addEventListener(
+        "close",
+        () => document.documentElement.setAttribute("data-t-closed", ""),
+        { once: true },
+      ),
     );
+    await p.keyboard.press("Escape");
+    await p.waitForSelector("html[data-t-closed]", { state: "attached" });
     expect(param(p)).toBeNull();
     expect(await p.evaluate(() => document.activeElement?.id)).toBe(
       "den-ident",
@@ -250,24 +257,22 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
 describe.each(BROWSERS)("the Settings pop-up, in %s", (b) => {
   it("Esc closes it and puts focus back on the rail's Settings link", async () => {
     if (skip()) return;
-    const { ctx, p } = await open(b, 1280);
+    const { ctx, p } = await open(b, 1280, "/", true);
     await p.click('[data-nav="settings"]');
     await p.waitForSelector("dialog#dn-settings[open]");
     await p.waitForFunction(() => {
       const d = document.querySelector("dialog#dn-settings");
       return !!d?.querySelector("section[data-pane]:not([hidden])") && !d.querySelector("[aria-busy], [data-dn-load], [data-dn-lazy]") && d.contains(document.activeElement);
     });
-    if (await p.isVisible("#den-pair-dlg[open] #den-pair-later")) {
-      await p.click("#den-pair-later");
-      await p.waitForFunction(() => !document.querySelector("#den-pair-dlg[open]"));
-      await p.waitForFunction(() => !!document.activeElement?.closest("dialog#dn-settings"));
-    }
-    await p.keyboard.press("Escape");
-    await p.waitForFunction(
-      () =>
-        !(document.querySelector("dialog#dn-settings") as HTMLDialogElement)
-          ?.open,
+    await p.evaluate(() =>
+      document.querySelector("dialog#dn-settings")?.addEventListener(
+        "close",
+        () => document.documentElement.setAttribute("data-t-closed", ""),
+        { once: true },
+      ),
     );
+    await p.keyboard.press("Escape");
+    await p.waitForSelector("html[data-t-closed]", { state: "attached" });
     expect(
       await p.evaluate(() =>
         document.activeElement?.getAttribute("data-nav"),
