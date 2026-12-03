@@ -327,7 +327,7 @@ async function paneOf(c, level, ctx, counts, conv) {
     id: paneIdOf(c.id, level),
     title: c.label,
     desc: c.description ? esc(c.description) : undefined,
-    terms: rows.map((r) => r.label).join(" "),
+    terms: rows.flatMap((r) => [r.label, ...(r.keywords ?? [])]).join(" "),
   };
   const kit = await Promise.all(
     rows.map(async (r) =>

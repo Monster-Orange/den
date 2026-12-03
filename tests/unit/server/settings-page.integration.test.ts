@@ -369,3 +369,19 @@ describe("the rail marks the open pop-up", () => {
     await p.context().close();
   }, 60_000);
 });
+
+describe("Settings' search reads each setting's keywords", () => {
+  it('"revoke", a keyword of Server\'s CI runner tokens and in no label, finds Server', async () => {
+    if (!browser) return;
+    const { p } = await open("/?settings=general");
+    const row = p.locator('dialog[open] a[data-pane="server"]').first();
+    expect(await row.isVisible()).toBe(true);
+    await p.locator("dialog[open]").getByRole("searchbox").fill("revoke");
+    await p.waitForTimeout(300);
+    expect(await row.isVisible()).toBe(true);
+    await p.locator("dialog[open]").getByRole("searchbox").fill("zzzz-nothing");
+    await p.waitForTimeout(300);
+    expect(await row.isVisible()).toBe(false);
+    await p.context().close();
+  }, 60_000);
+});
