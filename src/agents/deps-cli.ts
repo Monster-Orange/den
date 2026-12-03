@@ -344,19 +344,25 @@ export async function loadAgentWorkspaces(d: AgentsDeps): Promise<void> {
     return ws.resolveWorkspaceDir(name, cfg, getReposRoot());
   };
   namesFn = () => Object.keys(ws.readWorkspacesFile().workspaces ?? {});
+  const { readCatalog } =
+    await import("../projects/environment-manager/catalog.js");
   foldersFn = (name) => {
     const cfg = ws.readWorkspacesFile().workspaces[name];
     if (!cfg) throw usage(`project "${name}" does not exist`, 404);
-    return ws.conversationFolders(name, cfg, getReposRoot());
+    return ws.conversationFolders(name, cfg, getReposRoot(), readCatalog());
   };
-  const { readCatalog } =
-    await import("../projects/environment-manager/catalog.js");
+  const { agentServiceFolders } =
+    await import("../projects/environment-manager/local-checkout.js");
   servicesFn = (name) => {
     const cfg = ws.readWorkspacesFile().workspaces[name];
     if (!cfg) return [];
-    return ws
-      .listWorkspaceServices(cfg, readCatalog(), name)
-      .map((r) => ({ address: r.address, path: r.repoPath }));
+    const catalog = readCatalog();
+    return agentServiceFolders(
+      ws.listWorkspaceServices(cfg, catalog, name),
+      cfg,
+      catalog,
+      getReposRoot(),
+    );
   };
   const { projectRepos } = await import("../projects/project-repos.js");
   reposFn = projectRepos;

@@ -26,6 +26,7 @@ import { noteLinksSeen } from "../../hub-link/hub-links-seen.js";
 
 import { product } from "../../shared/product.js";
 import { ownWorkspacesRoot } from "./workspaces-root.js";
+import { managedLocalCheckouts } from "./local-checkout.js";
 const ROOT = getDistRoot();
 const WORKSPACES_PATH = path.join(ROOT, "config", "local", "workspaces.yml");
 export const DEN_WORKSPACES_DIR = ownWorkspacesRoot(
@@ -359,9 +360,13 @@ export function conversationFolders(
   name: string,
   cfg: WorkspaceConfig,
   reposRoot: string,
+  catalog: ServiceCatalog = {},
 ): { under: string[]; exact: string[] } {
   const dir = resolveWorkspaceDir(name, cfg, reposRoot);
-  const repos = repoFolders(cfg);
+  const repos = [
+    ...repoFolders(cfg),
+    ...managedLocalCheckouts(cfg, catalog, reposRoot),
+  ];
   if (path.resolve(dir) === path.resolve(reposRoot))
     return { under: repos, exact: [dir] };
   return { under: [dir, ...repos], exact: [] };
