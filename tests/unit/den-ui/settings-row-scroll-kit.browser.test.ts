@@ -89,13 +89,15 @@ for (const engine of ["chromium", "webkit"])
         const row = p.locator('[data-entry="last"]');
         await row.waitFor({ state: "visible", timeout: 10_000 });
         await p.waitForFunction(() => document.querySelector('[data-entry="last"]')?.classList.contains("dn-flash") || document.querySelector('[data-entry="last"] input') === document.activeElement, null, { timeout: 5_000 });
-        await p.waitForTimeout(300);
+        await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         expect(await moved(p)).toEqual([]);
         expect(await p.evaluate(() => (window as unknown as { scrolled: string[] }).scrolled)).toEqual([]);
         expect(await p.evaluate(() => (window as unknown as { intoView: number }).intoView)).toBe(0);
         const inView = await p.evaluate(() => {
           const r = document.querySelector('[data-entry="last"]')!.getBoundingClientRect();
-          const s = document.querySelector(".dn-panes")!.getBoundingClientRect();
+          let box = document.querySelector('[data-entry="last"]')!.parentElement;
+          while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+          const s = box!.getBoundingClientRect();
           return r.top >= s.top - 1 && r.bottom <= s.bottom + 1;
         });
         expect(inView).toBe(true);
