@@ -244,7 +244,7 @@ describe("the old settings entry points go to the Settings page (R21)", () => {
   it("Workspaces' ⋯ menu links to the workspace's settings; the list's ⚙ footer is gone (R24b/c)", () => {
     expect(local).not.toContain("sidebar-settings-btn");
     expect(local).toMatch(
-      /<a role="menuitem" href="\/settings\?project=\$\{enc\}#workspace">\$\{escHtml\(pT\("pj\.setup", "Project setup"\)\)\}<\/a>/,
+      /<a role="menuitem" href="\/settings\?settings=general&amp;project=\$\{enc\}">\$\{escHtml\(pT\("pj\.setup", "Project settings"\)\)\}<\/a>/,
     );
     expect(local).toContain("const enc = encodeURIComponent(wsName);");
     expect(local.match(/location\.href = "\/settings#editor"/g)).toHaveLength(
@@ -265,7 +265,7 @@ describe("the old settings entry points go to the Settings page (R21)", () => {
       expect([gone, local.includes(gone)]).toEqual([gone, false]);
   });
   it("the rail's Settings item and the user menu's All settings", () => {
-    expect(SHELL).toMatch(/href: "\/settings",/);
+    expect(SHELL).toMatch(/href: "\?settings=general",/);
     expect(SHELL).toMatch(/settings: \{\s*href: SETTINGS\.href,/);
     expect(KIT).toMatch(/settingsHtml\(settings, lang\)/);
     expect(read("appearance.js")).toContain(
