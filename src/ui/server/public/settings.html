@@ -14,7 +14,15 @@
           location.replace("/?" + u.toString() + (keep ? location.hash : ""));
         };
         var ask = q.get("q") || "";
-        if (!raw && !ask) return go("", false);
+        if (!ask) {
+          var at = "";
+          try {
+            at = decodeURIComponent(raw);
+          } catch (e) {
+            at = "";
+          }
+          return go(at, false);
+        }
         Promise.all([
           import("/settings/ui/settings-registry.js"),
           import("/settings/ui/account-rows.js"),

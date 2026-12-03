@@ -325,7 +325,13 @@ function failedRow(r) {
   };
 }
 
+const drawn = new Map();
 async function kitRowOf(r, ctx) {
+  if (drawn.has(r.id)) {
+    const kept = drawn.get(r.id);
+    drawn.delete(r.id);
+    return kept;
+  }
   const row = await Promise.resolve(shellOf(r)(ctx, r)).catch((e) => {
     console.warn(`settings: ${r.id} failed to draw`, e);
     return null;
@@ -511,8 +517,10 @@ async function refreshRow(id) {
     .settings()
     .find((x) => [x.id, `${x.id}|`, `${x.id}.`].some((k) => id.startsWith(k)));
   if (!r || !shellOf(r)) return null;
-  const next = [await kitRowOf(r, ctx)].flat().find((x) => x?.id === id);
+  const rows = await kitRowOf(r, ctx);
+  const next = [rows].flat().find((x) => x?.id === id);
   if (next?.refresh) return next;
+  drawn.set(r.id, rows);
   void redrawPane();
   return null;
 }
