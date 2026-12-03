@@ -275,3 +275,15 @@ describe("up and a record with no process group", () => {
     expect(lines.join("\n")).not.toContain("already running");
   });
 });
+
+describe("issue 2172: setup on a service with no setup command", () => {
+  it.each(["repo", "repo/web"])(
+    "%s: succeeds and says there is nothing to run",
+    async (address) => {
+      const r = await run(address, "setup", true);
+      expect(r.exitCode).toBe(0);
+      expect(r.lines.join("\n")).toMatch(/no setup command, nothing to run/);
+      expect(r.lines.join("\n")).not.toMatch(/not found/);
+    },
+  );
+});

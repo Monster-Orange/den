@@ -4660,6 +4660,16 @@
         window.switchMode = async function (repo, mode, btn) {
           const wsName =
             document.getElementById("content")?.dataset.ws || activeWs;
+          let branch;
+          if (mode === "managed") {
+            const dT = (k, v) => window.denShell?.t?.(k, v) ?? k;
+            branch = await askText({
+              title: dT("dlg.branchT", { repo }),
+              message: dT("dlg.branch", { repo }),
+              value: "main",
+            });
+            if (!branch?.trim()) return;
+          }
           const release = window.denShell?.holdDots
             ? window.denShell.holdDots(btn)
             : () => {};
@@ -4668,6 +4678,7 @@
               workspace: wsName,
               repo,
               mode,
+              ...(branch ? { branch: branch.trim() } : {}),
             });
           } catch (err) {
             if (!err.denApi) throw err;

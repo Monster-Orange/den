@@ -141,6 +141,10 @@ export const HELD_WRITE_RISK: Readonly<
     why: "gives the project's agents a repo they couldn't reach: wider access",
   },
   repo_clone: { risk: "routine", why: "clones a repo into a new folder" },
+  repo_mode: {
+    risk: "routine",
+    why: "runs a project's repo from a managed clone of a branch, or from the person's checkout",
+  },
   den_env_hold_on: {
     risk: "critical",
     why: "changes what every agent started before the hold gets at its next start: a person's own Allow (CRITICAL_HELD_ACTIONS)",

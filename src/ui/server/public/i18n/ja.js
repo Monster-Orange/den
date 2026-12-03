@@ -693,6 +693,8 @@
     "dlg.renameT": "プロジェクト名を変更",
     "dlg.rename": "プロジェクト「{ws}」の新しい名前:",
     "dlg.renameGo": "名前を変更",
+    "dlg.branchT": "ブランチから {repo} を実行",
+    "dlg.branch": "Den がクローンして実行するブランチは？",
     "dlg.openT": "手動で実行してください",
     "dlg.editorFail":
       "Terminal.app を自動で開けませんでした。\n\nターミナルで次を実行してください:\n\n  {cmd}\n\n{msg}",
@@ -2025,10 +2027,6 @@
     "ag.rot.due": "引き継ぎが必要です（{why}）",
     "ag.rot.compactions": "圧縮 {n} 回",
     "ag.rot.merged": "PR がマージされました",
-    "ag.rot.noHandoff":
-      "交代しました（{why}）が、handoff.md がありません。再開して書かせるか、新しく始めてください。",
-    "ag.rot.badHandoff":
-      "交代しました（{why}）が、handoff.md が不完全です。再開して直すか、新しく始めてください。",
     "ag.relaunch": "今すぐ再起動",
     "ag.relaunchName": "{id} を今すぐ再起動",
     "ag.relaunched": "{id} を引き継ぎから再起動しました",
@@ -2334,6 +2332,7 @@
     "ap.det.den_sandbox_on.off":
       "user.yml で off にしたエージェントは off のままです。",
     "ap.do.repo_clone": "{source} を {path} にクローン",
+    "ap.do.repo_mode": "プロジェクト {project} で {repo} を実行: {from} → {to}",
     "ap.do.project_agent_cap":
       "プロジェクト {project} のエージェント上限を設定: {from} → {to}",
     "ap.det.project_agent_cap.now": "現在: {v}",
@@ -2449,6 +2448,10 @@
     "ap.det.service_try.command": "コマンド: {command}",
     "ap.det.service_try.reports":
       "Den は終了コードと出力の最後の数行を伝えます。",
+    "ap.det.repo_mode.clone":
+      "{repo} の {branch} をクローン、または pull します。",
+    "ap.det.repo_mode.path": "{repo} を {path} に向けます。",
+    "ap.det.repo_mode.up": "続いて新しいソースから {repo} を再起動します。",
     "ap.det.den_restart.restart":
       "Den はいったん止まり、同じアドレスで、いまインストールされているバージョンのまま再び起動します。",
     "ap.det.den.carryOn":
@@ -3524,7 +3527,6 @@
     "ag.revoked": "トークン失効",
     "ag.revokedTip":
       "トークンが失効しました（web logout --all）。新しいトークンを渡すには停止して再開するか、もう一度開始してください",
-    "ag.ended": "このターミナルは終了しました。記録は再開か削除まで残ります。",
     "ag.switched": "{p} に切り替えました",
     "ag.exitedLine": "[ターミナルが終了しました{code}]",
     "ag.refusedUnknown": "サーバーがターミナルを拒否しました",

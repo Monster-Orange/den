@@ -34,6 +34,7 @@ import {
   upsertCatalogEntry,
 } from "../../projects/environment-manager/catalog.js";
 import { githubOrgFor } from "../../projects/environment-manager/workspace-org.js";
+import { restartStacksOf, useRepoMode } from "./repo-mode-cli.js";
 import {
   ensureManagedServiceClone,
   fetchAndFastForward,
@@ -941,64 +942,13 @@ export class DenCliWorkspace extends DenCliChecks {
         );
         return;
       }
-      this.switchRepoMode(repo, "dev-managed", localPath, undefined);
+      useRepoMode(repo, "dev-managed", localPath, undefined);
     } else {
       const branch =
-        args.find((a) => a.startsWith("--branch="))?.split("=")[1] ?? "main";
-      this.switchRepoMode(repo, "managed", undefined, branch);
+        args.find((a) => a.startsWith("--branch="))?.slice(9) ?? "main";
+      useRepoMode(repo, "managed", undefined, branch);
     }
-  }
-
-  private switchRepoMode(
-    repoName: string,
-    mode: "dev-managed" | "managed",
-    linkedPath: string | undefined,
-    branch: string | undefined,
-  ): void {
-    const ws = getActiveWorkspace();
-    if (!ws) {
-      console.log(chalk.red("\n  No active project.\n"));
-      return;
-    }
-    const file = readWorkspacesFile();
-    const wsFile = file.workspaces[ws.name];
-    if (!wsFile) {
-      console.log(chalk.red(`\n  Project "${ws.name}" not found.\n`));
-      return;
-    }
-    if (!wsFile.services) wsFile.services = {};
-    const svcEntries = wsFile.services;
-    let keys = Object.keys(svcEntries).filter(
-      (k) => k === repoName || k.startsWith(`${repoName}/`),
-    );
-    const added = keys.length === 0;
-    if (added) keys = [repoName];
-    for (const k of keys) {
-      const keepOff = svcEntries[k]?.autostart === false;
-      svcEntries[k] = {
-        mode,
-        ...(mode === "dev-managed" && linkedPath ? { path: linkedPath } : {}),
-        ...(mode === "managed" ? { branch: branch ?? "main" } : {}),
-        ...(keepOff ? { autostart: false } : {}),
-      };
-    }
-    writeWorkspacesFile(file);
-
-    const detail =
-      mode === "dev-managed"
-        ? `dev-managed → ${linkedPath}`
-        : `managed (branch: ${branch ?? "main"})`;
-    console.log(chalk.green(`\n  ✓ ${chalk.bold(repoName)} is now ${detail}`));
-    console.log(
-      chalk.gray(
-        `    services: ${keys.join(", ")}${added ? "  (added to project)" : ""}`,
-      ),
-    );
-    const revert =
-      mode === "dev-managed"
-        ? `${product().cli} use-managed ${repoName}`
-        : `${product().cli} use-local ${repoName}`;
-    console.log(chalk.gray(`    revert: ${revert}\n`));
+    if (args.includes("--up") && !process.exitCode) await restartStacksOf(repo);
   }
 
   protected async cmdWorkspace(args: string[]): Promise<void> {

@@ -449,7 +449,8 @@ export class DenCliHelp {
     const row = (f: string, d: string) =>
       console.log(`    ${chalk.cyan(f.padEnd(18))}${d}`);
     if (mode === "managed")
-      row("--branch=<name>", "branch for the managed clone (default main)");
+      row("--branch=<name>", "branch to clone and run (default main)");
+    row("--up", "then restart the repo's stacks from the new source");
     row("-h, --help", "show this help");
     console.log();
   }
