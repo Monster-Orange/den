@@ -14,10 +14,16 @@ function imageView(d) {
     status: c?.status ?? null,
     check: c?.code ?? null,
     image: c?.edgeImage ?? null,
+    requestIds:
+      typeof c?.requestIdsInLog === "boolean" ? c.requestIdsInLog : null,
+    defaultImage: c?.defaultImage ?? null,
   };
 }
 
-const said = (v) => `${v.status} ${v.check}, edgeImage ${v.image}`;
+const DEFAULT_IMAGE = /^traefik:v3\.\d+\.\d+$/;
+const namesDefault = (v) => DEFAULT_IMAGE.test(String(v.defaultImage ?? ""));
+const said = (v) =>
+  `${v.status} ${v.check}, edgeImage ${v.image}, requestIdsInLog ${v.requestIds}, default ${v.defaultImage}`;
 
 export async function setup() {
   return {};
@@ -42,12 +48,19 @@ export function expect(r) {
     },
     {
       clause: clauses[1],
-      ok: r.v2.image === "old_major" && r.v2.status === "warn",
+      ok:
+        r.v2.image === "old_major" &&
+        r.v2.status === "warn" &&
+        r.v2.requestIds === false &&
+        namesDefault(r.v2),
       detail: said(r.v2),
     },
     {
       clause: clauses[2],
-      ok: r.latest.image === "unknown" && r.latest.status === "warn",
+      ok:
+        r.latest.image === "unknown" &&
+        r.latest.status === "warn" &&
+        namesDefault(r.latest),
       detail: said(r.latest),
     },
   ];

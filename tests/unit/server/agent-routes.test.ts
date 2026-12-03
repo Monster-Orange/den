@@ -185,6 +185,7 @@ describe("GET /api/personas: each runtime's readiness (AG-0.2)", () => {
       permissions: expect.objectContaining({
         commandRules: ["Bash({c})", "Bash({c} *)"],
       }),
+      warnings: [],
     });
     expect(runtimes.find((x) => x.id === "generic")).toMatchObject({
       models: [],

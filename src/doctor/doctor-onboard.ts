@@ -50,6 +50,9 @@ export interface OnboardCheck {
   contact?: "https" | "mailto";
   subject?: string;
   edgeImage?: EdgeImageKind;
+  requestIdsInLog?: boolean;
+  defaultImage?: string;
+  holder?: { pid: number | null; name: string | null };
   ptys?: {
     host: number | null;
     warnAbove: number | null;

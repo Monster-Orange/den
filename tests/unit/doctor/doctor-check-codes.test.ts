@@ -32,7 +32,7 @@ import { previousHubLines } from "../../../src/doctor/doctor-hub-previous.js";
 import { skillPackLines } from "../../../src/doctor/doctor-skill-packs.js";
 import { readSkillPacksConfig } from "../../../src/projects/skill-packs/launch.js";
 import { readPacks } from "../../../src/projects/skill-packs/pin.js";
-import { edgeImageCheck } from "../../../src/edge/render.js";
+import { DEFAULT_TRAEFIK_IMAGE, edgeImageCheck } from "../../../src/edge/render.js";
 import type { OnboardCheck } from "../../../src/doctor/doctor-onboard.js";
 
 const dirs: string[] = [];
@@ -756,6 +756,63 @@ describe("doctor check facts", () => {
       strategyCheck(tlsRow("secrets:\n  provider: none\n")).edgeImage,
     ).toBeUndefined();
     expect(edgeImageCheck({ image: "traefik:v3.1" }).image).toBe("v3");
+  });
+
+  it("strategy:tls says whether the edge log carries request ids, and Den's default image", () => {
+    for (const image of ["traefik:v2.11", "traefik:latest"]) {
+      const c = strategyCheck(edgeTls(image));
+      expect([c.requestIdsInLog, c.defaultImage]).toEqual([
+        false,
+        DEFAULT_TRAEFIK_IMAGE,
+      ]);
+    }
+    const v3 = strategyCheck(edgeTls("traefik:v3.7.17"));
+    expect([v3.requestIdsInLog, v3.defaultImage]).toEqual([
+      true,
+      DEFAULT_TRAEFIK_IMAGE,
+    ]);
+    expect(edgeImageCheck({ image: "traefik:v2.11" })).toMatchObject({
+      requestIdsInLog: false,
+      defaultImage: DEFAULT_TRAEFIK_IMAGE,
+    });
+  });
+
+  it("address_reaches port_held names who holds the port", () => {
+    const held = (o: Partial<AddressState>) =>
+      doctorAddressLines(
+        state({ wantedAnswer: "other", port: 80, ...o }),
+        words,
+      ).holder;
+    expect(
+      held({
+        answeredAs: "nginx",
+        owner: {
+          owner: "nginx",
+          kind: "process",
+          name: "4242",
+          denEdge: false,
+        },
+      }),
+    ).toEqual({ pid: 4242, name: "nginx" });
+    expect(
+      held({
+        answeredAs: "traefik",
+        owner: {
+          owner: "traefik",
+          kind: "container",
+          name: "proxy",
+          denEdge: false,
+        },
+      }),
+    ).toEqual({ pid: null, name: "traefik" });
+    expect(held({ answeredAs: "nginx" })).toEqual({ pid: null, name: "nginx" });
+    expect(held({})).toEqual({ pid: null, name: null });
+    expect(
+      doctorAddressLines(state({ wantedAnswer: "den" }), words).holder,
+    ).toBeUndefined();
+    expect(
+      doctorAddressLines(state({ wantedAnswer: "nothing" }), words).holder,
+    ).toBeUndefined();
   });
 
   it("the sign-in token line carries its code", () => {

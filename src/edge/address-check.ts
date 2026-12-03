@@ -320,6 +320,7 @@ export function doctorAddressLines(
   status: "ok" | "warn";
   lines: string[];
   code: "not_running" | "is_this_den" | "not_reachable" | "port_held";
+  holder?: { pid: number | null; name: string | null };
 } {
   const v = {
     title: w.title,
@@ -366,10 +367,19 @@ export function doctorAddressLines(
     lines.push(addressWord(w.lang, "doctor.options", v));
     lines.push(addressWord(w.lang, "doctor.route", v));
   }
+  if (s.wantedAnswer !== "other")
+    return { status: "warn", lines, code: "not_reachable" };
+  return { status: "warn", lines, code: "port_held", holder: portHolder(s) };
+}
+
+function portHolder(s: AddressState): {
+  pid: number | null;
+  name: string | null;
+} {
+  const pid = s.owner?.kind === "process" ? Number(s.owner.name) : NaN;
   return {
-    status: "warn",
-    lines,
-    code: s.wantedAnswer === "other" ? "port_held" : "not_reachable",
+    pid: Number.isInteger(pid) ? pid : null,
+    name: s.owner?.owner ?? s.answeredAs ?? null,
   };
 }
 

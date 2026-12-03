@@ -220,6 +220,7 @@ export interface DoctorRow {
   idle?: true;
   code?: string;
   edgeImage?: import("../edge/render.js").EdgeImageKind;
+  imageFacts?: { requestIdsInLog: boolean; defaultImage: string };
 }
 
 export interface DoctorRowsOpts {
@@ -294,6 +295,10 @@ const SELECTORS: Record<string, Selector> = {
           edgeAccessHealthy(cfg),
         ].filter((n): n is string => !!n),
         edgeImage: image.image,
+        imageFacts: {
+          requestIdsInLog: image.requestIdsInLog,
+          defaultImage: image.defaultImage,
+        },
       };
     } catch (err) {
       return {
@@ -543,6 +548,7 @@ export function strategyCheck(r: DoctorRow): OnboardCheck {
             ? "idle"
             : "unavailable"),
     ...(r.edgeImage ? { edgeImage: r.edgeImage } : {}),
+    ...(r.imageFacts ?? {}),
   };
 }
 
@@ -1315,6 +1321,7 @@ export async function addressCheckLines(
       status: d.status,
       detail: d.lines.join(" "),
       code: d.code,
+      ...(d.holder ? { holder: d.holder } : {}),
       ...(st.address ? { url: st.address } : {}),
     },
     works: w.url.startsWith("https:") && st.wantedAnswer === "den",

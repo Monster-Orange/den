@@ -5,6 +5,7 @@ import {
 } from "../shared/agents/server-agent.js";
 import { workspaceRepoFolders } from "./import-create-cli.js";
 import * as path from "path";
+import { runtimeRank, runtimeWarnings } from "./runtime-rows.js";
 import { type AgentRow, agentsConfig, checkWorkspaceName } from "./rows-cli.js";
 import { type AgentRecord, listRecords } from "../shared/agents/records.js";
 import {
@@ -761,6 +762,7 @@ export interface RuntimeChoice {
   models: RuntimeModel[];
   permissions?: RuntimePermissions;
   softNewline?: string;
+  warnings?: string[];
 }
 
 export function runtimeSetting(
@@ -818,11 +820,6 @@ export async function interactiveSearch(
     });
 }
 
-function rank(r: RuntimeChoice): number {
-  if (r.denTools === undefined) return 2;
-  return r.available ? 0 : 1;
-}
-
 export async function listRuntimes(
   d: AgentsResolved,
   ws?: string,
@@ -874,8 +871,8 @@ export async function listRuntimes(
   );
   return rows
     .map((r, i) => ({ r, i }))
-    .sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i)
-    .map((x) => x.r);
+    .sort((a, b) => runtimeRank(a.r) - runtimeRank(b.r) || a.i - b.i)
+    .map((x) => ({ ...x.r, warnings: runtimeWarnings(x.r) }));
 }
 
 export async function setRuntimePath(

@@ -49,9 +49,13 @@ export async function setup(ctx) {
   s.doctor = {
     code: d.code,
     reaches: reaches?.code ?? null,
+    holder: reaches?.holder ?? null,
     lines: checks
       .filter((c) => c?.id === "address" || c?.id === "address_reaches")
-      .map((c) => `${c.id}: ${c.status} ${c.code}`),
+      .map(
+        (c) =>
+          `${c.id}: ${c.status} ${c.code}${c.holder ? ` held by ${JSON.stringify(c.holder)}` : ""}`,
+      ),
   };
   s.routes = {};
   for (const kind of ["nginx", "caddy", "traefik"]) {
@@ -138,7 +142,11 @@ export function expect(cells) {
     {
       clause: clauses[3],
       ok: held
-        ? s.doctor?.reaches === "port_held"
+        ? s.doctor?.reaches === "port_held" &&
+          !!s.doctor.holder &&
+          (!(st.owner || st.answeredAs) ||
+            s.doctor.holder.pid != null ||
+            s.doctor.holder.name != null)
         : ["is_this_den", "not_reachable"].includes(s.doctor?.reaches),
       detail: s.doctor?.lines?.join(" | ") || "no address line in doctor",
     },
