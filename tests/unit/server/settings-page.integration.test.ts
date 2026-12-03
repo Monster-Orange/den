@@ -19,13 +19,6 @@ let dist: string;
 let server: ChildProcess | null = null;
 let browser: Browser | null = null;
 
-const USER_YML = path.join("dist", "config", "local", "user.yml");
-const WS_YML = path.join("dist", "config", "local", "workspaces.yml");
-const TRACKED = [
-  path.join("dist", "den.yml"),
-  path.join("dist", "config", "den.yml"),
-];
-
 function get(p: string): Promise<{ status: number; location?: string }> {
   return new Promise((resolve, reject) => {
     http
