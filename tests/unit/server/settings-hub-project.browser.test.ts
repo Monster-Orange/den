@@ -307,7 +307,8 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     expect(text).toContain("Not linked.");
     expect(text).toContain("Unfiled");
     expect(text).toContain("Linking affects only the project north.");
-    expect((await offered(p))[0]).toEqual({
+    const [first] = await offered(p);
+    expect(first).toEqual({
       v: BACK.id,
       now: false,
       label: BACK.name,
@@ -364,7 +365,7 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     expect(await p.textContent(`${CONFIRM} h2`)).toBe(
       "Unlink north from the Hub project Back office?",
     );
-    expect(await p.$(`${CONFIRM} [data-dk-report-open]`)).not.toBeNull();
+    expect(await p.$(`${CONFIRM} [data-den-report]`)).not.toBeNull();
     await p.click(`${CONFIRM} [data-dk="cancel"]`);
     await p.waitForSelector(CONFIRM, { state: "detached" });
     expect(puts).toEqual([]);
