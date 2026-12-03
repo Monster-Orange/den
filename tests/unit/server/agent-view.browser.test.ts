@@ -158,6 +158,7 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
         },
       );
       await p.waitForSelector(sel, { timeout: 20_000 });
+      expect(await p.locator(sel).count()).toBeGreaterThan(0);
       const banner = p.locator('[data-banner="view"]');
       await banner.waitFor({ timeout: 20_000 });
       expect(await banner.textContent()).toContain("agent:viewer");
