@@ -37,7 +37,7 @@ async function footer(lang: string, width: number, next: string, sel: string) {
   const p: Page = await browser!.newPage({ viewport: { width, height: width < 600 ? 844 : 860 } });
   await signInPage(p, s!.stateDir, s!.base, next);
   await p.waitForSelector(sel, { timeout: 15_000 });
-  await p.waitForFunction((sel) => !!document.querySelector(`${sel} .dk-ft [data-dk-start] > *`), sel, { timeout: 10_000 });
+  await p.waitForFunction((sel) => !!document.querySelector(`${sel} [data-den-report], ${sel} [data-dk-report-open]`), sel, { timeout: 10_000 });
   const f = await footerOf(p as never, sel);
   await p.close();
   return f;

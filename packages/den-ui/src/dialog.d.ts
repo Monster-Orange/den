@@ -100,7 +100,6 @@ export interface MountDialogOptions {
   remove?: boolean;
   /** false: mount only; show() later. */
   show?: boolean;
-  /** "frame": the footer's Report is the kit's own button with the dialog's report word, not the host's. */
   report?: "frame";
 }
 export interface MountedDialog {
