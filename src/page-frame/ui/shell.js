@@ -7060,7 +7060,7 @@
         label: t(SETTINGS.label),
         current: railLit === SETTINGS.id,
       },
-      account: litAccount(accountModel()),
+      account: accountModel(),
       lang: lang,
       collapsed: state.collapsed,
       folded: state.folded,
@@ -7137,10 +7137,6 @@
     };
   }
 
-  function litAccount(a) {
-    if (a) a.current = railLit === "identity";
-    return a;
-  }
   function accountModel() {
     var id = state.identity;
     if (!id) return null;
@@ -7177,6 +7173,7 @@
       navId: "identity",
       href: "/?account=profile",
       id: "den-ident",
+      current: railLit === "identity",
       attrs: { "data-ident": id.kind },
     });
   }
