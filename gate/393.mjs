@@ -9,20 +9,35 @@ export const clauses = [
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280] };
 export const timeoutMs = 120000;
 
-const chores = () =>
-  [...document.querySelectorAll(".set-row")].flatMap((row) =>
-    [...row.querySelectorAll("code")]
+const ROWS = "dialog#dn-settings .dn-k[data-entry]";
+const VERB =
+  "(run|type|paste|enter|ejecuta|escribe|pega|実行|入力|貼り付け)";
+
+const chores = ([sel, verb]) =>
+  [...document.querySelectorAll(sel)].flatMap((row) => {
+    const id = row.getAttribute("data-entry");
+    const inCode = [...row.querySelectorAll("code")]
       .filter((c) => {
         const before = c.previousSibling?.textContent ?? "";
-        return /\b(run|type|paste|enter|ejecuta|escribe|pega|実行|入力|貼り付け)\b\s*:?\s*$/i.test(
-          before,
-        );
+        return new RegExp(`\\b${verb}\\b\\s*:?\\s*$`, "i").test(before);
       })
       .map(
         (c) =>
-          `${row.getAttribute("data-setting")}: …${(c.previousSibling?.textContent ?? "").slice(-30)}${c.textContent}`,
+          `${id}: …${(c.previousSibling?.textContent ?? "").slice(-30)}${c.textContent}`,
+      );
+    const inTicks = [
+      ...(row.textContent ?? "").matchAll(
+        new RegExp(`\\b${verb}\\b\\s*:?\\s*\`[^\`]+\``, "gi"),
       ),
-  );
+    ].map((m) => `${id}: …${m[0]}`);
+    return [...inCode, ...inTicks];
+  });
+
+const PANES = [
+  "/?settings=general",
+  "/?settings=defaults",
+  "/?settings=workspace.name",
+];
 
 export const readOnly = true;
 
@@ -33,21 +48,27 @@ export async function setup() {
 export async function run(ctx) {
   const tag = `${ctx.browser}-${ctx.width}`;
   const r = {};
-  await ctx.goto(ctx.page, "/settings#cli");
+  await ctx.goto(ctx.page, "/?settings=cli.signin");
+  const out = 'dialog[open] [data-dn-action="cli.signin|signout"]';
+  const inn = 'dialog[open] [data-dn-action="cli.signin|signin"]';
   await ctx.page
-    .locator("#set-signout, #set-signin")
+    .locator(`${out}, ${inn}`)
     .first()
     .waitFor({ timeout: 20000 })
     .catch(() => {});
-  r.inSignout = await ctx.page.locator("#set-signout").count();
-  r.inSignin = await ctx.page.locator("#set-signin").count();
-  await ctx.page
-    .waitForSelector(".set-row[data-setting]", { timeout: 15000 })
-    .catch(() => {});
-  r.chores = await ctx.page.evaluate(chores);
-  r.rows = await ctx.page.locator(".set-row[data-setting]").count();
+  r.inSignout = await ctx.page.locator(out).count();
+  r.inSignin = await ctx.page.locator(inn).count();
   await ctx.shot(`signed-in-${tag}`);
-
+  r.chores = [];
+  r.rows = 0;
+  for (const pane of PANES) {
+    await ctx.goto(ctx.page, pane);
+    await ctx.page
+      .waitForSelector(ROWS, { timeout: 15000 })
+      .catch(() => {});
+    r.chores.push(...(await ctx.page.evaluate(chores, [ROWS, VERB])));
+    r.rows += await ctx.page.locator(ROWS).count();
+  }
   return r;
 }
 

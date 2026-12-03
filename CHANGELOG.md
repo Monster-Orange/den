@@ -20,9 +20,11 @@ config and manifest changes a distribution must make to move to it under
 - The Coach is on by default (issue 801). It is read-only: it reads how this Den's agents spend tokens and time, on this machine, and changes nothing. Its judge stays off and person-only. A new Settings › Agents › Coach row turns it on or off; it saves `agents.coach.enabled` in `config/local/user.yml`, which wins over the Den's own setting. Running the Coach stays person-only. The Coach tab's Open Settings button, the Coach's off message and `den coach run` now point to that row.
 - Every agent's instructions now say how to run and QA a stack with Den's own tools (issue 2171): `stacks` and `services` to see it, `service_try` to start it, `edge_status` for its routes, and `logs_search` and `logs_tail` for its logs. QA URLs are always `https://<route>.<stack>.<edge domain>`, never a loopback address or a raw port. Agents never run docker, compose or traefik by hand, and they report a missing or broken Den tool instead of working around it.
 - Settings and Account show Close and Report in Den's language, not the UI kit's English. A button that asks first, such as the sign-in token's Clear, now runs its action after you press OK.
+- Den's live checks for Settings (gates 143, 160, 163, 271, 297, 335, 339, 352, 367, 393, 403, 456, 479, 666, 699, 750, 793 and 1631) read the Settings pop-up, now that the old Settings page is gone. Gate 699 also checks that a held button can't be pressed again and keeps keyboard focus.
 
 ### Fixed
 
+- An old /settings link keeps its query: every parameter reaches the Settings pop-up, ws= becomes project=, and a link with runtime= opens that runtime's row. So, after Connect in Hub, the pop-up's Hub row says whether it connected.
 - Relaunching or starting an agent after its repo was switched to managed mode on a branch no longer fails with "folder … is not inside project". The repo's local checkout stays in the project, so agents keep working there; services still run from the managed copy, which stays outside the project's folders. The local checkout counts only when its git remote is that repo's.
 
 ### Security
@@ -32,6 +34,11 @@ config and manifest changes a distribution must make to move to it under
 ### Known issues
 
 - Settings: the pop-up's search no longer shows a live match count or a Clear button, and the search isn't kept in the address on back or reload. Searching, the "/" key and the no-match line work. (issue 2186)
+- Settings: arrow keys in the side list move between sections without opening them; press Enter or click to open one.
+- Settings: searching finds another level's sections by their titles, not by the words in their rows.
+- Settings: where the browser blocks the clipboard, Copy does nothing and says nothing. It works on localhost and on https.
+- Settings: "Copied" may not be read aloud by a screen reader, and it shows in English in Spanish and Japanese.
+- Settings: the pop-up loads again each time it opens.
 
 ## [0.4.97] - 2026-12-01
 

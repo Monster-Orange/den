@@ -44,39 +44,48 @@ export async function setup(ctx) {
   return s;
 }
 
-export async function run(ctx, s) {
-  await ctx.goto(ctx.page, "/settings");
+const ROW = (id) =>
+  `dialog[open] [data-entry="${id}"], dialog[open] [data-entry^="${id}|"]`;
+const ONE = (id) => `dialog[open] [data-entry="${id}"]`;
+
+async function readRows(ctx, ids) {
+  await ctx.goto(ctx.page, `/?settings=${ids[0]}`);
   await ctx.page
-    .waitForSelector(".set-row[data-setting]", { timeout: 15000 })
+    .waitForSelector(ROW(ids[0]), { timeout: 15000 })
     .catch(() => {});
-  const rows = await ctx.page.evaluate(
+  return ctx.page.evaluate(
     (ids) =>
       Object.fromEntries(
         ids.map((id) => {
-          const row = document.querySelector(`.set-row[data-setting="${id}"]`);
+          const row = document.querySelector(
+            `dialog[open] [data-entry="${id}"], dialog[open] [data-entry^="${id}|"]`,
+          );
           return [
             id,
             row
               ? {
-                  options: [...row.querySelectorAll(".seg button[data-v]")].map(
-                    (b) => b.getAttribute("data-v"),
-                  ),
+                  options: [
+                    ...row.querySelectorAll('[role="radiogroup"] input[type="radio"]'),
+                  ].map((b) => b.getAttribute("value")),
                   input: !!row.querySelector("input, textarea"),
                 }
               : null,
           ];
         }),
       ),
-    [...INSTALL, ...PROJECT],
+    ids,
   );
-  const at = await ctx.page.locator(
-    '.set-row[data-setting="agents.approvals_policy"]',
-  );
-  await at.scrollIntoViewIfNeeded().catch(() => {});
+}
+
+export async function run(ctx, s) {
+  const rows = { ...(await readRows(ctx, INSTALL)) };
+  await ctx.page
+    .locator(ONE("agents.approvals_policy"))
+    .scrollIntoViewIfNeeded()
+    .catch(() => {});
   await ctx.shot(`install-policy-${ctx.browser}-${ctx.width}`);
-  const ws = ctx.page.locator(
-    '.set-row[data-setting="workspace.approvals_policy"]',
-  );
+  Object.assign(rows, await readRows(ctx, PROJECT));
+  const ws = ctx.page.locator(ONE("workspace.approvals_policy"));
   if (await ws.count()) {
     await ws.scrollIntoViewIfNeeded().catch(() => {});
     await ctx.shot(`project-policy-${ctx.browser}-${ctx.width}`);
