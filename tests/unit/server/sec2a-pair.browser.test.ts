@@ -275,15 +275,37 @@ describe("the signed-out page through the edge, with an empty GitHub client id",
     expect(await row.textContent()).toMatch(/Chrome on \w+/);
     expect(await row.textContent()).not.toContain(code);
     const form = pane.locator(`form:has(input[name="ref"][value="${ref}"])`);
+    const approvals: string[] = [];
+    s.on("request", (r) => {
+      if (r.method() === "POST" && r.url().endsWith("/api/web/approve"))
+        approvals.push(r.postData() ?? "");
+    });
+    const submit = () =>
+      form.evaluate((f: HTMLFormElement) =>
+        f.requestSubmit(f.querySelector<HTMLButtonElement>('[type="submit"]')),
+      );
+    await submit();
+    await s.waitForFunction(
+      (sel) => {
+        const i = document.querySelector<HTMLInputElement>(sel);
+        return !!i && !i.validity.valid;
+      },
+      `#dn-settings form:has(input[name="ref"][value="${ref}"]) input[name="code"]`,
+    );
+    expect(approvals).toEqual([]);
+    expect(await signedIn(p)).toBe(false);
     await form
       .locator('input[name="code"]')
       .evaluate((el: HTMLInputElement, v: string) => {
         el.value = v;
         el.dispatchEvent(new Event("input", { bubbles: true }));
       }, code.toLowerCase());
-    await form.evaluate((f: HTMLFormElement) =>
-      f.requestSubmit(f.querySelector<HTMLButtonElement>('[type="submit"]')),
+    const sent = s.waitForRequest(
+      (r) => r.method() === "POST" && r.url().endsWith("/api/web/approve"),
     );
+    await submit();
+    await sent;
+    expect(approvals).toHaveLength(1);
     await p.waitForFunction(
       () => !document.querySelector("#den-signin"),
       null,
