@@ -10,10 +10,12 @@ import type { Browser, Page } from "playwright";
 import { spawnServer, stopServer } from "../../child-servers.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { boxOwnPort } from "@monster-orange/den/pw-guard";
 
 const ENGINE = process.cwd();
 const PORT = 23876 + Math.floor(Math.random() * 1000);
 const BASE = `http://127.0.0.1:${PORT}`;
+boxOwnPort(PORT);
 let tmp: string;
 let dist: string;
 let server: ChildProcess | null = null;
