@@ -533,6 +533,7 @@ export async function openSettings(pane, opener, o = {}) {
     .settings()
     .find((r) => r.id === pane);
   if (row) pane = row.category;
+  const entry = row?.id;
   let level = levelOf(pane, project);
   if (level === "project") {
     if (!ctx.workspaces.includes(project)) {
@@ -550,5 +551,6 @@ export async function openSettings(pane, opener, o = {}) {
   return settingsNav().open(want, {
     opener: opener ?? null,
     ctx: level === "project" ? { project } : {},
+    entry,
   });
 }

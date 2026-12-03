@@ -300,3 +300,40 @@ describe("one h1 per page (the brand is not a heading)", () => {
     await ctx.close();
   }, 30_000);
 });
+
+describe("Settings opens while config/den.yml is invalid", () => {
+  it("/settings, and the config error page, still open the pop-up, so the config can be fixed there", async () => {
+    if (!browser) return;
+    const file = path.join(dist, "config", "den.yml");
+    const good = fs.readFileSync(file, "utf-8");
+    const bad = yaml.parse(good) as Record<string, unknown>;
+    bad.orgs = { north: { sources: [{ host: "github", owner: "a_c" }] } };
+    fs.writeFileSync(file, yaml.stringify(bad));
+    try {
+      const { p } = await open("/settings");
+      expect(new URL(p.url()).searchParams.get("settings")).toBe("general");
+      expect(await openPane(p)).toBe("general");
+      const again = await p.goto(BASE + "/?settings=server");
+      expect(again?.status()).toBe(422);
+      await settled(p);
+      expect(await openPane(p)).toBe("server");
+      await p.context().close();
+    } finally {
+      fs.writeFileSync(file, good);
+    }
+  }, 60_000);
+});
+
+describe("a link to one setting lands on its row", () => {
+  it("/settings#server.address opens Server with focus in Den's address", async () => {
+    if (!browser) return;
+    const { p } = await open("/settings#server.address");
+    expect(await openPane(p)).toBe("server");
+    await p.waitForFunction(
+      () => !!document.activeElement?.closest('[data-entry="server.address"]'),
+      undefined,
+      { timeout: 5_000 },
+    );
+    await p.context().close();
+  }, 60_000);
+});
