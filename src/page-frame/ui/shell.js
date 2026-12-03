@@ -10098,7 +10098,13 @@
       var next = id || page;
       if (next === railLit) return;
       railLit = next;
-      renderRail();
+      if (!nav) return;
+      nav.querySelectorAll('[data-nav][aria-current="page"]').forEach(function (el) {
+        el.removeAttribute("aria-current");
+      });
+      nav.querySelectorAll('[data-nav="' + CSS.escape(next) + '"]').forEach(function (el) {
+        el.setAttribute("aria-current", "page");
+      });
     },
     registerGroup: registerGroup,
     registerNav: registerNav,

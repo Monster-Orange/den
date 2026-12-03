@@ -246,3 +246,33 @@ describe.each(BROWSERS)("the account pop-up, in %s", (b) => {
     await ctx.close();
   }, 60_000);
 });
+
+describe.each(BROWSERS)("the Settings pop-up, in %s", (b) => {
+  it("Esc closes it and puts focus back on the rail's Settings link", async () => {
+    if (skip()) return;
+    const { ctx, p } = await open(b, 1280);
+    await p.click('[data-nav="settings"]');
+    await p.waitForSelector("dialog#dn-settings[open]");
+    await p.waitForFunction(() => {
+      const d = document.querySelector("dialog#dn-settings");
+      return !!d?.querySelector("section[data-pane]:not([hidden])") && !d.querySelector("[aria-busy], [data-dn-load], [data-dn-lazy]") && d.contains(document.activeElement);
+    });
+    if (await p.isVisible("#den-pair-dlg[open] #den-pair-later")) {
+      await p.click("#den-pair-later");
+      await p.waitForFunction(() => !document.querySelector("#den-pair-dlg[open]"));
+      await p.waitForFunction(() => !!document.activeElement?.closest("dialog#dn-settings"));
+    }
+    await p.keyboard.press("Escape");
+    await p.waitForFunction(
+      () =>
+        !(document.querySelector("dialog#dn-settings") as HTMLDialogElement)
+          ?.open,
+    );
+    expect(
+      await p.evaluate(() =>
+        document.activeElement?.getAttribute("data-nav"),
+      ),
+    ).toBe("settings");
+    await ctx.close();
+  }, 60_000);
+});
