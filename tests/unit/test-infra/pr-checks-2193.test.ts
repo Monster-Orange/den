@@ -172,3 +172,94 @@ describe("issue 2193: an affected set is planned in short shards", () => {
     expect(plan(files, times, ["--count"])).toBe("6");
   });
 });
+
+describe("issue 2193: browser tests get shards of their own, and only those install Playwright", () => {
+  function cli(files: string[], browser: string[], extra: string[]) {
+    const dir = tmp();
+    fs.writeFileSync(path.join(dir, "files.txt"), files.join("\n") + "\n");
+    fs.writeFileSync(path.join(dir, "browser.txt"), browser.join("\n") + "\n");
+    fs.writeFileSync(
+      path.join(dir, "times.json"),
+      JSON.stringify({ files: Object.fromEntries(files.map((f) => [f, 60])) }),
+    );
+    return execFileSync(
+      process.execPath,
+      [
+        PLAN,
+        "--files",
+        path.join(dir, "files.txt"),
+        "--times",
+        path.join(dir, "times.json"),
+        "--workers",
+        "2",
+        "--browser-files",
+        path.join(dir, "browser.txt"),
+        "--affected",
+        ...extra,
+      ],
+      { cwd: ROOT, encoding: "utf-8" },
+    ).trim();
+  }
+  const unit = Array.from({ length: 6 }, (_, i) => `tests/u${i}.test.ts`);
+  const pages = Array.from(
+    { length: 6 },
+    (_, i) => `tests/p${i}.browser.test.ts`,
+  );
+  const helped = "tests/helped.integration.test.ts";
+
+  it("a shard holds browser tests or none, and says which", () => {
+    const files = [...unit, ...pages, helped];
+    const browser = [...pages, helped];
+    const count = Number(cli(files, browser, ["--count"]));
+    expect(count).toBe(2);
+    const kinds = Array.from({ length: count }, (_, i) => {
+      const got = cli(files, browser, ["--shard", String(i + 1)]).split("\n");
+      const needs = cli(files, browser, ["--browser", String(i + 1)]);
+      return [
+        got.every((f) => browser.includes(f)) ||
+          got.every((f) => !browser.includes(f)),
+        needs,
+      ];
+    });
+    expect(kinds).toEqual([
+      [true, "true"],
+      [true, "false"],
+    ]);
+  });
+
+  it("with no browser list, every shard installs Playwright, as before", () => {
+    const dir = tmp();
+    fs.writeFileSync(path.join(dir, "files.txt"), unit.join("\n") + "\n");
+    expect(
+      execFileSync(
+        process.execPath,
+        [
+          PLAN,
+          "--files",
+          path.join(dir, "files.txt"),
+          "--affected",
+          "--browser",
+          "1",
+        ],
+        { cwd: ROOT, encoding: "utf-8" },
+      ).trim(),
+    ).toBe("true");
+  });
+
+  it("a test that reaches Playwright through a helper is a browser test", () => {
+    const sources = {
+      "tests/unit/helpers/browser.ts":
+        'import { chromium } from "playwright";\n',
+      "tests/a.integration.test.ts":
+        'import { open } from "./unit/helpers/browser.js";\n',
+      "tests/b.test.ts": "export {};\n",
+      "tests/c.browser.test.ts": "export {};\n",
+      "tests/d.test.ts": 'const t = "playwright";\n',
+    };
+    const tests = Object.keys(sources).filter((f) => f.endsWith(".test.ts"));
+    expect(call<string[]>("browserTests", sources, tests).sort()).toEqual([
+      "tests/a.integration.test.ts",
+      "tests/c.browser.test.ts",
+    ]);
+  });
+});

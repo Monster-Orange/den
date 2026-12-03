@@ -2,34 +2,14 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import type { Browser, Page, Route } from "playwright";
-import { settingsContract } from "../../../packages/den-ui/src/settings-contract.js";
-import { settingsShellHtml } from "../../../packages/den-ui/src/settings-shell.js";
-import { closeBrowserSuite } from "../../browser-teardown.js";
-import { launchBrowser } from "../helpers/browser.js";
+import { settingsContract } from "../../../../packages/den-ui/src/settings-contract.js";
+import { settingsShellHtml } from "../../../../packages/den-ui/src/settings-shell.js";
+import { closeBrowserSuite } from "../../../browser-teardown.js";
+import { launchBrowser } from "../../helpers/browser.js";
 
-const SRC = path.join(__dirname, "../../../packages/den-ui/src");
+const SRC = path.join(__dirname, "../../../../packages/den-ui/src");
 const ORIGIN = "http://kit.test";
-const browsers: Record<string, Browser> = {};
 
-beforeAll(async () => {
-  try {
-    const pw = await import("playwright");
-    for (const [name, kind] of [
-      ["chromium", pw.chromium],
-      ["webkit", pw.webkit],
-    ] as const)
-      browsers[name] = await launchBrowser(kind);
-  } catch (err) {
-    if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
-    throw err;
-  }
-}, 90_000);
-
-afterAll(async () => {
-  await closeBrowserSuite({ browsers: Object.values(browsers) });
-}, 60_000);
-
-type Spec = Parameters<typeof settingsShellHtml>[0];
 const spec = (status: number) =>
   ({
     kind: "settings",
@@ -118,7 +98,29 @@ async function openPage(browser: Browser, status: number, width = 1280): Promise
 const said = (p: Page, id: string, text: string) =>
   p.locator(`[data-entry="${id}"] form > [role="status"][aria-live="polite"]`, { hasText: new RegExp(`^${text}$`) }).waitFor({ timeout: 5_000 });
 
-for (const engine of ["chromium", "webkit"])
+
+export function postLineKitSuite(engines: string[]): void {
+const browsers: Record<string, Browser> = {};
+
+beforeAll(async () => {
+  try {
+    const pw = await import("playwright");
+    for (const [name, kind] of [
+      ["chromium", pw.chromium],
+      ["webkit", pw.webkit],
+    ] as const)
+      if (engines.includes(name)) browsers[name] = await launchBrowser(kind);
+  } catch (err) {
+    if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
+    throw err;
+  }
+}, 90_000);
+
+afterAll(async () => {
+  await closeBrowserSuite({ browsers: Object.values(browsers) });
+}, 60_000);
+
+for (const engine of engines)
   describe(`den-ui settings: a row that posts its own form (${engine})`, () => {
     const skip = () => !browsers[engine];
 
@@ -333,3 +335,4 @@ for (const engine of ["chromium", "webkit"])
       await p.context().close();
     });
   });
+}

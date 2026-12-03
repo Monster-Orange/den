@@ -8,6 +8,7 @@ import {
   importersFrom,
   importersWithin,
   readSources,
+  testsReachingPlaywright,
 } from "./import-graph.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -238,6 +239,10 @@ export function relatedTests(changed, sources, tests, depth = RELATED_DEPTH) {
   return tests.filter((t) => reached.has(t));
 }
 
+export function browserTests(sources, tests) {
+  return testsReachingPlaywright(sources, tests);
+}
+
 export function jestLists(changed, cwd = ROOT) {
   const jest = path.join(cwd, "node_modules", ".bin", "jest");
   const rel = (out) =>
@@ -246,8 +251,9 @@ export function jestLists(changed, cwd = ROOT) {
       .filter(Boolean)
       .map((f) => path.relative(cwd, f));
   const allTests = rel(run(jest, ["--listTests"], { cwd }));
-  const related = relatedTests(changed, readSources(cwd), allTests);
-  return { allTests, related };
+  const sources = readSources(cwd);
+  const related = relatedTests(changed, sources, allTests);
+  return { allTests, related, sources };
 }
 
 const CATALOG = /^src\/ui\/server\/public\/i18n\/[^/]+\.js$/;
@@ -279,7 +285,7 @@ async function main(argv) {
   const [base, head] = pos;
   if (!base || !head) {
     console.error(
-      "usage: affected-tests.mjs <base> <head> [--out <file>] [--summary <file>] [--map <file>]",
+      "usage: affected-tests.mjs <base> <head> [--out <file>] [--browser-out <file>] [--summary <file>] [--map <file>]",
     );
     return 2;
   }
@@ -293,7 +299,7 @@ async function main(argv) {
   const map = loadMap(opt.map);
   const { buildRules } = await import("./affected-map.mjs");
   map.rules = [...map.rules, ...buildRules(map)];
-  const { allTests, related } = jestLists(changed);
+  const { allTests, related, sources } = jestLists(changed);
   const fired = map.rules.filter((r) => changed.some(matcher(r.when)));
   const importersOf = {};
   for (const imp of new Set(fired.flatMap((r) => r.importers ?? [])))
@@ -355,6 +361,11 @@ async function main(argv) {
     );
   else
     for (const [f, why] of sel.files) console.log(`${f}  # ${why.join("; ")}`);
+  if (opt["browser-out"])
+    fs.writeFileSync(
+      opt["browser-out"],
+      browserTests(sources, allTests).join("\n") + "\n",
+    );
   if (opt.out)
     fs.writeFileSync(
       opt.out,
