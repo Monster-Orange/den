@@ -11,9 +11,11 @@ const ROWS = ["server.ready_probe", "server.start_wait"];
 export const readOnly = true;
 
 const GH = "https://api.github.com";
-const CI_FILE = "ci.yml";
-const SHARD = /^pr(-shards)? \(/;
-const EVENTS = new Set(["pull_request", "merge_group", "push"]);
+const SOURCES = [
+  { file: "release-dry-run.yml", events: new Set(["push"]) },
+  { file: "ci.yml", events: new Set(["pull_request", "merge_group", "push"]) },
+];
+const SHARD = /^(pr(-shards)? \(|gates \/ tests \()/;
 
 function json(text) {
   try {
@@ -55,15 +57,21 @@ async function ciRun(ctx) {
     };
   try {
     const sha = (await gh(`/repos/${repo}/commits/${short}`)).sha;
-    const runs =
-      (
-        await gh(
-          `/repos/${repo}/actions/workflows/${CI_FILE}/runs?head_sha=${sha}&per_page=20`,
-        )
-      ).workflow_runs ?? [];
-    const run = runs.find((r) => EVENTS.has(r.event));
+    let run = null;
+    let file = null;
+    for (const src of SOURCES) {
+      const runs =
+        (
+          await gh(
+            `/repos/${repo}/actions/workflows/${src.file}/runs?head_sha=${sha}&per_page=20`,
+          )
+        ).workflow_runs ?? [];
+      run = runs.find((r) => src.events.has(r.event)) ?? null;
+      file = src.file;
+      if (run) break;
+    }
     if (!run) return { ok: false, detail: `no ci run on ${short} (${repo})` };
-    const at = `${CI_FILE} run ${run.html_url} on ${short}`;
+    const at = `${file} run ${run.html_url} on ${short}`;
     if (run.status !== "completed")
       return {
         skip: "needs-ci-finished",
