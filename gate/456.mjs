@@ -193,7 +193,8 @@ export async function run(ctx, s) {
   const page = { row: null, wait: null };
   if (ctx.page && s.runtime) {
     const key = `agents.runtimes|${s.runtime.id}`;
-    const at = (id) => `dialog[open] [data-entry=${JSON.stringify(id)}]`;
+    const pin = `${key}|pin`;
+    const at = (id) => `dialog[open] [data-entry="${id}"]`;
     await ctx.goto(ctx.page, `/?settings=${encodeURIComponent(key)}`);
     const rt = ctx.page.locator(at(key));
     await rt.waitFor({ timeout: 15000 }).catch(() => {});
@@ -209,9 +210,7 @@ export async function run(ctx, s) {
           .trim()
           .slice(0, 400),
         others: await others.count(),
-        useThis: await also
-          .locator(`button[data-dn-action=${JSON.stringify(`${key}|pin`)}]`)
-          .count(),
+        useThis: await also.locator(`button[data-dn-action="${pin}"]`).count(),
       };
       await rt.scrollIntoViewIfNeeded().catch(() => {});
     }
