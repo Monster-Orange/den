@@ -352,6 +352,9 @@ export function serverPersona(): Persona {
 export const WORK_GOES_TO_HUB =
   "Docs, mocks, designs, prototypes, plans and reports go into Den Hub as records, through Den's Hub tools. Never publish a Claude Artifact.";
 
+export const RUN_AND_QA_LOCALLY =
+  "To run and QA a stack, use Den's tools: `stacks` and `services` to see it, `service_try` to start it, `edge_status` for its routes, `logs_search` and `logs_tail` for its logs. QA URLs are always https://<route>.<stack>.<edge domain>, never a loopback address or a raw port. Never run docker, compose or traefik by hand. If a Den tool is missing or broken, file it with `report` and tell your person: don't work around it.";
+
 export function rolePrompt(
   persona: Persona,
   agentId: string,
@@ -376,6 +379,7 @@ export function rolePrompt(
   );
   lines.push(addressBriefLine(webUrl));
   lines.push(WORK_GOES_TO_HUB);
+  if (!persona.guardrails?.instructions) lines.push(RUN_AND_QA_LOCALLY);
   if (persona.context.length)
     lines.push(`Read first: ${persona.context.join("; ")}.`);
   const shared = persona.guardrails?.instructions
