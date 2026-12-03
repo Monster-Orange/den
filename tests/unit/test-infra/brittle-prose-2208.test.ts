@@ -261,9 +261,9 @@ describe("issue 2208: business-critical wording, listed in the allow-list file",
     ].join("\n");
     for (const selector of [null, "", "  "]) {
       const allow = [
-        { file: "gate/701.mjs", selector, why: "legal" },
+        { file: "gate/0.mjs", selector, why: "legal" },
       ] as unknown as Parameters<typeof countIn>[2];
-      expect(countIn(SETUP, "gate/701.mjs", allow).englishAsserts).toEqual([
+      expect(countIn(SETUP, "gate/0.mjs", allow).englishAsserts).toEqual([
         2,
       ]);
     }
