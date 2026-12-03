@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
+import { settledPane } from "./helpers/settings-popup.js";
 import { signInPage } from "./helpers/signed-in.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
 import {
@@ -292,24 +293,43 @@ describe("bell v6: a quieter bell", () => {
 
   it("Settings › Notifications: a switch per kind, finished off; waiting off warns", async () => {
     if (skip()) return;
-    const p = await open("/settings#notifications");
+    const p = await open("/?settings=notifications");
+    await settledPane(p);
     const sw = (k: string) =>
-      p.locator(`#setting-notifications-${k} input.set-check`);
-    await p.click('#set-nav a[data-cat="notifications"]');
-    await sw("waiting").waitFor();
+      p.locator(
+        `dialog#dn-account[open] [data-entry="notifications.${k}"] input[role="switch"]`,
+      );
+    await sw("waiting").waitFor({ timeout: 20_000 });
     for (const k of ["waiting", "hub", "pr", "release", "pick", "shared"])
       expect(await sw(k).isChecked()).toBe(true);
     expect(await sw("finished").isChecked()).toBe(false);
+    const warn = await p.evaluate(() =>
+      (
+        window as unknown as { denShell: { t: (k: string) => string } }
+      ).denShell.t("set.notifications.waiting.warn"),
+    );
+    const warned = (on: boolean) =>
+      p.waitForFunction(
+        ([sel, want, on]) => {
+          const el = document.querySelector(sel as string);
+          const id = el?.getAttribute("aria-describedby") ?? "";
+          const now = document.getElementById(id)?.textContent ?? "";
+          return now.includes(want as string) === on;
+        },
+        [
+          'dialog#dn-account[open] [data-entry="notifications.waiting"] input[role="switch"]',
+          warn,
+          on,
+        ],
+        { timeout: 10_000 },
+      );
     await sw("waiting").click();
-    const warn = p.locator(".set-warn", {
-      hasText: "agents waiting for you won't show here or on the badge",
-    });
-    await warn.waitFor();
+    await warned(true);
     expect(await s!.settingsGet()).toMatchObject({
       bell_kinds: { waiting: false },
     });
     await sw("waiting").click();
-    await warn.waitFor({ state: "detached" });
+    await warned(false);
     await s!.settings({ bell_kinds: { waiting: null } });
     await p.context().close();
   }, 90_000);
