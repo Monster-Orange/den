@@ -40,6 +40,7 @@ export const UI_MODULES: readonly string[] = [
   "/agent-start.js",
   "/persona-ui.js",
   "/persona-form.js",
+  "/persona-model.js",
   "/persona-ui.css",
   "/term-input.js",
   "/term-drop.js",
