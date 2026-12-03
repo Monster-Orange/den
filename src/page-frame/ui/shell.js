@@ -9232,7 +9232,11 @@
   }
   var kitDialog = null;
   function kitDlg() {
-    if (!kitDialog) kitDialog = import("/kit/dialog.js");
+    if (!kitDialog)
+      kitDialog = Promise.all([import("/kit/dialog.js"), import("/page-kit/ui/dialog-den.js")]).then(function (r) {
+        r[1].useDenWords();
+        return r[0];
+      });
     return kitDialog;
   }
   function frameOf(m, spec, onLater) {

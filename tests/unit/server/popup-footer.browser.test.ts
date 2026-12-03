@@ -75,4 +75,23 @@ describe("the Settings and Account footers have one Report, at the start, with i
       expect({ labels, reports, reportFirst }).toEqual(FOOTERS[`persona ${lang} 390`]);
       expect({ lines, clipped, outside, overlaps, fullWidth: short <= 1 }).toEqual({ lines: 2, clipped: [], outside: [], overlaps: [], fullWidth: true });
     }, 60_000);
+
+  it("the persona form's Report takes Den's words on a fresh page", async () => {
+    if (!browser) return;
+    await s!.settings({ language: "es" });
+    const p: Page = await browser!.newPage({ viewport: { width: 390, height: 844 } });
+    await p.route(`${s!.base}/i18n/es.js?v=*`, async (r) => {
+      const res = await r.fetch();
+      r.fulfill({ response: res, body: (await res.text()) + ';window.denMessages.es["fb.title"] = "⟦fb.title⟧";' });
+    });
+    await signInPage(p, s!.stateDir, s!.base, "/agents?ws=north&start=1");
+    await p.waitForSelector("#ag-dlg[open]", { timeout: 20_000 });
+    await p.waitForSelector('#ag-persona [data-pid="planner"]');
+    await p.click('[data-x="newp"]');
+    await p.waitForSelector("#pe-form-dlg[open]");
+    await p.waitForFunction(() => !!document.querySelector("#pe-form-dlg [data-den-report], #pe-form-dlg [data-dk-report-open]"), null, { timeout: 10_000 });
+    const got = await footerOf(p as never, "#pe-form-dlg");
+    await p.close();
+    expect({ first: got.labels[0], reports: got.reports }).toEqual({ first: "⟦fb.title⟧", reports: 1 });
+  }, 60_000);
 });
