@@ -24,6 +24,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The release test machine's harness can load Den again: four files it imports by path, moved in 0.4.96, are back at their old paths as one-line re-exports. `consumers.json` (shipped in the package) lists every Den path an outside tool imports, and a test fails when a listed path or a name it exports goes missing. (issue 2218)
 - An old /settings link keeps its query: every parameter reaches the Settings pop-up, ws= becomes project=, and a link with runtime= opens that runtime's row. So, after Connect in Hub, the pop-up's Hub row says whether it connected.
 - Relaunching or starting an agent after its repo was switched to managed mode on a branch no longer fails with "folder … is not inside project". The repo's local checkout stays in the project, so agents keep working there; services still run from the managed copy, which stays outside the project's folders. The local checkout counts only when its git remote is that repo's.
 
