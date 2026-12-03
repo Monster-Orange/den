@@ -192,43 +192,37 @@ export async function setup(ctx) {
 export async function run(ctx, s) {
   const page = { row: null, wait: null };
   if (ctx.page && s.runtime) {
-    await ctx.goto(
-      ctx.page,
-      `/settings?runtime=${s.runtime.id}#agents.runtimes`,
-    );
-    const rt = ctx.page.locator(`.rt[data-runtime="${s.runtime.id}"]`);
-    await rt
-      .first()
-      .waitFor({ timeout: 15000 })
-      .catch(() => {});
+    const key = `agents.runtimes|${s.runtime.id}`;
+    const pin = `${key}|pin`;
+    const at = (id) => `dialog[open] [data-entry="${id}"]`;
+    await ctx.goto(ctx.page, `/?settings=${encodeURIComponent(key)}`);
+    const rt = ctx.page.locator(at(key));
+    await rt.waitFor({ timeout: 15000 }).catch(() => {});
     if (await rt.count()) {
-      const others = rt.locator("[data-others] [data-copy]");
+      const also = ctx.page.locator(at(`${key}|others`));
+      const others = also.locator("[data-copy]");
       page.row = {
-        text: ((await rt.first().textContent()) ?? "").trim().slice(0, 400),
+        text: [
+          (await rt.textContent()) ?? "",
+          (await also.count()) ? ((await also.textContent()) ?? "") : "",
+        ]
+          .join(" ")
+          .trim()
+          .slice(0, 400),
         others: await others.count(),
-        useThis: await rt.locator("button[data-pin-path]").count(),
+        useThis: await also.locator(`button[data-dn-action="${pin}"]`).count(),
       };
-      await rt
-        .first()
-        .scrollIntoViewIfNeeded()
-        .catch(() => {});
+      await rt.scrollIntoViewIfNeeded().catch(() => {});
     }
     await ctx.shot(`runtimes-${ctx.browser}-${ctx.width}`);
-    const w = ctx.page.locator(
-      '.set-row[data-setting="agents.shell_path_wait"]',
-    );
-    await w
-      .first()
-      .waitFor({ timeout: 10000 })
-      .catch(() => {});
+    await ctx.goto(ctx.page, "/?settings=agents.shell_path_wait");
+    const w = ctx.page.locator(at("agents.shell_path_wait"));
+    await w.waitFor({ timeout: 10000 }).catch(() => {});
     if (await w.count()) {
-      const input = w.locator("input");
+      const input = w.locator('input[type="number"]');
       page.wait = {
         value: (await input.count())
-          ? await input
-              .first()
-              .inputValue()
-              .catch(() => null)
+          ? await input.inputValue().catch(() => null)
           : null,
       };
     }

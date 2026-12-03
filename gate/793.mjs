@@ -9,7 +9,7 @@ export const matrix = { browsers: ["chromium", "webkit"], widths: [1280, 390] };
 export const timeoutMs = 120000;
 const PAGES = [
   "/agents",
-  "/settings",
+  "/?settings=general",
   "/verify",
   "/edge",
   "/server-agent",
@@ -31,13 +31,19 @@ export async function run(ctx, s) {
   const pages = [];
   for (const p of PAGES) {
     await ctx.goto(ctx.page, p);
+    const pop = p.startsWith("/?settings=") ? "dialog#dn-settings[open]" : "";
+    if (pop)
+      await ctx.page.waitForSelector(pop, { timeout: 15000 }).catch(() => {});
     const ff = await ctx.page.evaluate(
-      () => getComputedStyle(document.body).fontFamily,
+      (sel) =>
+        getComputedStyle((sel && document.querySelector(sel)) || document.body)
+          .fontFamily,
+      pop,
     );
     pages.push({ p, ff });
   }
   const pops = [];
-  for (const p of ["/agents", "/settings"]) {
+  for (const p of ["/agents", "/services"]) {
     await ctx.goto(ctx.page, p);
     await ctx.page.evaluate(() =>
       document.getElementById("bed-hide-whatsnew")?.remove(),
@@ -131,7 +137,7 @@ export function expect(cells) {
           .join("; "),
       ),
       evidence: cells.flatMap(({ cell }) =>
-        ["agents", "settings"].map(
+        ["agents", "services"].map(
           (p) => `whatsnew-${p}-${cell.browser}-${cell.width}.png`,
         ),
       ),

@@ -277,14 +277,61 @@ async function resume(ctx, page, s) {
   out.href = await link.getAttribute("href");
   out.label = ((await link.textContent()) ?? "").trim();
   await ctx.shot(`resume-${ctx.browser}-${ctx.width}`);
+  await page.addInitScript(() => {
+    window.__gate479Flashed = [];
+    new MutationObserver((ms) => {
+      for (const m of ms)
+        if (m.target.classList?.contains("dn-flash"))
+          window.__gate479Flashed.push(m.target.getAttribute("data-entry"));
+    }).observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+  });
   await link.click();
-  await page.waitForURL(/\/settings/, { timeout: 15000 }).catch(() => {});
-  const row = page.locator(`.rt[data-runtime="${s.runtime}"]`);
-  await row
-    .first()
-    .waitFor({ timeout: 15000 })
+  await page
+    .waitForURL((u) => u.searchParams.has("settings"), { timeout: 15000 })
     .catch(() => {});
-  out.row = (await row.count()) > 0;
+  const entry = `agents.runtimes|${s.runtime}`;
+  const sel = `dialog#dn-settings[open] [data-entry="${entry}"]`;
+  const row = page.locator(sel);
+  out.row = await row
+    .waitFor({ timeout: 15000 })
+    .then(() => true)
+    .catch(() => false);
+  if (out.row) {
+    await page
+      .waitForFunction(
+        (q) => !!document.querySelector(q)?.contains(document.activeElement),
+        sel,
+        { timeout: 10000 },
+      )
+      .catch(() => {});
+    Object.assign(
+      out,
+      await row.evaluate((el, e) => {
+        const r = el.getBoundingClientRect();
+        let box = el.parentElement;
+        while (
+          box &&
+          box.localName !== "dialog" &&
+          !(
+            box.scrollHeight > box.clientHeight &&
+            /auto|scroll/.test(getComputedStyle(box).overflowY)
+          )
+        )
+          box = box.parentElement;
+        const v = (box ?? document.documentElement).getBoundingClientRect();
+        return {
+          focused: el.contains(document.activeElement),
+          inView:
+            r.height > 0 && r.top >= v.top - 1 && r.bottom <= v.bottom + 1,
+          flashed: (window.__gate479Flashed ?? []).includes(e),
+        };
+      }, entry),
+    );
+  }
   out.url = page.url();
   return out;
 }
@@ -380,7 +427,10 @@ function rows(r, cell) {
         !!rs.href &&
         rs.href.includes(`runtime=${encodeURIComponent(r.runtime)}`) &&
         String(rs.said ?? "").includes(r.file) &&
-        rs.row === true,
+        rs.row === true &&
+        rs.inView === true &&
+        rs.flashed === true &&
+        rs.focused === true,
       detail:
         where +
         (rs.error
@@ -390,7 +440,7 @@ function rows(r, cell) {
               ? `Resume for ${r.b} is on the page but not shown (the Stopped fold ${rs.fold ? (rs.foldOpened ? "was opened" : "was open") : "wasn't found"})`
               : `no Resume for ${r.b}`
             : rs.href
-              ? `"${rs.label}" → ${rs.href}; ${rs.row ? "Settings at its row" : "no runtime row in Settings"}; the pop-up ${String(rs.said ?? "").includes(r.file) ? "shows" : "doesn't show"} the path`
+              ? `"${rs.label}" → ${rs.href}; ${rs.row ? `Settings at its row (${rs.inView ? "in view" : "not in view"}, ${rs.flashed ? "flashed" : "not flashed"}, ${rs.focused ? "focus inside" : "no focus"})` : "no runtime row in Settings"}; the pop-up ${String(rs.said ?? "").includes(r.file) ? "shows" : "doesn't show"} the path`
               : `no Settings action in the pop-up: "${rs.said}"`),
       evidence: ev("resume"),
     }),

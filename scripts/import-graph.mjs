@@ -64,7 +64,7 @@ export function readSources(root) {
 export function importersWithin(changed, importers, depth) {
   const seen = new Set(changed);
   let frontier = [...changed];
-  for (let d = 0; d < depth; d++) {
+  for (let d = 0; d < depth && frontier.length > 0; d++) {
     const next = [];
     for (const f of frontier)
       for (const i of importers.get(f) ?? [])
