@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page, Route } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -39,7 +40,14 @@ afterAll(async () => {
 
 const skip = () => !browser;
 const STAR = { id: "proj_star1", slug: "north-star", name: "North Star" };
-const ROW = '[data-setting="workspace.name"]';
+const ROW = 'dialog[open] [data-entry="workspace.name"]';
+const STATUS = `${ROW} [role="status"]`;
+const ASK = 'dialog[open] form[data-entry="workspace.name.ask"]';
+const NEW = `${ASK} input[name="name"]`;
+const ACT = (verb: string) =>
+  `${ROW} button[data-dn-action="workspace.name|${verb}"]`;
+const nameShown = async (p: Page) =>
+  ((await p.textContent(STATUS)) ?? "").split(" · ")[0];
 
 async function page(
   extra: Record<string, (r: Route) => unknown> = {},
@@ -73,8 +81,11 @@ async function page(
   });
   for (const [glob, h] of Object.entries(extra))
     await p.route(glob, (r) => h(r) as Promise<void>);
-  await signInPage(p, s!.stateDir, s!.base, "/settings?ws=north#workspace");
-  await p.waitForSelector(`${ROW} [data-pname]`);
+  await signInPage(p, s!.stateDir, s!.base, "/");
+  const row = await openSettingRow(p, s!.base, "workspace.name", {
+    project: "north",
+  });
+  await row.locator('[role="status"]').waitFor();
   return p;
 }
 
@@ -103,16 +114,14 @@ describe("Settings › Project setup › Name, Hub not reachable (A6)", () => {
         );
       },
     });
-    await p.waitForSelector(`${ROW} [data-pname-offline]`);
-    expect(await p.textContent(`${ROW} [data-pname-value]`)).toBe("North Star");
-    expect(await p.textContent(`${ROW} [data-pname-offline]`)).toContain(
+    await p.waitForSelector(ACT("retry"));
+    expect(await nameShown(p)).toBe("North Star");
+    expect(await p.textContent(STATUS)).toContain(
       "Hub can't be reached. Showing the last name Den got from Hub (checked 12 min ago).",
     );
     expect(await fits(p)).toBeLessThanOrEqual(0);
-    await p.click(`${ROW} [data-pname-retry]`);
-    await p.waitForSelector(`${ROW} [data-pname-offline]`, {
-      state: "detached",
-    });
+    await p.click(ACT("retry"));
+    await p.waitForSelector(ACT("retry"), { state: "detached" });
     expect(posts).toBe(1);
     expect(errors).toEqual([]);
     await p.context().close();
@@ -140,28 +149,30 @@ describe("Settings › Project setup › Name, Hub not reachable (A6)", () => {
       },
       () => waiting,
     );
-    await p.click(`${ROW} [data-pname-rename]`);
-    await p.waitForSelector(`${ROW} #pname-new`);
-    expect(await p.textContent(`${ROW} label[for="pname-new"]`)).toBe(
-      "New name",
-    );
-    expect(await p.textContent(`${ROW} #pname-new-help`)).toBe(
+    await p.click(ACT("rename"));
+    await p.waitForSelector(NEW);
+    const forNew = `${ASK} label[for="${await p.getAttribute(NEW, "id")}"]`;
+    expect(await p.textContent(forNew)).toBe("New name");
+    expect(await p.textContent(`${forNew} + span`)).toBe(
       "This sends a held change to Hub. The name here stays as it is until it is approved.",
     );
-    await p.click(`${ROW} [data-pname-cancel]`);
-    expect(await p.$(`${ROW} #pname-new`)).toBeNull();
+    await p.click(`${ASK} button[data-dn-action="workspace.name|cancel"]`);
+    await p.waitForSelector(NEW, { state: "detached" });
+    expect(await p.$(NEW)).toBeNull();
     expect(posts).toEqual([]);
-    await p.click(`${ROW} [data-pname-rename]`);
-    await p.fill(`${ROW} #pname-new`, "Polaris");
-    await p.click(`${ROW} [data-pname-ask]`);
-    await p.waitForSelector(`${ROW} [data-pname-pending]`);
+    await p.click(ACT("rename"));
+    await p.fill(NEW, "Polaris");
+    await p.click(`${ASK} button[type="submit"]`);
+    await p.waitForSelector(`${ROW} a[href="${held}"]`);
     expect(posts).toEqual([{ name: "Polaris" }]);
-    expect(await p.textContent(`${ROW} [data-pname-pending]`)).toContain(
+    expect(await p.textContent(STATUS)).toContain(
       "Rename to “Polaris” is waiting for a decision in Hub.",
     );
-    expect(await p.getAttribute(`${ROW} [data-pname-open]`, "href")).toBe(held);
-    expect(await p.textContent(`${ROW} [data-pname-value]`)).toBe("North Star");
-    expect(await p.isDisabled(`${ROW} [data-pname-rename]`)).toBe(true);
+    expect(await p.getAttribute(`${ROW} a[href^="https://"]`, "href")).toBe(
+      held,
+    );
+    expect(await nameShown(p)).toBe("North Star");
+    expect(await p.isDisabled(ACT("rename"))).toBe(true);
     expect(await p.$(`${ROW} :text("Withdraw")`)).toBeNull();
     expect(await fits(p)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
@@ -183,15 +194,14 @@ describe("Settings › Project setup › Name, Hub not reachable (A6)", () => {
           }),
         }),
     });
-    await p.click(`${ROW} [data-pname-rename]`);
-    await p.fill(`${ROW} #pname-new`, "Polaris");
-    await p.click(`${ROW} [data-pname-ask]`);
-    await p.waitForSelector(`${ROW} [data-pname-ask-err]:not([hidden])`);
-    expect(await p.textContent(`${ROW} [data-pname-ask-err]`)).toContain(
-      "Hub could not be reached",
-    );
-    expect(await p.textContent(`${ROW} [data-pname-value]`)).toBe("North Star");
-    expect(await p.$(`${ROW} [data-pname-pending]`)).toBeNull();
+    await p.click(ACT("rename"));
+    await p.fill(NEW, "Polaris");
+    await p.click(`${ASK} button[type="submit"]`);
+    const askErr = `${ASK} [role="alert"]:not([hidden])`;
+    await p.waitForSelector(askErr);
+    expect(await p.textContent(askErr)).toContain("Hub could not be reached");
+    expect(await nameShown(p)).toBe("North Star");
+    expect(await p.$(`${ROW} a[href^="https://"]`)).toBeNull();
     await p.context().close();
   }, 60_000);
 });
