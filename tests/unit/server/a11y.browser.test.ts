@@ -334,7 +334,12 @@ describe("every page in the nav registry", () => {
   it("the registry has the rail's pages, Settings among them", () => {
     if (!browser || !s) return;
     const hrefs = registry.map((r) => r.href);
-    expect(hrefs).toEqual(expect.arrayContaining(["/services", "/settings"]));
+    expect(registry).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ href: "/services" }),
+        { id: "settings", href: "?settings=general" },
+      ]),
+    );
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
