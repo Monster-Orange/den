@@ -10,6 +10,7 @@ import type { Browser, Page } from "playwright";
 import { spawnServer, stopServer } from "../../child-servers.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 
 const ENGINE = process.cwd();
 const PORT = 23876 + Math.floor(Math.random() * 1000);
@@ -315,6 +316,20 @@ describe("Settings opens while config/den.yml is invalid", () => {
     } finally {
       fs.writeFileSync(file, good);
     }
+  }, 60_000);
+});
+
+describe("openSettingRow opens one setting's row in the pop-up", () => {
+  it("server.address, and a project's workspace.name", async () => {
+    if (!browser) return;
+    const { p } = await open("/?settings=general");
+    const row = await openSettingRow(p, BASE, "server.address");
+    expect(await row.isVisible()).toBe(true);
+    const name = await openSettingRow(p, BASE, "workspace.name", {
+      project: "ws-a",
+    });
+    expect(await name.isVisible()).toBe(true);
+    await p.context().close();
   }, 60_000);
 });
 
