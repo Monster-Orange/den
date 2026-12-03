@@ -24,10 +24,10 @@ export async function run(ctx) {
     ([sel, key]) => {
       const row = document.querySelector(sel);
       if (!row) return { row: false, servers: [] };
-      const act = (verb, n) =>
-        !!row.querySelector(
-          `button[data-dn-action="${CSS.escape(`${key}|${verb}|${n}`)}"]`,
-        );
+      const act = (verb, n) => {
+        const a = `${key}|${verb}|${n}`;
+        return !!row.querySelector(`button[data-dn-action="${a}"]`);
+      };
       const names = [
         ...row.querySelectorAll(`button[data-dn-action^="${key}|edit|"]`),
       ].map((b) =>
