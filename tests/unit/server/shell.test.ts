@@ -21,7 +21,6 @@ const PAGES: Record<string, { page: string; healthEnv?: string }> = {
   "environments.html": { page: "environments" },
   "release.html": { page: "release", healthEnv: "local" },
   "logs.html": { page: "logs" },
-  "settings.html": { page: "settings" },
   "index.html": { page: "tests" },
   "verify.html": { page: "verify" },
   "edge.html": { page: "edge" },
@@ -33,6 +32,7 @@ const PAGES: Record<string, { page: string; healthEnv?: string }> = {
 
 const NO_SHELL: Record<string, string> = {
   "embed.html": "the embedded agent pane (no cookie in the frame)",
+  "settings.html": "a redirect to the Settings pop-up",
 };
 
 describe("every page mounts the shell", () => {
@@ -79,13 +79,7 @@ describe("every page mounts the shell", () => {
         (html.match(/<nav[\s>][^>]*/g) ?? []).map((n) =>
           n.replace(/\s+/g, " ").trim(),
         ),
-      ).toEqual(
-        file === "settings.html"
-          ? [
-              '<nav class="set-nav" id="set-nav" aria-label="Settings categories"',
-            ]
-          : [],
-      );
+      ).toEqual([]);
       for (const id of [
         "env-sel",
         "version-pill",
