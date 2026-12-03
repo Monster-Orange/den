@@ -21,7 +21,7 @@ const QA_URL = /https:\/\/<route>\.<stack>\.<edge domain>/;
 function section(text: string): string {
   const at = text.search(SECTION);
   expect(at).toBeGreaterThan(-1);
-  const rest = text.slice(at + 1);
+  const rest = text.slice(text.indexOf("\n", at) + 1);
   const next = rest.search(/^#{2,3} /m);
   return next < 0 ? rest : rest.slice(0, next);
 }
