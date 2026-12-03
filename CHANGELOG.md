@@ -25,6 +25,10 @@ config and manifest changes a distribution must make to move to it under
 
 - cross-spawn 7.1.0 fixes a command injection on Windows.
 
+### Known issues
+
+- Settings: the pop-up's search no longer shows a live match count or a Clear button, and the search isn't kept in the address on back or reload. Searching, the "/" key and the no-match line work. (issue 2186)
+
 ## [0.4.97] - 2026-12-01
 
 ### Changed

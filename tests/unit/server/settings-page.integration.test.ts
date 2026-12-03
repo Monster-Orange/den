@@ -265,6 +265,11 @@ describe("Settings writes only what you change (R21)", () => {
         await p.click(`dialog[open] a[data-pane="${pane}"]`);
         await settled(p);
         expect(await openPane(p)).toBe(pane);
+        expect(
+          await p
+            .locator('dialog[open] a[data-pane][aria-current="true"]')
+            .evaluateAll((a) => a.map((x) => (x as HTMLElement).dataset.pane)),
+        ).toEqual([pane]);
       }
     }
     await p.goto(BASE + "/?settings=general");
@@ -281,6 +286,19 @@ describe("Settings writes only what you change (R21)", () => {
     expect(await p.locator("dialog[open] a[data-pane]:visible").count()).toBe(
       0,
     );
+    expect(await p.locator("dialog[open] [data-dn-none]").isVisible()).toBe(
+      true,
+    );
+    expect(
+      await p.locator("dialog[open] [data-dn-none]").textContent(),
+    ).toContain("zzzz-nothing");
+    await q.fill("");
+    expect(await p.locator("dialog[open] [data-dn-none]").isVisible()).toBe(
+      false,
+    );
+    await p.locator("dialog[open] a[data-pane]").first().focus();
+    await p.keyboard.press("/");
+    expect(await q.evaluate((el) => document.activeElement === el)).toBe(true);
     await q.fill("");
     await p.goto(BASE + "/?settings=general&project=ws-b");
     await settled(p);
