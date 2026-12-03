@@ -5,14 +5,7 @@ import { registerDenSettings, SETTING_LEVELS } from "./settings-registry.js";
 import { escHtml as esc, submitRow } from "./settings-common.js";
 import { hookOf } from "./shell-rows.js";
 import "./settings-ui-hub-mounted.js";
-import {
-  ensureCss,
-  litWhileOpen,
-  loadSettings,
-  once,
-  shell,
-  t,
-} from "./popup-common.js";
+import { ensureCss, loadSettings, once, shell, t } from "./popup-common.js";
 
 const PANE_OF = { workspace: "general", "project-agents": "agents" };
 const CAT_OF = { general: "workspace", agents: "project-agents" };
@@ -541,7 +534,6 @@ function settingsNav() {
       void mountRows(body);
     },
   });
-  litWhileOpen(nav, "settings", "settings");
   return nav;
 }
 

@@ -7058,7 +7058,7 @@
       settings: {
         href: SETTINGS.href,
         label: t(SETTINGS.label),
-        current: railLit === SETTINGS.id,
+        current: page === SETTINGS.id,
       },
       account: accountModel(),
       lang: lang,
@@ -7173,7 +7173,6 @@
       navId: "identity",
       href: "/?account=profile",
       id: "den-ident",
-      current: railLit === "identity",
       attrs: { "data-ident": id.kind },
     });
   }
