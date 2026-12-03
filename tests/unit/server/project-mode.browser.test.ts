@@ -162,7 +162,7 @@ describe("issue 225: Settings › Project › Agents' mode", () => {
         ),
       MODE,
     );
-    await p.locator(`${FOLLOW} button`).first().waitFor({ timeout: 10_000 });
+    await p.waitForSelector(`${FOLLOW} button`, { timeout: 10_000 });
     expect(posts).toEqual([{ mode: "auto" }]);
     expect(await p.locator(`${FOLLOW} button`).count()).toBe(1);
     expect((await p.textContent(`${FOLLOW} button`))?.trim()).toBe(

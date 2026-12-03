@@ -119,7 +119,6 @@ describe.each(ENGINES)("issue 399 in %s: the sign-in token line", (e) => {
       await p.waitForFunction(
         (sel) => document.activeElement?.matches?.(sel) === true,
         TOKEN_INPUT,
-        undefined,
         { timeout: 5000 },
       );
       expect(p.url()).toBe(before);

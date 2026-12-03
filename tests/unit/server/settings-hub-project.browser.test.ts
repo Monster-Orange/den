@@ -112,43 +112,39 @@ const CONFIRM = 'dialog[data-dk-kind="confirm"][open]';
 const hubRow = (p: Page) => openPaneOf(p).locator(HUB_ROW);
 const rowText = async (p: Page) =>
   (await hubRow(p).allTextContents()).join(" ");
+const STATE = ([sel, want]: readonly [string, string]) => {
+  const pane = document.querySelector(
+    "dialog[open] section[data-pane]:not([hidden])",
+  );
+  const rows = [...(pane?.querySelectorAll(sel) ?? [])];
+  const has = (q: string) =>
+    rows.some((r) => r.querySelector(q) || r.matches(q));
+  const create = has('[data-entry="workspace.hub.create"]');
+  const unlink = has('[data-dn-action="workspace.hub|unlink"]');
+  const now = has('a[href="/settings#agents.hub"]')
+    ? "offline"
+    : has('a[href="/settings#agents.hub_link_all"]')
+      ? "pick"
+      : has("[data-dn-every]")
+        ? "creating"
+        : create && unlink
+          ? "elsewhere"
+          : unlink
+            ? "linked"
+            : create
+              ? "unlinked"
+              : "";
+  return want === "?" ? now : now === want;
+};
 const hubState = (p: Page) =>
-  openPaneOf(p).evaluate((pane, sel) => {
-    const rows = [...pane.querySelectorAll(sel)];
-    const has = (q: string) =>
-      rows.some((r) => r.querySelector(q) || r.matches(q));
-    if (has('a[href="/settings#agents.hub"]')) return "offline";
-    if (has('a[href="/settings#agents.hub_link_all"]')) return "pick";
-    if (has("[data-dn-every]")) return "creating";
-    const create = has('[data-entry="workspace.hub.create"]');
-    const unlink = has('[data-dn-action="workspace.hub|unlink"]');
-    if (create && unlink) return "elsewhere";
-    if (unlink) return "linked";
-    if (create) return "unlinked";
-    return "";
-  }, HUB_ROW);
-const waitState = (p: Page, want: string, timeout = 20_000) =>
-  waitFor(() => hubState(p), want, timeout);
-async function waitFor(
-  read: () => Promise<string>,
-  want: string,
-  timeout: number,
-): Promise<void> {
-  const end = Date.now() + timeout;
-  for (;;) {
-    let got = "";
-    try {
-      got = await read();
-    } catch {
-      got = "";
-    }
-    if (got === want) return;
-    if (Date.now() > end) throw new Error(`state ${got}, wanted ${want}`);
-    await new Promise((r) => setTimeout(r, 200));
-  }
-}
+  p.evaluate(STATE, [HUB_ROW, "?"] as const) as Promise<string>;
+const waitState = async (p: Page, want: string, timeout = 20_000) => {
+  await p.waitForFunction(STATE, [HUB_ROW, want] as const, { timeout });
+};
 const pickNow = (p: Page) =>
-  openPaneOf(p).locator(`${PICK} [data-empty] > span > span:first-child`);
+  openPaneOf(p)
+    .locator(`${PICK} button[data-v][aria-current="true"]`)
+    .getAttribute("data-label");
 const offered = (p: Page) =>
   openPaneOf(p)
     .locator(`${PICK} button[data-v]`)
@@ -166,7 +162,7 @@ const offered = (p: Page) =>
     );
 const options = async (p: Page) => [
   ...(await openPaneOf(p)
-    .locator(`${CREATE} > p:first-of-type`)
+    .locator(`${CREATE} > p:not([role])`)
     .allTextContents()),
   ...(await offered(p)).map((o) => o.label),
 ];
@@ -184,7 +180,7 @@ const tr = (p: Page, key: string, vars: Record<string, string> = {}) =>
     [key, vars] as const,
   );
 const createLabel = (p: Page) =>
-  openPaneOf(p).locator(`${CREATE} > p:first-of-type`).textContent();
+  openPaneOf(p).locator(`${CREATE} > p:not([role])`).textContent();
 const submitBtn = (p: Page) =>
   openPaneOf(p).locator(`${CREATE} button[type="submit"]`);
 const nameField = (p: Page) => openPaneOf(p).locator(`${CREATE} [name="name"]`);
@@ -260,7 +256,7 @@ describe("issue 651: pop-ups use Den's font; Switch and Unlink in one row", () =
     if (skip()) return;
     const { p } = await page(LINKED, undefined, 1280);
     const box = async (sel: string) =>
-      (await openPaneOf(p).locator(sel).first().boundingBox())!;
+      (await openPaneOf(p).locator(sel).boundingBox())!;
     const list = await box(`${PICK} [data-empty] > span`);
     const sw = await box(`${PICK} [data-empty] > button[aria-controls]`);
     const un = await box(`${PICK} [data-empty] > button:not([aria-controls])`);
@@ -328,7 +324,7 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     await pickHub(p, BACK.id);
     await waitState(p, "linked");
     expect(puts).toEqual([{ hub: BACK.id }]);
-    expect(await pickNow(p).textContent()).toBe(BACK.name);
+    expect(await pickNow(p)).toBe(BACK.name);
     await p.context().close();
   }, 60_000);
 
@@ -487,14 +483,12 @@ describe("Settings › Project setup › Hub project (H5)", () => {
       .locator(
         `${CREATE} [role="status"]:not(:empty), ${CREATE} [role="alert"]:not(:empty)`,
       )
-      .first()
       .waitFor({ timeout: 5000 });
     expect(
       await openPaneOf(p)
         .locator(
           `${CREATE} [role="status"]:not(:empty), ${CREATE} [role="alert"]:not(:empty)`,
         )
-        .first()
         .textContent(),
     ).toContain(await tr(p, "hubp.nameEmpty"));
     await nameField(p).fill("North Star");
@@ -502,7 +496,7 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     await openPaneOf(p)
       .locator(`${CREATE} button[type="submit"][aria-busy="true"]`)
       .waitFor({ timeout: 5000 });
-    expect(await p.locator("dialog.bz-dlg[open]").count()).toBe(0);
+    expect(await p.locator("dialog[open]").count()).toBe(1);
     await waitState(p, "creating", 15_000);
     expect(puts).toEqual([{ create: { name: "North Star" } }]);
     const text = await rowText(p);
@@ -517,7 +511,7 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     expect(await fits(p)).toBeLessThanOrEqual(0);
     allowed = true;
     await waitState(p, "linked", 20_000);
-    expect(await pickNow(p).textContent()).toBe(NORTH.name);
+    expect(await pickNow(p)).toBe(NORTH.name);
     await p.context().close();
   }, 90_000);
 
