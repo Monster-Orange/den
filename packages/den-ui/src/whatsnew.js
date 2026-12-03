@@ -88,7 +88,7 @@ function makeFrame() {
       },
     ],
   });
-  frame = mountDialog(html, { show: false, onTop: true, onClose: closed });
+  frame = mountDialog(html, { show: false, onClose: closed });
   const d = frame.dialog;
   d.querySelector("#cl-more")?.addEventListener("click", () => {
     showAll = !showAll;
