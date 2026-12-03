@@ -11,12 +11,12 @@ import {
   doctorRows,
   oldPinsLines,
   projectMcpLines,
-  pushContactLines,
-  sessionHostLines,
   strategyCheck,
   whereCheck,
   type DoctorRow,
 } from "../../../src/doctor/doctor-command.js";
+import { pushContactLines } from "../../../src/doctor/doctor-push-contact.js";
+import { sessionHostLines } from "../../../src/doctor/doctor-signin-host.js";
 import {
   doctorAddressLines,
   type AddressState,

@@ -121,6 +121,41 @@ export function keepRunningOffer(cli: string): string {
   );
 }
 
+function serviceRow(svc: ServiceJob | null, cli: string): WhereRow {
+  if (!svc)
+    return {
+      what: "service",
+      session: "not installed",
+      status: "ok",
+      code: "not_installed",
+      detail: `${cli} service install (always, the default for a new install: agents keep running after logout, one sudo; ${ALWAYS_CAVEAT}; --mode login stops them at logout)`,
+    };
+  if (svc.state === "not-loaded")
+    return {
+      what: "service",
+      session: `${svc.mode} (${svc.domain})`,
+      status: "warn",
+      code: "not_loaded",
+      detail: `plist present, job not loaded: ${svc.domain === "system" ? "sudo " : ""}launchctl bootstrap ${svc.domain} ${svc.plist}`,
+    };
+  return {
+    what: "service",
+    session: `${svc.mode} (${svc.domain})`,
+    status: "ok",
+    code:
+      svc.state === "unknown"
+        ? "load_unknown"
+        : svc.mode === "always"
+          ? "loaded_always"
+          : "loaded_login",
+    ...(svc.state === "unknown"
+      ? { detail: "launchctl could not be asked whether it is loaded" }
+      : svc.mode === "always"
+        ? { detail: ALWAYS_WHERE_WARNING }
+        : {}),
+  };
+}
+
 export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
   if (d.platform !== "darwin") return [];
   const rows: WhereRow[] = [];
@@ -203,39 +238,7 @@ export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
           },
     );
   }
-  if (!svc)
-    rows.push({
-      what: "service",
-      session: "not installed",
-      status: "ok",
-      code: "not_installed",
-      detail: `${d.cli} service install (always, the default for a new install: agents keep running after logout, one sudo; ${ALWAYS_CAVEAT}; --mode login stops them at logout)`,
-    });
-  else if (svc.state === "not-loaded")
-    rows.push({
-      what: "service",
-      session: `${svc.mode} (${svc.domain})`,
-      status: "warn",
-      code: "not_loaded",
-      detail: `plist present, job not loaded: ${svc.domain === "system" ? "sudo " : ""}launchctl bootstrap ${svc.domain} ${svc.plist}`,
-    });
-  else
-    rows.push({
-      what: "service",
-      session: `${svc.mode} (${svc.domain})`,
-      status: "ok",
-      code:
-        svc.state === "unknown"
-          ? "load_unknown"
-          : svc.mode === "always"
-            ? "loaded_always"
-            : "loaded_login",
-      ...(svc.state === "unknown"
-        ? { detail: "launchctl could not be asked whether it is loaded" }
-        : svc.mode === "always"
-          ? { detail: ALWAYS_WHERE_WARNING }
-          : {}),
-    });
+  rows.push(serviceRow(svc, d.cli));
   let picks: SignInPick[] = [];
   if (svc?.mode === "always" && d.signInPicks)
     picks = (await d.signInPicks().catch(() => [])).filter((p) => p.count > 1);

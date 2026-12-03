@@ -7,7 +7,8 @@ import * as fs from "fs";
 import * as path from "path";
 import { rankFindings, readWebUrl } from "../edge/web-url.js";
 import { loopbackRefusal } from "../edge/web-url-check.js";
-import { pushContact } from "../notifications/push-contact.js";
+import { pushContactLines } from "./doctor-push-contact.js";
+import { sessionHostLines } from "./doctor-signin-host.js";
 import chalk from "chalk";
 import { envHoldLines, shellEnvNames } from "./doctor-env-hold.js";
 import { wouldHold } from "../shared/agents/env-hold-rollout.js";
@@ -1358,49 +1359,6 @@ function fixtureLineNow(): string | null {
   }
 }
 
-export function sessionHostLines(
-  w: import("../edge/web-url.js").WebUrl | null,
-  works: boolean,
-  title: string,
-  cli: string,
-  lastAnswered: string | null = null,
-): { lines: string[]; check: OnboardCheck } {
-  if (!w) {
-    const detail = `no address yet: the Address row says what to set. Until one is set, the sign-in lives on localhost here`;
-    return {
-      lines: ["", `${title} doctor: Sign-in`, "", `  sign-in  ℹ  ${detail}`],
-      check: { id: "signin_host", status: "ok", detail, code: "no_address" },
-    };
-  }
-  const named = w.url.startsWith("https:") && works ? w.url : null;
-  const since =
-    !named && w.url.startsWith("https:") && lastAnswered
-      ? `${w.url} last answered as this ${title} at ${new Date(lastAnswered).toLocaleString()}; `
-      : "";
-  const detail = named
-    ? `the sign-in lives only on ${named}`
-    : `${since}the sign-in lives on the address the browser uses (localhost here), so other apps you open on it could see the sign-in. Set up the https address: Settings › Den's address (${ADDRESS_SETTINGS_LINK}), or run \`${cli} web url https://<address>\` and \`${cli} edge up\``;
-  return {
-    lines: [
-      "",
-      `${title} doctor: Sign-in`,
-      "",
-      `  sign-in  ${named ? "✓" : w.url.startsWith("https:") ? "!" : "⚠"}  ${detail}`,
-    ],
-    check: {
-      id: "signin_host",
-      status: named ? "ok" : "warn",
-      detail,
-      code: named
-        ? "https_proven"
-        : w.url.startsWith("https:")
-          ? "https_not_answering"
-          : "not_https",
-      ...(named ? {} : { settings: ADDRESS_SETTINGS_LINK }),
-    },
-  };
-}
-
 export async function edgeAddresses(): Promise<string[]> {
   try {
     const { readWebPort } = await import("../edge/config.js");
@@ -1455,51 +1413,6 @@ async function pushSubscriptionCount(): Promise<number | undefined> {
   } catch {
     return undefined;
   }
-}
-
-export function pushContactLines(
-  w: import("../edge/web-url.js").WebUrl | null,
-  title: string,
-  cli: string,
-  subscriptions?: number,
-): { lines: string[]; check: OnboardCheck } {
-  const c = pushContact(w?.url);
-  const facts = {
-    contact: c.accepted ? ("https" as const) : ("mailto" as const),
-    subject: c.subject,
-  };
-  if (!c.accepted && subscriptions === 0) {
-    const detail = `no phone has push alerts on yet. When one does, it needs an https address: Settings › Den's address (${ADDRESS_SETTINGS_LINK})`;
-    return {
-      lines: ["", `${title} doctor: Push alerts`, "", `  push  ℹ  ${detail}`],
-      check: {
-        id: "push_contact",
-        status: "ok",
-        detail,
-        code: "no_subscriptions",
-        ...facts,
-      },
-    };
-  }
-  const detail = c.accepted
-    ? `push services are given ${c.subject} as the contact`
-    : `push alerts may not reach phones: with no https address, push services are given ${c.subject} as the contact, and some refuse it. Set one in Settings › Den's address (${ADDRESS_SETTINGS_LINK}), or run \`${cli} web url https://<address>\``;
-  return {
-    lines: [
-      "",
-      `${title} doctor: Push alerts`,
-      "",
-      `  push  ${c.accepted ? "✓" : "⚠"}  ${detail}`,
-    ],
-    check: {
-      id: "push_contact",
-      status: c.accepted ? "ok" : "warn",
-      detail,
-      code: c.accepted ? "https_contact" : "mailto_fallback",
-      ...facts,
-      ...(c.accepted ? {} : { settings: ADDRESS_SETTINGS_LINK }),
-    },
-  };
 }
 
 export function edgeRotationLines(
