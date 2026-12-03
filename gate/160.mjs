@@ -46,6 +46,7 @@ export async function setup(ctx) {
 
 const ROW = (id) =>
   `dialog[open] [data-entry="${id}"], dialog[open] [data-entry^="${id}|"]`;
+const ONE = (id) => `dialog[open] [data-entry="${id}"]`;
 
 async function readRows(ctx, ids) {
   await ctx.goto(ctx.page, `/?settings=${ids[0]}`);
@@ -64,7 +65,7 @@ async function readRows(ctx, ids) {
             row
               ? {
                   options: [
-                    ...row.querySelectorAll(".dn-k-seg input[type=radio]"),
+                    ...row.querySelectorAll('[role="radiogroup"] input[type="radio"]'),
                   ].map((b) => b.getAttribute("value")),
                   input: !!row.querySelector("input, textarea"),
                 }
@@ -79,13 +80,12 @@ async function readRows(ctx, ids) {
 export async function run(ctx, s) {
   const rows = { ...(await readRows(ctx, INSTALL)) };
   await ctx.page
-    .locator(ROW("agents.approvals_policy"))
-    .first()
+    .locator(ONE("agents.approvals_policy"))
     .scrollIntoViewIfNeeded()
     .catch(() => {});
   await ctx.shot(`install-policy-${ctx.browser}-${ctx.width}`);
   Object.assign(rows, await readRows(ctx, PROJECT));
-  const ws = ctx.page.locator(ROW("workspace.approvals_policy")).first();
+  const ws = ctx.page.locator(ONE("workspace.approvals_policy"));
   if (await ws.count()) {
     await ws.scrollIntoViewIfNeeded().catch(() => {});
     await ctx.shot(`project-policy-${ctx.browser}-${ctx.width}`);
