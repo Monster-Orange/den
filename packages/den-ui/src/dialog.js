@@ -307,15 +307,14 @@ function settleHold(work, btn, done, place, opts) {
 }
 
 function shutOf(c, value) {
-  if (c.hasAttribute("popover") && c.matches?.(":popover-open")) c.hidePopover?.();
-  else if (c.tagName === "DIALOG") c.close(value);
+  if (c.hasAttribute("popover")) {
+    c.dispatchEvent(new CustomEvent("dk-close"));
+    if (c.matches?.(":popover-open")) c.hidePopover?.();
+  } else if (c.tagName === "DIALOG") c.close(value);
   else if (c.tagName === "DETAILS") {
     c.open = false;
     c.querySelector(":scope > summary")?.focus?.();
-  } else {
-    c.dispatchEvent(new CustomEvent("dk-close"));
-    if (c.hasAttribute("popover") && c.matches?.(":popover-open")) c.hidePopover?.();
-  }
+  } else c.dispatchEvent(new CustomEvent("dk-close"));
 }
 
 export function configureDialog(h) {
