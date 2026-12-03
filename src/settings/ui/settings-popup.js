@@ -260,6 +260,20 @@ function withSource(row, text) {
   return row;
 }
 
+function scoped(row, r, ctx) {
+  if (!row) return row;
+  const file = ctx.data?.distribution?.file;
+  const note =
+    r.scope === "distribution"
+      ? t(file ? "set.ui.setByIn" : "set.ui.setBy", { file })
+      : "";
+  const one = (x) => ({
+    ...withSource(x, note),
+    attrs: { ...x.attrs, "data-scope": r.scope ?? "user" },
+  });
+  return Array.isArray(row) ? row.map(one) : one(row);
+}
+
 function sourceOf(r, cat, ctx, counts) {
   for (const [own, def] of OVERRIDES) {
     if (r.id === own && cat !== "defaults") {
@@ -331,9 +345,13 @@ async function paneOf(c, level, ctx, counts, conv) {
   };
   const kit = await Promise.all(
     rows.map(async (r) =>
-      withSource(
-        shellOf(r) ? await kitRowOf(r, ctx) : conv(r, ctx),
-        sourceOf(r, c.id, ctx, counts),
+      scoped(
+        withSource(
+          shellOf(r) ? await kitRowOf(r, ctx) : conv(r, ctx),
+          sourceOf(r, c.id, ctx, counts),
+        ),
+        r,
+        ctx,
       ),
     ),
   );

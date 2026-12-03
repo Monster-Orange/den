@@ -13,12 +13,19 @@
           if (p) u.set("project", p);
           location.replace("/?" + u.toString() + (keep ? location.hash : ""));
         };
-        if (!raw) return go("", false);
+        var ask = q.get("q") || "";
+        if (!raw && !ask) return go("", false);
         Promise.all([
           import("/settings/ui/settings-registry.js"),
           import("/settings/ui/account-rows.js"),
         ]).then(
           function (m) {
+            var hit =
+              ask &&
+              m[0].DEN_SETTINGS.find(function (r) {
+                return r.id === ask || (r.keywords || []).includes(ask);
+              });
+            if (hit) return go(hit.id, false);
             var h = "";
             try {
               h = decodeURIComponent(raw);

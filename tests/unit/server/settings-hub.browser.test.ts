@@ -314,9 +314,17 @@ describe("#267: Settings › Hub, a section of its own, with Hub's address", () 
     expect(await p.inputValue(`${ADDR_FORM} input[name="url"]`)).toBe(
       "https://hub.example.com",
     );
+    await p.fill(`${ADDR_FORM} input[name="url"]`, "not a url");
+    await p.waitForSelector("[data-hub-addr-problem]");
+    expect(await p.isVisible("[data-hub-addr-problem]")).toBe(true);
+    expect(await p.isDisabled(`${ADDR_FORM} button[type="submit"]`)).toBe(true);
+    expect(calls).toEqual([]);
     await p.fill(
       `${ADDR_FORM} input[name="url"]`,
       "https://other.example.com/",
+    );
+    expect(await p.isDisabled(`${ADDR_FORM} button[type="submit"]`)).toBe(
+      false,
     );
     await p.click(`${ADDR_FORM} button[type="submit"]`);
     for (let i = 0; i < 100 && !calls.includes("restart"); i++)
