@@ -213,24 +213,34 @@ describe("LK-0: the admin password is asked for only when sudo needs it", () => 
   it("Settings: Admin password is saved or not, with Forget", async () => {
     if (skip()) return;
     expect(await api("POST", "/api/sudo-password/forget", {})).toBe(200);
-    const p = await page("/settings#cli");
-    await p.waitForSelector("#set-sudo", { state: "attached" });
+    const p = await page("/?settings=cli.sudo");
+    const SAID = '[data-entry="cli.sudo"] [role="status"]';
+    const FORGET = '[data-dn-action="cli.sudo|forget"]';
+    const t = (k: string) =>
+      p.evaluate(
+        (key) =>
+          (
+            window as unknown as { denShell: { t: (k: string) => string } }
+          ).denShell.t(key),
+        k,
+      );
+    await p.waitForSelector(SAID, { state: "attached" });
     await p.waitForFunction(
-      () => document.getElementById("set-sudo")?.textContent !== "",
+      (sel) => document.querySelector(sel)?.textContent !== "",
+      SAID,
     );
-    expect(await text(p, "#set-sudo")).toBe("Not saved");
-    expect(await p.$("#set-sudo-forget")).toBeNull();
+    expect(await text(p, SAID)).toBe(await t("set.ui.notSaved"));
+    expect(await p.$(FORGET)).toBeNull();
     expect(await api("POST", "/api/sudo-password", { password: PW })).toBe(200);
     await p.reload();
-    await p.waitForSelector("#set-sudo-forget");
-    expect(await text(p, "#set-sudo")).toBe(
-      "Held in memory until Den restarts",
-    );
+    await p.waitForSelector(FORGET);
+    expect(await text(p, SAID)).toBe(await t("set.ui.savedMemory"));
     if (SHOTS)
       await p.screenshot({ path: path.join(SHOTS, "lk0-settings.png") });
-    await p.click("#set-sudo-forget");
-    await p.waitForSelector("#set-sudo-forget", { state: "detached" });
-    expect(await text(p, "#set-sudo")).toBe("Not saved");
+    await p.click(FORGET);
+    await p.waitForSelector(FORGET, { state: "detached" });
+    await p.waitForSelector(SAID);
+    expect(await text(p, SAID)).toBe(await t("set.ui.notSaved"));
     await p.context().close();
   }, 60_000);
 
