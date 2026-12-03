@@ -350,7 +350,7 @@ async function open(
     /* empty */
   });
   const p = await ctx.newPage();
-  await signInPage(p, s!.stateDir, s!.base, "/settings");
+  await signInPage(p, s!.stateDir, s!.base, "/");
   await p.waitForFunction(
     () =>
       "denShell" in window &&
@@ -600,7 +600,7 @@ const fixture: Record<string, Shot> = CAPTURE
     ? (JSON.parse(fs.readFileSync(FIXTURE, "utf-8")) as Record<string, Shot>)
     : {};
 
-describe("issue 95: Den on the kit's shell looks as it did", () => {
+describe("issue 95: Den on the kit's shell looks as it did (the home page, /)", () => {
   for (const [w, h] of WIDTHS)
     for (const area of AREAS)
       it(`${area} at ${w}`, async () => {

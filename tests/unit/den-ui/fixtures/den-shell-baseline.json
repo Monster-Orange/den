@@ -872,12 +872,12 @@
      "position": "relative",
      "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans\", Helvetica, Arial, sans-serif",
      "font-size": "14px",
-     "font-weight": "400",
+     "font-weight": "500",
      "line-height": "20.3px",
-     "color": "rgb(92, 82, 71)",
-     "background-color": "rgba(0, 0, 0, 0)",
+     "color": "rgb(36, 30, 24)",
+     "background-color": "color(srgb 0.333333 0.478431 0.164706 / 0.13)",
      "border-top-width": "0px",
-     "border-top-color": "rgb(92, 82, 71)",
+     "border-top-color": "rgb(36, 30, 24)",
      "border-radius": "6px",
      "padding-top": "6px",
      "padding-right": "10px",
@@ -1181,7 +1181,7 @@
      "display": "flex",
      "position": "fixed",
      "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans\", Helvetica, Arial, sans-serif",
-     "font-size": "16px",
+     "font-size": "13px",
      "font-weight": "400",
      "line-height": "normal",
      "color": "rgb(36, 30, 24)",
@@ -1251,7 +1251,7 @@
     {
      "tag": "div",
      "attrs": {
-      "class": "fb-b"
+      "class": "fb-hd"
      },
      "kids": [
       {
@@ -1262,6 +1262,34 @@
        "kids": [],
        "text": "Report an issue"
       },
+      {
+       "tag": "button",
+       "attrs": {
+        "type": "button",
+        "class": "fb-x",
+        "data-act": "x",
+        "aria-label": "Close",
+        "title": "Close"
+       },
+       "kids": [
+        {
+         "tag": "span",
+         "attrs": {
+          "aria-hidden": "true"
+         },
+         "kids": [],
+         "text": "✕"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "attrs": {
+      "class": "fb-b"
+     },
+     "kids": [
       {
        "tag": "p",
        "attrs": {
@@ -1457,7 +1485,8 @@
       {
        "tag": "div",
        "attrs": {
-        "class": "fb-shot"
+        "class": "fb-shot",
+        "data-shot-box": ""
        },
        "kids": [
         {
@@ -1636,42 +1665,42 @@
          "kids": []
         }
        ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "attrs": {
+      "class": "fb-ft fb-btns"
+     },
+     "kids": [
+      {
+       "tag": "button",
+       "attrs": {
+        "type": "button",
+        "data-act": "later"
+       },
+       "kids": [],
+       "text": "Finish later"
       },
       {
-       "tag": "div",
+       "tag": "button",
        "attrs": {
-        "class": "fb-btns"
+        "type": "button",
+        "data-act": "cancel"
        },
-       "kids": [
-        {
-         "tag": "button",
-         "attrs": {
-          "type": "button",
-          "data-act": "next",
-          "class": "fb-pri"
-         },
-         "kids": [],
-         "text": "Next: Include"
-        },
-        {
-         "tag": "button",
-         "attrs": {
-          "type": "button",
-          "data-act": "later"
-         },
-         "kids": [],
-         "text": "Finish later"
-        },
-        {
-         "tag": "button",
-         "attrs": {
-          "type": "button",
-          "data-act": "cancel"
-         },
-         "kids": [],
-         "text": "Cancel"
-        }
-       ]
+       "kids": [],
+       "text": "Cancel"
+      },
+      {
+       "tag": "button",
+       "attrs": {
+        "type": "button",
+        "data-act": "next",
+        "class": "fb-pri"
+       },
+       "kids": [],
+       "text": "Next: Include"
       }
      ]
     }
@@ -1688,10 +1717,10 @@
      868
     ],
     "style": {
-     "display": "block",
+     "display": "flex",
      "position": "fixed",
      "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans\", Helvetica, Arial, sans-serif",
-     "font-size": "16px",
+     "font-size": "13px",
      "font-weight": "400",
      "line-height": "normal",
      "color": "rgb(36, 30, 24)",
@@ -1715,28 +1744,28 @@
     "sel": "dialog.fb-dlg .fb-btns",
     "count": 1,
     "rect": [
-     339,
-     970.88,
-     602,
-     40
+     321,
+     820,
+     638,
+     63
     ],
     "style": {
      "display": "flex",
      "position": "static",
      "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans\", Helvetica, Arial, sans-serif",
-     "font-size": "16px",
+     "font-size": "13px",
      "font-weight": "400",
      "line-height": "normal",
      "color": "rgb(36, 30, 24)",
      "background-color": "rgba(0, 0, 0, 0)",
-     "border-top-width": "0px",
-     "border-top-color": "rgb(36, 30, 24)",
+     "border-top-width": "1px",
+     "border-top-color": "rgb(220, 211, 199)",
      "border-radius": "0px",
-     "padding-top": "0px",
-     "padding-right": "0px",
-     "padding-bottom": "0px",
-     "padding-left": "0px",
-     "margin-top": "14px",
+     "padding-top": "10px",
+     "padding-right": "18px",
+     "padding-bottom": "12px",
+     "padding-left": "18px",
+     "margin-top": "0px",
      "margin-left": "0px",
      "gap": "8px",
      "z-index": "auto",
@@ -1761,7 +1790,7 @@
     {
      "tag": "div",
      "attrs": {
-      "class": "bz-b"
+      "class": "bz-hd"
      },
      "kids": [
       {
@@ -1806,7 +1835,15 @@
         }
        ],
        "text": "Linking projects…"
-      },
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "attrs": {
+      "class": "bz-b"
+     },
+     "kids": [
       {
        "tag": "p",
        "attrs": {
@@ -1832,6 +1869,13 @@
        ]
       }
      ]
+    },
+    {
+     "tag": "div",
+     "attrs": {
+      "class": "bz-ft"
+     },
+     "kids": []
     }
    ]
   },
@@ -1841,15 +1885,15 @@
     "count": 1,
     "rect": [
      430,
-     403.25,
+     398.75,
      420,
-     93.5
+     102.5
     ],
     "style": {
-     "display": "block",
+     "display": "flex",
      "position": "fixed",
      "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans\", Helvetica, Arial, sans-serif",
-     "font-size": "16px",
+     "font-size": "13px",
      "font-weight": "400",
      "line-height": "normal",
      "color": "rgb(36, 30, 24)",
@@ -1874,8 +1918,8 @@
     "count": 1,
     "rect": [
      449,
-     420.25,
-     382,
+     408.25,
+     151,
      18
     ],
     "style": {
@@ -2776,12 +2820,12 @@
      "position": "relative",
      "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans\", Helvetica, Arial, sans-serif",
      "font-size": "14px",
-     "font-weight": "400",
+     "font-weight": "500",
      "line-height": "20.3px",
-     "color": "rgb(92, 82, 71)",
-     "background-color": "rgba(0, 0, 0, 0)",
+     "color": "rgb(36, 30, 24)",
+     "background-color": "color(srgb 0.333333 0.478431 0.164706 / 0.13)",
      "border-top-width": "0px",
-     "border-top-color": "rgb(92, 82, 71)",
+     "border-top-color": "rgb(36, 30, 24)",
      "border-radius": "6px",
      "padding-top": "6px",
      "padding-right": "10px",
@@ -3085,7 +3129,7 @@
      "display": "flex",
      "position": "fixed",
      "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans\", Helvetica, Arial, sans-serif",
-     "font-size": "16px",
+     "font-size": "13px",
      "font-weight": "400",
      "line-height": "normal",
      "color": "rgb(36, 30, 24)",
@@ -3155,7 +3199,7 @@
     {
      "tag": "div",
      "attrs": {
-      "class": "fb-b"
+      "class": "fb-hd"
      },
      "kids": [
       {
@@ -3166,6 +3210,34 @@
        "kids": [],
        "text": "Report an issue"
       },
+      {
+       "tag": "button",
+       "attrs": {
+        "type": "button",
+        "class": "fb-x",
+        "data-act": "x",
+        "aria-label": "Close",
+        "title": "Close"
+       },
+       "kids": [
+        {
+         "tag": "span",
+         "attrs": {
+          "aria-hidden": "true"
+         },
+         "kids": [],
+         "text": "✕"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "attrs": {
+      "class": "fb-b"
+     },
+     "kids": [
       {
        "tag": "p",
        "attrs": {
@@ -3361,7 +3433,8 @@
       {
        "tag": "div",
        "attrs": {
-        "class": "fb-shot"
+        "class": "fb-shot",
+        "data-shot-box": ""
        },
        "kids": [
         {
@@ -3540,42 +3613,42 @@
          "kids": []
         }
        ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "attrs": {
+      "class": "fb-ft fb-btns"
+     },
+     "kids": [
+      {
+       "tag": "button",
+       "attrs": {
+        "type": "button",
+        "data-act": "later"
+       },
+       "kids": [],
+       "text": "Finish later"
       },
       {
-       "tag": "div",
+       "tag": "button",
        "attrs": {
-        "class": "fb-btns"
+        "type": "button",
+        "data-act": "cancel"
        },
-       "kids": [
-        {
-         "tag": "button",
-         "attrs": {
-          "type": "button",
-          "data-act": "next",
-          "class": "fb-pri"
-         },
-         "kids": [],
-         "text": "Next: Include"
-        },
-        {
-         "tag": "button",
-         "attrs": {
-          "type": "button",
-          "data-act": "later"
-         },
-         "kids": [],
-         "text": "Finish later"
-        },
-        {
-         "tag": "button",
-         "attrs": {
-          "type": "button",
-          "data-act": "cancel"
-         },
-         "kids": [],
-         "text": "Cancel"
-        }
-       ]
+       "kids": [],
+       "text": "Cancel"
+      },
+      {
+       "tag": "button",
+       "attrs": {
+        "type": "button",
+        "data-act": "next",
+        "class": "fb-pri"
+       },
+       "kids": [],
+       "text": "Next: Include"
       }
      ]
     }
@@ -3587,15 +3660,15 @@
     "count": 1,
     "rect": [
      0,
-     67.53,
+     16,
      390,
-     776.47
+     828
     ],
     "style": {
-     "display": "block",
+     "display": "flex",
      "position": "fixed",
      "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans\", Helvetica, Arial, sans-serif",
-     "font-size": "16px",
+     "font-size": "13px",
      "font-weight": "400",
      "line-height": "normal",
      "color": "rgb(36, 30, 24)",
@@ -3619,28 +3692,28 @@
     "sel": "dialog.fb-dlg .fb-btns",
     "count": 1,
     "rect": [
-     15,
-     707,
-     360,
-     150
+     1,
+     670,
+     388,
+     173
     ],
     "style": {
      "display": "flex",
-     "position": "sticky",
+     "position": "static",
      "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans\", Helvetica, Arial, sans-serif",
-     "font-size": "16px",
+     "font-size": "13px",
      "font-weight": "400",
      "line-height": "normal",
      "color": "rgb(36, 30, 24)",
-     "background-color": "rgb(255, 255, 255)",
-     "border-top-width": "0px",
-     "border-top-color": "rgb(36, 30, 24)",
+     "background-color": "rgba(0, 0, 0, 0)",
+     "border-top-width": "1px",
+     "border-top-color": "rgb(220, 211, 199)",
      "border-radius": "0px",
-     "padding-top": "0px",
-     "padding-right": "0px",
+     "padding-top": "10px",
+     "padding-right": "14px",
      "padding-bottom": "14px",
-     "padding-left": "0px",
-     "margin-top": "14px",
+     "padding-left": "14px",
+     "margin-top": "0px",
      "margin-left": "0px",
      "gap": "8px",
      "z-index": "auto",
@@ -3665,7 +3738,7 @@
     {
      "tag": "div",
      "attrs": {
-      "class": "bz-b"
+      "class": "bz-hd"
      },
      "kids": [
       {
@@ -3710,7 +3783,15 @@
         }
        ],
        "text": "Linking projects…"
-      },
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "attrs": {
+      "class": "bz-b"
+     },
+     "kids": [
       {
        "tag": "p",
        "attrs": {
@@ -3736,6 +3817,13 @@
        ]
       }
      ]
+    },
+    {
+     "tag": "div",
+     "attrs": {
+      "class": "bz-ft"
+     },
+     "kids": []
     }
    ]
   },
@@ -3745,15 +3833,15 @@
     "count": 1,
     "rect": [
      16,
-     375.25,
+     370.75,
      358,
-     93.5
+     102.5
     ],
     "style": {
-     "display": "block",
+     "display": "flex",
      "position": "fixed",
      "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans\", Helvetica, Arial, sans-serif",
-     "font-size": "16px",
+     "font-size": "13px",
      "font-weight": "400",
      "line-height": "normal",
      "color": "rgb(36, 30, 24)",
@@ -3778,8 +3866,8 @@
     "count": 1,
     "rect": [
      35,
-     392.25,
-     320,
+     380.25,
+     151,
      18
     ],
     "style": {

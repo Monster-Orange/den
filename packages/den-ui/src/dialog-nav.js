@@ -1,11 +1,11 @@
-import { askConfirm, dialogHtml, mountDialog } from "./dialog.js";
+import { askConfirm, dialogHtml, dialogWord, mountDialog } from "./dialog.js";
 import { esc, kitT } from "./strings.js";
 import { buttonHtml } from "./button.js";
 
 const WORD_KEYS = ["search", "list", "back", "none", "discard", "discardYes", "discardNo"];
 
 function wordsOf(lang, given) {
-  const w = { close: kitT(lang, "kit.verb.close") };
+  const w = { close: dialogWord("close", lang) };
   for (const k of WORD_KEYS) w[k] = kitT(lang, `kit.dn.${k}`);
   for (const [k, v] of Object.entries(given || {})) if (v != null) w[k] = v;
   return w;
@@ -630,12 +630,22 @@ function entriesOf(pane) {
   }
 }
 
+function inPane(el) {
+  if (!el.closest("dialog")) return el.scrollIntoView({ block: "center" });
+  let box = el.parentElement;
+  while (box && box.localName !== "dialog" && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+  if (!box || box.localName === "dialog") return;
+  const r = el.getBoundingClientRect();
+  box.scrollTop += r.top - box.getBoundingClientRect().top - (box.clientHeight - r.height) / 2;
+}
+
 function flash(root, pane, entry, tries = 0) {
-  const at = paneEl(root, pane)?.querySelector(`[data-entry="${CSS.escape(entry)}"]`);
+  const e = CSS.escape(entry);
+  const at = paneEl(root, pane)?.querySelector(`[data-entry="${e}"], [data-entry^="${e}|"], [data-entry^="${e}."]`);
   if (!at && tries < 40) return void setTimeout(() => flash(root, pane, entry, tries + 1), 50);
   const el = at;
   if (!el) return;
-  el.scrollIntoView({ block: "center" });
+  inPane(el);
   el.classList.remove("dn-flash");
   void el.offsetWidth;
   el.classList.add("dn-flash");

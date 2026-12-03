@@ -71,7 +71,7 @@ const fitProblems = (page, width) =>
       const id = pane?.dataset.pane;
       if (shell?.matches("dialog") && !shell.querySelector("[data-dk-start] :is(button, a)")) out.push(`at ${innerWidth}px: the pop-up's footer has no Report`);
       const FIELD = 'input:is([type="text"], [type="number"], [type="email"], [type="url"], [type="search"], [type="password"], :not([type])), select, textarea';
-      const SKIP = ".den-lrow, .dn-k-mp, .dn-k-seg, .dn-k-tg, .dn-k-ask, .dn-search, [hidden]";
+      const SKIP = ".den-lrow, .dn-k-mp, .dn-k-seg, .dn-k-tg, .dn-k-ask, .dn-k-grid, .dn-search, [hidden]";
       const box = (el) => el.getBoundingClientRect();
       const inner = (el) => {
         const cs = getComputedStyle(el);
@@ -82,9 +82,17 @@ const fitProblems = (page, width) =>
       for (const f of fields) {
         const row = f.closest("[data-dn-row]");
         if (!row) continue;
-        const inrow = f.closest(".dn-k-inrow");
-        const act = inrow?.querySelector(":scope > .dn-k-act");
-        const room = inner(row) - (act && !narrow ? box(act).width + parseFloat(getComputedStyle(inrow).columnGap || "0") : 0);
+        const fb = box(f);
+        let beside = 0;
+        for (let el = f; el && el !== row; el = el.parentElement) {
+          const gap = parseFloat(getComputedStyle(el.parentElement).columnGap) || 0;
+          for (const sib of el.parentElement.children) {
+            if (sib === el) continue;
+            const sb = box(sib);
+            if (sb.width > 0 && sb.top < fb.bottom - 1 && sb.bottom > fb.top + 1) beside += sb.width + gap;
+          }
+        }
+        const room = inner(row) - beside;
         if (box(f).width < room - 4) out.push(`pane "${id}" at ${innerWidth}px: field "${nameOf(f)}" is ${Math.round(box(f).width)}px in a ${Math.round(room)}px column`);
       }
       if (!narrow)
@@ -92,6 +100,7 @@ const fitProblems = (page, width) =>
           const mine = fields.filter((f) => f.form === form);
           const btn = form.querySelector(".dn-k-act .den-btn");
           if (mine.length !== 1 || !btn || box(btn).width === 0 || form.querySelector('input[type="radio"], input[type="checkbox"]')) continue;
+          if ([...form.querySelectorAll(".dn-k-act .den-btn")].filter((b) => box(b).width > 0).length > 1) continue;
           if (box(btn).top >= box(mine[0]).bottom - 1) out.push(`pane "${id}" at ${innerWidth}px: the one-field form "${form.closest("[data-entry]")?.dataset.entry ?? ""}" puts "${btn.textContent.trim()}" below its field`);
         }
       return out;

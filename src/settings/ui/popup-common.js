@@ -47,17 +47,3 @@ export function ensureCss(hrefs) {
       document.head.append(l);
     }
 }
-
-let lit = null;
-export function litWhileOpen(nav, id, param) {
-  document.addEventListener("dn:open", (e) => {
-    if (e.target !== nav.dialog?.()) return;
-    lit = id;
-    shell()?.setRailLit?.(id);
-  });
-  document.addEventListener("dn:close", (e) => {
-    if (e.detail?.param !== param || lit !== id) return;
-    lit = null;
-    shell()?.setRailLit?.(null);
-  });
-}

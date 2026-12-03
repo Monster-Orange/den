@@ -1,16 +1,12 @@
 import { mountSettingsShell } from "/kit/settings-shell.js";
+import { useDenDialog } from "/page-kit/ui/dialog-den.js";
 import { localizeCategory, localizeRow, settingRows } from "/settings-page.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
 import { registerDenSettings, SETTING_LEVELS } from "./settings-registry.js";
 import { escHtml as esc, submitRow } from "./settings-common.js";
-import {
-  ensureCss,
-  litWhileOpen,
-  loadSettings,
-  once,
-  shell,
-  t,
-} from "./popup-common.js";
+import { hookOf } from "./shell-rows.js";
+import "./settings-ui-hub-mounted.js";
+import { ensureCss, loadSettings, once, shell, t } from "./popup-common.js";
 
 const PANE_OF = { workspace: "general", "project-agents": "agents" };
 const CAT_OF = { general: "workspace", agents: "project-agents" };
@@ -29,7 +25,11 @@ function catOf(pane, level) {
 
 let wsPayload = null;
 const ready = once(async () => {
-  const made = await loadSettings(["/api/scope", "/api/workspaces"]);
+  const made = await loadSettings(
+    shell().configInvalid?.() === true
+      ? ["/api/scope"]
+      : ["/api/scope", "/api/workspaces"],
+  );
   const [scope, ws] = made.rest;
   made.ctx.scope = scope;
   wsPayload = ws;
@@ -449,6 +449,16 @@ async function wireBody(pane, body) {
   wire();
 }
 
+async function mountRows(body) {
+  if (!body) return;
+  const { ctx } = await ready();
+  for (const r of shell().settings()) {
+    const m = hookOf(r, "mounted");
+    const el = m && body.querySelector(`[data-entry="${CSS.escape(r.id)}"]`);
+    if (el) m(el, ctx);
+  }
+}
+
 let saver = null;
 async function saving() {
   if (saver) return saver;
@@ -477,9 +487,29 @@ document.addEventListener("dn:action", async (e) => {
   if (again) await redrawPane();
 });
 
-async function redrawPane() {
+async function refreshRow(id) {
+  const { ctx } = await ready();
+  const r = shell()
+    .settings()
+    .find((x) => [x.id, `${x.id}|`, `${x.id}.`].some((k) => id.startsWith(k)));
+  if (!r || !shellOf(r)) return null;
+  const next = [await kitRowOf(r, ctx)].flat().find((x) => x?.id === id);
+  if (next?.refresh) return next;
+  void redrawPane();
+  return null;
+}
+
+let redrawing = null;
+function redrawPane() {
+  redrawing ??= redrawNow().finally(() => (redrawing = null));
+  return redrawing;
+}
+
+async function redrawNow() {
   const dlg = nav?.dialog?.();
-  const pane = dlg?.querySelector(".dn-pane:not([hidden])")?.dataset.pane;
+  const pane =
+    dlg?.querySelector(".dn-pane:not([hidden])")?.dataset.pane ||
+    dlg?.dataset.dnCurrent;
   nav.reset?.();
   await nav.open(pane ?? null, {
     push: false,
@@ -500,6 +530,7 @@ function settingsNav() {
   if (nav) return nav;
   ensureCssHere();
   registerDenSettings(shell());
+  useDenDialog();
   nav = mountSettingsShell({
     kind: "settings",
     keys: ["project"],
@@ -522,9 +553,12 @@ function settingsNav() {
       const { ctx } = await ready();
       return submitRow(form, submitter, shell().settings(), actOf, ctx);
     },
-    onPane: (pane, body) => void wireBody(pane, body),
+    refreshRow,
+    onPane: (pane, body) => {
+      void wireBody(pane, body);
+      void mountRows(body);
+    },
   });
-  litWhileOpen(nav, "settings", "settings");
   return nav;
 }
 

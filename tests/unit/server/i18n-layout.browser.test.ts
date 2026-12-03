@@ -10,6 +10,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
@@ -59,11 +60,12 @@ function misfits(
   p: Page,
   titleSel: string | null,
   phone = false,
+  root = "#den-content",
 ): Promise<string[]> {
   return p.evaluate(
-    ([titleSel, phone]) => {
+    ([titleSel, phone, root]) => {
       const out: string[] = [];
-      const main = document.querySelector("#den-content") ?? document.body;
+      const main = document.querySelector(root) ?? document.body;
       const clipped = (e: Element) => {
         for (let a: Element | null = e; a; a = a.parentElement)
           if (
@@ -135,7 +137,7 @@ function misfits(
       }
       return out;
     },
-    [titleSel, phone] as const,
+    [titleSel, phone, root] as const,
   );
 }
 
@@ -167,10 +169,11 @@ describe("translated pages fit", () => {
     "Settings › Project setup in %s at %ipx: one help line on Name",
     async (lang, width) => {
       if (!browser) return;
-      const p = await open(lang, width, "/settings?ws=north#workspace");
-      await p.waitForSelector('[data-setting="workspace.name"] [data-pname]');
-      const helps = await p.$$eval(
-        '[data-setting="workspace.name"] .d, [data-setting="workspace.name"] .set-note',
+      const p = await open(lang, width, "/");
+      const name = await openSettingRow(p, s!.base, "workspace.name", {
+        project: "north",
+      });
+      const helps = await name.locator('[data-dk="help"]').evaluateAll(
         (xs) =>
           xs.filter((x) => {
             const r = x.getBoundingClientRect();
@@ -185,7 +188,7 @@ describe("translated pages fit", () => {
             );
           }).length,
       );
-      const found = await misfits(p, null, width <= 480);
+      const found = await misfits(p, null, width <= 480, "dialog[open]");
       await p.close();
       expect({ helps, found }).toEqual({ helps: 1, found: [] });
     },

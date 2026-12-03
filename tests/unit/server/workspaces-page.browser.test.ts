@@ -10,6 +10,7 @@ import type { Browser, BrowserContext, Page } from "playwright";
 import { startDenServer } from "../../child-servers.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
+import { openPaneOf, settledPane } from "./helpers/settings-popup.js";
 import { launchBrowser } from "../helpers/browser.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
@@ -268,7 +269,7 @@ describe("R24c: the workspace header", () => {
     await p.context().close();
   }, 45_000);
 
-  it("the ⋯ menu holds Project setup (to /settings?project=<name>#workspace), Rename and Delete", async () => {
+  it("the ⋯ menu holds Project settings (opens that project's Settings pop-up), Rename and Delete", async () => {
     if (!browser) return;
     const p = await open();
     const more = '#content .ws-more [data-action="toggle-svc-menu"]';
@@ -281,10 +282,33 @@ describe("R24c: the workspace header", () => {
       })),
     );
     expect(items).toEqual([
-      { text: "Project setup", href: "/settings?project=main#workspace" },
+      {
+        text: "Project settings",
+        href: "/settings?settings=general&project=main",
+      },
       { text: "Rename…", href: null },
       { text: "Delete…", href: null },
     ]);
+    await p.click('#ws-more-menu [role=menuitem][href^="/settings"]');
+    await settledPane(p);
+    const pane = openPaneOf(p);
+    expect(await pane.getAttribute("data-pane")).toBe("general");
+    await p.waitForSelector(
+      ["", ".", "|"]
+        .map((x) =>
+          x
+            ? `dialog#dn-settings[open] section[data-pane="general"] [data-entry^="workspace.name${x}"]`
+            : 'dialog#dn-settings[open] section[data-pane="general"] [data-entry="workspace.name"]',
+        )
+        .join(", "),
+      { timeout: 20_000 },
+    );
+    const to = new URL(p.url());
+    expect({
+      path: to.pathname,
+      pane: to.searchParams.get("settings"),
+      project: to.searchParams.get("project"),
+    }).toEqual({ path: "/", pane: "general", project: "main" });
     await p.context().close();
   }, 30_000);
 });
