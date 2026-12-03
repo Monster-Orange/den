@@ -3347,6 +3347,11 @@
       "why": "tests that run scripts/gate-shape.mjs"
     },
     {
+      "when": ["scripts/import-graph.mjs"],
+      "run": ["tests/unit/test-infra/pr-checks-2193.test.ts"],
+      "why": "tests that run scripts/import-graph.mjs"
+    },
+    {
       "when": ["scripts/kit-version.mjs"],
       "run": [
         "tests/unit/scripts/kit-version.test.ts",
