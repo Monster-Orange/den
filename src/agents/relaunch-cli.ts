@@ -72,7 +72,7 @@ import {
 } from "../shared/agents/rotation.js";
 import type { SessionInfo } from "../sessions/types.js";
 import { auditConfig } from "../logs-audit/config-audit.js";
-import { agentRecord, inProject } from "./import-create-cli.js";
+import { agentRecord, recordedInProject } from "./import-create-cli.js";
 import { syncCatalog, rotationOf } from "./personas-cli.js";
 import { checkHandoff } from "../shared/agents/handoff.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
@@ -579,7 +579,7 @@ export async function relaunchAgent(
       !rec.outside &&
       !isServerScope(rec.workspace) &&
       fs.statSync(rec.cwd, { throwIfNoEntry: false })?.isDirectory() &&
-      inProject(d, rec.workspace, rec.cwd)
+      recordedInProject(d, rec.workspace, rec.cwd)
         ? rec.cwd
         : undefined;
     const started = await startAgent(
