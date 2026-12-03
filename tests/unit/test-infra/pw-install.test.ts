@@ -85,7 +85,7 @@ describe("CI installs Playwright only through scripts/ci-pw-install.sh", () => {
         ]);
         const cache = steps.findIndex(
           (s) =>
-            s.uses?.startsWith("actions/cache@") &&
+            /^actions\/cache(\/restore)?@/.test(s.uses ?? "") &&
             String(s.with?.path ?? "")
               .split("\n")
               .map((l) => l.trim())

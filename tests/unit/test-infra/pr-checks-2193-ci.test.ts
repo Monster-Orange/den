@@ -132,3 +132,56 @@ describe("issue 2193: a shard with no browser test installs no Playwright", () =
     }
   });
 });
+
+describe("issue 2193: the Playwright cache is saved where every pull request can read it", () => {
+  type Step = {
+    id?: string;
+    if?: string;
+    run?: string;
+    uses?: string;
+    with?: Record<string, unknown>;
+  };
+  const read = (file: string) =>
+    yaml.parse(
+      fs.readFileSync(path.join(ROOT, ".github", "workflows", file), "utf-8"),
+    ) as {
+      on: Record<string, unknown>;
+      jobs: Record<string, { "runs-on"?: string; steps: Step[] }>;
+    };
+  const cacheOf = (steps: Step[]) =>
+    steps.find(
+      (s) =>
+        /^actions\/cache(\/restore|\/save)?@/.test(s.uses ?? "") &&
+        JSON.stringify(s.with ?? {}).includes("ms-playwright"),
+    );
+
+  it("pw-cache.yml runs on pushes to next/queue and main, and every day", () => {
+    const w = read("pw-cache.yml");
+    expect(w.on.push).toEqual({ branches: ["main", "next/queue"] });
+    expect(Object.keys(w.on).sort()).toEqual([
+      "push",
+      "schedule",
+      "workflow_dispatch",
+    ]);
+  });
+
+  it("it saves under the shards' key and paths, and installs only when this image has no cache yet", () => {
+    const shard = cacheOf(read("ci.yml").jobs["pr-shards"].steps)!.with!;
+    const [job] = Object.values(read("pw-cache.yml").jobs);
+    expect(job["runs-on"]).toBe("ubuntu-latest");
+    const look = job.steps.find((s) =>
+      (s.uses ?? "").startsWith("actions/cache/restore@"),
+    );
+    const save = job.steps.find((s) =>
+      (s.uses ?? "").startsWith("actions/cache/save@"),
+    );
+    for (const s of [look, save])
+      expect([s?.with?.key, s?.with?.path]).toEqual([shard.key, shard.path]);
+    expect(look?.with?.["lookup-only"]).toBe(true);
+    const missing = `steps.${look?.id}.outputs.cache-hit != 'true'`;
+    const install = job.steps.find(
+      (s) => (s.run ?? "").trim() === "bash scripts/ci-pw-install.sh",
+    );
+    for (const s of [install, save]) expect(s?.if).toBe(missing);
+  });
+});
