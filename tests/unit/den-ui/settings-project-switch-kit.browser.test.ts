@@ -96,7 +96,7 @@ for (const engine of ["chromium", "webkit"])
       if (skip()) return;
       const p = await openPage(browsers[engine]!);
       const before = await p.evaluate(() => history.length);
-      await p.locator('dialog[open] .dn-tree .dn-row[data-pane="general"]').focus();
+      await p.locator('dialog[open] nav a[data-pane="general"]').focus();
       await p.keyboard.press("ArrowDown");
       await p.locator('[data-of="agents:pa"]').waitFor({ timeout: 5_000 });
       expect(await p.evaluate(() => (document.activeElement as HTMLElement).dataset.pane)).toBe("agents");
@@ -121,8 +121,8 @@ for (const engine of ["chromium", "webkit"])
       const p = await openPage(browsers[engine]!);
       const first = await p.evaluate(() => (window as unknown as { srcCalls: number }).srcCalls);
       await p.keyboard.press("Escape");
-      await p.locator("dialog.dn[open]").waitFor({ state: "detached", timeout: 5_000 }).catch(() => undefined);
-      expect(await p.locator("dialog.dn[open]").count()).toBe(0);
+      await p.locator("dialog[open]").waitFor({ state: "detached", timeout: 5_000 }).catch(() => undefined);
+      expect(await p.locator("dialog[open]").count()).toBe(0);
       await p.locator("#gear").click();
       await p.locator('dialog[open] [data-of="general:pa"]').waitFor({ timeout: 5_000 });
       expect(await p.evaluate(() => (window as unknown as { srcCalls: number }).srcCalls)).toBe(first);
@@ -132,10 +132,10 @@ for (const engine of ["chromium", "webkit"])
     it("the side search finds another level's section by its words, not only its title", async () => {
       if (skip()) return;
       const p = await openPage(browsers[engine]!);
-      await p.locator("dialog[open] .dn-q").fill("passkeys");
-      const access = p.locator('dialog[open] .dn-tree .dn-trow[data-dn-to="den"]', { hasText: "Access" });
+      await p.locator('dialog[open] input[type="search"][id$="-q"]').fill("passkeys");
+      const access = p.locator('dialog[open] nav a[data-dn-to="den"]', { hasText: "Access" });
       expect(await access.isVisible()).toBe(true);
-      await p.locator("dialog[open] .dn-q").fill("zzz-nothing");
+      await p.locator('dialog[open] input[type="search"][id$="-q"]').fill("zzz-nothing");
       expect(await access.isVisible()).toBe(false);
       await p.context().close();
     });
