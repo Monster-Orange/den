@@ -110,7 +110,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
-          node scripts/affected-tests.mjs "$BASE" HEAD --out affected.txt --summary "$GITHUB_STEP_SUMMARY"
+          node scripts/affected-tests.mjs "$BASE" HEAD --out affected.txt --browser-out browser.txt --summary "$GITHUB_STEP_SUMMARY"
           if [ "$(node scripts/ci-force-all.mjs "$GITHUB_EVENT_NAME" "$BASE")" = yes ]; then
             echo ALL > affected.txt
             echo "The whole suite: a merge-queue run, or a change to package.json's version (issue 996)." >> "$GITHUB_STEP_SUMMARY"
@@ -124,8 +124,8 @@ jobs:
             echo 'selection=affected' >> "$GITHUB_OUTPUT"
             plan=--affected
           fi
-          count=$(node scripts/shard-plan.cjs --files plan-files.txt $plan --count)
-          node scripts/shard-plan.cjs --files plan-files.txt $plan --summary >> "$GITHUB_STEP_SUMMARY"
+          count=$(node scripts/shard-plan.cjs --files plan-files.txt $plan --browser-files browser.txt --count)
+          node scripts/shard-plan.cjs --files plan-files.txt $plan --browser-files browser.txt --summary >> "$GITHUB_STEP_SUMMARY"
           echo "shards=$(seq -s, 1 "$count" | sed 's/^/[/; s/$/]/')" >> "$GITHUB_OUTPUT"
           echo "shard_count=$count" >> "$GITHUB_OUTPUT"
           if [ -n "$(node scripts/visual-tests.mjs --in affected.txt)" ]; then
@@ -237,7 +237,7 @@ jobs:
           path: |
             ~/.cache/ms-playwright
             ~/.cache/den-apt
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-apt
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-${{ steps.pw.outputs.image }}-apt
           restore-keys: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}
       - name: Playwright's browsers and system packages
         timeout-minutes: 15
@@ -518,10 +518,11 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Pick the tests this change affects
+        id: pick
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
-          node scripts/affected-tests.mjs "$BASE" HEAD --out affected.txt
+          node scripts/affected-tests.mjs "$BASE" HEAD --out affected.txt --browser-out browser.txt
           # Issue 996: as the pr job picks (the merge queue, a version change).
           if [ "$(node scripts/ci-force-all.mjs "$GITHUB_EVENT_NAME" "$BASE")" = yes ]; then echo ALL > affected.txt; fi
           # ALL: every test file, listed, so the plan can split them.
@@ -532,18 +533,22 @@ jobs:
           fi
           # Issue 998: this shard's files from the plan (scripts/shard-plan.cjs,
           # by measured time). The same input gives every shard the same plan.
-          node scripts/shard-plan.cjs --files affected.txt $plan --shard ${{ matrix.shard }} > shard.txt
+          node scripts/shard-plan.cjs --files affected.txt $plan --browser-files browser.txt --shard ${{ matrix.shard }} > shard.txt
+          echo "browser=$(node scripts/shard-plan.cjs --files affected.txt $plan --browser-files browser.txt --browser ${{ matrix.shard }})" >> "$GITHUB_OUTPUT"
           echo "shard ${{ matrix.shard }} of ${{ needs.fast.outputs.shard_count }}: $(grep -c . shard.txt || true) files"
       - id: pw
+        if: steps.pick.outputs.browser == 'true'
         run: bash scripts/ci-pw-install.sh version >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - if: steps.pick.outputs.browser == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/ms-playwright
             ~/.cache/den-apt
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-apt
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-${{ steps.pw.outputs.image }}-apt
           restore-keys: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}
       - name: Playwright's browsers and system packages (scripts/ci-pw-install.sh)
+        if: steps.pick.outputs.browser == 'true'
         timeout-minutes: 15
         run: bash scripts/ci-pw-install.sh
       # An empty shard.txt runs nothing: jest with no files would run them all.
@@ -754,7 +759,7 @@ jobs:
           path: |
             ~/.cache/ms-playwright
             ~/.cache/den-apt
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-apt
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-${{ steps.pw.outputs.image }}-apt
           restore-keys: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}
       - name: Playwright's browsers and system packages
         timeout-minutes: 15

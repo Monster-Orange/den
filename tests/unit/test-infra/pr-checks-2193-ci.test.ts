@@ -74,3 +74,61 @@ describe("issue 2193: ci.yml picks the tests in `fast`, so the shards don't wait
     );
   });
 });
+
+describe("issue 2193: a shard with no browser test installs no Playwright", () => {
+  type Step = {
+    id?: string;
+    name?: string;
+    if?: string;
+    run?: string;
+    uses?: string;
+  };
+  const ci = yaml.parse(
+    fs.readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf-8"),
+  ) as { jobs: Record<string, { steps: Step[] }> };
+  const steps = ci.jobs["pr-shards"].steps;
+  const pick = steps.find((s) => s.id === "pick");
+
+  it("the shard's pick says whether it holds a browser test", () => {
+    expect(pick?.run).toMatch(/--browser-out browser\.txt/);
+    expect(pick?.run).toMatch(
+      /echo "browser=\$\(node scripts\/shard-plan\.cjs [^)]*--browser-files browser\.txt --browser \$\{\{ matrix\.shard \}\}\)" >> "\$GITHUB_OUTPUT"/,
+    );
+    const fast = ci.jobs.fast.steps.find((s) => s.id === "select")?.run ?? "";
+    expect(fast).toMatch(/--browser-out browser\.txt/);
+    expect(fast).toMatch(
+      /shard-plan\.cjs --files plan-files\.txt \$plan --browser-files browser\.txt --count/,
+    );
+  });
+
+  it("every Playwright step in a shard runs only for a browser shard", () => {
+    const pw = steps.filter(
+      (s) =>
+        (s.run ?? "").includes("ci-pw-install.sh") ||
+        ((s.uses ?? "").startsWith("actions/cache@") &&
+          JSON.stringify(s).includes("ms-playwright")),
+    );
+    expect(pw.length).toBe(3);
+    for (const s of pw)
+      expect([s.name ?? s.run ?? s.uses, s.if]).toEqual([
+        s.name ?? s.run ?? s.uses,
+        "steps.pick.outputs.browser == 'true'",
+      ]);
+  });
+
+  it("the apt cache is keyed on the runner image too, in every workflow that installs Playwright", () => {
+    for (const file of ["ci.yml", "release-gates.yml", "repeat.yml"]) {
+      const text = fs.readFileSync(
+        path.join(ROOT, ".github", "workflows", file),
+        "utf-8",
+      );
+      const keys = text.match(/key: playwright-[^\n]*-apt/g) ?? [];
+      expect([file, keys.length > 0]).toEqual([file, true]);
+      for (const k of keys)
+        expect([file, k]).toEqual([
+          file,
+          expect.stringContaining("${{ steps.pw.outputs.image }}"),
+        ]);
+    }
+  });
+});
