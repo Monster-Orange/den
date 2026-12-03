@@ -278,6 +278,12 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
     expect(await s!.settingsGet()).toMatchObject({
       alerts: { desktop: true },
     });
+    expect(
+      await p.evaluate(
+        (sel) => document.activeElement?.matches(sel) ?? false,
+        `${ACCT} [data-entry="notifications.desktop"] input[role="switch"]`,
+      ),
+    ).toBe(true);
     const half = p.locator(
       `${ACCT} [data-dn-preview="notifications.quiet_from"] [role="status"]`,
     );

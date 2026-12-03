@@ -49,6 +49,67 @@ function notice(r, ctx) {
   return n ? `<p class="set-warn" role="status">${esc(n)}</p>` : "";
 }
 
+export function helpOf(r, ctx) {
+  const n = r.control?.notice?.(ctx);
+  return n ? `${r.description ?? ""} ${n}`.trim() : r.description;
+}
+
+export function previewOf(r, ctx) {
+  if (r.control?.type === "theme")
+    return notice(r, ctx) + swatchesHtml(ctx.shell.t("set.ui.swatches"));
+  return notice(r, ctx);
+}
+
+export function noticeInPlace(box, r, ctx) {
+  if (!box || typeof r?.control?.notice !== "function") return;
+  const t = r.control.type;
+  if (t === "toggle") {
+    const input = box.querySelector('input[role="switch"]');
+    if (!input) return;
+    const text = helpOf(r, ctx) ?? "";
+    const id = input.getAttribute("aria-describedby");
+    let help = id ? document.getElementById(id) : null;
+    if (!help && text) {
+      help = document.createElement("span");
+      help.className = "den-switch-help";
+      help.id = `${input.id}-help`;
+      input.closest("label")?.querySelector("span")?.append(help);
+      input.setAttribute("aria-describedby", help.id);
+    }
+    if (help && help.textContent !== text) help.textContent = text;
+    return;
+  }
+  if (!["seg", "radio", "select", "theme"].includes(t)) return;
+  const html = previewOf(r, ctx);
+  const pv = box.querySelector(`[data-dn-preview="${CSS.escape(r.id)}"]`);
+  if (!html) {
+    pv?.remove();
+    return;
+  }
+  if (pv?.innerHTML === html) return;
+  const fresh = document.createElement("div");
+  fresh.className = "dn-k-preview";
+  fresh.dataset.dnPreview = r.id;
+  fresh.innerHTML = html;
+  if (pv) {
+    pv.replaceWith(fresh);
+    return;
+  }
+  const field = box.querySelector('select, [role="radiogroup"]')?.parentElement;
+  field?.insertBefore(fresh, field.querySelector(':scope > [role="alert"]'));
+}
+
+export function noticesInPlace(root, rows, ctx) {
+  if (!root) return;
+  for (const r of rows)
+    if (typeof r?.control?.notice === "function")
+      noticeInPlace(
+        root.querySelector(`[data-entry="${CSS.escape(r.id)}"]`),
+        r,
+        ctx,
+      );
+}
+
 export const ACTION_SEP = "|";
 
 function act(row, verb, item) {
@@ -94,7 +155,6 @@ function navlist(r, v, ctx) {
             disabled: !same(i - 1),
             attrs: {
               "aria-label": L("set.ui.moveUp", { name }),
-              
             },
           },
           {
@@ -103,7 +163,6 @@ function navlist(r, v, ctx) {
             disabled: !same(i + 1),
             attrs: {
               "aria-label": L("set.ui.moveDown", { name }),
-              
             },
           },
           {
@@ -171,9 +230,7 @@ export function shellRowOf(r, ctx) {
       ...base,
       instant: true,
       checked: !!v,
-      ...(c.notice?.(ctx)
-        ? { help: `${r.description ?? ""} ${c.notice(ctx)}`.trim() }
-        : {}),
+      help: helpOf(r, ctx),
     };
   if (t === "text")
     return {
@@ -202,14 +259,7 @@ export function shellRowOf(r, ctx) {
       options: options.map(option),
       value: String(sel ? sel.value : (v ?? "")),
       style: t === "theme" || t === "seg" ? "seg" : t,
-      ...(t === "theme"
-        ? {
-            preview:
-              notice(r, ctx) + swatchesHtml(ctx.shell.t("set.ui.swatches")),
-          }
-        : notice(r, ctx)
-          ? { preview: notice(r, ctx) }
-          : {}),
+      ...(previewOf(r, ctx) ? { preview: previewOf(r, ctx) } : {}),
     };
   }
   if (t === "langmap") {

@@ -325,6 +325,12 @@ describe("bell v6: a quieter bell", () => {
       );
     await sw("waiting").click();
     await warned(true);
+    expect(
+      await p.evaluate(
+        (sel) => document.activeElement?.matches(sel) ?? false,
+        'dialog#dn-account[open] [data-entry="notifications.waiting"] input[role="switch"]',
+      ),
+    ).toBe(true);
     expect(await s!.settingsGet()).toMatchObject({
       bell_kinds: { waiting: false },
     });
