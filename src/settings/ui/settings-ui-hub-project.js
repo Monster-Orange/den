@@ -538,12 +538,7 @@ export async function hubProjectShell(ctx, row) {
   return [
     {
       ...head,
-      help: lines(
-        row.description,
-        ended,
-        t("hubp.scope", { project: ws }),
-        groups.length ? "" : t("hubp.none"),
-      ),
+      help: lines(row.description, ended, t("hubp.scope", { project: ws })),
       status: t("hubp.notLinked", { project: ws }),
     },
     ...(groups.length ? [pick(t("hubp.linkProject", { project: ws }))] : []),
@@ -1539,7 +1534,12 @@ async function hubDisconnect(ctx, force, button) {
           force ? { force: true } : {},
           { headers },
         ),
-      { button, success: (x) => x?.message || t("busy.saveS") },
+      {
+        button,
+        inlineError: true,
+        quietFail: true,
+        success: (x) => x?.message || t("busy.saveS"),
+      },
     );
     hubSaid = { flash: { ok: true, message: r?.message || "" } };
   } catch (e) {
