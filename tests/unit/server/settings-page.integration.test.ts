@@ -59,6 +59,12 @@ function snapshot(): Record<string, string> {
   walk(tmp);
   return out;
 }
+const USER_YML = path.join("dist", "config", "local", "user.yml");
+const WS_YML = path.join("dist", "config", "local", "workspaces.yml");
+const TRACKED = [
+  path.join("dist", "den.yml"),
+  path.join("dist", "config", "den.yml"),
+];
 const STATE = "home/.den/";
 const AUDIT = "home/.den/audit.jsonl";
 const changedSince = (before: Record<string, string>) => {
@@ -362,4 +368,234 @@ describe("Settings' search reads each setting's keywords", () => {
     expect(await row.isVisible()).toBe(false);
     await p.context().close();
   }, 60_000);
+});
+
+async function controlNames(p: Page): Promise<[string, string][]> {
+  const cdp = await p.context().newCDPSession(p);
+  const { nodes } = (await cdp.send("Accessibility.getFullAXTree")) as {
+    nodes: {
+      ignored?: boolean;
+      role?: { value?: string };
+      name?: { value?: string };
+    }[];
+  };
+  await cdp.detach();
+  const roles = [
+    "button",
+    "radio",
+    "checkbox",
+    "combobox",
+    "spinbutton",
+    "searchbox",
+    "textbox",
+    "switch",
+  ];
+  return nodes
+    .filter((n) => !n.ignored && roles.includes(n.role?.value ?? ""))
+    .map((n) => [n.role!.value!, String(n.name?.value ?? "")]);
+}
+const tr = (p: Page, key: string, vars: Record<string, string> = {}) =>
+  p.evaluate(
+    ([k, v]) =>
+      (
+        window as unknown as {
+          denShell: { t: (k: string, v: Record<string, string>) => string };
+        }
+      ).denShell.t(k, v),
+    [key, vars] as const,
+  );
+const saved = (p: Page, url: string) =>
+  p.waitForResponse(
+    (r) => new URL(r.url()).pathname === url && r.request().method() === "POST",
+  );
+const paneRows = (p: Page) =>
+  p.locator(
+    "dialog[open] section[data-pane]:not([hidden]) > :last-child > [data-entry]",
+  );
+
+describe("Settings writes only the file a setting lives in (R21)", () => {
+  it("a user setting changes only config/local/user.yml; a project's editor only workspaces.yml", async () => {
+    if (!browser) return;
+    const { p, posts } = await open("/?settings=graph.direction");
+    let before = snapshot();
+    const tracked = TRACKED.map((f) => before[f]);
+
+    const dir = p.locator('dialog[open] [data-entry="graph.direction"]');
+    let done = saved(p, "/api/settings");
+    await dir.getByRole("radio", { name: "Left to right" }).check();
+    expect((await done).ok()).toBe(true);
+    expect(posts).toEqual([
+      { url: "/api/settings", body: { graph: { direction: "right" } } },
+    ]);
+    expect(changedSince(before)).toEqual([USER_YML]);
+    expect(
+      (
+        yaml.parse(fs.readFileSync(path.join(tmp, USER_YML), "utf-8")) as {
+          graph: unknown;
+        }
+      ).graph,
+    ).toEqual(expect.objectContaining({ direction: "right" }));
+    expect(
+      await dir.getByRole("radio", { name: "Left to right" }).isChecked(),
+    ).toBe(true);
+
+    before = snapshot();
+    posts.length = 0;
+    await p.goto(BASE + "/?settings=shell.pages");
+    await settled(p);
+    const pages = p.locator('dialog[open] [data-entry="shell.pages"]');
+    done = saved(p, "/api/settings");
+    await pages.getByRole("switch", { name: "Shown: Tests" }).uncheck();
+    expect((await done).ok()).toBe(true);
+    expect(posts).toEqual([
+      { url: "/api/settings", body: { shell: { hidden: ["tests"] } } },
+    ]);
+    await p.waitForFunction(
+      () => !document.querySelector('#den-rail [data-nav="tests"]'),
+    );
+    expect(changedSince(before)).toEqual([USER_YML]);
+
+    await p.goto(BASE + "/?settings=workspace.editor&project=ws-a");
+    await settled(p);
+    before = snapshot();
+    posts.length = 0;
+    const ws = p.locator('dialog[open] [data-entry="workspace.editor|editor"]');
+    await ws.waitFor();
+    expect(new URL(p.url()).searchParams.get("project")).toBe("ws-a");
+    expect(await ws.getAttribute("data-scope")).toBe("workspace");
+    expect(await ws.getByRole("button", { name: "Save" }).count()).toBe(0);
+    done = saved(p, "/api/workspaces/settings");
+    await ws.getByRole("radio", { name: /^Default/ }).check();
+    expect((await done).ok()).toBe(true);
+    expect(posts).toEqual([
+      {
+        url: "/api/workspaces/settings",
+        body: { workspace: "ws-a", editor: null },
+      },
+    ]);
+    expect(changedSince(before)).toEqual([WS_YML, "home/.den/audit.jsonl"]);
+    const lastRow = JSON.parse(
+      fs
+        .readFileSync(path.join(tmp, "home/.den/audit.jsonl"), "utf-8")
+        .trim()
+        .split("\n")
+        .at(-1)!,
+    ) as { verb: string; detail: string };
+    expect(lastRow.verb).toBe("config-write");
+    expect(lastRow.detail).toMatch(/^workspaces\.yml by .+: ws-a$/);
+    const wsFile = yaml.parse(
+      fs.readFileSync(path.join(tmp, WS_YML), "utf-8"),
+    ) as { workspaces: Record<string, { editor?: string }> };
+    expect(wsFile.workspaces["ws-a"].editor).toBeUndefined();
+
+    const now = snapshot();
+    expect(TRACKED.map((f) => now[f])).toEqual(tracked);
+    await p.context().close();
+  }, 90_000);
+});
+
+describe("Settings' rows (R21)", () => {
+  it("distribution rows are read-only and name the file; every row carries its scope", async () => {
+    if (!browser) return;
+    const { p } = await open("/?settings=distribution");
+    const rows = p.locator(
+      'dialog[open] section[data-pane]:not([hidden]) [data-scope="distribution"]',
+    );
+    expect(await rows.count()).toBeGreaterThanOrEqual(6);
+    expect(
+      await rows
+        .locator("input:not([readonly]), select, button, textarea")
+        .count(),
+    ).toBe(0);
+    const brand = p.locator('dialog[open] [data-entry="distribution.brand"]');
+    expect(await brand.getByRole("textbox").inputValue()).toBe("Acme");
+    expect(await brand.textContent()).toContain(
+      await tr(p, "set.ui.setByIn", { file: "config/den.yml" }),
+    );
+    expect(
+      await p
+        .locator('dialog[open] [data-entry="distribution.orgs"]')
+        .getByRole("textbox")
+        .inputValue(),
+    ).toBe("acme-corp: Acme, globex: globex");
+    expect(
+      await p
+        .locator('dialog[open] [data-entry="appearance.org-theme"]')
+        .getAttribute("data-scope"),
+    ).toBe("distribution");
+    const scopes = await paneRows(p).evaluateAll((r) =>
+      r.map((x) => (x as HTMLElement).dataset.scope),
+    );
+    expect(scopes.length).toBeGreaterThan(0);
+    expect(scopes.every((s) => s === "distribution")).toBe(true);
+    await p.goto(BASE + "/?settings=appearance.theme");
+    await settled(p);
+    expect(
+      await p
+        .locator('dialog[open] [data-entry="appearance.theme"]')
+        .getAttribute("data-scope"),
+    ).toBe("user");
+    const all = await paneRows(p).evaluateAll((r) =>
+      r.map((x) => (x as HTMLElement).dataset.scope),
+    );
+    expect(
+      all.every((s) => ["user", "workspace", "distribution"].includes(s!)),
+    ).toBe(true);
+    await p.context().close();
+  }, 60_000);
+
+  it("MODE-5: doctor's link (?q=web.url) finds the address row; Check and save that doesn't answer saves nothing", async () => {
+    if (!browser) return;
+    const { p, posts } = await open("/settings?q=web.url");
+    const row = p.locator('dialog[open] [data-entry="server.address"]');
+    await row.waitFor();
+    expect(
+      await p
+        .locator("dialog[open] section[data-pane]:not([hidden])")
+        .getAttribute("data-pane"),
+    ).toBe("server");
+    const status = row.locator('[role="status"]:not([aria-live])');
+    const before = await status.textContent();
+    await row.getByRole("textbox").fill("https://nowhere.invalid");
+    await row.locator('button[type="submit"]').click();
+    await p.waitForFunction(
+      (el) => /Not saved/.test(el?.textContent ?? ""),
+      await row.elementHandle(),
+    );
+    expect(posts.map((x) => x.url)).toEqual(["/api/web-url"]);
+    expect(await status.textContent()).toBe(before);
+    await p.context().close();
+  }, 60_000);
+
+  it("every control is a named form element; the theme shows its swatches", async () => {
+    if (!browser) return;
+    const { p } = await open("/?settings=general");
+    const panes = await p
+      .locator("dialog[open] a[data-pane]")
+      .evaluateAll((a) => a.map((x) => (x as HTMLElement).dataset.pane!));
+    expect(panes.length).toBeGreaterThan(3);
+    for (const pane of panes) {
+      await p.goto(BASE + `/?settings=${pane}`);
+      await settled(p);
+      const unnamed = (await controlNames(p)).filter(([, n]) => !n.trim());
+      expect([pane, unnamed]).toEqual([pane, []]);
+    }
+    await p.goto(BASE + "/?settings=appearance.theme");
+    await settled(p);
+    expect(
+      await p
+        .locator(
+          'dialog[open] [data-dn-preview="appearance.theme"] [role="img"] > *',
+        )
+        .count(),
+    ).toBe(7);
+    expect(
+      await p
+        .locator("dialog[open]")
+        .getByRole("radiogroup", { name: "Mode", exact: true })
+        .getByRole("radio")
+        .count(),
+    ).toBe(3);
+    await p.context().close();
+  }, 120_000);
 });
