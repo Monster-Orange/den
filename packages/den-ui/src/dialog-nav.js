@@ -631,7 +631,8 @@ function entriesOf(pane) {
 }
 
 function flash(root, pane, entry, tries = 0) {
-  const at = paneEl(root, pane)?.querySelector(`[data-entry="${CSS.escape(entry)}"]`);
+  const e = CSS.escape(entry);
+  const at = paneEl(root, pane)?.querySelector(`[data-entry="${e}"], [data-entry^="${e}|"], [data-entry^="${e}."]`);
   if (!at && tries < 40) return void setTimeout(() => flash(root, pane, entry, tries + 1), 50);
   const el = at;
   if (!el) return;

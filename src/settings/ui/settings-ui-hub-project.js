@@ -1260,14 +1260,14 @@ renderHub.shell = async (ctx, row) => {
     buttons: [],
   };
   if (ctx.shell?.configInvalid?.() === true) return base;
-  const back = takeHubFlash();
+  const back = (renderHub.back = takeHubFlash());
   let b;
   try {
     b = await ctx.shell.api("GET", "/api/hub");
   } catch {
     return { ...base, status: t("set.ui.rowFailed") };
   }
-  b = b || { configured: false };
+  b = renderHub.state = b || { configured: false };
   if (b.connectNext) hubNext = b.connectNext;
   const said = hubSaid;
   hubSaid = null;
@@ -1867,7 +1867,7 @@ export function hubReviewAsks(rows, sel) {
   return out;
 }
 
-const hostOf = (u) => String(u || "").replace(/^https?:\/\//, "");
+export const hostOf = (u) => String(u || "").replace(/^https?:\/\//, "");
 
 function reviewWhy(r, c, projects, t) {
   if (c?.hub) {
@@ -2082,7 +2082,7 @@ export function hubReviewResultHtml(r, company, t) {
   );
 }
 
-function drawHubReview(host, ctx, v) {
+export function drawHubReview(host, ctx, v) {
   const t = (k, x) => ctx.shell.t(k, x);
   const paint = () => {
     host.innerHTML = hubReviewHtml(v, t);

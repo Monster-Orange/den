@@ -255,6 +255,11 @@ renderProjectMode.shell = async (ctx, row) => {
         : t("pmode.following", { m: dw }),
     },
     {
+      kind: "note",
+      id: `${row.id}.denwide`,
+      html: `<a href="?settings=defaults" data-dn-open="?settings=defaults">${escR(t("pmode.changeDw"))}</a>`,
+    },
+    {
       kind: "list",
       id: `${row.id}.agents`,
       label: t("ag.title"),

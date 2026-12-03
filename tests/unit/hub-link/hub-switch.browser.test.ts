@@ -6,6 +6,7 @@ import type { AddressInfo } from "net";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "../server/helpers/signed-in.js";
+import { openSettingRow } from "../server/helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -153,10 +154,15 @@ async function settings(): Promise<Page> {
   }, latest);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(e.message));
-  await signInPage(p, s!.stateDir, s!.base, "/settings");
-  await p.waitForSelector('[data-setting="agents.hub"]');
+  await signInPage(p, s!.stateDir, s!.base, "/");
+  await openSettingRow(p, s!.base, "agents.hub");
   return p;
 }
+
+const HUB_ROW = 'dialog[open] [data-entry="agents.hub"]';
+const CONNECTED = `${HUB_ROW} button[data-dn-action="agents.hub|switch"]`;
+const SWITCHING = `${HUB_ROW} button[data-dn-action="agents.hub|signin"]`;
+const rowText = (p: Page) => p.locator(HUB_ROW).textContent();
 
 const userYml = () =>
   fs.readFileSync(
@@ -179,9 +185,14 @@ describe("issue 1632: switching Hubs in the browser", () => {
   it("connected to one Hub, a pending switch shows; a failed sign-in keeps the old Hub and says why; a good one switches", async () => {
     if (!browser) return;
     const p = await settings();
-    await p.fill("#hub-url", oldHub.url);
-    await p.click('[data-hub-action="connect"]');
-    await p.waitForSelector('[data-hub-state="connected"]', {
+    await p.fill(
+      'dialog[open] [data-entry="agents.hub|connect"] input[name="url"]',
+      oldHub.url,
+    );
+    await p.click(
+      'dialog[open] [data-entry="agents.hub|connect"] button[type="submit"]',
+    );
+    await p.waitForSelector(CONNECTED, {
       timeout: 20_000,
     });
     expect(userYml()).toContain(oldHub.url);
@@ -196,28 +207,34 @@ describe("issue 1632: switching Hubs in the browser", () => {
       { mode: 0o600 },
     );
     await p.reload();
-    const row = await p.waitForSelector("[data-hub-switching]", {
+    await p.waitForSelector(SWITCHING, {
       timeout: 20_000,
     });
-    expect(await row.textContent()).toContain(newHub.url);
-    expect(await row.textContent()).toContain(oldHub.url);
+    expect(await rowText(p)).toContain(newHub.url);
+    expect(await rowText(p)).toContain(oldHub.url);
 
     newHub.down = true;
-    await p.click("[data-hub-switch-signin]");
-    await p.waitForSelector('[data-hub-flash="failed"]', { timeout: 20_000 });
-    expect(await p.textContent("[data-hub-flash]")).toMatch(/maintenance|503/);
-    await p.waitForSelector('[data-hub-state="connected"]');
+    await p.click(SWITCHING);
+    await p
+      .locator(HUB_ROW)
+      .filter({ hasText: /maintenance|503/ })
+      .waitFor({ timeout: 20_000 });
+    expect(await rowText(p)).toMatch(/maintenance|503/);
+    await p.waitForSelector(CONNECTED);
     expect(userYml()).toContain(oldHub.url);
     expect(userYml()).not.toContain(newHub.url);
     expect(oldHub.revoked).toBe(false);
     expect(bellKeys()).toContain("bell.m.hubSwitchFailed");
-    await p.waitForSelector("[data-hub-switching]");
+    await p.waitForSelector(SWITCHING);
 
     newHub.down = false;
-    await p.click("[data-hub-switch-signin]");
-    await p.waitForSelector('[data-hub-flash="ok"]', { timeout: 20_000 });
-    await p.waitForSelector('[data-hub-state="connected"]');
-    expect(await p.$("[data-hub-switching]")).toBeNull();
+    await p.click(SWITCHING);
+    await p
+      .locator(HUB_ROW)
+      .filter({ hasText: "new-co" })
+      .waitFor({ timeout: 20_000 });
+    await p.waitForSelector(CONNECTED);
+    expect(await p.$(SWITCHING)).toBeNull();
     expect(userYml()).toContain(newHub.url);
     expect(userYml()).not.toContain(oldHub.url);
     expect(oldHub.revoked).toBe(true);

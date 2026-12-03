@@ -19,7 +19,7 @@ const PTY = loadPty().available;
 const errors: string[] = [];
 let latest = "";
 
-const MOCK = {
+const PROTOTYPE = {
   dialogW: 638,
   plistW: 600,
   prH: 51,
@@ -33,6 +33,10 @@ const MOCK = {
   advClosedH: 36.8,
   pmW: 192,
 };
+
+const KIT_FRAME_BODY_PADDING_AND_HEADER_TITLE = { plistW: 604, h2H: 22 };
+
+const MOCK = { ...PROTOTYPE, ...KIT_FRAME_BODY_PADDING_AND_HEADER_TITLE };
 
 beforeAll(async () => {
   try {
@@ -336,16 +340,25 @@ describe("the Start dialog (AG-10.1)", () => {
     await openDialog(p);
     await p.click('[data-x="newp"]');
     await p.waitForSelector("#pe-form-dlg[open]");
-    const field = (id: string, el = "input") => `#pe-form-dlg [data-entry="${id}"] ${el}`;
-    expect(await p.inputValue(field("pf-instr", "textarea"))).toMatch(/failing test/);
+    const field = (id: string, el = "input") =>
+      `#pe-form-dlg [data-entry="${id}"] ${el}`;
+    expect(await p.inputValue(field("pf-instr", "textarea"))).toMatch(
+      /failing test/,
+    );
     await p.fill(field("pf-name"), "Rita");
     await p.selectOption(field("pf-role", "select"), "reviewer");
-    expect(await p.inputValue(field("pf-instr", "textarea"))).toMatch(/acceptance criteria/);
+    expect(await p.inputValue(field("pf-instr", "textarea"))).toMatch(
+      /acceptance criteria/,
+    );
     await p.fill(field("pf-desc"), "Reviews <b>copy</b> & tone.");
     await p.selectOption(field("pf-model", "select"), "sonnet");
-    expect(await p.isChecked(field("pf-packs", 'input[type="checkbox"]'))).toBe(true);
+    expect(await p.isChecked(field("pf-packs", 'input[type="checkbox"]'))).toBe(
+      true,
+    );
     await p.click(field("pf-packs", "label"));
-    expect(await p.isChecked(field("pf-packs", 'input[type="checkbox"]'))).toBe(false);
+    expect(await p.isChecked(field("pf-packs", 'input[type="checkbox"]'))).toBe(
+      false,
+    );
     await shot(p, "editpersona-1440");
     await Promise.all([
       p.waitForResponse(
@@ -371,13 +384,18 @@ describe("the Start dialog (AG-10.1)", () => {
     await p.context().close();
 
     const st = await page("/settings#agents");
-    const more = (pid: string) => `[data-pid="${pid}"] button[aria-haspopup="menu"]`;
+    const more = (pid: string) =>
+      `[data-pid="${pid}"] button[aria-haspopup="menu"]`;
     const menuFor = async (pid: string) => {
       await st.click(more(pid));
       await st.waitForSelector('[role="menu"] [data-mx]');
-      const got = await st.$$eval('[role="menu"] [data-mx]', (els) => els.map((e) => (e as HTMLElement).dataset.mx));
+      const got = await st.$$eval('[role="menu"] [data-mx]', (els) =>
+        els.map((e) => (e as HTMLElement).dataset.mx),
+      );
       await st.keyboard.press("Escape");
-      await st.waitForSelector('[role="menu"] [data-mx]', { state: "detached" });
+      await st.waitForSelector('[role="menu"] [data-mx]', {
+        state: "detached",
+      });
       return got;
     };
     await st.waitForSelector(more("rita"), { timeout: 20_000 });
@@ -443,7 +461,9 @@ describe("the Start dialog (AG-10.1)", () => {
     expect(fd.x).toBeGreaterThanOrEqual(0);
     expect(fd.x + fd.width).toBeLessThanOrEqual(390);
     expect(
-      await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
     ).toBe(true);
     await shot(p, "editpersona-390");
     await p.context().close();

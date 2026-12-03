@@ -105,15 +105,16 @@ async function open(e: (typeof ENGINES)[number]): Promise<Page> {
   return ctx.newPage();
 }
 
-const liveWrites = (p: Page) =>
-  p.evaluate(() => {
+const liveWrites = (p: Page, root: string) =>
+  p.evaluate((root) => {
     const keep =
       '[role="tab"],[aria-haspopup],[aria-expanded],[aria-controls],' +
       '[data-nav],[data-visit],[data-den-view-ok],input[type="search"],' +
       '[role="combobox"],[role="searchbox"]';
+    const kinds = ["button", "input", "select", "textarea"];
     return [
       ...document.querySelectorAll<HTMLElement>(
-        "#den-content button,#den-content input,#den-content select,#den-content textarea",
+        kinds.map((k) => `${root} ${k}`).join(","),
       ),
     ]
       .filter(
@@ -123,7 +124,7 @@ const liveWrites = (p: Page) =>
           !(el as HTMLButtonElement).disabled,
       )
       .map((el) => el.outerHTML.slice(0, 120));
-  });
+  }, root);
 
 const audit = () =>
   fs
@@ -134,22 +135,29 @@ const audit = () =>
 
 describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
   it.each([
-    ["Agents", "/agents", "#den-content"],
-    ["Settings", "/settings", "#den-content"],
-    ["Terminals", "/terminals", "#den-content"],
+    ["Agents", "/agents", "/agents", "#den-content", "#den-content"],
+    [
+      "Settings",
+      "/settings",
+      "/?settings=general",
+      'dialog#dn-settings[open] section[data-pane="general"]:not([hidden]) [data-entry]',
+      "dialog#dn-settings[open]",
+    ],
+    ["Terminals", "/terminals", "/terminals", "#den-content", "#den-content"],
   ])(
     "opens %s read-only, with no live write buttons",
-    async (_n, next, sel) => {
+    async (_n, next, lands, sel, root) => {
       if (!browsers[e] || !s) return;
       const p = await open(e);
       await p.goto(await viewLink(next));
+      const at = new URL(lands, s.base);
       await p.waitForURL(
-        (u) => u.pathname === new URL(next, s!.base).pathname,
+        (u) => u.pathname === at.pathname && u.search === at.search,
         {
           timeout: 20_000,
         },
       );
-      await p.locator(sel).waitFor({ timeout: 20_000 });
+      await p.waitForSelector(sel, { timeout: 20_000 });
       const banner = p.locator('[data-banner="view"]');
       await banner.waitFor({ timeout: 20_000 });
       expect(await banner.textContent()).toContain("agent:viewer");
@@ -159,7 +167,7 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
         ),
       ).toBe("read-only");
       await p.waitForLoadState("networkidle");
-      expect(await liveWrites(p)).toEqual([]);
+      expect(await liveWrites(p, root)).toEqual([]);
       await p.context().close();
     },
   );
