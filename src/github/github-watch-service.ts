@@ -7,11 +7,7 @@ import { GithubWatcher } from "./watch/watcher.js";
 import { WatchFollowUps } from "./watch/follow-up.js";
 import type { Delivery } from "../hub-link/hub-delivery.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
-import {
-  agentSandboxPolicy,
-  sandboxReadsFile,
-} from "../shared/agents/sandbox.js";
-import { agentSandboxInput } from "../agents/deps-cli.js";
+import { agentReadPath } from "../agents/deps-cli.js";
 import { runGh } from "../reports/report-routes.js";
 
 const PUMP_MS = 5000;
@@ -53,17 +49,15 @@ export function watchFollowUps(): WatchFollowUps {
       intervalSeconds: () => settingsNow().intervalSeconds,
       mayCall: () => githubWatcher().mayCall(),
       noteAnswer: (r) => githubWatcher().noteAnswer(r),
-      canRead: (agent, file) =>
-        sandboxReadsFile(
+      readPath: (agent, file) =>
+        agentReadPath(
+          {
+            stateDir: getStateDir(),
+            distRoot: getDistRoot(),
+            env: process.env,
+            agentId: agent,
+          },
           file,
-          agentSandboxPolicy(
-            agentSandboxInput({
-              stateDir: getStateDir(),
-              distRoot: getDistRoot(),
-              env: process.env,
-              agentId: agent,
-            }),
-          ),
         ),
       maxOpenHours: () => settingsNow().maxOpenHours,
       file: path.join(getStateDir(), "github", "follow-ups.json"),

@@ -19,7 +19,7 @@ export interface FollowUpDeps {
   now?: () => number;
   file?: string;
   stat?: (p: string) => { mtimeMs: number; size: number } | null;
-  canRead?: (agent: string, file: string) => boolean;
+  readPath?: (agent: string, file: string) => string | null;
 }
 
 export interface FileWatchView {
@@ -79,7 +79,7 @@ const isBot = (c: unknown): boolean => {
 
 const statFile = (p: string) => {
   try {
-    const s = fs.statSync(p);
+    const s = fs.lstatSync(p);
     return s.isFile() ? { mtimeMs: s.mtimeMs, size: s.size } : null;
   } catch {
     return null;
@@ -233,11 +233,12 @@ export class WatchFollowUps {
     );
   }
 
-  private agentReads(w: FileWatch): boolean {
+  private agentPath(w: FileWatch): string | null {
+    if (!this.d.readPath) return w.file;
     try {
-      return this.d.canRead?.(w.agent, w.file) ?? true;
+      return this.d.readPath(w.agent, w.file);
     } catch {
-      return false;
+      return null;
     }
   }
 
@@ -299,7 +300,8 @@ export class WatchFollowUps {
     const maxMs = this.d.maxOpenHours() * 3600_000;
     for (const w of this.files) {
       if (!w.doneAt) {
-        const st = this.agentReads(w) ? this.stat(w.file) : null;
+        const real = this.agentPath(w);
+        const st = real === null ? null : this.stat(real);
         if (st && st.mtimeMs >= w.createdAt) {
           w.doneAt = now;
           w.size = st.size;

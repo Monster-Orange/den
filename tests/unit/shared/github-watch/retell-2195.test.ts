@@ -67,8 +67,12 @@ function pair() {
     maxOpenHours: () => settings.maxOpenHours,
     now,
     stat: (p) => files.get(p) ?? null,
-    canRead: (agent, file) =>
-      !file.startsWith("/den-state/") && !file.includes(`/other-of-${agent}/`),
+    readPath: (agent, file) =>
+      file.startsWith("/den-state/") || file.includes(`/other-of-${agent}/`)
+        ? null
+        : file === "/beds/link.md"
+          ? "/beds/real.md"
+          : file,
   });
   return { w, f };
 }
@@ -427,6 +431,18 @@ describe("issue 2195: a file watch tells its agent when the file is written", ()
     await minutes(p, 5);
     expect(sent).toHaveLength(0);
     expect(p.f.list("den-builder")[0].size).toBeUndefined();
+  });
+
+  it("looks at the resolved path it checked, never the name again: a link swapped later can't point elsewhere", async () => {
+    const p = pair();
+    p.f.watchFile({ agent: "den-builder", project: "north", file: "/beds/link.md" });
+    files.set("/beds/link.md", { mtimeMs: t + 1, size: 1 });
+    await minutes(p, 3);
+    expect(sent).toHaveLength(0);
+    files.set("/beds/real.md", { mtimeMs: t + 1, size: 2 });
+    await minutes(p, 1);
+    expect(sent).toHaveLength(1);
+    expect(p.f.list("den-builder")[0].size).toBe(2);
   });
 
   it("refuses a path that isn't absolute or has .. in it", () => {
