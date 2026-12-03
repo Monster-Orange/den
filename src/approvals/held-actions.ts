@@ -111,6 +111,7 @@ export interface HeldActionDeps {
   gateBoxRemove?: HeldOp;
   terminalHostRestart?: HeldOp;
   webUrlSet?: HeldAction;
+  repoMode?: HeldAction;
   gateRunnerEntry?: HeldOp;
   agentImport?: (args: {
     project: string;
@@ -557,7 +558,8 @@ export function heldActions(d: HeldActionDeps): HeldActions {
       const c = o.check(a, who);
       return c instanceof Promise ? c.then(copy) : copy(c);
     },
-    run: (a, asked) => o!.run(a, asked),
+    run: (a, asked) =>
+      o ? o.run(a, asked) : Promise.resolve({ ok: false, error: missing }),
   });
   const projectMode = op(
     d.projectMode,
@@ -1120,17 +1122,10 @@ export function heldActions(d: HeldActionDeps): HeldActions {
       }),
       run: async () => ({ ok: false }),
     },
-    web_url_set: d.webUrlSet ?? {
-      check: () => ({
-        ok: false,
-        error: "this Den can't set its address here",
-      }),
-      run: () =>
-        Promise.resolve({
-          ok: false,
-          error: "this Den can't set its address here",
-        }),
-    },
+    web_url_set:
+      d.webUrlSet ?? op(undefined, "this Den can't set its address here"),
+    repo_mode:
+      d.repoMode ?? op(undefined, "this Den can't switch a repo's mode here"),
     gate_runner_entry_set: gateRunnerEntry,
   };
 }

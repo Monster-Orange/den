@@ -4543,7 +4543,7 @@ function webUrlSetDeps(): Parameters<typeof webUrlSetAction>[0] {
 
 function approvalDeps(): ApprovalDeps {
   if (approvals) return approvals;
-  const held = heldActions({
+  const actions = heldActions({
     rules: () => processPathRules(getStateDir()),
     validate: (m) => validateManifest(m),
     workspaceCreateRefusal,
@@ -4884,6 +4884,9 @@ function approvalDeps(): ApprovalDeps {
       return { gateBoxSet: box.set, gateBoxRemove: box.remove };
     })(),
     webUrlSet: webUrlSetAction(webUrlSetDeps()),
+    repoMode: repoModeAction(
+      repoModeServerDeps((r, w) => localLifecycle(r, w, "restart")),
+    ),
     gateRunnerEntry: gateRunnerEntryOp({ store: () => gates() }),
     terminalHostRestart: hostRestartOp({
       refreshing: terminalHostRefreshing,
@@ -4943,12 +4946,6 @@ function approvalDeps(): ApprovalDeps {
       }),
     },
   });
-  const actions: typeof held = {
-    ...held,
-    repo_mode: repoModeAction(
-      repoModeServerDeps((r, w) => localLifecycle(r, w, "restart")),
-    ),
-  };
   approvals = {
     actions,
     queue: createApprovalQueue(actions, () => getStateDir(), {
