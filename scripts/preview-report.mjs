@@ -98,9 +98,9 @@ function readJson(f) {
 }
 
 export function mergePart(rest, docker) {
-  if (!rest || !Array.isArray(rest.testResults)) return null;
-  const more = Array.isArray(docker?.testResults) ? docker.testResults : [];
-  return { testResults: [...rest.testResults, ...more] };
+  if (!Array.isArray(rest?.testResults)) return null;
+  if (!Array.isArray(docker?.testResults)) return null;
+  return { testResults: [...rest.testResults, ...docker.testResults] };
 }
 
 async function post(status, context) {
@@ -133,18 +133,17 @@ export async function main(argv) {
   for (let i = 0; i < argv.length; i++)
     if (argv[i].startsWith("--")) opt[argv[i].slice(2)] = argv[++i];
   if (opt.merge === "yes") {
-    if (!opt.rest || !opt.out) {
+    if (!opt.rest || !opt.docker || !opt.out) {
       process.stderr.write(
-        "usage: preview-report.mjs --merge yes --rest <file> [--docker <file>] --out <file>\n",
+        "usage: preview-report.mjs --merge yes --rest <file> --docker <file> --out <file>\n",
       );
       return 2;
     }
-    const part = mergePart(
-      readJson(opt.rest),
-      opt.docker ? readJson(opt.docker) : null,
-    );
+    const part = mergePart(readJson(opt.rest), readJson(opt.docker));
     if (!part) {
-      process.stdout.write("no result: the main test run left none\n");
+      process.stdout.write(
+        "no result: the main or docker test run left none\n",
+      );
       return 0;
     }
     fs.mkdirSync(path.dirname(opt.out), { recursive: true });

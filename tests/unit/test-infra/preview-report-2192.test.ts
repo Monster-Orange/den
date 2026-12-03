@@ -255,10 +255,18 @@ describe("preview-report: the preview's result line (issue 2192)", () => {
       ).toEqual(["a.test.ts", "d.test.ts"]);
     });
 
-    it("main run only: the part holds it", () => {
+    it("an empty docker run: the part holds the main run", () => {
       expect(
-        merge(one("tests/unit/a.test.ts"), undefined).testResults,
+        merge(one("tests/unit/a.test.ts"), { testResults: [] }).testResults,
       ).toHaveLength(1);
+    });
+
+    it("a docker run that left no result is no part: it reads as a gap", () => {
+      expect(merge(one("tests/unit/a.test.ts"), undefined)).toBeNull();
+    });
+
+    it("a docker run that left broken JSON is no part either", () => {
+      expect(merge(one("tests/unit/a.test.ts"), "{")).toBeNull();
     });
 
     it("docker results alone are no part: it reads as a gap", () => {

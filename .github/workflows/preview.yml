@@ -107,7 +107,7 @@ jobs:
       - env:
           DEN_TEST_DOCKER: skip
         run: |
-          [ -s shard.txt ] || { echo '{"testResults":[]}' > "$RUNNER_TEMP/rest.json"; exit 0; }
+          [ -s shard.txt ] || { echo '{"testResults":[]}' > "$RUNNER_TEMP/rest.json"; echo '{"testResults":[]}' > "$RUNNER_TEMP/docker.json"; exit 0; }
           mapfile -t files < shard.txt && npm test -- --passWithNoTests --json --outputFile="$RUNNER_TEMP/rest.json" "${files[@]}"
       - if: ${{ !cancelled() }}
         env:
