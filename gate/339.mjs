@@ -27,34 +27,70 @@ export async function setup(ctx) {
   };
 }
 
+const KEY = "agents.keep_running";
+
 export async function run(ctx, s) {
-  await ctx.goto(ctx.page, "/settings");
+  await ctx.goto(ctx.page, `/?settings=${KEY}`);
   await ctx.page
-    .waitForSelector("[data-acct-runtime]", { timeout: 20000 })
+    .waitForSelector(`dialog[open] [data-entry^="${KEY}.acct."]`, {
+      timeout: 20000,
+    })
     .catch(() => {});
-  const seen = await ctx.page.evaluate(() => {
-    const blocks = [...document.querySelectorAll("[data-acct-runtime]")];
+  const seen = await ctx.page.evaluate((key) => {
+    const pane = document.querySelector(
+      "dialog[open] section[data-pane]:not([hidden])",
+    );
+    const lists = [
+      ...(pane?.querySelectorAll(
+        `[data-dn-row="list"][data-entry^="${key}.acct."]`,
+      ) ?? []),
+    ];
+    const blocks = lists.map((list) => {
+      const runtime = list
+        .getAttribute("data-entry")
+        .slice(`${key}.acct.`.length);
+      const add = pane.querySelector(
+        `[data-dn-action="${CSS.escape(`${key}|add|${runtime}`)}"]`,
+      );
+      const accounts = [...(list?.querySelectorAll("li") ?? [])].map((li) => {
+        const head = li.querySelector("[title]");
+        const name = head?.getAttribute("title") ?? "";
+        const up = li.querySelector(
+          `[data-dn-action^="${key}|up|${runtime}|"]`,
+        );
+        const id = up?.getAttribute("data-dn-action").split("|")[3] ?? "";
+        const form = pane.querySelector(
+          `form[data-den-act="${CSS.escape(`${key}|acct|${runtime}|${id}`)}"]`,
+        );
+        const token = form?.querySelector('input[name="token"]');
+        return {
+          status: (head?.textContent ?? "").replace(name, "").trim() || null,
+          token: token?.type ?? null,
+          tokenEmpty: !token?.value,
+          save: !!form?.querySelector('button[type="submit"]'),
+          reorder:
+            !!up &&
+            !!li.querySelector(
+              `[data-dn-action="${CSS.escape(`${key}|down|${runtime}|${id}`)}"]`,
+            ),
+        };
+      });
+      const shown = [list, add?.closest("[data-entry]")]
+        .map((el) => el?.innerText ?? "")
+        .join("\n");
+      return { runtime, add: !!add, accounts, shown };
+    });
     return {
       vendors: blocks.map((b) => ({
-        runtime: b.getAttribute("data-acct-runtime"),
-        add: !!b.querySelector("[data-acct-add]"),
-        accounts: [...b.querySelectorAll("[data-acct]")].map((a) => ({
-          status:
-            a.querySelector("[data-acct-status]")?.textContent?.trim() ?? null,
-          token: a.querySelector("input[data-acct-token]")?.type ?? null,
-          tokenEmpty: !a.querySelector("input[data-acct-token]")?.value,
-          save: !!a.querySelector("[data-acct-save]"),
-          reorder:
-            !!a.querySelector("[data-acct-up]") &&
-            !!a.querySelector("[data-acct-down]"),
-        })),
+        runtime: b.runtime,
+        add: b.add,
+        accounts: b.accounts,
       })),
-      text: blocks.map((b) => b.innerText).join("\n"),
+      text: blocks.map((b) => b.shown).join("\n"),
     };
-  });
+  }, KEY);
   await ctx.page
-    .locator("[data-acct-runtime]")
-    .first()
+    .locator(`dialog[open] [data-entry="${KEY}|on"]`)
     .scrollIntoViewIfNeeded()
     .catch(() => {});
   await ctx.shot(`accounts-${ctx.browser}-${ctx.width}`);
