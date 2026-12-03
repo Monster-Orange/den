@@ -150,7 +150,7 @@ for (const engine of ["chromium", "webkit"])
       await p.getByRole("button", { name: "Apply" }).click();
       expect(await log(p)).toContain("apply:b");
       expect(await pop(p).locator("[data-dk-start] [data-dk-report-open]").count()).toBe(1);
-      const order = await pop(p).locator(".dk-ft button").allTextContents();
+      const order = await pop(p).getByRole("button").allTextContents();
       expect(order.slice(-2)).toEqual(["Cancel", "Apply"]);
       await p.context().close();
     });
