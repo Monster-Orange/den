@@ -138,10 +138,10 @@ for (const engine of ["chromium", "webkit"])
         const name = p.locator('form[data-entry="nm"] input');
         await name.fill("renamed");
         await p.locator('form[data-entry="nm"]').getByRole("button", { name: "Save name" }).click();
-        const line = (text: string) => p.locator('form[data-entry="nm"] > .dn-k-state', { hasText: new RegExp(`^${text}$`) }).waitFor({ timeout: 10_000 });
+        const line = (text: string) => p.locator('form[data-entry="nm"] > [role="status"][aria-live="polite"]', { hasText: new RegExp(`^${text}$`) }).waitFor({ timeout: 10_000 });
         await line(retrying);
         expect(await name.inputValue()).toBe("renamed");
-        expect(await p.locator('form[data-entry="nm"] .dn-k-retry').count()).toBe(0);
+        expect(await p.locator('form[data-entry="nm"] [data-dn-save]').count()).toBe(0);
         await line(saved);
         expect(await p.evaluate(() => (window as unknown as { stay?: number }).stay)).toBe(1);
         expect(down).toBeLessThan(0);
@@ -304,6 +304,22 @@ for (const engine of ["chromium", "webkit"])
       await p.getByRole("heading", { name: "Report an issue" }).waitFor({ timeout: 5_000 });
       await p.context().close();
     });
+
+    for (const [lang, copied] of [
+      ["en", "Copied"],
+      ["es", "Copiado"],
+      ["ja", "コピーしました"],
+    ])
+      it(`${lang}: Copy says "${copied}" in a polite status line, not only on its button`, async () => {
+        if (skip()) return;
+        const { p } = await openPage(browsers[engine]!, 200, 1280, lang);
+        const row = p.locator('[data-entry="key"]');
+        await row.locator("button[data-den-copy]").click();
+        const line = row.locator('[role="status"][aria-live="polite"]:not(button)', { hasText: new RegExp(`^${copied}$`) });
+        await line.waitFor({ state: "attached", timeout: 2_000 });
+        expect(await line.count()).toBe(1);
+        await p.context().close();
+      });
 
     it("Copy on a read-only row copies its value, says Copied, and is 44px at 390", async () => {
       if (skip()) return;
