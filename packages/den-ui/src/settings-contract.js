@@ -2,6 +2,7 @@ import { saveErrorHtml, settingsShellProblems, SHELL_KINDS } from "./settings-sh
 
 const SHELL = "[data-dn-shell]";
 const ROWS = `${SHELL} .dn-side a.dn-row[data-pane]`;
+const SOON = { timeout: 5000 };
 
 const settle = (page) =>
   page.waitForFunction(
@@ -118,9 +119,9 @@ export async function settingsContract(page, o) {
     for (const pane of panes) {
       if (narrow) {
         const back = page.locator(`${SHELL} .dn-pane:not([hidden]) .dn-back`);
-        if (await back.isVisible().catch(() => false)) await back.click();
+        if (await back.isVisible().catch(() => false)) await back.click(SOON);
       }
-      await page.locator(`${ROWS}[data-pane="${pane}"]`).first().click();
+      await page.locator(`${ROWS}[data-pane="${pane}"]`).first().click(SOON);
       try {
         await settle(page);
       } catch {
@@ -141,21 +142,21 @@ export async function settingsContract(page, o) {
     if (first) {
       if (narrow) {
         const back = page.locator(`${SHELL} .dn-pane:not([hidden]) .dn-back`);
-        if (await back.isVisible().catch(() => false)) await back.click();
+        if (await back.isVisible().catch(() => false)) await back.click(SOON);
       }
-      const title = (await page.locator(`${ROWS}[data-pane="${first}"]`).first().textContent())?.trim() ?? "";
-      await page.locator(`${SHELL} .dn-q`).fill(title);
+      const title = (await page.locator(`${ROWS}[data-pane="${first}"]`).first().textContent(SOON))?.trim() ?? "";
+      await page.locator(`${SHELL} .dn-q`).fill(title, SOON);
       const hit = await page.waitForFunction(
         ({ sel, p }) => [...document.querySelectorAll(`${sel} .dn-side [data-pane="${p}"]`)].some((a) => a.getClientRects().length && !a.closest("[hidden]")),
         { sel: SHELL, p: first },
         { timeout: 3000 },
       ).catch(() => null);
       if (!hit) problems.add(`at ${width}px: searching "${title}" doesn't show its section`);
-      await page.locator(`${SHELL} .dn-q`).fill("");
+      await page.locator(`${SHELL} .dn-q`).fill("", SOON);
     }
     if (await page.$("dialog[data-dn-shell][open]")) {
       await page.keyboard.press("Escape");
-      if (await page.locator(`${SHELL} .dn-q`).evaluate((q) => q === document.activeElement).catch(() => false)) await page.keyboard.press("Escape");
+      if (await page.evaluate((sel) => !!document.activeElement?.matches?.(`${sel} .dn-q`), SHELL)) await page.keyboard.press("Escape");
       const open = await page.waitForFunction(() => !document.querySelector("dialog[data-dn-shell][open]"), null, { timeout: 3000 }).then(() => false, () => true);
       if (open) problems.add(`at ${width}px: Esc doesn't close Settings`);
     }

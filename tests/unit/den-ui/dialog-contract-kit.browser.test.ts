@@ -41,7 +41,7 @@ async function newPage(b: Browser): Promise<Page> {
 
 const gallery = (which: string, then?: (p: Page) => Promise<void>) => async (p: Page) => {
   await p.goto(`${ORIGIN}/kit/popups.html?open=${which}`);
-  await p.waitForFunction(() => !!document.querySelector("dialog[open] [data-dk-start]"));
+  await p.waitForFunction(() => !!document.querySelector(":is(dialog[open], dialog:popover-open) [data-dk-start]"));
   await then?.(p);
 };
 
@@ -74,7 +74,7 @@ for (const engine of ["chromium", "webkit"])
   describe(`den-ui expectDialogContract (${engine})`, () => {
     const skip = () => !browsers[engine];
 
-    for (const which of ["confirm", "form", "long", "details", "busy", "settings"])
+    for (const which of ["confirm", "form", "long", "details", "busy", "settings", "anchored"])
       it(`the gallery's "${which}" pop-up keeps the frame at 1280x800 and 390x844`, async () => {
         if (skip()) return;
         const p = await newPage(browsers[engine]!);

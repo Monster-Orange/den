@@ -227,6 +227,24 @@ for (const engine of ["chromium", "webkit"])
       await p.context().close();
     }, 120_000);
 
+    it("the contract never waits on a Settings pop-up that Esc took off the page, even with no default timeout", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!, 200, 1280);
+      p.setDefaultTimeout(0);
+      const t0 = Date.now();
+      const r = await settingsContract(p, {
+        widths: [1280],
+        panes: ["about"],
+        open: async (pg: Page) => {
+          await pg.goto(`${ORIGIN}/home?settings=prefs`);
+          await pg.locator('dialog[open] [data-entry="cm"] form').waitFor({ timeout: 10_000 });
+        },
+      });
+      expect(r.problems.filter((x: string) => /Esc/.test(x))).toEqual([]);
+      expect(Date.now() - t0).toBeLessThan(20_000);
+      await p.context().close();
+    }, 40_000);
+
     it("the contract fails a field held narrower than its row", async () => {
       if (skip()) return;
       const { p } = await openPage(browsers[engine]!, 200, 1280);
