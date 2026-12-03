@@ -321,8 +321,8 @@ export function configureDialog(h) {
   Object.assign(hook, h ?? {});
 }
 
-export function dialogWord(key) {
-  const l = hook.lang();
+export function dialogWord(key, lang) {
+  const l = lang || hook.lang();
   return (
     hook.words?.[l]?.[key] ??
     DIALOG_WORDS[l]?.[key] ??

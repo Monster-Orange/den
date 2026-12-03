@@ -5,7 +5,7 @@ import { buttonHtml } from "./button.js";
 const WORD_KEYS = ["search", "list", "back", "none", "discard", "discardYes", "discardNo"];
 
 function wordsOf(lang, given) {
-  const w = { close: dialogWord("close") };
+  const w = { close: dialogWord("close", lang) };
   for (const k of WORD_KEYS) w[k] = kitT(lang, `kit.dn.${k}`);
   for (const [k, v] of Object.entries(given || {})) if (v != null) w[k] = v;
   return w;
