@@ -342,8 +342,8 @@ const esc = (s) =>
   );
 
 const KIT_SHEET = /(^|\/)(tokens|base|fonts|busy|shell|update-pill)\.css$/;
-function reportHtml() {
-  const own = typeof hook.report === "function" && hook.report();
+function reportHtml(frame) {
+  const own = !frame && typeof hook.report === "function" && hook.report();
   if (own) return own;
   wireReport();
   return `<button type="button" class="den-btn dk-btn dk-rep" data-dk-report-open>${esc(dialogWord("report"))}</button>`;
@@ -557,9 +557,9 @@ export function answerOf(kind, ok, text) {
   return undefined;
 }
 
-function addReport(d) {
+function addReport(d, frame) {
   if (d.hasAttribute("data-dk-report")) return;
-  const html = reportHtml();
+  const html = reportHtml(frame);
   if (!html) return;
   d.setAttribute("data-dk-report", "");
   const foot = d.querySelector("[data-dk-start]") ?? d.querySelector("[data-dk-foot]") ?? [...d.querySelectorAll(".dk-ft")].pop();
@@ -638,7 +638,7 @@ export function mountDialog(target, o = {}) {
 
   function show(from) {
     if (gone) return handle;
-    addReport(d);
+    addReport(d, o.report === "frame");
     if (!d.open) {
       opener = openerOf(from ?? o.opener);
       d.returnValue = "";

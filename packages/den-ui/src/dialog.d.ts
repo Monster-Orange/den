@@ -100,6 +100,7 @@ export interface MountDialogOptions {
   remove?: boolean;
   /** false: mount only; show() later. */
   show?: boolean;
+  report?: "frame";
 }
 export interface MountedDialog {
   dialog: HTMLDialogElement;

@@ -1009,7 +1009,7 @@ export function mountDialogNav(o) {
       let skel = null;
       let dropped = false;
       const slow = setTimeout(() => {
-        skel = mountDialog(skeleton(), { opener });
+        skel = mountDialog(skeleton(), { opener, report: "frame" });
         void skel.closed.then(() => {
           if (skel) dropped = true;
           skel = null;
@@ -1030,7 +1030,7 @@ export function mountDialogNav(o) {
     }
     document.body.append(dlg);
     wire(dlg);
-    const mounted = dlg._dnMounted ?? (dlg._dnMounted = mountDialog(dlg, { show: false, focus: ".dn-q", remove: false }));
+    const mounted = dlg._dnMounted ?? (dlg._dnMounted = mountDialog(dlg, { show: false, focus: ".dn-q", remove: false, report: "frame" }));
     o.onMount?.(dlg);
     const want = pane || dlg.dataset.dnCurrent;
     const at = showPane(dlg, want, Boolean(pane) && !!want);
