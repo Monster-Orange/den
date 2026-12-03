@@ -137,7 +137,7 @@ describe("Settings › a project's Hub project as kit rows", () => {
     });
   });
 
-  it("no Hub projects: says so, and still offers Create", async () => {
+  it("no Hub projects: offers Create, without also saying there are none (as 0.4.97)", async () => {
     const { ctx } = fake({
       connected: true,
       project: "payments",
@@ -145,7 +145,7 @@ describe("Settings › a project's Hub project as kit rows", () => {
     });
     const r = await hp.shell(ctx, row);
     expect(picker(r)).toBeUndefined();
-    expect(JSON.stringify(r)).toContain("t:hubp.none");
+    expect(JSON.stringify(r)).not.toContain("t:hubp.none");
     expect(form(r)).toBeDefined();
   });
 
@@ -247,7 +247,11 @@ describe("Settings › a project's Hub project as kit rows", () => {
     expect(head(r).status).toBe("t:hubp.asked");
     expect(JSON.stringify(r)).toContain("t:hubp.youAllow");
     expect(buttons(r)).toEqual([
-      { label: "t:hubp.allowBtn", href: "https://hub.example.com/held/1" },
+      {
+        label: "t:hubp.allowBtn",
+        href: "https://hub.example.com/held/1",
+        external: true,
+      },
     ]);
   });
 
