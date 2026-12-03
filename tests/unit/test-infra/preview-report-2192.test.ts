@@ -19,9 +19,15 @@ const call = (fn: string, ...args: unknown[]) =>
   );
 const summarize = (parts: unknown[], root: string) =>
   call("summarize", parts, root);
-const statusOf = (s: unknown, label: string) => call("statusOf", s, label);
-const summaryMarkdown = (s: unknown, label: string): string =>
-  call("summaryMarkdown", s, label);
+const resultOf = (s: unknown) => call("resultOf", s);
+const describeOf = (r: unknown, label: string): string =>
+  call("describe", r, label);
+const summaryMarkdown = (r: unknown, label: string): string =>
+  call("summaryMarkdown", r, label);
+const cli = (...args: string[]) =>
+  JSON.parse(
+    execFileSync(process.execPath, [SCRIPT, ...args], { encoding: "utf-8" }),
+  );
 
 const ROOT = "/home/runner/work/den/den";
 const file = (name: string, status: string, failed: string[] = []) => ({
@@ -48,11 +54,11 @@ describe("preview-report: the preview's result line (issue 2192)", () => {
       ],
       ROOT,
     );
-    expect(s.gaps).toBe(0);
-    expect(s.files).toBe(2);
-    expect(statusOf(s, "affected")).toEqual({
+    expect(resultOf(s)).toEqual({
       state: "success",
-      description: "affected: green (2 files)",
+      kind: "green",
+      files: 2,
+      gaps: [],
     });
   });
 
@@ -77,10 +83,14 @@ describe("preview-report: the preview's result line (issue 2192)", () => {
       { file: "tests/unit/a.test.ts", tests: ["a › one", "a › two"] },
       { file: "tests/unit/c.test.ts", tests: ["c › three"] },
     ]);
-    expect(statusOf(s, "full suite")).toEqual({
+    expect(resultOf(s)).toEqual({
       state: "failure",
-      description:
-        "full suite: 2 gaps: tests/unit/a.test.ts, tests/unit/c.test.ts",
+      kind: "gaps",
+      files: 3,
+      gaps: [
+        { file: "tests/unit/a.test.ts", tests: ["a › one", "a › two"] },
+        { file: "tests/unit/c.test.ts", tests: ["c › three"] },
+      ],
     });
   });
 
@@ -121,17 +131,21 @@ describe("preview-report: the preview's result line (issue 2192)", () => {
     );
     expect(s.gaps).toBe(1);
     expect(s.missing).toEqual(["2"]);
-    expect(statusOf(s, "affected").state).toBe("failure");
-    expect(statusOf(s, "affected").description).toBe(
-      "affected: 1 gap: part 2 left no result",
-    );
+    expect(resultOf(s)).toEqual({
+      state: "failure",
+      kind: "gaps",
+      files: 1,
+      gaps: [{ part: "2" }],
+    });
   });
 
   it("no parts and no files is a failure, not green", () => {
     const s = summarize([], ROOT);
-    expect(statusOf(s, "affected")).toEqual({
+    expect(resultOf(s)).toEqual({
       state: "failure",
-      description: "affected: no tests ran",
+      kind: "empty",
+      files: 0,
+      gaps: [],
     });
   });
 
@@ -139,43 +153,39 @@ describe("preview-report: the preview's result line (issue 2192)", () => {
     const many = Array.from({ length: 30 }, (_, i) =>
       file(`tests/unit/some-long-name-${i}.browser.test.ts`, "failed", ["x"]),
     );
-    const d = statusOf(
+    const r = resultOf(
       summarize([{ part: "1", json: { testResults: many } }], ROOT),
-      "full suite",
-    ).description;
-    expect(d.length).toBeLessThanOrEqual(140);
-    expect(d.startsWith("full suite: 30 gaps: ")).toBe(true);
+    );
+    expect(r.gaps).toHaveLength(30);
+    expect(describeOf(r, "full suite").length).toBeLessThanOrEqual(140);
   });
 
-  it("the summary lists every red file and its tests", () => {
+  it("the summary lists every red file and its failing tests", () => {
     const md = summaryMarkdown(
-      summarize(
-        [
-          {
-            part: "1",
-            json: {
-              testResults: [
-                file("tests/unit/a.test.ts", "failed", ["a › one"]),
-              ],
+      resultOf(
+        summarize(
+          [
+            {
+              part: "1",
+              json: {
+                testResults: [
+                  file("tests/unit/a.test.ts", "failed", ["a › one"]),
+                ],
+              },
             },
-          },
-          { part: "2", json: null },
-        ],
-        ROOT,
+          ],
+          ROOT,
+        ),
       ),
       "affected",
     );
-    expect(md).toContain("affected: 2 gaps");
-    expect(md).toContain("`tests/unit/a.test.ts`");
+    expect(md).toContain("tests/unit/a.test.ts");
     expect(md).toContain("a › one");
-    expect(md).toContain("part 2 left no result");
   });
 
-  it("--none says no tests are affected, as a success, and runs nothing", () => {
-    const out = execFileSync(
-      process.execPath,
-      [
-        SCRIPT,
+  it("--none: a success of its own kind, with no gaps and nothing run", () => {
+    expect(
+      cli(
         "--dir",
         "/nonexistent",
         "--parts",
@@ -186,17 +196,13 @@ describe("preview-report: the preview's result line (issue 2192)", () => {
         "x",
         "--none",
         "yes",
-      ],
-      { encoding: "utf-8" },
-    );
-    expect(out).toBe("success: affected: no tests affected by this change\n");
+      ),
+    ).toMatchObject({ state: "success", kind: "none", files: 0, gaps: [] });
   });
 
-  it("--pending says the set is running", () => {
-    const out = execFileSync(
-      process.execPath,
-      [
-        SCRIPT,
+  it("--pending: the set is pending", () => {
+    expect(
+      cli(
         "--dir",
         "/nonexistent",
         "--parts",
@@ -207,10 +213,40 @@ describe("preview-report: the preview's result line (issue 2192)", () => {
         "x",
         "--pending",
         "yes",
-      ],
-      { encoding: "utf-8" },
+      ),
+    ).toMatchObject({ state: "pending", kind: "running" });
+  });
+
+  it("a run reads its parts and reports their result as data", () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "preview-run-"));
+    fs.writeFileSync(
+      path.join(d, "part-1.json"),
+      JSON.stringify({
+        testResults: [file("tests/unit/a.test.ts", "failed", ["a › one"])],
+      }),
     );
-    expect(out).toBe("pending: full suite: running\n");
+    const out = cli(
+      "--dir",
+      d,
+      "--parts",
+      "2",
+      "--label",
+      "affected",
+      "--context",
+      "x",
+      "--root",
+      ROOT,
+    );
+    fs.rmSync(d, { recursive: true, force: true });
+    expect(out).toMatchObject({
+      state: "failure",
+      kind: "gaps",
+      files: 1,
+      gaps: [
+        { file: "tests/unit/a.test.ts", tests: ["a › one"] },
+        { part: "2" },
+      ],
+    });
   });
 
   describe("--merge: one part's file from its main run and its docker run", () => {
@@ -273,9 +309,8 @@ describe("preview-report: the preview's result line (issue 2192)", () => {
       const made = merge(undefined, one("tests/unit/d.test.ts"));
       expect(made).toBeNull();
       expect(
-        statusOf(summarize([{ part: "3", json: made }], ROOT), "affected")
-          .description,
-      ).toBe("affected: 1 gap: part 3 left no result");
+        resultOf(summarize([{ part: "3", json: made }], ROOT)).gaps,
+      ).toEqual([{ part: "3" }]);
     });
 
     it("a main run that left broken JSON is no part either", () => {

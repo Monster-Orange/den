@@ -148,8 +148,8 @@ jobs:
         run: |
           none=no
           if [ "$COUNT" = 0 ]; then none=yes; fi
-          node scripts/preview-report.mjs --dir parts --parts "$COUNT" --label affected --context "preview / affected" --none "$none" --summary "$GITHUB_STEP_SUMMARY" --post yes | tee result.txt
-          grep -q '^success:' result.txt
+          node scripts/preview-report.mjs --dir parts --parts "$COUNT" --label affected --context "preview / affected" --none "$none" --summary "$GITHUB_STEP_SUMMARY" --post yes | tee result.json
+          jq -e '.state == "success"' result.json > /dev/null
 
   full:
     runs-on: ubuntu-latest
@@ -214,5 +214,5 @@ jobs:
           SHA: ${{ github.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          node scripts/preview-report.mjs --dir parts --parts 10 --label "full suite" --context "preview / full suite" --summary "$GITHUB_STEP_SUMMARY" --post yes | tee result.txt
-          grep -q '^success:' result.txt
+          node scripts/preview-report.mjs --dir parts --parts 10 --label "full suite" --context "preview / full suite" --summary "$GITHUB_STEP_SUMMARY" --post yes | tee result.json
+          jq -e '.state == "success"' result.json > /dev/null

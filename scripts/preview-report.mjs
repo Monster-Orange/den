@@ -33,25 +33,29 @@ export function summarize(parts, root) {
   return { files, red, missing, gaps: red.length + missing.length };
 }
 
-const plural = (n) => `${n} gap${n === 1 ? "" : "s"}`;
-
-function gapNames(s) {
-  return [
-    ...s.red.map((r) => r.file),
-    ...s.missing.map((p) => `part ${p} left no result`),
+export function resultOf(s) {
+  const gaps = [
+    ...s.red.map((r) => ({ file: r.file, tests: r.tests })),
+    ...s.missing.map((part) => ({ part })),
   ];
+  if (gaps.length)
+    return { state: "failure", kind: "gaps", files: s.files, gaps };
+  if (!s.files) return { state: "failure", kind: "empty", files: 0, gaps };
+  return { state: "success", kind: "green", files: s.files, gaps };
 }
 
-export function statusOf(s, label) {
-  if (s.gaps === 0 && s.files === 0)
-    return { state: "failure", description: `${label}: no tests ran` };
-  if (s.gaps === 0)
-    return {
-      state: "success",
-      description: `${label}: green (${s.files} file${s.files === 1 ? "" : "s"})`,
-    };
-  let d = `${label}: ${plural(s.gaps)}: `;
-  const names = gapNames(s);
+const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+const gapName = (g) => g.file ?? `part ${g.part} left no result`;
+
+export function describe(result, label) {
+  if (result.kind === "running") return `${label}: running`;
+  if (result.kind === "none")
+    return `${label}: no tests affected by this change`;
+  if (result.kind === "empty") return `${label}: no tests ran`;
+  if (result.kind === "green")
+    return `${label}: green (${plural(result.files, "file")})`;
+  let d = `${label}: ${plural(result.gaps.length, "gap")}: `;
+  const names = result.gaps.map(gapName);
   for (let i = 0; i < names.length; i++) {
     const sep = i ? ", " : "";
     const more = names.length - i;
@@ -63,20 +67,17 @@ export function statusOf(s, label) {
     }
     d += sep + names[i];
   }
-  return { state: "failure", description: d.slice(0, LIMIT) };
+  return d.slice(0, LIMIT);
 }
 
-export function summaryMarkdown(s, label) {
-  const head =
-    s.gaps === 0
-      ? `### ${label}: ${s.files ? `green (${s.files} files)` : "no tests ran"}`
-      : `### ${label}: ${plural(s.gaps)} (${s.files} files ran)`;
-  const lines = [head, ""];
-  for (const r of s.red) {
-    lines.push(`- \`${r.file}\``);
-    for (const t of r.tests) lines.push(`  - ${t}`);
+export function summaryMarkdown(result, label) {
+  const lines = [`### ${describe({ ...result, gaps: [] }, label)}`, ""];
+  if (result.kind === "gaps")
+    lines[0] = `### ${label}: ${plural(result.gaps.length, "gap")} (${plural(result.files, "file")} ran)`;
+  for (const g of result.gaps) {
+    lines.push(g.file ? `- \`${g.file}\`` : `- ${gapName(g)}`);
+    for (const t of g.tests ?? []) lines.push(`  - ${t}`);
   }
-  for (const p of s.missing) lines.push(`- part ${p} left no result`);
   return lines.join("\n") + "\n";
 }
 
@@ -158,26 +159,24 @@ export async function main(argv) {
     );
     return 2;
   }
-  let status;
+  let result;
   if (opt.pending === "yes")
-    status = { state: "pending", description: `${opt.label}: running` };
-  else if (opt.none === "yes") {
-    status = {
-      state: "success",
-      description: `${opt.label}: no tests affected by this change`,
-    };
-    if (opt.summary)
-      fs.appendFileSync(opt.summary, `### ${status.description}\n`);
-  } else {
-    const s = summarize(
-      readParts(opt.dir, expected),
-      opt.root ?? process.cwd(),
+    result = { state: "pending", kind: "running", files: 0, gaps: [] };
+  else if (opt.none === "yes")
+    result = { state: "success", kind: "none", files: 0, gaps: [] };
+  else
+    result = resultOf(
+      summarize(readParts(opt.dir, expected), opt.root ?? process.cwd()),
     );
-    status = statusOf(s, opt.label);
-    if (opt.summary)
-      fs.appendFileSync(opt.summary, summaryMarkdown(s, opt.label));
-  }
-  process.stdout.write(`${status.state}: ${status.description}\n`);
+  const status = {
+    state: result.state,
+    description: describe(result, opt.label),
+  };
+  if (opt.summary && result.kind !== "running")
+    fs.appendFileSync(opt.summary, summaryMarkdown(result, opt.label));
+  process.stdout.write(
+    `${JSON.stringify({ ...result, description: status.description })}\n`,
+  );
   if (opt.post === "yes") await post(status, opt.context);
   return 0;
 }
