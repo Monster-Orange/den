@@ -106,7 +106,10 @@ export function languageOf(text) {
 export const SIGN_IN_ES =
   /\b(?:inici[a-záéíóú]*|cerrar|cierre)(?: de)?(?: la)? sesi[oó]n(?:es)?\b|\bsesi[oó]n iniciada\b|\bla sesi[oó]n se mantiene\b/gi;
 
+export const POPUP_NAMES = { en: [], es: [], ja: ["アカウント"] };
+
 export function neverShownIn(text, lang = languageOf(text)) {
+  if (POPUP_NAMES[lang]?.includes(text.trim())) return [];
   let t = text;
   for (const re of Object.values(VENDOR_ACCOUNT)) t = t.replace(re, " ");
   t = withoutCode(t);

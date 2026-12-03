@@ -1899,7 +1899,7 @@
     "acd.agentsTab": "エージェントタブ",
     "acd.projectsGraph": "プロジェクトとグラフ",
     "acd.shown": "表示",
-    "acd.title": "あなたの設定",
+    "acd.title": "アカウント",
     "acd.profile": "プロフィール",
     "acd.profileD": "この Den にサインインしている人。",
     "acd.name": "名前",
@@ -4619,7 +4619,7 @@
     "setc.project-agents": "エージェント",
     "setc.project-agents.d":
       "このプロジェクトのエージェント：数、モード、許可が必要な書き込み、追加ツールです。",
-    "set.ui.account": "あなたの設定",
+    "set.ui.account": "アカウント",
     "set.ui.defaultIs": "既定: {value}",
     "set.ui.defaultNone": "既定: なし",
     "set.ui.ownNone": "独自に設定したプロジェクトはありません",

@@ -104,6 +104,12 @@ describe("the words gate's rules", () => {
       ]).toEqual([e.id, true, true, true]);
   });
 
+  it("ja: アカウント alone is the Account pop-up's name; in a sentence it still fails", () => {
+    expect(neverShownIn("アカウント", "ja")).toEqual([]);
+    expect(neverShownIn("アカウントを作成します", "ja")).toEqual(["アカウント"]);
+    expect(neverShownIn("ユーザー", "ja")).toEqual(["ユーザー"]);
+  });
+
   it("tells the language by its script and words", () => {
     expect(languageOf("プロジェクト")).toBe("ja");
     expect(languageOf("El proyecto no existe")).toBe("es");
