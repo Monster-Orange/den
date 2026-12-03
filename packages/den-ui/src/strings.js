@@ -302,6 +302,7 @@ export const en = {
   "kit.verb.tryAgain": "Try again",
   "kit.verb.copy": "Copy",
   "kit.verb.copied": "Copied",
+  "kit.verb.copyFailed": "Couldn't copy",
 };
 
 export const es = {
@@ -615,6 +616,7 @@ export const es = {
   "kit.verb.tryAgain": "Reintentar",
   "kit.verb.copy": "Copiar",
   "kit.verb.copied": "Copiado",
+  "kit.verb.copyFailed": "No se pudo copiar",
 };
 
 export const ja = {
@@ -928,6 +930,7 @@ export const ja = {
   "kit.verb.tryAgain": "再試行",
   "kit.verb.copy": "コピー",
   "kit.verb.copied": "コピーしました",
+  "kit.verb.copyFailed": "コピーできませんでした",
 };
 
 export const STRINGS = { en, es, ja };

@@ -921,14 +921,11 @@ function wireShell(o) {
     after(body);
   }
   const sayOnce = (root) => {
-    const lines = [...root.querySelectorAll(".dn-k-state[data-dn-said], .den-setrow-state[data-dn-said]")];
+    const lines = [...root.querySelectorAll(".dn-k-state[data-dn-said], .den-setrow-state[data-dn-said]")].map((st) => [st, st.dataset.dnSaid]);
     if (!lines.length) return;
+    for (const [st] of lines) st.removeAttribute("data-dn-said");
     requestAnimationFrame(() => {
-      for (const st of lines) {
-        const said = st.dataset.dnSaid;
-        st.removeAttribute("data-dn-said");
-        st.textContent = said === "saved" ? settingStateText("saved", st.dataset.lang || "en") : said;
-      }
+      for (const [st, said] of lines) st.textContent = said === "saved" ? settingStateText("saved", st.dataset.lang || "en") : said;
     });
   };
   const notSaved = (lang, why) => kitT(lang, "kit.form.notSaved") + (why ? ` ${why}` : "");
@@ -1038,13 +1035,19 @@ function wireShell(o) {
     const box = t.closest("[data-den-setfield]")?.querySelector("input, textarea");
     if (!box) return;
     const lang = t.closest("[lang]")?.getAttribute("lang") || document.documentElement.lang || "en";
+    let ok = false;
     try {
       await navigator.clipboard.writeText(box.value);
+      ok = true;
     } catch {
       box.select();
-      return;
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      }
     }
-    t.textContent = kitT(lang, "kit.verb.copied");
+    t.textContent = kitT(lang, ok ? "kit.verb.copied" : "kit.verb.copyFailed");
     clearTimeout(t._dnCopied);
     t._dnCopied = setTimeout(() => (t.textContent = kitT(lang, "kit.verb.copy")), 2000);
   };
