@@ -9212,7 +9212,7 @@
     return kitDialog;
   }
   function frameOf(m, spec, onLater) {
-    return m.mountDialog(m.dialogHtml(Object.assign({ kind: "panel" }, spec)), {
+    return m.mountDialog(m.dialogHtml(Object.assign({ kind: "panel", size: "md" }, spec)), {
       show: false,
       remove: false,
       onClose: function (v) {
@@ -10511,7 +10511,6 @@
     "  border-radius: var(--radius-button); padding: 6px 8px; font: inherit; font-size: 13.3333px; line-height: normal; }",
     ".den-pop .den-note, .den-pop .den-mnote { color: var(--muted); font-size: 12.5px; margin: 0; }",
     ".den-pop .den-mnote { padding: 4px 8px; max-width: 260px; }",
-    ".dk-panel.den-ap-dlg { width: min(640px, calc(100vw - 32px)); }",
     ".den-lock-form { display: grid; gap: 8px; margin: 0; padding: 8px 0; }",
     ".den-lock-form .den-note { color: var(--muted); font-size: 12.5px; margin: 0; }",
     ".den-lock-save { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12.5px; }",
