@@ -7,6 +7,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 
 jest.setTimeout(60_000);
 
@@ -48,28 +49,26 @@ async function settings(): Promise<Page> {
       document.head.appendChild(st);
     });
   });
-  await signInPage(p, s!.stateDir, s!.base, "/settings#cli");
-  await p.waitForSelector('[data-focus-key="cli-cli_tabs"]');
+  await signInPage(p, s!.stateDir, s!.base, "/");
+  await openSettingRow(p, s!.base, "cli.cli_tabs");
   return p;
 }
 
 async function show(p: Page, cat: string, first: string) {
-  const sel = `[data-focus-key="${key(first)}"]`;
-  await p.evaluate(
-    ([c, q]) => {
-      document.querySelector(q)?.setAttribute("data-before-hash", "");
-      location.hash = c;
-    },
-    [cat, sel] as const,
-  );
-  await p.waitForSelector(`${sel}:not([data-before-hash])`);
+  await openSettingRow(p, s!.base, first);
+  expect(
+    await p.locator(`dialog[open] section[data-pane="${cat}"]`).isVisible(),
+  ).toBe(true);
 }
 
-const key = (id: string) => id.replace(/[^a-zA-Z0-9_-]/g, "-");
-const ctl = (p: Page, id: string) => p.locator(`[data-focus-key="${key(id)}"]`);
+const ctl = (p: Page, id: string) =>
+  p.locator(`dialog[open] [data-entry="${id}"] input`);
 
 async function savedMark(p: Page, id: string) {
-  await p.waitForSelector(`#s-${key(id)}.set-saved.ok`);
+  await p.waitForSelector(`dialog[open] [data-entry="${id}"]:not([aria-busy])`);
+  expect(
+    await p.locator(`dialog[open] [data-entry="${id}"] [role="alert"]`).count(),
+  ).toBe(0);
 }
 
 async function setNumber(p: Page, id: string, v: number) {
@@ -121,7 +120,9 @@ describe("MODE-5: Settings rows that were the command line's", () => {
       { crash_loop: { max_wait_seconds: 600 } },
     ]);
     await p.reload();
-    await p.waitForSelector('[data-focus-key="server-crash_loop_wait"]');
+    await p.waitForSelector(
+      'dialog[open] [data-entry="server.crash_loop_wait"] input',
+    );
     expect(await ctl(p, "server.crash_loop_wait").inputValue()).toBe("600");
     expect(await ctl(p, "server.crash_loop").inputValue()).toBe("5");
     await show(p, "cli", "cli.cli_tabs");
