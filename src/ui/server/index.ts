@@ -331,11 +331,6 @@ import {
 } from "../../shared/den-config.js";
 import { useNotificationConfig } from "../../notifications/notifications.js";
 
-const LOCAL_HEALTH_DEPS = {
-  health: (r: ResolvedService) => checkServiceHealth(r, "local"),
-  refreshRoutes: refreshServiceRoutes,
-};
-
 useNotificationConfig(() => readUserConfig().notifications);
 import {
   CONFIG_ERROR_STATUS,
@@ -635,7 +630,14 @@ import {
 import { containerState } from "../../edge/runtime.js";
 import { sh as edgeSh } from "../../edge/exec.js";
 import { runEdgeUp } from "../../edge/up.js";
-import { refreshServiceRoutes } from "../../projects/stacks/status.js";
+import {
+  repoModeAction,
+  repoModeServerDeps,
+} from "../../projects/repo-mode-held.js";
+import {
+  LOCAL_HEALTH_DEPS,
+  localLifecycle,
+} from "../../projects/local-lifecycle.js";
 import {
   agentTokenStatus,
   clearAgentToken,
@@ -1616,7 +1618,6 @@ import {
 } from "../../sessions/session-routes.js";
 import { refuseUpgrade } from "../../shared/http/websocket.js";
 import {
-  collectLifecycleExec,
   isLifecycleExecCmd,
   streamLifecycleExec,
 } from "../../projects/lifecycle-exec.js";
@@ -4542,7 +4543,7 @@ function webUrlSetDeps(): Parameters<typeof webUrlSetAction>[0] {
 
 function approvalDeps(): ApprovalDeps {
   if (approvals) return approvals;
-  const actions = heldActions({
+  const held = heldActions({
     rules: () => processPathRules(getStateDir()),
     validate: (m) => validateManifest(m),
     workspaceCreateRefusal,
@@ -4591,30 +4592,7 @@ function approvalDeps(): ApprovalDeps {
         ...(command ? { command } : {}),
       };
     },
-    tryService: async (address, ws) => {
-      const resolved = resolveService(address, ws);
-      if (!resolved)
-        return {
-          ok: false,
-          exitCode: null,
-          ready: false,
-          lines: [`Den no longer knows a service "${address}"`],
-        };
-      prewarmSudo();
-      return collectLifecycleExec(
-        {
-          resolved,
-          cmd: "up",
-          workspace: ws,
-          env: { E2E_ENVIRONMENT: "local", ...getSudoEnv() },
-        },
-        {
-          run: runServiceCommand,
-          ...LOCAL_HEALTH_DEPS,
-          secretEnv: (a, c, w) => prepareServiceSecretEnv(a, c, w),
-        },
-      );
-    },
+    tryService: (address, ws) => localLifecycle(address, ws, "up"),
     restartDen: async (reason, asked) => {
       const auto = !!asked?.decidedBy?.startsWith("auto:");
       try {
@@ -4965,6 +4943,12 @@ function approvalDeps(): ApprovalDeps {
       }),
     },
   });
+  const actions: typeof held = {
+    ...held,
+    repo_mode: repoModeAction(
+      repoModeServerDeps((r, w) => localLifecycle(r, w, "restart")),
+    ),
+  };
   approvals = {
     actions,
     queue: createApprovalQueue(actions, () => getStateDir(), {

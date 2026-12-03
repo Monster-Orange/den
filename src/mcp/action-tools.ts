@@ -23,7 +23,7 @@ import {
 } from "./tool-context.js";
 import { z } from "zod";
 import { ScopeRefusal, assertScopeFocused } from "../ui/mcp/scope.js";
-import { askPerson } from "./approval-ask.js";
+import { askArg, askPerson, HELD, needArg, noteArg } from "./approval-ask.js";
 import { type McpAction, MCP_ACTIONS } from "../shared/den-config.js";
 
 function lifecycleTool(cmd: LifecycleCmd): DenTool {
@@ -282,3 +282,59 @@ export const ACTION_TOOLS: Record<McpAction, DenTool> = {
   agent_import: agentImportTool,
 };
 export const ACTION_TOOL_NAMES: readonly McpAction[] = MCP_ACTIONS;
+
+const repoModeTool: DenTool = {
+  name: "repo_mode",
+  title: "Switch a repo's mode",
+  description:
+    "Run one of your project's repos from Den's managed clone of a branch (managed), or from the person's own checkout in the repos folder (dev-managed). Managed clones the branch, or pulls it if it is there. up: true then restarts the repo from the new source: the old containers stop and its edge routes are written again. A typical use: run a pull request's branch for a proof, then main once it merges." +
+    HELD,
+  action: true,
+  shape: {
+    repo: z.string().describe("The repo's name, as the services tool shows it"),
+    mode: z
+      .enum(["managed", "dev-managed"])
+      .describe(
+        "managed: Den's clone of a branch; dev-managed: the person's checkout",
+      ),
+    branch: z
+      .string()
+      .optional()
+      .describe("For managed: the branch to run (default main)"),
+    up: z
+      .boolean()
+      .optional()
+      .describe("Restart the repo from the new source once switched"),
+    workspace: workspaceArg,
+    note: noteArg,
+    ask: askArg,
+  },
+  async run(a, ctx) {
+    const repo = needArg("repo_mode", a, "repo", "the repo's name");
+    const mode = needArg("repo_mode", a, "mode", "managed or dev-managed");
+    return askPerson(
+      "repo_mode",
+      "repo_mode",
+      {
+        repo,
+        mode,
+        branch: str(a.branch),
+        workspace: ctx.scope ? ctx.scope.workspace : str(a.workspace),
+        ...(a.up === true ? { up: true } : {}),
+      },
+      a,
+      ctx,
+    );
+  },
+};
+
+export function heldActionTools(): DenTool[] {
+  return [
+    {
+      ...agentImportTool,
+      description: agentImportTool.description + HELD,
+      shape: { ...agentImportTool.shape, note: noteArg, ask: askArg },
+    },
+    repoModeTool,
+  ];
+}

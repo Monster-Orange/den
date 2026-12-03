@@ -160,6 +160,7 @@ import {
   projectHubLoop,
 } from "../hub-link/hub-loop.js";
 import { isRepoName } from "./repo-name.js";
+import { switchRepoMode, type RepoModeResult } from "./repo-mode.js";
 
 const hubLoopFields = (ws: unknown) => {
   const l = projectHubLoop(ws);
@@ -941,43 +942,31 @@ export async function handleWorkspaceRoutes(
         return send400(res, "a project and a repo are required");
       if (mode !== "dev-managed" && mode !== "managed")
         return send400(res, 'mode must be "dev-managed" or "managed"');
-      const file = readWorkspacesFile();
-      const wsCfg = file.workspaces[workspace];
-      if (!wsCfg) return send400(res, `Unknown project "${workspace}"`);
+      if (branch !== undefined && typeof branch !== "string")
+        return send400(res, "branch must be a branch name");
       const catalog = readCatalog();
-      const keys = Object.keys(wsCfg.services).filter(
-        (k) => parseAddress(k, catalog).repoName === repo,
-      );
-      if (keys.length === 0)
-        return send400(res, `"${repo}" is not in project "${workspace}"`);
-
-      let localPath: string | undefined;
-      if (mode === "dev-managed") {
-        localPath = path.join(getReposRoot(), repo);
-        if (!fs.existsSync(localPath)) {
-          return send400(
-            res,
-            `No local checkout found at ${localPath} — clone it there first, or use ${product().cli} register for a custom path`,
-          );
-        }
-      }
-      const effectiveBranch = branch ?? "main";
-      for (const k of keys) {
-        const keepOff = wsCfg.services[k]?.autostart === false;
-        wsCfg.services[k] = {
+      let r: RepoModeResult;
+      try {
+        r = switchRepoMode({
+          workspace,
+          repo,
           mode,
-          ...(mode === "dev-managed" && localPath ? { path: localPath } : {}),
-          ...(mode === "managed" ? { branch: effectiveBranch } : {}),
-          ...(keepOff ? { autostart: false } : {}),
-        };
+          ...(branch?.trim() ? { branch: branch.trim() } : {}),
+          ...(mode === "dev-managed"
+            ? { path: path.join(getReposRoot(), repo) }
+            : {}),
+          repoOf: (k) => parseAddress(k, catalog).repoName,
+        });
+      } catch (e) {
+        return send400(res, (e as Error).message);
       }
-      writeWorkspacesFile(file);
       return sendJson(res, {
         ok: true,
         repo,
         mode,
-        ...(localPath ? { path: localPath } : {}),
-        ...(mode === "managed" ? { branch: effectiveBranch } : {}),
+        ...(r.path ? { path: r.path } : {}),
+        ...(r.branch ? { branch: r.branch } : {}),
+        ...(r.cloned ? { cloned: r.cloned } : {}),
       });
     } catch (e) {
       return send400(res, `Invalid request: ${(e as Error).message}`);

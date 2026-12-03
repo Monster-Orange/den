@@ -1572,6 +1572,8 @@
     "dlg.renameT": "Rename the project",
     "dlg.rename": "Rename project “{ws}” to:",
     "dlg.renameGo": "Rename",
+    "dlg.branchT": "Run {repo} from a branch",
+    "dlg.branch": "Which branch should Den clone and run?",
     "dlg.openT": "Run it yourself",
     "dlg.editorFail":
       "Could not open Terminal.app automatically.\n\nRun this in your terminal:\n\n  {cmd}\n\n{msg}",
@@ -2882,10 +2884,6 @@
     "ag.rot.compactions": "{n} compactions",
     "ag.rot.compactions.one": "{n} compaction",
     "ag.rot.merged": "PR merged",
-    "ag.rot.noHandoff":
-      "It rotated ({why}), but it wrote no handoff.md. Resume it to write one, or start fresh.",
-    "ag.rot.badHandoff":
-      "It rotated ({why}), but its handoff.md is not complete. Resume it to fix it, or start fresh.",
     "ag.relaunch": "Relaunch now",
     "ag.relaunchName": "Relaunch {id} now",
     "ag.relaunched": "Relaunched {id} from its handoff",
@@ -3173,6 +3171,7 @@
       "Each agent goes into the sandbox at its next start; one that runs now keeps running.",
     "ap.det.den_sandbox_on.off": "An agent set to off in user.yml stays off.",
     "ap.do.repo_clone": "Clone {source} into {path}",
+    "ap.do.repo_mode": "Run {repo} in project {project}: {from} → {to}",
     "ap.do.project_agent_cap":
       "Set project {project}'s agent cap: {from} → {to}",
     "ap.det.project_agent_cap.now": "Now: {v}",
@@ -3284,6 +3283,9 @@
     "ap.det.service_try.command": "Command: {command}",
     "ap.det.service_try.reports":
       "Den reports the exit code and the last lines of its output.",
+    "ap.det.repo_mode.clone": "Clones {repo} at {branch}, or pulls it.",
+    "ap.det.repo_mode.path": "Points {repo} at {path}.",
+    "ap.det.repo_mode.up": "Then restarts {repo} from the new source.",
     "ap.det.den_restart.restart":
       "Den stops and starts again at the same address, on the version installed now.",
     "ap.det.den.carryOn":
@@ -4293,8 +4295,6 @@
     "ag.revoked": "token revoked",
     "ag.revokedTip":
       "Its token was revoked (web logout --all): stop and resume it, or start it again, to give it a new one",
-    "ag.ended":
-      "This terminal has ended. Its record stays until it is resumed or removed.",
     "ag.switched": "Switched to {p}",
     "ag.exitedLine": "[the terminal exited{code}]",
     "ag.refusedUnknown": "the server refused the terminal",

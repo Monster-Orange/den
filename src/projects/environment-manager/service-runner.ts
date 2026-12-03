@@ -1898,18 +1898,19 @@ export function runServiceCommand(
       onLine(viaRepo.note);
       return runServiceCommand({ ...options, address: viaRepo.address });
     }
-    if (viaRepo) {
+    if (viaRepo && command !== "setup") {
       onLine(command === "down" ? viaRepo.note : `Error: ${viaRepo.note}`);
       closeAsync(command === "down" ? 0 : 1);
       return dummy();
     }
-    if (command === "down") {
+    if (command === "down")
       return downWithoutCommand("no running opctl containers, no down command");
-    }
     onLine(
-      `Error: command "${command}" not found for service "${address}" (subsystem "${subsystem}") in local environment`,
+      command === "setup"
+        ? `${address}: no setup command, nothing to run`
+        : `Error: command "${command}" not found for service "${address}" (subsystem "${subsystem}") in local environment`,
     );
-    closeAsync(1);
+    closeAsync(command === "setup" ? 0 : 1);
     return dummy();
   }
 
@@ -2039,9 +2040,7 @@ export function runServiceCommand(
     }
   };
 
-  if (useTab && command === "up") {
-    return openCommandInTab(cmdString);
-  }
+  if (useTab && command === "up") return openCommandInTab(cmdString);
 
   if (useTab && command === "restart") {
     closeExistingTab();

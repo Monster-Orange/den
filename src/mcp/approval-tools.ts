@@ -25,7 +25,7 @@ import { ScopeRefusal } from "../ui/mcp/scope.js";
 import { gateBoxTools } from "../ui/mcp/gate-box-tools.js";
 import { Refusal } from "../ui/mcp/guards.js";
 import { NOTHING_RAN_EXIT } from "../gate/run-outcome.js";
-import { agentImportTool } from "./action-tools.js";
+import { heldActionTools } from "./action-tools.js";
 import { visibilityWords, visibleToEveryone } from "../reports/feedback.js";
 import { shotFileDataUrl } from "../reports/report-shots.js";
 import * as path from "path";
@@ -1071,11 +1071,7 @@ export const APPROVAL_TOOLS: DenTool[] = [
       return askPerson("verify_run", "verify_run", body, a, ctx);
     },
   },
-  {
-    ...agentImportTool,
-    description: agentImportTool.description + HELD,
-    shape: { ...agentImportTool.shape, note: noteArg, ask: askArg },
-  },
+  ...heldActionTools(),
   {
     name: "approval_policy",
     title: "Change the approval policy",

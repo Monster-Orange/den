@@ -699,6 +699,8 @@
     "dlg.renameT": "Cambiar el nombre del proyecto",
     "dlg.rename": "Nuevo nombre para el proyecto “{ws}”:",
     "dlg.renameGo": "Cambiar nombre",
+    "dlg.branchT": "Ejecutar {repo} desde una rama",
+    "dlg.branch": "¿Qué rama debe clonar y ejecutar Den?",
     "dlg.openT": "Ejecútalo tú",
     "dlg.editorFail":
       "No se pudo abrir Terminal.app automáticamente.\n\nEjecuta esto en tu terminal:\n\n  {cmd}\n\n{msg}",
@@ -2053,10 +2055,6 @@
     "ag.rot.compactions": "{n} compactaciones",
     "ag.rot.compactions.one": "{n} compactación",
     "ag.rot.merged": "PR fusionado",
-    "ag.rot.noHandoff":
-      "Rotó ({why}), pero no escribió handoff.md. Reanúdalo para que lo escriba, o empieza de cero.",
-    "ag.rot.badHandoff":
-      "Rotó ({why}), pero su handoff.md no está completo. Reanúdalo para arreglarlo, o empieza de cero.",
     "ag.relaunch": "Relanzar ahora",
     "ag.relaunchName": "Relanzar {id} ahora",
     "ag.relaunched": "{id} relanzado desde su traspaso",
@@ -2369,6 +2367,8 @@
     "ap.det.den_sandbox_on.off":
       "Un agente puesto en off en user.yml sigue en off.",
     "ap.do.repo_clone": "Clonar {source} en {path}",
+    "ap.do.repo_mode":
+      "Ejecutar {repo} en el proyecto {project}: {from} → {to}",
     "ap.do.project_agent_cap":
       "Fijar el límite de agentes del proyecto {project}: {from} → {to}",
     "ap.det.project_agent_cap.now": "Ahora: {v}",
@@ -2484,6 +2484,9 @@
     "ap.det.service_try.command": "Comando: {command}",
     "ap.det.service_try.reports":
       "Den informa del código de salida y de las últimas líneas de su salida.",
+    "ap.det.repo_mode.clone": "Clona {repo} en {branch}, o lo actualiza.",
+    "ap.det.repo_mode.path": "Apunta {repo} a {path}.",
+    "ap.det.repo_mode.up": "Luego reinicia {repo} desde el código nuevo.",
     "ap.det.den_restart.restart":
       "Den se detiene y vuelve a arrancar en la misma dirección, con la versión instalada ahora.",
     "ap.det.den.carryOn":
@@ -3524,8 +3527,6 @@
     "ag.revoked": "token revocado",
     "ag.revokedTip":
       "Su token fue revocado (web logout --all): detenlo y reanúdalo, o inícialo de nuevo, para darle uno nuevo",
-    "ag.ended":
-      "Esta terminal se cerró. Su registro se queda hasta que se reanude o se elimine.",
     "ag.switched": "Cambiado a {p}",
     "ag.exitedLine": "[la terminal se cerró{code}]",
     "ag.refusedUnknown": "el servidor rechazó la terminal",
