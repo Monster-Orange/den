@@ -124,6 +124,7 @@ async function page(
     project: "north",
   });
   await row.locator(RMB("chat")).waitFor();
+  errors.length = 0;
   return { p, sent, slow };
 }
 

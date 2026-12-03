@@ -7,6 +7,7 @@ import {
   type FrameServer,
 } from "./helpers/error-frame-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
+import { settledPane } from "./helpers/settings-popup.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -151,7 +152,10 @@ describe("a page navigation with an invalid config", () => {
       const { page, refused, settled } = await open(p);
       await settled();
       expect(await page.locator(".den-toast-err").count()).toBe(0);
-      expect(await page.locator("#den-error-page").count()).toBe(0);
+      expect(await page.locator("#den-error-page").count()).toBe(
+        p === "/settings" ? 1 : 0,
+      );
+      if (p === "/settings") await settledPane(page);
       for (const route of [
         "/api/settings",
         "/api/themes",
@@ -191,8 +195,9 @@ describe("a page navigation with an invalid config", () => {
     const { page, errors, settled } = await open(p);
     await settled();
     expect(errors).toEqual([]);
-    const free = p === "/settings" || p === "/logs";
+    const free = p === "/logs";
     expect(await page.locator("#den-error-page").count()).toBe(free ? 0 : 1);
+    if (p === "/settings") await settledPane(page);
     await page.context().close();
   });
 

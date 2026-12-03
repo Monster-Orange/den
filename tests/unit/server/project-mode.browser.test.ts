@@ -162,6 +162,7 @@ describe("issue 225: Settings › Project › Agents' mode", () => {
         ),
       MODE,
     );
+    await p.locator(`${FOLLOW} button`).first().waitFor({ timeout: 10_000 });
     expect(posts).toEqual([{ mode: "auto" }]);
     expect(await p.locator(`${FOLLOW} button`).count()).toBe(1);
     expect((await p.textContent(`${FOLLOW} button`))?.trim()).toBe(
@@ -170,6 +171,7 @@ describe("issue 225: Settings › Project › Agents' mode", () => {
     await p.click(`${FOLLOW} button`);
     await p.waitForFunction((sel) => !document.querySelector(sel), FOLLOW);
     expect(posts).toEqual([{ mode: "auto" }, { follow: true }]);
+    await p.waitForSelector(`${LIST} li`);
     expect(await lines(p)).toEqual([
       "lead: Auto, from the project",
       "scout: Auto, from the project. Runs as Ask until restarted.",
