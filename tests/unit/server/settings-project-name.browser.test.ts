@@ -126,6 +126,7 @@ describe("Settings › Project setup › Name, Hub not reachable (A6)", () => {
     await p.waitForSelector(ACT("retry"), { state: "detached" });
     expect(posts).toBe(1);
     expect(errors).toEqual([]);
+    await p.unrouteAll({ behavior: "ignoreErrors" });
     await p.context().close();
   }, 60_000);
 
@@ -178,6 +179,7 @@ describe("Settings › Project setup › Name, Hub not reachable (A6)", () => {
     expect(await p.$(`${ROW} :text("Withdraw")`)).toBeNull();
     expect(await fits(p)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
+    await p.unrouteAll({ behavior: "ignoreErrors" });
     await p.context().close();
   }, 60_000);
 
@@ -204,6 +206,7 @@ describe("Settings › Project setup › Name, Hub not reachable (A6)", () => {
     expect(await p.textContent(askErr)).toContain("Hub could not be reached");
     expect(await nameShown(p)).toBe("North Star");
     expect(await p.$(`${ROW} a[href^="https://"]`)).toBeNull();
+    await p.unrouteAll({ behavior: "ignoreErrors" });
     await p.context().close();
   }, 60_000);
 });
