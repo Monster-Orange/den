@@ -3,7 +3,14 @@ import { localizeCategory, localizeRow, settingRows } from "/settings-page.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
 import { registerDenSettings, SETTING_LEVELS } from "./settings-registry.js";
 import { escHtml as esc, submitRow } from "./settings-common.js";
-import { ensureCss, loadSettings, once, shell, t } from "./popup-common.js";
+import {
+  ensureCss,
+  litWhileOpen,
+  loadSettings,
+  once,
+  shell,
+  t,
+} from "./popup-common.js";
 
 const PANE_OF = { workspace: "general", "project-agents": "agents" };
 const CAT_OF = { general: "workspace", agents: "project-agents" };
@@ -320,7 +327,7 @@ async function paneOf(c, level, ctx, counts, conv) {
     id: paneIdOf(c.id, level),
     title: c.label,
     desc: c.description ? esc(c.description) : undefined,
-    terms: rows.map((r) => r.label).join(" "),
+    terms: rows.flatMap((r) => [r.label, ...(r.keywords ?? [])]).join(" "),
   };
   const kit = await Promise.all(
     rows.map(async (r) =>
@@ -517,6 +524,7 @@ function settingsNav() {
     },
     onPane: (pane, body) => void wireBody(pane, body),
   });
+  litWhileOpen(nav, "settings", "settings");
   return nav;
 }
 

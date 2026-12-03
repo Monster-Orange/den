@@ -4,7 +4,15 @@ import * as path from "path";
 
 const PKG = path.join(process.cwd(), "packages", "den-ui");
 
+const DEMO_ONLY = ["popups.js"];
+
 describe("den-ui package exports", () => {
+  it("keeps Den's pop-up gallery out of the exports, so importing the kit never installs its demo Report", () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(PKG, "package.json"), "utf-8")) as { exports: Record<string, unknown> };
+    const targets = JSON.stringify(Object.values(pkg.exports));
+    for (const f of DEMO_ONLY) expect([f, targets.includes(f)]).toEqual([f, false]);
+  });
+
   it("exports every .js and .css in src/, each to its own file", () => {
     const pkg = JSON.parse(
       fs.readFileSync(path.join(PKG, "package.json"), "utf-8"),
@@ -19,7 +27,7 @@ describe("den-ui package exports", () => {
     ) as Record<string, string>;
     const files = fs
       .readdirSync(path.join(PKG, "src"))
-      .filter((f) => /\.(js|css)$/.test(f))
+      .filter((f) => /\.(js|css)$/.test(f) && !DEMO_ONLY.includes(f))
       .sort();
     const targets = Object.values(srcExports)
       .map((t) => t.replace(/^\.\/src\//, ""))

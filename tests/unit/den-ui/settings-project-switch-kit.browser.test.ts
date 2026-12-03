@@ -51,6 +51,21 @@ window.ready = true;
 async function openPage(browser: Browser): Promise<Page> {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: "reduce" });
   const p = await ctx.newPage();
+  await p.addInitScript(() => {
+    const w = window as unknown as { live: number };
+    w.live = 0;
+    const add = EventTarget.prototype.addEventListener;
+    const drop = EventTarget.prototype.removeEventListener;
+    const counts = (t: EventTarget, type: string, o: unknown) => t === document && type === "submit" && (o === true || (typeof o === "object" && !!o && (o as { capture?: boolean }).capture === true));
+    EventTarget.prototype.addEventListener = function (type: string, fn: EventListenerOrEventListenerObject | null, o?: boolean | AddEventListenerOptions) {
+      if (counts(this, type, o)) w.live++;
+      return add.call(this, type, fn, o);
+    };
+    EventTarget.prototype.removeEventListener = function (type: string, fn: EventListenerOrEventListenerObject | null, o?: boolean | EventListenerOptions) {
+      if (counts(this, type, o)) w.live--;
+      return drop.call(this, type, fn, o);
+    };
+  });
   await p.route(`${ORIGIN}/**`, async (r: Route) => {
     const u = new URL(r.request().url());
     const f = u.pathname.slice(1);
@@ -94,6 +109,19 @@ for (const engine of ["chromium", "webkit"])
       });
       expect(got).toEqual({ same: true, closes: 0, gaps: 0, focusInside: true });
       expect(new URL(p.url()).searchParams.get("project")).toBe("pb");
+      await p.context().close();
+    });
+
+    it("switching project again and again leaves no listener behind from the dialogs it dropped", async () => {
+      if (skip()) return;
+      const p = await openPage(browsers[engine]!);
+      const live = () => p.evaluate(() => (window as unknown as { live: number }).live);
+      const before = await live();
+      for (const [name, of] of [["Beta", "pb"], ["Alpha", "pa"], ["Beta", "pb"]] as const) {
+        await p.getByRole("button", { name: new RegExp(name) }).click();
+        await p.locator(`[data-of="general:${of}"]`).waitFor({ timeout: 5_000 });
+      }
+      expect(await live()).toBe(before);
       await p.context().close();
     });
   });

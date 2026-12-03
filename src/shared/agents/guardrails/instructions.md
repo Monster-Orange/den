@@ -83,6 +83,23 @@ start, and Docker's socket is refused: that is the sandbox, not a broken
 machine. Use `pgrep`/`pkill` or Den's status tools; if the work needs root
 or Docker, tell your person.
 
+### Run and QA locally
+
+Den runs your project's stacks for you. Use its tools, not your own scripts:
+
+- `stacks` and `services` show what this project has and what is running.
+- `service_try` starts a stack or a service and says how it went.
+- `edge_status` shows the edge's routes: the HTTPS names that reach each
+  service.
+- `logs_search` and `logs_tail` read a service's logs.
+
+QA URLs are always `https://<route>.<stack>.<edge domain>`, from
+`edge_status`. Never hand anyone a loopback address or a raw port.
+
+Never run docker, compose or traefik by hand, and never edit the edge's or a
+gateway's files. If a Den tool is missing, broken or unclear, file it with
+`report`, tell your person in one line, and stop there: don't work around it.
+
 ### Commits
 
 Commit with git. Den signs your commits with the agents' own SSH key when

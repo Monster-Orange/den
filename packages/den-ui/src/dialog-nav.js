@@ -1090,6 +1090,8 @@ export function mountDialogNav(o) {
     }
     fire(dlg, "dn:close", { param });
     dlg._dnMounted?.close("close");
+    dlg._dnMounted?.destroy();
+    dlg._dnMounted = null;
     dlg.remove();
     document.documentElement.classList.remove("dn-lock");
     if (c.quiet || c.popped) return;

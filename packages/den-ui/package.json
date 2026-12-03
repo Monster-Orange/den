@@ -1,6 +1,6 @@
 {
   "name": "@monster-orange/den-ui",
-  "version": "0.24.0-preview.21",
+  "version": "0.24.0",
   "description": "Den's UI kit: tokens, fonts and shared components, framework-free",
   "license": "MIT",
   "repository": {
@@ -47,7 +47,6 @@
     "./switch": "./src/switch.js",
     "./switch.css": "./src/switch.css",
     "./pager": "./src/pager.js",
-    "./popups": "./src/popups.js",
     "./pager.css": "./src/pager.css",
     "./tabs": "./src/tabs.js",
     "./tabs.css": "./src/tabs.css",
@@ -57,6 +56,7 @@
     "./settings-shell": "./src/settings-shell.js",
     "./settings-shell.css": "./src/settings-shell.css",
     "./settings-contract": "./src/settings-contract.js",
+    "./dialog-contract": "./src/dialog-contract.js",
     "./list-row": "./src/list-row.js",
     "./list-row.css": "./src/list-row.css",
     "./preview": "./src/preview.js",

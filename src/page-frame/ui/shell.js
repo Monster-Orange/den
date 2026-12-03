@@ -7058,9 +7058,9 @@
       settings: {
         href: SETTINGS.href,
         label: t(SETTINGS.label),
-        current: page === SETTINGS.id,
+        current: railLit === SETTINGS.id,
       },
-      account: accountModel(),
+      account: litAccount(accountModel()),
       lang: lang,
       collapsed: state.collapsed,
       folded: state.folded,
@@ -7137,6 +7137,10 @@
     };
   }
 
+  function litAccount(a) {
+    if (a) a.current = railLit === "identity";
+    return a;
+  }
   function accountModel() {
     var id = state.identity;
     if (!id) return null;
