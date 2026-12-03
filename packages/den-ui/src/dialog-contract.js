@@ -55,6 +55,20 @@ export const frameProblems = (page) =>
       }
       if (Math.abs(box(ft).bottom - (box(d).bottom - parseFloat(getComputedStyle(d).borderBottomWidth))) > 2) say("the footer is not pinned to its bottom");
     }
+    const dcs = getComputedStyle(d);
+    const inL = box(d).left + parseFloat(dcs.borderLeftWidth);
+    const inR = box(d).right - parseFloat(dcs.borderRightWidth);
+    for (const f of [ft, ...d.querySelectorAll(".dn-k-foot")].filter((f) => f && seen(f))) {
+      const name = f.matches(".dk-ft") ? "footer" : "form's footer";
+      if (Math.abs(box(f).left - inL) > 1 || Math.abs(box(f).right - inR) > 1) say(`the ${name} spans ${Math.round(box(f).left)} to ${Math.round(box(f).right)}, not the pop-up's ${Math.round(inL)} to ${Math.round(inR)}`);
+      const items = [...f.querySelectorAll("button, a")].filter(seen);
+      for (let i = 0; i < items.length; i++)
+        for (const o of items.slice(i + 1)) {
+          const p = box(items[i]);
+          const q = box(o);
+          if (p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5) say(`in the ${name}, "${items[i].textContent.trim()}" and "${o.textContent.trim()}" overlap`);
+        }
+    }
     const r = box(d);
     if (r.top < -1 || r.bottom > vh + 1 || r.left < -1 || r.right > vw + 1) say(`it runs off the screen (${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)})`);
     if (d.scrollHeight > d.clientHeight + 1) say("the pop-up itself scrolls, not only its body");

@@ -52,9 +52,9 @@ describe("the Settings and Account footers have one Report, at the start, with i
           const got = await footer(lang, width, next, sel);
           if (process.env.DEN_FOOTER_PRINT === "1")
             console.warn(`FOOTER ${name} ${lang} ${width} ${JSON.stringify(got)}`);
-          const { labels, reports, reportFirst, lines, clipped, outside } = got;
+          const { labels, reports, reportFirst, lines, clipped, outside, overlaps } = got;
           expect({ labels, reports, reportFirst }).toEqual(FOOTERS[`${name} ${lang} ${width}`]);
-          expect({ lines, clipped, outside }).toEqual({ lines: 1, clipped: [], outside: [] });
+          expect({ lines, clipped, outside, overlaps }).toEqual({ lines: 1, clipped: [], outside: [], overlaps: [] });
         }, 60_000);
 
   for (const lang of ["en", "es", "ja"])
@@ -71,8 +71,8 @@ describe("the Settings and Account footers have one Report, at the start, with i
       const got = await footerOf(p as never, "#pe-form-dlg");
       await p.close();
       if (process.env.DEN_FOOTER_PRINT === "1") console.warn(`FOOTER persona ${lang} 390 ${JSON.stringify(got)}`);
-      const { labels, reports, reportFirst, clipped, outside } = got;
+      const { labels, reports, reportFirst, lines, clipped, outside, overlaps, short } = got;
       expect({ labels, reports, reportFirst }).toEqual(FOOTERS[`persona ${lang} 390`]);
-      expect({ clipped, outside }).toEqual({ clipped: [], outside: [] });
+      expect({ lines, clipped, outside, overlaps, fullWidth: short <= 1 }).toEqual({ lines: 2, clipped: [], outside: [], overlaps: [], fullWidth: true });
     }, 60_000);
 });

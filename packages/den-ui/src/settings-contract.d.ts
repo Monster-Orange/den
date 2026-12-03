@@ -13,6 +13,6 @@ export interface SettingsContractResult {
   visited: string[];
 }
 
-export declare function footerOf(page: Page, sel?: string): Promise<{ labels: string[]; lines: number; reports: number; reportFirst: boolean; clipped: string[]; outside: string[] }>;
+export declare function footerOf(page: Page, sel?: string): Promise<{ labels: string[]; lines: number; reports: number; reportFirst: boolean; clipped: string[]; outside: string[]; overlaps: string[]; short: number }>;
 export declare function settingsContract(page: Page, o: SettingsContractOptions): Promise<SettingsContractResult>;
 export declare function expectSettingsContract(page: Page, o: SettingsContractOptions): Promise<SettingsContractResult>;
