@@ -1,38 +1,70 @@
 import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { browserRoots } from "../helpers/browser-files.js";
+const ROOT = path.join(__dirname, "../../..");
+const PUBLIC = path.join(ROOT, "src/ui/server/public");
 
-const PUBLIC = path.join(__dirname, "../../../src/ui/server/public");
-
-const MOVED = [
-  "../../../updates/ui/restart-den.js",
-  "ws-delete-agents.js",
-  "server-agent-page.js",
-  ...fs
-    .readdirSync(path.join(PUBLIC, "../../../settings/ui"))
-    .map((f) => `../../../settings/ui/${f}`),
-  "agent-helpers.js",
-  "transcript-view.js",
-  "../../../reports/ui/report-den.js",
-  "server-agent.html",
-  "settings.html",
+const FRAME = [
+  "packages/den-ui/src/dialog.js",
+  "packages/den-ui/src/dialog.css",
 ];
 
-const LEGACY: Record<string, number> = {
-  "agents.html": 8,
-  "persona-ui.css": 6,
-  "persona-ui.js": 1,
-  "../../../page-frame/ui/shell.js": 4,
-  "../../../page-frame/ui/topbar.js": 2,
-};
+type Known = Record<string, { n: number; why: string }>;
 
-const OVERLAYS: Record<string, { n: number; why: string }> = {
-  "../../../page-frame/ui/shell.js": {
+const NOT_MOVED: Known = {
+  "packages/den-ui/src/busy.css": {
+    n: 2,
+    why: "the kit's busy pop-up, not yet on the frame",
+  },
+  "packages/den-ui/src/busy.js": {
     n: 1,
-    why: "the command palette (.den-pal-wrap): a search field and its list over the page, not a dialog with a footer; it sets its own font (reviewed in issue 806)",
+    why: "the kit's busy pop-up, not yet on the frame",
+  },
+  "packages/den-ui/src/dialog-nav.css": {
+    n: 1,
+    why: "the Settings and Account pop-up fills the phone screen with square corners",
+  },
+  "packages/den-ui/src/report.css": {
+    n: 3,
+    why: "the kit's Report pop-up, not yet on the frame",
+  },
+  "packages/den-ui/src/report.js": {
+    n: 1,
+    why: "the kit's Report pop-up, not yet on the frame",
+  },
+  "src/page-frame/ui/shell.js": {
+    n: 1,
+    why: "the menus' see-through backdrop (.den-pop), not a dialog frame",
+  },
+  "src/ui/server/public/agents.html": {
+    n: 7,
+    why: "the Agents page's own pop-ups, not yet on the frame",
+  },
+  "src/ui/server/public/persona-ui.css": {
+    n: 6,
+    why: "the persona form's pop-up, not yet on the frame",
   },
 };
+
+const LAYERS: Known = {
+  "packages/den-ui/src/popups.html": {
+    n: 1,
+    why: "the pop-up gallery's phone preview, a design page only",
+  },
+  "packages/den-ui/src/shell.css": {
+    n: 2,
+    why: "the kit shell's scrim (.den-scrim) behind the side rail when it opens over the page",
+  },
+  "src/page-frame/ui/shell.js": {
+    n: 1,
+    why: "the command palette (.den-pal-wrap): a search field and its list over the page, not a dialog with a footer (issue 806)",
+  },
+};
+
+const above = (found: Record<string, number>, known: Known) =>
+  Object.entries(found)
+    .filter(([f, n]) => n > (known[f]?.n ?? 0))
+    .map(([f, n]) => `${f}: ${n} (allowed ${known[f]?.n ?? 0})`);
 
 const CREATE = /<dialog\b|createElement\(\s*["']dialog["']\s*\)/g;
 const BACKDROP = /::backdrop\s*\{[^}]*\bbackground/g;
@@ -82,24 +114,27 @@ export function overlays(src: string): number {
   return n;
 }
 
-function pageFiles(dir = PUBLIC, rel = ""): string[] {
-  const out: string[] = [];
+function files(dir: string, out: string[] = []): string[] {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    const r = rel ? `${rel}/${e.name}` : e.name;
-    if (e.isDirectory()) out.push(...pageFiles(path.join(dir, e.name), r));
-    else if (/\.(js|html|css)$/.test(e.name)) out.push(r);
+    if (e.name === "node_modules" || e.name === "dist") continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) files(p, out);
+    else if (
+      /\.(js|mjs|ts|html|css)$/.test(e.name) &&
+      !e.name.endsWith(".d.ts")
+    )
+      out.push(path.relative(ROOT, p));
   }
   return out;
 }
 
 function scan(count = offences): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const f of browserRoots(PUBLIC).flatMap((d) =>
-    pageFiles(d).map((r) => path.relative(PUBLIC, path.join(d, r))),
-  )) {
-    const n = count(fs.readFileSync(path.join(PUBLIC, f), "utf-8"));
-    if (n) out[f] = n;
-  }
+  for (const f of ["src", "packages"].flatMap((d) => files(path.join(ROOT, d))))
+    if (!FRAME.includes(f)) {
+      const n = count(fs.readFileSync(path.join(ROOT, f), "utf-8"));
+      if (n) out[f] = n;
+    }
   return out;
 }
 
@@ -118,18 +153,23 @@ describe("issues 669, 670: Den's pages draw no dialog of their own", () => {
     ).toBe(0);
   });
 
-  it("no moved file makes a dialog or styles one", () => {
-    const found = scan();
-    const back = MOVED.filter((f) => found[f]).map((f) => `${f}: ${found[f]}`);
-    expect(back).toEqual([]);
+  it("each file not moved yet has its reason", () => {
+    for (const [f, k] of [
+      ...Object.entries(NOT_MOVED),
+      ...Object.entries(LAYERS),
+    ])
+      expect([f, k.why.length > 20, fs.existsSync(path.join(ROOT, f))]).toEqual(
+        [f, true, true],
+      );
   });
 
-  it("no other file starts to; the ones not moved yet only go down", () => {
-    const found = scan();
-    const worse = Object.entries(found)
-      .filter(([f, n]) => n > (LEGACY[f] ?? 0))
-      .map(([f, n]) => `${f}: ${n} (allowed ${LEGACY[f] ?? 0})`);
-    expect(worse).toEqual([]);
+  it("the frame is the kit's dialog, and it is there", () => {
+    for (const f of FRAME)
+      expect([f, fs.existsSync(path.join(ROOT, f))]).toEqual([f, true]);
+  });
+
+  it("no file in src/ or packages/ but the frame starts to; the ones not moved yet only go down", () => {
+    expect(above(scan(), NOT_MOVED)).toEqual([]);
   });
 });
 
@@ -162,7 +202,6 @@ describe("issue 793: no page draws a full-window pop-up of its own", () => {
   });
 
   it("issue 806: Add Service is the kit's dialog, never a layer of its own", () => {
-    expect(Object.keys(OVERLAYS)).not.toContain("local-dev.html");
     expect(
       overlays(fs.readFileSync(path.join(PUBLIC, "local-dev.html"), "utf-8")),
     ).toBe(0);
@@ -172,19 +211,7 @@ describe("issue 793: no page draws a full-window pop-up of its own", () => {
     expect(mod).toMatch(/\bmountDialog\(/);
   });
 
-  it("each layer that stays is still there and has its reason", () => {
-    const found = scan(overlays);
-    for (const [f, o] of Object.entries(OVERLAYS)) {
-      expect([f, o.why.length > 20]).toEqual([f, true]);
-      expect([f, found[f] ?? 0]).toEqual([f, o.n]);
-    }
-  });
-
-  it("no other file draws one; the ones that stay only go down", () => {
-    const found = scan(overlays);
-    const worse = Object.entries(found)
-      .filter(([f, n]) => n > (OVERLAYS[f]?.n ?? 0))
-      .map(([f, n]) => `${f}: ${n} (allowed ${OVERLAYS[f]?.n ?? 0})`);
-    expect(worse).toEqual([]);
+  it("no file in src/ or packages/ but the frame starts to draw one; the ones left only go down", () => {
+    expect(above(scan(overlays), LAYERS)).toEqual([]);
   });
 });
