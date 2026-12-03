@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- A GitHub watch's result that sits is told again (issue 2195). When a pull request's finished checks get no new push and no comment from a person for 15 minutes, Den tells the agent that watched it once more. The minutes are a Setting (`github.watch_retell_minutes`, 5 to 45). `github_watch` can also watch a file, such as a bed's `verdict.md`: Den tells the agent its size and time once it is written, and once more after the same minutes.
 - Settings groups its rows by level: This Den, All projects, and each project (issue 2140). One sidebar lists every level, with search; switching projects keeps your place and does not flash.
 - Account is its own pop-up, opened from your name in the top bar, the same as Den Hub's. Settings and Account link to each other from their footers.
 - Den's pop-ups move onto one frame from the UI kit: the title and Close (✕) at the top, a body that is the only part that scrolls, and a footer that stays put, with Report first and the actions last, the main one at the end. On a phone the footer buttons fill the width. Fields fill their pane, and a form with one field keeps its buttons on the field's row. Settings, Account, the lock screen, the Agents page's Start, Rename, Move and Repo, and Approvals and pairing use it.

@@ -105,6 +105,7 @@ export const NARROW_SETTINGS: readonly string[] = [
   "github.watch_stale_minutes",
   "github.watch_max_open_hours",
   "github.rerun_look_minutes",
+  "github.watch_retell_minutes",
   "agents_list.host_timeout_seconds",
   "agents_list.refresh_timeout_seconds",
   "agents.max_concurrent",

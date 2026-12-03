@@ -6,6 +6,7 @@ export interface GithubWatchSettings {
   staleMinutes: number;
   maxOpenHours: number;
   rerunLookMinutes: number;
+  retellMinutes: number;
 }
 
 export const GITHUB_WATCH_LIMITS = {
@@ -16,6 +17,7 @@ export const GITHUB_WATCH_LIMITS = {
   watch_stale_minutes: { min: 5, max: 10_080, def: 60 },
   watch_max_open_hours: { min: 1, max: 720, def: 24 },
   rerun_look_minutes: { min: 1, max: 60, def: 5 },
+  watch_retell_minutes: { min: 5, max: 45, def: 15 },
 } as const;
 
 type Key = keyof typeof GITHUB_WATCH_LIMITS;
@@ -50,5 +52,20 @@ export function githubWatchSettings(user: unknown): GithubWatchSettings {
     staleMinutes: num(block, "watch_stale_minutes"),
     maxOpenHours: num(block, "watch_max_open_hours"),
     rerunLookMinutes: num(block, "rerun_look_minutes"),
+    retellMinutes: num(block, "watch_retell_minutes"),
+  };
+}
+
+export function githubWatchConfigView(user: unknown): Record<Key, number> {
+  const g = githubWatchSettings(user);
+  return {
+    watch_interval_seconds: g.intervalSeconds,
+    watch_max_interval_seconds: g.maxIntervalSeconds,
+    api_budget_floor: g.budgetFloor,
+    watches_max: g.watchesMax,
+    watch_stale_minutes: g.staleMinutes,
+    watch_max_open_hours: g.maxOpenHours,
+    rerun_look_minutes: g.rerunLookMinutes,
+    watch_retell_minutes: g.retellMinutes,
   };
 }

@@ -99,6 +99,7 @@ describe("issue 1807: the server agent's MCP server and github_watch", () => {
         staleMinutes: 60,
         maxOpenHours: 24,
         rerunLookMinutes: 5,
+        retellMinutes: 15,
       }),
       relay: async (dv) => {
         sent.push(dv);

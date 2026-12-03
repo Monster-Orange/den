@@ -74,7 +74,7 @@ export interface WatchStatus {
 type PauseWhy = "budget" | "retry" | "secondary";
 type Phase = "waiting" | "running" | "ready" | "done";
 
-interface Watch {
+export interface Watch {
   id: string;
   agent: string;
   project: string;
@@ -161,7 +161,7 @@ const asStr = (v: unknown): string =>
   typeof v === "string" ? v : v === null || v === undefined ? "" : String(v);
 
 export class GithubWatcher {
-  private watches: Watch[] = [];
+  watches: Watch[] = [];
   private interval: number;
   private next = 0;
   private remaining: number | null = null;

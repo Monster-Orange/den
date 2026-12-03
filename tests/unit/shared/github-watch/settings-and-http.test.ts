@@ -16,6 +16,7 @@ describe("github.* Settings", () => {
       staleMinutes: 60,
       maxOpenHours: 24,
       rerunLookMinutes: 5,
+      retellMinutes: 15,
     });
   });
 
@@ -38,6 +39,7 @@ describe("github.* Settings", () => {
       staleMinutes: 30,
       maxOpenHours: 24,
       rerunLookMinutes: 5,
+      retellMinutes: 15,
     });
   });
 
