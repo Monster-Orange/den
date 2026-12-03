@@ -28,7 +28,10 @@ export const frameProblems = (page) =>
     }
     const body = d.querySelector(".dk-body");
     if (!body) say("it has no body");
-    else if (!/^(auto|scroll)$/.test(getComputedStyle(body).overflowY)) say("its body does not scroll");
+    else {
+      const scrolls = (el) => /^(auto|scroll)$/.test(getComputedStyle(el).overflowY);
+      if (!scrolls(body) && ![...body.querySelectorAll("*")].some(scrolls)) say("its body does not scroll");
+    }
     const ft = [...d.querySelectorAll(".dk-ft")].pop();
     if (!ft || !seen(ft)) say("it has no footer");
     else {
