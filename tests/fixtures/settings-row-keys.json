@@ -1392,5 +1392,11 @@
   "workspace.runtimes": {
     "scope": "workspace",
     "keys": []
+  },
+  "server.github_retell": {
+    "scope": "user",
+    "keys": [
+      "github.watch_retell_minutes"
+    ]
   }
 }
