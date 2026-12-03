@@ -368,6 +368,9 @@ describe("the add override form (D30)", () => {
         .getByRole("listitem")
         .filter({ has: p.locator('[title="ghost (gone)"]') });
       await gone.waitFor();
+      expect(await gone.locator("[title]").getAttribute("title")).toBe(
+        "ghost (gone)",
+      );
       expect(await gone.textContent()).toContain("When due: Off");
       expect(
         await gone
@@ -389,8 +392,9 @@ describe("the add override form (D30)", () => {
       ).toMatch(/^north · /);
       await p.keyboard.press("Enter");
       await picker
-        .locator('[aria-current="true"][data-label="Scout the builder"]')
-        .waitFor({ state: "attached" });
+        .getByRole("button", { name: "Change Add override" })
+        .waitFor({ state: "visible" });
+      expect(await picker.innerText()).toContain("Scout the builder");
       const due = rot(p, "ov|on_due");
       await due.waitFor();
       expect(await due.isVisible()).toBe(true);
