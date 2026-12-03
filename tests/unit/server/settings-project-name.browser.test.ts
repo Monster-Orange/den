@@ -46,8 +46,10 @@ const ASK = 'dialog[open] form[data-entry="workspace.name.ask"]';
 const NEW = `${ASK} input[name="name"]`;
 const ACT = (verb: string) =>
   `${ROW} button[data-dn-action="workspace.name|${verb}"]`;
-const nameShown = async (p: Page) =>
-  ((await p.textContent(STATUS)) ?? "").split(" · ")[0];
+const nameShown = async (p: Page) => {
+  const said = (await p.textContent(STATUS)) ?? "";
+  return said.slice(0, said.indexOf(" · "));
+};
 
 async function page(
   extra: Record<string, (r: Route) => unknown> = {},

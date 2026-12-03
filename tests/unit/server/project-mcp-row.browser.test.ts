@@ -90,7 +90,9 @@ async function page(): Promise<{ p: Page; sent: Sent[] }> {
   const row = await openSettingRow(p, s!.base, "workspace.mcp_servers", {
     project: "north",
   });
-  await row.locator("li").first().waitFor();
+  await row
+    .locator('button[data-dn-action="workspace.mcp_servers|edit|tracker"]')
+    .waitFor();
   return { p, sent };
 }
 
