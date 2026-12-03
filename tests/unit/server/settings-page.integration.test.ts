@@ -267,6 +267,24 @@ describe("Settings writes only what you change (R21)", () => {
         expect(await openPane(p)).toBe(pane);
       }
     }
+    await p.goto(BASE + "/?settings=general");
+    await settled(p);
+    const q = p.locator("dialog[open]").getByRole("searchbox");
+    expect(await q.count()).toBe(1);
+    await q.fill("terminal");
+    await p.waitForTimeout(300);
+    expect(
+      await p.locator("dialog[open] a[data-pane]:visible").count(),
+    ).toBeGreaterThan(0);
+    await q.fill("zzzz-nothing");
+    await p.waitForTimeout(300);
+    expect(await p.locator("dialog[open] a[data-pane]:visible").count()).toBe(
+      0,
+    );
+    await q.fill("");
+    await p.goto(BASE + "/?settings=general&project=ws-b");
+    await settled(p);
+    expect(new URL(p.url()).searchParams.get("project")).toBe("ws-b");
     await p.reload();
     await settled(p);
     await p.goBack();
