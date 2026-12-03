@@ -85,7 +85,7 @@ async function settingsRow(ctx) {
   out.pin = pack?.commit ?? null;
   if (!pack) return out;
   const p = ctx.page;
-  await ctx.goto(p, "/settings?category=agents&q=pstack");
+  await ctx.goto(p, "/?settings=agents.skill_packs.pstack");
   const tree = p.getByRole("link", {
     name: pack.commit.slice(0, 7),
     exact: true,
@@ -110,7 +110,11 @@ async function settingsRow(ctx) {
       ? 1
       : 0;
   out.license = pack.license;
-  out.skillBoxes = await p.locator("input[data-skill]").count();
+  out.skillBoxes = await p
+    .locator(
+      'dialog[open] [data-entry^="agents.skill_packs.pstack|skill|"] input[type="checkbox"]',
+    )
+    .count();
   out.skills = pack.skills?.length ?? 0;
   await ctx.shot(`settings-pstack-${ctx.browser}-${ctx.width}`);
   return out;
