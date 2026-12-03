@@ -125,6 +125,7 @@ for (const engine of ["chromium", "webkit"])
       await p.keyboard.press("Escape");
       expect(await isOpen(p)).toBe(false);
       expect(await p.evaluate(() => document.activeElement?.id)).toBe("top");
+      await p.waitForFunction(() => document.getElementById("top")?.getAttribute("aria-expanded") === "false", null, { timeout: 2_000 }).catch(() => undefined);
       expect(await p.locator("#top").getAttribute("aria-expanded")).toBe("false");
       expect(await log(p)).toEqual(["open", "shut"]);
       await p.context().close();
