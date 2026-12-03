@@ -1212,6 +1212,9 @@
       "src/settings/ui/settings-popup.js",
       "src/settings/ui/settings-ui-*.js",
       "packages/den-ui/src/settings-shell.js"
+    ],
+    "tests/unit/server/sign-out-everywhere.browser.test.ts": [
+      "src/settings/ui/settings-ui-devices.js"
     ]
   },
   "subjectless": [],
@@ -1518,6 +1521,7 @@
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
+        "tests/unit/server/sign-out-everywhere.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
@@ -1980,6 +1984,7 @@
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
+        "tests/unit/server/sign-out-everywhere.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
@@ -2258,6 +2263,7 @@
         "tests/unit/server/shell-hub-rail.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
+        "tests/unit/server/sign-out-everywhere.browser.test.ts",
         "tests/unit/server/signin-accounts.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/signin-token-nostore.browser.test.ts",
@@ -2676,6 +2682,7 @@
         "tests/unit/server/shell-hub-rail.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
+        "tests/unit/server/sign-out-everywhere.browser.test.ts",
         "tests/unit/server/signin-accounts.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/signin-token-nostore.browser.test.ts",
@@ -5135,6 +5142,11 @@
     {
       "when": ["src/updates/shutdown-guard.ts"],
       "run": ["tests/unit/server/shutdown-installed.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/settings/ui/settings-ui-devices.js"],
+      "run": ["tests/unit/server/sign-out-everywhere.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

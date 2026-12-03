@@ -1180,6 +1180,17 @@ drawDevices.act = async (action, ctx, el) => {
   if (verb !== "submit") return false;
   const f = formOf(el);
   const rotate = !!fieldOf(f, "rotate")?.checked;
+  const { askConfirm } = await import("/page-kit/ui/dialog-den.js");
+  const ok = await askConfirm({
+    title: L("set.ui.signOutAll", "Sign out everywhere"),
+    message: [
+      L("set.ui.signOutAllB", "This signs out every browser and phone, including this one. Each signs in again the usual way."),
+      rotate ? L("set.ui.signOutRotate", "Also replace the sign-in secret. Running agents stop until they are restarted.") : "",
+    ].filter(Boolean).join(" "),
+    okLabel: L("set.ui.signOutAll", "Sign out everywhere"),
+    danger: true,
+  });
+  if (!ok) return false;
   const r = await ctx.shell.busyAction(
     "sign-out-all",
     (headers) =>
