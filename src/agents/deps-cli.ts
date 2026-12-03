@@ -117,11 +117,6 @@ import {
   tokenStatusLine,
 } from "../shared/agents/signin-token.js";
 
-type FolderScope = (
-  ws: string,
-  cwd?: string,
-) => { under: string[]; exact?: string[] };
-
 export interface AgentsDeps extends SessionsDeps {
   server?: PersonServer;
   agentsConfig?: () => ResolvedAgentsConfig;
@@ -134,7 +129,7 @@ export interface AgentsDeps extends SessionsDeps {
   distRoot?: () => string;
   serverAgentFolder?: () => string;
   workspaceDir?: (ws: string) => string;
-  workspaceFolders?: FolderScope;
+  workspaceFolders?: (ws: string) => { under: string[]; exact?: string[] };
   workspaceNames?: () => string[];
   mcpServer?: () => { command: string[] | string; env: Record<string, string> };
   exitWatchMs?: number;
@@ -215,7 +210,7 @@ export interface AgentsResolved extends Resolved {
   distRoot: () => string;
   serverAgentFolder: () => string;
   workspaceDir: (ws: string) => string;
-  workspaceFolders: FolderScope;
+  workspaceFolders: (ws: string) => { under: string[]; exact?: string[] };
   workspaceNames: () => string[];
   mcpServer: () => { command: string[] | string; env: Record<string, string> };
   exitWatchMs: number;
@@ -334,7 +329,8 @@ export const stillBusy = (message: string) =>
 let workspaceDirFn: ((ws: string) => string) | null = null;
 let servicesFn: ((ws: string) => { address: string; path: string }[]) | null =
   null;
-let foldersFn: FolderScope | null = null;
+let foldersFn: ((ws: string) => { under: string[]; exact?: string[] }) | null =
+  null;
 let reposFn: ((ws: string) => string[]) | null = null;
 let namesFn: (() => string[]) | null = null;
 export async function loadAgentWorkspaces(d: AgentsDeps): Promise<void> {
@@ -348,15 +344,19 @@ export async function loadAgentWorkspaces(d: AgentsDeps): Promise<void> {
     return ws.resolveWorkspaceDir(name, cfg, getReposRoot());
   };
   namesFn = () => Object.keys(ws.readWorkspacesFile().workspaces ?? {});
-  const lc = await import("../projects/environment-manager/local-checkout.js");
-  foldersFn = (name, cwd) => {
+  foldersFn = (name) => {
     const cfg = ws.readWorkspacesFile().workspaces[name];
     if (!cfg) throw usage(`project "${name}" does not exist`, 404);
-    return lc.agentProjectFolders(name, cfg, getReposRoot(), cwd);
+    return ws.conversationFolders(name, cfg, getReposRoot());
   };
+  const { readCatalog } =
+    await import("../projects/environment-manager/catalog.js");
   servicesFn = (name) => {
     const cfg = ws.readWorkspacesFile().workspaces[name];
-    return cfg ? lc.agentServiceFolders(name, cfg, getReposRoot()) : [];
+    if (!cfg) return [];
+    return ws
+      .listWorkspaceServices(cfg, readCatalog(), name)
+      .map((r) => ({ address: r.address, path: r.repoPath }));
   };
   const { projectRepos } = await import("../projects/project-repos.js");
   reposFn = projectRepos;
@@ -643,10 +643,10 @@ export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
       }),
     workspaceFolders:
       d.workspaceFolders ??
-      ((ws, cwd) => {
+      ((ws) => {
         if (d.workspaceDir) return { under: [d.workspaceDir(ws)] };
         if (!foldersFn) throw new Error("projects not loaded");
-        return foldersFn(ws, cwd);
+        return foldersFn(ws);
       }),
     workspaceNames: d.workspaceNames ?? (() => (namesFn ? namesFn() : [])),
     mcpServer: d.mcpServer ?? (() => defaultMcpServer(base.cli)),
@@ -819,10 +819,10 @@ function withServerScope(r: AgentsResolved): AgentsResolved {
     workspaceExists: (ws) => isServerScope(ws) || r.workspaceExists(ws),
     workspaceDir: (ws) =>
       isServerScope(ws) ? r.serverAgentFolder() : r.workspaceDir(ws),
-    workspaceFolders: (ws, cwd) =>
+    workspaceFolders: (ws) =>
       isServerScope(ws)
         ? { under: [r.serverAgentFolder()] }
-        : r.workspaceFolders(ws, cwd),
+        : r.workspaceFolders(ws),
     workspaceRuntimeBin: (ws, id) =>
       isServerScope(ws) ? undefined : r.workspaceRuntimeBin(ws, id),
   };
