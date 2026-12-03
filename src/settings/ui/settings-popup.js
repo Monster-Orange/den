@@ -6,14 +6,7 @@ import { registerDenSettings, SETTING_LEVELS } from "./settings-registry.js";
 import { escHtml as esc, submitRow } from "./settings-common.js";
 import { hookOf } from "./shell-rows.js";
 import "./settings-ui-hub-mounted.js";
-import {
-  ensureCss,
-  litWhileOpen,
-  loadSettings,
-  once,
-  shell,
-  t,
-} from "./popup-common.js";
+import { ensureCss, loadSettings, once, shell, t } from "./popup-common.js";
 
 const PANE_OF = { workspace: "general", "project-agents": "agents" };
 const CAT_OF = { general: "workspace", agents: "project-agents" };
@@ -32,7 +25,11 @@ function catOf(pane, level) {
 
 let wsPayload = null;
 const ready = once(async () => {
-  const made = await loadSettings(["/api/scope", "/api/workspaces"]);
+  const made = await loadSettings(
+    shell().configInvalid?.() === true
+      ? ["/api/scope"]
+      : ["/api/scope", "/api/workspaces"],
+  );
   const [scope, ws] = made.rest;
   made.ctx.scope = scope;
   wsPayload = ws;
@@ -490,7 +487,25 @@ document.addEventListener("dn:action", async (e) => {
   if (again) await redrawPane();
 });
 
-async function redrawPane() {
+async function refreshRow(id) {
+  const { ctx } = await ready();
+  const r = shell()
+    .settings()
+    .find((x) => [x.id, `${x.id}|`, `${x.id}.`].some((k) => id.startsWith(k)));
+  if (!r || !shellOf(r)) return null;
+  const next = [await kitRowOf(r, ctx)].flat().find((x) => x?.id === id);
+  if (next?.refresh) return next;
+  void redrawPane();
+  return null;
+}
+
+let redrawing = null;
+function redrawPane() {
+  redrawing ??= redrawNow().finally(() => (redrawing = null));
+  return redrawing;
+}
+
+async function redrawNow() {
   const dlg = nav?.dialog?.();
   const pane =
     dlg?.querySelector(".dn-pane:not([hidden])")?.dataset.pane ||
@@ -546,12 +561,12 @@ function settingsNav() {
       const { ctx } = await ready();
       return submitRow(form, submitter, shell().settings(), actOf, ctx);
     },
+    refreshRow,
     onPane: (pane, body) => {
       void wireBody(pane, body);
       void mountRows(body);
     },
   });
-  litWhileOpen(nav, "settings", "settings");
   return nav;
 }
 

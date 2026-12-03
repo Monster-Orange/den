@@ -189,8 +189,7 @@ async function open(
   });
   await p.route("**/api/changelog", (r) => r.fulfill({ json: [] }));
   await p.goto(BASE + url);
-  if (url === "/services") await p.waitForSelector("[data-nav]");
-  else await settled(p);
+  await settled(p);
   return { p, posts };
 }
 
@@ -345,44 +344,6 @@ describe("a link to one setting lands on its row", () => {
       undefined,
       { timeout: 5_000 },
     );
-    await p.context().close();
-  }, 60_000);
-});
-
-describe("the rail marks the open pop-up", () => {
-  const lit = (p: Page) =>
-    p.$$eval('[data-nav][aria-current="page"]', (a) =>
-      a.map((x) => (x as HTMLElement).dataset.nav),
-    );
-  it("Settings, then Account, are the rail's current item while open; closing gives it back to the page", async () => {
-    if (!browser) return;
-    const { p } = await open("/services");
-    const page = await lit(p);
-    expect(page.length).toBe(1);
-    await p.goto(BASE + "/services?settings=general");
-    await settled(p);
-    await p.waitForFunction(
-      () =>
-        document
-          .querySelector('[data-nav="settings"]')
-          ?.getAttribute("aria-current") === "page",
-    );
-    expect(await lit(p)).toEqual(["settings"]);
-    await p.keyboard.press("Escape");
-    await p.waitForFunction(() => !document.querySelector("dialog[open]"));
-    expect(await lit(p)).toEqual(page);
-    await p.goto(BASE + "/services?account=profile");
-    await settled(p);
-    await p.waitForFunction(
-      () =>
-        document
-          .querySelector('[data-nav="identity"]')
-          ?.getAttribute("aria-current") === "page",
-    );
-    expect(await lit(p)).toEqual(["identity"]);
-    await p.keyboard.press("Escape");
-    await p.waitForFunction(() => !document.querySelector("dialog[open]"));
-    expect(await lit(p)).toEqual(page);
     await p.context().close();
   }, 60_000);
 });

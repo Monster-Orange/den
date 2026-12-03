@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -85,16 +86,23 @@ async function page(): Promise<{ p: Page; sent: Sent[] }> {
       body: JSON.stringify(view()),
     });
   });
-  await signInPage(p, s!.stateDir, s!.base, "/settings?ws=north#workspace");
-  await p.waitForSelector(
-    '[data-setting="workspace.mcp_servers"] [data-pmcp-list]',
-  );
+  await signInPage(p, s!.stateDir, s!.base, "/");
+  const row = await openSettingRow(p, s!.base, "workspace.mcp_servers", {
+    project: "north",
+  });
+  await row
+    .locator('button[data-dn-action="workspace.mcp_servers|edit|tracker"]')
+    .waitFor();
   return { p, sent };
 }
 
-const ROW = '[data-setting="workspace.mcp_servers"]';
+const ROW = 'dialog[open] [data-entry="workspace.mcp_servers"]';
+const FORM = (n: string) =>
+  `dialog[open] form[data-entry="workspace.mcp_servers.edit.${n}"]`;
+const BTN = (verb: string, n: string) =>
+  `${ROW} button[data-dn-action="workspace.mcp_servers|${verb}|${n}"]`;
 const rows = (p: Page) =>
-  p.$$eval(`${ROW} [data-pmcp-text]`, (els) =>
+  p.$$eval(`${ROW} li > div[title]`, (els) =>
     els.map((e) => (e.textContent ?? "").trim()),
   );
 
@@ -106,16 +114,17 @@ describe("issue 352: Settings › Project › Agents' extra MCP servers › Chan
       `tracker: ${URL_A}`,
       "wiki: https://wiki.example.test/mcp",
     ]);
-    expect(await p.isVisible(`${ROW} [data-pmcp-form="tracker"]`)).toBe(false);
-    await p.click(`${ROW} [data-pmcp-edit="tracker"]`);
-    const form = `${ROW} [data-pmcp-form="tracker"]`;
+    expect(await p.isVisible(FORM("tracker"))).toBe(false);
+    await p.click(BTN("edit", "tracker"));
+    const form = FORM("tracker");
+    await p.waitForSelector(form);
     expect(await p.isVisible(form)).toBe(true);
-    expect(await p.inputValue(`${form} [data-pmcp-url]`)).toBe(URL_A);
-    await p.fill(`${form} [data-pmcp-url]`, URL_B);
-    await p.click(`${form} [data-pmcp-save]`);
+    expect(await p.inputValue(`${form} input[name="url"]`)).toBe(URL_A);
+    await p.fill(`${form} input[name="url"]`, URL_B);
+    await p.click(`${form} button[type="submit"]`);
     await p.waitForFunction(
       ([sel, u]) =>
-        [...document.querySelectorAll(`${sel} [data-pmcp-text]`)].some((e) =>
+        [...document.querySelectorAll(`${sel} li > div[title]`)].some((e) =>
           (e.textContent ?? "").includes(u),
         ),
       [ROW, URL_B] as const,
@@ -123,14 +132,11 @@ describe("issue 352: Settings › Project › Agents' extra MCP servers › Chan
     expect(sent).toEqual([
       { method: "POST", name: "tracker", body: { url: URL_B } },
     ]);
-    await p.click(`${ROW} [data-pmcp-edit="wiki"]`);
-    await p.check(`${ROW} [data-pmcp-form="wiki"] [data-pmcp-nobearer]`);
-    await p.click(`${ROW} [data-pmcp-form="wiki"] [data-pmcp-save]`);
-    await p.waitForFunction(
-      (sel) =>
-        (document.querySelector(sel) as HTMLElement | null)?.hidden === true,
-      `${ROW} [data-pmcp-form="wiki"]`,
-    );
+    await p.click(BTN("edit", "wiki"));
+    await p.waitForSelector(FORM("wiki"));
+    await p.check(`${FORM("wiki")} input[name="nobearer"]`);
+    await p.click(`${FORM("wiki")} button[type="submit"]`);
+    await p.waitForSelector(FORM("wiki"), { state: "detached" });
     expect(sent[1]).toEqual({
       method: "POST",
       name: "wiki",
@@ -147,15 +153,13 @@ describe("issue 352: Settings › Project › Agents' extra MCP servers › Chan
   it("Remove asks first: Cancel sends nothing; Remove sends DELETE and the row goes", async () => {
     if (skip()) return;
     const { p, sent } = await page();
-    await p.click(`${ROW} [data-pmcp-remove="tracker"]`);
+    await p.click(BTN("remove", "tracker"));
     await p.locator('dialog [data-dk="cancel"]').click();
     expect(sent).toEqual([]);
-    await p.click(`${ROW} [data-pmcp-remove="tracker"]`);
+    await p.click(BTN("remove", "tracker"));
     await p.locator('dialog [data-dk="ok"]').click();
-    await p.waitForFunction(
-      (sel) => !document.querySelector(`${sel} [data-pmcp="tracker"]`),
-      ROW,
-    );
+    await p.waitForSelector(BTN("remove", "tracker"), { state: "detached" });
+    await p.waitForSelector(BTN("remove", "wiki"));
     expect(sent).toEqual([
       { method: "DELETE", name: "tracker", body: undefined },
     ]);

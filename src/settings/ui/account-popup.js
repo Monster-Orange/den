@@ -11,14 +11,7 @@ import {
 import { registerDenSettings } from "./settings-registry.js";
 import { ACCOUNT_GROUPS, ACCOUNT_PANES } from "./account-rows.js";
 import { escHtml as esc } from "./settings-common.js";
-import {
-  ensureCss,
-  litWhileOpen,
-  loadSettings,
-  once,
-  shell,
-  t,
-} from "./popup-common.js";
+import { ensureCss, loadSettings, once, shell, t } from "./popup-common.js";
 
 const ICONS = {
   profile:
@@ -250,7 +243,6 @@ export function accountNav() {
     const s = await saverOf();
     if (await s.onAction(action).catch(() => false)) await redrawPane();
   });
-  litWhileOpen(nav, "identity", "account");
   return nav;
 }
 

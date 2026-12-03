@@ -4,6 +4,7 @@ import {
   accountLine,
   accountName,
   applyKeepRunning,
+  keepTokenHtml,
   keepTokenLine,
 } from "./settings-ui-access.js";
 import { escR } from "./settings-ui-runtimes.js";
@@ -18,17 +19,22 @@ const fieldOf = (el, name) => {
 
 const ownRows = (v) => v.runtime !== "den-claude" || v.accounts.length > 1;
 
-function tokenHtml(l, s, t) {
-  const html = escR(l.text);
-  if (!l.go) return html;
-  const docs =
-    typeof s?.docs === "string" && /^https:\/\//.test(s.docs)
-      ? `<a href="${escR(s.docs)}" target="_blank" rel="noopener noreferrer">${escR(t("keep.docs"))}</a>`
-      : escR(t("keep.docs"));
-  return html
-    .replace("{docs}", docs)
-    .replace("{field}", escR(t("keep.tokenLabel")));
-}
+globalThis.document?.addEventListener("click", (e) => {
+  const go = e.target?.closest?.("dialog [data-keep-token-go]");
+  if (!go) return;
+  e.preventDefault();
+  const pane = go.closest("section[data-pane]") ?? go.closest("dialog");
+  const id = go.closest("[data-keep-row]")?.dataset.keepRow ?? "";
+  const to =
+    pane.querySelector(
+      `form[data-den-act="${id}${SEP}token"] input[name="token"]`,
+    ) ||
+    pane.querySelector(
+      `form[data-den-act^="${id}${SEP}acct${SEP}den-claude${SEP}"] input[name="token"]`,
+    );
+  to?.scrollIntoView({ block: "center" });
+  to?.focus();
+});
 
 const note = (id, text, html) => ({
   kind: "note",
@@ -153,7 +159,11 @@ export async function keepRunningShell(ctx, row) {
     ...(on
       ? [
           note(`${row.id}.warn`, t("keep.warn")),
-          note(`${row.id}.token`, "", tokenHtml(line, signin, t)),
+          note(
+            `${row.id}.token`,
+            "",
+            `<span data-keep-row="${escR(row.id)}" data-keep-token="${escR(line.state)}">${keepTokenHtml(line, signin, t)}</span>`,
+          ),
           {
             kind: "action",
             id: `${row.id}.setup`,

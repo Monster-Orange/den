@@ -161,7 +161,7 @@ function actionsHtml(list, lang, name) {
       if (a.href)
         return a.disabled
           ? `<a class="${buttonClass(variant, size)}" role="link" aria-disabled="true"${actionAttrs(a)}>${esc(a.label)}</a>`
-          : `<a class="${buttonClass(variant, size)}" href="${esc(a.href)}"${actionAttrs(a)}>${esc(a.label)}</a>`;
+          : `<a class="${buttonClass(variant, size)}" href="${esc(a.href)}"${a.external ? ' target="_blank" rel="noopener noreferrer"' : ""}${actionAttrs(a)}>${esc(a.label)}</a>`;
       if (a.form)
         return formOpen(a.form, ' class="dn-k-actf"') + btn(a.label, { variant, size, attrs: actionAttrs(a) + off }) + `</form>`;
       return btn(a.label, { variant, size, type: "button", attrs: actionAttrs(a) + off });
@@ -831,7 +831,7 @@ function wireShell(o) {
   }
   const onChangeEv = (e) => {
     const t = e.target;
-    if (!o.onChange || !t.closest?.(sel) || t.form || !t.matches("input, select, textarea")) return;
+    if (!o.onChange || !t.closest?.(sel) || t.form || !t.matches("input, select, textarea") || t.matches(".dn-k-seg-sel")) return;
     if (t.matches("[data-dn-rsw]")) {
       const lrow = t.closest(".den-lrow");
       if (!lrow.querySelector(":scope > .dn-k-state")) lrow.insertAdjacentHTML("beforeend", `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(t.closest("[data-dn-row]")?.querySelector(".dn-k-state")?.dataset.lang ?? (document.documentElement.lang || "en"))}"></span>`);

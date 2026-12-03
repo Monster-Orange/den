@@ -9,6 +9,7 @@ import { signIn } from "./helpers/signed-in.js";
 import { shortDots } from "./helpers/short-dots.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { seeWhatsNew } from "./helpers/whats-new-seen.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 
 jest.setTimeout(60_000);
 
@@ -71,17 +72,38 @@ async function open(
 
 const dialog = (p: Page) => p.locator("dialog.bz-dlg[open]");
 
+const UP = '[data-dn-action="access.pair|edge-up"]';
+const STATUS = 'dialog[open] [data-entry="access.pair"] [role="status"]';
+const OUTCOMES = {
+  started: "Edge started",
+  recreated:
+    "Edge recreated because image: traefik:v3.7.17 → traefik@sha256:abababababab; it was unreachable for about 27 s",
+  current: "Edge up to date, nothing restarted",
+};
+
 async function press(p: Page): Promise<string> {
   await shortDots(p);
-  await p.locator("#set-edge-up").click();
-  await p.locator('#set-edge-up[aria-busy="true"]').waitFor({ timeout: 5000 });
+  const before = (await p.locator(STATUS).textContent()) ?? "";
+  await p.locator(UP).click();
+  await p.locator(`${UP}[aria-busy="true"]`).waitFor({ timeout: 5000 });
   expect(await dialog(p).count()).toBe(0);
-  expect(await p.locator("#set-edge-up").getAttribute("aria-busy")).toBe(
-    "true",
+  expect(await p.locator(UP).getAttribute("aria-busy")).toBe("true");
+  await p.waitForFunction(
+    ([sel, was]) => {
+      const t = document.querySelector(sel)?.textContent;
+      return t != null && t !== was;
+    },
+    [STATUS, before] as const,
+    { timeout: 15_000 },
   );
-  const out = p.locator("#set-edge-up-out:not([hidden])");
-  await out.waitFor({ timeout: 15_000 });
-  return (await out.textContent()) ?? "";
+  return (await p.locator(STATUS).textContent()) ?? "";
+}
+
+function saysOnly(says: string, want: keyof typeof OUTCOMES) {
+  expect(says).toContain(OUTCOMES[want]);
+  expect(says.split(OUTCOMES[want]).length).toBe(2);
+  for (const [k, t] of Object.entries(OUTCOMES))
+    if (k !== want) expect([k, says.includes(t)]).toEqual([k, false]);
 }
 
 describe.each(ENGINES)("issue 395 in %s: Start the edge", (e) => {
@@ -91,15 +113,15 @@ describe.each(ENGINES)("issue 395 in %s: Start the edge", (e) => {
       up: false,
       answers: [{ kind: "started", changes: [], downSeconds: null }],
     });
-    await p.goto(`${s.base}/settings#access`);
-    const btn = p.locator("#set-edge-up");
+    const row = await openSettingRow(p, s.base, "access.pair");
+    const btn = p.locator(UP);
     await btn.waitFor({ timeout: 20_000 });
-    const says = (await p.locator("#set-pair").textContent()) ?? "";
+    const says = (await row.textContent()) ?? "";
     expect(says).not.toMatch(/\brun\b|then [^.]*edge up/i);
     expect(says).toContain("use the button below");
     expect(await btn.textContent()).toBe("Start the edge");
 
-    expect(await press(p)).toBe("Edge started");
+    saysOnly(await press(p), "started");
     expect(posts.length).toBe(1);
     expect(await btn.textContent()).toBe("Apply");
     await p.context().close();
@@ -124,21 +146,19 @@ describe.each(ENGINES)("issue 395 in %s: Start the edge", (e) => {
         { kind: "current", changes: [], downSeconds: null },
       ],
     });
-    await p.goto(`${s.base}/settings#access`);
-    const btn = p.locator("#set-edge-up");
+    await openSettingRow(p, s.base, "access.pair");
+    const btn = p.locator(UP);
     await btn.waitFor({ timeout: 20_000 });
     await p.waitForFunction(
-      () => document.querySelector("#set-edge-up")?.textContent === "Apply",
-      undefined,
+      (sel) => document.querySelector(sel)?.textContent === "Apply",
+      UP,
       { timeout: 5000 },
     );
 
-    expect(await press(p)).toBe(
-      "Edge recreated because image: traefik:v3.7.17 → traefik@sha256:abababababab; it was unreachable for about 27 s",
-    );
+    saysOnly(await press(p), "recreated");
     await dialog(p).waitFor({ state: "detached", timeout: 10_000 });
-    await p.locator("#set-edge-up:not([disabled])").waitFor();
-    expect(await press(p)).toBe("Edge up to date, nothing restarted");
+    await p.locator(`${UP}:not([disabled])`).waitFor();
+    saysOnly(await press(p), "current");
     await p.context().close();
   });
 });
