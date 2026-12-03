@@ -3,6 +3,8 @@ import { localizeCategory, localizeRow, settingRows } from "/settings-page.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
 import { registerDenSettings, SETTING_LEVELS } from "./settings-registry.js";
 import { escHtml as esc, submitRow } from "./settings-common.js";
+import { hookOf } from "./shell-rows.js";
+import "./settings-ui-hub-mounted.js";
 import {
   ensureCss,
   litWhileOpen,
@@ -449,6 +451,16 @@ async function wireBody(pane, body) {
   wire();
 }
 
+async function mountRows(body) {
+  if (!body) return;
+  const { ctx } = await ready();
+  for (const r of shell().settings()) {
+    const m = hookOf(r, "mounted");
+    const el = m && body.querySelector(`[data-entry="${CSS.escape(r.id)}"]`);
+    if (el) m(el, ctx);
+  }
+}
+
 let saver = null;
 async function saving() {
   if (saver) return saver;
@@ -479,7 +491,9 @@ document.addEventListener("dn:action", async (e) => {
 
 async function redrawPane() {
   const dlg = nav?.dialog?.();
-  const pane = dlg?.querySelector(".dn-pane:not([hidden])")?.dataset.pane;
+  const pane =
+    dlg?.querySelector(".dn-pane:not([hidden])")?.dataset.pane ||
+    dlg?.dataset.dnCurrent;
   nav.reset?.();
   await nav.open(pane ?? null, {
     push: false,
@@ -530,7 +544,10 @@ function settingsNav() {
       const { ctx } = await ready();
       return submitRow(form, submitter, shell().settings(), actOf, ctx);
     },
-    onPane: (pane, body) => void wireBody(pane, body),
+    onPane: (pane, body) => {
+      void wireBody(pane, body);
+      void mountRows(body);
+    },
   });
   litWhileOpen(nav, "settings", "settings");
   return nav;

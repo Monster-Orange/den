@@ -442,7 +442,6 @@ async function pushDevicesShell(ctx, row) {
           extra: test
             ? `<p class="${test.reached ? "set-note" : "set-warn"} set-push-result" role="status">${escHtml(pushOutcome(test))}</p>`
             : "",
-          as: "div",
           actions: [
             {
               label: L("set.notifications.devices.forget", "Forget"),
@@ -1113,7 +1112,6 @@ drawDevices.shell = async (ctx, row) => {
         const l = deviceLine(d, now);
         return {
           title: l.title,
-          as: "div",
           ...(l.current
             ? {
                 badges: [escHtml(L("set.ui.thisDevice", "This device"))],
@@ -1418,7 +1416,6 @@ drawWaiting.shell = async (ctx, row) => {
       help: row.description,
       rows: lines.map(([w, l]) => ({
         title: l.title,
-        as: "div",
         reason: escHtml(l.detail),
         attrs: { "data-ref": w.ref },
         actions: [

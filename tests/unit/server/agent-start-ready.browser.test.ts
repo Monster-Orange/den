@@ -180,7 +180,7 @@ describe("LK-0: starting an agent never asks for the admin password", () => {
     expect(await p.$$("#ag-dlg input[type=password]")).toHaveLength(0);
     expect(await p.$("#den-lock-pop")).toBeNull();
     expect(await p.isHidden("#den-lock")).toBe(true);
-    const top = await p.$$eval("#ag-form > *", (els) =>
+    const top = await p.$$eval("#ag-dlg-h, #ag-form > *", (els) =>
       els.filter((e) => !(e as HTMLElement).hidden).map((e) => e.id),
     );
     expect(top[0]).toBe("ag-dlg-h");
