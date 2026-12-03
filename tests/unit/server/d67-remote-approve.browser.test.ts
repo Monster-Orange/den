@@ -192,12 +192,22 @@ describe("D67: approve from another computer, in browsers only", () => {
     await b.waitForURL(/\/signin\?again=1/, { timeout: 15_000 });
     const second = await codeOn(b);
     expect(second).not.toBe(first);
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    const SETTINGS = "**/settings/ui/settings-popup.js";
+    await b.route(SETTINGS, async (route) => {
+      await held;
+      await route.continue();
+    });
     await allowFrom(a, second);
 
     await b
       .waitForURL(at, { timeout: 15_000 })
       .catch(() => expect(b.url()).toBe(at));
     await b.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });
+    release();
+    await b.waitForSelector("dialog#dn-settings[open]", { timeout: 15_000 });
+    await b.unroute(SETTINGS);
     expect(await b.textContent("#den-ap-what")).toBe(
       'Create the project "far"',
     );

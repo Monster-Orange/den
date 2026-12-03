@@ -35,6 +35,11 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/approve-over-settings.browser.test.ts": [
+      "src/page-frame/ui/shell.js",
+      "packages/den-ui/src/dialog.js",
+      "src/settings/ui/settings-popup.js"
+    ],
     "tests/unit/server/start-resume-hold.browser.test.ts": [
       "src/ui/server/public/agents-page.js",
       "src/page-kit/ui/dialog-den.js",
@@ -1458,6 +1463,7 @@
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
+        "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-sub-wrap.browser.test.ts",
         "tests/unit/den-ui/form-dialog-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
@@ -1514,6 +1520,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
+        "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
@@ -1888,6 +1895,7 @@
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
+        "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-sub-wrap.browser.test.ts",
         "tests/unit/den-ui/form-dialog-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
@@ -1968,6 +1976,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
+        "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -2115,6 +2124,7 @@
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
+        "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-sub-wrap.browser.test.ts",
         "tests/unit/den-ui/form-dialog-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
@@ -2195,6 +2205,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
+        "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -2374,6 +2385,7 @@
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
+        "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-sub-wrap.browser.test.ts",
         "tests/unit/den-ui/form-dialog-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
@@ -2454,6 +2466,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
+        "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -2813,6 +2826,7 @@
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
         "tests/unit/den-ui/dialog-contract-kit.browser.test.ts",
+        "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-sub-wrap.browser.test.ts",
         "tests/unit/den-ui/form-dialog-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
@@ -2895,6 +2909,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
+        "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -4540,6 +4555,15 @@
     {
       "when": ["src/approvals/approval-routes.ts"],
       "run": ["tests/unit/server/approval-routes.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/dialog.js",
+        "src/page-frame/ui/shell.js",
+        "src/settings/ui/settings-popup.js"
+      ],
+      "run": ["tests/unit/server/approve-over-settings.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
