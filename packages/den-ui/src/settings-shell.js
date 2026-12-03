@@ -48,7 +48,7 @@ const countHtml = (r) => {
   );
 };
 const head = (r) =>
-  `<span class="dn-k-l">${esc(r.label)}</span>` + (r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : "");
+  `<span class="dn-k-l">${esc(r.label)}</span>` + (r.help ? `<span class="dn-k-h" data-dk="help">${esc(r.help)}</span>` : "");
 const btn = (label, o = {}) =>
   `<button type="${o.type ?? "submit"}" class="${buttonClass(o.variant ?? "secondary", o.size ?? "sm")}${o.cls ? ` ${o.cls}` : ""}"${o.attrs ?? ""}>${esc(label)}</button>`;
 
@@ -105,7 +105,7 @@ function fieldHtml(r) {
     return (
       `<fieldset class="dn-k-f dn-k-f-toggles dn-k-tg" data-entry="${esc(r.id)}"${r.readOnly ? " disabled" : ""}${r.help ? ` aria-describedby="${esc(r.id)}-h"` : ""}>` +
       `<legend class="dn-k-l">${esc(r.label)}</legend>` +
-      (r.help ? `<span class="dn-k-h" id="${esc(r.id)}-h">${esc(r.help)}</span>` : "") +
+      (r.help ? `<span class="dn-k-h" data-dk="help" id="${esc(r.id)}-h">${esc(r.help)}</span>` : "") +
       (r.groups ?? [{ items: r.items ?? [] }])
         .map(
           (g) =>
@@ -118,12 +118,12 @@ function fieldHtml(r) {
     );
   if (r.kind === "toggle") return `<div class="dn-k-f dn-k-f-toggle" data-entry="${esc(r.id)}">${inputHtml(r)}</div>`;
   if (r.kind === "group")
-    return `<div class="dn-k-fg"${r.id ? ` data-entry="${esc(r.id)}"` : ""}><h4 class="dn-k-fg-l">${esc(r.label)}</h4>${r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : ""}</div>`;
+    return `<div class="dn-k-fg"${r.id ? ` data-entry="${esc(r.id)}"` : ""}><h4 class="dn-k-fg-l">${esc(r.label)}</h4>${r.help ? `<span class="dn-k-h" data-dk="help">${esc(r.help)}</span>` : ""}</div>`;
   if (r.kind === "value")
     return (
       `<div class="dn-k-f dn-k-f-value" data-entry="${esc(r.id)}"><span class="dn-k-l" id="${esc(r.id)}-l">${esc(r.label)}</span>` +
       `<span class="dn-k-v${r.mono ? " dn-k-mono" : ""}">${esc(r.value ?? "")}</span>` +
-      (r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : "") +
+      (r.help ? `<span class="dn-k-h" data-dk="help">${esc(r.help)}</span>` : "") +
       `</div>`
     );
   const req = r.required ? ` <span class="dn-k-req">${esc(kitT(r.lang ?? "en", "kit.form.required"))}</span>` : "";
@@ -133,7 +133,7 @@ function fieldHtml(r) {
       : `<label class="dn-k-l" for="${esc(r.id)}-i">${esc(r.label)}${req}</label>`;
   return (
     `<div class="dn-k-f dn-k-f-${r.kind}"${r.inForm ? ` data-entry="${esc(r.id)}"` : ""}>${lab}` +
-    (r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : "") +
+    (r.help ? `<span class="dn-k-h" data-dk="help">${esc(r.help)}</span>` : "") +
     inputHtml(r) +
     countHtml(r) +
     (r.source ? `<span class="dn-k-src">${esc(r.source)}</span>` : "") +
@@ -337,7 +337,7 @@ function rowHtml(r, lang) {
         `<form class="dn-k dn-k-form" data-dn-row="form" data-entry="${esc(r.id)}" method="${esc(r.method ?? "post")}" action="${esc(r.action)}"${r.saveState ? ` data-ss-form="${esc(r.saveState)}"` : ""}${attrsOf(r.attrs)}>` +
         csrfHtml(r) +
         (r.label ? `<p class="dn-k-l dn-k-ftitle">${esc(r.label)}</p>` : "") +
-        (r.help ? `<p class="dn-k-h">${esc(r.help)}</p>` : "") +
+        (r.help ? `<p class="dn-k-h" data-dk="help">${esc(r.help)}</p>` : "") +
         (r.status ? `<p class="dn-k-status" role="status">${esc(r.status)}</p>` : "") +
         errHtml(r.id, r.error) +
         formBody(r, lang, `<div class="dn-k-act${r.cancel ? " dn-k-foot" : ""}">` +
@@ -388,7 +388,7 @@ function rowHtml(r, lang) {
       const more = r.more?.href
         ? `<a class="dn-k-more" href="${esc(r.more.href)}"${attrsOf(r.more.attrs)}>${esc(r.more.label)}${r.more.external ? " ↗" : ""}</a>`
         : "";
-      const txt = r.labelHidden ? (r.help ? `<span class="dn-k-h">${esc(r.help)}</span>` : "") : head(r);
+      const txt = r.labelHidden ? (r.help ? `<span class="dn-k-h" data-dk="help">${esc(r.help)}</span>` : "") : head(r);
       return wrap(
         (txt ? `<div class="dn-k-txt">${txt}</div>` : "") +
           (rows ? `<ul class="den-lrows" aria-label="${esc(r.label)}">${rows}</ul>` : `<p class="dn-k-empty">${esc(r.empty ?? "")}</p>`) +
