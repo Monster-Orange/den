@@ -392,6 +392,46 @@ describe("issue 2208: a new or reworded English assert fails even when the count
     expect(failed(dir)).toEqual([0, []]);
   });
 
+  it("a test split out into a new file, wrapped, passes", () => {
+    const dir = repo({
+      "tests/unit/x.test.ts":
+        'it("keeps", () => {\n  expect(t).toBe("Open the door please");\n});\n' +
+        SAVED,
+    });
+    commit(dir, {
+      "tests/unit/x.test.ts":
+        'it("keeps", () => {\n  expect(t).toBe("Open the door please");\n});\n',
+      "tests/unit/w.test.ts":
+        'import { t } from "./t";\nit("saves", () => {\n  expect(t).toContain(\n    "Saved your changes",\n  );\n});\n',
+    });
+    expect(failed(dir)).toEqual([0, []]);
+  });
+
+  const KEEPS =
+    'it("keeps", () => {\n  expect(t).toBe("Open the door please");\n});\n';
+  const split = (saves: string) => {
+    const dir = repo({ "tests/unit/x.test.ts": KEEPS + SAVED });
+    fs.rmSync(path.join(dir, "tests/unit/x.test.ts"));
+    commit(dir, {
+      "tests/unit/y.test.ts":
+        'import { a } from "./a";\nconst n = 1;\n' + KEEPS,
+      "tests/unit/z.test.ts":
+        'import { b } from "./b";\nconst m = 2;\n' + saves,
+    });
+    return failed(dir);
+  };
+
+  it("one file split into two new files passes", () => {
+    expect(split(SAVED)).toEqual([0, []]);
+  });
+
+  it("the same split with one literal reworded fails on that literal", () => {
+    expect(split(REWORDED)).toEqual([
+      1,
+      [["tests/unit/z.test.ts", "englishAsserts", [4]]],
+    ]);
+  });
+
   it("the same assert wrapped over several lines passes", () => {
     const dir = repo({ "tests/unit/a.test.ts": SAVED });
     commit(dir, {

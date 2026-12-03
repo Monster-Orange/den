@@ -577,10 +577,15 @@ export function literalsIn(line) {
   return out;
 }
 
-export function addedProse(src, file, allow, added, removed) {
+export function movedLines(src, gone) {
   const lits = [];
   scan(src, lits);
-  const gone = new Set(removed.flatMap((r) => [...literalsIn(r)]));
+  return new Set(lits.filter((h) => gone.has(h.text)).map((h) => h.line));
+}
+
+export function addedProse(src, file, allow, added, gone) {
+  const lits = [];
+  scan(src, lits);
   const counted = new Set(countIn(src, file, allow).englishAsserts);
   const lines = lits
     .filter(
@@ -626,20 +631,27 @@ export function judge(root, base, globs) {
     };
   });
   const diff = diffLines(root, mb);
+  const gone = new Set(diff.removed.flatMap((r) => [...literalsIn(r)]));
   for (const { file, from } of changedFiles(root, mb, globs)) {
     const was = from ? countOf(showAt(root, mb, from), from, allowBase) : {};
     const head = showAt(root, "HEAD", file);
     const now = countOf(head, file, allowHead);
     const wasN = Object.fromEntries(KINDS.map((k) => [k, was[k]?.length ?? 0]));
+    const moved = movedLines(head, gone);
+    const fresh = {
+      ...now,
+      englishAsserts: now.englishAsserts.filter((n) => !moved.has(n)),
+    };
     const r = compareFile(file, wasN, now, !from);
-    failures.push(...r.failures);
-    if (!r.failures.some((f) => f.kind === "englishAsserts")) {
+    const up = compareFile(file, wasN, fresh, !from).failures;
+    failures.push(...up);
+    if (!up.some((f) => f.kind === "englishAsserts")) {
       const lines = addedProse(
         head,
         file,
         allowHead,
         diff.added.get(file) ?? new Set(),
-        diff.removed,
+        gone,
       );
       if (lines.length)
         failures.push({ file, kind: "englishAsserts", added: true, lines });
