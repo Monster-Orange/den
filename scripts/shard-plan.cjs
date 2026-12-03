@@ -201,7 +201,13 @@ function main(argv) {
       ),
     ),
     minShards: Number(arg(argv, "--min", affected ? 1 : 6)),
-    maxShards: Number(arg(argv, "--max", 24)),
+    maxShards: Number(
+      arg(
+        argv,
+        "--max",
+        affected ? process.env.DEN_AFFECTED_SHARD_MAX || 12 : 24,
+      ),
+    ),
     browser,
   });
   if (arg(argv, "--browser")) {

@@ -134,6 +134,7 @@ describe("issue 2193: an affected set is planned in short shards", () => {
     files: string[],
     times: Record<string, number>,
     extra: string[],
+    env: Record<string, string> = {},
   ) {
     const dir = tmp();
     fs.writeFileSync(path.join(dir, "files.txt"), files.join("\n") + "\n");
@@ -156,7 +157,12 @@ describe("issue 2193: an affected set is planned in short shards", () => {
       {
         cwd: ROOT,
         encoding: "utf-8",
-        env: { ...process.env, DEN_SHARD_LIMIT_MIN: "" },
+        env: {
+          ...process.env,
+          DEN_SHARD_LIMIT_MIN: "",
+          DEN_AFFECTED_SHARD_MAX: "",
+          ...env,
+        },
       },
     ).trim();
   }
@@ -169,6 +175,26 @@ describe("issue 2193: an affected set is planned in short shards", () => {
 
   it("--affected: shards of four minutes at most", () => {
     expect(plan(files, times, ["--affected", "--count"])).toBe("5");
+  });
+
+  it("--affected: twelve shards at most, so one pull request leaves runners for the rest", () => {
+    const many = Array.from({ length: 200 }, (_, i) => `tests/m${i}.test.ts`);
+    const t = Object.fromEntries(many.map((f) => [f, 60]));
+    expect(plan(many, t, ["--affected", "--count"])).toBe("12");
+  });
+
+  it("the cap is a setting", () => {
+    const many = Array.from({ length: 200 }, (_, i) => `tests/m${i}.test.ts`);
+    const t = Object.fromEntries(many.map((f) => [f, 60]));
+    expect(
+      plan(many, t, ["--affected", "--count"], { DEN_AFFECTED_SHARD_MAX: "8" }),
+    ).toBe("8");
+  });
+
+  it("the whole suite may use twenty-four shards", () => {
+    const many = Array.from({ length: 600 }, (_, i) => `tests/m${i}.test.ts`);
+    const t = Object.fromEntries(many.map((f) => [f, 60]));
+    expect(plan(many, t, ["--count"])).toBe("24");
   });
 
   it("the whole suite keeps its plan: six shards at least, nine minutes each", () => {
