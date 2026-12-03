@@ -142,6 +142,19 @@
   flex: none;
   margin-inline-start: auto;
 }
+@media (max-width: 600px) {
+  .dk-hd:has(> .dk-sub) {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .dk-hd:has(> .dk-sub) h2 {
+    flex: 1 1 0;
+  }
+  .dk-hd > .dk-sub {
+    order: 3;
+    flex: 1 0 100%;
+  }
+}
 .dk-x-f {
   display: contents;
 }
