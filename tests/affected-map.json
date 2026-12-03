@@ -2073,6 +2073,7 @@
         "src/settings/ui/settings-rows-server.js",
         "src/settings/ui/settings-rows-signin.js",
         "src/settings/ui/settings-ui-access.js",
+        "src/settings/ui/settings-ui-address.js",
         "src/settings/ui/settings-ui-devices.js",
         "src/settings/ui/settings-ui-gates.js",
         "src/settings/ui/settings-ui-hub-project.js",
