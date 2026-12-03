@@ -17,6 +17,7 @@ export function isLifecycleExecCmd(c: string): c is LifecycleExecCmd {
 export interface LifecycleExecDeps {
   run: (o: RunCommandOptions) => RunCommandResult;
   health: (r: ResolvedService) => Promise<ServiceHealthResult>;
+  refreshRoutes?: (r: ResolvedService, workspace?: string) => boolean;
   secretEnv?: (
     address: string,
     cmd: LifecycleExecCmd,
@@ -37,6 +38,29 @@ export interface LifecycleExecOptions {
   end: () => void;
   onClientClose: (fn: () => void) => void;
   onExit?: (exitCode: number, durationMs: number) => void;
+}
+
+async function alreadyHealthy(
+  o: LifecycleExecOptions,
+  deps: LifecycleExecDeps,
+): Promise<boolean> {
+  const h = await deps.health(o.resolved).catch(() => null);
+  if (h?.health !== "ok") return false;
+  const at = o.resolved.address;
+  try {
+    if (deps.refreshRoutes?.(o.resolved, o.workspace))
+      o.emit({ type: "line", text: `${at}: re-rendered its edge routes` });
+  } catch (e) {
+    o.emit({
+      type: "line",
+      text: `${at}: its edge routes were not re-rendered: ${(e as Error).message.split("\n")[0]}`,
+    });
+  }
+  o.emit({
+    type: "line",
+    text: `${at} is already up (healthy) — nothing to start`,
+  });
+  return true;
 }
 
 export async function streamLifecycleExec(
@@ -70,16 +94,9 @@ export async function streamLifecycleExec(
     }
   });
 
-  if (cmd === "up") {
-    const h = await deps.health(resolved).catch(() => null);
-    if (h?.health === "ok") {
-      emit({
-        type: "line",
-        text: `${resolved.address} is already up (healthy) — nothing to start`,
-      });
-      finish(0);
-      return;
-    }
+  if (cmd === "up" && (await alreadyHealthy(o, deps))) {
+    finish(0);
+    return;
   }
 
   const secrets = deps.secretEnv
