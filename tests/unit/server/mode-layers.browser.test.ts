@@ -217,7 +217,7 @@ describe("issue 268: the Den-wide default and a project's override say which is 
     await p
       .locator(PR)
       .getByText("Following Den-wide: Auto mode", { exact: true })
-      .waitFor({ state: "attached", timeout: 15_000 });
+      .waitFor({ state: "visible", timeout: 15_000 });
     expect(
       ((await s!.settingsGet()) as { agents_mode_overrides?: unknown })
         .agents_mode_overrides,
