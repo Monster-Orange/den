@@ -246,7 +246,7 @@ describe("the signed-out page through the edge, with an empty GitHub client id",
       },
     );
     expect(new URL(p.url()).pathname + new URL(p.url()).search).toBe(
-      "/?settings=general",
+      "/?settings=general&x=1",
     );
     expect(await signedIn(p)).toBe(true);
     await ctx.close();

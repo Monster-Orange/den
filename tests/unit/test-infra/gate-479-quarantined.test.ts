@@ -121,7 +121,10 @@ function runGate(
     const find = (sel) => {
       const q = RIGHT && quarantinedCopy();
       const has = (s) => sel.includes(s);
-      if (ui.view === "settings") return has('.rt[data-runtime="' + RT + '"]') ? [{}] : [];
+      if (ui.view === "settings")
+        return has('dialog#dn-settings[open] [data-entry="agents.runtimes|' + RT + '"]')
+          ? [{ landed: { focused: true, inView: true, flashed: true } }]
+          : [];
       if (has(".bz-dlg")) {
         if (!ui.pop) return [];
         if (has("a.bz-btn")) return ui.pop.href ? [{ text: "Open Settings › Runtimes", href: ui.pop.href,
@@ -169,6 +172,7 @@ function runGate(
         textContent: async () => one()?.text ?? "",
         isDisabled: async () => !!one()?.disabled,
         getAttribute: async (a) => (a === "href" ? one()?.href ?? null : a === "open" ? one()?.open ?? null : null),
+        evaluate: async () => one()?.landed ?? null,
       };
       return l;
     };
@@ -177,6 +181,8 @@ function runGate(
       locator: loc,
       keyboard: { press: async () => { ui.dlg = false; } },
       waitForURL: async () => {},
+      waitForFunction: async () => {},
+      addInitScript: async () => {},
       url: () => ui.url ?? "",
     };
     ctx.page = page;

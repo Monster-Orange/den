@@ -177,6 +177,7 @@ afterAll(async () => {
 async function open(
   url: string,
   signedIn?: () => void,
+  onPage?: (p: Page) => void,
 ): Promise<{ p: Page; posts: { url: string; body: unknown }[] }> {
   const ctx = await browser!.newContext({
     viewport: { width: 1440, height: 900 },
@@ -185,6 +186,7 @@ async function open(
   await signIn(ctx, path.join(tmp, "home", ".den"), BASE);
   signedIn?.();
   const p = await ctx.newPage();
+  onPage?.(p);
   const posts: { url: string; body: unknown }[] = [];
   p.on("request", (r) => {
     if (r.method() !== "GET" && r.method() !== "HEAD")
@@ -241,6 +243,59 @@ describe("the old /settings links open the Settings pop-up", () => {
       await p.context().close();
     }
   }, 120_000);
+
+  it("every query parameter goes through; ws= becomes project=; the hash stays out of the query", async () => {
+    if (!browser) return;
+    for (const [from, want] of [
+      [
+        "/settings?alpha=1&beta=two#server",
+        { settings: "server", alpha: "1", beta: "two" },
+      ],
+      [
+        "/settings?ws=ws-b&gamma=3#general",
+        { settings: "general", project: "ws-b", gamma: "3" },
+      ],
+      ["/settings?delta=4", { settings: "general", delta: "4" }],
+    ] as const) {
+      const landed: string[] = [];
+      const { p } = await open(from, undefined, (pg) =>
+        pg.on("request", (r) => {
+          if (r.isNavigationRequest() && new URL(r.url()).pathname === "/")
+            landed.push(r.url());
+        }),
+      );
+      const to = new URL(landed[0] ?? p.url());
+      expect({
+        from,
+        path: to.pathname,
+        query: Object.fromEntries(to.searchParams),
+        hash: new URL(p.url()).hash,
+      }).toEqual({ from, path: "/", query: want, hash: "" });
+      await p.context().close();
+    }
+  }, 120_000);
+
+  it.each([
+    ["connected", "Connected to Hub."],
+    ["failed", "Connect didn't finish: press Connect again."],
+  ])(
+    "/settings?hub=%s#agents.hub shows the Hub connect result in the pop-up's Hub row",
+    async (hub, said) => {
+      if (!browser) return;
+      const { p } = await open(`/settings?hub=${hub}#agents.hub`);
+      const row = p.locator('dialog[open] [data-entry="agents.hub"]').first();
+      await row.waitFor({ timeout: 20_000 });
+      await p
+        .locator('dialog[open] [data-entry="agents.hub"]', { hasText: said })
+        .first()
+        .waitFor({ timeout: 20_000 })
+        .catch(() => {});
+      expect((await row.textContent()) ?? "").toContain(said);
+      expect(new URL(p.url()).searchParams.get("hub")).toBeNull();
+      await p.context().close();
+    },
+    120_000,
+  );
 });
 
 describe("Settings writes only what you change (R21)", () => {
