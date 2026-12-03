@@ -14,32 +14,42 @@ export async function setup() {
   return {};
 }
 
+const KEY = "workspace.mcp_servers";
+const ROW = `dialog[open] [data-entry="${KEY}"]`;
+
 export async function run(ctx) {
-  await ctx.goto(ctx.page, "/settings");
-  await ctx.page
-    .waitForSelector("[data-pmcp-none], [data-pmcp-list], [data-pmcp-error]", {
-      timeout: 20000,
-    })
-    .catch(() => {});
-  const r = await ctx.page.evaluate(() => {
-    const row = document.querySelector(
-      '.set-row[data-setting="workspace.mcp_servers"]',
-    );
-    if (!row) return { row: false, servers: [] };
-    return {
-      row: true,
-      servers: [...row.querySelectorAll("[data-pmcp]")].map((li) => {
-        const n = li.getAttribute("data-pmcp");
-        return {
+  await ctx.goto(ctx.page, `/?settings=${KEY}`);
+  await ctx.page.waitForSelector(ROW, { timeout: 20000 }).catch(() => {});
+  const r = await ctx.page.evaluate(
+    ([sel, key]) => {
+      const row = document.querySelector(sel);
+      if (!row) return { row: false, servers: [] };
+      const act = (verb, n) =>
+        !!row.querySelector(
+          `button[data-dn-action="${CSS.escape(`${key}|${verb}|${n}`)}"]`,
+        );
+      const names = [
+        ...row.querySelectorAll(`button[data-dn-action^="${key}|edit|"]`),
+      ].map((b) =>
+        b.getAttribute("data-dn-action").slice(`${key}|edit|`.length),
+      );
+      const listed = row.querySelectorAll("li").length;
+      return {
+        row: true,
+        servers: [
+          ...names,
+          ...Array(Math.max(0, listed - names.length)).fill(""),
+        ].map((n) => ({
           name: n,
-          edit: !!row.querySelector(`[data-pmcp-edit="${CSS.escape(n)}"]`),
-          remove: !!row.querySelector(`[data-pmcp-remove="${CSS.escape(n)}"]`),
-        };
-      }),
-    };
-  });
+          edit: !!n && act("edit", n),
+          remove: !!n && act("remove", n),
+        })),
+      };
+    },
+    [ROW, KEY],
+  );
   await ctx.page
-    .locator('.set-row[data-setting="workspace.mcp_servers"]')
+    .locator(ROW)
     .scrollIntoViewIfNeeded()
     .catch(() => {});
   await ctx.shot(`mcp-actions-${ctx.browser}-${ctx.width}`);
