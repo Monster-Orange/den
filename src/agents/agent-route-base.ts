@@ -9,8 +9,6 @@ import type { AgentsDeps, AgentsResolved, Started } from "./agent-ops.js";
 import { HostError } from "../sessions/client.js";
 import { agentSessionName } from "../shared/agents/session-name.js";
 import {
-  conversationFolders,
-  listWorkspaceServices,
   readWorkspacesFile,
   resolveWorkspaceDir,
 } from "../projects/environment-manager/workspaces.js";
@@ -21,7 +19,6 @@ import {
 import { getReposRoot } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
-import { readCatalog } from "../projects/environment-manager/catalog.js";
 
 export interface AgentRouteDeps {
   agents?: AgentsDeps;
