@@ -11,6 +11,7 @@ interface View {
   mergeCommit?: string;
   head?: string;
   checks?: string;
+  contexts?: Record<string, string>;
 }
 
 interface Fake {
@@ -24,6 +25,7 @@ interface Fake {
   view: View | View[];
   trees: Record<string, string>;
   mergeTree: Record<string, string>;
+  required?: string[];
   tested: Record<string, unknown>[][];
   calls: string[][];
   alerts: { step: string; code: string }[];
@@ -268,6 +270,47 @@ describe("train-cut: the version PR is the gate", () => {
     expect(fake.alerts[0]).toMatchObject({ code: "version-pr-behind" });
     expect(called("pr.merge")).toEqual([]);
     expect(called("pr.update")).toHaveLength(1);
+  });
+
+  it("waits for a required check that has not reported, then merges", async () => {
+    fake.required = ["ci-ok", "review-ok"];
+    fake.view = [
+      {
+        state: "OPEN",
+        checks: "green",
+        head: "h1",
+        contexts: { "ci-ok": "SUCCESS" },
+      },
+      {
+        state: "OPEN",
+        checks: "green",
+        head: "h1",
+        contexts: { "ci-ok": "SUCCESS", "review-ok": "SUCCESS" },
+      },
+      { state: "MERGED", mergeCommit: "m9" },
+    ];
+    expect((await train()).code).toBe("cut");
+    expect(called("pr.merge")).toEqual([["pr.merge", "900", "h1"]]);
+  });
+
+  it("does not merge a required check that is not SUCCESS, and fails with required-check-missing", async () => {
+    fake.required = ["review-ok"];
+    fake.view = [
+      {
+        state: "OPEN",
+        checks: "green",
+        head: "h1",
+        contexts: { "ci-ok": "SUCCESS" },
+      },
+    ];
+    const r = await train();
+    expect(r.code).toBe("failed");
+    expect(fake.alerts[0]).toMatchObject({
+      step: "wait-merge",
+      code: "required-check-missing",
+    });
+    expect(called("pr.merge")).toEqual([]);
+    expect(fake.calls.some((c) => c.includes("-s"))).toBe(false);
   });
 
   it("never merges when the merge with the queue tip conflicts", async () => {

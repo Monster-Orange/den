@@ -66,6 +66,9 @@ export const makeDeps = (f) => ({
       if (Array.isArray(f.view) && !f.view.length) f.view = v;
       return v;
     },
+    async required() {
+      return f.required ?? [];
+    },
     async close(n) {
       f.calls.push(["pr.close", String(n)]);
     },
@@ -73,8 +76,9 @@ export const makeDeps = (f) => ({
       f.calls.push(["pr.update", String(n)]);
     },
   },
-  sleep: async () => {},
+  sleep: () => new Promise((r) => setTimeout(r, 5)),
   mergeWaitMs: 1000,
+  requiredWaitMs: 300,
   alert(a) {
     f.alerts.push(a);
   },

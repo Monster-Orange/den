@@ -256,6 +256,8 @@ async function runTrainInner(deps) {
     const end = Date.now() + (deps.mergeWaitMs ?? 7_200_000);
     let updated = false;
     let merging = false;
+    let waitingSince = null;
+    const required = await tryStep("wait-merge", () => pr.required());
     for (;;) {
       const v = await tryStep("wait-merge", () => pr.view(n));
       if (v.state === "MERGED") {
@@ -284,13 +286,22 @@ async function runTrainInner(deps) {
             required: false,
           }).ok;
         if (fits) {
-          await tryStep("merge-pr", () => pr.merge(n, v.head));
-          merging = true;
-          continue;
+          const missing = required.filter(
+            (c) => String(v.contexts?.[c] ?? "").toUpperCase() !== "SUCCESS",
+          );
+          if (!missing.length) {
+            await tryStep("merge-pr", () => pr.merge(n, v.head));
+            merging = true;
+            continue;
+          }
+          waitingSince ??= Date.now();
+          if (Date.now() - waitingSince > (deps.requiredWaitMs ?? 1_200_000))
+            throw new Step("wait-merge", "required-check-missing");
+        } else {
+          if (updated) throw new Step("wait-merge", "version-pr-behind");
+          updated = true;
+          await tryStep("update-branch", () => pr.update(n));
         }
-        if (updated) throw new Step("wait-merge", "version-pr-behind");
-        updated = true;
-        await tryStep("update-branch", () => pr.update(n));
       }
       if (Date.now() > end) throw new Step("wait-merge", "wait-merge-timeout");
       await deps.sleep(60_000);
@@ -479,6 +490,12 @@ const ghPr = (cwd, repo) => ({
       "--match-head-commit",
       head,
     ]),
+  required: async () =>
+    JSON.parse(gh(cwd, ["api", `repos/${repo}/rules/branches/next/queue`]))
+      .filter((r) => r.type === "required_status_checks")
+      .flatMap((r) =>
+        (r.parameters?.required_status_checks ?? []).map((c) => c.context),
+      ),
   close: async (n) => gh(cwd, ["pr", "close", String(n), "--repo", repo]),
   update: async (n) =>
     gh(cwd, ["api", "-X", "PUT", `repos/${repo}/pulls/${n}/update-branch`]),
@@ -494,12 +511,17 @@ const ghPr = (cwd, repo) => ({
         "state,mergeCommit,headRefOid,statusCheckRollup",
       ]),
     );
-    const checks = checksOf(v.statusCheckRollup ?? []);
+    const rollup = v.statusCheckRollup ?? [];
+    const checks = checksOf(rollup);
+    const contexts = Object.fromEntries(
+      rollup.map((c) => [c.name || c.context, c.conclusion || c.state]),
+    );
     const out = {
       state: v.state,
       mergeCommit: v.mergeCommit?.oid,
       head: v.headRefOid,
       checks,
+      contexts,
     };
     return out;
   },
