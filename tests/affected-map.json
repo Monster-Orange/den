@@ -1721,6 +1721,7 @@
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/scope-retry-1051.browser.test.ts",
         "tests/unit/server/sec1b-signin.browser.test.ts",
+        "tests/unit/server/server-agent-agents-2257.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",

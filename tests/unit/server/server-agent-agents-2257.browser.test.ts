@@ -123,6 +123,22 @@ describe("issue 2257: the server agent from /agents with a project picked", () =
     await p.context().close();
   }, 90_000);
 
+  for (const [view, at, width] of [
+    ["a project picked", "/agents?project=north", 1280],
+    ["all projects", "/services", 1280],
+    ["a phone", "/agents?project=north", 390],
+  ] as const) {
+    it(`the sidebar has an entry to its page: ${view}`, async () => {
+      if (!browser) return;
+      const p = await page(at);
+      await p.setViewportSize({ width, height: 844 });
+      const a = p.locator('#den-shell a[data-nav="server-agent"]');
+      await a.waitFor({ state: "attached", timeout: 20_000 });
+      expect(await a.getAttribute("href")).toBe("/server-agent");
+      await p.context().close();
+    }, 90_000);
+  }
+
   it("no page error", () => {
     expect(errors).toEqual([]);
   });

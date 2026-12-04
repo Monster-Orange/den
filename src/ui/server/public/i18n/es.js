@@ -3175,6 +3175,7 @@
     "set.agents.personas": "Personas",
     "set.agents.rotation": "Rotación",
     "set.agents.hub": "Hub",
+    "n.denAgent": "Agente de __DEN_TITLE__",
     "n.agents": "Agentes",
     "n.terminal": "Terminales",
     "n.terminalTip":

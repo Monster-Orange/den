@@ -3093,6 +3093,7 @@
     "set.agents.personas": "ペルソナ",
     "set.agents.rotation": "交代",
     "set.agents.hub": "Hub",
+    "n.denAgent": "__DEN_TITLE__ エージェント",
     "n.agents": "エージェント",
     "n.terminal": "ターミナル",
     "n.terminalTip":

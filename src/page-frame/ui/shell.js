@@ -3959,6 +3959,7 @@
     "set.agents.personas": "Personas",
     "set.agents.rotation": "Rotation",
     "set.agents.hub": "Hub",
+    "n.denAgent": "__DEN_TITLE__ agent",
     "n.agents": "Agents",
     "n.terminal": "Terminals",
     "n.terminalTip": "Your terminals in one list, each in a project's folder",
@@ -6526,6 +6527,15 @@
           ? { n: s.helpersRunning, what: "running" }
           : null;
       },
+    },
+    {
+      id: "server-agent",
+      label: "n.denAgent",
+      icon: "assistant",
+      group: "develop",
+      order: 17.2,
+      href: "/server-agent",
+      keywords: ["agent", "coach", "update", "onboarding"],
     },
     {
       id: "terminal",
