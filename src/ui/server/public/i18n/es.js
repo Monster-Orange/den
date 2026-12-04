@@ -4881,7 +4881,7 @@
     "set.agents.layout.o.tile": "Mosaico",
     "set.agents.coach": "Coach",
     "set.agents.coach.d":
-      "Activado (lo predeterminado), la pestaña Coach lee cómo gastan tokens y tiempo los propios agentes de este __DEN_TITLE__ y escribe un informe. Solo lee en esta máquina, no envía nada a ningún sitio y no cambia nada. Desactivado, la pestaña Coach dice que está apagado.",
+      "Activado (lo predeterminado), la pestaña Coach lee cómo gastan tokens y tiempo los propios agentes de este __DEN_TITLE__ y escribe un informe. Solo lee en esta máquina, no envía nada a ningún sitio y no cambia nada. Desactivado, la pestaña Coach dice que está apagado. Un paso del camino de publicación (una fusión, una etiqueta dev, un veredicto del banco, una promoción, un agente que te espera) que lleva coach.stuck_minutes sin moverse (30 por defecto) envía un solo aviso a la campana con la línea que pegar, un responsable de respaldo y una pregunta de sí o no.",
     "set.agents.coach_counts": "Pestaña Coach: mostrar recuentos como",
     "set.agents.coach_counts.d":
       "Total muestra los recuentos del periodo; Por día los divide entre sus días. Los porcentajes y las medias no cambian. El interruptor de la pestaña Coach también lo cambia.",
