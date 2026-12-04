@@ -476,8 +476,8 @@ jobs:
           path: tested.json
           if-no-files-found: error
           retention-days: 90
-      # Issue 2191: the checks above report and go on; this step fails the
-      # job when any of them failed, and lists them.
+      # Issue 2191: the checks above report and go on, so every test runs.
+      # This step fails the job when any of them failed, and lists them.
       - name: Checks that failed
         id: checks
         if: ${{ always() }}

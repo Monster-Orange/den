@@ -54,6 +54,7 @@ function catalogs(...files: string[]): {
 const NON_EN = UI_LANGUAGES.filter((l) => l !== "en");
 const { messages, languages } = catalogs(
   ...NON_EN.map((l) => `i18n/${l}.js`),
+  "i18n/en.js",
   "../../../page-frame/ui/shell.js",
 );
 const EN = messages.en;
@@ -132,19 +133,23 @@ describe("the catalogs", () => {
     expect(off).toEqual([]);
   });
 
+  const keysOf = (file: string, start: RegExp) => {
+    const lines = read(file).split("\n");
+    const from = lines.findIndex((l) => start.test(l));
+    const to = lines.findIndex((l, i) => i > from && /^ {2}\}\)?;/.test(l));
+    return lines
+      .slice(from + 1, to)
+      .map((l) => /^ {4}"([^"]+)":/.exec(l)?.[1])
+      .filter((k): k is string => !!k);
+  };
+
   it("no catalog has a key twice (a later one silently wins, 0.4.45)", () => {
-    const keysOf = (file: string, start: RegExp) => {
-      const lines = read(file).split("\n");
-      const from = lines.findIndex((l) => start.test(l));
-      const to = lines.findIndex((l, i) => i > from && /^ {2}};/.test(l));
-      return lines
-        .slice(from + 1, to)
-        .map((l) => /^ {4}"([^"]+)":/.exec(l)?.[1])
-        .filter((k): k is string => !!k);
-    };
     const twice: Record<string, string[]> = {};
     for (const [file, start] of [
-      ["../../../page-frame/ui/shell.js", /^ {2}MESSAGES\.en = \{/],
+      [
+        "../../../page-frame/ui/shell.js",
+        /^ {2}MESSAGES\.en = Object\.assign\(MESSAGES\.en \|\| \{\}, \{/,
+      ],
       ["i18n/es.js", /^ {2}m\.es = \{/],
       ["i18n/ja.js", /^ {2}m\.ja = \{/],
     ] as const) {
@@ -155,6 +160,19 @@ describe("the catalogs", () => {
       if (dup.length) twice[file] = dup;
     }
     expect(twice).toEqual({});
+  });
+
+  it("English split across shell.js and i18n/en.js holds each key once", () => {
+    const shell = new Set(
+      keysOf(
+        "../../../page-frame/ui/shell.js",
+        /^ {2}MESSAGES\.en = Object\.assign\(MESSAGES\.en \|\| \{\}, \{/,
+      ),
+    );
+    const en = keysOf("i18n/en.js", /^ {2}m\.en = \{/);
+    expect(en.length).toBeGreaterThan(0);
+    expect(en.filter((k) => shell.has(k))).toEqual([]);
+    for (const k of en) expect(EN[k]).toBeDefined();
   });
 
   it("every key the UI looks up by name is in en", () => {
@@ -341,15 +359,20 @@ describe("localizePage", () => {
   const page =
     '<!doctype html><html lang="en"><body><div id="den-shell"></div><script src="/page-frame/ui/shell.js"></script></body></html>';
 
-  it("serves English exactly as on disk", () => {
-    expect(localizePage(page, "en")).toBe(page);
+  it("serves English with only the English catalog's part added before shell.js", () => {
+    expect(localizePage(page, "en")).toBe(
+      page.replace(
+        '<script src="/page-frame/ui/shell.js">',
+        '<script src="/i18n/en.js"></script><script src="/page-frame/ui/shell.js">',
+      ),
+    );
   });
 
   it("sets <html lang> and loads the catalog just before shell.js", () => {
     const out = localizePage(page, "ja");
     expect(out).toContain('<html lang="ja">');
     expect(out).toContain(
-      '<script src="/i18n/ja.js"></script><script src="/page-frame/ui/shell.js"></script>',
+      '<script src="/i18n/ja.js"></script><script src="/i18n/en.js"></script><script src="/page-frame/ui/shell.js"></script>',
     );
   });
 

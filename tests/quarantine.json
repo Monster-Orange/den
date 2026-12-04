@@ -174,6 +174,19 @@
         "sha": "491754898e0efafb8c4aa453a5655bc98ff58320",
         "note": "On the same sha it passed in run 46498670805, tests (22.13.0, 6), job 142131117398. A 20 ms block was logged as 343 ms: the runner paused the process."
       }
+    },
+    {
+      "file": "tests/unit/server/bell-decide-746.browser.test.ts",
+      "test": "the bell's Allow and Deny (issue 746) Deny in the bell runs nothing",
+      "issue": 2224,
+      "added": "2026-12-03",
+      "evidence": {
+        "failed_run": 47195707318,
+        "failed_job": 144575768447,
+        "job": "pr-shards (24.13.0, 7)",
+        "sha": "de8dbcfef5bd1fc7f1987cf581796ed3ed94bdc4",
+        "note": "The Deny worked (denied, nothing ran); the test failed on two console 404s from a WebSocket to an ended session's io. No CI run on this sha passed it (a red is never re-run). On the same sha, the whole file passed 3 of 3 through this repo's browser gate, one worker. The pull request changes no file this test loads (a gate module, version numbers, CHANGELOG.md, tests/quarantine.json and skips in another test)."
+      }
     }
   ]
 }

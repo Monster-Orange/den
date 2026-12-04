@@ -1229,6 +1229,11 @@
       "src/settings/ui/settings-popup.js",
       "src/settings/ui/settings-ui-runtimes.js",
       "packages/den-ui/src/dialog-nav.js"
+    ],
+    "tests/unit/server/signed-in-refusal.integration.test.ts": [
+      "src/sign-in/pair-routes.ts",
+      "src/approvals/approvals.ts",
+      "src/sign-in/web-session.ts"
     ]
   },
   "subjectless": [],
@@ -1725,7 +1730,6 @@
       ],
       "run": [
         "tests/unit/den-ui/busy-kit.browser.test.ts",
-        "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
@@ -2331,6 +2335,7 @@
         "src/settings/ui/settings-registry.js",
         "src/settings/ui/settings-rows-agent-limits.js",
         "src/settings/ui/settings-rows-agents.js",
+        "src/settings/ui/settings-rows-github.js",
         "src/settings/ui/settings-rows-pages.js",
         "src/settings/ui/settings-rows-server.js",
         "src/settings/ui/settings-rows-signin.js",
@@ -3237,6 +3242,11 @@
       "why": "tests that read tests/fixtures/stacks/"
     },
     {
+      "when": ["scripts/affected-map.mjs"],
+      "run": ["tests/unit/test-infra/pr-checks-parity.test.ts"],
+      "why": "tests that run scripts/affected-map.mjs"
+    },
+    {
       "when": ["scripts/affected-tests.mjs"],
       "run": [
         "tests/unit/test-infra/fast-checks.test.ts",
@@ -3251,7 +3261,8 @@
       "run": [
         "tests/unit/scripts/kit-version.test.ts",
         "tests/unit/test-infra/brittle-ratchet.test.ts",
-        "tests/unit/test-infra/brittle-weekly-841.test.ts"
+        "tests/unit/test-infra/brittle-weekly-841.test.ts",
+        "tests/unit/test-infra/pr-checks-parity.test.ts"
       ],
       "why": "tests that run scripts/brittle-ratchet.mjs"
     },
@@ -3357,6 +3368,7 @@
       "when": ["scripts/kit-version.mjs"],
       "run": [
         "tests/unit/scripts/kit-version.test.ts",
+        "tests/unit/test-infra/pr-checks-parity.test.ts",
         "tests/unit/test-infra/release-promote-workflow.test.ts"
       ],
       "why": "tests that run scripts/kit-version.mjs"
@@ -3400,9 +3412,20 @@
         "tests/unit/server/issue-write.test.ts",
         "tests/unit/server/report-words-1127.test.ts",
         "tests/unit/shared/filed-text-check.test.ts",
-        "tests/unit/test-infra/fast-checks.test.ts"
+        "tests/unit/test-infra/fast-checks.test.ts",
+        "tests/unit/test-infra/pr-checks-parity.test.ts"
       ],
       "why": "tests that run scripts/org-names.js"
+    },
+    {
+      "when": ["scripts/pr-checks.mjs"],
+      "run": ["tests/unit/test-infra/pr-checks-parity.test.ts"],
+      "why": "tests that run scripts/pr-checks.mjs"
+    },
+    {
+      "when": ["scripts/preview-report.mjs"],
+      "run": ["tests/unit/test-infra/preview-report-2192.test.ts"],
+      "why": "tests that run scripts/preview-report.mjs"
     },
     {
       "when": ["scripts/pw-server.mjs"],
@@ -3489,7 +3512,10 @@
     },
     {
       "when": ["scripts/shim-imports.mjs"],
-      "run": ["tests/unit/test-infra/shim-imports.test.ts"],
+      "run": [
+        "tests/unit/test-infra/pr-checks-parity.test.ts",
+        "tests/unit/test-infra/shim-imports.test.ts"
+      ],
       "why": "tests that run scripts/shim-imports.mjs"
     },
     {
@@ -5488,6 +5514,15 @@
     {
       "when": ["src/settings/ui/settings-ui-devices.js"],
       "run": ["tests/unit/server/sign-out-everywhere.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/approvals/approvals.ts",
+        "src/sign-in/pair-routes.ts",
+        "src/sign-in/web-session.ts"
+      ],
+      "run": ["tests/unit/server/signed-in-refusal.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

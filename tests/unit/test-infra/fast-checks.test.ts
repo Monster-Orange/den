@@ -214,7 +214,12 @@ describe("issue 843: the fast static checks", () => {
         cwd: ROOT,
         input: "",
         encoding: "utf-8",
-        env: { PATH: process.env.PATH ?? "", DEN_HOOK_ROOT: dir, ...env },
+        env: {
+          PATH: process.env.PATH ?? "",
+          DEN_HOOK_ROOT: dir,
+          DEN_PREPUSH_PR: "0",
+          ...env,
+        },
       });
 
     it("a failing fast check stops the push", () => {

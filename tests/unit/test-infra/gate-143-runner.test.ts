@@ -25,6 +25,7 @@ interface Gh {
   }[];
   jobs?: Job[];
   jobsByRun?: Record<string, Job[]>;
+  dry?: Gh["runs"];
   down?: boolean;
   tgz?: string | null;
 }
@@ -51,6 +52,8 @@ function runGate(gh: Gh) {
       if (gh.down) throw new Error("getaddrinfo ENOTFOUND api.github.com");
       const ok = (body) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
       if (/\\/repos\\/acme\\/widget\\/commits\\/[0-9a-f]+$/.test(url)) return ok({ sha });
+      if (url.includes("/repos/acme/widget/actions/workflows/release-dry-run.yml/runs?") && url.includes("head_sha=" + sha))
+        return ok({ workflow_runs: gh.dry ?? [] });
       if (url.includes("/repos/acme/widget/actions/workflows/ci.yml/runs?") && url.includes("head_sha=" + sha))
         return ok({ workflow_runs: gh.runs ?? [] });
       const m = /\\/repos\\/acme\\/widget\\/actions\\/runs\\/(\\d+)\\/attempts\\/1\\/jobs/.exec(url);
@@ -220,7 +223,65 @@ describe("gate/143.mjs: the clean-run clause reads CI's first attempt on the bed
         u.startsWith("https://api.github.com/repos/acme/widget/"),
       ),
     ).toBe(true);
-    expect(r.asked).toHaveLength(3);
+    expect(r.asked).toHaveLength(4);
+  });
+
+  const DRY = {
+    ...RUN,
+    id: 999,
+    event: "push",
+    html_url: "https://github.com/acme/widget/actions/runs/999",
+  };
+  const gates = (bad?: string): Job[] =>
+    [1, 2].flatMap((n) =>
+      ["22.13.0", "24.13.0"].map((v) => {
+        const name = `gates / tests (${v}, ${n})`;
+        return { name, conclusion: name === bad ? "failure" : "success" };
+      }),
+    );
+
+  it("a tag's release dry run is read before the staging pull request's ci run", () => {
+    const r = runGate({
+      dry: [{ ...DRY, conclusion: "failure" }],
+      runs: [RUN],
+      jobsByRun: {
+        "999": gates("gates / tests (22.13.0, 2)"),
+        "777": shards(),
+      },
+    });
+    const row = clean(r)!;
+    expect(row.ok).toBe(false);
+    expect(row.detail).toContain("gates / tests (22.13.0, 2)");
+    expect(row.detail).toContain("actions/runs/999");
+    expect(row.detail).not.toContain("actions/runs/777");
+  });
+
+  it("a clean release dry run passes though the staging ci run is red", () => {
+    const r = runGate({
+      dry: [DRY],
+      runs: [{ ...RUN, conclusion: "failure" }],
+      jobsByRun: {
+        "999": gates(),
+        "777": shards("pr-shards (24.13.0, 1)"),
+      },
+    });
+    const row = clean(r)!;
+    expect(row.ok).toBe(true);
+    expect(row.detail).toContain("actions/runs/999");
+  });
+
+  it("a release dry run started by hand is not the tag's: ci.yml is read", () => {
+    const r = runGate({
+      dry: [{ ...DRY, event: "workflow_dispatch" }],
+      runs: [RUN],
+      jobsByRun: {
+        "999": gates("gates / tests (22.13.0, 1)"),
+        "777": shards(),
+      },
+    });
+    const row = clean(r)!;
+    expect(row.ok).toBe(true);
+    expect(row.detail).toContain("actions/runs/777");
   });
 
   it("the setting clause is judged as before", () => {
