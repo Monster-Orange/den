@@ -56,6 +56,15 @@ function readRow(ctx) {
               create.querySelector(":scope > p:not([role])")?.textContent ?? ""
             ).trim()
           : null,
+        createSays:
+          !!create &&
+          !!input &&
+          (
+            create.querySelector(":scope > p:not([role])")?.textContent ?? ""
+          ).trim() ===
+            globalThis.denShell?.t?.("hubp.createOpt", {
+              name: input.value.replace(/\s+/g, " ").trim(),
+            }),
         inputValue: input?.value ?? null,
         inputEditable: !!input && !input.readOnly && !input.disabled,
         status: (
@@ -155,7 +164,7 @@ export function expect(cells) {
             cells.every(
               ({ result: r }) =>
                 r.row &&
-                /^Create a Hub project named \S/.test(r.createText || "") &&
+                r.createSays === true &&
                 !!r.inputValue &&
                 (r.createText || "").endsWith(r.inputValue) &&
                 r.inputEditable &&

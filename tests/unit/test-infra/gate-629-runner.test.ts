@@ -161,7 +161,7 @@ function runGate(
           if (kind !== "unfixed" && dialog["gate-629-say"])
             return { status: 409, body: JSON.stringify({ ok: false, code: "dialog_open", error: "waiting on you" }) };
           typed["gate-629-say"].push({ t: clock, text: JSON.parse(init.body).text, enter: true });
-          audit.push('{"verb":"agents","detail":"send gate-629-say a message in gate-ws (40 characters)"}');
+          audit.push('{"verb":"agents","detail":"send gate-629-say a message in gate-ws (40 characters)","code":"say","target":"gate-629-say"}');
           return { status: 200, body: JSON.stringify({ ok: true }) };
         }
         return { status: 404, body: "{}" };

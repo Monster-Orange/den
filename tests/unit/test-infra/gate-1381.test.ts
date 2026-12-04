@@ -34,6 +34,7 @@ const good = {
     code: null,
     state: "low",
     reason: "box low on memory: 6123 MB free, needs 100000000 MB",
+    freeMemMb: 6123,
   }),
   open: phase({ granted: true }),
   mb: 6123,
@@ -159,11 +160,12 @@ describe("gate/1381 helpers", () => {
     });
   });
 
-  it("reads the MB from a low reason, the boxes asked for, and a grant", () => {
-    expect(call(`g.lowMb("box low on memory: 42 MB free, needs 9 MB")`)).toBe(
-      42,
-    );
-    expect(call(`g.lowMb("memory unknown: x") ?? null`)).toBeNull();
+  it("reads the MB from a low state's free_mem_mb, the boxes asked for, and a grant", () => {
+    expect(call(`g.lowMb({ state: "low", freeMemMb: 42 })`)).toBe(42);
+    expect(call(`g.lowMb({ state: "low", reason: "42" }) ?? null`)).toBeNull();
+    expect(
+      call(`g.lowMb({ state: "unknown", freeMemMb: 42 }) ?? null`),
+    ).toBeNull();
     expect(
       call(
         `g.boxNames({}, [{ name: "a", ssh: "h" }, { name: "b", playwright: "ws://h:1" }, { name: "c", ssh: "h2" }])`,

@@ -25,7 +25,7 @@ function hostRow(ctx) {
     (x) => x?.id === "terminal_host_module",
   );
   return c
-    ? { status: c.status, detail: String(c.detail ?? ""), host: c.host ?? null }
+    ? { status: c.status, code: c.code ?? null, host: c.host ?? null }
     : null;
 }
 
@@ -59,13 +59,13 @@ export async function run(ctx, s) {
   }
   const n = await ctx.api("/api/notifications").catch(() => null);
   out.bell = JSON.stringify(n ?? "").includes("record:terminal-host-restarted");
-  const audit = ctx.readBed("state:audit.jsonl") ?? "";
-  out.audit = /"verb":"terminal-host","detail":"terminal host restarted/.test(
-    audit,
-  );
-  out.kept = /"verb":"terminal-host","detail":"host kept: code unchanged/.test(
-    audit,
-  );
+  const codes = (ctx.readBed("state:audit.jsonl") ?? "")
+    .split("\n")
+    .map(parse)
+    .filter((e) => e?.verb === "terminal-host")
+    .map((e) => e.code);
+  out.audit = codes.includes("restarted");
+  out.kept = codes.includes("kept");
   ctx.log?.(`563: ${JSON.stringify(out)}`);
   return out;
 }
@@ -93,7 +93,9 @@ export function expect(r) {
   const c1 = !!h && h.den === res.installed && (other || res.kept === true);
   const after = res.after ?? {};
   const c2 =
-    after.status === "ok" && !!after.host?.pty?.path && res.ptyListed === true;
+    after.code === "current" &&
+    !!after.host?.pty?.path &&
+    res.ptyListed === true;
   const c3 =
     res.start === 0 && res.runningMs !== null && res.runningMs !== undefined;
   const c4 = res.bell === true || res.audit === true || res.kept === true;
@@ -110,10 +112,7 @@ export function expect(r) {
     {
       clause: clauses[1],
       ok: c2,
-      ...note(
-        c2,
-        `row ${after.status}: ${after.detail}; listed ${res.ptyListed}`,
-      ),
+      ...note(c2, `row ${after.status} ${after.code}; listed ${res.ptyListed}`),
     },
     {
       clause: clauses[2],

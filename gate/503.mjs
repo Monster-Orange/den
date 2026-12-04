@@ -47,14 +47,12 @@ function ptyRow(ctx) {
   const checks = Array.isArray(d?.checks) ? d.checks : [];
   const c = checks.find((x) => x?.id === "terminal_host_ptys");
   if (!c) return null;
-  const detail = String(c.detail ?? "");
-  const host = /holds (\d+) PTY/.exec(detail);
-  const mach = /uses (\d+) of (\d+)/.exec(detail);
+  const p = c.ptys ?? {};
   return {
-    detail,
-    host: host ? Number(host[1]) : null,
-    machineUsed: mach ? Number(mach[1]) : null,
-    machineMax: mach ? Number(mach[2]) : null,
+    code: c.code ?? null,
+    host: typeof p.host === "number" ? p.host : null,
+    machineUsed: typeof p.machineUsed === "number" ? p.machineUsed : null,
+    machineMax: typeof p.machineMax === "number" ? p.machineMax : null,
   };
 }
 
@@ -202,7 +200,9 @@ export function expect(r) {
     ok: !!row && row.host !== null && row.machineUsed !== null,
     ...(row && row.host !== null && row.machineUsed !== null
       ? {}
-      : { detail: `doctor's Terminals row: ${row ? row.detail : "missing"}` }),
+      : {
+          detail: `doctor's Terminals row: ${row ? `${row.code}, host ${row.host}, machine ${row.machineUsed} of ${row.machineMax}` : "missing"}`,
+        }),
   });
   const keys = res.keys ?? {};
   rows.push({

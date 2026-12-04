@@ -30,6 +30,7 @@ export function heldLines(
   o: { now: number; bellMinutes: number },
 ): { lines: string[]; check: OnboardCheck } {
   const rows: string[] = [];
+  const heldBy: NonNullable<OnboardCheck["heldBy"]> = [];
   let late = false;
   for (const [agent, list] of Object.entries(held?.queue ?? {})) {
     if (!Array.isArray(list) || !list.length) continue;
@@ -44,6 +45,7 @@ export function heldLines(
     const why = list
       .map((r) => (r as { held_reason?: unknown }).held_reason)
       .find((x): x is string => typeof x === "string" && !!x);
+    heldBy.push({ agent, reason: why ?? null, count: list.length });
     rows.push(
       `${agent}: ${list.length} held, oldest ${age} min${why ? `: ${why}` : ""}`,
     );
@@ -70,6 +72,14 @@ export function heldLines(
       id: "hub_held_comments",
       status: late ? "warn" : "ok",
       detail,
+      code: late
+        ? "held_late"
+        : heldBy.length
+          ? "held"
+          : rows.length
+            ? "typed_unanswered"
+            : "none",
+      heldBy,
     },
   };
 }

@@ -16,6 +16,7 @@ const personal = (o: Record<string, unknown> = {}) => ({
   after: "7",
   bell: {
     text: "g1391-agent did this without your Allow: sessions.close_grace_seconds: not set → 7",
+    key: "bell.m.policyRan",
     undo: true,
     heldWaiting: 0,
   },

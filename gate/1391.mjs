@@ -1,3 +1,4 @@
+import { readJson } from "./lib/read-json.mjs";
 export const issue = 1391;
 export const items = [1391, 1403, 1371];
 export const clauses = [
@@ -94,12 +95,19 @@ async function personalLeg(ctx) {
   } catch (e) {
     return { error: `den2 (personal): ${msg(e)}` };
   }
-  const doc = d2.cli(["agents", "doctor", "-w", WS]);
-  out.doctorLine =
-    String(doc?.out ?? "")
-      .split("\n")
-      .find((l) => /Install mode:/.test(l))
-      ?.trim() ?? null;
+  try {
+    const doc = readJson(
+      d2.cli(["agents", "doctor", "-w", WS, "--json"]),
+      "agents doctor",
+      { codes: [0, 1] },
+    );
+    out.doctorMode = {
+      mode: doc?.sandbox?.mode ?? null,
+      from: doc?.sandbox?.modeFrom ?? null,
+    };
+  } catch (e) {
+    out.doctorMode = { error: msg(e) };
+  }
   const s = await d2.api("/api/settings").catch((e) => ({ error: msg(e) }));
   out.settings = {
     mode: s?.install_mode ?? null,
@@ -138,6 +146,7 @@ async function personalLeg(ctx) {
   out.bell = bell
     ? {
         text: cut(bell.row.text),
+        key: bell.row.msg?.key ?? null,
         undo: !!bell.row.undo?.approval,
         heldWaiting: bell.held,
       }
@@ -218,10 +227,12 @@ async function strictLeg(ctx) {
       out.after = configValue(d2);
     }
   }
+  const userWas = d2.readBed("config/local/user.yml");
   const w = d2.cli(["config", "install_mode=personal"]);
   out.loosen = {
     code: w?.code ?? null,
     said: cut(String(w?.err ?? "") + String(w?.out ?? "")),
+    userKept: d2.readBed("config/local/user.yml") === userWas,
   };
   const s2 = await d2.api("/api/settings").catch(() => null);
   out.modeAfter = {
@@ -276,10 +287,12 @@ export function expect(cells) {
     row(
       clauses[0],
       !pe &&
-        /Install mode: personal \(default\)/.test(p.doctorLine ?? "") &&
+        p.doctorMode?.mode === "personal" &&
+        p.doctorMode?.from === "default" &&
         p.settings?.mode === "personal" &&
         p.settings?.from === "default",
-      pe ?? `doctor: ${p.doctorLine}; settings: ${JSON.stringify(p.settings)}`,
+      pe ??
+        `doctor: ${JSON.stringify(p.doctorMode)}; settings: ${JSON.stringify(p.settings)}`,
     ),
     row(
       clauses[1],
@@ -296,7 +309,7 @@ export function expect(cells) {
         p.written === true &&
         p.after === String(VALUE) &&
         p.bell?.undo === true &&
-        /without your Allow/.test(p.bell?.text ?? "") &&
+        p.bell?.key === "bell.m.policyRan" &&
         p.bell?.heldWaiting === 0 &&
         p.notOperatorUndo?.status === 403 &&
         p.afterNotOperator === String(VALUE) &&
@@ -325,7 +338,7 @@ export function expect(cells) {
       !te &&
         t.loosen?.code !== 0 &&
         t.loosen?.code != null &&
-        /can't loosen/.test(t.loosen?.said ?? "") &&
+        t.loosen?.userKept === true &&
         t.modeAfter?.mode === "strict" &&
         t.modeAfter?.from === "den.yml",
       te ??

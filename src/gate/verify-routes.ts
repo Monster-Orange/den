@@ -435,13 +435,18 @@ async function verifyPersonWrite(
     sendJson(res, { ok: false, error: "POST only" }, 405);
     return true;
   }
-  const refuse = (status: number, error: string, detail = "") => {
+  const refuse = (
+    status: number,
+    error: string,
+    detail = "",
+    code?: string,
+  ) => {
     recordAction(
       auditActorOf(req),
-      { verb, detail, outcome: "refused", reason: error },
+      { verb, detail, outcome: "refused", reason: error, code },
       principalOf(req),
     );
-    sendJson(res, { ok: false, error }, status);
+    sendJson(res, { ok: false, error, ...(code ? { code } : {}) }, status);
     return true as const;
   };
   if (agentPrincipalOf(req) || auditActorOf(req))
@@ -505,7 +510,7 @@ async function verifyPersonWrite(
       return refuse(400, "The body is JSON: { project, run }.", project);
     r = removeImportedVerifyRun({ stateDir, project, runId: run });
   }
-  if (!r.ok) return refuse(400, r.error, project);
+  if (!r.ok) return refuse(400, r.error, project, r.code);
   recordAction(
     auditActorOf(req),
     { verb, detail: `${project}: ${r.summary}`, targetWorkspace: project },

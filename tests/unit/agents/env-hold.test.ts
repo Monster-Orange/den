@@ -316,6 +316,12 @@ describe("the shell, after a profile sets the canary again", () => {
     const empty = path.join(dir, "empty-hold.sh");
     fs.writeFileSync(empty, envHoldScript([]));
     expect(fs.readFileSync(empty, "utf-8")).toMatch(/list is empty/);
+    expect(fs.readFileSync(empty, "utf-8")).toMatch(
+      /^# den-env-hold: patterns=0$/m,
+    );
+    expect(fs.readFileSync(file, "utf-8")).toMatch(
+      /^# den-env-hold: patterns=[1-9]\d*$/m,
+    );
     const out = inShell(
       "/bin/sh",
       profile,

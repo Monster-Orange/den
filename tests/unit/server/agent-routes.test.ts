@@ -185,6 +185,7 @@ describe("GET /api/personas: each runtime's readiness (AG-0.2)", () => {
       permissions: expect.objectContaining({
         commandRules: ["Bash({c})", "Bash({c} *)"],
       }),
+      warnings: [],
     });
     expect(runtimes.find((x) => x.id === "generic")).toMatchObject({
       models: [],
@@ -408,6 +409,21 @@ describe("POST /api/workspaces/<ws>/agents (start)", () => {
       agent: "agent:planner",
       workspace: "north",
       outcome: "refused",
+    });
+  });
+
+  it("issue 2209: an agent action's audit row names its verb as code and its agent as target", async () => {
+    const a = await api();
+    await start(a, "north", { persona: "planner" });
+    const { status } = await a.call(
+      "POST",
+      "/api/workspaces/north/agents/planner/stop",
+    );
+    expect(status).toBe(200);
+    expect(recentActions().at(-1)).toMatchObject({
+      verb: "agents",
+      code: "stop",
+      target: "planner",
     });
   });
 

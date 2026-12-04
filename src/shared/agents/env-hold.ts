@@ -226,6 +226,7 @@ export function envHoldScript(
   ];
   const lines = [
     ...head,
+    `# den-env-hold: patterns=${patterns.length}`,
     ...(patterns.length
       ? []
       : ["# The list is empty: only a person's credential is unset."]),

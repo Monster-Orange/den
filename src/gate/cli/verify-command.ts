@@ -3,6 +3,7 @@ import { isAgentEnv } from "./gate-command.js";
 import { readImportSettings } from "../verify/imports.js";
 import {
   importEnvRefusal,
+  importEnvRefusalCode,
   importVerifyRun,
   removeImportedVerifyRun,
 } from "../verify/import-run.js";
@@ -20,6 +21,7 @@ export const VERIFY_HELP = {
     "  import <file> --env <env> --project <p>   keep an outside runner's gate results",
     "                                            as a run (env: one of verify.environments)",
     "  remove <run> --project <p>                remove an imported run",
+    "  --json                                    one JSON line: ok, and code when refused",
   ],
 };
 
@@ -38,7 +40,7 @@ async function viaServer(
   server: PersonServer,
   p: string,
   body: unknown,
-  err: (l: string) => void,
+  fail: (code: string, l: string) => number,
 ): Promise<string | "refused" | null> {
   try {
     const j = await throughServer(server, "POST", p, body);
@@ -46,7 +48,11 @@ async function viaServer(
     const summary = (j as { summary?: unknown }).summary;
     return typeof summary === "string" ? summary : "";
   } catch (e) {
-    err(`${(e as Error).message}; nothing was changed`);
+    const code = (e as { code?: unknown }).code;
+    fail(
+      typeof code === "string" ? code : "refused",
+      `${(e as Error).message}; nothing was changed`,
+    );
     return "refused";
   }
 }
@@ -61,6 +67,7 @@ function flags(args: readonly string[]): {
     const a = args[i];
     const m = /^--(env|project)(?:=(.*))?$/.exec(a);
     if (m) opt[m[1]] = m[2] ?? args[++i] ?? "";
+    else if (a === "--json") opt.json = "1";
     else if (a === "-p") opt.project = args[++i] ?? "";
     else pos.push(a);
   }
@@ -81,13 +88,22 @@ export async function cmdVerify(
   };
   const sub = args[0];
   const { pos, opt } = flags(args.slice(1));
+  const json = opt.json === "1";
+  const fail = (code: string, l: string) => {
+    if (json) out(JSON.stringify({ ok: false, code, error: l }));
+    else err(l);
+    return 1;
+  };
+  const done = (summary: string) => {
+    out(json ? JSON.stringify({ ok: true, summary }) : summary);
+    return 0;
+  };
   if (sub !== "import" && sub !== "remove") return usage();
-  if (isAgentEnv(deps.env ?? process.env)) {
-    err(
+  if (isAgentEnv(deps.env ?? process.env))
+    return fail(
+      "agent",
       `${cli} verify ${sub} is a person's: an agent can't change Verify's results.`,
     );
-    return 1;
-  }
   const project = opt.project;
   if (!pos[0] || !project || (sub === "import" && !opt.env)) return usage();
   let exists = deps.projectExists;
@@ -95,10 +111,8 @@ export async function cmdVerify(
     const w = await import("../../projects/environment-manager/workspaces.js");
     exists = (p: string) => !!w.getWorkspaceByName(p);
   }
-  if (!exists(project)) {
-    err(`there is no project "${project}"`);
-    return 1;
-  }
+  if (!exists(project))
+    return fail("no_project", `there is no project "${project}"`);
   const stateDir =
     deps.stateDir ?? (await import("../../shared/paths.js")).getStateDir();
 
@@ -109,20 +123,16 @@ export async function cmdVerify(
       server,
       "/api/verify/remove",
       { project, run: pos[0] },
-      err,
+      fail,
     );
     if (via === "refused") return 1;
     if (via !== null) {
-      if (via) out(via);
+      if (via || json) done(via);
       return 0;
     }
     const r = removeImportedVerifyRun({ stateDir, project, runId: pos[0] });
-    if (!r.ok) {
-      err(r.error);
-      return 1;
-    }
-    out(r.summary);
-    return 0;
+    if (!r.ok) return fail(r.code ?? "refused", r.error);
+    return done(r.summary);
   }
 
   let settings;
@@ -132,45 +142,38 @@ export async function cmdVerify(
       (await import("../../shared/den-config.js")).readDenConfig().verify;
     settings = readImportSettings(raw);
   } catch (e) {
-    err((e as Error).message);
-    return 1;
+    return fail("config", (e as Error).message);
   }
   const env = opt.env;
   const org =
     deps.orgEnvironments?.() ??
     (await import("../../shared/den-config.js")).orgEnvironments();
   const badEnv = importEnvRefusal(env, settings, org);
-  if (badEnv) {
-    err(badEnv);
-    return 1;
-  }
+  if (badEnv)
+    return fail(importEnvRefusalCode(env, settings, org) ?? "refused", badEnv);
   let text: string;
   try {
     const st = fs.statSync(pos[0]);
-    if (!st.isFile()) {
-      err(`can't read ${pos[0]}: not a regular file`);
-      return 1;
-    }
-    if (st.size > settings.maxBytes) {
-      err(
+    if (!st.isFile())
+      return fail("unreadable", `can't read ${pos[0]}: not a regular file`);
+    if (st.size > settings.maxBytes)
+      return fail(
+        "too_big",
         `the file is over ${settings.maxBytes} bytes (verify.import.max_bytes)`,
       );
-      return 1;
-    }
     text = fs.readFileSync(pos[0], "utf-8");
   } catch (e) {
-    err(`can't read ${pos[0]}: ${(e as Error).message}`);
-    return 1;
+    return fail("unreadable", `can't read ${pos[0]}: ${(e as Error).message}`);
   }
   const via = await viaServer(
     server,
     "/api/verify/import",
     { project, env, text },
-    err,
+    fail,
   );
   if (via === "refused") return 1;
   if (via !== null) {
-    if (via) out(via);
+    if (via || json) done(via);
     return 0;
   }
   const r = importVerifyRun({
@@ -182,10 +185,6 @@ export async function cmdVerify(
     orgEnvs: org,
     cli,
   });
-  if (!r.ok) {
-    err(r.error);
-    return 1;
-  }
-  out(r.summary);
-  return 0;
+  if (!r.ok) return fail(r.code ?? "refused", r.error);
+  return done(r.summary);
 }

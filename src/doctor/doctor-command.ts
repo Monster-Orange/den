@@ -7,7 +7,8 @@ import * as fs from "fs";
 import * as path from "path";
 import { rankFindings, readWebUrl } from "../edge/web-url.js";
 import { loopbackRefusal } from "../edge/web-url-check.js";
-import { pushContact } from "../notifications/push-contact.js";
+import { pushContactLines } from "./doctor-push-contact.js";
+import { sessionHostLines } from "./doctor-signin-host.js";
 import chalk from "chalk";
 import { envHoldLines, shellEnvNames } from "./doctor-env-hold.js";
 import { wouldHold } from "../shared/agents/env-hold-rollout.js";
@@ -217,6 +218,9 @@ export interface DoctorRow {
   warnings: string[];
   notes?: string[];
   idle?: true;
+  code?: string;
+  edgeImage?: import("../edge/render.js").EdgeImageKind;
+  imageFacts?: { requestIdsInLog: boolean; defaultImage: string };
 }
 
 export interface DoctorRowsOpts {
@@ -268,6 +272,7 @@ const SELECTORS: Record<string, Selector> = {
         reason: "no edge: block",
         problem: false,
         warnings: [],
+        code: "no_edge",
       };
     try {
       const cfg = readEdgeConfig();
@@ -289,6 +294,11 @@ const SELECTORS: Record<string, Selector> = {
           image.status === "ok" ? image.detail : null,
           edgeAccessHealthy(cfg),
         ].filter((n): n is string => !!n),
+        edgeImage: image.image,
+        imageFacts: {
+          requestIdsInLog: image.requestIdsInLog,
+          defaultImage: image.defaultImage,
+        },
       };
     } catch (err) {
       return {
@@ -528,6 +538,17 @@ export function strategyCheck(r: DoctorRow): OnboardCheck {
         : "ok",
     detail: `${sel} ${r.available ? "available" : r.idle ? "not in use yet, unavailable" : "unavailable"}${why}${r.warnings.length ? ` (${r.warnings.join("; ")})` : ""}`,
     ...(r.notes?.length ? { notes: [...r.notes] } : {}),
+    code:
+      r.code ??
+      (!r.selected
+        ? "config_error"
+        : r.available
+          ? "available"
+          : r.idle
+            ? "idle"
+            : "unavailable"),
+    ...(r.edgeImage ? { edgeImage: r.edgeImage } : {}),
+    ...(r.imageFacts ?? {}),
   };
 }
 
@@ -690,6 +711,7 @@ export function whereCheck(r: WhereRow): OnboardCheck {
     id: `where:${r.what.replace(" ", "-")}`,
     status: r.status === "info" ? "ok" : r.status,
     detail: `${r.session}${r.detail ? `: ${r.detail}` : ""}`,
+    ...(r.code ? { code: r.code } : {}),
   };
 }
 
@@ -1009,12 +1031,18 @@ export function projectMcpLines(
         id: `mcp:server:${ws}:${sv.name}`,
         status: unset ? "warn" : "ok",
         detail,
+        code: unset ? "bearer_unset" : "ok",
       });
     }
     problems.forEach((pr, i) => {
       const detail = `${ws}: ${pr}`;
       lines.push(`  mcp server  ⚠  ${detail}`);
-      checks.push({ id: `mcp:server:${ws}:bad:${i}`, status: "warn", detail });
+      checks.push({
+        id: `mcp:server:${ws}:bad:${i}`,
+        status: "warn",
+        detail,
+        code: "bad_entry",
+      });
     });
   }
   return { lines, checks };
@@ -1199,6 +1227,7 @@ export function addressLines(
         id: "address",
         status: "fail",
         detail,
+        code: alias ? "loopback_alias" : "loopback",
         ...(url ? { url } : {}),
         settings: ADDRESS_SETTINGS_LINK,
         ...(alias
@@ -1218,6 +1247,7 @@ export function addressLines(
         id: "address",
         status: "fail",
         detail,
+        code: "not_set",
         settings: ADDRESS_SETTINGS_LINK,
         ask: `What address do people open this ${title} at (for example https://${cli}.local.example.com)? Then run \`${cli} web url <address>\`.`,
       },
@@ -1236,6 +1266,7 @@ export function addressLines(
           id: "address",
           status: "warn",
           detail,
+          code: "edge_unchecked",
           ...(said.address ? { url: said.address } : {}),
         },
       };
@@ -1254,7 +1285,12 @@ export function addressLines(
       `  address  ${w.confirmed ? "✓" : "⚠"}  ${detail}`,
     ],
     problem: false,
-    check: { id: "address", status: w.confirmed ? "ok" : "warn", detail },
+    check: {
+      id: "address",
+      status: w.confirmed ? "ok" : "warn",
+      detail,
+      code: w.confirmed ? "confirmed" : "unconfirmed",
+    },
   };
 }
 
@@ -1284,6 +1320,8 @@ export async function addressCheckLines(
       id: "address_reaches",
       status: d.status,
       detail: d.lines.join(" "),
+      code: d.code,
+      ...(d.holder ? { holder: d.holder } : {}),
       ...(st.address ? { url: st.address } : {}),
     },
     works: w.url.startsWith("https:") && st.wantedAnswer === "den",
@@ -1326,44 +1364,6 @@ function fixtureLineNow(): string | null {
   } catch {
     return null;
   }
-}
-
-export function sessionHostLines(
-  w: import("../edge/web-url.js").WebUrl | null,
-  works: boolean,
-  title: string,
-  cli: string,
-  lastAnswered: string | null = null,
-): { lines: string[]; check: OnboardCheck } {
-  if (!w) {
-    const detail = `no address yet: the Address row says what to set. Until one is set, the sign-in lives on localhost here`;
-    return {
-      lines: ["", `${title} doctor: Sign-in`, "", `  sign-in  ℹ  ${detail}`],
-      check: { id: "signin_host", status: "ok", detail },
-    };
-  }
-  const named = w.url.startsWith("https:") && works ? w.url : null;
-  const since =
-    !named && w.url.startsWith("https:") && lastAnswered
-      ? `${w.url} last answered as this ${title} at ${new Date(lastAnswered).toLocaleString()}; `
-      : "";
-  const detail = named
-    ? `the sign-in lives only on ${named}`
-    : `${since}the sign-in lives on the address the browser uses (localhost here), so other apps you open on it could see the sign-in. Set up the https address: Settings › Den's address (${ADDRESS_SETTINGS_LINK}), or run \`${cli} web url https://<address>\` and \`${cli} edge up\``;
-  return {
-    lines: [
-      "",
-      `${title} doctor: Sign-in`,
-      "",
-      `  sign-in  ${named ? "✓" : w.url.startsWith("https:") ? "!" : "⚠"}  ${detail}`,
-    ],
-    check: {
-      id: "signin_host",
-      status: named ? "ok" : "warn",
-      detail,
-      ...(named ? {} : { settings: ADDRESS_SETTINGS_LINK }),
-    },
-  };
 }
 
 export async function edgeAddresses(): Promise<string[]> {
@@ -1420,39 +1420,6 @@ async function pushSubscriptionCount(): Promise<number | undefined> {
   } catch {
     return undefined;
   }
-}
-
-export function pushContactLines(
-  w: import("../edge/web-url.js").WebUrl | null,
-  title: string,
-  cli: string,
-  subscriptions?: number,
-): { lines: string[]; check: OnboardCheck } {
-  const c = pushContact(w?.url);
-  if (!c.accepted && subscriptions === 0) {
-    const detail = `no phone has push alerts on yet. When one does, it needs an https address: Settings › Den's address (${ADDRESS_SETTINGS_LINK})`;
-    return {
-      lines: ["", `${title} doctor: Push alerts`, "", `  push  ℹ  ${detail}`],
-      check: { id: "push_contact", status: "ok", detail },
-    };
-  }
-  const detail = c.accepted
-    ? `push services are given ${c.subject} as the contact`
-    : `push alerts may not reach phones: with no https address, push services are given ${c.subject} as the contact, and some refuse it. Set one in Settings › Den's address (${ADDRESS_SETTINGS_LINK}), or run \`${cli} web url https://<address>\``;
-  return {
-    lines: [
-      "",
-      `${title} doctor: Push alerts`,
-      "",
-      `  push  ${c.accepted ? "✓" : "⚠"}  ${detail}`,
-    ],
-    check: {
-      id: "push_contact",
-      status: c.accepted ? "ok" : "warn",
-      detail,
-      ...(c.accepted ? {} : { settings: ADDRESS_SETTINGS_LINK }),
-    },
-  };
 }
 
 export function edgeRotationLines(
@@ -2086,7 +2053,19 @@ export function oldPinsLines(
     .join("; ");
   return {
     lines,
-    check: { id: "pins", status: skipped.length ? "warn" : "ok", detail },
+    check: {
+      id: "pins",
+      status: skipped.length ? "warn" : "ok",
+      detail,
+      code:
+        kept.length && skipped.length
+          ? "kept_and_skipped"
+          : kept.length
+            ? "kept"
+            : "skipped",
+      kept: [...kept],
+      skipped: [...skipped],
+    },
   };
 }
 

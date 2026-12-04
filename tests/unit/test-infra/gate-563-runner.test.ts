@@ -25,12 +25,12 @@ function runGate(kind: "fixed" | "kept" | "unfixed" | "no-keep-host") {
       cli(args) {
         const checks = [{ id: "terminal_host_ptys", status: "ok", detail: "" }];
         // An unfixed Den has no such row: its host can't say what it runs.
-        if (kind === "fixed" || kind === "kept") checks.push({ id: "terminal_host_module", status: "ok", detail: "current", host: host() });
+        if (kind === "fixed" || kind === "kept") checks.push({ id: "terminal_host_module", status: "ok", code: "current", detail: "current", host: host() });
         return { code: 0, out: JSON.stringify({ ok: true, checks }), err: "" };
       },
       readBed(rel) {
         if (rel === "node_modules/@monster-orange/den/package.json") return JSON.stringify({ version: "0.4.71" });
-        if (rel === "state:audit.jsonl") return kind === "fixed" ? '{"verb":"terminal-host","detail":"terminal host restarted (pid 111 → 222)"}\\n' : kind === "kept" ? '{"verb":"terminal-host","detail":"host kept: code unchanged (0.4.70 → 0.4.71)"}\\n' : "";
+        if (rel === "state:audit.jsonl") return kind === "fixed" ? '{"verb":"terminal-host","detail":"terminal host restarted (pid 111 → 222)","code":"restarted"}\\n' : kind === "kept" ? '{"verb":"terminal-host","detail":"host kept: code unchanged (0.4.70 → 0.4.71)","code":"kept"}\\n' : "";
         return null;
       },
       listBed(rel) { return rel === "node_modules/@lydell/node-pty-darwin-arm64/prebuilds/darwin-arm64" ? ["pty.node", "spawn-helper"] : null; },

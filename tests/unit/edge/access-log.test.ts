@@ -255,12 +255,16 @@ describe("only flags the edge's Traefik understands (#330)", () => {
     expect(traefikMajor("acme/edge:v3.7")).toBeNull();
   });
 
-  it("edge up says when the access log is on without request ids", () => {
-    expect(edgeUpNotices(withImage("traefik:v2.11"), null)).toEqual([
-      "Access log on without request ids: traefik:v2.11 is older than Traefik v3.",
+  it("edge up says when the access log is on without request ids, with a tagged line: code, image, version", () => {
+    const old = edgeUpNotices(withImage("traefik:v2.11"), null);
+    expect(old).toHaveLength(2);
+    expect(old.filter((l) => l.startsWith("edge: "))).toEqual([
+      "edge: access_log_no_request_ids image=traefik:v2.11 version=old_major",
     ]);
-    expect(edgeUpNotices(withImage("traefik:latest"), null)).toEqual([
-      "Access log on without request ids: Den can't tell which Traefik version traefik:latest is.",
+    const unknown = edgeUpNotices(withImage("traefik:latest"), null);
+    expect(unknown).toHaveLength(2);
+    expect(unknown.filter((l) => l.startsWith("edge: "))).toEqual([
+      "edge: access_log_no_request_ids image=traefik:latest version=unknown",
     ]);
     expect(edgeUpNotices(base, null)).toEqual([]);
     expect(
