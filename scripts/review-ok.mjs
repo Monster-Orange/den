@@ -21,35 +21,49 @@ const VERSION_FILES = new Set([
   "package-lock.json",
   "examples/distribution/package.json",
 ]);
-const VERSION_LINE = /^[+-]( {2}| {6})"version": "[^"]*",?$/;
-const LOCK_ROOT_LAST_LINE = 12;
 
-export function versionOnlyDiff(files) {
-  if (!Array.isArray(files) || files.length === 0) return false;
-  return files.every((f) => {
-    if (!f || !VERSION_FILES.has(f.filename) || typeof f.patch !== "string") return false;
-    let oldLine = 0;
-    let changed = 0;
-    for (const line of f.patch.split("\n")) {
-      const h = /^@@ -(\d+)(?:,\d+)? \+\d+(?:,\d+)? @@/.exec(line);
-      if (h) {
-        oldLine = Number(h[1]);
-        continue;
-      }
-      if (line.startsWith("-") || line.startsWith("+")) {
-        const m = VERSION_LINE.exec(line);
-        if (!m) return false;
-        if (f.filename === "package-lock.json" && oldLine > LOCK_ROOT_LAST_LINE) return false;
-        if (f.filename !== "package-lock.json" && m[1].length !== 2) return false;
-        changed++;
-      }
-      if (!line.startsWith("+")) oldLine++;
+function withoutVersion(filename, text) {
+  const doc = JSON.parse(text);
+  if (doc === null || typeof doc !== "object" || Array.isArray(doc)) return null;
+  delete doc.version;
+  if (filename === "package-lock.json") {
+    const root = doc.packages?.[""];
+    if (root && typeof root === "object") delete root.version;
+  }
+  return doc;
+}
+
+function sameJson(a, b) {
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return a === b;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  return ka.every((k) => Object.hasOwn(b, k) && sameJson(a[k], b[k]));
+}
+
+export function versionOnlyDiff(entries) {
+  if (!Array.isArray(entries) || entries.length === 0) return false;
+  const names = entries.map((e) => e?.filename);
+  if (new Set(names).size !== names.length) return false;
+  return entries.every((e) => {
+    if (!e || !VERSION_FILES.has(e.filename) || e.status !== "modified") return false;
+    if (typeof e.base !== "string" || typeof e.head !== "string") return false;
+    try {
+      const base = withoutVersion(e.filename, e.base);
+      const head = withoutVersion(e.filename, e.head);
+      return base !== null && head !== null && e.base !== e.head && sameJson(base, head);
+    } catch {
+      return false;
     }
-    return changed > 0;
   });
 }
 
 const CONTEXT = "review-ok";
+
+function gh(args) {
+  return execFileSync("gh", ["api", ...args], { encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 });
+}
 
 function setStatus(repo, sha, state, description) {
   execFileSync(
@@ -65,13 +79,28 @@ function main() {
     const head = execFileSync("gh", ["api", `repos/${REPO}/pulls/${PR_NUMBER}`, "--jq", ".head.sha"], {
       encoding: "utf-8",
     }).trim();
-    const files = JSON.parse(
-      execFileSync("gh", ["api", "--paginate", "--slurp", `repos/${REPO}/pulls/${PR_NUMBER}/files`], {
-        encoding: "utf-8",
-        maxBuffer: 64 * 1024 * 1024,
-      }),
-    ).flat();
-    if (versionOnlyDiff(files)) setStatus(REPO, head, "success", "only the version fields change");
+    const pr = JSON.parse(gh([`repos/${REPO}/pulls/${PR_NUMBER}`]));
+    if (pr.head.repo?.full_name !== REPO) return;
+    const files = JSON.parse(gh(["--paginate", "--slurp", `repos/${REPO}/pulls/${PR_NUMBER}/files`])).flat();
+    const entries = files.map((f) => {
+      const read = (ref) => {
+        try {
+          return gh(["-H", "Accept: application/vnd.github.raw", `repos/${REPO}/contents/${f.filename}?ref=${ref}`]);
+        } catch {
+          return null;
+        }
+      };
+      const wanted = VERSION_FILES.has(f.filename) && f.status === "modified";
+      return {
+        filename: f.filename,
+        status: f.status,
+        base: wanted ? read(pr.base.sha) : null,
+        head: wanted ? read(pr.head.sha) : null,
+      };
+    });
+    if (pr.head.sha === head && versionOnlyDiff(entries)) {
+      setStatus(REPO, head, "success", "only the version fields change");
+    }
     return;
   }
   const head = execFileSync("gh", ["api", `repos/${REPO}/pulls/${PR_NUMBER}`, "--jq", ".head.sha"], {

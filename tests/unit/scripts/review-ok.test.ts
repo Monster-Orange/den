@@ -51,9 +51,9 @@ describe("review-ok parser", () => {
   });
 });
 
-type PrFile = { filename: string; patch?: string };
+type Entry = { filename: string; status: string; base?: string; head?: string };
 
-function versionOnly(files: PrFile[]): boolean {
+function versionOnly(entries: Entry[]): boolean {
   const r = spawnSync(
     "node",
     [
@@ -61,51 +61,37 @@ function versionOnly(files: PrFile[]): boolean {
       "-e",
       `const m = await import(${JSON.stringify(SCRIPT)}); process.stdout.write(JSON.stringify(m.versionOnlyDiff(JSON.parse(process.env.F))));`,
     ],
-    { encoding: "utf-8", env: { ...process.env, F: JSON.stringify(files) } },
+    { encoding: "utf-8", env: { ...process.env, F: JSON.stringify(entries) } },
   );
   if (r.status !== 0) throw new Error(r.stderr);
   return JSON.parse(r.stdout) as boolean;
 }
 
-const PKG: PrFile = {
-  filename: "package.json",
-  patch: [
-    "@@ -1,5 +1,5 @@",
-    " {",
-    '   "name": "den",',
-    '-  "version": "0.4.98",',
-    '+  "version": "0.4.99",',
-    '   "private": true',
-  ].join("\n"),
-};
-const LOCK: PrFile = {
-  filename: "package-lock.json",
-  patch: [
-    "@@ -1,11 +1,11 @@",
-    " {",
-    '   "name": "den",',
-    '-  "version": "0.4.98",',
-    '+  "version": "0.4.99",',
-    '   "lockfileVersion": 3,',
-    '   "requires": true,',
-    '   "packages": {',
-    '     "": {',
-    '       "name": "den",',
-    '-      "version": "0.4.98",',
-    '+      "version": "0.4.99",',
-    '       "license": "MIT"',
-  ].join("\n"),
-};
-const EXAMPLE: PrFile = {
+const pkg = (version: string, extra: object = {}): string =>
+  JSON.stringify({ name: "den", version, scripts: { test: "jest" }, ...extra }, null, 2);
+const lock = (version: string, extra: object = {}): string =>
+  JSON.stringify(
+    {
+      name: "den",
+      version,
+      lockfileVersion: 3,
+      packages: {
+        "": { name: "den", version },
+        "node_modules/x": { version: "1.0.0" },
+      },
+      ...extra,
+    },
+    null,
+    2,
+  );
+
+const PKG: Entry = { filename: "package.json", status: "modified", base: pkg("0.4.98"), head: pkg("0.4.99") };
+const LOCK: Entry = { filename: "package-lock.json", status: "modified", base: lock("0.4.98"), head: lock("0.4.99") };
+const EXAMPLE: Entry = {
   filename: "examples/distribution/package.json",
-  patch: [
-    "@@ -1,4 +1,4 @@",
-    " {",
-    '   "name": "dist",',
-    '-  "version": "0.4.98",',
-    '+  "version": "0.4.99",',
-    '   "private": true',
-  ].join("\n"),
+  status: "modified",
+  base: pkg("0.4.98"),
+  head: pkg("0.4.99"),
 };
 
 describe("review-ok: a version-only diff", () => {
@@ -114,38 +100,40 @@ describe("review-ok: a version-only diff", () => {
     expect(versionOnly([PKG])).toBe(true);
   });
 
-  it("stays pending with one other changed line in an allowed file", () => {
-    const extra = {
-      ...PKG,
-      patch: `${PKG.patch}\n-  "private": true\n+  "private": false`,
-    };
+  it("stays pending with one other changed value in an allowed file", () => {
+    const extra = { ...PKG, head: pkg("0.4.99", { private: true }) };
     expect(versionOnly([extra, LOCK, EXAMPLE])).toBe(false);
   });
 
-  it("stays pending with any other file", () => {
-    expect(
-      versionOnly([PKG, { filename: "src/a.ts", patch: "@@ -1 +1 @@\n-a\n+b" }]),
-    ).toBe(false);
-    expect(versionOnly([PKG, { filename: "CHANGELOG.md" }])).toBe(false);
+  it("stays pending when a version-shaped line is added to scripts or dependencies", () => {
+    const script = { ...PKG, head: JSON.stringify({ ...JSON.parse(pkg("0.4.98")), scripts: { test: "jest", version: "x" } }, null, 2) };
+    expect(versionOnly([script])).toBe(false);
+    const dep = { ...PKG, head: pkg("0.4.98", { dependencies: { version: "1.0.0" } }) };
+    expect(versionOnly([dep])).toBe(false);
   });
 
-  it("stays pending for a nested version in the lock file", () => {
+  it("stays pending for a nested version change in the lock file", () => {
     const nested = {
-      filename: "package-lock.json",
-      patch: [
-        "@@ -400,5 +400,5 @@",
-        '     "node_modules/x": {',
-        '-      "version": "1.0.0",',
-        '+      "version": "1.0.1",',
-        '       "dev": true',
-      ].join("\n"),
+      ...LOCK,
+      head: lock("0.4.99").replace('"version": "1.0.0"', '"version": "1.0.1"'),
     };
-    expect(versionOnly([PKG, nested])).toBe(false);
+    expect(versionOnly([nested])).toBe(false);
   });
 
-  it("stays pending with no files or a file that has no patch", () => {
+  it("stays pending for a file renamed or added into place", () => {
+    expect(versionOnly([{ ...PKG, status: "renamed" }])).toBe(false);
+    expect(versionOnly([{ ...PKG, status: "added", base: undefined }])).toBe(false);
+  });
+
+  it("stays pending with any other file", () => {
+    expect(versionOnly([PKG, { filename: "src/a.ts", status: "modified" }])).toBe(false);
+    expect(versionOnly([PKG, { filename: "CHANGELOG.md", status: "modified" }])).toBe(false);
+  });
+
+  it("stays pending with no files, unreadable JSON, or no change", () => {
     expect(versionOnly([])).toBe(false);
-    expect(versionOnly([{ filename: "package.json" }])).toBe(false);
+    expect(versionOnly([{ ...PKG, head: "{" }])).toBe(false);
+    expect(versionOnly([{ ...PKG, head: PKG.base }])).toBe(false);
   });
 });
 
