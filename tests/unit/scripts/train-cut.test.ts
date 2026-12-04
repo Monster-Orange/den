@@ -6,6 +6,13 @@ import * as path from "path";
 
 const ROOT = path.resolve(__dirname, "../../..");
 
+interface View {
+  state: string;
+  mergeCommit?: string;
+  head?: string;
+  checks?: string;
+}
+
 interface Fake {
   commits: string[];
   hasMain: Set<string>;
@@ -14,15 +21,9 @@ interface Fake {
   version: string;
   merges: string[];
   prs: Record<number, { title: string; body: string }>;
-  view:
-    | { state: string; mergeCommit?: string; behind?: boolean; checks?: string }
-    | {
-        state: string;
-        mergeCommit?: string;
-        behind?: boolean;
-        checks?: string;
-      }[];
+  view: View | View[];
   trees: Record<string, string>;
+  mergeTree: Record<string, string>;
   tested: Record<string, unknown>[][];
   calls: string[][];
   alerts: { step: string; code: string }[];
@@ -93,10 +94,11 @@ beforeEach(() => {
       33: { title: "Something", body: "" },
     },
     view: [
-      { state: "OPEN", checks: "green", behindBy: 0, head: "h1" },
+      { state: "OPEN", checks: "green", head: "h1" },
       { state: "MERGED", mergeCommit: "m9" },
     ],
     trees: { m9: "T1", c3: "T1" },
+    mergeTree: { h1: "T1", h2: "T1" },
     tested: [[entry("T1")]],
     calls: [],
     alerts: [],
@@ -227,19 +229,27 @@ describe("train-cut: the version PR is the gate", () => {
 
   it("merges the PR itself, only when its checks are green, matching the head", async () => {
     fake.view = [
-      { state: "OPEN", checks: "pending", behindBy: 0, head: "h1" },
-      { state: "OPEN", checks: "green", behindBy: 0, head: "h1" },
+      { state: "OPEN", checks: "pending", head: "h1" },
+      { state: "OPEN", checks: "green", head: "h1" },
       { state: "MERGED", mergeCommit: "m9" },
     ];
     expect((await train()).code).toBe("cut");
     expect(called("pr.merge")).toEqual([["pr.merge", "900", "h1"]]);
   });
 
-  it("updates a behind branch once, waits for the new run, then merges that head", async () => {
+  it("does not read GitHub's behind state: it merges when merging into the queue tip gives the tested tree", async () => {
+    fake.mergeTree = { h1: "T1" };
+    await train();
+    expect(called("pr.update")).toEqual([]);
+    expect(called("pr.merge")).toEqual([["pr.merge", "900", "h1"]]);
+  });
+
+  it("updates the branch once when the queue moved, waits for the new run, then merges that head", async () => {
+    fake.mergeTree = { h1: "TX", h2: "T1" };
     fake.view = [
-      { state: "OPEN", checks: "green", behindBy: 2, head: "h1" },
-      { state: "OPEN", checks: "pending", behindBy: 0, head: "h2" },
-      { state: "OPEN", checks: "green", behindBy: 0, head: "h2" },
+      { state: "OPEN", checks: "green", head: "h1" },
+      { state: "OPEN", checks: "pending", head: "h2" },
+      { state: "OPEN", checks: "green", head: "h2" },
       { state: "MERGED", mergeCommit: "m9" },
     ];
     expect((await train()).code).toBe("cut");
@@ -247,10 +257,11 @@ describe("train-cut: the version PR is the gate", () => {
     expect(called("pr.merge")).toEqual([["pr.merge", "900", "h2"]]);
   });
 
-  it("stops with version-pr-behind when it is behind again after one update", async () => {
+  it("stops with version-pr-behind when the queue moved again after one update", async () => {
+    fake.mergeTree = { h1: "TX", h2: "TY" };
     fake.view = [
-      { state: "OPEN", checks: "green", behindBy: 2, head: "h1" },
-      { state: "OPEN", checks: "green", behindBy: 1, head: "h2" },
+      { state: "OPEN", checks: "green", head: "h1" },
+      { state: "OPEN", checks: "green", head: "h2" },
     ];
     const r = await train();
     expect(r.code).toBe("failed");
@@ -259,13 +270,19 @@ describe("train-cut: the version PR is the gate", () => {
     expect(called("pr.update")).toHaveLength(1);
   });
 
+  it("never merges when the merge with the queue tip conflicts", async () => {
+    fake.mergeTree = {};
+    await train();
+    expect(called("pr.merge")).toEqual([]);
+  });
+
   it("looks again once when the merged tree isn't tested yet, then tags", async () => {
-    fake.tested = [[entry("T9")], [entry("T1")]];
+    fake.tested = [[entry("T1")], [entry("T9")], [entry("T1")]];
     expect((await train()).code).toBe("cut");
   });
 
   it("exits 1 with tree-untested after two misses, and tags nothing", async () => {
-    fake.tested = [[entry("T9")], [entry("T9")]];
+    fake.tested = [[entry("T1")], [entry("T9")], [entry("T9")]];
     const r = await train();
     expect(r.code).toBe("failed");
     expect(fake.alerts[0]).toMatchObject({

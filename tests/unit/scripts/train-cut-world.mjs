@@ -18,6 +18,11 @@ export const makeDeps = (f) => ({
       if (ia < ib || ia === -1) throw gone();
       return "";
     }
+    if (args[0] === "merge-tree") {
+      const t = f.mergeTree[args[3]];
+      if (!t) throw gone();
+      return t;
+    }
     if (args[0] === "show") return JSON.stringify({ version: f.version });
     if (
       args[0] === "tag" &&

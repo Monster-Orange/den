@@ -269,15 +269,28 @@ async function runTrainInner(deps) {
         throw new Step("wait-merge", "version-pr-red");
       }
       if (v.state === "OPEN" && v.checks === "green" && !merging) {
-        if (v.behindBy > 0) {
-          if (updated) throw new Step("wait-merge", "version-pr-behind");
-          updated = true;
-          await tryStep("update-branch", () => pr.update(n));
-        } else {
+        const would = await tryStep("wait-merge", () => {
+          git(["fetch", "origin", "next/queue", branch]);
+          return git(["merge-tree", "--write-tree", QUEUE, v.head]);
+        }).catch(() => null);
+        const green = await tryStep("wait-merge", () => deps.tested(v.head));
+        const fits =
+          would &&
+          decide({
+            tree: would,
+            green,
+            statuses: [],
+            context: "",
+            required: false,
+          }).ok;
+        if (fits) {
           await tryStep("merge-pr", () => pr.merge(n, v.head));
           merging = true;
           continue;
         }
+        if (updated) throw new Step("wait-merge", "version-pr-behind");
+        updated = true;
+        await tryStep("update-branch", () => pr.update(n));
       }
       if (Date.now() > end) throw new Step("wait-merge", "wait-merge-timeout");
       await deps.sleep(60_000);
@@ -487,17 +500,7 @@ const ghPr = (cwd, repo) => ({
       mergeCommit: v.mergeCommit?.oid,
       head: v.headRefOid,
       checks,
-      behindBy: 0,
     };
-    if (v.state === "OPEN" && checks === "green")
-      out.behindBy = Number(
-        gh(cwd, [
-          "api",
-          `repos/${repo}/compare/next/queue...${v.headRefOid}`,
-          "-q",
-          ".behind_by",
-        ]),
-      );
     return out;
   },
 });
