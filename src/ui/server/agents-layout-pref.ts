@@ -113,5 +113,5 @@ export function patchCoachPrefs(
   }
   const on = (c as { enabled?: unknown } | undefined)?.enabled;
   if (on === undefined) return { ok: true };
-  return patchCoachEnabled(user, on);
+  return patchCoachEnabled(user as Record<string, unknown>, on);
 }
