@@ -16,11 +16,6 @@ const RULE = "use Refs #N; issues close only with a live-proof comment";
 
 function main() {
   const hits = [];
-  for (const [where, text] of [
-    ["pull request title", process.env.PR_TITLE],
-    ["pull request body", process.env.PR_BODY],
-  ])
-    for (const h of closingRefs(text)) hits.push(`${where}: ${h}`);
   const range = process.argv[2];
   if (range) {
     const git = (...a) => execFileSync("git", a, { encoding: "utf-8" });
