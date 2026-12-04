@@ -1205,7 +1205,7 @@
     "set.agents.layout.o.tabs": "Tabs",
     "set.agents.layout.o.tile": "Tile",
     "set.agents.coach.d":
-      "On (the default), the Coach tab reads how this __DEN_TITLE__'s own agents spend tokens and time, and writes a report. It reads only on this machine, sends nothing anywhere and changes nothing. Off, the Coach tab says it's off.",
+      "On (the default), the Coach tab reads how this __DEN_TITLE__'s own agents spend tokens and time, and writes a report. It reads only on this machine, sends nothing anywhere and changes nothing. Off, the Coach tab says it's off. A step on the release path (a merge, a dev tag, a bed verdict, a promote, an agent waiting on you) that hasn't moved for coach.stuck_minutes (30 by default) sends one bell alert with the line to paste, a backup owner and a yes/no question.",
     "set.agents.coach_counts.d":
       "Total shows the window's counts; Per day divides them by its days. Percents and averages stay the same. The Coach tab's switch sets it too.",
     "set.agents.coach_counts.o.total": "Total",
@@ -4154,6 +4154,16 @@
       "{name}'s request was lost at a restart: {what}. Nothing ran from it; the agent was told to ask again.",
     "bell.m.heldLostAsk":
       "A request was lost at a restart: {what}. Nothing ran from it.",
+    "bell.m.stuckPr":
+      "PR {id} is OK'd and green but has not merged for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
+    "bell.m.stuckTag":
+      "Dev tag {id} has had no bed verdict for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
+    "bell.m.stuckBed":
+      "Bed PASS {id} has had no promote for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
+    "bell.m.stuckPromote":
+      "Promote {id} has had no npm version for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
+    "bell.m.stuckWaiting":
+      "{owner} has waited on you for {minutes} min while it owns release step {id}. Open: {line}. Backup: {backup}. Should the backup take it?",
     "bell.m.capHeld":
       "{name} didn't start: {n} of {limit} agents are running ({key}). Stop one, or raise {key}.",
     "bell.m.restartsWaiting": "{n} agents waiting to restart, a few at a time",
