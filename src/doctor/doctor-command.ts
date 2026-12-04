@@ -2558,6 +2558,8 @@ export async function cmdDoctor(args: string[]): Promise<number> {
       r.checks.push((await throwawayRows()).check);
       const ra = await routeAgentsRows();
       if (ra.check) r.checks.push(ra.check);
+      const sa = await serverAgentRows();
+      if (sa.check) r.checks.push(sa.check);
       const gw = await githubWatchRow();
       if (gw.check) r.checks.push(gw.check);
     }
@@ -2722,6 +2724,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
     }
   }
   for (const l of (await githubWatchRow()).lines) console.log(l);
+  for (const l of (await serverAgentRows()).lines) console.log(l);
   {
     const { hubStatus } = await import("../hub-link/hub.js");
     const st = await hubStatus();
@@ -2899,6 +2902,16 @@ export async function cmdDoctor(args: string[]): Promise<number> {
     found
     ? 1
     : 0;
+}
+
+async function serverAgentRows() {
+  try {
+    const { serverAgentRow } = await import("./doctor-server-agent.js");
+    const { freshDen } = await import("../ui/cli/server-agent-ops.js");
+    return serverAgentRow(getStateDir(), await freshDen());
+  } catch {
+    return { lines: [] as string[], check: null };
+  }
 }
 
 async function routeAgentsRows() {

@@ -104,6 +104,11 @@ function paintList() {
         ) +
         `</div>`,
     );
+  if (pickedWorkspace() && st.data.sessions.some((s) => s.server))
+    notes.push(
+      `<div class="agnote" data-note="server-agent">` +
+        `<a class="lnk" href="/server-agent">${esc(t("ag.serverAgentEntry"))}</a></div>`,
+    );
   const now = viewWorkspaces();
   if (st.switchedFrom && now.length === 1 && now[0] !== st.switchedFrom)
     notes.push(
@@ -408,18 +413,20 @@ async function switchToProjectOf(r) {
   if (!r || inView(r)) return;
   const was = viewWorkspaces();
   st.switchedFrom = was.length === 1 ? was[0] : null;
-  await showProject(r.workspace);
+  const server = r.server || r.workspace === SERVER_WS;
+  await showProject(server ? null : r.workspace);
 }
 
 async function showProject(ws) {
   const u = new URL(location.href);
   u.searchParams.delete("ws");
-  u.searchParams.set("project", ws);
+  if (ws) u.searchParams.set("project", ws);
+  else u.searchParams.delete("project");
   history.replaceState(history.state, "", u.pathname + u.search);
-  st.scope = ws;
+  st.scope = ws ?? "all";
   try {
     // busy-ok: the stored view follows the page, which shows it already
-    await window.denShell?.api?.("POST", "/api/scope", { scope: ws });
+    await window.denShell?.api?.("POST", "/api/scope", { scope: st.scope });
   } catch {
     /* empty */
   }

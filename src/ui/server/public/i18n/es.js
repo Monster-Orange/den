@@ -1120,6 +1120,9 @@
     "set.time_zone": "Zona horaria",
     "set.appearance.org-theme": "Tema predeterminado de la org",
     "set.editor": "IDE predeterminado",
+    "set.server.server_agent": "Agente del servidor",
+    "set.server.server_agent.d":
+      "El agente propio de __DEN_TITLE__. Se ocupa de las versiones nuevas y ayuda a configurar __DEN_TITLE__. Solo una persona puede iniciarlo.",
     "set.server.self_update": "Versiones nuevas",
     "set.server.self_update.d":
       "Cuando sale un __DEN_TITLE__ nuevo. Preguntar: la actualización espera tu permiso en la campana. Automático: __DEN_TITLE__ se actualiza en un momento tranquilo y vuelve atrás por sí mismo si la versión nueva no arranca.",
@@ -1404,6 +1407,11 @@
     "set.server.gate_outside": "Ejecuciones fuera de la cola hoy",
     "set.server.gate_outside.d":
       "Pruebas, comprobaciones de tipos y pruebas de navegador de los agentes que hoy no tomaron un turno: un comando de varias partes, o el envío a la cola desactivado. Se guardan el programa y el agente, nunca los argumentos.",
+    "set.ui.saNone": "Sin iniciar. Nada se ocupa de las versiones nuevas hasta que funcione.",
+    "set.ui.saRunning": "En marcha.",
+    "set.ui.saStopped": "Detenido.",
+    "set.ui.saStart": "Iniciar",
+    "set.ui.saOpen": "Abrir",
     "set.ui.outsideNone": "Ninguna hoy.",
     "set.ui.outsideRuns": "{n} ejecuciones",
     "set.ui.outsideRuns.one": "{n} ejecución",
@@ -3239,6 +3247,7 @@
     "ag.whyLong.tool": "pide usar {tool}",
     "ag.meta.seen": "visto ahora mismo",
     "ag.list.failed": "No se pudo cargar la lista.",
+    "ag.serverAgentEntry": "El agente del servidor",
     "ag.list.retry": "Reintentar",
     "ag.list.keepRunning": "Tus agentes siguen en marcha.",
     "ag.list.loading": "Cargando los agentes",

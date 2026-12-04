@@ -3097,6 +3097,8 @@ export async function mountAgentsPage(root) {
     if (!st.signedOut && st.data?.io?.allowed !== false)
       for (const id of wanted) {
         if (st.data && rowOf(id) && !belongsOn(PAGE, rowOf(id))) continue;
+        if (st.data && rowOf(id)?.server && !inView(rowOf(id)))
+          await switchToProjectOf(rowOf(id));
         if (st.data && rowOf(id) && !inView(rowOf(id))) {
           if (!st.hiddenOpen.includes(id)) st.hiddenOpen.push(id);
           continue;

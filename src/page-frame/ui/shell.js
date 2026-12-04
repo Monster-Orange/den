@@ -2264,6 +2264,9 @@
     "ub.clear": "{project}: Hub suggests",
     "set.workspace.editor": "IDE for this project",
     "set.agents.runtimes": "Runtimes",
+    "set.server.server_agent": "Server agent",
+    "set.server.server_agent.d":
+      "__DEN_TITLE__'s own agent. It handles new versions and helps set __DEN_TITLE__ up. Only a person can start it.",
     "set.server.self_update": "New versions",
     "set.server.self_update.d":
       "When a new __DEN_TITLE__ is out. Ask: an update waits in the bell for your Allow. Auto: __DEN_TITLE__ updates at a quiet moment, and goes back by itself if the new version doesn't come up.",
@@ -2496,6 +2499,11 @@
     "set.server.gate_outside": "Runs outside the gate today",
     "set.server.gate_outside.d":
       "Agents' test, typecheck and browser runs that didn't take a gate slot today: a command with more than one part, or routing off. The program and the agent are recorded, never the arguments.",
+    "set.ui.saNone": "Not started. Nothing handles new versions until it runs.",
+    "set.ui.saRunning": "Running.",
+    "set.ui.saStopped": "Stopped.",
+    "set.ui.saStart": "Start",
+    "set.ui.saOpen": "Open",
     "set.ui.outsideNone": "None today.",
     "set.ui.outsideRuns": "{n} runs",
     "set.ui.outsideRuns.one": "{n} run",
@@ -4021,6 +4029,7 @@
     "ag.whyLong.tool": "asks to use {tool}",
     "ag.meta.seen": "seen just now",
     "ag.list.failed": "The list could not load.",
+    "ag.serverAgentEntry": "The server agent",
     "ag.list.retry": "Retry",
     "ag.list.keepRunning": "Your agents keep running.",
     "ag.list.loading": "Loading the agents",
