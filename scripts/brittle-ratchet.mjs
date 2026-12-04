@@ -349,6 +349,54 @@ export function allowedIn(src, entry) {
   return scan(src).englishAsserts.filter((n) => name(n) === entry.selector);
 }
 
+function clauseOfField(src, lines, clauses) {
+  const ex = /export\s+(?:async\s+)?function\s+expect\s*\(/.exec(src);
+  if (!ex || !clauses.length) return () => null;
+  const body = src.slice(ex.index);
+  const rows = [
+    ...body.matchAll(/\{\s*clause:\s*clauses\[(\d+)\]\s*,([^}]*)\}/g),
+  ].map((m) => [Number(m[1]), m[2]]);
+  const defOf = (id) =>
+    [
+      ...body.matchAll(
+        new RegExp(`(?:^|[^\\w$.])${id.replace(/\$/g, "\\$")}\\s*=(?!=)`, "g"),
+      ),
+    ]
+      .map((m) => {
+        const rest = body.slice(m.index);
+        const end = rest.search(/;\s*(?:\n|$)/);
+        return end < 0 ? rest : rest.slice(0, end);
+      })
+      .join("\n");
+  const reads = (text, seen) => {
+    let out = text;
+    for (const [id] of text
+      .replace(/\.\.\./g, "   ")
+      .matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*/g)) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const d = defOf(id);
+      if (d) out += `\n${reads(d, seen)}`;
+    }
+    return out;
+  };
+  const inputs = rows.map(([i, text]) => [i, reads(text, new Set())]);
+  const set = /(?:^|[^\w$.])[A-Za-z_$][\w$]*\.(\w+)\s*=(?!=)/;
+  return (n) => {
+    let f = null;
+    for (let at = n - 1; at >= Math.max(0, n - 3) && !f; at--) {
+      f = set.exec(lines[at] ?? "")?.[1] ?? null;
+      if (at < n - 1 && /;\s*$/.test(lines[at] ?? "")) break;
+    }
+    if (!f) return null;
+    const read = new RegExp(`\\.${f}\\b`);
+    const hits = new Set(
+      inputs.filter(([, t]) => read.test(t)).map(([i]) => i),
+    );
+    return hits.size === 1 ? clauses[[...hits][0]] : null;
+  };
+}
+
 function nameAt(src) {
   const lines = src.split("\n");
   const listed = /export\s+const\s+clauses\s*=\s*\[([\s\S]*?)\n\s*\]/.exec(src);
@@ -361,12 +409,15 @@ function nameAt(src) {
     : [];
   const title = /\b(?:it|test)(?:\.\w+)?\(\s*(["'`])(.+?)\1/;
   const clause = /\bclause:\s*(?:clauses\[(\d+)\]|(["'`])(.+?)\2)/;
+  const byField = clauseOfField(src, lines, clauses);
   return (n) => {
     for (let d = 0; d <= 15; d++)
       for (const at of d ? [n - 1 - d, n - 1 + d] : [n - 1]) {
         const m = clause.exec(lines[at] ?? "");
         if (m) return m[1] !== undefined ? clauses[Number(m[1])] : m[3];
       }
+    const named = byField(n);
+    if (named) return named;
     for (let at = n - 1; at >= 0; at--) {
       const m = title.exec(lines[at]);
       if (m) return m[2];
