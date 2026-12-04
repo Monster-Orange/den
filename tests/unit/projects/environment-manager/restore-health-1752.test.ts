@@ -4,6 +4,7 @@ import {
   restoreSummary,
   type HealthVerdict,
 } from "../../../../src/projects/environment-manager/restore-on-boot.js";
+import { enText } from "../../server/helpers/en-catalog.js";
 
 function run(
   plan: Map<string, string[]>,
@@ -54,7 +55,7 @@ describe("issue 1752: a service whose health check passes is brought back", () =
     expect(r.restored).toEqual(["harbor"]);
     expect(r.failedServices).toEqual([]);
     expect(restoreSummary(r)?.text).toBe(
-      "Brought back 1 service after the restart.",
+      enText("bell.m.serviceBack"),
     );
   });
 

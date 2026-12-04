@@ -19,6 +19,7 @@ import {
   routeCross,
   splitTopLevel,
 } from "../../../src/ui/server/public/graph-model.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const row = (address: string, extra: Record<string, unknown> = {}) => {
   const [repo, service] = address.split("/");
@@ -474,7 +475,7 @@ describe("healthLine", () => {
       "reachable",
     );
     expect(healthLine({ runs: "local", health: { ok: null } })).toBe(
-      "no health check",
+      enText("gr.h.none"),
     );
   });
 });
@@ -485,8 +486,8 @@ describe("before the first health round (0.3.0-dev.40)", () => {
     expect(healthLine(m.byId.get("shop/api")!)).toBe("checking…");
     expect(healthLine(m.byId.get("shop/db")!)).toBe("checking…");
     applyHealth(m, [{ repo: "shop", service: "api", ok: null }]);
-    expect(healthLine(m.byId.get("shop/api")!)).toBe("no health check");
-    expect(healthLine(m.byId.get("shop/db")!)).toBe("no health check");
+    expect(healthLine(m.byId.get("shop/api")!)).toBe(enText("gr.h.none"));
+    expect(healthLine(m.byId.get("shop/db")!)).toBe(enText("gr.h.none"));
   });
 });
 

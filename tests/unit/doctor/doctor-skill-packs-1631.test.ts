@@ -6,6 +6,7 @@ import {
   packsOffWhy,
   skillPackLines,
 } from "../../../src/doctor/doctor-skill-packs";
+import { enText } from "../server/helpers/en-catalog.js";
 import { readSkillPacksConfig } from "../../../src/projects/skill-packs/launch";
 import { readPacks } from "../../../src/projects/skill-packs/pin";
 
@@ -105,7 +106,7 @@ describe("issue 1631: Doctor's skill-pack lines", () => {
     expect(text).not.toContain("w/a3");
     expect(text).not.toContain("w/a4");
     expect(check(r, "skill-packs:off:w/a1")?.detail).toContain("the agent");
-    expect(check(r, "skill-packs:off:w/a2")?.detail).toContain("its persona");
+    expect(check(r, "skill-packs:off:w/a2")?.detail).toContain(enText("ag.mode.src.persona"));
     const all = run({
       install: () => install({ on: false }),
       agents: () => [

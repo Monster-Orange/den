@@ -7,7 +7,7 @@ import {
   whyView,
   worstFirst,
 } from "../../../src/gate/ui/verify-page.js";
-import { installEnShell } from "./helpers/en-catalog.js";
+import { enText, installEnShell } from "./helpers/en-catalog.js";
 
 installEnShell();
 
@@ -183,7 +183,7 @@ describe("issue 209: the Verify page", () => {
     expect(order).toEqual(["staging", "production", "local"]);
     const why = [...html.matchAll(/data-why="(\w+)"/g)].map((m) => m[1]);
     expect(why).toEqual(["staging"]);
-    expect(html).toContain("See why");
+    expect(html).toContain(enText("v.b_why"));
     expect(html).toContain("Staging is not ready: api/orders failed.");
   });
 
@@ -207,13 +207,13 @@ describe("issue 209: the Verify page", () => {
         html,
       )![0];
     expect(prod).not.toMatch(/vf-ok/);
-    expect(prod).toContain("Nothing ran");
+    expect(prod).toContain(enText("v.v_nothing"));
   });
 
   it("S9: an agent's run names the agent and says a person allowed it", () => {
     const html = answerView(ov);
     expect(html).toContain("Started by Release helper (agent).");
-    expect(html).toContain("Allowed by a person.");
+    expect(html).toContain(enText("v.m_allowed"));
     expect(html).toContain("Commit e4f5a6b.");
   });
 
@@ -331,7 +331,7 @@ describe("issue 441: gate results on an imported environment", () => {
       "<b>v1.2.3-dev.5</b> on bed failed: 2 clauses passed, 1 needs a person, 1 failed.",
     );
     expect(c).toContain("Commit 4e1b9a2.");
-    expect(c).toContain("From an outside runner.");
+    expect(c).toContain(enText("v.m_runner"));
     expect(c).toContain("3 checks, 5 clauses.");
     const counts = [
       ...c.matchAll(/<li data-count="([a-z-]+)"><b[^>]*>(\d+)<\/b>/g),
@@ -375,7 +375,7 @@ describe("issue 441: gate results on an imported environment", () => {
     ]);
     expect(c).toContain("1 of 3 clauses passed, 1 needs you");
     expect(c).toContain("1 of 1 clause passed");
-    expect(c).toContain("From imported results.");
+    expect(c).toContain(enText("v.i_from"));
   });
 
   it("a passing tag says so, and an empty imported environment is not run yet", () => {
@@ -468,7 +468,7 @@ describe("issue 441: gate results on an imported environment", () => {
         },
       ],
     });
-    expect(html).toContain("An outside runner");
+    expect(html).toContain(enText("v.who_runner"));
     expect(html).toContain("sent its results for v1.2.3-dev.5 on bed.");
   });
 });

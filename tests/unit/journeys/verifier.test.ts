@@ -11,6 +11,7 @@ import {
   type ProbeResponse,
   type VerifierProbeClient,
 } from "../../../src/gate/pillars/journeys/verify/assertions.js";
+import { enText } from "../server/helpers/en-catalog.js";
 import {
   composeVerdict,
   verifyJourney,
@@ -461,7 +462,7 @@ describe("runAssertions — engine semantics", () => {
     const [result] = await runAssertions([assertion], seededLedger(), client);
 
     expect(result.passed).toBe(false);
-    expect(result.message).toMatch(/connection refused/);
+    expect(result.message).toMatch(enText("val.h.refused"));
   });
 
   it("evaluates every assertion (all-must-pass input for the verdict) — later assertions still run after a failure", async () => {

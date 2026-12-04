@@ -4,7 +4,7 @@ import {
   getNextReportViewOnPillarChange,
   renderPerfReportHtml,
 } from "../../../src/gate/ui/perf-report.js";
-import { installEnShell } from "../server/helpers/en-catalog.js";
+import { enText, installEnShell } from "../server/helpers/en-catalog.js";
 
 installEnShell();
 
@@ -168,7 +168,7 @@ describe("renderPerfReportHtml", () => {
     expect(html).toContain("Throughput &amp; Errors");
     expect(html).toContain("Scenarios");
     expect(html).toContain("Checks");
-    expect(html).toContain("Custom Metrics");
+    expect(html).toContain(enText("perf.custom"));
     expect(html).toContain("sample-service/search");
     expect(html).toContain("http_req_failed");
     expect(html).toContain("search_duration");
@@ -255,7 +255,7 @@ describe("renderPerfReportHtml", () => {
       ],
     });
 
-    expect(html).toContain("No metric values captured");
+    expect(html).toContain(enText("perf.noValues"));
     expect(html).toContain("—");
   });
 

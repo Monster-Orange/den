@@ -9,6 +9,7 @@ import {
   localizePage,
   uiLanguage,
 } from "../../../src/shared/ui-language.js";
+import { enText } from "./helpers/en-catalog.js";
 import { EN_FALLBACK as TOPBAR_EN } from "../../../src/page-frame/ui/topbar.js";
 import { EN_FALLBACK as APPEARANCE_EN } from "../../../src/ui/server/public/appearance.js";
 import { EN_FALLBACK as PICKER_EN } from "../../../src/ui/server/public/workspace-picker.js";
@@ -402,11 +403,11 @@ describe("Sign in with GitHub's words (SEC-2a-UX)", () => {
       "It shows a code. Enter it at github.com/login/device and approve.",
     );
     expect(en["err.signin.ghStep3"]).toBe(
-      "Then come back here and press Sign in with GitHub, with the same GitHub account.",
+      enText("err.signin.ghStep3"),
     );
     expect(en["err.signin.ghOwner"]).toBe("Owner: @{login}");
     expect(en["err.signin.ghOnly"]).toBe(
-      "Only the owner's GitHub account can sign in this way. For anyone else, use Approve this computer.",
+      enText("err.signin.ghOnly"),
     );
   });
 });

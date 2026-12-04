@@ -8,6 +8,7 @@ import {
   write,
   type SlowGitServer,
 } from "./helpers/slow-git-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { launchBrowser } from "../helpers/browser.js";
 
 let tmp = "";
@@ -93,7 +94,7 @@ describe("What's new dialog", () => {
 
   it("scrolled and expanded, then closed: focus returns to the pill", async () => {
     await page.click("#cl-more");
-    expect(await page.textContent("#cl-more")).toBe("Show latest only");
+    expect(await page.textContent("#cl-more")).toBe(enText("cl.latest"));
     const heads = await page.$$eval("#cl-body h4.cl-ver", (els) => els.length);
     expect(heads).toBeGreaterThan(1);
     await page.evaluate(() => {

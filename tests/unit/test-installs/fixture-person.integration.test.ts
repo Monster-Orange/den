@@ -6,6 +6,7 @@ import {
   expect,
   it,
 } from "@jest/globals";
+import { enText } from "../server/helpers/en-catalog.js";
 import { spawnSync, type ChildProcess } from "child_process";
 import * as yaml from "yaml";
 import * as fs from "fs";
@@ -428,7 +429,7 @@ describe("making the fixture person on the test install", () => {
     expect(keyText(test)).toBe(before);
     const c = cliFixturePerson(test);
     expect(c.status).toBe(1);
-    expect(c.stderr).toMatch(/Set up test person/);
+    expect(c.stderr).toMatch(enText("set.ui.testPersonSetUp"));
     expect(keyText(test)).toBe(before);
   });
 });
