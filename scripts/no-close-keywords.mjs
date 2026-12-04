@@ -12,7 +12,7 @@ export function closingRefs(text) {
   return [...String(text ?? "").matchAll(KEYWORD)].map((m) => m[0]);
 }
 
-const RULE = "use Refs #N; issues close only with a live-proof comment";
+const RULE = "use Refs #N in a commit message; the pull request's own Fixes #N line closes the issue on merge";
 
 function main() {
   const hits = [];
