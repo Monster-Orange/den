@@ -3457,6 +3457,11 @@
       "why": "tests that run scripts/pr-checks.mjs"
     },
     {
+      "when": ["scripts/pr-issue-ref.mjs"],
+      "run": ["tests/unit/scripts/pr-issue-ref.test.ts"],
+      "why": "tests that run scripts/pr-issue-ref.mjs"
+    },
+    {
       "when": ["scripts/preview-report.mjs"],
       "run": ["tests/unit/test-infra/preview-report-2192.test.ts"],
       "why": "tests that run scripts/preview-report.mjs"
