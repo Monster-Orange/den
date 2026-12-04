@@ -2556,8 +2556,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
       const vm = await gateVmRows();
       if (vm.lines.length) r.checks.push(vm.check);
       r.checks.push((await throwawayRows()).check);
-      const ra = await routeAgentsRows();
-      if (ra.check) r.checks.push(ra.check);
+      for (const c of await agentRowChecks()) r.checks.push(c);
       const gw = await githubWatchRow();
       if (gw.check) r.checks.push(gw.check);
     }
@@ -2721,7 +2720,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
       for (const l of tw.lines) console.log(l);
     }
   }
-  for (const l of (await githubWatchRow()).lines) console.log(l);
+  for (const l of await watchAndAgentLines()) console.log(l);
   {
     const { hubStatus } = await import("../hub-link/hub.js");
     const st = await hubStatus();
@@ -2899,6 +2898,28 @@ export async function cmdDoctor(args: string[]): Promise<number> {
     found
     ? 1
     : 0;
+}
+
+async function agentRowChecks(): Promise<OnboardCheck[]> {
+  const rows = [await routeAgentsRows(), await serverAgentRows()];
+  return rows.flatMap((x) => (x.check ? [x.check] : []));
+}
+
+async function watchAndAgentLines(): Promise<string[]> {
+  return [
+    ...(await githubWatchRow()).lines,
+    ...(await serverAgentRows()).lines,
+  ];
+}
+
+async function serverAgentRows() {
+  try {
+    const { serverAgentRow } = await import("./doctor-server-agent.js");
+    const { freshDen } = await import("../ui/cli/server-agent-ops.js");
+    return serverAgentRow(getStateDir(), await freshDen(), product().title);
+  } catch {
+    return { lines: [] as string[], check: null };
+  }
 }
 
 async function routeAgentsRows() {
