@@ -1,6 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
 import { spawnSync } from "child_process";
+import * as fs from "fs";
 import * as path from "path";
+import * as yaml from "yaml";
 
 const SCRIPT = path.join(process.cwd(), "scripts", "review-ok.mjs");
 const HEAD = "a".repeat(40);
@@ -144,5 +146,29 @@ describe("review-ok: a version-only diff", () => {
   it("stays pending with no files or a file that has no patch", () => {
     expect(versionOnly([])).toBe(false);
     expect(versionOnly([{ filename: "package.json" }])).toBe(false);
+  });
+});
+
+type Job = { if?: string; steps?: { uses?: string; with?: { ref?: string } }[] };
+
+function jobs(): Record<string, Job> {
+  const file = path.join(process.cwd(), ".github", "workflows", "review-ok.yml");
+  return (yaml.parse(fs.readFileSync(file, "utf-8")) as { jobs: Record<string, Job> }).jobs;
+}
+
+describe("review-ok workflow", () => {
+  it("lets only an owner, member or collaborator comment set the status", () => {
+    const cond = jobs().ok?.if ?? "";
+    expect(cond).toContain("author_association");
+    const list = /fromJSON\('(\[[^']*\])'\)/.exec(cond);
+    expect(JSON.parse(list?.[1] ?? "[]")).toEqual(["OWNER", "MEMBER", "COLLABORATOR"]);
+    expect(cond).toContain("github.event.issue.pull_request");
+  });
+
+  it("never checks out the pull request's own code", () => {
+    for (const job of Object.values(jobs()))
+      for (const step of job.steps ?? [])
+        if (step.uses?.startsWith("actions/checkout"))
+          expect(step.with?.ref).toBe("${{ github.event.repository.default_branch }}");
   });
 });
