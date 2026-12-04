@@ -13,11 +13,17 @@ export function drawServerAgent(host) {
   host.innerHTML = `<a class="den-btn sm" href="${PAGE}">${L("set.ui.saOpen", "Open")}</a>`;
 }
 
+const configInvalid = () =>
+  typeof document !== "undefined" &&
+  document.querySelector("#den-shell")?.dataset.configInvalid === "1";
+
 drawServerAgent.shell = async (ctx, row) => {
-  const state = await ctx.shell
-    .api("GET", "/api/server-agent")
-    .then((b) => (b && typeof b.state === "string" ? b.state : "unknown"))
-    .catch(() => "unknown");
+  const state = configInvalid()
+    ? "unknown"
+    : await ctx.shell
+        .api("GET", "/api/server-agent")
+        .then((b) => (b && typeof b.state === "string" ? b.state : "unknown"))
+        .catch(() => "unknown");
   const none = state === "none";
   const [key, en] = state === "unknown" ? [null, ""] : (STATUS[state] ?? OTHER);
   return {

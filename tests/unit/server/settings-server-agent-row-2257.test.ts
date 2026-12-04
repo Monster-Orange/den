@@ -41,6 +41,28 @@ describe("issue 2257: Settings › server agent row", () => {
     expect(on?.buttons?.[0]?.primary).toBeFalsy();
   });
 
+  it("an invalid config: no call (it would answer 422), the link stays", async () => {
+    let asked = 0;
+    const g = globalThis as { document?: unknown };
+    g.document = {
+      querySelector: () => ({ dataset: { configInvalid: "1" } }),
+    };
+    try {
+      const r = await sa.shell(
+        ctx(async () => {
+          asked++;
+          return { state: "none" };
+        }),
+        row,
+      );
+      expect(asked).toBe(0);
+      expect(r?.buttons?.map((b) => b.href)).toEqual(["/server-agent"]);
+      expect(stateOf(r)).toBe("unknown");
+    } finally {
+      delete g.document;
+    }
+  });
+
   it("an unreadable state still links to the page", async () => {
     const r = await sa.shell(ctx(async () => { throw new Error("x"); }), row);
     expect(r?.buttons?.map((b) => b.href)).toEqual(["/server-agent"]);

@@ -1196,6 +1196,10 @@
       "server_agent_self_update"
     ]
   },
+  "server.server_agent": {
+    "scope": "user",
+    "keys": []
+  },
   "server.server_log_max": {
     "scope": "user",
     "keys": [
