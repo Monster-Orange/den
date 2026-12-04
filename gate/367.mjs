@@ -20,8 +20,12 @@ export async function setup(ctx) {
   const d = ctx.cli(["doctor", "--json"]);
   const checks = doctorChecks(d);
   const c = checks.find((x) => x?.id === "push_contact");
-  return { push: c ? String(c.detail ?? "") : null };
+  return {
+    push: c ? { status: c.status ?? null, settings: c.settings ?? null } : null,
+  };
 }
+
+const ADDRESS_LINK = "/settings?q=web.url";
 
 const ROW = (id) => `dialog[open] [data-entry="${id}"]`;
 
@@ -33,9 +37,7 @@ export async function run(ctx, s) {
   const rows = await ctx.page.evaluate(
     (ids) =>
       ids.map((id) => {
-        const row = document.querySelector(
-          `dialog[open] [data-entry="${id}"]`,
-        );
+        const row = document.querySelector(`dialog[open] [data-entry="${id}"]`);
         const input = row?.querySelector('input[type="number"]');
         return {
           id,
@@ -57,14 +59,10 @@ export async function run(ctx, s) {
 
 export function expect(cells) {
   const r0 = cells[0].result;
-  const push = r0.push ?? "";
-  const https = /push services are given https:\/\/\S+ as the contact/.test(
-    push,
-  );
-  const fallback =
-    /push alerts may not reach phones: with no https address, push services are given mailto:\S+ as the contact/.test(
-      push,
-    );
+  const push = r0.push;
+  const said = JSON.stringify(push);
+  const warn = push?.status === "warn";
+  const named = push?.settings === ADDRESS_LINK;
   return [
     {
       clause: clauses[0],
@@ -88,24 +86,34 @@ export function expect(cells) {
         ({ cell }) => `push-rows-${cell.browser}-${cell.width}.png`,
       ),
     },
-    {
-      clause: clauses[1],
-      ok: https || fallback,
-      detail: push || "doctor has no push line",
-    },
-    fallback
+    push?.status === "ok"
+      ? {
+          clause: clauses[1],
+          ok: null,
+          skip: "needs-push-contact-code",
+          detail: `needs doctor's push contact code (issue 2209); unit tests cover it (doctor's push_contact: ${said})`,
+        }
+      : {
+          clause: clauses[1],
+          ok:
+            warn &&
+            typeof push.settings === "string" &&
+            push.settings.length > 0,
+          detail: push
+            ? `doctor's push_contact: ${said}`
+            : "doctor has no push_contact check",
+        },
+    warn
       ? {
           clause: clauses[2],
-          ok: /Set one in Settings › Den's address .*web url https:\/\//.test(
-            push,
-          ),
-          detail: push,
+          ok: named,
+          detail: `doctor's push_contact: ${said}`,
         }
       : {
           clause: clauses[2],
           ok: null,
-          skip: "needs-no-https-address",
-          detail: `this install has an https address: ${push || "no push line"}`,
+          skip: "needs-phone-subscription",
+          detail: `needs a phone subscription; unit tests cover it (doctor's push_contact: ${said})`,
         },
     {
       clause: clauses[3],
