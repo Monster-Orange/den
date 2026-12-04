@@ -69,11 +69,7 @@
       "run": ["bash", "scripts/dist-smoke.sh"]
     },
     {
-      "ci": [
-        "Pick the tests this change affects",
-        "mapfile -t files < affected.txt && npm test -- --passWithNoTests --json --outputFile=\"$RUNNER_TEMP/results-skip.json\" \"${files[@]}\"",
-        "mapfile -t files < affected.txt && npm test -- --passWithNoTests --json --outputFile=\"$RUNNER_TEMP/results-only.json\" \"${files[@]}\""
-      ],
+      "ci": [],
       "name": "affected tests",
       "quick": false,
       "builtin": "tests",
@@ -113,30 +109,6 @@
     {
       "ci": "actions/upload-artifact",
       "reason": "release record and screenshots: uploads to the GitHub run"
-    },
-    {
-      "ci": "bash scripts/ci-pw-install.sh version >> \"$GITHUB_OUTPUT\"",
-      "reason": "Playwright install: the cache key for a fresh runner"
-    },
-    {
-      "ci": "actions/cache",
-      "reason": "Playwright install: the runner's browser cache"
-    },
-    {
-      "ci": "Playwright's browsers and system packages (scripts/ci-pw-install.sh)",
-      "reason": "Playwright install: browser tests run locally on the gate's browser slot"
-    },
-    {
-      "ci": "Issue 455 screenshots",
-      "reason": "screenshots: uploads to the GitHub run"
-    },
-    {
-      "ci": "Quarantined tests (never blocks)",
-      "reason": "never blocks: CI runs it with continue-on-error, so it can't fail a pull request"
-    },
-    {
-      "ci": "Test results",
-      "reason": "jest's results: uploads to the GitHub run"
     }
   ]
 }
