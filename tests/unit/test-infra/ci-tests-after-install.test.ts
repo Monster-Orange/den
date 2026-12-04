@@ -44,6 +44,8 @@ describe("a failed Playwright install stops the tests after it, so the summary s
           s.run,
           s.if ? expect.stringContaining(guard) : "",
         ]);
+      for (const s of steps.slice(at + 1).filter((t) => runsTests(t) && t.if))
+        expect([s.run, s.if!.includes("||")]).toEqual([s.run, false]);
     },
   );
 });
