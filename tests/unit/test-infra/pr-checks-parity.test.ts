@@ -117,9 +117,27 @@ interface Workflow {
 }
 
 const visualGaps = (ci: Workflow, run: string[]): string[] => {
-  void ci;
-  void run;
-  return [];
+  const gaps: string[] = [];
+  const VISUAL = "node scripts/visual-tests.mjs";
+  const list = run.join(" ");
+  const job = ci.jobs["den-ui-nav"]?.steps ?? [];
+  const step = job.find((s) => /visual-tests\.mjs/.test(s.run ?? ""));
+  const text = step?.run ?? "";
+  const made = /mapfile -t files < <\(([^)]*)\)/.exec(text);
+  if (list !== VISUAL || made?.[1] !== VISUAL) gaps.push("list-command");
+  const jest = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => /^npx jest\b/.test(l));
+  if (jest.length !== 1 || !/ "\$\{files\[@\]\}"$/.test(jest.join("")))
+    gaps.push("extra-files");
+  const gate = (ci.jobs.fast?.steps ?? []).some((s) =>
+    (s.run ?? "").includes(`${VISUAL} --in affected.txt`),
+  );
+  if (!gate) gaps.push("nav-gate");
+  if (!(ci.jobs["ci-ok"]?.needs ?? []).includes("den-ui-nav"))
+    gaps.push("not-required");
+  return gaps;
 };
 
 describe("issue 2191: every step of CI's pr job and pr-shards has a local equivalent", () => {
