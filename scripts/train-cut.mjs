@@ -322,6 +322,15 @@ export function lastRunLine(file) {
   }
 }
 
+const launchPath = () =>
+  [
+    path.dirname(process.execPath),
+    "/opt/homebrew/bin",
+    "/usr/local/bin",
+    "/usr/bin",
+    "/bin",
+  ].join(":");
+
 export function plist({ node, script, repo, log }) {
   const arg = (s) => `<string>${s}</string>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -329,6 +338,7 @@ export function plist({ node, script, repo, log }) {
 <plist version="1.0"><dict>
 <key>Label</key>${arg(LABEL)}
 <key>ProgramArguments</key><array>${arg(node)}${arg(script)}</array>
+<key>EnvironmentVariables</key><dict><key>PATH</key>${arg(launchPath())}</dict>
 <key>WorkingDirectory</key>${arg(repo)}
 <key>StartCalendarInterval</key><dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
 <key>StandardOutPath</key>${arg(log)}

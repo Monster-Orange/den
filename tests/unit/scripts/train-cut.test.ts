@@ -368,5 +368,6 @@ describe("train-cut: the launchd job", () => {
     expect(p).toContain("<key>Hour</key><integer>10</integer>");
     expect(p).toContain("<key>Minute</key><integer>0</integer>");
     expect(p).not.toContain("StartInterval");
+    expect(p).toMatch(/<key>PATH<\/key><string>[^<]*\/bin[^<]*<\/string>/);
   });
 });
