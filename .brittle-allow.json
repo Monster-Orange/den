@@ -3,7 +3,7 @@
     {
       "file": "gate/701.mjs",
       "selector": "a comment from the agent's own person clears its question in the bell",
-      "why": "legal"
+      "why": "security"
     }
   ]
 }
