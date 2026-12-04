@@ -161,7 +161,7 @@ function blobAt(sha) {
   }
 }
 
-function testedOf(repo, runId) {
+export function testedOf(repo, runId) {
   const art = (
     gh(`repos/${repo}/actions/runs/${runId}/artifacts?name=tested`).artifacts ??
     []

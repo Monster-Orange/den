@@ -2816,6 +2816,7 @@
         "tests/unit/edge/included.test.ts",
         "tests/unit/scripts/release-dry-run.test.ts",
         "tests/unit/scripts/release-tree.test.ts",
+        "tests/unit/scripts/train-cut.test.ts",
         "tests/unit/server/keep-running-routes.test.ts",
         "tests/unit/shared/managed-repos-org.test.ts",
         "tests/unit/test-infra/release-promote.test.ts"
@@ -3558,6 +3559,11 @@
       "when": ["scripts/test-health.mjs"],
       "run": ["tests/unit/test-infra/test-health-846.test.ts"],
       "why": "tests that run scripts/test-health.mjs"
+    },
+    {
+      "when": ["scripts/train-cut.mjs"],
+      "run": ["tests/unit/scripts/train-cut.test.ts"],
+      "why": "tests that run scripts/train-cut.mjs"
     },
     {
       "when": ["scripts/typecheck-tests.mjs"],
