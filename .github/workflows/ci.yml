@@ -459,6 +459,7 @@ jobs:
       # and the event. It counts only when the whole run is green.
       # Issue 998: on the Node the pr matrix runs (Node 24 only).
       - name: What this run tests
+        id: record
         if: matrix.node == '24.13.0'
         run: |
           # "all" whenever the run tests the whole suite: the selection was ALL

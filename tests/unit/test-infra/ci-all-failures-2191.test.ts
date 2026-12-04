@@ -98,7 +98,7 @@ const jestRun = (failed: string[], passed: string[] = []) => ({
 
 describe("issue 2191: no check in the pr job hides the tests", () => {
   const pr = steps("pr");
-  const select = pr.findIndex((s) => s.name === "What this run tests");
+  const select = pr.findIndex((s) => s.id === "record");
   const install = pr.findIndex((s) => s.run === "npm ci");
 
   it("every check between the install and the test pick reports and goes on", () => {
