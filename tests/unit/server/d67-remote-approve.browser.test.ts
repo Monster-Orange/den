@@ -1,4 +1,11 @@
-import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -85,12 +92,15 @@ const skip = () => !browser;
 const local = () => `http://localhost:${port}`;
 const edge = () => `http://${EDGE}:${port}`;
 
+let left: { pages: Page[]; held: string[] } = { pages: [], held: [] };
+
 async function open(): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width: 1280, height: 900 },
   });
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(String(e)));
+  left.pages.push(p);
   return p;
 }
 
@@ -104,8 +114,32 @@ async function ask(action: string, args: unknown): Promise<string> {
     body: JSON.stringify({ action, args }),
   });
   expect(r.status).toBe(202);
-  return ((await r.json()) as { id: string }).id;
+  const id = ((await r.json()) as { id: string }).id;
+  left.held.push(id);
+  return id;
 }
+
+afterEach(async () => {
+  const { pages, held } = left;
+  left = { pages: [], held: [] };
+  await Promise.all(
+    pages.map((p) =>
+      p
+        .context()
+        .close()
+        .catch(() => {}),
+    ),
+  );
+  await Promise.all(
+    held.map((id) =>
+      fetch(`${local()}/api/approvals/${id}/withdraw`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...denAuth(stateDir) },
+        body: "{}",
+      }).catch(() => undefined),
+    ),
+  );
+});
 
 const workspaces = async () =>
   Object.keys(
@@ -178,6 +212,31 @@ describe("D67: approve from another computer, in browsers only", () => {
     }
     await b.evaluate(() => localStorage.removeItem("den.approveKey"));
     await b.reload();
+    await b
+      .waitForFunction(
+        () => {
+          const d = document.querySelector<HTMLElement>(
+            "dialog#dn-settings[open]",
+          );
+          return (
+            !!d &&
+            new URLSearchParams(location.search).get("settings") ===
+              d.dataset.dnCurrent
+          );
+        },
+        undefined,
+        { timeout: 15_000 },
+      )
+      .catch(async (err: Error) => {
+        const at = await b.evaluate(() => ({
+          url: location.href,
+          pane:
+            document.querySelector<HTMLElement>("dialog#dn-settings")?.dataset
+              .dnCurrent ?? null,
+          open: !!document.querySelector("dialog#dn-settings[open]"),
+        }));
+        throw new Error(`${err.message} ${JSON.stringify(at)}`);
+      });
     const id = await ask("workspace_create", { name: "far" });
     await a.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });
     await a.click("#den-ap-later");
@@ -201,9 +260,14 @@ describe("D67: approve from another computer, in browsers only", () => {
     });
     await allowFrom(a, second);
 
-    await b
-      .waitForURL(at, { timeout: 15_000 })
-      .catch(() => expect(b.url()).toBe(at));
+    await b.waitForURL(at, { timeout: 15_000 }).catch(async () => {
+      const pane = await b.evaluate(
+        () =>
+          document.querySelector<HTMLElement>("dialog#dn-settings")?.dataset
+            .dnCurrent ?? null,
+      );
+      expect({ url: b.url(), pane }).toEqual({ url: at, pane });
+    });
     await b.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });
     release();
     await b.waitForSelector("dialog#dn-settings[open]", { timeout: 15_000 });
