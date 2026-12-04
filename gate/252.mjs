@@ -315,11 +315,14 @@ export function expect(cells) {
   const said = permissionHelp(r.help);
   const help = String(r.help || "")
     .split("\n")
-    .some((l) => /^\s*\S+ agents permission(\s|$)/.test(l));
+    .some((l) => {
+      const [, cmd, sub] = l.trim().split(/\s+/);
+      return cmd === "agents" && sub === "permission";
+    });
   const cli = {
     clause: clauses[2],
     ok: help,
-    detail: `agents --help ${help ? "lists" : "does not list"} agents permission: ${JSON.stringify(said.slice(0, 300))}`,
+    detail: `agents_help permission_listed=${help} part=${JSON.stringify(said.slice(0, 300))}`,
   };
   if (r.missing === "session")
     return [
