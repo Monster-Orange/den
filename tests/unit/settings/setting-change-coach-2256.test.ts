@@ -4,7 +4,9 @@ import * as os from "os";
 import * as path from "path";
 import * as yaml from "yaml";
 import {
+  checkSettingChange,
   runSettingChange,
+  settingKind,
   type SettingChangeDeps,
 } from "../../../src/ui/cli/setting-change.js";
 import type { DenConfig } from "../../../src/shared/den-config.js";
@@ -65,5 +67,28 @@ describe("issue 2256: setting_change takes agents.coach.enabled, the Settings ro
     for (const k of ["agents.coach.model", "agents.coach.counts"])
       expect([k, change(k, true).ok]).toEqual([k, false]);
     expect(read()).toEqual(yaml.parse(USER));
+  });
+
+  it("an agent turning the Coach on applies at once; turning it off waits for the person's Allow", () => {
+    const ask = (value: unknown) => {
+      fs.writeFileSync(
+        deps().userFile,
+        `${USER}  coach:\n    enabled: ${value === true ? "false" : "true"}\n`,
+      );
+      const c = checkSettingChange(
+        deps(),
+        { key: "agents.coach.enabled", value, reason: "issue 2256" },
+        { agent: "den-builder" },
+      );
+      if (!c.ok) throw new Error(c.error);
+      return c.personOnly === true;
+    };
+    expect([ask(true), ask(false), ask(null)]).toEqual([false, true, true]);
+    for (const mode of ["personal", "strict"] as const)
+      expect([
+        mode,
+        settingKind("agents.coach.enabled", mode, true).widens,
+        settingKind("agents.coach.enabled", mode, false).widens,
+      ]).toEqual([mode, false, true]);
   });
 });
