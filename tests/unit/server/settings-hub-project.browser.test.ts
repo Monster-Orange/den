@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
 import { shortDots } from "./helpers/short-dots.js";
+import { openPaneOf, openSettingRow } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -82,12 +83,9 @@ async function page(
         body: JSON.stringify(answer(r.request().method(), body)),
       });
     });
-  await signInPage(p, s!.stateDir, s!.base, "/settings?ws=north#workspace");
-  if (language) {
-    await setLanguage(p, language);
-    await p.reload();
-  }
-  await p.waitForSelector('[data-setting="workspace.hub"] [data-hubp]');
+  await signInPage(p, s!.stateDir, s!.base, "/");
+  if (language) await setLanguage(p, language);
+  await openSettingRow(p, s!.base, "workspace.hub", { project: "north" });
   await shortDots(p);
   return { p, puts };
 }
@@ -105,8 +103,91 @@ const setLanguage = (p: Page, language: string | null) =>
     language,
   );
 
-const rowText = (p: Page) =>
-  p.$eval('[data-setting="workspace.hub"]', (el) => el.textContent ?? "");
+const HUB_ROW =
+  '[data-entry="workspace.hub"], [data-entry^="workspace.hub|"], [data-entry^="workspace.hub."]';
+const PICK = '[data-entry="workspace.hub|pick"]';
+const CREATE = '[data-entry="workspace.hub.create"]';
+const UNLINK = '[data-dn-action="workspace.hub|unlink"]';
+const CONFIRM = 'dialog[data-dk-kind="confirm"][open]';
+const hubRow = (p: Page) => openPaneOf(p).locator(HUB_ROW);
+const rowText = async (p: Page) =>
+  (await hubRow(p).allTextContents()).join(" ");
+const STATE = ([sel, want]: readonly [string, string]) => {
+  const pane = document.querySelector(
+    "dialog[open] section[data-pane]:not([hidden])",
+  );
+  const rows = [...(pane?.querySelectorAll(sel) ?? [])];
+  const has = (q: string) =>
+    rows.some((r) => r.querySelector(q) || r.matches(q));
+  const create = has('[data-entry="workspace.hub.create"]');
+  const unlink = has('[data-dn-action="workspace.hub|unlink"]');
+  const now = has('a[href="/settings#agents.hub"]')
+    ? "offline"
+    : has('a[href="/settings#agents.hub_link_all"]')
+      ? "pick"
+      : has("[data-dn-every]")
+        ? "creating"
+        : create && unlink
+          ? "elsewhere"
+          : unlink
+            ? "linked"
+            : create
+              ? "unlinked"
+              : "";
+  return want === "?" ? now : now === want;
+};
+const hubState = (p: Page) =>
+  p.evaluate(STATE, [HUB_ROW, "?"] as const) as Promise<string>;
+const waitState = async (p: Page, want: string, timeout = 20_000) => {
+  await p.waitForFunction(STATE, [HUB_ROW, want] as const, { timeout });
+};
+const pickNow = (p: Page) =>
+  openPaneOf(p)
+    .locator(`${PICK} button[data-v][aria-current="true"]`)
+    .getAttribute("data-label");
+const offered = (p: Page) =>
+  openPaneOf(p)
+    .locator(`${PICK} button[data-v]`)
+    .evaluateAll((os) =>
+      os.map((o) => {
+        const b = o as HTMLElement;
+        const label = b.dataset.label ?? "";
+        return {
+          v: b.dataset.v,
+          now: b.getAttribute("aria-current") === "true",
+          label,
+          hint: (b.textContent ?? "").slice(label.length),
+        };
+      }),
+    );
+const options = async (p: Page) => [
+  ...(await openPaneOf(p)
+    .locator(`${CREATE} > p:not([role])`)
+    .allTextContents()),
+  ...(await offered(p)).map((o) => o.label),
+];
+const tr = (p: Page, key: string, vars: Record<string, string> = {}) =>
+  p.evaluate(
+    ([k, v]) =>
+      Object.entries(v).reduce(
+        (a, [n, x]) => a.split(`{${n}}`).join(x),
+        String(
+          (
+            window as unknown as { denShell: { t: (k: string) => string } }
+          ).denShell.t(k),
+        ),
+      ),
+    [key, vars] as const,
+  );
+const createLabel = (p: Page) =>
+  openPaneOf(p).locator(`${CREATE} > p:not([role])`).textContent();
+const submitBtn = (p: Page) =>
+  openPaneOf(p).locator(`${CREATE} button[type="submit"]`);
+const nameField = (p: Page) => openPaneOf(p).locator(`${CREATE} [name="name"]`);
+async function pickHub(p: Page, id: string) {
+  await openPaneOf(p).locator(`${PICK} button[aria-controls]`).click();
+  await openPaneOf(p).locator(`${PICK} button[data-v="${id}"]`).click();
+}
 const fits = (p: Page) =>
   p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
@@ -138,16 +219,17 @@ describe("issue 651: pop-ups use Den's font; Switch and Unlink in one row", () =
   it("the Unlink pop-up: nothing in it is serif", async () => {
     if (skip()) return;
     const { p } = await page(LINKED, undefined, 1280);
-    await p.click("[data-hubp-more] summary");
-    await p.click('[data-hubp-action="unlink"]');
-    await p.waitForSelector("#hubp-dlg[open]");
-    expect(await serifIn(p, "#hubp-dlg")).toEqual([]);
+    await openPaneOf(p).locator(UNLINK).click();
+    await p.waitForSelector(CONFIRM);
+    expect(await serifIn(p, CONFIRM)).toEqual([]);
     await p.context().close();
   }, 60_000);
 
   it("Report from the top bar: nothing in it is serif", async () => {
     if (skip()) return;
     const { p } = await page(LINKED, undefined, 1280);
+    await p.keyboard.press("Escape");
+    await openPaneOf(p).waitFor({ state: "detached" });
     await p.click(".den-rb-top");
     await p.waitForSelector("dialog.fb-dlg[open]");
     expect(await serifIn(p, "dialog.fb-dlg[open]")).toEqual([]);
@@ -173,11 +255,11 @@ describe("issue 651: pop-ups use Den's font; Switch and Unlink in one row", () =
   it("at 1280 px, Switch and Unlink share one row beside the list", async () => {
     if (skip()) return;
     const { p } = await page(LINKED, undefined, 1280);
-    await p.click("[data-hubp-more] summary");
-    const box = async (sel: string) => (await (await p.$(sel))!.boundingBox())!;
-    const list = await box("#hubp-sel");
-    const sw = await box('[data-hubp-action="link"]');
-    const un = await box('[data-hubp-action="unlink"]');
+    const box = async (sel: string) =>
+      (await openPaneOf(p).locator(sel).boundingBox())!;
+    const list = await box(`${PICK} [data-empty] > span`);
+    const sw = await box(`${PICK} [data-empty] > button[aria-controls]`);
+    const un = await box(`${PICK} [data-empty] > button:not([aria-controls])`);
     const mid = (b: { y: number; height: number }) => b.y + b.height / 2;
     expect(Math.abs(mid(sw) - mid(un))).toBeLessThanOrEqual(4);
     expect(un.x).toBeGreaterThan(sw.x + sw.width);
@@ -192,14 +274,12 @@ describe("Settings › Project setup › Hub project (H5)", () => {
   it("not connected (the real server): says so and where to connect", async () => {
     if (skip()) return;
     const { p } = await page();
-    expect(await p.getAttribute("[data-hubp]", "data-hubp-state")).toBe(
-      "offline",
-    );
+    expect(await hubState(p)).toBe("offline");
     expect(await rowText(p)).toContain(
       "isn't connected to Hub, so there is nothing to link yet",
     );
     expect(
-      await p.textContent('[data-hubp] a[href="/settings#agents.hub"]'),
+      await hubRow(p).locator('a[href="/settings#agents.hub"]').textContent(),
     ).toBe("Connect to Hub");
     expect(await fits(p)).toBeLessThanOrEqual(0);
     await p.context().close();
@@ -222,30 +302,30 @@ describe("Settings › Project setup › Hub project (H5)", () => {
         projects: [BLOG, BACK],
       };
     });
-    expect(await p.getAttribute("[data-hubp]", "data-hubp-state")).toBe(
-      "unlinked",
-    );
+    expect(await hubState(p)).toBe("unlinked");
     const text = await rowText(p);
     expect(text).toContain("Not linked.");
     expect(text).toContain("Unfiled");
     expect(text).toContain("Linking affects only the project north.");
-    expect(await p.inputValue("#hubp-sel")).toBe(BACK.id);
+    const [first] = await offered(p);
+    expect(first).toEqual({
+      v: BACK.id,
+      now: false,
+      label: BACK.name,
+      hint: "has these repos",
+    });
     expect(puts).toEqual([]);
-    expect(
-      await p.$$eval("#hubp-sel option", (os) => os.map((o) => o.textContent)),
-    ).toEqual([
-      "Create a Hub project named north",
-      "Back office (back-office): has these repos",
-      "Blog (blog)",
+    expect(await createLabel(p)).toBe("Create a Hub project named north");
+    expect((await offered(p)).map((o) => [o.label, o.hint])).toEqual([
+      [BACK.name, "has these repos"],
+      [BLOG.name, BLOG.slug],
     ]);
     expect(await fits(p)).toBeLessThanOrEqual(0);
 
-    await p.click('[data-hubp-action="link"]');
-    await p.waitForSelector('[data-hubp-state="linked"]');
+    await pickHub(p, BACK.id);
+    await waitState(p, "linked");
     expect(puts).toEqual([{ hub: BACK.id }]);
-    expect(await p.textContent("[data-hubp-name]")).toBe(
-      "Back office (back-office)",
-    );
+    expect(await pickNow(p)).toBe(BACK.name);
     await p.context().close();
   }, 60_000);
 
@@ -272,25 +352,26 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     expect(text).toContain(
       "Docs, mocks and comments that north's agents make go to Back office in Hub.",
     );
-    expect(await p.isVisible('[data-hubp-action="unlink"]')).toBe(false);
-    await p.click("[data-hubp-more] summary");
-    expect(await p.textContent('[data-hubp-action="link"]')).toBe("Switch");
-    expect(
-      await p.$$eval("#hubp-sel option", (os) => os.map((o) => o.value)),
-    ).toEqual([BLOG.id]);
+    expect(await openPaneOf(p).locator(UNLINK).isVisible()).toBe(true);
+    expect(await openPaneOf(p).locator(PICK).textContent()).toContain(
+      await tr(p, "hubp.switchL"),
+    );
+    expect((await offered(p)).filter((o) => !o.now).map((o) => o.v)).toEqual([
+      BLOG.id,
+    ]);
     expect(await fits(p)).toBeLessThanOrEqual(0);
-    await p.click('[data-hubp-action="unlink"]');
-    await p.waitForSelector("#hubp-dlg[open]");
-    expect(await p.textContent("#hubp-dlg h2")).toBe(
+    await openPaneOf(p).locator(UNLINK).click();
+    await p.waitForSelector(CONFIRM);
+    expect(await p.textContent(`${CONFIRM} h2`)).toBe(
       "Unlink north from the Hub project Back office?",
     );
-    expect(await p.$("#hubp-dlg [data-den-report]")).not.toBeNull();
-    await p.click('[data-hubp-dlg="cancel"]');
-    await p.waitForSelector("#hubp-dlg", { state: "detached" });
+    expect(await p.$(`${CONFIRM} [data-den-report]`)).not.toBeNull();
+    await p.click(`${CONFIRM} [data-dk="cancel"]`);
+    await p.waitForSelector(CONFIRM, { state: "detached" });
     expect(puts).toEqual([]);
-    await p.click('[data-hubp-action="unlink"]');
-    await p.click('[data-hubp-dlg="yes"]');
-    await p.waitForSelector('[data-hubp-state="unlinked"]');
+    await openPaneOf(p).locator(UNLINK).click();
+    await p.click(`${CONFIRM} [data-dk="ok"]`);
+    await waitState(p, "unlinked");
     expect(puts).toEqual([{ hub: null }]);
     await p.context().close();
   }, 60_000);
@@ -329,13 +410,15 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     try {
       const text = await rowText(p);
       expect(text).toContain("Sin vincular.");
-      expect(await p.inputValue("#hubp-sel")).toBe("__create");
-      expect(await p.textContent('#hubp-sel option[value="__create"]')).toBe(
+      expect(await openPaneOf(p).locator(CREATE).count()).toBe(1);
+      expect(await createLabel(p)).toBe(
         "Crear un proyecto de Hub llamado North",
       );
-      expect(await p.textContent('[data-hubp-action="link"]')).toBe("Crear");
-      await p.selectOption("#hubp-sel", BLOG.id);
-      expect(await p.textContent('[data-hubp-action="link"]')).toBe("Vincular");
+      expect(await submitBtn(p).textContent()).toBe("Crear");
+      expect(await openPaneOf(p).locator(PICK).textContent()).toContain(
+        await tr(p, "hubp.linkProject", { project: "north" }),
+      );
+      expect((await offered(p)).map((o) => o.v)).toEqual([BLOG.id]);
     } finally {
       await setLanguage(p, null);
       await p.context().close();
@@ -389,59 +472,59 @@ describe("Settings › Project setup › Hub project (H5)", () => {
       ),
     );
     expect(await rowText(p)).not.toContain("no Hub projects yet");
-    expect(
-      await p.$$eval("#hubp-sel option", (os) => os.map((o) => o.textContent)),
-    ).toEqual(["Create a Hub project named North"]);
-    expect(await p.inputValue("#hubp-new")).toBe("North");
-    expect(await p.textContent('[data-hubp-action="link"]')).toBe("Create");
-    await p.fill("#hubp-new", "North Star");
-    expect(await p.textContent('#hubp-sel option[value="__create"]')).toBe(
-      "Create a Hub project named North Star",
-    );
+    expect(await options(p)).toEqual(["Create a Hub project named North"]);
+    expect(await nameField(p).inputValue()).toBe("North");
+    expect(await submitBtn(p).textContent()).toBe("Create");
+    await nameField(p).fill("North Star");
+    expect(await createLabel(p)).toBe("Create a Hub project named North Star");
     expect(await fits(p)).toBeLessThanOrEqual(0);
-    await p.fill("#hubp-new", "  ");
-    await p.click('[data-hubp-action="link"]');
-    expect(await p.textContent("[data-hubp] .rt-err")).toBe(
-      "Type a name for the Hub project.",
-    );
-    await p.fill("#hubp-new", "North Star");
-    await p.click('[data-hubp-action="link"]');
-    await p.waitForSelector('[data-hubp-action="link"][aria-busy="true"]', {
-      timeout: 5000,
-    });
-    expect(await p.locator("dialog.bz-dlg[open]").count()).toBe(0);
-    await p.waitForSelector('[data-hubp-state="creating"]', {
-      timeout: 15_000,
-    });
+    await nameField(p).fill("  ");
+    await submitBtn(p).click();
+    await openPaneOf(p)
+      .locator(
+        `${CREATE} [role="status"]:not(:empty), ${CREATE} [role="alert"]:not(:empty)`,
+      )
+      .waitFor({ timeout: 5000 });
+    expect(
+      await openPaneOf(p)
+        .locator(
+          `${CREATE} [role="status"]:not(:empty), ${CREATE} [role="alert"]:not(:empty)`,
+        )
+        .textContent(),
+    ).toContain(await tr(p, "hubp.nameEmpty"));
+    await nameField(p).fill("North Star");
+    await submitBtn(p).click();
+    await openPaneOf(p)
+      .locator(`${CREATE} button[type="submit"][aria-busy="true"]`)
+      .waitFor({ timeout: 5000 });
+    expect(await p.locator("dialog[open]").count()).toBe(1);
+    await waitState(p, "creating", 15_000);
     expect(puts).toEqual([{ create: { name: "North Star" } }]);
     const text = await rowText(p);
     expect(text).toContain(
       "Den asked Hub to create the Hub project North Star for north.",
     );
     expect(text).toContain("You're an owner in Hub.");
-    expect(await p.getAttribute("[data-hubp-allow]", "href")).toBe(HELD);
-    expect(await p.getAttribute("[data-hubp-allow]", "target")).toBe("_blank");
-    expect(await p.textContent("[data-hubp-allow]")).toBe("Allow in Hub");
+    const allow = hubRow(p).locator(`a[href="${HELD}"]`);
+    expect(await allow.getAttribute("href")).toBe(HELD);
+    expect(await allow.getAttribute("target")).toBe("_blank");
+    expect(await allow.textContent()).toBe("Allow in Hub");
     expect(await fits(p)).toBeLessThanOrEqual(0);
     allowed = true;
-    await p.waitForSelector('[data-hubp-state="linked"]', { timeout: 20_000 });
-    expect(await p.textContent("[data-hubp-name]")).toBe(
-      "North Star (north-star)",
-    );
+    await waitState(p, "linked", 20_000);
+    expect(await pickNow(p)).toBe(NORTH.name);
     await p.context().close();
   }, 90_000);
 
   it("issue 271: not an owner: says who must allow it, no Allow button", async () => {
     if (skip()) return;
     const { p } = await page(creating(false, () => ({ create: ASK })));
-    await p.click('[data-hubp-action="link"]');
-    await p.waitForSelector('[data-hubp-state="creating"]', {
-      timeout: 15_000,
-    });
+    await submitBtn(p).click();
+    await waitState(p, "creating", 15_000);
     expect(await rowText(p)).toContain(
       "An owner of Acme Co in Hub must allow it. Den links north on its own when they do.",
     );
-    expect(await p.$("[data-hubp-allow]")).toBeNull();
+    expect(await hubRow(p).locator(`a[href="${HELD}"]`).count()).toBe(0);
     await p.context().close();
   }, 60_000);
 
@@ -459,13 +542,12 @@ describe("Settings › Project setup › Hub project (H5)", () => {
       company: "Acme Co",
       create: { ...ASK, outcome: "declined" },
     }));
-    expect(await p.getAttribute("[data-hubp]", "data-hubp-state")).toBe(
-      "unlinked",
-    );
+    expect(await hubState(p)).toBe("unlinked");
     expect(await rowText(p)).toContain(
       "An owner in Hub declined the Hub project North Star.",
     );
-    expect(await p.inputValue("#hubp-sel")).toBe("__create");
+    expect(await openPaneOf(p).locator(CREATE).count()).toBe(1);
+    expect(await submitBtn(p).textContent()).toBe("Create");
     await p.context().close();
   }, 60_000);
 
@@ -476,13 +558,9 @@ describe("Settings › Project setup › Hub project (H5)", () => {
       "ja",
     );
     try {
-      expect(await p.textContent('#hubp-sel option[value="__create"]')).toBe(
-        "Hub プロジェクト「North」を作成",
-      );
-      await p.click('[data-hubp-action="link"]');
-      await p.waitForSelector('[data-hubp-state="creating"]', {
-        timeout: 15_000,
-      });
+      expect(await createLabel(p)).toBe("Hub プロジェクト「North」を作成");
+      await submitBtn(p).click();
+      await waitState(p, "creating", 15_000);
       expect(await rowText(p)).toContain("Acme Co");
       expect(await rowText(p)).not.toContain("must allow it");
     } finally {
@@ -505,12 +583,14 @@ describe("Settings › Project setup › Hub project (H5)", () => {
       ],
       projects: [BLOG, BACK],
     }));
-    expect(await p.getAttribute("[data-hubp]", "data-hubp-state")).toBe("pick");
+    expect(await hubState(p)).toBe("pick");
     expect(await rowText(p)).toContain(
       "nothing is filed for north until you pick one",
     );
     expect(
-      await p.getAttribute('[data-hubp] a[href^="/settings#agents"]', "href"),
+      await hubRow(p)
+        .locator('a[href^="/settings#agents"]')
+        .getAttribute("href"),
     ).toBe("/settings#agents.hub_link_all");
     expect(puts).toEqual([]);
     expect(await fits(p)).toBeLessThanOrEqual(0);

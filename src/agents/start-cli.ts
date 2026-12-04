@@ -139,6 +139,7 @@ import {
 } from "../shared/agents/context-watch.js";
 import { resolveMode } from "../shared/agents/effective-mode.js";
 import { inScope } from "../shared/agents/conversations.js";
+import { ownFolder } from "../projects/environment-manager/local-checkout.js";
 import { lockAgent } from "./lifecycle-cli.js";
 import { defaultAgentFolder, linkFields } from "./import-create-cli.js";
 import { peerSessionName } from "../shared/agents/session-name.js";
@@ -1040,6 +1041,7 @@ export function startFolder(
   d: AgentsResolved,
   ws: string,
   folder: string,
+  recorded?: string,
 ): string {
   const where = "agents start";
   if (typeof folder !== "string" || !folder.trim() || folder.length > 4096)
@@ -1053,7 +1055,7 @@ export function startFolder(
   }
   if (!fs.statSync(real).isDirectory())
     throw usage(`${where}: folder ${dir} is not a directory`);
-  if (!inScope(real, d.workspaceFolders(ws)))
+  if (!inScope(real, d.workspaceFolders(ws, ownFolder(real, recorded))))
     throw refused(
       `${where}: folder ${dir} is not inside project ${ws}`,
       [],
@@ -1137,11 +1139,9 @@ export async function startAgent(
       ...(hub ? { mcp: { ...base.mcp, hub } } : {}),
       sessionLabel: peerName,
       ...(more.firstPrompt ? { firstPrompt: more.firstPrompt } : {}),
-      ...(req.folder !== undefined && !more.bringIn
-        ? { worktree: startFolder(d, ws, req.folder) }
-        : home
-          ? { worktree: startFolder(d, ws, home) }
-          : {}),
+      ...(!more.bringIn && (req.folder ?? home) !== undefined
+        ? { worktree: startFolder(d, ws, req.folder ?? home!, prev?.cwd) }
+        : {}),
       ...(more.bringIn
         ? { worktree: more.bringIn.cwd, resumeToken: more.bringIn.token }
         : {}),

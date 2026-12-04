@@ -409,7 +409,27 @@
     "pc.gold": "Gold",
     "pc.brown": "Brown",
     "pc.slate": "Slate",
-    "set.workspace.colour": "Colour",
+    "set.workspace.colour": "Colour · only you see this",
+    "set.workspace.gate_class": "Gate class",
+    "set.workspace.gate_class.d":
+      "Which gate class this project's heavy runs wait in. Default follows the Den-wide class rules in This Den. The class list and windows stay there.",
+    "set.workspace.gate_class.default": "Default (Den-wide rules)",
+    "set.workspace.runtimes": "Runtimes: this project",
+    "set.workspace.runtimes.d":
+      "The path each runtime uses in this project only, over the Den-wide path in This Den. Clear it to use the Den-wide path again.",
+    "set.workspace.active": "Active",
+    "set.workspace.active.d":
+      "Whether this project's services may run. Deactivate stops them and keeps everything else.",
+    "set.workspace.cli_default": "CLI default",
+    "set.workspace.cli_default.d":
+      "The project the den command uses when you don't name one.",
+    "set.workspace.delete": "Delete project",
+    "set.workspace.delete.d":
+      "Removes this project from Den. You choose whether its folder, repos and agents go too.",
+    "set.ui.pa.on": "Active: its services may run",
+    "set.ui.pa.off": "Not active",
+    "set.ui.pa.isDefault": "This is the CLI's default project",
+    "set.ui.pa.keepDefault": "The default project can't be deleted",
     "set.workspace.colour.d":
       "The colour of this project's agents, tabs, To line and top bar chip. Automatic picks one, the same every time; yours only, never shared or sent to Hub.",
     "ws.manage": "Manage projects…",
@@ -691,7 +711,7 @@
     "pj.activateDefault": "activate + make CLI default",
     "pj.openGraph": "Open in Graph →",
     "pj.moreProject": "More for this project",
-    "pj.setup": "Project setup",
+    "pj.setup": "Project settings",
     "pj.renameDots": "Rename…",
     "pj.deleteDots": "Delete…",
     "pj.project": "Project",
@@ -823,6 +843,13 @@
     "set.ui.appKeyLabel": "Name (optional)",
     "set.ui.appKeyMake": "Make key",
     "set.ui.appKeyNoOrigin": "Add the web app to the list above first.",
+    "set.ui.hub.waiting": "Waiting for you to approve this install in Hub…",
+    "set.ui.hub.notConnectedLine": "Not connected. Type your Hub's address, then Connect.",
+    "set.ui.yourProjects": "Your projects",
+    "set.ui.rot.noOverride": "No override",
+    "set.ui.hub.docs": "Read about Hub",
+    "set.ui.hub.force": "Remove it here anyway",
+    "set.ui.hub.notDisconnected": "Not disconnected",
     "set.ui.appKeyNone": "No app keys yet.",
     "set.ui.appKeyUsed": "last used {when}",
     "set.ui.appKeyUnused": "never used",
@@ -1034,6 +1061,7 @@
     "set.ui.default": "Default",
     "set.ui.saved": "✓ Saved",
     "set.ui.saveFailed": "✗ Save failed",
+    "set.ui.rowFailed": "Couldn't load this setting. Close Settings and open it again to retry.",
     "set.ui.loadFailed": "Settings did not load.",
     "set.ui.reload": "Reload to try again.",
     "set.ui.matching": "{n} matching",
@@ -1066,12 +1094,29 @@
     "setc.graph": "Graph",
     "setc.graph.d":
       "How the graph is laid out, and how the Projects page shows its projects. The pages' own controls set these too.",
-    "setc.workspace": "Project setup",
-    "setc.workspace.d":
-      "Settings for one project. They follow the project you view in the top bar.",
+    "setc.workspace": "General",
+    "setc.workspace.d": "This project's own name, links and look.",
+    "setc.projects": "Projects",
+    "setc.projects.d": "Your projects: their order, and how each links to Hub.",
+    "setc.defaults": "Defaults",
+    "setc.defaults.d":
+      "What every project gets until it sets its own. A project's own setting wins.",
+    "setc.project-agents": "Agents",
+    "setc.project-agents.d":
+      "This project's agents: how many, their mode, which writes need your Allow, and extra tools.",
+    "set.ui.account": "Account",
+    "set.ui.defaultIs": "Default: {value}",
+    "set.ui.defaultNone": "Default: none",
+    "set.ui.ownNone": "No project sets its own",
+    "set.ui.ownOne": "1 project sets its own",
+    "set.ui.ownMany": "{n} projects set their own",
+    "set.ui.settingsFor": "Settings for",
+    "set.level.den": "This Den",
+    "set.level.projects": "All projects",
+    "set.level.project": "This project",
     "setc.agents": "Agents",
     "setc.agents.d":
-      "The runtimes agents run on, installed first. Paths you set are this machine's only: everywhere (config/local/user.yml) or for one project (config/local/workspaces.yml), which wins.",
+      "The runtimes agents run on, installed first. Paths you set are this machine's only: for everywhere, or for one project, which wins.",
     "setc.access": "Access",
     "setc.access.d":
       "Reach this Den from your other devices: sign in with GitHub as its owner, or pair a device with a one-time link. On localhost nothing asks.",
@@ -1112,7 +1157,7 @@
     "set.editor.open.o.vscode": "VS Code",
     "set.editor.open.o.cursor": "Cursor",
     "set.editor.open.o.zed": "Zed",
-    "set.editor.open.o.none": "None (copy)",
+    "set.editor.open.o.none": "None",
     "set.editor_overrides.d":
       "For repos whose stack.yml names a language, open this editor instead of the default.",
     "set.terminal.d":
@@ -1159,6 +1204,8 @@
     "set.agents.layout.o.focus": "Focus",
     "set.agents.layout.o.tabs": "Tabs",
     "set.agents.layout.o.tile": "Tile",
+    "set.agents.coach.d":
+      "On (the default), the Coach tab reads how this __DEN_TITLE__'s own agents spend tokens and time, and writes a report. It reads only on this machine, sends nothing anywhere and changes nothing. Off, the Coach tab says it's off.",
     "set.agents.coach_counts.d":
       "Total shows the window's counts; Per day divides them by its days. Percents and averages stay the same. The Coach tab's switch sets it too.",
     "set.agents.coach_counts.o.total": "Total",
@@ -1172,7 +1219,9 @@
     "set.agents.helpers_shown.o.10": "10",
     "setc.hub": "Hub",
     "setc.hub.d":
-      "Den Hub is where your company's docs, mocks, comments and approvals live. Connect this install, and every agent can search and publish there, and gets the comments and decisions on its work. See docs/hub.md in Den's docs.",
+      "Den Hub is where your company's docs, mocks, comments and approvals live. Connect this install, and every agent can search and publish there, and gets the comments and decisions on its work.",
+    "setc.alerts-server": "Alert delivery",
+    "setc.alerts-server.d": "How this Den gets alerts to your open tabs and devices: how long it waits, how long a push is kept, and how many tabs get them. They apply to the whole Den.",
     "setc.notifications": "Notifications",
     "setc.notifications.d":
       "What shows in the bell and counts on its badge. These are your own choices. Off means no bell item and no badge. The activity trail still records it.",
@@ -1266,6 +1315,10 @@
     "set.notifications.alert_sound.d":
       "A short sound with each desktop alert, one for “needs you” and a softer one for “finished”. Plays only while a __DEN_TITLE__ tab is open; a closed tab or a phone uses its own alert sound.",
     "set.notifications.alert_sound.needs": "▶ Needs you",
+    "set.notifications.alert_sound.try": "Try them",
+    "set.notifications.devices.check": "Check delivery",
+    "set.notifications.test.unknown":
+      "Not sent: {service} no longer knows this device ({status}). Turn push off and on again on the phone, or Forget it.",
     "set.notifications.alert_sound.finished": "▶ Finished",
     "set.notifications.tab_count": "Count in the tab",
     "set.notifications.tab_count.d":
@@ -2106,7 +2159,7 @@
     "hubgh.retry": "Check again",
     "set.distribution.hub_github": "Den Hub's GitHub access",
     "set.agents.hub_github": "Den Hub's GitHub access",
-    "hubla.noProjects": "No projects here yet.",
+    "hubla.noProjects": "None: every project has its Hub project.",
     "hubla.linked.one": "Linked {n} project.",
     "hubla.linked": "Linked {n} projects.",
     "hubla.failed": "{n} couldn't be linked: {names}. Try again.",
@@ -2741,6 +2794,7 @@
     "set.agents.default_mode.o.auto": "Auto mode",
     "set.agents.default_mode.o.all": "Auto-approve all",
     "set.agents.layout": "Agents tab layout",
+    "set.agents.coach": "Coach",
     "set.agents.coach_counts": "Coach tab: show counts as",
     "set.agents.keep_running": "Keep agents running after logout",
     "set.cli.local_dev": "Local environment",
@@ -2755,6 +2809,27 @@
     "set.access.devices": "Linked devices",
     "ident.toast": "This device is signed in to {name} on {host}",
     "acct.roleOwner": "Owner",
+    "acd.gAccount": "Account",
+    "acd.gLook": "Look",
+    "acd.agentsTab": "Agents tab",
+    "acd.projectsGraph": "Projects & graph",
+    "acd.shown": "Shown",
+    "acd.title": "Account",
+    "acd.profile": "Profile",
+    "acd.profileD": "Who is signed in to this Den.",
+    "acd.name": "Name",
+    "acd.login": "GitHub",
+    "acd.role": "Role",
+    "acd.local": "This computer",
+    "acd.browser": "This browser",
+    "acd.search": "Search",
+    "acd.back": "Back to {title}",
+    "acd.none": "Nothing matches “{q}”",
+    "acd.close": "Close",
+    "acd.loadFailed":
+      "Couldn't load your settings. Reload the page to try again.",
+    "acd.moved": "Your own settings open from your name in the rail.",
+    "acd.open": "Open them",
     "set.access.waiting": "Waiting devices",
     "set.embed.url_max": "Longest link context",
     "set.embed.app_keys": "App keys",
@@ -2783,7 +2858,7 @@
       "How long wrong codes are counted for. Once it passes, approving can be tried again. __DEN_CLI__ config web.approve_window_seconds=30",
     "set.access.agent_view": "Agents may view pages, read-only",
     "set.access.agent_view.d":
-      "On, an agent running here may open these pages read-only, as itself, to look or take a screenshot (page_view). It changes nothing, and each page it opens is logged with its name. Off, the agent is told views are off. __DEN_CLI__ config web.agent_view=true",
+      "On, an agent running here may open these pages read-only, as itself, to look or take a screenshot. It changes nothing, and each page it opens is logged with its name. Off, the agent is told views are off.",
     "set.access.agent_view_minutes": "An agent's view lasts, in minutes",
     "set.access.agent_view_minutes.d":
       "How long an agent's read-only view of these pages lasts, then it ends. __DEN_CLI__ config web.agent_view_minutes=10",
@@ -3697,6 +3772,73 @@
     "ap.mcp.removeWarn":
       "Agents in {project} lose the tools of {name} at their next start or resume.",
     "ap.mcp.urlChange": "MCP {name}: {from} → {to}",
+    "crit.off": "Off: agents follow the Agent writes setting above.",
+    "crit.dflt": "{n} are on for all projects.",
+    "crit.dfltOne": "1 is on for all projects.",
+    "crit.dfltNone": "None are on for all projects.",
+    "crit.fromAll": "On for all projects",
+    "crit.setHere": "Set here",
+    "crit.w.alsoAll": "Also watched in every project: {names}.",
+    "crit.w.tag.project": "Project",
+    "crit.w.tag.repo": "Repo",
+    "crit.w.tag.service": "Service",
+    "crit.w.tag.persona": "Persona",
+    "crit.w.tag.agent": "Agent",
+    "crit.w.add": "Add",
+    "crit.w.none": "None yet",
+    "crit.w.projects": "Projects",
+    "crit.w.repos": "Repos",
+    "crit.w.services": "Services",
+    "crit.w.personas": "Personas",
+    "crit.w.agents": "Agents",
+    "crit.g.projects": "Projects and repos",
+    "crit.g.agents": "Agents and personas",
+    "crit.g.den": "Den itself",
+    "crit.g.tests": "Test runs and test boxes",
+    "crit.g.keys": "Keys for apps",
+    "crit.k.workspace_create": "Create a project",
+    "crit.k.repo_add": "Add a repo to a project",
+    "crit.k.repo_clone": "Clone a repo",
+    "crit.k.project_mode": "Change a project's agent mode",
+    "crit.k.project_agent_cap": "Change how many agents a project runs",
+    "crit.k.project_mcp_add": "Add an MCP server to a project",
+    "crit.k.project_mcp_update": "Change a project's MCP server",
+    "crit.k.project_mcp_remove": "Remove a project's MCP server",
+    "crit.k.project_event_feed_add": "Add an app event feed",
+    "crit.k.project_event_feed_remove": "Remove an app event feed",
+    "crit.k.hub_project_create": "Create a project in Hub",
+    "crit.k.hub_link": "Link a project to Hub",
+    "crit.k.service_try": "Try a service",
+    "crit.k.verify_run": "Run checks against an environment",
+    "crit.k.pr_close": "Close a pull request",
+    "crit.k.agent_create": "Start a new agent",
+    "crit.k.agent_mode": "Change an agent's mode",
+    "crit.k.agent_folder": "Change an agent's folder",
+    "crit.k.agent_sandbox_set": "Change an agent's sandbox",
+    "crit.k.agent_import": "Bring in an agent from elsewhere",
+    "crit.k.persona_create": "Create a persona",
+    "crit.k.persona_update": "Change a persona",
+    "crit.k.setting_change": "Change a Den setting",
+    "crit.k.approval_policy": "Change what needs your Allow",
+    "crit.k.den_update": "Update Den",
+    "crit.k.den_restart": "Restart Den",
+    "crit.k.host_restart": "Restart the terminal host",
+    "crit.k.den_pin_commit": "Pin Den to a version",
+    "crit.k.den_sandbox_on": "Turn on Den's sandbox",
+    "crit.k.den_env_hold_on": "Hold back what agents get from the environment",
+    "crit.k.den_env_allow_keep": "Let agents keep named variables",
+    "crit.k.web_url_set": "Change Den's web address",
+    "crit.k.state_folder_own": "Take over Den's state folder",
+    "crit.k.hub_connect": "Connect Den to Hub",
+    "crit.k.report": "Send a report",
+    "crit.k.gate_settings_set": "Change how test runs take turns",
+    "crit.k.gate_box_set": "Add or change a test box",
+    "crit.k.gate_box_remove": "Remove a test box",
+    "crit.k.gate_runner_token_create": "Make a key for a test runner",
+    "crit.k.gate_runner_entry_set": "Change a test runner's entry",
+    "crit.k.test_person_setup": "Set up a test install's test person",
+    "crit.k.embed_key_create": "Make a key for an app",
+    "crit.k.embed_key_revoke": "Revoke an app's key",
     "pmode.none": "Use Den-wide",
     "pmode.following": "Following Den-wide: {m}",
     "pmode.setHere": "Set for this project: {m} (Den-wide is {dw})",
@@ -3768,6 +3910,28 @@
     "pe.dupT": "Duplicate persona",
     "pe.edit": "Edit persona",
     "pe.dup": "Duplicate",
+    "pe.more": "Actions for {n}",
+    "pf.create": "Create persona",
+    "pf.delT": "Delete {n}?",
+    "pf.delB": "Agents already using it keep their current prompt.",
+    "pf.g.who": "Who",
+    "pf.g.what": "What it does",
+    "pf.g.how": "How it runs",
+    "pf.g.may": "What it may do",
+    "pf.cmdAdd": "Add command",
+    "pf.cmdNone": "None beyond the role's",
+    "pf.cmdsPreset": "The {role} role already allows: {list}. Add more here.",
+    "pf.need.name": "Give it a name.",
+    "pf.need.role": "Pick a role.",
+    "pf.need.instr": "Write its instructions.",
+    "pf.need.desc": "Say in one line what it does.",
+    "pf.packs": "Load skill packs",
+    "pf.roleHelp": "Fills in Instructions, Category and Permission. You can change them after.",
+    "pf.roleAsk": "Replace your Instructions, Category and Permission with {role}'s?",
+    "pf.roleReplace": "Replace",
+    "pf.roleKeep": "Keep mine",
+    "pf.packsOwn": "On: uses this persona's own packs ({n}). Off: none.",
+    "pf.packsInstall": "On: the install's skill packs. Off: none.",
     "pe.editB": "Edit",
     "pe.view": "View",
     "pe.save": "Save persona",
@@ -4403,7 +4567,7 @@
     "co.off.p":
       "Coach reads how this __DEN_TITLE__'s agents use tokens and writes a report. It reads only this __DEN_TITLE__'s own agents, sends nothing off this machine and changes nothing.",
     "co.off.how":
-      "To turn it on: Settings → Agents → Coach → turn on. Or set agents.coach.enabled: true.",
+      "To turn it on: Settings → Agents → Coach. Open Settings goes straight to it.",
     "co.openSettings": "Open Settings",
     "co.tile.window": "Window",
     "co.days": "{n} days",
@@ -5511,6 +5675,7 @@
       label: c.label || c.id,
       order: orderOf("settings category", c),
       description: c.description || "",
+      level: typeof c.level === "string" ? c.level : null,
       from: c.from || null,
     });
     settingsChanged();
@@ -5549,6 +5714,9 @@
       order: orderOf("setting", r),
       from: r.from || null,
       helpInControl: r.helpInControl === true,
+      account: typeof r.account === "string" ? r.account : null,
+      shell: typeof r.shell === "function" ? r.shell : null,
+      act: typeof r.act === "function" ? r.act : null,
     });
     settingCommand(r);
     checkOrphansSoon();
@@ -5582,11 +5750,10 @@
   function settingCommand(r) {
     var cat = r.category;
     var key = "set." + r.id;
-    var href =
-      "/settings?q=" +
-      encodeURIComponent(r.label) +
-      "#" +
-      encodeURIComponent(cat);
+    var pane = typeof r.account === "string" ? r.account : null;
+    var href = pane
+      ? "/?account=" + encodeURIComponent(pane)
+      : "/?settings=" + encodeURIComponent(cat);
     registerCommand({
       id: "setting:" + r.id,
       label:
@@ -5595,14 +5762,17 @@
               return t(key);
             }
           : r.label,
-      keywords: (Array.isArray(r.keywords) ? r.keywords : []).concat([
-        cat,
-        "settings",
-      ]),
+      keywords: (Array.isArray(r.keywords) ? r.keywords : []).concat(
+        pane ? [cat, "account"] : [cat, "settings"],
+      ),
       kind: "setting",
       href: href,
       run: function () {
-        location.assign(href);
+        var open = window.denShell && window.denShell.openAccount;
+        var openS = window.denShell && window.denShell.openSettings;
+        if (pane && typeof open === "function") open(pane);
+        else if (!pane && typeof openS === "function") openS(cat);
+        else location.assign(href);
       },
       from: r.from || null,
     });
@@ -6467,7 +6637,7 @@
     id: "settings",
     label: "n.settings",
     icon: "settings",
-    href: "/settings",
+    href: "?settings=general",
   };
 
   var slotStart =
@@ -6493,8 +6663,7 @@
       ],
       after:
         '<select id="env-sel" hidden aria-hidden="true" tabindex="-1"><option value="local">local</option></select>',
-    }) +
-    DUI.searchHtml({ lang: lang });
+    }) + DUI.searchHtml({ lang: lang });
   var slotEnd =
     '<button type="button" class="den-chip" id="den-status" aria-haspopup="dialog" aria-expanded="false" aria-busy="true">' +
     '<span class="den-dot off" aria-hidden="true"></span><span class="den-n">' +
@@ -6948,7 +7117,7 @@
       return {
         id: "hub",
         cls: "den-hub",
-        href: "/settings#agents.hub",
+        href: "/?settings=agents.hub",
         label: label,
         icon: "hub",
         kind: "hub",
@@ -7002,7 +7171,7 @@
       : { local: true, lang: lang };
     return Object.assign(who, {
       navId: "identity",
-      href: "/settings#access",
+      href: "/?account=profile",
       id: "den-ident",
       attrs: { "data-ident": id.kind },
     });
@@ -8275,9 +8444,20 @@
     });
 
   var BANNERS = {};
-  function bannerHost() {
+  function bannerSpot() {
     var main =
       document.getElementById && document.getElementById("den-content");
+    var acts = Object.keys(BANNERS).some(function (id) {
+      return BANNERS[id].action;
+    });
+    var over =
+      acts &&
+      main &&
+      document.querySelector("dialog.dn[open]:not(.dn-skel) .dn-panes");
+    return over || main;
+  }
+  function bannerHost() {
+    var main = bannerSpot();
     if (!main) return null;
     var box = document.getElementById("den-banners");
     if (!box) {
@@ -8358,6 +8538,19 @@
       })
       .join("");
   }
+  if (typeof MutationObserver !== "undefined")
+    new MutationObserver(function (list) {
+      for (var i = 0; i < list.length; i++)
+        if (list[i].target.matches && list[i].target.matches("dialog.dn")) {
+          var box = document.getElementById("den-banners");
+          if (!box || box.parentNode !== bannerSpot()) paintBanners();
+          return;
+        }
+    }).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["open"],
+      subtree: true,
+    });
   document.addEventListener("click", function (e) {
     var x = e.target && e.target.closest && e.target.closest("[data-bn-x]");
     if (x) {
@@ -9037,36 +9230,64 @@
       );
     return out.join(" ");
   }
-  function apDialog() {
+  var kitDialog = null;
+  function kitDlg() {
+    if (!kitDialog)
+      kitDialog = Promise.all([import("/kit/dialog.js"), import("/page-kit/ui/dialog-den.js")]).then(function (r) {
+        r[1].useDenWords();
+        return r[0];
+      });
+    return kitDialog;
+  }
+  function frameOf(m, spec, onLater) {
+    return m.mountDialog(m.dialogHtml(Object.assign({ kind: "panel", size: "md" }, spec)), {
+      show: false,
+      remove: false,
+      onClose: function (v) {
+        if (v === "close" || v === "cancel") onLater();
+      },
+    });
+  }
+  function apDialog(m) {
     if (ap.dlg) return ap.dlg;
-    var d = document.createElement("dialog");
-    d.className = "pe-dlg den-ap-dlg";
-    d.id = "den-ap-dlg";
-    d.setAttribute("aria-labelledby", "den-ap-h");
-    d.innerHTML =
-      '<form method="dialog">' +
-      '<h2 id="den-ap-h"></h2>' +
-      '<p class="help den-ap-who" id="den-ap-who" hidden></p>' +
-      '<p class="den-ap-what" id="den-ap-what"></p>' +
-      '<p class="help" id="den-ap-note" hidden></p>' +
-      '<div class="den-ap-own" id="den-ap-own" hidden>' +
-      '<p class="help" id="den-ap-own-h"></p>' +
-      '<ul class="den-ap-own-list" id="den-ap-own-list"></ul>' +
-      '<label class="den-ap-follow" id="den-ap-follow-row">' +
-      '<input type="checkbox" id="den-ap-follow"> ' +
-      '<span id="den-ap-follow-l"></span></label>' +
-      "</div>" +
-      '<pre class="den-ap-det" id="den-ap-det" hidden></pre>' +
-      '<p class="help" id="den-ap-waits"></p>' +
-      '<p class="err" id="den-ap-err" role="alert" hidden></p>' +
-      '<div class="btns">' +
-      '<button type="button" class="den-btn" id="den-ap-review" aria-expanded="false" aria-controls="den-ap-det"></button>' +
-      '<span class="sp help" id="den-ap-more"></span>' +
-      '<button type="button" class="den-btn" id="den-ap-later"></button>' +
-      '<button type="button" class="den-btn" id="den-ap-deny"></button>' +
-      '<button type="button" class="den-btn primary" id="den-ap-allow"></button>' +
-      "</div></form>";
-    document.body.appendChild(d);
+    ap.frame = frameOf(
+      m,
+      {
+        id: "den-ap-dlg",
+        className: "den-ap-dlg",
+        title: "",
+        body:
+          '<p class="help den-ap-who" id="den-ap-who" hidden></p>' +
+          '<p class="den-ap-what" id="den-ap-what"></p>' +
+          '<p class="help" id="den-ap-note" hidden></p>' +
+          '<div class="den-ap-own" id="den-ap-own" hidden>' +
+          '<p class="help" id="den-ap-own-h"></p>' +
+          '<ul class="den-ap-own-list" id="den-ap-own-list"></ul>' +
+          '<label class="den-ap-follow" id="den-ap-follow-row">' +
+          '<input type="checkbox" id="den-ap-follow"> ' +
+          '<span id="den-ap-follow-l"></span></label>' +
+          "</div>" +
+          '<button type="button" class="den-btn" id="den-ap-review" aria-expanded="false" aria-controls="den-ap-det"></button>' +
+          '<pre class="den-ap-det" id="den-ap-det" hidden></pre>' +
+          '<p class="help" id="den-ap-waits"></p>' +
+          '<p class="err" id="den-ap-err" role="alert" hidden></p>',
+        start: '<span class="help" id="den-ap-more"></span>',
+        actions: [
+          { label: "", type: "button", attrs: { id: "den-ap-later" } },
+          { label: "", type: "button", attrs: { id: "den-ap-deny" } },
+          {
+            label: "",
+            type: "button",
+            kind: "primary",
+            attrs: { id: "den-ap-allow" },
+          },
+        ],
+      },
+      function () {
+        if (ap.shown) apLater();
+      },
+    );
+    var d = ap.frame.dialog;
     var $ = function (id) {
       return d.querySelector("#" + id);
     };
@@ -9077,10 +9298,6 @@
       $("den-ap-review").setAttribute("aria-expanded", String(!det.hidden));
     });
     $("den-ap-later").addEventListener("click", function () {
-      apLater();
-    });
-    d.addEventListener("cancel", function (e) {
-      e.preventDefault();
       apLater();
     });
     $("den-ap-deny").addEventListener("click", function () {
@@ -9098,16 +9315,21 @@
   }
   function apClose() {
     ap.shown = null;
-    if (ap.dlg && ap.dlg.open) ap.dlg.close();
+    if (ap.dlg && ap.dlg.open) ap.dlg.close("done");
   }
   function apShow(a, more) {
-    var d = apDialog();
+    kitDlg().then(function (m) {
+      apFill(m, a, more);
+    });
+  }
+  function apFill(m, a, more) {
+    var d = apDialog(m);
     var $ = function (id) {
       return d.querySelector("#" + id);
     };
     var same = ap.shown && ap.shown.id === a.id;
     ap.shown = a;
-    $("den-ap-h").textContent = t("ap.title", {
+    $("den-ap-dlg-h").textContent = t("ap.title", {
       agent: a.agent ? t("ap.agent", { name: a.agent }) : t("ap.noAgent"),
     });
     $("den-ap-who").hidden = !!a.agent;
@@ -9134,7 +9356,8 @@
     $("den-ap-waits").textContent = t("ap.waits", {
       time: localTime(a.expiresAt),
     });
-    $("den-ap-more").textContent = more ? t("ap.more", { n: more }) : "";
+    var moreEl = $("den-ap-more");
+    if (moreEl) moreEl.textContent = more ? t("ap.more", { n: more }) : "";
     $("den-ap-later").textContent = t("ap.later");
     $("den-ap-deny").textContent = t("ap.deny");
     $("den-ap-allow").textContent = t("ap.allow");
@@ -9146,11 +9369,11 @@
     }
     if (!d.open)
       apCss().then(function () {
-        if (ap.shown && ap.shown.id === a.id && !d.open) d.showModal();
+        if (ap.shown && ap.shown.id === a.id && !d.open) ap.frame.show();
       });
   }
   function apError(msg) {
-    var e = apDialog().querySelector("#den-ap-err");
+    var e = ap.dlg.querySelector("#den-ap-err");
     e.textContent = msg;
     e.hidden = false;
   }
@@ -9365,31 +9588,53 @@
     if (at) parts.push(t("pair.fromLogin", { time: at }));
     return parts.join(" ");
   }
-  function prDialog() {
+  function prGone(code) {
+    if (code === "ended" || code === "unknown") return t("pair.ended");
+    return code === "expired" ? t("pair.expired") : "";
+  }
+  function prWhy(code) {
+    if (code === "approve_not_agent" || code === "fixture_cannot_approve")
+      return t("set.access.approveNotAgent");
+    if (code === "approve_needs_browser" || code === "signin_to_approve")
+      return t("set.access.approveNeedsBrowser");
+    if (code === "wrong" || code === "malformed") return t("pair.wrong");
+    return code === "rate_limited" ? t("pair.busy") : "";
+  }
+  function prDialog(m) {
     if (pr.dlg) return pr.dlg;
-    var d = document.createElement("dialog");
-    d.className = "pe-dlg den-ap-dlg";
-    d.id = "den-pair-dlg";
-    d.setAttribute("aria-labelledby", "den-pair-h");
-    d.innerHTML =
-      '<form method="dialog" autocomplete="off">' +
-      '<h2 id="den-pair-h"></h2>' +
-      '<p class="den-ap-what" id="den-pair-what"></p>' +
-      '<p class="help" id="den-pair-from"></p>' +
-      '<p class="help" id="den-pair-when"></p>' +
-      '<p class="help den-ap-who" id="den-pair-unexpected"></p>' +
-      '<label for="den-pair-code-in" id="den-pair-code-label" style="display:block;font-weight:600;margin-top:8px"></label>' +
-      '<input id="den-pair-code-in" class="den-pair-code" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="12" ' +
-      'style="display:block;font:600 22px var(--mono);letter-spacing:.08em;width:10ch;margin:4px 0 0;padding:4px 8px;border:1px solid var(--line-strong, var(--line, currentColor));border-radius:6px;background:var(--bg, transparent);color:inherit">' +
-      '<p class="help" id="den-pair-help"></p>' +
-      '<p class="err" id="den-pair-err" role="alert" hidden></p>' +
-      '<div class="btns">' +
-      '<span class="sp"></span>' +
-      '<button type="button" class="den-btn" id="den-pair-later"></button>' +
-      '<button type="button" class="den-btn" id="den-pair-deny"></button>' +
-      '<button type="button" class="den-btn primary" id="den-pair-allow" disabled></button>' +
-      "</div></form>";
-    document.body.appendChild(d);
+    pr.frame = frameOf(
+      m,
+      {
+        id: "den-pair-dlg",
+        className: "den-ap-dlg",
+        title: "",
+        body:
+          '<p class="den-ap-what" id="den-pair-what"></p>' +
+          '<p class="help" id="den-pair-from"></p>' +
+          '<p class="help" id="den-pair-when"></p>' +
+          '<p class="help den-ap-who" id="den-pair-unexpected"></p>' +
+          '<label for="den-pair-code-in" id="den-pair-code-label" style="display:block;font-weight:600;margin-top:8px"></label>' +
+          '<input id="den-pair-code-in" class="den-pair-code" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="12" ' +
+          'style="display:block;font:600 22px var(--mono);letter-spacing:.08em;width:10ch;margin:4px 0 0;padding:4px 8px;border:1px solid var(--line-strong, var(--line, currentColor));border-radius:6px;background:var(--bg, transparent);color:inherit">' +
+          '<p class="help" id="den-pair-help"></p>' +
+          '<p class="err" id="den-pair-err" role="alert" hidden></p>',
+        actions: [
+          { label: "", type: "button", attrs: { id: "den-pair-later" } },
+          { label: "", type: "button", attrs: { id: "den-pair-deny" } },
+          {
+            label: "",
+            type: "button",
+            kind: "primary",
+            attrs: { id: "den-pair-allow", disabled: true },
+          },
+        ],
+      },
+      function () {
+        if (pr.shown) pr.later[pr.shown.ref] = true;
+        pr.shown = null;
+      },
+    );
+    var d = pr.frame.dialog;
     var input = d.querySelector("#den-pair-code-in");
     var allow = d.querySelector("#den-pair-allow");
     var sync = function () {
@@ -9399,13 +9644,9 @@
     var later = function () {
       if (pr.shown) pr.later[pr.shown.ref] = true;
       pr.shown = null;
-      if (d.open) d.close();
+      if (d.open) d.close("done");
     };
     d.querySelector("#den-pair-later").addEventListener("click", later);
-    d.addEventListener("cancel", function (e) {
-      e.preventDefault();
-      later();
-    });
     var decide = function (verb) {
       var w = pr.shown;
       if (!w) return;
@@ -9433,29 +9674,13 @@
         .then(
           function () {
             pr.shown = null;
-            if (d.open) d.close();
+            if (d.open) d.close("done");
             if (verb === "approve") toast(t("pair.allowed"));
           },
           function (e) {
-            var code = e && e.code;
-            var gone =
-              code === "ended" || code === "unknown"
-                ? t("pair.ended")
-                : code === "expired"
-                  ? t("pair.expired")
-                  : "";
-            var who =
-              code === "approve_not_agent" || code === "fixture_cannot_approve"
-                ? t("set.access.approveNotAgent")
-                : code === "approve_needs_browser" ||
-                    code === "signin_to_approve"
-                  ? t("set.access.approveNeedsBrowser")
-                  : code === "wrong" || code === "malformed"
-                    ? t("pair.wrong")
-                    : code === "rate_limited"
-                      ? t("pair.busy")
-                      : "";
-            err.textContent = gone || who || (e && e.message) || String(e);
+            var gone = prGone(e && e.code);
+            err.textContent =
+              gone || prWhy(e && e.code) || (e && e.message) || String(e);
             err.hidden = false;
             if (gone) {
               allow.hidden = true;
@@ -9476,7 +9701,8 @@
     allow.addEventListener("click", function () {
       decide("approve");
     });
-    d.querySelector("form").addEventListener("submit", function (e) {
+    input.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" || e.isComposing) return;
       e.preventDefault();
       if (!allow.disabled && !allow.hidden) decide("approve");
     });
@@ -9484,12 +9710,18 @@
     return d;
   }
   function prShow(w) {
-    var d = prDialog();
+    pr.shown = w;
+    kitDlg().then(function (m) {
+      if (pr.shown === w) prFill(m, w);
+    });
+  }
+  function prFill(m, w) {
+    var d = prDialog(m);
     var $ = function (id) {
       return d.querySelector("#" + id);
     };
     pr.shown = w;
-    $("den-pair-h").textContent = t("pair.title");
+    $("den-pair-dlg-h").textContent = t("pair.title");
     $("den-pair-what").textContent = t("pair.what", {
       device: w.device || t("pair.aDevice"),
       client: /^(127\.|::1$|::ffff:127\.)/.test(String(w.client || ""))
@@ -9524,7 +9756,7 @@
     $("den-pair-deny").hidden = false;
     $("den-pair-allow").hidden = false;
     $("den-pair-allow").disabled = true;
-    if (!d.open) d.showModal();
+    if (!d.open) pr.frame.show();
     $("den-pair-deny").focus();
   }
   function prPoll() {
@@ -9564,7 +9796,7 @@
           });
           if (!list.length) {
             pr.shown = null;
-            if (pr.dlg && pr.dlg.open) pr.dlg.close();
+            if (pr.dlg && pr.dlg.open) pr.dlg.close("done");
             return;
           }
           var same =
@@ -9956,7 +10188,134 @@
     settingsCategories: function () {
       return SETTING_CATS.slice().sort(byOrder);
     },
+    accountWho: function () {
+      return accountModel();
+    },
+    openAccount: openAccount,
+    openSettings: openSettings,
   };
+
+  document.addEventListener(
+    "click",
+    function (e) {
+      var a =
+        e.target &&
+        e.target.closest &&
+        e.target.closest(".dn a[data-acct-open], .dn a[data-settings-open]");
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey)
+        return;
+      var to = a.hasAttribute("data-acct-open") ? "account" : "settings";
+      var from = to === "account" ? "settings" : "account";
+      if (!a.closest(".dn").querySelector || !document.querySelector("dialog#dn-" + from + "[open]"))
+        return;
+      e.preventDefault();
+      e.stopPropagation();
+      var href = a.getAttribute("href") || "";
+      var at = href.indexOf("?") >= 0 ? href.slice(href.indexOf("?")) : "";
+      var u = new URL(location.href);
+      u.searchParams.delete(from);
+      if (from === "settings") u.searchParams.delete("project");
+      u.searchParams.set(to, new URLSearchParams(at).get(to) || (to === "account" ? "profile" : "general"));
+      u.hash = "";
+      location.assign(u.pathname + u.search);
+    },
+    true,
+  );
+  var settingsMod = null;
+  function openSettings(pane, opener) {
+    settingsMod =
+      settingsMod ||
+      import("/settings/ui/settings-popup.js").catch(function (err) {
+        settingsMod = null;
+        throw err;
+      });
+    return settingsMod.then(function (m) {
+      return m.openSettings(pane || null, opener || null);
+    });
+  }
+  document.addEventListener(
+    "click",
+    function (e) {
+      if (settingsMod) return;
+      var a =
+        e.target &&
+        e.target.closest &&
+        e.target.closest('a[data-nav="settings"], a[data-settings-open]');
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey)
+        return;
+      if (a.closest(".dn")) return;
+      e.preventDefault();
+      var href = a.getAttribute("href") || "";
+      var at = href.indexOf("?") >= 0 ? href.slice(href.indexOf("?")) : "";
+      openSettings(new URLSearchParams(at).get("settings") || "general", a);
+    },
+    true,
+  );
+  (function () {
+    var q = new URLSearchParams(location.search);
+    if (!q.has("settings") || q.has("account")) return;
+    var want = q.get("settings");
+    Promise.all([
+      import("/settings/ui/account-rows.js"),
+      import("/settings/ui/settings-registry.js"),
+    ])
+      .then(function (mods) {
+        var m = mods[0];
+        var api = window.denShell;
+        if (api) mods[1].registerDenSettings(api);
+        var cats = (api && api.settingsCategories && api.settingsCategories()) || [];
+        var isCat = cats.some(function (c) {
+          return c.id === want;
+        });
+        var pane =
+          m.movedCategory(want) ||
+          (isCat
+            ? null
+            : m.accountPaneFor(want, (api && api.settings && api.settings()) || []));
+        if (!pane) return openSettings(want);
+        var u = new URL(location.href);
+        u.searchParams.delete("settings");
+        u.searchParams.set("account", pane);
+        history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+        return openAccount(pane);
+      })
+      .catch(function () {
+        openSettings(want);
+      });
+  })();
+  var accountMod = null;
+  function openAccount(pane, opener) {
+    accountMod =
+      accountMod ||
+      import("/settings/ui/account-popup.js").catch(function (err) {
+        accountMod = null;
+        throw err;
+      });
+    return accountMod.then(function (m) {
+      return m.openAccount(pane || null, opener || null);
+    });
+  }
+  document.addEventListener(
+    "click",
+    function (e) {
+      if (accountMod) return;
+      var a =
+        e.target &&
+        e.target.closest &&
+        e.target.closest("#den-ident, a[data-acct-open]");
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey)
+        return;
+      e.preventDefault();
+      var href = a.getAttribute("href") || "";
+      var at = href.indexOf("?") >= 0 ? href.slice(href.indexOf("?")) : "";
+      openAccount(new URLSearchParams(at).get("account"), a);
+    },
+    true,
+  );
+  (function () {
+    var q = new URLSearchParams(location.search);
+    if (q.has("account")) openAccount(q.get("account"));
+  })();
 
   var queued = Array.isArray(window.denShellQueue) ? window.denShellQueue : [];
   function runQueued(fn) {
@@ -10180,10 +10539,11 @@
     "  border-radius: var(--radius-button); padding: 6px 8px; font: inherit; font-size: 13.3333px; line-height: normal; }",
     ".den-pop .den-note, .den-pop .den-mnote { color: var(--muted); font-size: 12.5px; margin: 0; }",
     ".den-pop .den-mnote { padding: 4px 8px; max-width: 260px; }",
-    ".den-pop .den-lock-save { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12.5px; }",
-    ".den-pop .den-lock-save[hidden], .den-pop .den-lock-err[hidden], .den-mslot[hidden] { display: none; }",
-    ".den-pop .den-lock-err { color: var(--bad); font-size: 12.5px; }",
-    ".den-pop #den-lock-t { overflow-wrap: anywhere; }",
+    ".den-lock-form { display: grid; gap: 8px; margin: 0; padding: 8px 0; }",
+    ".den-lock-form .den-note { color: var(--muted); font-size: 12.5px; margin: 0; }",
+    ".den-lock-save { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12.5px; }",
+    ".den-lock-save[hidden], .den-lock-err[hidden], .den-mslot[hidden] { display: none; }",
+    ".den-lock-err { color: var(--bad); font-size: 12.5px; }",
     "h1, h2, h3, th { word-break: keep-all; overflow-wrap: break-word; }",
     ".den-pop.den-svp { width: 340px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 0;",
     "  max-height: calc(100dvh - 16px); overflow-y: auto; min-width: 0; }",

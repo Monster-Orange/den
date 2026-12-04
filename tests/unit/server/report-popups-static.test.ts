@@ -62,6 +62,12 @@ const OWN: {
     why: "puts a pop-up built elsewhere in the top layer; builds none",
   },
   {
+    file: "packages/den-ui/src/popover.js",
+    anchor: "showPopover",
+    mark: /setAttribute\("role", "dialog"\)/,
+    why: "puts the kit popover, a role=dialog the injector sees, in the top layer over a modal",
+  },
+  {
     file: "src/page-frame/ui/topbar.js",
     anchor: "pop.showPopover",
     mark: /createElement\("dialog"\)/,
@@ -175,7 +181,9 @@ describe("every pop-up the code can build gets Report (issue 81)", () => {
       "utf-8",
     );
     expect(shell).toMatch(/startReportInjector\(/);
-    const pages = browserEntries(PUBLIC).filter((f) => f.endsWith(".html"));
+    const pages = browserEntries(PUBLIC).filter(
+      (f) => f.endsWith(".html") && f !== "settings.html",
+    );
     expect(pages.length).toBeGreaterThan(0);
     expect(
       pages.filter(

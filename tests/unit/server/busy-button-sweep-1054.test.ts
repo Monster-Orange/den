@@ -118,13 +118,26 @@ describe("issue 1054: the waits with no button of their own", () => {
     );
   });
 
-  it("Delete project, on both pages: the last dialog's own button sends and holds, with no pop-up", () => {
-    for (const [f, start] of [
-      ["local-dev.html", "window.deleteWorkspace = async function (e, name)"],
-      ["services.html", "window.deleteWorkspace = async function ()"],
-    ] as const) {
-      const fn = body(read(f), start);
-      expect(fn).not.toMatch(/busyAction\(\s*"delete-project"/);
+  it("Delete project, on both pages: the last dialog's own button sends and holds", () => {
+    expect(
+      body(
+        read("local-dev.html"),
+        "window.deleteWorkspace = async function (e, name)",
+      ),
+    ).toMatch(/import\("\/project-delete\.js"\)/);
+    const shared = body(
+      read("project-delete.js"),
+      "export async function deleteProject(",
+    );
+    expect(shared).toMatch(
+      /busyAction\(\s*"delete-project"[\s\S]*button: document\.querySelector\(/,
+    );
+    const own = body(
+      read("services.html"),
+      "window.deleteWorkspace = async function ()",
+    );
+    expect(own).not.toMatch(/busyAction\(\s*"delete-project"/);
+    for (const fn of [shared, own]) {
       expect(fn).toMatch(/onAnswer:/);
       expect(fn).toMatch(/onGo:/);
     }

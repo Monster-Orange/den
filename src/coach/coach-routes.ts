@@ -102,7 +102,7 @@ export async function handleCoachRoute(
     return refuse(
       409,
       "coach_off",
-      "The Coach is off. Turn it on in Settings (agents.coach.enabled).",
+      "The Coach is off. Turn it on in Settings › Agents › Coach.",
     );
   if (running)
     return refuse(

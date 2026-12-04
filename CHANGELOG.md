@@ -4,6 +4,48 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.98] - 2026-12-04
+
+### Added
+
+- Settings groups its rows by level: This Den, All projects, and each project (issue 2140). One sidebar lists every level, with search; switching projects keeps your place and does not flash.
+- Account is its own pop-up, opened from your name in the top bar, the same as Den Hub's. Settings and Account link to each other from their footers.
+- Den's pop-ups move onto one frame from the UI kit: the title and Close (✕) at the top, a body that is the only part that scrolls, and a footer that stays put, with Report first and the actions last, the main one at the end. On a phone the footer buttons fill the width. Fields fill their pane, and a form with one field keeps its buttons on the field's row. Settings, Account, the lock screen, the Agents page's Start, Rename, Move and Repo, and Approvals and pairing use it.
+- The Approvals and pairing pop-ups use the UI kit's pop-up frame: the title and Close at the top, a body that scrolls, and Report, Later, Deny and Allow in the footer, Allow last. Close and Esc act as Later. Each is 640 px wide on a desktop.
+- The UI kit (den-ui 0.24.0): `dialog-nav`, the Account pop-up the same as Den Hub's. It has a side list of panes with group captions, a search box, one section per pane, and the pane in the URL (`?account=<pane>`). Esc, Close, a backdrop click and Back close it. On a phone you get the list first, then the pane. Panes can be drawn in the browser with `load(pane, body)`. `dialogNavHtml(spec)` draws it, `mountDialogNav(opts)` opens it from `#den-ident`, `a[data-dn-open]` or code, and `dialog-nav.css` styles it. Also in 0.24.0: the pop-up frame (`mountDialog` with `size` sm 440, md 640 or lg 820 px, and `form` for a body and footer that share one form), a list row for long names, a subtitle that drops under the title on a phone, and a gallery of every pop-up at `/kit/popups.html`. A link to a setting lands on rows drawn as `key|x` or `key.x`, radio options are 44 px tall at 480 px wide or less, and every Settings help line carries `data-dk="help"`. A link to a row scrolls only the pane that holds it, never the pop-up itself, so a button does not move as you press it. `mountDialog` takes `report: "frame"` to keep the frame's own Report with its full label, and the settings contract's `footer` option (with `footerOf`) checks a footer's labels, its line count and that it has exactly one Report, at its start. Both contracts fail a footer whose buttons overlap or that stops short of the pop-up's edges. Under 600 px a form's footer puts Report on its own line, with the actions sharing the line below.
+- The UI kit adds `expectDialogContract` (`@monster-orange/den-ui/dialog-contract`), a shared test for Den and Den Hub: at 1280x800 and 390x844 it fails a pop-up whose header lacks its title or a ✕ of at least 36 px (44 on a phone), whose body is not the only part that scrolls, or whose footer lacks Report at its start or puts the main action anywhere but last.
+
+### Changed
+
+- The Coach is on by default (issue 801). It is read-only: it reads how this Den's agents spend tokens and time, on this machine, and changes nothing. Its judge stays off and person-only. A new Settings › Agents › Coach row turns it on or off; it saves `agents.coach.enabled` in `config/local/user.yml`, which wins over the Den's own setting. Running the Coach stays person-only. The Coach tab's Open Settings button, the Coach's off message and `den coach run` now point to that row.
+- Every agent's instructions now say how to run and QA a stack with Den's own tools (issue 2171): `stacks` and `services` to see it, `service_try` to start it, `edge_status` for its routes, and `logs_search` and `logs_tail` for its logs. QA URLs are always `https://<route>.<stack>.<edge domain>`, never a loopback address or a raw port. Agents never run docker, compose or traefik by hand, and they report a missing or broken Den tool instead of working around it.
+- Settings and Account show Close and Report in Den's language, not the UI kit's English. A button that asks first, such as the sign-in token's Clear, now runs its action after you press OK.
+- Den's live checks for Settings (gates 143, 160, 163, 271, 297, 335, 339, 352, 367, 393, 403, 456, 479, 666, 699, 750, 793 and 1631) read the Settings pop-up, now that the old Settings page is gone. Gate 699 also checks that a held button can't be pressed again and keeps keyboard focus.
+
+### Fixed
+
+- An old /settings link keeps its query: every parameter reaches the Settings pop-up, ws= becomes project=, and a link with runtime= opens that runtime's row. So, after Connect in Hub, the pop-up's Hub row says whether it connected.
+- Relaunching or starting an agent after its repo was switched to managed mode on a branch no longer fails with "folder … is not inside project". The repo's local checkout stays in the project, so agents keep working there; services still run from the managed copy, which stays outside the project's folders. The local checkout counts only when its git remote is that repo's.
+
+### Security
+
+- cross-spawn 7.1.0 fixes a command injection on Windows.
+
+### Known issues
+
+- Settings: the pop-up's search no longer shows a live match count or a Clear button, and the search isn't kept in the address on back or reload. Searching, the "/" key and the no-match line work. (issue 2186)
+- Settings: arrow keys in the side list move between sections without opening them; press Enter or click to open one.
+- Settings: searching finds another level's sections by their titles, not by the words in their rows.
+- Settings: where the browser blocks the clipboard, Copy does nothing and says nothing. It works on localhost and on https.
+- Settings: "Copied" may not be read aloud by a screen reader, and it shows in English in Spanish and Japanese.
+- Settings: the pop-up loads again each time it opens.
+- Switching Hubs: when signing in to a new Hub fails, the Settings pop-up may keep waiting instead of saying why; the sign-in's new tab shows the reason (issue 2222).
+- Edge access log: one test of the access log through a real Traefik is skipped, because its container sometimes fails to start on the CI runner (issue 2225).
+- Hub projects: offering to create a Hub project beside the picker, with Hub's Allow in place, was not checked on the release test machine, because its test Hub could not start.
+- Hub comments: a comment for an agent that asked its person a question reaching that agent, once, was not checked on the release test machine, because its test Hub could not start.
+- Agents by group: the group view and Message group were not checked on the release test machine, because its test Hub could not start.
+- With Settings open, a waiting approval opens behind it; press Esc to see it. Its 3 browser tests are skipped in this release until the fix (issue 2213).
+
 ## [0.4.97] - 2026-12-01
 
 ### Changed

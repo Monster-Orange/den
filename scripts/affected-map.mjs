@@ -293,6 +293,22 @@ export function buildRules(map = readMap()) {
 
   rules.push(
     {
+      when: [`${PUB}/settings.html`],
+      run: [
+        "tests/unit/server/agent-view.integration.test.ts",
+        "tests/unit/server/asset-stamp.test.ts",
+        "tests/unit/server/d17-claim.integration.test.ts",
+        "tests/unit/server/issue-868-signin-methods.integration.test.ts",
+        "tests/unit/server/no-secrets-store.integration.test.ts",
+        "tests/unit/server/sec1a-request-checks.integration.test.ts",
+        "tests/unit/server/sec1b-signin.integration.test.ts",
+        "tests/unit/server/sec2a-github-signin.integration.test.ts",
+        "tests/unit/server/sec2a-pair.browser.test.ts",
+        "tests/unit/server/settings-page.integration.test.ts",
+      ],
+      why: "settings.html: the tests that GET /settings over HTTP",
+    },
+    {
       when: [`${PUB}/i18n/**`],
       run: specs.filter((s) => /["'`/=](es|ja)["'`&]/.test(read(s))),
       why: "the es and ja catalogs: the specs that switch language",

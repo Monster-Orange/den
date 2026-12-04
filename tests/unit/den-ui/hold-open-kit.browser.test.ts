@@ -151,6 +151,22 @@ const hold = (p: Page, container: string, button: string) =>
     [container, button],
   );
 
+const framesToHold = (p: Page, container: string, button: string) =>
+  p.evaluate(
+    ([c, b]) =>
+      new Promise<number>((r) => {
+        let n = 0;
+        const tick = () => {
+          const el = document.querySelector(c);
+          const open = !!el && (!el.hasAttribute("popover") || el.matches(":popover-open"));
+          if ((open && document.activeElement?.id === b) || ++n > 5) return r(n);
+          requestAnimationFrame(tick);
+        };
+        tick();
+      }),
+    [container, button.slice(1)],
+  );
+
 async function expectHeld(p: Page, button: string, other: string) {
   expect(await attr(p, button, "aria-busy")).toBe("true");
   expect(await active(p)).toBe(button.slice(1));
@@ -471,13 +487,14 @@ describe.each(["chromium", "webkit"])(
       await p.context().close();
     });
 
-    it("a [popover] stays open through a press outside, and hides on success", async () => {
+    it("a [popover] is open again within 5 frames of a press outside, and hides on success", async () => {
       if (skip()) return;
       const p = await openPage(browsers[name]);
       await p.evaluate(() => document.getElementById("pop")!.showPopover());
       await hold(p, "#pop", "#p-go");
       await p.mouse.click(600, 700);
       await p.keyboard.press("Escape");
+      expect(await framesToHold(p, "#pop", "#p-go")).toBeLessThanOrEqual(5);
       expect(
         await p.locator("#pop").evaluate((el) => el.matches(":popover-open")),
       ).toBe(true);
@@ -514,13 +531,14 @@ describe.each(["chromium", "webkit"])(
       await p.context().close();
     });
 
-    it("the kit's popover stays open while held, and closes on success", async () => {
+    it("the kit's popover is open and focused again within 5 frames of a press outside, and closes on success", async () => {
       if (skip()) return;
       const p = await openPage(browsers[name]);
       await openKitPopover(p);
       await hold(p, '[aria-label="Card"]', "#k-go");
       await p.mouse.click(600, 700);
       await p.keyboard.press("Escape");
+      expect(await framesToHold(p, '[aria-label="Card"]', "#k-go")).toBeLessThanOrEqual(5);
       expect(await p.locator('[aria-label="Card"]').count()).toBe(1);
       await expectHeld(p, "#k-go", "#k-other");
       await answer(p, true);

@@ -1,29 +1,8 @@
 
-dialog.pe-dlg {
-  box-sizing: border-box;
-  font: 14px/1.45 var(--sans);
-  width: min(638px, calc(100vw - 32px));
-  max-width: none;
-  max-height: calc(100vh - 32px);
-  overflow-y: auto;
-  background: var(--raised);
-  color: var(--text);
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
-  padding: 18px 18px 14px;
-}
-dialog.pe-dlg::backdrop {
-  background: rgb(0 0 0 / 0.35);
-}
 .pe-dlg form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-}
-.pe-dlg h2 {
-  margin: 0;
-  font: 600 17px var(--display);
 }
 .pe-dlg p {
   margin: 0;
@@ -43,20 +22,6 @@ dialog.pe-dlg::backdrop {
 }
 .pe-dlg [hidden] {
   display: none !important;
-}
-.pe-dlg .btns {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-  position: sticky;
-  bottom: -14px;
-  margin-bottom: -14px;
-  padding-bottom: 14px;
-  background: var(--raised);
-}
-.pe-dlg .btns .sp {
-  margin-right: auto;
 }
 
 .pe-dlg .fld {
@@ -583,4 +548,74 @@ dialog.pe-dlg::backdrop {
   font: 12px/1.5 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.pe-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3, 12px);
+}
+.pe-head .pe-what {
+  flex: 1;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm, 13px);
+}
+.pe-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  margin: var(--space-3, 12px) 0;
+}
+.pe-tools .pe-q {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.pe-gh {
+  margin: var(--space-3, 12px) 0 var(--space-1, 4px);
+}
+.pe-gh .pe-n {
+  font-weight: 400;
+}
+:where(.set, .acct-rows) .row:has(> .ctl .pe-set) {
+  flex-direction: column;
+  align-items: stretch;
+}
+:where(.set, .acct-rows) .row:has(> .ctl .pe-set) > .l {
+  width: auto;
+}
+.pe-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pe-desc {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-xs, 12px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pe-menu {
+  display: grid;
+  gap: 2px;
+  min-width: 160px;
+}
+.pe-menu .pe-mi {
+  justify-content: flex-start;
+}
+.pe-empty {
+  color: var(--muted);
+}
+.pe-set {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.pe-set > *,
+.pe-rows > li {
+  min-width: 0;
+}
+.pe-head .den-btn {
+  flex: none;
 }

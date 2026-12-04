@@ -43,6 +43,12 @@ describe("the server agent's page", () => {
     expect(v.body).not.toContain('data-note="manual"');
   });
 
+  it("a fresh Den opened for the Settings or Account pop-up: it waits for Start, never starts by itself", () => {
+    const v = serverAgentView(base, { popup: true });
+    expect(v.autoStart).toBe(false);
+    expect(v.body).toContain('data-act="start"');
+  });
+
   it("no runtime: how to install one and the manual path; it never starts", () => {
     const v = serverAgentView({
       ...base,

@@ -12,6 +12,7 @@ import { kitAsset, kitPseudo } from "./helpers/kit-shell.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 let browser: Browser | null = null;
@@ -187,7 +188,7 @@ async function leaks(p: Page, root = "#den-content"): Promise<string[]> {
           out.add(`${where}: ${str.trim().slice(0, 90)}`);
       };
       const main = document.querySelector(root as string);
-      if (!main) return ["no #den-content"];
+      if (!main) return [`no ${root}`];
       const visible = (e: Element) => !!(e as HTMLElement).offsetParent;
       const skip = (e: Element) =>
         !!e.closest(
@@ -218,15 +219,18 @@ async function leaks(p: Page, root = "#den-content"): Promise<string[]> {
 describe("pages in a pseudo-locale: no literal inside <main>", () => {
   it("Settings › Project setup and Navigation", async () => {
     if (!browser) return;
-    const p = await open("/settings?ws=north#workspace");
-    await p.waitForSelector('[data-setting="workspace.name"] [data-pname]');
-    await p.waitForSelector('[data-setting="workspace.hub"] [data-hubp]');
-    await p.waitForSelector(
-      '[data-setting="shell.projectOrder"] [data-porder]',
-    );
-    const found = await leaks(p);
+    const p = await open("/");
+    const found = new Set<string>();
+    for (const [key, project] of [
+      ["workspace.name", "north"],
+      ["workspace.hub", "north"],
+      ["shell.projectOrder", undefined],
+    ] as const) {
+      await openSettingRow(p, s!.base, key, { project });
+      for (const l of await leaks(p, "dialog[open]")) found.add(l);
+    }
     await p.close();
-    expect(found).toEqual([]);
+    expect([...found]).toEqual([]);
   }, 60_000);
 
   it("Manage projects", async () => {

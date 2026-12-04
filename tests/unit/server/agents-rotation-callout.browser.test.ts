@@ -18,6 +18,7 @@ import {
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
 import { signInPage } from "./helpers/signed-in.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -113,6 +114,32 @@ const acts = (p: Page) =>
   row(p)
     .locator(".agacts [data-act]")
     .evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.act));
+const ROT = "agents.rotation";
+const SCOUT = "Scout the builder";
+const rot = (p: Page, part: string) =>
+  p.locator(`dialog[open] [data-entry="${ROT}|${part}"]`);
+const overrides = (p: Page) =>
+  rot(p, "overrides")
+    .getByRole("listitem")
+    .evaluateAll((items) =>
+      items.map((li) => ({
+        name: li.querySelector("[title]")?.getAttribute("title") ?? "",
+        text: (li.textContent ?? "").replace(/\s+/g, " ").trim(),
+      })),
+    );
+async function openRotation(width: number) {
+  const o = await open(width, "/");
+  await openSettingRow(o.p, s!.base, ROT);
+  await rot(o.p, "for").waitFor({ timeout: 20_000 });
+  return o;
+}
+async function chooseFor(p: Page, typed: string) {
+  const picker = rot(p, "for");
+  await picker.getByRole("button", { name: "Choose Add override" }).focus();
+  await p.keyboard.press("Enter");
+  await p.keyboard.type(typed);
+  return picker;
+}
 const hScroll = (p: Page) =>
   p.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
@@ -334,16 +361,18 @@ describe("the add override form (D30)", () => {
         resumeToken: TOKEN,
         session: { backend: "den-pty", id: sessionId },
         sessionName: "acme-north:scout",
-        displayName: "Scout the builder",
+        displayName: SCOUT,
       });
       setRotateValue(s!.stateDir, "agent", "ghost", "on_due", "off");
-      const { p, errors } = await open(width, "/settings?q=rotation#agents");
-      await p.locator("[data-rotation-settings]").waitFor({ timeout: 20_000 });
-      const gone = p.locator("[data-rot-row][data-rot-gone]");
+      const { p, errors } = await openRotation(width);
+      const gone = rot(p, "overrides")
+        .getByRole("listitem")
+        .filter({ has: p.locator('[title="ghost (gone)"]') });
       await gone.waitFor();
-      expect((await gone.locator('[data-l="For"]').textContent())?.trim()).toBe(
+      expect(await gone.locator("[title]").getAttribute("title")).toBe(
         "ghost (gone)",
       );
+      expect(await gone.textContent()).toContain("When due: Off");
       expect(
         await gone
           .getByRole("button", { name: /^Remove When due for ghost$/ })
@@ -355,37 +384,36 @@ describe("the add override form (D30)", () => {
           new URL(r.url()).pathname === "/api/agents/rotation" &&
           r.request().method() === "PUT",
       );
-      await p.focus("#rot-a-agent");
-      await p.keyboard.type("scou");
-      const opts = p.locator("#rot-a-agent-list [role=option]");
-      await opts.first().waitFor();
-      expect(
-        (await opts.first().locator(".den-combo-l").textContent())?.trim(),
-      ).toBe("Scout the builder");
-      expect(
-        (await opts.first().locator(".den-combo-s").textContent())?.trim(),
-      ).toMatch(/^north · /);
+      const picker = await chooseFor(p, "scou");
+      await p.keyboard.press("ArrowDown");
+      const opt = p.locator(":focus");
+      expect(await opt.getAttribute("data-label")).toBe(SCOUT);
+      expect((await opt.textContent())?.replace(SCOUT, "").trim()).toMatch(
+        /^north · /,
+      );
       await p.keyboard.press("Enter");
-      expect(await p.inputValue("#rot-a-agent")).toBe("Scout the builder");
-      await p.keyboard.press("Tab");
-      await p.selectOption("#rot-a-key", "on_due");
-      expect(await p.isVisible("#rot-a-due")).toBe(true);
-      expect(await p.isVisible("#rot-a-n")).toBe(false);
-      await p.selectOption("#rot-a-due", "ask");
-      await p.getByRole("button", { name: "Add override" }).click();
+      await picker
+        .getByRole("button", { name: "Change Add override" })
+        .waitFor({ state: "visible" });
+      expect(await picker.innerText()).toContain(SCOUT);
+      const due = rot(p, "ov|on_due");
+      await due.waitFor();
+      expect(await due.isVisible()).toBe(true);
+      await due.getByRole("radio", { name: "Ask" }).check();
       expect((await saved).status()).toBe(200);
       expect(readRotateFile(s!.stateDir).overrides?.agent?.scout).toEqual({
         on_due: "ask",
       });
-      const row = p.locator("[data-rot-row]:not([data-rot-gone])");
-      await row.first().waitFor();
+      await rot(p, "overrides")
+        .locator('[title="Scout the builder (north)"]')
+        .waitFor();
+      const added = (await overrides(p)).find(
+        (o) => o.name === "Scout the builder (north)",
+      );
+      expect(added?.text).toContain("When due: Ask");
       expect(
-        (await row.first().locator('[data-l="For"]').textContent())?.trim(),
-      ).toBe("Scout the builder (north)");
-      expect(
-        (await row.first().locator('[data-l="Value"]').textContent())?.trim(),
-      ).toBe("Ask");
-      expect(await p.locator(".rot-ov").textContent()).not.toMatch(/\bscout\b/);
+        await rot(p, "overrides").getByRole("list").textContent(),
+      ).not.toMatch(/\bscout\b/);
       expect(await hScroll(p)).toBe(false);
       expect(errors).toEqual([]);
       await p.context().close();
@@ -398,9 +426,7 @@ describe("Settings › Agents › Rotation (D28)", () => {
     it(`saves this install's value and an override (${width} px)`, async () => {
       if (!browser) return;
       fs.rmSync(path.join(s!.stateDir, "agent-rotation.json"), { force: true });
-      const { p, errors } = await open(width, "/settings?q=rotation#agents");
-      const host = p.locator("[data-rotation-settings]");
-      await host.waitFor({ timeout: 20_000 });
+      const { p, errors } = await openRotation(width);
       const saved = () =>
         p.waitForResponse(
           (r) =>
@@ -408,26 +434,24 @@ describe("Settings › Agents › Rotation (D28)", () => {
             r.request().method() === "PUT",
         );
       let res = saved();
-      await p.selectOption("#rot-on_due", "ask");
+      await rot(p, "on_due").getByRole("radio", { name: "Ask" }).check();
       expect((await res).status()).toBe(200);
-      await p
-        .locator('[data-rot-key="on_due"] [data-rot-src]')
-        .filter({
-          hasText: "this install",
-        })
-        .waitFor();
-      await p.selectOption("#rot-a-scope", "persona");
-      await p.click("#rot-a-persona");
-      await p.keyboard.type("be-d");
-      await p.keyboard.press("Enter");
-      await p.selectOption("#rot-a-key", "after_compactions");
-      await p.fill("#rot-a-n", "5");
+      await rot(p, "on_due").filter({ hasText: "this install" }).waitFor();
+      const picker = await chooseFor(p, "be-d");
+      await picker
+        .getByRole("group", { name: "Persona", exact: true })
+        .getByRole("button", { name: "be-dev" })
+        .click();
+      const ov = rot(p, "ov|after_compactions");
+      const after = ov.getByRole("textbox", { name: "After compactions" });
+      await after.waitFor();
       res = saved();
-      await p.getByRole("button", { name: "Add override" }).click();
+      await after.fill("5");
+      await ov.getByRole("button", { name: "Save" }).click();
       expect((await res).status()).toBe(200);
-      await p.locator("[data-rot-row]").first().waitFor();
+      await rot(p, "overrides").locator('[title="be-dev"]').waitFor();
       expect(
-        await p.locator(".rot-ov").evaluate((t) => {
+        await rot(p, "overrides").evaluate((t) => {
           const split: string[] = [];
           const walk = document.createTreeWalker(t, NodeFilter.SHOW_TEXT);
           for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -452,7 +476,7 @@ describe("Settings › Agents › Rotation (D28)", () => {
         overrides: { persona: { "be-dev": { after_compactions: 5 } } },
       });
       res = saved();
-      await p
+      await rot(p, "overrides")
         .getByRole("button", {
           name: "Clear After compactions for be-dev",
         })

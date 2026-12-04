@@ -637,6 +637,7 @@ describe("issues 699 and 1054, 8: no Working pop-up for one request; steps keep 
     expect(dialog()?.open).toBe(true);
     expect(dialog()?.dataset.state).toBe("working");
     expect(dialog()!.textContent).toContain("Copying the files");
+    expect(dialog()!.innerHTML).not.toContain("<button");
   });
   it("1054: a step named before dotsMs opens it at dotsMs, not before", async () => {
     const b = button();

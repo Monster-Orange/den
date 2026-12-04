@@ -106,3 +106,58 @@ export function L(key, en, vars) {
 }
 
 export const HUB_BELL_KINDS = new Set(["hub", "pick", "shared"]);
+
+const offPage = () =>
+  typeof document !== "undefined"
+    ? document.createElement("button")
+    : undefined;
+
+export function quietCtx(ctx) {
+  const sh = ctx.shell;
+  const shell = Object.create(sh);
+  shell.busyAction = (name, run, opts = {}) =>
+    sh.busyAction(name, run, {
+      ...opts,
+      button: offPage(),
+      inlineError: true,
+      quietFail: true,
+      toastFast: false,
+    });
+  shell.toast = () => {};
+  const quiet = Object.create(ctx);
+  quiet.shell = shell;
+  quiet.post = async (patch) => {
+    const reply = await shell.busyAction(
+      "save",
+      (headers) => sh.api("POST", "/api/settings", patch, { headers }),
+      { button: offPage() },
+    );
+    for (const [k, v] of Object.entries(reply ?? {}))
+      if (k !== "ok" && v !== undefined) ctx.data[k] = v;
+    return true;
+  };
+  return quiet;
+}
+
+const asError = (e) =>
+  e instanceof Error
+    ? e
+    : new Error(typeof e?.message === "string" ? e.message : "");
+
+export async function submitRow(form, submitter, rows, actOf, ctx) {
+  const id = String(form?.dataset?.denAct ?? "");
+  if (!id) return false;
+  const act = actOf(rows.find((r) => r.id === id.split("|")[0]));
+  if (!act) return false;
+  let res;
+  submitter?.setAttribute?.("aria-busy", "true");
+  try {
+    res = await act(`${id}|submit`, quietCtx(ctx), submitter ?? form);
+  } catch (e) {
+    throw asError(e);
+  } finally {
+    submitter?.removeAttribute?.("aria-busy");
+  }
+  if (res && typeof res === "object") return res;
+  return res === false ? undefined : { redraw: true };
+}

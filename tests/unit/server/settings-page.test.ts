@@ -36,15 +36,19 @@ describe("search", () => {
       "editor",
       "navigation",
       "graph",
-      "workspace",
-      "agents",
-      "hub",
-      "notifications",
       "access",
-      "embed",
-      "secrets",
       "server",
+      "hub",
+      "agents",
+      "notifications",
+      "alerts-server",
+      "secrets",
+      "embed",
       "cli",
+      "projects",
+      "defaults",
+      "workspace",
+      "project-agents",
       "distribution",
     ]);
     expect(all.reduce((n, s) => n + s.rows.length, 0)).toBe(
@@ -56,18 +60,6 @@ describe("search", () => {
     expect(ids("terminal")).toEqual([
       ["editor", ["terminal"]],
       [
-        "agents",
-        [
-          "agents.settings_integrations",
-          "agents.pane_reconnect",
-          "agents.pane_reconnect_window",
-          "agents.pane_reconnect_wait",
-          "agents.max_concurrent",
-          "agents.list_host_wait",
-          "agents.draft_hold_max",
-        ],
-      ],
-      [
         "server",
         [
           "server.sessions_max",
@@ -78,6 +70,18 @@ describe("search", () => {
           "server.sessions_pty_close",
           "server.sessions_pty_warn",
           "server.sessions_pty_machine",
+        ],
+      ],
+      [
+        "agents",
+        [
+          "agents.settings_integrations",
+          "agents.pane_reconnect",
+          "agents.pane_reconnect_window",
+          "agents.pane_reconnect_wait",
+          "agents.max_concurrent",
+          "agents.list_host_wait",
+          "agents.draft_hold_max",
         ],
       ],
       ["cli", ["cli.cli_tabs"]],

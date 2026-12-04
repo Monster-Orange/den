@@ -73,7 +73,7 @@ export async function run(ctx) {
   let downloads = 0;
   page.on("download", () => downloads++);
   try {
-    await ctx.goto(page, "/settings");
+    await ctx.goto(page, "/agents");
     r.words = await page.evaluate(async (keys) => {
       const m = await import("/kit/strings.js");
       return ["en", "es", "ja"].map((l) => ({

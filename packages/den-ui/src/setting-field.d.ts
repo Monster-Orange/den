@@ -20,6 +20,7 @@ export interface SettingFieldOptions {
   /** A string, or a list (one per line, multi-line). */
   value?: string | string[];
   multiline?: boolean;
+  type?: "text" | "password";
   /** A multi-line box's rows (4 by default). */
   rows?: number;
   placeholder?: SettingFieldWords;
@@ -29,6 +30,7 @@ export interface SettingFieldOptions {
   error?: SettingFieldWords;
   /** This person can't change it. */
   readOnly?: boolean;
+  copy?: boolean;
   lang?: string;
 }
 

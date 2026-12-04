@@ -1,9 +1,23 @@
 import { openAgentModeMenu } from "/persona-ui.js";
 import { formatTime } from "/kit/time.js";
-import { projectColour, projectLabel } from "/workspace-picker.js";
-import { chosenColour, pickProjectColour } from "/project-colour-picker.js";
+import {
+  PROJECT_COLOURS,
+  projectColour,
+  projectLabel,
+} from "/workspace-picker.js";
+import {
+  automaticColour,
+  chosenColour,
+  pickProjectColour,
+  saveProjectColour,
+} from "/project-colour-picker.js";
 import { escR } from "./settings-ui-runtimes.js";
-import { hubProjectHtml, wireHubProject } from "./settings-ui-hub-project.js";
+import {
+  hubProjectAct,
+  hubProjectHtml,
+  hubProjectShell,
+  wireHubProject,
+} from "./settings-ui-hub-project.js";
 
 const PMODES = ["none", "ask", "edits", "auto", "all"];
 
@@ -49,6 +63,44 @@ export function renderDenWideMode(host, ctx, api) {
     }),
   );
 }
+
+renderDenWideMode.shell = (ctx, row) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const v = ctx.data?.agents_default_mode ?? "persona";
+  const now = DW_MODES.includes(v) ? v : "persona";
+  const list = Array.isArray(ctx.data?.agents_mode_overrides)
+    ? ctx.data.agents_mode_overrides
+    : [];
+  const href = (ws) => `?settings=agents&project=${encodeURIComponent(ws)}`;
+  return [
+    {
+      kind: "picker",
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      style: "seg",
+      value: now,
+      options: DW_MODES.map((m) => ({
+        value: m,
+        label: t(`set.agents.default_mode.o.${m}`),
+      })),
+      source: t("dwmode.now", { m: modeWords(now, t) }),
+    },
+    {
+      kind: "note",
+      id: `${row.id}.overrides`,
+      html: list.length
+        ? `${escR(t("dwmode.over", { n: list.length }))} ` +
+          list
+            .map(
+              (ws) =>
+                `<a href="${escR(href(ws))}" data-dn-open="${escR(href(ws))}">${escR(ws)}</a>`,
+            )
+            .join(", ")
+        : escR(t("dwmode.overNone")),
+    },
+  ];
+};
 
 export function projectModeHtml(v, t) {
   const now = v?.mode ?? "none";
@@ -171,9 +223,132 @@ export function renderProjectMode(host, ctx) {
       );
     })
     .catch((e) => {
-      host.innerHTML = `<p class="set-note" data-pmode-error>${escR(e?.message || t("pmode.failed"))}</p>`;
+      host.innerHTML = `<p class="set-note" data-pmode-error>${escR(t("pmode.failed"))}</p>`;
     });
 }
+
+const modeUrl = (ws) => `/api/workspaces/${encodeURIComponent(ws)}/agent-modes`;
+
+renderProjectMode.shell = async (ctx, row) => {
+  const ws = ctx.workspace;
+  if (!ws) return [];
+  const t = (k, v) => ctx.shell.t(k, v);
+  const v = await ctx.shell.api("GET", modeUrl(ws));
+  const name = (m) => t(`pm.name.${m}`);
+  const dw = modeWords(v?.install, t);
+  const agents = Array.isArray(v?.agents) ? v.agents : [];
+  const n = Number(v?.own) || 0;
+  return [
+    {
+      kind: "picker",
+      id: `${row.id}|mode`,
+      label: row.label,
+      help: row.description,
+      style: "seg",
+      value: v?.mode ?? "none",
+      options: PMODES.map((m) => ({
+        value: m,
+        label: m === "none" ? t("pmode.none") : t(`pm.${m}`),
+      })),
+      source: v?.mode
+        ? t("pmode.setHere", { m: modeWords(v.mode, t), dw })
+        : t("pmode.following", { m: dw }),
+    },
+    {
+      kind: "note",
+      id: `${row.id}.denwide`,
+      html: `<a href="/?settings=agents.default_mode">${escR(t("pmode.changeDw"))}</a>`,
+    },
+    {
+      kind: "list",
+      id: `${row.id}.agents`,
+      label: t("ag.title"),
+      empty: t("pmode.noAgents"),
+      rows: agents.map((a) => {
+        const vars = {
+          name: a.name || a.agent,
+          m: name(a.mode),
+          src: t(`ag.mode.src.${a.source}`),
+        };
+        return {
+          title: a.running
+            ? t("pmode.runsAs", { ...vars, running: name(a.running) })
+            : t("pmode.agent", vars),
+          ...(a.stopped ? { reason: escR(t("pmode.stopped")) } : {}),
+          actions: [
+            {
+              label: t("ag.mode.pick", { id: a.name || a.agent }),
+              action: `${row.id}|pick|${a.agent}`,
+            },
+          ],
+        };
+      }),
+    },
+    ...(n
+      ? [
+          {
+            kind: "action",
+            id: `${row.id}.follow`,
+            label: t("pmode.follow", { n }),
+            buttons: [
+              {
+                label: t("pmode.follow", { n }),
+                primary: true,
+                action: `${row.id}|follow`,
+              },
+            ],
+          },
+        ]
+      : []),
+  ];
+};
+
+renderProjectMode.act = async (action, ctx, el, value) => {
+  const ws = ctx.workspace;
+  const [rowId, verb, ...rest] = String(action).split("|");
+  if (!ws) return false;
+  if (verb === "reload") return true;
+  const post = (kind, body) =>
+    ctx.shell.busyAction(
+      kind,
+      (headers) => ctx.shell.api("POST", modeUrl(ws), body, { headers }),
+      { button: el instanceof HTMLButtonElement ? el : undefined },
+    );
+  if (verb === "mode") {
+    const r = await post("save", { mode: value === "none" ? null : value });
+    return r !== undefined && r !== null;
+  }
+  if (verb === "follow") {
+    const r = await post("follow-project", { follow: true });
+    return r !== undefined && r !== null;
+  }
+  if (verb === "pick") {
+    const v = await ctx.shell.api("GET", modeUrl(ws));
+    const a = (v?.agents ?? []).find((x) => x.agent === rest.join("|"));
+    if (!a) return false;
+    const dlg = el?.closest?.("dialog");
+    openAgentModeMenu(
+      el,
+      {
+        workspace: ws,
+        agent: a.agent,
+        ...(a.name ? { name: a.name } : {}),
+        ...(a.source === "own" ? { own: a.mode } : {}),
+        ...((v?.mode ?? v?.install) ? { project: v.mode ?? v.install } : {}),
+        ...(a.stopped ? { stopped: true } : {}),
+      },
+      () =>
+        dlg?.dispatchEvent(
+          new CustomEvent("dn:action", {
+            bubbles: true,
+            detail: { action: `${rowId}|reload`, row: rowId },
+          }),
+        ),
+    );
+    return false;
+  }
+  return false;
+};
 
 export function projectMcpHtml(v, t) {
   const servers = Array.isArray(v?.servers) ? v.servers : [];
@@ -438,9 +613,313 @@ export function renderProjectMcp(host, ctx) {
       );
     })
     .catch((e) => {
-      host.innerHTML = `<p class="set-note" data-pmcp-error>${escR(e?.message || t("pmcp.failed"))}</p>`;
+      host.innerHTML = `<p class="set-note" data-pmcp-error>${escR(t("pmcp.failed"))}</p>`;
     });
 }
+
+const mcpEditing = new Set();
+const mcpUrl = (ws) => `/api/workspaces/${encodeURIComponent(ws)}/mcp-servers`;
+const busySend = (ctx, kind, method, url, body, el) =>
+  ctx.shell
+    .busyAction(
+      kind,
+      (headers) => ctx.shell.api(method, url, body, { headers }),
+      { button: el instanceof HTMLButtonElement ? el : undefined },
+    )
+    .then((r) => r !== undefined && r !== null);
+const formOf = (el) =>
+  el instanceof HTMLFormElement ? el : (el?.closest?.("form") ?? null);
+
+renderProjectMcp.shell = async (ctx, row) => {
+  const ws = ctx.workspace;
+  if (!ws) return [];
+  const t = (k, v) => ctx.shell.t(k, v);
+  const v = await ctx.shell.api("GET", mcpUrl(ws));
+  const servers = Array.isArray(v?.servers) ? v.servers : [];
+  const key = (n) => `${ws}/${n}`;
+  return [
+    {
+      kind: "list",
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      empty: t("pmcp.none"),
+      rows: servers.map((sv) => ({
+        title: t("pmcp.row", { name: sv.name, url: sv.url }),
+        actions: [
+          {
+            label: t("pmcp.edit"),
+            action: `${row.id}|edit|${sv.name}`,
+            attrs: { "aria-label": t("pmcp.editL", { name: sv.name }) },
+          },
+          {
+            label: t("pmcp.remove"),
+            danger: true,
+            action: `${row.id}|remove|${sv.name}`,
+            attrs: { "aria-label": t("pmcp.removeL", { name: sv.name }) },
+            confirm: {
+              title: t("pmcp.rmT"),
+              message: t("pmcp.rmAsk", { name: sv.name, project: ws }),
+              okLabel: t("pmcp.remove"),
+              danger: true,
+            },
+          },
+        ],
+      })),
+    },
+    ...servers
+      .filter((sv) => mcpEditing.has(key(sv.name)))
+      .flatMap((sv) => [
+        {
+          kind: "form",
+          id: `${row.id}.edit.${sv.name}`,
+          action: "",
+          label: t("pmcp.editL", { name: sv.name }),
+          attrs: { "data-den-act": `${row.id}|${sv.name}` },
+          rows: [
+            {
+              kind: "text",
+              id: `${row.id}.edit.${sv.name}.url`,
+              name: "url",
+              type: "url",
+              label: t("pmcp.url"),
+              value: sv.url,
+            },
+            {
+              kind: "text",
+              id: `${row.id}.edit.${sv.name}.bearer`,
+              name: "bearer",
+              type: "text",
+              label: t("pmcp.bearer"),
+              placeholder: t("pmcp.bearerKeep"),
+            },
+            {
+              kind: "toggle",
+              id: `${row.id}.edit.${sv.name}.none`,
+              name: "nobearer",
+              label: t("pmcp.noBearer"),
+              checked: false,
+            },
+          ],
+          submit: t("pmcp.save"),
+        },
+        {
+          kind: "action",
+          id: `${row.id}.cancel.${sv.name}`,
+          label: "",
+          buttons: [
+            { label: t("pmcp.cancel"), action: `${row.id}|cancel|${sv.name}` },
+          ],
+        },
+      ]),
+  ];
+};
+
+renderProjectMcp.act = async (action, ctx, el) => {
+  const ws = ctx.workspace;
+  if (!ws) return false;
+  const [, a, b, ...rest] = String(action).split("|");
+  const verb = rest.length || b === "submit" ? "submit" : a;
+  const name = verb === "submit" ? a : b;
+  const key = `${ws}/${name}`;
+  if (verb === "edit") {
+    mcpEditing.has(key) ? mcpEditing.delete(key) : mcpEditing.add(key);
+    return true;
+  }
+  if (verb === "cancel") {
+    mcpEditing.delete(key);
+    return true;
+  }
+  const url = `${mcpUrl(ws)}/${encodeURIComponent(name)}`;
+  if (verb === "remove")
+    return busySend(ctx, "remove-mcp", "DELETE", url, undefined, el);
+  if (verb !== "submit") return false;
+  const f = formOf(el);
+  const d = f ? new FormData(f) : new FormData();
+  const v = await ctx.shell.api("GET", mcpUrl(ws)).catch(() => {
+    throw new Error(ctx.shell.t("set.ui.rowFailed"));
+  });
+  const cur = (v?.servers ?? []).find((x) => x.name === name);
+  const next = String(d.get("url") ?? "").trim();
+  const bearer = String(d.get("bearer") ?? "").trim();
+  const body = {
+    ...(next && next !== cur?.url ? { url: next } : {}),
+    ...(d.get("nobearer") ? { bearer: null } : bearer ? { bearer } : {}),
+  };
+  if (
+    Object.keys(body).length &&
+    !(await busySend(
+      ctx,
+      "save",
+      "POST",
+      url,
+      body,
+      f?.querySelector('button[type="submit"]'),
+    ))
+  )
+    return false;
+  mcpEditing.delete(key);
+  return true;
+};
+
+renderAppFeeds.shell = async (ctx, row) => {
+  const ws = ctx.workspace;
+  if (!ws) return [];
+  const t = (k, v) => ctx.shell.t(k, v);
+  const v = await ctx.shell.api(
+    "GET",
+    `/api/workspaces/${encodeURIComponent(ws)}/event-feeds`,
+  );
+  const feeds = Array.isArray(v?.feeds) ? v.feeds : [];
+  const problems = Array.isArray(v?.problems) ? v.problems : [];
+  const agents = Array.isArray(v?.agents)
+    ? v.agents.filter((a) => typeof a === "string")
+    : [];
+  const STATES = [
+    "connecting",
+    "connected",
+    "retrying",
+    "no_secret",
+    "over_limit",
+    "no_agent",
+    "stopped",
+  ];
+  const fmt = (ms) => formatTime(new Date(ms).toISOString());
+  return [
+    {
+      kind: "list",
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      empty: t("feed.none"),
+      rows: feeds.map((f) => {
+        const state = STATES.includes(f.state) ? f.state : "connecting";
+        const last =
+          typeof f.last_event_at === "number"
+            ? t("feed.last", { time: fmt(f.last_event_at) })
+            : t("feed.noEvents");
+        const waiting =
+          f.unread > 0 ? ` ${t("feed.unread", { n: f.unread })}` : "";
+        return {
+          title: t("feed.row", { name: f.name, agent: f.agent, url: f.url }),
+          reason: escR(`${t(`feed.st.${state}`)} · ${last}${waiting}`),
+          attrs: { "data-feed-state": state },
+          actions: [
+            {
+              label: t("feed.remove"),
+              danger: true,
+              action: `${row.id}|remove|${f.name}`,
+              attrs: { "aria-label": t("feed.removeL", { name: f.name }) },
+              confirm: {
+                title: t("feed.rmT"),
+                message: t("feed.rmAsk", {
+                  name: f.name,
+                  project: ws,
+                  agent: f.agent,
+                }),
+                okLabel: t("feed.remove"),
+                danger: true,
+              },
+            },
+          ],
+        };
+      }),
+    },
+    ...(problems.length
+      ? [
+          {
+            kind: "note",
+            id: `${row.id}.problems`,
+            html:
+              `<p class="dn-k-h">${escR(t("feed.problems", { n: problems.length }))}</p>` +
+              `<ul class="dn-k-h">${problems.map((p) => `<li>${escR(p)}</li>`).join("")}</ul>`,
+          },
+        ]
+      : []),
+    agents.length
+      ? {
+          kind: "form",
+          id: `${row.id}.add`,
+          action: "",
+          label: t("feed.add"),
+          attrs: { "data-den-act": row.id },
+          rows: [
+            {
+              kind: "text",
+              id: `${row.id}.add.name`,
+              name: "name",
+              type: "text",
+              label: t("feed.name"),
+            },
+            {
+              kind: "picker",
+              id: `${row.id}.add.agent`,
+              name: "agent",
+              style: "select",
+              label: t("feed.agent"),
+              value: agents[0],
+              options: agents.map((a) => ({ value: a, label: a })),
+            },
+            {
+              kind: "text",
+              id: `${row.id}.add.url`,
+              name: "url",
+              type: "url",
+              label: t("feed.url"),
+              placeholder: "https://",
+            },
+            {
+              kind: "text",
+              id: `${row.id}.add.bearer`,
+              name: "bearer",
+              type: "text",
+              label: t("feed.bearer"),
+              placeholder: t("feed.bearerNone"),
+            },
+          ],
+          submit: t("feed.add"),
+        }
+      : {
+          kind: "note",
+          id: `${row.id}.noagents`,
+          html: `<p class="dn-k-h">${escR(t("feed.noAgents"))}</p>`,
+        },
+  ];
+};
+
+renderAppFeeds.act = async (action, ctx, el) => {
+  const ws = ctx.workspace;
+  if (!ws) return false;
+  const base = `/api/workspaces/${encodeURIComponent(ws)}/event-feeds`;
+  const [, verb, ...rest] = String(action).split("|");
+  if (verb === "remove")
+    return busySend(
+      ctx,
+      "remove-feed",
+      "DELETE",
+      `${base}/${encodeURIComponent(rest.join("|"))}`,
+      undefined,
+      el,
+    );
+  if (verb !== "submit") return false;
+  const f = formOf(el);
+  const d = f ? new FormData(f) : new FormData();
+  const val = (k) => String(d.get(k) ?? "").trim();
+  const bearer = val("bearer");
+  return busySend(
+    ctx,
+    "add-feed",
+    "POST",
+    base,
+    {
+      name: val("name"),
+      agent: val("agent"),
+      url: val("url"),
+      ...(bearer ? { bearer } : {}),
+    },
+    f?.querySelector('button[type="submit"]'),
+  );
+};
 
 export function renderHubProject(host, ctx) {
   const ws = ctx.workspace;
@@ -459,9 +938,13 @@ export function renderHubProject(host, ctx) {
       wireHubProject(host, ctx, url, t, b);
     })
     .catch((e) => {
-      host.innerHTML = `<p class="set-note" data-hubp-error>${escR(e?.message || t("hubp.failed"))}</p>`;
+      host.innerHTML = `<p class="set-note" data-hubp-error>${escR(t("hubp.failed"))}</p>`;
     });
 }
+
+renderHubProject.shell = (ctx, row) => hubProjectShell(ctx, row);
+renderHubProject.act = (action, ctx, el, value) =>
+  hubProjectAct(action, ctx, el, value);
 
 export function projectOrderHtml(custom, t, href = "/local-dev") {
   return (
@@ -672,6 +1155,45 @@ export function renderProjectColour(host, ctx) {
   });
 }
 
+renderProjectColour.shell = async (ctx, row) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const plain = (status) => ({
+    kind: "action",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    status,
+    buttons: [],
+  });
+  const ws = ctx.workspace;
+  if (!ws) return plain(t("set.ui.noProject"));
+  let data;
+  try {
+    data = await ctx.shell.api("GET", "/api/workspaces");
+  } catch {
+    return plain(t("set.ui.rowFailed"));
+  }
+  const auto = automaticColour(data, ws);
+  if (!projectColour(data, ws) || !auto) return plain(t("set.ui.none"));
+  return {
+    kind: "swatch",
+    id: `${row.id}|colour`,
+    label: row.label,
+    help: row.description,
+    value: chosenColour(data, ws) || null,
+    auto: { label: t("pc.auto"), value: auto },
+    options: PROJECT_COLOURS.map((c) => ({ value: c, label: t(`pc.${c}`) })),
+  };
+};
+
+renderProjectColour.act = async (action, ctx, el, value) => {
+  const [, verb] = String(action).split("|");
+  if (verb !== "colour" || !ctx.workspace) return false;
+  const picked = PROJECT_COLOURS.includes(value) ? value : "";
+  await saveProjectColour(ctx.shell, ctx.workspace, picked, el);
+  return false;
+};
+
 export function renderProjectName(host, ctx) {
   const ws = ctx.workspace;
   if (!ws || ctx.shell?.configInvalid?.() === true) {
@@ -763,109 +1285,214 @@ export function renderProjectName(host, ctx) {
     });
 }
 
-export function addressHtml(w, t) {
-  const now = w?.url
-    ? `<p class="set-status" data-addr-now>${escR(t("addr.now", { url: w.url }))}</p>`
-    : `<p class="set-status" data-addr-now><span class="rt-dot warn"></span> ${escR(t("addr.unset"))}</p>`;
-  const loop =
-    w?.url && w.loopback
-      ? `<p class="set-status" data-addr-loopback><span class="rt-dot bad"></span> ${escR(t("addr.loopback", { url: w.url }))}</p>`
-      : "";
-  const offer = w?.offer
-    ? `<div class="set-inline"><button type="button" class="den-btn sm primary" data-addr-adopt="${escR(w.offer)}">${escR(t("addr.adopt", { alias: w.offer }))}</button></div>`
-    : "";
-  return (
-    now +
-    loop +
-    offer +
-    `<form data-addr class="set-inline" novalidate>` +
-    `<label class="sr-only" for="addr-in">${escR(t("addr.label"))}</label>` +
-    `<input id="addr-in" type="url" data-addr-in value="${escR(w?.url ?? "")}" placeholder="https://__DEN_CLI__.local.example.com" autocomplete="off" spellcheck="false">` +
-    `<button type="submit" class="den-btn sm" data-addr-save>${escR(t("addr.check"))}</button>` +
-    `</form>` +
-    `<p class="set-note" data-addr-note role="status" hidden></p>`
-  );
-}
+const renaming = new Set();
 
-export function renderAddress(host, ctx) {
-  const t = (k, v) => ctx.shell.t(k, v);
-  return ctx.shell
-    .api("GET", "/api/web-url")
-    .then((w) => {
-      host.innerHTML = addressHtml(w, t);
-      const form = host.querySelector("form[data-addr]");
-      const input = form.querySelector("[data-addr-in]");
-      const btn = form.querySelector("[data-addr-save]");
-      const note = host.querySelector("[data-addr-note]");
-      const say = (msg, bad) => {
-        note.hidden = !msg;
-        note.textContent = msg || "";
-        note.classList.toggle("bad", !!bad);
-      };
-      const adoptBtn = host.querySelector("[data-addr-adopt]");
-      adoptBtn?.addEventListener("click", () => {
-        const url = adoptBtn.getAttribute("data-addr-adopt");
-        say("");
-        ctx.shell
-          .busyAction(
-            "check-address",
-            (headers) =>
-              ctx.shell.api("POST", "/api/web-url/adopt", { url }, { headers }),
-            {
-              button: adoptBtn,
-              vars: { url },
-              success: (r) => t("addr.adopted", { url: r?.url ?? url }),
-              onFail: (x) => say(x?.message || t("addr.notSaved"), true),
-            },
-          )
-          .then((r) => {
-            if (r === undefined) return;
-            return renderAddress(host, ctx).then(() => {
-              const n = host.querySelector("[data-addr-note]");
-              if (n) {
-                n.hidden = false;
-                n.textContent = t("addr.adopted", { url: r?.url ?? url });
-              }
-            });
-          });
-      });
-      form.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const url = input.value.trim();
-        if (!url) return say(t("addr.empty"), true);
-        say("");
-        input.disabled = true;
-        ctx.shell
-          .busyAction(
-            "check-address",
-            (headers) =>
-              ctx.shell.api("POST", "/api/web-url", { url }, { headers }),
-            {
-              button: btn,
-              vars: { url },
-              success: (r) => t("addr.saved", { url: r?.url ?? url }),
-              onFail: (x) => say(x?.message || t("addr.notSaved"), true),
-            },
-          )
-          .then((r) => {
-            if (r === undefined) return;
-            return renderAddress(host, ctx).then(() => {
-              const n = host.querySelector("[data-addr-note]");
-              if (n) {
-                n.hidden = false;
-                n.textContent = t("addr.saved", { url: r?.url ?? url });
-              }
-            });
-          })
-          .finally(() => {
-            input.disabled = false;
-          });
-      });
-    })
-    .catch((e) => {
-      host.innerHTML = `<p class="set-note">${escR(e?.message || t("addr.notSaved"))}</p>`;
-    });
+const fieldOf = (el, name) => {
+  const f = el?.tagName === "FORM" ? el : el?.closest?.("form");
+  return String(f?.querySelector?.(`[name="${name}"]`)?.value ?? "");
+};
+
+async function projectNameOf(ctx, ws) {
+  const b = await ctx.shell.api("GET", "/api/workspaces");
+  const cfg = b?.workspaces?.[ws] ?? {};
+  const check = cfg?.hub_project
+    ? await ctx.shell.api("GET", "/api/hub/names-check").catch(() => null)
+    : null;
+  return { cfg, check };
 }
+const nameRead = (ctx, ws) =>
+  projectNameOf(ctx, ws).catch(() => {
+    throw new Error(ctx.shell.t("set.ui.rowFailed"));
+  });
+
+renderProjectName.shell = async (ctx, row) => {
+  const ws = ctx.workspace;
+  if (!ws || ctx.shell?.configInvalid?.() === true) return [];
+  const t = (k, v) => ctx.shell.t(k, v);
+  let got;
+  try {
+    got = await projectNameOf(ctx, ws);
+  } catch {
+    return {
+      kind: "action",
+      id: row.id,
+      label: row.label,
+      help: row.description,
+      status: t("set.ui.rowFailed"),
+      buttons: [],
+    };
+  }
+  const { cfg, check } = got;
+  const hub = cfg?.hub_project?.name;
+  if (typeof hub === "string" && hub.trim()) {
+    const stale = hubNamesStale(check);
+    const ask = cfg?.hub_rename;
+    const asked = ask && typeof ask.to === "string" && ask.to ? ask : null;
+    const off = !!asked || stale !== null;
+    if (off) renaming.delete(ws);
+    const status = [
+      `${hub.trim()} · ${t("pname.hubChip")}`,
+      asked ? t("pname.pending", { to: asked.to }) : "",
+      stale === null
+        ? ""
+        : stale === "never"
+          ? t("pname.offlineNever")
+          : t("pname.offline", { n: stale }),
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return [
+      {
+        kind: "action",
+        id: row.id,
+        label: row.label,
+        help: t("pname.hubHelp"),
+        status,
+        buttons: [
+          ...(renaming.has(ws)
+            ? []
+            : [
+                {
+                  label: t("pname.rename"),
+                  action: `${row.id}|rename`,
+                  ...(off ? { disabled: true } : {}),
+                },
+              ]),
+          ...(stale === null
+            ? []
+            : [{ label: t("pname.retry"), action: `${row.id}|retry` }]),
+          ...(asked && /^https?:\/\//.test(String(asked.url ?? ""))
+            ? [{ label: t("pname.openHub"), href: asked.url }]
+            : []),
+        ],
+      },
+      ...(renaming.has(ws)
+        ? [
+            {
+              kind: "form",
+              id: `${row.id}.ask`,
+              action: "",
+              attrs: { "data-den-act": `${row.id}|ask` },
+              rows: [
+                {
+                  kind: "text",
+                  id: `${row.id}.ask.name`,
+                  name: "name",
+                  label: t("pname.newName"),
+                  help: t("pname.askHelp"),
+                  value: hub.trim(),
+                  maxLength: PNAME_MAX,
+                  autofocus: true,
+                },
+              ],
+              submit: t("pname.ask"),
+              cancel: { label: t("pname.cancel"), action: `${row.id}|cancel` },
+            },
+          ]
+        : []),
+    ];
+  }
+  const own =
+    typeof cfg?.name === "string" && cfg.name.trim() ? cfg.name.trim() : ws;
+  return {
+    kind: "form",
+    id: `${row.id}.form`,
+    action: "",
+    label: row.label,
+    attrs: { "data-den-act": row.id },
+    rows: [
+      {
+        kind: "text",
+        id: `${row.id}.name`,
+        name: "name",
+        label: t("pname.label"),
+        help: t("pname.localHelp"),
+        value: own,
+        maxLength: PNAME_MAX,
+        required: true,
+      },
+    ],
+    submit: t("pname.save"),
+  };
+};
+
+renderProjectName.act = async (action, ctx, el) => {
+  const ws = ctx.workspace;
+  if (!ws) return false;
+  const t = (k, v) => ctx.shell.t(k, v);
+  const [, verb, sub] = String(action).split("|");
+  if (verb === "rename") {
+    renaming.add(ws);
+    return true;
+  }
+  if (verb === "cancel") {
+    renaming.delete(ws);
+    return true;
+  }
+  if (verb === "retry") {
+    const r = await ctx.shell.busyAction(
+      "check-hub",
+      (headers) =>
+        ctx.shell.api("POST", "/api/hub/names-check", {}, { headers }),
+      {
+        button: el,
+        success: (x) =>
+          t(hubNamesStale(x) === null ? "pname.retryS" : "pname.retryF"),
+      },
+    );
+    return r !== undefined;
+  }
+  if (verb === "ask" && sub === "submit") {
+    const { cfg } = await nameRead(ctx, ws);
+    const c = projectNameCheck(
+      fieldOf(el, "name"),
+      cfg?.hub_project?.name ?? "",
+    );
+    if (!c.ok) {
+      if (c.why === "empty") throw new Error(t("pname.empty"));
+      if (c.why === "same") renaming.delete(ws);
+      return c.why === "same";
+    }
+    await ctx.shell.busyAction(
+      "ask-hub",
+      (headers) =>
+        ctx.shell.api(
+          "POST",
+          `/api/workspaces/${encodeURIComponent(ws)}/hub-rename`,
+          { name: c.name },
+          { headers },
+        ),
+      { button: el, vars: { name: c.name } },
+    );
+    renaming.delete(ws);
+    return { said: t("pname.askS"), redraw: true };
+  }
+  if (verb !== "submit") return false;
+  const { cfg } = await nameRead(ctx, ws);
+  const start =
+    typeof cfg?.name === "string" && cfg.name.trim() ? cfg.name.trim() : ws;
+  const c = projectNameCheck(fieldOf(el, "name"), start);
+  if (!c.ok) {
+    if (c.why === "empty") throw new Error(t("pname.empty"));
+    return false;
+  }
+  try {
+    await ctx.shell.busyAction(
+      "save",
+      (headers) =>
+        ctx.shell.api(
+          "POST",
+          "/api/workspaces/rename",
+          { oldName: ws, newName: c.name },
+          { headers },
+        ),
+      { button: el },
+    );
+  } catch (x) {
+    throw new Error(x?.message || t("pname.failed"));
+  }
+  return true;
+};
 
 export function hubUncoveredHtml(list, t) {
   const un = Array.isArray(list) ? list : [];

@@ -4,13 +4,17 @@ import {
   ROT_SCOPES,
   escR,
   rotPickItems,
+  rotTargetName,
   rotationHtml,
   rotationValue,
   withArticle,
 } from "./settings-ui-runtimes.js";
 import { hubUncoveredHtml, renderHubProject } from "./settings-ui-projects.js";
+import { restartDen } from "/updates/ui/restart-den.js";
 import {
   HUB_FLASH,
+  hubAddressProblem,
+  hubConnectWords,
   hubHtml,
   offerRestart,
   takeHubFlash,
@@ -219,10 +223,7 @@ export function wireHubProject(host, ctx, url, t, b) {
   const put = (hub, pressed) => {
     host.querySelectorAll("button, select").forEach((x) => (x.disabled = true));
     err("");
-    const release = window.denShell?.holdDots?.(pressed) ?? (async () => {});
-    return ctx.shell
-      .api("PUT", url, { hub })
-      .finally(release)
+    return hubpPut(ctx, url, hub, pressed)
       .then(() => renderHubProject(host, ctx))
       .catch((e) => {
         host
@@ -261,25 +262,11 @@ export function wireHubProject(host, ctx, url, t, b) {
       if (!nm) return err(t("hubp.nameEmpty"));
       if (nm.length > HUBP_NAME_MAX) return err(t("hubp.nameLong"));
       err("");
-      return ctx.shell
-        .busyAction(
-          "create-hub",
-          (headers) =>
-            ctx.shell.api(
-              "POST",
-              url.replace(/\/hub-project$/, "/hub-create"),
-              { name: nm },
-              { headers },
-            ),
-          {
-            button: go,
-            vars: { name: nm },
-            onFail: (x) => err(x?.message || t("hubp.createF")),
-          },
-        )
-        .then((r) => {
-          if (r !== undefined && r !== null) return renderHubProject(host, ctx);
-        });
+      return hubpCreate(ctx, url, nm, go, (x) =>
+        err(x?.message || t("hubp.createF")),
+      ).then((r) => {
+        if (r !== undefined && r !== null) return renderHubProject(host, ctx);
+      });
     }
     if (v) put(v, go);
   });
@@ -304,6 +291,294 @@ export function wireHubProject(host, ctx, url, t, b) {
       if (yes) put(null, unlinkBtn);
     }),
   );
+}
+
+function hubpPut(ctx, url, hub, pressed) {
+  const release =
+    globalThis.window?.denShell?.holdDots?.(pressed) ?? (async () => {});
+  return ctx.shell.api("PUT", url, { hub }).finally(release);
+}
+
+function hubpCreate(ctx, url, name, button, onFail) {
+  return ctx.shell.busyAction(
+    "create-hub",
+    (headers) =>
+      ctx.shell.api(
+        "POST",
+        url.replace(/\/hub-project$/, "/hub-create"),
+        { name },
+        { headers },
+      ),
+    { button, vars: { name }, onFail },
+  );
+}
+
+const hubpUrl = (ws) => `/api/workspaces/${encodeURIComponent(ws)}/hub-project`;
+
+export const hubpAsk = {
+  confirm: (o) =>
+    import("/page-kit/ui/dialog-den.js").then((m) => m.askConfirm(o)),
+};
+
+let hubpNow = "";
+
+function hubpUnlinkConfirm(t, ws, hub) {
+  return {
+    title: t("hubp.unlinkAsk", { project: ws, hub }),
+    body: t("hubp.unlinkDoes", { project: ws, hub }),
+    okLabel: t("hubp.unlinkYes"),
+    danger: true,
+  };
+}
+
+export async function hubProjectShell(ctx, row) {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const head = {
+    kind: "action",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    buttons: [],
+  };
+  const ws = ctx.workspace;
+  if (!ws) return { ...head, status: t("set.ui.noProject") };
+  if (ctx.shell?.configInvalid?.() === true) return head;
+  let b;
+  try {
+    b = (await ctx.shell.api("GET", hubpUrl(ws))) || {};
+  } catch {
+    return { ...head, status: t("hubp.failed") };
+  }
+  const lines = (...xs) => xs.filter(Boolean).join(" ");
+  if (!b.connected)
+    return {
+      ...head,
+      status: t("hubp.noHub"),
+      buttons: [{ label: t("hubp.connectBtn"), href: "/settings#agents.hub" }],
+    };
+  const un = Array.isArray(b.uncovered) ? b.uncovered : [];
+  const orgs = [
+    ...new Map(un.map((u) => [String(u.org).toLowerCase(), u])).values(),
+  ];
+  const tail = [
+    ...(un.length || b.error
+      ? [
+          {
+            kind: "action",
+            id: `${row.id}|seen`,
+            label: t("hubp.sideHub"),
+            status: lines(
+              ...un.map((u) => t("hubp.cantSee", { repo: u.repo })),
+              b.error ? t("hubp.failed") : "",
+            ),
+            buttons: orgs
+              .map((u) => ({
+                org: u.org,
+                href: un.find(
+                  (x) =>
+                    String(x.org).toLowerCase() ===
+                      String(u.org).toLowerCase() && x.installUrl,
+                )?.installUrl,
+              }))
+              .filter((x) => /^https:\/\/github\.com\//.test(x.href || ""))
+              .map((x) => ({
+                label: t("hubp.giveAccess", { org: x.org }),
+                href: x.href,
+                primary: true,
+              })),
+          },
+        ]
+      : []),
+  ];
+  const linked = b.hub;
+  const sugg = (b.suggestions || []).filter((p) => p?.id);
+  const rest = (b.projects || []).filter(
+    (p) => p?.id && !sugg.some((x) => x.id === p.id),
+  );
+  if (linked?.id && ![...sugg, ...rest].some((p) => p.id === linked.id))
+    rest.unshift(linked);
+  const item = (p, hint) => ({
+    value: String(p.id),
+    label: p.name || p.slug,
+    ...(hint ? { hint } : {}),
+  });
+  const groups = [
+    {
+      id: "suggested",
+      label: t("hubp.suggested"),
+      items: sugg.map((p) =>
+        item(p, t(p.why === "repo" ? "hubp.whyRepo" : "hubp.whyName")),
+      ),
+    },
+    {
+      id: "others",
+      label: t("hubp.others"),
+      items: rest.map((p) =>
+        item(p, p.name && p.name !== p.slug ? p.slug : ""),
+      ),
+    },
+  ].filter((g) => g.items.length);
+  const others = groups.some((g) =>
+    g.items.some((i) => i.value !== String(linked?.id ?? "")),
+  );
+  const pick = (label, help) => ({
+    kind: "searchpicker",
+    id: `${row.id}|pick`,
+    label,
+    ...(help ? { help } : {}),
+    value: linked?.id ? String(linked.id) : null,
+    groups,
+    ...(linked?.id ? { clearLabel: t("hubp.unlink") } : {}),
+  });
+  const own = String(b.name || ws).slice(0, HUBP_NAME_MAX);
+  const create = {
+    kind: "form",
+    id: `${row.id}.create`,
+    label: t("hubp.createOpt", { name: own }),
+    action: "",
+    attrs: { "data-den-act": row.id },
+    rows: [
+      {
+        kind: "text",
+        id: `${row.id}.name`,
+        name: "name",
+        label: t("hubp.newName"),
+        value: own,
+        maxLength: HUBP_NAME_MAX,
+      },
+    ],
+    submit: t("hubp.create"),
+  };
+  const unlinkBtn = (hub) => ({
+    label: t("hubp.unlink"),
+    action: `${row.id}|unlink`,
+    confirm: hubpUnlinkConfirm(t, ws, hub),
+  });
+  if (linked) {
+    const hub = linked.name || linked.slug;
+    hubpNow = hub;
+    return [
+      {
+        ...head,
+        help: lines(
+          row.description,
+          t("hubp.linkedWhen"),
+          t("hubp.byId"),
+          t("hubp.unlinkDoes", { project: ws, hub }),
+        ),
+        status: t("hubp.does", { project: ws, hub }),
+        buttons: [unlinkBtn(hub)],
+      },
+      pick(t("hubp.switchL"), others ? t("hubp.moreNote") : t("hubp.noOther")),
+      ...tail,
+    ];
+  }
+  const ask = b.create && typeof b.create === "object" ? b.create : null;
+  if (ask && !ask.outcome) {
+    const url =
+      typeof ask.url === "string" && /^https?:\/\//.test(ask.url)
+        ? ask.url
+        : "";
+    return [
+      {
+        ...head,
+        help: lines(
+          row.description,
+          b.owner === true
+            ? t("hubp.youAllow", { project: ws })
+            : b.company
+              ? t("hubp.ownerMust", { company: b.company, project: ws })
+              : t("hubp.ownerMustAny", { project: ws }),
+        ),
+        status: t("hubp.asked", { name: ask.name, project: ws }),
+        buttons:
+          b.owner === true && url
+            ? [{ label: t("hubp.allowBtn"), href: url, external: true }]
+            : [],
+        refresh: { every: HUBP_POLL_MS / 1000 },
+      },
+      ...tail,
+    ];
+  }
+  const ended =
+    ask?.outcome === "declined" || ask?.outcome === "superseded"
+      ? t(ask.outcome === "declined" ? "hubp.declined" : "hubp.ended", {
+          name: ask.name,
+        })
+      : "";
+  const away =
+    b.elsewhere && typeof b.elsewhere === "object" ? b.elsewhere : null;
+  if (away)
+    return [
+      {
+        ...head,
+        status: t("hubp.elsewhere", {
+          project: ws,
+          name: String(away.name || ""),
+          host: hubHostOf(away.origin),
+          company: String(away.company || ""),
+          nowHost: hubHostOf(away.now?.origin),
+          nowCompany: String(away.now?.company || ""),
+        }),
+        buttons: [unlinkBtn(String(away.name || ""))],
+      },
+      ...(groups.length ? [pick(t("hubp.linkProject", { project: ws }))] : []),
+      create,
+      ...tail,
+    ];
+  if (b.pick)
+    return [
+      {
+        ...head,
+        status: t("hubp.waiting", { project: ws }),
+        buttons: [{ label: t("hubp.pickBtn"), href: HUB_PICK_HREF }],
+      },
+      ...tail,
+    ];
+  return [
+    {
+      ...head,
+      help: lines(row.description, ended, t("hubp.scope", { project: ws })),
+      status: t("hubp.notLinked", { project: ws }),
+    },
+    ...(groups.length ? [pick(t("hubp.linkProject", { project: ws }))] : []),
+    create,
+    ...tail,
+  ];
+}
+
+export async function hubProjectAct(action, ctx, el, value) {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const ws = ctx.workspace;
+  if (!ws) return false;
+  const url = hubpUrl(ws);
+  const [, verb] = String(action).split("|");
+  const save = async (hub) => {
+    try {
+      await hubpPut(ctx, url, hub, el);
+    } catch {
+      throw new Error(t("set.ui.notSaved"));
+    }
+    return true;
+  };
+  if (verb === "unlink") return save(null);
+  if (verb === "pick") {
+    if (value != null && value !== "") return save(String(value));
+    const ask = hubpUnlinkConfirm(t, ws, hubpNow);
+    const ok = await hubpAsk.confirm({ ...ask, message: ask.body });
+    return ok ? save(null) : true;
+  }
+  if (verb !== "submit") return false;
+  const f = el?.closest?.("form") ?? el;
+  const nm = String(f?.querySelector?.('[name="name"]')?.value ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!nm) throw new Error(t("hubp.nameEmpty"));
+  if (nm.length > HUBP_NAME_MAX) throw new Error(t("hubp.nameLong"));
+  await hubpCreate(ctx, url, nm).catch(() => {
+    throw new Error(t("hubp.createF"));
+  });
+  return { said: t("hubp.createS"), redraw: true };
 }
 
 export function hubLinkAllHtml(b, t) {
@@ -392,6 +667,157 @@ export function renderHubLinkAll(host, ctx) {
   return drawHubLinkAll(host, ctx, null);
 }
 
+let hubLinkSaid = null;
+renderHubLinkAll.shell = async (ctx, row) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const said = hubLinkSaid;
+  hubLinkSaid = null;
+  const base = {
+    kind: "action",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    buttons: [],
+  };
+  if (ctx.shell?.configInvalid?.() === true) return base;
+  let b;
+  try {
+    b = await ctx.shell.api("GET", "/api/hub/link-suggestions");
+  } catch {
+    return { ...base, status: t("hubp.failed") };
+  }
+  if (!b || !b.connected)
+    return {
+      ...base,
+      status: t("hubp.offline"),
+      buttons: [{ label: t("hubp.connect"), href: "/settings#agents.hub" }],
+    };
+  const rows = Array.isArray(b.projects) ? b.projects : [];
+  if (!rows.length) return { ...base, status: t("hubla.noProjects") };
+  const name = (p) => (p.name === p.slug ? p.slug : `${p.name} (${p.slug})`);
+  const unclear = rows.filter(
+    (r) => !r.hub && Array.isArray(r.unclear) && r.unclear.length > 0,
+  );
+  const clear = rows.filter(
+    (r) => !r.hub && r.suggestion && !unclear.includes(r),
+  );
+  const reason = (r) =>
+    t(
+      `ub.why.${["repos", "split", "names"].includes(r.reason) ? r.reason : "repos"}`,
+    );
+  const status = [
+    t(unclear.length ? "ub.intro" : "ub.empty"),
+    said?.result && Array.isArray(said.result.linked)
+      ? hubLinkResultText(said.result, t, listWords)
+      : "",
+    said?.error || "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const forms = unclear.map((r) => ({
+    kind: "form",
+    id: `${row.id}|${r.project}`,
+    action: "",
+    attrs: { "data-den-act": `${row.id}|${r.project}` },
+    label: r.project,
+    help: `${reason(r)} ${t("ub.waiting")}`,
+    rows: [
+      {
+        kind: "picker",
+        id: `${row.id}|${r.project}|hub`,
+        name: "hub",
+        label: t("ub.pick", { project: r.project }),
+        style: "radio",
+        value: "",
+        options: r.unclear.map((c) => ({
+          value: String(c.id),
+          label: name(c),
+          ...(c.why
+            ? { hint: t(c.why === "repo" ? "ub.repos" : "ub.name") }
+            : {}),
+        })),
+      },
+    ],
+    submit: t("ub.link"),
+  }));
+  const list = clear.length
+    ? [
+        {
+          kind: "list",
+          id: `${row.id}|clear`,
+          label: t("ub.link"),
+          rows: clear.map((r) => ({
+            title: `${t("ub.clear", { project: r.project })} ${name(r.suggestion)}`,
+            as: "div",
+            attrs: { "data-hubla-clear": r.project },
+            actions: [
+              {
+                label: t("ub.link"),
+                action: `${row.id}|link|${r.project}`,
+                attrs: {
+                  "data-hubla-link": r.project,
+                  "data-hubla-hub": r.suggestion.id,
+                },
+              },
+            ],
+          })),
+        },
+      ]
+    : [];
+  return [{ ...base, status }, ...forms, ...list];
+};
+renderHubLinkAll.act = async (action, ctx, el) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const parts = String(action).split("|");
+  let project;
+  let hub;
+  let button = el;
+  if (parts[1] === "link") {
+    project = el?.dataset?.hublaLink;
+    hub = el?.dataset?.hublaHub;
+  } else if (parts[2] === "submit") {
+    const f = el?.closest?.("form") ?? el;
+    project = parts[1];
+    const picked = f?.elements?.namedItem?.("hub");
+    hub = String(picked?.value ?? "");
+    if (!project) return false;
+    if (!hub) throw new Error(t("ub.pick", { project }));
+    hubLinkSaid = {
+      result: await linkHubProjects(ctx, [{ project, hub }]),
+    };
+    return { redraw: true };
+  }
+  if (!project || !hub) return false;
+  let error = "";
+  const r = await linkHubProjects(ctx, [{ project, hub }], button, (e) => {
+    error = e?.message || t("hubp.failed");
+  });
+  hubLinkSaid = r ? { result: r } : { error };
+  return true;
+};
+
+function linkHubProjects(ctx, links, button, onFail) {
+  const t = (k, v) => ctx.shell.t(k, v);
+  return ctx.shell.busyAction(
+    "link",
+    (headers) =>
+      ctx.shell.api(
+        "POST",
+        "/api/hub/link-suggestions",
+        { links },
+        { headers },
+      ),
+    {
+      button,
+      success: (r) => {
+        const names = (r?.linked ?? []).map((x) => x?.hub?.name || x?.project);
+        return t("busy.linkS", { n: names.length, names: listWords(names) });
+      },
+      onFail,
+    },
+  );
+}
+
 function drawHubLinkAll(host, ctx, result) {
   if (ctx.shell?.configInvalid?.() === true) {
     host.innerHTML = "";
@@ -434,39 +860,21 @@ function drawHubLinkAll(host, ctx, result) {
             if (!on) fresh();
           };
           lock(true);
-          ctx.shell
-            .busyAction(
-              "link",
-              (headers) => ctx.shell.api("POST", url, { links }, { headers }),
-              {
-                button: btn,
-                success: (r) => {
-                  const names = (r?.linked ?? []).map(
-                    (x) => x?.hub?.name || x?.project,
-                  );
-                  return t("busy.linkS", {
-                    n: names.length,
-                    names: listWords(names),
-                  });
-                },
-                onFail: (e) => {
-                  const err = host.querySelector(".rt-err");
-                  if (err) {
-                    err.hidden = false;
-                    err.textContent = e?.message || t("hubp.failed");
-                  }
-                },
-              },
-            )
-            .then((r) => {
-              if (r) drawHubLinkAll(host, ctx, r);
-              else lock(false);
-            });
+          linkHubProjects(ctx, links, btn, (e) => {
+            const err = host.querySelector(".rt-err");
+            if (err) {
+              err.hidden = false;
+              err.textContent = e?.message || t("hubp.failed");
+            }
+          }).then((r) => {
+            if (r) drawHubLinkAll(host, ctx, r);
+            else lock(false);
+          });
         }),
       );
     })
     .catch((e) => {
-      host.innerHTML = `<p class="set-note" data-hubla data-hubla-state="error">${escR(e?.message || t("hubp.failed"))}</p>`;
+      host.innerHTML = `<p class="set-note" data-hubla data-hubla-state="error">${escR(t("hubp.failed"))}</p>`;
     });
 }
 
@@ -474,7 +882,7 @@ export function hubGithubHtml(b, t) {
   if (!b || !b.connected)
     return `<p class="set-note" data-hubgh data-hubgh-state="offline">${escR(t("hubgh.offline"))}</p>`;
   if (b.error)
-    return `<p class="set-note" data-hubgh data-hubgh-state="error">${escR(t("hubgh.failed"))} ${escR(b.error)}</p>`;
+    return `<p class="set-note" data-hubgh data-hubgh-state="error">${escR(t("hubgh.failed"))}</p>`;
   const orgs = b.orgs || [];
   if (!orgs.length)
     return `<p class="set-note" data-hubgh data-hubgh-state="none">${escR(t("hubgh.noOrgs"))}</p>`;
@@ -529,6 +937,130 @@ let hubBackFromInstall = (() => {
 })();
 let hubResync = null;
 
+function hubSync(ctx) {
+  // busy-ok: a background read-again when the page comes back into view
+  hubResync ??= ctx.shell
+    .api("POST", "/api/hub/sync", {})
+    .catch(() => null)
+    .finally(() => setTimeout(() => (hubResync = null), 2000));
+  return hubResync;
+}
+
+let hubGithubAway = null;
+if (
+  typeof window !== "undefined" &&
+  typeof window.addEventListener === "function"
+)
+  window.addEventListener("focus", () => {
+    const away = hubGithubAway;
+    hubGithubAway = null;
+    const btn =
+      away &&
+      document.querySelector(
+        `dialog.dn[open] [data-entry="${CSS.escape(away.row)}"] button`,
+      );
+    if (!btn) return;
+    void hubSync(away.ctx);
+    btn.dispatchEvent(
+      new CustomEvent("dn:action", {
+        bubbles: true,
+        detail: { action: `${away.row}|sync`, row: away.row },
+      }),
+    );
+  });
+
+renderHubGithub.shell = async (ctx, row) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const base = {
+    kind: "action",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    buttons: [],
+  };
+  if (ctx.shell?.configInvalid?.() === true) return base;
+  if (hubBackFromInstall || hubResync) {
+    hubBackFromInstall = false;
+    await hubSync(ctx);
+  }
+  let b;
+  try {
+    b = await ctx.shell.api("GET", "/api/hub/github");
+  } catch {
+    return { ...base, status: t("hubgh.failed") };
+  }
+  if (!b || !b.connected) return { ...base, status: t("hubgh.offline") };
+  if (b.error) return { ...base, status: t("hubgh.failed") };
+  const orgs = b.orgs || [];
+  if (!orgs.length) return { ...base, status: t("hubgh.noOrgs") };
+  const dot = (d) => `<span class="rt-dot ${d}"></span>`;
+  return {
+    kind: "list",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    rows: orgs.map((o) => {
+      const attrs = { "data-hubgh-org": o.org, "data-hubgh-access": o.access };
+      if (o.access === "error") {
+        const reason = typeof o.error === "string" ? o.error : "";
+        return {
+          title: reason
+            ? t("hubgh.error", { org: o.org, reason })
+            : t("hubgh.errorNoReason", { org: o.org }),
+          kind: dot("warn"),
+          as: "div",
+          attrs,
+          actions: [
+            { label: t("hubgh.retry"), action: `${row.id}|retry|${o.org}` },
+          ],
+        };
+      }
+      const what =
+        o.access === "all"
+          ? t("hubgh.all")
+          : o.access === "some"
+            ? t("hubgh.some", { n: o.covered, m: o.total })
+            : t("hubgh.none");
+      const give = o.access === "none" && !!o.installUrl;
+      const href =
+        o.access === "some"
+          ? o.manageUrl || o.installUrl
+          : o.access === "none"
+            ? o.installUrl || o.manageUrl
+            : null;
+      return {
+        title: t("hubgh.line", { org: o.org, what }),
+        kind: dot(o.access === "all" ? "ok" : "warn"),
+        as: "div",
+        attrs,
+        actions:
+          href && /^https:\/\/github\.com\//.test(href)
+            ? [
+                {
+                  label: give ? t("hubgh.give") : t("hubgh.change"),
+                  primary: give,
+                  action: `${row.id}|open|${o.org}`,
+                  attrs: { "data-hubgh-open": href },
+                },
+              ]
+            : [],
+      };
+    }),
+  };
+};
+renderHubGithub.act = async (action, ctx, btn) => {
+  const [row, verb] = String(action).split("|");
+  if (verb === "open") {
+    const href = btn?.dataset?.hubghOpen || "";
+    if (!/^https:\/\/github\.com\//.test(href)) return false;
+    hubGithubAway = { row, ctx };
+    window.open(href, "_blank", "noopener,noreferrer");
+    return false;
+  }
+  if (verb === "sync") await hubResync;
+  return verb === "retry" || verb === "sync";
+};
+
 export function renderHubGithub(host, ctx) {
   if (ctx.shell?.configInvalid?.() === true) {
     host.innerHTML = "";
@@ -553,16 +1085,9 @@ export function renderHubGithub(host, ctx) {
         );
       })
       .catch((e) => {
-        host.innerHTML = `<p class="set-note" data-hubgh data-hubgh-state="error">${escR(e?.message || t("hubgh.failed"))}</p>`;
+        host.innerHTML = `<p class="set-note" data-hubgh data-hubgh-state="error">${escR(t("hubgh.failed"))}</p>`;
       });
-  const resync = () => {
-    // busy-ok: a background read-again when the page comes back into view
-    hubResync ??= ctx.shell
-      .api("POST", "/api/hub/sync", {})
-      .catch(() => null)
-      .finally(() => setTimeout(() => (hubResync = null), 2000));
-    return hubResync.then(draw);
-  };
+  const resync = () => hubSync(ctx).then(draw);
   if (!host.dataset.hubghWired) {
     host.dataset.hubghWired = "1";
     window.addEventListener("focus", () => {
@@ -624,6 +1149,536 @@ export function drawHub(host, ctx, back, flash) {
       host.innerHTML = "";
     });
 }
+
+const HUB_WAIT_MS = 10 * 60_000;
+let hubFlow = null;
+let hubSaid = null;
+let hubNext = null;
+let hubAddrOpen = false;
+
+const hubStateOf = (b) =>
+  b?.configured
+    ? b.state || (b.connected ? "connected" : "no_token")
+    : "no_token";
+const hubMark = (b) =>
+  [hubStateOf(b), b?.url ?? "", b?.team ?? "", b?.login ?? ""].join("|");
+const lines = (xs) => xs.filter(Boolean).join(" ");
+
+function hubUrlField(row, b, t) {
+  return {
+    kind: "text",
+    id: `${row.id}|url`,
+    name: "url",
+    type: "url",
+    label: t("set.ui.hub.address"),
+    placeholder: "https://hub.example.com",
+    value: b.url || "",
+  };
+}
+
+function hubAddrForm(row, b, t) {
+  return {
+    kind: "form",
+    id: `${row.id}|addr`,
+    action: "",
+    attrs: { "data-den-act": `${row.id}|addr` },
+    help: t("set.ui.hub.saveNote"),
+    rows: [hubUrlField(row, b, t)],
+    submit: t("set.ui.hub.save"),
+    ...(b.url
+      ? { aside: { label: t("set.ui.hub.clear"), action: `${row.id}|clear` } }
+      : {}),
+  };
+}
+
+function hubEditions(e, t) {
+  if (!e) return { text: [], buttons: [] };
+  const note = (n) => (n ? ` ${n}` : "");
+  const text = [
+    e.teamsHost
+      ? `Den Hub for Teams: ${t("set.ui.hub.teams", { host: e.teamsHost })}${note(e.teamsNote)}`
+      : "",
+    e.enterpriseDomain
+      ? `Den Hub for Enterprise: ${t("set.ui.hub.ent", { domain: e.enterpriseDomain })}${note(e.enterpriseNote)}`
+      : "",
+  ].filter(Boolean);
+  const buttons =
+    text.length && /^https:\/\//.test(e.talkUrl || "")
+      ? [
+          {
+            label: `${t("set.ui.hub.talk")} ↗`,
+            href: e.talkUrl,
+            attrs: { target: "_blank", rel: "noopener" },
+          },
+        ]
+      : [];
+  return { text, buttons };
+}
+
+function hubSaidParts(row, said, t) {
+  const text = [
+    said?.shared !== undefined && !said.inForm ? t("hub.sf.shared") : "",
+    said?.allow ? t("hub.sf.allow") : "",
+    said?.error || "",
+  ];
+  const buttons = [
+    ...(said?.force
+      ? [
+          {
+            label: L("set.ui.hub.force", "Remove it here anyway"),
+            action: `${row.id}|force`,
+            danger: true,
+          },
+        ]
+      : []),
+    ...(said?.shared !== undefined
+      ? [
+          {
+            label: t("hub.sf.offer"),
+            action: `${row.id}|own|${said.shared}`,
+          },
+        ]
+      : []),
+  ];
+  return { text, buttons };
+}
+
+const HUB_DOCS = "https://github.com/Monster-Orange/den/blob/main/docs/hub.md";
+
+renderHub.shell = async (ctx, row) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const base = {
+    kind: "action",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    buttons: [],
+  };
+  if (ctx.shell?.configInvalid?.() === true) return base;
+  const back = (renderHub.back = takeHubFlash());
+  let b;
+  try {
+    b = await ctx.shell.api("GET", "/api/hub");
+  } catch {
+    return { ...base, status: t("set.ui.rowFailed") };
+  }
+  b = renderHub.state = b || { configured: false };
+  if (b.connectNext) hubNext = b.connectNext;
+  const said = hubSaid;
+  hubSaid = null;
+  let flash = said?.flash ?? null;
+  if (!flash && b.connect) flash = b.connect;
+  else if (!flash && back && HUB_FLASH[back])
+    flash = { ok: HUB_FLASH[back][0], message: HUB_FLASH[back][1] };
+  if (hubFlow) {
+    const over = Date.now() - hubFlow.at > HUB_WAIT_MS;
+    const moved = hubMark(b) !== hubFlow.mark;
+    if (!flash && !over && !moved)
+      return {
+        ...base,
+        status: L(
+          "set.ui.hub.waiting",
+          "Waiting for you to approve this install in Hub…",
+        ),
+        refresh: { every: 2 },
+        buttons: [
+          {
+            label: t("ag.grp.openHub"),
+            href: hubFlow.url,
+            primary: true,
+            attrs: { target: "_blank", rel: "noopener noreferrer" },
+          },
+          { label: t("set.ui.cancel"), action: `${row.id}|cancel` },
+        ],
+      };
+    hubFlow = null;
+    if (!flash && over) flash = { ok: false, message: HUB_FLASH.expired[1] };
+    else if (!flash && hubStateOf(b) === "connected")
+      flash = { ok: true, words: b.team ? { team: b.team } : {} };
+  }
+  const flashText = flash
+    ? flash.words
+      ? hubConnectWords(flash.words, t).join(" ")
+      : flash.message
+    : "";
+  const extra = hubSaidParts(row, said, t);
+  const state = hubStateOf(b);
+  if (state === "bad_config")
+    return [
+      {
+        ...base,
+        status: lines([
+          flashText,
+          b.problem || t("set.ui.hub.badConfig"),
+          ...extra.text,
+        ]),
+        buttons: extra.buttons,
+      },
+      hubAddrForm(row, b, t),
+    ];
+  if (state === "no_token") {
+    const eds = hubEditions(b.editions, t);
+    const next = hubNext
+      ? [
+          {
+            label: t("set.ui.hub.connect"),
+            action: `${row.id}|connect`,
+            primary: true,
+          },
+        ]
+      : [];
+    return [
+      {
+        ...base,
+        status: lines([
+          flashText,
+          ...extra.text,
+          t("set.ui.hub.notConnectedLine"),
+          ...eds.text,
+          b.problem && b.url && !/^not connected yet/.test(b.problem)
+            ? b.problem
+            : "",
+        ]),
+        buttons: [
+          ...next,
+          ...extra.buttons,
+          ...eds.buttons,
+          {
+            label: `${t("set.ui.hub.docs")} ↗`,
+            href: HUB_DOCS,
+            attrs: { target: "_blank", rel: "noopener" },
+          },
+          ...(b.url
+            ? [{ label: t("set.ui.hub.clear"), action: `${row.id}|clear` }]
+            : []),
+        ],
+      },
+      {
+        kind: "form",
+        id: `${row.id}|connect`,
+        action: "",
+        attrs: { "data-den-act": row.id },
+        rows: [hubUrlField(row, b, t)],
+        submit: t("set.ui.hub.connect"),
+        cancel: { label: t("set.ui.hub.save"), action: `${row.id}|save` },
+      },
+    ];
+  }
+  const word = {
+    connected: "set.ui.hub.connected",
+    rejected: "set.ui.hub.rejected",
+    forbidden: "set.ui.hub.forbidden",
+    unreachable: "set.ui.hub.unreachable",
+  }[state];
+  const host = hubHostOf(b.url);
+  const first = state === "connected" && !!b.team;
+  const who = [
+    b.role === "owner" || b.role === "member"
+      ? t("hubrv.youAre", { role: t(`hubrv.role.${b.role}`) })
+      : "",
+    b.login ? t("hubrv.signedAs", { login: b.login }) : "",
+  ].filter(Boolean);
+  const just =
+    first && flash?.ok
+      ? lines([
+          t("hub.justConnected", { company: b.team, host }),
+          flash.words ? hubConnectWords(flash.words, t, false).join(" ") : "",
+        ])
+      : flashText;
+  const sw =
+    b.switching && typeof b.switching.to === "string"
+      ? t("hub.switching", { to: b.switching.to, from: b.url || "" })
+      : b.switchEnded && typeof b.switchEnded.to === "string"
+        ? t("hub.switchEnded", { to: b.switchEnded.to, from: b.url || "" })
+        : "";
+  const why =
+    state === "rejected"
+      ? t("set.ui.hub.whyRejected")
+      : state === "forbidden"
+        ? t("set.ui.hub.whyForbidden")
+        : state === "unreachable"
+          ? b.problem || t("set.ui.hub.noAnswer")
+          : b.legacy
+            ? t("hub.legacy")
+            : "";
+  const about = first
+    ? [`${b.team} · ${[host, ...who].filter(Boolean).join(" · ")}`]
+    : [
+        `Hub: ${b.url || ""}`,
+        b.team ? `${t("set.ui.hub.company")}: ${b.team}` : "",
+        b.role ? `${t("set.ui.hub.role")}: ${b.role}` : "",
+        b.login ? `${t("set.ui.hub.signedInAs")}: ${b.login}` : "",
+      ];
+  const status = lines([
+    just,
+    sw,
+    `${t("set.ui.hub.status")}: ${t(word || "set.ui.hub.notConnected")}.`,
+    ...about,
+    b.label ? `${t("set.ui.hub.thisInstall")}: ${b.label}` : "",
+    why,
+    b.denUrl?.url
+      ? t("set.ui.hub.denUrlRefused", {
+          url: b.denUrl.url,
+          why: b.denUrl.error || String(b.denUrl.status || ""),
+        })
+      : "",
+    ...extra.text,
+  ]);
+  const buttons = [
+    ...(sw && b.switching
+      ? [
+          {
+            label: t("hub.switchSignin"),
+            action: `${row.id}|signin`,
+            primary: true,
+          },
+        ]
+      : []),
+    ...(state === "rejected" || b.legacy
+      ? [
+          {
+            label: t("hub.reconnect"),
+            action: `${row.id}|connect`,
+            primary: true,
+          },
+        ]
+      : state === "connected"
+        ? [{ label: t("hubrv.switch"), action: `${row.id}|switch` }]
+        : []),
+    ...(b.teamUrl && /^https?:\/\//i.test(b.teamUrl) && b.team
+      ? [{ label: b.team, href: b.teamUrl }]
+      : []),
+    ...(first
+      ? [{ label: t("hub.addressMore"), action: `${row.id}|address` }]
+      : []),
+    {
+      label: t("set.ui.hub.disconnect"),
+      action: `${row.id}|disconnect`,
+      danger: true,
+      confirm: {
+        title: t("set.ui.hub.disconnect"),
+        body: t("set.ui.hub.disconnectWarn"),
+        okLabel: t("set.ui.hub.disconnect"),
+        danger: true,
+      },
+    },
+    ...extra.buttons,
+  ];
+  const on = b.allowTools !== false;
+  return [
+    { ...base, status, buttons },
+    ...(!first || hubAddrOpen ? [hubAddrForm(row, b, t)] : []),
+    {
+      kind: "toggle",
+      instant: true,
+      id: `${row.id}|tools`,
+      label: t("set.ui.hub.tools"),
+      help: t(on ? "set.ui.hub.toolsOn" : "set.ui.hub.toolsOff"),
+      checked: on,
+    },
+  ];
+};
+
+const formOf = (el) => el?.closest?.("form") ?? el;
+const typedUrl = (el) =>
+  String(formOf(el)?.querySelector?.('[name="url"]')?.value ?? "")
+    .trim()
+    .replace(/\/+$/, "");
+
+async function hubConnectFlow(ctx, body, button, inForm = false) {
+  const t = (k, v) => ctx.shell.t(k, v);
+  let mark = "";
+  try {
+    mark = hubMark(await ctx.shell.api("GET", "/api/hub?rail=1"));
+  } catch {
+    mark = "";
+  }
+  let r;
+  try {
+    r = await ctx.shell.busyAction(
+      "connect",
+      (headers) => ctx.shell.api("POST", "/api/hub/connect", body, { headers }),
+      {
+        button,
+        skipDone: () => true,
+        onFail: (e) => {
+          hubSaid =
+            e?.code === "state_folder_shared"
+              ? { shared: e.data?.hub ?? "", inForm }
+              : inForm
+                ? hubSaid
+                : { error: e?.message || t("busy.connF") };
+        },
+      },
+    );
+  } catch (e) {
+    if (inForm && e?.code !== "state_folder_shared")
+      throw new Error(e?.message || t("busy.connF"));
+    return inForm ? { said: t("hub.sf.shared"), redraw: true } : true;
+  }
+  if (!r?.location) return true;
+  hubFlow = { url: r.location, at: Date.now(), mark };
+  globalThis.window?.open?.(r.location, "_blank", "noopener,noreferrer");
+  return true;
+}
+
+async function hubDisconnect(ctx, force, button) {
+  const t = (k, v) => ctx.shell.t(k, v);
+  try {
+    const r = await ctx.shell.busyAction(
+      "save",
+      (headers) =>
+        ctx.shell.api(
+          "POST",
+          "/api/hub/disconnect",
+          force ? { force: true } : {},
+          { headers },
+        ),
+      {
+        button,
+        inlineError: true,
+        quietFail: true,
+        success: (x) => x?.message || t("busy.saveS"),
+      },
+    );
+    hubSaid = { flash: { ok: true, message: r?.message || "" } };
+  } catch (e) {
+    hubSaid = {
+      error: e?.message || L("set.ui.hub.notDisconnected", "Not disconnected"),
+      force: !force,
+    };
+  }
+  return true;
+}
+
+async function hubSaveUrl(ctx, url, button, inForm = false) {
+  const t = (k, v) => ctx.shell.t(k, v);
+  if (url !== null) {
+    if (!url) {
+      if (inForm) throw new Error(t("addr.empty"));
+      return false;
+    }
+    const p = hubAddressProblem(url);
+    if (p && inForm) throw new Error(p);
+    if (p) {
+      hubSaid = { error: p };
+      return true;
+    }
+  }
+  try {
+    const r = await ctx.shell.busyAction(
+      "save",
+      async (headers) => {
+        const cur = await ctx.shell
+          .api("GET", "/api/hub?rail=1")
+          .catch(() => null);
+        const st = hubStateOf(cur);
+        const was = String(cur?.url ?? "").replace(/\/+$/, "");
+        if (st !== "no_token" && st !== "bad_config" && url !== was)
+          await ctx.shell
+            .api("POST", "/api/hub/disconnect", {}, { headers })
+            .catch(() =>
+              ctx.shell.api(
+                "POST",
+                "/api/hub/disconnect",
+                { force: true },
+                { headers },
+              ),
+            )
+            .catch(() => undefined);
+        return ctx.shell.api(
+          "POST",
+          "/api/settings",
+          { hub_url: url },
+          { headers },
+        );
+      },
+      { button },
+    );
+    if (!r) return true;
+    await restartDen({ confirm: false, from: "settings" });
+    hubAddrOpen = false;
+    hubSaid = {
+      flash: {
+        ok: true,
+        message: url ? t("set.ui.hub.saved") : t("set.ui.hub.cleared"),
+      },
+    };
+  } catch (e) {
+    if (inForm) throw new Error(e?.message || "");
+    hubSaid = { error: e?.message || t("busy.saveF") };
+  }
+  return true;
+}
+
+renderHub.act = async (action, ctx, el, value) => {
+  const t = (k, v) => ctx.shell.t(k, v);
+  const [, verb, item] = String(action).split("|");
+  const button =
+    formOf(el)?.querySelector?.('button[type="submit"]') ?? el ?? undefined;
+  if (verb === "submit")
+    return hubConnectFlow(ctx, { url: typedUrl(el) }, button, true);
+  if (verb === "connect") {
+    const next = hubNext;
+    hubNext = null;
+    return hubConnectFlow(ctx, next ? { url: next } : {}, el);
+  }
+  if (verb === "switch") return hubConnectFlow(ctx, {}, el);
+  if (verb === "signin") return hubConnectFlow(ctx, { switch: true }, el);
+  if (verb === "cancel") {
+    hubFlow = null;
+    return true;
+  }
+  if (verb === "address") {
+    hubAddrOpen = !hubAddrOpen;
+    return true;
+  }
+  if (verb === "disconnect") return hubDisconnect(ctx, false, el);
+  if (verb === "force") return hubDisconnect(ctx, true, el);
+  if (verb === "addr" && item === "submit")
+    return hubSaveUrl(ctx, typedUrl(el), button, true);
+  if (verb === "save") return hubSaveUrl(ctx, typedUrl(el), button);
+  if (verb === "clear") return hubSaveUrl(ctx, null, el);
+  if (verb === "tools") {
+    await ctx.shell.busyAction(
+      "save",
+      (headers) =>
+        ctx.shell.api(
+          "POST",
+          "/api/settings",
+          { hub_allow_tools: value === true },
+          { headers },
+        ),
+      { button: el },
+    );
+    return true;
+  }
+  if (verb === "own") {
+    const hub = item || "";
+    try {
+      const r = await ctx.shell.busyAction(
+        "ask-allow",
+        (headers) =>
+          ctx.shell.api(
+            "POST",
+            "/api/approvals",
+            { action: "state_folder_own", args: hub ? { hub } : {} },
+            { headers },
+          ),
+        { button: el },
+      );
+      hubSaid = r ? { allow: true } : null;
+      if (r)
+        globalThis.window?.dispatchEvent?.(
+          new CustomEvent("den:approvals-poll"),
+        );
+    } catch (e) {
+      hubSaid = { error: e?.message || t("busy.connF") };
+    }
+    return true;
+  }
+  return false;
+};
 
 function wireHub(host, ctx) {
   const err = (msg, retry) => {
@@ -812,7 +1867,7 @@ export function hubReviewAsks(rows, sel) {
   return out;
 }
 
-const hostOf = (u) => String(u || "").replace(/^https?:\/\//, "");
+export const hostOf = (u) => String(u || "").replace(/^https?:\/\//, "");
 
 function reviewWhy(r, c, projects, t) {
   if (c?.hub) {
@@ -1027,7 +2082,7 @@ export function hubReviewResultHtml(r, company, t) {
   );
 }
 
-function drawHubReview(host, ctx, v) {
+export function drawHubReview(host, ctx, v) {
   const t = (k, x) => ctx.shell.t(k, x);
   const paint = () => {
     host.innerHTML = hubReviewHtml(v, t);
@@ -1182,7 +2237,7 @@ export function renderRotation(host, ctx) {
         wireAdd(b?.choices || {});
       })
       .catch((x) => {
-        host.innerHTML = `<div class="set-note">${escR(x?.message || L("set.ui.rot.loadFailed", "The rotation settings did not load."))}</div>`;
+        host.innerHTML = `<div class="set-note">${escR(L("set.ui.rot.loadFailed", "The rotation settings did not load."))}</div>`;
       });
   };
   let picks = {};
@@ -1224,14 +2279,11 @@ export function renderRotation(host, ctx) {
     return Number(host.querySelector("#rot-a-n").value);
   };
   const put = async (body, pressed) => {
-    const release = window.denShell?.holdDots?.(pressed) ?? (async () => {});
     try {
-      await ctx.shell.api("PUT", "/api/agents/rotation", body);
+      await rotPut(ctx, body, pressed);
       await load();
     } catch (x) {
       fail(x);
-    } finally {
-      await release();
     }
   };
   host.addEventListener("change", (e) => {
@@ -1299,3 +2351,234 @@ export function renderRotation(host, ctx) {
   });
   void load();
 }
+
+async function rotPut(ctx, body, pressed) {
+  const release =
+    globalThis.window?.denShell?.holdDots?.(pressed) ?? (async () => {});
+  try {
+    await ctx.shell.api("PUT", "/api/agents/rotation", body);
+  } finally {
+    await release();
+  }
+}
+
+let rotFor = null;
+
+const ROT_KEY_EN = {
+  after_compactions: "After compactions",
+  on_due: "When due",
+  on_pr_merged: "When its PR merges",
+};
+const ROT_OPTS = {
+  on_due: ["auto", "ask", "off"],
+  on_pr_merged: ["true", "false"],
+};
+const rotKeyL = (k) => L(`set.ui.rot.key.${k}`, ROT_KEY_EN[k] ?? k);
+const rotScopeL = (s) => {
+  const x = ROT_SCOPES.find((r) => r[0] === s);
+  return x ? L(`set.ui.rot.scope.${s}`, x[1]) : s;
+};
+const rotText = (v) => (v === undefined || v === null ? "" : String(v));
+function rotWord(k, v) {
+  const s = rotText(v);
+  if (k === "on_due")
+    return (
+      {
+        auto: L("set.ui.rot.auto", "Auto"),
+        ask: L("set.ui.rot.ask", "Ask"),
+        off: L("set.ui.off", "Off"),
+      }[s] ?? s
+    );
+  if (k === "on_pr_merged")
+    return s === "true"
+      ? L("set.ui.rot.relaunch", "Relaunch")
+      : s === "false"
+        ? L("set.ui.rot.keep", "Keep going")
+        : s;
+  return s;
+}
+
+function rotFields(id, vals, none, help) {
+  return Object.keys(ROT_KEY_EN).map((k) => {
+    const base = {
+      id: `${id}|${k}`,
+      label: rotKeyL(k),
+      ...(help(k) ? { help: help(k) } : {}),
+      value: rotText(vals[k]),
+    };
+    if (!ROT_OPTS[k]) return { kind: "text", ...base, placeholder: none(k) };
+    return {
+      kind: "picker",
+      ...base,
+      options: [
+        { value: "", label: none(k) },
+        ...ROT_OPTS[k].map((o) => ({ value: o, label: rotWord(k, o) })),
+      ],
+    };
+  });
+}
+
+function rotTargets(c) {
+  const item = (scope, id, label, hint) => ({
+    value: `${scope}:${id}`,
+    label,
+    ...(hint ? { hint } : {}),
+  });
+  const of = {
+    "persona-workspace": (c.personas || []).flatMap((p) =>
+      (c.workspaces || []).map((w) => {
+        const id = `${p.id}@${w.id}`;
+        return item(
+          "persona-workspace",
+          id,
+          rotTargetName("persona-workspace", id, c).name,
+        );
+      }),
+    ),
+  };
+  return ROT_SCOPES.map(([scope]) => ({
+    id: scope,
+    label: rotScopeL(scope),
+    items:
+      of[scope] ??
+      rotPickItems(scope, c).map((x) => item(scope, x.id, x.label, x.sub)),
+  })).filter((g) => g.items.length);
+}
+
+renderRotation.shell = async (ctx, row) => {
+  const head = {
+    kind: "action",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    buttons: [],
+  };
+  if (ctx.shell?.configInvalid?.() === true)
+    return {
+      ...head,
+      status: ctx.shell.t("set.ui.rot.fixConfig"),
+    };
+  let b;
+  try {
+    b = (await ctx.shell.api("GET", "/api/agents/rotation?choices=1")) || {};
+  } catch {
+    return {
+      ...head,
+      status: L("set.ui.rot.loadFailed", "The rotation settings did not load."),
+    };
+  }
+  const c = b.choices || {};
+  const inst = b.install || {};
+  const fromOrg = (k) => b.org?.[k] !== undefined;
+  const inherit = (k) =>
+    L("set.ui.rot.inherit", "inherit ({v})", {
+      v: rotText(fromOrg(k) ? b.org[k] : b.defaults?.[k]),
+    });
+  const source = (k) =>
+    inst[k] !== undefined
+      ? L("set.ui.rot.install", "this install")
+      : fromOrg(k)
+        ? ctx.shell.t("set.ui.rot.org", { v: rotText(b.org[k]) })
+        : L("set.ui.rot.default", "default: {v}", {
+            v: rotText(b.defaults?.[k]),
+          });
+  const overrides = [];
+  for (const [scope, byTarget] of Object.entries(b.overrides || {}))
+    for (const [target, vals] of Object.entries(byTarget || {}))
+      for (const [k, v] of Object.entries(vals || {})) {
+        const who = rotTargetName(scope, target, c);
+        const setting = rotKeyL(k);
+        overrides.push({
+          title: who.gone
+            ? L("set.ui.rot.gone", "{name} (gone)", { name: who.name })
+            : who.name,
+          kind: escR(rotScopeL(scope)),
+          reason: escR(`${setting}: ${rotWord(k, v)}`),
+          actions: [
+            {
+              label: who.gone
+                ? L("set.ui.rot.remove", "Remove")
+                : L("set.ui.rot.clear", "Clear"),
+              action: `${row.id}|clear|${scope}|${k}|${target}`,
+              attrs: {
+                "aria-label": L(
+                  who.gone ? "set.ui.rot.removeX" : "set.ui.rot.clearX",
+                  who.gone
+                    ? "Remove {setting} for {name}"
+                    : "Clear {setting} for {name}",
+                  { setting, name: who.name },
+                ),
+              },
+            },
+          ],
+        });
+      }
+  const groups = rotTargets(c);
+  const chosen = groups.some((g) => g.items.some((i) => i.value === rotFor))
+    ? rotFor
+    : null;
+  const [scope, ...rest] = String(chosen ?? "").split(":");
+  const target = rest.join(":");
+  return [
+    head,
+    ...rotFields(row.id, inst, inherit, source),
+    {
+      kind: "list",
+      id: `${row.id}|overrides`,
+      label: L("set.ui.rot.caption", "Overrides (the most specific wins)"),
+      rows: overrides,
+      empty: L(
+        "set.ui.rot.none",
+        "No overrides: every agent uses this install's values.",
+      ),
+    },
+    {
+      kind: "searchpicker",
+      id: `${row.id}|for`,
+      label: L("set.ui.rot.add", "Add override"),
+      value: chosen,
+      groups,
+    },
+    ...(chosen
+      ? rotFields(
+          `${row.id}|ov`,
+          b.overrides?.[scope]?.[target] || {},
+          () => L("set.ui.rot.noOverride", "No override"),
+          () => "",
+        )
+      : []),
+  ];
+};
+
+renderRotation.act = async (action, ctx, el, value) => {
+  const [, verb, ...rest] = String(action).split("|");
+  if (verb === "for") {
+    rotFor = value == null || value === "" ? null : String(value);
+    return true;
+  }
+  const val = (k) =>
+    value == null || String(value).trim() === ""
+      ? null
+      : rotationValue(k, value);
+  let body;
+  if (verb === "clear") {
+    const [scope, key, ...target] = rest;
+    body = { scope, target: target.join("|"), key, value: null };
+  } else if (verb === "ov" && rotFor && ROT_KEY_EN[rest[0]]) {
+    const [scope, ...target] = rotFor.split(":");
+    body = {
+      scope,
+      target: target.join(":"),
+      key: rest[0],
+      value: val(rest[0]),
+    };
+  } else if (ROT_KEY_EN[verb])
+    body = { scope: "install", key: verb, value: val(verb) };
+  else return false;
+  try {
+    await rotPut(ctx, body, el);
+  } catch {
+    throw new Error(L("set.ui.notSaved", "Not saved"));
+  }
+  return true;
+};

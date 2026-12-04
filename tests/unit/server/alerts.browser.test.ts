@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { denAuth } from "./helpers/den-auth.js";
+import { settledPane } from "./helpers/settings-popup.js";
 import { signInPage } from "./helpers/signed-in.js";
 import {
   startAgentsPageServer,
@@ -149,6 +150,22 @@ async function open(
   return p;
 }
 
+const ACCT = "dialog#dn-account[open]";
+const entry = (p: Page, id: string) =>
+  p.locator(`${ACCT} [data-entry="${id}"]`);
+const sw = (p: Page, id: string) =>
+  entry(p, id).locator('input[role="switch"]');
+const said = (p: Page, key: string) =>
+  p.evaluate(
+    (k) =>
+      (
+        window as unknown as { denShell: { t: (k: string) => string } }
+      ).denShell.t(k),
+    key,
+  );
+
+const PUSH_SW = `${ACCT} [data-entry="notifications.phone|on"] input[role="switch"]`;
+
 const firstRead = (p: Page) =>
   p.waitForResponse((r) => r.url().includes("/api/alerts"), {
     timeout: 15_000,
@@ -239,55 +256,59 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
 
   it("Settings › Notifications › Desktop alerts asks the browser and saves", async () => {
     if (skip()) return;
-    const p = await open("/settings#notifications", {
+    const p = await open("/?settings=notifications", {
       permission: "default",
       front: true,
     });
-    await p.click('#set-nav a[data-cat="notifications"]');
-    const sw = p.locator("#setting-notifications-desktop input.set-check");
-    await sw.waitFor();
-    expect(await sw.isChecked()).toBe(false);
-    await sw.click();
+    await settledPane(p);
+    const desk = sw(p, "notifications.desktop");
+    await desk.waitFor({ timeout: 20_000 });
+    expect(await desk.isChecked()).toBe(false);
+    await desk.click();
     await p.waitForFunction(
       () => (window as unknown as { __asked: number }).__asked === 1,
     );
     await p.waitForFunction(
-      () =>
-        (
-          document.querySelector(
-            "#setting-notifications-desktop input.set-check",
-          ) as HTMLInputElement | null
-        )?.checked === true,
-      null,
+      (sel) =>
+        (document.querySelector(sel) as HTMLInputElement | null)?.checked ===
+        true,
+      `${ACCT} [data-entry="notifications.desktop"] input[role="switch"]`,
       { timeout: 10_000 },
     );
     expect(await s!.settingsGet()).toMatchObject({
       alerts: { desktop: true },
     });
-    await p
-      .locator("#setting-notifications-quiet_from select")
+    expect(
+      await p.evaluate(
+        (sel) => document.activeElement?.matches(sel) ?? false,
+        `${ACCT} [data-entry="notifications.desktop"] input[role="switch"]`,
+      ),
+    ).toBe(true);
+    const half = p.locator(
+      `${ACCT} [data-dn-preview="notifications.quiet_from"] [role="status"]`,
+    );
+    await entry(p, "notifications.quiet_from")
+      .locator("select")
       .selectOption("22:00");
-    await p
-      .locator(".set-warn", { hasText: "need a start and an end" })
-      .waitFor();
-    await p
-      .locator("#setting-notifications-quiet_to select")
+    await half.waitFor();
+    await entry(p, "notifications.quiet_to")
+      .locator("select")
       .selectOption("07:00");
-    await p
-      .locator(".set-warn", { hasText: "need a start and an end" })
-      .waitFor({ state: "detached" });
+    await half.waitFor({ state: "detached" });
     expect(await s!.settingsGet()).toMatchObject({
       alerts: { quiet_from: "22:00", quiet_to: "07:00" },
     });
     await s!.settings({ alerts: { quiet_from: null, quiet_to: null } });
-    const fin = p.locator('[data-focus-key="notifications-alert_finished"]');
+    const fin = sw(p, "notifications.alert_finished");
     expect(await fin.isChecked()).toBe(false);
     await fin.click();
-    await p.locator("#set-alert-sound").click();
+    await sw(p, "notifications.alert_sound").click();
     await p
-      .locator("#setting-notifications-alert_sound button[data-sound=finished]")
+      .locator(
+        `${ACCT} [data-dn-action="notifications.alert_sound|play|finished"]`,
+      )
       .click();
-    const count = p.locator('[data-focus-key="notifications-tab_count"]');
+    const count = sw(p, "notifications.tab_count");
     expect(await count.isChecked()).toBe(true);
     const end = Date.now() + 10_000;
     while (
@@ -308,28 +329,26 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
     if (skip()) return;
     const stub = await startPushStub();
     try {
-      const p = await open("/settings#notifications", {
+      const p = await open("/?settings=notifications", {
         permission: "default",
         front: false,
         hidden: true,
         sub: stub.subscription,
       });
-      await p.click('#set-nav a[data-cat="notifications"]');
-      const sw = p.locator("#set-phone-push");
-      await sw.waitFor();
-      expect(await sw.isChecked()).toBe(false);
-      await sw.click();
+      await settledPane(p);
+      const push = sw(p, "notifications.phone|on");
+      await push.waitFor({ timeout: 20_000 });
+      expect(await push.isChecked()).toBe(false);
+      await push.click();
       await p.waitForFunction(
-        () => {
+        (sel) => {
           const w = window as unknown as Record<string, unknown>;
-          const el = document.getElementById(
-            "set-phone-push",
-          ) as HTMLInputElement | null;
+          const el = document.querySelector(sel) as HTMLInputElement | null;
           return (
             w.__appKey !== undefined && el?.checked === true && !el.disabled
           );
         },
-        null,
+        PUSH_SW,
         { timeout: 15_000 },
       );
       for (
@@ -345,11 +364,7 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
           const w = window as unknown as Record<string, unknown>;
           return [w.__swUrl, w.__appKey, w.__asked];
         }),
-      ).toEqual([
-        expect.stringMatching(/^\/den-sw\.js(\?v=.+)?$/),
-        65,
-        1,
-      ]);
+      ).toEqual([expect.stringMatching(/^\/den-sw\.js(\?v=.+)?$/), 65, 1]);
       expect(await s!.settingsGet()).toMatchObject({ alerts: { phone: true } });
       await firstRead(p);
       expect(
@@ -382,12 +397,13 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
       const forgot = p.waitForResponse((x) =>
         x.url().endsWith("/api/alerts/unsubscribe"),
       );
-      await sw.click();
+      await push.click();
       expect((await forgot).status()).toBe(200);
       await p.waitForFunction(
-        () =>
-          (document.getElementById("set-phone-push") as HTMLInputElement | null)
-            ?.checked === false,
+        (sel) =>
+          (document.querySelector(sel) as HTMLInputElement | null)?.checked ===
+          false,
+        PUSH_SW,
       );
       await asAgent("/api/agents/self/attention", {
         event: "resumed",
@@ -415,34 +431,49 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
     if (skip()) return;
     const stub = await startPushStub();
     try {
-      const p = await open("/settings#notifications", {
+      const p = await open("/?settings=notifications", {
         permission: "granted",
         front: true,
         sub: stub.subscription,
       });
-      await p.click('#set-nav a[data-cat="notifications"]');
-      const row = p.locator("#setting-notifications-push_devices");
-      await row.locator("#set-push-none").waitFor();
-      expect(await row.locator("#set-push-test").isDisabled()).toBe(true);
-      await p.locator("#set-phone-push").click();
-      const device = row.locator("[data-device]");
-      await device.waitFor({ timeout: 15_000 });
-      expect(await device.count()).toBe(1);
-      expect(await device.getAttribute("data-service")).toBe("other");
-      expect(await device.getAttribute("data-this")).not.toBeNull();
-      await row.locator("#set-push-test").click();
-      await row
-        .locator("[data-test-result]", {
-          hasText: "Sent: its push service took it.",
-        })
-        .waitFor({ timeout: 15_000 });
+      await settledPane(p);
+      const row = entry(p, "notifications.push_devices");
+      const test = p.locator(
+        `${ACCT} [data-dn-action="notifications.push_devices|test"]`,
+      );
+      const forget = row.locator(
+        '[data-dn-action^="notifications.push_devices|forget|"]',
+      );
+      await test.waitFor({ timeout: 20_000 });
+      expect(await forget.count()).toBe(0);
+      expect(await test.isDisabled()).toBe(true);
+      await sw(p, "notifications.phone|on").click();
+      await forget.waitFor({ timeout: 15_000 });
+      expect(await forget.count()).toBe(1);
+      const shown = (await row.textContent()) ?? "";
+      expect(shown).toContain(await said(p, "set.notifications.svc.other"));
+      expect(shown).toContain(await said(p, "set.notifications.devices.this"));
+      await test.click();
+      const reached = await said(p, "set.notifications.test.reached");
+      await p.waitForFunction(
+        ([sel, want]) =>
+          [...document.querySelectorAll(sel)].some(
+            (el) => el.textContent === want,
+          ),
+        [
+          `${ACCT} [data-entry="notifications.push_devices"] [role="status"]`,
+          reached,
+        ],
+        { timeout: 15_000 },
+      );
       expect(stub.received).toHaveLength(1);
       expect(JSON.parse(stub.received[0].text!)).toMatchObject({
         body: "Test alert: this device gets alerts when an agent needs you.",
         link: "/settings#notifications",
       });
-      await device.locator("[data-forget]").click();
-      await row.locator("#set-push-none").waitFor({ timeout: 15_000 });
+      await forget.click();
+      await forget.waitFor({ state: "detached", timeout: 15_000 });
+      expect(await test.isDisabled()).toBe(true);
       expect(
         (
           (await (

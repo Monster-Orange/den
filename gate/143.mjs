@@ -11,9 +11,11 @@ const ROWS = ["server.ready_probe", "server.start_wait"];
 export const readOnly = true;
 
 const GH = "https://api.github.com";
-const CI_FILE = "ci.yml";
-const SHARD = /^pr(-shards)? \(/;
-const EVENTS = new Set(["pull_request", "merge_group", "push"]);
+const SOURCES = [
+  { file: "release-dry-run.yml", events: new Set(["push"]) },
+  { file: "ci.yml", events: new Set(["pull_request", "merge_group", "push"]) },
+];
+const SHARD = /^(pr(-shards)? \(|gates \/ tests \()/;
 
 function json(text) {
   try {
@@ -55,15 +57,21 @@ async function ciRun(ctx) {
     };
   try {
     const sha = (await gh(`/repos/${repo}/commits/${short}`)).sha;
-    const runs =
-      (
-        await gh(
-          `/repos/${repo}/actions/workflows/${CI_FILE}/runs?head_sha=${sha}&per_page=20`,
-        )
-      ).workflow_runs ?? [];
-    const run = runs.find((r) => EVENTS.has(r.event));
+    let run = null;
+    let file = null;
+    for (const src of SOURCES) {
+      const runs =
+        (
+          await gh(
+            `/repos/${repo}/actions/workflows/${src.file}/runs?head_sha=${sha}&per_page=20`,
+          )
+        ).workflow_runs ?? [];
+      run = runs.find((r) => src.events.has(r.event)) ?? null;
+      file = src.file;
+      if (run) break;
+    }
     if (!run) return { ok: false, detail: `no ci run on ${short} (${repo})` };
-    const at = `${CI_FILE} run ${run.html_url} on ${short}`;
+    const at = `${file} run ${run.html_url} on ${short}`;
     if (run.status !== "completed")
       return {
         skip: "needs-ci-finished",
@@ -109,15 +117,19 @@ export async function setup(ctx) {
   return { webReady: s?.web_ready ?? null, ci: await ciRun(ctx) };
 }
 
+const ROW = (id) => `dialog[open] [data-entry="${id}"]`;
+
 export async function run(ctx, s) {
-  await ctx.goto(ctx.page, "/settings");
+  await ctx.goto(ctx.page, `/?settings=${ROWS[0]}`);
   await ctx.page
-    .waitForSelector(".set-row[data-setting]", { timeout: 15000 })
+    .waitForSelector(ROW(ROWS[0]), { timeout: 15000 })
     .catch(() => {});
   const rows = await ctx.page.evaluate(
     (ids) =>
       ids.map((id) => {
-        const row = document.querySelector(`.set-row[data-setting="${id}"]`);
+        const row = document.querySelector(
+          `dialog[open] [data-entry="${id}"]`,
+        );
         const input = row?.querySelector('input[type="number"]');
         return {
           id,
@@ -132,7 +144,7 @@ export async function run(ctx, s) {
   const first = rows.find((r) => r.shown);
   if (first)
     await ctx.page
-      .locator(`.set-row[data-setting="${first.id}"]`)
+      .locator(ROW(first.id))
       .scrollIntoViewIfNeeded()
       .catch(() => {});
   await ctx.shot(`server-rows-${ctx.browser}-${ctx.width}`);

@@ -252,7 +252,7 @@ describe("issue 793: every pop-up draws in the page's font, on every theme", () 
   describe.each(THEMES)("$label", (theme) => {
     const strict = theme.strip !== "all";
 
-    it.each(["/agents", "/settings"])(
+    it.each(["/agents", "/services"])(
       "What's new on %s: on its own, then from the version chip",
       async (where) => {
         if (!browser) return;
@@ -273,7 +273,7 @@ describe("issue 793: every pop-up draws in the page's font, on every theme", () 
       60_000,
     );
 
-    it.each(["/agents", "/settings"])(
+    it.each(["/agents", "/services"])(
       "a Yes/No question on %s",
       async (where) => {
         if (!browser) return;

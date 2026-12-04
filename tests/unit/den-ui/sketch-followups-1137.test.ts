@@ -71,7 +71,7 @@ describe("issue 1137 (3): one hover tint, and a disabled cue", () => {
       [
         "button.css",
         ".den-btn.primary:disabled",
-        "var(--primary-text, var(--on-accent))",
+        "var(--muted)",
       ],
       ["button.css", ".den-btn.danger:disabled", "var(--bad)"],
       [

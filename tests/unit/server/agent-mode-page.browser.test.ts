@@ -13,6 +13,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { settledPane } from "./helpers/settings-popup.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
@@ -241,10 +242,18 @@ describe("issue 252: one agent's mode, set in the page", () => {
 
   it("Settings › Project: a click anywhere on its row opens the choices; Follow project returns it to Auto, restarted at idle", async () => {
     if (skip()) return;
-    const PR = '[data-setting="workspace.agents_mode"]';
-    const LI = `${PR} [data-pmode-agent="lead"]`;
-    const p = await open("/settings?project=north#workspace.agents_mode", LI);
-    expect(await text(p, LI)).toBe("lead: Edits, from its own setting");
+    const LI = `dialog[open] [data-entry="workspace.agents_mode.agents"] li:has([data-dn-action="workspace.agents_mode|pick|lead"])`;
+    const p = await open("/", "#den-content");
+    await p.goto(`${s!.base}/settings?project=north#workspace.agents_mode`);
+    await settledPane(p);
+    await p.waitForSelector(LI);
+    expect(
+      await p
+        .locator(LI)
+        .getByText("lead: Edits, from its own setting", { exact: true })
+        .count(),
+    ).toBe(1);
+    await p.locator(LI).scrollIntoViewIfNeeded();
     const box = (await p.locator(LI).boundingBox())!;
     await p.mouse.click(box.x + box.width - 4, box.y + box.height / 2);
     await p.waitForSelector('.den-pop[role="menu"] [role="menuitemradio"]');

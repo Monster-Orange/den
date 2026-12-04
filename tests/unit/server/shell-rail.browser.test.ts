@@ -131,7 +131,7 @@ describe("the rail", () => {
       "page",
     );
     expect(await p.getAttribute('[data-nav="settings"]', "href")).toBe(
-      "/settings",
+      "?settings=general",
     );
     await p.context().close();
   });

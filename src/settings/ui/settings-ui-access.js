@@ -12,17 +12,6 @@ import { escR } from "./settings-ui-runtimes.js";
 
 export const EMBED_ROWS = [
   {
-    id: "embed.app_keys",
-    category: "embed",
-    label: "App keys",
-    description:
-      "A key for a web app's own backend on this computer: it can pass on its person's messages to one agent, typed after the agent's turn, and read that agent's state. Nothing else. You allow each key, it is shown once, and you can revoke it here.",
-    keywords: ["embed", "key", "app key", "web app", "message", "revoke"],
-    scope: "user",
-    control: { type: "custom", render: drawAppKeys },
-    read: () => null,
-  },
-  {
     id: "embed.origins",
     category: "embed",
     label: "Web apps that may embed agents",
@@ -34,6 +23,17 @@ export const EMBED_ROWS = [
     control: { type: "custom", render: drawOrigins },
     read: (ctx) => ctx.data.embed?.origins ?? [],
     write: (v, ctx) => ctx.post({ embed: { origins: v.length ? v : null } }),
+  },
+  {
+    id: "embed.app_keys",
+    category: "embed",
+    label: "App keys",
+    description:
+      "A key for a web app's own backend on this computer: it can pass on its person's messages to one agent, typed after the agent's turn, and read that agent's state. Nothing else. You allow each key, it is shown once, and you can revoke it here.",
+    keywords: ["embed", "key", "app key", "web app", "message", "revoke"],
+    scope: "user",
+    control: { type: "custom", render: drawAppKeys },
+    read: () => null,
   },
   {
     id: "embed.context_max_kb",
@@ -284,7 +284,7 @@ export const ACCESS_ROWS = [
     category: "access",
     label: "Agents may view pages, read-only",
     description:
-      "On, an agent running here may open these pages read-only, as itself, to look or take a screenshot (page_view). It changes nothing, and each page it opens is logged with its name. Off, the agent is told views are off. __DEN_CLI__ config web.agent_view=true",
+      "On, an agent running here may open these pages read-only, as itself, to look or take a screenshot. It changes nothing, and each page it opens is logged with its name. Off, the agent is told views are off.",
     keywords: ["agent", "view", "read-only", "page_view", "web.agent_view"],
     scope: "user",
     keys: ["web_agent_view.on"],
@@ -367,20 +367,77 @@ export const ACCESS_ROWS = [
   },
 ];
 
+const TI = {
+  none: (t) =>
+    t(
+      "set.ui.testInstallsNone",
+      "No test install on this computer is waiting for its test person.",
+    ),
+  one: (t, i) =>
+    t("set.ui.testInstallsOne", "{where} (test install {id})", {
+      where: i.where,
+      id: i.id,
+    }),
+  setUp: (t) => t("set.ui.testPersonSetUp", "Set up test person"),
+  hereSignedIn: () =>
+    L(
+      "set.ui.testInstallsSignedIn",
+      "Only the signed-in person sees the test installs on this computer.",
+    ),
+  signedIn: () =>
+    L(
+      "set.ui.testInstallSignedIn",
+      "The test install can only be read signed in, or on this machine.",
+    ),
+};
+
+const statusRow = (row, status, buttons = []) => ({
+  kind: "action",
+  id: row.id,
+  label: row.label,
+  help: row.description,
+  ...(status ? { status } : {}),
+  buttons,
+});
+
+async function getOk(path) {
+  try {
+    const r = await fetch(path, { cache: "no-store" });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 export function testInstallsHereHtml(installs, t = (_k, en) => en) {
   if (!installs || !installs.length)
-    return `<output class="set-ro" id="set-test-installs" data-count="0">${escHtml(t("set.ui.testInstallsNone", "No test install on this computer is waiting for its test person."))}</output>`;
+    return `<output class="set-ro" id="set-test-installs" data-count="0">${escHtml(TI.none(t))}</output>`;
   return (
     `<ul class="set-list" id="set-test-installs" data-count="${installs.length}">` +
     installs
       .map(
         (i) =>
-          `<li><span>${escHtml(t("set.ui.testInstallsOne", "{where} (test install {id})", { where: i.where, id: i.id }))}</span> ` +
-          `<button type="button" class="den-btn sm" data-test-install-setup="${escHtml(i.id)}">${escHtml(t("set.ui.testPersonSetUp", "Set up test person"))}</button></li>`,
+          `<li><span>${escHtml(TI.one(t, i))}</span> ` +
+          `<button type="button" class="den-btn sm" data-test-install-setup="${escHtml(i.id)}">${escHtml(TI.setUp(t))}</button></li>`,
       )
       .join("") +
     `</ul>`
   );
+}
+
+function askTestPerson(ctx, id, button) {
+  const run = (headers) =>
+    ctx.shell.api(
+      "POST",
+      "/api/approvals",
+      { action: "test_person_setup", args: { id } },
+      { headers },
+    );
+  return (
+    ctx.shell.busyAction
+      ? ctx.shell.busyAction("ask-allow", run, { button })
+      : run({})
+  ).then(() => window.dispatchEvent(new CustomEvent("den:approvals-poll")));
 }
 
 function drawTestInstallsHere(host, ctx) {
@@ -394,33 +451,16 @@ function drawTestInstallsHere(host, ctx) {
         for (const btn of host.querySelectorAll("[data-test-install-setup]"))
           btn.addEventListener("click", () => {
             const id = btn.getAttribute("data-test-install-setup");
-            const run = (headers) =>
-              ctx.shell.api(
-                "POST",
-                "/api/approvals",
-                { action: "test_person_setup", args: { id } },
-                { headers },
+            void askTestPerson(ctx, id, btn).catch((e) => {
+              host.insertAdjacentHTML(
+                "beforeend",
+                `<p class="set-note set-warn" role="alert">${escHtml(e.message)}</p>`,
               );
-            void (
-              ctx.shell.busyAction
-                ? ctx.shell.busyAction("ask-allow", run, {
-                    button: btn,
-                  })
-                : run({})
-            )
-              .then(() =>
-                window.dispatchEvent(new CustomEvent("den:approvals-poll")),
-              )
-              .catch((e) => {
-                host.insertAdjacentHTML(
-                  "beforeend",
-                  `<p class="set-note set-warn" role="alert">${escHtml(e.message)}</p>`,
-                );
-              });
+            });
           });
       })
       .catch(() => {
-        host.innerHTML = `<output class="set-ro">${escHtml(L("set.ui.testInstallsSignedIn", "Only the signed-in person sees the test installs on this computer."))}</output>`;
+        host.innerHTML = `<output class="set-ro">${escHtml(TI.hereSignedIn())}</output>`;
       });
   load();
   window.addEventListener("den:approval-done", (ev) => {
@@ -428,37 +468,91 @@ function drawTestInstallsHere(host, ctx) {
   });
 }
 
+drawTestInstallsHere.shell = async (ctx, row) => {
+  const b = await getOk("/api/web/test-installs");
+  if (!b) return statusRow(row, TI.hereSignedIn());
+  return {
+    kind: "list",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    rows: (b.installs || []).map((i) => ({
+      title: TI.one(L, i),
+      as: "div",
+      actions: [{ label: TI.setUp(L), action: `${row.id}|setup|${i.id}` }],
+    })),
+    empty: TI.none(L),
+  };
+};
+
+drawTestInstallsHere.act = async (action, ctx, button) => {
+  const [, verb, id] = String(action).split("|");
+  if (verb === "reload") return true;
+  if (verb !== "setup" || !id) return false;
+  await askTestPerson(ctx, id, button);
+  return false;
+};
+
+if (
+  typeof window !== "undefined" &&
+  typeof window.addEventListener === "function"
+)
+  window.addEventListener("den:approval-done", (ev) => {
+    if (ev.detail?.action !== "test_person_setup") return;
+    const el = document.querySelector(
+      'dialog.dn[open] [data-dn-row="list"][data-entry="access.test_installs_here"]',
+    );
+    el?.dispatchEvent(
+      new CustomEvent("dn:action", {
+        bubbles: true,
+        detail: {
+          action: "access.test_installs_here|reload",
+          row: "access.test_installs_here",
+        },
+      }),
+    );
+  });
+
+function testInstallLines(b) {
+  const lines = [
+    b.testInstall
+      ? L("set.ui.testInstallYes", "This is a test install.")
+      : L(
+          "set.ui.testInstallNo",
+          "Not a test install. Live checks can't sign in here. A person marks a test install by hand in the distribution config (web.test_install: true).",
+        ),
+  ];
+  if (b.testInstall)
+    lines.push(
+      b.ready
+        ? L("set.ui.testPersonReady", "The test person is set up.")
+        : L("set.ui.testPersonMissing", "The test person isn't set up yet."),
+    );
+  return lines;
+}
+
+function setUpTestPerson(ctx, button) {
+  const run = (headers) =>
+    ctx.shell.api("POST", "/api/web/fixture-person", {}, { headers });
+  return ctx.shell.busyAction
+    ? ctx.shell.busyAction("test-person", run, { button })
+    : run({});
+}
+
 function drawTestInstall(host, ctx) {
   const draw = (b) => {
-    const lines = [
-      b.testInstall
-        ? L("set.ui.testInstallYes", "This is a test install.")
-        : L(
-            "set.ui.testInstallNo",
-            "Not a test install. Live checks can't sign in here. A person marks a test install by hand in the distribution config (web.test_install: true).",
-          ),
-    ];
-    if (b.testInstall)
-      lines.push(
-        b.ready
-          ? L("set.ui.testPersonReady", "The test person is set up.")
-          : L("set.ui.testPersonMissing", "The test person isn't set up yet."),
-      );
+    const lines = testInstallLines(b);
     host.innerHTML =
       `<output class="set-ro" id="set-test-install" data-test-install="${b.testInstall ? "yes" : "no"}" data-ready="${b.ready ? "yes" : "no"}">${lines.map(escHtml).join(" ")}</output>` +
       (b.testInstall
-        ? ` <button type="button" class="den-btn" id="set-test-person">${escHtml(L("set.ui.testPersonSetUp", "Set up test person"))}</button>`
+        ? ` <button type="button" class="den-btn" id="set-test-person">${escHtml(TI.setUp(L))}</button>`
         : "");
     const btn = host.querySelector("#set-test-person");
     if (!btn) return;
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       try {
-        const run = (headers) =>
-          ctx.shell.api("POST", "/api/web/fixture-person", {}, { headers });
-        const r = ctx.shell.busyAction
-          ? await ctx.shell.busyAction("test-person", run, { button: btn })
-          : await run({});
+        const r = await setUpTestPerson(ctx, btn);
         if (r?.ok) draw(r);
       } finally {
         btn.disabled = false;
@@ -471,9 +565,30 @@ function drawTestInstall(host, ctx) {
     )
     .then(draw)
     .catch(() => {
-      host.innerHTML = `<output class="set-ro">${escHtml(L("set.ui.testInstallSignedIn", "The test install can only be read signed in, or on this machine."))}</output>`;
+      host.innerHTML = `<output class="set-ro">${escHtml(TI.signedIn())}</output>`;
     });
 }
+
+drawTestInstall.shell = async (ctx, row) => {
+  const b = await getOk("/api/web/fixture-person");
+  if (!b) return statusRow(row, TI.signedIn());
+  return statusRow(
+    row,
+    testInstallLines(b).join(" "),
+    b.testInstall ? [{ label: TI.setUp(L), action: `${row.id}|setup` }] : [],
+  );
+};
+
+drawTestInstall.act = async (action, ctx, button) => {
+  if (action !== "access.test_install|setup") return false;
+  let r;
+  try {
+    r = await setUpTestPerson(ctx, button);
+  } catch {
+    return false;
+  }
+  return !!r?.ok;
+};
 
 export async function applyKeepRunning(on, { post, askSudo, waitBack }) {
   let r = await post({ on });
@@ -832,7 +947,8 @@ export function renderKeepRunning(host, ctx) {
                     : t("busy.saveS"),
             },
           ),
-        askSudo: async (need) => (await import("/page-frame/ui/topbar.js")).askSudo(need),
+        askSudo: async (need) =>
+          (await import("/page-frame/ui/topbar.js")).askSudo(need),
         waitBack: () => restartDen({ confirm: false, post: false }),
       });
       say(
@@ -850,10 +966,21 @@ export function renderKeepRunning(host, ctx) {
   });
 }
 
+const restartLabel = () =>
+  window.denShell?.t?.("rd.setButton") ?? "Restart Den";
+
 export function drawRestart(host) {
-  const label = window.denShell?.t?.("rd.setButton") ?? "Restart Den";
-  host.innerHTML = `<button type="button" class="den-btn sm" id="set-restart-den">${escR(label)}</button>`;
+  host.innerHTML = `<button type="button" class="den-btn sm" id="set-restart-den">${escR(restartLabel())}</button>`;
   host
     .querySelector("#set-restart-den")
     .addEventListener("click", () => void restartDen({ from: "settings" }));
 }
+
+drawRestart.shell = (ctx, row) =>
+  statusRow(row, "", [{ label: restartLabel(), action: `${row.id}|restart` }]);
+
+drawRestart.act = async (action) => {
+  if (action !== "server.restart|restart") return false;
+  void restartDen({ from: "settings" });
+  return false;
+};

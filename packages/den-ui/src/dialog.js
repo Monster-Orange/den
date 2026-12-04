@@ -69,18 +69,21 @@ export const DIALOG_WORDS = {
     ok: "OK",
     cancel: "Cancel",
     close: "Close",
+    report: "Report an issue",
     failed: "That didn't work. Try again.",
   },
   es: {
     ok: "Aceptar",
     cancel: "Cancelar",
     close: "Cerrar",
+    report: "Informar de un problema",
     failed: "No ha funcionado. Inténtalo de nuevo.",
   },
   ja: {
     ok: "OK",
     cancel: "キャンセル",
     close: "閉じる",
+    report: "問題を報告",
     failed: "うまくいきませんでした。もう一度お試しください。",
   },
 };
@@ -308,16 +311,18 @@ function shutOf(c, value) {
   else if (c.tagName === "DETAILS") {
     c.open = false;
     c.querySelector(":scope > summary")?.focus?.();
-  } else if (c.hasAttribute("popover")) c.hidePopover?.();
-  else c.dispatchEvent(new CustomEvent("dk-close"));
+  } else {
+    c.dispatchEvent(new CustomEvent("dk-close"));
+    if (c.hasAttribute("popover") && c.matches?.(":popover-open")) c.hidePopover?.();
+  }
 }
 
 export function configureDialog(h) {
   Object.assign(hook, h ?? {});
 }
 
-export function dialogWord(key) {
-  const l = hook.lang();
+export function dialogWord(key, lang) {
+  const l = lang || hook.lang();
   return (
     hook.words?.[l]?.[key] ??
     DIALOG_WORDS[l]?.[key] ??
@@ -337,6 +342,25 @@ const esc = (s) =>
   );
 
 const KIT_SHEET = /(^|\/)(tokens|base|fonts|busy|shell|update-pill)\.css$/;
+function reportHtml(frame) {
+  const own = !frame && typeof hook.report === "function" && hook.report();
+  if (own) return own;
+  wireReport();
+  return `<button type="button" class="den-btn dk-btn dk-rep" data-dk-report-open>${esc(dialogWord("report"))}</button>`;
+}
+
+let reportWired = false;
+function wireReport() {
+  if (reportWired || typeof document === "undefined") return;
+  reportWired = true;
+  document.addEventListener("click", (e) => {
+    const b = e.target instanceof Element ? e.target.closest("[data-dk-report-open]") : null;
+    if (!b) return;
+    e.preventDefault();
+    void import("./report.js").then((m) => m.openReport({ opener: b }));
+  });
+}
+
 function ensureCss() {
   if (document.getElementById("dk-css")) return;
   let near = null;
@@ -367,6 +391,13 @@ function attrsOf(o) {
     s += v === true ? ` ${k}` : ` ${k}="${esc(v)}"`;
   }
   return s;
+}
+
+const KIT_OWNS = new Set(["aria-label", "title", "class", "style"]);
+function ownAttrs(o) {
+  return Object.fromEntries(
+    Object.entries(o ?? {}).filter(([k]) => !KIT_OWNS.has(k.toLowerCase())),
+  );
 }
 
 function actionHtml(a) {
@@ -419,31 +450,47 @@ function confirmInner(spec, ids) {
   );
 }
 
+const lastIsPrimary = (list) => {
+  const all = list ?? [];
+  const main = (a) => a.kind === "primary" || a.kind === "danger";
+  return [...all.filter((a) => !main(a)), ...all.filter(main)];
+};
+
 function panelInner(spec, ids) {
   const close = spec.closeLabel ?? dialogWord("close");
-  const foot =
-    spec.actions?.length || spec.report
-      ? `<form class="dk-ft" method="dialog">${spec.report ?? ""}${actionsHtml(spec.actions)}</form>`
-      : "";
+  const shared = spec.form ? true : false;
+  const tag = spec.actions?.length && !shared ? "form" : "div";
+  const acts = shared
+    ? lastIsPrimary(spec.actions).map((a) => (a.kind === "primary" || a.kind === "danger" || a.href != null ? a : { ...a, attrs: { formmethod: "dialog", ...a.attrs } }))
+    : lastIsPrimary(spec.actions);
+  const ownFoot = !spec.actions?.length && !spec.report && !spec.start && /\bdk-ft\b/.test(spec.foot ?? "");
+  const foot = ownFoot ? "" : `<${tag} class="dk-ft"${tag === "form" ? ' method="dialog"' : ""}><span class="dk-ft-s" data-dk-start>${spec.report ?? ""}${spec.start ?? ""}</span>${actionsHtml(acts)}</${tag}>`;
+  const bodyHtml = `<div class="dk-body" id="${esc(ids.body)}"${attrsOf(spec.bodyAttrs)}>${spec.body ?? ""}</div>` + (spec.foot ?? "");
   return (
     `<div class="dk-hd"><h2 id="${esc(ids.h)}" tabindex="-1">${esc(spec.title ?? "")}</h2>` +
     (spec.subtitle != null
       ? `<span class="dk-sub" id="${esc(ids.sub)}">${esc(spec.subtitle)}</span>`
       : "") +
     `<span class="dk-acts">${actionsHtml(spec.headActions)}` +
-    `<form class="dk-x-f" method="dialog"><button type="submit" class="den-btn dk-btn dk-x" value="close" data-dk="close"${attrsOf(spec.closeAttrs)}>${esc(close)}</button></form>` +
+    `<form class="dk-x-f" method="dialog"><button type="submit" class="den-btn dk-btn dk-x" value="close" data-dk="close" aria-label="${esc(close)}" title="${esc(close)}"${attrsOf(ownAttrs(spec.closeAttrs))}><span class="dk-x-i" aria-hidden="true">✕</span></button></form>` +
     `</span></div>` +
-    `<div class="dk-body" id="${esc(ids.body)}"${attrsOf(spec.bodyAttrs)}>${spec.body ?? ""}</div>` +
-    (spec.foot ?? "") +
-    foot
+    (shared
+      ? `<form class="dk-frm" id="${esc(spec.form.id ?? `${ids.id}-f`)}" method="${esc(spec.form.method ?? "post")}"${spec.form.action != null ? ` action="${esc(spec.form.action)}"` : ""}>${bodyHtml}${foot}</form>`
+      : bodyHtml + foot)
   );
+}
+
+export function dialogFrame(spec) {
+  const t = document.createElement("template");
+  t.innerHTML = dialogHtml({ ...spec, kind: "panel" });
+  return t.content.firstElementChild;
 }
 
 export function dialogHtml(spec, opts, askIds) {
   if (typeof spec === "string") {
     const s = askSpec(spec, opts, "dk");
     s.ids = { h: askIds?.h, m: askIds?.m };
-    s.report = (typeof hook.report === "function" && hook.report()) || "";
+    s.report = reportHtml();
     return confirmInner(s, idsOf(s));
   }
   const s = spec ?? {};
@@ -459,7 +506,7 @@ export function dialogHtml(spec, opts, askIds) {
       ? ` aria-describedby="${esc(ids.m)}"`
       : "";
   return (
-    `<dialog id="${esc(ids.id)}" class="dk-dlg dk-${kind}${kind === "panel" && s.sheet ? " dk-sheet" : ""}${s.className ? ` ${esc(s.className)}` : ""}"` +
+    `<dialog id="${esc(ids.id)}" class="dk-dlg dk-${kind}${kind === "panel" && s.sheet ? " dk-sheet" : ""}${kind === "panel" && (s.size === "sm" || s.size === "md") ? ` dk-${s.size}` : ""}${s.className ? ` ${esc(s.className)}` : ""}"` +
     ` data-dk-kind="${esc(s.dataKind ?? kind)}" role="${esc(role)}"${named}${described}` +
     attrsOf(s.attrs) +
     (s.report ? " data-dk-report" : "") +
@@ -510,12 +557,12 @@ export function answerOf(kind, ok, text) {
   return undefined;
 }
 
-function addReport(d) {
+function addReport(d, frame) {
   if (d.hasAttribute("data-dk-report")) return;
-  const html = (typeof hook.report === "function" && hook.report()) || "";
+  const html = reportHtml(frame);
   if (!html) return;
   d.setAttribute("data-dk-report", "");
-  const foot = [...d.querySelectorAll(".dk-ft")].pop();
+  const foot = d.querySelector("[data-dk-start]") ?? d.querySelector("[data-dk-foot]") ?? [...d.querySelectorAll(".dk-ft")].pop();
   if (foot) foot.insertAdjacentHTML("afterbegin", html);
   else d.insertAdjacentHTML("beforeend", `<div class="dk-ft">${html}</div>`);
 }
@@ -560,7 +607,8 @@ export function mountDialog(target, o = {}) {
   let settle = null;
   let gone = false;
   let shown = false;
-  const handle = { dialog: d, show, close, closed: Promise.resolve("") };
+  let dropping = false;
+  const handle = { dialog: d, show, close, destroy, closed: Promise.resolve("") };
 
   const onSubmit = (e) => {
     const btn = e.submitter ?? null;
@@ -569,7 +617,7 @@ export function mountDialog(target, o = {}) {
       e.preventDefault();
       return;
     }
-    if (typeof o.onAction !== "function") return;
+    if (typeof o.onAction !== "function" || btn?.getAttribute("formmethod") === "dialog") return;
     const value = btn?.value ?? "";
     const p = o.onAction(value, d, btn);
     if (!p || typeof p.then !== "function") return;
@@ -590,7 +638,7 @@ export function mountDialog(target, o = {}) {
 
   function show(from) {
     if (gone) return handle;
-    addReport(d);
+    addReport(d, o.report === "frame");
     if (!d.open) {
       opener = openerOf(from ?? o.opener);
       d.returnValue = "";
@@ -610,11 +658,12 @@ export function mountDialog(target, o = {}) {
     return handle;
   }
 
-  d.addEventListener("cancel", (e) => {
+  const onCancel = (e) => {
     e.preventDefault();
     if (!holding.has(d)) close("cancel");
-  });
-  d.addEventListener("keydown", (e) => {
+  };
+  d.addEventListener("cancel", onCancel);
+  const onKey = (e) => {
     if (e.isComposing) return;
     if (e.key === "Escape") {
       e.preventDefault();
@@ -643,13 +692,30 @@ export function mountDialog(target, o = {}) {
       e.key === "Enter" &&
       t?.matches?.("input:not([type=checkbox]):not([type=radio])")
     ) {
-      const main = t.form?.querySelector(".dk-primary, .dk-danger");
+      const main = [...(t.form?.elements ?? [])].find((el) => el.matches(".dk-primary, .dk-danger"));
       if (main) {
         e.preventDefault();
         main.click();
       }
     }
-  });
+  };
+  d.addEventListener("keydown", onKey);
+  let torn = false;
+  function teardown() {
+    if (torn) return;
+    torn = true;
+    gone = true;
+    document.removeEventListener("submit", onSubmit, true);
+    d.removeEventListener("cancel", onCancel);
+    d.removeEventListener("keydown", onKey);
+    d.removeEventListener("close", finish);
+    watch?.disconnect();
+  }
+  function destroy() {
+    dropping = true;
+    if (shown && !d.open) finish();
+    if (!shown) teardown();
+  }
   const finish = () => {
     if (!shown || d.open) return;
     shown = false;
@@ -663,11 +729,9 @@ export function mountDialog(target, o = {}) {
     if (!(w && focusBack(w))) focusBack(opener);
     opener = null;
     if (remove) {
-      gone = true;
-      document.removeEventListener("submit", onSubmit, true);
-      watch?.disconnect();
+      teardown();
       d.remove();
-    }
+    } else if (dropping) teardown();
   };
   d.addEventListener("close", finish);
   const watch =

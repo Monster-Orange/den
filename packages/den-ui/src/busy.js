@@ -345,7 +345,14 @@ export function busyAction(name, run, opts = {}) {
     const dl = ensureDialog();
     dl.dataset.state = state;
     dl.setAttribute("aria-busy", String(state === "working"));
-    dl.innerHTML = `<div class="bz-b">${html}</div>`;
+    const h = /<h2 id="bz-h"[^>]*>[\s\S]*?<\/h2>/.exec(html)?.[0] ?? "";
+    const ft = /<div class="bz-ft">[\s\S]*?<\/div>/.exec(html)?.[0] ?? '<div class="bz-ft"></div>';
+    const body = html.replace(h, "").replace(ft, "");
+    const x = word("close");
+    dl.innerHTML =
+      `<div class="bz-hd">${h}${state === "working" ? "" : `<button type="button" class="den-btn bz-x" data-bz="x" aria-label="${esc(x)}" title="${esc(x)}"><span aria-hidden="true">✕</span></button>`}</div>` +
+      `<div class="bz-b">${body}</div>` +
+      ft;
     if (!dl.open) {
       if (typeof dl.showModal === "function") dl.showModal();
       else dl.setAttribute("open", "");
@@ -454,6 +461,7 @@ export function busyAction(name, run, opts = {}) {
     const on = (k, fn) =>
       d.querySelector(`[data-bz="${k}"]`)?.addEventListener("click", fn);
     on("close", () => close(state === "success" ? okData : null));
+    on("x", () => close(state === "success" ? okData : null));
     on("done", () => close(okData));
     on("retry", () => attempt());
     on("check", () => (reconnect ? waitBack(Date.now()) : checkAgain()));

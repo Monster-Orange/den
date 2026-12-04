@@ -139,7 +139,7 @@ describe("the rail's Hub link", () => {
       });
       const a = link(p);
       await a.waitFor({ timeout: 10_000 });
-      expect(await a.getAttribute("href")).toBe("/settings#agents.hub");
+      expect(await a.getAttribute("href")).toBe("/?settings=agents.hub");
       expect(await a.getAttribute("target")).toBeNull();
       expect(await a.getAttribute("class")).toContain("den-off");
       expect([
@@ -215,7 +215,7 @@ describe("the rail's Hub link", () => {
       await a.waitFor({ timeout: 10_000 });
       expect([answer, await a.getAttribute("href")]).toEqual([
         answer,
-        "/settings#agents.hub",
+        "/?settings=agents.hub",
       ]);
       expect(await a.getAttribute("class")).toContain("den-off");
       const named = (answer as { team?: string }).team
@@ -318,7 +318,10 @@ describe("the rail's Hub link", () => {
       "Den can't reach Hub right now. See Settings › Hub.",
     );
     await p.keyboard.press("Enter");
-    await p.waitForURL(/\/settings#agents\.hub$/);
+    await p.waitForURL((u) => u.searchParams.get("settings") === "hub");
+    await p.waitForSelector(
+      'dialog#dn-settings[open] section[data-pane="hub"]:not([hidden])',
+    );
     expect(errors).toEqual([]);
     await p.context().close();
   }, 90_000);

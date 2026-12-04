@@ -18,23 +18,20 @@ export async function setup(ctx) {
   };
 }
 
+const ROW = 'dialog[open] [data-entry="agents.keep_running|on"]';
+
 export async function run(ctx, s) {
-  await ctx.goto(ctx.page, "/settings");
-  const row = ctx.page.locator('.set-row[data-setting="agents.keep_running"]');
+  await ctx.goto(ctx.page, "/?settings=agents.keep_running");
+  const row = ctx.page.locator(ROW);
   await row.waitFor({ timeout: 15000 }).catch(() => {});
   await ctx.page
-    .waitForSelector(
-      '.set-row[data-setting="agents.keep_running"] [data-keep-on]',
-      { timeout: 15000 },
-    )
+    .waitForSelector(`${ROW} input[type="checkbox"]`, { timeout: 15000 })
     .catch(() => {});
-  const seen = await ctx.page.evaluate(() => {
-    const r = document.querySelector(
-      '.set-row[data-setting="agents.keep_running"]',
-    );
-    const box = r?.querySelector('input[type="checkbox"][data-keep-on]');
+  const seen = await ctx.page.evaluate((sel) => {
+    const r = document.querySelector(sel);
+    const box = r?.querySelector('input[type="checkbox"]');
     return { row: !!r, box: !!box, checked: box ? box.checked : null };
-  });
+  }, ROW);
   await row.scrollIntoViewIfNeeded().catch(() => {});
   await ctx.shot(`keep-running-${ctx.browser}-${ctx.width}`);
   return { ...s, ...seen };

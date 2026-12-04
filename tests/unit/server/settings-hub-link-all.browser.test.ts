@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -41,7 +42,11 @@ const skip = () => !browser;
 
 const BACK = { id: "proj_back1", slug: "back-office", name: "Back office" };
 const BLOG = { id: "proj_blog2", slug: "blog", name: "Blog" };
-const ROW = '[data-setting="agents.hub_link_all"]';
+const KEY = "agents.hub_link_all";
+const ROW = `dialog[open] [data-entry="${KEY}"]`;
+const ROWS = `dialog[open] :is([data-entry="${KEY}"], [data-entry^="${KEY}|"])`;
+const GROUP = (project: string) =>
+  `dialog[open] form[data-entry="${KEY}|${project}"]`;
 
 async function page(
   answer?: (method: string, body: unknown) => unknown,
@@ -86,7 +91,7 @@ async function page(
       });
     });
   if (language) {
-    await signInPage(p, s!.stateDir, s!.base, "/settings#agents");
+    await signInPage(p, s!.stateDir, s!.base, "/");
     await p.evaluate(
       (l) =>
         (
@@ -98,10 +103,9 @@ async function page(
         ).denShell.api("POST", "/api/settings", { language: l }),
       language,
     );
-    await p.reload();
-  } else await signInPage(p, s!.stateDir, s!.base, "/settings#agents");
+  } else await signInPage(p, s!.stateDir, s!.base, "/");
   try {
-    await p.waitForSelector(`${ROW} [data-hubla]`);
+    await openSettingRow(p, s!.base, KEY);
   } catch (e) {
     const row = await p
       .$eval(ROW, (el) => el.outerHTML.slice(0, 600))
@@ -113,7 +117,16 @@ async function page(
   return { p, posts };
 }
 
-const rowText = (p: Page) => p.$eval(ROW, (el) => el.textContent ?? "");
+const rowText = (p: Page) =>
+  p.$$eval(ROWS, (els) =>
+    els
+      .filter(
+        (el) =>
+          !el.parentElement?.closest('[data-entry^="agents.hub_link_all"]'),
+      )
+      .map((el) => el.textContent ?? "")
+      .join(" "),
+  );
 const fits = (p: Page) =>
   p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
@@ -151,10 +164,11 @@ describe("Settings › Agents › Unclear matches (#68, issue 167)", () => {
   it("not connected (the real server): says so and where to connect", async () => {
     if (skip()) return;
     const { p } = await page();
-    const state = await p.getAttribute(
-      `${ROW} [data-hubla]`,
-      "data-hubla-state",
-    );
+    const state = (await p
+      .locator(`${ROW} a[href="/settings#agents.hub"]`)
+      .count())
+      ? "offline"
+      : "connected";
     expect(state === "offline" ? state : `${state}: ${await rowText(p)}`).toBe(
       "offline",
     );
@@ -193,25 +207,23 @@ describe("Settings › Agents › Unclear matches (#68, issue 167)", () => {
     expect(text).toContain("Nothing is filed for this project yet.");
     expect(text).not.toContain("east");
     expect(posts).toEqual([]);
-    const link = p.locator(`${ROW} [data-hubla-link="north"]`);
+    const link = p.locator(`${GROUP("north")} button[type="submit"]`);
     expect(await link.isDisabled()).toBe(true);
-    await p.check(
-      `${ROW} [data-hubla-pick="north"][data-hubla-hub="${BACK.id}"]`,
-    );
+    await p.check(`${GROUP("north")} input[type="radio"][value="${BACK.id}"]`);
     expect(await link.isDisabled()).toBe(false);
     expect(
-      await p.locator(`${ROW} [data-hubla-link="south"]`).isDisabled(),
+      await p.locator(`${GROUP("south")} button[type="submit"]`).isDisabled(),
     ).toBe(true);
     const h = await p.$eval(
-      `${ROW} .hubla-choice`,
+      `${GROUP("north")} label:has(input[type="radio"])`,
       (el) => el.getBoundingClientRect().height,
     );
     expect(h).toBeGreaterThanOrEqual(40);
     await link.click();
-    await p.waitForSelector(`${ROW} [data-hubla-result]:not([hidden])`);
+    await p.waitForSelector(GROUP("north"), { state: "detached" });
     expect(posts).toEqual([{ links: [{ project: "north", hub: BACK.id }] }]);
     expect(await rowText(p)).toContain("Linked 1 project.");
-    expect(await p.$(`${ROW} [data-hubla-row="north"]`)).toBeNull();
+    expect(await p.$(GROUP("north"))).toBeNull();
     expect(await fits(p)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
     await p.context().close();
@@ -230,10 +242,13 @@ describe("Settings › Agents › Unclear matches (#68, issue 167)", () => {
     );
     const text = await rowText(p);
     expect(text).toContain("Linking ties a project to its Hub project");
-    await p.check(`${ROW} [data-hubla-pick="north"]`);
-    await p.click(`${ROW} [data-hubla-link="north"]`);
-    await p.waitForSelector(`${ROW} [data-hubla-result]:not([hidden])`);
-    expect(await p.textContent(`${ROW} [data-hubla-result]`)).toBe(
+    await p.check(`${GROUP("north")} input[type="radio"] >> nth=0`);
+    await p.click(`${GROUP("north")} button[type="submit"]`);
+    await p.waitForFunction(
+      (sel) => /north/.test(document.querySelector(sel)?.textContent ?? ""),
+      `${ROW} [role="status"]`,
+    );
+    expect(await p.textContent(`${ROW} [role="status"]`)).toContain(
       "Linked 1 project. 1 couldn't be linked: north. Try again.",
     );
     await p.context().close();
@@ -247,7 +262,8 @@ describe("Settings › Agents › Unclear matches (#68, issue 167)", () => {
       projects: [{ project: "east", hub: BLOG, suggestion: null }],
     }));
     expect(await rowText(p)).toContain("Every match is clear.");
-    expect(await p.$(`${ROW} fieldset`)).toBeNull();
+    expect(await p.$(`${ROWS} fieldset`)).toBeNull();
+    expect(await p.$(`dialog[open] form[data-entry^="${KEY}|"]`)).toBeNull();
     await p.context().close();
   }, 60_000);
 
@@ -264,7 +280,7 @@ describe("Settings › Agents › Unclear matches (#68, issue 167)", () => {
     const text = await rowText(p);
     expect(text).not.toContain("All your projects are linked");
     expect(text).toContain("Every match is clear.");
-    expect(await p.$(`${ROW} [data-hubla-clear="north"]`)).not.toBeNull();
+    expect(await p.$(`dialog[open] [data-hubla-clear="north"]`)).not.toBeNull();
     await p.context().close();
   }, 60_000);
 
@@ -289,9 +305,12 @@ describe("Settings › Agents › Unclear matches (#68, issue 167)", () => {
         "ja",
       );
       expect(await rowText(p)).toContain("判断できない候補");
-      await p.check(`${ROW} [data-hubla-pick="north"]`);
-      await p.click(`${ROW} [data-hubla-link="north"]`);
-      await p.waitForSelector(`${ROW} [data-hubla-result]:not([hidden])`);
+      await p.check(`${GROUP("north")} input[type="radio"] >> nth=0`);
+      await p.click(`${GROUP("north")} button[type="submit"]`);
+      await p.waitForFunction(
+        (sel) => /north/.test(document.querySelector(sel)?.textContent ?? ""),
+        `${ROW} [role="status"]`,
+      );
       const t = await rowText(p);
       expect(t).toContain(
         "north をリンクできませんでした。もう一度お試しください。",

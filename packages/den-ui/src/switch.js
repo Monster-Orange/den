@@ -11,7 +11,7 @@ export function switchHtml(o = {}) {
   const labelId = `${id}-label`;
   return (
     `<label class="den-switch" for="${esc(id)}"${o.disabled ? " data-disabled" : ""}>` +
-    `<span class="den-switch-text"><span class="den-switch-label" id="${esc(labelId)}">${esc(label)}</span>` +
+    `<span class="den-switch-text"><span class="den-switch-label" id="${esc(labelId)}">${esc(label)}${o.badge ? ` <span class="den-switch-badge">${esc(o.badge)}</span>` : ""}</span>` +
     (help
       ? `<span class="den-switch-help" id="${esc(helpId)}">${esc(help)}</span>`
       : "") +
@@ -19,6 +19,7 @@ export function switchHtml(o = {}) {
     `<input type="checkbox" role="switch" class="den-switch-input" id="${esc(id)}"` +
     ` aria-labelledby="${esc(labelId)}"` +
     (help ? ` aria-describedby="${esc(helpId)}"` : "") +
+    (o.name ? ` name="${esc(o.name)}" value="${esc(o.value ?? "1")}"` : "") +
     (o.on ? " checked" : "") +
     (o.disabled ? " disabled" : "") +
     " data-den-switch></label>"

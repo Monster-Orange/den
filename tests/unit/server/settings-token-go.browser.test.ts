@@ -9,6 +9,7 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { builtinEntry } from "../../../src/shared/agents/catalog.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { seeWhatsNew } from "./helpers/whats-new-seen.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 
 jest.setTimeout(60_000);
 
@@ -73,10 +74,16 @@ async function open(
     if (accounts) body.agent_accounts = accounts;
     await r.fulfill({ response: res, json: body });
   });
-  await signInPage(p, s!.stateDir, s!.base, "/settings#agents");
+  await signInPage(p, s!.stateDir, s!.base, "/");
+  await openSettingRow(p, s!.base, "agents.keep_running");
   await p.waitForSelector("[data-keep-token-go]", { timeout: 20_000 });
   return p;
 }
+
+const TOKEN_INPUT =
+  'dialog[open] form[data-den-act="agents.keep_running|token"] input[name="token"]';
+const ACCT_A_INPUT =
+  'dialog[open] form[data-den-act="agents.keep_running|acct|den-claude|a"] input[name="token"]';
 
 describe.each(ENGINES)("issue 399 in %s: the sign-in token line", (e) => {
   it.each([
@@ -103,16 +110,15 @@ describe.each(ENGINES)("issue 399 in %s: the sign-in token line", (e) => {
       const row = (await p.locator("body").textContent()) ?? "";
       expect(row).not.toMatch(/claude setup-token, then/);
 
-      const input = p.locator("[data-keep-token-input]");
+      const input = p.locator(TOKEN_INPUT);
       expect(await input.evaluate((el) => document.activeElement === el)).toBe(
         false,
       );
       const before = p.url();
       await line.locator("[data-keep-token-go]").click();
       await p.waitForFunction(
-        () =>
-          document.activeElement?.matches?.("[data-keep-token-input]") === true,
-        undefined,
+        (sel) => document.activeElement?.matches?.(sel) === true,
+        TOKEN_INPUT,
         { timeout: 5000 },
       );
       expect(p.url()).toBe(before);
@@ -133,13 +139,11 @@ describe.each(ENGINES)("issue 399 in %s: the sign-in token line", (e) => {
         ],
       },
     ]);
-    await p.locator('[data-acct="a"] [data-acct-token]').waitFor();
+    await p.locator(ACCT_A_INPUT).waitFor();
     await p.locator("[data-keep-token-go]").click();
     await p.waitForFunction(
-      () =>
-        document.activeElement?.closest?.('[data-acct="a"]') != null &&
-        document.activeElement?.matches?.("[data-acct-token]") === true,
-      undefined,
+      (sel) => document.activeElement?.matches?.(sel) === true,
+      ACCT_A_INPUT,
       { timeout: 5000 },
     );
     await p.context().close();
