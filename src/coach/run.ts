@@ -22,7 +22,7 @@ export interface CoachRunOptions {
   rotateAfter?: () => number;
   progress?: (done: number, total: number) => void;
   judgeRun?: ModelRun;
-  releaseSteps?: () => ReleaseStep[];
+  releaseSteps?: () => Promise<ReleaseStep[]>;
   bell?: Pick<NotificationStore, "add">;
 }
 
@@ -58,7 +58,7 @@ export async function runCoach(o: CoachRunOptions): Promise<CoachReport> {
   if (o.releaseSteps && o.bell)
     checkStuck(
       o.stateDir,
-      o.releaseSteps(),
+      await o.releaseSteps(),
       { now, minutes: o.settings.stuck_minutes },
       o.bell,
     );

@@ -62,7 +62,12 @@ describe("issue 2264 criterion 1: the Coach knows the release-path steps", () =>
   it("each step code can alert", () => {
     for (const code of RELEASE_STEP_CODES) {
       const s = bell();
-      const r = checkStuck(tmp(), [step({ code })], { now: NOW, minutes: 30 }, s);
+      const r = checkStuck(
+        tmp(),
+        [step({ code })],
+        { now: NOW, minutes: 30 },
+        s,
+      );
       expect([code, r.sent]).toEqual([code, 1]);
     }
   });
@@ -118,10 +123,20 @@ describe("issue 2264 criterion 3: one alert per step per stall", () => {
     const s = bell();
     checkStuck(dir, [step()], { now: NOW, minutes: 30 }, s);
     const later = NOW + 3 * 60 * MIN;
-    checkStuck(dir, [step({ since: later - 5 * MIN })], { now: later, minutes: 30 }, s);
+    checkStuck(
+      dir,
+      [step({ since: later - 5 * MIN })],
+      { now: later, minutes: 30 },
+      s,
+    );
     expect(s.items).toHaveLength(1);
     const much = later + 40 * MIN;
-    checkStuck(dir, [step({ since: later - 5 * MIN })], { now: much, minutes: 30 }, s);
+    checkStuck(
+      dir,
+      [step({ since: later - 5 * MIN })],
+      { now: much, minutes: 30 },
+      s,
+    );
     expect(s.items).toHaveLength(2);
   });
   it("a step that is gone is forgotten, so a later stall alerts", () => {
