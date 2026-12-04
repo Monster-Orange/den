@@ -118,6 +118,7 @@ describe("scripts/ci-pw-install.sh (a fake npx)", () => {
 part=$2
 n=$(( $(cat "$FAKE_DIR/$part" 2>/dev/null || echo 0) + 1 ))
 echo $n > "$FAKE_DIR/$part"
+echo "npx $part" >> "$FAKE_DIR/order"
 echo "fake npx $* (attempt $n)"
 # apt run as root outlives the cut-off and holds dpkg's lock: while the
 # leftover runs, the next install-deps fails at once (exit 100).
@@ -166,6 +167,18 @@ echo " 500 http://archive.example/mirror noble-updates/main amd64 Packages"
       `#!/bin/bash
 echo "$*" >> "$FAKE_DIR/dpkg"
 exit \${FAKE_DPKG_EXIT:-0}
+`,
+      { mode: 0o755 },
+    );
+    fs.writeFileSync(
+      path.join(tmp, "bin", "apt-get"),
+      `#!/bin/bash
+echo "$*" >> "$FAKE_DIR/apt-get"
+case " $* " in
+  *" -f "*) echo "apt-get -f" >> "$FAKE_DIR/order"; exit \${FAKE_APT_FIX_EXIT:-0} ;;
+esac
+echo "apt-get install" >> "$FAKE_DIR/order"
+exit \${FAKE_APT_EXIT:-0}
 `,
       { mode: 0o755 },
     );
@@ -288,11 +301,16 @@ exit \${FAKE_DPKG_EXIT:-0}
       ImageVersion: "20261201.1",
       ...env,
     });
-    const dpkg = path.join(tmp, name, "dpkg");
+    const read = (f: string) =>
+      fs.existsSync(path.join(tmp, name, f))
+        ? fs.readFileSync(path.join(tmp, name, f), "utf-8")
+        : "";
     return {
       ...r,
       cache,
-      dpkg: fs.existsSync(dpkg) ? fs.readFileSync(dpkg, "utf-8") : "",
+      dpkg: read("dpkg"),
+      apt: read("apt-get"),
+      order: read("order").trim().split("\n"),
     };
   };
 
@@ -300,7 +318,10 @@ exit \${FAKE_DPKG_EXIT:-0}
     const r = offline("apt-offline", "ubuntu24 20261201.1\n");
     expect(r.code).toBe(0);
     expect([r.deps, r.install]).toEqual([0, 1]);
-    expect(r.dpkg).toMatch(/-i .*cached_1\.0_amd64\.deb/);
+    expect(r.apt).toMatch(
+      /^install -y --no-download .*cached_1\.0_amd64\.deb$/m,
+    );
+    expect(r.dpkg).toBe("");
   });
 
   it("issue 2193: a cache for another runner image, or with no marker, goes to the mirror as before", () => {
@@ -309,17 +330,44 @@ exit \${FAKE_DPKG_EXIT:-0}
       ["apt-no-marker", null],
     ] as [string, string | null][]) {
       const r = offline(name, marker);
-      expect([name, r.code, r.deps, r.dpkg]).toEqual([name, 0, 1, ""]);
+      expect([name, r.code, r.deps, r.dpkg, r.apt]).toEqual([
+        name,
+        0,
+        1,
+        "",
+        "",
+      ]);
     }
   });
 
   it("issue 2193: the offline install fails: install-deps runs, as before", () => {
     const r = offline("apt-offline-fails", "ubuntu24 20261201.1\n", {
-      FAKE_DPKG_EXIT: "1",
+      FAKE_APT_EXIT: "100",
     });
     expect(r.code).toBe(0);
     expect(r.deps).toBe(1);
     expect(r.out).toMatch(/::warning::/);
+  });
+
+  it("issue 2227: a failed offline install is repaired before install-deps runs", () => {
+    const r = offline("apt-offline-repair", "ubuntu24 20261201.1\n", {
+      FAKE_APT_EXIT: "100",
+    });
+    expect(r.order.slice(0, 3)).toEqual([
+      "apt-get install",
+      "apt-get -f",
+      "npx install-deps",
+    ]);
+    expect(r.code).toBe(0);
+  });
+
+  it("issue 2227: the repair fails too: install-deps still runs", () => {
+    const r = offline("apt-offline-repair-fails", "ubuntu24 20261201.1\n", {
+      FAKE_APT_EXIT: "100",
+      FAKE_APT_FIX_EXIT: "100",
+    });
+    expect(r.deps).toBe(1);
+    expect(r.code).toBe(0);
   });
 
   it("issue 2193: after a good install-deps, the cache is marked for this runner image", () => {
