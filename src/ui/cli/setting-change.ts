@@ -386,6 +386,7 @@ const WIDENS_AT: readonly [
   ],
   ["install_mode", (v) => v !== "strict", ["personal", "strict"]],
   ["agents.subagents_respect_load_hold", (v) => v === false, ["strict"]],
+  ["agents.coach.enabled", (v) => v !== true, ["personal", "strict"]],
   ...[
     "skill_packs.on",
     "skill_packs.*.on",
