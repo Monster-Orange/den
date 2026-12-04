@@ -71,14 +71,22 @@ export function fakeBed({ policy = "good" } = {}) {
         policy === "no-doctor"
           ? []
           : pins.filter((p) => p.project === null).map((p) => p.item);
-      const lines = kept.map(
-        (k) => `  kept, no project  ·  ${k} (shown under All)`,
-      );
-      return {
-        code: 0,
-        out: ["Den doctor: Pins", ...lines].join("\n"),
-        err: "",
-      };
+      const checks = [
+        { id: "node", status: "ok", detail: "v24" },
+        ...(kept.length
+          ? [
+              {
+                id: "pins",
+                status: "ok",
+                detail: `${kept.length} kept with no project`,
+                code: "kept",
+                kept,
+                skipped: [],
+              },
+            ]
+          : []),
+      ];
+      return { code: 0, out: JSON.stringify({ ok: true, checks }), err: "" };
     },
     async until(f) {
       for (let i = 0; i < 20; i++) if (await f()) return i;
