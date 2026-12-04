@@ -603,6 +603,31 @@ export function addedProse(src, file, allow, added, gone) {
   return [...new Set(lines)].sort((a, b) => a - b);
 }
 
+const flat = (s) => s.replace(/\s+/g, "").replace(/,([)\]}])/g, "$1");
+
+export function touchedProse(src, file, allow, added, oldSrc) {
+  const lits = [];
+  scan(src, lits);
+  const counted = new Set(countIn(src, file, allow).englishAsserts);
+  const lines = src.split("\n");
+  const old = flat(oldSrc);
+  const out = new Set();
+  for (const h of lits) {
+    if (!counted.has(h.line) || !(added.has(h.line) || added.has(h.at)))
+      continue;
+    let end = Math.max(h.line, h.at);
+    while (
+      end < lines.length &&
+      end - h.line < 8 &&
+      !/;\s*$/.test(lines[end - 1])
+    )
+      end++;
+    if (!old.includes(flat(lines.slice(h.line - 1, end).join("\n"))))
+      out.add(h.line);
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
 function showAt(root, rev, file) {
   const r = gitIn(root)("show", `${rev}:${file}`);
   if (r.status !== 0)
@@ -658,6 +683,16 @@ export function judge(root, base, globs) {
         diff.added.get(file) ?? new Set(),
         gone,
       );
+      if (from)
+        for (const n of touchedProse(
+          head,
+          file,
+          allowHead,
+          diff.added.get(file) ?? new Set(),
+          showAt(root, mb, from),
+        ))
+          if (!lines.includes(n)) lines.push(n);
+      lines.sort((a, b) => a - b);
       if (lines.length)
         failures.push({ file, kind: "englishAsserts", added: true, lines });
     }
@@ -858,7 +893,7 @@ function main(argv) {
     for (const f of r.failures) {
       const where = f.lines.length === 1 ? "line" : "lines";
       const what = f.added
-        ? `${f.kind} new or reworded on added ${where}`
+        ? `${f.kind} new, reworded or edited on changed ${where}`
         : `${f.kind} ${f.base} -> ${f.head}${f.newFile ? " (new file)" : ""}, ${where}`;
       console.error(
         `  ${f.file}: ${what} ${f.lines.join(", ")}\n    ${ADVICE[f.kind]}`,

@@ -263,9 +263,7 @@ describe("issue 2208: business-critical wording, listed in the allow-list file",
       const allow = [
         { file: "gate/0.mjs", selector, why: "legal" },
       ] as unknown as Parameters<typeof countIn>[2];
-      expect(countIn(SETUP, "gate/0.mjs", allow).englishAsserts).toEqual([
-        2,
-      ]);
+      expect(countIn(SETUP, "gate/0.mjs", allow).englishAsserts).toEqual([2]);
     }
   });
 
@@ -397,6 +395,30 @@ describe("issue 2208: a new or reworded English assert fails even when the count
       "tests/unit/a.test.ts": 'expect(t).toBe("Save the changes");\n',
     });
     expect(failed(dir)[0]).toBe(1);
+  });
+
+  it("an assert edited in place fails, though its words stay", () => {
+    const dir = repo({ "tests/unit/a.test.ts": SAVED });
+    commit(dir, {
+      "tests/unit/a.test.ts": SAVED.replace("expect(t)", "expect(page)"),
+    });
+    expect(failed(dir)).toEqual([
+      1,
+      [["tests/unit/a.test.ts", "englishAsserts", [2]]],
+    ]);
+  });
+
+  it("an unchanged assert moved within its file passes", () => {
+    const OTHER = 'it("other", () => {\n  expect(n).toBe(1);\n});\n';
+    const dir = repo({ "tests/unit/a.test.ts": SAVED + OTHER });
+    commit(dir, { "tests/unit/a.test.ts": OTHER + SAVED });
+    expect(failed(dir)).toEqual([0, []]);
+  });
+
+  it("an edit elsewhere in the file passes", () => {
+    const dir = repo({ "tests/unit/a.test.ts": SAVED });
+    commit(dir, { "tests/unit/a.test.ts": "const n = 1;\n" + SAVED });
+    expect(failed(dir)).toEqual([0, []]);
   });
 
   it("the same assert moved to a new file passes", () => {
