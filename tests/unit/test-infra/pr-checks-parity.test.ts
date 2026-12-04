@@ -11,10 +11,14 @@ interface Step {
   name?: string;
   run?: string;
   uses?: string;
+  id?: string;
+  env?: Record<string, string>;
+  "continue-on-error"?: boolean;
 }
 
 interface Check {
   ci: string | string[];
+  ciRun?: string[];
   name: string;
   quick: boolean;
   run?: string[];
@@ -26,16 +30,75 @@ const list = JSON.parse(
   fs.readFileSync(path.join(ROOT, "scripts", "pr-checks.json"), "utf-8"),
 ) as { checks: Check[]; ciOnly: { ci: string; reason: string }[] };
 
-const pr = (
+const jobs = (
   yaml.parse(
     fs.readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf-8"),
   ) as { jobs: Record<string, { steps: Step[] }> }
-).jobs.pr;
+).jobs;
 
 const key = (s: Step): string =>
   s.name ?? (s.run ? s.run.split("\n")[0] : (s.uses ?? "").split("@")[0]);
 
-const steps = pr.steps.map((s) => ({ key: key(s), run: s.run ?? "" }));
+const steps = ["pr", "pr-shards"]
+  .flatMap((j) => jobs[j].steps)
+  .map((s) => ({ key: key(s), run: s.run ?? "" }));
+
+const NO_CODE_ACTIONS = [
+  "actions/checkout",
+  "actions/setup-node",
+  "actions/cache",
+  "actions/upload-artifact",
+];
+const NO_CODE_LINES = [
+  /^npm ci$/,
+  /^bash scripts\/ci-pw-install\.sh( version >> "\$GITHUB_OUTPUT")?$/,
+  /^echo "[^`]*"$/,
+  /^exit 1$/,
+  /^cat [\w.-]+$/,
+  /^\w+="[^"`]*"$/,
+  /^printf '[^']*' .* > [\w.-]+\.json$/,
+];
+
+const lines = (run: string): string[] =>
+  run
+    .replace(/\\\n\s*/g, " ")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith("#"));
+
+const summaryOf = (job: Step[]): Step | undefined =>
+  job.find(
+    (s) =>
+      /^node scripts\/ci-ok\.mjs --steps\b/.test(s.run ?? "") &&
+      s.env?.STEPS === "${{ toJSON(steps) }}",
+  );
+
+const notBlocking = (job: Step[]): string[] => {
+  const m = /--not-blocking (\S+)/.exec(summaryOf(job)?.run ?? "");
+  return m ? m[1].split(",") : [];
+};
+
+const unreported = (job: Step[]): string[] =>
+  job
+    .filter((s) => s["continue-on-error"] === true)
+    .filter((s) => !s.id || !summaryOf(job))
+    .map((s) => key(s));
+
+const checksNoCode = (s: Step, job: Step[] = [s]): boolean => {
+  if (s["continue-on-error"] === true)
+    return (
+      !!s.id &&
+      notBlocking(job).includes(s.id) &&
+      s.env?.DEN_TEST_QUARANTINE === "only"
+    );
+  if (s.uses) return NO_CODE_ACTIONS.includes(s.uses.split("@")[0]);
+  return lines(s.run ?? "").every(
+    (l) =>
+      !/&&|\|\||;|(^|[^|])\|([^|]|$)/.test(l) &&
+      !/\$\((?!git rev-parse )/.test(l) &&
+      NO_CODE_LINES.some((r) => r.test(l)),
+  );
+};
 const cis = (c: Check): string[] => ([] as string[]).concat(c.ci);
 const local = new Set(list.checks.flatMap(cis));
 const ciOnly = new Set(list.ciOnly.map((c) => c.ci));
@@ -49,7 +112,7 @@ const QUICK = [
   "node scripts/kit-version.mjs",
 ];
 
-describe("issue 2191: every step of CI's pr job has a local equivalent", () => {
+describe("issue 2191: every step of CI's pr job and pr-shards has a local equivalent", () => {
   it("each pr-job step is a local check or on the CI-only list", () => {
     const missing = steps
       .map((s) => s.key)
@@ -67,15 +130,66 @@ describe("issue 2191: every step of CI's pr job has a local equivalent", () => {
     expect(named.length).toBe(new Set(named).size);
   });
 
-  it("a CI-only step has a reason and runs none of the repo's checks", () => {
+  it("the tests' exact commands are lines of a pr-shards step", () => {
+    const lines = new Set(
+      jobs["pr-shards"].steps.flatMap((s) =>
+        (s.run ?? "").split("\n").map((l) => l.trim()),
+      ),
+    );
+    const want = list.checks.flatMap((c) => c.ciRun ?? []);
+    expect(want.length).toBeGreaterThan(0);
+    expect(want.filter((l) => !lines.has(l))).toEqual([]);
+  });
+
+  it("a CI-only step has a reason and checks no code", () => {
     for (const c of list.ciOnly) {
       expect([c.ci, c.reason.length > 0]).toEqual([c.ci, true]);
-      for (const s of steps.filter((x) => x.key === c.ci))
-        expect([c.ci, /node scripts\/|npm run /.test(s.run)]).toEqual([
-          c.ci,
-          false,
-        ]);
+      for (const j of ["pr", "pr-shards"])
+        for (const s of jobs[j].steps.filter((x) => key(x) === c.ci))
+          expect([c.ci, checksNoCode(s, jobs[j].steps)]).toEqual([c.ci, true]);
     }
+  });
+
+  it("an exemption can't cover a step that checks code", () => {
+    const planted: Step[] = [
+      { name: "Lint", run: "npx eslint ." },
+      { name: "Types", run: "npx tsc --noEmit" },
+      { name: "Tests", run: "npx jest --forceExit" },
+      { name: "Script", run: "bash scripts/dist-smoke.sh" },
+      { name: "Hidden", run: 'echo "$(npx tsc)"' },
+      { name: "Chained", run: "npm ci && npx eslint ." },
+      { name: "Action", uses: "github/super-linter@v7" },
+      { name: "Guardrail", run: "node scripts/guardrail-lint/mo-gates.mjs" },
+      { name: "Hidden red", "continue-on-error": true, run: "npx eslint ." },
+      {
+        name: "Counted",
+        id: "lint",
+        "continue-on-error": true,
+        run: "npx eslint .",
+      },
+    ];
+    expect(planted.filter((s) => checksNoCode(s)).map((s) => s.name)).toEqual(
+      [],
+    );
+    const summary: Step = {
+      name: "Checks that failed",
+      env: { STEPS: "${{ toJSON(steps) }}" },
+      run: "node scripts/ci-ok.mjs --steps --not-blocking lint,quarantined",
+    };
+    const lint: Step = {
+      id: "lint",
+      "continue-on-error": true,
+      run: "npx eslint .",
+    };
+    expect(checksNoCode(lint, [lint, summary])).toBe(false);
+  });
+
+  it("every continue-on-error step has an id its job's summary reports", () => {
+    for (const j of ["pr", "pr-shards"])
+      expect([j, unreported(jobs[j].steps)]).toEqual([j, []]);
+    const hidden: Step = { "continue-on-error": true, run: "npx eslint ." };
+    expect(unreported([hidden])).toEqual(["npx eslint ."]);
+    expect(unreported([{ ...hidden, id: "lint" }])).toEqual(["npx eslint ."]);
   });
 
   it("a check's command names a script that exists", () => {
