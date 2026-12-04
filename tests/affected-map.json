@@ -3088,7 +3088,8 @@
         "tests/unit/server/verify-page.test.ts",
         "tests/unit/shared/agent-view.test.ts",
         "tests/unit/shared/session-lock-1299.test.ts",
-        "tests/unit/test-infra/browser-files.test.ts"
+        "tests/unit/test-infra/browser-files.test.ts",
+        "tests/unit/test-infra/wording-codemod-2208.test.ts"
       ],
       "importers": ["tests/unit/server/helpers/en-catalog.ts"],
       "why": "the shared shell: every spec, and the tests and helpers that read it"
@@ -3505,6 +3506,11 @@
         "tests/unit/test-infra/visual-tag-1527.test.ts"
       ],
       "why": "tests that run scripts/visual-tests.mjs"
+    },
+    {
+      "when": ["scripts/wording-codemod.mjs"],
+      "run": ["tests/unit/test-infra/wording-codemod-2208.test.ts"],
+      "why": "tests that run scripts/wording-codemod.mjs"
     },
     {
       "when": ["scripts/words-gate.mjs"],
