@@ -17,11 +17,18 @@ export function catalogPath(lang: UiLanguage): string | null {
   return lang === DEFAULT_UI_LANGUAGE ? null : `/i18n/${lang}.js`;
 }
 
+export const EN_CATALOG_PART = "/i18n/en.js";
+
 export function localizePage(html: string, lang: UiLanguage): string {
   const src = catalogPath(lang);
   const shell = '<script src="/page-frame/ui/shell.js"></script>';
-  if (!src || !html.includes(shell)) return html;
-  return html
-    .replace(/<html lang="[^"]*"/, () => `<html lang="${lang}"`)
-    .replace(shell, () => `<script src="${src}"></script>${shell}`);
+  if (!html.includes(shell)) return html;
+  const scripts = [src, EN_CATALOG_PART]
+    .filter((s): s is string => !!s)
+    .map((s) => `<script src="${s}"></script>`)
+    .join("");
+  const page = src
+    ? html.replace(/<html lang="[^"]*"/, () => `<html lang="${lang}"`)
+    : html;
+  return page.replace(shell, () => `${scripts}${shell}`);
 }

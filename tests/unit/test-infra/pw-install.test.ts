@@ -85,7 +85,7 @@ describe("CI installs Playwright only through scripts/ci-pw-install.sh", () => {
         ]);
         const cache = steps.findIndex(
           (s) =>
-            s.uses?.startsWith("actions/cache@") &&
+            /^actions\/cache(\/restore)?@/.test(s.uses ?? "") &&
             String(s.with?.path ?? "")
               .split("\n")
               .map((l) => l.trim())
@@ -118,6 +118,7 @@ describe("scripts/ci-pw-install.sh (a fake npx)", () => {
 part=$2
 n=$(( $(cat "$FAKE_DIR/$part" 2>/dev/null || echo 0) + 1 ))
 echo $n > "$FAKE_DIR/$part"
+echo "npx $part" >> "$FAKE_DIR/order"
 echo "fake npx $* (attempt $n)"
 # apt run as root outlives the cut-off and holds dpkg's lock: while the
 # leftover runs, the next install-deps fails at once (exit 100).
@@ -158,6 +159,26 @@ rm -f "$1/lock"
       `#!/bin/bash
 echo " 500 http://archive.example/mirror noble-updates/main amd64 Packages"
 [ -n "\${FAKE_NO_UBUNTU:-}" ] && echo "     release o=vendor-other,a=noble" || echo "     release v=24.04,o=Ubuntu,a=noble-updates,n=noble,l=Ubuntu,c=main,b=amd64"
+`,
+      { mode: 0o755 },
+    );
+    fs.writeFileSync(
+      path.join(tmp, "bin", "dpkg"),
+      `#!/bin/bash
+echo "$*" >> "$FAKE_DIR/dpkg"
+exit \${FAKE_DPKG_EXIT:-0}
+`,
+      { mode: 0o755 },
+    );
+    fs.writeFileSync(
+      path.join(tmp, "bin", "apt-get"),
+      `#!/bin/bash
+echo "$*" >> "$FAKE_DIR/apt-get"
+case " $* " in
+  *" -f "*) echo "apt-get -f" >> "$FAKE_DIR/order"; exit \${FAKE_APT_FIX_EXIT:-0} ;;
+esac
+echo "apt-get install" >> "$FAKE_DIR/order"
+exit \${FAKE_APT_EXIT:-0}
 `,
       { mode: 0o755 },
     );
@@ -255,8 +276,117 @@ echo " 500 http://archive.example/mirror noble-updates/main amd64 Packages"
     ).toContain("cached_1.0_amd64.deb");
     expect(fs.readdirSync(cache).sort()).toEqual([
       "cached_1.0_amd64.deb",
+      "den-apt-complete",
       "fetched_1.0_amd64.deb",
     ]);
+  });
+
+  const offline = (
+    name: string,
+    marker: string | null,
+    env: Record<string, string> = {},
+  ) => {
+    const cache = path.join(tmp, `${name}-cache`);
+    const archives = path.join(tmp, `${name}-archives`);
+    fs.mkdirSync(cache);
+    fs.mkdirSync(archives);
+    fs.writeFileSync(path.join(cache, "cached_1.0_amd64.deb"), "");
+    if (marker !== null)
+      fs.writeFileSync(path.join(cache, "den-apt-complete"), marker);
+    const r = run(name, {
+      CI_PW_APT_CACHE: cache,
+      CI_PW_APT_ARCHIVES: archives,
+      FAKE_ARCHIVES: archives,
+      ImageOS: "ubuntu24",
+      ImageVersion: "20261201.1",
+      ...env,
+    });
+    const read = (f: string) =>
+      fs.existsSync(path.join(tmp, name, f))
+        ? fs.readFileSync(path.join(tmp, name, f), "utf-8")
+        : "";
+    return {
+      ...r,
+      cache,
+      dpkg: read("dpkg"),
+      apt: read("apt-get"),
+      order: read("order").trim().split("\n"),
+    };
+  };
+
+  it("issue 2193: a complete apt cache for this runner image installs offline, never asking the mirror", () => {
+    const r = offline("apt-offline", "ubuntu24 20261201.1\n");
+    expect(r.code).toBe(0);
+    expect([r.deps, r.install]).toEqual([0, 1]);
+    expect(r.apt).toMatch(
+      /^install -y --no-download .*cached_1\.0_amd64\.deb$/m,
+    );
+    expect(r.dpkg).toBe("");
+  });
+
+  it("issue 2193: a cache for another runner image, or with no marker, goes to the mirror as before", () => {
+    for (const [name, marker] of [
+      ["apt-other-image", "ubuntu22 20250101.1\n"],
+      ["apt-no-marker", null],
+    ] as [string, string | null][]) {
+      const r = offline(name, marker);
+      expect([name, r.code, r.deps, r.dpkg, r.apt]).toEqual([
+        name,
+        0,
+        1,
+        "",
+        "",
+      ]);
+    }
+  });
+
+  it("issue 2193: the offline install fails: install-deps runs, as before", () => {
+    const r = offline("apt-offline-fails", "ubuntu24 20261201.1\n", {
+      FAKE_APT_EXIT: "100",
+    });
+    expect(r.code).toBe(0);
+    expect(r.deps).toBe(1);
+    expect(r.out).toMatch(/::warning::/);
+  });
+
+  it("issue 2227: the step names the path it took in a notice", () => {
+    const hit = offline("apt-notice-hit", "ubuntu24 20261201.1\n");
+    const miss = offline("apt-notice-miss", null);
+    const notices = (out: string) =>
+      out.split("\n").filter((l) => l.startsWith("::notice::"));
+    expect(notices(hit.out)).toHaveLength(1);
+    expect(notices(hit.out)[0]).toMatch(/offline.*ubuntu24 20261201\.1/);
+    expect(notices(miss.out)).toHaveLength(1);
+    expect(notices(miss.out)[0]).toMatch(/install-deps.*ubuntu24 20261201\.1/);
+  });
+
+  it("issue 2227: a failed offline install is repaired before install-deps runs", () => {
+    const r = offline("apt-offline-repair", "ubuntu24 20261201.1\n", {
+      FAKE_APT_EXIT: "100",
+    });
+    expect(r.order.slice(0, 3)).toEqual([
+      "apt-get install",
+      "apt-get -f",
+      "npx install-deps",
+    ]);
+    expect(r.code).toBe(0);
+  });
+
+  it("issue 2227: the repair fails too: install-deps still runs", () => {
+    const r = offline("apt-offline-repair-fails", "ubuntu24 20261201.1\n", {
+      FAKE_APT_EXIT: "100",
+      FAKE_APT_FIX_EXIT: "100",
+    });
+    expect(r.deps).toBe(1);
+    expect(r.code).toBe(0);
+  });
+
+  it("issue 2193: after a good install-deps, the cache is marked for this runner image", () => {
+    const r = offline("apt-mark", null);
+    expect(r.code).toBe(0);
+    expect(
+      fs.readFileSync(path.join(r.cache, "den-apt-complete"), "utf-8").trim(),
+    ).toBe("ubuntu24 20261201.1");
   });
 
   it("the browsers hang once: retried, and passes", () => {
@@ -402,13 +532,17 @@ exec "$@"
   });
 
   it("version: Playwright's version from package-lock.json, for the cache key", () => {
-    const r = run("version", {}, ["version"]);
+    const r = run(
+      "version",
+      { ImageOS: "ubuntu24", ImageVersion: "20261201.1" },
+      ["version"],
+    );
     const lock = JSON.parse(
       fs.readFileSync(path.join(ROOT, "package-lock.json"), "utf-8"),
     ) as { packages: Record<string, { version: string }> };
     expect(r.code).toBe(0);
     expect(r.out.trim()).toBe(
-      `version=${lock.packages["node_modules/playwright"].version}`,
+      `version=${lock.packages["node_modules/playwright"].version}\nimage=ubuntu24-20261201.1`,
     );
   });
 });
