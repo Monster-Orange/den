@@ -15,6 +15,7 @@ interface Step {
 
 interface Check {
   ci: string | string[];
+  ciRun?: string[];
   name: string;
   quick: boolean;
   run?: string[];
@@ -67,6 +68,17 @@ describe("issue 2191: every step of CI's pr job and pr-shards has a local equiva
     ];
     expect(named.filter((k) => !keys.has(k))).toEqual([]);
     expect(named.length).toBe(new Set(named).size);
+  });
+
+  it("the tests' exact commands are lines of a pr-shards step", () => {
+    const lines = new Set(
+      jobs["pr-shards"].steps.flatMap((s) =>
+        (s.run ?? "").split("\n").map((l) => l.trim()),
+      ),
+    );
+    const want = list.checks.flatMap((c) => c.ciRun ?? []);
+    expect(want.length).toBeGreaterThan(0);
+    expect(want.filter((l) => !lines.has(l))).toEqual([]);
   });
 
   it("a CI-only step has a reason and runs none of the repo's checks", () => {

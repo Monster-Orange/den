@@ -73,6 +73,10 @@
         "Pick the tests this change affects",
         "[ -s shard.txt ] || { echo \"no files in this shard\"; exit 0; }"
       ],
+      "ciRun": [
+        "mapfile -t files < shard.txt && npm test -- --passWithNoTests --json --outputFile=\"$RUNNER_TEMP/times-skip.json\" \"${files[@]}\"",
+        "mapfile -t files < shard.txt && npm test -- --passWithNoTests --json --outputFile=\"$RUNNER_TEMP/times-only.json\" \"${files[@]}\""
+      ],
       "name": "affected tests",
       "quick": false,
       "builtin": "tests",
