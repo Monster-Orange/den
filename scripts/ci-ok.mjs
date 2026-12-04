@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import * as fs from "node:fs";
+import * as path from "node:path";
+
 const REQUIRED = [
   "fast",
   "pr",
@@ -8,14 +11,68 @@ const REQUIRED = [
   "os-user-linux",
 ];
 
-let needs;
-try {
-  needs = JSON.parse(process.env.NEEDS || "");
-} catch {
-  console.error("ci-ok: NEEDS is missing or isn't JSON (run it from CI).");
-  process.exit(1);
+const summary = (lines) => {
+  if (process.env.GITHUB_STEP_SUMMARY && lines.length)
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+};
+
+function readJson(name, text) {
+  try {
+    return JSON.parse(text || "");
+  } catch {
+    console.error(`ci-ok: ${name} is missing or isn't JSON (run it from CI).`);
+    process.exit(1);
+  }
 }
 
+if (process.argv.includes("--steps")) {
+  const steps = readJson("STEPS", process.env.STEPS);
+  const failed = Object.entries(steps)
+    .filter(([, s]) => s?.outcome === "failure")
+    .map(([id]) => id);
+  if (process.env.GITHUB_OUTPUT)
+    fs.appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `failed=${failed.join(",")}\n`,
+    );
+  for (const id of failed) console.log(`::error::check failed: ${id}`);
+  summary(
+    failed.length
+      ? ["### Checks that failed", ...failed.map((id) => `- ${id}`)]
+      : [],
+  );
+  if (!failed.length) console.log("every check passed");
+  process.exit(failed.length ? 1 : 0);
+}
+
+function jsonFiles(dir) {
+  if (!dir || !fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return jsonFiles(p);
+    return e.name.endsWith(".json") ? [p] : [];
+  });
+}
+
+function failingFiles(dir) {
+  const out = new Set();
+  for (const f of jsonFiles(dir)) {
+    let r;
+    try {
+      r = JSON.parse(fs.readFileSync(f, "utf-8"));
+    } catch {
+      continue;
+    }
+    for (const t of Array.isArray(r?.testResults) ? r.testResults : [])
+      if (t?.status === "failed" && typeof t.name === "string") {
+        const at = t.name.search(/(^|\/)tests\//);
+        out.add(at < 0 ? t.name : t.name.slice(at).replace(/^\//, ""));
+      }
+  }
+  return [...out].sort();
+}
+
+const needs = readJson("NEEDS", process.env.NEEDS);
 const pr = needs.pr?.outputs ?? {};
 const maySkip = {
   "den-ui-nav": pr.nav !== "true",
@@ -38,4 +95,24 @@ for (const job of Object.keys(needs))
     console.log(`${job}: not checked by ci-ok (add it to REQUIRED)`);
     ok = false;
   }
+
+const checks = (pr.failed ?? "").split(",").filter(Boolean);
+const files = failingFiles(process.env.RESULTS);
+if (checks.length) {
+  console.log("Checks that failed:");
+  for (const c of checks) console.log(`  ${c}`);
+}
+if (files.length) {
+  console.log("Test files that failed:");
+  for (const f of files) console.log(`  ${f}`);
+}
+summary([
+  ...(checks.length
+    ? ["### Checks that failed", ...checks.map((c) => `- ${c}`)]
+    : []),
+  ...(files.length
+    ? ["### Test files that failed", ...files.map((f) => `- ${f}`)]
+    : []),
+]);
+if (checks.length || files.length) ok = false;
 process.exit(ok ? 0 : 1);

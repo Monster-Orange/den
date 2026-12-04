@@ -328,6 +328,7 @@ jobs:
       shard_count: ${{ steps.select.outputs.shard_count }}
       nav: ${{ steps.select.outputs.nav }}
       osuser: ${{ steps.select.outputs.osuser }}
+      failed: ${{ steps.checks.outputs.failed }}
     env:
       DEN_TEST_WORKERS: "2"
       DEN_TEST_QUARANTINE: exclude
@@ -359,6 +360,8 @@ jobs:
       # base.sha can be older, and the queue's newer lines would count as
       # the PR's. .guardrail-lint.json is read from the base's tree.
       - name: Guardrail lint
+        id: guardrail-lint
+        continue-on-error: true
         env:
           BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || 'HEAD^1' }}
         run: |
@@ -369,6 +372,8 @@ jobs:
           fi
           node "$lint/mo-gates.mjs" --base "$BASE" --root .
       - name: Structure lint
+        id: structure-lint
+        continue-on-error: true
         env:
           BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || 'HEAD^1' }}
         run: |
@@ -379,33 +384,51 @@ jobs:
           else
             node "$tool/arch-ratchet.mjs" --check
           fi
-      - run: node scripts/shim-imports.mjs
-      - run: npm run typecheck
-      - run: npm run lint
+      - id: shim-imports
+        continue-on-error: true
+        run: node scripts/shim-imports.mjs
+      - id: typecheck
+        continue-on-error: true
+        run: npm run typecheck
+      - id: lint
+        continue-on-error: true
+        run: npm run lint
       # Issue 839: a browser test or live check this change touches never
       # gains a fixed sleep, a positional pick, a class selector or an
       # English-text assert, counted at the merge base and at HEAD (needs
       # the fetch-depth: 0 above). Untouched files are never judged.
-      - run: node scripts/brittle-ratchet.mjs --base "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}"
+      - id: brittle-ratchet
+        continue-on-error: true
+        run: node scripts/brittle-ratchet.mjs --base "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}"
       # Issue 1561: tests/affected-map.json is what scripts/affected-map.mjs
       # writes (its rules, its subjects, prettier's form), so no branch
       # merges a stale map or one in another form.
-      - run: node scripts/affected-map.mjs --check
+      - id: affected-map
+        continue-on-error: true
+        run: node scripts/affected-map.mjs --check
       # A change to the UI kit (packages/den-ui) bumps its version: with the
       # version already on npm, the release would skip publishing it
       # (CONTRIBUTING › Releasing). Needs the whole history (fetch-depth above).
-      - run: node scripts/kit-version.mjs
+      - id: kit-version
+        continue-on-error: true
+        run: node scripts/kit-version.mjs
       - name: Org-name gate
+        id: org-names
+        continue-on-error: true
         env:
           DEN_ORG_NAMES: ${{ secrets.DEN_ORG_NAMES }}
         run: node scripts/org-name-gate.mjs
       - name: Org-name gate, commit messages
+        id: org-names-commits
+        continue-on-error: true
         env:
           DEN_ORG_NAMES: ${{ secrets.DEN_ORG_NAMES }}
           RANGE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           RANGE_HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: node scripts/org-name-commits.mjs "$RANGE_BASE..$RANGE_HEAD"
-      - run: bash scripts/dist-smoke.sh
+      - id: dist-smoke
+        continue-on-error: true
+        run: bash scripts/dist-smoke.sh
       - name: Pick the tests this change affects
         id: select
         env:
@@ -490,7 +513,7 @@ jobs:
         env:
           DEN_TEST_DOCKER: skip
           DEN455_SHOTS: ${{ runner.temp }}/den455-shots
-        run: mapfile -t files < affected.txt && npm test -- --passWithNoTests "${files[@]}"
+        run: mapfile -t files < affected.txt && npm test -- --passWithNoTests --json --outputFile="$RUNNER_TEMP/results-skip.json" "${files[@]}"
       # Issue 455: the address banner's and Edge card's screenshots (only
       # address-banner.browser.test.ts writes them, when DEN455_SHOTS is
       # set), for design review. Nothing when that suite didn't run here.
@@ -502,16 +525,32 @@ jobs:
           path: ${{ runner.temp }}/den455-shots/
           if-no-files-found: ignore
           retention-days: 7
-      - if: steps.select.outputs.shards == '[]'
+      - if: ${{ !cancelled() && steps.select.outputs.shards == '[]' }}
         env:
           DEN_TEST_DOCKER: only
-        run: mapfile -t files < affected.txt && npm test -- --passWithNoTests "${files[@]}"
+        run: mapfile -t files < affected.txt && npm test -- --passWithNoTests --json --outputFile="$RUNNER_TEMP/results-only.json" "${files[@]}"
+      - name: Test results
+        if: ${{ !cancelled() && steps.select.outputs.shards == '[]' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pr-results
+          path: ${{ runner.temp }}/results-*.json
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Quarantined tests (never blocks)
         if: ${{ !cancelled() && steps.select.outputs.shards == '[]' }}
         continue-on-error: true
         env:
           DEN_TEST_QUARANTINE: only
         run: npx jest --forceExit --passWithNoTests
+      # Issue 2191: the checks above report and go on, so every test runs.
+      # This step fails the job when any of them failed, and lists them.
+      - name: Checks that failed
+        id: checks
+        if: ${{ always() }}
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: node scripts/ci-ok.mjs --steps
 
   # A large subset (all the tests, more than 150 files or 30 browser
   # specs), in parts side by side on Node 24. Each part picks the same
@@ -519,7 +558,7 @@ jobs:
   # measured time (issue 998) and runs its share of it.
   pr-shards:
     needs: [fast, pr]
-    if: needs.pr.outputs.shards != '[]'
+    if: ${{ !cancelled() && needs.fast.result == 'success' && needs.pr.outputs.shards != '' && needs.pr.outputs.shards != '[]' }}
     runs-on: ${{ (vars.DEN_SELF_HOSTED == 'on' && github.event.pull_request.head.repo.full_name == github.repository && vars.DEN_SELF_HOSTED_LABELS) && fromJSON(vars.DEN_SELF_HOSTED_LABELS) || 'ubuntu-latest' }}
     timeout-minutes: 30
     env:
@@ -590,7 +629,8 @@ jobs:
           path: ${{ runner.temp }}/den455-shots/
           if-no-files-found: ignore
           retention-days: 7
-      - env:
+      - if: ${{ !cancelled() }}
+        env:
           DEN_TEST_DOCKER: only
         run: |
           [ -s shard.txt ] || { echo "no files in this shard"; exit 0; }
@@ -709,9 +749,22 @@ jobs:
           persist-credentials: false
           sparse-checkout: scripts/ci-ok.mjs
           sparse-checkout-cone-mode: false
+      # Issue 2191: jest's results from the pr job and every shard, so the
+      # failing test files are listed together with the failed checks.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: pr-results
+          path: ${{ runner.temp }}/results/pr
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: shard-times-*
+          path: ${{ runner.temp }}/results/shards
       - run: node scripts/ci-ok.mjs
         env:
           NEEDS: ${{ toJSON(needs) }}
+          RESULTS: ${{ runner.temp }}/results
 
   nightly-node22-checks:
     if: github.event_name == 'schedule'
