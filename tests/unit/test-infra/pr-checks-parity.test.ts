@@ -107,7 +107,7 @@ const QUICK = [
   "Guardrail lint",
   "Structure lint",
   "node scripts/shim-imports.mjs",
-  'node scripts/brittle-ratchet.mjs --base "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}"',
+  "node scripts/brittle-ratchet.mjs --base \"${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || 'HEAD^1' }}\"",
   "node scripts/affected-map.mjs --check",
   "node scripts/kit-version.mjs",
 ];
