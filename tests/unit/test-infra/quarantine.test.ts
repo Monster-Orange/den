@@ -338,7 +338,7 @@ describe("in CI", () => {
     expect(offMain).toHaveLength(1);
     expect(offMain[0]["continue-on-error"]).toBe(true);
     expect(offMain[0].if).toBe(
-      "${{ !cancelled() && github.ref != 'refs/heads/main' }}",
+      "${{ !cancelled() && github.ref != 'refs/heads/main' && steps.pw-install.outcome != 'failure' }}",
     );
     expect(offMain[0].run).toContain("--shard=${{ matrix.shard }}/10");
     for (const name of ["pr-shards"]) {
