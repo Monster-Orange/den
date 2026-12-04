@@ -613,8 +613,14 @@ export function touchedProse(src, file, allow, added, oldSrc) {
   const old = flat(oldSrc);
   const out = new Set();
   for (const h of lits) {
-    if (!counted.has(h.line) || !(added.has(h.line) || added.has(h.at)))
-      continue;
+    if (!counted.has(h.line)) continue;
+    let start = Math.min(h.line, h.at);
+    while (
+      start > 1 &&
+      h.line - start < 8 &&
+      !/[;{}]\s*$/.test(lines[start - 2])
+    )
+      start--;
     let end = Math.max(h.line, h.at);
     while (
       end < lines.length &&
@@ -622,7 +628,10 @@ export function touchedProse(src, file, allow, added, oldSrc) {
       !/;\s*$/.test(lines[end - 1])
     )
       end++;
-    if (!old.includes(flat(lines.slice(h.line - 1, end).join("\n"))))
+    let touched = false;
+    for (let n = start; n <= end && !touched; n++) touched = added.has(n);
+    if (!touched) continue;
+    if (!old.includes(flat(lines.slice(start - 1, end).join("\n"))))
       out.add(h.line);
   }
   return [...out].sort((a, b) => a - b);
