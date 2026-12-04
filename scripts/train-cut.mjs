@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const QUEUE = "origin/next/queue";
 const MAIN = "origin/main";
 const SCAN = 50;
-export const LABEL = "ai.monsterorange.den.train";
+export const LABEL = "local.den.train";
 
 class Step extends Error {
   constructor(step, code, cause) {
@@ -194,7 +194,13 @@ const domain = () => `gui/${os.userInfo().uid}`;
 
 function realDeps(env, dryRun) {
   const cwd = env.DEN_TRAIN_REPO_DIR || process.cwd();
-  const repo = env.DEN_TRAIN_REPO || "Monster-Orange/den";
+  const repo =
+    env.DEN_TRAIN_REPO ||
+    execFileSync(
+      "gh",
+      ["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"],
+      { cwd, encoding: "utf8" },
+    ).trim();
   return {
     dryRun,
     git: (args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim(),
