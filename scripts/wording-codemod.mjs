@@ -15,6 +15,7 @@ export const KINDS = [
   "none",
   "browserSide",
   "regex",
+  "classLine",
 ];
 const SHELL = "src/page-frame/ui/shell.js";
 const IN_PAGE =
@@ -37,10 +38,10 @@ export function enCatalogOf(root) {
         Intl,
       }),
     );
-  } catch {
-    /* empty */
+  } catch (e) {
+    if (!window.denMessages?.en) throw e;
   }
-  const en = window.denMessages?.en ?? {};
+  const en = window.denMessages.en;
   const byText = new Map();
   const values = [];
   const templates = [];
@@ -128,6 +129,8 @@ export function hitsIn(src, file, cat) {
             quote === "/" && plainMatch(src, at, l.text) ? '"' : quote,
             cat,
           );
+    if (c.kind === "exact" && scan(lineText).classSelectors.length)
+      c.kind = "classLine";
     out.push({ line: l.at, raw: l.text, quote, ...c });
   }
   return out;
@@ -184,8 +187,7 @@ export function rewrite(src, file, hits) {
   return { src: addImport(lines.join("\n"), file), converted };
 }
 
-export const areaOf = (file) =>
-  /\.browser\./.test(file) ? "browser" : "unit";
+export const areaOf = (file) => (/\.browser\./.test(file) ? "browser" : "unit");
 
 function testFiles(root) {
   const r = spawnSync("git", ["ls-files", "--", "tests"], {
@@ -195,7 +197,9 @@ function testFiles(root) {
   const listed =
     r.status === 0 ? r.stdout.split("\n").filter(Boolean) : walk(root, "tests");
   return listed
-    .filter((f) => /\.(?:test|browser)\.[cm]?[jt]sx?$/.test(f) || /\.test\./.test(f))
+    .filter(
+      (f) => /\.(?:test|browser)\.[cm]?[jt]sx?$/.test(f) || /\.test\./.test(f),
+    )
     .filter((f) => f !== HELPER)
     .sort();
 }
@@ -281,7 +285,9 @@ function main(argv) {
   console.log(`wording-codemod: ${total} English assert literal(s) in tests`);
   for (const k of KINDS) console.log(`  ${k}: ${r.kinds[k]}`);
   for (const [a, c] of Object.entries(r.areas))
-    console.log(`  ${a}: ${c.exact} exact of ${Object.values(c).reduce((x, y) => x + y, 0)}`);
+    console.log(
+      `  ${a}: ${c.exact} exact of ${Object.values(c).reduce((x, y) => x + y, 0)}`,
+    );
   if (o.apply)
     console.log(
       `wording-codemod: converted ${r.converted} in ${Object.keys(r.files).length} file(s)`,

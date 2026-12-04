@@ -32,6 +32,7 @@ const TEST = [
   '  expect(t).toContain("Nothing in any catalog here");',
   "  expect(t).toMatch(/Saved your changes/);",
   "  expect(t).toMatch(/Saved your changes/i);",
+  '  expect(await p.textContent(".den-toast")).toBe("Saved your changes");',
   "  await page.evaluate(() => {",
   '    if (!document.body.textContent.includes("Saved your changes")) throw 0;',
   "  });",
@@ -84,6 +85,7 @@ describe("issue 2208: the codemod maps English literals to catalog keys", () => 
       none: 2,
       browserSide: 2,
       regex: 2,
+      classLine: 2,
     });
     expect(r.areas.unit.exact).toBe(2);
     expect(r.areas.browser.exact).toBe(2);
@@ -106,6 +108,7 @@ describe("issue 2208: the codemod maps English literals to catalog keys", () => 
     expect(a).toContain(kept("/i)"));
     expect(a.match(/enText\(/g)).toHaveLength(2);
     expect(a).toContain(kept("textContent"));
+    expect(a).toContain(kept(".den-toast"));
     const b = fs.readFileSync(
       path.join(dir, "tests/unit/b.browser.test.ts"),
       "utf8",

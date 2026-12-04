@@ -224,7 +224,7 @@ describe("a pinned row's Visit ↗", () => {
     expect(await p.$$(".den-rail [data-unpin], .den-pin-x")).toHaveLength(0);
     const pages = p.context().pages().length;
     await p.click('.den-rail [data-visit="blog"]', { force: true });
-    expect(await p.textContent(".den-toast")).toBe(enText("svp.notRunning"));
+    expect(await p.textContent(".den-toast")).toBe("Not running");
     expect(p.context().pages().length).toBe(pages);
     const [tab] = await Promise.all([
       p.context().waitForEvent("page"),
@@ -498,7 +498,7 @@ describe("the panel", () => {
     );
     await p.waitForSelector(".den-dock:not([hidden])");
     await p.waitForTimeout(1_500);
-    expect(await p.textContent(".den-dock")).not.toContain(enText("svc.closed"));
+    expect(await p.textContent(".den-dock")).not.toContain("Connection closed");
     asked.length = 0;
     await p.click(`${panel} [data-svx="tests"]`);
     expect(await asks(asked, "GET /api/run?")).toBe(

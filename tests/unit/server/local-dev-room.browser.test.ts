@@ -9,7 +9,6 @@ import { startDenServer } from "../../child-servers.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
-import { enText } from "./helpers/en-catalog.js";
 
 const auth = () => denAuth(path.join(tmp, "home", ".den"));
 
@@ -657,7 +656,7 @@ describe("the Graph page follows the top bar's workspace scope (0.3.0-dev.33)", 
         ),
       );
       expect(await sub(p)).toMatch(/(^|\/ )All active \/ local$/);
-      expect(await p.textContent("#ws-pill .den-vn")).toBe(enText("ws.all"));
+      expect(await p.textContent("#ws-pill .den-vn")).toBe("All active");
       expect((await repos(p)).sort()).toEqual([...REPOS, ...BIG].sort());
       await p.context().close();
 
