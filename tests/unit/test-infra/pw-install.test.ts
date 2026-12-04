@@ -85,7 +85,7 @@ describe("CI installs Playwright only through scripts/ci-pw-install.sh", () => {
         ]);
         const cache = steps.findIndex(
           (s) =>
-            s.uses?.startsWith("actions/cache@") &&
+            /^actions\/cache(\/restore)?@/.test(s.uses ?? "") &&
             String(s.with?.path ?? "")
               .split("\n")
               .map((l) => l.trim())
@@ -158,6 +158,14 @@ rm -f "$1/lock"
       `#!/bin/bash
 echo " 500 http://archive.example/mirror noble-updates/main amd64 Packages"
 [ -n "\${FAKE_NO_UBUNTU:-}" ] && echo "     release o=vendor-other,a=noble" || echo "     release v=24.04,o=Ubuntu,a=noble-updates,n=noble,l=Ubuntu,c=main,b=amd64"
+`,
+      { mode: 0o755 },
+    );
+    fs.writeFileSync(
+      path.join(tmp, "bin", "dpkg"),
+      `#!/bin/bash
+echo "$*" >> "$FAKE_DIR/dpkg"
+exit \${FAKE_DPKG_EXIT:-0}
 `,
       { mode: 0o755 },
     );
@@ -255,8 +263,71 @@ echo " 500 http://archive.example/mirror noble-updates/main amd64 Packages"
     ).toContain("cached_1.0_amd64.deb");
     expect(fs.readdirSync(cache).sort()).toEqual([
       "cached_1.0_amd64.deb",
+      "den-apt-complete",
       "fetched_1.0_amd64.deb",
     ]);
+  });
+
+  const offline = (
+    name: string,
+    marker: string | null,
+    env: Record<string, string> = {},
+  ) => {
+    const cache = path.join(tmp, `${name}-cache`);
+    const archives = path.join(tmp, `${name}-archives`);
+    fs.mkdirSync(cache);
+    fs.mkdirSync(archives);
+    fs.writeFileSync(path.join(cache, "cached_1.0_amd64.deb"), "");
+    if (marker !== null)
+      fs.writeFileSync(path.join(cache, "den-apt-complete"), marker);
+    const r = run(name, {
+      CI_PW_APT_CACHE: cache,
+      CI_PW_APT_ARCHIVES: archives,
+      FAKE_ARCHIVES: archives,
+      ImageOS: "ubuntu24",
+      ImageVersion: "20261201.1",
+      ...env,
+    });
+    const dpkg = path.join(tmp, name, "dpkg");
+    return {
+      ...r,
+      cache,
+      dpkg: fs.existsSync(dpkg) ? fs.readFileSync(dpkg, "utf-8") : "",
+    };
+  };
+
+  it("issue 2193: a complete apt cache for this runner image installs offline, never asking the mirror", () => {
+    const r = offline("apt-offline", "ubuntu24 20261201.1\n");
+    expect(r.code).toBe(0);
+    expect([r.deps, r.install]).toEqual([0, 1]);
+    expect(r.dpkg).toMatch(/-i .*cached_1\.0_amd64\.deb/);
+  });
+
+  it("issue 2193: a cache for another runner image, or with no marker, goes to the mirror as before", () => {
+    for (const [name, marker] of [
+      ["apt-other-image", "ubuntu22 20250101.1\n"],
+      ["apt-no-marker", null],
+    ] as [string, string | null][]) {
+      const r = offline(name, marker);
+      expect([name, r.code, r.deps, r.dpkg]).toEqual([name, 0, 1, ""]);
+    }
+  });
+
+  it("issue 2193: the offline install fails: install-deps runs, as before", () => {
+    const r = offline("apt-offline-fails", "ubuntu24 20261201.1\n", {
+      FAKE_DPKG_EXIT: "1",
+    });
+    expect(r.code).toBe(0);
+    expect(r.deps).toBe(1);
+    expect(r.out).toMatch(/::warning::/);
+  });
+
+  it("issue 2193: after a good install-deps, the cache is marked for this runner image", () => {
+    const r = offline("apt-mark", null);
+    expect(r.code).toBe(0);
+    expect(
+      fs.readFileSync(path.join(r.cache, "den-apt-complete"), "utf-8").trim(),
+    ).toBe("ubuntu24 20261201.1");
   });
 
   it("the browsers hang once: retried, and passes", () => {
@@ -402,13 +473,17 @@ exec "$@"
   });
 
   it("version: Playwright's version from package-lock.json, for the cache key", () => {
-    const r = run("version", {}, ["version"]);
+    const r = run(
+      "version",
+      { ImageOS: "ubuntu24", ImageVersion: "20261201.1" },
+      ["version"],
+    );
     const lock = JSON.parse(
       fs.readFileSync(path.join(ROOT, "package-lock.json"), "utf-8"),
     ) as { packages: Record<string, { version: string }> };
     expect(r.code).toBe(0);
     expect(r.out.trim()).toBe(
-      `version=${lock.packages["node_modules/playwright"].version}`,
+      `version=${lock.packages["node_modules/playwright"].version}\nimage=ubuntu24-20261201.1`,
     );
   });
 });
