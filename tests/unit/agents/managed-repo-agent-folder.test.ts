@@ -138,20 +138,43 @@ describe("a repo switched to managed mode on a branch", () => {
     expect(again.rec.cwd).toBe(elsewhere);
   });
 
-  it("a clone of that repo outside the repos folder, given by hand, is refused", async () => {
+  it("issue 2253: a fresh start in a clone of that repo outside the repos folder starts there", async () => {
     const { r } = await managedRig();
     const elsewhere = checkout(tmp("den-elsewhere-"), origin, "work-copy");
     const d = resolveAgentsDeps(r.deps);
-    expect(() => startFolder(d, "north", elsewhere)).toThrow(
-      /is not inside project north/,
+    expect(startFolder(d, "north", elsewhere)).toBe(elsewhere);
+    const sub = path.join(elsewhere, "src");
+    fs.mkdirSync(sub);
+    expect(startFolder(d, "north", sub)).toBe(sub);
+    const s = await startAgent(d, {
+      workspace: "north",
+      persona: "planner",
+      folder: elsewhere,
+    });
+    expect(s.rec.cwd).toBe(elsewhere);
+  });
+
+  it("issue 2253: a fresh start outside the repos folder in a checkout with another remote is refused", async () => {
+    const { r } = await managedRig();
+    const other = checkout(
+      tmp("den-other-"),
+      "https://github.com/someone-else/other.git",
+      "work-copy",
     );
+    const plain = tmp("den-plain-");
+    const d = resolveAgentsDeps(r.deps);
+    for (const dir of [other, plain]) {
+      let status: unknown;
+      try {
+        startFolder(d, "north", dir);
+      } catch (e) {
+        status = (e as { status?: unknown }).status;
+      }
+      expect(status).toBe(403);
+    }
     await expect(
-      startAgent(d, {
-        workspace: "north",
-        persona: "planner",
-        folder: elsewhere,
-      }),
-    ).rejects.toThrow(/is not inside project north/);
+      startAgent(d, { workspace: "north", persona: "planner", folder: other }),
+    ).rejects.toMatchObject({ status: 403 });
   });
 
   it("a folder with the repo's name but another remote is not the project's", async () => {
