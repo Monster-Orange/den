@@ -48,3 +48,101 @@ describe("review-ok parser", () => {
     expect(decide(`Reviewer OK: ${HEAD}`, HEAD.slice(0, 7)).ok).toBe(false);
   });
 });
+
+type PrFile = { filename: string; patch?: string };
+
+function versionOnly(files: PrFile[]): boolean {
+  const r = spawnSync(
+    "node",
+    [
+      "--input-type=module",
+      "-e",
+      `const m = await import(${JSON.stringify(SCRIPT)}); process.stdout.write(JSON.stringify(m.versionOnlyDiff(JSON.parse(process.env.F))));`,
+    ],
+    { encoding: "utf-8", env: { ...process.env, F: JSON.stringify(files) } },
+  );
+  if (r.status !== 0) throw new Error(r.stderr);
+  return JSON.parse(r.stdout) as boolean;
+}
+
+const PKG: PrFile = {
+  filename: "package.json",
+  patch: [
+    "@@ -1,5 +1,5 @@",
+    " {",
+    '   "name": "den",',
+    '-  "version": "0.4.98",',
+    '+  "version": "0.4.99",',
+    '   "private": true',
+  ].join("\n"),
+};
+const LOCK: PrFile = {
+  filename: "package-lock.json",
+  patch: [
+    "@@ -1,11 +1,11 @@",
+    " {",
+    '   "name": "den",',
+    '-  "version": "0.4.98",',
+    '+  "version": "0.4.99",',
+    '   "lockfileVersion": 3,',
+    '   "requires": true,',
+    '   "packages": {',
+    '     "": {',
+    '       "name": "den",',
+    '-      "version": "0.4.98",',
+    '+      "version": "0.4.99",',
+    '       "license": "MIT"',
+  ].join("\n"),
+};
+const EXAMPLE: PrFile = {
+  filename: "examples/distribution/package.json",
+  patch: [
+    "@@ -1,4 +1,4 @@",
+    " {",
+    '   "name": "dist",',
+    '-  "version": "0.4.98",',
+    '+  "version": "0.4.99",',
+    '   "private": true',
+  ].join("\n"),
+};
+
+describe("review-ok: a version-only diff", () => {
+  it("passes when only the version fields change", () => {
+    expect(versionOnly([PKG, LOCK, EXAMPLE])).toBe(true);
+    expect(versionOnly([PKG])).toBe(true);
+  });
+
+  it("stays pending with one other changed line in an allowed file", () => {
+    const extra = {
+      ...PKG,
+      patch: `${PKG.patch}\n-  "private": true\n+  "private": false`,
+    };
+    expect(versionOnly([extra, LOCK, EXAMPLE])).toBe(false);
+  });
+
+  it("stays pending with any other file", () => {
+    expect(
+      versionOnly([PKG, { filename: "src/a.ts", patch: "@@ -1 +1 @@\n-a\n+b" }]),
+    ).toBe(false);
+    expect(versionOnly([PKG, { filename: "CHANGELOG.md" }])).toBe(false);
+  });
+
+  it("stays pending for a nested version in the lock file", () => {
+    const nested = {
+      filename: "package-lock.json",
+      patch: [
+        "@@ -400,5 +400,5 @@",
+        '     "node_modules/x": {',
+        '-      "version": "1.0.0",',
+        '+      "version": "1.0.1",',
+        '       "dev": true',
+      ].join("\n"),
+    };
+    expect(versionOnly([PKG, nested])).toBe(false);
+  });
+
+  it("stays pending with no files or a file that has no patch", () => {
+    expect(versionOnly([])).toBe(false);
+    expect(versionOnly([{ filename: "package.json" }])).toBe(false);
+  });
+});
