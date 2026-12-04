@@ -1,0 +1,201 @@
+import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import { spawnSync } from "child_process";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+import * as yaml from "yaml";
+
+const ROOT = process.cwd();
+
+interface Step {
+  name?: string;
+  run?: string;
+  uses?: string;
+}
+
+interface Check {
+  ci: string | string[];
+  name: string;
+  quick: boolean;
+  run?: string[];
+  builtin?: string;
+  ciOnlyTests?: { run: string[]; reason: string };
+}
+
+const list = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "scripts", "pr-checks.json"), "utf-8"),
+) as { checks: Check[]; ciOnly: { ci: string; reason: string }[] };
+
+const pr = (
+  yaml.parse(
+    fs.readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf-8"),
+  ) as { jobs: Record<string, { steps: Step[] }> }
+).jobs.pr;
+
+const key = (s: Step): string =>
+  s.name ?? (s.run ? s.run.split("\n")[0] : (s.uses ?? "").split("@")[0]);
+
+const steps = pr.steps.map((s) => ({ key: key(s), run: s.run ?? "" }));
+const cis = (c: Check): string[] => ([] as string[]).concat(c.ci);
+const local = new Set(list.checks.flatMap(cis));
+const ciOnly = new Set(list.ciOnly.map((c) => c.ci));
+
+const QUICK = [
+  "Guardrail lint",
+  "Structure lint",
+  "node scripts/shim-imports.mjs",
+  'node scripts/brittle-ratchet.mjs --base "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}"',
+  "node scripts/affected-map.mjs --check",
+  "node scripts/kit-version.mjs",
+];
+
+describe("issue 2191: every step of CI's pr job has a local equivalent", () => {
+  it("each pr-job step is a local check or on the CI-only list", () => {
+    const missing = steps
+      .map((s) => s.key)
+      .filter((k) => !local.has(k) && !ciOnly.has(k));
+    expect(missing).toEqual([]);
+  });
+
+  it("each entry names a step the pr job has, once", () => {
+    const keys = new Set(steps.map((s) => s.key));
+    const named = [
+      ...list.checks.flatMap(cis),
+      ...list.ciOnly.map((c) => c.ci),
+    ];
+    expect(named.filter((k) => !keys.has(k))).toEqual([]);
+    expect(named.length).toBe(new Set(named).size);
+  });
+
+  it("a CI-only step has a reason and runs none of the repo's checks", () => {
+    for (const c of list.ciOnly) {
+      expect([c.ci, c.reason.length > 0]).toEqual([c.ci, true]);
+      for (const s of steps.filter((x) => x.key === c.ci))
+        expect([c.ci, /node scripts\/|npm run /.test(s.run)]).toEqual([
+          c.ci,
+          false,
+        ]);
+    }
+  });
+
+  it("a check's command names a script that exists", () => {
+    for (const c of list.checks) {
+      expect([c.name, Boolean(c.run) !== Boolean(c.builtin)]).toEqual([
+        c.name,
+        true,
+      ]);
+      if (c.run && c.run[0] === "node")
+        expect([c.name, fs.existsSync(path.join(ROOT, c.run[1]))]).toEqual([
+          c.name,
+          true,
+        ]);
+    }
+  });
+
+  it("the tests leave out only a listed CI-only set, with a reason", () => {
+    const tests = list.checks.filter((c) => c.builtin === "tests");
+    expect(tests.length).toBe(1);
+    const only = tests[0].ciOnlyTests;
+    expect(only?.reason.length).toBeGreaterThan(0);
+    expect(only?.run[0]).toBe("node");
+    expect(fs.existsSync(path.join(ROOT, only?.run[1] ?? ""))).toBe(true);
+  });
+
+  it("the failure summary runs last", () => {
+    expect(list.checks[list.checks.length - 1].builtin).toBe("summary");
+  });
+
+  it("the quick set is the six pre-push runs", () => {
+    expect(
+      list.checks
+        .filter((c) => c.quick)
+        .flatMap(cis)
+        .sort(),
+    ).toEqual([...QUICK].sort());
+  });
+
+  it("pr-checks.mjs --list prints every check, and --quick --list the quick ones", () => {
+    const names = (args: string[]) => {
+      const r = spawnSync(
+        process.execPath,
+        [path.join(ROOT, "scripts", "pr-checks.mjs"), "--list", ...args],
+        { cwd: ROOT, encoding: "utf-8" },
+      );
+      expect(r.status).toBe(0);
+      return r.stdout.split("\n").filter(Boolean);
+    };
+    expect(names([])).toEqual(list.checks.map((c) => c.name));
+    expect(names(["--quick"])).toEqual(
+      list.checks.filter((c) => c.quick).map((c) => c.name),
+    );
+  });
+
+  it("with no base branch (a fork, a shallow clone) --quick steps aside and the full run stops", () => {
+    const status = (args: string[]) =>
+      spawnSync(
+        process.execPath,
+        [
+          path.join(ROOT, "scripts", "pr-checks.mjs"),
+          "--base",
+          "refs/no/such-base",
+          ...args,
+        ],
+        { cwd: ROOT, encoding: "utf-8" },
+      ).status;
+    expect(status(["--quick"])).toBe(0);
+    expect(status(["--no-tests"])).toBe(2);
+  });
+
+  it(".husky/pre-push runs the quick checks, with DEN_PREPUSH_PR=0 to skip them", () => {
+    const hook = fs.readFileSync(
+      path.join(ROOT, ".husky", "pre-push"),
+      "utf-8",
+    );
+    expect(hook).toContain("scripts/pr-checks.mjs");
+    expect(hook).toContain("--quick");
+    expect(hook).toMatch(/DEN_PREPUSH_PR:-1\}" != "0"/);
+  });
+
+  describe("the hook, run", () => {
+    let dir = "";
+    beforeAll(() => {
+      dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-pr-hook-"));
+      fs.mkdirSync(path.join(dir, "scripts"));
+      fs.writeFileSync(
+        path.join(dir, "scripts", "pr-checks.mjs"),
+        'console.error("planted-pr-failure"); process.exit(1);\n',
+      );
+      fs.writeFileSync(
+        path.join(dir, "scripts", "org-names.js"),
+        "export const orgPatterns = () => [];\n",
+      );
+    });
+    afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+    const push = (env: Record<string, string>) =>
+      spawnSync("sh", [path.join(ROOT, ".husky", "pre-push")], {
+        cwd: ROOT,
+        input: "",
+        encoding: "utf-8",
+        env: {
+          PATH: process.env.PATH ?? "",
+          DEN_HOOK_ROOT: dir,
+          DEN_PREPUSH_FAST: "0",
+          ...env,
+        },
+      });
+
+    it("a failing quick check stops the push", () => {
+      const r = push({});
+      expect(r.status).not.toBe(0);
+      expect(r.stderr).toContain("planted-pr-failure");
+      expect(r.stderr).toContain("DEN_PREPUSH_PR=0");
+    });
+
+    it("DEN_PREPUSH_PR=0 skips them", () => {
+      const r = push({ DEN_PREPUSH_PR: "0" });
+      expect(r.status).toBe(0);
+      expect(r.stderr).not.toContain("planted-pr-failure");
+    });
+  });
+});
