@@ -187,6 +187,19 @@
         "sha": "de8dbcfef5bd1fc7f1987cf581796ed3ed94bdc4",
         "note": "The Deny worked (denied, nothing ran); the test failed on two console 404s from a WebSocket to an ended session's io. No CI run on this sha passed it (a red is never re-run). On the same sha, the whole file passed 3 of 3 through this repo's browser gate, one worker. The pull request changes no file this test loads (a gate module, version numbers, CHANGELOG.md, tests/quarantine.json and skips in another test)."
       }
+    },
+    {
+      "file": "tests/unit/server/page-height-283.browser.test.ts",
+      "test": "issue 283: no page is taller than the window webkit: the document's scroll height is the window's",
+      "issue": 2273,
+      "added": "2026-12-04",
+      "evidence": {
+        "failed_run": 47420520747,
+        "failed_job": 145348506784,
+        "job": "pr-shards (24.13.0, 6)",
+        "sha": "e09accae4959fe653c7e05e013468c1aa72e8d8c",
+        "note": "The WebKit case timed out waiting for #den-dock to be visible (30 s), on both tries, in a pull request that changes no product code. The 0.4.99 opener's full run on 24f18c1c9 passed this test, per the Den Builder."
+      }
     }
   ]
 }
