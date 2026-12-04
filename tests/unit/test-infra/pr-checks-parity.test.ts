@@ -11,6 +11,7 @@ interface Step {
   name?: string;
   run?: string;
   uses?: string;
+  id?: string;
   "continue-on-error"?: boolean;
 }
 
@@ -40,8 +41,39 @@ const key = (s: Step): string =>
 const raw = ["pr", "pr-shards"].flatMap((j) => jobs[j].steps);
 const steps = raw.map((s) => ({ key: key(s), run: s.run ?? "" }));
 
-const checksNoCode = (s: Step): boolean =>
-  !/node scripts\/|npm run /.test(s.run ?? "");
+const NO_CODE_ACTIONS = [
+  "actions/checkout",
+  "actions/setup-node",
+  "actions/cache",
+  "actions/upload-artifact",
+];
+const NO_CODE_LINES = [
+  /^npm ci$/,
+  /^bash scripts\/ci-pw-install\.sh( version >> "\$GITHUB_OUTPUT")?$/,
+  /^echo "[^`]*"$/,
+  /^exit 1$/,
+  /^cat [\w.-]+$/,
+  /^\w+="[^"`]*"$/,
+  /^printf '[^']*' .* > [\w.-]+\.json$/,
+];
+
+const lines = (run: string): string[] =>
+  run
+    .replace(/\\\n\s*/g, " ")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith("#"));
+
+const checksNoCode = (s: Step): boolean => {
+  if (s["continue-on-error"] === true && !s.id) return true;
+  if (s.uses) return NO_CODE_ACTIONS.includes(s.uses.split("@")[0]);
+  return lines(s.run ?? "").every(
+    (l) =>
+      !/&&|\|\||;|(^|[^|])\|([^|]|$)/.test(l) &&
+      !/\$\((?!git rev-parse )/.test(l) &&
+      NO_CODE_LINES.some((r) => r.test(l)),
+  );
+};
 const cis = (c: Check): string[] => ([] as string[]).concat(c.ci);
 const local = new Set(list.checks.flatMap(cis));
 const ciOnly = new Set(list.ciOnly.map((c) => c.ci));
@@ -102,6 +134,12 @@ describe("issue 2191: every step of CI's pr job and pr-shards has a local equiva
       { name: "Chained", run: "npm ci && npx eslint ." },
       { name: "Action", uses: "github/super-linter@v7" },
       { name: "Guardrail", run: "node scripts/guardrail-lint/mo-gates.mjs" },
+      {
+        name: "Counted",
+        id: "lint",
+        "continue-on-error": true,
+        run: "npx eslint .",
+      },
     ];
     expect(planted.filter(checksNoCode).map((s) => s.name)).toEqual([]);
   });
