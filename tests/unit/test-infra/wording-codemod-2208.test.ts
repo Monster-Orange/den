@@ -101,9 +101,11 @@ describe("issue 2208: the codemod maps English literals to catalog keys", () => 
     expect(a).toContain('expect(t).toContain(enText("a.saved"));');
     expect(a).toContain('import { enText } from "./helpers/en-catalog.js";');
     expect(a).toContain('expect(t).toMatch(enText("a.saved"));');
-    expect(a).toContain("toMatch(/Saved your changes/i)");
+    const kept = (part: string) =>
+      TEST.split("\n").find((l) => l.includes(part));
+    expect(a).toContain(kept("/i)"));
     expect(a.match(/enText\(/g)).toHaveLength(2);
-    expect(a).toContain('includes("Saved your changes")');
+    expect(a).toContain(kept("textContent"));
     const b = fs.readFileSync(
       path.join(dir, "tests/unit/b.browser.test.ts"),
       "utf8",
