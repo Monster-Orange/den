@@ -1,4 +1,4 @@
-import { execFileSync } from "child_process";
+import { execFileSync, spawnSync } from "child_process";
 import * as os from "os";
 import * as path from "path";
 import { allowWrites } from "../../../write-guard.js";
@@ -29,4 +29,47 @@ export function dockerShareTmp(prefix: string): string {
   allowWrites(path.join(home, SHARE));
   const run = process.env.DEN_TEST_RUN ?? String(process.pid);
   return shareTmp({ home, prefix, run });
+}
+
+const BUSY_PORT = /port is already allocated|address already in use/i;
+
+function docker(args: string[], timeout: number) {
+  const r = spawnSync("docker", args, {
+    encoding: "utf8",
+    stdio: ["ignore", "ignore", "pipe"],
+    env: process.env,
+    timeout,
+  });
+  return {
+    ok: r.status === 0,
+    stderr: (r.stderr ?? "").trim() || String(r.error?.message ?? r.signal),
+  };
+}
+
+export function dockerPull(image: string, tries = 3, waitMs = 3_000): void {
+  if (docker(["image", "inspect", image], 30_000).ok) return;
+  let err = "";
+  for (let i = 1; i <= tries; i++) {
+    const r = docker(["pull", "-q", image], 180_000);
+    if (r.ok) return;
+    err = r.stderr;
+    if (i < tries)
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs * i);
+  }
+  throw new Error(`docker pull ${image} failed ${tries} times: ${err}`);
+}
+
+export async function dockerRunOnFreePort(
+  name: string,
+  args: (port: number) => string[],
+  tries = 3,
+): Promise<number> {
+  for (let i = 1; ; i++) {
+    const port = await freePort();
+    const r = docker(["run", "-d", "--name", name, ...args(port)], 180_000);
+    if (r.ok) return port;
+    docker(["rm", "-f", name], 60_000);
+    if (i >= tries || !BUSY_PORT.test(r.stderr))
+      throw new Error(`docker run ${name} failed: ${r.stderr}`);
+  }
 }

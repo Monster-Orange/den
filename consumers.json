@@ -1,0 +1,74 @@
+{
+  "consumers": {
+    "release-harness": "the release test machine's harness"
+  },
+  "paths": [
+    {
+      "path": "src/hub-link/hub.ts",
+      "consumer": "release-harness",
+      "kind": "import",
+      "names": ["readHubConfig", "readHubToken"],
+      "until": "#2223"
+    },
+    {
+      "path": "src/agents/deps-cli.ts",
+      "consumer": "release-harness",
+      "kind": "import",
+      "names": ["hubUpstream"],
+      "until": "#2223"
+    },
+    {
+      "path": "src/agents/agent-routes.ts",
+      "consumer": "release-harness",
+      "kind": "import",
+      "names": ["webDeps"],
+      "until": "#2223"
+    },
+    {
+      "path": "src/gate/cli/gate-command.ts",
+      "consumer": "release-harness",
+      "kind": "import",
+      "names": ["cmdGate"],
+      "until": "#2223"
+    },
+    {
+      "path": "src/shared/agents/den-claude.ts",
+      "consumer": "release-harness",
+      "kind": "read",
+      "names": [],
+      "until": "#2223"
+    },
+    {
+      "path": "src/shared/hub.ts",
+      "consumer": "release-harness",
+      "kind": "import",
+      "names": ["readHubConfig", "readHubToken"],
+      "shimOf": "src/hub-link/hub.ts",
+      "until": "#2223"
+    },
+    {
+      "path": "src/ui/cli/agent-ops.ts",
+      "consumer": "release-harness",
+      "kind": "import",
+      "names": ["hubUpstream"],
+      "shimOf": "src/agents/deps-cli.ts",
+      "until": "#2223"
+    },
+    {
+      "path": "src/ui/server/agent-routes.ts",
+      "consumer": "release-harness",
+      "kind": "import",
+      "names": ["webDeps"],
+      "shimOf": "src/agents/agent-routes.ts",
+      "until": "#2223"
+    },
+    {
+      "path": "src/ui/cli/gate-command.ts",
+      "consumer": "release-harness",
+      "kind": "import",
+      "names": ["cmdGate"],
+      "shimOf": "src/gate/cli/gate-command.ts",
+      "until": "#2223"
+    }
+  ]
+}

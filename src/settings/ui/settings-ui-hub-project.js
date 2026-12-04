@@ -1114,7 +1114,7 @@ export function drawHub(host, ctx, back, flash) {
     return Promise.resolve();
   }
   return ctx.shell
-    .api("GET", "/api/hub")
+    .api("GET", back ? "/api/hub?rail=1" : "/api/hub")
     .then((b) => {
       let f = flash;
       if (!f && b && b.connect) f = b.connect;
@@ -1258,7 +1258,7 @@ renderHub.shell = async (ctx, row) => {
   const back = (renderHub.back = takeHubFlash());
   let b;
   try {
-    b = await ctx.shell.api("GET", "/api/hub");
+    b = await ctx.shell.api("GET", back ? "/api/hub?rail=1" : "/api/hub");
   } catch {
     return { ...base, status: t("set.ui.rowFailed") };
   }

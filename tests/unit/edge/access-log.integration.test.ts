@@ -21,7 +21,12 @@ import {
   renderEdgeDynamic,
 } from "../../../src/edge/render.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
-import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
+import {
+  dockerOk,
+  dockerPull,
+  dockerRunOnFreePort,
+  dockerShareTmp,
+} from "./helpers/docker-edge.js";
 
 const NAME = `den-test-edge-access-${process.pid}-${crypto.randomBytes(3).toString("hex")}`;
 const SECRET = `tok-${crypto.randomBytes(8).toString("hex")}`;
@@ -74,7 +79,6 @@ beforeAll(async () => {
   });
   await new Promise<void>((r) => upstream!.listen(0, "0.0.0.0", r));
   const up = (upstream.address() as AddressInfo).port;
-  edgePort = await freePort();
   dir = dockerShareTmp("edge-access-");
   const cfg: EdgeConfig = {
     org: "access",
@@ -101,26 +105,19 @@ beforeAll(async () => {
     renderEdgeDynamic(cfg),
   );
   prepareAccessRaw(dir);
-  execFileSync(
-    "docker",
-    [
-      "run",
-      "-d",
-      "--name",
-      NAME,
-      "-p",
-      `127.0.0.1:${edgePort}:80`,
-      "--add-host",
-      "host.docker.internal:host-gateway",
-      "-v",
-      `${path.join(dir, "dynamic")}:/etc/edge/dynamic:ro`,
-      "-v",
-      `${accessPaths(dir).dir}:${EDGE_ACCESS_DIR}`,
-      DEFAULT_TRAEFIK_IMAGE,
-      ...edgeCommand(cfg),
-    ],
-    { stdio: "ignore", timeout: 180_000 },
-  );
+  dockerPull(DEFAULT_TRAEFIK_IMAGE);
+  edgePort = await dockerRunOnFreePort(NAME, (port) => [
+    "-p",
+    `127.0.0.1:${port}:80`,
+    "--add-host",
+    "host.docker.internal:host-gateway",
+    "-v",
+    `${path.join(dir, "dynamic")}:/etc/edge/dynamic:ro`,
+    "-v",
+    `${accessPaths(dir).dir}:${EDGE_ACCESS_DIR}`,
+    DEFAULT_TRAEFIK_IMAGE,
+    ...edgeCommand(cfg),
+  ]);
   const end = Date.now() + 60_000;
   while ((await get("/ready").catch(() => 0)) !== 200) {
     if (Date.now() > end) throw new Error("the test edge never routed");
@@ -143,7 +140,7 @@ afterAll(async () => {
 });
 
 describe("#63: the edge's access log through a real Traefik", () => {
-  it.skip("keeps no one-time token, and the request id is the upstream's trace id (skipped until issue 2225: its Traefik container may fail to start on the CI runner)", async () => {
+  it("keeps no one-time token, and the request id is the upstream's trace id", async () => {
     if (!ok) return;
     await until("the probe that routed is logged", () =>
       rawText().includes('"DownstreamStatus":200'),
