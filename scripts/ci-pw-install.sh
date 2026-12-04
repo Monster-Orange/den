@@ -4,6 +4,7 @@ set -u
 if [ "${1:-}" = version ]; then
   v=$(node -p 'require("./package-lock.json").packages["node_modules/playwright"].version') || exit 1
   echo "version=$v"
+  echo "image=${ImageOS:-unknown}-${ImageVersion:-unknown}"
   exit 0
 fi
 
@@ -99,6 +100,19 @@ while IFS= read -r f; do
     echo "ci-pw-install: $f names packages.microsoft.com (not needed for Playwright): set aside until the end"
   fi
 done < <(grep -lsF packages.microsoft.com "$sources"/* 2>/dev/null)
-attempt install-deps "$deps_s" CI_PW_DEPS_SECONDS || exit 1
-cp "$apt_archives"/*.deb "$apt_cache"/ 2>/dev/null || true
+marker="$apt_cache/den-apt-complete"
+offline=
+if [ "$n_cached" -gt 0 ] && [ "$(cat "$marker" 2>/dev/null)" = "$image" ]; then
+  if $sudo_ dpkg -i "$apt_cache"/*.deb >/dev/null; then
+    offline=yes
+    echo "ci-pw-install: $n_cached apt packages installed from the cache for $image; the mirror is not asked"
+  else
+    echo "::warning::the cached apt packages for $image would not install; running install-deps"
+  fi
+fi
+if [ -z "$offline" ]; then
+  attempt install-deps "$deps_s" CI_PW_DEPS_SECONDS || exit 1
+  cp "$apt_archives"/*.deb "$apt_cache"/ 2>/dev/null || true
+  echo "$image" > "$marker"
+fi
 attempt install "$install_s" CI_PW_INSTALL_SECONDS || exit 1
