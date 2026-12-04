@@ -26,16 +26,18 @@ const list = JSON.parse(
   fs.readFileSync(path.join(ROOT, "scripts", "pr-checks.json"), "utf-8"),
 ) as { checks: Check[]; ciOnly: { ci: string; reason: string }[] };
 
-const pr = (
+const jobs = (
   yaml.parse(
     fs.readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf-8"),
   ) as { jobs: Record<string, { steps: Step[] }> }
-).jobs.pr;
+).jobs;
 
 const key = (s: Step): string =>
   s.name ?? (s.run ? s.run.split("\n")[0] : (s.uses ?? "").split("@")[0]);
 
-const steps = pr.steps.map((s) => ({ key: key(s), run: s.run ?? "" }));
+const steps = ["pr", "pr-shards"]
+  .flatMap((j) => jobs[j].steps)
+  .map((s) => ({ key: key(s), run: s.run ?? "" }));
 const cis = (c: Check): string[] => ([] as string[]).concat(c.ci);
 const local = new Set(list.checks.flatMap(cis));
 const ciOnly = new Set(list.ciOnly.map((c) => c.ci));
@@ -49,7 +51,7 @@ const QUICK = [
   "node scripts/kit-version.mjs",
 ];
 
-describe("issue 2191: every step of CI's pr job has a local equivalent", () => {
+describe("issue 2191: every step of CI's pr job and pr-shards has a local equivalent", () => {
   it("each pr-job step is a local check or on the CI-only list", () => {
     const missing = steps
       .map((s) => s.key)
