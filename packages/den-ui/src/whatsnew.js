@@ -1,6 +1,6 @@
 import { esc, kitT } from "./strings.js";
 import { reportButtonHtml } from "./shell-html.js";
-import { dialogHtml, mountDialog, onAsk, openerOf } from "./dialog.js";
+import { dialogHtml, mountDialog, onShow, openerOf } from "./dialog.js";
 
 const cfg = {
   lang: "en",
@@ -374,7 +374,7 @@ export function openWhatsNew() {
 }
 
 function stepAside(ask) {
-  if (!frame?.dialog.open) return;
+  if (!frame?.dialog.open || ask === frame.dialog) return;
   aside = true;
   waiting = true;
   frame.close("cancel");
@@ -388,7 +388,7 @@ function stepAside(ask) {
     { once: true },
   );
 }
-if (typeof document !== "undefined") onAsk(stepAside);
+if (typeof document !== "undefined") onShow(stepAside);
 
 export function closeWhatsNew() {
   waiting = false;
