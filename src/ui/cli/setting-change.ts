@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
-import { patchCoachPrefs } from "../server/agents-layout-pref.js";
+import { patchCoachEnabled } from "../server/agents-layout-pref.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import {
   configuredRuntimeCatalog,
@@ -745,11 +745,7 @@ const FIELD_KEYS: readonly {
       return { ok: true };
     },
   },
-  {
-    key: "agents.coach.enabled",
-    patch: (u, v) =>
-      patchCoachPrefs(u as UserConfig, undefined, { enabled: v }),
-  },
+  { key: "agents.coach.enabled", patch: patchCoachEnabled },
   {
     key: "server_agent.self_update",
     also: ["server_agent.self_update_from"],

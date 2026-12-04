@@ -125,3 +125,9 @@ export function patchCoachPrefs(
   else delete user.agents;
   return { ok: true };
 }
+
+export const patchCoachEnabled = (
+  user: Record<string, unknown>,
+  on: unknown,
+): { ok: true } | { ok: false; error: string } =>
+  patchCoachPrefs(user as UserConfig, undefined, { enabled: on });
