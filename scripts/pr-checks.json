@@ -71,8 +71,11 @@
     {
       "ci": [
         "Pick the tests this change affects",
-        "mapfile -t files < affected.txt && npm test -- --passWithNoTests --json --outputFile=\"$RUNNER_TEMP/results-skip.json\" \"${files[@]}\"",
-        "mapfile -t files < affected.txt && npm test -- --passWithNoTests --json --outputFile=\"$RUNNER_TEMP/results-only.json\" \"${files[@]}\""
+        "[ -s shard.txt ] || { echo \"no files in this shard\"; exit 0; }"
+      ],
+      "ciRun": [
+        "mapfile -t files < shard.txt && npm test -- --passWithNoTests --json --outputFile=\"$RUNNER_TEMP/times-skip.json\" \"${files[@]}\"",
+        "mapfile -t files < shard.txt && npm test -- --passWithNoTests --json --outputFile=\"$RUNNER_TEMP/times-only.json\" \"${files[@]}\""
       ],
       "name": "affected tests",
       "quick": false,
@@ -135,8 +138,8 @@
       "reason": "never blocks: CI runs it with continue-on-error, so it can't fail a pull request"
     },
     {
-      "ci": "Test results",
-      "reason": "jest's results: uploads to the GitHub run"
+      "ci": "Test times",
+      "reason": "jest's results and times: uploads to the GitHub run"
     }
   ]
 }

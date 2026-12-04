@@ -76,6 +76,12 @@ jobs:
   fast:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.select.outputs.shards }}
+      shard_count: ${{ steps.select.outputs.shard_count }}
+      nav: ${{ steps.select.outputs.nav }}
+      osuser: ${{ steps.select.outputs.osuser }}
+      selection: ${{ steps.select.outputs.selection }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -98,6 +104,36 @@ jobs:
       - run: node scripts/fast-checks.mjs
         env:
           DEN_FAST_JEST_CACHE: ${{ runner.temp }}/den-fast-jest
+      - name: Pick the tests this change affects
+        id: select
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          node scripts/affected-tests.mjs "$BASE" HEAD --out affected.txt --browser-out browser.txt --summary "$GITHUB_STEP_SUMMARY"
+          if [ "$(node scripts/ci-force-all.mjs "$GITHUB_EVENT_NAME" "$BASE")" = yes ]; then
+            echo ALL > affected.txt
+            echo "The whole suite: a merge-queue run, or a change to package.json's version (issue 996)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$(head -1 affected.txt)" = ALL ]; then
+            npx jest --listTests | sed "s#^$PWD/##" | sort > plan-files.txt
+            echo 'selection=all' >> "$GITHUB_OUTPUT"
+            plan=
+          else
+            cp affected.txt plan-files.txt
+            echo 'selection=affected' >> "$GITHUB_OUTPUT"
+            plan=--affected
+          fi
+          count=$(node scripts/shard-plan.cjs --files plan-files.txt $plan --browser-files browser.txt --count)
+          node scripts/shard-plan.cjs --files plan-files.txt $plan --browser-files browser.txt --summary >> "$GITHUB_STEP_SUMMARY"
+          echo "shards=$(seq -s, 1 "$count" | sed 's/^/[/; s/$/]/')" >> "$GITHUB_OUTPUT"
+          echo "shard_count=$count" >> "$GITHUB_OUTPUT"
+          if [ -n "$(node scripts/visual-tests.mjs --in affected.txt)" ]; then
+            echo 'nav=true' >> "$GITHUB_OUTPUT"
+          fi
+          if [ "$(head -1 affected.txt)" = ALL ] || grep -qxF tests/unit/agents/os-user-linux-988.test.ts affected.txt; then
+            echo 'osuser=true' >> "$GITHUB_OUTPUT"
+          fi
 
   # The fast gates, once per Node at both ends of the supported range: the
   # lowest Node that package.json's engines allows, and the Node installs
@@ -235,10 +271,10 @@ jobs:
   # --verbose: the red cases show by name in the log.
   #
   # On a pull request it runs when the change's tests include a tagged one
-  # (the pr job's "nav" output).
+  # (the fast job's "nav" output).
   den-ui-nav:
-    needs: [fast, pr]
-    if: ${{ !cancelled() && needs.fast.result == 'success' && (github.event_name == 'workflow_dispatch' || needs.pr.outputs.nav == 'true') }}
+    needs: [fast]
+    if: ${{ !cancelled() && needs.fast.result == 'success' && (github.event_name == 'workflow_dispatch' || needs.fast.outputs.nav == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -302,16 +338,11 @@ jobs:
       - run: npm ci
       - run: bash scripts/dist-smoke.sh
 
-  # Issue 398: a pull request, on both Nodes (some failures show on one
-  # only: the replay found real ones on Node 22 alone). The same checks and
-  # install smoke as above, then the tests the change affects
-  # (scripts/affected-tests.mjs: jest's related tests, the browser specs
-  # tests/affected-map.json maps to a changed page, a smoke set; or all of
-  # them when a shared file changed), listed with the reason for each in
-  # the job summary. A small subset runs here; a large one (all, more than
-  # 150 files, or more than 30 browser specs) runs in pr-shards, four ways. Issue 397: quarantined
-  # tests are left out of the blocking steps and run in a last step that
-  # can't block.
+  # Issue 398: a pull request's checks and install smoke. Issue 2193: its
+  # tests (scripts/affected-tests.mjs: tests two imports or fewer from the
+  # change, the specs tests/affected-map.json maps to it, a smoke set; or
+  # all of them when a shared file changed) are picked in fast, listed with
+  # each reason in its summary, and run in pr-shards beside this job.
   pr:
     needs: [fast]
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
@@ -324,14 +355,7 @@ jobs:
         # nightly on main (nightly-node22).
         node: ["24.13.0"]
     outputs:
-      shards: ${{ steps.select.outputs.shards }}
-      shard_count: ${{ steps.select.outputs.shard_count }}
-      nav: ${{ steps.select.outputs.nav }}
-      osuser: ${{ steps.select.outputs.osuser }}
       failed: ${{ steps.checks.outputs.failed }}
-    env:
-      DEN_TEST_WORKERS: "2"
-      DEN_TEST_QUARANTINE: exclude
     steps:
       # Issue 1581: the switch alone sends nothing to a box.
       - name: The box's labels are set when its switch is on
@@ -429,60 +453,20 @@ jobs:
       - id: dist-smoke
         continue-on-error: true
         run: bash scripts/dist-smoke.sh
-      - name: Pick the tests this change affects
-        id: select
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-        run: |
-          node scripts/affected-tests.mjs "$BASE" HEAD --out affected.txt --summary "$GITHUB_STEP_SUMMARY"
-          # Issue 996: the merge queue, and a change to package.json's version
-          # (a dev-tag or release commit), run the whole suite: a release may
-          # be cut from what they tested.
-          if [ "$(node scripts/ci-force-all.mjs "$GITHUB_EVENT_NAME" "$BASE")" = yes ]; then
-            echo ALL > affected.txt
-            echo "The whole suite: a merge-queue run, or a change to package.json's version (issue 996)." >> "$GITHUB_STEP_SUMMARY"
-          fi
-          # Large: everything, more than 150 files, or more than 30 browser
-          # specs (they take most of the time: ~30 s each against ~2 s).
-          n=$(grep -c . affected.txt)
-          b=$(grep -c '\.browser\.test\.ts$' affected.txt || true)
-          if [ "$(head -1 affected.txt)" = ALL ] || [ "$n" -gt 150 ] || [ "$b" -gt 30 ]; then
-            # Issue 998: as many shards as the measured times need for each
-            # to stay under the limit (scripts/shard-plan.cjs), at least six.
-            if [ "$(head -1 affected.txt)" = ALL ]; then
-              npx jest --listTests | sed "s#^$PWD/##" | sort > plan-files.txt
-            else
-              cp affected.txt plan-files.txt
-            fi
-            count=$(node scripts/shard-plan.cjs --files plan-files.txt --count)
-            node scripts/shard-plan.cjs --files plan-files.txt --summary >> "$GITHUB_STEP_SUMMARY"
-            echo "shards=$(seq -s, 1 "$count" | sed 's/^/[/; s/$/]/')" >> "$GITHUB_OUTPUT"
-            echo "shard_count=$count" >> "$GITHUB_OUTPUT"
-          else
-            echo 'shards=[]' >> "$GITHUB_OUTPUT"
-          fi
-          # Issue 1527: any visual-reference test runs in the visual job.
-          if [ -n "$(node scripts/visual-tests.mjs --in affected.txt)" ]; then
-            echo 'nav=true' >> "$GITHUB_OUTPUT"
-          fi
-          # Issue 1736: a change the real-Linux OS-user test covers runs it as root (os-user-linux).
-          if [ "$(head -1 affected.txt)" = ALL ] || grep -qxF tests/unit/agents/os-user-linux-988.test.ts affected.txt; then
-            echo 'osuser=true' >> "$GITHUB_OUTPUT"
-          fi
       # Issue 996: what this run tests, for the release (scripts/release-tree-check.mjs):
       # the tree checked out here (a pull request's merge with its base, or
       # the merge queue's commit), whether it is the whole suite, the attempt
       # and the event. It counts only when the whole run is green.
       # Issue 998: on the Node the pr matrix runs (Node 24 only).
       - name: What this run tests
+        id: record
         if: matrix.node == '24.13.0'
         run: |
           # "all" whenever the run tests the whole suite: the selection was ALL
           # (a shared file, the merge queue, a version change). A large subset
           # over the pr job's limits runs only its own files, in shards: still
           # "affected".
-          sel=affected
-          if [ "$(head -1 affected.txt)" = ALL ]; then sel=all; fi
+          sel="${{ needs.fast.outputs.selection }}"
           printf '{"tree":"%s","selection":"%s","attempt":%s,"event":"%s"}\n' \
             "$(git rev-parse 'HEAD^{tree}')" "$sel" "${{ github.run_attempt }}" "$GITHUB_EVENT_NAME" > tested.json
           cat tested.json
@@ -493,56 +477,6 @@ jobs:
           path: tested.json
           if-no-files-found: error
           retention-days: 90
-      - if: steps.select.outputs.shards == '[]'
-        id: pw
-        run: bash scripts/ci-pw-install.sh version >> "$GITHUB_OUTPUT"
-      - if: steps.select.outputs.shards == '[]'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cache/ms-playwright
-            ~/.cache/den-apt
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-${{ steps.pw.outputs.image }}-apt
-          restore-keys: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}
-      - name: Playwright's browsers and system packages (scripts/ci-pw-install.sh)
-        if: steps.select.outputs.shards == '[]'
-        timeout-minutes: 15
-        run: bash scripts/ci-pw-install.sh
-      # Issue 296: the files that start Docker containers run after the rest.
-      - if: steps.select.outputs.shards == '[]'
-        env:
-          DEN_TEST_DOCKER: skip
-          DEN455_SHOTS: ${{ runner.temp }}/den455-shots
-        run: mapfile -t files < affected.txt && npm test -- --passWithNoTests --json --outputFile="$RUNNER_TEMP/results-skip.json" "${files[@]}"
-      # Issue 455: the address banner's and Edge card's screenshots (only
-      # address-banner.browser.test.ts writes them, when DEN455_SHOTS is
-      # set), for design review. Nothing when that suite didn't run here.
-      - name: Issue 455 screenshots
-        if: ${{ always() && steps.select.outputs.shards == '[]' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: den455-shots-node${{ matrix.node }}
-          path: ${{ runner.temp }}/den455-shots/
-          if-no-files-found: ignore
-          retention-days: 7
-      - if: ${{ !cancelled() && steps.select.outputs.shards == '[]' }}
-        env:
-          DEN_TEST_DOCKER: only
-        run: mapfile -t files < affected.txt && npm test -- --passWithNoTests --json --outputFile="$RUNNER_TEMP/results-only.json" "${files[@]}"
-      - name: Test results
-        if: ${{ !cancelled() && steps.select.outputs.shards == '[]' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: pr-results
-          path: ${{ runner.temp }}/results-*.json
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Quarantined tests (never blocks)
-        if: ${{ !cancelled() && steps.select.outputs.shards == '[]' }}
-        continue-on-error: true
-        env:
-          DEN_TEST_QUARANTINE: only
-        run: npx jest --forceExit --passWithNoTests
       # Issue 2191: the checks above report and go on, so every test runs.
       # This step fails the job when any of them failed, and lists them.
       - name: Checks that failed
@@ -552,13 +486,13 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: node scripts/ci-ok.mjs --steps
 
-  # A large subset (all the tests, more than 150 files or 30 browser
-  # specs), in parts side by side on Node 24. Each part picks the same
+  # The picked tests, in parts of four minutes or less (all of them: nine),
+  # side by side on Node 24. Each part picks the same
   # subset again (a diff and jest's file lists: seconds), plans the split by
   # measured time (issue 998) and runs its share of it.
   pr-shards:
-    needs: [fast, pr]
-    if: ${{ !cancelled() && needs.fast.result == 'success' && needs.pr.outputs.shards != '' && needs.pr.outputs.shards != '[]' }}
+    needs: [fast]
+    if: ${{ !cancelled() && needs.fast.result == 'success' && (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.fast.outputs.shards != '' && needs.fast.outputs.shards != '[]' }}
     runs-on: ${{ (vars.DEN_SELF_HOSTED == 'on' && github.event.pull_request.head.repo.full_name == github.repository && vars.DEN_SELF_HOSTED_LABELS) && fromJSON(vars.DEN_SELF_HOSTED_LABELS) || 'ubuntu-latest' }}
     timeout-minutes: 30
     env:
@@ -568,7 +502,7 @@ jobs:
       fail-fast: false
       matrix:
         node: ["24.13.0"] # issue 998, as pr
-        shard: ${{ fromJSON(needs.pr.outputs.shards) }}
+        shard: ${{ fromJSON(needs.fast.outputs.shards) }}
     steps:
       # Issue 1581: the switch alone sends nothing to a box.
       - name: The box's labels are set when its switch is on
@@ -585,23 +519,29 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Pick the tests this change affects
+        id: pick
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
-          node scripts/affected-tests.mjs "$BASE" HEAD --out affected.txt
+          node scripts/affected-tests.mjs "$BASE" HEAD --out affected.txt --browser-out browser.txt
           # Issue 996: as the pr job picks (the merge queue, a version change).
           if [ "$(node scripts/ci-force-all.mjs "$GITHUB_EVENT_NAME" "$BASE")" = yes ]; then echo ALL > affected.txt; fi
           # ALL: every test file, listed, so the plan can split them.
+          plan=--affected
           if [ "$(head -1 affected.txt)" = ALL ]; then
             npx jest --listTests | sed "s#^$PWD/##" | sort > affected.txt
+            plan=
           fi
           # Issue 998: this shard's files from the plan (scripts/shard-plan.cjs,
           # by measured time). The same input gives every shard the same plan.
-          node scripts/shard-plan.cjs --files affected.txt --shard ${{ matrix.shard }} > shard.txt
-          echo "shard ${{ matrix.shard }} of ${{ needs.pr.outputs.shard_count }}: $(grep -c . shard.txt || true) files"
+          node scripts/shard-plan.cjs --files affected.txt $plan --browser-files browser.txt --shard ${{ matrix.shard }} > shard.txt
+          echo "browser=$(node scripts/shard-plan.cjs --files affected.txt $plan --browser-files browser.txt --browser ${{ matrix.shard }})" >> "$GITHUB_OUTPUT"
+          echo "shard ${{ matrix.shard }} of ${{ needs.fast.outputs.shard_count }}: $(grep -c . shard.txt || true) files"
       - id: pw
+        if: steps.pick.outputs.browser == 'true'
         run: bash scripts/ci-pw-install.sh version >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - if: steps.pick.outputs.browser == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/ms-playwright
@@ -609,6 +549,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-${{ steps.pw.outputs.image }}-apt
           restore-keys: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}
       - name: Playwright's browsers and system packages (scripts/ci-pw-install.sh)
+        if: steps.pick.outputs.browser == 'true'
         timeout-minutes: 15
         run: bash scripts/ci-pw-install.sh
       # An empty shard.txt runs nothing: jest with no files would run them all.
@@ -646,11 +587,17 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - name: Quarantined tests (never blocks)
+        id: quarantined
         if: ${{ !cancelled() }}
         continue-on-error: true
         env:
           DEN_TEST_QUARANTINE: only
-        run: npx jest --forceExit --shard=${{ matrix.shard }}/${{ needs.pr.outputs.shard_count }} --passWithNoTests
+        run: npx jest --forceExit --shard=${{ matrix.shard }}/${{ needs.fast.outputs.shard_count }} --passWithNoTests
+      - name: Checks that failed
+        if: ${{ always() }}
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: node scripts/ci-ok.mjs --steps --not-blocking quarantined
 
   # Issue 998: what a pull request ran on Node 22 before it went Node 24
   # only, nightly on main: the fast gates and the install smoke.
@@ -706,8 +653,8 @@ jobs:
   # when the change's tests include it (the pr job's "osuser" output). It
   # fails if jest skipped the test instead of running it.
   os-user-linux:
-    needs: [fast, pr]
-    if: ${{ !cancelled() && needs.fast.result == 'success' && (github.event_name == 'workflow_dispatch' || needs.pr.outputs.osuser == 'true') }}
+    needs: [fast]
+    if: ${{ !cancelled() && needs.fast.result == 'success' && (github.event_name == 'workflow_dispatch' || needs.fast.outputs.osuser == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -749,13 +696,8 @@ jobs:
           persist-credentials: false
           sparse-checkout: scripts/ci-ok.mjs
           sparse-checkout-cone-mode: false
-      # Issue 2191: jest's results from the pr job and every shard, so the
+      # Issue 2191: jest's results from every shard, so the
       # failing test files are listed together with the failed checks.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        continue-on-error: true
-        with:
-          pattern: pr-results
-          path: ${{ runner.temp }}/results/pr
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
         with:
