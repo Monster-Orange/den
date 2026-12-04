@@ -47,6 +47,7 @@ export const UI_MODULES: readonly string[] = [
   "/agent-composer.js",
   "/i18n/ja.js",
   "/i18n/es.js",
+  "/i18n/en.js",
   "/view-scope.js",
   "/server-agent-page.js",
   "/svc-panel.js",

@@ -2334,6 +2334,7 @@
         "src/settings/ui/settings-registry.js",
         "src/settings/ui/settings-rows-agent-limits.js",
         "src/settings/ui/settings-rows-agents.js",
+        "src/settings/ui/settings-rows-github.js",
         "src/settings/ui/settings-rows-pages.js",
         "src/settings/ui/settings-rows-server.js",
         "src/settings/ui/settings-rows-signin.js",
