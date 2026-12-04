@@ -603,6 +603,31 @@ export function addedProse(src, file, allow, added, gone) {
   return [...new Set(lines)].sort((a, b) => a - b);
 }
 
+const flat = (s) => s.replace(/\s+/g, "").replace(/,([)\]}])/g, "$1");
+
+export function touchedProse(src, file, allow, added, oldSrc) {
+  const lits = [];
+  scan(src, lits);
+  const counted = new Set(countIn(src, file, allow).englishAsserts);
+  const lines = src.split("\n");
+  const old = flat(oldSrc);
+  const out = new Set();
+  for (const h of lits) {
+    if (!counted.has(h.line) || !(added.has(h.line) || added.has(h.at)))
+      continue;
+    let end = Math.max(h.line, h.at);
+    while (
+      end < lines.length &&
+      end - h.line < 8 &&
+      !/;\s*$/.test(lines[end - 1])
+    )
+      end++;
+    if (!old.includes(flat(lines.slice(h.line - 1, end).join("\n"))))
+      out.add(h.line);
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
 function showAt(root, rev, file) {
   const r = gitIn(root)("show", `${rev}:${file}`);
   if (r.status !== 0)
@@ -640,7 +665,7 @@ export function judge(root, base, globs) {
   for (const { file, from } of changedFiles(root, mb, globs)) {
     const was = from ? countOf(showAt(root, mb, from), from, allowBase) : {};
     const head = showAt(root, "HEAD", file);
-    const now = countOf(head, file, allowHead);
+    const now = countOf(head, file, allowBase);
     const wasN = Object.fromEntries(KINDS.map((k) => [k, was[k]?.length ?? 0]));
     const moved = movedLines(head, gone);
     const fresh = {
@@ -654,10 +679,20 @@ export function judge(root, base, globs) {
       const lines = addedProse(
         head,
         file,
-        allowHead,
+        allowBase,
         diff.added.get(file) ?? new Set(),
         gone,
       );
+      if (from)
+        for (const n of touchedProse(
+          head,
+          file,
+          allowBase,
+          diff.added.get(file) ?? new Set(),
+          showAt(root, mb, from),
+        ))
+          if (!lines.includes(n)) lines.push(n);
+      lines.sort((a, b) => a - b);
       if (lines.length)
         failures.push({ file, kind: "englishAsserts", added: true, lines });
     }
@@ -668,7 +703,10 @@ export function judge(root, base, globs) {
         row[k] = { base: wasN[k], head: now[k].length, lines: now[k] };
     files[file] = row;
   }
-  return { mergeBase: mb, files, failures, lower, allowed };
+  const key = (e) => JSON.stringify([e?.file, e?.selector, e?.why]);
+  const onBase = new Set(allowBase.map(key));
+  const pending = allowed.filter((e) => !onBase.has(key(e)));
+  return { mergeBase: mb, files, failures, lower, allowed, pending };
 }
 
 export function reportSince(root, rev, globs) {
@@ -851,6 +889,10 @@ function main(argv) {
         `  ${a.file} "${a.selector}" (${a.why}): ${a.lines.length ? `line(s) ${a.lines.join(", ")}` : "no lines"}`,
       );
   }
+  if (r.pending.length)
+    console.log(
+      `brittle-ratchet: ${r.pending.length} new entr${r.pending.length === 1 ? "y" : "ies"} in ${ALLOW_FILE} excuse${r.pending.length === 1 ? "s" : ""} nothing until merged; each needs review`,
+    );
   if (r.failures.length) {
     console.error(
       `brittle-ratchet: ${r.failures.length} count(s) went up in files this change touched, against ${against} (issue 839)\n`,
@@ -858,7 +900,7 @@ function main(argv) {
     for (const f of r.failures) {
       const where = f.lines.length === 1 ? "line" : "lines";
       const what = f.added
-        ? `${f.kind} new or reworded on added ${where}`
+        ? `${f.kind} new, reworded or edited on changed ${where}`
         : `${f.kind} ${f.base} -> ${f.head}${f.newFile ? " (new file)" : ""}, ${where}`;
       console.error(
         `  ${f.file}: ${what} ${f.lines.join(", ")}\n    ${ADVICE[f.kind]}`,

@@ -74,7 +74,7 @@ export interface WatchStatus {
 type PauseWhy = "budget" | "retry" | "secondary";
 type Phase = "waiting" | "running" | "ready" | "done";
 
-interface Watch {
+export interface Watch {
   id: string;
   agent: string;
   project: string;
@@ -161,7 +161,7 @@ const asStr = (v: unknown): string =>
   typeof v === "string" ? v : v === null || v === undefined ? "" : String(v);
 
 export class GithubWatcher {
-  private watches: Watch[] = [];
+  watches: Watch[] = [];
   private interval: number;
   private next = 0;
   private remaining: number | null = null;
@@ -946,7 +946,7 @@ export class GithubWatcher {
   }
 
 
-  private noteRate(r: GhResponse, now: number): boolean {
+  noteRate(r: GhResponse, now = this.now()): boolean {
     const h = r.headers ?? {};
     const rem = Number(h["x-ratelimit-remaining"]);
     const lim = Number(h["x-ratelimit-limit"]);
@@ -1073,7 +1073,7 @@ export class GithubWatcher {
     if (!this.pause || this.pause.until < until) this.pause = { until, why };
   }
 
-  private paused(now: number): { until: number; why: PauseWhy } | null {
+  paused(now = this.now()): { until: number; why: PauseWhy } | null {
     return this.pause && this.pause.until > now ? this.pause : null;
   }
 

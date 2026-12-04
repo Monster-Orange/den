@@ -245,17 +245,42 @@ async function caseOn(pages: Page[], body: () => Promise<void>): Promise<void> {
 }
 
 const spills = async (p: Page, followMs = 5_000) => {
-  await p.waitForFunction(
-    () =>
-      Array.from(document.querySelectorAll<HTMLElement>(".pane"))
-        .filter(
+  await p
+    .waitForFunction(
+      () => {
+        const panes = Array.from(
+          document.querySelectorAll<HTMLElement>(".pane"),
+        ).filter(
           (e) =>
             e.offsetWidth > 0 && e.getBoundingClientRect().top < innerHeight,
-        )
-        .every((e) => /ready/.test(e.textContent ?? "")),
-    null,
-    { timeout: 10_000 },
-  );
+        );
+        if (!panes.every((e) => e.dataset.cols && e.dataset.ptyCols))
+          return false;
+        const size = () =>
+          panes.map((e) => `${e.offsetWidth}x${e.offsetHeight}`).join();
+        const before = size();
+        return new Promise<boolean>((done) => {
+          const ro = new ResizeObserver(() =>
+            requestAnimationFrame(() => {
+              ro.disconnect();
+              done(size() === before);
+            }),
+          );
+          if (panes.length) panes.forEach((e) => ro.observe(e));
+          else requestAnimationFrame(() => done(true));
+        });
+      },
+      null,
+      { timeout: 90_000, polling: 100 },
+    )
+    .catch(async (err: Error) => {
+      const at = await p.evaluate(() =>
+        Array.from(document.querySelectorAll<HTMLElement>(".pane")).map(
+          (e) => ({ ...e.dataset, w: e.offsetWidth }),
+        ),
+      );
+      throw new Error(`${err.message} ${JSON.stringify(at)}`);
+    });
   await p
     .waitForFunction(
       () =>

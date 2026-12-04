@@ -1,0 +1,218 @@
+name: preview
+
+on:
+  push:
+    branches: ["preview/**"]
+
+permissions:
+  contents: read
+  statuses: write
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEN_TEST_WORKERS: "2"
+  DEN_TEST_QUARANTINE: exclude
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      shards: ${{ steps.select.outputs.shards }}
+      count: ${{ steps.select.outputs.count }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.13.0"
+          cache: npm
+      - run: npm ci
+      - name: Mark both sets as running
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node scripts/preview-report.mjs --dir . --parts 0 --label affected --context "preview / affected" --pending yes --post yes
+          node scripts/preview-report.mjs --dir . --parts 0 --label "full suite" --context "preview / full suite" --pending yes --post yes
+      - name: Pick the tests this preview affects, against next/queue
+        id: select
+        run: |
+          BASE=$(git merge-base origin/next/queue HEAD)
+          node scripts/affected-tests.mjs "$BASE" HEAD --out affected.txt --summary "$GITHUB_STEP_SUMMARY"
+          if [ "$(head -1 affected.txt)" = ALL ]; then
+            npx jest --listTests | sed "s#^$PWD/##" | sort > affected.txt
+          fi
+          sed -i '/^$/d' affected.txt
+          n=$(grep -c . affected.txt || true)
+          echo "$n files affected" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$n" -eq 0 ]; then
+            echo 'shards=[]' >> "$GITHUB_OUTPUT"
+            echo 'count=0' >> "$GITHUB_OUTPUT"
+          else
+            count=$(node scripts/shard-plan.cjs --files affected.txt --count)
+            echo "shards=$(seq -s, 1 "$count" | sed 's/^/[/; s/$/]/')" >> "$GITHUB_OUTPUT"
+            echo "count=$count" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Post the affected set as failed when no plan was made
+        if: ${{ failure() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/preview-report.mjs --dir . --parts 0 --label affected --context "preview / affected" --post yes
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-affected-list
+          path: affected.txt
+          retention-days: 7
+
+  affected:
+    needs: [plan]
+    if: needs.plan.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.13.0"
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: preview-affected-list
+      - run: node scripts/shard-plan.cjs --files affected.txt --shard ${{ matrix.shard }} > shard.txt
+      - id: pw
+        run: bash scripts/ci-pw-install.sh version >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/den-apt
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-apt
+          restore-keys: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}
+      - name: Playwright's browsers and system packages (scripts/ci-pw-install.sh)
+        timeout-minutes: 15
+        run: bash scripts/ci-pw-install.sh
+      - env:
+          DEN_TEST_DOCKER: skip
+        run: |
+          [ -s shard.txt ] || { echo '{"testResults":[]}' > "$RUNNER_TEMP/rest.json"; echo '{"testResults":[]}' > "$RUNNER_TEMP/docker.json"; exit 0; }
+          mapfile -t files < shard.txt && npm test -- --passWithNoTests --json --outputFile="$RUNNER_TEMP/rest.json" "${files[@]}"
+      - if: ${{ !cancelled() }}
+        env:
+          DEN_TEST_DOCKER: only
+        run: |
+          [ -s shard.txt ] || exit 0
+          mapfile -t files < shard.txt && npm test -- --passWithNoTests --json --outputFile="$RUNNER_TEMP/docker.json" "${files[@]}"
+      - name: This part's result
+        if: ${{ !cancelled() }}
+        run: node scripts/preview-report.mjs --merge yes --rest "$RUNNER_TEMP/rest.json" --docker "$RUNNER_TEMP/docker.json" --out part/part-${{ matrix.shard }}.json
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-affected-${{ matrix.shard }}
+          path: part/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  affected-result:
+    needs: [plan, affected]
+    if: ${{ always() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: preview-affected-[0-9]*
+          path: parts
+          merge-multiple: true
+      - name: Post the affected set's result
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COUNT: ${{ needs.plan.outputs.count }}
+        run: |
+          none=no
+          if [ "$COUNT" = 0 ]; then none=yes; fi
+          node scripts/preview-report.mjs --dir parts --parts "$COUNT" --label affected --context "preview / affected" --none "$none" --summary "$GITHUB_STEP_SUMMARY" --post yes | tee result.json
+          jq -e '.state == "success"' result.json > /dev/null
+
+  full:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.13.0"
+          cache: npm
+      - run: npm ci
+      - id: pw
+        run: bash scripts/ci-pw-install.sh version >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/den-apt
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-apt
+          restore-keys: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}
+      - name: Playwright's browsers and system packages (scripts/ci-pw-install.sh)
+        timeout-minutes: 15
+        run: bash scripts/ci-pw-install.sh
+      - env:
+          DEN_TEST_DOCKER: skip
+        run: npm test -- --shard=${{ matrix.shard }}/10 --json --outputFile="$RUNNER_TEMP/rest.json"
+      - if: ${{ !cancelled() }}
+        env:
+          DEN_TEST_DOCKER: only
+        run: npm test -- --shard=${{ matrix.shard }}/10 --passWithNoTests --json --outputFile="$RUNNER_TEMP/docker.json"
+      - name: This part's result
+        if: ${{ !cancelled() }}
+        run: node scripts/preview-report.mjs --merge yes --rest "$RUNNER_TEMP/rest.json" --docker "$RUNNER_TEMP/docker.json" --out part/part-${{ matrix.shard }}.json
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-full-${{ matrix.shard }}
+          path: part/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  full-result:
+    needs: [full]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: preview-full-*
+          path: parts
+          merge-multiple: true
+      - name: Post the full suite's result
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node scripts/preview-report.mjs --dir parts --parts 10 --label "full suite" --context "preview / full suite" --summary "$GITHUB_STEP_SUMMARY" --post yes | tee result.json
+          jq -e '.state == "success"' result.json > /dev/null

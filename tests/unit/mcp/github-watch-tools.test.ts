@@ -102,6 +102,19 @@ describe("github_watch tools", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("issue 2195: github_watch takes a file instead of repo and pr", async () => {
+    const { api, calls } = fakeApi();
+    const file = "/beds/auto/v1/verdict.md";
+    await callTool("github_watch", { file }, ctx(api));
+    expect(calls).toEqual([
+      {
+        path: "/api/agents/self/github-watches",
+        method: "POST",
+        body: { file },
+      },
+    ]);
+  });
+
   it("the server's refusal (another project's repo) reaches the agent as a refusal", async () => {
     const { api } = fakeApi(
       () =>
