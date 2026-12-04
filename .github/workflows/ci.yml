@@ -586,11 +586,17 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - name: Quarantined tests (never blocks)
+        id: quarantined
         if: ${{ !cancelled() }}
         continue-on-error: true
         env:
           DEN_TEST_QUARANTINE: only
         run: npx jest --forceExit --shard=${{ matrix.shard }}/${{ needs.fast.outputs.shard_count }} --passWithNoTests
+      - name: Checks that failed
+        if: ${{ always() }}
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: node scripts/ci-ok.mjs --steps --not-blocking quarantined
 
   # Issue 998: what a pull request ran on Node 22 before it went Node 24
   # only, nightly on main: the fast gates and the install smoke.

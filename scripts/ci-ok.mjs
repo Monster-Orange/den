@@ -27,9 +27,20 @@ function readJson(name, text) {
 
 if (process.argv.includes("--steps")) {
   const steps = readJson("STEPS", process.env.STEPS);
-  const failed = Object.entries(steps)
+  const at = process.argv.indexOf("--not-blocking");
+  const quiet = at > 0 ? (process.argv[at + 1] ?? "").split(",") : [];
+  const red = Object.entries(steps)
     .filter(([, s]) => s?.outcome === "failure")
     .map(([id]) => id);
+  const failed = red.filter((id) => !quiet.includes(id));
+  const quarantined = red.filter((id) => quiet.includes(id));
+  for (const id of quarantined)
+    console.log(`::warning::quarantined, not blocking: ${id}`);
+  summary(
+    quarantined.length
+      ? ["### Quarantined, not blocking", ...quarantined.map((id) => `- ${id}`)]
+      : [],
+  );
   if (process.env.GITHUB_OUTPUT)
     fs.appendFileSync(
       process.env.GITHUB_OUTPUT,

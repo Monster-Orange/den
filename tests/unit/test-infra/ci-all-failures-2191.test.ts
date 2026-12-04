@@ -215,6 +215,29 @@ describe("issue 2191: ci-ok lists every failure together", () => {
     expect(p.out).toMatch(/^failed=$/m);
   });
 
+  it("--steps --not-blocking: a quarantined failure is reported apart and doesn't fail the step; any other still does", () => {
+    const steps = (lint: string) =>
+      JSON.stringify({
+        quarantined: { outcome: "failure", conclusion: "success" },
+        lint: { outcome: lint, conclusion: "success" },
+      });
+    const quiet = ciOk({ STEPS: steps("success") }, [
+      "--steps",
+      "--not-blocking",
+      "quarantined",
+    ]);
+    expect(quiet.status).toBe(0);
+    expect(quiet.out).toMatch(/^failed=$/m);
+    expect(quiet.summary).toMatch(/quarantined/);
+    const red = ciOk({ STEPS: steps("failure") }, [
+      "--steps",
+      "--not-blocking",
+      "quarantined",
+    ]);
+    expect(red.status).toBe(1);
+    expect(red.out).toMatch(/^failed=lint$/m);
+  });
+
   it("a failed check and a failing test file in another job are both listed, and it fails", () => {
     const dir = results({
       "pr-results/results-skip.json": jestRun([], ["tests/unit/a.test.ts"]),
