@@ -2331,6 +2331,7 @@
         "src/settings/ui/settings-registry.js",
         "src/settings/ui/settings-rows-agent-limits.js",
         "src/settings/ui/settings-rows-agents.js",
+        "src/settings/ui/settings-rows-github.js",
         "src/settings/ui/settings-rows-pages.js",
         "src/settings/ui/settings-rows-server.js",
         "src/settings/ui/settings-rows-signin.js",
@@ -3284,6 +3285,7 @@
       "when": ["scripts/ci-ok.mjs"],
       "run": [
         "tests/unit/scripts/node22-tests.test.ts",
+        "tests/unit/test-infra/ci-all-failures-2191.test.ts",
         "tests/unit/test-infra/ci-ok.test.ts"
       ],
       "why": "tests that run scripts/ci-ok.mjs"
@@ -3404,6 +3406,11 @@
         "tests/unit/test-infra/fast-checks.test.ts"
       ],
       "why": "tests that run scripts/org-names.js"
+    },
+    {
+      "when": ["scripts/preview-report.mjs"],
+      "run": ["tests/unit/test-infra/preview-report-2192.test.ts"],
+      "why": "tests that run scripts/preview-report.mjs"
     },
     {
       "when": ["scripts/pw-server.mjs"],
