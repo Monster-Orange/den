@@ -1,4 +1,5 @@
 import type { UserConfig } from "../../shared/den-config.js";
+import { patchCoachEnabled } from "../../coach/settings.js";
 
 export const AGENTS_LAYOUTS = ["focus", "tabs", "tile"] as const;
 export type AgentsLayout = (typeof AGENTS_LAYOUTS)[number];
@@ -112,22 +113,5 @@ export function patchCoachPrefs(
   }
   const on = (c as { enabled?: unknown } | undefined)?.enabled;
   if (on === undefined) return { ok: true };
-  const agents = { ...(user.agents ?? {}) } as Record<string, unknown>;
-  const coach = { ...((agents.coach as object | undefined) ?? {}) } as Record<
-    string,
-    unknown
-  >;
-  if (on === null) delete coach.enabled;
-  else coach.enabled = on;
-  if (Object.keys(coach).length) agents.coach = coach;
-  else delete agents.coach;
-  if (Object.keys(agents).length) user.agents = agents as UserConfig["agents"];
-  else delete user.agents;
-  return { ok: true };
+  return patchCoachEnabled(user, on);
 }
-
-export const patchCoachEnabled = (
-  user: Record<string, unknown>,
-  on: unknown,
-): { ok: true } | { ok: false; error: string } =>
-  patchCoachPrefs(user as UserConfig, undefined, { enabled: on });

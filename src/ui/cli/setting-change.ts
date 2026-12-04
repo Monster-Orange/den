@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
-import { patchCoachEnabled } from "../server/agents-layout-pref.js";
+import { patchCoachEnabled } from "../../coach/settings.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import {
   configuredRuntimeCatalog,
