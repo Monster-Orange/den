@@ -7,7 +7,7 @@ const NAMES = new RegExp(
   "i",
 );
 const NO_ISSUE = /^[ \t]*no-issue:[ \t]*\S/im;
-const EXEMPT = /^(?:train\/|b\/main-into-queue)/;
+const EXEMPT = /^(?:train\/|b\/main-into-queue|rel\/\d+\.\d+\.\d+$)/;
 
 export const namesAnIssue = (body) =>
   NAMES.test(String(body ?? "")) || NO_ISSUE.test(String(body ?? ""));
