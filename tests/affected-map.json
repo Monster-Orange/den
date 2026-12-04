@@ -2781,6 +2781,7 @@
         "tests/unit/server/term-input.test.ts",
         "tests/unit/server/update-security.test.ts",
         "tests/unit/shared/github-watch/watcher.test.ts",
+        "tests/unit/test-infra/brittle-prose-2208.test.ts",
         "tests/unit/test-infra/brittle-ratchet.test.ts",
         "tests/unit/test-infra/brittle-weekly-841.test.ts",
         "tests/unit/test-infra/gate-evidence.test.ts",
@@ -3274,6 +3275,7 @@
       "when": ["scripts/brittle-ratchet.mjs"],
       "run": [
         "tests/unit/scripts/kit-version.test.ts",
+        "tests/unit/test-infra/brittle-prose-2208.test.ts",
         "tests/unit/test-infra/brittle-ratchet.test.ts",
         "tests/unit/test-infra/brittle-weekly-841.test.ts",
         "tests/unit/test-infra/pr-checks-parity.test.ts"
@@ -3623,6 +3625,16 @@
       "when": ["gate/252.mjs"],
       "run": ["tests/unit/test-infra/gate-252-runner.test.ts"],
       "why": "tests that load gate/252.mjs"
+    },
+    {
+      "when": ["gate/335.mjs"],
+      "run": ["tests/unit/test-infra/brittle-prose-2208.test.ts"],
+      "why": "tests that load gate/335.mjs"
+    },
+    {
+      "when": ["gate/367.mjs"],
+      "run": ["tests/unit/test-infra/brittle-prose-2208.test.ts"],
+      "why": "tests that load gate/367.mjs"
     },
     {
       "when": ["gate/380.mjs"],
