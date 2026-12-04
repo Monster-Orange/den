@@ -114,8 +114,7 @@ describe("issue 2257: the server agent from /agents with a project picked", () =
       throw new Error(`${e.message}\n${JSON.stringify(at)}`);
     });
     await p
-      .locator(`#agl [data-id="${terminal}"]`)
-      .first()
+      .locator(`#agl button[data-id="${terminal}"]`)
       .waitFor({ timeout: 20_000 });
     expect({
       pane: await pane.count(),
