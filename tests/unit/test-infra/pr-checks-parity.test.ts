@@ -11,6 +11,7 @@ interface Step {
   name?: string;
   run?: string;
   uses?: string;
+  "continue-on-error"?: boolean;
 }
 
 interface Check {
@@ -36,9 +37,11 @@ const jobs = (
 const key = (s: Step): string =>
   s.name ?? (s.run ? s.run.split("\n")[0] : (s.uses ?? "").split("@")[0]);
 
-const steps = ["pr", "pr-shards"]
-  .flatMap((j) => jobs[j].steps)
-  .map((s) => ({ key: key(s), run: s.run ?? "" }));
+const raw = ["pr", "pr-shards"].flatMap((j) => jobs[j].steps);
+const steps = raw.map((s) => ({ key: key(s), run: s.run ?? "" }));
+
+const checksNoCode = (s: Step): boolean =>
+  !/node scripts\/|npm run /.test(s.run ?? "");
 const cis = (c: Check): string[] => ([] as string[]).concat(c.ci);
 const local = new Set(list.checks.flatMap(cis));
 const ciOnly = new Set(list.ciOnly.map((c) => c.ci));
@@ -81,15 +84,26 @@ describe("issue 2191: every step of CI's pr job and pr-shards has a local equiva
     expect(want.filter((l) => !lines.has(l))).toEqual([]);
   });
 
-  it("a CI-only step has a reason and runs none of the repo's checks", () => {
+  it("a CI-only step has a reason and checks no code", () => {
     for (const c of list.ciOnly) {
       expect([c.ci, c.reason.length > 0]).toEqual([c.ci, true]);
-      for (const s of steps.filter((x) => x.key === c.ci))
-        expect([c.ci, /node scripts\/|npm run /.test(s.run)]).toEqual([
-          c.ci,
-          false,
-        ]);
+      for (const s of raw.filter((x) => key(x) === c.ci))
+        expect([c.ci, checksNoCode(s)]).toEqual([c.ci, true]);
     }
+  });
+
+  it("an exemption can't cover a step that checks code", () => {
+    const planted: Step[] = [
+      { name: "Lint", run: "npx eslint ." },
+      { name: "Types", run: "npx tsc --noEmit" },
+      { name: "Tests", run: "npx jest --forceExit" },
+      { name: "Script", run: "bash scripts/dist-smoke.sh" },
+      { name: "Hidden", run: 'echo "$(npx tsc)"' },
+      { name: "Chained", run: "npm ci && npx eslint ." },
+      { name: "Action", uses: "github/super-linter@v7" },
+      { name: "Guardrail", run: "node scripts/guardrail-lint/mo-gates.mjs" },
+    ];
+    expect(planted.filter(checksNoCode).map((s) => s.name)).toEqual([]);
   });
 
   it("a check's command names a script that exists", () => {
