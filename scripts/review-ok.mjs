@@ -27,11 +27,7 @@ function setStatus(repo, sha, state, description) {
 }
 
 function main() {
-  const { REPO, EVENT, PR_NUMBER, HEAD_SHA, COMMENT_BODY } = process.env;
-  if (EVENT === "pull_request_target") {
-    setStatus(REPO, HEAD_SHA, "pending", "waiting for a reviewer OK naming this head");
-    return;
-  }
+  const { REPO, PR_NUMBER, COMMENT_BODY } = process.env;
   const head = execFileSync("gh", ["api", `repos/${REPO}/pulls/${PR_NUMBER}`, "--jq", ".head.sha"], {
     encoding: "utf-8",
   }).trim();
