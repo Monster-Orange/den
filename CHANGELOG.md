@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- A GitHub watch's result that sits is told again (issue 2195). When a pull request's finished checks get no new push and no comment from a person for 15 minutes, Den tells the agent that watched it once more. The minutes are a Setting (`github.watch_retell_minutes`, 5 to 45). Its check with GitHub keeps to the watcher's API budget floor and pauses, backs off when GitHub doesn't answer, and stops after `github.watch_retell_tries` tries (5 by default, 1 to 10). `github_watch` can also watch a file, such as a bed's `verdict.md`: Den tells the agent its size and time once it is written, and once more after the same minutes. It watches only a file the agent's own sandbox lets it read.
 - Settings groups its rows by level: This Den, All projects, and each project (issue 2140). One sidebar lists every level, with search; switching projects keeps your place and does not flash.
 - Account is its own pop-up, opened from your name in the top bar, the same as Den Hub's. Settings and Account link to each other from their footers.
 - Den's pop-ups move onto one frame from the UI kit: the title and Close (✕) at the top, a body that is the only part that scrolls, and a footer that stays put, with Report first and the actions last, the main one at the end. On a phone the footer buttons fill the width. Fields fill their pane, and a form with one field keeps its buttons on the field's row. Settings, Account, the lock screen, the Agents page's Start, Rename, Move and Repo, and Approvals and pairing use it.
@@ -39,6 +40,12 @@ config and manifest changes a distribution must make to move to it under
 - Settings: where the browser blocks the clipboard, Copy does nothing and says nothing. It works on localhost and on https.
 - Settings: "Copied" may not be read aloud by a screen reader, and it shows in English in Spanish and Japanese.
 - Settings: the pop-up loads again each time it opens.
+- Switching Hubs: when signing in to a new Hub fails, the Settings pop-up may keep waiting instead of saying why; the sign-in's new tab shows the reason (issue 2222).
+- Edge access log: one test of the access log through a real Traefik is skipped, because its container sometimes fails to start on the CI runner (issue 2225).
+- Hub projects: offering to create a Hub project beside the picker, with Hub's Allow in place, was not checked on the release test machine, because its test Hub could not start.
+- Hub comments: a comment for an agent that asked its person a question reaching that agent, once, was not checked on the release test machine, because its test Hub could not start.
+- Agents by group: the group view and Message group were not checked on the release test machine, because its test Hub could not start.
+- With Settings open, a waiting approval opens behind it; press Esc to see it. Its 3 browser tests are skipped in this release until the fix (issue 2213).
 
 ## [0.4.97] - 2026-12-01
 

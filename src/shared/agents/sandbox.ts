@@ -222,6 +222,27 @@ export function sandboxHidesFile(
   return null;
 }
 
+const sbRegex = (r: string): RegExp => new RegExp(r.slice(2, -1));
+
+export function sandboxReadsFile(file: string, p: SandboxPolicy): boolean {
+  const f = realPath(file);
+  const under = (d: string) => f === d || f.startsWith(d + path.sep);
+  if (
+    p.hidden.includes(f) ||
+    p.hiddenDirs.some(under) ||
+    p.macHiddenRegex.some((r) => sbRegex(r).test(f)) ||
+    sbRegex(REPO_SECRETS_REGEX).test(f)
+  )
+    return false;
+  if (
+    p.readable.some(under) ||
+    p.readableFiles.includes(f) ||
+    p.listable.includes(f)
+  )
+    return true;
+  return !p.unreadable.some(under);
+}
+
 export function agentSandboxPolicy(i: AgentSandboxInput): SandboxPolicy {
   if (!SAFE_ID.test(i.agentId) || i.agentId === "." || i.agentId === "..")
     throw new Error(`sandbox: agent id "${i.agentId}" is not a plain name`);

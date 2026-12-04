@@ -6433,6 +6433,15 @@ How the watcher paces itself:
   result. Den looks for one at most every `github.rerun_look_minutes` (5).
   A reopened watch takes no new slot from the cap. A pull request's watch
   reads its head's check runs past the first page of 100.
+- A pull request's finished result is told once more when it sits
+  `github.watch_retell_minutes` (15) with no new push and no comment
+  (comments from bots don't count), and no newer watch of it by the same
+  agent. Every agent shares one GitHub sign-in, so any person's comment
+  counts. Den makes two GitHub calls for it: the pull and its comments.
+- `github_watch` with `file` (an absolute path) instead of `repo` and `pr`
+  watches for that file to be written after the watch began. Den tells the
+  agent its size and time, never its content, and tells it once more after
+  `github.watch_retell_minutes` unless the agent watched the file again.
 - Any watch open longer than `github.watch_max_open_hours` (24) ends,
   whatever its checks say, and its agent is told why. This catches a check
   that never reports.

@@ -31,6 +31,8 @@
     ["server.github_watch_stale", "server"],
     ["server.github_watch_max_open", "server"],
     ["server.github_rerun_look", "server"],
+    ["server.github_retell", "server"],
+    ["server.github_retell_tries", "server"],
     ["server.ready_probe", "server"],
     ["server.start_wait", "server"],
     ["server.tools_probe", "server"],
