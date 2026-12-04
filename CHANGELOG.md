@@ -4,6 +4,12 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.99] - unreleased
+
+### Fixed
+
+- A Den whose project has repos in managed mode no longer stalls for seconds at a time (issue 2275). Since 0.4.98 every agent row, the bell and the agent rotation checked each managed repo's local checkout by running git, for every agent, on every request; with about 20 agents that blocked the server for 3 to 8 seconds, several times a minute. The checkout's remote is now read once per change to its git config.
+
 ## [0.4.98] - 2026-12-04
 
 ### Added
