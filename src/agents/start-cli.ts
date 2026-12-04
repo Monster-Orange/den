@@ -1055,8 +1055,7 @@ export function startFolder(
   }
   if (!fs.statSync(real).isDirectory())
     throw usage(`${where}: folder ${dir} is not a directory`);
-  const candidate = recorded === undefined ? real : ownFolder(real, recorded);
-  if (!inScope(real, d.workspaceFolders(ws, candidate)))
+  if (!inScope(real, d.workspaceFolders(ws, ownFolder(real, recorded))))
     throw refused(
       `${where}: folder ${dir} is not inside project ${ws}`,
       [],
