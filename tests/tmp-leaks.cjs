@@ -33,6 +33,29 @@ function listFile(env = process.env, pid = process.pid) {
   );
 }
 
+function runDir(root, pid, fsObj = fs) {
+  const dir = path.join(root, `den-test-global-${pid}`);
+  fsObj.rmSync(dir, { recursive: true, force: true });
+  fsObj.mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+function sweepRunDirs(root, isAlive, fsObj = fs) {
+  let names = [];
+  try {
+    names = fsObj.readdirSync(root);
+  } catch {
+    return [];
+  }
+  const ended = names.filter((n) => {
+    const m = /^den-test-global-(\d+)$/.exec(n);
+    return m && !isAlive(Number(m[1]));
+  });
+  for (const n of ended)
+    fsObj.rmSync(path.join(root, n), { recursive: true, force: true });
+  return ended;
+}
+
 function record(file, dir, owner, fsObj = fs, event = "made", at = Date.now()) {
   if (!file) return;
   try {
@@ -237,6 +260,8 @@ function judge(leaks, baseline) {
 
 module.exports = {
   judge,
+  runDir,
+  sweepRunDirs,
   tempRoots,
   isTempDen,
   listFile,
