@@ -137,6 +137,25 @@ globalThis.window?.addEventListener?.(
 
 const ACTIONS = 'button, a[href], summary, [role="menuitem"]';
 const holding = new WeakSet();
+const onTop = new Set();
+
+function isModal(d) {
+  try {
+    return typeof d.showModal === "function" && d.matches(":modal");
+  } catch {
+    return false;
+  }
+}
+
+function raiseOnTop(below) {
+  for (const u of onTop) {
+    if (u === below || !u.isConnected || !u.open || !isModal(u)) continue;
+    const had = u.contains(document.activeElement) ? document.activeElement : null;
+    u.close(u.returnValue);
+    u.showModal();
+    (had ?? startOf(u, u.dataset.dkFocus))?.focus?.();
+  }
+}
 
 export function holdOpen(c, work, opts = {}) {
   if (opts.closeNow) return holdOpener(c, work, opts);
@@ -602,6 +621,11 @@ export function mountDialog(target, o = {}) {
   }
   if (!d.isConnected) document.body.append(d);
   d.setAttribute("aria-modal", "true");
+  if (o.onTop) {
+    onTop.add(d);
+    d.setAttribute("data-dk-on-top", "");
+    if (o.focus) d.dataset.dkFocus = o.focus;
+  }
   const remove = o.remove ?? fromHtml;
   let opener = null;
   let settle = null;
@@ -655,6 +679,7 @@ export function mountDialog(target, o = {}) {
     const first = startOf(d, o.focus);
     first?.focus?.();
     if (first?.matches?.('[data-dk="field"]')) first.select?.();
+    raiseOnTop(d);
     return handle;
   }
 
@@ -710,6 +735,7 @@ export function mountDialog(target, o = {}) {
     d.removeEventListener("keydown", onKey);
     d.removeEventListener("close", finish);
     watch?.disconnect();
+    onTop.delete(d);
   }
   function destroy() {
     dropping = true;

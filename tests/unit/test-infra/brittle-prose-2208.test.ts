@@ -435,6 +435,17 @@ describe("issue 2208: a new or reworded English assert fails even when the count
     expect(failed(dir)).toEqual([0, []]);
   });
 
+  it("an edit to an earlier line of a multi-line assert fails", () => {
+    const WRAPPED = (subject: string) =>
+      `it("p", () => {\n  expect(\n    ${subject},\n  ).toContain("the page is ready now");\n});\n`;
+    const dir = repo({ "tests/unit/a.test.ts": WRAPPED("out") });
+    commit(dir, { "tests/unit/a.test.ts": WRAPPED("other") });
+    expect(failed(dir)).toEqual([
+      1,
+      [["tests/unit/a.test.ts", "englishAsserts", [4]]],
+    ]);
+  });
+
   it("an edit elsewhere in the file passes", () => {
     const dir = repo({ "tests/unit/a.test.ts": SAVED });
     commit(dir, { "tests/unit/a.test.ts": "const n = 1;\n" + SAVED });
