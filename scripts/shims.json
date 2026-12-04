@@ -1,4 +1,9 @@
 {
   "$comment": "Old paths kept only as one-line export-* shims for outside consumers. scripts/shim-imports.mjs fails on any in-repo import of them. A shim goes only when the known consumers no longer import it.",
-  "shims": []
+  "shims": [
+    "src/shared/hub.ts",
+    "src/ui/cli/agent-ops.ts",
+    "src/ui/cli/gate-command.ts",
+    "src/ui/server/agent-routes.ts"
+  ]
 }

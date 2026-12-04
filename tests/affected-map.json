@@ -35,6 +35,11 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/approve-over-settings.browser.test.ts": [
+      "src/page-frame/ui/shell.js",
+      "packages/den-ui/src/dialog.js",
+      "src/settings/ui/settings-popup.js"
+    ],
     "tests/unit/server/start-resume-hold.browser.test.ts": [
       "src/ui/server/public/agents-page.js",
       "src/page-kit/ui/dialog-den.js",
@@ -1229,6 +1234,11 @@
       "src/settings/ui/settings-popup.js",
       "src/settings/ui/settings-ui-runtimes.js",
       "packages/den-ui/src/dialog-nav.js"
+    ],
+    "tests/unit/server/signed-in-refusal.integration.test.ts": [
+      "src/sign-in/pair-routes.ts",
+      "src/approvals/approvals.ts",
+      "src/sign-in/web-session.ts"
     ]
   },
   "subjectless": [],
@@ -1458,6 +1468,7 @@
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
+        "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-sub-wrap.browser.test.ts",
         "tests/unit/den-ui/form-dialog-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
@@ -1486,7 +1497,6 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
-        "tests/unit/den-ui/settings-post-line-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -1514,6 +1524,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
+        "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-v6.browser.test.ts",
@@ -1726,7 +1737,6 @@
       ],
       "run": [
         "tests/unit/den-ui/busy-kit.browser.test.ts",
-        "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
@@ -1888,6 +1898,7 @@
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
+        "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-sub-wrap.browser.test.ts",
         "tests/unit/den-ui/form-dialog-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
@@ -1916,7 +1927,6 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
-        "tests/unit/den-ui/settings-post-line-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -1968,6 +1978,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
+        "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -2115,6 +2126,7 @@
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
+        "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-sub-wrap.browser.test.ts",
         "tests/unit/den-ui/form-dialog-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
@@ -2143,7 +2155,6 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
-        "tests/unit/den-ui/settings-post-line-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -2195,6 +2206,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
+        "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -2375,6 +2387,7 @@
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
+        "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-sub-wrap.browser.test.ts",
         "tests/unit/den-ui/form-dialog-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
@@ -2403,7 +2416,6 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
-        "tests/unit/den-ui/settings-post-line-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -2455,6 +2467,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
+        "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -2815,6 +2828,7 @@
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
         "tests/unit/den-ui/dialog-contract-kit.browser.test.ts",
+        "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-sub-wrap.browser.test.ts",
         "tests/unit/den-ui/form-dialog-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
@@ -2844,7 +2858,8 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
-        "tests/unit/den-ui/settings-post-line-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-post-line-kit-chromium.browser.test.ts",
+        "tests/unit/den-ui/settings-post-line-kit-webkit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -2897,6 +2912,7 @@
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/app-feeds-edit-1480.browser.test.ts",
         "tests/unit/server/approval-dialog.browser.test.ts",
+        "tests/unit/server/approve-over-settings.browser.test.ts",
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/bell-decide-746.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -3091,14 +3107,18 @@
         "tests/unit/shared/session-lock-1299.test.ts",
         "tests/unit/test-infra/browser-files.test.ts"
       ],
-      "importers": ["tests/unit/server/helpers/en-catalog.ts"],
+      "importers": [
+        "tests/unit/den-ui/helpers/settings-post-line-kit-suite.ts",
+        "tests/unit/server/helpers/en-catalog.ts"
+      ],
       "why": "the shared shell: every spec, and the tests and helpers that read it"
     },
     {
       "when": ["tests/affected-map.json"],
       "run": [
         "tests/unit/test-infra/affected-tests.test.ts",
-        "tests/unit/test-infra/queue-merge-tests.test.ts"
+        "tests/unit/test-infra/queue-merge-tests.test.ts",
+        "tests/unit/test-infra/pr-checks-2193.test.ts"
       ],
       "why": "tests that read tests/affected-map.json"
     },
@@ -3238,9 +3258,15 @@
       "why": "tests that read tests/fixtures/stacks/"
     },
     {
+      "when": ["scripts/affected-map.mjs"],
+      "run": ["tests/unit/test-infra/pr-checks-parity.test.ts"],
+      "why": "tests that run scripts/affected-map.mjs"
+    },
+    {
       "when": ["scripts/affected-tests.mjs"],
       "run": [
         "tests/unit/test-infra/fast-checks.test.ts",
+        "tests/unit/test-infra/pr-checks-2193.test.ts",
         "tests/unit/test-infra/queue-merge-tests.test.ts"
       ],
       "why": "tests that run scripts/affected-tests.mjs"
@@ -3251,7 +3277,8 @@
         "tests/unit/scripts/kit-version.test.ts",
         "tests/unit/test-infra/brittle-prose-2208.test.ts",
         "tests/unit/test-infra/brittle-ratchet.test.ts",
-        "tests/unit/test-infra/brittle-weekly-841.test.ts"
+        "tests/unit/test-infra/brittle-weekly-841.test.ts",
+        "tests/unit/test-infra/pr-checks-parity.test.ts"
       ],
       "why": "tests that run scripts/brittle-ratchet.mjs"
     },
@@ -3352,9 +3379,15 @@
       "why": "tests that run scripts/gate-shape.mjs"
     },
     {
+      "when": ["scripts/import-graph.mjs"],
+      "run": ["tests/unit/test-infra/pr-checks-2193.test.ts"],
+      "why": "tests that run scripts/import-graph.mjs"
+    },
+    {
       "when": ["scripts/kit-version.mjs"],
       "run": [
         "tests/unit/scripts/kit-version.test.ts",
+        "tests/unit/test-infra/pr-checks-parity.test.ts",
         "tests/unit/test-infra/release-promote-workflow.test.ts"
       ],
       "why": "tests that run scripts/kit-version.mjs"
@@ -3398,9 +3431,15 @@
         "tests/unit/server/issue-write.test.ts",
         "tests/unit/server/report-words-1127.test.ts",
         "tests/unit/shared/filed-text-check.test.ts",
-        "tests/unit/test-infra/fast-checks.test.ts"
+        "tests/unit/test-infra/fast-checks.test.ts",
+        "tests/unit/test-infra/pr-checks-parity.test.ts"
       ],
       "why": "tests that run scripts/org-names.js"
+    },
+    {
+      "when": ["scripts/pr-checks.mjs"],
+      "run": ["tests/unit/test-infra/pr-checks-parity.test.ts"],
+      "why": "tests that run scripts/pr-checks.mjs"
     },
     {
       "when": ["scripts/preview-report.mjs"],
@@ -3484,13 +3523,17 @@
       "when": ["scripts/shard-plan.cjs"],
       "run": [
         "tests/unit/test-infra/fast-checks.test.ts",
+        "tests/unit/test-infra/pr-checks-2193.test.ts",
         "tests/unit/test-infra/shard-plan.test.ts"
       ],
       "why": "tests that run scripts/shard-plan.cjs"
     },
     {
       "when": ["scripts/shim-imports.mjs"],
-      "run": ["tests/unit/test-infra/shim-imports.test.ts"],
+      "run": [
+        "tests/unit/test-infra/pr-checks-parity.test.ts",
+        "tests/unit/test-infra/shim-imports.test.ts"
+      ],
       "why": "tests that run scripts/shim-imports.mjs"
     },
     {
@@ -4565,6 +4608,15 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "packages/den-ui/src/dialog.js",
+        "src/page-frame/ui/shell.js",
+        "src/settings/ui/settings-popup.js"
+      ],
+      "run": ["tests/unit/server/approve-over-settings.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/shared/agents/guardrails/attention-hook.ts"],
       "run": ["tests/unit/server/bell-142.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5499,6 +5551,15 @@
     {
       "when": ["src/settings/ui/settings-ui-devices.js"],
       "run": ["tests/unit/server/sign-out-everywhere.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/approvals/approvals.ts",
+        "src/sign-in/pair-routes.ts",
+        "src/sign-in/web-session.ts"
+      ],
+      "run": ["tests/unit/server/signed-in-refusal.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

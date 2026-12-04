@@ -4,7 +4,7 @@ import * as fs from "fs";
 import * as http from "http";
 import type { AddressInfo } from "net";
 import * as path from "path";
-import type { Browser, Page } from "playwright";
+import type { Browser, Page, Route } from "playwright";
 import { signInPage } from "../server/helpers/signed-in.js";
 import { openSettingRow } from "../server/helpers/settings-popup.js";
 import {
@@ -182,7 +182,7 @@ const bellKeys = (): string[] => {
 const switchFile = () => path.join(s!.stateDir, "hub", "switch.json");
 
 describe("issue 1632: switching Hubs in the browser", () => {
-  it.skip("connected to one Hub, a pending switch shows; a failed sign-in keeps the old Hub and says why; a good one switches (skipped until issue 2222: a failed Hub sign-in's reason can go to the new tab instead of Settings)", async () => {
+  it("connected to one Hub, a pending switch shows; a failed sign-in keeps the old Hub and says why; a good one switches", async () => {
     if (!browser) return;
     const p = await settings();
     await p.fill(
@@ -214,7 +214,17 @@ describe("issue 1632: switching Hubs in the browser", () => {
     expect(await rowText(p)).toContain(oldHub.url);
 
     newHub.down = true;
+    const held: Route[] = [];
+    await p.route("**/api/hub", (r) => void held.push(r));
+    const landed = p.context().waitForEvent("page");
     await p.click(SWITCHING);
+    const tab = await landed;
+    await tab.waitForResponse((r) => new URL(r.url()).pathname === "/api/hub", {
+      timeout: 20_000,
+    });
+    for (const r of held) await r.continue();
+    await p.unroute("**/api/hub");
+    await tab.close();
     await p
       .locator(HUB_ROW)
       .filter({ hasText: /maintenance|503/ })
