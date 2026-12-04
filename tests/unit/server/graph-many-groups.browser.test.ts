@@ -9,6 +9,7 @@ import { startDenServer } from "../../child-servers.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const ORGS: [string, number[]][] = [
@@ -505,7 +506,7 @@ describe("the Workspace picker on /graph replaces ?ws= (0.3.0-dev.34)", () => {
         await settled(p);
         expect(new URL(p.url()).searchParams.has("ws")).toBe(false);
         expect(await sub(p)).toMatch(/(^|\/ )All active \/ /);
-        expect(await pill(p)).toBe("All active");
+        expect(await pill(p)).toBe(enText("ws.all"));
         expect(await repos(p)).toEqual([...W1, ...W2].sort());
       };
       await check();

@@ -9,6 +9,7 @@ import {
   readCompacting,
   writeInstructionCheck,
 } from "../../../src/shared/agents/context-watch.js";
+import { enText } from "./helpers/en-catalog.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -140,7 +141,7 @@ describe("issue 278: an agent stuck compacting, on the Agents page", () => {
     await row(p).locator("[data-compacting]").waitFor({ timeout: 30_000 });
     expect(
       (await row(p).locator("[data-compacting]").textContent())?.trim(),
-    ).toBe("Compacting repeatedly");
+    ).toBe(enText("ag.ctx.tag"));
     const msg = (
       await row(p).locator("[data-compacting-msg]").textContent()
     )?.trim();
@@ -152,7 +153,7 @@ describe("issue 278: an agent stuck compacting, on the Agents page", () => {
     expect(await row(p).locator('[data-act="stop"]').count()).toBe(1);
     expect(await row(p).locator('[data-act="ctx-clear"]').count()).toBe(1);
     const ins = row(p).locator("[data-instructions]");
-    expect((await ins.textContent())?.trim()).toBe("Large instructions");
+    expect((await ins.textContent())?.trim()).toBe(enText("ag.ins.tag"));
     expect(await ins.getAttribute("title")).toContain("CLAUDE.md (840 KB)");
     const bar = p.locator(".bar2").first();
     await bar.locator("[data-compacting]").waitFor({ timeout: 10_000 });

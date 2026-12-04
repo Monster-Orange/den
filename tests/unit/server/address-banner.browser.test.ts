@@ -6,6 +6,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { proxyRoutes } from "../../../src/edge/proxy-route.js";
 import { signIn } from "./helpers/signed-in.js";
@@ -134,7 +135,7 @@ describe.each(ENGINES)("issue 455 in %s", (e) => {
         "Port 80 is held by nginx (web-proxy-1), so den.acme.localhost goes to nginx instead.",
       );
       const fix = b.locator(".den-bn-a");
-      expect(await fix.textContent()).toBe("Fix it in Edge");
+      expect(await fix.textContent()).toBe(enText("edgeAddr.banner.fix"));
       expect(await fix.getAttribute("href")).toBe("/edge");
       const x = b.locator(".den-bn-x");
       const box = await x.boundingBox();
@@ -172,7 +173,7 @@ describe.each(ENGINES)("issue 455 in %s", (e) => {
       const text = ((await card.textContent()) ?? "").replace(/\s+/g, " ");
       expect(text).toContain("port 80 is in use");
       expect(text).toContain("web-proxy-1");
-      expect(text).toContain("What would you like to do?");
+      expect(text).toContain(enText("edgeAddr.what"));
       const add = text.search(/Add \S+ to that proxy/);
       expect(add).toBeGreaterThan(-1);
       expect(add).toBeLessThan(text.indexOf("Free port 80"));

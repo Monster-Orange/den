@@ -12,6 +12,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
@@ -223,7 +224,7 @@ describe("a pinned row's Visit ↗", () => {
     expect(await p.$$(".den-rail [data-unpin], .den-pin-x")).toHaveLength(0);
     const pages = p.context().pages().length;
     await p.click('.den-rail [data-visit="blog"]', { force: true });
-    expect(await p.textContent(".den-toast")).toBe("Not running");
+    expect(await p.textContent(".den-toast")).toBe(enText("svp.notRunning"));
     expect(p.context().pages().length).toBe(pages);
     const [tab] = await Promise.all([
       p.context().waitForEvent("page"),
@@ -497,7 +498,7 @@ describe("the panel", () => {
     );
     await p.waitForSelector(".den-dock:not([hidden])");
     await p.waitForTimeout(1_500);
-    expect(await p.textContent(".den-dock")).not.toContain("Connection closed");
+    expect(await p.textContent(".den-dock")).not.toContain(enText("svc.closed"));
     asked.length = 0;
     await p.click(`${panel} [data-svx="tests"]`);
     expect(await asks(asked, "GET /api/run?")).toBe(
@@ -524,7 +525,7 @@ describe("the panel", () => {
         (document.querySelector("#ag-repo") as HTMLSelectElement)?.value ===
         "notes",
     );
-    expect(await p.textContent("#ag-folder-t")).toBe("Folder (optional)");
+    expect(await p.textContent("#ag-folder-t")).toBe(enText("ag.new.folder"));
     if (!PTY) return void (await p.context().close());
     await p.waitForSelector('#ag-persona [data-pid="planner"]');
     await p.click('#ag-persona [data-pid="planner"]');
@@ -828,7 +829,7 @@ describe("a dev server whose up never exits (blog)", () => {
       );
       expect(
         await p.getAttribute('.den-rail [data-visit="blog"]', "title"),
-      ).toBe("Not running");
+      ).toBe(enText("svp.notRunning"));
     } finally {
       await view(p, "all");
       await p.context().close();
@@ -1088,7 +1089,7 @@ describe("the page", () => {
         "south-notes",
       );
       expect(await p.textContent(`${panel} #den-svp-here`)).toBe(
-        "On this repo",
+        enText("svp.onRepo"),
       );
       await p.context().close();
     } finally {

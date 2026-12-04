@@ -9,6 +9,7 @@ import { startDenServer } from "../../child-servers.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { denAuth } from "./helpers/den-auth.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const EDGE = "den.acme.localhost";
@@ -126,7 +127,7 @@ async function typeCodeIn(a: Page, code: string): Promise<void> {
 }
 async function allowFrom(a: Page, code: string): Promise<void> {
   await typeCodeIn(a, code);
-  expect(await a.textContent("#den-pair-dlg-h")).toBe("Allow this computer?");
+  expect(await a.textContent("#den-pair-dlg-h")).toBe(enText("pair.title"));
   await a.click("#den-pair-allow");
   await a.waitForFunction(
     () =>
@@ -255,7 +256,7 @@ describe("D67: approve from another computer, in browsers only", () => {
     await a.click("#den-pair-allow");
     await a.waitForSelector("#den-pair-err:not([hidden])");
     expect(await a.textContent("#den-pair-err")).toBe(
-      "That request has ended: that computer closed its page or is already signed in. Nothing was allowed.",
+      enText("pair.ended"),
     );
     expect(await a.isVisible("#den-pair-allow")).toBe(false);
     expect(await a.isVisible("#den-pair-deny")).toBe(false);
@@ -277,7 +278,7 @@ describe("D67: approve from another computer, in browsers only", () => {
     expect((await b.goto(`${local()}/settings`))?.status()).toBe(200);
     const line = b.locator('[data-banner="signin"]');
     await line.waitFor({ timeout: 15_000 });
-    expect(await line.textContent()).toContain("Sign in to make changes here.");
+    expect(await line.textContent()).toContain(enText("shell.signin.line"));
     await line.getByRole("button", { name: "Sign in" }).click();
     await b.waitForURL(/\/signin\?next=/);
     expect(await b.textContent("#den-signin-where")).toContain(
@@ -287,7 +288,7 @@ describe("D67: approve from another computer, in browsers only", () => {
     const code = await codeOn(b);
     await typeCodeIn(a, code);
     expect(await a.textContent("#den-pair-what")).toContain(
-      "on this computer, via localhost",
+      enText("pair.local"),
     );
     expect(await a.textContent("#den-pair-what")).not.toContain("127.0.0.1");
     await allowFrom(a, code);

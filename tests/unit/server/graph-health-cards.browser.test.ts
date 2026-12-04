@@ -10,6 +10,7 @@ import { pageImport } from "./helpers/page-import.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 let tmp = "";
@@ -178,7 +179,7 @@ describe("graph cards and health", () => {
     expect(await p.textContent(`${CARD("shop/worker")} .h`)).toBe("checking…");
     await round(p, [{ repo: "shop", service: "api", ok: null }]);
     expect(await p.textContent(`${CARD("shop/api")} .h`)).toBe(
-      "no health check",
+      enText("gr.h.none"),
     );
     await p.context().close();
   }, 45_000);

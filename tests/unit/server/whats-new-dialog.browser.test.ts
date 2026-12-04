@@ -8,6 +8,7 @@ import { startDenServer } from "../../child-servers.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 let tmp = "";
@@ -130,7 +131,7 @@ describe("the What's new dialog", () => {
     expect(await box.getAttribute("role")).toBe("dialog");
     expect(await box.getAttribute("aria-modal")).toBe("true");
     const labelledBy = await box.getAttribute("aria-labelledby");
-    expect(await p.locator(`#${labelledBy}`).textContent()).toBe("What's new");
+    expect(await p.locator(`#${labelledBy}`).textContent()).toBe(enText("cl.title"));
     expect(await state(p)).toEqual(
       expect.objectContaining({ focusInside: true, focus: "cl-title" }),
     );
