@@ -1497,7 +1497,6 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
-        "tests/unit/den-ui/settings-post-line-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -1928,7 +1927,6 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
-        "tests/unit/den-ui/settings-post-line-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -2157,7 +2155,6 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
-        "tests/unit/den-ui/settings-post-line-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -2419,7 +2416,6 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
-        "tests/unit/den-ui/settings-post-line-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -2785,6 +2781,7 @@
         "tests/unit/server/term-input.test.ts",
         "tests/unit/server/update-security.test.ts",
         "tests/unit/shared/github-watch/watcher.test.ts",
+        "tests/unit/test-infra/brittle-prose-2208.test.ts",
         "tests/unit/test-infra/brittle-ratchet.test.ts",
         "tests/unit/test-infra/brittle-weekly-841.test.ts",
         "tests/unit/test-infra/gate-evidence.test.ts",
@@ -2861,7 +2858,8 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
-        "tests/unit/den-ui/settings-post-line-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-post-line-kit-chromium.browser.test.ts",
+        "tests/unit/den-ui/settings-post-line-kit-webkit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -3109,14 +3107,18 @@
         "tests/unit/shared/session-lock-1299.test.ts",
         "tests/unit/test-infra/browser-files.test.ts"
       ],
-      "importers": ["tests/unit/server/helpers/en-catalog.ts"],
+      "importers": [
+        "tests/unit/den-ui/helpers/settings-post-line-kit-suite.ts",
+        "tests/unit/server/helpers/en-catalog.ts"
+      ],
       "why": "the shared shell: every spec, and the tests and helpers that read it"
     },
     {
       "when": ["tests/affected-map.json"],
       "run": [
         "tests/unit/test-infra/affected-tests.test.ts",
-        "tests/unit/test-infra/queue-merge-tests.test.ts"
+        "tests/unit/test-infra/queue-merge-tests.test.ts",
+        "tests/unit/test-infra/pr-checks-2193.test.ts"
       ],
       "why": "tests that read tests/affected-map.json"
     },
@@ -3264,6 +3266,7 @@
       "when": ["scripts/affected-tests.mjs"],
       "run": [
         "tests/unit/test-infra/fast-checks.test.ts",
+        "tests/unit/test-infra/pr-checks-2193.test.ts",
         "tests/unit/test-infra/queue-merge-tests.test.ts"
       ],
       "why": "tests that run scripts/affected-tests.mjs"
@@ -3272,6 +3275,7 @@
       "when": ["scripts/brittle-ratchet.mjs"],
       "run": [
         "tests/unit/scripts/kit-version.test.ts",
+        "tests/unit/test-infra/brittle-prose-2208.test.ts",
         "tests/unit/test-infra/brittle-ratchet.test.ts",
         "tests/unit/test-infra/brittle-weekly-841.test.ts",
         "tests/unit/test-infra/pr-checks-parity.test.ts"
@@ -3373,6 +3377,11 @@
       "when": ["scripts/gate-shape.mjs"],
       "run": ["tests/unit/test-infra/gate-checks.test.ts"],
       "why": "tests that run scripts/gate-shape.mjs"
+    },
+    {
+      "when": ["scripts/import-graph.mjs"],
+      "run": ["tests/unit/test-infra/pr-checks-2193.test.ts"],
+      "why": "tests that run scripts/import-graph.mjs"
     },
     {
       "when": ["scripts/kit-version.mjs"],
@@ -3514,6 +3523,7 @@
       "when": ["scripts/shard-plan.cjs"],
       "run": [
         "tests/unit/test-infra/fast-checks.test.ts",
+        "tests/unit/test-infra/pr-checks-2193.test.ts",
         "tests/unit/test-infra/shard-plan.test.ts"
       ],
       "why": "tests that run scripts/shard-plan.cjs"
@@ -3615,6 +3625,16 @@
       "when": ["gate/252.mjs"],
       "run": ["tests/unit/test-infra/gate-252-runner.test.ts"],
       "why": "tests that load gate/252.mjs"
+    },
+    {
+      "when": ["gate/335.mjs"],
+      "run": ["tests/unit/test-infra/brittle-prose-2208.test.ts"],
+      "why": "tests that load gate/335.mjs"
+    },
+    {
+      "when": ["gate/367.mjs"],
+      "run": ["tests/unit/test-infra/brittle-prose-2208.test.ts"],
+      "why": "tests that load gate/367.mjs"
     },
     {
       "when": ["gate/380.mjs"],

@@ -4,9 +4,16 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  aliasesFrom,
+  importersFrom,
+  importersWithin,
+  readSources,
+  testsReachingPlaywright,
+} from "./import-graph.mjs";
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const DEFAULT_MAP = path.join(ROOT, "tests", "affected-map.json");
-
 
 export function globToRegExp(glob) {
   let re = "";
@@ -206,7 +213,6 @@ export function summaryMarkdown(sel, changedCount) {
   return lines.join("\n") + "\n";
 }
 
-
 const SOURCE_ROOTS = ["tests", "src", "packages", "scripts", "bin"];
 
 function run(cmd, args, opts) {
@@ -223,6 +229,33 @@ function run(cmd, args, opts) {
   }
 }
 
+const RELATED_DEPTH = 2;
+
+export function relatedDepth() {
+  return RELATED_DEPTH;
+}
+
+export { aliasesFrom };
+
+export function relatedTests(
+  changed,
+  sources,
+  tests,
+  depth = RELATED_DEPTH,
+  aliases = [],
+) {
+  const reached = importersWithin(
+    changed,
+    importersFrom(sources, aliases),
+    depth,
+  );
+  return tests.filter((t) => reached.has(t));
+}
+
+export function browserTests(sources, tests) {
+  return testsReachingPlaywright(sources, tests);
+}
+
 export function jestLists(changed, cwd = ROOT) {
   const jest = path.join(cwd, "node_modules", ".bin", "jest");
   const rel = (out) =>
@@ -231,26 +264,15 @@ export function jestLists(changed, cwd = ROOT) {
       .filter(Boolean)
       .map((f) => path.relative(cwd, f));
   const allTests = rel(run(jest, ["--listTests"], { cwd }));
-  const tests = new Set(allTests);
-  const roots = SOURCE_ROOTS.filter((r) =>
-    fs.existsSync(path.join(cwd, r)),
-  ).map((r) => `<rootDir>/${r}`);
-  const srcs = changed.filter(
-    (f) =>
-      !tests.has(f) &&
-      /\.[cm]?[jt]sx?$/.test(f) &&
-      fs.existsSync(path.join(cwd, f)),
+  const sources = readSources(cwd);
+  const related = relatedTests(
+    changed,
+    sources,
+    allTests,
+    RELATED_DEPTH,
+    aliasesFrom(cwd),
   );
-  const related = srcs.length
-    ? rel(
-        run(
-          jest,
-          ["--roots", ...roots, "--findRelatedTests", ...srcs, "--listTests"],
-          { cwd },
-        ),
-      )
-    : [];
-  return { allTests, related };
+  return { allTests, related, sources };
 }
 
 const CATALOG = /^src\/ui\/server\/public\/i18n\/[^/]+\.js$/;
@@ -282,7 +304,7 @@ async function main(argv) {
   const [base, head] = pos;
   if (!base || !head) {
     console.error(
-      "usage: affected-tests.mjs <base> <head> [--out <file>] [--summary <file>] [--map <file>]",
+      "usage: affected-tests.mjs <base> <head> [--out <file>] [--browser-out <file>] [--summary <file>] [--map <file>]",
     );
     return 2;
   }
@@ -296,7 +318,7 @@ async function main(argv) {
   const map = loadMap(opt.map);
   const { buildRules } = await import("./affected-map.mjs");
   map.rules = [...map.rules, ...buildRules(map)];
-  const { allTests, related } = jestLists(changed);
+  const { allTests, related, sources } = jestLists(changed);
   const fired = map.rules.filter((r) => changed.some(matcher(r.when)));
   const importersOf = {};
   for (const imp of new Set(fired.flatMap((r) => r.importers ?? [])))
@@ -346,12 +368,23 @@ async function main(argv) {
     ),
     ranFirst: ranFirstTests(),
   });
+  if (!sel.all && sel.files.size === 0) {
+    console.error(
+      "affected-tests: the list is empty (not even the smoke set): refusing it, as jest with no files runs them all",
+    );
+    return 1;
+  }
   if (sel.all)
     console.log(
       `ALL  (${sel.files.size} files) because: ${sel.allBecause.join(", ")}`,
     );
   else
     for (const [f, why] of sel.files) console.log(`${f}  # ${why.join("; ")}`);
+  if (opt["browser-out"])
+    fs.writeFileSync(
+      opt["browser-out"],
+      browserTests(sources, allTests).join("\n") + "\n",
+    );
   if (opt.out)
     fs.writeFileSync(
       opt.out,
