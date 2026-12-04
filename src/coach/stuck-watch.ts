@@ -9,7 +9,6 @@ import {
   type StepSources,
 } from "./steps.js";
 import {
-  RELEASE_REPO,
   makeNpmReader,
   releaseSources,
   type NpmFetch,
@@ -76,7 +75,7 @@ export async function stuckTick(d: StuckWatchDeps): Promise<{ sent: number }> {
     }),
   );
   const release = releaseSources({
-    reads: [...reads].filter(([r]) => r === RELEASE_REPO).map(([, f]) => f),
+    repos: [...reads].map(([repo, read]) => ({ repo, read })),
     npm: npmReader(d),
   });
   const pr_unmerged = async (): Promise<SourceAnswer> => {

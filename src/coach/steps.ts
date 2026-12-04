@@ -89,7 +89,7 @@ export function reviewOkNamesHead(body: string, head: string): boolean {
   return !!m && m[1] === head.toLowerCase();
 }
 
-export const RELEASE_FIELDS = `refs(refPrefix:"refs/tags/",query:"-dev.",first:1,orderBy:{field:TAG_COMMIT_DATE,direction:DESC}){nodes{name target{__typename oid ... on Commit{committedDate status{contexts{context state createdAt}}} ... on Tag{tagger{date} target{oid ... on Commit{committedDate status{contexts{context state createdAt}}}}}}}} defaultBranchRef{target{... on Commit{checkSuites(first:30){nodes{createdAt updatedAt status conclusion workflowRun{event file{path}}}}}}}`;
+export const RELEASE_FIELDS = `refs(refPrefix:"refs/tags/",query:"-dev.",first:1,orderBy:{field:TAG_COMMIT_DATE,direction:DESC}){nodes{name target{__typename oid ... on Commit{committedDate status{contexts{context state createdAt}}} ... on Tag{tagger{date} target{oid ... on Commit{committedDate status{contexts{context state createdAt}}}}}}}} object(expression:"HEAD:package.json"){... on Blob{text}} defaultBranchRef{target{... on Commit{checkSuites(first:30){nodes{createdAt updatedAt status conclusion workflowRun{event file{path}}}}}}}`;
 
 export type RepoRead = () => Promise<Record<string, unknown> | null>;
 

@@ -59,6 +59,7 @@ function world(
         data: {
           repository: o.repo ?? {
             pullRequests: { nodes: [] },
+            object: { text: JSON.stringify({ name: "@o/p" }) },
             refs: { nodes: o.tags ?? [] },
             defaultBranchRef: {
               target: { checkSuites: { nodes: o.suites ?? [] } },
@@ -247,6 +248,39 @@ describe("issue 2280: the npm step", () => {
   });
 });
 
+describe("issue 2280: a tag is done once npm has its version", () => {
+  const bedPass = () => tagNode({}, [bed("SUCCESS", 120)]);
+  it("the 0.4.99 shape: bed success, npm has the version, the release run is on main: no alert", async () => {
+    const g = world({ tags: [bedPass()], suites: [] });
+    const { d, b } = deps(g, npmWith(["0.4.99", "0.4.100"], "0.4.100"));
+    expect((await stuckTick(d)).sent).toBe(0);
+    expect(b.items).toHaveLength(0);
+  });
+  it("any later version on npm also finishes the tag; an older one does not", async () => {
+    const later = deps(
+      world({ tags: [bedPass()] }),
+      npmWith(["0.4.101"], "0.4.101"),
+    );
+    expect((await stuckTick(later.d)).sent).toBe(0);
+    const older = deps(
+      world({ tags: [bedPass()] }),
+      npmWith(["0.4.99"], "0.4.99"),
+    );
+    expect((await stuckTick(older.d)).sent).toBe(1);
+  });
+  it("a repo whose package.json can't be read is unknown for the npm-judged steps", async () => {
+    const g = world({
+      repo: {
+        pullRequests: { nodes: [] },
+        object: null,
+        refs: { nodes: [bedPass()] },
+        defaultBranchRef: { target: { checkSuites: { nodes: [] } } },
+      },
+    });
+    expect((await stuckTick(deps(g, npmWith([])).d)).sent).toBe(0);
+  });
+});
+
 describe("issue 2280: sources, calls and the cache", () => {
   it("an unreachable GitHub or a query without the release fields is unknown", async () => {
     const noFields = deps(
@@ -291,8 +325,8 @@ describe("issue 2280: sources, calls and the cache", () => {
             },
           };
     });
-    const a = await reader();
-    const b = await reader();
+    const a = await reader("@o/p");
+    const b = await reader("@o/p");
     expect(sent).toEqual([undefined, '"e9"']);
     expect(b).toEqual(a);
     expect(a?.latest).toBe("1.0.0");
