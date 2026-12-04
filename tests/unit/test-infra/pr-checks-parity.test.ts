@@ -112,6 +112,36 @@ const QUICK = [
   "node scripts/kit-version.mjs",
 ];
 
+interface Workflow {
+  jobs: Record<string, { needs?: string[]; steps: Step[] }>;
+}
+
+const visualGaps = (ci: Workflow, run: string[]): string[] => {
+  const gaps: string[] = [];
+  const VISUAL = "node scripts/visual-tests.mjs";
+  const list = run.join(" ");
+  const job = ci.jobs["den-ui-nav"]?.steps ?? [];
+  const step = job.find((s) => /visual-tests\.mjs/.test(s.run ?? ""));
+  const text = step?.run ?? "";
+  const MADE = `mapfile -t files < <(${VISUAL})`;
+  const made = text.includes(MADE);
+  if (list !== VISUAL || !made) gaps.push("list-command");
+  const JEST = "npx jest";
+  const jest = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.split(" ").slice(0, 2).join(" ") === JEST);
+  if (jest.length !== 1 || !/ "\$\{files\[@\]\}"$/.test(jest.join("")))
+    gaps.push("extra-files");
+  const gate = (ci.jobs.fast?.steps ?? []).some((s) =>
+    (s.run ?? "").includes(`${VISUAL} --in affected.txt`),
+  );
+  if (!gate) gaps.push("nav-gate");
+  if (!(ci.jobs["ci-ok"]?.needs ?? []).includes("den-ui-nav"))
+    gaps.push("not-required");
+  return gaps;
+};
+
 describe("issue 2191: every step of CI's pr job and pr-shards has a local equivalent", () => {
   it("each pr-job step is a local check or on the CI-only list", () => {
     const missing = steps
@@ -311,5 +341,54 @@ describe("issue 2191: every step of CI's pr job and pr-shards has a local equiva
       expect(r.status).toBe(0);
       expect(r.stderr).not.toContain("planted-pr-failure");
     });
+  });
+});
+
+describe("issue 2191: the specs left to CI are the ones CI's visual job runs", () => {
+  const ci = yaml.parse(
+    fs.readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf-8"),
+  ) as Workflow;
+  const run = list.checks.find((c) => c.builtin === "tests")?.ciOnlyTests
+    ?.run ?? [""];
+  const edit = (f: (w: Workflow) => void): Workflow => {
+    const w = structuredClone(ci);
+    f(w);
+    return w;
+  };
+  const visualStep = (w: Workflow): Step =>
+    w.jobs["den-ui-nav"].steps.find((s) =>
+      /visual-tests\.mjs/.test(s.run ?? ""),
+    ) ?? {};
+
+  it("today the two lists come from one command, and the job always runs and blocks", () => {
+    expect(visualGaps(ci, run)).toEqual([]);
+  });
+
+  it("a spec added to one side only is caught", () => {
+    const extra = edit((w) => {
+      const s = visualStep(w);
+      s.run = (s.run ?? "").replace(
+        '--maxWorkers=1 "${files[@]}"',
+        '--maxWorkers=1 "${files[@]}" tests/unit/den-ui/extra.browser.test.ts',
+      );
+    });
+    expect(visualGaps(extra, run)).toEqual(["extra-files"]);
+    expect(visualGaps(ci, [...run, "--in", "picked.txt"])).toEqual([
+      "list-command",
+    ]);
+  });
+
+  it("a visual job that may not run, or doesn't block, is caught", () => {
+    const gate = edit((w) => {
+      for (const s of w.jobs.fast.steps)
+        if (s.run) s.run = s.run.replace("visual-tests.mjs --in", "true --in");
+    });
+    expect(visualGaps(gate, run)).toEqual(["nav-gate"]);
+    const loose = edit((w) => {
+      w.jobs["ci-ok"].needs = (w.jobs["ci-ok"].needs ?? []).filter(
+        (n) => n !== "den-ui-nav",
+      );
+    });
+    expect(visualGaps(loose, run)).toEqual(["not-required"]);
   });
 });
