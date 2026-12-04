@@ -5,6 +5,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -231,7 +232,7 @@ describe("FB: My reports", () => {
     const rows = my(p).locator("[data-report]");
     await rows.first().waitFor();
     expect(await rows.count()).toBe(2);
-    expect(await my(p).locator("h2").textContent()).toBe("My reports");
+    expect(await my(p).locator("h2").textContent()).toBe(enText("fb.mine"));
     const r7 = my(p).locator('[data-report="acme-eng/engine#7"]');
     expect(await r7.textContent()).toContain(
       "Open · last reply: “Fixed in 9.9.9” 2 hours ago",
@@ -243,7 +244,7 @@ describe("FB: My reports", () => {
       "noopener noreferrer",
     );
     expect(await r7.locator(".fb-dot").getAttribute("aria-label")).toBe(
-      "New reply",
+      enText("fb.myNew"),
     );
     const r5 = my(p).locator('[data-report="acme-eng/engine#5"]');
     expect(await r5.textContent()).toContain("Closed · last reply: “Thanks”");
@@ -337,7 +338,7 @@ describe("FB: My reports", () => {
     await openMy(p);
     await my(p).locator(".fb-warn").waitFor();
     expect(await my(p).locator(".fb-warn").textContent()).toBe(
-      "Sign in to GitHub to see your reports here. Drafts are shown either way.",
+      enText("fb.myNoGh"),
     );
     expect(
       await my(p).locator('[data-draft="cccccccccccccccc"]').textContent(),
@@ -347,7 +348,7 @@ describe("FB: My reports", () => {
     fake.drafts = [];
     await openMy(p);
     await my(p)
-      .getByText("No reports yet. Press Report on any page to send one.")
+      .getByText(enText("fb.myE"))
       .waitFor();
     await my(p).locator('[data-act="done"]').click();
     fake.mine = [502, { ok: false, error: "HTTP 502: Bad gateway" }];

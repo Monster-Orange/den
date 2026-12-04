@@ -6,6 +6,7 @@ import {
   startFrameServer,
   type FrameServer,
 } from "./helpers/error-frame-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { signInPage } from "./helpers/signed-in.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
@@ -92,7 +93,7 @@ describe("sign-in on this machine too", () => {
     await page.waitForFunction(() => "denShell" in window);
     const line = page.locator('[data-banner="signin"]');
     await line.waitFor({ timeout: 15_000 });
-    expect(await line.textContent()).toContain("Sign in to make changes here.");
+    expect(await line.textContent()).toContain(enText("shell.signin.line"));
     expect(await signedIn(page)).toBe(false);
     expect(await write(page)).toBe("401");
     await line.getByRole("button", { name: "Sign in" }).click();

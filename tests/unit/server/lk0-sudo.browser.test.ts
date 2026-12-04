@@ -8,6 +8,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -200,7 +201,7 @@ describe("LK-0: the admin password is asked for only when sudo needs it", () => 
     await p.click("#den-lock-go");
     await p.waitForSelector("#den-lock-err:not([hidden])");
     expect(await text(p, "#den-lock-err")).toBe(
-      "Incorrect password — try again",
+      enText("lock.wrong"),
     );
     await p.fill("#den-lock-pw", PW);
     await p.press("#den-lock-pw", "Enter");

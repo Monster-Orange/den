@@ -10,6 +10,7 @@ import {
   holdEdgeTrust,
   releaseEdgeTrust,
 } from "../../../src/edge/proof.js";
+import { enText } from "../server/helpers/en-catalog.js";
 import {
   edgeStart,
   edgeStartRetrying,
@@ -215,7 +216,7 @@ describe("the unsure hold (Reviewer C): its own, never another's", () => {
     const h = unsureHold(trust);
     expect(h.unsure("no answer")).toBe(true);
     expect(h.unsure("no answer")).toBe(false);
-    expect(trust.held).toBe("no answer");
+    expect(trust.held).toBe(enText("val.h.unreachable"));
     h.release();
     expect(trust.held).toBeNull();
   });

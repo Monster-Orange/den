@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import * as vm from "vm";
-import { enCatalog, installEnShell } from "./helpers/en-catalog.js";
+import { enText, enCatalog, installEnShell } from "./helpers/en-catalog.js";
 
 type Row = Record<string, unknown>;
 let modeLabel: (r: Row) => string;
@@ -139,7 +139,7 @@ describe("issue 225: Settings › Project › Agents' mode", () => {
   it("no agents: says so", () => {
     expect(
       text(projectModeHtml({ mode: null, agents: [], own: 0 }, t)),
-    ).toContain("No agents in this project yet.");
+    ).toContain(enText("pmode.noAgents"));
   });
 });
 
@@ -171,7 +171,7 @@ describe("issue 268: Settings › Agents › the Den-wide default", () => {
     const html = denWideModeHtml(undefined, [], t);
     expect(html).toContain('data-dwmode="persona" aria-pressed="true"');
     expect(text(html)).toContain("In effect Den-wide: each persona's own mode");
-    expect(text(html)).toContain("No project overrides this.");
+    expect(text(html)).toContain(enText("dwmode.overNone"));
   });
 });
 

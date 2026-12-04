@@ -5,6 +5,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { seeWhatsNew } from "./helpers/whats-new-seen.js";
@@ -58,7 +59,7 @@ describe.each(ENGINES)("issue 393 in %s: Browser sign-in", (e) => {
     const btn = row.locator('[data-dn-action="cli.signin|signin"]');
     await btn.waitFor({ timeout: 20_000 });
     const says = (await row.textContent()) ?? "";
-    expect(says).toContain("Not signed in");
+    expect(says).toContain(enText("set.ui.notSignedIn"));
     expect(says).not.toMatch(/\brun\b|web login/i);
     expect(await btn.textContent()).toBe("Sign in");
     expect(

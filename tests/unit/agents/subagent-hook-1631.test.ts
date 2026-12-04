@@ -9,6 +9,7 @@ import {
   SUBAGENT_START_PATH,
   handleSubagentStart,
 } from "../../../src/ui/server/subagent-routes.js";
+import { enText } from "../server/helpers/en-catalog.js";
 import {
   getRuntime,
   type LaunchInput,
@@ -92,7 +93,7 @@ describe("issue 1631: the Agent hook asks Den before a subagent starts", () => {
       },
     );
     expect(d).toBeNull();
-    expect(why).toBe("no answer");
+    expect(why).toBe(enText("val.h.unreachable"));
   });
 
   it("a refusal's message is cut short and stripped of control characters", async () => {

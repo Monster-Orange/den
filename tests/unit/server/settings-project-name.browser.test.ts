@@ -6,6 +6,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -155,9 +156,9 @@ describe("Settings › Project setup › Name, Hub not reachable (A6)", () => {
     await p.click(ACT("rename"));
     await p.waitForSelector(NEW);
     const forNew = `${ASK} label[for="${await p.getAttribute(NEW, "id")}"]`;
-    expect(await p.textContent(forNew)).toBe("New name");
+    expect(await p.textContent(forNew)).toBe(enText("pname.newName"));
     expect(await p.textContent(`${forNew} + span`)).toBe(
-      "This sends a held change to Hub. The name here stays as it is until it is approved.",
+      enText("pname.askHelp"),
     );
     await p.click(`${ASK} button[data-dn-action="workspace.name|cancel"]`);
     await p.waitForSelector(NEW, { state: "detached" });

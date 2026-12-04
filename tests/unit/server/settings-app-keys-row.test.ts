@@ -3,6 +3,7 @@ import {
   drawAppKeys,
   newAppKeyRow,
 } from "../../../src/settings/ui/settings-ui-gates.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const SERVER = 'app keys table "embed_keys" is locked';
 const ROW = { id: "embed.app_keys", label: "App keys", description: "Keys" };
@@ -201,7 +202,7 @@ describe("the app keys row draws with the kit", () => {
     expect(Array.isArray(out)).toBe(true);
     expect(JSON.stringify(out)).not.toContain(SERVER);
     expect(out.find((r) => r.kind === "list")?.empty).not.toBe(
-      "No app keys yet.",
+      enText("set.ui.appKeyNone"),
     );
   });
 });

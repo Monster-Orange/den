@@ -6,6 +6,7 @@ import {
   it,
   jest,
 } from "@jest/globals";
+import { enText } from "./helpers/en-catalog.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as vm from "vm";
@@ -405,9 +406,9 @@ describe("issue 1333: every new word in en, es and ja", () => {
       expect([lang, M[lang]?.[k]]).toEqual([lang, expect.any(String)]);
   });
   it("the label says to type the code that computer shows", () => {
-    expect(M.en["pair.codeLabel"]).toBe("Type the code that computer shows");
+    expect(M.en["pair.codeLabel"]).toBe(enText("pair.codeLabel"));
     expect(M.en["pair.unexpected"]).toBe(
-      "If you didn't just try to sign in on another computer, Deny.",
+      enText("pair.unexpected"),
     );
   });
 });
