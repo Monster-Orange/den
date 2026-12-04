@@ -109,6 +109,7 @@ export function agentServiceFolders(
 }
 
 export function ownFolder(real: string, recorded?: string): string | undefined {
+  if (recorded === undefined) return real;
   try {
     return recorded && fs.realpathSync(recorded) === real ? real : undefined;
   } catch {

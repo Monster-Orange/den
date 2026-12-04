@@ -506,9 +506,18 @@ export function defaultAgentFolder(
     recordedInProject(d, ws, prev.cwd)
   )
     return prev.cwd;
+  const accepted = (p: string | undefined): p is string => {
+    if (!isDir(p)) return false;
+    try {
+      startFolder(d, ws, p);
+      return true;
+    } catch {
+      return false;
+    }
+  };
   const linked = prev?.repo ? repos.get(prev.repo) : undefined;
-  if (isDir(linked)) return linked;
-  for (const dir of repos.values()) if (isDir(dir)) return dir;
+  if (accepted(linked)) return linked;
+  for (const dir of repos.values()) if (accepted(dir)) return dir;
   return undefined;
 }
 
