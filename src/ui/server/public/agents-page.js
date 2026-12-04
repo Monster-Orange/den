@@ -63,7 +63,7 @@ export {
   modeTagHtml,
   stopReason,
 } from "/agents-rows.js";
-import { MOVED_KEY, STOPPED_OPEN_KEY, fitListFloor, inView, loadGroups, paintList, placeHelperToggles, showProject, switchToProjectOf, visibleRows } from "/agents-list.js";
+import { MOVED_KEY, STOPPED_OPEN_KEY, fitListFloor, inView, inViewOrServer, loadGroups, paintList, placeHelperToggles, showProject, switchToProjectOf, visibleRows } from "/agents-list.js";
 import { freshLine, refresh, repaintNames } from "/agents-data.js";
 import { focusTerm, paintLayout, termTheme } from "/agents-layout.js";
 import { VIEWS_KEY, claimSize, connect, keepInTab, refit, remeasure } from "/agents-term.js";
@@ -3097,9 +3097,7 @@ export async function mountAgentsPage(root) {
     if (!st.signedOut && st.data?.io?.allowed !== false)
       for (const id of wanted) {
         if (st.data && rowOf(id) && !belongsOn(PAGE, rowOf(id))) continue;
-        if (st.data && rowOf(id)?.server && !inView(rowOf(id)))
-          await switchToProjectOf(rowOf(id));
-        if (st.data && rowOf(id) && !inView(rowOf(id))) {
+        if (st.data && rowOf(id) && !(await inViewOrServer(rowOf(id)))) {
           if (!st.hiddenOpen.includes(id)) st.hiddenOpen.push(id);
           continue;
         }

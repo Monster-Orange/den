@@ -86,9 +86,7 @@ function paintList() {
   );
   const shown = [
     ...new Set([
-      ...(!pickedWorkspace() && st.data.sessions.some((s) => s.server)
-        ? [SERVER_WS]
-        : []),
+      ...serverInList(notes),
       ...viewWorkspaces(),
       ...orphans.map((s) => s.workspace),
     ]),
@@ -103,11 +101,6 @@ function paintList() {
           }),
         ) +
         `</div>`,
-    );
-  if (pickedWorkspace() && st.data.sessions.some((s) => s.server))
-    notes.push(
-      `<div class="agnote" data-note="server-agent">` +
-        `<a class="lnk" href="/server-agent">${esc(t("ag.serverAgentEntry"))}</a></div>`,
     );
   const now = viewWorkspaces();
   if (st.switchedFrom && now.length === 1 && now[0] !== st.switchedFrom)
@@ -374,6 +367,21 @@ function stoppedGroupHtml(rows) {
   );
 }
 
+function serverInList(notes) {
+  if (!st.data.sessions.some((s) => s.server)) return [];
+  if (!pickedWorkspace()) return [SERVER_WS];
+  notes.push(
+    `<div class="agnote" data-note="server-agent">` +
+      `<a class="lnk" href="/server-agent">${esc(t("ag.serverAgentEntry"))}</a></div>`,
+  );
+  return [];
+}
+
+async function inViewOrServer(r) {
+  if (!inView(r) && r.server) await switchToProjectOf(r);
+  return inView(r);
+}
+
 function inView(s) {
   if (!s) return false;
   if (!belongsOn(PAGE, s)) return false;
@@ -460,4 +468,4 @@ function scopeLabelFor(shown) {
   return st.scope === "all" ? t("ag.all") : projName(st.scope);
 }
 
-export { GROUPS_EVERY_MS, LIST_FLOOR_MIN_PX, LIST_FLOOR_ROWS, MOVED_KEY, STOPPED_OPEN_KEY, fitListFloor, hideOtherProjects, inView, listFocusKey, loadGroups, movedNote, movedSeen, paintList, paintSub, placeHelperToggles, scopeLabelFor, setList, showProject, stoppedGroupHtml, stoppedOpen, switchToProjectOf, terminalsBodyHtml, visibleRows };
+export { GROUPS_EVERY_MS, LIST_FLOOR_MIN_PX, LIST_FLOOR_ROWS, MOVED_KEY, STOPPED_OPEN_KEY, fitListFloor, hideOtherProjects, inView, inViewOrServer, listFocusKey, loadGroups, movedNote, movedSeen, paintList, paintSub, placeHelperToggles, scopeLabelFor, setList, showProject, stoppedGroupHtml, stoppedOpen, switchToProjectOf, terminalsBodyHtml, visibleRows };
