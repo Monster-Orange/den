@@ -177,6 +177,23 @@ describe("a repo switched to managed mode on a branch", () => {
     ).rejects.toMatchObject({ status: 403 });
   });
 
+  it("issue 2253: with no local checkout, a start with no folder runs in the project's folder, not the services copy", async () => {
+    const reposRoot = tmp("den-repos-");
+    const running = checkout(path.join(DEN_SERVICES_DIR, repo), origin, branch);
+    made.push(path.join(DEN_SERVICES_DIR, repo));
+    const cfg = managedCfg();
+    const r: Rig = await rig({
+      workspaceFolders: (ws, cwd) =>
+        agentProjectFolders(ws, cfg, reposRoot, cwd, catalog),
+      workspaceServices: (ws) =>
+        agentServiceFolders(ws, cfg, reposRoot, catalog),
+    });
+    const d = resolveAgentsDeps(r.deps);
+    const s = await startAgent(d, { workspace: "north", persona: "planner" });
+    expect(s.rec.cwd).not.toBe(running);
+    expect(s.rec.cwd).toBe(fs.realpathSync(d.workspaceDir("north")));
+  });
+
   it("a folder with the repo's name but another remote is not the project's", async () => {
     const { r, local } = await managedRig(
       "https://github.com/someone-else/other.git",
