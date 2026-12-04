@@ -3519,6 +3519,11 @@
       "why": "tests that run scripts/release-tree.sh"
     },
     {
+      "when": ["scripts/review-ok.mjs"],
+      "run": ["tests/unit/scripts/review-ok.test.ts"],
+      "why": "tests that run scripts/review-ok.mjs"
+    },
+    {
       "when": ["scripts/settings-pin.mjs"],
       "run": ["tests/unit/server/settings-registry-order.test.ts"],
       "why": "tests that run scripts/settings-pin.mjs"
