@@ -123,12 +123,13 @@ const visualGaps = (ci: Workflow, run: string[]): string[] => {
   const job = ci.jobs["den-ui-nav"]?.steps ?? [];
   const step = job.find((s) => /visual-tests\.mjs/.test(s.run ?? ""));
   const text = step?.run ?? "";
-  const made = /mapfile -t files < <\(([^)]*)\)/.exec(text);
-  if (list !== VISUAL || made?.[1] !== VISUAL) gaps.push("list-command");
+  const made = text.includes(`mapfile -t files < <(${VISUAL})`);
+  if (list !== VISUAL || !made) gaps.push("list-command");
+  const JEST = "npx jest";
   const jest = text
     .split("\n")
     .map((l) => l.trim())
-    .filter((l) => /^npx jest\b/.test(l));
+    .filter((l) => l.split(" ").slice(0, 2).join(" ") === JEST);
   if (jest.length !== 1 || !/ "\$\{files\[@\]\}"$/.test(jest.join("")))
     gaps.push("extra-files");
   const gate = (ci.jobs.fast?.steps ?? []).some((s) =>
