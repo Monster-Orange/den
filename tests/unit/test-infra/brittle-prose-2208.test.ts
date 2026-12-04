@@ -253,6 +253,43 @@ describe("issue 2208: business-critical wording, listed in the allow-list file",
     ).toEqual([2, 5]);
   });
 
+  it("a gate's setup assert is named by the clause that reads the field it sets", () => {
+    const SET = [
+      "export const clauses = [",
+      '  "the agent gets the comment once",',
+      '  "a comment from its person clears the bell",',
+      "];",
+      "export async function run(ctx, r) {",
+      "  const typed = await ctx.typed();",
+      "  r.own = /from your own person here/.test(typed);",
+      '  r.twice = typed.includes("typed into the agent twice");',
+      ...Array.from({ length: 20 }, (_, i) => `  r.n${i} = ${i};`),
+      "}",
+      "export function expect(r) {",
+      "  const q = r ?? {};",
+      "  const c1 = q.n1 === 1 && !q.twice;",
+      "  let row2;",
+      "  if (c1 && !q.own) row2 = { ok: false };",
+      "  else",
+      "    row2 = {",
+      "      ok: c1 && q.own === true,",
+      "    };",
+      "  return [",
+      "    { clause: clauses[0], ok: c1 },",
+      "    { clause: clauses[1], ...row2 },",
+      "  ];",
+      "}",
+      "",
+    ].join("\n");
+    const all = countIn(SET, "gate/0.mjs", []).englishAsserts;
+    expect(all).toEqual([7, 8]);
+    const by = (selector: string) =>
+      countIn(SET, "gate/0.mjs", [entry("gate/0.mjs", selector, "legal")])
+        .englishAsserts;
+    expect(by("a comment from its person clears the bell")).toEqual([8]);
+    expect(by("the agent gets the comment once")).toEqual([7, 8]);
+  });
+
   it("an entry with no selector excuses nothing, not every unnamed assert", () => {
     const SETUP = [
       "export function setup(r) {",
