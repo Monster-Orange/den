@@ -200,7 +200,7 @@ describe("issue 2280: the promote step", () => {
     const promoted = deps(
       world({
         tags: [tagNode({}, [bed("SUCCESS", 40)])],
-        suites: [suite(10, "FAILURE")],
+        suites: [suite(10, "SUCCESS")],
       }),
       npmWith([]),
     );
