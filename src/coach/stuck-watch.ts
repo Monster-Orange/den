@@ -4,9 +4,15 @@ import {
   NO_SOURCE,
   collectSteps,
   githubPrSource,
+  repoReader,
   type SourceAnswer,
   type StepSources,
 } from "./steps.js";
+import {
+  makeNpmReader,
+  releaseSources,
+  type NpmFetch,
+} from "./release-steps.js";
 import { checkStuck } from "./stuck.js";
 import type { CoachSettings } from "./settings.js";
 
@@ -22,19 +28,56 @@ export interface StuckWatchDeps {
   mayCall: () => boolean;
   bell: () => Pick<NotificationStore, "add">;
   now?: () => number;
+  npm?: NpmFetch;
+}
+
+export const httpNpm: NpmFetch = async (url, etag) => {
+  const r = await fetch(url, {
+    headers: etag ? { "if-none-match": etag } : {},
+    signal: AbortSignal.timeout(15_000),
+  });
+  return {
+    status: r.status,
+    etag: r.headers.get("etag"),
+    body: r.status === 200 ? ((await r.json()) as unknown) : null,
+  };
+};
+
+const npmReaders = new WeakMap<NpmFetch, ReturnType<typeof makeNpmReader>>();
+function npmReader(d: StuckWatchDeps) {
+  const f = d.npm ?? httpNpm;
+  let r = npmReaders.get(f);
+  if (!r) npmReaders.set(f, (r = makeNpmReader(f)));
+  return r;
 }
 
 export async function stuckTick(d: StuckWatchDeps): Promise<{ sent: number }> {
   const s = d.settings();
   if (!s.enabled) return { sent: 0 };
-  const prs = d.repos().map((repo) =>
+  const reads = new Map(
+    d.repos().map((repo) => [
+      repo,
+      repoReader({
+        query: d.query,
+        repo,
+        base: RELEASE_PR_BASE,
+        mayCall: d.mayCall,
+      }),
+    ]),
+  );
+  const prs = [...reads].map(([repo, read]) =>
     githubPrSource({
       query: d.query,
       repo,
       base: RELEASE_PR_BASE,
       mayCall: d.mayCall,
+      read,
     }),
   );
+  const release = releaseSources({
+    repos: [...reads].map(([repo, read]) => ({ repo, read })),
+    npm: npmReader(d),
+  });
   const pr_unmerged = async (): Promise<SourceAnswer> => {
     const facts = [];
     for (const read of prs) {
@@ -46,9 +89,7 @@ export async function stuckTick(d: StuckWatchDeps): Promise<{ sent: number }> {
   };
   const sources: StepSources = {
     pr_unmerged,
-    dev_tag_no_verdict: NO_SOURCE,
-    bed_pass_no_promote: NO_SOURCE,
-    promote_no_npm: NO_SOURCE,
+    ...release,
     agent_waiting: NO_SOURCE,
   };
   const { steps, unknown } = await collectSteps(sources, STUCK_BACKUP);

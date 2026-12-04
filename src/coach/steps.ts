@@ -69,12 +69,12 @@ export async function collectSteps(
   return { steps, unknown };
 }
 
-const obj = (v: unknown): Record<string, unknown> | null =>
+export const obj = (v: unknown): Record<string, unknown> | null =>
   v && typeof v === "object" && !Array.isArray(v)
     ? (v as Record<string, unknown>)
     : null;
 
-const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+export const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 export const PR_PAGE = 50;
 export const OK_ASSOCIATIONS: readonly string[] = [
@@ -89,9 +89,32 @@ export function reviewOkNamesHead(body: string, head: string): boolean {
   return !!m && m[1] === head.toLowerCase();
 }
 
+export const RELEASE_FIELDS = `refs(refPrefix:"refs/tags/",query:"-dev.",first:1,orderBy:{field:TAG_COMMIT_DATE,direction:DESC}){nodes{name target{__typename oid ... on Commit{committedDate status{contexts{context state createdAt}}} ... on Tag{tagger{date} target{oid ... on Commit{committedDate status{contexts{context state createdAt}}}}}}}} object(expression:"HEAD:package.json"){... on Blob{text}} defaultBranchRef{target{... on Commit{checkSuites(first:30){nodes{createdAt updatedAt status conclusion workflowRun{event file{path}}}}}}}`;
+
+export type RepoRead = () => Promise<Record<string, unknown> | null>;
+
+export function repoReader(o: {
+  query: GhGraphql;
+  repo: string;
+  base: string;
+  mayCall: () => boolean;
+}): RepoRead {
+  let once: Promise<Record<string, unknown> | null> | undefined;
+  return () => {
+    once ??= (async () => {
+      if (!isRepoName(o.repo) || !o.mayCall()) return null;
+      const r = await o.query(prQuery(o.repo, o.base));
+      const repository = obj(obj(obj(r.body)?.data)?.repository);
+      if (r.status !== 200 || obj(r.body)?.errors || !repository) return null;
+      return repository;
+    })();
+    return once;
+  };
+}
+
 export function prQuery(repo: string, base: string): string {
   const [owner, name] = repo.split("/");
-  return `query{repository(owner:${JSON.stringify(owner)},name:${JSON.stringify(name)}){pullRequests(states:OPEN,baseRefName:${JSON.stringify(base)},first:${PR_PAGE}){nodes{number headRefOid author{login} comments(last:30){nodes{body createdAt authorAssociation}} commits(last:1){nodes{commit{statusCheckRollup{contexts(first:100){nodes{__typename ... on CheckRun{name conclusion completedAt}}}}}}}}}}}`;
+  return `query{repository(owner:${JSON.stringify(owner)},name:${JSON.stringify(name)}){pullRequests(states:OPEN,baseRefName:${JSON.stringify(base)},first:${PR_PAGE}){nodes{number headRefOid author{login} comments(last:30){nodes{body createdAt authorAssociation}} commits(last:1){nodes{commit{statusCheckRollup{contexts(first:100){nodes{__typename ... on CheckRun{name conclusion completedAt}}}}}}}}}${RELEASE_FIELDS}}}`;
 }
 
 export function githubPrSource(o: {
@@ -100,15 +123,13 @@ export function githubPrSource(o: {
   base: string;
   mayCall: () => boolean;
   checkName?: string;
+  read?: RepoRead;
 }): () => Promise<SourceAnswer> {
   const check = o.checkName ?? "ci-ok";
+  const read = o.read ?? repoReader(o);
   return async () => {
-    if (!isRepoName(o.repo) || !o.mayCall()) return { ok: false };
-    const r = await o.query(prQuery(o.repo, o.base));
-    const body = obj(r.body);
-    const nodes = obj(obj(obj(body?.data)?.repository)?.pullRequests)?.nodes;
-    if (r.status !== 200 || body?.errors || !Array.isArray(nodes))
-      return { ok: false };
+    const nodes = obj((await read())?.pullRequests)?.nodes;
+    if (!Array.isArray(nodes)) return { ok: false };
     const facts: StepFact[] = [];
     for (const raw of nodes) {
       const pr = obj(raw);
