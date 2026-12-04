@@ -4,6 +4,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
+import { decide, entryOf, greenRuns, testedOf } from "./release-tree-check.mjs";
 
 const QUEUE = "origin/next/queue";
 const MAIN = "origin/main";
@@ -145,7 +146,7 @@ export function makeVersionCommit(git, { sha, version, message, key }) {
 }
 
 async function runTrainInner(deps) {
-  const { git, checkRuns, alert, out, lockDir, signingKey, dryRun, pr } = deps;
+  const { git, alert, out, lockDir, signingKey, dryRun, pr } = deps;
   if (!takeLock(lockDir)) {
     out("train: already-running");
     return { code: "already-running" };
@@ -168,19 +169,10 @@ async function runTrainInner(deps) {
         .split("\n")
         .filter(Boolean),
     );
-    let sha = null;
-    for (const c of commits) {
-      const withMain = await tryStep("main", () => isAncestor(git, MAIN, c));
-      if (!withMain) continue;
-      if ((await tryStep("ci-ok", () => checkRuns(c))) === "success") {
-        sha = c;
-        break;
-      }
-    }
-    if (!sha) {
-      out("train: no-green-tip");
-      return { code: "no-green-tip" };
-    }
+    const sha = commits[0];
+    if (!sha) throw new Step("list", "list-failed");
+    if (!(await tryStep("main", () => isAncestor(git, MAIN, sha))))
+      throw new Step("main", "tip-lacks-main");
     const own = await tryStep(
       "version",
       () => JSON.parse(git(["show", `${sha}:package.json`])).version,
@@ -197,8 +189,8 @@ async function runTrainInner(deps) {
         git(["rev-parse", `${last}^{commit}`]),
       );
       if (await tryStep("tags", () => isAncestor(git, sha, at))) {
-        out(`train: nothing-new (${last} already holds ${sha})`);
-        return { code: "nothing-new", sha, last };
+        out(`train: no-new-commits (${last} already holds ${sha})`);
+        return { code: "no-new-commits", sha, last };
       }
     }
     const ownN = Number(/-dev\.(\d+)$/.exec(own)?.[1] ?? 0);
@@ -211,27 +203,28 @@ async function runTrainInner(deps) {
           ),
         )
       : [];
-    const merged = await tryStep("items", async () => {
-      const subjects = git([
-        "log",
-        "--first-parent",
-        "--format=%s",
-        `${last ?? MAIN}..${sha}`,
-      ])
-        .split("\n")
-        .filter(Boolean)
-        .reverse();
-      const found = [];
-      for (const s of subjects) {
-        found.push(...itemsFrom(s));
-        for (const n of prNumbers([s])) {
-          const p = await pr.get(n);
-          found.push(...itemsFrom(`${p.title}\n${p.body ?? ""}`));
+    const itemsUpTo = (end) =>
+      tryStep("items", async () => {
+        const subjects = git([
+          "log",
+          "--first-parent",
+          "--format=%s",
+          `${last ?? MAIN}..${end}`,
+        ])
+          .split("\n")
+          .filter(Boolean)
+          .reverse();
+        const found = [];
+        for (const s of subjects) {
+          found.push(...itemsFrom(s));
+          for (const n of prNumbers([s])) {
+            const p = await pr.get(n);
+            found.push(...itemsFrom(`${p.title}\n${p.body ?? ""}`));
+          }
         }
-      }
-      return found;
-    });
-    const items = [...new Set([...old, ...merged])];
+        return [...new Set([...old, ...found])];
+      });
+    let items = await itemsUpTo(sha);
     if (!items.length) {
       out(`train: no-items (${sha} names no issue since ${last ?? "main"})`);
       return { code: "no-items", sha };
@@ -259,11 +252,12 @@ async function runTrainInner(deps) {
         pr.open({
           branch,
           title: `Version: ${dev}`,
-          body: `The daily train's version commit for ${tag} (issue 2266). It changes only the version fields.`,
+          body: `The daily train's version commit for ${tag}. It changes only the version fields.`,
         }),
       );
       await tryStep("merge-pr", () => pr.merge(n));
       const end = Date.now() + (deps.mergeWaitMs ?? 7_200_000);
+      let updated = false;
       for (;;) {
         const v = await tryStep("wait-merge", () => pr.view(n));
         if (v.state === "MERGED") {
@@ -272,6 +266,14 @@ async function runTrainInner(deps) {
         }
         if (v.state === "CLOSED")
           throw new Step("wait-merge", "version-pr-closed");
+        if (v.checks === "red") {
+          await tryStep("wait-merge", () => pr.close(n));
+          throw new Step("wait-merge", "version-pr-red");
+        }
+        if (v.state === "OPEN" && v.behind && !updated) {
+          updated = true;
+          await tryStep("update-branch", () => pr.update(n));
+        }
         if (Date.now() > end)
           throw new Step("wait-merge", "wait-merge-timeout");
         await deps.sleep(60_000);
@@ -280,7 +282,27 @@ async function runTrainInner(deps) {
         git(["fetch", "origin", "next/queue", "--tags"]),
       );
     }
-    const message = `${tag}\n\nitems: ${items.join(", ")}\n\nThe daily train: the newest next/queue commit with ci-ok green that contains main.`;
+    const tree = await tryStep("tested-tree", () =>
+      git(["rev-parse", `${target}^{tree}`]),
+    );
+    for (let miss = 0; ; miss++) {
+      const green = await tryStep("tested-tree", () => deps.tested(target));
+      const r = decide({
+        tree,
+        green,
+        statuses: [],
+        context: "",
+        required: false,
+      });
+      if (r.ok) break;
+      if (miss >= 1) throw new Step("tested-tree", "tree-untested");
+      await deps.sleep(60_000);
+      await tryStep("fetch", () =>
+        git(["fetch", "origin", "next/queue", "--tags"]),
+      );
+    }
+    items = await itemsUpTo(target);
+    const message = `${tag}\n\nitems: ${items.join(", ")}\n\nThe daily train: the next/queue tip, as a version commit whose merge the full test run passed.`;
     await tryStep("sign", () =>
       sign(["tag", "-s", "-m", message, tag, target]),
     );
@@ -330,6 +352,28 @@ const launchPath = () =>
     "/usr/bin",
     "/bin",
   ].join(":");
+
+export function checkInstallPath(dir) {
+  const git = (...a) =>
+    execFileSync("git", ["-C", dir, ...a], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    }).trim();
+  try {
+    if (!fs.existsSync(path.join(dir, "scripts/train-cut.mjs")))
+      return "not-a-checkout";
+    if (
+      path.resolve(git("rev-parse", "--show-toplevel")) !== fs.realpathSync(dir)
+    )
+      return "not-a-checkout";
+    const gitDir = path.resolve(dir, git("rev-parse", "--git-dir"));
+    if (gitDir.split(path.sep).includes("worktrees")) return "is-a-worktree";
+    if (git("status", "--porcelain")) return "not-clean";
+    return "ok";
+  } catch {
+    return "not-a-checkout";
+  }
+}
 
 export function plist({ node, script, repo, log }) {
   const arg = (s) => `<string>${s}</string>`;
@@ -388,6 +432,9 @@ const ghPr = (cwd, repo) => ({
     ),
   merge: async (n) =>
     gh(cwd, ["pr", "merge", String(n), "--repo", repo, "--auto", "--merge"]),
+  close: async (n) => gh(cwd, ["pr", "close", String(n), "--repo", repo]),
+  update: async (n) =>
+    gh(cwd, ["api", "-X", "PUT", `repos/${repo}/pulls/${n}/update-branch`]),
   view: async (n) => {
     const v = JSON.parse(
       gh(cwd, [
@@ -397,10 +444,20 @@ const ghPr = (cwd, repo) => ({
         "--repo",
         repo,
         "--json",
-        "state,mergeCommit",
+        "state,mergeCommit,mergeStateStatus,statusCheckRollup",
       ]),
     );
-    return { state: v.state, mergeCommit: v.mergeCommit?.oid };
+    const red = (v.statusCheckRollup ?? []).some((c) =>
+      ["FAILURE", "CANCELLED", "TIMED_OUT", "ERROR"].includes(
+        c.conclusion || c.state,
+      ),
+    );
+    return {
+      state: v.state,
+      mergeCommit: v.mergeCommit?.oid,
+      behind: v.mergeStateStatus === "BEHIND",
+      checks: red ? "red" : "other",
+    };
   },
 });
 
@@ -419,16 +476,10 @@ function realDeps(env, dryRun) {
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
     versionCommit: (a) => makeVersionCommit(realGit(cwd), a),
     pr: ghPr(cwd, repo),
-    checkRuns: async (sha) => {
-      const r = JSON.parse(
-        execFileSync(
-          "gh",
-          ["api", `repos/${repo}/commits/${sha}/check-runs?check_name=ci-ok`],
-          { cwd, encoding: "utf8" },
-        ),
-      );
-      return r.check_runs.find((c) => c.name === "ci-ok")?.conclusion ?? "none";
-    },
+    tested: async (sha) =>
+      greenRuns((p) => JSON.parse(gh(cwd, ["api", p])), repo, sha)
+        .map((r) => entryOf(r, testedOf(repo, r.id)))
+        .filter(Boolean),
     record: (r) => {
       fs.mkdirSync(path.dirname(stateFile(env)), { recursive: true });
       fs.writeFileSync(stateFile(env), JSON.stringify(r));
@@ -460,10 +511,22 @@ export async function main(argv, env = process.env) {
     return 0;
   }
   if (cmd === "install") {
+    const dir = argv.filter((a) => !a.startsWith("--"))[1];
+    const check = dir ? checkInstallPath(path.resolve(dir)) : "no-path";
+    if (check !== "ok") {
+      process.stdout.write(`train: install-refused ${check}\n`);
+      return 1;
+    }
+    const root = fs.realpathSync(dir);
     fs.mkdirSync(path.dirname(plistPath()), { recursive: true });
     fs.writeFileSync(
       plistPath(),
-      plist({ node: process.execPath, script, repo, log }),
+      plist({
+        node: process.execPath,
+        script: path.join(root, "scripts/train-cut.mjs"),
+        repo: root,
+        log,
+      }),
     );
     spawnSync("launchctl", ["bootout", `${domain()}/${LABEL}`]);
     const r = spawnSync("launchctl", ["bootstrap", domain(), plistPath()], {

@@ -27,6 +27,8 @@ export const makeDeps = (f) => ({
       return f.annotations[args[3]] ?? "";
     if (args[0] === "tag" && args[1] === "-l")
       return Object.keys(f.tags).join("\n");
+    if (args[0] === "rev-parse" && args[1].endsWith("^{tree}"))
+      return f.trees[args[1].replace(/\^\{tree\}$/, "")] ?? "T0";
     if (args[0] === "rev-parse")
       return f.tags[args[1].replace(/\^\{commit\}$/, "")];
     if (args[0] === "log") return f.merges.join("\n");
@@ -34,8 +36,9 @@ export const makeDeps = (f) => ({
     if (args[0] === "push") return "";
     throw new Error(`unfaked git ${k}`);
   },
-  async checkRuns(sha) {
-    return new Set(f.green).has(sha) ? "success" : "failure";
+  async tested() {
+    f.testedCalls = (f.testedCalls ?? 0) + 1;
+    return f.tested[Math.min(f.testedCalls, f.tested.length) - 1];
   },
   versionCommit(a) {
     f.versionCommits.push(a);
@@ -54,7 +57,15 @@ export const makeDeps = (f) => ({
       f.calls.push(["pr.merge", String(n)]);
     },
     async view() {
-      return f.view;
+      const v = Array.isArray(f.view) ? f.view.shift() : f.view;
+      if (Array.isArray(f.view) && !f.view.length) f.view = v;
+      return v;
+    },
+    async close(n) {
+      f.calls.push(["pr.close", String(n)]);
+    },
+    async update(n) {
+      f.calls.push(["pr.update", String(n)]);
     },
   },
   sleep: async () => {},

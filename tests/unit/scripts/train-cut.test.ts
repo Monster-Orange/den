@@ -8,14 +8,22 @@ const ROOT = path.resolve(__dirname, "../../..");
 
 interface Fake {
   commits: string[];
-  green: Set<string>;
   hasMain: Set<string>;
   tags: Record<string, string>;
   annotations: Record<string, string>;
   version: string;
   merges: string[];
   prs: Record<number, { title: string; body: string }>;
-  view: { state: string; mergeCommit?: string };
+  view:
+    | { state: string; mergeCommit?: string; behind?: boolean; checks?: string }
+    | {
+        state: string;
+        mergeCommit?: string;
+        behind?: boolean;
+        checks?: string;
+      }[];
+  trees: Record<string, string>;
+  tested: Record<string, unknown>[][];
   calls: string[][];
   alerts: { step: string; code: string }[];
   failOn?: string;
@@ -24,6 +32,15 @@ interface Fake {
   versionCommits: Record<string, string>[];
   opened: Record<string, string>[];
 }
+
+const entry = (tree: string) => ({
+  tree,
+  sha: "h1",
+  run: 5,
+  attempt: 1,
+  selection: "all",
+  event: "pull_request",
+});
 
 let fake: Fake;
 let lock: string;
@@ -34,7 +51,6 @@ const train = async (opts: { dryRun?: boolean } = {}) => {
     const { makeDeps } = await import("./tests/unit/scripts/train-cut-world.mjs");
     const f = ${JSON.stringify({
       ...fake,
-      green: [...fake.green],
       hasMain: [...fake.hasMain],
       lock,
       records: [],
@@ -67,7 +83,6 @@ beforeEach(() => {
   lock = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "train-")), "lock");
   fake = {
     commits: ["c3", "c2", "c1"],
-    green: new Set(["c3", "c2", "c1"]),
     hasMain: new Set(["c3", "c2", "c1"]),
     tags: { "v0.4.99-dev.1": "c1" },
     annotations: { "v0.4.99-dev.1": "v0.4.99-dev.1\n\nitems: 10, 11\n\nbody" },
@@ -78,6 +93,8 @@ beforeEach(() => {
       33: { title: "Something", body: "" },
     },
     view: { state: "MERGED", mergeCommit: "m9" },
+    trees: { m9: "T1", c3: "T1" },
+    tested: [[entry("T1")]],
     calls: [],
     alerts: [],
     out: [],
@@ -89,11 +106,10 @@ beforeEach(() => {
 
 describe("train-cut: the cut", () => {
   it("makes a version commit, merges it by PR, and tags the merge commit", async () => {
-    fake.green.delete("c3");
     const r = await train();
     expect(r).toMatchObject({ code: "cut", sha: "m9", tag: "v0.4.99-dev.2" });
     expect(fake.versionCommits).toMatchObject([
-      { sha: "c2", version: "0.4.99-dev.2" },
+      { sha: "c3", version: "0.4.99-dev.2" },
     ]);
     expect(fake.opened).toMatchObject([
       { branch: "train/v0.4.99-dev.2", title: "Version: 0.4.99-dev.2" },
@@ -115,10 +131,20 @@ describe("train-cut: the cut", () => {
     ).toBe(true);
   });
 
-  it("skips a green commit that lacks main", async () => {
+  it("cuts from the current tip, with no search for a green commit", async () => {
+    await train();
+    expect(fake.versionCommits[0].sha).toBe("c3");
+  });
+
+  it("stops and alerts when the tip lacks main", async () => {
     fake.hasMain.delete("c3");
-    expect((await train()).code).toBe("cut");
-    expect(fake.versionCommits[0].sha).toBe("c2");
+    const r = await train();
+    expect(r.code).toBe("failed");
+    expect(fake.alerts[0]).toMatchObject({
+      step: "main",
+      code: "tip-lacks-main",
+    });
+    expect(fake.opened).toEqual([]);
   });
 
   it("starts at dev.1 with only the new items when the version has none yet", async () => {
@@ -167,18 +193,82 @@ describe("train-cut: the items line", () => {
   });
 });
 
-describe("train-cut: nothing to cut", () => {
-  it("says nothing-new when the newest green is already tagged", async () => {
-    fake.tags = { "v0.4.99-dev.1": "c3" };
+describe("train-cut: the version PR is the gate", () => {
+  it("does not merge a red version PR, and exits 1 naming the code", async () => {
+    fake.view = { state: "OPEN", checks: "red" };
     const r = await train();
-    expect(r.code).toBe("nothing-new");
-    expect(fake.opened).toEqual([]);
-    expect(called("push")).toEqual([]);
+    expect(r.code).toBe("failed");
+    expect(fake.alerts[0]).toMatchObject({
+      step: "wait-merge",
+      code: "version-pr-red",
+    });
+    expect(called("pr.close")).toEqual([["pr.close", "900"]]);
+    expect(fake.calls.some((c) => c.includes("-s"))).toBe(false);
+    expect(called("push").some((c) => c.includes("v0.4.99-dev.2"))).toBe(false);
   });
 
-  it("says no-green-tip when no commit is green with main", async () => {
-    fake.green.clear();
-    expect((await train()).code).toBe("no-green-tip");
+  it("tags when the merge commit's tree is the tree the green run tested", async () => {
+    fake.tested = [[entry("T1")]];
+    expect((await train()).code).toBe("cut");
+  });
+
+  it("updates a behind branch once, then tags", async () => {
+    fake.view = [
+      { state: "OPEN", behind: true, checks: "other" },
+      { state: "OPEN", behind: true, checks: "other" },
+      { state: "MERGED", mergeCommit: "m9" },
+    ];
+    expect((await train()).code).toBe("cut");
+    expect(called("pr.update")).toEqual([["pr.update", "900"]]);
+  });
+
+  it("looks again once when the merged tree isn't tested yet, then tags", async () => {
+    fake.tested = [[entry("T9")], [entry("T1")]];
+    expect((await train()).code).toBe("cut");
+  });
+
+  it("exits 1 with tree-untested after two misses, and tags nothing", async () => {
+    fake.tested = [[entry("T9")], [entry("T9")]];
+    const r = await train();
+    expect(r.code).toBe("failed");
+    expect(fake.alerts[0]).toMatchObject({
+      step: "tested-tree",
+      code: "tree-untested",
+    });
+    expect(fake.calls.some((c) => c.includes("-s"))).toBe(false);
+  });
+
+  it("refuses a green run that was only the affected tests", async () => {
+    fake.tested = [[{ ...entry("T1"), selection: "affected" }]];
+    expect((await train()).code).toBe("failed");
+  });
+
+  it("counts the issues of PRs that merged before the version PR, from the merge commit", async () => {
+    fake.merges = ["Merge PR 60: Late (issue 60)"];
+    fake.prs = { 60: { title: "Late (issue 60)", body: "" } };
+    const r = await train();
+    expect(r.items).toEqual([10, 11, 60]);
+    expect(
+      fake.calls.some((c) => c[0] === "log" && c.join(" ").endsWith("..m9")),
+    ).toBe(true);
+  });
+
+  it("checks the tested tree of the tip for a version commit merged but never tagged", async () => {
+    fake.version = "0.4.99-dev.2";
+    fake.tested = [[entry("T9")], [entry("T9")]];
+    const r = await train();
+    expect(fake.alerts[0]).toMatchObject({ code: "tree-untested" });
+    expect(r.code).toBe("failed");
+  });
+});
+
+describe("train-cut: nothing to cut", () => {
+  it("says no-new-commits when the tip is already tagged", async () => {
+    fake.tags = { "v0.4.99-dev.1": "c3" };
+    const r = await train();
+    expect(r.code).toBe("no-new-commits");
+    expect(fake.opened).toEqual([]);
+    expect(called("push")).toEqual([]);
   });
 
   it("says no-items when there are none old or new", async () => {
@@ -352,6 +442,75 @@ describe("train-cut: the version commit, in a real repository", () => {
       '"version": "9.8.7-dev.3"',
     );
     expect(sh(dir, "show", `${vc}:other.txt`)).toBe("x");
+  });
+});
+
+describe("train-cut: install takes a clean, ordinary checkout", () => {
+  const sh = (cwd: string, ...a: string[]) =>
+    execFileSync("git", a, {
+      cwd,
+      encoding: "utf8",
+      env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" },
+    }).trim();
+  const check = (dir: string) =>
+    execFileSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `const { checkInstallPath } = await import("./scripts/train-cut.mjs"); console.log(checkInstallPath(${JSON.stringify(dir)}));`,
+      ],
+      { cwd: ROOT, encoding: "utf8" },
+    ).trim();
+  const repo = () => {
+    const dir = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), "train-co-")),
+    );
+    sh(dir, "init", "-q", "-b", "main");
+    sh(dir, "config", "user.email", "t@example.test");
+    sh(dir, "config", "user.name", "t");
+    sh(dir, "config", "commit.gpgsign", "false");
+    fs.mkdirSync(path.join(dir, "scripts"));
+    fs.writeFileSync(path.join(dir, "scripts/train-cut.mjs"), "x\n");
+    sh(dir, "add", "-A");
+    sh(dir, "commit", "-qm", "base");
+    return dir;
+  };
+
+  it("accepts a clean checkout", () => {
+    expect(check(repo())).toBe("ok");
+  });
+
+  it("refuses a linked worktree", () => {
+    const dir = repo();
+    const wt = path.join(path.dirname(dir), `${path.basename(dir)}-wt`);
+    sh(dir, "worktree", "add", "-q", "--detach", wt);
+    expect(check(wt)).toBe("is-a-worktree");
+  });
+
+  it("refuses a checkout with local changes", () => {
+    const dir = repo();
+    fs.writeFileSync(path.join(dir, "scripts/train-cut.mjs"), "changed\n");
+    expect(check(dir)).toBe("not-clean");
+  });
+
+  it("refuses a folder that is no checkout", () => {
+    expect(check(fs.mkdtempSync(path.join(os.tmpdir(), "train-none-")))).toBe(
+      "not-a-checkout",
+    );
+  });
+
+  it("refuses install without a path", () => {
+    const r = spawnSync(
+      process.execPath,
+      ["scripts/train-cut.mjs", "install"],
+      {
+        cwd: ROOT,
+        encoding: "utf8",
+      },
+    );
+    expect(r.stdout).toContain("install-refused no-path");
+    expect(r.status).toBe(1);
   });
 });
 
