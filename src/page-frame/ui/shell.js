@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   var MESSAGES = (window.denMessages = window.denMessages || {});
-  MESSAGES.en = {
+  MESSAGES.en = Object.assign(MESSAGES.en || {}, {
     "g.pinned": "Pinned",
     "g.develop": "Develop",
     "g.verify": "Verify",
@@ -2332,31 +2332,6 @@
     "set.server.owner_name_timeout": "GitHub name check at start, in seconds",
     "set.server.owner_name_timeout.d":
       "How long __DEN_TITLE__ waits at its start for the owner's name from their public GitHub profile, when it doesn't have the name yet. It never delays the start. __DEN_CLI__ config web.owner_name_timeout_seconds=10",
-    "set.server.github_watch_interval":
-      "GitHub watch: first interval, in seconds",
-    "set.server.github_watch_interval.d":
-      "How often __DEN_TITLE__'s one GitHub watcher looks at the pull requests and runs agents watch (MCP github_watch). It doubles while nothing changes, and starts again on a change. __DEN_CLI__ config github.watch_interval_seconds=60",
-    "set.server.github_watch_max_interval":
-      "GitHub watch: longest interval, in seconds",
-    "set.server.github_watch_max_interval.d":
-      "The most the GitHub watcher waits between looks while nothing changes. __DEN_CLI__ config github.watch_max_interval_seconds=300",
-    "set.server.github_api_budget_floor":
-      "GitHub watch: API calls kept in reserve",
-    "set.server.github_api_budget_floor.d":
-      "Below this many GitHub API calls left this hour, the GitHub watcher asks GitHub nothing and refuses new watches until GitHub's reset, and says so with the reset time. __DEN_CLI__ config github.api_budget_floor=500",
-    "set.server.github_watches_max": "GitHub watch: watches at once",
-    "set.server.github_watches_max.d":
-      "How many pull requests and runs the GitHub watcher watches at once, at least, for every agent here together. When GitHub's API budget has room, it watches more. Past that, a new watch waits in a queue and starts when one finishes. __DEN_CLI__ config github.watches_max=50",
-    "set.server.github_watch_stale": "GitHub watch: minutes with no progress",
-    "set.server.github_watch_stale.d":
-      "A watch with no progress for this many minutes ends, and its agent is told why. A check still queued or running counts as progress, up to 4 times this long with nothing changed. The bound is never shorter than twice the watch interval. A watch also ends when its pull request merges or closes, or a newer push replaces its head. __DEN_CLI__ config github.watch_stale_minutes=60",
-    "set.server.github_watch_max_open": "GitHub watch: most hours open",
-    "set.server.github_watch_max_open.d":
-      "Any watch open this many hours ends, whatever its checks say, and its agent is told why. This catches a check that never reports. __DEN_CLI__ config github.watch_max_open_hours=24",
-    "set.server.github_rerun_look":
-      "GitHub watch: minutes between re-run looks",
-    "set.server.github_rerun_look.d":
-      "For an hour after a run's result is told, the GitHub watcher looks this often for a re-run of it, and a re-run opens the watch again. Fewer looks spend less of GitHub's hourly budget. __DEN_CLI__ config github.rerun_look_minutes=5",
     "set.server.ready_probe": "Readiness check, in seconds",
     "set.server.ready_probe.d":
       "How long one check that __DEN_TITLE__ is up waits for its answer. A busy machine answers late; a late answer still counts. __DEN_CLI__ config web.ready_probe_seconds=10",
@@ -5444,7 +5419,7 @@
     "view.all": "all active projects",
     "view.one": "project {name}",
     "view.note": "Shows {what}, as the top bar's View. Change it there.",
-  };
+  });
   var LANGUAGES = [
     { id: "en", name: "English" },
     { id: "ja", name: "日本語" },
