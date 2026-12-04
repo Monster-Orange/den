@@ -62,6 +62,7 @@ export type HeldOpCheck<A> =
   | {
       ok: true;
       personOnly?: boolean;
+      own?: boolean;
       summary: string;
       params: Record<string, string>;
       details: string[];

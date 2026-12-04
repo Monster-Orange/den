@@ -95,6 +95,7 @@ export interface HeldActionDeps {
   hubOrigin?: () => string | null;
   stateFolderOwn?: HeldAction;
   agentFolder?: HeldOp;
+  agentStop?: HeldOp;
   projectMcp?: HeldOp;
   projectMcpRemove?: HeldOp;
   projectMcpUpdate?: HeldOp;
@@ -607,6 +608,7 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     };
   };
   const agentFolder = op(d.agentFolder, "this Den can't move agents here");
+  const agentStop = op(d.agentStop, "this Den can't stop agents here");
   const agentMode = op(
     d.agentMode,
     "this Den can't change an agent's mode here",
@@ -1077,6 +1079,7 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     hub_project_create: hubBound(hubCreate),
     hub_link: hubBound(hubLink),
     agent_folder: agentFolder,
+    agent_stop: agentStop,
     agent_mode: agentMode,
     agent_sandbox_set: agentSandbox,
     setting_change: settingChange,

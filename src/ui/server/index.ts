@@ -1546,6 +1546,10 @@ import {
   agentInputState,
   checkAgentCreate,
   checkAgentFolder,
+  checkAgentStop,
+  runAgentStop,
+  type AgentStopArgs,
+  type StopBlocker,
   agentRecord,
   checkAgentMode,
   checkPersonaCreate,
@@ -4447,6 +4451,21 @@ type ApprovalDeps = {
   testBedAsker: (actor: string) => boolean;
 };
 let approvals: ApprovalDeps | null = null;
+
+function stopDeps(): { blockers: (agent: string) => StopBlocker[] } {
+  return {
+    blockers: (agent) => [
+      ...(approvals?.queue
+        .pending()
+        .some((a) => a.agent === agent && a.action !== "agent_stop")
+        ? (["held_write"] as const)
+        : []),
+      ...(attentionWaiting().get(agent) === "asked"
+        ? (["open_ask"] as const)
+        : []),
+    ],
+  };
+}
 function testPersonSetupDeps(): TestPersonSetupDeps {
   const base = (port: number) => `http://127.0.0.1:${port}`;
   const timeoutMs = () => addressCheckSettings().timeoutMs;
@@ -4874,6 +4893,15 @@ function approvalDeps(): ApprovalDeps {
     agentFolder: {
       check: (a, who) => checkAgentFolder(agentWebDeps(), a, who),
       run: (a) => runAgentFolder(agentWebDeps(), a),
+    },
+    agentStop: {
+      check: (a, who) => checkAgentStop(agentWebDeps(), a, who ?? {}, stopDeps()),
+      run: (a) =>
+        runAgentStop(agentWebDeps(), a as unknown as AgentStopArgs, {
+          blockers: stopDeps().blockers,
+          onLate: (agent, error) =>
+            serverLog(`agent_stop: ${agent}: ${error}`, "lifecycle"),
+        }),
     },
     appKeys: appKeyOps({
       settings: () => embedSettings(readUserConfig()),

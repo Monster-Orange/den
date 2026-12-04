@@ -44,6 +44,7 @@ export type HeldCheck =
       details: string[];
       detailKeys?: ({ key: string; vars?: Record<string, string> } | null)[];
       personOnly?: boolean;
+      own?: boolean;
       areas?: CriticalArea[];
       category?: SettingCategory;
       ownMode?: { agent: string; mode: string }[];
@@ -394,7 +395,8 @@ export async function askHeld(
     }
   }
   let auto: string | null = null;
-  if (ran) auto = `approvals policy: ${ran.kind} (${ran.from})`;
+  if (a.agent && checked.own === true && !askAnyway) auto = "an agent ending itself";
+  else if (ran) auto = `approvals policy: ${ran.kind} (${ran.from})`;
   else
     try {
       auto =
