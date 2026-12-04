@@ -423,7 +423,7 @@ jobs:
       # the fetch-depth: 0 above). Untouched files are never judged.
       - id: brittle-ratchet
         continue-on-error: true
-        run: node scripts/brittle-ratchet.mjs --base "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}"
+        run: node scripts/brittle-ratchet.mjs --base "${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || 'HEAD^1' }}"
       # Issue 1561: tests/affected-map.json is what scripts/affected-map.mjs
       # writes (its rules, its subjects, prettier's form), so no branch
       # merges a stale map or one in another form.
@@ -447,8 +447,8 @@ jobs:
         continue-on-error: true
         env:
           DEN_ORG_NAMES: ${{ secrets.DEN_ORG_NAMES }}
-          RANGE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
-          RANGE_HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          RANGE_BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || 'HEAD^1' }}
+          RANGE_HEAD: ${{ github.event_name == 'merge_group' && github.event.merge_group.head_sha || 'HEAD^2' }}
         run: node scripts/org-name-commits.mjs "$RANGE_BASE..$RANGE_HEAD"
       - id: dist-smoke
         continue-on-error: true

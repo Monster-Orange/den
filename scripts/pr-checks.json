@@ -19,7 +19,7 @@
       "run": ["node", "scripts/shim-imports.mjs"]
     },
     {
-      "ci": "node scripts/brittle-ratchet.mjs --base \"${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}\"",
+      "ci": "node scripts/brittle-ratchet.mjs --base \"${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || 'HEAD^1' }}\"",
       "name": "brittle ratchet",
       "quick": true,
       "run": ["node", "scripts/brittle-ratchet.mjs", "--base", "{base}"]
