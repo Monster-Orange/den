@@ -123,7 +123,8 @@ const visualGaps = (ci: Workflow, run: string[]): string[] => {
   const job = ci.jobs["den-ui-nav"]?.steps ?? [];
   const step = job.find((s) => /visual-tests\.mjs/.test(s.run ?? ""));
   const text = step?.run ?? "";
-  const made = text.includes(`mapfile -t files < <(${VISUAL})`);
+  const MADE = `mapfile -t files < <(${VISUAL})`;
+  const made = text.includes(MADE);
   if (list !== VISUAL || !made) gaps.push("list-command");
   const JEST = "npx jest";
   const jest = text
