@@ -194,8 +194,7 @@ async function runTrainInner(deps) {
       }
     }
     const ownN = Number(/-dev\.(\d+)$/.exec(own)?.[1] ?? 0);
-    const resume = ownN >= 1 && ownN > (last ? num(last) : 0);
-    const tag = resume ? `v${own}` : `${prefix}${last ? num(last) + 1 : 1}`;
+    const tag = `${prefix}${Math.max(ownN, last ? num(last) : 0) + 1}`;
     const old = last
       ? itemsOfTag(
           await tryStep("items", () =>
@@ -234,54 +233,58 @@ async function runTrainInner(deps) {
       return { code: "would-cut", sha, tag, items };
     }
     let target = sha;
-    if (!resume) {
-      const dev = tag.slice(1);
-      const vc = await tryStep("version-commit", () =>
-        deps.versionCommit({
-          sha,
-          version: dev,
-          message: `Version: ${dev}`,
-          key: signingKey,
-        }),
-      );
-      const branch = `train/${tag}`;
-      await tryStep("push-branch", () =>
-        git(["push", "origin", `${vc}:refs/heads/${branch}`]),
-      );
-      const n = await tryStep("open-pr", () =>
-        pr.open({
-          branch,
-          title: `Version: ${dev}`,
-          body: `The daily train's version commit for ${tag}. It changes only the version fields.`,
-        }),
-      );
-      await tryStep("merge-pr", () => pr.merge(n));
-      const end = Date.now() + (deps.mergeWaitMs ?? 7_200_000);
-      let updated = false;
-      for (;;) {
-        const v = await tryStep("wait-merge", () => pr.view(n));
-        if (v.state === "MERGED") {
-          target = v.mergeCommit;
-          break;
-        }
-        if (v.state === "CLOSED")
-          throw new Step("wait-merge", "version-pr-closed");
-        if (v.checks === "red") {
-          await tryStep("wait-merge", () => pr.close(n));
-          throw new Step("wait-merge", "version-pr-red");
-        }
-        if (v.state === "OPEN" && v.behind && !updated) {
+    const dev = tag.slice(1);
+    const vc = await tryStep("version-commit", () =>
+      deps.versionCommit({
+        sha,
+        version: dev,
+        message: `Version: ${dev}`,
+        key: signingKey,
+      }),
+    );
+    const branch = `train/${tag}`;
+    await tryStep("push-branch", () =>
+      git(["push", "origin", `${vc}:refs/heads/${branch}`]),
+    );
+    const n = await tryStep("open-pr", () =>
+      pr.open({
+        branch,
+        title: `Version: ${dev}`,
+        body: `The daily train's version commit for ${tag}. It changes only the version fields.`,
+      }),
+    );
+    const end = Date.now() + (deps.mergeWaitMs ?? 7_200_000);
+    let updated = false;
+    let merging = false;
+    for (;;) {
+      const v = await tryStep("wait-merge", () => pr.view(n));
+      if (v.state === "MERGED") {
+        target = v.mergeCommit;
+        break;
+      }
+      if (v.state === "CLOSED")
+        throw new Step("wait-merge", "version-pr-closed");
+      if (v.checks === "red") {
+        await tryStep("wait-merge", () => pr.close(n));
+        throw new Step("wait-merge", "version-pr-red");
+      }
+      if (v.state === "OPEN" && v.checks === "green" && !merging) {
+        if (v.behindBy > 0) {
+          if (updated) throw new Step("wait-merge", "version-pr-behind");
           updated = true;
           await tryStep("update-branch", () => pr.update(n));
+        } else {
+          await tryStep("merge-pr", () => pr.merge(n, v.head));
+          merging = true;
+          continue;
         }
-        if (Date.now() > end)
-          throw new Step("wait-merge", "wait-merge-timeout");
-        await deps.sleep(60_000);
       }
-      await tryStep("fetch", () =>
-        git(["fetch", "origin", "next/queue", "--tags"]),
-      );
+      if (Date.now() > end) throw new Step("wait-merge", "wait-merge-timeout");
+      await deps.sleep(60_000);
     }
+    await tryStep("fetch", () =>
+      git(["fetch", "origin", "next/queue", "--tags"]),
+    );
     const tree = await tryStep("tested-tree", () =>
       git(["rev-parse", `${target}^{tree}`]),
     );
@@ -411,6 +414,28 @@ const realGit =
 const gh = (cwd, args) =>
   execFileSync("gh", args, { cwd, encoding: "utf8" }).trim();
 
+export function checksOf(rollup) {
+  const state = (c) => String(c.conclusion || c.state || "").toUpperCase();
+  if (!rollup.length) return "pending";
+  if (
+    rollup.some((c) =>
+      [
+        "FAILURE",
+        "CANCELLED",
+        "TIMED_OUT",
+        "ERROR",
+        "ACTION_REQUIRED",
+      ].includes(state(c)),
+    )
+  )
+    return "red";
+  return rollup.every((c) =>
+    ["SUCCESS", "SKIPPED", "NEUTRAL"].includes(state(c)),
+  )
+    ? "green"
+    : "pending";
+}
+
 const ghPr = (cwd, repo) => ({
   get: async (n) => JSON.parse(gh(cwd, ["api", `repos/${repo}/pulls/${n}`])),
   open: async ({ branch, title, body }) =>
@@ -430,8 +455,17 @@ const ghPr = (cwd, repo) => ({
         body,
       ]).match(/(\d+)\s*$/)[1],
     ),
-  merge: async (n) =>
-    gh(cwd, ["pr", "merge", String(n), "--repo", repo, "--auto", "--merge"]),
+  merge: async (n, head) =>
+    gh(cwd, [
+      "pr",
+      "merge",
+      String(n),
+      "--repo",
+      repo,
+      "--merge",
+      "--match-head-commit",
+      head,
+    ]),
   close: async (n) => gh(cwd, ["pr", "close", String(n), "--repo", repo]),
   update: async (n) =>
     gh(cwd, ["api", "-X", "PUT", `repos/${repo}/pulls/${n}/update-branch`]),
@@ -444,20 +478,27 @@ const ghPr = (cwd, repo) => ({
         "--repo",
         repo,
         "--json",
-        "state,mergeCommit,mergeStateStatus,statusCheckRollup",
+        "state,mergeCommit,headRefOid,statusCheckRollup",
       ]),
     );
-    const red = (v.statusCheckRollup ?? []).some((c) =>
-      ["FAILURE", "CANCELLED", "TIMED_OUT", "ERROR"].includes(
-        c.conclusion || c.state,
-      ),
-    );
-    return {
+    const checks = checksOf(v.statusCheckRollup ?? []);
+    const out = {
       state: v.state,
       mergeCommit: v.mergeCommit?.oid,
-      behind: v.mergeStateStatus === "BEHIND",
-      checks: red ? "red" : "other",
+      head: v.headRefOid,
+      checks,
+      behindBy: 0,
     };
+    if (v.state === "OPEN" && checks === "green")
+      out.behindBy = Number(
+        gh(cwd, [
+          "api",
+          `repos/${repo}/compare/next/queue...${v.headRefOid}`,
+          "-q",
+          ".behind_by",
+        ]),
+      );
+    return out;
   },
 });
 

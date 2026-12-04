@@ -92,7 +92,10 @@ beforeEach(() => {
       32: { title: "Else", body: "It changes it. issue 20 and issue 30" },
       33: { title: "Something", body: "" },
     },
-    view: { state: "MERGED", mergeCommit: "m9" },
+    view: [
+      { state: "OPEN", checks: "green", behindBy: 0, head: "h1" },
+      { state: "MERGED", mergeCommit: "m9" },
+    ],
     trees: { m9: "T1", c3: "T1" },
     tested: [[entry("T1")]],
     calls: [],
@@ -115,7 +118,7 @@ describe("train-cut: the cut", () => {
       { branch: "train/v0.4.99-dev.2", title: "Version: 0.4.99-dev.2" },
     ]);
     expect(fake.opened[0].body).not.toMatch(/\b(fixes|closes|resolves)\b/i);
-    expect(called("pr.merge")).toEqual([["pr.merge", "900"]]);
+    expect(called("pr.merge")).toEqual([["pr.merge", "900", "h1"]]);
     const t = taggedAt();
     expect(t.slice(-2)).toEqual(["v0.4.99-dev.2", "m9"]);
     expect(t.join(" ")).toContain("gpg.format=ssh");
@@ -161,12 +164,21 @@ describe("train-cut: the cut", () => {
     expect((await train()).tag).toBe("v0.4.99-dev.11");
   });
 
-  it("tags a version commit that merged but was never tagged, with no new PR", async () => {
+  it("after a version commit merged untagged, takes N = max(tag, package.json) + 1", async () => {
     fake.version = "0.4.99-dev.2";
     const r = await train();
-    expect(r).toMatchObject({ code: "cut", tag: "v0.4.99-dev.2", sha: "c3" });
-    expect(fake.opened).toEqual([]);
-    expect(taggedAt().slice(-2)).toEqual(["v0.4.99-dev.2", "c3"]);
+    expect(r).toMatchObject({ code: "cut", tag: "v0.4.99-dev.3", sha: "m9" });
+    expect(fake.versionCommits).toMatchObject([
+      { sha: "c3", version: "0.4.99-dev.3" },
+    ]);
+    expect(taggedAt().slice(-2)).toEqual(["v0.4.99-dev.3", "m9"]);
+  });
+
+  it("takes the newest tag when it is ahead of package.json", async () => {
+    fake.version = "0.4.99-dev.1";
+    fake.tags = { "v0.4.99-dev.4": "c1" };
+    fake.annotations = { "v0.4.99-dev.4": "x\n\nitems: 1" };
+    expect((await train()).tag).toBe("v0.4.99-dev.5");
   });
 });
 
@@ -197,6 +209,7 @@ describe("train-cut: the version PR is the gate", () => {
   it("does not merge a red version PR, and exits 1 naming the code", async () => {
     fake.view = { state: "OPEN", checks: "red" };
     const r = await train();
+    expect(called("pr.merge")).toEqual([]);
     expect(r.code).toBe("failed");
     expect(fake.alerts[0]).toMatchObject({
       step: "wait-merge",
@@ -212,14 +225,38 @@ describe("train-cut: the version PR is the gate", () => {
     expect((await train()).code).toBe("cut");
   });
 
-  it("updates a behind branch once, then tags", async () => {
+  it("merges the PR itself, only when its checks are green, matching the head", async () => {
     fake.view = [
-      { state: "OPEN", behind: true, checks: "other" },
-      { state: "OPEN", behind: true, checks: "other" },
+      { state: "OPEN", checks: "pending", behindBy: 0, head: "h1" },
+      { state: "OPEN", checks: "green", behindBy: 0, head: "h1" },
+      { state: "MERGED", mergeCommit: "m9" },
+    ];
+    expect((await train()).code).toBe("cut");
+    expect(called("pr.merge")).toEqual([["pr.merge", "900", "h1"]]);
+  });
+
+  it("updates a behind branch once, waits for the new run, then merges that head", async () => {
+    fake.view = [
+      { state: "OPEN", checks: "green", behindBy: 2, head: "h1" },
+      { state: "OPEN", checks: "pending", behindBy: 0, head: "h2" },
+      { state: "OPEN", checks: "green", behindBy: 0, head: "h2" },
       { state: "MERGED", mergeCommit: "m9" },
     ];
     expect((await train()).code).toBe("cut");
     expect(called("pr.update")).toEqual([["pr.update", "900"]]);
+    expect(called("pr.merge")).toEqual([["pr.merge", "900", "h2"]]);
+  });
+
+  it("stops with version-pr-behind when it is behind again after one update", async () => {
+    fake.view = [
+      { state: "OPEN", checks: "green", behindBy: 2, head: "h1" },
+      { state: "OPEN", checks: "green", behindBy: 1, head: "h2" },
+    ];
+    const r = await train();
+    expect(r.code).toBe("failed");
+    expect(fake.alerts[0]).toMatchObject({ code: "version-pr-behind" });
+    expect(called("pr.merge")).toEqual([]);
+    expect(called("pr.update")).toHaveLength(1);
   });
 
   it("looks again once when the merged tree isn't tested yet, then tags", async () => {
@@ -251,14 +288,6 @@ describe("train-cut: the version PR is the gate", () => {
     expect(
       fake.calls.some((c) => c[0] === "log" && c.join(" ").endsWith("..m9")),
     ).toBe(true);
-  });
-
-  it("checks the tested tree of the tip for a version commit merged but never tagged", async () => {
-    fake.version = "0.4.99-dev.2";
-    fake.tested = [[entry("T9")], [entry("T9")]];
-    const r = await train();
-    expect(fake.alerts[0]).toMatchObject({ code: "tree-untested" });
-    expect(r.code).toBe("failed");
   });
 });
 

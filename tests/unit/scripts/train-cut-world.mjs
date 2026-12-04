@@ -53,8 +53,8 @@ export const makeDeps = (f) => ({
       f.opened.push(a);
       return 900;
     },
-    async merge(n) {
-      f.calls.push(["pr.merge", String(n)]);
+    async merge(n, head) {
+      f.calls.push(["pr.merge", String(n), head]);
     },
     async view() {
       const v = Array.isArray(f.view) ? f.view.shift() : f.view;
