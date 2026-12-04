@@ -39,10 +39,14 @@ describe("a pull request names its issue", () => {
     expect(r.stderr).toContain("::error::");
   });
 
-  it.each(["train/0.4.100-dev.3", "b/main-into-queue-0499"])(
+  it.each(["train/0.4.100-dev.3", "b/main-into-queue-0499", "rel/0.4.100"])(
     "exempts the branch %s",
     (head) => {
       expect(run("", head).status).toBe(0);
     },
   );
+
+  it("keeps a work branch under rel/ checked", () => {
+    expect(run("", "rel/0.4.98-popups").status).toBe(1);
+  });
 });
