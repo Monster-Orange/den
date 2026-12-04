@@ -9217,7 +9217,7 @@
   function frameOf(m, spec, onLater) {
     return m.mountDialog(m.dialogHtml(Object.assign({ kind: "panel", size: "md" }, spec)), {
       show: false,
-      remove: false,
+      remove: false, onTop: true,
       onClose: function (v) {
         if (v === "close" || v === "cancel") onLater();
       },
