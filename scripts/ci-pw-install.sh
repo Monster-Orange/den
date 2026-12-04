@@ -106,6 +106,7 @@ if [ "$n_cached" -gt 0 ] && [ "$(cat "$marker" 2>/dev/null)" = "$image" ]; then
   if $sudo_ apt-get install -y --no-download "$apt_cache"/*.deb >/dev/null; then
     offline=yes
     echo "ci-pw-install: $n_cached apt packages installed from the cache for $image; the mirror is not asked"
+    echo "::notice::Playwright's apt packages: offline, from the cache for $image"
   else
     echo "::warning::the cached apt packages for $image would not install; repairing apt, then running install-deps"
     timeout --kill-after=10 "$deps_s" $sudo_ apt-get -f install -y >/dev/null ||
@@ -113,6 +114,7 @@ if [ "$n_cached" -gt 0 ] && [ "$(cat "$marker" 2>/dev/null)" = "$image" ]; then
   fi
 fi
 if [ -z "$offline" ]; then
+  echo "::notice::Playwright's apt packages: install-deps, from the mirror, on $image"
   attempt install-deps "$deps_s" CI_PW_DEPS_SECONDS || exit 1
   cp "$apt_archives"/*.deb "$apt_cache"/ 2>/dev/null || true
   echo "$image" > "$marker"

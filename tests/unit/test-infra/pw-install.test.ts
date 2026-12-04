@@ -349,6 +349,17 @@ exit \${FAKE_APT_EXIT:-0}
     expect(r.out).toMatch(/::warning::/);
   });
 
+  it("issue 2227: the step names the path it took in a notice", () => {
+    const hit = offline("apt-notice-hit", "ubuntu24 20261201.1\n");
+    const miss = offline("apt-notice-miss", null);
+    const notices = (out: string) =>
+      out.split("\n").filter((l) => l.startsWith("::notice::"));
+    expect(notices(hit.out)).toHaveLength(1);
+    expect(notices(hit.out)[0]).toMatch(/offline.*ubuntu24 20261201\.1/);
+    expect(notices(miss.out)).toHaveLength(1);
+    expect(notices(miss.out)[0]).toMatch(/install-deps.*ubuntu24 20261201\.1/);
+  });
+
   it("issue 2227: a failed offline install is repaired before install-deps runs", () => {
     const r = offline("apt-offline-repair", "ubuntu24 20261201.1\n", {
       FAKE_APT_EXIT: "100",
