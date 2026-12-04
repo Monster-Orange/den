@@ -134,6 +134,7 @@ describe("issue 2191: every step of CI's pr job and pr-shards has a local equiva
       { name: "Chained", run: "npm ci && npx eslint ." },
       { name: "Action", uses: "github/super-linter@v7" },
       { name: "Guardrail", run: "node scripts/guardrail-lint/mo-gates.mjs" },
+      { name: "Hidden red", "continue-on-error": true, run: "npx eslint ." },
       {
         name: "Counted",
         id: "lint",
