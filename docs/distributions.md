@@ -2302,9 +2302,11 @@ one that something else runs: another tool's, another install's, or a
 service started by hand from its own checkout. Den acts only on its own:
 
 - Every container of a stack Den starts carries the label
-  `den.stack.owner`, a mark for this install, the stack and
-  its checkout. Den adds it in its override; the project's own labels
-  stay.
+  `den.stack.owner`, a mark for this install's state folder, the Compose
+  project and the stack. It does not hold the checkout, so a branch switch
+  keeps it. A container with an older mark still counts as Den's own when
+  Compose's record of its files names this Den's own `override.yml`. Den
+  adds the mark in its override; the project's own labels stay.
 - `stack up`, `stack down` and `stack restart` (with `--service` too),
   and so a service's Start, Stop and Restart in the page and in ⌘K, are
   refused when the project holds a container without this stack's mark.

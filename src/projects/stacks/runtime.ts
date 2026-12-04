@@ -79,18 +79,9 @@ export function stackDir(ctx: StackContext, s: StackConfig): string {
 export { DEN_OWNER_LABEL };
 
 export function stackOwner(ctx: StackContext, s: StackConfig): string {
-  const checkout = path.resolve(
-    s.repoPath ?? path.join(getReposRoot(), s.repo),
-    s.dir ?? "",
-  );
   return createHash("sha256")
     .update(
-      [
-        getStateDir(),
-        projectName(s.name, ctx.workspace),
-        s.name,
-        checkout,
-      ].join("\0"),
+      [getStateDir(), projectName(s.name, ctx.workspace), s.name].join("\0"),
     )
     .digest("hex")
     .slice(0, 16);
@@ -135,7 +126,7 @@ export function projectOwnership(
     const [name = "", label = "", files = ""] = line.split("\t");
     const list = files.split(",").map((f) => f.trim());
     const isOurs = label
-      ? label === mine
+      ? label === mine || list.includes(override)
       : list.includes(override) && list.includes(base);
     if (isOurs) ours++;
     else foreign.push(name);
