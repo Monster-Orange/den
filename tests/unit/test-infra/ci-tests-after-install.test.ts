@@ -13,7 +13,11 @@ const ci = yaml.parse(
 
 const isInstall = (s: Step) =>
   (s.run ?? "").trim() === "bash scripts/ci-pw-install.sh";
-const runsTests = (s: Step) => /\bnpm test\b|\bnpx jest\b/.test(s.run ?? "");
+const RUNNERS: Record<string, string> = { npm: "test", npx: "jest" };
+const runsTests = (s: Step) => {
+  const w = (s.run ?? "").split(/\s+/);
+  return w.some((word, i) => word in RUNNERS && RUNNERS[word] === w[i + 1]);
+};
 const jobs = Object.entries(ci.jobs).filter(([, j]) =>
   (j.steps ?? []).some(isInstall),
 );
