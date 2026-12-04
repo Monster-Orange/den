@@ -32,15 +32,39 @@ for pair in "CI_PW_DEPS_SECONDS=$deps_s" "CI_PW_INSTALL_SECONDS=$install_s"; do
   esac
 done
 
-wait_apt() {
-  local limit=$1 pattern=${CI_PW_BUSY_PATTERN:-apt-get|dpkg} until
-  pgrep -f "$pattern" >/dev/null 2>&1 || return 0
-  echo "ci-pw-install: waiting for the cut-off apt run to finish (up to $limit s)"
-  until=$(($(date +%s) + limit))
-  while pgrep -f "$pattern" >/dev/null 2>&1; do
-    [ "$(date +%s)" -lt "$until" ] || break
-    sleep 2
+tree() {
+  local c
+  for c in $(pgrep -P "$1" 2>/dev/null); do
+    echo "$c"
+    tree "$c"
   done
+}
+
+stop_group() {
+  local kids
+  kids=$(tree "$1")
+  $sudo_ kill -TERM -- "-$1" $kids 2>/dev/null
+  sleep 2
+  $sudo_ kill -KILL -- "-$1" $kids 2>/dev/null
+}
+
+run_limited() {
+  local limit=$1 pid end
+  shift
+  set -m
+  "$@" &
+  pid=$!
+  set +m
+  end=$(($(date +%s) + limit))
+  while kill -0 "$pid" 2>/dev/null; do
+    if [ "$(date +%s)" -ge "$end" ]; then
+      stop_group "$pid"
+      wait "$pid" 2>/dev/null
+      return 124
+    fi
+    sleep 1
+  done
+  wait "$pid"
 }
 
 attempt() {
@@ -48,7 +72,7 @@ attempt() {
   for n in 1 2; do
     start=$(date +%s)
     echo "ci-pw-install: npx playwright $what ${browsers[*]} (attempt $n, limit $limit s)"
-    timeout --kill-after=10 "$limit" npx playwright "$what" "${browsers[@]}"
+    run_limited "$limit" npx playwright "$what" "${browsers[@]}"
     code=$?
     if [ "$code" -eq 0 ]; then
       echo "ci-pw-install: $what done in $(($(date +%s) - start)) s"
@@ -65,7 +89,10 @@ attempt() {
       else
         echo "::warning::playwright $what failed (exit $code); retrying once"
       fi
-      [ "$what" = install-deps ] && wait_apt "$limit"
+      if [ "$what" = install-deps ]; then
+        echo "ci-pw-install: stopping what is left of attempt 1 and repairing dpkg"
+        $sudo_ dpkg --configure -a >/dev/null 2>&1 || true
+      fi
     fi
   done
   echo "::error::playwright $what failed twice (limit $limit s each; exit $code). The mirror or the download is stuck on runner image $image: push a fix or a fresh head (never re-run the job), or raise $setting."
@@ -103,11 +130,13 @@ done < <(grep -lsF packages.microsoft.com "$sources"/* 2>/dev/null)
 marker="$apt_cache/den-apt-complete"
 offline=
 if [ "$n_cached" -gt 0 ] && [ "$(cat "$marker" 2>/dev/null)" = "$image" ]; then
-  if $sudo_ dpkg -i "$apt_cache"/*.deb >/dev/null; then
+  if $sudo_ apt-get install -y --no-download "$apt_cache"/*.deb >/dev/null; then
     offline=yes
     echo "ci-pw-install: $n_cached apt packages installed from the cache for $image; the mirror is not asked"
   else
-    echo "::warning::the cached apt packages for $image would not install; running install-deps"
+    echo "::warning::the cached apt packages for $image would not install; repairing apt, then running install-deps"
+    run_limited "$deps_s" $sudo_ apt-get -f install -y >/dev/null ||
+      echo "::warning::apt-get -f install failed; install-deps runs anyway"
   fi
 fi
 if [ -z "$offline" ]; then
