@@ -1726,7 +1726,6 @@
       ],
       "run": [
         "tests/unit/den-ui/busy-kit.browser.test.ts",
-        "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
