@@ -78,6 +78,7 @@ function judged(dir: string) {
     code: r.status,
     ...(JSON.parse(r.stdout) as {
       failures: { file: string; kind: string; lines: number[] }[];
+      pending: { file: string; selector: string; why: string }[];
     }),
   };
 }
@@ -328,28 +329,47 @@ describe("issue 2208: business-critical wording, listed in the allow-list file",
     ]);
   });
 
-  it("a change that lists its new assert in the allow-list file passes; unlisted, it fails", () => {
-    const listed = repo({});
-    commit(listed, {
-      "tests/unit/legal.test.ts":
-        TEST.split("\n").slice(0, 3).join("\n") + "\n",
-      ".brittle-allow.json": JSON.stringify({
-        wording: [
-          entry(
-            "tests/unit/legal.test.ts",
-            "shows the licence notice",
-            "legal",
-          ),
-        ],
-      }),
+  it("an entry the change adds excuses nothing in that change; on the base, it does", () => {
+    const one = TEST.split("\n").slice(0, 3).join("\n") + "\n";
+    const allow = JSON.stringify({
+      wording: [
+        entry("tests/unit/legal.test.ts", "shows the licence notice", "legal"),
+      ],
     });
-    expect(judged(listed).code).toBe(0);
+    const same = repo({});
+    commit(same, {
+      "tests/unit/legal.test.ts": one,
+      ".brittle-allow.json": allow,
+    });
+    const r = judged(same);
+    expect([r.code, r.pending.map((e) => e.selector)]).toEqual([
+      1,
+      ["shows the licence notice"],
+    ]);
+    const merged = repo({ ".brittle-allow.json": allow });
+    commit(merged, { "tests/unit/legal.test.ts": one });
+    expect([judged(merged).code, judged(merged).pending]).toEqual([0, []]);
     const unlisted = repo({});
-    commit(unlisted, {
-      "tests/unit/legal.test.ts":
-        TEST.split("\n").slice(0, 3).join("\n") + "\n",
-    });
+    commit(unlisted, { "tests/unit/legal.test.ts": one });
     expect(judged(unlisted).code).toBe(1);
+  });
+
+  it("an English assert removed in one file doesn't pay for a new one in another", () => {
+    const dir = repo({
+      "tests/unit/a.test.ts":
+        'it("a", () => {\n  expect(t).toContain("Saved your changes");\n});\n',
+      "tests/unit/b.test.ts": 'it("b", () => {\n  expect(n).toBe(1);\n});\n',
+    });
+    commit(dir, {
+      "tests/unit/a.test.ts": 'it("a", () => {\n  expect(n).toBe(1);\n});\n',
+      "tests/unit/b.test.ts":
+        'it("b", () => {\n  expect(t).toContain("Your plan renews monthly");\n});\n',
+    });
+    const r = judged(dir);
+    expect([r.code, r.failures.map((f) => [f.file, f.kind])]).toEqual([
+      1,
+      [["tests/unit/b.test.ts", "englishAsserts"]],
+    ]);
   });
 });
 
@@ -480,16 +500,16 @@ describe("issue 2208: a new or reworded English assert fails even when the count
     expect(failed(dir)).toEqual([0, []]);
   });
 
-  it("a reworded literal in an allow-listed test passes", () => {
-    const dir = repo({ "tests/unit/a.test.ts": SAVED });
-    commit(dir, {
-      "tests/unit/a.test.ts": REWORDED,
+  it("a reworded literal in a test the base allow-lists passes", () => {
+    const dir = repo({
+      "tests/unit/a.test.ts": SAVED,
       ".brittle-allow.json": JSON.stringify({
         wording: [
           { file: "tests/unit/a.test.ts", selector: "saves", why: "consent" },
         ],
       }),
     });
+    commit(dir, { "tests/unit/a.test.ts": REWORDED });
     expect(failed(dir)).toEqual([0, []]);
   });
 });

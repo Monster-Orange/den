@@ -665,7 +665,7 @@ export function judge(root, base, globs) {
   for (const { file, from } of changedFiles(root, mb, globs)) {
     const was = from ? countOf(showAt(root, mb, from), from, allowBase) : {};
     const head = showAt(root, "HEAD", file);
-    const now = countOf(head, file, allowHead);
+    const now = countOf(head, file, allowBase);
     const wasN = Object.fromEntries(KINDS.map((k) => [k, was[k]?.length ?? 0]));
     const moved = movedLines(head, gone);
     const fresh = {
@@ -679,7 +679,7 @@ export function judge(root, base, globs) {
       const lines = addedProse(
         head,
         file,
-        allowHead,
+        allowBase,
         diff.added.get(file) ?? new Set(),
         gone,
       );
@@ -687,7 +687,7 @@ export function judge(root, base, globs) {
         for (const n of touchedProse(
           head,
           file,
-          allowHead,
+          allowBase,
           diff.added.get(file) ?? new Set(),
           showAt(root, mb, from),
         ))
@@ -703,7 +703,10 @@ export function judge(root, base, globs) {
         row[k] = { base: wasN[k], head: now[k].length, lines: now[k] };
     files[file] = row;
   }
-  return { mergeBase: mb, files, failures, lower, allowed };
+  const key = (e) => JSON.stringify([e?.file, e?.selector, e?.why]);
+  const onBase = new Set(allowBase.map(key));
+  const pending = allowed.filter((e) => !onBase.has(key(e)));
+  return { mergeBase: mb, files, failures, lower, allowed, pending };
 }
 
 export function reportSince(root, rev, globs) {
@@ -886,6 +889,10 @@ function main(argv) {
         `  ${a.file} "${a.selector}" (${a.why}): ${a.lines.length ? `line(s) ${a.lines.join(", ")}` : "no lines"}`,
       );
   }
+  if (r.pending.length)
+    console.log(
+      `brittle-ratchet: ${r.pending.length} new entr${r.pending.length === 1 ? "y" : "ies"} in ${ALLOW_FILE} excuse${r.pending.length === 1 ? "s" : ""} nothing until merged; each needs review`,
+    );
   if (r.failures.length) {
     console.error(
       `brittle-ratchet: ${r.failures.length} count(s) went up in files this change touched, against ${against} (issue 839)\n`,
