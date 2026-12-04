@@ -3560,6 +3560,11 @@
       "why": "tests that run scripts/test-health.mjs"
     },
     {
+      "when": ["scripts/train-cut.mjs"],
+      "run": ["tests/unit/scripts/train-cut.test.ts"],
+      "why": "tests that run scripts/train-cut.mjs"
+    },
+    {
       "when": ["scripts/typecheck-tests.mjs"],
       "run": ["tests/unit/test-infra/typecheck-tests.test.ts"],
       "why": "tests that run scripts/typecheck-tests.mjs"
