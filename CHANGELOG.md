@@ -25,6 +25,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- What's new no longer stays open behind a pop-up opened after it. When Settings, Account, an approval or any other kit pop-up opens while What's new is showing, What's new steps aside without counting the version as seen, and opens again once that pop-up closes. The UI kit (den-ui): `onShow(fn)` hears of each kit pop-up just before it shows. (issue 2185)
 - A waiting approval opens above the Settings pop-up, never behind it, so Allow can be pressed without closing Settings first. The UI kit (den-ui 0.25.0): `mountDialog` takes `onTop`, for a pop-up that needs the person. It stays above any pop-up opened after it, keeping what was typed in it and its focus, and Esc closes only it. The Approvals and pairing pop-ups use it. (issue 2213)
 - An old /settings link keeps its query: every parameter reaches the Settings pop-up, ws= becomes project=, and a link with runtime= opens that runtime's row. So, after Connect in Hub, the pop-up's Hub row says whether it connected.
 - Relaunching or starting an agent after its repo was switched to managed mode on a branch no longer fails with "folder … is not inside project". The repo's local checkout stays in the project, so agents keep working there; services still run from the managed copy, which stays outside the project's folders. The local checkout counts only when its git remote is that repo's.

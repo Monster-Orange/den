@@ -668,6 +668,7 @@ export function mountDialog(target, o = {}) {
       d.returnValue = "";
       handle.closed = new Promise((r) => (settle = r));
       shown = true;
+      for (const fn of showing) fn(d);
       if (typeof d.showModal === "function") d.showModal();
       else d.setAttribute("open", "");
       if (getComputedStyle(d).display === "none") {
@@ -773,6 +774,12 @@ const asking = new Set();
 export function onAsk(fn) {
   asking.add(fn);
   return () => asking.delete(fn);
+}
+
+const showing = new Set();
+export function onShow(fn) {
+  showing.add(fn);
+  return () => showing.delete(fn);
 }
 
 function open(kind, opts = {}) {
