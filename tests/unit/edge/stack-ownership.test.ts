@@ -175,6 +175,59 @@ describe("D53: a Compose project Den didn't start", () => {
     expect(projectOwnership(ctx, s).foreign).toEqual(["tools-hub-hub-1"]);
   });
 
+  it("issue 2267: the same stack from another checkout is still ours", () => {
+    const before = stackOwner(ctx, s);
+    fs.mkdirSync(path.join(tmp, "repo-b"));
+    const moved = { ...s, repoPath: path.join(tmp, "repo-b") };
+    expect(stackOwner(ctx, moved)).toBe(before);
+    rows = [["tools-hub-hub-1", before, ""]];
+    expect(projectOwnership(ctx, moved)).toMatchObject({
+      ours: 1,
+      foreign: [],
+    });
+    stackDown(ctx, moved);
+    expect(acted()).toHaveLength(1);
+  });
+
+  it("issue 2267: an old checkout-hashed label is ours when its files name this Den's override", () => {
+    const override = path.join(
+      tmp,
+      "state",
+      "stacks",
+      "tools-hub",
+      "override.yml",
+    );
+    rows = [
+      [
+        "tools-hub-hub-1",
+        "feedfacefeedface",
+        `/old/checkout/docker-compose.yml,${override}`,
+      ],
+    ];
+    expect(projectOwnership(ctx, s)).toMatchObject({ ours: 1, foreign: [] });
+  });
+
+  it("issue 2267: another state dir's container stays foreign", () => {
+    const otherOverride = path.join(
+      tmp,
+      "other-state",
+      "stacks",
+      "tools-hub",
+      "override.yml",
+    );
+    rows = [
+      [
+        "tools-hub-hub-1",
+        "feedfacefeedface",
+        `/old/checkout/docker-compose.yml,${otherOverride}`,
+      ],
+    ];
+    expect(projectOwnership(ctx, s)).toMatchObject({
+      ours: 0,
+      foreign: ["tools-hub-hub-1"],
+    });
+  });
+
   it("no containers yet, or docker can't be asked: nothing to protect, so it goes on", () => {
     stackUp(ctx, s);
     psFails = true;
