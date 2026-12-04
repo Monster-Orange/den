@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- A GitHub watch's result that sits is told again (issue 2195). When a pull request's finished checks get no new push and no comment from a person for 15 minutes, Den tells the agent that watched it once more. The minutes are a Setting (`github.watch_retell_minutes`, 5 to 45). Its check with GitHub keeps to the watcher's API budget floor and pauses, backs off when GitHub doesn't answer, and stops after `github.watch_retell_tries` tries (5 by default, 1 to 10). `github_watch` can also watch a file, such as a bed's `verdict.md`: Den tells the agent its size and time once it is written, and once more after the same minutes. It watches only a file the agent's own sandbox lets it read.
 - Settings groups its rows by level: This Den, All projects, and each project (issue 2140). One sidebar lists every level, with search; switching projects keeps your place and does not flash.
 - Account is its own pop-up, opened from your name in the top bar, the same as Den Hub's. Settings and Account link to each other from their footers.
 - Den's pop-ups move onto one frame from the UI kit: the title and Close (✕) at the top, a body that is the only part that scrolls, and a footer that stays put, with Report first and the actions last, the main one at the end. On a phone the footer buttons fill the width. Fields fill their pane, and a form with one field keeps its buttons on the field's row. Settings, Account, the lock screen, the Agents page's Start, Rename, Move and Repo, and Approvals and pairing use it.
@@ -18,6 +19,7 @@ config and manifest changes a distribution must make to move to it under
 - `config skill_packs --json` and `verify import --json` (and `verify remove --json`): one JSON line, with each pack's licence, pin and skill counts and each agent with packs off and why, or `ok` and a `code` when an import is refused. Audit rows for a terminal host restart, an agent action and a refused agent token carry a `code` (and `target` or `counts`). A test box's saved state keeps its free memory when low, and the env-hold script says how many patterns it holds back. Nothing was removed.
 - `edge up` adds a tagged line after its access-log notice, `edge: access_log_no_request_ids image=<image> version=old_major|unknown`, when the access log is on and the edge image can't give request ids. The notice itself is unchanged.
 - `doctor --json` names more facts: the edge image check says whether the edge log carries request ids and names the default image, a held port gives its holder (pid and name), and each runtime row of `agents doctor --json` lists its warnings (empty when there are none).
+- `node scripts/pr-checks.mjs` runs every check of CI's pull-request job on your machine, against `origin/next/queue` (or `--base <ref>`), tests through the gate with 1 worker, and lists every failure at the end. Pixel-reference specs stay in CI, where their references were taken. The pre-push hook runs its quick ones (guardrail and structure lint, shim imports, brittle ratchet, affected map, kit version; `DEN_PREPUSH_PR=0` skips them), and a test fails when a CI step has no local equivalent. (issue 2191)
 
 ### Changed
 
@@ -28,6 +30,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- After a failed Hub sign-in or switch, the Settings pop-up that started it shows why (issue 2222). The tab the sign-in opens no longer takes the result first, which left the pop-up waiting.
 - An old /settings link keeps its query: every parameter reaches the Settings pop-up, ws= becomes project=, and a link with runtime= opens that runtime's row. So, after Connect in Hub, the pop-up's Hub row says whether it connected.
 - Relaunching or starting an agent after its repo was switched to managed mode on a branch no longer fails with "folder … is not inside project". The repo's local checkout stays in the project, so agents keep working there; services still run from the managed copy, which stays outside the project's folders. The local checkout counts only when its git remote is that repo's.
 

@@ -1,8 +1,12 @@
 import type * as http from "http";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import type { GithubWatcher } from "./watch/watcher.js";
+import type { WatchFollowUps } from "./watch/follow-up.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
-import { agentPrincipalOf, type AgentPrincipal } from "../sign-in/request-guard.js";
+import {
+  agentPrincipalOf,
+  type AgentPrincipal,
+} from "../sign-in/request-guard.js";
 
 export const GITHUB_WATCH_PATHS = [
   "/api/agents/self/github-watches",
@@ -14,6 +18,7 @@ export const isGithubWatchPath = (p: string): boolean =>
 
 export interface GithubWatchRouteDeps {
   watcher: () => GithubWatcher;
+  followUps?: () => WatchFollowUps;
   reposOf: (project: string) => string[];
   allRepos?: () => string[];
   principal?: (req: http.IncomingMessage) => AgentPrincipal | null;
@@ -80,7 +85,12 @@ export async function handleGithubWatchRoutes(
 
   if (pathname === "/api/agents/self/github-watches") {
     if (method === "GET") {
-      sendJson(res, { ok: true, watches: w.list(agent), status: w.status() });
+      sendJson(res, {
+        ok: true,
+        watches: w.list(agent),
+        files: d.followUps?.().list(agent) ?? [],
+        status: w.status(),
+      });
       return true;
     }
     if (method !== "POST") {
@@ -93,8 +103,18 @@ export async function handleGithubWatchRoutes(
         res,
         400,
         "bad_request",
-        "the body is { repo, pr } or { repo, run }",
+        "the body is { repo, pr }, { repo, run } or { file }",
       );
+      return true;
+    }
+    if (typeof b.file === "string" && d.followUps) {
+      const f = d.followUps().watchFile({
+        agent,
+        project: p.workspace,
+        file: b.file,
+      });
+      if (f.ok) sendJson(res, f);
+      else refuse(res, STATUS[f.code] ?? 400, f.code, f.error);
       return true;
     }
     const r = await w.create({
@@ -117,6 +137,11 @@ export async function handleGithubWatchRoutes(
   }
   const b = await jsonBody(req);
   const id = typeof b?.id === "string" ? b.id : "";
+  if (id.startsWith("fw-") && d.followUps) {
+    if (d.followUps().cancel(agent, id)) sendJson(res, { ok: true, id });
+    else refuse(res, 404, "not_found", `You have no file watch ${id}.`);
+    return true;
+  }
   const r = w.cancel(agent, id);
   if (r.ok) sendJson(res, r);
   else refuse(res, 404, "not_found", r.error);

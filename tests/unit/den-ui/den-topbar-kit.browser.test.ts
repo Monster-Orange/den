@@ -74,10 +74,29 @@ async function open(b: Browser): Promise<Page> {
   });
   await ctx.addInitScript(spy, PIECES);
   const p = await ctx.newPage();
-  await signInPage(p, s!.stateDir, s!.base, "/settings");
-  await p.waitForFunction(() => "denShell" in window, undefined, {
-    timeout: 20_000,
-  });
+  const pending = new Set<string>();
+  p.on("request", (r) => pending.add(r.url()));
+  p.on("requestfinished", (r) => pending.delete(r.url()));
+  p.on("requestfailed", (r) => pending.delete(r.url()));
+  await signInPage(p, s!.stateDir, s!.base, "/?settings=general");
+  await p
+    .waitForFunction(() => "denShell" in window, undefined, {
+      timeout: 20_000,
+      polling: 100,
+    })
+    .catch(async (err: Error) => {
+      const at = await p
+        .evaluate(() => ({
+          url: location.pathname + location.search,
+          readyState: document.readyState,
+          host: !!document.getElementById("den-shell"),
+          kit: "DenUIShell" in window,
+          shell: "denShell" in window,
+        }))
+        .catch((e: Error) => ({ evaluate: e.message }));
+      const open = [...pending].map((u) => new URL(u).pathname);
+      throw new Error(`${err.message} ${JSON.stringify({ at, open })}`);
+    });
   await p
     .waitForFunction(
       () =>

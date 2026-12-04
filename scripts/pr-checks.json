@@ -1,0 +1,142 @@
+{
+  "checks": [
+    {
+      "ci": "Guardrail lint",
+      "name": "guardrail lint",
+      "quick": true,
+      "builtin": "guardrail"
+    },
+    {
+      "ci": "Structure lint",
+      "name": "structure lint",
+      "quick": true,
+      "builtin": "structure"
+    },
+    {
+      "ci": "node scripts/shim-imports.mjs",
+      "name": "shim imports",
+      "quick": true,
+      "run": ["node", "scripts/shim-imports.mjs"]
+    },
+    {
+      "ci": "node scripts/brittle-ratchet.mjs --base \"${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}\"",
+      "name": "brittle ratchet",
+      "quick": true,
+      "run": ["node", "scripts/brittle-ratchet.mjs", "--base", "{base}"]
+    },
+    {
+      "ci": "node scripts/affected-map.mjs --check",
+      "name": "affected map",
+      "quick": true,
+      "run": ["node", "scripts/affected-map.mjs", "--check"]
+    },
+    {
+      "ci": "node scripts/kit-version.mjs",
+      "name": "kit version",
+      "quick": true,
+      "run": ["node", "scripts/kit-version.mjs"]
+    },
+    {
+      "ci": "npm run typecheck",
+      "name": "typecheck",
+      "quick": false,
+      "gate": "cpu",
+      "run": ["npm", "run", "typecheck"]
+    },
+    {
+      "ci": "npm run lint",
+      "name": "lint",
+      "quick": false,
+      "gate": "cpu",
+      "run": ["npm", "run", "lint"]
+    },
+    {
+      "ci": "Org-name gate",
+      "name": "org-name gate",
+      "quick": false,
+      "run": ["node", "scripts/org-name-gate.mjs"]
+    },
+    {
+      "ci": "Org-name gate, commit messages",
+      "name": "org-name gate, commit messages",
+      "quick": false,
+      "run": ["node", "scripts/org-name-commits.mjs", "{base}..HEAD"]
+    },
+    {
+      "ci": "bash scripts/dist-smoke.sh",
+      "name": "dist smoke",
+      "quick": false,
+      "run": ["bash", "scripts/dist-smoke.sh"]
+    },
+    {
+      "ci": [
+        "Pick the tests this change affects",
+        "mapfile -t files < affected.txt && npm test -- --passWithNoTests --json --outputFile=\"$RUNNER_TEMP/results-skip.json\" \"${files[@]}\"",
+        "mapfile -t files < affected.txt && npm test -- --passWithNoTests --json --outputFile=\"$RUNNER_TEMP/results-only.json\" \"${files[@]}\""
+      ],
+      "name": "affected tests",
+      "quick": false,
+      "builtin": "tests",
+      "ciOnlyTests": {
+        "run": ["node", "scripts/visual-tests.mjs"],
+        "reason": "pixel-reference specs, whose references were taken in CI's pinned Linux image; CI's visual job runs them"
+      }
+    },
+    {
+      "ci": "Checks that failed",
+      "name": "checks that failed",
+      "quick": false,
+      "builtin": "summary"
+    }
+  ],
+  "ciOnly": [
+    {
+      "ci": "The box's labels are set when its switch is on",
+      "reason": "runner labels: it checks the repo's self-hosted runner variables, which exist only on GitHub"
+    },
+    {
+      "ci": "actions/checkout",
+      "reason": "runner setup: the local command runs in the checkout you have"
+    },
+    {
+      "ci": "actions/setup-node",
+      "reason": "runner setup: the local command runs on the Node you have"
+    },
+    {
+      "ci": "npm ci",
+      "reason": "runner setup: the local command uses the node_modules you have"
+    },
+    {
+      "ci": "What this run tests",
+      "reason": "release record: it writes tested.json for the release check, which counts only CI runs"
+    },
+    {
+      "ci": "actions/upload-artifact",
+      "reason": "release record and screenshots: uploads to the GitHub run"
+    },
+    {
+      "ci": "bash scripts/ci-pw-install.sh version >> \"$GITHUB_OUTPUT\"",
+      "reason": "Playwright install: the cache key for a fresh runner"
+    },
+    {
+      "ci": "actions/cache",
+      "reason": "Playwright install: the runner's browser cache"
+    },
+    {
+      "ci": "Playwright's browsers and system packages (scripts/ci-pw-install.sh)",
+      "reason": "Playwright install: browser tests run locally on the gate's browser slot"
+    },
+    {
+      "ci": "Issue 455 screenshots",
+      "reason": "screenshots: uploads to the GitHub run"
+    },
+    {
+      "ci": "Quarantined tests (never blocks)",
+      "reason": "never blocks: CI runs it with continue-on-error, so it can't fail a pull request"
+    },
+    {
+      "ci": "Test results",
+      "reason": "jest's results: uploads to the GitHub run"
+    }
+  ]
+}

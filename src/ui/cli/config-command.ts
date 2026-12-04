@@ -91,6 +91,8 @@ export const DOTTED: Record<string, [field: string, limit: string]> = {
   "github.watch_stale_minutes": ["github", "watch_stale_minutes"],
   "github.watch_max_open_hours": ["github", "watch_max_open_hours"],
   "github.rerun_look_minutes": ["github", "rerun_look_minutes"],
+  "github.watch_retell_minutes": ["github", "watch_retell_minutes"],
+  "github.watch_retell_tries": ["github", "watch_retell_tries"],
   "web.ready_probe_seconds": ["web_ready", "probe_seconds"],
   "web.start_wait_seconds": ["web_ready", "start_seconds"],
   "web.tools_probe_seconds": ["web_ready", "tools_probe_seconds"],
