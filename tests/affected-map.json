@@ -1229,6 +1229,11 @@
       "src/settings/ui/settings-popup.js",
       "src/settings/ui/settings-ui-runtimes.js",
       "packages/den-ui/src/dialog-nav.js"
+    ],
+    "tests/unit/server/signed-in-refusal.integration.test.ts": [
+      "src/sign-in/pair-routes.ts",
+      "src/approvals/approvals.ts",
+      "src/sign-in/web-session.ts"
     ]
   },
   "subjectless": [],
@@ -5502,6 +5507,15 @@
     {
       "when": ["src/settings/ui/settings-ui-devices.js"],
       "run": ["tests/unit/server/sign-out-everywhere.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/approvals/approvals.ts",
+        "src/sign-in/pair-routes.ts",
+        "src/sign-in/web-session.ts"
+      ],
+      "run": ["tests/unit/server/signed-in-refusal.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

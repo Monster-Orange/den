@@ -143,7 +143,30 @@ interface Approver extends Minted {
 const APPROVERS = new Map<string, Approver>();
 const keyOf = (w: Where) => `${w.stateDir}|${w.origin}`;
 
-async function approved(w: Where, a: Approver): Promise<Minted | null> {
+export class ApproveRefused extends Error {
+  constructor(
+    readonly step: "session" | "approve",
+    readonly status: number,
+    readonly code: string | null,
+  ) {
+    super(`approve_refused step=${step} status=${status} code=${code}`);
+    this.name = "ApproveRefused";
+  }
+}
+
+function refused(step: ApproveRefused["step"], r: Reply): ApproveRefused {
+  const code = parse(r).code;
+  return new ApproveRefused(
+    step,
+    r.status,
+    typeof code === "string" ? code : null,
+  );
+}
+
+async function approved(
+  w: Where,
+  a: Approver,
+): Promise<Minted | ApproveRefused> {
   const me = await call(w.server, "GET", "/api/session", {
     cookie: a.pair,
     "sec-fetch-site": "same-origin",
@@ -155,7 +178,7 @@ async function approved(w: Where, a: Approver): Promise<Minted | null> {
     parse(me).signedIn !== true ||
     typeof csrf !== "string"
   )
-    return null;
+    return refused("session", me);
   const ask = () =>
     call(
       w.server,
@@ -199,7 +222,7 @@ async function approved(w: Where, a: Approver): Promise<Minted | null> {
     },
     JSON.stringify({ code: req.code }),
   );
-  if (ok.status !== 200) return null;
+  if (ok.status !== 200) return refused("approve", ok);
   const done = await call(
     w.server,
     "GET",
@@ -280,13 +303,15 @@ async function signOut(w: Where, a: Minted): Promise<void> {
 async function mint(w: Where): Promise<Minted> {
   const k = keyOf(w);
   const prior = APPROVERS.get(k);
-  let s = prior ? await approved(w, prior) : null;
+  const again = prior ? await approved(w, prior) : null;
+  let s = again instanceof ApproveRefused ? null : again;
   if (!s) s = await firstRun(w);
   if (!s) {
     const a = written(w);
-    s = await approved(w, a);
+    const fresh = await approved(w, a);
     await signOut(w, a);
-    if (!s) throw new Error("the test's approving browser couldn't approve");
+    if (fresh instanceof ApproveRefused) throw fresh;
+    s = fresh;
   }
   APPROVERS.set(k, { key: k, ...s });
   return s;
