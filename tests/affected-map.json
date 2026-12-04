@@ -2800,6 +2800,7 @@
         "tests/unit/scripts/changelog-line-placed-1769.test.ts",
         "tests/unit/scripts/release-dry-run.test.ts",
         "tests/unit/scripts/release-tree.test.ts",
+        "tests/unit/scripts/review-ok.test.ts",
         "tests/unit/test-infra/release-promote.test.ts",
         "tests/unit/version-sync.test.ts"
       ],
@@ -2816,6 +2817,7 @@
         "tests/unit/edge/included.test.ts",
         "tests/unit/scripts/release-dry-run.test.ts",
         "tests/unit/scripts/release-tree.test.ts",
+        "tests/unit/scripts/review-ok.test.ts",
         "tests/unit/server/keep-running-routes.test.ts",
         "tests/unit/shared/managed-repos-org.test.ts",
         "tests/unit/test-infra/release-promote.test.ts"
