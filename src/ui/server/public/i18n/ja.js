@@ -1098,7 +1098,7 @@
     "set.time_zone": "タイムゾーン",
     "set.appearance.org-theme": "組織の既定テーマ",
     "set.editor": "既定の IDE",
-    "set.server.server_agent": "サーバーエージェント",
+    "set.server.server_agent": "__DEN_TITLE__ エージェント",
     "set.server.server_agent.d":
       "__DEN_TITLE__ 自身のエージェントです。新しいバージョンを扱い、__DEN_TITLE__ の設定を手伝います。起動できるのは人だけです。",
     "set.server.self_update": "新しいバージョン",
@@ -3167,7 +3167,7 @@
     "ag.whyLong.tool": "{tool} の使用を求めています",
     "ag.meta.seen": "たった今確認",
     "ag.list.failed": "一覧を読み込めませんでした。",
-    "ag.serverAgentEntry": "サーバーエージェント",
+    "ag.serverAgentEntry": "__DEN_TITLE__ エージェント",
     "ag.list.retry": "再試行",
     "ag.list.keepRunning": "エージェントは動き続けています。",
     "ag.list.loading": "エージェントを読み込み中",

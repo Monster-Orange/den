@@ -1112,10 +1112,10 @@ export const SERVER_ROWS = [
   {
     id: "server.server_agent",
     category: "server",
-    label: "Server agent",
+    label: "__DEN_TITLE__ agent",
     description:
       "__DEN_TITLE__'s own agent. It handles new versions and helps set __DEN_TITLE__ up. Only a person can start it.",
-    keywords: ["server agent", "agent", "update", "start", "den-server"],
+    keywords: ["agent", "update", "start", "onboarding"],
     scope: "user",
     control: { type: "custom", render: drawServerAgent },
     read: () => null,

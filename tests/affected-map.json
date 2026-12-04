@@ -35,6 +35,10 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/server-agent-agents-2257.browser.test.ts": [
+      "src/ui/server/public/agents-list.js",
+      "src/ui/server/public/agents-page.js"
+    ],
     "tests/unit/server/approve-over-settings.browser.test.ts": [
       "src/page-frame/ui/shell.js",
       "packages/den-ui/src/dialog.js",
@@ -5392,6 +5396,14 @@
         "src/updates/update-check.ts"
       ],
       "run": ["tests/unit/server/self-update-setting.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-list.js",
+        "src/ui/server/public/agents-page.js"
+      ],
+      "run": ["tests/unit/server/server-agent-agents-2257.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

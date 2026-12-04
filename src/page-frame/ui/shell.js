@@ -2264,7 +2264,7 @@
     "ub.clear": "{project}: Hub suggests",
     "set.workspace.editor": "IDE for this project",
     "set.agents.runtimes": "Runtimes",
-    "set.server.server_agent": "Server agent",
+    "set.server.server_agent": "__DEN_TITLE__ agent",
     "set.server.server_agent.d":
       "__DEN_TITLE__'s own agent. It handles new versions and helps set __DEN_TITLE__ up. Only a person can start it.",
     "set.server.self_update": "New versions",
@@ -4029,7 +4029,7 @@
     "ag.whyLong.tool": "asks to use {tool}",
     "ag.meta.seen": "seen just now",
     "ag.list.failed": "The list could not load.",
-    "ag.serverAgentEntry": "The server agent",
+    "ag.serverAgentEntry": "__DEN_TITLE__ agent",
     "ag.list.retry": "Retry",
     "ag.list.keepRunning": "Your agents keep running.",
     "ag.list.loading": "Loading the agents",

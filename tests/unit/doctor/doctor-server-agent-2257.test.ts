@@ -23,7 +23,7 @@ function stateDir(agents: string[]): string {
 
 describe("issue 2257: doctor names a missing server agent", () => {
   it("a Den with projects and no server agent: a warning that points at its page", () => {
-    const r = serverAgentRow(stateDir(["planner"]), false);
+    const r = serverAgentRow(stateDir(["planner"]), false, "Acme");
     expect(r.check).toEqual({
       id: "server_agent",
       status: "warn",
@@ -33,14 +33,14 @@ describe("issue 2257: doctor names a missing server agent", () => {
   });
 
   it("a server agent on record: no row", () => {
-    expect(serverAgentRow(stateDir(["server", "planner"]), false)).toEqual({
+    expect(serverAgentRow(stateDir(["server", "planner"]), false, "Acme")).toEqual({
       lines: [],
       check: null,
     });
   });
 
   it("a fresh Den: no row (its first page offers the server agent)", () => {
-    expect(serverAgentRow(stateDir([]), true)).toEqual({
+    expect(serverAgentRow(stateDir([]), true, "Acme")).toEqual({
       lines: [],
       check: null,
     });

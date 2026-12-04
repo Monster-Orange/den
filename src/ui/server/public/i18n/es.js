@@ -1120,7 +1120,7 @@
     "set.time_zone": "Zona horaria",
     "set.appearance.org-theme": "Tema predeterminado de la org",
     "set.editor": "IDE predeterminado",
-    "set.server.server_agent": "Agente del servidor",
+    "set.server.server_agent": "Agente de __DEN_TITLE__",
     "set.server.server_agent.d":
       "El agente propio de __DEN_TITLE__. Se ocupa de las versiones nuevas y ayuda a configurar __DEN_TITLE__. Solo una persona puede iniciarlo.",
     "set.server.self_update": "Versiones nuevas",
@@ -3247,7 +3247,7 @@
     "ag.whyLong.tool": "pide usar {tool}",
     "ag.meta.seen": "visto ahora mismo",
     "ag.list.failed": "No se pudo cargar la lista.",
-    "ag.serverAgentEntry": "El agente del servidor",
+    "ag.serverAgentEntry": "Agente de __DEN_TITLE__",
     "ag.list.retry": "Reintentar",
     "ag.list.keepRunning": "Tus agentes siguen en marcha.",
     "ag.list.loading": "Cargando los agentes",

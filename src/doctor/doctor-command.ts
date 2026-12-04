@@ -2908,7 +2908,7 @@ async function serverAgentRows() {
   try {
     const { serverAgentRow } = await import("./doctor-server-agent.js");
     const { freshDen } = await import("../ui/cli/server-agent-ops.js");
-    return serverAgentRow(getStateDir(), await freshDen());
+    return serverAgentRow(getStateDir(), await freshDen(), product().title);
   } catch {
     return { lines: [] as string[], check: null };
   }

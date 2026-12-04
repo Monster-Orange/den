@@ -53,7 +53,12 @@ async function page(at: string): Promise<Page> {
 
 const pick = (p: Page, scope: string) =>
   p.evaluate(
-    (sc) => window.denShell?.api?.("POST", "/api/scope", { scope: sc }),
+    (sc) =>
+      (
+        window as unknown as {
+          denShell?: { api?: (m: string, u: string, b: unknown) => unknown };
+        }
+      ).denShell?.api?.("POST", "/api/scope", { scope: sc }),
     scope,
   );
 
@@ -98,17 +103,20 @@ describe("issue 2257: the server agent from /agents with a project picked", () =
     await p.goto(`${s!.base}/server-agent`);
     await p.locator("#sa-open[href]").waitFor({ timeout: 20_000 });
     await p.click("#sa-open");
-    const pane = p.locator(`.pane[data-id="${terminal}"]`);
+    const pane = p.locator(`#agr > [data-id="${terminal}"]`);
     await pane.waitFor({ timeout: 20_000 }).catch(async (e: Error) => {
       const at = await p.evaluate(() => ({
         url: location.href,
-        panes: [...document.querySelectorAll(".pane")].map((x) => (x as HTMLElement).dataset.id),
+        panes: [...document.querySelectorAll("#agr > [data-id]")].map((x) => (x as HTMLElement).dataset.id),
         rows: [...document.querySelectorAll("[data-id]")].map((x) => (x as HTMLElement).dataset.id).slice(0, 12),
         notes: [...document.querySelectorAll("[data-note]")].map((x) => (x as HTMLElement).dataset.note),
       }));
       throw new Error(`${e.message}\n${JSON.stringify(at)}`);
     });
-    await p.waitForTimeout(2_000);
+    await p
+      .locator(`#agl [data-id="${terminal}"]`)
+      .first()
+      .waitFor({ timeout: 20_000 });
     expect({
       pane: await pane.count(),
       project: new URL(p.url()).searchParams.get("project"),
