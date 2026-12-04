@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
+import { patchCoachPrefs } from "../server/agents-layout-pref.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import {
   configuredRuntimeCatalog,
@@ -109,6 +110,7 @@ export const NARROW_SETTINGS: readonly string[] = [
   "github.watch_retell_tries",
   "agents_list.host_timeout_seconds",
   "agents_list.refresh_timeout_seconds",
+  "agents.coach.enabled",
   "agents.max_concurrent",
   "agents.max_subagents",
   "agents.subagents_respect_load_hold",
@@ -742,6 +744,11 @@ const FIELD_KEYS: readonly {
       else delete u.agents;
       return { ok: true };
     },
+  },
+  {
+    key: "agents.coach.enabled",
+    patch: (u, v) =>
+      patchCoachPrefs(u as UserConfig, undefined, { enabled: v }),
   },
   {
     key: "server_agent.self_update",
