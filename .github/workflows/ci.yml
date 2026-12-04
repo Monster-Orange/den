@@ -240,6 +240,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-${{ steps.pw.outputs.image }}-apt
           restore-keys: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}
       - name: Playwright's browsers and system packages
+        id: pw-install
         timeout-minutes: 15
         run: bash scripts/ci-pw-install.sh
       # Issue 296: the files that start Docker containers run after the
@@ -251,7 +252,7 @@ jobs:
         env:
           DEN_TEST_DOCKER: only
       - name: Quarantined tests (never blocks)
-        if: ${{ !cancelled() && github.ref != 'refs/heads/main' }}
+        if: ${{ !cancelled() && github.ref != 'refs/heads/main' && steps.pw-install.outcome != 'failure' }}
         continue-on-error: true
         env:
           DEN_TEST_QUARANTINE: only
@@ -549,6 +550,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-${{ steps.pw.outputs.image }}-apt
           restore-keys: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}
       - name: Playwright's browsers and system packages (scripts/ci-pw-install.sh)
+        id: pw-install
         if: steps.pick.outputs.browser == 'true'
         timeout-minutes: 15
         run: bash scripts/ci-pw-install.sh
@@ -570,7 +572,7 @@ jobs:
           path: ${{ runner.temp }}/den455-shots/
           if-no-files-found: ignore
           retention-days: 7
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && steps.pw-install.outcome != 'failure' }}
         env:
           DEN_TEST_DOCKER: only
         run: |
@@ -588,7 +590,7 @@ jobs:
           retention-days: 14
       - name: Quarantined tests (never blocks)
         id: quarantined
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.pw-install.outcome != 'failure' }}
         continue-on-error: true
         env:
           DEN_TEST_QUARANTINE: only
@@ -769,6 +771,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-${{ steps.pw.outputs.image }}-apt
           restore-keys: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}
       - name: Playwright's browsers and system packages
+        id: pw-install
         timeout-minutes: 15
         run: bash scripts/ci-pw-install.sh
       - run: npm test -- --shard=${{ matrix.shard }}/10
