@@ -45,12 +45,14 @@ function readSeen(file: string): string[] {
 export function checkStuck(
   stateDir: string,
   steps: readonly ReleaseStep[],
-  o: { now: number; minutes: number },
+  o: { now: number; minutes: number; unknown?: readonly ReleaseStepCode[] },
   bell: Bell,
 ): { sent: number } {
   const file = path.join(stateDir, STUCK_FILE);
   const seen = new Set(readSeen(file));
-  const keep: string[] = [];
+  const keep: string[] = [...seen].filter((k) =>
+    (o.unknown ?? []).some((c) => k.startsWith(`${c}:`)),
+  );
   let sent = 0;
   for (const s of steps) {
     const stuckFor = Math.floor((o.now - s.since) / 60_000);

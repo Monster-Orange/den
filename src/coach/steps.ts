@@ -1,4 +1,5 @@
-import type { GhGet } from "../github/watch/gh-http.js";
+import type { GhGraphql } from "../github/watch/gh-http.js";
+import { isRepoName } from "../projects/repo-name.js";
 import type { ReleaseStep, ReleaseStepCode } from "./stuck.js";
 
 export interface StepFact {
@@ -73,11 +74,28 @@ const obj = (v: unknown): Record<string, unknown> | null =>
     ? (v as Record<string, unknown>)
     : null;
 
-const MAX_PRS = 20;
-const OK_COMMENT = /^Reviewer OK: ([0-9a-f]{7,64})\b/im;
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+export const PR_PAGE = 50;
+export const OK_ASSOCIATIONS: readonly string[] = [
+  "OWNER",
+  "MEMBER",
+  "COLLABORATOR",
+];
+const OK_FIRST_LINE = /^Reviewer OK: ([0-9a-f]{40})$/;
+
+export function reviewOkNamesHead(body: string, head: string): boolean {
+  const m = OK_FIRST_LINE.exec(body.split(/\r?\n/, 1)[0].trim());
+  return !!m && m[1] === head.toLowerCase();
+}
+
+export function prQuery(repo: string, base: string): string {
+  const [owner, name] = repo.split("/");
+  return `query{repository(owner:${JSON.stringify(owner)},name:${JSON.stringify(name)}){pullRequests(states:OPEN,baseRefName:${JSON.stringify(base)},first:${PR_PAGE}){nodes{number headRefOid author{login} comments(last:30){nodes{body createdAt authorAssociation}} commits(last:1){nodes{commit{statusCheckRollup{contexts(first:100){nodes{__typename ... on CheckRun{name conclusion completedAt}}}}}}}}}}}`;
+}
 
 export function githubPrSource(o: {
-  get: GhGet;
+  query: GhGraphql;
   repo: string;
   base: string;
   mayCall: () => boolean;
@@ -85,56 +103,42 @@ export function githubPrSource(o: {
 }): () => Promise<SourceAnswer> {
   const check = o.checkName ?? "ci-ok";
   return async () => {
-    if (!o.mayCall()) return { ok: false };
-    const list = await o.get(
-      `/repos/${o.repo}/pulls?state=open&base=${encodeURIComponent(o.base)}&per_page=${MAX_PRS}`,
-    );
-    if (list.status !== 200 || !Array.isArray(list.body)) return { ok: false };
+    if (!isRepoName(o.repo) || !o.mayCall()) return { ok: false };
+    const r = await o.query(prQuery(o.repo, o.base));
+    const body = obj(r.body);
+    const nodes = obj(obj(obj(body?.data)?.repository)?.pullRequests)?.nodes;
+    if (r.status !== 200 || body?.errors || !Array.isArray(nodes))
+      return { ok: false };
     const facts: StepFact[] = [];
-    for (const raw of list.body.slice(0, MAX_PRS)) {
+    for (const raw of nodes) {
       const pr = obj(raw);
-      const head = obj(pr?.head);
       const number = Number(pr?.number);
-      const sha = typeof head?.sha === "string" ? head.sha : "";
-      if (!pr || !number || !sha) continue;
-      if (!o.mayCall()) return { ok: false };
-      const comments = await o.get(
-        `/repos/${o.repo}/issues/${number}/comments?per_page=100`,
-      );
-      const runs = await o.get(
-        `/repos/${o.repo}/commits/${sha}/check-runs?per_page=100`,
-      );
-      if (
-        comments.status !== 200 ||
-        runs.status !== 200 ||
-        !Array.isArray(comments.body)
-      )
-        return { ok: false };
-      const oked = comments.body
-        .map((c) => obj(c))
-        .filter((c) => {
-          const m = OK_COMMENT.exec(String(c?.body ?? ""));
-          return !!m && sha.startsWith(m[1].toLowerCase());
-        })
-        .map((c) => Date.parse(String(c?.created_at ?? "")))
+      const head = typeof pr?.headRefOid === "string" ? pr.headRefOid : "";
+      if (!pr || !number || !head) continue;
+      const oked = arr(obj(pr.comments)?.nodes)
+        .map(obj)
+        .filter(
+          (c) =>
+            c &&
+            OK_ASSOCIATIONS.includes(String(c.authorAssociation)) &&
+            reviewOkNamesHead(String(c.body ?? ""), head),
+        )
+        .map((c) => Date.parse(String(c?.createdAt ?? "")))
         .filter((t) => Number.isFinite(t));
-      const checks = obj(runs.body)?.check_runs;
-      const green =
-        Array.isArray(checks) &&
-        checks.some((r) => {
-          const c = obj(r);
-          return c?.name === check && c?.conclusion === "success";
-        });
-      if (!oked.length || !green) continue;
-      const done = Array.isArray(checks)
-        ? checks
-            .map((r) => Date.parse(String(obj(r)?.completed_at ?? "")))
-            .filter((t) => Number.isFinite(t))
-        : [];
-      const user = obj(pr.user);
+      const last = obj(arr(obj(pr.commits)?.nodes)[0]);
+      const ctx = arr(
+        obj(obj(obj(last?.commit)?.statusCheckRollup)?.contexts)?.nodes,
+      ).map(obj);
+      const green = ctx.filter(
+        (c) => c?.name === check && c?.conclusion === "SUCCESS",
+      );
+      if (!oked.length || !green.length) continue;
+      const done = ctx
+        .map((c) => Date.parse(String(c?.completedAt ?? "")))
+        .filter((t) => Number.isFinite(t));
       facts.push({
         id: String(number),
-        owner: typeof user?.login === "string" ? user.login : "unknown",
+        owner: String(obj(pr.author)?.login ?? "unknown"),
         since: Math.max(...oked, ...done),
         line: `gh pr merge ${number} --auto --merge`,
       });

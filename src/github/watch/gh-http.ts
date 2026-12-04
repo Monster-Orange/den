@@ -55,3 +55,16 @@ export function ghGet(
     return parseGhInclude(r.stdout, r.code, r.stderr);
   };
 }
+
+export type GhGraphql = (query: string) => Promise<GhResponse>;
+
+export function ghGraphql(
+  run: (
+    args: string[],
+  ) => Promise<{ code: number; stdout: string; stderr: string }>,
+): GhGraphql {
+  return async (query) => {
+    const r = await run(["api", "-i", "graphql", "-f", `query=${query}`]);
+    return parseGhInclude(r.stdout, r.code, r.stderr);
+  };
+}

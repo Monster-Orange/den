@@ -1,4 +1,4 @@
-import type { GhGet } from "../github/watch/gh-http.js";
+import type { GhGraphql } from "../github/watch/gh-http.js";
 import type { NotificationStore } from "../notifications/notifications.js";
 import {
   NO_SOURCE,
@@ -10,7 +10,7 @@ import {
 import { checkStuck } from "./stuck.js";
 import type { CoachSettings } from "./settings.js";
 
-export const STUCK_TICK_MS = 5 * 60_000;
+export const STUCK_TICK_MS = 10 * 60_000;
 export const RELEASE_PR_BASE = "next/queue";
 export const STUCK_BACKUP = "the lead agent";
 
@@ -18,7 +18,7 @@ export interface StuckWatchDeps {
   stateDir: string;
   settings: () => CoachSettings;
   repos: () => string[];
-  get: GhGet;
+  query: GhGraphql;
   mayCall: () => boolean;
   bell: () => Pick<NotificationStore, "add">;
   now?: () => number;
@@ -29,7 +29,7 @@ export async function stuckTick(d: StuckWatchDeps): Promise<{ sent: number }> {
   if (!s.enabled) return { sent: 0 };
   const prs = d.repos().map((repo) =>
     githubPrSource({
-      get: d.get,
+      query: d.query,
       repo,
       base: RELEASE_PR_BASE,
       mayCall: d.mayCall,
@@ -51,11 +51,11 @@ export async function stuckTick(d: StuckWatchDeps): Promise<{ sent: number }> {
     promote_no_npm: NO_SOURCE,
     agent_waiting: NO_SOURCE,
   };
-  const { steps } = await collectSteps(sources, STUCK_BACKUP);
+  const { steps, unknown } = await collectSteps(sources, STUCK_BACKUP);
   return checkStuck(
     d.stateDir,
     steps,
-    { now: (d.now ?? Date.now)(), minutes: s.stuck_minutes },
+    { now: (d.now ?? Date.now)(), minutes: s.stuck_minutes, unknown },
     d.bell(),
   );
 }

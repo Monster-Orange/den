@@ -4,13 +4,15 @@ import * as path from "path";
 import { describe, expect, it } from "@jest/globals";
 import {
   NO_SOURCE,
+  PR_PAGE,
   collectSteps,
+  reviewOkNamesHead,
   githubPrSource,
   type SourceAnswer,
   type StepSources,
 } from "../../../src/coach/steps.js";
 import { checkStuck } from "../../../src/coach/stuck.js";
-import type { GhGet } from "../../../src/github/watch/gh-http.js";
+import type { GhGraphql } from "../../../src/github/watch/gh-http.js";
 
 const MIN = 60_000;
 const NOW = Date.parse("2026-12-04T12:00:00Z");
@@ -130,6 +132,25 @@ describe("issue 2264: stalled, moved and unknown steps through the alert", () =>
     );
     expect(b.items).toHaveLength(2);
   });
+  it("stuck, then unknown, then stuck again gives one alert", async () => {
+    const dir = tmp();
+    const b = bell();
+    const stuck = sources({ pr_unmerged: ok(fact("1", "a", NOW - 40 * MIN)) });
+    const down = sources({ pr_unmerged: NO_SOURCE });
+    const tick = async (src: StepSources, now: number) => {
+      const c = await collectSteps(src, "builder");
+      return checkStuck(
+        dir,
+        c.steps,
+        { now, minutes: 30, unknown: c.unknown },
+        b,
+      );
+    };
+    await tick(stuck, NOW);
+    await tick(down, NOW + 10 * MIN);
+    await tick(stuck, NOW + 20 * MIN);
+    expect(b.items).toHaveLength(1);
+  });
   it("an unknown source alerts nothing", async () => {
     const b = bell();
     await run(tmp(), sources({ pr_unmerged: NO_SOURCE }), NOW, b);
@@ -137,38 +158,76 @@ describe("issue 2264: stalled, moved and unknown steps through the alert", () =>
   });
 });
 
+const HEAD = "a".repeat(40);
+const gql = (nodes: unknown[]): { query: GhGraphql; calls: string[] } => {
+  const calls: string[] = [];
+  return {
+    calls,
+    query: async (q) => {
+      calls.push(q);
+      return {
+        status: 200,
+        headers: {},
+        body: { data: { repository: { pullRequests: { nodes } } } },
+      };
+    },
+  };
+};
+const prNode = (over: Record<string, unknown> = {}) => ({
+  number: 7,
+  headRefOid: HEAD,
+  author: { login: "w7" },
+  comments: {
+    nodes: [
+      {
+        body: `Reviewer OK: ${HEAD}\nnotes`,
+        createdAt: "2026-12-04T10:00:00Z",
+        authorAssociation: "MEMBER",
+      },
+    ],
+  },
+  commits: {
+    nodes: [
+      {
+        commit: {
+          statusCheckRollup: {
+            contexts: {
+              nodes: [
+                {
+                  __typename: "CheckRun",
+                  name: "ci-ok",
+                  conclusion: "SUCCESS",
+                  completedAt: "2026-12-04T10:05:00Z",
+                },
+              ],
+            },
+          },
+        },
+      },
+    ],
+  },
+  ...over,
+});
+const reader = (g: ReturnType<typeof gql>, mayCall = () => true) =>
+  githubPrSource({ query: g.query, repo: "o/r", base: "next/queue", mayCall });
+
+describe("issue 2264: the OK is the review-ok contract", () => {
+  it("first line, the full sha, equal to the head", () => {
+    expect(reviewOkNamesHead(`Reviewer OK: ${HEAD}`, HEAD)).toBe(true);
+    expect(reviewOkNamesHead(`Reviewer OK: ${HEAD}\nmore`, HEAD)).toBe(true);
+    expect(reviewOkNamesHead(`Reviewer OK: ${HEAD.slice(0, 12)}`, HEAD)).toBe(
+      false,
+    );
+    expect(reviewOkNamesHead(`Reviewer OK: ${"b".repeat(40)}`, HEAD)).toBe(
+      false,
+    );
+    expect(reviewOkNamesHead(`note\nReviewer OK: ${HEAD}`, HEAD)).toBe(false);
+  });
+});
+
 describe("issue 2264: the GitHub reader of OK'd, green, unmerged PRs", () => {
-  const head = "a".repeat(40);
-  const answers =
-    (over: Record<string, unknown> = {}): GhGet =>
-    async (p) => {
-      const body = (b: unknown) => ({ status: 200, headers: {}, body: b });
-      if (p in over) return over[p] as never;
-      if (p.includes("/pulls?"))
-        return body([
-          { number: 7, head: { sha: head }, user: { login: "w7" } },
-        ]);
-      if (p.includes("/comments"))
-        return body([
-          {
-            body: `Reviewer OK: ${head.slice(0, 12)}`,
-            created_at: "2026-12-04T10:00:00Z",
-          },
-        ]);
-      return body({
-        check_runs: [
-          {
-            name: "ci-ok",
-            conclusion: "success",
-            completed_at: "2026-12-04T10:05:00Z",
-          },
-        ],
-      });
-    };
-  const src = (get: GhGet, mayCall = () => true) =>
-    githubPrSource({ get, repo: "o/r", base: "next/queue", mayCall });
   it("reads an OK'd green PR as a step with its merge line", async () => {
-    expect(await src(answers())()).toEqual({
+    expect(await reader(gql([prNode()]))()).toEqual({
       ok: true,
       facts: [
         {
@@ -180,87 +239,79 @@ describe("issue 2264: the GitHub reader of OK'd, green, unmerged PRs", () => {
       ],
     });
   });
-  it("skips a PR with no green ci-ok or no OK naming its head", async () => {
-    const red = answers({
-      [`/repos/o/r/commits/${head}/check-runs?per_page=100`]: {
-        status: 200,
-        headers: {},
-        body: { check_runs: [{ name: "ci-ok", conclusion: "failure" }] },
-      },
+  it("skips a red ci-ok, an OK for another head, and an OK from outside the team", async () => {
+    const red = prNode();
+    (
+      red.commits.nodes[0].commit.statusCheckRollup.contexts.nodes[0] as {
+        conclusion: string;
+      }
+    ).conclusion = "FAILURE";
+    const other = prNode({ headRefOid: "c".repeat(40) });
+    const stranger = prNode();
+    stranger.comments.nodes[0].authorAssociation = "NONE";
+    expect(await reader(gql([red, other, stranger]))()).toEqual({
+      ok: true,
+      facts: [],
     });
-    expect(await src(red)()).toEqual({ ok: true, facts: [] });
-    const other = answers({
-      "/repos/o/r/issues/7/comments?per_page=100": {
-        status: 200,
-        headers: {},
-        body: [
-          {
-            body: "Reviewer OK: bbbbbbbbbbbb",
-            created_at: "2026-12-04T10:00:00Z",
-          },
-        ],
-      },
-    });
-    expect(await src(other)()).toEqual({ ok: true, facts: [] });
   });
-  it("is unknown when GitHub fails or the watcher budget is paused", async () => {
+  it("is one call per tick, whatever the number of PRs", async () => {
+    const many = Array.from({ length: PR_PAGE }, (_, i) =>
+      prNode({ number: i + 1 }),
+    );
+    const g = gql(many);
+    const r = await reader(g)();
+    expect(g.calls).toHaveLength(1);
+    expect(r.ok && r.facts.length).toBe(PR_PAGE);
+  });
+  it("is unknown when GitHub fails, errors, or the watcher is paused, and a pause makes no call", async () => {
     expect(
-      await src(async () => ({ status: 403, headers: {}, body: null }))(),
+      await githubPrSource({
+        query: async () => ({ status: 403, headers: {}, body: null }),
+        repo: "o/r",
+        base: "next/queue",
+        mayCall: () => true,
+      })(),
     ).toEqual({ ok: false });
-    let called = 0;
-    const get: GhGet = async () => {
-      called++;
-      return { status: 200, headers: {}, body: [] };
-    };
-    expect(await src(get, () => false)()).toEqual({ ok: false });
-    expect(called).toBe(0);
+    expect(
+      await githubPrSource({
+        query: async () => ({
+          status: 200,
+          headers: {},
+          body: { errors: [{}] },
+        }),
+        repo: "o/r",
+        base: "next/queue",
+        mayCall: () => true,
+      })(),
+    ).toEqual({ ok: false });
+    const g = gql([]);
+    expect(await reader(g, () => false)()).toEqual({ ok: false });
+    expect(g.calls).toHaveLength(0);
   });
 });
 
 describe("issue 2264: the watch tick", () => {
-  it("alerts once for a stalled OK'd PR, nothing when the Coach is off or sources are down", async () => {
+  it("alerts once for a stalled OK'd PR, nothing when the Coach is off or the watcher is paused", async () => {
     const { stuckTick } = await import("../../../src/coach/stuck-watch.js");
     const { COACH_DEFAULTS } = await import("../../../src/coach/settings.js");
-    const head = "c".repeat(40);
-    const get: GhGet = async (p) => ({
-      status: 200,
-      headers: {},
-      body: p.includes("/pulls?")
-        ? [{ number: 9, head: { sha: head }, user: { login: "w9" } }]
-        : p.includes("/comments")
-          ? [
-              {
-                body: `Reviewer OK: ${head}`,
-                created_at: "2026-12-04T10:00:00Z",
-              },
-            ]
-          : {
-              check_runs: [
-                {
-                  name: "ci-ok",
-                  conclusion: "success",
-                  completed_at: "2026-12-04T10:05:00Z",
-                },
-              ],
-            },
-    });
-    const dir = tmp();
+    const g = gql([prNode()]);
     const b = bell();
     const d = {
-      stateDir: dir,
+      stateDir: tmp(),
       settings: () => ({
         ...COACH_DEFAULTS,
         findings: { ...COACH_DEFAULTS.findings },
         judge: { ...COACH_DEFAULTS.judge },
       }),
       repos: () => ["o/r"],
-      get,
+      query: g.query,
       mayCall: () => true,
       bell: () => b,
       now: () => NOW,
     };
     expect((await stuckTick(d)).sent).toBe(1);
     expect((await stuckTick(d)).sent).toBe(0);
+    expect(g.calls).toHaveLength(2);
     expect(
       (
         await stuckTick({

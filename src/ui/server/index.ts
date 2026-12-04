@@ -11050,7 +11050,7 @@ void CRASH_GATE.then(() => {
       )
       .then(async () => {
         const watch = await import("../../github/github-watch-service.js");
-        const { ghGet } = await import("../../github/watch/gh-http.js");
+        const { ghGraphql } = await import("../../github/watch/gh-http.js");
         const { runGh } = await import("../../reports/report-routes.js");
         (await import("../../coach/stuck-watch.js")).startStuckWatch({
           stateDir: getStateDir(),
@@ -11059,7 +11059,7 @@ void CRASH_GATE.then(() => {
             releaseService
               .config()
               .repos.map((r) => releaseService.slug(r.name)),
-          get: ghGet(runGh),
+          query: ghGraphql(runGh),
           mayCall: () => !watch.githubWatcher().paused(),
           bell: () => notificationDeps().store,
         });

@@ -9,8 +9,6 @@ import {
   recordJudgeSpend,
   writeCoachReport,
 } from "./store.js";
-import { checkStuck, type ReleaseStep } from "./stuck.js";
-import type { NotificationStore } from "../notifications/notifications.js";
 import { judgeReport, type ModelRun } from "./judge.js";
 
 export interface CoachRunOptions {
@@ -22,8 +20,6 @@ export interface CoachRunOptions {
   rotateAfter?: () => number;
   progress?: (done: number, total: number) => void;
   judgeRun?: ModelRun;
-  releaseSteps?: () => Promise<ReleaseStep[]>;
-  bell?: Pick<NotificationStore, "add">;
 }
 
 function rotateLimit(): number {
@@ -55,13 +51,6 @@ export async function runCoach(o: CoachRunOptions): Promise<CoachReport> {
     spentToday: judgeSpentSince(o.stateDir, now - 86_400_000),
   });
   if (judged.tokens > 0) recordJudgeSpend(o.stateDir, now, judged.tokens);
-  if (o.releaseSteps && o.bell)
-    checkStuck(
-      o.stateDir,
-      await o.releaseSteps(),
-      { now, minutes: o.settings.stuck_minutes },
-      o.bell,
-    );
   stripEvidence(report);
   writeCoachReport(o.stateDir, report, o.settings.keep_runs);
   return report;
