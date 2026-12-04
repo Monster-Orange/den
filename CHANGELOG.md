@@ -26,6 +26,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A test run no longer blames itself for temp folders an earlier run left. A run killed before its clean-up left its run folder behind, and a later run that got the same process id read that folder's old logs, so a push could be refused over folders it never made (issue 2244). Each run now starts with an empty run folder and removes the folders of runs that have ended.
 - An old /settings link keeps its query: every parameter reaches the Settings pop-up, ws= becomes project=, and a link with runtime= opens that runtime's row. So, after Connect in Hub, the pop-up's Hub row says whether it connected.
 - Relaunching or starting an agent after its repo was switched to managed mode on a branch no longer fails with "folder … is not inside project". The repo's local checkout stays in the project, so agents keep working there; services still run from the managed copy, which stays outside the project's folders. The local checkout counts only when its git remote is that repo's.
 
