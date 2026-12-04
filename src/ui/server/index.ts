@@ -52,7 +52,7 @@ import {
   isNotificationPath,
 } from "../../notifications/notification-routes.js";
 import { handleAppFeedRoutes, isAppFeedPath } from "../../apps/app-feed-routes.js";
-import { githubWatchSettings } from "../../github/watch/settings.js";
+import { githubWatchConfigView } from "../../github/watch/settings.js";
 import {
   handleGithubWatchRoutes,
   isGithubWatchPath,
@@ -5823,18 +5823,7 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
         backoff_seconds: c.backoffMs / 1000,
       };
     })(),
-    github: (() => {
-      const g = githubWatchSettings(user);
-      return {
-        watch_interval_seconds: g.intervalSeconds,
-        watch_max_interval_seconds: g.maxIntervalSeconds,
-        api_budget_floor: g.budgetFloor,
-        watches_max: g.watchesMax,
-        watch_stale_minutes: g.staleMinutes,
-        watch_max_open_hours: g.maxOpenHours,
-        rerun_look_minutes: g.rerunLookMinutes,
-      };
-    })(),
+    github: githubWatchConfigView(user),
     agents_list: (() => {
       try {
         return agentsListWaits(() => user);
@@ -6265,10 +6254,13 @@ async function handleRequest(
     return;
   }
   if (guard.ok && isGithubWatchPath(pathname)) {
-    const { githubWatcher } = await import("../../github/github-watch-service.js");
+    const { githubWatcher, watchFollowUps } = await import(
+      "../../github/github-watch-service.js"
+    );
     const { projectRepos } = await import("../../projects/project-repos.js");
     await handleGithubWatchRoutes(req, res, pathname, {
       watcher: githubWatcher,
+      followUps: watchFollowUps,
       reposOf: projectRepos,
       allRepos: () => [
         ...new Set(
