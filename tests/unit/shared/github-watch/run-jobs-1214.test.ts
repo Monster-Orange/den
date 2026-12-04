@@ -73,6 +73,8 @@ beforeEach(() => {
     staleMinutes: 60,
     maxOpenHours: 24,
     rerunLookMinutes: 5,
+    retellMinutes: 15,
+    retellTries: 5,
   };
   gh.pr(A, 1, SHA1);
 });
