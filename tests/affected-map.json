@@ -3295,7 +3295,8 @@
       "when": ["scripts/ci-pw-install.sh"],
       "run": [
         "tests/unit/test-infra/pr-checks-2193-ci.test.ts",
-        "tests/unit/test-infra/pw-install.test.ts"
+        "tests/unit/test-infra/pw-install.test.ts",
+        "tests/unit/test-infra/release-pw-install-2227.test.ts"
       ],
       "why": "tests that run scripts/ci-pw-install.sh"
     },
