@@ -91,6 +91,80 @@ describe("issue 2193: a pull request's related tests stop two imports from the c
   });
 });
 
+describe("issue 2193: the walk follows package names and path aliases", () => {
+  function fixture(): string {
+    const dir = tmp();
+    const put = (f: string, body: unknown) => {
+      fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+      fs.writeFileSync(path.join(dir, f), JSON.stringify(body));
+    };
+    put("tsconfig.json", {
+      compilerOptions: { paths: { "@x/root/guard": ["./src/guard.ts"] } },
+    });
+    put("package.json", {
+      name: "@x/root",
+      exports: { "./guard": "./lib/guard.js", "./*": "./*" },
+    });
+    put("packages/kit/package.json", {
+      name: "@x/kit",
+      exports: {
+        "./menu": "./src/menu.js",
+        "./inv": { types: "./inv/i.d.ts", default: "./inv/i.js" },
+        "./marks/*": "./src/marks/*",
+      },
+    });
+    return dir;
+  }
+  const sources = {
+    "src/guard.ts": "export const g = 1;\n",
+    "src/shared/url.js": "export const u = 1;\n",
+    "packages/kit/src/menu.js": "export const m = 1;\n",
+    "packages/kit/inv/i.js": "export const i = 1;\n",
+    "packages/kit/src/marks/dot.js": "export const d = 1;\n",
+    "tests/helper.ts": 'export * from "@x/root/guard";\n',
+    "tests/guard.test.ts": 'import "./helper.js";\n',
+    "tests/url.test.ts": 'import { u } from "@x/root/src/shared/url.js";\n',
+    "tests/menu.test.ts": 'import { m } from "@x/kit/menu";\n',
+    "tests/inv.test.ts": 'import { i } from "@x/kit/inv";\n',
+    "tests/dot.test.ts": 'import { d } from "@x/kit/marks/dot.js";\n',
+  };
+  const tests = Object.keys(sources).filter((f) => f.endsWith(".test.ts"));
+  const pick = (changed: string) =>
+    call<string[]>(
+      "relatedTests",
+      [changed],
+      sources,
+      tests,
+      2,
+      call<unknown>("aliasesFrom", fixture()),
+    );
+
+  it.each([
+    ["src/guard.ts", "tests/guard.test.ts"],
+    ["src/shared/url.js", "tests/url.test.ts"],
+    ["packages/kit/src/menu.js", "tests/menu.test.ts"],
+    ["packages/kit/inv/i.js", "tests/inv.test.ts"],
+    ["packages/kit/src/marks/dot.js", "tests/dot.test.ts"],
+  ])("a change to %s picks %s", (changed, test) => {
+    expect(pick(changed)).toEqual([test]);
+  });
+
+  it("in this repo, a change to the pw-guard export picks its own test", () => {
+    const out = execFileSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `const a = await import(${JSON.stringify(AFFECTED)}); const g = await import(${JSON.stringify(path.join(ROOT, "scripts", "import-graph.mjs"))}); const s = g.readSources(${JSON.stringify(ROOT)}); const t = Object.keys(s).filter((f) => /\\.test\\.[cm]?[jt]sx?$/.test(f)); process.stdout.write(JSON.stringify(a.relatedTests(["src/gate/pw-guard-export.ts"], s, t, 2, a.aliasesFrom(${JSON.stringify(ROOT)}))));`,
+      ],
+      { encoding: "utf-8", maxBuffer: 16 * 1024 * 1024, timeout: 60_000 },
+    );
+    expect(JSON.parse(out)).toContain(
+      "tests/unit/gates/pw-guard-export-1010.test.ts",
+    );
+  });
+});
+
 describe("issue 2193: never an empty list", () => {
   function select(map: string) {
     const out = path.join(tmp(), "affected.txt");
@@ -235,6 +309,21 @@ describe("issue 2193: browser tests get shards of their own, and only those inst
     (_, i) => `tests/p${i}.browser.test.ts`,
   );
   const helped = "tests/helped.integration.test.ts";
+
+  it("a cap of one shard with browser and other tests still gives each its shard", () => {
+    const got = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [
+          "-e",
+          `const p = require(${JSON.stringify(PLAN)}).plan({ files: ["a.browser.test.ts", "b.test.ts"], times: {}, maxShards: 1, minShards: 1, browser: new Set(["a.browser.test.ts"]) }); process.stdout.write(JSON.stringify(p));`,
+        ],
+        { encoding: "utf-8" },
+      ),
+    ) as { shards: string[][]; browser: boolean[] };
+    expect(got.shards).toEqual([["a.browser.test.ts"], ["b.test.ts"]]);
+    expect(got.browser).toEqual([true, false]);
+  });
 
   it("a shard holds browser tests or none, and says which", () => {
     const files = [...unit, ...pages, helped];

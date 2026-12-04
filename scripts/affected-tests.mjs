@@ -5,6 +5,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  aliasesFrom,
   importersFrom,
   importersWithin,
   readSources,
@@ -234,8 +235,20 @@ export function relatedDepth() {
   return RELATED_DEPTH;
 }
 
-export function relatedTests(changed, sources, tests, depth = RELATED_DEPTH) {
-  const reached = importersWithin(changed, importersFrom(sources), depth);
+export { aliasesFrom };
+
+export function relatedTests(
+  changed,
+  sources,
+  tests,
+  depth = RELATED_DEPTH,
+  aliases = [],
+) {
+  const reached = importersWithin(
+    changed,
+    importersFrom(sources, aliases),
+    depth,
+  );
   return tests.filter((t) => reached.has(t));
 }
 
@@ -252,7 +265,13 @@ export function jestLists(changed, cwd = ROOT) {
       .map((f) => path.relative(cwd, f));
   const allTests = rel(run(jest, ["--listTests"], { cwd }));
   const sources = readSources(cwd);
-  const related = relatedTests(changed, sources, allTests);
+  const related = relatedTests(
+    changed,
+    sources,
+    allTests,
+    RELATED_DEPTH,
+    aliasesFrom(cwd),
+  );
   return { allTests, related, sources };
 }
 

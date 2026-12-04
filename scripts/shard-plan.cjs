@@ -90,9 +90,10 @@ function plan({
       g.shards = pack(parts_(g), timeOf, g.shards.length + 1, workers);
     }
     while (count() > room) {
-      const g = [...groups].sort(
-        (x, y) => y.shards.length - x.shards.length,
-      )[0];
+      const g = groups
+        .filter((x) => x.shards.length > 1)
+        .sort((x, y) => y.shards.length - x.shards.length)[0];
+      if (!g) break;
       g.shards = pack(parts_(g), timeOf, g.shards.length - 1, workers);
     }
     if (!count()) groups[1].shards = pack([], timeOf, 1, workers);
