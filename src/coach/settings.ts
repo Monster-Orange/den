@@ -199,3 +199,26 @@ export function userCoach(
     judge: { ...base.judge, enabled: judgeOn },
   };
 }
+
+export function patchCoachEnabled(
+  user: Record<string, unknown>,
+  on: unknown,
+): { ok: true } | { ok: false; error: string } {
+  if (on !== null && typeof on !== "boolean")
+    return { ok: false, error: "coach.enabled is true, false or null" };
+  const agents = { ...((user.agents as object | undefined) ?? {}) } as Record<
+    string,
+    unknown
+  >;
+  const coach = { ...((agents.coach as object | undefined) ?? {}) } as Record<
+    string,
+    unknown
+  >;
+  if (on === null) delete coach.enabled;
+  else coach.enabled = on;
+  if (Object.keys(coach).length) agents.coach = coach;
+  else delete agents.coach;
+  if (Object.keys(agents).length) user.agents = agents;
+  else delete user.agents;
+  return { ok: true };
+}

@@ -30,6 +30,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- An agent can ask to turn the Coach on or off. setting_change takes agents.coach.enabled (true, false, or null for Den's default), the same key as the Coach row in Settings › Agents, and checks it the same way. Turning it on applies at once. Turning it off, or back to the default, takes away the agents' overseer, so it waits for the person's Allow. Other agents.coach keys stay refused (issue 2256).
 - What's new no longer stays open behind a pop-up opened after it. When Settings, Account, an approval or any other kit pop-up opens while What's new is showing, What's new steps aside without counting the version as seen, and opens again once that pop-up closes. The UI kit (den-ui 0.26.0): `onShow(fn)` hears of each kit pop-up just before it shows. (issue 2185)
 - After a failed Hub sign-in or switch, the Settings pop-up that started it shows why (issue 2222). The tab the sign-in opens no longer takes the result first, which left the pop-up waiting.
 - The release test machine's harness can load Den again: four files it imports by path, moved in 0.4.96, are back at their old paths as one-line re-exports. `consumers.json` (shipped in the package) lists every Den path an outside tool imports, and a test fails when a listed path or a name it exports goes missing. (issue 2218)
