@@ -11075,7 +11075,23 @@ void CRASH_GATE.then(() => {
             (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
           log: (l) => serverLog(`  ${l}`, "warn"),
         }),
-      );
+      )
+      .then(async () => {
+        const watch = await import("../../github/github-watch-service.js");
+        const { ghGraphql } = await import("../../github/watch/gh-http.js");
+        const { runGh } = await import("../../reports/report-routes.js");
+        (await import("../../coach/stuck-watch.js")).startStuckWatch({
+          stateDir: getStateDir(),
+          settings: coachSettingsNow,
+          repos: () =>
+            releaseService
+              .config()
+              .repos.map((r) => releaseService.slug(r.name)),
+          query: ghGraphql(runGh),
+          mayCall: () => !watch.githubWatcher().paused(),
+          bell: () => notificationDeps().store,
+        });
+      });
     void hubChecked
       .then(() => import("../../hub-link/hub-agent-tokens.js"))
       .then((m) =>
