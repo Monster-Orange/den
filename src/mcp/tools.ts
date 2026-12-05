@@ -22,7 +22,8 @@ import {
   pinWorkspace,
   type McpScope,
 } from "../ui/mcp/scope.js";
-import { APPROVAL_TOOL_NAMES, APPROVAL_TOOLS } from "./approval-tools.js";
+import { APPROVAL_TOOLS as HELD_BASE } from "./approval-tools.js";
+import { agentStopTool } from "./agent-stop-tool.js";
 import {
   type DenTool,
   HELD_WAIT,
@@ -53,7 +54,8 @@ export {
   DIRECT_WRITE_TOOL_NAMES,
   HUB_FILE_TOOL_NAMES,
 } from "./hub-write-tools.js";
-export { APPROVAL_TOOL_NAMES } from "./approval-tools.js";
+const APPROVAL_TOOLS = [...HELD_BASE, agentStopTool];
+export const APPROVAL_TOOL_NAMES = APPROVAL_TOOLS.map((t) => t.name);
 
 export function approvalsState(
   cfg: Pick<ResolvedMcpConfig, "approvals">,

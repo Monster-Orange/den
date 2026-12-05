@@ -20,6 +20,7 @@ import {
   notePolicyRun,
   type HeldActions,
 } from "../../../src/approvals/approval-routes.js";
+import { heldActionsPlus } from "../../../src/agents/agent-stop-held.js";
 import { heldActions } from "../../../src/approvals/held-actions.js";
 import {
   setPrincipal,
@@ -346,7 +347,7 @@ describe("issue 160: the approval policy", () => {
 
   it("every held write is placed on the critical list", () => {
     const names = Object.keys(
-      heldActions({} as Parameters<typeof heldActions>[0]),
+      heldActionsPlus(() => undefined, {} as Parameters<typeof heldActions>[0]),
     );
     expect(names).toContain("pr_close");
     expect(names).toContain("hub_project_create");

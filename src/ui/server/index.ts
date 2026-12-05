@@ -1465,7 +1465,7 @@ import {
   SERVER_AGENT_ID,
   serverAgentName,
 } from "../../shared/agents/server-agent.js";
-import { heldActions } from "../../approvals/held-actions.js";
+import { heldActionsPlus } from "../../agents/agent-stop-held.js";
 import {
   agentNameOf,
   checkHubCreateHeld,
@@ -4526,7 +4526,7 @@ function webUrlSetDeps(): Parameters<typeof webUrlSetAction>[0] {
 
 function approvalDeps(): ApprovalDeps {
   if (approvals) return approvals;
-  const actions = heldActions({
+  const actions = heldActionsPlus(() => approvals?.queue, {
     rules: () => processPathRules(getStateDir()),
     validate: (m) => validateManifest(m),
     workspaceCreateRefusal,
