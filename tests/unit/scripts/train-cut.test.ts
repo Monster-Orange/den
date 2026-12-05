@@ -619,3 +619,33 @@ describe("train-cut: the launchd job", () => {
     expect(p).toMatch(/<key>PATH<\/key><string>[^<]*\/bin[^<]*<\/string>/);
   });
 });
+
+describe("train-cut: reading gh output", () => {
+  it("reads an answer larger than 1 MiB, as the green-runs list now is (issue 2308)", () => {
+    const bin = fs.mkdtempSync(path.join(os.tmpdir(), "train-gh-"));
+    const size = 3 << 20;
+    fs.writeFileSync(
+      path.join(bin, "gh"),
+      `#!/bin/sh\nexec "${process.execPath}" -e 'process.stdout.write("x".repeat(${size}))'\n`,
+      { mode: 0o755 },
+    );
+    const r = spawnSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `const { ghText } = await import("./scripts/train-cut.mjs"); console.log(ghText(".", ["api", "x"]).length);`,
+      ],
+      {
+        cwd: ROOT,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+        },
+      },
+    );
+    expect(r.status).toBe(0);
+    expect(r.stdout.trim()).toBe(String(size));
+  });
+});
