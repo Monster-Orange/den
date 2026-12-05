@@ -153,6 +153,8 @@ export function serveFile(
     const headers: Record<string, string> = { "Content-Type": mime(filePath) };
     if (filePath.endsWith(".html") || filePath.endsWith(".js"))
       headers["Cache-Control"] = "no-store";
+    if (filePath.endsWith(".html") && !res.getHeader("Referrer-Policy"))
+      headers["Referrer-Policy"] = "same-origin";
     res.writeHead(status, headers);
     res.end(data);
   } catch {

@@ -8919,7 +8919,7 @@
     hideBanner("net");
     serverState(true);
   }
-  var CSRF_METHODS = { POST: 1, PUT: 1, PATCH: 1, DELETE: 1 };
+  var CSRF_METHODS = { POST: 1, PUT: 1, PATCH: 1, DELETE: 1, GET: 1, HEAD: 1 };
   var APPROVE_KEY_STORE = "den.approveKey";
   (function takeApproveKey() {
     var m = /(?:^#|&)ak=([A-Za-z0-9_-]{43})(?:&|$)/.exec(location.hash || "");
@@ -9124,6 +9124,7 @@
     };
     wrapped.__denShell = true;
     window.fetch = wrapped;
+    if (window.denWrapEventSource) window.denWrapEventSource(csrfToken, sameOrigin);
     if (!apiOffPage) csrfToken(false);
   }
 
@@ -9748,7 +9749,7 @@
     if (document.hidden || pr.polling || pr.off) return;
     if (ap.dlg && ap.dlg.open) return;
     pr.polling = true;
-    rawFetch("/api/web/waiting", {
+    window.denTokenGet(csrfToken, rawFetch, "/api/web/waiting", {
       cache: "no-store",
       credentials: "same-origin",
       signal:

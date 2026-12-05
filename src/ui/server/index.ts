@@ -1647,6 +1647,8 @@ import {
 } from "../../edge/watch.js";
 import { edgePeerCache } from "../../edge/edge-peer-cache.js";
 import { initLoginPath } from "../../shared/agents/runtime-search.js";
+import { nonCanonicalLoopback } from "../../sign-in/loopback-host.js";
+import { searchWithoutCsrf } from "../../sign-in/page-token.js";
 import {
   linksFor,
   openUrlFor,
@@ -2858,13 +2860,6 @@ function sendToNamedAddress(
   return true;
 }
 
-function nonCanonicalLoopback(req: http.IncomingMessage): boolean {
-  const h = String(req.headers.host ?? "")
-    .toLowerCase()
-    .replace(/:\d+$/, "");
-  return h !== "localhost" && GUARD.loopbackNames.includes(h);
-}
-
 function sendSignedOut(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -2882,7 +2877,7 @@ function sendSignedOut(
   },
 ): void {
   const host = String(req.headers.host ?? "").toLowerCase();
-  const toLocal = nonCanonicalLoopback(req);
+  const toLocal = nonCanonicalLoopback(req, GUARD.loopbackNames);
   const via = GUARD.edgeHosts().includes(host.replace(/:\d+$/, ""))
     ? "edge"
     : "other";
@@ -3041,7 +3036,7 @@ function sendGuardRefusal(
   if (refusal.code === "signin_required" && wantsHtmlPage(req, pathname))
     return sendSignedOut(req, res, {
       pathname,
-      search,
+      search: searchWithoutCsrf(search),
       scope: refusal.scope ?? "den",
       requestId,
       message: refusal.error,

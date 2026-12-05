@@ -5,6 +5,7 @@ export const DEFAULT_MASK_QUERY: readonly string[] = [
   "key",
   "secret",
   "password",
+  "csrf",
   "state",
 ];
 export const DEFAULT_MASK_PATHS: readonly string[] = ["/auth/link/*"];

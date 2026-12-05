@@ -297,9 +297,10 @@ export const KIT_PAGE_CSS: readonly string[] = [
 export function kitPage(html: string): string {
   const shell = '<script src="/page-frame/ui/shell.js"></script>';
   if (!html.includes(shell)) return html;
-  const links = KIT_PAGE_CSS.map(
-    (href) => `<link rel="stylesheet" href="${href}" />`,
-  ).join("");
+  const links =
+    KIT_PAGE_CSS.map((href) => `<link rel="stylesheet" href="${href}" />`).join(
+      "",
+    ) + '<script src="/page-frame/ui/page-token.js"></script>';
   return html
     .replace("</head>", () => `${links}</head>`)
     .replace(
