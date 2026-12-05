@@ -90,6 +90,8 @@ const cookies = (r: Reply) =>
   ([] as string[]).concat(r.headers["set-cookie"] ?? []);
 const sessionLine = (r: Reply) =>
   cookies(r).find((c) => /^(__Host-)?den_session_\d+=[^;]+/.test(c)) ?? "";
+const viewLine = (r: Reply) =>
+  cookies(r).find((c) => /^(__Host-)?den_view_\d+=[^;]+/.test(c)) ?? "";
 const codeOf = (r: Reply) => {
   try {
     return (JSON.parse(r.body) as { code?: string }).code ?? null;
@@ -418,7 +420,7 @@ describe("once it works: an agent's read-only view stays on loopback", () => {
   it("its link opens on loopback, never sent to the named address, and the view counts there", async () => {
     const r = await call("GET", await viewLink(), { ...local(), ...nav });
     expect([r.status, String(r.headers.location)]).toEqual([303, "/agents"]);
-    const cookie = sessionLine(r).split(";")[0];
+    const cookie = viewLine(r).split(";")[0];
     expect(cookie).not.toBe("");
     const me = await call("GET", "/api/session", {
       ...local(),
@@ -448,7 +450,7 @@ describe("once it works: an agent's read-only view stays on loopback", () => {
   it("its link opened through the edge is refused, and makes no session", async () => {
     const r = await call("GET", await viewLink(), { ...named(), ...nav });
     expect(r.status === 303).toBe(false);
-    expect(sessionLine(r)).toBe("");
+    expect([sessionLine(r), viewLine(r)]).toEqual(["", ""]);
   });
 });
 

@@ -562,10 +562,14 @@ import {
 } from "../../logs-audit/slow-log.js";
 import { envName, readEnv } from "../../shared/profile.js";
 import {
-  clearSessionCookies,
   readSessionCookie,
   sessionSetCookie as sessionCookieLine,
 } from "../../sign-in/session-cookie.js";
+import {
+  browserSession,
+  logoutCookies,
+  sessionCookieFor,
+} from "../../sign-in/view-cookie.js";
 import {
   localHttpsAddress,
   NamedAddressWatch,
@@ -2042,12 +2046,6 @@ const FIRST_RUN = new FirstRun({
   sessionVias: () => webSessions.list().map((s) => s.via ?? "link"),
   ownerLinked: () => readWebOwner(getStateDir()) !== null,
 });
-function sessionCookie(
-  req: http.IncomingMessage,
-  secure: boolean,
-): string | undefined {
-  return readSessionCookie(req.headers.cookie, PORT, secure);
-}
 
 let WEB_URL_NOW = { at: 0, url: null as string | null };
 
@@ -2396,7 +2394,7 @@ const GUARD: GuardContext = {
         : null;
   },
   session: (req, via) => {
-    const s = webSessions.lookup(sessionCookie(req, httpsOf(req, via)));
+    const s = browserSession(webSessions, req, PORT, httpsOf(req, via));
     if (s?.via === "fixture" && !fixtureSessionStands(s)) {
       try {
         webSessions.end(s.key);
@@ -2700,7 +2698,13 @@ function startSession(
     ...(login && name ? { name } : {}),
   });
   return {
-    cookie: sessionSetCookie(id, secure),
+    cookie: sessionCookieFor(
+      PORT,
+      via,
+      id,
+      secure,
+      webAuthNow().agentViewMinutes,
+    ),
     approveKey,
   };
 }
@@ -6103,12 +6107,13 @@ async function handleRequest(
     guard.ok &&
     guard.principal?.kind === "person-browser" &&
     guard.principal.session &&
+    !guard.principal.view &&
     req.method === "GET" &&
     req.headers["sec-fetch-dest"] === "document" &&
     !res.headersSent
   ) {
     const https = httpsOf(req, guard.via);
-    const id = sessionCookie(req, https);
+    const id = readSessionCookie(req.headers.cookie, PORT, https);
     if (id) res.setHeader("Set-Cookie", sessionSetCookie(id, https));
   }
   if (guard.ok && guard.via === "edge" && httpsOf(req, "edge")) {
@@ -8663,7 +8668,7 @@ async function handleRequest(
     const named = g?.session ?? g?.ending ?? null;
     const ended = named ? webSessions.end(named.key) : false;
     if (named) closeSessionSockets([named.key]);
-    res.setHeader("Set-Cookie", clearSessionCookies(PORT, https));
+    res.setHeader("Set-Cookie", logoutCookies(PORT, https, g?.session?.via));
     return sendJson(res, { ok: true, ended });
   }
   if (pathname === "/api/web/sessions" && req.method === "GET") {
