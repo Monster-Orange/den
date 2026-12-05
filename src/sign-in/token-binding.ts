@@ -225,6 +225,17 @@ export function refusalDetail(o: {
   return `${o.actor}'s token from ${where} (${why}pid ${o.caller ?? "?"}, agent pid ${o.root ?? "?"}): ${o.method} ${o.path}`;
 }
 
+export function refusalAction(o: Parameters<typeof refusalDetail>[0]) {
+  const gone = o.why === "gone";
+  return {
+    verb: "agent-token",
+    detail: refusalDetail(o),
+    ...(gone ? {} : { outcome: "refused" as const }),
+    reason: gone ? "token_caller_gone" : `token_${o.from}`,
+    ...(o.from === "unknown" && o.why ? { code: o.why } : {}),
+  };
+}
+
 export function callerLine(
   req: http.IncomingMessage,
   d: { line?: (pid: number) => number[] | null } = {},

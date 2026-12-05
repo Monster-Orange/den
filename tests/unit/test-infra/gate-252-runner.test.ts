@@ -103,8 +103,8 @@ describe("gate/252.mjs as the bed runs it", () => {
     expect(runGate("startsOwn").rows?.[3].ok).toBe(false);
   });
 
-  it('the CLI still says "from its next start": the CLI clause fails', () => {
-    expect(runGate("oldCli").rows?.[2].ok).toBe(false);
+  it("agents --help does not list the agents permission command: the CLI clause fails", () => {
+    expect(runGate("noPermissionCmd").rows?.[2].ok).toBe(false);
   });
 
   it('no "ag.openName" in the page\'s words: an error naming the key, not a TypeError', () => {

@@ -4,6 +4,7 @@ import {
   agentTools,
   resolveAgentsDeps,
 } from "../../../src/agents/agent-ops.js";
+import { enText } from "../server/helpers/en-catalog.js";
 import { callTool } from "../../../src/mcp/tools.js";
 import { peopleWebUrl } from "../../../src/shared/agent-links.js";
 import * as fs from "fs";
@@ -53,7 +54,7 @@ describe("issue 1016: whoami gives the address and full links", () => {
     const t = await agentTools(resolveAgentsDeps(r.deps), "planner", "north");
     expect(t.webUrl).toBeNull();
     expect(t.links).toBeUndefined();
-    expect(t.address).toMatch(/not set/);
+    expect(t.address).toMatch(enText("set.ui.notSet"));
     expect(t.address).toMatch(
       /Settings \(\/settings#server\.address\)/,
     );
@@ -124,7 +125,7 @@ describe("issue 1016: a loopback web.url counts as unset", () => {
       const t = await agentTools(resolveAgentsDeps(r.deps), "planner", "north");
       expect(t.webUrl).toBeNull();
       expect(t.links).toBeUndefined();
-      expect(t.address).toMatch(/not set/);
+      expect(t.address).toMatch(enText("set.ui.notSet"));
       expect(JSON.stringify(t)).not.toMatch(/https?:\/\//);
       const brief = argAfter(r.made[0].args, "--append-system-prompt");
       expect(brief).toContain("Den's address for people is not set");

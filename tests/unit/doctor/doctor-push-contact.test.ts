@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { pushContactLines } from "../../../src/doctor/doctor-command.js";
+import { pushContactLines } from "../../../src/doctor/doctor-push-contact.js";
 import {
   PUSH_CONTACT_FALLBACK,
   pushContact,

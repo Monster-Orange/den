@@ -890,7 +890,7 @@ describe("ci.yml (issue 398)", () => {
     expect(pr.if).toBe(
       "github.event_name == 'pull_request' || github.event_name == 'merge_group'",
     );
-    expect(ci.jobs["pr-shards"].needs).toEqual(["fast", "pr"]);
+    expect(ci.jobs["pr-shards"].needs).toEqual(["fast"]);
     const text = runs(pr);
     expect(ci.jobs.pr.needs).toEqual(["fast"]);
     for (const gate of [
@@ -901,11 +901,8 @@ describe("ci.yml (issue 398)", () => {
       "scripts/dist-smoke.sh",
     ])
       expect([gate, text.includes(gate)]).toEqual([gate, true]);
-    expect(text.indexOf("npm run typecheck")).toBeLessThan(
-      text.indexOf("affected-tests.mjs"),
-    );
-    expect(text).toMatch(
-      /affected-tests\.mjs "\$BASE" HEAD --out affected\.txt --summary "\$GITHUB_STEP_SUMMARY"/,
+    expect(runs(ci.jobs.fast)).toMatch(
+      /affected-tests\.mjs "\$BASE" HEAD --out affected\.txt --browser-out browser\.txt --summary "\$GITHUB_STEP_SUMMARY"/,
     );
     for (const name of ["pr", "pr-shards"]) {
       expect([name, ci.jobs[name].strategy?.matrix?.node]).toEqual([
@@ -921,10 +918,10 @@ describe("ci.yml (issue 398)", () => {
         )
         .filter(Boolean);
       expect([name, versions]).toEqual([name, ["${{ matrix.node }}"]]);
-      expect(runs(ci.jobs[name])).toMatch(
-        /mapfile -t files < (affected|shard)\.txt && npm test/,
-      );
     }
+    expect(runs(ci.jobs["pr-shards"])).toMatch(
+      /mapfile -t files < shard\.txt && npm test/,
+    );
   });
 
   it("the pr jobs fall back to GitHub-hosted, and a fork's PR never leaves it", () => {

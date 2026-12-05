@@ -6,15 +6,24 @@ export const clauses = [
   "doctor warns when edge.image is a tag Den can't read a version from, naming the default image",
 ];
 export const timeoutMs = 300000;
-const DEFAULT = /Set edge\.image to traefik:v3\.\d+\.\d+, Den's default\./;
 
 function imageView(d) {
   const c = doctorChecks(d).find((x) => x?.id === "strategy:tls");
-  const said = [c?.detail ?? "", ...(c?.notes ?? [])].filter((t) =>
-    /edge\.image/.test(t),
-  );
-  return { code: d.code, status: c?.status ?? null, lines: said };
+  return {
+    code: d.code,
+    status: c?.status ?? null,
+    check: c?.code ?? null,
+    image: c?.edgeImage ?? null,
+    requestIds:
+      typeof c?.requestIdsInLog === "boolean" ? c.requestIdsInLog : null,
+    defaultImage: c?.defaultImage ?? null,
+  };
 }
+
+const DEFAULT_IMAGE = /^traefik:v3\.\d+\.\d+$/;
+const namesDefault = (v) => DEFAULT_IMAGE.test(String(v.defaultImage ?? ""));
+const said = (v) =>
+  `${v.status} ${v.check}, edgeImage ${v.image}, requestIdsInLog ${v.requestIds}, default ${v.defaultImage}`;
 
 export async function setup() {
   return {};
@@ -31,29 +40,28 @@ export async function run(ctx) {
 }
 
 export function expect(r) {
-  const v2 = r.v2.lines.join(" ");
-  const latest = r.latest.lines.join(" ");
   return [
     {
       clause: clauses[0],
-      ok: !r.base.lines.some((l) => /Set edge\.image to/.test(l)),
-      detail: r.base.lines.join(" | ") || "no edge.image line (no warning)",
+      ok: r.base.image === "v3",
+      detail: said(r.base),
     },
     {
       clause: clauses[1],
       ok:
-        /edge\.image traefik:v2\.11 is Traefik v2/.test(v2) &&
-        /no request ids/.test(v2) &&
-        DEFAULT.test(v2),
-      detail: v2 || "no edge.image line",
+        r.v2.image === "old_major" &&
+        r.v2.status === "warn" &&
+        r.v2.requestIds === false &&
+        namesDefault(r.v2),
+      detail: said(r.v2),
     },
     {
       clause: clauses[2],
       ok:
-        /edge\.image traefik:latest: Den can't tell which Traefik version it is/.test(
-          latest,
-        ) && DEFAULT.test(latest),
-      detail: latest || "no edge.image line",
+        r.latest.image === "unknown" &&
+        r.latest.status === "warn" &&
+        namesDefault(r.latest),
+      detail: said(r.latest),
     },
   ];
 }

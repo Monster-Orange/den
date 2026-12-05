@@ -4,6 +4,7 @@ import * as path from "path";
 import type { Browser, Page, Route } from "playwright";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "../server/helpers/en-catalog.js";
 
 const SRC = path.join(__dirname, "../../../packages/den-ui/src");
 const ORIGIN = "http://vis.test";
@@ -142,7 +143,7 @@ describe.each(["chromium", "webkit"])(
       const s = await seen(p);
       expect(s.pills).toEqual(["Private repository"]);
       expect(s.dest).toContain("members of <b class=x>the team</b>");
-      expect(s.dest).not.toContain("Public repository");
+      expect(s.dest).not.toContain(enText("fb.pub"));
       expect(s.warn).toEqual([]);
       expect(s.note).toHaveLength(1);
       expect(s.note[0]).toContain(ONLY);
@@ -190,7 +191,7 @@ describe.each(["chromium", "webkit"])(
         const s = await seen(p);
         expect(s.pills).toEqual(["Visibility not known"]);
         expect(s.warn).toEqual([UNK_W]);
-        expect(s.dest).not.toContain("Public repository");
+        expect(s.dest).not.toContain(enText("fb.pub"));
         expect(s.dest).not.toContain("Private repository");
         expect(s.note).toEqual([]);
         await p.context().close();

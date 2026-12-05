@@ -8,6 +8,7 @@ import {
   cmdWebLogin,
   cmdWebLoginWait,
 } from "../../../src/edge/web-command.js";
+import { enText } from "../server/helpers/en-catalog.js";
 import { cmdConfig } from "../../../src/ui/cli/config-command.js";
 import {
   fixturePersonPath,
@@ -62,7 +63,7 @@ describe("web fixture-person: setup is the Settings button only", () => {
       const { o, io: i } = io(true);
       expect(await cmdWebFixturePerson(["--port", "1"], i)).toBe(1);
       expect(o.out).toBe("");
-      expect(o.err).toMatch(/Set up test person/);
+      expect(o.err).toMatch(enText("set.ui.testPersonSetUp"));
       expect(o.err).toMatch(/Settings/);
       expect(o.err).not.toMatch(/nothing answers/i);
       expect(fs.existsSync(fixturePersonPath(tmp))).toBe(false);
@@ -84,7 +85,7 @@ describe("web fixture-login (the gate runner, an agent)", () => {
     const { o, io: i } = io(true);
     expect(await cmdWebFixtureLogin([], i)).toBe(1);
     expect(o.out).toBe("");
-    expect(o.err).toMatch(/Set up test person/);
+    expect(o.err).toMatch(enText("set.ui.testPersonSetUp"));
   });
 
   it("a test install grants it: one /auth?fixture= link, never the secret", async () => {

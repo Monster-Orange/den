@@ -6,6 +6,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -108,7 +109,7 @@ describe("Close shell", () => {
     const pane = p.locator(`.pane[data-id="${shell.id}"]`);
     const btn = pane.locator('[data-act="close-shell"]');
     await btn.waitFor({ timeout: 15_000 });
-    expect(await btn.textContent()).toBe("Close shell");
+    expect(await btn.textContent()).toBe(enText("ag.closeShell"));
     await btn.click();
     await pane.waitFor({ state: "detached", timeout: 15_000 });
     expect(pty.signals).toEqual(["SIGHUP"]);

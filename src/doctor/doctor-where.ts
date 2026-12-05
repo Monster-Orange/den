@@ -58,6 +58,7 @@ export interface WhereRow {
   session: string;
   status: "ok" | "info" | "warn";
   detail?: string;
+  code?: string;
 }
 
 function pickRow(p: SignInPick, cli: string): WhereRow {
@@ -67,6 +68,7 @@ function pickRow(p: SignInPick, cli: string): WhereRow {
       what: "agent sign-in",
       session: "token",
       status: "ok",
+      code: "account_picked",
       detail: `agents start on ${p.picked.label}${why ? ` (passed over: ${why})` : ""}`,
     };
   const rt = p.runtime === "den-claude" ? "" : ` --runtime ${p.runtime}`;
@@ -74,6 +76,7 @@ function pickRow(p: SignInPick, cli: string): WhereRow {
     what: "agent sign-in",
     session: "no token",
     status: "warn",
+    code: "no_account_token",
     detail:
       `Keep agents running after logout is on, but no ${p.vendor} account has a token agents can use (${why}): ` +
       `agents start as today, with no token, and will not be able to sign in after logout. ` +
@@ -116,6 +119,41 @@ export function keepRunningOffer(cli: string): string {
     `or ${cli} config agents.keep_running_after_logout=true, then ${cli} service install (one sudo). ` +
     `Then ${cli} agents token set, so agents can sign in after logout.`
   );
+}
+
+function serviceRow(svc: ServiceJob | null, cli: string): WhereRow {
+  if (!svc)
+    return {
+      what: "service",
+      session: "not installed",
+      status: "ok",
+      code: "not_installed",
+      detail: `${cli} service install (always, the default for a new install: agents keep running after logout, one sudo; ${ALWAYS_CAVEAT}; --mode login stops them at logout)`,
+    };
+  if (svc.state === "not-loaded")
+    return {
+      what: "service",
+      session: `${svc.mode} (${svc.domain})`,
+      status: "warn",
+      code: "not_loaded",
+      detail: `plist present, job not loaded: ${svc.domain === "system" ? "sudo " : ""}launchctl bootstrap ${svc.domain} ${svc.plist}`,
+    };
+  return {
+    what: "service",
+    session: `${svc.mode} (${svc.domain})`,
+    status: "ok",
+    code:
+      svc.state === "unknown"
+        ? "load_unknown"
+        : svc.mode === "always"
+          ? "loaded_always"
+          : "loaded_login",
+    ...(svc.state === "unknown"
+      ? { detail: "launchctl could not be asked whether it is loaded" }
+      : svc.mode === "always"
+        ? { detail: ALWAYS_WHERE_WARNING }
+        : {}),
+  };
 }
 
 export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
@@ -200,31 +238,7 @@ export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
           },
     );
   }
-  if (!svc)
-    rows.push({
-      what: "service",
-      session: "not installed",
-      status: "ok",
-      detail: `${d.cli} service install (always, the default for a new install: agents keep running after logout, one sudo; ${ALWAYS_CAVEAT}; --mode login stops them at logout)`,
-    });
-  else if (svc.state === "not-loaded")
-    rows.push({
-      what: "service",
-      session: `${svc.mode} (${svc.domain})`,
-      status: "warn",
-      detail: `plist present, job not loaded: ${svc.domain === "system" ? "sudo " : ""}launchctl bootstrap ${svc.domain} ${svc.plist}`,
-    });
-  else
-    rows.push({
-      what: "service",
-      session: `${svc.mode} (${svc.domain})`,
-      status: "ok",
-      ...(svc.state === "unknown"
-        ? { detail: "launchctl could not be asked whether it is loaded" }
-        : svc.mode === "always"
-          ? { detail: ALWAYS_WHERE_WARNING }
-          : {}),
-    });
+  rows.push(serviceRow(svc, d.cli));
   let picks: SignInPick[] = [];
   if (svc?.mode === "always" && d.signInPicks)
     picks = (await d.signInPicks().catch(() => [])).filter((p) => p.count > 1);
@@ -242,6 +256,7 @@ export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
         session: l.status === "ok" ? "token" : "no token",
         status: l.status,
         detail: l.text,
+        code: l.code,
       });
     }
   }
@@ -257,6 +272,7 @@ export async function whereRows(d: WhereDeps): Promise<WhereRow[]> {
         what: "runtime sign-in",
         session: "none",
         status: "warn",
+        code: "runtime_no_sign_in",
         detail: noSignInText(list),
       });
   }

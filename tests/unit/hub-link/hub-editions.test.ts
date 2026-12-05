@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { hubEditions } from "../../../src/hub-link/hub-editions.js";
 import { hubHtml } from "../../../src/settings/ui/settings-registry.js";
+import { enText } from "../server/helpers/en-catalog.js";
 
 const editions = {
   teamsHost: "hub.example.test",
@@ -98,6 +99,6 @@ describe("Hub editions under Connect", () => {
     for (const bad of [null, "x", [], 3]) expect(hubEditions(bad)).toBeNull();
     expect(
       hubHtml({ configured: false, editions: { talkUrl: editions.talkUrl } }),
-    ).not.toContain("Talk to us");
+    ).not.toContain(enText("set.ui.hub.talk"));
   });
 });

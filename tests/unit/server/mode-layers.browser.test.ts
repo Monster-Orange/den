@@ -10,6 +10,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { openPaneOf, settledPane } from "./helpers/settings-popup.js";
@@ -138,7 +139,7 @@ describe("issue 268: the Den-wide default and a project's override say which is 
     if (skip()) return;
     const p = await open("/settings#agents.default_mode");
     await p.waitForSelector(DW_OVER);
-    expect(await text(p, DW_L)).toBe("Agents' mode: Den-wide default");
+    expect(await text(p, DW_L)).toBe(enText("set.agents.default_mode"));
     expect(await text(p, DW)).toContain(ORDER);
     expect(await checked(p, DW)).toBe("auto");
     expect(await exactly(p, DW, "In effect Den-wide: Auto mode")).toBe(1);
@@ -167,7 +168,7 @@ describe("issue 268: the Den-wide default and a project's override say which is 
     const p = await open("/settings?project=south#workspace.agents_mode");
     await p.waitForSelector(agentRow("scout"));
     expect(await text(p, PR_L)).toBe(
-      "Agents' mode: this project (overrides the Den-wide default)",
+      enText("set.workspace.agents_mode"),
     );
     expect(await text(p, PR)).toContain(ORDER);
     expect(await exactly(p, PR, "Following Den-wide: Auto mode")).toBe(1);
@@ -233,7 +234,7 @@ describe("issue 268: the Den-wide default and a project's override say which is 
     await p.goto(`${s!.base}/settings#agents.default_mode`);
     await settledPane(p);
     await p.waitForSelector(DW_OVER);
-    expect(await text(p, DW_OVER)).toBe("No project overrides this.");
+    expect(await text(p, DW_OVER)).toBe(enText("dwmode.overNone"));
     await p.context().close();
   }, 60_000);
 

@@ -4,6 +4,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
@@ -315,7 +316,7 @@ describe("the rail's Hub link", () => {
     expect(await first.locator(".den-pal-l").textContent()).toBe("Hub");
     expect(await first.getAttribute("data-off")).toBe("");
     expect(await first.locator(".den-sub").textContent()).toBe(
-      "Den can't reach Hub right now. See Settings › Hub.",
+      enText("hub.railUnreachable"),
     );
     await p.keyboard.press("Enter");
     await p.waitForURL((u) => u.searchParams.get("settings") === "hub");

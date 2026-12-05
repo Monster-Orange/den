@@ -27,17 +27,28 @@ export async function run(ctx, s) {
   return { ...s, http: resp?.status() ?? null };
 }
 
+const TAG = /^edge: (\S+) image=(\S+) version=(\S+)$/;
+
+const tagsOf = (up) =>
+  String(up ?? "")
+    .split("\n")
+    .map((l) => TAG.exec(l.trim()))
+    .filter(Boolean)
+    .map(([, code, image, version]) => ({ code, image, version }));
+
 export function expect(cells) {
   const r = cells[0].result;
+  const tags = tagsOf(r.up);
   return [
     {
       clause: clauses[0],
-      ok: /Access log on without request ids: traefik:v2\.11 is older than Traefik v3\./.test(
-        r.up,
+      ok: tags.some(
+        (t) =>
+          t.code === "access_log_no_request_ids" &&
+          t.image === "traefik:v2.11" &&
+          t.version === "old_major",
       ),
-      detail: (
-        r.up.split("\n").find((l) => /Access log/.test(l)) || "no notice"
-      ).trim(),
+      detail: tags.length ? JSON.stringify(tags) : "no tagged notice",
     },
     {
       clause: clauses[1],

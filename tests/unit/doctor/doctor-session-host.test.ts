@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { sessionHostLines } from "../../../src/doctor/doctor-command.js";
+import { sessionHostLines } from "../../../src/doctor/doctor-signin-host.js";
 import {
   onboardingChecks,
   type OnboardDeps,

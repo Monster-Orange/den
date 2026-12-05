@@ -494,7 +494,7 @@ function defaultMcpServer(cli: string): {
   return { command: [e.command, ...e.args], env: s.env };
 }
 
-function signingKeyRefusedDirs(
+export function signingKeyRefusedDirs(
   stateDir: string,
   distRoot: string,
   env: NodeJS.ProcessEnv,

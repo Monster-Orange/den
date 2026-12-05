@@ -9,6 +9,7 @@ import {
   resolveAgentsDeps,
   runAgentImport,
 } from "../../../src/agents/agent-ops.js";
+import { enText } from "../server/helpers/en-catalog.js";
 import { SERVER_SCOPE } from "../../../src/shared/agents/server-agent.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
@@ -206,7 +207,7 @@ describe("issue 1328: an agent's sandbox setting follows its lifecycle", () => {
     });
     expect(all.ok && all.personOnly).toBe(true);
     expect(all.ok && all.details).toContain(
-      "Agents here start outside the sandbox (agents.sandbox: off), and so would this one.",
+      enText("ap.det.agent.sandboxOffAll"),
     );
   });
 

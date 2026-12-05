@@ -528,28 +528,40 @@ export function tokenStatusLine(
   cli: string,
   localDate: (iso: string) => string = (iso) => iso.slice(0, 10),
   how?: { make: string; set: string },
-): { status: "ok" | "warn"; text: string } {
+): { status: "ok" | "warn"; text: string; code: TokenCode } {
   const l = tokenLine(st, cli, localDate, how);
   return st.credInKeychain
-    ? { status: "warn", text: `${l.text}. Also, ${CRED_KEYCHAIN_WARNING}` }
+    ? {
+        status: "warn",
+        text: `${l.text}. Also, ${CRED_KEYCHAIN_WARNING}`,
+        code: l.code,
+      }
     : l;
 }
+
+export type TokenCode =
+  | "token_not_needed"
+  | "token_missing"
+  | "token_old"
+  | "token_ok";
 
 function tokenLine(
   st: TokenStatus,
   cli: string,
   localDate: (iso: string) => string,
   how?: { make: string; set: string },
-): { status: "ok" | "warn"; text: string } {
+): { status: "ok" | "warn"; text: string; code: TokenCode } {
   const fix = `make one with ${how?.make ?? TOKEN_MAKE_HINT}, then ${how?.set ?? `${cli} agents token set`}`;
   if ((!st.configured || st.stored === false) && st.mode !== "token")
     return {
       status: "ok",
       text: st.noStore ? NO_TOKEN_NO_STORE : NO_TOKEN_NOT_NEEDED,
+      code: "token_not_needed",
     };
   if (!st.configured || st.stored === false)
     return {
       status: "warn",
+      code: "token_missing",
       text:
         `Keep agents running after logout is on, but no sign-in token is configured: ` +
         `agents will not be able to sign in after logout. ` +
@@ -561,10 +573,12 @@ function tokenLine(
   if (st.old)
     return {
       status: "warn",
+      code: "token_old",
       text: `the agents' sign-in token was set ${st.ageDays} days ago${st.store ? ` (in ${st.store})` : ""}; it lasts about a year: ${fix}`,
     };
   return {
     status: "ok",
+    code: "token_ok",
     text: st.setAt
       ? `agents sign in with the token set ${localDate(st.setAt)}${st.store ? ` (in ${st.store})` : ""}${st.processLocal ? ` (${PROCESS_LOCAL_NOTE})` : ""}`
       : `agents sign in with the token in ${st.store || "the secrets store"} (when it was set is not known)`,

@@ -86,7 +86,7 @@ function heldReason(ctx, id) {
 function doctorHeld(ctx) {
   const r = ctx.cli(["doctor", "--json"], { timeout: 90000 });
   const c = doctorChecks(r).find((x) => x?.id === "hub_held_comments");
-  return c ? String(c.detail ?? "") : null;
+  return c ? { code: c.code ?? null, heldBy: c.heldBy ?? [] } : null;
 }
 
 async function startStub(ctx, name) {
@@ -299,16 +299,15 @@ export function expect(r) {
       h.reason === REASON &&
       (h.row?.queued ?? 0) > 0 &&
       h.row?.waitingWhy === "permission" &&
-      typeof h.doctor === "string" &&
-      h.doctor.includes(h.agent) &&
-      h.doctor.includes(REASON);
+      ["held", "held_late"].includes(h.doctor?.code) &&
+      h.doctor.heldBy.some((x) => x.agent === h.agent && x.reason === REASON);
     row3 = {
       ok,
       detail: !h.running
         ? `the ${h.agent} stub did not run in ${WS} (start ${h.start})`
         : h.postThrew
           ? `the comment could not be posted: ${h.postThrew}`
-          : `comment ${h.id}; typed while held ${JSON.stringify((h.typedWhileHeld ?? "(the stub can't say)").slice(0, 80))}; Hub ${JSON.stringify(h.delivery)} (queued ${h.queuedMs} ms); reason Den told Hub ${JSON.stringify(h.reason)} (${h.reasonMs} ms); row ${JSON.stringify(h.row)}; doctor ${JSON.stringify((h.doctor ?? "(no row)").slice(0, 300))}`,
+          : `comment ${h.id}; typed while held ${JSON.stringify((h.typedWhileHeld ?? "(the stub can't say)").slice(0, 80))}; Hub ${JSON.stringify(h.delivery)} (queued ${h.queuedMs} ms); reason Den told Hub ${JSON.stringify(h.reason)} (${h.reasonMs} ms); row ${JSON.stringify(h.row)}; doctor ${JSON.stringify(h.doctor ?? "(no row)").slice(0, 300)}`,
     };
   }
   return [

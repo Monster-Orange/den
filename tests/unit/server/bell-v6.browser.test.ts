@@ -7,6 +7,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -217,7 +218,7 @@ describe("bell v6: a quieter bell", () => {
     await pop.locator('[data-bell="updates"]').click();
     const stop = pop.locator('[data-bell="stop"][data-sw="release"]').first();
     await expect(stop.getAttribute("aria-label")).resolves.toBe(
-      "Stop showing this kind",
+      enText("bell.stop"),
     );
     await stop.click();
     const ask = pop.locator('[role="alertdialog"]');
@@ -277,7 +278,7 @@ describe("bell v6: a quieter bell", () => {
       await openBell(p);
       const empty = p.locator("#den-bell-pop .den-bell-empty");
       await expect(empty.locator("p").first().textContent()).resolves.toBe(
-        "Nothing needs you right now.",
+        enText("bell.empty"),
       );
       await expect(empty.locator("p").nth(1).textContent()).resolves.toBe(
         "Not shown: Agent is waiting for you, Agent finished its turn, Releases and checks.",

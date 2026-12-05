@@ -100,4 +100,16 @@ describe("issue 1631: den config and the skill_packs keys", () => {
     expect(text).toMatch(/skills on: \d+ of \d+/);
     expect(text).toMatch(/lane-1.*the agent/);
   });
+
+  it("issue 2209: `config skill_packs --json` gives each pack's licence and pin, and each agent off with its why as a code", async () => {
+    const r = await run("skill_packs", "--json");
+    const f = JSON.parse(r.out.join("\n"));
+    const p = f.packs.find((x: { name: string }) => x.name === "pstack");
+    expect(p).toMatchObject({ license: "MIT" });
+    expect(p.commit).toMatch(/^41e4009[0-9a-f]*$/);
+    expect(p.skillsOn).toBeLessThanOrEqual(p.skills);
+    expect(f.off).toContainEqual(
+      expect.objectContaining({ id: "lane-1", why: "agent" }),
+    );
+  });
 });

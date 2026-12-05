@@ -199,8 +199,16 @@ async function sayRefused(ctx, s) {
   r.error = typeof body?.error === "string" ? body.error.slice(0, 200) : null;
   await ctx.sleep(1500);
   r.typed = await typedOf(b, since);
-  const audit = ctx.readBed("state:audit.jsonl") ?? "";
-  r.auditSent = audit.includes(`send ${SAY} a message`);
+  r.auditSent = (ctx.readBed("state:audit.jsonl") ?? "")
+    .split("\n")
+    .map(parse)
+    .some(
+      (e) =>
+        e?.verb === "agents" &&
+        e.code === "say" &&
+        e.target === SAY &&
+        !e.outcome,
+    );
   const rec2 = recordOf(ctx, SAY);
   r.testBed = rec2 ? rec2.testBed === true : null;
   return r;

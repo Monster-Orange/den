@@ -1,0 +1,304 @@
+import * as fs from "node:fs";
+import { enginePath } from "../../shared/engine.js";
+import type { GhGet, GhResponse } from "../../github/watch/gh-http.js";
+
+export interface ManagedFile {
+  path: string;
+  source: string;
+  satisfiedBy?: string;
+}
+
+export const MANAGED_FILES: readonly ManagedFile[] = [
+  {
+    path: ".github/workflows/close-on-merge.yml",
+    source: "close-on-merge.yml",
+  },
+  {
+    path: ".github/workflows/pr-issue-ref.yml",
+    source: "pr-issue-ref.yml",
+    satisfiedBy: "scripts/pr-issue-ref.mjs",
+  },
+];
+
+export const MANAGED_BRANCH = "den/managed-files";
+export const QUEUE_BRANCH = "next/queue";
+
+export function managedText(source: string): string {
+  return fs.readFileSync(
+    enginePath("src/projects/managed-files/files", source),
+    "utf-8",
+  );
+}
+
+export interface OpenPrAsk {
+  repo: string;
+  base: string;
+  branch: string;
+  title: string;
+  body: string;
+  files: { path: string; text: string }[];
+}
+
+export type OpenPrResult =
+  | { ok: true; number: number; url: string }
+  | { ok: false; error: string };
+
+export interface ManagedDeps {
+  get: GhGet;
+  mayCall: () => boolean;
+  noteAnswer: (r: GhResponse) => void;
+  openPr: (a: OpenPrAsk) => Promise<OpenPrResult>;
+  now: () => number;
+}
+
+export type FileState = "ok" | "missing" | "old";
+export interface Problem {
+  branch: string;
+  path: string;
+  state: "missing" | "old";
+}
+
+export interface RepoCheck {
+  repo: string;
+  defaultBranch: string;
+  queueBranch: string | null;
+  pushedAt: string | null;
+  openPr: number | null;
+  problems: Problem[];
+}
+
+export type RepoCode =
+  | "opened"
+  | "current"
+  | "open-pr"
+  | "pending-train"
+  | "paused"
+  | "error"
+  | "idle";
+
+export interface RepoRow {
+  repo: string;
+  code: RepoCode;
+  pr?: number;
+  url?: string;
+  base?: string;
+  error?: string;
+}
+
+class Paused extends Error {}
+
+async function call(d: ManagedDeps, path: string): Promise<GhResponse> {
+  if (!d.mayCall()) throw new Paused();
+  const r = await d.get(path);
+  d.noteAnswer(r);
+  return r;
+}
+
+const asObj = (x: unknown): Record<string, unknown> =>
+  x && typeof x === "object" ? (x as Record<string, unknown>) : {};
+
+async function fileState(
+  d: ManagedDeps,
+  repo: string,
+  branch: string,
+  f: ManagedFile,
+): Promise<FileState> {
+  const r = await call(
+    d,
+    `repos/${repo}/contents/${f.path}?ref=${encodeURIComponent(branch)}`,
+  );
+  if (r.status === 404) return "missing";
+  if (r.status !== 200) throw new Error(`HTTP ${r.status} on ${f.path}`);
+  const b = asObj(r.body);
+  const text =
+    b.encoding === "base64"
+      ? Buffer.from(String(b.content ?? ""), "base64").toString("utf-8")
+      : null;
+  return text === managedText(f.source) ? "ok" : "old";
+}
+
+async function satisfied(
+  d: ManagedDeps,
+  repo: string,
+  branch: string,
+  f: ManagedFile,
+): Promise<boolean> {
+  if (!f.satisfiedBy) return false;
+  const r = await call(
+    d,
+    `repos/${repo}/contents/${f.satisfiedBy}?ref=${encodeURIComponent(branch)}`,
+  );
+  return r.status === 200;
+}
+
+export async function checkRepo(
+  repo: string,
+  d: ManagedDeps,
+): Promise<RepoCheck> {
+  const info = await call(d, `repos/${repo}`);
+  if (info.status !== 200)
+    throw new Error(`HTTP ${info.status || 0} reading ${repo}`);
+  const ib = asObj(info.body);
+  const defaultBranch = String(ib.default_branch ?? "main");
+  const q = await call(d, `repos/${repo}/branches/${encodeURIComponent(QUEUE_BRANCH)}`);
+  const queueBranch =
+    q.status === 200 && defaultBranch !== QUEUE_BRANCH ? QUEUE_BRANCH : null;
+  const problems: Problem[] = [];
+  for (const branch of [queueBranch, defaultBranch]) {
+    if (!branch) continue;
+    for (const f of MANAGED_FILES) {
+      const s = await fileState(d, repo, branch, f);
+      if (s === "ok") continue;
+      if (s === "missing" && (await satisfied(d, repo, branch, f))) continue;
+      problems.push({ branch, path: f.path, state: s });
+    }
+  }
+  const open = await call(d, `repos/${repo}/pulls?state=open&per_page=100`);
+  const prs = Array.isArray(open.body) ? open.body : [];
+  const mine = prs.find((p) =>
+    String(asObj(asObj(p).head).ref ?? "").startsWith(MANAGED_BRANCH),
+  );
+  return {
+    repo,
+    defaultBranch,
+    queueBranch,
+    pushedAt: typeof ib.pushed_at === "string" ? ib.pushed_at : null,
+    openPr: mine ? Number(asObj(mine).number) : null,
+    problems,
+  };
+}
+
+const TITLE = "Add Den's managed workflows: close issues on merge, name the issue";
+
+function prBody(files: string[]): string {
+  return [
+    "Den manages these files in every project repo so a merged pull request closes the issues its text names, whatever its base branch, and every pull request names its issue.",
+    "",
+    ...files.map((f) => `- \`${f}\``),
+    "",
+    "Opened by Den. Merge it to keep the repo current; Den opens no second one while this is open.",
+    "",
+    "no-issue: Den-managed workflow files",
+  ].join("\n");
+}
+
+export async function syncRepo(
+  repo: string,
+  d: ManagedDeps,
+): Promise<RepoRow> {
+  let c: RepoCheck;
+  try {
+    c = await checkRepo(repo, d);
+  } catch (e) {
+    if (e instanceof Paused) return { repo, code: "paused" };
+    return { repo, code: "error", error: String((e as Error).message) };
+  }
+  if (c.problems.length === 0) return { repo, code: "current" };
+  if (c.openPr !== null) return { repo, code: "open-pr", pr: c.openPr };
+  const base = c.queueBranch ?? c.defaultBranch;
+  const todo = c.problems.filter((p) => p.branch === base);
+  if (todo.length === 0) return { repo, code: "pending-train", base };
+  const files = todo.map((p) => {
+    const f = MANAGED_FILES.find((x) => x.path === p.path)!;
+    return { path: f.path, text: managedText(f.source) };
+  });
+  const made = await d.openPr({
+    repo,
+    base,
+    branch: MANAGED_BRANCH,
+    title: TITLE,
+    body: prBody(files.map((f) => f.path)),
+    files,
+  });
+  return made.ok
+    ? { repo, code: "opened", pr: made.number, url: made.url, base }
+    : { repo, code: "error", error: made.error };
+}
+
+export interface BackfillOpts {
+  sleep: (ms: number) => Promise<void>;
+  pauseMs: number;
+  idleDays: number;
+}
+
+export async function backfill(
+  repos: readonly string[],
+  d: ManagedDeps,
+  o: BackfillOpts,
+): Promise<RepoRow[]> {
+  const rows: RepoRow[] = [];
+  let paused = false;
+  let wrote = false;
+  const spaced: ManagedDeps = {
+    ...d,
+    openPr: async (a) => {
+      if (wrote) await o.sleep(o.pauseMs);
+      wrote = true;
+      return d.openPr(a);
+    },
+  };
+  for (const repo of [...new Set(repos)]) {
+    if (paused || !d.mayCall()) {
+      paused = true;
+      rows.push({ repo, code: "paused" });
+      continue;
+    }
+    let idle = false;
+    try {
+      const info = await call(d, `repos/${repo}`);
+      const at = Date.parse(String(asObj(info.body).pushed_at ?? ""));
+      idle = Number.isFinite(at) && d.now() - at > o.idleDays * 86_400_000;
+    } catch (e) {
+      if (e instanceof Paused) {
+        paused = true;
+        rows.push({ repo, code: "paused" });
+        continue;
+      }
+    }
+    if (idle) {
+      rows.push({ repo, code: "idle" });
+      continue;
+    }
+    const row = await syncRepo(repo, spaced);
+    if (row.code === "paused") paused = true;
+    rows.push(row);
+  }
+  return rows;
+}
+
+const CLOSING =
+  /\b(?:fix(?:e[sd])?|close[sd]?|resolve[sd]?):?[ \t]+#(\d+)/gi;
+
+export interface StaleFix {
+  repo: string;
+  pr: number;
+  issue: number;
+}
+
+export async function staleFixes(
+  repo: string,
+  d: ManagedDeps,
+  days = 7,
+): Promise<StaleFix[]> {
+  const r = await call(
+    d,
+    `repos/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=50`,
+  );
+  const list = Array.isArray(r.body) ? r.body : [];
+  const out: StaleFix[] = [];
+  for (const p of list) {
+    const o = asObj(p);
+    const at = Date.parse(String(o.merged_at ?? ""));
+    if (!Number.isFinite(at) || d.now() - at > days * 86_400_000) continue;
+    const named = [...String(o.body ?? "").matchAll(CLOSING)].map((m) =>
+      Number(m[1]),
+    );
+    for (const issue of new Set(named)) {
+      const i = await call(d, `repos/${repo}/issues/${issue}`);
+      const ib = asObj(i.body);
+      if (i.status === 200 && ib.state === "open" && !ib.pull_request)
+        out.push({ repo, pr: Number(o.number), issue });
+    }
+  }
+  return out;
+}

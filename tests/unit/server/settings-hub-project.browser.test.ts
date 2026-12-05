@@ -7,6 +7,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -280,7 +281,7 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     );
     expect(
       await hubRow(p).locator('a[href="/settings#agents.hub"]').textContent(),
-    ).toBe("Connect to Hub");
+    ).toBe(enText("hubp.connectBtn"));
     expect(await fits(p)).toBeLessThanOrEqual(0);
     await p.context().close();
   }, 60_000);
@@ -348,7 +349,7 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     });
     const text = await rowText(p);
     expect(text).toContain("north");
-    expect(text).toContain("Linked when this install connected to Hub.");
+    expect(text).toContain(enText("hubp.linkedWhen"));
     expect(text).toContain(
       "Docs, mocks and comments that north's agents make go to Back office in Hub.",
     );
@@ -387,7 +388,7 @@ describe("Settings › Project setup › Hub project (H5)", () => {
       projects: [BACK],
     }));
     const text = await rowText(p);
-    expect(text).toContain("Linked when this install connected to Hub.");
+    expect(text).toContain(enText("hubp.linkedWhen"));
     expect(text).not.toContain("no Hub projects yet");
     expect(text).toContain("no other Hub projects to switch to");
     await p.context().close();
@@ -508,7 +509,7 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     const allow = hubRow(p).locator(`a[href="${HELD}"]`);
     expect(await allow.getAttribute("href")).toBe(HELD);
     expect(await allow.getAttribute("target")).toBe("_blank");
-    expect(await allow.textContent()).toBe("Allow in Hub");
+    expect(await allow.textContent()).toBe(enText("hubp.allowBtn"));
     expect(await fits(p)).toBeLessThanOrEqual(0);
     allowed = true;
     await waitState(p, "linked", 20_000);

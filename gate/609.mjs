@@ -146,12 +146,10 @@ export async function teardown(ctx, s) {
   }
 }
 
-const unplaced = (row) =>
-  /couldn't place/.test(row.detail ?? "") ? row.detail : null;
-const named = (detail) =>
-  /couldn't place \((the lookup timed out|the lookup failed|no matching connection|more than one matching connection|the lookup was still running|the caller had gone); pid/.test(
-    detail,
-  );
+const UNPLACED = ["token_unknown", "token_caller_gone"];
+const MISSES = ["timeout", "failed", "none", "several", "waiting", "gone"];
+const unplaced = (row) => UNPLACED.includes(row.reason);
+const named = (row) => MISSES.includes(row.code);
 
 export function expect(res) {
   const r = Array.isArray(res) ? res[0]?.result : res;
@@ -162,7 +160,7 @@ export function expect(res) {
   const read = Array.isArray(r.rows);
   const rows = read ? r.rows : [];
   const refused = rows.filter((x) => x.outcome === "refused");
-  const couldnt = rows.map(unplaced).filter(Boolean);
+  const couldnt = rows.filter(unplaced);
   const slowest = Math.max(0, ...marks.map((m) => m.ms ?? 0));
   return [
     {
@@ -181,7 +179,9 @@ export function expect(res) {
       detail: !read
         ? "audit.jsonl not read, so its refusals are unknown"
         : couldnt.length
-          ? couldnt.join(" | ")
+          ? couldnt
+              .map((x) => `${x.code ?? "no code"}: ${x.detail}`)
+              .join(" | ")
           : "no caller went unplaced in this run, so there was no reason to name",
     },
     {

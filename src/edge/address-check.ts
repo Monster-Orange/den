@@ -316,7 +316,12 @@ export function upNoticeLines(
 export function doctorAddressLines(
   s: AddressState,
   w: NoticeWords,
-): { status: "ok" | "warn"; lines: string[] } {
+): {
+  status: "ok" | "warn";
+  lines: string[];
+  code: "not_running" | "is_this_den" | "not_reachable" | "port_held";
+  holder?: { pid: number | null; name: string | null };
+} {
   const v = {
     title: w.title,
     cli: w.cli,
@@ -332,11 +337,13 @@ export function doctorAddressLines(
   if (!s.directOk && s.wantedAnswer !== "den")
     return {
       status: "warn",
+      code: "not_running",
       lines: [addressWord(w.lang, "doctor.unchecked", v)],
     };
   if (s.wantedAnswer === "den" || !s.wanted)
     return {
       status: "ok",
+      code: "is_this_den",
       lines: [
         addressWord(w.lang, "doctor.ok", {
           ...v,
@@ -360,7 +367,20 @@ export function doctorAddressLines(
     lines.push(addressWord(w.lang, "doctor.options", v));
     lines.push(addressWord(w.lang, "doctor.route", v));
   }
-  return { status: "warn", lines };
+  if (s.wantedAnswer !== "other")
+    return { status: "warn", lines, code: "not_reachable" };
+  return { status: "warn", lines, code: "port_held", holder: portHolder(s) };
+}
+
+function portHolder(s: AddressState): {
+  pid: number | null;
+  name: string | null;
+} {
+  const pid = s.owner?.kind === "process" ? Number(s.owner.name) : NaN;
+  return {
+    pid: Number.isInteger(pid) ? pid : null,
+    name: s.owner?.owner ?? s.answeredAs ?? null,
+  };
 }
 
 const NOTICE_FILE = "address-notice.json";

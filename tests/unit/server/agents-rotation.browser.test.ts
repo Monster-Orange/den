@@ -10,6 +10,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { runtimeArgs } from "../helpers/unwrap-sandbox.js";
@@ -165,7 +166,7 @@ describe("rotated agents on the Agents page (den#4)", () => {
     ]);
     const btn = row(p, "relay").locator('[data-act="relaunch"]');
     expect(await btn.getAttribute("class")).toBe("den-btn sm primary");
-    expect((await btn.textContent())?.trim()).toBe("Relaunch now");
+    expect((await btn.textContent())?.trim()).toBe(enText("ag.relaunch"));
     expect(
       await btn.evaluate((b) => {
         const c = getComputedStyle(b);

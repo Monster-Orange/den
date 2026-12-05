@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import * as vm from "vm";
-import { enCatalog, installEnShell } from "./helpers/en-catalog.js";
+import { enText, enCatalog, installEnShell } from "./helpers/en-catalog.js";
 
 type Row = Record<string, unknown>;
 let projectMcpHtml: (v: unknown, t: (k: string, v?: Row) => string) => string;
@@ -48,7 +48,7 @@ describe("issue 335: the project's extra MCP servers in Settings", () => {
 
   it("none: a line that says so", () => {
     expect(text(projectMcpHtml({ servers: [] }, t))).toBe(
-      "No extra MCP servers for this project's agents.",
+      enText("pmcp.none"),
     );
   });
 

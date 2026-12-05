@@ -5,6 +5,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -67,7 +68,7 @@ describe("D73: Terminal", () => {
     const p = await open("/services?ws=north");
     const link = p.locator('#den-rail [data-nav="terminal"]');
     expect(await link.getAttribute("title")).toBe(
-      "Your terminals in one list, each in a project's folder",
+      enText("n.terminalTip"),
     );
     const before = s!.made.length;
     await signInPage(p, s!.stateDir, s!.base, "/agents?terminal=1&ws=north");

@@ -337,24 +337,45 @@ export function accessLogNoTraceNotice(cfg: EdgeConfig): string | null {
     : `Access log on without request ids: ${cfg.image} is older than Traefik v3.`;
 }
 
+export function accessLogNoTraceTag(cfg: EdgeConfig): string | null {
+  if (!cfg.accessLog?.enabled || edgeTracesRequests(cfg)) return null;
+  const version = traefikMajor(cfg.image) === null ? "unknown" : "old_major";
+  return `edge: access_log_no_request_ids image=${cfg.image} version=${version}`;
+}
+
+export type EdgeImageKind = "v3" | "old_major" | "unknown";
+
 export function edgeImageCheck(cfg: Pick<EdgeConfig, "image">): {
   status: "ok" | "warn";
   detail: string;
+  image: EdgeImageKind;
+  requestIdsInLog: boolean;
+  defaultImage: string;
 } {
   const major = traefikMajor(cfg.image);
   const fix = `Set edge.image to ${DEFAULT_TRAEFIK_IMAGE}, Den's default.`;
+  const facts = {
+    requestIdsInLog: edgeTracesRequests(cfg),
+    defaultImage: DEFAULT_TRAEFIK_IMAGE,
+  };
   if (major === null)
     return {
+      ...facts,
       status: "warn",
+      image: "unknown",
       detail: `edge.image ${cfg.image}: Den can't tell which Traefik version it is, so it leaves out the flags only some versions take (request ids in the access log). ${fix}`,
     };
   if (major < 3)
     return {
+      ...facts,
       status: "warn",
+      image: "old_major",
       detail: `edge.image ${cfg.image} is Traefik v${major}: the access log has no request ids (OTLP tracing needs v3). ${fix}`,
     };
   return {
+    ...facts,
     status: "ok",
+    image: "v3",
     detail: `edge.image ${cfg.image} is Traefik v${major}: every flag Den sets works`,
   };
 }

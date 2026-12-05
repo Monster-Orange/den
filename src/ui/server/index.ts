@@ -52,7 +52,7 @@ import {
   isNotificationPath,
 } from "../../notifications/notification-routes.js";
 import { handleAppFeedRoutes, isAppFeedPath } from "../../apps/app-feed-routes.js";
-import { githubWatchSettings } from "../../github/watch/settings.js";
+import { githubWatchConfigView } from "../../github/watch/settings.js";
 import {
   handleGithubWatchRoutes,
   isGithubWatchPath,
@@ -562,10 +562,14 @@ import {
 } from "../../logs-audit/slow-log.js";
 import { envName, readEnv } from "../../shared/profile.js";
 import {
-  clearSessionCookies,
   readSessionCookie,
   sessionSetCookie as sessionCookieLine,
 } from "../../sign-in/session-cookie.js";
+import {
+  browserSession,
+  logoutCookies,
+  sessionCookieFor,
+} from "../../sign-in/view-cookie.js";
 import {
   localHttpsAddress,
   NamedAddressWatch,
@@ -1461,7 +1465,7 @@ import {
   SERVER_AGENT_ID,
   serverAgentName,
 } from "../../shared/agents/server-agent.js";
-import { heldActions } from "../../approvals/held-actions.js";
+import { heldActionsPlus } from "../../agents/agent-stop-held.js";
 import {
   agentNameOf,
   checkHubCreateHeld,
@@ -1509,7 +1513,7 @@ import {
   callerMiss,
   peerSettled,
   personCallerRefusal,
-  refusalDetail,
+  refusalAction,
   tokenCaller,
   watchPeer,
 } from "../../sign-in/token-binding.js";
@@ -1647,6 +1651,8 @@ import {
 } from "../../edge/watch.js";
 import { edgePeerCache } from "../../edge/edge-peer-cache.js";
 import { initLoginPath } from "../../shared/agents/runtime-search.js";
+import { nonCanonicalLoopback } from "../../sign-in/loopback-host.js";
+import { searchWithoutCsrf } from "../../sign-in/page-token.js";
 import {
   linksFor,
   openUrlFor,
@@ -2042,12 +2048,6 @@ const FIRST_RUN = new FirstRun({
   sessionVias: () => webSessions.list().map((s) => s.via ?? "link"),
   ownerLinked: () => readWebOwner(getStateDir()) !== null,
 });
-function sessionCookie(
-  req: http.IncomingMessage,
-  secure: boolean,
-): string | undefined {
-  return readSessionCookie(req.headers.cookie, PORT, secure);
-}
 
 let WEB_URL_NOW = { at: 0, url: null as string | null };
 
@@ -2358,23 +2358,17 @@ const GUARD: GuardContext = {
         const from = tokenCaller(req, root);
         if (from !== "ok") {
           const why = from === "unknown" ? callerMiss(req) : null;
-          const gone = why === "gone";
           recordAction(
             null,
-            {
-              verb: "agent-token",
-              detail: refusalDetail({
-                actor: rec.actor,
-                from,
-                caller: callerPid(req),
-                root,
-                method: req.method ?? "GET",
-                path: new URL(req.url ?? "/", "http://x").pathname,
-                why,
-              }),
-              ...(gone ? {} : { outcome: "refused" as const }),
-              reason: gone ? "token_caller_gone" : `token_${from}`,
-            },
+            refusalAction({
+              actor: rec.actor,
+              from,
+              caller: callerPid(req),
+              root,
+              method: req.method ?? "GET",
+              path: new URL(req.url ?? "/", "http://x").pathname,
+              why,
+            }),
             rec.actor,
           );
           return "elsewhere";
@@ -2402,7 +2396,7 @@ const GUARD: GuardContext = {
         : null;
   },
   session: (req, via) => {
-    const s = webSessions.lookup(sessionCookie(req, httpsOf(req, via)));
+    const s = browserSession(webSessions, req, PORT, httpsOf(req, via));
     if (s?.via === "fixture" && !fixtureSessionStands(s)) {
       try {
         webSessions.end(s.key);
@@ -2706,7 +2700,13 @@ function startSession(
     ...(login && name ? { name } : {}),
   });
   return {
-    cookie: sessionSetCookie(id, secure),
+    cookie: sessionCookieFor(
+      PORT,
+      via,
+      id,
+      secure,
+      webAuthNow().agentViewMinutes,
+    ),
     approveKey,
   };
 }
@@ -2864,13 +2864,6 @@ function sendToNamedAddress(
   return true;
 }
 
-function nonCanonicalLoopback(req: http.IncomingMessage): boolean {
-  const h = String(req.headers.host ?? "")
-    .toLowerCase()
-    .replace(/:\d+$/, "");
-  return h !== "localhost" && GUARD.loopbackNames.includes(h);
-}
-
 function sendSignedOut(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -2888,7 +2881,7 @@ function sendSignedOut(
   },
 ): void {
   const host = String(req.headers.host ?? "").toLowerCase();
-  const toLocal = nonCanonicalLoopback(req);
+  const toLocal = nonCanonicalLoopback(req, GUARD.loopbackNames);
   const via = GUARD.edgeHosts().includes(host.replace(/:\d+$/, ""))
     ? "edge"
     : "other";
@@ -3047,7 +3040,7 @@ function sendGuardRefusal(
   if (refusal.code === "signin_required" && wantsHtmlPage(req, pathname))
     return sendSignedOut(req, res, {
       pathname,
-      search,
+      search: searchWithoutCsrf(search),
       scope: refusal.scope ?? "den",
       requestId,
       message: refusal.error,
@@ -4533,7 +4526,7 @@ function webUrlSetDeps(): Parameters<typeof webUrlSetAction>[0] {
 
 function approvalDeps(): ApprovalDeps {
   if (approvals) return approvals;
-  const actions = heldActions({
+  const actions = heldActionsPlus(() => approvals?.queue, {
     rules: () => processPathRules(getStateDir()),
     validate: (m) => validateManifest(m),
     workspaceCreateRefusal,
@@ -5823,18 +5816,7 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
         backoff_seconds: c.backoffMs / 1000,
       };
     })(),
-    github: (() => {
-      const g = githubWatchSettings(user);
-      return {
-        watch_interval_seconds: g.intervalSeconds,
-        watch_max_interval_seconds: g.maxIntervalSeconds,
-        api_budget_floor: g.budgetFloor,
-        watches_max: g.watchesMax,
-        watch_stale_minutes: g.staleMinutes,
-        watch_max_open_hours: g.maxOpenHours,
-        rerun_look_minutes: g.rerunLookMinutes,
-      };
-    })(),
+    github: githubWatchConfigView(user),
     agents_list: (() => {
       try {
         return agentsListWaits(() => user);
@@ -6120,12 +6102,13 @@ async function handleRequest(
     guard.ok &&
     guard.principal?.kind === "person-browser" &&
     guard.principal.session &&
+    !guard.principal.view &&
     req.method === "GET" &&
     req.headers["sec-fetch-dest"] === "document" &&
     !res.headersSent
   ) {
     const https = httpsOf(req, guard.via);
-    const id = sessionCookie(req, https);
+    const id = readSessionCookie(req.headers.cookie, PORT, https);
     if (id) res.setHeader("Set-Cookie", sessionSetCookie(id, https));
   }
   if (guard.ok && guard.via === "edge" && httpsOf(req, "edge")) {
@@ -6265,10 +6248,13 @@ async function handleRequest(
     return;
   }
   if (guard.ok && isGithubWatchPath(pathname)) {
-    const { githubWatcher } = await import("../../github/github-watch-service.js");
+    const { githubWatcher, watchFollowUps } = await import(
+      "../../github/github-watch-service.js"
+    );
     const { projectRepos } = await import("../../projects/project-repos.js");
     await handleGithubWatchRoutes(req, res, pathname, {
       watcher: githubWatcher,
+      followUps: watchFollowUps,
       reposOf: projectRepos,
       allRepos: () => [
         ...new Set(
@@ -8677,7 +8663,7 @@ async function handleRequest(
     const named = g?.session ?? g?.ending ?? null;
     const ended = named ? webSessions.end(named.key) : false;
     if (named) closeSessionSockets([named.key]);
-    res.setHeader("Set-Cookie", clearSessionCookies(PORT, https));
+    res.setHeader("Set-Cookie", logoutCookies(PORT, https, g?.session?.via));
     return sendJson(res, { ok: true, ended });
   }
   if (pathname === "/api/web/sessions" && req.method === "GET") {
@@ -11053,15 +11039,31 @@ void CRASH_GATE.then(() => {
           log: (l) => serverLog(`  ${l}`, "warn"),
         }),
       );
-    void hubChecked
-      .then(() => import("../../github/github-watch-service.js"))
+    void hubChecked.then(() => import("../../github/github-watch-service.js"))
       .then((m) =>
         m.startGithubWatch({
           relay: async (dv) =>
             (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
           log: (l) => serverLog(`  ${l}`, "warn"),
         }),
-      );
+      )
+      .then(async () => {
+        const watch = await import("../../github/github-watch-service.js");
+        const { ghGraphql } = await import("../../github/watch/gh-http.js");
+        const { runGh } = await import("../../reports/report-routes.js");
+        (await import("../../coach/stuck-watch.js")).startStuckWatch({
+          stateDir: getStateDir(),
+          settings: coachSettingsNow,
+          repos: () =>
+            releaseService
+              .config()
+              .repos.map((r) => releaseService.slug(r.name)),
+          query: ghGraphql(runGh),
+          mayCall: () => !watch.githubWatcher().paused(),
+          bell: () => notificationDeps().store,
+        });
+        (await import("../../projects/managed-files/managed-run.js")).startManagedFilesFor(watch.githubWatcher(), () => notificationDeps().store);
+      });
     void hubChecked
       .then(() => import("../../hub-link/hub-agent-tokens.js"))
       .then((m) =>

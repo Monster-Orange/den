@@ -127,7 +127,7 @@ export async function run(ctx, s) {
           .filter((n) => n && HELD.test(n) && !OWN.test(n));
 
   const text = fs.readFileSync(out.envFile, "utf-8");
-  out.emptyList = /^# The list is empty/m.test(text);
+  out.emptyList = /^# den-env-hold: patterns=0$/m.test(text);
 
   const prof = await probe(a, dir, "profile", [
     "d=$(mktemp -d)",

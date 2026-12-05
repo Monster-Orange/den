@@ -533,9 +533,11 @@ describe("the route classes", () => {
       "sec-fetch-site": "same-origin",
     });
     expect([list.status, json(list).code]).toEqual([401, "signin_required"]);
+    const c = await signIn();
     const signed = await call("GET", "/api/web/sessions", {
       "sec-fetch-site": "same-origin",
-      ...(await signIn()),
+      ...c,
+      "x-den-csrf": String((await sessionCsrf(c)).csrf),
     });
     expect(signed.status).toBe(200);
   });

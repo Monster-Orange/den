@@ -62,6 +62,11 @@ export function renderCoachReport(
       : "This run called no model: it only counts.",
     `All agents: ${r.totals.calls} calls (${r.totalsPerDay.calls_per_day ?? 0} a day), ` +
       `${r.totals.compactions} compactions, ${r.totals.rotations ?? 0} rotations.`,
+    ...(r.managedFiles
+      ? [
+          `Repos: ${r.managedFiles.missing} missing Den's managed files or with an old copy, ${r.managedFiles.stale} merged-PR issues still open (${r.managedFiles.at}).`,
+        ]
+      : []),
     "",
   ];
   for (const a of r.agents) {

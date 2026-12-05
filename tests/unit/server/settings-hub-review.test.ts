@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import { enText } from "./helpers/en-catalog.js";
 
 const tt = (k: string, v?: Record<string, unknown>) =>
   `[${k}${v ? `:${Object.values(v).join("|")}` : ""}]`;
@@ -277,7 +278,7 @@ describe("issue 646: what Settings says Connect does", () => {
     );
     const line = /data-hub-connect-does>([^<]*)</.exec(html)?.[1];
     expect(line).toBe(
-      "After Connect, each project here shows its suggested Hub project. Check them, then press Connect and link all.",
+      enText("set.ui.hub.connectLinks"),
     );
   });
 });

@@ -5,6 +5,7 @@ import { getRunDonePayload } from "../../../src/gate/perf-report.js";
 import { TestRunner } from "../../../src/gate/cli/test-runner.js";
 import { callTool } from "../../../src/mcp/tools.js";
 import type { Pillar } from "../../../src/shared/types/index.js";
+import { enText } from "../server/helpers/en-catalog.js";
 
 const SEVEN: Pillar[] = [
   "smoke",
@@ -92,7 +93,7 @@ describe("T5: an all-skipped run exits 3 and is never a success", () => {
     });
     expect(r).toMatchObject({ success: false, nothingRan: true, exitCode: 3 });
     const text = out.join("\n");
-    expect(text).toMatch(/Nothing ran/);
+    expect(text).toMatch(enText("v.v_nothing"));
     expect(text).not.toMatch(/completed successfully|✅/);
   });
 

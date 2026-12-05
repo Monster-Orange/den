@@ -7,6 +7,7 @@ import {
   sections,
   settingsUrl,
 } from "../../../src/ui/server/public/settings-page.js";
+import { enText } from "./helpers/en-catalog.js";
 import {
   DEN_SETTINGS,
   DEN_SETTING_CATEGORIES,
@@ -93,7 +94,7 @@ describe("search", () => {
 
   it("nothing matches: no sections, and the count says so", () => {
     expect(sections(cats, DEN_SETTINGS, "zzzz-nothing")).toEqual([]);
-    expect(countText(0)).toBe("No settings match");
+    expect(countText(0)).toBe(enText("set.ui.countNone"));
     expect(countText(1)).toBe("1 setting matches");
     expect(countText(3)).toBe("3 settings match");
   });

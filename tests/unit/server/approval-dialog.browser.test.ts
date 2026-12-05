@@ -10,6 +10,7 @@ import { writeRecord } from "../../../src/shared/agents/records.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { denAuth } from "./helpers/den-auth.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 let browser: Browser | null = null;
@@ -158,7 +159,7 @@ describe("the approval dialog (ON-3)", () => {
     );
     expect(await p.isVisible("#den-ap-who")).toBe(true);
     expect(await p.textContent("#den-ap-who")).toBe(
-      "If you didn't ask an agent to do this, Deny.",
+      enText("ap.noAgentWarn"),
     );
     expect(await p.textContent("#den-ap-what")).toBe(
       'Create the project "web"',
@@ -255,7 +256,7 @@ describe("the approval dialog (ON-3)", () => {
     expect(await p.$("#den-ap-dlg[open]")).toBeNull();
     await p.waitForSelector('[data-banner="signin"]', { timeout: 15_000 });
     expect(await p.textContent('[data-banner="signin"]')).toContain(
-      "Sign in to make changes here.",
+      enText("shell.signin.line"),
     );
     expect(await p.content()).not.toContain("anon&quot;");
     expect(await stateOf(id)).toBe("pending");
@@ -338,13 +339,13 @@ describe("the approval dialog (ON-3)", () => {
     await show(/web's mode: .* → all/);
     expect(await p.isVisible("#den-ap-own")).toBe(true);
     expect(await p.textContent("#den-ap-own-h")).toBe(
-      "These agents keep their own mode and won't follow the project:",
+      enText("ap.own.h"),
     );
     expect(await p.textContent("#den-ap-own-list")).toBe(
       "pinned (own mode: auto)",
     );
     expect(await p.textContent("#den-ap-follow-row")).toContain(
-      "Also make these follow the project",
+      enText("ap.own.follow"),
     );
     expect(await p.isChecked("#den-ap-follow")).toBe(false);
     await p.click("#den-ap-allow");

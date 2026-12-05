@@ -1,3 +1,7 @@
+import { pathMatches } from "./path-matches.js";
+import { UI_FILE_ROUTES } from "./ui-file-routes.js";
+
+export { pathMatches };
 export type RouteClass = "readonly" | "mutating" | "shell-grade";
 export type RouteMethod = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -28,6 +32,7 @@ const S = (methods: RouteMethod[], path: string, why: string): RouteEntry => ({
 });
 
 export const ROUTES: readonly RouteEntry[] = [
+  ...UI_FILE_ROUTES,
   ...[
     "/",
     "/local-dev",
@@ -1123,16 +1128,6 @@ export const SIGNIN_ID_BEACONS: readonly string[] = [
 ];
 
 export { REGEX_ROUTES } from "../ui/server/regex-routes.js";
-
-export function pathMatches(pattern: string, pathname: string): boolean {
-  if (pattern.endsWith("*")) return pathname.startsWith(pattern.slice(0, -1));
-  const a = pattern.split("/");
-  const b = pathname.split("/");
-  if (a.length !== b.length) return false;
-  return a.every((seg, i) =>
-    seg.startsWith(":") ? b[i] !== "" : seg === b[i],
-  );
-}
 
 export function routeClass(
   method: string,

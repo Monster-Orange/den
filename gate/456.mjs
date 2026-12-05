@@ -123,7 +123,8 @@ async function doctorWith(ctx, shell, id) {
         quarantined: o.quarantined === true,
       })),
     },
-    warned: /\bwarn(ing)?\b|⚠/i.test(row ? JSON.stringify(row) : ""),
+    warned:
+      !!row && !(Array.isArray(row.warnings) && row.warnings.length === 0),
     tail: text.slice(-300),
   };
 }

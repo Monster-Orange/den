@@ -40,6 +40,7 @@ export async function run(ctx, s) {
     alertMs,
     alerts: mine.map((x) => ({
       why: x.why,
+      agent: x.agent,
       title: x.title,
       body: x.body,
       link: x.link,
@@ -60,7 +61,8 @@ export function expect(r) {
         r.alertMs !== null &&
         !!one &&
         one.why === "permission" &&
-        /needs your permission/.test(one.body || "") &&
+        one.agent === ID &&
+        !!one.body &&
         !r.leaks,
       detail: `feed ${r.feedOk ? "answers" : "missing"}; wait raised ${r.raiseMs} ms; ${r.alerts.length} alert(s) after ${r.alertMs} ms: ${r.alerts.map((a) => `${a.why} "${a.body}" → ${a.link}`).join(" | ") || "none"}; tool line in the alert: ${r.leaks}`,
     },

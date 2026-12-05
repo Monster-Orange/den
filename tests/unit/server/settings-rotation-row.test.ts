@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { renderRotation } from "../../../src/settings/ui/settings-ui-hub-project.js";
+import { enText } from "./helpers/en-catalog.js";
 
 type Item = { value: string; label: string; hint?: string };
 type Row = {
@@ -164,7 +165,7 @@ describe("Settings › Rotation as kit rows", () => {
     const { ctx } = fake({ failRead: true });
     const r = await rot.shell(ctx, row);
     expect(list(r)).toHaveLength(1);
-    expect(list(r)[0]!.status).toBe("The rotation settings did not load.");
+    expect(list(r)[0]!.status).toBe(enText("set.ui.rot.loadFailed"));
     expect(JSON.stringify(r)).not.toContain(SERVER);
   });
 });

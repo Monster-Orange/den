@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
+import { enText } from "../server/helpers/en-catalog.js";
 
 const services: unknown[] = [];
 jest.mock("../../../src/projects/manifest/workspace-manifests.js", () => ({
@@ -45,7 +46,7 @@ describe("the suites runner", () => {
     const code = await main(["--env", "beta"]);
     expect(code).toBe(NOTHING_RAN_EXIT);
     expect(code).not.toBe(0);
-    expect(out.join("\n")).toMatch(/Nothing ran/);
+    expect(out.join("\n")).toMatch(enText("v.v_nothing"));
   });
 
   it("no suite declared at all: nothing ran too", async () => {
@@ -110,7 +111,7 @@ describe("the CLI", () => {
       exitCode: NOTHING_RAN_EXIT,
     });
     const text = out.join("\n");
-    expect(text).toMatch(/Nothing ran/);
+    expect(text).toMatch(enText("v.v_nothing"));
     expect(text).not.toMatch(/completed successfully|✅/);
   });
 });

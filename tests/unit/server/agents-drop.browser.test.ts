@@ -10,6 +10,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
@@ -439,7 +440,7 @@ describe("AG-DROP: the whole pane, and after a restart", () => {
     if (!browser) return;
     const { p, errors } = await open();
     const r = await dropAt(p, 5, 895);
-    expect(r.toast).toBe("Drop the file on an agent's pane to attach it.");
+    expect(r.toast).toBe(enText("ag.up.miss"));
     expect(errors).toEqual([]);
     await p.context().close();
   }, 60_000);
