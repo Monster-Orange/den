@@ -818,18 +818,13 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         true,
         true,
       );
-      for (const id of ["planner", "coder"])
-        await p.waitForSelector(`.pane[data-id="${sid[id]}"] .xterm-rows`, {
-          state: "attached",
-        });
-      await new Promise((r) => setTimeout(r, 1_500));
+      await eventually(async () => (await typedInto(p, "w")).length > 0);
       await p.evaluate(`(async () => {
-        const b = document.querySelector('#agl .agr[data-id="${sid.coder}"]');
+        const b = document.querySelector('#agl [data-id="${sid.coder}"]');
         b.focus();
         b.click();
         const { focusTerm } = await import("/agents-layout.js");
-        const front = document.querySelector(".pane:not([hidden])").dataset.id;
-        focusTerm(front, false, { ifIdle: true });
+        focusTerm("${sid.planner}", false, { ifIdle: true });
       })()`);
       expect(await landedIn(p, "r1")).toEqual(["coder"]);
       await p.context().close();
