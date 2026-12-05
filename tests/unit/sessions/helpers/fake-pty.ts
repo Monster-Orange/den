@@ -6,7 +6,7 @@ import type {
 } from "../../../../src/sessions/pty.js";
 
 export class ScriptedPty implements PtyProcess {
-  readonly pid = process.pid;
+  readonly pid = 2147483647;
   readonly writes: Buffer[] = [];
   readonly resizes: Array<[number, number]> = [];
   readonly signals: string[] = [];
