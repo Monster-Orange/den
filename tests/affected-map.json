@@ -3114,7 +3114,8 @@
         "tests/unit/shared/agent-view.test.ts",
         "tests/unit/shared/session-lock-1299.test.ts",
         "tests/unit/test-infra/browser-files.test.ts",
-        "tests/unit/test-infra/wording-codemod-2208.test.ts"
+        "tests/unit/test-infra/wording-codemod-2208.test.ts",
+        "tests/unit/test-installs/test-operator-acts.integration.test.ts"
       ],
       "importers": [
         "tests/unit/den-ui/helpers/settings-post-line-kit-suite.ts",

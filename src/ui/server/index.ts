@@ -1489,17 +1489,17 @@ import {
 import { lookupTimeouts } from "../../shared/proc-lookup.js";
 import { sessionRootPids } from "../../sign-in/person-here.js";
 import {
+  denPidsNow,
+  personTokenFrom,
+} from "../../sign-in/person-token-from.js";
+import {
   SERVER_LOG_LIMITS,
   serverLogMaxBytes,
   serverLogSetting,
   serverLogWriter,
 } from "../../logs-audit/server-log-file.js";
-import { denProcessPids, registerDenProcess } from "../../sign-in/den-procs.js";
+import { registerDenProcess } from "../../sign-in/den-procs.js";
 
-function denPidsNow(): number[] | null {
-  const recorded = denProcessPids(getStateDir());
-  return recorded ? [process.pid, ...recorded] : null;
-}
 import { hookCallSettings } from "../../shared/agents/guardrails/hook-call.js";
 import {
   agentPeerWait,
@@ -2428,6 +2428,8 @@ const GUARD: GuardContext = {
   edgeProved: (req) => EDGE_PROVED(req),
   edgeStarting: () => EDGE_TRUST.starting,
   testBed: () => testInstallNow(),
+  personTokenFrom: (req) =>
+    personTokenFrom(req, getStateDir(), EDGE_PROVED(req)),
 };
 
 function reportOrSignin(signin: Decide): Decide {
@@ -3090,7 +3092,7 @@ async function personCallerWhy(
     forwarded: forwardedRequest(req, GUARD),
     line: callerLine(req),
     roots: sessionRootPids(getStateDir()),
-    den: denPidsNow(),
+    den: denPidsNow(getStateDir()),
   });
 }
 

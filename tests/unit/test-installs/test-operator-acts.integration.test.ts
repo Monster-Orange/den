@@ -16,7 +16,11 @@ import {
   operatorStubEnv,
 } from "../../../src/test-installs/test-operator.js";
 import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
-import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
+import {
+  agentsDir,
+  readRecord,
+  writeRecord,
+} from "../../../src/shared/agents/records.js";
 
 let s: AgentsPageServer;
 let fx: { cookie: string; csrf: string };
@@ -233,6 +237,7 @@ describe("a shell's name reused by an agent never lets the operator in", () => {
     const r = await io(id);
     expect(r.status).toBe(403);
     expect(r.json.code).toBe("agent_session");
+    fs.rmSync(path.join(agentsDir(s.stateDir), "shell.json"));
   });
 });
 
