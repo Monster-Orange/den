@@ -110,9 +110,11 @@ function focusTrace(): void {
   const w = window as unknown as {
     __trace: string[];
     __sent: Record<string, number>;
+    __heard: string[];
   };
   w.__trace = [];
   w.__sent = {};
+  w.__heard = [];
   const t0 = performance.now();
   const log = (m: string) =>
     w.__trace.push(`${Math.round(performance.now() - t0)} ms ${m}`);
@@ -145,6 +147,7 @@ function focusTrace(): void {
       this.addEventListener("message", (e) => {
         if (typeof e.data !== "string") return;
         const type = /"type":"([a-z]+)"/.exec(e.data)?.[1];
+        if (type === "session") w.__heard.push(id);
         if (type === "session" || type === "lead") log(`socket ${id} ${type}`);
       });
     }
@@ -821,10 +824,9 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       await eventually(async () =>
         p.evaluate(
           (ids) => {
-            const t = (window as unknown as { __trace: string[] }).__trace;
-            return ids.every((id) =>
-              t.some((l) => l.endsWith(`socket ${id} session`)),
-            );
+            const heard = (window as unknown as { __heard: string[] })
+              .__heard;
+            return ids.every((id) => heard.includes(id));
           },
           [sid.planner, sid.coder].map((id) => id.slice(0, 8)),
         ),
