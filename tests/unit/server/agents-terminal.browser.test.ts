@@ -110,9 +110,11 @@ function focusTrace(): void {
   const w = window as unknown as {
     __trace: string[];
     __sent: Record<string, number>;
+    __heard: string[];
   };
   w.__trace = [];
   w.__sent = {};
+  w.__heard = [];
   const t0 = performance.now();
   const log = (m: string) =>
     w.__trace.push(`${Math.round(performance.now() - t0)} ms ${m}`);
@@ -145,6 +147,7 @@ function focusTrace(): void {
       this.addEventListener("message", (e) => {
         if (typeof e.data !== "string") return;
         const type = /"type":"([a-z]+)"/.exec(e.data)?.[1];
+        if (type === "session") w.__heard.push(id);
         if (type === "session" || type === "lead") log(`socket ${id} ${type}`);
       });
     }
@@ -784,7 +787,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       await p.context().close();
     }, 60_000);
 
-    it.skip("a pane already open: picking its row takes the keyboard there", async () => {
+    it("a pane already open: picking its row takes the keyboard there", async () => {
       if (skip()) return;
       const p = await page(
         `/agents?open=${sid.planner},${sid.coder}&layout=tabs`,
@@ -808,6 +811,40 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       await lands("coder", "c1");
       await lands("planner", "p1");
       expect(await landedIn(p, "p2")).toEqual(["planner"]);
+      await p.context().close();
+    }, 60_000);
+
+    it("a restore's idle focus that lands after a row pick doesn't undo the pick (issue 1992)", async () => {
+      if (skip()) return;
+      const p = await page(
+        `/agents?open=${sid.planner},${sid.coder}&layout=tabs`,
+        true,
+        true,
+      );
+      await eventually(async () =>
+        p.evaluate(
+          (ids) => {
+            const heard = (window as unknown as { __heard: string[] }).__heard;
+            return ids.every((id) => heard.includes(id));
+          },
+          [sid.planner, sid.coder].map((id) => id.slice(0, 8)),
+        ),
+      );
+      await p.evaluate(`(async () => {
+        const { focusTerm } = await import("/agents-layout.js");
+        const b = document.querySelector('#agl button[data-id="${sid.coder}"]');
+        b.focus();
+        b.click();
+        focusTerm("${sid.planner}", false, { ifIdle: true });
+      })()`);
+      await eventually(async () =>
+        (await typedInto(p, "r1")).includes("coder"),
+      ).catch(async () => {
+        throw new Error(
+          `"r1" never reached coder's terminal (issue 1992). Where the keyboard went:\n${await keyboardTrail(p)}`,
+        );
+      });
+      expect(await landedIn(p, "r2")).toEqual(["coder"]);
       await p.context().close();
     }, 60_000);
 
