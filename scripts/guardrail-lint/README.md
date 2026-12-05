@@ -52,7 +52,7 @@ A `ratchet` rule is a file in `rules/` whose `count(src, path)` lists the lines 
 | mo/wall-clock-bound | a test that bounds real elapsed time under 1 s (`expect(Date.now() - t0).toBeLessThan(100)`, or through a name) |
 | mo/no-history-comment | a code comment that records history: an issue or PR number, a person with a date, or "was X before" / "no longer" (history goes in the commit and the PR) |
 | mo/comment-count | (ratchet, opt-in) the count of comment lines across the files a change touched, new ones included, rises. Shebangs, license headers and tool directives (eslint, `@ts-`, prettier, coverage) don't count; a `mo-lint-ok` line counts, and nothing excuses this rule |
-| mo/no-close-keywords | "Fixes #N" and the like in a PR's title or body |
+| mo/no-close-keywords | "Fixes #N" and the like in a PR's title or body (advice: it closes the issue on merge) |
 
 ## Where a repo's rules start
 

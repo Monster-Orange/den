@@ -12,15 +12,10 @@ export function closingRefs(text) {
   return [...String(text ?? "").matchAll(KEYWORD)].map((m) => m[0]);
 }
 
-const RULE = "use Refs #N; issues close only with a live-proof comment";
+const RULE = "use Refs #N in a commit message; the pull request's own Fixes #N line closes the issue on merge";
 
 function main() {
   const hits = [];
-  for (const [where, text] of [
-    ["pull request title", process.env.PR_TITLE],
-    ["pull request body", process.env.PR_BODY],
-  ])
-    for (const h of closingRefs(text)) hits.push(`${where}: ${h}`);
   const range = process.argv[2];
   if (range) {
     const git = (...a) => execFileSync("git", a, { encoding: "utf-8" });

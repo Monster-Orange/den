@@ -2,8 +2,8 @@ import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import {
-  getGitHubCoords,
   getGitRemoteOrigin,
+  parseGitHubOwnerRepo,
 } from "../../gate/smoke/git-remote.js";
 import type {
   ServiceCatalog,
@@ -18,18 +18,65 @@ import {
 
 type Scope = { under: string[]; exact: string[] };
 
+function gitConfigFile(dir: string): string | undefined {
+  const dotGit = path.join(dir, ".git");
+  const st = fs.statSync(dotGit, { throwIfNoEntry: false });
+  if (!st) return undefined;
+  if (st.isDirectory()) return path.join(dotGit, "config");
+  try {
+    const m = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(dotGit, "utf-8"));
+    if (!m) return undefined;
+    const gitDir = path.resolve(dir, m[1].trim());
+    const common = path.join(gitDir, "commondir");
+    return fs.existsSync(common)
+      ? path.join(
+          path.resolve(gitDir, fs.readFileSync(common, "utf-8").trim()),
+          "config",
+        )
+      : path.join(gitDir, "config");
+  } catch {
+    return undefined;
+  }
+}
+
+const origins = new Map<string, { stamp: string; origin: string | null }>();
+
+function originOf(dir: string): string | null {
+  const file = gitConfigFile(dir);
+  const st = file && fs.statSync(file, { throwIfNoEntry: false });
+  if (!st) return getGitRemoteOrigin(dir);
+  const stamp = `${file}:${st.mtimeMs}:${st.size}`;
+  const hit = origins.get(dir);
+  if (hit?.stamp === stamp) return hit.origin;
+  const origin = getGitRemoteOrigin(dir);
+  origins.set(dir, { stamp, origin });
+  return origin;
+}
+
 function originIs(dir: string, repoName: string, catalog: ServiceCatalog) {
   const entry = catalog[repoName];
+  const origin = entry?.gh || entry?.remote ? originOf(dir) : null;
   if (entry?.gh) {
-    const c = getGitHubCoords(dir);
+    const c = origin ? parseGitHubOwnerRepo(origin) : null;
     return (
       !!c && `${c.owner}/${c.repo}`.toLowerCase() === entry.gh.toLowerCase()
     );
   }
-  return !!entry?.remote && getGitRemoteOrigin(dir) === entry.remote;
+  return !!entry?.remote && origin === entry.remote;
 }
 
+const TOP_TTL_MS = 5 * 60_000;
+const tops = new Map<string, { at: number; top: string | undefined }>();
+
 function checkoutTop(dir: string): string | undefined {
+  const hit = tops.get(dir);
+  if (hit && Date.now() - hit.at < TOP_TTL_MS) return hit.top;
+  const top = readCheckoutTop(dir);
+  tops.set(dir, { at: Date.now(), top });
+  return top;
+}
+
+function readCheckoutTop(dir: string): string | undefined {
   try {
     return execFileSync("git", ["rev-parse", "--show-toplevel"], {
       cwd: dir,
