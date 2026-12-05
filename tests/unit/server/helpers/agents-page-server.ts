@@ -13,6 +13,7 @@ import {
   type ScriptedPty,
 } from "../../sessions/helpers/fake-pty.js";
 import { denAuth } from "./den-auth.js";
+import { asPerson } from "./as-person.js";
 import { ensureWebSecret } from "../../../../src/sign-in/web-secret.js";
 import { setupFixturePerson } from "../../../../src/test-installs/fixture-person.js";
 import { writeCreationRecord } from "../../../../src/test-installs/test-operator.js";
@@ -179,8 +180,7 @@ export async function startAgentsPageServer(
     path.join(bin, "sudo"),
     opts.sudoPassword === undefined
       ? "#!/bin/sh\nexit 0\n"
-      :
-        [
+      : [
           "#!/bin/sh",
           "S=0",
           "while [ $# -gt 0 ]; do",
@@ -333,17 +333,19 @@ export async function startAgentsPageServer(
       });
     },
     async settings(body) {
-      const r = await fetch(`${base}/api/settings`, {
-        method: "POST",
-        headers: { ...denAuth(stateDir), "content-type": "application/json" },
-        body: JSON.stringify(body),
-      });
+      const r = await asPerson(stateDir, () =>
+        fetch(`${base}/api/settings`, {
+          method: "POST",
+          headers: { ...denAuth(stateDir), "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      );
       return r.status;
     },
     async settingsGet() {
-      const r = await fetch(`${base}/api/settings`, {
-        headers: denAuth(stateDir),
-      });
+      const r = await asPerson(stateDir, () =>
+        fetch(`${base}/api/settings`, { headers: denAuth(stateDir) }),
+      );
       return (await r.json()) as Record<string, unknown>;
     },
     log: started.out,

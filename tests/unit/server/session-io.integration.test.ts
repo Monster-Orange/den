@@ -10,6 +10,7 @@ import { connectHost, type HostClient } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import type { SessionInfo } from "../../../src/sessions/types.js";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPerson } from "./helpers/as-person.js";
 import { signedIn } from "./helpers/signed-in.js";
 import {
   startAgentsPageServer,
@@ -516,10 +517,11 @@ describe("the request checks on the io upgrade", () => {
   });
 
   it("the CLI's person token opens any session's io, with no Origin", async () => {
-    expect(await refusal(io("shell"), denAuth(s.stateDir))).toEqual([
-      101,
-      "upgraded",
-    ]);
+    expect(
+      await asPerson(s.stateDir, () =>
+        refusal(io("shell"), denAuth(s.stateDir)),
+      ),
+    ).toEqual([101, "upgraded"]);
   });
 });
 

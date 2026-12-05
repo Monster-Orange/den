@@ -11,6 +11,7 @@ import {
 import { readWebSecret } from "../../../../src/sign-in/web-secret.js";
 import { FIRST_RUN_FILE } from "../../../../src/sign-in/first-run.js";
 import { denAuth } from "./den-auth.js";
+import { asPerson } from "./as-person.js";
 
 export interface SignedIn {
   cookie: string;
@@ -117,12 +118,14 @@ async function firstRun(w: Where): Promise<Minted | null> {
   const c = checkLoginCode(code, secret);
   if (!c.ok) return null;
   const port = new URL(w.server).port;
-  const reg = await call(
-    w.server,
-    "POST",
-    "/api/web/logins",
-    { host: `localhost:${port}`, ...denAuth(w.stateDir) },
-    JSON.stringify({ nonce: c.nonce, expiresAt: c.expiresAt }),
+  const reg = await asPerson(w.stateDir, () =>
+    call(
+      w.server,
+      "POST",
+      "/api/web/logins",
+      { host: `localhost:${port}`, ...denAuth(w.stateDir) },
+      JSON.stringify({ nonce: c.nonce, expiresAt: c.expiresAt }),
+    ),
   );
   if (reg.status !== 200) return null;
   const r = await call(
