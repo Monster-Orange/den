@@ -25,7 +25,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- On the Agents page, picking an agent's row puts the keyboard in its terminal even when the page's own start-up focus lands just after the click (issue 1992). That late focus used to take over the pick's pending focus and then step aside because the row held the keyboard, so typing went nowhere. It now does nothing when something already holds the keyboard or a focus for another pane is on its way.
 - `stack down` and `stack up` no longer refuse a stack Den started itself after the managed repo switched branch (issue 2267). The stack's owner mark is now the state folder, the Compose project and the stack name, with no checkout in it. A container with an older mark is still ours when Compose's record of its files names this Den's own `override.yml`. A container from another Den's state folder stays foreign.
 - An agent can ask to turn the Coach on or off. setting_change takes agents.coach.enabled (true, false, or null for Den's default), the same key as the Coach row in Settings › Agents, and checks it the same way. Turning it on applies at once. Turning it off, or back to the default, takes away the agents' overseer, so it waits for the person's Allow. Other agents.coach keys stay refused (issue 2256).
 - What's new no longer stays open behind a pop-up opened after it. When Settings, Account, an approval or any other kit pop-up opens while What's new is showing, What's new steps aside without counting the version as seen, and opens again once that pop-up closes. The UI kit (den-ui 0.26.0): `onShow(fn)` hears of each kit pop-up just before it shows. (issue 2185)
@@ -34,6 +33,10 @@ config and manifest changes a distribution must make to move to it under
 - A waiting approval opens above the Settings pop-up, never behind it, so Allow can be pressed without closing Settings first. The UI kit (den-ui 0.25.0): `mountDialog` takes `onTop`, for a pop-up that needs the person. It stays above any pop-up opened after it, keeping what was typed in it and its focus, and Esc closes only it. The Approvals and pairing pop-ups use it. (issue 2213)
 - A test run no longer blames itself for temp folders an earlier run left. A run killed before its clean-up left its run folder behind, and a later run that got the same process id read that folder's old logs, so a push could be refused over folders it never made (issue 2244). Each run now starts with an empty run folder and removes the folders of runs that have ended.
 - `agents start --folder` accepts a checkout of a managed repo outside the repos folder on a fresh start too, not only on a relaunch (issue 2253). With no `--folder` and no local checkout, an agent starts in the project's folder instead of being refused in the managed copy Den runs services from.
+
+### Known issues
+
+- Agents: picking the row of an agent whose pane is already open may leave the keyboard on the row; click inside the pane to type there. (issue 1992)
 
 ## [0.4.99] - 2026-12-04
 
