@@ -18,7 +18,7 @@ export function containsValue(
 }
 
 const SECRET_KEY =
-  "[\\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|credentials?|cookie)[\\w.-]*";
+  "[\\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|credentials?|cookie|csrf)[\\w.-]*";
 
 interface Pattern {
   name: string;

@@ -442,12 +442,27 @@ describe("a GET that runs something (shell-grade: /api/service/exec)", () => {
   it("the CLI's bearer, or this server's own signed-in page, runs the route", async () => {
     expect((await call("GET", exec("cli"), bearer())).status).toBe(200);
     expect(await count("cli")).toBe(1);
-    const page = await call("GET", exec("page"), {
+    const bare = await call("GET", exec("bare"), {
       ...(await cookie()),
       "sec-fetch-site": "same-origin",
     });
+    expect(json(bare)).toMatchObject({ code: "csrf" });
+    expect(await count("bare")).toBe(0);
+    const page = await call(
+      "GET",
+      `${exec("page")}&csrf=${encodeURIComponent((await session()).csrf)}`,
+      { ...(await cookie()), "sec-fetch-site": "same-origin" },
+    );
     expect(page.status).toBe(200);
     expect(await count("page")).toBe(1);
+    const other = await signedIn(stateDir, origin());
+    const mixed = await call(
+      "GET",
+      `${exec("mixed")}&csrf=${encodeURIComponent(other.csrf)}`,
+      { ...(await cookie()), "sec-fetch-site": "same-origin" },
+    );
+    expect(json(mixed)).toMatchObject({ code: "csrf" });
+    expect(await count("mixed")).toBe(0);
   });
 });
 

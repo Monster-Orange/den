@@ -1239,6 +1239,11 @@
       "src/sign-in/pair-routes.ts",
       "src/approvals/approvals.ts",
       "src/sign-in/web-session.ts"
+    ],
+    "tests/unit/server/csrf-stream-restart.browser.test.ts": [
+      "src/page-frame/ui/shell.js",
+      "src/sign-in/request-guard.ts",
+      "src/ui/server/index.ts"
     ]
   },
   "subjectless": [],
@@ -1531,6 +1536,7 @@
         "tests/unit/server/bell-v6.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
+        "tests/unit/server/csrf-stream-restart.browser.test.ts",
         "tests/unit/server/d17-claim.browser.test.ts",
         "tests/unit/server/d67-remote-approve.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
@@ -1661,6 +1667,7 @@
         "tests/unit/server/bell-allow-review.browser.test.ts",
         "tests/unit/server/coach-apply.browser.test.ts",
         "tests/unit/server/coach-tab.browser.test.ts",
+        "tests/unit/server/csrf-stream-restart.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
@@ -1991,6 +1998,7 @@
         "tests/unit/server/bring-in.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
+        "tests/unit/server/csrf-stream-restart.browser.test.ts",
         "tests/unit/server/d17-claim.browser.test.ts",
         "tests/unit/server/d67-remote-approve.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
@@ -2223,6 +2231,7 @@
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
+        "tests/unit/server/csrf-stream-restart.browser.test.ts",
         "tests/unit/server/d17-claim.browser.test.ts",
         "tests/unit/server/d67-remote-approve.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
@@ -2486,6 +2495,7 @@
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
+        "tests/unit/server/csrf-stream-restart.browser.test.ts",
         "tests/unit/server/d17-claim.browser.test.ts",
         "tests/unit/server/d67-remote-approve.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
@@ -2935,6 +2945,7 @@
         "tests/unit/server/coach-tab.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/confirm-busy.browser.test.ts",
+        "tests/unit/server/csrf-stream-restart.browser.test.ts",
         "tests/unit/server/d17-claim.browser.test.ts",
         "tests/unit/server/d67-remote-approve.browser.test.ts",
         "tests/unit/server/dialogs-centred.browser.test.ts",
@@ -3082,6 +3093,7 @@
         "tests/unit/server/busy-dots-sweep.test.ts",
         "tests/unit/server/busy-names-registered.test.ts",
         "tests/unit/server/busy-writes-ratchet.test.ts",
+        "tests/unit/server/csrf-get.test.ts",
         "tests/unit/server/edge-start-settled.integration.test.ts",
         "tests/unit/server/gate-box-card-keys.test.ts",
         "tests/unit/server/held-review-keys-205.test.ts",
@@ -4777,6 +4789,15 @@
     {
       "when": ["src/edge/web-command.ts", "src/updates/crash-loop.ts"],
       "run": ["tests/unit/server/crash-loop.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/page-frame/ui/shell.js",
+        "src/sign-in/request-guard.ts",
+        "src/ui/server/index.ts"
+      ],
+      "run": ["tests/unit/server/csrf-stream-restart.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

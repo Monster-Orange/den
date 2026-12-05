@@ -156,6 +156,16 @@ const lower = (h: Record<string, string>) =>
   Object.fromEntries(Object.entries(h).map(([k, v]) => [k.toLowerCase(), v]));
 
 describe("D52: who reaches Hub through Den", () => {
+  it("a page's CSRF token in the query is never passed on to Hub", async () => {
+    const hub = await fakeHub();
+    const { base, agentToken } = await den(hub.url);
+    const res = await fetch(`${base}/hub/api/inbox?since=1&csrf=page-token`, {
+      headers: { authorization: `Bearer ${agentToken}` },
+    });
+    expect(res.status).toBe(200);
+    expect(hub.seen[0].url).toBe("/api/inbox?since=1");
+  });
+
   it("an agent's own Den token: Hub sees the install token and who calls, from Den's records", async () => {
     const hub = await fakeHub();
     const { base, agentToken, sessionId, agentId } = await den(hub.url);

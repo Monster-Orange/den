@@ -259,6 +259,7 @@ describe("GET /api/manifest/validate?path=", () => {
       cookie: session.cookie,
       origin: `http://localhost:${port}`,
       "sec-fetch-site": "same-origin",
+      "x-den-csrf": session.csrf,
     };
   };
 

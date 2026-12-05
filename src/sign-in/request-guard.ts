@@ -1,4 +1,3 @@
-import { timingSafeEqual, createHash } from "crypto";
 import type * as http from "http";
 import { readMcpConfig, type InstallMode } from "../shared/den-config.js";
 import { installModeNow } from "../gate/browser-container.js";
@@ -49,8 +48,15 @@ import {
   SIGNIN_GETS,
   type RouteClass,
 } from "./route-classes.js";
+import {
+  CSRF_HEADER,
+  CSRF_REFUSAL,
+  getTokenRefusal,
+  header,
+  same,
+} from "./page-token.js";
 
-export const CSRF_HEADER = "x-den-csrf";
+export { CSRF_HEADER };
 const READS = new Set(["GET", "HEAD"]);
 const changes = (method: string) => !READS.has(method);
 
@@ -199,17 +205,6 @@ export function originAllowed(
     return false;
   const port = u.port || (u.protocol === "https:" ? "443" : "80");
   return hostAllowed(`${u.hostname}:${port}`, ctx) !== null;
-}
-
-function same(a: string, b: string): boolean {
-  const x = createHash("sha256").update(a).digest();
-  const y = createHash("sha256").update(b).digest();
-  return timingSafeEqual(x, y);
-}
-
-function header(req: http.IncomingMessage, name: string): string | undefined {
-  const v = req.headers[name];
-  return Array.isArray(v) ? v[0] : v;
 }
 
 export const CSRF_PROTOCOL_PREFIX = "den.csrf.";
@@ -492,8 +487,7 @@ export function checkRequest(
         ok: false,
         status: 403,
         code: "agent_token_elsewhere",
-        error:
-          `This agent token works only from its own agent's processes, and ${title} couldn't tell this call came from one of them. Nothing ran. If it came from this agent's own tools, try the call again (a busy machine can cause this); if it keeps happening, run \`${cli} doctor\` and restart the agent from Agents.`,
+        error: `This agent token works only from its own agent's processes, and ${title} couldn't tell this call came from one of them. Nothing ran. If it came from this agent's own tools, try the call again (a busy machine can cause this); if it keeps happening, run \`${cli} doctor\` and restart the agent from Agents.`,
       };
     if (proved === "revoked")
       return {
@@ -619,6 +613,8 @@ export function checkRequest(
     if (isMutatingGet(method, pathname)) {
       const refused = mutatingGetRefusal(req, ctx, pathname, principal, cli);
       if (refused) return refused;
+      const noToken = principal ? null : getTokenRefusal(req, reqUrl, session);
+      if (noToken) return noToken;
     }
     return ok(principal ?? browser);
   }
@@ -674,14 +670,7 @@ export function checkRequest(
       ending,
       ...(client ? { client: normAddress(client) } : {}),
     };
-  if (!csrf || !session || !same(csrf, session.csrf))
-    return {
-      ok: false,
-      status: 403,
-      code: "csrf",
-      error:
-        "The request is missing this page's CSRF token; reload the page and try again.",
-    };
+  if (!csrf || !session || !same(csrf, session.csrf)) return CSRF_REFUSAL;
   return ok(browser ?? { kind: "person-browser" });
 }
 

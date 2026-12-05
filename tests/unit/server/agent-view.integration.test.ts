@@ -360,7 +360,7 @@ describe("clause 2: viewing only, by route class", () => {
 
   it("a GET that starts something, and the sign-in records, are refused", async () => {
     const v = await openView();
-    const read = { cookie: v.cookie, "sec-fetch-site": "same-origin" };
+    const read = { ...v.headers, "sec-fetch-site": "same-origin" };
     for (const p of ["/api/run", "/api/web/sessions", "/api/hub/status"]) {
       const r = await call("GET", p, read);
       expect([p, r.status, r.json.code]).toEqual([p, 403, "agent_view"]);

@@ -188,6 +188,7 @@ describe("a shell's name reused by an agent never lets the operator in", () => {
       cookie: fx.cookie,
       origin: s.base,
       "sec-fetch-site": "same-origin",
+      "x-den-csrf": fx.csrf,
     });
   const closeIt = (id: string) =>
     asOperator("POST", `/api/sessions/${encodeURIComponent(id)}/close`);

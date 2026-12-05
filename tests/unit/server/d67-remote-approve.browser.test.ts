@@ -306,7 +306,16 @@ describe("D67: approve from another computer, in browsers only", () => {
     await q.goto(`${local()}/api/session`);
     const getJson = <T>(url: string) =>
       q.evaluate(
-        (u) => fetch(u, { cache: "no-store" }).then((r) => r.json()),
+        (u) =>
+          fetch("/api/session", { cache: "no-store" })
+            .then((r) => r.json())
+            .then((me) =>
+              fetch(u, {
+                cache: "no-store",
+                headers: { "x-den-csrf": String(me.csrf ?? "") },
+              }),
+            )
+            .then((r) => r.json()),
         url,
       ) as Promise<T>;
     const waitingNow = async () =>

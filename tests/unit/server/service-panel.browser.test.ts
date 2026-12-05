@@ -174,7 +174,8 @@ async function asks(asked: string[], want: string): Promise<string> {
   const end = Date.now() + 10_000;
   for (;;) {
     const hit = asked.find((a) => a.startsWith(want));
-    if (hit) return hit;
+    if (hit)
+      return hit.replace(/([?&])csrf=[^&]*&?/, "$1").replace(/[?&]$/, "");
     if (Date.now() > end)
       throw new Error(`never asked ${want}: ${asked.join(", ")}`);
     await new Promise((r) => setTimeout(r, 50));
