@@ -34,6 +34,10 @@ config and manifest changes a distribution must make to move to it under
 - A test run no longer blames itself for temp folders an earlier run left. A run killed before its clean-up left its run folder behind, and a later run that got the same process id read that folder's old logs, so a push could be refused over folders it never made (issue 2244). Each run now starts with an empty run folder and removes the folders of runs that have ended.
 - `agents start --folder` accepts a checkout of a managed repo outside the repos folder on a fresh start too, not only on a relaunch (issue 2253). With no `--folder` and no local checkout, an agent starts in the project's folder instead of being refused in the managed copy Den runs services from.
 
+### Known issues
+
+- Agents: picking the row of an agent whose pane is already open may leave the keyboard on the row; click inside the pane to type there. (issue 1992)
+
 ## [0.4.99] - 2026-12-04
 
 ### Fixed
