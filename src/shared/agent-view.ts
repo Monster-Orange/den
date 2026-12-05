@@ -109,8 +109,6 @@ export function agentViewScopeRefusal(
       VIEW_SIGNIN_DENY.some((re) => re.test(pathname))
     )
       return refused;
-    if (!pathname.startsWith("/api/"))
-      return cls === "mutating" || cls === "shell-grade" ? refused : null;
     return cls === "readonly" ? null : refused;
   }
   return m === "POST" && pathname === "/api/session/logout" ? null : refused;

@@ -14,6 +14,7 @@ import { sessionPaths } from "../../../src/sessions/paths.js";
 import { personToken, readWebSecret } from "../../../src/sign-in/web-secret.js";
 import { FIRST_RUN_FILE } from "../../../src/sign-in/first-run.js";
 import { ROUTES } from "../../../src/sign-in/route-classes.js";
+import { signedIn } from "./helpers/signed-in.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const TSX = path.join(ENGINE, "node_modules", ".bin", "tsx");
@@ -163,6 +164,11 @@ const sessionCookie = (r: Reply) =>
     .concat(r.headers["set-cookie"] ?? [])
     .map((c) => c.split(";")[0])
     .find((c) => /^(__Host-)?den_session_/.test(c)) ?? "";
+const viewCookie = (r: Reply) =>
+  ([] as string[])
+    .concat(r.headers["set-cookie"] ?? [])
+    .map((c) => c.split(";")[0])
+    .find((c) => /^(__Host-)?den_view_/.test(c)) ?? "";
 const audit = (): Record<string, unknown>[] => {
   try {
     return fs
@@ -198,7 +204,7 @@ async function openView(next = "/agents") {
   expect([link.status, link.json.ok]).toEqual([200, true]);
   const u = new URL(String(link.json.url));
   const r = await call("GET", `${u.pathname}${u.search}`, nav);
-  const cookie = sessionCookie(r);
+  const cookie = viewCookie(r);
   const me = await call("GET", "/api/session", {
     cookie,
     "sec-fetch-site": "same-origin",
@@ -305,11 +311,11 @@ describe("clause 1: a view for the agent's own Den, through its token", () => {
     const u = new URL(String(link.json.url));
     const q = `${u.pathname}${u.search}`;
     const head = await call("HEAD", q, nav);
-    expect(sessionCookie(head)).toBe("");
+    expect([sessionCookie(head), viewCookie(head)]).toEqual(["", ""]);
     expect((await call("GET", q, nav)).status).toBe(303);
     const again = await call("GET", q, nav);
     expect(again.status).toBe(401);
-    expect(sessionCookie(again)).toBe("");
+    expect([sessionCookie(again), viewCookie(again)]).toEqual(["", ""]);
     expect(again.body.includes(u.searchParams.get("agent_view")!)).toBe(false);
   });
 });
@@ -360,7 +366,7 @@ describe("clause 2: viewing only, by route class", () => {
 
   it("a GET that starts something, and the sign-in records, are refused", async () => {
     const v = await openView();
-    const read = { cookie: v.cookie, "sec-fetch-site": "same-origin" };
+    const read = { ...v.headers, "sec-fetch-site": "same-origin" };
     for (const p of ["/api/run", "/api/web/sessions", "/api/hub/status"]) {
       const r = await call("GET", p, read);
       expect([p, r.status, r.json.code]).toEqual([p, 403, "agent_view"]);
@@ -499,7 +505,7 @@ describe("clause 5: short-lived, this machine, own Den only", () => {
       "den-elsewhere.example",
     );
     expect(r.status === 303).toBe(false);
-    expect(sessionCookie(r)).toBe("");
+    expect([sessionCookie(r), viewCookie(r)]).toEqual(["", ""]);
   });
 
   it("the view ends when the agent's token goes", async () => {
@@ -526,5 +532,68 @@ describe("clause 5: short-lived, this machine, own Den only", () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows)
       expect([row.via, row.agent]).toEqual(["agent-view", "agent:builder"]);
+  });
+});
+
+describe("a view keeps its own cookie", () => {
+  const me = (cookie: string) =>
+    call("GET", "/api/session", { cookie, "sec-fetch-site": "same-origin" });
+  const person = async () => (await signedIn(stateDir, base)).cookie;
+
+  it("a person's browser keeps its sign-in after opening a view link", async () => {
+    const mine = await person();
+    const u = new URL(String((await viewLink()).json.url));
+    const r = await call("GET", `${u.pathname}${u.search}`, {
+      ...nav,
+      cookie: mine,
+    });
+    expect(r.status).toBe(303);
+    expect(sessionCookie(r)).toBe("");
+    const view = viewCookie(r);
+    expect(view).not.toBe("");
+    for (const c of [mine, `${mine}; ${view}`, `${view}; ${mine}`]) {
+      const j = (await me(c)).json;
+      expect([j.signedIn, j.view, /^agent:/.test(String(j.actor))]).toEqual([
+        true,
+        undefined,
+        false,
+      ]);
+    }
+  });
+
+  it("each cookie name accepts only its own kind of session", async () => {
+    const v = await openView();
+    const id = v.cookie.split("=")[1];
+    expect((await me(`den_session_${port}=${id}`)).json.signedIn).toBe(false);
+  });
+
+  it("a view's page loads set no sign-in cookie", async () => {
+    const v = await openView();
+    const r = await call("GET", "/agents", {
+      ...nav,
+      cookie: v.cookie,
+      "sec-fetch-dest": "document",
+    });
+    expect(r.status).toBe(200);
+    expect(sessionCookie(r)).toBe("");
+  });
+
+  it("a person's sign-out clears both cookies", async () => {
+    const p = await signedIn(stateDir, base);
+    const v = await openView();
+    const r = await call(
+      "POST",
+      "/api/session/logout",
+      { ...p.headers, cookie: `${p.cookie}; ${v.cookie}` },
+      {},
+    );
+    expect(r.status).toBe(200);
+    const cleared = ([] as string[])
+      .concat(r.headers["set-cookie"] ?? [])
+      .filter((c) => /Max-Age=0/.test(c))
+      .map((c) => c.split("=")[0]);
+    expect(cleared).toEqual(
+      expect.arrayContaining([`den_session_${port}`, `den_view_${port}`]),
+    );
   });
 });

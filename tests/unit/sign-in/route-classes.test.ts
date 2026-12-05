@@ -10,6 +10,21 @@ import {
   SIGNIN_FREE,
   SIGNIN_GETS,
 } from "../../../src/sign-in/route-classes.js";
+import {
+  KIT_FILES,
+  KIT_SHELL_SCRIPT,
+  SITE_FILES,
+  UI_MODULES,
+  VENDOR_ASSETS,
+} from "../../../src/page-kit/ui-assets.js";
+
+const SERVED = [
+  ...UI_MODULES,
+  KIT_SHELL_SCRIPT,
+  ...KIT_FILES.map((f) => `/kit/${f}`),
+  ...SITE_FILES,
+  ...Object.keys(VENDOR_ASSETS).map((f) => `/vendor/${f}`),
+];
 
 const SERVER = path.join(process.cwd(), "src", "ui", "server");
 const SRC = path.join(process.cwd(), "src");
@@ -91,6 +106,16 @@ describe("the route table covers every dispatched route", () => {
     expect(missing).toEqual([]);
   });
 
+  it("every file ui-assets serves from a list is readonly, GET and HEAD", () => {
+    expect(SERVED.length).toBeGreaterThan(40);
+    const off = SERVED.flatMap((p) =>
+      (["GET", "HEAD"] as const)
+        .filter((m) => routeClass(m, p) !== "readonly")
+        .map((m) => `${m} ${p}: ${routeClass(m, p)}`),
+    );
+    expect(off).toEqual([]);
+  });
+
   it("every route regex is mapped, to entries in the table", () => {
     const regexes: string[] = [];
     for (const file of DISPATCHERS) {
@@ -134,6 +159,7 @@ describe("the route table covers every dispatched route", () => {
     const seen = new Set([
       ...found.map((f) => (f.prefix ? `${f.path}*` : f.path)),
       ...Object.values(REGEX_ROUTES).flat(),
+      ...SERVED,
     ]);
     expect(ROUTES.map((r) => r.path).filter((p) => !seen.has(p))).toEqual([]);
   });

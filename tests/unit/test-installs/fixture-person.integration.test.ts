@@ -912,6 +912,7 @@ describe("what the fixture person can't reach", () => {
     const w = await call(test, "POST", "/api/local-dev", f.headers, {});
     expect([w.status, w.json.code]).toEqual([403, "fixture_scope"]);
     const g = await call(test, "GET", "/api/run", {
+      ...f.headers,
       cookie: f.cookie,
       "sec-fetch-site": "same-origin",
     });

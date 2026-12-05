@@ -329,7 +329,7 @@ describe("the io WebSocket", () => {
       ((await none.json()) as { code: string }).code,
     ]).toEqual([401, "signin_required"]);
     const r = await fetch(`${s.base}${io("shell")}`, {
-      headers: { "sec-fetch-site": "same-origin", cookie },
+      headers: { "sec-fetch-site": "same-origin", cookie, "x-den-csrf": csrf },
     });
     expect(r.status).toBe(426);
     expect(((await r.json()) as { code: string }).code).toBe(
@@ -365,14 +365,14 @@ describe("a workspace that isn't active (0.4.17)", () => {
     await ws.until(() => ws.output().includes("from west"));
     ws.close();
     const r = await fetch(`${s.base}${io("night")}`, {
-      headers: { "sec-fetch-site": "same-origin", cookie },
+      headers: { "sec-fetch-site": "same-origin", cookie, "x-den-csrf": csrf },
     });
     expect(r.status).toBe(426);
   });
 
   it("a plain GET gives an upgrade's real refusal: 404 with why, for a session that isn't here", async () => {
     const r = await fetch(`${s.base}/api/sessions/nope/io`, {
-      headers: { "sec-fetch-site": "same-origin", cookie },
+      headers: { "sec-fetch-site": "same-origin", cookie, "x-den-csrf": csrf },
     });
     expect(r.status).toBe(404);
     expect(await r.json()).toMatchObject({

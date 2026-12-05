@@ -63,6 +63,7 @@ describe("edge.access_log config", () => {
         "key",
         "secret",
         "password",
+        "csrf",
         "state",
         "invite",
       ],
