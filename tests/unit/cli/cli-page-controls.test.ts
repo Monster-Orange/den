@@ -152,6 +152,7 @@ const LISTING: Record<string, Entry> = {
   ),
 
   "repo detect": R,
+  "repo managed": script("a one-time backfill a person runs from the terminal after the release"),
 
   "theme add": slot("0.4.48", "add a theme"),
   "theme remove": slot("0.4.48", "remove a theme"),

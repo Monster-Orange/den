@@ -98,5 +98,9 @@
   "src/projects/workspace-routes.ts": {
     "count": 2,
     "reason": "the setup-pending marker in the person's repo: its content is never read"
+  },
+  "src/projects/managed-files/managed-run.ts": {
+    "count": 1,
+    "reason": "the managed files, written into a throwaway worktree of a repo for its pull request: not Den's state"
   }
 }
