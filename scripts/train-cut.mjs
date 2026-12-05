@@ -435,8 +435,13 @@ const realGit =
       input: o.input,
     }).trim();
 
-const gh = (cwd, args) =>
-  execFileSync("gh", args, { cwd, encoding: "utf8" }).trim();
+export const ghText = (cwd, args) =>
+  execFileSync("gh", args, {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: 64 << 20,
+  }).trim();
+const gh = ghText;
 
 export function checksOf(rollup) {
   const state = (c) => String(c.conclusion || c.state || "").toUpperCase();
