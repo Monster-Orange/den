@@ -818,9 +818,19 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         true,
         true,
       );
-      await eventually(async () => (await typedInto(p, "w")).length > 0);
+      await eventually(async () =>
+        p.evaluate(
+          (ids) => {
+            const t = (window as unknown as { __trace: string[] }).__trace;
+            return ids.every((id) =>
+              t.some((l) => l.endsWith(`socket ${id} session`)),
+            );
+          },
+          [sid.planner, sid.coder].map((id) => id.slice(0, 8)),
+        ),
+      );
       await p.evaluate(`(async () => {
-        const b = document.querySelector('#agl [data-id="${sid.coder}"]');
+        const b = document.querySelector('#agl button[data-id="${sid.coder}"]');
         b.focus();
         b.click();
         const { focusTerm } = await import("/agents-layout.js");
