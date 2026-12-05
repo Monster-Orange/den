@@ -161,6 +161,7 @@ describe("preview-report: the preview's result line (issue 2192)", () => {
   });
 
   it("the summary lists every red file and its failing tests", () => {
+    const failed = ["a › one"];
     const md = summaryMarkdown(
       resultOf(
         summarize(
@@ -168,9 +169,7 @@ describe("preview-report: the preview's result line (issue 2192)", () => {
             {
               part: "1",
               json: {
-                testResults: [
-                  file("tests/unit/a.test.ts", "failed", ["a › one"]),
-                ],
+                testResults: [file("tests/unit/a.test.ts", "failed", failed)],
               },
             },
           ],
@@ -180,7 +179,7 @@ describe("preview-report: the preview's result line (issue 2192)", () => {
       "affected",
     );
     expect(md).toContain("tests/unit/a.test.ts");
-    expect(md).toContain("a › one");
+    expect(md).toContain(failed[0]);
   });
 
   it("--none: a success of its own kind, with no gaps and nothing run", () => {
