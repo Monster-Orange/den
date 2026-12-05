@@ -47,8 +47,8 @@ export async function setup(ctx) {
   ask.askHuman("Gate check 101: which one?");
   s.routedMs = await ctx.until(
     async () =>
-      items(await ctx.api("/api/notifications"), ASK).some((i) =>
-        /asked the lead/.test(i.text || ""),
+      items(await ctx.api("/api/notifications"), ASK).some(
+        (i) => i.msg?.key === "bell.m.toLead",
       ),
     15000,
   );

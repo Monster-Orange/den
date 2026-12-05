@@ -7,6 +7,7 @@ import {
   type AgentPrincipal,
   type GuardContext,
 } from "../../../src/sign-in/request-guard.js";
+import { enText } from "./helpers/en-catalog.js";
 import { routeClass } from "../../../src/sign-in/route-classes.js";
 import type { EdgeUpOutcome } from "../../../src/edge/spec.js";
 
@@ -140,7 +141,7 @@ describe("issue 395: what the route answers, against a fake edge runner", () => 
   it("up to date, nothing restarted", async () => {
     next = async () => ({ kind: "current", changes: [], downSeconds: null });
     const r = await post();
-    expect(r.body.line).toBe("Edge up to date, nothing restarted");
+    expect(r.body.line).toBe(enText("set.ui.edgeCurrent"));
   });
 
   it("recreated, why, and for about how long", async () => {

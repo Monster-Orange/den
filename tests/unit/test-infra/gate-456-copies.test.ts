@@ -62,9 +62,10 @@ function runGate(right: boolean, oldHarness = false) {
         id: "codex", available: true, path: c.path, source: c.source,
         version: q ? fileVersion(c.path) : run(c.path),
         ...(q ? { quarantined: true } : {}),
+        warnings: q ? ["quarantined"] : [],
         others: rest.map((o) => ({ ...o, version: fileVersion(o.path),
           ...(RIGHT && quarantined(o.path) ? { quarantined: true } : {}) })),
-      } : { id: "codex", available: false };
+      } : { id: "codex", available: false, warnings: ["unavailable"] };
       return JSON.stringify({ runtimes: [row] });
     };
     const ok = (body) => ({ ok: true, status: 200, json: async () => body });

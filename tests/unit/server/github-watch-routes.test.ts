@@ -6,6 +6,7 @@ import {
   isGithubWatchPath,
 } from "../../../src/github/github-watch-routes.js";
 import { GithubWatcher } from "../../../src/github/watch/watcher.js";
+import { WatchFollowUps } from "../../../src/github/watch/follow-up.js";
 import { FakeGithub } from "../shared/github-watch/fake-github.js";
 
 const SHA = "d4".repeat(20);
@@ -47,11 +48,22 @@ function setup(principal: unknown) {
       staleMinutes: 60,
       maxOpenHours: 24,
       rerunLookMinutes: 5,
+      retellMinutes: 15,
+      retellTries: 5,
     }),
     relay: async () => true,
   });
+  const followUps = new WatchFollowUps({
+    get: gh.get,
+    relay: async () => true,
+    watches: () => watcher.watches,
+    retellMinutes: () => 15,
+    maxOpenHours: () => 24,
+    stat: () => null,
+  });
   const deps = {
     watcher: () => watcher,
+    followUps: () => followUps,
     principal: () => principal as never,
     reposOf: (project: string) =>
       project === "north"
@@ -82,6 +94,32 @@ const agent = {
 };
 
 describe("github watch routes", () => {
+  it("issue 2195: an agent watches a file, lists it and cancels it", async () => {
+    const { call } = setup(agent);
+    const made = await call("POST", "/api/agents/self/github-watches", {
+      file: "/beds/auto/v1/verdict.md",
+    });
+    expect(made.status).toBe(200);
+    const id = (made.body as { watch: { id: string } }).watch.id;
+    expect(id).toMatch(/^fw-/);
+    const listed = await call("GET", "/api/agents/self/github-watches");
+    expect(
+      (listed.body as { files: { id: string }[] }).files.map((w) => w.id),
+    ).toEqual([id]);
+    const bad = await call("POST", "/api/agents/self/github-watches", {
+      file: "relative/verdict.md",
+    });
+    expect(bad.status).toBe(400);
+    const gone = await call("POST", "/api/agents/self/github-watches/cancel", {
+      id,
+    });
+    expect(gone.status).toBe(200);
+    const again = await call("POST", "/api/agents/self/github-watches/cancel", {
+      id,
+    });
+    expect(again.status).toBe(404);
+  });
+
   it("knows its paths", () => {
     expect(isGithubWatchPath("/api/agents/self/github-watches")).toBe(true);
     expect(isGithubWatchPath("/api/agents/self/github-watches/cancel")).toBe(

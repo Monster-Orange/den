@@ -10,6 +10,7 @@ import { connectHost, type HostClient } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import type { SessionInfo } from "../../../src/sessions/types.js";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPerson } from "./helpers/as-person.js";
 import { signedIn } from "./helpers/signed-in.js";
 import {
   startAgentsPageServer,
@@ -329,7 +330,7 @@ describe("the io WebSocket", () => {
       ((await none.json()) as { code: string }).code,
     ]).toEqual([401, "signin_required"]);
     const r = await fetch(`${s.base}${io("shell")}`, {
-      headers: { "sec-fetch-site": "same-origin", cookie },
+      headers: { "sec-fetch-site": "same-origin", cookie, "x-den-csrf": csrf },
     });
     expect(r.status).toBe(426);
     expect(((await r.json()) as { code: string }).code).toBe(
@@ -365,14 +366,14 @@ describe("a workspace that isn't active (0.4.17)", () => {
     await ws.until(() => ws.output().includes("from west"));
     ws.close();
     const r = await fetch(`${s.base}${io("night")}`, {
-      headers: { "sec-fetch-site": "same-origin", cookie },
+      headers: { "sec-fetch-site": "same-origin", cookie, "x-den-csrf": csrf },
     });
     expect(r.status).toBe(426);
   });
 
   it("a plain GET gives an upgrade's real refusal: 404 with why, for a session that isn't here", async () => {
     const r = await fetch(`${s.base}/api/sessions/nope/io`, {
-      headers: { "sec-fetch-site": "same-origin", cookie },
+      headers: { "sec-fetch-site": "same-origin", cookie, "x-den-csrf": csrf },
     });
     expect(r.status).toBe(404);
     expect(await r.json()).toMatchObject({
@@ -516,10 +517,11 @@ describe("the request checks on the io upgrade", () => {
   });
 
   it("the CLI's person token opens any session's io, with no Origin", async () => {
-    expect(await refusal(io("shell"), denAuth(s.stateDir))).toEqual([
-      101,
-      "upgraded",
-    ]);
+    expect(
+      await asPerson(s.stateDir, () =>
+        refusal(io("shell"), denAuth(s.stateDir)),
+      ),
+    ).toEqual([101, "upgraded"]);
   });
 });
 

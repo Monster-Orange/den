@@ -12,6 +12,7 @@ import {
   statusChip,
   statusSummary,
 } from "../../../src/page-frame/ui/topbar.js";
+import { enText } from "./helpers/en-catalog.js";
 import { browserEntries } from "../helpers/browser-files.js";
 
 type R = {
@@ -109,7 +110,7 @@ describe("the status chip (R6): the rail badge's rollup", () => {
       text: "Checking…",
       busy: true,
     });
-    expect(statusChip(statusSummary(row([]))).text).toBe("No services");
+    expect(statusChip(statusSummary(row([]))).text).toBe(enText("status.none"));
     expect(
       statusChip(statusSummary(row([{ repo: "a", service: "a", ok: null }]))),
     ).toMatchObject({ dot: "off", bad: false, text: "1 not checked" });

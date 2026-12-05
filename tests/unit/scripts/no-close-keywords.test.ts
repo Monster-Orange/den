@@ -59,14 +59,10 @@ describe("the CI check", () => {
       env: { ...process.env, PR_TITLE: "", PR_BODY: "", ...env },
     });
 
-  it("fails on the title or body and says what to write", () => {
-    const r = run({ PR_TITLE: "Bell: fix the race", PR_BODY: "Fixes #427" });
-    expect(r.status).toBe(1);
-    expect(r.stderr).toContain("pull request body");
-    expect(r.stderr).toContain("Fixes #427");
-    expect(r.stderr).toContain(
-      "use Refs #N; issues close only with a live-proof comment",
-    );
+  it("passes a Fixes in the title or body: the merge closes the issue", () => {
+    expect(
+      run({ PR_TITLE: "Bell: fix the race", PR_BODY: "Fixes #427" }).status,
+    ).toBe(0);
   });
 
   it("passes Refs", () => {

@@ -6,6 +6,7 @@ import {
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPerson } from "./helpers/as-person.js";
 import { readAnswer, writeAnswerJs } from "./helpers/child-answer.js";
 import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
 
@@ -24,11 +25,13 @@ const person = () => ({
 });
 
 async function post(p: string, body?: unknown): Promise<number> {
-  const r = await fetch(`${s.base}${p}`, {
-    method: "POST",
-    headers: person(),
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  const r = await asPerson(s.stateDir, () =>
+    fetch(`${s.base}${p}`, {
+      method: "POST",
+      headers: person(),
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }),
+  );
   return r.status;
 }
 

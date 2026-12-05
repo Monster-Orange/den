@@ -53,7 +53,7 @@ export async function setup() {
 export async function run(ctx) {
   const doc = await ctx.cli(["doctor", "--json"]);
   const row = doctorChecks(doc).find((c) => c?.id === "signin_host") ?? null;
-  const proven = row?.status === "ok";
+  const proven = row?.code === "https_proven";
 
   await ctx.goto(ctx.page, "/");
   const origin = new URL(ctx.page.url()).origin;
@@ -100,7 +100,7 @@ export async function run(ctx) {
       : null,
     me,
     proven,
-    row: row ? { status: row.status, detail: row.detail } : null,
+    row: row ? { status: row.status, code: row.code ?? null } : null,
     port,
     signin,
     ...(whole ? { whole } : {}),
@@ -194,10 +194,13 @@ export function expect(cells) {
     {
       clause: clauses[3],
       ok:
-        !!r.row && (r.proven ? r.row.status === "ok" : r.row.status === "warn"),
-      note: r.row
-        ? `${r.row.status}: ${String(r.row.detail).slice(0, 120)}`
-        : "no signin_host row",
+        !!r.row &&
+        (r.proven
+          ? r.row.code === "https_proven"
+          : ["https_not_answering", "not_https", "no_address"].includes(
+              r.row.code,
+            )),
+      note: r.row ? `${r.row.status} ${r.row.code}` : "no signin_host row",
     },
     !r.afterDead
       ? { clause: clauses[4], ok: null, skip: "needs-dead-address" }

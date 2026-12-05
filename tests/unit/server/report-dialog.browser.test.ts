@@ -7,6 +7,7 @@ import {
   it,
   jest,
 } from "@jest/globals";
+import { enText } from "./helpers/en-catalog.js";
 import * as fs from "fs";
 import * as path from "path";
 import type { Browser, Locator, Page, Route } from "playwright";
@@ -294,7 +295,7 @@ describe("FB: Report an issue, the dialog", () => {
     await p.keyboard.press("ControlOrMeta+Shift+F");
     await dlg(p).waitFor();
     await dlg(p).locator('[data-act="next"]').click();
-    await dlg(p).getByRole("alert").getByText("A title is needed.").waitFor();
+    await dlg(p).getByRole("alert").getByText(enText("fb.needTitle")).waitFor();
     await dlg(p)
       .locator('[data-f="title"]')
       .fill("Pane drops at acme.local.example.com");
@@ -551,7 +552,7 @@ describe("FB: Report an issue, the dialog", () => {
     ];
     await dlg(p).locator('[data-act="addto"]').click();
     await dlg(p)
-      .getByText("Your details were added to the open report.")
+      .getByText(enText("fb.addedB"))
       .waitFor();
     expect(f.sent[1]).toMatchObject({ addTo: 7 });
     await closePage(p);
@@ -849,7 +850,7 @@ describe("FB: the screenshot and its mask", () => {
     const p = await page(fresh());
     await p.keyboard.press("ControlOrMeta+Shift+F");
     await dlg(p).locator("canvas[data-shot]").waitFor();
-    await dlg(p).getByText("Mask by size and position").click();
+    await dlg(p).getByText(enText("fb.kbdMask")).click();
     await dlg(p).locator('[data-m="x"]').fill("10");
     await dlg(p).locator('[data-m="y"]').fill("10");
     await dlg(p).locator('[data-m="w"]').fill("30");
@@ -899,7 +900,7 @@ describe("FB: the screenshot and its mask", () => {
     await p.keyboard.press("ControlOrMeta+Shift+F");
     await dlg(p)
       .getByText(
-        "This page couldn't be captured. You can send the report without a screenshot.",
+        enText("fb.ncap"),
       )
       .waitFor();
     expect(await dlg(p).locator("canvas[data-shot]").count()).toBe(0);

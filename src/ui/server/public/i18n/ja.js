@@ -1188,6 +1188,13 @@
     "set.server.github_rerun_look": "GitHub の監視: 再実行を確かめる間隔 (分)",
     "set.server.github_rerun_look.d":
       "実行の結果を伝えてから 1 時間、GitHub の監視はこの間隔で再実行がないかを確かめ、再実行があれば監視をもう一度開きます。確かめる回数が少ないほど、GitHub の 1 時間あたりの残りを使いません。__DEN_CLI__ config github.rerun_look_minutes=5",
+    "set.server.github_retell":
+      "GitHub の監視: 結果をもう一度伝えるまでの時間 (分)",
+    "set.server.github_retell.d":
+      "終わった監視のプルリクエストに、この分数のあいだ新しいプッシュもコメントもなければ、Den はその結果をエージェントにもう一度伝えます。ファイルの監視も同じ時間のあとにもう一度伝えます。__DEN_CLI__ config github.watch_retell_minutes=15",
+    "set.server.github_retell_tries": "GitHub の監視: 再通知をやめるまでの試行回数",
+    "set.server.github_retell_tries.d":
+      "結果をもう一度伝える前に、Den はプルリクエストが動いたかを GitHub に確かめます。GitHub が答えないときは、監視の間隔のあとにもう一度試し、そのたびに待ち時間を倍にして、この回数で止めます。GitHub の API の残りが Den の下限を下回っているあいだは問い合わせません。__DEN_CLI__ config github.watch_retell_tries=5",
     "set.server.ready_probe": "起動確認の待ち時間 (秒)",
     "set.server.ready_probe.d":
       "__DEN_TITLE__ が動いているかの確認 1 回が応答を待つ時間です。忙しいマシンは応答が遅れますが、遅い応答も数えます。__DEN_CLI__ config web.ready_probe_seconds=10",
@@ -2341,6 +2348,7 @@
     "ap.do.project_mode":
       "プロジェクト {project} のモードを変更: {from} → {to}",
     "ap.do.agent_folder": "エージェント {agent} を {where} に移動",
+    "ap.do.agent_stop": "{project} のエージェント {count} 件を停止",
     "ap.do.embed_key_create":
       "{origin} が {project} の {agent} にメッセージを送り、状態を読めるようにする",
     "ap.do.embed_key_revoke":
@@ -2549,6 +2557,13 @@
       "停止中で、そのままです。次に起動するときは、そこで新しい会話になります。",
     "ap.det.agent_folder.self":
       "頼んだのはこのエージェントです。あなたが許可すると止まり、あなたへの返答もそこで終わります。",
+    "ap.det.agent_stop.reason": "理由: {v}",
+    "ap.det.agent_stop.stopped": "すでに停止しています。",
+    "ap.det.agent_stop.midturn": "ターンの途中です: ターンが終わると Den が停止します。",
+    "ap.det.agent_stop.idle": "待機中です: Den が今すぐ停止します。",
+    "ap.det.agent_stop.remove": "停止後にそれぞれ削除されます: 履歴は監査に残ります。",
+    "ap.det.agent_stop.resumable": "それぞれ再開できます: 削除ではありません。",
+    "ap.det.agent_stop.self": "この一覧には依頼したエージェント自身が含まれます: それも停止し、あなたへの返答はそこで終わります。",
     "ap.det.agent_mode.loosens":
       "これにより、{agent} はあなたに確認せずに動けるようになります。",
     "ap.det.agent_mode.now": "現在: 独自のモード、{mode}",
@@ -2917,6 +2932,7 @@
     "crit.k.agent_create": "新しいエージェントを起動",
     "crit.k.agent_mode": "エージェントのモードを変更",
     "crit.k.agent_folder": "エージェントのフォルダーを変更",
+    "crit.k.agent_stop": "エージェントを停止",
     "crit.k.agent_sandbox_set": "エージェントのサンドボックスを変更",
     "crit.k.agent_import": "他の場所からエージェントを取り込む",
     "crit.k.persona_create": "ペルソナを作成",
@@ -3277,8 +3293,22 @@
       "{name} の依頼は再起動で失われました: {what}。この依頼からは何も実行していません。エージェントにもう一度依頼するよう伝えました。",
     "bell.m.heldLostAsk":
       "依頼が再起動で失われました: {what}。この依頼からは何も実行していません。",
+    "bell.m.stuckPr":
+      "PR {id} は OK で緑ですが、{minutes} 分マージされていません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
+    "bell.m.stuckTag":
+      "dev タグ {id} は {minutes} 分間ベッドの判定がありません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
+    "bell.m.stuckBed":
+      "ベッド PASS {id} は {minutes} 分間プロモートされていません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
+    "bell.m.stuckPromote":
+      "プロモート {id} は {minutes} 分間 npm バージョンがありません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
+    "bell.m.stuckWaiting":
+      "{owner} はリリース手順 {id} を持ったまま {minutes} 分あなたを待っています。開く: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.capHeld":
       "{name} は起動しませんでした: {limit} のうち {n} のエージェントが動いています（{key}）。1 つ止めるか、{key} を上げてください。",
+    "bell.m.managedFiles":
+      "{repo} には Den の管理ワークフローファイルがないか、古いコピーです。Den がプルリクエストを開きます。",
+    "bell.m.staleFix":
+      "{repo}: マージ済みのプルリクエストが指す issue {issue} がまだ開いています。",
     "bell.m.restartsWaiting":
       "{n} 件のエージェントが再起動を待っています（数件ずつ再起動します）",
     "bell.m.heldLostAll":
@@ -4720,7 +4750,7 @@
     "set.agents.layout.o.tile": "タイル",
     "set.agents.coach": "Coach",
     "set.agents.coach.d":
-      "オン（既定）のとき、Coach タブはこの __DEN_TITLE__ 自身のエージェントがトークンと時間をどう使っているかを読み、レポートを書きます。このマシンの上だけで読み、どこにも何も送らず、何も変えません。オフのとき、Coach タブはオフであることを表示します。",
+      "オン（既定）のとき、Coach タブはこの __DEN_TITLE__ 自身のエージェントがトークンと時間をどう使っているかを読み、レポートを書きます。このマシンの上だけで読み、どこにも何も送らず、何も変えません。オフのとき、Coach タブはオフであることを表示します。リリースの道筋の手順（マージ、dev タグ、ベッドの判定、プロモート、あなたを待つエージェント）が coach.stuck_minutes（既定 30）分動かないと、貼り付ける行、代理の担当、はい／いいえの質問つきで、ベルに通知を1回だけ送ります。",
     "set.agents.coach_counts": "Coach タブ：件数の表示",
     "set.agents.coach_counts.d":
       "合計は期間の件数を、1 日あたりは日数で割った件数を表示します。割合と平均は変わりません。Coach タブの切り替えでも変えられます。",

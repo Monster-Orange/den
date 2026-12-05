@@ -8,6 +8,7 @@ import { signInPage } from "./helpers/signed-in.js";
 import { startDenServer } from "../../child-servers.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const EDGE = "den.acme.localhost";
@@ -150,14 +151,14 @@ describe("refusal pages start no polls (no /api answers 421 or 401 after load)",
     if (skip()) return;
     const r = await quiet(`http://${REBOUND}:${port}/`, 421);
     expect(r.refused).toEqual([]);
-    expect(r.chip).toBe("Status unknown");
+    expect(r.chip).toBe(enText("status.unknown"));
   }, 60_000);
 
   it("the signed-out page beyond loopback (the edge hostname, for another machine)", async () => {
     if (skip()) return;
     const r = await quiet(`http://${EDGE}:${port}/`, 401, AWAY);
     expect(r.refused).toEqual([]);
-    expect(r.chip).toBe("Status unknown");
+    expect(r.chip).toBe(enText("status.unknown"));
   }, 60_000);
 
   it("the edge's signed-out page (another machine) names the command for its own origin; signing in there lets the page load", async () => {

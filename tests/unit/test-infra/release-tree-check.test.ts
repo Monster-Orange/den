@@ -581,7 +581,7 @@ describe("ci.yml: tests run on the pull request, not again on main", () => {
   });
 
   it("both selections force the whole suite through ci-force-all", () => {
-    for (const job of ["pr", "pr-shards"]) {
+    for (const job of ["fast", "pr-shards"]) {
       const runs = JSON.stringify(ci.jobs[job].steps);
       expect([job, runs.includes("scripts/ci-force-all.mjs")]).toEqual([
         job,
@@ -597,7 +597,6 @@ describe("ci.yml: tests run on the pull request, not again on main", () => {
     );
     expect(([] as string[]).concat(ci.jobs["pr-shards"].needs ?? [])).toEqual([
       "fast",
-      "pr",
     ]);
     const raw = fs.readFileSync(path.join(DIR, "ci.yml"), "utf8");
     for (const m of raw.matchAll(

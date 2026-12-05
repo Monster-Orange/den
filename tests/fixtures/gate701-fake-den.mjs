@@ -154,6 +154,7 @@ export function fakeBed({
       status: 200,
       body: {
         ok: true,
+        fresh: true,
         note: handoff ? "its conversation was never written; …" : FRESH,
         ...(handoff ? { handoff: true } : {}),
       },
@@ -320,6 +321,12 @@ export function fakeBed({
                 {
                   id: "hub_held_comments",
                   detail: rows.join("; ") || "no Hub comments held",
+                  code: rows.length ? "held" : "none",
+                  heldBy: Object.entries(held).map(([agent, l]) => ({
+                    agent,
+                    reason: l[0].held_reason ?? null,
+                    count: l.length,
+                  })),
                 },
               ]
             : []),

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPerson } from "./helpers/as-person.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -10,11 +11,13 @@ let s: AgentsPageServer;
 const tokens: Record<string, string> = {};
 
 async function start(ws: string): Promise<void> {
-  const r = await fetch(`${s.base}/api/workspaces/${ws}/agents`, {
-    method: "POST",
-    headers: { ...denAuth(s.stateDir), "content-type": "application/json" },
-    body: JSON.stringify({ persona: "planner" }),
-  });
+  const r = await asPerson(s.stateDir, () =>
+    fetch(`${s.base}/api/workspaces/${ws}/agents`, {
+      method: "POST",
+      headers: { ...denAuth(s.stateDir), "content-type": "application/json" },
+      body: JSON.stringify({ persona: "planner" }),
+    }),
+  );
   expect(r.status).toBe(200);
   const pty = s.made.at(-1)!;
   tokens[ws] = actorTokenOf(pty.opts.env) ?? "";
@@ -22,7 +25,8 @@ async function start(ws: string): Promise<void> {
 }
 
 async function needs(headers: Record<string, string>): Promise<number> {
-  const r = await fetch(`${s.base}/api/sessions/helpers`, { headers });
+  const get = () => fetch(`${s.base}/api/sessions/helpers`, { headers });
+  const r = await (headers.Authorization ? asPerson(s.stateDir, get) : get());
   expect(r.status).toBe(200);
   return ((await r.json()) as { needs: number }).needs;
 }

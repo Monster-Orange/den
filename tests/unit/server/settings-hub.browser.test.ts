@@ -10,6 +10,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { openSettingRow, settledPane } from "./helpers/settings-popup.js";
@@ -457,7 +458,7 @@ describe("Settings › Hub (HUB-1.7)", () => {
     const ask = p.locator(ASK);
     await ask.waitFor();
     expect(await ask.textContent()).toContain(
-      "This revokes this Den's Hub key on Hub. Agents lose Hub until you Connect again.",
+      enText("set.ui.hub.disconnectWarn"),
     );
     expect(
       await p.evaluate(() => document.activeElement?.getAttribute("data-dk")),
@@ -536,7 +537,7 @@ describe("Settings › Hub (HUB-1.7)", () => {
     );
     expect(await p.isChecked(TOOLS)).toBe(true);
     expect(await p.$eval(TOOLS_NOTE, (el) => el.textContent)).toBe(
-      "Agents can publish and comment in Hub without asking; writes are versioned and stay in this install's team.",
+      enText("set.ui.hub.toolsOn"),
     );
     await p.click(TOOLS);
     await p.waitForFunction(

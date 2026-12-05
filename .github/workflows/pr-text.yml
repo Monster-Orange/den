@@ -49,3 +49,17 @@ jobs:
           RANGE_BASE: ${{ github.event.pull_request.base.sha }}
           RANGE_HEAD: ${{ github.event.pull_request.head.sha }}
         run: node scripts/changelog-line.mjs "$RANGE_BASE..$RANGE_HEAD"
+  issue-ref:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.13.0"
+      - name: Fixes #N, Refs #N, or no-issue with a reason
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: node scripts/pr-issue-ref.mjs

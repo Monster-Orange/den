@@ -9,6 +9,7 @@ import { startDenServer } from "../../child-servers.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 let tmp = "";
@@ -300,7 +301,7 @@ describe("the runs dock (R16)", () => {
     ]);
     await p.click("#den-dock [data-rclose]");
     expect(await runs(p, "list")).toEqual([]);
-    expect(await txt(p, "#den-dock .den-runs-l")).toBe("No runs");
+    expect(await txt(p, "#den-dock .den-runs-l")).toBe(enText("runs.none"));
     await p.context().close();
   }, 30_000);
 

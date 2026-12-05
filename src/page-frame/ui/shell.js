@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   var MESSAGES = (window.denMessages = window.denMessages || {});
-  MESSAGES.en = {
+  MESSAGES.en = Object.assign(MESSAGES.en || {}, {
     "g.pinned": "Pinned",
     "g.develop": "Develop",
     "g.verify": "Verify",
@@ -1205,7 +1205,7 @@
     "set.agents.layout.o.tabs": "Tabs",
     "set.agents.layout.o.tile": "Tile",
     "set.agents.coach.d":
-      "On (the default), the Coach tab reads how this __DEN_TITLE__'s own agents spend tokens and time, and writes a report. It reads only on this machine, sends nothing anywhere and changes nothing. Off, the Coach tab says it's off.",
+      "On (the default), the Coach tab reads how this __DEN_TITLE__'s own agents spend tokens and time, and writes a report. It reads only on this machine, sends nothing anywhere and changes nothing. Off, the Coach tab says it's off. A step on the release path (a merge, a dev tag, a bed verdict, a promote, an agent waiting on you) that hasn't moved for coach.stuck_minutes (30 by default) sends one bell alert with the line to paste, a backup owner and a yes/no question.",
     "set.agents.coach_counts.d":
       "Total shows the window's counts; Per day divides them by its days. Percents and averages stay the same. The Coach tab's switch sets it too.",
     "set.agents.coach_counts.o.total": "Total",
@@ -2332,31 +2332,6 @@
     "set.server.owner_name_timeout": "GitHub name check at start, in seconds",
     "set.server.owner_name_timeout.d":
       "How long __DEN_TITLE__ waits at its start for the owner's name from their public GitHub profile, when it doesn't have the name yet. It never delays the start. __DEN_CLI__ config web.owner_name_timeout_seconds=10",
-    "set.server.github_watch_interval":
-      "GitHub watch: first interval, in seconds",
-    "set.server.github_watch_interval.d":
-      "How often __DEN_TITLE__'s one GitHub watcher looks at the pull requests and runs agents watch (MCP github_watch). It doubles while nothing changes, and starts again on a change. __DEN_CLI__ config github.watch_interval_seconds=60",
-    "set.server.github_watch_max_interval":
-      "GitHub watch: longest interval, in seconds",
-    "set.server.github_watch_max_interval.d":
-      "The most the GitHub watcher waits between looks while nothing changes. __DEN_CLI__ config github.watch_max_interval_seconds=300",
-    "set.server.github_api_budget_floor":
-      "GitHub watch: API calls kept in reserve",
-    "set.server.github_api_budget_floor.d":
-      "Below this many GitHub API calls left this hour, the GitHub watcher asks GitHub nothing and refuses new watches until GitHub's reset, and says so with the reset time. __DEN_CLI__ config github.api_budget_floor=500",
-    "set.server.github_watches_max": "GitHub watch: watches at once",
-    "set.server.github_watches_max.d":
-      "How many pull requests and runs the GitHub watcher watches at once, at least, for every agent here together. When GitHub's API budget has room, it watches more. Past that, a new watch waits in a queue and starts when one finishes. __DEN_CLI__ config github.watches_max=50",
-    "set.server.github_watch_stale": "GitHub watch: minutes with no progress",
-    "set.server.github_watch_stale.d":
-      "A watch with no progress for this many minutes ends, and its agent is told why. A check still queued or running counts as progress, up to 4 times this long with nothing changed. The bound is never shorter than twice the watch interval. A watch also ends when its pull request merges or closes, or a newer push replaces its head. __DEN_CLI__ config github.watch_stale_minutes=60",
-    "set.server.github_watch_max_open": "GitHub watch: most hours open",
-    "set.server.github_watch_max_open.d":
-      "Any watch open this many hours ends, whatever its checks say, and its agent is told why. This catches a check that never reports. __DEN_CLI__ config github.watch_max_open_hours=24",
-    "set.server.github_rerun_look":
-      "GitHub watch: minutes between re-run looks",
-    "set.server.github_rerun_look.d":
-      "For an hour after a run's result is told, the GitHub watcher looks this often for a re-run of it, and a re-run opens the watch again. Fewer looks spend less of GitHub's hourly budget. __DEN_CLI__ config github.rerun_look_minutes=5",
     "set.server.ready_probe": "Readiness check, in seconds",
     "set.server.ready_probe.d":
       "How long one check that __DEN_TITLE__ is up waits for its answer. A busy machine answers late; a late answer still counts. __DEN_CLI__ config web.ready_probe_seconds=10",
@@ -3254,6 +3229,7 @@
     "ap.det.project_agent_cap.then": "Then: {v}",
     "ap.do.project_mode": "Set project {project}'s mode: {from} → {to}",
     "ap.do.agent_folder": "Move agent {agent} to {where}",
+    "ap.do.agent_stop": "Stop {count} agents in {project}",
     "ap.do.embed_key_create":
       "Let {origin} message {agent} in {project} and read its state",
     "ap.do.embed_key_revoke": "Revoke {origin}'s key for {agent} in {project}",
@@ -3454,6 +3430,13 @@
       "It is stopped and stays so: its next start is a new conversation there.",
     "ap.det.agent_folder.self":
       "This is the agent that asked: it stops when you Allow, and its answer to you ends there.",
+    "ap.det.agent_stop.reason": "Why: {v}",
+    "ap.det.agent_stop.stopped": "It is already stopped.",
+    "ap.det.agent_stop.midturn": "It is mid-turn: Den stops it when its turn ends.",
+    "ap.det.agent_stop.idle": "It is idle: Den stops it now.",
+    "ap.det.agent_stop.remove": "Each is removed after it stops: its history stays in the audit.",
+    "ap.det.agent_stop.resumable": "Each stays resumable: this is not remove.",
+    "ap.det.agent_stop.self": "This list includes the agent that asked: it stops too, and its answer to you ends there.",
     "ap.det.agent_mode.loosens": "This lets {agent} act without asking you.",
     "ap.det.agent_mode.now": "Now: its own mode, {mode}",
     "ap.det.agent_mode.then": "Then: it follows the project, {mode}",
@@ -3814,6 +3797,7 @@
     "crit.k.agent_create": "Start a new agent",
     "crit.k.agent_mode": "Change an agent's mode",
     "crit.k.agent_folder": "Change an agent's folder",
+    "crit.k.agent_stop": "Stop agents",
     "crit.k.agent_sandbox_set": "Change an agent's sandbox",
     "crit.k.agent_import": "Bring in an agent from elsewhere",
     "crit.k.persona_create": "Create a persona",
@@ -4179,8 +4163,22 @@
       "{name}'s request was lost at a restart: {what}. Nothing ran from it; the agent was told to ask again.",
     "bell.m.heldLostAsk":
       "A request was lost at a restart: {what}. Nothing ran from it.",
+    "bell.m.stuckPr":
+      "PR {id} is OK'd and green but has not merged for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
+    "bell.m.stuckTag":
+      "Dev tag {id} has had no bed verdict for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
+    "bell.m.stuckBed":
+      "Bed PASS {id} has had no promote for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
+    "bell.m.stuckPromote":
+      "Promote {id} has had no npm version for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
+    "bell.m.stuckWaiting":
+      "{owner} has waited on you for {minutes} min while it owns release step {id}. Open: {line}. Backup: {backup}. Should the backup take it?",
     "bell.m.capHeld":
       "{name} didn't start: {n} of {limit} agents are running ({key}). Stop one, or raise {key}.",
+    "bell.m.managedFiles":
+      "{repo} is missing Den's managed workflow files, or has an old copy. Den opens a pull request for them.",
+    "bell.m.staleFix":
+      "{repo}: a merged pull request names issue {issue}, but it is still open.",
     "bell.m.restartsWaiting": "{n} agents waiting to restart, a few at a time",
     "bell.m.heldLostAll":
       "Requests waiting for your Allow could not be read back after a restart. They are lost; agents that ask again are shown here.",
@@ -5444,7 +5442,7 @@
     "view.all": "all active projects",
     "view.one": "project {name}",
     "view.note": "Shows {what}, as the top bar's View. Change it there.",
-  };
+  });
   var LANGUAGES = [
     { id: "en", name: "English" },
     { id: "ja", name: "日本語" },
@@ -8934,7 +8932,7 @@
     hideBanner("net");
     serverState(true);
   }
-  var CSRF_METHODS = { POST: 1, PUT: 1, PATCH: 1, DELETE: 1 };
+  var CSRF_METHODS = { POST: 1, PUT: 1, PATCH: 1, DELETE: 1, GET: 1, HEAD: 1 };
   var APPROVE_KEY_STORE = "den.approveKey";
   (function takeApproveKey() {
     var m = /(?:^#|&)ak=([A-Za-z0-9_-]{43})(?:&|$)/.exec(location.hash || "");
@@ -9139,6 +9137,7 @@
     };
     wrapped.__denShell = true;
     window.fetch = wrapped;
+    if (window.denWrapEventSource) window.denWrapEventSource(csrfToken, sameOrigin);
     if (!apiOffPage) csrfToken(false);
   }
 
@@ -9242,7 +9241,7 @@
   function frameOf(m, spec, onLater) {
     return m.mountDialog(m.dialogHtml(Object.assign({ kind: "panel", size: "md" }, spec)), {
       show: false,
-      remove: false,
+      remove: false, onTop: true,
       onClose: function (v) {
         if (v === "close" || v === "cancel") onLater();
       },
@@ -9763,7 +9762,7 @@
     if (document.hidden || pr.polling || pr.off) return;
     if (ap.dlg && ap.dlg.open) return;
     pr.polling = true;
-    rawFetch("/api/web/waiting", {
+    window.denTokenGet(csrfToken, rawFetch, "/api/web/waiting", {
       cache: "no-store",
       credentials: "same-origin",
       signal:

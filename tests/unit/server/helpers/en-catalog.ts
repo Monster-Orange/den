@@ -89,3 +89,11 @@ export function installShell(lang: string): void {
     denShell: { t, lang: () => lang },
   };
 }
+
+let cached: Record<string, string> | null = null;
+
+export function enText(key: string): string {
+  const v = (cached ??= enCatalog())[key];
+  if (typeof v !== "string") throw new Error(`no English catalog key ${key}`);
+  return v;
+}

@@ -3,6 +3,7 @@ import * as fs from "fs";
 import * as http from "http";
 import * as path from "path";
 import { denAuth } from "../server/helpers/den-auth.js";
+import { asPerson as unplaced } from "../server/helpers/as-person.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -92,7 +93,7 @@ const asOperator = (method: string, p: string, body: unknown = {}) =>
     body,
   );
 const asPerson = (method: string, p: string, body: unknown = {}) =>
-  raw(method, p, denAuth(s.stateDir), body);
+  unplaced(s.stateDir, () => raw(method, p, denAuth(s.stateDir), body));
 
 function auditRows(): Record<string, unknown>[] {
   return fs
@@ -188,6 +189,7 @@ describe("a shell's name reused by an agent never lets the operator in", () => {
       cookie: fx.cookie,
       origin: s.base,
       "sec-fetch-site": "same-origin",
+      "x-den-csrf": fx.csrf,
     });
   const closeIt = (id: string) =>
     asOperator("POST", `/api/sessions/${encodeURIComponent(id)}/close`);

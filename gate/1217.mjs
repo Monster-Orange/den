@@ -1,4 +1,5 @@
 /* eslint-env browser */
+import { doctorChecks } from "./lib/read-json.mjs";
 export const issue = 1217;
 export const clauses = [
   "an old pin whose repo is in one project goes to that project",
@@ -160,12 +161,12 @@ export async function run(ctx, s) {
   r.railAll = await railWhen(ctx, legacy);
   await ctx.shot(`old-all-${tag}`);
 
-  const d = ctx.cli(["doctor"]);
+  const d = ctx.cli(["doctor", "--json"]);
   r.doctorCode = d.code;
-  r.doctorKept = String(d.out + d.err)
-    .split("\n")
-    .filter((l) => /kept, no project/.test(l))
-    .map((l) => l.trim());
+  const pins = doctorChecks(d).find((c) => c?.id === "pins");
+  r.doctorKept = ["kept", "kept_and_skipped"].includes(pins?.code)
+    ? (pins.kept ?? [])
+    : [];
 
   await savePins(ctx, []);
   return r;
@@ -230,7 +231,7 @@ export function expect(cells) {
           storedAs(r, r.none) &&
           r.openAll &&
           r.railAll.pins.includes(r.none) &&
-          r.doctorKept.some((l) => l.includes(r.none)),
+          r.doctorKept.includes(r.none),
       ),
       detail: d(
         (r) =>

@@ -6,6 +6,7 @@ import {
   startFrameServer,
   type FrameServer,
 } from "./helpers/error-frame-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { settledPane } from "./helpers/settings-popup.js";
 import { signIn } from "./helpers/signed-in.js";
@@ -118,7 +119,7 @@ describe("a page navigation with an invalid config", () => {
     const { page } = await open("/");
     await page.waitForSelector("#den-err-issues");
     expect(await page.textContent("#den-error-page h1")).toBe(
-      "Config is invalid",
+      enText("err.422.title"),
     );
     expect(await page.locator(".den-rail").count()).toBe(1);
     const rows = await page.$$eval("#den-err-issues tbody tr", (trs) =>
@@ -135,7 +136,7 @@ describe("a page navigation with an invalid config", () => {
       ["config/den.yml", "orgs.globex.repos", "must be a list of repo names"],
     ]);
     expect(await page.textContent("#den-err-cmd")).toBe("den validate");
-    expect(await page.textContent("#den-err-retry")).toBe("Reload once fixed");
+    expect(await page.textContent("#den-err-retry")).toBe(enText("err.422.reload"));
     expect(
       await page.locator('#den-error-page a[href="/settings"]').count(),
     ).toBe(1);

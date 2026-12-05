@@ -250,8 +250,8 @@ export function fakeBed({ den = "good" } = {}) {
         code: 0,
         out:
           args[1] === "--help"
-            ? den === "oldCli"
-              ? `${RENAME_HELP}\n  x agents permission <id> [ask|edits]\n      one agent's mode: a running agent takes it from its next start`
+            ? den === "noPermissionCmd"
+              ? `${RENAME_HELP}\n  x agents permissions-of <id>\n      lists its modes`
               : `${RENAME_HELP}\n  x agents permission <id> [ask|edits]\n      one agent's mode. A running agent\n      restarts at its next idle, on the same conversation, to take it.\n  x agents permission -w <ws> [ask|edits]\n      the project's mode`
             : "",
         err: "",

@@ -7,6 +7,7 @@ import {
   beforeEach,
   afterEach,
 } from "@jest/globals";
+import { enText } from "./helpers/en-catalog.js";
 
 jest.mock("child_process", () => ({ execFile: jest.fn() }));
 jest.mock("../../../src/shared/den-config.js", () => ({
@@ -309,7 +310,7 @@ describe("verifyEnv — status classification (per repo)", () => {
   it("reports drift when the compare API errors, returns junk, or a weird status", async () => {
     happyRoutes(OTHER);
     onErr(`compare/${OTHER}...main`);
-    expect((await row()).status.text).toBe("✗ drift (compare API error)");
+    expect((await row()).status.text).toBe(enText("rel.st.compareErr"));
 
     routes = routes.filter(
       (r) => !(r.err && String(r.match).includes("compare")),
@@ -880,7 +881,7 @@ describe("verifyEnv — manifest release sources", () => {
       JSON.stringify({ status: "ahead", ahead_by: 3 }),
     );
     const [r] = await svc.verifyEnv("beta");
-    expect(r.source).toBe("version endpoint");
+    expect(r.source).toBe(enText("rel.src.version"));
     expect(r.deployedSha).toBe(OTHER);
     expect(r.status.kind).toBe("behind");
     expect(ghCalls().some((c) => c.includes("deployments"))).toBe(false);
@@ -905,7 +906,7 @@ describe("verifyEnv — manifest release sources", () => {
       `${MAIN}\t2026-11-01T00:00:00Z\t42\tsam`,
     );
     const [r] = await svc.verifyEnv("beta");
-    expect(r.source).toBe("workflow run");
+    expect(r.source).toBe(enText("rel.src.run"));
     expect(r.status.kind).toBe("up-to-date");
     expect(r.runUrl).toBe("https://github.com/OtherOrg/shop/actions/runs/42");
   });

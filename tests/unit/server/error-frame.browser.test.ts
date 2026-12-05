@@ -6,6 +6,7 @@ import {
   startFrameServer,
   type FrameServer,
 } from "./helpers/error-frame-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
@@ -50,7 +51,7 @@ describe("the error pages", () => {
     await page.waitForSelector("#den-error-page h1");
     expect(await page.locator(".den-rail").count()).toBe(1);
     expect(await page.locator("#den-status").count()).toBe(1);
-    expect(await page.textContent("#den-error-page h1")).toBe("Page not found");
+    expect(await page.textContent("#den-error-page h1")).toBe(enText("err.404.title"));
     expect(await page.textContent("#den-error-page .sub")).toContain("/nope");
     const mean = page.locator(".den-err-mean a");
     expect(await mean.count()).toBe(1);
@@ -68,7 +69,7 @@ describe("the error pages", () => {
     const page = await open("/attest");
     await page.waitForSelector("#den-error-page h1");
     expect(await page.textContent("#den-error-page h1")).toBe(
-      "Request refused",
+      enText("err.refused.title"),
     );
     expect(await page.textContent("#den-error-page .lead")).toContain(
       "isn't one of this Den's own",
@@ -89,7 +90,7 @@ describe("the error pages", () => {
     const page = await open("/_den/throw");
     await page.waitForSelector("#den-err-id");
     expect(await page.textContent("#den-error-page h1")).toBe(
-      "Something went wrong",
+      enText("err.500.title"),
     );
     const id = (await page.textContent("#den-err-id"))!.trim();
     expect(id).toMatch(/^[0-9a-f]{8}$/);
@@ -135,7 +136,7 @@ describe("the stale engine and the unreachable server", () => {
     const pill = page.locator(".den-upd .upd-pill");
     await pill.waitFor();
     expect(await page.locator(".den-upd .upd-msg").textContent()).toBe(
-      "A new version of Den is available.",
+      enText("upd.msg"),
     );
     expect(await page.locator(".den-upd .upd-go").textContent()).toBe("Reload");
     expect(await page.locator('[data-banner="engine"]').count()).toBe(0);
@@ -150,13 +151,13 @@ describe("the stale engine and the unreachable server", () => {
     const banner = page.locator('[data-banner="net"]');
     await banner.waitFor();
     expect(await banner.textContent()).toContain(
-      "Den's server isn't responding — retrying",
+      enText("net.down"),
     );
-    expect(await page.textContent("#den-status")).toContain("Status unknown");
+    expect(await page.textContent("#den-status")).toContain(enText("status.unknown"));
     await s!.start();
     await banner.waitFor({ state: "detached", timeout: 20_000 });
     expect(await page.textContent("#den-status")).not.toContain(
-      "Status unknown",
+      enText("status.unknown"),
     );
     await page.context().close();
   }, 60_000);

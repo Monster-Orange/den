@@ -45,15 +45,17 @@ export async function setup(ctx) {
   s.address = await ctx.api("/api/edge/address");
   const d = ctx.cli(["doctor", "--json"]);
   const checks = doctorChecks(d);
+  const reaches = checks.find((c) => c?.id === "address_reaches");
   s.doctor = {
     code: d.code,
+    reaches: reaches?.code ?? null,
+    holder: reaches?.holder ?? null,
     lines: checks
-      .filter((c) =>
-        /checked just now|is held by|in use by something|no address was checked|Options: free port|edge route --for|Not reachable yet|isn't checked yet/.test(
-          String(c?.detail ?? ""),
-        ),
-      )
-      .map((c) => `${c.id}: ${c.detail}`),
+      .filter((c) => c?.id === "address" || c?.id === "address_reaches")
+      .map(
+        (c) =>
+          `${c.id}: ${c.status} ${c.code}${c.holder ? ` held by ${JSON.stringify(c.holder)}` : ""}`,
+      ),
   };
   s.routes = {};
   for (const kind of ["nginx", "caddy", "traefik"]) {
@@ -139,11 +141,13 @@ export function expect(cells) {
     },
     {
       clause: clauses[3],
-      ok:
-        s.doctor?.lines?.length > 0 &&
-        (held
-          ? s.doctor.lines.some((l) => /Options: free port/.test(l))
-          : s.doctor.lines.some((l) => /checked just now: it is this/.test(l))),
+      ok: held
+        ? s.doctor?.reaches === "port_held" &&
+          !!s.doctor.holder &&
+          (!(st.owner || st.answeredAs) ||
+            s.doctor.holder.pid != null ||
+            s.doctor.holder.name != null)
+        : ["is_this_den", "not_reachable"].includes(s.doctor?.reaches),
       detail: s.doctor?.lines?.join(" | ") || "no address line in doctor",
     },
     held
@@ -206,13 +210,13 @@ export function expect(cells) {
       ? {
           clause: clauses[8],
           ok:
-            (s.doctor?.lines ?? []).some((l) => NOT_REACHABLE.test(l)) &&
+            s.doctor?.reaches === "not_reachable" &&
             cells.every(
               ({ result }) =>
                 result.card && NOT_REACHABLE.test(result.cardText ?? ""),
             ),
           detail:
-            `doctor: ${(s.doctor?.lines ?? []).filter((l) => NOT_REACHABLE.test(l)).join(" | ") || "no Not reachable yet line"}; ` +
+            `doctor: ${s.doctor?.lines?.join(" | ") || "no address line"}; ` +
             d(
               (r) =>
                 `card ${r.card}, says it ${NOT_REACHABLE.test(r.cardText ?? "")}`,

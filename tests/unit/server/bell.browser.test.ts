@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPerson } from "./helpers/as-person.js";
 import { signInPage } from "./helpers/signed-in.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
 import {
@@ -32,11 +33,13 @@ beforeAll(async () => {
         version: string;
       }[]
     )[0]?.version ?? "";
-  const r = await fetch(`${s.base}/api/workspaces/north/agents`, {
-    method: "POST",
-    headers: { ...denAuth(s.stateDir), "content-type": "application/json" },
-    body: JSON.stringify({ persona: "planner" }),
-  });
+  const r = await asPerson(s!.stateDir, () =>
+    fetch(`${s!.base}/api/workspaces/north/agents`, {
+      method: "POST",
+      headers: { ...denAuth(s!.stateDir), "content-type": "application/json" },
+      body: JSON.stringify({ persona: "planner" }),
+    }),
+  );
   expect(r.status).toBe(200);
   token = actorTokenOf(s.made.at(-1)!.opts.env) ?? "";
   s.made.at(-1)!.emit("> ");
@@ -103,9 +106,7 @@ describe("NT-3: the bell", () => {
     );
     await sec.waitFor();
     expect(await sec.locator(".den-bell-sc span").textContent()).toBe("north");
-    const row = sec.locator(
-      '[data-kind="waiting"] a[data-bell="open"]',
-    );
+    const row = sec.locator('[data-kind="waiting"] a[data-bell="open"]');
     expect(await row.textContent()).toMatch(/needs your permission$/);
     expect(await row.getAttribute("href")).toBe(
       "/agents?project=north&agent=planner",
@@ -189,11 +190,16 @@ describe("NT-3: the bell", () => {
 
   it("NT-2 / issue 142: the agent open on screen: no alert, but its need counts", async () => {
     if (skip()) return;
-    await fetch(`${s!.base}/api/notifications/clear`, {
-      method: "POST",
-      headers: { ...denAuth(s!.stateDir), "content-type": "application/json" },
-      body: "{}",
-    });
+    await asPerson(s!.stateDir, () =>
+      fetch(`${s!.base}/api/notifications/clear`, {
+        method: "POST",
+        headers: {
+          ...denAuth(s!.stateDir),
+          "content-type": "application/json",
+        },
+        body: "{}",
+      }),
+    );
     const id = s!.made.at(-1)!.opts.env.DEN_SESSION_ID ?? "";
     const p = await open(
       `/agents?ws=north${id ? `&open=${encodeURIComponent(id)}` : ""}`,
@@ -219,9 +225,11 @@ describe("NT-3: the bell", () => {
       200,
     );
     const b = (await (
-      await fetch(`${s!.base}/api/notifications`, {
-        headers: denAuth(s!.stateDir),
-      })
+      await asPerson(s!.stateDir, () =>
+        fetch(`${s!.base}/api/notifications`, {
+          headers: denAuth(s!.stateDir),
+        }),
+      )
     ).json()) as { unread: number; waiting: { agent: string }[] };
     expect(b.unread).toBe(1);
     expect(b.waiting.map((w) => w.agent)).toContain("planner");

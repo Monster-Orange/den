@@ -7,6 +7,7 @@ import {
   it,
   jest,
 } from "@jest/globals";
+import { enText } from "../server/helpers/en-catalog.js";
 
 import { ROOT } from "./helpers/op-root.js";
 import * as fs from "fs";
@@ -392,7 +393,7 @@ describe("doctor", () => {
 
 describe("Settings", () => {
   it("shows the source, never the token", () => {
-    expect(opTokenSourceSetting({})).toBe("not set");
+    expect(opTokenSourceSetting({})).toBe(enText("set.ui.notSet"));
     const of = (token: string) =>
       opTokenSourceSetting({ onepassword: { token } });
     expect(of("keychain:op-service-account")).toBe(

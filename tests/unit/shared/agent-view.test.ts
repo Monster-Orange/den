@@ -8,7 +8,8 @@ import {
   agentViewOffText,
   agentViewScopeRefusal,
 } from "../../../src/shared/agent-view.js";
-import { routeClass } from "../../../src/sign-in/route-classes.js";
+import { routeClass, ROUTES } from "../../../src/sign-in/route-classes.js";
+import { KIT_SHELL_SCRIPT } from "../../../src/page-kit/ui-assets.js";
 
 const AGENT = "agent:builder";
 const who = { agent: AGENT, workspace: "north" };
@@ -58,6 +59,9 @@ describe("clause 2: viewing only, by route class", () => {
     ["GET", "/settings"],
     ["GET", "/"],
     ["GET", "/page-frame/ui/shell.js"],
+    ["HEAD", "/page-frame/ui/shell.js"],
+    ["GET", "/i18n/es.js"],
+    ["GET", KIT_SHELL_SCRIPT],
     ["GET", "/api/workspaces"],
     ["GET", "/api/settings"],
     ["GET", "/api/session"],
@@ -81,8 +85,23 @@ describe("clause 2: viewing only, by route class", () => {
     ["GET", "/api/web/sessions"],
     ["DELETE", "/api/report/drafts/x"],
     ["PUT", "/api/anything"],
+    ["GET", "/no-such-page"],
+    ["HEAD", "/no-such-page"],
+    ["GET", "/w/north/agents"],
   ])("%s %s is refused, naming the agent", (m, p) => {
     expect(refusal(m, p)).toMatch(/agent:builder's view .* read-only/);
+  });
+
+  it("every GET and HEAD the table classes mutating or shell-grade is refused", () => {
+    const at = (p: string) => p.replace(/:\w+/g, "x").replace(/\*$/, "x");
+    const open = ROUTES.filter((e) => e.cls !== "readonly").flatMap((e) =>
+      e.methods
+        .filter((m) => m === "GET" || m === "HEAD")
+        .filter((m) => routeClass(m, at(e.path)) !== "readonly")
+        .filter((m) => refusal(m, at(e.path)) === null)
+        .map((m) => `${m} ${e.path}`),
+    );
+    expect(open).toEqual([]);
   });
 });
 

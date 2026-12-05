@@ -1,4 +1,11 @@
-import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "@jest/globals";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -9,6 +16,7 @@ import { startDenServer } from "../../child-servers.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { denAuth } from "./helpers/den-auth.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const EDGE = "den.acme.localhost";
@@ -85,12 +93,15 @@ const skip = () => !browser;
 const local = () => `http://localhost:${port}`;
 const edge = () => `http://${EDGE}:${port}`;
 
+let left: { pages: Page[]; held: string[] } = { pages: [], held: [] };
+
 async function open(): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width: 1280, height: 900 },
   });
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(String(e)));
+  left.pages.push(p);
   return p;
 }
 
@@ -104,8 +115,32 @@ async function ask(action: string, args: unknown): Promise<string> {
     body: JSON.stringify({ action, args }),
   });
   expect(r.status).toBe(202);
-  return ((await r.json()) as { id: string }).id;
+  const id = ((await r.json()) as { id: string }).id;
+  left.held.push(id);
+  return id;
 }
+
+afterEach(async () => {
+  const { pages, held } = left;
+  left = { pages: [], held: [] };
+  await Promise.all(
+    pages.map((p) =>
+      p
+        .context()
+        .close()
+        .catch(() => {}),
+    ),
+  );
+  await Promise.all(
+    held.map((id) =>
+      fetch(`${local()}/api/approvals/${id}/withdraw`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...denAuth(stateDir) },
+        body: "{}",
+      }).catch(() => undefined),
+    ),
+  );
+});
 
 const workspaces = async () =>
   Object.keys(
@@ -126,7 +161,7 @@ async function typeCodeIn(a: Page, code: string): Promise<void> {
 }
 async function allowFrom(a: Page, code: string): Promise<void> {
   await typeCodeIn(a, code);
-  expect(await a.textContent("#den-pair-dlg-h")).toBe("Allow this computer?");
+  expect(await a.textContent("#den-pair-dlg-h")).toBe(enText("pair.title"));
   await a.click("#den-pair-allow");
   await a.waitForFunction(
     () =>
@@ -146,7 +181,7 @@ async function codeOn(b: Page): Promise<string> {
 }
 
 describe("D67: approve from another computer, in browsers only", () => {
-  it.skip("a signed-in browser allows the other one in, then its held write (skipped until issue 2213: a waiting approval opens behind Settings)", async () => {
+  it("a signed-in browser allows the other one in, then its held write", async () => {
     if (skip()) return;
     const a = await open();
     await signInPage(a, stateDir, local());
@@ -178,6 +213,31 @@ describe("D67: approve from another computer, in browsers only", () => {
     }
     await b.evaluate(() => localStorage.removeItem("den.approveKey"));
     await b.reload();
+    await b
+      .waitForFunction(
+        () => {
+          const d = document.querySelector<HTMLElement>(
+            "dialog#dn-settings[open]",
+          );
+          return (
+            !!d &&
+            new URLSearchParams(location.search).get("settings") ===
+              d.dataset.dnCurrent
+          );
+        },
+        undefined,
+        { timeout: 15_000 },
+      )
+      .catch(async (err: Error) => {
+        const at = await b.evaluate(() => ({
+          url: location.href,
+          pane:
+            document.querySelector<HTMLElement>("dialog#dn-settings")?.dataset
+              .dnCurrent ?? null,
+          open: !!document.querySelector("dialog#dn-settings[open]"),
+        }));
+        throw new Error(`${err.message} ${JSON.stringify(at)}`);
+      });
     const id = await ask("workspace_create", { name: "far" });
     await a.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });
     await a.click("#den-ap-later");
@@ -192,12 +252,27 @@ describe("D67: approve from another computer, in browsers only", () => {
     await b.waitForURL(/\/signin\?again=1/, { timeout: 15_000 });
     const second = await codeOn(b);
     expect(second).not.toBe(first);
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    const SETTINGS = "**/settings/ui/settings-popup.js";
+    await b.route(SETTINGS, async (route) => {
+      await held;
+      await route.continue();
+    });
     await allowFrom(a, second);
 
-    await b
-      .waitForURL(at, { timeout: 15_000 })
-      .catch(() => expect(b.url()).toBe(at));
+    await b.waitForURL(at, { timeout: 15_000 }).catch(async () => {
+      const pane = await b.evaluate(
+        () =>
+          document.querySelector<HTMLElement>("dialog#dn-settings")?.dataset
+            .dnCurrent ?? null,
+      );
+      expect({ url: b.url(), pane }).toEqual({ url: at, pane });
+    });
     await b.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });
+    release();
+    await b.waitForSelector("dialog#dn-settings[open]", { timeout: 15_000 });
+    await b.unroute(SETTINGS);
     expect(await b.textContent("#den-ap-what")).toBe(
       'Create the project "far"',
     );
@@ -215,7 +290,7 @@ describe("D67: approve from another computer, in browsers only", () => {
     await b.context().close();
   }, 120_000);
 
-  it.skip("#320: Allow on a code that has ended does nothing and says so; no new session (skipped until issue 2213: a waiting approval opens behind Settings)", async () => {
+  it("#320: Allow on a code that has ended does nothing and says so; no new session", async () => {
     if (skip()) return;
     const a = await open();
     await signInPage(a, stateDir, local());
@@ -231,7 +306,16 @@ describe("D67: approve from another computer, in browsers only", () => {
     await q.goto(`${local()}/api/session`);
     const getJson = <T>(url: string) =>
       q.evaluate(
-        (u) => fetch(u, { cache: "no-store" }).then((r) => r.json()),
+        (u) =>
+          fetch("/api/session", { cache: "no-store" })
+            .then((r) => r.json())
+            .then((me) =>
+              fetch(u, {
+                cache: "no-store",
+                headers: { "x-den-csrf": String(me.csrf ?? "") },
+              }),
+            )
+            .then((r) => r.json()),
         url,
       ) as Promise<T>;
     const waitingNow = async () =>
@@ -255,7 +339,7 @@ describe("D67: approve from another computer, in browsers only", () => {
     await a.click("#den-pair-allow");
     await a.waitForSelector("#den-pair-err:not([hidden])");
     expect(await a.textContent("#den-pair-err")).toBe(
-      "That request has ended: that computer closed its page or is already signed in. Nothing was allowed.",
+      enText("pair.ended"),
     );
     expect(await a.isVisible("#den-pair-allow")).toBe(false);
     expect(await a.isVisible("#den-pair-deny")).toBe(false);
@@ -265,7 +349,7 @@ describe("D67: approve from another computer, in browsers only", () => {
     await b.context().close();
   }, 120_000);
 
-  it.skip("0.4.71: a browser on this machine with no session: one line and Sign in; its code's Allow says it is this computer, via localhost (skipped until issue 2213: a waiting approval opens behind Settings)", async () => {
+  it("0.4.71: a browser on this machine with no session: one line and Sign in; its code's Allow says it is this computer, via localhost", async () => {
     if (skip()) return;
     const a = await open();
     await signInPage(a, stateDir, local());
@@ -277,7 +361,7 @@ describe("D67: approve from another computer, in browsers only", () => {
     expect((await b.goto(`${local()}/settings`))?.status()).toBe(200);
     const line = b.locator('[data-banner="signin"]');
     await line.waitFor({ timeout: 15_000 });
-    expect(await line.textContent()).toContain("Sign in to make changes here.");
+    expect(await line.textContent()).toContain(enText("shell.signin.line"));
     await line.getByRole("button", { name: "Sign in" }).click();
     await b.waitForURL(/\/signin\?next=/);
     expect(await b.textContent("#den-signin-where")).toContain(
@@ -287,7 +371,7 @@ describe("D67: approve from another computer, in browsers only", () => {
     const code = await codeOn(b);
     await typeCodeIn(a, code);
     expect(await a.textContent("#den-pair-what")).toContain(
-      "on this computer, via localhost",
+      enText("pair.local"),
     );
     expect(await a.textContent("#den-pair-what")).not.toContain("127.0.0.1");
     await allowFrom(a, code);

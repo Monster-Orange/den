@@ -73,9 +73,10 @@ export function expandHome(p, home = os.homedir()) {
       : p;
 }
 
-export function lowMb(reason) {
-  const m = /box low on memory: (\d+) MB free/.exec(reason ?? "");
-  return m ? Number(m[1]) : undefined;
+export function lowMb(r) {
+  return r?.state === "low" && Number.isFinite(r?.freeMemMb)
+    ? r.freeMemMb
+    : undefined;
 }
 
 const readJson = (f) => {
@@ -154,6 +155,7 @@ async function phase(ctx, state, box, wait) {
       .join(" | "),
     state: st[box.name]?.state,
     reason: st[box.name]?.reason,
+    freeMemMb: st[box.name]?.free_mem_mb,
     granted: grantedOn(events, box.name),
     leftTemps: after.filter((n) => !before.includes(n)).length,
   };
@@ -189,7 +191,7 @@ export async function run(ctx, state) {
     const a = await phase(ctx, state, low.box, 30000);
     const open = copyOf(real, real.min_free_mem_mb);
     const b = await phase(ctx, state, open.box, 60000);
-    out.boxes.push({ name, low: a, open: b, mb: lowMb(a.reason) });
+    out.boxes.push({ name, low: a, open: b, mb: lowMb(a) });
   }
   fs.writeFileSync(
     ctx.evidence("1381-boxes.json"),

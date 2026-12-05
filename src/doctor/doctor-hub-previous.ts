@@ -32,6 +32,7 @@ export function previousHubLines(o: {
     id: "hub:previous",
     status: leftover ? "warn" : "ok",
     detail,
+    code: leftover ? "leftover_state" : o.previous.length ? "archived" : "none",
   });
   if (o.unrevoked.length) {
     const rows = o.unrevoked.map(
@@ -43,12 +44,14 @@ export function previousHubLines(o: {
       id: "hub:unrevoked",
       status: "warn",
       detail: rows.join("; "),
+      code: "unrevoked",
     });
   } else
     checks.push({
       id: "hub:unrevoked",
       status: "ok",
       detail: "no token from an earlier Hub waits on a revoke",
+      code: "none",
     });
   return { lines, checks };
 }

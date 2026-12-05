@@ -7,6 +7,7 @@ import {
   mintActorToken,
   revokeAllActorTokens,
 } from "../../../src/sign-in/actor-token.js";
+import { enText } from "./helpers/en-catalog.js";
 import { connectHost, type HostClient } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import { loadPty } from "../../../src/sessions/pty.js";
@@ -207,7 +208,7 @@ describe("the Agents tab", () => {
       "reviewer scout",
     );
     expect(await scout.locator(".tagx.warn").textContent()).toBe(
-      "token revoked",
+      enText("ag.revoked"),
     );
     expect(await p.textContent("#ag-count")).toBe(
       "1 agent · 1 idle · all projects",

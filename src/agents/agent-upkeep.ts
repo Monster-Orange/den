@@ -122,6 +122,8 @@ type Restarted = Extract<
 
 export function hostRestartAudit(r: Restarted): {
   detail: string;
+  code: "restarted";
+  counts: { resumed: number; failed: number; cut: number };
   agents: {
     resumed: string[];
     failed: { agent: string; why: string }[];
@@ -134,6 +136,12 @@ export function hostRestartAudit(r: Restarted): {
     `open terminals ended: ${r.terminals}; ${r.why}`;
   return {
     detail: detail.slice(0, 400),
+    code: "restarted",
+    counts: {
+      resumed: r.resumed.length,
+      failed: r.failed.length,
+      cut: r.busy.length,
+    },
     agents: {
       resumed: [...r.resumed],
       failed: [...r.failed],
@@ -148,6 +156,18 @@ export function hostKeptAudit(r: {
   to: string | null;
 }): string {
   return `host kept: code unchanged (${r.from ?? "unknown"} → ${r.to ?? "unknown"})`;
+}
+
+export function hostKeptAction(r: Parameters<typeof hostKeptAudit>[0]) {
+  return { verb: "terminal-host", detail: hostKeptAudit(r), code: "kept" };
+}
+
+export function hostFailedAction(why: string) {
+  return {
+    verb: "terminal-host",
+    detail: hostRefreshFailedLine(why).slice(0, 400),
+    code: "failed",
+  };
 }
 
 export async function refreshTerminalHost(
@@ -267,7 +287,7 @@ async function refreshAndReport(
     state({ state: "failed", why: r.why, endedAt });
     const line = hostRefreshFailedLine(r.why);
     log(`  ⚠ ${line}`);
-    recordAction(null, { verb: "terminal-host", detail: line.slice(0, 400) });
+    recordAction(null, hostFailedAction(r.why));
     return r;
   }
   state({
@@ -276,9 +296,9 @@ async function refreshAndReport(
     ...(r.did === "restarted" ? { why: r.why } : {}),
   });
   if (r.did === "kept") {
-    const line = hostKeptAudit(r);
-    log(`  terminal ${line}`);
-    recordAction(null, { verb: "terminal-host", detail: line });
+    const k = hostKeptAction(r);
+    log(`  terminal ${k.detail}`);
+    recordAction(null, k);
     return r;
   }
   if (r.did !== "restarted") return r;
@@ -294,6 +314,8 @@ async function refreshAndReport(
   recordAction(null, {
     verb: "terminal-host",
     detail: a.detail,
+    code: a.code,
+    counts: a.counts,
     agents: a.agents,
   });
   for (const f of r.failed)

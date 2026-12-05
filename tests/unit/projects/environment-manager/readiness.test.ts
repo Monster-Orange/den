@@ -6,6 +6,7 @@ import {
   beforeEach,
   afterEach,
 } from "@jest/globals";
+import { enText } from "../../server/helpers/en-catalog.js";
 import type { ResolvedService } from "../../../../src/shared/types/index.js";
 
 jest.mock("../../../../src/projects/environment-manager/health.js");
@@ -127,7 +128,7 @@ describe("waitForReady", () => {
     });
 
     expect(result.ok).toBe(false);
-    expect(result.detail).toBe("connection refused");
+    expect(result.detail).toBe(enText("val.h.refused"));
   });
 
   it("bails early with detail='cancelled' when isCancelled returns true between polls", async () => {

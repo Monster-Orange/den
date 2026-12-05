@@ -6,6 +6,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -199,12 +200,12 @@ describe("Settings › Agents › Unclear matches (#68, issue 167)", () => {
       return b;
     });
     const text = await rowText(p);
-    expect(text).toContain("Unclear matches");
-    expect(text).toContain("Two Hub projects share its repos");
+    expect(text).toContain(enText("set.agents.hub_link_all"));
+    expect(text).toContain(enText("ub.why.repos"));
     expect(text).toContain(
-      "Its repos match one Hub project; its name matches another",
+      enText("ub.why.split"),
     );
-    expect(text).toContain("Nothing is filed for this project yet.");
+    expect(text).toContain(enText("ub.waiting"));
     expect(text).not.toContain("east");
     expect(posts).toEqual([]);
     const link = p.locator(`${GROUP("north")} button[type="submit"]`);

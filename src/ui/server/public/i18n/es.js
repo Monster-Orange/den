@@ -1221,6 +1221,13 @@
       "Vigilancia de GitHub: minutos entre revisiones de reejecución",
     "set.server.github_rerun_look.d":
       "Durante una hora después de avisar el resultado de una ejecución, el vigilante de GitHub mira con esta frecuencia si se volvió a ejecutar, y una reejecución abre la vigilancia de nuevo. Menos revisiones gastan menos del presupuesto por hora de GitHub. __DEN_CLI__ config github.rerun_look_minutes=5",
+    "set.server.github_retell":
+      "Vigilancia de GitHub: minutos antes de avisar otra vez un resultado",
+    "set.server.github_retell.d":
+      "Cuando la pull request de una vigilancia terminada no recibe un push nuevo ni un comentario en estos minutos, Den le avisa a su agente el resultado una vez más. Una vigilancia de archivo se avisa otra vez tras el mismo tiempo. __DEN_CLI__ config github.watch_retell_minutes=15",
+    "set.server.github_retell_tries": "Vigilancia de GitHub: intentos antes de dejar de avisar de nuevo",
+    "set.server.github_retell_tries.d":
+      "Antes de avisar de nuevo un resultado, Den le pregunta a GitHub si la pull request cambió. Cuando GitHub no responde, Den lo intenta otra vez tras el intervalo de vigilancia, luego el doble de tiempo cada vez, y para tras este número de intentos. Nunca pregunta mientras el presupuesto de la API de GitHub está por debajo del mínimo de Den. __DEN_CLI__ config github.watch_retell_tries=5",
     "set.server.ready_probe": "Comprobación de que está listo, en segundos",
     "set.server.ready_probe.d":
       "Cuánto espera cada comprobación de que __DEN_TITLE__ está en marcha a que responda. Una máquina ocupada responde tarde; una respuesta tardía también vale. __DEN_CLI__ config web.ready_probe_seconds=10",
@@ -2418,6 +2425,7 @@
     "ap.do.project_mode":
       "Cambiar el modo del proyecto {project}: {from} → {to}",
     "ap.do.agent_folder": "Mover el agente {agent} a {where}",
+    "ap.do.agent_stop": "Detener {count} agentes en {project}",
     "ap.do.embed_key_create":
       "Permitir que {origin} envíe mensajes a {agent} en {project} y lea su estado",
     "ap.do.embed_key_revoke":
@@ -2623,6 +2631,13 @@
       "Está detenido y sigue así: su próximo arranque es una conversación nueva allí.",
     "ap.det.agent_folder.self":
       "Es el agente que lo pidió: se detiene cuando lo permites, y su respuesta para ti termina ahí.",
+    "ap.det.agent_stop.reason": "Motivo: {v}",
+    "ap.det.agent_stop.stopped": "Ya está detenido.",
+    "ap.det.agent_stop.midturn": "Está en medio de un turno: Den lo detiene cuando termine.",
+    "ap.det.agent_stop.idle": "Está libre: Den lo detiene ahora.",
+    "ap.det.agent_stop.remove": "Cada uno se elimina tras detenerse: su historial queda en la auditoría.",
+    "ap.det.agent_stop.resumable": "Cada uno se puede reanudar: esto no es eliminar.",
+    "ap.det.agent_stop.self": "Esta lista incluye al agente que lo pidió: también se detiene, y su respuesta para ti termina ahí.",
     "ap.det.agent_mode.loosens": "Esto deja que {agent} actúe sin preguntarte.",
     "ap.det.agent_mode.now": "Ahora: su propio modo, {mode}",
     "ap.det.agent_mode.then": "Después: sigue al proyecto, {mode}",
@@ -2997,6 +3012,7 @@
     "crit.k.agent_create": "Iniciar un agente nuevo",
     "crit.k.agent_mode": "Cambiar el modo de un agente",
     "crit.k.agent_folder": "Cambiar la carpeta de un agente",
+    "crit.k.agent_stop": "Detener agentes",
     "crit.k.agent_sandbox_set": "Cambiar el aislamiento de un agente",
     "crit.k.agent_import": "Traer un agente de otro sitio",
     "crit.k.persona_create": "Crear una persona",
@@ -3365,8 +3381,22 @@
       "La solicitud de {name} se perdió en un reinicio: {what}. No se ejecutó nada a partir de ella; se le pidió al agente que vuelva a pedirlo.",
     "bell.m.heldLostAsk":
       "Una solicitud se perdió en un reinicio: {what}. No se ejecutó nada a partir de ella.",
+    "bell.m.stuckPr":
+      "El PR {id} tiene OK y está en verde, pero lleva {minutes} min sin fusionarse. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
+    "bell.m.stuckTag":
+      "La etiqueta dev {id} lleva {minutes} min sin veredicto del banco. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
+    "bell.m.stuckBed":
+      "El PASS del banco {id} lleva {minutes} min sin promoción. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
+    "bell.m.stuckPromote":
+      "La promoción {id} lleva {minutes} min sin versión en npm. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
+    "bell.m.stuckWaiting":
+      "{owner} lleva {minutes} min esperándote y tiene el paso {id} de la publicación. Abre: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.capHeld":
       "{name} no se inició: hay {n} de {limit} agentes funcionando ({key}). Detén uno, o sube {key}.",
+    "bell.m.managedFiles":
+      "A {repo} le faltan los archivos de flujo de trabajo de Den, o tiene una copia antigua. Den abre una pull request para ellos.",
+    "bell.m.staleFix":
+      "{repo}: una pull request fusionada nombra la incidencia {issue}, pero sigue abierta.",
     "bell.m.restartsWaiting":
       "{n} agentes esperan para reiniciarse, unos pocos a la vez",
     "bell.m.heldLostAll":
@@ -4864,7 +4894,7 @@
     "set.agents.layout.o.tile": "Mosaico",
     "set.agents.coach": "Coach",
     "set.agents.coach.d":
-      "Activado (lo predeterminado), la pestaña Coach lee cómo gastan tokens y tiempo los propios agentes de este __DEN_TITLE__ y escribe un informe. Solo lee en esta máquina, no envía nada a ningún sitio y no cambia nada. Desactivado, la pestaña Coach dice que está apagado.",
+      "Activado (lo predeterminado), la pestaña Coach lee cómo gastan tokens y tiempo los propios agentes de este __DEN_TITLE__ y escribe un informe. Solo lee en esta máquina, no envía nada a ningún sitio y no cambia nada. Desactivado, la pestaña Coach dice que está apagado. Un paso del camino de publicación (una fusión, una etiqueta dev, un veredicto del banco, una promoción, un agente que te espera) que lleva coach.stuck_minutes sin moverse (30 por defecto) envía un solo aviso a la campana con la línea que pegar, un responsable de respaldo y una pregunta de sí o no.",
     "set.agents.coach_counts": "Pestaña Coach: mostrar recuentos como",
     "set.agents.coach_counts.d":
       "Total muestra los recuentos del periodo; Por día los divide entre sus días. Los porcentajes y las medias no cambian. El interruptor de la pestaña Coach también lo cambia.",

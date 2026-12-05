@@ -24,7 +24,7 @@ export async function run(ctx) {
   const d = ctx.cli(["doctor", "--json"]);
   const checks = doctorChecks(d);
   const why = checks
-    .filter((c) => /agents accounts set-token/.test(String(c?.detail ?? "")))
+    .filter((c) => c?.code === "no_account_token")
     .map((c) => `${c.id}: ${c.detail}`);
   return {
     code: l.code,
