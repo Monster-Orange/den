@@ -14,83 +14,102 @@
   window.denWrapEventSource = function (csrfToken, sameOrigin) {
     if (typeof window.EventSource !== "function") return;
     var Native = window.EventSource;
-    function Deferred(url, opts) {
-      var target = document.createDocumentFragment();
-      var self = this;
-      var real = null;
-      var closed = false;
-      var heard = [];
-      self.url = String(url);
-      self.withCredentials = !!(opts && opts.withCredentials);
-      self.readyState = 0;
-      self.onopen = self.onmessage = self.onerror = null;
-      self.addEventListener = function (type, fn, o) {
-        heard.push([type, fn, o]);
-        if (real) real.addEventListener(type, fn, o);
-        else target.addEventListener(type, fn, o);
-      };
-      self.removeEventListener = function (type, fn, o) {
-        if (real) real.removeEventListener(type, fn, o);
-        target.removeEventListener(type, fn, o);
-        heard = heard.filter(function (h) {
-          return h[0] !== type || h[1] !== fn;
-        });
-      };
-      self.dispatchEvent = function (e) {
-        return (real || target).dispatchEvent(e);
-      };
-      self.close = function () {
-        closed = true;
-        self.readyState = 2;
-        if (real) real.close();
-      };
-      var used = null;
-      var reopened = false;
-      function reopenOrFail(es, e) {
-        if (closed || reopened || es.readyState !== 2 || e.denHeld) return;
+    var P = Object.create(Native.prototype);
+    var states = new WeakMap();
+    function own(self, name, value) {
+      Object.defineProperty(self, name, {
+        value: value,
+        writable: true,
+        configurable: true,
+        enumerable: true,
+      });
+    }
+    function connect(self, st, token) {
+      st.used = token;
+      var es = new Native(
+        token ? withCsrfParam(self.url, token) : self.url,
+        st.opts,
+      );
+      st.real = es;
+      es.addEventListener("error", function (e) {
+        if (st.closed || st.reopened || es.readyState !== 2 || e.denHeld)
+          return;
         e.stopImmediatePropagation();
-        reopened = true;
+        st.reopened = true;
         self.readyState = 0;
         csrfToken(true).then(function (fresh) {
-          if (closed) return;
-          if (fresh && fresh !== used) return connect(fresh);
+          if (st.closed) return;
+          if (fresh && fresh !== st.used) return connect(self, st, fresh);
           self.readyState = 2;
           var held = new Event("error");
           held.denHeld = true;
           es.dispatchEvent(held);
         });
-      }
-      function connect(token) {
-        used = token;
-        var es = new Native(token ? withCsrfParam(url, token) : url, opts);
-        real = es;
-        es.addEventListener("error", function (e) {
-          reopenOrFail(es, e);
+      });
+      st.heard.forEach(function (h) {
+        es.addEventListener(h[0], h[1], h[2]);
+      });
+      ["open", "message", "error"].forEach(function (type) {
+        es.addEventListener(type, function (e) {
+          if (type === "open") st.reopened = false;
+          self.readyState = es.readyState;
+          var fn = self["on" + type];
+          if (typeof fn === "function") fn.call(self, e);
         });
-        heard.forEach(function (h) {
-          es.addEventListener(h[0], h[1], h[2]);
-        });
-        ["open", "message", "error"].forEach(function (type) {
-          es.addEventListener(type, function (e) {
-            if (type === "open") reopened = false;
-            self.readyState = es.readyState;
-            var fn = self["on" + type];
-            if (typeof fn === "function") fn.call(self, e);
-          });
-        });
-      }
-      csrfToken(false).then(function (token) {
-        if (!closed) connect(token);
       });
     }
+    P.addEventListener = function (type, fn, o) {
+      var st = states.get(this);
+      st.heard.push([type, fn, o]);
+      if (st.real) st.real.addEventListener(type, fn, o);
+      else st.target.addEventListener(type, fn, o);
+    };
+    P.removeEventListener = function (type, fn, o) {
+      var st = states.get(this);
+      if (st.real) st.real.removeEventListener(type, fn, o);
+      st.target.removeEventListener(type, fn, o);
+      st.heard = st.heard.filter(function (h) {
+        return h[0] !== type || h[1] !== fn;
+      });
+    };
+    P.dispatchEvent = function (e) {
+      var st = states.get(this);
+      return (st.real || st.target).dispatchEvent(e);
+    };
+    P.close = function () {
+      var st = states.get(this);
+      st.closed = true;
+      this.readyState = 2;
+      if (st.real) st.real.close();
+    };
     function DenEventSource(url, opts) {
       if (!sameOrigin(String(url))) return new Native(url, opts);
-      return new Deferred(url, opts);
+      var self = this;
+      var st = {
+        opts: opts,
+        target: document.createDocumentFragment(),
+        real: null,
+        closed: false,
+        heard: [],
+        used: null,
+        reopened: false,
+      };
+      states.set(self, st);
+      own(self, "url", String(url));
+      own(self, "withCredentials", !!(opts && opts.withCredentials));
+      own(self, "readyState", 0);
+      own(self, "onopen", null);
+      own(self, "onmessage", null);
+      own(self, "onerror", null);
+      csrfToken(false).then(function (token) {
+        if (!st.closed) connect(self, st, token);
+      });
     }
     DenEventSource.CONNECTING = 0;
     DenEventSource.OPEN = 1;
     DenEventSource.CLOSED = 2;
-    DenEventSource.prototype = Native.prototype;
+    DenEventSource.prototype = P;
+    P.constructor = DenEventSource;
     window.EventSource = DenEventSource;
   };
 })();

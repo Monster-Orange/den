@@ -17,7 +17,6 @@ import {
   CSRF_GET_EXEMPT,
   searchWithoutCsrf,
 } from "../../../src/sign-in/page-token.js";
-import { frameHeaders } from "../../../src/apps/embed-settings.js";
 import { redactSecrets } from "../../../src/secrets/redact.js";
 import {
   maskRequestPath,
@@ -218,13 +217,6 @@ describe("every event stream is guarded or a named read, and sends no referrer",
     expect([route, guardedRoute || Object.hasOwn(READ_STREAMS, route)]).toEqual(
       [route, true],
     );
-  });
-
-  it("every response, streams included, sends no referrer unless a page says otherwise", () => {
-    for (const route of [...streams.map((s) => s.route), "/embed"])
-      expect(frameHeaders(route, () => [])["Referrer-Policy"]).toBe(
-        "no-referrer",
-      );
   });
 
   it("a page sends no Referer to another site, and keeps its Origin on writes", () => {

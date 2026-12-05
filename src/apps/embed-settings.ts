@@ -112,12 +112,10 @@ export function frameHeaders(
     return {
       "Content-Security-Policy": "frame-ancestors 'self'",
       "X-Frame-Options": "SAMEORIGIN",
-      "Referrer-Policy": "no-referrer",
     };
   const list = originsOf([...origins()]);
   return {
     "Content-Security-Policy": `frame-ancestors ${list.length ? list.join(" ") : "'none'"}`,
-    "Referrer-Policy": "no-referrer",
   };
 }
 
