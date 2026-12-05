@@ -4,6 +4,7 @@ import * as fs from "fs";
 import * as http from "http";
 import * as path from "path";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPerson } from "./helpers/as-person.js";
 import { signedIn } from "./helpers/signed-in.js";
 import {
   startAgentsPageServer,
@@ -27,7 +28,7 @@ interface Reply {
   body: string;
   json: Record<string, unknown>;
 }
-async function call(
+async function rawCall(
   method: string,
   p: string,
   headers: Record<string, string> = {},
@@ -77,6 +78,16 @@ async function call(
   return { status: r.status, body: text, json };
 }
 const person = () => denAuth(s.stateDir);
+const scoped = <T>(h: Record<string, string>, f: () => Promise<T>) =>
+  h.Authorization ? asPerson(s.stateDir, f) : f();
+const call = (
+  method: string,
+  p: string,
+  headers: Record<string, string> = {},
+  body?: unknown,
+) => scoped(headers, () => rawCall(method, p, headers, body));
+const upgrade = (p: string, headers: Record<string, string>) =>
+  scoped(headers, () => rawUpgrade(p, headers));
 const agent = () => ({ authorization: `Bearer ${token}` });
 const mask = (t: string) =>
   /^den_at_[A-Za-z0-9_-]{43}$/.test(t) ? "<token>" : "<not a token>";
@@ -86,7 +97,10 @@ const activity = async () =>
     unknown
   >[];
 
-function upgrade(p: string, headers: Record<string, string>): Promise<number> {
+function rawUpgrade(
+  p: string,
+  headers: Record<string, string>,
+): Promise<number> {
   return new Promise((resolve, reject) => {
     const req = http.request({
       host: "localhost",

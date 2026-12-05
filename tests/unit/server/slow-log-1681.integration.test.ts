@@ -96,7 +96,7 @@ describe("issue 1681: the server names a slow request and a blocked event loop",
       setTimeout(() => {
         r.destroy();
         done();
-      }, 700);
+      }, 1000);
     });
     await settle();
     const left = slowLines().filter((l) => /slow request: DELETE /.test(l));

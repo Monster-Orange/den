@@ -2,10 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as ts from "typescript";
 
-export const SETTINGS_DIR = path.join(
-  __dirname,
-  "../../../../src/settings/ui",
-);
+export const SETTINGS_DIR = path.join(__dirname, "../../../../src/settings/ui");
 
 export const SETTINGS_PART = /^settings-(?:common|ui-[\w-]+|rows-[\w-]+)\.js$/;
 

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPerson } from "./helpers/as-person.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -11,11 +12,13 @@ let token = "";
 
 beforeAll(async () => {
   s = await startAgentsPageServer();
-  const r = await fetch(`${s.base}/api/workspaces/north/agents`, {
-    method: "POST",
-    headers: { ...denAuth(s.stateDir), "content-type": "application/json" },
-    body: JSON.stringify({ persona: "planner" }),
-  });
+  const r = await asPerson(s.stateDir, () =>
+    fetch(`${s.base}/api/workspaces/north/agents`, {
+      method: "POST",
+      headers: { ...denAuth(s.stateDir), "content-type": "application/json" },
+      body: JSON.stringify({ persona: "planner" }),
+    }),
+  );
   expect(r.status).toBe(200);
   token = actorTokenOf(s.made.at(-1)!.opts.env) ?? "";
   expect(token).toBeTruthy();
@@ -53,9 +56,11 @@ describe("an agent's token and a person's writes, on the real server", () => {
     expect(r.status).toBe(200);
     const { draft } = (await r.json()) as { draft: { id: string } };
     expect(draft.id).not.toBe("a-person-s-draft");
-    const all = await fetch(`${s.base}/api/report/drafts`, {
-      headers: denAuth(s.stateDir),
-    });
+    const all = await asPerson(s.stateDir, () =>
+      fetch(`${s.base}/api/report/drafts`, {
+        headers: denAuth(s.stateDir),
+      }),
+    );
     const mine = (
       (await all.json()) as { drafts: { id: string; by?: string }[] }
     ).drafts.find((d) => d.id === draft.id);

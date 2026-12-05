@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPerson } from "./helpers/as-person.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -21,13 +22,18 @@ async function call(
   token?: string,
   body: unknown = {},
 ) {
-  const r = await fetch(`${s.base}${p}`, {
-    method,
-    headers: token
-      ? { authorization: `Bearer ${token}`, "content-type": "application/json" }
-      : { ...denAuth(s.stateDir), "content-type": "application/json" },
-    ...(method === "POST" ? { body: JSON.stringify(body) } : {}),
-  });
+  const r = await asPerson(s.stateDir, () =>
+    fetch(`${s.base}${p}`, {
+      method,
+      headers: token
+        ? {
+            authorization: `Bearer ${token}`,
+            "content-type": "application/json",
+          }
+        : { ...denAuth(s.stateDir), "content-type": "application/json" },
+      ...(method === "POST" ? { body: JSON.stringify(body) } : {}),
+    }),
+  );
   return {
     status: r.status,
     json: (await r.json().catch(() => ({}))) as Record<string, unknown>,
