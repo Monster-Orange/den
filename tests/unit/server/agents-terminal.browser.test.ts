@@ -811,6 +811,30 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       await p.context().close();
     }, 60_000);
 
+    it("a restore's idle focus that lands after a row pick doesn't undo the pick (issue 1992)", async () => {
+      if (skip()) return;
+      const p = await page(
+        `/agents?open=${sid.planner},${sid.coder}&layout=tabs`,
+        true,
+        true,
+      );
+      for (const id of ["planner", "coder"])
+        await p.waitForSelector(`.pane[data-id="${sid[id]}"] .xterm-rows`, {
+          state: "attached",
+        });
+      await new Promise((r) => setTimeout(r, 1_500));
+      await p.evaluate(`(async () => {
+        const b = document.querySelector('#agl .agr[data-id="${sid.coder}"]');
+        b.focus();
+        b.click();
+        const { focusTerm } = await import("/agents-layout.js");
+        const front = document.querySelector(".pane:not([hidden])").dataset.id;
+        focusTerm(front, false, { ifIdle: true });
+      })()`);
+      expect(await landedIn(p, "r1")).toEqual(["coder"]);
+      await p.context().close();
+    }, 60_000);
+
     it("an add (Shift-click) keeps the keyboard where it was", async () => {
       if (skip()) return;
       const p = await page(`/agents?layout=focus`);
