@@ -126,7 +126,7 @@ describe("agent_stop: Allow stops and removes the whole batch", () => {
     ).toBeGreaterThanOrEqual(0);
     expect(c.args.agents.map((a) => a.agent)).toEqual(ids);
     expect(c.personOnly).not.toBe(true);
-    expect(c.own).not.toBe(true);
+    expect(c.selfEnd).not.toBe(true);
     const out = await runAgentStop(d, c.args, { pollMs: 20 });
     expect(out.ok).toBe(true);
     if (!out.ok) return;
@@ -192,7 +192,7 @@ describe("agent_stop: self-end", () => {
       { agent: ids[0], project: "north" },
       none,
     );
-    expect(self.ok && self.own).toBe(true);
+    expect(self.ok && self.selfEnd).toBe(true);
     const both = await checkAgentStop(
       d,
       {
@@ -204,14 +204,14 @@ describe("agent_stop: self-end", () => {
       { agent: ids[0], project: "north" },
       none,
     );
-    expect(both.ok && both.own).not.toBe(true);
+    expect(both.ok && both.selfEnd).not.toBe(true);
     const other = await checkAgentStop(
       d,
       { agents: [{ agent: ids[1], reason: "merged" }] },
       { agent: ids[0], project: "north" },
       none,
     );
-    expect(other.ok && other.own).not.toBe(true);
+    expect(other.ok && other.selfEnd).not.toBe(true);
   });
 });
 

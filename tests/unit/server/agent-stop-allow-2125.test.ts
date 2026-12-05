@@ -21,6 +21,21 @@ import { policyFor } from "../../../src/approvals/approval-policy.js";
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-apstop-"));
 const ran: Record<string, unknown>[] = [];
 const actions: HeldActions = {
+  other_write: {
+    check: (a) => ({
+      ok: true,
+      args: { ...a },
+      summary: "other",
+      params: {},
+      details: [],
+      selfEnd: true,
+      own: true,
+    }),
+    run: async (a) => {
+      ran.push({ ...a });
+      return { ok: true };
+    },
+  },
   agent_stop: {
     check: (a, who) => {
       const list = a.agents as { agent: string }[];
@@ -31,7 +46,7 @@ const actions: HeldActions = {
         summary: "stop agents",
         params: { count: String(list.length) },
         details: [],
-        ...(own ? { own: true } : {}),
+        ...(own ? { selfEnd: true } : {}),
       };
     },
     run: async (a) => {
@@ -112,6 +127,18 @@ describe("issue 2125: agent_stop through the approval queue", () => {
     expect(ran).toEqual([
       { agents: [{ agent: "w1", reason: "merged" }], remove: true },
     ]);
+  });
+
+  it("another held action returning the self-end key is never auto-allowed", async () => {
+    ran.length = 0;
+    const r = await fetch(`${base}/api/approvals`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-test-agent": "w1" },
+      body: JSON.stringify({ action: "other_write", args: {} }),
+    });
+    const a = (await r.json()) as { state: string };
+    expect(a.state).toBe("pending");
+    expect(ran).toEqual([]);
   });
 
   it("a batch, even with its own id in it, waits for the person's Allow", async () => {

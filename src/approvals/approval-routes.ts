@@ -45,7 +45,7 @@ export type HeldCheck =
       details: string[];
       detailKeys?: ({ key: string; vars?: Record<string, string> } | null)[];
       personOnly?: boolean;
-      own?: boolean;
+      selfEnd?: boolean;
       areas?: CriticalArea[];
       category?: SettingCategory;
       ownMode?: { agent: string; mode: string }[];

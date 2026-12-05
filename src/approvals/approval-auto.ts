@@ -13,12 +13,17 @@ export function autoDecision(
     heldBy: string | undefined;
     askAnyway: boolean;
     action: string;
-    checked: { personOnly?: boolean; areas?: unknown[]; own?: boolean };
+    checked: { personOnly?: boolean; areas?: unknown[]; selfEnd?: boolean };
     agent: string | undefined;
     workspace: string | undefined;
   },
 ): string | null {
-  if (o.agent && o.checked.own === true && !o.askAnyway)
+  if (
+    o.action === "agent_stop" &&
+    o.agent &&
+    o.checked.selfEnd === true &&
+    !o.askAnyway
+  )
     return "an agent ending itself";
   if (o.ran) return `approvals policy: ${o.ran.kind} (${o.ran.from})`;
   try {

@@ -39,7 +39,7 @@ export interface AgentStopArgs {
 }
 
 export type AgentStopCheck =
-  | (Extract<HeldOpCheck<AgentStopArgs>, { ok: true }> & { own?: boolean })
+  | (Extract<HeldOpCheck<AgentStopArgs>, { ok: true }> & { selfEnd?: boolean })
   | { ok: false; error: string };
 
 export async function checkAgentStop(
@@ -156,7 +156,7 @@ export async function checkAgentStop(
     params: { count: String(entries.length), project },
     ...review([...lines, ...tail]),
     args: { agents: entries, remove },
-    ...(own ? { own: true } : {}),
+    ...(own ? { selfEnd: true } : {}),
   };
 }
 
