@@ -78,9 +78,10 @@ describe("issue 2218: the Den paths outside tools use stay where they are", () =
   it("an old path kept for a consumer is a listed shim of its new home", () => {
     for (const e of list.paths.filter((x) => x.shimOf)) {
       expect([e.path, shims.includes(e.path)]).toEqual([e.path, true]);
-      const m = /export\s*\*\s*from\s*["']([^"']+)["']/.exec(
-        read(e.path) ?? "",
-      );
+      const src = read(e.path) ?? "";
+      const m = /^export\s*\*/.test(src.trim())
+        ? /\*\s*from\s*["']([^"']+)["']/.exec(src)
+        : null;
       expect([e.path, m ? target(e.path, m[1]) : null]).toEqual([
         e.path,
         e.shimOf,

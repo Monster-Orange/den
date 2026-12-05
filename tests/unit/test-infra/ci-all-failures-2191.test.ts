@@ -37,7 +37,9 @@ const ci = yaml.parse(
   fs.readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf-8"),
 ) as { jobs: Record<string, Job> };
 const steps = (job: string): Step[] => ci.jobs[job]?.steps ?? [];
-const runsTests = (s: Step) => /\bnpm test\b/.test(s.run ?? "");
+const words = (s: Step) => (s.run ?? "").trim().split(/\s+/);
+const runsTests = (s: Step) =>
+  words(s).some((w, i, all) => w === "npm" && all[i + 1] === "test");
 
 function ciOk(env: Record<string, string>, args: string[] = []) {
   const dir = tmp("den-2191-");
@@ -99,7 +101,10 @@ const jestRun = (failed: string[], passed: string[] = []) => ({
 describe("issue 2191: no check in the pr job hides the tests", () => {
   const pr = steps("pr");
   const select = pr.findIndex((s) => s.id === "record");
-  const install = pr.findIndex((s) => s.run === "npm ci");
+  const install = pr.findIndex(
+    (s) =>
+      words(s).length === 2 && words(s)[0] === "npm" && words(s)[1] === "ci",
+  );
 
   it("every check between the install and the test pick reports and goes on", () => {
     expect(install).toBeGreaterThan(-1);
