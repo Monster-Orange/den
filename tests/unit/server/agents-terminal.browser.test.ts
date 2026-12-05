@@ -824,21 +824,27 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       await eventually(async () =>
         p.evaluate(
           (ids) => {
-            const heard = (window as unknown as { __heard: string[] })
-              .__heard;
+            const heard = (window as unknown as { __heard: string[] }).__heard;
             return ids.every((id) => heard.includes(id));
           },
           [sid.planner, sid.coder].map((id) => id.slice(0, 8)),
         ),
       );
       await p.evaluate(`(async () => {
+        const { focusTerm } = await import("/agents-layout.js");
         const b = document.querySelector('#agl button[data-id="${sid.coder}"]');
         b.focus();
         b.click();
-        const { focusTerm } = await import("/agents-layout.js");
         focusTerm("${sid.planner}", false, { ifIdle: true });
       })()`);
-      expect(await landedIn(p, "r1")).toEqual(["coder"]);
+      await eventually(async () =>
+        (await typedInto(p, "r1")).includes("coder"),
+      ).catch(async () => {
+        throw new Error(
+          `"r1" never reached coder's terminal (issue 1992). Where the keyboard went:\n${await keyboardTrail(p)}`,
+        );
+      });
+      expect(await landedIn(p, "r2")).toEqual(["coder"]);
       await p.context().close();
     }, 60_000);
 
