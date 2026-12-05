@@ -53,6 +53,9 @@ export interface AuditEntry {
   reason?: string;
   addresses?: string[];
   agents?: Record<string, unknown>;
+  code?: string;
+  target?: string;
+  counts?: Record<string, number>;
 }
 
 type Sink = (line: string, actor: AgentActor | null) => void;
@@ -157,6 +160,9 @@ export function recordAction(
     addresses?: string[];
     targetWorkspace?: string;
     agents?: Record<string, unknown>;
+    code?: string;
+    target?: string;
+    counts?: Record<string, number>;
     queued?: NonNullable<AuditEntry["reported"]>;
   },
   principal?: string,
@@ -209,6 +215,9 @@ export function recordAction(
     ...(action.reason ? { reason: clean(action.reason, 300) } : {}),
     ...(action.addresses?.length ? { addresses: action.addresses } : {}),
     ...(action.agents ? { agents: action.agents } : {}),
+    ...(action.code ? { code: action.code } : {}),
+    ...(action.target ? { target: action.target } : {}),
+    ...(action.counts ? { counts: action.counts } : {}),
   };
   const entry = redactAll(built);
   ring.push(entry);

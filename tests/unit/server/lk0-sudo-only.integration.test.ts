@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPerson } from "./helpers/as-person.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -24,14 +25,16 @@ async function call(
   p: string,
   body?: unknown,
 ): Promise<{ status: number; json: Record<string, unknown> }> {
-  const r = await fetch(`${s.base}${p}`, {
-    method,
-    headers: {
-      ...denAuth(s.stateDir),
-      ...(body === undefined ? {} : { "content-type": "application/json" }),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+  const r = await asPerson(s.stateDir, () =>
+    fetch(`${s.base}${p}`, {
+      method,
+      headers: {
+        ...denAuth(s.stateDir),
+        ...(body === undefined ? {} : { "content-type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }),
+  );
   const text = await r.text();
   let json: Record<string, unknown> = {};
   try {
@@ -42,7 +45,9 @@ async function call(
   return { status: r.status, json };
 }
 
-function run(p: string): Promise<Record<string, unknown>[]> {
+const run = (p: string) => asPerson(s.stateDir, () => rawRun(p));
+
+function rawRun(p: string): Promise<Record<string, unknown>[]> {
   return new Promise((resolve, reject) => {
     const events: Record<string, unknown>[] = [];
     const req = http.get(

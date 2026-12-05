@@ -6,6 +6,7 @@ import {
   expect,
   it,
 } from "@jest/globals";
+import { enText } from "../server/helpers/en-catalog.js";
 import { spawnSync, type ChildProcess } from "child_process";
 import * as yaml from "yaml";
 import * as fs from "fs";
@@ -428,7 +429,7 @@ describe("making the fixture person on the test install", () => {
     expect(keyText(test)).toBe(before);
     const c = cliFixturePerson(test);
     expect(c.status).toBe(1);
-    expect(c.stderr).toMatch(/Set up test person/);
+    expect(c.stderr).toMatch(enText("set.ui.testPersonSetUp"));
     expect(keyText(test)).toBe(before);
   });
 });
@@ -911,6 +912,7 @@ describe("what the fixture person can't reach", () => {
     const w = await call(test, "POST", "/api/local-dev", f.headers, {});
     expect([w.status, w.json.code]).toEqual([403, "fixture_scope"]);
     const g = await call(test, "GET", "/api/run", {
+      ...f.headers,
       cookie: f.cookie,
       "sec-fetch-site": "same-origin",
     });

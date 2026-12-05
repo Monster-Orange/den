@@ -16,6 +16,8 @@ const READ_CLI = [
   ["web", "status"],
 ];
 
+const READ_CLI_EXACT = [["web", "url", "--json"]];
+
 const WRITES: Array<[string, RegExp]> = [
   [
     "a write request (method other than GET or HEAD)",
@@ -67,7 +69,11 @@ function writesIn(src: string): string[] {
       out.push([lineOf(m.index ?? 0), `${what} (\`${m[0].trim()}\`)`]);
   for (const m of text.matchAll(/\bcli\(\s*\[([^\]]*)\]/g)) {
     const words = [...m[1].matchAll(/["'`]([^"'`]*)["'`]/g)].map((w) => w[1]);
-    const read = READ_CLI.some((r) => r.every((w, i) => words[i] === w));
+    const read =
+      READ_CLI.some((r) => r.every((w, i) => words[i] === w)) ||
+      READ_CLI_EXACT.some(
+        (r) => r.length === words.length && r.every((w, i) => words[i] === w),
+      );
     if (!read)
       out.push([
         lineOf(m.index ?? 0),
@@ -117,6 +123,8 @@ describe("live checks marked readOnly write nothing (issue 845)", () => {
       `execFileSync("sh", ["-c", "true"]);`,
       `await page.route("**/api/x", fake);`,
       `await a.restart();`,
+      `ctx.cli(["web", "url", "--json", "https://x.example"]);`,
+      `ctx.cli(["web", "url", "https://x.example", "--json"]);`,
     ];
     const missed = planted.filter((s) => writesIn(s).length === 0);
     expect(missed).toEqual([]);
@@ -129,6 +137,7 @@ describe("live checks marked readOnly write nothing (issue 845)", () => {
       `ctx.cli(["doctor", "--json"]);`,
       `ctx.cli(["agents", "accounts", "list"]);`,
       `ctx.cli(["edge", "route", "--for", kind]);`,
+      `await ctx.cli(["web", "url", "--json"]);`,
       `ctx.readBed("state:host-refresh.json");`,
       `await ctx.goto(ctx.page, "/settings"); await ctx.shot("x");`,
       `// ctx.cli(["web", "down"]) is never run here`,

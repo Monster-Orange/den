@@ -6,6 +6,10 @@ import {
   hostRestartAudit,
   noteHostRestarted,
 } from "../../../src/agents/agent-routes.js";
+import {
+  hostFailedAction,
+  hostKeptAction,
+} from "../../../src/agents/agent-upkeep.js";
 
 const PUB = path.resolve(__dirname, "../../../src/ui/server/public");
 
@@ -140,5 +144,33 @@ describe("issue 597: the audit row keeps the full lists, counts first", () => {
     expect(hostKeptAudit({ did: "kept", from: "1.0.0", to: "1.0.1" })).toBe(
       "host kept: code unchanged (1.0.0 → 1.0.1)",
     );
+  });
+});
+
+describe("issue 2209: each terminal-host audit row carries its code and counts", () => {
+  it("restarted: code restarted, counts of resumed, failed and cut", () => {
+    const a = hostRestartAudit({
+      did: "restarted",
+      why: "host code changed",
+      from: 10,
+      to: 11,
+      waitedMs: 0,
+      busy: ["c"],
+      resumed: ["a", "b", "c"],
+      failed: [{ agent: "d", why: "exited at once" }],
+      terminals: 0,
+    });
+    expect(a.code).toBe("restarted");
+    expect(a.counts).toEqual({ resumed: 3, failed: 1, cut: 1 });
+  });
+
+  it("kept and failed: code kept, code failed, verb terminal-host", () => {
+    expect(
+      hostKeptAction({ did: "kept", from: "1.0.0", to: "1.0.1" }),
+    ).toMatchObject({ verb: "terminal-host", code: "kept" });
+    expect(hostFailedAction("x")).toMatchObject({
+      verb: "terminal-host",
+      code: "failed",
+    });
   });
 });

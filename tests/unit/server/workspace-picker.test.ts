@@ -3,6 +3,7 @@ import {
   buildScopeMenuModel,
   ownersLabel,
 } from "../../../src/ui/server/public/workspace-picker.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const TIP =
   "Picking a project here also makes it the CLI default, so __DEN_CLI__ commands run there.";
@@ -23,7 +24,7 @@ describe("buildScopeMenuModel", () => {
       },
       payload,
     );
-    expect(m.label).toBe("All active");
+    expect(m.label).toBe(enText("ws.all"));
     expect(m.focus).toBe("files-api");
     expect("focusable" in m).toBe(false);
     expect(m.items).toEqual([
@@ -69,7 +70,7 @@ describe("buildScopeMenuModel", () => {
 
   it("a scope that is no longer active falls back to All active", () => {
     const m = buildScopeMenuModel({ scope: "gone" }, payload);
-    expect(m.label).toBe("All active");
+    expect(m.label).toBe(enText("ws.all"));
     expect(m.items[0]).toMatchObject({ value: "all", checked: true });
   });
 

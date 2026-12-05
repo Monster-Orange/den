@@ -53,10 +53,12 @@ const good = {
   restart: mark("R"),
   rows: [],
 };
-const unplaced = (why: string) => ({
+const unplaced = (code: string) => ({
   verb: "agent-token",
   outcome: "refused",
-  detail: `agent:gate609-calls's token from a process Den couldn't place (${why}pid ?, agent pid 4): POST /api/agents/self/attention`,
+  reason: "token_unknown",
+  ...(code ? { code } : {}),
+  detail: "d",
 });
 
 describe("gate/609.mjs", () => {
@@ -75,7 +77,7 @@ describe("gate/609.mjs", () => {
   it("a refusal of its own call fails the load clause; one with no reason fails the reason clause too", () => {
     const named = judge({
       ...good,
-      rows: [unplaced("the lookup timed out; ")],
+      rows: [unplaced("timeout")],
     });
     expect(named[0].ok).toBe(false);
     expect(named[1].ok).toBe(true);

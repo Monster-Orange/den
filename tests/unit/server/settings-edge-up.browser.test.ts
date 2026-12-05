@@ -4,6 +4,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { shortDots } from "./helpers/short-dots.js";
@@ -119,7 +120,7 @@ describe.each(ENGINES)("issue 395 in %s: Start the edge", (e) => {
     const says = (await row.textContent()) ?? "";
     expect(says).not.toMatch(/\brun\b|then [^.]*edge up/i);
     expect(says).toContain("use the button below");
-    expect(await btn.textContent()).toBe("Start the edge");
+    expect(await btn.textContent()).toBe(enText("set.ui.edgeStart"));
 
     saysOnly(await press(p), "started");
     expect(posts.length).toBe(1);

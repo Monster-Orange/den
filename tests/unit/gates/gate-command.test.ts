@@ -9,6 +9,7 @@ import {
   type GateDeps,
   type GateRun,
 } from "../../../src/gate/cli/gate-command.js";
+import { enText } from "../server/helpers/en-catalog.js";
 import { GateStore } from "../../../src/gate/store.js";
 import { GATE_DEFAULTS } from "../../../src/gate/rules.js";
 
@@ -321,7 +322,7 @@ describe("gate run", () => {
     await new Promise((res) => setImmediate(res));
     now += 10 * 60_000;
     t.beats[0]!();
-    expect(t.err.join("\n")).not.toContain("past its estimate");
+    expect(t.err.join("\n")).not.toContain(enText("gate.over"));
     now += 15 * 60_000;
     t.beats[0]!();
     t.beats[0]!();
@@ -329,7 +330,7 @@ describe("gate run", () => {
     expect(r.killed).toEqual([]);
     r.end(0);
     expect(await going).toBe(0);
-    expect(t.err.filter((l) => l.includes("past its estimate"))).toEqual([
+    expect(t.err.filter((l) => l.includes(enText("gate.over")))).toEqual([
       "gate: e2e is past its estimate (5 min); it is not stopped, and the slot stays its own until it ends",
     ]);
     expect(t.beats).toEqual([]);

@@ -137,13 +137,20 @@ describe("the brittle-pattern ratchet (issue 839)", () => {
     expect(j.failures).toHaveLength(4);
   });
 
-  it("leaves other files alone (a unit test, a gate helper folder)", () => {
+  it("leaves a gate helper folder alone", () => {
     const dir = repo({});
-    commit(dir, {
-      "tests/unit/plain.test.ts": PLANTED,
-      "gate/lib/helper.mjs": PLANTED,
-    });
+    commit(dir, { "gate/lib/helper.mjs": PLANTED });
     expect(run(dir, ["--base", "main"]).code).toBe(0);
+  });
+
+  it("judges a unit test on its English asserts only (issue 2208)", () => {
+    const dir = repo({});
+    commit(dir, { "tests/unit/plain.test.ts": PLANTED });
+    const j = judged(dir);
+    expect(j.code).toBe(1);
+    expect(j.failures.map((f) => [f.file, f.kind])).toEqual([
+      ["tests/unit/plain.test.ts", "englishAsserts"],
+    ]);
   });
 
   it("counts nothing in a file written with role/label finders and state waits", () => {
@@ -356,7 +363,7 @@ describe("the brittle-pattern ratchet (issue 839)", () => {
     const at = runs.findIndex((r) => r.includes("scripts/brittle-ratchet.mjs"));
     expect(at).toBeGreaterThan(runs.indexOf("npm run lint"));
     expect(runs[at]).toMatch(
-      /--base\s+"?\$\{\{\s*github\.event\.pull_request\.base\.sha\s*\|\|\s*github\.event\.merge_group\.base_sha\s*\}\}"?/,
+      /--base\s+"?\$\{\{\s*github\.event_name == 'merge_group' && github\.event\.merge_group\.base_sha \|\| 'HEAD\^1'\s*\}\}"?/,
     );
     const checkout = pr.find((st) =>
       (st.uses ?? "").startsWith("actions/checkout"),

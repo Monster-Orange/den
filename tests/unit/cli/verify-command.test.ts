@@ -224,3 +224,66 @@ describe("verify remove", () => {
     expect(readRunRecord(stateDir, "north", "v9.9.9-dev.2")).toBeNull();
   });
 });
+
+describe("issue 2209: --json says ok, and a code when refused", () => {
+  const imp = (extra: string[], o: Parameters<typeof run>[1] = {}) =>
+    run(["import", file, "--env", "bed", "--project", "north", ...extra], o);
+  const line = (r: { out: string }) => JSON.parse(r.out);
+
+  it("an agent, an environment not imported, a file that isn't a verdict: each its code", async () => {
+    const agent = await imp(["--json"], { env: { DEN_AGENT: "x" } });
+    expect([agent.code, line(agent)]).toEqual([
+      1,
+      expect.objectContaining({ ok: false, code: "agent" }),
+    ]);
+    const env = await run([
+      "import",
+      file,
+      "--env",
+      "elsewhere",
+      "--project",
+      "north",
+      "--json",
+    ]);
+    expect(line(env)).toMatchObject({ ok: false, code: "env_not_imported" });
+    const bad = path.join(tmp, "bad-2209.json");
+    fs.writeFileSync(bad, "not json");
+    const b = await run([
+      "import",
+      bad,
+      "--env",
+      "bed",
+      "--project",
+      "north",
+      "--json",
+    ]);
+    expect([b.code, line(b)]).toEqual([
+      1,
+      expect.objectContaining({ ok: false, code: "not_a_verdict" }),
+    ]);
+  });
+
+  it("through the web app: its refusal's code is the line's code", async () => {
+    const out: string[] = [];
+    const code = await cmdVerify(
+      ["import", file, "--env", "bed", "--project", "north", "--json"],
+      {
+        stateDir,
+        env: {},
+        verifyConfig: () => ({ environments: ["bed"] }),
+        projectExists: () => true,
+        orgEnvironments: () => ["local"],
+        out: (l) => out.push(l),
+        err: () => undefined,
+        server: async () => ({
+          status: 400,
+          json: { ok: false, code: "not_a_verdict", error: "x" },
+        }),
+      },
+    );
+    expect([code, JSON.parse(out.join(""))]).toEqual([
+      1,
+      expect.objectContaining({ ok: false, code: "not_a_verdict" }),
+    ]);
+  });
+});

@@ -13,6 +13,7 @@ import {
   type LookupMiss,
 } from "./peer-process.js";
 import { ACTOR_TOKEN_PREFIX } from "./actor-token.js";
+import { PERSON_TOKEN_PREFIX } from "./web-secret.js";
 import {
   IN_A_SESSION,
   IN_DEN,
@@ -194,9 +195,23 @@ export function agentPeerWait(
   binding: { on: boolean; waitMs: number },
 ): number | null {
   const auth = req.headers?.authorization;
-  if (!auth || !binding.on) return null;
+  if (!auth) return null;
   const m = /^Bearer\s+(\S+)\s*$/i.exec(auth);
-  return m && m[1].startsWith(ACTOR_TOKEN_PREFIX) ? binding.waitMs : null;
+  if (!m) return null;
+  if (m[1].startsWith(PERSON_TOKEN_PREFIX)) return binding.waitMs;
+  if (!m[1].startsWith(ACTOR_TOKEN_PREFIX)) return null;
+  return binding.on ? binding.waitMs : null;
+}
+
+export function personTokenPlace(o: {
+  loopback: boolean;
+  edgeProved: boolean;
+  line: number[] | null;
+  roots: number[] | null;
+}): "ok" | "in_agent" | "unknown" {
+  if (!o.loopback || o.edgeProved) return "ok";
+  if (!o.line || o.line.length === 0 || !o.roots) return "unknown";
+  return o.line.some((p) => o.roots!.includes(p)) ? "in_agent" : "ok";
 }
 
 const MISS_WORDS: Record<PeerMiss, string> = {
@@ -223,6 +238,17 @@ export function refusalDetail(o: {
       : "outside the agent's own processes";
   const why = o.from === "unknown" && o.why ? `${MISS_WORDS[o.why]}; ` : "";
   return `${o.actor}'s token from ${where} (${why}pid ${o.caller ?? "?"}, agent pid ${o.root ?? "?"}): ${o.method} ${o.path}`;
+}
+
+export function refusalAction(o: Parameters<typeof refusalDetail>[0]) {
+  const gone = o.why === "gone";
+  return {
+    verb: "agent-token",
+    detail: refusalDetail(o),
+    ...(gone ? {} : { outcome: "refused" as const }),
+    reason: gone ? "token_caller_gone" : `token_${o.from}`,
+    ...(o.from === "unknown" && o.why ? { code: o.why } : {}),
+  };
 }
 
 export function callerLine(

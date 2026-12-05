@@ -4,6 +4,7 @@ import {
   describeRollup,
   rollupRepo,
 } from "../../../src/doctor/rollup.js";
+import { enText } from "./helpers/en-catalog.js";
 import {
   rollupRepoHealth,
   type ServiceHealthResult,
@@ -86,7 +87,7 @@ describe("rollupRepo", () => {
         sig("c", null),
       ]);
       expect(r.state).toBe("unknown");
-      expect(describeRollup(r)).toBe("unknown (not checked)");
+      expect(describeRollup(r)).toBe(enText("gr.roll.unknown"));
     });
 
     it("the repo URL answers and every other service is unchecked → healthy", () => {
@@ -240,7 +241,7 @@ describe("a repo whose checks haven't all answered (0.3.0-dev.17)", () => {
       { service: "web", ok: null, awaiting: true },
     ]);
     expect(r).toMatchObject({ state: "unknown", down: [], awaiting: 1 });
-    expect(describeRollup(r)).toBe("unknown (still checking)");
+    expect(describeRollup(r)).toBe(enText("gr.roll.awaiting"));
   });
   it("every check answered (pending counts as answered) → the usual rule", () => {
     const r = rollupRepo("mail", [sig("mailpit", false), sig("web", null)]);

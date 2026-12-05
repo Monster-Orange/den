@@ -134,7 +134,7 @@ function doctorRows(ctx) {
   };
   const row = (id) => {
     const c = (j?.checks ?? []).find((x) => x?.id === id);
-    return c ? { status: c.status, detail: String(c.detail ?? "") } : null;
+    return c ? { status: c.status, code: c.code ?? null } : null;
   };
   return { previous: row("hub:previous"), unrevoked: row("hub:unrevoked") };
 }
@@ -377,8 +377,8 @@ function legRows(r, names, base) {
   const bell = {
     ok:
       r.hubItemsAfter === 0 &&
-      r.doctor?.previous?.status === "ok" &&
-      r.doctor?.unrevoked?.status === "ok",
+      r.doctor?.previous?.code === "archived" &&
+      r.doctor?.unrevoked?.code === "none",
     detail: `unread Hub items right after the change: ${r.hubItemsAfter}; doctor hub:previous ${JSON.stringify(r.doctor?.previous)}; hub:unrevoked ${JSON.stringify(r.doctor?.unrevoked)}`,
   };
   return names.length === 5

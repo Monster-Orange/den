@@ -2,6 +2,12 @@ import { describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import { ROUTES } from "../../../src/sign-in/route-classes.js";
+import {
+  KIT_SHELL_SCRIPT,
+  UI_MODULES,
+} from "../../../src/page-kit/ui-assets.js";
+
+const SERVED_FROM_LISTS = new Set([...UI_MODULES, KIT_SHELL_SCRIPT]);
 
 const UNTESTED: readonly string[] = [
   "GET/HEAD /agents.html",
@@ -78,7 +84,9 @@ describe("every route is named by a test", () => {
   };
 
   it("a route no test names is on the UNTESTED list", () => {
-    const missing = ROUTES.filter((r) => !named(r.path))
+    const missing = ROUTES.filter(
+      (r) => !named(r.path) && !SERVED_FROM_LISTS.has(r.path),
+    )
       .map(key)
       .filter((k) => !UNTESTED.includes(k));
     expect(missing).toEqual([]);

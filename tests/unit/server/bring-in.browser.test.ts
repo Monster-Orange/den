@@ -9,6 +9,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { browserWaitMs, launchBrowser } from "../helpers/browser.js";
@@ -138,7 +139,7 @@ describe("Bring in (AG-17.1)", () => {
     const p = await page("/agents?ws=north");
     await openBringIn(p);
     await shot(p, "bring-in-1440");
-    expect(await p.textContent("#ag-dlg-h")).toBe("Bring in a conversation");
+    expect(await p.textContent("#ag-dlg-h")).toBe(enText("ag.bring.title"));
     expect(await p.textContent("#ag-go")).toBe("Bring in");
     expect(
       await p.$$eval("#ag-conv [data-cid]", (bs) =>
@@ -149,7 +150,7 @@ describe("Bring in (AG-17.1)", () => {
       await p.getAttribute(`#ag-conv [data-cid="${OPEN}"]`, "aria-disabled"),
     ).toBe("true");
     expect(await p.textContent(`#ag-conv [data-cid="${OPEN}"]`)).toContain(
-      "Open elsewhere",
+      enText("ag.bring.open"),
     );
     await p.click(`#ag-conv [data-cid="${OPEN}"]`, { force: true });
     expect(
@@ -232,7 +233,7 @@ describe("Bring in (AG-17.1)", () => {
     await p.click("#ag-cancel");
     await p.click("#ag-start");
     await p.waitForSelector("#ag-dlg[open]");
-    expect(await p.textContent("#ag-dlg-h")).toBe("Start an agent");
+    expect(await p.textContent("#ag-dlg-h")).toBe(enText("ag.new.title"));
     expect(await p.isHidden("#ag-conv-f")).toBe(true);
     await p.waitForSelector('#ag-persona [data-pid=":plain"]');
     await p.context().close();
@@ -333,7 +334,7 @@ describe("Bring in (AG-17.1)", () => {
     await p.click("#ag-go");
     await p.waitForSelector("#ag-pc-now");
     expect(await p.textContent("#ag-err")).toContain(
-      "It's working. Change after this turn, or stop it now?",
+      enText("ag.pc.busy"),
     );
     expect(await p.isVisible("#ag-pc-after")).toBe(true);
     expect(pty.signals).toEqual([]);
@@ -711,7 +712,7 @@ describe("Bring in (AG-17.1)", () => {
     await p.waitForSelector('#ag-persona [data-pid="planner"]');
     await p.waitForSelector(`#ag-conv-o [data-cid="${AWAY}"]`);
     expect(await p.textContent("#ag-conv-ot")).toBe(
-      "Started outside any project",
+      enText("ag.bring.outside"),
     );
     expect(await p.isVisible("#ag-conv-ohelp")).toBe(true);
     expect(await p.$(`#ag-conv [data-cid="${AWAY}"]`)).toBeNull();

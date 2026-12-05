@@ -338,10 +338,10 @@ describe("in CI", () => {
     expect(offMain).toHaveLength(1);
     expect(offMain[0]["continue-on-error"]).toBe(true);
     expect(offMain[0].if).toBe(
-      "${{ !cancelled() && github.ref != 'refs/heads/main' }}",
+      "${{ !cancelled() && github.ref != 'refs/heads/main' && steps.pw-install.outcome != 'failure' }}",
     );
     expect(offMain[0].run).toContain("--shard=${{ matrix.shard }}/10");
-    for (const name of ["pr", "pr-shards"]) {
+    for (const name of ["pr-shards"]) {
       const j = jobs[name];
       expect([name, j.env?.DEN_TEST_QUARANTINE]).toEqual([name, "exclude"]);
       const qs = j.steps.filter((s) => s.env?.DEN_TEST_QUARANTINE === "only");
@@ -353,7 +353,7 @@ describe("in CI", () => {
       (s) => s.env?.DEN_TEST_QUARANTINE === "only",
     );
     expect(shardStep?.run).toContain(
-      "--shard=${{ matrix.shard }}/${{ needs.pr.outputs.shard_count }}",
+      "--shard=${{ matrix.shard }}/${{ needs.fast.outputs.shard_count }}",
     );
     expect(jobs["pr-shards"]["timeout-minutes"]).toBeGreaterThanOrEqual(30);
   });

@@ -12,6 +12,7 @@ import { startFakeGithub, type FakeGithub } from "./helpers/fake-github.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { openSettingsAt } from "./helpers/settings-popup.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const EDGE = "den.acme.localhost";
@@ -185,7 +186,7 @@ describe("Sign in with GitHub on the edge's signed-out page", () => {
     expect((await p.textContent(".den-gh-err"))?.trim()).toBe(
       "@someone-else isn't the owner of this Den. Only the owner's account can use Sign in with GitHub. Use Approve this computer instead.",
     );
-    expect((await p.textContent("#den-gh-start"))?.trim()).toBe("Start again");
+    expect((await p.textContent("#den-gh-start"))?.trim()).toBe(enText("err.signin.githubAgain"));
     expect(await p.isVisible("#den-gh-start")).toBe(true);
     await p.goto("about:blank");
     await ctx.close();

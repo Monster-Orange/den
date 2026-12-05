@@ -7,31 +7,28 @@ export function fakeBed({ broken = null, address = null } = {}) {
   const json = (status, body) => ({ status, body: JSON.stringify(body) });
   const jsonCli = (args) => {
     if (args[0] === "doctor") {
-      const details = address
-        ? [
-            ...(address === "held"
-              ? [
-                  "Edge: not running. Port 80 is held by nginx. Options: free port 80, or add Den to that proxy (route below).",
-                ]
-              : broken === "unreachable-cli"
-                ? []
-                : [unreachable]),
-            `Den answers at ${direct}. That address was checked just now: it is this Den.`,
-          ]
+      const reaches = address
+        ? address === "held"
+          ? {
+              status: "warn",
+              code: "port_held",
+              holder: { pid: null, name: "nginx" },
+            }
+          : broken === "unreachable-cli"
+            ? null
+            : { status: "warn", code: "not_reachable" }
         : broken === "doctor"
-          ? []
-          : ["https://den.example.test: checked just now: it is this Den"];
+          ? null
+          : { status: "ok", code: "is_this_den" };
       return {
         code: 0,
         out: JSON.stringify({
           ok: true,
           checks: [
             { id: "node", status: "ok", detail: "Den 0.0.0" },
-            ...details.map((detail, i) => ({
-              id: i ? "address_reaches" : "address",
-              status: "ok",
-              detail,
-            })),
+            ...(reaches
+              ? [{ id: "address_reaches", detail: "", ...reaches }]
+              : []),
           ],
         }),
       };

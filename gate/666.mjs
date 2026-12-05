@@ -134,7 +134,13 @@ export async function run(ctx) {
     tries,
     cli,
     row: row
-      ? { status: row.status, detail: String(row.detail ?? "").slice(0, 2000) }
+      ? {
+          status: row.status,
+          code: row.code ?? null,
+          settings: row.settings ?? null,
+          fix: row.fix ?? null,
+          ask: !!row.ask,
+        }
       : null,
     origin,
     here: here
@@ -197,10 +203,11 @@ export function expect(cells) {
           clause: clauses[1],
           ok:
             r.row?.status === "fail" &&
-            SAYS.test(r.row.detail) &&
-            /web url |Settings/.test(r.row.detail),
+            ["loopback", "loopback_alias"].includes(r.row.code) &&
+            r.row.settings === "/settings?q=web.url" &&
+            (r.row.code === "loopback_alias" ? !!r.row.fix : r.row.ask),
           detail: r.row
-            ? `${r.row.status}: ${r.row.detail.slice(0, 200)}`
+            ? `${r.row.status} ${r.row.code}: settings ${r.row.settings}, fix ${r.row.fix ?? "none"}, ask ${r.row.ask}`
             : "no address row in doctor --json",
         },
   );

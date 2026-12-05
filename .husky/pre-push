@@ -9,6 +9,13 @@ if [ "${DEN_PREPUSH_FAST:-1}" != "0" ]; then
   fi
 fi
 
+if [ "${DEN_PREPUSH_PR:-1}" != "0" ]; then
+  if ! node "$root/scripts/pr-checks.mjs" --quick </dev/null >&2; then
+    echo "pre-push: a pr check failed (see above). Fix it, then push again (DEN_PREPUSH_PR=0 skips them; node scripts/pr-checks.mjs runs them all)." >&2
+    exit 1
+  fi
+fi
+
 node --input-type=module -e "
   const { orgPatterns } = await import('$root/scripts/org-names.js');
   process.exit(orgPatterns().length ? 0 : 3);

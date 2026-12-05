@@ -48,24 +48,20 @@ export async function run(ctx) {
   out.row = row
     ? {
         status: row.status,
-        detail: String(row.detail ?? ""),
+        code: row.code ?? null,
         fix: row.fix ?? null,
         held: row.held ?? null,
         refresh: row.refresh ?? null,
+        named: STOP_ALL.test(JSON.stringify(row)),
       }
     : null;
-  const said = /^[ \t]+Host[ \t].*$/m.exec(
-    String(ctx.cli(["doctor"]).out ?? ""),
-  );
-  out.hostLine = said ? said[0] : null;
   return out;
 }
 
 export function expect(r) {
   const res = r ?? {};
   const row = res.row;
-  const all = JSON.stringify(row ?? "") + "\n" + (res.hostLine ?? "");
-  const c1 = !!row && !STOP_ALL.test(all);
+  const c1 = !!row && row.named === false;
   const st = res.state;
   const c2 =
     !!st &&
@@ -76,12 +72,12 @@ export function expect(r) {
     typeof st.waitSeconds === "number" &&
     st.pid === true;
   const waiting = row?.refresh?.state === "waiting";
-  const stale = row?.status === "fail";
+  const stale = ["restart_failed", "restart_needed"].includes(row?.code);
   const rows = [
     {
       clause: clauses[0],
       ok: c1,
-      detail: `row ${row?.status}: ${row?.detail}; fix ${row?.fix}; text ${res.hostLine}`,
+      detail: `row ${row?.status} ${row?.code}; names it ${row?.named}; fix ${row?.fix}`,
     },
     {
       clause: clauses[1],
@@ -92,12 +88,16 @@ export function expect(r) {
   if (waiting) {
     const ok =
       row.status === "warn" &&
+      row.code === "restart_when_idle" &&
       !row.fix &&
       !row.held &&
-      /Den restarts it when agents are idle \(waiting since .+, at most \d+ min\)/.test(
-        row.detail,
-      );
-    rows.push({ clause: clauses[2], ok, detail: row.detail });
+      typeof row.refresh.since === "string" &&
+      typeof row.refresh.waitSeconds === "number";
+    rows.push({
+      clause: clauses[2],
+      ok,
+      detail: `${row.code}; refresh ${JSON.stringify(row.refresh)}`,
+    });
   } else
     rows.push({
       clause: clauses[2],

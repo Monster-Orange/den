@@ -376,22 +376,27 @@ describe("GETs that run something (route-classes: shell-grade / mutating)", () =
       principal: { kind: "person", actor: "person:someone" },
     });
   });
-  it("this server's own page (same-origin, or a typed URL) passes", () => {
+  it("this server's own page (same-origin, or a typed URL) passes with its token, and not without", () => {
+    const withToken = `${run}&csrf=the-csrf`;
     expect(
-      checkRequest(get(run, { "sec-fetch-site": "same-origin" }), ctx()),
+      checkRequest(get(withToken, { "sec-fetch-site": "same-origin" }), ctx()),
     ).toMatchObject({ ok: true });
     expect(
-      checkRequest(get(run, { "sec-fetch-site": "none" }), ctx()),
+      checkRequest(get(withToken, { "sec-fetch-site": "none" }), ctx()),
     ).toMatchObject({ ok: true });
     expect(
       checkRequest(
         get(run, {
           "sec-fetch-site": "same-origin",
           origin: `http://localhost:${PORT}`,
+          "x-den-csrf": "the-csrf",
         }),
         ctx(),
       ),
     ).toMatchObject({ ok: true });
+    expect(
+      checkRequest(get(run, { "sec-fetch-site": "same-origin" }), ctx()),
+    ).toMatchObject({ ok: false, status: 403, code: "csrf" });
   });
   it("a read-only GET is unchanged: another site, no headers, all pass", () => {
     for (const h of [

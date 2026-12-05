@@ -586,6 +586,32 @@ describe("SRV-P4: project_mode and agent_folder", () => {
   });
 });
 
+describe("issue 2125: agent_stop", () => {
+  it("asks with the agents and their reasons, remove, and the caller's project", async () => {
+    const { api, calls } = fakeApi([], () => ({
+      id: ID,
+      state: "done",
+      result: { ok: true, stopped: ["a", "b"], removed: ["a", "b"] },
+    }));
+    const agents = [
+      { agent: "a", reason: "merged" },
+      { agent: "b", reason: "merged" },
+    ];
+    const r = await callTool(
+      "agent_stop",
+      { agents, remove: true },
+      ctx(api, true),
+    );
+    expect(r.isError).toBe(false);
+    expect(calls.find((c) => c.path === "/api/approvals")?.body).toEqual({
+      action: "agent_stop",
+      args: { agents, remove: true, project: "north" },
+    });
+    const none = await callTool("agent_stop", { agents: [] }, ctx(api));
+    expect(none.isError).toBe(true);
+  });
+});
+
 describe("SRV-P3: repo_clone", () => {
   it("asks with the source, and the name and branch when given", async () => {
     const { api, calls } = fakeApi([], () => ({

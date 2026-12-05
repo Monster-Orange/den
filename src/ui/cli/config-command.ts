@@ -22,6 +22,7 @@ import {
   isSkillPackKey,
   patchSkillPackKey,
   skillPackKeyNames,
+  skillPacksFacts,
   skillPacksSummary,
   skillPackValue,
 } from "../../projects/config-skill-packs.js";
@@ -90,6 +91,8 @@ export const DOTTED: Record<string, [field: string, limit: string]> = {
   "github.watch_stale_minutes": ["github", "watch_stale_minutes"],
   "github.watch_max_open_hours": ["github", "watch_max_open_hours"],
   "github.rerun_look_minutes": ["github", "rerun_look_minutes"],
+  "github.watch_retell_minutes": ["github", "watch_retell_minutes"],
+  "github.watch_retell_tries": ["github", "watch_retell_tries"],
   "web.ready_probe_seconds": ["web_ready", "probe_seconds"],
   "web.start_wait_seconds": ["web_ready", "start_seconds"],
   "web.tools_probe_seconds": ["web_ready", "tools_probe_seconds"],
@@ -353,6 +356,13 @@ export async function proposeSetting(
   return 0;
 }
 
+function printSkillPacks(json: boolean): void {
+  const user = readUserConfig();
+  const den = readDenConfigOrEmpty();
+  if (json) console.log(JSON.stringify(skillPacksFacts(user, den)));
+  else for (const l of skillPacksSummary(user, den)) console.log(l);
+}
+
 export async function cmdConfig(args: string[]): Promise<void> {
   if (args[0] === "propose") {
     process.exitCode = await proposeSetting(args.slice(1));
@@ -398,11 +408,8 @@ export async function cmdConfig(args: string[]): Promise<void> {
 
   const assignment = args[0];
   const eq = assignment.indexOf("=");
-  if (assignment === "skill_packs") {
-    for (const l of skillPacksSummary(readUserConfig(), readDenConfigOrEmpty()))
-      console.log(l);
-    return;
-  }
+  if (assignment === "skill_packs")
+    return printSkillPacks(args[1] === "--json");
   if (eq < 0 && isSkillPackKey(assignment)) {
     const v = skillPackValue(
       assignment,

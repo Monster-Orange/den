@@ -76,6 +76,13 @@ export function fakeBed({ broken = null, cap = 8, capIn = "den.yml" } = {}) {
                 id: "terminal_host_ptys",
                 status: "ok",
                 detail: `the terminal host holds ${host} PTYs (✗ above 400, sessions.pty_warn_above); the machine uses ${machine} of 511`,
+                code: "ok",
+                ptys: {
+                  host,
+                  warnAbove: 400,
+                  machineUsed: machine,
+                  machineMax: 511,
+                },
               },
             ];
       return { code: 0, out: JSON.stringify({ ok: true, checks }), err: "" };

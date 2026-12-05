@@ -13,6 +13,7 @@ import {
   agentImportRefusal,
   AGENT_IMPORT_ACTION,
 } from "../../../src/ui/server/agent-resume-grant.js";
+import { enText } from "../server/helpers/en-catalog.js";
 import {
   jsonApiErrors,
   newRequestId,
@@ -175,7 +176,7 @@ describe("agents import (CLI)", () => {
       ),
     ).toBe(1);
     expect(r.err.join("\n")).toContain(
-      "Still open in another terminal. Close it there first",
+      enText("ag.bring.openTip"),
     );
     expect(r.made).toHaveLength(0);
     expect(readRecord(r.stateDir, "planner")).toBeNull();

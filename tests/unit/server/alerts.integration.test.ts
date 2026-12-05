@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPerson, asPersonIf } from "./helpers/as-person.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -12,11 +13,13 @@ let token = "";
 
 beforeAll(async () => {
   s = await startAgentsPageServer();
-  const r = await fetch(`${s.base}/api/workspaces/north/agents`, {
-    method: "POST",
-    headers: { ...denAuth(s.stateDir), "content-type": "application/json" },
-    body: JSON.stringify({ persona: "planner" }),
-  });
+  const r = await asPerson(s.stateDir, () =>
+    fetch(`${s.base}/api/workspaces/north/agents`, {
+      method: "POST",
+      headers: { ...denAuth(s.stateDir), "content-type": "application/json" },
+      body: JSON.stringify({ persona: "planner" }),
+    }),
+  );
   expect(r.status).toBe(200);
   token = actorTokenOf(s.made.at(-1)!.opts.env) ?? "";
   s.made.at(-1)!.emit("> ");
@@ -31,16 +34,18 @@ async function call(
   body?: unknown,
   as: "person" | "agent" = "person",
 ) {
-  const r = await fetch(`${s.base}${p}`, {
-    method,
-    headers: {
-      ...(as === "person"
-        ? denAuth(s.stateDir)
-        : { authorization: `Bearer ${token}` }),
-      ...(body === undefined ? {} : { "content-type": "application/json" }),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+  const r = await asPersonIf(as === "person", s.stateDir, () =>
+    fetch(`${s.base}${p}`, {
+      method,
+      headers: {
+        ...(as === "person"
+          ? denAuth(s.stateDir)
+          : { authorization: `Bearer ${token}` }),
+        ...(body === undefined ? {} : { "content-type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }),
+  );
   return {
     status: r.status,
     json: (await r.json().catch(() => ({}))) as Record<string, unknown>,
@@ -298,16 +303,18 @@ describe("issue 172: alerts on the real server", () => {
       const none = await call("POST", "/api/alerts/test", {});
       expect(none.status).toBe(200);
       expect(none.json.devices).toEqual([]);
-      const r = await fetch(`${s.base}/api/alerts/subscribe`, {
-        method: "POST",
-        headers: {
-          ...denAuth(s.stateDir),
-          "content-type": "application/json",
-          "user-agent":
-            "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15",
-        },
-        body: JSON.stringify({ subscription: stub.subscription }),
-      });
+      const r = await asPerson(s.stateDir, () =>
+        fetch(`${s.base}/api/alerts/subscribe`, {
+          method: "POST",
+          headers: {
+            ...denAuth(s.stateDir),
+            "content-type": "application/json",
+            "user-agent":
+              "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15",
+          },
+          body: JSON.stringify({ subscription: stub.subscription }),
+        }),
+      );
       expect(r.status).toBe(200);
       const list = await devices();
       expect(list).toHaveLength(1);

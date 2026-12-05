@@ -8,6 +8,7 @@ import {
   type DenConfig,
   type UserConfig,
 } from "../../../src/shared/den-config.js";
+import { enText } from "../server/helpers/en-catalog.js";
 import { legacyAgentIds } from "../../../src/shared/agents/sandbox-rollout.js";
 import { sandboxLines } from "../../../src/ui/cli/agents-command.js";
 import { settingKind } from "../../../src/ui/cli/setting-change.js";
@@ -183,7 +184,7 @@ describe("no sandbox nags on a personal install (issue 1391)", () => {
       personalOff: true,
     }).join("\n");
     expect(text).not.toMatch(/Sandbox is off for/);
-    expect(text).not.toMatch(/Turn on/);
+    expect(text).not.toMatch(enText("set.ui.boxTurnOn"));
     expect(text).not.toMatch(/⚠/);
     expect(text.match(/personal install/g)).toHaveLength(1);
     expect(text).toMatch(/install_mode: strict/);

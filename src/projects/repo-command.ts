@@ -111,6 +111,10 @@ export const REPO_HELP = () =>
     "  say how each one runs, and suggest projects: the repos in one parent",
     "  folder go in one project named after it. Reads only: it never writes,",
     "  never runs a repo's tools and never follows a symlink.\n",
+    `  ${product().cli} repo managed backfill [--json]`,
+    "  Run once, after the release: opens Den's managed workflow files PR in",
+    "  every project repo that needs it, one per repo with a pause between,",
+    "  skipping repos with no push in 90 days. Prints repo, PR or why skipped.",
   ].join("\n");
 
 const VALUE_FLAGS = new Set([
@@ -617,6 +621,10 @@ export async function cmdRepo(
   }
   const json = rest.includes("--json");
   if (sub === "detect") return cmdRepoDetect(rest);
+  if (sub === "managed")
+    return (await import("./managed-files/managed-command.js")).cmdRepoManaged(
+      rest,
+    );
   if (sub !== "add") {
     const r = {
       ok: false,

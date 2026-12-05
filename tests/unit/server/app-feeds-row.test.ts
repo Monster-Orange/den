@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "@jest/globals";
-import { enCatalog, langCatalog } from "./helpers/en-catalog.js";
+import { enText, enCatalog, langCatalog } from "./helpers/en-catalog.js";
 
 type Html = (
   v: unknown,
@@ -101,7 +101,7 @@ describe("issue 459: the app event feeds row", () => {
   it("no feeds: says so; a state it doesn't know is shown as connecting", () => {
     const t = tOf(enCatalog());
     expect(appFeedsHtml({ feeds: [] }, t)).toContain(
-      "No app event feeds for this project.",
+      enText("feed.none"),
     );
     expect(
       appFeedsHtml({ feeds: [{ ...view.feeds[0], state: "<b>x</b>" }] }, t),

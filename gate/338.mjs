@@ -20,8 +20,9 @@ export async function run(ctx) {
   const signIn = byId("where:runtime-sign-in");
   return {
     code: d.code,
-    line: signIn ? String(signIn.detail ?? "") : null,
-    always: /^always\b/.test(String(byId("where:service")?.detail ?? "")),
+    line: signIn ? `${signIn.status}: ${signIn.code}` : null,
+    signIn: signIn?.code ?? null,
+    always: byId("where:service")?.code === "loaded_always",
   };
 }
 
@@ -44,9 +45,7 @@ export function expect(r) {
     r.line
       ? {
           clause: clauses[2],
-          ok: /: this agent cannot sign in after logout; it will stop\. Its runtime has no sign-in data \(agents\.runtime_catalog, signIn\)/.test(
-            r.line,
-          ),
+          ok: r.signIn === "runtime_no_sign_in",
           detail: r.line,
         }
       : {

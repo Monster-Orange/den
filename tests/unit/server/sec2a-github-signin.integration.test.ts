@@ -474,8 +474,16 @@ describe("Settings › Access", () => {
     expect((await call("GET", "/api/settings", edge({ cookie }))).status).toBe(
       200,
     );
-    const mine = json(await call("GET", "/api/web/sessions", edge({ cookie })))
-      .sessions as { id: string; current?: boolean }[];
+    const token = String(
+      json(await call("GET", "/api/session", edge({ cookie }))).csrf,
+    );
+    const mine = json(
+      await call(
+        "GET",
+        "/api/web/sessions",
+        edge({ cookie, "x-den-csrf": token }),
+      ),
+    ).sessions as { id: string; current?: boolean }[];
     const me = mine.find((s) => s.current)!;
     const h = await localPage();
     const r = await call(

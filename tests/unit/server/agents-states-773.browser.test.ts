@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPerson } from "./helpers/as-person.js";
 import { signInPage } from "./helpers/signed-in.js";
 import {
   startAgentsPageServer,
@@ -17,16 +18,20 @@ const errors: string[] = [];
 let latest = "";
 
 async function startAgent(ws: string, role: string): Promise<void> {
-  const r = await fetch(`${s!.base}/api/workspaces/${ws}/agents`, {
-    method: "POST",
-    headers: { ...denAuth(s!.stateDir), "content-type": "application/json" },
-    body: JSON.stringify({ persona: "planner" }),
-  });
+  const r = await asPerson(s!.stateDir, () =>
+    fetch(`${s!.base}/api/workspaces/${ws}/agents`, {
+      method: "POST",
+      headers: { ...denAuth(s!.stateDir), "content-type": "application/json" },
+      body: JSON.stringify({ persona: "planner" }),
+    }),
+  );
   expect(r.status).toBe(200);
   const token = actorTokenOf(s!.made.at(-1)!.opts.env) ?? "";
   s!.made.at(-1)!.emit("> ");
   const list = (await (
-    await fetch(`${s!.base}/api/sessions`, { headers: denAuth(s!.stateDir) })
+    await asPerson(s!.stateDir, () =>
+      fetch(`${s!.base}/api/sessions`, { headers: denAuth(s!.stateDir) }),
+    )
   ).json()) as {
     sessions: { id: string; agent?: string }[];
   };
@@ -55,7 +60,7 @@ beforeAll(async () => {
     throw err;
   }
   s = await startAgentsPageServer();
-  const [newest] = (await (await fetch(`${s.base}/api/changelog`)).json()) as {
+  const [newest] = (await (await fetch(`${s!.base}/api/changelog`)).json()) as {
     version: string;
   }[];
   latest = newest?.version ?? "";
@@ -81,11 +86,13 @@ beforeAll(async () => {
     (await say("reviewer", { event: "resumed", from: "tool", what: "Read" }))
       .status,
   ).toBe(200);
-  await fetch(`${s.base}/api/scope`, {
-    method: "POST",
-    headers: { ...denAuth(s.stateDir), "content-type": "application/json" },
-    body: JSON.stringify({ scope: "all" }),
-  });
+  await asPerson(s!.stateDir, () =>
+    fetch(`${s!.base}/api/scope`, {
+      method: "POST",
+      headers: { ...denAuth(s!.stateDir), "content-type": "application/json" },
+      body: JSON.stringify({ scope: "all" }),
+    }),
+  );
 }, 120_000);
 
 afterAll(async () => {
@@ -368,8 +375,9 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
   it("a phone, 390 px: the same bands, each row 64 px or more, no sideways scroll", async () => {
     if (skip()) return;
     const p = await open("/agents", 390);
-    const heights = await p.$$eval("#agl div[data-band] button[data-kind]", (bs) =>
-      bs.map((b) => b.getBoundingClientRect().height),
+    const heights = await p.$$eval(
+      "#agl div[data-band] button[data-kind]",
+      (bs) => bs.map((b) => b.getBoundingClientRect().height),
     );
     expect(heights.length).toBeGreaterThan(0);
     for (const h of heights) expect(h).toBeGreaterThanOrEqual(64);

@@ -143,6 +143,9 @@ export declare function answerOf(
 export declare function onAsk(
   fn: (dialog: HTMLDialogElement) => void,
 ): () => void;
+export declare function onShow(
+  fn: (dialog: HTMLDialogElement) => void,
+): () => void;
 export declare function askConfirm(opts: DialogOptions): Promise<boolean>;
 export declare function askText(opts: DialogOptions): Promise<string | null>;
 export declare function tell(opts: DialogOptions): Promise<void>;

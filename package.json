@@ -1,6 +1,6 @@
 {
   "name": "@monster-orange/den",
-  "version": "0.4.99",
+  "version": "0.4.101-dev.0",
   "description": "Den: a local multi-repo dev orchestrator, HTTPS edge and E2E harness",
   "type": "module",
   "bin": {
@@ -34,6 +34,7 @@
     "scripts/setup-1password.ts",
     "scripts/setup-secrets.ts",
     "scripts/view-results.js",
+    "consumers.json",
     "LICENSE",
     "THIRD_PARTY_NOTICES",
     "README.md",

@@ -103,9 +103,12 @@ export async function throughServer(
   if (r === null) return null;
   if (r.status >= 200 && r.status < 300 && r.json?.ok !== false)
     return r.json ?? {};
-  throw new Error(
-    typeof r.json?.error === "string" && r.json.error
-      ? r.json.error
-      : `the web app answered ${r.status}`,
+  throw Object.assign(
+    new Error(
+      typeof r.json?.error === "string" && r.json.error
+        ? r.json.error
+        : `the web app answered ${r.status}`,
+    ),
+    typeof r.json?.code === "string" ? { code: r.json.code } : {},
   );
 }

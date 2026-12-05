@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
+import { patchCoachEnabled } from "../../coach/settings.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import {
   configuredRuntimeCatalog,
@@ -105,8 +106,11 @@ export const NARROW_SETTINGS: readonly string[] = [
   "github.watch_stale_minutes",
   "github.watch_max_open_hours",
   "github.rerun_look_minutes",
+  "github.watch_retell_minutes",
+  "github.watch_retell_tries",
   "agents_list.host_timeout_seconds",
   "agents_list.refresh_timeout_seconds",
+  "agents.coach.enabled",
   "agents.max_concurrent",
   "agents.max_subagents",
   "agents.subagents_respect_load_hold",
@@ -382,6 +386,7 @@ const WIDENS_AT: readonly [
   ],
   ["install_mode", (v) => v !== "strict", ["personal", "strict"]],
   ["agents.subagents_respect_load_hold", (v) => v === false, ["strict"]],
+  ["agents.coach.enabled", (v) => v !== true, ["personal", "strict"]],
   ...[
     "skill_packs.on",
     "skill_packs.*.on",
@@ -741,6 +746,7 @@ const FIELD_KEYS: readonly {
       return { ok: true };
     },
   },
+  { key: "agents.coach.enabled", patch: patchCoachEnabled },
   {
     key: "server_agent.self_update",
     also: ["server_agent.self_update_from"],
