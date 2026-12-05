@@ -15,7 +15,7 @@ import {
   type GuardResult,
   type Principal,
 } from "../../../src/sign-in/request-guard.js";
-import { heldActions } from "../../../src/approvals/held-actions.js";
+import { heldActionsPlus } from "../../../src/agents/agent-stop-held.js";
 import { policyFor } from "../../../src/approvals/approval-policy.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-apstop-"));
@@ -135,8 +135,8 @@ describe("issue 2125: agent_stop through the approval queue", () => {
     );
   });
 
-  it("a Den without the op refuses it", async () => {
-    const f = heldActions({} as never);
+  it("agent_stop is one of Den's held actions", async () => {
+    const f = heldActionsPlus(() => undefined, {} as never);
     expect(Object.hasOwn(f, "agent_stop")).toBe(true);
   });
 });

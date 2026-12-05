@@ -21,6 +21,7 @@ import {
 import type { InstallMode } from "../shared/den-config.js";
 import type { NotificationStore } from "../notifications/notifications.js";
 import { recordAction } from "../logs-audit/audit.js";
+import { autoDecision } from "./approval-auto.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import { allowLink } from "../shared/agent-links.js";
 import {
@@ -394,22 +395,15 @@ export async function askHeld(
       ran = null;
     }
   }
-  let auto: string | null = null;
-  if (a.agent && checked.own === true && !askAnyway) auto = "an agent ending itself";
-  else if (ran) auto = `approvals policy: ${ran.kind} (${ran.from})`;
-  else
-    try {
-      auto =
-        a.agent &&
-        !checked.personOnly &&
-        !checked.areas?.length &&
-        !heldBy &&
-        !askAnyway
-          ? (deps.autoAllow?.(action, a.agent, agent?.workspace) ?? null)
-          : null;
-    } catch {
-      auto = null;
-    }
+  const auto = autoDecision(deps, {
+    ran,
+    heldBy,
+    askAnyway,
+    action,
+    checked,
+    agent: a.agent,
+    workspace: agent?.workspace,
+  });
   if (auto) {
     const r = await deps.queue.decide(a.id, "allow", `auto:${auto}`);
     recordAction(
