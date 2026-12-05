@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPerson } from "./helpers/as-person.js";
 import { settledPane } from "./helpers/settings-popup.js";
 import { signInPage } from "./helpers/signed-in.js";
 import {
@@ -33,11 +34,13 @@ beforeAll(async () => {
         version: string;
       }[]
     )[0]?.version ?? "";
-  const r = await fetch(`${s.base}/api/workspaces/north/agents`, {
-    method: "POST",
-    headers: { ...denAuth(s.stateDir), "content-type": "application/json" },
-    body: JSON.stringify({ persona: "planner" }),
-  });
+  const r = await asPerson(s!.stateDir, () =>
+    fetch(`${s!.base}/api/workspaces/north/agents`, {
+      method: "POST",
+      headers: { ...denAuth(s!.stateDir), "content-type": "application/json" },
+      body: JSON.stringify({ persona: "planner" }),
+    }),
+  );
   expect(r.status).toBe(200);
   token = actorTokenOf(s.made.at(-1)!.opts.env) ?? "";
   s.made.at(-1)!.emit("> ");
@@ -477,9 +480,11 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
       expect(
         (
           (await (
-            await fetch(`${s!.base}/api/alerts/devices`, {
-              headers: denAuth(s!.stateDir),
-            })
+            await asPerson(s!.stateDir, () =>
+              fetch(`${s!.base}/api/alerts/devices`, {
+                headers: denAuth(s!.stateDir),
+              }),
+            )
           ).json()) as { devices: unknown[] }
         ).devices,
       ).toEqual([]);
@@ -492,14 +497,18 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
 
   it("S2: the manifest and the service worker are served", async () => {
     if (skip()) return;
-    const m = await fetch(`${s!.base}/manifest.webmanifest`, {
-      headers: denAuth(s!.stateDir),
-    });
+    const m = await asPerson(s!.stateDir, () =>
+      fetch(`${s!.base}/manifest.webmanifest`, {
+        headers: denAuth(s!.stateDir),
+      }),
+    );
     expect(m.headers.get("content-type")).toContain("manifest+json");
     expect(await m.json()).toMatchObject({ display: "standalone", scope: "/" });
-    const w = await fetch(`${s!.base}/den-sw.js`, {
-      headers: denAuth(s!.stateDir),
-    });
+    const w = await asPerson(s!.stateDir, () =>
+      fetch(`${s!.base}/den-sw.js`, {
+        headers: denAuth(s!.stateDir),
+      }),
+    );
     expect(w.status).toBe(200);
     expect(await w.text()).toContain('addEventListener("push"');
   });

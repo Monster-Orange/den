@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPersonIf } from "./helpers/as-person.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -40,16 +41,18 @@ async function call(
   body?: unknown,
   as: "person" | "agent" = "person",
 ) {
-  const r = await fetch(`${s.base}${p}`, {
-    method,
-    headers: {
-      ...(as === "person"
-        ? denAuth(s.stateDir)
-        : { authorization: `Bearer ${agentToken}` }),
-      ...(body === undefined ? {} : { "content-type": "application/json" }),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+  const r = await asPersonIf(as === "person", s.stateDir, () =>
+    fetch(`${s.base}${p}`, {
+      method,
+      headers: {
+        ...(as === "person"
+          ? denAuth(s.stateDir)
+          : { authorization: `Bearer ${agentToken}` }),
+        ...(body === undefined ? {} : { "content-type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }),
+  );
   return {
     status: r.status,
     json: (await r.json().catch(() => ({}))) as Record<string, unknown>,

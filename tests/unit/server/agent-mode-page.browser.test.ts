@@ -6,6 +6,7 @@ import { connectHost, type HostClient } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import type { ScriptedPty } from "../sessions/helpers/fake-pty.js";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPerson } from "./helpers/as-person.js";
 import { signInPage } from "./helpers/signed-in.js";
 import {
   startAgentsPageServer,
@@ -65,11 +66,13 @@ beforeAll(async () => {
         version: string;
       }[]
     )[0]?.version ?? "";
-  const r = await fetch(`${s.base}/api/workspaces/north/agent-modes`, {
-    method: "POST",
-    headers: { ...denAuth(s.stateDir), "content-type": "application/json" },
-    body: JSON.stringify({ mode: "auto" }),
-  });
+  const r = await asPerson(s!.stateDir, () =>
+    fetch(`${s!.base}/api/workspaces/north/agent-modes`, {
+      method: "POST",
+      headers: { ...denAuth(s!.stateDir), "content-type": "application/json" },
+      body: JSON.stringify({ mode: "auto" }),
+    }),
+  );
   expect(r.status).toBe(200);
   fs.mkdirSync(path.join(s.stateDir, "personas"), { recursive: true });
   fs.writeFileSync(
@@ -325,7 +328,9 @@ describe("issue 252: one agent's mode, set in the page", () => {
     expect(hit).toBeDefined();
     expect(hit).not.toContain("--plugin-dir");
     const rows = (await (
-      await fetch(`${s!.base}/api/sessions`, { headers: denAuth(s!.stateDir) })
+      await asPerson(s!.stateDir, () =>
+        fetch(`${s!.base}/api/sessions`, { headers: denAuth(s!.stateDir) }),
+      )
     ).json()) as { sessions: { agent?: string; skillPacks?: unknown }[] };
     expect(rows.sessions.find((x) => x.agent === "lead")?.skillPacks).toBe(
       "off",

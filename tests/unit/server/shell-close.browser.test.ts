@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPerson } from "./helpers/as-person.js";
 import { signInPage } from "./helpers/signed-in.js";
 import {
   startAgentsPageServer,
@@ -42,11 +43,13 @@ afterAll(async () => {
 const skip = () => !browser;
 
 async function post(p: string, body: unknown = {}) {
-  const r = await fetch(`${s!.base}${p}`, {
-    method: "POST",
-    headers: { ...denAuth(s!.stateDir), "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  const r = await asPerson(s!.stateDir, () =>
+    fetch(`${s!.base}${p}`, {
+      method: "POST",
+      headers: { ...denAuth(s!.stateDir), "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  );
   return (await r.json()) as Record<string, unknown>;
 }
 
@@ -85,9 +88,11 @@ describe("Close shell", () => {
     s!.made.at(-1)!.emit("> ");
     const rows = (
       (await (
-        await fetch(`${s!.base}/api/sessions?ws=north`, {
-          headers: denAuth(s!.stateDir),
-        })
+        await asPerson(s!.stateDir, () =>
+          fetch(`${s!.base}/api/sessions?ws=north`, {
+            headers: denAuth(s!.stateDir),
+          }),
+        )
       ).json()) as { sessions: { id: string; agent?: string }[] }
     ).sessions;
     const agentId = rows.find((r) => r.agent === "planner")!.id;
@@ -118,9 +123,11 @@ describe("Close shell", () => {
     expect(toast).not.toMatch(/keeps running/);
     const after = (
       (await (
-        await fetch(`${s!.base}/api/sessions?ws=north`, {
-          headers: denAuth(s!.stateDir),
-        })
+        await asPerson(s!.stateDir, () =>
+          fetch(`${s!.base}/api/sessions?ws=north`, {
+            headers: denAuth(s!.stateDir),
+          }),
+        )
       ).json()) as { sessions: { id: string }[] }
     ).sessions.map((r) => r.id);
     expect(after).not.toContain(shell.id);

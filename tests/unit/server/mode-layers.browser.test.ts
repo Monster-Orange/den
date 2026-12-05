@@ -5,6 +5,7 @@ import type { Browser, Page } from "playwright";
 import { connectHost, type HostClient } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPerson } from "./helpers/as-person.js";
 import { signInPage } from "./helpers/signed-in.js";
 import {
   startAgentsPageServer,
@@ -23,11 +24,13 @@ const sid: Record<string, string> = {};
 const errors: string[] = [];
 
 async function projectMode(ws: string, mode: string | null): Promise<void> {
-  const r = await fetch(`${s!.base}/api/workspaces/${ws}/agent-modes`, {
-    method: "POST",
-    headers: { ...denAuth(s!.stateDir), "content-type": "application/json" },
-    body: JSON.stringify({ mode }),
-  });
+  const r = await asPerson(s!.stateDir, () =>
+    fetch(`${s!.base}/api/workspaces/${ws}/agent-modes`, {
+      method: "POST",
+      headers: { ...denAuth(s!.stateDir), "content-type": "application/json" },
+      body: JSON.stringify({ mode }),
+    }),
+  );
   if (r.status !== 200) throw new Error(`agent-modes: ${r.status}`);
 }
 
@@ -167,9 +170,7 @@ describe("issue 268: the Den-wide default and a project's override say which is 
     if (skip()) return;
     const p = await open("/settings?project=south#workspace.agents_mode");
     await p.waitForSelector(agentRow("scout"));
-    expect(await text(p, PR_L)).toBe(
-      enText("set.workspace.agents_mode"),
-    );
+    expect(await text(p, PR_L)).toBe(enText("set.workspace.agents_mode"));
     expect(await text(p, PR)).toContain(ORDER);
     expect(await exactly(p, PR, "Following Den-wide: Auto mode")).toBe(1);
     expect(await checked(p, PR)).toBe("none");
