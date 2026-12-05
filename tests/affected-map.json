@@ -3458,7 +3458,10 @@
     },
     {
       "when": ["scripts/pr-issue-ref.mjs"],
-      "run": ["tests/unit/scripts/pr-issue-ref.test.ts"],
+      "run": [
+        "tests/unit/projects/managed-files.test.ts",
+        "tests/unit/scripts/pr-issue-ref.test.ts"
+      ],
       "why": "tests that run scripts/pr-issue-ref.mjs"
     },
     {

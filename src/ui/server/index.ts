@@ -11039,8 +11039,7 @@ void CRASH_GATE.then(() => {
           log: (l) => serverLog(`  ${l}`, "warn"),
         }),
       );
-    void hubChecked
-      .then(() => import("../../github/github-watch-service.js"))
+    void hubChecked.then(() => import("../../github/github-watch-service.js"))
       .then((m) =>
         m.startGithubWatch({
           relay: async (dv) =>
@@ -11063,6 +11062,7 @@ void CRASH_GATE.then(() => {
           mayCall: () => !watch.githubWatcher().paused(),
           bell: () => notificationDeps().store,
         });
+        (await import("../../projects/managed-files/managed-run.js")).startManagedFilesFor(watch.githubWatcher(), () => notificationDeps().store);
       });
     void hubChecked
       .then(() => import("../../hub-link/hub-agent-tokens.js"))

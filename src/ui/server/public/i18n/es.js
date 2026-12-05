@@ -3384,6 +3384,10 @@
       "{owner} lleva {minutes} min esperándote y tiene el paso {id} de la publicación. Abre: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.capHeld":
       "{name} no se inició: hay {n} de {limit} agentes funcionando ({key}). Detén uno, o sube {key}.",
+    "bell.m.managedFiles":
+      "A {repo} le faltan los archivos de flujo de trabajo de Den, o tiene una copia antigua. Den abre una pull request para ellos.",
+    "bell.m.staleFix":
+      "{repo}: una pull request fusionada nombra la incidencia {issue}, pero sigue abierta.",
     "bell.m.restartsWaiting":
       "{n} agentes esperan para reiniciarse, unos pocos a la vez",
     "bell.m.heldLostAll":

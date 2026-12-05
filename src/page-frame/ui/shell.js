@@ -4166,6 +4166,10 @@
       "{owner} has waited on you for {minutes} min while it owns release step {id}. Open: {line}. Backup: {backup}. Should the backup take it?",
     "bell.m.capHeld":
       "{name} didn't start: {n} of {limit} agents are running ({key}). Stop one, or raise {key}.",
+    "bell.m.managedFiles":
+      "{repo} is missing Den's managed workflow files, or has an old copy. Den opens a pull request for them.",
+    "bell.m.staleFix":
+      "{repo}: a merged pull request names issue {issue}, but it is still open.",
     "bell.m.restartsWaiting": "{n} agents waiting to restart, a few at a time",
     "bell.m.heldLostAll":
       "Requests waiting for your Allow could not be read back after a restart. They are lost; agents that ask again are shown here.",

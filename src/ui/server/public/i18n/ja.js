@@ -3296,6 +3296,10 @@
       "{owner} はリリース手順 {id} を持ったまま {minutes} 分あなたを待っています。開く: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.capHeld":
       "{name} は起動しませんでした: {limit} のうち {n} のエージェントが動いています（{key}）。1 つ止めるか、{key} を上げてください。",
+    "bell.m.managedFiles":
+      "{repo} には Den の管理ワークフローファイルがないか、古いコピーです。Den がプルリクエストを開きます。",
+    "bell.m.staleFix":
+      "{repo}: マージ済みのプルリクエストが指す issue {issue} がまだ開いています。",
     "bell.m.restartsWaiting":
       "{n} 件のエージェントが再起動を待っています（数件ずつ再起動します）",
     "bell.m.heldLostAll":
