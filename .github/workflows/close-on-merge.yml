@@ -1,4 +1,4 @@
-# Issue 2283: a merged pull request closes the issues its text names ("Fixes #N", "Closes #N", "Resolves #N"), whatever
+# A merged pull request closes the issues its text names ("Fixes #N", "Closes #N", "Resolves #N"), whatever
 # its base: next/queue never closes them (GitHub closes only on the default branch). "Refs #N" closes nothing. No
 # checkout and no repo code: the script below is all it runs, with issues: write only.
 name: close-on-merge

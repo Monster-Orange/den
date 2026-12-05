@@ -2348,6 +2348,7 @@
     "ap.do.project_mode":
       "プロジェクト {project} のモードを変更: {from} → {to}",
     "ap.do.agent_folder": "エージェント {agent} を {where} に移動",
+    "ap.do.agent_stop": "{project} のエージェント {count} 件を停止",
     "ap.do.embed_key_create":
       "{origin} が {project} の {agent} にメッセージを送り、状態を読めるようにする",
     "ap.do.embed_key_revoke":
@@ -2556,6 +2557,13 @@
       "停止中で、そのままです。次に起動するときは、そこで新しい会話になります。",
     "ap.det.agent_folder.self":
       "頼んだのはこのエージェントです。あなたが許可すると止まり、あなたへの返答もそこで終わります。",
+    "ap.det.agent_stop.reason": "理由: {v}",
+    "ap.det.agent_stop.stopped": "すでに停止しています。",
+    "ap.det.agent_stop.midturn": "ターンの途中です: ターンが終わると Den が停止します。",
+    "ap.det.agent_stop.idle": "待機中です: Den が今すぐ停止します。",
+    "ap.det.agent_stop.remove": "停止後にそれぞれ削除されます: 履歴は監査に残ります。",
+    "ap.det.agent_stop.resumable": "それぞれ再開できます: 削除ではありません。",
+    "ap.det.agent_stop.self": "この一覧には依頼したエージェント自身が含まれます: それも停止し、あなたへの返答はそこで終わります。",
     "ap.det.agent_mode.loosens":
       "これにより、{agent} はあなたに確認せずに動けるようになります。",
     "ap.det.agent_mode.now": "現在: 独自のモード、{mode}",
@@ -2924,6 +2932,7 @@
     "crit.k.agent_create": "新しいエージェントを起動",
     "crit.k.agent_mode": "エージェントのモードを変更",
     "crit.k.agent_folder": "エージェントのフォルダーを変更",
+    "crit.k.agent_stop": "エージェントを停止",
     "crit.k.agent_sandbox_set": "エージェントのサンドボックスを変更",
     "crit.k.agent_import": "他の場所からエージェントを取り込む",
     "crit.k.persona_create": "ペルソナを作成",
@@ -3296,6 +3305,10 @@
       "{owner} はリリース手順 {id} を持ったまま {minutes} 分あなたを待っています。開く: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.capHeld":
       "{name} は起動しませんでした: {limit} のうち {n} のエージェントが動いています（{key}）。1 つ止めるか、{key} を上げてください。",
+    "bell.m.managedFiles":
+      "{repo} には Den の管理ワークフローファイルがないか、古いコピーです。Den がプルリクエストを開きます。",
+    "bell.m.staleFix":
+      "{repo}: マージ済みのプルリクエストが指す issue {issue} がまだ開いています。",
     "bell.m.restartsWaiting":
       "{n} 件のエージェントが再起動を待っています（数件ずつ再起動します）",
     "bell.m.heldLostAll":

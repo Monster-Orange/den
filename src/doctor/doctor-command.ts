@@ -2548,7 +2548,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
           if (ou.problem) r.ok = false;
         }
       }
-      r.checks.push((await heldHubLines()).check);
+      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks);
       r.checks.push((await tokenRefusalRow()).check);
       r.checks.push((await serverLogRow()).check);
       const bx = await gateBoxRows();
@@ -2708,7 +2708,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   const { osUserDoctorRow } = await import("../ui/cli/os-user-command.js");
   const osUser = osUserDoctorRow(product().cli);
   if (osUser) console.log(osUser.line);
-  for (const l of (await heldHubLines()).lines) console.log(l);
+  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines]) console.log(l);
   for (const l of (await tokenRefusalRow()).lines) console.log(l);
   for (const l of (await serverLogRow()).lines) console.log(l);
   for (const l of (await gateBoxRows()).lines) console.log(l);
@@ -2986,6 +2986,15 @@ async function tokenRefusalRow(): Promise<{
   const { tokenRefusalLines, readRefusalTrail } =
     await import("./doctor-token-refusals.js");
   return tokenRefusalLines(readBrand().name, readRefusalTrail(getStateDir()));
+}
+
+async function managedFilesRows(): Promise<{
+  lines: string[];
+  checks: OnboardCheck[];
+}> {
+  const { managedFilesDoctor } =
+    await import("../projects/managed-files/managed-doctor.js");
+  return managedFilesDoctor(getStateDir());
 }
 
 async function heldHubLines(): Promise<

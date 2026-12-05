@@ -78,6 +78,7 @@ export interface CoachReport {
     why?: string[];
   };
   findings?: CoachFinding[];
+  managedFiles?: { missing: number; stale: number; at: string };
 }
 
 function sizeOf(file: string): number {

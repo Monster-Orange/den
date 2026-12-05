@@ -200,6 +200,19 @@
         "sha": "e09accae4959fe653c7e05e013468c1aa72e8d8c",
         "note": "The WebKit case timed out waiting for #den-dock to be visible (30 s), on both tries, in a pull request that changes no product code. The 0.4.99 opener's full run on 24f18c1c9 passed this test, per the Den Builder."
       }
+    },
+    {
+      "file": "tests/unit/server/agent-view.browser.test.ts",
+      "test": "issue 796 in webkit: an agent's read-only view each write the page could send is refused and logged as the agent",
+      "issue": 2301,
+      "added": "2026-12-05",
+      "evidence": {
+        "failed_run": 47460357774,
+        "failed_job": 145484614198,
+        "job": "pr-shards (24.13.0, 6)",
+        "sha": "96b381d7a1075426f96f2db5ffa2903ad0fd76fe",
+        "note": "No CI run on this sha passed it; a red is never re-run. The whole file passed 8 of 8 through the gate, one worker."
+      }
     }
   ]
 }

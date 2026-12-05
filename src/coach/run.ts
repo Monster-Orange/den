@@ -1,3 +1,4 @@
+import { readManagedCounts } from "../projects/managed-files/managed-counts.js";
 import { listRecords, type AgentRecord } from "../shared/agents/records.js";
 import { readAgentsConfig } from "../shared/den-config.js";
 import type { UsageSource } from "../shared/usage/sources.js";
@@ -46,6 +47,13 @@ export async function runCoach(o: CoachRunOptions): Promise<CoachReport> {
     ...(o.progress ? { progress: o.progress } : {}),
   });
   report.findings = coachFindings(report, o.settings.findings);
+  const managed = readManagedCounts(o.stateDir);
+  if (managed)
+    report.managedFiles = {
+      missing: managed.missing,
+      stale: managed.stale,
+      at: managed.at,
+    };
   const now = Date.parse(report.ranAt);
   const judged = await judgeReport(report, o.settings.judge, o.judgeRun, {
     spentToday: judgeSpentSince(o.stateDir, now - 86_400_000),

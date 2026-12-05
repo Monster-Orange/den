@@ -2425,6 +2425,7 @@
     "ap.do.project_mode":
       "Cambiar el modo del proyecto {project}: {from} → {to}",
     "ap.do.agent_folder": "Mover el agente {agent} a {where}",
+    "ap.do.agent_stop": "Detener {count} agentes en {project}",
     "ap.do.embed_key_create":
       "Permitir que {origin} envíe mensajes a {agent} en {project} y lea su estado",
     "ap.do.embed_key_revoke":
@@ -2630,6 +2631,13 @@
       "Está detenido y sigue así: su próximo arranque es una conversación nueva allí.",
     "ap.det.agent_folder.self":
       "Es el agente que lo pidió: se detiene cuando lo permites, y su respuesta para ti termina ahí.",
+    "ap.det.agent_stop.reason": "Motivo: {v}",
+    "ap.det.agent_stop.stopped": "Ya está detenido.",
+    "ap.det.agent_stop.midturn": "Está en medio de un turno: Den lo detiene cuando termine.",
+    "ap.det.agent_stop.idle": "Está libre: Den lo detiene ahora.",
+    "ap.det.agent_stop.remove": "Cada uno se elimina tras detenerse: su historial queda en la auditoría.",
+    "ap.det.agent_stop.resumable": "Cada uno se puede reanudar: esto no es eliminar.",
+    "ap.det.agent_stop.self": "Esta lista incluye al agente que lo pidió: también se detiene, y su respuesta para ti termina ahí.",
     "ap.det.agent_mode.loosens": "Esto deja que {agent} actúe sin preguntarte.",
     "ap.det.agent_mode.now": "Ahora: su propio modo, {mode}",
     "ap.det.agent_mode.then": "Después: sigue al proyecto, {mode}",
@@ -3004,6 +3012,7 @@
     "crit.k.agent_create": "Iniciar un agente nuevo",
     "crit.k.agent_mode": "Cambiar el modo de un agente",
     "crit.k.agent_folder": "Cambiar la carpeta de un agente",
+    "crit.k.agent_stop": "Detener agentes",
     "crit.k.agent_sandbox_set": "Cambiar el aislamiento de un agente",
     "crit.k.agent_import": "Traer un agente de otro sitio",
     "crit.k.persona_create": "Crear una persona",
@@ -3384,6 +3393,10 @@
       "{owner} lleva {minutes} min esperándote y tiene el paso {id} de la publicación. Abre: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.capHeld":
       "{name} no se inició: hay {n} de {limit} agentes funcionando ({key}). Detén uno, o sube {key}.",
+    "bell.m.managedFiles":
+      "A {repo} le faltan los archivos de flujo de trabajo de Den, o tiene una copia antigua. Den abre una pull request para ellos.",
+    "bell.m.staleFix":
+      "{repo}: una pull request fusionada nombra la incidencia {issue}, pero sigue abierta.",
     "bell.m.restartsWaiting":
       "{n} agentes esperan para reiniciarse, unos pocos a la vez",
     "bell.m.heldLostAll":
