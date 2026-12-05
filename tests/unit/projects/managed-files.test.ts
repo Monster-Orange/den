@@ -399,3 +399,73 @@ describe("issue 2284: a repo joining, a Den update, and the daily check", () => 
     expect(doc.checks.map((c) => [c.id, c.status])).toEqual([["managed-files:p", "warn"]]);
   });
 });
+
+import { execFileSync } from "node:child_process";
+import * as yaml from "yaml";
+import { openPrViaClone } from "../../../src/projects/managed-files/managed-run";
+
+describe("issue 2284: review fixes", () => {
+  const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "mf-2284r-"));
+  const sleep = async () => {};
+
+  it("a repo whose PR fails is checked once a day; the others are not re-checked", async () => {
+    const f = fake({ "o/bad": { files: have("main", "name: old\n") }, "o/good": { files: have("main", "name: old\n") } });
+    const real = f.deps.openPr;
+    f.deps.openPr = async (a) => (a.repo === "o/bad" ? { ok: false, error: "x" } : real(a));
+    const dir = tmp();
+    const repos = () => ["o/bad", "o/good"];
+    let t = NOW;
+    const tick = (hash: string) => joinTick({ stateDir: dir, repos, deps: f.deps, hash, sleep, now: () => t });
+    await tick("v1");
+    await tick("v2");
+    const after = f.calls.filter((c) => c.startsWith("repos/o/bad")).length;
+    const goodAfter = f.calls.filter((c) => c.startsWith("repos/o/good")).length;
+    for (let i = 0; i < 30; i++) {
+      t += 3_600_000 + 1;
+      await tick("v2");
+    }
+    const badCalls = f.calls.filter((c) => c.startsWith("repos/o/bad")).length - after;
+    expect(badCalls).toBeGreaterThan(0);
+    expect(badCalls).toBeLessThanOrEqual(10);
+    expect(f.calls.filter((c) => c.startsWith("repos/o/good")).length).toBe(goodAfter);
+    expect(managedFilesDoctor(dir).lines.join("\n")).toContain("o/bad");
+  });
+
+  it("a bot's pull request with no issue passes; a person's fails", async () => {
+    const text = yaml.parse(managedText(REF)).jobs["issue-ref"].steps[0].with.script as string;
+    const run = async (type: string, body: string) => {
+      const failed: string[] = [];
+      const fn = new Function("context", "core", `return (async () => { ${text} })();`);
+      await fn({ payload: { pull_request: { body, user: { type }, head: { ref: "feat/x" } } } }, { setFailed: (m: string) => failed.push(m) });
+      return failed.length;
+    };
+    expect(await run("Bot", "")).toBe(0);
+    expect(await run("User", "")).toBe(1);
+    expect(await run("User", "Refs #4")).toBe(0);
+  });
+
+  it("opening the PR leaves no local branch in the person's clone", async () => {
+    const root = tmp();
+    const sh = (cwd: string, ...a: string[]) => execFileSync("git", a, { cwd, encoding: "utf8" });
+    const bare = path.join(root, "remote.git");
+    const clone = path.join(root, "clone");
+    sh(root, "init", "-q", "--bare", "-b", "main", bare);
+    sh(root, "clone", "-q", bare, clone);
+    sh(clone, "config", "user.email", "t@t.invalid");
+    sh(clone, "config", "user.name", "t");
+    sh(clone, "config", "commit.gpgsign", "false");
+    fs.writeFileSync(path.join(clone, "a.txt"), "a");
+    sh(clone, "add", "a.txt");
+    sh(clone, "commit", "-q", "-m", "a");
+    sh(clone, "push", "-q", "origin", "main");
+    const gh = (async () => ({ code: 0, stdout: "https://github.com/o/r/pull/9\n", stderr: "" })) as never;
+    const r = await openPrViaClone(() => clone, gh)({
+      repo: "o/r", base: "main", branch: "den/managed-files", title: "t", body: "b",
+      files: [{ path: ".github/workflows/x.yml", text: "x" }],
+    });
+    expect(r).toMatchObject({ ok: true, number: 9 });
+    expect(sh(clone, "branch", "--list", "den/managed-files*").trim()).toBe("");
+    expect(sh(bare, "branch", "--list", "den/managed-files*").trim()).not.toBe("");
+    expect(sh(bare, "log", "-1", "--format=%s", "main").trim()).toBe("a");
+  });
+});

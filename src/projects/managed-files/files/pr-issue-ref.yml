@@ -14,7 +14,7 @@ jobs:
           script: |
             const pr = context.payload.pull_request;
             const body = String(pr.body ?? "");
-            const exempt = /^(?:train\/|b\/main-into-queue|rel\/\d+\.\d+\.\d+$)/.test(pr.head.ref);
+            const exempt = pr.user.type === "Bot" || /^(?:train\/|b\/main-into-queue|rel\/\d+\.\d+\.\d+$)/.test(pr.head.ref);
             const names = /\b(?:fix(?:e[sd])?|close[sd]?|resolve[sd]?|refs?):?[ \t]+(?:[\w.-]+\/[\w.-]+)?#\d+/i.test(body);
             const noIssue = /^[ \t]*no-issue:[ \t]*\S/im.test(body);
             if (!exempt && !names && !noIssue) core.setFailed("The body needs a line `Fixes #N` (closes it on merge), `Refs #N`, or `no-issue: <reason>`.");

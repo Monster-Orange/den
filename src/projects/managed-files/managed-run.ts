@@ -17,6 +17,7 @@ import {
 import type { NotificationStore } from "../../notifications/notifications.js";
 import {
   countsFile,
+  stateFile,
   readManagedCounts,
   type ManagedCountsFile,
 } from "./managed-counts.js";
@@ -74,6 +75,7 @@ function signingKey(): string | undefined {
 
 export function openPrViaClone(
   dirOf: (repo: string) => string | null,
+  gh: typeof runGh = runGh,
 ): ManagedDeps["openPr"] {
   return async (a: OpenPrAsk): Promise<OpenPrResult> => {
     const dir = dirOf(a.repo);
@@ -90,8 +92,7 @@ export function openPrViaClone(
       const wt = await git([
         "worktree",
         "add",
-        "-b",
-        branch,
+        "--detach",
         work,
         `origin/${a.base}`,
       ]);
@@ -104,13 +105,13 @@ export function openPrViaClone(
       for (const step of [
         ["add", "--", ...a.files.map((f) => f.path)],
         ["commit", "-m", a.title],
-        ["push", "origin", `${branch}:refs/heads/${branch}`],
+        ["push", "origin", `HEAD:refs/heads/${branch}`],
       ]) {
         const r = await inWork(step);
         if (r.code !== 0)
           return fail(`${step[0]}: ${r.out.slice(0, 200)}`);
       }
-      const pr = await runGh([
+      const pr = await gh([
         "pr",
         "create",
         "--repo",
@@ -161,12 +162,9 @@ export function cliDeps(): ManagedDeps {
 }
 
 interface ManagedState {
-  seen: string[];
-  hash: string;
+  done: Record<string, string>;
+  failed: Record<string, number>;
 }
-
-const stateFile = (stateDir: string) =>
-  path.join(stateDir, "managed-files", "state.json");
 
 function readJson<T>(file: string): T | null {
   try {
@@ -185,6 +183,8 @@ export function managedHash(): string {
   return MANAGED_FILES.map((f) => managedText(f.source)).join("\0");
 }
 
+export const MANAGED_RETRY_MS = MANAGED_DAY_MS;
+
 const sleepMs = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export async function joinTick(d: {
@@ -193,37 +193,45 @@ export async function joinTick(d: {
   deps: ManagedDeps;
   hash?: string;
   sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
 }): Promise<{ opened: string[] }> {
   const file = stateFile(d.stateDir);
-  const now = new Set(d.repos());
+  const repos = [...new Set(d.repos())];
   const prev = readJson<ManagedState>(file);
   const hash = d.hash ?? managedHash();
+  const at = d.now?.() ?? Date.now();
   if (!prev) {
-    write(file, { seen: [...now], hash });
+    write(file, {
+      done: Object.fromEntries(repos.map((r) => [r, hash])),
+      failed: {},
+    });
     return { opened: [] };
   }
-  const changed = prev.hash !== hash;
-  const todo = [...now].filter((r) => changed || !prev.seen.includes(r));
+  const state: ManagedState = {
+    done: Object.fromEntries(
+      Object.entries(prev.done).filter(([r]) => repos.includes(r)),
+    ),
+    failed: Object.fromEntries(
+      Object.entries(prev.failed ?? {}).filter(([r]) => repos.includes(r)),
+    ),
+  };
   const opened: string[] = [];
-  const handled = new Set<string>();
-  let clean = true;
-  for (const repo of todo) {
+  for (const repo of repos) {
+    if (state.done[repo] === hash) continue;
+    if (at - (state.failed[repo] ?? -Infinity) < MANAGED_RETRY_MS) continue;
     const row = await syncRepo(repo, d.deps);
-    if (row.code === "paused") {
-      clean = false;
-      break;
+    if (row.code === "paused") break;
+    if (row.code === "error") state.failed[repo] = at;
+    else {
+      state.done[repo] = hash;
+      delete state.failed[repo];
     }
-    if (row.code === "error") clean = false;
-    else handled.add(repo);
     if (row.code === "opened") {
       opened.push(repo);
       await (d.sleep ?? sleepMs)(MANAGED_PAUSE_MS);
     }
   }
-  write(file, {
-    seen: [...now].filter((r) => prev.seen.includes(r) || handled.has(r)),
-    hash: clean ? hash : prev.hash,
-  });
+  write(file, state);
   return { opened };
 }
 
