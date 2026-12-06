@@ -1,7 +1,8 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { embedDelivery, type Delivery } from "../../hub-link/hub-delivery.js";
+import { type Delivery } from "../../hub-link/hub-delivery.js";
+import { sendFinish } from "./send-finish.js";
 import { GITHUB_WATCH_LIMITS, type GithubWatchSettings } from "./settings.js";
 import type { GhGet, GhResponse } from "./gh-http.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
@@ -96,6 +97,8 @@ export interface Watch {
   text?: string;
   delivered?: boolean;
   taken?: boolean;
+  deliveredAt?: number;
+  undeliveredWhy?: string;
   queued?: boolean;
   startedAt?: number;
   progressAt?: number;
@@ -188,7 +191,6 @@ export class GithubWatcher {
   get nextAt(): number {
     return this.next;
   }
-
 
   async create(a: WatchAsk): Promise<CreateResult> {
     const s = this.d.settings();
@@ -351,6 +353,7 @@ export class GithubWatcher {
         error: `no watch ${id} of yours; github_watch_list lists them.`,
       };
     this.watches.splice(i, 1);
+    this.d.log?.(`github watch ${id} ended: cancelled`);
     this.promote(this.now());
     this.save();
     this.writeStatus(this.now());
@@ -374,7 +377,6 @@ export class GithubWatcher {
       pausedWhy: p ? p.why : null,
     };
   }
-
 
   async tick(): Promise<void> {
     const now = this.now();
@@ -464,32 +466,11 @@ export class GithubWatcher {
 
   async deliver(): Promise<void> {
     let told = false;
-    for (const w of this.watches) {
-      if (w.phase !== "done" || w.delivered || !w.text) continue;
-      const dv = embedDelivery({
-        id: `github-watch-${w.id}${(w.attempt ?? 1) > 1 ? `-a${w.attempt}` : ""}`,
-        agent: w.agent,
-        project: w.project,
-        origin: "Den GitHub watch",
-        text: w.text,
-        at: w.doneAt ?? this.now(),
-      });
-      if (!w.taken) {
-        let ok = false;
-        try {
-          ok = await this.d.relay(dv);
-        } catch {
-          ok = false;
-        }
-        if (!ok) continue;
-        w.taken = true;
+    for (const w of this.watches)
+      if (
+        await sendFinish(w, this.d.relay, this.now(), this.d.log, this.d.landed)
+      )
         told = true;
-      }
-      if (!this.d.landed || this.d.landed(dv.id)) {
-        w.delivered = true;
-        told = true;
-      }
-    }
     if (told) this.save();
   }
 
@@ -625,7 +606,6 @@ export class GithubWatcher {
       kind: "list",
     };
   }
-
 
   private apply(call: Call, ws: Watch[], r: GhResponse, now: number): boolean {
     if (call.kind === "resolve") {
@@ -951,7 +931,6 @@ export class GithubWatcher {
     w.text = o.text.replace(/[\r\n]+/g, " ");
   }
 
-
   noteRate(r: GhResponse, now = this.now()): boolean {
     const h = r.headers ?? {};
     const rem = Number(h["x-ratelimit-remaining"]);
@@ -1000,7 +979,6 @@ export class GithubWatcher {
     const paid = Math.floor((this.remaining - s.budgetFloor) / looks);
     return Math.min(CAP_CEILING, Math.max(s.watchesMax, paid));
   }
-
 
   private open(): Watch[] {
     return this.watches.filter((w) => w.phase !== "done" && !w.queued);
@@ -1083,7 +1061,6 @@ export class GithubWatcher {
     return this.pause && this.pause.until > now ? this.pause : null;
   }
 
-
   private what(w: Watch): string {
     return w.kind === "pr"
       ? `${w.repo} pull request ${w.number}`
@@ -1139,7 +1116,8 @@ export class GithubWatcher {
   private prune(now: number): void {
     const before = this.watches.length;
     this.watches = this.watches.filter(
-      (w) => !(w.delivered && (w.doneAt ?? 0) + DONE_KEEP_MS < now),
+      (w) =>
+        !(w.delivered && (w.deliveredAt ?? w.doneAt ?? 0) + DONE_KEEP_MS < now),
     );
     if (this.watches.length !== before) this.save();
   }

@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A GitHub watch on a workflow run no longer vanishes with its finish notice unsent (issue 2320). Den told the watch its message was taken even when the agent was not known to Den, then dropped the watch an hour after the run ended. A message is now counted as taken only when Den holds it, an unsent finish stays listed until it lands, the hour is counted from the delivery, and the server log has one line per watch end: delivered, cancelled, or undelivered with the reason.
 - A GitHub watch's finish notice is shown as delivered only once it is in the agent's conversation, not when Den's delivery loop merely holds it (issue 2322). Before, the watch list said delivered while the message waited for the agent's next free turn, and a run's result could reach the agent hours late. The watch now stays undelivered until the loop has typed the message, and the server log has one line when a held message is finally typed, with how long it waited.
 - On the Agents page, picking an agent's row puts the keyboard in its terminal even when the page's own start-up focus lands just after the click (issue 1992). That late focus used to take over the pick's pending focus and then step aside because the row held the keyboard, so typing went nowhere. It now does nothing when something already holds the keyboard or a focus for another pane is on its way.
 

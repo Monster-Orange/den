@@ -24,6 +24,7 @@ let watcher: GithubWatcher | null = null;
 let timer: NodeJS.Timeout | null = null;
 let relay: (dv: Delivery) => Promise<boolean> = async () => false;
 let landed: ((id: string) => boolean) | undefined;
+let logLine: ((line: string) => void) | undefined;
 
 export function githubWatcher(): GithubWatcher {
   if (!watcher)
@@ -32,6 +33,7 @@ export function githubWatcher(): GithubWatcher {
       settings: settingsNow,
       relay: (dv) => relay(dv),
       landed: (id) => landed?.(id) ?? true,
+      log: (l) => logLine?.(l),
       file: path.join(getStateDir(), "github", "watches.json"),
       statusFile: watchStatusFile(getStateDir()),
     });
@@ -74,6 +76,7 @@ export function startGithubWatch(d: {
 }): void {
   relay = d.relay;
   landed = d.landed;
+  logLine = d.log;
   const w = githubWatcher();
   if (timer) clearInterval(timer);
   let busy = false;
