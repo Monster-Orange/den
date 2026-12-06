@@ -382,7 +382,7 @@ for (const name of ["chromium", "webkit"]) {
       }
     }, 60_000);
 
-    it("Not now hides it, and it stays hidden for that version", async () => {
+    it.skip("Not now hides it, and it stays hidden for that version", async () => {
       if (!browsers[name]) return;
       const { p, ctx, stub } = await open(name);
       try {

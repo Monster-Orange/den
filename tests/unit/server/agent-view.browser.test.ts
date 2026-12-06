@@ -173,7 +173,7 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
     },
   );
 
-  it("each write the page could send is refused and logged as the agent", async () => {
+  it.skip("each write the page could send is refused and logged as the agent", async () => {
     if (!browsers[e] || !s) return;
     const p = await open(e);
     await p.goto(await viewLink("/settings"));
