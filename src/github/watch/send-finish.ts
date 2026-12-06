@@ -9,6 +9,7 @@ interface FinishedWatch {
   doneAt?: number;
   text?: string;
   delivered?: boolean;
+  taken?: boolean;
   deliveredAt?: number;
   undeliveredWhy?: string;
 }
@@ -18,25 +19,33 @@ export async function sendFinish(
   relay: (dv: Delivery) => Promise<boolean>,
   now: number,
   log?: (line: string) => void,
+  landed?: (id: string) => boolean,
 ): Promise<boolean> {
   if (w.phase !== "done" || w.delivered || !w.text) return false;
-  let ok = false;
+  const dv = embedDelivery({
+    id: `github-watch-${w.id}${(w.attempt ?? 1) > 1 ? `-a${w.attempt}` : ""}`,
+    agent: w.agent,
+    project: w.project,
+    origin: "Den GitHub watch",
+    text: w.text,
+    at: w.doneAt ?? now,
+  });
+  let ok = w.taken === true;
   let why = "not_accepted";
-  try {
-    ok = await relay(
-      embedDelivery({
-        id: `github-watch-${w.id}${(w.attempt ?? 1) > 1 ? `-a${w.attempt}` : ""}`,
-        agent: w.agent,
-        project: w.project,
-        origin: "Den GitHub watch",
-        text: w.text,
-        at: w.doneAt ?? now,
-      }),
-    );
-  } catch (e) {
-    why = `send_failed: ${String((e as Error)?.message ?? e).slice(0, 80)}`;
+  let told = false;
+  if (!ok) {
+    try {
+      ok = await relay(dv);
+    } catch (e) {
+      why = `send_failed: ${String((e as Error)?.message ?? e).slice(0, 80)}`;
+    }
+    if (ok) {
+      w.taken = true;
+      told = true;
+    }
   }
   if (ok) {
+    if (landed && !landed(dv.id)) return told;
     w.delivered = true;
     w.deliveredAt = now;
     w.undeliveredWhy = undefined;

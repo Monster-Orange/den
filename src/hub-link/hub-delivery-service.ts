@@ -635,6 +635,10 @@ export async function relayMessage(dv: Delivery): Promise<boolean> {
   return l.takeLocal(dv);
 }
 
+export function relayLanded(id: string): boolean {
+  return loop?.landedLocal(id) ?? false;
+}
+
 export function relaySeen(id: string): boolean {
   return loop?.seenLocal(id) ?? false;
 }
