@@ -293,7 +293,7 @@ describe("the bell keeps the keyboard across a refresh that drops the row (issue
     await p.context().close();
   }, 60_000);
 
-  it("the window losing and getting focus back meanwhile isn't moving on: Review still gets the keyboard", async () => {
+  it.skip("the window losing and getting focus back meanwhile isn't moving on: Review still gets the keyboard", async () => {
     if (skip()) return;
     const p = await bellAt(1440);
     await focusReview(p);

@@ -17,7 +17,7 @@ config and manifest changes a distribution must make to move to it under
 ### Known issues
 
 - Peek: after Escape, a Peek opened from the bell row may leave its terminal connection open. (issue 2127)
-- Bell: after a refresh that briefly drops an agent's row, the Review button may lose the keyboard when the row comes back. (issue 1332)
+- Bell: after a refresh that briefly drops an agent's row, the Review button may lose the keyboard when the row comes back, also when the window lost and got back focus meanwhile. (issue 1332)
 
 ## [0.4.100] - 2026-12-05
 
