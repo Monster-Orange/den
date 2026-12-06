@@ -15,7 +15,7 @@ config and manifest changes a distribution must make to move to it under
 ### Known issues
 
 - Peek: after Escape, a Peek opened from the bell row may leave its terminal connection open. (issue 2127)
-- These tests time out at random on busy test machines. They are on the known-flaky list and are skipped in this release's checks: the bell's Review button keeping the keyboard (issue 1332); starting the server agent and its update pill on a slow machine (issue 1833); the slow-request log (issue 2131); Deny in the bell (issue 2224); page height in WebKit (issue 2273); and an agent's read-only view in WebKit (issue 2301).
+- Bell: after a refresh that briefly drops an agent's row, the Review button may lose the keyboard when the row comes back. (issue 1332)
 
 ## [0.4.100] - 2026-12-05
 

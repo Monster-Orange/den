@@ -143,7 +143,7 @@ describe("the bell's Allow row: Review", () => {
   });
 
   for (const width of [390, 1440])
-    it.skip(`at ${width}: a tap opens the lines and another closes them; Allow and Deny stay put`, async () => {
+    it(`at ${width}: a tap opens the lines and another closes them; Allow and Deny stay put`, async () => {
       if (skip()) return;
       const p = await bellAt(width);
       const review = row(p).locator('[data-bell="review"]');
@@ -293,7 +293,7 @@ describe("the bell keeps the keyboard across a refresh that drops the row (issue
     await p.context().close();
   }, 60_000);
 
-  it.skip("the window losing and getting focus back meanwhile isn't moving on: Review still gets the keyboard", async () => {
+  it("the window losing and getting focus back meanwhile isn't moving on: Review still gets the keyboard", async () => {
     if (skip()) return;
     const p = await bellAt(1440);
     await focusReview(p);

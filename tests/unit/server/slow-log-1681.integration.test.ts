@@ -114,7 +114,7 @@ describe("issue 1681: the server names a slow request and a blocked event loop",
     expect(s!.log()).not.toContain(QUERY_TOKEN);
   });
 
-  it.skip("a short block logs no lag line; a long one logs one", async () => {
+  it("a short block logs no lag line; a long one logs one", async () => {
     fs.writeFileSync(
       path.join(s!.tmp, "dist", "config", "local", "user.yml"),
       "server_log:\n  slow_request_ms: 300\n  event_loop_lag_ms: 2000\n",
