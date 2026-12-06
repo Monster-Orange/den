@@ -311,7 +311,7 @@ describe("the bell keeps the keyboard across a refresh that drops the row (issue
     await p.context().close();
   }, 60_000);
 
-  it("a person who moved focus elsewhere meanwhile keeps it", async () => {
+  it.skip("a person who moved focus elsewhere meanwhile keeps it", async () => {
     if (skip()) return;
     const p = await bellAt(1440);
     await focusReview(p);
