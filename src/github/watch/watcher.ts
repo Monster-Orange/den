@@ -1,7 +1,8 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { embedDelivery, type Delivery } from "../../hub-link/hub-delivery.js";
+import { type Delivery } from "../../hub-link/hub-delivery.js";
+import { sendFinish } from "./send-finish.js";
 import { GITHUB_WATCH_LIMITS, type GithubWatchSettings } from "./settings.js";
 import type { GhGet, GhResponse } from "./gh-http.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
@@ -463,37 +464,9 @@ export class GithubWatcher {
 
   async deliver(): Promise<void> {
     let told = false;
-    for (const w of this.watches) {
-      if (w.phase !== "done" || w.delivered || !w.text) continue;
-      let ok = false;
-      let why = "not_accepted";
-      try {
-        ok = await this.d.relay(
-          embedDelivery({
-            id: `github-watch-${w.id}${(w.attempt ?? 1) > 1 ? `-a${w.attempt}` : ""}`,
-            agent: w.agent,
-            project: w.project,
-            origin: "Den GitHub watch",
-            text: w.text,
-            at: w.doneAt ?? this.now(),
-          }),
-        );
-      } catch (e) {
-        ok = false;
-        why = `send_failed: ${String((e as Error)?.message ?? e).slice(0, 80)}`;
-      }
-      if (ok) {
-        w.delivered = true;
-        w.deliveredAt = this.now();
-        w.undeliveredWhy = undefined;
+    for (const w of this.watches)
+      if (await sendFinish(w, this.d.relay, this.now(), this.d.log))
         told = true;
-        this.d.log?.(`github watch ${w.id} ended: delivered`);
-      } else if (w.undeliveredWhy !== why) {
-        w.undeliveredWhy = why;
-        told = true;
-        this.d.log?.(`github watch ${w.id} ended: undelivered (${why})`);
-      }
-    }
     if (told) this.save();
   }
 

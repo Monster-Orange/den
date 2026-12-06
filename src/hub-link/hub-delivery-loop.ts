@@ -598,8 +598,7 @@ export class DeliveryLoop {
     if (this.seenOf(dv.id).has(dv.id) || this.states.has(dv.id)) return false;
     if ((await this.stateOf(dv.agent)) === "missing") return false;
     this.note(dv.id, "received", dv);
-    await this.hold(dv);
-    return true;
+    return this.hold(dv).then(() => true);
   }
 
   seenLocal(id: string): boolean {
