@@ -144,4 +144,20 @@ describe("a relayed message, through the delivery loop", () => {
     await settle();
     expect(Buffer.concat(pty.writes).toString()).toContain(MESSAGE);
   }, 60_000);
+
+  it("an agent Den does not know: not taken, and taken once the agent exists", async () => {
+    const r = await rig();
+    const loop = loopFor(r, new Set());
+    const dv = embedDelivery({
+      id: "m2",
+      agent: "ghost",
+      project: "north",
+      origin: "http://127.0.0.1:5173",
+      text: MESSAGE,
+      at: Date.now(),
+    });
+    expect(await loop.takeLocal(dv)).toBe(false);
+    expect(loop.seenLocal(dv.id)).toBe(false);
+    expect(loop.holds(dv.id)).toBe(false);
+  }, 60_000);
 });
