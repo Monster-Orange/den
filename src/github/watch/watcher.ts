@@ -12,6 +12,7 @@ export interface GithubWatchDeps {
   get: GhGet;
   settings: () => GithubWatchSettings;
   relay: (dv: Delivery) => Promise<boolean>;
+  landed?: (id: string) => boolean;
   now?: () => number;
   file?: string;
   statusFile?: string;
@@ -95,6 +96,7 @@ export interface Watch {
   doneAt?: number;
   text?: string;
   delivered?: boolean;
+  taken?: boolean;
   deliveredAt?: number;
   undeliveredWhy?: string;
   queued?: boolean;
@@ -465,7 +467,9 @@ export class GithubWatcher {
   async deliver(): Promise<void> {
     let told = false;
     for (const w of this.watches)
-      if (await sendFinish(w, this.d.relay, this.now(), this.d.log))
+      if (
+        await sendFinish(w, this.d.relay, this.now(), this.d.log, this.d.landed)
+      )
         told = true;
     if (told) this.save();
   }
@@ -662,6 +666,7 @@ export class GithubWatcher {
       }
       if (attempt <= w.attempt) return;
       w.delivered = false;
+      w.taken = false;
       w.text = undefined;
       w.doneAt = undefined;
       w.checks = undefined;
