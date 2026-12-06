@@ -1,4 +1,5 @@
 import type { JournalEntry } from "./hub-delivery-journal.js";
+import { HeldWaits, isQueued, waitedSeconds } from "./held-wait.js";
 import { redactSecrets } from "../secrets/redact.js";
 import {
   ackBody,
@@ -168,7 +169,7 @@ export class DeliveryLoop {
   private readonly queue = new Map<string, Delivery[]>();
   private readonly active = new Map<string, Active>();
   private readonly states = new Map<string, AckState>();
-  private readonly heldFirst = new Map<string, number>();
+  private readonly waits = new HeldWaits();
   private readonly jmeta = new Map<
     string,
     Omit<JournalEntry, "at" | "id" | "outcome">
@@ -607,13 +608,7 @@ export class DeliveryLoop {
   }
 
   landedLocal(id: string): boolean {
-    return this.seenOf(id).has(id) && !this.queued(id);
-  }
-
-  private queued(id: string): boolean {
-    for (const q of this.queue.values())
-      if (q.some((dv) => dv.id === id)) return true;
-    return false;
+    return this.seenLocal(id) && !isQueued(this.queue, id);
   }
 
   passLocal(id: string): void {
@@ -946,15 +941,8 @@ export class DeliveryLoop {
     }
     this.waitSaid.delete(agent);
     this.heldCode.delete(agent);
-    const oldest = Math.min(
-      ...batch.map((dv) => {
-        const t = Date.parse(dv.createdAt);
-        return Number.isFinite(t) ? t : now;
-      }),
-    );
-    const waited = Math.max(0, Math.round((now - oldest) / 1000));
     this.d.log?.(
-      `hub delivery: typed ${batch.length} Hub item${batch.length === 1 ? "" : "s"} into ${agent} (oldest waited ${waited}s)`,
+      `hub delivery: typed ${batch.length} Hub item${batch.length === 1 ? "" : "s"} into ${agent} (oldest waited ${waitedSeconds(batch, now)}s)`,
     );
     this.active.set(agent, {
       ids: batch.map((dv) => dv.id),
@@ -965,13 +953,7 @@ export class DeliveryLoop {
       lastBeat: now,
     });
     for (const dv of batch) {
-      const first = this.heldFirst.get(dv.id);
-      if (first !== undefined) {
-        this.heldFirst.delete(dv.id);
-        this.d.log?.(
-          `hub delivery: held ${dv.id} for ${agent} delivered after ${Math.round((now - first) / 1000)}s`,
-        );
-      }
+      this.waits.typed(dv.id, agent, now, this.d.log);
       this.heldReason.delete(dv.id);
       this.heldLogged.delete(dv.id);
       this.note(dv.id, "typed", dv);
@@ -1008,7 +990,7 @@ export class DeliveryLoop {
         : { state: "queued" as const, reason: HELD_WORDS[code] };
     for (const dv of q)
       if (this.heldLogged.get(dv.id) !== code) {
-        if (!this.heldFirst.has(dv.id)) this.heldFirst.set(dv.id, this.now());
+        this.waits.held(dv.id, this.now());
         this.heldLogged.set(dv.id, code);
         this.note(dv.id, "held", dv, code);
       }
