@@ -8,6 +8,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Den's server opens the managed files pull request for every repo that lacks them (issue 2315). Its first check used to record each existing repo as done and open nothing, so only a hand-run `repo managed backfill` brought `close-on-merge.yml` to a repo that was in a project before. "Done" now means the repo has the current files. The first check, and one more check on a Den that already wrote its state file on 0.4.100, opens the pull request where a file is missing or old, skips a repo with an open pull request and one with no push in 90 days, keeps the 30-second pause between pull requests and stops on a rate limit. The server log has one line for each repo it opened or failed.
+- Managed-file commits are the Den agents', never the machine's user (issue 2315). Backfill and the server's check commit with the agents' name and email and sign with their SSH key. Two new Settings, `agents.git.name` and `agents.git.email`, set the author (a default name and a no-reply email); `setting_change` takes them. A Den with no agents' signing key commits nothing: backfill prints `refused: no agents' git identity` for each repo, and Doctor warns and names `agents.git.signing_key`.
 - On the Agents page, picking an agent's row puts the keyboard in its terminal even when the page's own start-up focus lands just after the click (issue 1992). That late focus used to take over the pick's pending focus and then step aside because the row held the keyboard, so typing went nowhere. It now does nothing when something already holds the keyboard or a focus for another pane is on its way.
 
 ## [0.4.100] - 2026-12-05

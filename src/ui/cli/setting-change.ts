@@ -27,6 +27,7 @@ import { patchHubAllowTools, patchHubUrl } from "../../hub-link/hub.js";
 import { patchHubDeliveryLoop } from "../../hub-link/hub-loop.js";
 import { patchAlerts } from "../../notifications/alerts.js";
 import { checkIntent } from "../../shared/agents/permissions.js";
+import { agentGitIdentityValue } from "../../shared/agents/git-signing.js";
 import { parseMachineName } from "../../shared/cli-command.js";
 import { patchEditorOpen } from "../../projects/editor-open-pref.js";
 import { patchEmbed } from "../../apps/embed-settings.js";
@@ -280,6 +281,7 @@ const CATEGORY_OF: readonly [SettingCategory, readonly string[]][] = [
       "skill_packs",
       "skill_packs.**",
       "agents.*.skill_packs",
+      "agents.git.*",
     ],
   ],
   [
@@ -747,6 +749,19 @@ const FIELD_KEYS: readonly {
     },
   },
   { key: "agents.coach.enabled", patch: patchCoachEnabled },
+  ...(["name", "email"] as const).map((k) => ({
+    key: `agents.git.${k}`,
+    patch: ((u, v) => {
+      let val: string | undefined;
+      try {
+        val = agentGitIdentityValue(k, v);
+      } catch (e) {
+        return { ok: false, error: (e as Error).message };
+      }
+      setPath(u, `agents.git.${k}`, val ?? null);
+      return { ok: true };
+    }) as FieldPatch,
+  })),
   {
     key: "server_agent.self_update",
     also: ["server_agent.self_update_from"],

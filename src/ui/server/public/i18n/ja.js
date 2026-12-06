@@ -1899,6 +1899,8 @@
     "set.embed.key_minutes": "埋め込みパネルの許可の有効時間",
     "set.embed.context_max_kb": "共有するページの最大サイズ",
     "set.access.machine_name": "マシン名",
+    "set.agents.git_name": "エージェントのコミット名",
+    "set.agents.git_email": "エージェントのコミットのメール",
     "ident.toast": "このデバイスは {host} の {name} にサインインしました",
     "acct.roleOwner": "オーナー",
     "acd.gAccount": "あなた",
@@ -4917,6 +4919,10 @@
       "ほかのウェブアプリがエージェントと共有できるページの最大サイズです。これより大きいと拒否され、パネルに理由が表示されます。",
     "set.access.machine_name.d":
       "サインアウト中のページでのこのマシンの呼び名 (「<name> で動作」) です。ほかのコンピューターの人がどこでコマンドを実行すればよいかわかります。空欄の場合は短いホスト名を使います。",
+    "set.agents.git_name.d":
+      "管理ファイルのプルリクエストなど、Den がエージェントのために作るコミットの名前。空: Den 既定。",
+    "set.agents.git_email.d":
+      "Den がエージェントのために作るコミットの no-reply メール。個人のアドレスは使いません。空: Den 既定。",
     "set.access.pair.d":
       "GitHub を使わない場合やオフラインの場合: エッジのホスト名 1 つに対する一回限りのリンクと QR コードです (__DEN_CLI__ web login --host <name>)。",
     "set.access.test_installs_here.d":

@@ -355,18 +355,11 @@ describe("issue 2284: a repo joining, a Den update, and the daily check", () => 
   const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "mf-2284-"));
   const sleep = async () => {};
 
-  it("the first run only records the repos: the backfill is the person's run", async () => {
-    const f = fake({ "o/a": {} });
-    const dir = tmp();
-    const r = await joinTick({ stateDir: dir, repos: () => ["o/a"], deps: f.deps, sleep });
-    expect(r.opened).toEqual([]);
-    expect(f.opened).toHaveLength(0);
-  });
-
   it("a repo that joins later gets one PR, once", async () => {
-    const f = fake({ "o/a": {}, "o/new": {} });
+    const f = fake({ "o/a": { files: have("main") }, "o/new": {} });
     const dir = tmp();
     await joinTick({ stateDir: dir, repos: () => ["o/a"], deps: f.deps, sleep });
+    expect(f.opened).toHaveLength(0);
     const r = await joinTick({ stateDir: dir, repos: () => ["o/a", "o/new"], deps: f.deps, sleep });
     expect(r.opened).toEqual(["o/new"]);
     const again = await joinTick({ stateDir: dir, repos: () => ["o/a", "o/new"], deps: f.deps, sleep });
@@ -375,10 +368,12 @@ describe("issue 2284: a repo joining, a Den update, and the daily check", () => 
   });
 
   it("after a Den update changes a copy, every seen repo is checked", async () => {
-    const f = fake({ "o/a": { files: have("main", "name: old\n") } });
+    const repos: Record<string, Repo> = { "o/a": { files: have("main") } };
+    const f = fake(repos);
     const dir = tmp();
     await joinTick({ stateDir: dir, repos: () => ["o/a"], deps: f.deps, hash: "v1", sleep });
     expect(f.opened).toHaveLength(0);
+    repos["o/a"].files = have("main", "name: old\n");
     const r = await joinTick({ stateDir: dir, repos: () => ["o/a"], deps: f.deps, hash: "v2", sleep });
     expect(r.opened).toEqual(["o/a"]);
   });
@@ -459,7 +454,10 @@ describe("issue 2284: review fixes", () => {
     sh(clone, "commit", "-q", "-m", "a");
     sh(clone, "push", "-q", "origin", "main");
     const gh = (async () => ({ code: 0, stdout: "https://github.com/o/r/pull/9\n", stderr: "" })) as never;
-    const r = await openPrViaClone(() => clone, gh)({
+    const key = path.join(root, "k");
+    execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-C", "t", "-f", key]);
+    const who = () => ({ name: "n", email: "n@noreply.invalid", signingKey: key });
+    const r = await openPrViaClone(() => clone, gh, who)({
       repo: "o/r", base: "main", branch: "den/managed-files", title: "t", body: "b",
       files: [{ path: ".github/workflows/x.yml", text: "x" }],
     });

@@ -12,6 +12,41 @@ export interface AgentGitSettings {
 export interface AgentGitBlock {
   signingKey?: string;
   off?: true;
+  name?: string;
+  email?: string;
+}
+
+export const AGENT_GIT_NAME_DEFAULT = "Den agents";
+export const AGENT_GIT_EMAIL_DEFAULT = "den-agents@noreply.den.invalid";
+
+export interface AgentGitIdentity {
+  name: string;
+  email: string;
+}
+
+export function agentGitIdentity(
+  git: AgentGitBlock | undefined,
+): AgentGitIdentity {
+  return {
+    name: git?.name ?? AGENT_GIT_NAME_DEFAULT,
+    email: git?.email ?? AGENT_GIT_EMAIL_DEFAULT,
+  };
+}
+
+export function agentGitIdentityValue(
+  key: "name" | "email",
+  v: unknown,
+): string | undefined {
+  if (v === undefined || v === null) return undefined;
+  const label = `agents.git.${key}`;
+  if (typeof v !== "string" || !v.trim() || /[\r\n<>]/.test(v) || v.length > 200)
+    throw new Error(
+      `${label}: must be one line of text${key === "email" ? " (an email address)" : ""} (got ${JSON.stringify(v)})`,
+    );
+  const t = v.trim();
+  if (key === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t))
+    throw new Error(`${label}: must be an email address (got ${JSON.stringify(v)})`);
+  return t;
 }
 
 export interface AgentSigning extends AgentGitSettings {
@@ -31,12 +66,12 @@ export function gitSigningBlock(
   if (raw === undefined || raw === null) return undefined;
   if (typeof raw !== "object" || Array.isArray(raw))
     throw new Error(
-      `agents.git: must be a mapping with signing or signing_key (got ${JSON.stringify(raw)})`,
+      `agents.git: must be a mapping with signing, signing_key, name or email (got ${JSON.stringify(raw)})`,
     );
   for (const k of Object.keys(raw))
-    if (k !== "signing_key" && k !== "signing")
+    if (!["signing_key", "signing", "name", "email"].includes(k))
       throw new Error(
-        `agents.git.${k}: unknown key (agents.git takes signing and signing_key)`,
+        `agents.git.${k}: unknown key (agents.git takes signing, signing_key, name and email)`,
       );
   const out: AgentGitBlock = {};
   const sw = (raw as { signing?: unknown }).signing;
@@ -60,7 +95,14 @@ export function gitSigningBlock(
       );
     out.signingKey = path.normalize(abs);
   }
-  return out.off || out.signingKey ? out : undefined;
+  const name = agentGitIdentityValue("name", (raw as { name?: unknown }).name);
+  if (name) out.name = name;
+  const email = agentGitIdentityValue(
+    "email",
+    (raw as { email?: unknown }).email,
+  );
+  if (email) out.email = email;
+  return out.off || out.signingKey || out.name || out.email ? out : undefined;
 }
 
 export function agentSigningKeyDir(stateDir: string): string {
