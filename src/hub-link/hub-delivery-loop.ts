@@ -596,6 +596,7 @@ export class DeliveryLoop {
   async takeLocal(dv: Delivery): Promise<boolean> {
     if (!dv.id.startsWith(LOCAL_PREFIX)) return false;
     if (this.seenOf(dv.id).has(dv.id) || this.states.has(dv.id)) return false;
+    if ((await this.stateOf(dv.agent)) === "missing") return false;
     this.note(dv.id, "received", dv);
     await this.hold(dv);
     return true;

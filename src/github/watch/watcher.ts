@@ -94,6 +94,8 @@ export interface Watch {
   doneAt?: number;
   text?: string;
   delivered?: boolean;
+  deliveredAt?: number;
+  undeliveredWhy?: string;
   queued?: boolean;
   startedAt?: number;
   progressAt?: number;
@@ -186,7 +188,6 @@ export class GithubWatcher {
   get nextAt(): number {
     return this.next;
   }
-
 
   async create(a: WatchAsk): Promise<CreateResult> {
     const s = this.d.settings();
@@ -349,6 +350,7 @@ export class GithubWatcher {
         error: `no watch ${id} of yours; github_watch_list lists them.`,
       };
     this.watches.splice(i, 1);
+    this.d.log?.(`github watch ${id} ended: cancelled`);
     this.promote(this.now());
     this.save();
     this.writeStatus(this.now());
@@ -372,7 +374,6 @@ export class GithubWatcher {
       pausedWhy: p ? p.why : null,
     };
   }
-
 
   async tick(): Promise<void> {
     const now = this.now();
@@ -465,6 +466,7 @@ export class GithubWatcher {
     for (const w of this.watches) {
       if (w.phase !== "done" || w.delivered || !w.text) continue;
       let ok = false;
+      let why = "not_accepted";
       try {
         ok = await this.d.relay(
           embedDelivery({
@@ -476,17 +478,24 @@ export class GithubWatcher {
             at: w.doneAt ?? this.now(),
           }),
         );
-      } catch {
+      } catch (e) {
         ok = false;
+        why = `send_failed: ${String((e as Error)?.message ?? e).slice(0, 80)}`;
       }
       if (ok) {
         w.delivered = true;
+        w.deliveredAt = this.now();
+        w.undeliveredWhy = undefined;
         told = true;
+        this.d.log?.(`github watch ${w.id} ended: delivered`);
+      } else if (w.undeliveredWhy !== why) {
+        w.undeliveredWhy = why;
+        told = true;
+        this.d.log?.(`github watch ${w.id} ended: undelivered (${why})`);
       }
     }
     if (told) this.save();
   }
-
 
   private resolvePath(w: Watch): string {
     return w.kind === "pr"
@@ -620,7 +629,6 @@ export class GithubWatcher {
       kind: "list",
     };
   }
-
 
   private apply(call: Call, ws: Watch[], r: GhResponse, now: number): boolean {
     if (call.kind === "resolve") {
@@ -945,7 +953,6 @@ export class GithubWatcher {
     w.text = o.text.replace(/[\r\n]+/g, " ");
   }
 
-
   noteRate(r: GhResponse, now = this.now()): boolean {
     const h = r.headers ?? {};
     const rem = Number(h["x-ratelimit-remaining"]);
@@ -994,7 +1001,6 @@ export class GithubWatcher {
     const paid = Math.floor((this.remaining - s.budgetFloor) / looks);
     return Math.min(CAP_CEILING, Math.max(s.watchesMax, paid));
   }
-
 
   private open(): Watch[] {
     return this.watches.filter((w) => w.phase !== "done" && !w.queued);
@@ -1077,7 +1083,6 @@ export class GithubWatcher {
     return this.pause && this.pause.until > now ? this.pause : null;
   }
 
-
   private what(w: Watch): string {
     return w.kind === "pr"
       ? `${w.repo} pull request ${w.number}`
@@ -1133,7 +1138,8 @@ export class GithubWatcher {
   private prune(now: number): void {
     const before = this.watches.length;
     this.watches = this.watches.filter(
-      (w) => !(w.delivered && (w.doneAt ?? 0) + DONE_KEEP_MS < now),
+      (w) =>
+        !(w.delivered && (w.deliveredAt ?? w.doneAt ?? 0) + DONE_KEEP_MS < now),
     );
     if (this.watches.length !== before) this.save();
   }
