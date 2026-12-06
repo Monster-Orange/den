@@ -168,6 +168,7 @@ export class DeliveryLoop {
   private readonly queue = new Map<string, Delivery[]>();
   private readonly active = new Map<string, Active>();
   private readonly states = new Map<string, AckState>();
+  private readonly heldFirst = new Map<string, number>();
   private readonly jmeta = new Map<
     string,
     Omit<JournalEntry, "at" | "id" | "outcome">
@@ -605,6 +606,16 @@ export class DeliveryLoop {
     return this.seenOf(id).has(id);
   }
 
+  landedLocal(id: string): boolean {
+    return this.seenOf(id).has(id) && !this.queued(id);
+  }
+
+  private queued(id: string): boolean {
+    for (const q of this.queue.values())
+      if (q.some((dv) => dv.id === id)) return true;
+    return false;
+  }
+
   passLocal(id: string): void {
     if (!id.startsWith(LOCAL_PREFIX)) return;
     this.seenOf(id).add(id);
@@ -954,6 +965,13 @@ export class DeliveryLoop {
       lastBeat: now,
     });
     for (const dv of batch) {
+      const first = this.heldFirst.get(dv.id);
+      if (first !== undefined) {
+        this.heldFirst.delete(dv.id);
+        this.d.log?.(
+          `hub delivery: held ${dv.id} for ${agent} delivered after ${Math.round((now - first) / 1000)}s`,
+        );
+      }
       this.heldReason.delete(dv.id);
       this.heldLogged.delete(dv.id);
       this.note(dv.id, "typed", dv);
@@ -990,6 +1008,7 @@ export class DeliveryLoop {
         : { state: "queued" as const, reason: HELD_WORDS[code] };
     for (const dv of q)
       if (this.heldLogged.get(dv.id) !== code) {
+        if (!this.heldFirst.has(dv.id)) this.heldFirst.set(dv.id, this.now());
         this.heldLogged.set(dv.id, code);
         this.note(dv.id, "held", dv, code);
       }

@@ -11041,11 +11041,14 @@ void CRASH_GATE.then(() => {
           log: (l) => serverLog(`  ${l}`, "warn"),
         }),
       );
+    let landedRelay: ((id: string) => boolean) | undefined;
+    void import("../../hub-link/hub-delivery-service.js").then((h) => (landedRelay = h.relayLanded));
     void hubChecked.then(() => import("../../github/github-watch-service.js"))
       .then((m) =>
         m.startGithubWatch({
           relay: async (dv) =>
             (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
+          landed: (id) => landedRelay?.(id) ?? false,
           log: (l) => serverLog(`  ${l}`, "warn"),
         }),
       )

@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A GitHub watch's finish notice is shown as delivered only once it is in the agent's conversation, not when Den's delivery loop merely holds it (issue 2322). Before, the watch list said delivered while the message waited for the agent's next free turn, and a run's result could reach the agent hours late. The watch now stays undelivered until the loop has typed the message, and the server log has one line when a held message is finally typed, with how long it waited.
 - On the Agents page, picking an agent's row puts the keyboard in its terminal even when the page's own start-up focus lands just after the click (issue 1992). That late focus used to take over the pick's pending focus and then step aside because the row held the keyboard, so typing went nowhere. It now does nothing when something already holds the keyboard or a focus for another pane is on its way.
 
 ## [0.4.100] - 2026-12-05

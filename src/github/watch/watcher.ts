@@ -11,6 +11,7 @@ export interface GithubWatchDeps {
   get: GhGet;
   settings: () => GithubWatchSettings;
   relay: (dv: Delivery) => Promise<boolean>;
+  landed?: (id: string) => boolean;
   now?: () => number;
   file?: string;
   statusFile?: string;
@@ -94,6 +95,7 @@ export interface Watch {
   doneAt?: number;
   text?: string;
   delivered?: boolean;
+  taken?: boolean;
   queued?: boolean;
   startedAt?: number;
   progressAt?: number;
@@ -464,29 +466,32 @@ export class GithubWatcher {
     let told = false;
     for (const w of this.watches) {
       if (w.phase !== "done" || w.delivered || !w.text) continue;
-      let ok = false;
-      try {
-        ok = await this.d.relay(
-          embedDelivery({
-            id: `github-watch-${w.id}${(w.attempt ?? 1) > 1 ? `-a${w.attempt}` : ""}`,
-            agent: w.agent,
-            project: w.project,
-            origin: "Den GitHub watch",
-            text: w.text,
-            at: w.doneAt ?? this.now(),
-          }),
-        );
-      } catch {
-        ok = false;
+      const dv = embedDelivery({
+        id: `github-watch-${w.id}${(w.attempt ?? 1) > 1 ? `-a${w.attempt}` : ""}`,
+        agent: w.agent,
+        project: w.project,
+        origin: "Den GitHub watch",
+        text: w.text,
+        at: w.doneAt ?? this.now(),
+      });
+      if (!w.taken) {
+        let ok = false;
+        try {
+          ok = await this.d.relay(dv);
+        } catch {
+          ok = false;
+        }
+        if (!ok) continue;
+        w.taken = true;
+        told = true;
       }
-      if (ok) {
+      if (!this.d.landed || this.d.landed(dv.id)) {
         w.delivered = true;
         told = true;
       }
     }
     if (told) this.save();
   }
-
 
   private resolvePath(w: Watch): string {
     return w.kind === "pr"
@@ -681,6 +686,7 @@ export class GithubWatcher {
       }
       if (attempt <= w.attempt) return;
       w.delivered = false;
+      w.taken = false;
       w.text = undefined;
       w.doneAt = undefined;
       w.checks = undefined;
