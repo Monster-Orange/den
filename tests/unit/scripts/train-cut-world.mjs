@@ -77,7 +77,12 @@ export const makeDeps = (f) => ({
       return f.trees[args[1].replace(/\^\{tree\}$/, "")] ?? "T0";
     if (args[0] === "rev-parse")
       return f.tags[args[1].replace(/\^\{commit\}$/, "")];
-    if (args[0] === "log") return f.merges.join("\n");
+    if (args[0] === "log" && args.includes("--first-parent"))
+      return f.merges.map((s, i) => `h${i}\tp${i} q${i}\t${s}`).join("\n");
+    if (args[0] === "log") {
+      const i = Number(/^p(\d+)\.\.q/.exec(args.at(-1))[1]);
+      return (f.prCommits?.[f.merges[i]] ?? []).join("\n");
+    }
     if (args.includes("tag") && args.includes("-s")) return "";
     if (args[0] === "push") return "";
     throw new Error(`unfaked git ${k}`);
@@ -99,7 +104,10 @@ export const makeDeps = (f) => ({
   pr: {
     async get(n) {
       f.calls.push(["pr.get", String(n)]);
-      return f.prs[n] ?? { title: "", body: "" };
+      return {
+        ...(f.prs[n] ?? { title: "", body: "" }),
+        base: { repo: { full_name: "o/r" } },
+      };
     },
     async find(branch) {
       return f.openPrs?.[branch] ?? null;

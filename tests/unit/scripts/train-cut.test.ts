@@ -43,6 +43,7 @@ interface Fake {
   versionAt?: Record<string, string>;
   ghRuns?: Record<string, unknown>;
   mainMerges?: Record<string, string>[];
+  prCommits?: Record<string, string[]>;
 }
 
 const entry = (tree: string) => ({
@@ -102,7 +103,7 @@ beforeEach(() => {
     version: "0.4.99-dev.1",
     merges: ["Merge PR 33: Something (issue 30)", "Merge PR 32: Else"],
     prs: {
-      32: { title: "Else", body: "It changes it. issue 20 and issue 30" },
+      32: { title: "Else", body: "It changes it. Fixes #20, closes #30" },
       33: { title: "Something", body: "" },
     },
     view: [
@@ -192,19 +193,53 @@ describe("train-cut: the items line", () => {
     expect(taggedAt().join(" ")).toContain("items: 10, 11, 20, 30");
   });
 
-  it("reads issue numbers from PR titles, bodies and merge subjects", async () => {
-    fake.merges = ["Merge PR 40: A (issue 7)", "Merge PR 41: B"];
-    fake.prs = {
-      40: { title: "A (issue 7)", body: "" },
-      41: { title: "B (issue 8)", body: "also issue #9" },
-    };
-    expect((await train()).items).toEqual([10, 11, 8, 9, 7]);
+  const only = (body: string, commits: string[] = []) => {
+    fake.tags = {};
+    fake.version = "0.4.99-dev.0";
+    fake.merges = ["Merge pull request #50 from o/branch"];
+    fake.prs = { 50: { title: "A (issue 6)", body } };
+    fake.prCommits = { [fake.merges[0]]: commits };
+  };
+
+  it("takes the closed issue, not one mentioned in passing", async () => {
+    only("Fixes #2152\n\nThe rest is: that is issue 2153, the next PR.");
+    expect((await train()).items).toEqual([2152]);
   });
 
-  it("never reads a PR number as an issue", async () => {
-    fake.merges = ["Merge PR 50: C"];
-    fake.prs = { 50: { title: "C", body: "see #77 and PR 78" } };
-    expect((await train()).items).toEqual([10, 11]);
+  it("finds no item in a passing mention", async () => {
+    only("that is issue 2153, the next PR. Refs #7, see #8 and PR 9");
+    expect((await train()).code).toBe("no-items");
+  });
+
+  it("takes every closing keyword form", async () => {
+    only(
+      "Closes #1\nresolved: #2\nfix o/r#3\nFixes https://github.com/o/r/issues/4",
+    );
+    expect((await train()).items).toEqual([1, 2, 3, 4]);
+  });
+
+  it("skips another repository's issue, and keywords quoted as code", async () => {
+    only(
+      "Fixes other/repo#1\n`Fixes #2`\n```\nCloses #3\n```\n<!-- Fixes #4 -->\nFixes #5",
+    );
+    expect((await train()).items).toEqual([5]);
+  });
+
+  it("takes (issue N) from the PR's commit subjects", async () => {
+    only("", [
+      "Do a thing (issue 41)",
+      "Two more (issues 42, 43)",
+      "Red first (issue 44, red)",
+      "Mentions issue 45 only",
+      "Later (issue 46 brings it back)",
+    ]);
+    expect((await train()).items).toEqual([41, 42, 43, 44]);
+  });
+
+  it("takes (issue N) from the merge subject itself", async () => {
+    fake.merges = ["Merge PR 40: A (issue 7)"];
+    fake.prs = { 40: { title: "A", body: "" } };
+    expect((await train()).items).toEqual([10, 11, 7]);
   });
 });
 
@@ -343,7 +378,7 @@ describe("train-cut: the version PR is the gate", () => {
 
   it("counts the issues of PRs that merged before the version PR, from the merge commit", async () => {
     fake.merges = ["Merge PR 60: Late (issue 60)"];
-    fake.prs = { 60: { title: "Late (issue 60)", body: "" } };
+    fake.prs = { 60: { title: "Late", body: "Fixes #60" } };
     const r = await train();
     expect(r.items).toEqual([10, 11, 60]);
     expect(
