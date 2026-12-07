@@ -9754,8 +9754,10 @@ async function handleRequest(
           if (Object.keys(web).length) user.web = web;
           else delete user.web;
         }
-        for (const k of ["name", "email"] as const) {
-          const v = body[`agents_git_${k}`];
+        for (const [k, v] of [
+          ["name", body.agents_git_name],
+          ["email", body.agents_git_email],
+        ] as const) {
           if (v === undefined) continue;
           let val: string | undefined;
           try {
