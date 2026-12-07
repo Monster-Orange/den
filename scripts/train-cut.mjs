@@ -4,39 +4,25 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { decide, entryOf, greenRuns, testedOf } from "./release-tree-check.mjs";
+import { testedOf } from "./release-tree-check.mjs";
+import {
+  isAncestor,
+  openOrResume,
+  QUEUE,
+  redact,
+  retrier,
+  Step,
+  testedLookup,
+  treeIsTested,
+  tryStep,
+  waitMerge,
+} from "./train-pr.mjs";
 
-const QUEUE = "origin/next/queue";
+export { testedLookup };
+
 const MAIN = "origin/main";
 const SCAN = 50;
 export const LABEL = "local.den.train";
-
-class Step extends Error {
-  constructor(step, code, cause) {
-    super(`${step}: ${code}`);
-    this.step = step;
-    this.code = code;
-    this.cause = cause;
-  }
-}
-
-const tryStep = async (step, fn) => {
-  try {
-    return await fn();
-  } catch (e) {
-    throw new Step(step, `${step}-failed`, e);
-  }
-};
-
-const isAncestor = (git, a, b) => {
-  try {
-    git(["merge-base", "--is-ancestor", a, b]);
-    return true;
-  } catch (e) {
-    if (e.status === 1) return false;
-    throw e;
-  }
-};
 
 function takeLock(dir) {
   for (let i = 0; i < 2; i++) {
@@ -145,6 +131,71 @@ export function makeVersionCommit(git, { sha, version, message, key }) {
   }
 }
 
+export function makeMainMerge(git, { sha, main, tree, key }) {
+  return git([
+    "-c",
+    "gpg.format=ssh",
+    "-c",
+    `user.signingkey=${key}`,
+    "commit-tree",
+    "-S",
+    tree,
+    "-p",
+    sha,
+    "-p",
+    main,
+    "-m",
+    "Merge main into next/queue",
+  ]);
+}
+
+function mainToBring(git, sha) {
+  if (isAncestor(git, MAIN, sha)) return null;
+  const kept = git(["rev-parse", `${sha}^{tree}`]);
+  let tree = null;
+  try {
+    tree = git(["merge-tree", "--write-tree", sha, MAIN]);
+  } catch (e) {
+    if (e.status !== 1) throw e;
+  }
+  if (tree !== kept) {
+    const stop = new Step("main", "main-differs");
+    stop.paths = git(["diff", "--name-only", sha, tree ?? MAIN])
+      .split("\n")
+      .filter(Boolean);
+    throw stop;
+  }
+  return { sha, tree, main: git(["rev-parse", MAIN]) };
+}
+
+async function bringMain(deps, { sha, main, tree }) {
+  const { git, signingKey: key } = deps;
+  const branch = `b/main-into-queue-${main.slice(0, 12)}`;
+  const n = await openOrResume(deps, {
+    branch,
+    title: "Merge main into next/queue",
+    body: "The daily train brings main into next/queue before it cuts. It changes no files.",
+    holds: (head) =>
+      isAncestor(git, sha, head) &&
+      isAncestor(git, MAIN, head) &&
+      git(["rev-parse", `${head}^{tree}`]) === tree,
+    build: () =>
+      tryStep("main", () => deps.mainMerge({ sha, main, tree, key })),
+  });
+  await waitMerge(deps, {
+    n,
+    branch,
+    fits: (would) =>
+      would === git(["rev-parse", `${QUEUE}^{tree}`]) ? [] : null,
+  });
+  await retrier(deps)("fetch", () =>
+    git(["fetch", "origin", "next/queue", "main", "--tags"]),
+  );
+  const tip = git(["rev-parse", QUEUE]);
+  if (!isAncestor(git, MAIN, tip)) throw new Step("main", "tip-lacks-main");
+  return tip;
+}
+
 async function runTrainInner(deps) {
   const { git, alert, out, lockDir, signingKey, dryRun, pr } = deps;
   if (!takeLock(lockDir)) {
@@ -169,10 +220,9 @@ async function runTrainInner(deps) {
         .split("\n")
         .filter(Boolean),
     );
-    const sha = commits[0];
+    let sha = commits[0];
     if (!sha) throw new Step("list", "list-failed");
-    if (!(await tryStep("main", () => isAncestor(git, MAIN, sha))))
-      throw new Step("main", "tip-lacks-main");
+    const behind = await tryStep("main", () => mainToBring(git, sha));
     const own = await tryStep(
       "version",
       () => JSON.parse(git(["show", `${sha}:package.json`])).version,
@@ -232,101 +282,54 @@ async function runTrainInner(deps) {
       out(`train: would-cut ${tag} at ${sha} items: ${items.join(", ")}`);
       return { code: "would-cut", sha, tag, items };
     }
-    let target = sha;
+    if (behind) sha = await tryStep("main", () => bringMain(deps, behind));
     const dev = tag.slice(1);
-    const vc = await tryStep("version-commit", () =>
-      deps.versionCommit({
-        sha,
-        version: dev,
-        message: `Version: ${dev}`,
-        key: signingKey,
-      }),
-    );
     const branch = `train/${tag}`;
-    await tryStep("push-branch", () =>
-      git(["push", "origin", `${vc}:refs/heads/${branch}`]),
-    );
-    const n = await tryStep("open-pr", () =>
-      pr.open({
-        branch,
-        title: `Version: ${dev}`,
-        body: `The daily train's version commit for ${tag}. It changes only the version fields.`,
-      }),
-    );
-    const end = Date.now() + (deps.mergeWaitMs ?? 7_200_000);
-    let updated = false;
-    let merging = false;
-    let waitingSince = null;
-    const required = await tryStep("wait-merge", () => pr.required());
-    for (;;) {
-      const v = await tryStep("wait-merge", () => pr.view(n));
-      if (v.state === "MERGED") {
-        target = v.mergeCommit;
-        break;
-      }
-      if (v.state === "CLOSED")
-        throw new Step("wait-merge", "version-pr-closed");
-      if (v.checks === "red") {
-        await tryStep("wait-merge", () => pr.close(n));
-        throw new Step("wait-merge", "version-pr-red");
-      }
-      if (v.state === "OPEN" && v.checks === "green" && !merging) {
-        const would = await tryStep("wait-merge", () => {
-          git(["fetch", "origin", "next/queue", branch]);
-          return git(["merge-tree", "--write-tree", QUEUE, v.head]);
-        }).catch(() => null);
-        const green = await tryStep("wait-merge", () => deps.tested(v.head));
-        const fits =
-          would &&
-          decide({
-            tree: would,
-            green,
-            statuses: [],
-            context: "",
-            required: false,
-          }).ok;
-        if (fits) {
-          const missing = required.filter(
-            (c) => String(v.contexts?.[c] ?? "").toUpperCase() !== "SUCCESS",
-          );
-          if (!missing.length) {
-            await tryStep("merge-pr", () => pr.merge(n, v.head));
-            merging = true;
-            continue;
-          }
-          waitingSince ??= Date.now();
-          if (Date.now() - waitingSince > (deps.requiredWaitMs ?? 1_200_000))
-            throw new Step("wait-merge", "required-check-missing");
-        } else {
-          if (updated) throw new Step("wait-merge", "version-pr-behind");
-          updated = true;
-          await tryStep("update-branch", () => pr.update(n));
-        }
-      }
-      if (Date.now() > end) throw new Step("wait-merge", "wait-merge-timeout");
-      await deps.sleep(60_000);
-    }
-    await tryStep("fetch", () =>
-      git(["fetch", "origin", "next/queue", "--tags"]),
-    );
+    const n = await openOrResume(deps, {
+      branch,
+      title: `Version: ${dev}`,
+      body: `The daily train's version commit for ${tag}. It changes only the version fields.`,
+      holds: (head) =>
+        isAncestor(git, sha, head) &&
+        git(["diff", "--name-only", sha, head])
+          .split("\n")
+          .filter(Boolean)
+          .every((f) => VERSION_FILES.includes(f)) &&
+        JSON.parse(git(["show", `${head}:package.json`])).version === dev,
+      build: () =>
+        tryStep("version-commit", () =>
+          deps.versionCommit({
+            sha,
+            version: dev,
+            message: `Version: ${dev}`,
+            key: signingKey,
+          }),
+        ),
+    });
+    const merged = await waitMerge(deps, {
+      n,
+      branch,
+      fits: async (would, head) => {
+        const green = await deps.tested(head);
+        return treeIsTested(would, green) ? green : null;
+      },
+    });
+    const target = merged.commit;
+    const retry = retrier(deps);
+    const refetch = () =>
+      retry("fetch", () => git(["fetch", "origin", "next/queue", "--tags"]));
+    await refetch();
     const tree = await tryStep("tested-tree", () =>
       git(["rev-parse", `${target}^{tree}`]),
     );
-    for (let miss = 0; ; miss++) {
-      const green = await tryStep("tested-tree", () => deps.tested(target));
-      const r = decide({
-        tree,
-        green,
-        statuses: [],
-        context: "",
-        required: false,
-      });
-      if (r.ok) break;
-      if (miss >= 1) throw new Step("tested-tree", "tree-untested");
-      await deps.sleep(60_000);
-      await tryStep("fetch", () =>
-        git(["fetch", "origin", "next/queue", "--tags"]),
-      );
+    let green = merged.proof;
+    for (let miss = 0; !treeIsTested(tree, green); miss++) {
+      if (miss >= 2) throw new Step("tested-tree", "tree-untested");
+      if (miss) {
+        await deps.sleep(60_000);
+        await refetch();
+      }
+      green = await retry("tested-tree", () => deps.tested(target));
     }
     items = await itemsUpTo(target);
     const message = `${tag}\n\nitems: ${items.join(", ")}\n\nThe daily train: the next/queue tip, as a version commit whose merge the full test run passed.`;
@@ -339,10 +342,14 @@ async function runTrainInner(deps) {
   } catch (e) {
     if (!(e instanceof Step)) throw e;
     out(`train: ${e.code} (step ${e.step})`);
+    const detail = redact(e.cause?.message);
+    if (detail) out(`train: detail ${detail}`);
+    if (e.paths) out(`train: paths ${e.paths.join(", ")}`);
     await alert({
       step: e.step,
       code: e.code,
-      detail: String(e.cause?.message ?? ""),
+      detail,
+      ...(e.paths ? { paths: e.paths } : {}),
     });
     return { code: "failed", step: e.step };
   } finally {
@@ -467,6 +474,23 @@ export function checksOf(rollup) {
 
 const ghPr = (cwd, repo) => ({
   get: async (n) => JSON.parse(gh(cwd, ["api", `repos/${repo}/pulls/${n}`])),
+  find: async (branch) =>
+    JSON.parse(
+      gh(cwd, [
+        "pr",
+        "list",
+        "--repo",
+        repo,
+        "--head",
+        branch,
+        "--base",
+        "next/queue",
+        "--state",
+        "open",
+        "--json",
+        "number",
+      ]),
+    )[0]?.number ?? null,
   open: async ({ branch, title, body }) =>
     Number(
       gh(cwd, [
@@ -547,21 +571,31 @@ function realDeps(env, dryRun) {
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
     versionCommit: (a) => makeVersionCommit(realGit(cwd), a),
     pr: ghPr(cwd, repo),
-    tested: async (sha) =>
-      greenRuns((p) => JSON.parse(gh(cwd, ["api", p])), repo, sha)
-        .map((r) => entryOf(r, testedOf(repo, r.id)))
-        .filter(Boolean),
+    mainMerge: (a) => makeMainMerge(realGit(cwd), a),
+    tested: testedLookup({
+      repo,
+      get: (p) => JSON.parse(gh(cwd, ["api", p])),
+      testedOf,
+    }),
     record: (r) => {
       fs.mkdirSync(path.dirname(stateFile(env)), { recursive: true });
       fs.writeFileSync(stateFile(env), JSON.stringify(r));
     },
     alert: async (a) => {
-      process.stderr.write(`::error::train step ${a.step}: ${a.code}\n`);
+      const paths = (a.paths ?? []).join(" ");
+      process.stderr.write(
+        `::error::train step ${a.step}: ${a.code}${paths && ` ${paths}`}\n`,
+      );
       const cmd = env.DEN_TRAIN_ALERT_CMD;
       if (cmd)
         spawnSync(cmd, [], {
           shell: true,
-          env: { ...env, TRAIN_STEP: a.step, TRAIN_CODE: a.code },
+          env: {
+            ...env,
+            TRAIN_STEP: a.step,
+            TRAIN_CODE: a.code,
+            TRAIN_PATHS: paths,
+          },
         });
     },
     out: (l) => process.stdout.write(`${l}\n`),
