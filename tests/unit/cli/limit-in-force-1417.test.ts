@@ -68,9 +68,9 @@ describe("the lookup: an agent limit's value in force, and its source", () => {
     (k) => {
       const r = agentLimitInForce(k, user(), den());
       expect(r?.from).toBe("default");
-      expect(k === "subagents_respect_load_hold" ? "boolean" : "number").toBe(
-        typeof r?.value,
-      );
+      const toggle =
+        k === "subagents_respect_load_hold" || k === "restart_after_update";
+      expect(toggle ? "boolean" : "number").toBe(typeof r?.value);
     },
   );
 

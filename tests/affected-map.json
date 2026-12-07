@@ -3217,6 +3217,7 @@
       "when": ["tests/fixtures/claude-helpers/**"],
       "run": [
         "tests/unit/agents/claude-helpers.test.ts",
+        "tests/unit/agents/update-refresh-390.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts"
       ],
       "why": "tests that read tests/fixtures/claude-helpers/"

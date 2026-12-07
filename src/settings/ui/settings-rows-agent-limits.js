@@ -77,6 +77,27 @@ export const AGENT_LIMIT_ROWS = [
       ctx.post({ agents_limits: { subagents_respect_load_hold: !!v } }),
   },
   {
+    id: "agents.restart_after_update",
+    category: "agents",
+    label: "Restart agents after an update",
+    description:
+      "On, after Den updates itself, each agent still on the old Den's tools restarts once it is idle. It keeps its conversation, and no turn is cut. The bell says which agents restarted. Off, restart them yourself on the Agents page.",
+    keywords: [
+      "agents",
+      "restart",
+      "update",
+      "tools",
+      "idle",
+      "restart_after_update",
+    ],
+    scope: "user",
+    keys: ["agents_limits.restart_after_update"],
+    control: { type: "toggle" },
+    read: (ctx) => ctx.data.agents_limits?.restart_after_update !== false,
+    write: (v, ctx) =>
+      ctx.post({ agents_limits: { restart_after_update: !!v } }),
+  },
+  {
     id: "agents.handoff_queue_minutes",
     category: "agents",
     label: "Queued handoff wait",

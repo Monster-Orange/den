@@ -160,6 +160,7 @@
     ["agents.max_per_project", "defaults"],
     ["agents.max_subagents", "agents"],
     ["agents.subagents_respect_load_hold", "agents"],
+    ["agents.restart_after_update", "agents"],
     ["agents.handoff_queue_minutes", "agents"],
     ["agents.skill_packs", "agents"],
     ["agents.skill_packs.pstack", "agents"],
