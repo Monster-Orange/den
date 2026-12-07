@@ -42,6 +42,31 @@ export type AgentStopCheck =
   | (Extract<HeldOpCheck<AgentStopArgs>, { ok: true }> & { selfEnd?: boolean })
   | { ok: false; error: string };
 
+function parseEntry(
+  item: unknown,
+): { id: string; reason: string; project?: string } | { error: string } {
+  const e = (item ?? {}) as Record<string, unknown>;
+  for (const k of Object.keys(e))
+    if (k !== "agent" && k !== "reason" && k !== "project")
+      return {
+        error: `${k}: unknown field (each agent takes agent and reason)`,
+      };
+  const id = typeof e.agent === "string" ? e.agent.trim() : "";
+  if (!id) return { error: "each agent needs an id" };
+  if (id === SERVER_AGENT_ID)
+    return { error: "Den's own agent is never stopped by another agent" };
+  const reason = typeof e.reason === "string" ? e.reason.trim() : "";
+  if (!reason) return { error: `agent ${id} needs a one-line reason` };
+  if (reason.length > AGENT_STOP_REASON_MAX)
+    return {
+      error: `agent ${id}: the reason is at most ${AGENT_STOP_REASON_MAX} characters`,
+    };
+  const { project } = e;
+  if (project !== undefined && (typeof project !== "string" || !project))
+    return { error: `agent ${id}: project must be a project's name` };
+  return { id, reason, project };
+}
+
 export async function checkAgentStop(
   d: AgentsResolved,
   raw: Record<string, unknown>,
@@ -69,34 +94,14 @@ export async function checkAgentStop(
   const lines: ReviewLine[] = [];
   const blocked: string[] = [];
   for (const item of raw.agents as unknown[]) {
-    const e = (item ?? {}) as Record<string, unknown>;
-    for (const k of Object.keys(e))
-      if (k !== "agent" && k !== "reason" && k !== "project")
-        return no(`${k}: unknown field (each agent takes agent and reason)`);
-    const id = typeof e.agent === "string" ? e.agent.trim() : "";
-    if (!id) return no("each agent needs an id");
-    if (id === SERVER_AGENT_ID)
-      return no("Den's own agent is never stopped by another agent");
-    const reason = typeof e.reason === "string" ? e.reason.trim() : "";
-    if (!reason) return no(`agent ${id} needs a one-line reason`);
-    if (reason.length > AGENT_STOP_REASON_MAX)
-      return no(
-        `agent ${id}: the reason is at most ${AGENT_STOP_REASON_MAX} characters`,
-      );
+    const e = parseEntry(item);
+    if ("error" in e) return no(e.error);
+    const { id, reason } = e;
     if (seen.has(id)) return no(`agent ${id} is listed twice`);
     seen.add(id);
-    if (
-      e.project !== undefined &&
-      (typeof e.project !== "string" || !e.project)
-    )
-      return no(`agent ${id}: project must be a project's name`);
     let rec;
     try {
-      rec = agentRecord(
-        d,
-        id,
-        (e.project as string | undefined) ?? rawProject ?? who.project,
-      );
+      rec = agentRecord(d, id, e.project ?? rawProject ?? who.project);
     } catch (err) {
       return no((err as Error).message);
     }

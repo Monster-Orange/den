@@ -21,6 +21,7 @@ import {
   localPersonasDir,
   type PersonaInput,
   checkPersonaInput,
+  heldUpdateArgs,
   PersonaInputError,
   newPersonaId,
   writeLocalPersona,
@@ -666,11 +667,9 @@ function personaUpdateCheck(
           error: `${k}: unknown field (a persona takes ${PERSONA_KEYS.join(", ")})`,
         };
     const input = checkedInput(d, { ...was, ...given });
+    const now = input as unknown as Record<string, unknown>;
     const changed = PERSONA_KEYS.filter(
-      (k) =>
-        JSON.stringify(
-          (input as unknown as Record<string, unknown>)[k] ?? undefined,
-        ) !== JSON.stringify(was[k]),
+      (k) => JSON.stringify(now[k] ?? undefined) !== JSON.stringify(was[k]),
     );
     if (!changed.length)
       return { ok: false, error: `nothing to change in persona ${id}` };
@@ -697,7 +696,7 @@ function personaUpdateCheck(
             )
           : LOCAL_FILE_LINE,
         ...changed.map((k): ReviewLine => {
-          const v = (input as unknown as Record<string, unknown>)[k];
+          const v = now[k];
           const said = Array.isArray(v) ? v.join(", ") : String(v ?? "");
           return said || !Array.isArray(v)
             ? rl(`${k}: ${said}`, "ap.det.persona.field", { field: k, v: said })
@@ -706,12 +705,7 @@ function personaUpdateCheck(
         rl("As it will read:", "ap.det.persona.asItWillRead"),
         ...personaReview(input),
       ]),
-      args: {
-        id,
-        ...Object.fromEntries(changed.map((k) => [k, null])),
-        ...input,
-        ...(inProject ? { project: ws } : {}),
-      },
+      args: heldUpdateArgs(id, changed, input, inProject ? ws : undefined),
     };
   } catch (e) {
     return heldError(e);

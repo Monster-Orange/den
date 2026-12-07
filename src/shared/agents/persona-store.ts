@@ -220,6 +220,16 @@ export function checkPersonaInput(
   };
 }
 
+export function heldUpdateArgs(
+  id: string,
+  changed: readonly string[],
+  input: PersonaInput,
+  project?: string,
+): Record<string, unknown> {
+  const cleared = Object.fromEntries(changed.map((k) => [k, null]));
+  return { id, ...cleared, ...input, ...(project ? { project } : {}) };
+}
+
 export function personaMarkdown(
   id: string,
   input: PersonaInput,
