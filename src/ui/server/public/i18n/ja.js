@@ -2096,6 +2096,7 @@
     "ag.removedMany": "停止中のエージェント {n} 件を削除しました",
     "ag.undo": "元に戻す",
     "ag.restored": "一覧に戻しました: {ids}",
+    "ag.rmAll": "停止中をすべて削除 ({n})",
     "ag.noResume": "{runtime} は会話を再開できません",
     "ag.interrupted": "{name} の再起動でエージェント {n} 件が中断されました",
     "ag.resumeAll": "すべて再開",

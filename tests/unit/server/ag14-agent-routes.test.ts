@@ -126,7 +126,7 @@ describe("Remove all stopped (issue 1086)", () => {
     for (const i of [0, 1, 2]) await stopped(a, ids[i], i);
     const out = await removeEach(
       ["planner", "devops", "reviewer", "orchestrator"],
-      async (id) => {
+      async (id: string) => {
         const { status, json } = await a.call(
           "POST",
           `/api/workspaces/north/agents/${id}/remove`,

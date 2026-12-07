@@ -2173,6 +2173,7 @@
     "ag.removedMany.one": "{n} agente detenido quitado",
     "ag.undo": "Deshacer",
     "ag.restored": "De vuelta en la lista: {ids}",
+    "ag.rmAll": "Quitar todos los detenidos ({n})",
     "ag.noResume": "{runtime} no puede reanudar una conversación",
     "ag.interrupted": "{n} agentes se interrumpieron al reiniciarse {name}",
     "ag.interrupted.one": "{n} agente se interrumpió al reiniciarse {name}",

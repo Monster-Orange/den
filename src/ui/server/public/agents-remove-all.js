@@ -1,35 +1,3 @@
-const WORDS = {
-  en: {
-    "ag.rmAll": "Remove all stopped ({n})",
-    "ag.rmAll.t": "Remove {n} stopped agents?",
-    "ag.rmAll.t.one": "Remove {n} stopped agent?",
-    "ag.rmAll.m": "Running agents stay.",
-    "ag.rmAll.ok": "Remove {n}",
-    "ag.rmAll.failed": "Some agents were not removed",
-  },
-  es: {
-    "ag.rmAll": "Quitar todos los detenidos ({n})",
-    "ag.rmAll.t": "¿Quitar {n} agentes detenidos?",
-    "ag.rmAll.t.one": "¿Quitar {n} agente detenido?",
-    "ag.rmAll.m": "Los agentes en ejecución se quedan.",
-    "ag.rmAll.ok": "Quitar {n}",
-    "ag.rmAll.failed": "No se quitaron algunos agentes",
-  },
-  ja: {
-    "ag.rmAll": "停止中をすべて削除 ({n})",
-    "ag.rmAll.t": "停止中のエージェント {n} 件を削除しますか？",
-    "ag.rmAll.t.one": "停止中のエージェント {n} 件を削除しますか？",
-    "ag.rmAll.m": "実行中のエージェントは残ります。",
-    "ag.rmAll.ok": "{n} 件を削除",
-    "ag.rmAll.failed": "削除できなかったエージェントがあります",
-  },
-};
-
-const catalogs = globalThis.window?.denMessages;
-if (catalogs)
-  for (const [lang, words] of Object.entries(WORDS))
-    if (catalogs[lang]) Object.assign(catalogs[lang], words);
-
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export async function removeEach(items, remove) {
@@ -64,9 +32,8 @@ export async function removeAllStopped({
   if (!n) return;
   let out = null;
   await askConfirm({
-    title: t(n === 1 ? "ag.rmAll.t.one" : "ag.rmAll.t", { n }),
-    message: t("ag.rmAll.m"),
-    okLabel: t("ag.rmAll.ok", { n }),
+    title: t("ag.rmAll", { n }),
+    okLabel: t("ag.remove"),
     danger: true,
     opener,
     onAnswer: (yes) =>
@@ -80,7 +47,7 @@ export async function removeAllStopped({
   if (!out?.failed.length) return;
   mountDialog(
     dialogHtml({
-      title: t("ag.rmAll.failed"),
+      title: t("v.i_b_failed"),
       body: out.failed
         .map(
           ({ item, why }) =>

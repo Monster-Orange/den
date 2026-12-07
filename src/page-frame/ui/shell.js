@@ -2923,6 +2923,7 @@
     "ag.removedMany.one": "Removed {n} stopped agent",
     "ag.undo": "Undo",
     "ag.restored": "Back in the list: {ids}",
+    "ag.rmAll": "Remove all stopped ({n})",
     "ag.noResume": "{runtime} can't resume a conversation",
     "ag.rot.ready": "Ready to relaunch ({why})",
     "ag.rot.due": "Handoff due ({why})",

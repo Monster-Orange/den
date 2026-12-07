@@ -1004,6 +1004,7 @@ async function removeStoppedInView(opener) {
     mountDialog,
     dialogHtml,
     remove: async (r) => {
+      // busy-ok: the confirm holds its Remove until all answer
       const out = await api("POST", agentPath(r, "remove"));
       if (st.panes.has(r.id)) closePane(r.id, { quiet: true });
       return (out?.removed ?? []).map((x) => x.agent);
