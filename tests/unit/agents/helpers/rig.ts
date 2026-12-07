@@ -76,6 +76,13 @@ export const CLAUDE_SHIM = (
 
 export const DEN_BASE = "http://localhost:4100";
 
+export function keptPersonas(stateDir: string): void {
+  fs.cpSync(CAME_WITH_DEN_SOURCE, cameWithDenDir(stateDir), {
+    recursive: true,
+  });
+  fs.writeFileSync(path.join(stateDir, "came-with-den.json"), "{}\n");
+}
+
 export async function rig(over: Partial<AgentsDeps> = {}): Promise<Rig> {
   const dir = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), "den-agents-")),
@@ -83,10 +90,7 @@ export async function rig(over: Partial<AgentsDeps> = {}): Promise<Rig> {
   tmps.push(dir);
   const stateDir = path.join(dir, "state");
   fs.mkdirSync(stateDir);
-  fs.cpSync(CAME_WITH_DEN_SOURCE, cameWithDenDir(stateDir), {
-    recursive: true,
-  });
-  fs.writeFileSync(path.join(stateDir, "came-with-den.json"), "{}\n");
+  keptPersonas(stateDir);
   const bin = path.join(dir, "bin");
   fs.mkdirSync(bin);
   const ran = path.join(dir, "claude-ran");
