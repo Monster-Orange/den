@@ -1,5 +1,5 @@
 import { dialogNavHtml, mountDialogNav } from "./dialog-nav.js";
-import { settingRowHtml, hydrateSettingRow, settingStateText } from "./setting-row.js";
+import { settingRowHtml, hydrateSettingRow, settingStateText, settingLineHtml } from "./setting-row.js";
 import { settingFieldHtml, hydrateSettingField } from "./setting-field.js";
 import { listRowHtml } from "./list-row.js";
 import { buttonClass } from "./button.js";
@@ -47,8 +47,10 @@ const countHtml = (r) => {
     `<span class="dn-k-sr" role="status" aria-live="polite" data-dn-count-live></span>`
   );
 };
-const head = (r) =>
-  `<span class="dn-k-l">${esc(r.label)}</span>` + (r.help ? `<span class="dn-k-h" data-dk="help">${esc(r.help)}</span>` : "");
+const metaId = (r) => `${r.id}-meta`;
+const lineHtml = (r, lang, tag) => settingLineHtml({ ...r, lang: r.lang ?? lang }, metaId(r), tag);
+const head = (r, lang) =>
+  `<span class="dn-k-l">${esc(r.label)}</span>` + (r.help ? `<span class="dn-k-h" data-dk="help">${esc(r.help)}</span>` : "") + lineHtml(r, lang, "span");
 const btn = (label, o = {}) =>
   `<button type="${o.type ?? "submit"}" class="${buttonClass(o.variant ?? "secondary", o.size ?? "sm")}${o.cls ? ` ${o.cls}` : ""}"${o.attrs ?? ""}>${esc(label)}</button>`;
 
@@ -126,6 +128,7 @@ function fieldHtml(r) {
       (r.help ? `<span class="dn-k-h" data-dk="help">${esc(r.help)}</span>` : "") +
       `</div>`
     );
+  const line = r.inForm ? "" : lineHtml(r, r.lang ?? "en", "span");
   const req = r.required ? ` <span class="dn-k-req">${esc(kitT(r.lang ?? "en", "kit.form.required"))}</span>` : "";
   const lab =
     r.kind === "picker"
@@ -134,6 +137,7 @@ function fieldHtml(r) {
   return (
     `<div class="dn-k-f dn-k-f-${r.kind}"${r.inForm ? ` data-entry="${esc(r.id)}"` : ""}>${lab}` +
     (r.help ? `<span class="dn-k-h" data-dk="help">${esc(r.help)}</span>` : "") +
+    (r.kind === "picker" ? line : "") +
     inputHtml(r) +
     countHtml(r) +
     (r.source ? `<span class="dn-k-src">${esc(r.source)}</span>` : "") +
@@ -186,13 +190,13 @@ function prefixTags(r) {
   return m;
 }
 
-function chipHtml(v, it, lang) {
+function chipHtml(v, it, lang, off) {
   const gone = !it?.live;
   const label = it?.label ?? (String(v).includes(":") ? String(v).split(":").slice(1).join(":") : String(v));
   return (
     `<li class="dn-k-chip${gone ? " dn-k-chip-gone" : ""}" data-v="${esc(v)}"${it?.group ? ` title="${esc(it.group)}"` : ""}>${it?.tag ? `<span class="dn-k-chip-k">${esc(it.tag)}</span>` : ""}<span class="dn-k-chip-t">${esc(label)}</span>` +
     (gone ? `<span class="dn-k-chip-g">${esc(kitT(lang, "kit.mp.gone"))}</span>` : "") +
-    `<button type="button" class="dn-k-chip-x" aria-label="${esc(kitT(lang, "kit.mp.remove", { label }))}"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button></li>`
+    `<button type="button" class="dn-k-chip-x" aria-label="${esc(kitT(lang, "kit.mp.remove", { label }))}"${off ? " disabled" : ""}><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button></li>`
   );
 }
 
@@ -230,7 +234,7 @@ function searchpickerHtml(r, lang) {
     ? `<span class="dn-k-sp-now"><span class="dn-k-sp-l">${esc(cur.label)}</span>${cur.hint ? `<span class="dn-k-mp-oh">${esc(cur.hint)}</span>` : ""}</span>`
     : `<span class="dn-k-sp-now dn-k-sp-empty">${esc(r.empty ?? kitT(lang, "kit.sp.empty"))}</span>`;
   return (
-    `<div class="dn-k-txt">${head(r)}</div>` +
+    `<div class="dn-k-txt">${head(r, lang)}</div>` +
     `<div class="dn-k-sp-cur" data-empty="${esc(r.empty ?? kitT(lang, "kit.sp.empty"))}" data-clear="${esc(r.clearLabel ?? kitT(lang, "kit.sp.clear"))}">${nowHtml}` +
     (ro
       ? ""
@@ -248,9 +252,9 @@ function multipickerHtml(r, lang) {
   const pop = `${r.id}-mp`;
   const ro = !!r.readOnly;
   return (
-    `<div class="dn-k-txt">${head(r)}</div>` +
+    `<div class="dn-k-txt">${head(r, lang)}</div>` +
     `<ul class="dn-k-chips" aria-label="${esc(r.label)}" data-empty="${esc(r.empty ?? kitT(lang, "kit.mp.empty"))}">` +
-    value.map((v) => chipHtml(v, items.get(v) ?? { ...prefixTags(r).get(prefixOf(v)), label: r.names?.[v], live: !!r.free }, lang)).join("") +
+    value.map((v) => chipHtml(v, items.get(v) ?? { ...prefixTags(r).get(prefixOf(v)), label: r.names?.[v], live: !!r.free }, lang, ro)).join("") +
     `</ul>` +
     (ro
       ? ""
@@ -271,13 +275,15 @@ const moveBtnHtml = (lang, item, name, dir, off) =>
   `<button type="button" class="${buttonClass("secondary", "sm")} dn-k-mv" data-dn-action="move-${dir}" data-dn-item="${esc(item)}" aria-label="${esc(kitT(lang, `kit.lrow.move${dir === "up" ? "Up" : "Down"}`, { name }))}"${off ? " disabled" : ""}><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="${dir === "up" ? "M4 10l4-4 4 4" : "M4 6l4 4 4-4"}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
 
 function rowHtml(r, lang) {
-  const wrap = (inner, cls = "") =>
-    `<div class="dn-k dn-k-${r.kind}${cls}" data-dn-row="${esc(r.kind)}" data-entry="${esc(r.id)}"${liveAttrs(r.refresh)}${attrsOf(r.attrs)}>${inner}</div>`;
+  const wrap = (inner, cls = "") => {
+    const grouped = r.kind !== "toggle" && lineHtml(r, lang) ? ` role="group"${r.label ? ` aria-label="${esc(r.label)}"` : ""} aria-describedby="${esc(metaId(r))}"` : "";
+    return `<div class="dn-k dn-k-${r.kind}${cls}" data-dn-row="${esc(r.kind)}" data-entry="${esc(r.id)}"${liveAttrs(r.refresh)}${attrsOf(r.attrs)}${grouped}>${inner}</div>`;
+  };
   switch (r.kind) {
     case "toggle":
       if (r.instant)
         return wrap(
-          switchHtml({ id: `${r.id}-i`, label: r.label, help: r.help, on: r.checked, disabled: r.readOnly }) +
+          switchHtml({ id: `${r.id}-i`, label: r.label, help: r.help, on: r.checked, disabled: r.readOnly, meta: lineHtml(r, lang, "span"), metaId: metaId(r) }) +
             `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(r.lang ?? lang)}"></span>`,
           " dn-k-instant",
         );
@@ -288,7 +294,7 @@ function rowHtml(r, lang) {
       return wrap(searchpickerHtml(r, lang));
     case "toggles":
       return wrap(
-        `<div class="dn-k-txt">${head(r)}</div>` +
+        `<div class="dn-k-txt">${head(r, lang)}</div>` +
           (r.groups ?? [])
             .map((g) => {
               const items = g.items ?? [];
@@ -307,9 +313,12 @@ function rowHtml(r, lang) {
       );
     case "text":
       if (!r.form && r.type !== "number") return wrap(settingFieldHtml({ ...r, lang: r.lang ?? lang }));
+      const meta = lineHtml(r, lang);
+      const save = r.form && !r.readOnly ? btn(r.save ?? kitT(lang, "kit.verb.save"), { variant: "primary", size: "md" }) : "";
+      const bar = save || meta ? `<div class="dn-k-act">${meta}${save}</div>` : "";
       return wrap(
         (r.form ? formOpen(r.form) : "") +
-          withAct(fieldHtml(r), r.form && !r.readOnly ? `<div class="dn-k-act">${btn(r.save ?? kitT(lang, "kit.verb.save"), { variant: "primary", size: "md" })}</div>` : "") +
+          (meta ? fieldHtml(r) + bar : withAct(fieldHtml(r), bar)) +
           (r.form ? `${postLine(r, lang)}</form>` : ""),
       );
     case "picker":
@@ -321,7 +330,7 @@ function rowHtml(r, lang) {
       );
     case "pickers":
       return wrap(
-        `<div class="dn-k-txt">${head(r)}</div>` +
+        `<div class="dn-k-txt">${head(r, lang)}</div>` +
           `<div class="dn-k-grid">` +
           (r.items ?? [])
             .map(
@@ -332,37 +341,41 @@ function rowHtml(r, lang) {
             .join("") +
           `</div>`,
       );
-    case "form":
+    case "form": {
+      const meta = lineHtml(r, lang);
+      const aside = r.readOnly ? null : r.aside;
       return (
-        `<form class="dn-k dn-k-form" data-dn-row="form" data-entry="${esc(r.id)}" method="${esc(r.method ?? "post")}" action="${esc(r.action)}"${r.saveState ? ` data-ss-form="${esc(r.saveState)}"` : ""}${attrsOf(r.attrs)}>` +
+        `<form class="dn-k dn-k-form" data-dn-row="form" data-entry="${esc(r.id)}" method="${esc(r.method ?? "post")}" action="${esc(r.action)}"${r.saveState ? ` data-ss-form="${esc(r.saveState)}"` : ""}${meta ? ` aria-describedby="${esc(metaId(r))}"` : ""}${attrsOf(r.attrs)}>` +
         csrfHtml(r) +
         (r.label ? `<p class="dn-k-l dn-k-ftitle">${esc(r.label)}</p>` : "") +
         (r.help ? `<p class="dn-k-h" data-dk="help">${esc(r.help)}</p>` : "") +
         (r.status ? `<p class="dn-k-status" role="status">${esc(r.status)}</p>` : "") +
         errHtml(r.id, r.error) +
-        formBody(r, lang, `<div class="dn-k-act${r.cancel ? " dn-k-foot" : ""}">` +
-        (r.aside
-          ? btn(r.aside.label, {
-              type: r.aside.formAction ? "submit" : "button",
-              variant: r.aside.danger === false ? "secondary" : "danger",
+        formBody(r, lang, !meta && r.readOnly && !r.cancel ? "" : `<div class="dn-k-act${r.cancel ? " dn-k-foot" : ""}">` +
+        (aside
+          ? btn(aside.label, {
+              type: aside.formAction ? "submit" : "button",
+              variant: aside.danger === false ? "secondary" : "danger",
               size: "md",
               cls: "dn-k-aside",
               attrs:
-                (r.aside.formAction ? ` formaction="${esc(r.aside.formAction)}" formnovalidate` : "") +
-                actionAttrs({ action: r.aside.formAction ? null : (r.aside.action ?? "aside"), confirm: r.aside.confirm }),
+                (aside.formAction ? ` formaction="${esc(aside.formAction)}" formnovalidate` : "") +
+                actionAttrs({ action: aside.formAction ? null : (aside.action ?? "aside"), confirm: aside.confirm }),
             })
           : "") +
+        meta +
         (r.cancel
           ? r.cancel.href
             ? `<a class="${buttonClass("secondary", "md")}" href="${esc(r.cancel.href)}"${r.cancel.inPane ? " data-dn-in-pane" : ""}>${esc(r.cancel.label ?? kitT(lang, "kit.verb.cancel"))}</a>`
             : btn(r.cancel.label ?? kitT(lang, "kit.verb.cancel"), { type: "button", size: "md", attrs: ` data-dn-action="${esc(r.cancel.action ?? "cancel")}"` })
           : "") +
-        btn(r.submit ?? kitT(lang, "kit.verb.save"), { variant: r.danger ? "danger" : "primary", size: "md" }) +
+        (r.readOnly ? "" : btn(r.submit ?? kitT(lang, "kit.verb.save"), { variant: r.danger ? "danger" : "primary", size: "md" })) +
         `</div>`) + `<span class="dn-k-state" role="status" aria-live="polite" data-lang="${esc(r.lang ?? lang)}"${r.saved ? ' data-dn-said="saved"' : ""}></span></form>`
       );
+    }
     case "action":
       return wrap(
-        `<div class="dn-k-txt">${head(r)}${r.status ? `<span class="dn-k-status${r.failed ? ' dn-k-failed" role="alert"' : '" role="status"'}>${esc(r.status)}</span>` : ""}</div>` +
+        `<div class="dn-k-txt">${head(r, lang)}${r.status ? `<span class="dn-k-status${r.failed ? ' dn-k-failed" role="alert"' : '" role="status"'}>${esc(r.status)}</span>` : ""}</div>` +
           `<div class="dn-k-act">${actionsHtml(r.buttons, lang)}</div>`,
       );
     case "list": {
@@ -388,7 +401,7 @@ function rowHtml(r, lang) {
       const more = r.more?.href
         ? `<a class="dn-k-more" href="${esc(r.more.href)}"${attrsOf(r.more.attrs)}>${esc(r.more.label)}${r.more.external ? " ↗" : ""}</a>`
         : "";
-      const txt = r.labelHidden ? (r.help ? `<span class="dn-k-h" data-dk="help">${esc(r.help)}</span>` : "") : head(r);
+      const txt = r.labelHidden ? (r.help ? `<span class="dn-k-h" data-dk="help">${esc(r.help)}</span>` : "") : head(r, lang);
       return wrap(
         (txt ? `<div class="dn-k-txt">${txt}</div>` : "") +
           (rows ? `<ul class="den-lrows" aria-label="${esc(r.label)}">${rows}</ul>` : `<p class="dn-k-empty">${esc(r.empty ?? "")}</p>`) +
@@ -405,7 +418,7 @@ function rowHtml(r, lang) {
       const now = opts.find((x) => x.value === cur);
       const ro = r.readOnly ? " disabled" : "";
       return wrap(
-        `<div class="dn-k-txt">${head(r)}<span class="dn-k-sw-now">${now ? dot(now.shows) + `<span class="dn-k-sw-nl">${esc(now.label)}</span>` : ""}</span></div>` +
+        `<div class="dn-k-txt">${head(r, lang)}<span class="dn-k-sw-now">${now ? dot(now.shows) + `<span class="dn-k-sw-nl">${esc(now.label)}</span>` : ""}</span></div>` +
           `<div class="dn-k-sw" role="radiogroup" aria-label="${esc(r.label)}">` +
           opts
             .map(
@@ -419,6 +432,7 @@ function rowHtml(r, lang) {
     }
     case "order": {
       const all = r.items ?? [];
+      const off = !!r.readOnly;
       const items = all
         .map((x, i) =>
           listRowHtml({
@@ -426,15 +440,15 @@ function rowHtml(r, lang) {
             title: x.label,
             kind: x.hint ? esc(x.hint) : "",
             attrs: { "data-v": x.value },
-            end: `<span class="dn-k-ra">${moveBtnHtml(lang, x.value, x.label, "up", i === 0)}${moveBtnHtml(lang, x.value, x.label, "down", i === all.length - 1)}</span>`,
+            end: `<span class="dn-k-ra">${moveBtnHtml(lang, x.value, x.label, "up", off || i === 0)}${moveBtnHtml(lang, x.value, x.label, "down", off || i === all.length - 1)}</span>`,
           }),
         )
         .join("");
       return wrap(
-        `<div class="dn-k-txt">${head(r)}</div>` +
+        `<div class="dn-k-txt">${head(r, lang)}</div>` +
           `<ol class="den-lrows dn-k-ord" aria-label="${esc(r.label)}">${items}</ol>` +
           `<span class="dn-k-ord-live" aria-live="polite"></span>` +
-          (r.reset ? `<div class="dn-k-act">${btn(r.reset.label, { type: "button", variant: "ghost", size: "md", attrs: ` data-dn-action="${esc(r.id)}|reset"` })}</div>` : "") +
+          (r.reset && !off ? `<div class="dn-k-act">${btn(r.reset.label, { type: "button", variant: "ghost", size: "md", attrs: ` data-dn-action="${esc(r.id)}|reset"` })}</div>` : "") +
           stateHtml(r, lang),
       );
     }
@@ -455,9 +469,10 @@ function withAct(field, act) {
 }
 
 function formBody(r, lang, act) {
-  const fields = (r.rows ?? []).map((f) => fieldHtml({ lang, ...f, inForm: true }));
+  const off = r.readOnly ? { readOnly: true } : {};
+  const fields = (r.rows ?? []).map((f) => fieldHtml({ lang, ...f, ...off, inForm: true }));
   const shown = (r.rows ?? []).filter((f) => f.kind !== "hidden");
-  if (fields.length === 1 && shown.length === 1 && !r.cancel) return withAct(fields[0], act);
+  if (fields.length === 1 && shown.length === 1 && !r.cancel && !lineHtml(r, lang)) return withAct(fields[0], act);
   return fields.join("") + act;
 }
 

@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- The UI kit (den-ui 0.27.0): every kind of setting can say who can change it and when it last changed, in one muted line (issue 2349). Pass `who` and `last` to a setting row, a switch that saves on flip, a form or a field: a form has one line for the whole form, left of Save, above Save on a phone. With `readOnly` the line names who can change it, the controls are greyed out and no Save is drawn; without it, only the last change shows. With neither `who` nor `last` there is no line.
 - Den now offers the personas your company shares through its Den Hub link (issue 2152). They are listed with the source "hub", are read only in Den, and an agent keeps the version it started with. Only their text, name, role and category are used: a Hub persona can't set permissions, commands or hooks. Personas already on your machine are never changed. With no Hub link, or a Hub that offers none, Den works as before and the persona picker says so.
 
 ### Fixed

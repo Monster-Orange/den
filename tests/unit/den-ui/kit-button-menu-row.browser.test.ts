@@ -29,6 +29,7 @@
  * only on a box whose browser matches that record of where they were taken.
  * Its capture writes the record.
  */
+import { kitT } from "../../../packages/den-ui/src/strings.js";
 import { visualOff } from "../helpers/visual-guard.js";
 import {
   visualEnvOf,
@@ -390,6 +391,15 @@ const rowState = (p: Page) =>
 const saves = (p: Page) =>
   p.evaluate(() => (window as unknown as { saves: unknown[] }).saves);
 
+const changed = (lang: string) =>
+  kitT(lang, "kit.setrow.last", {
+    who: "@sam",
+    time: new Intl.RelativeTimeFormat(lang, { numeric: "auto" }).format(
+      -2,
+      "minute",
+    ),
+  });
+
 describe("the settings on/off row (setting-row.js)", () => {
   it("Space ticks it; Save calls onSave with its state; Saved; focus stays on Save", async () => {
     if (skip()) return;
@@ -451,13 +461,13 @@ describe("the settings on/off row (setting-row.js)", () => {
     await p.context().close();
   });
 
-  it("read-only: the box and Save can't be used; the line says who can", async () => {
+  it("read-only: the box can't be used, no Save; the line says who can", async () => {
     if (skip()) return;
     const p = await open();
     expect(await p.isDisabled("#ro-cb")).toBe(true);
-    expect(await p.isDisabled("#ro [data-den-setrow-save]")).toBe(true);
+    expect(await p.locator("#ro button").count()).toBe(0);
     expect(await p.textContent("#ro-meta")).toBe(
-      "Nobody can change this · No changes yet",
+      `${kitT("en", "kit.setrow.nobody")} · ${kitT("en", "kit.setrow.never")}`,
     );
     expect(await saves(p)).toEqual([]);
     await p.context().close();
@@ -480,7 +490,7 @@ describe("the settings on/off row (setting-row.js)", () => {
       label: "Owners can download",
       described: [
         "Owners of a doc can download it from More. Each download is in its history.",
-        "Admins and Owners can change this · Last changed 2 minutes ago by @sam",
+        changed("en"),
       ],
     });
     await p.context().close();
@@ -488,19 +498,12 @@ describe("the settings on/off row (setting-row.js)", () => {
 
   it("speaks es and ja", async () => {
     if (skip()) return;
-    for (const [lang, save, meta] of [
-      [
-        "es",
-        "Guardar",
-        "Admins y Owners pueden cambiar esto · Último cambio: hace 2 minutos, por @sam",
-      ],
-      ["ja", "保存", "Admins、Ownersが変更できます · 最終変更: 2 分前（@sam）"],
-    ] as const) {
+    for (const lang of ["es", "ja"] as const) {
       const p = await open({ lang });
       expect(await p.textContent("#downloads [data-den-setrow-save]")).toBe(
-        save,
+        kitT(lang, "kit.setrow.save"),
       );
-      expect(await p.textContent("#downloads-meta")).toBe(meta);
+      expect(await p.textContent("#downloads-meta")).toBe(changed(lang));
       await p.context().close();
     }
   });
