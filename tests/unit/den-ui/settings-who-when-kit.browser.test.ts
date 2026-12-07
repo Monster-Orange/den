@@ -114,7 +114,7 @@ async function openPage(browser: Browser, width: number, ro: boolean): Promise<P
 }
 
 async function boxes(p: Page, entry: string) {
-  const row = p.locator(`[data-entry="${entry}"]`).first();
+  const row = p.locator(`[data-entry="${entry}"]`);
   const line = (await row.locator(`[id="${entry}-meta"]`).boundingBox())!;
   const save = (await row.locator('button[type="submit"]').boundingBox())!;
   return { line, save };
@@ -167,7 +167,7 @@ describe("who and when, drawn (issue 2349)", () => {
   it("390: Cancel and Save stay side by side beside a form's other action", async () => {
     if (!browser) return;
     const p = await openPage(browser, 390, false);
-    const form = p.locator('[data-entry="mdl"]').first();
+    const form = p.locator('[data-entry="mdl"]');
     const cancel = (await form.locator('[data-dn-action="cancel"]').boundingBox())!;
     const save = (await form.locator('button[type="submit"]').boundingBox())!;
     expect(save.y).toBe(cancel.y);
@@ -194,7 +194,7 @@ describe("who and when, drawn (issue 2349)", () => {
         const open = dlg.locator("[data-entry] :is(input, select, textarea):enabled:not([type=hidden], [readonly])");
         expect((await open.count()) === 0).toBe(ro);
         expect((await dlg.locator('[data-entry] button[type="submit"]').count()) === 0).toBe(ro);
-        expect(await dlg.locator(".den-setrow-meta").count()).toBe(6);
+        expect(await dlg.locator('p[id$="-meta"], span[id$="-meta"]').count()).toBe(6);
         const overflow = await p.evaluate(
           "document.querySelector('dialog[open] .dn-body, dialog[open]').scrollWidth - document.querySelector('dialog[open] .dn-body, dialog[open]').clientWidth",
         );

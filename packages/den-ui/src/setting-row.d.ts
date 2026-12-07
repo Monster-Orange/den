@@ -53,11 +53,8 @@ export declare function settingStateText(
   state: SettingRowState,
   lang?: string,
 ): string;
-/** A setting's "who can change it and when it last changed" data. */
 export interface SettingLineOptions {
-  /** Who can change it, the host's words; shown only with readOnly. */
   who?: string[];
-  /** The last change; null: none yet; left out: no history to show. */
   last?: { by: string; at: string } | null;
   readOnly?: boolean;
   lang?: string;
@@ -66,7 +63,6 @@ export interface SettingLineOptions {
 }
 /** The line's words (HTML): who can change it, for someone who can't · its last change; "" with nothing to say. */
 export declare function settingMetaHtml(o: SettingLineOptions): string;
-/** The line itself, or "" with nothing to say. */
 export declare function settingLineHtml(
   o: SettingLineOptions,
   id: string,
