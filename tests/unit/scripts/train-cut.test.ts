@@ -503,6 +503,24 @@ describe("train-cut: a passing gh failure in the merge wait", () => {
   });
 });
 
+describe("train-cut: what the log may carry", () => {
+  it("removes tokens, URL sign-ins, headers and query secrets", () => {
+    const secrets = ["github_pat_Ab12_cd34", "pw-5521", "hdr-8812", "qs-4471"];
+    const text = `a ${secrets[0]} https://x:${secrets[1]}@h.test Authorization: Bearer ${secrets[2]} ?token=${secrets[3]}&k=1`;
+    const out = execFileSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `const { redact } = await import("./scripts/train-pr.mjs"); console.log(redact(${JSON.stringify(text)}));`,
+      ],
+      { cwd: ROOT, encoding: "utf8" },
+    );
+    for (const s of secrets) expect(out).not.toContain(s);
+    expect(out).toContain("h.test");
+  });
+});
+
 describe("train-cut: an earlier run left its version branch", () => {
   beforeEach(() => {
     fake.remoteHeads = { [BRANCH]: "h1" };
