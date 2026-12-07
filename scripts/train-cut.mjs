@@ -1,0 +1,631 @@
+#!/usr/bin/env node
+import { execFileSync, spawnSync } from "node:child_process";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
+import { decide, entryOf, greenRuns, testedOf } from "./release-tree-check.mjs";
+
+const QUEUE = "origin/next/queue";
+const MAIN = "origin/main";
+const SCAN = 50;
+export const LABEL = "local.den.train";
+
+class Step extends Error {
+  constructor(step, code, cause) {
+    super(`${step}: ${code}`);
+    this.step = step;
+    this.code = code;
+    this.cause = cause;
+  }
+}
+
+const tryStep = async (step, fn) => {
+  try {
+    return await fn();
+  } catch (e) {
+    throw new Step(step, `${step}-failed`, e);
+  }
+};
+
+const isAncestor = (git, a, b) => {
+  try {
+    git(["merge-base", "--is-ancestor", a, b]);
+    return true;
+  } catch (e) {
+    if (e.status === 1) return false;
+    throw e;
+  }
+};
+
+function takeLock(dir) {
+  for (let i = 0; i < 2; i++) {
+    try {
+      fs.mkdirSync(dir);
+      fs.writeFileSync(path.join(dir, "pid"), String(process.pid));
+      return true;
+    } catch (e) {
+      if (e.code !== "EEXIST") throw e;
+      const pid = Number(
+        fs.readFileSync(path.join(dir, "pid"), "utf8").trim() || 0,
+      );
+      let alive = false;
+      try {
+        process.kill(pid, 0);
+        alive = pid > 0;
+      } catch (k) {
+        alive = k.code === "EPERM";
+      }
+      if (alive) return false;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  return false;
+}
+
+const ISSUE = /\bissues?\s+#?(\d+)/gi;
+
+export const itemsFrom = (text) => [
+  ...new Set([...text.matchAll(ISSUE)].map((m) => Number(m[1]))),
+];
+
+export function itemsOfTag(annotation) {
+  const line = annotation.split("\n").find((l) => /^\s*items\s*:/i.test(l));
+  return line ? [...new Set((line.match(/\d+/g) ?? []).map(Number))] : [];
+}
+
+const prNumbers = (subjects) =>
+  subjects
+    .map(
+      (s) => /^Merge PR (\d+):/.exec(s) ?? /^Merge pull request #(\d+)/.exec(s),
+    )
+    .filter(Boolean)
+    .map((m) => Number(m[1]));
+
+const bumpText = (text, edit) => {
+  const j = JSON.parse(text);
+  edit(j);
+  return `${JSON.stringify(j, null, 2)}\n`;
+};
+
+export function bumpVersions(files, den, version) {
+  return {
+    "package.json": bumpText(files["package.json"], (j) => {
+      j.version = version;
+    }),
+    "package-lock.json": bumpText(files["package-lock.json"], (j) => {
+      j.version = version;
+      j.packages[""].version = version;
+    }),
+    "examples/distribution/package.json": bumpText(
+      files["examples/distribution/package.json"],
+      (j) => {
+        j.dependencies[den] = version;
+      },
+    ),
+  };
+}
+
+export const VERSION_FILES = [
+  "package.json",
+  "package-lock.json",
+  "examples/distribution/package.json",
+];
+
+export function makeVersionCommit(git, { sha, version, message, key }) {
+  const files = Object.fromEntries(
+    VERSION_FILES.map((f) => [f, git(["show", `${sha}:${f}`])]),
+  );
+  const den = JSON.parse(files["package.json"]).name;
+  const next = bumpVersions(files, den, version);
+  const idx = path.join(os.tmpdir(), `den-train-index-${process.pid}`);
+  const env = { ...process.env, GIT_INDEX_FILE: idx };
+  try {
+    git(["read-tree", sha], { env });
+    for (const f of VERSION_FILES) {
+      const blob = git(["hash-object", "-w", "--stdin"], { input: next[f] });
+      git(["update-index", "--cacheinfo", `100644,${blob},${f}`], { env });
+    }
+    const tree = git(["write-tree"], { env });
+    return git([
+      "-c",
+      "gpg.format=ssh",
+      "-c",
+      `user.signingkey=${key}`,
+      "commit-tree",
+      "-S",
+      tree,
+      "-p",
+      sha,
+      "-m",
+      message,
+    ]);
+  } finally {
+    fs.rmSync(idx, { force: true });
+  }
+}
+
+async function runTrainInner(deps) {
+  const { git, alert, out, lockDir, signingKey, dryRun, pr } = deps;
+  if (!takeLock(lockDir)) {
+    out("train: already-running");
+    return { code: "already-running" };
+  }
+  const sign = (args) =>
+    git([
+      "-c",
+      "gpg.format=ssh",
+      "-c",
+      `user.signingkey=${signingKey}`,
+      ...args,
+    ]);
+  try {
+    if (!dryRun)
+      await tryStep("fetch", () =>
+        git(["fetch", "origin", "next/queue", "main", "--tags"]),
+      );
+    const commits = await tryStep("list", () =>
+      git(["rev-list", "--first-parent", "-n", String(SCAN), QUEUE])
+        .split("\n")
+        .filter(Boolean),
+    );
+    const sha = commits[0];
+    if (!sha) throw new Step("list", "list-failed");
+    if (!(await tryStep("main", () => isAncestor(git, MAIN, sha))))
+      throw new Step("main", "tip-lacks-main");
+    const own = await tryStep(
+      "version",
+      () => JSON.parse(git(["show", `${sha}:package.json`])).version,
+    );
+    const version = own.replace(/-.*$/, "");
+    const prefix = `v${version}-dev.`;
+    const tags = (await tryStep("tags", () => git(["tag", "-l", `${prefix}*`])))
+      .split("\n")
+      .filter((t) => /^v\d+\.\d+\.\d+-dev\.\d+$/.test(t));
+    const num = (t) => Number(t.slice(prefix.length));
+    const last = tags.sort((a, b) => num(b) - num(a))[0];
+    if (last) {
+      const at = await tryStep("tags", () =>
+        git(["rev-parse", `${last}^{commit}`]),
+      );
+      if (await tryStep("tags", () => isAncestor(git, sha, at))) {
+        out(`train: no-new-commits (${last} already holds ${sha})`);
+        return { code: "no-new-commits", sha, last };
+      }
+    }
+    const ownN = Number(/-dev\.(\d+)$/.exec(own)?.[1] ?? 0);
+    const tag = `${prefix}${Math.max(ownN, last ? num(last) : 0) + 1}`;
+    const old = last
+      ? itemsOfTag(
+          await tryStep("items", () =>
+            git(["tag", "-l", "--format=%(contents)", last]),
+          ),
+        )
+      : [];
+    const itemsUpTo = (end) =>
+      tryStep("items", async () => {
+        const subjects = git([
+          "log",
+          "--first-parent",
+          "--format=%s",
+          `${last ?? MAIN}..${end}`,
+        ])
+          .split("\n")
+          .filter(Boolean)
+          .reverse();
+        const found = [];
+        for (const s of subjects) {
+          found.push(...itemsFrom(s));
+          for (const n of prNumbers([s])) {
+            const p = await pr.get(n);
+            found.push(...itemsFrom(`${p.title}\n${p.body ?? ""}`));
+          }
+        }
+        return [...new Set([...old, ...found])];
+      });
+    let items = await itemsUpTo(sha);
+    if (!items.length) {
+      out(`train: no-items (${sha} names no issue since ${last ?? "main"})`);
+      return { code: "no-items", sha };
+    }
+    if (dryRun) {
+      out(`train: would-cut ${tag} at ${sha} items: ${items.join(", ")}`);
+      return { code: "would-cut", sha, tag, items };
+    }
+    let target = sha;
+    const dev = tag.slice(1);
+    const vc = await tryStep("version-commit", () =>
+      deps.versionCommit({
+        sha,
+        version: dev,
+        message: `Version: ${dev}`,
+        key: signingKey,
+      }),
+    );
+    const branch = `train/${tag}`;
+    await tryStep("push-branch", () =>
+      git(["push", "origin", `${vc}:refs/heads/${branch}`]),
+    );
+    const n = await tryStep("open-pr", () =>
+      pr.open({
+        branch,
+        title: `Version: ${dev}`,
+        body: `The daily train's version commit for ${tag}. It changes only the version fields.`,
+      }),
+    );
+    const end = Date.now() + (deps.mergeWaitMs ?? 7_200_000);
+    let updated = false;
+    let merging = false;
+    let waitingSince = null;
+    const required = await tryStep("wait-merge", () => pr.required());
+    for (;;) {
+      const v = await tryStep("wait-merge", () => pr.view(n));
+      if (v.state === "MERGED") {
+        target = v.mergeCommit;
+        break;
+      }
+      if (v.state === "CLOSED")
+        throw new Step("wait-merge", "version-pr-closed");
+      if (v.checks === "red") {
+        await tryStep("wait-merge", () => pr.close(n));
+        throw new Step("wait-merge", "version-pr-red");
+      }
+      if (v.state === "OPEN" && v.checks === "green" && !merging) {
+        const would = await tryStep("wait-merge", () => {
+          git(["fetch", "origin", "next/queue", branch]);
+          return git(["merge-tree", "--write-tree", QUEUE, v.head]);
+        }).catch(() => null);
+        const green = await tryStep("wait-merge", () => deps.tested(v.head));
+        const fits =
+          would &&
+          decide({
+            tree: would,
+            green,
+            statuses: [],
+            context: "",
+            required: false,
+          }).ok;
+        if (fits) {
+          const missing = required.filter(
+            (c) => String(v.contexts?.[c] ?? "").toUpperCase() !== "SUCCESS",
+          );
+          if (!missing.length) {
+            await tryStep("merge-pr", () => pr.merge(n, v.head));
+            merging = true;
+            continue;
+          }
+          waitingSince ??= Date.now();
+          if (Date.now() - waitingSince > (deps.requiredWaitMs ?? 1_200_000))
+            throw new Step("wait-merge", "required-check-missing");
+        } else {
+          if (updated) throw new Step("wait-merge", "version-pr-behind");
+          updated = true;
+          await tryStep("update-branch", () => pr.update(n));
+        }
+      }
+      if (Date.now() > end) throw new Step("wait-merge", "wait-merge-timeout");
+      await deps.sleep(60_000);
+    }
+    await tryStep("fetch", () =>
+      git(["fetch", "origin", "next/queue", "--tags"]),
+    );
+    const tree = await tryStep("tested-tree", () =>
+      git(["rev-parse", `${target}^{tree}`]),
+    );
+    for (let miss = 0; ; miss++) {
+      const green = await tryStep("tested-tree", () => deps.tested(target));
+      const r = decide({
+        tree,
+        green,
+        statuses: [],
+        context: "",
+        required: false,
+      });
+      if (r.ok) break;
+      if (miss >= 1) throw new Step("tested-tree", "tree-untested");
+      await deps.sleep(60_000);
+      await tryStep("fetch", () =>
+        git(["fetch", "origin", "next/queue", "--tags"]),
+      );
+    }
+    items = await itemsUpTo(target);
+    const message = `${tag}\n\nitems: ${items.join(", ")}\n\nThe daily train: the next/queue tip, as a version commit whose merge the full test run passed.`;
+    await tryStep("sign", () =>
+      sign(["tag", "-s", "-m", message, tag, target]),
+    );
+    await tryStep("push", () => git(["push", "origin", tag]));
+    out(`train: cut ${tag} at ${target} items: ${items.join(", ")}`);
+    return { code: "cut", sha: target, tag, items };
+  } catch (e) {
+    if (!(e instanceof Step)) throw e;
+    out(`train: ${e.code} (step ${e.step})`);
+    await alert({
+      step: e.step,
+      code: e.code,
+      detail: String(e.cause?.message ?? ""),
+    });
+    return { code: "failed", step: e.step };
+  } finally {
+    fs.rmSync(lockDir, { recursive: true, force: true });
+  }
+}
+
+export async function runTrain(deps) {
+  const r = await runTrainInner(deps);
+  if (r.code !== "already-running" && !deps.dryRun)
+    (deps.record ?? (() => {}))({
+      at: new Date().toISOString(),
+      code: r.code,
+      step: r.step ?? null,
+      tag: r.tag ?? null,
+    });
+  return r;
+}
+
+export function lastRunLine(file) {
+  try {
+    const r = JSON.parse(fs.readFileSync(file, "utf8"));
+    return `train: last ${r.code}${r.step ? ` step=${r.step}` : ""}${r.tag ? ` tag=${r.tag}` : ""} at ${r.at}`;
+  } catch {
+    return "train: last none";
+  }
+}
+
+const launchPath = () =>
+  [
+    path.dirname(process.execPath),
+    "/opt/homebrew/bin",
+    "/usr/local/bin",
+    "/usr/bin",
+    "/bin",
+  ].join(":");
+
+export function checkInstallPath(dir) {
+  const git = (...a) =>
+    execFileSync("git", ["-C", dir, ...a], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    }).trim();
+  try {
+    if (!fs.existsSync(path.join(dir, "scripts/train-cut.mjs")))
+      return "not-a-checkout";
+    if (
+      path.resolve(git("rev-parse", "--show-toplevel")) !== fs.realpathSync(dir)
+    )
+      return "not-a-checkout";
+    const gitDir = path.resolve(dir, git("rev-parse", "--git-dir"));
+    if (gitDir.split(path.sep).includes("worktrees")) return "is-a-worktree";
+    if (git("status", "--porcelain")) return "not-clean";
+    return "ok";
+  } catch {
+    return "not-a-checkout";
+  }
+}
+
+export function plist({ node, script, repo, log }) {
+  const arg = (s) => `<string>${s}</string>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key>${arg(LABEL)}
+<key>ProgramArguments</key><array>${arg(node)}${arg(script)}</array>
+<key>EnvironmentVariables</key><dict><key>PATH</key>${arg(launchPath())}</dict>
+<key>WorkingDirectory</key>${arg(repo)}
+<key>StartCalendarInterval</key><dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
+<key>StandardOutPath</key>${arg(log)}
+<key>StandardErrorPath</key>${arg(log)}
+</dict></plist>
+`;
+}
+
+const plistPath = () =>
+  path.join(os.homedir(), "Library/LaunchAgents", `${LABEL}.plist`);
+const stateFile = (env) =>
+  env.DEN_TRAIN_STATE ||
+  path.join(os.homedir(), "Library/Logs/den-train-last.json");
+const domain = () => `gui/${os.userInfo().uid}`;
+
+const realGit =
+  (cwd) =>
+  (args, o = {}) =>
+    execFileSync("git", args, {
+      cwd,
+      encoding: "utf8",
+      env: o.env ?? process.env,
+      input: o.input,
+    }).trim();
+
+export const ghText = (cwd, args) =>
+  execFileSync("gh", args, {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: 64 << 20,
+  }).trim();
+const gh = ghText;
+
+export function checksOf(rollup) {
+  const state = (c) => String(c.conclusion || c.state || "").toUpperCase();
+  if (!rollup.length) return "pending";
+  if (
+    rollup.some((c) =>
+      [
+        "FAILURE",
+        "CANCELLED",
+        "TIMED_OUT",
+        "ERROR",
+        "ACTION_REQUIRED",
+      ].includes(state(c)),
+    )
+  )
+    return "red";
+  return rollup.every((c) =>
+    ["SUCCESS", "SKIPPED", "NEUTRAL"].includes(state(c)),
+  )
+    ? "green"
+    : "pending";
+}
+
+const ghPr = (cwd, repo) => ({
+  get: async (n) => JSON.parse(gh(cwd, ["api", `repos/${repo}/pulls/${n}`])),
+  open: async ({ branch, title, body }) =>
+    Number(
+      gh(cwd, [
+        "pr",
+        "create",
+        "--repo",
+        repo,
+        "--base",
+        "next/queue",
+        "--head",
+        branch,
+        "--title",
+        title,
+        "--body",
+        body,
+      ]).match(/(\d+)\s*$/)[1],
+    ),
+  merge: async (n, head) =>
+    gh(cwd, [
+      "pr",
+      "merge",
+      String(n),
+      "--repo",
+      repo,
+      "--merge",
+      "--match-head-commit",
+      head,
+    ]),
+  required: async () =>
+    JSON.parse(gh(cwd, ["api", `repos/${repo}/rules/branches/next/queue`]))
+      .filter((r) => r.type === "required_status_checks")
+      .flatMap((r) =>
+        (r.parameters?.required_status_checks ?? []).map((c) => c.context),
+      ),
+  close: async (n) => gh(cwd, ["pr", "close", String(n), "--repo", repo]),
+  update: async (n) =>
+    gh(cwd, ["api", "-X", "PUT", `repos/${repo}/pulls/${n}/update-branch`]),
+  view: async (n) => {
+    const v = JSON.parse(
+      gh(cwd, [
+        "pr",
+        "view",
+        String(n),
+        "--repo",
+        repo,
+        "--json",
+        "state,mergeCommit,headRefOid,statusCheckRollup",
+      ]),
+    );
+    const rollup = v.statusCheckRollup ?? [];
+    const checks = checksOf(rollup);
+    const contexts = Object.fromEntries(
+      rollup.map((c) => [c.name || c.context, c.conclusion || c.state]),
+    );
+    const out = {
+      state: v.state,
+      mergeCommit: v.mergeCommit?.oid,
+      head: v.headRefOid,
+      checks,
+      contexts,
+    };
+    return out;
+  },
+});
+
+function realDeps(env, dryRun) {
+  const cwd = env.DEN_TRAIN_REPO_DIR || process.cwd();
+  const repo =
+    env.DEN_TRAIN_REPO ||
+    execFileSync(
+      "gh",
+      ["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"],
+      { cwd, encoding: "utf8" },
+    ).trim();
+  return {
+    dryRun,
+    git: realGit(cwd),
+    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    versionCommit: (a) => makeVersionCommit(realGit(cwd), a),
+    pr: ghPr(cwd, repo),
+    tested: async (sha) =>
+      greenRuns((p) => JSON.parse(gh(cwd, ["api", p])), repo, sha)
+        .map((r) => entryOf(r, testedOf(repo, r.id)))
+        .filter(Boolean),
+    record: (r) => {
+      fs.mkdirSync(path.dirname(stateFile(env)), { recursive: true });
+      fs.writeFileSync(stateFile(env), JSON.stringify(r));
+    },
+    alert: async (a) => {
+      process.stderr.write(`::error::train step ${a.step}: ${a.code}\n`);
+      const cmd = env.DEN_TRAIN_ALERT_CMD;
+      if (cmd)
+        spawnSync(cmd, [], {
+          shell: true,
+          env: { ...env, TRAIN_STEP: a.step, TRAIN_CODE: a.code },
+        });
+    },
+    out: (l) => process.stdout.write(`${l}\n`),
+    lockDir: env.DEN_TRAIN_LOCK || path.join(os.tmpdir(), "den-train-cut.lock"),
+    signingKey:
+      env.DEN_TRAIN_SIGNING_KEY ||
+      path.join(os.homedir(), ".ssh/den_agents_signing"),
+  };
+}
+
+export async function main(argv, env = process.env) {
+  const [cmd] = argv.filter((a) => !a.startsWith("--"));
+  const script = fileURLToPath(import.meta.url);
+  const repo = env.DEN_TRAIN_REPO_DIR || process.cwd();
+  const log = path.join(os.homedir(), "Library/Logs/den-train.log");
+  if (cmd === "plist") {
+    process.stdout.write(plist({ node: process.execPath, script, repo, log }));
+    return 0;
+  }
+  if (cmd === "install") {
+    const dir = argv.filter((a) => !a.startsWith("--"))[1];
+    const check = dir ? checkInstallPath(path.resolve(dir)) : "no-path";
+    if (check !== "ok") {
+      process.stdout.write(`train: install-refused ${check}\n`);
+      return 1;
+    }
+    const root = fs.realpathSync(dir);
+    fs.mkdirSync(path.dirname(plistPath()), { recursive: true });
+    fs.writeFileSync(
+      plistPath(),
+      plist({
+        node: process.execPath,
+        script: path.join(root, "scripts/train-cut.mjs"),
+        repo: root,
+        log,
+      }),
+    );
+    spawnSync("launchctl", ["bootout", `${domain()}/${LABEL}`]);
+    const r = spawnSync("launchctl", ["bootstrap", domain(), plistPath()], {
+      stdio: "inherit",
+    });
+    process.stdout.write(
+      `train: ${r.status === 0 ? "installed" : "install-failed"}\n`,
+    );
+    return r.status === 0 ? 0 : 1;
+  }
+  if (cmd === "status") {
+    const r = spawnSync("launchctl", ["print", `${domain()}/${LABEL}`], {
+      encoding: "utf8",
+    });
+    process.stdout.write(
+      `train: ${r.status === 0 ? "installed" : "not-installed"}\n`,
+    );
+    const line = lastRunLine(stateFile(env));
+    process.stdout.write(`${line}\n`);
+    return r.status === 0 && !/last (failed|none)/.test(line) ? 0 : 1;
+  }
+  const r = await runTrain(realDeps(env, argv.includes("--dry-run")));
+  return r.code === "failed" ? 1 : 0;
+}
+
+if (
+  process.argv[1] &&
+  fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
+) {
+  main(process.argv.slice(2)).then((c) => process.exit(c));
+}

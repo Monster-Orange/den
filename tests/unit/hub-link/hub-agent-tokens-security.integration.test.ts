@@ -8,6 +8,7 @@ import * as path from "path";
 import { actorTokenOf } from "../../../src/sign-in/actor-token.js";
 import { ROUTES } from "../../../src/sign-in/route-classes.js";
 import { denAuth } from "../server/helpers/den-auth.js";
+import { asPerson } from "../server/helpers/as-person.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -111,11 +112,13 @@ beforeAll(async () => {
     userYml: `hub:\n  url: ${hub.url}\n  token: "file:${tokenFile}"\n`,
   });
   for (const ag of [A, B]) {
-    const r = await fetch(`${s.base}/api/workspaces/north/agents`, {
-      method: "POST",
-      headers: { ...denAuth(s.stateDir), "content-type": "application/json" },
-      body: JSON.stringify({ persona: "planner", id: ag.id, name: ag.name }),
-    });
+    const r = await asPerson(s.stateDir, () =>
+      fetch(`${s.base}/api/workspaces/north/agents`, {
+        method: "POST",
+        headers: { ...denAuth(s.stateDir), "content-type": "application/json" },
+        body: JSON.stringify({ persona: "planner", id: ag.id, name: ag.name }),
+      }),
+    );
     expect(r.status).toBe(200);
     ag.pty = s.made.length - 1;
     ag.token = actorTokenOf(s.made[ag.pty].opts.env) ?? "";
@@ -229,15 +232,19 @@ describe("issue 50, clause 3: A's call through /hub carries A's own token, never
       ["B's bound Hub token", { authorization: `Bearer ${boundOf(B.id)}` }],
     ];
     for (const [what, auth] of tries) {
-      const r = await fetch(`${s.base}/hub/mcp`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          ...namesB(),
-          ...auth,
-        },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
-      });
+      const post = () =>
+        fetch(`${s.base}/hub/mcp`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            ...namesB(),
+            ...auth,
+          },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+        });
+      const r = await ("Authorization" in auth
+        ? asPerson(s.stateDir, post)
+        : post());
       expect([what, r.status]).toEqual([what, expect.any(Number)]);
       expect([what, r.status >= 400 && r.status < 500]).toEqual([what, true]);
     }
@@ -250,9 +257,11 @@ describe("issue 50, clause 3: A's call through /hub carries A's own token, never
         "/api/hub/names-check?name=north",
         "/api/workspaces/north/hub-project",
       ]) {
-        const r = await fetch(`${s.base}${p}`, {
-          headers: { ...auth, ...namesB() },
-        });
+        const get = () =>
+          fetch(`${s.base}${p}`, { headers: { ...auth, ...namesB() } });
+        const r = await ("Authorization" in auth
+          ? asPerson(s.stateDir, get)
+          : get());
         expect([p, r.status < 500]).toEqual([p, true]);
       }
     const reached = hub.seen.slice(before);

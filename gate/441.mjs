@@ -1,5 +1,6 @@
 /* eslint-env browser */
 import * as fs from "node:fs";
+import { readJson } from "./lib/read-json.mjs";
 
 export const issue = 441;
 export const clauses = [
@@ -106,6 +107,13 @@ const short = (r) =>
   String((r.out || "") + (r.err || ""))
     .trim()
     .slice(0, 300);
+const refusal = (r) => {
+  try {
+    return readJson(r, "verify import", { codes: [1] }).code ?? null;
+  } catch {
+    return null;
+  }
+};
 
 export async function setup(ctx) {
   const ov = await overview(ctx);
@@ -121,7 +129,10 @@ export async function setup(ctx) {
     return file;
   };
   const imp = (file, e, opts) =>
-    ctx.cli(["verify", "import", file, "--env", e, "--project", project], opts);
+    ctx.cli(
+      ["verify", "import", file, "--env", e, "--project", project, "--json"],
+      opts,
+    );
 
   const agent = imp(write(`${AGENT_TAG}.json`, sample(AGENT_TAG)), env, {
     env: { DEN_AGENT: "gate-441" },
@@ -146,10 +157,15 @@ export async function setup(ctx) {
     agent: {
       code: agent.code,
       said: short(agent),
+      refusal: refusal(agent),
       kept: agentRun.status !== 404,
     },
-    bad: { code: bad.code, said: short(bad) },
-    unlisted: { code: unlisted.code, said: short(unlisted) },
+    bad: { code: bad.code, said: short(bad), refusal: refusal(bad) },
+    unlisted: {
+      code: unlisted.code,
+      said: short(unlisted),
+      refusal: refusal(unlisted),
+    },
     plan: {
       status: plan.status,
       error: String(plan.body?.error ?? "").slice(0, 200),
@@ -325,7 +341,7 @@ export function expect(cells) {
             m.id === `${r0.project}:gate/${m.id.split("/").pop()}`,
         ) &&
         r0.agent.code === 1 &&
-        /agent can't change/.test(r0.agent.said) &&
+        r0.agent.refusal === "agent" &&
         !r0.agent.kept,
       detail: `import ${r0.importCode}: ${r0.importOut}; record ${JSON.stringify(r0.rec && { runId: r0.rec.runId, commit: r0.rec.commit, startedBy: r0.rec.startedBy, ids: mods.map((m) => `${m.id} ${m.kind}`) })}; an agent: ${r0.agent.code} "${r0.agent.said}", kept ${r0.agent.kept}`,
     },
@@ -333,7 +349,7 @@ export function expect(cells) {
       clause: clauses[1],
       ok:
         r0.bad.code === 1 &&
-        /nothing kept/.test(r0.bad.said) &&
+        r0.bad.refusal === "not_a_verdict" &&
         mods.length > 0 &&
         mods.every((m) => !m.evidence) &&
         each(
@@ -378,6 +394,7 @@ export function expect(cells) {
       clause: clauses[4],
       ok:
         r0.unlisted.code === 1 &&
+        r0.unlisted.refusal === "env_not_imported" &&
         /verify\.environments/.test(r0.unlisted.said) &&
         r0.plan.status === 400 &&
         /imported/.test(r0.plan.error),

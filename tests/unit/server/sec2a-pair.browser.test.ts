@@ -10,6 +10,7 @@ import { signInPage } from "./helpers/signed-in.js";
 import { startDenServer } from "../../child-servers.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const EDGE = "den.acme.localhost";
@@ -150,7 +151,7 @@ describe("the signed-out page through the edge, with an empty GitHub client id",
       "Sign in to Den",
     );
     expect((await p.textContent("#den-pair-title"))?.trim()).toBe(
-      "Approve this computer",
+      enText("err.signin.approve"),
     );
     expect(await p.textContent("#den-signin-where")).toBe(
       `You're opening Den from another computer. Den runs on ${SHORT}, so it needs to know this is you.`,
@@ -334,7 +335,7 @@ describe("the signed-out page through the edge, with an empty GitHub client id",
     await p.clock.fastForward("05:01");
     await p.waitForSelector("#den-pair-ended");
     expect((await p.textContent("#den-pair-ended"))?.trim()).toBe(
-      "This code expired.",
+      enText("err.signin.codeExpired"),
     );
     expect(await p.locator("#den-pair-cmd").count()).toBe(0);
     await p.click("#den-pair-new");

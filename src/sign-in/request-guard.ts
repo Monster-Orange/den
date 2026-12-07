@@ -1,4 +1,3 @@
-import { timingSafeEqual, createHash } from "crypto";
 import type * as http from "http";
 import { readMcpConfig, type InstallMode } from "../shared/den-config.js";
 import { installModeNow } from "../gate/browser-container.js";
@@ -25,11 +24,6 @@ import {
   OPERATOR_PRINCIPAL,
   type OperatorAct,
 } from "../test-installs/test-operator.js";
-import {
-  notTestBedRefusal,
-  TEST_PERSON_HEADER,
-  testPersonCredentialRefusal,
-} from "../test-installs/test-person.js";
 
 export const AGENT_VIEW_CLIENT = "page view (read-only)";
 import { RUNNER_TOKEN_PREFIX } from "../gate/runner-tokens.js";
@@ -49,8 +43,21 @@ import {
   SIGNIN_GETS,
   type RouteClass,
 } from "./route-classes.js";
+import {
+  CSRF_HEADER,
+  CSRF_REFUSAL,
+  getTokenRefusal,
+  header,
+  same,
+} from "./page-token.js";
+import { csrfFromProtocols } from "./upgrade-protocols.js";
+import {
+  personChecks,
+  type PersonTokenCode,
+  type PersonTokenFrom,
+} from "./person-token-check.js";
 
-export const CSRF_HEADER = "x-den-csrf";
+export { CSRF_HEADER };
 const READS = new Set(["GET", "HEAD"]);
 const changes = (method: string) => !READS.has(method);
 
@@ -117,6 +124,7 @@ export interface GuardContext {
   edgeProved?: (req: http.IncomingMessage) => boolean;
   edgeStarting?: () => boolean;
   testBed?: () => boolean;
+  personTokenFrom?: PersonTokenFrom;
 }
 
 export type GuardResult =
@@ -147,7 +155,8 @@ export type GuardResult =
         | "runner_scope"
         | "test_person_refused"
         | "not_test_bed"
-        | "edge_starting";
+        | "edge_starting"
+        | PersonTokenCode;
       error: string;
       scope?: SigninScope;
       via?: Via;
@@ -199,27 +208,6 @@ export function originAllowed(
     return false;
   const port = u.port || (u.protocol === "https:" ? "443" : "80");
   return hostAllowed(`${u.hostname}:${port}`, ctx) !== null;
-}
-
-function same(a: string, b: string): boolean {
-  const x = createHash("sha256").update(a).digest();
-  const y = createHash("sha256").update(b).digest();
-  return timingSafeEqual(x, y);
-}
-
-function header(req: http.IncomingMessage, name: string): string | undefined {
-  const v = req.headers[name];
-  return Array.isArray(v) ? v[0] : v;
-}
-
-export const CSRF_PROTOCOL_PREFIX = "den.csrf.";
-function csrfFromProtocols(req: http.IncomingMessage): string | undefined {
-  const raw = req.headers["sec-websocket-protocol"];
-  const all = (Array.isArray(raw) ? raw.join(",") : (raw ?? ""))
-    .split(",")
-    .map((s) => s.trim());
-  const p = all.find((s) => s.startsWith(CSRF_PROTOCOL_PREFIX));
-  return p ? p.slice(CSRF_PROTOCOL_PREFIX.length) : undefined;
 }
 
 export function isUpgrade(req: http.IncomingMessage): boolean {
@@ -492,8 +480,7 @@ export function checkRequest(
         ok: false,
         status: 403,
         code: "agent_token_elsewhere",
-        error:
-          `This agent token works only from its own agent's processes, and ${title} couldn't tell this call came from one of them. Nothing ran. If it came from this agent's own tools, try the call again (a busy machine can cause this); if it keeps happening, run \`${cli} doctor\` and restart the agent from Agents.`,
+        error: `This agent token works only from its own agent's processes, and ${title} couldn't tell this call came from one of them. Nothing ran. If it came from this agent's own tools, try the call again (a busy machine can cause this); if it keeps happening, run \`${cli} doctor\` and restart the agent from Agents.`,
       };
     if (proved === "revoked")
       return {
@@ -515,24 +502,9 @@ export function checkRequest(
     principal =
       typeof proved === "string" ? { kind: "person", actor: proved } : proved;
   }
-  if (header(req, TEST_PERSON_HEADER) !== undefined) {
-    if (principal?.kind !== "person" || beyond)
-      return {
-        ok: false,
-        status: 403,
-        code: "test_person_refused",
-        error: testPersonCredentialRefusal(),
-      };
-    if (!ctx.testBed?.())
-      return {
-        ok: false,
-        status: 403,
-        code: "not_test_bed",
-        error: notTestBedRefusal(),
-        principal,
-      };
-    principal = { ...principal, testPerson: true };
-  }
+  const checked = personChecks(ctx, req, principal, beyond, bearer);
+  if ("refusal" in checked) return checked.refusal;
+  principal = checked.principal;
   const namedOnly = ctx.loopbackSessions?.() === false;
   const found = principal ? null : (ctx.session?.(req, via) ?? null);
   const loopView = via === "loopback" && found?.via === "agent-view";
@@ -619,6 +591,8 @@ export function checkRequest(
     if (isMutatingGet(method, pathname)) {
       const refused = mutatingGetRefusal(req, ctx, pathname, principal, cli);
       if (refused) return refused;
+      const noToken = principal ? null : getTokenRefusal(req, reqUrl, session);
+      if (noToken) return noToken;
     }
     return ok(principal ?? browser);
   }
@@ -674,14 +648,7 @@ export function checkRequest(
       ending,
       ...(client ? { client: normAddress(client) } : {}),
     };
-  if (!csrf || !session || !same(csrf, session.csrf))
-    return {
-      ok: false,
-      status: 403,
-      code: "csrf",
-      error:
-        "The request is missing this page's CSRF token; reload the page and try again.",
-    };
+  if (!csrf || !session || !same(csrf, session.csrf)) return CSRF_REFUSAL;
   return ok(browser ?? { kind: "person-browser" });
 }
 

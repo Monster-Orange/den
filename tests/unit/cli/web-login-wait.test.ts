@@ -5,6 +5,7 @@ import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
 import { cmdWebLoginWait } from "../../../src/edge/web-command.js";
+import { enText } from "../server/helpers/en-catalog.js";
 
 let tmp = "";
 let stand: http.Server | null = null;
@@ -150,7 +151,7 @@ describe("web login waits", () => {
     const r = await login(["--port", String(port)]);
     expect(r.code).toBe(1);
     expect(r.err).toMatch(/Expired: nobody used the link\n$/);
-    expect(r.out).not.toMatch(/Signed in/);
+    expect(r.out).not.toMatch(enText("set.ui.signedIn"));
   });
 
   it("issue 819: opened once the install is set up: says where to approve it, then who signed in", async () => {
@@ -183,7 +184,7 @@ describe("web login waits", () => {
     const r = await login(["--port", String(port)]);
     expect(r.code).toBe(1);
     expect(r.err).toMatch(/Denied in a signed-in browser/);
-    expect(r.out).not.toMatch(/Signed in/);
+    expect(r.out).not.toMatch(enText("set.ui.signedIn"));
   });
 
   it("a server from before issue 819: too many wrong codes on the page: Refused, exit 1", async () => {

@@ -12,6 +12,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
@@ -173,7 +174,8 @@ async function asks(asked: string[], want: string): Promise<string> {
   const end = Date.now() + 10_000;
   for (;;) {
     const hit = asked.find((a) => a.startsWith(want));
-    if (hit) return hit;
+    if (hit)
+      return hit.replace(/([?&])csrf=[^&]*&?/, "$1").replace(/[?&]$/, "");
     if (Date.now() > end)
       throw new Error(`never asked ${want}: ${asked.join(", ")}`);
     await new Promise((r) => setTimeout(r, 50));
@@ -524,7 +526,7 @@ describe("the panel", () => {
         (document.querySelector("#ag-repo") as HTMLSelectElement)?.value ===
         "notes",
     );
-    expect(await p.textContent("#ag-folder-t")).toBe("Folder (optional)");
+    expect(await p.textContent("#ag-folder-t")).toBe(enText("ag.new.folder"));
     if (!PTY) return void (await p.context().close());
     await p.waitForSelector('#ag-persona [data-pid="planner"]');
     await p.click('#ag-persona [data-pid="planner"]');
@@ -828,7 +830,7 @@ describe("a dev server whose up never exits (blog)", () => {
       );
       expect(
         await p.getAttribute('.den-rail [data-visit="blog"]', "title"),
-      ).toBe("Not running");
+      ).toBe(enText("svp.notRunning"));
     } finally {
       await view(p, "all");
       await p.context().close();
@@ -1088,7 +1090,7 @@ describe("the page", () => {
         "south-notes",
       );
       expect(await p.textContent(`${panel} #den-svp-here`)).toBe(
-        "On this repo",
+        enText("svp.onRepo"),
       );
       await p.context().close();
     } finally {

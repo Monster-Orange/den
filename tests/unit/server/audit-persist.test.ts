@@ -23,6 +23,27 @@ function file(): string {
 }
 
 describe("the persisted audit ring", () => {
+  it("issue 2209: code, target and counts are kept on the line, after detail", () => {
+    const f = file();
+    setAuditFile(f);
+    recordAction(null, {
+      verb: "terminal-host",
+      detail: "d",
+      code: "restarted",
+      target: "a1",
+      counts: { resumed: 2 },
+    });
+    const line = JSON.parse(fs.readFileSync(f, "utf-8").trim());
+    expect(line).toMatchObject({
+      code: "restarted",
+      target: "a1",
+      counts: { resumed: 2 },
+    });
+    expect(Object.keys(line).indexOf("code")).toBeGreaterThan(
+      Object.keys(line).indexOf("detail"),
+    );
+  });
+
   it("survives a restart: what was recorded is read back, oldest first", () => {
     const f = file();
     setAuditFile(f);

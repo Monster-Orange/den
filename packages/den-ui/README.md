@@ -174,6 +174,9 @@ syncPinToggles, folds }`.
   `tell`) asked while What's new is open makes it step aside: it isn't
   counted as seen, and it opens again once the question is answered.
   `onAsk(fn)` in `dialog.js` is how a pop-up hears of each question.
+  Issue 2185: any kit pop-up that opens while What's new is open makes
+  it step aside the same way (Settings, Account, an approval).
+  `onShow(fn)` hears of each kit pop-up just before it shows.
 
 ### The client entry: `src/kit.js` (`window.DenUI`)
 

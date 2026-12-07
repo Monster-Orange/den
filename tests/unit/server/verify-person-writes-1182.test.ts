@@ -322,6 +322,8 @@ describe("issue 1182: POST /api/verify/import and /api/verify/remove", () => {
       text: "not json",
     });
     expect(bad2.status).toBe(400);
+    expect(await bad2.json()).toMatchObject({ code: "not_a_verdict" });
+    expect(await bad1.json()).toMatchObject({ code: "env_not_imported" });
     const bad3 = await post("/api/verify/import", {
       project: "south",
       env: "bed",

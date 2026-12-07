@@ -5,6 +5,7 @@ import type { Browser, Page } from "playwright";
 import { kitAsset, kitPage } from "./helpers/kit-shell.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const SHELL = fs.readFileSync(
   path.join(
@@ -543,11 +544,11 @@ describe("the scope breadcrumb (R4)", () => {
     ).toBe('"✓" / ""');
     expect(await focusedText(p)).toBe("ws-b");
     await p.keyboard.press("ArrowDown");
-    expect(await focusedText(p)).toBe("Manage projects…");
+    expect(await focusedText(p)).toBe(enText("ws.manage"));
     await p.keyboard.press("Home");
     expect(await focusedText(p)).toBe("All active (2)");
     await p.keyboard.press("ArrowUp");
-    expect(await focusedText(p)).toBe("Manage projects…");
+    expect(await focusedText(p)).toBe(enText("ws.manage"));
     await p.keyboard.press("Escape");
     expect(await p.$$(".den-pop")).toHaveLength(0);
     expect(await p.evaluate(() => document.activeElement?.id)).toBe("ws-pill");

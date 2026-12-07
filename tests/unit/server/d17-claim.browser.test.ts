@@ -10,6 +10,7 @@ import { startFakeGithub, type FakeGithub } from "./helpers/fake-github.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 const SHOTS = process.env.DEN_SEC2_SHOTS ?? "";
@@ -196,7 +197,7 @@ describe("Connect your GitHub account, on this computer", () => {
     expect(r?.status()).toBe(401);
     await p.waitForSelector("#den-claim-title");
     expect(await text(p, "#den-claim-title")).toBe(
-      "Connect your GitHub account",
+      enText("err.signin.claimTitle"),
     );
     expect(await text(p, "#den-claim-lead")).toBe(
       "Acme Den has no owner yet. Connect your GitHub account to make it yours.",

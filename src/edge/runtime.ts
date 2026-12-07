@@ -31,6 +31,7 @@ import {
   EDGE_ROOT_LABEL,
   edgeCommand,
   accessLogNoTraceNotice,
+  accessLogNoTraceTag,
   edgeCommandDrift,
   edgeNames,
   renderEdgeCompose,
@@ -419,7 +420,7 @@ export function edgeUpNotices(
         "from the config to silence this.",
     );
   const noTrace = accessLogNoTraceNotice(cfg);
-  if (noTrace) out.push(noTrace);
+  if (noTrace) out.push(noTrace, accessLogNoTraceTag(cfg)!);
   const drift = edgeCommandDrift(running, edgeCommand(cfg));
   if (drift.length)
     out.push(

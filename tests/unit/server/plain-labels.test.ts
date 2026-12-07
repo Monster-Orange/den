@@ -4,6 +4,7 @@ import {
   agentRefusal,
   type AgentPrincipal,
 } from "../../../src/sign-in/request-guard.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const now = Date.now();
 const base = { name: "Chrome on macOS", createdAt: now, lastSeenAt: now };
@@ -13,9 +14,9 @@ describe("Linked devices: how a device signed in", () => {
     const d = (via: string, login?: string) =>
       deviceLine({ ...base, via, login }, now).detail.split(" · ")[0];
     expect(d("github", "octo")).toBe("signed in with GitHub (@octo)");
-    expect(d("code")).toBe("approved with a code");
-    expect(d("link")).toBe("signed in with a one-time link");
-    expect(d("claim")).toBe("claimed with a setup link");
+    expect(d("code")).toBe(enText("set.ui.viaCode"));
+    expect(d("link")).toBe(enText("set.ui.viaLink"));
+    expect(d("claim")).toBe(enText("set.ui.viaClaim"));
   });
 });
 

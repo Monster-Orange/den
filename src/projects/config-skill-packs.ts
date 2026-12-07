@@ -120,31 +120,49 @@ export function skillPackValue(
   return { value, from: "default" };
 }
 
-export function skillPacksSummary(
+export interface SkillPacksFacts {
+  on: boolean;
+  packs: {
+    name: string;
+    license: string;
+    commit: string;
+    skillsOn: number;
+    skills: number;
+    defaultSkills: number;
+  }[];
+  off: { id: string; workspace: string; why: keyof typeof WHY }[];
+}
+
+export function skillPacksFacts(
   user: UserConfig,
   den: DenConfig,
   deps: { packs?: Packs; agents?: () => PackAgent[] } = {},
-): string[] {
+): SkillPacksFacts {
   const packs = deps.packs ?? readPacks(SKILL_PACKS_DIR);
   const install = readSkillPacksConfig(
     den.skill_packs,
     user.skill_packs,
     packs,
   );
-  const lines = [`skill packs: ${install.on ? "on" : "off"} for this install`];
   const on = new Map(
     resolveAgentPacks(install, undefined, undefined, packs).map((p) => [
       p.name,
       p.skills,
     ]),
   );
-  for (const name of Object.keys(packs).sort()) {
-    const pin = packs[name]!;
-    const skills = on.get(name) ?? [];
-    lines.push(
-      `${name}: ${pin.license}, pinned at ${pin.commit.slice(0, 7)} · skills on: ${skills.length} of ${skillsOf(pin).length} (default ${defaultSkills(pin).length})`,
-    );
-  }
+  const list = Object.keys(packs)
+    .sort()
+    .map((name) => {
+      const pin = packs[name]!;
+      return {
+        name,
+        license: pin.license,
+        commit: pin.commit,
+        skillsOn: (on.get(name) ?? []).length,
+        skills: skillsOf(pin).length,
+        defaultSkills: defaultSkills(pin).length,
+      };
+    });
   let agents: PackAgent[] = [];
   try {
     agents = (deps.agents ?? liveAgents)();
@@ -161,14 +179,29 @@ export function skillPacksSummary(
         persona: undefined,
         agent: a.skillPacks,
       });
-  const off: string[] = [];
+  const off: SkillPacksFacts["off"] = [];
   for (const a of agents) {
     const why = packsOffWhy(install, a.persona, a.agent, packs);
-    if (why)
-      off.push(
-        `  ${a.workspace ? `${a.workspace}/` : ""}${a.id}: set by ${WHY[why]}`,
-      );
+    if (why) off.push({ id: a.id, workspace: a.workspace, why });
   }
+  return { on: install.on, packs: list, off };
+}
+
+export function skillPacksSummary(
+  user: UserConfig,
+  den: DenConfig,
+  deps: { packs?: Packs; agents?: () => PackAgent[] } = {},
+): string[] {
+  const f = skillPacksFacts(user, den, deps);
+  const lines = [`skill packs: ${f.on ? "on" : "off"} for this install`];
+  for (const p of f.packs)
+    lines.push(
+      `${p.name}: ${p.license}, pinned at ${p.commit.slice(0, 7)} · skills on: ${p.skillsOn} of ${p.skills} (default ${p.defaultSkills})`,
+    );
+  const off = f.off.map(
+    (a) =>
+      `  ${a.workspace ? `${a.workspace}/` : ""}${a.id}: set by ${WHY[a.why]}`,
+  );
   lines.push(
     off.length ? "agents with packs off:" : "agents with packs off: none",
     ...off,

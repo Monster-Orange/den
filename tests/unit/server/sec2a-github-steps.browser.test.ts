@@ -8,6 +8,7 @@ import {
   clearWebOwner,
   writeWebOwner,
 } from "../../../src/sign-in/web-owner.js";
+import { enText } from "./helpers/en-catalog.js";
 import { startDenServer } from "../../child-servers.js";
 import { startFakeGithub, type FakeGithub } from "./helpers/fake-github.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
@@ -134,13 +135,13 @@ async function threeSteps(p: Page): Promise<void> {
     "It shows a code. Enter it at github.com/login/device and approve.",
   );
   expect(await text(p, "#den-gh-step3")).toBe(
-    "Then come back here and press Sign in with GitHub, with the same GitHub account.",
+    enText("err.signin.ghStep3"),
   );
   expect(await text(p, "#den-gh-only")).toBe(
     "Only the owner's GitHub account can sign in this way. For anyone else, use Approve this computer. Learn more",
   );
   expect(await p.getAttribute("#den-gh-learn", "href")).toBe(LEARN);
-  expect(await text(p, "#den-gh-learn")).toBe("Learn more");
+  expect(await text(p, "#den-gh-learn")).toBe(enText("err.signin.ghLearn"));
 }
 
 describe.each([1440, 390])("the signed-out page at %i px", (width) => {

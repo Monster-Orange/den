@@ -5,6 +5,7 @@ import { fileURLToPath } from "url";
 import { alive, reap } from "./child-reaper.mjs";
 import { checkDeps } from "./deps-check.js";
 import { stripInstallEnv } from "./install-env.js";
+import tmpLeaksModule from "./tmp-leaks.cjs";
 
 const STUB_BINS = [
   "claude",
@@ -58,9 +59,9 @@ export default function globalSetup() {
     process.stderr.write(
       `[jest] stopped ${killed.length} test server group(s) an earlier run left behind\n`,
     );
+  tmpLeaksModule.sweepRunDirs(os.tmpdir(), alive);
   const stubs = path.join(
-    os.tmpdir(),
-    `den-test-global-${process.pid}`,
+    tmpLeaksModule.runDir(os.tmpdir(), process.pid),
     "no-vendor-cli",
   );
   fs.mkdirSync(stubs, { recursive: true });

@@ -11,6 +11,7 @@ import {
   runPersonaCreate,
   runPersonaUpdate,
 } from "../../../src/agents/agent-ops.js";
+import { enText } from "../server/helpers/en-catalog.js";
 import { SERVER_SCOPE } from "../../../src/shared/agents/server-agent.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
@@ -197,7 +198,7 @@ describe("SRV-P2 + PSN-1: a project's agent writes its project's personas", () =
       "add persona Copy checker (copy-checker)",
     );
     expect(own.ok && own.details[0]).toBe(
-      "File: this machine's own personas (not shared with the project)",
+      enText("ap.det.persona.local"),
     );
     const named = checkPersonaCreate(d, { ...mine, project: "north" }, {});
     expect(named.ok && named.params.where).toBe("north › notes");

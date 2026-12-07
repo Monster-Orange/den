@@ -10,6 +10,7 @@ import {
   setQuarantineReader,
   versionOutput,
 } from "../../../src/shared/agents/runtime-search.js";
+import { enText } from "../server/helpers/en-catalog.js";
 import {
   listRuntimes,
   resolveAgentsDeps,
@@ -224,8 +225,8 @@ describe("issue 456: Settings › Agents › Runtimes shows the copies", () => {
     const h = runtimeRowHtml(row, "");
     expect(h).toContain("/u/rc-bin/codex");
     expect(h).toContain("✓ 0.60.0");
-    expect(h).toContain("detected · interactive shell");
-    expect(h).toContain("Also found:");
+    expect(h).toContain(enText("set.ui.rt.src.interactive-shell"));
+    expect(h).toContain(enText("set.ui.rt.alsoFound"));
     expect(h).toMatch(
       /data-copy="\/opt\/homebrew\/bin\/codex".*0\.30\.0.*detected · install directory.*data-pin-path="codex" data-bin="\/opt\/homebrew\/bin\/codex"[^>]*>Use this</,
     );
@@ -242,7 +243,7 @@ describe("issue 456: Settings › Agents › Runtimes shows the copies", () => {
     );
     expect(h).toContain('data-quarantined="true">quarantined, not run<');
     expect(h).not.toContain("✓");
-    expect(h).not.toContain("Also found:");
+    expect(h).not.toContain(enText("set.ui.rt.alsoFound"));
   });
 });
 

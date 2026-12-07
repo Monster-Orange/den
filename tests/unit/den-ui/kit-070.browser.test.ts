@@ -7,6 +7,7 @@ import {
   searchSlot,
   versionSlotW,
 } from "../../../packages/den-ui/inventory/nav-inventory.js";
+import { enText } from "../server/helpers/en-catalog.js";
 import { launchBrowser } from "../helpers/browser.js";
 
 const SRC = path.join(__dirname, "../../../packages/den-ui/src");
@@ -1021,7 +1022,7 @@ for (const engine of ["chromium", "webkit"]) {
       await p.keyboard.press("ArrowDown");
       await expect(
         p.evaluate(() => document.activeElement?.textContent),
-      ).resolves.toBe("Sign out");
+      ).resolves.toBe(enText("set.ui.signOut"));
       await p.keyboard.press("Escape");
       await expect(menu.count()).resolves.toBe(0);
       await expect(btn.getAttribute("aria-expanded")).resolves.toBe("false");

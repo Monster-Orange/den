@@ -9,6 +9,7 @@ import {
   renderedEdgeSpec,
   type RunningEdge,
 } from "../../../src/edge/spec.js";
+import { enText } from "../server/helpers/en-catalog.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
 
 const ROOT = "/tmp/acme-edge";
@@ -183,7 +184,7 @@ describe("issue 395: what edge up did, in one line", () => {
 
   it("the same container, not restarted: up to date", () => {
     const o = edgeUpOutcome(running(edge), running(edge), [], t);
-    expect(edgeUpLine(o)).toBe("Edge up to date, nothing restarted");
+    expect(edgeUpLine(o)).toBe(enText("set.ui.edgeCurrent"));
   });
 
   it("a new container: recreated, why, and about how long it was down", () => {

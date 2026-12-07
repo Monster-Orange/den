@@ -6,6 +6,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -109,7 +110,7 @@ describe("Den Hub's GitHub access (H5)", () => {
       ),
     ).toBe("none");
     expect(await p.textContent(`${row} [data-hubgh-open]`)).toBe(
-      "Give Den Hub access",
+      enText("hubgh.give"),
     );
     expect(
       await p.getAttribute(`${row} [data-hubgh-open]`, "data-hubgh-open"),
@@ -127,7 +128,7 @@ describe("Den Hub's GitHub access (H5)", () => {
     await p.waitForSelector(`${row} [data-hubgh-access="all"]`);
     expect(syncs).toBe(1);
     expect(await p.textContent(`${row} [data-hubgh-org]`)).toContain(
-      "all repos",
+      enText("hubgh.all"),
     );
     expect(await p.$(`${row} [data-hubgh-open]`)).toBeNull();
   }, 60_000);
@@ -171,7 +172,7 @@ describe("Den Hub's GitHub access (H5)", () => {
       await p.textContent(
         `${row} [data-hubgh-org="acme-co"] [data-hubgh-open]`,
       ),
-    ).toBe("Change repos");
+    ).toBe(enText("hubgh.change"));
     expect(
       await p.$(`${row} [data-hubgh-org="other-co"] [data-hubgh-open]`),
     ).toBeNull();

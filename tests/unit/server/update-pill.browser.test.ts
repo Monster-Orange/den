@@ -5,6 +5,7 @@ import {
   startAgentsPageServer,
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
+import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -339,13 +340,13 @@ for (const name of ["chromium", "webkit"]) {
         await p.fill("#probe-ta", "half a thought");
         await p.click(".den-upd .upd-go");
         expect(await p.textContent(".den-upd .upd-msg")).toBe(
-          "You have unsaved text on this page. Reload anyway?",
+          enText("upd.ask"),
         );
         expect(await p.textContent(".den-upd .upd-dismiss")).toBe("Cancel");
         expect(stub.restarts).toBe(0);
         await p.click(".den-upd .upd-dismiss");
         expect(await p.textContent(".den-upd .upd-msg")).toBe(
-          "A new version of Den is available.",
+          enText("upd.msg"),
         );
         expect(
           await p.getAttribute(".den-upd .upd-dismiss", "aria-label"),

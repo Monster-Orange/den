@@ -14,6 +14,7 @@ import {
   runAgentMode,
   runProjectMode,
 } from "../../../src/agents/agent-ops.js";
+import { enText } from "../server/helpers/en-catalog.js";
 import { clearPermissionModesCache } from "../../../src/shared/agents/den-claude.js";
 import {
   SERVER_AGENT_ID,
@@ -155,7 +156,7 @@ describe("issue 199: project_mode names the agents that keep their own mode", ()
       follow: true,
     });
     expect(c.ok && c.details).toContain(
-      "And makes them follow the project: their own mode is cleared.",
+      enText("ap.pm.follow"),
     );
     const out = await runProjectMode(d, {
       project: "north",

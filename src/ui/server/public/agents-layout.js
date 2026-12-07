@@ -205,6 +205,8 @@ function paintSwitch() {
 function focusTerm(id, claim = true, { ifIdle = false } = {}) {
   const p = st.panes.get(id);
   if (!p || p.exited || p.closed) return;
+  if (ifIdle && (!keyboardIdle() || (st.focusSoon && st.focusSoon !== id)))
+    return;
   st.claimOnOpen = claim;
   st.focusIfIdle = ifIdle;
   if (p.term && p.sock?.readyState === WebSocket.OPEN && p.heardSession) {

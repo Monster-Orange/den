@@ -6,7 +6,7 @@ import {
   answerView,
   schedulesView,
 } from "../../../src/gate/ui/verify-page.js";
-import { installEnShell } from "./helpers/en-catalog.js";
+import { enText, installEnShell } from "./helpers/en-catalog.js";
 
 installEnShell();
 
@@ -151,7 +151,7 @@ describe("issue 214: Schedules (S11)", () => {
     const html = schedulesView(SV);
     expect(html).toContain("<h2");
     expect(html).toContain(
-      "Checks that run on their own. Heavy ones run in their window.",
+      enText("v.sch_s"),
     );
     const speed = rowOf(html, "nightly-speed-1a2b3c4d");
     expect(speed).toContain('data-state="allowed"');
@@ -169,15 +169,15 @@ describe("issue 214: Schedules (S11)", () => {
     expect(code).toContain('data-state="no-allow-needed"');
     expect(code).toContain("Code");
     expect(code).toContain("Mondays at 03:00");
-    expect(code).toContain("Any time");
-    expect(code).toContain("Reads code only, so it needs no Allow.");
+    expect(code).toContain(enText("v.sch_any"));
+    expect(code).toContain(enText("v.sch_free_code"));
     expect(code).toMatch(/<span class="vf-mk" aria-hidden="true">✓<\/span>/);
 
     const devices = rowOf(html, "devices-9c0d1e2f");
     expect(devices).toContain('data-state="plan-changed"');
     expect(devices).toContain("Tuesdays and Fridays at 22:00");
     expect(devices).toContain(
-      "The plan changed, so this schedule needs a new Allow.",
+      enText("v.sch_changed"),
     );
     expect(devices).toMatch(/role="status"/);
     expect(devices).toMatch(/data-sch-ask="devices-9c0d1e2f"/);
@@ -186,7 +186,7 @@ describe("issue 214: Schedules (S11)", () => {
     const prod = rowOf(html, "production-smoke-3a4b5c6d");
     expect(prod).toContain('data-state="expiring"');
     expect(prod).toContain("read-only");
-    expect(prod).toContain("Every hour");
+    expect(prod).toContain(enText("v.sch_hourly"));
     expect(prod).toMatch(
       /The Allow expires .+ When it does, this schedule stops until someone allows it again\./,
     );
@@ -206,8 +206,8 @@ describe("issue 214: Schedules (S11)", () => {
       "Allow the schedule “Devices, twice a week” on Staging?",
     );
     expect(card).toContain("<code>web/checkout</code>");
-    expect(card).toContain("enforced by Den");
-    expect(card).toContain("declared by the service");
+    expect(card).toContain(enText("v.sch_mk_enforced"));
+    expect(card).toContain(enText("v.sch_mk_service"));
     expect(card).toMatch(
       /<code>web\/checkout<\/code>.*?data-part="touch">writes</s,
     );
@@ -222,18 +222,18 @@ describe("issue 214: Schedules (S11)", () => {
     );
     expect(card).toMatch(/data-sch-decline="devices-9c0d1e2f">Decline</);
     expect(card).toContain(
-      "Decline leaves the schedule paused. Nothing runs until someone allows it.",
+      enText("v.sch_decline_h"),
     );
   });
 
   it("frame 4: the plan changed says what changed and what it missed", () => {
     const html = schedulesView(SV);
     const devices = rowOf(html, "devices-9c0d1e2f");
-    expect(devices).toContain("What changed");
+    expect(devices).toContain(enText("v.sch_ch_h"));
     expect(devices).toContain("<code>web/checkout</code> joined the schedule");
     expect(devices).toContain("<code>web/checkout</code> now writes");
-    expect(devices).toContain("Missed while paused");
-    expect(devices).toContain("needs a new Allow");
+    expect(devices).toContain(enText("v.sch_missed_h"));
+    expect(devices).toContain(enText("v.sch_sk_changed"));
   });
 
   it("frame 6: empty, with the one-line snippet and how it works", () => {

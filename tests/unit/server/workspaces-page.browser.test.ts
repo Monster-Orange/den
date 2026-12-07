@@ -12,6 +12,7 @@ import { closeBrowserSuite } from "../../browser-teardown.js";
 import { signIn } from "./helpers/signed-in.js";
 import { openPaneOf, settledPane } from "./helpers/settings-popup.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const ENGINE = path.resolve(__dirname, "../../..");
 let tmp = "";
@@ -806,7 +807,7 @@ describe("the CLI default is named, never a bare glyph", () => {
     await p.waitForSelector('[data-action="focus-ws"]');
     expect(
       await p.$eval('[data-action="focus-ws"]', (e) => e.textContent!.trim()),
-    ).toBe("Make CLI default");
+    ).toBe(enText("pj.makeDefault"));
     await p.click('.ws-item[data-name="main"]');
     await p.waitForFunction(() =>
       document

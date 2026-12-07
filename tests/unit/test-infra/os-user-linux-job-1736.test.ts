@@ -62,13 +62,13 @@ describe("the real-Linux OS-user test runs in CI (issue 1736)", () => {
   });
 
   it("runs on a pull request that touches the OS-user code, and by hand", () => {
-    expect(job.needs).toEqual(["fast", "pr"]);
+    expect(job.needs).toEqual(["fast"]);
     expect(job.if).toMatch(/workflow_dispatch/);
-    expect(job.if).toMatch(/needs\.pr\.outputs\.osuser == 'true'/);
+    expect(job.if).toMatch(/needs\.fast\.outputs\.osuser == 'true'/);
     expect(job.if).toMatch(/needs\.fast\.result == 'success'/);
-    const pr = ci.jobs.pr;
-    expect(pr.outputs?.osuser).toMatch(/steps\.select\.outputs\.osuser/);
-    const select = (pr.steps ?? []).map((s) => s.run ?? "").join("\n");
+    const fast = ci.jobs.fast;
+    expect(fast.outputs?.osuser).toMatch(/steps\.select\.outputs\.osuser/);
+    const select = (fast.steps ?? []).map((s) => s.run ?? "").join("\n");
     expect(select).toContain(TEST);
     expect(select).toMatch(/osuser=true/);
   });

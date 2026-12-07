@@ -183,7 +183,6 @@ describe("issue 840: the checker, seen red first", () => {
 });
 
 const WORDS_UNDER_TEST: Record<string, string> = {
-  "441.mjs": "verify import's refusals: the words an agent is told",
   "715.mjs": "gate status shows a release priority's reason to a person",
   "731.mjs": "no secret in doctor's text, as a person reads it",
 };
@@ -192,7 +191,6 @@ const TEXT_READERS_TO_CONVERT: Record<string, string> = {
   "252.mjs": "issue 1714",
   "746.mjs": "issue 1714",
   "750.mjs": "issue 1714",
-  "1217.mjs": "issue 1714",
   "1381.mjs": "issue 1714",
   "1391.mjs": "issue 1714",
 };

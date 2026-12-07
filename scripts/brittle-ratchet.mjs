@@ -10,7 +10,13 @@ export const KINDS = [
   "classSelectors",
   "englishAsserts",
 ];
-const DEFAULT_FILES = ["tests/**/*.browser.*", "gate/*.mjs"];
+const DEFAULT_FILES = [
+  "tests/**/*.browser.*",
+  "tests/**/*.test.*",
+  "gate/*.mjs",
+];
+export const ALLOW_FILE = ".brittle-allow.json";
+export const WHY = ["legal", "pricing", "security", "consent"];
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "coverage"]);
 
 const ADVICE = {
@@ -31,7 +37,6 @@ const ADVICE = {
     "assert on state (a data-* value, a count, an aria-* attribute) or the " +
     "i18n key's text, not a literal English sentence",
 };
-
 
 export function codeOnly(src) {
   const out = src.split("");
@@ -192,13 +197,45 @@ const ASSERT_CALLS =
 const LIST_INDEX =
   /(?<![\w$.])(?:rows|lines|cells|items|cols|columns|parts|boxes|els|elements|nodes|buttons|btns|links|tabs|cards|options|texts|labels|words|fields|out|output|stdout)\s*\[\s*\d+\s*\]/g;
 const TEXT_FINDERS = /\b(getByText)\s*\([\s\u0001]*/g;
+const TEXT_CALLS =
+  /\.(includes|startsWith|endsWith|indexOf|search|match)\s*\([\s\u0001]*/g;
+const COMPARES = /[!=]==?[\s\u0001]*/g;
+const REGEX_TESTS = /\/[dgimsuy]*\s*\.\s*(?:test|exec)\s*\(/g;
 
-export function scan(src) {
+export function proseWords(text) {
+  return text
+    .split(/\s+/)
+    .filter((w) => /^[("'‘“]?[A-Za-z][a-z'’]+[)"'’”.,:;!?…]*$/.test(w)).length;
+}
+
+function literalText(lit) {
+  let t = lit[0];
+  if (lit[1] === "/")
+    t = t
+      .replace(/\\[bBsSdDwW][+*?]?|\.[*+?]|[\^$()|?+*]/g, " ")
+      .replace(/\[[^\]]*\]/g, " ")
+      .replace(/\\(.)/g, "$1");
+  if (lit[1] === "`") t = t.replace(/\$\{[^}]*\}/g, " ");
+  return t;
+}
+
+export function scan(src, lits = null) {
   const code = codeOnly(src);
   const starts = [0];
   for (let i = 0; i < src.length; i++) if (src[i] === "\n") starts.push(i + 1);
   const hits = Object.fromEntries(KINDS.map((k) => [k, []]));
-  const add = (kind, idx) => hits[kind].push(lineOf(starts, idx));
+  const add = (kind, idx, litAt = null) => {
+    hits[kind].push(lineOf(starts, idx));
+    if (lits && litAt !== null) {
+      const lit = literalAt(src, litAt);
+      if (lit)
+        lits.push({
+          line: lineOf(starts, idx),
+          at: lineOf(starts, litAt),
+          text: lit[0],
+        });
+    }
+  };
   let m;
 
   for (m of code.matchAll(/\bwaitForTimeout\s*\(/g)) add("sleeps", m.index);
@@ -245,7 +282,7 @@ export function scan(src) {
     if (lit[1] === "/")
       text = text.replace(/\\b|\\s\+?|\^|\$/g, " ").replace(/\\(.)/g, "$1");
     if (lit[1] === "`" && text.includes("${")) continue;
-    if (isEnglish(text, 2)) add("englishAsserts", m.index);
+    if (isEnglish(text, 2)) add("englishAsserts", m.index, at);
   }
   for (m of code.matchAll(TEXT_FINDERS)) {
     const at = m.index + m[0].length;
@@ -254,12 +291,149 @@ export function scan(src) {
       lit &&
       isEnglish(lit[1] === "/" ? lit[0].replace(/\\./g, "") : lit[0], 1)
     )
-      add("englishAsserts", m.index);
+      add("englishAsserts", m.index, at);
   }
-  for (const k of KINDS) hits[k].sort((a, b) => a - b);
+  const prose = (at) => {
+    const lit = literalAt(src, at);
+    if (!lit) return false;
+    const parts = lit[1] === "/" ? lit[0].split("|") : [lit[0]];
+    return parts.some((p) => proseWords(literalText([p, lit[1]])) >= 2);
+  };
+  for (m of code.matchAll(TEXT_CALLS))
+    if (prose(m.index + m[0].length))
+      add("englishAsserts", m.index, m.index + m[0].length);
+  for (m of code.matchAll(COMPARES))
+    if (
+      code[m.index - 1] !== "=" &&
+      code[m.index - 1] !== "!" &&
+      prose(m.index + m[0].length)
+    )
+      add("englishAsserts", m.index, m.index + m[0].length);
+  for (m of code.matchAll(REGEX_TESTS)) {
+    let open = m.index - 1;
+    while (open >= 0 && code[open] !== "/" && code[open] !== "\n") open--;
+    if (open >= 0 && code[open] === "/" && prose(open))
+      add("englishAsserts", m.index, open);
+  }
+  for (const k of KINDS) hits[k] = [...new Set(hits[k])].sort((a, b) => a - b);
   return hits;
 }
 
+export const wordingOnly = (file) =>
+  /^tests\/(?:.*\/)?[^/]+\.test\.[^/]+$/.test(file) &&
+  !/\.browser\./.test(file);
+
+const listable = (e) =>
+  WHY.includes(e?.why) &&
+  typeof e?.selector === "string" &&
+  e.selector.trim() !== "";
+
+export function countIn(src, file, allow = []) {
+  const hits = scan(src);
+  if (wordingOnly(file))
+    for (const k of KINDS) if (k !== "englishAsserts") hits[k] = [];
+  const ok = new Set(
+    (Array.isArray(allow) ? allow : [])
+      .filter((e) => e?.file === file && listable(e))
+      .map((e) => e.selector),
+  );
+  if (!ok.size) return hits;
+  const name = nameAt(src);
+  hits.englishAsserts = hits.englishAsserts.filter((n) => !ok.has(name(n)));
+  return hits;
+}
+
+export function allowedIn(src, entry) {
+  if (!listable(entry)) return [];
+  const name = nameAt(src);
+  return scan(src).englishAsserts.filter((n) => name(n) === entry.selector);
+}
+
+function clauseOfField(src, lines, clauses) {
+  const ex = /export\s+(?:async\s+)?function\s+expect\s*\(/.exec(src);
+  if (!ex || !clauses.length) return () => null;
+  const body = src.slice(ex.index);
+  const rows = [
+    ...body.matchAll(/\{\s*clause:\s*clauses\[(\d+)\]\s*,([^}]*)\}/g),
+  ].map((m) => [Number(m[1]), m[2]]);
+  const defOf = (id) =>
+    [
+      ...body.matchAll(
+        new RegExp(`(?:^|[^\\w$.])${id.replace(/\$/g, "\\$")}\\s*=(?!=)`, "g"),
+      ),
+    ]
+      .map((m) => {
+        const rest = body.slice(m.index);
+        const end = rest.search(/;\s*(?:\n|$)/);
+        return end < 0 ? rest : rest.slice(0, end);
+      })
+      .join("\n");
+  const reads = (text, seen) => {
+    let out = text;
+    for (const [id] of text
+      .replace(/\.\.\./g, "   ")
+      .matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*/g)) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const d = defOf(id);
+      if (d) out += `\n${reads(d, seen)}`;
+    }
+    return out;
+  };
+  const inputs = rows.map(([i, text]) => [i, reads(text, new Set())]);
+  const set = /(?:^|[^\w$.])[A-Za-z_$][\w$]*\.(\w+)\s*=(?!=)/;
+  return (n) => {
+    let f = null;
+    for (let at = n - 1; at >= Math.max(0, n - 3) && !f; at--) {
+      f = set.exec(lines[at] ?? "")?.[1] ?? null;
+      if (at < n - 1 && /;\s*$/.test(lines[at] ?? "")) break;
+    }
+    if (!f) return null;
+    const read = new RegExp(`\\.${f}\\b`);
+    const hits = new Set(
+      inputs.filter(([, t]) => read.test(t)).map(([i]) => i),
+    );
+    return hits.size === 1 ? clauses[[...hits][0]] : null;
+  };
+}
+
+function nameAt(src) {
+  const lines = src.split("\n");
+  const listed = /export\s+const\s+clauses\s*=\s*\[([\s\S]*?)\n\s*\]/.exec(src);
+  const clauses = listed
+    ? [
+        ...listed[1].matchAll(
+          /"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|`([^`]*)`/g,
+        ),
+      ].map((m) => m[1] ?? m[2] ?? m[3])
+    : [];
+  const title = /\b(?:it|test)(?:\.\w+)?\(\s*(["'`])(.+?)\1/;
+  const clause = /\bclause:\s*(?:clauses\[(\d+)\]|(["'`])(.+?)\2)/;
+  const byField = clauseOfField(src, lines, clauses);
+  return (n) => {
+    for (let d = 0; d <= 15; d++)
+      for (const at of d ? [n - 1 - d, n - 1 + d] : [n - 1]) {
+        const m = clause.exec(lines[at] ?? "");
+        if (m) return m[1] !== undefined ? clauses[Number(m[1])] : m[3];
+      }
+    const named = byField(n);
+    if (named) return named;
+    for (let at = n - 1; at >= 0; at--) {
+      const m = title.exec(lines[at]);
+      if (m) return m[2];
+    }
+    return null;
+  };
+}
+
+export function allowIn(root) {
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(root, ALLOW_FILE), "utf8"));
+    return Array.isArray(j?.wording) ? j.wording : [];
+  } catch {
+    return [];
+  }
+}
 
 export function globRe(glob) {
   let re = "";
@@ -299,9 +473,8 @@ function listFiles(root, globs) {
   return out.sort();
 }
 
-
-const countOf = (src) => {
-  const hits = scan(src);
+const countOf = (src, file, allow) => {
+  const hits = countIn(src, file, allow);
   return Object.fromEntries(KINDS.map((k) => [k, hits[k]]));
 };
 
@@ -392,6 +565,129 @@ export function changedFiles(root, mb, globs) {
   return out.sort((a, b) => (a.file < b.file ? -1 : 1));
 }
 
+export function diffLines(root, mb) {
+  const r = gitIn(root)(
+    "-c",
+    "core.quotePath=false",
+    "diff",
+    "-U0",
+    "-M",
+    "--no-color",
+    "--no-ext-diff",
+    mb,
+    "HEAD",
+    "--",
+  );
+  if (r.status !== 0) throw new GitError(`git diff: ${r.stderr.trim()}`);
+  const added = new Map();
+  const removed = [];
+  let file = null;
+  let left = 0;
+  let right = 0;
+  let at = 0;
+  for (const l of r.stdout.split("\n")) {
+    if (left > 0 || right > 0) {
+      if (l.startsWith("+")) {
+        added.get(file)?.add(at++);
+        right--;
+      } else if (l.startsWith("-")) {
+        removed.push(l.slice(1));
+        left--;
+      } else if (!l.startsWith("\\")) {
+        left--;
+        right--;
+        at++;
+      }
+      continue;
+    }
+    let m;
+    if ((m = /^\+\+\+ b\/(.*)$/.exec(l))) {
+      file = m[1];
+      if (!added.has(file)) added.set(file, new Set());
+    } else if (l.startsWith("+++ ")) file = null;
+    else if ((m = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(l))) {
+      left = m[1] === undefined ? 1 : Number(m[1]);
+      at = Number(m[2]);
+      right = m[3] === undefined ? 1 : Number(m[3]);
+    }
+  }
+  return { added, removed };
+}
+
+const REGEX_START = /(?:^|[=(,:[!&|?{};]|\breturn)\s*\//g;
+
+export function literalsIn(line) {
+  const out = new Set();
+  for (let i = 0; i < line.length; i++) {
+    const q = line[i];
+    if (q !== '"' && q !== "'" && q !== "`") continue;
+    const lit = literalAt(line, i);
+    if (!lit) break;
+    out.add(lit[0]);
+    i += lit[0].length + 1;
+  }
+  for (const m of line.matchAll(REGEX_START)) {
+    const lit = literalAt(line, m.index + m[0].length - 1);
+    if (lit) out.add(lit[0]);
+  }
+  return out;
+}
+
+export function movedLines(src, gone) {
+  const lits = [];
+  scan(src, lits);
+  return new Set(lits.filter((h) => gone.has(h.text)).map((h) => h.line));
+}
+
+export function addedProse(src, file, allow, added, gone) {
+  const lits = [];
+  scan(src, lits);
+  const counted = new Set(countIn(src, file, allow).englishAsserts);
+  const lines = lits
+    .filter(
+      (h) =>
+        counted.has(h.line) &&
+        (added.has(h.line) || added.has(h.at)) &&
+        !gone.has(h.text),
+    )
+    .map((h) => h.line);
+  return [...new Set(lines)].sort((a, b) => a - b);
+}
+
+const flat = (s) => s.replace(/\s+/g, "").replace(/,([)\]}])/g, "$1");
+
+export function touchedProse(src, file, allow, added, oldSrc) {
+  const lits = [];
+  scan(src, lits);
+  const counted = new Set(countIn(src, file, allow).englishAsserts);
+  const lines = src.split("\n");
+  const old = flat(oldSrc);
+  const out = new Set();
+  for (const h of lits) {
+    if (!counted.has(h.line)) continue;
+    let start = Math.min(h.line, h.at);
+    while (
+      start > 1 &&
+      h.line - start < 8 &&
+      !/[;{}]\s*$/.test(lines[start - 2])
+    )
+      start--;
+    let end = Math.max(h.line, h.at);
+    while (
+      end < lines.length &&
+      end - h.line < 8 &&
+      !/;\s*$/.test(lines[end - 1])
+    )
+      end++;
+    let touched = false;
+    for (let n = start; n <= end && !touched; n++) touched = added.has(n);
+    if (!touched) continue;
+    if (!old.includes(flat(lines.slice(start - 1, end).join("\n"))))
+      out.add(h.line);
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
 function showAt(root, rev, file) {
   const r = gitIn(root)("show", `${rev}:${file}`);
   if (r.status !== 0)
@@ -404,12 +700,62 @@ export function judge(root, base, globs) {
   const files = {};
   const failures = [];
   const lower = [];
+  const allowAt = (rev) => {
+    const r = gitIn(root)("show", `${rev}:${ALLOW_FILE}`);
+    try {
+      const w = r.status === 0 ? JSON.parse(r.stdout).wording : [];
+      return Array.isArray(w) ? w : [];
+    } catch {
+      return [];
+    }
+  };
+  const allowBase = allowAt(mb);
+  const allowHead = allowAt("HEAD");
+  const allowed = allowHead.map((e) => {
+    const r = gitIn(root)("show", `HEAD:${e?.file}`);
+    return {
+      file: e?.file,
+      selector: e?.selector,
+      why: e?.why,
+      lines: r.status === 0 ? allowedIn(r.stdout, e) : [],
+    };
+  });
+  const diff = diffLines(root, mb);
+  const gone = new Set(diff.removed.flatMap((r) => [...literalsIn(r)]));
   for (const { file, from } of changedFiles(root, mb, globs)) {
-    const was = from ? countOf(showAt(root, mb, from)) : {};
-    const now = countOf(showAt(root, "HEAD", file));
+    const was = from ? countOf(showAt(root, mb, from), from, allowBase) : {};
+    const head = showAt(root, "HEAD", file);
+    const now = countOf(head, file, allowBase);
     const wasN = Object.fromEntries(KINDS.map((k) => [k, was[k]?.length ?? 0]));
+    const moved = movedLines(head, gone);
+    const fresh = {
+      ...now,
+      englishAsserts: now.englishAsserts.filter((n) => !moved.has(n)),
+    };
     const r = compareFile(file, wasN, now, !from);
-    failures.push(...r.failures);
+    const up = compareFile(file, wasN, fresh, !from).failures;
+    failures.push(...up);
+    if (!up.some((f) => f.kind === "englishAsserts")) {
+      const lines = addedProse(
+        head,
+        file,
+        allowBase,
+        diff.added.get(file) ?? new Set(),
+        gone,
+      );
+      if (from)
+        for (const n of touchedProse(
+          head,
+          file,
+          allowBase,
+          diff.added.get(file) ?? new Set(),
+          showAt(root, mb, from),
+        ))
+          if (!lines.includes(n)) lines.push(n);
+      lines.sort((a, b) => a - b);
+      if (lines.length)
+        failures.push({ file, kind: "englishAsserts", added: true, lines });
+    }
     lower.push(...r.lower);
     const row = {};
     for (const k of KINDS)
@@ -417,7 +763,10 @@ export function judge(root, base, globs) {
         row[k] = { base: wasN[k], head: now[k].length, lines: now[k] };
     files[file] = row;
   }
-  return { mergeBase: mb, files, failures, lower };
+  const key = (e) => JSON.stringify([e?.file, e?.selector, e?.why]);
+  const onBase = new Set(allowBase.map(key));
+  const pending = allowed.filter((e) => !onBase.has(key(e)));
+  return { mergeBase: mb, files, failures, lower, allowed, pending };
 }
 
 export function reportSince(root, rev, globs) {
@@ -431,9 +780,17 @@ export function reportSince(root, rev, globs) {
     throw new GitError(`git ls-tree ${sha}: ${ls.stderr.trim()}`);
   const res = globs.map(globRe);
   const was = {};
+  const al = git("show", `${sha}:${ALLOW_FILE}`);
+  let allowSince = [];
+  try {
+    const w = al.status === 0 ? JSON.parse(al.stdout).wording : [];
+    allowSince = Array.isArray(w) ? w : [];
+  } catch {
+    allowSince = [];
+  }
   for (const f of ls.stdout.split("\0").filter(Boolean).sort()) {
     if (!res.some((x) => x.test(f))) continue;
-    const hits = scan(showAt(root, sha, f));
+    const hits = countIn(showAt(root, sha, f), f, allowSince);
     const row = {};
     for (const k of KINDS) if (hits[k].length) row[k] = hits[k].length;
     if (Object.keys(row).length) was[f] = row;
@@ -460,8 +817,9 @@ export function reportSince(root, rev, globs) {
 
 export function report(root, globs) {
   const files = {};
+  const allow = allowIn(root);
   for (const f of listFiles(root, globs)) {
-    const hits = scan(fs.readFileSync(path.join(root, f), "utf8"));
+    const hits = countIn(fs.readFileSync(path.join(root, f), "utf8"), f, allow);
     const row = {};
     for (const k of KINDS) if (hits[k].length) row[k] = hits[k].length;
     if (Object.keys(row).length) files[f] = row;
@@ -582,14 +940,30 @@ function main(argv) {
     return r.failures.length ? 1 : 0;
   }
   const against = `${o.base} (merge base ${r.mergeBase.slice(0, 12)})`;
+  if (r.allowed.length) {
+    console.log(
+      `brittle-ratchet: ${r.allowed.length} business-critical wording exception(s) in ${ALLOW_FILE}:`,
+    );
+    for (const a of r.allowed)
+      console.log(
+        `  ${a.file} "${a.selector}" (${a.why}): ${a.lines.length ? `line(s) ${a.lines.join(", ")}` : "no lines"}`,
+      );
+  }
+  if (r.pending.length)
+    console.log(
+      `brittle-ratchet: ${r.pending.length} new entr${r.pending.length === 1 ? "y" : "ies"} in ${ALLOW_FILE} excuse${r.pending.length === 1 ? "s" : ""} nothing until merged; each needs review`,
+    );
   if (r.failures.length) {
     console.error(
       `brittle-ratchet: ${r.failures.length} count(s) went up in files this change touched, against ${against} (issue 839)\n`,
     );
     for (const f of r.failures) {
       const where = f.lines.length === 1 ? "line" : "lines";
+      const what = f.added
+        ? `${f.kind} new, reworded or edited on changed ${where}`
+        : `${f.kind} ${f.base} -> ${f.head}${f.newFile ? " (new file)" : ""}, ${where}`;
       console.error(
-        `  ${f.file}: ${f.kind} ${f.base} -> ${f.head}${f.newFile ? " (new file)" : ""}, ${where} ${f.lines.join(", ")}\n    ${ADVICE[f.kind]}`,
+        `  ${f.file}: ${what} ${f.lines.join(", ")}\n    ${ADVICE[f.kind]}`,
       );
     }
     console.error("\nRewrite the new lines the way each note says.");

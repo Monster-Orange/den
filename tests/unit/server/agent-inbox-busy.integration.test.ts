@@ -5,6 +5,7 @@ import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
 import { denAuth } from "./helpers/den-auth.js";
+import { asPerson } from "./helpers/as-person.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -46,14 +47,16 @@ afterAll(async () => {
 });
 
 async function call(method: string, p: string, body?: unknown) {
-  const r = await fetch(`${s.base}${p}`, {
-    method,
-    headers: {
-      ...denAuth(s.stateDir),
-      ...(body === undefined ? {} : { "content-type": "application/json" }),
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+  const r = await asPerson(s.stateDir, () =>
+    fetch(`${s.base}${p}`, {
+      method,
+      headers: {
+        ...denAuth(s.stateDir),
+        ...(body === undefined ? {} : { "content-type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }),
+  );
   return {
     status: r.status,
     json: (await r.json()) as Record<string, unknown>,

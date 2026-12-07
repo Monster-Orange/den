@@ -5,7 +5,7 @@ import {
   edgeView,
   tlsNote,
 } from "../../../src/ui/server/public/edge-page.js";
-import { installEnShell } from "./helpers/en-catalog.js";
+import { enText, installEnShell } from "./helpers/en-catalog.js";
 
 installEnShell();
 
@@ -67,7 +67,7 @@ describe("tlsNote", () => {
     ).toMatch(/legacy keys \(caroot \/ issue_cert\)/);
     expect(
       tlsNote({ strategy: "none", implicit: false, from: "explicit" }),
-    ).toBe("set in edge.tls");
+    ).toBe(enText("edge.tls.set"));
   });
 });
 
@@ -98,9 +98,9 @@ describe("edgeView", () => {
 
   it("no edge: the reason, no tiles", () => {
     const none = edgeView({ configured: false, error: "no `edge:` block" });
-    expect(none).toContain("No edge configured.");
+    expect(none).toContain(enText("edge.none"));
     expect(none).not.toContain("tile");
-    expect(edgeSub({ configured: false })).toBe("Not configured");
+    expect(edgeSub({ configured: false })).toBe(enText("edge.notConfigured"));
     expect(edgeSub(st)).toBe("acme / acme-edge · running");
   });
 });
@@ -108,13 +108,13 @@ describe("edgeView", () => {
 describe("the cert-names card under tls files (a consumer's nit, 0.3.0-dev.32)", () => {
   it("files: the names the included certs should cover; mkcert keeps its heading", () => {
     expect(certHeading("files", false)).toBe(
-      "Names the included certs should cover",
+      enText("edge.cert.files"),
     );
     expect(certHeading("files", true)).toBe(
-      "Names the included certs should cover",
+      enText("edge.cert.files"),
     );
-    expect(certHeading("mkcert", false)).toBe("Certificate names (planned)");
-    expect(certHeading("mkcert", true)).toBe("Certificate names");
+    expect(certHeading("mkcert", false)).toBe(enText("edge.cert.planned"));
+    expect(certHeading("mkcert", true)).toBe(enText("edge.cert.names"));
     const files = edgeView({
       ...st,
       certIssued: false,
@@ -123,7 +123,7 @@ describe("the cert-names card under tls files (a consumer's nit, 0.3.0-dev.32)",
     expect(files).toContain(
       '<h2 class="sec" id="edge-h-cert">Names the included certs should cover</h2>',
     );
-    expect(files).not.toContain("Certificate names");
+    expect(files).not.toContain(enText("edge.cert.names"));
     expect(edgeView({ ...st, certIssued: false })).toContain(
       '<h2 class="sec" id="edge-h-cert">Certificate names (planned)</h2>',
     );
@@ -222,7 +222,7 @@ describe("CA trust when fronted (a consumer's finding, 0.3.0-dev.32)", () => {
     expect(html).toMatch(
       /<div class="tile"><div class="k">CA trust<\/div><div class="v">not needed: fronted<\/div>/,
     );
-    expect(html).not.toContain("not trusted");
+    expect(html).not.toContain(enText("edge.trust.no"));
     expect(html).not.toMatch(/tile bad"><div class="k">CA trust/);
   });
 

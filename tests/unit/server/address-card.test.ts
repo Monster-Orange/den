@@ -7,6 +7,7 @@ import {
   cardShown,
   checkResult,
 } from "../../../src/ui/server/public/address-card.js";
+import { enText } from "./helpers/en-catalog.js";
 import { proxyRoutes } from "../../../src/edge/proxy-route.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
@@ -114,7 +115,7 @@ describe("Edge's card (mock v3)", () => {
     expect(html).toContain("<b>web-proxy-1</b>");
   });
   it("What would you like to do? Add Den to that proxy, then Free port 80 (the approved order)", () => {
-    expect(words).toContain("What would you like to do?");
+    expect(words).toContain(enText("edgeAddr.what"));
     const a = html.indexOf('data-opt="proxy"');
     const b = html.indexOf('data-opt="free"');
     expect(a).toBeGreaterThan(-1);
@@ -200,7 +201,7 @@ describe("the page banner's words (mock v3)", () => {
     ).toBe(
       "Port 80 is held by nginx (web-proxy-1), so den.acme.localhost goes to nginx instead.",
     );
-    expect(t("edgeAddr.banner.fix")).toBe("Fix it in Edge");
+    expect(t("edgeAddr.banner.fix")).toBe(enText("edgeAddr.banner.fix"));
     expect(t("edgeAddr.banner.dismiss")).toBe("Dismiss");
   });
 });

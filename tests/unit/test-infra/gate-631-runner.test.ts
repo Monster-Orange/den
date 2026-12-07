@@ -33,7 +33,7 @@ function runGate(kind: Kind) {
     const detail = kind === "kept"
       ? "host kept: code unchanged (0.0.1 → 0.0.2)"
       : "terminal host restarted (pid 4242 → 4343): resumed " + lists.resumed.length + ", failed " + lists.failed.length + ", cut mid-turn " + lists.cut.length + "; open terminals ended: 0; code changed";
-    const row = { ts: T, actor: "user", verb: "terminal-host", detail, ...(kind === "kept" ? {} : { agents: lists }) };
+    const row = { ts: T, actor: "user", verb: "terminal-host", detail, ...(kind === "kept" ? { code: "kept" } : { code: "restarted", counts: { resumed: lists.resumed.length, failed: lists.failed.length, cut: lists.cut.length }, agents: lists }) };
     const bellItems = kind === "unmarked" ? [] : [{ subject: "agent:a3", items: [{ kind: "waiting" }] }];
     const ctx = {
       notes: [], log(...a) { this.notes.push(a.join(" ")); },

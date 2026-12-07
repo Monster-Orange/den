@@ -1,6 +1,7 @@
 import * as http from "http";
 import * as https from "https";
 import { agentPrincipalOf } from "../sign-in/request-guard.js";
+import { searchWithoutCsrf } from "../sign-in/page-token.js";
 import { pathMatches } from "../sign-in/route-classes.js";
 import { sendJson } from "../ui/server/http-helpers.js";
 
@@ -225,7 +226,7 @@ export async function handleHubProxy(
     );
     return true;
   }
-  const query = new URL(req.url ?? "/", "http://localhost").search;
+  const query = searchWithoutCsrf(req.url ?? "/");
   const target = new URL(
     sub === "/mcp" ? up.mcpUrl : `${up.base.replace(/\/+$/, "")}${sub}`,
   );

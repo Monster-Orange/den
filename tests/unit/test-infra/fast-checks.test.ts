@@ -81,8 +81,8 @@ describe("issue 843: the fast static checks", () => {
     ]) {
       expect(needs(ci.jobs[name])).toContain("fast");
     }
-    expect(needs(ci.jobs["pr-shards"])).toContain("pr");
-    expect(needs(ci.jobs["den-ui-nav"])).toContain("pr");
+    expect(needs(ci.jobs["pr-shards"])).not.toContain("pr");
+    expect(needs(ci.jobs["den-ui-nav"])).not.toContain("pr");
   });
 
   it("ci.yml: a job that runs on !cancelled() still stops when `fast` failed", () => {
@@ -214,7 +214,12 @@ describe("issue 843: the fast static checks", () => {
         cwd: ROOT,
         input: "",
         encoding: "utf-8",
-        env: { PATH: process.env.PATH ?? "", DEN_HOOK_ROOT: dir, ...env },
+        env: {
+          PATH: process.env.PATH ?? "",
+          DEN_HOOK_ROOT: dir,
+          DEN_PREPUSH_PR: "0",
+          ...env,
+        },
       });
 
     it("a failing fast check stops the push", () => {

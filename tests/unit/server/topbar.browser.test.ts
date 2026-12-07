@@ -6,6 +6,7 @@ import { kitAsset, kitPage } from "./helpers/kit-shell.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser, pageIsMac } from "../helpers/browser.js";
 import { domainUiFile, uiModuleFile } from "../../../src/page-kit/ui-assets.js";
+import { enText } from "./helpers/en-catalog.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 const KIT = path.join(process.cwd(), "packages", "den-ui", "src");
@@ -736,7 +737,7 @@ describe("the admin password, asked only when sudo needs it (R8, LK-0)", () => {
     await p.click("#den-lock-go");
     await p.waitForSelector("#den-lock-err:not([hidden])");
     expect(await text(p, "#den-lock-err")).toBe(
-      "Incorrect password — try again",
+      enText("lock.wrong"),
     );
     await p.keyboard.press("Escape");
     expect(await p.$("#den-lock-pop")).toBeNull();
@@ -1148,7 +1149,7 @@ describe("D64: Restart Den from the browser, in place", () => {
     await p.click("#appearance-btn");
     await p.click('.den-pop .den-mi:has-text("Restart Den…")');
     await p.waitForSelector('#rd-dlg[data-state="confirm"]');
-    expect(await text(p, "#rd-dlg")).toContain("Agents and their terminals");
+    expect(await text(p, "#rd-dlg")).toContain(enText("rd.keepsAgents"));
     await p.click('[data-rd="cancel"]');
     expect(await dlgOpen(p)).toBe(false);
     expect(posts.some((x) => x.path === "/api/web/restart")).toBe(false);
@@ -1158,13 +1159,13 @@ describe("D64: Restart Den from the browser, in place", () => {
     await p.click('[data-rd="go"]');
     await p.waitForSelector(bz("working"));
     expect(await dlgOpen(p)).toBe(false);
-    expect(await text(p, `${bz()} h2`)).toBe("Restarting Den…");
+    expect(await text(p, `${bz()} h2`)).toBe(enText("rd.restarting"));
     expect(await text(p, `${bz()} .bz-live`)).toBe(
-      "This page reconnects by itself when Den is back.",
+      enText("rd.reconnects"),
     );
     expect(await p.locator(`${bz()} button`).count()).toBe(0);
     await p.waitForSelector(bz("success"), { timeout: 15_000 });
-    expect(await text(p, `${bz()} h2`)).toBe("Den is back.");
+    expect(await text(p, `${bz()} h2`)).toBe(enText("rd.back"));
     expect(await text(p, `${bz()} .bz-b`)).toMatch(/Version \S+\./);
     await p.waitForFunction(
       () =>
@@ -1227,14 +1228,14 @@ describe("D64: Restart Den from the browser, in place", () => {
     await p.click('.den-pop .den-mi:has-text("Restart Den…")');
     await p.click('[data-rd="go"]');
     await p.waitForSelector(bz("noanswer"), { timeout: 10_000 });
-    expect(await text(p, `${bz()} h2`)).toBe("Den didn't come back.");
+    expect(await text(p, `${bz()} h2`)).toBe(enText("rd.notBack"));
     expect(await text(p, `${bz()} .bz-b`)).toContain(
-      "It may still be starting. Check again in a moment.",
+      enText("rd.notBackB"),
     );
     expect(await text(p, `${bz()} [data-bz="check"]`)).toBe("Check again");
     await p.click(`${bz()} [data-bz="check"]`);
     await p.waitForSelector(bz("working"));
-    expect(await text(p, `${bz()} h2`)).toBe("Restarting Den…");
+    expect(await text(p, `${bz()} h2`)).toBe(enText("rd.restarting"));
     await p.keyboard.press("Escape");
     expect(await bzOpen(p)).toBe(true);
     await p.context().close();

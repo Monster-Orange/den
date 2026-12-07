@@ -10,6 +10,7 @@ import {
   alertSettings,
   patchAlerts,
 } from "../../../src/notifications/alerts.js";
+import { enText } from "./helpers/en-catalog.js";
 import { AlertFeed } from "../../../src/notifications/alert-feed.js";
 import { Attention } from "../../../src/notifications/attention.js";
 import { UI_LANGUAGES } from "../../../src/shared/ui-language.js";
@@ -131,10 +132,10 @@ describe("774 clause 1: the settings and their defaults", () => {
     expect(row("notifications.alert_sound").keys).toEqual(["alerts.sound"]);
     expect(row("notifications.tab_count").keys).toEqual(["alerts.tab_count"]);
     expect(row("notifications.alert_finished").label).toBe(
-      "Also tell me when an agent finishes",
+      enText("set.notifications.alert_finished"),
     );
     expect(row("notifications.alert_sound").label).toBe("Sounds");
-    expect(row("notifications.tab_count").label).toBe("Count in the tab");
+    expect(row("notifications.tab_count").label).toBe(enText("set.notifications.tab_count"));
   });
 });
 

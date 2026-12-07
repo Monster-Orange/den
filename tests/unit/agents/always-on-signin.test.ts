@@ -462,6 +462,7 @@ describe("agents token status, per mode", () => {
     expect(tokenStatusLine(st, "acme")).toEqual({
       status: "ok",
       text: NOT_NEEDED,
+      code: "token_not_needed",
     });
   });
 });

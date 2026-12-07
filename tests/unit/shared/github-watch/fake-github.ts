@@ -34,12 +34,19 @@ export interface FakeCheck {
   started_at?: string;
 }
 
+export interface FakeComment {
+  login: string;
+  type?: "User" | "Bot";
+  created_at: string;
+}
+
 export class FakeGithub {
   calls: string[] = [];
   prs = new Map<string, { head: string; state: string }>();
   runs = new Map<string, FakeRun[]>();
   checks = new Map<string, FakeCheck[]>();
   jobs = new Map<string, FakeJob[]>();
+  comments = new Map<string, FakeComment[]>();
   remaining = 4000;
   limit = 5000;
   reset = 0;
@@ -72,6 +79,11 @@ export class FakeGithub {
       ),
       j,
     ]);
+  }
+
+  comment(repo: string, n: number, c: FakeComment): void {
+    const k = `${repo}#${n}`;
+    this.comments.set(k, [...(this.comments.get(k) ?? []), c]);
   }
 
   headers(): Record<string, string> {
@@ -113,6 +125,19 @@ export class FakeGithub {
             html_url: `https://github.example/${m[1]}/pull/${m[2]}`,
           })
         : missing;
+    }
+    m = /^repos\/([^/]+\/[^/]+)\/issues\/(\d+)\/comments\?(.*)$/.exec(path);
+    if (m) {
+      const since = Date.parse(new URLSearchParams(m[3]).get("since") ?? "");
+      return ok(
+        (this.comments.get(`${m[1]}#${m[2]}`) ?? [])
+          .filter((c) => !(Date.parse(c.created_at) < since))
+          .map((c) => ({
+            user: { login: c.login, type: c.type ?? "User" },
+            created_at: c.created_at,
+            updated_at: c.created_at,
+          })),
+      );
     }
     m = /^repos\/([^/]+\/[^/]+)\/actions\/runs\/(\d+)\/jobs\?(.*)$/.exec(path);
     if (m) {

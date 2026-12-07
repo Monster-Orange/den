@@ -58,6 +58,7 @@ async function verb(ctx, ws, id, v, body = {}) {
     status: r.status,
     code: b.code ?? null,
     note: typeof b.note === "string" ? b.note : null,
+    fresh: b.fresh === true,
     handoff: b.handoff === true,
     relaunched: b.relaunched === true,
     error: typeof b.error === "string" ? b.error.slice(0, 200) : null,
@@ -251,7 +252,7 @@ export function expect(r) {
   const c3 =
     n.ws != null &&
     never502(n.resume) &&
-    /nothing to resume yet/.test(n.resume?.note ?? "") &&
+    n.resume?.fresh === true &&
     n.resume?.handoff === false &&
     n.runningAfter === true &&
     !!n.firstToken &&

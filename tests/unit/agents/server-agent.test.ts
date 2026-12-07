@@ -60,6 +60,24 @@ function settingsOf(
 
 const d = (r: Rig) => resolveAgentsDeps(r.deps);
 
+function stalledAfter(ms: number) {
+  const t0 = Date.now();
+  return async <T>(label: string, work: Promise<T>): Promise<T> => {
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<never>((_, no) => {
+      timer = setTimeout(
+        () => no(new Error(`stalled: ${label} (${Date.now() - t0} ms in)`)),
+        ms,
+      );
+    });
+    try {
+      return await Promise.race([work, late]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}
+
 function mcpOf(r: Rig): { command: string; args: string[] } {
   const p = r.made[r.made.length - 1];
   const file = p.args[p.args.indexOf("--mcp-config") + 1];
@@ -219,19 +237,24 @@ describe("the server agent", () => {
 
 describe("starting it fast (ON-6 gate, 0.4.19)", () => {
   it("Den's own MCP tools are pre-allowed for it alone; the org's immediate actions still ask", async () => {
-    const r = await rig();
-    await startServerAgent(d(r), {}, server(true));
+    const step = stalledAfter(5_000);
+    const r = await step("rig", rig());
+    r.deps.agentSigning = () => undefined;
+    await step("server agent start", startServerAgent(d(r), {}, server(true)));
     const perms = settingsOf(r).permissions!;
     expect(perms.allow).toEqual(["mcp__acme", "mcp__acme__*"]);
     expect(perms.ask).toEqual(
       expect.arrayContaining(["mcp__acme__service_up", "mcp__acme__run_tests"]),
     );
     expect(perms.ask!.every((x) => x.startsWith("mcp__acme__"))).toBe(true);
-    await startAgent(d(r), {
-      workspace: "north",
-      persona: "planner",
-      id: "planner-1",
-    });
+    await step(
+      "workspace agent start",
+      startAgent(d(r), {
+        workspace: "north",
+        persona: "planner",
+        id: "planner-1",
+      }),
+    );
     const ws = settingsOf(r).permissions ?? {};
     expect((ws.allow ?? []).filter((x) => x.startsWith("mcp__"))).toEqual([]);
     expect(ws.ask).toBeUndefined();

@@ -7,7 +7,7 @@ import { readRunRecord, removeRunRecord, writeRunRecord } from "./records.js";
 
 export type VerifyWrite =
   | { ok: true; summary: string; runId: string }
-  | { ok: false; error: string };
+  | { ok: false; error: string; code?: string };
 
 export function importEnvRefusal(
   env: string,
@@ -18,6 +18,16 @@ export function importEnvRefusal(
     return `"${env}" is one of Den's own environments: verify.environments can't name it. Give the imported environment its own name (like bed).`;
   if (!settings.environments.includes(env))
     return `"${env}" is not an imported environment: add it to verify.environments in Den's config (now: ${settings.environments.join(", ") || "none"})`;
+  return null;
+}
+
+export function importEnvRefusalCode(
+  env: string,
+  settings: ImportSettings,
+  orgEnvs: readonly string[],
+): string | null {
+  if (orgEnvs.includes(env)) return "env_is_den_own";
+  if (!settings.environments.includes(env)) return "env_not_imported";
   return null;
 }
 
@@ -32,24 +42,37 @@ export function importVerifyRun(o: {
 }): VerifyWrite {
   const { stateDir, project, env, settings } = o;
   const bad = importEnvRefusal(env, settings, o.orgEnvs);
-  if (bad) return { ok: false, error: bad };
+  if (bad)
+    return {
+      ok: false,
+      error: bad,
+      code: importEnvRefusalCode(env, settings, o.orgEnvs) ?? undefined,
+    };
   if (Buffer.byteLength(o.text, "utf8") > settings.maxBytes)
     return {
       ok: false,
       error: `the file is over ${settings.maxBytes} bytes (verify.import.max_bytes)`,
+      code: "too_big",
     };
   const v = parseGateVerdict(o.text, settings);
-  if (!v.ok) return { ok: false, error: `nothing kept: ${v.error}` };
+  if (!v.ok)
+    return {
+      ok: false,
+      error: `nothing kept: ${v.error}`,
+      code: "not_a_verdict",
+    };
   const was = readRunRecord(stateDir, project, v.verdict.tag);
   if (was && was.source !== "import")
     return {
       ok: false,
       error: `nothing kept: "${v.verdict.tag}" is already one of Den's runs in project ${project}`,
+      code: "tag_is_den_run",
     };
   if (was && was.env !== env)
     return {
       ok: false,
       error: `nothing kept: "${v.verdict.tag}" is already imported to ${was.env}. Remove it there first (${o.cli} verify remove ${v.verdict.tag} --project ${project}).`,
+      code: "tag_imported_elsewhere",
     };
   const rec = importRecord(project, env, v.verdict);
   writeRunRecord(stateDir, rec);

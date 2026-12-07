@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { settingsShellHtml } from "../../../packages/den-ui/src/settings-shell.js";
+import { enText } from "../server/helpers/en-catalog.js";
 
 const PROJECTS = ["North: billing", "alpha", "Customer platform", "zeta tools"].map((label, i) => ({ id: `p${i}`, label }));
 const nav = (o: Record<string, unknown> = {}) => ({
@@ -81,7 +82,7 @@ describe("den-ui settings shell, option D (sidebar only): the nav contract", () 
   it("takes Hub's words as data: Company in place of This Den", () => {
     const h = settingsShellHtml(spec({ nav: nav({ levels: [{ id: "co", label: "Company", panes: [{ id: "people", title: "People", href: "/c?settings=people" }] }] }) }));
     expect(tree(h)).toMatch(/Company<\/span>/);
-    expect(h).not.toContain("This Den");
+    expect(h).not.toContain(enText("set.level.den"));
   });
 
   it("escapes what products send", () => {

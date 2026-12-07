@@ -9,6 +9,7 @@ import {
   setupSecretRefusal,
   writeFixtureMadeBy,
 } from "../../../src/test-installs/fixture-setup-secret.js";
+import { enText } from "../server/helpers/en-catalog.js";
 import { fixtureMadeByLine } from "../../../src/doctor/doctor-command.js";
 
 const V = "a-setup-value-of-some-length";
@@ -107,7 +108,7 @@ describe("how the key was made", () => {
     expect(fixtureMadeByLine(true, "setup-secret")).toMatch(
       /test person .*made from the setup secret/,
     );
-    expect(fixtureMadeByLine(true, "settings")).toMatch(/Set up test person/);
+    expect(fixtureMadeByLine(true, "settings")).toMatch(enText("set.ui.testPersonSetUp"));
     expect(fixtureMadeByLine(true, "creation")).toMatch(/at creation/);
     expect(fixtureMadeByLine(true, null)).toMatch(/test person/);
     expect(fixtureMadeByLine(false, null)).toBeNull();

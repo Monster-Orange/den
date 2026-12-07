@@ -51,6 +51,7 @@ export interface CoachSettings {
   enabled: boolean;
   window_days: number;
   keep_runs: number;
+  stuck_minutes: number;
   findings: FindingThresholds;
   judge: JudgeSettings;
 }
@@ -62,6 +63,7 @@ export const COACH_DEFAULTS: Readonly<CoachSettings> = Object.freeze({
   enabled: true,
   window_days: 7,
   keep_runs: 100,
+  stuck_minutes: 30,
   findings: FINDING_DEFAULTS,
   judge: JUDGE_DEFAULTS,
 });
@@ -155,13 +157,13 @@ export function checkCoachConfig(raw: unknown): CoachSettings {
     };
   if (typeof raw !== "object" || Array.isArray(raw))
     throw new Error(
-      `agents.coach: a map of settings (enabled, window_days, keep_runs, findings, judge) (got ${JSON.stringify(raw)})`,
+      `agents.coach: a map of settings (enabled, window_days, keep_runs, stuck_minutes, findings, judge) (got ${JSON.stringify(raw)})`,
     );
   const r = raw as Record<string, unknown>;
   for (const k of Object.keys(r))
     if (!KEYS.has(k))
       throw new Error(
-        `agents.coach.${k}: not a Coach setting (enabled, window_days, keep_runs, findings, judge)`,
+        `agents.coach.${k}: not a Coach setting (enabled, window_days, keep_runs, stuck_minutes, findings, judge)`,
       );
   const out = {
     ...COACH_DEFAULTS,
@@ -179,6 +181,8 @@ export function checkCoachConfig(raw: unknown): CoachSettings {
     out.window_days = wholeIn("window_days", r.window_days, 1, 90);
   if (r.keep_runs !== undefined)
     out.keep_runs = wholeIn("keep_runs", r.keep_runs, 1, 10_000);
+  if (r.stuck_minutes !== undefined)
+    out.stuck_minutes = wholeIn("stuck_minutes", r.stuck_minutes, 1, 10_080);
   return out;
 }
 
@@ -198,4 +202,27 @@ export function userCoach(
     ...(typeof on === "boolean" ? { enabled: on } : {}),
     judge: { ...base.judge, enabled: judgeOn },
   };
+}
+
+export function patchCoachEnabled(
+  user: Record<string, unknown>,
+  on: unknown,
+): { ok: true } | { ok: false; error: string } {
+  if (on !== null && typeof on !== "boolean")
+    return { ok: false, error: "coach.enabled is true, false or null" };
+  const agents = { ...((user.agents as object | undefined) ?? {}) } as Record<
+    string,
+    unknown
+  >;
+  const coach = { ...((agents.coach as object | undefined) ?? {}) } as Record<
+    string,
+    unknown
+  >;
+  if (on === null) delete coach.enabled;
+  else coach.enabled = on;
+  if (Object.keys(coach).length) agents.coach = coach;
+  else delete agents.coach;
+  if (Object.keys(agents).length) user.agents = agents;
+  else delete user.agents;
+  return { ok: true };
 }

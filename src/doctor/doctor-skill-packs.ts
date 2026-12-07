@@ -89,7 +89,9 @@ export function skillPackLines(
     const detail = `skill packs: ${(e as Error).message}`;
     return {
       lines: [...head, `  skill packs  ✗  ${detail}`],
-      checks: [{ id: "skill-packs", status: "fail", detail }],
+      checks: [
+        { id: "skill-packs", status: "fail", detail, code: "unreadable" },
+      ],
     };
   }
   const lines: string[] = [];
@@ -112,18 +114,29 @@ export function skillPackLines(
         id: `skill-packs:pack:${name}`,
         status: "fail",
         detail,
+        code: "pin_mismatch",
         fix: "Reinstall Den: its copy of the pack doesn't match the pin",
       });
     } else {
       const detail = `${at}: ${Object.keys(pin.files).length} files match the pin, MIT licence present`;
       lines.push(`  ${name}  ✓  ${detail}`);
-      checks.push({ id: `skill-packs:pack:${name}`, status: "ok", detail });
+      checks.push({
+        id: `skill-packs:pack:${name}`,
+        status: "ok",
+        detail,
+        code: "pin_match",
+      });
     }
     const copy = own.has(name)
       ? `${name}: your own ${name} plugin from Claude Code is in use, not Den's copy`
       : `${name}: Den's own copy is in use`;
     lines.push(`  ${name}  ·  ${copy}`);
-    checks.push({ id: `skill-packs:copy:${name}`, status: "ok", detail: copy });
+    checks.push({
+      id: `skill-packs:copy:${name}`,
+      status: "ok",
+      detail: copy,
+      code: own.has(name) ? "own_plugin" : "den_copy",
+    });
   }
   let agents: PackAgent[] = [];
   try {
@@ -139,13 +152,23 @@ export function skillPackLines(
     } catch (e) {
       const detail = `${who}: ${(e as Error).message}`;
       lines.push(`  agent  ⚠  ${detail}`);
-      checks.push({ id: `skill-packs:off:${who}`, status: "warn", detail });
+      checks.push({
+        id: `skill-packs:off:${who}`,
+        status: "warn",
+        detail,
+        code: "packs_off_unreadable",
+      });
       continue;
     }
     if (!why) continue;
     const detail = `${who}: skill packs off, set by ${WHY[why]}`;
     lines.push(`  agent  ·  ${detail}`);
-    checks.push({ id: `skill-packs:off:${who}`, status: "ok", detail });
+    checks.push({
+      id: `skill-packs:off:${who}`,
+      status: "ok",
+      detail,
+      code: "packs_off",
+    });
   }
   return { lines: [...head, ...lines], checks };
 }

@@ -26,6 +26,16 @@ export async function run(ctx) {
     10000,
   );
   r.what = (await a.waiting("permission"))[0]?.what ?? null;
+  const n = await ctx.api("/api/notifications");
+  const item =
+    n.groups
+      ?.flatMap((g) => g.subjects)
+      .filter((s) => s.subject === `agent:${STOP}`)
+      .flatMap((s) => s.items)
+      .find((i) => i.kind === "waiting") ?? null;
+  r.apiRow = item?.text ?? null;
+  r.apiKey = item?.msg?.key ?? null;
+  r.apiWhat = item?.msg?.vars?.what ?? null;
   await ctx.goto(ctx.page, "/agents");
   r.bell = await ctx.bell(ctx.page);
   await ctx.page.click("#den-bell").catch(() => {});
@@ -33,23 +43,18 @@ export async function run(ctx) {
     .waitForSelector(".den-bell-row", { timeout: 3000 })
     .catch(() => {});
   r.row = await ctx.page.evaluate(
-    () =>
-      [
-        ...document.querySelectorAll(
-          '.den-bell-row[data-kind] a[data-bell="open"]',
-        ),
-      ]
-        .map((e) => e.innerText.replace(/\s+/g, " "))
-        .find((t) => /needs your permission/.test(t)) ?? null,
+    (id) =>
+      [...document.querySelectorAll("[data-kind][data-id]")]
+        .filter((e) => e.getAttribute("data-id") === id)
+        .map((e) =>
+          e
+            .querySelector('a[data-bell="open"]')
+            ?.innerText.replace(/\s+/g, " "),
+        )
+        .find(Boolean) ?? null,
+    item?.id ?? "",
   );
   await ctx.page.keyboard.press("Escape").catch(() => {});
-  const n = await ctx.api("/api/notifications");
-  r.apiRow =
-    n.groups
-      ?.flatMap((g) => g.subjects)
-      .filter((s) => s.subject === `agent:${STOP}`)
-      .flatMap((s) => s.items)
-      .find((i) => i.kind === "waiting")?.text ?? null;
   await ctx.shot(`raised-${tag}`);
 
   a.stop();
@@ -94,8 +99,9 @@ export function expect(cells) {
         (r) =>
           r.raiseMs !== null &&
           r.what === "Bash" &&
-          /needs your permission: Bash/.test(r.apiRow || "") &&
-          /needs your permission: Bash/.test(r.row || ""),
+          r.apiKey === "bell.m.permissionWhat" &&
+          r.apiWhat === "Bash" &&
+          (r.row || "").includes(r.apiWhat),
       ),
       detail: d(
         (r) =>

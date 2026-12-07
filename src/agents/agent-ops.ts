@@ -157,6 +157,17 @@ export {
   migrateAgentLinks,
   migrateAgentLinksPaced,
 } from "./held-ops-cli.js";
+export {
+  checkAgentStop,
+  runAgentStop,
+  AGENT_STOP_MAX,
+} from "./agent-stop-cli.js";
+export type {
+  AgentStopArgs,
+  AgentStopCheck,
+  AgentStopResult,
+  StopBlocker,
+} from "./agent-stop-cli.js";
 export type {
   HeldOpCheck,
   ProjectModeArgs,

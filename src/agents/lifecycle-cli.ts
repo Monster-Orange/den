@@ -527,7 +527,7 @@ export async function agentTurnBusy(
   });
 }
 
-async function agentBusy(
+export async function agentBusy(
   d: AgentsResolved,
   rec: AgentRecord,
 ): Promise<boolean | null> {

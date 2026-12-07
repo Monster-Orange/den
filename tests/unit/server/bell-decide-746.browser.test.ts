@@ -17,6 +17,7 @@ let stateDir = "";
 let port = 0;
 let server: ChildProcess;
 const errors: string[] = [];
+const seen: string[] = [];
 
 beforeAll(async () => {
   try {
@@ -116,11 +117,48 @@ const workspaces = async () =>
     ).workspaces ?? {},
   );
 
+async function noErrors(p: Page): Promise<void> {
+  if (errors.length === 0) return;
+  const state = await p
+    .evaluate(() => ({
+      url: location.href,
+      openDialogs: [...document.querySelectorAll("dialog[open]")].map(
+        (d) => d.id || d.tagName,
+      ),
+    }))
+    .catch((x) => ({ evaluateFailed: String(x) }));
+  const sessions = await fetch(`${base()}/api/sessions`, {
+    headers: denAuth(stateDir),
+  })
+    .then(async (r) =>
+      (
+        (await r.json()) as {
+          sessions?: { id: string; state?: string; agent?: string }[];
+        }
+      ).sessions?.map((x) => ({ id: x.id, state: x.state, agent: x.agent })),
+    )
+    .catch((x) => String(x));
+  console.warn(
+    `console errors in the bell page (issue 2224): ${JSON.stringify({ errors, state, sessions, seen: seen.slice(-60) }, null, 1)}`,
+  );
+  expect(errors).toEqual([]);
+}
+
 async function page(signIn: boolean): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width: 1440, height: 900 },
   });
   const p = await ctx.newPage();
+  const at = Date.now();
+  const note = (m: string) => seen.push(`${Date.now() - at} ms ${m}`);
+  p.on("websocket", (w) => note(`websocket ${new URL(w.url()).pathname}`));
+  p.on("response", (r) => {
+    if (r.status() >= 400)
+      note(`response ${r.status()} ${new URL(r.url()).pathname}`);
+  });
+  p.on("framenavigated", (f) => {
+    if (f === p.mainFrame()) note(`navigated ${new URL(f.url()).pathname}`);
+  });
   p.on("pageerror", (e) => errors.push(String(e)));
   p.on("console", (m) => {
     if (m.type() !== "error") return;
@@ -170,7 +208,7 @@ describe("the bell's Allow and Deny (issue 746)", () => {
     await decide(p, row, "allow");
     expect(await stateOf(id)).toBe("done");
     expect(await workspaces()).toContain("bellweb");
-    expect(errors).toEqual([]);
+    await noErrors(p);
     await p.context().close();
   }, 90_000);
 
@@ -182,7 +220,7 @@ describe("the bell's Allow and Deny (issue 746)", () => {
     await decide(p, row, "deny");
     expect(await stateOf(id)).toBe("denied");
     expect(await workspaces()).not.toContain("bellnope");
-    expect(errors).toEqual([]);
+    await noErrors(p);
     await p.context().close();
   }, 90_000);
 });
