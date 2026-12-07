@@ -1,6 +1,7 @@
 import { execFileSync } from "child_process";
 import { PS_MAX_BUFFER } from "./ps-buffer.js";
 import { redactSecrets } from "../../secrets/redact.js";
+import { ENV_HOLD_END } from "../agents/env-hold.js";
 
 export interface ProcessRow {
   pid: number;
@@ -40,6 +41,21 @@ export function readProcesses(): ProcessRow[] {
   }
 }
 
+function afterEnvHold(command: string): string | null {
+  const at = command.indexOf(ENV_HOLD_END);
+  return at < 0 ? null : command.slice(at + ENV_HOLD_END.length);
+}
+
+function onlyEnvHold(command: string): boolean {
+  const rest = afterEnvHold(command)
+    ?.replace(/\\012/g, " ")
+    .replace(/\bexport \w+=(?:'[^']*'|\S*)/g, "")
+    .replace(/\\?<\s*\/dev\/null/, "")
+    .replace(/&&\s*pwd -P >\|\s*\S+/, "")
+    .replace(/[\s;&|]+/g, "");
+  return rest === "";
+}
+
 export function jobsUnder(
   root: number,
   job: RegExp,
@@ -58,7 +74,7 @@ export function jobsUnder(
     for (const r of kids.get(todo.pop()!) ?? []) {
       if (seen.has(r.pid)) continue;
       seen.add(r.pid);
-      if (job.test(r.command)) out.push(r);
+      if (job.test(r.command) && !onlyEnvHold(r.command)) out.push(r);
       todo.push(r.pid);
     }
   }
@@ -68,9 +84,11 @@ export function jobsUnder(
 export const JOB_COMMAND_MAX = 80;
 
 export function jobCommandOf(command: string): string {
-  const m = /\beval '((?:[^']|'\\'')*)'/.exec(command);
+  const m = /\beval '((?:[^']|'\\''|'"'"')*)'/.exec(
+    afterEnvHold(command) ?? command,
+  );
   const raw = m
-    ? m[1].replace(/'\\''/g, "'")
+    ? m[1].replace(/'\\''|'"'"'/g, "'")
     : command.replace(
         /^\S*sh\s+-c\s+(?:-l\s+)?(?:\.|source)\s+\S*shell-snapshots\/\S+\s*(?:;|&&)\s*/,
         "",
