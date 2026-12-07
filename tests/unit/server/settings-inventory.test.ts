@@ -86,6 +86,7 @@ const BLOCKS: Record<string, Record<string, unknown>> = {
     max_per_project: true,
     max_subagents: true,
     subagents_respect_load_hold: true,
+    restart_after_update: true,
     handoff_queue_minutes: true,
   },
   reports: {
@@ -319,6 +320,7 @@ describe("the settings inventory (R21)", () => {
         "agents_limits.max_concurrent",
         "agents_limits.max_subagents",
         "agents_limits.subagents_respect_load_hold",
+        "agents_limits.restart_after_update",
         "agents_limits.handoff_queue_minutes",
         "skill_packs",
         "agents_limits.max_per_project",

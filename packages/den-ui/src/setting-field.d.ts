@@ -1,3 +1,5 @@
+import type { SettingLineOptions } from "./setting-row.js";
+
 /** The host's words: its own text, or a key it added with addStrings. */
 export type SettingFieldWords =
   | string
@@ -10,7 +12,8 @@ export type SettingFieldVerb =
   | "close"
   | "tryAgain";
 
-export interface SettingFieldOptions {
+export interface SettingFieldOptions
+  extends Pick<SettingLineOptions, "who" | "last" | "now" | "zone"> {
   /** The row's id (safe characters); its parts' ids start with it. */
   id: string;
   /** The input's form name (default: id). */
@@ -28,7 +31,7 @@ export interface SettingFieldOptions {
   save?: { verb: SettingFieldVerb } | SettingFieldWords;
   /** An error drawn at once (the host's words). */
   error?: SettingFieldWords;
-  /** This person can't change it. */
+  /** This person can't change it: no Save; with `who`, the box is disabled. */
   readOnly?: boolean;
   copy?: boolean;
   lang?: string;

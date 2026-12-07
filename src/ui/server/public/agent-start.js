@@ -11,7 +11,10 @@ function escHtml(s) {
 
 export function personaOptions(personas) {
   return (personas ?? [])
-    .map((p) => `<option value="${escHtml(p.id)}">${escHtml(p.id)}</option>`)
+    .map(
+      (p) =>
+        `<option value="${escHtml(p.id)}">${escHtml((p.origin === "hub" && p.displayName) || p.id)}</option>`,
+    )
     .join("");
 }
 
@@ -311,6 +314,11 @@ export function fillStartForm(form, data, t) {
   const ready = form.querySelector("[data-runtime-ready]");
   const go = form.querySelector('button[type="submit"]');
   ps.innerHTML = personaOptions(personas);
+  const none = form.querySelector("[data-hub-personas]");
+  if (none) {
+    none.textContent = t("pe.noHub");
+    none.hidden = personas.some((p) => p.origin === "hub");
+  }
   const check = () => {
     const r = readiness(data, ps.value, rs.value, t);
     if (ready) {
@@ -319,7 +327,7 @@ export function fillStartForm(form, data, t) {
       ready.dataset.tone = r.tone;
     }
     if (go) {
-      go.disabled = !r.ok;
+      go.disabled = !r.ok || !personas.length;
       go.dataset.blocked = r.ok ? "" : "runtime";
     }
   };

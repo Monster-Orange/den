@@ -16,7 +16,7 @@ export interface SettingRowOptions {
   who?: string[];
   /** The last change: who (the host's words) and an ISO time; null: none yet. */
   last?: { by: string; at: string } | null;
-  /** This person can't change it: the box and Save are disabled. */
+  /** This person can't change it: the box is disabled, no Save is drawn, and the line names who can. */
   readOnly?: boolean;
   state?: SettingRowState;
   /** A form that posts with no script (csrf in a hidden field named `field`). */
@@ -53,14 +53,21 @@ export declare function settingStateText(
   state: SettingRowState,
   lang?: string,
 ): string;
-/** The line under the row: who can change it · its last change (HTML). */
-export declare function settingMetaHtml(o: {
+export interface SettingLineOptions {
   who?: string[];
   last?: { by: string; at: string } | null;
+  readOnly?: boolean;
   lang?: string;
   now?: string | Date;
   zone?: string;
-}): string;
+}
+/** The line's words (HTML): who can change it, for someone who can't · its last change; "" with nothing to say. */
+export declare function settingMetaHtml(o: SettingLineOptions): string;
+export declare function settingLineHtml(
+  o: SettingLineOptions,
+  id: string,
+  tag?: "p" | "span",
+): string;
 /** The row's markup. */
 export declare function settingRowHtml(o: SettingRowOptions): string;
 /** Wires a drawn row. */

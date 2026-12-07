@@ -20,6 +20,7 @@ export interface AgentRecord {
   persona: string;
   personaOrigin?: string;
   personaHash?: string;
+  personaPin?: number;
   runtime: string;
   model?: string;
   subagents?: { model?: string; from: "persona" | "org" | "default" };

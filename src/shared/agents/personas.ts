@@ -309,8 +309,11 @@ export function loadPersonas(
   guardrails: PackGuardrails = {},
   localDir?: string,
   projectDirs: readonly string[] = [],
+  fromHub: readonly Persona[] = [],
 ): Map<string, Persona> {
   const all = new Map<string, Persona>();
+  for (const p of fromHub)
+    all.set(p.id, { ...p, guardrails: { ...DEFAULT_PACK_GUARDRAILS } });
   const packs: [string, Guardrails, PersonaOrigin][] = [
     [
       defaultPack,
@@ -334,7 +337,23 @@ export function loadPersonas(
   for (const [dir, g, origin] of packs)
     for (const p of readPack(dir, origin))
       all.set(p.id, { ...p, guardrails: { ...g, ...p.guardrailsSet } });
+  markHubNameClashes(all);
   return all;
+}
+
+function markHubNameClashes(all: Map<string, Persona>): void {
+  const named = (s: string) => s.toLowerCase();
+  const taken = new Set(
+    [...all.values()]
+      .filter((p) => p.origin !== "hub")
+      .flatMap((p) => [named(p.id), named(p.displayName ?? p.id)]),
+  );
+  for (const [id, p] of all)
+    if (p.origin === "hub" && taken.has(named(p.displayName ?? id)))
+      all.set(id, {
+        ...p,
+        displayName: `${[...(p.displayName ?? id)].slice(0, 34).join("")} (Hub)`,
+      });
 }
 
 export function serverPersona(): Persona {

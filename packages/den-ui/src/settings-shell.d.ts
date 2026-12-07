@@ -1,5 +1,5 @@
 import type { DialogNav, DialogNavPane } from "./dialog-nav.js";
-import type { SettingRowOptions } from "./setting-row.js";
+import type { SettingRowOptions, SettingLineOptions } from "./setting-row.js";
 import type { SettingFieldOptions } from "./setting-field.js";
 import type { ListRowOptions } from "./list-row.js";
 
@@ -26,7 +26,7 @@ export type ShellRow =
   | ({ kind: "searchpicker" } & ShellSearchPickerRow)
   | { kind: "note"; id: string; html: string; attrs?: Record<string, string> };
 
-export interface ShellMultiPickerRow {
+export interface ShellMultiPickerRow extends SettingLineOptions {
   id: string;
   label: string;
   help?: string;
@@ -40,7 +40,7 @@ export interface ShellMultiPickerRow {
   free?: boolean;
 }
 
-export interface ShellTogglesRow {
+export interface ShellTogglesRow extends SettingLineOptions {
   id: string;
   name?: string;
   label: string;
@@ -90,7 +90,7 @@ export interface ShellFormValue {
   mono?: boolean;
 }
 
-export interface ShellFormRow extends ShellForm {
+export interface ShellFormRow extends ShellForm, SettingLineOptions {
   kind: "form";
   id: string;
   label?: string;
@@ -131,7 +131,7 @@ export interface ShellActionRow {
   refresh?: { every?: number; on?: string };
 }
 
-export interface ShellSearchPickerRow {
+export interface ShellSearchPickerRow extends SettingLineOptions {
   id: string;
   label: string;
   help?: string;
@@ -144,7 +144,7 @@ export interface ShellSearchPickerRow {
   refresh?: { every?: number; on?: string };
 }
 
-export interface ShellSwatchRow {
+export interface ShellSwatchRow extends SettingLineOptions {
   id: string;
   name?: string;
   label: string;
@@ -156,7 +156,7 @@ export interface ShellSwatchRow {
   refresh?: { every?: number; on?: string };
 }
 
-export interface ShellOrderRow {
+export interface ShellOrderRow extends SettingLineOptions {
   id: string;
   label: string;
   help?: string;
@@ -165,7 +165,7 @@ export interface ShellOrderRow {
   refresh?: { every?: number; on?: string };
 }
 
-export interface ShellPickerRow {
+export interface ShellPickerRow extends SettingLineOptions {
   id: string;
   name?: string;
   label: string;
@@ -182,7 +182,7 @@ export interface ShellPickerRow {
   required?: boolean;
 }
 
-export interface ShellPickersRow {
+export interface ShellPickersRow extends SettingLineOptions {
   id: string;
   label: string;
   help?: string;

@@ -126,6 +126,48 @@ const liveWrites = (p: Page, root: string) =>
       .map((el) => el.outerHTML.slice(0, 120));
   }, root);
 
+async function dumpNoBanner(p: Page, seen: string[]): Promise<void> {
+  const page = await p
+    .evaluate(async () => {
+      const text = await fetch("/api/session?welcome=1", { cache: "no-store" })
+        .then(async (r) => `${r.status} ${(await r.text()).slice(0, 400)}`)
+        .catch((x) => `fetch failed ${String(x)}`);
+      return {
+        url: location.href,
+        readyState: document.readyState,
+        viewAttr: document.documentElement.getAttribute("data-den-view"),
+        content: document
+          .getElementById("den-content")
+          ?.outerHTML.slice(0, 300),
+        banners: document
+          .getElementById("den-banners")
+          ?.outerHTML.slice(0, 400),
+        dialogOpen: !!document.querySelector("dialog[open]"),
+        localStorage: Object.fromEntries(
+          Object.keys(localStorage).map((k) => [
+            k,
+            (localStorage.getItem(k) ?? "").slice(0, 80),
+          ]),
+        ),
+        session: text,
+      };
+    })
+    .catch((x) => ({ evaluateFailed: String(x) }));
+  const cookies = (await p.context().cookies()).map((c) => ({
+    name: c.name,
+    domain: c.domain,
+    path: c.path,
+    secure: c.secure,
+    httpOnly: c.httpOnly,
+    sameSite: c.sameSite,
+    expires: c.expires,
+    valueLength: c.value.length,
+  }));
+  console.warn(
+    `no view banner (issue 2301): ${JSON.stringify({ page, cookies, seen: seen.slice(-40) }, null, 1)}`,
+  );
+}
+
 const audit = () =>
   fs
     .readFileSync(path.join(s!.stateDir, "audit.jsonl"), "utf-8")
@@ -176,8 +218,22 @@ describe.each(ENGINES)("issue 796 in %s: an agent's read-only view", (e) => {
   it("each write the page could send is refused and logged as the agent", async () => {
     if (!browsers[e] || !s) return;
     const p = await open(e);
+    const seen: string[] = [];
+    p.on("console", (m) =>
+      seen.push(`console ${m.type()} ${m.text().slice(0, 200)}`),
+    );
+    p.on("pageerror", (x) => seen.push(`pageerror ${x.message.slice(0, 200)}`));
+    p.on("response", (r) => {
+      if (/\/api\/session|\/auth|\/settings/.test(r.url()))
+        seen.push(`response ${r.status()} ${new URL(r.url()).pathname}`);
+    });
     await p.goto(await viewLink("/settings"));
-    await p.locator('[data-banner="view"]').waitFor({ timeout: 20_000 });
+    try {
+      await p.locator('[data-banner="view"]').waitFor({ timeout: 20_000 });
+    } catch (err) {
+      await dumpNoBanner(p, seen);
+      throw err;
+    }
     const tries = [
       ["POST", "/api/settings", { language: "es" }],
       ["POST", "/api/approvals/a1/decide", { decision: "allow" }],

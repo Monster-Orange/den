@@ -1505,6 +1505,7 @@
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
@@ -1938,6 +1939,7 @@
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
@@ -2168,6 +2170,7 @@
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
@@ -2431,6 +2434,7 @@
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
@@ -2880,6 +2884,7 @@
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
@@ -3068,6 +3073,7 @@
         "tests/unit/den-ui/form-dialog-kit.test.ts",
         "tests/unit/den-ui/settings-nav-tree.test.ts",
         "tests/unit/den-ui/settings-row-kinds.test.ts",
+        "tests/unit/den-ui/settings-who-when-kit.test.ts",
         "tests/unit/gates/box-default-1033.test.ts",
         "tests/unit/gates/classes-803.test.ts",
         "tests/unit/gates/gate-cpu-hold-load-1009.test.ts",
@@ -3217,6 +3223,7 @@
       "when": ["tests/fixtures/claude-helpers/**"],
       "run": [
         "tests/unit/agents/claude-helpers.test.ts",
+        "tests/unit/agents/update-refresh-390.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts"
       ],
       "why": "tests that read tests/fixtures/claude-helpers/"
@@ -3591,6 +3598,11 @@
       "when": ["scripts/train-cut.mjs"],
       "run": ["tests/unit/scripts/train-cut.test.ts"],
       "why": "tests that run scripts/train-cut.mjs"
+    },
+    {
+      "when": ["scripts/train-pr.mjs"],
+      "run": ["tests/unit/scripts/train-cut.test.ts"],
+      "why": "tests that run scripts/train-pr.mjs"
     },
     {
       "when": ["scripts/typecheck-tests.mjs"],

@@ -1,4 +1,5 @@
 
+import { agentSwitches } from "./agents/agent-switches.js";
 import {
   checkCoachConfig,
   type CoachSettings,
@@ -1379,6 +1380,7 @@ export const AGENTS_RESERVED_KEYS = [
   "max_concurrent",
   "max_subagents",
   "subagents_respect_load_hold",
+  "restart_after_update",
   "max_per_project",
   "token_binding",
   "token_peer_wait_ms",
@@ -1481,6 +1483,7 @@ export interface ResolvedAgentsConfig {
   maxConcurrent: number;
   maxSubagents?: number;
   subagentsRespectLoadHold?: boolean;
+  restartAfterUpdate?: boolean;
   skillPacks?: { den: unknown; user: unknown };
   maxPerProject: number;
   mode?: InstallMode;
@@ -1683,6 +1686,7 @@ export function readAgentsConfig(
   out.skillPacks = { den: c.skill_packs, user: u.skill_packs };
   out.maxSubagents ??= SUBAGENTS_PER_AGENT_SLOT * out.maxConcurrent;
   out.subagentsRespectLoadHold ??= true;
+  out.restartAfterUpdate ??= true;
   asConfigError(
     () => {
       const m = resolveInstallMode(u, c);
@@ -1728,6 +1732,7 @@ export const AGENTS_USER_LIMIT_KEYS = [
   "max_concurrent",
   "max_subagents",
   "subagents_respect_load_hold",
+  "restart_after_update",
   "max_per_project",
   "token_peer_wait_ms",
   "turn_read_max_mb",
@@ -1775,6 +1780,7 @@ const AGENT_LIMIT_DEFAULTS: Readonly<
   max_concurrent: DEFAULT_AGENTS_MAX_CONCURRENT,
   max_subagents: SUBAGENTS_PER_AGENT_SLOT * DEFAULT_AGENTS_MAX_CONCURRENT,
   subagents_respect_load_hold: true,
+  restart_after_update: true,
   max_per_project: DEFAULT_AGENTS_MAX_PER_PROJECT,
   token_peer_wait_ms: TOKEN_PEER_WAIT_MS_DEFAULT,
   turn_read_max_mb: TURN_READ_MAX_BYTES / (1024 * 1024),
@@ -2092,14 +2098,7 @@ function parseAgentsConfig(config: DenConfig): ResolvedAgentsConfig {
       );
     out.maxSubagents = subMax;
   }
-  const hold = raw.subagents_respect_load_hold;
-  if (hold !== undefined && hold !== null) {
-    if (typeof hold !== "boolean")
-      throw new Error(
-        `agents.subagents_respect_load_hold: true or false (got ${JSON.stringify(hold)})`,
-      );
-    out.subagentsRespectLoadHold = hold;
-  }
+  Object.assign(out, agentSwitches(raw));
   const per = raw.max_per_project;
   if (per !== undefined) {
     if (typeof per !== "number" || !Number.isInteger(per) || per < 0)

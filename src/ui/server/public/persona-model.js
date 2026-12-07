@@ -23,3 +23,5 @@ export function categoryLabel(categories, id) {
 export function rolePreset(data, role) {
   return (data?.roles ?? []).find((r) => r.id === role)?.preset ?? [];
 }
+
+export const noHubPersonas = (ps) => !ps.some((p) => p.origin === "hub");

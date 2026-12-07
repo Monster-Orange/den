@@ -4,6 +4,7 @@ import { heldActions, type HeldActionDeps } from "../approvals/held-actions.js";
 import type { ApprovalQueue } from "../approvals/approvals.js";
 import type { HeldAction, HeldActions } from "../approvals/approval-routes.js";
 import { webDeps } from "./agent-route-base.js";
+import type { AgentsResolved } from "./deps-cli.js";
 import {
   checkAgentStop,
   runAgentStop,
@@ -28,15 +29,16 @@ export function stopBlockers(
 
 export function agentStopAction(
   queue: () => ApprovalQueue | undefined,
+  deps: () => AgentsResolved = webDeps,
 ): HeldAction {
   const blockers = stopBlockers(queue);
   return {
     async check(a, who) {
-      const c = await checkAgentStop(webDeps(), a, who ?? {}, { blockers });
+      const c = await checkAgentStop(deps(), a, who ?? {}, { blockers });
       return c.ok ? { ...c, args: { ...c.args } } : c;
     },
     run: (a) =>
-      runAgentStop(webDeps(), a as unknown as AgentStopArgs, {
+      runAgentStop(deps(), a as unknown as AgentStopArgs, {
         blockers,
         onLate: (agent, error) =>
           recordAction(null, {

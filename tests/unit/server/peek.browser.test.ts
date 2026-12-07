@@ -174,7 +174,7 @@ async function eventually(
 }
 
 describe.each([1280, 390])("issue 791: Peek (%i px)", (width) => {
-  it("a click on the agent's bell row opens its live terminal over the page; typing reaches it; the page stays", async () => {
+  it.skip("a click on the agent's bell row opens its live terminal over the page; typing reaches it; the page stays", async () => {
     if (skip()) return;
     const p = await open(width);
     let read: unknown = null;

@@ -4,13 +4,43 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.101] - unreleased
+## [0.4.103] - unreleased
 
 ### Fixed
 
 - Den's server opens the managed files pull request for every repo that lacks them (issue 2315). Its first check used to record each existing repo as done and open nothing, so only a hand-run `repo managed backfill` brought `close-on-merge.yml` to a repo that was in a project before. "Done" now means the repo has the current files. The first check, and one more check on a Den that already wrote its state file on 0.4.100, opens the pull request where a file is missing or old, skips a repo with an open pull request and one with no push in 90 days, keeps the 30-second pause between pull requests and stops on a rate limit. The server log has one line for each repo it opened or failed.
 - Managed-file commits are the Den agents', never the machine's user (issue 2315). Backfill and the server's check commit with the agents' name and email and sign with their SSH key. Two new Settings, `agents.git.name` and `agents.git.email`, set the author (a default name and a no-reply email); `setting_change` takes them. A Den with no agents' signing key commits nothing: backfill prints `refused: no agents' git identity` for each repo, and Doctor warns and names `agents.git.signing_key`.
+- The daily train no longer stops on one failed GitHub call while it waits for its version pull request, and it logs why a step failed, with secrets removed (issue 2308). A later run picks up an open version pull request instead of failing to push, or replaces it when it is out of date. When main is not in next/queue, the train now merges it itself if that changes no file, and stops naming the files if it would.
+- The daily train's items line names only the issues a release carries (issue 2351): those a merged pull request's body closes with a closing keyword, and those in `(issue N)` in its commit subjects. A passing mention of an issue is no longer an item.
+
+## [0.4.102] - 2026-12-07
+
+### Added
+
+- The UI kit (den-ui 0.27.0): every kind of setting can say who can change it and when it last changed, in one muted line (issue 2349). Pass `who` and `last` to a setting row, a switch that saves on flip, a form or a field: a form has one line for the whole form, left of Save, above Save on a phone. With `readOnly` the line names who can change it, the controls are greyed out and no Save is drawn; without it, only the last change shows. With neither `who` nor `last` there is no line.
+- Den now offers the personas your company shares through its Den Hub link (issue 2152). They are listed with the source "hub", are read only in Den, and an agent keeps the version it started with. Only their text, name, role and category are used: a Hub persona can't set permissions, commands or hooks. Personas already on your machine are never changed. With no Hub link, or a Hub that offers none, Den works as before and the persona picker says so.
+
+### Fixed
+
+- An allowed `agent_stop` now stops its agents (issue 2340). Den checks a held request again after the Allow, and that second check refused the project it had added to each agent itself, so every stop ended with "unknown field", an agent ending itself included. The check now accepts its own output; a project that is not the agent's, and any other extra field, are still refused.
+- A `persona_update` that clears a persona's model, subagent model or name now clears it (issue 2340). The second check after the Allow brought the old value back: the request failed with "nothing to change", or its other changes were saved and the cleared field stayed.
+- After Den updates itself, each agent still on the old Den's tools restarts once it is idle, with its conversation, so a release no longer costs one Restart click per agent (issue 390). A turn is never cut, and an agent waits for its running subagents. The bell says which agents restarted, and why one didn't (a background job, or Den can't tell when its turn ends). The new setting `agents.restart_after_update` turns it off; it is on by default.
+
+## [0.4.101] - 2026-12-06
+
+### Fixed
+
+- When the bell's Allow or Deny test sees console errors (issue 2224), it now prints the page, the sessions the Den lists, and the page's recent sockets, 4xx answers and navigations, so the next CI failure names the page code that dialled a session. The case stays on the quarantine list.
+- When the agent's read-only view test finds no view banner (issue 2301), it now prints the page's address, banner box, session answer, cookies, local storage and recent responses, so the next CI failure names its cause. The case stays on the quarantine list.
+- The test that proves the server agent's own tools are pre-allowed and the org's immediate actions still ask is off the quarantine list (issue 2329). It no longer waits on real git and ssh-keygen calls, and a stalled step fails with its name instead of a bare 10 s timeout, so a regression there blocks a pull request again.
+- A GitHub watch on a workflow run no longer vanishes with its finish notice unsent (issue 2320). Den told the watch its message was taken even when the agent was not known to Den, then dropped the watch an hour after the run ended. A message is now counted as taken only when Den holds it, an unsent finish stays listed until it lands, the hour is counted from the delivery, and the server log has one line per watch end: delivered, cancelled, or undelivered with the reason.
+- A GitHub watch's finish notice is shown as delivered only once it is in the agent's conversation, not when Den's delivery loop merely holds it (issue 2322). Before, the watch list said delivered while the message waited for the agent's next free turn, and a run's result could reach the agent hours late. The watch now stays undelivered until the loop has typed the message, and the server log has one line when a held message is finally typed, with how long it waited.
 - On the Agents page, picking an agent's row puts the keyboard in its terminal even when the page's own start-up focus lands just after the click (issue 1992). That late focus used to take over the pick's pending focus and then step aside because the row held the keyboard, so typing went nowhere. It now does nothing when something already holds the keyboard or a focus for another pane is on its way.
+
+### Known issues
+
+- Peek: after Escape, a Peek opened from the bell row may leave its terminal connection open. (issue 2127)
+- Bell: after a refresh that briefly drops an agent's row, the Review button may lose the keyboard when the row comes back, and a person who moved the keyboard elsewhere meanwhile may not keep it. (issue 1332)
 
 ## [0.4.100] - 2026-12-05
 
