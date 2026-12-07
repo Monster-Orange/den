@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.103] - unreleased
 
+### Added
+
+- Agents: the Stopped group's header has "Remove all stopped (N)" (issue 1086), for one project or all of them. It asks once, removes each stopped agent as its own Remove would, with Undo, and names any it could not remove. It replaces "Clear stopped"
+
 ### Fixed
 
 - A restart held by a background job now names the agent's own command (issue 2360). It named Den's own env-hold script, which Claude Code puts at the front of every shell's command line, so a leftover command looked like Den's. A shell with that script and no command no longer counts as a job.

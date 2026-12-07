@@ -103,7 +103,7 @@ describe("#80: an exited shell has a way out", () => {
     await p.context().close();
   }, 60_000);
 
-  it("issue 482: Clear stopped on Agents takes stopped agents; the exited shell stays on Terminals", async () => {
+  it("issue 482: Remove all stopped on Agents takes stopped agents; the exited shell stays on Terminals", async () => {
     if (!browser) return;
     const sh = await shell("two");
     sh.pty.exit(0);
@@ -118,7 +118,8 @@ describe("#80: an exited shell has a way out", () => {
     const p = await open(`/agents?project=north&layout=focus`);
     await p.waitForSelector('#agl div[data-agent="idle"]');
     expect(await p.$$(`#agl [data-shell]`)).toHaveLength(0);
-    await p.locator("#ag-clear").click();
+    await p.locator('#agl [data-act="remove-stopped"]').click();
+    await p.locator('dialog[open] [data-dk="ok"]').click();
     await p.waitForSelector('#agl .agst[data-agent="idle"]', {
       state: "detached",
     });

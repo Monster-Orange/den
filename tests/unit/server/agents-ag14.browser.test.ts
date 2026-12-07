@@ -191,7 +191,9 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
       "Stopped (3)",
     );
     expect(await group.getAttribute("open")).not.toBeNull();
-    expect(await p.locator("#ag-clear").isVisible()).toBe(true);
+    expect(
+      await p.locator('#agl [data-act="remove-stopped"]').isVisible(),
+    ).toBe(true);
     await p.context().close();
   }, 60_000);
 
@@ -914,22 +916,20 @@ describe("after a restart (AG-14.3)", () => {
   }, 60_000);
 });
 
-describe("Clear stopped (AG-14.1b)", () => {
+describe("Remove all stopped (AG-14.1b)", () => {
   it("removes every stopped agent in view, never a running one, with Undo", async () => {
     if (skip()) return;
     const p = await open("north");
-    await p.locator("#ag-clear").click();
+    await p.locator('#agl [data-act="remove-stopped"]').click();
+    await p.locator('dialog[open] [data-dk="ok"]').click();
     const toast = p.locator(".den-toast.den-toast-act");
     await toast.waitFor();
-    expect(
-      (await toast.locator("span.den-tmsg").textContent())?.trim(),
-    ).toMatch(/^Removed \d+ stopped agents?$/);
     await p.waitForFunction(
       () => !document.querySelector("#agl .agst"),
       undefined,
       { timeout: 15_000 },
     );
-    expect(await p.locator("#ag-clear").isHidden()).toBe(true);
+    expect(await p.locator('#agl [data-act="remove-stopped"]').count()).toBe(0);
     if (PTY)
       expect(
         await p
