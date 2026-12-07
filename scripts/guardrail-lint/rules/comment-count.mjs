@@ -1,8 +1,8 @@
-// block naming a copyright or a license), and directives to tools (eslint, @ts-, prettier, coverage…).
+// block naming a copyright or a license), and directives to tools (eslint, @ts-, prettier, coverage, effect:…).
 import { codeOnly } from "./brittle-scan.mjs";
 
 const JS_DIRECTIVE =
-  /^\s*(?:eslint(?:-|\s|$)|@ts-|prettier-ignore\b|(?:istanbul|c8|v8)\s+ignore\b|@jest-environment\s|<reference\s|jshint\s|@license\b|@preserve\b)/;
+  /^\s*(?:eslint(?:-|\s|$)|@ts-|prettier-ignore\b|(?:istanbul|c8|v8)\s+ignore\b|@jest-environment\s|<reference\s|jshint\s|@license\b|@preserve\b|effect:\s)/;
 const JS_BLOCK_DIRECTIVE = /^\s*\/\*\s*(?:global|globals|exported)\s/;
 const HASH_DIRECTIVE = /^\s*(?:shellcheck\s|noqa\b|type:\s*ignore\b|pylint:\s|pyright:\s|mypy:\s|-\*-)/;
 const LICENSE = /\b(?:copyright|licen[cs]ed?|spdx-license-identifier)\b/i;
