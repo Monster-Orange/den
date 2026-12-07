@@ -193,6 +193,24 @@ describe("agent_stop: scope and refusals", () => {
     expect(c.ok).toBe(false);
   });
 
+  it("naming the agent's own project does not reach it from another project", async () => {
+    const { r, ids } = await agents(1);
+    const d = resolveAgentsDeps(r.deps);
+    const entry = { agent: ids[0], reason: "x" };
+    for (const raw of [
+      { agents: [{ ...entry, project: "north" }] },
+      { agents: [entry], project: "north" },
+    ]) {
+      const c = await checkAgentStop(
+        d,
+        raw,
+        { agent: "lead", project: "south" },
+        none,
+      );
+      expect(c.ok).toBe(false);
+    }
+  });
+
   it("remove refuses an agent with a held write or an open ask, and names which", async () => {
     const { r, ids } = await agents(2);
     const d = resolveAgentsDeps(r.deps);
