@@ -60,7 +60,6 @@ export type {
 } from "./rows-cli.js";
 export {
   projectPersonaDirs,
-  personaHashOf,
   policyResolver,
   rotationOf,
   effectiveRotation,
@@ -310,3 +309,4 @@ export type {
 
 export type { DetailKey };
 export { sameMcpUrl } from "./mcp-url.js";
+export { personaHashOf } from "./persona-pin.js";

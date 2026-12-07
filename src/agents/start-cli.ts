@@ -31,8 +31,8 @@ import {
   registries,
   personas,
   availableOrRefuse,
-  recordedPersonaFields,
 } from "./personas-cli.js";
+import { pinnedPersona, recordedPersonaFields } from "./persona-pin.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
   type AgentRecord,
@@ -1035,7 +1035,6 @@ interface StartMore {
   rotations?: AgentRecord["rotations"];
   beforeLaunch?: () => void;
   bringIn?: { token: string; cwd: string; outside?: boolean };
-  pinned?: Persona;
 }
 
 export function startFolder(
@@ -1076,7 +1075,9 @@ export async function startAgent(
     throw usage(`${where}: project "${ws}" does not exist`, 404);
   const cfg = agentsConfig(d);
   const all = personas(d, cfg, ws);
-  const persona = more.pinned ?? all.get(req.persona);
+  const relaunched = more.rotations && readRecord(d.stateDir(), req.id!);
+  const persona =
+    pinnedPersona(d.stateDir(), relaunched) ?? all.get(req.persona);
   if (!persona)
     throw usage(
       `${where}: no persona "${req.persona}" (personas: ${[...all.keys()].sort().join(", ")})`,

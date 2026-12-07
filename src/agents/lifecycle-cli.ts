@@ -49,9 +49,8 @@ import {
   syncCatalog,
   personas,
   availableOrRefuse,
-  recordedPersonaFields,
-  pinnedPersona,
 } from "./personas-cli.js";
+import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import {
   relaunchAgent,
   permissionNow,
@@ -249,8 +248,7 @@ export async function resumeAgent(
       );
     const cfg = agentsConfig(d);
     const grants = resumeGrants(rec, cfg);
-    const persona =
-      pinnedPersona(d, rec) ?? personas(d, cfg, rec.workspace).get(rec.persona);
+    const persona = personaFor(d, rec, personas(d, cfg, rec.workspace));
     if (!persona)
       throw refused(`agent ${rec.id}'s persona "${rec.persona}" is gone`);
     const det = await availableOrRefuse(d, rt, rec.workspace);
