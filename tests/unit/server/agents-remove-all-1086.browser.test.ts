@@ -74,12 +74,8 @@ async function open(query: string, width = 1280): Promise<Page> {
     reducedMotion: "reduce",
   });
   await ctx.addInitScript((v) => {
-    try {
-      for (const k of ["den-changelog-seen", "acme-changelog-seen"])
-        localStorage.setItem(k, v);
-    } catch {
-      /* empty */
-    }
+    for (const k of ["den-changelog-seen", "acme-changelog-seen"])
+      globalThis.localStorage?.setItem(k, v);
   }, latest);
   const p = await ctx.newPage();
   await signInPage(p, s!.stateDir, s!.base, `/agents${query}`);
