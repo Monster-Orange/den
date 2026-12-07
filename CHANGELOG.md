@@ -6,6 +6,11 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.103] - unreleased
 
+### Added
+
+- Den's Settings now say when each setting last changed, and by whom (issue 2358). A setting nobody has changed since this release says "No changes yet". Den keeps only the latest change per setting, for saves in Settings, a project's own settings and an agent's allowed `setting_change`. In a view that can't change anything, the controls are greyed out, there is no Save, and the line says who can.
+- The UI kit (den-ui 0.27.1): the who-and-when line on a picker row is in the page's language, not always English (issue 2358).
+
 ### Fixed
 
 - The daily train no longer stops on one failed GitHub call while it waits for its version pull request, and it logs why a step failed, with secrets removed (issue 2308). A later run picks up an open version pull request instead of failing to push, or replaces it when it is out of date. When main is not in next/queue, the train now merges it itself if that changes no file, and stops naming the files if it would.

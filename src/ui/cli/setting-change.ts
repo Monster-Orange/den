@@ -2,7 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
 import { patchCoachEnabled } from "../../coach/settings.js";
-import { writeFileAtomic } from "../../shared/atomic-write.js";
+import { writeSettingChangeFile } from "../../shared/setting-changes.js";
 import {
   configuredRuntimeCatalog,
   agentsResume,
@@ -1463,7 +1463,7 @@ export function runSettingChange(
   }
   const kept = backup(d);
   fs.mkdirSync(path.dirname(d.userFile), { recursive: true });
-  writeFileAtomic(d.userFile, text);
+  writeSettingChangeFile(d, text, key, asked?.agent);
   d.audit(
     `setting_change ${trailChange(key, getPath(c.before, key.split(".")), value, "default")}${asked?.agent ? ` (asked by ${asked.agent})` : ""}`,
     reason,

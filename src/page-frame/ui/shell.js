@@ -1053,6 +1053,7 @@
     "set.ui.noPins": "Nothing pinned",
     "set.ui.setByIn": "Set by the distribution in {file}.",
     "set.ui.setBy": "Set by the distribution in its config.",
+    "set.ui.whoSignedIn": "People signed in to Den",
     "set.ui.showX": "Show {name}",
     "set.ui.hideX": "Hide {name}",
     "set.ui.show": "Show",

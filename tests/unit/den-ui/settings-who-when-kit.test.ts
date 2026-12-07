@@ -216,6 +216,21 @@ describe("who and when: where the line sits", () => {
     ).toEqual([]);
   });
 
+  it.each([
+    ["picker", { options, value: "a" }],
+    ["picker", { options, value: "a", form: { action: "/s" } }],
+    ["text", { value: "1", type: "number" }],
+    ["toggles", { value: [], groups }],
+  ])("a %s row's line is in the pane's language", (kind, extra) => {
+    for (const lang of ["es", "ja"]) {
+      const h = pane(
+        { kind, id: "k", label: "K", ...extra, last: null },
+        lang,
+      );
+      expect(lineOf(h, "k-meta")).toBe(never(lang));
+    }
+  });
+
   it("a text field with its own Save: left of it", () => {
     const h = settingFieldHtml({
       id: "t",

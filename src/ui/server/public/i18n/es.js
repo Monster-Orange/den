@@ -4750,6 +4750,7 @@
     "set.ui.noPins": "Nada fijado",
     "set.ui.setByIn": "Lo define la distribución en {file}.",
     "set.ui.setBy": "Lo define la distribución en su configuración.",
+    "set.ui.whoSignedIn": "Las personas con sesión en Den",
     "set.ui.showX": "Mostrar {name}",
     "set.ui.hideX": "Ocultar {name}",
     "set.ui.show": "Mostrar",

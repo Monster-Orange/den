@@ -1671,6 +1671,10 @@ import {
 import { readBrand } from "../../shared/brand.js";
 import { launchdSession } from "../../shared/launchd-session.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
+import {
+  webRowsAndChanges,
+  writeUserSettings,
+} from "../../shared/setting-changes.js";
 function readWebPortSafe(): number {
   try {
     return readWebPort();
@@ -5723,25 +5727,7 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
     local_dev: user.local_dev !== false,
     cli_tabs: user.cli_tabs === true,
     crash_loop: crashLoopSettings(user.web),
-    web_bridge: (() => {
-      const w = (user.web ?? {}) as Record<string, unknown>;
-      return {
-        listen: w.bridge_listen === "off" ? "off" : "auto",
-        probeSeconds:
-          typeof w.bridge_probe_seconds === "number"
-            ? w.bridge_probe_seconds
-            : 10,
-      };
-    })(),
-    web_github: (() => {
-      const w = (user.web ?? {}) as Record<string, unknown>;
-      return {
-        ownerNameTimeoutSeconds:
-          typeof w.owner_name_timeout_seconds === "number"
-            ? w.owner_name_timeout_seconds
-            : 10,
-      };
-    })(),
+    ...webRowsAndChanges(user),
     web_agent_view: (() => {
       const c = webAuthNow();
       return { on: c.agentView, minutes: c.agentViewMinutes };
@@ -9859,7 +9845,7 @@ async function handleRequest(
           }
         }
         personSetCaps(readUserConfig(), user, denForCaps());
-        writeUserConfig(user);
+        writeUserSettings(user, body, auditActorOf(req)?.agent ?? null);
         if (hubSaved) {
           const saved = hubSaved;
           const m = await import("../../hub-link/hub-change.js");

@@ -318,13 +318,13 @@ function rowHtml(r, lang) {
       const bar = save || meta ? `<div class="dn-k-act">${meta}${save}</div>` : "";
       return wrap(
         (r.form ? formOpen(r.form) : "") +
-          (meta ? fieldHtml(r) + bar : withAct(fieldHtml(r), bar)) +
+          (meta ? fieldHtml({ lang, ...r }) + bar : withAct(fieldHtml({ lang, ...r }), bar)) +
           (r.form ? `${postLine(r, lang)}</form>` : ""),
       );
     case "picker":
       return wrap(
         (r.form ? formOpen(r.form, " data-dn-auto") : "") +
-          fieldHtml(r) +
+          fieldHtml({ lang, ...r }) +
           (r.form && !r.readOnly ? `<div class="dn-k-act dn-k-nojs">${btn(kitT(lang, "kit.verb.save"), { size: "md" })}</div>` : "") +
           (r.form ? `${postLine(r, lang)}</form>` : ""),
       );

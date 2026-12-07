@@ -4605,6 +4605,7 @@
     "set.ui.noPins": "ピン留めはありません",
     "set.ui.setByIn": "ディストリビューションが {file} で設定しています。",
     "set.ui.setBy": "ディストリビューションが設定で指定しています。",
+    "set.ui.whoSignedIn": "Den にサインインした人",
     "set.ui.showX": "{name} を表示",
     "set.ui.hideX": "{name} を隠す",
     "set.ui.show": "表示",
