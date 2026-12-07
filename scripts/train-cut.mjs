@@ -49,11 +49,25 @@ function takeLock(dir) {
   return false;
 }
 
-const ISSUE = /\bissues?\s+#?(\d+)/gi;
+const SUBJECT = /\(issues?\s+(#?\d+(?:\s*(?:,|and)\s*#?\d+)*)\s*(?=[,)])/gi;
+const CLOSES =
+  /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/|([\w.-]+\/[\w.-]+)?#)(\d+)/gi;
+const QUOTED = /<!--[\s\S]*?-->|```[\s\S]*?```|`[^`\n]*`/g;
 
-export const itemsFrom = (text) => [
-  ...new Set([...text.matchAll(ISSUE)].map((m) => Number(m[1]))),
-];
+export const itemsOfSubject = (subject) =>
+  [...subject.matchAll(SUBJECT)].flatMap((m) => m[1].match(/\d+/g).map(Number));
+
+export const closedBy = (body, repo) =>
+  [
+    ...String(body ?? "")
+      .replace(QUOTED, " ")
+      .matchAll(CLOSES),
+  ]
+    .filter((m) => {
+      const named = m[1] ?? m[2];
+      return !named || named.toLowerCase() === String(repo).toLowerCase();
+    })
+    .map((m) => Number(m[3]));
 
 export function itemsOfTag(annotation) {
   const line = annotation.split("\n").find((l) => /^\s*items\s*:/i.test(l));
@@ -254,22 +268,30 @@ async function runTrainInner(deps) {
       : [];
     const itemsUpTo = (end) =>
       tryStep("items", async () => {
-        const subjects = git([
+        const merges = git([
           "log",
           "--first-parent",
-          "--format=%s",
+          "--format=%H%x09%P%x09%s",
           `${last ?? MAIN}..${end}`,
         ])
           .split("\n")
           .filter(Boolean)
           .reverse();
         const found = [];
-        for (const s of subjects) {
-          found.push(...itemsFrom(s));
-          for (const n of prNumbers([s])) {
-            const p = await pr.get(n);
-            found.push(...itemsFrom(`${p.title}\n${p.body ?? ""}`));
-          }
+        for (const line of merges) {
+          const [, parents, subject] = line.split("\t");
+          found.push(...itemsOfSubject(subject));
+          const [n] = prNumbers([subject]);
+          if (!n) continue;
+          const p = await pr.get(n);
+          found.push(...closedBy(p.body, p.base?.repo?.full_name));
+          const [mainline, branch] = parents.split(" ");
+          if (branch)
+            found.push(
+              ...git(["log", "--format=%s", `${mainline}..${branch}`])
+                .split("\n")
+                .flatMap(itemsOfSubject),
+            );
         }
         return [...new Set([...old, ...found])];
       });
