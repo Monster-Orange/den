@@ -1,7 +1,7 @@
 
 import {
-  noteProjectChange,
   projectSettingFields,
+  saveProjectSettings,
 } from "../shared/setting-changes.js";
 import { repoHasRuntime } from "./repo-kind.js";
 import { reservedWorkspaceError } from "../shared/agents/server-agent.js";
@@ -1214,7 +1214,6 @@ export async function handleWorkspaceRoutes(
         const file = readWorkspacesFile();
         const ws = file.workspaces[wsName];
         if (!ws) return send400(res, `Project "${wsName}" not found`);
-        const before = JSON.stringify(ws);
         const policyKeys = (
           [
             "approvals_policy",
@@ -1288,8 +1287,7 @@ export async function handleWorkspaceRoutes(
           if (Object.keys(agents).length) ws.agents = agents;
           else delete ws.agents;
         }
-        writeWorkspacesFile(file);
-        noteProjectChange(wsName, body, before !== JSON.stringify(ws));
+        saveProjectSettings(file, wsName, body, readWorkspacesFile, writeWorkspacesFile);
         return sendJson(res, {
           ok: true,
           editor: ws.editor ?? null,

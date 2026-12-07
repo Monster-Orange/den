@@ -103,7 +103,7 @@ describe("issue 2358: Den's Settings say when a setting last changed", () => {
         await p.evaluate(`[...document.querySelectorAll('dialog[open] .dn-pane:not([hidden]) [data-entry] button[type="submit"]')].filter((b) => b.offsetParent).map((b) => b.closest("[data-entry]").dataset.entry)`),
       ).toEqual([]);
       expect(await line(p).textContent()).toContain(
-        kitT("en", "kit.setrow.who", { who: "|" }).split("|")[1],
+        kitT("en", "kit.setrow.who", { who: "|" }).split("|").pop(),
       );
       await shot(p, `${width}-view`);
       await p.context().close();

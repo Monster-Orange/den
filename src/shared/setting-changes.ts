@@ -90,12 +90,18 @@ export function projectSettingFields(
   };
 }
 
-export function noteProjectChange(
+export function saveProjectSettings<
+  F extends { workspaces: Record<string, unknown> },
+>(
+  file: F,
   project: string,
-  body: Record<string, unknown>,
-  changed: boolean,
+  body: object,
+  read: () => F,
+  write: (file: F) => void,
 ): void {
-  if (!changed) return;
+  const before = JSON.stringify(read().workspaces[project]);
+  write(file);
+  if (before === JSON.stringify(file.workspaces[project])) return;
   const keys = Object.keys(body).filter((k) => k !== "workspace");
   noteSettingChange(
     getStateDir(),
