@@ -6,6 +6,11 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.102] - unreleased
 
+### Fixed
+
+- An allowed `agent_stop` now stops its agents (issue 2340). Den checks a held request again after the Allow, and that second check refused the project it had added to each agent itself, so every stop ended with "unknown field", an agent ending itself included. The check now accepts its own output; a project that is not the agent's, and any other extra field, are still refused.
+- A `persona_update` that clears a persona's model, subagent model or name now clears it (issue 2340). The second check after the Allow brought the old value back: the request failed with "nothing to change", or its other changes were saved and the cleared field stayed.
+
 ## [0.4.101] - 2026-12-06
 
 ### Fixed

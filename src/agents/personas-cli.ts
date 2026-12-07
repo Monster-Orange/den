@@ -668,8 +668,9 @@ function personaUpdateCheck(
     const input = checkedInput(d, { ...was, ...given });
     const changed = PERSONA_KEYS.filter(
       (k) =>
-        JSON.stringify((input as unknown as Record<string, unknown>)[k]) !==
-        JSON.stringify(was[k]),
+        JSON.stringify(
+          (input as unknown as Record<string, unknown>)[k] ?? undefined,
+        ) !== JSON.stringify(was[k]),
     );
     if (!changed.length)
       return { ok: false, error: `nothing to change in persona ${id}` };
@@ -705,7 +706,12 @@ function personaUpdateCheck(
         rl("As it will read:", "ap.det.persona.asItWillRead"),
         ...personaReview(input),
       ]),
-      args: { id, ...input, ...(inProject ? { project: ws } : {}) },
+      args: {
+        id,
+        ...Object.fromEntries(changed.map((k) => [k, null])),
+        ...input,
+        ...(inProject ? { project: ws } : {}),
+      },
     };
   } catch (e) {
     return heldError(e);

@@ -71,7 +71,7 @@ export async function checkAgentStop(
   for (const item of raw.agents as unknown[]) {
     const e = (item ?? {}) as Record<string, unknown>;
     for (const k of Object.keys(e))
-      if (k !== "agent" && k !== "reason")
+      if (k !== "agent" && k !== "reason" && k !== "project")
         return no(`${k}: unknown field (each agent takes agent and reason)`);
     const id = typeof e.agent === "string" ? e.agent.trim() : "";
     if (!id) return no("each agent needs an id");
@@ -85,9 +85,18 @@ export async function checkAgentStop(
       );
     if (seen.has(id)) return no(`agent ${id} is listed twice`);
     seen.add(id);
+    if (
+      e.project !== undefined &&
+      (typeof e.project !== "string" || !e.project)
+    )
+      return no(`agent ${id}: project must be a project's name`);
     let rec;
     try {
-      rec = agentRecord(d, id, rawProject ?? who.project);
+      rec = agentRecord(
+        d,
+        id,
+        (e.project as string | undefined) ?? rawProject ?? who.project,
+      );
     } catch (err) {
       return no((err as Error).message);
     }

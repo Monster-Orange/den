@@ -1,7 +1,4 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
-import * as fs from "fs";
-import * as path from "path";
-import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import {
   checkAgentStop,
@@ -10,70 +7,12 @@ import {
   type StopBlocker,
 } from "../../../src/agents/agent-ops.js";
 import { SERVER_AGENT_ID } from "../../../src/shared/agents/server-agent.js";
-import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
+import { cleanupRigs } from "./helpers/rig.js";
+import { agents, turn } from "./helpers/stop-rig.js";
 
 afterEach(cleanupRigs);
 
 const none = { blockers: () => [] as StopBlocker[] };
-
-function endOnTerm(r: Rig): void {
-  r.deps.stopWaitMs = 3_000;
-  const push = r.made.push.bind(r.made);
-  r.made.push = (...ps) => {
-    for (const p of ps) {
-      const kill = p.kill.bind(p);
-      p.kill = (sig: string) => {
-        kill(sig);
-        setTimeout(() => p.exit(143), 5);
-      };
-    }
-    return push(...ps);
-  };
-}
-
-function turn(r: Rig, token: string, ended: boolean): void {
-  const claude = path.join(r.dir, "claude-config");
-  const dir = path.join(claude, "projects", "-work");
-  fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, `${token}.jsonl`);
-  fs.writeFileSync(
-    file,
-    [
-      { type: "user", cwd: r.wsDir("north"), message: { content: "Go" } },
-      {
-        type: "assistant",
-        message: {
-          model: "opus",
-          stop_reason: ended ? "end_turn" : "tool_use",
-          content: [{ type: "text", text: "Working." }],
-        },
-      },
-    ]
-      .map((x) => JSON.stringify(x))
-      .join("\n") + "\n",
-  );
-  const t = new Date(Date.now() - 60_000);
-  fs.utimesSync(file, t, t);
-  r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: claude };
-}
-
-async function agents(n: number): Promise<{ r: Rig; ids: string[] }> {
-  const r = await rig();
-  r.config.maxConcurrent = 20;
-  endOnTerm(r);
-  const ids: string[] = [];
-  for (let i = 0; i < n; i++) {
-    const id = `w${i}`;
-    const code = await cmdAgents(
-      ["start", "-w", "north", "--persona", "planner", "--name", id],
-      r.deps,
-    );
-    if (code !== 0) throw new Error(`start ${id}: ${code} ${r.err.join("|")}`);
-    await settle();
-    ids.push(id);
-  }
-  return { r, ids };
-}
 
 describe("agent_stop: one held write for a batch", () => {
   it("12 ids with a reason each give one check, and a line set per agent", async () => {
@@ -279,5 +218,45 @@ describe("agent_stop: scope and refusals", () => {
       { blockers: () => ["held_write"] },
     );
     expect(stopOnly.ok).toBe(true);
+  });
+});
+
+describe("issue 2340: the check accepts its own output", () => {
+  const who = { agent: "lead", project: "north" };
+
+  it("run on the args it returned, with or without who, it gives the same entries", async () => {
+    const { r, ids } = await agents(2);
+    const d = resolveAgentsDeps(r.deps);
+    const first = await checkAgentStop(
+      d,
+      { agents: ids.map((agent) => ({ agent, reason: "x" })), remove: true },
+      who,
+      none,
+    );
+    if (!first.ok) throw new Error(first.error);
+    for (const asker of [who, {}]) {
+      const again = await checkAgentStop(d, { ...first.args }, asker, none);
+      expect(again.ok && again.args).toEqual(first.args);
+    }
+  });
+
+  it("a caller's unknown field, or a project that is not the agent's, is refused", async () => {
+    const { r, ids } = await agents(1);
+    const d = resolveAgentsDeps(r.deps);
+    for (const extra of [
+      { force: true },
+      { project: "south" },
+      { project: 7 },
+      { project: "" },
+    ])
+      for (const asker of [who, {}]) {
+        const c = await checkAgentStop(
+          d,
+          { agents: [{ agent: ids[0], reason: "x", ...extra }] },
+          asker,
+          none,
+        );
+        expect(c.ok).toBe(false);
+      }
   });
 });

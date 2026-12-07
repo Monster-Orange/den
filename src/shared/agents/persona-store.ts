@@ -27,7 +27,7 @@ export interface PersonaInput {
   version: string;
   permission: PermissionIntent;
   allowedCommands: string[];
-  subagentModel?: string;
+  subagentModel?: string | null;
   skillPacks?: "off" | null;
 }
 
@@ -212,7 +212,11 @@ export function checkPersonaInput(
     version,
     permission,
     allowedCommands,
-    ...(subagentModel ? { subagentModel } : {}),
+    ...(subagentModel
+      ? { subagentModel }
+      : r.subagentModel === null
+        ? { subagentModel: null }
+        : {}),
   };
 }
 
@@ -242,7 +246,8 @@ export function personaMarkdown(
     if (
       !(k in fm) &&
       !MANAGED_KEYS.has(k) &&
-      !(k === "skill_packs" && input.skillPacks === null)
+      !(k === "skill_packs" && input.skillPacks === null) &&
+      !(k === "subagent_model" && input.subagentModel === null)
     )
       fm[k] = v;
   return `---\n${yaml.stringify(fm).trimEnd()}\n---\n\n${input.instructions}\n`;
