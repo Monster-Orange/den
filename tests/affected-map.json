@@ -35,6 +35,12 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agents-remove-all-1086.browser.test.ts": [
+      "src/ui/server/public/agents-remove-all.js",
+      "src/ui/server/public/agents-list.js",
+      "src/ui/server/public/agents-page.js",
+      "src/ui/server/public/agents.html"
+    ],
     "tests/unit/server/approve-over-settings.browser.test.ts": [
       "src/page-frame/ui/shell.js",
       "packages/den-ui/src/dialog.js",

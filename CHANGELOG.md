@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.103] - unreleased
 
+### Added
+
+- Agents: the Stopped group's header has "Remove all stopped (N)" (issue 1086), for one project or all of them. It asks once, removes each stopped agent as its own Remove would, with Undo, and names any it could not remove. It replaces "Clear stopped"
+
 ### Fixed
 
 - The daily train no longer stops on one failed GitHub call while it waits for its version pull request, and it logs why a step failed, with secrets removed (issue 2308). A later run picks up an open version pull request instead of failing to push, or replaces it when it is out of date. When main is not in next/queue, the train now merges it itself if that changes no file, and stops naming the files if it would.

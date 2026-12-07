@@ -80,17 +80,23 @@ async function open(ws: string): Promise<Page> {
 
 const note = (p: Page) => p.locator('#agl .agnote[data-note="inactive"]');
 const listed = (p: Page) =>
-  p.locator("#agl div[data-state][data-ws], #agl button[data-id][data-kind]").evaluateAll((els) =>
-    els
-      .filter((e) => e.matches("div[data-state][data-ws]") || !e.closest("div[data-state][data-ws]"))
-      .map(
-        (e) =>
-          `${((e.closest("div[data-state][data-ws]") ?? e.closest("[data-ws]")) as HTMLElement | null)?.dataset.ws}/${(e as HTMLElement).dataset.agent ?? (e as HTMLElement).dataset.id}`,
-      ),
-  );
+  p
+    .locator("#agl div[data-state][data-ws], #agl button[data-id][data-kind]")
+    .evaluateAll((els) =>
+      els
+        .filter(
+          (e) =>
+            e.matches("div[data-state][data-ws]") ||
+            !e.closest("div[data-state][data-ws]"),
+        )
+        .map(
+          (e) =>
+            `${((e.closest("div[data-state][data-ws]") ?? e.closest("[data-ws]")) as HTMLElement | null)?.dataset.ws}/${(e as HTMLElement).dataset.agent ?? (e as HTMLElement).dataset.id}`,
+        ),
+    );
 
 describe("?ws= for a workspace that isn't active", () => {
-  it("says so in one line, lists only that workspace, and Clear stopped sends exactly it", async () => {
+  it("says so in one line, lists only that workspace, and Remove all stopped takes exactly it", async () => {
     if (skip()) return;
     const p = await open("west");
     await note(p).waitFor();
@@ -99,11 +105,14 @@ describe("?ws= for a workspace that isn't active", () => {
     );
     expect(await listed(p)).toEqual(["west/drifter"]);
     expect(await p.locator("#ag-start").isVisible()).toBe(true);
-    const req = p.waitForRequest(
-      (r) => new URL(r.url()).pathname === "/api/agents/clear-stopped",
+    const req = p.waitForRequest((r) =>
+      new URL(r.url()).pathname.endsWith("/remove"),
     );
-    await p.locator("#ag-clear").click();
-    expect((await req).postDataJSON()).toEqual({ workspaces: ["west"] });
+    await p.locator('#agl [data-act="remove-stopped"]').click();
+    await p.locator('dialog[open] [data-dk="ok"]').click();
+    expect(new URL((await req).url()).pathname).toBe(
+      "/api/workspaces/west/agents/drifter/remove",
+    );
     await p.locator('#agl .agst[data-agent="drifter"]').waitFor({
       state: "detached",
     });
@@ -122,7 +131,7 @@ describe("?ws= for a workspace that isn't active", () => {
     );
     expect(await note(p).locator("button").count()).toBe(0);
     expect(await listed(p)).toEqual([]);
-    expect(await p.locator("#ag-clear").isHidden()).toBe(true);
+    expect(await p.locator('#agl [data-act="remove-stopped"]').count()).toBe(0);
     expect(await p.locator("#ag-start").isHidden()).toBe(true);
     await p.context().close();
   }, 60_000);

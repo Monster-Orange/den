@@ -17,7 +17,8 @@ import { startGateChip } from "/gate/ui/gate-chip.js";
 import { latestShell } from "/shell-pick.js";
 import { belongsOn, newTerminalChoices } from "/terminals-list.js";
 import { startFailTail, startFailText } from "/pty-refusal.js";
-import { askConfirm, dialogHtml, holdOpen } from "/page-kit/ui/dialog-den.js";
+import { askConfirm, dialogHtml, holdOpen, mountDialog } from "/page-kit/ui/dialog-den.js";
+import { removeAllStopped } from "/agents-remove-all.js";
 import { reconnectOptions } from "/pane-reconnect.js";
 
 import { makeComposer } from "/agent-composer.js";
@@ -994,56 +995,29 @@ async function newTerminal(button) {
   });
 }
 
-async function clearStopped(button) {
-  const workspaces = [
-    ...new Set(
-      visibleRows()
-        .filter(isStopped)
-        .map((r) => r.workspace),
-    ),
-  ];
-  const shells = visibleRows().filter(exitedShell);
-  if (!workspaces.length && !shells.length) return;
-  const release = window.denShell?.holdDots
-    ? window.denShell.holdDots(button)
-    : () => {};
-  try {
-    const out = workspaces.length
-      ? await api("POST", "/api/agents/clear-stopped", { workspaces })
-      : null;
-    const ids = (out?.removed ?? []).map((x) => x.agent);
-    for (const r of visibleRows())
-      if (ids.includes(r.agent) && st.panes.has(r.id))
-        closePane(r.id, { quiet: true });
-    let gone = 0;
-    for (const r of shells)
-      try {
-        await api("POST", `/api/sessions/${encodeURIComponent(r.id)}/close`);
-        if (st.panes.has(r.id)) closePane(r.id, { quiet: true });
-        gone++;
-      } catch {
-        /* empty */
-      }
-    await refresh();
-    const n = ids.length + gone;
-    if (gone && n)
-      removedToast(
-        t(n === 1 ? "ag.clearedMany.one" : "ag.clearedMany", { n }),
-        ids,
-      );
-    else if (ids.length)
-      removedToast(
-        t(ids.length === 1 ? "ag.removedMany.one" : "ag.removedMany", {
-          n: ids.length,
-        }),
-        ids,
-      );
-  } catch (err) {
-    window.denShell?.errorToast?.(err);
-    await refresh();
-  } finally {
-    void release();
-  }
+async function removeStoppedInView(opener) {
+  await removeAllStopped({
+    rows: st.stoppedInView ?? [],
+    opener,
+    t,
+    askConfirm,
+    mountDialog,
+    dialogHtml,
+    remove: async (r) => {
+      const out = await api("POST", agentPath(r, "remove"));
+      if (st.panes.has(r.id)) closePane(r.id, { quiet: true });
+      return (out?.removed ?? []).map((x) => x.agent);
+    },
+    done: async (ids) => {
+      await refresh();
+      const n = ids.length;
+      if (n)
+        removedToast(
+          t(n === 1 ? "ag.removedMany.one" : "ag.removedMany", { n }),
+          ids,
+        );
+    },
+  });
 }
 
 async function resumeAll(button) {
@@ -2306,15 +2280,11 @@ function translateStatic(root) {
   const term = PAGE === "terminal";
   set("#ag-h", term ? "n.terminal" : "n.agents");
   set("#ag-start", term ? "ag.newShell" : "ag.start");
-  if (term)
-    for (const id of ["#ag-bring", "#ag-clear"]) {
-      const b = root.querySelector(id);
-      if (b) b.hidden = true;
-    }
+  const bring = root.querySelector("#ag-bring");
+  if (term && bring) bring.hidden = true;
   if (!term) set("#ag-bring", "ag.bring");
   set("#ag-conv-t", "ag.bring.conv");
   set("#ag-conv-ot", "ag.bring.outside");
-  set("#ag-clear", "ag.clear");
   set("#ag-dlg-h", "ag.new.title");
   set("#ag-ws-t", "ag.ws");
   set("#ag-p-t", "ag.persona");
@@ -2795,6 +2765,7 @@ export async function mountAgentsPage(root) {
       const which = act.dataset.act;
       if (which === "tools-restart-all") return void restartAllForTools(act);
       if (which === "groups-retry") return void loadGroups(true);
+      if (which === "remove-stopped") return void removeStoppedInView(act);
       if (which === "resume-all") return void resumeAll(act);
       if (which === "review") return review();
       if (which === "switch-ws") return void switchWorkspace(act);
@@ -3005,9 +2976,6 @@ export async function mountAgentsPage(root) {
   });
   root.querySelector("#ag-bring")?.addEventListener("click", () => {
     void openStart(true);
-  });
-  root.querySelector("#ag-clear")?.addEventListener("click", (e) => {
-    void clearStopped(e.currentTarget);
   });
   wireStartDialog(root);
   root.querySelector("#ag-cancel").addEventListener("click", () => {

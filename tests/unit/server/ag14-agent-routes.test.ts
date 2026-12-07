@@ -4,6 +4,7 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as path from "path";
 import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
+import { removeEach } from "../../../src/ui/server/public/agents-remove-all.js";
 import { recentActions } from "../../../src/logs-audit/audit.js";
 import {
   jsonApiErrors,
@@ -116,6 +117,29 @@ async function stopped(a: Api, id: string, i: number): Promise<void> {
   a.r.made[i].exit(0);
   await settle();
 }
+
+describe("Remove all stopped (issue 1086)", () => {
+  it("three stopped agents go through the row's Remove route; a refused one leaves the rest to go", async () => {
+    const a = await api();
+    const ids = ["planner", "reviewer", "orchestrator", "devops"];
+    for (const id of ids) await started(a, id);
+    for (const i of [0, 1, 2]) await stopped(a, ids[i], i);
+    const out = await removeEach(
+      ["planner", "devops", "reviewer", "orchestrator"],
+      async (id) => {
+        const { status, json } = await a.call(
+          "POST",
+          `/api/workspaces/north/agents/${id}/remove`,
+        );
+        if (status !== 200) throw new Error(String(status));
+        return (json.removed as { agent: string }[]).map((x) => x.agent);
+      },
+    );
+    expect(out.removed).toEqual(["planner", "reviewer", "orchestrator"]);
+    expect(out.failed).toEqual([{ item: "devops", why: "409" }]);
+    expect((await rows(a)).map((x) => x.agent)).toEqual(["devops"]);
+  });
+});
 
 describe("Remove and Undo", () => {
   it("removes a stopped agent in one call; restore brings it back", async () => {
