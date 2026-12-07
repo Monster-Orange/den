@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.102] - unreleased
 
+### Fixed
+
+- After Den updates itself, each agent still on the old Den's tools restarts once it is idle, with its conversation, so a release no longer costs one Restart click per agent (issue 390). A turn is never cut, and an agent waits for its running subagents. The bell says which agents restarted, and why one didn't (a background job, or Den can't tell when its turn ends). The new setting `agents.restart_after_update` turns it off; it is on by default.
+
 ## [0.4.101] - 2026-12-06
 
 ### Fixed

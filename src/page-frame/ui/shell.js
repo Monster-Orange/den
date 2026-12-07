@@ -2554,11 +2554,11 @@
     "set.agents.max_subagents.d":
       "How many subagents the agents on this machine may run at once, all together. A start past this is refused, and the agent is told this setting's name. Unset, twice Agents at once. __DEN_CLI__ config agents.max_subagents=8",
     "set.agents.subagents_respect_load_hold": "No new subagents under load",
-    "set.agents.subagents_respect_load_hold.d":
-      "On, while the machine's load is over the agents' load ceiling, a new subagent is refused, and the agent is told this setting's name. Off, subagents start whatever the load. __DEN_CLI__ config agents.subagents_respect_load_hold=true",
+    "set.agents.subagents_respect_load_hold.d": "On, while the machine's load is over the agents' load ceiling, a new subagent is refused, and the agent is told this setting's name. Off, subagents start whatever the load. __DEN_CLI__ config agents.subagents_respect_load_hold=true",
+    "set.agents.restart_after_update": "Restart agents after an update",
+    "set.agents.restart_after_update.d": "On, after Den updates itself, each agent still on the old Den's tools restarts once it is idle. It keeps its conversation, and no turn is cut. The bell says which agents restarted. Off, restart them yourself on the Agents page.",
     "set.agents.handoff_queue_minutes": "Queued handoff wait",
-    "set.agents.handoff_queue_minutes.d":
-      "How long a handoff or relaunch asked while an agent is mid-turn waits for the turn to end. Past this, it is dropped and the bell says so. __DEN_CLI__ config agents.handoff_queue_minutes=30",
+    "set.agents.handoff_queue_minutes.d": "How long a handoff or relaunch asked while an agent is mid-turn waits for the turn to end. Past this, it is dropped and the bell says so. __DEN_CLI__ config agents.handoff_queue_minutes=30",
     "set.agents.skill_packs": "Skill packs",
     "set.agents.skill_packs.d":
       "Skill packs Den gives its agents. Each is vendored in Den at a pinned version and never fetched. __DEN_CLI__ config skill_packs.on=false",
@@ -4120,9 +4120,10 @@
       "__DEN_TITLE__ restarted its terminal host on the installed version, so new agents and terminals start again. Agents resumed: {names}. No terminal was running. Cut mid-turn, and told to check their last step and carry on: {cut}.",
     "bell.m.rsTimedOut":
       "{id} was not restarted: still working after {min} min",
-    "bell.m.rsJob":
-      "{id} was not restarted: a background job is running ({cmd}, {min} min)",
+    "bell.m.rsJob": "{id} was not restarted: a background job is running ({cmd}, {min} min)",
     "bell.m.rsFailed": "{id} was not restarted",
+    "bell.m.rsUnknown": "{id} was not restarted: Den can't tell when its turn ends",
+    "bell.m.agentsRefreshed": "Restarted for Den {v}'s tools: {ids}",
     "bell.m.noHub": "{n} agents started without Hub",
     "bell.m.restartFailed": "{name} didn't come back after a restart: {why}",
     "bell.m.unaskedExit":

@@ -91,17 +91,20 @@ export class RestartLive {
     for (const a of agents) this.claimed.delete(key(a.workspace, a.id));
   }
 
-  begin(plan: readonly RestartPlan[]): void {
+  begin(plan: readonly RestartPlan[], o: { tell?: boolean } = {}): void {
     if (!this.restarting()) this.run = { total: 0, done: 0 };
     this.run.total += plan.filter((p) => WAITING.has(p.state)).length;
-    for (const p of plan)
-      this.rows.set(key(p.workspace, p.id), {
+    for (const p of plan) {
+      const row: LiveRow = {
         id: p.id,
         workspace: p.workspace,
         state: p.state,
         ...(p.job ? { job: jobShown(p.job) } : {}),
         at: this.now(),
-      });
+      };
+      this.rows.set(key(p.workspace, p.id), row);
+      if (o.tell && !WAITING.has(row.state)) this.bell(row);
+    }
   }
 
   done(o: RestartOutcome): void {
@@ -177,12 +180,17 @@ export class RestartLive {
                   },
                 },
               }
-            : r.state === "failed"
+            : r.state === "unknown"
               ? {
-                  text: `${r.id} was not restarted`,
-                  msg: { key: "bell.m.rsFailed", vars: { id: r.id } },
+                  text: `${r.id} was not restarted: Den can't tell when its turn ends`,
+                  msg: { key: "bell.m.rsUnknown", vars: { id: r.id } },
                 }
-              : null;
+              : r.state === "failed"
+                ? {
+                    text: `${r.id} was not restarted`,
+                    msg: { key: "bell.m.rsFailed", vars: { id: r.id } },
+                  }
+                : null;
       if (!say) return;
       this.store.add({
         kind: "service",

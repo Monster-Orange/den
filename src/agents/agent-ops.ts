@@ -192,9 +192,6 @@ export {
   TURN_POLL_MS,
   agentJob,
   agentJobDetail,
-  restartStateOf,
-  restartOutcomeOf,
-  restartMany,
   askAboutJob,
   restartWaitOf,
   personaChangeRefusal,
@@ -211,13 +208,20 @@ export type {
   Resumed,
   PersonaRequest,
   PersonaChanged,
-  RestartState,
-  RestartPlan,
-  RestartOutcome,
   Moved,
   WorkspaceAgent,
   WorkspaceAgentsDone,
 } from "./lifecycle-cli.js";
+export {
+  restartStateOf,
+  restartOutcomeOf,
+  restartMany,
+} from "./restart-many.js";
+export type {
+  RestartState,
+  RestartPlan,
+  RestartOutcome,
+} from "./restart-many.js";
 export {
   permissionNow,
   ownModeOf,
