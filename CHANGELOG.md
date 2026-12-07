@@ -4,6 +4,18 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.102] - 2026-12-07
+
+### Added
+
+- Den now offers the personas your company shares through its Den Hub link (issue 2152). They are listed with the source "hub", are read only in Den, and an agent keeps the version it started with. Only their text, name, role and category are used: a Hub persona can't set permissions, commands or hooks. Personas already on your machine are never changed. With no Hub link, or a Hub that offers none, Den works as before and the persona picker says so.
+
+### Fixed
+
+- An allowed `agent_stop` now stops its agents (issue 2340). Den checks a held request again after the Allow, and that second check refused the project it had added to each agent itself, so every stop ended with "unknown field", an agent ending itself included. The check now accepts its own output; a project that is not the agent's, and any other extra field, are still refused.
+- A `persona_update` that clears a persona's model, subagent model or name now clears it (issue 2340). The second check after the Allow brought the old value back: the request failed with "nothing to change", or its other changes were saved and the cleared field stayed.
+- After Den updates itself, each agent still on the old Den's tools restarts once it is idle, with its conversation, so a release no longer costs one Restart click per agent (issue 390). A turn is never cut, and an agent waits for its running subagents. The bell says which agents restarted, and why one didn't (a background job, or Den can't tell when its turn ends). The new setting `agents.restart_after_update` turns it off; it is on by default.
+
 ## [0.4.101] - 2026-12-06
 
 ### Fixed

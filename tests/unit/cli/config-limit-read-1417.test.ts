@@ -72,7 +72,7 @@ describe("issue 1417: config reads every agent limit", () => {
     for (const k of cfg.AGENTS_USER_LIMIT_KEYS) {
       const r = await read(`agents.${k}`);
       expect(r.out.at(-1)).toMatch(
-        k === "subagents_respect_load_hold"
+        k === "subagents_respect_load_hold" || k === "restart_after_update"
           ? /^(true|false)$/
           : /^\d+(\.\d+)?$/,
       );

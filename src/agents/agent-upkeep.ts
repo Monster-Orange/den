@@ -618,6 +618,7 @@ export function startAgentUpkeep(
     await import("../notifications/notification-service.js")
       .then((m) => m.reconcileKeptWaits())
       .catch(() => undefined);
+    void startUpdateRefresh(d, log);
   };
   const prune = async () => {
     try {
@@ -728,6 +729,41 @@ export function startAgentUpkeep(
     log(`  ⚠ ${(e as Error).message}`);
   }
   setInterval(() => void trust(), trustEvery * 1000).unref();
+}
+
+async function startUpdateRefresh(
+  d: AgentsResolved,
+  log: (line: string) => void,
+): Promise<void> {
+  try {
+    const { refreshAfterUpdate } = await import("./update-refresh.js");
+    const { restartLive } = await import("./agent-config-routes.js");
+    const { restartQueue } =
+      await import("../ui/server/restart-queue-service.js");
+    const { notificationDeps } =
+      await import("../notifications/notification-service.js");
+    await refreshAfterUpdate(d, {
+      live: await restartLive(),
+      store: notificationDeps().store,
+      slot: async (id) => {
+        await restartQueue().add({ id, why: "tools", run: async () => true });
+        return () => undefined;
+      },
+      onDone: (o) => {
+        const what = `restart ${o.id} in ${o.workspace} (at its next idle), same conversation, for the update's tools`;
+        recordAction(null, {
+          verb: "agents",
+          detail: what,
+          ...(o.outcome === "restarted"
+            ? {}
+            : { outcome: "refused" as const, reason: o.outcome }),
+        });
+        log(`${what}: ${o.outcome}`);
+      },
+    });
+  } catch (e) {
+    log(`  ⚠ agents.restart_after_update: ${(e as Error).message}`);
+  }
 }
 
 export let applyModesNow: () => Promise<void> = async () => undefined;

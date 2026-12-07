@@ -14,13 +14,12 @@ import {
   resolvePackDirs,
   serverPersona,
 } from "../shared/agents/personas.js";
-import { createHash } from "crypto";
-import * as fs from "fs";
 import type { ResolvedAgentsConfig } from "../shared/den-config.js";
 import {
   localPersonasDir,
   type PersonaInput,
   checkPersonaInput,
+  heldUpdateArgs,
   PersonaInputError,
   newPersonaId,
   writeLocalPersona,
@@ -56,6 +55,8 @@ import {
   roleRegistry,
   categoryRegistry,
 } from "../shared/agents/roles.js";
+import { loadHubPersonas } from "../shared/agents/hub-personas.js";
+import { personaHashOf } from "./persona-pin.js";
 import {
   runtimeIds,
   getRuntime,
@@ -133,14 +134,6 @@ export function addPersonaNewer(
   }
 }
 
-export function personaHashOf(p: Persona): string | undefined {
-  try {
-    return createHash("sha256").update(fs.readFileSync(p.source)).digest("hex");
-  } catch {
-    return undefined;
-  }
-}
-
 export function personas(
   d: AgentsResolved,
   cfg: ResolvedAgentsConfig,
@@ -153,6 +146,7 @@ export function personas(
       { defaultPack: cfg.defaultPackGuardrails, packs: cfg.packGuardrails },
       localPersonasDir(d.stateDir()),
       projectPersonaDirs(d, ws),
+      loadHubPersonas(d.stateDir()),
     );
     if (isServerScope(ws)) all.set(SERVER_PERSONA_ID, serverPersona());
     return all;
@@ -666,10 +660,9 @@ function personaUpdateCheck(
           error: `${k}: unknown field (a persona takes ${PERSONA_KEYS.join(", ")})`,
         };
     const input = checkedInput(d, { ...was, ...given });
+    const now = input as unknown as Record<string, unknown>;
     const changed = PERSONA_KEYS.filter(
-      (k) =>
-        JSON.stringify((input as unknown as Record<string, unknown>)[k]) !==
-        JSON.stringify(was[k]),
+      (k) => JSON.stringify(now[k] ?? undefined) !== JSON.stringify(was[k]),
     );
     if (!changed.length)
       return { ok: false, error: `nothing to change in persona ${id}` };
@@ -696,7 +689,7 @@ function personaUpdateCheck(
             )
           : LOCAL_FILE_LINE,
         ...changed.map((k): ReviewLine => {
-          const v = (input as unknown as Record<string, unknown>)[k];
+          const v = now[k];
           const said = Array.isArray(v) ? v.join(", ") : String(v ?? "");
           return said || !Array.isArray(v)
             ? rl(`${k}: ${said}`, "ap.det.persona.field", { field: k, v: said })
@@ -705,7 +698,7 @@ function personaUpdateCheck(
         rl("As it will read:", "ap.det.persona.asItWillRead"),
         ...personaReview(input),
       ]),
-      args: { id, ...input, ...(inProject ? { project: ws } : {}) },
+      args: heldUpdateArgs(id, changed, input, inProject ? ws : undefined),
     };
   } catch (e) {
     return heldError(e);

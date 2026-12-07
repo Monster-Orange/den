@@ -2,6 +2,7 @@ import {
   INTENTS,
   categoryLabel,
   commandProblem,
+  noHubPersonas,
   rolePreset,
 } from "./persona-model.js";
 
@@ -18,7 +19,7 @@ export const esc = (s) =>
   );
 const api = (method, url, body) => window.denShell.api(method, url, body);
 
-export const ORIGINS = ["builtin", "distribution", "project", "local"];
+export const ORIGINS = ["builtin", "distribution", "project", "local", "hub"];
 
 const DEN_CATEGORIES = [
   "engineering",
@@ -673,7 +674,7 @@ export function renderPersonasSettings(host, ctx) {
     bar?.destroy();
     host.innerHTML =
       `<div class="pe-set">` +
-      `<div class="pe-head"><p class="pe-what">${esc(t("pe.what"))}</p>` +
+      `<div class="pe-head"><p class="pe-what">${esc(t("pe.what"))}${noHubPersonas(data.personas) ? ` <span data-hub-personas="none">${esc(t("pe.noHub"))}</span>` : ""}</p>` +
       `<button type="button" class="${kit.buttonClass("secondary", "sm")}" data-x="new">${esc(t("ag.new.newP"))}</button></div>` +
       `<div class="pe-tools"><input type="search" class="dn-q pe-q" value="${esc(f.q)}" placeholder="${esc(t("pf.search"))}" aria-label="${esc(t("pf.search"))}" autocomplete="off" spellcheck="false"><div class="pe-bar"></div></div>` +
       `<div class="pe-list dn-k-list" role="group" aria-label="${esc(t("set.agents.personas"))}"></div></div>`;
@@ -810,7 +811,6 @@ export async function personasShell(ctx, row) {
     id: PERSONAS_ROW,
     label: row?.label ?? t("set.agents.personas"),
     help: t("pe.what"),
-    status: "",
     buttons: configInvalid
       ? []
       : [{ label: t("ag.new.newP"), action: `${PERSONAS_ROW}|new` }],
@@ -826,7 +826,7 @@ export async function personasShell(ctx, row) {
     ]),
   ].filter((id) => data.personas.some((p) => p.category === id));
   return [
-    head,
+    { ...head, status: noHubPersonas(data.personas) ? t("pe.noHub") : "" },
     ...order.map((id) => {
       const g = data.personas.filter((p) => p.category === id);
       return {

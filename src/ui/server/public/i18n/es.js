@@ -1472,6 +1472,10 @@
       "Sin subagentes nuevos bajo carga",
     "set.agents.subagents_respect_load_hold.d":
       "Activado, mientras la carga de la máquina supere el techo de carga de los agentes, se rechaza un subagente nuevo, y al agente se le dice el nombre de este ajuste. Desactivado, los subagentes se inician sea cual sea la carga. __DEN_CLI__ config agents.subagents_respect_load_hold=true",
+    "set.agents.restart_after_update":
+      "Reiniciar los agentes tras una actualización",
+    "set.agents.restart_after_update.d":
+      "Activado, cuando Den se actualiza, cada agente que aún usa las herramientas del Den anterior se reinicia en cuanto está inactivo. Conserva su conversación y no se corta ningún turno. La campana dice qué agentes se reiniciaron. Desactivado, reinícialos tú en la página Agentes.",
     "set.agents.handoff_queue_minutes": "Espera del relevo en cola",
     "set.agents.handoff_queue_minutes.d":
       "Cuánto espera a que termine el turno un relevo o un relanzamiento pedido mientras un agente está a mitad de turno. Pasado este tiempo se descarta y la campana lo avisa. __DEN_CLI__ config agents.handoff_queue_minutes=30",
@@ -3103,6 +3107,7 @@
     "pe.src.distribution.p":
       "Viene con tu distribución. Solo lectura aquí; duplícalo para personalizarlo.",
     "pe.src.local.p": "Tuyo, en esta máquina.",
+    "pe.noHub": "No hay personas de Den Hub.",
     "pe.src.hub.p": "Compartido a través de Den Hub. Solo lectura aquí.",
     "pe.src.project.p":
       "Del repositorio de este proyecto (.den/personas). Solo lectura aquí; cámbiala en el repositorio.",
@@ -3340,6 +3345,10 @@
     "bell.m.rsJob":
       "{id} no se reinició: hay una tarea en segundo plano ({cmd}, {min} min)",
     "bell.m.rsFailed": "{id} no se reinició",
+    "bell.m.rsUnknown":
+      "{id} no se reinició: Den no sabe cuándo termina su turno",
+    "bell.m.agentsRefreshed":
+      "Reiniciados para las herramientas de Den {v}: {ids}",
     "bell.m.noHub": "{n} agentes empezaron sin Hub",
     "bell.m.restartFailed": "{name} no volvió tras un reinicio: {why}",
     "bell.m.turnWaitExpired":

@@ -60,7 +60,6 @@ export type {
 } from "./rows-cli.js";
 export {
   projectPersonaDirs,
-  personaHashOf,
   policyResolver,
   rotationOf,
   effectiveRotation,
@@ -192,9 +191,6 @@ export {
   TURN_POLL_MS,
   agentJob,
   agentJobDetail,
-  restartStateOf,
-  restartOutcomeOf,
-  restartMany,
   askAboutJob,
   restartWaitOf,
   personaChangeRefusal,
@@ -211,13 +207,20 @@ export type {
   Resumed,
   PersonaRequest,
   PersonaChanged,
-  RestartState,
-  RestartPlan,
-  RestartOutcome,
   Moved,
   WorkspaceAgent,
   WorkspaceAgentsDone,
 } from "./lifecycle-cli.js";
+export {
+  restartStateOf,
+  restartOutcomeOf,
+  restartMany,
+} from "./restart-many.js";
+export type {
+  RestartState,
+  RestartPlan,
+  RestartOutcome,
+} from "./restart-many.js";
 export {
   permissionNow,
   ownModeOf,
@@ -306,3 +309,4 @@ export type {
 
 export type { DetailKey };
 export { sameMcpUrl } from "./mcp-url.js";
+export { personaHashOf } from "./persona-pin.js";
