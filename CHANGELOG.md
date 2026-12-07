@@ -10,6 +10,10 @@ config and manifest changes a distribution must make to move to it under
 
 - Agents: the Stopped group's header has "Remove all stopped (N)" (issue 1086), for one project or all of them. It asks once, removes each stopped agent as its own Remove would, with Undo, and names any it could not remove. It replaces "Clear stopped"
 
+### Changed
+
+- Den no longer ships personas to new installs (issue 2153). An install from before keeps the eight it had: Den copies them once into its own state folder, marked "came with Den", never over a persona already there, and one you delete afterwards stays deleted. Your own and edited personas are not touched. With no personas, the New agent list and a project's start form offer New persona.
+
 ### Fixed
 
 - A restart held by a background job now names the agent's own command (issue 2360). It named Den's own env-hold script, which Claude Code puts at the front of every shell's command line, so a leftover command looked like Den's. A shell with that script and no command no longer counts as a job.
@@ -22,10 +26,6 @@ config and manifest changes a distribution must make to move to it under
 
 - The UI kit (den-ui 0.27.0): every kind of setting can say who can change it and when it last changed, in one muted line (issue 2349). Pass `who` and `last` to a setting row, a switch that saves on flip, a form or a field: a form has one line for the whole form, left of Save, above Save on a phone. With `readOnly` the line names who can change it, the controls are greyed out and no Save is drawn; without it, only the last change shows. With neither `who` nor `last` there is no line.
 - Den now offers the personas your company shares through its Den Hub link (issue 2152). They are listed with the source "hub", are read only in Den, and an agent keeps the version it started with. Only their text, name, role and category are used: a Hub persona can't set permissions, commands or hooks. Personas already on your machine are never changed. With no Hub link, or a Hub that offers none, Den works as before and the persona picker says so.
-
-### Changed
-
-- Den no longer ships personas to new installs (issue 2153). An install from before keeps the eight it had: Den copies them once into its own state folder, marked "came with Den", never over a persona already there, and one you delete afterwards stays deleted. Your own and edited personas are not touched. With no personas, the New agent list and a project's start form offer New persona.
 
 ### Fixed
 
