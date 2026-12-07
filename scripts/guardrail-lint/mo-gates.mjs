@@ -1,26 +1,6 @@
 #!/usr/bin/env node
-/**
- * Guardrail lint: the text rules in rules.json, for any repo and language.
- *
- *   node lint/mo-gates.mjs --base <ref> [--root dir] [--json]   only the lines a change adds
- *   node lint/mo-gates.mjs --all [--root dir] [--json]          every file
- *   node lint/mo-gates.mjs --pr-text                             PR_TITLE and PR_BODY only
- *
- * A line rule matches added lines. A module rule judges a file and reports line ranges; in --base mode a range
- * counts when the change added a line inside it. A hit is excused by `mo-lint-ok: <reason>` on its line or the
- * line above (a module hit: anywhere in its range). An excuse with no reason does not count.
- * A repo's .guardrail-lint.json may set "since": the commit where the rules landed there. With --base, lines
- * already there at that commit never count, even when the base is older (a queue branch judged against main).
- * It is read from the base's tree, so a change can't move it. In a PR's merge commit, pass --base HEAD^1.
- * A ratchet rule's count(src, path) lists lines, summed over the files the change touched at the base (the newer
- * of the merge base and "since") and at HEAD; it fails when the sum rises. A new file counts from 0, a deleted file's
- * count comes off, an unreadable side (binary, over 2 MB) is left out. opt_in rules run only when the base's settings
- * list them in "on"; ratchets judge only with --base. The settings' "exclude" globs (vendored code) skip every rule,
- * read like "since" (HEAD's with --all), so a change can't exclude its own files.
- * Exit 0 clean, 1 on a hit, 2 on a usage, config or git error. Plain Node, no dependencies.
- */
 import { execFileSync } from "node:child_process";
-import { lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { lstatSync, readFileSync, readdirSync, statSync, realpathSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -55,7 +35,7 @@ export async function loadRules(file = join(HERE, "rules.json")) {
     if (r.kind === "pr-text") rule.re = new RegExp(r.pattern, "gi");
     if (r.unless_file) rule.unless = new RegExp(r.unless_file);
     if (r.kind === "module") rule.check = (await import(pathToFileURL(join(HERE, r.module)).href)).check;
-    if (r.kind === "ratchet") rule.count = (await import(pathToFileURL(join(HERE, r.module)).href)).count;
+    if (r.kind === "ratchet") ({ count: rule.count, fresh: rule.fresh } = await import(pathToFileURL(join(HERE, r.module)).href));
     out.push(rule);
   }
   return { rules: out, excluded: (p) => ex.some((e) => e.test(p)) };
@@ -98,6 +78,8 @@ export function baseConfig(root, base) {
   const top = (g) => typeof g === "string" && /^(?!\.\.?\/)[\w.-]+\/./.test(g);
   if (cfg.exclude !== undefined && !(Array.isArray(cfg.exclude) && cfg.exclude.every(top)))
     throw new Error(".guardrail-lint.json: exclude must be a list of globs, each starting with a folder named in full (vendor/pack/**)");
+  if (cfg.generated !== undefined && !(Array.isArray(cfg.generated) && cfg.generated.every(top)))
+    throw new Error(".guardrail-lint.json: generated must be a list of globs, each starting with a folder named in full (src/gen/**)");
   return cfg;
 }
 
@@ -200,24 +182,36 @@ export function ratchetCompare(rule, files) {
     now += lines.length;
     if (lines.length !== b) rows.push({ path: f.path, d: lines.length - b, lines });
   }
-  if (now <= was) return [];
+  if (now <= was) {
+    const inGlob = files.filter((f) => rule.globs.some((g) => g.test(f.path)));
+    const added = rule.fresh ? rule.fresh(inGlob) : [];
+    if (!added.length) return [];
+    return [{ rule, path: added[0].path, line: added[0].line, text: `a new or changed one at ${added.map((a) => `${a.path}:${a.line}`).join(", ")}, though the count held at ${was} -> ${now}` }];
+  }
   rows.sort((x, y) => y.d - x.d);
   const top = rows[0];
   const each = rows.map((r) => `${r.path} ${r.d > 0 ? "+" : ""}${r.d}`).join(", ");
   return [{ rule, path: top.path, line: top.lines[0] ?? 0, text: `${was} -> ${now} across the files this change touched (${each})` }];
 }
 
-export function changedPairs(root, base, excluded = () => false) {
+export function sizeCompare(rule, files, generated = () => false) {
+  const hits = [];
+  for (const f of files) {
+    if (f.head === null || generated(f.path) || !rule.globs.some((g) => g.test(f.path))) continue;
+    const was = f.base !== null && rule.globs.some((g) => g.test(f.old ?? f.path)) ? f.base : null;
+    if (f.head <= rule.max_bytes || (was !== null && f.head <= was)) continue;
+    if (was !== null && f.pathsOnly) continue;
+    hits.push({ rule, path: f.path, line: 0, text: was !== null ? `${was} -> ${f.head} bytes` : f.added ? `${f.head} bytes, a new file` : `${f.head} bytes` });
+  }
+  return hits;
+}
+
+function touchedRows(root, base) {
   const git = (...a) => execFileSync("git", ["-C", root, ...a], { encoding: "utf-8", maxBuffer: 256 << 20 });
   const is = (a, b) => { try { git("merge-base", "--is-ancestor", a, b); return true; } catch { return false; } };
   const mb = git("merge-base", base, "HEAD").trim();
   const cfg = baseConfig(root, git("rev-parse", "--verify", `${base}^{commit}`).trim());
   const from = cfg.since && !is(cfg.since, mb) && is(cfg.since, "HEAD") ? cfg.since : mb;
-  const show = (rev, p) => {
-    let src;
-    try { src = execFileSync("git", ["-C", root, "show", `${rev}:${p}`], { encoding: "utf-8", maxBuffer: 256 << 20, stdio: ["ignore", "pipe", "ignore"] }); } catch { return null; }
-    return src.length > 2_000_000 || src.includes("\0") ? null : src;
-  };
   const parts = git("diff", "--name-status", "-z", ...MOVES, "--no-ext-diff", from, "HEAD", "--").split("\0");
   const rows = [];
   for (let i = 0; i < parts.length - 1; ) {
@@ -225,6 +219,53 @@ export function changedPairs(root, base, excluded = () => false) {
     const old = parts[i++];
     rows.push({ st, old, cur: /^[RC]/.test(st) ? parts[i++] : old });
   }
+  return { cfg, from, rows };
+}
+
+export function changedSizes(root, base, excluded = () => false) {
+  const { cfg, from, rows } = touchedRows(root, base);
+  const size = (rev, p) => {
+    try { return Number(execFileSync("git", ["-C", root, "cat-file", "-s", `${rev}:${p}`], { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim()); } catch { return null; }
+  };
+  const out = [];
+  for (const { st, old, cur } of rows) {
+    if (st[0] === "D" || excluded(cur) || excluded(old)) continue;
+    const added = st[0] === "A" || st[0] === "C";
+    const row = { path: cur, old, added, base: added ? null : size(from, old), head: size("HEAD", cur) };
+    if (!added && row.base !== null && row.head !== null && row.head > row.base) {
+      try {
+        const diff = execFileSync("git", ["-C", root, "diff", "-U0", "--no-color", `${from}:${old}`, `HEAD:${cur}`], { encoding: "utf-8", maxBuffer: 256 << 20, stdio: ["ignore", "pipe", "ignore"] });
+        row.pathsOnly = onlyImportPaths(diff);
+      } catch { row.pathsOnly = false; }
+    }
+    out.push(row);
+  }
+  return { sizes: out, generated: cfg.generated ?? [] };
+}
+
+const IMPORT_LINE = /^\s*(?:(?:import|export)\b[^"'`]*?\bfrom\s*|import\s*|\}\s*from\s*)(["'])([^"'\n]+)\1\s*;?\s*$/;
+
+export function onlyImportPaths(diff) {
+  const minus = [], plus = [];
+  let inHunk = false;
+  for (const l of diff.split("\n")) {
+    if (l.startsWith("@@")) { inHunk = true; continue; }
+    if (!inHunk) continue;
+    if (l.startsWith("-")) minus.push(l.slice(1));
+    else if (l.startsWith("+")) plus.push(l.slice(1));
+  }
+  if (!plus.length || minus.length !== plus.length) return false;
+  const shape = (l) => { const m = IMPORT_LINE.exec(l); return m ? l.replace(m[1] + m[2] + m[1], "\"\"") : null; };
+  return minus.every((m, i) => { const a = shape(m), b = shape(plus[i]); return a !== null && a === b; });
+}
+
+export function changedPairs(root, base, excluded = () => false) {
+  const { cfg, from, rows } = touchedRows(root, base);
+  const show = (rev, p) => {
+    let src;
+    try { src = execFileSync("git", ["-C", root, "show", `${rev}:${p}`], { encoding: "utf-8", maxBuffer: 256 << 20, stdio: ["ignore", "pipe", "ignore"] }); } catch { return null; }
+    return src.length > 2_000_000 || src.includes("\0") ? null : src;
+  };
   const copied = new Set();
   for (const r of rows) if (r.st[0] === "C" && !excluded(r.cur) && !copied.has(r.old)) { copied.add(r.old); r.takes = true; }
   const out = [];
@@ -284,6 +325,13 @@ async function main(argv) {
   if (argv.includes("--pr-text")) {
     hits = lintPrText(rules, [["pull request title", process.env.PR_TITLE], ["pull request body", process.env.PR_BODY]]);
   } else if (base || argv.includes("--all")) {
+    if (base) {
+      const dirty = execFileSync("git", ["-C", root, "status", "--porcelain", "--untracked-files=no"], { encoding: "utf-8" }).split("\n").filter(Boolean);
+      if (dirty.length) {
+        console.error(`guardrail lint: ${dirty.length} tracked file(s) have changes not committed (${dirty.slice(0, 3).map((l) => l.slice(3)).join(", ")}). --base reads only committed lines, so commit them first, then run it again. (Not git stash: a stash is shared by every worktree of the repo.)`);
+        return 2;
+      }
+    }
     let files;
     try {
       const at = base ? execFileSync("git", ["-C", root, "rev-parse", "--verify", `${base}^{commit}`], { encoding: "utf-8" }).trim() : "HEAD";
@@ -316,6 +364,26 @@ async function main(argv) {
       }
       for (const r of ratchets) if (!r.opt_in || ch.on.includes(r.id)) hits.push(...ratchetCompare(r, ch.pairs));
     }
+    const sizes = rules.filter((r) => r.kind === "size");
+    if (sizes.length) {
+      let ch;
+      try {
+        ch = base
+          ? changedSizes(root, base, excluded)
+          : {
+              sizes: [...files.keys()].filter((p) => !excluded(p)).map((p) => {
+                const st = lstatSync(join(root, p), { throwIfNoEntry: false });
+                return { path: p, base: null, head: st?.isFile() ? st.size : null };
+              }),
+              generated: baseConfig(root, "HEAD").generated ?? [],
+            };
+      } catch (e) {
+        console.error(`guardrail lint: ${/guardrail-lint\.json/.test(e.message) ? e.message : `git failed (${String(e.message).split("\n")[0]})`}`);
+        return 2;
+      }
+      const gen = ch.generated.map(globToRegExp);
+      for (const r of sizes) hits.push(...sizeCompare(r, ch.sizes, (p) => gen.some((g) => g.test(p))));
+    }
   } else {
     console.error("usage: mo-gates.mjs --base <ref> | --all | --pr-text  [--root dir] [--json]");
     return 2;
@@ -330,4 +398,5 @@ async function main(argv) {
   return hits.length ? 1 : 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = await main(process.argv.slice(2));
+const real = (p) => { try { return realpathSync(p); } catch { return p; } };
+if (process.argv[1] && real(fileURLToPath(import.meta.url)) === real(process.argv[1])) process.exitCode = await main(process.argv.slice(2));
