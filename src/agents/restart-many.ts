@@ -10,7 +10,7 @@ import {
 } from "./lifecycle-cli.js";
 import { AgentError, type AgentsResolved } from "./deps-cli.js";
 import { agentRecord } from "./import-create-cli.js";
-import { sessionOf } from "./relaunch-cli.js";
+import { sessionOf } from "./start-cli.js";
 import { helperSettings } from "./rows-cli.js";
 
 export type RestartState = "now" | "turn" | "job" | "unknown";
