@@ -88,11 +88,13 @@ function commentRanges(ts, file, text) {
 
 const REPO_KEEP = [];
 const REPO_SHELL = new Set();
+const REPO_EXCLUDE = [];
 let REPO_TOP = process.cwd();
 
 export function loadRepoKeeps(cwd, atRev = null) {
   REPO_KEEP.length = 0;
   REPO_SHELL.clear();
+  REPO_EXCLUDE.length = 0;
   let top = cwd;
   try { top = execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd, encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch {}
   REPO_TOP = top;
@@ -105,8 +107,12 @@ export function loadRepoKeeps(cwd, atRev = null) {
   }
   if (text === null) return REPO_KEEP;
   const j = JSON.parse(text);
+  for (const key of ["keep", "shell", "exclude"]) {
+    if (j[key] !== undefined && !Array.isArray(j[key])) throw new Error(`strip-comments: .strip-comments.json's "${key}" must be a list, like ["e2e/fixtures"]`);
+  }
   for (const k of j.keep ?? []) REPO_KEEP.push(new RegExp(k));
   for (const p of j.shell ?? []) REPO_SHELL.add(p.replace(/^\.\//, ""));
+  for (const p of j.exclude ?? []) REPO_EXCLUDE.push(p.replace(/^\.\//, "").replace(/\/+$/, ""));
   return REPO_KEEP;
 }
 
@@ -314,7 +320,8 @@ const USAGE = `strip-comments: take comments out of TypeScript and JavaScript, b
                          a repo's own waivers go in .strip-comments.json at its root:
                          {"keep": ["raw-code-ok:"], "shell": ["scripts/lib"]}; --proof
                          checks those waivers; "shell" names sourced files with no shebang
-  --exclude <prefix>     skip paths starting with it (repeatable)
+  --exclude <prefix>     skip paths starting with it (repeatable); a repo's own list goes in
+                         .strip-comments.json: {"exclude": ["e2e/fixtures"]} (whole folder names)
   --with css,shell       also strip/count CSS (/* */) and shell (whole # lines; never
                          #!, shellcheck or heredocs). --proof always checks both:
                          CSS by token shape, shell by bash's own reprint of the code
@@ -331,7 +338,11 @@ export function main(argv) {
   if (!o.mode || o.mode === "help") { console.log(USAGE); return o.mode ? 0 : 2; }
   const ts = loadTypeScript(process.cwd());
   loadRepoKeeps(process.cwd());
-  const excluded = (p) => o.exclude.some((x) => relative(process.cwd(), p).startsWith(x));
+  const inRepoExclude = (p) => {
+    const rel = relative(REPO_TOP, p);
+    return REPO_EXCLUDE.some((x) => rel === x || rel.startsWith(`${x}/`));
+  };
+  const excluded = (p) => o.exclude.some((x) => relative(process.cwd(), p).startsWith(x)) || inRepoExclude(p);
   if (o.mode === "proof") {
     if (!o.base) { console.error("--proof needs --base <rev>"); return 2; }
     const head = git(["rev-parse", o.head]).trim();
@@ -396,4 +407,6 @@ export function main(argv) {
 }
 
 const real = (p) => { try { return realpathSync(p); } catch { return p; } };
-if (process.argv[1] && real(fileURLToPath(import.meta.url)) === real(process.argv[1])) process.exitCode = main(process.argv.slice(2));
+if (process.argv[1] && real(fileURLToPath(import.meta.url)) === real(process.argv[1])) {
+  try { process.exitCode = main(process.argv.slice(2)); } catch (e) { if (!String(e?.message).startsWith("strip-comments: ")) throw e; console.error(e.message); process.exitCode = 2; }
+}

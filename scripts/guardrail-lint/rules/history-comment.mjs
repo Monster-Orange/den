@@ -1,4 +1,3 @@
-// or what the code was before. mo-lint-ok: this line names the phrases the rule looks for ("was X before", "no longer").
 import { codeOnly } from "./brittle-scan.mjs";
 
 const HISTORY = [
