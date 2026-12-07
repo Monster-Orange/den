@@ -998,6 +998,7 @@ async function newTerminal(button) {
 async function removeStoppedInView(opener) {
   await removeAllStopped({
     rows: st.stoppedInView ?? [],
+    kept: st.stoppedKept ?? [],
     opener,
     t,
     askConfirm,
@@ -1005,9 +1006,13 @@ async function removeStoppedInView(opener) {
     dialogHtml,
     remove: async (r) => {
       // busy-ok: the confirm holds its Remove until all answer
-      const out = await api("POST", agentPath(r, "remove"));
-      if (st.panes.has(r.id)) closePane(r.id, { quiet: true });
-      return (out?.removed ?? []).map((x) => x.agent);
+      const out = await api("POST", agentPath(r, "remove"), {
+        skipBlocked: true,
+      });
+      const removed = (out?.removed ?? []).map((x) => x.agent);
+      if (removed.length && st.panes.has(r.id))
+        closePane(r.id, { quiet: true });
+      return { removed, blockers: out?.skipped?.[0]?.blockers };
     },
     done: async (ids) => {
       await refresh();

@@ -118,6 +118,7 @@ import {
   refuseUpgrade,
   WS_CLOSE,
 } from "../shared/http/websocket.js";
+import { removeBlockers } from "../agents/remove-blockers.js";
 
 function skillPacksOf(v: unknown): { skillPacks?: "off" | "on" | string[] } {
   if (v === "off" || v === false) return { skillPacks: "off" };
@@ -367,6 +368,7 @@ function tellViewers(id: string): void {
 }
 
 export interface ListedSession {
+  removeBlockers?: string[];
   id: string;
   place?: number;
   name: string;
@@ -661,6 +663,9 @@ export function listedSessions(
       ...(r.startedAt ? { startedAt: r.startedAt } : {}),
       attachable: Boolean(s),
       resumable: r.resumable,
+      ...(r.state !== "running" && removeBlockers(rec.id).length
+        ? { removeBlockers: removeBlockers(rec.id) }
+        : {}),
       ...(r.personaChange ? { personaChange: true } : {}),
       ...(r.noResume ? { noResume: r.noResume } : {}),
       ...(r.stoppedAt ? { stoppedAt: r.stoppedAt } : {}),

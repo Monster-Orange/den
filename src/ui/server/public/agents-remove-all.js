@@ -2,14 +2,39 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export async function removeEach(items, remove) {
   const removed = [];
+  const skipped = [];
   const failed = [];
   for (const item of items)
     try {
-      removed.push(...(await remove(item)));
+      const out = await remove(item);
+      removed.push(...out.removed);
+      if (out.blockers) skipped.push({ item, blockers: out.blockers });
     } catch (err) {
       failed.push({ item, why: err instanceof Error ? err.message : `${err}` });
     }
-  return { removed, failed };
+  return { removed, skipped, failed };
+}
+
+const BLOCKER_WORDS = {
+  held_write: "ag.waiting.approval",
+  open_ask: "ag.waiting.asked",
+};
+
+function leftHtml(skipped, failed, t) {
+  const line = (attrs, agent, why) =>
+    `<p class="dk-text" ${attrs}>${esc(agent)}: ${esc(why)}</p>`;
+  return [
+    ...skipped.map(({ item, blockers }) =>
+      line(
+        `data-skipped="${esc(item.agent)}" data-why="${esc(blockers.join(" "))}"`,
+        item.agent,
+        blockers.map((b) => t(BLOCKER_WORDS[b])).join(", "),
+      ),
+    ),
+    ...failed.map(({ item, why }) =>
+      line(`data-failed="${esc(item.agent)}"`, item.agent, why),
+    ),
+  ].join("");
 }
 
 export function removeAllButtonHtml(n, t) {
@@ -20,6 +45,7 @@ export function removeAllButtonHtml(n, t) {
 
 export async function removeAllStopped({
   rows,
+  kept,
   opener,
   remove,
   done,
@@ -44,16 +70,17 @@ export async function removeAllStopped({
           })
         : undefined,
   });
-  if (!out?.failed.length) return;
+  if (!out) return;
+  const skipped = [
+    ...kept.map((item) => ({ item, blockers: item.removeBlockers })),
+    ...out.skipped,
+  ];
+  const left = skipped.length + out.failed.length;
+  if (!left) return;
   mountDialog(
     dialogHtml({
-      title: t("v.i_b_failed"),
-      body: out.failed
-        .map(
-          ({ item, why }) =>
-            `<p class="dk-text" data-failed="${esc(item.agent)}">${esc(item.agent)}: ${esc(why)}</p>`,
-        )
-        .join(""),
+      title: t("ag.stoppedGroup", { n: left }),
+      body: leftHtml(skipped, out.failed, t),
       actions: [{ label: t("dlg.ok"), value: "ok", kind: "primary" }],
     }),
   );

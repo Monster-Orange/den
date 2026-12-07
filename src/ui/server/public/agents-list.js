@@ -345,7 +345,9 @@ function stoppedOpen(n) {
 }
 
 function stoppedGroupHtml(rows) {
-  st.stoppedInView = rows.filter(isStopped);
+  const agents = rows.filter(isStopped);
+  st.stoppedInView = agents.filter((r) => !r.removeBlockers);
+  st.stoppedKept = agents.filter((r) => r.removeBlockers);
   if (!rows.length) return "";
   const wsTag = new Set(rows.map((r) => r.workspace)).size > 1;
   return (
