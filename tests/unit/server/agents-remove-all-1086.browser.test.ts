@@ -28,12 +28,10 @@ beforeAll(async () => {
     throw err;
   }
   s = await startAgentsPageServer();
-  latest =
-    (
-      (await (await fetch(`${s.base}/api/changelog`)).json()) as {
-        version: string;
-      }[]
-    )[0]?.version ?? "";
+  const [newest] = (await (await fetch(`${s.base}/api/changelog`)).json()) as {
+    version: string;
+  }[];
+  latest = newest?.version ?? "";
   const host = await connectHost(sessionPaths(s.stateDir).socket);
   const info = await host.start({
     name: "acme-north:runner",
