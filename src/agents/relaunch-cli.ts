@@ -73,7 +73,11 @@ import {
 import type { SessionInfo } from "../sessions/types.js";
 import { auditConfig } from "../logs-audit/config-audit.js";
 import { agentRecord, recordedInProject } from "./import-create-cli.js";
-import { syncCatalog, rotationOf } from "./personas-cli.js";
+import {
+  syncCatalog,
+  rotationOf,
+  pinnedPersona,
+} from "./personas-cli.js";
 import { checkHandoff } from "../shared/agents/handoff.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
 import { personTimeZone } from "../shared/time-zone.js";
@@ -593,6 +597,7 @@ export async function relaunchAgent(
         ...(folder ? { folder } : {}),
       },
       {
+        ...(pinnedPersona(d, rec) ? { pinned: pinnedPersona(d, rec) } : {}),
         firstPrompt: handoffPrompt(
           h.text!,
           reason,

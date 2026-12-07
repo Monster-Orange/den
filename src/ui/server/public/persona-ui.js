@@ -18,7 +18,13 @@ export const esc = (s) =>
   );
 const api = (method, url, body) => window.denShell.api(method, url, body);
 
-export const ORIGINS = ["builtin", "distribution", "project", "local"];
+export const ORIGINS = [
+  "builtin",
+  "distribution",
+  "project",
+  "local",
+  "hub",
+];
 
 const DEN_CATEGORIES = [
   "engineering",
@@ -624,6 +630,8 @@ export function renderPersonasSettings(host, ctx) {
     const l = host.querySelector(".pe-list");
     if (!l) return;
     const xs = data.personas.filter(matches);
+    const none = host.querySelector("[data-hub-personas]");
+    if (none) none.hidden = data.personas.some((p) => p.origin === "hub");
     if (!xs.length) {
       l.innerHTML = `<p class="pe-empty">${esc(t("pf.none"))}</p>`;
       return;
@@ -676,6 +684,7 @@ export function renderPersonasSettings(host, ctx) {
       `<div class="pe-head"><p class="pe-what">${esc(t("pe.what"))}</p>` +
       `<button type="button" class="${kit.buttonClass("secondary", "sm")}" data-x="new">${esc(t("ag.new.newP"))}</button></div>` +
       `<div class="pe-tools"><input type="search" class="dn-q pe-q" value="${esc(f.q)}" placeholder="${esc(t("pf.search"))}" aria-label="${esc(t("pf.search"))}" autocomplete="off" spellcheck="false"><div class="pe-bar"></div></div>` +
+      `<p class="pe-empty" data-hub-personas hidden>${esc(t("pe.noHub"))}</p>` +
       `<div class="pe-list dn-k-list" role="group" aria-label="${esc(t("set.agents.personas"))}"></div></div>`;
     bar = kit.mountFilterBar(host.querySelector(".pe-bar"), {
       facets: facets(),
@@ -819,6 +828,7 @@ export async function personasShell(ctx, row) {
   personaCss();
   const data = (personaData = normalizeData(await api("GET", "/api/personas")));
   const cats = data.categories ?? [];
+  if (!data.personas.some((p) => p.origin === "hub")) head.status = t("pe.noHub");
   const order = [
     ...new Set([
       ...cats.map((c) => c.id),

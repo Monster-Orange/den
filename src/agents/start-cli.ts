@@ -31,7 +31,7 @@ import {
   registries,
   personas,
   availableOrRefuse,
-  personaHashOf,
+  recordedPersonaFields,
 } from "./personas-cli.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
@@ -1035,6 +1035,7 @@ interface StartMore {
   rotations?: AgentRecord["rotations"];
   beforeLaunch?: () => void;
   bringIn?: { token: string; cwd: string; outside?: boolean };
+  pinned?: Persona;
 }
 
 export function startFolder(
@@ -1075,7 +1076,7 @@ export async function startAgent(
     throw usage(`${where}: project "${ws}" does not exist`, 404);
   const cfg = agentsConfig(d);
   const all = personas(d, cfg, ws);
-  const persona = all.get(req.persona);
+  const persona = more.pinned ?? all.get(req.persona);
   if (!persona)
     throw usage(
       `${where}: no persona "${req.persona}" (personas: ${[...all.keys()].sort().join(", ")})`,
@@ -1186,11 +1187,7 @@ export async function startAgent(
           {
             rec: {
               id,
-              persona: persona.id,
-              personaOrigin: persona.origin,
-              ...(personaHashOf(persona)
-                ? { personaHash: personaHashOf(persona) }
-                : {}),
+              ...recordedPersonaFields(persona),
               runtime: rt.id,
               ...(ch.model ? { model: ch.model } : {}),
               ...(ch.model ? { version: ch.version } : {}),

@@ -227,6 +227,20 @@ async function hubPollSeconds(): Promise<number> {
   }
 }
 
+async function refreshHubPersonas(): Promise<void> {
+  const hub = await import("./hub.js");
+  const at = hub.readHubConfig() ? await hubAndToken() : null;
+  if (!at && hub.readHubConfig()) return;
+  const { syncHubPersonas } = await import("./hub-personas.js");
+  const { getStateDir } = await import("../shared/paths.js");
+  const { readHubBinding } = await import("./hub-binding.js");
+  const company = readHubBinding(getStateDir())?.company;
+  await syncHubPersonas(
+    getStateDir(),
+    at ? { ...at, ...(company ? { company } : {}) } : null,
+  );
+}
+
 function startHubNotes(log: (line: string) => void): void {
   let busy = false;
   let lastSaid = "";
@@ -234,10 +248,12 @@ function startHubNotes(log: (line: string) => void): void {
   const due = async (force: boolean) => {
     if (busy) return;
     const every = await hubPollSeconds();
-    if (!every || (!force && Date.now() - last < every * 1000)) return;
+    if (!force && Date.now() - last < (every || 60) * 1000) return;
     busy = true;
     last = Date.now();
     try {
+      await refreshHubPersonas().catch(() => undefined);
+      if (!every) return;
       const at = await hubAndToken().catch(() => null);
       if (!at) return;
       const hub = await import("./hub.js");

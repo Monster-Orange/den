@@ -58,6 +58,11 @@ import {
   categoryRegistry,
 } from "../shared/agents/roles.js";
 import {
+  loadHubPersonas,
+  pinnedHubPersona,
+} from "../shared/agents/hub-personas.js";
+import { DEFAULT_PACK_GUARDRAILS } from "../shared/agents/guardrails.js";
+import {
   runtimeIds,
   getRuntime,
   DEFAULT_RUNTIME_ID,
@@ -134,6 +139,37 @@ export function addPersonaNewer(
   }
 }
 
+export function recordedPersonaFields(
+  p: Persona,
+): Pick<
+  AgentRecord,
+  "persona" | "personaOrigin" | "personaHash" | "personaPin"
+> {
+  const hash = personaHashOf(p);
+  return {
+    persona: p.id,
+    personaOrigin: p.origin,
+    ...(hash ? { personaHash: hash } : {}),
+    ...(p.origin === "hub" ? { personaPin: Number(p.personaVersion) } : {}),
+  };
+}
+
+export function pinnedPersona(
+  d: AgentsResolved,
+  rec: AgentRecord,
+): Persona | undefined {
+  if (!rec.personaPin || !rec.personaHash) return undefined;
+  const kept = pinnedHubPersona(
+    d.stateDir(),
+    rec.persona,
+    rec.personaPin,
+    rec.personaHash,
+  );
+  return kept
+    ? { ...kept, guardrails: { ...DEFAULT_PACK_GUARDRAILS } }
+    : undefined;
+}
+
 export function personaHashOf(p: Persona): string | undefined {
   try {
     return createHash("sha256").update(fs.readFileSync(p.source)).digest("hex");
@@ -154,6 +190,7 @@ export function personas(
       { defaultPack: cfg.defaultPackGuardrails, packs: cfg.packGuardrails },
       localPersonasDir(d.stateDir()),
       projectPersonaDirs(d, ws),
+      loadHubPersonas(d.stateDir()),
     );
     if (isServerScope(ws)) all.set(SERVER_PERSONA_ID, serverPersona());
     return all;
