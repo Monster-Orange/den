@@ -1370,10 +1370,6 @@
       "The largest page another web app may share with an agent. A larger one is refused, and the pane says why.",
     "set.access.machine_name.d":
       'What the signed-out page calls this machine ("runs on <name>"), so people on other computers know where to run a command. Empty: its short hostname.',
-    "set.agents.git_name.d":
-      "The name on commits Den makes for the agents, such as the managed files pull requests. Empty: Den's own.",
-    "set.agents.git_email.d":
-      "The no-reply email on commits Den makes for the agents. Never a person's own address. Empty: Den's own.",
     "set.access.pair.d":
       "Without GitHub, or offline: a one-time link and QR code for one edge hostname (__DEN_CLI__ web login --host <name>).",
     "set.access.test_installs_here.d":
@@ -2817,8 +2813,6 @@
     "set.embed.key_minutes": "Embedded pane's permission lasts",
     "set.embed.context_max_kb": "Largest shared page",
     "set.access.machine_name": "Machine name",
-    "set.agents.git_name": "Agents' commit name",
-    "set.agents.git_email": "Agents' commit email",
     "set.access.approveNeedsBrowser":
       "Approving a device needs a signed-in browser. Sign in again on this page, then approve it.",
     "set.access.approveNotAgent":

@@ -153,8 +153,6 @@
     ["agents.issue_writes_visibility_minutes", "agents"],
     ["agents.issue_writes_public", "agents"],
     ["agents.default_mode", "defaults"],
-    ["agents.git_name", "agents"],
-    ["agents.git_email", "agents"],
     ["agents.pane_reconnect", "agents"],
     ["agents.pane_reconnect_window", "agents"],
     ["agents.pane_reconnect_wait", "agents"],

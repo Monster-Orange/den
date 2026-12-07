@@ -28,8 +28,11 @@ import { patchHubAllowTools, patchHubUrl } from "../../hub-link/hub.js";
 import { patchHubDeliveryLoop } from "../../hub-link/hub-loop.js";
 import { patchAlerts } from "../../notifications/alerts.js";
 import { checkIntent } from "../../shared/agents/permissions.js";
-import { agentGitIdentityValue } from "../../shared/agents/git-signing.js";
-import { parseMachineName } from "../../shared/cli-command.js";
+import {
+  AGENT_GIT_SETTING_KEYS,
+  patchAgentGitSetting,
+} from "../../shared/agents/git-signing.js";
+import { patchMachineName } from "../../shared/cli-command.js";
 import { patchEditorOpen } from "../../projects/editor-open-pref.js";
 import { patchEmbed } from "../../apps/embed-settings.js";
 import {
@@ -176,8 +179,7 @@ export const NARROW_SETTINGS: readonly string[] = [
 
 export const WIDENING_SETTINGS: readonly string[] = [
   ...USER_ONLY_WIDENING,
-  "agents.git.name",
-  "agents.git.email",
+  ...AGENT_GIT_SETTING_KEYS,
   "agents.default_mode",
   "server_agent.self_update",
   "hub.allow_tools",
@@ -743,16 +745,7 @@ const FIELD_KEYS: readonly {
   { key: "agents.coach.enabled", patch: patchCoachEnabled },
   ...(["name", "email"] as const).map((k) => ({
     key: `agents.git.${k}`,
-    patch: ((u, v) => {
-      let val: string | undefined;
-      try {
-        val = agentGitIdentityValue(k, v);
-      } catch (e) {
-        return { ok: false, error: (e as Error).message };
-      }
-      setPath(u, `agents.git.${k}`, val ?? null);
-      return { ok: true };
-    }) as FieldPatch,
+    patch: ((u, v) => patchAgentGitSetting(u, k, v)) as FieldPatch,
   })),
   {
     key: "server_agent.self_update",
@@ -792,23 +785,7 @@ const FIELD_KEYS: readonly {
   })),
   { key: "editor_open", patch: (u, v) => patchEditorOpen(u as UserConfig, v) },
   { key: "embed", patch: (u, v) => patchEmbed(u as UserConfig, v) },
-  {
-    key: "web.machine_name",
-    patch: (u, v) => {
-      let name: string | null;
-      try {
-        name = parseMachineName(v);
-      } catch (e) {
-        return { ok: false, error: (e as Error).message };
-      }
-      const web = { ...((u.web as Record<string, unknown>) ?? {}) };
-      if (name) web.machine_name = name;
-      else delete web.machine_name;
-      if (Object.keys(web).length) u.web = web;
-      else delete u.web;
-      return { ok: true };
-    },
-  },
+  { key: "web.machine_name", patch: patchMachineName },
   ...(["dock", "collapsed"] as const).map((k) => ({
     key: `shell.${k}`,
     patch: ((u, v) => {

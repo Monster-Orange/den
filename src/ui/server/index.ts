@@ -650,10 +650,7 @@ import {
 } from "../../shared/agents/signin-accounts.js";
 import { getRuntime, runtimeIds } from "../../shared/agents/runtimes.js";
 import { accountNameOf } from "../../shared/agents/catalog.js";
-import {
-  agentGitIdentityValue,
-  agentKeyInForce,
-} from "../../shared/agents/git-signing.js";
+import { agentKeyInForce } from "../../shared/agents/git-signing.js";
 import { serviceJobState } from "../../doctor/doctor-where.js";
 import { cmdService, detachedRunner } from "../../projects/service-command.js";
 import {
@@ -2631,16 +2628,6 @@ function machineNameSetting(user: {
   } catch {
     return null;
   }
-}
-
-function agentGitText(
-  user: { agents?: unknown },
-  key: "name" | "email",
-): string | null {
-  const git = (user.agents as { git?: Record<string, unknown> } | undefined)
-    ?.git;
-  const v = git?.[key];
-  return typeof v === "string" ? v : null;
 }
 
 function sshUserNow(): string {
@@ -9466,8 +9453,6 @@ async function handleRequest(
         embed: embedSettings(user),
         machine_name: machineNameSetting(user),
         machine_name_default: machineLabel(null, os.hostname()),
-        agents_git_name: agentGitText(user, "name"),
-        agents_git_email: agentGitText(user, "email"),
         op_token_source: opTokenSourceSetting(),
       });
     }
@@ -9483,8 +9468,6 @@ async function handleRequest(
           language?: unknown;
           time_zone?: unknown;
           machine_name?: unknown;
-          agents_git_name?: unknown;
-          agents_git_email?: unknown;
           agents_layout?: unknown;
           coach_counts?: unknown;
           agents_helpers_shown?: unknown;
@@ -9754,26 +9737,6 @@ async function handleRequest(
           if (Object.keys(web).length) user.web = web;
           else delete user.web;
         }
-        for (const [k, v] of [
-          ["name", body.agents_git_name],
-          ["email", body.agents_git_email],
-        ] as const) {
-          if (v === undefined) continue;
-          let val: string | undefined;
-          try {
-            val = agentGitIdentityValue(k, v);
-          } catch (e) {
-            return send400(res, (e as Error).message);
-          }
-          const agents = { ...(user.agents ?? {}) } as Record<string, unknown>;
-          const git = { ...((agents.git as Record<string, unknown>) ?? {}) };
-          if (val) git[k] = val;
-          else delete git[k];
-          if (Object.keys(git).length) agents.git = git;
-          else delete agents.git;
-          if (Object.keys(agents).length) user.agents = agents as never;
-          else delete user.agents;
-        }
         const shellBody =
           body.shell === null && fixture ? { pins: [] } : body.shell;
         if (shellBody === null) {
@@ -9946,8 +9909,6 @@ async function handleRequest(
           language: uiLanguage(user.language),
           time_zone: timeZonePref(user.time_zone),
           machine_name: machineNameSetting(user),
-          agents_git_name: agentGitText(user, "name"),
-          agents_git_email: agentGitText(user, "email"),
           agents_layout: agentsLayout(user),
           coach_counts: coachCounts(user),
           agents_helpers_shown: helpersShown(user),

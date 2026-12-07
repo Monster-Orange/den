@@ -270,18 +270,6 @@
       "agents_limits.max_subagents"
     ]
   },
-  "agents.git_email": {
-    "scope": "user",
-    "keys": [
-      "agents_git_email"
-    ]
-  },
-  "agents.git_name": {
-    "scope": "user",
-    "keys": [
-      "agents_git_name"
-    ]
-  },
   "agents.pane_reconnect": {
     "scope": "user",
     "keys": [

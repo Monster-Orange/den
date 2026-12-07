@@ -27,7 +27,6 @@ export function managedFilesDoctor(
       id: "managed-files:identity",
       status: "warn",
       detail,
-      settings: "/settings?q=agents.git",
     } as OnboardCheck);
     lines.push(`⚠ managed files: ${detail}`);
   }

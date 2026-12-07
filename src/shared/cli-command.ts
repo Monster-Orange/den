@@ -158,3 +158,21 @@ export function machineLabel(
   const m = (machineName ?? "").trim();
   return m || shortHostname(hostname) || "this machine";
 }
+
+export function patchMachineName(
+  user: Record<string, unknown>,
+  v: unknown,
+): { ok: true } | { ok: false; error: string } {
+  let name: string | null;
+  try {
+    name = parseMachineName(v);
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  const web = { ...((user.web as Record<string, unknown>) ?? {}) };
+  if (name) web.machine_name = name;
+  else delete web.machine_name;
+  if (Object.keys(web).length) user.web = web;
+  else delete user.web;
+  return { ok: true };
+}

@@ -59,6 +59,30 @@ const KEY_FOLDER = "key";
 const KEY_FILE = "id_ed25519";
 const SIGNER = "den-agents@den.invalid";
 
+export const AGENT_GIT_SETTING_KEYS = ["agents.git.name", "agents.git.email"];
+
+export function patchAgentGitSetting(
+  user: Record<string, unknown>,
+  key: "name" | "email",
+  v: unknown,
+): { ok: true } | { ok: false; error: string } {
+  let val: string | undefined;
+  try {
+    val = agentGitIdentityValue(key, v);
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  const agents = { ...((user.agents as Record<string, unknown>) ?? {}) };
+  const git = { ...((agents.git as Record<string, unknown>) ?? {}) };
+  if (val) git[key] = val;
+  else delete git[key];
+  if (Object.keys(git).length) agents.git = git;
+  else delete agents.git;
+  if (Object.keys(agents).length) user.agents = agents;
+  else delete user.agents;
+  return { ok: true };
+}
+
 export function gitSigningBlock(
   raw: unknown,
   home: string = os.homedir(),
