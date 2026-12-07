@@ -9,16 +9,20 @@ export function switchHtml(o = {}) {
   const help = o.help == null ? "" : String(o.help);
   const helpId = `${id}-help`;
   const labelId = `${id}-label`;
+  const described = [help && helpId, o.meta && o.metaId].filter(Boolean);
   return (
     `<label class="den-switch" for="${esc(id)}"${o.disabled ? " data-disabled" : ""}>` +
     `<span class="den-switch-text"><span class="den-switch-label" id="${esc(labelId)}">${esc(label)}${o.badge ? ` <span class="den-switch-badge">${esc(o.badge)}</span>` : ""}</span>` +
     (help
       ? `<span class="den-switch-help" id="${esc(helpId)}">${esc(help)}</span>`
       : "") +
+    (o.meta ?? "") +
     "</span>" +
     `<input type="checkbox" role="switch" class="den-switch-input" id="${esc(id)}"` +
     ` aria-labelledby="${esc(labelId)}"` +
-    (help ? ` aria-describedby="${esc(helpId)}"` : "") +
+    (described.length
+      ? ` aria-describedby="${esc(described.join(" "))}"`
+      : "") +
     (o.name ? ` name="${esc(o.name)}" value="${esc(o.value ?? "1")}"` : "") +
     (o.on ? " checked" : "") +
     (o.disabled ? " disabled" : "") +

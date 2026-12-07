@@ -1,4 +1,5 @@
 import { buttonHtml } from "./button.js";
+import { settingLineHtml } from "./setting-row.js";
 import { esc, kitT, safeId } from "./strings.js";
 
 export const VERBS = ["save", "cancel", "delete", "close", "tryAgain"];
@@ -33,11 +34,13 @@ export function settingFieldHtml(o = {}) {
   const inId = id + "-in";
   const help = words(lang, o.help);
   const err = o.error ? words(lang, o.error) : "";
-  const described = (help ? id + "-help " : "") + id + "-err";
+  const meta = settingLineHtml(o, id + "-meta");
+  const described =
+    (help ? id + "-help " : "") + (meta ? id + "-meta " : "") + id + "-err";
   const ph = o.placeholder
     ? ' placeholder="' + esc(words(lang, o.placeholder)) + '"'
     : "";
-  const ro = o.readOnly ? " readonly" : "";
+  const ro = !o.readOnly ? "" : o.who && !o.copy ? " disabled" : " readonly";
   const secret = o.type === "password" && !o.multiline;
   const value = secret ? "" : asText(o.value);
   const rows = Number.isInteger(o.rows) && o.rows > 0 ? o.rows : 4;
@@ -97,12 +100,13 @@ export function settingFieldHtml(o = {}) {
     esc(err) +
     "</p>" +
     (o.readOnly
-      ? o.copy
+      ? meta + (o.copy
         ? '<div class="den-setfield-do">' +
           buttonHtml({ label: kitT(lang, "kit.verb.copy"), size: "sm", attrs: { "data-den-copy": "" } }).replace(' data-den-copy=""', " data-den-copy") +
           "</div>"
-        : ""
+        : "")
       : '<div class="den-setfield-do">' +
+        meta +
         buttonHtml({
           label: saveWords(lang, o.save),
           variant: "primary",

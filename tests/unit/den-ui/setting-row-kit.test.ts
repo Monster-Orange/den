@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { settingRowHtml } from "../../../packages/den-ui/src/setting-row.js";
 import * as strings from "../../../packages/den-ui/src/strings.js";
+import { kitT } from "../../../packages/den-ui/src/strings.js";
 
 type Table = Record<string, string>;
 const { en, es, ja } = strings as unknown as Record<string, Table>;
@@ -25,9 +26,19 @@ const text = (html: string) =>
     .replace(/\s+/g, " ")
     .trim();
 const attr = (html: string, sel: RegExp) => html.match(sel)?.[1] ?? null;
+const changed = (lang: string) =>
+  kitT(lang, "kit.setrow.last", {
+    who: "@sam",
+    time: new Intl.RelativeTimeFormat(lang, { numeric: "auto" }).format(
+      -2,
+      "minute",
+    ),
+  });
+const can = (lang: string, who: string) =>
+  kitT(lang, "kit.setrow.who", { who });
 
 describe("settingRowHtml (setting-row.js)", () => {
-  it("draws the checkbox, its label, the help, Save and the line, in order", () => {
+  it("draws the checkbox, its label, the help, the line and Save, in order", () => {
     const h = settingRowHtml({ ...base, lang: "en" });
     expect(h).toMatch(
       /^<div class="den-setrow" id="downloads" data-den-setrow>/,
@@ -45,14 +56,14 @@ describe("settingRowHtml (setting-row.js)", () => {
       '<p class="den-savestate den-setrow-state" id="downloads-state" data-state="idle" role="status"></p>',
     );
     expect(text(h)).toBe(
-      "Owners can download Each download is in the history. Save Admins and Owners can change this · Last changed 2 minutes ago by @sam",
+      `${base.label} ${base.help} ${changed("en")} ${en["kit.setrow.save"]}`,
     );
     const order = [
       'type="checkbox"',
       "den-setrow-help",
+      "den-setrow-meta",
       "data-den-setrow-save",
       "den-setrow-state",
-      "den-setrow-meta",
     ].map((s) => h.indexOf(s));
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(order.every((i) => i > 0)).toBe(true);
@@ -64,19 +75,16 @@ describe("settingRowHtml (setting-row.js)", () => {
     expect(h).toContain('data-den-time="relative">2 minutes ago</time>');
   });
 
-  it("an unchecked row, no changes yet, one who, and nobody", () => {
+  it("an unchecked row with no changes yet", () => {
     const h = settingRowHtml({
       ...base,
       checked: false,
-      who: ["Owners"],
       last: null,
       lang: "en",
     });
     expect(h).not.toMatch(/ checked[ >]/);
-    expect(text(h)).toContain("Owners can change this · No changes yet");
-    expect(
-      text(settingRowHtml({ ...base, who: [], last: null, lang: "en" })),
-    ).toContain("Nobody can change this · No changes yet");
+    expect(text(h)).toContain(en["kit.setrow.never"]);
+    expect(text(h)).not.toContain(can("en", "Admins and Owners"));
   });
 
   it("no help: the checkbox is described by the line alone", () => {
@@ -85,12 +93,11 @@ describe("settingRowHtml (setting-row.js)", () => {
     expect(attr(h, /aria-describedby="([^"]*)"/)).toBe("downloads-meta");
   });
 
-  it("a person who can't change it: the checkbox and Save are disabled", () => {
+  it("a person who can't change it: the checkbox is disabled, no Save", () => {
     const h = settingRowHtml({ ...base, readOnly: true, lang: "en" });
     expect(h).toMatch(/<input type="checkbox"[^>]* checked disabled>/);
-    expect(h).toContain(
-      '<button type="button" class="den-btn" data-den-setrow-save disabled>Save</button>',
-    );
+    expect(h).not.toContain("<button");
+    expect(h).not.toContain("den-setrow-state");
   });
 
   it("the save state, drawn: saving, saved and error words are the kit's", () => {
@@ -118,15 +125,28 @@ describe("settingRowHtml (setting-row.js)", () => {
   });
 
   it("speaks es and ja: Save, who, last changed, nobody", () => {
-    expect(text(settingRowHtml({ ...base, lang: "es" }))).toContain(
-      "Guardar Admins y Owners pueden cambiar esto · Último cambio: hace 2 minutos, por @sam",
-    );
-    expect(text(settingRowHtml({ ...base, lang: "ja" }))).toContain(
-      "保存 Admins、Ownersが変更できます · 最終変更: 2 分前（@sam）",
-    );
-    expect(
-      text(settingRowHtml({ ...base, who: [], last: null, lang: "ja" })),
-    ).toContain("誰も変更できません · まだ変更はありません");
+    for (const [lang, t, who] of [
+      ["es", es, "Admins y Owners"],
+      ["ja", ja, "Admins、Owners"],
+    ] as const) {
+      expect(text(settingRowHtml({ ...base, lang }))).toContain(
+        `${changed(lang)} ${t["kit.setrow.save"]}`,
+      );
+      expect(
+        text(settingRowHtml({ ...base, readOnly: true, lang })),
+      ).toContain(`${can(lang, who)} · ${changed(lang)}`);
+      expect(
+        text(
+          settingRowHtml({
+            ...base,
+            who: [],
+            last: null,
+            readOnly: true,
+            lang,
+          }),
+        ),
+      ).toContain(`${t["kit.setrow.nobody"]} · ${t["kit.setrow.never"]}`);
+    }
   });
 
   it("escapes the host's words; the id is kept to safe characters", () => {
@@ -135,6 +155,7 @@ describe("settingRowHtml (setting-row.js)", () => {
       id: 'a"b <c>',
       label: "<b>x</b>",
       help: "y & z",
+      readOnly: true,
       who: ["<i>r</i>"],
       last: { by: "<s>", at: base.last.at },
       lang: "en",
