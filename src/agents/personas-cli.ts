@@ -14,8 +14,6 @@ import {
   resolvePackDirs,
   serverPersona,
 } from "../shared/agents/personas.js";
-import { createHash } from "crypto";
-import * as fs from "fs";
 import type { ResolvedAgentsConfig } from "../shared/den-config.js";
 import {
   localPersonasDir,
@@ -57,6 +55,8 @@ import {
   roleRegistry,
   categoryRegistry,
 } from "../shared/agents/roles.js";
+import { loadHubPersonas } from "../shared/agents/hub-personas.js";
+import { personaHashOf } from "./persona-pin.js";
 import {
   runtimeIds,
   getRuntime,
@@ -134,14 +134,6 @@ export function addPersonaNewer(
   }
 }
 
-export function personaHashOf(p: Persona): string | undefined {
-  try {
-    return createHash("sha256").update(fs.readFileSync(p.source)).digest("hex");
-  } catch {
-    return undefined;
-  }
-}
-
 export function personas(
   d: AgentsResolved,
   cfg: ResolvedAgentsConfig,
@@ -154,6 +146,7 @@ export function personas(
       { defaultPack: cfg.defaultPackGuardrails, packs: cfg.packGuardrails },
       localPersonasDir(d.stateDir()),
       projectPersonaDirs(d, ws),
+      loadHubPersonas(d.stateDir()),
     );
     if (isServerScope(ws)) all.set(SERVER_PERSONA_ID, serverPersona());
     return all;

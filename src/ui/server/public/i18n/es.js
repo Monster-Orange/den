@@ -3107,6 +3107,7 @@
     "pe.src.distribution.p":
       "Viene con tu distribución. Solo lectura aquí; duplícalo para personalizarlo.",
     "pe.src.local.p": "Tuyo, en esta máquina.",
+    "pe.noHub": "No hay personas de Den Hub.",
     "pe.src.hub.p": "Compartido a través de Den Hub. Solo lectura aquí.",
     "pe.src.project.p":
       "Del repositorio de este proyecto (.den/personas). Solo lectura aquí; cámbiala en el repositorio.",

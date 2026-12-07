@@ -50,6 +50,7 @@ import {
   personas,
   availableOrRefuse,
 } from "./personas-cli.js";
+import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import {
   relaunchAgent,
   permissionNow,
@@ -247,7 +248,7 @@ export async function resumeAgent(
       );
     const cfg = agentsConfig(d);
     const grants = resumeGrants(rec, cfg);
-    const persona = personas(d, cfg, rec.workspace).get(rec.persona);
+    const persona = personaFor(d, rec, personas(d, cfg, rec.workspace));
     if (!persona)
       throw refused(`agent ${rec.id}'s persona "${rec.persona}" is gone`);
     const det = await availableOrRefuse(d, rt, rec.workspace);
@@ -1216,14 +1217,18 @@ async function switchPersona(
     allow: _a,
     overrides: _o,
     pendingPersona: _pp,
+    personaHash: _ph,
+    personaPin: _pin,
     ...base
   } = stopped.rec;
+  const to = personas(d, agentsConfig(d), rec.workspace).get(req.persona);
   const keptOverrides = (rec.overrides ?? []).filter(
     (o) => o === "runtime" || o === "model" || o === "version",
   );
   const next: AgentRecord = {
     ...base,
     persona: req.persona,
+    ...(to ? recordedPersonaFields(to) : {}),
     ...(req.model !== undefined
       ? { model: req.model, version: req.version ?? "latest" }
       : {}),
