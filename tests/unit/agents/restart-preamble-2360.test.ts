@@ -3,7 +3,7 @@ import { connectHost } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import { envHoldScript } from "../../../src/shared/agents/env-hold.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
-import { jobCommandOf } from "../../../src/shared/process/jobs.js";
+import { jobCommandOf, jobsUnder } from "../../../src/shared/process/jobs.js";
 import {
   resolveAgentsDeps,
   restartMany,
@@ -37,6 +37,40 @@ describe("issue 2360: a job is named by the agent's own command", () => {
     expect(jobCommandOf(shell(`grep '"'"'^rc='"'"' run.log`))).toBe(
       "grep '^rc=' run.log",
     );
+  });
+});
+
+describe("issue 2360: only a shell with nothing to run is dropped", () => {
+  const jobs = (after: string) =>
+    jobsUnder(1, /shell-snapshots/, [
+      {
+        pid: 2,
+        ppid: 1,
+        command: `${HEAD}${envHoldScript(["*_TOKEN"])}${after}`,
+      },
+    ]).length;
+
+  it.each([
+    " export A=x;make",
+    " export A=x&&npm test",
+    " export PATH=/usr/bin:$PATH;./build.sh",
+    ' export A="x";make',
+    " export A='x';make",
+    " export A=$(make)",
+    ' export A="$(make)"',
+    " export A=`make`",
+    " && pwd -P >| /tmp/claude-1-cwd;make",
+    " export A=x >out; make",
+  ])("keeps %j", (after) => {
+    expect(jobs(after)).toBe(1);
+  });
+
+  it.each([
+    "",
+    "\nexport A_ID='x y'\nexport B=/a/b.json\nexport C=\"d e\"\n",
+    TAIL,
+  ])("drops %j", (after) => {
+    expect(jobs(after)).toBe(0);
   });
 });
 

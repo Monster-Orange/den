@@ -49,9 +49,9 @@ function afterEnvHold(command: string): string | null {
 function onlyEnvHold(command: string): boolean {
   const rest = afterEnvHold(command)
     ?.replace(/\\012/g, " ")
-    .replace(/\bexport \w+=(?:'[^']*'|\S*)/g, "")
+    .replace(/\bexport \w+=(?:'[^']*'|"[^"$`\\]*"|[\w./:@%+=,-]*)/g, "")
     .replace(/\\?<\s*\/dev\/null/, "")
-    .replace(/&&\s*pwd -P >\|\s*\S+/, "")
+    .replace(/&&\s*pwd -P >\|\s*[\w./+-]+/, "")
     .replace(/[\s;&|]+/g, "");
   return rest === "";
 }
