@@ -72,7 +72,7 @@ export function toolsStaleMessage(c: EngineCheck, agent: boolean): string {
     `Note: Den was updated to ${v(c.onDisk)} after these Den tools started on ${v(c.loaded)}. ` +
     `They still run ${v(c.loaded)}'s code, so anything ${v(c.onDisk)} added is missing from this answer. ` +
     (agent
-      ? `Ask the person to restart you from Den (Restart keeps this conversation) to load ${v(c.onDisk)}'s tools.`
+      ? `Den restarts you at your next idle to load ${v(c.onDisk)}'s tools: the restart keeps this conversation. If it hasn't, ask the person to restart you from Den.`
       : `Reconnect this MCP server in your client to load ${v(c.onDisk)}'s tools.`)
   );
 }

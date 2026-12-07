@@ -1421,6 +1421,9 @@
       "負荷が高いときは新しいサブエージェントを止める",
     "set.agents.subagents_respect_load_hold.d":
       "オンの場合、マシンの負荷がエージェントの負荷上限を超えている間は新しいサブエージェントが拒否され、エージェントにはこの設定の名前が伝えられます。オフの場合、負荷に関係なくサブエージェントが開始します。__DEN_CLI__ config agents.subagents_respect_load_hold=true",
+    "set.agents.restart_after_update": "更新後にエージェントを再起動",
+    "set.agents.restart_after_update.d":
+      "オンの場合、Den が自身を更新した後、古い Den のツールのままの各エージェントは、待機状態になると再起動します。会話は保たれ、ターンは中断されません。再起動したエージェントはベルに表示されます。オフの場合は、エージェントのページで自分で再起動してください。",
     "set.agents.handoff_queue_minutes": "引き継ぎ待ちの時間",
     "set.agents.handoff_queue_minutes.d":
       "エージェントの応答中に頼んだ引き継ぎや再起動が、ターンの終わりを待つ時間です。過ぎると取り消され、ベルで知らせます。__DEN_CLI__ config agents.handoff_queue_minutes=30",
@@ -3257,6 +3260,10 @@
     "bell.m.rsJob":
       "{id} は再起動されませんでした: バックグラウンドのジョブが実行中です ({cmd}、{min} 分)",
     "bell.m.rsFailed": "{id} は再起動されませんでした",
+    "bell.m.rsUnknown":
+      "{id} は再起動されませんでした: Den はターンの終了を判定できません",
+    "bell.m.agentsRefreshed":
+      "Den {v} のツールを読み込むため再起動しました: {ids}",
     "bell.m.noHub": "{n} 件のエージェントが Hub なしで起動しました",
     "bell.m.restartFailed": "{name} は再起動後に戻りませんでした: {why}",
     "bell.m.turnWaitExpired":

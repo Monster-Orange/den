@@ -292,6 +292,12 @@
     "scope": "user",
     "keys": []
   },
+  "agents.restart_after_update": {
+    "scope": "user",
+    "keys": [
+      "agents_limits.restart_after_update"
+    ]
+  },
   "agents.resume_batch": {
     "scope": "user",
     "keys": [
