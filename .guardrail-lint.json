@@ -1,1 +1,1 @@
-{"since": "e4d4a5f33c23c2261235b747f7e76ab7ab99c888", "on": ["mo/comment-count"], "exclude": ["skill-packs/pstack/**"]}
+{"since":"e4d4a5f33c23c2261235b747f7e76ab7ab99c888","on":["mo/comment-count"],"exclude":["skill-packs/pstack/**"],"generated":["src/ui/server/public/shell.js","src/ui/server/public/i18n/es.js","src/ui/server/public/i18n/ja.js"]}
