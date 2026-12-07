@@ -11,3 +11,12 @@ export function setRemoveBlockers(
 export function removeBlockers(agent: string): StopBlocker[] {
   return live?.(agent) ?? [];
 }
+
+export interface BlockedRow {
+  removeBlockers?: StopBlocker[];
+}
+
+export function blockedRow(agent: string, state: string): BlockedRow {
+  const found = state === "running" ? [] : removeBlockers(agent);
+  return found.length ? { removeBlockers: found } : {};
+}
