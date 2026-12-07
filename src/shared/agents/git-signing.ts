@@ -83,6 +83,35 @@ export function patchAgentGitSetting(
   return { ok: true };
 }
 
+export function agentGitSettingsData(user: object): {
+  agents_git_name: string | null;
+  agents_git_email: string | null;
+} {
+  const git = (user as { agents?: { git?: Record<string, unknown> } }).agents
+    ?.git;
+  const text = (v: unknown) => (typeof v === "string" ? v : null);
+  return {
+    agents_git_name: text(git?.name),
+    agents_git_email: text(git?.email),
+  };
+}
+
+export function patchAgentGitBody(
+  user: object,
+  name: unknown,
+  email: unknown,
+): { ok: true } | { ok: false; error: string } {
+  for (const [key, v] of [
+    ["name", name],
+    ["email", email],
+  ] as const) {
+    if (v === undefined) continue;
+    const r = patchAgentGitSetting(user as Record<string, unknown>, key, v);
+    if (!r.ok) return r;
+  }
+  return { ok: true };
+}
+
 export function gitSigningBlock(
   raw: unknown,
   home: string = os.homedir(),

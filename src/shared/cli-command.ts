@@ -160,9 +160,10 @@ export function machineLabel(
 }
 
 export function patchMachineName(
-  user: Record<string, unknown>,
+  target: object,
   v: unknown,
 ): { ok: true } | { ok: false; error: string } {
+  const user = target as Record<string, unknown>;
   let name: string | null;
   try {
     name = parseMachineName(v);
@@ -175,4 +176,14 @@ export function patchMachineName(
   if (Object.keys(web).length) user.web = web;
   else delete user.web;
   return { ok: true };
+}
+
+export function machineNameSetting(user: {
+  web?: Record<string, unknown>;
+}): string | null {
+  try {
+    return parseMachineName(user.web?.machine_name);
+  } catch {
+    return null;
+  }
 }
