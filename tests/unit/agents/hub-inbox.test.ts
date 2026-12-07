@@ -12,6 +12,7 @@ import {
 } from "../../../src/shared/agents/guardrails/hub-inbox.js";
 import { stopHook } from "../../../src/shared/agents/guardrails/stop-hook.js";
 import { loadPersonas } from "../../../src/shared/agents/personas.js";
+import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
 import {
   getRuntime,
   type LaunchInput,
@@ -224,7 +225,10 @@ describe("D41: in the Stop hook", () => {
 });
 
 describe("D41: at launch", () => {
-  function launch(persona = loadPersonas([]).get("planner")!, inbox = true) {
+  function launch(
+    persona = loadPersonas([], CAME_WITH_DEN_SOURCE).get("planner")!,
+    inbox = true,
+  ) {
     const inp: LaunchInput = {
       persona,
       workspace: { name: "north", dir: root },
@@ -278,7 +282,7 @@ describe("D41: at launch", () => {
       path.join(dir, "quiet.md"),
       "---\nname: quiet\nden_hooks: false\n---\nYou plan.\n",
     );
-    const quiet = loadPersonas([dir]).get("quiet")!;
+    const quiet = loadPersonas([dir], CAME_WITH_DEN_SOURCE).get("quiet")!;
     const { hooks, files } = launch(quiet);
     expect(Object.keys(hooks!)).toEqual(["Stop"]);
     const cmd = hooks!.Stop[0].hooks[0].command;

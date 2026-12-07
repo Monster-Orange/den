@@ -16,6 +16,10 @@ import {
   scriptedFactory,
   type ScriptedPty,
 } from "../../sessions/helpers/fake-pty.js";
+import {
+  CAME_WITH_DEN_SOURCE,
+  cameWithDenDir,
+} from "../../../../src/shared/agents/came-with-den.js";
 
 export interface Rig {
   dir: string;
@@ -79,6 +83,10 @@ export async function rig(over: Partial<AgentsDeps> = {}): Promise<Rig> {
   tmps.push(dir);
   const stateDir = path.join(dir, "state");
   fs.mkdirSync(stateDir);
+  fs.cpSync(CAME_WITH_DEN_SOURCE, cameWithDenDir(stateDir), {
+    recursive: true,
+  });
+  fs.writeFileSync(path.join(stateDir, "came-with-den.json"), "{}\n");
   const bin = path.join(dir, "bin");
   fs.mkdirSync(bin);
   const ran = path.join(dir, "claude-ran");

@@ -48,6 +48,7 @@ export function agentsSectionHtml(ws) {
                 <label>${esc(t("ag.runtime"))} <select class="form-sel" name="runtime"></select></label>
                 <p class="agent-form-help" data-persona-help hidden></p>
                 <p class="agent-form-help" data-hub-personas hidden></p>
+                <p class="agent-form-help" data-no-personas hidden>${esc(t("pe.noneYet"))} <a id="agent-new-persona" href="/settings#agents.personas">${esc(t("ag.new.newP"))}</a></p>
                 <p class="agent-form-ready" data-runtime-ready role="status" hidden></p>
                 <button type="submit" class="den-btn sm primary" id="agent-start-go">${esc(t("ag.go"))}</button>
                 <button type="button" class="den-btn sm" data-agent-cancel>${esc(t("ag.cancel"))}</button>

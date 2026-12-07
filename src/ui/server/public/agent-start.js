@@ -314,6 +314,8 @@ export function fillStartForm(form, data, t) {
   const ready = form.querySelector("[data-runtime-ready]");
   const go = form.querySelector('button[type="submit"]');
   ps.innerHTML = personaOptions(personas);
+  const empty = form.querySelector("[data-no-personas]");
+  if (empty) empty.hidden = personas.length > 0;
   const none = form.querySelector("[data-hub-personas]");
   if (none) {
     none.textContent = t("pe.noHub");

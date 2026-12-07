@@ -10,6 +10,10 @@ config and manifest changes a distribution must make to move to it under
 
 - Den now offers the personas your company shares through its Den Hub link (issue 2152). They are listed with the source "hub", are read only in Den, and an agent keeps the version it started with. Only their text, name, role and category are used: a Hub persona can't set permissions, commands or hooks. Personas already on your machine are never changed. With no Hub link, or a Hub that offers none, Den works as before and the persona picker says so.
 
+### Changed
+
+- Den no longer ships personas to new installs (issue 2153). An install from before keeps the eight it had: Den copies them once into its own state folder, marked "came with Den", never over a persona already there, and one you delete afterwards stays deleted. Your own and edited personas are not touched. With no personas, the New agent list and a project's start form offer New persona.
+
 ### Fixed
 
 - An allowed `agent_stop` now stops its agents (issue 2340). Den checks a held request again after the Allow, and that second check refused the project it had added to each agent itself, so every stop ended with "unknown field", an agent ending itself included. The check now accepts its own output; a project that is not the agent's, and any other extra field, are still refused.

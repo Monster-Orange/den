@@ -4,12 +4,12 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import {
-  DEFAULT_PACK_DIR,
   loadPersonas,
   parsePersona,
   readPack,
   resolvePackDirs,
 } from "../../../src/shared/agents/personas.js";
+import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
 import { readAgentsConfig } from "../../../src/shared/den-config.js";
 
 const tmps: string[] = [];
@@ -130,7 +130,7 @@ describe("parsePersona", () => {
 
 describe("packs", () => {
   it("Den's default pack has the eight role personas, runtime-neutral", () => {
-    const ids = readPack(DEFAULT_PACK_DIR).map((p) => p.id);
+    const ids = readPack(CAME_WITH_DEN_SOURCE).map((p) => p.id);
     expect(ids.sort()).toEqual(
       [
         "be-dev",
@@ -143,7 +143,7 @@ describe("packs", () => {
         "ux-designer",
       ].sort(),
     );
-    const byId = new Map(readPack(DEFAULT_PACK_DIR).map((p) => [p.id, p]));
+    const byId = new Map(readPack(CAME_WITH_DEN_SOURCE).map((p) => [p.id, p]));
     expect(byId.get("planner")?.standing).toBe(true);
     expect(byId.get("orchestrator")?.standing).toBe(true);
     expect(byId.get("reviewer")?.standing).toBe(false);
@@ -176,7 +176,7 @@ describe("packs", () => {
       "planner.md": "---\nname: planner\ndescription: Ours.\n---\nOur plan.\n",
       "code-reviewer.md": CLAUDE_CODE_AGENT,
     });
-    const all = loadPersonas([dir]);
+    const all = loadPersonas([dir], CAME_WITH_DEN_SOURCE);
     expect(all.get("planner")?.prompt).toBe("Our plan.");
     expect(all.get("planner")?.source).toBe(path.join(dir, "planner.md"));
     expect(all.get("code-reviewer")?.model).toBe("sonnet");
