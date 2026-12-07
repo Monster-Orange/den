@@ -34,6 +34,16 @@ interface Fake {
   records: Record<string, unknown>[];
   versionCommits: Record<string, string>[];
   opened: Record<string, string>[];
+  flaky?: Record<string, number>;
+  boom?: string;
+  remoteHeads?: Record<string, string>;
+  openPrs?: Record<string, number>;
+  ancestors?: Record<string, string[]>;
+  diff?: Record<string, string[]>;
+  versionAt?: Record<string, string>;
+  ghRuns?: Record<string, unknown>;
+  mainMerges?: Record<string, string>[];
+  prCommits?: Record<string, string[]>;
 }
 
 const entry = (tree: string) => ({
@@ -75,6 +85,7 @@ const train = async (opts: { dryRun?: boolean } = {}) => {
     records: r.records,
     versionCommits: r.versionCommits,
     opened: r.opened,
+    mainMerges: r.mainMerges ?? [],
   });
   return r.result;
 };
@@ -92,7 +103,7 @@ beforeEach(() => {
     version: "0.4.99-dev.1",
     merges: ["Merge PR 33: Something (issue 30)", "Merge PR 32: Else"],
     prs: {
-      32: { title: "Else", body: "It changes it. issue 20 and issue 30" },
+      32: { title: "Else", body: "It changes it. Fixes #20, closes #30" },
       33: { title: "Something", body: "" },
     },
     view: [
@@ -143,17 +154,6 @@ describe("train-cut: the cut", () => {
     expect(fake.versionCommits[0].sha).toBe("c3");
   });
 
-  it("stops and alerts when the tip lacks main", async () => {
-    fake.hasMain.delete("c3");
-    const r = await train();
-    expect(r.code).toBe("failed");
-    expect(fake.alerts[0]).toMatchObject({
-      step: "main",
-      code: "tip-lacks-main",
-    });
-    expect(fake.opened).toEqual([]);
-  });
-
   it("starts at dev.1 with only the new items when the version has none yet", async () => {
     fake.tags = {};
     fake.version = "0.4.99-dev.0";
@@ -193,19 +193,53 @@ describe("train-cut: the items line", () => {
     expect(taggedAt().join(" ")).toContain("items: 10, 11, 20, 30");
   });
 
-  it("reads issue numbers from PR titles, bodies and merge subjects", async () => {
-    fake.merges = ["Merge PR 40: A (issue 7)", "Merge PR 41: B"];
-    fake.prs = {
-      40: { title: "A (issue 7)", body: "" },
-      41: { title: "B (issue 8)", body: "also issue #9" },
-    };
-    expect((await train()).items).toEqual([10, 11, 8, 9, 7]);
+  const only = (body: string, commits: string[] = []) => {
+    fake.tags = {};
+    fake.version = "0.4.99-dev.0";
+    fake.merges = ["Merge pull request #50 from o/branch"];
+    fake.prs = { 50: { title: "A (issue 6)", body } };
+    fake.prCommits = { [fake.merges[0]]: commits };
+  };
+
+  it("takes the closed issue, not one mentioned in passing", async () => {
+    only("Fixes #2152\n\nThe rest is: that is issue 2153, the next PR.");
+    expect((await train()).items).toEqual([2152]);
   });
 
-  it("never reads a PR number as an issue", async () => {
-    fake.merges = ["Merge PR 50: C"];
-    fake.prs = { 50: { title: "C", body: "see #77 and PR 78" } };
-    expect((await train()).items).toEqual([10, 11]);
+  it("finds no item in a passing mention", async () => {
+    only("that is issue 2153, the next PR. Refs #7, see #8 and PR 9");
+    expect((await train()).code).toBe("no-items");
+  });
+
+  it("takes every closing keyword form", async () => {
+    only(
+      "Closes #1\nresolved: #2\nfix o/r#3\nFixes https://github.com/o/r/issues/4",
+    );
+    expect((await train()).items).toEqual([1, 2, 3, 4]);
+  });
+
+  it("skips another repository's issue, and keywords quoted as code", async () => {
+    only(
+      "Fixes other/repo#1\n`Fixes #2`\n```\nCloses #3\n```\n<!-- Fixes #4 -->\nFixes #5",
+    );
+    expect((await train()).items).toEqual([5]);
+  });
+
+  it("takes (issue N) from the PR's commit subjects", async () => {
+    only("", [
+      "Do a thing (issue 41)",
+      "Two more (issues 42, 43)",
+      "Red first (issue 44, red)",
+      "Mentions issue 45 only",
+      "Later (issue 46 brings it back)",
+    ]);
+    expect((await train()).items).toEqual([41, 42, 43, 44]);
+  });
+
+  it("takes (issue N) from the merge subject itself", async () => {
+    fake.merges = ["Merge PR 40: A (issue 7)"];
+    fake.prs = { 40: { title: "A", body: "" } };
+    expect((await train()).items).toEqual([10, 11, 7]);
   });
 });
 
@@ -320,11 +354,13 @@ describe("train-cut: the version PR is the gate", () => {
   });
 
   it("looks again once when the merged tree isn't tested yet, then tags", async () => {
-    fake.tested = [[entry("T1")], [entry("T9")], [entry("T1")]];
+    fake.trees.m9 = "T2";
+    fake.tested = [[entry("T1")], [entry("T9")], [entry("T2")]];
     expect((await train()).code).toBe("cut");
   });
 
   it("exits 1 with tree-untested after two misses, and tags nothing", async () => {
+    fake.trees.m9 = "T2";
     fake.tested = [[entry("T1")], [entry("T9")], [entry("T9")]];
     const r = await train();
     expect(r.code).toBe("failed");
@@ -342,7 +378,7 @@ describe("train-cut: the version PR is the gate", () => {
 
   it("counts the issues of PRs that merged before the version PR, from the merge commit", async () => {
     fake.merges = ["Merge PR 60: Late (issue 60)"];
-    fake.prs = { 60: { title: "Late (issue 60)", body: "" } };
+    fake.prs = { 60: { title: "Late", body: "Fixes #60" } };
     const r = await train();
     expect(r.items).toEqual([10, 11, 60]);
     expect(
@@ -465,6 +501,227 @@ describe("train-cut: the last run", () => {
     expect(fake.records).toMatchObject([{ code: "cut", tag: "v0.4.99-dev.2" }]);
     await train({ dryRun: true });
     expect(fake.records).toEqual([]);
+  });
+});
+
+const BRANCH = "train/v0.4.99-dev.2";
+
+describe("train-cut: a passing gh failure in the merge wait", () => {
+  it.each(["view", "required", "tested", "merge"])(
+    "retries %s three times, then goes on",
+    async (name) => {
+      fake.flaky = { [name]: 3 };
+      expect((await train()).code).toBe("cut");
+    },
+  );
+
+  it.each([
+    ["view", "wait-merge"],
+    ["required", "wait-merge"],
+    ["tested", "wait-merge"],
+  ])("fails the step only after the retries (%s)", async (name, step) => {
+    fake.flaky = { [name]: 4 };
+    expect((await train()).code).toBe("failed");
+    expect(fake.alerts[0]).toMatchObject({ step, code: `${step}-failed` });
+  });
+
+  it("logs the failed step's detail with secrets removed, and alerts", async () => {
+    const token = `ghp_${"a1".repeat(18)}`;
+    fake.flaky = { view: 99 };
+    fake.boom = `marker-7731 ${token} https://u:pw-9931@host.test/x`;
+    await train();
+    const said = fake.out.join("\n") + JSON.stringify(fake.alerts);
+    expect(fake.out.join("\n")).toContain("marker-7731");
+    expect(said).not.toContain(token);
+    expect(said).not.toContain("pw-9931");
+    expect(fake.alerts).toHaveLength(1);
+  });
+});
+
+describe("train-cut: what the log may carry", () => {
+  it("removes tokens, URL sign-ins, headers and query secrets", () => {
+    const secrets = ["github_pat_Ab12_cd34", "pw-5521", "hdr-8812", "qs-4471"];
+    const text = `a ${secrets[0]} https://x:${secrets[1]}@h.test Authorization: Bearer ${secrets[2]} ?token=${secrets[3]}&k=1`;
+    const out = execFileSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `const { redact } = await import("./scripts/train-pr.mjs"); console.log(redact(${JSON.stringify(text)}));`,
+      ],
+      { cwd: ROOT, encoding: "utf8" },
+    );
+    for (const s of secrets) expect(out).not.toContain(s);
+    expect(out).toContain("h.test");
+  });
+});
+
+describe("train-cut: an earlier run left its version branch", () => {
+  beforeEach(() => {
+    fake.remoteHeads = { [BRANCH]: "h1" };
+    fake.openPrs = { [BRANCH]: 77 };
+    fake.ancestors = { h1: ["c3"] };
+    fake.diff = { "c3 h1": ["package.json", "package-lock.json"] };
+    fake.versionAt = { h1: "0.4.99-dev.2" };
+  });
+
+  it("picks up the wait from its open PR at the same tip", async () => {
+    expect((await train()).code).toBe("cut");
+    expect(fake.versionCommits).toEqual([]);
+    expect(fake.opened).toEqual([]);
+    expect(called("pr.merge")).toEqual([["pr.merge", "77", "h1"]]);
+  });
+
+  it("opens the PR when only the branch was pushed", async () => {
+    fake.openPrs = {};
+    expect((await train()).code).toBe("cut");
+    expect(fake.versionCommits).toEqual([]);
+    expect(fake.opened).toMatchObject([{ branch: BRANCH }]);
+  });
+
+  it.each([
+    ["an older tip", () => (fake.ancestors = { h1: [] })],
+    ["other files", () => (fake.diff = { "c3 h1": ["src/a.ts"] })],
+    ["another version", () => (fake.versionAt = { h1: "0.4.99-dev.1" })],
+  ])("closes and starts again when it holds %s", async (_name, make) => {
+    make();
+    expect((await train()).code).toBe("cut");
+    expect(called("pr.close")).toEqual([["pr.close", "77"]]);
+    expect(
+      called("push").some((c) => c.includes(`:refs/heads/${BRANCH}`)),
+    ).toBe(true);
+    expect(fake.versionCommits).toHaveLength(1);
+    expect(fake.opened).toHaveLength(1);
+  });
+});
+
+describe("train-cut: the tested tree comes from the PR head's own run", () => {
+  const run = (id: number) => ({
+    id,
+    head_sha: "h1",
+    run_attempt: 1,
+    conclusion: "success",
+    event: "pull_request",
+  });
+  const artifact = { tree: "T1", selection: "all", event: "pull_request" };
+
+  it("cuts without ever listing runs of other commits", async () => {
+    fake.ghRuns = {
+      headOnly: true,
+      h1: [run(5)],
+      artifacts: { 5: artifact },
+    };
+    expect((await train()).code).toBe("cut");
+    expect(called("gh.get")).toHaveLength(1);
+    expect(called("gh.artifact")).toHaveLength(1);
+  });
+
+  it("falls back to the run list, and downloads each artifact once", async () => {
+    fake.trees.m9 = "T2";
+    fake.ghRuns = { list: [run(5)], artifacts: { 5: artifact } };
+    await train();
+    expect(called("gh.get").length).toBeGreaterThan(3);
+    expect(called("gh.artifact")).toHaveLength(1);
+  });
+});
+
+describe("train-cut: main is not in the queue", () => {
+  beforeEach(() => {
+    fake.hasMain.delete("c3");
+    fake.mergeTree = { "origin/main": "Q", mm1: "Q", h1: "T1" };
+    fake.trees = { m9: "T1", c3: "Q", "origin/next/queue": "Q" };
+    fake.view = [
+      { state: "OPEN", checks: "green", head: "mm1" },
+      { state: "MERGED", mergeCommit: "s1" },
+      { state: "OPEN", checks: "green", head: "h1" },
+      { state: "MERGED", mergeCommit: "m9" },
+    ];
+  });
+
+  it("merges a main that changes no file, by PR, then cuts from the new tip", async () => {
+    const r = await train();
+    expect(r).toMatchObject({ code: "cut", tag: "v0.4.99-dev.2" });
+    expect(fake.mainMerges).toMatchObject([
+      { sha: "c3", main: "mainsha", tree: "Q", key: "/k" },
+    ]);
+    expect(fake.opened.map((o) => o.branch)).toEqual([
+      expect.stringMatching(/^b\/main-into-queue-/),
+      BRANCH,
+    ]);
+    expect(called("pr.merge").map((c) => c[2])).toEqual(["mm1", "h1"]);
+    expect(fake.versionCommits[0].sha).toBe("s1");
+  });
+
+  it.each([
+    ["changes a file", () => (fake.mergeTree["origin/main"] = "X")],
+    ["conflicts", () => delete fake.mergeTree["origin/main"]],
+  ])("stops and names the paths when main %s", async (_name, make) => {
+    make();
+    fake.diff = { "c3 X": ["src/a.ts"], "c3 origin/main": ["src/a.ts"] };
+    expect((await train()).code).toBe("failed");
+    expect(fake.alerts[0]).toMatchObject({
+      step: "main",
+      code: "main-differs",
+      paths: ["src/a.ts"],
+    });
+    expect(fake.out.join("\n")).toContain("src/a.ts");
+    expect(fake.opened).toEqual([]);
+  });
+
+  it("makes no commit when main is already in", async () => {
+    fake.hasMain.add("c3");
+    fake.view = [
+      { state: "OPEN", checks: "green", head: "h1" },
+      { state: "MERGED", mergeCommit: "m9" },
+    ];
+    expect((await train()).code).toBe("cut");
+    expect(fake.mainMerges).toEqual([]);
+    expect(fake.opened.map((o) => o.branch)).toEqual([BRANCH]);
+  });
+
+  it("leaves it alone when there is nothing to cut, or on a dry run", async () => {
+    await train({ dryRun: true });
+    expect(fake.opened).toEqual([]);
+    fake.tags = { "v0.4.99-dev.1": "c3" };
+    expect((await train()).code).toBe("no-new-commits");
+    expect(fake.mainMerges).toEqual([]);
+  });
+});
+
+describe("train-cut: the main merge, in a real repository", () => {
+  it("is signed, has the queue tip first and main second, and keeps the tree", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "train-main-"));
+    const sh = (...a: string[]) =>
+      execFileSync("git", a, {
+        cwd: dir,
+        encoding: "utf8",
+        env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" },
+      }).trim();
+    sh("init", "-q", "-b", "main");
+    sh("config", "user.email", "t@example.test");
+    sh("config", "user.name", "t");
+    sh("config", "commit.gpgsign", "false");
+    sh("commit", "-q", "--allow-empty", "-m", "queue");
+    const sha = sh("rev-parse", "HEAD");
+    sh("commit", "-q", "--allow-empty", "-m", "release merge");
+    const main = sh("rev-parse", "HEAD");
+    const tree = sh("rev-parse", `${sha}^{tree}`);
+    const key = path.join(dir, "k");
+    execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key]);
+    const js = `
+      import { execFileSync } from "node:child_process";
+      const { makeMainMerge } = await import("./scripts/train-cut.mjs");
+      const git = (args) => execFileSync("git", args, { cwd: ${JSON.stringify(dir)}, encoding: "utf8" }).trim();
+      console.log(makeMainMerge(git, ${JSON.stringify({ sha, main, tree, key })}));`;
+    const mm = execFileSync(
+      process.execPath,
+      ["--input-type=module", "-e", js],
+      { cwd: ROOT, encoding: "utf8" },
+    ).trim();
+    expect(sh("show", "-s", "--format=%P %T", mm)).toBe(
+      `${sha} ${main} ${tree}`,
+    );
+    expect(sh("cat-file", "-p", mm)).toContain("gpgsig");
   });
 });
 

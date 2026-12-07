@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -18,6 +19,7 @@ export const DEFAULTS = {
   dup: { minTokens: 60 },
   domains: {},
   shared: [],
+  tsconfig: null,
 };
 
 export function globToRegExp(g) {
@@ -34,6 +36,13 @@ export function globToRegExp(g) {
 }
 const matcher = (globs) => { const rs = (globs ?? []).map(globToRegExp); return (p) => rs.some((r) => r.test(p)); };
 
+function externalGlobs(g) {
+  if (g === undefined) return [];
+  const full = (x) => typeof x === "string" && /^(?:[\w-][\w.-]*\/)+\*\*$/.test(x);
+  if (!Array.isArray(g) || !g.every(full)) throw new Error("external must be a list of globs, each a folder named in full then /** (vendor/pack/**)");
+  return g;
+}
+
 export function loadConfig(text) {
   const j = text ? JSON.parse(text) : {};
   return {
@@ -42,6 +51,7 @@ export function loadConfig(text) {
     dup: { ...DEFAULTS.dup, ...(j.dup ?? {}) },
     data: j.data ?? [],
     exclude: [...DEFAULTS.exclude, ...(j.exclude ?? [])],
+    external: externalGlobs(j.external),
     tests: j.tests ?? DEFAULTS.tests,
   };
 }
@@ -162,12 +172,96 @@ export function importsOf(ts, path, src) {
   return [...new Set(specs)];
 }
 
-export function resolveSpec(fromPath, spec, has) {
-  if (!spec.startsWith(".")) return null;
-  const base = join(dirname(fromPath), spec).split("\\").join("/");
-  const stem = base.replace(/\.(js|jsx|mjs|cjs)$/, "");
-  const tries = [base, ...RESOLVE_EXT.map((e) => stem + e), ...RESOLVE_EXT.map((e) => `${base}/index${e}`)];
+function tryBase(base, has) {
+  const b = base.split("\\").join("/");
+  const stem = b.replace(/\.(js|jsx|mjs|cjs)$/, "");
+  const tries = [b, ...RESOLVE_EXT.map((e) => stem + e), ...RESOLVE_EXT.map((e) => `${b}/index${e}`)];
   for (const t of tries) if (has(t)) return t;
+  return null;
+}
+
+function extendsFile(dir, root, e) {
+  const json = (f) => (existsSync(f) ? f : existsSync(`${f}.json`) ? `${f}.json` : null);
+  if (e.startsWith(".") || e.startsWith("/")) return json(resolve(dir, e));
+  for (let d = dir; ; d = dirname(d)) {
+    const f = join(d, "node_modules", e);
+    const hit = json(f) ?? (existsSync(join(f, "tsconfig.json")) ? join(f, "tsconfig.json") : null);
+    if (hit) return hit;
+    if (d === root || d === dirname(d)) return null;
+  }
+}
+
+export function tsPaths(root, ts, name = "tsconfig.json") {
+  if (!ts || !name) return null;
+  let baseUrl, paths, pathsDir;
+  const seen = new Set();
+  const visit = (file) => {
+    if (!file || seen.has(file) || !existsSync(file)) return;
+    seen.add(file);
+    let c;
+    try { c = ts.parseConfigFileTextToJson(file, readFileSync(file, "utf-8")).config; } catch { return; }
+    if (!c || typeof c !== "object") return;
+    const co = c.compilerOptions ?? {};
+    const dir = dirname(file);
+    if (baseUrl === undefined && typeof co.baseUrl === "string") baseUrl = resolve(dir, co.baseUrl);
+    if (paths === undefined && co.paths && typeof co.paths === "object" && !Array.isArray(co.paths)) { paths = co.paths; pathsDir = dir; }
+    const ext = c.extends === undefined ? [] : Array.isArray(c.extends) ? c.extends : [c.extends];
+    for (const e of [...ext].reverse()) if (typeof e === "string") visit(extendsFile(dir, root, e));
+  };
+  visit(resolve(root, name));
+  if (paths === undefined && baseUrl === undefined) return null;
+  return { root, baseUrl, paths: paths ?? null, pathsBase: baseUrl ?? pathsDir };
+}
+
+export function aliasesFor(root, ts, fixed = null) {
+  if (!ts) return () => null;
+  if (fixed) {
+    const al = tsPaths(root, ts, fixed);
+    return () => al;
+  }
+  const byDir = new Map();
+  const near = (dir) => {
+    if (byDir.has(dir)) return byDir.get(dir);
+    const al = existsSync(join(root, dir, "tsconfig.json"))
+      ? tsPaths(root, ts, join(dir, "tsconfig.json"))
+      : dir === "." ? null : near(dirname(dir));
+    byDir.set(dir, al);
+    return al;
+  };
+  return (p) => near(dirname(p));
+}
+
+export function aliasTargets(spec, al) {
+  if (!al || spec.startsWith(".") || spec.startsWith("/")) return [];
+  const out = [];
+  if (al.paths) {
+    let best = Object.hasOwn(al.paths, spec) && !spec.includes("*") ? spec : null;
+    let cap = "";
+    if (best === null) {
+      let len = -1;
+      for (const k of Object.keys(al.paths)) {
+        const i = k.indexOf("*");
+        if (i < 0 || k.indexOf("*", i + 1) >= 0) continue;
+        const pre = k.slice(0, i), suf = k.slice(i + 1);
+        if (pre.length > len && spec.length >= pre.length + suf.length && spec.startsWith(pre) && spec.endsWith(suf)) {
+          best = k; len = pre.length; cap = spec.slice(pre.length, spec.length - suf.length);
+        }
+      }
+    }
+    if (best !== null) for (const t of Array.isArray(al.paths[best]) ? al.paths[best] : []) if (typeof t === "string") out.push(resolve(al.pathsBase, t.replace("*", cap)));
+  }
+  if (al.baseUrl !== undefined) out.push(resolve(al.baseUrl, spec));
+  return out
+    .map((a) => relative(al.root, a).split("\\").join("/"))
+    .filter((p) => p && !p.startsWith("..") && !/(^|\/)node_modules(\/|$)/.test(p));
+}
+
+export function resolveSpec(fromPath, spec, has, al = null) {
+  if (spec.startsWith(".")) return tryBase(join(dirname(fromPath), spec), has);
+  for (const b of aliasTargets(spec, al)) {
+    const r = tryBase(b, has);
+    if (r) return r;
+  }
   return null;
 }
 
@@ -215,12 +309,14 @@ export function domainOf(cfg) {
 export function measure(root, files, cfg, ts, all = null, groupOf = null) {
   const isTest = matcher(cfg.tests);
   const isData = matcher(cfg.data);
+  const isExternal = matcher(cfg.external);
   const known = all ?? new Set(files);
   const set = new Set(files);
   const report = { files: {}, fileCycles: [], domainEdges: {}, breaks: {}, domainCycles: [], dup: null, pulledIn: [] };
   const code = [];
   const edges = new Map();
   const dom = domainOf(cfg);
+  const aliasOf = aliasesFor(root, ts, cfg.tsconfig);
   const queue = [...files];
   const seenRows = new Map();
   for (let qi = 0; qi < queue.length; qi++) {
@@ -233,8 +329,8 @@ export function measure(root, files, cfg, ts, all = null, groupOf = null) {
       row.fnMax = fns.reduce((m, f) => Math.max(m, f.lines), 0);
       const targets = [];
       for (const s of importsOf(ts, p, src)) {
-        const r = resolveSpec(p, s, (x) => set.has(x) || known.has(x));
-        if (!r) continue;
+        const r = resolveSpec(p, s, (x) => set.has(x) || known.has(x), aliasOf(p));
+        if (!r || isExternal(r)) continue;
         targets.push(r);
         if (!set.has(r) && !isData(r)) { set.add(r); queue.push(r); if (!isTest(r)) report.pulledIn.push(r); }
       }
@@ -326,8 +422,10 @@ export function compare(r, base, cfg) {
     const cap = base.breaks?.[k] ?? 0;
     if (n > cap) errors.push(`boundary: ${k} has ${n} imports past the other domain's index${k.startsWith("shared->") ? " (shared/ never imports a domain)" : ""} (cap ${cap})`);
   }
-  const known = new Set(base.domainCycles ?? []);
-  for (const c of r.domainCycles) { const s = c.join(" <-> "); if (!known.has(s)) errors.push(`domain cycle: ${s}`); }
+  const known = (base.domainCycles ?? []).map((s) => new Set(s.split(" <-> ")));
+  for (const c of r.domainCycles) {
+    if (!known.some((k) => c.every((d) => k.has(d)))) errors.push(`domain cycle: ${c.join(" <-> ")}`);
+  }
   if (r.dup.pct > (base.dupPct ?? 0) + 1e-9) {
     errors.push(`duplication: ${r.dup.pct}% of code tokens are in repeated runs of ${cfg.dup.minTokens}+ tokens (cap ${base.dupPct ?? 0}%)`);
     for (const c of r.dup.clusters.slice(0, 5)) errors.push(`  ${c.a} ~ ${c.b} (${c.windows} windows)`);
@@ -339,14 +437,14 @@ function git(args, cwd) { return execFileSync("git", args, { cwd, encoding: "utf
 function gitShow(rev, path, cwd) { try { return git(["show", `${rev}:${path}`], cwd); } catch { return null; } }
 
 export function listFiles(root, cfg) {
-  const inc = matcher(cfg.include), exc = matcher(cfg.exclude), data = matcher(cfg.data);
+  const inc = matcher(cfg.include), exc = matcher([...cfg.exclude, ...cfg.external]), data = matcher(cfg.data);
   const tracked = git(["ls-files", "-z", "--cached", "--others", "--exclude-standard"], root).split("\0").filter(Boolean).filter((p) => existsSync(join(root, p)));
   const all = new Set(tracked.filter((p) => CODE_EXT.test(p) && !/(^|\/)node_modules\//.test(p)));
   return { files: tracked.filter((p) => SIZE_EXT.test(p) && inc(p) && !exc(p) && !data(p)), all };
 }
 
 export function hiddenMoves(root, mb, cfg) {
-  const inc = matcher(cfg.include), exc = matcher(cfg.exclude), data = matcher(cfg.data), test = matcher(cfg.tests);
+  const inc = matcher(cfg.include), exc = matcher([...cfg.exclude, ...cfg.external]), data = matcher(cfg.data), test = matcher(cfg.tests);
   const counted = (p) => SIZE_EXT.test(p) && inc(p) && !exc(p) && !data(p) && !test(p);
   const out = [];
   for (const row of git(["diff", "--name-status", "-M", mb, "HEAD"], root).split("\n").filter(Boolean)) {
@@ -369,7 +467,7 @@ const pathLines = (src) => {
 };
 
 export function movedFiles(root, mb, cfg, base) {
-  const inc = matcher(cfg.include), exc = matcher(cfg.exclude), data = matcher(cfg.data), test = matcher(cfg.tests);
+  const inc = matcher(cfg.include), exc = matcher([...cfg.exclude, ...cfg.external]), data = matcher(cfg.data), test = matcher(cfg.tests);
   const counted = (p) => SIZE_EXT.test(p) && inc(p) && !exc(p) && !data(p) && !test(p);
   const removed = new Map();
   const added = [];
@@ -514,6 +612,7 @@ export function main(argv = process.argv.slice(2), cwd = process.cwd()) {
       else if (needs && own[x.path].lines !== row.lines) extra.push(`moved code: ${x.path} has ${row.lines} lines but ${BASELINE_FILE} says ${own[x.path].lines}; run --baseline again`);
     }
   }
+  extra.push(...externalChecks(root, cfg, ts, all, o.base ? git(["merge-base", o.base, "HEAD"], root).trim() : null));
   const { errors, warnings } = compare(r, base, cfg);
   errors.push(...extra, ...(o.base ? groupBudget(r, base0, movedList, cfg) : []));
   for (const n of notes) console.log(n);
@@ -522,6 +621,59 @@ export function main(argv = process.argv.slice(2), cwd = process.cwd()) {
   for (const e of errors) console.log(`FAIL ${e}`);
   summary(r, cfg);
   return errors.length ? 1 : 0;
+}
+
+const PIN = "SHA256SUMS";
+
+export function externalChecks(root, cfg, ts, all, mb) {
+  const errors = [];
+  const isExternal = matcher(cfg.external);
+  if (ts) {
+    const aliasOf = aliasesFor(root, ts, cfg.tsconfig);
+    for (const p of [...all].filter((x) => isExternal(x) && CODE_EXT.test(x)).sort()) {
+      for (const sp of importsOf(ts, p, readFileSync(join(root, p), "utf-8"))) {
+        const r = resolveSpec(p, sp, (x) => all.has(x), aliasOf(p));
+        if (r && !isExternal(r)) errors.push(`external: ${p} imports ${r}; an external folder imports only external code`);
+      }
+    }
+  }
+  if (!mb) return errors;
+  const headText = existsSync(join(root, CONFIG_FILE)) ? readFileSync(join(root, CONFIG_FILE), "utf-8") : null;
+  const added = loadConfig(headText).external.filter((g) => !cfg.external.includes(g));
+  if (added.length) {
+    const inc = matcher(cfg.include), exc = matcher([...cfg.exclude, ...cfg.external]), data = matcher(cfg.data), test = matcher(cfg.tests);
+    const counted = git(["ls-tree", "-r", "-z", "--name-only", mb], root).split("\0").filter((p) => p && SIZE_EXT.test(p) && inc(p) && !exc(p) && !data(p) && !test(p));
+    for (const g of added) {
+      const hit = counted.filter((p) => globToRegExp(g).test(p)).sort();
+      if (hit.length) errors.push(`external: "${g}" would take counted files out of the count: ${hit.slice(0, 5).join(", ")}${hit.length > 5 ? `, and ${hit.length - 5} more` : ""}`);
+    }
+  }
+  for (const g of [...cfg.external, ...added]) {
+    const dir = g.slice(0, -3);
+    const names = (args) => git(args, root).split("\0").filter(Boolean);
+    const changed = [...new Set([...names(["diff", "-z", "--name-only", mb, "--", dir]), ...names(["ls-files", "-z", "--others", "--exclude-standard", "--", dir])])].sort();
+    const held = names(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", dir]).filter((p) => existsSync(join(root, p)));
+    if (!changed.length && !(added.includes(g) && held.length)) continue;
+    for (const f of changed) console.log(`external changed: ${f}`);
+    const pin = join(root, dir, PIN);
+    if (!existsSync(pin)) { errors.push(`external: ${dir}/${PIN} is missing; a changed external folder lists each file's sha256 there`); continue; }
+    const sums = new Map();
+    for (const line of readFileSync(pin, "utf-8").split("\n").filter(Boolean)) {
+      const m = /^([0-9a-f]{64}) {2}(\S+)$/.exec(line);
+      if (!m) { errors.push(`external: ${dir}/${PIN} has a line that isn't "<sha256>  <file>": ${line}`); continue; }
+      sums.set(m[2], m[1]);
+    }
+    const present = names(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", dir]).filter((p) => existsSync(join(root, p)) && p !== `${dir}/${PIN}`);
+    for (const p of present.sort()) {
+      const rel = p.slice(dir.length + 1);
+      const want = sums.get(rel);
+      if (!want) errors.push(`external: ${p} isn't listed in ${dir}/${PIN}`);
+      else if (createHash("sha256").update(readFileSync(join(root, p))).digest("hex") !== want) errors.push(`external: ${p} doesn't match its sha256 in ${dir}/${PIN}`);
+    }
+    const have = new Set(present.map((p) => p.slice(dir.length + 1)));
+    for (const f of sums.keys()) if (!have.has(f)) errors.push(`external: ${dir}/${PIN} lists ${f}, which isn't there`);
+  }
+  return errors;
 }
 
 function summary(r, cfg) {
