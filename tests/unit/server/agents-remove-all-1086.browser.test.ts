@@ -166,4 +166,32 @@ describe("Remove all stopped (issue 1086)", () => {
     expect(await p.locator(BUTTON).getAttribute("data-n")).toBe("1");
     await p.context().close();
   }, 60_000);
+
+  it("an agent with a held write is not counted, not sent, and is named", async () => {
+    if (!browser) return;
+    seedStopped("north", NORTH);
+    const p = await open("?ws=north");
+    await p.route("**/api/sessions*", async (r) => {
+      const res = await r.fetch();
+      const json = (await res.json()) as {
+        sessions: { agent?: string; removeBlockers?: string[] }[];
+      };
+      for (const row of json.sessions)
+        if (row.agent === "keeper") row.removeBlockers = ["held_write"];
+      await r.fulfill({ response: res, json });
+    });
+    const sent = removals(p);
+    await p.goto(`${s!.base}/agents?ws=north`);
+    const button = p.locator(BUTTON);
+    await p.waitForSelector(`${BUTTON}[data-n="2"]`);
+    await button.click();
+    await confirm(p).locator('button[value="ok"]').click();
+    const told = p.locator("dialog[open] [data-skipped]");
+    await told.waitFor({ timeout: 20_000 });
+    expect(await told.getAttribute("data-skipped")).toBe("keeper");
+    expect(await told.getAttribute("data-why")).toBe("held_write");
+    expect([...sent].sort()).toEqual(["north/lookout", "north/scout"]);
+    expect(NORTH.map(kept)).toEqual([false, true, false]);
+    await p.context().close();
+  }, 60_000);
 });

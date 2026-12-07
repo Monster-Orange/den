@@ -5,6 +5,10 @@ import type { AddressInfo } from "net";
 import * as path from "path";
 import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import { removeEach } from "../../../src/ui/server/public/agents-remove-all.js";
+import { setRemoveBlockers } from "../../../src/agents/remove-blockers.js";
+import { stopBlockers } from "../../../src/agents/agent-stop-held.js";
+import type { ApprovalQueue } from "../../../src/approvals/approvals.js";
+import { listedSessions } from "../../../src/sessions/session-routes.js";
 import { recentActions } from "../../../src/logs-audit/audit.js";
 import {
   jsonApiErrors,
@@ -119,25 +123,59 @@ async function stopped(a: Api, id: string, i: number): Promise<void> {
 }
 
 describe("Remove all stopped (issue 1086)", () => {
-  it("three stopped agents go through the row's Remove route; a refused one leaves the rest to go", async () => {
+  afterEach(() => setRemoveBlockers(null));
+
+  it("removes the stopped, skips one with a held write, leaves a running one", async () => {
     const a = await api();
     const ids = ["planner", "reviewer", "orchestrator", "devops"];
     for (const id of ids) await started(a, id);
     for (const i of [0, 1, 2]) await stopped(a, ids[i], i);
+    const queue = {
+      pending: () => [{ agent: "reviewer", action: "repo_add" }],
+    } as unknown as ApprovalQueue;
+    setRemoveBlockers(stopBlockers(() => queue));
+    const listed = listedSessions([], {
+      stateDir: () => a.r.stateDir,
+      dist: () => "acme",
+      activeWorkspaces: () => ["north"],
+    });
+    expect(
+      listed
+        .filter((x) => x.removeBlockers)
+        .map((x) => [x.agent, x.removeBlockers]),
+    ).toEqual([["reviewer", ["held_write"]]]);
     const out = await removeEach(
       ["planner", "devops", "reviewer", "orchestrator"],
       async (id: string) => {
         const { status, json } = await a.call(
           "POST",
           `/api/workspaces/north/agents/${id}/remove`,
+          { skipBlocked: true },
         );
         if (status !== 200) throw new Error(String(status));
-        return (json.removed as { agent: string }[]).map((x) => x.agent);
+        return {
+          removed: (json.removed as { agent: string }[]).map((x) => x.agent),
+          blockers: (json.skipped as { blockers: string[] }[] | undefined)?.[0]
+            ?.blockers,
+        };
       },
     );
-    expect(out.removed).toEqual(["planner", "reviewer", "orchestrator"]);
+    expect(out.removed).toEqual(["planner", "orchestrator"]);
+    expect(out.skipped).toEqual([
+      { item: "reviewer", blockers: ["held_write"] },
+    ]);
     expect(out.failed).toEqual([{ item: "devops", why: "409" }]);
-    expect((await rows(a)).map((x) => x.agent)).toEqual(["devops"]);
+    expect((await rows(a)).map((x) => x.agent).sort()).toEqual([
+      "devops",
+      "reviewer",
+    ]);
+    const own = await a.call(
+      "POST",
+      "/api/workspaces/north/agents/reviewer/remove",
+    );
+    expect(own.json.removed).toEqual([
+      { agent: "reviewer", workspace: "north" },
+    ]);
   });
 });
 
