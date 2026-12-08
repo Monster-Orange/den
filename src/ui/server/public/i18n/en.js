@@ -40,15 +40,22 @@
     "set.agents.git_email.d":
       "The no-reply email on commits Den makes for the agents. Never a person's own address. Empty: Den's own.",
     "ap.title.persona_hub_allow": "Allow a Hub persona's own settings?",
-    "ap.noAgentWarn.persona_hub_allow": "If you didn't just choose Allow in Settings, Personas, Deny.",
-    "ap.do.persona_hub_allow": "Let the Hub persona {name} (v{version}) use its own mode and commands",
+    "ap.noAgentWarn.persona_hub_allow":
+      "If you didn't just choose Allow in Settings, Personas, Deny.",
+    "ap.do.persona_hub_allow":
+      "Let the Hub persona {name} (v{version}) use its own mode and commands",
     "crit.k.persona_hub_allow": "Allow a Hub persona's mode and commands",
-    "ap.det.persona_hub_allow.persona": "Persona: {name}, version {version}, from Hub",
+    "ap.det.persona_hub_allow.persona":
+      "Persona: {name}, version {version}, from Hub",
     "ap.det.persona_hub_allow.mode": "Mode: {mode}",
-    "ap.det.persona_hub_allow.commands": "Commands it runs without asking: {commands}",
-    "ap.det.persona_hub_allow.runtime": "Runtime Den can't hold to a mode: {runtime}",
-    "ap.det.persona_hub_allow.then": "Agents on this version get them at their next start or restart. A new version asks again.",
-    "pe.whatHub": "The instructions an agent works by. Personas from Hub are your company's. Edit them in Hub.",
+    "ap.det.persona_hub_allow.commands":
+      "Commands it runs without asking: {commands}",
+    "ap.det.persona_hub_allow.runtime":
+      "Runtime Den can't hold to a mode: {runtime}",
+    "ap.det.persona_hub_allow.then":
+      "Agents on this version get them at their next start or restart. A new version asks again.",
+    "pe.whatHub":
+      "The instructions an agent works by. Personas from Hub are your company's. Edit them in Hub.",
     "pe.f.label": "Show",
     "pe.f.all": "All",
     "pe.f.hub": "From Hub",
@@ -60,15 +67,19 @@
     "pe.agents.n": "{n} agents",
     "pe.hub.from": "From Hub",
     "pe.hub.fromAt": "From Hub · {company}",
-    "pe.hub.unlinked": "Link this Den to your company's Hub to use the personas your team shares.",
+    "pe.hub.unlinked":
+      "Link this Den to your company's Hub to use the personas your team shares.",
     "pe.hub.link": "Link to Hub",
     "pe.hub.readAt": "Read {ago}",
     "pe.hub.readNow": "Read now",
     "pe.hub.never": "Not read yet.",
     "pe.hub.tryAgain": "Try again",
-    "pe.hub.unreachable": "Hub can't be reached. Showing the copy from {ago}, and agents can still use it.",
-    "pe.hub.unreachableNever": "Hub can't be reached, and nothing has been read yet. Check the Hub link, then try again.",
-    "pe.hub.rejected": "Hub no longer accepts this Den. Connect again in Settings, Hub.",
+    "pe.hub.unreachable":
+      "Hub can't be reached. Showing the copy from {ago}, and agents can still use it.",
+    "pe.hub.unreachableNever":
+      "Hub can't be reached, and nothing has been read yet. Check the Hub link, then try again.",
+    "pe.hub.rejected":
+      "Hub no longer accepts this Den. Connect again in Settings, Hub.",
     "pe.hub.noSupport": "This Hub doesn't offer personas to this Den yet.",
     "pe.hub.empty": "Nobody has shared a persona with you yet.",
     "pe.hub.new": "New persona in Hub",
@@ -84,14 +95,23 @@
     "pe.hub.allowed": "Allowed: {what}",
     "pe.copy.ok": "Copy to Hub",
     "pe.copy.title": "Copy {n} to Hub?",
-    "pe.copy.body": "Hub gets its name, description, role and instructions, as a persona only you can see. Share it in Hub. Its mode and commands stay here.",
-    "pe.copy.done": "{n} is in Hub now. Only you see it until you share it there.",
-    "pe.copy.persona_exists": "You already have a persona with this name in Hub. Edit that one in Hub, or duplicate this one under another name.",
-    "pe.copy.persona_forbidden": "Your Hub account can't add personas. Ask an admin of your company on Hub.",
-    "pe.copy.persona_invalid": "Hub refused the persona's {field}. Shorten or change it, then copy again.",
-    "pe.copy.hub_unlinked": "This Den isn't linked to a Hub. Link it in Settings, Hub.",
-    "pe.copy.hub_rejected": "Hub no longer accepts this Den. Connect again in Settings, Hub.",
-    "pe.copy.hub_no_personas": "This Hub can't take personas yet. Try again after Hub is updated.",
-    "pe.copy.hub_unreachable": "Hub couldn't be reached, so nothing was copied. Try again.",
+    "pe.copy.body":
+      "Hub gets its name, description, role and instructions, as a persona only you can see. Share it in Hub. Its mode and commands stay here.",
+    "pe.copy.done":
+      "{n} is in Hub now. Only you see it until you share it there.",
+    "pe.copy.persona_exists":
+      "You already have a persona with this name in Hub. Edit that one in Hub, or duplicate this one under another name.",
+    "pe.copy.persona_forbidden":
+      "Your Hub account can't add personas. Ask an admin of your company on Hub.",
+    "pe.copy.persona_invalid":
+      "Hub refused the persona's {field}. Shorten or change it, then copy again.",
+    "pe.copy.hub_unlinked":
+      "This Den isn't linked to a Hub. Link it in Settings, Hub.",
+    "pe.copy.hub_rejected":
+      "Hub no longer accepts this Den. Connect again in Settings, Hub.",
+    "pe.copy.hub_no_personas":
+      "This Hub can't take personas yet. Try again after Hub is updated.",
+    "pe.copy.hub_unreachable":
+      "Hub couldn't be reached, so nothing was copied. Try again.",
   };
 })((window.denMessages = window.denMessages || {}));

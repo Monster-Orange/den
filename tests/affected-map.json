@@ -35,6 +35,13 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/persona-pane-2344.browser.test.ts": [
+      "src/ui/server/public/persona-pane.js",
+      "src/ui/server/public/persona-ui.js",
+      "src/settings/ui/settings-rows-agents.js",
+      "src/agents/hub-persona-routes.ts",
+      "src/hub-link/hub-persona-pane.ts"
+    ],
     "tests/unit/server/agents-remove-all-1086.browser.test.ts": [
       "src/ui/server/public/agents-remove-all.js",
       "src/ui/server/public/agents-list.js",
@@ -1568,6 +1575,7 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
+        "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
@@ -2039,6 +2047,7 @@
         "tests/unit/server/pane-ime.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
@@ -2280,6 +2289,7 @@
         "tests/unit/server/pane-ime.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -2548,6 +2558,7 @@
         "tests/unit/server/pane-ime.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -3000,6 +3011,7 @@
         "tests/unit/server/pane-ime.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -5182,6 +5194,17 @@
         "src/ui/server/public/peek.js"
       ],
       "run": ["tests/unit/server/peek.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/agents/hub-persona-routes.ts",
+        "src/hub-link/hub-persona-pane.ts",
+        "src/settings/ui/settings-rows-agents.js",
+        "src/ui/server/public/persona-pane.js",
+        "src/ui/server/public/persona-ui.js"
+      ],
+      "run": ["tests/unit/server/persona-pane-2344.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
