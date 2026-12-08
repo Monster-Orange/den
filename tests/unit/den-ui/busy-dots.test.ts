@@ -10,9 +10,9 @@ import * as fs from "fs";
 import * as path from "path";
 import { browserRoots } from "../helpers/browser-files.js";
 
+const STEP_LINE = "Copying the files";
 const SRC = path.join(__dirname, "../../../packages/den-ui/src");
 const read = (f: string) => fs.readFileSync(path.join(SRC, f), "utf-8");
-
 
 type Listener = (e: FakeEvent) => void;
 interface FakeEvent {
@@ -250,7 +250,6 @@ const win = {
   },
   location: { assign: () => {}, href: "http://kit.test/" },
 };
-
 
 type Kit = {
   OPEN_MS: number;
@@ -647,10 +646,10 @@ describe("issues 699 and 1054, 8: no Working card for one request; steps keep it
     );
     await tick(5000);
     expect(card()).toBeNull();
-    step("Copying the files");
+    step(STEP_LINE);
     expect(card()).not.toBeNull();
     expect(card()?.dataset.state).toBe("working");
-    expect(card()!.textContent).toContain("Copying the files");
+    expect(card()!.textContent).toContain(STEP_LINE);
     expect(card()!.innerHTML).not.toContain("<button");
   });
   it("1054: a step named before dotsMs opens it at dotsMs, not before", async () => {

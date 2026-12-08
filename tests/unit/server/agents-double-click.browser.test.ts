@@ -8,6 +8,7 @@ import {
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
+const LIMIT_SAID = "at its limit of 4";
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
 let latest = "";
@@ -207,10 +208,12 @@ describe("the double-click fix", () => {
       }),
     );
     await p.click(btn("fail-one", "fresh"));
-    await p.waitForFunction(() =>
-      (
-        document.querySelector("den-busy > [data-bz-card]")?.textContent ?? ""
-      ).includes("at its limit of 4"),
+    await p.waitForFunction(
+      (said) =>
+        (
+          document.querySelector("den-busy > [data-bz-card]")?.textContent ?? ""
+        ).includes(said),
+      LIMIT_SAID,
     );
     await p.click('den-busy > [data-bz-card] [data-bz="close"]');
     await p.waitForFunction(

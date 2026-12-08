@@ -5,6 +5,9 @@ import type { Browser, Page, Route } from "playwright";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
+const STEP_WORDS = "Ask the person who set up this project.";
+const WAIT_BODY = "Waiting for it to come back…";
+const SAID = "it broke";
 const SRC = path.join(__dirname, "../../../packages/den-ui/src");
 const ORIGIN = "http://kit.test";
 let browser: Browser | null = null;
@@ -373,9 +376,7 @@ describe("UK-2 kit: the working card", () => {
     expect(await dlg(p).locator("[data-bz-why]").textContent()).toBe(
       (await word(p, "err_code")).replace("{code}", "500"),
     );
-    expect(await dlg(p).locator("[data-bz-said]").textContent()).toBe(
-      "it broke",
-    );
+    expect(await dlg(p).locator("[data-bz-said]").textContent()).toBe(SAID);
     const pre = (await dlg(p).locator("pre").textContent()) ?? "";
     expect(pre).toContain(`request ${probe.ids[0]}`);
     expect(pre).not.toMatch(/POST|\/probe|kit\.test/);
@@ -584,7 +585,7 @@ describe("UK-2 kit: the working card", () => {
     await go(p, "restart");
     await dlg(p).locator("h2", { hasText: "Restarting" }).waitFor();
     expect(await dlg(p).locator("[data-bz-live]").textContent()).toBe(
-      "Waiting for it to come back…",
+      WAIT_BODY,
     );
     await p.waitForTimeout(1500);
     expect(await dlg(p).locator("h2").textContent()).toContain("Restarting");
@@ -759,7 +760,7 @@ describe("UK-2 kit: the working card", () => {
     expect(await dlg(p).locator('[data-bz="retry"]').count()).toBe(0);
     expect(await dlg(p).locator("a").count()).toBe(0);
     expect(await dlg(p).locator("[data-bz-step]").textContent()).toBe(
-      "Ask the person who set up this project.",
+      STEP_WORDS,
     );
     expect(await dlg(p).locator("[data-bz-next]").textContent()).toBe(
       await word(p, "next"),

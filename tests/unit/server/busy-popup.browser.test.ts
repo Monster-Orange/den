@@ -206,7 +206,7 @@ describe("BUSY-1: the working card", () => {
     expect(await p.evaluate(() => document.activeElement?.id)).toBe("bz-btn");
     await dlg(p).locator('[data-bz="retry"]').click();
     await p.waitForFunction(
-      () => !!document.querySelector(".den-toast"),
+      () => !!document.querySelector('body > [role="status"]'),
       null,
       {
         timeout: 5000,
