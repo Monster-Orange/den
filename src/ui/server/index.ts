@@ -1533,6 +1533,7 @@ import {
   writeRestartMarker,
 } from "../../updates/server-restart.js";
 import type { Approval, ApprovalQueue } from "../../approvals/approvals.js";
+import { serverDecisionTeller } from "../../approvals/decision-notice.js";
 import { processPathRules } from "../../projects/onboard-reads.js";
 import { handleHubProxy } from "../../hub-link/hub-proxy-routes.js";
 import {
@@ -4973,6 +4974,7 @@ function approvalDeps(): ApprovalDeps {
         heldProjectOf(a),
       ),
     webUrl: () => peopleWebUrl(),
+    decided: (a, by) => void heldDecisions.decided(a, by),
     testBedAsker: (actor) => testBedAsker(getStateDir(), actor),
   };
   return approvals;
@@ -5005,7 +5007,7 @@ async function heldWriteLapsed(a: Approval): Promise<void> {
   const told = await heldLapsed(a, {
     store,
     projectOf: heldProjectOf,
-    tell: tellHeldAsker,
+    tell: () => heldDecisions.expired(a),
   });
   try {
     recordAction(
@@ -5038,6 +5040,10 @@ async function tellHeldAsker(agent: string, text: string): Promise<string> {
     waitMs: restartWaitSeconds() * 1000,
   });
 }
+const heldDecisions = serverDecisionTeller({
+  fallback: tellHeldAsker,
+  projectOf: heldProjectOf,
+});
 const HELD_WRITES_FILE = "held-writes.json";
 async function heldWriteLost(a: Approval | null, why: string): Promise<void> {
   let told = "nobody told";
@@ -5555,9 +5561,12 @@ function typingHeldIds(): Set<string> {
 }
 
 function deliveryHeldIds(): Set<string> {
+  const told = heldDecisions.due();
   return deliveryHeld(
     attentionWaiting(),
-    approvals ? approvals.queue.waitingActors() : [],
+    [...(approvals ? approvals.queue.waitingActors() : [])].filter(
+      (actor) => !told.has(actor.slice("agent:".length)),
+    ),
     pausedAgents(),
   );
 }

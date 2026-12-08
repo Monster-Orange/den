@@ -20,6 +20,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- An agent is told when a person Allows or Denies its held request, or it expires: Den types the request, the decision, who decided and when into its session, with the call's result or error for an Allow, never a secret. A stopped agent gets it when it starts. (issue 2385)
 - Den tells Hub which agents are stopped, so Hub can send comments on a stopped agent's records to its person. Hub hears of a stop or a start at the next sync check. (issue 2381)
 - A stack whose compose file requires a `compose.secret_env` variable (`${VAR:?message}`) starts (issue 2373). Up reads the compose file with the resolved values; down, ps, logs and the edge rejoin use a stand-in and resolve no secret.
 - Den's server opens the managed files pull request for every repo that lacks them (issue 2315). Its first check used to record each existing repo as done and open nothing, so only a hand-run `repo managed backfill` brought `close-on-merge.yml` to a repo that was in a project before. "Done" now means the repo has the current files. The first check, and one more check on a Den that already wrote its state file on 0.4.100, opens the pull request where a file is missing or old, skips a repo with an open pull request and one with no push in 90 days, keeps the 30-second pause between pull requests and stops on a rate limit. The server log has one line for each repo it opened or failed.
