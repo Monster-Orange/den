@@ -32,6 +32,7 @@ import {
   heldWhy,
   parseHeld,
   type NotDelivered,
+  type Reported,
 } from "./hub-delivery-gone.js";
 import {
   ACK_WORDS,
@@ -428,7 +429,7 @@ export class DeliveryLoop {
     id: string,
     state: AckState,
     o: { reason?: string; version?: number; code?: string } = {},
-  ): Promise<Acked> {
+  ): Promise<Reported> {
     if (this.superseded.has(id)) return "gone";
     if (id.startsWith(LOCAL_PREFIX)) {
       this.states.set(id, state);

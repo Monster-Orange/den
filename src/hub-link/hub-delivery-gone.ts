@@ -46,7 +46,7 @@ export function parseHeld(r: unknown, opts: ReadOpts): Delivery | null {
   return dv;
 }
 
-type Reported = "ok" | "gone" | "failed";
+export type Reported = "ok" | "gone" | "failed";
 
 export class Claims extends Set<string> {
   constructor(private readonly ask: (id: string) => Promise<Reported>) {
