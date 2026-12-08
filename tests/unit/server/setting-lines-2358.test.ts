@@ -141,6 +141,29 @@ describe("issue 2358: every writer of a settings file records", () => {
     });
   });
 
+  it("a first change on a fresh install keeps Den's state folder private", () => {
+    const state = path.join(dir(), "fresh", ".den");
+    writeUserFile(path.join(dir(), "user.yml"), "cli_tabs: true\n", {
+      stateDir: state,
+    });
+    expect(fs.statSync(state).mode & 0o777).toBe(0o700);
+  });
+
+  it("a second write of its own is still compared with the file", () => {
+    const d = dir();
+    const file = path.join(d, "user.yml");
+    writeUserFile(file, "a: 1\n", { stateDir: d, by: "x" });
+    writeUserFile(file, "a: 1\nb: 2\n", {
+      stateDir: d,
+      by: "y",
+      value: { a: 1, b: 2 },
+    });
+    fs.writeFileSync(file, "a: 9\nb: 2\n");
+    writeUserFile(file, "a: 9\nb: 3\n", { stateDir: d, by: "z" });
+    const got = readSettingChanges(d);
+    expect([got.a?.by, got.b?.by]).toEqual(["x", "z"]);
+  });
+
   it("names the paths that changed, set or removed, and no others", () => {
     expect(
       changedPaths(
@@ -153,13 +176,14 @@ describe("issue 2358: every writer of a settings file records", () => {
   it("the user config's writer: the changed paths, under who wrote", () => {
     const d = dir();
     const file = path.join(d, "user.yml");
-    writeUserFile(file, "agents:\n  max_concurrent: 3\n", "builder", d);
-    writeUserFile(
-      file,
-      "agents:\n  max_concurrent: 3\ncli_tabs: true\n",
-      "planner",
-      d,
-    );
+    writeUserFile(file, "agents:\n  max_concurrent: 3\n", {
+      by: "builder",
+      stateDir: d,
+    });
+    writeUserFile(file, "agents:\n  max_concurrent: 3\ncli_tabs: true\n", {
+      by: "planner",
+      stateDir: d,
+    });
     const got = readSettingChanges(d);
     expect(got["agents.max_concurrent"]?.by).toBe("builder");
     expect(got.cli_tabs?.by).toBe("planner");

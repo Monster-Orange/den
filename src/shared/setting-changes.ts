@@ -29,7 +29,7 @@ export function noteSettingChange(
   if (!keys.length) return;
   const all = readSettingChanges(dir);
   for (const k of keys) all[k] = { at, by };
-  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   writeFileAtomic(fileIn(dir), JSON.stringify(all, null, 1) + "\n");
 }
 
@@ -49,17 +49,19 @@ function leaves(
   return out;
 }
 
-export function changedPaths(before: unknown, after: unknown): string[] {
-  const a = leaves(before);
-  const b = leaves(after);
+function differing(a: Map<string, string>, b: Map<string, string>) {
   return [...new Set([...a.keys(), ...b.keys()])].filter(
     (k) => a.get(k) !== b.get(k),
   );
 }
 
+export const changedPaths = (before: unknown, after: unknown): string[] =>
+  differing(leaves(before), leaves(after));
+
 function record(dir: () => string, keys: () => string[], by?: string): void {
   try {
-    noteSettingChange(dir(), keys(), by ?? writer());
+    const changed = keys();
+    if (changed.length) noteSettingChange(dir(), changed, by ?? writer());
   } catch (err) {
     process.stderr.write(`setting-changes: not recorded: ${String(err)}\n`);
   }
@@ -73,22 +75,33 @@ function parsed(read: () => string): unknown {
   }
 }
 
+let wrote = { file: "", text: "", leaves: new Map<string, string>() };
+
+function textOf(file: string): string {
+  try {
+    return fs.readFileSync(file, "utf-8");
+  } catch {
+    return "";
+  }
+}
+
 export function writeUserFile(
   file: string,
   text: string,
-  by?: string,
-  stateDir?: string,
+  o: { by?: string; stateDir?: string; value?: unknown } = {},
 ): void {
-  const before = parsed(() => fs.readFileSync(file, "utf-8"));
+  const now = textOf(file);
+  const before =
+    wrote.file === file && wrote.text === now
+      ? wrote.leaves
+      : leaves(parsed(() => now));
   writeFileAtomic(file, text);
+  const after = leaves(o.value ?? parsed(() => text));
+  wrote = { file, text, leaves: after };
   record(
-    () => stateDir ?? getStateDir(),
-    () =>
-      changedPaths(
-        before,
-        parsed(() => text),
-      ),
-    by,
+    () => o.stateDir ?? getStateDir(),
+    () => differing(before, after),
+    o.by,
   );
 }
 

@@ -1457,7 +1457,10 @@ export function runSettingChange(
   }
   const kept = backup(d);
   fs.mkdirSync(path.dirname(d.userFile), { recursive: true });
-  writeUserFile(d.userFile, text, asked?.agent, path.dirname(d.backupDir));
+  writeUserFile(d.userFile, text, {
+    by: asked?.agent,
+    stateDir: path.dirname(d.backupDir),
+  });
   d.audit(
     `setting_change ${trailChange(key, getPath(c.before, key.split(".")), value, "default")}${asked?.agent ? ` (asked by ${asked.agent})` : ""}`,
     reason,
