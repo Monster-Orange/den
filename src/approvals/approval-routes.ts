@@ -136,19 +136,6 @@ function changed(deps: { changed?: () => void }): void {
   }
 }
 
-function tellDecided(
-  deps: { decided?: (a: Approval, by: string | null) => void },
-  a: Approval | null,
-  by: string | null,
-): void {
-  if (!a) return;
-  try {
-    deps.decided?.(a, by);
-  } catch {
-    /* empty */
-  }
-}
-
 function askerOf(req: http.IncomingMessage): string {
   return principalOf(req) ?? "loopback";
 }
@@ -502,7 +489,6 @@ export async function handleApprovalRoutes(
     held?: (agent: string, project: string | undefined) => void;
     changed?: () => void;
     withdrawn?: (a: Approval, reason: string, by: string) => void;
-    decided?: (a: Approval, by: string | null) => void;
     webUrl?: () => string | null;
     testBedAsker?: (actor: string) => boolean;
   },
@@ -721,17 +707,6 @@ export async function handleApprovalRoutes(
         principalOf(req),
       );
     changed(deps);
-    tellDecided(
-      deps,
-      r.ok
-        ? r.repeat
-          ? null
-          : r.approval
-        : r.code === "actor_gone"
-          ? deps.queue.get(dec[1])
-          : null,
-      principalOf(req) ?? null,
-    );
     if (r.ok) {
       sendJson(res, { ok: true, ...approvalView(r.approval) });
       forgetOnce(r.approval);

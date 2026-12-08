@@ -1,6 +1,14 @@
 import { embedDelivery, type Delivery } from "../hub-link/hub-delivery.js";
+import { recordAction } from "../logs-audit/audit.js";
+import {
+  heldLapsed,
+  heldLost,
+  type LapsedDeps,
+} from "../notifications/held-bell.js";
 import { redactSecrets, safeLine } from "../secrets/redact.js";
-import type { Approval } from "./approvals.js";
+import { osUser } from "../sign-in/web-secret.js";
+import { OPERATOR_PRINCIPAL } from "../test-installs/test-operator.js";
+import type { Approval, ApprovalQueue } from "./approvals.js";
 
 export interface HeldDecision {
   held_id: string;
@@ -144,17 +152,97 @@ export function decisionTeller(d: DecisionTellerDeps) {
   };
 }
 
-export function serverDecisionTeller(
-  d: Pick<DecisionTellerDeps, "fallback" | "projectOf">,
+export function tellingQueue(
+  queue: ApprovalQueue,
+  teller: Pick<ReturnType<typeof decisionTeller>, "decided">,
+): ApprovalQueue {
+  const decide = queue.decide.bind(queue);
+  queue.decide = async (id, decision, by, chosen) => {
+    const r = await decide(id, decision, by, chosen);
+    if (by.startsWith("auto:")) return r;
+    const ended = r.ok
+      ? r.repeat
+        ? null
+        : r.approval
+      : r.code === "actor_gone"
+        ? queue.get(id)
+        : null;
+    if (ended)
+      void teller.decided(
+        ended,
+        by === OPERATOR_PRINCIPAL ? by : `person:${osUser()}`,
+      );
+    return r;
+  };
+  return queue;
+}
+
+export function serverHeldEnds(
+  d: Pick<DecisionTellerDeps, "fallback" | "projectOf"> & {
+    store: () => LapsedDeps["store"];
+  },
 ) {
-  let queue: typeof import("../hub-link/hub-delivery-service.js") | undefined;
-  return decisionTeller({
+  let sessions:
+    | typeof import("../hub-link/hub-delivery-service.js")
+    | undefined;
+  const teller = decisionTeller({
     ...d,
     relay: async (dv) => {
-      queue = await import("../hub-link/hub-delivery-service.js");
-      return queue.relayMessage(dv);
+      sessions = await import("../hub-link/hub-delivery-service.js");
+      return sessions.relayMessage(dv);
     },
-    seen: (id) => queue?.relaySeen(id) ?? false,
-    landed: (id) => queue?.relayLanded(id) ?? false,
+    seen: (id) => sessions?.relaySeen(id) ?? false,
+    landed: (id) => sessions?.relayLanded(id) ?? false,
   });
+  const trail = (verb: string, detail: string, actor?: string) => {
+    try {
+      recordAction(null, { verb, detail }, actor);
+    } catch {
+      /* empty */
+    }
+  };
+  return {
+    watch: (queue: ApprovalQueue) => tellingQueue(queue, teller),
+    holding(actors: Iterable<string>): string[] {
+      const due = teller.due();
+      return [...actors].filter((a) => !due.has(a.replace(/^agent:/, "")));
+    },
+    async expired(a: Approval): Promise<void> {
+      let store: LapsedDeps["store"];
+      try {
+        store = d.store();
+      } catch {
+        return;
+      }
+      const told = await heldLapsed(a, {
+        store,
+        projectOf: d.projectOf,
+        tell: () => teller.expired(a),
+      });
+      trail(
+        "approval-expired",
+        `lapsed unanswered: ${a.action}: ${a.summary} [${a.id}]; ${a.actor} ${told}`,
+        a.actor,
+      );
+    },
+    async lost(a: Approval | null, why: string): Promise<void> {
+      let told = "nobody told";
+      try {
+        told = await heldLost(a, why, {
+          store: d.store(),
+          projectOf: d.projectOf,
+          tell: d.fallback,
+        });
+      } catch {
+        /* empty */
+      }
+      trail(
+        "approval-lost",
+        a
+          ? `lost at a restart: ${a.action}: ${a.summary} [${a.id}] (${why}); ${a.actor} ${told}`
+          : `lost at a restart: ${why}`,
+        a?.actor,
+      );
+    },
+  };
 }

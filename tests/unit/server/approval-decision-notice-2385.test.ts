@@ -12,7 +12,10 @@ import {
   handleApprovalRoutes,
   type HeldActions,
 } from "../../../src/approvals/approval-routes.js";
-import { decisionTeller } from "../../../src/approvals/decision-notice.js";
+import {
+  decisionTeller,
+  tellingQueue,
+} from "../../../src/approvals/decision-notice.js";
 import { DeliveryLoop } from "../../../src/hub-link/hub-delivery-loop.js";
 import { SeenDeliveries } from "../../../src/hub-link/hub-delivery.js";
 import {
@@ -78,11 +81,14 @@ const actions = {
 } as unknown as HeldActions;
 
 let clock = Date.parse("2026-12-08T10:00:00.000Z");
-const queue = createApprovalQueue(actions, () => stateDir, {
-  now: () => clock,
-  ttlMs: 60_000,
-  onExpire: (a) => void teller.expired(a),
-});
+const queue = tellingQueue(
+  createApprovalQueue(actions, () => stateDir, {
+    now: () => clock,
+    ttlMs: 60_000,
+    onExpire: (a) => void teller.expired(a),
+  }),
+  teller,
+);
 
 let server: http.Server;
 let base = "";
@@ -137,7 +143,6 @@ beforeAll(async () => {
         actions,
         enabled: () => true,
         autoAllow: () => (auto ? "test" : null),
-        decided: (a, by) => void teller.decided(a, by),
       },
     )
       .then((handled) => {
