@@ -28,6 +28,7 @@ config and manifest changes a distribution must make to move to it under
 ### Known issues
 
 - Hub tools: one test of a slow stop during the restart that loads Hub's tools is skipped. On a full CI run it found no record of the restart, although it passes alone. (issue 2390)
+- Agents page: one test of picking an open agent's row to put the keyboard in its terminal is skipped. It failed on the release run, although it passes on pull requests. (issue 1992)
 
 ## [0.4.103] - 2026-12-07
 
