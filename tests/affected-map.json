@@ -1217,7 +1217,9 @@
     ],
     "tests/unit/hub-link/hub-tools-slow-stop.integration.test.ts": [
       "src/hub-link/hub-tools.ts",
-      "src/hub-link/hub-tools-service.ts"
+      "src/hub-link/hub-tools-service.ts",
+      "src/hub-link/hub-project-sync.ts",
+      "src/ui/server/hub-sync-service.ts"
     ],
     "tests/unit/suite-teardown.test.ts": [
       "src/gate/pillars/browser/setup.ts",
@@ -4241,8 +4243,10 @@
     },
     {
       "when": [
+        "src/hub-link/hub-project-sync.ts",
         "src/hub-link/hub-tools-service.ts",
-        "src/hub-link/hub-tools.ts"
+        "src/hub-link/hub-tools.ts",
+        "src/ui/server/hub-sync-service.ts"
       ],
       "run": ["tests/unit/hub-link/hub-tools-slow-stop.integration.test.ts"],
       "why": "starts Den as a process: its subject"

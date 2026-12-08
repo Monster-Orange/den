@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -11,6 +11,7 @@ import {
   type AgentsPageServer,
 } from "../server/helpers/agents-page-server.js";
 import { runtimeArgs } from "../helpers/unwrap-sandbox.js";
+import { SessionHost } from "../../../src/sessions/host.js";
 
 const TOKEN = "hubi_TESTONLY_tools_slow_stop_8d1a";
 
@@ -30,6 +31,22 @@ const hub = {
   server: null as http.Server | null,
   tools: A as unknown[],
 };
+
+let hostListDelayMs = 0;
+const hostProto = SessionHost.prototype as unknown as {
+  onLine(conn: unknown, line: string): void;
+};
+const onLine = hostProto.onLine;
+jest.spyOn(hostProto, "onLine").mockImplementation(function (
+  this: unknown,
+  conn,
+  line,
+) {
+  const answer = () => onLine.call(this, conn, line);
+  if (hostListDelayMs && line.includes('"op":"list"'))
+    setTimeout(answer, hostListDelayMs);
+  else answer();
+});
 
 let s: AgentsPageServer;
 let tokenDir = "";
@@ -112,19 +129,27 @@ async function until(f: () => boolean, ms = 30_000): Promise<void> {
   }
 }
 
-const seen = (): Record<string, { conv: string; hash: string }> => {
+interface ToolsState {
+  agents?: Record<string, { conv: string; hash: string }>;
+  launches?: Record<string, { hash?: string }>;
+  tried?: Record<string, string>;
+}
+
+const toolsState = (): ToolsState => {
   try {
-    return (
-      JSON.parse(
-        fs.readFileSync(
-          path.join(s.stateDir, "hub", "tools-seen.json"),
-          "utf8",
-        ),
-      ) as { agents: Record<string, { conv: string; hash: string }> }
-    ).agents;
+    return JSON.parse(
+      fs.readFileSync(path.join(s.stateDir, "hub", "tools-seen.json"), "utf8"),
+    ) as ToolsState;
   } catch {
     return {};
   }
+};
+
+const seen = () => toolsState().agents ?? {};
+
+const restartRecorded = (): boolean => {
+  const { tried, launches } = toolsState();
+  return !!tried?.planner && launches?.planner?.hash === tried.planner;
 };
 
 function endedTurn(token: string, cwd: string): void {
@@ -162,7 +187,7 @@ const auditRows = (): string[] =>
     .filter((l) => l.includes("to load Hub's new tools"));
 
 describe("issue 193, 0.4.57: a slow stop during Den's restart for Hub's tools", () => {
-  it.skip("waits for the stop, then resumes the same conversation; one restart audited", async () => {
+  it("waits for the stop, then resumes the same conversation; one restart audited", async () => {
     const start = await call("POST", "/api/workspaces/north/agents", {
       persona: "planner",
     });
@@ -189,8 +214,10 @@ describe("issue 193, 0.4.57: a slow stop during Den's restart for Hub's tools", 
     expect(rows.sessions.find((x) => x.agent === "planner")?.state).not.toMatch(
       /stopped/,
     );
+    hostListDelayMs = 5_000;
 
-    await new Promise((r) => setTimeout(r, 3_000));
+    await until(restartRecorded);
+    hostListDelayMs = 0;
     expect(s.made.length).toBe(next + 1);
     const audited = auditRows();
     expect(audited).toHaveLength(1);
