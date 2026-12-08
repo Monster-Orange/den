@@ -1403,8 +1403,6 @@ import {
   type HeldCheck,
 } from "../../approvals/approval-routes.js";
 import {
-  heldLapsed,
-  heldLost,
   noteHeldWithdrawn,
   syncHeldBell,
 } from "../../notifications/held-bell.js";
@@ -1533,6 +1531,7 @@ import {
   writeRestartMarker,
 } from "../../updates/server-restart.js";
 import type { Approval, ApprovalQueue } from "../../approvals/approvals.js";
+import { serverHeldEnds } from "../../approvals/decision-notice.js";
 import { processPathRules } from "../../projects/onboard-reads.js";
 import { handleHubProxy } from "../../hub-link/hub-proxy-routes.js";
 import {
@@ -4936,12 +4935,12 @@ function approvalDeps(): ApprovalDeps {
   });
   approvals = {
     actions,
-    queue: createApprovalQueue(actions, () => getStateDir(), {
+    queue: heldEnds.watch(createApprovalQueue(actions, () => getStateDir(), {
       ttlMs: () => heldWriteWaitMinutes() * 60_000,
       file: path.join(getStateDir(), HELD_WRITES_FILE),
-      onExpire: (a) => void heldWriteLapsed(a),
-      onLost: (a, why) => void heldWriteLost(a, why),
-    }),
+      onExpire: (a) => void heldEnds.expired(a),
+      onLost: (a, why) => void heldEnds.lost(a, why),
+    })),
     enabled: () => readMcpConfig().approvals,
     autoAllow: (action, agent, workspace) =>
       selfUpdateAutoAllow(action, agent, workspace, selfUpdateAuto),
@@ -4995,31 +4994,6 @@ function heldProjectOf(a: Approval): string | undefined {
       ? (readAgentRecord(getStateDir(), a.agent)?.workspace ?? undefined)
       : undefined;
 }
-async function heldWriteLapsed(a: Approval): Promise<void> {
-  let store: ReturnType<typeof notificationDeps>["store"];
-  try {
-    store = notificationDeps().store;
-  } catch {
-    return;
-  }
-  const told = await heldLapsed(a, {
-    store,
-    projectOf: heldProjectOf,
-    tell: tellHeldAsker,
-  });
-  try {
-    recordAction(
-      null,
-      {
-        verb: "approval-expired",
-        detail: `lapsed unanswered: ${a.action}: ${a.summary} [${a.id}]; ${a.actor} ${told}`,
-      },
-      a.actor,
-    );
-  } catch {
-    /* empty */
-  }
-}
 async function tellHeldAsker(agent: string, text: string): Promise<string> {
   const ops = await import("../../agents/agent-ops.js");
   const { webDeps } = await import("../../agents/agent-routes.js");
@@ -5039,32 +5013,11 @@ async function tellHeldAsker(agent: string, text: string): Promise<string> {
   });
 }
 const HELD_WRITES_FILE = "held-writes.json";
-async function heldWriteLost(a: Approval | null, why: string): Promise<void> {
-  let told = "nobody told";
-  try {
-    told = await heldLost(a, why, {
-      store: notificationDeps().store,
-      projectOf: heldProjectOf,
-      tell: tellHeldAsker,
-    });
-  } catch {
-    /* empty */
-  }
-  try {
-    recordAction(
-      null,
-      {
-        verb: "approval-lost",
-        detail: a
-          ? `lost at a restart: ${a.action}: ${a.summary} [${a.id}] (${why}); ${a.actor} ${told}`
-          : `lost at a restart: ${why}`,
-      },
-      a?.actor,
-    );
-  } catch {
-    /* empty */
-  }
-}
+const heldEnds = serverHeldEnds({
+  fallback: tellHeldAsker,
+  projectOf: heldProjectOf,
+  store: () => notificationDeps().store,
+});
 function agentSandboxHeldOp() {
   const deps = (): SandboxSetDeps => ({
     record: (id, project) => agentRecord(agentWebDeps(), id, project),
@@ -5557,7 +5510,7 @@ function typingHeldIds(): Set<string> {
 function deliveryHeldIds(): Set<string> {
   return deliveryHeld(
     attentionWaiting(),
-    approvals ? approvals.queue.waitingActors() : [],
+    heldEnds.holding(approvals?.queue.waitingActors() ?? []),
     pausedAgents(),
   );
 }
