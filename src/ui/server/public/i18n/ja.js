@@ -3077,7 +3077,7 @@
     "pe.agents.n": "エージェント {n} 件",
     "pe.hub.from": "Hub から",
     "pe.hub.fromAt": "Hub から · {company}",
-    "pe.hub.unlinked": "この Den を会社の Hub に接続すると、チームが共有するペルソナを使えます。", // words-ok: the approved personas mock's words
+    "pe.hub.unlinked": "この Den を会社の Hub に接続すると、そこで共有されているペルソナを使えます。",
     "pe.hub.link": "Hub に接続",
     "pe.hub.readAt": "{ago}に読み込み",
     "pe.hub.readNow": "今すぐ読み込む",
@@ -3091,7 +3091,7 @@
     "pe.hub.new": "Hub で新規ペルソナ",
     "pe.hub.open": "Hub で開く",
     "pe.hub.onlyYou": "自分のみ",
-    "pe.hub.team": "チームメンバー", // words-ok: the approved personas mock's words
+    "pe.hub.team": "選んだ人",
     "pe.hub.everyone": "全員",
     "pe.hub.everyoneAt": "{company} の全員",
     "pe.hub.by": "作成: {who}",

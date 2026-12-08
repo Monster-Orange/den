@@ -3160,7 +3160,7 @@
     "pe.agents.n": "{n} agentes",
     "pe.hub.from": "De Hub",
     "pe.hub.fromAt": "De Hub · {company}",
-    "pe.hub.unlinked": "Vincula este Den con el Hub de tu empresa para usar las personas que comparte tu equipo.", // words-ok: the approved personas mock's words
+    "pe.hub.unlinked": "Vincula este Den con el Hub de tu empresa para usar las personas que se comparten allí.",
     "pe.hub.link": "Vincular con Hub",
     "pe.hub.readAt": "Leídas {ago}",
     "pe.hub.readNow": "Leer ahora",
@@ -3174,7 +3174,7 @@
     "pe.hub.new": "Nueva persona en Hub",
     "pe.hub.open": "Abrir en Hub",
     "pe.hub.onlyYou": "Solo tú",
-    "pe.hub.team": "Miembros del equipo", // words-ok: the approved personas mock's words
+    "pe.hub.team": "Gente elegida",
     "pe.hub.everyone": "Todos",
     "pe.hub.everyoneAt": "Todos en {company}",
     "pe.hub.by": "de {who}",
