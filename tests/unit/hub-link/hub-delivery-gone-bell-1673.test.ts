@@ -1,0 +1,76 @@
+import fs from "node:fs";
+import path from "node:path";
+import {
+  goneBell,
+  goneKeepDays,
+} from "../../../src/hub-link/hub-delivery-gone";
+
+const KEYS = [
+  "bell.m.deliveryGone.agent_removed",
+  "bell.m.deliveryGone.no_agent",
+];
+
+type Added = {
+  subject: string;
+  scope: string;
+  msg: { key: string; vars: Record<string, unknown> };
+};
+
+const bell = (why: "agent_removed" | "no_agent", workspace?: string) => {
+  const added: Added[] = [];
+  goneBell("ag-1", 2, why, {
+    store: {
+      add: (n: unknown) => added.push(n as Added),
+      withdraw: () => undefined,
+    } as never,
+    recOf: () =>
+      workspace
+        ? ({ id: "ag-1", workspace, displayName: "Ada" } as never)
+        : null,
+  });
+  return added;
+};
+
+describe("issue 1673: the Not delivered notice", () => {
+  it("names the agent, the count and the reason, in the agent's project", () => {
+    expect(bell("agent_removed", "web")).toMatchObject([
+      {
+        subject: "record:delivery-gone:ag-1",
+        scope: "workspace/web",
+        msg: { key: KEYS[0], vars: { name: "Ada", n: 2 } },
+      },
+    ]);
+  });
+
+  it("still rings for an agent with no record left, under Den", () => {
+    expect(bell("no_agent")).toMatchObject([
+      { scope: "den", msg: { key: KEYS[1], vars: { name: "ag-1", n: 2 } } },
+    ]);
+  });
+
+  it.each([
+    "src/ui/server/public/i18n/en.js",
+    "src/ui/server/public/i18n/es.js",
+    "src/ui/server/public/i18n/ja.js",
+  ])("%s has both reasons", (file) => {
+    const text = fs.readFileSync(
+      path.join(__dirname, "../../..", file),
+      "utf-8",
+    );
+    for (const k of KEYS) expect(text).toContain(`"${k}":`);
+  });
+});
+
+describe("issue 1673: hub.delivery_gone_keep_days", () => {
+  const days = (v?: unknown) =>
+    goneKeepDays({}, { hub: { delivery_gone_keep_days: v } });
+
+  it("is 30 days by default, and 0 keeps them", () => {
+    expect(days()).toBe(30);
+    expect(days(0)).toBe(0);
+  });
+
+  it("refuses anything else, naming the key", () => {
+    expect(() => days(-1)).toThrow(/hub\.delivery_gone_keep_days/);
+  });
+});
