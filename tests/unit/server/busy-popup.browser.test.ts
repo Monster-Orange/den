@@ -93,15 +93,13 @@ const start = (p: Page) =>
     const w = window as unknown as { bzT0: number; bzShownAt: number | null };
     w.bzShownAt = null;
     new MutationObserver((_r, mo) => {
-      if (document.querySelector("dialog.bz-dlg[open]")) {
+      if (document.querySelector("den-busy")) {
         w.bzShownAt = performance.now();
         mo.disconnect();
       }
     }).observe(document.body, {
       subtree: true,
       childList: true,
-      attributes: true,
-      attributeFilter: ["open"],
     });
     w.bzT0 = performance.now();
     const wp = window as unknown as { bzProbeAt: number | null };
@@ -115,10 +113,10 @@ const start = (p: Page) =>
     );
   }, PROBE);
 
-const dlg = (p: Page) => p.locator("dialog.bz-dlg");
+const dlg = (p: Page) => p.locator("den-busy > .bz-card");
 
-describe("BUSY-1: the working pop-up", () => {
-  it("a slow answer: the button holds (disabled, aria-busy) with no pop-up, then Success gives it back with a toast", async () => {
+describe("BUSY-1: the working card", () => {
+  it("a slow answer: the button holds (disabled, aria-busy) with no card, then Success gives it back with a toast", async () => {
     if (skip()) return;
     const p = await page(1280, true);
     await stub(p, [[2000, 200]]);
@@ -132,7 +130,7 @@ describe("BUSY-1: the working pop-up", () => {
       "true",
     );
     await p.clock.runFor(1500);
-    expect(await p.locator("den-busy dialog[open]").count()).toBe(0);
+    expect(await p.locator("den-busy").count()).toBe(0);
     await expect(p.locator("#bz-btn").getAttribute("aria-busy")).resolves.toBe(
       "true",
     );
@@ -140,12 +138,12 @@ describe("BUSY-1: the working pop-up", () => {
     await p
       .locator(".den-toast", { hasText: "Done: linked." })
       .waitFor({ timeout: 5000 });
-    expect(await p.locator("dialog.bz-dlg[open]").count()).toBe(0);
+    expect(await p.locator("den-busy").count()).toBe(0);
     await expect(p.locator("#bz-btn").isDisabled()).resolves.toBe(false);
     expect(await p.evaluate(() => document.activeElement?.id)).toBe("bz-btn");
   }, 30_000);
 
-  it("a fast answer (100 ms): no pop-up ever", async () => {
+  it("a fast answer (100 ms): no card ever", async () => {
     if (skip()) return;
     const p = await page(1280, true);
     let answer: () => void = () => {};
@@ -164,9 +162,9 @@ describe("BUSY-1: the working pop-up", () => {
     await p.evaluate(() => {
       (window as unknown as { seen: boolean }).seen = false;
       new MutationObserver(() => {
-        if (document.querySelector("dialog.bz-dlg"))
+        if (document.querySelector("den-busy"))
           (window as unknown as { seen: boolean }).seen = true;
-      }).observe(document.body, { childList: true });
+      }).observe(document.body, { subtree: true, childList: true });
     });
     await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 1000);
     await start(p);
@@ -191,22 +189,25 @@ describe("BUSY-1: the working pop-up", () => {
       [0, 200],
     ]);
     await start(p);
+    await p.focus("#bz-btn");
     await dlg(p).locator('[data-bz="retry"]').waitFor({ timeout: 5000 });
-    await expect(dlg(p).textContent()).resolves.toContain(
-      "Hub answered with an error (500).",
+    expect(await dlg(p).getAttribute("data-state")).toBe("failure");
+    expect(await dlg(p).getAttribute("role")).toBe("alert");
+    await expect(dlg(p).locator("pre").textContent()).resolves.toContain(
+      `request ${st.ids[0]}`,
+    );
+    await expect(p.locator("#bz-btn").getAttribute("aria-busy")).resolves.toBe(
+      null,
     );
     const acts = await dlg(p)
       .locator(".bz-ft button")
       .evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.bz));
-    expect(acts.slice(-2)).toEqual(["close", "retry"]);
-    expect(
-      await p.evaluate(() => document.activeElement?.getAttribute("data-bz")),
-    ).toBe("retry");
+    expect(acts).toEqual(["details", "retry"]);
+    expect(await p.evaluate(() => document.activeElement?.id)).toBe("bz-btn");
     await dlg(p).locator('[data-bz="retry"]').click();
-    await p
-      .locator("dialog.bz-dlg[open]")
-      .waitFor({ state: "detached", timeout: 5000 });
-    expect(await p.locator(".den-toast").count()).toBeGreaterThan(0);
+    await p.locator(".den-toast").first().waitFor({ timeout: 5000 });
+    expect(await p.locator("den-busy").count()).toBe(0);
+    expect(await p.evaluate(() => document.activeElement?.id)).toBe("bz-btn");
     expect(st.ids).toHaveLength(2);
     expect(st.ids[0]).toMatch(/^[A-Za-z0-9-]{8,64}$/);
     expect(st.ids[1]).toMatch(/^[A-Za-z0-9-]{8,64}$/);
@@ -233,28 +234,25 @@ describe("BUSY-1: the working pop-up", () => {
     });
     await start(p);
     await p.clock.runFor(12_000);
-    expect(await p.locator("den-busy dialog[open]").count()).toBe(0);
+    expect(await p.locator("den-busy").count()).toBe(0);
     await expect(p.locator("#bz-btn").getAttribute("aria-busy")).resolves.toBe(
       "true",
     );
     await p.clock.runFor(50_000);
     await dlg(p).waitFor({ state: "visible" });
     await dlg(p).locator('[data-bz="check"]').waitFor();
-    await expect(dlg(p).textContent()).resolves.toContain(
-      "No answer from Hub yet.",
-    );
+    expect(await dlg(p).getAttribute("data-state")).toBe("noanswer");
+    expect(await dlg(p).getAttribute("role")).toBe("alert");
     await dlg(p).locator('[data-bz="check"]').click();
     await p.clock.runFor(1000);
-    await p
-      .locator("dialog.bz-dlg[open]")
-      .waitFor({ state: "detached", timeout: 5000 });
+    await p.locator("den-busy").waitFor({ state: "detached", timeout: 5000 });
     expect(await p.locator(".den-toast").count()).toBeGreaterThan(0);
     expect(asked).toHaveLength(1);
     expect(asked[0]).toContain(st.ids[0]);
     expect(st.ids).toHaveLength(1);
   }, 60_000);
 
-  it("at 390 the Failure footer wraps inside the pop-up, Try again alone on the last row", async () => {
+  it("at 390 the Failure footer wraps inside the card, Try again alone on the last row", async () => {
     if (skip()) return;
     const p = await page(390);
     await stub(p, [[0, 500]]);
@@ -264,7 +262,7 @@ describe("BUSY-1: the working pop-up", () => {
     const box = (await dlg(p).boundingBox())!;
     expect(box.width).toBeLessThanOrEqual(390 - 32 + 1);
     const r = (await retry.boundingBox())!;
-    const c = (await dlg(p).locator('[data-bz="close"]').boundingBox())!;
+    const c = (await dlg(p).locator('[data-bz="details"]').boundingBox())!;
     expect(r.x + r.width).toBeLessThanOrEqual(box.x + box.width);
     expect(r.x).toBeGreaterThanOrEqual(box.x);
     expect(r.y).toBeGreaterThanOrEqual(c.y + c.height);

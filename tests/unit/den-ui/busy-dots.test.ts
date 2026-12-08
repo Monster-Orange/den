@@ -112,6 +112,10 @@ class El {
   remove() {
     this.parentNode?.removeChild(this);
   }
+  contains(n: El | null): boolean {
+    for (; n; n = n.parentNode) if (n === this) return true;
+    return false;
+  }
   get textContent(): string {
     if (this.tagName === "#TEXT" || this.tagName === "#COMMENT")
       return this.text;
@@ -281,9 +285,19 @@ function loadKit(): Kit {
     .replace(/^import .*$/gm, "")
     .replace(/import\.meta\.url/g, JSON.stringify("http://kit.test/busy.js"))
     .replace(/^export\s+/gm, "");
-  return new Function("BUSY_WORDS", `${src}\nreturn { ${names.join(", ")} };`)(
-    words,
-  ) as Kit;
+  const toastStack = () => {
+    const found = doc.body.querySelectorAll(".den-toasts")[0];
+    if (found) return found;
+    const stack = new El("div");
+    stack.className = "den-toasts";
+    doc.body.append(stack);
+    return stack;
+  };
+  return new Function(
+    "BUSY_WORDS",
+    "toastStack",
+    `${src}\nreturn { ${names.join(", ")} };`,
+  )(words, toastStack) as Kit;
 }
 
 const g = globalThis as unknown as Record<string, unknown>;
@@ -309,7 +323,7 @@ function button(label = "Save changes") {
   doc.body.append(b);
   return b;
 }
-const dialog = () => doc.body.querySelectorAll("dialog")[0] ?? null;
+const card = () => doc.body.querySelectorAll(".bz-card")[0] ?? null;
 const held = (b: El) =>
   !b.disabled &&
   b.getAttribute("aria-disabled") === "true" &&
@@ -574,35 +588,35 @@ describe("issue 699, 7: reduced motion", () => {
   });
 });
 
-describe("issues 699 and 1054, 8: no Working pop-up for one request; steps keep it at 3 s", () => {
+describe("issues 699 and 1054, 8: no Working card for one request; steps keep it at 3 s", () => {
   it("the default is 3000 ms, exported as DOTS_MS", () => {
     expect(kit.DOTS_MS).toBe(3000);
   });
-  it("1054: a held button never opens the Working pop-up; the dots stay until the answer", async () => {
+  it("1054: a held button never shows the Working card; the dots stay until the answer", async () => {
     const b = button();
     const out = kit.busyAction("save", () => answer(30_000), { button: b });
     await tick(3000);
-    expect(dialog()?.open ?? false).toBe(false);
+    expect(card()).toBeNull();
     await tick(26_999);
-    expect(dialog()?.open ?? false).toBe(false);
+    expect(card()).toBeNull();
     expect(held(b)).toBe(true);
     await tick(1);
     await expect(out).resolves.toEqual({ ok: true });
-    expect(dialog()).toBeNull();
+    expect(card()).toBeNull();
     expect(b.disabled).toBe(false);
     expect(toasts).toEqual(["Saved"]);
   });
-  it("1054: no answer by NO_ANSWER_MS opens the no-answer pop-up (Check again), not Working", async () => {
+  it("1054: no answer by NO_ANSWER_MS shows the no-answer card (Check again), not Working", async () => {
     const b = button();
     void kit.busyAction("save", () => answer(120_000), { button: b });
     await tick(kit.NO_ANSWER_MS - 1);
-    expect(dialog()?.open ?? false).toBe(false);
+    expect(card()).toBeNull();
     await tick(1);
-    expect(dialog()?.open).toBe(true);
-    expect(dialog()?.dataset.state).toBe("noanswer");
+    expect(card()).not.toBeNull();
+    expect(card()?.dataset.state).toBe("noanswer");
     expect(held(b)).toBe(true);
   });
-  it("1054: an action with named steps (steps: true) keeps the pop-up at dotsMs", async () => {
+  it("1054: an action with named steps (steps: true) keeps the card at dotsMs", async () => {
     const w = (x: Record<string, string>) => ({ en: x, es: x, ja: x });
     kit.registerActions({
       long: {
@@ -614,13 +628,13 @@ describe("issues 699 and 1054, 8: no Working pop-up for one request; steps keep 
     const b = button();
     void kit.busyAction("long", () => answer(10_000), { button: b });
     await tick(2999);
-    expect(dialog()?.open ?? false).toBe(false);
+    expect(card()).toBeNull();
     await tick(1);
-    expect(dialog()?.open).toBe(true);
-    expect(dialog()?.dataset.state).toBe("working");
+    expect(card()).not.toBeNull();
+    expect(card()?.dataset.state).toBe("working");
     expect(held(b)).toBe(true);
   });
-  it("1054: a run that names its steps (progress) gets the pop-up, from dotsMs", async () => {
+  it("1054: a run that names its steps (progress) gets the card, from dotsMs", async () => {
     const b = button();
     let step: (t: string) => void = () => {};
     void kit.busyAction(
@@ -632,12 +646,12 @@ describe("issues 699 and 1054, 8: no Working pop-up for one request; steps keep 
       { button: b },
     );
     await tick(5000);
-    expect(dialog()?.open ?? false).toBe(false);
+    expect(card()).toBeNull();
     step("Copying the files");
-    expect(dialog()?.open).toBe(true);
-    expect(dialog()?.dataset.state).toBe("working");
-    expect(dialog()!.textContent).toContain("Copying the files");
-    expect(dialog()!.innerHTML).not.toContain("<button");
+    expect(card()).not.toBeNull();
+    expect(card()?.dataset.state).toBe("working");
+    expect(card()!.textContent).toContain("Copying the files");
+    expect(card()!.innerHTML).not.toContain("<button");
   });
   it("1054: a step named before dotsMs opens it at dotsMs, not before", async () => {
     const b = button();
@@ -650,9 +664,9 @@ describe("issues 699 and 1054, 8: no Working pop-up for one request; steps keep 
       { button: b },
     );
     await tick(2999);
-    expect(dialog()?.open ?? false).toBe(false);
+    expect(card()).toBeNull();
     await tick(1);
-    expect(dialog()?.open).toBe(true);
+    expect(card()).not.toBeNull();
   });
   it("configureBusy({ dotsMs }) moves it, for an action with steps", async () => {
     kit.configureBusy({ dotsMs: 1000 });
@@ -662,21 +676,21 @@ describe("issues 699 and 1054, 8: no Working pop-up for one request; steps keep 
       steps: true,
     });
     await tick(999);
-    expect(dialog()?.open ?? false).toBe(false);
+    expect(card()).toBeNull();
     await tick(1);
-    expect(dialog()?.open).toBe(true);
+    expect(card()).not.toBeNull();
   });
   it("no button (nothing shows dots): OPEN_MS as before", async () => {
     void kit.busyAction("save", () => answer(10_000));
     await tick(kit.OPEN_MS);
-    expect(dialog()?.open).toBe(true);
+    expect(card()).not.toBeNull();
   });
-  it("an answer under 3 s gives the label back, with no pop-up; said as today", async () => {
+  it("an answer under 3 s gives the label back, with no card; said as today", async () => {
     const b = button();
     const out = kit.busyAction("save", () => answer(2500), { button: b });
     await tick(2500);
     await expect(out).resolves.toEqual({ ok: true });
-    expect(dialog()).toBeNull();
+    expect(card()).toBeNull();
     expect(b.disabled).toBe(false);
     expect(b.getAttribute("aria-busy")).toBeNull();
     expect(b.querySelectorAll(".bz-dots")).toHaveLength(0);
@@ -709,14 +723,14 @@ describe("issues 699 and 1054, 8: no Working pop-up for one request; steps keep 
 });
 
 describe("issue 699, 9: the button never shows an error", () => {
-  it("a quick failure: the label back, enabled, and the failure pop-up with Try again", async () => {
+  it("a quick failure: the label back, enabled, and the failure card with Try again", async () => {
     const b = button();
     void kit.busyAction("save", () => answer(500, 500), { button: b });
     await tick(500);
     expect(b.disabled).toBe(false);
     expect(b.querySelectorAll(".bz-dots")).toHaveLength(0);
-    expect(dialog()?.open).toBe(true);
-    expect(dialog()?.innerHTML).toContain('data-bz="retry"');
+    expect(card()).not.toBeNull();
+    expect(card()?.innerHTML).toContain('data-bz="retry"');
   });
   it("a quick failure of an inline action goes back to the caller, label back", async () => {
     const b = button();
@@ -728,9 +742,9 @@ describe("issue 699, 9: the button never shows an error", () => {
     await expect(caught).resolves.toMatchObject({ status: 500 });
     expect(b.disabled).toBe(false);
     expect(b.querySelectorAll(".bz-dots")).toHaveLength(0);
-    expect(dialog()).toBeNull();
+    expect(card()).toBeNull();
   });
-  it("pending(): an error answer (a Response that isn't ok) is the failure pop-up with Try again", async () => {
+  it("pending(): an error answer (a Response that isn't ok) is the failure card with Try again", async () => {
     const b = button();
     void kit.pending(b, () =>
       Promise.resolve({
@@ -740,19 +754,20 @@ describe("issue 699, 9: the button never shows an error", () => {
       }),
     );
     await tick(0);
-    expect(dialog()?.open).toBe(true);
-    expect(dialog()?.innerHTML).toContain('data-bz="retry"');
-    expect(dialog()?.innerHTML).toContain("(502)");
+    expect(card()).not.toBeNull();
+    expect(card()?.innerHTML).toContain('data-bz="retry"');
+    expect(card()?.getAttribute("role")).toBe("alert");
+    expect(card()?.innerHTML).toContain("status 502");
     expect(b.disabled).toBe(false);
   });
-  it("pending(): no answer at all (fetch threw) is the failure pop-up too", async () => {
+  it("pending(): no answer at all (fetch threw) is the failure card too", async () => {
     const b = button();
     void kit.pending(b, () => Promise.reject(new TypeError("Failed to fetch")));
     await tick(0);
-    expect(dialog()?.open).toBe(true);
-    expect(dialog()?.innerHTML).toContain('data-bz="retry"');
+    expect(card()).not.toBeNull();
+    expect(card()?.innerHTML).toContain('data-bz="retry"');
   });
-  it("after the pop-up: it shows the failure; Try again holds the button again; Close gives the label back", async () => {
+  it("after a slow failure: the card shows it; Try again holds the button again; Close gives the label back", async () => {
     const b = button();
     let n = 0;
     void kit.busyAction(
@@ -761,14 +776,14 @@ describe("issue 699, 9: the button never shows an error", () => {
       { button: b },
     );
     await tick(3000);
-    expect(dialog()?.open ?? false).toBe(false);
+    expect(card()).toBeNull();
     await tick(1000);
-    expect(dialog()?.dataset.state).toBe("failure");
-    dialog()!.querySelector('[data-bz="retry"]')!.click();
+    expect(card()?.dataset.state).toBe("failure");
+    card()!.querySelector('[data-bz="retry"]')!.click();
     expect(held(b)).toBe(true);
     await tick(0);
     expect(n).toBe(2);
-    expect(dialog()?.dataset.state).toBe("working");
+    expect(card()).toBeNull();
     await tick(10_000);
     expect(b.disabled).toBe(false);
     expect(b.querySelectorAll(".bz-dots")).toHaveLength(0);
@@ -777,9 +792,9 @@ describe("issue 699, 9: the button never shows an error", () => {
     const b = button();
     void kit.busyAction("save", () => answer(4000, 500), { button: b });
     await tick(4000);
-    expect(dialog()?.dataset.state).toBe("failure");
+    expect(card()?.dataset.state).toBe("failure");
     expect(held(b)).toBe(false);
-    dialog()!.querySelector('[data-bz="close"]')!.click();
+    card()!.querySelector('[data-bz="close"]')!.click();
     expect(b.disabled).toBe(false);
     expect(b.querySelectorAll(".bz-dots")).toHaveLength(0);
     expect(b.textContent).toBe("Save changes");
@@ -798,14 +813,14 @@ describe("issue 699, 10: the phone", () => {
 });
 
 describe('issue 699: data-instant="<reason>"', () => {
-  it("a button with a reason is held without dots, and its pop-up waits OPEN_MS", async () => {
+  it("a button with a reason is held without dots, and its card waits OPEN_MS", async () => {
     const b = button();
     b.setAttribute("data-instant", "only reads a local list");
     void kit.busyAction("save", () => answer(10_000), { button: b });
     expect(b.getAttribute("aria-disabled")).toBe("true");
     expect(b.querySelectorAll(".bz-dots")).toHaveLength(0);
     await tick(kit.OPEN_MS);
-    expect(dialog()?.open).toBe(true);
+    expect(card()).not.toBeNull();
   });
   it("the check finds a data-instant with no reason (it can fail)", () => {
     expect(
@@ -848,13 +863,13 @@ describe('issue 699: data-instant="<reason>"', () => {
 });
 
 describe("issue 698: holdDots, the dots alone (a wait with its own words)", () => {
-  it("holds the button with dots at once and opens no pop-up, however long", async () => {
+  it("holds the button with dots at once and shows no card, however long", async () => {
     const b = button("Unlock");
     kit.holdDots(b);
     expect(held(b)).toBe(true);
     expect(b.getAttribute("aria-label")).toBe("Unlock");
     await tick(60_000);
-    expect(dialog()).toBeNull();
+    expect(card()).toBeNull();
     expect(held(b)).toBe(true);
   });
   it("holdDots(button, false) gives the label back, enabled", () => {

@@ -172,7 +172,7 @@ describe("Start › Resume it holds its dialog open", () => {
     await p.context().close();
   });
 
-  it("on failure the dialog stays open under the failure pop-up, and after it with Resume it given back", async () => {
+  it("on failure the dialog stays open under the failure card, and after it with Resume it given back", async () => {
     if (skip()) return;
     const { p, resumes } = await page();
     await p.fill("#ag-name", "scout");
@@ -186,17 +186,17 @@ describe("Start › Resume it holds its dialog open", () => {
       contentType: "application/json",
       body: JSON.stringify({ error: "no" }),
     });
-    await p.waitForSelector('dialog[aria-labelledby="bz-h"][open]');
+    await p.waitForSelector(
+      '#ag-dlg den-busy > .bz-card[data-state="failure"]',
+    );
     expect(
       await p.locator("#ag-dlg").evaluate((d) => (d as HTMLDialogElement).open),
     ).toBe(true);
     await p.waitForFunction(
       () => !document.querySelector("#ag-as button")?.hasAttribute("aria-busy"),
     );
-    await p.click('dialog[aria-labelledby="bz-h"] [data-bz="close"]');
-    await p.waitForFunction(
-      () => !document.querySelector('dialog[aria-labelledby="bz-h"][open]'),
-    );
+    await p.click('den-busy > .bz-card [data-bz="close"]');
+    await p.waitForFunction(() => !document.querySelector("den-busy"));
     await p.waitForFunction(
       () => !document.querySelector("#ag-as button")?.hasAttribute("aria-busy"),
     );

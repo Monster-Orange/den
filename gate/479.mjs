@@ -267,7 +267,7 @@ async function resume(ctx, page, s) {
   }
   out.button = true;
   await btn.click();
-  const dlg = page.locator(".bz-dlg").first();
+  const dlg = page.locator("den-busy > .bz-card").first();
   const link = dlg.locator('a.bz-btn.bz-primary[href*="/settings?runtime="]');
   await link.waitFor({ timeout: 20000 }).catch(() => {});
   out.said = ((await dlg.textContent().catch(() => "")) ?? "")

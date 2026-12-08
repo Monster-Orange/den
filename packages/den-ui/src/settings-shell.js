@@ -758,7 +758,10 @@ function wireShell(o) {
       const t = setTimeout(done, ms);
       window.addEventListener("online", done);
     });
+  const turns = new WeakMap();
   const saveWith = async (row, run, again, el) => {
+    const turn = (turns.get(row) ?? 0) + 1;
+    turns.set(row, turn);
     const st = lineOf(row);
     const say = (k) => {
       if (st) st.textContent = settingStateText(k, st.dataset.lang || "en");
@@ -783,6 +786,7 @@ function wireShell(o) {
       if (st && typeof res?.said === "string" && res.said) st.textContent = res.said;
       return res;
     } catch (err) {
+      if (turns.get(row) !== turn) throw err;
       say("");
       if (el?.type === "checkbox" && row.matches('.dn-k-instant, [data-dn-row="toggles"], .den-lrow')) el.checked = !el.checked;
       const lang = row.querySelector(".dn-k-state")?.dataset.lang || document.documentElement.lang || "en";
@@ -796,7 +800,7 @@ function wireShell(o) {
       row.append(p);
       throw err;
     } finally {
-      row.removeAttribute("aria-busy");
+      if (turns.get(row) === turn) row.removeAttribute("aria-busy");
     }
   };
   const after = (body) => {

@@ -1,7 +1,7 @@
 export const issue = 699;
 export const clauses = [
   "a slow button shows the three dots at once: .bz-dots, disabled, aria-busy=\"true\", the same size, its label kept as its name",
-  "no pop-up opens; at NO_ANSWER_MS the no-answer pop-up opens, with the dots still behind it",
+  "no pop-up opens; at NO_ANSWER_MS the no-answer card shows, with the dots still behind it",
   "on the answer the label comes back and the button is free again",
 ];
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280] };
@@ -72,9 +72,11 @@ export async function run(ctx) {
         const t = performance.now();
         if (w.g699.dots == null && document.querySelector(`${sel} > [aria-hidden="true"]`))
           w.g699.dots = t;
-        const dlg = [...document.querySelectorAll("dialog[open]")].find(
-          (d) => !open0.has(d),
-        );
+        const dlg =
+          document.querySelector("den-busy > .bz-card") ??
+          [...document.querySelectorAll("dialog[open]")].find(
+            (d) => !open0.has(d),
+          );
         if (w.g699.popup == null && dlg) {
           w.g699.popup = t;
           w.g699.state = dlg.dataset.state ?? null;
@@ -124,8 +126,7 @@ export async function run(ctx) {
       async () => (await import("/kit/busy.js")).NO_ANSWER_MS,
     );
     const popupSeen = await p
-      .getByRole("dialog")
-      .and(p.locator('[data-state="noanswer"]'))
+      .locator('den-busy > .bz-card[data-state="noanswer"]')
       .waitFor({ timeout: noAnswerMs + 15000 })
       .then(() => true)
       .catch(() => false);
@@ -142,7 +143,7 @@ export async function run(ctx) {
         (await btn.evaluate(
           (b) => !b.disabled && !b.querySelector(".bz-dots") && !b.hasAttribute("aria-busy"),
         )) &&
-        (await p.locator("dialog.bz-dlg[open]").count()) === 0,
+        (await p.locator("den-busy").count()) === 0,
       15000,
     );
     const end = {

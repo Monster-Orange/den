@@ -71,7 +71,7 @@ async function open(
   return { p, posts };
 }
 
-const dialog = (p: Page) => p.locator("dialog.bz-dlg[open]");
+const dialog = (p: Page) => p.locator("den-busy");
 
 const UP = '[data-dn-action="access.pair|edge-up"]';
 const STATUS = 'dialog[open] [data-entry="access.pair"] [role="status"]';

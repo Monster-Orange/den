@@ -1777,14 +1777,13 @@
  },
  "working-1280": {
   "tree": {
-   "tag": "dialog",
+   "tag": "div",
    "attrs": {
-    "class": "bz-dlg",
-    "aria-labelledby": "bz-h",
-    "aria-modal": "true",
+    "class": "bz-card",
     "data-state": "working",
-    "aria-busy": "true",
-    "open": ""
+    "role": "status",
+    "aria-labelledby": "bz-h-1",
+    "aria-busy": "true"
    },
    "kids": [
     {
@@ -1796,7 +1795,7 @@
       {
        "tag": "h2",
        "attrs": {
-        "id": "bz-h",
+        "id": "bz-h-1",
         "tabindex": "-1"
        },
        "kids": [
@@ -1841,7 +1840,8 @@
     {
      "tag": "div",
      "attrs": {
-      "class": "bz-b"
+      "class": "bz-b",
+      "id": "bz-b-1"
      },
      "kids": [
       {
@@ -1869,29 +1869,22 @@
        ]
       }
      ]
-    },
-    {
-     "tag": "div",
-     "attrs": {
-      "class": "bz-ft"
-     },
-     "kids": []
     }
    ]
   },
   "measures": [
    {
-    "sel": "dialog.bz-dlg",
+    "sel": "den-busy > .bz-card",
     "count": 1,
     "rect": [
-     430,
-     398.75,
-     420,
-     102.5
+     884,
+     790.5,
+     380,
+     93.5
     ],
     "style": {
      "display": "flex",
-     "position": "fixed",
+     "position": "static",
      "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans\", Helvetica, Arial, sans-serif",
      "font-size": "13px",
      "font-weight": "400",
@@ -1906,7 +1899,7 @@
      "padding-bottom": "0px",
      "padding-left": "0px",
      "margin-top": "0px",
-     "margin-left": "430px",
+     "margin-left": "0px",
      "gap": "normal",
      "z-index": "auto",
      "opacity": "1",
@@ -1914,11 +1907,11 @@
     }
    },
    {
-    "sel": "dialog.bz-dlg h2",
+    "sel": "den-busy > .bz-card h2",
     "count": 1,
     "rect": [
-     449,
-     408.25,
+     903,
+     800,
      151,
      18
     ],
@@ -3725,14 +3718,13 @@
  },
  "working-390": {
   "tree": {
-   "tag": "dialog",
+   "tag": "div",
    "attrs": {
-    "class": "bz-dlg",
-    "aria-labelledby": "bz-h",
-    "aria-modal": "true",
+    "class": "bz-card",
     "data-state": "working",
-    "aria-busy": "true",
-    "open": ""
+    "role": "status",
+    "aria-labelledby": "bz-h-1",
+    "aria-busy": "true"
    },
    "kids": [
     {
@@ -3744,7 +3736,7 @@
       {
        "tag": "h2",
        "attrs": {
-        "id": "bz-h",
+        "id": "bz-h-1",
         "tabindex": "-1"
        },
        "kids": [
@@ -3789,7 +3781,8 @@
     {
      "tag": "div",
      "attrs": {
-      "class": "bz-b"
+      "class": "bz-b",
+      "id": "bz-b-1"
      },
      "kids": [
       {
@@ -3817,29 +3810,22 @@
        ]
       }
      ]
-    },
-    {
-     "tag": "div",
-     "attrs": {
-      "class": "bz-ft"
-     },
-     "kids": []
     }
    ]
   },
   "measures": [
    {
-    "sel": "dialog.bz-dlg",
+    "sel": "den-busy > .bz-card",
     "count": 1,
     "rect": [
      16,
-     370.75,
+     734.5,
      358,
-     102.5
+     93.5
     ],
     "style": {
      "display": "flex",
-     "position": "fixed",
+     "position": "static",
      "font-family": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans\", Helvetica, Arial, sans-serif",
      "font-size": "13px",
      "font-weight": "400",
@@ -3854,7 +3840,7 @@
      "padding-bottom": "0px",
      "padding-left": "0px",
      "margin-top": "0px",
-     "margin-left": "16px",
+     "margin-left": "0px",
      "gap": "normal",
      "z-index": "auto",
      "opacity": "1",
@@ -3862,11 +3848,11 @@
     }
    },
    {
-    "sel": "dialog.bz-dlg h2",
+    "sel": "den-busy > .bz-card h2",
     "count": 1,
     "rect": [
      35,
-     380.25,
+     744,
      151,
      18
     ],

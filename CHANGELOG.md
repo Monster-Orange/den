@@ -16,6 +16,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- The working pop-up is gone (issue 2384). A button that is working shows its dots and the page stays usable. A failure, or no answer, is a notice at the corner with Try again and Details, and nothing opens over the page. The UI kit gains one action primitive (`action.js`: retries for repeat-safe calls, Undo, order within a lane) and a toast (`toast.js` and `toast.css`).
 - Den no longer ships personas to new installs (issue 2153). An install from before keeps the eight it had: Den copies them once into its own state folder, marked "came with Den", never over a persona already there, and one you delete afterwards stays deleted. Your own and edited personas are not touched. With no personas, the New agent list and a project's start form offer New persona.
 
 ### Fixed

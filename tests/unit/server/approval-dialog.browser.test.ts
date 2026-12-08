@@ -295,7 +295,7 @@ describe("the approval dialog (ON-3)", () => {
     );
     await p.click("#den-ap-allow");
     await closed(p);
-    await p.waitForSelector('dialog.bz-dlg[open][data-state="working"]', {
+    await p.waitForSelector('den-busy > .bz-card[data-state="working"]', {
       timeout: 15_000,
     });
     await p.context().close();

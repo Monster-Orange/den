@@ -263,7 +263,7 @@ describe("a kit page under script-src 'self'; style-src 'self'", () => {
     await p.context().close();
   }, 60_000);
 
-  it("runs the working pop-up (busy.js) with no violation", async () => {
+  it("runs the working card (busy.js) with no violation", async () => {
     if (!browser) return;
     const { p, bad } = await open(1280);
     await p.evaluate(() => {
@@ -280,13 +280,20 @@ describe("a kit page under script-src 'self'; style-src 'self'", () => {
         )
         .catch(() => {});
     });
-    await p.locator("dialog.bz-dlg ol.bz-prog").waitFor();
-    await p.locator('dialog.bz-dlg [data-bz="retry"]').waitFor();
+    await p.locator("den-busy > .bz-card ol.bz-prog").waitFor();
+    await p.locator('den-busy > .bz-card [data-bz="retry"]').waitFor();
     expect(
       await p
-        .locator('dialog.bz-dlg [data-bz="retry"]')
+        .locator('den-busy > .bz-card [data-bz="retry"]')
         .evaluate((b) => b.getBoundingClientRect().height),
     ).toBeGreaterThanOrEqual(36);
+    await p.locator('den-busy > .bz-card [data-bz="details"]').click();
+    await p.locator("den-busy > .bz-card pre").waitFor();
+    expect(
+      await p
+        .locator(".den-toasts")
+        .evaluate((s) => getComputedStyle(s).position),
+    ).toBe("fixed");
     expect(bad).toEqual([]);
     await p.context().close();
   }, 60_000);

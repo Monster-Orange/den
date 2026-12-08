@@ -6,7 +6,7 @@
  *   version   the version chip
  *   update    the update pill, showing
  *   report    the Report form, open
- *   working   the working pop-up, open
+ *   working   the working card, shown
  *
  * Issue 793: What's new is no longer here. It moved onto the kit's dialog
  * frame (its look and font are the frame's, on purpose), so it no longer
@@ -96,7 +96,7 @@ const SELECTORS: Record<Area, string[]> = {
   version: ["#version-pill", "#version-pill .v-txt", "#v-pip"],
   update: [".den-upd", ".den-upd .upd-pill"],
   report: ["dialog.fb-dlg", "dialog.fb-dlg .fb-btns"],
-  working: ["dialog.bz-dlg", "dialog.bz-dlg h2"],
+  working: ["den-busy > .bz-card", "den-busy > .bz-card h2"],
 };
 
 const STYLES = [
@@ -454,7 +454,7 @@ async function show(p: Page, area: Area): Promise<void> {
         )
         .catch(() => {});
     });
-    await p.waitForSelector("dialog.bz-dlg[open]", {
+    await p.waitForSelector("den-busy > .bz-card", {
       state: "visible",
       timeout: 20_000,
     });

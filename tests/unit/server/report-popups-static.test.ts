@@ -35,7 +35,13 @@ const OWN: {
     file: "packages/den-ui/src/busy.js",
     anchor: "bz-dlg",
     mark: /btn\("report"\)/,
-    why: "the working pop-up: Report · Close in its own row",
+    why: "the working card: Report behind its Details",
+  },
+  {
+    file: "packages/den-ui/src/toast.js",
+    anchor: "stack.showPopover",
+    mark: null,
+    why: "the notice stack in the top layer; it is not a pop-up and builds none",
   },
   {
     file: "src/ui/server/public/bell.js",
