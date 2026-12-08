@@ -4,6 +4,8 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as path from "path";
 import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
+import { hubPersonaRoute } from "../../../src/agents/hub-persona-routes.js";
+import { resolveAgentsDeps } from "../../../src/agents/agent-ops.js";
 import { recentActions } from "../../../src/logs-audit/audit.js";
 import {
   jsonApiErrors,
@@ -56,10 +58,15 @@ async function api(): Promise<Api> {
         grants: rec.grants,
         session: rec.session,
       });
-    handleAgentRoutes(req, res, p, {
-      agents: r.deps,
-      instruction: { quietMs: 30, maxMs: 1500 },
-    })
+    hubPersonaRoute(req, res, p, () => resolveAgentsDeps(r.deps))
+      .then(
+        (mine) =>
+          mine ||
+          handleAgentRoutes(req, res, p, {
+            agents: r.deps,
+            instruction: { quietMs: 30, maxMs: 1500 },
+          }),
+      )
       .then((handled) => {
         if (!handled) {
           res.writeHead(404);
@@ -126,10 +133,10 @@ describe("2344: the Personas pane's Hub routes", () => {
     allowedCommands: [],
   };
 
-  it("GET carries the Hub state and how many agents use each persona", async () => {
+  it("GET answers the Hub state and how many agents use each persona", async () => {
     const a = await api();
     await start(a, "north", { persona: "planner" });
-    const { json } = await a.call("GET", "/api/personas");
+    const { json } = await a.call("GET", "/api/hub/personas");
     expect(json.hub).toEqual({ state: "unlinked", personas: {} });
     expect(json.agentCounts).toEqual({ planner: 1 });
   });

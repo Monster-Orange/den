@@ -1552,8 +1552,6 @@ import {
   checkAgentFolder,
   agentRecord,
   checkAgentMode,
-  checkPersonaCreate,
-  checkPersonaUpdate,
   checkProjectMode,
   checkProjectMcpAdd,
   runProjectMcpAdd,
@@ -1570,8 +1568,6 @@ import {
   runAgentFolder,
   restartAgent,
   runAgentMode,
-  runPersonaCreate,
-  runPersonaUpdate,
   runProjectMode,
   importSandboxOff,
   runAgentImport,
@@ -1584,10 +1580,8 @@ import {
   runningAgentIds,
   runningSubagents,
 } from "../../agents/agent-ops.js";
-import {
-  checkHubPersonaAllow,
-  runHubPersonaAllow,
-} from "../../agents/hub-persona-allow.js";
+import { personaHeldOps } from "../../agents/persona-held-ops.js";
+import { hubPersonaRoute } from "../../agents/hub-persona-routes.js";
 import { handleServerAgentRoutes } from "./server-agent-routes.js";
 import { freshDen } from "../cli/server-agent-ops.js";
 import { loggedPath } from "../../logs-audit/logged-path.js";
@@ -4930,10 +4924,6 @@ function approvalDeps(): ApprovalDeps {
             import("../../agents/agent-routes.js").then((m) => m.applyModesNow()),
         }),
     },
-    hubPersonaAllow: {
-      check: (a, who) => checkHubPersonaAllow(agentWebDeps(), a, who),
-      run: (a) => runHubPersonaAllow(agentWebDeps(), a),
-    },
     agentSandbox: agentSandboxHeldOp(),
     settingChange: settingChangeHeldOp(),
     gateSettings: gateSettingsHeldOp(),
@@ -4946,18 +4936,7 @@ function approvalDeps(): ApprovalDeps {
       run: (a, asked) => runVerify(verifyDeps(), a, {}, asked),
     },
     reposRoot: () => getReposRoot(),
-    personas: {
-      checkCreate: (a, who) => checkPersonaCreate(agentWebDeps(), a, who),
-      create: async (a) => ({
-        ok: true,
-        persona: await runPersonaCreate(agentWebDeps(), a),
-      }),
-      checkUpdate: (a, who) => checkPersonaUpdate(agentWebDeps(), a, who),
-      update: async (a) => ({
-        ok: true,
-        persona: await runPersonaUpdate(agentWebDeps(), a),
-      }),
-    },
+    ...personaHeldOps(agentWebDeps),
   });
   approvals = {
     actions,
@@ -9072,6 +9051,7 @@ async function handleRequest(
   )
     return;
   if (await handleServerAgentRoutes(req, res, pathname)) return;
+  if (await hubPersonaRoute(req, res, pathname, agentWebDeps)) return;
   if (await handleAgentRoutes(req, res, pathname)) return;
   if (
     await handleSessionList(

@@ -2396,6 +2396,7 @@
         "src/ui/server/public/den-sw.js",
         "src/ui/server/public/persona-form.js",
         "src/ui/server/public/persona-model.js",
+        "src/ui/server/public/persona-pane.js",
         "src/ui/server/public/persona-ui.css",
         "src/ui/server/public/persona-ui.js",
         "src/ui/server/public/project-colour-picker.js",

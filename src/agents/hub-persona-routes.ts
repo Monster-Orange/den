@@ -6,19 +6,18 @@ import {
   type CopyCode,
 } from "../hub-link/hub-persona-pane.js";
 import { recordAction } from "../logs-audit/audit.js";
+import { listRecords } from "../shared/agents/records.js";
 import {
   agentPrincipalOf,
   auditActorOf,
   principalOf,
 } from "../sign-in/request-guard.js";
 import { sendJson } from "../ui/server/http-helpers.js";
-import { listRecords } from "../shared/agents/records.js";
 import type { AgentsResolved } from "./agent-ops.js";
-import { sendError } from "./agent-route-base.js";
-import { methodNotAllowed } from "./agent-route-helpers.js";
 import { personas } from "./personas-cli.js";
 import { agentsConfig } from "./rows-cli.js";
 
+export const HUB_PANE_ROUTE = "/api/hub/personas";
 export const HUB_READ_ROUTE = "/api/hub/personas/read";
 export const COPY_TO_HUB_PATH = /^\/api\/personas\/([^/]+)\/copy-to-hub$/;
 
@@ -32,53 +31,63 @@ const STATUS: Record<CopyCode, number> = {
   hub_unreachable: 502,
 };
 
-export function agentCounts(d: AgentsResolved): Record<string, number> {
-  const counts: Record<string, number> = {};
+function paneBody(d: AgentsResolved) {
+  const agentCounts: Record<string, number> = {};
   for (const r of listRecords(d.stateDir()))
-    counts[r.persona] = (counts[r.persona] ?? 0) + 1;
-  return counts;
+    agentCounts[r.persona] = (agentCounts[r.persona] ?? 0) + 1;
+  return { hub: currentHubPane(d.stateDir()), agentCounts };
+}
+
+async function copy(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  id: string,
+  d: AgentsResolved,
+): Promise<void> {
+  const p = personas(d, agentsConfig(d)).get(id);
+  if (!p || p.origin === "hub")
+    return sendJson(res, { ok: false, code: "no_persona" }, 404);
+  const r = await copyToLinkedHub(p);
+  recordAction(
+    auditActorOf(req),
+    {
+      verb: "agents",
+      detail: `persona copy to Hub ${id}`,
+      ...(r.ok ? {} : { outcome: "refused" as const, reason: r.code }),
+    },
+    principalOf(req),
+  );
+  sendJson(res, r, r.ok ? 201 : STATUS[r.code]);
 }
 
 export async function hubPersonaRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
-  copyId: string | null,
-  d: AgentsResolved,
-): Promise<true> {
-  if (req.method !== "POST") return methodNotAllowed(res, "POST");
+  pathname: string,
+  deps: () => AgentsResolved,
+): Promise<boolean> {
+  const copied = COPY_TO_HUB_PATH.exec(pathname);
+  const reads = pathname === HUB_PANE_ROUTE;
+  if (!copied && !reads && pathname !== HUB_READ_ROUTE) return false;
+  const method = req.method ?? "GET";
+  if (reads ? method !== "GET" && method !== "HEAD" : method !== "POST") {
+    res.setHeader("Allow", reads ? "GET" : "POST");
+    sendJson(res, { ok: false, code: "method_not_allowed" }, 405);
+    return true;
+  }
   const actor = auditActorOf(req);
   if (agentPrincipalOf(req) || (actor && !actor.unverified)) {
-    sendJson(
-      res,
-      { ok: false, code: "person_only", error: "Only a person does this." },
-      403,
-    );
+    sendJson(res, { ok: false, code: "person_only" }, 403);
     return true;
   }
   try {
-    if (copyId === null) {
-      await refreshHubPersonas();
-      sendJson(res, { ok: true, hub: currentHubPane(d.stateDir()) });
-      return true;
+    if (copied) await copy(req, res, decodeURIComponent(copied[1]), deps());
+    else {
+      if (!reads) await refreshHubPersonas();
+      sendJson(res, { ok: true, ...paneBody(deps()) });
     }
-    const p = personas(d, agentsConfig(d)).get(copyId);
-    if (!p || p.origin === "hub") {
-      sendJson(res, { ok: false, code: "no_persona" }, 404);
-      return true;
-    }
-    const r = await copyToLinkedHub(p);
-    recordAction(
-      actor,
-      {
-        verb: "agents",
-        detail: `persona copy to Hub ${copyId}`,
-        ...(r.ok ? {} : { outcome: "refused" as const, reason: r.code }),
-      },
-      principalOf(req),
-    );
-    sendJson(res, r, r.ok ? 201 : STATUS[r.code]);
   } catch (e) {
-    sendError(res, e);
+    sendJson(res, { ok: false, error: (e as Error).message }, 500);
   }
   return true;
 }

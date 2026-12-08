@@ -246,10 +246,14 @@ export async function personasShell(ctx, row) {
       },
     ];
   personaCss();
-  const raw = await api("GET", "/api/personas");
+  const [raw, pane] = await Promise.all([
+    api("GET", "/api/personas"),
+    api("GET", "/api/hub/personas"),
+  ]);
   data = {
     ...normalizeData(raw),
-    hub: raw.hub ?? { state: "unlinked", personas: {} },
+    agentCounts: pane.agentCounts ?? {},
+    hub: pane.hub ?? { state: "unlinked", personas: {} },
   };
   const fromHub = data.personas.filter((p) => p.origin === "hub");
   const own = data.personas.filter((p) => p.origin !== "hub");

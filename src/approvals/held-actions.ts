@@ -3,6 +3,7 @@ import {
   reviewLines,
   type ReviewLine,
 } from "./review-lines.js";
+import { heldOpAction as op } from "./held-op.js";
 import { stableNotOlder, UPDATE_SPEC_RE } from "../updates/den-update.js";
 import { projectCapValueError } from "../shared/agents/project-cap.js";
 import { isPersonal } from "../shared/agents/sandbox-rollout.js";
@@ -550,16 +551,6 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     run: (a) => d.personas!.update(a),
   };
 
-  const op = (o: HeldOp | undefined, missing: string): HeldAction => ({
-    check(a, who): HeldCheck | Promise<HeldCheck> {
-      if (!o) return { ok: false, error: missing };
-      const copy = (c: HeldOpCheck<object>): HeldCheck =>
-        c.ok ? { ...c, args: { ...c.args } } : c;
-      const c = o.check(a, who);
-      return c instanceof Promise ? c.then(copy) : copy(c);
-    },
-    run: (a, asked) => o!.run(a, asked),
-  });
   const projectMode = op(
     d.projectMode,
     "this Den can't set a project's mode here",

@@ -110,13 +110,6 @@ import {
 import { applyModesNow } from "./agent-upkeep.js";
 import { removeBlockers } from "./remove-blockers.js";
 
-import {
-  agentCounts,
-  COPY_TO_HUB_PATH,
-  HUB_READ_ROUTE,
-  hubPersonaRoute,
-} from "./hub-persona-routes.js";
-import { currentHubPane } from "../hub-link/hub-persona-pane.js";
 const AGENTS_PATH =
   /^\/api\/workspaces\/([^/]+)\/agents(?:\/([^/]+)\/(stop|resume|fresh|relaunch|remove|name|paths|persona|keep|settings|mode|handoff|clear-helpers|compacting-clear|restart|link|move|folder|file|say|order))?$/;
 
@@ -313,14 +306,6 @@ export async function handleAgentRoutes(
     pathname === "/hub/callback"
   )
     return hubConnectRoute(req, res, pathname, deps);
-  const copy = COPY_TO_HUB_PATH.exec(pathname);
-  if (copy || pathname === HUB_READ_ROUTE)
-    return hubPersonaRoute(
-      req,
-      res,
-      copy ? safeDecode(copy[1]) : null,
-      webDeps(deps.agents),
-    );
   if (
     pathname !== "/api/personas" &&
     pathname !== "/api/agents/runtimes" &&
@@ -361,12 +346,7 @@ export async function handleAgentRoutes(
       const runtimes = await listRuntimes(d, ws);
       sendJson(res, {
         ...(pathname === "/api/personas"
-          ? {
-              personas: listPersonas(d, ws),
-              hub: currentHubPane(d.stateDir()),
-              agentCounts: agentCounts(d),
-              ...registries(d),
-            }
+          ? { personas: listPersonas(d, ws), ...registries(d) }
           : {}),
         ...(pathname === "/api/personas" && ws
           ? {

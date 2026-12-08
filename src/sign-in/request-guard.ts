@@ -883,6 +883,7 @@ function readsOnly(method: string, cls: RouteClass): boolean {
 }
 
 export const STRICT_PERSON_READS: readonly string[] = [
+  "/api/hub/personas",
   "/api/server-log",
   "/api/approvals",
   "/api/alerts",
