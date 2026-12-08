@@ -14,7 +14,7 @@ import {
 } from "../../../src/approvals/approval-routes.js";
 import { decisionTeller } from "../../../src/approvals/decision-notice.js";
 import { DeliveryLoop } from "../../../src/hub-link/hub-delivery-loop.js";
-import { SeenDeliveries } from "../../../src/hub-link/hub-delivery-journal.js";
+import { SeenDeliveries } from "../../../src/hub-link/hub-delivery.js";
 import {
   setPrincipal,
   type GuardResult,
@@ -26,6 +26,8 @@ import {
 } from "../../../src/sign-in/web-session.js";
 
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "den-2385-"));
+const KEY = "k".repeat(43);
+const AGENTS = ["al", "fay", "lu", "dee", "ex", "bo", "pol", "fi"];
 const SECRET = "ghp_" + "a1B2c3D4e5F6a1B2c3D4e5F6a1B2c3D4e5F6";
 
 const states = new Map<string, "idle" | "stopped" | "missing">();
@@ -87,7 +89,7 @@ let base = "";
 let auto = false;
 
 beforeAll(async () => {
-  for (const id of ["ann", "bo"]) {
+  for (const id of AGENTS) {
     writeRecord(stateDir, {
       id,
       persona: id,
@@ -123,7 +125,7 @@ beforeAll(async () => {
       principal: p,
       via: "loopback",
       beyond: false,
-      session: { key: "s1", csrf: "c", approveKeyHash: approveKeyHash("k") },
+      session: { key: "s1", csrf: "c", approveKeyHash: approveKeyHash(KEY) },
     } as unknown as Extract<GuardResult, { ok: true }>;
     void handleApprovalRoutes(
       req,
@@ -137,7 +139,18 @@ beforeAll(async () => {
         autoAllow: () => (auto ? "test" : null),
         decided: (a, by) => void teller.decided(a, by),
       },
-    );
+    )
+      .then((handled) => {
+        if (handled === false) {
+          res.writeHead(404);
+          res.end("{}");
+        }
+      })
+      .catch((e) => {
+        console.warn("route threw", e);
+        res.writeHead(500);
+        res.end("{}");
+      });
   });
   await new Promise<void>((r) => server.listen(0, "localhost", r));
   base = `http://localhost:${(server.address() as AddressInfo).port}`;
@@ -158,17 +171,24 @@ const post = (url: string, body: unknown, headers: Record<string, string>) =>
 async function ask(agent: string): Promise<string> {
   const r = await post(
     "/api/approvals",
-    { action: "setting_change", args: { key: "a.b", value: 1 }, ask: true },
+    {
+      action: "setting_change",
+      args: { key: "a.b", value: 1 },
+      ask: true,
+      note: "why",
+    },
     { "x-test-agent": agent },
   );
-  return ((await r.json()) as { id: string }).id;
+  const body = (await r.json()) as { id?: string };
+  if (!body.id) throw new Error(JSON.stringify(body));
+  return body.id;
 }
 
 const decide = (id: string, decision: "allow" | "deny") =>
   post(
     `/api/approvals/${id}/decide`,
     { decision },
-    { [APPROVE_KEY_HEADER]: "k" },
+    { [APPROVE_KEY_HEADER]: KEY },
   );
 
 async function settle(): Promise<void> {
@@ -212,12 +232,12 @@ describe("issue 2385: the asking agent is told how its held request ended", () =
       once: { code: "one-time-value" },
       forAsker: { token: "asker-only-value" },
     };
-    const id = await ask("ann");
+    const id = await ask("al");
     expect((await decide(id, "allow")).status).toBe(200);
     await settle();
     const got = typedFor(id);
     expect(got).toHaveLength(1);
-    expect(got[0].agent).toBe("ann");
+    expect(got[0].agent).toBe("al");
     expect(got[0].held).toMatchObject({
       held_id: id,
       kind: "setting_change",
@@ -226,7 +246,7 @@ describe("issue 2385: the asking agent is told how its held request ended", () =
       result_url: null,
       result: { ok: true, value: "on", read_with: "approval_check" },
     });
-    expect(got[0].held.by).toMatch(/^person:/);
+    expect(got[0].held.by).toBe(os.userInfo().username);
     expect(got[0].held.at).toBe(new Date(clock).toISOString());
     expect(typeof got[0].held.asked).toBe("string");
     for (const hidden of [
@@ -240,7 +260,7 @@ describe("issue 2385: the asking agent is told how its held request ended", () =
 
   it("Allow of a call that failed: ok is false and the error is there", async () => {
     nextResult = { ok: false, error: "E_NO_SUCH_KEY" };
-    const id = await ask("ann");
+    const id = await ask("fay");
     await decide(id, "allow");
     await settle();
     expect(typedFor(id).map((g) => g.held.result)).toEqual([
@@ -250,7 +270,7 @@ describe("issue 2385: the asking agent is told how its held request ended", () =
 
   it("a very large result is cut to ok and a pointer to approval_check", async () => {
     nextResult = { ok: true, rows: Array(20).fill("x".repeat(500)) };
-    const id = await ask("ann");
+    const id = await ask("lu");
     await decide(id, "allow");
     await settle();
     expect(typedFor(id)[0].held.result).toEqual({
@@ -260,7 +280,7 @@ describe("issue 2385: the asking agent is told how its held request ended", () =
   });
 
   it("Deny: decision denied, no result; a repeated click tells nobody twice", async () => {
-    const id = await ask("ann");
+    const id = await ask("dee");
     await decide(id, "deny");
     await decide(id, "deny");
     await settle();
@@ -272,7 +292,7 @@ describe("issue 2385: the asking agent is told how its held request ended", () =
   });
 
   it("Expired: decision expired, nobody decided", async () => {
-    const id = await ask("ann");
+    const id = await ask("ex");
     clock += 61_000;
     queue.pending();
     await settle();
@@ -301,7 +321,7 @@ describe("issue 2385: the asking agent is told how its held request ended", () =
       const r = await post(
         "/api/approvals",
         { action: "setting_change", args: { key: "a.b", value: 2 } },
-        { "x-test-agent": "ann" },
+        { "x-test-agent": "pol" },
       );
       const { id } = (await r.json()) as { id: string };
       await settle();
@@ -314,7 +334,7 @@ describe("issue 2385: the asking agent is told how its held request ended", () =
   it("when the delivery queue can't take it, the direct path does", async () => {
     relayUp = false;
     try {
-      const id = await ask("ann");
+      const id = await ask("fi");
       await decide(id, "deny");
       await settle();
       expect(typedFor(id)).toHaveLength(0);
@@ -322,7 +342,7 @@ describe("issue 2385: the asking agent is told how its held request ended", () =
         fallback.flatMap((f) =>
           heldIn(f.text).map((h) => [f.agent, h.held_id]),
         ),
-      ).toContainEqual(["ann", id]);
+      ).toContainEqual(["fi", id]);
     } finally {
       relayUp = true;
     }

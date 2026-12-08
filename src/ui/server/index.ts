@@ -4440,6 +4440,7 @@ type ApprovalDeps = {
     Parameters<typeof handleApprovalRoutes>[4]["withdrawn"]
   >;
   webUrl: () => string | null;
+  decided: NonNullable<Parameters<typeof handleApprovalRoutes>[4]["decided"]>;
   testBedAsker: (actor: string) => boolean;
 };
 let approvals: ApprovalDeps | null = null;
