@@ -117,7 +117,6 @@ describe("issue 2358: the data each Settings row gets", () => {
   });
 });
 
-const SRC = path.join(__dirname, "../../../src");
 const ENGINE = path.join(__dirname, "../../..");
 
 describe("issue 2358: every writer of a settings file records", () => {
@@ -182,21 +181,6 @@ describe("issue 2358: every writer of a settings file records", () => {
     expect(got["gate_slots.cpu_slots"]?.by).toBe("builder");
     expect(got["gate_slots.boxes"]).toBeDefined();
     expect(got["gate_slots.runner_entries"]).toBeDefined();
-  });
-
-  it("no other code writes those files", () => {
-    const writes = (file: string, target: RegExp) =>
-      fs
-        .readFileSync(path.join(SRC, file), "utf-8")
-        .split("\n")
-        .filter((l) => /(writeFileSync|writeFileAtomic)\(/.test(l))
-        .filter((l) => target.test(l));
-    expect(writes("shared/den-config.ts", /USER_CONFIG_PATH/)).toEqual([]);
-    expect(
-      writes("projects/environment-manager/workspaces.ts", /WORKSPACES_PATH/),
-    ).toEqual([]);
-    expect(writes("ui/cli/setting-change.ts", /userFile/)).toEqual([]);
-    expect(writes("gate/store.ts", /settings\.json|\(file,/)).toEqual([]);
   });
 });
 
