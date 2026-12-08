@@ -622,5 +622,6 @@
 
 .pe-ask {
   display: block;
+  font-size: var(--fs-xs, 12px);
   overflow-wrap: anywhere;
 }

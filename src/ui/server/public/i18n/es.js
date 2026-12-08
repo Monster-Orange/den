@@ -3137,6 +3137,8 @@
     "pf.packsOwn": "Activado: usa los paquetes propios de esta persona ({n}). Desactivado: ninguno.",
     "pf.packsInstall": "Activado: los paquetes de skills de la instalación. Desactivado: ninguno.",
     "pe.editB": "Editar",
+    "ap.title.persona_hub_allow": "¿Permitir los ajustes propios de una persona de Hub?",
+    "ap.noAgentWarn.persona_hub_allow": "Si no acabas de elegir Permitir en Ajustes, Personas, deniégalo.",
     "ap.do.persona_hub_allow": "Dejar que la persona de Hub {name} (v{version}) use su propio modo y sus órdenes",
     "crit.k.persona_hub_allow": "Permitir el modo y las órdenes de una persona de Hub",
     "ap.det.persona_hub_allow.persona": "Persona: {name}, versión {version}, de Hub",

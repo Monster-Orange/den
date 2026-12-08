@@ -1,19 +1,24 @@
-import type { RouteEntry, RouteMethod } from "./route-classes.js";
+type Entry = {
+  methods: readonly ("GET" | "HEAD" | "POST" | "DELETE")[];
+  path: string;
+  cls: "readonly" | "mutating";
+  why: string;
+};
 
-const M = (methods: RouteMethod[], path: string, why: string): RouteEntry => ({
+const M = (methods: Entry["methods"], path: string, why: string): Entry => ({
   methods,
   path,
   cls: "mutating",
   why,
 });
-const R = (path: string, why: string): RouteEntry => ({
+const R = (path: string, why: string): Entry => ({
   methods: ["GET", "HEAD"],
   path,
   cls: "readonly",
   why,
 });
 
-export const PERSONA_ROUTES: readonly RouteEntry[] = [
+export const PERSONA_ROUTES: readonly Entry[] = [
   R("/api/personas/:id", "one persona with its instructions (AG-10.6 Details)"),
   M(
     ["POST"],

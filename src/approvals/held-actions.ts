@@ -3,7 +3,7 @@ import {
   reviewLines,
   type ReviewLine,
 } from "./review-lines.js";
-import { heldOpAction as op } from "./held-op.js";
+import { heldOpAction as op, type HeldOp } from "./held-op.js";
 import { stableNotOlder, UPDATE_SPEC_RE } from "../updates/den-update.js";
 import { projectCapValueError } from "../shared/agents/project-cap.js";
 import { isPersonal } from "../shared/agents/sandbox-rollout.js";
@@ -38,7 +38,6 @@ import type {
 import type { AskedBy } from "./approvals.js";
 import type {
   AgentCreateCheck,
-  HeldOpCheck,
   PersonaHeldCheck,
 } from "../agents/agent-ops.js";
 import { isRepoName } from "../projects/repo-name.js";
@@ -176,13 +175,7 @@ export const CRITICAL_HELD_ACTIONS: ReadonlySet<string> = new Set([
   "state_folder_own",
 ]);
 
-export interface HeldOp {
-  check: (
-    args: Record<string, unknown>,
-    who?: HeldAsker,
-  ) => HeldOpCheck<object> | Promise<HeldOpCheck<object>>;
-  run: (args: Record<string, unknown>, asked?: AskedBy) => Promise<unknown>;
-}
+export type { HeldOp };
 
 export const RESTART_REASON_MAX = 300;
 

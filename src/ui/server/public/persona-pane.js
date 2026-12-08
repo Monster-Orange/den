@@ -334,29 +334,29 @@ async function askAllow(id, anchor) {
 }
 
 async function copyToHub(p) {
-  const { askConfirm } = await import("/page-kit/ui/dialog-den.js");
+  const { askConfirm, tell } = await import("/page-kit/ui/dialog-den.js");
   const name = personaName(p);
   const ok = await askConfirm({
     title: t("pe.copy.title", { n: name }),
-    body: t("pe.copy.body"),
+    message: t("pe.copy.body"),
     okLabel: t("pe.copy.ok"),
   });
   if (!ok) return;
+  let said;
   try {
     await api(
       "POST",
       `/api/personas/${encodeURIComponent(p.id)}/copy-to-hub`,
       {},
     );
-    window.denShell?.toast?.(t("pe.copy.done", { n: name }));
+    said = t("pe.copy.done", { n: name });
     refresh();
   } catch (e) {
-    window.denShell?.toast?.(
-      t(copyMessageKey(e?.data?.code ?? e?.code), {
-        field: e?.data?.field ?? "",
-      }),
-    );
+    said = t(copyMessageKey(e?.data?.code ?? e?.code), {
+      field: e?.data?.field ?? "",
+    });
   }
+  await tell({ title: t("pe.copy.ok"), message: said });
 }
 
 async function remove(p) {
@@ -364,7 +364,7 @@ async function remove(p) {
   const ok = await askConfirm({
     danger: true,
     title: t("pf.delT", { n: p.displayName || p.id }),
-    body: t("pf.delB"),
+    message: t("pf.delB"),
     okLabel: t("pe.del"),
   });
   if (!ok) return;
@@ -480,6 +480,10 @@ export async function personasAct(action, _ctx, el, value) {
   else await run(verb, id, anchorOf(action, el));
   return false;
 }
+
+globalThis.window?.addEventListener?.("den:approval-done", (e) => {
+  if (e.detail?.action === "persona_hub_allow") refresh();
+});
 
 export const personasPane = (host, ctx) => renderPersonasSettings(host, ctx);
 personasPane.shell = personasShell;

@@ -33,6 +33,8 @@
       "GitHub watch: tries before a re-tell gives up",
     "set.server.github_retell_tries.d":
       "Before it tells a result again, Den asks GitHub whether the pull request moved. When GitHub doesn't answer, Den tries again after the watch interval, then twice as long each time, and stops after this many tries. It never asks while GitHub's API budget is under Den's floor. __DEN_CLI__ config github.watch_retell_tries=5",
+    "ap.title.persona_hub_allow": "Allow a Hub persona's own settings?",
+    "ap.noAgentWarn.persona_hub_allow": "If you didn't just choose Allow in Settings, Personas, Deny.",
     "ap.do.persona_hub_allow": "Let the Hub persona {name} (v{version}) use its own mode and commands",
     "crit.k.persona_hub_allow": "Allow a Hub persona's mode and commands",
     "ap.det.persona_hub_allow.persona": "Persona: {name}, version {version}, from Hub",

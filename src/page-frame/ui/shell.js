@@ -9327,11 +9327,11 @@
     };
     var same = ap.shown && ap.shown.id === a.id;
     ap.shown = a;
-    $("den-ap-dlg-h").textContent = t("ap.title", {
+    var own = a.action === "persona_hub_allow" ? "." + a.action : "";
+    $("den-ap-dlg-h").textContent = t("ap.title" + own, {
       agent: a.agent ? t("ap.agent", { name: a.agent }) : t("ap.noAgent"),
     });
-    $("den-ap-who").hidden = !!a.agent;
-    $("den-ap-who").textContent = a.agent ? "" : t("ap.noAgentWarn");
+    ($("den-ap-who").hidden = !!a.agent), ($("den-ap-who").textContent = a.agent ? "" : t("ap.noAgentWarn" + own));
     $("den-ap-what").textContent = apWhat(a);
     var note = $("den-ap-note");
     note.hidden = !a.note;

@@ -1,6 +1,14 @@
 import type { HeldOpCheck } from "../agents/held-ops-cli.js";
-import type { HeldAction, HeldOp } from "./held-actions.js";
-import type { HeldCheck } from "./approvals.js";
+import type { HeldAction, HeldAsker, HeldCheck } from "./approval-routes.js";
+import type { AskedBy } from "./approvals.js";
+
+export interface HeldOp {
+  check: (
+    args: Record<string, unknown>,
+    who?: HeldAsker,
+  ) => HeldOpCheck<object> | Promise<HeldOpCheck<object>>;
+  run: (args: Record<string, unknown>, asked?: AskedBy) => Promise<unknown>;
+}
 
 export const heldOpAction = (
   o: HeldOp | undefined,
