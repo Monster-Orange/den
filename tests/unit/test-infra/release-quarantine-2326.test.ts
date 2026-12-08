@@ -313,8 +313,8 @@ describe("release.yml and the dry run share the rule", () => {
   const needs = (j: Job) => [j.needs ?? []].flat();
 
   it("the blocking steps leave the honoured list out, and its own step can't block", () => {
-    const blocking = gates.jobs.tests.steps.filter((s) =>
-      s.run?.startsWith("npm"),
+    const blocking = gates.jobs.tests.steps.filter(
+      (s) => s.env?.DEN_TEST_DOCKER,
     );
     expect(blocking.map((s) => s.env?.DEN_TEST_QUARANTINE)).toEqual([
       "exclude",
