@@ -249,7 +249,7 @@ function treeHtml(t, o, cur, lang) {
   const row = (p, href, here, to) =>
     here
       ? `<a class="dn-row" href="${esc(href)}" data-pane="${esc(p.id)}"${p.id === cur ? ' aria-current="true"' : ""}><span class="dn-row-t">${esc(p.title)}</span></a>`
-      : `<a class="dn-trow" href="${esc(href)}" data-dn-to="${esc(to)}"><span class="dn-row-t">${esc(p.title)}</span></a>`;
+      : `<a class="dn-trow" href="${esc(href)}" data-dn-to="${esc(to)}"${p.terms ? ` data-terms="${esc(lower(p.terms))}"` : ""}><span class="dn-row-t">${esc(p.title)}</span></a>`;
   const head = (cls, ctl, label, sub, open, extra = "") =>
     `<button type="button" class="${cls}" aria-expanded="${open}" aria-controls="${esc(ctl)}">${CHEV}${extra}<span class="dn-tl" title="${esc(label)}">${esc(label)}</span>${sub ? `<span class="dn-tk">${esc(sub)}</span>` : ""}</button>`;
   const levels = (t.levels ?? [])
@@ -457,7 +457,7 @@ function treeFilter(tree, q) {
   for (const r of tree.querySelectorAll(".dn-trow")) {
     const label = r.querySelector(".dn-row-t");
     const title = r.dataset.title ?? (r.dataset.title = label.textContent);
-    r.hidden = Boolean(q) && !lower(title).includes(q);
+    r.hidden = Boolean(q) && !lower(title).includes(q) && !lower(r.dataset.terms).includes(q);
     label.innerHTML = q ? bold(title, q) : esc(title);
   }
   for (const p of tree.querySelectorAll(".dn-pj")) {
@@ -516,7 +516,7 @@ function showCurrent(root, tree) {
   side.scrollTop += at.top - (top + bottom) / 2 + at.height / 2;
 }
 
-function wireTree(root, tree) {
+function wireTree(root, tree, h) {
   const st = treeState(root);
   const pjs = tree.querySelector(".dn-pjs");
   const level = tree.dataset.dnLevel ?? "";
@@ -618,6 +618,7 @@ function wireTree(root, tree) {
     else return;
     e.preventDefault();
     to?.focus();
+    if (to?.matches(".dn-row") && !phone() && !root.querySelector(".dn-q")?.value) h?.pick(to.dataset.pane);
   });
 }
 
@@ -693,7 +694,7 @@ function wireInner(root, h) {
   });
   for (const c of root.querySelectorAll(".dn-ctx")) wireCtx(c);
   const tree = root.querySelector(".dn-tree");
-  if (tree) wireTree(root, tree);
+  if (tree) wireTree(root, tree, h);
 }
 
 function wireCommon(root, h) {

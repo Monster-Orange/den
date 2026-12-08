@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.104] - unreleased
 
+### Added
+
+- The UI kit (den-ui 0.28.0): eight pieces from the Settings preview are now published (issue 2371). The side search finds another level's section by its `terms`; a form that loses its connection says it is retrying and retries in place; Copy announces "Copied" and says when it couldn't copy; arrow keys in the side tree show the section; `settingsContract()` takes `panes` to check only the sections it names; the loading frame takes the host's `words`; two redraws in one frame keep "Saved"; and a form's buttons are 44 px tall under 600 px.
+
 ### Changed
 
 - Den no longer ships personas to new installs (issue 2153). An install from before keeps the eight it had: Den copies them once into its own state folder, marked "came with Den", never over a persona already there, and one you delete afterwards stays deleted. Your own and edited personas are not touched. With no personas, the New agent list and a project's start form offer New persona.
