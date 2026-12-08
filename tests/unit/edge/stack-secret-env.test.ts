@@ -20,7 +20,11 @@ import { readStacks } from "../../../src/projects/stacks/config.js";
 import { product } from "../../../src/shared/product.js";
 import { renderOverride } from "../../../src/projects/stacks/render.js";
 import {
+  rejoinEdgeNetworks,
   resolveStackSecretEnv,
+  stackDown,
+  stackLogs,
+  stackPs,
   stackRestartService,
   stackUp,
   type StackContext,
@@ -148,12 +152,10 @@ describe("renderOverride", () => {
 });
 
 describe("stackUp with secret_env", () => {
-  it("passes the value to `compose up` only, not to `compose config` or the override", () => {
+  it("keeps the value out of argv and the override", () => {
     stackUp(ctx, s, { secretEnv: { OPENAI_API_KEY: FAKE } });
     const up = calls().find((c) => c.args.includes("up"));
-    const config = calls().find((c) => c.args.includes("config"));
     expect(up?.env.OPENAI_API_KEY).toBe(FAKE);
-    expect(config?.env.OPENAI_API_KEY).not.toBe(FAKE);
     for (const c of calls()) expect(c.args.join(" ")).not.toContain(FAKE);
     const override = fs.readFileSync(
       path.join(ctx.edge.stateDir, "stacks", "webapp-main", "override.yml"),
@@ -180,6 +182,66 @@ describe("stackUp with secret_env", () => {
     expect(() => stackRestartService(ctx, s, "backend")).toThrow(
       /not resolved/,
     );
+  });
+});
+
+describe("a compose file that requires a secret_env key", () => {
+  const requireKey = (): void => {
+    mockSpawnSync.mockImplementation((...a: unknown[]) => {
+      const args = a[1] as string[];
+      const env = (a[2] as { env?: NodeJS.ProcessEnv } | undefined)?.env;
+      if (args[0] === "compose" && !env?.OPENAI_API_KEY)
+        return { status: 15, stdout: "", stderr: "OPENAI_API_KEY" };
+      if (args.includes("config"))
+        return { status: 0, stdout: JSON.stringify(resolved), stderr: "" };
+      if (args[0] === "ps" && args[1] === "-q")
+        return { status: 0, stdout: "c1", stderr: "" };
+      return { status: 0, stdout: "", stderr: "" };
+    });
+  };
+  const composeCalls = (verb: string): Call[] =>
+    calls().filter((c) => c.args[0] === "compose" && c.args.includes(verb));
+  const placeholderOnly = (verb: string): void => {
+    expect(composeCalls(verb)).toHaveLength(1);
+    const { env } = composeCalls(verb)[0];
+    expect(env.OPENAI_API_KEY).toBeTruthy();
+    expect([FAKE, REF]).not.toContain(env.OPENAI_API_KEY);
+  };
+
+  beforeEach(requireKey);
+
+  it("up: `compose config` gets the resolved value, never in argv", () => {
+    stackUp(ctx, s, { secretEnv: { OPENAI_API_KEY: FAKE } });
+    expect(composeCalls("config")[0].env.OPENAI_API_KEY).toBe(FAKE);
+    expect(composeCalls("up")[0].env.OPENAI_API_KEY).toBe(FAKE);
+    for (const c of calls()) expect(c.args.join(" ")).not.toContain(FAKE);
+  });
+
+  it("down: runs with a placeholder, and still leaves the edge", () => {
+    s.routes = { api: "backend:3001" };
+    stackDown(ctx, s);
+    placeholderOnly("config");
+    placeholderOnly("down");
+    expect(calls().some((c) => c.args[1] === "disconnect")).toBe(true);
+  });
+
+  it("ps and logs run with a placeholder", () => {
+    stackPs(ctx, s);
+    placeholderOnly("ps");
+    expect(stackLogs(ctx, s, [])).toBe(0);
+    placeholderOnly("logs");
+  });
+
+  it("rejoining the edge reads the project with a placeholder", () => {
+    s.routes = { api: "backend:3001" };
+    fs.writeFileSync(
+      path.join(ctx.edge.stateDir, "dynamic", "stack-webapp-main.yml"),
+      "",
+    );
+    expect(rejoinEdgeNetworks([ctx], () => {})).toEqual([
+      "webapp-main_default",
+    ]);
+    placeholderOnly("config");
   });
 });
 
