@@ -98,7 +98,7 @@ const fitProblems = (page, width) =>
         for (const form of pane?.querySelectorAll(".dn-pane-body form") ?? []) {
           const mine = fields.filter((f) => f.form === form);
           const btn = form.querySelector(".dn-k-act .den-btn");
-          if (mine.length !== 1 || !btn || box(btn).width === 0 || form.querySelector('input[type="radio"], input[type="checkbox"]')) continue;
+          if (mine.length !== 1 || !btn || box(btn).width === 0 || form.querySelector('input[type="radio"], input[type="checkbox"], .dn-k-act > .den-setrow-meta')) continue;
           if ([...form.querySelectorAll(".dn-k-act .den-btn")].filter((b) => box(b).width > 0).length > 1) continue;
           if (box(btn).top >= box(mine[0]).bottom - 1) out.push(`pane "${id}" at ${innerWidth}px: the one-field form "${form.closest("[data-entry]")?.dataset.entry ?? ""}" puts "${btn.textContent.trim()}" below its field`);
         }

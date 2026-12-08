@@ -1,4 +1,9 @@
 import { mountSettingsShell } from "/kit/settings-shell.js";
+import {
+  redrawLine,
+  viewerReadOnly,
+  withLines,
+} from "/settings/ui/setting-lines.js";
 import { useDenDialog } from "/page-kit/ui/dialog-den.js";
 import { localizeCategory, localizeRow, settingRows } from "/settings-page.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
@@ -349,15 +354,21 @@ async function paneOf(c, level, ctx, counts, conv) {
     desc: c.description ? esc(c.description) : undefined,
     terms: rows.flatMap((r) => [r.label, ...(r.keywords ?? [])]).join(" "),
   };
+  const readOnly = await viewerReadOnly();
   const kit = await Promise.all(
     rows.map(async (r) =>
-      scoped(
-        withSource(
-          shellOf(r) ? await kitRowOf(r, ctx) : conv(r, ctx),
-          sourceOf(r, c.id, ctx, counts),
+      withLines(
+        scoped(
+          withSource(
+            shellOf(r) ? await kitRowOf(r, ctx) : conv(r, ctx),
+            sourceOf(r, c.id, ctx, counts),
+          ),
+          r,
+          ctx,
         ),
         r,
         ctx,
+        { t, readOnly },
       ),
     ),
   );
@@ -518,7 +529,10 @@ async function refreshRow(id) {
     .find((x) => [x.id, `${x.id}|`, `${x.id}.`].some((k) => id.startsWith(k)));
   if (!r || !shellOf(r)) return null;
   const rows = await kitRowOf(r, ctx);
-  const next = [rows].flat().find((x) => x?.id === id);
+  const readOnly = await viewerReadOnly();
+  const next = [withLines(rows, r, ctx, { t, readOnly })]
+    .flat()
+    .find((x) => x?.id === id);
   if (next?.refresh) return next;
   drawn.set(r.id, rows);
   void redrawPane();
@@ -568,6 +582,14 @@ function settingsNav() {
         .find((x) => x.id === String(id).split("|")[0]);
       if (!actOf(r) || !String(id).includes("|")) {
         const res = await (await saving()).onChange(id, value);
+        const { ctx: saved } = await ready();
+        await redrawLine(
+          nav?.dialog?.(),
+          String(id).split("|")[0],
+          r,
+          saved,
+          t,
+        );
         const { noticesInPlace } = await import("/settings/ui/shell-rows.js");
         noticesInPlace(
           nav?.dialog?.(),

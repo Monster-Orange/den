@@ -35,6 +35,16 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/setting-lines-2358.browser.test.ts": [
+      "src/shared/setting-changes.ts",
+      "src/settings/ui/setting-lines.js",
+      "src/settings/ui/settings-popup.js"
+    ],
+    "tests/unit/server/setting-lines-2358.test.ts": [
+      "src/shared/setting-changes.ts",
+      "src/settings/ui/setting-lines.js",
+      "src/settings/ui/settings-popup.js"
+    ],
     "tests/unit/server/persona-pane-2344.browser.test.ts": [
       "src/ui/server/public/persona-pane.js",
       "src/ui/server/public/persona-ui.js",
@@ -1597,6 +1607,7 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
+        "tests/unit/server/setting-lines-2358.browser.test.ts",
         "tests/unit/server/settings-anchor.browser.test.ts",
         "tests/unit/server/settings-cli-rows.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -2074,6 +2085,7 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
+        "tests/unit/server/setting-lines-2358.browser.test.ts",
         "tests/unit/server/settings-anchor.browser.test.ts",
         "tests/unit/server/settings-cli-rows.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -2323,6 +2335,7 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
+        "tests/unit/server/setting-lines-2358.browser.test.ts",
         "tests/unit/server/settings-anchor.browser.test.ts",
         "tests/unit/server/settings-cli-rows.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -2593,6 +2606,7 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
+        "tests/unit/server/setting-lines-2358.browser.test.ts",
         "tests/unit/server/settings-anchor.browser.test.ts",
         "tests/unit/server/settings-cli-rows.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -3048,6 +3062,7 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
+        "tests/unit/server/setting-lines-2358.browser.test.ts",
         "tests/unit/server/settings-anchor.browser.test.ts",
         "tests/unit/server/settings-cli-rows.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -5557,6 +5572,24 @@
       "run": [
         "tests/unit/server/session-routes-needs-strict.integration.test.ts"
       ],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/settings/ui/setting-lines.js",
+        "src/settings/ui/settings-popup.js",
+        "src/shared/setting-changes.ts"
+      ],
+      "run": ["tests/unit/server/setting-lines-2358.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/settings/ui/setting-lines.js",
+        "src/settings/ui/settings-popup.js",
+        "src/shared/setting-changes.ts"
+      ],
+      "run": ["tests/unit/server/setting-lines-2358.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

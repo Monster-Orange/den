@@ -1,4 +1,5 @@
 import { execFile, execFileSync } from "child_process";
+import { saveGateSettings } from "../shared/setting-changes.js";
 import { randomBytes } from "crypto";
 import * as fs from "fs";
 import * as os from "os";
@@ -1027,7 +1028,7 @@ export class GateStore {
 
   private writeSettingsLocked(patch: GateSettingsPatch, by: string): void {
     const before = this.settings();
-    this.writeSettingsFile(patch);
+    this.writeSettingsFile(patch, by === "unknown" ? undefined : by);
     const after = this.settings();
     const changes: Record<string, GateSettingChange> = {};
     for (const k of Object.keys(patch)) {
@@ -1052,7 +1053,7 @@ export class GateStore {
     );
   }
 
-  private writeSettingsFile(patch: GateSettingsPatch): void {
+  private writeSettingsFile(patch: GateSettingsPatch, by?: string): void {
     const file = path.join(this.dir, "settings.json");
     let cur: Record<string, unknown> = {};
     try {
@@ -1067,7 +1068,7 @@ export class GateStore {
       if (v === null) delete cur[k];
       else if (v !== undefined) cur[k] = v;
     }
-    writeFileAtomic(file, JSON.stringify(cur, null, 2) + "\n");
+    saveGateSettings(this.dir, cur, by);
   }
 
   get eventsFile(): string {
@@ -2183,10 +2184,7 @@ export class GateStore {
     const cur = this.settingsFile();
     if (list.length) cur.boxes = list;
     else delete cur.boxes;
-    writeFileAtomic(
-      path.join(this.dir, "settings.json"),
-      JSON.stringify(cur, null, 2) + "\n",
-    );
+    saveGateSettings(this.dir, cur);
     const st = readBoxStates(this.dir);
     if (fresh in st) {
       delete st[fresh];
@@ -2249,10 +2247,7 @@ export class GateStore {
     const cur = this.settingsFile();
     if (list.length) cur.runner_entries = list;
     else delete cur.runner_entries;
-    writeFileAtomic(
-      path.join(this.dir, "settings.json"),
-      JSON.stringify(cur, null, 2) + "\n",
-    );
+    saveGateSettings(this.dir, cur);
   }
 
   setRunnerEntry(v: unknown): RunnerEntry {

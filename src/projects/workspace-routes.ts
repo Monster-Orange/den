@@ -1,4 +1,7 @@
 
+import {
+  projectSettingFields,
+} from "../shared/setting-changes.js";
 import { repoHasRuntime } from "./repo-kind.js";
 import { reservedWorkspaceError } from "../shared/agents/server-agent.js";
 import { loadApplicationTree } from "./environment-manager/load-applications.js";
@@ -18,7 +21,6 @@ import { webDeps } from "../agents/agent-routes.js";
 import { readBody, readMethodOnly, sendJson, send400 } from "../ui/server/http-helpers.js";
 import type {
   ResolvedService,
-  WorkspaceConfig,
 } from "../shared/types/index.js";
 import { projectCapValueError } from "../shared/agents/project-cap.js";
 import type { EditorManager } from "./editor-manager.js";
@@ -166,10 +168,6 @@ const hubLoopFields = (ws: unknown) => {
   return { hub_delivery_loop: l.on, hub_delivery_loop_extra: l.extra };
 };
 
-const ownAgentCap = (ws: WorkspaceConfig | undefined): number | null => {
-  const v = ws?.agents?.max_per_project;
-  return typeof v === "number" ? v : null;
-};
 const ROOT = getDistRoot();
 
 function gitOut(cwd: string, args: string[]): Promise<string | null> {
@@ -1195,7 +1193,7 @@ export async function handleWorkspaceRoutes(
         editor: ws?.editor ?? null,
         ...projectApprovals(ws?.approvals),
         ...hubLoopFields(ws),
-        agents_max_per_project: ownAgentCap(ws),
+        ...projectSettingFields(wsName, ws),
       });
     }
     if (req.method === "POST") {
@@ -1294,7 +1292,7 @@ export async function handleWorkspaceRoutes(
           editor: ws.editor ?? null,
           ...projectApprovals(ws.approvals),
           ...hubLoopFields(ws),
-          agents_max_per_project: ownAgentCap(ws),
+          ...projectSettingFields(wsName, ws),
         });
       } catch (e) {
         return send400(res, `Invalid request: ${(e as Error).message}`);
