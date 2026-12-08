@@ -249,6 +249,7 @@ function holdButton(b, on, dots) {
   while (b.firstChild) lbl.append(b.firstChild);
   const d = document.createElement("span");
   d.className = "bz-dots";
+  d.setAttribute("data-bz-dots", "");
   d.setAttribute("aria-hidden", "true");
   for (let i = 0; i < 3; i++) d.append(document.createElement("i"));
   b.append(lbl, d);
@@ -333,6 +334,7 @@ export function busyAction(name, run, opts = {}) {
     toastStack(button).append(el);
     card = document.createElement("div");
     card.className = "bz-card";
+    card.setAttribute("data-bz-card", "");
     card.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || state === "working") return;
       e.preventDefault();
@@ -361,12 +363,12 @@ export function busyAction(name, run, opts = {}) {
     c.setAttribute("aria-labelledby", `bz-h-${n}`);
     c.setAttribute("aria-busy", String(state === "working"));
     const h = /<h2 [^>]*>[\s\S]*?<\/h2>/.exec(html)?.[0] ?? "";
-    const ft = /<div class="bz-ft">[\s\S]*?<\/div>/.exec(html)?.[0] ?? "";
+    const ft = /<div class="bz-ft" data-bz-ft>[\s\S]*?<\/div>/.exec(html)?.[0] ?? "";
     const body = html.replace(h, "").replace(ft, "");
     const x = word("close");
     c.innerHTML =
-      `<div class="bz-hd">${h}${state === "working" ? "" : `<button type="button" class="den-btn bz-x" data-bz="close" aria-label="${esc(x)}" title="${esc(x)}"><span aria-hidden="true">✕</span></button>`}</div>` +
-      `<div class="bz-b" id="bz-b-${n}"${failed && !expanded ? " hidden" : ""}>${body}</div>` +
+      `<div class="bz-hd" data-bz-hd>${h}${state === "working" ? "" : `<button type="button" class="den-btn bz-x" data-bz="close" aria-label="${esc(x)}" title="${esc(x)}"><span aria-hidden="true">✕</span></button>`}</div>` +
+      `<div class="bz-b" data-bz-b id="bz-b-${n}"${failed && !expanded ? " hidden" : ""}>${body}</div>` +
       ft;
     if (at !== null)
       (
@@ -383,11 +385,11 @@ export function busyAction(name, run, opts = {}) {
     const own =
       (hook.report ? btn("report") : "") +
       (withLog && hook.logUrl ? btn("log") : "");
-    return own ? `<div class="bz-more">${own}</div>` : "";
+    return own ? `<div class="bz-more" data-bz-more>${own}</div>` : "";
   };
 
   const footer = (primary, next) =>
-    `<div class="bz-ft">` +
+    `<div class="bz-ft" data-bz-ft>` +
     `<button type="button" class="den-btn bz-btn" data-bz="details" aria-expanded="${expanded}" aria-controls="bz-b-${n}">${esc(word("details"))}</button>` +
     (opts.undo && state === "failure"
       ? `<button type="button" class="den-btn bz-btn" data-bz="undo">${esc(toastWord("undo"))}</button>`
@@ -422,7 +424,7 @@ export function busyAction(name, run, opts = {}) {
           : word("wait", { who });
     paint(
       title("clock", actionWord(a, "working", vars)) +
-        `<p aria-live="polite" class="bz-live">${esc(line)}</p>` +
+        `<p aria-live="polite" class="bz-live" data-bz-live>${esc(line)}</p>` +
         progressHtml() +
         `<div class="bz-bar" role="progressbar" aria-label="${esc(word("wait", { who }))}"><i></i></div>`,
     );
@@ -431,7 +433,7 @@ export function busyAction(name, run, opts = {}) {
   function progressHtml() {
     if (!lines.length) return "";
     return (
-      `<ol class="bz-prog" aria-label="${esc(word("progress"))}" aria-live="polite">` +
+      `<ol class="bz-prog" data-bz-prog aria-label="${esc(word("progress"))}" aria-live="polite">` +
       lines.map((l) => `<li>${esc(l)}</li>`).join("") +
       `</ol>`
     );
@@ -518,11 +520,11 @@ export function busyAction(name, run, opts = {}) {
     const next = nextStep(err);
     paint(
       title("bad", actionWord(a, "failure", vars)) +
-        `<p>${esc(why)}</p>` +
-        (said && said !== why ? `<p class="bz-said">${esc(said)}</p>` : "") +
-        (next ? `<p class="bz-next">${esc(word("next"))}</p>` : "") +
+        `<p data-bz-why>${esc(why)}</p>` +
+        (said && said !== why ? `<p class="bz-said" data-bz-said>${esc(said)}</p>` : "") +
+        (next ? `<p class="bz-next" data-bz-next>${esc(word("next"))}</p>` : "") +
         (next && !next.href
-          ? `<p class="bz-step">${esc(next.label)}</p>`
+          ? `<p class="bz-step" data-bz-step>${esc(next.label)}</p>`
           : "") +
         `<pre>${esc(detailsText(err, id, lastAt))}</pre>` +
         more(false) +
@@ -540,7 +542,7 @@ export function busyAction(name, run, opts = {}) {
     paint(
       title("clock", t) +
         `<p>${esc(b)}</p>` +
-        (note ? `<p class="bz-note">${esc(note)}</p>` : "") +
+        (note ? `<p class="bz-note" data-bz-note>${esc(note)}</p>` : "") +
         more(reconnect) +
         footer("check"),
     );
@@ -557,7 +559,7 @@ export function busyAction(name, run, opts = {}) {
         (reconnect && data?.version
           ? `<p>${esc(actionWord(a, "success_body", { ...vars, v: data.version }))}</p>`
           : "") +
-        `<div class="bz-extra"></div>`,
+        `<div class="bz-extra" data-bz-extra></div>`,
     );
     if (node) card.querySelector(".bz-extra")?.append(node);
     else card.querySelector(".bz-extra")?.remove();

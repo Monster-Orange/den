@@ -280,18 +280,18 @@ describe("a kit page under script-src 'self'; style-src 'self'", () => {
         )
         .catch(() => {});
     });
-    await p.locator("den-busy > .bz-card ol.bz-prog").waitFor();
-    await p.locator('den-busy > .bz-card [data-bz="retry"]').waitFor();
+    await p.locator("den-busy > [data-bz-card] ol[data-bz-prog]").waitFor();
+    await p.locator('den-busy > [data-bz-card] [data-bz="retry"]').waitFor();
     expect(
       await p
-        .locator('den-busy > .bz-card [data-bz="retry"]')
+        .locator('den-busy > [data-bz-card] [data-bz="retry"]')
         .evaluate((b) => b.getBoundingClientRect().height),
     ).toBeGreaterThanOrEqual(36);
-    await p.locator('den-busy > .bz-card [data-bz="details"]').click();
-    await p.locator("den-busy > .bz-card pre").waitFor();
+    await p.locator('den-busy > [data-bz-card] [data-bz="details"]').click();
+    await p.locator("den-busy > [data-bz-card] pre").waitFor();
     expect(
       await p
-        .locator(".den-toasts")
+        .locator("[data-toasts]")
         .evaluate((s) => getComputedStyle(s).position),
     ).toBe("fixed");
     expect(bad).toEqual([]);

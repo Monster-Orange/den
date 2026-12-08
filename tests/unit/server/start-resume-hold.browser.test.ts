@@ -187,7 +187,7 @@ describe("Start › Resume it holds its dialog open", () => {
       body: JSON.stringify({ error: "no" }),
     });
     await p.waitForSelector(
-      '#ag-dlg den-busy > .bz-card[data-state="failure"]',
+      '#ag-dlg den-busy > [data-bz-card][data-state="failure"]',
     );
     expect(
       await p.locator("#ag-dlg").evaluate((d) => (d as HTMLDialogElement).open),
@@ -195,7 +195,7 @@ describe("Start › Resume it holds its dialog open", () => {
     await p.waitForFunction(
       () => !document.querySelector("#ag-as button")?.hasAttribute("aria-busy"),
     );
-    await p.click('den-busy > .bz-card [data-bz="close"]');
+    await p.click('den-busy > [data-bz-card] [data-bz="close"]');
     await p.waitForFunction(() => !document.querySelector("den-busy"));
     await p.waitForFunction(
       () => !document.querySelector("#ag-as button")?.hasAttribute("aria-busy"),

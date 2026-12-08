@@ -99,6 +99,7 @@ export function toastStack(anchor) {
   if (!stack) {
     stack = document.createElement("div");
     stack.className = "den-toasts";
+    stack.setAttribute("data-toasts", "");
     stack.setAttribute("popover", "manual");
   }
   const at = homeFor(anchor);

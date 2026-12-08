@@ -12,14 +12,6 @@ const FRAME = [
 type Known = Record<string, { n: number; why: string }>;
 
 const NOT_MOVED: Known = {
-  "packages/den-ui/src/busy.css": {
-    n: 2,
-    why: "the kit's busy pop-up, not yet on the frame",
-  },
-  "packages/den-ui/src/busy.js": {
-    n: 1,
-    why: "the kit's busy pop-up, not yet on the frame",
-  },
   "packages/den-ui/src/dialog-nav.css": {
     n: 1,
     why: "the Settings and Account pop-up fills the phone screen with square corners",

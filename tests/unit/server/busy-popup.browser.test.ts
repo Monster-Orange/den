@@ -113,7 +113,7 @@ const start = (p: Page) =>
     );
   }, PROBE);
 
-const dlg = (p: Page) => p.locator("den-busy > .bz-card");
+const dlg = (p: Page) => p.locator("den-busy > [data-bz-card]");
 
 describe("BUSY-1: the working card", () => {
   it("a slow answer: the button holds (disabled, aria-busy) with no card, then Success gives it back with a toast", async () => {
@@ -200,12 +200,18 @@ describe("BUSY-1: the working card", () => {
       null,
     );
     const acts = await dlg(p)
-      .locator(".bz-ft button")
+      .locator("[data-bz-ft] button")
       .evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.bz));
     expect(acts).toEqual(["details", "retry"]);
     expect(await p.evaluate(() => document.activeElement?.id)).toBe("bz-btn");
     await dlg(p).locator('[data-bz="retry"]').click();
-    await p.locator(".den-toast").first().waitFor({ timeout: 5000 });
+    await p.waitForFunction(
+      () => !!document.querySelector(".den-toast"),
+      null,
+      {
+        timeout: 5000,
+      },
+    );
     expect(await p.locator("den-busy").count()).toBe(0);
     expect(await p.evaluate(() => document.activeElement?.id)).toBe("bz-btn");
     expect(st.ids).toHaveLength(2);

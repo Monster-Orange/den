@@ -1105,9 +1105,9 @@ describe("D64: Restart Den from the browser, in place", () => {
         false,
     );
   const bz = (state?: string) =>
-    state ? `den-busy > .bz-card[data-state="${state}"]` : "den-busy > .bz-card";
+    state ? `den-busy > [data-bz-card][data-state="${state}"]` : "den-busy > [data-bz-card]";
   const bzOpen = (p: Page) =>
-    p.evaluate(() => !!document.querySelector("den-busy > .bz-card"));
+    p.evaluate(() => !!document.querySelector("den-busy > [data-bz-card]"));
 
   it("the header menu's Restart Den asks first, then waits in a card that closes by itself; no reload, a typed draft stays", async () => {
     if (!browser) return;
@@ -1128,7 +1128,7 @@ describe("D64: Restart Den from the browser, in place", () => {
       w.__backShown = 0;
       w.__closedAt = 0;
       new MutationObserver(() => {
-        const d = document.querySelector<HTMLElement>("den-busy > .bz-card");
+        const d = document.querySelector<HTMLElement>("den-busy > [data-bz-card]");
         if (!w.__backShown && d?.dataset.state === "success")
           w.__backShown = performance.now();
         if (w.__backShown && !w.__closedAt && !d)
@@ -1154,13 +1154,13 @@ describe("D64: Restart Den from the browser, in place", () => {
     await p.waitForSelector(bz("working"));
     expect(await dlgOpen(p)).toBe(false);
     expect(await text(p, `${bz()} h2`)).toBe(enText("rd.restarting"));
-    expect(await text(p, `${bz()} .bz-live`)).toBe(
+    expect(await text(p, `${bz()} [data-bz-live]`)).toBe(
       enText("rd.reconnects"),
     );
     expect(await p.locator(`${bz()} button`).count()).toBe(0);
     await p.waitForSelector(bz("success"), { timeout: 15_000 });
     expect(await text(p, `${bz()} h2`)).toBe(enText("rd.back"));
-    expect(await text(p, `${bz()} .bz-b`)).toMatch(/Version \S+\./);
+    expect(await text(p, `${bz()} [data-bz-b]`)).toMatch(/Version \S+\./);
     await p.waitForFunction(
       () => !document.querySelector("den-busy"),
       undefined,
@@ -1219,7 +1219,7 @@ describe("D64: Restart Den from the browser, in place", () => {
     await p.click('[data-rd="go"]');
     await p.waitForSelector(bz("noanswer"), { timeout: 10_000 });
     expect(await text(p, `${bz()} h2`)).toBe(enText("rd.notBack"));
-    expect(await text(p, `${bz()} .bz-b`)).toContain(
+    expect(await text(p, `${bz()} [data-bz-b]`)).toContain(
       enText("rd.notBackB"),
     );
     await p.click(`${bz()} [data-bz="check"]`);

@@ -192,9 +192,9 @@ async function open(
   return { p, probe };
 }
 
-const dlg = (p: Page) => p.locator("den-busy > .bz-card");
+const dlg = (p: Page) => p.locator("den-busy > [data-bz-card]");
 const failed = (p: Page) =>
-  p.locator('den-busy > .bz-card[data-state="failure"]').waitFor();
+  p.locator('den-busy > [data-bz-card][data-state="failure"]').waitFor();
 const details = (p: Page) => dlg(p).locator('[data-bz="details"]').click();
 const word = (p: Page, key: string, lang = "en") =>
   p.evaluate(
@@ -237,7 +237,7 @@ describe("issue 699: the held button in a browser", () => {
     const b = p.locator("#go");
     expect(await b.isDisabled()).toBe(true);
     expect(await b.getAttribute("aria-busy")).toBe("true");
-    expect(await b.locator(".bz-dots > i").count()).toBe(3);
+    expect(await b.locator("[data-bz-dots] > i").count()).toBe(3);
     expect(
       await b.evaluate((el) => [
         (el as HTMLElement).offsetWidth,
@@ -253,11 +253,11 @@ describe("issue 699: the held button in a browser", () => {
     expect(await b.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
     expect(
       await b
-        .locator(".bz-dots > i")
+        .locator("[data-bz-dots] > i")
         .evaluateAll((is) => is.map((i) => getComputedStyle(i).animationName)),
     ).toEqual(["none", "none", "none"]);
     expect(await out(p)).toEqual({ ok: { ok: true } });
-    expect(await b.locator(".bz-dots").count()).toBe(0);
+    expect(await b.locator("[data-bz-dots]").count()).toBe(0);
     expect(await b.textContent()).toBe("Go");
     expect(await b.isDisabled()).toBe(false);
     await p.context().close();
@@ -299,10 +299,10 @@ describe("issue 699: the held button in a browser", () => {
     })()`);
     const inner = p.locator("#inner");
     expect(await inner.getAttribute("aria-busy")).toBe("true");
-    expect(await inner.locator(".bz-dots > i").count()).toBe(3);
+    expect(await inner.locator("[data-bz-dots] > i").count()).toBe(3);
     expect(await dlg(p).count()).toBe(0);
     await dlg(p).locator('[data-bz="retry"]').waitFor({ timeout: 5000 });
-    expect(await p.locator("#frame den-busy > .bz-card").count()).toBe(1);
+    expect(await p.locator("#frame den-busy > [data-bz-card]").count()).toBe(1);
     expect(await dlg(p).getAttribute("role")).toBe("alert");
     expect(
       await p.locator("#frame").evaluate((d) => (d as HTMLDialogElement).open),
@@ -310,7 +310,7 @@ describe("issue 699: the held button in a browser", () => {
     expect(await inner.getAttribute("aria-busy")).toBeNull();
     await dlg(p).locator('[data-bz="retry"]').click();
     expect(await inner.getAttribute("aria-busy")).toBe("true");
-    expect(await inner.locator(".bz-dots").count()).toBe(1);
+    expect(await inner.locator("[data-bz-dots]").count()).toBe(1);
     await p.waitForFunction(
       () => !document.querySelector("#inner")?.hasAttribute("aria-busy"),
       undefined,
@@ -368,12 +368,14 @@ describe("UK-2 kit: the working card", () => {
     await failed(p);
     expect(await dlg(p).getAttribute("role")).toBe("alert");
     expect(await p.locator("#go").getAttribute("aria-busy")).toBeNull();
-    expect(await dlg(p).locator(".bz-b").isHidden()).toBe(true);
+    expect(await dlg(p).locator("[data-bz-b]").isHidden()).toBe(true);
     await details(p);
-    expect(await dlg(p).locator(".bz-b > p").first().textContent()).toBe(
+    expect(await dlg(p).locator("[data-bz-why]").textContent()).toBe(
       (await word(p, "err_code")).replace("{code}", "500"),
     );
-    expect(await dlg(p).locator(".bz-said").textContent()).toBe("it broke");
+    expect(await dlg(p).locator("[data-bz-said]").textContent()).toBe(
+      "it broke",
+    );
     const pre = (await dlg(p).locator("pre").textContent()) ?? "";
     expect(pre).toContain(`request ${probe.ids[0]}`);
     expect(pre).not.toMatch(/POST|\/probe|kit\.test/);
@@ -394,25 +396,44 @@ describe("UK-2 kit: the working card", () => {
       const { p } = await open([[400, 500]], { width });
       await go(p, "send");
       await failed(p);
-      expect(await dlg(p).locator(".bz-b").isHidden()).toBe(true);
+      expect(await dlg(p).locator("[data-bz-b]").isHidden()).toBe(true);
       await details(p);
       const got = await dlg(p).evaluate((d) => {
         const h = d.querySelector("h2")!;
-        const x = d.querySelector('.bz-hd [data-bz="close"]');
+        const x = d.querySelector('[data-bz-hd] [data-bz="close"]');
         const r = (e: Element) => e.getBoundingClientRect();
-        const body = d.querySelector(".bz-b")!;
-        const foot = d.querySelector(".bz-ft")!;
+        const body = d.querySelector("[data-bz-b]")!;
+        const foot = d.querySelector("[data-bz-ft]")!;
         const btns = [...foot.querySelectorAll("[data-bz]")];
         const box = r(d);
         return {
-          xOnTitleRow: !!x && Math.abs(r(x).top + r(x).height / 2 - (r(h).top + r(h).height / 2)) < 6,
-          footBelowBody: foot.parentElement === d && btns.every((b) => r(b).top >= r(body).bottom),
+          xOnTitleRow:
+            !!x &&
+            Math.abs(
+              r(x).top + r(x).height / 2 - (r(h).top + r(h).height / 2),
+            ) < 6,
+          footBelowBody:
+            foot.parentElement === d &&
+            btns.every((b) => r(b).top >= r(body).bottom),
           order: btns.map((b) => (b as HTMLElement).dataset.bz),
-          more: [...body.querySelectorAll(".bz-more [data-bz]")].map((b) => (b as HTMLElement).dataset.bz),
-          onScreen: box.top >= 0 && box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight && btns.every((b) => r(b).bottom <= box.bottom),
+          more: [...body.querySelectorAll("[data-bz-more] [data-bz]")].map(
+            (b) => (b as HTMLElement).dataset.bz,
+          ),
+          onScreen:
+            box.top >= 0 &&
+            box.left >= 0 &&
+            box.right <= innerWidth &&
+            box.bottom <= innerHeight &&
+            btns.every((b) => r(b).bottom <= box.bottom),
         };
       });
-      expect(got).toEqual({ xOnTitleRow: true, footBelowBody: true, order: ["details", "retry"], more: ["report"], onScreen: true });
+      expect(got).toEqual({
+        xOnTitleRow: true,
+        footBelowBody: true,
+        order: ["details", "retry"],
+        more: ["report"],
+        onScreen: true,
+      });
       await dlg(p).locator('[data-bz="close"]').click();
       expect(await out(p)).toEqual({ ok: null });
       await p.context().close();
@@ -426,7 +447,7 @@ describe("UK-2 kit: the working card", () => {
     ]);
     await go(p, "send");
     await failed(p);
-    expect(await dlg(p).locator(".bz-b > p").first().textContent()).toBe(
+    expect(await dlg(p).locator("[data-bz-why]").textContent()).toBe(
       await word(p, "network"),
     );
     await dlg(p).locator('[data-bz="retry"]').click();
@@ -450,12 +471,12 @@ describe("UK-2 kit: the working card", () => {
       await go(p, "send");
       await p.clock.runFor(61_000);
       await p
-        .locator('den-busy > .bz-card[data-state="noanswer"]')
+        .locator('den-busy > [data-bz-card][data-state="noanswer"]')
         .waitFor();
       expect(await dlg(p).getAttribute("role")).toBe("alert");
       await dlg(p).locator('[data-bz="check"]').click();
-      await dlg(p).locator(".bz-note").waitFor({ state: "attached" });
-      expect(await dlg(p).locator(".bz-note").textContent()).toBe(
+      await dlg(p).locator("[data-bz-note]").waitFor({ state: "attached" });
+      expect(await dlg(p).locator("[data-bz-note]").textContent()).toBe(
         await word(p, says),
       );
       expect(probe.status).toEqual([probe.ids[0]]);
@@ -549,7 +570,9 @@ describe("UK-2 kit: the working card", () => {
     await b.p.waitForTimeout(1500);
     expect(await dlg(b.p).isVisible()).toBe(true);
     expect(await dlg(b.p).getAttribute("data-state")).toBe("success");
-    expect(await dlg(b.p).locator('[data-bz="done"], .bz-ft').count()).toBe(0);
+    expect(
+      await dlg(b.p).locator('[data-bz="done"], [data-bz-ft]').count(),
+    ).toBe(0);
     await dlg(b.p).locator('[data-bz="close"]').click();
     await out(b.p);
     await b.p.context().close();
@@ -560,7 +583,7 @@ describe("UK-2 kit: the working card", () => {
     const { p, probe } = await open([[0, 202]]);
     await go(p, "restart");
     await dlg(p).locator("h2", { hasText: "Restarting" }).waitFor();
-    expect(await dlg(p).locator(".bz-live").textContent()).toBe(
+    expect(await dlg(p).locator("[data-bz-live]").textContent()).toBe(
       "Waiting for it to come back…",
     );
     await p.waitForTimeout(1500);
@@ -642,9 +665,9 @@ describe("UK-2 kit: the working card", () => {
       dlg(p)
         .locator(`${sel} button`)
         .evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.bz));
-    expect(await keys(".bz-hd")).toEqual(["close"]);
-    expect(await keys(".bz-ft")).toEqual(["details", "check"]);
-    expect(await keys(".bz-more")).toEqual(["report", "log"]);
+    expect(await keys("[data-bz-hd]")).toEqual(["close"]);
+    expect(await keys("[data-bz-ft]")).toEqual(["details", "check"]);
+    expect(await keys("[data-bz-more]")).toEqual(["report", "log"]);
     expect(await dlg(p).locator('[data-bz="log"]').isHidden()).toBe(true);
     await details(p);
     await dlg(p).locator('[data-bz="log"]').click();
@@ -694,11 +717,11 @@ describe("UK-2 kit: the working card", () => {
     const link = dlg(p).locator("a.bz-btn.bz-primary");
     expect(await link.textContent()).toBe("Open Settings");
     expect(await link.getAttribute("href")).toBe("/settings");
-    expect(await dlg(p).locator(".bz-next").textContent()).toBe(
+    expect(await dlg(p).locator("[data-bz-next]").textContent()).toBe(
       await word(p, "next"),
     );
     const order = await dlg(p)
-      .locator(".bz-ft > *")
+      .locator("[data-bz-ft] > *")
       .evaluateAll((els) =>
         els.map((e) => (e as HTMLElement).dataset.bz ?? e.tagName),
       );
@@ -720,7 +743,7 @@ describe("UK-2 kit: the working card", () => {
     await dlg(p).locator('[data-bz="close"]').click();
     await go(p, "send", opts);
     await dlg(p).locator('[data-bz="retry"]').waitFor();
-    expect(await dlg(p).locator(".bz-next").count()).toBe(0);
+    expect(await dlg(p).locator("[data-bz-next]").count()).toBe(0);
     await p.context().close();
   });
 
@@ -735,10 +758,10 @@ describe("UK-2 kit: the working card", () => {
     await failed(p);
     expect(await dlg(p).locator('[data-bz="retry"]').count()).toBe(0);
     expect(await dlg(p).locator("a").count()).toBe(0);
-    expect(await dlg(p).locator(".bz-step").textContent()).toBe(
+    expect(await dlg(p).locator("[data-bz-step]").textContent()).toBe(
       "Ask the person who set up this project.",
     );
-    expect(await dlg(p).locator(".bz-next").textContent()).toBe(
+    expect(await dlg(p).locator("[data-bz-next]").textContent()).toBe(
       await word(p, "next"),
     );
     await dlg(p).locator('[data-bz="close"]').click();
@@ -757,7 +780,7 @@ describe("UK-2 kit: the working card", () => {
     });
     await go(p, "save");
     await dlg(p).waitFor({ state: "visible", timeout: 1000 });
-    const list = dlg(p).locator("ol.bz-prog");
+    const list = dlg(p).locator("ol[data-bz-prog]");
     expect(await dlg(p).getAttribute("data-state")).toBe("working");
     expect(await list.getAttribute("aria-label")).toBe(
       await word(p, "progress"),
@@ -780,14 +803,14 @@ describe("UK-2 kit: the working card", () => {
         (window as unknown as { steps: string[] }).steps = ["…"];
       });
       await go(p, "send", '{ next: { label: "X", href: "/x" } }');
-      await dlg(p).locator("ol.bz-prog").waitFor();
+      await dlg(p).locator("ol[data-bz-prog]").waitFor();
       expect(
-        await dlg(p).locator("ol.bz-prog").getAttribute("aria-label"),
+        await dlg(p).locator("ol[data-bz-prog]").getAttribute("aria-label"),
       ).toBe(await word(p, "progress", lang));
       await failed(p);
       await details(p);
-      await dlg(p).locator(".bz-next").waitFor();
-      expect(await dlg(p).locator(".bz-next").textContent()).toBe(
+      await dlg(p).locator("[data-bz-next]").waitFor();
+      expect(await dlg(p).locator("[data-bz-next]").textContent()).toBe(
         await word(p, "next", lang),
       );
       await p.context().close();

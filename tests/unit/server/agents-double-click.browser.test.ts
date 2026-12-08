@@ -209,10 +209,10 @@ describe("the double-click fix", () => {
     await p.click(btn("fail-one", "fresh"));
     await p.waitForFunction(() =>
       (
-        document.querySelector("den-busy > .bz-card")?.textContent ?? ""
+        document.querySelector("den-busy > [data-bz-card]")?.textContent ?? ""
       ).includes("at its limit of 4"),
     );
-    await p.click('den-busy > .bz-card [data-bz="close"]');
+    await p.click('den-busy > [data-bz-card] [data-bz="close"]');
     await p.waitForFunction(
       (sel) => {
         const b = document.querySelector(sel) as HTMLButtonElement | null;

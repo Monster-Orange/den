@@ -91,19 +91,25 @@ describe("issue 2384: the busy helper never opens a modal", () => {
   it("a slow request leaves no open dialog: its button carries the working state and the page stays usable", async () => {
     if (skip()) return;
     const p = await open([[900, 200]]);
-    await p.evaluate("window.go('plain', true)");
-    await p.waitForTimeout(500);
+    await p.evaluate(`(() => {
+      window.opened = 0;
+      new MutationObserver(() => {
+        opened += document.querySelectorAll("dialog, den-busy").length;
+      }).observe(document.documentElement, { childList: true, subtree: true, attributes: true });
+      window.go('plain', true);
+    })()`);
     expect(await dialogs(p)).toBe(0);
     expect(
       await p.$eval("#go", (b) => [
         b.getAttribute("aria-busy"),
         b.getAttribute("aria-disabled"),
-        !!b.querySelector(".bz-dots"),
+        !!b.querySelector("[data-bz-dots]"),
       ]),
     ).toEqual(["true", "true", true]);
     await p.click("#other", { timeout: 1000 });
     expect(await p.evaluate("seen.other")).toBe(1);
     await p.waitForFunction("window.out === 'done'", null, { timeout: 5000 });
+    expect(await p.evaluate("opened")).toBe(0);
   });
 
   it.each([
@@ -137,9 +143,9 @@ describe("issue 2384: the busy helper never opens a modal", () => {
       await p.$eval("den-busy [data-state]", (c) => c.getAttribute("role")),
     ).toBe("alert");
     await p.click("#other", { timeout: 1000 });
-    expect(await p.isVisible("den-busy .bz-b")).toBe(false);
+    expect(await p.isVisible("den-busy [data-bz-b]")).toBe(false);
     await p.click('den-busy [data-bz="details"]');
-    expect(await p.isVisible("den-busy .bz-b")).toBe(true);
+    expect(await p.isVisible("den-busy [data-bz-b]")).toBe(true);
     expect(await dialogs(p)).toBe(0);
     await p.click('den-busy [data-bz="retry"]');
     await p.waitForFunction("window.out === 'done'", null, { timeout: 5000 });
@@ -180,6 +186,7 @@ describe("issue 2384: the busy helper never opens a modal", () => {
     await state(p, "failure");
     await p.click('den-busy [data-bz="retry"]', { timeout: 2000 });
     await p.waitForFunction("window.out === 'done'", null, { timeout: 5000 });
+    expect(await p.$$("den-busy")).toHaveLength(0);
   });
 
   it("many failures stay on the screen and scroll", async () => {
@@ -200,7 +207,7 @@ describe("issue 2384: the busy helper never opens a modal", () => {
       null,
       { timeout: 5000 },
     );
-    const box = await p.$eval(".den-toasts", (s) => {
+    const box = await p.$eval("[data-toasts]", (s) => {
       const r = s.getBoundingClientRect();
       return {
         top: r.top,
@@ -221,7 +228,7 @@ describe("issue 2384: the busy helper never opens a modal", () => {
     const p = await open([[0, 500]]);
     await p.evaluate("window.go('plain', true, { next: { label: 'x' } })");
     await state(p, "failure");
-    expect(await p.isVisible("den-busy .bz-step")).toBe(true);
+    expect(await p.isVisible("den-busy [data-bz-step]")).toBe(true);
     expect(await p.$$('den-busy [data-bz="retry"]')).toHaveLength(0);
   });
 

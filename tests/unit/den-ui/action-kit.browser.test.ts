@@ -122,14 +122,14 @@ const toasts = (p: Page) =>
   );
 
 const notices = (p: Page) =>
-  p.$$eval("den-busy .bz-card", (all) =>
+  p.$$eval("den-busy [data-bz-card]", (all) =>
     all.map((c) => ({
       state: c.getAttribute("data-state"),
       role: c.getAttribute("role"),
-      buttons: [...c.querySelectorAll(".bz-ft [data-bz]")].map((b) =>
+      buttons: [...c.querySelectorAll("[data-bz-ft] [data-bz]")].map((b) =>
         b.getAttribute("data-bz"),
       ),
-      link: c.querySelector(".bz-ft a")?.getAttribute("href") ?? null,
+      link: c.querySelector("[data-bz-ft] a")?.getAttribute("href") ?? null,
     })),
   );
 
@@ -225,7 +225,9 @@ describe("issue 2384: an action button runs headless", () => {
       await press(p, extra);
       await finished(p);
       expect(ids).toHaveLength(1);
-      expect((await notices(p))[0]?.buttons).toEqual(["details", "retry"]);
+      expect(await notices(p)).toMatchObject([
+        { buttons: ["details", "retry"] },
+      ]);
     },
   );
 
@@ -246,7 +248,7 @@ describe("issue 2384: an action button runs headless", () => {
     await press(p, { timeoutMs: 150 });
     await finished(p);
     expect(await p.evaluate("seen.fail")).toEqual(["network"]);
-    expect((await notices(p))[0]?.buttons).toEqual(["details", "retry"]);
+    expect(await notices(p)).toMatchObject([{ buttons: ["details", "retry"] }]);
   });
 
   it("offers Undo when the action supplies one, after a failure and after a success", async () => {
@@ -257,10 +259,8 @@ describe("issue 2384: an action button runs headless", () => {
     ]);
     await press(p, { withUndo: true });
     await finished(p);
-    expect((await notices(p))[0]?.buttons).toEqual([
-      "details",
-      "undo",
-      "retry",
+    expect(await notices(p)).toMatchObject([
+      { buttons: ["details", "undo", "retry"] },
     ]);
     await p.click('den-busy [data-bz="undo"]');
     await p.waitForFunction("seen.undo.length === 1", null, { timeout: 5000 });
@@ -358,7 +358,7 @@ describe("issue 2384: an action button runs headless", () => {
       const { p } = await open([[0, 403]], lang);
       await press(p, { withUndo: true });
       await finished(p);
-      const shown = await p.$$eval("den-busy .bz-ft [data-bz]", (all) =>
+      const shown = await p.$$eval("den-busy [data-bz-ft] [data-bz]", (all) =>
         all.map((b) => b.textContent?.trim() ?? ""),
       );
       const want = (await p.evaluate(`(async () => {

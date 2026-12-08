@@ -96,7 +96,7 @@ const SELECTORS: Record<Area, string[]> = {
   version: ["#version-pill", "#version-pill .v-txt", "#v-pip"],
   update: [".den-upd", ".den-upd .upd-pill"],
   report: ["dialog.fb-dlg", "dialog.fb-dlg .fb-btns"],
-  working: ["den-busy > .bz-card", "den-busy > .bz-card h2"],
+  working: ["den-busy > [data-bz-card]", "den-busy > [data-bz-card] h2"],
 };
 
 const STYLES = [
@@ -454,7 +454,7 @@ async function show(p: Page, area: Area): Promise<void> {
         )
         .catch(() => {});
     });
-    await p.waitForSelector("den-busy > .bz-card", {
+    await p.waitForSelector("den-busy > [data-bz-card]", {
       state: "visible",
       timeout: 20_000,
     });

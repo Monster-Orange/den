@@ -1492,10 +1492,12 @@
         "src/ui/server/public/local-dev.html"
       ],
       "run": [
+        "tests/unit/den-ui/action-kit.browser.test.ts",
         "tests/unit/den-ui/badge-kit.browser.test.ts",
         "tests/unit/den-ui/bell-keep-rows-1024.browser.test.ts",
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
+        "tests/unit/den-ui/busy-no-modal-2384.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
         "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
@@ -1930,10 +1932,12 @@
     {
       "when": ["src/ui/server/public/agent-start.js"],
       "run": [
+        "tests/unit/den-ui/action-kit.browser.test.ts",
         "tests/unit/den-ui/badge-kit.browser.test.ts",
         "tests/unit/den-ui/bell-keep-rows-1024.browser.test.ts",
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
+        "tests/unit/den-ui/busy-no-modal-2384.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
         "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
@@ -2165,10 +2169,12 @@
         "src/ui/server/public/term-pane.js"
       ],
       "run": [
+        "tests/unit/den-ui/action-kit.browser.test.ts",
         "tests/unit/den-ui/badge-kit.browser.test.ts",
         "tests/unit/den-ui/bell-keep-rows-1024.browser.test.ts",
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
+        "tests/unit/den-ui/busy-no-modal-2384.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
         "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
@@ -2434,10 +2440,12 @@
         "src/ui/server/public/ws-delete-agents.js"
       ],
       "run": [
+        "tests/unit/den-ui/action-kit.browser.test.ts",
         "tests/unit/den-ui/badge-kit.browser.test.ts",
         "tests/unit/den-ui/bell-keep-rows-1024.browser.test.ts",
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
+        "tests/unit/den-ui/busy-no-modal-2384.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
         "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
@@ -2672,6 +2680,7 @@
     {
       "when": ["src/ui/server/public/i18n/**"],
       "run": [
+        "tests/unit/den-ui/action-kit.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/kind-tag.browser.test.ts",
         "tests/unit/den-ui/kit-070.browser.test.ts",
@@ -2885,10 +2894,12 @@
     {
       "when": ["src/page-frame/ui/shell.js"],
       "run": [
+        "tests/unit/den-ui/action-kit.browser.test.ts",
         "tests/unit/den-ui/badge-kit.browser.test.ts",
         "tests/unit/den-ui/bell-keep-rows-1024.browser.test.ts",
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
+        "tests/unit/den-ui/busy-no-modal-2384.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
         "tests/unit/den-ui/dialog-contract-kit.browser.test.ts",
@@ -3683,6 +3694,7 @@
     {
       "when": ["scripts/words.js"],
       "run": [
+        "tests/unit/den-ui/action-kit.browser.test.ts",
         "tests/unit/den-ui/busy-dots.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/busy-kit.test.ts",
