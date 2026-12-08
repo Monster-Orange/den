@@ -498,9 +498,11 @@ describe("tests that start Den as a process (issue 708)", () => {
       subj("tests/unit/hub-link/hub-delivery.integration.test.ts"),
     ).toEqual(
       [
+        "src/hub-link/hub-delivery-gone.ts",
         "src/hub-link/hub-delivery-journal.ts",
         "src/hub-link/hub-delivery-loop.ts",
         "src/hub-link/hub-delivery-service.ts",
+        "src/hub-link/hub-delivery-types.ts",
         "src/hub-link/hub-delivery.ts",
       ].sort(),
     );

@@ -704,9 +704,10 @@ export function toolsHeldAck(features: readonly string[] | undefined): {
 
 export function ackBody(
   state: AckState,
-  o: { reason?: string; version?: number } = {},
+  o: { reason?: string; version?: number; code?: string } = {},
 ): Record<string, unknown> {
   const b: Record<string, unknown> = { state };
+  if (o.code) b.code = o.code;
   if (o.reason)
     b.reason = o.reason
       // eslint-disable-next-line no-control-regex
