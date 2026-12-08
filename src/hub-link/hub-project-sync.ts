@@ -49,8 +49,8 @@ export function syncAgents(
     workspace: string;
     displayName?: string;
     persona?: string;
-    stoppedAt?: string;
   }[],
+  stopped: ReadonlySet<string> = new Set(),
 ): Map<string, SyncAgent[]> {
   const out = new Map<string, SyncAgent[]>();
   for (const r of [...records].sort((a, b) => a.id.localeCompare(b.id))) {
@@ -61,7 +61,7 @@ export function syncAgents(
       agent: r.id,
       name,
       handle: `${r.workspace}/${r.id}`,
-      ...(r.stoppedAt ? { stopped: true as const } : {}),
+      ...(stopped.has(r.id) ? { stopped: true as const } : {}),
     });
     out.set(r.workspace, list);
   }
@@ -276,6 +276,7 @@ export interface SyncResult {
 
 export interface ProjectSyncDeps {
   list: () => SyncProject[];
+  prepare?: () => Promise<void>;
   send: (projects: SyncProject[]) => Promise<Record<string, unknown> | null>;
   spelling?: (ws: string) => string[];
   moved?: (m: MovedProject[]) => void;
@@ -331,6 +332,11 @@ export class ProjectSync {
     return this.result;
   }
 
+  async tick(): Promise<void> {
+    await this.deps.prepare?.().catch(() => undefined);
+    this.check();
+  }
+
   check(): void {
     if (this.backoff) return;
     const key = JSON.stringify(this.safeList());
@@ -373,6 +379,7 @@ export class ProjectSync {
     }
     this.sending = true;
     const now = () => (this.deps.now ?? (() => new Date()))().toISOString();
+    if (this.deps.prepare) await this.deps.prepare().catch(() => undefined);
     const list = this.safeList();
     const key = JSON.stringify(list);
     try {

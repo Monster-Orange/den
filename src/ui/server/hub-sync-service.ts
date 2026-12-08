@@ -5,7 +5,9 @@ import {
 } from "../../hub-link/hub-project-sync.js";
 import { readWorkspacesFile } from "../../projects/environment-manager/workspaces.js";
 import { projectRepos } from "../../projects/project-repos.js";
-import { listRecords } from "../../shared/agents/records.js";
+import { listRecords, type AgentRecord } from "../../shared/agents/records.js";
+import type { SessionInfo } from "../../sessions/types.js";
+import { agentRows, isStoppedState } from "../../agents/rows-cli.js";
 import { getStateDir } from "../../shared/paths.js";
 
 let sync: ProjectSync | null = null;
@@ -21,10 +23,48 @@ export async function hubAndToken(): Promise<{
   return token ? { url: cfg.url, token } : null;
 }
 
+export function agentSyncSource(io: {
+  records: () => AgentRecord[];
+  sessions: () => Promise<SessionInfo[]>;
+}) {
+  let seen: SessionInfo[] | null = null;
+  return {
+    prepare: async (): Promise<void> => {
+      try {
+        seen = await io.sessions();
+      } catch (e) {
+        void e;
+      }
+    },
+    agents: () => {
+      const records = io.records();
+      const rows = seen ? agentRows(seen, records) : [];
+      const stopped = rows.filter((r) => isStoppedState(r.state));
+      return syncAgents(records, new Set(stopped.map((r) => r.agent)));
+    },
+  };
+}
+
+async function hostSessions(): Promise<SessionInfo[]> {
+  const { webDeps } = await import("../../agents/agent-route-base.js");
+  const c = await webDeps().connectExisting();
+  try {
+    return c ? await c.list() : [];
+  } finally {
+    c?.close();
+  }
+}
+
 export function projectSync(): ProjectSync {
-  return (sync ??= new ProjectSync({
+  if (sync) return sync;
+  const source = agentSyncSource({
+    records: () => listRecords(getStateDir()),
+    sessions: hostSessions,
+  });
+  return (sync = new ProjectSync({
+    prepare: source.prepare,
     list: () => {
-      const agents = syncAgents(listRecords(getStateDir()));
+      const agents = source.agents();
       return projectList(
         readWorkspacesFile(),
         projectRepos,
@@ -77,7 +117,7 @@ export function startProjectSync(checkSeconds: number): void {
   s.request();
   const ms = Math.max(5, checkSeconds) * 1000;
   setInterval(() => {
-    s.check();
+    void s.tick();
     void retryDenUrlTellNow();
     void import("../../hub-link/hub-create-routes.js")
       .then((m) => m.settleAllHubCreates())

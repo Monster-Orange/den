@@ -10,6 +10,9 @@ import {
   type SyncProject,
 } from "../../../src/hub-link/hub-project-sync";
 import type { WorkspacesFile } from "../../../src/shared/types";
+import { agentSyncSource } from "../../../src/ui/server/hub-sync-service";
+import type { AgentRecord } from "../../../src/shared/agents/records";
+import type { SessionInfo } from "../../../src/sessions/types";
 
 const file = (w: Record<string, unknown>) =>
   ({ workspaces: w }) as unknown as WorkspacesFile;
@@ -415,17 +418,43 @@ describe("issue 526: an org Hub couldn't check", () => {
 });
 
 describe("issue 2381: each agent's stopped state", () => {
-  type Rec = Parameters<typeof syncAgents>[0][number];
-  const running: Rec = { id: "planner", workspace: "web" };
-  const stopped: Rec = { ...running, stoppedAt: "2026-01-02T03:04:05.000Z" };
+  const T0 = "2026-01-02T03:00:00.000Z";
+  const T1 = "2026-01-02T04:00:00.000Z";
+  const rec = (id: string, extra: Partial<AgentRecord> = {}) =>
+    ({
+      id,
+      workspace: "web",
+      persona: "p",
+      runtime: "claude",
+      cwd: "/x",
+      startedAt: T0,
+      session: { backend: "host", id: `s-${id}` },
+      ...extra,
+    }) as unknown as AgentRecord;
+  const live = (id: string, extra: Partial<SessionInfo> = {}) =>
+    ({
+      ref: { backend: "host", id: `s-${id}` },
+      name: id,
+      startedAt: T0,
+      exited: false,
+      ...extra,
+    }) as unknown as SessionInfo;
 
-  const rig = () => {
-    const state = { rec: running };
+  const rig = (records: AgentRecord[], sessions: SessionInfo[]) => {
+    const state = { records, sessions, down: false };
     const sent: SyncProject[][] = [];
     const timers: (() => void)[] = [];
+    const source = agentSyncSource({
+      records: () => state.records,
+      sessions: async () => {
+        if (state.down) throw new Error("down");
+        return state.sessions;
+      },
+    });
     const sync = new ProjectSync({
+      prepare: source.prepare,
       list: () => {
-        const a = syncAgents([state.rec]);
+        const a = source.agents();
         return projectList(
           file({ web: {} }),
           () => [],
@@ -439,39 +468,79 @@ describe("issue 2381: each agent's stopped state", () => {
       setTimer: (fn) => timers.push(fn),
       clearTimer: () => undefined,
     });
-    const fire = async () => {
+    const tick = async () => {
+      await sync.tick();
       timers.splice(0).forEach((t) => t());
       await new Promise((r) => setImmediate(r));
     };
-    return { state, sent, timers, sync, fire };
+    const flags = () =>
+      Object.fromEntries(
+        sent[sent.length - 1][0].agents.map((a) => [
+          a.agent,
+          a.stopped ?? false,
+        ]),
+      );
+    return { state, sent, sync, tick, flags };
   };
 
-  it("sends stopped: true for a record with stoppedAt, and no truthy flag otherwise", () => {
-    const list = syncAgents([stopped, { id: "rev", workspace: "web" }]).get(
-      "web",
-    )!;
-    expect(list.map((a) => [a.agent, a.stopped ?? false])).toEqual([
-      ["planner", true],
-      ["rev", false],
-    ]);
+  it("sends stopped: true for every state the Agents page lists as stopped", async () => {
+    const { sync, flags } = rig(
+      [
+        rec("running"),
+        rec("stopping", { stoppedAt: T1 }),
+        rec("stopped", { stoppedAt: T1 }),
+        rec("ended", { endedAt: T1, exitCode: 1 }),
+        rec("exited"),
+        rec("interrupted"),
+        rec("lost", { restartFailed: { at: T1, why: "x" } }),
+      ],
+      [
+        live("running"),
+        live("stopping"),
+        live("exited", { exited: true, exitCode: 0 }),
+      ],
+    );
+    await sync.run();
+    expect(flags()).toEqual({
+      running: false,
+      stopping: false,
+      stopped: true,
+      ended: true,
+      exited: true,
+      interrupted: true,
+      lost: true,
+    });
   });
 
-  it("a stop, then a start, each make the periodic check send again", async () => {
-    const { state, sent, timers, sync, fire } = rig();
-    await sync.run();
-    sync.check();
-    expect(timers).toHaveLength(0);
+  it("a session that ends on its own, then starts again, is sent again each time", async () => {
+    const { state, sent, tick, flags } = rig([rec("a")], [live("a")]);
+    await tick();
+    await tick();
+    expect(sent).toHaveLength(1);
 
-    state.rec = stopped;
-    sync.check();
-    await fire();
+    state.sessions = [live("a", { exited: true, exitCode: 0 })];
+    await tick();
     expect(sent).toHaveLength(2);
-    expect(sent[1][0].agents[0].stopped).toBe(true);
+    expect(flags()).toEqual({ a: true });
 
-    state.rec = running;
-    sync.check();
-    await fire();
+    state.sessions = [live("a")];
+    await tick();
     expect(sent).toHaveLength(3);
-    expect(sent[2][0].agents[0].stopped ?? false).toBe(false);
+    expect(flags()).toEqual({ a: false });
+  });
+
+  it("sessions that can't be read keep the last known state", async () => {
+    const { state, sent, tick } = rig([rec("a")], [live("a")]);
+    await tick();
+    state.down = true;
+    await tick();
+    expect(sent).toHaveLength(1);
+  });
+
+  it("with sessions never read, flags no agent", async () => {
+    const { state, sync, flags } = rig([rec("a")], []);
+    state.down = true;
+    await sync.run();
+    expect(flags()).toEqual({ a: false });
   });
 });
