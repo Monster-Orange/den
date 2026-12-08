@@ -10,6 +10,7 @@ config and manifest changes a distribution must make to move to it under
 
 - Den's Settings now say when each setting last changed, and by whom (issue 2358). A setting nobody has changed since this release says "No changes yet". Den keeps only the latest change per setting, for saves in Settings, a project's own settings and an agent's allowed `setting_change`. In a view that can't change anything, the controls are greyed out, there is no Save, and the line says who can.
 - The UI kit (den-ui 0.27.1): the who-and-when line on a picker row is in the page's language, not always English (issue 2358).
+- den-ui 0.27.1: the Settings layout check accepts a one-field form whose Save sits under its field, in one bar with the line saying who can change it and when it last changed. (Refs #2358)
 
 ### Fixed
 

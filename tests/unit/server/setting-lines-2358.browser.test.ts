@@ -78,8 +78,15 @@ describe("issue 2358: Den's Settings say when a setting last changed", () => {
       const before = await line(p).textContent();
       if (width === 1280) expect(before).toBe(kitT("en", "kit.setrow.never"));
       await shot(p, `${width}-before`);
+      const when = async () =>
+        (await line(p).locator("time").count())
+          ? await line(p).locator("time").getAttribute("datetime")
+          : null;
+      const earlier = await when();
       await box.click();
-      await line(p).locator("time").waitFor({ timeout: 10_000 });
+      for (let i = 0; i < 100 && (await when()) === earlier; i++)
+        await p.waitForTimeout(100);
+      expect(await when()).not.toBe(earlier);
       expect(await line(p).textContent()).toContain(os.userInfo().username);
       expect(await box.getAttribute("aria-describedby")).toContain(
         `${ROW}-meta`,
