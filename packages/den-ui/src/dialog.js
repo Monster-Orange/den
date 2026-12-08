@@ -187,22 +187,26 @@ export function holdOpen(c, work, opts = {}) {
     e.preventDefault();
     e.stopImmediatePropagation();
   };
+  const notice = (t) => !!t?.closest?.("[data-toasts]");
   const key = (e) => {
     const at = document.activeElement;
+    if (notice(at)) return;
     if (at && at !== document.body && !c.contains(at)) return;
     if (e.key === "Escape" || e.key === "Tab") stop(e);
   };
   const click = (e) => {
+    if (notice(e.target)) return;
     if (e.target instanceof Node && c.contains(e.target)) stop(e);
   };
   const down = (e) => {
     const t = e.target;
-    if (!(t instanceof Node) || btn?.contains(t)) return;
+    if (!(t instanceof Node) || btn?.contains(t) || notice(t)) return;
     if (c.contains(t) || c.matches?.(":modal")) e.preventDefault();
   };
   const back = () =>
     setTimeout(() => {
       if (!holding.has(c) || !btn?.isConnected) return;
+      if (notice(document.activeElement)) return;
       reopen();
       if (document.activeElement !== btn) btn.focus?.();
     }, 0);

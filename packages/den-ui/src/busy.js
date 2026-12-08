@@ -1,4 +1,5 @@
 import { BUSY_WORDS } from "./busy-words.js";
+import { toastStack, toastWord } from "./toast.js";
 
 export const OPEN_MS = 300;
 export const MIN_MS = 600;
@@ -25,6 +26,7 @@ const hook = {
   reconnect: null,
   dotsMs: DOTS_MS,
   css: null,
+  keepId: false,
 };
 const actions = new Map();
 
@@ -107,14 +109,8 @@ function defineElement() {
   customElements.define("den-busy", class extends HTMLElement {});
 }
 
-function makeDialog(host) {
-  const d = document.createElement("dialog");
-  d.className = "bz-dlg";
-  d.setAttribute("aria-labelledby", "bz-h");
-  d.setAttribute("aria-modal", "true");
-  host.append(d);
-  return d;
-}
+const shownCards = new Map();
+let cards = 0;
 
 function newId() {
   try {
@@ -253,6 +249,7 @@ function holdButton(b, on, dots) {
   while (b.firstChild) lbl.append(b.firstChild);
   const d = document.createElement("span");
   d.className = "bz-dots";
+  d.setAttribute("data-bz-dots", "");
   d.setAttribute("aria-hidden", "true");
   for (let i = 0; i < 3; i++) d.append(document.createElement("i"));
   b.append(lbl, d);
@@ -298,7 +295,10 @@ export function busyAction(name, run, opts = {}) {
   const reconnect = a.mode === "reconnect";
   let id = newId();
   let el = null;
-  let d = null;
+  let card = null;
+  let expanded = false;
+  const n = ++cards;
+  const slot = opts.slot ?? button ?? name;
   let openedAt = 0;
   let state = "working";
   let ticker = 0;
@@ -324,53 +324,76 @@ export function busyAction(name, run, opts = {}) {
   const quiet = dots && !reconnect && a.steps !== true && opts.steps !== true;
   let attemptAt = 0;
 
-  function ensureDialog() {
-    if (d) return d;
+  const focusIn = () => !!card && card.contains(document.activeElement);
+
+  function ensureCard() {
+    if (card) return card;
     ensureCss();
     defineElement();
     el = document.createElement("den-busy");
-    document.body.append(el);
-    d = makeDialog(el);
-    d.addEventListener("cancel", (e) => {
+    toastStack(button).append(el);
+    card = document.createElement("div");
+    card.className = "bz-card";
+    card.setAttribute("data-bz-card", "");
+    card.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || state === "working") return;
       e.preventDefault();
-      if (state !== "working") close(null);
+      e.stopPropagation();
+      close(null);
     });
-    d.addEventListener("click", (e) => {
-      if (e.target === d && state !== "working") close(null);
-    });
-    return d;
+    el.append(card);
+    openedAt = Date.now();
+    return card;
   }
 
-  function paint(html, focusSel) {
-    const dl = ensureDialog();
-    dl.dataset.state = state;
-    dl.setAttribute("aria-busy", String(state === "working"));
-    const h = /<h2 id="bz-h"[^>]*>[\s\S]*?<\/h2>/.exec(html)?.[0] ?? "";
-    const ft = /<div class="bz-ft">[\s\S]*?<\/div>/.exec(html)?.[0] ?? '<div class="bz-ft"></div>';
+  function dropCard() {
+    const back = focusIn();
+    el?.remove();
+    el = null;
+    card = null;
+    if (back) button?.focus?.();
+  }
+
+  function paint(html) {
+    const at = focusIn() ? (document.activeElement.dataset.bz ?? "") : null;
+    const c = ensureCard();
+    const failed = state === "failure" || state === "noanswer";
+    c.dataset.state = state;
+    c.setAttribute("role", failed ? "alert" : "status");
+    c.setAttribute("aria-labelledby", `bz-h-${n}`);
+    c.setAttribute("aria-busy", String(state === "working"));
+    const h = /<h2 [^>]*>[\s\S]*?<\/h2>/.exec(html)?.[0] ?? "";
+    const ft = /<div class="bz-ft" data-bz-ft>[\s\S]*?<\/div>/.exec(html)?.[0] ?? "";
     const body = html.replace(h, "").replace(ft, "");
     const x = word("close");
-    dl.innerHTML =
-      `<div class="bz-hd">${h}${state === "working" ? "" : `<button type="button" class="den-btn bz-x" data-bz="x" aria-label="${esc(x)}" title="${esc(x)}"><span aria-hidden="true">✕</span></button>`}</div>` +
-      `<div class="bz-b">${body}</div>` +
+    c.innerHTML =
+      `<div class="bz-hd" data-bz-hd>${h}${state === "working" ? "" : `<button type="button" class="den-btn bz-x" data-bz="close" aria-label="${esc(x)}" title="${esc(x)}"><span aria-hidden="true">✕</span></button>`}</div>` +
+      `<div class="bz-b" data-bz-b id="bz-b-${n}"${failed && !expanded ? " hidden" : ""}>${body}</div>` +
       ft;
-    if (!dl.open) {
-      if (typeof dl.showModal === "function") dl.showModal();
-      else dl.setAttribute("open", "");
-      openedAt = Date.now();
-    }
-    dl.querySelector(focusSel ?? "#bz-h")?.focus?.();
+    if (at !== null)
+      (
+        c.querySelector(`[data-bz="${at}"]`) ?? c.querySelector("h2")
+      )?.focus?.();
   }
 
   const title = (ic, text) =>
-    `<h2 id="bz-h" tabindex="-1">${icon(ic)}${esc(text)}</h2>`;
+    `<h2 id="bz-h-${n}" tabindex="-1">${icon(ic)}${esc(text)}</h2>`;
   const btn = (key, primary) =>
     `<button type="button" class="den-btn bz-btn${primary ? " primary bz-primary" : ""}" data-bz="${key}">${esc(word(key))}</button>`;
 
-  const footer = (primary, withLog, next) =>
-    `<div class="bz-ft">` +
-    (hook.report ? btn("report") : "") +
-    btn("close", !!next && !next.href) +
-    (withLog && hook.logUrl ? btn("log") : "") +
+  const more = (withLog) => {
+    const own =
+      (hook.report ? btn("report") : "") +
+      (withLog && hook.logUrl ? btn("log") : "");
+    return own ? `<div class="bz-more" data-bz-more>${own}</div>` : "";
+  };
+
+  const footer = (primary, next) =>
+    `<div class="bz-ft" data-bz-ft>` +
+    `<button type="button" class="den-btn bz-btn" data-bz="details" aria-expanded="${expanded}" aria-controls="bz-b-${n}">${esc(word("details"))}</button>` +
+    (opts.undo && state === "failure"
+      ? `<button type="button" class="den-btn bz-btn" data-bz="undo">${esc(toastWord("undo"))}</button>`
+      : "") +
     (next
       ? next.href
         ? `<a class="den-btn bz-btn primary bz-primary" href="${esc(next.href)}">${esc(next.label)}</a>`
@@ -401,7 +424,7 @@ export function busyAction(name, run, opts = {}) {
           : word("wait", { who });
     paint(
       title("clock", actionWord(a, "working", vars)) +
-        `<p aria-live="polite" class="bz-live">${esc(line)}</p>` +
+        `<p aria-live="polite" class="bz-live" data-bz-live>${esc(line)}</p>` +
         progressHtml() +
         `<div class="bz-bar" role="progressbar" aria-label="${esc(word("wait", { who }))}"><i></i></div>`,
     );
@@ -410,7 +433,7 @@ export function busyAction(name, run, opts = {}) {
   function progressHtml() {
     if (!lines.length) return "";
     return (
-      `<ol class="bz-prog" aria-label="${esc(word("progress"))}" aria-live="polite">` +
+      `<ol class="bz-prog" data-bz-prog aria-label="${esc(word("progress"))}" aria-live="polite">` +
       lines.map((l) => `<li>${esc(l)}</li>`).join("") +
       `</ol>`
     );
@@ -419,21 +442,21 @@ export function busyAction(name, run, opts = {}) {
   function progress(text) {
     if (settled || text == null || text === "") return;
     lines.push(String(text));
-    if (quiet && state === "working" && !d?.open) {
+    if (quiet && state === "working" && !card) {
       if (Date.now() - attemptAt >= openMs) {
         paintWorking(0);
         tick(attemptAt);
       }
       return;
     }
-    if (state !== "working" || !d?.open) return;
-    const ol = d.querySelector(".bz-prog");
+    if (state !== "working" || !card) return;
+    const ol = card.querySelector(".bz-prog");
     if (ol) {
       const li = document.createElement("li");
       li.textContent = String(text);
       ol.append(li);
     } else {
-      d.querySelector(".bz-live")?.insertAdjacentHTML(
+      card.querySelector(".bz-live")?.insertAdjacentHTML(
         "afterend",
         progressHtml(),
       );
@@ -450,7 +473,7 @@ export function busyAction(name, run, opts = {}) {
         return paintNoAnswer();
       }
       if (ms >= STILL_MS && !reconnect) {
-        const live = d?.querySelector(".bz-live");
+        const live = card?.querySelector(".bz-live");
         if (live)
           live.textContent = word("still", { s: Math.floor(ms / 1000) });
       }
@@ -459,11 +482,19 @@ export function busyAction(name, run, opts = {}) {
 
   function wire() {
     const on = (k, fn) =>
-      d.querySelector(`[data-bz="${k}"]`)?.addEventListener("click", fn);
+      card.querySelector(`[data-bz="${k}"]`)?.addEventListener("click", fn);
     on("close", () => close(state === "success" ? okData : null));
-    on("x", () => close(state === "success" ? okData : null));
-    on("done", () => close(okData));
+    on("details", (e) => {
+      expanded = !expanded;
+      e.currentTarget.setAttribute("aria-expanded", String(expanded));
+      card.querySelector(".bz-b").hidden = !expanded;
+    });
     on("retry", () => attempt());
+    on("undo", () => {
+      const err = lastErr;
+      close(null);
+      opts.undo(err);
+    });
     on("check", () => (reconnect ? waitBack(Date.now()) : checkAgain()));
     on("log", () => hook.open(hook.logUrl));
     on("report", () =>
@@ -489,19 +520,15 @@ export function busyAction(name, run, opts = {}) {
     const next = nextStep(err);
     paint(
       title("bad", actionWord(a, "failure", vars)) +
-        `<p>${esc(why)}</p>` +
-        (said && said !== why ? `<p class="bz-said">${esc(said)}</p>` : "") +
-        (next ? `<p class="bz-next">${esc(word("next"))}</p>` : "") +
+        `<p data-bz-why>${esc(why)}</p>` +
+        (said && said !== why ? `<p class="bz-said" data-bz-said>${esc(said)}</p>` : "") +
+        (next ? `<p class="bz-next" data-bz-next>${esc(word("next"))}</p>` : "") +
         (next && !next.href
-          ? `<p class="bz-step">${esc(next.label)}</p>`
+          ? `<p class="bz-step" data-bz-step>${esc(next.label)}</p>`
           : "") +
-        `<details><summary>${esc(word("details"))}</summary><pre>${esc(detailsText(err, id, lastAt))}</pre></details>` +
-        footer("retry", false, next),
-      next
-        ? next.href
-          ? ".bz-ft a.bz-primary"
-          : '[data-bz="close"]'
-        : '[data-bz="retry"]',
+        `<pre>${esc(detailsText(err, id, lastAt))}</pre>` +
+        more(false) +
+        footer("retry", next),
     );
     wire();
   }
@@ -515,9 +542,9 @@ export function busyAction(name, run, opts = {}) {
     paint(
       title("clock", t) +
         `<p>${esc(b)}</p>` +
-        (note ? `<p class="bz-note">${esc(note)}</p>` : "") +
-        footer("check", reconnect),
-      '[data-bz="check"]',
+        (note ? `<p class="bz-note" data-bz-note>${esc(note)}</p>` : "") +
+        more(reconnect) +
+        footer("check"),
     );
     wire();
   }
@@ -532,12 +559,10 @@ export function busyAction(name, run, opts = {}) {
         (reconnect && data?.version
           ? `<p>${esc(actionWord(a, "success_body", { ...vars, v: data.version }))}</p>`
           : "") +
-        `<div class="bz-extra"></div>` +
-        `<div class="bz-ft">${btn(node ? "close" : "done", true)}</div>`,
-      node ? '[data-bz="close"]' : '[data-bz="done"]',
+        `<div class="bz-extra" data-bz-extra></div>`,
     );
-    if (node) d.querySelector(".bz-extra")?.append(node);
-    else d.querySelector(".bz-extra")?.remove();
+    if (node) card.querySelector(".bz-extra")?.append(node);
+    else card.querySelector(".bz-extra")?.remove();
     wire();
     if (a.autoClose && !node)
       setTimeout(() => {
@@ -545,20 +570,31 @@ export function busyAction(name, run, opts = {}) {
       }, SUCCESS_CLOSE_MS);
   }
 
+  function forget() {
+    if (shownCards.get(slot) === replaced) shownCards.delete(slot);
+  }
+
+  function replaced() {
+    if (state !== "working") close(state === "success" ? okData : null);
+  }
+
   function close(data) {
     if (settled) return;
     settled = true;
+    forget();
     clearInterval(ticker);
-    if (d?.open && typeof d.close === "function") d.close();
+    const back =
+      focusIn() || !document.activeElement || document.activeElement === document.body;
     el?.remove();
     hold(false);
-    button?.focus?.();
+    if (back) button?.focus?.();
     finish(data);
   }
 
   function giveBack(err) {
     if (settled) return;
     settled = true;
+    forget();
     clearInterval(ticker);
     el?.remove();
     hold(false);
@@ -568,12 +604,12 @@ export function busyAction(name, run, opts = {}) {
 
   async function answered(ok, data, err) {
     if (settled) return;
-    if (!ok && !d?.open) {
+    if (!ok && !card) {
       const network = !!err?.network || !answeredWithError(err);
       if ((opts.inlineError || a.inline) && network) return giveBack(err);
       if ((opts.quietFail || a.inline) && !network) return giveBack(err);
     }
-    if (d?.open) {
+    if (card) {
       const shown = Date.now() - openedAt;
       if (shown < MIN_MS) await later(MIN_MS - shown);
     }
@@ -590,7 +626,7 @@ export function busyAction(name, run, opts = {}) {
       if (reconnect) return waitBack(Date.now());
       const node = opts.extra?.(data) ?? null;
       if (!node) {
-        if (d?.open || opts.toastFast !== false)
+        if (card || opts.toastFast !== false)
           hook.toast?.(
             opts.success ? opts.success(data) : actionWord(a, "success", vars),
           );
@@ -599,19 +635,22 @@ export function busyAction(name, run, opts = {}) {
       return paintSuccess(data, node);
     }
     if (reconnect && !answeredWithError(err)) return waitBack(Date.now());
-    if (!d?.open) hold(false);
+    hold(false);
+    const step = nextStep(err);
+    expanded = !!step && !step.href;
     paintFailure(err);
   }
 
   function attempt() {
-    if (answeredWithError(lastErr)) id = newId();
+    if (answeredWithError(lastErr) && !hook.keepId) id = newId();
     lastErr = null;
     lines = [];
     const startedAt = Date.now();
     attemptAt = startedAt;
     state = "working";
     hold(true);
-    if (d?.open) {
+    if (card && quiet) dropCard();
+    else if (card) {
       paintWorking(0);
       tick(startedAt);
     }
@@ -619,7 +658,7 @@ export function busyAction(name, run, opts = {}) {
       if (
         state === "working" &&
         !settled &&
-        !d?.open &&
+        !card &&
         (!quiet || lines.length)
       ) {
         paintWorking(0);
@@ -628,7 +667,7 @@ export function busyAction(name, run, opts = {}) {
     }, openMs);
     const silent = quiet
       ? setTimeout(() => {
-          if (state === "working" && !settled && !d?.open) {
+          if (state === "working" && !settled && !card) {
             clearInterval(ticker);
             paintNoAnswer();
           }
@@ -703,6 +742,8 @@ export function busyAction(name, run, opts = {}) {
     if (!settled) paintNoAnswer();
   }
 
+  shownCards.get(slot)?.();
+  shownCards.set(slot, replaced);
   let before = opts.before ?? null;
   if (reconnect && hook.reconnect && !before)
     askOnce(hook.reconnect.url).then((b) => {

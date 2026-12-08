@@ -43,8 +43,12 @@ export interface SettingFieldHydrateOptions {
     value: string,
     lines: string[],
   ) => Promise<string | void> | string | void;
-  /** The working pop-up (busy.js `pending` by default). */
-  busy?: (button: Element, run: () => Promise<unknown>) => Promise<unknown>;
+  /** The working state (busy.js `pending` by default). */
+  busy?: (
+    button: Element,
+    run: () => Promise<unknown>,
+    opts?: { onFail?: () => void },
+  ) => Promise<unknown>;
   lang?: string | (() => string);
 }
 

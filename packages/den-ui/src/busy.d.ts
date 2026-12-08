@@ -25,6 +25,7 @@ export interface BusyHooks {
     | ((info: { title: string; details: string; requestId: string }) => void)
     | null;
   toast?: ((text: string) => void) | null;
+  keepId?: boolean;
   open?: (url: string) => void;
   logUrl?: string | null;
   reconnect?: {
@@ -53,6 +54,8 @@ export interface BusyOptions<T = unknown> {
   onDone?: (data: T) => void;
   onFail?: (err: unknown) => void;
   toastFast?: boolean;
+  slot?: unknown;
+  undo?: ((err: unknown) => void) | null;
   quietFail?: boolean;
   inlineError?: boolean;
   skipDone?: (data: T) => boolean;

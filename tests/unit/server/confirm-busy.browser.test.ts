@@ -118,7 +118,7 @@ async function deleteFromLastDialog(p: Page, held: Held): Promise<void> {
         { timeout: 20_000 },
       );
       expect(await one.getAttribute("open")).not.toBeNull();
-      expect(await p.locator("den-busy dialog[open]").count()).toBe(0);
+      expect(await p.locator("den-busy").count()).toBe(0);
     } finally {
       held.answer();
     }
@@ -148,7 +148,7 @@ async function expectHeldButton(p: Page, held: Held): Promise<void> {
       undefined,
       { timeout: 20_000 },
     );
-    expect(await p.locator("den-busy dialog[open]").count()).toBe(0);
+    expect(await p.locator("den-busy").count()).toBe(0);
   } finally {
     held.answer();
   }
