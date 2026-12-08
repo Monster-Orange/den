@@ -45,6 +45,12 @@
       "src/settings/ui/setting-lines.js",
       "src/settings/ui/settings-popup.js"
     ],
+    "tests/unit/server/agents-remove-all-1086.browser.test.ts": [
+      "src/ui/server/public/agents-remove-all.js",
+      "src/ui/server/public/agents-list.js",
+      "src/ui/server/public/agents-page.js",
+      "src/ui/server/public/agents.html"
+    ],
     "tests/unit/server/approve-over-settings.browser.test.ts": [
       "src/page-frame/ui/shell.js",
       "packages/den-ui/src/dialog.js",
@@ -1273,6 +1279,7 @@
         "src/ui/server/public/agents-list.js",
         "src/ui/server/public/agents-page.js",
         "src/ui/server/public/agents-panes.js",
+        "src/ui/server/public/agents-remove-all.js",
         "src/ui/server/public/agents-reorder.js",
         "src/ui/server/public/agents-rows.js",
         "src/ui/server/public/agents-start-dialog.js",
@@ -1307,6 +1314,7 @@
         "tests/unit/server/agents-pane-retry.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
+        "tests/unit/server/agents-remove-all-1086.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -1846,6 +1854,7 @@
         "tests/unit/server/agents-pane-retry.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
+        "tests/unit/server/agents-remove-all-1086.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -1986,6 +1995,7 @@
         "tests/unit/server/agents-pane-retry.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
+        "tests/unit/server/agents-remove-all-1086.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -2218,6 +2228,7 @@
         "tests/unit/server/agents-pane-retry.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
+        "tests/unit/server/agents-remove-all-1086.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -2483,6 +2494,7 @@
         "tests/unit/server/agents-pane-retry.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
+        "tests/unit/server/agents-remove-all-1086.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -2935,6 +2947,7 @@
         "tests/unit/server/agents-pane-retry.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
+        "tests/unit/server/agents-remove-all-1086.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -4532,6 +4545,16 @@
         "src/sessions/session-routes.ts"
       ],
       "run": ["tests/unit/server/agents-project-view.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-list.js",
+        "src/ui/server/public/agents-page.js",
+        "src/ui/server/public/agents-remove-all.js",
+        "src/ui/server/public/agents.html"
+      ],
+      "run": ["tests/unit/server/agents-remove-all-1086.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
