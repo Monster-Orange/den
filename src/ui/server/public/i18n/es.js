@@ -3095,17 +3095,18 @@
     "pe.noneCmd": "ninguno",
     "pe.loading": "Cargando…",
     "pe.loadFail": "No se cargaron las personas.",
-    "pe.src.builtin": "integrado",
+    "pe.src.builtin": "venía con Den",
     "pe.src.distribution": "distribución",
     "pe.src.local": "mío",
     "pe.src.hub": "hub",
     "pe.src.project": "proyecto",
     "pe.src.builtin.p":
-      "Viene con Den. Solo lectura aquí; duplícalo para personalizarlo.",
+      "Venía con un Den anterior. Solo lectura aquí; duplícalo para personalizarlo.",
     "pe.src.distribution.p":
       "Viene con tu distribución. Solo lectura aquí; duplícalo para personalizarlo.",
     "pe.src.local.p": "Tuyo, en esta máquina.",
     "pe.noHub": "No hay personas de Den Hub.",
+    "pe.noneYet": "Aún no tienes personas.",
     "pe.src.hub.p": "Compartido a través de Den Hub. Solo lectura aquí.",
     "pe.src.project.p":
       "Del repositorio de este proyecto (.den/personas). Solo lectura aquí; cámbiala en el repositorio.",

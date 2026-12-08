@@ -10,6 +10,10 @@ config and manifest changes a distribution must make to move to it under
 
 - Agents: the Stopped group's header has "Remove all stopped (N)" (issue 1086), for one project or all of them. It asks once, removes each stopped agent as its own Remove would, with Undo, and names any it could not remove. It replaces "Clear stopped"
 
+### Changed
+
+- Den no longer ships personas to new installs (issue 2153). An install from before keeps the eight it had: Den copies them once into its own state folder, marked "came with Den", never over a persona already there, and one you delete afterwards stays deleted. Your own and edited personas are not touched. With no personas, the New agent list and a project's start form offer New persona.
+
 ### Fixed
 
 - A restart held by a background job now names the agent's own command (issue 2360). It named Den's own env-hold script, which Claude Code puts at the front of every shell's command line, so a leftover command looked like Den's. A shell with that script and no command no longer counts as a job.

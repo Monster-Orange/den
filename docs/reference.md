@@ -109,7 +109,7 @@ That is `examples/demo/demo-api/.den.yml`; the other demo repos are in
 - **Releases.** A release view over the repos and deploy workflows your config
   lists.
 - **Agents and sessions.** `sessions start` runs a terminal that outlives the
-  web server; `agents start` runs a persona (Den ships a default pack) in a
+  web server; `agents start` runs a persona (your own, a repo's or Den Hub's) in a
   project's checkout, with an MCP server pinned to that project and a
   token of its own. The web UI's Agents tab lists them and opens their
   terminals.

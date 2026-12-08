@@ -6,7 +6,6 @@ import * as yaml from "yaml";
 import { WORKSPACE_NAME_RE } from "../../sign-in/agent-actor.js";
 import { checkCommands } from "./permissions.js";
 import { DEN_ROLES, REGISTRY_ID_RE } from "./roles.js";
-import { enginePath } from "../engine.js";
 import { addressBriefLine } from "../agent-links.js";
 import {
   SERVER_PACK_DIR,
@@ -67,13 +66,6 @@ export const VERSION_RE = /^[A-Za-z0-9][A-Za-z0-9._@:-]{0,63}$/;
 export const PERSONA_VERSION_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/;
 
 export const PERSONA_ID_RE = WORKSPACE_NAME_RE;
-
-export const DEFAULT_PACK_DIR = enginePath(
-  "src",
-  "shared",
-  "agents",
-  "default-pack",
-);
 
 const FRONT_MATTER = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
@@ -305,7 +297,7 @@ export interface PackGuardrails {
 
 export function loadPersonas(
   packDirs: string[],
-  defaultPack: string = DEFAULT_PACK_DIR,
+  defaultPack?: string,
   guardrails: PackGuardrails = {},
   localDir?: string,
   projectDirs: readonly string[] = [],
@@ -315,11 +307,13 @@ export function loadPersonas(
   for (const p of fromHub)
     all.set(p.id, { ...p, guardrails: { ...DEFAULT_PACK_GUARDRAILS } });
   const packs: [string, Guardrails, PersonaOrigin][] = [
-    [
-      defaultPack,
-      { ...DEFAULT_PACK_GUARDRAILS, ...guardrails.defaultPack },
-      "builtin",
-    ],
+    ...(defaultPack && fs.existsSync(defaultPack) ? [defaultPack] : []).map(
+      (dir): [string, Guardrails, PersonaOrigin] => [
+        dir,
+        { ...DEFAULT_PACK_GUARDRAILS, ...guardrails.defaultPack },
+        "builtin",
+      ],
+    ),
     ...packDirs.map((dir, i): [string, Guardrails, PersonaOrigin] => [
       dir,
       { ...PACK_GUARDRAILS, ...guardrails.packs?.[i] },

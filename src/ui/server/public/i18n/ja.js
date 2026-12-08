@@ -3012,17 +3012,18 @@
     "pe.noneCmd": "なし",
     "pe.loading": "読み込み中…",
     "pe.loadFail": "ペルソナを読み込めませんでした。",
-    "pe.src.builtin": "組み込み",
+    "pe.src.builtin": "Den に付属",
     "pe.src.distribution": "ディストリビューション",
     "pe.src.local": "自分の",
     "pe.src.hub": "hub",
     "pe.src.project": "プロジェクト",
     "pe.src.builtin.p":
-      "Den に含まれています。ここでは読み取り専用です。複製してカスタマイズしてください。",
+      "以前の Den に付属していました。ここでは読み取り専用です。カスタマイズするには複製してください。",
     "pe.src.distribution.p":
       "ディストリビューションに含まれています。ここでは読み取り専用です。複製してカスタマイズしてください。",
     "pe.src.local.p": "このマシン上のあなたのものです。",
     "pe.noHub": "Den Hub のペルソナはありません。",
+    "pe.noneYet": "ペルソナはまだありません。",
     "pe.src.hub.p": "Den Hub で共有されています。ここでは読み取り専用です。",
     "pe.src.project.p":
       "このプロジェクトのリポジトリ (.den/personas) から。ここでは読み取り専用です。リポジトリで変更してください。",

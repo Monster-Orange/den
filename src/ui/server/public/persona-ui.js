@@ -126,7 +126,7 @@ export function filterBarHtml(f, ctx, personas, categories) {
 export function personaListHtml(f, personas, categories, rowFn) {
   const xs = personas.filter((p) => matchPersona(p, f, categories));
   if (!xs.length)
-    return `<div class="pempty">${esc(t("pf.none"))} <button type="button" class="lnk" data-x="clear">${esc(t("pf.clear"))}</button></div>`;
+    return `<div class="pempty"${personas.length ? "" : ' data-empty="personas"'}>${esc(t(personas.length ? "pf.none" : "pe.noneYet"))} <button type="button" class="lnk" data-x="${personas.length ? "clear" : "newp"}">${esc(t(personas.length ? "pf.clear" : "ag.new.newP"))}</button></div>`;
   if (!noFilter(f)) return xs.map(rowFn).join("");
   const order = [
     ...(categories ?? []).map((c) => c.id),

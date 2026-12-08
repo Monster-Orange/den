@@ -179,8 +179,8 @@ run sessions-host-stop ./bin/acme sessions host --stop
 expect_in "sessions host --stop" "$WORK/sessions-host-stop.out" "stopped the session host"
 [ ! -e "$ACME_HOME/sessions.sock" ] && ok "host stopped: socket removed" || bad "sessions.sock left behind"
 run agents-personas ./bin/acme agents personas
-expect_in "agents personas: the default pack ships" "$WORK/agents-personas.out" "orchestrator"
-expect_in "agents personas: planner is listed" "$WORK/agents-personas.out" "planner"
+expect_in "agents personas lists on a new install" "$WORK/agents-personas.out" "PERSONA"
+expect_not_in "agents personas: a new install has none shipped" "$WORK/agents-personas.out" "orchestrator"
 expect_in "doctor: the runtime kind is listed" "$WORK/doctor.out" "den-claude (implicit)"
 for f in pretooluse.mjs env-mask.mjs stop-hook.ts attention-hook.ts hooks.json instructions.md; do
   [ -f "$ENGINE/src/shared/agents/guardrails/$f" ] && ok "guardrails ship: $f" || bad "guardrails missing from the package: $f"
