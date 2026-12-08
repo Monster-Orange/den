@@ -1968,6 +1968,8 @@
     "set.embed.key_minutes": "Duración del permiso del panel incrustado",
     "set.embed.context_max_kb": "Página compartida más grande",
     "set.access.machine_name": "Nombre de la máquina",
+    "set.agents.git_name": "Nombre de los commits de los agentes",
+    "set.agents.git_email": "Correo de los commits de los agentes",
     "ident.toast":
       "Este dispositivo tiene la sesión iniciada en {name} en {host}",
     "acct.roleOwner": "Propietario",
@@ -5125,6 +5127,10 @@
       "La página más grande que otra aplicación web puede compartir con un agente. Si es mayor, se rechaza y el panel explica por qué.",
     "set.access.machine_name.d":
       "Cómo llama a esta máquina la página sin iniciar sesión («se ejecuta en <name>»), para que quien esté en otro ordenador sepa dónde ejecutar un comando. Vacío: su nombre de host corto.",
+    "set.agents.git_name.d":
+      "El nombre en los commits que Den hace para los agentes, como los pull requests de archivos gestionados. Vacío: el de Den.",
+    "set.agents.git_email.d":
+      "El correo no-reply en los commits que Den hace para los agentes. Nunca la dirección de una persona. Vacío: el de Den.",
     "set.access.pair.d":
       "Sin GitHub, o sin conexión: un enlace de un solo uso y un código QR para un nombre de host de edge (__DEN_CLI__ web login --host <name>).",
     "set.access.test_installs_here.d":
