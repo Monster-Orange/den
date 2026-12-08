@@ -3056,8 +3056,6 @@
     "pf.packsOwn": "オン: このペルソナ専用のパック ({n}) を使います。オフ: なし。",
     "pf.packsInstall": "オン: インストールのスキルパック。オフ: なし。",
     "pe.editB": "編集",
-    "ap.title.persona_hub_allow": "Hub のペルソナ独自の設定を許可しますか?",
-    "ap.noAgentWarn.persona_hub_allow": "設定のペルソナで「許可」を選んでいなければ、拒否してください。",
     "ap.do.persona_hub_allow": "Hub のペルソナ {name} (v{version}) に独自のモードとコマンドを使わせる",
     "crit.k.persona_hub_allow": "Hub のペルソナのモードとコマンドを許可",
     "ap.det.persona_hub_allow.persona": "ペルソナ: {name}、バージョン {version}（Hub）",

@@ -39,9 +39,6 @@
     "set.agents.git_email": "Agents' commit email",
     "set.agents.git_email.d":
       "The no-reply email on commits Den makes for the agents. Never a person's own address. Empty: Den's own.",
-    "ap.title.persona_hub_allow": "Allow a Hub persona's own settings?",
-    "ap.noAgentWarn.persona_hub_allow":
-      "If you didn't just choose Allow in Settings, Personas, Deny.",
     "ap.do.persona_hub_allow":
       "Let the Hub persona {name} (v{version}) use its own mode and commands",
     "crit.k.persona_hub_allow": "Allow a Hub persona's mode and commands",
