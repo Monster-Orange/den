@@ -16,6 +16,7 @@ import {
   openPrViaClone,
 } from "../../../src/projects/managed-files/managed-run";
 import { managedFilesDoctor } from "../../../src/projects/managed-files/managed-doctor";
+import { countsFile } from "../../../src/projects/managed-files/managed-counts";
 import {
   AGENT_GIT_EMAIL_DEFAULT,
   AGENT_GIT_NAME_DEFAULT,
@@ -294,24 +295,42 @@ describe("issue 2315: the agents' name and email are Settings", () => {
   });
 });
 
+const counted = (missing: number): string => {
+  const dir = tmp();
+  fs.mkdirSync(path.dirname(countsFile(dir)), { recursive: true });
+  fs.writeFileSync(
+    countsFile(dir),
+    JSON.stringify({ at: new Date().toISOString(), missing, stale: 0, projects: {} }),
+  );
+  return dir;
+};
+
 describe("issue 2315: Doctor names the missing Setting", () => {
   it("with no agents' key a finding names agents.git.signing_key", () => {
-    const d = managedFilesDoctor(tmp(), { who: () => null, repos: () => ["o/a"] });
+    const d = managedFilesDoctor(counted(1), { who: () => null, repos: () => ["o/a"] });
     const c = d.checks.find((x) => x.id === "managed-files:identity");
     expect(c?.status).toBe("warn");
     expect(JSON.stringify(c)).toContain("agents.git.signing_key");
   });
 
   it("with a key there is no such finding", () => {
-    const d = managedFilesDoctor(tmp(), {
+    const d = managedFilesDoctor(counted(1), {
       who: () => ({ name: "n", email: "e@x.invalid", signingKey: "/k" }),
       repos: () => ["o/a"],
     });
     expect(d.checks.find((x) => x.id === "managed-files:identity")).toBeUndefined();
   });
 
+  it.each([
+    ["not checked yet", () => tmp()],
+    ["every repo has the files", () => counted(0)],
+  ])("with no key and %s there is no such finding", (_, dir) => {
+    const d = managedFilesDoctor(dir(), { who: () => null, repos: () => ["o/a"] });
+    expect(d.checks.find((x) => x.id === "managed-files:identity")).toBeUndefined();
+  });
+
   it("a Den with no project repos has no such finding", () => {
-    const d = managedFilesDoctor(tmp(), { who: () => null, repos: () => [] });
+    const d = managedFilesDoctor(counted(1), { who: () => null, repos: () => [] });
     expect(d.checks.find((x) => x.id === "managed-files:identity")).toBeUndefined();
   });
 });
