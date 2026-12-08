@@ -17,8 +17,6 @@ import type { AgentsResolved } from "./agent-ops.js";
 import { personas } from "./personas-cli.js";
 import { agentsConfig } from "./rows-cli.js";
 
-export const HUB_PANE_ROUTE = "/api/hub/personas";
-export const HUB_READ_ROUTE = "/api/hub/personas/read";
 export const COPY_TO_HUB_PATH = /^\/api\/personas\/([^/]+)\/copy-to-hub$/;
 
 const STATUS: Record<CopyCode, number> = {
@@ -67,8 +65,8 @@ export async function hubPersonaRoute(
   deps: () => AgentsResolved,
 ): Promise<boolean> {
   const copied = COPY_TO_HUB_PATH.exec(pathname);
-  const reads = pathname === HUB_PANE_ROUTE;
-  if (!copied && !reads && pathname !== HUB_READ_ROUTE) return false;
+  const reads = pathname === "/api/hub/personas";
+  if (!copied && !reads && pathname !== "/api/hub/personas/read") return false;
   const method = req.method ?? "GET";
   if (reads ? method !== "GET" && method !== "HEAD" : method !== "POST") {
     res.setHeader("Allow", reads ? "GET" : "POST");

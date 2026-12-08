@@ -343,20 +343,23 @@ async function copyToHub(p) {
   });
   if (!ok) return;
   let said;
-  try {
-    await api(
-      "POST",
-      `/api/personas/${encodeURIComponent(p.id)}/copy-to-hub`,
-      {},
-    );
-    said = t("pe.copy.done", { n: name });
-    refresh();
-  } catch (e) {
-    said = t(copyMessageKey(e?.data?.code ?? e?.code), {
-      field: e?.data?.field ?? "",
-    });
-  }
-  await tell({ title: t("pe.copy.ok"), message: said });
+  const url = `/api/personas/${encodeURIComponent(p.id)}/copy-to-hub`;
+  await window.denShell.busyAction(
+    "save",
+    async (headers) => {
+      try {
+        await api("POST", url, {}, { headers });
+        said = t("pe.copy.done", { n: name });
+        refresh();
+      } catch (e) {
+        said = t(copyMessageKey(e?.data?.code ?? e?.code), {
+          field: e?.data?.field ?? "",
+        });
+      }
+    },
+    { success: () => said },
+  );
+  if (said) await tell({ title: t("pe.copy.ok"), message: said });
 }
 
 async function remove(p) {
@@ -368,33 +371,33 @@ async function remove(p) {
     okLabel: t("pe.del"),
   });
   if (!ok) return;
-  await api("DELETE", `/api/personas/${encodeURIComponent(p.id)}`);
+  const url = `/api/personas/${encodeURIComponent(p.id)}`;
+  const r = await busy("save", null, (headers) =>
+    api("DELETE", url, undefined, { headers }),
+  );
+  if (!r) return;
   window.denShell?.toast?.(t("pe.deleted", { n: personaName(p) }));
   refresh();
 }
 
 async function useLatest(p, anchor) {
+  const url = `/api/personas/${encodeURIComponent(p.id)}`;
+  const body = {
+    displayName: p.displayName || "",
+    role: p.role,
+    category: p.category,
+    description: p.description,
+    instructions: p.instructions,
+    runtime: personaRuntime(data, p),
+    model: p.model || "",
+    version: "latest",
+    permission: p.permission || "ask",
+    allowedCommands: p.allowedCommands ?? [],
+  };
   const r = await busy(
     "save",
     anchor,
-    (headers) =>
-      api(
-        "POST",
-        `/api/personas/${encodeURIComponent(p.id)}`,
-        {
-          displayName: p.displayName || "",
-          role: p.role,
-          category: p.category,
-          description: p.description,
-          instructions: p.instructions,
-          runtime: personaRuntime(data, p),
-          model: p.model || "",
-          version: "latest",
-          permission: p.permission || "ask",
-          allowedCommands: p.allowedCommands ?? [],
-        },
-        { headers },
-      ),
+    (headers) => api("POST", url, body, { headers }),
     t("ver.usedLatest", { n: personaName(p) }),
   );
   if (r !== undefined && r !== null) refresh();
