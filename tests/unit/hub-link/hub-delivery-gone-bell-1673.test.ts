@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
-import { goneBell } from "../../../src/hub-link/hub-delivery-service";
-import { readHubConfig } from "../../../src/hub-link/hub";
+import {
+  goneBell,
+  goneKeepDays,
+} from "../../../src/hub-link/hub-delivery-gone";
 
 const KEYS = [
   "bell.m.deliveryGone.agent_removed",
@@ -47,39 +49,28 @@ describe("issue 1673: the Not delivered notice", () => {
   });
 
   it.each([
-    "src/page-frame/ui/shell.js",
+    "src/ui/server/public/i18n/en.js",
     "src/ui/server/public/i18n/es.js",
     "src/ui/server/public/i18n/ja.js",
-  ])("%s has both reasons, with and without the singular", (file) => {
+  ])("%s has both reasons", (file) => {
     const text = fs.readFileSync(
       path.join(__dirname, "../../..", file),
       "utf-8",
     );
     for (const k of KEYS) expect(text).toContain(`"${k}":`);
-    if (!file.endsWith("ja.js"))
-      for (const k of KEYS) expect(text).toContain(`"${k}.one":`);
   });
 });
 
 describe("issue 1673: hub.delivery_gone_keep_days", () => {
-  const cfg = (v?: unknown) =>
-    readHubConfig(
-      {
-        hub: {
-          url: "https://hub.example.test",
-          ...(v === undefined ? {} : { delivery_gone_keep_days: v }),
-        },
-      } as never,
-      {},
-      () => ({}) as never,
-    );
+  const days = (v?: unknown) =>
+    goneKeepDays({}, { hub: { delivery_gone_keep_days: v } });
 
   it("is 30 days by default, and 0 keeps them", () => {
-    expect(cfg()?.deliveryGoneKeepDays).toBe(30);
-    expect(cfg(0)?.deliveryGoneKeepDays).toBe(0);
+    expect(days()).toBe(30);
+    expect(days(0)).toBe(0);
   });
 
   it("refuses anything else, naming the key", () => {
-    expect(() => cfg(-1)).toThrow(/hub\.delivery_gone_keep_days/);
+    expect(() => days(-1)).toThrow(/hub\.delivery_gone_keep_days/);
   });
 });

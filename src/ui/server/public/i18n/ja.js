@@ -3423,9 +3423,9 @@
     "bell.m.deliveryFileBadKept":
       "Den は {file} を読めず、移すこともできませんでした。保留中だった内容なしで配信を続けます。",
     "bell.m.deliveryGone.agent_removed":
-      "{name} に配信できませんでした: エージェントは削除されました ({n} 件)",
+      "{name} に配信できませんでした: エージェントは削除されました。件数: {n}",
     "bell.m.deliveryGone.no_agent":
-      "{name} に配信できませんでした: この Den にそのエージェントはありません ({n} 件)",
+      "{name} に配信できませんでした: この Den にそのエージェントはありません。件数: {n}",
     "bell.m.notAtPrompt":
       "{name}: {n} 件のメッセージが {m} 分待っています。待機中: エージェントが入力プロンプトにいません",
     "bell.m.held.busy":

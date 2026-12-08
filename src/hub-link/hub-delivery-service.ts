@@ -1,5 +1,4 @@
 import { agentPagePath } from "../shared/agent-links.js";
-import fs from "node:fs";
 import path from "node:path";
 import type * as AgentOps from "../agents/agent-ops.js";
 import type { AgentsResolved } from "../agents/agent-ops.js";
@@ -12,10 +11,10 @@ import {
   type Delivery,
   type DeliveryOwner,
 } from "./hub-delivery.js";
+import { goneBell, goneKeepMs } from "./hub-delivery-gone.js";
 import { appendJournal } from "./hub-delivery-journal.js";
 import { hubCommentsBell } from "./hub-comments-bell.js";
 import {
-  ACK_WORDS,
   DeliveryLoop,
   HELD_WORDS,
   type AgentHubWork,
@@ -25,7 +24,6 @@ import {
 import {
   listRecords,
   readRecord,
-  removedDir,
   type AgentRecord,
 } from "../shared/agents/records.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
@@ -388,46 +386,33 @@ export function heldBell(
     .catch(() => undefined);
 }
 
-function lastRecord(id: string): AgentRecord | null {
-  const live = readRecord(getStateDir(), id);
-  if (live) return live;
-  try {
-    const file = path.join(
-      removedDir(getStateDir()),
-      `${path.basename(id)}.json`,
-    );
-    return JSON.parse(fs.readFileSync(file, "utf-8")) as AgentRecord;
-  } catch {
-    return null;
-  }
+function ringGone(agent: string, n: number, why: GoneWhy) {
+  void import("../notifications/notification-service.js")
+    .then(({ notificationDeps }) =>
+      goneBell(agent, n, why, { store: notificationDeps().store }),
+    )
+    .catch(() => undefined);
 }
 
-export function goneBell(
-  agent: string,
-  n: number,
-  why: GoneWhy,
-  o: {
-    store?: HeldStore;
-    recOf?: (id: string) => AgentRecord | null;
-  } = {},
-): void {
-  const go = (s: HeldStore) => {
-    const rec = (o.recOf ?? lastRecord)(agent);
-    const name = rec?.displayName || rec?.persona || agent;
-    s.add({
-      kind: "service",
-      subject: `record:delivery-gone:${agent}`,
-      scope: rec ? `workspace/${rec.workspace}` : "den",
-      text: `Not delivered to ${name}: ${ACK_WORDS[why]} (${n})`,
-      msg: { key: `bell.m.deliveryGone.${why}`, vars: { name, n } },
-      link: agentPagePath(rec?.workspace, undefined),
-    });
+function streamLimits(
+  read: () => {
+    deliveryStaleHours?: number;
+    deliveryStreamSilenceSeconds?: number;
+  } | null,
+) {
+  const or = (get: () => number | undefined, fallback: number) => () => {
+    try {
+      return get() ?? fallback;
+    } catch {
+      return fallback;
+    }
   };
-  if (o.store) go(o.store);
-  else
-    void import("../notifications/notification-service.js")
-      .then(({ notificationDeps }) => go(notificationDeps().store))
-      .catch(() => undefined);
+  const hours = or(() => read()?.deliveryStaleHours, 6);
+  const seconds = or(() => read()?.deliveryStreamSilenceSeconds, 75);
+  return {
+    staleMs: () => hours() * 3_600_000,
+    silenceMs: () => seconds() * 1000,
+  };
 }
 
 async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
@@ -473,14 +458,8 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
       },
     },
     testInstall: fixtureTestInstall,
-    gone: (agent, n, why) => goneBell(agent, n, why),
-    goneKeepMs: () => {
-      try {
-        return (hub.readHubConfig()?.deliveryGoneKeepDays ?? 30) * 86_400_000;
-      } catch {
-        return 30 * 86_400_000;
-      }
-    },
+    gone: ringGone,
+    goneKeepMs,
     answered: (agent) => {
       void import("../notifications/notification-service.js")
         .then(({ notificationDeps }) =>
@@ -565,20 +544,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
         cursorAt: h0?.cursorAt ?? null,
       };
     })(),
-    staleMs: () => {
-      try {
-        return (hub.readHubConfig()?.deliveryStaleHours ?? 6) * 3_600_000;
-      } catch {
-        return 6 * 3_600_000;
-      }
-    },
-    silenceMs: () => {
-      try {
-        return (hub.readHubConfig()?.deliveryStreamSilenceSeconds ?? 75) * 1000;
-      } catch {
-        return 75_000;
-      }
-    },
+    ...streamLimits(() => hub.readHubConfig()),
     held: () => {
       void import("./hub-create-routes.js")
         .then((m) => m.settleAllHubCreates())

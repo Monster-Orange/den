@@ -4189,9 +4189,11 @@
     },
     {
       "when": [
+        "src/hub-link/hub-delivery-gone.ts",
         "src/hub-link/hub-delivery-journal.ts",
         "src/hub-link/hub-delivery-loop.ts",
         "src/hub-link/hub-delivery-service.ts",
+        "src/hub-link/hub-delivery-types.ts",
         "src/hub-link/hub-delivery.ts"
       ],
       "run": ["tests/unit/hub-link/hub-delivery.integration.test.ts"],
