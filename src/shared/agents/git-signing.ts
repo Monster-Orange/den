@@ -12,6 +12,41 @@ export interface AgentGitSettings {
 export interface AgentGitBlock {
   signingKey?: string;
   off?: true;
+  name?: string;
+  email?: string;
+}
+
+export const AGENT_GIT_NAME_DEFAULT = "Den agents";
+export const AGENT_GIT_EMAIL_DEFAULT = "den-agents@noreply.den.invalid";
+
+export interface AgentGitIdentity {
+  name: string;
+  email: string;
+}
+
+export function agentGitIdentity(
+  git: AgentGitBlock | undefined,
+): AgentGitIdentity {
+  return {
+    name: git?.name ?? AGENT_GIT_NAME_DEFAULT,
+    email: git?.email ?? AGENT_GIT_EMAIL_DEFAULT,
+  };
+}
+
+export function agentGitIdentityValue(
+  key: "name" | "email",
+  v: unknown,
+): string | undefined {
+  if (v === undefined || v === null) return undefined;
+  const label = `agents.git.${key}`;
+  if (typeof v !== "string" || !v.trim() || /[\r\n<>]/.test(v) || v.length > 200)
+    throw new Error(
+      `${label}: must be one line of text${key === "email" ? " (an email address)" : ""} (got ${JSON.stringify(v)})`,
+    );
+  const t = v.trim();
+  if (key === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t))
+    throw new Error(`${label}: must be an email address (got ${JSON.stringify(v)})`);
+  return t;
 }
 
 export interface AgentSigning extends AgentGitSettings {
@@ -24,6 +59,59 @@ const KEY_FOLDER = "key";
 const KEY_FILE = "id_ed25519";
 const SIGNER = "den-agents@den.invalid";
 
+export const AGENT_GIT_SETTING_KEYS = ["agents.git.name", "agents.git.email"];
+
+export function patchAgentGitSetting(
+  user: Record<string, unknown>,
+  key: "name" | "email",
+  v: unknown,
+): { ok: true } | { ok: false; error: string } {
+  let val: string | undefined;
+  try {
+    val = agentGitIdentityValue(key, v);
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  const agents = { ...((user.agents as Record<string, unknown>) ?? {}) };
+  const git = { ...((agents.git as Record<string, unknown>) ?? {}) };
+  if (val) git[key] = val;
+  else delete git[key];
+  if (Object.keys(git).length) agents.git = git;
+  else delete agents.git;
+  if (Object.keys(agents).length) user.agents = agents;
+  else delete user.agents;
+  return { ok: true };
+}
+
+export function agentGitSettingsData(user: object): {
+  agents_git_name: string | null;
+  agents_git_email: string | null;
+} {
+  const git = (user as { agents?: { git?: Record<string, unknown> } }).agents
+    ?.git;
+  const text = (v: unknown) => (typeof v === "string" ? v : null);
+  return {
+    agents_git_name: text(git?.name),
+    agents_git_email: text(git?.email),
+  };
+}
+
+export function patchAgentGitBody(
+  user: object,
+  name: unknown,
+  email: unknown,
+): { ok: true } | { ok: false; error: string } {
+  for (const [key, v] of [
+    ["name", name],
+    ["email", email],
+  ] as const) {
+    if (v === undefined) continue;
+    const r = patchAgentGitSetting(user as Record<string, unknown>, key, v);
+    if (!r.ok) return r;
+  }
+  return { ok: true };
+}
+
 export function gitSigningBlock(
   raw: unknown,
   home: string = os.homedir(),
@@ -31,12 +119,12 @@ export function gitSigningBlock(
   if (raw === undefined || raw === null) return undefined;
   if (typeof raw !== "object" || Array.isArray(raw))
     throw new Error(
-      `agents.git: must be a mapping with signing or signing_key (got ${JSON.stringify(raw)})`,
+      `agents.git: must be a mapping with signing, signing_key, name or email (got ${JSON.stringify(raw)})`,
     );
   for (const k of Object.keys(raw))
-    if (k !== "signing_key" && k !== "signing")
+    if (!["signing_key", "signing", "name", "email"].includes(k))
       throw new Error(
-        `agents.git.${k}: unknown key (agents.git takes signing and signing_key)`,
+        `agents.git.${k}: unknown key (agents.git takes signing, signing_key, name and email)`,
       );
   const out: AgentGitBlock = {};
   const sw = (raw as { signing?: unknown }).signing;
@@ -60,7 +148,14 @@ export function gitSigningBlock(
       );
     out.signingKey = path.normalize(abs);
   }
-  return out.off || out.signingKey ? out : undefined;
+  const name = agentGitIdentityValue("name", (raw as { name?: unknown }).name);
+  if (name) out.name = name;
+  const email = agentGitIdentityValue(
+    "email",
+    (raw as { email?: unknown }).email,
+  );
+  if (email) out.email = email;
+  return out.off || out.signingKey || out.name || out.email ? out : undefined;
 }
 
 export function agentSigningKeyDir(stateDir: string): string {

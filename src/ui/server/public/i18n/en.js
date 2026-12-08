@@ -33,5 +33,11 @@
       "GitHub watch: tries before a re-tell gives up",
     "set.server.github_retell_tries.d":
       "Before it tells a result again, Den asks GitHub whether the pull request moved. When GitHub doesn't answer, Den tries again after the watch interval, then twice as long each time, and stops after this many tries. It never asks while GitHub's API budget is under Den's floor. __DEN_CLI__ config github.watch_retell_tries=5",
+    "set.agents.git_name": "Agents' commit name",
+    "set.agents.git_name.d":
+      "The name on commits Den makes for the agents, such as the managed files pull requests. Empty: Den's own.",
+    "set.agents.git_email": "Agents' commit email",
+    "set.agents.git_email.d":
+      "The no-reply email on commits Den makes for the agents. Never a person's own address. Empty: Den's own.",
   };
 })((window.denMessages = window.denMessages || {}));

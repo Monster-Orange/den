@@ -41,7 +41,9 @@ export interface OpenPrAsk {
 
 export type OpenPrResult =
   | { ok: true; number: number; url: string }
-  | { ok: false; error: string };
+  | { ok: false; error: string; refused?: true };
+
+export const REFUSED_NO_IDENTITY = "no agents' git identity";
 
 export interface ManagedDeps {
   get: GhGet;
@@ -49,6 +51,7 @@ export interface ManagedDeps {
   noteAnswer: (r: GhResponse) => void;
   openPr: (a: OpenPrAsk) => Promise<OpenPrResult>;
   now: () => number;
+  canCommit?: () => boolean;
 }
 
 export type FileState = "ok" | "missing" | "old";
@@ -73,6 +76,7 @@ export type RepoCode =
   | "open-pr"
   | "pending-train"
   | "paused"
+  | "refused"
   | "error"
   | "idle";
 
@@ -185,13 +189,21 @@ function prBody(files: string[]): string {
 export async function syncRepo(
   repo: string,
   d: ManagedDeps,
+  o: { idleDays?: number } = {},
 ): Promise<RepoRow> {
+  if (d.canCommit && !d.canCommit())
+    return { repo, code: "refused", error: REFUSED_NO_IDENTITY };
   let c: RepoCheck;
   try {
     c = await checkRepo(repo, d);
   } catch (e) {
     if (e instanceof Paused) return { repo, code: "paused" };
     return { repo, code: "error", error: String((e as Error).message) };
+  }
+  if (o.idleDays !== undefined) {
+    const at = Date.parse(c.pushedAt ?? "");
+    if (Number.isFinite(at) && d.now() - at > o.idleDays * 86_400_000)
+      return { repo, code: "idle" };
   }
   if (c.problems.length === 0) return { repo, code: "current" };
   if (c.openPr !== null) return { repo, code: "open-pr", pr: c.openPr };
@@ -210,8 +222,10 @@ export async function syncRepo(
     body: prBody(files.map((f) => f.path)),
     files,
   });
-  return made.ok
-    ? { repo, code: "opened", pr: made.number, url: made.url, base }
+  if (made.ok)
+    return { repo, code: "opened", pr: made.number, url: made.url, base };
+  return made.refused
+    ? { repo, code: "refused", error: REFUSED_NO_IDENTITY }
     : { repo, code: "error", error: made.error };
 }
 

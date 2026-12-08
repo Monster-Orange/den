@@ -1,13 +1,35 @@
 import type { OnboardCheck } from "../../doctor/doctor-onboard.js";
 import { failedRepos, readManagedCounts } from "./managed-counts.js";
+import {
+  agentsWho,
+  projectRepoList,
+  type AgentsWho,
+} from "./managed-run.js";
 
-export function managedFilesDoctor(stateDir: string): {
+export function managedFilesDoctor(
+  stateDir: string,
+  o: {
+    who?: () => AgentsWho | null;
+    repos?: () => string[];
+  } = {},
+): {
   lines: string[];
   checks: OnboardCheck[];
 } {
   const f = readManagedCounts(stateDir);
   const lines: string[] = [];
   const checks: OnboardCheck[] = [];
+  const inUse = (o.repos ?? (() => projectRepoList().map((r) => r.repo)))();
+  if (inUse.length > 0 && !(o.who ?? agentsWho)()) {
+    const detail =
+      "Den opens no managed files PRs: no agents' signing key. Set agents.git.signing_key (an SSH key with no passphrase), or turn on commit signing in your git so Den makes the agents' own key; agents.git.name and agents.git.email name the author";
+    checks.push({
+      id: "managed-files:identity",
+      status: "warn",
+      detail,
+    } as OnboardCheck);
+    lines.push(`⚠ managed files: ${detail}`);
+  }
   for (const [name, p] of Object.entries(f?.projects ?? {})) {
     checks.push({
       id: `managed-files:${name}`,
