@@ -108,6 +108,7 @@ import {
   safeDecode,
 } from "./agent-route-helpers.js";
 import { applyModesNow } from "./agent-upkeep.js";
+import { removeBlockers } from "./remove-blockers.js";
 
 const AGENTS_PATH =
   /^\/api\/workspaces\/([^/]+)\/agents(?:\/([^/]+)\/(stop|resume|fresh|relaunch|remove|name|paths|persona|keep|settings|mode|handoff|clear-helpers|compacting-clear|restart|link|move|folder|file|say|order))?$/;
@@ -1122,10 +1123,16 @@ export async function handleAgentRoutes(
         ...(m.resumed ? { resumed: true } : {}),
       });
     } else if (verb === "remove") {
-      const removed = await removeAgent(d, id!, ws);
+      const { skipBlocked } = await jsonBody(req);
+      const blockers = skipBlocked === true ? removeBlockers(id!) : [];
+      const removed = blockers.length ? [] : await removeAgent(d, id!, ws);
       for (const r of removed) await forgetWait(r.agent);
-      audit(what);
-      sendJson(res, { ok: true, removed });
+      audit(what, blockers.length ? blockers.join(", ") : undefined);
+      sendJson(res, {
+        ok: true,
+        removed,
+        ...(blockers.length ? { skipped: [{ agent: id, blockers }] } : {}),
+      });
     } else {
       const run = () => resumeOrRelaunch(d, id!, ws);
       const { restartQueue } =

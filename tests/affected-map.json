@@ -35,6 +35,12 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agents-remove-all-1086.browser.test.ts": [
+      "src/ui/server/public/agents-remove-all.js",
+      "src/ui/server/public/agents-list.js",
+      "src/ui/server/public/agents-page.js",
+      "src/ui/server/public/agents.html"
+    ],
     "tests/unit/server/approve-over-settings.browser.test.ts": [
       "src/page-frame/ui/shell.js",
       "packages/den-ui/src/dialog.js",
@@ -1263,6 +1269,7 @@
         "src/ui/server/public/agents-list.js",
         "src/ui/server/public/agents-page.js",
         "src/ui/server/public/agents-panes.js",
+        "src/ui/server/public/agents-remove-all.js",
         "src/ui/server/public/agents-reorder.js",
         "src/ui/server/public/agents-rows.js",
         "src/ui/server/public/agents-start-dialog.js",
@@ -1297,6 +1304,7 @@
         "tests/unit/server/agents-pane-retry.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
+        "tests/unit/server/agents-remove-all-1086.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -1505,6 +1513,7 @@
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
@@ -1834,6 +1843,7 @@
         "tests/unit/server/agents-pane-retry.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
+        "tests/unit/server/agents-remove-all-1086.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -1938,6 +1948,7 @@
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
@@ -1973,6 +1984,7 @@
         "tests/unit/server/agents-pane-retry.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
+        "tests/unit/server/agents-remove-all-1086.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -2168,6 +2180,7 @@
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
@@ -2203,6 +2216,7 @@
         "tests/unit/server/agents-pane-retry.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
+        "tests/unit/server/agents-remove-all-1086.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -2431,6 +2445,7 @@
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
@@ -2466,6 +2481,7 @@
         "tests/unit/server/agents-pane-retry.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
+        "tests/unit/server/agents-remove-all-1086.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -2880,6 +2896,7 @@
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
+        "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
@@ -2916,6 +2933,7 @@
         "tests/unit/server/agents-pane-retry.browser.test.ts",
         "tests/unit/server/agents-project-names.browser.test.ts",
         "tests/unit/server/agents-project-view.browser.test.ts",
+        "tests/unit/server/agents-remove-all-1086.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/agents-rotation.browser.test.ts",
         "tests/unit/server/agents-scope.browser.test.ts",
@@ -3068,6 +3086,7 @@
         "tests/unit/den-ui/form-dialog-kit.test.ts",
         "tests/unit/den-ui/settings-nav-tree.test.ts",
         "tests/unit/den-ui/settings-row-kinds.test.ts",
+        "tests/unit/den-ui/settings-who-when-kit.test.ts",
         "tests/unit/gates/box-default-1033.test.ts",
         "tests/unit/gates/classes-803.test.ts",
         "tests/unit/gates/gate-cpu-hold-load-1009.test.ts",
@@ -3592,6 +3611,11 @@
       "when": ["scripts/train-cut.mjs"],
       "run": ["tests/unit/scripts/train-cut.test.ts"],
       "why": "tests that run scripts/train-cut.mjs"
+    },
+    {
+      "when": ["scripts/train-pr.mjs"],
+      "run": ["tests/unit/scripts/train-cut.test.ts"],
+      "why": "tests that run scripts/train-pr.mjs"
     },
     {
       "when": ["scripts/typecheck-tests.mjs"],
@@ -4506,6 +4530,16 @@
         "src/sessions/session-routes.ts"
       ],
       "run": ["tests/unit/server/agents-project-view.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-list.js",
+        "src/ui/server/public/agents-page.js",
+        "src/ui/server/public/agents-remove-all.js",
+        "src/ui/server/public/agents.html"
+      ],
+      "run": ["tests/unit/server/agents-remove-all-1086.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

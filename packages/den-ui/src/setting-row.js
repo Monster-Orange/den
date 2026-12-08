@@ -34,19 +34,35 @@ export function settingStateText(state, lang) {
         : "";
 }
 
-export function settingMetaHtml({ who, last, lang, now, zone } = {}) {
-  const names = (who || []).filter((w) => w != null && w !== "").map(String);
-  const can = names.length
+function canHtml(who, lang) {
+  const names = who.filter((w) => w != null && w !== "").map(String);
+  return names.length
     ? esc(kitT(lang, "kit.setrow.who", { who: joinWho(lang, names) }))
     : esc(kitT(lang, "kit.setrow.nobody"));
+}
+
+function changedHtml({ last, lang, now, zone }) {
   const t =
     last && last.at
       ? timeHtml(last.at, { style: "relative", locale: lang, now, zone })
       : "";
-  const changed = t
+  return t
     ? sentenceHtml(lang, "kit.setrow.last", { who: last.by ?? "" }, t)
     : esc(kitT(lang, "kit.setrow.never"));
-  return can + " · " + changed;
+}
+
+export function settingMetaHtml(o = {}) {
+  const parts = [];
+  if (o.readOnly && o.who) parts.push(canHtml(o.who, o.lang));
+  if (o.last !== undefined) parts.push(changedHtml(o));
+  return parts.join(" · ");
+}
+
+export function settingLineHtml(o, id, tag = "p") {
+  const words = settingMetaHtml(o);
+  return words
+    ? `<${tag} class="den-setrow-meta" id="${esc(id)}">${words}</${tag}>`
+    : "";
 }
 
 export function settingRowHtml(o = {}) {
@@ -56,7 +72,10 @@ export function settingRowHtml(o = {}) {
   const f = o.form && o.form.action ? o.form : null;
   const tag = f ? "form" : "div";
   const help = o.help ? String(o.help) : "";
-  const describedBy = (help ? id + "-help " : "") + id + "-meta";
+  const meta = settingLineHtml(o, id + "-meta");
+  const describedBy = [help && id + "-help", meta && id + "-meta"]
+    .filter(Boolean)
+    .join(" ");
   return (
     "<" +
     tag +
@@ -81,9 +100,8 @@ export function settingRowHtml(o = {}) {
     id +
     '-cb" name="' +
     esc(o.name || id) +
-    '" value="on" aria-describedby="' +
-    describedBy +
-    '"' +
+    '" value="on"' +
+    (describedBy ? ' aria-describedby="' + describedBy + '"' : "") +
     (o.checked ? " checked" : "") +
     (o.readOnly ? " disabled" : "") +
     "> <span>" +
@@ -92,31 +110,23 @@ export function settingRowHtml(o = {}) {
     (help
       ? '<p class="den-setrow-help" id="' + id + '-help">' + esc(help) + "</p>"
       : "") +
-    '<div class="den-setrow-act">' +
-    buttonHtml({
-      label: kitT(lang, "kit.setrow.save"),
-      type: f ? "submit" : "button",
-      disabled: !!o.readOnly,
-      attrs: { "data-den-setrow-save": "" },
-    }).replace(' data-den-setrow-save=""', " data-den-setrow-save") +
-    '<p class="den-savestate den-setrow-state" id="' +
-    id +
-    '-state" data-state="' +
-    state +
-    '" role="status">' +
-    esc(settingStateText(state, lang)) +
-    "</p></div>" +
-    '<p class="den-setrow-meta" id="' +
-    id +
-    '-meta">' +
-    settingMetaHtml({
-      who: o.who,
-      last: o.last,
-      lang,
-      now: o.now,
-      zone: o.zone,
-    }) +
-    "</p></" +
+    meta +
+    (o.readOnly
+      ? ""
+      : '<div class="den-setrow-act">' +
+        buttonHtml({
+          label: kitT(lang, "kit.setrow.save"),
+          type: f ? "submit" : "button",
+          attrs: { "data-den-setrow-save": "" },
+        }).replace(' data-den-setrow-save=""', " data-den-setrow-save") +
+        '<p class="den-savestate den-setrow-state" id="' +
+        id +
+        '-state" data-state="' +
+        state +
+        '" role="status">' +
+        esc(settingStateText(state, lang)) +
+        "</p></div>") +
+    "</" +
     tag +
     ">"
   );

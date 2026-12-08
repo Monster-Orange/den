@@ -4,8 +4,9 @@ import { toolsBarHtml } from "/agents-bar.js";
 import { CLI, SERVER_WS, TITLE, esc, rowOf, st, t } from "/agents-core.js";
 import { FOLLOW_FOR_MS, refresh } from "/agents-data.js";
 import { closePane } from "/agents-panes.js";
+import { removeAllButtonHtml } from "/agents-remove-all.js";
 import { orderRowHtml, reorderBandHtml, reorderStoppedHtml, runningMovable, stoppedMovable } from "/agents-reorder.js";
-import { exitedShell, exitedShellHtml, inStopped, pcAttr, projName, rowHtml, seenMap, stoppedHtml, wsLinkHtml } from "/agents-rows.js";
+import { exitedShell, exitedShellHtml, inStopped, isStopped, pcAttr, projName, rowHtml, seenMap, stoppedHtml, wsLinkHtml } from "/agents-rows.js";
 import { agoPlain } from "/agents-start-dialog.js";
 import { PAGE, phone, pickedWorkspace, shellUsed, shownLayout, urlWorkspace, viewWorkspaces, writeUrl } from "/agents-url.js";
 import { belongsOn, movedNoteHtml, terminalGroups, terminalRowHtml, terminalsCountText } from "/terminals-list.js";
@@ -217,9 +218,6 @@ function paintList() {
       body +
       `<div class="aghint" id="agl-hint">${esc(t(`ag.hint.${shownLayout()}`))} ${esc(t("ag.hint.keys"))}</div>`,
   );
-  const clear = st.root.querySelector("#ag-clear");
-  if (clear)
-    clear.hidden = PAGE === "terminal" || !visibleRows().some(inStopped);
   const start = st.root.querySelector("#ag-start");
   if (start) start.hidden = st.data.requested?.known === false;
   fitListFloor();
@@ -347,9 +345,14 @@ function stoppedOpen(n) {
 }
 
 function stoppedGroupHtml(rows) {
+  const agents = rows.filter(isStopped);
+  st.stoppedInView = agents.filter((r) => !r.removeBlockers);
+  st.stoppedKept = agents.filter((r) => r.removeBlockers);
   if (!rows.length) return "";
   const wsTag = new Set(rows.map((r) => r.workspace)).size > 1;
   return (
+    `<div class="agstw">` +
+    removeAllButtonHtml(st.stoppedInView.length, t) +
     `<details class="wsg agstg" data-stopped${stoppedOpen(rows.length) ? " open" : ""}>` +
     `<summary class="wsh" title="${esc(t("ag.stoppedGroupTip"))}"><span>${esc(t("ag.stoppedGroup", { n: rows.length }))}</span></summary>` +
     reorderStoppedHtml(rows) +
@@ -365,7 +368,7 @@ function stoppedGroupHtml(rows) {
             ),
       )
       .join("") +
-    `</details>`
+    `</details></div>`
   );
 }
 

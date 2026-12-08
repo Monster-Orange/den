@@ -21,7 +21,8 @@ Without it, only file sizes are checked.
 - **Import cycles:** files in import cycles (relative imports; a test file counts once production code imports it). No file may join a cycle it wasn't in at the base.
 - **Domains:** with `domains` set in `.arch-ratchet.json`, a domain reaches another only through that
   domain's `index`, and `shared` never imports a domain. Break counts per domain pair can't rise, and a new
-  domain cycle fails.
+  domain cycle fails. A cycle whose domains all sit inside one base cycle isn't new: a cycle may shrink or
+  split, but not grow or join domains from different base cycles.
 - **Duplication:** the share of code tokens inside a run of 60+ tokens that appears twice or more (tests
   left out; import and re-export statements left out). The percentage can't rise. `--report` lists the
   most-duplicated file pairs.
@@ -41,8 +42,19 @@ Without it, only file sizes are checked.
   current line count, so the next change is held to it. Leaving import lines out of duplication changes the
   percentage either way: rebuild the baseline when you copy this version in.
 
+- **External folders:** `"external": ["vendor/pack/**"]` names code kept byte for byte from elsewhere. An import
+  into it counts like one into node_modules: the file isn't measured and the import isn't a boundary break. Each
+  glob is a folder named in full, then `/**`. It is read from the merge-base like the rest of the config, so a
+  change can't make its own files external. With `--base`, `--check` also fails when:
+  - the change adds an external glob that matches a file counted at the merge-base;
+  - a changed external folder, including one the change makes external, doesn't match its `SHA256SUMS` (`<sha256>  <file>` lines): a file not listed, a
+    hash that differs, or a listed file that's gone. Each changed file prints as `external changed: <path>`;
+  - and always: a file in an external folder imports code outside the external folders (no bridge past a boundary).
+  Moving a counted file into an external folder still fails. `exclude` is different: an excluded file that counted
+  code imports is still measured.
 - **Hiding a file:** a file outside `include`, inside `exclude`, or at a test path, is still measured once counted code imports it. With `--base`, a rename that takes a counted file out of the count fails.
-- **What it can't see:** imports built at run time (`import(name)` with a variable, `require(name)`), and paths that aren't relative (package names, aliases).
+- **Aliases:** a non-relative import resolves through the nearest `tsconfig.json` above the importing file, as tsc does. That means its `compilerOptions.paths` and `baseUrl`, following `extends` chains (later entries in an `extends` list win). An exact key wins; otherwise the `*` pattern with the longest prefix, with each of its targets tried in order. Without `baseUrl`, `paths` are relative to the config that sets them. An alias that lands in `node_modules`, outside the repo, or on a file that isn't tracked doesn't count. The `tsconfig` key pins one config for every file.
+- **What it can't see:** imports built at run time (`import(name)` with a variable, `require(name)`), package names, and aliases that don't resolve to a tracked file in the repo (or that no `tsconfig.json` defines).
 
 ## Config: `.arch-ratchet.json` (optional)
 
@@ -54,9 +66,12 @@ Without it, only file sizes are checked.
   "sizes": { "fileSoft": 400, "fileHard": 800, "fnSoft": 60, "fnHard": 120 },
   "dup": { "minTokens": 60 },
   "domains": { "Agents": { "paths": ["src/agents/**"], "index": "src/agents/index.ts" } },
-  "shared": ["src/shared/**"]
+  "shared": ["src/shared/**"],
+  "tsconfig": "web/tsconfig.json"
 }
 ```
+
+`tsconfig` is optional. Without it, each file uses the nearest `tsconfig.json` above it.
 
 `data` lists files that are data, not code (translations, generated tables). They are never measured, even when imported, so keep the list to exact paths.
 
