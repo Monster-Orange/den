@@ -3,6 +3,8 @@ const prefixed = (from, to) => (key) =>
 
 const KEYS = {
   agents_default_mode: "agents.default_mode",
+  agents_git_name: "agents.git.name",
+  agents_git_email: "agents.git.email",
   agents_layout: "agents.layout",
   agents_helpers_shown: "agents.helpers_shown",
   coach_counts: "agents.coach_counts",
