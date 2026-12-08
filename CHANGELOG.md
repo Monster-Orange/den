@@ -4,12 +4,12 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.103] - unreleased
+## [0.4.104] - unreleased
 
 ### Added
 
+- The UI kit (den-ui 0.28.0): eight pieces from the Settings preview are now published (issue 2371). The side search finds another level's section by its `terms`; a form that loses its connection says it is retrying and retries in place; Copy announces "Copied" and says when it couldn't copy; arrow keys in the side tree show the section; `settingsContract()` takes `panes` to check only the sections it names; the loading frame takes the host's `words`; two redraws in one frame keep "Saved"; and a form's buttons are 44 px tall under 600 px.
 - Settings, Personas shows two groups, From Hub and In this Den (issue 2344). A Hub persona shows its version and who it's shared with, with Open in Hub and Read now, and one of your own can be copied to your company's Hub. A Hub persona's runtime and model are applied. Its mode and allowed commands are not, until you Allow them in Den.
-- Agents: the Stopped group's header has "Remove all stopped (N)" (issue 1086), for one project or all of them. It asks once, removes each stopped agent as its own Remove would, with Undo, and names any it could not remove. It replaces "Clear stopped"
 
 ### Changed
 
@@ -18,7 +18,16 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - Den's server opens the managed files pull request for every repo that lacks them (issue 2315). Its first check used to record each existing repo as done and open nothing, so only a hand-run `repo managed backfill` brought `close-on-merge.yml` to a repo that was in a project before. "Done" now means the repo has the current files. The first check, and one more check on a Den that already wrote its state file on 0.4.100, opens the pull request where a file is missing or old, skips a repo with an open pull request and one with no push in 90 days, keeps the 30-second pause between pull requests and stops on a rate limit. The server log has one line for each repo it opened or failed.
-- Managed-file commits are the Den agents', never the machine's user (issue 2315). Backfill and the server's check commit with the agents' name and email and sign with their SSH key. Two new settings, `agents.git.name` and `agents.git.email`, set the author (a default name and a no-reply email); `setting_change` takes them, and Settings has a row for each, under Agents. A Den with no agents' signing key commits nothing: backfill prints `refused: no agents' git identity` for each repo, and Doctor warns and names `agents.git.signing_key`.
+- Managed-file commits are the Den agents', never the machine's user (issue 2315). Backfill and the server's check commit with the agents' name and email and sign with their SSH key. Two new settings, `agents.git.name` and `agents.git.email`, set the author (a default name and a no-reply email); `setting_change` takes them, and Settings has a row for each, under Agents. A Den with no agents' signing key commits nothing: backfill prints `refused: no agents' git identity` for each repo, and once its daily check has found a repo lacking the files, Doctor warns and names `agents.git.signing_key`.
+
+## [0.4.103] - 2026-12-07
+
+### Added
+
+- Agents: the Stopped group's header has "Remove all stopped (N)" (issue 1086), for one project or all of them. It asks once, removes each stopped agent as its own Remove would, with Undo, and names any it could not remove. It replaces "Clear stopped"
+
+### Fixed
+
 - A restart held by a background job now names the agent's own command (issue 2360). It named Den's own env-hold script, which Claude Code puts at the front of every shell's command line, so a leftover command looked like Den's. A shell with that script and no command no longer counts as a job.
 - The daily train no longer stops on one failed GitHub call while it waits for its version pull request, and it logs why a step failed, with secrets removed (issue 2308). A later run picks up an open version pull request instead of failing to push, or replaces it when it is out of date. When main is not in next/queue, the train now merges it itself if that changes no file, and stops naming the files if it would.
 - The daily train's items line names only the issues a release carries (issue 2351): those a merged pull request's body closes with a closing keyword, and those in `(issue N)` in its commit subjects. A passing mention of an issue is no longer an item.
