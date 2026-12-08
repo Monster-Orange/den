@@ -187,7 +187,7 @@ const auditRows = (): string[] =>
     .filter((l) => l.includes("to load Hub's new tools"));
 
 describe("issue 193, 0.4.57: a slow stop during Den's restart for Hub's tools", () => {
-  it.skip("waits for the stop, then resumes the same conversation; one restart audited", async () => {
+  it("waits for the stop, then resumes the same conversation; one restart audited", async () => {
     const start = await call("POST", "/api/workspaces/north/agents", {
       persona: "planner",
     });
