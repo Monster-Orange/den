@@ -187,7 +187,7 @@ export function holdOpen(c, work, opts = {}) {
     e.preventDefault();
     e.stopImmediatePropagation();
   };
-  const notice = (t) => !!t?.closest?.(".den-toasts");
+  const notice = (t) => !!t?.closest?.("[data-toasts]");
   const key = (e) => {
     const at = document.activeElement;
     if (notice(at)) return;
