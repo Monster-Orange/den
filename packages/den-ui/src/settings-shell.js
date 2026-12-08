@@ -725,6 +725,7 @@ function wireShell(o) {
   const headers = { accept: "text/html", "x-dn-pane": "1" };
   const nav = o.noNav ? { destroy() {} } : mountDialogNav({
     param: kind,
+    words: o.words,
     keys: o.keys ?? ["project"],
     openers: o.openers,
     onFail: o.onFail,
@@ -958,14 +959,11 @@ function wireShell(o) {
     after(body);
   }
   const sayOnce = (root) => {
-    const lines = [...root.querySelectorAll(".dn-k-state[data-dn-said], .den-setrow-state[data-dn-said]")];
+    const lines = [...root.querySelectorAll(".dn-k-state[data-dn-said], .den-setrow-state[data-dn-said]")].map((st) => [st, st.dataset.dnSaid]);
     if (!lines.length) return;
+    for (const [st] of lines) st.removeAttribute("data-dn-said");
     requestAnimationFrame(() => {
-      for (const st of lines) {
-        const said = st.dataset.dnSaid;
-        st.removeAttribute("data-dn-said");
-        st.textContent = said === "saved" ? settingStateText("saved", st.dataset.lang || "en") : said;
-      }
+      for (const [st, said] of lines) st.textContent = said === "saved" ? settingStateText("saved", st.dataset.lang || "en") : said;
     });
   };
   const notSaved = (lang, why) => kitT(lang, "kit.form.notSaved") + (why ? ` ${why}` : "");

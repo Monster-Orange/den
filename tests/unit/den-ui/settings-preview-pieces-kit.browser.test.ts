@@ -57,6 +57,7 @@ const spec = (pane: string, lang: string) =>
         title: "General",
         rows: [
           { kind: "form", id: "nm", label: "Name", action: "/post/nm", submit: "Save", rows: [{ kind: "text", id: "nm.v", label: "Name", value: "a" }] },
+          { kind: "form", id: "rl", label: "Role", action: "/post/rl", submit: "Save", cancel: {}, aside: { label: "Reset", danger: false }, rows: [{ kind: "text", id: "rl.v", label: "Role", value: "" }] },
           { kind: "text", id: "key", label: "Key", value: "k-123", readOnly: true, copy: true },
         ],
       },
@@ -72,12 +73,16 @@ ${["tokens", "base", "dialog", "button", "dialog-nav", "settings-shell", "switch
 <script type="module">
 import { mountSettingsShell } from "/settings-shell.js";
 const lang = new URL(location.href).searchParams.get("lang") || "en";
-window.shell = mountSettingsShell({ kind: "settings", src: async (pane) => (await fetch("/spec?pane=" + (pane || "general") + "&lang=" + lang)).json() });
+const held = new URL(location.href).searchParams.has("held");
+window.shell = mountSettingsShell({ kind: "settings", words: { title: "titled-" + lang }, src: async (pane) => {
+  if (held) await new Promise(() => {});
+  return (await fetch("/spec?pane=" + (pane || "general") + "&lang=" + lang)).json();
+} });
 window.shell.open("general");
 </script></body></html>`;
 
-async function openPage(browser: Browser, lang = "en"): Promise<{ p: Page; posts: string[] }> {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: "reduce" });
+async function openPage(browser: Browser, lang = "en", o: { width?: number; held?: boolean } = {}): Promise<{ p: Page; posts: string[] }> {
+  const ctx = await browser.newContext({ viewport: { width: o.width ?? 1280, height: 860 }, reducedMotion: "reduce" });
   const p = await ctx.newPage();
   await p.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => undefined } });
@@ -95,8 +100,8 @@ async function openPage(browser: Browser, lang = "en"): Promise<{ p: Page; posts
       return r.fulfill({ contentType: f.endsWith(".css") ? "text/css" : "text/javascript", body: fs.readFileSync(path.join(SRC, f), "utf-8") });
     return r.fulfill({ contentType: "text/html", body: PAGE });
   });
-  await p.goto(`${ORIGIN}/home?settings=general&lang=${lang}`);
-  await p.locator('dialog[open] [data-entry="key"]').waitFor({ timeout: 10_000 });
+  await p.goto(`${ORIGIN}/home?settings=general&lang=${lang}${o.held ? "&held" : ""}`);
+  await p.locator(o.held ? "dialog#dn-skel[open]" : 'dialog[open] [data-entry="key"]').waitFor({ timeout: 10_000 });
   return { p, posts };
 }
 
@@ -173,6 +178,40 @@ for (const engine of ENGINES)
       expect(await p.evaluate(() => history.length)).toBe(before);
       await p.context().close();
     });
+
+    for (const lang of LANGS)
+      it(`${lang}: the loading frame carries the host's title`, async () => {
+        if (skip()) return;
+        const { p } = await openPage(browsers[engine]!, lang, { held: true });
+        expect(await p.locator("dialog#dn-skel").getByRole("heading").textContent()).toBe(`titled-${lang}`);
+        await p.context().close();
+      });
+
+    it("two redraws in one frame keep the saved word", async () => {
+      if (skip()) return;
+      const { p } = await openPage(browsers[engine]!);
+      const line = p.locator('dialog[open] form[data-entry="nm"] > [role="status"]');
+      await line.evaluate(async (st) => {
+        const el = st as unknown as { dataset: Record<string, string>; dispatchEvent(e: unknown): void };
+        el.dataset.dnSaid = "saved";
+        for (let i = 0; i < 2; i++) el.dispatchEvent(new CustomEvent("dn:pane", { bubbles: true }));
+        for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(await line.textContent()).toBe(settingStateText("saved", "en"));
+      await p.context().close();
+    });
+
+    for (const width of [390, 560])
+      it(`at ${width} with a mouse, a form's Save, Cancel and aside are 44px tall`, async () => {
+        if (skip()) return;
+        const { p } = await openPage(browsers[engine]!, "en", { width });
+        const heights = await p.locator('dialog[open] form[data-entry="rl"] button').evaluateAll((all) =>
+          all.map((b) => Math.round((b as unknown as { getBoundingClientRect(): { height: number } }).getBoundingClientRect().height)),
+        );
+        expect(heights).toHaveLength(3);
+        expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+        await p.context().close();
+      });
 
     it("settingsContract checks only the panes it is given, and names one that is missing", async () => {
       if (skip()) return;
