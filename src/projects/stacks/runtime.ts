@@ -221,6 +221,19 @@ function secretComposeEnv(
   return secretEnv ?? {};
 }
 
+function placeholderSecretEnv(s: StackConfig): Record<string, string> {
+  return Object.fromEntries(
+    secretEnvKeys(s.secretEnv).map((k) => [k, "unresolved"]),
+  );
+}
+
+function interpolationEnv(
+  ctx: StackContext,
+  s: StackConfig,
+): NodeJS.ProcessEnv {
+  return { ...composeEnv(ctx, s), ...placeholderSecretEnv(s) };
+}
+
 function baseArgs(ctx: StackContext, s: StackConfig): string[] {
   return [
     "compose",
@@ -230,13 +243,17 @@ function baseArgs(ctx: StackContext, s: StackConfig): string[] {
   ];
 }
 
-function resolve(ctx: StackContext, s: StackConfig): ResolvedProject {
+function resolve(
+  ctx: StackContext,
+  s: StackConfig,
+  env: NodeJS.ProcessEnv = interpolationEnv(ctx, s),
+): ResolvedProject {
   const out = must(
     "docker",
     [...baseArgs(ctx, s), "config", "--format", "json"],
     {
       cwd: repoDir(s),
-      env: composeEnv(ctx, s),
+      env,
     },
   );
   return JSON.parse(out) as ResolvedProject;
@@ -346,7 +363,7 @@ export function stackUp(
   } = {},
 ) {
   const secrets = secretComposeEnv(s, opts.secretEnv);
-  const resolved = resolve(ctx, s);
+  const resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
   const needs = providerServices(s);
   for (const p of s.uses) {
     const net = linkNetwork(s.name, p, ctx.workspace);
@@ -417,7 +434,7 @@ export function stackDown(ctx: StackContext, s: StackConfig): void {
   }
   must("docker", [...args, "down"], {
     cwd: dir,
-    env: composeEnv(ctx, s),
+    env: interpolationEnv(ctx, s),
     inherit: true,
   });
   const needs = providerServices(s);
@@ -464,7 +481,7 @@ export function stackPs(ctx: StackContext, s: StackConfig): string {
     ],
     {
       cwd: repoDir(s),
-      env: composeEnv(ctx, s),
+      env: interpolationEnv(ctx, s),
     },
   ).out;
 }
@@ -476,7 +493,7 @@ export function stackLogs(
 ): number {
   return run("docker", [...baseArgs(ctx, s), "logs", ...args], {
     cwd: repoDir(s),
-    env: composeEnv(ctx, s),
+    env: interpolationEnv(ctx, s),
     inherit: true,
   }).code;
 }
