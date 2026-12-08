@@ -154,7 +154,13 @@ describe("who gets a delivery, and when", () => {
     s.states["ag-1"] = "idle";
     await s.loop.pump();
     expect(s.typed).toHaveLength(1);
-    expect(s.of("d1")).toEqual(["queued", "queued", "delivered", "working"]);
+    expect(s.of("d1")).toEqual([
+      "queued",
+      "queued",
+      "queued",
+      "delivered",
+      "working",
+    ]);
   });
 
   it("mid-turn: kept until the turn ends; two waiting go in together", async () => {
@@ -495,12 +501,18 @@ describe("Hub's Try again (a new delivery id for the same comment)", () => {
     expect(s.typed).toHaveLength(1);
     expect(s.typed[0].text.split("comment d1")).toHaveLength(2);
     expect(s.typed[0].text).not.toContain("2 Hub comments");
-    expect(s.of("d2")).toEqual(["queued", "delivered", "working"]);
+    expect(s.of("d2")).toEqual(["queued", "queued", "delivered", "working"]);
     s.states["ag-1"] = "busy";
     s.tick(16_000);
     await s.loop.pump();
     expect(s.of("d1")).toEqual(["queued", "queued:410"]);
-    expect(s.of("d2")).toEqual(["queued", "delivered", "working", "working"]);
+    expect(s.of("d2")).toEqual([
+      "queued",
+      "queued",
+      "delivered",
+      "working",
+      "working",
+    ]);
   });
 
   it("mid-turn: the old id's next heartbeat gets 410, and it's dropped from the turn", async () => {
