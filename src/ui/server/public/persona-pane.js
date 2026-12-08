@@ -313,27 +313,21 @@ function refresh() {
   );
 }
 
-const busy = (name, anchor, run, success) =>
-  window.denShell.busyAction(name, run, {
-    ...(anchor ? { button: anchor } : {}),
-    ...(success ? { success: () => success } : {}),
-  });
+const busy = (name, run, opts) => window.denShell.busyAction(name, run, opts);
 
 async function askAllow(id, anchor) {
-  const r = await busy("save", anchor, (headers) =>
-    api(
-      "POST",
-      "/api/approvals",
-      { action: "persona_hub_allow", args: { id } },
-      { headers },
-    ),
+  const ask = { action: "persona_hub_allow", args: { id } };
+  const r = await busy(
+    "save",
+    (headers) => api("POST", "/api/approvals", ask, { headers }),
+    { button: anchor },
   );
   if (!r) return;
   const bell = document.getElementById("den-bell");
   if (bell && bell.getAttribute("aria-expanded") !== "true") bell.click();
 }
 
-async function copyToHub(p) {
+async function copyToHub(p, anchor) {
   const { askConfirm, tell } = await import("/page-kit/ui/dialog-den.js");
   const name = personaName(p);
   const ok = await askConfirm({
@@ -344,7 +338,7 @@ async function copyToHub(p) {
   if (!ok) return;
   let said;
   const url = `/api/personas/${encodeURIComponent(p.id)}/copy-to-hub`;
-  await window.denShell.busyAction(
+  await busy(
     "save",
     async (headers) => {
       try {
@@ -357,12 +351,12 @@ async function copyToHub(p) {
         });
       }
     },
-    { success: () => said },
+    { button: anchor, success: () => said },
   );
   if (said) await tell({ title: t("pe.copy.ok"), message: said });
 }
 
-async function remove(p) {
+async function remove(p, anchor) {
   const { askConfirm } = await import("/page-kit/ui/dialog-den.js");
   const ok = await askConfirm({
     danger: true,
@@ -372,8 +366,10 @@ async function remove(p) {
   });
   if (!ok) return;
   const url = `/api/personas/${encodeURIComponent(p.id)}`;
-  const r = await busy("save", null, (headers) =>
-    api("DELETE", url, undefined, { headers }),
+  const r = await busy(
+    "save",
+    (headers) => api("DELETE", url, undefined, { headers }),
+    { button: anchor },
   );
   if (!r) return;
   window.denShell?.toast?.(t("pe.deleted", { n: personaName(p) }));
@@ -394,11 +390,11 @@ async function useLatest(p, anchor) {
     permission: p.permission || "ask",
     allowedCommands: p.allowedCommands ?? [],
   };
+  const done = t("ver.usedLatest", { n: personaName(p) });
   const r = await busy(
     "save",
-    anchor,
     (headers) => api("POST", url, body, { headers }),
-    t("ver.usedLatest", { n: personaName(p) }),
+    { button: anchor, success: () => done },
   );
   if (r !== undefined && r !== null) refresh();
 }
@@ -409,8 +405,8 @@ async function run(x, id, anchor) {
   try {
     const p = await personaDetail(id);
     if (x === "latest") await useLatest(p, anchor);
-    else if (x === "copy") await copyToHub(p);
-    else if (x === "del") await remove(p);
+    else if (x === "copy") await copyToHub(p, anchor);
+    else if (x === "del") await remove(p, anchor);
     else
       openPersonaEditor({ data, src: p, dup: x === "dup", onSaved: refresh });
   } catch (err) {
@@ -435,7 +431,7 @@ async function menu(anchor, id) {
     label: t("pe.more", { n: personaName(p) }),
     content:
       `<div class="pe-menu" role="menu">` +
-      (p.origin === "hub" ? item("view", t("pe.view")) : "") +
+      item(mine ? "edit" : "view", t(mine ? "pe.editB" : "pe.view")) +
       item("dup", t("pe.dup")) +
       (mine && data.hub.state !== "unlinked"
         ? item("copy", `${t("pe.copy.ok")}…`)
@@ -467,8 +463,10 @@ export async function personasAct(action, _ctx, el, value) {
     return true;
   }
   if (verb === "read") {
-    await busy("save", el?.closest?.("button"), (headers) =>
-      api("POST", "/api/hub/personas/read", {}, { headers }),
+    await busy(
+      "save",
+      (headers) => api("POST", "/api/hub/personas/read", {}, { headers }),
+      { button: el?.closest?.("button") },
     );
     forgetPersonaDetails();
     return true;
