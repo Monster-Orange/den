@@ -197,9 +197,10 @@ describe("2344: Settings, Personas in a browser", () => {
       await p.click(at("read"));
       await p.waitForSelector(row("hub.careful-reviewer"));
       await p.waitForSelector(row("ops-helper"));
-      expect(
-        await p.locator(`${row("hub.ux-designer")} [data-chip]`).count(),
-      ).toBe(2);
+      await p.waitForFunction(
+        (chips) => document.querySelectorAll(chips).length === 2,
+        `${row("hub.ux-designer")} [data-chip]`,
+      );
       await see(p, `pane-${width}`);
       await p.locator(row("hub.ux-designer")).scrollIntoViewIfNeeded();
       await shot(p, `pane-hub-${width}`);
