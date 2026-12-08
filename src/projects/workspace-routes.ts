@@ -1,7 +1,6 @@
 
 import {
   projectSettingFields,
-  saveProjectSettings,
 } from "../shared/setting-changes.js";
 import { repoHasRuntime } from "./repo-kind.js";
 import { reservedWorkspaceError } from "../shared/agents/server-agent.js";
@@ -1287,7 +1286,7 @@ export async function handleWorkspaceRoutes(
           if (Object.keys(agents).length) ws.agents = agents;
           else delete ws.agents;
         }
-        saveProjectSettings(file, wsName, body, readWorkspacesFile, writeWorkspacesFile);
+        writeWorkspacesFile(file);
         return sendJson(res, {
           ok: true,
           editor: ws.editor ?? null,

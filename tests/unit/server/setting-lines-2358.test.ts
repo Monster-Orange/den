@@ -1,13 +1,18 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { GateStore } from "../../../src/gate/store.js";
 import { withLines } from "../../../src/settings/ui/setting-lines.js";
+import { storedAt } from "../../../src/settings/ui/setting-paths.js";
 import {
+  changedPaths,
   noteSettingChange,
   readSettingChanges,
-  writeSettingChangeFile,
+  writeUserFile,
 } from "../../../src/shared/setting-changes.js";
+import { settingChangeKeys } from "../../../src/ui/cli/setting-change.js";
 import { asPerson } from "./helpers/as-person.js";
 import {
   startAgentsPageServer,
@@ -74,7 +79,11 @@ describe("issue 2358: the data each Settings row gets", () => {
   it("can't change, with no record: read-only, who can, no history", () => {
     const decl = { id: "own.route", write: () => true };
     const got = line({}, {}, { readOnly: true, decl });
-    expect([got.readOnly, got.who, "last" in got]).toEqual([true, [WHO], false]);
+    expect([got.readOnly, got.who, "last" in got]).toEqual([
+      true,
+      [WHO],
+      false,
+    ]);
   });
 
   it("a row that only shows or lists gets none", () => {
@@ -108,7 +117,10 @@ describe("issue 2358: the data each Settings row gets", () => {
   });
 });
 
-describe("issue 2358: Den keeps each setting's last change", () => {
+const SRC = path.join(__dirname, "../../../src");
+const ENGINE = path.join(__dirname, "../../..");
+
+describe("issue 2358: every writer of a settings file records", () => {
   const made: string[] = [];
   const dir = () => {
     made.push(fs.mkdtempSync(path.join(os.tmpdir(), "den-2358-")));
@@ -130,23 +142,112 @@ describe("issue 2358: Den keeps each setting's last change", () => {
     });
   });
 
-  it("an agent's allowed setting_change is recorded under Settings' key", () => {
+  it("names the paths that changed, set or removed, and no others", () => {
+    expect(
+      changedPaths(
+        { a: { b: 1, c: [1] }, d: 2 },
+        { a: { b: 1, c: [2] }, e: 3 },
+      ).sort(),
+    ).toEqual(["a.c", "d", "e"]);
+  });
+
+  it("the user config's writer: the changed paths, under who wrote", () => {
     const d = dir();
     const file = path.join(d, "user.yml");
-    writeSettingChangeFile(
-      { userFile: file, backupDir: path.join(d, "settings-backups") },
-      "agents:\n  max_concurrent: 3\n",
-      "agents.max_concurrent",
-      "builder",
+    writeUserFile(file, "agents:\n  max_concurrent: 3\n", "builder", d);
+    writeUserFile(
+      file,
+      "agents:\n  max_concurrent: 3\ncli_tabs: true\n",
+      "planner",
+      d,
     );
-    expect(fs.readFileSync(file, "utf-8")).toContain("max_concurrent: 3");
-    expect(readSettingChanges(d)["agents_limits.max_concurrent"]?.by).toBe(
-      "builder",
-    );
+    const got = readSettingChanges(d);
+    expect(got["agents.max_concurrent"]?.by).toBe("builder");
+    expect(got.cli_tabs?.by).toBe("planner");
+  });
+
+  it("the gate's three writers: settings, boxes, runner entries", () => {
+    const d = dir();
+    const gate = new GateStore({ dir: d });
+    gate.writeSettings({ cpu_slots: 3 }, "builder");
+    gate.setBox({ name: "box-a", ssh: "ci@box-a.example" });
+    gate.setRunnerEntry({
+      repo: "acme/app",
+      box: "box-a",
+      labels: ["x"],
+      routing_variable: "RUNS_ON",
+      owner: "ci",
+    });
+    const got = readSettingChanges(d);
+    expect(got["gate_slots.cpu_slots"]?.by).toBe("builder");
+    expect(got["gate_slots.boxes"]).toBeDefined();
+    expect(got["gate_slots.runner_entries"]).toBeDefined();
+  });
+
+  it("no other code writes those files", () => {
+    const writes = (file: string, target: RegExp) =>
+      fs
+        .readFileSync(path.join(SRC, file), "utf-8")
+        .split("\n")
+        .filter((l) => /(writeFileSync|writeFileAtomic)\(/.test(l))
+        .filter((l) => target.test(l));
+    expect(writes("shared/den-config.ts", /USER_CONFIG_PATH/)).toEqual([]);
+    expect(
+      writes("projects/environment-manager/workspaces.ts", /WORKSPACES_PATH/),
+    ).toEqual([]);
+    expect(writes("ui/cli/setting-change.ts", /userFile/)).toEqual([]);
+    expect(writes("gate/store.ts", /settings\.json|\(file,/)).toEqual([]);
   });
 });
 
-describe("issue 2358: Den's server records a person's save", () => {
+describe("issue 2358: each row reads the path its setting is written to", () => {
+  const rows = JSON.parse(
+    fs.readFileSync(
+      path.join(__dirname, "../../fixtures/settings-row-keys.json"),
+      "utf-8",
+    ),
+  ) as Record<string, { scope: string; keys: string[] }>;
+  const paths = Object.entries(rows).flatMap(
+    ([id, r]) => storedAt({ id, ...r }, "north")?.paths ?? [],
+  );
+  const NO_ROW = [
+    "agents.*.grants",
+    "agents.*.sandbox",
+    "agents.*.skill_packs",
+    "agents.exited_shell_minutes",
+    "agents.keep_running_after_logout",
+    "agents.lock_wait_minutes",
+    "agents.restart_wait_minutes",
+    "agents.rotation_wait_minutes",
+    "agents.runtime_catalog",
+    "agents.runtime_catalog.**",
+    "agents.sandbox",
+    "agents.sandbox_sockets",
+    "agents.token_peer_wait_ms",
+    "agents.turn_read_max_mb",
+    "agents.unasked_exit_window_minutes",
+    "approvals",
+    "approvals.**",
+    "embed",
+    "mcp.actions",
+    "panes.connect_timeout_seconds",
+    "panes.reconnect_seconds",
+    "secrets.**",
+    "web.allow_plain_http_remote",
+    "web.edge_unattested",
+  ];
+
+  it("every setting_change key lands on a row, or is one with no row", () => {
+    const miss = settingChangeKeys().filter(
+      (k) =>
+        !NO_ROW.includes(k) &&
+        !paths.some((p) => k === p || k.startsWith(`${p}.`)),
+    );
+    expect(miss).toEqual([]);
+  });
+});
+
+describe("issue 2358: Den's server and CLI record each save", () => {
   let s: AgentsPageServer;
 
   beforeAll(async () => {
@@ -158,6 +259,19 @@ describe("issue 2358: Den's server records a person's save", () => {
   }, 30_000);
 
   const changed = async () => (await s.settingsGet()).changed as Changes;
+  const call = async (url: string, body?: Record<string, unknown>) => {
+    const r = await asPerson(s.stateDir, () =>
+      fetch(`${s.base}${url}`, {
+        method: body ? "POST" : "GET",
+        headers: {
+          ...denAuth(s.stateDir),
+          "content-type": "application/json",
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      }),
+    );
+    return (await r.json()) as { changed: Changes };
+  };
 
   it("stamps the saved key with who and when, only when it changed", async () => {
     expect((await changed()).cli_tabs).toBeUndefined();
@@ -169,28 +283,58 @@ describe("issue 2358: Den's server records a person's save", () => {
     expect((await changed()).cli_tabs).toEqual(first);
   }, 30_000);
 
+  it.each([
+    [{ crash_loop: { restarts: 7 } }, "web.crash_loop_restarts"],
+    [{ agents_limits: { max_concurrent: 4 } }, "agents.max_concurrent"],
+    [{ gate_slots: { cpu_slots: 3 } }, "gate_slots.cpu_slots"],
+  ])(
+    "a Settings save of %j records %s",
+    async (body, key) => {
+      expect(await s.settings(body)).toBe(200);
+      expect((await changed())[key]).toBeDefined();
+    },
+    30_000,
+  );
+
+  it("a row with its own route records too", async () => {
+    const bin = path.join(s.tmp, "codex");
+    fs.writeFileSync(bin, "#!/bin/sh\necho codex-cli 0.1.0\n", { mode: 0o755 });
+    const saved = await call("/api/agents/runtimes/codex/path", {
+      scope: "global",
+      bin,
+    });
+    expect((saved as unknown as { error?: string }).error).toBeUndefined();
+    expect((await changed())["agents.runtimes.codex.bin"]).toBeDefined();
+  }, 30_000);
+
+  it("`den config` records too", async () => {
+    execFileSync(
+      path.join(ENGINE, "bin", "den"),
+      ["config", "agents.max_per_project=5"],
+      {
+        cwd: path.join(s.tmp, "dist"),
+        env: {
+          PATH: process.env.PATH,
+          HOME: path.join(s.tmp, "home"),
+          DEN_ROOT: path.join(s.tmp, "dist"),
+          DEN_ENGINE_ROOT: ENGINE,
+          ACME_HOME: s.stateDir,
+        },
+      },
+    );
+    expect((await changed())["agents.max_per_project"]?.by).toBe(me);
+  }, 60_000);
+
   it("stamps a project's own setting, for that project only", async () => {
-    const call = async (ws: string, body?: Record<string, unknown>) => {
-      const url = `${s.base}/api/workspaces/settings`;
-      const r = await asPerson(s.stateDir, () =>
-        body
-          ? fetch(url, {
-              method: "POST",
-              headers: {
-                ...denAuth(s.stateDir),
-                "content-type": "application/json",
-              },
-              body: JSON.stringify({ workspace: ws, ...body }),
-            })
-          : fetch(`${url}?workspace=${ws}`, { headers: denAuth(s.stateDir) }),
-      );
-      return (await r.json()) as { changed: Changes };
-    };
-    const saved = await call("north", { agents_max_per_project: 2 });
-    expect(saved.changed.agents_max_per_project?.by).toBe(me);
+    const url = "/api/workspaces/settings";
+    const saved = await call(url, {
+      workspace: "north",
+      agents_max_per_project: 2,
+    });
+    expect(saved.changed["agents.max_per_project"]?.by).toBe(me);
     expect(
-      (await call("north")).changed.agents_max_per_project,
+      (await call(`${url}?workspace=north`)).changed["agents.max_per_project"],
     ).toBeDefined();
-    expect((await call("south")).changed).toEqual({});
+    expect((await call(`${url}?workspace=south`)).changed).toEqual({});
   }, 30_000);
 });

@@ -4,6 +4,7 @@ import {
   workspaceNameRefusal,
   workspaceSlug,
 } from "../workspace-name.js";
+import { saveProjectsFile } from "../../shared/setting-changes.js";
 import * as fs from "fs";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { reservedWorkspaceError } from "../../shared/agents/server-agent.js";
@@ -257,9 +258,8 @@ export function writeWorkspacesFile(
   file: WorkspacesFile,
   by: string = callerName(),
 ): void {
-  const dir = path.dirname(WORKSPACES_PATH);
   const before = readRawWorkspaces();
-  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(path.dirname(WORKSPACES_PATH), { recursive: true });
   let catalog: ServiceCatalog = {};
   try {
     catalog = readCatalog();
@@ -275,7 +275,7 @@ export function writeWorkspacesFile(
       ]),
     ),
   };
-  writeFileAtomic(WORKSPACES_PATH, yaml.stringify(out));
+  saveProjectsFile(WORKSPACES_PATH, out, before);
   auditWorkspacesWrite(before, out, by);
 }
 

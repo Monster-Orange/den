@@ -8,7 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
-- Den's Settings now say when each setting last changed, and by whom (issue 2358). A setting nobody has changed since this release says "No changes yet". Den keeps only the latest change per setting, for saves in Settings, a project's own settings and an agent's allowed `setting_change`. In a view that can't change anything, the controls are greyed out, there is no Save, and the line says who can.
+- Den's Settings now say when each setting last changed, and by whom (issue 2358). A setting nobody has changed since this release says "No changes yet". Den keeps only the latest change per setting, however it is made: in Settings, with `den config`, or an agent's allowed `setting_change`. A hand edit of a file is not recorded, and a setting Den stores elsewhere shows no line. In a view that can't change anything, the controls are greyed out, there is no Save, and the line says who can.
 - The UI kit (den-ui 0.27.1): the who-and-when line on a picker row is in the page's language, not always English (issue 2358).
 - den-ui 0.27.1: the Settings layout check accepts a one-field form whose Save sits under its field, in one bar with the line saying who can change it and when it last changed. (Refs #2358)
 - Agents: the Stopped group's header has "Remove all stopped (N)" (issue 1086), for one project or all of them. It asks once, removes each stopped agent as its own Remove would, with Undo, and names any it could not remove. It replaces "Clear stopped"

@@ -1671,10 +1671,7 @@ import {
 import { readBrand } from "../../shared/brand.js";
 import { launchdSession } from "../../shared/launchd-session.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
-import {
-  webRowsAndChanges,
-  writeUserSettings,
-} from "../../shared/setting-changes.js";
+import { webRowsAndChanges } from "./setting-fields.js";
 function readWebPortSafe(): number {
   try {
     return readWebPort();
@@ -9845,7 +9842,7 @@ async function handleRequest(
           }
         }
         personSetCaps(readUserConfig(), user, denForCaps());
-        writeUserSettings(user, body, auditActorOf(req)?.agent ?? null);
+        writeUserConfig(user, auditActorOf(req)?.agent);
         if (hubSaved) {
           const saved = hubSaved;
           const m = await import("../../hub-link/hub-change.js");

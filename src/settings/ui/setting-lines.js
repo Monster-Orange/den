@@ -1,3 +1,5 @@
+import { storedAt } from "./setting-paths.js";
+
 const SETS = new Set([
   "toggle",
   "toggles",
@@ -11,22 +13,11 @@ const SETS = new Set([
   "form",
 ]);
 
-const PROJECT_KEYS = {
-  "workspace.editor": ["editor"],
-  "workspace.approvals_policy": ["approvals_policy"],
-  "workspace.approvals_watch": ["approvals_watch"],
-  "workspace.approvals_critical": ["approvals_critical"],
-  "workspace.hub_delivery_loop": ["hub_delivery_loop"],
-  "workspace.hub_delivery_loop_extra": ["hub_delivery_loop_extra"],
-  "workspace.agents_max_per_project": ["agents_max_per_project"],
-};
-
 function recordOf(r, ctx) {
-  if (r.scope === "distribution") return null;
-  if (PROJECT_KEYS[r.id])
-    return { keys: PROJECT_KEYS[r.id], all: ctx.wsSettings?.changed };
-  if (r.keys?.length) return { keys: r.keys, all: ctx.data?.changed };
-  return null;
+  const at = storedAt(r, ctx.workspace);
+  if (!at) return null;
+  const all = at.project ? ctx.wsSettings?.changed : ctx.data?.changed;
+  return { keys: at.paths, all };
 }
 
 function newest({ keys, all }) {
