@@ -213,6 +213,20 @@
         "sha": "cca95cf7a126d4dfb23e0ae74d84e8c85db20968",
         "note": "waitForURL timed out (20 s) after landing on /?ws=north&settings=general, in the 0.4.104-dev.2 version PR. The same product code (0.4.104-dev.1 version PR, 7c4dfd87f) passed it; only test skips changed between them. A red is never re-run."
       }
+    },
+    {
+      "file": "tests/unit/test-infra/gate-459-runner.test.ts",
+      "test": "the bed had no workspaces.yml: it has none after",
+      "issue": 2406,
+      "added": "2026-12-08",
+      "evidence": {
+        "failed_run": 48186441741,
+        "failed_job": 147903445076,
+        "job": "pr-shards (24.13.0, 17)",
+        "passed_run": 48181168121,
+        "sha": "bc39bdba3a274037f9bfa9b5b68b80d91d6cd8ed",
+        "note": "The fifth clause came back false on a pull request that changes only the kit's version numbers. The same test code passed on run 48181168121 and on the 0.4.104-dev.2 version PR (run 48165762770). A red is never re-run."
+      }
     }
   ]
 }
