@@ -1,0 +1,65 @@
+.den-toasts {
+  position: fixed;
+  inset: auto var(--space-4) var(--space-4) auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow-x: hidden;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  width: min(380px, calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100vh - 2 * var(--space-4));
+  max-height: calc(100dvh - 2 * var(--space-4));
+  z-index: var(--z-toast);
+  color: var(--text);
+  font-family: var(--sans);
+}
+.den-toasts:empty {
+  display: none;
+}
+.den-tst {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3);
+  border: 1px var(--edge-style, solid) var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-dialog);
+  font-size: var(--fs-s);
+}
+.den-tst-error {
+  border-color: var(--bad);
+}
+.den-tst-msg {
+  flex: 1 1 12em;
+  overflow-wrap: anywhere;
+}
+.den-tst-btn {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  font-size: var(--fs-s);
+}
+.den-tst-x {
+  min-width: var(--tap-min);
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+@media (max-width: 480px) {
+  .den-tst-btn {
+    min-height: var(--tap);
+  }
+  .den-tst-x {
+    min-width: var(--tap);
+  }
+}

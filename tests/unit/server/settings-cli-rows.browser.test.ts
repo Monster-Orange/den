@@ -162,7 +162,7 @@ describe("MODE-5: Settings rows that were the command line's", () => {
     const redraw = () =>
       p.evaluate(() => window.dispatchEvent(new CustomEvent("den:settings")));
     const popupGone = () =>
-      p.waitForSelector(".bz-dlg[open]", { state: "detached" });
+      p.waitForSelector("den-busy", { state: "detached" });
     try {
       holdSaves();
       expect(await ctl(p, "cli.cli_tabs").isChecked()).toBe(false);

@@ -802,6 +802,10 @@ async function restartRowNow(r, verb, button, body, answered) {
         opened = follow(o);
       },
       next: (err) => quarantineNext(err, t, r.workspace),
+      onFail: () => {
+        busyActs.delete(busyKey(r));
+        paintBusy();
+      },
     },
   );
   if (!out) answered?.(false);

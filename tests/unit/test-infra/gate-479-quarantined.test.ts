@@ -125,7 +125,7 @@ function runGate(
         return has('dialog#dn-settings[open] [data-entry="agents.runtimes|' + RT + '"]')
           ? [{ landed: { focused: true, inView: true, flashed: true } }]
           : [];
-      if (has(".bz-dlg")) {
+      if (has("[data-bz-card]")) {
         if (!ui.pop) return [];
         if (has("a.bz-btn")) return ui.pop.href ? [{ text: "Open Settings › Runtimes", href: ui.pop.href,
           click: () => { ui.view = "settings"; ui.url = "http://bed.invalid" + ui.pop.href; } }] : [];

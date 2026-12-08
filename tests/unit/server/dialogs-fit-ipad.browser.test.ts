@@ -108,7 +108,7 @@ async function open(p: Page, k: string): Promise<string> {
     }
     if (kind === "busy") {
       void kit.busyAction("save", () => new Promise(() => {}));
-      return ".bz-dlg";
+      return "den-busy > .bz-card";
     }
     if (kind === "report") {
       void kit.openReport();
@@ -137,7 +137,8 @@ async function open(p: Page, k: string): Promise<string> {
 
 async function closeAll(p: Page, sel: string): Promise<void> {
   await p.evaluate((q) => {
-    for (const d of document.querySelectorAll<HTMLDialogElement>(q)) d.close();
+    for (const d of document.querySelectorAll<HTMLDialogElement>(q))
+      d.close?.();
     document.querySelector("den-busy")?.remove();
     document.querySelector(".fit-bare")?.remove();
   }, sel);
@@ -179,19 +180,28 @@ describe("iPad: pop-ups stay centred and fit their content", () => {
         const bad: string[] = [];
         for (const k of [...SHORT, ...TALL]) {
           const sel = await open(p, k);
-          await p.waitForSelector(`${sel}[open]`, { timeout: 10_000 });
+          const card = k === "busy";
+          await p.waitForSelector(card ? sel : `${sel}[open]`, {
+            timeout: 10_000,
+          });
           const m = await p.evaluate((q) => {
             const r = document.querySelector(q)!.getBoundingClientRect();
             return {
               top: r.top,
               bottom: r.bottom,
               h: r.height,
+              left: r.left,
+              right: r.right,
               vh: window.innerHeight,
+              vw: window.innerWidth,
             };
           }, sel);
           const gaps = Math.abs(m.top - (m.vh - m.bottom));
           const cap = TALL.includes(k) ? m.vh - 32 + 1 : m.vh * 0.7;
-          if (m.h > cap || gaps > 3)
+          const off = card
+            ? m.top < 0 || m.left < 0 || m.right > m.vw || m.bottom > m.vh
+            : gaps > 3;
+          if (m.h > cap || off)
             bad.push(
               `${k}: top ${m.top.toFixed(0)}, bottom gap ${(m.vh - m.bottom).toFixed(0)}, h ${m.h.toFixed(0)} of ${m.vh}`,
             );
@@ -275,15 +285,16 @@ describe("iPad: pop-ups stay centred and fit their content", () => {
 });
 
 describe("the vh cap comes before the dvh cap", () => {
+  const dialogCap = "max-height:calc(100vh-32px);max-height:calc(100dvh-32px)";
   it.each([
-    "packages/den-ui/src/base.css",
-    "packages/den-ui/src/dialog.css",
-    "packages/den-ui/src/busy.css",
-  ])("%s", (f) => {
+    ["packages/den-ui/src/base.css", dialogCap],
+    ["packages/den-ui/src/dialog.css", dialogCap],
+    [
+      "packages/den-ui/src/busy.css",
+      "max-height:min(70vh,520px);max-height:min(70dvh,520px)",
+    ],
+  ])("%s", (f, cap) => {
     const t = readFileSync(f, "utf8").replace(/\s+/g, "");
-    const vh = t.indexOf(
-      "max-height:calc(100vh-32px);max-height:calc(100dvh-32px)",
-    );
-    expect(vh).toBeGreaterThan(-1);
+    expect(t.indexOf(cap)).toBeGreaterThan(-1);
   });
 });

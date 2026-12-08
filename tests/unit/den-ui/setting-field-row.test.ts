@@ -115,8 +115,15 @@ describe("settingFieldHtml (setting-field.js)", () => {
   });
 
   it("a read-only row with copy draws Copy in place of Save", () => {
-    const h = settingFieldHtml({ ...base, readOnly: true, copy: true, lang: "en" });
-    expect(h).toMatch(/<button type="button" class="den-btn sm" data-den-copy data-lang="en">Copy<\/button>/);
+    const h = settingFieldHtml({
+      ...base,
+      readOnly: true,
+      copy: true,
+      lang: "en",
+    });
+    expect(h).toMatch(
+      /<button type="button" class="den-btn sm" data-den-copy data-lang="en">Copy<\/button>/,
+    );
     expect(h).not.toContain("data-den-setfield-save");
     const edit = settingFieldHtml({ ...base, copy: true, lang: "en" });
     expect(edit).not.toContain("data-den-copy");
@@ -235,5 +242,38 @@ describe("safeId: one shared helper", () => {
         ),
       );
     expect(copies).toEqual([]);
+  });
+});
+
+describe("issue 2384: a failed save's notice leaves the field usable", () => {
+  it("Save sends again while the first failure is still shown, and keeps newer typing", async () => {
+    const r = fakeRow("a");
+    const sent: string[] = [];
+    let answer: () => void = () => {};
+    hydrateSettingField(r.el as never, {
+      onSave: async (v: string) => void sent.push(v),
+      busy: async (_button, run, o) => {
+        if (sent.length === 0 && r.box.value === "b") {
+          sent.push("failed b");
+          o?.onFail?.();
+          return new Promise(() => {});
+        }
+        await new Promise<void>((res) => (answer = res));
+        return run();
+      },
+    });
+    r.box.value = "b";
+    r.fire("box:input");
+    r.fire("save:click");
+    r.box.value = "c";
+    r.fire("box:input");
+    expect(r.save.disabled).toBe(false);
+    r.fire("save:click");
+    r.box.value = "d";
+    answer();
+    await new Promise((res) => setTimeout(res, 0));
+    expect(sent).toEqual(["failed b", "c"]);
+    expect(r.box.value).toBe("d");
+    expect(r.save.disabled).toBe(false);
   });
 });

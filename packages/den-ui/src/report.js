@@ -151,7 +151,10 @@ function savePrefs(p) {
   }
 }
 
+let writes = 0;
+
 async function write(call, action, button) {
+  const mine = ++writes;
   let got = null;
   const run = (headers) =>
     Promise.resolve(call(headers || {})).then((r) => {
@@ -174,6 +177,7 @@ async function write(call, action, button) {
     return got;
   }
   await cfg.busy(action, run, { button, toastFast: false });
+  if (mine !== writes) return new Promise(() => {});
   return got;
 }
 

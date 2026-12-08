@@ -296,7 +296,7 @@ describe.each(ENGINES)(
       expect(await p.getAttribute("#ag-order-live", "aria-live")).toBe(
         "polite",
       );
-      expect(await p.locator("den-busy[open]").count()).toBe(0);
+      expect(await p.locator("den-busy").count()).toBe(0);
       let posts = 0;
       p.on("request", (r) => {
         if (r.method() === "POST" && /\/order$/.test(r.url())) posts++;
@@ -352,7 +352,7 @@ describe.each(ENGINES)(
             ];
           }),
         ).toEqual(["true", 3]);
-        expect(await p.locator("den-busy dialog[open]").count()).toBe(0);
+        expect(await p.locator("den-busy").count()).toBe(0);
       } finally {
         release();
       }
@@ -362,7 +362,7 @@ describe.each(ENGINES)(
       expect(await err.textContent()).toContain("order-refused-1054");
       await until(p, ["ada", "bo", "cy"]);
       expect(await p.locator(`${row(sid.cy)}[aria-busy]`).count()).toBe(0);
-      expect(await p.locator("den-busy dialog[open]").count()).toBe(0);
+      expect(await p.locator("den-busy").count()).toBe(0);
       await p.context().close();
     }, 60_000);
 
