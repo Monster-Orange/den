@@ -234,6 +234,7 @@
       "file": "tests/unit/test-infra/gate-459-runner.test.ts",
       "test": "the bed had no workspaces.yml: it has none after",
       "issue": 2406,
+      "guards": "none",
       "added": "2026-12-08",
       "evidence": {
         "failed_run": 48186441741,
