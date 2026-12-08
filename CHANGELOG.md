@@ -6,10 +6,19 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.103] - unreleased
 
+### Added
+
+- Agents: the Stopped group's header has "Remove all stopped (N)" (issue 1086), for one project or all of them. It asks once, removes each stopped agent as its own Remove would, with Undo, and names any it could not remove. It replaces "Clear stopped"
+
+### Changed
+
+- Den no longer ships personas to new installs (issue 2153). An install from before keeps the eight it had: Den copies them once into its own state folder, marked "came with Den", never over a persona already there, and one you delete afterwards stays deleted. Your own and edited personas are not touched. With no personas, the New agent list and a project's start form offer New persona.
+
 ### Fixed
 
 - Den's server opens the managed files pull request for every repo that lacks them (issue 2315). Its first check used to record each existing repo as done and open nothing, so only a hand-run `repo managed backfill` brought `close-on-merge.yml` to a repo that was in a project before. "Done" now means the repo has the current files. The first check, and one more check on a Den that already wrote its state file on 0.4.100, opens the pull request where a file is missing or old, skips a repo with an open pull request and one with no push in 90 days, keeps the 30-second pause between pull requests and stops on a rate limit. The server log has one line for each repo it opened or failed.
 - Managed-file commits are the Den agents', never the machine's user (issue 2315). Backfill and the server's check commit with the agents' name and email and sign with their SSH key. Two new settings, `agents.git.name` and `agents.git.email`, set the author (a default name and a no-reply email); `setting_change` takes them, and Settings has a row for each, under Agents. A Den with no agents' signing key commits nothing: backfill prints `refused: no agents' git identity` for each repo, and Doctor warns and names `agents.git.signing_key`.
+- A restart held by a background job now names the agent's own command (issue 2360). It named Den's own env-hold script, which Claude Code puts at the front of every shell's command line, so a leftover command looked like Den's. A shell with that script and no command no longer counts as a job.
 - The daily train no longer stops on one failed GitHub call while it waits for its version pull request, and it logs why a step failed, with secrets removed (issue 2308). A later run picks up an open version pull request instead of failing to push, or replaces it when it is out of date. When main is not in next/queue, the train now merges it itself if that changes no file, and stops naming the files if it would.
 - The daily train's items line names only the issues a release carries (issue 2351): those a merged pull request's body closes with a closing keyword, and those in `(issue N)` in its commit subjects. A passing mention of an issue is no longer an item.
 

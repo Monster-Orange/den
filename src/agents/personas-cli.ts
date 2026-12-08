@@ -56,6 +56,10 @@ import {
   categoryRegistry,
 } from "../shared/agents/roles.js";
 import { loadHubPersonas } from "../shared/agents/hub-personas.js";
+import {
+  cameWithDenDir,
+  settleCameWithDen,
+} from "../shared/agents/came-with-den.js";
 import { personaHashOf } from "./persona-pin.js";
 import {
   runtimeIds,
@@ -140,9 +144,10 @@ export function personas(
   ws?: string,
 ): Map<string, Persona> {
   try {
+    settleCameWithDen(d.stateDir());
     const all = loadPersonas(
       resolvePackDirs(cfg.personaPacks, d.distRoot()),
-      undefined,
+      cameWithDenDir(d.stateDir()),
       { defaultPack: cfg.defaultPackGuardrails, packs: cfg.packGuardrails },
       localPersonasDir(d.stateDir()),
       projectPersonaDirs(d, ws),

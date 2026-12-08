@@ -29,6 +29,7 @@ import {
   loadPersonas,
   parsePersona,
 } from "../../../src/shared/agents/personas.js";
+import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
 import {
   allowRules,
   DEN_CLAUDE_MODELS,
@@ -250,7 +251,7 @@ describe("a person's own personas (AG-10.7)", () => {
     writeLocalPersona(dir, "mine", checkPersonaInput(INPUT, CHOICES));
     const all = loadPersonas(
       [],
-      undefined,
+      CAME_WITH_DEN_SOURCE,
       undefined,
       path.join(dir, "personas"),
     );

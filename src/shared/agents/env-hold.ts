@@ -32,6 +32,7 @@ export function envMaskArgs(s: EnvHoldSettings): string[] {
 }
 
 export const ENV_HOLD_FILE = "env-hold.sh";
+export const ENV_HOLD_END = "unset -f __den_names 2>/dev/null";
 
 const PATTERN_RE = /^[A-Za-z0-9_*]+$/;
 const GIT_ENV_RE = /^GIT_CONFIG_(COUNT|KEY_[0-9]+|VALUE_[0-9]+)$/;
@@ -256,7 +257,7 @@ export function envHoldScript(
     "done",
     ...gitPairs.map(([k, v]) => `export ${k}=${shellQuote(v)}`),
     "unset __den_n __den_v",
-    "unset -f __den_names 2>/dev/null",
+    ENV_HOLD_END,
     "",
   ];
   return lines.join("\n");

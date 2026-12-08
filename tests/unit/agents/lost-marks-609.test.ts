@@ -11,6 +11,7 @@ import {
   recordLost,
 } from "../../../src/shared/agents/guardrails/lost-marks.js";
 import { loadPersonas } from "../../../src/shared/agents/personas.js";
+import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
 import { getRuntime } from "../../../src/shared/agents/runtimes.js";
 import type { LaunchInput } from "../../../src/shared/agents/runtime.js";
 
@@ -219,7 +220,7 @@ describe("issue 609: a lost mark leaves a trace", () => {
   });
 
   it("at launch: the attention hook is told where to record, and for which agent", () => {
-    const persona = loadPersonas([]).get("planner")!;
+    const persona = loadPersonas([], CAME_WITH_DEN_SOURCE).get("planner")!;
     const inp: LaunchInput = {
       persona,
       workspace: { name: "north", dir: root },

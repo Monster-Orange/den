@@ -17,6 +17,7 @@ import {
 import { patchCliRows } from "../../../src/shared/settings-cli-rows.js";
 import { inboxBlock } from "../../../src/shared/agents/guardrails/hub-inbox.js";
 import { loadPersonas } from "../../../src/shared/agents/personas.js";
+import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
 import { getRuntime } from "../../../src/shared/agents/runtimes.js";
 import type { LaunchInput } from "../../../src/shared/agents/runtime.js";
 
@@ -249,7 +250,7 @@ describe("issue 609: the hooks' wait is a Setting", () => {
   });
 
   it("at launch: the attention and Stop hooks get the setting, and a limit that fits it", () => {
-    const persona = loadPersonas([]).get("planner")!;
+    const persona = loadPersonas([], CAME_WITH_DEN_SOURCE).get("planner")!;
     const call = { timeoutMs: 30_000, retries: 3, backoffMs: 2_000 };
     const inp: LaunchInput = {
       persona,

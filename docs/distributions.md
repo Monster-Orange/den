@@ -5567,10 +5567,15 @@ records the version it started with, and while its persona's file differs,
 the agent's row says so (`personaNewer` in `/api/agents`: the new version's
 name, else its hash's first 7 characters).
 
-Den ships a default pack: `planner` and `orchestrator` (standing), `fe-dev`,
-`be-dev` and `devops` (role `sde`), `reviewer`, `tester` and `ux-designer`
-(role `designer`, category Design). Add your own packs, read in order after
-Den's; a persona with the same id replaces the earlier one:
+Den ships no personas (issue 2153): bring your own. Make one with New
+persona, keep them in a repo, or share them through Den Hub, where Den lists
+what its Hub link offers (issue 2152). An install from before keeps the eight
+Den used to ship: the first run copies them once to
+`<stateDir>/came-with-den/`, marked **came with Den**, never over a file
+already there, and a copy you delete stays deleted.
+
+Add your own packs, read in order; a persona with the same id replaces the
+earlier one:
 
 ```yaml
 agents:
@@ -5594,7 +5599,7 @@ With two repos naming one id, the project's first repo wins.
 **Your own personas** live in `<stateDir>/personas/<id>.md` (0600), in the
 same format, read last: one wins over a pack's persona of the same id. Per
 id the order is yours, then the project's, then the distribution's, then
-Den's built-in ones.
+the ones that came with an earlier Den, then Den Hub's.
 
 Each agent's record keeps the persona it started with: its id, where it
 came from, and a hash of its file (`personaOrigin`, `personaHash`), so a
@@ -5646,7 +5651,7 @@ agents:
 
 ### Guardrails: hooks, shared instructions, hand-backs
 
-Every persona in Den's default pack gets two things with no setup: Den's
+Your own, a project's and a came-with-Den persona get two things with no setup: Den's
 **shared persona instructions** and, on den-claude, Den's **hooks**. Both
 are Den's own files, in `src/shared/agents/guardrails/` of the package.
 
@@ -5824,8 +5829,8 @@ change` is fine). `Decisions: none` is allowed.
   (`1.` or `1)`), end in `?`, not start with what, which, how, why, when,
   where or who, and not offer a choice (`or`).
 
-**Turning them off or on.** They are on for Den's default pack and off for
-your own packs. A pack's setting applies to each of its personas; a
+**Turning them off or on.** They are on for came-with-Den personas and off for
+your packs. A pack's setting applies to each of its personas; a
 persona's front matter (`den_hooks`, `den_instructions`) wins over it:
 
 ```yaml
