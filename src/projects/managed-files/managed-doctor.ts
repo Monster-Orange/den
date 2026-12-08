@@ -20,7 +20,8 @@ export function managedFilesDoctor(
   const lines: string[] = [];
   const checks: OnboardCheck[] = [];
   const inUse = (o.repos ?? (() => projectRepoList().map((r) => r.repo)))();
-  if (inUse.length > 0 && !(o.who ?? agentsWho)()) {
+  const lacking = f?.missing ?? 0;
+  if (inUse.length > 0 && lacking > 0 && !(o.who ?? agentsWho)()) {
     const detail =
       "Den opens no managed files PRs: no agents' signing key. Set agents.git.signing_key (an SSH key with no passphrase), or turn on commit signing in your git so Den makes the agents' own key; agents.git.name and agents.git.email name the author";
     checks.push({
