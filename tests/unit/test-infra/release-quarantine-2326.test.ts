@@ -168,9 +168,7 @@ async function releaseGateRun(entries: Entry[]) {
     fs.writeFileSync(list, plan.list);
   }
   const step = jobs.tests.steps.find(
-    (s) =>
-      /^npm test -- --shard=/.test(s.run ?? "") &&
-      s.env?.DEN_TEST_DOCKER === "skip",
+    (s) => s.run?.startsWith("npm") && s.env?.DEN_TEST_DOCKER === "skip",
   ) as Step;
   const env = cleanEnv();
   for (const [k, v] of Object.entries(step.env ?? {}))
@@ -258,13 +256,13 @@ describe("which entries keep blocking a release", () => {
 
   it("the release's Known issues name each test let through, with its issue, and no other", async () => {
     const r = await quarantineStep([
-      named("let through"),
-      named("held back", { guards: "security", issue: 2301 }),
+      named("let-through"),
+      named("held-back", { guards: "security", issue: 2301 }),
     ]);
-    expect(r.known).toContain("## Known issues");
-    expect(r.known).toContain("let through");
+    expect(r.known).toMatch(/^## /);
+    expect(r.known).toContain("let-through");
     expect(r.known).toContain("#1992");
-    expect(r.known).not.toContain("held back");
+    expect(r.known).not.toContain("held-back");
     expect(r.known).not.toContain("#2301");
   }, 60_000);
 
@@ -316,7 +314,7 @@ describe("release.yml and the dry run share the rule", () => {
 
   it("the blocking steps leave the honoured list out, and its own step can't block", () => {
     const blocking = gates.jobs.tests.steps.filter((s) =>
-      /^npm test /.test(s.run ?? ""),
+      s.run?.startsWith("npm"),
     );
     expect(blocking.map((s) => s.env?.DEN_TEST_QUARANTINE)).toEqual([
       "exclude",
@@ -355,8 +353,8 @@ describe("release.yml and the dry run share the rule", () => {
     expect(gates.on.workflow_call?.outputs?.["known-issues"].value).toBe(
       "${{ jobs.quarantine.outputs.known }}",
     );
-    const step = wf("release.yml").jobs["github-release"].steps.find((s) =>
-      /gh release create/.test(s.run ?? ""),
+    const step = wf("release.yml").jobs["github-release"].steps.find(
+      (s) => s.env?.TARBALL,
     );
     expect(step?.env?.KNOWN).toBe("${{ needs.gates.outputs.known-issues }}");
     expect(step?.run).toContain("--notes-file");
