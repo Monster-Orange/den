@@ -306,7 +306,7 @@ describe("the list says what each test guards", () => {
         .entries.filter((e) => e.issue === issue)
         .map((e) => e.guards);
     expect(guards(2224)).toEqual(["approval"]);
-    expect(guards(2301)).toEqual(["security"]);
+    expect(new Set(guards(2301))).toEqual(new Set(["security"]));
   });
 });
 

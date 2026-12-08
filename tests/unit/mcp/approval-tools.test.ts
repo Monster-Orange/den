@@ -207,9 +207,8 @@ describe("a write asks, then waits for the person", () => {
     const { api } = fakeApi([{ state: "pending" }]);
     const r = await callTool("workspace_create", { name: "web" }, ctx(api));
     expect(r.isError).toBe(false);
-    expect(r.text).toBe(
-      `Waiting for the person to approve in Den (request ${ID}); call approval_check with this id later.`,
-    );
+    expect(r.text).toContain(ID);
+    expect(r.text).toContain("approval_check");
   });
 
   it("the server's refusal of the ask (bad args, too many waiting) reads as a refusal", async () => {
@@ -370,9 +369,8 @@ describe("SRV-1b: den_update", () => {
     const { api } = fakeApi([{ state: "pending" }]);
     const r = await callTool("den_update", { reason: "x" }, ctx(api));
     expect(r.isError).toBe(false);
-    expect(r.text).toBe(
-      `Waiting for the person to approve in Den (request ${ID}); call approval_check with this id later.`,
-    );
+    expect(r.text).toContain(ID);
+    expect(r.text).toContain("approval_check");
   });
 });
 

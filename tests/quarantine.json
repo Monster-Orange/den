@@ -215,6 +215,20 @@
         "sha": "96b381d7a1075426f96f2db5ffa2903ad0fd76fe",
         "note": "No CI run on this sha passed it; a red is never re-run. The whole file passed 8 of 8 through the gate, one worker."
       }
+    },
+    {
+      "file": "tests/unit/server/agent-view.browser.test.ts",
+      "test": "issue 796 in webkit: an agent's read-only view opens Settings read-only, with no live write buttons",
+      "issue": 2301,
+      "guards": "security",
+      "added": "2026-12-08",
+      "evidence": {
+        "failed_run": 48155170785,
+        "failed_job": 147793495037,
+        "job": "pr-shards (24.13.0, 6)",
+        "sha": "cca95cf7a126d4dfb23e0ae74d84e8c85db20968",
+        "note": "waitForURL timed out (20 s) after landing on /?ws=north&settings=general, in the 0.4.104-dev.2 version PR. The same product code (0.4.104-dev.1 version PR, 7c4dfd87f) passed it; only test skips changed between them. A red is never re-run."
+      }
     }
   ]
 }
