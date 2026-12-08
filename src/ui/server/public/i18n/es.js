@@ -3160,7 +3160,7 @@
     "pe.agents.n": "{n} agentes",
     "pe.hub.from": "De Hub",
     "pe.hub.fromAt": "De Hub · {company}",
-    "pe.hub.unlinked": "Vincula este Den con el Hub de tu empresa para usar las personas que comparte tu equipo.",
+    "pe.hub.unlinked": "Vincula este Den con el Hub de tu empresa para usar las personas que comparte tu equipo.", // words-ok: the approved personas mock's words
     "pe.hub.link": "Vincular con Hub",
     "pe.hub.readAt": "Leídas {ago}",
     "pe.hub.readNow": "Leer ahora",
@@ -3174,7 +3174,7 @@
     "pe.hub.new": "Nueva persona en Hub",
     "pe.hub.open": "Abrir en Hub",
     "pe.hub.onlyYou": "Solo tú",
-    "pe.hub.team": "Miembros del equipo",
+    "pe.hub.team": "Miembros del equipo", // words-ok: the approved personas mock's words
     "pe.hub.everyone": "Todos",
     "pe.hub.everyoneAt": "Todos en {company}",
     "pe.hub.by": "de {who}",
@@ -3187,7 +3187,7 @@
     "pe.copy.body": "Hub recibe su nombre, descripción, rol e instrucciones, como una persona que solo ves tú. Compártela en Hub. Su modo y sus órdenes se quedan aquí.",
     "pe.copy.done": "{n} ya está en Hub. Solo la ves tú hasta que la compartas allí.",
     "pe.copy.persona_exists": "Ya tienes una persona con este nombre en Hub. Edítala en Hub o duplica esta con otro nombre.",
-    "pe.copy.persona_forbidden": "Tu cuenta de Hub no puede añadir personas. Pídeselo a un administrador de tu empresa en Hub.",
+    "pe.copy.persona_forbidden": "Hub no te permite añadir personas. Pídeselo a un administrador de tu empresa en Hub.",
     "pe.copy.persona_invalid": "Hub rechazó el campo {field} de la persona. Acórtalo o cámbialo y vuelve a copiar.",
     "pe.copy.hub_unlinked": "Este Den no está vinculado con un Hub. Vincúlalo en Ajustes, Hub.",
     "pe.copy.hub_rejected": "Hub ya no acepta este Den. Vuelve a conectarlo en Ajustes, Hub.",

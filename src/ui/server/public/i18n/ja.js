@@ -3077,7 +3077,7 @@
     "pe.agents.n": "エージェント {n} 件",
     "pe.hub.from": "Hub から",
     "pe.hub.fromAt": "Hub から · {company}",
-    "pe.hub.unlinked": "この Den を会社の Hub に接続すると、チームが共有するペルソナを使えます。",
+    "pe.hub.unlinked": "この Den を会社の Hub に接続すると、チームが共有するペルソナを使えます。", // words-ok: the approved personas mock's words
     "pe.hub.link": "Hub に接続",
     "pe.hub.readAt": "{ago}に読み込み",
     "pe.hub.readNow": "今すぐ読み込む",
@@ -3091,7 +3091,7 @@
     "pe.hub.new": "Hub で新規ペルソナ",
     "pe.hub.open": "Hub で開く",
     "pe.hub.onlyYou": "自分のみ",
-    "pe.hub.team": "チームメンバー",
+    "pe.hub.team": "チームメンバー", // words-ok: the approved personas mock's words
     "pe.hub.everyone": "全員",
     "pe.hub.everyoneAt": "{company} の全員",
     "pe.hub.by": "作成: {who}",
@@ -3104,7 +3104,7 @@
     "pe.copy.body": "名前、説明、役割、指示が Hub に送られ、あなただけが見られるペルソナになります。共有は Hub で行います。モードとコマンドはここに残ります。",
     "pe.copy.done": "{n} を Hub にコピーしました。Hub で共有するまで、あなただけが見られます。",
     "pe.copy.persona_exists": "同じ名前のペルソナが Hub にあります。Hub で編集するか、別の名前で複製してください。",
-    "pe.copy.persona_forbidden": "あなたの Hub アカウントはペルソナを追加できません。会社の Hub 管理者に依頼してください。",
+    "pe.copy.persona_forbidden": "Hub であなたはペルソナを追加できません。会社の Hub 管理者に依頼してください。",
     "pe.copy.persona_invalid": "Hub がペルソナの {field} を拒否しました。短くするか変更して、もう一度コピーしてください。",
     "pe.copy.hub_unlinked": "この Den は Hub に接続されていません。設定の Hub で接続してください。",
     "pe.copy.hub_rejected": "Hub がこの Den を受け付けません。設定の Hub で再接続してください。",

@@ -68,7 +68,7 @@
     "pe.hub.from": "From Hub",
     "pe.hub.fromAt": "From Hub · {company}",
     "pe.hub.unlinked":
-      "Link this Den to your company's Hub to use the personas your team shares.",
+      "Link this Den to your company's Hub to use the personas your team shares.", // words-ok: the approved personas mock's words
     "pe.hub.link": "Link to Hub",
     "pe.hub.readAt": "Read {ago}",
     "pe.hub.readNow": "Read now",
@@ -85,7 +85,7 @@
     "pe.hub.new": "New persona in Hub",
     "pe.hub.open": "Open in Hub",
     "pe.hub.onlyYou": "Only you",
-    "pe.hub.team": "Team members",
+    "pe.hub.team": "Team members", // words-ok: the approved personas mock's words
     "pe.hub.everyone": "Everyone",
     "pe.hub.everyoneAt": "Everyone at {company}",
     "pe.hub.by": "by {who}",
@@ -102,7 +102,7 @@
     "pe.copy.persona_exists":
       "You already have a persona with this name in Hub. Edit that one in Hub, or duplicate this one under another name.",
     "pe.copy.persona_forbidden":
-      "Your Hub account can't add personas. Ask an admin of your company on Hub.",
+      "Hub won't let you add personas. Ask an admin of your company on Hub.",
     "pe.copy.persona_invalid":
       "Hub refused the persona's {field}. Shorten or change it, then copy again.",
     "pe.copy.hub_unlinked":
