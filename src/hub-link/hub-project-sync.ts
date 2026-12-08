@@ -31,6 +31,7 @@ export interface SyncAgent {
   agent: string;
   name: string;
   handle: string;
+  stopped?: true;
 }
 
 export interface SyncProject {
@@ -48,6 +49,7 @@ export function syncAgents(
     workspace: string;
     displayName?: string;
     persona?: string;
+    stoppedAt?: string;
   }[],
 ): Map<string, SyncAgent[]> {
   const out = new Map<string, SyncAgent[]>();
@@ -55,7 +57,12 @@ export function syncAgents(
     if (!r.workspace || r.workspace === SERVER_SCOPE) continue;
     const name = (r.displayName || r.persona || r.id).slice(0, 200);
     const list = out.get(r.workspace) ?? [];
-    list.push({ agent: r.id, name, handle: `${r.workspace}/${r.id}` });
+    list.push({
+      agent: r.id,
+      name,
+      handle: `${r.workspace}/${r.id}`,
+      ...(r.stoppedAt ? { stopped: true as const } : {}),
+    });
     out.set(r.workspace, list);
   }
   return out;

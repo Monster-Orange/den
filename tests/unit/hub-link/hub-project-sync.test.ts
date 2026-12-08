@@ -413,3 +413,65 @@ describe("issue 526: an org Hub couldn't check", () => {
     );
   });
 });
+
+describe("issue 2381: each agent's stopped state", () => {
+  type Rec = Parameters<typeof syncAgents>[0][number];
+  const running: Rec = { id: "planner", workspace: "web" };
+  const stopped: Rec = { ...running, stoppedAt: "2026-01-02T03:04:05.000Z" };
+
+  const rig = () => {
+    const state = { rec: running };
+    const sent: SyncProject[][] = [];
+    const timers: (() => void)[] = [];
+    const sync = new ProjectSync({
+      list: () => {
+        const a = syncAgents([state.rec]);
+        return projectList(
+          file({ web: {} }),
+          () => [],
+          (ws) => a.get(ws) ?? [],
+        );
+      },
+      send: async (p) => {
+        sent.push(p);
+        return {};
+      },
+      setTimer: (fn) => timers.push(fn),
+      clearTimer: () => undefined,
+    });
+    const fire = async () => {
+      timers.splice(0).forEach((t) => t());
+      await new Promise((r) => setImmediate(r));
+    };
+    return { state, sent, timers, sync, fire };
+  };
+
+  it("sends stopped: true for a record with stoppedAt, and no truthy flag otherwise", () => {
+    const list = syncAgents([stopped, { id: "rev", workspace: "web" }]).get(
+      "web",
+    )!;
+    expect(list.map((a) => [a.agent, a.stopped ?? false])).toEqual([
+      ["planner", true],
+      ["rev", false],
+    ]);
+  });
+
+  it("a stop, then a start, each make the periodic check send again", async () => {
+    const { state, sent, timers, sync, fire } = rig();
+    await sync.run();
+    sync.check();
+    expect(timers).toHaveLength(0);
+
+    state.rec = stopped;
+    sync.check();
+    await fire();
+    expect(sent).toHaveLength(2);
+    expect(sent[1][0].agents[0].stopped).toBe(true);
+
+    state.rec = running;
+    sync.check();
+    await fire();
+    expect(sent).toHaveLength(3);
+    expect(sent[2][0].agents[0].stopped ?? false).toBe(false);
+  });
+});
