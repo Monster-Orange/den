@@ -150,12 +150,14 @@ for (const engine of ENGINES)
         const button = p.locator("dialog[open] button[data-den-copy]");
         await button.click();
         await status(p, "key", word(lang, "kit.verb.copied"));
+        expect(await button.textContent()).toBe(word(lang, "kit.verb.copied"));
         await p.evaluate(() => {
           Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => Promise.reject(new Error("denied")) } });
           (document as unknown as { execCommand: () => boolean }).execCommand = () => false;
         });
         await button.click();
         await status(p, "key", word(lang, "kit.verb.copyFailed"));
+        expect(await button.textContent()).toBe(word(lang, "kit.verb.copyFailed"));
         await p.context().close();
       });
 
