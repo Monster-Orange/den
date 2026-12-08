@@ -110,6 +110,7 @@ beforeAll(async () => {
       editor: "vim",
       graph: { direction: "right" },
       edge: { aliases: ["mine.acme.test"] },
+      server_log: { slow_request_ms: 600_000, event_loop_lag_ms: 600_000 },
     }),
   );
   fs.writeFileSync(
