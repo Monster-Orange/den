@@ -3,12 +3,34 @@ import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
 import { parsePersona, type Persona } from "./personas.js";
+import {
+  checkCommands,
+  checkIntent,
+  type PermissionIntent,
+} from "./permissions.js";
 import { writePrivate } from "./records.js";
 import { REGISTRY_ID_RE } from "./roles.js";
+import { getRuntime } from "./runtime.js";
 
 export const HUB_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,55}$/;
 
-export interface HubPersonaText {
+export interface HubSettings {
+  runtime?: string;
+  model?: string;
+  mode?: PermissionIntent;
+  allowedCommands?: string[];
+}
+
+export interface HubPersonaMeta {
+  id?: string;
+  visibility?: "private" | "team" | "company";
+  owner?: string;
+  shared?: string[];
+  you?: boolean;
+}
+
+export interface HubPersonaText extends HubPersonaMeta {
+  settings?: HubSettings;
   slug: string;
   version: number;
   name: string;
@@ -18,7 +40,7 @@ export interface HubPersonaText {
   instructions: string;
 }
 
-export interface HubOffer {
+export interface HubOffer extends HubPersonaMeta {
   slug: string;
   version: number;
 }
@@ -29,6 +51,11 @@ const dirOf = (stateDir: string) => path.join(stateDir, "hub-personas");
 const offersFile = (stateDir: string) =>
   path.join(dirOf(stateDir), "offered.json");
 const textName = (o: HubOffer) => `${o.slug}@${o.version}.md`;
+const settingsName = (o: HubOffer) => `${o.slug}@${o.version}.json`;
+const grantsFile = (stateDir: string) =>
+  path.join(dirOf(stateDir), "allowed.json");
+const statusFile = (stateDir: string) =>
+  path.join(dirOf(stateDir), "status.json");
 
 export const hubKey = (hubUrl: string) =>
   createHash("sha256").update(hubUrl).digest("hex").slice(0, 16);
@@ -63,6 +90,139 @@ export function keepHubText(
   );
 }
 
+const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:@[\]-]{0,63}$/;
+
+export function hubSettings(raw: Record<string, unknown>): HubSettings {
+  const out: HubSettings = {};
+  if (typeof raw.runtime === "string" && REGISTRY_ID_RE.test(raw.runtime))
+    out.runtime = raw.runtime;
+  if (typeof raw.model === "string" && MODEL_RE.test(raw.model))
+    out.model = raw.model;
+  try {
+    out.mode = checkIntent(raw.mode, "mode");
+  } catch {
+    delete out.mode;
+  }
+  try {
+    const commands = checkCommands(raw.allowed_commands, "allowed_commands");
+    if (commands.length) out.allowedCommands = commands;
+  } catch {
+    delete out.allowedCommands;
+  }
+  return out;
+}
+
+export function keepHubSettings(
+  stateDir: string,
+  key: string,
+  offer: HubOffer,
+  settings: HubSettings,
+): void {
+  const file = path.join(dirOf(stateDir), key, settingsName(offer));
+  const next = `${JSON.stringify({
+    runtime: settings.runtime,
+    model: settings.model,
+    mode: settings.mode,
+    allowed_commands: settings.allowedCommands,
+  })}\n`;
+  const was = readText(file);
+  if (was === next || (was === null && !Object.keys(settings).length)) return;
+  writePrivate(file, next);
+}
+
+function readJson<T>(file: string, fallback: T): T {
+  try {
+    return JSON.parse(readText(file) ?? "") as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export interface HubAsk {
+  grant: string;
+  mode?: PermissionIntent;
+  allowedCommands: string[];
+  runtime?: string;
+  allowed: boolean;
+}
+
+function settled(
+  stateDir: string,
+  key: string,
+  offer: HubOffer,
+  p: Persona,
+): { persona: Persona; ask?: HubAsk } {
+  const s = hubSettings(
+    readJson(path.join(dirOf(stateDir), key, settingsName(offer)), {}),
+  );
+  const rt = s.runtime ? getRuntime(s.runtime) : undefined;
+  const held = rt && !rt.permissions ? rt.id : undefined;
+  const mode = s.mode && s.mode !== "ask" ? s.mode : undefined;
+  const commands = s.allowedCommands ?? [];
+  let persona: Persona = {
+    ...p,
+    ...(rt && !held ? { runtime: rt.id } : {}),
+    ...(s.model && !held && (!s.runtime || rt) ? { model: s.model } : {}),
+  };
+  if (!mode && !commands.length && !held) return { persona };
+  const grant = createHash("sha256")
+    .update(JSON.stringify([key, p.id, p.hash, mode, commands, held]))
+    .digest("hex");
+  const allowed = readJson<string[]>(grantsFile(stateDir), []).includes(grant);
+  if (allowed)
+    persona = {
+      ...persona,
+      ...(held
+        ? { runtime: held, ...(s.model ? { model: s.model } : {}) }
+        : {}),
+      ...(mode ? { permissionMode: mode } : {}),
+      allowedCommands: commands,
+    };
+  return {
+    persona,
+    ask: {
+      grant,
+      ...(mode ? { mode } : {}),
+      allowedCommands: commands,
+      ...(held ? { runtime: held } : {}),
+      allowed,
+    },
+  };
+}
+
+export function allowHubGrant(stateDir: string, grant: string): void {
+  const had = readJson<string[]>(grantsFile(stateDir), []);
+  if (had.includes(grant)) return;
+  writePrivate(
+    grantsFile(stateDir),
+    `${JSON.stringify([...had, grant].slice(-500))}\n`,
+  );
+}
+
+export interface HubReadStatus {
+  state: "ok" | "none" | "rejected" | "unreachable";
+  readAt?: string;
+}
+
+export function readHubStatus(stateDir: string): HubReadStatus | null {
+  return readJson<HubReadStatus | null>(statusFile(stateDir), null);
+}
+
+export function writeHubStatus(
+  stateDir: string,
+  state: HubReadStatus["state"],
+  now: () => number = Date.now,
+): void {
+  const readAt =
+    state === "ok" || state === "none"
+      ? new Date(now()).toISOString()
+      : readHubStatus(stateDir)?.readAt;
+  writePrivate(
+    statusFile(stateDir),
+    `${JSON.stringify({ state, ...(readAt ? { readAt } : {}) })}\n`,
+  );
+}
+
 export function writeHubOffers(
   stateDir: string,
   key: string,
@@ -70,7 +230,17 @@ export function writeHubOffers(
 ): void {
   const next = `${JSON.stringify({
     hub: key,
-    personas: personas.map(({ slug, version }) => ({ slug, version })),
+    personas: personas.map(
+      ({ slug, version, id, visibility, owner, shared, you }) => ({
+        slug,
+        version,
+        id,
+        visibility,
+        owner,
+        shared,
+        you,
+      }),
+    ),
   })}\n`;
   if (readText(offersFile(stateDir)) !== next)
     writePrivate(offersFile(stateDir), next);
@@ -98,16 +268,28 @@ function readKept(file: string): Persona | null {
   }
 }
 
-export function loadHubPersonas(stateDir: string): Persona[] {
-  let offered: { hub: string; personas: HubOffer[] };
-  try {
-    offered = JSON.parse(readText(offersFile(stateDir)) ?? "");
-  } catch {
-    return [];
-  }
-  return offered.personas.flatMap(
-    (o) => readKept(path.join(dirOf(stateDir), offered.hub, textName(o))) ?? [],
+export interface OfferedHubPersona {
+  offer: HubOffer;
+  persona: Persona;
+  ask?: HubAsk;
+}
+
+export function offeredHubPersonas(stateDir: string): OfferedHubPersona[] {
+  const offered = readJson<{ hub: string; personas: HubOffer[] } | null>(
+    offersFile(stateDir),
+    null,
   );
+  if (!offered) return [];
+  return offered.personas.flatMap((offer) => {
+    const p = readKept(
+      path.join(dirOf(stateDir), offered.hub, textName(offer)),
+    );
+    return p ? [{ offer, ...settled(stateDir, offered.hub, offer, p) }] : [];
+  });
+}
+
+export function loadHubPersonas(stateDir: string): Persona[] {
+  return offeredHubPersonas(stateDir).map((o) => o.persona);
 }
 
 export function pinnedHubPersona(
@@ -125,10 +307,9 @@ export function pinnedHubPersona(
     return null;
   }
   for (const key of keys) {
-    const p = readKept(
-      path.join(dirOf(stateDir), key, textName({ slug, version })),
-    );
-    if (p?.hash === hash) return p;
+    const offer = { slug, version };
+    const p = readKept(path.join(dirOf(stateDir), key, textName(offer)));
+    if (p?.hash === hash) return settled(stateDir, key, offer, p).persona;
   }
   return null;
 }

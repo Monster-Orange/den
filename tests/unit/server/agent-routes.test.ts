@@ -4,6 +4,8 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as path from "path";
 import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
+import { hubPersonaRoute } from "../../../src/agents/hub-persona-routes.js";
+import { resolveAgentsDeps } from "../../../src/agents/agent-ops.js";
 import { recentActions } from "../../../src/logs-audit/audit.js";
 import {
   jsonApiErrors,
@@ -56,10 +58,15 @@ async function api(): Promise<Api> {
         grants: rec.grants,
         session: rec.session,
       });
-    handleAgentRoutes(req, res, p, {
-      agents: r.deps,
-      instruction: { quietMs: 30, maxMs: 1500 },
-    })
+    hubPersonaRoute(req, res, p, () => resolveAgentsDeps(r.deps))
+      .then(
+        (mine) =>
+          mine ||
+          handleAgentRoutes(req, res, p, {
+            agents: r.deps,
+            instruction: { quietMs: 30, maxMs: 1500 },
+          }),
+      )
       .then((handled) => {
         if (!handled) {
           res.writeHead(404);
@@ -111,6 +118,61 @@ function expectR26(json: Record<string, unknown>, code?: string): void {
 
 const start = (a: Api, ws: string, body: Record<string, unknown>) =>
   a.call("POST", `/api/workspaces/${ws}/agents`, body);
+
+describe("2344: the Personas pane's Hub routes", () => {
+  const mine = {
+    displayName: "Mine",
+    role: "reviewer",
+    category: "engineering",
+    description: "d",
+    instructions: "i",
+    runtime: "den-claude",
+    model: "sonnet",
+    version: "latest",
+    permission: "ask",
+    allowedCommands: [],
+  };
+
+  it("GET answers the Hub state and how many agents use each persona", async () => {
+    const a = await api();
+    await start(a, "north", { persona: "planner" });
+    const { json } = await a.call("GET", "/api/hub/personas");
+    expect(json.hub).toEqual({ state: "unlinked", personas: {} });
+    expect(json.agentCounts).toEqual({ planner: 1 });
+  });
+
+  it("Copy to Hub with no Hub link answers its code", async () => {
+    const a = await api();
+    await a.call("POST", "/api/personas", mine);
+    expect(
+      await a.call("POST", "/api/personas/mine/copy-to-hub", {}),
+    ).toMatchObject({
+      status: 409,
+      json: { ok: false, code: "hub_unlinked" },
+    });
+  });
+
+  it("neither Copy to Hub nor Read now is for an agent", async () => {
+    const a = await api();
+    await start(a, "north", { persona: "planner" });
+    const headers = {
+      authorization: `Bearer ${actorTokenOf(a.r.made[0].opts.env) ?? ""}`,
+    };
+    for (const p of [
+      "/api/personas/planner/copy-to-hub",
+      "/api/hub/personas/read",
+    ])
+      expect((await a.call("POST", p, {}, headers)).status).toBe(403);
+  });
+
+  it("Read now answers the Hub state", async () => {
+    const a = await api();
+    expect(await a.call("POST", "/api/hub/personas/read", {})).toMatchObject({
+      status: 200,
+      json: { ok: true, hub: { state: "unlinked" } },
+    });
+  });
+});
 
 describe("GET /api/personas", () => {
   it("lists the default pack's personas (no role prompt) and the runtimes", async () => {

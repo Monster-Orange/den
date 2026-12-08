@@ -284,6 +284,7 @@ describe("held writes on a personal install (issue 1391)", () => {
     expect(kept).toEqual(
       [
         "agent_mode",
+        "persona_hub_allow",
         "agent_sandbox_set",
         "approval_policy",
         "embed_key_create",

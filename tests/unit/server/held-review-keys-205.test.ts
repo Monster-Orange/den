@@ -67,6 +67,7 @@ function catalogs(): Record<string, Record<string, string>> {
   for (const f of [
     "i18n/es.js",
     "i18n/ja.js",
+    "i18n/en.js",
     "../../../page-frame/ui/shell.js",
   ]) {
     try {
