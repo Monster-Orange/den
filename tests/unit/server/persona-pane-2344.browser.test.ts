@@ -209,7 +209,9 @@ describe("2344: Settings, Personas in a browser", () => {
 
       mode = "down";
       await p.click(at("read"));
-      await p.waitForSelector("dialog#dn-settings .dn-k-failed");
+      await p.waitForSelector(
+        'dialog#dn-settings [data-entry="agents.personas|hubhead"] [role="alert"]',
+      );
       await p.waitForSelector(row("hub.careful-reviewer"));
       await see(p, `unreachable-${width}`);
 
@@ -240,7 +242,9 @@ describe("2344: Settings, Personas in a browser", () => {
       const p = await pane(width);
       await p.click(at("menu|ops-helper"));
       await p.click('[data-mx="copy"]');
-      const ok = p.locator("dialog[open]:not(#dn-settings) button").last();
+      const ok = p.locator(
+        'dialog[open][data-dk-kind="confirm"] [data-dk="ok"]',
+      );
       await ok.waitFor();
       await shot(p, `copy-ask-${width}`);
       await ok.click();
@@ -248,7 +252,7 @@ describe("2344: Settings, Personas in a browser", () => {
         const said = (
           window as unknown as { denShell: { t(k: string): string } }
         ).denShell.t("pe.copy.persona_exists");
-        return [...document.querySelectorAll("dialog[open] .dk-text")].some(
+        return [...document.querySelectorAll("dialog[open] p")].some(
           (e) => e.textContent === said,
         );
       });
