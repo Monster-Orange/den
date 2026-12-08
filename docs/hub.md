@@ -236,7 +236,8 @@ Den writes On and Off to `user.yml` as `true` and `false`, and Auto as no key, s
 - **Message group.** This opens Hub's own composer in a new tab, and you send with your own Hub sign-in. Den never sends to a group itself.
 - **Reached.** A group message reaches each member through Den's usual delivery. Hub shows each member's state from Den's answer:
   - The agent got it: Reached.
-  - It's stopped: waiting.
+  - It's stopped: waiting. Den keeps it and types it when the agent starts, after asking Hub that it wasn't sent to someone else meanwhile.
+  - It was removed, or this Den has no such agent: Not delivered. Den says so in the bell, tells Hub, and stops trying.
   - Its Hub tools didn't load: held, with the reason `hub_tools_unavailable`. Hub shows "Can't reach Hub", with Restart. An older Hub that doesn't list `deliveries.ack_held` gets `queued` with the same reason.
 - **When there are no groups.** With groups showing, Den shows one quiet line and no group view in these cases:
   - No Hub is connected (with On; Auto shows nothing then).
@@ -268,6 +269,7 @@ user file wins.
 | `hub.delivery_alert_minutes`           | `15` (`0`: off)    | Minutes with no good read of Hub's comments before doctor warns and the bell says they aren't arriving.                                                          |
 | `hub.delivery_stale_hours`             | `6` (`0`: off)     | Hours with the stream open and no comment before Den reads Hub's list; comments waiting there and doctor and the bell warn.                                      |
 | `hub.delivery_stream_silence_seconds`  | `75` (`0`: off)    | No bytes on the comment stream this long (three of Hub's 25 s keep-alives), and Den reopens it.                                                                  |
+| `hub.delivery_gone_keep_days`          | `30` (`0`: keep)   | How long Den keeps a message it could not deliver because its agent was removed or unknown.                                                                      |
 | `hub.delivery_held_note_seconds`       | `60` (at least 5)  | How long text waits for an agent that isn't at its prompt before the bell says so.                                                                               |
 | `hub.delivery_held_bell_minutes`       | `5` (at least 1)   | How long a Hub comment waits for a busy agent (or one with a dialog, a held Allow, a pause) before the bell says so, and why.                                    |
 | `hub.delivery_answer_minutes`          | `30` (at least 1)  | A typed comment whose turn never shows as ended is "delivered, no answer yet" after this; the agent's next comments go on.                                       |

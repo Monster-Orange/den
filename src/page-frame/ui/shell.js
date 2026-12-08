@@ -4231,6 +4231,14 @@
       "Den couldn't read {file} or count its held deliveries; kept the file as {moved}.",
     "bell.m.deliveryFileBadKept":
       "Den couldn't read {file} and couldn't move it aside; delivery goes on without what it held.",
+    "bell.m.deliveryGone.agent_removed":
+      "Not delivered to {name}: it was removed ({n} messages)",
+    "bell.m.deliveryGone.agent_removed.one":
+      "Not delivered to {name}: it was removed ({n} message)",
+    "bell.m.deliveryGone.no_agent":
+      "Not delivered to {name}: this Den has no such agent ({n} messages)",
+    "bell.m.deliveryGone.no_agent.one":
+      "Not delivered to {name}: this Den has no such agent ({n} message)",
     "bell.m.notAtPrompt":
       "{name}: {n} messages wait for {m} min. Waiting: the agent isn't at its prompt",
     "bell.m.notAtPrompt.one":

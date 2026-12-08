@@ -79,8 +79,28 @@ export const HELD_WORDS: Record<HeldCode, string> = {
   hub_tools: "its Hub tools didn't load; typed once it restarts",
 };
 
+export type GoneWhy = "agent_removed" | "no_agent";
+
+export interface NotDelivered {
+  id: string;
+  agent: string;
+  why: GoneWhy;
+  at: number;
+  url: string;
+}
+
+interface Gone {
+  dv: Delivery;
+  why: GoneWhy;
+  at: number;
+  told: boolean;
+}
+
+type Acked = "ok" | "gone" | "failed";
+
 export const ACK_WORDS = {
-  missing: "this install has no agent with that id",
+  agent_removed: "the agent was removed before it got this",
+  no_agent: "this install has no agent with that id",
   stopped: "the agent stopped before it finished",
   noAnswer: "typed in; no answer yet",
 } as const;
@@ -126,6 +146,8 @@ export interface DeliveryLoopDeps {
   ) => void;
   onHealth?: (h: DeliveryHealth) => void;
   health0?: { lastDeliveryAt?: number | null; cursorAt?: number | null };
+  gone?: (agent: string, n: number, why: GoneWhy) => void;
+  goneKeepMs?: () => number;
   staleMs?: () => number;
   silenceMs?: () => number;
 }
@@ -220,6 +242,9 @@ export class DeliveryLoop {
   private earlyDropSaid = false;
   private readonly superseded = new Set<string>();
   private readonly heldReason = new Map<string, string>();
+  private readonly unclaimed = new Set<string>();
+  private gone: Gone[] = [];
+  private goneToldAt = Number.NEGATIVE_INFINITY;
   private readonly replaced = new Map<string, string[]>();
   private readonly typing = new Set<string>();
   private readonly threadsAt = new Map<string, number>();
@@ -424,8 +449,16 @@ export class DeliveryLoop {
     const h = this.d.seen.held as {
       queue?: Record<string, unknown[]>;
       active?: Record<string, Partial<Active>>;
+      gone?: unknown[];
     } | null;
     if (!h || typeof h !== "object") return;
+    for (const r of Array.isArray(h.gone) ? h.gone : []) {
+      const dv = parseHeld(r, this.readOpts());
+      const g = r as { why?: unknown; at?: unknown; told?: unknown };
+      if (!dv || typeof g.at !== "number") continue;
+      if (g.why !== "agent_removed" && g.why !== "no_agent") continue;
+      this.gone.push({ dv, why: g.why, at: g.at, told: g.told === true });
+    }
     for (const [agent, list] of Object.entries(h.queue ?? {})) {
       if (!Array.isArray(list)) continue;
       const q = list
@@ -434,9 +467,16 @@ export class DeliveryLoop {
       for (const dv of q) {
         const why = heldWhy.get(dv);
         if (why) this.heldReason.set(dv.id, why);
+        if (why === HELD_WORDS.stopped) this.unclaimed.add(dv.id);
       }
       if (q.length) this.queue.set(agent, q);
     }
+    for (const list of Object.values(h.queue ?? {}))
+      for (const r of Array.isArray(list) ? list : []) {
+        const x = r as { id?: unknown; unclaimed?: unknown };
+        if (x?.unclaimed === true && typeof x.id === "string")
+          this.unclaimed.add(x.id);
+      }
     for (const [agent, a] of Object.entries(h.active ?? {})) {
       if (!a || !Array.isArray(a.ids) || !a.ids.length) continue;
       const ids = a.ids.filter((x): x is string => typeof x === "string");
@@ -467,14 +507,25 @@ export class DeliveryLoop {
       if (q.length)
         queue[a] = q.map((dv) => {
           const why = this.heldReason.get(dv.id);
-          return why
-            ? { ...deliveryRaw(dv), held_reason: why }
-            : deliveryRaw(dv);
+          return {
+            ...deliveryRaw(dv),
+            ...(why ? { held_reason: why } : {}),
+            ...(this.unclaimed.has(dv.id) ? { unclaimed: true } : {}),
+          };
         });
     const active: Record<string, Active> = {};
     for (const [a, v] of this.active) active[a] = v;
-    const empty = !Object.keys(queue).length && !Object.keys(active).length;
-    const next = empty ? null : { queue, active };
+    const gone = this.gone.map(({ dv, why, at, told }) => ({
+      ...deliveryRaw(dv),
+      why,
+      at,
+      told,
+    }));
+    const empty =
+      !Object.keys(queue).length && !Object.keys(active).length && !gone.length;
+    const next = empty
+      ? null
+      : { queue, active, ...(gone.length ? { gone } : {}) };
     const key = JSON.stringify(next);
     if (key === this.persisted) return;
     this.persisted = key;
@@ -507,18 +558,19 @@ export class DeliveryLoop {
   private async ack(
     id: string,
     state: AckState,
-    o: { reason?: string; version?: number } = {},
-  ): Promise<void> {
-    if (this.superseded.has(id)) return;
+    o: { reason?: string; version?: number; code?: string } = {},
+  ): Promise<Acked> {
+    if (this.superseded.has(id)) return "gone";
     if (id.startsWith(LOCAL_PREFIX)) {
       this.states.set(id, state);
-      return;
+      return "ok";
     }
     for (const old of this.replaced.get(id) ?? [])
       await this.ack(old, state, o);
     this.states.set(id, state);
     try {
       await this.d.hub.ack(id, ackBody(state, o));
+      return "ok";
     } catch (e) {
       const sup = (e as { status?: number; body?: Record<string, unknown> })
         ?.body?.superseded_by;
@@ -528,24 +580,26 @@ export class DeliveryLoop {
       ) {
         this.drop(id);
         this.d.log?.(
-          `hub delivery ${id}: ${sup === "withdrawn" ? "withdrawn on Hub" : `sent again as ${sup.slice(0, 64)}`}: dropped`,
+          `hub delivery ${id}: ${sup === "withdrawn" ? "withdrawn on Hub" : sup === "rerouted" ? "rerouted on Hub" : `sent again as ${sup.slice(0, 64)}`}: dropped`,
         );
-        return;
+        return "gone";
       }
       if ((e as { status?: number })?.status === 404) {
         this.drop(id);
         this.d.log?.(`hub delivery ${id}: not on Hub (404): dropped`);
-        return;
+        return "gone";
       }
       this.d.log?.(
         `hub delivery ${id}: ack ${state} failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`,
       );
+      return "failed";
     }
   }
 
   private drop(id: string): void {
     this.superseded.add(id);
     this.heldReason.delete(id);
+    this.unclaimed.delete(id);
     for (const [agent, q] of this.queue) {
       const left = q.filter((dv) => dv.id !== id);
       if (left.length === q.length) continue;
@@ -608,7 +662,11 @@ export class DeliveryLoop {
   }
 
   landedLocal(id: string): boolean {
-    return this.seenLocal(id) && !isQueued(this.queue, id);
+    return (
+      this.seenLocal(id) &&
+      !isQueued(this.queue, id) &&
+      !this.gone.some((g) => g.dv.id === id)
+    );
   }
 
   passLocal(id: string): void {
@@ -636,15 +694,6 @@ export class DeliveryLoop {
   }
 
   private async hold(dv: Delivery): Promise<void> {
-    this.seenOf(dv.id).add(dv.id);
-    const s = await this.stateOf(dv.agent);
-    if (s === "missing") {
-      this.note(dv.id, "refused", dv);
-      await this.ack(dv.id, "refused", {
-        reason: ACK_WORDS.missing,
-      });
-      return;
-    }
     const same = (a: Delivery) =>
       !dv.id.startsWith(LOCAL_PREFIX) &&
       !a.id.startsWith(LOCAL_PREFIX) &&
@@ -655,6 +704,7 @@ export class DeliveryLoop {
       a.body === dv.body &&
       (a.forwarded?.body ?? "") === (dv.forwarded?.body ?? "");
     const q = (this.queue.get(dv.agent) ?? []).filter((a) => {
+      if (a.id === dv.id) return false;
       if (!same(a)) return true;
       this.replaced.set(dv.id, [...(this.replaced.get(dv.id) ?? []), a.id]);
       this.note(a.id, "replaced", a);
@@ -666,8 +716,95 @@ export class DeliveryLoop {
     q.push(dv);
     this.queue.set(dv.agent, q);
     this.persist();
+    this.seenOf(dv.id).add(dv.id);
+    const s = await this.stateOf(dv.agent);
+    if (!this.queue.get(dv.agent)?.includes(dv)) return;
+    if (s === "missing") return this.giveUp(dv.agent, [dv], "no_agent");
     if (s === "stopped") await this.ackHeld([dv], "stopped");
     await this.pumpAgent(dv.agent, s);
+  }
+
+  private async giveUp(
+    agent: string,
+    items: Delivery[],
+    why: GoneWhy,
+  ): Promise<void> {
+    const left = (this.queue.get(agent) ?? []).filter(
+      (dv) => !items.includes(dv),
+    );
+    if (left.length) this.queue.set(agent, left);
+    else this.queue.delete(agent);
+    for (const dv of items) {
+      this.gone.push({ dv, why, at: this.now(), told: false });
+      this.heldReason.delete(dv.id);
+      this.unclaimed.delete(dv.id);
+      this.note(dv.id, "refused", dv, why);
+    }
+    this.persist();
+    try {
+      this.d.gone?.(
+        agent,
+        this.gone.filter((g) => g.dv.agent === agent && g.why === why).length,
+        why,
+      );
+    } catch {
+      /* empty */
+    }
+    await this.tellGone(items);
+  }
+
+  private async tellGone(only?: Delivery[]): Promise<void> {
+    for (const g of [...this.gone]) {
+      if (g.told || (only && !only.includes(g.dv))) continue;
+      const r = await this.ack(g.dv.id, "refused", {
+        code: g.why,
+        reason: ACK_WORDS[g.why],
+      });
+      if (r !== "failed") g.told = true;
+    }
+    this.persist();
+  }
+
+  private async tendGone(): Promise<void> {
+    const keep = this.d.goneKeepMs?.() ?? 0;
+    const now = this.now();
+    if (keep > 0) {
+      const left = this.gone.filter((g) => now - g.at < keep);
+      if (left.length !== this.gone.length) {
+        this.gone = left;
+        this.persist();
+      }
+    }
+    if (!this.gone.some((g) => !g.told)) return;
+    if (now - this.goneToldAt < (this.d.pollMs ?? 30_000)) return;
+    this.goneToldAt = now;
+    await this.tellGone();
+  }
+
+  notDelivered(): NotDelivered[] {
+    return this.gone.map(({ dv, why, at }) => ({
+      id: dv.id,
+      agent: dv.agent,
+      why,
+      at,
+      url: dv.thread.url,
+    }));
+  }
+
+  private async claim(q: Delivery[]): Promise<Delivery[]> {
+    const mine: Delivery[] = [];
+    for (const dv of [...q]) {
+      if (!this.unclaimed.has(dv.id) || dv.id.startsWith(LOCAL_PREFIX)) {
+        mine.push(dv);
+        continue;
+      }
+      const r = await this.ack(dv.id, "queued", { code: "claim" });
+      if (r === "failed") break;
+      if (r === "gone") continue;
+      this.unclaimed.delete(dv.id);
+      mine.push(dv);
+    }
+    return mine;
   }
 
   private checkApproval(dv: Delivery): void {
@@ -704,6 +841,7 @@ export class DeliveryLoop {
         for (const dv of later) this.checkApproval(dv);
       } else this.d.ownerWanted?.();
     }
+    await this.tendGone();
     const agents = new Set([...this.queue.keys(), ...this.active.keys()]);
     await Promise.all([...agents].map((a) => this.pumpAgent(a)));
   }
@@ -857,6 +995,10 @@ export class DeliveryLoop {
       this.queue.delete(agent);
       return;
     }
+    if (s === "missing") {
+      await this.giveUp(agent, [...waiting], "agent_removed");
+      return;
+    }
     if (s === "stopped") {
       await this.ackHeld(waiting, "stopped");
       return;
@@ -901,6 +1043,11 @@ export class DeliveryLoop {
       await this.ackHeld(q, "owner");
       return;
     }
+    q = await this.claim(q);
+    if (!q.length) {
+      this.heldCode.delete(agent);
+      return;
+    }
     const all = q.map((dv) => dv.text ?? deliveryText(dv, o!));
     let n = q.length;
     const cap = this.d.pasteMaxChars?.() ?? 0;
@@ -911,7 +1058,6 @@ export class DeliveryLoop {
         total += all[n++].length;
     }
     const batch = q.slice(0, n);
-    const rest = q.slice(n);
     const texts = all.slice(0, n);
     const relayed = batch.some((dv) => dv.id.startsWith(EMBED_PREFIX));
     const text =
@@ -921,7 +1067,9 @@ export class DeliveryLoop {
             `${batch.length} ${relayed ? "messages" : "Hub comments"}:`,
             ...texts,
           ].join("\n\n---\n\n");
-    const keep = [...toolsHeld, ...rest];
+    const keep = (this.queue.get(agent) ?? []).filter(
+      (dv) => !batch.includes(dv),
+    );
     if (keep.length) this.queue.set(agent, keep);
     else this.queue.delete(agent);
     this.typing.add(agent);
@@ -996,9 +1144,13 @@ export class DeliveryLoop {
       }
     for (const dv of [...q]) {
       if (dv.id.startsWith(LOCAL_PREFIX)) continue;
+      if (code === "stopped") this.unclaimed.add(dv.id);
       if (this.heldReason.get(dv.id) === reason) continue;
       this.heldReason.set(dv.id, reason);
-      await this.ack(dv.id, state, { reason });
+      await this.ack(dv.id, state, {
+        reason,
+        ...(code === "stopped" ? { code } : {}),
+      });
     }
   }
 

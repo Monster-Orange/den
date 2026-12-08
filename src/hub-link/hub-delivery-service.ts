@@ -1,4 +1,5 @@
 import { agentPagePath } from "../shared/agent-links.js";
+import fs from "node:fs";
 import path from "node:path";
 import type * as AgentOps from "../agents/agent-ops.js";
 import type { AgentsResolved } from "../agents/agent-ops.js";
@@ -14,14 +15,17 @@ import {
 import { appendJournal } from "./hub-delivery-journal.js";
 import { hubCommentsBell } from "./hub-comments-bell.js";
 import {
+  ACK_WORDS,
   DeliveryLoop,
   HELD_WORDS,
   type AgentHubWork,
+  type GoneWhy,
   type HeldCode,
 } from "./hub-delivery-loop.js";
 import {
   listRecords,
   readRecord,
+  removedDir,
   type AgentRecord,
 } from "../shared/agents/records.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
@@ -122,7 +126,8 @@ async function syncAgentGrant(url: string): Promise<void> {
   try {
     const g = await import("./hub-agent-grant.js");
     const { getStateDir } = await import("../shared/paths.js");
-    const { notificationDeps } = await import("../notifications/notification-service.js");
+    const { notificationDeps } =
+      await import("../notifications/notification-service.js");
     g.syncAgentGrantNote(notificationDeps().store, {
       connected: true,
       notCovered: g.agentsNotCovered(getStateDir(), url),
@@ -186,7 +191,8 @@ function startDeliveryAlert(l: DeliveryLoop): void {
   if (alertTimer) clearInterval(alertTimer);
   const check = async () => {
     const reason = deliveryAlert(l.health(), Date.now(), await alertMinutes());
-    const { notificationDeps } = await import("../notifications/notification-service.js");
+    const { notificationDeps } =
+      await import("../notifications/notification-service.js");
     bell ??= hubCommentsBell(notificationDeps().store);
     bell(reason);
   };
@@ -245,9 +251,9 @@ function startHubNotes(log: (line: string) => void): void {
       const at = await hubAndToken().catch(() => null);
       if (!at) return;
       const hub = await import("./hub.js");
-      const { syncHubNotes } =
-        await import("./hub-notes-sync.js");
-      const { notificationDeps } = await import("../notifications/notification-service.js");
+      const { syncHubNotes } = await import("./hub-notes-sync.js");
+      const { notificationDeps } =
+        await import("../notifications/notification-service.js");
       await syncHubNotes({
         store: notificationDeps().store,
         hubUrl: at.url,
@@ -382,6 +388,48 @@ export function heldBell(
     .catch(() => undefined);
 }
 
+function lastRecord(id: string): AgentRecord | null {
+  const live = readRecord(getStateDir(), id);
+  if (live) return live;
+  try {
+    const file = path.join(
+      removedDir(getStateDir()),
+      `${path.basename(id)}.json`,
+    );
+    return JSON.parse(fs.readFileSync(file, "utf-8")) as AgentRecord;
+  } catch {
+    return null;
+  }
+}
+
+export function goneBell(
+  agent: string,
+  n: number,
+  why: GoneWhy,
+  o: {
+    store?: HeldStore;
+    recOf?: (id: string) => AgentRecord | null;
+  } = {},
+): void {
+  const go = (s: HeldStore) => {
+    const rec = (o.recOf ?? lastRecord)(agent);
+    const name = rec?.displayName || rec?.persona || agent;
+    s.add({
+      kind: "service",
+      subject: `record:delivery-gone:${agent}`,
+      scope: rec ? `workspace/${rec.workspace}` : "den",
+      text: `Not delivered to ${name}: ${ACK_WORDS[why]} (${n})`,
+      msg: { key: `bell.m.deliveryGone.${why}`, vars: { name, n } },
+      link: agentPagePath(rec?.workspace, undefined),
+    });
+  };
+  if (o.store) go(o.store);
+  else
+    void import("../notifications/notification-service.js")
+      .then(({ notificationDeps }) => go(notificationDeps().store))
+      .catch(() => undefined);
+}
+
 async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
   if (loop && pumpTimer) return loop;
   const hub = await import("./hub.js");
@@ -425,6 +473,14 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
       },
     },
     testInstall: fixtureTestInstall,
+    gone: (agent, n, why) => goneBell(agent, n, why),
+    goneKeepMs: () => {
+      try {
+        return (hub.readHubConfig()?.deliveryGoneKeepDays ?? 30) * 86_400_000;
+      } catch {
+        return 30 * 86_400_000;
+      }
+    },
     answered: (agent) => {
       void import("../notifications/notification-service.js")
         .then(({ notificationDeps }) =>
@@ -529,11 +585,13 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
         .catch(() => undefined);
     },
     finished: (agent, w) => {
-      void import("../notifications/notification-service.js").then(({ notificationDeps }) => {
-        const rec = readRecord(getStateDir(), agent);
-        if (rec)
-          notificationDeps().attention.hubFinished(agent, rec.workspace, w);
-      });
+      void import("../notifications/notification-service.js").then(
+        ({ notificationDeps }) => {
+          const rec = readRecord(getStateDir(), agent);
+          if (rec)
+            notificationDeps().attention.hubFinished(agent, rec.workspace, w);
+        },
+      );
     },
   });
   const l = loop;

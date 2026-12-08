@@ -1,7 +1,11 @@
 import { isServerScope } from "../shared/agents/server-agent.js";
 import * as crypto from "crypto";
 import { hubUrlProblem } from "./hub-url.js";
-import { readDenConfig, readUserConfig, type DenConfig } from "../shared/den-config.js";
+import {
+  readDenConfig,
+  readUserConfig,
+  type DenConfig,
+} from "../shared/den-config.js";
 import { readHubProjectChoices } from "./hub-project-link.js";
 import {
   getSecretsProvider,
@@ -47,6 +51,7 @@ export interface HubConfig {
   deliveryAnswerMinutes: number;
   deliveryAlertMinutes: number;
   deliveryStaleHours: number;
+  deliveryGoneKeepDays: number;
   deliveryStreamSilenceSeconds: number;
   inboxWatch: boolean;
   inboxPollSeconds: number;
@@ -94,6 +99,7 @@ type RawHub =
       delivery_answer_minutes?: unknown;
       delivery_alert_minutes?: unknown;
       delivery_stale_hours?: unknown;
+      delivery_gone_keep_days?: unknown;
       delivery_stream_silence_seconds?: unknown;
       inbox_watch?: unknown;
       inbox_poll_seconds?: unknown;
@@ -237,6 +243,15 @@ export function readHubConfig(
     throw new Error(
       "hub.delivery_stale_hours must be a number of hours, 0 or more (0: off)",
     );
+  const gone = h.delivery_gone_keep_days;
+  if (
+    gone !== undefined &&
+    gone !== null &&
+    !(typeof gone === "number" && Number.isFinite(gone) && gone >= 0)
+  )
+    throw new Error(
+      "hub.delivery_gone_keep_days must be a number of days, 0 or more (0: keep them)",
+    );
   const sil = h.delivery_stream_silence_seconds;
   if (
     sil !== undefined &&
@@ -332,6 +347,7 @@ export function readHubConfig(
     deliveryAnswerMinutes: answer,
     deliveryAlertMinutes: typeof am === "number" ? am : 15,
     deliveryStaleHours: typeof sh === "number" ? sh : 6,
+    deliveryGoneKeepDays: typeof gone === "number" ? gone : 30,
     deliveryStreamSilenceSeconds: typeof sil === "number" ? sil : 75,
     inboxWatch: iw !== false,
     inboxPollSeconds: inboxPoll,

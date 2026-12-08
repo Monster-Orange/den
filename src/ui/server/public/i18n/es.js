@@ -3516,6 +3516,14 @@
       "Den no pudo leer {file} ni contar sus entregas retenidas; guardó el archivo como {moved}.",
     "bell.m.deliveryFileBadKept":
       "Den no pudo leer {file} ni apartarlo; la entrega sigue sin lo que guardaba.",
+    "bell.m.deliveryGone.agent_removed":
+      "No se entregó a {name}: se eliminó ({n} mensajes)",
+    "bell.m.deliveryGone.agent_removed.one":
+      "No se entregó a {name}: se eliminó ({n} mensaje)",
+    "bell.m.deliveryGone.no_agent":
+      "No se entregó a {name}: este Den no tiene ese agente ({n} mensajes)",
+    "bell.m.deliveryGone.no_agent.one":
+      "No se entregó a {name}: este Den no tiene ese agente ({n} mensaje)",
     "bell.m.notAtPrompt":
       "{name}: {n} mensajes esperan desde hace {m} min. En espera: el agente no está en su indicador de entrada",
     "bell.m.notAtPrompt.one":
