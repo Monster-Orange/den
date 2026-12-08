@@ -700,6 +700,8 @@ export const AGENT_PERSON_WRITES: readonly string[] = [
   "/api/release/deploy",
   "/api/personas",
   "/api/personas/:id",
+  "/api/personas/:id/copy-to-hub",
+  "/api/hub/personas/read",
   "/api/report/send",
   "/api/report/drafts/:id",
   "/api/report/github-send",

@@ -1,0 +1,178 @@
+import {
+  HUB_SLUG_RE,
+  offeredHubPersonas,
+  readHubStatus,
+  type HubAsk,
+  type HubReadStatus,
+} from "../shared/agents/hub-personas.js";
+import { getStateDir } from "../shared/paths.js";
+import { hubCall, HubCallError, readHubConfig, readHubToken } from "./hub.js";
+import { readHubBinding } from "./hub-binding.js";
+import { PERSONAS_PATH, syncHubPersonas } from "./hub-personas.js";
+
+export interface HubPanePersona {
+  version: number;
+  visibility?: "private" | "team" | "company";
+  owner?: string;
+  you?: boolean;
+  shared?: string[];
+  url?: string;
+  ask?: Omit<HubAsk, "grant">;
+}
+
+export interface HubPane {
+  state: HubReadStatus["state"] | "unlinked" | "never";
+  readAt?: string;
+  company?: string;
+  newUrl?: string;
+  personas: Record<string, HubPanePersona>;
+}
+
+const trimmed = (url: string) => url.replace(/\/+$/, "");
+
+export function hubPane(
+  stateDir: string,
+  link: { url: string; company?: string } | null,
+): HubPane {
+  if (!link) return { state: "unlinked", personas: {} };
+  const status = readHubStatus(stateDir);
+  const company = link.company;
+  const base = company
+    ? `${trimmed(link.url)}/${encodeURIComponent(company)}/personas`
+    : null;
+  const personas: HubPane["personas"] = {};
+  for (const { offer, persona, ask } of offeredHubPersonas(stateDir)) {
+    const { slug: _slug, id, ...meta } = offer;
+    const { grant: _grant, ...asked } = ask ?? { grant: "" };
+    personas[persona.id] = {
+      ...meta,
+      ...(base && id ? { url: `${base}/${id}` } : {}),
+      ...(ask ? { ask: asked as Omit<HubAsk, "grant"> } : {}),
+    };
+  }
+  return {
+    state: status?.state ?? "never",
+    ...(status?.readAt ? { readAt: status.readAt } : {}),
+    ...(company ? { company } : {}),
+    ...(base ? { newUrl: `${base}/new` } : {}),
+    personas,
+  };
+}
+
+export function currentHubPane(stateDir: string): HubPane {
+  const cfg = readHubConfig();
+  if (!cfg) return hubPane(stateDir, null);
+  const company = readHubBinding(stateDir)?.company;
+  return hubPane(stateDir, { url: cfg.url, ...(company ? { company } : {}) });
+}
+
+async function linkedHub(): Promise<{ url: string; token: string } | null> {
+  const cfg = readHubConfig();
+  if (!cfg) return null;
+  const token = await readHubToken(cfg);
+  return token ? { url: cfg.url, token } : null;
+}
+
+export async function refreshHubPersonas(): Promise<void> {
+  const at = await linkedHub();
+  if (!at && readHubConfig()) return;
+  const company = readHubBinding(getStateDir())?.company;
+  await syncHubPersonas(
+    getStateDir(),
+    at ? { ...at, ...(company ? { company } : {}) } : null,
+  );
+}
+
+export interface CopySource {
+  id: string;
+  displayName?: string;
+  description: string;
+  role?: string;
+  category?: string;
+  prompt: string;
+}
+
+export type CopyCode =
+  | "hub_unlinked"
+  | "hub_rejected"
+  | "hub_unreachable"
+  | "hub_no_personas"
+  | "persona_exists"
+  | "persona_forbidden"
+  | "persona_invalid";
+
+export type CopyResult =
+  | { ok: true; slug: string }
+  | { ok: false; code: CopyCode; field?: string };
+
+const cut = (v: string, max: number) => [...v].slice(0, max).join("");
+
+export function hubSlugOf(id: string): string {
+  const slug = id
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+/, "")
+    .slice(0, 56)
+    .replace(/-+$/, "");
+  return HUB_SLUG_RE.test(slug) ? slug : "persona";
+}
+
+function copyFailure(e: unknown): CopyResult {
+  const no = (code: CopyCode): CopyResult => ({ ok: false, code });
+  if (!(e instanceof HubCallError)) return no("hub_unreachable");
+  if (e.kind === "rejected") return no("hub_rejected");
+  if (e.status === 403) return no("persona_forbidden");
+  if (e.status === 409) return no("persona_exists");
+  if (e.status === 404 || e.status === 405) return no("hub_no_personas");
+  if (e.status === 400) {
+    const field = e.body?.field;
+    return {
+      ok: false,
+      code: "persona_invalid",
+      ...(typeof field === "string" && /^[a-z]{1,20}$/.test(field)
+        ? { field }
+        : {}),
+    };
+  }
+  return no("hub_unreachable");
+}
+
+export async function copyPersonaToHub(
+  p: CopySource,
+  hub: { url: string; token: string } | null,
+  opts: { fetch?: typeof fetch; timeoutMs?: number } = {},
+): Promise<CopyResult> {
+  if (!hub) return { ok: false, code: "hub_unlinked" };
+  const slug = hubSlugOf(p.id);
+  try {
+    await hubCall(
+      `${trimmed(hub.url)}${PERSONAS_PATH}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${hub.token}`,
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          slug,
+          name: cut(p.displayName || p.id, 80),
+          ...(p.description ? { summary: cut(p.description, 300) } : {}),
+          ...(p.role ? { role: cut(p.role, 40) } : {}),
+          ...(p.category ? { category: cut(p.category, 40) } : {}),
+          body: p.prompt,
+        }),
+      },
+      opts,
+    );
+    return { ok: true, slug };
+  } catch (e) {
+    return copyFailure(e);
+  }
+}
+
+export async function copyToLinkedHub(p: CopySource): Promise<CopyResult> {
+  const result = await copyPersonaToHub(p, await linkedHub());
+  if (result.ok) await refreshHubPersonas().catch(() => undefined);
+  return result;
+}

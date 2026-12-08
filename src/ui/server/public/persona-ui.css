@@ -619,3 +619,8 @@
 .pe-head .den-btn {
   flex: none;
 }
+
+.pe-ask {
+  display: block;
+  overflow-wrap: anywhere;
+}

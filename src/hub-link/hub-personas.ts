@@ -5,9 +5,13 @@ import {
   hasHubText,
   HUB_SLUG_RE,
   hubKey,
+  hubSettings,
+  keepHubSettings,
   keepHubText,
   writeHubOffers,
+  writeHubStatus,
   type HubOffer,
+  type HubPersonaMeta,
   type HubPersonaText,
 } from "../shared/agents/hub-personas.js";
 import { MAX_INSTRUCTIONS } from "../shared/agents/persona-store.js";
@@ -28,6 +32,29 @@ const line = (v: unknown, max: number): string =>
         .join("")
     : "";
 
+const VISIBILITY = ["private", "team", "company"] as const;
+
+function metaOf(r: Record<string, unknown>): HubPersonaMeta {
+  const share = (r.share ?? {}) as Record<string, unknown>;
+  const by = (r.by ?? {}) as Record<string, unknown>;
+  const visibility = VISIBILITY.find((v) => v === r.visibility);
+  const id = line(r.id, 80);
+  const owner = line(by.name, 60) || line(r.owner, 60);
+  const shared = Array.isArray(share.names)
+    ? share.names
+        .map((n) => line(n, 60))
+        .filter(Boolean)
+        .slice(0, 20)
+    : [];
+  return {
+    ...(/^[A-Za-z0-9_-]+$/.test(id) ? { id } : {}),
+    ...(visibility ? { visibility } : {}),
+    ...(owner ? { owner } : {}),
+    ...(shared.length ? { shared } : {}),
+    ...(by.you === true ? { you: true } : {}),
+  };
+}
+
 function parseRow(v: unknown): Row | null {
   if (!v || typeof v !== "object") return null;
   const r = v as Record<string, unknown>;
@@ -37,6 +64,8 @@ function parseRow(v: unknown): Row | null {
   const role = line(r.role, 64);
   const category = line(r.category, 64);
   return {
+    ...metaOf(r),
+    settings: hubSettings(r),
     slug: r.slug,
     version: r.version as number,
     name: line(r.name, 40) || r.slug.slice(0, 40),
@@ -96,7 +125,10 @@ export async function syncHubPersonas(
     );
   try {
     const listed = (await get(PERSONAS_PATH)).personas;
-    if (!Array.isArray(listed)) return { state: "unreachable" };
+    if (!Array.isArray(listed)) {
+      writeHubStatus(stateDir, "unreachable");
+      return { state: "unreachable" };
+    }
     const kept: HubOffer[] = [];
     for (const row of listed.slice(0, MAX_PERSONAS).map(parseRow)) {
       if (!row) continue;
@@ -114,17 +146,23 @@ export async function syncHubPersonas(
         if (!text) continue;
         keepHubText(stateDir, key, text);
       }
+      keepHubSettings(stateDir, key, row, row.settings ?? {});
       kept.push(row);
     }
     writeHubOffers(stateDir, key, kept);
+    writeHubStatus(stateDir, "ok");
     return { state: "ok", count: kept.length };
   } catch (e) {
-    if (!(e instanceof HubCallError)) return { state: "unreachable" };
-    if (e.kind === "rejected") return { state: "rejected" };
+    const failed = (state: "none" | "rejected" | "unreachable") => {
+      writeHubStatus(stateDir, state);
+      return { state };
+    };
+    if (!(e instanceof HubCallError)) return failed("unreachable");
+    if (e.kind === "rejected") return failed("rejected");
     if (e.kind === "forbidden" || e.status === 404 || e.status === 405) {
       clearHubOffers(stateDir);
-      return { state: "none" };
+      return failed("none");
     }
-    return { state: "unreachable" };
+    return failed("unreachable");
   }
 }

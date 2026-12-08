@@ -1584,6 +1584,10 @@ import {
   runningAgentIds,
   runningSubagents,
 } from "../../agents/agent-ops.js";
+import {
+  checkHubPersonaAllow,
+  runHubPersonaAllow,
+} from "../../agents/hub-persona-allow.js";
 import { handleServerAgentRoutes } from "./server-agent-routes.js";
 import { freshDen } from "../cli/server-agent-ops.js";
 import { loggedPath } from "../../logs-audit/logged-path.js";
@@ -4925,6 +4929,10 @@ function approvalDeps(): ApprovalDeps {
           apply: () =>
             import("../../agents/agent-routes.js").then((m) => m.applyModesNow()),
         }),
+    },
+    hubPersonaAllow: {
+      check: (a, who) => checkHubPersonaAllow(agentWebDeps(), a, who),
+      run: (a) => runHubPersonaAllow(agentWebDeps(), a),
     },
     agentSandbox: agentSandboxHeldOp(),
     settingChange: settingChangeHeldOp(),

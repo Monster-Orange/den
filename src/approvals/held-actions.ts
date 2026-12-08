@@ -101,6 +101,7 @@ export interface HeldActionDeps {
   eventFeedAdd?: HeldOp;
   eventFeedRemove?: HeldOp;
   agentMode?: HeldOp;
+  hubPersonaAllow?: HeldOp;
   agentSandbox?: HeldOp;
   settingChange?: HeldOp;
   gateSettings?: HeldOp;
@@ -1078,6 +1079,10 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     hub_link: hubBound(hubLink),
     agent_folder: agentFolder,
     agent_mode: agentMode,
+    persona_hub_allow: op(
+      d.hubPersonaAllow,
+      "this Den can't allow a Hub persona's settings here",
+    ),
     agent_sandbox_set: agentSandbox,
     setting_change: settingChange,
     verify_run: verifyRun,

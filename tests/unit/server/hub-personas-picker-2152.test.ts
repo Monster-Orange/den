@@ -3,7 +3,6 @@ import { fillStartForm } from "../../../src/ui/server/public/agent-start.js";
 import {
   ORIGINS,
   originBadge,
-  personasShell,
 } from "../../../src/ui/server/public/persona-ui.js";
 
 const g = globalThis as unknown as Record<string, unknown>;
@@ -83,32 +82,9 @@ describe("2152: the start picker and Hub personas", () => {
 });
 
 describe("2152: Settings, Personas", () => {
-  const head = async (personas: Record<string, unknown>[]) => {
-    g.window = { denShell: { api: async () => ({ personas }) } };
-    g.document = { querySelector: () => ({}) };
-    const [row] = await personasShell({}, undefined);
-    return row;
-  };
-
   it("hub is a source of its own", () => {
     g.window = {};
     expect(ORIGINS).toContain("hub");
     expect(originBadge(shared)).toContain("src-hub");
-  });
-
-  it("says when none come from Hub, and keeps New persona there", async () => {
-    const row = await head([]);
-    expect(row).toMatchObject({
-      id: "agents.personas",
-      status: "pe.noHub",
-      buttons: [{ action: "agents.personas|new" }],
-    });
-  });
-
-  it("says nothing when Hub offers some", async () => {
-    const row = await head([
-      { ...shared, category: "engineering", role: "reviewer" },
-    ]);
-    expect(row).toMatchObject({ status: "" });
   });
 });

@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- Settings, Personas shows two groups, From Hub and In this Den (issue 2344). A Hub persona shows its version and who it's shared with, with Open in Hub and Read now, and one of your own can be copied to your company's Hub. A Hub persona's runtime and model are applied. Its mode and allowed commands are not, until you Allow them in Den.
 - Agents: the Stopped group's header has "Remove all stopped (N)" (issue 1086), for one project or all of them. It asks once, removes each stopped agent as its own Remove would, with Undo, and names any it could not remove. It replaces "Clear stopped"
 
 ### Changed
