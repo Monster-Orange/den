@@ -118,6 +118,32 @@ describe("2344: a Hub persona's mode and commands wait for the Allow", () => {
     expect(detail(r)).toMatchObject({ permission: "ask", allowedCommands: [] });
   });
 
+  it.each([
+    ["mode", { mode: "all", allowed_commands: ["git"] }],
+    ["commands", { mode: "edits", allowed_commands: ["git", "rm -rf"] }],
+  ])(
+    "stops covering the same version when Hub widens the %s",
+    async (_, wider) => {
+      const r = await rig();
+      await sync(r, { mode: "edits", allowed_commands: ["git"] });
+      await allow(r);
+      expect(detail(r)).toMatchObject({
+        permission: "edits",
+        allowedCommands: ["git"],
+      });
+      await sync(r, wider);
+      expect(detail(r)).toMatchObject({
+        permission: "ask",
+        allowedCommands: [],
+      });
+      await allow(r);
+      expect(detail(r)).toMatchObject({
+        permission: wider.mode,
+        allowedCommands: wider.allowed_commands,
+      });
+    },
+  );
+
   it("is refused when Hub moved on between the ask and the Allow", async () => {
     const r = await rig();
     await sync(r, WIDE);
