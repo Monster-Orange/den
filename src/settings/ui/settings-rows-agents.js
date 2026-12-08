@@ -1,4 +1,4 @@
-import { renderPersonasSettings } from "/persona-ui.js";
+import { personasPane } from "/persona-pane.js";
 import { L, distRow, seg } from "./settings-common.js";
 import { AGENT_LIMIT_ROWS } from "./settings-rows-agent-limits.js";
 import { SIGNIN_ROWS } from "./settings-rows-signin.js";
@@ -769,7 +769,7 @@ export const AGENT_ROWS = [
       "instructions",
     ],
     scope: "user",
-    control: { type: "custom", render: renderPersonasSettings },
+    control: { type: "custom", render: personasPane },
     read: () => null,
   },
 

@@ -22,6 +22,7 @@ export const WRITE_KINDS = [
   ["agents", "agent_import"],
   ["agents", "persona_create"],
   ["agents", "persona_update"],
+  ["agents", "persona_hub_allow"],
   ["den", "setting_change"],
   ["den", "approval_policy"],
   ["den", "den_update"],
