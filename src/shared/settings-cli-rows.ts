@@ -68,6 +68,8 @@ export const PERSON_ONLY_SETTINGS = [
   "shell",
   "editor_open",
   "machine_name",
+  "agents_git_name",
+  "agents_git_email",
   "server_agent_self_update",
   "keep_running_after_logout",
   "restore_services_on_boot",

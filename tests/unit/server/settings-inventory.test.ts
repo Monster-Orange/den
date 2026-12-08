@@ -209,6 +209,8 @@ describe("the settings inventory (R21)", () => {
     expect(accepted.sort()).toEqual(
       [
         "agents_default_mode",
+        "agents_git_email",
+        "agents_git_name",
         "agents_layout",
         "agents_helpers_shown",
         "appearance.mode",

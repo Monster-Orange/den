@@ -102,7 +102,7 @@ export function settingFieldHtml(o = {}) {
     (o.readOnly
       ? meta + (o.copy
         ? '<div class="den-setfield-do">' +
-          buttonHtml({ label: kitT(lang, "kit.verb.copy"), size: "sm", attrs: { "data-den-copy": "" } }).replace(' data-den-copy=""', " data-den-copy") +
+          buttonHtml({ label: kitT(lang, "kit.verb.copy"), size: "sm", attrs: { "data-den-copy": "", "data-lang": lang } }).replace(' data-den-copy=""', " data-den-copy") +
           "</div>"
         : "")
       : '<div class="den-setfield-do">' +

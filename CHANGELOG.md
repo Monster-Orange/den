@@ -4,13 +4,28 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.103] - unreleased
+## [0.4.104] - unreleased
 
 ### Added
 
 - Den's Settings now say when each setting last changed, and by whom (issue 2358). A setting nobody has changed since this release says "No changes yet". Den keeps only the latest change per setting, however it is made: in Settings, with `den config`, or an agent's allowed `setting_change`. A hand edit of a file is not recorded, and a setting Den stores elsewhere shows no line. In a view that can't change anything, the controls are greyed out, there is no Save, and the line says who can.
-- The UI kit (den-ui 0.27.1): the who-and-when line on a picker row is in the page's language, not always English (issue 2358).
-- den-ui 0.27.1: the Settings layout check accepts a one-field form whose Save sits under its field, in one bar with the line saying who can change it and when it last changed. (Refs #2358)
+- The UI kit (den-ui 0.28.0): the who-and-when line on a picker row is in the page's language, not always English (issue 2358).
+- den-ui 0.28.0: the Settings layout check accepts a one-field form whose Save sits under its field, in one bar with the line saying who can change it and when it last changed. (Refs #2358)
+- The UI kit (den-ui 0.28.0): eight pieces from the Settings preview are now published (issue 2371). The side search finds another level's section by its `terms`; a form that loses its connection says it is retrying and retries in place; Copy announces "Copied" and says when it couldn't copy; arrow keys in the side tree show the section; `settingsContract()` takes `panes` to check only the sections it names; the loading frame takes the host's `words`; two redraws in one frame keep "Saved"; and a form's buttons are 44 px tall under 600 px.
+
+### Changed
+
+- Den no longer ships personas to new installs (issue 2153). An install from before keeps the eight it had: Den copies them once into its own state folder, marked "came with Den", never over a persona already there, and one you delete afterwards stays deleted. Your own and edited personas are not touched. With no personas, the New agent list and a project's start form offer New persona.
+
+### Fixed
+
+- Den's server opens the managed files pull request for every repo that lacks them (issue 2315). Its first check used to record each existing repo as done and open nothing, so only a hand-run `repo managed backfill` brought `close-on-merge.yml` to a repo that was in a project before. "Done" now means the repo has the current files. The first check, and one more check on a Den that already wrote its state file on 0.4.100, opens the pull request where a file is missing or old, skips a repo with an open pull request and one with no push in 90 days, keeps the 30-second pause between pull requests and stops on a rate limit. The server log has one line for each repo it opened or failed.
+- Managed-file commits are the Den agents', never the machine's user (issue 2315). Backfill and the server's check commit with the agents' name and email and sign with their SSH key. Two new settings, `agents.git.name` and `agents.git.email`, set the author (a default name and a no-reply email); `setting_change` takes them, and Settings has a row for each, under Agents. A Den with no agents' signing key commits nothing: backfill prints `refused: no agents' git identity` for each repo, and once its daily check has found a repo lacking the files, Doctor warns and names `agents.git.signing_key`.
+
+## [0.4.103] - 2026-12-07
+
+### Added
+
 - Agents: the Stopped group's header has "Remove all stopped (N)" (issue 1086), for one project or all of them. It asks once, removes each stopped agent as its own Remove would, with Undo, and names any it could not remove. It replaces "Clear stopped"
 
 ### Fixed

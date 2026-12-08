@@ -12,11 +12,11 @@ import {
   sharedInstructions,
 } from "../../../src/shared/agents/guardrails.js";
 import {
-  DEFAULT_PACK_DIR,
   loadPersonas,
   serverPersona,
   type Persona,
 } from "../../../src/shared/agents/personas.js";
+import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
 import { SERVER_SCOPE } from "../../../src/shared/agents/server-agent.js";
 import { gateRouteArgs } from "../../../src/shared/agents/den-claude.js";
 import {
@@ -88,10 +88,10 @@ function launch(persona: Persona, stateDir?: string) {
 }
 
 describe("a default-pack persona's launch", () => {
-  const planner = loadPersonas([]).get("planner")!;
+  const planner = loadPersonas([], CAME_WITH_DEN_SOURCE).get("planner")!;
 
   it("has both guardrails on", () => {
-    expect(planner.source.startsWith(DEFAULT_PACK_DIR)).toBe(true);
+    expect(planner.source.startsWith(CAME_WITH_DEN_SOURCE)).toBe(true);
     expect(planner.guardrails).toEqual({ hooks: true, instructions: true });
   });
 
@@ -237,7 +237,7 @@ describe("turning guardrails off and on", () => {
   });
 
   it("a distribution's pack has none unless the pack opts in", () => {
-    const all = loadPersonas([own, optIn], undefined, {
+    const all = loadPersonas([own, optIn], CAME_WITH_DEN_SOURCE, {
       packs: [undefined, { hooks: true, instructions: true }],
     });
     expect(all.get("writer")!.guardrails).toEqual({
@@ -253,7 +253,7 @@ describe("turning guardrails off and on", () => {
   });
 
   it("a persona's den_hooks / den_instructions win over its pack", () => {
-    const all = loadPersonas([own, optIn], undefined, {
+    const all = loadPersonas([own, optIn], CAME_WITH_DEN_SOURCE, {
       packs: [undefined, { hooks: true, instructions: true }],
     });
     expect(all.get("loose")!.guardrails).toEqual({
@@ -264,7 +264,7 @@ describe("turning guardrails off and on", () => {
   });
 
   it("agents.default_pack turns them off for Den's pack", () => {
-    const all = loadPersonas([], undefined, {
+    const all = loadPersonas([], CAME_WITH_DEN_SOURCE, {
       defaultPack: { hooks: false },
     });
     expect(all.get("planner")!.guardrails).toEqual({
@@ -278,7 +278,9 @@ describe("turning guardrails off and on", () => {
     const over = pack("override", {
       "planner.md": "---\nname: planner\n---\nOur planner.\n",
     });
-    expect(loadPersonas([over]).get("planner")!.guardrails).toEqual({
+    expect(
+      loadPersonas([over], CAME_WITH_DEN_SOURCE).get("planner")!.guardrails,
+    ).toEqual({
       hooks: false,
       instructions: false,
     });
@@ -288,7 +290,7 @@ describe("turning guardrails off and on", () => {
     const bad = pack("bad", {
       "x.md": "---\nname: x\nden_hooks: maybe\n---\nx\n",
     });
-    expect(() => loadPersonas([bad])).toThrow(
+    expect(() => loadPersonas([bad], CAME_WITH_DEN_SOURCE)).toThrow(
       /den_hooks must be true or false/,
     );
   });
@@ -334,7 +336,7 @@ describe("a Den whose name looks like an ID", () => {
     const saved = process.env.DEN_ROOT;
     process.env.DEN_ROOT = dist;
     try {
-      const planner = loadPersonas([]).get("planner")!;
+      const planner = loadPersonas([], CAME_WITH_DEN_SOURCE).get("planner")!;
       const l = launch(planner);
       const stop = JSON.stringify(
         (l.settings!.hooks as Record<string, unknown>).Stop,
@@ -416,7 +418,7 @@ describe("the server agent's launch (ON-6): it talks with the person, it hands n
   });
 
   it("a workspace agent's Stop hook still checks the same hand-back", () => {
-    const planner = loadPersonas([]).get("planner")!;
+    const planner = loadPersonas([], CAME_WITH_DEN_SOURCE).get("planner")!;
     const l = launch(planner, path.join(root, "state"));
     const stop = (
       l.settings!.hooks as Record<string, { hooks: { command: string }[] }[]>

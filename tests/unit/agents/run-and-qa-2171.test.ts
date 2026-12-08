@@ -6,6 +6,7 @@ import {
   serverPersona,
   type Persona,
 } from "../../../src/shared/agents/personas.js";
+import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
 
 const SECTION = /^### Run and QA locally$/m;
 const TOOLS = [
@@ -56,19 +57,16 @@ describe("issue 2171: every agent knows how to run and QA a stack with Den's too
   it.each([
     ["with a hand-back", {}],
     ["without a hand-back", { handback: false }],
-  ])(
-    "the shared instructions have the section, %s",
-    (_label, opts) => {
-      const s = section(sharedInstructions(undefined, opts));
-      for (const t of TOOLS)
-        expect([t, s.includes(`\`${t}\``)]).toEqual([t, true]);
-      carriesTheRule(s);
-      expect(s).toMatch(/compose/);
-    },
-  );
+  ])("the shared instructions have the section, %s", (_label, opts) => {
+    const s = section(sharedInstructions(undefined, opts));
+    for (const t of TOOLS)
+      expect([t, s.includes(`\`${t}\``)]).toEqual([t, true]);
+    carriesTheRule(s);
+    expect(s).toMatch(/compose/);
+  });
 
   it("every built-in persona's role prompt carries the section", () => {
-    const all = [...loadPersonas([]).values()];
+    const all = [...loadPersonas([], CAME_WITH_DEN_SOURCE).values()];
     expect(all.length).toBeGreaterThan(3);
     for (const p of all) {
       const text = rolePrompt(p, "a1", "north", "acme");

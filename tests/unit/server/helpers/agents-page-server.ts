@@ -18,7 +18,7 @@ import { ensureWebSecret } from "../../../../src/sign-in/web-secret.js";
 import { setupFixturePerson } from "../../../../src/test-installs/fixture-person.js";
 import { writeCreationRecord } from "../../../../src/test-installs/test-operator.js";
 import { writeTestEdgeProof } from "./edge-proof.js";
-import { CLAUDE_SHIM } from "../../agents/helpers/rig.js";
+import { CLAUDE_SHIM, keptPersonas } from "../../agents/helpers/rig.js";
 import {
   startDenServer,
   stopServer,
@@ -225,6 +225,7 @@ export async function startAgentsPageServer(
     ? path.join(tmp, "state")
     : path.join(home, ".acme");
   fs.mkdirSync(stateDir, { recursive: true });
+  keptPersonas(stateDir);
   if (opts.distYml) {
     const cfg = path.join(root, "config", "acme.yml");
     fs.writeFileSync(

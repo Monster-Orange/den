@@ -171,8 +171,10 @@ export async function settingsContract(page, o) {
       if (f.clipped.length || f.outside.length) problems.add(`at ${width}px: the footer clips ${JSON.stringify(f.clipped)} and pushes ${JSON.stringify(f.outside)} past its edge`);
       if (f.reports !== 1 || !f.reportFirst) problems.add(`at ${width}px: the footer has ${f.reports} Report button(s)${f.reportFirst ? "" : ", and none at its start"}; it needs exactly one, first`);
     }
-    const panes = await page.$$eval(ROWS, (as) => [...new Set(as.map((a) => a.dataset.pane))]);
-    if (!panes.length) problems.add(`at ${width}px: no sections in the side list`);
+    const listed = await page.$$eval(ROWS, (as) => [...new Set(as.map((a) => a.dataset.pane))]);
+    if (!listed.length) problems.add(`at ${width}px: no sections in the side list`);
+    for (const want of o.panes ?? []) if (!listed.includes(want)) problems.add(`at ${width}px: pane "${want}" is not in the side list`);
+    const panes = o.panes ? listed.filter((p) => o.panes.includes(p)) : listed;
     for (const pane of panes) {
       if (narrow) {
         const back = page.locator(`${SHELL} .dn-pane:not([hidden]) .dn-back`);

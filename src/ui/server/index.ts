@@ -650,7 +650,11 @@ import {
 } from "../../shared/agents/signin-accounts.js";
 import { getRuntime, runtimeIds } from "../../shared/agents/runtimes.js";
 import { accountNameOf } from "../../shared/agents/catalog.js";
-import { agentKeyInForce } from "../../shared/agents/git-signing.js";
+import {
+  agentGitSettingsData,
+  agentKeyInForce,
+  patchAgentGitBody,
+} from "../../shared/agents/git-signing.js";
 import { serviceJobState } from "../../doctor/doctor-where.js";
 import { cmdService, detachedRunner } from "../../projects/service-command.js";
 import {
@@ -731,7 +735,8 @@ import {
   cliPrefix,
   isIpLiteral,
   machineLabel,
-  parseMachineName,
+  machineNameSetting,
+  patchMachineName,
   sshCommand,
   sshLogin,
   sshTarget,
@@ -2619,16 +2624,6 @@ function machineName(): string {
     set = WEB_AUTH.machineName;
   }
   return machineLabel(set, os.hostname());
-}
-
-function machineNameSetting(user: {
-  web?: Record<string, unknown>;
-}): string | null {
-  try {
-    return parseMachineName(user.web?.machine_name);
-  } catch {
-    return null;
-  }
 }
 
 function sshUserNow(): string {
@@ -9436,6 +9431,7 @@ async function handleRequest(
         embed: embedSettings(user),
         machine_name: machineNameSetting(user),
         machine_name_default: machineLabel(null, os.hostname()),
+        ...agentGitSettingsData(user),
         op_token_source: opTokenSourceSetting(),
       });
     }
@@ -9451,6 +9447,8 @@ async function handleRequest(
           language?: unknown;
           time_zone?: unknown;
           machine_name?: unknown;
+          agents_git_name?: unknown;
+          agents_git_email?: unknown;
           agents_layout?: unknown;
           coach_counts?: unknown;
           agents_helpers_shown?: unknown;
@@ -9708,18 +9706,12 @@ async function handleRequest(
           if (!e.ok) return send400(res, e.error);
         }
         if (body.machine_name !== undefined) {
-          let name: string | null;
-          try {
-            name = parseMachineName(body.machine_name);
-          } catch (e) {
-            return send400(res, (e as Error).message);
-          }
-          const web = { ...(user.web ?? {}) };
-          if (name) web.machine_name = name;
-          else delete web.machine_name;
-          if (Object.keys(web).length) user.web = web;
-          else delete user.web;
+          const m = patchMachineName(user, body.machine_name);
+          if (!m.ok) return send400(res, m.error);
         }
+        const git = [body.agents_git_name, body.agents_git_email] as const;
+        const g = patchAgentGitBody(user, ...git);
+        if (!g.ok) return send400(res, g.error);
         const shellBody =
           body.shell === null && fixture ? { pins: [] } : body.shell;
         if (shellBody === null) {
@@ -9892,6 +9884,7 @@ async function handleRequest(
           language: uiLanguage(user.language),
           time_zone: timeZonePref(user.time_zone),
           machine_name: machineNameSetting(user),
+          ...agentGitSettingsData(user),
           agents_layout: agentsLayout(user),
           coach_counts: coachCounts(user),
           agents_helpers_shown: helpersShown(user),
