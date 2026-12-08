@@ -104,7 +104,6 @@ const status = (p: Page, entry: string, text: string) =>
   p
     .locator(`dialog[open] [data-entry="${entry}"] [role="status"][aria-live="polite"]`)
     .filter({ hasText: new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) })
-    .first()
     .waitFor({ state: "attached", timeout: 10_000 });
 
 for (const engine of ENGINES)
