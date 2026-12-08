@@ -116,7 +116,7 @@ describe("settingFieldHtml (setting-field.js)", () => {
 
   it("a read-only row with copy draws Copy in place of Save", () => {
     const h = settingFieldHtml({ ...base, readOnly: true, copy: true, lang: "en" });
-    expect(h).toMatch(/<button type="button" class="den-btn sm" data-den-copy>Copy<\/button>/);
+    expect(h).toMatch(/<button type="button" class="den-btn sm" data-den-copy data-lang="en">Copy<\/button>/);
     expect(h).not.toContain("data-den-setfield-save");
     const edit = settingFieldHtml({ ...base, copy: true, lang: "en" });
     expect(edit).not.toContain("data-den-copy");
