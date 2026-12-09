@@ -5,12 +5,7 @@ import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { ghGet, type GhResponse } from "../../github/watch/gh-http.js";
 import { runGh } from "../../reports/report-routes.js";
 import { ownerRepo } from "../../hub-link/hub.js";
-import { pinGit } from "../../updates/pin-commit.js";
-import {
-  agentGitIdentity,
-  agentKeyInForce,
-} from "../../shared/agents/git-signing.js";
-import { readAgentsConfig } from "../../shared/den-config.js";
+import { agentsCommitter, pinGit } from "../../updates/pin-commit.js";
 import { getStateDir } from "../../shared/paths.js";
 import { readCatalog } from "../environment-manager/catalog.js";
 import {
@@ -76,24 +71,8 @@ export interface AgentsWho {
 }
 
 export function agentsWho(): AgentsWho | null {
-  try {
-    const git = readAgentsConfig().git;
-    const key = agentKeyInForce(git, getStateDir())?.signingKey;
-    if (!key) return null;
-    return { ...agentGitIdentity(git), signingKey: key };
-  } catch {
-    return null;
-  }
-}
-
-function whoEnv(w: AgentsWho): NodeJS.ProcessEnv {
-  return {
-    ...process.env,
-    GIT_AUTHOR_NAME: w.name,
-    GIT_AUTHOR_EMAIL: w.email,
-    GIT_COMMITTER_NAME: w.name,
-    GIT_COMMITTER_EMAIL: w.email,
-  };
+  const { signingKey, ...who } = agentsCommitter();
+  return signingKey ? { ...who, signingKey } : null;
 }
 
 export function openPrViaClone(
@@ -107,7 +86,7 @@ export function openPrViaClone(
     const agents = who();
     if (!agents)
       return { ok: false, error: REFUSED_NO_IDENTITY, refused: true };
-    const opts = { signingKey: agents.signingKey, env: whoEnv(agents) };
+    const opts = { who: agents };
     const git = pinGit(dir, opts);
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-managed-"));
     const work = path.join(tmp, "w");

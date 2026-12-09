@@ -652,7 +652,6 @@ import { getRuntime, runtimeIds } from "../../shared/agents/runtimes.js";
 import { accountNameOf } from "../../shared/agents/catalog.js";
 import {
   agentGitSettingsData,
-  agentKeyInForce,
   patchAgentGitBody,
 } from "../../shared/agents/git-signing.js";
 import { serviceJobState } from "../../doctor/doctor-where.js";
@@ -5232,21 +5231,13 @@ async function runPinCommit(
   const mode = readServerAgentConfig().pinCommit;
   if (mode === "off")
     return { did: "skipped", version, why: "server_agent.pin_commit: off" };
-  let signingKey: string | undefined;
-  try {
-    signingKey = agentKeyInForce(
-      readAgentsConfig().git,
-      getStateDir(),
-    )?.signingKey;
-  } catch {
-    signingKey = undefined;
-  }
+  const who = pc.agentsCommitter();
   return pc.commitPin(version, {
     root: getDistRoot(),
     stateDir: getStateDir(),
-    git: pc.pinGit(getDistRoot(), { signingKey }),
+    git: pc.pinGit(getDistRoot(), { who }),
     mode,
-    signed: !!signingKey,
+    signed: !!who.signingKey,
     signaturesRequired: pc.ghSignaturesRequired(
       (argv, cwd) =>
         new Promise((resolve) =>
