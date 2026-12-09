@@ -4,11 +4,8 @@ import * as path from "path";
 import {
   agentGitEnv,
   agentGitIdentity,
-  agentKeyInForce,
-  type AgentGitIdentity,
 } from "../shared/agents/git-signing.js";
-import { readAgentsConfig } from "../shared/den-config.js";
-import { getStateDir } from "../shared/paths.js";
+import type { AgentsCommitter } from "../shared/agents/agents-committer.js";
 import type { Ran } from "./den-update.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import {
@@ -700,23 +697,6 @@ async function openPr(
     ...(via ? { via } : {}),
     ...(branchWhy ? { branchWhy } : {}),
   };
-}
-
-export interface AgentsCommitter extends AgentGitIdentity {
-  signingKey?: string;
-}
-
-export function agentsCommitter(
-  read = () => readAgentsConfig().git,
-  stateDir?: string,
-): AgentsCommitter {
-  try {
-    const git = read();
-    const key = agentKeyInForce(git, stateDir ?? getStateDir())?.signingKey;
-    return { ...agentGitIdentity(git), ...(key ? { signingKey: key } : {}) };
-  } catch {
-    return agentGitIdentity(undefined);
-  }
 }
 
 export function pinGit(

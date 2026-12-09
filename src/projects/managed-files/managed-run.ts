@@ -5,7 +5,8 @@ import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { ghGet, type GhResponse } from "../../github/watch/gh-http.js";
 import { runGh } from "../../reports/report-routes.js";
 import { ownerRepo } from "../../hub-link/hub.js";
-import { agentsCommitter, pinGit } from "../../updates/pin-commit.js";
+import { pinGit } from "../../updates/pin-commit.js";
+import { agentsCommitter } from "../../shared/agents/agents-committer.js";
 import { getStateDir } from "../../shared/paths.js";
 import { readCatalog } from "../environment-manager/catalog.js";
 import {

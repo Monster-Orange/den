@@ -3,11 +3,8 @@ import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import {
-  agentsCommitter,
-  commitPin,
-  pinGit,
-} from "../../../src/updates/pin-commit.js";
+import { commitPin, pinGit } from "../../../src/updates/pin-commit.js";
+import { agentsCommitter } from "../../../src/shared/agents/agents-committer.js";
 import {
   AGENT_GIT_EMAIL_DEFAULT,
   AGENT_GIT_NAME_DEFAULT,

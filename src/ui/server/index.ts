@@ -5231,7 +5231,8 @@ async function runPinCommit(
   const mode = readServerAgentConfig().pinCommit;
   if (mode === "off")
     return { did: "skipped", version, why: "server_agent.pin_commit: off" };
-  const who = pc.agentsCommitter();
+  const { agentsCommitter } = await import("../../shared/agents/agents-committer.js");
+  const who = agentsCommitter();
   return pc.commitPin(version, {
     root: getDistRoot(),
     stateDir: getStateDir(),
