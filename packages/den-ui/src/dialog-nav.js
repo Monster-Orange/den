@@ -924,10 +924,10 @@ export function mountDialogNav(o) {
   function wire(dlg) {
     if (dlg.dataset.dnWired) return;
     dlg.dataset.dnWired = "1";
-    const q = dlg.querySelector(".dn-q");
     const out = (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
+      const q = dlg.querySelector(".dn-q");
       if (q?.value) {
         q.value = "";
         search(dlg, "");
@@ -1027,7 +1027,10 @@ export function mountDialogNav(o) {
         sk.close();
         await sk.closed;
       }
-      if (!dlg || dropped) return;
+      if (!dlg || dropped) {
+        kept = "";
+        return;
+      }
       cached = dlg;
     }
     document.body.append(dlg);

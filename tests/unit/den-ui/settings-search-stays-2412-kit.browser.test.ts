@@ -171,6 +171,19 @@ for (const engine of ["chromium", "webkit"])
       await p.context().close();
     });
 
+    it("still clears, then closes, on Escape after a pick redrew the pop-up", async () => {
+      if (skip()) return;
+      const p = await settings();
+      await p.locator('a[data-dn-to][href$="settings=access"]').click();
+      await p.locator('a[data-pane="access"][aria-current="true"]').waitFor({ timeout: 5_000 });
+      await field(p).focus();
+      await p.keyboard.press("Escape");
+      expect(await field(p).inputValue()).toBe("");
+      await p.keyboard.press("Escape");
+      await p.getByRole("dialog").waitFor({ state: "detached", timeout: 5_000 });
+      await p.context().close();
+    });
+
     it("keeps the query on a page that is not a pop-up", async () => {
       if (skip()) return;
       const p = await openPage(browsers[engine]!, "/flat");
