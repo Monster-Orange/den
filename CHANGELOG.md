@@ -22,8 +22,10 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Settings keeps your search when you pick something in the side list: the words and their results stay until you clear the field (issue 2412, den-ui 0.29.0).
 - Den's own pin commit is the Den agents', never the machine's git user (issue 2411). After an update it was authored and committed under the repo's `user.name` and `user.email`. It now carries `agents.git.name` and `agents.git.email` (or their defaults) and is signed with the agents' key, as managed-file commits are. GitHub shows it Verified once that key is added as a signing key (`doctor` gives the command).
 - `stack up` of a stack with no routes writes no route file in the edge, and removes one left from before (issue 2407). The empty file it wrote made the edge reject every route file, so every site went down. A route file the edge would reject is now never written, and `stack up` says why.
+- The edge's own route file holds no empty router list when the edge has no routes and no HTTPS redirect, and it passes the same check as a stack's route file before it is written (issue 2416).
 - An agent is told when a person Allows or Denies its held request, or it expires: Den types the request, the decision, who decided and when into its session, with the call's result or error for an Allow, never a secret. A stopped agent gets it when it starts. (issue 2385)
 - Tests only: the skipped test of a slow stop during the restart that loads Hub's tools runs again. It read the restart's audit row before Den had written it; Den's restart was not at fault. (issue 2390)
 - A Hub comment or app message for a stopped or removed agent is never lost (issue 1673). For a stopped agent Den keeps it and types it when the agent starts, also across a Den restart, and never after Hub has sent it to someone else. For a removed or unknown agent Den stops trying, says "Not delivered" in the bell and tells Hub. New setting: `hub.delivery_gone_keep_days` (30).
