@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.106] - unreleased
 
+### Migrations
+
+- To keep a Den watching npm, add one line to `den.yml`: `maintainer: <your GitHub login>`. From this release the Den whose signed-in person is the maintainer leads; every other Den follows its distribution's pin, and a Den with no maintainer follows too (Den says so once). `server_agent.role: lead` in `user.yml` no longer makes a lead. A follower with no distribution repo still follows npm's latest.
+
 ### Changed
 
 - `den.yml` names one maintainer by GitHub login (`maintainer: octocat`, issue 2443). The Den whose signed-in person is that login is the lead: it watches npm and commits the pin. Every other Den follows the team's pin, with no role to set. With no maintainer every Den follows, and Den says so once. `server_agent.role: follower` in `user.yml` stays as an override.

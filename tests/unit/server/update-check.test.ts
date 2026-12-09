@@ -199,6 +199,21 @@ describe("a follower install", () => {
     expect(calls).toEqual(["update 1.2.5"]);
   });
 
+  it("with no distribution remote, a follower targets npm latest, not its local pin", async () => {
+    const { d, calls } = fake({
+      role: () => "follower",
+      pinned: () => "1.2.0",
+      remotePin: async () => false,
+      latest: async () => "1.3.0",
+      mode: () => "auto",
+    });
+    expect(await updateCheck(d).tick()).toEqual({
+      did: "updating",
+      version: "1.3.0",
+    });
+    expect(calls).toEqual(["update 1.3.0"]);
+  });
+
   it("a lead never reads the remote pin", async () => {
     let read = 0;
     const { d } = fake({

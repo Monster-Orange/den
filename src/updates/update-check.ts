@@ -259,7 +259,7 @@ export interface UpdateCheckDeps {
   running(): string | null;
   latest(): Promise<string | null>;
   pinned(): string | null;
-  remotePin?(): Promise<string | null>;
+  remotePin?(): Promise<string | null | false>;
   role(): "lead" | "follower";
   maintainerWhy?(): RoleWhy;
   noMaintainerNote?(): void;
@@ -322,7 +322,9 @@ function sayNoMaintainer(d: UpdateCheckDeps): void {
 
 async function target(d: UpdateCheckDeps): Promise<string | null> {
   sayNoMaintainer(d);
-  return (await d.remotePin?.().catch(() => null)) ?? d.pinned();
+  const remote = await d.remotePin?.().catch(() => null);
+  if (remote) return remote;
+  return remote === false ? d.latest().catch(() => null) : d.pinned();
 }
 
 function newer(want: string | null, have: string): want is string {

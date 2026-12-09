@@ -8,6 +8,7 @@ import {
   pinOf,
   pullRemotePin,
   quietGit,
+  remoteVersion,
   readRemotePin,
   syncPin,
 } from "../../../src/updates/distribution-pin.js";
@@ -229,5 +230,20 @@ describe("syncPin on a lead", () => {
       })),
     ).toBeNull();
     expect(git(t.mine, "rev-parse", "HEAD")).toBe(head);
+  });
+});
+
+describe("remoteVersion tells no remote from an unreadable one", () => {
+  it("false with no origin, the pin with one, null when the fetch fails", async () => {
+    const plain = fs.mkdtempSync(path.join(os.tmpdir(), "dist-plain-"));
+    tmp.push(plain);
+    git(plain, "init", "-b", "main");
+    write(plain, "1.2.0");
+    expect(await remoteVersion(plain, NAME, runCommand)).toBe(false);
+    const t = team();
+    t.move("1.3.0");
+    expect(await remoteVersion(t.mine, NAME, runCommand)).toBe("1.3.0");
+    fs.rmSync(t.origin, { recursive: true, force: true });
+    expect(await remoteVersion(t.mine, NAME, runCommand)).toBeNull();
   });
 });

@@ -109,12 +109,22 @@ export async function pullRemotePin(
     : { ok: false, code: "failed", why: merged.out.trim().slice(-300) };
 }
 
+export async function hasOrigin(root: string, run: Run): Promise<boolean> {
+  const remote = await run(["git", "remote"], root);
+  return (
+    remote.code === 0 &&
+    remote.out.split("\n").some((l) => l.trim() === "origin")
+  );
+}
+
 export async function remoteVersion(
   root: string,
   name: string,
-  run: RawRun,
-): Promise<string | null> {
-  return (await readRemotePin(root, name, quietGit(run)))?.version ?? null;
+  raw: RawRun,
+): Promise<string | null | false> {
+  const run = quietGit(raw);
+  if (!(await hasOrigin(root, run))) return false;
+  return (await readRemotePin(root, name, run))?.version ?? null;
 }
 
 export async function syncPin(
