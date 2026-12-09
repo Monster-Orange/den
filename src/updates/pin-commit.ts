@@ -1,7 +1,11 @@
 import { execFile } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
-import { agentGitEnv } from "../shared/agents/git-signing.js";
+import {
+  agentGitEnv,
+  agentGitIdentity,
+} from "../shared/agents/git-signing.js";
+import type { AgentsCommitter } from "../shared/agents/agents-committer.js";
 import type { Ran } from "./den-update.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import {
@@ -695,23 +699,27 @@ async function openPr(
   };
 }
 
-const DEN_IDENT = { name: "Den agent", email: "den-agent@den.invalid" };
-
 export function pinGit(
   root: string,
   o: {
     env?: NodeJS.ProcessEnv;
+    who?: AgentsCommitter;
     signingKey?: string;
     timeoutMs?: number;
   } = {},
 ): GitRun {
-  const base = o.env ?? process.env;
+  const who = o.who ?? agentGitIdentity(undefined);
+  const signingKey = o.signingKey ?? o.who?.signingKey;
   const env: NodeJS.ProcessEnv = {
-    ...base,
+    ...(o.env ?? process.env),
     GIT_TERMINAL_PROMPT: "0",
-    ...agentGitEnv(o.signingKey ? { signingKey: o.signingKey } : undefined),
+    GIT_AUTHOR_NAME: who.name,
+    GIT_AUTHOR_EMAIL: who.email,
+    GIT_COMMITTER_NAME: who.name,
+    GIT_COMMITTER_EMAIL: who.email,
+    ...agentGitEnv(signingKey ? { signingKey } : undefined),
   };
-  const pre = o.signingKey
+  const pre = signingKey
     ? ["-c", "gpg.ssh.program=ssh-keygen"]
     : ["-c", "commit.gpgsign=false"];
   const raw = (args: string[], extra?: Record<string, string>) =>
@@ -738,29 +746,13 @@ export function pinGit(
         },
       ),
     );
-  let ident: Promise<boolean> | undefined;
-  return async (args, extra) => {
-    if (args[0] !== "commit" && args[0] !== "commit-tree")
-      return raw(args, extra);
-    const a =
-      args[0] === "commit-tree" && o.signingKey
+  return (args, extra) =>
+    raw(
+      args[0] === "commit-tree" && signingKey
         ? ["commit-tree", "-S", ...args.slice(1)]
-        : args;
-    ident ??= raw(["config", "--get", "user.email"]).then(
-      (r) => r.code === 0 && !!r.out.trim(),
-    );
-    if (await ident) return raw(a, extra);
-    return raw(
-      [
-        "-c",
-        `user.name=${DEN_IDENT.name}`,
-        "-c",
-        `user.email=${DEN_IDENT.email}`,
-        ...a,
-      ],
+        : args,
       extra,
     );
-  };
 }
 
 export function ghRepoOf(remoteUrl: string): string | null {
