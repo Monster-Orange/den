@@ -5,7 +5,6 @@ import {
   type UpdateCheckDeps,
 } from "../../../src/updates/update-check.js";
 import { roleDeps } from "../../../src/updates/distribution-pin.js";
-import { product } from "../../../src/shared/product.js";
 import { readServerAgentConfig } from "../../../src/shared/den-config.js";
 
 const cfg = (maintainer?: unknown) => ({ maintainer }) as never;
@@ -142,7 +141,7 @@ describe("no maintainer", () => {
 });
 
 describe("an upgraded Den with no maintainer", () => {
-  it("gets exactly one bell notice that names the config file, and none on the next check", async () => {
+  it("gets exactly one bell notice, and none on the next check", async () => {
     const added: Record<string, unknown>[] = [];
     const store = {
       add: (n: Record<string, unknown>) => void added.push(n),
@@ -159,10 +158,7 @@ describe("an upgraded Den with no maintainer", () => {
     expect(added[0]).toMatchObject({
       kind: "waiting",
       subject: "record:den-no-maintainer",
-      msg: {
-        key: "bell.m.noMaintainer",
-        vars: { file: product().configFile },
-      },
+      msg: { key: "bell.m.noMaintainer", vars: {} },
     });
   });
   it("a Den that has a maintainer gets none", async () => {

@@ -2,7 +2,6 @@ import * as fs from "fs";
 import * as path from "path";
 import semver from "semver";
 import type { NotificationStore } from "../notifications/notifications.js";
-import { product } from "../shared/product.js";
 import type { Ran } from "./den-update.js";
 import type { RoleWhy } from "./maintainer.js";
 
@@ -177,10 +176,10 @@ export function roleDeps(
         kind: "waiting",
         subject: NO_MAINTAINER_SUBJECT,
         scope: "workspace/den-server",
-        text: `Nobody maintains this Den's version, so it no longer follows new Den releases. To keep following npm, add the line "maintainer: <your GitHub login>" to ${product().configFile}.`,
+        text: "Nobody maintains this Den's version, so it no longer follows new Den releases",
         msg: {
           key: "bell.m.noMaintainer",
-          vars: { file: product().configFile },
+          vars: {},
         },
         link: "/server-agent",
       }),

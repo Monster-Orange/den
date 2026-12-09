@@ -4276,7 +4276,7 @@
     "bell.m.updateRollbackFailed":
       "__DEN_TITLE__ couldn't update to {v}, and the rollback failed too: __DEN_TITLE__ {from} may not start. Put the pin back on {from} in {root} and run npm install there. Why: {why}",
     "bell.m.noMaintainer":
-      "Nobody maintains this __DEN_TITLE__'s version, so it no longer follows new __DEN_TITLE__ releases. To keep following npm, add the line \"maintainer: <your GitHub login>\" to {file}",
+      "Nobody maintains this __DEN_TITLE__'s version, so it no longer follows new __DEN_TITLE__ releases",
     "bell.m.updateFailed": "__DEN_TITLE__ couldn't update to {v}: {why}",
     "bell.m.updateWaits":
       "__DEN_TITLE__'s update to {v} waits: the __DEN_TITLE__ agent is waiting on your Allow",
