@@ -4044,7 +4044,8 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   update check pushes it again, and the bell says it once. A pushed pin
   is one bell item, "Den updated to X: its pin is committed (sha) and
   pushed". A follower install never commits a pin. `server_agent.pin_commit`
-  (org config): `push` (the default), `pr` or `off`. `pr` commits the pin
+  (org config, or the person's choice in Settings, Server, which wins):
+  `push` (the default), `pr` or `off`. `pr` commits the pin
   on its own branch, `den/pin-<version>`, without moving the checkout's
   branch or index, pushes that branch and opens a pull request with `gh`
   onto the checkout's upstream branch. When `gh` can't, the branch stays

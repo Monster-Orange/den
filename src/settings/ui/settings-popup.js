@@ -346,29 +346,50 @@ async function kitRowOf(r, ctx) {
   return failedRow(r);
 }
 
+function foundBy(r) {
+  const key = `set.${r.id}.find`;
+  const words = t(key);
+  return words === key ? "" : words;
+}
+
+function searched(r, made) {
+  const terms = foundBy(r);
+  const first = [made].flat()[0];
+  if (terms && first) first.terms = terms;
+  return made;
+}
+
+const termsOf = (c) =>
+  rowsOf(c.id)
+    .flatMap((r) => [r.label, ...(r.keywords ?? []), foundBy(r)])
+    .join(" ");
+
 async function paneOf(c, level, ctx, counts, conv) {
   const rows = rowsOf(c.id);
   const base = {
     id: paneIdOf(c.id, level),
     title: c.label,
     desc: c.description ? esc(c.description) : undefined,
-    terms: rows.flatMap((r) => [r.label, ...(r.keywords ?? [])]).join(" "),
+    terms: termsOf(c),
   };
   const readOnly = await viewerReadOnly();
   const kit = await Promise.all(
     rows.map(async (r) =>
-      withLines(
-        scoped(
-          withSource(
-            shellOf(r) ? await kitRowOf(r, ctx) : conv(r, ctx),
-            sourceOf(r, c.id, ctx, counts),
+      searched(
+        r,
+        await withLines(
+          scoped(
+            withSource(
+              shellOf(r) ? await kitRowOf(r, ctx) : conv(r, ctx),
+              sourceOf(r, c.id, ctx, counts),
+            ),
+            r,
+            ctx,
           ),
           r,
           ctx,
+          { t, readOnly },
         ),
-        r,
-        ctx,
-        { t, readOnly },
       ),
     ),
   );
@@ -396,7 +417,8 @@ function navTree(ctx) {
   const at = (level) =>
     categoriesAt(level).map((c) => {
       const id = paneIdOf(c.id, level);
-      return { id, title: c.label, href: hrefFor(id, null) };
+      const terms = termsOf(c);
+      return { id, title: c.label, terms, href: hrefFor(id, null) };
     });
   const panes = categoriesAt("project").map((c) => ({
     id: paneIdOf(c.id, "project"),

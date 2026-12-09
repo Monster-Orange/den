@@ -1151,6 +1151,23 @@ export const SERVER_ROWS = [
     read: (ctx) => updateCheckText(ctx.data),
   },
   {
+    id: "server.pin_commit",
+    category: "server",
+    label: "Commit __DEN_TITLE__'s own updates",
+    description:
+      "After __DEN_TITLE__ updates itself, what happens to the new version pin. Push it: __DEN_TITLE__ commits and pushes it. Pull request: it goes on its own branch for you to review. Off: an agent or you commit it.",
+    keywords: ["pin", "update", "commit", "push", "pull request", "git"],
+    scope: "user",
+    keys: ["server_agent_pin_commit"],
+    control: seg([
+      { value: "push", label: "Push it" },
+      { value: "pr", label: "Pull request" },
+      { value: "off", label: "Off" },
+    ]),
+    read: (ctx) => ctx.data.server_agent_pin_commit ?? "push",
+    write: (v, ctx) => ctx.post({ server_agent_pin_commit: v }),
+  },
+  {
     id: "server.address",
     category: "server",
     label: "__DEN_TITLE__'s address",

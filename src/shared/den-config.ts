@@ -166,6 +166,7 @@ export interface UserConfig {
     self_update?: unknown;
     self_update_from?: string;
     role?: unknown;
+    pin_commit?: unknown;
   };
   approvals?: unknown;
   setting_baselines?: unknown;
@@ -1154,7 +1155,7 @@ export function readServerAgentConfig(
     throw new Error(
       `server_agent.update_wait_checks: a whole number, 1 or more (got ${JSON.stringify(wc)})`,
     );
-  const pcm = sa.pin_commit;
+  const pcm = user.server_agent?.pin_commit ?? sa.pin_commit;
   if (pcm !== undefined && pcm !== "push" && pcm !== "pr" && pcm !== "off")
     throw new Error(
       `server_agent.pin_commit: push, pr or off, not ${JSON.stringify(pcm)}`,
@@ -1195,7 +1196,7 @@ export function readServerAgentConfig(
     updateCheckMs: Math.round((uc ?? UPDATE_CHECK_MINUTES_DEFAULT) * 60_000),
     role: role ?? "lead",
     updateWaitChecks: wc ?? UPDATE_WAIT_CHECKS_DEFAULT,
-    pinCommit: pcm ?? "push",
+    pinCommit: (pcm as "push" | "pr" | "off" | undefined) ?? "push",
     securityUpdateSkipsQuestions: ssq ?? true,
     securityUpdateSkipsBusy: ssb ?? true,
     updateRestartWaitMs: Math.round(

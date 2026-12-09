@@ -407,7 +407,7 @@ function search(root, raw) {
     const listed = entriesOf(pane);
     const seen = new Set(listed.map((e) => e.id));
     const hits = [
-      ...listed.filter((e) => lower(e.label).includes(q)),
+      ...listed.filter((e) => lower(`${e.label} ${e.terms}`).includes(q)),
       ...[...(pane?.querySelectorAll("[data-entry]") ?? [])]
         .filter((e) => !seen.has(e.dataset.entry))
         .map((e) => ({ e, id: e.dataset.entry, label: entryLabel(e) }))
@@ -634,7 +634,7 @@ function wireTree(root, tree, h) {
 function entriesOf(pane) {
   try {
     const v = JSON.parse(pane?.dataset.dnEntries || "[]");
-    return Array.isArray(v) ? v.filter((e) => e && typeof e.id === "string" && e.label).map((e) => ({ id: e.id, label: String(e.label) })) : [];
+    return Array.isArray(v) ? v.filter((e) => e && typeof e.id === "string" && e.label).map((e) => ({ id: e.id, label: String(e.label), terms: String(e.terms ?? "") })) : [];
   } catch {
     return [];
   }
@@ -924,10 +924,10 @@ export function mountDialogNav(o) {
   function wire(dlg) {
     if (dlg.dataset.dnWired) return;
     dlg.dataset.dnWired = "1";
-    const q = dlg.querySelector(".dn-q");
     const out = (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
+      const q = dlg.querySelector(".dn-q");
       if (q?.value) {
         q.value = "";
         search(dlg, "");
@@ -1027,7 +1027,10 @@ export function mountDialogNav(o) {
         sk.close();
         await sk.closed;
       }
-      if (!dlg || dropped) return;
+      if (!dlg || dropped) {
+        kept = "";
+        return;
+      }
       cached = dlg;
     }
     document.body.append(dlg);

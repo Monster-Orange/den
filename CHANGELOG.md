@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- Settings has a row, Commit Den's own updates: push it, open a pull request, or off (issue 2413). Searching pin, update or commit lists it (the UI kit, den-ui 0.29.0, now matches a row by search words of its own). A choice made there wins over the team's `server_agent.pin_commit`.
 - Den's Settings now say when each setting last changed, and by whom (issue 2358). A setting nobody has changed since this release says "No changes yet". Den keeps only the latest change per setting, however it is made: in Settings, with `den config`, or an agent's allowed `setting_change`. A hand edit of a file is not recorded, and a setting Den stores elsewhere shows no line. In a view that can't change anything, the controls are greyed out, there is no Save, and the line says who can.
 - The UI kit (den-ui 0.28.0): the who-and-when line on a picker row is in the page's language, not always English (issue 2358).
 - den-ui 0.28.0: the Settings layout check accepts a one-field form whose Save sits under its field, in one bar with the line saying who can change it and when it last changed. (Refs #2358)
@@ -22,7 +23,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- Settings keeps your search when you pick something in the side list: the words and their results stay until you clear the field (issue 2412, den-ui 0.29.0).
+- Settings keeps your search when you pick something in the side list: the words and their results stay until you clear the field, and Escape still clears, then closes, afterwards (issue 2412, den-ui 0.29.0).
 - Den's own pin commit is the Den agents', never the machine's git user (issue 2411). After an update it was authored and committed under the repo's `user.name` and `user.email`. It now carries `agents.git.name` and `agents.git.email` (or their defaults) and is signed with the agents' key, as managed-file commits are. GitHub shows it Verified once that key is added as a signing key (`doctor` gives the command).
 - `stack up` of a stack with no routes writes no route file in the edge, and removes one left from before (issue 2407). The empty file it wrote made the edge reject every route file, so every site went down. A route file the edge would reject is now never written, and `stack up` says why.
 - The edge's own route file holds no empty router list when the edge has no routes and no HTTPS redirect, and it passes the same check as a stack's route file before it is written (issue 2416).

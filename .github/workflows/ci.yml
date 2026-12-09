@@ -254,9 +254,12 @@ jobs:
       - name: Quarantined tests (never blocks)
         if: ${{ !cancelled() && github.ref != 'refs/heads/main' && steps.pw-install.outcome != 'failure' }}
         continue-on-error: true
+        timeout-minutes: 15
         env:
           DEN_TEST_QUARANTINE: only
-        run: npx jest --forceExit --shard=${{ matrix.shard }}/10 --passWithNoTests
+        run: |
+          node scripts/quarantine-browsers.mjs --shard=${{ matrix.shard }}/10
+          npx jest --forceExit --shard=${{ matrix.shard }}/10 --passWithNoTests
 
   # Issue 95, issue 1527: the visual job. Every visual-reference test
   # (tagged @visual-reference; scripts/visual-tests.mjs lists them), on the
@@ -592,9 +595,12 @@ jobs:
         id: quarantined
         if: ${{ !cancelled() && steps.pw-install.outcome != 'failure' }}
         continue-on-error: true
+        timeout-minutes: 15
         env:
           DEN_TEST_QUARANTINE: only
-        run: npx jest --forceExit --shard=${{ matrix.shard }}/${{ needs.fast.outputs.shard_count }} --passWithNoTests
+        run: |
+          node scripts/quarantine-browsers.mjs --shard=${{ matrix.shard }}/${{ needs.fast.outputs.shard_count }}
+          npx jest --forceExit --shard=${{ matrix.shard }}/${{ needs.fast.outputs.shard_count }} --passWithNoTests
       - name: Checks that failed
         if: ${{ always() }}
         env:
