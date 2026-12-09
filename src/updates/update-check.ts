@@ -309,9 +309,11 @@ export interface UpdateCheck {
   tick(): Promise<UpdateTick>;
 }
 
-function sayNoMaintainer(d: UpdateCheckDeps, said: { none: boolean }): void {
-  if (said.none || d.maintainerWhy?.() !== "none") return;
-  said.none = true;
+const saidNone = new WeakSet<UpdateCheckDeps>();
+
+function sayNoMaintainer(d: UpdateCheckDeps): void {
+  if (saidNone.has(d) || d.maintainerWhy?.() !== "none") return;
+  saidNone.add(d);
   d.log?.(
     "update check: nobody maintains this Den's version: den.yml names no maintainer, so every Den here follows the pin",
   );
