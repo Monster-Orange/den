@@ -1,3 +1,5 @@
+import { readWebOwner } from "../sign-in/web-owner.js";
+
 export type RoleWhy = "maintainer" | "other" | "none" | "override";
 
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
@@ -23,4 +25,22 @@ export function resolveRole(a: {
   return mine
     ? { role: "lead", why: "maintainer" }
     : { role: "follower", why: "other" };
+}
+
+export function deriveRole(
+  maintainerYml: unknown,
+  override: unknown,
+  signedIn?: string | null,
+): { role: "lead" | "follower"; roleWhy: RoleWhy } {
+  if (override !== undefined && override !== "lead" && override !== "follower")
+    throw new Error(
+      `server_agent.role (user.yml): lead or follower, not ${JSON.stringify(override)}`,
+    );
+  const r = resolveRole({
+    maintainer: maintainerOf(maintainerYml),
+    signedIn:
+      signedIn === undefined ? (readWebOwner()?.login ?? null) : signedIn,
+    override,
+  });
+  return { role: r.role, roleWhy: r.why };
 }

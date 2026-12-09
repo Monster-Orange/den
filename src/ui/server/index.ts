@@ -271,7 +271,7 @@ import { runningDockerNamesAsync } from "../../projects/environment-manager/opct
 import { restoreNote } from "../../updates/restore-note.js";
 import {
   localPin,
-  maintainerDeps,
+  roleDeps,
   remoteVersion,
   syncPin,
 } from "../../updates/distribution-pin.js";
@@ -4681,10 +4681,8 @@ function approvalDeps(): ApprovalDeps {
         cli: [cli.cmd, ...cli.baseArgs],
         restartEnv: testInstallRestartEnv(),
         run: (argv, cwd) => u.runCommand(argv, cwd, env),
-        syncPin: async () =>
-          readServerAgentConfig().role === "lead"
-            ? null
-            : syncPin(root, ENGINE_PACKAGE, version, u.runCommand),
+        syncPin: (to) =>
+          syncPin(root, ENGINE_PACKAGE, to, u.runCommand, readServerAgentConfig),
         watch: (script, plan) =>
           u.spawnWatch(
             script,
@@ -11199,7 +11197,7 @@ function startUpdateCheck(): void {
         pinned: () => localPin(getDistRoot(), ENGINE_PACKAGE),
         remotePin: () =>
           remoteVersion(getDistRoot(), ENGINE_PACKAGE, u.runCommand),
-        ...maintainerDeps(readServerAgentConfig, notificationDeps),
+        ...roleDeps(readServerAgentConfig, notificationDeps),
         mode: () => (selfUpdateAuto() ? "auto" : "ask"),
         cantUpdate: () =>
           u.updateProblem(getDistRoot(), getEngineRoot(), ENGINE_PACKAGE),

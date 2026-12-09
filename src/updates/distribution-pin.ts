@@ -122,7 +122,9 @@ export async function syncPin(
   name: string,
   to: string,
   raw: RawRun,
+  role: () => { role: "lead" | "follower" },
 ): Promise<string | null> {
+  if (role().role === "lead") return null;
   const run = quietGit(raw);
   const r = await readRemotePin(root, name, run);
   if (!r) return null;
@@ -147,7 +149,7 @@ export function localPin(root: string, name: string): string | null {
   }
 }
 
-export function maintainerDeps(
+export function roleDeps(
   config: () => { role: "lead" | "follower"; roleWhy: RoleWhy },
   deps: () => { store: Pick<NotificationStore, "add"> },
 ) {

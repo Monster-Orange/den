@@ -185,7 +185,11 @@ describe("syncPin on a follower's update", () => {
   it("pulls when the approved version is the remote pin", async () => {
     const t = team();
     t.move("1.3.0");
-    expect(await syncPin(t.mine, NAME, "1.3.0", runCommand)).toBeNull();
+    expect(
+      await syncPin(t.mine, NAME, "1.3.0", runCommand, () => ({
+        role: "follower",
+      })),
+    ).toBeNull();
     expect(
       pinOf(fs.readFileSync(path.join(t.mine, "package.json"), "utf8"), NAME),
     ).toBe("1.3.0");
@@ -195,7 +199,9 @@ describe("syncPin on a follower's update", () => {
     const t = team();
     t.move("1.3.0");
     const head = git(t.mine, "rev-parse", "HEAD");
-    const why = await syncPin(t.mine, NAME, "1.4.0", runCommand);
+    const why = await syncPin(t.mine, NAME, "1.4.0", runCommand, () => ({
+      role: "follower",
+    }));
     expect(why).toEqual(expect.any(String));
     expect(git(t.mine, "rev-parse", "HEAD")).toBe(head);
   });
@@ -204,8 +210,24 @@ describe("syncPin on a follower's update", () => {
     const t = team();
     t.move("1.3.0");
     fs.appendFileSync(path.join(t.mine, "package.json"), "\n");
-    expect(await syncPin(t.mine, NAME, "1.3.0", runCommand)).toEqual(
-      expect.any(String),
-    );
+    expect(
+      await syncPin(t.mine, NAME, "1.3.0", runCommand, () => ({
+        role: "follower",
+      })),
+    ).toEqual(expect.any(String));
+  });
+});
+
+describe("syncPin on a lead", () => {
+  it("never pulls: the maintainer's folder is theirs", async () => {
+    const t = team();
+    t.move("1.3.0");
+    const head = git(t.mine, "rev-parse", "HEAD");
+    expect(
+      await syncPin(t.mine, NAME, "1.3.0", runCommand, () => ({
+        role: "lead",
+      })),
+    ).toBeNull();
+    expect(git(t.mine, "rev-parse", "HEAD")).toBe(head);
   });
 });
