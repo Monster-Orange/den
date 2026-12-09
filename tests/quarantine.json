@@ -244,6 +244,20 @@
         "sha": "bc39bdba3a274037f9bfa9b5b68b80d91d6cd8ed",
         "note": "The fifth clause came back false on a pull request that changes only the kit's version numbers. The same test code passed on run 48181168121 and on the 0.4.104-dev.2 version PR (run 48165762770). A red is never re-run."
       }
+    },
+    {
+      "file": "tests/unit/server/account-settings-contract.browser.test.ts",
+      "test": "the Account pop-up keeps the settings contract, in webkit every pane is kit rows at 1280 and 390, signed in",
+      "issue": 2422,
+      "guards": "none",
+      "added": "2026-12-08",
+      "evidence": {
+        "failed_run": 48204846794,
+        "failed_job": 147967036378,
+        "job": "pr-shards (24.13.0, 8)",
+        "sha": "4b307bbc3d9a83c1882e65ae8576645c5179a5f4",
+        "note": "The only problem reported was WebKit's page error for a cut-off fetch of /api/sessions/helpers, the page's status poll. No CI run on this sha passed it (a red is never re-run). Through this repo's browser gate, one worker, WebKit only, alternating: this sha passed 3 of 3 and next/queue at ca9d9738e passed 3 of 3."
+      }
     }
   ]
 }
