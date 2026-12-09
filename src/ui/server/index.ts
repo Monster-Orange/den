@@ -269,7 +269,11 @@ import {
 import { reapDeadDaemons } from "../../projects/daemon-reaper.js";
 import { runningDockerNamesAsync } from "../../projects/environment-manager/opctl.js";
 import { restoreNote } from "../../updates/restore-note.js";
-import { pinOf } from "../../updates/distribution-pin.js";
+import {
+  localPin,
+  remoteVersion,
+  syncPin,
+} from "../../updates/distribution-pin.js";
 import { servicesRestoreOnBoot } from "../../projects/environment-manager/restore-on-boot.js";
 import { queueConfig, restartQueue } from "./restart-queue-service.js";
 import {
@@ -4663,6 +4667,8 @@ function approvalDeps(): ApprovalDeps {
       audit(
         `asked by ${by}, allowed ${auto ? "by server_agent.self_update: auto" : "by the person"}: to ${version}: ${reason}${asked?.id ? ` [${asked.id}]` : ""}`,
       );
+      const run = (argv: string[], cwd: string) =>
+        u.runCommand(argv, cwd, env);
       const res = await u.updateDen(version, {
         root,
         engine,
@@ -4675,24 +4681,11 @@ function approvalDeps(): ApprovalDeps {
         npm,
         cli: [cli.cmd, ...cli.baseArgs],
         restartEnv: testInstallRestartEnv(),
-        run: (argv, cwd) => u.runCommand(argv, cwd, env),
-        syncPin: async () => {
-          if (readServerAgentConfig().role === "lead") return null;
-          const dp = await import("../../updates/distribution-pin.js");
-          const run = (argv: string[], cwd: string) =>
-            u.runCommand(argv, cwd, env);
-          const r = await dp.readRemotePin(root, ENGINE_PACKAGE, run);
-          if (!r) return null;
-          const local = pinOf(
-            fs.readFileSync(path.join(root, "package.json"), "utf8"),
-            ENGINE_PACKAGE,
-          );
-          if (local && !semver.gt(r.version, local)) return null;
-          const pulled = await dp.pullRemotePin(root, r.ref, run);
-          return pulled.ok
+        run,
+        syncPin: async () =>
+          readServerAgentConfig().role === "lead"
             ? null
-            : `Den didn't update to the distribution's version ${r.version}: ${pulled.why}`;
-        },
+            : syncPin(root, ENGINE_PACKAGE, run),
         watch: (script, plan) =>
           u.spawnWatch(
             script,
@@ -11204,25 +11197,9 @@ function startUpdateCheck(): void {
             `${ENGINE_PACKAGE}@latest`,
             getDistRoot(),
           ),
-        pinned: () => {
-          try {
-            return pinOf(
-              fs.readFileSync(path.join(getDistRoot(), "package.json"), "utf8"),
-              ENGINE_PACKAGE,
-            );
-          } catch {
-            return null;
-          }
-        },
-        remotePin: async () => {
-          const dp = await import("../../updates/distribution-pin.js");
-          const r = await dp.readRemotePin(
-            getDistRoot(),
-            ENGINE_PACKAGE,
-            (argv, cwd) => u.runCommand(argv, cwd),
-          );
-          return r?.version ?? null;
-        },
+        pinned: () => localPin(getDistRoot(), ENGINE_PACKAGE),
+        remotePin: () =>
+          remoteVersion(getDistRoot(), ENGINE_PACKAGE, u.runCommand),
         role: () => readServerAgentConfig().role,
         mode: () => (selfUpdateAuto() ? "auto" : "ask"),
         cantUpdate: () =>

@@ -1,3 +1,5 @@
+import * as fs from "fs";
+import * as path from "path";
 import semver from "semver";
 import type { Ran } from "./den-update.js";
 
@@ -85,4 +87,38 @@ export async function pullRemotePin(
   return merged.code === 0
     ? { ok: true }
     : { ok: false, code: "failed", why: merged.out.trim().slice(-300) };
+}
+
+export async function remoteVersion(
+  root: string,
+  name: string,
+  run: Run,
+): Promise<string | null> {
+  return (await readRemotePin(root, name, run))?.version ?? null;
+}
+
+export async function syncPin(
+  root: string,
+  name: string,
+  run: Run,
+): Promise<string | null> {
+  const r = await readRemotePin(root, name, run);
+  if (!r) return null;
+  const local = localPin(root, name);
+  if (local && !semver.gt(r.version, local)) return null;
+  const pulled = await pullRemotePin(root, r.ref, run);
+  return pulled.ok
+    ? null
+    : `Den didn't update to the distribution's version ${r.version}: ${pulled.why}`;
+}
+
+export function localPin(root: string, name: string): string | null {
+  try {
+    return pinOf(
+      fs.readFileSync(path.join(root, "package.json"), "utf8"),
+      name,
+    );
+  } catch {
+    return null;
+  }
 }
