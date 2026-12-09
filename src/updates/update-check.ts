@@ -315,7 +315,7 @@ function sayNoMaintainer(d: UpdateCheckDeps): void {
   if (saidNone.has(d) || d.maintainerWhy?.() !== "none") return;
   saidNone.add(d);
   d.log?.(
-    "update check: nobody maintains this Den's version: nobody maintains this Den's version, so it no longer follows new Den releases",
+    "update check: nobody maintains this Den's version, so it no longer follows new Den releases",
   );
   d.noMaintainerNote?.();
 }
