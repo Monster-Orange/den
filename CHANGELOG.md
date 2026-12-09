@@ -21,6 +21,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Settings keeps your search when you pick something in the side list: the words and their results stay until you clear the field (issue 2412, den-ui 0.29.0).
 - An agent is told when a person Allows or Denies its held request, or it expires: Den types the request, the decision, who decided and when into its session, with the call's result or error for an Allow, never a secret. A stopped agent gets it when it starts. (issue 2385)
 - Tests only: the skipped test of a slow stop during the restart that loads Hub's tools runs again. It read the restart's audit row before Den had written it; Den's restart was not at fault. (issue 2390)
 - A Hub comment or app message for a stopped or removed agent is never lost (issue 1673). For a stopped agent Den keeps it and types it when the agent starts, also across a Den restart, and never after Hub has sent it to someone else. For a removed or unknown agent Den stops trying, says "Not delivered" in the bell and tells Hub. New setting: `hub.delivery_gone_keep_days` (30).
