@@ -820,6 +820,10 @@
     "tests/unit/server/settings-null-clears.integration.test.ts": [
       "src/shared/settings-cli-rows.ts"
     ],
+    "tests/unit/server/settings-pin-commit-2413.browser.test.ts": [
+      "src/updates/pin-commit-setting.ts",
+      "src/settings/ui/settings-rows-server.js"
+    ],
     "tests/unit/server/settings-pressed.browser.test.ts": [
       "src/shared/settings-cli-rows.ts"
     ],
@@ -1491,6 +1495,7 @@
         "src/ui/server/public/graph-model.js",
         "src/ui/server/public/graph.css",
         "src/ui/server/public/graph.js",
+        "src/ui/server/public/local-dev-actions.js",
         "src/ui/server/public/local-dev.html"
       ],
       "run": [
@@ -1534,6 +1539,7 @@
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
@@ -1620,6 +1626,7 @@
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/settings-hub-review.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
@@ -1974,6 +1981,7 @@
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
@@ -2100,6 +2108,7 @@
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/settings-hub-review.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
@@ -2211,6 +2220,7 @@
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
@@ -2352,6 +2362,7 @@
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/settings-hub-review.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
@@ -2392,6 +2403,7 @@
     {
       "when": [
         "src/page-frame/ui/topbar.js",
+        "src/page-kit/ui/action-den.js",
         "src/page-kit/ui/busy-den.js",
         "src/page-kit/ui/combobox.js",
         "src/page-kit/ui/dialog-den.js",
@@ -2482,6 +2494,7 @@
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
@@ -2625,6 +2638,7 @@
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/settings-hub-review.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
@@ -2716,6 +2730,7 @@
         "tests/unit/server/settings-hub-github.browser.test.ts",
         "tests/unit/server/settings-hub-link-all.browser.test.ts",
         "tests/unit/server/settings-hub-project.browser.test.ts",
+        "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
@@ -2870,6 +2885,7 @@
         "tests/unit/scripts/release-tree.test.ts",
         "tests/unit/scripts/review-ok.test.ts",
         "tests/unit/test-infra/release-promote.test.ts",
+        "tests/unit/test-infra/release-quarantine-2326.test.ts",
         "tests/unit/version-sync.test.ts"
       ],
       "why": "tests that read the changelog"
@@ -2940,6 +2956,7 @@
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
@@ -3084,6 +3101,7 @@
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/settings-hub-review.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
@@ -3211,7 +3229,11 @@
     },
     {
       "when": ["tests/quarantine.json"],
-      "run": ["tests/unit/test-infra/quarantine.test.ts"],
+      "run": [
+        "tests/unit/test-infra/quarantine-browsers-2426.test.ts",
+        "tests/unit/test-infra/quarantine.test.ts",
+        "tests/unit/test-infra/release-quarantine-2326.test.ts"
+      ],
       "why": "tests that read tests/quarantine.json"
     },
     {
@@ -3335,7 +3357,10 @@
     },
     {
       "when": ["tests/fixtures/quarantine/**"],
-      "run": ["tests/unit/test-infra/quarantine.test.ts"],
+      "run": [
+        "tests/unit/test-infra/quarantine.test.ts",
+        "tests/unit/test-infra/release-quarantine-2326.test.ts"
+      ],
       "why": "tests that read tests/fixtures/quarantine/"
     },
     {
@@ -3554,6 +3579,11 @@
       "why": "tests that run scripts/pw-server.mjs"
     },
     {
+      "when": ["scripts/quarantine-browsers.mjs"],
+      "run": ["tests/unit/test-infra/quarantine-browsers-2426.test.ts"],
+      "why": "tests that run scripts/quarantine-browsers.mjs"
+    },
+    {
       "when": ["scripts/queue-merge-tests.mjs"],
       "run": ["tests/unit/test-infra/queue-merge-tests.test.ts"],
       "why": "tests that run scripts/queue-merge-tests.mjs"
@@ -3586,6 +3616,11 @@
         "tests/unit/test-infra/release-promote.test.ts"
       ],
       "why": "tests that run scripts/release-promote.sh"
+    },
+    {
+      "when": ["scripts/release-quarantine.mjs"],
+      "run": ["tests/unit/test-infra/release-quarantine-2326.test.ts"],
+      "why": "tests that run scripts/release-quarantine.mjs"
     },
     {
       "when": ["scripts/release-record.mjs"],
@@ -5669,6 +5704,14 @@
     {
       "when": ["src/shared/settings-cli-rows.ts"],
       "run": ["tests/unit/server/settings-null-clears.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/settings/ui/settings-rows-server.js",
+        "src/updates/pin-commit-setting.ts"
+      ],
+      "run": ["tests/unit/server/settings-pin-commit-2413.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

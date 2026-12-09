@@ -124,7 +124,7 @@ html.dn-lock, html.dn-lock body { overflow: hidden; }
 .dn-tree { display: flex; flex-direction: column; gap: 2px; flex: none; }
 .dn-lv { padding-bottom: 6px; }
 .dn-lv + .dn-lv { border-top: 1px var(--edge-style, solid) var(--border); padding-top: 6px; }
-.dn-lv[hidden], .dn-pj[hidden], .dn-trow[hidden], .dn-tree .dn-row[hidden] { display: none; }
+.dn-lv[hidden], .dn-pj[hidden], .dn-trow[hidden], .dn-tree .dn-row[hidden], .dn-list .dn-row[hidden] { display: none; }
 .dn-lv-h, .dn-pj-h, .dn-more { display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; width: 100%; min-height: 32px; margin: 0; border: 0; border-radius: var(--r-btn); background: transparent; color: var(--muted); font: inherit; font-size: var(--fs-s); text-align: start; cursor: pointer; }
 .dn-lv-h { padding: 6px 8px; color: var(--text); font-weight: 600; }
 .dn-pj-h { padding: 6px 8px 6px 14px; }

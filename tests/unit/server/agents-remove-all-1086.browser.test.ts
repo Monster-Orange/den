@@ -97,7 +97,9 @@ function removals(p: Page): string[] {
   return seen;
 }
 
-const confirm = (p: Page) => p.locator('dialog[open][role="alertdialog"]');
+const dialogs = (p: Page) => p.locator("dialog[open]");
+const left = (p: Page) => p.locator("[data-toasts] [data-toast]:has(li)");
+const UNDO = '[data-toasts] [data-toast-btn="undo"]';
 const gone = (p: Page) =>
   p.waitForSelector("#agl [data-stopped]", {
     state: "detached",
@@ -105,7 +107,7 @@ const gone = (p: Page) =>
   });
 
 describe("Remove all stopped (issue 1086)", () => {
-  it("one project: the button counts it, one confirm removes exactly its stopped agents", async () => {
+  it("one project: the button counts it, one press removes exactly its stopped agents, and Undo restores them", async () => {
     if (!browser) return;
     seedStopped("north", NORTH);
     seedStopped("south", ["night"]);
@@ -115,16 +117,18 @@ describe("Remove all stopped (issue 1086)", () => {
     expect(await button.getAttribute("data-n")).toBe("3");
     expect(await button.textContent()).toContain("(3)");
     await button.click();
-    await confirm(p).locator('[data-dk="cancel"]').click();
-    await confirm(p).waitFor({ state: "detached" });
-    expect(sent).toEqual([]);
-    await button.click();
-    await confirm(p).locator('button[value="ok"]').click();
     await gone(p);
+    expect(await dialogs(p).count()).toBe(0);
     expect([...sent].sort()).toEqual(NORTH.map((i) => `north/${i}`).sort());
     expect(NORTH.map(kept)).toEqual([false, false, false]);
     expect([kept("runner"), kept("night")]).toEqual([true, true]);
     expect(await button.count()).toBe(0);
+    const back = p.waitForResponse("**/api/agents/restore");
+    await p.locator(UNDO).click();
+    expect((await back).request().postDataJSON()).toEqual({
+      agents: expect.arrayContaining(NORTH),
+    });
+    expect(NORTH.map(kept)).toEqual([true, true, true]);
     await p.context().close();
   }, 60_000);
 
@@ -136,8 +140,8 @@ describe("Remove all stopped (issue 1086)", () => {
     const sent = removals(p);
     expect(await p.locator(BUTTON).getAttribute("data-n")).toBe("4");
     await p.locator(BUTTON).click();
-    await confirm(p).locator('button[value="ok"]').click();
     await gone(p);
+    expect(await dialogs(p).count()).toBe(0);
     expect([...sent].sort()).toEqual(
       [...NORTH.map((i) => `north/${i}`), "south/night"].sort(),
     );
@@ -157,9 +161,10 @@ describe("Remove all stopped (issue 1086)", () => {
       }),
     );
     await p.locator(BUTTON).click();
-    await confirm(p).locator('button[value="ok"]').click();
-    const told = p.locator("dialog[open] [data-failed]");
+    const told = left(p).locator("[data-failed]");
     await told.waitFor({ timeout: 20_000 });
+    expect(await dialogs(p).count()).toBe(0);
+    expect(await left(p).locator('[data-toast-btn="close"]').count()).toBe(1);
     expect(await told.getAttribute("data-failed")).toBe("keeper");
     expect(await told.textContent()).toContain("E_PROBE_1086");
     expect(NORTH.map(kept)).toEqual([false, true, false]);
@@ -185,9 +190,9 @@ describe("Remove all stopped (issue 1086)", () => {
     const button = p.locator(BUTTON);
     await p.waitForSelector(`${BUTTON}[data-n="2"]`);
     await button.click();
-    await confirm(p).locator('button[value="ok"]').click();
-    const told = p.locator("dialog[open] [data-skipped]");
+    const told = left(p).locator("[data-skipped]");
     await told.waitFor({ timeout: 20_000 });
+    expect(await dialogs(p).count()).toBe(0);
     expect(await told.getAttribute("data-skipped")).toBe("keeper");
     expect(await told.getAttribute("data-why")).toBe("held_write");
     expect([...sent].sort()).toEqual(["north/lookout", "north/scout"]);

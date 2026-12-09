@@ -1,4 +1,4 @@
-import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
+import { redrawSettings, undoToast } from "/page-kit/ui/action-den.js";
 import { wireCombo } from "/page-kit/ui/combobox.js";
 import {
   ROT_SCOPES,
@@ -186,33 +186,6 @@ export function hubProjectHtml(b, t, name) {
   );
 }
 
-async function askHubUnlink(ctx, t, project, hub) {
-  const html = dialogHtml({
-    kind: "confirm",
-    id: "hubp-dlg",
-    ids: { h: "hubp-dlg-h" },
-    className: "hubp-dlg",
-    role: "dialog",
-    title: t("hubp.unlinkAsk", { project, hub }),
-    body: `<p class="set-note">${escR(t("hubp.unlinkDoes", { project, hub }))}</p>`,
-    actions: [
-      {
-        label: t("hubp.cancel"),
-        value: "cancel",
-        attrs: { "data-hubp-dlg": "cancel" },
-      },
-      {
-        label: t("hubp.unlinkYes"),
-        value: "yes",
-        kind: "primary",
-        attrs: { "data-hubp-dlg": "yes" },
-      },
-    ],
-  });
-  const h = mountDialog(html, { focus: '[data-hubp-dlg="cancel"]' });
-  return (await h.closed) === "yes";
-}
-
 export function wireHubProject(host, ctx, url, t, b) {
   const err = (msg) => {
     const e = host.querySelector(".rt-err");
@@ -281,22 +254,62 @@ export function wireHubProject(host, ctx, url, t, b) {
     }, HUBP_POLL_MS);
   }
   const unlinkBtn = host.querySelector('[data-hubp-action="unlink"]');
-  unlinkBtn?.addEventListener("click", () =>
-    askHubUnlink(
-      ctx,
-      t,
-      String(b?.project ?? ""),
-      b?.hub?.name || b?.hub?.slug || b?.elsewhere?.name || "",
-    ).then((yes) => {
-      if (yes) put(null, unlinkBtn);
-    }),
-  );
+  unlinkBtn?.addEventListener("click", () => {
+    const redraw = () => renderHubProject(host, ctx);
+    void hubpUnlink(ctx, url, String(b?.project ?? ""), unlinkBtn, redraw).then(
+      (ok) => ok && redraw(),
+    );
+  });
 }
 
-function hubpPut(ctx, url, hub, pressed) {
-  const release =
-    globalThis.window?.denShell?.holdDots?.(pressed) ?? (async () => {});
-  return ctx.shell.api("PUT", url, { hub }).finally(release);
+export const hubpUi = { undo: undoToast };
+
+const hubSlot = (project) => `hub-link:${project}`;
+
+async function hubpUnlink(ctx, url, project, el, after) {
+  let prev = null;
+  const button = el?.tagName === "BUTTON" ? el : undefined;
+  const done = await ctx.shell.busyAction(
+    "hub-unlink",
+    async (headers) => {
+      prev ??= (await ctx.shell.api("GET", url))?.hub ?? null;
+      return ctx.shell.api("PUT", url, { hub: null }, { headers });
+    },
+    { button, slot: hubSlot(project), vars: { project }, toastFast: false },
+  );
+  if (done === undefined || done === null) return false;
+  if (prev?.id)
+    hubpUi.undo({
+      id: `hub-unlink:${project}`,
+      text: ctx.shell.t("hubp.unlinked", {
+        project,
+        hub: prev.name || prev.slug,
+      }),
+      anchor: el,
+      slot: hubSlot(project),
+      run: (headers) =>
+        ctx.shell.api("PUT", url, { hub: prev.id }, { headers }),
+      after,
+    });
+  return true;
+}
+
+async function hubpPut(ctx, url, hub, pressed) {
+  const button = pressed?.tagName === "BUTTON" ? pressed : undefined;
+  const project = decodeURIComponent(url.split("/").at(-2));
+  const done = await ctx.shell.busyAction(
+    "link",
+    (headers) => ctx.shell.api("PUT", url, { hub }, { headers }),
+    {
+      button,
+      slot: hubSlot(project),
+      vars: { project },
+      quietFail: true,
+      inlineError: true,
+      toastFast: false,
+    },
+  );
+  if (done === undefined || done === null) throw new Error("");
 }
 
 function hubpCreate(ctx, url, name, button, onFail) {
@@ -314,22 +327,6 @@ function hubpCreate(ctx, url, name, button, onFail) {
 }
 
 const hubpUrl = (ws) => `/api/workspaces/${encodeURIComponent(ws)}/hub-project`;
-
-export const hubpAsk = {
-  confirm: (o) =>
-    import("/page-kit/ui/dialog-den.js").then((m) => m.askConfirm(o)),
-};
-
-let hubpNow = "";
-
-function hubpUnlinkConfirm(t, ws, hub) {
-  return {
-    title: t("hubp.unlinkAsk", { project: ws, hub }),
-    body: t("hubp.unlinkDoes", { project: ws, hub }),
-    okLabel: t("hubp.unlinkYes"),
-    danger: true,
-  };
-}
 
 export async function hubProjectShell(ctx, row) {
   const t = (k, v) => ctx.shell.t(k, v);
@@ -449,14 +446,12 @@ export async function hubProjectShell(ctx, row) {
     ],
     submit: t("hubp.create"),
   };
-  const unlinkBtn = (hub) => ({
+  const unlinkBtn = {
     label: t("hubp.unlink"),
     action: `${row.id}|unlink`,
-    confirm: hubpUnlinkConfirm(t, ws, hub),
-  });
+  };
   if (linked) {
     const hub = linked.name || linked.slug;
-    hubpNow = hub;
     return [
       {
         ...head,
@@ -467,7 +462,7 @@ export async function hubProjectShell(ctx, row) {
           t("hubp.unlinkDoes", { project: ws, hub }),
         ),
         status: t("hubp.does", { project: ws, hub }),
-        buttons: [unlinkBtn(hub)],
+        buttons: [unlinkBtn],
       },
       pick(t("hubp.switchL"), others ? t("hubp.moreNote") : t("hubp.noOther")),
       ...tail,
@@ -520,7 +515,7 @@ export async function hubProjectShell(ctx, row) {
           nowHost: hubHostOf(away.now?.origin),
           nowCompany: String(away.now?.company || ""),
         }),
-        buttons: [unlinkBtn(String(away.name || ""))],
+        buttons: [unlinkBtn],
       },
       ...(groups.length ? [pick(t("hubp.linkProject", { project: ws }))] : []),
       create,
@@ -561,13 +556,16 @@ export async function hubProjectAct(action, ctx, el, value) {
     }
     return true;
   };
-  if (verb === "unlink") return save(null);
-  if (verb === "pick") {
-    if (value != null && value !== "") return save(String(value));
-    const ask = hubpUnlinkConfirm(t, ws, hubpNow);
-    const ok = await hubpAsk.confirm({ ...ask, message: ask.body });
-    return ok ? save(null) : true;
-  }
+  const unlink = async () => {
+    const row = String(action).split("|")[0];
+    if (!(await hubpUnlink(ctx, url, ws, el, () => redrawSettings(row))))
+      throw new Error(t("set.ui.notSaved"));
+    return true;
+  };
+  if (verb === "reload") return true;
+  if (verb === "unlink") return unlink();
+  if (verb === "pick")
+    return value != null && value !== "" ? save(String(value)) : unlink();
   if (verb !== "submit") return false;
   const f = el?.closest?.("form") ?? el;
   const nm = String(f?.querySelector?.('[name="name"]')?.value ?? "")
@@ -1596,7 +1594,7 @@ async function hubSaveUrl(ctx, url, button, inForm = false) {
       { button },
     );
     if (!r) return true;
-    await restartDen({ confirm: false, from: "settings" });
+    await restartDen({ from: "settings" });
     hubAddrOpen = false;
     hubSaid = {
       flash: {

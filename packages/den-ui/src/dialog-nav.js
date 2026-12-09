@@ -366,7 +366,7 @@ export function dialogNavHtml(o) {
   return (
     `<div class="dn dn-page${cls}" id="${esc(o.id)}" role="region" aria-labelledby="${esc(titleId)}"${attrs(data)}>` +
     `<div class="dk-hd dn-hd"><h2 class="dn-title" id="${esc(titleId)}" tabindex="-1">${esc(o.title)}</h2>` +
-    `<span class="dk-acts dn-acts"><a class="den-btn dk-btn dk-x" href="${esc(o.closeHref)}" data-dn-close>${esc(w.close)}</a></span></div>` +
+    `<span class="dk-acts dn-acts"><a class="den-btn dk-btn dk-x" href="${esc(o.closeHref)}" data-dn-close aria-label="${esc(w.close)}" title="${esc(w.close)}"><span class="dk-x-i" aria-hidden="true">✕</span></a></span></div>` +
     grid +
     `</div>`
   );
@@ -407,7 +407,7 @@ function search(root, raw) {
     const listed = entriesOf(pane);
     const seen = new Set(listed.map((e) => e.id));
     const hits = [
-      ...listed.filter((e) => lower(e.label).includes(q)),
+      ...listed.filter((e) => lower(`${e.label} ${e.terms}`).includes(q)),
       ...[...(pane?.querySelectorAll("[data-entry]") ?? [])]
         .filter((e) => !seen.has(e.dataset.entry))
         .map((e) => ({ e, id: e.dataset.entry, label: entryLabel(e) }))
@@ -451,6 +451,15 @@ function search(root, raw) {
 }
 
 const seen = (el) => el.getClientRects().length > 0;
+
+const typed = (root) => root.querySelector(".dn-q")?.value ?? "";
+
+function keepSearch(root, value) {
+  const q = root.querySelector(".dn-q");
+  if (!q || !value) return;
+  q.value = value;
+  search(root, value);
+}
 
 function treeFilter(tree, q) {
   tree.classList.toggle("dn-searching", Boolean(q));
@@ -625,7 +634,7 @@ function wireTree(root, tree, h) {
 function entriesOf(pane) {
   try {
     const v = JSON.parse(pane?.dataset.dnEntries || "[]");
-    return Array.isArray(v) ? v.filter((e) => e && typeof e.id === "string" && e.label).map((e) => ({ id: e.id, label: String(e.label) })) : [];
+    return Array.isArray(v) ? v.filter((e) => e && typeof e.id === "string" && e.label).map((e) => ({ id: e.id, label: String(e.label), terms: String(e.terms ?? "") })) : [];
   } catch {
     return [];
   }
@@ -752,11 +761,6 @@ export function hydrateDialogNav(root, o = {}) {
   const h = {
     pick(pane, entry) {
       const at = showPane(root, pane, true);
-      const q = root.querySelector(".dn-q");
-      if (q?.value) {
-        q.value = "";
-        search(root, "");
-      }
       if (at) void fillPane(root, at, o);
       if (entry) requestAnimationFrame(() => flash(root, at, entry));
     },
@@ -836,6 +840,7 @@ export function mountDialogNav(o) {
   let state = null;
   let clearOnPop = false;
   let gone = false;
+  let kept = "";
   let ctxParams = [];
   const ctxKey = () => JSON.stringify(ctxParams);
   const takeKeys = (href) => {
@@ -856,6 +861,7 @@ export function mountDialogNav(o) {
       if (!state) return null;
       const { pushed, depth, opener } = state;
       close({ quiet: true });
+      kept = "";
       return { pushed, depth, opener };
     },
   };
@@ -906,11 +912,6 @@ export function mountDialogNav(o) {
     if (!state) return;
     const { dlg } = state;
     const at = showPane(dlg, pane, true);
-    const q = dlg.querySelector(".dn-q");
-    if (q?.value) {
-      q.value = "";
-      search(dlg, "");
-    }
     if (phone() && !state.paned) {
       history.pushState({ dn: param, pane: at }, "", urlWith(at));
       state.depth++;
@@ -923,10 +924,10 @@ export function mountDialogNav(o) {
   function wire(dlg) {
     if (dlg.dataset.dnWired) return;
     dlg.dataset.dnWired = "1";
-    const q = dlg.querySelector(".dn-q");
     const out = (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
+      const q = dlg.querySelector(".dn-q");
       if (q?.value) {
         q.value = "";
         search(dlg, "");
@@ -1026,7 +1027,10 @@ export function mountDialogNav(o) {
         sk.close();
         await sk.closed;
       }
-      if (!dlg || dropped) return;
+      if (!dlg || dropped) {
+        kept = "";
+        return;
+      }
       cached = dlg;
     }
     document.body.append(dlg);
@@ -1035,6 +1039,8 @@ export function mountDialogNav(o) {
     o.onMount?.(dlg);
     const want = pane || dlg.dataset.dnCurrent;
     const at = showPane(dlg, want, Boolean(pane) && !!want);
+    keepSearch(dlg, kept);
+    kept = "";
     state = depth0
       ? { dlg, pushed: depth0.pushed, opener, depth: depth0.depth, paned: false }
       : { dlg, pushed: push, opener, depth: push ? 1 : 0, paned: false };
@@ -1062,11 +1068,13 @@ export function mountDialogNav(o) {
     for (const a of [...dlg.attributes]) if (!keep.has(a.name) && !next.hasAttribute(a.name)) dlg.removeAttribute(a.name);
     for (const a of [...next.attributes]) if (!keep.has(a.name)) dlg.setAttribute(a.name, a.value);
     dlg.classList.add("dn-js");
+    const query = typed(dlg);
     dlg.replaceChildren(...next.childNodes);
     wireInner(dlg, dlg._dnWire);
     dlg._dnMounted?.show(state.opener);
     o.onMount?.(dlg);
     const at = showPane(dlg, pane || dlg.dataset.dnCurrent, Boolean(pane));
+    keepSearch(dlg, query);
     history.replaceState(history.state, "", urlWith(phone() && !pane ? "" : at));
     if (at) void fillPane(dlg, at, o);
     fire(dlg, "dn:open", { pane: at });
@@ -1095,6 +1103,7 @@ export function mountDialogNav(o) {
     }
     const { dlg, pushed, depth } = state;
     state = null;
+    kept = c.quiet ? typed(dlg) : "";
     if (!c.quiet) TREE.delete(dlg.id);
     for (const el of dlg.querySelectorAll(".dn-pane input, .dn-pane textarea")) {
       if ("defaultValue" in el) el.value = el.defaultValue;

@@ -109,7 +109,6 @@ describe("?ws= for a workspace that isn't active", () => {
       new URL(r.url()).pathname.endsWith("/remove"),
     );
     await p.locator('#agl [data-act="remove-stopped"]').click();
-    await p.locator('dialog[open] [data-dk="ok"]').click();
     expect(new URL((await req).url()).pathname).toBe(
       "/api/workspaces/west/agents/drifter/remove",
     );

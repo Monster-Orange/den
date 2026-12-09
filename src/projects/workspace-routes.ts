@@ -2,6 +2,7 @@
 import {
   projectSettingFields,
 } from "../shared/setting-changes.js";
+import { removeServiceRoute, restoreServiceRoute } from "./removed-services-routes.js";
 import { repoHasRuntime } from "./repo-kind.js";
 import { reservedWorkspaceError } from "../shared/agents/server-agent.js";
 import { loadApplicationTree } from "./environment-manager/load-applications.js";
@@ -110,7 +111,6 @@ import { redactRemote } from "./environment-manager/git-remote.js";
 import { getDistRoot } from "../shared/paths.js";
 import {
   isMultiBlueprint,
-  recordRemovedFromWorkspace,
   seedBlueprintWorkspaces,
   seedDefaultWorkspace,
 } from "./environment-manager/default-workspace.js";
@@ -1139,43 +1139,11 @@ export async function handleWorkspaceRoutes(
         return send400(res, `Invalid request: ${(e as Error).message}`);
       }
     }
-    if (req.method === "DELETE") {
-      try {
-        const body = await readBody(req);
-        const { workspace, address } = JSON.parse(body) as {
-          workspace?: string;
-          address?: string;
-        };
-        if (!address) return send400(res, "address required");
-
-        const file = readWorkspacesFile();
-        const wsName = workspace ?? file.focus ?? file.active[0];
-        if (!wsName || !file.workspaces[wsName])
-          return send400(res, `project "${wsName ?? ""}" not found`);
-
-        const services = file.workspaces[wsName].services;
-        const catalog = readCatalog();
-        recordRemovedFromWorkspace(
-          file,
-          wsName,
-          parseAddress(address, catalog).repoName,
-        );
-        if (services[address] !== undefined) {
-          delete services[address];
-        } else {
-          for (const key of Object.keys(services)) {
-            if (parseAddress(key, catalog).repoName === address) {
-              delete services[key];
-            }
-          }
-        }
-        writeWorkspacesFile(file);
-        return sendJson(res, { ok: true });
-      } catch (e) {
-        return send400(res, `Invalid request: ${(e as Error).message}`);
-      }
-    }
+    if (req.method === "DELETE") return removeServiceRoute(req, res);
   }
+
+  if (pathname === "/api/workspaces/services/restore" && req.method === "POST")
+    return restoreServiceRoute(req, res);
 
   if (pathname === "/api/workspaces/settings") {
     if (req.method === "GET") {

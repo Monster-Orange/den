@@ -17,6 +17,7 @@ import {
   providerServices,
   renderOverride,
   renderStackRoutes,
+  assertStackRoutes,
   routedNetworks,
 } from "./render.js";
 import {
@@ -297,6 +298,21 @@ function stackRoutesFile(edge: EdgeConfig, project: string): string {
   return path.join(edge.stateDir, "dynamic", `stack-${project}.yml`);
 }
 
+function writeStackRoutes(
+  ctx: StackContext,
+  s: StackConfig,
+  resolved: ResolvedProject,
+): void {
+  const file = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
+  if (!Object.keys(s.routes).length) {
+    fs.rmSync(file, { force: true });
+    return;
+  }
+  const text = renderStackRoutes(ctx.edge, s, resolved);
+  assertStackRoutes(s.name, text);
+  writeFileAtomic(file, text);
+}
+
 export function rejoinEdgeNetworks(
   contexts: StackContext[],
   onLine: (line: string) => void = console.log,
@@ -408,10 +424,7 @@ export function stackUp(
   }
   const nets = routedNetworks(s, resolved);
   joinEdge(ctx.edge, nets);
-  writeFileAtomic(
-    stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace)),
-    renderStackRoutes(ctx.edge, s, resolved),
-  );
+  writeStackRoutes(ctx, s, resolved);
   return { project: resolved.name, networks: nets };
 }
 

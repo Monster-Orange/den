@@ -1,5 +1,18 @@
 (function (m) {
   m.es = {
+    "busy.undoW": "Deshaciendo…",
+    "busy.undoS": "Deshecho.",
+    "busy.undoF": "No se pudo deshacer.",
+    "busy.unlinkW": "Desvinculando {project}…",
+    "busy.unlinkS": "Se desvinculó {project}.",
+    "busy.unlinkF": "No se pudo desvincular {project}.",
+    "hubp.unlinked": "Se desvinculó {project} del proyecto de Hub {hub}.",
+    "gate.priorityOffDone": "La prioridad de versión está desactivada.",
+    "dlg.autoOffDone": "El inicio automático de {repo} está desactivado.",
+    "dlg.autoOffDeps": "Es una dependencia obligatoria de: {list}. El inicio de su proyecto puede fallar mientras esté desactivado.",
+    "dlg.autoFail": "No se pudo cambiar el inicio automático de {repo}.",
+    "pmode.changed": "Se cambió el modo del proyecto.",
+    "acct.moved": "Se cambió el orden.",
     "g.pinned": "Fijados",
     "g.develop": "Desarrollo",
     "g.verify": "Verificación",
@@ -682,8 +695,7 @@
     "stale.aria": "Servidor desactualizado: reiniciar",
     "stale.label": "servidor desactualizado",
     "stale.restart": "Reiniciar",
-    "rd.menu": "Reiniciar Den…",
-    "rd.title": "¿Reiniciar Den?",
+    "rd.menu": "Reiniciar Den",
     "wsd.title": "“{ws}” tiene agentes ({n})",
     "wsd.running": "en marcha",
     "wsd.move": "Moverlos a",
@@ -699,9 +711,6 @@
     "dlg.close": "Cerrar",
     "dlg.keep": "Conservar",
     "dlg.delete": "Eliminar",
-    "dlg.remove": "Quitar",
-    "dlg.removeSvcT": "¿Quitar el servicio?",
-    "dlg.removeSvc": "¿Quitar “{svc}” de “{ws}”?",
     "dlg.delProjT": "¿Eliminar el proyecto?",
     "dlg.delProj": "¿Eliminar el proyecto “{ws}”?",
     "dlg.dirT": "¿Eliminar también su carpeta?",
@@ -719,23 +728,10 @@
     "dlg.renameT": "Cambiar el nombre del proyecto",
     "dlg.rename": "Nuevo nombre para el proyecto “{ws}”:",
     "dlg.renameGo": "Cambiar nombre",
-    "dlg.openT": "Ejecútalo tú",
     "dlg.editorFail":
       "No se pudo abrir Terminal.app automáticamente.\n\nEjecuta esto en tu terminal:\n\n  {cmd}\n\n{msg}",
     "dlg.termFail":
       "No se pudo abrir la terminal automáticamente.\n\nEjecuta esto en tu terminal:\n\n  {cmd}\n\n{msg}",
-    "dlg.autoOffT": "¿Desactivar el inicio automático de {repo}?",
-    "dlg.autoOff":
-      "Es una dependencia estricta de: {list}. Mientras esté desactivado, el Up de su proyecto puede fallar la comprobación de disponibilidad.",
-    "dlg.autoOffGo": "Desactivar",
-    "rd.keepsHead": "Sigue en marcha:",
-    "rd.keepsAgents": "Los agentes y sus terminales",
-    "rd.keepsServices": "Los servicios y los despliegues en GitHub",
-    "rd.pausesHead": "Se pausa unos segundos y vuelve a conectarse:",
-    "rd.pausesLive":
-      "Las vistas en vivo de esta página: terminales, registros, un registro de despliegue abierto",
-    "rd.go": "Reiniciar",
-    "rd.cancel": "Cancelar",
     "rd.restarting": "Reiniciando Den…",
     "rd.back": "Den ha vuelto.",
     "busy.linkW": "Vinculando proyectos…",
@@ -811,10 +807,6 @@
     "keep.tokenSave": "Guardar",
     "keep.tokenFailed": "No se guardó: {error}",
     "keep.tokenClear": "Quitar",
-    "gate.priorityOffTitle": "¿Desactivar la prioridad de versión?",
-    "gate.priorityOffAsk":
-      "0 desactiva la prioridad de versión para todos los repositorios de esta máquina. Una ejecución de versión que alguien espera queda entonces detrás de las normales.",
-    "gate.priorityOffOk": "Desactivarla",
     "keep.clearTitle": "¿Quitar el token de inicio de sesión?",
     "keep.clearAsk":
       "Se quita del almacén de secretos. Con «Mantener los agentes al cerrar sesión», los agentes no podrán iniciar sesión hasta que se defina uno nuevo.",
@@ -1125,6 +1117,13 @@
       "Cuando sale un __DEN_TITLE__ nuevo. Preguntar: la actualización espera tu permiso en la campana. Automático: __DEN_TITLE__ se actualiza en un momento tranquilo y vuelve atrás por sí mismo si la versión nueva no arranca.",
     "set.server.self_update.o.ask": "Preguntar",
     "set.server.self_update.o.auto": "Automático",
+    "set.server.pin_commit": "Commit de las actualizaciones de __DEN_TITLE__",
+    "set.server.pin_commit.d":
+      "Cuando __DEN_TITLE__ se actualiza solo, qué pasa con la versión nueva fijada. Subirla: __DEN_TITLE__ hace el commit y lo sube. Pull request: va en su propia rama para que la revises. No: la confirmas tú o un agente.",
+    "set.server.pin_commit.o.push": "Subirla",
+    "set.server.pin_commit.o.pr": "Abrir un PR",
+    "set.server.pin_commit.o.off": "No",
+    "set.server.pin_commit.find": "pin fijar fijada actualizar actualización commit subir",
     "set.server.update_check": "Comprobaciones de versión",
     "set.server.update_check.d":
       "De dónde viene la opción Versiones nuevas, y cuándo __DEN_TITLE__ buscó una versión nueva por última vez y cuándo vuelve a buscar.",
@@ -1742,9 +1741,6 @@
     "hubp.unlinkDoes":
       "Desvincular lo detiene. Los documentos, maquetas y comentarios nuevos de los agentes de {project} irán a Sin archivar en Hub. Lo que ya está en {hub} se queda allí. El nombre que Den muestra no cambia.",
     "hubp.cliL": "Desde una terminal:",
-    "hubp.unlinkAsk": "¿Desvincular {project} del proyecto de Hub {hub}?",
-    "hubp.unlinkYes": "Sí, desvincular",
-    "hubp.cancel": "Cancelar",
     "hubp.waiting":
       "Den no sabe qué proyecto de Hub corresponde a {project}, así que no se guarda nada de {project} hasta que elijas uno.",
     "hubp.pickBtn": "Elegir un proyecto de Hub",

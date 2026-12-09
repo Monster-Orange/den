@@ -1,5 +1,6 @@
 import { openAgentModeMenu } from "/persona-ui.js";
 import { formatTime } from "/kit/time.js";
+import { redrawSettings, undoToast } from "/page-kit/ui/action-den.js";
 import {
   PROJECT_COLOURS,
   projectColour,
@@ -171,9 +172,7 @@ export function renderProjectMode(host, ctx) {
       (headers) => ctx.shell.api("POST", url, body, { headers }),
       {
         button,
-        ...(kind === "save" ? { toastFast: false } : {}),
-        onFail: (e) =>
-          fail(e, t(kind === "save" ? "busy.saveF" : "pmode.followF")),
+        onFail: (e) => fail(e, t("pmode.followF")),
       },
     );
   return ctx.shell
@@ -184,10 +183,10 @@ export function renderProjectMode(host, ctx) {
         b.addEventListener("click", () => {
           const m = b.getAttribute("data-pmode");
           if (m === (v?.mode ?? "none")) return;
-          return post("save", { mode: m === "none" ? null : m }, b).then(
-            (r) => {
-              if (r !== undefined && r !== null)
-                return renderProjectMode(host, ctx);
+          const redraw = () => renderProjectMode(host, ctx);
+          return setMode(ctx, ws, m === "none" ? null : m, b, redraw).then(
+            (ok) => {
+              if (ok) return redraw();
             },
           );
         }),
@@ -228,6 +227,31 @@ export function renderProjectMode(host, ctx) {
 }
 
 const modeUrl = (ws) => `/api/workspaces/${encodeURIComponent(ws)}/agent-modes`;
+
+async function setMode(ctx, ws, mode, button, after) {
+  let was;
+  const done = await ctx.shell.busyAction(
+    "save",
+    async (headers) => {
+      if (was === undefined)
+        was = (await ctx.shell.api("GET", modeUrl(ws)))?.mode ?? null;
+      return ctx.shell.api("POST", modeUrl(ws), { mode }, { headers });
+    },
+    { button, slot: `project-mode:${ws}`, toastFast: false },
+  );
+  if (done === undefined || done === null) return false;
+  if (was !== mode)
+    undoToast({
+      id: `project-mode:${ws}`,
+      text: ctx.shell.t("pmode.changed"),
+      anchor: button,
+      slot: `project-mode:${ws}`,
+      run: (headers) =>
+        ctx.shell.api("POST", modeUrl(ws), { mode: was }, { headers }),
+      after,
+    });
+  return true;
+}
 
 renderProjectMode.shell = async (ctx, row) => {
   const ws = ctx.workspace;
@@ -314,10 +338,10 @@ renderProjectMode.act = async (action, ctx, el, value) => {
       (headers) => ctx.shell.api("POST", modeUrl(ws), body, { headers }),
       { button: el instanceof HTMLButtonElement ? el : undefined },
     );
-  if (verb === "mode") {
-    const r = await post("save", { mode: value === "none" ? null : value });
-    return r !== undefined && r !== null;
-  }
+  if (verb === "mode")
+    return setMode(ctx, ws, value === "none" ? null : value, el, () =>
+      redrawSettings(rowId),
+    );
   if (verb === "follow") {
     const r = await post("follow-project", { follow: true });
     return r !== undefined && r !== null;

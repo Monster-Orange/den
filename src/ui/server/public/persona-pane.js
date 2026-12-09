@@ -1,3 +1,4 @@
+import { showToast } from "/kit/toast.js";
 import {
   categoryLabel,
   esc,
@@ -328,7 +329,7 @@ async function askAllow(id, anchor) {
 }
 
 async function copyToHub(p, anchor) {
-  const { askConfirm, tell } = await import("/page-kit/ui/dialog-den.js");
+  const { askConfirm } = await import("/page-kit/ui/dialog-den.js");
   const name = personaName(p);
   const ok = await askConfirm({
     title: t("pe.copy.title", { n: name }),
@@ -337,6 +338,7 @@ async function copyToHub(p, anchor) {
   });
   if (!ok) return;
   let said;
+  let kind = "error";
   const url = `/api/personas/${encodeURIComponent(p.id)}/copy-to-hub`;
   await busy(
     "save",
@@ -344,6 +346,7 @@ async function copyToHub(p, anchor) {
       try {
         await api("POST", url, {}, { headers });
         said = t("pe.copy.done", { n: name });
+        kind = "ok";
         refresh();
       } catch (e) {
         said = t(copyMessageKey(e?.data?.code ?? e?.code), {
@@ -351,9 +354,9 @@ async function copyToHub(p, anchor) {
         });
       }
     },
-    { button: anchor, success: () => said },
+    { button: anchor, skipDone: () => true },
   );
-  if (said) await tell({ title: t("pe.copy.ok"), message: said });
+  if (said) showToast({ id: `persona-copy:${p.id}`, kind, text: said, anchor });
 }
 
 async function remove(p, anchor) {

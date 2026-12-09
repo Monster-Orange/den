@@ -11,7 +11,7 @@ export interface ShellLevel {
   children?: ShellLevel[];
 }
 
-export type ShellRow =
+export type ShellRow = { terms?: string } & (
   | ({ kind: "toggle"; instant?: boolean } & SettingRowOptions)
   | ({ kind: "multipicker" } & ShellMultiPickerRow)
   | ({ kind: "toggles" } & ShellTogglesRow)
@@ -24,7 +24,8 @@ export type ShellRow =
   | ({ kind: "order" } & ShellOrderRow)
   | ({ kind: "swatch" } & ShellSwatchRow)
   | ({ kind: "searchpicker" } & ShellSearchPickerRow)
-  | { kind: "note"; id: string; html: string; attrs?: Record<string, string> };
+  | { kind: "note"; id: string; html: string; attrs?: Record<string, string> }
+);
 
 export interface ShellMultiPickerRow extends SettingLineOptions {
   id: string;

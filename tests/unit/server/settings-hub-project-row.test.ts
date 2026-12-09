@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import { renderHubProject } from "../../../src/settings/ui/settings-ui-projects.js";
 import {
   HUB_PICK_HREF,
-  hubpAsk,
+  hubpUi,
   renderHubLinkAll,
 } from "../../../src/settings/ui/settings-ui-hub-project.js";
 
@@ -149,7 +149,7 @@ describe("Settings › a project's Hub project as kit rows", () => {
     expect(form(r)).toBeDefined();
   });
 
-  it("linked: the picker shows the Hub project, with Unlink asking first", async () => {
+  it("linked: the picker shows the Hub project, and Unlink asks nothing", async () => {
     const { ctx } = fake({
       connected: true,
       project: "payments",
@@ -164,7 +164,7 @@ describe("Settings › a project's Hub project as kit rows", () => {
     ).toEqual(["h1", "h2"]);
     const un = buttons(r).find((b) => b.action === "workspace.hub|unlink");
     expect(un?.label).toBe("t:hubp.unlink");
-    expect(un?.confirm).toBeTruthy();
+    expect(un?.confirm).toBeUndefined();
     expect(form(r)).toBeUndefined();
   });
 
@@ -173,29 +173,31 @@ describe("Settings › a project's Hub project as kit rows", () => {
     expect(await hp.act("workspace.hub|pick", ctx, null, "h2")).toBe(true);
     expect(await hp.act("workspace.hub|unlink", ctx, null)).toBe(true);
     expect(calls).toEqual([
-      { m: "PUT", p: URL, b: { hub: "h2" }, busy: undefined },
-      { m: "PUT", p: URL, b: { hub: null }, busy: undefined },
+      { m: "PUT", p: URL, b: { hub: "h2" }, busy: "link" },
+      { m: "PUT", p: URL, b: { hub: null }, busy: "hub-unlink" },
     ]);
   });
 
-  it("Clear asks first, and unlinks only on yes", async () => {
+  it.each([
+    ["the clear choice", "workspace.hub|pick"],
+    ["the Unlink button", "workspace.hub|unlink"],
+  ])("%s unlinks at once, and Undo links the one before", async (_, action) => {
     const { ctx, calls } = fake({
       connected: true,
       project: "payments",
       hub: PAY,
     });
-    const was = hubpAsk.confirm;
+    const offered: { run: (h: object) => Promise<unknown> }[] = [];
+    const was = hubpUi.undo;
     try {
-      hubpAsk.confirm = async () => false;
-      expect(await hp.act("workspace.hub|pick", ctx, null, null)).toBe(true);
-      expect(calls).toEqual([]);
-      hubpAsk.confirm = async () => true;
-      await hp.act("workspace.hub|pick", ctx, null, null);
-      expect(calls).toEqual([
-        { m: "PUT", p: URL, b: { hub: null }, busy: undefined },
-      ]);
+      hubpUi.undo = (o: (typeof offered)[number]) => void offered.push(o);
+      expect(await hp.act(action, ctx, null, null)).toBe(true);
+      expect(calls.map((c) => c.b)).toEqual([{ hub: null }]);
+      expect(offered).toHaveLength(1);
+      await offered[0]!.run({});
+      expect(calls.map((c) => c.b)).toEqual([{ hub: null }, { hub: "h1" }]);
     } finally {
-      hubpAsk.confirm = was;
+      hubpUi.undo = was;
     }
   });
 

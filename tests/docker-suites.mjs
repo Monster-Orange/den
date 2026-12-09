@@ -1,5 +1,6 @@
 export const DOCKER_SUITES = [
   "tests/unit/edge/access-log.integration.test.ts",
+  "tests/unit/edge/edge-empty-routes.integration.test.ts",
   "tests/unit/edge/edge-include-takeover.integration.test.ts",
   "tests/unit/edge/edge-proof-labels.integration.test.ts",
   "tests/unit/edge/edge-proof-traefik.integration.test.ts",
