@@ -199,6 +199,17 @@ function doctorLines(out: string): string[] | null {
   }
 }
 
+function savePinFiles(root: string, dir: string, from: string) {
+  return PIN_FILES.map((f) => {
+    const p = path.join(root, f);
+    if (!fs.existsSync(p)) return { saved: null, path: p };
+    const saved = path.join(dir, `${f}.${from}`);
+    fs.copyFileSync(p, saved);
+    fs.chmodSync(saved, 0o600);
+    return { saved, path: p };
+  });
+}
+
 export async function updateDen(
   want: string,
   d: UpdateDeps,
@@ -238,14 +249,7 @@ export async function updateDen(
   const dir = updateDir(d.stateDir);
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   fs.rmSync(updateDoctorFile(d.stateDir), { force: true });
-  const backups = PIN_FILES.map((f) => {
-    const p = path.join(d.root, f);
-    if (!fs.existsSync(p)) return { saved: null, path: p };
-    const saved = path.join(dir, `${f}.${from}`);
-    fs.copyFileSync(p, saved);
-    fs.chmodSync(saved, 0o600);
-    return { saved, path: p };
-  });
+  const backups = savePinFiles(d.root, dir, from);
   const state = (s: UpdateState["state"], why?: string) =>
     writeJson(updateStateFile(d.stateDir), {
       state: s,
