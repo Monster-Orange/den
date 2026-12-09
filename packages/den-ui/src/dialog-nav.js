@@ -366,7 +366,7 @@ export function dialogNavHtml(o) {
   return (
     `<div class="dn dn-page${cls}" id="${esc(o.id)}" role="region" aria-labelledby="${esc(titleId)}"${attrs(data)}>` +
     `<div class="dk-hd dn-hd"><h2 class="dn-title" id="${esc(titleId)}" tabindex="-1">${esc(o.title)}</h2>` +
-    `<span class="dk-acts dn-acts"><a class="den-btn dk-btn dk-x" href="${esc(o.closeHref)}" data-dn-close>${esc(w.close)}</a></span></div>` +
+    `<span class="dk-acts dn-acts"><a class="den-btn dk-btn dk-x" href="${esc(o.closeHref)}" data-dn-close aria-label="${esc(w.close)}" title="${esc(w.close)}"><span class="dk-x-i" aria-hidden="true">✕</span></a></span></div>` +
     grid +
     `</div>`
   );
