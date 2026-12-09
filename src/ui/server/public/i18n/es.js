@@ -3572,9 +3572,9 @@
       "__DEN_TITLE__ no pudo actualizarse a {v}, y la reversión también falló: puede que __DEN_TITLE__ {from} no arranque. Vuelve a fijar la versión {from} en {root} y ejecuta npm install allí. Motivo: {why}",
     "bell.m.noMaintainer":
       "Nadie mantiene la versión de este __DEN_TITLE__, así que ya no sigue las nuevas versiones",
-    "bell.m.teamMoved": "Tu equipo pasó a __DEN_TITLE__ {v} (por {who})",
+    "bell.m.teamMoved": "{who} movió este __DEN_TITLE__ a {v}",
     "bell.m.teamMovedAsk":
-      "Tu equipo pasó a __DEN_TITLE__ {v} (por {who}). Permite la actualización cuando te venga bien",
+      "{who} movió este __DEN_TITLE__ a {v}. Permite la actualización cuando te venga bien",
     "bell.m.updateFailed": "__DEN_TITLE__ no pudo actualizarse a {v}: {why}",
     "bell.m.updateWaits":
       "La actualización de __DEN_TITLE__ a {v} espera: el agente de __DEN_TITLE__ espera tu permiso",
@@ -5721,18 +5721,18 @@
 
 (function (m) {
   Object.assign(m.es, {
-    "set.server.team_version": "Cuando tu equipo pasa a una versión nueva de __DEN_TITLE__",
+    "set.server.team_version": "Cuando quien mantiene mueve este __DEN_TITLE__ a una versión nueva",
     "set.server.team_version.d":
       "Avisarme: la campana lo dice y actualizas cuando quieras. Preguntar y actualizar: __DEN_TITLE__ pregunta primero, luego se actualiza y se reinicia entre los turnos de tu agente. Actualizar solo: se actualiza y se reinicia entre los turnos de tu agente. No: no pasa nada. El __DEN_TITLE__ de quien mantiene sigue npm, no esto.",
     "set.server.team_version.o.notify": "Avisarme",
     "set.server.team_version.o.ask": "Preguntar y actualizar",
     "set.server.team_version.o.auto": "Actualizar solo",
     "set.server.team_version.o.off": "No",
-    "set.server.team_version.find": "actualizar actualización equipo versión seguir avisar",
+    "set.server.team_version.find": "actualizar actualización responsable versión seguir avisar",
     "set.server.maintainer": "Quién mantiene la versión de este __DEN_TITLE__",
     "set.server.maintainer.d":
-      "Una persona mueve la versión de todo el equipo: su __DEN_TITLE__ vigila npm y hace el commit de la versión fijada, y los demás __DEN_TITLE__ la siguen. Para cambiar de persona, cambia el nombre en un pull request.",
-    "set.server.maintainer.find": "responsable mantiene mantenedor equipo versión seguir",
+      "Una persona mueve la versión para todos: su __DEN_TITLE__ vigila npm y hace el commit de la versión fijada, y los demás __DEN_TITLE__ la siguen. Para cambiar de persona, cambia el nombre en un pull request.",
+    "set.server.maintainer.find": "responsable mantiene mantenedor versión seguir",
     "set.ui.maint.me": "Tú mantienes la versión de este __DEN_TITLE__",
     "set.ui.maint.by": "Lo mantiene @{login}",
     "set.ui.maint.none": "Nadie mantiene la versión de este __DEN_TITLE__",

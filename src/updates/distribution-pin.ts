@@ -65,8 +65,23 @@ export async function readRemotePin(
   if (file.code !== 0) return null;
   const version = pinOf(file.out, name);
   if (!version) return null;
-  const by = await git("log", "-1", "--format=%an", ref, "--", "package.json");
-  return { version, ref, by: by.code === 0 ? by.out.trim() || null : null };
+  const log = await git(
+    "log",
+    "-1",
+    "--format=%an%n%ae",
+    ref,
+    "--",
+    "package.json",
+  );
+  return { version, ref, by: log.code === 0 ? mover(log.out) : null };
+}
+
+export function mover(out: string): string | null {
+  const [name, email] = out.split("\n").map((l) => l.trim());
+  const login = /^(?:\d+\+)?([A-Za-z0-9-]+)@users\.noreply\.github\.com$/.exec(
+    email ?? "",
+  )?.[1];
+  return login ? `@${login}` : name || null;
 }
 
 export type PullResult =

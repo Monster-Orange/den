@@ -3454,9 +3454,9 @@
       "__DEN_TITLE__ を {v} に更新できず、元に戻す処理も失敗しました: __DEN_TITLE__ {from} は起動しない可能性があります。{root} でバージョンを {from} に戻し、そこで npm install を実行してください。理由: {why}",
     "bell.m.noMaintainer":
       "この __DEN_TITLE__ のバージョンを管理する人がいないため、新しいリリースには追従しません",
-    "bell.m.teamMoved": "チームが __DEN_TITLE__ {v} に移りました ({who} による)",
+    "bell.m.teamMoved": "{who} がこの __DEN_TITLE__ を {v} に移しました",
     "bell.m.teamMovedAsk":
-      "チームが __DEN_TITLE__ {v} に移りました ({who} による)。都合のよいときに更新を許可してください",
+      "{who} がこの __DEN_TITLE__ を {v} に移しました。都合のよいときに更新を許可してください",
     "bell.m.updateFailed": "__DEN_TITLE__ を {v} に更新できませんでした: {why}",
     "bell.m.updateWaits":
       "__DEN_TITLE__ の {v} への更新は待機中です: __DEN_TITLE__ エージェントがあなたの許可を待っています",
@@ -5554,18 +5554,18 @@
 
 (function (m) {
   Object.assign(m.ja, {
-    "set.server.team_version": "チームが新しい __DEN_TITLE__ のバージョンに移ったとき",
+    "set.server.team_version": "管理者がこの __DEN_TITLE__ を新しいバージョンに移したとき",
     "set.server.team_version.d":
       "通知のみ: ベルでお知らせし、更新は好きなときに行います。確認してから更新: まず __DEN_TITLE__ が確認し、そのあとエージェントのターンの合間に更新して再起動します。自動で更新: エージェントのターンの合間に更新して再起動します。オフ: 何も起きません。管理者の __DEN_TITLE__ はこれではなく npm に従います。",
     "set.server.team_version.o.notify": "通知のみ",
     "set.server.team_version.o.ask": "確認してから更新",
     "set.server.team_version.o.auto": "自動で更新",
     "set.server.team_version.o.off": "オフ",
-    "set.server.team_version.find": "更新 アップデート チーム バージョン 追従 通知",
+    "set.server.team_version.find": "更新 アップデート 管理者 バージョン 追従 通知",
     "set.server.maintainer": "この __DEN_TITLE__ のバージョンの管理者",
     "set.server.maintainer.d":
-      "チーム全体のバージョンを動かすのは1人です。その人の __DEN_TITLE__ が npm を見てピンをコミットし、ほかの __DEN_TITLE__ はそれに従います。交代するには、プルリクエストで名前を変えます。",
-    "set.server.maintainer.find": "管理者 メンテナー チーム バージョン 追従",
+      "全員のバージョンを動かすのは1人です。その人の __DEN_TITLE__ が npm を見てピンをコミットし、ほかの __DEN_TITLE__ はそれに従います。交代するには、プルリクエストで名前を変えます。",
+    "set.server.maintainer.find": "管理者 メンテナー バージョン 追従",
     "set.ui.maint.me": "この __DEN_TITLE__ のバージョンはあなたが管理しています",
     "set.ui.maint.by": "管理者: @{login}",
     "set.ui.maint.none": "この __DEN_TITLE__ のバージョンを管理する人はいません",

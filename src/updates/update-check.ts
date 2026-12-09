@@ -341,8 +341,9 @@ async function teamNotice(
       `Den ${want} is out. Allow the update when it suits you (this install runs ${have}).`,
       { key: "bell.m.updateOut", vars: { v: want, have } },
     );
-  const who = (await d.pinBy?.().catch(() => null)) || "your team";
-  d.notice(want, `Your team moved to Den ${want} (by ${who})`, {
+  const who = (await d.pinBy?.().catch(() => null)) || "The maintainer";
+  const text = `${who} moved this Den to ${want}`;
+  d.notice(want, text, {
     key: notify ? "bell.m.teamMoved" : "bell.m.teamMovedAsk",
     vars: { v: want, who },
   });
@@ -364,7 +365,7 @@ async function teamQuiet(
   return {
     did: "skipped",
     version: want,
-    why: `your team moved to ${want}; this Den's setting is ${mode}`,
+    why: `the pin moved to ${want}; this Den's setting is ${mode}`,
   };
 }
 

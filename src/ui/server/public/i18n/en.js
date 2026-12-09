@@ -131,17 +131,17 @@
 
 (function (m) {
   Object.assign(m.en, {
-    "set.server.team_version": "When your team moves to a new __DEN_TITLE__ version",
+    "set.server.team_version": "When the maintainer moves this __DEN_TITLE__ to a new version",
     "set.server.team_version.d":
       "Notify me: the bell says so, and you update when you like. Ask, then update: __DEN_TITLE__ asks first, then updates and restarts between your agent's turns. Update by itself: it updates and restarts between your agent's turns. Off: nothing happens. A maintainer's __DEN_TITLE__ follows npm, not this.",
     "set.server.team_version.o.notify": "Notify me",
     "set.server.team_version.o.ask": "Ask, then update",
     "set.server.team_version.o.auto": "Update by itself",
     "set.server.team_version.o.off": "Off",
-    "set.server.team_version.find": "update team version follow",
+    "set.server.team_version.find": "update maintainer version follow",
     "set.server.maintainer": "Who maintains this __DEN_TITLE__'s version",
     "set.server.maintainer.d":
-      "One person moves the version for the whole team: their __DEN_TITLE__ watches npm and commits the pin, and every other __DEN_TITLE__ follows it. To hand over, change who is named in a pull request.",
-    "set.server.maintainer.find": "maintainer maintained team version lead follow",
+      "One person moves the version for everyone: their __DEN_TITLE__ watches npm and commits the pin, and every other __DEN_TITLE__ follows it. To hand over, change who is named in a pull request.",
+    "set.server.maintainer.find": "maintainer maintained version lead follow",
   });
 })(window.denMessages);

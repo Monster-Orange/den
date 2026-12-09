@@ -1170,10 +1170,10 @@ export const SERVER_ROWS = [
   {
     id: "server.team_version",
     category: "server",
-    label: "When your team moves to a new __DEN_TITLE__ version",
+    label: "When the maintainer moves this __DEN_TITLE__ to a new version",
     description:
       "Notify me: the bell says so, and you update when you like. Ask, then update: __DEN_TITLE__ asks first, then updates and restarts between your agent's turns. Update by itself: it updates and restarts between your agent's turns. Off: nothing happens. A maintainer's __DEN_TITLE__ follows npm, not this.",
-    keywords: ["update", "team", "version", "follow", "notify", "ask", "auto"],
+    keywords: ["update", "maintainer", "version", "follow", "notify", "ask", "auto"],
     scope: "user",
     keys: ["server_agent_team_version"],
     control: seg([
@@ -1190,8 +1190,8 @@ export const SERVER_ROWS = [
     category: "server",
     label: "Who maintains this __DEN_TITLE__'s version",
     description:
-      "One person moves the version for the whole team: their __DEN_TITLE__ watches npm and commits the pin, and every other __DEN_TITLE__ follows it. To hand over, change who is named in a pull request.",
-    keywords: ["maintainer", "maintained", "team", "version", "lead", "follow"],
+      "One person moves the version for everyone: their __DEN_TITLE__ watches npm and commits the pin, and every other __DEN_TITLE__ follows it. To hand over, change who is named in a pull request.",
+    keywords: ["maintainer", "maintained", "version", "lead", "follow"],
     scope: "user",
     control: { type: "readonly" },
     read: (ctx) =>

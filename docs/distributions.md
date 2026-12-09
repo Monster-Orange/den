@@ -3987,7 +3987,7 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   maintainer every Den follows, and Den says so once.
   `server_agent.role: follower` in `user.yml` stays as an override to
   follower. A follower's `server_agent.team_version` (user.yml, Settings
-  row "When your team moves to a new Den version") is `notify`, `ask`
+  row "When the maintainer moves this Den to a new version") is `notify`, `ask`
   (the default), `auto` or `off`; the bell names who moved the pin. With `self_update: ask` one held "update Den to
   X" waits for the person (24 hours) and the bell says X is out, once per
   version. With `auto` Den runs `den_update` at a quiet moment: the
