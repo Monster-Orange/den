@@ -3571,7 +3571,7 @@
     "bell.m.updateRollbackFailed":
       "__DEN_TITLE__ no pudo actualizarse a {v}, y la reversión también falló: puede que __DEN_TITLE__ {from} no arranque. Vuelve a fijar la versión {from} en {root} y ejecuta npm install allí. Motivo: {why}",
     "bell.m.noMaintainer":
-      "Nadie mantiene la versión de este __DEN_TITLE__: den.yml no nombra a ningún responsable, así que todos los __DEN_TITLE__ de aquí siguen la versión fijada",
+      "Nadie mantiene la versión de este __DEN_TITLE__, así que ya no sigue las nuevas versiones. Para seguir npm, añade la línea \"maintainer: <tu usuario de GitHub>\" a {file}",
     "bell.m.updateFailed": "__DEN_TITLE__ no pudo actualizarse a {v}: {why}",
     "bell.m.updateWaits":
       "La actualización de __DEN_TITLE__ a {v} espera: el agente de __DEN_TITLE__ espera tu permiso",

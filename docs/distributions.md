@@ -3978,7 +3978,7 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   Allow warns it stops). Den's own agent never moves.
 - **Den keeps itself current** (0.4.48). Every
   `server_agent.update_check_minutes` (org config; default 30, at least
-  5, 0 for never) the web server asks npm for the newest Den. `den.yml` names
+  5, 0 for never) the web server asks npm for the newest Den. The distribution's config file (`config/<product>.yml`) names
   one maintainer by GitHub login (`maintainer: octocat`). The Den whose
   signed-in person is that login is the lead: it targets npm's latest and
   commits the pin. Every other Den is a follower, with no role to set: it

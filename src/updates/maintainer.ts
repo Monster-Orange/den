@@ -8,7 +8,7 @@ export function maintainerOf(v: unknown): string | null {
   if (v === undefined || v === null) return null;
   if (typeof v !== "string" || !LOGIN.test(v))
     throw new Error(
-      `maintainer (den.yml): one GitHub login, like octocat (got ${JSON.stringify(v)})`,
+      `maintainer (the distribution's config file): one GitHub login, like octocat (got ${JSON.stringify(v)})`,
     );
   return v;
 }
