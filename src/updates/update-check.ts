@@ -319,6 +319,7 @@ function sayNoMaintainer(d: UpdateCheckDeps, said: { none: boolean }): void {
 }
 
 async function target(d: UpdateCheckDeps): Promise<string | null> {
+  sayNoMaintainer(d);
   return (await d.remotePin?.().catch(() => null)) ?? d.pinned();
 }
 
@@ -416,7 +417,6 @@ export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
     d.pinNote?.(have, why);
   };
   let pinSkipped: string | null = null;
-  const said = { none: false };
   const commitPin = async (have: string) => {
     if (!d.pinCommit || d.role() !== "lead" || d.pinned() !== have) return;
     const last = d.last();
@@ -483,7 +483,6 @@ export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
     async tick() {
       const have = d.running();
       if (!have) return { did: "current" };
-      sayNoMaintainer(d, said);
       await commitPin(have);
       await checkPin(have);
       const no = d.cantUpdate();
