@@ -5,6 +5,7 @@ const path = require("path");
 const ROOT = path.join(__dirname, "..");
 const DEFAULT_FILE = path.join(ROOT, "tests", "quarantine.json");
 const DEFAULT_MAX_AGE_DAYS = 14;
+const GUARDS = ["security", "approval", "none"];
 
 function quarantineMode(env = process.env) {
   const m = (env.DEN_TEST_QUARANTINE ?? "").trim();
@@ -79,6 +80,8 @@ function quarantineProblems(doc, today = new Date(), env = process.env) {
     const at = `entry ${i} (${e.file ?? "?"} › ${e.test ?? "?"})`;
     if (!e.file || !e.test) out.push(`${at}: needs file and test`);
     if (!Number.isInteger(e.issue) || e.issue <= 0) out.push(`${at}: no issue`);
+    if (!GUARDS.includes(e.guards))
+      out.push(`${at}: guards is ${GUARDS.join(", ")}`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(e.added ?? "")) {
       out.push(`${at}: added is not YYYY-MM-DD`);
     } else {
