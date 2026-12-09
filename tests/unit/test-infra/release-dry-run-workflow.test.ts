@@ -45,13 +45,19 @@ describe("release-gates.yml: the release's checks, tests and pack, in one place"
     expect(Object.keys(w.on as object)).toEqual(["workflow_call"]);
     for (const i of ["den-version", "kit-version", "changelog-date"])
       expect(on.workflow_call?.inputs?.[i]).toBeDefined();
-    expect(Object.keys(w.jobs).sort()).toEqual(["checks", "pack", "tests"]);
+    expect(Object.keys(w.jobs).sort()).toEqual([
+      "checks",
+      "pack",
+      "quarantine",
+      "tests",
+    ]);
     expect(w.permissions).toEqual({ contents: "read" });
   });
 
   it("every job applies the versions right after its checkout and setup, before npm ci, only when given", () => {
     const w = wf("release-gates.yml");
     for (const [name, job] of Object.entries(w.jobs)) {
+      if (name === "quarantine") continue;
       const steps = job.steps ?? [];
       const at = steps.findIndex((s) =>
         /scripts\/release-dry-run\.mjs apply\b/.test(s.run ?? ""),
@@ -130,9 +136,10 @@ describe("release-dry-run.yml: the release on every dev tag, publishing nothing"
     for (const [name, job] of Object.entries(w.jobs))
       expect([name, job.permissions]).toEqual([
         name,
-        name === "box-watch"
-          ? { actions: "write", contents: "read" }
-          : undefined,
+        {
+          "box-watch": { actions: "write", contents: "read" },
+          gates: { contents: "read", issues: "read" },
+        }[name],
       ]);
     expect(raw).not.toMatch(/id-token/);
     expect(

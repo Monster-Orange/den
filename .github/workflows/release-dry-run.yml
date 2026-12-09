@@ -60,6 +60,9 @@ jobs:
 
   gates:
     needs: plan
+    permissions:
+      contents: read
+      issues: read
     uses: ./.github/workflows/release-gates.yml
     with:
       den-version: ${{ needs.plan.outputs.den }}
