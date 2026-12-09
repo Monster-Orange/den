@@ -2269,12 +2269,6 @@
       "When a new __DEN_TITLE__ is out. Ask: an update waits in the bell for your Allow. Auto: __DEN_TITLE__ updates at a quiet moment, and goes back by itself if the new version doesn't come up.",
     "set.server.self_update.o.ask": "Ask",
     "set.server.self_update.o.auto": "Auto",
-    "set.server.pin_commit": "Commit __DEN_TITLE__'s own updates",
-    "set.server.pin_commit.d":
-      "After __DEN_TITLE__ updates itself, what happens to the new version pin. Push it: __DEN_TITLE__ commits and pushes it. Pull request: it goes on its own branch for you to review. Off: an agent or you commit it.",
-    "set.server.pin_commit.o.push": "Push it",
-    "set.server.pin_commit.o.pr": "Pull request",
-    "set.server.pin_commit.o.off": "Off",
     "set.server.update_check": "Update checks",
     "set.server.update_check.d":
       "Where the New versions choice comes from, and when __DEN_TITLE__ last looked for a new version and looks next.",

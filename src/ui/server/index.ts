@@ -768,7 +768,10 @@ import {
   type HubConfig,
 } from "../../hub-link/hub.js";
 import { patchHubDeliveryLoop } from "../../hub-link/hub-loop.js";
-import { patchPinCommit } from "../../updates/pin-commit-setting.js";
+import {
+  patchPinCommit,
+  serverAgentSettings,
+} from "../../updates/pin-commit-setting.js";
 import { serverHubAgentTokens } from "../../hub-link/hub-agent-tokens.js";
 import { syncAgentGrantNote } from "../../hub-link/hub-agent-grant.js";
 import { editorOpen, patchEditorOpen } from "../../projects/editor-open-pref.js";
@@ -9336,12 +9339,10 @@ async function handleRequest(
               | undefined
           )?.delivery_loop !== false,
         agents_mode_overrides: workspacesOverridingAgentMode(),
-        server_agent_self_update: selfUpdateAuto() ? "auto" : "ask",
-        server_agent_pin_commit: pinCommitMode(),
+        ...serverAgentSettings(),
         ...approvalsSettings(user.approvals, installModeOf(user)),
         install_mode: installModeOf(user),
         install_mode_from: resolveInstallMode(user, denModeConfig()).from,
-        ...updateCheckSettings(),
         feedback_enabled: (() => {
           try {
             return readFeedbackSettings(
@@ -9549,13 +9550,8 @@ async function handleRequest(
           sa.self_update = v;
           user.server_agent = sa;
         }
-        if (body.server_agent_pin_commit !== undefined) {
-          const r = patchPinCommit(
-            user as Record<string, unknown>,
-            body.server_agent_pin_commit,
-          );
-          if (!r.ok) return send400(res, r.error);
-        }
+        const pin = patchPinCommit(user, body.server_agent_pin_commit);
+        if (!pin.ok) return send400(res, pin.error);
         if (
           body.approvals_policy !== undefined ||
           body.approvals_watch !== undefined ||
@@ -9822,8 +9818,7 @@ async function handleRequest(
                 | { delivery_loop?: unknown }
                 | undefined
             )?.delivery_loop !== false,
-          server_agent_self_update: selfUpdateAuto() ? "auto" : "ask",
-          server_agent_pin_commit: pinCommitMode(),
+          ...serverAgentSettings(),
           ...approvalsSettings(user.approvals, installModeOf(user)),
           install_mode: installModeOf(user),
           install_mode_from: resolveInstallMode(user, denModeConfig()).from,
@@ -11091,30 +11086,6 @@ async function serverBack(): Promise<void> {
     } catch {
       /* empty */
     }
-}
-
-function pinCommitMode(): "push" | "pr" | "off" {
-  try {
-    return readServerAgentConfig().pinCommit;
-  } catch {
-    return "push";
-  }
-}
-
-function updateCheckSettings(): {
-  server_agent_self_update_from: "user" | "org" | "default";
-  update_check: import("../../updates/update-check.js").CheckState | null;
-} {
-  let from: "user" | "org" | "default" = "default";
-  try {
-    from = readServerAgentConfig().selfUpdateFrom;
-  } catch {
-    /* empty */
-  }
-  return {
-    server_agent_self_update_from: from,
-    update_check: readCheckStateSync(getStateDir()),
-  };
 }
 
 function updateAskTtlMs(): number {
