@@ -4691,7 +4691,7 @@ function approvalDeps(): ApprovalDeps {
           const pulled = await dp.pullRemotePin(root, r.ref, run);
           return pulled.ok
             ? null
-            : `Den didn't update to the team's version ${r.version}: ${pulled.why}`;
+            : `Den didn't update to the distribution's version ${r.version}: ${pulled.why}`;
         },
         watch: (script, plan) =>
           u.spawnWatch(
