@@ -235,7 +235,7 @@ export const AGENTS_HELP = {
     "    Code's own check runs routine actions and blocks risky ones, without",
     "    asking (needs a Claude Code that lists it: see doctor). A person's only",
     "{cli} agents personas [--json]",
-    "    Den's default pack, then agents.persona_packs (a later pack wins by id)",
+    "    yours, your repos', your packs' (agents.persona_packs) and Den Hub's",
     "{cli} agents doctor [-w <ws>] [--json]",
     "    each runtime, installed first: status, the CLI it runs and where it came",
     "    from, its version, the directories searched, and the fix; exit 1 when the",

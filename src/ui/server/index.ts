@@ -650,7 +650,11 @@ import {
 } from "../../shared/agents/signin-accounts.js";
 import { getRuntime, runtimeIds } from "../../shared/agents/runtimes.js";
 import { accountNameOf } from "../../shared/agents/catalog.js";
-import { agentKeyInForce } from "../../shared/agents/git-signing.js";
+import {
+  agentGitSettingsData,
+  agentKeyInForce,
+  patchAgentGitBody,
+} from "../../shared/agents/git-signing.js";
 import { serviceJobState } from "../../doctor/doctor-where.js";
 import { cmdService, detachedRunner } from "../../projects/service-command.js";
 import {
@@ -731,7 +735,8 @@ import {
   cliPrefix,
   isIpLiteral,
   machineLabel,
-  parseMachineName,
+  machineNameSetting,
+  patchMachineName,
   sshCommand,
   sshLogin,
   sshTarget,
@@ -1398,8 +1403,6 @@ import {
   type HeldCheck,
 } from "../../approvals/approval-routes.js";
 import {
-  heldLapsed,
-  heldLost,
   noteHeldWithdrawn,
   syncHeldBell,
 } from "../../notifications/held-bell.js";
@@ -1528,6 +1531,7 @@ import {
   writeRestartMarker,
 } from "../../updates/server-restart.js";
 import type { Approval, ApprovalQueue } from "../../approvals/approvals.js";
+import { serverHeldEnds } from "../../approvals/decision-notice.js";
 import { processPathRules } from "../../projects/onboard-reads.js";
 import { handleHubProxy } from "../../hub-link/hub-proxy-routes.js";
 import {
@@ -1552,8 +1556,6 @@ import {
   checkAgentFolder,
   agentRecord,
   checkAgentMode,
-  checkPersonaCreate,
-  checkPersonaUpdate,
   checkProjectMode,
   checkProjectMcpAdd,
   runProjectMcpAdd,
@@ -1570,8 +1572,6 @@ import {
   runAgentFolder,
   restartAgent,
   runAgentMode,
-  runPersonaCreate,
-  runPersonaUpdate,
   runProjectMode,
   importSandboxOff,
   runAgentImport,
@@ -1584,6 +1584,8 @@ import {
   runningAgentIds,
   runningSubagents,
 } from "../../agents/agent-ops.js";
+import { personaHeldOps } from "../../agents/persona-held-ops.js";
+import { hubPersonaRoute } from "../../agents/hub-persona-routes.js";
 import { handleServerAgentRoutes } from "./server-agent-routes.js";
 import { freshDen } from "../cli/server-agent-ops.js";
 import { loggedPath } from "../../logs-audit/logged-path.js";
@@ -1671,6 +1673,7 @@ import {
 import { readBrand } from "../../shared/brand.js";
 import { launchdSession } from "../../shared/launchd-session.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
+import { webRowsAndChanges } from "./setting-fields.js";
 function readWebPortSafe(): number {
   try {
     return readWebPort();
@@ -2618,16 +2621,6 @@ function machineName(): string {
     set = WEB_AUTH.machineName;
   }
   return machineLabel(set, os.hostname());
-}
-
-function machineNameSetting(user: {
-  web?: Record<string, unknown>;
-}): string | null {
-  try {
-    return parseMachineName(user.web?.machine_name);
-  } catch {
-    return null;
-  }
 }
 
 function sshUserNow(): string {
@@ -4938,27 +4931,16 @@ function approvalDeps(): ApprovalDeps {
       run: (a, asked) => runVerify(verifyDeps(), a, {}, asked),
     },
     reposRoot: () => getReposRoot(),
-    personas: {
-      checkCreate: (a, who) => checkPersonaCreate(agentWebDeps(), a, who),
-      create: async (a) => ({
-        ok: true,
-        persona: await runPersonaCreate(agentWebDeps(), a),
-      }),
-      checkUpdate: (a, who) => checkPersonaUpdate(agentWebDeps(), a, who),
-      update: async (a) => ({
-        ok: true,
-        persona: await runPersonaUpdate(agentWebDeps(), a),
-      }),
-    },
+    ...personaHeldOps(agentWebDeps),
   });
   approvals = {
     actions,
-    queue: createApprovalQueue(actions, () => getStateDir(), {
+    queue: heldEnds.watch(createApprovalQueue(actions, () => getStateDir(), {
       ttlMs: () => heldWriteWaitMinutes() * 60_000,
       file: path.join(getStateDir(), HELD_WRITES_FILE),
-      onExpire: (a) => void heldWriteLapsed(a),
-      onLost: (a, why) => void heldWriteLost(a, why),
-    }),
+      onExpire: (a) => void heldEnds.expired(a),
+      onLost: (a, why) => void heldEnds.lost(a, why),
+    })),
     enabled: () => readMcpConfig().approvals,
     autoAllow: (action, agent, workspace) =>
       selfUpdateAutoAllow(action, agent, workspace, selfUpdateAuto),
@@ -5012,31 +4994,6 @@ function heldProjectOf(a: Approval): string | undefined {
       ? (readAgentRecord(getStateDir(), a.agent)?.workspace ?? undefined)
       : undefined;
 }
-async function heldWriteLapsed(a: Approval): Promise<void> {
-  let store: ReturnType<typeof notificationDeps>["store"];
-  try {
-    store = notificationDeps().store;
-  } catch {
-    return;
-  }
-  const told = await heldLapsed(a, {
-    store,
-    projectOf: heldProjectOf,
-    tell: tellHeldAsker,
-  });
-  try {
-    recordAction(
-      null,
-      {
-        verb: "approval-expired",
-        detail: `lapsed unanswered: ${a.action}: ${a.summary} [${a.id}]; ${a.actor} ${told}`,
-      },
-      a.actor,
-    );
-  } catch {
-    /* empty */
-  }
-}
 async function tellHeldAsker(agent: string, text: string): Promise<string> {
   const ops = await import("../../agents/agent-ops.js");
   const { webDeps } = await import("../../agents/agent-routes.js");
@@ -5056,32 +5013,11 @@ async function tellHeldAsker(agent: string, text: string): Promise<string> {
   });
 }
 const HELD_WRITES_FILE = "held-writes.json";
-async function heldWriteLost(a: Approval | null, why: string): Promise<void> {
-  let told = "nobody told";
-  try {
-    told = await heldLost(a, why, {
-      store: notificationDeps().store,
-      projectOf: heldProjectOf,
-      tell: tellHeldAsker,
-    });
-  } catch {
-    /* empty */
-  }
-  try {
-    recordAction(
-      null,
-      {
-        verb: "approval-lost",
-        detail: a
-          ? `lost at a restart: ${a.action}: ${a.summary} [${a.id}] (${why}); ${a.actor} ${told}`
-          : `lost at a restart: ${why}`,
-      },
-      a?.actor,
-    );
-  } catch {
-    /* empty */
-  }
-}
+const heldEnds = serverHeldEnds({
+  fallback: tellHeldAsker,
+  projectOf: heldProjectOf,
+  store: () => notificationDeps().store,
+});
 function agentSandboxHeldOp() {
   const deps = (): SandboxSetDeps => ({
     record: (id, project) => agentRecord(agentWebDeps(), id, project),
@@ -5574,7 +5510,7 @@ function typingHeldIds(): Set<string> {
 function deliveryHeldIds(): Set<string> {
   return deliveryHeld(
     attentionWaiting(),
-    approvals ? approvals.queue.waitingActors() : [],
+    heldEnds.holding(approvals?.queue.waitingActors() ?? []),
     pausedAgents(),
   );
 }
@@ -5723,25 +5659,7 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
     local_dev: user.local_dev !== false,
     cli_tabs: user.cli_tabs === true,
     crash_loop: crashLoopSettings(user.web),
-    web_bridge: (() => {
-      const w = (user.web ?? {}) as Record<string, unknown>;
-      return {
-        listen: w.bridge_listen === "off" ? "off" : "auto",
-        probeSeconds:
-          typeof w.bridge_probe_seconds === "number"
-            ? w.bridge_probe_seconds
-            : 10,
-      };
-    })(),
-    web_github: (() => {
-      const w = (user.web ?? {}) as Record<string, unknown>;
-      return {
-        ownerNameTimeoutSeconds:
-          typeof w.owner_name_timeout_seconds === "number"
-            ? w.owner_name_timeout_seconds
-            : 10,
-      };
-    })(),
+    ...webRowsAndChanges(user),
     web_agent_view: (() => {
       const c = webAuthNow();
       return { on: c.agentView, minutes: c.agentViewMinutes };
@@ -9064,6 +8982,7 @@ async function handleRequest(
   )
     return;
   if (await handleServerAgentRoutes(req, res, pathname)) return;
+  if (await hubPersonaRoute(req, res, pathname, agentWebDeps)) return;
   if (await handleAgentRoutes(req, res, pathname)) return;
   if (
     await handleSessionList(
@@ -9453,6 +9372,7 @@ async function handleRequest(
         embed: embedSettings(user),
         machine_name: machineNameSetting(user),
         machine_name_default: machineLabel(null, os.hostname()),
+        ...agentGitSettingsData(user),
         op_token_source: opTokenSourceSetting(),
       });
     }
@@ -9468,6 +9388,8 @@ async function handleRequest(
           language?: unknown;
           time_zone?: unknown;
           machine_name?: unknown;
+          agents_git_name?: unknown;
+          agents_git_email?: unknown;
           agents_layout?: unknown;
           coach_counts?: unknown;
           agents_helpers_shown?: unknown;
@@ -9725,18 +9647,12 @@ async function handleRequest(
           if (!e.ok) return send400(res, e.error);
         }
         if (body.machine_name !== undefined) {
-          let name: string | null;
-          try {
-            name = parseMachineName(body.machine_name);
-          } catch (e) {
-            return send400(res, (e as Error).message);
-          }
-          const web = { ...(user.web ?? {}) };
-          if (name) web.machine_name = name;
-          else delete web.machine_name;
-          if (Object.keys(web).length) user.web = web;
-          else delete user.web;
+          const m = patchMachineName(user, body.machine_name);
+          if (!m.ok) return send400(res, m.error);
         }
+        const git = [body.agents_git_name, body.agents_git_email] as const;
+        const g = patchAgentGitBody(user, ...git);
+        if (!g.ok) return send400(res, g.error);
         const shellBody =
           body.shell === null && fixture ? { pins: [] } : body.shell;
         if (shellBody === null) {
@@ -9859,7 +9775,7 @@ async function handleRequest(
           }
         }
         personSetCaps(readUserConfig(), user, denForCaps());
-        writeUserConfig(user);
+        writeUserConfig(user, auditActorOf(req)?.agent);
         if (hubSaved) {
           const saved = hubSaved;
           const m = await import("../../hub-link/hub-change.js");
@@ -9909,6 +9825,7 @@ async function handleRequest(
           language: uiLanguage(user.language),
           time_zone: timeZonePref(user.time_zone),
           machine_name: machineNameSetting(user),
+          ...agentGitSettingsData(user),
           agents_layout: agentsLayout(user),
           coach_counts: coachCounts(user),
           agents_helpers_shown: helpersShown(user),

@@ -1052,7 +1052,7 @@
     "set.ui.unpinX": "Unpin {name}",
     "set.ui.noPins": "Nothing pinned",
     "set.ui.setByIn": "Set by the distribution in {file}.",
-    "set.ui.setBy": "Set by the distribution in its config.",
+    "set.ui.setBy": "Set by the distribution in its config.", "set.ui.whoSignedIn": "People signed in to Den",
     "set.ui.showX": "Show {name}",
     "set.ui.hideX": "Hide {name}",
     "set.ui.show": "Show",
@@ -3875,16 +3875,16 @@
     "pe.noneCmd": "none",
     "pe.loading": "Loading…",
     "pe.loadFail": "The personas did not load.",
-    "pe.src.builtin": "built-in",
+    "pe.src.builtin": "came with Den",
     "pe.src.distribution": "distribution",
     "pe.src.local": "mine",
     "pe.src.hub": "hub",
     "pe.src.project": "project",
     "pe.src.builtin.p":
-      "Ships with Den. Read-only here; duplicate it to customize.",
+      "Came with an earlier Den. Read-only here; duplicate it to customize.",
     "pe.src.distribution.p":
       "Ships with your distribution. Read-only here; duplicate it to customize.",
-    "pe.src.local.p": "Yours, on this machine.", "pe.noHub": "No personas from Den Hub.",
+    "pe.src.local.p": "Yours, on this machine.", "pe.noHub": "No personas from Den Hub.", "pe.noneYet": "You have no personas yet.",
     "pe.src.hub.p": "Shared through Den Hub. Read-only here.",
     "pe.src.project.p":
       "From this project's repo (.den/personas). Read-only here; change it in the repo.",

@@ -318,13 +318,13 @@ function rowHtml(r, lang) {
       const bar = save || meta ? `<div class="dn-k-act">${meta}${save}</div>` : "";
       return wrap(
         (r.form ? formOpen(r.form) : "") +
-          (meta ? fieldHtml(r) + bar : withAct(fieldHtml(r), bar)) +
+          (meta ? fieldHtml({ lang, ...r }) + bar : withAct(fieldHtml({ lang, ...r }), bar)) +
           (r.form ? `${postLine(r, lang)}</form>` : ""),
       );
     case "picker":
       return wrap(
         (r.form ? formOpen(r.form, " data-dn-auto") : "") +
-          fieldHtml(r) +
+          fieldHtml({ lang, ...r }) +
           (r.form && !r.readOnly ? `<div class="dn-k-act dn-k-nojs">${btn(kitT(lang, "kit.verb.save"), { size: "md" })}</div>` : "") +
           (r.form ? `${postLine(r, lang)}</form>` : ""),
       );
@@ -725,6 +725,7 @@ function wireShell(o) {
   const headers = { accept: "text/html", "x-dn-pane": "1" };
   const nav = o.noNav ? { destroy() {} } : mountDialogNav({
     param: kind,
+    words: o.words,
     keys: o.keys ?? ["project"],
     openers: o.openers,
     onFail: o.onFail,
@@ -746,6 +747,17 @@ function wireShell(o) {
         }), el)
       : undefined;
   const lineOf = (row) => row.querySelector(":scope > .dn-k-state") ?? row.querySelector(":scope.den-setrow .den-setrow-state");
+  const live = (row) => row.isConnected && row.closest("dialog")?.open !== false;
+  const backOnline = (ms) =>
+    new Promise((r) => {
+      const done = () => {
+        clearTimeout(t);
+        window.removeEventListener("online", done);
+        r();
+      };
+      const t = setTimeout(done, ms);
+      window.addEventListener("online", done);
+    });
   const saveWith = async (row, run, again, el) => {
     const st = lineOf(row);
     const say = (k) => {
@@ -755,7 +767,18 @@ function wireShell(o) {
     row.setAttribute("aria-busy", "true");
     row.querySelector(":scope > .dn-k-err[data-dn-save]")?.remove();
     try {
-      const res = await run();
+      let res;
+      for (let i = 0; ; i++) {
+        try {
+          res = await run();
+          break;
+        } catch (err) {
+          if (!err?.lost || !live(row)) throw err;
+          if (st) st.textContent = kitT(st.dataset.lang || "en", "kit.savestate.error");
+          await backOnline(Math.min(1000 * 2 ** i, 15000));
+          if (!live(row)) throw err;
+        }
+      }
       say("saved");
       if (st && typeof res?.said === "string" && res.said) st.textContent = res.said;
       return res;
@@ -936,14 +959,11 @@ function wireShell(o) {
     after(body);
   }
   const sayOnce = (root) => {
-    const lines = [...root.querySelectorAll(".dn-k-state[data-dn-said], .den-setrow-state[data-dn-said]")];
+    const lines = [...root.querySelectorAll(".dn-k-state[data-dn-said], .den-setrow-state[data-dn-said]")].map((st) => [st, st.dataset.dnSaid]);
     if (!lines.length) return;
+    for (const [st] of lines) st.removeAttribute("data-dn-said");
     requestAnimationFrame(() => {
-      for (const st of lines) {
-        const said = st.dataset.dnSaid;
-        st.removeAttribute("data-dn-said");
-        st.textContent = said === "saved" ? settingStateText("saved", st.dataset.lang || "en") : said;
-      }
+      for (const [st, said] of lines) st.textContent = said === "saved" ? settingStateText("saved", st.dataset.lang || "en") : said;
     });
   };
   const notSaved = (lang, why) => kitT(lang, "kit.form.notSaved") + (why ? ` ${why}` : "");
@@ -953,10 +973,7 @@ function wireShell(o) {
     const u = new URL(sub?.getAttribute("formaction") || f.getAttribute("action") || location.href, location.href);
     if (method === "GET") for (const [k, v] of data) u.searchParams.set(k, String(v));
     const r = await fetch(u, { method, body: method === "GET" ? undefined : data, credentials: "same-origin", headers }).catch(() => null);
-    if (!r) {
-      HTMLFormElement.prototype.submit.call(f);
-      return null;
-    }
+    if (!r) throw Object.assign(new Error(notSaved(f.querySelector(":scope > .dn-k-state")?.dataset.lang || "en")), { lost: true });
     if (r.status >= 500) throw new Error(notSaved(f.querySelector(":scope > .dn-k-state")?.dataset.lang || "en"));
     await answer(r, body);
     return r.ok ? "saved" : null;
@@ -1052,16 +1069,35 @@ function wireShell(o) {
   const copyText = async (t) => {
     const box = t.closest("[data-den-setfield]")?.querySelector("input, textarea");
     if (!box) return;
-    const lang = t.closest("[lang]")?.getAttribute("lang") || document.documentElement.lang || "en";
+    const lang = t.dataset.lang || t.closest("[lang]")?.getAttribute("lang") || document.documentElement.lang || "en";
+    let ok = false;
     try {
       await navigator.clipboard.writeText(box.value);
+      ok = true;
     } catch {
       box.select();
-      return;
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      }
     }
-    t.textContent = kitT(lang, "kit.verb.copied");
+    t.textContent = kitT(lang, ok ? "kit.verb.copied" : "kit.verb.copyFailed");
+    let said = t.parentElement.querySelector(":scope > .dn-k-copied");
+    if (!said) {
+      said = document.createElement("span");
+      said.className = "dn-k-sr dn-k-copied";
+      said.setAttribute("role", "status");
+      said.setAttribute("aria-live", "polite");
+      t.after(said);
+    }
+    said.textContent = "";
+    requestAnimationFrame(() => (said.textContent = t.textContent));
     clearTimeout(t._dnCopied);
-    t._dnCopied = setTimeout(() => (t.textContent = kitT(lang, "kit.verb.copy")), 2000);
+    t._dnCopied = setTimeout(() => {
+      t.textContent = kitT(lang, "kit.verb.copy");
+      said.textContent = "";
+    }, 2000);
   };
   const onClick = async (e) => {
     const t = e.target.closest?.(`${sel} [data-dn-in-pane], ${sel} [data-dn-confirm], ${sel} button[data-dn-action], ${sel} button[data-den-copy]`);

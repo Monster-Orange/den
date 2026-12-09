@@ -35,6 +35,23 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/setting-lines-2358.browser.test.ts": [
+      "src/shared/setting-changes.ts",
+      "src/settings/ui/setting-lines.js",
+      "src/settings/ui/settings-popup.js"
+    ],
+    "tests/unit/server/setting-lines-2358.test.ts": [
+      "src/shared/setting-changes.ts",
+      "src/settings/ui/setting-lines.js",
+      "src/settings/ui/settings-popup.js"
+    ],
+    "tests/unit/server/persona-pane-2344.browser.test.ts": [
+      "src/ui/server/public/persona-pane.js",
+      "src/ui/server/public/persona-ui.js",
+      "src/settings/ui/settings-rows-agents.js",
+      "src/agents/hub-persona-routes.ts",
+      "src/hub-link/hub-persona-pane.ts"
+    ],
     "tests/unit/server/agents-remove-all-1086.browser.test.ts": [
       "src/ui/server/public/agents-remove-all.js",
       "src/ui/server/public/agents-list.js",
@@ -1200,7 +1217,9 @@
     ],
     "tests/unit/hub-link/hub-tools-slow-stop.integration.test.ts": [
       "src/hub-link/hub-tools.ts",
-      "src/hub-link/hub-tools-service.ts"
+      "src/hub-link/hub-tools-service.ts",
+      "src/hub-link/hub-project-sync.ts",
+      "src/ui/server/hub-sync-service.ts"
     ],
     "tests/unit/suite-teardown.test.ts": [
       "src/gate/pillars/browser/setup.ts",
@@ -1510,6 +1529,7 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -1568,6 +1588,7 @@
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
+        "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
@@ -1588,6 +1609,7 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
+        "tests/unit/server/setting-lines-2358.browser.test.ts",
         "tests/unit/server/settings-anchor.browser.test.ts",
         "tests/unit/server/settings-cli-rows.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -1945,6 +1967,7 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -2039,6 +2062,7 @@
         "tests/unit/server/pane-ime.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
@@ -2063,6 +2087,7 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
+        "tests/unit/server/setting-lines-2358.browser.test.ts",
         "tests/unit/server/settings-anchor.browser.test.ts",
         "tests/unit/server/settings-cli-rows.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -2177,6 +2202,7 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -2280,6 +2306,7 @@
         "tests/unit/server/pane-ime.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -2310,6 +2337,7 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
+        "tests/unit/server/setting-lines-2358.browser.test.ts",
         "tests/unit/server/settings-anchor.browser.test.ts",
         "tests/unit/server/settings-cli-rows.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -2396,6 +2424,7 @@
         "src/ui/server/public/den-sw.js",
         "src/ui/server/public/persona-form.js",
         "src/ui/server/public/persona-model.js",
+        "src/ui/server/public/persona-pane.js",
         "src/ui/server/public/persona-ui.css",
         "src/ui/server/public/persona-ui.js",
         "src/ui/server/public/project-colour-picker.js",
@@ -2442,6 +2471,7 @@
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -2547,6 +2577,7 @@
         "tests/unit/server/pane-ime.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -2577,6 +2608,7 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
+        "tests/unit/server/setting-lines-2358.browser.test.ts",
         "tests/unit/server/settings-anchor.browser.test.ts",
         "tests/unit/server/settings-cli-rows.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -2651,6 +2683,7 @@
         "tests/unit/den-ui/rail-folds-1444.browser.test.ts",
         "tests/unit/den-ui/report-visibility.browser.test.ts",
         "tests/unit/den-ui/savestate-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
@@ -2893,6 +2926,7 @@
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-post-line-kit-chromium.browser.test.ts",
         "tests/unit/den-ui/settings-post-line-kit-webkit.browser.test.ts",
+        "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -2999,6 +3033,7 @@
         "tests/unit/server/pane-ime.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
         "tests/unit/server/peek.browser.test.ts",
+        "tests/unit/server/persona-pane-2344.browser.test.ts",
         "tests/unit/server/picker-tablet-981.browser.test.ts",
         "tests/unit/server/picker-tablet.browser.test.ts",
         "tests/unit/server/pin-tuple.browser.test.ts",
@@ -3029,6 +3064,7 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
+        "tests/unit/server/setting-lines-2358.browser.test.ts",
         "tests/unit/server/settings-anchor.browser.test.ts",
         "tests/unit/server/settings-cli-rows.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -4155,9 +4191,11 @@
     },
     {
       "when": [
+        "src/hub-link/hub-delivery-gone.ts",
         "src/hub-link/hub-delivery-journal.ts",
         "src/hub-link/hub-delivery-loop.ts",
         "src/hub-link/hub-delivery-service.ts",
+        "src/hub-link/hub-delivery-types.ts",
         "src/hub-link/hub-delivery.ts"
       ],
       "run": ["tests/unit/hub-link/hub-delivery.integration.test.ts"],
@@ -4205,8 +4243,10 @@
     },
     {
       "when": [
+        "src/hub-link/hub-project-sync.ts",
         "src/hub-link/hub-tools-service.ts",
-        "src/hub-link/hub-tools.ts"
+        "src/hub-link/hub-tools.ts",
+        "src/ui/server/hub-sync-service.ts"
       ],
       "run": ["tests/unit/hub-link/hub-tools-slow-stop.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5185,6 +5225,17 @@
     },
     {
       "when": [
+        "src/agents/hub-persona-routes.ts",
+        "src/hub-link/hub-persona-pane.ts",
+        "src/settings/ui/settings-rows-agents.js",
+        "src/ui/server/public/persona-pane.js",
+        "src/ui/server/public/persona-ui.js"
+      ],
+      "run": ["tests/unit/server/persona-pane-2344.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "packages/den-ui/inventory/nav-inventory.js",
         "packages/den-ui/src/shell.css",
         "src/page-frame/ui/shell.js"
@@ -5527,6 +5578,24 @@
       "run": [
         "tests/unit/server/session-routes-needs-strict.integration.test.ts"
       ],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/settings/ui/setting-lines.js",
+        "src/settings/ui/settings-popup.js",
+        "src/shared/setting-changes.ts"
+      ],
+      "run": ["tests/unit/server/setting-lines-2358.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/settings/ui/setting-lines.js",
+        "src/settings/ui/settings-popup.js",
+        "src/shared/setting-changes.ts"
+      ],
+      "run": ["tests/unit/server/setting-lines-2358.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

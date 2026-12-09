@@ -11,6 +11,7 @@ import {
 } from "../../../src/shared/agents/guardrails.js";
 import { checkHandoff } from "../../../src/shared/agents/handoff.js";
 import { loadPersonas } from "../../../src/shared/agents/personas.js";
+import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
 import {
   DEFAULT_ROTATE,
   readRotation,
@@ -323,7 +324,7 @@ describe("agents.rotate", () => {
   });
 
   it("standing: false keeps standing personas (planner) from rotating; others still do", () => {
-    const all = loadPersonas([]);
+    const all = loadPersonas([], CAME_WITH_DEN_SOURCE);
     const planner = all.get("planner")!;
     const dev = all.get("be-dev")!;
     expect(planner.standing).toBe(true);

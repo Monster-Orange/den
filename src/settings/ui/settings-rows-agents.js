@@ -1,4 +1,4 @@
-import { renderPersonasSettings } from "/persona-ui.js";
+import { personasPane } from "/persona-pane.js";
 import { L, distRow, seg } from "./settings-common.js";
 import { AGENT_LIMIT_ROWS } from "./settings-rows-agent-limits.js";
 import { SIGNIN_ROWS } from "./settings-rows-signin.js";
@@ -272,6 +272,34 @@ export const AGENT_ROWS = [
     write: (v, ctx) =>
       ctx.post({ agents_default_mode: v === "persona" ? null : v }),
   },
+  ...[
+    {
+      key: "name",
+      label: "Agents' commit name",
+      description:
+        "The name on commits Den makes for the agents, such as the managed files pull requests. Empty: Den's own.",
+      keywords: ["agents", "git", "commit", "author", "name", "identity"],
+    },
+    {
+      key: "email",
+      label: "Agents' commit email",
+      description:
+        "The no-reply email on commits Den makes for the agents. Never a person's own address. Empty: Den's own.",
+      keywords: ["agents", "git", "commit", "author", "email", "identity"],
+    },
+  ].map((r) => ({
+    id: `agents.git_${r.key}`,
+    category: "agents",
+    label: r.label,
+    description: r.description,
+    keywords: r.keywords,
+    scope: "user",
+    control: { type: "text" },
+    keys: [`agents_git_${r.key}`],
+    read: (ctx) => ctx.data[`agents_git_${r.key}`] ?? "",
+    write: (v, ctx) =>
+      ctx.post({ [`agents_git_${r.key}`]: String(v ?? "").trim() || null }),
+  })),
   {
     id: "agents.pane_reconnect",
     category: "agents",
@@ -741,7 +769,7 @@ export const AGENT_ROWS = [
       "instructions",
     ],
     scope: "user",
-    control: { type: "custom", render: renderPersonasSettings },
+    control: { type: "custom", render: personasPane },
     read: () => null,
   },
 

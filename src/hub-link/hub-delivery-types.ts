@@ -1,0 +1,118 @@
+import type { JournalEntry } from "./hub-delivery-journal.js";
+import type {
+  Delivery,
+  DeliveryHealth,
+  DeliveryOwner,
+  SeenDeliveries,
+} from "./hub-delivery.js";
+
+export type GoneWhy = "agent_removed" | "no_agent";
+
+export type AgentState = "missing" | "stopped" | "busy" | "idle";
+
+export interface DeliveryHub {
+  stream(lastId: string | null, signal: AbortSignal): AsyncIterable<string>;
+  list(after: string | null): Promise<unknown[]>;
+  ack(id: string, body: Record<string, unknown>): Promise<void>;
+}
+
+export interface DeliveryAgents {
+  state(agent: string): Promise<AgentState>;
+  type(agent: string, text: string): Promise<boolean>;
+  notAtPrompt?(agent: string): boolean;
+  why?(agent: string): Promise<HeldCode | null>;
+  hubTools?(agent: string): boolean | null;
+}
+
+export type HeldWhy = "not_at_prompt";
+
+export const HELD_CODES = [
+  "busy",
+  "not_at_prompt",
+  "trust",
+  "permission",
+  "approval",
+  "paused",
+  "stopped",
+  "owner",
+  "unread",
+  "draft",
+  "hub_tools",
+] as const;
+export type HeldCode = (typeof HELD_CODES)[number];
+
+export const HELD_WORDS: Record<HeldCode, string> = {
+  busy: "the agent is busy with a turn",
+  not_at_prompt:
+    "the agent's turn is over, but its input prompt isn't on its screen yet",
+  trust: "a question about trusting its folder is on its screen",
+  permission: "a permission question is on its screen",
+  approval: "it waits for its person to Allow a change",
+  paused: "it is paused after a compaction loop until its person goes on",
+  stopped: "the agent isn't running; typed when it next runs",
+  owner: "still asking Hub who its person is; typed once Hub answers",
+  unread: "couldn't read the agent's state in time; trying again",
+  draft:
+    "its person is typing a message to it; typed once they send or clear it",
+  hub_tools: "its Hub tools didn't load; typed once it restarts",
+};
+
+export const ACK_WORDS = {
+  agent_removed: "the agent was removed before it got this",
+  no_agent: "this install has no agent with that id",
+  stopped: "the agent stopped before it finished",
+  noAnswer: "typed in; no answer yet",
+} as const;
+
+export interface DeliveryLoopDeps {
+  hub: DeliveryHub;
+  agents: DeliveryAgents;
+  ackHeld?: () => boolean;
+  owner: () => DeliveryOwner | null;
+  ownerWanted?: () => void;
+  seen: SeenDeliveries;
+  feedSeen?: SeenDeliveries;
+  pasteMaxChars?: () => number;
+  heartbeatMs?: number;
+  now?: () => number;
+  sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
+  retryMs?: { first: number; max: number };
+  pollMs?: number;
+  log?: (line: string) => void;
+  held?: (dv: Delivery) => void;
+  heldNote?: (
+    agent: string,
+    n: number,
+    waitedMs: number,
+    why?: HeldCode,
+  ) => void;
+  stateTimeoutMs?: number;
+  typeTimeoutMs?: number;
+  answerTimeoutMs?: number;
+  noAnswer?: (
+    agent: string,
+    w: { count: number; minutes: number; artifact?: string; url?: string },
+  ) => void;
+  answered?: (agent: string) => void;
+  testInstall?: () => boolean;
+  approved?: (dv: Delivery) => void;
+  journal?: (e: JournalEntry) => void;
+  finished?: (
+    agent: string,
+    w: { count: number; artifact?: string; url?: string },
+  ) => void;
+  onHealth?: (h: DeliveryHealth) => void;
+  health0?: { lastDeliveryAt?: number | null; cursorAt?: number | null };
+  gone?: (agent: string, n: number, why: GoneWhy) => void;
+  goneKeepMs?: () => number;
+  staleMs?: () => number;
+  silenceMs?: () => number;
+}
+
+export interface AgentHubWork {
+  working: number;
+  queued: number;
+  artifact?: string;
+  url?: string;
+  held?: HeldWhy;
+}

@@ -3,12 +3,13 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { loadPersonas } from "../../../src/shared/agents/personas.js";
+import { CAME_WITH_DEN_SOURCE } from "../../../src/shared/agents/came-with-den.js";
 import { getRuntime } from "../../../src/shared/agents/runtimes.js";
 
 const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "os362-")));
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
-const planner = loadPersonas([]).get("planner")!;
+const planner = loadPersonas([], CAME_WITH_DEN_SOURCE).get("planner")!;
 const filesDir = path.join(root, "files", "planner");
 
 function deny(stateDir?: string): string[] {

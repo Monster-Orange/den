@@ -15,21 +15,16 @@ export function enCatalog(): Record<string, string> {
     },
     Intl,
   });
-  const src = fs.readFileSync(
-    path.join(
-      process.cwd(),
-      "src",
-      "ui",
-      "server",
-      "public",
-      "../../../page-frame/ui/shell.js",
-    ),
-    "utf-8",
-  );
-  try {
-    vm.runInContext(src, ctx);
-  } catch {
-    /* empty */
+  for (const f of ["i18n/en.js", "../../../page-frame/ui/shell.js"]) {
+    const src = fs.readFileSync(
+      path.join(process.cwd(), "src", "ui", "server", "public", f),
+      "utf-8",
+    );
+    try {
+      vm.runInContext(src, ctx);
+    } catch {
+      /* empty */
+    }
   }
   return (window.denMessages as Record<string, Record<string, string>>).en;
 }

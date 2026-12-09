@@ -1,4 +1,5 @@
 import { pathMatches } from "./path-matches.js";
+import { PERSONA_ROUTES } from "./persona-route-classes.js";
 import { UI_FILE_ROUTES } from "./ui-file-routes.js";
 
 export { pathMatches };
@@ -156,17 +157,7 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/agents/runtimes",
     "/api/workspaces/:ws/agents",
   ].map((p) => R(p)),
-  R("/api/personas/:id", "one persona with its instructions (AG-10.6 Details)"),
-  M(
-    ["POST"],
-    "/api/personas",
-    "New persona: a person's own, in the state dir (AG-10.7); never an agent's token",
-  ),
-  M(
-    ["POST", "DELETE"],
-    "/api/personas/:id",
-    "edits or deletes a person's own persona (AG-10.7); never an agent's token",
-  ),
+  ...PERSONA_ROUTES,
   R(
     "/api/workspaces/:ws/conversations",
     "lists a runtime's own conversations in the project's folder: titles only, the ends of each file (AG-17.1)",

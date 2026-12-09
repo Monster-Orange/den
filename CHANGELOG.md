@@ -4,6 +4,34 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.104] - 2026-12-08
+
+### Added
+
+- Den's Settings now say when each setting last changed, and by whom (issue 2358). A setting nobody has changed since this release says "No changes yet". Den keeps only the latest change per setting, however it is made: in Settings, with `den config`, or an agent's allowed `setting_change`. A hand edit of a file is not recorded, and a setting Den stores elsewhere shows no line. In a view that can't change anything, the controls are greyed out, there is no Save, and the line says who can.
+- The UI kit (den-ui 0.28.0): the who-and-when line on a picker row is in the page's language, not always English (issue 2358).
+- den-ui 0.28.0: the Settings layout check accepts a one-field form whose Save sits under its field, in one bar with the line saying who can change it and when it last changed. (Refs #2358)
+- The UI kit (den-ui 0.28.0): eight pieces from the Settings preview are now published (issue 2371). The side search finds another level's section by its `terms`; a form that loses its connection says it is retrying and retries in place; Copy announces "Copied" and says when it couldn't copy; arrow keys in the side tree show the section; `settingsContract()` takes `panes` to check only the sections it names; the loading frame takes the host's `words`; two redraws in one frame keep "Saved"; and a form's buttons are 44 px tall under 600 px.
+- Settings, Personas shows two groups, From Hub and In this Den (issue 2344). A Hub persona shows its version and who it's shared with, with Open in Hub and Read now, and one of your own can be copied to your company's Hub. A Hub persona's runtime and model are applied. Its mode and allowed commands are not, until you Allow them in Den.
+
+### Changed
+
+- Den no longer ships personas to new installs (issue 2153). An install from before keeps the eight it had: Den copies them once into its own state folder, marked "came with Den", never over a persona already there, and one you delete afterwards stays deleted. Your own and edited personas are not touched. With no personas, the New agent list and a project's start form offer New persona.
+
+### Fixed
+
+- An agent is told when a person Allows or Denies its held request, or it expires: Den types the request, the decision, who decided and when into its session, with the call's result or error for an Allow, never a secret. A stopped agent gets it when it starts. (issue 2385)
+- Tests only: the skipped test of a slow stop during the restart that loads Hub's tools runs again. It read the restart's audit row before Den had written it; Den's restart was not at fault. (issue 2390)
+- A Hub comment or app message for a stopped or removed agent is never lost (issue 1673). For a stopped agent Den keeps it and types it when the agent starts, also across a Den restart, and never after Hub has sent it to someone else. For a removed or unknown agent Den stops trying, says "Not delivered" in the bell and tells Hub. New setting: `hub.delivery_gone_keep_days` (30).
+- Den tells Hub which agents are stopped, so Hub can send comments on a stopped agent's records to its person. Hub hears of a stop or a start at the next sync check. (issue 2381)
+- A stack whose compose file requires a `compose.secret_env` variable (`${VAR:?message}`) starts (issue 2373). Up reads the compose file with the resolved values; down, ps, logs and the edge rejoin use a stand-in and resolve no secret.
+- Den's server opens the managed files pull request for every repo that lacks them (issue 2315). Its first check used to record each existing repo as done and open nothing, so only a hand-run `repo managed backfill` brought `close-on-merge.yml` to a repo that was in a project before. "Done" now means the repo has the current files. The first check, and one more check on a Den that already wrote its state file on 0.4.100, opens the pull request where a file is missing or old, skips a repo with an open pull request and one with no push in 90 days, keeps the 30-second pause between pull requests and stops on a rate limit. The server log has one line for each repo it opened or failed.
+- Managed-file commits are the Den agents', never the machine's user (issue 2315). Backfill and the server's check commit with the agents' name and email and sign with their SSH key. Two new settings, `agents.git.name` and `agents.git.email`, set the author (a default name and a no-reply email); `setting_change` takes them, and Settings has a row for each, under Agents. A Den with no agents' signing key commits nothing: backfill prints `refused: no agents' git identity` for each repo, and once its daily check has found a repo lacking the files, Doctor warns and names `agents.git.signing_key`.
+
+### Known issues
+
+- Agents page: one test of picking an open agent's row to put the keyboard in its terminal is skipped. It failed on the release run, although it passes on pull requests. (issue 1992)
+
 ## [0.4.103] - 2026-12-07
 
 ### Added

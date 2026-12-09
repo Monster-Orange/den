@@ -3,6 +3,7 @@ import {
   reviewLines,
   type ReviewLine,
 } from "./review-lines.js";
+import { heldOpAction as op, type HeldOp } from "./held-op.js";
 import { stableNotOlder, UPDATE_SPEC_RE } from "../updates/den-update.js";
 import { projectCapValueError } from "../shared/agents/project-cap.js";
 import { isPersonal } from "../shared/agents/sandbox-rollout.js";
@@ -37,7 +38,6 @@ import type {
 import type { AskedBy } from "./approvals.js";
 import type {
   AgentCreateCheck,
-  HeldOpCheck,
   PersonaHeldCheck,
 } from "../agents/agent-ops.js";
 import { isRepoName } from "../projects/repo-name.js";
@@ -101,6 +101,7 @@ export interface HeldActionDeps {
   eventFeedAdd?: HeldOp;
   eventFeedRemove?: HeldOp;
   agentMode?: HeldOp;
+  hubPersonaAllow?: HeldOp;
   agentSandbox?: HeldOp;
   settingChange?: HeldOp;
   gateSettings?: HeldOp;
@@ -174,13 +175,7 @@ export const CRITICAL_HELD_ACTIONS: ReadonlySet<string> = new Set([
   "state_folder_own",
 ]);
 
-export interface HeldOp {
-  check: (
-    args: Record<string, unknown>,
-    who?: HeldAsker,
-  ) => HeldOpCheck<object> | Promise<HeldOpCheck<object>>;
-  run: (args: Record<string, unknown>, asked?: AskedBy) => Promise<unknown>;
-}
+export type { HeldOp };
 
 export const RESTART_REASON_MAX = 300;
 
@@ -549,16 +544,6 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     run: (a) => d.personas!.update(a),
   };
 
-  const op = (o: HeldOp | undefined, missing: string): HeldAction => ({
-    check(a, who): HeldCheck | Promise<HeldCheck> {
-      if (!o) return { ok: false, error: missing };
-      const copy = (c: HeldOpCheck<object>): HeldCheck =>
-        c.ok ? { ...c, args: { ...c.args } } : c;
-      const c = o.check(a, who);
-      return c instanceof Promise ? c.then(copy) : copy(c);
-    },
-    run: (a, asked) => o!.run(a, asked),
-  });
   const projectMode = op(
     d.projectMode,
     "this Den can't set a project's mode here",
@@ -1078,6 +1063,10 @@ export function heldActions(d: HeldActionDeps): HeldActions {
     hub_link: hubBound(hubLink),
     agent_folder: agentFolder,
     agent_mode: agentMode,
+    persona_hub_allow: op(
+      d.hubPersonaAllow,
+      "this Den can't allow a Hub persona's settings here",
+    ),
     agent_sandbox_set: agentSandbox,
     setting_change: settingChange,
     verify_run: verifyRun,

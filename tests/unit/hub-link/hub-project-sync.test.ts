@@ -10,6 +10,9 @@ import {
   type SyncProject,
 } from "../../../src/hub-link/hub-project-sync";
 import type { WorkspacesFile } from "../../../src/shared/types";
+import { agentSyncSource } from "../../../src/ui/server/hub-sync-service";
+import type { AgentRecord } from "../../../src/shared/agents/records";
+import type { SessionInfo } from "../../../src/sessions/types";
 
 const file = (w: Record<string, unknown>) =>
   ({ workspaces: w }) as unknown as WorkspacesFile;
@@ -411,5 +414,133 @@ describe("issue 526: an org Hub couldn't check", () => {
     expect(s.uncoveredFor("<workspace>")[0].installUrl).toBe(
       "https://github.com/organizations/acme-labs/settings/installations/<id>",
     );
+  });
+});
+
+describe("issue 2381: each agent's stopped state", () => {
+  const T0 = "2026-01-02T03:00:00.000Z";
+  const T1 = "2026-01-02T04:00:00.000Z";
+  const rec = (id: string, extra: Partial<AgentRecord> = {}) =>
+    ({
+      id,
+      workspace: "web",
+      persona: "p",
+      runtime: "claude",
+      cwd: "/x",
+      startedAt: T0,
+      session: { backend: "host", id: `s-${id}` },
+      ...extra,
+    }) as unknown as AgentRecord;
+  const live = (id: string, extra: Partial<SessionInfo> = {}) =>
+    ({
+      ref: { backend: "host", id: `s-${id}` },
+      name: id,
+      startedAt: T0,
+      exited: false,
+      ...extra,
+    }) as unknown as SessionInfo;
+
+  const rig = (records: AgentRecord[], sessions: SessionInfo[]) => {
+    const state = { records, sessions, down: false };
+    const sent: SyncProject[][] = [];
+    const timers: (() => void)[] = [];
+    const source = agentSyncSource({
+      records: () => state.records,
+      sessions: async () => {
+        if (state.down) throw new Error("down");
+        return state.sessions;
+      },
+    });
+    const sync = new ProjectSync({
+      prepare: source.prepare,
+      list: () => {
+        const a = source.agents();
+        return projectList(
+          file({ web: {} }),
+          () => [],
+          (ws) => a.get(ws) ?? [],
+        );
+      },
+      send: async (p) => {
+        sent.push(p);
+        return {};
+      },
+      setTimer: (fn) => timers.push(fn),
+      clearTimer: () => undefined,
+    });
+    const tick = async () => {
+      await sync.tick();
+      timers.splice(0).forEach((t) => t());
+      await new Promise((r) => setImmediate(r));
+    };
+    const flags = () =>
+      Object.fromEntries(
+        sent[sent.length - 1][0].agents.map((a) => [
+          a.agent,
+          a.stopped ?? false,
+        ]),
+      );
+    return { state, sent, sync, tick, flags };
+  };
+
+  it("sends stopped: true for every state the Agents page lists as stopped", async () => {
+    const { sync, flags } = rig(
+      [
+        rec("running"),
+        rec("stopping", { stoppedAt: T1 }),
+        rec("stopped", { stoppedAt: T1 }),
+        rec("ended", { endedAt: T1, exitCode: 1 }),
+        rec("exited"),
+        rec("interrupted"),
+        rec("lost", { restartFailed: { at: T1, why: "x" } }),
+      ],
+      [
+        live("running"),
+        live("stopping"),
+        live("exited", { exited: true, exitCode: 0 }),
+      ],
+    );
+    await sync.run();
+    expect(flags()).toEqual({
+      running: false,
+      stopping: false,
+      stopped: true,
+      ended: true,
+      exited: true,
+      interrupted: true,
+      lost: true,
+    });
+  });
+
+  it("a session that ends on its own, then starts again, is sent again each time", async () => {
+    const { state, sent, tick, flags } = rig([rec("a")], [live("a")]);
+    await tick();
+    await tick();
+    expect(sent).toHaveLength(1);
+
+    state.sessions = [live("a", { exited: true, exitCode: 0 })];
+    await tick();
+    expect(sent).toHaveLength(2);
+    expect(flags()).toEqual({ a: true });
+
+    state.sessions = [live("a")];
+    await tick();
+    expect(sent).toHaveLength(3);
+    expect(flags()).toEqual({ a: false });
+  });
+
+  it("sessions that can't be read keep the last known state", async () => {
+    const { state, sent, tick } = rig([rec("a")], [live("a")]);
+    await tick();
+    state.down = true;
+    await tick();
+    expect(sent).toHaveLength(1);
+  });
+
+  it("with sessions never read, flags no agent", async () => {
+    const { state, sync, flags } = rig([rec("a")], []);
+    state.down = true;
+    await sync.run();
+    expect(flags()).toEqual({ a: false });
   });
 });

@@ -83,6 +83,14 @@ function snapshot(): Record<string, string> {
 }
 
 const USER_YML = path.join("dist", "config", "local", "user.yml");
+const RECORD = path.join("home", ".den", "setting-changes.json");
+
+function recordedSince(since: string): string[] {
+  const all = JSON.parse(
+    fs.readFileSync(path.join(tmp, RECORD), "utf-8"),
+  ) as Record<string, { at: string }>;
+  return Object.keys(all).filter((k) => all[k].at >= since);
+}
 
 beforeAll(async () => {
   tmp = fs.realpathSync(
@@ -102,6 +110,7 @@ beforeAll(async () => {
       editor: "vim",
       graph: { direction: "right" },
       edge: { aliases: ["mine.acme.test"] },
+      server_log: { slow_request_ms: 600_000, event_loop_lag_ms: 600_000 },
     }),
   );
   fs.writeFileSync(
@@ -190,6 +199,7 @@ describe("switching theme or mode (criterion 5)", () => {
     };
     const edgeBefore = (await request("GET", "/api/edge")).body;
     const daemonsBefore = (await request("GET", "/api/service/daemons")).body;
+    const since = new Date().toISOString();
     const userBefore = yaml.parse(
       fs.readFileSync(path.join(tmp, USER_YML), "utf-8"),
     ) as Record<string, unknown>;
@@ -226,7 +236,10 @@ describe("switching theme or mode (criterion 5)", () => {
     const changed = Object.keys({ ...before, ...after }).filter(
       (f) => before[f] !== after[f],
     );
-    expect(changed).toEqual([USER_YML]);
+    expect(changed).toEqual([USER_YML, RECORD]);
+    expect(
+      recordedSince(since).filter((k) => !k.startsWith("appearance.")),
+    ).toEqual([]);
 
     const userAfter = yaml.parse(
       fs.readFileSync(path.join(tmp, USER_YML), "utf-8"),
@@ -334,6 +347,7 @@ describe("switching the view scope", () => {
       return [w.active, w.focus, w.workspaces];
     };
     const wsBefore = await workspaces();
+    const since = new Date().toISOString();
     const userBefore = yaml.parse(
       fs.readFileSync(path.join(tmp, USER_YML), "utf-8"),
     ) as Record<string, unknown>;
@@ -357,7 +371,10 @@ describe("switching the view scope", () => {
     const changed = Object.keys({ ...before, ...after }).filter(
       (f) => before[f] !== after[f],
     );
-    expect(changed).toEqual([USER_YML]);
+    expect(changed).toEqual([USER_YML, RECORD]);
+    expect(recordedSince(since).filter((k) => !k.startsWith("view."))).toEqual(
+      [],
+    );
     const { view, ...rest } = yaml.parse(
       fs.readFileSync(path.join(tmp, USER_YML), "utf-8"),
     ) as Record<string, unknown>;
@@ -387,6 +404,7 @@ describe("pinning, collapsing, hiding and reordering the rail (R14, R21)", () =>
     ) as { pid: number; startedAt: string };
     const edgeBefore = (await request("GET", "/api/edge")).body;
     const daemonsBefore = (await request("GET", "/api/service/daemons")).body;
+    const since = new Date().toISOString();
     const userBefore = yaml.parse(
       fs.readFileSync(path.join(tmp, USER_YML), "utf-8"),
     ) as Record<string, unknown>;
@@ -445,7 +463,10 @@ describe("pinning, collapsing, hiding and reordering the rail (R14, R21)", () =>
     const changed = Object.keys({ ...before, ...after }).filter(
       (f) => before[f] !== after[f],
     );
-    expect(changed).toEqual([USER_YML]);
+    expect(changed).toEqual([USER_YML, RECORD]);
+    expect(recordedSince(since).filter((k) => !k.startsWith("shell."))).toEqual(
+      [],
+    );
     const { shell, ...rest } = yaml.parse(
       fs.readFileSync(path.join(tmp, USER_YML), "utf-8"),
     ) as Record<string, unknown>;
@@ -493,6 +514,7 @@ describe("the top bar's overlays (0.3.0-dev.20: R6, R8, R10, R15, R17)", () => {
       await request("POST", "/api/settings", {
         appearance: { theme: null, mode: "system" },
       });
+      const since = new Date().toISOString();
       const userBefore = yaml.parse(
         fs.readFileSync(path.join(tmp, USER_YML), "utf-8"),
       ) as Record<string, unknown>;
@@ -583,7 +605,10 @@ describe("the top bar's overlays (0.3.0-dev.20: R6, R8, R10, R15, R17)", () => {
       const changed = Object.keys({ ...before, ...after }).filter(
         (f) => before[f] !== after[f],
       );
-      expect(changed).toEqual([USER_YML]);
+      expect(changed).toEqual([USER_YML, RECORD]);
+      expect(
+        recordedSince(since).filter((k) => !k.startsWith("appearance.")),
+      ).toEqual([]);
       const { appearance, ...rest } = yaml.parse(
         fs.readFileSync(path.join(tmp, USER_YML), "utf-8"),
       ) as Record<string, unknown>;

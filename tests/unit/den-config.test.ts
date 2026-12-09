@@ -196,8 +196,8 @@ describe("writeUserConfig", () => {
 
   it("round-trips: write then read gives back the same value", () => {
     let stored = "";
-    mockWriteFileSync.mockImplementation((_p: unknown, data: unknown) => {
-      stored = String(data);
+    mockWriteFileSync.mockImplementation((p: unknown, data: unknown) => {
+      if (String(p).includes("user.yml")) stored = String(data);
     });
     mockReadFileSync.mockImplementation(
       (filePath: unknown, _opts?: unknown): unknown => {

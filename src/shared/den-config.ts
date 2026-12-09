@@ -17,7 +17,7 @@ import * as path from "path";
 import * as yaml from "yaml";
 import type { Environment, ReleaseSourceConfig } from "./types/index.js";
 import { getDistRoot } from "./paths.js";
-import { writeFileAtomic } from "./atomic-write.js";
+import { writeUserFile } from "./setting-changes.js";
 import type { SecretsConfig } from "../secrets/stores/index.js";
 import type { OrgConfig } from "../projects/org.js";
 import { validateOrgSources, type WorkOrgsConfig } from "../projects/org-sources.js";
@@ -742,7 +742,7 @@ export function setUserAgentSandbox(id: string, on: boolean): void {
     throw new Error(`config/local/user.yml: agents.${id} must be a mapping`);
   doc.setIn(["agents", id, "sandbox"], on ? "on" : "off");
   fs.mkdirSync(path.dirname(USER_CONFIG_PATH), { recursive: true });
-  writeFileAtomic(USER_CONFIG_PATH, doc.toString({ lineWidth: 0 }));
+  writeUserFile(USER_CONFIG_PATH, doc.toString({ lineWidth: 0 }));
 }
 
 export function clearUserAgentSandbox(id: string): boolean {
@@ -763,7 +763,7 @@ export function clearUserAgentSandbox(id: string): boolean {
   const block = doc.getIn(["agents", id], true);
   if (yaml.isMap(block) && block.items.length === 0)
     doc.deleteIn(["agents", id]);
-  writeFileAtomic(USER_CONFIG_PATH, doc.toString({ lineWidth: 0 }));
+  writeUserFile(USER_CONFIG_PATH, doc.toString({ lineWidth: 0 }));
   return true;
 }
 
@@ -790,13 +790,13 @@ export function readUserConfig(): UserConfig {
   }
 }
 
-export function writeUserConfig(cfg: UserConfig): void {
+export function writeUserConfig(cfg: UserConfig, by?: string): void {
   fs.mkdirSync(path.dirname(USER_CONFIG_PATH), { recursive: true });
   const lines = [
     "# Per-engineer preferences — gitignored, never committed",
     yaml.stringify(cfg).trimEnd(),
   ];
-  writeFileAtomic(USER_CONFIG_PATH, lines.join("\n") + "\n");
+  writeUserFile(USER_CONFIG_PATH, lines.join("\n") + "\n", { by, value: cfg });
 }
 
 export function mergeUserConfig(patch: Partial<UserConfig>): UserConfig {

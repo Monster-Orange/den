@@ -107,6 +107,11 @@ export const HELD_WRITE_RISK: Readonly<
     risk: "critical",
     why: "a persona carries a mode and commands it may run: new tool access; on a personal install with nothing sandboxed, routine (issue 1403)",
   },
+  persona_hub_allow: {
+    personal: "keep",
+    risk: "critical",
+    why: "gives a teammate's Hub persona its own mode and commands: only the person allows that (issue 2344)",
+  },
   hub_connect: {
     personal: "keep",
     risk: "critical",

@@ -249,6 +249,7 @@ export interface SettingsShellOptions {
   onChange?: (id: string, value: unknown, el: Element) => Promise<unknown> | unknown;
   validate?: (id: string, value: string) => string | null | undefined | Promise<string | null | undefined>;
   fromUrl?: boolean;
+  words?: { loading?: string; failed?: string; title?: string; close?: string };
 }
 
 export interface SettingsShell extends DialogNav {

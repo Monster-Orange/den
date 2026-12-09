@@ -6,7 +6,10 @@ import { ghGet, type GhResponse } from "../../github/watch/gh-http.js";
 import { runGh } from "../../reports/report-routes.js";
 import { ownerRepo } from "../../hub-link/hub.js";
 import { pinGit } from "../../updates/pin-commit.js";
-import { agentKeyInForce } from "../../shared/agents/git-signing.js";
+import {
+  agentGitIdentity,
+  agentKeyInForce,
+} from "../../shared/agents/git-signing.js";
 import { readAgentsConfig } from "../../shared/den-config.js";
 import { getStateDir } from "../../shared/paths.js";
 import { readCatalog } from "../environment-manager/catalog.js";
@@ -25,6 +28,7 @@ import { gather, ringFindings, rowOf } from "./managed-checks.js";
 import {
   MANAGED_BRANCH,
   MANAGED_FILES,
+  REFUSED_NO_IDENTITY,
   managedText,
   syncRepo,
   type ManagedDeps,
@@ -65,23 +69,46 @@ export function projectRepoList(): ProjectRepo[] {
   return out;
 }
 
-function signingKey(): string | undefined {
+export interface AgentsWho {
+  name: string;
+  email: string;
+  signingKey: string;
+}
+
+export function agentsWho(): AgentsWho | null {
   try {
-    return agentKeyInForce(readAgentsConfig().git, getStateDir())?.signingKey;
+    const git = readAgentsConfig().git;
+    const key = agentKeyInForce(git, getStateDir())?.signingKey;
+    if (!key) return null;
+    return { ...agentGitIdentity(git), signingKey: key };
   } catch {
-    return undefined;
+    return null;
   }
+}
+
+function whoEnv(w: AgentsWho): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    GIT_AUTHOR_NAME: w.name,
+    GIT_AUTHOR_EMAIL: w.email,
+    GIT_COMMITTER_NAME: w.name,
+    GIT_COMMITTER_EMAIL: w.email,
+  };
 }
 
 export function openPrViaClone(
   dirOf: (repo: string) => string | null,
   gh: typeof runGh = runGh,
+  who: () => AgentsWho | null = agentsWho,
 ): ManagedDeps["openPr"] {
   return async (a: OpenPrAsk): Promise<OpenPrResult> => {
     const dir = dirOf(a.repo);
     if (!dir) return { ok: false, error: `no local clone of ${a.repo}` };
-    const key = signingKey();
-    const git = pinGit(dir, { signingKey: key });
+    const agents = who();
+    if (!agents)
+      return { ok: false, error: REFUSED_NO_IDENTITY, refused: true };
+    const opts = { signingKey: agents.signingKey, env: whoEnv(agents) };
+    const git = pinGit(dir, opts);
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-managed-"));
     const work = path.join(tmp, "w");
     const branch = `${a.branch}-${Date.now()}`;
@@ -97,7 +124,7 @@ export function openPrViaClone(
         `origin/${a.base}`,
       ]);
       if (wt.code !== 0) return fail(`worktree: ${wt.out.slice(0, 200)}`);
-      const inWork = pinGit(work, { signingKey: key });
+      const inWork = pinGit(work, opts);
       for (const f of a.files) {
         fs.mkdirSync(path.dirname(path.join(work, f.path)), { recursive: true });
         fs.writeFileSync(path.join(work, f.path), f.text);
@@ -148,6 +175,7 @@ export function managedDeps(o: {
     noteAnswer: o.noteAnswer,
     openPr: openPrViaClone((repo) => dirs.find((d) => d.repo === repo)?.dir ?? null),
     now: Date.now,
+    canCommit: () => agentsWho() !== null,
   };
 }
 
@@ -164,6 +192,7 @@ export function cliDeps(): ManagedDeps {
 interface ManagedState {
   done: Record<string, string>;
   failed: Record<string, number>;
+  first?: true;
 }
 
 function readJson<T>(file: string): T | null {
@@ -194,40 +223,43 @@ export async function joinTick(d: {
   hash?: string;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
+  log?: (line: string) => void;
 }): Promise<{ opened: string[] }> {
   const file = stateFile(d.stateDir);
   const repos = [...new Set(d.repos())];
   const prev = readJson<ManagedState>(file);
   const hash = d.hash ?? managedHash();
   const at = d.now?.() ?? Date.now();
-  if (!prev) {
-    write(file, {
-      done: Object.fromEntries(repos.map((r) => [r, hash])),
-      failed: {},
-    });
-    return { opened: [] };
-  }
+  if (d.deps.canCommit && !d.deps.canCommit()) return { opened: [] };
+  const seen = prev?.first ? prev : null;
   const state: ManagedState = {
+    first: true,
     done: Object.fromEntries(
-      Object.entries(prev.done).filter(([r]) => repos.includes(r)),
+      Object.entries(seen?.done ?? {}).filter(([r]) => repos.includes(r)),
     ),
     failed: Object.fromEntries(
-      Object.entries(prev.failed ?? {}).filter(([r]) => repos.includes(r)),
+      Object.entries(seen?.failed ?? {}).filter(([r]) => repos.includes(r)),
     ),
   };
+  const log = d.log ?? ((l: string) => console.warn(l));
   const opened: string[] = [];
   for (const repo of repos) {
     if (state.done[repo] === hash) continue;
     if (at - (state.failed[repo] ?? -Infinity) < MANAGED_RETRY_MS) continue;
-    const row = await syncRepo(repo, d.deps);
+    const row = await syncRepo(repo, d.deps, { idleDays: MANAGED_IDLE_DAYS });
     if (row.code === "paused") break;
-    if (row.code === "error") state.failed[repo] = at;
+    if (row.code === "refused") break;
+    if (row.code === "error") {
+      state.failed[repo] = at;
+      log(`managed files: ${repo}: ${row.error ?? "failed"}`);
+    } else if (row.code === "idle") state.failed[repo] = at;
     else {
       state.done[repo] = hash;
       delete state.failed[repo];
     }
     if (row.code === "opened") {
       opened.push(repo);
+      log(`managed files: ${repo}: opened PR ${row.pr}${row.url ? ` ${row.url}` : ""}`);
       await (d.sleep ?? sleepMs)(MANAGED_PAUSE_MS);
     }
   }
