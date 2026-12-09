@@ -8,7 +8,7 @@ export const ROTATION_FILE = "rotation.json";
 export const HANDOFF_FILE = "handoff.md";
 export const HANDOFFS_DIR = "handoffs";
 
-export type RotateReason = "compactions" | "pr-merged";
+export type RotateReason = "compactions" | "pr-merged" | "context" | "daily";
 
 export type RelaunchReason = RotateReason | "manual" | "resume_failed";
 
@@ -129,7 +129,13 @@ export function readRotation(filesDir: string): RotationState | null {
   if (typeof o.lastCompactAt === "string") s.lastCompactAt = o.lastCompactAt;
   if (typeof o.lastTrigger === "string") s.lastTrigger = o.lastTrigger;
   if (typeof o.pendingTrigger === "string") s.pendingTrigger = o.pendingTrigger;
-  if (o.due === "compactions" || o.due === "pr-merged") s.due = o.due;
+  if (
+    o.due === "compactions" ||
+    o.due === "pr-merged" ||
+    o.due === "context" ||
+    o.due === "daily"
+  )
+    s.due = o.due;
   if (typeof o.dueAt === "string") s.dueAt = o.dueAt;
   if (count(o.asked)) s.asked = count(o.asked);
   if (typeof o.askedAt === "string") s.askedAt = o.askedAt;
@@ -357,6 +363,47 @@ export function clearDue(filesDir: string, reason: RotateReason): boolean {
   const { due: _d, dueAt: _a, ...rest } = s;
   writeRotation(filesDir, rest);
   return true;
+}
+
+export interface StandingTriggerInput {
+  tokens: number;
+  afterContextTokens: number;
+  dailyHour: number;
+  now: Date;
+  timeZone?: string;
+  sessionStartedAt?: string;
+}
+
+function lastHourMark(now: Date, hour: number, timeZone?: string): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    ...(timeZone && isTimeZone(timeZone) ? { timeZone } : {}),
+  }).formatToParts(now);
+  const num = (t: string) =>
+    Number(parts.find((p) => p.type === t)?.value ?? "0");
+  const since = ((num("hour") - hour + 24) % 24) * 60 + num("minute");
+  const floored = Math.floor(now.getTime() / 60000) * 60000;
+  return floored - since * 60000;
+}
+
+export function standingTriggerDue(
+  s: RotationState | null,
+  i: StandingTriggerInput,
+): RotateReason | undefined {
+  if (!s) return undefined;
+  if (i.afterContextTokens > 0 && i.tokens > i.afterContextTokens)
+    return "context";
+  if (i.dailyHour >= 0 && i.sessionStartedAt) {
+    const started = Date.parse(i.sessionStartedAt);
+    if (
+      Number.isFinite(started) &&
+      lastHourMark(i.now, i.dailyHour, i.timeZone) > started
+    )
+      return "daily";
+  }
+  return undefined;
 }
 
 export function dueFor(
