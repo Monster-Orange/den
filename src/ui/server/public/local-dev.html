@@ -4624,6 +4624,7 @@
             repo,
             autostart,
             button: btn,
+            failure: window.denShell.t("dlg.autoFail", { repo }),
             done: () => {
               after?.();
               void refreshView(wsName); // refetch services → re-render graph + tables
@@ -4681,6 +4682,10 @@
               ws,
               repo,
               dependents,
+              text: window.denShell.t("dlg.autoOffDone", { repo }),
+              why: window.denShell.t("dlg.autoOffDeps", {
+                list: dependents.join(", "),
+              }),
               after: () => refreshView(ws),
             }),
           );
@@ -4721,8 +4726,11 @@
             } else if (err.runCmd) {
               openFailedToast({
                 kind: "editor",
+                text: window.denShell.t("dlg.editorFail", {
+                  cmd: err.runCmd,
+                  msg: e.message,
+                }),
                 cmd: err.runCmd,
-                msg: e.message,
                 button: btn,
               });
             } else {
@@ -4749,8 +4757,11 @@
             } else if (err.runCmd) {
               openFailedToast({
                 kind: "terminal",
+                text: window.denShell.t("dlg.termFail", {
+                  cmd: err.runCmd,
+                  msg: e.message,
+                }),
                 cmd: err.runCmd,
-                msg: e.message,
                 button: btn,
               });
             } else {

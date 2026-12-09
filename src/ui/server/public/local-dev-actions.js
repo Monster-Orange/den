@@ -44,27 +44,29 @@ export async function removeServiceNow(workspace, address, button, redraw) {
   });
 }
 
-export function sendAutostart({ ws, repo, autostart, button, done }) {
+export function sendAutostart(opts) {
+  const { ws, repo, autostart, button, failure, done } = opts;
   return denAction({
     key: `autostart:${ws}:${repo}`,
     button,
     idempotent: true,
-    failure: t("dlg.autoFail", { repo }),
+    failure,
     run: ({ id }) =>
       setAutostart(ws, repo, autostart, { "X-Den-Request-Id": id }),
     onDone: done,
   });
 }
 
-export function autostartOffToast({ ws, repo, dependents, after }) {
+export function autostartOffToast(opts) {
+  const { ws, repo, dependents, text, why, after } = opts;
   undoToast({
     id: `autostart:${ws}:${repo}`,
     slot: `action:autostart:${ws}:${repo}`,
-    text: t("dlg.autoOffDone", { repo }),
+    text,
     lines: dependents.length
       ? [
           {
-            text: t("dlg.autoOffDeps", { list: dependents.join(", ") }),
+            text: why,
             data: { dependents: dependents.join(" ") },
           },
         ]
@@ -74,15 +76,12 @@ export function autostartOffToast({ ws, repo, dependents, after }) {
   });
 }
 
-export function openFailedToast({ kind, cmd, msg, button }) {
+export function openFailedToast({ kind, text, cmd, button }) {
   showToast({
     id: `open-${kind}`,
     kind: "error",
     anchor: button,
-    text: t(kind === "editor" ? "dlg.editorFail" : "dlg.termFail", {
-      cmd,
-      msg,
-    }),
+    text,
     actions: [{ key: "copy", copy: cmd }],
   });
 }
