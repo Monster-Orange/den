@@ -321,8 +321,8 @@ function sayNoMaintainer(d: UpdateCheckDeps): void {
 }
 
 async function target(d: UpdateCheckDeps): Promise<string | null> {
-  sayNoMaintainer(d);
   const remote = await d.remotePin?.().catch(() => null);
+  if (remote !== false) sayNoMaintainer(d);
   if (remote) return remote;
   return remote === false ? d.latest().catch(() => null) : d.pinned();
 }

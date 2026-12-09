@@ -144,7 +144,10 @@ describe("no maintainer", () => {
 describe("an upgraded Den with no maintainer", () => {
   it("gets exactly one bell notice that names the config file, and none on the next check", async () => {
     const added: Record<string, unknown>[] = [];
-    const store = { add: (n: Record<string, unknown>) => void added.push(n) };
+    const store = {
+      add: (n: Record<string, unknown>) => void added.push(n),
+      list: () => added as never[],
+    };
     const deps = roleDeps(
       () => ({ role: "follower", roleWhy: "none" }),
       () => ({ store }) as never,
@@ -166,9 +169,46 @@ describe("an upgraded Den with no maintainer", () => {
     const added: unknown[] = [];
     const deps = roleDeps(
       () => ({ role: "follower", roleWhy: "other" }),
-      () => ({ store: { add: (n: unknown) => void added.push(n) } }) as never,
+      () =>
+        ({
+          store: { add: (n: unknown) => void added.push(n), list: () => [] },
+        }) as never,
     );
     await den("follower", deps).check.tick();
     expect(added).toEqual([]);
+  });
+});
+
+describe("the no-maintainer notice says what is true", () => {
+  const noted = (remote: string | false, restarts = 1) => {
+    const kept: { subject: string; read: boolean }[] = [];
+    const store = {
+      add: (n: { subject: string }) =>
+        void kept.push({ subject: n.subject, read: false }),
+      list: () => kept as never[],
+    };
+    const mk = () =>
+      den("follower", {
+        remotePin: async () => remote,
+        latest: async () => "1.2.0",
+        ...roleDeps(
+          () => ({ role: "follower", roleWhy: "none" }),
+          () => ({ store }) as never,
+        ),
+      }).check;
+    return { kept, mk, restarts };
+  };
+  it("no origin: the Den follows npm, so it says nothing", async () => {
+    const t = noted(false);
+    await t.mk().tick();
+    expect(t.kept).toEqual([]);
+  });
+  it("an origin: exactly one notice, and a restart after it was read adds none", async () => {
+    const t = noted("1.2.0");
+    await t.mk().tick();
+    expect(t.kept).toHaveLength(1);
+    t.kept[0].read = true;
+    await t.mk().tick();
+    expect(t.kept).toHaveLength(1);
   });
 });

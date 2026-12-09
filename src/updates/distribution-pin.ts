@@ -110,6 +110,8 @@ export async function pullRemotePin(
     : { ok: false, code: "failed", why: merged.out.trim().slice(-300) };
 }
 
+export const NO_MAINTAINER_SUBJECT = "record:den-no-maintainer";
+
 export async function hasOrigin(root: string, run: Run): Promise<boolean> {
   const remote = await run(["git", "remote"], root);
   return (
@@ -162,15 +164,18 @@ export function localPin(root: string, name: string): string | null {
 
 export function roleDeps(
   config: () => { role: "lead" | "follower"; roleWhy: RoleWhy },
-  deps: () => { store: Pick<NotificationStore, "add"> },
+  deps: () => { store: Pick<NotificationStore, "add" | "list"> },
 ) {
   return {
     role: () => config().role,
     maintainerWhy: () => config().roleWhy,
     noMaintainerNote: () =>
+      deps()
+        .store.list()
+        .some((n) => n.subject === NO_MAINTAINER_SUBJECT) ||
       deps().store.add({
         kind: "waiting",
-        subject: "record:den-no-maintainer",
+        subject: NO_MAINTAINER_SUBJECT,
         scope: "workspace/den-server",
         text: `Nobody maintains this Den's version, so it no longer follows new Den releases. To keep following npm, add the line "maintainer: <your GitHub login>" to ${product().configFile}.`,
         msg: {
