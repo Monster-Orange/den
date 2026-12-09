@@ -3218,6 +3218,7 @@
     {
       "when": ["tests/quarantine.json"],
       "run": [
+        "tests/unit/test-infra/quarantine-browsers-2426.test.ts",
         "tests/unit/test-infra/quarantine.test.ts",
         "tests/unit/test-infra/release-quarantine-2326.test.ts"
       ],
@@ -3564,6 +3565,11 @@
       "when": ["scripts/pw-server.mjs"],
       "run": ["tests/unit/scripts/pw-server-635.test.ts"],
       "why": "tests that run scripts/pw-server.mjs"
+    },
+    {
+      "when": ["scripts/quarantine-browsers.mjs"],
+      "run": ["tests/unit/test-infra/quarantine-browsers-2426.test.ts"],
+      "why": "tests that run scripts/quarantine-browsers.mjs"
     },
     {
       "when": ["scripts/queue-merge-tests.mjs"],
