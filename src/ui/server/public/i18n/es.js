@@ -12,7 +12,7 @@
     "dlg.autoOffDeps": "Es una dependencia obligatoria de: {list}. El inicio de su proyecto puede fallar mientras esté desactivado.",
     "dlg.autoFail": "No se pudo cambiar el inicio automático de {repo}.",
     "pmode.changed": "Se cambió el modo del proyecto.",
-    "acct.moved": "Se cambió el orden de las cuentas.",
+    "acct.moved": "Se cambió el orden.",
     "g.pinned": "Fijados",
     "g.develop": "Desarrollo",
     "g.verify": "Verificación",

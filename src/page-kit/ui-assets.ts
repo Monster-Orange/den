@@ -64,6 +64,7 @@ export const UI_MODULES: readonly string[] = [
   "/ws-delete-agents.js",
   "/project-delete.js",
   "/add-service.js",
+  "/local-dev-actions.js",
 ];
 
 export const VENDOR_ASSETS: Readonly<Record<string, string>> = {

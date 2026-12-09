@@ -1603,6 +1603,7 @@
     "dlg.cancel": "Cancel",
     "dlg.close": "Close",
     "dlg.keep": "Keep",
+    "gate.priorityOffDone": "Release priority is off.",
     "dlg.autoOffDone": "Auto-start is off for {repo}.",
     "dlg.autoOffDeps":
       "It is a hard dependency of: {list}. Their project's Up may fail readiness while it's off.",

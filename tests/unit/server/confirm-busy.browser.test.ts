@@ -354,7 +354,10 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
         },
       });
     });
-    await p.reload({ waitUntil: "networkidle" });
+    await p.reload();
+    await p
+      .locator(`button[onclick^="toggleAutostart('notes'"]`)
+      .waitFor({ state: "attached" });
     const url = "/api/workspaces/services/autostart";
     const seen = sent(p, url);
     await p.evaluate(() => {

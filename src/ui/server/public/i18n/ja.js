@@ -12,7 +12,7 @@
     "dlg.autoOffDeps": "{list} の必須の依存先です。オフの間、そのプロジェクトの起動が失敗することがあります。",
     "dlg.autoFail": "{repo} の自動起動を変更できませんでした。",
     "pmode.changed": "プロジェクトのモードを変更しました。",
-    "acct.moved": "アカウントの順序を変更しました。",
+    "acct.moved": "順序を変更しました。",
     "g.pinned": "ピン留め",
     "g.develop": "開発",
     "g.verify": "検証",

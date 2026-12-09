@@ -97,10 +97,7 @@ describe("issue 963: each gate row says what it means, in en, es and ja", () => 
           ].indexOf(f)
         ];
       for (const r of gateRows) expect(s).toContain(`"set.${r.id}.d":`);
-      const part = f.endsWith("shell.js")
-        ? fs.readFileSync(path.join(pub, "i18n/en.js"), "utf-8")
-        : s;
-      expect(part).toContain(`"gate.priorityOffDone":`);
+      expect(s).toContain(`"gate.priorityOffDone":`);
     },
   );
 });

@@ -1102,7 +1102,7 @@ describe("D64: Restart Den from the browser, in place", () => {
     p.evaluate(() => !!document.querySelector("dialog[open]"));
   const pressRestart = async (p: Page) => {
     await p.click("#appearance-btn");
-    await p.click(`.den-pop .den-mi:has-text("${enText("rd.menu")}")`);
+    await p.getByRole("menuitem", { name: enText("rd.menu") }).click();
   };
   const bz = (state?: string) =>
     state ? `den-busy > [data-bz-card][data-state="${state}"]` : "den-busy > [data-bz-card]";
