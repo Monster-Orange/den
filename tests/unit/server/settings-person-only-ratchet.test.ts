@@ -32,6 +32,7 @@ const MUST_BE_PERSON = [
   "editor_open",
   "local_dev",
   "server_agent_self_update",
+  "server_agent_pin_commit",
   "approvals_policy",
   "approvals_watch",
   "approvals_critical",

@@ -116,3 +116,15 @@
       "Not delivered to {name}: this Den has no such agent. Messages: {n}",
   };
 })((window.denMessages = window.denMessages || {}));
+
+(function (m) {
+  Object.assign(m.en, {
+    "set.server.pin_commit": "Commit __DEN_TITLE__'s own updates",
+    "set.server.pin_commit.d":
+      "After __DEN_TITLE__ updates itself, what happens to the new version pin. Push it: __DEN_TITLE__ commits and pushes it. Pull request: it goes on its own branch for you to review. Off: an agent or you commit it.",
+    "set.server.pin_commit.o.push": "Push it",
+    "set.server.pin_commit.o.pr": "Pull request",
+    "set.server.pin_commit.o.off": "Off",
+    "set.server.pin_commit.find": "pin update commit",
+  });
+})(window.denMessages);

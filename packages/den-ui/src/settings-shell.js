@@ -500,7 +500,7 @@ export function settingsShellHtml(spec) {
   if (contexts && spec.words?.filter) for (const it of contexts.items) if (it.children) it.filterLabel = spec.words.filter;
   const panes = (spec.panes ?? []).map((p) => {
     const named = (p.rows ?? []).flatMap((r) => [r, ...(r.kind === "form" ? r.rows ?? [] : []), ...(r.kind === "pickers" ? r.items ?? [] : [])]);
-    const entries = [...(p.entries ?? []), ...named.filter((r) => r.id && r.label).map((r) => ({ id: r.id, label: r.label }))];
+    const entries = [...(p.entries ?? []), ...named.filter((r) => r.id && r.label).map((r) => ({ id: r.id, label: r.label, ...(r.terms ? { terms: r.terms } : {}) }))];
     return {
       id: p.id,
       title: p.title,

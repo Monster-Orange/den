@@ -1,0 +1,41 @@
+import { readServerAgentConfig } from "../shared/den-config.js";
+import { getStateDir } from "../shared/paths.js";
+import { readCheckState, type CheckState } from "./update-check-state.js";
+
+export function serverAgentSettings(): {
+  server_agent_self_update: "ask" | "auto";
+  server_agent_self_update_from: "user" | "org" | "default";
+  server_agent_pin_commit: "push" | "pr" | "off";
+  update_check: CheckState | null;
+} {
+  let config: ReturnType<typeof readServerAgentConfig> | null = null;
+  try {
+    config = readServerAgentConfig();
+  } catch {
+    config = null;
+  }
+  return {
+    server_agent_self_update: config?.selfUpdate === "auto" ? "auto" : "ask",
+    server_agent_self_update_from: config?.selfUpdateFrom ?? "default",
+    server_agent_pin_commit: config?.pinCommit ?? "push",
+    update_check: readCheckState(getStateDir()),
+  };
+}
+
+export function patchPinCommit(
+  user: { server_agent?: unknown },
+  value: unknown,
+): { ok: true } | { ok: false; error: string } {
+  if (value === undefined) return { ok: true };
+  if (value !== null && value !== "push" && value !== "pr" && value !== "off")
+    return {
+      ok: false,
+      error: "server_agent.pin_commit: push, pr, off or null",
+    };
+  const sa = { ...((user.server_agent as Record<string, unknown>) ?? {}) };
+  if (value === null) delete sa.pin_commit;
+  else sa.pin_commit = value;
+  if (Object.keys(sa).length) user.server_agent = sa;
+  else delete user.server_agent;
+  return { ok: true };
+}

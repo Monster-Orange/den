@@ -1103,6 +1103,13 @@
       "新しい __DEN_TITLE__ が出たとき。確認: 更新はベルで許可を待ちます。自動: __DEN_TITLE__ は落ち着いたときに更新し、新しいバージョンが起動しなければ自分で元に戻します。",
     "set.server.self_update.o.ask": "確認",
     "set.server.self_update.o.auto": "自動",
+    "set.server.pin_commit": "__DEN_TITLE__ 自身の更新をコミット",
+    "set.server.pin_commit.d":
+      "__DEN_TITLE__ が自分で更新した後、固定した新しいバージョンをどうするか。プッシュ: __DEN_TITLE__ がコミットしてプッシュします。プルリクエスト: 確認できるように専用のブランチに置きます。オフ: あなたかエージェントがコミットします。",
+    "set.server.pin_commit.o.push": "プッシュ",
+    "set.server.pin_commit.o.pr": "プルリクエスト",
+    "set.server.pin_commit.o.off": "オフ",
+    "set.server.pin_commit.find": "pin ピン 固定 更新 コミット プッシュ",
     "set.server.update_check": "更新の確認",
     "set.server.update_check.d":
       "「新しいバージョン」の設定の出どころと、__DEN_TITLE__ が最後に新しいバージョンを確認した時刻と次の確認の時刻。",

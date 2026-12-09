@@ -1125,6 +1125,13 @@
       "Cuando sale un __DEN_TITLE__ nuevo. Preguntar: la actualización espera tu permiso en la campana. Automático: __DEN_TITLE__ se actualiza en un momento tranquilo y vuelve atrás por sí mismo si la versión nueva no arranca.",
     "set.server.self_update.o.ask": "Preguntar",
     "set.server.self_update.o.auto": "Automático",
+    "set.server.pin_commit": "Commit de las actualizaciones de __DEN_TITLE__",
+    "set.server.pin_commit.d":
+      "Cuando __DEN_TITLE__ se actualiza solo, qué pasa con la versión nueva fijada. Subirla: __DEN_TITLE__ hace el commit y lo sube. Pull request: va en su propia rama para que la revises. No: la confirmas tú o un agente.",
+    "set.server.pin_commit.o.push": "Subirla",
+    "set.server.pin_commit.o.pr": "Abrir un PR",
+    "set.server.pin_commit.o.off": "No",
+    "set.server.pin_commit.find": "pin fijar fijada actualizar actualización commit subir",
     "set.server.update_check": "Comprobaciones de versión",
     "set.server.update_check.d":
       "De dónde viene la opción Versiones nuevas, y cuándo __DEN_TITLE__ buscó una versión nueva por última vez y cuándo vuelve a buscar.",
