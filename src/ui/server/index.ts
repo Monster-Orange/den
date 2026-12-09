@@ -4667,8 +4667,6 @@ function approvalDeps(): ApprovalDeps {
       audit(
         `asked by ${by}, allowed ${auto ? "by server_agent.self_update: auto" : "by the person"}: to ${version}: ${reason}${asked?.id ? ` [${asked.id}]` : ""}`,
       );
-      const run = (argv: string[], cwd: string) =>
-        u.runCommand(argv, cwd, env);
       const res = await u.updateDen(version, {
         root,
         engine,
@@ -4681,11 +4679,11 @@ function approvalDeps(): ApprovalDeps {
         npm,
         cli: [cli.cmd, ...cli.baseArgs],
         restartEnv: testInstallRestartEnv(),
-        run,
+        run: (argv, cwd) => u.runCommand(argv, cwd, env),
         syncPin: async () =>
           readServerAgentConfig().role === "lead"
             ? null
-            : syncPin(root, ENGINE_PACKAGE, run),
+            : syncPin(root, ENGINE_PACKAGE, version, u.runCommand),
         watch: (script, plan) =>
           u.spawnWatch(
             script,

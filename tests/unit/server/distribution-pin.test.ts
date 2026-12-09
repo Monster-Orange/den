@@ -7,7 +7,9 @@ import { runCommand } from "../../../src/updates/den-update.js";
 import {
   pinOf,
   pullRemotePin,
+  quietGit,
   readRemotePin,
+  syncPin,
 } from "../../../src/updates/distribution-pin.js";
 
 const NAME = "@acme/engine";
@@ -150,5 +152,60 @@ describe("pullRemotePin (acceptance 2: fast-forward only, never over local work)
     await readRemotePin(t.mine, NAME, runCommand);
     const r = await pullRemotePin(t.mine, "origin/main", runCommand);
     expect(r).toMatchObject({ ok: false, code: "branch" });
+  });
+});
+
+describe("a fetch never hangs on a prompt (review of 2445)", () => {
+  it("runs git with no terminal prompt, no ssh prompt and a short timeout", async () => {
+    const seen: { argv: string[]; env?: NodeJS.ProcessEnv; ms?: number }[] = [];
+    const run = quietGit(async (argv, _cwd, env, ms) => {
+      seen.push({ argv, env, ms });
+      return { code: 0, out: "" };
+    });
+    await run(["git", "fetch"], "/x");
+    expect(seen[0].env?.GIT_TERMINAL_PROMPT).toBe("0");
+    expect(seen[0].env?.GIT_SSH_COMMAND).toMatch(/BatchMode=yes/);
+    expect(seen[0].ms).toBeLessThanOrEqual(60_000);
+  });
+
+  it("a fetch that fails or times out leaves the follower on its local pin", async () => {
+    const t = team();
+    t.move("1.3.0");
+    for (const code of [1, null]) {
+      const run = async (argv: string[], cwd: string) =>
+        argv[1] === "fetch"
+          ? { code, out: "timed out" }
+          : runCommand(argv, cwd);
+      expect(await readRemotePin(t.mine, NAME, run)).toBeNull();
+    }
+  });
+});
+
+describe("syncPin on a follower's update", () => {
+  it("pulls when the approved version is the remote pin", async () => {
+    const t = team();
+    t.move("1.3.0");
+    expect(await syncPin(t.mine, NAME, "1.3.0", runCommand)).toBeNull();
+    expect(
+      pinOf(fs.readFileSync(path.join(t.mine, "package.json"), "utf8"), NAME),
+    ).toBe("1.3.0");
+  });
+
+  it("refuses a version that isn't the remote pin and leaves the folder alone", async () => {
+    const t = team();
+    t.move("1.3.0");
+    const head = git(t.mine, "rev-parse", "HEAD");
+    const why = await syncPin(t.mine, NAME, "1.4.0", runCommand);
+    expect(why).toEqual(expect.any(String));
+    expect(git(t.mine, "rev-parse", "HEAD")).toBe(head);
+  });
+
+  it("returns the stop reason on a dirty tree", async () => {
+    const t = team();
+    t.move("1.3.0");
+    fs.appendFileSync(path.join(t.mine, "package.json"), "\n");
+    expect(await syncPin(t.mine, NAME, "1.3.0", runCommand)).toEqual(
+      expect.any(String),
+    );
   });
 });

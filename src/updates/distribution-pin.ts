@@ -5,6 +5,24 @@ import type { Ran } from "./den-update.js";
 
 export type Run = (argv: string[], cwd: string) => Promise<Ran>;
 
+export type RawRun = (
+  argv: string[],
+  cwd: string,
+  env?: NodeJS.ProcessEnv,
+  timeoutMs?: number,
+) => Promise<Ran>;
+
+export const GIT_QUIET_MS = 60_000;
+
+export function quietGit(run: RawRun, ms: number = GIT_QUIET_MS): Run {
+  const env = {
+    ...process.env,
+    GIT_TERMINAL_PROMPT: "0",
+    GIT_SSH_COMMAND: "ssh -o BatchMode=yes",
+  };
+  return (argv, cwd) => run(argv, cwd, env, ms);
+}
+
 export function pinOf(packageJson: string, name: string): string | null {
   try {
     const pin = (
@@ -92,20 +110,24 @@ export async function pullRemotePin(
 export async function remoteVersion(
   root: string,
   name: string,
-  run: Run,
+  run: RawRun,
 ): Promise<string | null> {
-  return (await readRemotePin(root, name, run))?.version ?? null;
+  return (await readRemotePin(root, name, quietGit(run)))?.version ?? null;
 }
 
 export async function syncPin(
   root: string,
   name: string,
-  run: Run,
+  to: string,
+  raw: RawRun,
 ): Promise<string | null> {
+  const run = quietGit(raw);
   const r = await readRemotePin(root, name, run);
   if (!r) return null;
   const local = localPin(root, name);
   if (local && !semver.gt(r.version, local)) return null;
+  if (r.version !== to)
+    return `Den didn't update to ${to}: the distribution is pinned to ${r.version}, so that is the version it follows`;
   const pulled = await pullRemotePin(root, r.ref, run);
   return pulled.ok
     ? null

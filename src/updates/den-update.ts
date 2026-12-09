@@ -28,7 +28,7 @@ export interface UpdateDeps {
   waitMs: number;
   now?: () => number;
   stableNotOlder?: boolean;
-  syncPin?: () => Promise<string | null>;
+  syncPin?: (to: string) => Promise<string | null>;
 }
 
 export function stableNotOlder(to: string, from: string | null): boolean {
@@ -242,7 +242,7 @@ export async function updateDen(
     return { ok: false, error: `Den is on ${to} already`, from, to };
 
   if (d.syncPin) {
-    const why = await d.syncPin();
+    const why = await d.syncPin(to);
     if (why) return { ok: false, error: why, from, to };
   }
 
@@ -415,12 +415,13 @@ export function runCommand(
   argv: string[],
   cwd: string,
   env: NodeJS.ProcessEnv = process.env,
+  timeoutMs: number = 10 * 60_000,
 ): Promise<Ran> {
   return new Promise((resolve) => {
     execFile(
       argv[0],
       argv.slice(1),
-      { cwd, env, timeout: 10 * 60_000, maxBuffer: 16 * 1024 * 1024 },
+      { cwd, env, timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024 },
       (err, stdout, stderr) => {
         const code =
           err && typeof (err as { code?: unknown }).code === "number"
