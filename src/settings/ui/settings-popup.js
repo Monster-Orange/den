@@ -346,13 +346,18 @@ async function kitRowOf(r, ctx) {
   return failedRow(r);
 }
 
+const termsOf = (c) =>
+  rowsOf(c.id)
+    .flatMap((r) => [r.label, ...(r.keywords ?? [])])
+    .join(" ");
+
 async function paneOf(c, level, ctx, counts, conv) {
   const rows = rowsOf(c.id);
   const base = {
     id: paneIdOf(c.id, level),
     title: c.label,
     desc: c.description ? esc(c.description) : undefined,
-    terms: rows.flatMap((r) => [r.label, ...(r.keywords ?? [])]).join(" "),
+    terms: termsOf(c),
   };
   const readOnly = await viewerReadOnly();
   const kit = await Promise.all(
@@ -396,7 +401,8 @@ function navTree(ctx) {
   const at = (level) =>
     categoriesAt(level).map((c) => {
       const id = paneIdOf(c.id, level);
-      return { id, title: c.label, href: hrefFor(id, null) };
+      const terms = termsOf(c);
+      return { id, title: c.label, terms, href: hrefFor(id, null) };
     });
   const panes = categoriesAt("project").map((c) => ({
     id: paneIdOf(c.id, "project"),

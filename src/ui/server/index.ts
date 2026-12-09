@@ -768,6 +768,7 @@ import {
   type HubConfig,
 } from "../../hub-link/hub.js";
 import { patchHubDeliveryLoop } from "../../hub-link/hub-loop.js";
+import { patchPinCommit } from "../../updates/pin-commit-setting.js";
 import { serverHubAgentTokens } from "../../hub-link/hub-agent-tokens.js";
 import { syncAgentGrantNote } from "../../hub-link/hub-agent-grant.js";
 import { editorOpen, patchEditorOpen } from "../../projects/editor-open-pref.js";
@@ -9336,6 +9337,7 @@ async function handleRequest(
           )?.delivery_loop !== false,
         agents_mode_overrides: workspacesOverridingAgentMode(),
         server_agent_self_update: selfUpdateAuto() ? "auto" : "ask",
+        server_agent_pin_commit: pinCommitMode(),
         ...approvalsSettings(user.approvals, installModeOf(user)),
         install_mode: installModeOf(user),
         install_mode_from: resolveInstallMode(user, denModeConfig()).from,
@@ -9403,6 +9405,7 @@ async function handleRequest(
           hub_url?: unknown;
           agents_default_mode?: unknown;
           server_agent_self_update?: unknown;
+          server_agent_pin_commit?: unknown;
           local_dev?: unknown;
           cli_tabs?: unknown;
           log_window_lines?: unknown;
@@ -9545,6 +9548,13 @@ async function handleRequest(
           delete sa.self_update_from;
           sa.self_update = v;
           user.server_agent = sa;
+        }
+        if (body.server_agent_pin_commit !== undefined) {
+          const r = patchPinCommit(
+            user as Record<string, unknown>,
+            body.server_agent_pin_commit,
+          );
+          if (!r.ok) return send400(res, r.error);
         }
         if (
           body.approvals_policy !== undefined ||
@@ -9813,6 +9823,7 @@ async function handleRequest(
                 | undefined
             )?.delivery_loop !== false,
           server_agent_self_update: selfUpdateAuto() ? "auto" : "ask",
+          server_agent_pin_commit: pinCommitMode(),
           ...approvalsSettings(user.approvals, installModeOf(user)),
           install_mode: installModeOf(user),
           install_mode_from: resolveInstallMode(user, denModeConfig()).from,
@@ -11080,6 +11091,14 @@ async function serverBack(): Promise<void> {
     } catch {
       /* empty */
     }
+}
+
+function pinCommitMode(): "push" | "pr" | "off" {
+  try {
+    return readServerAgentConfig().pinCommit;
+  } catch {
+    return "push";
+  }
 }
 
 function updateCheckSettings(): {

@@ -820,6 +820,10 @@
     "tests/unit/server/settings-null-clears.integration.test.ts": [
       "src/shared/settings-cli-rows.ts"
     ],
+    "tests/unit/server/settings-pin-commit-2413.browser.test.ts": [
+      "src/updates/pin-commit-setting.ts",
+      "src/settings/ui/settings-rows-server.js"
+    ],
     "tests/unit/server/settings-pressed.browser.test.ts": [
       "src/shared/settings-cli-rows.ts"
     ],
@@ -1620,6 +1624,7 @@
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/settings-hub-review.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
@@ -2100,6 +2105,7 @@
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/settings-hub-review.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
@@ -2352,6 +2358,7 @@
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/settings-hub-review.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
@@ -2625,6 +2632,7 @@
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/settings-hub-review.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
@@ -2716,6 +2724,7 @@
         "tests/unit/server/settings-hub-github.browser.test.ts",
         "tests/unit/server/settings-hub-link-all.browser.test.ts",
         "tests/unit/server/settings-hub-project.browser.test.ts",
+        "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
@@ -3084,6 +3093,7 @@
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/settings-hub-review.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
+        "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
@@ -5669,6 +5679,14 @@
     {
       "when": ["src/shared/settings-cli-rows.ts"],
       "run": ["tests/unit/server/settings-null-clears.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/settings/ui/settings-rows-server.js",
+        "src/updates/pin-commit-setting.ts"
+      ],
+      "run": ["tests/unit/server/settings-pin-commit-2413.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
