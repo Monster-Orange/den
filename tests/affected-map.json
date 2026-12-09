@@ -2879,6 +2879,7 @@
         "tests/unit/scripts/release-tree.test.ts",
         "tests/unit/scripts/review-ok.test.ts",
         "tests/unit/test-infra/release-promote.test.ts",
+        "tests/unit/test-infra/release-quarantine-2326.test.ts",
         "tests/unit/version-sync.test.ts"
       ],
       "why": "tests that read the changelog"
@@ -3221,7 +3222,10 @@
     },
     {
       "when": ["tests/quarantine.json"],
-      "run": ["tests/unit/test-infra/quarantine.test.ts"],
+      "run": [
+        "tests/unit/test-infra/quarantine.test.ts",
+        "tests/unit/test-infra/release-quarantine-2326.test.ts"
+      ],
       "why": "tests that read tests/quarantine.json"
     },
     {
@@ -3345,7 +3349,10 @@
     },
     {
       "when": ["tests/fixtures/quarantine/**"],
-      "run": ["tests/unit/test-infra/quarantine.test.ts"],
+      "run": [
+        "tests/unit/test-infra/quarantine.test.ts",
+        "tests/unit/test-infra/release-quarantine-2326.test.ts"
+      ],
       "why": "tests that read tests/fixtures/quarantine/"
     },
     {
@@ -3596,6 +3603,11 @@
         "tests/unit/test-infra/release-promote.test.ts"
       ],
       "why": "tests that run scripts/release-promote.sh"
+    },
+    {
+      "when": ["scripts/release-quarantine.mjs"],
+      "run": ["tests/unit/test-infra/release-quarantine-2326.test.ts"],
+      "why": "tests that run scripts/release-quarantine.mjs"
     },
     {
       "when": ["scripts/release-record.mjs"],
