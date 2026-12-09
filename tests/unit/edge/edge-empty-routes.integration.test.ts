@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "@jest/globals";
-import { execFileSync } from "child_process";
+import { execFileSync, spawnSync } from "child_process";
 import * as crypto from "crypto";
 import * as fs from "fs";
 import * as http from "http";
@@ -36,17 +36,13 @@ const status = (port: number): Promise<number> =>
 
 afterAll(async () => {
   if (started)
-    try {
-      execFileSync("docker", ["rm", "-f", NAME], {
-        stdio: "ignore",
-        timeout: 60_000,
-      });
-    } catch {
-      /* empty */
-    }
+    spawnSync("docker", ["rm", "-f", NAME], {
+      stdio: "ignore",
+      timeout: 60_000,
+    });
   await new Promise<void>((r) => upstream.close(() => r()));
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
-});
+}, 90_000);
 
 describe("an edge with no routes of its own", () => {
   it("still serves the other route files beside its own", async () => {
