@@ -536,6 +536,44 @@ describe("release-promote.sh (issue 922)", () => {
     expect(promote("not-a-commit").code).toBe(2);
   });
 
+  describe("required items (.github/release-required-items)", () => {
+    const withRequired = (text: string | null) => {
+      const file = path.join(work, ".github", "release-required-items");
+      if (text !== null) write(".github/release-required-items", text);
+      try {
+        return promote(sha.release);
+      } finally {
+        fs.rmSync(file, { force: true });
+      }
+    };
+
+    it("refuses a candidate whose items lack a required issue, naming the issue and the dev tag", () => {
+      for (const [text, missing] of [
+        ["2\n", "2"],
+        ["1\n11\n", "11"],
+        ["1\n2", "2"],
+      ]) {
+        const r = withRequired(text);
+        expect([text, r.code]).toEqual([text, 1]);
+        expect(r.text).toMatch(
+          new RegExp(`::error::.*v1\\.2\\.3-dev\\.1.*#${missing}\\b`),
+        );
+        expect(r.out.release).toBeUndefined();
+      }
+    });
+
+    it("refuses a line that isn't an issue number rather than skip it", () => {
+      const r = withRequired("#1\n");
+      expect(r.code).toBe(1);
+      expect(r.text).toMatch(/::error::.*release-required-items/);
+    });
+
+    it("promotes a candidate that has every required issue, and requires nothing of an empty or missing file", () => {
+      for (const text of ["1\n", "1", "", "\n", null])
+        expect([text, withRequired(text).code]).toEqual([text, 0]);
+    });
+  });
+
   describe("the UI kit against next/queue (issue 1508)", () => {
     const queue = (name: string, files: Record<string, string>) => {
       git("checkout", "-q", "--detach", sha.base);
