@@ -194,8 +194,7 @@ describe("renderEdgeDynamic", () => {
     const doc = yaml.parse(
       renderEdgeDynamic({ ...edge, httpsRedirect: false }),
     );
-    expect(doc.http.routers["to-https"]).toBeUndefined();
-    expect(doc.http.middlewares).toBeUndefined();
+    expect(doc.http).toBeUndefined();
   });
   it("has no TLS store of its own when it issues no certificate", () => {
     const doc = yaml.parse(
