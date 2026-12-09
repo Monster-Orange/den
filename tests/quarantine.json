@@ -1,11 +1,12 @@
 {
-  "//": "Issue 397. Flaky tests with evidence: on a pull request they run in a separate step that does not block; on main and in releases they block as always. See CONTRIBUTING.md, Quarantined tests.",
+  "//": "Issue 397. Flaky tests with evidence: on a pull request and in the release gates they run in a separate step that does not block; on main they block. Release gates still block on one whose guards is security or approval, whose issue is not open, or that proves an item of the release (issue 2326). See CONTRIBUTING.md, Quarantined tests.",
   "max_age_days": 14,
   "entries": [
     {
       "file": "tests/unit/server/bell-allow-review.browser.test.ts",
       "test": "the bell keeps the keyboard across a refresh that drops the row (issue 1332) Review keeps the keyboard when its row comes back",
       "issue": 1332,
+      "guards": "none",
       "added": "2026-11-26",
       "evidence": {
         "failed_run": 45844233071,
@@ -19,6 +20,7 @@
       "file": "tests/unit/agents/server-agent.test.ts",
       "test": "the server agent running, a second start leaves it as it is; stopped, it resumes its conversation (AG-14)",
       "issue": 1833,
+      "guards": "none",
       "added": "2026-11-26",
       "evidence": {
         "failed_run": 45876385372,
@@ -32,6 +34,7 @@
       "file": "tests/unit/agents/server-agent.test.ts",
       "test": "starting it fast (ON-6 gate, 0.4.19) runs on Sonnet by default, or the model the person saved when the runtime offers it",
       "issue": 1833,
+      "guards": "none",
       "added": "2026-11-26",
       "evidence": {
         "failed_run": 45876385372,
@@ -45,6 +48,7 @@
       "file": "tests/unit/agents/server-agent.test.ts",
       "test": "starting it fast (ON-6 gate, 0.4.19) says which runtime it runs on while it runs (its record's)",
       "issue": 1833,
+      "guards": "none",
       "added": "2026-11-26",
       "evidence": {
         "failed_run": 45876385372,
@@ -58,6 +62,7 @@
       "file": "tests/unit/agents/server-agent.test.ts",
       "test": "its folder (SRV-1b) it starts in that folder; one started before keeps its own (its conversation lives there)",
       "issue": 1833,
+      "guards": "none",
       "added": "2026-11-26",
       "evidence": {
         "failed_run": 45876385372,
@@ -71,6 +76,7 @@
       "file": "tests/unit/server/update-pill.browser.test.ts",
       "test": "update pill (webkit) Not now hides it, and it stays hidden for that version",
       "issue": 1833,
+      "guards": "none",
       "added": "2026-11-26",
       "evidence": {
         "failed_run": 45876385372,
@@ -84,6 +90,7 @@
       "file": "tests/unit/server/bell-allow-review.browser.test.ts",
       "test": "the bell's Allow row: Review at 1440: a tap opens the lines and another closes them; Allow and Deny stay put",
       "issue": 1332,
+      "guards": "approval",
       "added": "2026-11-26",
       "evidence": {
         "failed_run": 45878099265,
@@ -97,6 +104,7 @@
       "file": "tests/unit/server/bell-allow-review.browser.test.ts",
       "test": "the bell keeps the keyboard across a refresh that drops the row (issue 1332) the window losing and getting focus back meanwhile isn't moving on: Review still gets the keyboard",
       "issue": 1332,
+      "guards": "none",
       "added": "2026-11-26",
       "evidence": {
         "failed_run": 45922370620,
@@ -110,6 +118,7 @@
       "file": "tests/unit/server/peek.browser.test.ts",
       "test": "issue 791: Peek (390 px) a click on the agent's bell row opens its live terminal over the page; typing reaches it; the page stays",
       "issue": 2127,
+      "guards": "none",
       "added": "2026-11-30",
       "evidence": {
         "failed_run": 46468792622,
@@ -125,6 +134,7 @@
       "file": "tests/unit/server/peek.browser.test.ts",
       "test": "issue 791: Peek (1280 px) a click on the agent's bell row opens its live terminal over the page; typing reaches it; the page stays",
       "issue": 2127,
+      "guards": "none",
       "added": "2026-11-30",
       "evidence": {
         "failed_run": 46482283372,
@@ -140,6 +150,7 @@
       "file": "tests/unit/server/agents-terminal.browser.test.ts",
       "test": "an agent's pane as a terminal (AG-4b) D40: picking an agent puts the keyboard in its terminal a pane already open: picking its row takes the keyboard there",
       "issue": 1992,
+      "guards": "none",
       "added": "2026-11-30",
       "evidence": {
         "failed_run": 46498670805,
@@ -153,6 +164,7 @@
       "file": "tests/unit/server/slow-log-1681.integration.test.ts",
       "test": "issue 1681: the server names a slow request and a blocked event loop a short block logs no lag line; a long one logs one",
       "issue": 2131,
+      "guards": "none",
       "added": "2026-11-30",
       "evidence": {
         "failed_run": 46498670805,
@@ -166,6 +178,7 @@
       "file": "tests/unit/server/bell-decide-746.browser.test.ts",
       "test": "the bell's Allow and Deny (issue 746) Deny in the bell runs nothing",
       "issue": 2224,
+      "guards": "approval",
       "added": "2026-12-03",
       "evidence": {
         "failed_run": 47195707318,
@@ -179,6 +192,7 @@
       "file": "tests/unit/server/page-height-283.browser.test.ts",
       "test": "issue 283: no page is taller than the window webkit: the document's scroll height is the window's",
       "issue": 2273,
+      "guards": "none",
       "added": "2026-12-04",
       "evidence": {
         "failed_run": 47420520747,
@@ -192,6 +206,7 @@
       "file": "tests/unit/server/agent-view.browser.test.ts",
       "test": "issue 796 in webkit: an agent's read-only view each write the page could send is refused and logged as the agent",
       "issue": 2301,
+      "guards": "security",
       "added": "2026-12-05",
       "evidence": {
         "failed_run": 47460357774,
@@ -205,6 +220,7 @@
       "file": "tests/unit/server/agent-view.browser.test.ts",
       "test": "issue 796 in webkit: an agent's read-only view opens Settings read-only, with no live write buttons",
       "issue": 2301,
+      "guards": "security",
       "added": "2026-12-08",
       "evidence": {
         "failed_run": 48155170785,
@@ -218,6 +234,7 @@
       "file": "tests/unit/test-infra/gate-459-runner.test.ts",
       "test": "the bed had no workspaces.yml: it has none after",
       "issue": 2406,
+      "guards": "none",
       "added": "2026-12-08",
       "evidence": {
         "failed_run": 48186441741,

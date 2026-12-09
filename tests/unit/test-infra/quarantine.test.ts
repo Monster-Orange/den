@@ -32,6 +32,7 @@ type Entry = {
   file: string;
   test: string;
   issue?: number;
+  guards?: string;
   added?: string;
   evidence?: Record<string, unknown>;
 };
@@ -139,7 +140,7 @@ describe("the switch", () => {
       ),
     ) as Record<string, unknown>;
   };
-  it("off: jest's config leaves nothing out (main and the release)", () => {
+  it("off: jest's config leaves nothing out (main)", () => {
     const c = config({});
     expect(c.testEnvironment).toBe("node");
     expect(c.reporters).toBeUndefined();
@@ -184,6 +185,7 @@ describe("the list stays short-lived (the weekly rule)", () => {
     file: FIXTURE,
     test: FLAKY,
     issue: 397,
+    guards: "none",
     added: "2026-11-20",
     evidence: ev,
     ...e,
@@ -357,11 +359,8 @@ describe("in CI", () => {
     );
     expect(jobs["pr-shards"]["timeout-minutes"]).toBeGreaterThanOrEqual(30);
   });
-  it("every quarantined test still runs in the full runs: the nightly and the release gates", () => {
-    const full: [string, string][] = [
-      ["ci.yml", "nightly-node22"],
-      ["release-gates.yml", "tests"],
-    ];
+  it("every quarantined test still runs and blocks in the nightly", () => {
+    const full: [string, string][] = [["ci.yml", "nightly-node22"]];
     for (const [f, name] of full) {
       const j = wf(f).jobs[name];
       expect([f, name, !!j]).toEqual([f, name, true]);
@@ -387,8 +386,8 @@ describe("in CI", () => {
         true,
       ]);
   });
-  it("the release never sets it", () => {
-    for (const f of ["release.yml", "release-gates.yml", "release-dry-run.yml"])
+  it("the release's callers never set it: release-gates.yml alone decides", () => {
+    for (const f of ["release.yml", "release-dry-run.yml"])
       expect([
         f,
         /DEN_TEST_QUARANTINE/.test(
@@ -489,7 +488,7 @@ describe("a quarantined test that fails (red first)", () => {
     expect(r.summary).toContain(`| failed | ${FLAKY} | ${FIXTURE} | #397 |`);
   }, 150_000);
 
-  it("main and the release (switch off): it runs and blocks", () => {
+  it("main (switch off): it runs and blocks", () => {
     const r = run("");
     expect(r.status).toEqual({
       [FLAKY]: "failed",
