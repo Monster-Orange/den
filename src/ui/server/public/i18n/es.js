@@ -1127,7 +1127,7 @@
     "set.server.self_update.o.auto": "Automático",
     "set.server.pin_commit": "Commit de las actualizaciones de __DEN_TITLE__",
     "set.server.pin_commit.d":
-      "Cuando __DEN_TITLE__ se actualiza solo, qué pasa con la versión nueva fijada. Subirla: __DEN_TITLE__ hace el commit y lo sube. Pull request: va en su propia rama para que la revises. No: la confirma tu agente del servidor.",
+      "Cuando __DEN_TITLE__ se actualiza solo, qué pasa con la versión nueva fijada. Subirla: __DEN_TITLE__ hace el commit y lo sube. Pull request: va en su propia rama para que la revises. No: la confirmas tú o un agente.",
     "set.server.pin_commit.o.push": "Subirla",
     "set.server.pin_commit.o.pr": "Abrir un PR",
     "set.server.pin_commit.o.off": "No",

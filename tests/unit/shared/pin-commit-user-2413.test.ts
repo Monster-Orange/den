@@ -13,7 +13,9 @@ afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
 const mode = (team?: "push" | "pr" | "off", user?: unknown) =>
   readServerAgentConfig(
-    team ? { server_agent: { pin_commit: team } } : {},
+    { server_agent: { pin_commit: team } } as Parameters<
+      typeof readServerAgentConfig
+    >[0],
     root,
     user === undefined ? {} : { server_agent: { pin_commit: user } },
   ).pinCommit;

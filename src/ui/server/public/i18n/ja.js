@@ -1105,7 +1105,7 @@
     "set.server.self_update.o.auto": "自動",
     "set.server.pin_commit": "__DEN_TITLE__ 自身の更新をコミット",
     "set.server.pin_commit.d":
-      "__DEN_TITLE__ が自分で更新した後、固定した新しいバージョンをどうするか。プッシュ: __DEN_TITLE__ がコミットしてプッシュします。プルリクエスト: 確認できるように専用のブランチに置きます。オフ: サーバーエージェントがコミットします。",
+      "__DEN_TITLE__ が自分で更新した後、固定した新しいバージョンをどうするか。プッシュ: __DEN_TITLE__ がコミットしてプッシュします。プルリクエスト: 確認できるように専用のブランチに置きます。オフ: あなたかエージェントがコミットします。",
     "set.server.pin_commit.o.push": "プッシュ",
     "set.server.pin_commit.o.pr": "プルリクエスト",
     "set.server.pin_commit.o.off": "オフ",

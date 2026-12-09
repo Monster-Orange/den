@@ -2271,7 +2271,7 @@
     "set.server.self_update.o.auto": "Auto",
     "set.server.pin_commit": "Commit __DEN_TITLE__'s own updates",
     "set.server.pin_commit.d":
-      "After __DEN_TITLE__ updates itself, what happens to the new version pin. Push it: __DEN_TITLE__ commits and pushes it. Pull request: it goes on its own branch for you to review. Off: your server agent commits it.",
+      "After __DEN_TITLE__ updates itself, what happens to the new version pin. Push it: __DEN_TITLE__ commits and pushes it. Pull request: it goes on its own branch for you to review. Off: an agent or you commit it.",
     "set.server.pin_commit.o.push": "Push it",
     "set.server.pin_commit.o.pr": "Pull request",
     "set.server.pin_commit.o.off": "Off",
