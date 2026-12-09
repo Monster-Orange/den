@@ -42,6 +42,22 @@ own=$(git for-each-ref --format='%(tag)' "refs/tags/$dev_tag")
 git -c gpg.ssh.allowedSignersFile="$signers" verify-tag "$dev_tag" > /dev/null 2>&1 ||
   fail "$dev_tag isn't signed by a key in $signers: a candidate's tag must be signed by an allowed key"
 
+required=.github/release-required-items
+if [ -f "$required" ]; then
+  wanted=$(tr -d '\r' < "$required")
+  annotation=$(git for-each-ref --format='%(contents)' "refs/tags/$dev_tag")
+  has=" $(echo $(printf '%s\n' "$annotation" | sed -n 's/^items://p' | head -n 1 | tr ',' ' ')) "
+  for n in $wanted; do
+    case "$n" in
+      *[!0-9]*) fail "$required: a line isn't an issue number" ;;
+    esac
+    case "$has" in
+      *" $n "*) ;;
+      *) fail "$dev_tag lacks the required item #$n ($required): not published" ;;
+    esac
+  done
+fi
+
 [ -n "$(echo $creators)" ] || fail "the repository secret RELEASE_BED_CREATORS lists no tester: no PASS can count"
 statuses=$(gh api "repos/$repo/commits/$parent/statuses?per_page=100" 2> /dev/null) || fail "GitHub couldn't be asked for $dev_tag's statuses"
 set -- $(printf '%s' "$statuses" | CTX="$context" node -e '
