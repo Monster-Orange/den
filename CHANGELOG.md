@@ -22,6 +22,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - Settings keeps your search when you pick something in the side list: the words and their results stay until you clear the field (issue 2412, den-ui 0.29.0).
+- Den's own pin commit is the Den agents', never the machine's git user (issue 2411). After an update it was authored and committed under the repo's `user.name` and `user.email`. It now carries `agents.git.name` and `agents.git.email` (or their defaults) and is signed with the agents' key, as managed-file commits are. GitHub shows it Verified once that key is added as a signing key (`doctor` gives the command).
 - `stack up` of a stack with no routes writes no route file in the edge, and removes one left from before (issue 2407). The empty file it wrote made the edge reject every route file, so every site went down. A route file the edge would reject is now never written, and `stack up` says why.
 - An agent is told when a person Allows or Denies its held request, or it expires: Den types the request, the decision, who decided and when into its session, with the call's result or error for an Allow, never a secret. A stopped agent gets it when it starts. (issue 2385)
 - Tests only: the skipped test of a slow stop during the restart that loads Hub's tools runs again. It read the restart's audit row before Den had written it; Den's restart was not at fault. (issue 2390)
