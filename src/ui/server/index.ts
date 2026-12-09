@@ -269,6 +269,11 @@ import {
 import { reapDeadDaemons } from "../../projects/daemon-reaper.js";
 import { runningDockerNamesAsync } from "../../projects/environment-manager/opctl.js";
 import { restoreNote } from "../../updates/restore-note.js";
+import {
+  localPin,
+  remoteVersion,
+  syncPin,
+} from "../../updates/distribution-pin.js";
 import { servicesRestoreOnBoot } from "../../projects/environment-manager/restore-on-boot.js";
 import { queueConfig, restartQueue } from "./restart-queue-service.js";
 import {
@@ -4675,6 +4680,10 @@ function approvalDeps(): ApprovalDeps {
         cli: [cli.cmd, ...cli.baseArgs],
         restartEnv: testInstallRestartEnv(),
         run: (argv, cwd) => u.runCommand(argv, cwd, env),
+        syncPin: async () =>
+          readServerAgentConfig().role === "lead"
+            ? null
+            : syncPin(root, ENGINE_PACKAGE, version, u.runCommand),
         watch: (script, plan) =>
           u.spawnWatch(
             script,
@@ -11186,18 +11195,9 @@ function startUpdateCheck(): void {
             `${ENGINE_PACKAGE}@latest`,
             getDistRoot(),
           ),
-        pinned: () => {
-          try {
-            const pkg = JSON.parse(
-              fs.readFileSync(path.join(getDistRoot(), "package.json"), "utf8"),
-            ) as { dependencies?: Record<string, string> };
-            const pin = pkg.dependencies?.[ENGINE_PACKAGE];
-            if (!pin) return null;
-            return semver.valid(pin) ?? semver.minVersion(pin)?.version ?? null;
-          } catch {
-            return null;
-          }
-        },
+        pinned: () => localPin(getDistRoot(), ENGINE_PACKAGE),
+        remotePin: () =>
+          remoteVersion(getDistRoot(), ENGINE_PACKAGE, u.runCommand),
         role: () => readServerAgentConfig().role,
         mode: () => (selfUpdateAuto() ? "auto" : "ask"),
         cantUpdate: () =>

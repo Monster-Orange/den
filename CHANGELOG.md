@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.106] - unreleased
 
+### Changed
+
+- A Den that follows its team's pin now reads the pin on the distribution repo's default branch, not the local file (issue 2443). When the team's pin is ahead, Den pulls it (fast-forward only), installs that exact version and restarts, between the agent's turns. If the distribution's folder has uncommitted changes, has its own commits or is on another branch, Den says so and stops without touching it. Nothing is committed in your name.
+
 ## [0.4.105] - 2026-12-09
 
 ### Added

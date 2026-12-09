@@ -170,6 +170,47 @@ describe("a follower install", () => {
     expect(calls).toEqual(["update 1.2.5"]);
   });
 
+  it("targets the pin on the distribution's remote default branch, not the local file", async () => {
+    const { d, calls } = fake({
+      role: () => "follower",
+      pinned: () => "1.2.0",
+      remotePin: async () => "1.2.7",
+      latest: async () => "1.3.0",
+      mode: () => "auto",
+    });
+    expect(await updateCheck(d).tick()).toEqual({
+      did: "updating",
+      version: "1.2.7",
+    });
+    expect(calls).toEqual(["update 1.2.7"]);
+  });
+
+  it("falls back to the local pin when the remote can't be read", async () => {
+    const { d, calls } = fake({
+      role: () => "follower",
+      pinned: () => "1.2.5",
+      remotePin: async () => null,
+      mode: () => "auto",
+    });
+    expect(await updateCheck(d).tick()).toEqual({
+      did: "updating",
+      version: "1.2.5",
+    });
+    expect(calls).toEqual(["update 1.2.5"]);
+  });
+
+  it("a lead never reads the remote pin", async () => {
+    let read = 0;
+    const { d } = fake({
+      remotePin: async () => {
+        read += 1;
+        return "1.2.7";
+      },
+    });
+    await updateCheck(d).tick();
+    expect(read).toBe(0);
+  });
+
   it("on the pin already: nothing, whatever npm has", async () => {
     const { d, calls } = fake({ role: () => "follower" });
     expect(await updateCheck(d).tick()).toEqual({ did: "current" });
