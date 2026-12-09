@@ -1,5 +1,6 @@
 import { groupHeaderHtml } from "/kit/group-header.js";
 import { projectLabel } from "./workspace-picker.js";
+import { saveOpts, trackPressed } from "./settings-save-opts.js";
 
 export function terms(q) {
   return String(q || "")
@@ -154,16 +155,6 @@ const SWATCHES = ["accent", "ok", "warn", "bad", "bg", "surface", "text"];
 export const ANCHOR_MS = 10_000;
 export const MARK_MS = 2_500;
 
-function saveSlot(url, body) {
-  const paths = (v, at) =>
-    v && typeof v === "object" && !Array.isArray(v)
-      ? Object.keys(v).flatMap((k) => paths(v[k], at ? `${at}.${k}` : k))
-      : [at];
-  return ["save", url, body.workspace, paths(body, "").join(",")]
-    .filter(Boolean)
-    .join(":");
-}
-
 export function settingsCtx(deps) {
   const shell = deps.shell;
   const ctx = {
@@ -182,18 +173,7 @@ export function settingsCtx(deps) {
     },
     saveWorkspace,
   };
-  const CONTROL = "button, input, select, textarea";
-  let last = null;
-  const note = (e) => {
-    last = e.target?.closest?.(CONTROL) ?? last;
-  };
-  globalThis.document?.addEventListener?.("click", note, true);
-  globalThis.document?.addEventListener?.("change", note, true);
-  const pressed = () => {
-    const el = last?.isConnected ? last : globalThis.document?.activeElement;
-    return el?.matches?.(CONTROL) ? el : undefined;
-  };
-  Object.defineProperty(ctx, "pressed", { get: pressed });
+  trackPressed(ctx);
 
   async function getJson(url) {
     const r = await fetch(url);
@@ -204,11 +184,8 @@ export function settingsCtx(deps) {
     const sh = window.denShell;
     const run = (headers) => sh.api("POST", url, body, { headers });
     if (!sh?.busyAction) return run({}).catch(() => null);
-    return sh.busyAction("save", run, {
-      button: pressed(),
-      slot: saveSlot(url, body),
-      toastFast: false,
-    });
+    const button = ctx.pressed;
+    return sh.busyAction("save", run, { ...saveOpts(url, body), button });
   }
   async function post(patch) {
     const reply = await busySave("/api/settings", patch);

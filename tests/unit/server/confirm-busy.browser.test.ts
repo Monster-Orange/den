@@ -318,6 +318,7 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     const was = await services();
     expect(was.notes).toMatchObject({ autostart: false });
     const seen = sent(p, "/api/workspaces/services");
+    const back = sent(p, "/api/workspaces/services/restore");
     await p.evaluate(() => {
       void (
         window as unknown as {
@@ -327,9 +328,11 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
     });
     await p.locator(UNDO).waitFor({ timeout: 20_000 });
     expect(await services()).toEqual({});
-    await undo(p, "/api/workspaces/services");
+    await undo(p, "/api/workspaces/services/restore");
     expect(seen).toEqual([
       ["DELETE", { workspace: "north", address: "notes" }],
+    ]);
+    expect(back).toEqual([
       ["POST", { workspace: "north", restore: expect.any(String) }],
     ]);
     expect(await services()).toEqual(was);

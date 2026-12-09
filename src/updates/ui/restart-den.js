@@ -41,3 +41,6 @@ export function restartDen({
 }
 
 if (typeof window !== "undefined") window.denRestart = restartDen;
+
+export const restartFrom = (from) => (e) =>
+  void restartDen({ from, button: e.currentTarget });

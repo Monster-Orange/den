@@ -36,7 +36,7 @@ export async function removeServiceNow(workspace, address, button, redraw) {
     run: (headers) =>
       window.denShell.api(
         "POST",
-        SERVICES,
+        `${SERVICES}/restore`,
         { workspace, restore: out.undo },
         { headers },
       ),

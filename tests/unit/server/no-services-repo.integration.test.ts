@@ -204,7 +204,10 @@ describe("a repo that runs nothing, in Den's pages (issue 277)", () => {
       workspace: "north",
       address: "cfg",
     });
-    expect([r.status, JSON.parse(r.body)]).toEqual([200, { ok: true }]);
+    expect([r.status, JSON.parse(r.body)]).toEqual([
+      200,
+      { ok: true, undo: expect.any(String) },
+    ]);
     const ws = parseYaml(fs.readFileSync(wsFile(), "utf-8")) as {
       workspaces: Record<string, { services: Record<string, unknown> }>;
     };

@@ -1,5 +1,5 @@
 import { formatTime } from "/kit/time.js";
-import { restartDen } from "/updates/ui/restart-den.js";
+import { restartDen, restartFrom } from "/updates/ui/restart-den.js";
 import { drawAppKeys, drawOrigins } from "./settings-ui-gates.js";
 import {
   drawDevices,
@@ -973,10 +973,7 @@ export function drawRestart(host) {
   host.innerHTML = `<button type="button" class="den-btn sm" id="set-restart-den">${escR(restartLabel())}</button>`;
   host
     .querySelector("#set-restart-den")
-    .addEventListener(
-      "click",
-      (e) => void restartDen({ from: "settings", button: e.currentTarget }),
-    );
+    .addEventListener("click", restartFrom("settings"));
 }
 
 drawRestart.shell = (ctx, row) =>

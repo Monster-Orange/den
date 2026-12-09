@@ -1,14 +1,5 @@
 (function (m) {
   m.en = {
-    "busy.undoW": "Undoing…",
-    "busy.undoS": "Undone.",
-    "busy.undoF": "Couldn't undo.",
-    "busy.unlinkW": "Unlinking {project}…",
-    "busy.unlinkS": "Unlinked {project}.",
-    "busy.unlinkF": "Couldn't unlink {project}.",
-    "hubp.unlinked": "Unlinked {project} from the Hub project {hub}.",
-    "pmode.changed": "Project mode changed.",
-    "acct.moved": "Order changed.",
     "set.server.github_watch_interval":
       "GitHub watch: first interval, in seconds",
     "set.server.github_watch_interval.d":
