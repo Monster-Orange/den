@@ -26,7 +26,10 @@ import {
 } from "../../approvals/approval-policy.js";
 import { patchHubAllowTools, patchHubUrl } from "../../hub-link/hub.js";
 import { patchHubDeliveryLoop } from "../../hub-link/hub-loop.js";
-import { patchPinCommit } from "../../updates/pin-commit-setting.js";
+import {
+  patchPinCommit,
+  patchTeamVersion,
+} from "../../updates/pin-commit-setting.js";
 import { patchAlerts } from "../../notifications/alerts.js";
 import { checkIntent } from "../../shared/agents/permissions.js";
 import {
@@ -184,6 +187,7 @@ export const WIDENING_SETTINGS: readonly string[] = [
   "agents.default_mode",
   "server_agent.self_update",
   "server_agent.pin_commit",
+  "server_agent.team_version",
   "hub.allow_tools",
   "hub.url",
   "embed",
@@ -256,6 +260,7 @@ const CATEGORY_OF: readonly [SettingCategory, readonly string[]][] = [
       "agents.default_mode",
       "server_agent.self_update",
       "server_agent.pin_commit",
+      "server_agent.team_version",
     ],
   ],
   ["look", ["web.machine_name"]],
@@ -768,6 +773,7 @@ const FIELD_KEYS: readonly {
     },
   },
   { key: "server_agent.pin_commit", patch: patchPinCommit },
+  { key: "server_agent.team_version", patch: patchTeamVersion },
   { key: "hub.allow_tools", patch: patchHubAllowTools },
   { key: "hub.delivery_loop", patch: patchHubDeliveryLoop },
   {

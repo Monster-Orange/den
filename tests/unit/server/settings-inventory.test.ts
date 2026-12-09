@@ -234,6 +234,7 @@ describe("the settings inventory (R21)", () => {
         "machine_name",
         "server_agent_self_update",
         "server_agent_pin_commit",
+        "server_agent_team_version",
         "restore_services_on_boot",
         "shell.collapsed",
         "shell.dock",

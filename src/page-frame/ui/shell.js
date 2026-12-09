@@ -945,6 +945,9 @@
     "set.ui.on": "On",
     "set.ui.nLines": "{n} lines",
     "set.ui.portUnset": "Not set: the distribution's applies",
+    "set.ui.maint.me": "You maintain this __DEN_TITLE__'s version",
+    "set.ui.maint.by": "Maintained by @{login}",
+    "set.ui.maint.none": "Nobody maintains this __DEN_TITLE__'s version",
     "set.ui.signedIn": "Signed in",
     "set.ui.signOut": "Sign out",
     "set.ui.notSignedIn": "Not signed in",
@@ -4277,6 +4280,9 @@
       "__DEN_TITLE__ couldn't update to {v}, and the rollback failed too: __DEN_TITLE__ {from} may not start. Put the pin back on {from} in {root} and run npm install there. Why: {why}",
     "bell.m.noMaintainer":
       "Nobody maintains this __DEN_TITLE__'s version, so it no longer follows new __DEN_TITLE__ releases",
+    "bell.m.teamMoved": "Your team moved to __DEN_TITLE__ {v} (by {who})",
+    "bell.m.teamMovedAsk":
+      "Your team moved to __DEN_TITLE__ {v} (by {who}). Allow the update when it suits you",
     "bell.m.updateFailed": "__DEN_TITLE__ couldn't update to {v}: {why}",
     "bell.m.updateWaits":
       "__DEN_TITLE__'s update to {v} waits: the __DEN_TITLE__ agent is waiting on your Allow",

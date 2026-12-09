@@ -4,6 +4,7 @@ import semver from "semver";
 import type { NotificationStore } from "../notifications/notifications.js";
 import type { Ran } from "./den-update.js";
 import type { RoleWhy } from "./maintainer.js";
+import type { FollowMode } from "./update-check.js";
 
 export type Run = (argv: string[], cwd: string) => Promise<Ran>;
 
@@ -40,6 +41,7 @@ export function pinOf(packageJson: string, name: string): string | null {
 export interface RemotePin {
   version: string;
   ref: string;
+  by: string | null;
 }
 
 export async function readRemotePin(
@@ -62,7 +64,9 @@ export async function readRemotePin(
   const file = await git("show", `${ref}:package.json`);
   if (file.code !== 0) return null;
   const version = pinOf(file.out, name);
-  return version ? { version, ref } : null;
+  if (!version) return null;
+  const by = await git("log", "-1", "--format=%an", ref, "--", "package.json");
+  return { version, ref, by: by.code === 0 ? by.out.trim() || null : null };
 }
 
 export type PullResult =
@@ -119,14 +123,23 @@ export async function hasOrigin(root: string, run: Run): Promise<boolean> {
   );
 }
 
+export async function remoteInfo(
+  root: string,
+  name: string,
+  raw: RawRun,
+): Promise<{ version: string; by: string | null } | null | false> {
+  const run = quietGit(raw);
+  if (!(await hasOrigin(root, run))) return false;
+  return await readRemotePin(root, name, run);
+}
+
 export async function remoteVersion(
   root: string,
   name: string,
   raw: RawRun,
 ): Promise<string | null | false> {
-  const run = quietGit(raw);
-  if (!(await hasOrigin(root, run))) return false;
-  return (await readRemotePin(root, name, run))?.version ?? null;
+  const r = await remoteInfo(root, name, raw);
+  return r ? r.version : r;
 }
 
 export async function syncPin(
@@ -162,11 +175,16 @@ export function localPin(root: string, name: string): string | null {
 }
 
 export function roleDeps(
-  config: () => { role: "lead" | "follower"; roleWhy: RoleWhy },
+  config: () => {
+    role: "lead" | "follower";
+    roleWhy: RoleWhy;
+    teamVersion: FollowMode;
+  },
   deps: () => { store: Pick<NotificationStore, "add" | "list"> },
 ) {
   return {
     role: () => config().role,
+    teamMode: () => config().teamVersion,
     maintainerWhy: () => config().roleWhy,
     noMaintainerNote: () =>
       deps()
@@ -183,5 +201,18 @@ export function roleDeps(
         },
         link: "/server-agent",
       }),
+  };
+}
+
+export function pinDeps(root: () => string, name: string, run: RawRun) {
+  let by: string | null = null;
+  return {
+    pinned: () => localPin(root(), name),
+    remotePin: async () => {
+      const r = await remoteInfo(root(), name, run);
+      by = r ? r.by : null;
+      return r ? r.version : r;
+    },
+    pinBy: async () => by,
   };
 }

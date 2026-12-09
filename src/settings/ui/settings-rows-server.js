@@ -1168,6 +1168,45 @@ export const SERVER_ROWS = [
     write: (v, ctx) => ctx.post({ server_agent_pin_commit: v }),
   },
   {
+    id: "server.team_version",
+    category: "server",
+    label: "When your team moves to a new __DEN_TITLE__ version",
+    description:
+      "Notify me: the bell says so, and you update when you like. Ask, then update: __DEN_TITLE__ asks first, then updates and restarts between your agent's turns. Update by itself: it updates and restarts between your agent's turns. Off: nothing happens. A maintainer's __DEN_TITLE__ follows npm, not this.",
+    keywords: ["update", "team", "version", "follow", "notify", "ask", "auto"],
+    scope: "user",
+    keys: ["server_agent_team_version"],
+    control: seg([
+      { value: "notify", label: "Notify me" },
+      { value: "ask", label: "Ask, then update" },
+      { value: "auto", label: "Update by itself" },
+      { value: "off", label: "Off" },
+    ]),
+    read: (ctx) => ctx.data.server_agent_team_version ?? "ask",
+    write: (v, ctx) => ctx.post({ server_agent_team_version: v }),
+  },
+  {
+    id: "server.maintainer",
+    category: "server",
+    label: "Who maintains this __DEN_TITLE__'s version",
+    description:
+      "One person moves the version for the whole team: their __DEN_TITLE__ watches npm and commits the pin, and every other __DEN_TITLE__ follows it. To hand over, change who is named in a pull request.",
+    keywords: ["maintainer", "maintained", "team", "version", "lead", "follow"],
+    scope: "user",
+    control: { type: "readonly" },
+    read: (ctx) =>
+      ctx.data.server_agent_role === "lead"
+        ? L("set.ui.maint.me", "You maintain this __DEN_TITLE__'s version")
+        : ctx.data.server_agent_maintainer
+          ? L("set.ui.maint.by", "Maintained by @{login}", {
+              login: ctx.data.server_agent_maintainer,
+            })
+          : L(
+              "set.ui.maint.none",
+              "Nobody maintains this __DEN_TITLE__'s version",
+            ),
+  },
+  {
     id: "server.address",
     category: "server",
     label: "__DEN_TITLE__'s address",

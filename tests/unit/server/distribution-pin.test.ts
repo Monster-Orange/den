@@ -81,7 +81,7 @@ describe("readRemotePin (acceptance 1: the source is the default branch)", () =>
     const t = team();
     t.move("1.3.0");
     const r = await readRemotePin(t.mine, NAME, runCommand);
-    expect(r).toEqual({ version: "1.3.0", ref: "origin/main" });
+    expect(r).toEqual({ version: "1.3.0", ref: "origin/main", by: "t" });
     expect(
       JSON.parse(fs.readFileSync(path.join(t.mine, "package.json"), "utf8"))
         .dependencies[NAME],

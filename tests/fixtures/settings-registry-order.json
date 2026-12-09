@@ -83,6 +83,8 @@
     ["server.self_update", "server"],
     ["server.update_check", "server"],
     ["server.pin_commit", "server"],
+    ["server.team_version", "server"],
+    ["server.maintainer", "server"],
     ["server.address", "server"],
     ["server.sessions_max", "server"],
     ["server.sessions_close_grace", "server"],

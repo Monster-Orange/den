@@ -72,6 +72,7 @@ export const PERSON_ONLY_SETTINGS = [
   "agents_git_email",
   "server_agent_self_update",
   "server_agent_pin_commit",
+  "server_agent_team_version",
   "keep_running_after_logout",
   "restore_services_on_boot",
   "embed",

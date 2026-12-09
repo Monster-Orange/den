@@ -1,11 +1,15 @@
 import { readServerAgentConfig } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
+import { TEAM_VERSIONS, type TeamVersion } from "./maintainer.js";
 import { readCheckState, type CheckState } from "./update-check-state.js";
 
 export function serverAgentSettings(): {
   server_agent_self_update: "ask" | "auto";
   server_agent_self_update_from: "user" | "org" | "default";
   server_agent_pin_commit: "push" | "pr" | "off";
+  server_agent_team_version: TeamVersion;
+  server_agent_maintainer: string | null;
+  server_agent_role: "lead" | "follower";
   update_check: CheckState | null;
 } {
   let config: ReturnType<typeof readServerAgentConfig> | null = null;
@@ -18,6 +22,9 @@ export function serverAgentSettings(): {
     server_agent_self_update: config?.selfUpdate === "auto" ? "auto" : "ask",
     server_agent_self_update_from: config?.selfUpdateFrom ?? "default",
     server_agent_pin_commit: config?.pinCommit ?? "push",
+    server_agent_team_version: config?.teamVersion ?? "ask",
+    server_agent_maintainer: config?.maintainer ?? null,
+    server_agent_role: config?.role ?? "follower",
     update_check: readCheckState(getStateDir()),
   };
 }
@@ -38,4 +45,31 @@ export function patchPinCommit(
   if (Object.keys(sa).length) user.server_agent = sa;
   else delete user.server_agent;
   return { ok: true };
+}
+
+export function patchTeamVersion(
+  user: { server_agent?: unknown },
+  value: unknown,
+): { ok: true } | { ok: false; error: string } {
+  if (value === undefined) return { ok: true };
+  if (value !== null && !TEAM_VERSIONS.includes(value as TeamVersion))
+    return {
+      ok: false,
+      error: "server_agent.team_version: notify, ask, auto, off or null",
+    };
+  const sa = { ...((user.server_agent as Record<string, unknown>) ?? {}) };
+  if (value === null) delete sa.team_version;
+  else sa.team_version = value;
+  if (Object.keys(sa).length) user.server_agent = sa;
+  else delete user.server_agent;
+  return { ok: true };
+}
+
+export function patchUpdatePrefs(
+  user: { server_agent?: unknown },
+  pinCommit: unknown,
+  teamVersion: unknown,
+): { ok: true } | { ok: false; error: string } {
+  const pin = patchPinCommit(user, pinCommit);
+  return pin.ok ? patchTeamVersion(user, teamVersion) : pin;
 }
