@@ -6,7 +6,7 @@
 # - release-dry-run.yml, on every dev tag (v<version>-dev.N): with the versions the release will carry, which each job
 #   applies to its own copy first (scripts/release-dry-run.mjs apply), as the release commit will, and with the tests:
 #   it runs beside the bed, off the release's path. Nothing is committed.
-# Nothing here tags, publishes or needs a token: it reads the repository only.
+# Nothing here tags or publishes: it reads the repository, and with the run's own token the quarantined tests' issues.
 name: release gates
 
 on:
@@ -48,6 +48,9 @@ on:
       DEN_ORG_NAMES:
         required: false
     outputs:
+      known-issues:
+        description: "the quarantined tests this release lets through, as release notes; empty: none"
+        value: ${{ jobs.quarantine.outputs.known }}
       tarball:
         description: "the tarball's file name, in the artifact named release"
         value: ${{ jobs.pack.outputs.tarball }}
@@ -97,7 +100,31 @@ jobs:
           DEN_ORG_NAMES: ${{ secrets.DEN_ORG_NAMES }}
         run: node scripts/org-name-gate.mjs
 
+  quarantine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      list: ${{ steps.plan.outputs.list }}
+      known: ${{ steps.plan.outputs.known }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.14.0
+      - name: Which quarantined tests may not block this release
+        id: plan
+        env:
+          DEN_VERSION: ${{ inputs.den-version }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-quarantine.mjs
+
   tests:
+    needs: [quarantine]
     if: inputs.tests
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -140,23 +167,39 @@ jobs:
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}-${{ steps.pw.outputs.image }}-apt
           restore-keys: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.pw.outputs.version }}
       - name: Playwright's browsers and system packages
+        id: pw-install
         timeout-minutes: 15
         run: bash scripts/ci-pw-install.sh
       # Issue 296: the files that start Docker containers run after the
       # rest, never beside the browser tests (tests/docker-suites.mjs).
+      - name: The quarantine this release honours
+        env:
+          LIST: ${{ needs.quarantine.outputs.list }}
+        run: printf '%s' "$LIST" > "$RUNNER_TEMP/quarantine.json"
       - run: npm test -- --shard=${{ matrix.shard }}/10
         env:
           DEN_TEST_DOCKER: skip
+          DEN_TEST_QUARANTINE: exclude
+          DEN_TEST_QUARANTINE_FILE: ${{ runner.temp }}/quarantine.json
       - run: npm test -- --shard=${{ matrix.shard }}/10 --passWithNoTests
         env:
           DEN_TEST_DOCKER: only
+          DEN_TEST_QUARANTINE: exclude
+          DEN_TEST_QUARANTINE_FILE: ${{ runner.temp }}/quarantine.json
+      - name: Quarantined tests (never blocks)
+        if: ${{ !cancelled() && steps.pw-install.outcome != 'failure' }}
+        continue-on-error: true
+        env:
+          DEN_TEST_QUARANTINE: only
+          DEN_TEST_QUARANTINE_FILE: ${{ runner.temp }}/quarantine.json
+        run: npx jest --forceExit --shard=${{ matrix.shard }}/10 --passWithNoTests
 
   # The tarball, built on the lowest supported Node (the safe direction),
   # once the gates have passed on both.
   pack:
-    needs: [checks, tests]
+    needs: [quarantine, checks, tests]
     # the tests skipped (tests: false) is fine; failed or cancelled is not
-    if: ${{ !cancelled() && needs.checks.result == 'success' && (needs.tests.result == 'success' || needs.tests.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.quarantine.result == 'success' && needs.checks.result == 'success' && (needs.tests.result == 'success' || needs.tests.result == 'skipped') }}
     runs-on: ${{ (inputs.box-labels != '' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && contains(github.ref, '-dev.')) && fromJSON(inputs.box-labels) || 'ubuntu-latest' }}
     timeout-minutes: 10
     outputs:

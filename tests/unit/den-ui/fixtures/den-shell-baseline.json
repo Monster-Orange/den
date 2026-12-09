@@ -1780,6 +1780,7 @@
    "tag": "div",
    "attrs": {
     "class": "bz-card",
+    "data-bz-card": "",
     "data-state": "working",
     "role": "status",
     "aria-labelledby": "bz-h-1",
@@ -1789,7 +1790,8 @@
     {
      "tag": "div",
      "attrs": {
-      "class": "bz-hd"
+      "class": "bz-hd",
+      "data-bz-hd": ""
      },
      "kids": [
       {
@@ -1841,6 +1843,7 @@
      "tag": "div",
      "attrs": {
       "class": "bz-b",
+      "data-bz-b": "",
       "id": "bz-b-1"
      },
      "kids": [
@@ -1848,7 +1851,8 @@
        "tag": "p",
        "attrs": {
         "aria-live": "polite",
-        "class": "bz-live"
+        "class": "bz-live",
+        "data-bz-live": ""
        },
        "kids": [],
        "text": "Waiting for Hub…"
@@ -1874,7 +1878,7 @@
   },
   "measures": [
    {
-    "sel": "den-busy > .bz-card",
+    "sel": "den-busy > [data-bz-card]",
     "count": 1,
     "rect": [
      884,
@@ -1907,7 +1911,7 @@
     }
    },
    {
-    "sel": "den-busy > .bz-card h2",
+    "sel": "den-busy > [data-bz-card] h2",
     "count": 1,
     "rect": [
      903,
@@ -3721,6 +3725,7 @@
    "tag": "div",
    "attrs": {
     "class": "bz-card",
+    "data-bz-card": "",
     "data-state": "working",
     "role": "status",
     "aria-labelledby": "bz-h-1",
@@ -3730,7 +3735,8 @@
     {
      "tag": "div",
      "attrs": {
-      "class": "bz-hd"
+      "class": "bz-hd",
+      "data-bz-hd": ""
      },
      "kids": [
       {
@@ -3782,6 +3788,7 @@
      "tag": "div",
      "attrs": {
       "class": "bz-b",
+      "data-bz-b": "",
       "id": "bz-b-1"
      },
      "kids": [
@@ -3789,7 +3796,8 @@
        "tag": "p",
        "attrs": {
         "aria-live": "polite",
-        "class": "bz-live"
+        "class": "bz-live",
+        "data-bz-live": ""
        },
        "kids": [],
        "text": "Waiting for Hub…"
@@ -3815,7 +3823,7 @@
   },
   "measures": [
    {
-    "sel": "den-busy > .bz-card",
+    "sel": "den-busy > [data-bz-card]",
     "count": 1,
     "rect": [
      16,
@@ -3848,7 +3856,7 @@
     }
    },
    {
-    "sel": "den-busy > .bz-card h2",
+    "sel": "den-busy > [data-bz-card] h2",
     "count": 1,
     "rect": [
      35,
