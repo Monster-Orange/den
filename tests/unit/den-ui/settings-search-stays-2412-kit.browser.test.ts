@@ -62,7 +62,7 @@ document.getElementById("host").innerHTML = dialogNavHtml({
   id: "dn-flat", title: "Account", param: "account", base: "/", closeHref: "/",
   panes: [{ id: "one", title: "One", terms: "zeb", body: "<p>1</p>" }, { id: "two", title: "Two", terms: "zeb", body: "<p>2</p>" }, { id: "three", title: "Three", body: "<p>3</p>" }],
 });
-hydrateDialogNav(document.querySelector(".dn"));
+hydrateDialogNav(document.getElementById("host").firstElementChild);
 `);
 
 async function openPage(browser: Browser, url: string): Promise<Page> {
@@ -76,28 +76,27 @@ async function openPage(browser: Browser, url: string): Promise<Page> {
     return r.fulfill({ contentType: "text/html", body: u.pathname === "/flat" ? FLAT : SHELL });
   });
   await p.goto(`${ORIGIN}${url}`);
-  await p.locator(".dn.dn-js .dn-q").waitFor({ timeout: 10_000 });
+  await p.locator("[data-dn-wired]").getByRole("searchbox").waitFor({ timeout: 10_000 });
   return p;
 }
 
-const found = (p: Page) =>
-  p.evaluate(() => {
-    const shown = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].filter((e) => !e.hidden && e.getClientRects().length > 0);
-    return {
-      q: document.querySelector<HTMLInputElement>(".dn-q")!.value,
-      rows: shown(".dn-side .dn-row, .dn-side .dn-trow").map((e) => e.dataset.pane || new URL((e as HTMLAnchorElement).href).searchParams.get("settings")),
-      hits: shown(".dn-side .dn-hit").map((e) => e.dataset.entry),
-    };
-  });
-const current = (p: Page) => p.evaluate(() => document.querySelector<HTMLElement>(".dn-pane:not([hidden])")?.dataset.pane);
-const row = (p: Page, pane: string) => p.locator(`.dn-side .dn-row[data-pane="${pane}"]`);
+const field = (p: Page) => p.getByRole("searchbox");
+const found = async (p: Page) => ({
+  q: await field(p).inputValue(),
+  rows: await p
+    .locator("nav a[data-pane]:not([data-entry]):visible, nav a[data-dn-to]:visible")
+    .evaluateAll((a) => a.map((e) => (e as HTMLElement).dataset.pane || new URL((e as HTMLAnchorElement).href).searchParams.get("settings"))),
+  hits: await p.locator("a[data-entry]:visible").evaluateAll((a) => a.map((e) => (e as HTMLElement).dataset.entry)),
+});
+const current = (p: Page) => p.locator("section[data-pane]:visible").getAttribute("data-pane");
+const row = (p: Page, pane: string) => p.locator(`a[data-pane="${pane}"]:not([data-entry]):visible`);
 
 for (const engine of ["chromium", "webkit"])
   describe(`den-ui settings: the search stays after a side-list pick (${engine}, issue 2412)`, () => {
     const skip = () => !browsers[engine];
     const settings = async () => {
       const p = await openPage(browsers[engine]!, "/home?settings=general&project=pa");
-      await p.locator(".dn-q").fill("zeb");
+      await field(p).fill("zeb");
       return p;
     };
 
@@ -117,7 +116,7 @@ for (const engine of ["chromium", "webkit"])
       if (skip()) return;
       const p = await settings();
       const before = await found(p);
-      await p.locator('.dn-side .dn-hit[data-entry="row-agents"]').click();
+      await p.locator('a[data-entry="row-agents"]').click();
       expect(await current(p)).toBe("agents");
       expect(await found(p)).toEqual(before);
       await p.context().close();
@@ -126,8 +125,8 @@ for (const engine of ["chromium", "webkit"])
     it("keeps them after picking another level's section, which redraws the pop-up", async () => {
       if (skip()) return;
       const p = await settings();
-      await p.locator('.dn-side a.dn-trow[href$="settings=access"]').click();
-      await p.locator('.dn-side .dn-row[data-pane="access"][aria-current="true"]').waitFor({ timeout: 5_000 });
+      await p.locator('a[data-dn-to][href$="settings=access"]').click();
+      await p.locator('a[data-pane="access"][aria-current="true"]').waitFor({ timeout: 5_000 });
       const got = await found(p);
       expect(got.q).toBe("zeb");
       expect(got.rows).toContain("access");
@@ -138,10 +137,10 @@ for (const engine of ["chromium", "webkit"])
     it("keeps the query after picking a project", async () => {
       if (skip()) return;
       const p = await openPage(browsers[engine]!, "/home?settings=general&project=pa");
-      await p.locator(".dn-q").fill("beta");
-      await p.locator('.dn-pj[data-pj="pb"] > .dn-pj-h').click();
+      await field(p).fill("beta");
+      await p.locator('[data-pj="pb"] > button').click();
       await p.waitForFunction(() => new URL(location.href).searchParams.get("project") === "pb", undefined, { timeout: 5_000 });
-      await p.locator('.dn-pj.dn-open[data-pj="pb"] .dn-row[data-pane="general"]').waitFor({ timeout: 5_000 });
+      await p.locator('[data-pj="pb"] a[data-pane="general"]:not([data-entry])').waitFor({ timeout: 5_000 });
       expect((await found(p)).q).toBe("beta");
       await p.context().close();
     });
@@ -165,7 +164,7 @@ for (const engine of ["chromium", "webkit"])
       if (skip()) return;
       const p = await settings();
       await row(p, "agents").click();
-      await p.locator(".dn-q").fill("");
+      await field(p).fill("");
       const got = await found(p);
       expect(got.rows).toContain("other");
       expect(got.hits).toEqual([]);
@@ -175,7 +174,7 @@ for (const engine of ["chromium", "webkit"])
     it("keeps the query on a page that is not a pop-up", async () => {
       if (skip()) return;
       const p = await openPage(browsers[engine]!, "/flat");
-      await p.locator(".dn-q").fill("zeb");
+      await field(p).fill("zeb");
       await row(p, "two").click();
       expect(await current(p)).toBe("two");
       expect(await found(p)).toEqual({ q: "zeb", rows: ["one", "two"], hits: [] });
