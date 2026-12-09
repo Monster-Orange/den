@@ -566,6 +566,11 @@ trusted publishing (no token anywhere):
 - A push to `main` publishes nothing, so `main` takes merges at any time.
   Merge the release branch into `main` after the release: `v<version>`
   already tags its version commit, so nothing publishes again.
+- `.github/release-required-items` names the issues a release must carry, one
+  number per line: promoting refuses a dev tag whose `items:` line lacks one.
+  A later version's tag doesn't list them again, so after publishing the
+  release that carries an item, whoever promoted it removes that line in a PR
+  into `main`, before the next promotion.
 - The gates run on both ends of the supported Node range, the lowest that
   `engines` allows and the Node installs run, and both must pass. The
   tarball is built on the lowest. `ci.yml` runs the same matrix on every
