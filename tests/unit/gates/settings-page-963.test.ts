@@ -2,13 +2,17 @@ import { describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 
+type Offer = {
+  id: string;
+  run: (headers: unknown) => unknown;
+};
 const asked: unknown[] = [];
-let answer = false;
+const offers: Offer[] = [];
 jest.mock("/page-kit/ui/dialog-den.js", () => ({
-  askConfirm: async (o: unknown) => {
-    asked.push(o);
-    return answer;
-  },
+  askConfirm: async (o: unknown) => (asked.push(o), false),
+}));
+jest.mock("/page-kit/ui/action-den.js", () => ({
+  undoToast: (o: Offer) => offers.push(o),
 }));
 
 import { DEN_SETTINGS as SETTINGS } from "../../../src/settings/ui/settings-registry.js";
@@ -23,45 +27,45 @@ const row = (id: string) =>
 
 function ctx(priorityMax = 1) {
   const posts: unknown[] = [];
+  const calls: unknown[] = [];
   return {
     posts,
+    calls,
     c: {
       data: { gate_slots: { priorityMax } },
-      shell: { t: (k: string) => k },
+      shell: {
+        t: (k: string) => k,
+        api: async (m: string, p: string, b: unknown) => (
+          calls.push([m, p, b]),
+          {}
+        ),
+      },
       post: async (b: unknown) => (posts.push(b), true),
     },
   };
 }
 
-describe("issue 963: release priority off asks first, on the page", () => {
-  it("0: asks, saying what it does; cancelled, nothing is saved", async () => {
+describe("issue 2384: release priority off saves at once, with Undo", () => {
+  it("0: saved with no question; Undo posts the value it had", async () => {
     asked.length = 0;
-    answer = false;
-    const t = ctx();
-    expect(await row("server.gate_priority_max").write(0, t.c)).toBe(false);
-    expect(asked).toEqual([
-      expect.objectContaining({
-        title: "gate.priorityOffTitle",
-        message: "gate.priorityOffAsk",
-      }),
-    ]);
-    expect(t.posts).toEqual([]);
-  });
-
-  it("0, gone ahead: saved", async () => {
-    asked.length = 0;
-    answer = true;
-    const t = ctx();
+    offers.length = 0;
+    const t = ctx(2);
     expect(await row("server.gate_priority_max").write(0, t.c)).toBe(true);
+    expect(asked).toEqual([]);
     expect(t.posts).toEqual([{ gate_slots: { priority_max: 0 } }]);
+    expect(offers.map((o) => o.id)).toEqual(["gate-priority"]);
+    await offers[0]!.run({});
+    expect(t.calls).toEqual([
+      ["POST", "/api/settings", { gate_slots: { priority_max: 2 } }],
+    ]);
   });
 
-  it("any other value, or 0 when it's already off: no ask", async () => {
-    asked.length = 0;
+  it("any other value, or 0 when it's already off: no Undo", async () => {
+    offers.length = 0;
     const t = ctx();
     await row("server.gate_priority_max").write(2, t.c);
     await row("server.gate_priority_max").write(0, ctx(0).c);
-    expect(asked).toEqual([]);
+    expect(offers).toEqual([]);
     expect(t.posts).toEqual([{ gate_slots: { priority_max: 2 } }]);
   });
 });
@@ -82,7 +86,7 @@ describe("issue 963: each gate row says what it means, in en, es and ja", () => 
   });
 
   it.each(["../../../page-frame/ui/shell.js", "i18n/es.js", "i18n/ja.js"])(
-    "%s has every gate row's meaning, and the warning's words",
+    "%s has every gate row's meaning, and the Undo's words",
     (f) => {
       const s =
         files[
@@ -93,12 +97,10 @@ describe("issue 963: each gate row says what it means, in en, es and ja", () => 
           ].indexOf(f)
         ];
       for (const r of gateRows) expect(s).toContain(`"set.${r.id}.d":`);
-      for (const k of [
-        "gate.priorityOffTitle",
-        "gate.priorityOffAsk",
-        "gate.priorityOffOk",
-      ])
-        expect(s).toContain(`"${k}":`);
+      const part = f.endsWith("shell.js")
+        ? fs.readFileSync(path.join(pub, "i18n/en.js"), "utf-8")
+        : s;
+      expect(part).toContain(`"gate.priorityOffDone":`);
     },
   );
 });

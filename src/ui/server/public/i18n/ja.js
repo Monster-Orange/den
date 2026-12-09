@@ -1,5 +1,18 @@
 (function (m) {
   m.ja = {
+    "busy.undoW": "元に戻しています…",
+    "busy.undoS": "元に戻しました。",
+    "busy.undoF": "元に戻せませんでした。",
+    "busy.unlinkW": "{project} の連携を解除しています…",
+    "busy.unlinkS": "{project} の連携を解除しました。",
+    "busy.unlinkF": "{project} の連携を解除できませんでした。",
+    "hubp.unlinked": "{project} を Hub プロジェクト「{hub}」から解除しました。",
+    "gate.priorityOffDone": "リリース優先をオフにしました。",
+    "dlg.autoOffDone": "{repo} の自動起動をオフにしました。",
+    "dlg.autoOffDeps": "{list} の必須の依存先です。オフの間、そのプロジェクトの起動が失敗することがあります。",
+    "dlg.autoFail": "{repo} の自動起動を変更できませんでした。",
+    "pmode.changed": "プロジェクトのモードを変更しました。",
+    "acct.moved": "アカウントの順序を変更しました。",
     "g.pinned": "ピン留め",
     "g.develop": "開発",
     "g.verify": "検証",
@@ -661,8 +674,7 @@
     "stale.aria": "古いサーバー: 再起動",
     "stale.label": "古いサーバー",
     "stale.restart": "再起動",
-    "rd.menu": "Den を再起動…",
-    "rd.title": "Den を再起動しますか?",
+    "rd.menu": "Den を再起動",
     "wsd.title": "「{ws}」にはエージェントがあります ({n})",
     "wsd.running": "実行中",
     "wsd.move": "移動先",
@@ -677,9 +689,6 @@
     "dlg.close": "閉じる",
     "dlg.keep": "残す",
     "dlg.delete": "削除",
-    "dlg.remove": "外す",
-    "dlg.removeSvcT": "サービスを外しますか?",
-    "dlg.removeSvc": "「{svc}」を「{ws}」から外しますか?",
     "dlg.delProjT": "プロジェクトを削除しますか?",
     "dlg.delProj": "プロジェクト「{ws}」を削除しますか?",
     "dlg.dirT": "フォルダーも削除しますか?",
@@ -693,23 +702,10 @@
     "dlg.renameT": "プロジェクト名を変更",
     "dlg.rename": "プロジェクト「{ws}」の新しい名前:",
     "dlg.renameGo": "名前を変更",
-    "dlg.openT": "手動で実行してください",
     "dlg.editorFail":
       "Terminal.app を自動で開けませんでした。\n\nターミナルで次を実行してください:\n\n  {cmd}\n\n{msg}",
     "dlg.termFail":
       "ターミナルを自動で開けませんでした。\n\nターミナルで次を実行してください:\n\n  {cmd}\n\n{msg}",
-    "dlg.autoOffT": "{repo} の自動起動をオフにしますか?",
-    "dlg.autoOff":
-      "次のものが強く依存しています: {list}。オフの間は、そのプロジェクトの Up が準備完了の確認で失敗することがあります。",
-    "dlg.autoOffGo": "オフにする",
-    "rd.keepsHead": "動き続けるもの:",
-    "rd.keepsAgents": "エージェントとそのターミナル",
-    "rd.keepsServices": "サービスと GitHub 上のデプロイ",
-    "rd.pausesHead": "数秒止まり、その後再接続するもの:",
-    "rd.pausesLive":
-      "このページのライブ表示: ターミナル、ログ、開いているデプロイログ",
-    "rd.go": "再起動",
-    "rd.cancel": "キャンセル",
     "rd.restarting": "Den を再起動しています…",
     "rd.back": "Den が戻りました。",
     "busy.linkW": "プロジェクトをリンクしています…",
@@ -787,10 +783,6 @@
     "keep.tokenSave": "保存",
     "keep.tokenFailed": "保存されませんでした: {error}",
     "keep.tokenClear": "削除",
-    "gate.priorityOffTitle": "リリース優先をオフにしますか?",
-    "gate.priorityOffAsk":
-      "0 にすると、このマシンのすべてのリポジトリでリリース優先がオフになります。人が待っているリリース実行も、通常の実行の後ろで待つことになります。",
-    "gate.priorityOffOk": "オフにする",
     "keep.clearTitle": "サインイントークンを削除しますか?",
     "keep.clearAsk":
       "シークレットストアから削除されます。「ログアウト後もエージェントを動かす」のエージェントは、新しいトークンを設定するまでサインインできません。",
@@ -1682,9 +1674,6 @@
     "hubp.unlinkDoes":
       "リンクを解除すると、これが止まります。{project} のエージェントが新しく作る文書・モック・コメントは Hub の「未分類」に入ります。すでに {hub} にあるものはそのまま残ります。Den に表示される名前も変わりません。",
     "hubp.cliL": "ターミナルから:",
-    "hubp.unlinkAsk": "{project} を Hub プロジェクト「{hub}」から解除しますか?",
-    "hubp.unlinkYes": "はい、解除する",
-    "hubp.cancel": "キャンセル",
     "hubp.waiting":
       "Den は {project} に合う Hub プロジェクトを判断できないため、選ぶまで {project} の分は何も保存されません。",
     "hubp.pickBtn": "Hub プロジェクトを選ぶ",

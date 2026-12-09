@@ -6,10 +6,7 @@ import { browserEntries } from "../helpers/browser-files.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
-const NO_BUTTON: Record<string, string> = {
-  "../../../updates/ui/restart-den.js restart-den":
-    "asked from a confirm dialog, the menu or the update pill; reconnect mode's pop-up opens at once",
-};
+const NO_BUTTON: Record<string, string> = {};
 
 function pages(): Record<string, string> {
   const out: Record<string, string> = {};

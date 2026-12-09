@@ -488,7 +488,7 @@ describe("the user menu (initAppearance, R10)", () => {
       "English ✓",
       "日本語",
       "--",
-      "Restart Den…",
+      "Restart Den",
       "All settings → /settings#appearance",
     ]);
   });

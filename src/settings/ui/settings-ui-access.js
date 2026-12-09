@@ -949,7 +949,7 @@ export function renderKeepRunning(host, ctx) {
           ),
         askSudo: async (need) =>
           (await import("/page-frame/ui/topbar.js")).askSudo(need),
-        waitBack: () => restartDen({ confirm: false, post: false }),
+        waitBack: () => restartDen({ post: false }),
       });
       say(
         r.state === "applied"
@@ -973,14 +973,17 @@ export function drawRestart(host) {
   host.innerHTML = `<button type="button" class="den-btn sm" id="set-restart-den">${escR(restartLabel())}</button>`;
   host
     .querySelector("#set-restart-den")
-    .addEventListener("click", () => void restartDen({ from: "settings" }));
+    .addEventListener(
+      "click",
+      (e) => void restartDen({ from: "settings", button: e.currentTarget }),
+    );
 }
 
 drawRestart.shell = (ctx, row) =>
   statusRow(row, "", [{ label: restartLabel(), action: `${row.id}|restart` }]);
 
-drawRestart.act = async (action) => {
+drawRestart.act = async (action, _ctx, button) => {
   if (action !== "server.restart|restart") return false;
-  void restartDen({ from: "settings" });
+  void restartDen({ from: "settings", button });
   return false;
 };

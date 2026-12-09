@@ -404,3 +404,76 @@ describe("issue 2384: the kit toast", () => {
     expect(await toasts(p)).toEqual([]);
   });
 });
+
+describe("issue 2384: what Den's pages need from the toast and busy", () => {
+  it("a copy action writes the text and the toast stays, with its lines and a close", async () => {
+    if (skip()) return;
+    const { p } = await open([[0, 200]]);
+    await p.evaluate(`(() => {
+      window.copied = [];
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: async (t) => window.copied.push(t) },
+      });
+      window.toast.showToast({
+        text: "x",
+        ms: 0,
+        lines: [{ text: "a: b", data: { skipped: "a", why: "held" } }],
+        actions: [{ key: "copy", copy: "cd /tmp/x" }],
+      });
+    })()`);
+    const el = p.locator("[data-toasts] [data-toast]");
+    await el.locator('[data-toast-btn="copy"]').click();
+    expect(await p.evaluate("window.copied")).toEqual(["cd /tmp/x"]);
+    expect(
+      await el.locator("[data-skipped]").getAttribute("data-skipped"),
+    ).toBe("a");
+    expect(await el.locator("[data-why]").getAttribute("data-why")).toBe(
+      "held",
+    );
+    await el.locator('[data-toast-btn="close"]').click();
+    expect(await el.count()).toBe(0);
+    await p.context().close();
+  }, 60_000);
+
+  it("a field that waits is marked busy and keeps its own content", async () => {
+    if (skip()) return;
+    const { p } = await open([[60_000, 200]]);
+    const state = await p.evaluate(`(async () => {
+      const s = document.createElement("select");
+      s.id = "pick";
+      s.innerHTML = "<option>one</option><option>two</option>";
+      document.body.append(s);
+      window.press({ key: "field:1", button: s });
+      await new Promise((r) => queueMicrotask(r));
+      return {
+        busy: s.getAttribute("aria-busy"),
+        kids: [...s.children].map((c) => c.tagName),
+      };
+    })()`);
+    expect(state).toEqual({ busy: "true", kids: ["OPTION", "OPTION"] });
+    await p.context().close();
+  }, 60_000);
+});
+
+describe("issue 2384: a toast and a pop-up opened after it", () => {
+  it("the toast moves above the modal, so its button still works", async () => {
+    if (skip()) return;
+    const { p } = await open([[0, 200]]);
+    await p.evaluate(`(() => {
+      window.pressed = 0;
+      window.toast.showToast({
+        text: "x",
+        actions: [{ key: "undo", run: () => window.pressed++ }],
+      });
+      const d = document.createElement("dialog");
+      d.innerHTML = "<p>after</p>";
+      d.style.cssText = "width:100vw;height:100vh;max-width:none;max-height:none";
+      document.body.append(d);
+      d.showModal();
+    })()`);
+    await p.locator('[data-toast-btn="undo"]').click({ timeout: 5000 });
+    expect(await p.evaluate("window.pressed")).toBe(1);
+    await p.context().close();
+  }, 60_000);
+});

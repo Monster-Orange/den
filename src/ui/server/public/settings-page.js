@@ -154,6 +154,16 @@ const SWATCHES = ["accent", "ok", "warn", "bad", "bg", "surface", "text"];
 export const ANCHOR_MS = 10_000;
 export const MARK_MS = 2_500;
 
+function saveSlot(url, body) {
+  const paths = (v, at) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.keys(v).flatMap((k) => paths(v[k], at ? `${at}.${k}` : k))
+      : [at];
+  return ["save", url, body.workspace, paths(body, "").join(",")]
+    .filter(Boolean)
+    .join(":");
+}
+
 export function settingsCtx(deps) {
   const shell = deps.shell;
   const ctx = {
@@ -172,6 +182,18 @@ export function settingsCtx(deps) {
     },
     saveWorkspace,
   };
+  const CONTROL = "button, input, select, textarea";
+  let last = null;
+  const note = (e) => {
+    last = e.target?.closest?.(CONTROL) ?? last;
+  };
+  globalThis.document?.addEventListener?.("click", note, true);
+  globalThis.document?.addEventListener?.("change", note, true);
+  const pressed = () => {
+    const el = last?.isConnected ? last : globalThis.document?.activeElement;
+    return el?.matches?.(CONTROL) ? el : undefined;
+  };
+  Object.defineProperty(ctx, "pressed", { get: pressed });
 
   async function getJson(url) {
     const r = await fetch(url);
@@ -182,10 +204,11 @@ export function settingsCtx(deps) {
     const sh = window.denShell;
     const run = (headers) => sh.api("POST", url, body, { headers });
     if (!sh?.busyAction) return run({}).catch(() => null);
-    const el = document.activeElement;
-    const button =
-      el && el !== document.body && "disabled" in el ? el : undefined;
-    return sh.busyAction("save", run, { button, toastFast: false });
+    return sh.busyAction("save", run, {
+      button: pressed(),
+      slot: saveSlot(url, body),
+      toastFast: false,
+    });
   }
   async function post(patch) {
     const reply = await busySave("/api/settings", patch);

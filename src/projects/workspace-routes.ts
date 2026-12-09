@@ -2,6 +2,7 @@
 import {
   projectSettingFields,
 } from "../shared/setting-changes.js";
+import { keepRemoved, restoreRemoved } from "./removed-services.js";
 import { repoHasRuntime } from "./repo-kind.js";
 import { reservedWorkspaceError } from "../shared/agents/server-agent.js";
 import { loadApplicationTree } from "./environment-manager/load-applications.js";
@@ -995,7 +996,9 @@ export async function handleWorkspaceRoutes(
           ghSlug,
           subfolder,
           newBranch,
+          restore,
         } = JSON.parse(body) as {
+          restore?: string;
           workspace?: string;
           address?: string;
           mode?: "dev-managed" | "managed";
@@ -1005,6 +1008,21 @@ export async function handleWorkspaceRoutes(
           subfolder?: string;
           newBranch?: string;
         };
+        if (typeof restore === "string") {
+          const file = readWorkspacesFile();
+          const ws = workspace ? file.workspaces[workspace] : undefined;
+          const services =
+            ws && restoreRemoved(restore, workspace!, ws.services);
+          if (!ws || !services)
+            return sendJson(
+              res,
+              { ok: false, error: "there is nothing to put back" },
+              409,
+            );
+          ws.services = services;
+          writeWorkspacesFile(file);
+          return sendJson(res, { ok: true });
+        }
         if (!address || !mode) return send400(res, "address and mode required");
 
         const SAFE_BRANCH_RE = /^[a-zA-Z0-9._/-]+$/;
@@ -1155,6 +1173,7 @@ export async function handleWorkspaceRoutes(
 
         const services = file.workspaces[wsName].services;
         const catalog = readCatalog();
+        const before = { ...services };
         recordRemovedFromWorkspace(
           file,
           wsName,
@@ -1170,7 +1189,8 @@ export async function handleWorkspaceRoutes(
           }
         }
         writeWorkspacesFile(file);
-        return sendJson(res, { ok: true });
+        const undo = keepRemoved(wsName, before, services);
+        return sendJson(res, { ok: true, ...(undo ? { undo } : {}) });
       } catch (e) {
         return send400(res, `Invalid request: ${(e as Error).message}`);
       }

@@ -1,16 +1,27 @@
 export const TOAST_WORDS = {
-  en: { retry: "Try again", undo: "Undo", close: "Close", done: "Done" },
+  en: {
+    retry: "Try again",
+    undo: "Undo",
+    close: "Close",
+    done: "Done",
+    copy: "Copy",
+    copied: "Copied",
+  },
   es: {
     retry: "Intentar de nuevo",
     undo: "Deshacer",
     close: "Cerrar",
     done: "Hecho",
+    copy: "Copiar",
+    copied: "Copiado",
   },
   ja: {
     retry: "もう一度試す",
     undo: "元に戻す",
     close: "閉じる",
     done: "完了",
+    copy: "コピー",
+    copied: "コピーしました",
   },
 };
 
@@ -81,7 +92,11 @@ function settle() {
   if (!stack) return;
   const home = stack.parentElement;
   const lost = !stack.isConnected || (home?.tagName === "DIALOG" && !home.open);
-  if (lost) place(homeFor(null));
+  if (lost) return place(homeFor(null));
+  if (!stack.childElementCount || (home.tagName === "DIALOG" && isModal(home)))
+    return;
+  const want = homeFor(null);
+  if (want !== home) place(want);
 }
 
 function place(home) {
@@ -135,6 +150,18 @@ export function showToast(spec) {
   msg.setAttribute("data-toast-msg", "");
   msg.textContent = text ?? "";
   el.append(msg);
+  if (spec.lines?.length) {
+    const list = document.createElement("ul");
+    list.className = "den-tst-lines";
+    for (const line of spec.lines) {
+      const li = document.createElement("li");
+      li.textContent = line.text;
+      for (const [k, v] of Object.entries(line.data ?? {}))
+        li.setAttribute(`data-${k}`, v);
+      list.append(li);
+    }
+    el.append(list);
+  }
 
   const lasts =
     spec.ms ?? (kind === "error" ? 0 : actions.length ? ACTION_MS : PLAIN_MS);
@@ -178,8 +205,26 @@ export function showToast(spec) {
     el.append(b);
     return b;
   };
-  for (const a of actions) button(a.key, a.label ?? toastWord(a.key), a.run);
-  if (actions.length || kind === "error") {
+  const copier = (a) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "den-btn den-tst-btn";
+    b.setAttribute("data-toast-btn", a.key);
+    b.textContent = a.label ?? toastWord("copy");
+    b.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(a.copy);
+        b.textContent = toastWord("copied");
+      } catch {
+        getSelection()?.selectAllChildren(msg);
+      }
+    });
+    el.append(b);
+  };
+  for (const a of actions)
+    if (a.copy != null) copier(a);
+    else button(a.key, a.label ?? toastWord(a.key), a.run);
+  if (actions.length || kind === "error" || !lasts) {
     const x = button("close", "✕");
     x.classList.add("den-tst-x");
     x.setAttribute("aria-label", toastWord("close"));

@@ -19,7 +19,7 @@ export const EN_FALLBACK = {
   "theme.notInstalled": "Your theme {id} isn't installed, so {inUse} is in use",
   "theme.invalid": "Your theme {id} isn't valid ({why}), so {inUse} is in use",
   "theme.invalidBare": "Your theme {id} isn't valid, so {inUse} is in use",
-  "rd.menu": "Restart Den…",
+  "rd.menu": "Restart Den",
 };
 function t(key, vars) {
   const sh = typeof window !== "undefined" ? window.denShell : null;

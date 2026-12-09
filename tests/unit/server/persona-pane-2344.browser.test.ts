@@ -252,10 +252,13 @@ describe("2344: Settings, Personas in a browser", () => {
         const said = (
           window as unknown as { denShell: { t(k: string): string } }
         ).denShell.t("pe.copy.persona_exists");
-        return [...document.querySelectorAll("dialog[open] p")].some(
-          (e) => e.textContent === said,
-        );
+        return [
+          ...document.querySelectorAll(
+            '[data-toasts] [data-toast="error"] [data-toast-msg]',
+          ),
+        ].some((e) => e.textContent === said);
       });
+      expect(await p.locator("dialog[open]:not(#dn-settings)").count()).toBe(0);
       await shot(p, `copy-refused-${width}`);
       expect(copied.map((c) => c.slug)).toEqual(["ops-helper"]);
       await p.context().close();

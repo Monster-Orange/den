@@ -6,6 +6,7 @@ export interface ToastAction {
   key: string;
   label?: string;
   run?: () => void;
+  copy?: string;
 }
 export interface ToastSpec {
   id?: string;
@@ -14,6 +15,7 @@ export interface ToastSpec {
   actions?: ToastAction[];
   ms?: number;
   anchor?: Element | null;
+  lines?: { text: string; data?: Record<string, string> }[];
 }
 export interface Toast {
   el: HTMLElement;

@@ -292,7 +292,7 @@ describe("issue 793: every pop-up draws in the page's font, on every theme", () 
       60_000,
     );
 
-    it("Local Dev's turn-off-auto-start question", async () => {
+    it("Local Dev's turn-off-auto-start toast, with no question", async () => {
       if (!browser) return;
       const p = await pageOn(theme, "/settings");
       await p.route("**/api/graph?*", async (r) => {
@@ -314,19 +314,23 @@ describe("issue 793: every pop-up draws in the page's font, on every theme", () 
           },
         });
       });
+      await p.route("**/api/workspaces/services/autostart", (r) =>
+        r.fulfill({ json: { ok: true } }),
+      );
       await p.goto(`${base}/local-dev`);
       await p.locator(WHATS_NEW).waitFor({ timeout: 20_000 });
       await p.keyboard.press("Escape");
       await p.locator(WHATS_NEW).waitFor({ state: "detached" });
-      const pop = `#autostart-confirm-overlay, ${CONFIRM}`;
-      const t0 = Date.now();
-      while (!(await p.$(pop)) && Date.now() - t0 < 20_000) {
-        await p.evaluate(() => {
-          void (window as unknown as PageWin).toggleAutostart?.("shop", false);
-        });
-        await p.waitForTimeout(400);
-      }
-      await p.locator(pop).first().waitFor();
+      await p.waitForFunction(
+        () =>
+          typeof (window as unknown as PageWin).toggleAutostart === "function",
+      );
+      await p.evaluate(() => {
+        void (window as unknown as PageWin).toggleAutostart?.("shop", false);
+      });
+      const pop = "[data-toasts] [data-toast]";
+      await p.locator(pop).waitFor();
+      expect(await p.locator("dialog[open]").count()).toBe(0);
       expect(problems(await fontsOf(p, pop), strict)).toEqual([]);
       await p.context().close();
     }, 60_000);

@@ -1,4 +1,5 @@
 import { restartDen } from "/updates/ui/restart-den.js";
+import { redrawSettings, undoToast } from "/page-kit/ui/action-den.js";
 import {
   SETUP_TOKEN_CMD,
   accountLine,
@@ -216,9 +217,18 @@ export async function keepRunningShell(ctx, row) {
   ];
 }
 
-const busy = (ctx, kind, method, url, body) =>
-  ctx.shell.busyAction(kind, (headers) =>
-    ctx.shell.api(method, url, body, { headers }),
+const buttonOf = (el) =>
+  el?.tagName === "FORM"
+    ? (el.querySelector('button[type="submit"]') ?? undefined)
+    : el?.tagName === "BUTTON"
+      ? el
+      : undefined;
+
+const busy = (ctx, kind, method, url, body, el, slot) =>
+  ctx.shell.busyAction(
+    kind,
+    (headers) => ctx.shell.api(method, url, body, { headers }),
+    { button: buttonOf(el), slot },
   );
 
 const failed = (ctx) => new Error(ctx.shell.t("set.ui.saveFailed"));
@@ -227,6 +237,7 @@ export async function keepRunningAct(action, ctx, el, value) {
   const t = (k, v) => ctx.shell.t(k, v);
   const [rowId, verb, ...rest] = String(action).split(SEP);
   const d = (ctx.data ??= {});
+  if (verb === "reload") return true;
   if (verb === "copy") {
     void globalThis.navigator?.clipboard?.writeText(SETUP_TOKEN_CMD);
     return false;
@@ -254,7 +265,7 @@ export async function keepRunningAct(action, ctx, el, value) {
         ),
       askSudo: async (need) =>
         (await import("/page-frame/ui/topbar.js")).askSudo(need),
-      waitBack: () => restartDen({ confirm: false, post: false }),
+      waitBack: () => restartDen({ post: false }),
     }).catch(() => ({ state: "failed" }));
     if (r.state === "applied" || r.state === "saved") {
       d.keep_running_after_logout = on;
@@ -277,9 +288,14 @@ export async function keepRunningAct(action, ctx, el, value) {
     if (!token.trim()) return false;
     let r;
     try {
-      r = await busy(ctx, "save", "POST", "/api/agents/signin-token", {
-        token,
-      });
+      r = await busy(
+        ctx,
+        "save",
+        "POST",
+        "/api/agents/signin-token",
+        { token },
+        el,
+      );
     } catch (e) {
       if (e?.code !== "no_secrets_store") throw failed(ctx);
       r = { code: "no_secrets_store" };
@@ -306,6 +322,7 @@ export async function keepRunningAct(action, ctx, el, value) {
   }
   let url = "";
   let body = null;
+  let before = null;
   if (verb === "add") {
     url = "/api/agents/accounts";
     body = { runtime: rest[0] };
@@ -320,18 +337,32 @@ export async function keepRunningAct(action, ctx, el, value) {
     const i = ids.indexOf(rest[1]);
     const j = verb === "up" ? i - 1 : i + 1;
     if (i < 0 || j < 0 || j >= ids.length) return false;
+    before = { runtime: rest[0], order: [...ids] };
     [ids[i], ids[j]] = [ids[j], ids[i]];
     url = "/api/agents/accounts/order";
     body = { runtime: rest[0], order: ids };
   } else return false;
   let r;
   try {
-    r = await busy(ctx, "save", "POST", url, body);
+    const slot = before ? `accounts:${before.runtime}` : undefined;
+    r = await busy(ctx, "save", "POST", url, body, el, slot);
   } catch {
     throw failed(ctx);
   }
   if (r?.ok) {
     d.agent_accounts = r.accounts;
+    if (before)
+      undoToast({
+        id: `accounts:${before.runtime}`,
+        text: t("acct.moved"),
+        anchor: el,
+        slot: `accounts:${before.runtime}`,
+        run: (headers) => ctx.shell.api("POST", url, before, { headers }),
+        after: (back) => {
+          d.agent_accounts = back.accounts ?? d.agent_accounts;
+          redrawSettings(rowId);
+        },
+      });
     return true;
   }
   if (r === undefined) return false;

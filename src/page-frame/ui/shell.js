@@ -1588,8 +1588,7 @@
     "stale.aria": "Stale server: restart",
     "stale.label": "stale server",
     "stale.restart": "Restart",
-    "rd.menu": "Restart Den…",
-    "rd.title": "Restart Den?",
+    "rd.menu": "Restart Den",
     "wsd.title": "“{ws}” has agents ({n})",
     "wsd.running": "running",
     "wsd.move": "Move them to",
@@ -1604,10 +1603,11 @@
     "dlg.cancel": "Cancel",
     "dlg.close": "Close",
     "dlg.keep": "Keep",
+    "dlg.autoOffDone": "Auto-start is off for {repo}.",
+    "dlg.autoOffDeps":
+      "It is a hard dependency of: {list}. Their project's Up may fail readiness while it's off.",
+    "dlg.autoFail": "Couldn't change auto-start for {repo}.",
     "dlg.delete": "Delete",
-    "dlg.remove": "Remove",
-    "dlg.removeSvcT": "Remove the service?",
-    "dlg.removeSvc": "Remove “{svc}” from “{ws}”?",
     "dlg.delProjT": "Delete the project?",
     "dlg.delProj": "Delete project “{ws}”?",
     "dlg.dirT": "Delete its folder too?",
@@ -1625,23 +1625,10 @@
     "dlg.renameT": "Rename the project",
     "dlg.rename": "Rename project “{ws}” to:",
     "dlg.renameGo": "Rename",
-    "dlg.openT": "Run it yourself",
     "dlg.editorFail":
       "Could not open Terminal.app automatically.\n\nRun this in your terminal:\n\n  {cmd}\n\n{msg}",
     "dlg.termFail":
       "Could not open the terminal automatically.\n\nRun this in your terminal:\n\n  {cmd}\n\n{msg}",
-    "dlg.autoOffT": "Turn off auto-start for {repo}?",
-    "dlg.autoOff":
-      "It is a hard dependency of: {list}. Their project's Up may fail readiness while it's off.",
-    "dlg.autoOffGo": "Turn off",
-    "rd.keepsHead": "Keeps running:",
-    "rd.keepsAgents": "Agents and their terminals",
-    "rd.keepsServices": "Services, and deploys on GitHub",
-    "rd.pausesHead": "Pauses for a few seconds, then reconnects:",
-    "rd.pausesLive":
-      "This page's live views: terminals, logs, an open deploy log",
-    "rd.go": "Restart",
-    "rd.cancel": "Cancel",
     "rd.restarting": "Restarting Den…",
     "rd.back": "Den is back.",
     "rd.reconnects": "This page reconnects by itself when Den is back.",
@@ -1721,10 +1708,6 @@
     "keep.tokenSave": "Save",
     "keep.tokenFailed": "Not saved: {error}",
     "keep.tokenClear": "Clear",
-    "gate.priorityOffTitle": "Turn release priority off?",
-    "gate.priorityOffAsk":
-      "0 turns release priority off for every repo on this machine. A release run a person waits on then waits behind plain runs.",
-    "gate.priorityOffOk": "Turn it off",
     "keep.clearTitle": "Remove the sign-in token?",
     "keep.clearAsk":
       "It's removed from the secrets store. Agents under Keep agents running after logout can't sign in until a new one is set.",
@@ -2066,9 +2049,6 @@
     "hubp.unlinkDoes":
       "Unlink stops that. New docs, mocks and comments from {project}'s agents go to Unfiled in Hub. What is already in {hub} stays there. The name Den shows does not change.",
     "hubp.cliL": "From a terminal:",
-    "hubp.unlinkAsk": "Unlink {project} from the Hub project {hub}?",
-    "hubp.unlinkYes": "Yes, unlink",
-    "hubp.cancel": "Cancel",
     "hubp.waiting":
       "Den can't tell which Hub project fits {project}, so nothing is filed for {project} until you pick one.",
     "hubp.pickBtn": "Pick a Hub project",
@@ -8642,7 +8622,7 @@
   function updReload() {
     import("/updates/ui/restart-den.js")
       .then(function (m) {
-        return m.restartDen({ confirm: false, from: "update-pill" });
+        return m.restartDen({ from: "update-pill" });
       })
       .then(function (info) {
         if (info) location.reload();
@@ -9429,7 +9409,7 @@
                   return m.restartDen;
                 })
             ).then(function (f) {
-              f({ confirm: false, post: false });
+              f({ post: false });
             });
             return;
           } else if (
