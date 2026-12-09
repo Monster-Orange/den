@@ -9534,20 +9534,9 @@ async function handleRequest(
           else delete user.agents;
           modesChanged = true;
         }
-        if (body.server_agent_self_update !== undefined) {
-          const v = body.server_agent_self_update ?? "ask";
-          if (v !== "ask" && v !== "auto")
-            return send400(
-              res,
-              "server_agent_self_update is ask, auto or null",
-            );
-          const sa = { ...(user.server_agent ?? {}) };
-          delete sa.self_update_from;
-          sa.self_update = v;
-          user.server_agent = sa;
-        }
         const pin = patchUpdatePrefs(
           user,
+          body.server_agent_self_update,
           body.server_agent_pin_commit,
           body.server_agent_team_version,
         );

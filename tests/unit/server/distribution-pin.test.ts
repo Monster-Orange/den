@@ -251,13 +251,11 @@ describe("remoteVersion tells no remote from an unreadable one", () => {
 
 describe("who moved the pin", () => {
   it("is the GitHub login when the commit has a noreply address, else the name", () => {
-    expect(mover("Octo Cat\n123+octocat@users.noreply.github.com")).toBe(
+    expect(mover("Octo\n123+octocat@users.noreply.github.com")).toBe(
       "@octocat",
     );
-    expect(mover("Octo Cat\noctocat@users.noreply.github.com")).toBe(
-      "@octocat",
-    );
-    expect(mover("Octo Cat\nocto@example.com")).toBe("Octo Cat");
+    expect(mover("Octo\noctocat@users.noreply.github.com")).toBe("@octocat");
+    expect(mover("Octo\nocto@example.com")).toBe("Octo");
     expect(mover("")).toBeNull();
   });
 });

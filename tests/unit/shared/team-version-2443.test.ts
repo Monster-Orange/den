@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { readServerAgentConfig } from "../../../src/shared/den-config.js";
 import {
+  patchSelfUpdate,
   patchTeamVersion,
   patchUpdatePrefs,
 } from "../../../src/updates/pin-commit-setting.js";
@@ -31,7 +32,9 @@ describe("server_agent.team_version (issue 2443)", () => {
     expect(patchTeamVersion(user, null)).toEqual({ ok: true });
     expect(user.server_agent).toBeUndefined();
     expect(patchTeamVersion(user, "sometimes")).toMatchObject({ ok: false });
-    expect(patchUpdatePrefs(user, undefined, "off")).toEqual({ ok: true });
+    expect(patchUpdatePrefs(user, undefined, undefined, "off")).toEqual({
+      ok: true,
+    });
     expect(user.server_agent).toEqual({ team_version: "off" });
   });
 
@@ -40,5 +43,19 @@ describe("server_agent.team_version (issue 2443)", () => {
     expect(settingKind("server_agent.team_version")).toEqual(
       expect.objectContaining({ widens: true }),
     );
+  });
+});
+
+describe("server_agent.self_update patch (moved out of the handler)", () => {
+  it("ask, auto, null clears to ask, anything else is refused; the from marker goes", () => {
+    const user: { server_agent?: unknown } = {
+      server_agent: { self_update: "ask", self_update_from: "org" },
+    };
+    expect(patchSelfUpdate(user, "auto")).toEqual({ ok: true });
+    expect(user.server_agent).toEqual({ self_update: "auto" });
+    expect(patchSelfUpdate(user, null)).toEqual({ ok: true });
+    expect(user.server_agent).toEqual({ self_update: "ask" });
+    expect(patchSelfUpdate(user, "never")).toMatchObject({ ok: false });
+    expect(patchSelfUpdate(user, undefined)).toEqual({ ok: true });
   });
 });
