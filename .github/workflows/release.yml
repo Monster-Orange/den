@@ -130,6 +130,9 @@ jobs:
     needs: [check, tested]
     # Issue 922: a promotion publishes only when its commit was tested; with no promote it is a dry run
     if: ${{ !cancelled() && ((needs.check.outputs.release == 'true' && needs.tested.result == 'success') || inputs.promote == '') }}
+    permissions:
+      contents: read
+      issues: read
     uses: ./.github/workflows/release-gates.yml
     with:
       tests: false
@@ -251,8 +254,11 @@ jobs:
           name: release
           path: release
       - name: The GitHub release, with the tarball and SHA256SUMS
-        run: gh release create "$TAG" "release/$TARBALL" release/SHA256SUMS release/release.json --repo "$GITHUB_REPOSITORY" --title "@monster-orange/den $TAG" --generate-notes --verify-tag
+        run: |
+          printf '%s\n' "$KNOWN" > known-issues.md
+          gh release create "$TAG" "release/$TARBALL" release/SHA256SUMS release/release.json --repo "$GITHUB_REPOSITORY" --title "@monster-orange/den $TAG" --notes-file known-issues.md --generate-notes --verify-tag
         env:
+          KNOWN: ${{ needs.gates.outputs.known-issues }}
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ needs.check.outputs.version }}
           TARBALL: ${{ needs.gates.outputs.tarball }}
