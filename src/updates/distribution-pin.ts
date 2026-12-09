@@ -1,7 +1,9 @@
 import * as fs from "fs";
 import * as path from "path";
 import semver from "semver";
+import type { NotificationStore } from "../notifications/notifications.js";
 import type { Ran } from "./den-update.js";
+import type { RoleWhy } from "./maintainer.js";
 
 export type Run = (argv: string[], cwd: string) => Promise<Ran>;
 
@@ -143,4 +145,23 @@ export function localPin(root: string, name: string): string | null {
   } catch {
     return null;
   }
+}
+
+export function maintainerDeps(
+  config: () => { role: "lead" | "follower"; roleWhy: RoleWhy },
+  deps: () => { store: Pick<NotificationStore, "add"> },
+) {
+  return {
+    role: () => config().role,
+    maintainerWhy: () => config().roleWhy,
+    noMaintainerNote: () =>
+      deps().store.add({
+        kind: "service",
+        subject: "record:den-no-maintainer",
+        scope: "workspace/den-server",
+        text: "Nobody maintains this Den's version: den.yml names no maintainer, so every Den here follows the pin",
+        msg: { key: "bell.m.noMaintainer", vars: {} },
+        link: "/server-agent",
+      }),
+  };
 }

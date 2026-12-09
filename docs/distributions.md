@@ -3978,10 +3978,15 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   Allow warns it stops). Den's own agent never moves.
 - **Den keeps itself current** (0.4.48). Every
   `server_agent.update_check_minutes` (org config; default 30, at least
-  5, 0 for never) the web server asks npm for the newest Den. The lead
-  install (`server_agent.role: lead` in `user.yml`, the default) targets
-  npm's latest; a follower (`role: follower`) targets the distribution's
-  pin and never moves it. With `self_update: ask` one held "update Den to
+  5, 0 for never) the web server asks npm for the newest Den. `den.yml` names
+  one maintainer by GitHub login (`maintainer: octocat`). The Den whose
+  signed-in person is that login is the lead: it targets npm's latest and
+  commits the pin. Every other Den is a follower, with no role to set: it
+  targets the pin on the distribution repo's default branch (fetched each
+  check), pulls it fast-forward only, and never moves it. With no
+  maintainer every Den follows, and Den says so once.
+  `server_agent.role: follower` in `user.yml` stays as an override to
+  follower. With `self_update: ask` one held "update Den to
   X" waits for the person (24 hours) and the bell says X is out, once per
   version. With `auto` Den runs `den_update` at a quiet moment: the
   server agent not mid-turn, no Allow open, no update under way; busy, it

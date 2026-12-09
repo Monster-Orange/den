@@ -271,6 +271,7 @@ import { runningDockerNamesAsync } from "../../projects/environment-manager/opct
 import { restoreNote } from "../../updates/restore-note.js";
 import {
   localPin,
+  maintainerDeps,
   remoteVersion,
   syncPin,
 } from "../../updates/distribution-pin.js";
@@ -11198,7 +11199,7 @@ function startUpdateCheck(): void {
         pinned: () => localPin(getDistRoot(), ENGINE_PACKAGE),
         remotePin: () =>
           remoteVersion(getDistRoot(), ENGINE_PACKAGE, u.runCommand),
-        role: () => readServerAgentConfig().role,
+        ...maintainerDeps(readServerAgentConfig, notificationDeps),
         mode: () => (selfUpdateAuto() ? "auto" : "ask"),
         cantUpdate: () =>
           u.updateProblem(getDistRoot(), getEngineRoot(), ENGINE_PACKAGE),

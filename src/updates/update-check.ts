@@ -1,5 +1,6 @@
 import semver from "semver";
 import type { UpdateState } from "./den-update.js";
+import type { RoleWhy } from "./maintainer.js";
 import type { PinStep } from "./pin-commit.js";
 import type { NotificationStore } from "../notifications/notifications.js";
 import type { UpdateTick } from "./update-check-state.js";
@@ -260,6 +261,8 @@ export interface UpdateCheckDeps {
   pinned(): string | null;
   remotePin?(): Promise<string | null>;
   role(): "lead" | "follower";
+  maintainerWhy?(): RoleWhy;
+  noMaintainerNote?(): void;
   mode(): "ask" | "auto";
   cantUpdate(): string | null;
   last(): UpdateState | null;
@@ -304,6 +307,15 @@ export interface UpdateCheckDeps {
 
 export interface UpdateCheck {
   tick(): Promise<UpdateTick>;
+}
+
+function sayNoMaintainer(d: UpdateCheckDeps, said: { none: boolean }): void {
+  if (said.none || d.maintainerWhy?.() !== "none") return;
+  said.none = true;
+  d.log?.(
+    "update check: nobody maintains this Den's version: den.yml names no maintainer, so every Den here follows the pin",
+  );
+  d.noMaintainerNote?.();
 }
 
 async function target(d: UpdateCheckDeps): Promise<string | null> {
@@ -404,6 +416,7 @@ export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
     d.pinNote?.(have, why);
   };
   let pinSkipped: string | null = null;
+  const said = { none: false };
   const commitPin = async (have: string) => {
     if (!d.pinCommit || d.role() !== "lead" || d.pinned() !== have) return;
     const last = d.last();
@@ -470,6 +483,7 @@ export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
     async tick() {
       const have = d.running();
       if (!have) return { did: "current" };
+      sayNoMaintainer(d, said);
       await commitPin(have);
       await checkPin(have);
       const no = d.cantUpdate();
