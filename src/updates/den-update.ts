@@ -28,6 +28,7 @@ export interface UpdateDeps {
   waitMs: number;
   now?: () => number;
   stableNotOlder?: boolean;
+  syncPin?: () => Promise<string | null>;
 }
 
 export function stableNotOlder(to: string, from: string | null): boolean {
@@ -228,6 +229,11 @@ export async function updateDen(
     };
   if (to === from)
     return { ok: false, error: `Den is on ${to} already`, from, to };
+
+  if (d.syncPin) {
+    const why = await d.syncPin();
+    if (why) return { ok: false, error: why, from, to };
+  }
 
   const dir = updateDir(d.stateDir);
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });

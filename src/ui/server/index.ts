@@ -269,6 +269,7 @@ import {
 import { reapDeadDaemons } from "../../projects/daemon-reaper.js";
 import { runningDockerNamesAsync } from "../../projects/environment-manager/opctl.js";
 import { restoreNote } from "../../updates/restore-note.js";
+import { pinOf } from "../../updates/distribution-pin.js";
 import { servicesRestoreOnBoot } from "../../projects/environment-manager/restore-on-boot.js";
 import { queueConfig, restartQueue } from "./restart-queue-service.js";
 import {
@@ -4675,6 +4676,23 @@ function approvalDeps(): ApprovalDeps {
         cli: [cli.cmd, ...cli.baseArgs],
         restartEnv: testInstallRestartEnv(),
         run: (argv, cwd) => u.runCommand(argv, cwd, env),
+        syncPin: async () => {
+          if (readServerAgentConfig().role === "lead") return null;
+          const dp = await import("../../updates/distribution-pin.js");
+          const run = (argv: string[], cwd: string) =>
+            u.runCommand(argv, cwd, env);
+          const r = await dp.readRemotePin(root, ENGINE_PACKAGE, run);
+          if (!r) return null;
+          const local = pinOf(
+            fs.readFileSync(path.join(root, "package.json"), "utf8"),
+            ENGINE_PACKAGE,
+          );
+          if (local && !semver.gt(r.version, local)) return null;
+          const pulled = await dp.pullRemotePin(root, r.ref, run);
+          return pulled.ok
+            ? null
+            : `Den didn't update to the team's version ${r.version}: ${pulled.why}`;
+        },
         watch: (script, plan) =>
           u.spawnWatch(
             script,
@@ -11188,15 +11206,22 @@ function startUpdateCheck(): void {
           ),
         pinned: () => {
           try {
-            const pkg = JSON.parse(
+            return pinOf(
               fs.readFileSync(path.join(getDistRoot(), "package.json"), "utf8"),
-            ) as { dependencies?: Record<string, string> };
-            const pin = pkg.dependencies?.[ENGINE_PACKAGE];
-            if (!pin) return null;
-            return semver.valid(pin) ?? semver.minVersion(pin)?.version ?? null;
+              ENGINE_PACKAGE,
+            );
           } catch {
             return null;
           }
+        },
+        remotePin: async () => {
+          const dp = await import("../../updates/distribution-pin.js");
+          const r = await dp.readRemotePin(
+            getDistRoot(),
+            ENGINE_PACKAGE,
+            (argv, cwd) => u.runCommand(argv, cwd),
+          );
+          return r?.version ?? null;
         },
         role: () => readServerAgentConfig().role,
         mode: () => (selfUpdateAuto() ? "auto" : "ask"),

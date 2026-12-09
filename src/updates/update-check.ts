@@ -258,6 +258,7 @@ export interface UpdateCheckDeps {
   running(): string | null;
   latest(): Promise<string | null>;
   pinned(): string | null;
+  remotePin?(): Promise<string | null>;
   role(): "lead" | "follower";
   mode(): "ask" | "auto";
   cantUpdate(): string | null;
@@ -470,7 +471,9 @@ export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
       const no = d.cantUpdate();
       if (no) return { did: "skipped", why: no };
       const lead = d.role() === "lead";
-      const want = lead ? await d.latest().catch(() => null) : d.pinned();
+      const want = lead
+        ? await d.latest().catch(() => null)
+        : ((await d.remotePin?.().catch(() => null)) ?? d.pinned());
       if (!newer(want, have)) {
         notWaiting();
         return { did: "current" };
