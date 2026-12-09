@@ -38,6 +38,7 @@ import {
   renderEdgeDynamic,
   webRouteHosts,
 } from "./render.js";
+import { RouteFileError, routeFileProblem } from "./route-file.js";
 import {
   assertCaUsable,
   caDir,
@@ -88,6 +89,13 @@ export function readEdgeDynamic(stateDir: string): string | null {
 }
 
 function writeEdgeDynamic(stateDir: string, text: string): void {
+  const problem = routeFileProblem(text);
+  if (problem)
+    throw new RouteFileError(
+      `edge_routes.${problem.code}`,
+      "the edge",
+      problem.reason,
+    );
   writeSecret(edgeDynamicFile(stateDir), text);
   fs.rmSync(path.join(stateDir, "dynamic", LEGACY_DYNAMIC_FILE), {
     force: true,
@@ -207,7 +215,6 @@ export function containerState(name: string): string {
 export const portInUse = (port: number): Promise<boolean> =>
   portInUseAnywhere(port);
 
-
 export function ensureCerts(cfg: EdgeConfig): {
   issued: boolean;
   names: string[];
@@ -223,7 +230,6 @@ export function trustCa(cfg: EdgeConfig): number {
 export function untrustCa(cfg: EdgeConfig): number {
   return edgeUntrust(cfg);
 }
-
 
 export function includeFiles(dir: string | null): string[] {
   if (!dir) return [];
@@ -326,7 +332,6 @@ export function syncIncluded(cfg: EdgeConfig): string[] {
   );
   return files;
 }
-
 
 const DYNAMIC_TARGET = "/etc/edge/dynamic";
 

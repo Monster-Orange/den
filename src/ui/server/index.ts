@@ -652,7 +652,6 @@ import { getRuntime, runtimeIds } from "../../shared/agents/runtimes.js";
 import { accountNameOf } from "../../shared/agents/catalog.js";
 import {
   agentGitSettingsData,
-  agentKeyInForce,
   patchAgentGitBody,
 } from "../../shared/agents/git-signing.js";
 import { serviceJobState } from "../../doctor/doctor-where.js";
@@ -768,6 +767,10 @@ import {
   type HubConfig,
 } from "../../hub-link/hub.js";
 import { patchHubDeliveryLoop } from "../../hub-link/hub-loop.js";
+import {
+  patchPinCommit,
+  serverAgentSettings,
+} from "../../updates/pin-commit-setting.js";
 import { serverHubAgentTokens } from "../../hub-link/hub-agent-tokens.js";
 import { syncAgentGrantNote } from "../../hub-link/hub-agent-grant.js";
 import { editorOpen, patchEditorOpen } from "../../projects/editor-open-pref.js";
@@ -5232,21 +5235,14 @@ async function runPinCommit(
   const mode = readServerAgentConfig().pinCommit;
   if (mode === "off")
     return { did: "skipped", version, why: "server_agent.pin_commit: off" };
-  let signingKey: string | undefined;
-  try {
-    signingKey = agentKeyInForce(
-      readAgentsConfig().git,
-      getStateDir(),
-    )?.signingKey;
-  } catch {
-    signingKey = undefined;
-  }
+  const { agentsCommitter } = await import("../../shared/agents/agents-committer.js");
+  const who = agentsCommitter();
   return pc.commitPin(version, {
     root: getDistRoot(),
     stateDir: getStateDir(),
-    git: pc.pinGit(getDistRoot(), { signingKey }),
+    git: pc.pinGit(getDistRoot(), { who }),
     mode,
-    signed: !!signingKey,
+    signed: !!who.signingKey,
     signaturesRequired: pc.ghSignaturesRequired(
       (argv, cwd) =>
         new Promise((resolve) =>
@@ -9335,11 +9331,10 @@ async function handleRequest(
               | undefined
           )?.delivery_loop !== false,
         agents_mode_overrides: workspacesOverridingAgentMode(),
-        server_agent_self_update: selfUpdateAuto() ? "auto" : "ask",
+        ...serverAgentSettings(),
         ...approvalsSettings(user.approvals, installModeOf(user)),
         install_mode: installModeOf(user),
         install_mode_from: resolveInstallMode(user, denModeConfig()).from,
-        ...updateCheckSettings(),
         feedback_enabled: (() => {
           try {
             return readFeedbackSettings(
@@ -9403,6 +9398,7 @@ async function handleRequest(
           hub_url?: unknown;
           agents_default_mode?: unknown;
           server_agent_self_update?: unknown;
+          server_agent_pin_commit?: unknown;
           local_dev?: unknown;
           cli_tabs?: unknown;
           log_window_lines?: unknown;
@@ -9546,6 +9542,8 @@ async function handleRequest(
           sa.self_update = v;
           user.server_agent = sa;
         }
+        const pin = patchPinCommit(user, body.server_agent_pin_commit);
+        if (!pin.ok) return send400(res, pin.error);
         if (
           body.approvals_policy !== undefined ||
           body.approvals_watch !== undefined ||
@@ -9812,7 +9810,7 @@ async function handleRequest(
                 | { delivery_loop?: unknown }
                 | undefined
             )?.delivery_loop !== false,
-          server_agent_self_update: selfUpdateAuto() ? "auto" : "ask",
+          ...serverAgentSettings(),
           ...approvalsSettings(user.approvals, installModeOf(user)),
           install_mode: installModeOf(user),
           install_mode_from: resolveInstallMode(user, denModeConfig()).from,
@@ -11080,22 +11078,6 @@ async function serverBack(): Promise<void> {
     } catch {
       /* empty */
     }
-}
-
-function updateCheckSettings(): {
-  server_agent_self_update_from: "user" | "org" | "default";
-  update_check: import("../../updates/update-check.js").CheckState | null;
-} {
-  let from: "user" | "org" | "default" = "default";
-  try {
-    from = readServerAgentConfig().selfUpdateFrom;
-  } catch {
-    /* empty */
-  }
-  return {
-    server_agent_self_update_from: from,
-    update_check: readCheckStateSync(getStateDir()),
-  };
 }
 
 function updateAskTtlMs(): number {

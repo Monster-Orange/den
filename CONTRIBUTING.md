@@ -170,8 +170,24 @@ The browser's `localhost` and `*.localhost` are this machine's
 `tests/quarantine.json` lists flaky tests. On a pull request, CI leaves
 them out of the blocking test steps and runs them in a last step that
 can't block. Each step's job summary has a table of them, passed or
-failed, with their age. On a push to main and in `release.yml` the list
-is ignored: every test blocks.
+failed, with their age. On a push to main the list is ignored: every
+test blocks.
+
+The release gates (`release-gates.yml`: the dry run on each dev tag, and
+`release.yml`) honour the list too. `scripts/release-quarantine.mjs`
+decides, and a listed test still blocks a release when:
+
+- its `guards` is `security` or `approval` (or is missing);
+- it is older than `max_age_days`;
+- its `issue` is not an open issue;
+- it proves an item of the release: its `issue`, an optional `items` list,
+  or an issue its name or file names is in this version's changelog or in
+  the dev tag's `items:` line.
+
+Every entry says `guards`: `security`, `approval` or `none`. Mark a test
+`security` or `approval` when skipping it could let such a regression ship
+(a read-only view refuses writes, Deny runs nothing). The tests a release
+let through are written into its GitHub release notes under Known issues.
 
 The switch is `DEN_TEST_QUARANTINE`: unset runs everything (the default),
 `exclude` skips the listed tests, `only` runs just them.
@@ -187,14 +203,14 @@ If no other run on that sha passed, it says so in `evidence.note`; it
 never makes one up. Paste the entries for the flaky tests, not the ones
 that are really broken. Each entry has `file`, `test` (the full name
 jest prints, or the test's own title, exactly; `/regex/` matches the full
-name), `issue`, `added` (YYYY-MM-DD) and `evidence`.
+name), `issue`, `guards`, `added` (YYYY-MM-DD) and `evidence`.
 
 To remove an entry, delete it in the PR that fixes the test.
 
 The weekly rule: each entry is fixed or deleted within `max_age_days`
 (14 by default; `DEN_QUARANTINE_MAX_AGE_DAYS` overrides it).
 `tests/unit/test-infra/quarantine.test.ts` fails on an older entry, or on
-one with no issue or no evidence.
+one with no issue, no `guards` or no evidence.
 
 ### The tests a pull request runs
 

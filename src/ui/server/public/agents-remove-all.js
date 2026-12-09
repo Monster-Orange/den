@@ -1,3 +1,9 @@
+import { runAction } from "/kit/action.js";
+import { showToast } from "/kit/toast.js";
+
+const KEY = "agents:remove-stopped";
+const WAIT_MS = 600_000;
+
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export async function removeEach(items, remove) {
@@ -20,26 +26,22 @@ const BLOCKER_WORDS = {
   open_ask: "ag.waiting.asked",
 };
 
-function leftHtml(skipped, failed, t) {
-  const line = (attrs, agent, why) =>
-    `<p class="dk-text" ${attrs}>${esc(agent)}: ${esc(why)}</p>`;
+function leftLines(skipped, failed, t) {
   return [
-    ...skipped.map(({ item, blockers }) =>
-      line(
-        `data-skipped="${esc(item.agent)}" data-why="${esc(blockers.join(" "))}"`,
-        item.agent,
-        blockers.map((b) => t(BLOCKER_WORDS[b])).join(", "),
-      ),
-    ),
-    ...failed.map(({ item, why }) =>
-      line(`data-failed="${esc(item.agent)}"`, item.agent, why),
-    ),
-  ].join("");
+    ...skipped.map(({ item, blockers }) => ({
+      text: `${item.agent}: ${blockers.map((b) => t(BLOCKER_WORDS[b])).join(", ")}`,
+      data: { skipped: item.agent, why: blockers.join(" ") },
+    })),
+    ...failed.map(({ item, why }) => ({
+      text: `${item.agent}: ${why}`,
+      data: { failed: item.agent },
+    })),
+  ];
 }
 
 export function removeAllButtonHtml(n, t) {
   return n
-    ? `<button type="button" class="den-btn sm" data-act="remove-stopped" data-n="${n}">${esc(t("ag.rmAll", { n }))}</button>`
+    ? `<button type="button" class="den-btn sm" data-act="remove-stopped" data-den-action="${KEY}" data-n="${n}">${esc(t("ag.rmAll", { n }))}</button>`
     : "";
 }
 
@@ -50,25 +52,17 @@ export async function removeAllStopped({
   remove,
   done,
   t,
-  askConfirm,
-  mountDialog,
-  dialogHtml,
 }) {
-  const n = rows.length;
-  if (!n) return;
+  if (!rows.length) return;
   let out = null;
-  await askConfirm({
-    title: t("ag.rmAll", { n }),
-    okLabel: t("ag.remove"),
-    danger: true,
-    opener,
-    onAnswer: (yes) =>
-      yes
-        ? removeEach(rows, remove).then(async (result) => {
-            out = result;
-            await done(result.removed);
-          })
-        : undefined,
+  await runAction({
+    key: KEY,
+    button: opener,
+    timeoutMs: WAIT_MS,
+    run: async () => {
+      out = await removeEach(rows, remove);
+      await done(out.removed);
+    },
   });
   if (!out) return;
   const skipped = [
@@ -77,11 +71,11 @@ export async function removeAllStopped({
   ];
   const left = skipped.length + out.failed.length;
   if (!left) return;
-  mountDialog(
-    dialogHtml({
-      title: t("ag.stoppedGroup", { n: left }),
-      body: leftHtml(skipped, out.failed, t),
-      actions: [{ label: t("dlg.ok"), value: "ok", kind: "primary" }],
-    }),
-  );
+  showToast({
+    id: "agents:left",
+    kind: out.failed.length ? "error" : "info",
+    ms: 0,
+    text: t("ag.stoppedGroup", { n: left }),
+    lines: leftLines(skipped, out.failed, t),
+  });
 }

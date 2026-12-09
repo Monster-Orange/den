@@ -921,8 +921,9 @@ describe("Remove all stopped (AG-14.1b)", () => {
     if (skip()) return;
     const p = await open("north");
     await p.locator('#agl [data-act="remove-stopped"]').click();
-    await p.locator('dialog[open] [data-dk="ok"]').click();
-    const toast = p.locator(".den-toast.den-toast-act");
+    const toast = p.locator(
+      '[data-toasts] [data-toast]:has([data-toast-btn="undo"])',
+    );
     await toast.waitFor();
     await p.waitForFunction(
       () => !document.querySelector("#agl .agst"),

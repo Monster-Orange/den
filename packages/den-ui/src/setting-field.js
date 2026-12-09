@@ -133,9 +133,11 @@ export function hydrateSettingField(el, opts = {}) {
   const busy =
     typeof opts.busy === "function"
       ? opts.busy
-      : (button, go) => import("./busy.js").then((m) => m.pending(button, go));
+      : (button, go, o) =>
+          import("./busy.js").then((m) => m.pending(button, go, o));
   let saved = box ? box.value : "";
   let saving = false;
+  let turn = 0;
   let dead = false;
 
   function error(text) {
@@ -153,22 +155,35 @@ export function hydrateSettingField(el, opts = {}) {
     if (e && e.preventDefault) e.preventDefault();
     if (saving || dead || !opts.onSave || !box || box.value === saved) return;
     saving = true;
+    const mine = ++turn;
     error("");
     const typed = box.value;
     let ok = false;
     try {
-      await busy(save, async () => {
-        const r = await opts.onSave(typed, fieldLines(typed));
-        if (!dead) {
-          saved = box.type === "password" ? "" : typeof r === "string" ? r : typed;
-          box.value = saved;
-        }
-        ok = true;
-        return r;
-      });
+      await busy(
+        save,
+        async () => {
+          const r = await opts.onSave(typed, fieldLines(typed));
+          if (!dead) {
+            const untouched = box.value === typed;
+            saved =
+              box.type === "password" ? "" : typeof r === "string" ? r : typed;
+            if (untouched) box.value = saved;
+          }
+          ok = true;
+          return r;
+        },
+        {
+          onFail: () => {
+            saving = false;
+            follow();
+          },
+        },
+      );
     } catch {
       ok = false;
     }
+    if (mine !== turn) return;
     saving = false;
     if (dead) return;
     if (!ok) error(kitT(lang(), "kit.setrow.error"));

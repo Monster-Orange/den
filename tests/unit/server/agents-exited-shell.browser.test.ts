@@ -119,7 +119,6 @@ describe("#80: an exited shell has a way out", () => {
     await p.waitForSelector('#agl div[data-agent="idle"]');
     expect(await p.$$(`#agl [data-shell]`)).toHaveLength(0);
     await p.locator('#agl [data-act="remove-stopped"]').click();
-    await p.locator('dialog[open] [data-dk="ok"]').click();
     await p.waitForSelector('#agl .agst[data-agent="idle"]', {
       state: "detached",
     });

@@ -149,13 +149,13 @@ describe("issue 1054: the waits with no button of their own", () => {
     );
   });
 
-  it("only Restart sends with no button on screen (reconnect mode names its steps)", () => {
+  it("every send names the button it holds", () => {
     const none: string[] = [];
     for (const f of browserEntries(PUBLIC).filter((x) =>
       /\.(js|html)$/.test(x),
     ))
       for (const c of busyCalls(read(f)))
         if (!c.button) none.push(`${f} ${c.action}`);
-    expect(none).toEqual(["../../../updates/ui/restart-den.js restart-den"]);
+    expect(none).toEqual([]);
   });
 });

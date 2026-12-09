@@ -666,7 +666,6 @@ async function _staleTick() {
 
 async function _requestRestart() {
   const info = await restartDen({
-    confirm: false,
     before: _lastServerInfo,
     from: "update-pill",
   });

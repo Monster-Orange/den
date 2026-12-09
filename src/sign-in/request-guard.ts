@@ -715,6 +715,7 @@ export const AGENT_PERSON_WRITES: readonly string[] = [
   "/api/workspaces/services",
   "/api/workspaces/services/mode",
   "/api/workspaces/services/autostart",
+  "/api/workspaces/services/restore",
   "/api/workspaces/:ws/hub-project",
   "/api/workspaces/:ws/hub-rename",
   "/api/workspaces/:ws/hub-create",

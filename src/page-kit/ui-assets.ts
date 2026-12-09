@@ -12,6 +12,7 @@ export const UI_MODULES: readonly string[] = [
   "/health-fit.js",
   "/health-rollup.js",
   "/settings-page.js",
+  "/settings-save-opts.js",
   "/bell.js",
   "/alerts.js",
   "/alert-sounds.js",
@@ -64,6 +65,7 @@ export const UI_MODULES: readonly string[] = [
   "/ws-delete-agents.js",
   "/project-delete.js",
   "/add-service.js",
+  "/local-dev-actions.js",
 ];
 
 export const VENDOR_ASSETS: Readonly<Record<string, string>> = {
@@ -102,6 +104,9 @@ export const KIT_FILES: readonly string[] = [
   "busy.js",
   "busy-words.js",
   "busy.css",
+  "action.js",
+  "toast.js",
+  "toast.css",
   "dialog.js",
   "dialog.css",
   "savestate.js",

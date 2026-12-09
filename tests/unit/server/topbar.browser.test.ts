@@ -976,7 +976,7 @@ describe("the user menu (R10) and Runs (R7)", () => {
       "English ✓",
       "日本語",
       "Español",
-      "Restart Den…",
+      "Restart Den",
       "All settings",
     ]);
     await p.click('.den-pop .den-mi:has-text("Light")');
@@ -1099,21 +1099,17 @@ describe("criterion 5: the overlays only read", () => {
 
 describe("D64: Restart Den from the browser, in place", () => {
   const dlgOpen = (p: Page) =>
-    p.evaluate(
-      () =>
-        (document.getElementById("rd-dlg") as HTMLDialogElement | null)?.open ??
-        false,
-    );
+    p.evaluate(() => !!document.querySelector("dialog[open]"));
+  const pressRestart = async (p: Page) => {
+    await p.click("#appearance-btn");
+    await p.getByRole("menuitem", { name: enText("rd.menu") }).click();
+  };
   const bz = (state?: string) =>
-    state ? `dialog.bz-dlg[data-state="${state}"]` : "dialog.bz-dlg";
+    state ? `den-busy > [data-bz-card][data-state="${state}"]` : "den-busy > [data-bz-card]";
   const bzOpen = (p: Page) =>
-    p.evaluate(
-      () =>
-        (document.querySelector("dialog.bz-dlg") as HTMLDialogElement | null)
-          ?.open ?? false,
-    );
+    p.evaluate(() => !!document.querySelector("den-busy > [data-bz-card]"));
 
-  it("the header menu's Restart Den asks first, then waits in a pop-up that closes by itself; no reload, a typed draft stays", async () => {
+  it("the header menu's Restart Den restarts without asking, in a card that closes by itself; no reload, a typed draft stays", async () => {
     if (!browser) return;
     const { p, posts, backAt } = await mount({
       restart: { down: 2 },
@@ -1132,12 +1128,10 @@ describe("D64: Restart Den from the browser, in place", () => {
       w.__backShown = 0;
       w.__closedAt = 0;
       new MutationObserver(() => {
-        const d = document.querySelector(
-          "dialog.bz-dlg",
-        ) as HTMLDialogElement | null;
+        const d = document.querySelector<HTMLElement>("den-busy > [data-bz-card]");
         if (!w.__backShown && d?.dataset.state === "success")
           w.__backShown = performance.now();
-        if (w.__backShown && !w.__closedAt && !d?.open)
+        if (w.__backShown && !w.__closedAt && !d)
           w.__closedAt = performance.now();
       }).observe(document.body, {
         subtree: true,
@@ -1146,31 +1140,19 @@ describe("D64: Restart Den from the browser, in place", () => {
       });
     });
     await p.fill("#draft", "half a thought");
-    await p.click("#appearance-btn");
-    await p.click('.den-pop .den-mi:has-text("Restart Den…")');
-    await p.waitForSelector('#rd-dlg[data-state="confirm"]');
-    expect(await text(p, "#rd-dlg")).toContain(enText("rd.keepsAgents"));
-    await p.click('[data-rd="cancel"]');
-    expect(await dlgOpen(p)).toBe(false);
-    expect(posts.some((x) => x.path === "/api/web/restart")).toBe(false);
-
-    await p.click("#appearance-btn");
-    await p.click('.den-pop .den-mi:has-text("Restart Den…")');
-    await p.click('[data-rd="go"]');
+    await pressRestart(p);
     await p.waitForSelector(bz("working"));
     expect(await dlgOpen(p)).toBe(false);
     expect(await text(p, `${bz()} h2`)).toBe(enText("rd.restarting"));
-    expect(await text(p, `${bz()} .bz-live`)).toBe(
+    expect(await text(p, `${bz()} [data-bz-live]`)).toBe(
       enText("rd.reconnects"),
     );
     expect(await p.locator(`${bz()} button`).count()).toBe(0);
     await p.waitForSelector(bz("success"), { timeout: 15_000 });
     expect(await text(p, `${bz()} h2`)).toBe(enText("rd.back"));
-    expect(await text(p, `${bz()} .bz-b`)).toMatch(/Version \S+\./);
+    expect(await text(p, `${bz()} [data-bz-b]`)).toMatch(/Version \S+\./);
     await p.waitForFunction(
-      () =>
-        !(document.querySelector("dialog.bz-dlg") as HTMLDialogElement | null)
-          ?.open,
+      () => !document.querySelector("den-busy"),
       undefined,
       { timeout: 5_000 },
     );
@@ -1197,7 +1179,7 @@ describe("D64: Restart Den from the browser, in place", () => {
     await p.context().close();
   }, 40_000);
 
-  it("the stale pill restarts with the same pop-up, without asking", async () => {
+  it("the stale pill restarts with the same card, without asking", async () => {
     if (!browser) return;
     const { p } = await mount({ stale: true, restart: { down: 1 } });
     await p.evaluate(() => {
@@ -1208,9 +1190,7 @@ describe("D64: Restart Den from the browser, in place", () => {
     await p.waitForSelector(bz("working"));
     expect(await dlgOpen(p)).toBe(false);
     await p.waitForFunction(
-      () =>
-        !(document.querySelector("dialog.bz-dlg") as HTMLDialogElement | null)
-          ?.open,
+      () => !document.querySelector("den-busy"),
       undefined,
       { timeout: 15_000 },
     );
@@ -1224,18 +1204,17 @@ describe("D64: Restart Den from the browser, in place", () => {
   it("a slow restart: after restart_wait_seconds it says Den didn't come back, Check again waits on, and it never closes while working", async () => {
     if (!browser) return;
     const { p } = await mount({ restart: { down: 1000, waitSeconds: 2 } });
-    await p.click("#appearance-btn");
-    await p.click('.den-pop .den-mi:has-text("Restart Den…")');
-    await p.click('[data-rd="go"]');
+    await pressRestart(p);
     await p.waitForSelector(bz("noanswer"), { timeout: 10_000 });
+    expect(await dlgOpen(p)).toBe(false);
     expect(await text(p, `${bz()} h2`)).toBe(enText("rd.notBack"));
-    expect(await text(p, `${bz()} .bz-b`)).toContain(
+    expect(await text(p, `${bz()} [data-bz-b]`)).toContain(
       enText("rd.notBackB"),
     );
-    expect(await text(p, `${bz()} [data-bz="check"]`)).toBe("Check again");
     await p.click(`${bz()} [data-bz="check"]`);
     await p.waitForSelector(bz("working"));
     expect(await text(p, `${bz()} h2`)).toBe(enText("rd.restarting"));
+    await p.focus(`${bz()} h2`);
     await p.keyboard.press("Escape");
     expect(await bzOpen(p)).toBe(true);
     await p.context().close();

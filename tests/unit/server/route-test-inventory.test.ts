@@ -34,7 +34,6 @@ const UNTESTED: readonly string[] = [
   "GET/HEAD /workspace-picker.js",
   "POST /api/gate-slots/runners/revoke",
   "POST /api/hub/connect-review",
-  "POST /api/workspaces/services/autostart",
 ];
 
 const ROOT = process.cwd();

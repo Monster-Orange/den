@@ -4,6 +4,26 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.105] - 2026-12-09
+
+### Added
+
+- Settings has a row, Commit Den's own updates: push it, open a pull request, or off (issue 2413). Searching pin, update or commit lists it (the UI kit, den-ui 0.29.0, now matches a row by search words of its own). A choice made there wins over the team's `server_agent.pin_commit`.
+
+### Changed
+
+- A button that needs no question runs at once (issue 2384). Restart Den, Remove all stopped, removing a service, turning auto-start off, unlinking a Hub project, setting release priority to 0, changing a project's mode and moving an account no longer open a pop-up first or while working. Where it can be put back, a toast offers Undo; a failure is a notice with Try again. Messages that were pop-ups are toasts, with Copy where there is a command to run.
+- The working pop-up is gone (issue 2384, den-ui 0.29.0). A button that is working shows its dots and the page stays usable. A failure, or no answer, is a notice at the corner with Try again and Details, and nothing opens over the page. The UI kit gains one action primitive (`action.js`: retries for repeat-safe calls, Undo, order within a lane) and a toast (`toast.js` and `toast.css`).
+
+### Fixed
+
+- The kit's full-page settings screen shows Close as the ✕ button, the same as the pop-up, not as bare text (issue 2424, den-ui 0.29.0).
+- Settings keeps your search when you pick something in the side list: the words and their results stay until you clear the field, and Escape still clears, then closes, afterwards (issue 2412, den-ui 0.29.0).
+- Den's own pin commit is the Den agents', never the machine's git user (issue 2411). After an update it was authored and committed under the repo's `user.name` and `user.email`. It now carries `agents.git.name` and `agents.git.email` (or their defaults) and is signed with the agents' key, as managed-file commits are. GitHub shows it Verified once that key is added as a signing key (`doctor` gives the command).
+- `stack up` of a stack with no routes writes no route file in the edge, and removes one left from before (issue 2407). The empty file it wrote made the edge reject every route file, so every site went down. A route file the edge would reject is now never written, and `stack up` says why.
+- The edge's own route file holds no empty router list when the edge has no routes and no HTTPS redirect, and it passes the same check as a stack's route file before it is written (issue 2416).
+- Releases: a quarantined test no longer fails the release gates, as on pull requests (issue 2326). It still blocks when it guards security or approval, is past its date, its issue is not open, or it proves an item of the release. The GitHub release's notes list the tests let through.
+
 ## [0.4.104] - 2026-12-08
 
 ### Added

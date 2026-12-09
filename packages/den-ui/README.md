@@ -436,6 +436,45 @@ browser test, on the image (Den's real server on the demo distribution,
   is `src/kit.d.ts`. A test compiles a consumer against them with
   `--strict`.
 
+## One action primitive (issue 2384)
+
+A button that doesn't need a question runs headless. No pop-up opens: the
+button shows its dots, and the page stays usable.
+
+    import { runAction } from "@monster-orange/den-ui/action";
+
+    button.addEventListener("click", () =>
+      runAction({
+        key: `thread:${id}:resolve`,
+        button,
+        idempotent: true,
+        run: ({ id: requestId, signal }) =>
+          fetch(url, { method: "POST", signal }),
+        undo: () => reopen(),
+      }),
+    );
+
+- `idempotent: true` retries a lost call or a 408, 425, 429 or 5xx twice
+  with backoff. Without it the call is sent once.
+- A failure is the busy helper's notice: Try again and Details, plus Undo
+  when `undo` is given. `next(error)` returning `{ label, href }` is a
+  refusal: that link replaces Try again.
+- `success` shows a brief toast; without it, and without `undo`, success is
+  quiet.
+- `lane` runs actions one after another. `timeoutMs` (55 s) aborts
+  `signal`.
+- An element with `data-den-action="<key>"` shows working while the key
+  runs, also when the pane was drawn again. `actionState(key)` is
+  `"pending"`, `"failed"` or null.
+- The promise never rejects: `{ ok: true, result }` or
+  `{ ok: false, error }`, settled at the first failure.
+
+`@monster-orange/den-ui/toast` is the toast with Undo: `showToast({ text,
+kind, actions, ms })`. Toasts stack, and an error stays until closed.
+An action with `copy: text` writes it to the clipboard and leaves the toast
+open. `lines: [{ text, data }]` is a list under the message, each with its
+`data-*` attributes. `ms: 0` keeps a toast until closed.
+
 ## A button that waits shows pulsing dots (issue 699)
 
 Every button the kit holds shows three pulsing dots in place of its
@@ -450,18 +489,26 @@ listener on window added before that still runs first, and `pointerdown`,
 `mousedown` and `keydown` still reach the page. Act on `click`, not on
 those, or check `aria-busy` yourself.
 
-Issue 1054: for one request, that is all. No Working pop-up opens, and
-the dots stay until the answer. The Working pop-up is only for an
-action that names its steps: `steps: true` in `registerActions`,
-`opts.steps` on the call, or a run that calls `progress(text)`. Reconnect
-mode keeps it too. It opens after `dotsMs` (default 3000), with the dots
-behind it. With no answer by `NO_ANSWER_MS` (60 s), the no-answer pop-up
-opens (Check again). A failure opens the failure pop-up.
+An `<input>`, `<select>` or `<textarea>` passed as the button gets the same
+two attributes and no dots, and no working card.
+
+The busy helper never opens a modal (issue 2384). For one request with a
+button, the button is all there is: dots until the answer, and the page
+stays usable. A call with no button, a named-steps action (`steps: true`,
+`opts.steps`, or a run that calls `progress(text)`) and reconnect mode
+show a working card in the toast stack. A failure is an alert there with
+Try again and Details (the reason, Report, the log); no answer after
+`NO_ANSWER_MS` (60 s) is the same with Check again. The button is released
+on a failure, and pressing it again replaces the old card. The returned
+promise settles when the card is closed or a retry answers.
+
+`busy.js` imports `toast.js`, which loads `toast.css` beside the other kit
+sheets: serve both.
 
     import { pending, watchForms, configureBusy } from "@monster-orange/den-ui/busy";
 
     // A fetch-driven button: dots until the answer. A Response that
-    // isn't ok, or no answer, is the failure pop-up with Try again.
+    // isn't ok, or no answer, is the failure toast with Try again.
     button.addEventListener("click", () =>
       pending(button, (headers) =>
         fetch("/api/save", { method: "POST", headers }),

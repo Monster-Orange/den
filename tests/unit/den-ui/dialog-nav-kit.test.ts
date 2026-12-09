@@ -92,6 +92,14 @@ describe("den-ui dialog-nav: the account pop-up's HTML", () => {
     expect(ja).toContain('aria-label="閉じる"');
   });
 
+  it("as a page, closes with the dialog's ✕ glyph link, named for assistive tech (issue 2424)", () => {
+    const h = dialogNavHtml(spec({ as: "page", closeHref: "/home" }));
+    const link = /<a class="den-btn dk-btn dk-x" href="\/home" data-dn-close([^>]*)>([\s\S]*?)<\/a>/.exec(h);
+    expect(link?.[1]).toMatch(/\baria-label="[^"]+"/);
+    expect(link?.[1]).toMatch(/\btitle="[^"]+"/);
+    expect(link?.[2]).toBe('<span class="dk-x-i" aria-hidden="true">✕</span>');
+  });
+
   it("as a page, is a region with a Close link", () => {
     const h = dialogNavHtml(spec({ as: "page", closeHref: "/home" }));
     expect(h).toMatch(/^<div class="dn dn-page" id="dn-account" role="region"/);

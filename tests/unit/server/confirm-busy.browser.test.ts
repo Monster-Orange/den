@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page, Route } from "playwright";
 import { denAuth } from "./helpers/den-auth.js";
 import { signInPage } from "./helpers/signed-in.js";
+import { openPaneOf, openSettingRow } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -40,6 +41,54 @@ async function newestVersion(): Promise<string> {
   return v;
 }
 
+const recordDialogs = () => {
+  const w = window as unknown as { __dialogs: string[] };
+  w.__dialogs = [];
+  for (const k of ["show", "showModal"] as const) {
+    const was = HTMLDialogElement.prototype[k];
+    HTMLDialogElement.prototype[k] = function (this: HTMLDialogElement) {
+      w.__dialogs.push(this.id || this.className);
+      was.call(this);
+    };
+  }
+};
+
+const opened = (p: Page) =>
+  p.evaluate(() => (window as unknown as { __dialogs: string[] }).__dialogs);
+
+function sent(p: Page, pathname: string): [string, unknown][] {
+  const seen: [string, unknown][] = [];
+  p.on("request", (r) => {
+    if (new URL(r.url()).pathname === pathname && r.method() !== "GET")
+      seen.push([r.method(), r.postDataJSON() as unknown]);
+  });
+  return seen;
+}
+
+const UNDO = '[data-toasts] [data-toast-btn="undo"]';
+
+const others = async (p: Page) =>
+  (await opened(p)).filter((id) => !["dn-skel", "dn-settings"].includes(id));
+
+async function undo(p: Page, pathname: string): Promise<void> {
+  const answered = p.waitForResponse(
+    (r) =>
+      new URL(r.url()).pathname === pathname && r.request().method() !== "GET",
+  );
+  await p.locator(UNDO).click();
+  await answered;
+}
+
+async function services(): Promise<Record<string, unknown>> {
+  const r = await fetch(`${s!.base}/api/workspaces`, {
+    headers: denAuth(s!.stateDir),
+  });
+  const body = (await r.json()) as {
+    workspaces: Record<string, { services: Record<string, unknown> }>;
+  };
+  return body.workspaces.north!.services;
+}
+
 async function page(at: string): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width: 1280, height: 900 },
@@ -56,6 +105,7 @@ async function page(at: string): Promise<Page> {
     },
     await newestVersion(),
   );
+  await ctx.addInitScript(recordDialogs);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(e.message));
   await signInPage(p, s!.stateDir, s!.base, at);
@@ -118,19 +168,13 @@ async function deleteFromLastDialog(p: Page, held: Held): Promise<void> {
         { timeout: 20_000 },
       );
       expect(await one.getAttribute("open")).not.toBeNull();
-      expect(await p.locator("den-busy dialog[open]").count()).toBe(0);
+      expect(await p.locator("den-busy").count()).toBe(0);
     } finally {
       held.answer();
     }
     await one.waitFor({ state: "detached", timeout: 20_000 });
     return;
   }
-}
-
-async function confirmOk(p: Page): Promise<void> {
-  const ask = p.locator('dialog[open][data-dk-kind="confirm"]');
-  await ask.waitFor({ state: "visible", timeout: 30_000 });
-  await ask.locator('[data-dk="ok"]').click();
 }
 
 async function expectHeldButton(p: Page, held: Held): Promise<void> {
@@ -148,7 +192,7 @@ async function expectHeldButton(p: Page, held: Held): Promise<void> {
       undefined,
       { timeout: 20_000 },
     );
-    expect(await p.locator("den-busy dialog[open]").count()).toBe(0);
+    expect(await p.locator("den-busy").count()).toBe(0);
   } finally {
     held.answer();
   }
@@ -208,9 +252,9 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
         () => null,
         (e: unknown) => String(e),
       );
-    await confirmOk(p);
     await expectHeldButton(p, held);
     expect(await run).toBeNull();
+    expect(await opened(p)).toEqual([]);
     await p.context().close();
   }, 90_000);
 
@@ -252,6 +296,385 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
       );
     await expectHeldButton(p, held);
     expect(await run).toBeNull();
+    await p.context().close();
+  }, 90_000);
+
+  it("Projects page: Remove service sends at once; Undo puts the entry back as it was", async () => {
+    if (skip()) return;
+    const p = await page("/local-dev?ws=north");
+    await p.evaluate(() =>
+      (
+        window as unknown as {
+          denShell: {
+            api(m: string, u: string, b: unknown): Promise<unknown>;
+          };
+        }
+      ).denShell.api("POST", "/api/workspaces/services/autostart", {
+        workspace: "north",
+        repo: "notes",
+        autostart: false,
+      }),
+    );
+    const was = await services();
+    expect(was.notes).toMatchObject({ autostart: false });
+    const seen = sent(p, "/api/workspaces/services");
+    const back = sent(p, "/api/workspaces/services/restore");
+    await p.evaluate(() => {
+      void (
+        window as unknown as {
+          removeService(w: string, a: string): Promise<void>;
+        }
+      ).removeService("north", "notes");
+    });
+    await p.locator(UNDO).waitFor({ timeout: 20_000 });
+    expect(await services()).toEqual({});
+    await undo(p, "/api/workspaces/services/restore");
+    expect(seen).toEqual([
+      ["DELETE", { workspace: "north", address: "notes" }],
+    ]);
+    expect(back).toEqual([
+      ["POST", { workspace: "north", restore: expect.any(String) }],
+    ]);
+    expect(await services()).toEqual(was);
+    expect(await opened(p)).toEqual([]);
+    await p.context().close();
+  }, 90_000);
+
+  it("Projects page: turning auto-start off sends at once, names what depends on it, and Undo turns it on", async () => {
+    if (skip()) return;
+    const p = await page("/local-dev?ws=north");
+    await p.route("**/api/graph?*", async (r) => {
+      const res = await r.fetch().catch(() => null);
+      if (!res) return;
+      const g = (await res.json()) as { edges?: unknown[] };
+      await r.fulfill({
+        json: {
+          ...g,
+          edges: [
+            ...(g.edges ?? []),
+            { from: "web", to: "notes", blocking: "hard" },
+          ],
+        },
+      });
+    });
+    await p.reload();
+    await p
+      .locator(`button[onclick^="toggleAutostart('notes'"]`)
+      .waitFor({ state: "attached" });
+    const url = "/api/workspaces/services/autostart";
+    const seen = sent(p, url);
+    await p.evaluate(() => {
+      void (
+        window as unknown as {
+          toggleAutostart(r: string, on: boolean): Promise<void>;
+        }
+      ).toggleAutostart("notes", false);
+    });
+    await p.locator(UNDO).waitFor({ timeout: 20_000 });
+    expect(
+      await p
+        .locator("[data-toasts] [data-dependents]")
+        .getAttribute("data-dependents"),
+    ).toBe("web");
+    await undo(p, url);
+    expect(seen).toEqual([
+      ["POST", { workspace: "north", repo: "notes", autostart: false }],
+      ["POST", { workspace: "north", repo: "notes", autostart: true }],
+    ]);
+    expect(await opened(p)).toEqual([]);
+    await p.context().close();
+  }, 90_000);
+
+  it.each([
+    ["editor", "data-open-path", "/api/editor/open"],
+    ["terminal", "data-open-term", "/api/terminal/open"],
+  ])(
+    "Projects page: an %s that won't open is a toast with Copy, not a pop-up",
+    async (_name, attr, url) => {
+      if (skip()) return;
+      const p = await page("/local-dev?ws=north");
+      await p.route(
+        (u) => u.pathname === url,
+        (r) =>
+          r.fulfill({
+            status: 500,
+            contentType: "application/json",
+            body: JSON.stringify({
+              ok: false,
+              error: "E_PROBE_2384",
+              runCmd: "cd '/tmp/probe'",
+            }),
+          }),
+      );
+      await p.waitForFunction(
+        () => !!document.getElementById("content")?.dataset.ws,
+      );
+      await p.evaluate((a) => {
+        const w = window as unknown as { __copied: string[] };
+        w.__copied = [];
+        Object.defineProperty(navigator, "clipboard", {
+          configurable: true,
+          value: { writeText: async (t: string) => w.__copied.push(t) },
+        });
+        const b = document.createElement("button");
+        b.id = "cb-btn";
+        b.setAttribute(a, "/tmp/probe");
+        b.textContent = "open";
+        document.getElementById("content")!.prepend(b);
+        b.click();
+      }, attr);
+      const toast = p.locator('[data-toasts] [data-toast="error"]');
+      await toast.waitFor({ timeout: 20_000 });
+      expect(await toast.textContent()).toContain("cd '/tmp/probe'");
+      await toast.locator('[data-toast-btn="copy"]').click();
+      expect(
+        await p.evaluate(
+          () => (window as unknown as { __copied: string[] }).__copied,
+        ),
+      ).toEqual(["cd '/tmp/probe'"]);
+      expect(await toast.count()).toBe(1);
+      expect(await opened(p)).toEqual([]);
+      await p.context().close();
+    },
+    90_000,
+  );
+
+  async function settingsPage(key: string, project?: string): Promise<Page> {
+    const p = await page("/local-dev?ws=north");
+    await openSettingRow(p, s!.base, key, project ? { project } : {});
+    return p;
+  }
+
+  const marked = (p: Page, sel: string) =>
+    p.waitForFunction(
+      (q) => document.querySelector(q)?.getAttribute("aria-busy") === "true",
+      sel,
+      { timeout: 20_000 },
+    );
+
+  const clickUnfocused = (p: Page, sel: string) =>
+    p.locator(sel).evaluate((el) => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      (el as HTMLElement).click();
+    });
+
+  it("Settings: release priority 0 saves at once, and Undo puts the number back", async () => {
+    if (skip()) return;
+    const p = await settingsPage("server.gate_priority_max");
+    const seen = sent(p, "/api/settings");
+    const field = openPaneOf(p).locator(
+      '[data-entry="server.gate_priority_max"] input',
+    );
+    await field.fill("0");
+    await field.press("Enter");
+    await p.locator(UNDO).waitFor({ timeout: 20_000 });
+    await undo(p, "/api/settings");
+    expect(seen).toEqual([
+      ["POST", { gate_slots: { priority_max: 0 } }],
+      ["POST", { gate_slots: { priority_max: 1 } }],
+    ]);
+    expect(await field.inputValue()).toBe("1");
+    expect(await others(p)).toEqual([]);
+    await p.context().close();
+  }, 90_000);
+
+  it("Settings: a save from a control without focus marks that control, with no working card", async () => {
+    if (skip()) return;
+    const p = await settingsPage("server.gate_priority_agents");
+    const held = await hold(p, "POST", "/api/settings");
+    const sel = '#dn-settings [data-entry="server.gate_priority_agents"] input';
+    await clickUnfocused(p, sel);
+    try {
+      await held.id;
+      await marked(p, sel);
+      expect(await p.locator("den-busy").count()).toBe(0);
+    } finally {
+      held.answer();
+    }
+    expect(await others(p)).toEqual([]);
+    await p.context().close();
+  }, 90_000);
+
+  it("Settings: a project's mode changes on its control, and Undo puts the mode back", async () => {
+    if (skip()) return;
+    const p = await settingsPage("workspace.agents_mode", "north");
+    const url = "/api/workspaces/north/agent-modes";
+    const seen = sent(p, url);
+    const held = await hold(p, "POST", url);
+    const sel =
+      '#dn-settings [data-entry="workspace.agents_mode|mode"] input[value="auto"]';
+    await clickUnfocused(p, sel);
+    try {
+      await held.id;
+      await marked(p, sel);
+      expect(await p.locator("den-busy").count()).toBe(0);
+    } finally {
+      held.answer();
+    }
+    await p.locator(UNDO).waitFor({ timeout: 20_000 });
+    await undo(p, url);
+    expect(seen).toEqual([
+      ["POST", { mode: "auto" }],
+      ["POST", { mode: null }],
+    ]);
+    expect(await others(p)).toEqual([]);
+    await p.context().close();
+  }, 90_000);
+
+  const FAILED = 'den-busy [data-bz-card][data-state="failure"]';
+
+  async function failFirst(
+    p: Page,
+    pathname: string,
+    answer: object,
+  ): Promise<void> {
+    let n = 0;
+    await p.route(
+      (u) => u.pathname === pathname,
+      (r) => {
+        if (r.request().method() === "GET") return r.fallback();
+        return n++ === 0
+          ? r.fulfill({ status: 500, json: { ok: false, error: "E_PROBE" } })
+          : r.fulfill({ json: answer });
+      },
+    );
+  }
+
+  it("Settings: a later project mode closes the older failed choice, so it can't be sent again", async () => {
+    if (skip()) return;
+    const p = await settingsPage("workspace.agents_mode", "north");
+    const url = "/api/workspaces/north/agent-modes";
+    await failFirst(p, url, { ok: true });
+    const seen = sent(p, url);
+    const mode = (v: string) =>
+      `#dn-settings [data-entry="workspace.agents_mode|mode"] input[value="${v}"]`;
+    await clickUnfocused(p, mode("auto"));
+    await p.locator(FAILED).waitFor({ timeout: 20_000 });
+    await clickUnfocused(p, mode("edits"));
+    await p.locator(UNDO).waitFor({ timeout: 20_000 });
+    expect(await p.locator(FAILED).count()).toBe(0);
+    expect(seen).toEqual([
+      ["POST", { mode: "auto" }],
+      ["POST", { mode: "edits" }],
+    ]);
+    await p.context().close();
+  }, 90_000);
+
+  it("Settings: a later account move closes the older failed one", async () => {
+    if (skip()) return;
+    const accounts = [
+      {
+        runtime: "den-codex",
+        name: "Codex",
+        accounts: ["a", "b"].map((id) => ({ id, name: id, configured: true })),
+      },
+    ];
+    const p = await page("/local-dev?ws=north");
+    await p.route(
+      (u) => u.pathname === "/api/settings",
+      async (r) => {
+        if (r.request().method() !== "GET") return r.fallback();
+        const res = await r.fetch();
+        await r.fulfill({
+          json: {
+            ...((await res.json()) as object),
+            keep_running_after_logout: true,
+            agent_accounts: accounts,
+          },
+        });
+      },
+    );
+    await failFirst(p, "/api/agents/accounts/order", { ok: true, accounts });
+    await openSettingRow(p, s!.base, "agents.keep_running");
+    const move = (v: string) =>
+      p.locator(`#dn-settings [data-dn-action="agents.keep_running|${v}"]`);
+    await move("up|den-codex|b").click();
+    await p.locator(FAILED).waitFor({ timeout: 20_000 });
+    await move("down|den-codex|a").click();
+    await p.locator(UNDO).waitFor({ timeout: 20_000 });
+    expect(await p.locator(FAILED).count()).toBe(0);
+    await p.context().close();
+  }, 90_000);
+
+  it("Settings: Restart Den sends at once from its button", async () => {
+    if (skip()) return;
+    const p = await settingsPage("server.restart");
+    const held = await hold(p, "POST", "/api/web/restart");
+    const sel = '#dn-settings [data-dn-action="server.restart|restart"]';
+    await p.locator(sel).click();
+    try {
+      await held.id;
+      await marked(p, sel);
+      expect(await others(p)).toEqual([]);
+    } finally {
+      await p.context().close();
+      held.answer();
+    }
+  }, 90_000);
+
+  it("Settings: adding and reordering accounts work on the pressed button; Undo restores the order", async () => {
+    if (skip()) return;
+    const list = (ids: string[]) => [
+      {
+        runtime: "den-codex",
+        name: "Codex",
+        accounts: ids.map((id) => ({ id, name: id, configured: true })),
+      },
+    ];
+    const p = await page("/local-dev?ws=north");
+    let order = ["a", "b"];
+    await p.route(
+      (u) => u.pathname === "/api/settings",
+      async (r) => {
+        if (r.request().method() !== "GET") return r.fallback();
+        const res = await r.fetch();
+        await r.fulfill({
+          json: {
+            ...((await res.json()) as object),
+            keep_running_after_logout: true,
+            agent_accounts: list(order),
+          },
+        });
+      },
+    );
+    let go: () => void = () => {};
+    let wait = new Promise<void>((r) => (go = r));
+    const seen: [string, unknown][] = [];
+    await p.route("**/api/agents/accounts**", async (r) => {
+      const body = r.request().postDataJSON() as { order?: string[] };
+      seen.push([new URL(r.request().url()).pathname, body]);
+      await wait;
+      if (body.order) order = body.order;
+      await r.fulfill({ json: { ok: true, accounts: list(order) } });
+    });
+    await openSettingRow(p, s!.base, "agents.keep_running");
+    for (const verb of ["add|den-codex", "up|den-codex|b"]) {
+      const sel = `#dn-settings [data-dn-action="agents.keep_running|${verb}"]`;
+      wait = new Promise<void>((r) => (go = r));
+      const asked = p.waitForRequest("**/api/agents/accounts**");
+      await p.locator(sel).click();
+      try {
+        await asked;
+        await marked(p, sel);
+        expect(await p.locator("den-busy").count()).toBe(0);
+      } finally {
+        go();
+      }
+    }
+    await p.locator(UNDO).waitFor({ timeout: 20_000 });
+    await undo(p, "/api/agents/accounts/order");
+    expect(seen).toEqual([
+      ["/api/agents/accounts", { runtime: "den-codex" }],
+      [
+        "/api/agents/accounts/order",
+        { runtime: "den-codex", order: ["b", "a"] },
+      ],
+      [
+        "/api/agents/accounts/order",
+        { runtime: "den-codex", order: ["a", "b"] },
+      ],
+    ]);
+    expect(await others(p)).toEqual([]);
     await p.context().close();
   }, 90_000);
 

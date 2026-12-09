@@ -1208,6 +1208,12 @@
       "restore_services_on_boot"
     ]
   },
+  "server.pin_commit": {
+    "scope": "user",
+    "keys": [
+      "server_agent_pin_commit"
+    ]
+  },
   "server.self_update": {
     "scope": "user",
     "keys": [

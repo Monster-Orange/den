@@ -579,6 +579,7 @@ export const ROUTES: readonly RouteEntry[] = [
   ),
   M(["POST"], "/api/workspaces/services/autostart"),
   M(["POST"], "/api/workspaces/services/mode"),
+  M(["POST"], "/api/workspaces/services/restore"),
   M(["POST", "DELETE"], "/api/workspaces/services"),
   M(["POST"], "/api/workspaces/settings"),
   M(["POST"], "/api/workspaces/:ws/agents/:id/stop", "TERM to its session"),

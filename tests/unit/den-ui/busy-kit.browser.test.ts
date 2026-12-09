@@ -5,6 +5,9 @@ import type { Browser, Page, Route } from "playwright";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
+const STEP_WORDS = "Ask the person who set up this project.";
+const WAIT_BODY = "Waiting for it to come back…";
+const SAID = "it broke";
 const SRC = path.join(__dirname, "../../../packages/den-ui/src");
 const ORIGIN = "http://kit.test";
 let browser: Browser | null = null;
@@ -125,11 +128,17 @@ async function open(
     if (
       u.pathname === "/busy.js" ||
       u.pathname === "/busy-words.js" ||
+      u.pathname === "/toast.js" ||
       u.pathname === "/dialog.js"
     )
       return r.fulfill({
         contentType: "text/javascript",
         body: fs.readFileSync(path.join(SRC, u.pathname.slice(1)), "utf-8"),
+      });
+    if (u.pathname === "/toast.css")
+      return r.fulfill({
+        contentType: "text/css",
+        body: fs.readFileSync(path.join(SRC, "toast.css"), "utf-8"),
       });
     if (u.pathname === "/button.css")
       return r.fulfill({
@@ -186,7 +195,14 @@ async function open(
   return { p, probe };
 }
 
-const dlg = (p: Page) => p.locator("den-busy dialog");
+const dlg = (p: Page) => p.locator("den-busy > [data-bz-card]");
+const failed = (p: Page) =>
+  p.locator('den-busy > [data-bz-card][data-state="failure"]').waitFor();
+const details = (p: Page) => dlg(p).locator('[data-bz="details"]').click();
+const word = (p: Page, key: string, lang = "en") =>
+  p.evaluate(
+    `import("/busy-words.js").then((m) => m.BUSY_WORDS[${JSON.stringify(lang)}][${JSON.stringify(key)}].replace("{who}", "Probe"))`,
+  ) as Promise<string>;
 const out = (p: Page) =>
   p
     .waitForFunction(() => (window as { out?: unknown }).out !== undefined)
@@ -224,7 +240,7 @@ describe("issue 699: the held button in a browser", () => {
     const b = p.locator("#go");
     expect(await b.isDisabled()).toBe(true);
     expect(await b.getAttribute("aria-busy")).toBe("true");
-    expect(await b.locator(".bz-dots > i").count()).toBe(3);
+    expect(await b.locator("[data-bz-dots] > i").count()).toBe(3);
     expect(
       await b.evaluate((el) => [
         (el as HTMLElement).offsetWidth,
@@ -240,17 +256,17 @@ describe("issue 699: the held button in a browser", () => {
     expect(await b.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
     expect(
       await b
-        .locator(".bz-dots > i")
+        .locator("[data-bz-dots] > i")
         .evaluateAll((is) => is.map((i) => getComputedStyle(i).animationName)),
     ).toEqual(["none", "none", "none"]);
     expect(await out(p)).toEqual({ ok: { ok: true } });
-    expect(await b.locator(".bz-dots").count()).toBe(0);
+    expect(await b.locator("[data-bz-dots]").count()).toBe(0);
     expect(await b.textContent()).toBe("Go");
     expect(await b.isDisabled()).toBe(false);
     await p.context().close();
   });
 
-  it("inside the kit's dialog frame: the dots hold with no pop-up, a failure opens over the frame, Try again holds again, and the frame's Report still opens", async () => {
+  it("inside the kit's dialog frame: the dots hold with no card, a failure shows inside the frame, Try again holds again, and the frame's Report still opens", async () => {
     if (skip()) return;
     const { p, probe } = await open([
       [1000, 500],
@@ -286,16 +302,18 @@ describe("issue 699: the held button in a browser", () => {
     })()`);
     const inner = p.locator("#inner");
     expect(await inner.getAttribute("aria-busy")).toBe("true");
-    expect(await inner.locator(".bz-dots > i").count()).toBe(3);
-    expect(await p.locator("den-busy dialog[open]").count()).toBe(0);
+    expect(await inner.locator("[data-bz-dots] > i").count()).toBe(3);
+    expect(await dlg(p).count()).toBe(0);
     await dlg(p).locator('[data-bz="retry"]').waitFor({ timeout: 5000 });
+    expect(await p.locator("#frame den-busy > [data-bz-card]").count()).toBe(1);
+    expect(await dlg(p).getAttribute("role")).toBe("alert");
     expect(
       await p.locator("#frame").evaluate((d) => (d as HTMLDialogElement).open),
     ).toBe(true);
     expect(await inner.getAttribute("aria-busy")).toBeNull();
     await dlg(p).locator('[data-bz="retry"]').click();
     expect(await inner.getAttribute("aria-busy")).toBe("true");
-    expect(await inner.locator(".bz-dots").count()).toBe(1);
+    expect(await inner.locator("[data-bz-dots]").count()).toBe(1);
     await p.waitForFunction(
       () => !document.querySelector("#inner")?.hasAttribute("aria-busy"),
       undefined,
@@ -317,7 +335,7 @@ describe("issue 699: the held button in a browser", () => {
   });
 });
 
-describe("UK-2 kit: the working pop-up", () => {
+describe("UK-2 kit: the working card", () => {
   it("a fast success opens nothing; an auto-close action says so in a toast", async () => {
     if (skip()) return;
     const { p } = await open([[0, 200]]);
@@ -329,7 +347,7 @@ describe("UK-2 kit: the working pop-up", () => {
     await p.context().close();
   });
 
-  it("a slow action holds the button with no pop-up, then says Saved in a toast", async () => {
+  it("a slow action holds the button with no card, then says Saved in a toast", async () => {
     if (skip()) return;
     const { p } = await open([[1500, 200]]);
     await go(p, "save");
@@ -350,13 +368,18 @@ describe("UK-2 kit: the working pop-up", () => {
       [0, 200],
     ]);
     await go(p, "send");
-    await dlg(p).locator("h2", { hasText: "Could not send" }).waitFor();
-    const body = (await dlg(p).textContent()) ?? "";
-    expect(body).toContain("Probe answered with an error (500).");
-    expect(body).toContain("it broke");
-    const details = (await dlg(p).locator("pre").textContent()) ?? "";
-    expect(details).toContain(`request ${probe.ids[0]}`);
-    expect(details).not.toMatch(/POST|\/probe|kit\.test/);
+    await failed(p);
+    expect(await dlg(p).getAttribute("role")).toBe("alert");
+    expect(await p.locator("#go").getAttribute("aria-busy")).toBeNull();
+    expect(await dlg(p).locator("[data-bz-b]").isHidden()).toBe(true);
+    await details(p);
+    expect(await dlg(p).locator("[data-bz-why]").textContent()).toBe(
+      (await word(p, "err_code")).replace("{code}", "500"),
+    );
+    expect(await dlg(p).locator("[data-bz-said]").textContent()).toBe(SAID);
+    const pre = (await dlg(p).locator("pre").textContent()) ?? "";
+    expect(pre).toContain(`request ${probe.ids[0]}`);
+    expect(pre).not.toMatch(/POST|\/probe|kit\.test/);
     await dlg(p).locator('[data-bz="report"]').click();
     expect((await seen(p)).reports[0]!.requestId).toBe(probe.ids[0]);
     await dlg(p).locator('[data-bz="retry"]').click();
@@ -369,26 +392,51 @@ describe("UK-2 kit: the working pop-up", () => {
   });
 
   for (const width of [1280, 390])
-    it(`at ${width}, the failure pop-up has a header with its title and ✕, a body, and a footer below it with Report first and Try again last`, async () => {
+    it(`at ${width}, the failure card has a header with its title and ✕, a body behind Details, and a footer below it with Details first and Try again last`, async () => {
       if (skip()) return;
       const { p } = await open([[400, 500]], { width });
       await go(p, "send");
-      await dlg(p).locator("h2", { hasText: "Could not send" }).waitFor();
+      await failed(p);
+      expect(await dlg(p).locator("[data-bz-b]").isHidden()).toBe(true);
+      await details(p);
       const got = await dlg(p).evaluate((d) => {
         const h = d.querySelector("h2")!;
-        const x = d.querySelector('button[aria-label="Close"]');
+        const x = d.querySelector('[data-bz-hd] [data-bz="close"]');
         const r = (e: Element) => e.getBoundingClientRect();
-        const btns = [...d.querySelectorAll("[data-bz]")].filter((b) => b !== x && r(b).top > r(h).bottom);
-        const body = d.querySelector("pre")!.closest("details")!;
+        const body = d.querySelector("[data-bz-b]")!;
+        const foot = d.querySelector("[data-bz-ft]")!;
+        const btns = [...foot.querySelectorAll("[data-bz]")];
+        const box = r(d);
         return {
-          xOnTitleRow: !!x && Math.abs(r(x).top + r(x).height / 2 - (r(h).top + r(h).height / 2)) < 6,
-          footBelowBody: btns.every((b) => r(b).top >= r(body).bottom && b.parentElement!.parentElement === d),
+          xOnTitleRow:
+            !!x &&
+            Math.abs(
+              r(x).top + r(x).height / 2 - (r(h).top + r(h).height / 2),
+            ) < 6,
+          footBelowBody:
+            foot.parentElement === d &&
+            btns.every((b) => r(b).top >= r(body).bottom),
           order: btns.map((b) => (b as HTMLElement).dataset.bz),
-          onScreen: btns.every((b) => r(b).bottom <= innerHeight),
+          more: [...body.querySelectorAll("[data-bz-more] [data-bz]")].map(
+            (b) => (b as HTMLElement).dataset.bz,
+          ),
+          onScreen:
+            box.top >= 0 &&
+            box.left >= 0 &&
+            box.right <= innerWidth &&
+            box.bottom <= innerHeight &&
+            btns.every((b) => r(b).bottom <= box.bottom),
         };
       });
-      expect(got).toEqual({ xOnTitleRow: true, footBelowBody: true, order: ["report", "close", "retry"], onScreen: true });
+      expect(got).toEqual({
+        xOnTitleRow: true,
+        footBelowBody: true,
+        order: ["details", "retry"],
+        more: ["report"],
+        onScreen: true,
+      });
       await dlg(p).locator('[data-bz="close"]').click();
+      expect(await out(p)).toEqual({ ok: null });
       await p.context().close();
     });
 
@@ -399,8 +447,10 @@ describe("UK-2 kit: the working pop-up", () => {
       [0, 200],
     ]);
     await go(p, "send");
-    await dlg(p).locator("h2", { hasText: "Could not send" }).waitFor();
-    expect(await dlg(p).textContent()).toContain("Couldn't reach Probe.");
+    await failed(p);
+    expect(await dlg(p).locator("[data-bz-why]").textContent()).toBe(
+      await word(p, "network"),
+    );
     await dlg(p).locator('[data-bz="retry"]').click();
     await out(p);
     expect(await dlg(p).count()).toBe(0);
@@ -410,8 +460,8 @@ describe("UK-2 kit: the working pop-up", () => {
   });
 
   for (const [st, says] of [
-    [{ state: "running" }, "Still running."],
-    [{ state: "unknown" }, "Probe has no record of this request any more."],
+    [{ state: "running" }, "still_running"],
+    [{ state: "unknown" }, "noans_unknown"],
   ] as const) {
     it(`60 s with no answer, then Check again: ${st.state} (never resends)`, async () => {
       if (skip()) return;
@@ -421,11 +471,15 @@ describe("UK-2 kit: the working pop-up", () => {
       });
       await go(p, "send");
       await p.clock.runFor(61_000);
-      await dlg(p)
-        .locator("h2", { hasText: "No answer from Probe yet." })
+      await p
+        .locator('den-busy > [data-bz-card][data-state="noanswer"]')
         .waitFor();
+      expect(await dlg(p).getAttribute("role")).toBe("alert");
       await dlg(p).locator('[data-bz="check"]').click();
-      await dlg(p).locator("p", { hasText: says }).waitFor();
+      await dlg(p).locator("[data-bz-note]").waitFor({ state: "attached" });
+      expect(await dlg(p).locator("[data-bz-note]").textContent()).toBe(
+        await word(p, says),
+      );
       expect(probe.status).toEqual([probe.ids[0]]);
       expect(probe.ids).toHaveLength(1);
       await p.context().close();
@@ -463,7 +517,7 @@ describe("UK-2 kit: the working pop-up", () => {
     await p.context().close();
   });
 
-  it("quietFail: a fast refusal goes back to the caller, with no pop-up", async () => {
+  it("quietFail: a fast refusal goes back to the caller, with no card", async () => {
     if (skip()) return;
     const { p } = await open([[0, 409]]);
     await go(p, "send", "{ quietFail: true }");
@@ -474,7 +528,7 @@ describe("UK-2 kit: the working pop-up", () => {
     await p.context().close();
   });
 
-  it("inlineError: a fast network error goes back to the caller; a refusal still opens Failure", async () => {
+  it("inlineError: a fast network error goes back to the caller; a refusal still shows Failure", async () => {
     if (skip()) return;
     const a = await open([[0, "drop"]]);
     await go(a.p, "send", "{ inlineError: true }");
@@ -485,7 +539,7 @@ describe("UK-2 kit: the working pop-up", () => {
     await a.p.context().close();
     const b = await open([[0, 500]]);
     await go(b.p, "send", "{ inlineError: true }");
-    await dlg(b.p).locator("h2", { hasText: "Could not send" }).waitFor();
+    await failed(b.p);
     await b.p.context().close();
   });
 
@@ -516,7 +570,10 @@ describe("UK-2 kit: the working pop-up", () => {
     await dlg(b.p).locator("#x").waitFor();
     await b.p.waitForTimeout(1500);
     expect(await dlg(b.p).isVisible()).toBe(true);
-    expect(await dlg(b.p).locator('[data-bz="done"]').count()).toBe(0);
+    expect(await dlg(b.p).getAttribute("data-state")).toBe("success");
+    expect(
+      await dlg(b.p).locator('[data-bz="done"], [data-bz-ft]').count(),
+    ).toBe(0);
     await dlg(b.p).locator('[data-bz="close"]').click();
     await out(b.p);
     await b.p.context().close();
@@ -527,8 +584,8 @@ describe("UK-2 kit: the working pop-up", () => {
     const { p, probe } = await open([[0, 202]]);
     await go(p, "restart");
     await dlg(p).locator("h2", { hasText: "Restarting" }).waitFor();
-    expect(await dlg(p).locator(".bz-live").textContent()).toBe(
-      "Waiting for it to come back…",
+    expect(await dlg(p).locator("[data-bz-live]").textContent()).toBe(
+      WAIT_BODY,
     );
     await p.waitForTimeout(1500);
     expect(await dlg(p).locator("h2").textContent()).toContain("Restarting");
@@ -598,17 +655,22 @@ describe("UK-2 kit: the working pop-up", () => {
     await p.context().close();
   });
 
-  it("reconnect: not back after 60 s offers Report · Close · Open the log · Check again", async () => {
+  it("reconnect: not back after 60 s offers ✕ and Check again, with Report and Open the log behind Details", async () => {
     if (skip()) return;
     const { p } = await open([[0, 202]], { clock: true });
     await go(p, "restart");
     await dlg(p).locator("h2", { hasText: "Restarting" }).waitFor();
     await p.clock.runFor(70_000);
     await dlg(p).locator("h2", { hasText: "Not back yet" }).waitFor();
-    const keys = await dlg(p)
-      .locator(".bz-ft button")
-      .evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.bz));
-    expect(keys).toEqual(["report", "close", "log", "check"]);
+    const keys = (sel: string) =>
+      dlg(p)
+        .locator(`${sel} button`)
+        .evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.bz));
+    expect(await keys("[data-bz-hd]")).toEqual(["close"]);
+    expect(await keys("[data-bz-ft]")).toEqual(["details", "check"]);
+    expect(await keys("[data-bz-more]")).toEqual(["report", "log"]);
+    expect(await dlg(p).locator('[data-bz="log"]').isHidden()).toBe(true);
+    await details(p);
     await dlg(p).locator('[data-bz="log"]').click();
     expect((await seen(p)).opened).toEqual(["/the-log"]);
     await p.context().close();
@@ -623,12 +685,13 @@ describe("UK-2 kit: the working pop-up", () => {
       styles: document.querySelectorAll("style").length,
       links: [...document.querySelectorAll('link[rel="stylesheet"]')]
         .map((l) => new URL((l as HTMLLinkElement).href).pathname)
-        .filter((h) => h.endsWith("busy.css")),
+        .filter((h) => /(busy|toast)\.css$/.test(h))
+        .sort(),
       radius: getComputedStyle(document.querySelector(".bz-btn")!)
         .borderTopLeftRadius,
     }));
     expect(css.styles).toBe(0);
-    expect(css.links).toEqual(["/busy.css"]);
+    expect(css.links).toEqual(["/busy.css", "/toast.css"]);
     expect(css.radius).not.toBe("0px");
     await go(p, "send");
     expect(
@@ -650,20 +713,20 @@ describe("UK-2 kit: the working pop-up", () => {
       "send",
       '{ next: { label: "Open Settings", href: "/settings" } }',
     );
-    await dlg(p).locator("h2", { hasText: "Could not send" }).waitFor();
+    await failed(p);
     expect(await dlg(p).locator('[data-bz="retry"]').count()).toBe(0);
     const link = dlg(p).locator("a.bz-btn.bz-primary");
     expect(await link.textContent()).toBe("Open Settings");
     expect(await link.getAttribute("href")).toBe("/settings");
-    expect(await dlg(p).locator(".bz-next").textContent()).toBe(
-      "Trying again won't help. Do this first:",
+    expect(await dlg(p).locator("[data-bz-next]").textContent()).toBe(
+      await word(p, "next"),
     );
     const order = await dlg(p)
-      .locator(".bz-ft > *")
+      .locator("[data-bz-ft] > *")
       .evaluateAll((els) =>
         els.map((e) => (e as HTMLElement).dataset.bz ?? e.tagName),
       );
-    expect(order).toEqual(["report", "close", "A"]);
+    expect(order).toEqual(["details", "A"]);
     await p.context().close();
   });
 
@@ -681,11 +744,11 @@ describe("UK-2 kit: the working pop-up", () => {
     await dlg(p).locator('[data-bz="close"]').click();
     await go(p, "send", opts);
     await dlg(p).locator('[data-bz="retry"]').waitFor();
-    expect(await dlg(p).locator(".bz-next").count()).toBe(0);
+    expect(await dlg(p).locator("[data-bz-next]").count()).toBe(0);
     await p.context().close();
   });
 
-  it("next with no href: its words in place of Try again, and Close is the primary", async () => {
+  it("next with no href: its words in place of Try again, and ✕ closes it", async () => {
     if (skip()) return;
     const { p } = await open([[400, 500]]);
     await go(
@@ -693,18 +756,16 @@ describe("UK-2 kit: the working pop-up", () => {
       "send",
       '{ next: { label: "Ask the person who set up this project." } }',
     );
-    await dlg(p).locator("h2", { hasText: "Could not send" }).waitFor();
+    await failed(p);
     expect(await dlg(p).locator('[data-bz="retry"]').count()).toBe(0);
     expect(await dlg(p).locator("a").count()).toBe(0);
-    expect(await dlg(p).locator(".bz-step").textContent()).toBe(
-      "Ask the person who set up this project.",
+    expect(await dlg(p).locator("[data-bz-step]").textContent()).toBe(
+      STEP_WORDS,
     );
-    expect(await dlg(p).locator(".bz-next").textContent()).toBe(
-      "Trying again won't help. Do this first:",
+    expect(await dlg(p).locator("[data-bz-next]").textContent()).toBe(
+      await word(p, "next"),
     );
-    const close = dlg(p).locator('[data-bz="close"]');
-    expect(await close.getAttribute("class")).toContain("bz-primary");
-    await close.click();
+    await dlg(p).locator('[data-bz="close"]').click();
     expect(await out(p)).toEqual({ ok: null });
     await p.context().close();
   });
@@ -720,8 +781,11 @@ describe("UK-2 kit: the working pop-up", () => {
     });
     await go(p, "save");
     await dlg(p).waitFor({ state: "visible", timeout: 1000 });
-    const list = dlg(p).locator("ol.bz-prog");
-    expect(await list.getAttribute("aria-label")).toBe("Progress");
+    const list = dlg(p).locator("ol[data-bz-prog]");
+    expect(await dlg(p).getAttribute("data-state")).toBe("working");
+    expect(await list.getAttribute("aria-label")).toBe(
+      await word(p, "progress"),
+    );
     expect(await list.locator("li").allTextContents()).toEqual([
       "Copying files",
       "Starting the service",
@@ -734,21 +798,22 @@ describe("UK-2 kit: the working pop-up", () => {
 
   it("progress and next speak the page's language (es, ja)", async () => {
     if (skip()) return;
-    for (const [lang, said, prog] of [
-      ["es", "Intentar de nuevo no servirá. Haz esto primero:", "Progreso"],
-      ["ja", "もう一度試しても解決しません。先にこちらを:", "進行状況"],
-    ]) {
+    for (const lang of ["es", "ja"]) {
       const { p } = await open([[1200, 500]], { lang });
       await p.evaluate(() => {
         (window as unknown as { steps: string[] }).steps = ["…"];
       });
       await go(p, "send", '{ next: { label: "X", href: "/x" } }');
-      await dlg(p).locator("ol.bz-prog").waitFor();
+      await dlg(p).locator("ol[data-bz-prog]").waitFor();
       expect(
-        await dlg(p).locator("ol.bz-prog").getAttribute("aria-label"),
-      ).toBe(prog);
-      await dlg(p).locator(".bz-next").waitFor();
-      expect(await dlg(p).locator(".bz-next").textContent()).toBe(said);
+        await dlg(p).locator("ol[data-bz-prog]").getAttribute("aria-label"),
+      ).toBe(await word(p, "progress", lang));
+      await failed(p);
+      await details(p);
+      await dlg(p).locator("[data-bz-next]").waitFor();
+      expect(await dlg(p).locator("[data-bz-next]").textContent()).toBe(
+        await word(p, "next", lang),
+      );
       await p.context().close();
     }
   });
@@ -758,9 +823,10 @@ describe("UK-2 kit: the working pop-up", () => {
     const { p } = await open([[400, 500]], { lang: "ja" });
     await go(p, "save");
     await dlg(p).locator("h2", { hasText: "保存できませんでした" }).waitFor();
-    expect(await dlg(p).locator('[data-bz="retry"]').textContent()).toBe(
-      "もう一度試す",
-    );
+    for (const key of ["retry", "details"])
+      expect(await dlg(p).locator(`[data-bz="${key}"]`).textContent()).toBe(
+        await word(p, key, "ja"),
+      );
     await p.context().close();
   });
 
@@ -768,9 +834,10 @@ describe("UK-2 kit: the working pop-up", () => {
     if (skip()) return;
     const { p } = await open([[400, 500]], { width: 390 });
     await go(p, "send");
-    await dlg(p).locator('[data-bz="retry"]').waitFor();
+    await failed(p);
+    await details(p);
     const boxes = await dlg(p)
-      .locator(".bz-ft button")
+      .locator("button")
       .evaluateAll((bs) =>
         bs.map((b) => {
           const r = b.getBoundingClientRect();
@@ -783,6 +850,12 @@ describe("UK-2 kit: the working pop-up", () => {
       ),
     );
     expect(tap).toBeGreaterThanOrEqual(36);
+    expect(boxes.map((b) => b.k)).toEqual([
+      "close",
+      "report",
+      "details",
+      "retry",
+    ]);
     for (const b of boxes) expect(b.h).toBeGreaterThanOrEqual(tap - 0.5);
     const primary = boxes.find((b) => b.k === "retry")!;
     for (const b of boxes.filter((x) => x.k !== "retry"))

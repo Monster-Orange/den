@@ -730,18 +730,33 @@ export const SERVER_ROWS = [
     control: { type: "number", min: 0, max: 16, step: 1 },
     read: (ctx) => ctx.data.gate_slots?.priorityMax ?? 1,
     write: async (v, ctx) => {
-      if (Number(v) === 0 && (ctx.data.gate_slots?.priorityMax ?? 1) !== 0) {
-        const t = (k, x) => ctx.shell.t(k, x);
-        const { askConfirm } = await import("/page-kit/ui/dialog-den.js");
-        const ok = await askConfirm({
-          title: t("gate.priorityOffTitle"),
-          message: t("gate.priorityOffAsk"),
-          okLabel: t("gate.priorityOffOk"),
-          danger: true,
+      const was = ctx.data.gate_slots?.priorityMax ?? 1;
+      const anchor = ctx.pressed;
+      const ok = await ctx.post({ gate_slots: { priority_max: v } });
+      if (ok && Number(v) === 0 && was !== 0) {
+        const { undoToast } = await import("/page-kit/ui/action-den.js");
+        undoToast({
+          id: "gate-priority",
+          text: ctx.shell.t("gate.priorityOffDone"),
+          anchor,
+          slot: "save:/api/settings:gate_slots.priority_max",
+          run: (headers) =>
+            ctx.shell.api(
+              "POST",
+              "/api/settings",
+              { gate_slots: { priority_max: was } },
+              { headers },
+            ),
+          after: (reply) => {
+            if (reply.gate_slots) ctx.data.gate_slots = reply.gate_slots;
+            const field = document.querySelector(
+              '[data-entry="server.gate_priority_max"] input',
+            );
+            if (field) field.value = String(was);
+          },
         });
-        if (!ok) return false;
       }
-      return ctx.post({ gate_slots: { priority_max: v } });
+      return ok;
     },
   },
   {
@@ -1134,6 +1149,23 @@ export const SERVER_ROWS = [
     scope: "user",
     control: { type: "readonly" },
     read: (ctx) => updateCheckText(ctx.data),
+  },
+  {
+    id: "server.pin_commit",
+    category: "server",
+    label: "Commit __DEN_TITLE__'s own updates",
+    description:
+      "After __DEN_TITLE__ updates itself, what happens to the new version pin. Push it: __DEN_TITLE__ commits and pushes it. Pull request: it goes on its own branch for you to review. Off: an agent or you commit it.",
+    keywords: ["pin", "update", "commit", "push", "pull request", "git"],
+    scope: "user",
+    keys: ["server_agent_pin_commit"],
+    control: seg([
+      { value: "push", label: "Push it" },
+      { value: "pr", label: "Pull request" },
+      { value: "off", label: "Off" },
+    ]),
+    read: (ctx) => ctx.data.server_agent_pin_commit ?? "push",
+    write: (v, ctx) => ctx.post({ server_agent_pin_commit: v }),
   },
   {
     id: "server.address",

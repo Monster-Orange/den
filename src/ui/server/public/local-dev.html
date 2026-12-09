@@ -1629,7 +1629,13 @@
         import { agentsSectionHtml, mountAgents } from "/agents-section.js";
         // issue 133: Den's own dialogs, in the page's language, never the
         // browser's confirm(), prompt() or alert().
-        import { askConfirm, askText, tell } from "/page-kit/ui/dialog-den.js";
+        import { askText } from "/page-kit/ui/dialog-den.js";
+        import {
+          autostartOffToast,
+          openFailedToast,
+          removeServiceNow,
+          sendAutostart,
+        } from "/local-dev-actions.js";
         // Issue 806: Add Service, on the kit's dialog.
         import {
           openAddService,
@@ -3814,32 +3820,11 @@
         };
 
         // ── Remove service ────────────────────────────────────────────────────────
-        window.removeService = async function (wsName, address, button) {
-          const dT = (k, v) => window.denShell?.t?.(k, v) ?? k;
-          const sure = await askConfirm({
-            title: dT("dlg.removeSvcT"),
-            message: dT("dlg.removeSvc", { svc: address, ws: wsName }),
-            okLabel: dT("dlg.remove"),
-            danger: true,
+        window.removeService = (wsName, address, button) =>
+          removeServiceNow(wsName, address, button, async () => {
+            await loadWorkspaces();
+            await renderContent(wsName);
           });
-          if (!sure) return;
-          // Issue 133: through the working pop-up (a slow answer shows it;
-          // a failure says so there, with Try again).
-          await window.denShell.busyAction(
-            "remove-service",
-            (headers) =>
-              window.denShell.api(
-                "DELETE",
-                "/api/workspaces/services",
-                { workspace: wsName, address },
-                { headers },
-              ),
-            // Issue 698: the row's Remove shows the kit's dots.
-            { button, vars: { name: address } },
-          );
-          await loadWorkspaces();
-          await renderContent(wsName);
-        };
 
         // ── Switch active workspace ───────────────────────────────────────────────
         // Promise-based wrapper — resolves when the SSE 'done' event arrives.
@@ -4632,25 +4617,19 @@
           autostart,
           wsName = document.getElementById("content")?.dataset.ws || activeWs,
           btn,
+          after,
         ) {
-          const release = window.denShell?.holdDots
-            ? window.denShell.holdDots(btn)
-            : () => {};
-          try {
-            await window.denShell.api(
-              "POST",
-              "/api/workspaces/services/autostart",
-              { workspace: wsName, repo, autostart },
-            );
-          } catch (err) {
-            if (!err.denApi) throw err;
-            err.message = `auto-start toggle failed: ${err.message}`;
-            window.denShell.errorToast(err);
-            return;
-          } finally {
-            release();
-          }
-          await refreshView(wsName); // refetch services → re-render graph + tables
+          await sendAutostart({
+            ws: wsName,
+            repo,
+            autostart,
+            button: btn,
+            failure: window.denShell.t("dlg.autoFail", { repo }),
+            done: () => {
+              after?.();
+              void refreshView(wsName); // refetch services → re-render graph + tables
+            },
+          });
         }
 
         // Switch a system between dev-managed (your local checkout) and
@@ -4681,7 +4660,7 @@
         };
 
         window.toggleAutostart = async function (repo, turnOn, btn) {
-          // The workspace now: the confirm below answers later.
+          // The workspace now: the toast's Undo answers later.
           const ws = document.getElementById("content")?.dataset.ws || activeWs;
           if (turnOn) {
             void postAutostart(repo, true, ws, btn);
@@ -4698,26 +4677,18 @@
                 .map((e) => e.from),
             ),
           ];
-          if (dependents.length === 0) {
-            void postAutostart(repo, false, ws, btn);
-            return;
-          }
-
-          // Issue 793: the kit's Yes/No question (its font, Report, Esc),
-          // never a layer of the page's own.
-          const ok = await askConfirm({
-            title: pT("dlg.autoOffT", "Turn off auto-start for {repo}?", {
+          await postAutostart(repo, false, ws, btn, () =>
+            autostartOffToast({
+              ws,
               repo,
+              dependents,
+              text: window.denShell.t("dlg.autoOffDone", { repo }),
+              why: window.denShell.t("dlg.autoOffDeps", {
+                list: dependents.join(", "),
+              }),
+              after: () => refreshView(ws),
             }),
-            message: pT(
-              "dlg.autoOff",
-              "It is a hard dependency of: {list}. Their project's Up may fail readiness while it's off.",
-              { list: dependents.join(", ") },
-            ),
-            okLabel: pT("dlg.autoOffGo", "Turn off"),
-            danger: true,
-          });
-          if (ok) void postAutostart(repo, false, ws, btn);
+          );
         };
 
         // Close popup on any outside click
@@ -4753,13 +4724,14 @@
             if (e.message.includes("No editor")) {
               location.href = "/settings#editor";
             } else if (err.runCmd) {
-              await tell({
-                title: window.denShell?.t?.("dlg.openT") ?? "",
-                message:
-                  window.denShell?.t?.("dlg.editorFail", {
-                    cmd: err.runCmd,
-                    msg: e.message,
-                  }) ?? "",
+              openFailedToast({
+                kind: "editor",
+                text: window.denShell.t("dlg.editorFail", {
+                  cmd: err.runCmd,
+                  msg: e.message,
+                }),
+                cmd: err.runCmd,
+                button: btn,
               });
             } else {
               window.denShell.errorToast(e);
@@ -4783,13 +4755,14 @@
             if (e.message.includes("No terminal")) {
               location.href = "/settings#editor";
             } else if (err.runCmd) {
-              await tell({
-                title: window.denShell?.t?.("dlg.openT") ?? "",
-                message:
-                  window.denShell?.t?.("dlg.termFail", {
-                    cmd: err.runCmd,
-                    msg: e.message,
-                  }) ?? "",
+              openFailedToast({
+                kind: "terminal",
+                text: window.denShell.t("dlg.termFail", {
+                  cmd: err.runCmd,
+                  msg: e.message,
+                }),
+                cmd: err.runCmd,
+                button: btn,
               });
             } else {
               window.denShell.errorToast(e);
