@@ -230,6 +230,55 @@ export function renderStackRoutes(
   );
 }
 
+export type StackRoutesCode =
+  | "stack_routes.no_routers"
+  | "stack_routes.no_services"
+  | "stack_routes.unknown_service";
+
+export class StackRoutesError extends Error {
+  constructor(
+    readonly code: StackRoutesCode,
+    stack: string,
+    reason: string,
+  ) {
+    super(
+      `stack ${stack}: route file not written, the edge would reject it and drop every route: ${reason} (${code})`,
+    );
+  }
+}
+
+export function assertStackRoutes(stack: string, text: string): void {
+  const http = (
+    yaml.parse(text) as {
+      http?: {
+        routers?: Record<string, { service?: string }>;
+        services?: Record<string, unknown>;
+      };
+    } | null
+  )?.http;
+  const routers = Object.entries(http?.routers ?? {});
+  const services = new Set(Object.keys(http?.services ?? {}));
+  if (!routers.length)
+    throw new StackRoutesError(
+      "stack_routes.no_routers",
+      stack,
+      "it has no routers",
+    );
+  if (!services.size)
+    throw new StackRoutesError(
+      "stack_routes.no_services",
+      stack,
+      "it has no services",
+    );
+  for (const [name, router] of routers)
+    if (!services.has(router?.service ?? ""))
+      throw new StackRoutesError(
+        "stack_routes.unknown_service",
+        stack,
+        `router ${name} names a service that is not in the file`,
+      );
+}
+
 export function stackWorkspace(denWorkspace: string): string {
   return denWorkspace === "default" ? "main" : denWorkspace;
 }
