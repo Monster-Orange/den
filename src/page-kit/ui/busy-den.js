@@ -89,6 +89,24 @@ export const DEN_ACTIONS = {
       failure: "busy.rmSvcF",
     },
   },
+  undo: {
+    who: "__DEN_TITLE__",
+    autoClose: true,
+    keys: {
+      working: "busy.undoW",
+      success: "busy.undoS",
+      failure: "busy.undoF",
+    },
+  },
+  "hub-unlink": {
+    who: "Hub",
+    autoClose: true,
+    keys: {
+      working: "busy.unlinkW",
+      success: "busy.unlinkS",
+      failure: "busy.unlinkF",
+    },
+  },
   "add-service": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -465,7 +483,7 @@ export const DEN_ACTIONS = {
 
 let ready = false;
 
-function setUp() {
+export function setUpBusy() {
   const lang = sh()?.lang?.() || "en";
   const words = (keys) => {
     const w = {};
@@ -507,7 +525,7 @@ function setUp() {
 }
 
 export function busyAction(name, run, opts = {}) {
-  setUp();
+  setUpBusy();
   return kitBusy(name, run, opts);
 }
 

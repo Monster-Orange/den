@@ -730,18 +730,33 @@ export const SERVER_ROWS = [
     control: { type: "number", min: 0, max: 16, step: 1 },
     read: (ctx) => ctx.data.gate_slots?.priorityMax ?? 1,
     write: async (v, ctx) => {
-      if (Number(v) === 0 && (ctx.data.gate_slots?.priorityMax ?? 1) !== 0) {
-        const t = (k, x) => ctx.shell.t(k, x);
-        const { askConfirm } = await import("/page-kit/ui/dialog-den.js");
-        const ok = await askConfirm({
-          title: t("gate.priorityOffTitle"),
-          message: t("gate.priorityOffAsk"),
-          okLabel: t("gate.priorityOffOk"),
-          danger: true,
+      const was = ctx.data.gate_slots?.priorityMax ?? 1;
+      const anchor = ctx.pressed;
+      const ok = await ctx.post({ gate_slots: { priority_max: v } });
+      if (ok && Number(v) === 0 && was !== 0) {
+        const { undoToast } = await import("/page-kit/ui/action-den.js");
+        undoToast({
+          id: "gate-priority",
+          text: ctx.shell.t("gate.priorityOffDone"),
+          anchor,
+          slot: "save:/api/settings:gate_slots.priority_max",
+          run: (headers) =>
+            ctx.shell.api(
+              "POST",
+              "/api/settings",
+              { gate_slots: { priority_max: was } },
+              { headers },
+            ),
+          after: (reply) => {
+            if (reply.gate_slots) ctx.data.gate_slots = reply.gate_slots;
+            const field = document.querySelector(
+              '[data-entry="server.gate_priority_max"] input',
+            );
+            if (field) field.value = String(was);
+          },
         });
-        if (!ok) return false;
       }
-      return ctx.post({ gate_slots: { priority_max: v } });
+      return ok;
     },
   },
   {

@@ -1,5 +1,6 @@
 import { groupHeaderHtml } from "/kit/group-header.js";
 import { projectLabel } from "./workspace-picker.js";
+import { saveOpts, trackPressed } from "./settings-save-opts.js";
 
 export function terms(q) {
   return String(q || "")
@@ -172,6 +173,7 @@ export function settingsCtx(deps) {
     },
     saveWorkspace,
   };
+  trackPressed(ctx);
 
   async function getJson(url) {
     const r = await fetch(url);
@@ -182,10 +184,8 @@ export function settingsCtx(deps) {
     const sh = window.denShell;
     const run = (headers) => sh.api("POST", url, body, { headers });
     if (!sh?.busyAction) return run({}).catch(() => null);
-    const el = document.activeElement;
-    const button =
-      el && el !== document.body && "disabled" in el ? el : undefined;
-    return sh.busyAction("save", run, { button, toastFast: false });
+    const button = ctx.pressed;
+    return sh.busyAction("save", run, { ...saveOpts(url, body), button });
   }
   async function post(patch) {
     const reply = await busySave("/api/settings", patch);

@@ -12,6 +12,7 @@ import { PROJECT_COLOURS_KEY } from "/workspace-picker.js";
 
 import { OPEN_MS } from "/kit/busy.js";
 import { timeHtml } from "/kit/time.js";
+import { showToast } from "/kit/toast.js";
 import { dismissable } from "/page-kit/ui/popover.js";
 import { startGateChip } from "/gate/ui/gate-chip.js";
 import { latestShell } from "/shell-pick.js";
@@ -1005,11 +1006,8 @@ async function removeStoppedInView(opener) {
     kept: st.stoppedKept ?? [],
     opener,
     t,
-    askConfirm,
-    mountDialog,
-    dialogHtml,
     remove: async (r) => {
-      // busy-ok: the confirm holds its Remove until all answer
+      // busy-ok: Remove all stopped holds its button until all answer
       const out = await api("POST", agentPath(r, "remove"), {
         skipBlocked: true,
       });
@@ -1022,10 +1020,18 @@ async function removeStoppedInView(opener) {
       await refresh();
       const n = ids.length;
       if (n)
-        removedToast(
-          t(n === 1 ? "ag.removedMany.one" : "ag.removedMany", { n }),
-          ids,
-        );
+        showToast({
+          id: "agents:removed",
+          ms: UNDO_MS,
+          text: t(n === 1 ? "ag.removedMany.one" : "ag.removedMany", { n }),
+          actions: [
+            {
+              key: "undo",
+              label: t("ag.undo"),
+              run: () => void undoRemove(ids),
+            },
+          ],
+        });
     },
   });
 }

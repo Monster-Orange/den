@@ -976,7 +976,7 @@ describe("the user menu (R10) and Runs (R7)", () => {
       "English ✓",
       "日本語",
       "Español",
-      "Restart Den…",
+      "Restart Den",
       "All settings",
     ]);
     await p.click('.den-pop .den-mi:has-text("Light")');
@@ -1099,17 +1099,17 @@ describe("criterion 5: the overlays only read", () => {
 
 describe("D64: Restart Den from the browser, in place", () => {
   const dlgOpen = (p: Page) =>
-    p.evaluate(
-      () =>
-        (document.getElementById("rd-dlg") as HTMLDialogElement | null)?.open ??
-        false,
-    );
+    p.evaluate(() => !!document.querySelector("dialog[open]"));
+  const pressRestart = async (p: Page) => {
+    await p.click("#appearance-btn");
+    await p.getByRole("menuitem", { name: enText("rd.menu") }).click();
+  };
   const bz = (state?: string) =>
     state ? `den-busy > [data-bz-card][data-state="${state}"]` : "den-busy > [data-bz-card]";
   const bzOpen = (p: Page) =>
     p.evaluate(() => !!document.querySelector("den-busy > [data-bz-card]"));
 
-  it("the header menu's Restart Den asks first, then waits in a card that closes by itself; no reload, a typed draft stays", async () => {
+  it("the header menu's Restart Den restarts without asking, in a card that closes by itself; no reload, a typed draft stays", async () => {
     if (!browser) return;
     const { p, posts, backAt } = await mount({
       restart: { down: 2 },
@@ -1140,17 +1140,7 @@ describe("D64: Restart Den from the browser, in place", () => {
       });
     });
     await p.fill("#draft", "half a thought");
-    await p.click("#appearance-btn");
-    await p.click('.den-pop .den-mi:has-text("Restart Den…")');
-    await p.waitForSelector('#rd-dlg[data-state="confirm"]');
-    expect(await text(p, "#rd-dlg")).toContain(enText("rd.keepsAgents"));
-    await p.click('[data-rd="cancel"]');
-    expect(await dlgOpen(p)).toBe(false);
-    expect(posts.some((x) => x.path === "/api/web/restart")).toBe(false);
-
-    await p.click("#appearance-btn");
-    await p.click('.den-pop .den-mi:has-text("Restart Den…")');
-    await p.click('[data-rd="go"]');
+    await pressRestart(p);
     await p.waitForSelector(bz("working"));
     expect(await dlgOpen(p)).toBe(false);
     expect(await text(p, `${bz()} h2`)).toBe(enText("rd.restarting"));
@@ -1214,10 +1204,9 @@ describe("D64: Restart Den from the browser, in place", () => {
   it("a slow restart: after restart_wait_seconds it says Den didn't come back, Check again waits on, and it never closes while working", async () => {
     if (!browser) return;
     const { p } = await mount({ restart: { down: 1000, waitSeconds: 2 } });
-    await p.click("#appearance-btn");
-    await p.click('.den-pop .den-mi:has-text("Restart Den…")');
-    await p.click('[data-rd="go"]');
+    await pressRestart(p);
     await p.waitForSelector(bz("noanswer"), { timeout: 10_000 });
+    expect(await dlgOpen(p)).toBe(false);
     expect(await text(p, `${bz()} h2`)).toBe(enText("rd.notBack"));
     expect(await text(p, `${bz()} [data-bz-b]`)).toContain(
       enText("rd.notBackB"),

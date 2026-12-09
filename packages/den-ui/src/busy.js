@@ -314,14 +314,17 @@ export function busyAction(name, run, opts = {}) {
     fail = rej;
   });
 
-  const dots = !!button && opts.dots !== false && !instantReason(button);
-  const openMs = !dots
+  const field = /^(INPUT|SELECT|TEXTAREA)$/.test(button?.tagName ?? "");
+  const dots =
+    !!button && !field && opts.dots !== false && !instantReason(button);
+  const openMs = !(dots || field)
     ? OPEN_MS
     : Number.isFinite(Number(hook.dotsMs)) && hook.dotsMs !== null
       ? Number(hook.dotsMs)
       : DOTS_MS;
   const hold = (on) => holdButton(button, on, dots);
-  const quiet = dots && !reconnect && a.steps !== true && opts.steps !== true;
+  const quiet =
+    (dots || field) && !reconnect && a.steps !== true && opts.steps !== true;
   let attemptAt = 0;
 
   const focusIn = () => !!card && card.contains(document.activeElement);

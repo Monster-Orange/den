@@ -16,7 +16,7 @@
   max-height: calc(100dvh - 2 * var(--space-4));
   z-index: var(--z-toast);
   color: var(--text);
-  font-family: var(--sans);
+  font-family: var(--sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif);
 }
 .den-toasts:empty {
   display: none;
@@ -42,6 +42,14 @@
 }
 .den-tst-msg {
   flex: 1 1 12em;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.den-tst-lines {
+  flex: 1 0 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   overflow-wrap: anywhere;
 }
 .den-tst-btn {

@@ -110,6 +110,31 @@ const PICK = '[data-entry="workspace.hub|pick"]';
 const CREATE = '[data-entry="workspace.hub.create"]';
 const UNLINK = '[data-dn-action="workspace.hub|unlink"]';
 const CONFIRM = 'dialog[data-dk-kind="confirm"][open]';
+const UNDO = '[data-toasts] [data-toast-btn="undo"]';
+const undone = async (p: Page) => {
+  const answered = p.waitForResponse(
+    (r) => r.url().endsWith("/hub-project") && r.request().method() === "PUT",
+  );
+  await p.locator(UNDO).click();
+  await answered;
+};
+function linking() {
+  let linked: typeof BACK | null = BACK;
+  return (method: string, body: unknown) => {
+    if (method === "PUT") {
+      linked = (body as { hub: string | null }).hub ? BACK : null;
+      return { ok: true, project: "north", hub: linked };
+    }
+    return {
+      ok: true,
+      project: "north",
+      hub: linked,
+      connected: true,
+      suggestions: [{ ...BACK, why: "repo" }],
+      projects: [BLOG, BACK],
+    };
+  };
+}
 const hubRow = (p: Page) => openPaneOf(p).locator(HUB_ROW);
 const rowText = async (p: Page) =>
   (await hubRow(p).allTextContents()).join(" ");
@@ -217,12 +242,12 @@ const serifIn = (p: Page, sel: string) =>
   );
 
 describe("issue 651: pop-ups use Den's font; Switch and Unlink in one row", () => {
-  it("the Unlink pop-up: nothing in it is serif", async () => {
+  it("the Unlink toast: nothing in it is serif", async () => {
     if (skip()) return;
-    const { p } = await page(LINKED, undefined, 1280);
+    const { p } = await page(linking(), undefined, 1280);
     await openPaneOf(p).locator(UNLINK).click();
-    await p.waitForSelector(CONFIRM);
-    expect(await serifIn(p, CONFIRM)).toEqual([]);
+    await p.locator(UNDO).waitFor();
+    expect(await serifIn(p, "[data-toasts]")).toEqual([]);
     await p.context().close();
   }, 60_000);
 
@@ -330,23 +355,9 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     await p.context().close();
   }, 60_000);
 
-  it("linked: the pair; Switch and Unlink behind More; Unlink asks, then sends null", async () => {
+  it("linked: the pair; Unlink sends null without asking, and Undo links it again", async () => {
     if (skip()) return;
-    let linked: typeof BACK | null = BACK;
-    const { p, puts } = await page((method) => {
-      if (method === "PUT") {
-        linked = null;
-        return { ok: true, project: "north", hub: null };
-      }
-      return {
-        ok: true,
-        project: "north",
-        hub: linked,
-        connected: true,
-        suggestions: [{ ...BACK, why: "repo" }],
-        projects: [BLOG, BACK],
-      };
-    });
+    const { p, puts } = await page(linking());
     const text = await rowText(p);
     expect(text).toContain("north");
     expect(text).toContain(enText("hubp.linkedWhen"));
@@ -362,18 +373,68 @@ describe("Settings › Project setup › Hub project (H5)", () => {
     ]);
     expect(await fits(p)).toBeLessThanOrEqual(0);
     await openPaneOf(p).locator(UNLINK).click();
-    await p.waitForSelector(CONFIRM);
-    expect(await p.textContent(`${CONFIRM} h2`)).toBe(
-      "Unlink north from the Hub project Back office?",
-    );
-    expect(await p.$(`${CONFIRM} [data-den-report]`)).not.toBeNull();
-    await p.click(`${CONFIRM} [data-dk="cancel"]`);
-    await p.waitForSelector(CONFIRM, { state: "detached" });
-    expect(puts).toEqual([]);
-    await openPaneOf(p).locator(UNLINK).click();
-    await p.click(`${CONFIRM} [data-dk="ok"]`);
     await waitState(p, "unlinked");
+    expect(await p.locator(CONFIRM).count()).toBe(0);
     expect(puts).toEqual([{ hub: null }]);
+    await undone(p);
+    await waitState(p, "linked");
+    expect(puts).toEqual([{ hub: null }, { hub: BACK.id }]);
+    await p.context().close();
+  }, 60_000);
+
+  it("linked: picking the empty choice unlinks without asking, and Undo links it again", async () => {
+    if (skip()) return;
+    const { p, puts } = await page(linking(), undefined, 1280);
+    await openPaneOf(p)
+      .locator(`${PICK} [data-empty] > button:not([aria-controls])`)
+      .click();
+    await waitState(p, "unlinked");
+    expect(await p.locator(CONFIRM).count()).toBe(0);
+    expect(puts).toEqual([{ hub: null }]);
+    await undone(p);
+    await waitState(p, "linked");
+    expect(puts).toEqual([{ hub: null }, { hub: BACK.id }]);
+    await p.context().close();
+  }, 60_000);
+
+  it("a failed Unlink's notice closes when a Hub project is picked after it", async () => {
+    if (skip()) return;
+    const { p, puts } = await page(linking(), undefined, 1280);
+    let failed = false;
+    await p.route("**/api/workspaces/*/hub-project", (r) => {
+      if (r.request().method() !== "PUT" || failed) return r.fallback();
+      failed = true;
+      return r.fulfill({ status: 500, json: { ok: false, error: "E_PROBE" } });
+    });
+    const notice = p.locator('den-busy [data-bz-card][data-state="failure"]');
+    await openPaneOf(p).locator(UNLINK).click();
+    await notice.waitFor();
+    await pickHub(p, BLOG.id);
+    await notice.waitFor({ state: "detached" });
+    expect(puts).toEqual([{ hub: BLOG.id }]);
+    await p.context().close();
+  }, 60_000);
+
+  it("the project pane's Unlink sends without asking, and Undo links it again", async () => {
+    if (skip()) return;
+    const { p, puts } = await page(linking(), undefined, 1280);
+    await p.keyboard.press("Escape");
+    await openPaneOf(p).waitFor({ state: "detached" });
+    await p.evaluate(`(async () => {
+      const host = document.createElement("div");
+      host.id = "pane-probe";
+      document.body.prepend(host);
+      const m = await import("/settings/ui/settings-ui-projects.js");
+      await m.renderHubProject(host, { shell: window.denShell, workspace: "north" });
+    })()`);
+    await p.locator("#pane-probe [data-hubp-more] summary").click();
+    await p.locator('#pane-probe [data-hubp-action="unlink"]').click();
+    await p.locator('#pane-probe [data-hubp-state="unlinked"]').waitFor();
+    expect(await p.locator("dialog[open]").count()).toBe(0);
+    expect(puts).toEqual([{ hub: null }]);
+    await undone(p);
+    await p.locator('#pane-probe [data-hubp-state="linked"]').waitFor();
+    expect(puts).toEqual([{ hub: null }, { hub: BACK.id }]);
     await p.context().close();
   }, 60_000);
 

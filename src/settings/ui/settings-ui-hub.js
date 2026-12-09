@@ -367,7 +367,7 @@ export function wireHubAddress(host, ctx, err, busy) {
         { button, onFail: (e) => err(e?.message || t("busy.saveF")) },
       );
       if (!r) return busy(false);
-      await restartDen({ confirm: false, from: "settings" });
+      await restartDen({ from: "settings" });
       await drawHub(host, ctx, null, {
         ok: true,
         message: url

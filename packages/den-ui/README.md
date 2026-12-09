@@ -471,6 +471,9 @@ button shows its dots, and the page stays usable.
 
 `@monster-orange/den-ui/toast` is the toast with Undo: `showToast({ text,
 kind, actions, ms })`. Toasts stack, and an error stays until closed.
+An action with `copy: text` writes it to the clipboard and leaves the toast
+open. `lines: [{ text, data }]` is a list under the message, each with its
+`data-*` attributes. `ms: 0` keeps a toast until closed.
 
 ## A button that waits shows pulsing dots (issue 699)
 
@@ -485,6 +488,9 @@ click, Enter or Space on it while held does nothing. The kit stops the
 listener on window added before that still runs first, and `pointerdown`,
 `mousedown` and `keydown` still reach the page. Act on `click`, not on
 those, or check `aria-busy` yourself.
+
+An `<input>`, `<select>` or `<textarea>` passed as the button gets the same
+two attributes and no dots, and no working card.
 
 The busy helper never opens a modal (issue 2384). For one request with a
 button, the button is all there is: dots until the answer, and the page

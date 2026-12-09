@@ -1495,6 +1495,7 @@
         "src/ui/server/public/graph-model.js",
         "src/ui/server/public/graph.css",
         "src/ui/server/public/graph.js",
+        "src/ui/server/public/local-dev-actions.js",
         "src/ui/server/public/local-dev.html"
       ],
       "run": [
@@ -2402,6 +2403,7 @@
     {
       "when": [
         "src/page-frame/ui/topbar.js",
+        "src/page-kit/ui/action-den.js",
         "src/page-kit/ui/busy-den.js",
         "src/page-kit/ui/combobox.js",
         "src/page-kit/ui/dialog-den.js",
