@@ -1131,6 +1131,7 @@
     "set.server.pin_commit.o.push": "Subirla",
     "set.server.pin_commit.o.pr": "Abrir un PR",
     "set.server.pin_commit.o.off": "No",
+    "set.server.pin_commit.find": "pin fijar fijada actualizar actualización commit subir",
     "set.server.update_check": "Comprobaciones de versión",
     "set.server.update_check.d":
       "De dónde viene la opción Versiones nuevas, y cuándo __DEN_TITLE__ buscó una versión nueva por última vez y cuándo vuelve a buscar.",

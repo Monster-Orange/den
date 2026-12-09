@@ -8,7 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
-- Settings has a row, Commit Den's own updates: push it, open a pull request, or off (issue 2413). Searching pin, update or commit finds it. A choice made there wins over the team's `server_agent.pin_commit`.
+- Settings has a row, Commit Den's own updates: push it, open a pull request, or off (issue 2413). Searching pin, update or commit lists it (the UI kit, den-ui 0.29.0, now matches a row by search words of its own). A choice made there wins over the team's `server_agent.pin_commit`.
 - Den's Settings now say when each setting last changed, and by whom (issue 2358). A setting nobody has changed since this release says "No changes yet". Den keeps only the latest change per setting, however it is made: in Settings, with `den config`, or an agent's allowed `setting_change`. A hand edit of a file is not recorded, and a setting Den stores elsewhere shows no line. In a view that can't change anything, the controls are greyed out, there is no Save, and the line says who can.
 - The UI kit (den-ui 0.28.0): the who-and-when line on a picker row is in the page's language, not always English (issue 2358).
 - den-ui 0.28.0: the Settings layout check accepts a one-field form whose Save sits under its field, in one bar with the line saying who can change it and when it last changed. (Refs #2358)

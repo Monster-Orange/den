@@ -1109,6 +1109,7 @@
     "set.server.pin_commit.o.push": "プッシュ",
     "set.server.pin_commit.o.pr": "プルリクエスト",
     "set.server.pin_commit.o.off": "オフ",
+    "set.server.pin_commit.find": "pin ピン 固定 更新 コミット プッシュ",
     "set.server.update_check": "更新の確認",
     "set.server.update_check.d":
       "「新しいバージョン」の設定の出どころと、__DEN_TITLE__ が最後に新しいバージョンを確認した時刻と次の確認の時刻。",

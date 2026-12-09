@@ -88,17 +88,25 @@ describe("the setting behind Settings' own-updates row (issue 2413)", () => {
 
 describe("Settings' own-updates row (issue 2413)", () => {
   it.each([
-    ["pin", 'a[data-pane="server"]:not([data-entry])'],
-    ["update", `a[data-entry="${ROW}"]`],
-    ["commit", `a[data-entry="${ROW}"]`],
+    ["en", "pin"],
+    ["en", "update"],
+    ["en", "commit"],
+    ["es", "pin"],
+    ["es", "fijar"],
+    ["ja", "pin"],
+    ["ja", "固定"],
   ])(
-    "searching %s finds it",
-    async (word, link) => {
+    "in %s, searching %s returns the row",
+    async (lang, word) => {
       if (!browser) return;
+      expect(await s!.settings({ language: lang })).toBe(200);
       const p = await page();
       await openSettingRow(p, s!.base, "server.address");
       await p.locator("dialog[open]").getByRole("searchbox").fill(word);
-      await p.locator(`dialog[open] ${link}`).waitFor({ timeout: 5_000 });
+      await p
+        .locator(`dialog[open] a[data-entry="${ROW}"]`)
+        .waitFor({ timeout: 5_000 });
+      await s!.settings({ language: null });
       await p.context().close();
     },
     60_000,

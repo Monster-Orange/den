@@ -346,9 +346,22 @@ async function kitRowOf(r, ctx) {
   return failedRow(r);
 }
 
+function foundBy(r) {
+  const key = `set.${r.id}.find`;
+  const words = t(key);
+  return words === key ? "" : words;
+}
+
+function searched(r, made) {
+  const terms = foundBy(r);
+  const first = [made].flat()[0];
+  if (terms && first) first.terms = terms;
+  return made;
+}
+
 const termsOf = (c) =>
   rowsOf(c.id)
-    .flatMap((r) => [r.label, ...(r.keywords ?? [])])
+    .flatMap((r) => [r.label, ...(r.keywords ?? []), foundBy(r)])
     .join(" ");
 
 async function paneOf(c, level, ctx, counts, conv) {
@@ -362,18 +375,21 @@ async function paneOf(c, level, ctx, counts, conv) {
   const readOnly = await viewerReadOnly();
   const kit = await Promise.all(
     rows.map(async (r) =>
-      withLines(
-        scoped(
-          withSource(
-            shellOf(r) ? await kitRowOf(r, ctx) : conv(r, ctx),
-            sourceOf(r, c.id, ctx, counts),
+      searched(
+        r,
+        await withLines(
+          scoped(
+            withSource(
+              shellOf(r) ? await kitRowOf(r, ctx) : conv(r, ctx),
+              sourceOf(r, c.id, ctx, counts),
+            ),
+            r,
+            ctx,
           ),
           r,
           ctx,
+          { t, readOnly },
         ),
-        r,
-        ctx,
-        { t, readOnly },
       ),
     ),
   );

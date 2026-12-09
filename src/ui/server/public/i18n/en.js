@@ -125,5 +125,6 @@
     "set.server.pin_commit.o.push": "Push it",
     "set.server.pin_commit.o.pr": "Pull request",
     "set.server.pin_commit.o.off": "Off",
+    "set.server.pin_commit.find": "pin update commit",
   });
 })(window.denMessages);
