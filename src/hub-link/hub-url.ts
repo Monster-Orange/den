@@ -15,9 +15,19 @@ export function hubUrlProblem(url: string): string | null {
 
 const versions = new Map<string, string>();
 
-export function noteHubVersion(url: string, version: string | null): void {
+export async function hubBody(
+  url: string,
+  res: Response,
+): Promise<Record<string, unknown>> {
+  const version = res.headers.get("x-hub-version");
   if (version && /^[\w.+-]{1,32}$/.test(version))
     versions.set(new URL(url).origin, version);
+  try {
+    const v = (await res.json()) as unknown;
+    return v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
 }
 
 export function hubVersionSeen(url: string): string | undefined {

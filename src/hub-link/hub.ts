@@ -1,6 +1,6 @@
 import { isServerScope } from "../shared/agents/server-agent.js";
 import * as crypto from "crypto";
-import { hubUrlProblem, noteHubVersion } from "./hub-url.js";
+import { hubBody, hubUrlProblem } from "./hub-url.js";
 import { readDenConfig, readUserConfig, type DenConfig } from "../shared/den-config.js";
 import { readHubProjectChoices } from "./hub-project-link.js";
 import {
@@ -734,14 +734,7 @@ export async function hubCall(
         : `Hub could not be reached: ${(e as Error)?.message ?? e}`,
     );
   }
-  noteHubVersion(url, res.headers.get("x-hub-version"));
-  let body: Record<string, unknown> = {};
-  try {
-    const v = (await res.json()) as unknown;
-    if (v && typeof v === "object") body = v as Record<string, unknown>;
-  } catch {
-    /* empty */
-  }
+  const body = await hubBody(url, res);
   if (res.ok) return body;
   const said =
     str(body.error_description) ?? str(body.message) ?? str(body.error);
@@ -776,6 +769,7 @@ export async function hubCall(
 }
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+
 export async function hubWhoami(
   url: string,
   token: string,
