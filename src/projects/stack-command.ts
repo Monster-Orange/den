@@ -124,6 +124,7 @@ async function stackServiceCommand(
     if (stackRefcounted(ctx) && !claimed.length)
       recordStackOwner(ctx, stacks[n], ctx.denWorkspace);
   }
+  if (verb === "up") rejoinRunningStacks();
 }
 
 export async function cmdStack(argv: string[]): Promise<void> {
@@ -191,6 +192,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
         for (const route of Object.keys(stacks[n].routes))
           console.log(chalk.green(`  ✓ ${routeUrl(`${route}.${n}`, edge)}`));
       }
+      rejoinRunningStacks();
       return;
     }
     case "restart": {
@@ -218,6 +220,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
         if (stackRefcounted(ctx))
           recordStackOwner(ctx, stacks[n], ctx.denWorkspace);
       }
+      rejoinRunningStacks();
       return;
     }
     case "down":
@@ -240,6 +243,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
         stackDown(ctx, stacks[n]);
         forgetStackOwners(ctx, stacks[n]);
       }
+      rejoinRunningStacks();
       return;
     case "ps":
       for (const n of pick())
