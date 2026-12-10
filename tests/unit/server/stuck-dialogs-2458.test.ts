@@ -22,6 +22,7 @@ import {
 } from "../../../src/notifications/stuck-dialogs";
 import { denClaude } from "../../../src/shared/agents/den-claude";
 import { dialogLine } from "../../../src/shared/agents/trust-prompt";
+import type { AgentRecord } from "../../../src/shared/agents/records";
 import { agentPagePath } from "../../../src/shared/agent-links";
 import { enCatalog, langCatalog } from "./helpers/en-catalog.js";
 
@@ -88,7 +89,7 @@ afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 describe("issue 2458: the dialog on a screen", () => {
   it("gives the dialog's first line", () => {
-    expect(dialogLine(SWITCH, denClaude)).toBe("Your account changed");
+    expect(dialogLine(SWITCH, denClaude)).toBe(TITLE);
   });
 
   it("reads a boxed dialog without its border", () => {
@@ -251,14 +252,15 @@ describe("issue 2458: nothing is raised", () => {
 });
 
 describe("issue 2458: which screens are read", () => {
-  const record = (id: string, more: Record<string, unknown> = {}) => ({
-    id,
-    workspace: "north",
-    runtime: "den-claude",
-    persona: id,
-    session: { id: `s-${id}` },
-    ...more,
-  });
+  const record = (id: string, more: Record<string, unknown> = {}) =>
+    ({
+      id,
+      workspace: "north",
+      runtime: "den-claude",
+      persona: id,
+      session: { id: `s-${id}` },
+      ...more,
+    }) as unknown as AgentRecord;
   const permission = `Do you want to run this?\r\n ❯ 1. Yes\r\n   2. No\r\n`;
 
   it("reads live agents and marks the dialogs the bell already names", async () => {
