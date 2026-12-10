@@ -67,8 +67,7 @@ import { NotificationStore } from "../notifications/notifications.js";
 import { agentRows } from "./rows-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
-  hubGroupsNow,
-  keepHubStanding,
+  refreshHubStanding,
   type GroupsAnswer,
 } from "../shared/agents/standing.js";
 
@@ -129,14 +128,7 @@ export async function rotationTick(
   } catch {
     return events;
   }
-  const groups =
-    o.groups ??
-    (async () => ((await d.hub()) ? hubGroupsNow() : { state: "none" }));
-  try {
-    keepHubStanding(d.stateDir(), await groups());
-  } catch {
-    /* keeps the last answer */
-  }
+  await refreshHubStanding(d.stateDir(), () => d.hub(), o.groups);
   const policyOf = policyResolver(d);
   const gap = o.askGapMs ?? ROTATION_ASK_GAP_MS;
   const send = o.send ?? sendFirstInstruction;

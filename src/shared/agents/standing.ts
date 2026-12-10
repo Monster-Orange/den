@@ -41,9 +41,22 @@ export function keepHubStanding(stateDir: string, answer: GroupsAnswer): void {
   writePrivate(file, JSON.stringify([...ids].sort()) + "\n");
 }
 
-export async function hubGroupsNow(): Promise<GroupsAnswer> {
+async function hubGroupsNow(): Promise<GroupsAnswer> {
   const m = await import("../../hub-link/hub-groups-view.js");
   return m.groupsView(await m.defaultHubGroupsDeps());
+}
+
+export async function refreshHubStanding(
+  stateDir: string,
+  connected: () => Promise<unknown>,
+  groups?: () => Promise<GroupsAnswer>,
+): Promise<void> {
+  const read =
+    groups ??
+    (async () => ((await connected()) ? hubGroupsNow() : { state: "none" }));
+  await read()
+    .then((answer) => keepHubStanding(stateDir, answer))
+    .catch(() => undefined);
 }
 
 export function readPocs(stateDir: string): Record<string, string> {
