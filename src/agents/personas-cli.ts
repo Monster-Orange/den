@@ -239,14 +239,13 @@ export function effectiveRotation(
           }
         : undefined),
   );
+  const hooked = !persona || Boolean(persona.guardrails?.hooks);
   return {
-    afterCompactions:
-      persona && !persona.guardrails?.hooks ? 0 : r.afterCompactions,
+    afterCompactions: hooked ? r.afterCompactions : 0,
     onDue: r.onDue,
     onPrMerged: r.onPrMerged,
-    afterContextTokens:
-      persona && !persona.guardrails?.hooks ? 0 : r.afterContextTokens,
-    dailyHour: persona && !persona.guardrails?.hooks ? -1 : r.dailyHour,
+    afterContextTokens: hooked ? r.afterContextTokens : 0,
+    dailyHour: hooked ? r.dailyHour : -1,
     from: {
       after_compactions: sourceText(r.source.after_compactions),
       on_due: sourceText(r.source.on_due),
