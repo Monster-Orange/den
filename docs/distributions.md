@@ -5963,13 +5963,21 @@ relaunches it from its handoff once the handoff passes. Under `ask`,
 `no_handoff`). After a restart, a standing persona that rotated relaunches
 on its own.
 
-**Settings.** Three keys:
+**Settings.** Five keys:
 
 | Key                 | Values                 | Default |
 | ------------------- | ---------------------- | ------- |
 | `after_compactions` | 1 to 100, or `never`   | 3       |
 | `on_due`            | `auto`, `ask` or `off` | `auto`  |
 | `on_pr_merged`      | `true` or `false`      | `true`  |
+| `after_context_tokens` | 20000 to 2000000, or `never` | 150000 |
+| `daily_hour`        | 0 to 23, or `off`    | `off`   |
+
+`after_context_tokens` and `daily_hour` apply to standing agents only, and
+like compaction rotation only to personas with Den's hooks on. Den
+rotates one when its context passes the size, or once the hour has passed
+since its session started, and only between turns with no background work
+running.
 
 Each key comes from the most specific scope that sets it: the agent, the
 persona in a project, the persona, the project, the service (the

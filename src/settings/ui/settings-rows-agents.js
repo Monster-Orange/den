@@ -640,7 +640,7 @@ export const AGENT_ROWS = [
     category: "agents",
     label: "Rotation",
     description:
-      "When an agent's conversation has compacted this many times (or its pull request merged), Den starts it again from its handoff: a fresh conversation, the same name, persona, project and folder. Auto asks the agent for its handoff when it is idle, then relaunches it by itself; Ask shows buttons on the agent; Off does nothing. Overrides win over this install's value: agent, persona in a project, persona, project, service. __DEN_CLI__ agents rotate",
+      "When an agent's conversation has compacted this many times (or its pull request merged), Den starts it again from its handoff: a fresh conversation, the same name, persona, project and folder. Auto asks the agent for its handoff when it is idle, then relaunches it by itself; Ask shows buttons on the agent; Off does nothing. Overrides win over this install's value: agent, persona in a project, persona, project, service. A standing agent is also rotated when its context passes the size limit, or at the daily rotation hour. __DEN_CLI__ agents rotate",
     keywords: [
       "rotation",
       "rotate",
@@ -649,6 +649,7 @@ export const AGENT_ROWS = [
       "compaction",
       "compactions",
       "context",
+      "session",
       "restart",
       "agent",
     ],

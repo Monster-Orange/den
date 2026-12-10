@@ -73,7 +73,7 @@ import {
 import { claudeProjectsDir } from "../usage/paths.js";
 import {
   cleanName,
-  transcriptCompactions,
+  transcriptReads,
   transcriptTitle,
 } from "./transcript-follow.js";
 import { instructionFiles } from "./context-watch.js";
@@ -995,16 +995,7 @@ export const denClaude: Runtime = {
       return null;
     }
   },
-  compactions(rec, env = process.env, opts = {}) {
-    try {
-      const file = transcriptFile(rec.resumeToken, env);
-      return file
-        ? transcriptCompactions(file, opts.readMaxBytes ?? TURN_READ_MAX_BYTES)
-        : null;
-    } catch {
-      return null;
-    }
-  },
+  ...transcriptReads(transcriptFile, TURN_READ_MAX_BYTES),
   instructionFiles(cwd, env = process.env) {
     try {
       return instructionFiles(cwd, env);
