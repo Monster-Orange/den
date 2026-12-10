@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- A standing agent is also rotated between turns when its context passes a size (default 150000 tokens), or at a daily hour (off by default). Both are rows under Settings, Rotation (issue 2435).
 - Settings has a row, Commit Den's own updates: push it, open a pull request, or off (issue 2413). Searching pin, update or commit lists it (the UI kit, den-ui 0.29.0, now matches a row by search words of its own). A choice made there wins over the team's `server_agent.pin_commit`.
 
 ### Changed
