@@ -188,6 +188,10 @@ function shown(p: string, home: string): string {
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const SESSION_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
+function commit(v: unknown): boolean {
+  return typeof v === "string" && /^[0-9a-f]{40}$/.test(v);
+}
+
 function pullLines(pull: boolean) {
   return pull
     ? [
@@ -435,11 +439,11 @@ export function heldActions(d: HeldActionDeps): HeldActions {
         return { ok: false, error: "this Den can't restart itself" };
       return {
         ok: true,
-        args: { reason, ...(a.pull === true ? { pull: true } : {}) },
+        args: { reason, ...(commit(a.pull) ? { pull: a.pull } : {}) },
         summary: `restart Den (${reason})`,
         params: { reason },
         ...reviewLines([
-          ...pullLines(a.pull === true),
+          ...pullLines(commit(a.pull)),
           line(
             "Den stops and starts again at the same address, on the version installed now.",
             "ap.det.den_restart.restart",
@@ -453,7 +457,7 @@ export function heldActions(d: HeldActionDeps): HeldActions {
       };
     },
     async run(a, asked) {
-      const why = a.pull === true ? await pullOnRestart() : null;
+      const why = commit(a.pull) ? await pullOnRestart(String(a.pull)) : null;
       if (why) return { ok: false, error: why };
       return d.restartDen!(String(a.reason), asked);
     },

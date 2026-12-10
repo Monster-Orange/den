@@ -48,12 +48,13 @@ export async function pullSettings(
   root: string,
   name: string,
   raw: RawRun,
+  upTo?: string,
 ): Promise<string | null> {
   const run = quietGit(raw);
   const remote = await readRemotePin(root, name, run);
   if (!remote)
     return "Den couldn't read the distribution's repo, so it left it alone";
-  const pulled = await pullRemotePin(root, remote.ref, run);
+  const pulled = await pullRemotePin(root, remote.ref, run, upTo);
   return pulled.ok ? null : pulled.why;
 }
 
@@ -69,20 +70,21 @@ export function settingsDeps(
   approvals: () => Approvals,
   ttlMs: () => number,
 ) {
-  const held = async (reason: string) => {
+  const held = async (reason: string, id: string) => {
     const ap = approvals();
     if (!ap.enabled()) return null;
     const ok = await ap.actions.den_restart_server.check({
       reason,
-      pull: true,
+      pull: id,
     });
     return ok.ok ? { ap, ok } : null;
   };
   return {
     settingsChange: () =>
       settingsChange(root(), ENGINE_PACKAGE, product().configFile, raw),
-    askRestart: async (reason: string) => {
-      const h = await held(reason);
+    takeSettings: (id: string) => pullSettings(root(), ENGINE_PACKAGE, raw, id),
+    askRestart: async (reason: string, id: string) => {
+      const h = await held(reason, id);
       h?.ap.queue.request({
         actor: "den:update-check",
         action: "den_restart_server",
@@ -92,9 +94,10 @@ export function settingsDeps(
         details: h.ok.details,
         ttlMs: ttlMs(),
       });
+      return h !== null;
     },
-    restartForSettings: async (reason: string) => {
-      const h = await held(reason);
+    restartForSettings: async (reason: string, id: string) => {
+      const h = await held(reason, id);
       if (!h) return { ok: false, error: "this Den can't restart itself" };
       return (await h.ap.actions.den_restart_server.run(h.ok.args, {
         id: "",
@@ -104,6 +107,6 @@ export function settingsDeps(
   };
 }
 
-export function pullOnRestart(): Promise<string | null> {
-  return pullSettings(getDistRoot(), ENGINE_PACKAGE, runCommand);
+export function pullOnRestart(upTo: string): Promise<string | null> {
+  return pullSettings(getDistRoot(), ENGINE_PACKAGE, runCommand, upTo);
 }

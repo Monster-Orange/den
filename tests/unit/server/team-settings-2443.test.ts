@@ -49,8 +49,8 @@ function team() {
   git(maint, "commit", "-m", "start");
   git(maint, "push", "origin", "main");
   git(base, "clone", origin, mine);
-  const change = () => {
-    fs.writeFileSync(path.join(maint, "acme.yml"), "a: 2\n");
+  const change = (to = 2) => {
+    fs.writeFileSync(path.join(maint, "acme.yml"), `a: ${to}\n`);
     git(maint, "commit", "-am", "settings");
     git(maint, "push", "origin", "main");
   };
@@ -81,13 +81,21 @@ describe("a config-only change to the distribution (issue 2443, item 4)", () => 
     ).toBeNull();
   });
 
-  const pass = (mode: "notify" | "ask" | "auto" | "off", idle = true) => {
+  const pass = (
+    mode: "notify" | "ask" | "auto" | "off",
+    idle = true,
+    card = true,
+  ) => {
     const said: string[] = [];
     const d = {
       teamMode: () => mode,
       idle: async () => idle,
       settingsChange: async () => ({ id: "abc", by: "@octocat" }),
-      askRestart: async () => void said.push("ask"),
+      askRestart: async () => card && Boolean(said.push("ask")),
+      takeSettings: async () => {
+        said.push("take");
+        return null;
+      },
       restartForSettings: async () => {
         said.push("restart");
         return { ok: true };
@@ -100,7 +108,7 @@ describe("a config-only change to the distribution (issue 2443, item 4)", () => 
 
   const said: ["notify" | "ask" | "auto" | "off", string[]][] = [
     ["off", []],
-    ["notify", ["bell.m.settingsChanged"]],
+    ["notify", ["ask", "bell.m.settingsChanged"]],
     ["ask", ["ask", "bell.m.settingsChanged"]],
     ["auto", ["restart"]],
   ];
@@ -109,6 +117,34 @@ describe("a config-only change to the distribution (issue 2443, item 4)", () => 
     await settingsPass(t.d);
     await settingsPass(t.d);
     expect(t.said).toEqual(want);
+  });
+
+  it("after a plain restart the change is still there and is asked again", async () => {
+    const t = team();
+    t.change();
+    const first = pass("notify");
+    const again = pass("notify");
+    for (const p of [first, again]) {
+      p.d.settingsChange = () =>
+        settingsChange(t.mine, NAME, "acme.yml", runCommand);
+      await settingsPass(p.d);
+      expect(p.said).toEqual(["ask", "bell.m.settingsChanged"]);
+    }
+  });
+
+  it("takes only the commit that was asked about", async () => {
+    const t = team();
+    t.change();
+    const asked = await settingsChange(t.mine, NAME, "acme.yml", runCommand);
+    t.change(3);
+    expect(await pullSettings(t.mine, NAME, runCommand, asked!.id)).toBeNull();
+    expect(git(t.mine, "rev-parse", "HEAD").trim()).toBe(asked!.id);
+  });
+
+  it("with no restart request possible, takes the settings itself", async () => {
+    const t = pass("notify", true, false);
+    await settingsPass(t.d);
+    expect(t.said).toEqual(["take", "bell.m.settingsChanged"]);
   });
 
   it("auto waits for the agent's turn to end", async () => {

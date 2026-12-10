@@ -266,6 +266,7 @@ export interface UpdateCheckDeps {
   settingsChange?: SettingsPassDeps["settingsChange"];
   askRestart?: SettingsPassDeps["askRestart"];
   restartForSettings?: SettingsPassDeps["restartForSettings"];
+  takeSettings?: SettingsPassDeps["takeSettings"];
   role(): "lead" | "follower";
   maintainerWhy?(): RoleWhy;
   noMaintainerNote?(): void;

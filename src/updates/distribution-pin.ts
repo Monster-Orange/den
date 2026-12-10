@@ -96,6 +96,7 @@ export async function pullRemotePin(
   root: string,
   ref: string,
   run: Run,
+  upTo = ref,
 ): Promise<PullResult> {
   const git = (...a: string[]) => run(["git", ...a], root);
   const dirty = await git("status", "--porcelain", "--untracked-files=no");
@@ -122,7 +123,10 @@ export async function pullRemotePin(
       code: "diverged",
       why: `the distribution's folder has commits that ${ref} doesn't have, so Den left it alone`,
     };
-  const merged = await git("merge", "--ff-only", "--quiet", ref);
+  const known = await git("merge-base", "--is-ancestor", upTo, ref);
+  if (known.code !== 0)
+    return { ok: false, code: "failed", why: `${upTo} isn't on ${ref}` };
+  const merged = await git("merge", "--ff-only", "--quiet", upTo);
   return merged.code === 0
     ? { ok: true }
     : { ok: false, code: "failed", why: merged.out.trim().slice(-300) };
