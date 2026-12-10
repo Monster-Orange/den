@@ -3787,6 +3787,13 @@
       "why": "tests that load gate/1668.mjs"
     },
     {
+      "when": ["gate/2451.mjs"],
+      "run": [
+        "tests/unit/test-infra/core-journey-never-quarantined-2451.test.ts"
+      ],
+      "why": "tests that load gate/2451.mjs"
+    },
+    {
       "when": ["gate/252.mjs"],
       "run": ["tests/unit/test-infra/gate-252-runner.test.ts"],
       "why": "tests that load gate/252.mjs"
