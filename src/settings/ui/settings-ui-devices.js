@@ -76,6 +76,19 @@ export function bellRows() {
       read: (ctx) => String(ctx.data.bell_fold_days ?? 7),
       write: (v, ctx) => ctx.post({ bell_fold_days: Number(v) }),
     },
+    {
+      id: "notifications.dialog_minutes",
+      category: "notifications",
+      label: "Stuck on a dialog after, in minutes",
+      description:
+        "An agent stopped on a choice only you can make, with no turn for this long, shows in the bell.",
+      keywords: ["notifications", "bell", "stuck", "dialog", "prompt"],
+      scope: "user",
+      control: { type: "number", min: 1, max: 1440 },
+      keys: ["bell_dialog_minutes"],
+      read: (ctx) => ctx.data.bell_dialog_minutes ?? 5,
+      write: (v, ctx) => ctx.post({ bell_dialog_minutes: Number(v) }),
+    },
   ];
 }
 

@@ -17,7 +17,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
-- The bell says when an agent is stuck on a dialog in its terminal that it can't answer, such as a prompt after switching the CLI's account (issue 2458). The entry shows the prompt's first line and links to the terminal; several stuck agents make one entry that lists them all. It waits 5 minutes (`notifications.dialog_minutes`) and clears when the prompts are answered or the agents stop.
+- The bell says when an agent is stuck on a dialog in its terminal that it can't answer, such as a prompt after switching the CLI's account (issue 2458). For now it watches Claude agents only, the CLI whose input box Den knows. The entry shows the prompt's first line and links to the terminal; several stuck agents make one entry that lists them all. It keeps the screen, with secrets redacted, for you and not for agents. It waits 5 minutes (a Setting under Notifications) and clears when the prompts are answered or the agents stop.
 - A standing agent is also rotated between turns when its context passes a size (default 150000 tokens), or at a daily hour (off by default). Both are rows under Settings, Rotation (issue 2435).
 
 ### Changed

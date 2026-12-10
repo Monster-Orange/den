@@ -6,6 +6,7 @@ import {
   promptOnScreen,
   type TypingScreen,
 } from "../shared/agents/trust-prompt.js";
+import { sampleOf, SAMPLES_MAX } from "./screen-sample.js";
 import type { NoteMsg, NotificationStore } from "./notifications.js";
 
 export const STUCK_SUBJECT = "record:stuck-dialogs";
@@ -88,9 +89,10 @@ export class StuckDialogs {
       if (row) this.d.store.remove(ours);
       return;
     }
-    const links = stuck.map((s) => ({
+    const links = stuck.map((s, i) => ({
       href: agentPagePath(s.seen.workspace, s.seen.agent),
       label: `${s.seen.name}: ${s.line}`,
+      ...(i < SAMPLES_MAX ? { screen: sampleOf(s.seen.screen) } : {}),
     }));
     const [first] = stuck;
     const one = stuck.length === 1;

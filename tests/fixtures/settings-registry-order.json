@@ -202,6 +202,7 @@
     ["notifications.tab_first", "alerts-server"],
     ["notifications.max_streams", "alerts-server"],
     ["notifications.fold_days", "notifications"],
+    ["notifications.dialog_minutes", "notifications"],
     ["agents.helpers_shown", "agents"],
     ["agents.runtimes", "agents"],
     ["agents.rotation", "agents"],

@@ -640,6 +640,12 @@
       "bell_kinds"
     ]
   },
+  "notifications.dialog_minutes": {
+    "scope": "user",
+    "keys": [
+      "bell_dialog_minutes"
+    ]
+  },
   "notifications.fold_days": {
     "scope": "user",
     "keys": [

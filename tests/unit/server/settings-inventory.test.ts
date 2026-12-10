@@ -214,6 +214,7 @@ describe("the settings inventory (R21)", () => {
         "agents_layout",
         "agents_helpers_shown",
         "appearance.mode",
+        "bell_dialog_minutes",
         "bell_fold_days",
         "bell_kinds",
         "appearance.theme",

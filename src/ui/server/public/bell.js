@@ -729,7 +729,7 @@ export function initBell(doc = document) {
       return;
     }
     const what = el.dataset.bell;
-    if (what === "settings") return;
+    if (what === "settings" || what === "screen") return;
     if (what === "open" || what === "page" || what === "open-done") {
       const rowEl = el.closest("[data-id]");
       const id = rowEl?.dataset.id;

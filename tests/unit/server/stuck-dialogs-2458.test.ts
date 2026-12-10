@@ -1,6 +1,8 @@
 import fs from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { PassThrough } from "node:stream";
 import {
   afterAll,
   afterEach,
@@ -9,6 +11,7 @@ import {
   describe,
   expect,
   it,
+  jest,
 } from "@jest/globals";
 import {
   NotificationStore,
@@ -20,8 +23,22 @@ import {
   StuckDialogs,
   type ScreenSeen,
 } from "../../../src/notifications/stuck-dialogs";
+import { getRuntime } from "../../../src/shared/agents/runtimes";
 import { denClaude } from "../../../src/shared/agents/den-claude";
 import { dialogLine } from "../../../src/shared/agents/trust-prompt";
+import { Attention } from "../../../src/notifications/attention";
+import {
+  bellDialogMinutes,
+  patchBellDialogMinutes,
+} from "../../../src/notifications/bell-prefs";
+import { handleNotificationRoutes } from "../../../src/notifications/notification-routes";
+import { SAMPLE_MAX } from "../../../src/notifications/screen-sample";
+import { REDACTED } from "../../../src/secrets/redact";
+import type { UserConfig } from "../../../src/shared/den-config";
+import {
+  setPrincipal,
+  type Principal,
+} from "../../../src/sign-in/request-guard";
 import type { AgentRecord } from "../../../src/shared/agents/records";
 import { agentPagePath } from "../../../src/shared/agent-links";
 import { enCatalog, langCatalog } from "./helpers/en-catalog.js";
@@ -43,7 +60,12 @@ const SWITCH = [
   "",
 ].join("\r\n");
 const IDLE = `● Done.\r\n${BOX}`;
-const QUOTED = `● The options are:\r\n> 1. keep it\r\n  Enter to confirm\r\n${BOX}`;
+const QUOTED = `● The options are:\r\n> 1. keep it\r\n> 2. drop it\r\n${BOX}`;
+const UNNUMBERED = `${RULE}\r\n ${TITLE}\r\n\r\n ❯ Stay\r\n   Leave\r\n`;
+const NO_LIST = `${RULE}\r\n ${TITLE}\r\n Press Enter to confirm · Esc to cancel\r\n`;
+const ONE_LINE = `❯ npm test\r\n\r\nok\r\n`;
+const SECRET = `ghp_${"a".repeat(36)}`;
+const LEAKY = `${"x".repeat(9000)}\r\ntoken=hunter2hunter2 ${SECRET}\r\n${SWITCH}`;
 const WORKING = `● Running tests\r\n✻ Working… (12s · esc to interrupt)\r\n${BOX}`;
 
 const MIN = 60_000;
@@ -97,15 +119,48 @@ describe("issue 2458: the dialog on a screen", () => {
       "╭──────────╮",
       `│ ${BOXED} │`,
       "│ ❯ 1. Yes │",
+      "│   2. No  │",
       "╰──────────╯",
     ].join("\r\n");
-    expect(dialogLine(boxed, undefined)).toBe(BOXED);
+    expect(dialogLine(boxed, denClaude)).toBe(BOXED);
+  });
+
+  it("matches the choice list's shape, numbered or not", () => {
+    expect(dialogLine(UNNUMBERED, denClaude)).toBe(TITLE);
+    for (const s of [NO_LIST, ONE_LINE])
+      expect(dialogLine(s, denClaude)).toBeNull();
   });
 
   it("is null at an idle prompt, a quoted list above it, or at work", () => {
     for (const s of [IDLE, QUOTED, WORKING, ""])
       expect(dialogLine(s, denClaude)).toBeNull();
   });
+});
+
+const ECHOED = [
+  "› 1. fix the login bug",
+  "",
+  "• Fixed it in login.ts.",
+  "",
+  "› ",
+].join("\r\n");
+const MENTIONED = [
+  "• Run the installer, then press Enter to continue when it asks.",
+  "",
+  "› ",
+].join("\r\n");
+
+describe("issue 2458: a runtime with no known input box", () => {
+  for (const id of ["codex", "gemini", "grok", "antigravity"])
+    for (const [probe, text] of [
+      ["A", ECHOED],
+      ["B", MENTIONED],
+    ])
+      it(`${id}: probe ${probe} raises nothing`, () => {
+        const rt = getRuntime(id);
+        expect(rt?.id).toBe(id);
+        expect(dialogLine(text, rt)).toBeNull();
+      });
 });
 
 describe("issue 2458: one stuck agent", () => {
@@ -233,6 +288,71 @@ describe("issue 2458: after the person clears the entry", () => {
   });
 });
 
+describe("issue 2458: the saved screen", () => {
+  it("is redacted, capped and never logged", async () => {
+    const logged = (["log", "warn", "error", "info", "debug"] as const).map(
+      (k) => jest.spyOn(console, k),
+    );
+    const { rows, after } = mk();
+    seen = [screen("builder", LEAKY)];
+    await after(0);
+    await after(6);
+    const saved = rows()[0].links?.[0].screen ?? "";
+    expect(saved).toContain(TITLE);
+    expect(saved).toContain(REDACTED);
+    expect(saved).not.toContain(SECRET);
+    expect(saved).not.toContain("hunter2");
+    expect(saved.length).toBeLessThanOrEqual(SAMPLE_MAX);
+    for (const spy of logged) {
+      expect(spy).not.toHaveBeenCalled();
+      spy.mockRestore();
+    }
+  });
+
+  it("goes to the person and never to an agent", async () => {
+    const { store, after } = mk();
+    seen = [screen("builder", SWITCH)];
+    await after(0);
+    await after(6);
+    const read = async (who: Principal) => {
+      const r = Object.assign(new PassThrough(), {
+        method: "GET",
+        url: "/api/notifications",
+        headers: {},
+      }) as unknown as IncomingMessage;
+      setPrincipal(r, who);
+      let body = "";
+      const res = {
+        setHeader: () => undefined,
+        writeHead: () => res,
+        end: (b?: string) => {
+          body = b ?? "";
+        },
+      } as unknown as ServerResponse;
+      await handleNotificationRoutes(r, res, "/api/notifications", {
+        store,
+        attention: new Attention({
+          store,
+          outputMark: async () => null,
+          nameOf: (id: string) => id,
+        } as ConstructorParameters<typeof Attention>[0]),
+      } as Parameters<typeof handleNotificationRoutes>[3]);
+      return body;
+    };
+    const person = await read({ kind: "person", actor: "person:p" });
+    const agent = await read({
+      kind: "agent",
+      actor: "agent:other",
+      workspace: "north",
+      grants: [],
+      session: { name: "s" },
+    });
+    expect(person).toContain('"screen"');
+    expect(agent).toContain(STUCK_SUBJECT);
+    expect(agent).not.toContain('"screen"');
+  });
+});
+
 describe("issue 2458: nothing is raised", () => {
   it("for agents working, or idle with no prompt", async () => {
     const { store, after } = mk();
@@ -317,6 +437,15 @@ describe("issue 2458: the setting and the words", () => {
     ).toThrow();
   });
 
+  it("is a Setting the person saves", () => {
+    const user = {} as UserConfig;
+    expect(patchBellDialogMinutes(user, 9).ok).toBe(true);
+    expect(bellDialogMinutes({}, user)).toBe(9);
+    expect(patchBellDialogMinutes(user, 0).ok).toBe(false);
+    expect(patchBellDialogMinutes(user, null).ok).toBe(true);
+    expect(bellDialogMinutes({}, user)).toBe(5);
+  });
+
   it("both rows have words in en, es and ja", () => {
     for (const lang of ["en", "es", "ja"] as const) {
       const c = lang === "en" ? enCatalog() : langCatalog(lang);
@@ -334,6 +463,18 @@ describe("issue 2458: the bell row", () => {
   });
   afterAll(() => {
     g.window = had;
+  });
+
+  it("shows a saved screen closed, and a click in it opens no link", async () => {
+    const { agentLinks } =
+      await import("../../../src/ui/server/public/bell-links.js");
+    const html = agentLinks(
+      { links: [{ href: "/a", label: "A", screen: "<b>" }] },
+      (s: string) => s.replace(/</g, "&lt;"),
+    );
+    expect(html).toContain('<details class="den-bell-one" data-bell="screen">');
+    expect(html).toContain("&lt;b>");
+    expect(html).not.toContain("open-one");
   });
 
   it("links every listed agent's terminal", async () => {

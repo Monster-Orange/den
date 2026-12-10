@@ -35,6 +35,7 @@ const KEYS = {
   "hub_groups.cache_seconds": "hub.groups_cache_seconds",
   bell_kinds: "notifications.kinds",
   bell_fold_days: "notifications.fold_days",
+  bell_dialog_minutes: "notifications.dialog_minutes",
   "alerts.quiet_from": "alerts.quiet.from",
   "alerts.quiet_to": "alerts.quiet.to",
 };

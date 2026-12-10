@@ -40,7 +40,7 @@ export interface Notification {
   hubRead?: boolean;
   scopeName?: string;
   msg?: NoteMsg;
-  links?: { href: string; label: string }[];
+  links?: { href: string; label: string; screen?: string }[];
   settled?: Settled;
   undo?: { approval: string };
 }
@@ -561,6 +561,7 @@ export class NotificationStore {
     const links = n.links?.map((l) => ({
       href: l.href,
       label: plain(l.label),
+      ...(l.screen ? { screen: l.screen } : {}),
     }));
     const id = crypto.randomUUID();
     return this.change((f) => {
