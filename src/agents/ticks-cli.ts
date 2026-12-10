@@ -66,6 +66,11 @@ import { auditConfig } from "../logs-audit/config-audit.js";
 import { NotificationStore } from "../notifications/notifications.js";
 import { agentRows } from "./rows-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
+import {
+  hubGroupsNow,
+  keepHubStanding,
+  type GroupsAnswer,
+} from "../shared/agents/standing.js";
 
 export const ROTATION_TICK_MS = 15_000;
 export const ROTATION_ASK_GAP_MS = 120_000;
@@ -111,7 +116,11 @@ function markStandingTrigger(
 export async function rotationTick(
   d: AgentsResolved,
   now: Date = new Date(),
-  o: { askGapMs?: number; send?: typeof sendFirstInstruction } = {},
+  o: {
+    askGapMs?: number;
+    send?: typeof sendFirstInstruction;
+    groups?: () => Promise<GroupsAnswer>;
+  } = {},
 ): Promise<RotationEvent[]> {
   const events: RotationEvent[] = [];
   let sessions: SessionInfo[];
@@ -119,6 +128,14 @@ export async function rotationTick(
     sessions = await hostSessions(d);
   } catch {
     return events;
+  }
+  const groups =
+    o.groups ??
+    (async () => ((await d.hub()) ? hubGroupsNow() : { state: "none" }));
+  try {
+    keepHubStanding(d.stateDir(), await groups());
+  } catch {
+    /* keeps the last answer */
   }
   const policyOf = policyResolver(d);
   const gap = o.askGapMs ?? ROTATION_ASK_GAP_MS;

@@ -39,6 +39,7 @@ import {
   readRotateFile,
   sourceTexts,
 } from "../shared/agents/rotate-settings.js";
+import { isStanding } from "../shared/agents/standing.js";
 import {
   type PermissionIntent,
   intentOf,
@@ -228,7 +229,7 @@ export function effectiveRotation(
       ...(serviceAt(d, who.workspace, who.cwd)
         ? { service: serviceAt(d, who.workspace, who.cwd) }
         : {}),
-      ...(persona?.standing ? { standing: true } : {}),
+      standing: isStanding(d.stateDir(), who, persona),
     },
     readRotateFile(d.stateDir()),
     cfg.rotateOrg ??
