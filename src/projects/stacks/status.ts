@@ -1,3 +1,4 @@
+import { composeServiceNames } from "./targets.js";
 import { product } from "../../shared/product.js";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -39,6 +40,7 @@ export interface StackStatus {
   project: string;
   routes: StackRoute[];
   uses: string[];
+  services: string[];
   health?: { ok: boolean | null; detail: string };
 }
 
@@ -176,6 +178,7 @@ export function stackStatuses(
         target,
       })),
       uses: [...s.uses],
+      services: composeServiceNames(s),
     };
     if (opts.health) {
       try {

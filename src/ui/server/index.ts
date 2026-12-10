@@ -825,6 +825,7 @@ import {
   uiLanguage,
 } from "../../shared/ui-language.js";
 import { isTimeZone, timeZonePref, zonePage } from "./time-zone-pref.js";
+import { terminalOnly } from "./terminal-only.js";
 import { singleFlight } from "../../shared/http/single-flight.js";
 import { graphOrder } from "../../projects/graph-order.js";
 import { clearReadCache, enableReadCache } from "../../shared/read-cache.js";
@@ -4569,7 +4570,7 @@ function approvalDeps(): ApprovalDeps {
       if (def && isInteractiveServiceCommand(def))
         return {
           ok: false,
-          error: `"up" for ${resolved.address} needs an interactive terminal: the person runs \`${product().cli} up ${resolved.address}\``,
+          error: `"up" for ${resolved.address} needs an interactive terminal, which Den's tools don't have: its "up" can't be run from here`,
         };
       const command =
         def === undefined ? undefined : typeof def === "string" ? def : def.cmd;
@@ -7457,10 +7458,7 @@ async function handleRequest(
       }
       if (env === "local" && isLifecycleExecCmd(cmdName)) {
         if (cmdDef && isInteractiveServiceCommand(cmdDef))
-          return fail(
-            `"${cmdName}" requires an interactive terminal (HITL).\n` +
-              `Run in your terminal:\n  ${product().cli} ${cmdName} ${resolved.address}`,
-          );
+          return fail(terminalOnly(agentPrincipalOf(req), cmdName, resolved.address));
         const execId = shortRunId();
         const execDesc = `${repoName}/${svcName} ${cmdName} (${env})`;
         const execActor = auditActorOf(req);
@@ -7562,8 +7560,7 @@ async function handleRequest(
 
     if (interactive) {
       return fail(
-        `"${cmdName}" requires an interactive terminal (HITL).\n` +
-          `Run in your terminal:\n  cd ${repoPath}\n  ${cmdString}`,
+        terminalOnly(agentPrincipalOf(req), cmdName, cmdString, repoPath),
       );
     }
 

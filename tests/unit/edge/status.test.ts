@@ -72,6 +72,7 @@ describe("stackStatuses", () => {
           },
         ],
         uses: ["db"],
+        services: [],
       },
       {
         name: "db",
@@ -80,6 +81,7 @@ describe("stackStatuses", () => {
         project: "db-main",
         routes: [],
         uses: [],
+        services: [],
       },
     ]);
   });

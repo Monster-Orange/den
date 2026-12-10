@@ -27,7 +27,7 @@ describe("readMcpConfig", () => {
   it("with no mcp: block: no actions, run_tests on local only, local logs only", () => {
     mockOrgConfig("environments: [local, dev]\n");
     expect(readMcpConfig()).toEqual({
-      actions: [],
+      actions: ["service_up", "service_down", "service_restart"],
       runTestsEnvs: ["local"],
       logsRemote: false,
       approvals: true,
@@ -47,7 +47,7 @@ describe("readMcpConfig", () => {
       ].join("\n"),
     );
     expect(readMcpConfig(undefined, {})).toEqual({
-      actions: [],
+      actions: ["service_up", "service_down", "service_restart"],
       notReadFromOrg: ["mcp.actions"],
       runTestsEnvs: ["local", "dev"],
       logsRemote: true,
@@ -83,5 +83,14 @@ describe("readMcpConfig", () => {
   it("refuses a non-boolean mcp.approvals: a typo must not silently keep them on", () => {
     mockOrgConfig("mcp:\n  approvals: 'no'\n");
     expect(() => readMcpConfig()).toThrow(/mcp\.approvals: true or false/);
+  });
+
+  it("a leading - turns one of the default verbs off (issue 2448)", () => {
+    mockOrgConfig("environments: [local]\n");
+    expect(
+      readMcpConfig(undefined, {
+        mcp: { actions: ["-service_restart", "run_tests"] },
+      }).actions,
+    ).toEqual(["service_up", "service_down", "run_tests"]);
   });
 });

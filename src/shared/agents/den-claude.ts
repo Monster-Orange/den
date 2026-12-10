@@ -9,7 +9,12 @@ import { spawnSync } from "child_process";
 import { randomUUID } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
-import { MCP_ACTIONS, configuredRuntimeBin } from "../den-config.js";
+import {
+  DEFAULT_MCP_ACTIONS,
+  MCP_ACTIONS,
+  configuredRuntimeBin,
+} from "../den-config.js";
+import { serviceVerbRules } from "../mcp-actions.js";
 import { rolePrompt } from "./personas.js";
 import { LOST_FILE } from "./guardrails/lost-marks.js";
 import {
@@ -134,7 +139,9 @@ export function denToolRules(server: string): {
 } {
   return {
     allow: [`mcp__${server}`, `mcp__${server}__*`],
-    ask: MCP_ACTIONS.map((a) => `mcp__${server}__${a}`),
+    ask: MCP_ACTIONS.filter((a) => !DEFAULT_MCP_ACTIONS.includes(a)).map(
+      (a) => `mcp__${server}__${a}`,
+    ),
   };
 }
 
@@ -661,6 +668,7 @@ function common(input: LaunchInput): {
     ...allowRules(input.allow ?? []),
     ...gateAllowRules(gate?.cli, input.allow ?? []),
     ...(den?.allow ?? []),
+    ...serviceVerbRules(input.mcp.name),
     ...hubAllow,
   ];
   const ask = den?.ask ?? [];

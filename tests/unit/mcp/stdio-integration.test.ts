@@ -41,8 +41,7 @@ beforeAll(async () => {
         url.pathname === "/api/health"
           ? [{ repo: "shop", service: "api", ok: true }]
           : url.pathname === "/api/server-info"
-            ?
-              { pid: process.pid, version: "0.2.6", root, product: "den" }
+            ? { pid: process.pid, version: "0.2.6", root, product: "den" }
             : url.pathname === "/api/workspaces"
               ? {
                   active: ["north", "south"],
@@ -137,7 +136,7 @@ describe("bin/den mcp over stdio", () => {
         "run_tests",
       ]),
     );
-    expect(names).not.toContain("service_down");
+    expect(names).toContain("service_down");
     expect(names).not.toContain("workspace_sync");
 
     const status = await request(3, "tools/call", {
@@ -213,7 +212,8 @@ describe("bin/den mcp --call / --list (one shot)", () => {
     expect(names).toEqual(
       expect.arrayContaining(["status", "service_up", "run_tests"]),
     );
-    expect(names).not.toContain("service_down");
+    expect(names).toContain("service_down");
+    expect(names).not.toContain("workspace_sync");
   }, 30_000);
 
   it("--call runs one read tool over HTTP and prints its result", async () => {
