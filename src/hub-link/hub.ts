@@ -776,7 +776,6 @@ export async function hubCall(
 }
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
-
 export async function hubWhoami(
   url: string,
   token: string,
