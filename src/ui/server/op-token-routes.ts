@@ -1,5 +1,12 @@
 import type * as http from "http";
-import type { OpTokenView } from "../../secrets/op-token-file.js";
+import {
+  opTokenView,
+  removeOpToken,
+  saveOpToken,
+  type OpTokenView,
+} from "../../secrets/op-token-file.js";
+import { readUserConfig, writeUserConfig } from "../../shared/den-config.js";
+import { getStateDir } from "../../shared/paths.js";
 
 export interface OpTokenRouteDeps {
   isAgent: (req: http.IncomingMessage) => boolean;
@@ -51,4 +58,27 @@ export function handleOpTokenRoute(
     if (!res.headersSent) refuse("not_saved", "not saved", 500);
   });
   return true;
+}
+
+export const opTokenNow = (): OpTokenView =>
+  opTokenView(readUserConfig().secrets?.onepassword?.token, getStateDir());
+
+const files = () => ({
+  stateDir: getStateDir(),
+  readUser: readUserConfig,
+  writeUser: writeUserConfig,
+});
+
+export function handleOpTokenHere(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  pathname: string,
+  d: Pick<OpTokenRouteDeps, "isAgent" | "log" | "readBody" | "sendJson">,
+): boolean {
+  return handleOpTokenRoute(req, res, pathname, {
+    ...d,
+    save: (token) => saveOpToken(token, files()),
+    remove: () => removeOpToken(files()),
+    view: opTokenNow,
+  });
 }

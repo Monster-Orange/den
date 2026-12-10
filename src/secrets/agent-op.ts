@@ -1,4 +1,6 @@
 import { execFile } from "child_process";
+import * as fs from "fs";
+import * as yaml from "yaml";
 import { applyEnvHold, DEFAULT_ENV_HOLD } from "../shared/agents/env-hold.js";
 import { withSessionPath } from "../shared/agents/runtimes.js";
 import {
@@ -20,6 +22,20 @@ export async function agentOpEnv(
   } catch {
     return {};
   }
+}
+
+export async function agentOpEnvOf(
+  userConfigFile: string,
+  env: NodeJS.ProcessEnv,
+): Promise<Record<string, string>> {
+  let source: string | undefined;
+  try {
+    const user = yaml.parse(fs.readFileSync(userConfigFile, "utf-8"));
+    source = user?.secrets?.onepassword?.token ?? undefined;
+  } catch {
+    source = undefined;
+  }
+  return agentOpEnv(source, env);
 }
 
 export async function agentOpAccess(i: {

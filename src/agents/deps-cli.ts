@@ -34,8 +34,6 @@ import {
 import type { PermissionIntent } from "../shared/agents/permissions.js";
 import type { CatalogEntry } from "../shared/agents/catalog.js";
 import type { SecretsProvider, SecretRef } from "../secrets/stores/types.js";
-import { agentOpEnv } from "../secrets/agent-op.js";
-import { readSecretsConfig } from "../secrets/stores/index.js";
 import {
   type AccountSource,
   type PickDeps,
@@ -181,7 +179,6 @@ export interface AgentsDeps extends SessionsDeps {
   };
   signInSource?: () => AccountSource | null;
   signInCapped?: (runtimeId: string, accountId: string) => boolean;
-  opSource?: () => string | undefined;
   processes?: () => ProcessRow[];
   workspaceRepos?: (ws: string) => string[];
   workspaceMcpServers?: (ws: string) => unknown;
@@ -270,7 +267,6 @@ export interface AgentsResolved extends Resolved {
     runtimeId?: string,
     folder?: string,
   ) => Promise<AgentSignIn>;
-  agentOp: () => Promise<Record<string, string>>;
 }
 
 export interface AgentSignIn {
@@ -707,18 +703,6 @@ export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
       d.hubAgentUnbind ??
       ((id) => unbindAgentHubToken(base.stateDir, d.hub ?? defaultHub, id)),
     processes: d.processes ?? readProcesses,
-    agentOp: async () => {
-      let source: string | undefined;
-      try {
-        source = (
-          d.opSource ??
-          (() => readSecretsConfig().onepassword?.token ?? undefined)
-        )();
-      } catch {
-        source = undefined;
-      }
-      return agentOpEnv(source, base.env);
-    },
     agentSignIn: (tokenEnv, runtimeId, folder) =>
       agentSignInEnv(
         tokenEnv,

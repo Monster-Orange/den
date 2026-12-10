@@ -614,15 +614,10 @@ import {
 import {
   handleAccountsRoute,
   handleKeepRunningRoutes,
+  opTokenNow,
   handleSignInTokenRoute,
   noteKeepRunningOffer,
 } from "./keep-running-routes.js";
-import { handleOpTokenRoute } from "./op-token-routes.js";
-import {
-  opTokenView,
-  removeOpToken,
-  saveOpToken,
-} from "../../secrets/op-token-file.js";
 import { handleEdgeUpRoute } from "../../edge/edge-up-routes.js";
 import { handleAddressRoutes } from "../../edge/address-routes.js";
 import {
@@ -1059,13 +1054,6 @@ function noteSlowRequest(
     "warn",
   );
 }
-
-const storedOpSource = () => readUserConfig().secrets?.onepassword?.token;
-const opTokenFiles = () => ({
-  stateDir: getStateDir(),
-  readUser: readUserConfig,
-  writeUser: writeUserConfig,
-});
 
 function readUserConfigSafe(): unknown {
   try {
@@ -6639,18 +6627,6 @@ async function handleRequest(
   )
     return;
   if (
-    handleOpTokenRoute(req, res, pathname, {
-      isAgent: (r) => !!(agentPrincipalOf(r) || auditActorOf(r)),
-      save: (token) => saveOpToken(token, opTokenFiles()),
-      remove: () => removeOpToken(opTokenFiles()),
-      view: () => opTokenView(storedOpSource(), getStateDir()),
-      log: (l) => serverLog(`  ${l}`, "lifecycle"),
-      readBody,
-      sendJson: (r, body, status) => sendJson(r, body, status),
-    })
-  )
-    return;
-  if (
     handleKeepRunningRoutes(req, res, pathname, {
       isAgent: (r) => !!(agentPrincipalOf(r) || auditActorOf(r)),
       platform: () => process.platform,
@@ -9397,7 +9373,7 @@ async function handleRequest(
         machine_name: machineNameSetting(user),
         machine_name_default: machineLabel(null, os.hostname()),
         ...agentGitSettingsData(user),
-        op_token: opTokenView(storedOpSource(), getStateDir()),
+        op_token: opTokenNow(),
       });
     }
     if (req.method === "POST") {

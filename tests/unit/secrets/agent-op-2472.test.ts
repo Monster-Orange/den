@@ -100,8 +100,15 @@ function planner(r: Rig) {
 }
 
 async function startPlanner(source: () => string | undefined) {
-  const r = await rig({ opSource: source });
+  const r = await rig();
   planner(r);
+  const config = r.deps.userConfigFile!();
+  fs.mkdirSync(path.dirname(config), { recursive: true });
+  const token = source();
+  fs.writeFileSync(
+    config,
+    JSON.stringify({ secrets: { onepassword: token ? { token } : {} } }),
+  );
   r.deps.env = {
     ...r.deps.env,
     OP_SERVICE_ACCOUNT_TOKEN: "caller-own-value",

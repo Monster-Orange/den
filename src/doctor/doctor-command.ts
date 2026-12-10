@@ -2550,8 +2550,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
         }
       }
       r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks);
-      r.checks.push((await tokenRefusalRow()).check);
-      r.checks.push((await opAccessRow()).check);
+      r.checks.push((await tokenRefusalRow()).check, (await opAccessRow()).check);
       r.checks.push((await serverLogRow()).check);
       const bx = await gateBoxRows();
       if (bx.lines.length) r.checks.push(bx.check);
@@ -2711,8 +2710,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   const osUser = osUserDoctorRow(product().cli);
   if (osUser) console.log(osUser.line);
   for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines]) console.log(l);
-  for (const l of (await tokenRefusalRow()).lines) console.log(l);
-  console.log((await opAccessRow()).line);
+  for (const l of [...(await tokenRefusalRow()).lines, (await opAccessRow()).line]) console.log(l);
   for (const l of (await serverLogRow()).lines) console.log(l);
   for (const l of (await gateBoxRows()).lines) console.log(l);
   for (const l of (await gateVmRows()).lines) console.log(l);
