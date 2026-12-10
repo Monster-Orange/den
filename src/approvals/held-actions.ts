@@ -36,6 +36,7 @@ import type {
   HeldCheck,
 } from "./approval-routes.js";
 import type { AskedBy } from "./approvals.js";
+import { pullOnRestart } from "../updates/team-settings.js";
 import type {
   AgentCreateCheck,
   PersonaHeldCheck,
@@ -430,10 +431,18 @@ export function heldActions(d: HeldActionDeps): HeldActions {
         return { ok: false, error: "this Den can't restart itself" };
       return {
         ok: true,
-        args: { reason },
+        args: { reason, ...(a.pull === true ? { pull: true } : {}) },
         summary: `restart Den (${reason})`,
         params: { reason },
         ...reviewLines([
+          ...(a.pull === true
+            ? [
+                line(
+                  "Den first takes the distribution's newest settings (fast-forward only).",
+                  "ap.det.den_restart.pull",
+                ),
+              ]
+            : []),
           line(
             "Den stops and starts again at the same address, on the version installed now.",
             "ap.det.den_restart.restart",
@@ -447,6 +456,8 @@ export function heldActions(d: HeldActionDeps): HeldActions {
       };
     },
     async run(a, asked) {
+      const why = a.pull === true ? await pullOnRestart() : null;
+      if (why) return { ok: false, error: why };
       return d.restartDen!(String(a.reason), asked);
     },
   };

@@ -1,0 +1,117 @@
+import { afterAll, describe, expect, it } from "@jest/globals";
+import { execFileSync } from "child_process";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+import { runCommand } from "../../../src/updates/den-update.js";
+import {
+  pullSettings,
+  settingsChange,
+  settingsPass,
+} from "../../../src/updates/team-settings.js";
+import type { UpdateCheckDeps } from "../../../src/updates/update-check.js";
+
+const NAME = "@acme/engine";
+const tmp: string[] = [];
+const git = (cwd: string, ...a: string[]) =>
+  execFileSync(
+    "git",
+    [
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=1+octocat@users.noreply.github.com",
+      "-c",
+      "commit.gpgsign=false",
+      ...a,
+    ],
+    { cwd, encoding: "utf8" },
+  );
+
+function team() {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "team-set-"));
+  tmp.push(base);
+  const origin = path.join(base, "origin.git");
+  const maint = path.join(base, "maint");
+  const mine = path.join(base, "mine");
+  fs.mkdirSync(maint);
+  git(base, "init", "--bare", "-b", "main", origin);
+  git(maint, "init", "-b", "main");
+  git(maint, "remote", "add", "origin", origin);
+  fs.writeFileSync(
+    path.join(maint, "package.json"),
+    JSON.stringify({ dependencies: { [NAME]: "1.2.0" } }),
+  );
+  fs.writeFileSync(path.join(maint, "acme.yml"), "a: 1\n");
+  git(maint, "add", ".");
+  git(maint, "commit", "-m", "start");
+  git(maint, "push", "origin", "main");
+  git(base, "clone", origin, mine);
+  const change = () => {
+    fs.writeFileSync(path.join(maint, "acme.yml"), "a: 2\n");
+    git(maint, "commit", "-am", "settings");
+    git(maint, "push", "origin", "main");
+  };
+  return { mine, change };
+}
+
+afterAll(() => {
+  for (const d of tmp) fs.rmSync(d, { recursive: true, force: true });
+});
+
+describe("a config-only change to the distribution (issue 2443, item 4)", () => {
+  it("is seen only when the remote has a config commit this folder lacks", async () => {
+    const t = team();
+    const read = () => settingsChange(t.mine, NAME, "acme.yml", runCommand);
+    expect(await read()).toBeNull();
+    t.change();
+    expect(await read()).toMatchObject({ by: "@octocat", ref: "origin/main" });
+    expect(await pullSettings(t.mine, NAME, runCommand)).toBeNull();
+    expect(await read()).toBeNull();
+  });
+
+  it("a local commit of one's own is not the maintainer's change", async () => {
+    const t = team();
+    fs.writeFileSync(path.join(t.mine, "acme.yml"), "a: 3\n");
+    git(t.mine, "commit", "-am", "mine");
+    expect(
+      await settingsChange(t.mine, NAME, "acme.yml", runCommand),
+    ).toBeNull();
+  });
+
+  const pass = (mode: "notify" | "ask" | "auto" | "off", idle = true) => {
+    const said: string[] = [];
+    const d = {
+      teamMode: () => mode,
+      idle: async () => idle,
+      settingsChange: async () => ({ id: "abc", by: "@octocat" }),
+      askRestart: async () => void said.push("ask"),
+      restartForSettings: async () => {
+        said.push("restart");
+        return { ok: true };
+      },
+      notice: (_v: string, _t: string, msg: { key: string }) =>
+        void said.push(msg.key),
+    } as unknown as UpdateCheckDeps;
+    return { d, said };
+  };
+
+  const said: ["notify" | "ask" | "auto" | "off", string[]][] = [
+    ["off", []],
+    ["notify", ["bell.m.settingsChanged"]],
+    ["ask", ["ask", "bell.m.settingsChanged"]],
+    ["auto", ["restart"]],
+  ];
+  it.each(said)("%s: said once", async (mode, want) => {
+    const t = pass(mode);
+    await settingsPass(t.d);
+    await settingsPass(t.d);
+    expect(t.said).toEqual(want);
+  });
+
+  it("auto waits for the agent's turn to end", async () => {
+    const t = pass("auto", false);
+    await settingsPass(t.d);
+    expect(t.said).toEqual([]);
+  });
+});

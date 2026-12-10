@@ -2461,6 +2461,8 @@
       "Den はいったん止まり、同じアドレスで、いまインストールされているバージョンのまま再び起動します。",
     "ap.det.den.carryOn":
       "エージェントとターミナルはそのまま続きます。開いているページは再接続します。",
+    "ap.det.den_restart.pull":
+      "まず Den はディストリビューションの最新の設定を取り込みます (fast-forward のみ)。",
     "ap.det.den_restart.told":
       "頼んだエージェントには、Den が戻ったときに知らせます。",
     "ap.det.den_update.latest":
@@ -3457,6 +3459,8 @@
     "bell.m.teamMoved": "{who} がこの __DEN_TITLE__ を {v} に移しました",
     "bell.m.teamMovedAsk":
       "{who} がこの __DEN_TITLE__ を {v} に移しました。都合のよいときに更新を許可してください",
+    "bell.m.settingsChanged":
+      "{who} がこの __DEN_TITLE__ の設定を変更しました。__DEN_TITLE__ の再起動が必要です",
     "bell.m.updateFailed": "__DEN_TITLE__ を {v} に更新できませんでした: {why}",
     "bell.m.updateWaits":
       "__DEN_TITLE__ の {v} への更新は待機中です: __DEN_TITLE__ エージェントがあなたの許可を待っています",

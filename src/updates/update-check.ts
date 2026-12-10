@@ -1,5 +1,6 @@
 import semver from "semver";
 import type { UpdateState } from "./den-update.js";
+import { settingsPass } from "./team-settings.js";
 import type { RoleWhy } from "./maintainer.js";
 import type { PinStep } from "./pin-commit.js";
 import type { NotificationStore } from "../notifications/notifications.js";
@@ -262,6 +263,9 @@ export interface UpdateCheckDeps {
   remotePin?(): Promise<string | null | false>;
   pinBy?(): Promise<string | null>;
   teamMode?(): FollowMode;
+  settingsChange?(): Promise<{ id: string; by: string | null } | null>;
+  askRestart?(reason: string): Promise<void>;
+  restartForSettings?(reason: string): Promise<{ ok: boolean; error?: string }>;
   role(): "lead" | "follower";
   maintainerWhy?(): RoleWhy;
   noMaintainerNote?(): void;
@@ -544,6 +548,7 @@ export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
       const want = lead ? await d.latest().catch(() => null) : await target(d);
       if (!newer(want, have)) {
         notWaiting();
+        if (!lead) await settingsPass(d);
         return { did: "current" };
       }
       const last = d.last();

@@ -2538,6 +2538,8 @@
       "Den se detiene y vuelve a arrancar en la misma dirección, con la versión instalada ahora.",
     "ap.det.den.carryOn":
       "Los agentes y las terminales siguen donde estaban; las páginas abiertas se vuelven a conectar.",
+    "ap.det.den_restart.pull":
+      "Den primero toma los ajustes más recientes de la distribución (solo avance rápido).",
     "ap.det.den_restart.told":
       "Al agente que lo pidió se le avisa cuando Den vuelve.",
     "ap.det.den_update.latest":
@@ -3575,6 +3577,8 @@
     "bell.m.teamMoved": "{who} movió este __DEN_TITLE__ a {v}",
     "bell.m.teamMovedAsk":
       "{who} movió este __DEN_TITLE__ a {v}. Permite la actualización cuando te venga bien",
+    "bell.m.settingsChanged":
+      "{who} cambió los ajustes de este __DEN_TITLE__; __DEN_TITLE__ necesita reiniciarse",
     "bell.m.updateFailed": "__DEN_TITLE__ no pudo actualizarse a {v}: {why}",
     "bell.m.updateWaits":
       "La actualización de __DEN_TITLE__ a {v} espera: el agente de __DEN_TITLE__ espera tu permiso",

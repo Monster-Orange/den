@@ -3330,6 +3330,8 @@
       "Den stops and starts again at the same address, on the version installed now.",
     "ap.det.den.carryOn":
       "Agents and terminals carry on where they were; open pages reconnect.",
+    "ap.det.den_restart.pull":
+      "Den first takes the distribution's newest settings (fast-forward only).",
     "ap.det.den_restart.told": "The agent that asked is told when Den is back.",
     "ap.det.den_update.latest":
       "Den gets the latest version from npm for this distribution, checks it with doctor, and restarts on it.",
@@ -4283,6 +4285,8 @@
     "bell.m.teamMoved": "{who} moved this __DEN_TITLE__ to {v}",
     "bell.m.teamMovedAsk":
       "{who} moved this __DEN_TITLE__ to {v}. Allow the update when it suits you",
+    "bell.m.settingsChanged":
+      "{who} changed this __DEN_TITLE__'s settings; __DEN_TITLE__ needs a restart",
     "bell.m.updateFailed": "__DEN_TITLE__ couldn't update to {v}: {why}",
     "bell.m.updateWaits":
       "__DEN_TITLE__'s update to {v} waits: the __DEN_TITLE__ agent is waiting on your Allow",
