@@ -37,6 +37,39 @@ export function currentBranch(repoPath: string): Promise<string | null> {
   });
 }
 
+function configStackRows(
+  env: Environment,
+  inView: { name: string; config: WorkspaceConfig }[],
+  seen: Set<string>,
+  listed: readonly { repo: string }[],
+  daemonOwners: Map<string, string[]>,
+) {
+  const listedRepos = new Set(listed.map((e) => e.repo));
+  return inView.flatMap((ws) =>
+    stacksOf(ws.name)
+      .filter((s) => !s.repoPath && !seen.has(s.name) && !!seen.add(s.name))
+      .filter((s) => !listedRepos.has(s.repo) || !!ws.config.services[s.repo])
+      .map((s) => ({
+        repo: s.name,
+        service: s.name,
+        address: s.name,
+        repoPath: stackRepoPath(s),
+        commands: env === "local" ? ["up", "down", "restart"] : [],
+        logs: null,
+        mode: "dev-managed" as const,
+        branch: null as string | null,
+        fromCatalog: false,
+        isEntrypoint: true,
+        autostart: true,
+        owners: daemonOwners.get(s.name) ?? [],
+        inWorkspaces: [ws.name],
+        deps: [] as string[],
+        cloned: fs.existsSync(stackRepoPath(s)),
+        manifestLayers: [],
+      })),
+  );
+}
+
 export async function buildServicesList(
   env: Environment,
   wsOverride: string | null,
@@ -127,109 +160,90 @@ export async function buildServicesList(
   const pendingBranches: Promise<void>[] = [];
   const catalogEntries = inView.flatMap((ws) => {
     const noAutostart = noAutostartBy.get(ws.name) ?? new Set<string>();
-    return (
-      listWorkspaceServices(ws.config, catalog, ws.name)
-        .filter((r) => hasRuntime(repoKind(r.repoPath)))
-        .filter((r) => !seen.has(r.address) && !!seen.add(r.address))
-        .flatMap((resolved) => {
-          const inWorkspaces = ownersOf.get(resolved.address) ?? [ws.name];
-          const { manifest, layers: manifestLayers } = loadManifest(
-            resolved.repoPath,
+    return listWorkspaceServices(ws.config, catalog, ws.name)
+      .filter((r) => hasRuntime(repoKind(r.repoPath)))
+      .filter((r) => !seen.has(r.address) && !!seen.add(r.address))
+      .flatMap((resolved) => {
+        const inWorkspaces = ownersOf.get(resolved.address) ?? [ws.name];
+        const { manifest, layers: manifestLayers } = loadManifest(
+          resolved.repoPath,
+        );
+        const svc = manifest?.services?.[resolved.subsystem];
+        if (!manifest || !svc) {
+          return [
+            {
+              repo: resolved.repoName,
+              service: resolved.subsystem,
+              address: resolved.address,
+              repoPath: resolved.repoPath,
+              commands: [] as string[],
+              logs: null,
+              mode: resolved.mode,
+              branch: resolved.branch as string | null,
+              fromCatalog: true,
+              isEntrypoint: false,
+              autostart: !noAutostart.has(resolved.repoName),
+              owners: daemonOwners.get(resolved.address) ?? [],
+              inWorkspaces,
+              deps: [] as string[],
+              cloned: fs.existsSync(resolved.repoPath),
+              manifestLayers,
+              ...(runsNothing(manifest) ? { runsNothing: true } : {}),
+              ...servicePlacement(null, resolved.subsystem, env),
+            },
+          ];
+        }
+        const entry = {
+          repo: resolved.repoName,
+          service: resolved.subsystem,
+          address: resolved.address,
+          repoPath: resolved.repoPath,
+          commands: withDown(
+            Object.keys(
+              env === "local"
+                ? effectiveLocalCommands(
+                    manifest,
+                    resolved.subsystem,
+                    resolved.repoName,
+                    ws.name,
+                  )
+                : (svc.commands?.[env] ?? {}),
+            ),
+          ),
+          ...(env === "local"
+            ? { upTargets: upTargetsOf(ws.name, resolved.repoName) }
+            : {}),
+          logs: svc.logs?.[env] ?? null,
+          mode: resolved.mode,
+          branch: resolved.branch as string | null,
+          fromCatalog: true,
+          isEntrypoint: manifest.entrypoint === resolved.subsystem,
+          autostart: !noAutostart.has(resolved.repoName),
+          owners: daemonOwners.get(resolved.address) ?? [],
+          inWorkspaces,
+          deps: (svc.depends_on ?? []).map((d) =>
+            resolveDepAddress(depService(d), catalog, ws.config, ws.name),
+          ),
+          cloned: true,
+          manifestLayers,
+          ...servicePlacement(manifest, resolved.subsystem, env),
+        };
+        if (entry.branch == null)
+          pendingBranches.push(
+            branchOf(resolved.repoPath).then((b) => {
+              entry.branch = b;
+            }),
           );
-          const svc = manifest?.services?.[resolved.subsystem];
-          if (!manifest || !svc) {
-            return [
-              {
-                repo: resolved.repoName,
-                service: resolved.subsystem,
-                address: resolved.address,
-                repoPath: resolved.repoPath,
-                commands: [] as string[],
-                logs: null,
-                mode: resolved.mode,
-                branch: resolved.branch as string | null,
-                fromCatalog: true,
-                isEntrypoint: false,
-                autostart: !noAutostart.has(resolved.repoName),
-                owners: daemonOwners.get(resolved.address) ?? [],
-                inWorkspaces,
-                deps: [] as string[],
-                cloned: fs.existsSync(resolved.repoPath),
-                manifestLayers,
-                ...(runsNothing(manifest) ? { runsNothing: true } : {}),
-                ...servicePlacement(null, resolved.subsystem, env),
-              },
-            ];
-          }
-          const entry = {
-            repo: resolved.repoName,
-            service: resolved.subsystem,
-            address: resolved.address,
-            repoPath: resolved.repoPath,
-            commands: withDown(
-              Object.keys(
-                env === "local"
-                  ? effectiveLocalCommands(
-                      manifest,
-                      resolved.subsystem,
-                      resolved.repoName,
-                      ws.name,
-                    )
-                  : (svc.commands?.[env] ?? {}),
-              ),
-            ),
-            ...(env === "local"
-              ? { upTargets: upTargetsOf(ws.name, resolved.repoName) }
-              : {}),
-            logs: svc.logs?.[env] ?? null,
-            mode: resolved.mode,
-            branch: resolved.branch as string | null,
-            fromCatalog: true,
-            isEntrypoint: manifest.entrypoint === resolved.subsystem,
-            autostart: !noAutostart.has(resolved.repoName),
-            owners: daemonOwners.get(resolved.address) ?? [],
-            inWorkspaces,
-            deps: (svc.depends_on ?? []).map((d) =>
-              resolveDepAddress(depService(d), catalog, ws.config, ws.name),
-            ),
-            cloned: true,
-            manifestLayers,
-            ...servicePlacement(manifest, resolved.subsystem, env),
-          };
-          if (entry.branch == null)
-            pendingBranches.push(
-              branchOf(resolved.repoPath).then((b) => {
-                entry.branch = b;
-              }),
-            );
-          return [entry];
-        })
-    );
+        return [entry];
+      });
   });
 
-  const listedRepos = new Set(catalogEntries.map((e) => e.repo));
-  const stackEntries = inView.flatMap((ws) =>
-    stacksOf(ws.name)
-      .filter((s) => !s.repoPath && !seen.has(s.name) && !!seen.add(s.name))
-      .filter((s) => !listedRepos.has(s.repo) || !!ws.config.services[s.repo])
-      .map((s) => ({
-        repo: s.name,
-        service: s.name,
-        address: s.name,
-        repoPath: stackRepoPath(s),
-        commands: env === "local" ? ["up", "down", "restart"] : [],
-        logs: null,
-        mode: "dev-managed" as const,
-        branch: null as string | null,
-        fromCatalog: false,
-        isEntrypoint: true,
-        autostart: true,
-        owners: daemonOwners.get(s.name) ?? [],
-        inWorkspaces: [ws.name],
-        deps: [] as string[],
-        cloned: fs.existsSync(stackRepoPath(s)),
-        manifestLayers: [],
-      })),
+  const stackEntries = configStackRows(
+    env,
+    inView,
+    seen,
+    catalogEntries,
+    daemonOwners,
   );
 
   const catalogRepos = new Set(Object.keys(catalog));

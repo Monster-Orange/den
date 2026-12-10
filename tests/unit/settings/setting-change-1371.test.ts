@@ -386,7 +386,11 @@ describe("USER_ONLY_WIDENING matches what den-config reads (issue 1371)", () => 
         { mcp: { actions: ["service_try"] } } as DenConfig,
         {},
       );
-      expect(r.actions).toEqual([]);
+      expect(r.actions).toEqual([
+        "service_up",
+        "service_down",
+        "service_restart",
+      ]);
       expect(r.notReadFromOrg).toEqual(["mcp.actions"]);
     },
     "agents.*.grants": () => {

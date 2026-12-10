@@ -5,10 +5,7 @@ import { RUN_AND_QA_LOCALLY } from "../../../src/shared/agents/personas.js";
 import { DEFAULT_MCP_ACTIONS } from "../../../src/shared/den-config.js";
 
 const server = fs.readFileSync(
-  path.resolve(
-    __dirname,
-    "../../../src/shared/agents/server-pack/server.md",
-  ),
+  path.resolve(__dirname, "../../../src/shared/agents/server-pack/server.md"),
   "utf-8",
 );
 const optIn = server.slice(server.indexOf("(`mcp.actions`):"));

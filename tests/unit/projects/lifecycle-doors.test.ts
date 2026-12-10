@@ -176,10 +176,7 @@ beforeAll(async () => {
     path.join(repos, "api", ".den.yml"),
     "name: api\nservices:\n  api:\n    commands:\n      local:\n        up: run-up\n        down: run-down\n",
   );
-  write(
-    path.join(repos, "infra-repo", "docker-compose.yml"),
-    compose("cache"),
-  );
+  write(path.join(repos, "infra-repo", "docker-compose.yml"), compose("cache"));
   process.env.DEN_ROOT = root;
   process.env.DEN_STATE_DIR = path.join(tmp, "state");
   process.env.XDG_DATA_HOME = path.join(tmp, "data");
@@ -283,26 +280,24 @@ async function reached(t: Target, verb: Verb): Promise<void> {
 }
 
 describe("every runnable kind starts, stops and restarts through the CLI, the pages and the agent tools", () => {
-  it.each(CASES)(
-    "CLI: $verb $kind $address",
-    async ({ verb, t }) => {
-      const resolved = runner.resolveService(t.address, t.workspace);
-      expect(resolved).not.toBeNull();
-      expect(
-        runner.previewServiceCommand(t.address, verb, t.workspace).kind,
-      ).toBe("run");
-      expect(await execute(t.address, verb, t.workspace)).toBe(0);
-      await reached(t, verb);
-    },
-  );
+  it.each(CASES)("CLI: $verb $kind $address", async ({ verb, t }) => {
+    const resolved = runner.resolveService(t.address, t.workspace);
+    expect(resolved).not.toBeNull();
+    expect(
+      runner.previewServiceCommand(t.address, verb, t.workspace).kind,
+    ).toBe("run");
+    expect(await execute(t.address, verb, t.workspace)).toBe(0);
+    await reached(t, verb);
+  });
 
   function cli(args: string[]) {
     const cwd = fs.mkdtempSync(path.join(tmp, "elsewhere-"));
-    return real.spawnSync(
-      path.resolve(__dirname, "../../../bin/den"),
-      args,
-      { cwd, encoding: "utf-8", env: process.env, timeout: 60_000 },
-    );
+    return real.spawnSync(path.resolve(__dirname, "../../../bin/den"), args, {
+      cwd,
+      encoding: "utf-8",
+      env: process.env,
+      timeout: 60_000,
+    });
   }
 
   it.each(LIFECYCLE_EXEC_CMDS)(
@@ -313,7 +308,7 @@ describe("every runnable kind starts, stops and restarts through the CLI, the pa
         ["shop", "infra/cache", "infra"],
       ]) {
         const r = cli([verb, "default", ...names, "--dry-run"]);
-          expect(r.status).toBe(0);
+        expect(r.status).toBe(0);
         for (const a of names) expect(r.stdout).toContain(a);
       }
     },
@@ -334,12 +329,13 @@ describe("every runnable kind starts, stops and restarts through the CLI, the pa
     "pages: $verb $kind $address",
     async ({ verb, t }) => {
       const rows = await services.buildServicesList("local", t.workspace);
-      const row = rows.find((r) => r.repo === t.repo && r.service === t.service);
+      const row = rows.find(
+        (r) => r.repo === t.repo && r.service === t.service,
+      );
       expect(row?.commands).toContain(verb);
       const address =
         runner.resolveService(`${row!.repo}/${row!.service}`, t.workspace)
-          ?.address ??
-        runner.resolveService(row!.repo, t.workspace)!.address;
+          ?.address ?? runner.resolveService(row!.repo, t.workspace)!.address;
       expect(await execute(address, verb, t.workspace)).toBe(0);
       await reached(t, verb);
     },

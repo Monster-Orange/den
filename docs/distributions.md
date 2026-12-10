@@ -3353,8 +3353,7 @@ only (an agent's sandbox can't write it):
 ```yaml
 # config/local/user.yml
 mcp:
-  actions:
-    [workspace_sync, run_tests, -service_restart]
+  actions: [workspace_sync, run_tests, -service_restart]
 ```
 
 The rest of the `mcp:` block stays in the org config (`config/<name>.yml`):

@@ -107,6 +107,18 @@ describe("compose commands", () => {
     expect(eff.setup).toBe("make setup");
     expect(eff.down).toEqual(expect.objectContaining({ detachable: false }));
     expect(composeCommands(declared, "worker", "demo-api", "demo")).toEqual({
+      up: {
+        cmd: expect.stringMatching(
+          /stack up demo-api -w demo --service "worker"$/,
+        ),
+        detachable: false,
+      },
+      down: {
+        cmd: expect.stringMatching(
+          /stack down demo-api -w demo --service "worker"$/,
+        ),
+        detachable: false,
+      },
       restart: {
         cmd: expect.stringMatching(
           /stack restart demo-api -w demo --service "worker"$/,

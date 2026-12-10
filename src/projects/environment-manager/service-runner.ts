@@ -1,11 +1,14 @@
-
 import { rememberSecretValues } from "../../secrets/secret-values.js";
 import { repoHasRuntime } from "../repo-kind.js";
+import { effectiveLocalCommands } from "../stacks/manifest-commands.js";
 import {
-  effectiveLocalCommands,
-  stackCommandLine,
-} from "../stacks/manifest-commands.js";
-import { findStackTarget } from "../stacks/targets.js";
+  serviceSecretEnvSpec,
+  startsService,
+} from "./service-secret-spec.js";
+import {
+  resolveStackService,
+  runStackCommand,
+} from "../stacks/service-resolve.js";
 import { manifestStackName } from "../stacks/config.js";
 import { claimHealthyStack } from "../stacks/owners.js";
 import fs from "fs";
@@ -86,7 +89,6 @@ import {
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 export type { ServiceHealthResult };
 export { checkServiceHealth, checkCatalogHealth };
-
 
 export interface DaemonRecord {
   address: string;
@@ -733,7 +735,6 @@ function pruneAgainst(
   return pruned;
 }
 
-
 export function resolveService(
   address: string,
   workspaceName?: string,
@@ -751,23 +752,6 @@ export function resolveService(
   if (candidates.length === 1)
     return resolveListedService(candidates[0], ws, catalog);
   return candidates.length ? null : resolveStackService(address, ws.name);
-}
-
-function resolveStackService(
-  address: string,
-  workspace: string,
-): ResolvedService | null {
-  const t = findStackTarget(address, workspace);
-  if (!t) return null;
-  return {
-    address,
-    repoName: t.stack.name,
-    subsystem: t.stack.service ?? t.stack.name,
-    repoPath: t.repoPath,
-    branch: null,
-    mode: "dev-managed",
-    stack: t.stack,
-  };
 }
 
 type NamedWorkspace = { name: string; config: WorkspaceConfig };
@@ -882,7 +866,6 @@ export function getWorkspaceServices(
   const catalog = readCatalog();
   return listWorkspaceServices(ws.config, catalog, ws.name);
 }
-
 
 function commandDefToString(cmdDef: CommandDef): string {
   return typeof cmdDef === "string" ? cmdDef : cmdDef.cmd;
@@ -1411,22 +1394,6 @@ function repoStartedFallback(
       };
 }
 
-
-function startsService(command: string): boolean {
-  return command === "up" || command === "restart";
-}
-
-function serviceSecretEnvSpec(
-  resolved: ResolvedService,
-): SecretEnvSpec | undefined {
-  const raw = readManifest(resolved.repoPath)?.services?.[resolved.subsystem]
-    ?.secret_env;
-  return assertSecretEnvSpec(
-    raw,
-    `${resolved.address}: services.${resolved.subsystem}.secret_env`,
-  );
-}
-
 function spawningAddress(
   address: string,
   command: string,
@@ -1650,21 +1617,8 @@ export function runServiceCommand(
   }
 
   const { repoPath, subsystem } = resolved;
-  if (resolved.stack) {
-    const proc = spawnStreaming(
-      stackCommandLine(
-        command,
-        resolved.stack.name,
-        workspace,
-        resolved.stack.service,
-      ),
-      [],
-      env,
-      onLine,
-      onClose,
-    );
-    return { proc, detachable: false, interactive: false };
-  }
+  if (resolved.stack)
+    return runStackCommand(resolved.stack, { ...options, workspace, env });
   reconcileDaemonAddress(resolved);
 
   const explicit = options.explicit ?? true;
@@ -2241,11 +2195,9 @@ export function failedStartCleanup(
   return (now.containers?.length ?? 0) ? "clear-group" : "unregister";
 }
 
-
 export async function checkWorkspaceHealth(): Promise<ServiceHealthResult[]> {
   return checkCatalogHealth();
 }
-
 
 export interface ServiceListEntry extends ServiceHealthResult {
   commandsAvailable: string[];

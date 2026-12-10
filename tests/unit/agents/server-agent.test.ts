@@ -242,9 +242,18 @@ describe("starting it fast (ON-6 gate, 0.4.19)", () => {
     r.deps.agentSigning = () => undefined;
     await step("server agent start", startServerAgent(d(r), {}, server(true)));
     const perms = settingsOf(r).permissions!;
-    expect(perms.allow).toEqual(["mcp__acme", "mcp__acme__*"]);
+    expect(perms.allow).toEqual([
+      "mcp__acme",
+      "mcp__acme__*",
+      "mcp__acme__service_up",
+      "mcp__acme__service_down",
+      "mcp__acme__service_restart",
+    ]);
     expect(perms.ask).toEqual(
-      expect.arrayContaining(["mcp__acme__service_up", "mcp__acme__run_tests"]),
+      expect.arrayContaining([
+        "mcp__acme__workspace_sync",
+        "mcp__acme__run_tests",
+      ]),
     );
     expect(perms.ask!.every((x) => x.startsWith("mcp__acme__"))).toBe(true);
     await step(
@@ -256,7 +265,11 @@ describe("starting it fast (ON-6 gate, 0.4.19)", () => {
       }),
     );
     const ws = settingsOf(r).permissions ?? {};
-    expect((ws.allow ?? []).filter((x) => x.startsWith("mcp__"))).toEqual([]);
+    expect((ws.allow ?? []).filter((x) => x.startsWith("mcp__"))).toEqual([
+      "mcp__acme__service_up",
+      "mcp__acme__service_down",
+      "mcp__acme__service_restart",
+    ]);
     expect(ws.ask).toBeUndefined();
   });
 

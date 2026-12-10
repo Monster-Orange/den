@@ -14,6 +14,7 @@ import {
   MCP_ACTIONS,
   configuredRuntimeBin,
 } from "../den-config.js";
+import { serviceVerbRules } from "../mcp-actions.js";
 import { rolePrompt } from "./personas.js";
 import { LOST_FILE } from "./guardrails/lost-marks.js";
 import {
@@ -130,10 +131,6 @@ export const DEN_CLAUDE_PERMISSIONS: RuntimePermissions = {
   },
   commandRules: COMMAND_RULES,
 };
-
-export function serviceVerbRules(server: string): string[] {
-  return DEFAULT_MCP_ACTIONS.map((a) => `mcp__${server}__${a}`);
-}
 
 export function denToolRules(server: string): {
   allow: string[];

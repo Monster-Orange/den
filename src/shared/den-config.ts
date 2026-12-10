@@ -1,4 +1,9 @@
-
+import {
+  DEFAULT_MCP_ACTIONS,
+  MCP_ACTIONS,
+  type McpAction,
+  resolveMcpActions,
+} from "./mcp-actions.js";
 import { agentSwitches } from "./agents/agent-switches.js";
 import {
   checkCoachConfig,
@@ -20,7 +25,10 @@ import { getDistRoot } from "./paths.js";
 import { writeUserFile } from "./setting-changes.js";
 import type { SecretsConfig } from "../secrets/stores/index.js";
 import type { OrgConfig } from "../projects/org.js";
-import { validateOrgSources, type WorkOrgsConfig } from "../projects/org-sources.js";
+import {
+  validateOrgSources,
+  type WorkOrgsConfig,
+} from "../projects/org-sources.js";
 import { ConfigError, isConfigError } from "./config-error.js";
 import { validateCatalog, type CatalogEntry } from "./agents/catalog.js";
 import type { Guardrails } from "./agents/guardrails.js";
@@ -41,7 +49,10 @@ import {
 } from "./agents/limit-defaults.js";
 
 import { product } from "./product.js";
-import { auditConfig, type ConfigAuditRow } from "../logs-audit/config-audit.js";
+import {
+  auditConfig,
+  type ConfigAuditRow,
+} from "../logs-audit/config-audit.js";
 import { statSettled } from "./stat-settled.js";
 const ROOT = getDistRoot();
 const DEN_CONFIG_PATH = path.join(ROOT, product().configFile);
@@ -1023,7 +1034,6 @@ export function isLocalEnabled(): boolean {
   return readDenConfig().environments.includes("local");
 }
 
-
 export interface SecurityConfig {
   owned_hosts?: string[];
   auto_targets?: boolean;
@@ -1048,22 +1058,7 @@ export function readSecurityAutoTargets(
   return config.security?.auto_targets === true;
 }
 
-
-export const MCP_ACTIONS = [
-  "service_up",
-  "service_down",
-  "service_restart",
-  "workspace_sync",
-  "run_tests",
-  "agent_resume",
-  "agent_import",
-] as const;
-export type McpAction = (typeof MCP_ACTIONS)[number];
-export const DEFAULT_MCP_ACTIONS: readonly McpAction[] = [
-  "service_up",
-  "service_down",
-  "service_restart",
-];
+export { MCP_ACTIONS, DEFAULT_MCP_ACTIONS, type McpAction };
 
 export interface ServerAgentConfig {
   self_update?: "ask" | "auto";
@@ -1276,18 +1271,7 @@ export function readMcpConfig(
     throw new Error(
       `mcp.actions: a list of action names (user.yml; got ${JSON.stringify(mine)})`,
     );
-  const named = new Set<McpAction>(DEFAULT_MCP_ACTIONS);
-  const off = new Set<McpAction>();
-  for (const entry of (mine as unknown[] | undefined) ?? []) {
-    const optOut = String(entry).startsWith("-");
-    const a = String(entry).slice(optOut ? 1 : 0);
-    if (!(MCP_ACTIONS as readonly string[]).includes(a))
-      throw new Error(
-        `mcp.actions: unknown action "${a}" (known: ${MCP_ACTIONS.join(", ")}; -<name> turns one off)`,
-      );
-    (optOut ? off : named).add(a as McpAction);
-  }
-  const actions = MCP_ACTIONS.filter((a) => named.has(a) && !off.has(a));
+  const actions = resolveMcpActions((mine as unknown[] | undefined) ?? []);
   const envList = raw.run_tests?.envs;
   const runTestsEnvs = (Array.isArray(envList) ? envList : ["local"]).map(
     (e) => {
@@ -1310,7 +1294,6 @@ export function readMcpConfig(
     approvals: raw.approvals !== false,
   };
 }
-
 
 export interface AgentsConfig {
   max_concurrent?: number;
@@ -2408,7 +2391,6 @@ function parseSessionsConfig(config: DenConfig): ResolvedSessionsConfig {
   return out;
 }
 
-
 export interface WebConfig {
   port?: number;
   keep_alive_seconds?: number;
@@ -2630,7 +2612,6 @@ export function readWebServiceConfig(
     logs: path.isAbsolute(expanded) ? expanded : path.join(distRoot, expanded),
   };
 }
-
 
 export const DEFAULT_RELEASE_CONFIG: ReleaseConfig = {
   deploy: false,
