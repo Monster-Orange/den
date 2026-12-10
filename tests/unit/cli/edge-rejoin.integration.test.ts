@@ -49,8 +49,11 @@ const connects = () =>
   fs
     .readFileSync(log, "utf-8")
     .split("\n")
-    .filter((l) => l.startsWith("network connect "))
-    .map((l) => l.replace(/ --alias \S+/g, ""));
+    .map((l) => l.replace(/ --alias \S+/g, ""))
+    .filter((l) => {
+      const [object, verb] = l.split(" ");
+      return object === "network" && verb === "connect";
+    });
 const routesFile = (project: string, dir = edgeDir) =>
   write(path.join(dir, "dynamic", `stack-${project}.yml`), "http: {}\n");
 
