@@ -3631,6 +3631,9 @@ notifications list` still lists it. A row's ⊘ turns its kind off after
   put in the bell in an hour. The next is refused (429) until the oldest
   is an hour old. `notifications.hub_poll_seconds` (default 60; 10 to
   3600, or 0 for never): how often Den reads Hub's notifications.
+  `notifications.dialog_minutes` (default 5, 1 to 1440): how long an agent's
+  terminal may show a dialog, with no turn, before the bell says that the
+  agent needs you. Several stuck agents make one entry that links each.
 - `GET /api/notifications` is the bell; `POST /api/notifications/read`,
   `/clear`, `/mute` and `/looking` change it, for people only. An agent
   reads it with `notifications_list` and changes nothing in it.

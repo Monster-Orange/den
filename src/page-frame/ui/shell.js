@@ -4164,6 +4164,8 @@
       "Promote {id} has had no npm version for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
     "bell.m.stuckWaiting":
       "{owner} has waited on you for {minutes} min while it owns release step {id}. Open: {line}. Backup: {backup}. Should the backup take it?",
+    "bell.m.stuckDialog": "{name} needs you: {line}",
+    "bell.m.stuckDialogs": "{n} agents need you",
     "bell.m.capHeld":
       "{name} didn't start: {n} of {limit} agents are running ({key}). Stop one, or raise {key}.",
     "bell.m.managedFiles":
@@ -10453,6 +10455,8 @@
     ".den-bell-row.rep { padding-left: 28px; }",
     ".den-bell-page { flex: none; font-size: 12px; color: var(--accent-text); white-space: nowrap; }",
     ".den-bell-row.opens { cursor: pointer; }",
+    ".den-bell-row.multi { flex-wrap: wrap; }",
+    ".den-bell-one { flex-basis: 100%; padding-left: 16px; font-size: 12.5px; overflow-wrap: anywhere; }",
     ".den-bell-x, .den-bell-row .den-ib { font: 500 11px var(--mono); background: none; color: var(--muted);",
     "  border: 1px solid var(--border); border-radius: 999px; padding: 0 6px; min-height: 20px; cursor: pointer; }",
     ".den-bell-row .den-ib { border-color: transparent; }",

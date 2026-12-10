@@ -1,4 +1,3 @@
-
 export interface TrustPrompt {
   match: RegExp;
   accept: string;
@@ -255,4 +254,44 @@ export function inputLineEmpty(
   if (!m) return false;
   const text = m[0].replace(/^[\s│]*[>❯]/u, "").replace(/│\s*$/u, "");
   return text.replace(/[\s\p{Zs}]/gu, "") === "";
+}
+
+const RULE_LINE = /^[ \t]*[╭┌]?[─━═]{3}/u;
+const LINE_MAX = 120;
+
+function lastIndexOfMatch(text: string, re: RegExp): number {
+  const flags = [...new Set([...re.flags, "g", "m"])].join("");
+  let at = -1;
+  for (const m of text.matchAll(new RegExp(re.source, flags))) at = m.index;
+  return at;
+}
+
+export function dialogLine(
+  output: string,
+  rt: TypingScreen | undefined,
+): string | null {
+  const screen = screenText(output);
+  const marks = [
+    ...ANY_DIALOG,
+    rt?.permissionPrompt?.match,
+    rt?.trustPrompt?.match,
+  ].filter((m): m is RegExp => Boolean(m));
+  const at = Math.max(-1, ...marks.map((m) => lastIndexOfMatch(screen, m)));
+  if (at < 0) return null;
+  const ip = rt?.inputPrompt;
+  if (ip) {
+    const flags = [...new Set([...ip.match.flags, "g"])].join("");
+    for (const m of screen.matchAll(new RegExp(ip.match.source, flags)))
+      if (m.index > at) return null;
+  }
+  const lines = screen.split("\n");
+  const mark = screen.slice(0, at).split("\n").length - 1;
+  let from = mark - 1;
+  while (from >= 0 && mark - from <= 30 && !RULE_LINE.test(lines[from])) from--;
+  from = from >= 0 && RULE_LINE.test(lines[from]) ? from + 1 : mark - 12;
+  for (const line of lines.slice(Math.max(0, from))) {
+    const text = line.replace(/^[\s│┃|]+|[\s│┃|]+$/gu, "");
+    if (/[\p{L}\p{N}]/u.test(text)) return text.slice(0, LINE_MAX);
+  }
+  return null;
 }

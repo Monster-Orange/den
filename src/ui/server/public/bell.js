@@ -2,6 +2,7 @@ import { formatTime, formatTitle } from "/kit/time.js";
 import { bellPanelHtml } from "/kit/shell-html.js";
 import { hydrateBell } from "/kit/shell-client.js";
 import { openPeek, peekOpen, peekRefresh, peekTarget } from "/peek.js";
+import { agentLinks, multiClass, safeLink } from "/bell-links.js";
 
 const POLL_MS = 5000;
 
@@ -112,11 +113,6 @@ const switchName = (sw) => tr(`set.notifications.${sw}`);
 const SETTINGS = "/settings#notifications";
 const LONG = 90;
 
-const safeLink = (l) =>
-  typeof l === "string" && (/^\/(?!\/)/.test(l) || /^https?:\/\//.test(l))
-    ? l
-    : "";
-
 function rowHtml(n, fold) {
   const link = safeLink(n.link);
   const peek = link ? peekTarget(n) : null;
@@ -126,7 +122,7 @@ function rowHtml(n, fold) {
   const sw = switchOf(n.kind);
   const alert = !n.read && n.msg?.key === "bell.m.vschedFail";
   return (
-    `<div class="den-bell-row${n.read ? " read" : ""}${fold?.rep ? " rep" : ""}${link ? " opens" : ""}" data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-read="${n.read ? "true" : "false"}"${alert ? ' role="alert"' : ""}>` +
+    `<div class="den-bell-row${n.read ? " read" : ""}${fold?.rep ? " rep" : ""}${link ? " opens" : ""}${multiClass(n)}" data-id="${esc(n.id)}" data-kind="${esc(n.kind)}" data-read="${n.read ? "true" : "false"}"${alert ? ' role="alert"' : ""}>` +
     `<span class="den-dot ${n.read ? "off" : n.kind === "waiting" || alert ? "warn" : "ok"}" aria-hidden="true"></span>` +
     (link
       ? `<a href="${esc(link)}" data-bell="open"${peek ? ` data-peek="${esc(peek.agent)}"` : ""}${long ? ' class="den-bell-tw"' : ""}>${long ? `<span class="den-bell-t long">${esc(text)}</span>` : esc(text)}${sub ? `<span class="den-bell-sub">${esc(sub)}</span>` : ""}</a>`
@@ -144,6 +140,7 @@ function rowHtml(n, fold) {
     (fold && !fold.rep && sw !== "waiting"
       ? `<button type="button" class="den-ib" data-bell="stop" data-sw="${esc(sw)}" title="${esc(tr("bell.stop"))}" aria-label="${esc(tr("bell.stop"))}">⊘</button>`
       : "") +
+    agentLinks(n, esc) +
     `</div>`
   );
 }
