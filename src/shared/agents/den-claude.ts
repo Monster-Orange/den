@@ -999,17 +999,9 @@ export const denClaude: Runtime = {
     }
   },
   contextTokens(rec, env = process.env, opts = {}) {
-    try {
-      const file = transcriptFile(rec.resumeToken, env);
-      return file
-        ? transcriptContextTokens(
-            file,
-            opts.readMaxBytes ?? TURN_READ_MAX_BYTES,
-          )
-        : null;
-    } catch {
-      return null;
-    }
+    const file = transcriptFile(rec.resumeToken, env);
+    const max = opts.readMaxBytes ?? TURN_READ_MAX_BYTES;
+    return file ? transcriptContextTokens(file, max) : null;
   },
   instructionFiles(cwd, env = process.env) {
     try {
