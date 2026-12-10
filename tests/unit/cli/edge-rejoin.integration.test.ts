@@ -49,7 +49,8 @@ const connects = () =>
   fs
     .readFileSync(log, "utf-8")
     .split("\n")
-    .filter((l) => l.startsWith("network connect "));
+    .filter((l) => l.startsWith("network connect "))
+    .map((l) => l.replace(/ --alias \S+/g, ""));
 const routesFile = (project: string, dir = edgeDir) =>
   write(path.join(dir, "dynamic", `stack-${project}.yml`), "http: {}\n");
 
@@ -112,12 +113,16 @@ beforeAll(() => {
       'for a in "$@"; do [ "$prev" = "-p" ] && p="$a"; prev="$a"; done',
       'case " $* " in',
       "  *' inspect --type container '*) exit 1 ;;",
-      `  *' inspect -f '*NetworkSettings*) tr '\\n' ' ' < '${netsFile}'; echo ;;`,
+      `  *' inspect -f '*NetworkSettings*) awk 'BEGIN{printf "{"} {printf "%s\\"%s\\":{\\"Aliases\\":[", s, $1; for(i=2;i<=NF;i++) printf "%s\\"%s\\"", (i>2?",":""), $i; printf "]}"; s=","} END{print "}"}' '${netsFile}' ;;`,
+      `  *' ps --filter label=com.docker.compose.project='*)`,
+      '    for a in "$@"; do case "$a" in label=*) want="${a#label=com.docker.compose.project=}" ;; esac; done',
+      `    grep -qx "$want" '${runningFile}' && echo "\${want}_default" ;;`,
       `  *' ps -q --filter label=com.docker.compose.project='*)`,
       '    for a in "$@"; do want="${a#label=com.docker.compose.project=}"; done',
       `    grep -qx "$want" '${runningFile}' && echo "id-$want" ;;`,
       `  *' config --format json '*) echo "{\\"name\\":\\"$p\\",\\"services\\":{\\"web\\":{\\"ports\\":[{\\"target\\":80}]}}}" ;;`,
-      `  ' network connect '*) echo "$3" >> '${netsFile}' ;;`,
+      `  ' network connect '*) shift 2; al=""; while [ "$1" = --alias ]; do al="$al $2"; shift 2; done; echo "$1$al" >> '${netsFile}' ;;`,
+      `  ' network disconnect '*) grep -v "^$3\\( \\|$\\)" '${netsFile}' > '${netsFile}.n'; mv '${netsFile}.n' '${netsFile}' ;;`,
       "esac",
       "exit 0",
       "",
@@ -156,7 +161,10 @@ describe("edge up rejoins running stacks' networks", () => {
     routesFile("shop-main");
     routesFile("blog-main");
     write(runningFile, "shop-main\nblog-main\n");
-    write(netsFile, "acme-edge\nshop-main_default\n");
+    write(
+      netsFile,
+      "acme-edge\nshop-main_default app.blog.acme.localhost app.shop.acme.localhost den.acme.localhost\n",
+    );
     const r = den(["edge", "up"]);
     expect(r.code).toBe(0);
     expect(connects()).toEqual(["network connect blog-main_default acme-edge"]);
@@ -166,14 +174,17 @@ describe("edge up rejoins running stacks' networks", () => {
     expect(connects()).toEqual([]);
   });
 
-  it("a routes file for a project outside this config, and a running stack with no routes file here, are ignored", () => {
+  it("a routes file for a project outside this config is ignored; a running stack with no routes file here is joined", () => {
     routesFile("shop-main");
     routesFile("intruder-main");
     routesFile("docs-main", path.join(tmp, "other-edge"));
     write(runningFile, "shop-main\nintruder-main\ndocs-main\n");
     const r = den(["edge", "up"]);
     expect(r.code).toBe(0);
-    expect(connects()).toEqual(["network connect shop-main_default acme-edge"]);
+    expect(connects().sort()).toEqual([
+      "network connect docs-main_default acme-edge",
+      "network connect shop-main_default acme-edge",
+    ]);
     const calls = fs.readFileSync(log, "utf-8");
     expect(calls).not.toContain("intruder");
     expect(calls).not.toContain("-p docs-main");

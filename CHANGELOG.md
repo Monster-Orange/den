@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A container can reach another stack's site by its public local name, with no private DNS override (issue 2459). The edge joins every running stack's networks under each routed host name, and follows routes added or removed and a changed edge domain. This covers the default ports 80 and 443.
 - Agents can start, stop and restart a stack, and one service of a stack, not only manifest services (issue 2448). So can the Services page and the CLI: `up`, `down` and `restart` take a project and several services in one command, from any folder.
 
 ### Added
