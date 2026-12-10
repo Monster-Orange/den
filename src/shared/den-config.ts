@@ -43,6 +43,7 @@ import {
 import { product } from "./product.js";
 import { auditConfig, type ConfigAuditRow } from "../logs-audit/config-audit.js";
 import { statSettled } from "./stat-settled.js";
+import { deriveRole, type RoleWhy } from "../updates/maintainer.js";
 const ROOT = getDistRoot();
 const DEN_CONFIG_PATH = path.join(ROOT, product().configFile);
 const USER_CONFIG_PATH = path.join(ROOT, "config", "local", "user.yml");
@@ -130,6 +131,7 @@ export interface DenConfig {
   production_envs?: string[];
   repos_root?: string;
   github_org?: string;
+  maintainer?: unknown;
   hub_editions?: unknown;
   orgs?: WorkOrgsConfig;
   graph?: GraphConfig;
@@ -942,6 +944,7 @@ export function readDenConfig(): DenConfig {
       production_envs: parsed?.production_envs,
       repos_root: parsed?.repos_root,
       github_org: parsed?.github_org,
+      maintainer: parsed?.maintainer,
       orgs,
       graph: parsed?.graph,
       org: parsed?.org,
@@ -1084,6 +1087,7 @@ export interface ResolvedServerAgentConfig {
   promptCheckMs: number;
   updateCheckMs: number;
   role: "lead" | "follower";
+  roleWhy: RoleWhy;
   updateWaitChecks: number;
   pinCommit: "push" | "pr" | "off";
   securityUpdateSkipsQuestions: boolean;
@@ -1105,6 +1109,7 @@ export function readServerAgentConfig(
   config: DenConfig = readDenConfig(),
   root: string = getDistRoot(),
   user: UserConfig = readUserConfig(),
+  signedIn?: string | null,
 ): ResolvedServerAgentConfig {
   const sa = config.server_agent ?? {};
   const v = user.server_agent?.self_update;
@@ -1178,11 +1183,6 @@ export function readServerAgentConfig(
     throw new Error(
       `server_agent.update_restart_wait_seconds: seconds, 0 or more (got ${JSON.stringify(rw)})`,
     );
-  const role = user.server_agent?.role;
-  if (role !== undefined && role !== "lead" && role !== "follower")
-    throw new Error(
-      `server_agent.role (user.yml): lead or follower, not ${JSON.stringify(role)}`,
-    );
   const t = sa.self_update;
   const pending = v === undefined && (t === "ask" || t === "auto");
   return {
@@ -1194,7 +1194,7 @@ export function readServerAgentConfig(
     updateWaitMs: Math.round((w ?? UPDATE_WAIT_SECONDS_DEFAULT) * 1000),
     promptCheckMs: Math.round((pc ?? PROMPT_CHECK_SECONDS_DEFAULT) * 1000),
     updateCheckMs: Math.round((uc ?? UPDATE_CHECK_MINUTES_DEFAULT) * 60_000),
-    role: role ?? "lead",
+    ...deriveRole(config.maintainer, user.server_agent?.role, signedIn),
     updateWaitChecks: wc ?? UPDATE_WAIT_CHECKS_DEFAULT,
     pinCommit: (pcm as "push" | "pr" | "off" | undefined) ?? "push",
     securityUpdateSkipsQuestions: ssq ?? true,
