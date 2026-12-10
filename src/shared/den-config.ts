@@ -25,10 +25,7 @@ import { getDistRoot } from "./paths.js";
 import { writeUserFile } from "./setting-changes.js";
 import type { SecretsConfig } from "../secrets/stores/index.js";
 import type { OrgConfig } from "../projects/org.js";
-import {
-  validateOrgSources,
-  type WorkOrgsConfig,
-} from "../projects/org-sources.js";
+import { validateOrgSources, type WorkOrgsConfig } from "../projects/org-sources.js";
 import { ConfigError, isConfigError } from "./config-error.js";
 import { validateCatalog, type CatalogEntry } from "./agents/catalog.js";
 import type { Guardrails } from "./agents/guardrails.js";
@@ -49,10 +46,7 @@ import {
 } from "./agents/limit-defaults.js";
 
 import { product } from "./product.js";
-import {
-  auditConfig,
-  type ConfigAuditRow,
-} from "../logs-audit/config-audit.js";
+import { auditConfig, type ConfigAuditRow } from "../logs-audit/config-audit.js";
 import { statSettled } from "./stat-settled.js";
 import { deriveRole, type RoleWhy } from "../updates/maintainer.js";
 const ROOT = getDistRoot();
@@ -1037,6 +1031,7 @@ export function isLocalEnabled(): boolean {
   return readDenConfig().environments.includes("local");
 }
 
+
 export interface SecurityConfig {
   owned_hosts?: string[];
   auto_targets?: boolean;
@@ -1294,6 +1289,7 @@ export function readMcpConfig(
     approvals: raw.approvals !== false,
   };
 }
+
 
 export interface AgentsConfig {
   max_concurrent?: number;
@@ -2391,6 +2387,7 @@ function parseSessionsConfig(config: DenConfig): ResolvedSessionsConfig {
   return out;
 }
 
+
 export interface WebConfig {
   port?: number;
   keep_alive_seconds?: number;
@@ -2612,6 +2609,7 @@ export function readWebServiceConfig(
     logs: path.isAbsolute(expanded) ? expanded : path.join(distRoot, expanded),
   };
 }
+
 
 export const DEFAULT_RELEASE_CONFIG: ReleaseConfig = {
   deploy: false,

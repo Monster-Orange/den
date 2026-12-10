@@ -1,3 +1,4 @@
+
 export interface EnvironmentConfig {
   name: string;
   baseUrls: {
@@ -125,6 +126,7 @@ export type Pillar =
   | "security"
   | "suites";
 
+
 export interface ValidationError {
   path: string;
   message: string;
@@ -138,6 +140,7 @@ export interface ValidationResult {
   errors: ValidationError[];
   warnings: ValidationError[];
 }
+
 
 export type LogSource =
   | { type: "process"; distinct?: boolean }
@@ -369,6 +372,7 @@ export interface DiscoveredRepo {
   repoPath: string;
   manifest: RawManifest;
 }
+
 
 export interface ServiceCatalogEntry {
   gh?: string;

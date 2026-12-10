@@ -1,3 +1,4 @@
+
 import { rememberSecretValues } from "../../secrets/secret-values.js";
 import { repoHasRuntime } from "../repo-kind.js";
 import { effectiveLocalCommands } from "../stacks/manifest-commands.js";
@@ -85,6 +86,7 @@ import {
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 export type { ServiceHealthResult };
 export { checkServiceHealth, checkCatalogHealth };
+
 
 export interface DaemonRecord {
   address: string;
@@ -731,6 +733,7 @@ function pruneAgainst(
   return pruned;
 }
 
+
 export function resolveService(
   address: string,
   workspaceName?: string,
@@ -862,6 +865,7 @@ export function getWorkspaceServices(
   const catalog = readCatalog();
   return listWorkspaceServices(ws.config, catalog, ws.name);
 }
+
 
 function commandDefToString(cmdDef: CommandDef): string {
   return typeof cmdDef === "string" ? cmdDef : cmdDef.cmd;
@@ -2192,9 +2196,11 @@ export function failedStartCleanup(
   return (now.containers?.length ?? 0) ? "clear-group" : "unregister";
 }
 
+
 export async function checkWorkspaceHealth(): Promise<ServiceHealthResult[]> {
   return checkCatalogHealth();
 }
+
 
 export interface ServiceListEntry extends ServiceHealthResult {
   commandsAvailable: string[];

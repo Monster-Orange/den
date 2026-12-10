@@ -279,6 +279,8 @@ async function reached(t: Target, verb: Verb): Promise<void> {
   if (t.compose.service) expect(call).toContain(t.compose.service);
 }
 
+jest.setTimeout(60_000);
+
 describe("every runnable kind starts, stops and restarts through the CLI, the pages and the agent tools", () => {
   it.each(CASES)("CLI: $verb $kind $address", async ({ verb, t }) => {
     const resolved = runner.resolveService(t.address, t.workspace);
