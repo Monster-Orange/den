@@ -10,7 +10,6 @@ import {
   type RawRun,
   type Run,
 } from "./distribution-pin.js";
-import type { UpdateCheckDeps } from "./update-check.js";
 
 export interface SettingsChange {
   id: string;
@@ -56,35 +55,6 @@ export async function pullSettings(
     return "Den couldn't read the distribution's repo, so it left it alone";
   const pulled = await pullRemotePin(root, remote.ref, run);
   return pulled.ok ? null : pulled.why;
-}
-
-const told = new WeakMap<UpdateCheckDeps, string>();
-
-export async function settingsPass(d: UpdateCheckDeps): Promise<void> {
-  const mode = d.teamMode?.();
-  if (!d.settingsChange || mode === "off") return;
-  const change = await d.settingsChange().catch(() => null);
-  if (!change || told.get(d) === change.id) return;
-  const who = change.by ?? "The maintainer";
-  const reason = `${who} changed this Den's settings`;
-  if (mode === "auto") {
-    if (!(await d.idle().catch(() => false))) return;
-    told.set(d, change.id);
-    const r = await d.restartForSettings?.(reason);
-    if (r && !r.ok)
-      d.log?.(`update check: settings restart: ${r.error ?? "didn't run"}`);
-    return;
-  }
-  told.set(d, change.id);
-  if (mode !== "notify") await d.askRestart?.(reason);
-  d.notice(
-    "settings",
-    `${who} changed this Den's settings; Den needs a restart`,
-    {
-      key: "bell.m.settingsChanged",
-      vars: { who },
-    },
-  );
 }
 
 interface Approvals {

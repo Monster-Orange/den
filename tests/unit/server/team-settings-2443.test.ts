@@ -7,9 +7,11 @@ import { runCommand } from "../../../src/updates/den-update.js";
 import {
   pullSettings,
   settingsChange,
-  settingsPass,
 } from "../../../src/updates/team-settings.js";
-import type { UpdateCheckDeps } from "../../../src/updates/update-check.js";
+import {
+  settingsPass,
+  type SettingsPassDeps,
+} from "../../../src/updates/settings-pass.js";
 
 const NAME = "@acme/engine";
 const tmp: string[] = [];
@@ -92,7 +94,7 @@ describe("a config-only change to the distribution (issue 2443, item 4)", () => 
       },
       notice: (_v: string, _t: string, msg: { key: string }) =>
         void said.push(msg.key),
-    } as unknown as UpdateCheckDeps;
+    } as unknown as SettingsPassDeps;
     return { d, said };
   };
 

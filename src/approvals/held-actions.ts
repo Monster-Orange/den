@@ -1,8 +1,4 @@
-import {
-  line,
-  reviewLines,
-  type ReviewLine,
-} from "./review-lines.js";
+import { line, reviewLines, type ReviewLine } from "./review-lines.js";
 import { heldOpAction as op, type HeldOp } from "./held-op.js";
 import { stableNotOlder, UPDATE_SPEC_RE } from "../updates/den-update.js";
 import { projectCapValueError } from "../shared/agents/project-cap.js";
@@ -16,10 +12,7 @@ import {
   isServerScope,
   SERVER_AGENT_ID,
 } from "../shared/agents/server-agent.js";
-import {
-  readPolicySetting,
-  type PolicySetting,
-} from "./approval-policy.js";
+import { readPolicySetting, type PolicySetting } from "./approval-policy.js";
 import { workspaceSlug } from "../projects/workspace-name.js";
 import { createHash } from "crypto";
 import * as path from "path";
@@ -194,6 +187,17 @@ function shown(p: string, home: string): string {
 
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const SESSION_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+
+function pullLines(pull: boolean) {
+  return pull
+    ? [
+        line(
+          "Den first takes the distribution's newest settings (fast-forward only).",
+          "ap.det.den_restart.pull",
+        ),
+      ]
+    : [];
+}
 
 function draftError(r: RepoAddResult): string {
   return [
@@ -435,14 +439,7 @@ export function heldActions(d: HeldActionDeps): HeldActions {
         summary: `restart Den (${reason})`,
         params: { reason },
         ...reviewLines([
-          ...(a.pull === true
-            ? [
-                line(
-                  "Den first takes the distribution's newest settings (fast-forward only).",
-                  "ap.det.den_restart.pull",
-                ),
-              ]
-            : []),
+          ...pullLines(a.pull === true),
           line(
             "Den stops and starts again at the same address, on the version installed now.",
             "ap.det.den_restart.restart",

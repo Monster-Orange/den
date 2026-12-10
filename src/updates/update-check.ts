@@ -1,6 +1,6 @@
 import semver from "semver";
 import type { UpdateState } from "./den-update.js";
-import { settingsPass } from "./team-settings.js";
+import { settingsPass, type SettingsPassDeps } from "./settings-pass.js";
 import type { RoleWhy } from "./maintainer.js";
 import type { PinStep } from "./pin-commit.js";
 import type { NotificationStore } from "../notifications/notifications.js";
@@ -263,9 +263,9 @@ export interface UpdateCheckDeps {
   remotePin?(): Promise<string | null | false>;
   pinBy?(): Promise<string | null>;
   teamMode?(): FollowMode;
-  settingsChange?(): Promise<{ id: string; by: string | null } | null>;
-  askRestart?(reason: string): Promise<void>;
-  restartForSettings?(reason: string): Promise<{ ok: boolean; error?: string }>;
+  settingsChange?: SettingsPassDeps["settingsChange"];
+  askRestart?: SettingsPassDeps["askRestart"];
+  restartForSettings?: SettingsPassDeps["restartForSettings"];
   role(): "lead" | "follower";
   maintainerWhy?(): RoleWhy;
   noMaintainerNote?(): void;
