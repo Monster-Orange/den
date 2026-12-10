@@ -42,7 +42,7 @@ export function hubDefaultUrlRows(d: DefaultHubUrl): {
 
 export async function hubAddressRows(
   st: HubStatus,
-): Promise<{ lines: string[]; checks: OnboardCheck[] }> {
+): Promise<{ lines: string[]; checks: WarnRow[] }> {
   const own = hubDefaultUrlRows(readDefaultHubUrl());
   if (!st.configured || !st.connected) return own;
   const [{ readDenUrlTell, denUrlTellRow }, { readWebUrl }] = await Promise.all(
