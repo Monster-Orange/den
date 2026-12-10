@@ -10,6 +10,10 @@ config and manifest changes a distribution must make to move to it under
 
 - To keep a Den watching npm, add one line to the distribution's config file, `config/<product>.yml` (for example `config/warren.yml`): `maintainer: <your GitHub login>`. From this release the Den whose signed-in person is the maintainer leads; every other Den follows its distribution's pin, and a Den with no maintainer follows too, and says so once with a notice in the bell. `server_agent.role: lead` in `user.yml` no longer makes a lead. A follower with no distribution repo still follows npm's latest.
 
+### Added
+
+- A standing agent is also rotated between turns when its context passes a size (default 150000 tokens), or at a daily hour (off by default). Both are rows under Settings, Rotation (issue 2435).
+
 ### Changed
 
 - The distribution's config file (`config/<product>.yml`) names one maintainer by GitHub login (`maintainer: octocat`, issue 2443). The Den whose signed-in person is that login is the lead: it watches npm and commits the pin. Every other Den follows the team's pin, with no role to set. With no maintainer every Den follows, and Den says so once. `server_agent.role: follower` in `user.yml` stays as an override.
@@ -19,7 +23,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
-- A standing agent is also rotated between turns when its context passes a size (default 150000 tokens), or at a daily hour (off by default). Both are rows under Settings, Rotation (issue 2435).
 - Settings has a row, Commit Den's own updates: push it, open a pull request, or off (issue 2413). Searching pin, update or commit lists it (the UI kit, den-ui 0.29.0, now matches a row by search words of its own). A choice made there wins over the team's `server_agent.pin_commit`.
 
 ### Changed
