@@ -257,10 +257,17 @@ Held (each waits for the person's Allow):
   Den, at the ask and again at the Allow; it never writes one that doesn't.
   Never ask the person to type `web url` instead.
 
-Only when Den's config turns them on (`mcp.actions`):
+Yours unless Den's config turns one off:
 
 - `service_up`, `service_down`, `service_restart`: start, stop and
-  restart services.
+  restart a service, a stack, or one service of a stack, in any of this
+  install's projects (`repo` is the repo or stack name, `service` one of
+  its services, `workspace` the project). When something needs starting,
+  stopping or restarting, do it yourself: never hand the person a command
+  or a page to click.
+
+Only when Den's config turns them on (`mcp.actions`):
+
 - `workspace_sync`: sync a project's managed repos.
 - `run_tests`: run tests.
 - `verify_run`: run Verify's plan. Here it runs at once; on a shared

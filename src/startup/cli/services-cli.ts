@@ -87,6 +87,10 @@ export function canonicalTargets(args: string[], limit = Infinity): string[] {
   );
 }
 
+function severalNames(args: string[]): boolean {
+  return args.filter((a) => !a.startsWith("-")).length > 1;
+}
+
 interface UpReport {
   started: string[];
   failed: string[];
@@ -1088,7 +1092,10 @@ export class DenCliServices extends DenCliWorkspace {
 
     const forceManifest =
       ownArgs.includes("--manifest") || ownArgs.includes("--no-derive");
-    const seed = forceManifest ? undefined : this.derivedSeed(seedArg);
+    const seed =
+      forceManifest || severalNames(ownArgs)
+        ? undefined
+        : this.derivedSeed(seedArg);
 
     if (seed) {
       const include = !(
@@ -1300,7 +1307,10 @@ export class DenCliServices extends DenCliWorkspace {
     const forceManifest =
       ownArgs.includes("--manifest") || ownArgs.includes("--no-derive");
     const seedArg = ownArgs.find((a) => !a.startsWith("-"));
-    const seed = forceManifest ? undefined : this.derivedSeed(seedArg);
+    const seed =
+      forceManifest || severalNames(ownArgs)
+        ? undefined
+        : this.derivedSeed(seedArg);
 
     if (seed) {
       await this.runDerivedDown(

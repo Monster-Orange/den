@@ -1,7 +1,11 @@
 
 import { rememberSecretValues } from "../../secrets/secret-values.js";
 import { repoHasRuntime } from "../repo-kind.js";
-import { effectiveLocalCommands } from "../stacks/manifest-commands.js";
+import {
+  effectiveLocalCommands,
+  stackCommandLine,
+} from "../stacks/manifest-commands.js";
+import { findStackTarget } from "../stacks/targets.js";
 import { manifestStackName } from "../stacks/config.js";
 import { claimHealthyStack } from "../stacks/owners.js";
 import fs from "fs";
@@ -740,11 +744,30 @@ export function resolveService(
   if (!ws) return null;
   const catalog = readCatalog();
   const listed = resolveListedService(address, ws, catalog);
-  if (listed || address.includes("/")) return listed;
-  const candidates = aliasCandidates(address, ws, catalog);
-  return candidates.length === 1
-    ? resolveListedService(candidates[0], ws, catalog)
-    : null;
+  if (listed) return listed;
+  const candidates = address.includes("/")
+    ? []
+    : aliasCandidates(address, ws, catalog);
+  if (candidates.length === 1)
+    return resolveListedService(candidates[0], ws, catalog);
+  return candidates.length ? null : resolveStackService(address, ws.name);
+}
+
+function resolveStackService(
+  address: string,
+  workspace: string,
+): ResolvedService | null {
+  const t = findStackTarget(address, workspace);
+  if (!t) return null;
+  return {
+    address,
+    repoName: t.stack.name,
+    subsystem: t.stack.service ?? t.stack.name,
+    repoPath: t.repoPath,
+    branch: null,
+    mode: "dev-managed",
+    stack: t.stack,
+  };
 }
 
 type NamedWorkspace = { name: string; config: WorkspaceConfig };
@@ -1379,12 +1402,12 @@ function repoStartedFallback(
     ? {
         note:
           `${resolved.address} has no down of its own; it is stopped by ${resolved.repoName}'s down. ` +
-          `Run \`${product().cli} down ${resolved.repoName}\` (that stops every service it starts).`,
+          `Run \`${product().cli} down ${resolved.repoName}\` (that stops every service it starts; agents: service_down).`,
       }
     : {
         note:
           `${resolved.address} has no ${command} of its own; it is started by ${resolved.repoName}'s up. ` +
-          `Run \`${product().cli} ${command} ${resolved.repoName}\` (that reaches every service it starts).`,
+          `Run \`${product().cli} ${command} ${resolved.repoName}\` (that reaches every service it starts; agents: service_${command}).`,
       };
 }
 
@@ -1540,6 +1563,7 @@ export function previewServiceCommand(
           : ""),
     };
   }
+  if (resolved.stack) return { kind: "run", address };
   const manifest = readManifest(resolved.repoPath);
   const own = manifest
     ? effectiveLocalCommands(
@@ -1626,6 +1650,21 @@ export function runServiceCommand(
   }
 
   const { repoPath, subsystem } = resolved;
+  if (resolved.stack) {
+    const proc = spawnStreaming(
+      stackCommandLine(
+        command,
+        resolved.stack.name,
+        workspace,
+        resolved.stack.service,
+      ),
+      [],
+      env,
+      onLine,
+      onClose,
+    );
+    return { proc, detachable: false, interactive: false };
+  }
   reconcileDaemonAddress(resolved);
 
   const explicit = options.explicit ?? true;
@@ -1661,7 +1700,7 @@ export function runServiceCommand(
       onLine(
         `Warning: ${record.address} is recorded as running, but ${product().cli} kept no process for it ` +
           `(started before 0.3.0-dev.37) and it has no down command; ` +
-          `stop it yourself (${product().cli} has dropped its record)`,
+          `stop it by its process (${product().cli} has dropped its record)`,
       );
       unregisterDaemon(record.address);
       reportDown("unstoppable");

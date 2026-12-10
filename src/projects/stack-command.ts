@@ -11,6 +11,7 @@ import {
   stackLogs,
   stackPs,
   stackRestartService,
+  stackStopService,
   stackUp,
 } from "./stacks/runtime.js";
 import {
@@ -131,6 +132,20 @@ export async function cmdStack(argv: string[]): Promise<void> {
       }
       return;
     case "up": {
+      if (service) {
+        const secrets = await resolveStacksSecretEnv(
+          pick().map((n) => stacks[n]),
+        );
+        const shared = claims(pick());
+        await edgeUp(edge);
+        for (const n of pick()) {
+          console.log(chalk.cyan(`▶ ${n} ${service}`));
+          stackUp(ctx, stacks[n], { service, secretEnv: secrets.get(n) });
+          if (stackRefcounted(ctx) && !shared.get(n)?.length)
+            recordStackOwner(ctx, stacks[n], ctx.denWorkspace);
+        }
+        return;
+      }
       const order = startOrder(pick(), stacks);
       const secrets = await resolveStacksSecretEnv(order.map((n) => stacks[n]));
       const shared = claims(order);
@@ -190,6 +205,13 @@ export async function cmdStack(argv: string[]): Promise<void> {
       return;
     }
     case "down":
+      if (service) {
+        for (const n of pick()) {
+          console.log(chalk.cyan(`▼ ${n} ${service}`));
+          stackStopService(ctx, stacks[n], service);
+        }
+        return;
+      }
       for (const n of startOrder(pick(), stacks)
         .reverse()
         .filter((n) => names.includes(n))) {

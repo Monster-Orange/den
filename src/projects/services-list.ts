@@ -23,6 +23,7 @@ import { hasRuntime, repoKind, runsNothing } from "./repo-kind.js";
 import { readDenConfig } from "../shared/den-config.js";
 import { GIT_REMOTE_TIMEOUT_MS } from "../shared/constants.js";
 import { effectiveLocalCommands } from "./stacks/manifest-commands.js";
+import { stackRepoPath, stacksOf } from "./stacks/targets.js";
 import { resolveUpTargets } from "./environment-manager/up-targets.js";
 
 export function currentBranch(repoPath: string): Promise<string | null> {
@@ -206,6 +207,31 @@ export async function buildServicesList(
     );
   });
 
+  const listedRepos = new Set(catalogEntries.map((e) => e.repo));
+  const stackEntries = inView.flatMap((ws) =>
+    stacksOf(ws.name)
+      .filter((s) => !s.repoPath && !seen.has(s.name) && !!seen.add(s.name))
+      .filter((s) => !listedRepos.has(s.repo) || !!ws.config.services[s.repo])
+      .map((s) => ({
+        repo: s.name,
+        service: s.name,
+        address: s.name,
+        repoPath: stackRepoPath(s),
+        commands: env === "local" ? ["up", "down", "restart"] : [],
+        logs: null,
+        mode: "dev-managed" as const,
+        branch: null as string | null,
+        fromCatalog: false,
+        isEntrypoint: true,
+        autostart: true,
+        owners: daemonOwners.get(s.name) ?? [],
+        inWorkspaces: [ws.name],
+        deps: [] as string[],
+        cloned: fs.existsSync(stackRepoPath(s)),
+        manifestLayers: [],
+      })),
+  );
+
   const catalogRepos = new Set(Object.keys(catalog));
   const wsServiceKeys = inView.length
     ? new Set(inView.flatMap((w) => Object.keys(w.config.services)))
@@ -217,6 +243,7 @@ export async function buildServicesList(
       return true;
     }),
     ...catalogEntries,
+    ...stackEntries,
   ];
 
   const order: string[] = [];

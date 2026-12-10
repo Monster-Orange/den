@@ -6,6 +6,14 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.106] - unreleased
 
+### Migrations
+
+- Agents may now start, stop and restart services by default (issue 2448): `service_up`, `service_down` and `service_restart` are on and no longer prompt. Nothing to change if you want that. To turn one off, add its name with a leading `-` (for example `-service_restart`) to `mcp.actions` in `config/local/user.yml`.
+
+### Fixed
+
+- Agents can start, stop and restart a stack, and one service of a stack, not only manifest services (issue 2448). So can the Services page and the CLI: `up`, `down` and `restart` take a project and several services in one command, from any folder.
+
 ### Changed
 
 - A Den that follows its team's pin now reads the pin on the distribution repo's default branch, not the local file (issue 2443). When the team's pin is ahead, Den pulls it (fast-forward only), installs that exact version and restarts, between the agent's turns. If the distribution's folder has uncommitted changes, has its own commits or is on another branch, Den says so and stops without touching it. Nothing is committed in your name.

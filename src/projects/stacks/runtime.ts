@@ -376,6 +376,7 @@ export function stackUp(
   opts: {
     build?: boolean;
     secretEnv?: Record<string, string>;
+    service?: string;
   } = {},
 ) {
   const secrets = secretComposeEnv(s, opts.secretEnv);
@@ -407,7 +408,7 @@ export function stackUp(
       "up",
       "-d",
       ...(opts.build ? ["--build"] : []),
-      "--remove-orphans",
+      ...(opts.service === undefined ? ["--remove-orphans"] : [opts.service]),
     ],
     {
       cwd: repoDir(s),
@@ -479,6 +480,23 @@ export function stackRestartService(
   must("docker", [...args, "restart", service], {
     cwd: repoDir(s),
     env: { ...composeEnv(ctx, s), ...secrets },
+    inherit: true,
+  });
+}
+
+export function stackStopService(
+  ctx: StackContext,
+  s: StackConfig,
+  service: string,
+): void {
+  assertStackOwned(ctx, s, "down");
+  const override = path.join(stackDir(ctx, s), "override.yml");
+  const args = fs.existsSync(override)
+    ? overrideArgs(ctx, s)
+    : baseArgs(ctx, s);
+  must("docker", [...args, "stop", service], {
+    cwd: repoDir(s),
+    env: interpolationEnv(ctx, s),
     inherit: true,
   });
 }

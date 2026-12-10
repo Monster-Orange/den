@@ -337,6 +337,29 @@ export async function orgGraph(
   return mergeGraphs(graphs);
 }
 
+async function findStackService(
+  api: DenApi,
+  repo: string,
+  service: string | undefined,
+  workspace: string | undefined,
+): Promise<(ServiceEntryLike & { repo: string; service: string }) | null> {
+  const stacks = (await api.get("/api/stacks", {
+    workspace,
+    health: "0",
+  })) as { name: string; repo: string; services?: string[] }[] | unknown;
+  if (!Array.isArray(stacks)) return null;
+  const found =
+    stacks.find((s) => s.name === repo) ?? stacks.find((s) => s.repo === repo);
+  if (!found) return null;
+  const whole = service === undefined || service === found.name;
+  if (!whole && !found.services?.includes(service)) return null;
+  return {
+    repo: found.name,
+    service: service ?? found.name,
+    commands: ["up", "down", "restart"],
+  };
+}
+
 export async function findService(
   api: DenApi,
   repo: string,
@@ -352,6 +375,13 @@ export async function findService(
     isEntrypoint?: boolean;
   })[];
   const inRepo = list.filter((s) => s.repo === repo);
+  const named = service
+    ? inRepo.some((s) => s.service === service)
+    : inRepo.length > 0;
+  if (!named) {
+    const stacked = await findStackService(api, repo, service, workspace);
+    if (stacked) return stacked;
+  }
   const hit = service
     ? inRepo.find((s) => s.service === service)
     : inRepo.length === 1

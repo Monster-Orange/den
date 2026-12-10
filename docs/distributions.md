@@ -3344,15 +3344,17 @@ refusal, a failed action, the web server down).
 
 ### Config
 
-Without `mcp.actions` in `config/local/user.yml`, only the read tools are
-registered. Actions widen what agents may do, so they are opt-in, by name,
-in that file only (an agent's sandbox can't write it):
+`service_up`, `service_down` and `service_restart` are on by default, and
+Den's agents run them without a prompt. To turn one off, name it with a
+leading `-` (for example `-service_restart`). Every other action widens what
+agents may do, so it is opt-in, by name. Both go in `config/local/user.yml`
+only (an agent's sandbox can't write it):
 
 ```yaml
 # config/local/user.yml
 mcp:
   actions:
-    [service_up, service_down, service_restart, workspace_sync, run_tests]
+    [workspace_sync, run_tests, -service_restart]
 ```
 
 The rest of the `mcp:` block stays in the org config (`config/<name>.yml`):
@@ -3447,9 +3449,9 @@ note in `deprecated`: it said whether Den minted the cert, so it was
 `false` under `tls: files` while HTTPS worked. `edge status` prints the
 same `https` line.
 
-Action tools (only those named in `mcp.actions`): `service_up`,
-`service_down`, `service_restart` (through `/api/service/exec`),
-`workspace_sync` (`/api/workspace/sync`) and `run_tests` (`/api/run`). There
+Action tools: `service_up`, `service_down`, `service_restart` (on by
+default; through `/api/service/exec`; a service, a stack, or one service of a
+stack). Only those named in `mcp.actions`: `workspace_sync` (`/api/workspace/sync`) and `run_tests` (`/api/run`). There
 is no deploy tool.
 
 `agent_resume` (AG-14.4) resumes a stopped or interrupted agent, for an
@@ -3867,7 +3869,9 @@ project may take that name.
   Den's own MCP tools are the exception, for this agent only: its settings
   file allows `mcp__<server>` (the `--mcp-config` server), so reads just
   run and each write asks once, in the browser. The org's immediate actions
-  (`mcp.actions`) stay in `permissions.ask`.
+  (`mcp.actions`) stay in `permissions.ask`, except `service_up`,
+  `service_down` and `service_restart`, which every Den agent runs without a
+  prompt.
 - **Trusting its folder is the person's click** (0.4.44). When its
   runtime asks whether to trust the folder (den-claude: "Do you trust the
   files in this folder?" or "Is this a project you created or one you
