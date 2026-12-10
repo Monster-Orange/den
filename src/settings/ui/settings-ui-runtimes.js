@@ -402,7 +402,10 @@ const ROT_KEYS = [
   ["after_compactions", "After compactions", "a number, or never"],
   ["on_due", "When due", "auto, ask or off"],
   ["on_pr_merged", "When its PR merges", "true or false"],
+  ["after_context_tokens", "Context size limit", "a number, or never"],
+  ["daily_hour", "Daily rotation hour", "an hour from 0 to 23, or off"],
 ];
+const ROT_TEXT_KEYS = ["after_context_tokens", "daily_hour"];
 const rotVal = (v) => (v === undefined ? "" : String(v));
 const rotScope = (v) => {
   const x = ROT_SCOPES.find((r) => r[0] === v);
@@ -481,6 +484,13 @@ export function rotationValue(key, raw) {
       : /^\d+$/.test(v)
         ? Number(v)
         : v;
+  if (key === "after_context_tokens")
+    return v === "never" || v === "0"
+      ? "never"
+      : /^\d+$/.test(v)
+        ? Number(v)
+        : v;
+  if (key === "daily_hour") return /^\d+$/.test(v) ? Number(v) : v;
   if (key === "on_pr_merged")
     return v === "true" ? true : v === "false" ? false : v;
   return v;
@@ -494,7 +504,6 @@ export function rotationHtml(b) {
           v: rotVal(b.defaults?.[k]),
         });
   const inst = b.install || {};
-  const after = inst.after_compactions;
   const field = (k, control) =>
     `<div class="rot-f" data-rot-key="${k}"><label for="rot-${k}">${escR(rotKey(k))}</label>${control}<span class="set-tag" data-rot-src>${escR(inst[k] !== undefined ? L("set.ui.rot.install", "this install") : inherited(k))}</span></div>`;
   const sel = (k, opts) =>
@@ -506,6 +515,11 @@ export function rotationHtml(b) {
       )
       .join("") +
     `</select>`;
+  const textField = (k) =>
+    field(
+      k,
+      `<input type="text" id="rot-${k}" data-focus-key="rot-${k}" inputmode="numeric" spellcheck="false" autocomplete="off" placeholder="${escR(inherited(k))}" value="${escR(inst[k] === undefined ? "" : rotVal(inst[k]))}"> <button type="button" class="den-btn sm" data-rot-save="${k}">${escR(L("set.ui.save", "Save"))}</button>`,
+    );
   const rows = [];
   for (const [scope, byTarget] of Object.entries(b.overrides || {}))
     for (const [target, vals] of Object.entries(byTarget || {}))
@@ -522,10 +536,7 @@ export function rotationHtml(b) {
   return (
     `<div class="rot" data-rotation-settings>` +
     `<div class="rot-inst">` +
-    field(
-      "after_compactions",
-      `<input type="text" id="rot-after_compactions" data-focus-key="rot-after_compactions" inputmode="numeric" spellcheck="false" autocomplete="off" placeholder="${escR(inherited("after_compactions"))}" value="${escR(after === undefined ? "" : rotVal(after))}"> <button type="button" class="den-btn sm" data-rot-save-after>${escR(L("set.ui.save", "Save"))}</button>`,
-    ) +
+    textField("after_compactions") +
     field(
       "on_due",
       sel("on_due", [
@@ -541,6 +552,7 @@ export function rotationHtml(b) {
         ["false", rotKeep()],
       ]),
     ) +
+    ROT_TEXT_KEYS.map(textField).join("") +
     `</div>` +
     `<div class="tablewrap"><table class="svc rot-ov"><caption>${escR(L("set.ui.rot.caption", "Overrides (the most specific wins)"))}</caption><thead><tr><th scope="col">${escR(L("set.ui.rot.thScope", "Scope"))}</th><th scope="col">${escR(L("set.ui.rot.thFor", "For"))}</th><th scope="col">${escR(L("set.ui.rot.thSetting", "Setting"))}</th><th scope="col">${escR(L("set.ui.rot.thValue", "Value"))}</th><th scope="col"><span class="den-sr">${escR(L("set.ui.rot.thActions", "Actions"))}</span></th></tr></thead><tbody>` +
     (rows.length
@@ -557,6 +569,10 @@ export function rotationHtml(b) {
     `<span class="rot-pick" data-val="after_compactions"><label for="rot-a-n">${escR(L("set.ui.rot.thValue", "Value"))}</label> <input type="number" id="rot-a-n" min="1" max="100" step="1" value="3"> <label class="rot-never"><input type="checkbox" id="rot-a-never"> ${escR(L("set.ui.rot.never", "never"))}</label></span>` +
     `<span class="rot-pick" data-val="on_due" hidden><label for="rot-a-due">${escR(L("set.ui.rot.thValue", "Value"))}</label> <select id="rot-a-due"><option value="auto">${escR(rotAuto())}</option><option value="ask">${escR(rotAsk())}</option><option value="off">${escR(rotOff())}</option></select></span>` +
     `<span class="rot-pick" data-val="on_pr_merged" hidden><label for="rot-a-pr">${escR(L("set.ui.rot.thValue", "Value"))}</label> <select id="rot-a-pr"><option value="true">${escR(rotRelaunch())}</option><option value="false">${escR(rotKeep())}</option></select></span>` +
+    ROT_TEXT_KEYS.map(
+      (k) =>
+        `<span class="rot-pick" data-val="${k}" hidden><label for="rot-a-${k}">${escR(L("set.ui.rot.thValue", "Value"))}</label> <input type="text" id="rot-a-${k}" inputmode="numeric" spellcheck="false" autocomplete="off"></span>`,
+    ).join("") +
     `<button type="submit" class="den-btn sm primary">${escR(L("set.ui.rot.add", "Add override"))}</button></form>` +
     `<div class="rt-err" role="alert" hidden></div>` +
     `</div>`
