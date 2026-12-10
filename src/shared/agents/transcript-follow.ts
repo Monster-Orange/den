@@ -235,6 +235,40 @@ export function transcriptContextTokens(
   return follow(contexts, file, readMaxBytes, readMaxBytes)?.tokens ?? null;
 }
 
+export function transcriptReads(
+  find: (
+    token: string | undefined,
+    env: NodeJS.ProcessEnv,
+  ) => string | null | undefined,
+  defaultMax: number,
+) {
+  const read = <T>(
+    rec: { resumeToken?: string },
+    env: NodeJS.ProcessEnv,
+    opts: { readMaxBytes?: number },
+    from: (file: string, max: number) => T | null,
+  ): T | null => {
+    try {
+      const file = find(rec.resumeToken, env);
+      return file ? from(file, opts.readMaxBytes ?? defaultMax) : null;
+    } catch {
+      return null;
+    }
+  };
+  return {
+    compactions: (
+      rec: { resumeToken?: string },
+      env: NodeJS.ProcessEnv = process.env,
+      opts: { readMaxBytes?: number } = {},
+    ) => read(rec, env, opts, transcriptCompactions),
+    contextTokens: (
+      rec: { resumeToken?: string },
+      env: NodeJS.ProcessEnv = process.env,
+      opts: { readMaxBytes?: number } = {},
+    ) => read(rec, env, opts, transcriptContextTokens),
+  };
+}
+
 export function followState(file: string): { offset: number } | undefined {
   const f = titles.files.get(file);
   return f ? { offset: f.offset } : undefined;
