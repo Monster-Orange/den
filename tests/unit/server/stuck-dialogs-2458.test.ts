@@ -25,12 +25,14 @@ import { dialogLine } from "../../../src/shared/agents/trust-prompt";
 import { agentPagePath } from "../../../src/shared/agent-links";
 import { enCatalog, langCatalog } from "./helpers/en-catalog.js";
 
+const TITLE = "Your account changed";
+const BOXED = "Pick one";
 const RULE = "─".repeat(40);
 const BOX = `${RULE}\r\n❯ \r\n${RULE}\r\n  ? for shortcuts\r\n`;
 const SWITCH = [
   "● Reading the issue",
   RULE,
-  " Your account changed",
+  ` ${TITLE}`,
   " Choose how to go on with this session.",
   "",
   " ❯ 1. Switch to the new account",
@@ -92,11 +94,11 @@ describe("issue 2458: the dialog on a screen", () => {
   it("reads a boxed dialog without its border", () => {
     const boxed = [
       "╭──────────╮",
-      "│ Pick one │",
+      `│ ${BOXED} │`,
       "│ ❯ 1. Yes │",
       "╰──────────╯",
     ].join("\r\n");
-    expect(dialogLine(boxed, undefined)).toBe("Pick one");
+    expect(dialogLine(boxed, undefined)).toBe(BOXED);
   });
 
   it("is null at an idle prompt, a quoted list above it, or at work", () => {
@@ -121,7 +123,7 @@ describe("issue 2458: one stuck agent", () => {
       link: agentPagePath("north", "builder"),
       msg: {
         key: "bell.m.stuckDialog",
-        vars: { name: "BUILDER", line: "Your account changed" },
+        vars: { name: "BUILDER", line: TITLE },
       },
     });
   });
