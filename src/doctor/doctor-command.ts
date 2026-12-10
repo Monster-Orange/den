@@ -749,6 +749,17 @@ export function stackClashLines(
   };
 }
 
+export function hubDefaultUrlRows(
+  d: import("../hub-link/hub-url.js").DefaultHubUrl,
+): { lines: string[]; checks: OnboardCheck[] } {
+  if (d.ignored === undefined) return { lines: [], checks: [] };
+  const detail = `hub.default_url is ignored, not an https URL: ${d.ignored}. Using ${d.url}`;
+  return {
+    lines: [`  hub default  ⚠  ${detail}`],
+    checks: [{ id: "hub:default-url", status: "warn", detail }],
+  };
+}
+
 export function hubLines(
   st: import("../hub-link/hub.js").HubStatus,
   title: string,
@@ -2575,6 +2586,8 @@ export async function cmdDoctor(args: string[]): Promise<number> {
           ...hubAgentTokenLines(liveAgentTokenProblems(getStateDir())).checks,
         );
       }
+      const { readDefaultHubUrl } = await import("../hub-link/hub.js");
+      r.checks.push(...hubDefaultUrlRows(readDefaultHubUrl()).checks);
       r.checks.push(...(await hubAddressRows(st)).checks);
       r.checks.push(...(await previousHubRows()).checks);
       r.checks.push(
@@ -2734,6 +2747,9 @@ export async function cmdDoctor(args: string[]): Promise<number> {
         .lines)
         console.log(l);
     }
+    const { readDefaultHubUrl } = await import("../hub-link/hub.js");
+    for (const l of hubDefaultUrlRows(readDefaultHubUrl()).lines)
+      console.log(l);
     for (const l of (await hubAddressRows(st)).lines) console.log(l);
     for (const l of (await previousHubRows()).lines) console.log(l);
     for (const l of hubProjectLines(

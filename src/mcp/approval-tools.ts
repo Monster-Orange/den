@@ -21,6 +21,7 @@ import {
   projectMcpProject,
 } from "./approval-ask.js";
 import { z } from "zod";
+import { readDefaultHubUrl } from "../hub-link/hub.js";
 import { ScopeRefusal } from "../ui/mcp/scope.js";
 import { gateBoxTools } from "../ui/mcp/gate-box-tools.js";
 import { Refusal } from "../ui/mcp/guards.js";
@@ -114,19 +115,24 @@ export const APPROVAL_TOOLS: DenTool[] = [
     name: "hub_connect",
     title: "Set Hub's address",
     description:
-      "Set, change or clear Hub's address for this whole install (`url`, https; none clears it). Checked as Settings › Hub checks it. On the person's Allow, Den disconnects from the Hub it uses now (so that Hub revokes its key), saves the address and restarts. The key itself still needs the person's Connect in Settings › Hub, in a browser: tell them so after. Den's own agent only." +
+      "Set, change or clear Hub's address for this whole install (`url`, https; none clears it; left out, the default Hub address). Checked as Settings › Hub checks it. On the person's Allow, Den disconnects from the Hub it uses now (so that Hub revokes its key), saves the address and restarts. The key itself still needs the person's Connect in Settings › Hub, in a browser: tell them so after. Den's own agent only." +
       HELD,
     action: true,
     shape: {
       url: z
         .string()
-        .describe("Hub's address (https://…), or none to clear it"),
+        .optional()
+        .describe(
+          "Hub's address (https://…), or none to clear it. Left out: the default Hub address",
+        ),
       note: noteArg,
       ask: askArg,
     },
     async run(a, ctx) {
       refuseScoped("hub_connect", ctx.scope);
-      const url = needArg("hub_connect", a, "url", "Hub's address, or none");
+      const url =
+        (typeof a.url === "string" && a.url.trim()) ||
+        (ctx.hubDefault?.() ?? readDefaultHubUrl().url);
       return askPerson("hub_connect", "hub_connect", { url }, a, ctx);
     },
   },

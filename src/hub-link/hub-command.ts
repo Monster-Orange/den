@@ -23,8 +23,13 @@ import {
 } from "./hub-files.js";
 
 export const HUB_HELP = {
-  usage: "hub <put|pull|push|link|groups> …",
+  usage: "hub <connect|put|pull|push|link|groups> …",
   lines: [
+    "{cli} hub connect [<url>]",
+    "    Saves Hub's address and says where to press Connect. With no",
+    "    <url>: the saved address, else the default one (hub.default_url).",
+    "    A person's ask only.",
+    "",
     "{cli} hub groups [--fresh]",
     "    Your Hub's groups as the Agents page reads them (hub.groups: auto,",
     "    on or off), as one line of JSON: state, and each group with its",
@@ -72,6 +77,7 @@ export interface HubCommandDeps {
   err?: (line: string) => void;
   parallel?: number;
   identify?: (base: string) => Promise<ServerIdentity>;
+  connect?: import("./hub-connect-command.js").HubConnectCommandDeps;
   groupsDeps?: () => Promise<
     import("./hub-groups-view.js").HubGroupsDeps
   >;
@@ -129,6 +135,17 @@ export async function cmdHub(
     err(`usage: ${cli} ${HUB_HELP.usage}`);
     return 2;
   };
+  if (args[0] === "connect") {
+    const c = await import("./hub-connect-command.js");
+    return c.cmdHubConnect(args.slice(1), {
+      env,
+      out,
+      err,
+      usage,
+      base: deps.denBase,
+      ...(deps.connect ?? (await c.defaultHubConnectDeps())),
+    });
+  }
   if (args[0] === "link") {
     const { cmdHubLink } = await import("./hub-link-command.js");
     return cmdHubLink(args.slice(1), { env, out, err });

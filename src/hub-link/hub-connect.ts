@@ -17,6 +17,7 @@ import {
   type HubGrant,
   type HubTokenRotation,
 } from "./hub.js";
+import { readOrgView, type Org } from "../projects/org.js";
 import { recordAction } from "../logs-audit/audit.js";
 import {
   AGENT_GRANT_NOTE_SUBJECT,
@@ -114,6 +115,7 @@ export interface HubConnectDeps {
     company: string | undefined,
   ) => Promise<unknown>;
   denUrl?: () => string | undefined;
+  org?: () => Org | undefined;
   reviewAfter?: () => Promise<{ review: number } | { cannot: true }>;
   rebind?: (url: string, company: string | undefined) => Promise<unknown>;
   tellDenUrl?: (hubUrl: string, token: string) => Promise<unknown>;
@@ -505,6 +507,7 @@ export function defaultHubConnectDeps(): HubConnectDeps {
       const w = readWebUrl();
       return (w && denUrlOrigin(w.url)) || undefined;
     },
+    org: () => readOrgView(),
     reviewAfter: async () =>
       (await import("./hub-connect-review.js")).defaultReviewAfter(),
     rebind: async (url, company) => {
@@ -694,6 +697,11 @@ export class HubConnect {
     const denUrl = denUrlOrigin(this.deps.denUrl?.() ?? "");
     if (denUrl) q.set("den_url", denUrl);
     q.set("agents", "yes");
+    const org = this.deps.org?.();
+    if (org) {
+      q.set("company", org.id);
+      q.set("company_name", org.title);
+    }
     let repos: string[] = [];
     try {
       repos = connectRepos(["all"], () => this.deps.repos?.() ?? []);

@@ -528,6 +528,19 @@ null` when the server doesn't answer either). Run them again.
 | `tests/pillars/<pillar>/` | Your own suites, e.g. `tests/pillars/perf/<module>/test.js`                                      |
 | `reports/`, `results/`    | Test output; gitignored                                                                          |
 
+## The default Hub
+
+A distribution with its own Hub names it in `config/<name>.yml`:
+
+```yaml
+hub:
+  default_url: https://hub.example.com
+```
+
+Den fills that address in wherever it connects to a Hub: Settings › Hub, `<cli> hub connect` and the
+`hub_connect` tool. Unset, Den fills in `https://hub.monsterorange.com`. `config/local/user.yml` can
+override it. It only fills the address in: nothing connects until a person presses Connect.
+
 ## Overriding a manifest
 
 A repo's manifest comes from one base: the repo's own file (`.acme.yml`, or

@@ -1,6 +1,10 @@
 import { isServerScope } from "../shared/agents/server-agent.js";
 import * as crypto from "crypto";
-import { hubUrlProblem } from "./hub-url.js";
+import {
+  defaultHubUrl,
+  hubUrlProblem,
+  type DefaultHubUrl,
+} from "./hub-url.js";
 import { readDenConfig, readUserConfig, type DenConfig } from "../shared/den-config.js";
 import { readHubProjectChoices } from "./hub-project-link.js";
 import {
@@ -119,6 +123,10 @@ function rawHub(den: unknown, user: unknown): RawHub {
 }
 
 export { hubUrlProblem };
+
+export function readDefaultHubUrl(): DefaultHubUrl {
+  return defaultHubUrl(readDenConfig(), readUserConfig());
+}
 
 export function readHubConfig(
   den: DenConfig | Record<string, unknown> = readDenConfig(),

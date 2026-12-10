@@ -258,7 +258,8 @@ export async function handleAgentRoutes(
     const method = req.method ?? "GET";
     if (method !== "GET" && method !== "HEAD")
       return methodNotAllowed(res, "GET");
-    const { hubStatus } = await import("../hub-link/hub.js");
+    const { hubStatus, readDefaultHubUrl } =
+      await import("../hub-link/hub.js");
     const { hubTokenRotation } = await import("../hub-link/hub-connect.js");
     const st = await (
       deps.hubStatus ?? (() => hubStatus({ rotation: hubTokenRotation() }))
@@ -291,6 +292,7 @@ export async function handleAgentRoutes(
     const next = rail ? null : sf.takeConnectNext(getStateDir());
     const out = {
       ...st,
+      defaultUrl: readDefaultHubUrl().url,
       ...(next ? { connectNext: next } : {}),
       ...(editions ? { editions } : {}),
       ...(denUrl ? { denUrl } : {}),
