@@ -119,6 +119,9 @@ export function startProjectSync(checkSeconds: number): void {
   setInterval(() => {
     void s.tick();
     void retryDenUrlTellNow();
+    void import("../../hub-link/hub-follow.js")
+      .then((m) => m.followHubMoveNow())
+      .catch(() => undefined);
     void import("../../hub-link/hub-create-routes.js")
       .then((m) => m.settleAllHubCreates())
       .catch(() => undefined);

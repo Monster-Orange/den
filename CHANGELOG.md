@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- When your Hub changes its address, Den now follows it by itself (issue 2461). It moves only after the new address proves it is the same Hub, keeps the same connection, and says so in the bell. If the proof fails, Den keeps the old address and says why.
 - Agents can start, stop and restart a stack, and one service of a stack, not only manifest services (issue 2448). So can the Services page and the CLI: `up`, `down` and `restart` take a project and several services in one command, from any folder.
 
 ### Added

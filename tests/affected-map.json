@@ -2841,6 +2841,7 @@
         "tests/unit/hub-link/hub-change.test.ts",
         "tests/unit/hub-link/hub-connect-648.test.ts",
         "tests/unit/hub-link/hub-connect-review.test.ts",
+        "tests/unit/hub-link/hub-follow.test.ts",
         "tests/unit/hub-link/hub-groups.test.ts",
         "tests/unit/hub-link/hub-plan-creates.test.ts",
         "tests/unit/install-skill.test.ts",
