@@ -262,6 +262,10 @@ export async function run(ctx, s) {
   });
   out.serverStart = started.status;
   out.serverRunMs = await server.running(30000);
+  if (server.state() !== "running") {
+    out.serverSaid = JSON.stringify(started.body ?? null).slice(0, 400);
+    return out;
+  }
   out.tools = await journey(d, apiDir, toolDoor(d, server));
 
   const since = Date.now();
@@ -295,9 +299,12 @@ export function expect(result) {
     row(clauses[1], passed(r.cli), r.cli),
     row(clauses[2], passed(r.tools), {
       server: r.serverStart,
+      said: r.serverSaid,
       ...r.tools,
     }),
     row(clauses[3], r.sayStatus === 200 && r.sayTypedMs !== null, {
+      server: r.serverStart,
+      said: r.serverSaid,
       status: r.sayStatus,
       typedMs: r.sayTypedMs,
     }),
