@@ -37,7 +37,7 @@ import {
 import {
   resolveRotate,
   readRotateFile,
-  sourceText,
+  sourceTexts,
 } from "../shared/agents/rotate-settings.js";
 import {
   type PermissionIntent,
@@ -246,13 +246,7 @@ export function effectiveRotation(
     onPrMerged: r.onPrMerged,
     afterContextTokens: hooked ? r.afterContextTokens : 0,
     dailyHour: hooked ? r.dailyHour : -1,
-    from: {
-      after_compactions: sourceText(r.source.after_compactions),
-      on_due: sourceText(r.source.on_due),
-      on_pr_merged: sourceText(r.source.on_pr_merged),
-      after_context_tokens: sourceText(r.source.after_context_tokens),
-      daily_hour: sourceText(r.source.daily_hour),
-    },
+    from: sourceTexts(r.source),
   };
 }
 

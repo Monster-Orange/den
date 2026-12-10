@@ -293,3 +293,11 @@ export function sourceText(src: RotateSource): string {
       return `${src.scope} ${src.target}`;
   }
 }
+
+export function sourceTexts(
+  source: Record<RotateKey, RotateSource>,
+): Record<RotateKey, string> {
+  return Object.fromEntries(
+    ROTATE_KEYS.map((k) => [k, sourceText(source[k])]),
+  ) as Record<RotateKey, string>;
+}
