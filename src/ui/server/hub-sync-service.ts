@@ -112,6 +112,15 @@ export async function retryDenUrlTellNow(): Promise<void> {
   }
 }
 
+let following: Promise<unknown> | null = null;
+
+function followHubMoveNow(): void {
+  following ??= import("../../hub-link/hub-change.js")
+    .then(async (c) => c.followHubMove(await c.defaultHubChangeDeps()))
+    .catch(() => undefined)
+    .finally(() => (following = null));
+}
+
 export function startProjectSync(checkSeconds: number): void {
   const s = projectSync();
   s.request();
@@ -119,9 +128,7 @@ export function startProjectSync(checkSeconds: number): void {
   setInterval(() => {
     void s.tick();
     void retryDenUrlTellNow();
-    void import("../../hub-link/hub-follow.js")
-      .then((m) => m.followHubMoveNow())
-      .catch(() => undefined);
+    followHubMoveNow();
     void import("../../hub-link/hub-create-routes.js")
       .then((m) => m.settleAllHubCreates())
       .catch(() => undefined);

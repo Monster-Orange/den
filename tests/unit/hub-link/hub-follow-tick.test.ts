@@ -1,8 +1,9 @@
 import { describe, expect, it, jest } from "@jest/globals";
 
-const followHubMoveNow = jest.fn(async () => undefined);
-jest.mock("../../../src/hub-link/hub-follow.js", () => ({
-  followHubMoveNow,
+const followHubMove = jest.fn(async () => "same");
+jest.mock("../../../src/hub-link/hub-change.js", () => ({
+  followHubMove,
+  defaultHubChangeDeps: async () => ({}),
 }));
 
 describe("issue 2461: Den checks for a move on its sync tick", () => {
@@ -13,9 +14,9 @@ describe("issue 2461: Den checks for a move on its sync tick", () => {
     try {
       startProjectSync(5);
       await jest.advanceTimersByTimeAsync(5000);
-      for (let i = 0; i < 50 && !followHubMoveNow.mock.calls.length; i++)
+      for (let i = 0; i < 50 && !followHubMove.mock.calls.length; i++)
         await jest.advanceTimersByTimeAsync(1);
-      expect(followHubMoveNow).toHaveBeenCalledTimes(1);
+      expect(followHubMove).toHaveBeenCalledTimes(1);
     } finally {
       jest.useRealTimers();
     }

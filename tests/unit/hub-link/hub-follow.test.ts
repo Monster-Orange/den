@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { followHubMove } from "../../../src/hub-link/hub-follow.js";
 import { bindHub, readHubBinding } from "../../../src/hub-link/hub-binding.js";
 import {
+  followHubMove,
   hubChangeAtStart,
   isHubBellItem,
   type HubChangeDeps,

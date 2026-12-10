@@ -119,6 +119,21 @@
 
 (function (m) {
   Object.assign(m.en, {
+    "bell.m.hubFollowed":
+      "Hub moved to {url}",
+    "bell.m.hubFollowBadAddress":
+      "Hub gave a new address that isn't a plain https address ({url}). Den keeps using the old address.",
+    "bell.m.hubFollowNoChallenge":
+      "Hub gave no proof to check its new address with ({url}). Den keeps using the old address.",
+    "bell.m.hubFollowUnproven":
+      "The new address didn't prove it's the same Hub ({url}). Den keeps using the old address.",
+    "bell.m.hubFollowNotSaved":
+      "Den couldn't save Hub's new address ({url}). Den keeps using the old address.",
+  });
+})(window.denMessages);
+
+(function (m) {
+  Object.assign(m.en, {
     "set.server.pin_commit": "Commit __DEN_TITLE__'s own updates",
     "set.server.pin_commit.d":
       "After __DEN_TITLE__ updates itself, what happens to the new version pin. Push it: __DEN_TITLE__ commits and pushes it. Pull request: it goes on its own branch for you to review. Off: an agent or you commit it.",

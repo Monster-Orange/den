@@ -4091,16 +4091,6 @@
     "bell.m.pick": "{n} projects need your pick",
     "bell.m.hubMoved":
       "Project {project} moved to {hub}. Switch this install to that Hub to keep it linked.",
-    "bell.m.hubFollowed":
-      "Hub moved to {url}",
-    "bell.m.hubFollowBadAddress":
-      "Hub gave a new address that isn't a plain https address ({url}). Den keeps using the old address.",
-    "bell.m.hubFollowNoChallenge":
-      "Hub gave no proof to check its new address with ({url}). Den keeps using the old address.",
-    "bell.m.hubFollowUnproven":
-      "The new address didn't prove it's the same Hub ({url}). Den keeps using the old address.",
-    "bell.m.hubFollowNotSaved":
-      "Den couldn't save Hub's new address ({url}). Den keeps using the old address.",
     "bell.pickBody":
       "Den can't tell which Hub project fits them. Click to choose. Nothing is filed for them until then.",
     "bell.pickBody.one":
