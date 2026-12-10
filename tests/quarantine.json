@@ -258,6 +258,48 @@
         "sha": "4b307bbc3d9a83c1882e65ae8576645c5179a5f4",
         "note": "The only problem reported was WebKit's page error for a cut-off fetch of /api/sessions/helpers, the page's status poll. No CI run on this sha passed it (a red is never re-run). Through this repo's browser gate, one worker, WebKit only, alternating: this sha passed 3 of 3 and next/queue at ca9d9738e passed 3 of 3."
       }
+    },
+    {
+      "file": "tests/unit/server/confirm-busy.browser.test.ts",
+      "test": "issue 1054: confirm actions show their wait on the button pressed Projects page: turning auto-start off sends at once, names what depends on it, and Undo turns it on",
+      "issue": 2449,
+      "guards": "none",
+      "added": "2026-12-09",
+      "evidence": {
+        "failed_run": 48399371053,
+        "failed_job": 148645850521,
+        "job": "pr-shards (24.13.0, 6)",
+        "sha": "8d85883854b9aa8c33e3456d29bb68b7174b4e21",
+        "note": "apiResponse.json: Response has been disposed, in the test's route handler. The file passed through the browser gate, one worker, on this sha and on next/queue 5fa741d2f. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-16."
+      }
+    },
+    {
+      "file": "tests/unit/server/one-url-per-module.browser.test.ts",
+      "test": "issue 231: one URL per module on every page webkit: no page asks for a script or stylesheet by two URLs",
+      "issue": 2450,
+      "guards": "none",
+      "added": "2026-12-09",
+      "evidence": {
+        "failed_run": 48399371053,
+        "failed_job": 148645850513,
+        "job": "pr-shards (24.13.0, 5)",
+        "sha": "8d85883854b9aa8c33e3456d29bb68b7174b4e21",
+        "note": "WebKit page.goto of /settings passed 30 s. The reviewer's browser-gate run on this sha passed it. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-16."
+      }
+    },
+    {
+      "file": "tests/unit/server/server-agent-links-1811.browser.test.ts",
+      "test": "issue 1811: links to the server agent open its page the bell row opens the server agent, its question on screen",
+      "issue": 2455,
+      "guards": "none",
+      "added": "2026-12-09",
+      "evidence": {
+        "failed_run": 48405657629,
+        "failed_job": 148667983169,
+        "job": "pr-shards (24.13.0, 6)",
+        "sha": "83c43d558fc17cb3219a29b7258acd5f4ca8e71a",
+        "note": "The bell row's link was not visible after 15 s. The file passed 6 of 6 through the browser gate, one worker, on this sha and on next/queue 5fa741d2f. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-16."
+      }
     }
   ]
 }
