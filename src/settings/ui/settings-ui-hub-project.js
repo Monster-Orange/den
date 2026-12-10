@@ -1,6 +1,7 @@
 import { redrawSettings, undoToast } from "/page-kit/ui/action-den.js";
 import { wireCombo } from "/page-kit/ui/combobox.js";
 import {
+  ROT_KEYS,
   ROT_SCOPES,
   escR,
   rotPickItems,
@@ -2365,13 +2366,7 @@ async function rotPut(ctx, body, pressed) {
 
 let rotFor = null;
 
-const ROT_KEY_EN = {
-  after_compactions: "After compactions",
-  on_due: "When due",
-  on_pr_merged: "When its PR merges",
-  after_context_tokens: "Context size limit",
-  daily_hour: "Daily rotation hour",
-};
+const ROT_KEY_EN = Object.fromEntries(ROT_KEYS);
 const ROT_OPTS = {
   on_due: ["auto", "ask", "off"],
   on_pr_merged: ["true", "false"],

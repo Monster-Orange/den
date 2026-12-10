@@ -398,7 +398,7 @@ export const ROT_SCOPES = [
   ["workspace", "Project", "project"],
   ["service", "Service", "service, as the project names it"],
 ];
-const ROT_KEYS = [
+export const ROT_KEYS = [
   ["after_compactions", "After compactions", "a number, or never"],
   ["on_due", "When due", "auto, ask or off"],
   ["on_pr_merged", "When its PR merges", "true or false"],
