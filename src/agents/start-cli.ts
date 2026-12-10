@@ -367,6 +367,8 @@ export async function startSession(
     launch.rec.runtime,
     launch.rec.cwd,
   );
+  const op = await d.agentOp();
+  hold.own.push(...Object.keys(op));
   const tty = d.stdout.isTTY;
   const minted = mintActorToken(d.stateDir(), {
     agentId: launch.rec.id,
@@ -451,7 +453,7 @@ export async function startSession(
             tokenFile,
             launch.binDir ? [launch.binDir] : [],
             { ...agentGitEnv(signing), ...box.env },
-            signIn.env,
+            { ...signIn.env, ...op },
             hold,
           ),
           cols: (tty && d.stdout.columns) || 80,

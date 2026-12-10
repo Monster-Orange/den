@@ -17,6 +17,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- Agents can read 1Password (issue 2472). Settings › Secrets saves a 1Password service-account token in a file only you can read, and every agent Den starts gets it. Doctor says whether agents can read 1Password.
 - A standing agent is also rotated between turns when its context passes a size (default 150000 tokens), or at a daily hour (off by default). Both are rows under Settings, Rotation (issue 2435).
 
 ### Changed
