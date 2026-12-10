@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- When your Hub can't yet take Den's new web address, Den no longer stops trying (issue 2476). It tries again when the Hub's version changes, or once a day.
 - A container can reach another stack's site by its public local name, with no private DNS override (issue 2459). The edge joins every running stack's networks under each configured and routed host name, and follows routes added or removed and a changed edge domain. Starting or stopping a service or a stack leaves those names, and other stacks' connections, as they are. Only a new name, from a new route or a changed edge domain, makes the edge rejoin the stack networks. This covers the default ports 80 and 443.
 - Agents can start, stop and restart a stack, and one service of a stack, not only manifest services (issue 2448). So can the Services page and the CLI: `up`, `down` and `restart` take a project and several services in one command, from any folder.
 

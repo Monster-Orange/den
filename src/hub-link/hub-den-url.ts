@@ -2,6 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { auditConfig } from "../logs-audit/config-audit.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
+import { hubVersionSeen } from "./hub-url.js";
 
 export const DEN_URL_TELL_FILE = "hub-den-url.json";
 
@@ -20,6 +21,7 @@ export interface DenUrlTell {
   status?: number;
   error?: string;
   hub?: string;
+  hubVersion?: string;
 }
 
 export interface DenUrlTellDeps {
@@ -48,15 +50,21 @@ const OWED = new Set<DenUrlOutcome>([
   "not_connected",
 ]);
 
+const OLD_HUB_RETRY_MS = 24 * 60 * 60_000;
+
 export function denUrlTellDue(
   t: DenUrlTell | null,
   denUrl: string | null | undefined,
   hubUrl: string | null | undefined,
+  now: Date = new Date(),
 ): boolean {
   const hub = originOf(hubUrl);
   if (!denUrl || !hub) return false;
   if (!t || t.url !== denUrl || originOf(t.hub) !== hub) return true;
-  return OWED.has(t.outcome);
+  if (t.outcome !== "old_hub") return OWED.has(t.outcome);
+  const version = hubVersionSeen(hub);
+  if (version && version !== t.hubVersion) return true;
+  return !(now.getTime() - Date.parse(t.at) < OLD_HUB_RETRY_MS);
 }
 
 export function denUrlTellRow(
@@ -65,6 +73,8 @@ export function denUrlTellRow(
   hubUrl: string | null | undefined,
 ): { detail: string } | null {
   if (!denUrlTellDue(t, denUrl, hubUrl)) return null;
+  const same = t?.url === denUrl && originOf(t?.hub) === originOf(hubUrl);
+  if (t?.outcome === "old_hub" && same) return null;
   const last =
     t && originOf(t.hub) === originOf(hubUrl) && t.url === denUrl
       ? `; the last try: ${printable(t.outcome, 40)}${typeof t.status === "number" ? ` (${t.status})` : ""}${t.error ? `: ${printable(t.error)}` : ""}`
@@ -85,8 +95,9 @@ export async function retryDenUrlTell(
   } catch {
     at = null;
   }
-  if (!at || !denUrlTellDue(readDenUrlTell(d.stateDir), denUrl, at.url))
-    return null;
+  const due =
+    at && denUrlTellDue(readDenUrlTell(d.stateDir), denUrl, at.url, d.now?.());
+  if (!at || !due) return null;
   const got = at;
   return tellHubDenUrl(denUrl, { ...d, hub: async () => got });
 }
@@ -159,7 +170,13 @@ export async function tellHubDenUrl(
     const { status, message } = errInfo(e);
     tell =
       status === 404
-        ? { at, url: denUrl, outcome: "old_hub", status }
+        ? {
+            at,
+            url: denUrl,
+            outcome: "old_hub",
+            status,
+            hubVersion: hubVersionSeen(at_.url),
+          }
         : status === 400 || status === 401 || status === 403
           ? { at, url: denUrl, outcome: "refused", status, error: message }
           : {

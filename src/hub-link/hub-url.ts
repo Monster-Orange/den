@@ -12,3 +12,18 @@ export function hubUrlProblem(url: string): string | null {
     return `hub.url must be https (http only to this machine): ${url}`;
   return null;
 }
+
+const versions = new Map<string, string>();
+
+export function noteHubVersion(url: string, version: string | null): void {
+  if (version && /^[\w.+-]{1,32}$/.test(version))
+    versions.set(new URL(url).origin, version);
+}
+
+export function hubVersionSeen(url: string): string | undefined {
+  try {
+    return versions.get(new URL(url).origin);
+  } catch {
+    return undefined;
+  }
+}

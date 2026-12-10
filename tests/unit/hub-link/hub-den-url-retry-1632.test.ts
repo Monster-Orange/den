@@ -10,7 +10,11 @@ import {
   tellHubDenUrl,
   type DenUrlTell,
 } from "../../../src/hub-link/hub-den-url.js";
-import { HubCallError } from "../../../src/hub-link/hub.js";
+import {
+  hubCall,
+  hubPutDenUrl,
+  HubCallError,
+} from "../../../src/hub-link/hub.js";
 import { setConfigAuditSink } from "../../../src/logs-audit/config-audit.js";
 import {
   HubConnect,
@@ -65,7 +69,14 @@ describe("issue 1632: when the connected Hub still needs this Den's address", ()
     expect(denUrlTellDue(tell({ outcome: "unchanged" }), ADDR, NEW)).toBe(
       false,
     );
-    expect(denUrlTellDue(tell({ outcome: "old_hub" }), ADDR, NEW)).toBe(false);
+    expect(
+      denUrlTellDue(
+        tell({ outcome: "old_hub" }),
+        ADDR,
+        NEW,
+        new Date("2026-11-26T01:00:00.000Z"),
+      ),
+    ).toBe(false);
     expect(denUrlTellDue(null, null, NEW)).toBe(false);
     expect(denUrlTellDue(null, ADDR, null)).toBe(false);
   });
@@ -208,5 +219,83 @@ describe("issue 1632: the Hub's words are cleaned before Doctor prints them", ()
       NEW,
     );
     clean(r?.detail);
+  });
+});
+
+const HOUR = 3_600_000;
+
+describe("issue 2476: a 404 isn't the end", () => {
+  let clock: number;
+  let version: string | null;
+  let status: number;
+  let puts: number;
+
+  const hubUrl = "https://hub-2476.example.test";
+  const fetchFn = (async () => {
+    puts++;
+    return new Response("{}", {
+      status,
+      headers: version ? { "x-hub-version": version } : {},
+    });
+  }) as unknown as typeof fetch;
+  const deps = () => ({
+    hub: async () => ({ url: hubUrl, token: TOKEN }),
+    put: (h: string, t: string, u: string) =>
+      hubPutDenUrl(h, t, u, { fetch: fetchFn }),
+    stateDir: dir,
+    denUrl: () => ADDR,
+    now: () => new Date(clock),
+  });
+  const hubSays = (v: string) =>
+    hubCall(
+      `${hubUrl}/connect/whoami`,
+      {},
+      {
+        fetch: (async () =>
+          new Response("{}", {
+            headers: { "x-hub-version": v },
+          })) as unknown as typeof fetch,
+      },
+    );
+
+  beforeEach(() => {
+    clock = Date.parse("2026-12-10T00:00:00.000Z");
+    status = 404;
+    puts = 0;
+  });
+
+  it.each(["0.2.64", null])(
+    "same Hub version (%s): no retry until a day has passed",
+    async (v) => {
+      version = v;
+      if (v) await hubSays(v);
+      expect((await tellHubDenUrl(ADDR, deps())).outcome).toBe("old_hub");
+      for (let i = 0; i < 20; i++) {
+        clock += HOUR;
+        await retryDenUrlTell(deps());
+      }
+      expect(puts).toBe(1);
+      clock += 4 * HOUR;
+      expect((await retryDenUrlTell(deps()))?.outcome).toBe("old_hub");
+      expect(await retryDenUrlTell(deps())).toBeNull();
+      expect(puts).toBe(2);
+    },
+  );
+
+  it("a new Hub version: the next sync tells it, and stops once taken", async () => {
+    version = "0.2.64";
+    await tellHubDenUrl(ADDR, deps());
+    version = "0.2.66";
+    status = 200;
+    await hubSays("0.2.66");
+    expect((await retryDenUrlTell(deps()))?.outcome).toBe("changed");
+    expect(await retryDenUrlTell(deps())).toBeNull();
+    expect(puts).toBe(2);
+  });
+
+  it("Doctor stays quiet about a Hub that can't take it", async () => {
+    version = "0.2.64";
+    const t = await tellHubDenUrl(ADDR, deps());
+    expect(denUrlTellRow(t, ADDR, hubUrl)).toBeNull();
   });
 });
