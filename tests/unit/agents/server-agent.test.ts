@@ -318,7 +318,7 @@ describe("its folder (SRV-1b)", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "den-saf-"));
     try {
       fs.mkdirSync(path.join(root, "ops"));
-      expect(readServerAgentConfig({}, root, {})).toEqual({
+      expect(readServerAgentConfig({}, root, {}, null)).toEqual({
         selfUpdate: "ask",
         selfUpdateFrom: "default",
         teamSelfUpdateIgnored: false,
@@ -328,7 +328,8 @@ describe("its folder (SRV-1b)", () => {
         promptCheckMs: 2_000,
         updateCheckMs: 30 * 60_000,
         updateWaitChecks: 2,
-        role: "lead",
+        role: "follower",
+        roleWhy: "none",
         pinCommit: "push",
         securityUpdateSkipsQuestions: true,
         securityUpdateSkipsBusy: true,
@@ -347,6 +348,7 @@ describe("its folder (SRV-1b)", () => {
           },
           root,
           { server_agent: { self_update: "auto" } },
+          null,
         ),
       ).toEqual({
         selfUpdate: "auto",
@@ -358,7 +360,8 @@ describe("its folder (SRV-1b)", () => {
         promptCheckMs: 500,
         updateCheckMs: 30 * 60_000,
         updateWaitChecks: 2,
-        role: "lead",
+        role: "follower",
+        roleWhy: "none",
         pinCommit: "push",
         securityUpdateSkipsQuestions: true,
         securityUpdateSkipsBusy: true,

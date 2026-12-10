@@ -1,10 +1,7 @@
 import { rememberSecretValues } from "../../secrets/secret-values.js";
 import { repoHasRuntime } from "../repo-kind.js";
 import { effectiveLocalCommands } from "../stacks/manifest-commands.js";
-import {
-  serviceSecretEnvSpec,
-  startsService,
-} from "./service-secret-spec.js";
+import { serviceSecretEnvSpec, startsService } from "./service-secret-spec.js";
 import {
   resolveStackService,
   runStackCommand,
@@ -31,7 +28,6 @@ import {
 import { readCatalog } from "./catalog.js";
 import { getSecretsProvider } from "../../secrets/stores/index.js";
 import {
-  assertSecretEnvSpec,
   resolveSecretEnv,
   secretEnvKeys,
   type SecretEnvSpec,
@@ -1570,6 +1566,14 @@ export function previewServiceCommand(
   };
 }
 
+function setValues(env: NodeJS.ProcessEnv): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(env)) {
+    if (typeof value === "string" && value) out[key] = value;
+  }
+  return out;
+}
+
 export function runServiceCommand(
   options: RunCommandOptions,
 ): RunCommandResult {
@@ -1587,11 +1591,7 @@ export function runServiceCommand(
 
   const sharedEnv = buildServiceEnv();
   const env: NodeJS.ProcessEnv = { ...sharedEnv, ...optionEnv };
-
-  const tabEnv: Record<string, string> = {};
-  for (const [key, value] of Object.entries(sharedEnv)) {
-    if (typeof value === "string" && value) tabEnv[key] = value;
-  }
+  const tabEnv = setValues(sharedEnv);
 
   const dummy = (): RunCommandResult => ({
     proc: new EventEmitter() as unknown as ChildProcess,
@@ -1602,7 +1602,6 @@ export function runServiceCommand(
   const closeAsync = (code: number): void => {
     setImmediate(() => onClose(code));
   };
-
   const resolved = resolveService(address, workspace);
   if (!resolved) {
     const candidates = serviceAliasCandidates(address, workspace);
@@ -1615,12 +1614,10 @@ export function runServiceCommand(
     closeAsync(1);
     return dummy();
   }
-
   const { repoPath, subsystem } = resolved;
   if (resolved.stack)
     return runStackCommand(resolved.stack, { ...options, workspace, env });
   reconcileDaemonAddress(resolved);
-
   const explicit = options.explicit ?? true;
   const reportDown = (outcome: DownOutcome): void =>
     options.onDownOutcome?.(outcome);

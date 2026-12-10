@@ -5,6 +5,7 @@ import { getSecretsProvider } from "../secrets/stores/index.js";
 import type { SecretsProvider } from "../secrets/stores/types.js";
 import { projectName, startOrder } from "./stacks/render.js";
 import {
+  type StackContext,
   resolveStackSecretEnv,
   stackDown,
   stackHealth,

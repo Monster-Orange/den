@@ -70,17 +70,21 @@ function configStackRows(
   );
 }
 
-export async function buildServicesList(
-  env: Environment,
-  wsOverride: string | null,
-) {
-  const withDown = (cmds: string[]): string[] => {
+function downAdder(env: Environment) {
+  return (cmds: string[]): string[] => {
     if (env !== "local") return cmds;
     const out = [...cmds];
     if (!out.includes("down")) out.push("down");
     if (!out.includes("restart") && out.includes("up")) out.push("restart");
     return out;
   };
+}
+
+export async function buildServicesList(
+  env: Environment,
+  wsOverride: string | null,
+) {
+  const withDown = downAdder(env);
 
   const legacyRepos = discoverRepos();
   const legacyEntries = legacyRepos.flatMap((repo) => {

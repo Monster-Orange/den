@@ -4,7 +4,6 @@ import {
   type SecretEnvSpec,
 } from "../../secrets/stores/secret-env.js";
 import type { ResolvedService } from "../../shared/types/index.js";
-import { product } from "../../shared/product.js";
 
 export function startsService(command: string): boolean {
   return command === "up" || command === "restart";

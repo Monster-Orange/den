@@ -1300,7 +1300,6 @@ export class DenCliServices extends DenCliWorkspace {
 
     const forceManifest =
       ownArgs.includes("--manifest") || ownArgs.includes("--no-derive");
-    const seedArg = ownArgs.find((a) => !a.startsWith("-"));
     const seed = forceManifest ? undefined : this.derivedSeed(ownArgs);
 
     if (seed) {
