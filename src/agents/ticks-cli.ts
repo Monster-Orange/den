@@ -91,11 +91,17 @@ function markStandingTrigger(
   sessionStartedAt: string,
   now: Date,
 ): void {
+  const afterContextTokens = pol.afterContextTokens ?? 0;
+  const dailyHour = pol.dailyHour ?? -1;
+  if (afterContextTokens <= 0 && dailyHour < 0) return;
   const files = agentFilesDir(d.stateDir(), rec.id);
   const due = standingTriggerDue(readRotation(files), {
-    tokens: getRuntime(rec.runtime)?.contextTokens?.(rec, d.env) ?? 0,
-    afterContextTokens: pol.afterContextTokens ?? 0,
-    dailyHour: pol.dailyHour ?? -1,
+    tokens:
+      afterContextTokens > 0
+        ? (getRuntime(rec.runtime)?.contextTokens?.(rec, d.env) ?? 0)
+        : 0,
+    afterContextTokens,
+    dailyHour,
     now,
     sessionStartedAt,
   });

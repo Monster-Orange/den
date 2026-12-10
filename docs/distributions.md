@@ -5970,7 +5970,8 @@ on its own.
 | `after_context_tokens` | 20000 to 2000000, or `never` | 150000 |
 | `daily_hour`        | 0 to 23, or `off`    | `off`   |
 
-`after_context_tokens` and `daily_hour` apply to standing agents only. Den
+`after_context_tokens` and `daily_hour` apply to standing agents only, and
+like compaction rotation only to personas with Den's hooks on. Den
 rotates one when its context passes the size, or once the hour has passed
 since its session started, and only between turns with no background work
 running.

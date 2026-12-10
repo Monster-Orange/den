@@ -244,12 +244,15 @@ export function effectiveRotation(
       persona && !persona.guardrails?.hooks ? 0 : r.afterCompactions,
     onDue: r.onDue,
     onPrMerged: r.onPrMerged,
-    afterContextTokens: r.afterContextTokens,
-    dailyHour: r.dailyHour,
+    afterContextTokens:
+      persona && !persona.guardrails?.hooks ? 0 : r.afterContextTokens,
+    dailyHour: persona && !persona.guardrails?.hooks ? -1 : r.dailyHour,
     from: {
       after_compactions: sourceText(r.source.after_compactions),
       on_due: sourceText(r.source.on_due),
       on_pr_merged: sourceText(r.source.on_pr_merged),
+      after_context_tokens: sourceText(r.source.after_context_tokens),
+      daily_hour: sourceText(r.source.daily_hour),
     },
   };
 }

@@ -453,7 +453,13 @@ export interface RotationPolicy {
   onPrMerged: boolean;
   afterContextTokens?: number;
   dailyHour?: number;
-  from?: { after_compactions: string; on_due: string; on_pr_merged: string };
+  from?: {
+    after_compactions: string;
+    on_due: string;
+    on_pr_merged: string;
+    after_context_tokens: string;
+    daily_hour: string;
+  };
 }
 
 export interface RotationInfo {

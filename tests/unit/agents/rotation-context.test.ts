@@ -7,6 +7,7 @@ import { readRecord } from "../../../src/shared/agents/records.js";
 import { setRotateValue } from "../../../src/shared/agents/rotate-settings.js";
 import {
   resolveAgentsDeps,
+  rotationSettings,
   rotationTick,
   type AgentsResolved,
 } from "../../../src/agents/agent-ops.js";
@@ -18,12 +19,16 @@ afterEach(cleanupRigs);
 
 const rec = (r: Rig, id: string) => readRecord(r.stateDir, id)!;
 
-async function started(r: Rig, standing: boolean): Promise<string> {
+async function started(
+  r: Rig,
+  standing: boolean,
+  hooks = true,
+): Promise<string> {
   const packs = path.join(r.dir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
     path.join(packs, "planner.md"),
-    `---\nname: planner\nstanding: ${standing}\n---\nYou plan.\n`,
+    `---\nname: planner\nstanding: ${standing}\nden_hooks: ${hooks}\n---\nYou plan.\n`,
   );
   r.config.personaPacks = ["personas"];
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: path.join(r.dir, "cc") };
@@ -105,6 +110,27 @@ describe("rotationTick on context size", () => {
     turn(r, false, 900_000);
     expect(await rotationTick(resolveAgentsDeps(r.deps), T0, { send })).toEqual(
       [],
+    );
+  });
+
+  it("leaves a standing agent with Den's hooks off alone", async () => {
+    const r = await rig();
+    await started(r, true, false);
+    turn(r, false, 900_000);
+    expect(await rotationTick(resolveAgentsDeps(r.deps), T0, { send })).toEqual(
+      [],
+    );
+  });
+
+  it("says where the two new values came from", async () => {
+    const r = await rig();
+    await started(r, true);
+    setRotateValue(r.stateDir, "install", undefined, "daily_hour", 4);
+    const d = resolveAgentsDeps(r.deps);
+    expect(
+      Object.keys(rotationSettings(d, "planner").effective!.from!),
+    ).toEqual(
+      expect.arrayContaining(["after_context_tokens", "daily_hour"]),
     );
   });
 
