@@ -1,4 +1,9 @@
-
+import {
+  DEFAULT_MCP_ACTIONS,
+  MCP_ACTIONS,
+  type McpAction,
+  resolveMcpActions,
+} from "./mcp-actions.js";
 import { agentSwitches } from "./agents/agent-switches.js";
 import {
   checkCoachConfig,
@@ -1051,17 +1056,7 @@ export function readSecurityAutoTargets(
   return config.security?.auto_targets === true;
 }
 
-
-export const MCP_ACTIONS = [
-  "service_up",
-  "service_down",
-  "service_restart",
-  "workspace_sync",
-  "run_tests",
-  "agent_resume",
-  "agent_import",
-] as const;
-export type McpAction = (typeof MCP_ACTIONS)[number];
+export { MCP_ACTIONS, DEFAULT_MCP_ACTIONS, type McpAction };
 
 export interface ServerAgentConfig {
   self_update?: "ask" | "auto";
@@ -1271,13 +1266,7 @@ export function readMcpConfig(
     throw new Error(
       `mcp.actions: a list of action names (user.yml; got ${JSON.stringify(mine)})`,
     );
-  const actions = ((mine as unknown[] | undefined) ?? []).map((a) => {
-    if (!(MCP_ACTIONS as readonly string[]).includes(String(a)))
-      throw new Error(
-        `mcp.actions: unknown action "${String(a)}" (known: ${MCP_ACTIONS.join(", ")})`,
-      );
-    return a as McpAction;
-  });
+  const actions = resolveMcpActions((mine as unknown[] | undefined) ?? []);
   const envList = raw.run_tests?.envs;
   const runTestsEnvs = (Array.isArray(envList) ? envList : ["local"]).map(
     (e) => {
@@ -1293,7 +1282,7 @@ export function readMcpConfig(
       `mcp.approvals: true or false, not ${JSON.stringify(raw.approvals)}`,
     );
   return {
-    actions: [...new Set(actions)],
+    actions,
     ...(orgActions.length ? { notReadFromOrg: ["mcp.actions"] } : {}),
     runTestsEnvs: [...new Set(runTestsEnvs)],
     logsRemote: raw.logs?.remote === true,

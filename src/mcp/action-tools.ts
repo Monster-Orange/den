@@ -31,7 +31,7 @@ function lifecycleTool(cmd: LifecycleCmd): DenTool {
   return {
     name: `service_${cmd}`,
     title: `${verb} a service`,
-    description: `${verb} one locally run service (its manifest's local "${cmd}"; env local only).`,
+    description: `${verb} a locally run service, stack or stack service (env local only). \`repo\` is a repo or stack name; \`service\` is one service of it (none: its main one, or the whole stack).`,
     action: true,
     shape: {
       repo: z.string(),
@@ -46,14 +46,17 @@ function lifecycleTool(cmd: LifecycleCmd): DenTool {
       assertLifecycleCmd(cmd);
       const env = envOf(a);
       assertLocalEnv(env);
-      const workspace = str(a.workspace);
+      const asked = str(a.workspace);
       const entry = await findService(
         api,
         String(a.repo),
         str(a.service),
-        workspace,
+        asked,
       );
       assertRunsLocally(entry, cmd);
+      const workspace =
+        asked ??
+        (entry.inWorkspaces?.length === 1 ? entry.inWorkspaces[0] : undefined);
       const r = await api.stream(
         "/api/service/exec",
         {

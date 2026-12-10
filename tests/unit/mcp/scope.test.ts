@@ -295,7 +295,7 @@ describe("a scoped server refuses another workspace", () => {
     expect(
       work(calls).filter(
         (c) =>
-          c.path !== "/api/services" ||
+          !["/api/services", "/api/stacks"].includes(c.path) ||
           (c.query as Query | undefined)?.workspace !== "north",
       ),
     ).toEqual([]);
