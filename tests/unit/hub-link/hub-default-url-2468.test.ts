@@ -199,6 +199,7 @@ describe("MCP hub_connect", () => {
       },
       cfg: { approvals: true, actions: [] },
       cli: "den",
+      approvalWait: { intervalMs: 1, waitMs: 5 },
       hubDefault: () => DIST,
     } as unknown as ToolContext;
     await callTool("hub_connect", args, ctx).catch(() => {});

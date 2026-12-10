@@ -292,7 +292,9 @@ export async function handleAgentRoutes(
     const next = rail ? null : sf.takeConnectNext(getStateDir());
     const out = {
       ...st,
-      defaultUrl: readDefaultHubUrl().url,
+      ...("url" in st && st.url
+        ? {}
+        : { defaultUrl: readDefaultHubUrl().url }),
       ...(next ? { connectNext: next } : {}),
       ...(editions ? { editions } : {}),
       ...(denUrl ? { denUrl } : {}),
