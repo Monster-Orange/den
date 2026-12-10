@@ -3300,6 +3300,8 @@
       "Hub は新しいアドレスを確認するための証明を返しませんでした（{url}）。Den は以前のアドレスを使い続けます。",
     "bell.m.hubFollowUnproven":
       "新しいアドレスは同じ Hub であることを証明できませんでした（{url}）。Den は以前のアドレスを使い続けます。",
+    "bell.m.hubFollowMovedBack":
+      "Hub が過去 24 時間以内に離れたアドレスを示しました（{url}）。Den は以前のアドレスを使い続けます。",
     "bell.m.hubFollowNotSaved":
       "Den は Hub の新しいアドレスを保存できませんでした（{url}）。Den は以前のアドレスを使い続けます。",
     "bell.pickBody":

@@ -3380,6 +3380,8 @@
       "Hub no dio ninguna prueba para comprobar su dirección nueva ({url}). Den sigue usando la anterior.",
     "bell.m.hubFollowUnproven":
       "La dirección nueva no demostró que es el mismo Hub ({url}). Den sigue usando la anterior.",
+    "bell.m.hubFollowMovedBack":
+      "Hub indicó una dirección que dejó en el último día ({url}). Den sigue usando la anterior.",
     "bell.m.hubFollowNotSaved":
       "Den no pudo guardar la dirección nueva de Hub ({url}). Den sigue usando la anterior.",
     "bell.pickBody":

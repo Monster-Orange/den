@@ -127,6 +127,8 @@
       "Hub gave no proof to check its new address with ({url}). Den keeps using the old address.",
     "bell.m.hubFollowUnproven":
       "The new address didn't prove it's the same Hub ({url}). Den keeps using the old address.",
+    "bell.m.hubFollowMovedBack":
+      "Hub named an address it moved away from in the last day ({url}). Den keeps using the old address.",
     "bell.m.hubFollowNotSaved":
       "Den couldn't save Hub's new address ({url}). Den keeps using the old address.",
   });

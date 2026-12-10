@@ -175,6 +175,7 @@ export async function hubUrlSaved(
 export async function hubChangeAtStart(
   d: HubChangeDeps,
 ): Promise<{ kind: string }> {
+  finishHubMove(d);
   let cfg: HubConfig | null = null;
   try {
     cfg = d.config();
@@ -255,6 +256,7 @@ const FAILURES = {
   noChallenge: "Hub gave no proof to check the new address with",
   unproven: "The new address didn't prove it's the same Hub",
   notSaved: "Den couldn't save the new address",
+  movedBack: "Hub named an address it moved away from in the last day",
 } as const;
 
 type Failure = keyof typeof FAILURES;
@@ -262,8 +264,16 @@ type Failure = keyof typeof FAILURES;
 const SUBJECT = "record:hub-address";
 const FOLLOW_SCOPE = "workspace/den-server";
 const LINK = "/settings#agents.hub";
+const RETRY_MS = 15 * 60_000;
+const NO_RETURN_MS = 24 * 60 * 60_000;
 
-const markOf = (stateDir: string) => path.join(stateDir, "hub", "move.json");
+const hubFile = (stateDir: string, name: string) =>
+  path.join(stateDir, "hub", name);
+const markOf = (stateDir: string) => hubFile(stateDir, "move.json");
+const pendingOf = (stateDir: string) => hubFile(stateDir, "move-pending.json");
+const leftOf = (stateDir: string) => hubFile(stateDir, "moved-from.json");
+
+const timeOf = (d: HubChangeDeps) => (d.now?.() ?? new Date()).getTime();
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
@@ -285,18 +295,42 @@ function newAddress(canonical: string): string | null {
   }
 }
 
-function readMark(stateDir: string): string {
+function readState<T>(file: string): T | null {
   try {
-    return fs.readFileSync(markOf(stateDir), "utf8");
+    return JSON.parse(fs.readFileSync(file, "utf8")) as T;
   } catch {
-    return "";
+    return null;
   }
+}
+
+function writeState(file: string, v: unknown): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  writeFileAtomic(file, JSON.stringify(v), { mode: 0o600 });
+}
+
+interface Mark {
+  to: string;
+  why: Failure;
+  at: number;
+}
+
+interface Left {
+  origin: string;
+  at: number;
+}
+
+function leftLately(d: HubChangeDeps): Left[] {
+  const all = readState<Left[]>(leftOf(d.stateDir()));
+  return Array.isArray(all)
+    ? all.filter((l) => timeOf(d) - l.at < NO_RETURN_MS)
+    : [];
 }
 
 function refuse(d: HubChangeDeps, to: string, why: Failure): "refused" {
   const stateDir = d.stateDir();
-  const mark = JSON.stringify({ to, why });
-  if (readMark(stateDir) === mark) return "refused";
+  const was = readState<Mark>(markOf(stateDir));
+  writeState(markOf(stateDir), { to, why, at: timeOf(d) });
+  if (was?.to === to && was.why === why) return "refused";
   const url = to.replace(/[^\x21-\x7e]/g, "?").slice(0, 200);
   d.audit(`Hub's new address ${url} not taken: ${FAILURES[why]}`);
   d.bell().add({
@@ -310,11 +344,6 @@ function refuse(d: HubChangeDeps, to: string, why: Failure): "refused" {
     },
     link: LINK,
   });
-  fs.mkdirSync(path.dirname(markOf(stateDir)), {
-    recursive: true,
-    mode: 0o700,
-  });
-  writeFileAtomic(markOf(stateDir), mark, { mode: 0o600 });
   return "refused";
 }
 
@@ -333,6 +362,70 @@ function configured(d: HubChangeDeps): HubConfig | null {
   } catch {
     return null;
   }
+}
+
+interface Pending {
+  from: string;
+  to: string;
+}
+
+function carry(d: HubChangeDeps, from: string, to: string): void {
+  const stateDir = d.stateDir();
+  moveHubBinding(
+    {
+      stateDir,
+      readWorkspaces: d.readWorkspaces,
+      writeWorkspaces: d.writeWorkspaces,
+    },
+    hubOrigin(from),
+    hubOrigin(to),
+  );
+  moveAgentHubTokens(stateDir, from, to);
+  moveAgentsNotCovered(stateDir, from, to);
+}
+
+function applyMove(d: HubChangeDeps, { from, to }: Pending): boolean {
+  const stateDir = d.stateDir();
+  try {
+    writeState(pendingOf(stateDir), { from, to });
+    carry(d, from, to);
+    saveAddress(d, hubOrigin(from), to);
+  } catch {
+    try {
+      carry(d, to, from);
+    } finally {
+      fs.rmSync(pendingOf(stateDir), { force: true });
+    }
+    return false;
+  }
+  const origin = hubOrigin(from);
+  writeState(leftOf(stateDir), [
+    ...leftLately(d).filter((l) => l.origin !== origin),
+    { origin, at: timeOf(d) },
+  ]);
+  forgetHubToken(undefined, Date.now(), { now: true });
+  fs.rmSync(markOf(stateDir), { force: true });
+  d.audit(`Hub moved: ${origin} → ${to}; the same token is used there`);
+  const bell = d.bell();
+  bell.remove((n) => n.subject === SUBJECT);
+  bell.add({
+    kind: "service",
+    subject: SUBJECT,
+    scope: FOLLOW_SCOPE,
+    text: `Hub moved to ${to}`,
+    msg: { key: "bell.m.hubFollowed", vars: { url: to } },
+    link: LINK,
+  });
+  fs.rmSync(pendingOf(stateDir), { force: true });
+  return true;
+}
+
+function finishHubMove(d: HubChangeDeps): void {
+  const pending = readState<Pending>(pendingOf(d.stateDir()));
+  if (!pending) return;
+  const url = configured(d)?.url;
+  if (url === pending.from || url === pending.to) applyMove(d, pending);
+  else fs.rmSync(pendingOf(d.stateDir()), { force: true });
 }
 
 export async function followHubMove(
@@ -361,6 +454,10 @@ export async function followHubMove(
   }
   const to = newAddress(canonical);
   if (!to) return refuse(d, canonical, "badAddress");
+  if (leftLately(d).some((l) => l.origin === to))
+    return refuse(d, to, "movedBack");
+  const last = readState<Mark>(markOf(d.stateDir()));
+  if (last?.to === to && timeOf(d) - last.at < RETRY_MS) return "refused";
 
   let nonce: string;
   let answer: string;
@@ -394,35 +491,7 @@ export async function followHubMove(
   }
 
   if (configured(d)?.url !== cfg.url) return "same";
-  try {
-    saveAddress(d, from, to);
-  } catch {
-    return refuse(d, to, "notSaved");
-  }
-  const stateDir = d.stateDir();
-  moveHubBinding(
-    {
-      stateDir,
-      readWorkspaces: d.readWorkspaces,
-      writeWorkspaces: d.writeWorkspaces,
-    },
-    from,
-    to,
-  );
-  moveAgentHubTokens(stateDir, cfg.url, to);
-  moveAgentsNotCovered(stateDir, cfg.url, to);
-  forgetHubToken(undefined, Date.now(), { now: true });
-  fs.rmSync(markOf(stateDir), { force: true });
-  d.audit(`Hub moved: ${from} → ${to}; the same token is used there`);
-  const bell = d.bell();
-  bell.remove((n) => n.subject === SUBJECT);
-  bell.add({
-    kind: "service",
-    subject: SUBJECT,
-    scope: FOLLOW_SCOPE,
-    text: `Hub moved to ${to}`,
-    msg: { key: "bell.m.hubFollowed", vars: { url: to } },
-    link: LINK,
-  });
-  return "moved";
+  return applyMove(d, { from: cfg.url, to })
+    ? "moved"
+    : refuse(d, to, "notSaved");
 }

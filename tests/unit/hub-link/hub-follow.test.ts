@@ -28,11 +28,15 @@ let ws: WorkspacesFile;
 let user: Record<string, unknown>;
 let store: NotificationStore;
 let sent: { url: string; auth: string | null; redirect?: string }[];
+let clock: number;
+
+const MINUTE = 60_000;
 
 const reply = (status: number, body: unknown, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers });
 
 interface World {
+  current?: string;
   canonical?: string;
   whoami?: number;
   challenge?: number;
@@ -48,9 +52,10 @@ function fetchOf(w: World = {}): typeof fetch {
       redirect: init.redirect,
     });
     const canonical = w.canonical ?? NEW;
+    const current = w.current ?? OLD;
     const shake = { canonical_url: canonical, hub_id: "f".repeat(32) };
     const header = { "hub-canonical-url": canonical };
-    if (u.origin === OLD) {
+    if (u.origin === current) {
       if (u.pathname === "/connect/whoami")
         return reply(w.whoami ?? 200, { ...shake, install: "i1" }, header);
       if (u.pathname === "/api/install/move-challenge")
@@ -73,7 +78,7 @@ function fetchOf(w: World = {}): typeof fetch {
 function deps(over: Partial<HubChangeDeps> = {}): HubChangeDeps {
   return {
     stateDir: () => dir,
-    now: () => new Date("2026-12-10T10:00:00.000Z"),
+    now: () => new Date(clock),
     readWorkspaces: () => structuredClone(ws),
     writeWorkspaces: (f) => void (ws = structuredClone(f)),
     bell: () => store,
@@ -104,6 +109,7 @@ const toNew = () => sent.filter((s) => new URL(s.url).origin !== OLD);
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "hub-follow-"));
   sent = [];
+  clock = Date.parse("2026-12-10T10:00:00.000Z");
   store = new NotificationStore(dir);
   user = {
     hub: { url: OLD, mcp_url: `${OLD}/mcp`, token: "file:/x/token" },
@@ -237,7 +243,7 @@ describe("issue 2461: anything unproven keeps the old address", () => {
     expect(readHubBinding(dir)?.origin).toBe(OLD);
     expect(readAgentHubToken(dir, AGENT)?.hubUrl).toBe(OLD);
     expect(toNew().filter((s) => s.auth !== null)).toEqual([]);
-    expect(toNew().length).toBe(asked * 2);
+    expect(toNew().length).toBe(asked);
     expect(keys()).toEqual([key]);
   });
 
@@ -251,6 +257,96 @@ describe("issue 2461: anything unproven keeps the old address", () => {
     expect(readHubBinding(dir)?.origin).toBe(OLD);
     expect(readAgentHubToken(dir, AGENT)?.hubUrl).toBe(OLD);
     expect(keys()).toEqual(["bell.m.hubFollowNotSaved"]);
+  });
+});
+
+const asks = () =>
+  sent.filter((x) => x.url.endsWith("/api/install/move-challenge")).length;
+
+function crashed(at: "before" | "after") {
+  const snap = `${dir}-snap`;
+  let kept: { ws: WorkspacesFile; user: Record<string, unknown> } | null = null;
+  const take = () => {
+    fs.cpSync(dir, snap, { recursive: true });
+    kept = { ws: structuredClone(ws), user: structuredClone(user) };
+  };
+  return {
+    writeUser: (u: Record<string, unknown>) => {
+      if (at === "before") take();
+      user = structuredClone(u);
+      if (at === "after") take();
+    },
+    restart: () => {
+      fs.rmSync(dir, { recursive: true, force: true });
+      fs.renameSync(snap, dir);
+      ws = kept!.ws;
+      user = kept!.user;
+      store = new NotificationStore(dir);
+    },
+  };
+}
+
+describe("issue 2461: a crash in the middle of a move", () => {
+  it.each(["before", "after"] as const)(
+    "just %s the config write, the next start finishes the move",
+    async (at) => {
+      const c = crashed(at);
+      await followHubMove(deps({ writeUser: c.writeUser }), {
+        fetch: fetchOf(),
+      });
+      c.restart();
+      const revoked: string[] = [];
+      const d = deps({ revoke: async (u) => revoked.push(u) > 0 });
+      expect((await hubChangeAtStart(d)).kind).toBe("same");
+      expect(revoked).toEqual([]);
+      expect(user.hub).toMatchObject({ url: NEW, token: "file:/x/token" });
+      expect(readHubBinding(dir)?.origin).toBe(NEW);
+      expect(readAgentHubToken(dir, AGENT)?.hubUrl).toBe(NEW);
+      expect(ws.workspaces.web).toMatchObject({
+        hub_project: { hub: { origin: NEW } },
+      });
+    },
+  );
+
+  it("a link move that fails leaves the config alone", async () => {
+    const before = structuredClone(user);
+    const d = deps({
+      writeWorkspaces: () => {
+        throw new Error("read-only");
+      },
+    });
+    expect(await followHubMove(d, { fetch: fetchOf() })).toBe("refused");
+    expect(user).toEqual(before);
+    expect(readHubBinding(dir)?.origin).toBe(OLD);
+    expect((await hubChangeAtStart(deps())).kind).toBe("same");
+    expect(user).toEqual(before);
+  });
+});
+
+describe("issue 2461: backing off", () => {
+  it("a refused proof isn't asked about again for 15 minutes", async () => {
+    const fetch = fetchOf({ newSide: () => reply(404, {}) });
+    await followHubMove(deps(), { fetch });
+    clock += 14 * MINUTE;
+    expect(await followHubMove(deps(), { fetch })).toBe("refused");
+    expect(asks()).toBe(1);
+    clock += 2 * MINUTE;
+    await followHubMove(deps(), { fetch });
+    expect(asks()).toBe(2);
+  });
+
+  it("an address left in the last 24 hours isn't moved back to", async () => {
+    await followHubMove(deps(), { fetch: fetchOf() });
+    const back = fetchOf({ current: NEW, canonical: OLD });
+    sent = [];
+    clock += 23 * 60 * MINUTE;
+    expect(await followHubMove(deps(), { fetch: back })).toBe("refused");
+    expect(asks()).toBe(0);
+    expect((user.hub as { url: string }).url).toBe(NEW);
+    expect(keys()).toContain("bell.m.hubFollowMovedBack");
+    clock += 2 * 60 * MINUTE;
+    expect(await followHubMove(deps(), { fetch: back })).toBe("moved");
+    expect((user.hub as { url: string }).url).toBe(OLD);
   });
 });
 
