@@ -10,6 +10,8 @@ config and manifest changes a distribution must make to move to it under
 
 - A Den that follows its team's pin now reads the pin on the distribution repo's default branch, not the local file (issue 2443). When the team's pin is ahead, Den pulls it (fast-forward only), installs that exact version and restarts, between the agent's turns. If the distribution's folder has uncommitted changes, has its own commits or is on another branch, Den says so and stops without touching it. Nothing is committed in your name.
 
+- Every release now has to pass the core journey: start a set of services, restart one and stop them all, from Den's pages, Den's CLI and an agent. The check can't be quarantined or waived. (issue 2451)
+
 ## [0.4.105] - 2026-12-09
 
 ### Added

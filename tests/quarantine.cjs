@@ -6,6 +6,7 @@ const ROOT = path.join(__dirname, "..");
 const DEFAULT_FILE = path.join(ROOT, "tests", "quarantine.json");
 const DEFAULT_MAX_AGE_DAYS = 14;
 const GUARDS = ["security", "approval", "none"];
+const CORE_JOURNEY = 2451;
 
 function quarantineMode(env = process.env) {
   const m = (env.DEN_TEST_QUARANTINE ?? "").trim();
@@ -73,6 +74,17 @@ function ageDays(added, today = new Date()) {
   return Math.floor((t - a) / 86400000);
 }
 
+function neverQuarantined(e) {
+  const file = String(e.file ?? "");
+  return (
+    e.issue === CORE_JOURNEY ||
+    (e.items ?? []).includes(CORE_JOURNEY) ||
+    new RegExp(`(^|/)gate/${CORE_JOURNEY}\\.mjs$|-${CORE_JOURNEY}\\.`).test(
+      file,
+    )
+  );
+}
+
 function quarantineProblems(doc, today = new Date(), env = process.env) {
   const max = maxAgeDays(doc, env);
   const out = [];
@@ -82,6 +94,8 @@ function quarantineProblems(doc, today = new Date(), env = process.env) {
     if (!Number.isInteger(e.issue) || e.issue <= 0) out.push(`${at}: no issue`);
     if (!GUARDS.includes(e.guards))
       out.push(`${at}: guards is ${GUARDS.join(", ")}`);
+    if (neverQuarantined(e))
+      out.push(`${at}: core-journey: never quarantined, fix it`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(e.added ?? "")) {
       out.push(`${at}: added is not YYYY-MM-DD`);
     } else {
@@ -223,6 +237,7 @@ module.exports = {
   isQuarantined,
   loadQuarantine,
   maxAgeDays,
+  neverQuarantined,
   quarantineFile,
   quarantineMode,
   quarantineProblems,

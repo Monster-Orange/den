@@ -41,6 +41,7 @@ function proves(entry) {
 }
 
 export async function blockingCode(entry, { max, today, items, issueOpen }) {
+  if (q.neverQuarantined(entry)) return "core-journey";
   if (entry.guards === "security" || entry.guards === "approval")
     return "guards";
   if (entry.guards !== "none") return "unmarked";

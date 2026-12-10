@@ -3230,6 +3230,7 @@
     {
       "when": ["tests/quarantine.json"],
       "run": [
+        "tests/unit/test-infra/core-journey-never-quarantined-2451.test.ts",
         "tests/unit/test-infra/quarantine-browsers-2426.test.ts",
         "tests/unit/test-infra/quarantine.test.ts",
         "tests/unit/test-infra/release-quarantine-2326.test.ts"
@@ -3358,6 +3359,7 @@
     {
       "when": ["tests/fixtures/quarantine/**"],
       "run": [
+        "tests/unit/test-infra/core-journey-never-quarantined-2451.test.ts",
         "tests/unit/test-infra/quarantine.test.ts",
         "tests/unit/test-infra/release-quarantine-2326.test.ts"
       ],
@@ -3619,7 +3621,10 @@
     },
     {
       "when": ["scripts/release-quarantine.mjs"],
-      "run": ["tests/unit/test-infra/release-quarantine-2326.test.ts"],
+      "run": [
+        "tests/unit/test-infra/core-journey-never-quarantined-2451.test.ts",
+        "tests/unit/test-infra/release-quarantine-2326.test.ts"
+      ],
       "why": "tests that run scripts/release-quarantine.mjs"
     },
     {
