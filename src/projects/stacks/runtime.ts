@@ -1,4 +1,4 @@
-import { parseEdgeAliases, routedHosts, sameHosts } from "./edge-names.js";
+import { parseEdgeAliases, routedHosts, hasHosts } from "./edge-names.js";
 import { createHash, randomBytes } from "crypto";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -7,7 +7,7 @@ import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { getReposRoot } from "../../shared/den-config.js";
 import { getStateDir } from "../../shared/paths.js";
 import { product } from "../../shared/product.js";
-import { edgeNames } from "../../edge/render.js";
+import { edgeDomains, edgeNames, routeHost } from "../../edge/render.js";
 import type { EdgeConfig } from "../../edge/types.js";
 import {
   containerName,
@@ -338,11 +338,24 @@ function edgeAliases(edge: EdgeConfig): Map<string, string[]> {
   );
 }
 
+function edgeHostNames(contexts: StackContext[]): string[] {
+  const edge = contexts[0].edge;
+  const hosts = new Set(routedHosts(edge.stateDir));
+  for (const ctx of contexts) {
+    if (ctx.edge.stateDir !== edge.stateDir) continue;
+    for (const s of Object.values(ctx.stacks))
+      for (const route of Object.keys(s.routes))
+        for (const d of edgeDomains(ctx.edge))
+          hosts.add(routeHost(`${route}.${s.name}`, d).toLowerCase());
+  }
+  return [...hosts].sort();
+}
+
 function joinEdge(
   edge: EdgeConfig,
   nets: string[],
-  hosts: string[] = routedHosts(edge.stateDir),
-  on: Map<string, string[]> = edgeAliases(edge),
+  hosts: string[],
+  on: Map<string, string[]>,
 ): string[] {
   const container = edgeNames(edge.org).container;
   const joined: string[] = [];
@@ -350,7 +363,7 @@ function joinEdge(
     if (n === edgeNames(edge.org).network) continue;
     const have = on.get(n);
     if (have) {
-      if (sameHosts(have, hosts)) continue;
+      if (hasHosts(have, hosts)) continue;
       run("docker", ["network", "disconnect", n, container]);
     }
     try {
@@ -418,7 +431,7 @@ export function rejoinEdgeNetworks(
     }
   }
   if (!live.length) return [];
-  const hosts = routedHosts(edge.stateDir);
+  const hosts = edgeHostNames(contexts);
   const on = edgeAliases(edge);
   const joined: string[] = [];
   for (const { project, nets } of live)
@@ -496,8 +509,27 @@ export function stackUp(
   const nets = routedNetworks(s, resolved);
   writeStackRoutes(ctx, s, resolved);
   const own = runningNetworks(resolved.name, linkNetworks([ctx]));
-  joinEdge(ctx.edge, [...new Set([...nets, ...own])].sort());
+  const on = edgeAliases(ctx.edge);
+  const unjoined = [...new Set([...nets, ...own])].filter((n) => !on.has(n));
+  joinEdge(ctx.edge, unjoined.sort(), edgeHostNames([ctx]), on);
   return { project: resolved.name, networks: nets };
+}
+
+function usedByOthers(
+  edge: EdgeConfig,
+  network: string,
+  project: string,
+): boolean {
+  const mine = new Set(["", project, edgeNames(edge.org).project]);
+  return run("docker", [
+    "ps",
+    "--filter",
+    `network=${network}`,
+    "--format",
+    '{{.Label "com.docker.compose.project"}}',
+  ])
+    .out.split("\n")
+    .some((p) => !mine.has(p.trim()));
 }
 
 function stackNetworks(ctx: StackContext, s: StackConfig): string[] {
@@ -529,8 +561,10 @@ export function stackDown(ctx: StackContext, s: StackConfig): void {
   const args = fs.existsSync(override)
     ? overrideArgs(ctx, s)
     : baseArgs(ctx, s);
+  const project = projectName(s.name, ctx.workspace);
   for (const n of stackNetworks(ctx, s))
-    run("docker", ["network", "disconnect", n, edge]);
+    if (!usedByOthers(ctx.edge, n, project))
+      run("docker", ["network", "disconnect", n, edge]);
   must("docker", [...args, "down"], {
     cwd: dir,
     env: interpolationEnv(ctx, s),

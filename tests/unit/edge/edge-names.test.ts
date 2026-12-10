@@ -19,6 +19,8 @@ jest.mock("child_process", () => ({
 import {
   rejoinEdgeNetworks,
   stackDown,
+  stackRestartService,
+  stackStopService,
   stackUp,
   type StackContext,
 } from "../../../src/projects/stacks/runtime.js";
@@ -30,6 +32,7 @@ let tmp: string;
 let ctx: StackContext;
 let up: Set<string>;
 let edge: Map<string, string[]>;
+let shared: string | null;
 
 const networksOf = (project: string) => [`${project}_default`];
 const reaches = (project: string, host: string) =>
@@ -52,6 +55,13 @@ function docker(args: string[]): { status: number; stdout: string } {
     return ok();
   }
   if (args[0] === "ps") {
+    const net = args.find((a) => a.startsWith("network="))?.slice(8);
+    if (net) {
+      const on = [...up].filter(
+        (u) => networksOf(u).includes(net) || net === shared,
+      );
+      return ok(on.join("\n"));
+    }
     const filter = args.find((a) => a.startsWith("label=com.docker.compose."));
     const p = filter?.split("=")[2] ?? "";
     if (!up.has(p)) return ok();
@@ -103,6 +113,11 @@ function stack(name: string, routes: Record<string, string>): StackConfig {
   };
 }
 
+const disconnects = () =>
+  mockSpawnSync.mock.calls
+    .map((c) => c[1] as string[])
+    .filter((a) => a[0] === "network" && a[1] === "disconnect");
+
 const refresh = () => rejoinEdgeNetworks([ctx], () => {});
 const upBoth = () => {
   stackUp(ctx, ctx.stacks.registry);
@@ -115,6 +130,7 @@ beforeEach(() => {
   fs.mkdirSync(path.join(tmp, "repo"));
   fs.mkdirSync(path.join(tmp, "state", "dynamic"), { recursive: true });
   up = new Set();
+  shared = null;
   edge = new Map([[EDGE, []]]);
   ctx = {
     edge: {
@@ -182,20 +198,53 @@ describe("routed hosts resolve to the edge from every stack", () => {
     stackUp(ctx, ctx.stacks.registry);
     refresh();
     expect(reaches("shop-main", "docs.registry.acme.test")).toBe(true);
+    mockSpawnSync.mockClear();
     ctx.stacks.registry.routes = { api: "web:80" };
     stackUp(ctx, ctx.stacks.registry);
     refresh();
-    expect(reaches("shop-main", "docs.registry.acme.test")).toBe(false);
+    const routes = fs.readFileSync(
+      path.join(ctx.edge.stateDir, "dynamic", "stack-registry-main.yml"),
+      "utf-8",
+    );
+    expect(routes).not.toContain("docs.registry.acme.test");
     expect(reaches("shop-main", "api.registry.acme.test")).toBe(true);
+    expect(disconnects()).toEqual([]);
   });
 
-  it("stack down takes its hosts away and leaves no edge on its networks", () => {
+  it("stack down leaves the edge on a network another stack is still on", () => {
+    upBoth();
+    shared = "registry-main_default";
+    stackDown(ctx, ctx.stacks.registry);
+    expect(edge.has(shared)).toBe(true);
+  });
+
+  it("stack down leaves no edge on its networks, and its host still resolves", () => {
     upBoth();
     stackDown(ctx, ctx.stacks.registry);
     refresh();
-    expect(reaches("shop-main", "api.registry.acme.test")).toBe(false);
+    expect(edge.has("registry-main_default")).toBe(false);
+    expect(reaches("shop-main", "api.registry.acme.test")).toBe(true);
     stackDown(ctx, ctx.stacks.shop);
     expect([...edge.keys()]).toEqual([EDGE]);
+  });
+
+  it("starting, restarting and stopping one service rejoins no other stack's network", () => {
+    ctx.stacks.blog = stack("blog", { www: "web:80" });
+    upBoth();
+    const others = [...networksOf("shop-main"), ...networksOf("registry-main")];
+    mockSpawnSync.mockClear();
+    stackUp(ctx, ctx.stacks.blog, { service: "web" });
+    refresh();
+    stackRestartService(ctx, ctx.stacks.blog, "web");
+    stackStopService(ctx, ctx.stacks.blog, "web");
+    refresh();
+    stackDown(ctx, ctx.stacks.blog);
+    refresh();
+    const touched = mockSpawnSync.mock.calls
+      .map((c) => c[1] as string[])
+      .filter((a) => a[0] === "network" && a.some((x) => others.includes(x)));
+    expect(touched).toEqual([]);
+    expect(reaches("shop-main", "www.blog.acme.test")).toBe(true);
   });
 
   it("an unchanged set of hosts reconnects nothing", () => {

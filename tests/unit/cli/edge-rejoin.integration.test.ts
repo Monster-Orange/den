@@ -166,7 +166,7 @@ describe("edge up rejoins running stacks' networks", () => {
     write(runningFile, "shop-main\nblog-main\n");
     write(
       netsFile,
-      "acme-edge\nshop-main_default app.blog.acme.localhost app.shop.acme.localhost den.acme.localhost\n",
+      "acme-edge\nshop-main_default app.blog.acme.localhost app.docs.acme.localhost app.shop.acme.localhost den.acme.localhost\n",
     );
     const r = den(["edge", "up"]);
     expect(r.code).toBe(0);

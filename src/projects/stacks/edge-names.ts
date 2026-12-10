@@ -53,10 +53,10 @@ export function parseEdgeAliases(json: string): Map<string, string[]> {
   }
 }
 
-export function sameHosts(
+export function hasHosts(
   aliases: readonly string[],
   hosts: readonly string[],
 ): boolean {
-  const named = aliases.filter((a) => a.includes(".")).sort();
-  return named.join(" ") === [...hosts].sort().join(" ");
+  const have = new Set(aliases);
+  return hosts.every((h) => have.has(h));
 }
