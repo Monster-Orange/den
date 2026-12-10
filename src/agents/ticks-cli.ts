@@ -46,6 +46,8 @@ import {
   noteAsked,
   noteLeftAsked,
   keepConversation,
+  markDue,
+  standingTriggerDue,
   type RotationPolicy,
 } from "../shared/agents/rotation.js";
 import { agentRecord } from "./import-create-cli.js";
@@ -63,6 +65,7 @@ import { UNASKED_EXIT_WINDOW_MINUTES_DEFAULT } from "../shared/den-config.js";
 import { auditConfig } from "../logs-audit/config-audit.js";
 import { NotificationStore } from "../notifications/notifications.js";
 import { agentRows } from "./rows-cli.js";
+import { getRuntime } from "../shared/agents/runtimes.js";
 
 export const ROTATION_TICK_MS = 15_000;
 export const ROTATION_ASK_GAP_MS = 120_000;
@@ -80,6 +83,24 @@ export type RotationEvent =
       old?: string;
     }
   | { kind: "failed"; agent: string; workspace: string; why: string };
+
+function markStandingTrigger(
+  d: AgentsResolved,
+  rec: AgentRecord,
+  pol: RotationPolicy,
+  sessionStartedAt: string,
+  now: Date,
+): void {
+  const files = agentFilesDir(d.stateDir(), rec.id);
+  const due = standingTriggerDue(readRotation(files), {
+    tokens: getRuntime(rec.runtime)?.contextTokens?.(rec, d.env) ?? 0,
+    afterContextTokens: pol.afterContextTokens ?? 0,
+    dailyHour: pol.dailyHour ?? -1,
+    now,
+    sessionStartedAt,
+  });
+  if (due) markDue(files, due, rec.resumeToken, now);
+}
 
 export async function rotationTick(
   d: AgentsResolved,
@@ -142,6 +163,7 @@ export async function rotationTick(
       )
         continue;
       syncAfter(files, pol.afterCompactions);
+      markStandingTrigger(d, rec, pol, s.startedAt, now);
       const rot = rotationInfo(d.stateDir(), rec, pol);
       if (!rot?.due) continue;
       const wanted = rot.relaunchWanted === true;

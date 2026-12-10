@@ -244,6 +244,8 @@ export function effectiveRotation(
       persona && !persona.guardrails?.hooks ? 0 : r.afterCompactions,
     onDue: r.onDue,
     onPrMerged: r.onPrMerged,
+    afterContextTokens: r.afterContextTokens,
+    dailyHour: r.dailyHour,
     from: {
       after_compactions: sourceText(r.source.after_compactions),
       on_due: sourceText(r.source.on_due),

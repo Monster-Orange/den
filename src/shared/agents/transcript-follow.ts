@@ -196,6 +196,45 @@ export function transcriptCompactions(
   return got ? [...got] : null;
 }
 
+function contextOf(line: Buffer): number | undefined {
+  try {
+    const rec = JSON.parse(line.toString("utf-8")) as {
+      type?: unknown;
+      isSidechain?: unknown;
+      message?: { usage?: Record<string, unknown> };
+    };
+    const u = rec?.message?.usage;
+    if (rec?.type !== "assistant" || rec.isSidechain === true || !u)
+      return undefined;
+    const n = (k: string) => (typeof u[k] === "number" ? (u[k] as number) : 0);
+    return (
+      n("input_tokens") +
+      n("cache_read_input_tokens") +
+      n("cache_creation_input_tokens")
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+const contexts: Follower<{ tokens?: number }> = {
+  files: new Map(),
+  bytes: 0,
+  needle: '"usage"',
+  init: () => ({}),
+  onLine: (line, state) => {
+    const tokens = contextOf(line);
+    return tokens === undefined ? state : { tokens };
+  },
+};
+
+export function transcriptContextTokens(
+  file: string,
+  readMaxBytes: number,
+): number | null {
+  return follow(contexts, file, readMaxBytes, readMaxBytes)?.tokens ?? null;
+}
+
 export function followState(file: string): { offset: number } | undefined {
   const f = titles.files.get(file);
   return f ? { offset: f.offset } : undefined;

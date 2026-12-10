@@ -449,9 +449,9 @@ export function undoUnbegunRelaunch(
     return false;
   }
   const due =
-    entry.reason === "compactions" || entry.reason === "pr-merged"
-      ? entry.reason
-      : undefined;
+    entry.reason === "manual" || entry.reason === "resume_failed"
+      ? undefined
+      : entry.reason;
   writeRotation(files, {
     ...(st ?? { compactions: 0, after: 0 }),
     ...(rec.resumeToken ? { conversation: rec.resumeToken } : {}),

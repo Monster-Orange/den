@@ -10,6 +10,9 @@ export const HANDOFFS_DIR = "handoffs";
 
 export type RotateReason = "compactions" | "pr-merged" | "context" | "daily";
 
+const isStandingTrigger = (due: RotateReason | undefined): boolean =>
+  due === "context" || due === "daily";
+
 export type RelaunchReason = RotateReason | "manual" | "resume_failed";
 
 export interface RotationState {
@@ -240,7 +243,7 @@ export function launchRotation(
         compactions: 0,
         after,
       };
-  if (after === 0) {
+  if (after === 0 && !isStandingTrigger(s.due)) {
     delete s.due;
     delete s.dueAt;
   }
@@ -312,7 +315,8 @@ export function markDue(
   now: Date = new Date(),
 ): boolean {
   const s = readRotation(filesDir);
-  if (!s || s.after === 0 || s.due) return false;
+  if (!s || s.due || (s.after === 0 && !isStandingTrigger(reason)))
+    return false;
   if (conversation && s.conversation && s.conversation !== conversation)
     return false;
   writeRotation(filesDir, { ...s, due: reason, dueAt: now.toISOString() });
@@ -410,7 +414,7 @@ export function dueFor(
   s: RotationState | null,
   conversation?: string,
 ): RotateReason | undefined {
-  if (!s || s.after === 0) return undefined;
+  if (!s || (s.after === 0 && !isStandingTrigger(s.due))) return undefined;
   if (conversation && s.conversation && s.conversation !== conversation)
     return undefined;
   if (s.due) return s.due;
@@ -447,6 +451,8 @@ export interface RotationPolicy {
   afterCompactions: number;
   onDue: "auto" | "ask" | "off";
   onPrMerged: boolean;
+  afterContextTokens?: number;
+  dailyHour?: number;
   from?: { after_compactions: string; on_due: string; on_pr_merged: string };
 }
 
@@ -532,6 +538,8 @@ export function reasonText(
   if (reason === "manual") return "a relaunch from its last handoff";
   if (reason === "resume_failed")
     return "a resume with no conversation to continue";
+  if (reason === "context") return "its context passed the size limit";
+  if (reason === "daily") return "the daily rotation hour";
   return reason === "pr-merged"
     ? "PR merged"
     : `${compactions} ${compactions === 1 ? "compaction" : "compactions"}`;
@@ -597,7 +605,11 @@ export function rotationInstruction(
   const why =
     reason === "pr-merged"
       ? "its pull request merged"
-      : `it has compacted ${compactions === 1 ? "once" : `${compactions} times`}`;
+      : reason === "context"
+        ? "its context passed the size limit"
+        : reason === "daily"
+          ? "the daily rotation hour passed"
+          : `it has compacted ${compactions === 1 ? "once" : `${compactions} times`}`;
   const left = readRotation(filesDir)?.leftRunning ?? [];
   return [
     `Den: this session is done, because ${why} (session rotation).`,
