@@ -139,7 +139,7 @@ beforeAll(async () => {
   write(path.join(root, "den.yml"), "product:\n  name: den\n");
   write(
     path.join(root, "config", "den.yml"),
-    "repos_root: ../repos\nedge:\n  org: acme\n  domain: acme.test\n  publish: false\nstacks:\n  infra:\n    repo: infra-repo\n",
+    "repos_root: ../repos\nedge:\n  org: acme\n  domain: acme.test\n  publish: false\nstacks:\n  infra:\n    repo: infra-repo\n  ghost:\n    repo: ghost-repo\n",
   );
   write(
     path.join(root, "config", "local", "service-catalog.yml"),
@@ -342,6 +342,13 @@ describe("every runnable kind starts, stops and restarts through the CLI, the pa
       await reached(t, verb);
     },
   );
+
+  it("pages: a stack whose repo is not cloned offers no verbs", async () => {
+    const rows = await services.buildServicesList("local", null);
+    const row = rows.find((r) => r.repo === "ghost");
+    expect(row?.cloned).toBe(false);
+    expect(row?.commands).toEqual([]);
+  });
 
   function mcpApi() {
     return {

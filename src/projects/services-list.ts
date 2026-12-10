@@ -54,7 +54,10 @@ function configStackRows(
         service: s.name,
         address: s.name,
         repoPath: stackRepoPath(s),
-        commands: env === "local" ? ["up", "down", "restart"] : [],
+        commands:
+          env === "local" && fs.existsSync(stackRepoPath(s))
+            ? ["up", "down", "restart"]
+            : [],
         logs: null,
         mode: "dev-managed" as const,
         branch: null as string | null,
