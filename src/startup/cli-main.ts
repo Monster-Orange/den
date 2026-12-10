@@ -11,6 +11,7 @@ import {
 import { upNeedsTarget } from "../projects/up-args.js";
 import {
   readWorkspacesFile,
+  getFocusedWorkspaceName,
   isWorkspaceActive,
   activateWorkspace,
 } from "../projects/environment-manager/workspaces.js";
@@ -61,6 +62,10 @@ import {
 
 import { product } from "../shared/product.js";
 import { useNotificationConfig } from "../notifications/notifications.js";
+import {
+  nameResolvesIn,
+  projectNamedFirst,
+} from "../projects/target-workspace.js";
 import { DenCliServiceStatus } from "./cli/service-status-cli.js";
 
 useNotificationConfig(() => readUserConfig().notifications);
@@ -199,6 +204,7 @@ class DenCLI extends DenCliServiceStatus {
               testPersonCommand(parsed.command, parsed.args),
             );
         }
+        this.takeProjectName(parsed);
         if (!this.applyGlobalFlags(parsed)) return;
         this.prepareServiceCommand(parsed.command);
         await this.handleCommand(
@@ -222,6 +228,19 @@ class DenCLI extends DenCliServiceStatus {
 
     this.displayHelp();
     process.exit(0);
+  }
+
+  private takeProjectName(parsed: ParsedCliArgs): void {
+    if (parsed.flags.workspace) return;
+    if (!["up", "down", "restart"].includes(parsed.command ?? "")) return;
+    const named = projectNamedFirst(parsed.args, {
+      projects: Object.keys(readWorkspacesFile().workspaces ?? {}),
+      focus: getFocusedWorkspaceName(),
+      resolves: nameResolvesIn,
+    });
+    if (!named) return;
+    parsed.flags.workspace = named.workspace;
+    parsed.args = named.args;
   }
 
   private applyGlobalFlags(parsed: ParsedCliArgs): boolean {

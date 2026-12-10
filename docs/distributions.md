@@ -3344,15 +3344,16 @@ refusal, a failed action, the web server down).
 
 ### Config
 
-Without `mcp.actions` in `config/local/user.yml`, only the read tools are
-registered. Actions widen what agents may do, so they are opt-in, by name,
-in that file only (an agent's sandbox can't write it):
+`service_up`, `service_down` and `service_restart` are on by default, and
+Den's agents run them without a prompt. To turn one off, name it with a
+leading `-` (for example `-service_restart`). Every other action widens what
+agents may do, so it is opt-in, by name. Both go in `config/local/user.yml`
+only (an agent's sandbox can't write it):
 
 ```yaml
 # config/local/user.yml
 mcp:
-  actions:
-    [service_up, service_down, service_restart, workspace_sync, run_tests]
+  actions: [workspace_sync, run_tests, -service_restart]
 ```
 
 The rest of the `mcp:` block stays in the org config (`config/<name>.yml`):
@@ -3447,9 +3448,9 @@ note in `deprecated`: it said whether Den minted the cert, so it was
 `false` under `tls: files` while HTTPS worked. `edge status` prints the
 same `https` line.
 
-Action tools (only those named in `mcp.actions`): `service_up`,
-`service_down`, `service_restart` (through `/api/service/exec`),
-`workspace_sync` (`/api/workspace/sync`) and `run_tests` (`/api/run`). There
+Action tools: `service_up`, `service_down`, `service_restart` (on by
+default; through `/api/service/exec`; a service, a stack, or one service of a
+stack). Only those named in `mcp.actions`: `workspace_sync` (`/api/workspace/sync`) and `run_tests` (`/api/run`). There
 is no deploy tool.
 
 `agent_resume` (AG-14.4) resumes a stopped or interrupted agent, for an
@@ -3867,7 +3868,9 @@ project may take that name.
   Den's own MCP tools are the exception, for this agent only: its settings
   file allows `mcp__<server>` (the `--mcp-config` server), so reads just
   run and each write asks once, in the browser. The org's immediate actions
-  (`mcp.actions`) stay in `permissions.ask`.
+  (`mcp.actions`) stay in `permissions.ask`, except `service_up`,
+  `service_down` and `service_restart`, which every Den agent runs without a
+  prompt.
 - **Trusting its folder is the person's click** (0.4.44). When its
   runtime asks whether to trust the folder (den-claude: "Do you trust the
   files in this folder?" or "Is this a project you created or one you
@@ -3978,10 +3981,15 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   Allow warns it stops). Den's own agent never moves.
 - **Den keeps itself current** (0.4.48). Every
   `server_agent.update_check_minutes` (org config; default 30, at least
-  5, 0 for never) the web server asks npm for the newest Den. The lead
-  install (`server_agent.role: lead` in `user.yml`, the default) targets
-  npm's latest; a follower (`role: follower`) targets the distribution's
-  pin and never moves it. With `self_update: ask` one held "update Den to
+  5, 0 for never) the web server asks npm for the newest Den. The distribution's config file (`config/<product>.yml`) names
+  one maintainer by GitHub login (`maintainer: octocat`). The Den whose
+  signed-in person is that login is the lead: it targets npm's latest and
+  commits the pin. Every other Den is a follower, with no role to set: it
+  targets the pin on the distribution repo's default branch (fetched each
+  check), pulls it fast-forward only, and never moves it. With no
+  maintainer every Den follows, and Den says so once.
+  `server_agent.role: follower` in `user.yml` stays as an override to
+  follower. With `self_update: ask` one held "update Den to
   X" waits for the person (24 hours) and the bell says X is out, once per
   version. With `auto` Den runs `den_update` at a quiet moment: the
   server agent not mid-turn, no Allow open, no update under way; busy, it
@@ -5955,13 +5963,21 @@ relaunches it from its handoff once the handoff passes. Under `ask`,
 `no_handoff`). After a restart, a standing persona that rotated relaunches
 on its own.
 
-**Settings.** Three keys:
+**Settings.** Five keys:
 
 | Key                 | Values                 | Default |
 | ------------------- | ---------------------- | ------- |
 | `after_compactions` | 1 to 100, or `never`   | 3       |
 | `on_due`            | `auto`, `ask` or `off` | `auto`  |
 | `on_pr_merged`      | `true` or `false`      | `true`  |
+| `after_context_tokens` | 20000 to 2000000, or `never` | 150000 |
+| `daily_hour`        | 0 to 23, or `off`    | `off`   |
+
+`after_context_tokens` and `daily_hour` apply to standing agents only, and
+like compaction rotation only to personas with Den's hooks on. Den
+rotates one when its context passes the size, or once the hour has passed
+since its session started, and only between turns with no background work
+running.
 
 Each key comes from the most specific scope that sets it: the agent, the
 persona in a project, the persona, the project, the service (the

@@ -3570,6 +3570,8 @@
       "Salió __DEN_TITLE__ {v}. Permite la actualización cuando te venga bien (esta instalación usa {have})",
     "bell.m.updateRollbackFailed":
       "__DEN_TITLE__ no pudo actualizarse a {v}, y la reversión también falló: puede que __DEN_TITLE__ {from} no arranque. Vuelve a fijar la versión {from} en {root} y ejecuta npm install allí. Motivo: {why}",
+    "bell.m.noMaintainer":
+      "Nadie mantiene la versión de este __DEN_TITLE__, así que ya no sigue las nuevas versiones",
     "bell.m.updateFailed": "__DEN_TITLE__ no pudo actualizarse a {v}: {why}",
     "bell.m.updateWaits":
       "La actualización de __DEN_TITLE__ a {v} espera: el agente de __DEN_TITLE__ espera tu permiso",
@@ -4830,6 +4832,8 @@
     "set.ui.rot.key.after_compactions": "Tras compactaciones",
     "set.ui.rot.key.on_due": "Al tocar",
     "set.ui.rot.key.on_pr_merged": "Al fusionarse su PR",
+    "set.ui.rot.key.after_context_tokens": "Límite de tamaño del contexto",
+    "set.ui.rot.key.daily_hour": "Hora de relevo diario",
     "set.ui.rot.pick.agent": "Elige un agente.",
     "set.ui.rot.pick.persona": "Elige una persona.",
     "set.ui.rot.pick.workspace": "Elige un proyecto.",
@@ -5083,7 +5087,7 @@
     "set.agents.runtimes.d":
       "El estado y la versión de cada runtime, la ruta en uso y de dónde viene. Definir ruta… ejecuta antes su comando de versión y rechaza una ruta que no sea ese runtime.",
     "set.agents.rotation.d":
-      "Cuando la conversación de un agente se ha compactado este número de veces (o se fusionó su pull request), Den lo vuelve a iniciar desde su traspaso: una conversación nueva con el mismo nombre, persona, proyecto y carpeta. Automático pide el traspaso al agente cuando está libre y luego lo relanza solo; Preguntar muestra botones en el agente; Desactivado no hace nada. Las excepciones tienen prioridad sobre el valor de esta instalación: agente, persona en un proyecto, persona, proyecto, servicio. __DEN_CLI__ agents rotate",
+      "Cuando la conversación de un agente se ha compactado este número de veces (o se fusionó su pull request), Den lo vuelve a iniciar desde su traspaso: una conversación nueva con el mismo nombre, persona, proyecto y carpeta. Automático pide el traspaso al agente cuando está libre y luego lo relanza solo; Preguntar muestra botones en el agente; Desactivado no hace nada. Las excepciones tienen prioridad sobre el valor de esta instalación: agente, persona en un proyecto, persona, proyecto, servicio. Un agente permanente también se releva cuando su contexto supera el límite de tamaño, o a la hora de relevo diario. __DEN_CLI__ agents rotate",
     "set.agents.hub.d":
       "Conecta esta instalación al Hub de tu empresa: inicia sesión allí y apruébala. Así cada agente recibe las herramientas de Hub: buscar en Hub y publicar allí documentos y maquetas. Su empresa viene del token de esta instalación, y su proyecto de Hub, de Configuración del proyecto › Proyecto de Hub.",
     "set.agents.hub_github.d":

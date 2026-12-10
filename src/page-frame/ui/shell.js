@@ -1079,6 +1079,8 @@
     "set.ui.rot.key.after_compactions": "After compactions",
     "set.ui.rot.key.on_due": "When due",
     "set.ui.rot.key.on_pr_merged": "When its PR merges",
+    "set.ui.rot.key.after_context_tokens": "Context size limit",
+    "set.ui.rot.key.daily_hour": "Daily rotation hour",
     "set.ui.rot.pick.agent": "Pick an agent.",
     "set.ui.rot.pick.persona": "Pick a persona.",
     "set.ui.rot.pick.workspace": "Pick a project.",
@@ -1327,7 +1329,7 @@
     "set.agents.runtimes.d":
       "Each runtime's status and version, the path in use and where it came from. Set path… runs its version command first and refuses a path that isn't that runtime.",
     "set.agents.rotation.d":
-      "When an agent's conversation has compacted this many times (or its pull request merged), Den starts it again from its handoff: a fresh conversation, the same name, persona, project and folder. Auto asks the agent for its handoff when it is idle, then relaunches it by itself; Ask shows buttons on the agent; Off does nothing. Overrides win over this install's value: agent, persona in a project, persona, project, service. __DEN_CLI__ agents rotate",
+      "When an agent's conversation has compacted this many times (or its pull request merged), Den starts it again from its handoff: a fresh conversation, the same name, persona, project and folder. Auto asks the agent for its handoff when it is idle, then relaunches it by itself; Ask shows buttons on the agent; Off does nothing. Overrides win over this install's value: agent, persona in a project, persona, project, service. A standing agent is also rotated when its context passes the size limit, or at the daily rotation hour. __DEN_CLI__ agents rotate",
     "set.agents.hub.d":
       "Connect this install to your company's Hub: sign in there and approve it. Every agent then gets Hub's tools: search Hub, publish docs and mocks there. Its company comes from this install's token, its Hub project from Project setup › Hub project.",
     "set.agents.hub_github.d":
@@ -4275,6 +4277,8 @@
       "__DEN_TITLE__ {v} is out. Allow the update when it suits you (this install runs {have})",
     "bell.m.updateRollbackFailed":
       "__DEN_TITLE__ couldn't update to {v}, and the rollback failed too: __DEN_TITLE__ {from} may not start. Put the pin back on {from} in {root} and run npm install there. Why: {why}",
+    "bell.m.noMaintainer":
+      "Nobody maintains this __DEN_TITLE__'s version, so it no longer follows new __DEN_TITLE__ releases",
     "bell.m.updateFailed": "__DEN_TITLE__ couldn't update to {v}: {why}",
     "bell.m.updateWaits":
       "__DEN_TITLE__'s update to {v} waits: the __DEN_TITLE__ agent is waiting on your Allow",

@@ -1,5 +1,6 @@
 import semver from "semver";
 import type { UpdateState } from "./den-update.js";
+import type { RoleWhy } from "./maintainer.js";
 import type { PinStep } from "./pin-commit.js";
 import type { NotificationStore } from "../notifications/notifications.js";
 import type { UpdateTick } from "./update-check-state.js";
@@ -258,7 +259,10 @@ export interface UpdateCheckDeps {
   running(): string | null;
   latest(): Promise<string | null>;
   pinned(): string | null;
+  remotePin?(): Promise<string | null | false>;
   role(): "lead" | "follower";
+  maintainerWhy?(): RoleWhy;
+  noMaintainerNote?(): void;
   mode(): "ask" | "auto";
   cantUpdate(): string | null;
   last(): UpdateState | null;
@@ -303,6 +307,24 @@ export interface UpdateCheckDeps {
 
 export interface UpdateCheck {
   tick(): Promise<UpdateTick>;
+}
+
+const saidNone = new WeakSet<UpdateCheckDeps>();
+
+function sayNoMaintainer(d: UpdateCheckDeps): void {
+  if (saidNone.has(d) || d.maintainerWhy?.() !== "none") return;
+  saidNone.add(d);
+  d.log?.(
+    "update check: nobody maintains this Den's version, so it no longer follows new Den releases",
+  );
+  d.noMaintainerNote?.();
+}
+
+async function target(d: UpdateCheckDeps): Promise<string | null> {
+  const remote = await d.remotePin?.().catch(() => null);
+  if (remote !== false) sayNoMaintainer(d);
+  if (remote) return remote;
+  return remote === false ? d.latest().catch(() => null) : d.pinned();
 }
 
 function newer(want: string | null, have: string): want is string {
@@ -470,7 +492,7 @@ export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
       const no = d.cantUpdate();
       if (no) return { did: "skipped", why: no };
       const lead = d.role() === "lead";
-      const want = lead ? await d.latest().catch(() => null) : d.pinned();
+      const want = lead ? await d.latest().catch(() => null) : await target(d);
       if (!newer(want, have)) {
         notWaiting();
         return { did: "current" };

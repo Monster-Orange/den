@@ -425,6 +425,7 @@ export interface ResolvedService {
   repoPath: string;
   branch: string | null;
   mode: "dev-managed" | "managed";
+  stack?: { name: string; service?: string };
 }
 
 export interface TokenSet {
