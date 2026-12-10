@@ -282,7 +282,8 @@ export async function run(ctx, s) {
 }
 
 export function expect(cells) {
-  const r = cells[0]?.result ?? {};
+  const [cell] = cells;
+  const r = cell?.result ?? {};
   if (r.skip)
     return clauses.map((clause) => ({ clause, ok: null, skip: r.skip }));
   const row = (clause, ok, seen) => ({
