@@ -58,21 +58,34 @@ window.shell = mountSettingsShell({ kind: "settings", src: async (pane, ctx) => 
 window.hold = () => { window.held = new Promise((r) => { window.release = () => { window.held = null; r(); }; }); };
 window.blanks = 0;
 new MutationObserver(() => {
-  const d = document.querySelector("dialog.dn[open]");
-  if (window.watch && (!d || d.classList.contains("dn-skel") || !d.querySelector("[data-of]"))) window.blanks++;
+  const d = document.querySelector("dialog[open]");
+  if (window.watch && (!d || d.id === "dn-skel" || !d.querySelector("[data-of]"))) window.blanks++;
 }).observe(document.body, { subtree: true, childList: true, attributes: true });
 window.ready = true;
 </script></body></html>`;
 
-type W = { built: string[]; hold(): void; release(): void; watch: boolean; blanks: number; ready: boolean };
+type W = {
+  built: string[];
+  hold(): void;
+  release(): void;
+  watch: boolean;
+  blanks: number;
+  ready: boolean;
+};
 
 async function openPage(browser: Browser): Promise<Page> {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: "reduce" });
+  const ctx = await browser.newContext({
+    viewport: { width: 1280, height: 860 },
+    reducedMotion: "reduce",
+  });
   const p = await ctx.newPage();
   await p.route(`${ORIGIN}/**`, async (r: Route) => {
     const f = new URL(r.request().url()).pathname.slice(1);
     if (/^[a-z-]+\.(js|css)$/.test(f) && fs.existsSync(path.join(SRC, f)))
-      return r.fulfill({ contentType: f.endsWith(".css") ? "text/css" : "text/javascript", body: fs.readFileSync(path.join(SRC, f), "utf-8") });
+      return r.fulfill({
+        contentType: f.endsWith(".css") ? "text/css" : "text/javascript",
+        body: fs.readFileSync(path.join(SRC, f), "utf-8"),
+      });
     return r.fulfill({ contentType: "text/html", body: PAGE });
   });
   await p.goto(`${ORIGIN}/home`);
@@ -80,8 +93,9 @@ async function openPage(browser: Browser): Promise<Page> {
   return p;
 }
 
-const dialog = (p: Page) => p.locator("dialog.dn[open]");
-const shows = (p: Page, project: string) => p.locator(`dialog.dn[open] [data-of="${project}"]`);
+const dialog = (p: Page) => p.locator("dialog[open]");
+const shows = (p: Page, project: string) =>
+  p.locator(`dialog[open] [data-of="${project}"]`);
 const built = (p: Page) => p.evaluate(() => (window as unknown as W).built);
 
 async function openThenClose(p: Page): Promise<void> {
@@ -91,67 +105,76 @@ async function openThenClose(p: Page): Promise<void> {
   await dialog(p).waitFor({ state: "detached" });
 }
 
-describe.each(["chromium", "webkit"])("a Settings dialog is kept for the next open (issue 2473, %s)", (engine) => {
-  const run = async (fn: (p: Page) => Promise<void>) => {
-    const b = browsers[engine];
-    if (!b) return;
-    const p = await openPage(b);
-    try {
-      await fn(p);
-    } finally {
-      await p.context().close();
-    }
-  };
+describe.each(["chromium", "webkit"])(
+  "a Settings dialog is kept for the next open (issue 2473, %s)",
+  (engine) => {
+    const run = async (fn: (p: Page) => Promise<void>) => {
+      const b = browsers[engine];
+      if (!b) return;
+      const p = await openPage(b);
+      try {
+        await fn(p);
+      } finally {
+        await p.context().close();
+      }
+    };
 
-  it("a second open is ready and not busy within 500 ms, and builds nothing", () =>
-    run(async (p) => {
-      await openThenClose(p);
-      await p.evaluate(() => (window as unknown as W).hold());
-      await p.locator("#pa").click();
-      await shows(p, "pa").waitFor({ timeout: 500 });
-      expect(await dialog(p).getAttribute("aria-busy")).toBeNull();
-      expect(await built(p)).toEqual(["pa"]);
-    }));
+    it("a second open is ready and not busy within 500 ms, and builds nothing", () =>
+      run(async (p) => {
+        await openThenClose(p);
+        await p.evaluate(() => (window as unknown as W).hold());
+        await p.locator("#pa").click();
+        await shows(p, "pa").waitFor({ timeout: 500 });
+        expect(await dialog(p).getAttribute("aria-busy")).toBeNull();
+        expect(await built(p)).toEqual(["pa"]);
+      }));
 
-  it("a link to another project shows the kept copy at once, inert and busy, then that project's", () =>
-    run(async (p) => {
-      await openThenClose(p);
-      await p.evaluate(() => (window as unknown as W).hold());
-      await p.locator("#pb").click();
-      await shows(p, "pa").waitFor({ timeout: 500 });
-      await p.evaluate(() => void ((window as unknown as W).watch = true));
-      expect(await dialog(p).getAttribute("aria-busy")).toBe("true");
-      expect(await p.locator("dialog.dn[open] .dn-panes").getAttribute("inert")).not.toBeNull();
-      await p.evaluate(() => (window as unknown as W).release());
-      await shows(p, "pb").waitFor();
-      expect(await dialog(p).getAttribute("aria-busy")).toBeNull();
-      expect(await p.locator("dialog.dn[open] .dn-panes").getAttribute("inert")).toBeNull();
-      expect(await p.evaluate(() => (window as unknown as W).blanks)).toBe(0);
-      expect(await built(p)).toEqual(["pa", "pb"]);
-    }));
+    it("a link to another project shows the kept copy at once, inert and busy, then that project's", () =>
+      run(async (p) => {
+        await openThenClose(p);
+        await p.evaluate(() => (window as unknown as W).hold());
+        await p.locator("#pb").click();
+        await shows(p, "pa").waitFor({ timeout: 500 });
+        await p.evaluate(() => void ((window as unknown as W).watch = true));
+        expect(await dialog(p).getAttribute("aria-busy")).toBe("true");
+        expect(await p.locator("dialog[open] [inert]").count()).toBe(1);
+        await p.evaluate(() => (window as unknown as W).release());
+        await shows(p, "pb").waitFor();
+        expect(await dialog(p).getAttribute("aria-busy")).toBeNull();
+        expect(await p.locator("dialog[open] [inert]").count()).toBe(0);
+        expect(await p.evaluate(() => (window as unknown as W).blanks)).toBe(0);
+        expect(await built(p)).toEqual(["pa", "pb"]);
+      }));
 
-  it("closed before the refresh lands, the next open asks again", () =>
-    run(async (p) => {
-      await openThenClose(p);
-      await p.evaluate(() => (window as unknown as W).hold());
-      await p.locator("#pb").click();
-      await shows(p, "pa").waitFor({ timeout: 500 });
-      await p.keyboard.press("Escape");
-      await dialog(p).waitFor({ state: "detached" });
-      await p.evaluate(() => (window as unknown as W).release());
-      await p.locator("#pb").click();
-      await shows(p, "pb").waitFor();
-      expect(await dialog(p).getAttribute("aria-busy")).toBeNull();
-    }));
+    it("closed before the refresh lands, the next open asks again", () =>
+      run(async (p) => {
+        await openThenClose(p);
+        await p.evaluate(() => (window as unknown as W).hold());
+        await p.locator("#pb").click();
+        await shows(p, "pa").waitFor({ timeout: 500 });
+        await p.keyboard.press("Escape");
+        await dialog(p).waitFor({ state: "detached" });
+        await p.evaluate(() => (window as unknown as W).release());
+        await p.locator("#pb").click();
+        await shows(p, "pb").waitFor();
+        expect(await dialog(p).getAttribute("aria-busy")).toBeNull();
+      }));
 
-  it("a refresh that fails leaves the kept copy usable, under its own project in the address", () =>
-    run(async (p) => {
-      await openThenClose(p);
-      await p.evaluate(() => void ((window as unknown as { broken: boolean }).broken = true));
-      await p.locator("#pb").click();
-      await p.waitForFunction(() => (window as unknown as W).built.length === 2);
-      await p.locator('dialog.dn[open]:not([aria-busy]) [data-of="pa"]').waitFor();
-      expect(await p.locator("dialog.dn[open] .dn-panes").getAttribute("inert")).toBeNull();
-      expect(new URL(p.url()).searchParams.get("project")).toBe("pa");
-    }));
-});
+    it("a refresh that fails leaves the kept copy usable, under its own project in the address", () =>
+      run(async (p) => {
+        await openThenClose(p);
+        await p.evaluate(
+          () => void ((window as unknown as { broken: boolean }).broken = true),
+        );
+        await p.locator("#pb").click();
+        await p.waitForFunction(
+          () => (window as unknown as W).built.length === 2,
+        );
+        await p
+          .locator('dialog[open]:not([aria-busy]) [data-of="pa"]')
+          .waitFor();
+        expect(await p.locator("dialog[open] [inert]").count()).toBe(0);
+        expect(new URL(p.url()).searchParams.get("project")).toBe("pa");
+      }));
+  },
+);
