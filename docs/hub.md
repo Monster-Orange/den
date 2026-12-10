@@ -35,7 +35,7 @@ Everything happens in **Settings › Hub**. Nobody copies a token or edits a fil
 
 1. Open Settings › Hub.
 2. Check Hub's address and change it if yours differs. The field is already filled: with your saved
-   address, else your distribution's `hub.default_url`, else `https://hub.monsterorange.com`. It must
+   address, else your distribution's `hub.default_url`, else Den's built-in address. It must
    be https. Plain http works only to this machine (`localhost`, `127.0.0.1` or a `<name>.localhost`
    address).
 3. Press **Connect**. Hub opens.
@@ -260,7 +260,7 @@ user file wins.
 
 | Key                                    | Default            | What it does                                                                                                                                                     |
 | -------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hub.default_url`                      | `https://hub.monsterorange.com` | The address filled in before one is saved. A distribution sets its own Hub. Not https: ignored, and Doctor warns. |
+| `hub.default_url`                      | built in | The address filled in before one is saved. A distribution sets its own Hub. Not https: ignored, and Doctor warns. |
 | `hub.url`                              | none               | Hub's address. https, or http only to this machine. Unset: no Hub at all.                                                                                        |
 | `hub.token`                            | none               | Where this install's token is kept. Connect sets it. A secret ref, the name of a `secrets.refs` entry, or `file:` / `keychain:` / `env:`.                        |
 | `hub.mcp_url`                          | `<hub.url>/mcp`    | Hub's tools address. Connect sets it from Hub's answer.                                                                                                          |

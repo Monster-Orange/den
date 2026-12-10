@@ -258,8 +258,7 @@ export async function handleAgentRoutes(
     const method = req.method ?? "GET";
     if (method !== "GET" && method !== "HEAD")
       return methodNotAllowed(res, "GET");
-    const { hubStatus, readDefaultHubUrl } =
-      await import("../hub-link/hub.js");
+    const { hubStatus } = await import("../hub-link/hub.js");
     const { hubTokenRotation } = await import("../hub-link/hub-connect.js");
     const st = await (
       deps.hubStatus ?? (() => hubStatus({ rotation: hubTokenRotation() }))
@@ -271,7 +270,7 @@ export async function handleAgentRoutes(
       ? null
       : (deps.hubConnect ?? defaultConnect)?.lastResult();
     const { hubEditions } = await import("../hub-link/hub-editions.js");
-    const { readDenConfig } = await import("../shared/den-config.js");
+    const { readDenConfig, readUserConfig } = await import("../shared/den-config.js");
     let editions = null;
     try {
       editions = hubEditions(readDenConfig().hub_editions);
@@ -281,7 +280,7 @@ export async function handleAgentRoutes(
     const tell = await import("../hub-link/hub-den-url.js");
     const denUrl = tell.denUrlTellProblem(tell.readDenUrlTell(getStateDir()));
     const hs = await import("../hub-link/hub-switch.js");
-    const { readUserConfig } = await import("../shared/den-config.js");
+    const { withDefaultUrl } = await import("../hub-link/hub-default.js");
     const swDeps = await hs.hubSwitchDeps();
     const was = hs.readHubSwitch(swDeps.stateDir);
     const sw = hs.liveHubSwitch({
@@ -291,10 +290,7 @@ export async function handleAgentRoutes(
     const sf = await import("../secrets/state-folder.js");
     const next = rail ? null : sf.takeConnectNext(getStateDir());
     const out = {
-      ...st,
-      ...("url" in st && st.url
-        ? {}
-        : { defaultUrl: readDefaultHubUrl().url }),
+      ...withDefaultUrl(st),
       ...(next ? { connectNext: next } : {}),
       ...(editions ? { editions } : {}),
       ...(denUrl ? { denUrl } : {}),

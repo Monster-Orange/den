@@ -5,7 +5,8 @@ import { readWebUrl } from "../edge/web-url.js";
 import { readUserConfig, writeUserConfig } from "../shared/den-config.js";
 import { DEFAULT_PORT } from "../shared/constants.js";
 import { product } from "../shared/product.js";
-import { patchHubUrl, readDefaultHubUrl, readHubConfig } from "./hub.js";
+import { readDefaultHubUrl } from "./hub-default.js";
+import { patchHubUrl, readHubConfig } from "./hub.js";
 
 export interface HubConnectCommandDeps {
   defaultUrl: () => string;
@@ -21,7 +22,7 @@ function personBase(): string {
   try {
     port = readWebPort();
   } catch {
-    /* empty */
+    port = DEFAULT_PORT;
   }
   return denWebBase(port);
 }

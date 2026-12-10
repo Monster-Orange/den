@@ -538,7 +538,7 @@ hub:
 ```
 
 Den fills that address in wherever it connects to a Hub: Settings › Hub, `<cli> hub connect` and the
-`hub_connect` tool. Unset, Den fills in `https://hub.monsterorange.com`. `config/local/user.yml` can
+`hub_connect` tool. Unset, Den fills in its built-in address. `config/local/user.yml` can
 override it. It only fills the address in: nothing connects until a person presses Connect.
 
 ## Overriding a manifest

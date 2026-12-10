@@ -21,7 +21,6 @@ import {
   projectMcpProject,
 } from "./approval-ask.js";
 import { z } from "zod";
-import { readDefaultHubUrl } from "../hub-link/hub.js";
 import { ScopeRefusal } from "../ui/mcp/scope.js";
 import { gateBoxTools } from "../ui/mcp/gate-box-tools.js";
 import { Refusal } from "../ui/mcp/guards.js";
@@ -120,19 +119,14 @@ export const APPROVAL_TOOLS: DenTool[] = [
     action: true,
     shape: {
       url: z
-        .string()
-        .optional()
-        .describe(
-          "Hub's address (https://…), or none to clear it. Left out: the default Hub address",
-        ),
+        .string().optional()
+        .describe("Hub's address (https://…), none to clear it, or left out for the default"),
       note: noteArg,
       ask: askArg,
     },
     async run(a, ctx) {
       refuseScoped("hub_connect", ctx.scope);
-      const url =
-        (typeof a.url === "string" && a.url.trim()) ||
-        (ctx.hubDefault?.() ?? readDefaultHubUrl().url);
+      const url = (await import("../hub-link/hub-default.js")).hubUrlArg(a.url, ctx.hubDefault);
       return askPerson("hub_connect", "hub_connect", { url }, a, ctx);
     },
   },

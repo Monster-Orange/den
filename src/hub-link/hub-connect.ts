@@ -66,7 +66,8 @@ import {
   type SecretRef,
 } from "../secrets/stores/index.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
-import { isRepoName } from "../projects/repo-name.js";
+import { connectRepos, CONNECT_REPOS_MAX } from "./hub-connect-repos.js";
+export { connectRepos, CONNECT_REPOS_MAX };
 import {
   endHubSwitch,
   hubSwitchDeps,
@@ -132,24 +133,6 @@ export interface HubConnectDeps {
   boundOrigin?: () => string | null;
   hubSwitch?: () => { to: string; from: string } | null;
   switched?: (r: { ok: boolean; why?: string }) => void;
-}
-
-export const CONNECT_REPOS_MAX = 50;
-
-export function connectRepos(
-  projects: readonly string[],
-  reposOf: (ws: string) => string[],
-  isServer: (ws: string) => boolean = () => false,
-): string[] {
-  const out = new Set<string>();
-  for (const ws of projects) {
-    if (isServer(ws)) continue;
-    for (const r of reposOf(ws)) {
-      const x = r.toLowerCase();
-      if (isRepoName(x)) out.add(x);
-    }
-  }
-  return [...out];
 }
 
 function defaultReviewProjects(): ReviewProject[] {

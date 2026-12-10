@@ -6,7 +6,7 @@ import {
 } from "../../../src/hub-link/hub-url.js";
 import { cmdHub } from "../../../src/hub-link/hub-command.js";
 import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
-import { hubDefaultUrlRows } from "../../../src/doctor/doctor-command.js";
+import { hubDefaultUrlRows } from "../../../src/hub-link/hub-default.js";
 import { renderHub } from "../../../src/settings/ui/settings-ui-hub-project.js";
 import { hubHtml } from "../../../src/settings/ui/settings-ui-hub.js";
 import { callTool, type ToolContext } from "../../../src/mcp/tools.js";
@@ -16,7 +16,7 @@ const dist = { hub: { default_url: DIST } };
 
 describe("the default Hub address (#2468)", () => {
   it("is the distribution's hub.default_url first, else the one built-in", () => {
-    expect(DEFAULT_HUB_URL).toBe("https://hub.monsterorange.com");
+    expect(new URL(DEFAULT_HUB_URL).protocol).toBe("https:");
     expect(defaultHubUrl(dist)).toEqual({ url: DIST, from: "distribution" });
     for (const unset of [{}, { hub: {} }, { hub: { default_url: "" } }])
       expect(defaultHubUrl(unset)).toEqual({

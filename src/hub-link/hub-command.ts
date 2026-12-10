@@ -123,6 +123,28 @@ function defaultDenBase(): string {
   return denWebBase(port);
 }
 
+async function cmdHubPerson(
+  args: readonly string[],
+  deps: HubCommandDeps,
+  io: {
+    env: Record<string, string | undefined>;
+    out: (line: string) => void;
+    err: (line: string) => void;
+    usage: () => number;
+  },
+): Promise<number> {
+  if (args[0] === "link") {
+    const { cmdHubLink } = await import("./hub-link-command.js");
+    return cmdHubLink(args.slice(1), io);
+  }
+  const c = await import("./hub-connect-command.js");
+  return c.cmdHubConnect(args.slice(1), {
+    ...io,
+    base: deps.denBase,
+    ...(deps.connect ?? (await c.defaultHubConnectDeps())),
+  });
+}
+
 export async function cmdHub(
   args: readonly string[],
   deps: HubCommandDeps = {},
@@ -135,21 +157,8 @@ export async function cmdHub(
     err(`usage: ${cli} ${HUB_HELP.usage}`);
     return 2;
   };
-  if (args[0] === "connect") {
-    const c = await import("./hub-connect-command.js");
-    return c.cmdHubConnect(args.slice(1), {
-      env,
-      out,
-      err,
-      usage,
-      base: deps.denBase,
-      ...(deps.connect ?? (await c.defaultHubConnectDeps())),
-    });
-  }
-  if (args[0] === "link") {
-    const { cmdHubLink } = await import("./hub-link-command.js");
-    return cmdHubLink(args.slice(1), { env, out, err });
-  }
+  if (args[0] === "link" || args[0] === "connect")
+    return cmdHubPerson(args, deps, { env, out, err, usage });
   if (args[0] === "groups") {
     const rest = args.slice(1);
     if (rest.some((a) => a !== "--fresh")) return usage();

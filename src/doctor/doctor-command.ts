@@ -189,6 +189,7 @@ import {
   type OnboardCheck,
   type OnboardDeps,
 } from "./doctor-onboard.js";
+import { hubAddressRows } from "../hub-link/hub-default.js";
 import { printJson } from "../shared/cli/json-out.js";
 import {
   pinDoctorText,
@@ -749,17 +750,6 @@ export function stackClashLines(
   };
 }
 
-export function hubDefaultUrlRows(
-  d: import("../hub-link/hub-url.js").DefaultHubUrl,
-): { lines: string[]; checks: OnboardCheck[] } {
-  if (d.ignored === undefined) return { lines: [], checks: [] };
-  const detail = `hub.default_url is ignored, not an https URL: ${d.ignored}. Using ${d.url}`;
-  return {
-    lines: [`  hub default  ⚠  ${detail}`],
-    checks: [{ id: "hub:default-url", status: "warn", detail }],
-  };
-}
-
 export function hubLines(
   st: import("../hub-link/hub.js").HubStatus,
   title: string,
@@ -930,28 +920,6 @@ export function hubAgentTokenLines(
     });
   }
   return { lines, checks };
-}
-
-async function hubAddressRows(
-  st: import("../hub-link/hub.js").HubStatus,
-): Promise<{ lines: string[]; checks: OnboardCheck[] }> {
-  if (!st.configured || !st.connected) return { lines: [], checks: [] };
-  const [{ readDenUrlTell, denUrlTellRow }, { readWebUrl }] = await Promise.all(
-    [
-      import("../hub-link/hub-den-url.js"),
-      import("../edge/web-url.js"),
-    ],
-  );
-  const row = denUrlTellRow(
-    readDenUrlTell(getStateDir()),
-    readWebUrl()?.url,
-    st.url,
-  );
-  if (!row) return { lines: [], checks: [] };
-  return {
-    lines: [`  hub address  ⚠  ${row.detail}`],
-    checks: [{ id: "hub:den-url", status: "warn", detail: row.detail }],
-  };
 }
 
 export function hubProjectLines(
@@ -2586,8 +2554,6 @@ export async function cmdDoctor(args: string[]): Promise<number> {
           ...hubAgentTokenLines(liveAgentTokenProblems(getStateDir())).checks,
         );
       }
-      const { readDefaultHubUrl } = await import("../hub-link/hub.js");
-      r.checks.push(...hubDefaultUrlRows(readDefaultHubUrl()).checks);
       r.checks.push(...(await hubAddressRows(st)).checks);
       r.checks.push(...(await previousHubRows()).checks);
       r.checks.push(
@@ -2747,9 +2713,6 @@ export async function cmdDoctor(args: string[]): Promise<number> {
         .lines)
         console.log(l);
     }
-    const { readDefaultHubUrl } = await import("../hub-link/hub.js");
-    for (const l of hubDefaultUrlRows(readDefaultHubUrl()).lines)
-      console.log(l);
     for (const l of (await hubAddressRows(st)).lines) console.log(l);
     for (const l of (await previousHubRows()).lines) console.log(l);
     for (const l of hubProjectLines(
