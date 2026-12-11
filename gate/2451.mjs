@@ -161,7 +161,7 @@ async function journey(ctx, apiDir, door) {
   const step = async (name, act, done) => {
     const result = await act();
     await ctx.until(() => done(state(apiDir)), 30000, 500);
-    out.steps[name] = { ...result, ...state(apiDir) };
+    out.steps[name] = { ...result, ...door.refusal?.(), ...state(apiDir) };
   };
   await step("up", door.up, (s) => s.api && s.worker && s.cache);
   const before = out.steps.up.workerStarted;
@@ -253,21 +253,17 @@ function toolDoor(d, agent) {
 const BROWSERS = ["chromium", "webkit"];
 const click = (page, selector) =>
   page.locator(selector).click({ timeout: 180000 });
-async function run1(page, selector) {
-  const [res] = await Promise.all([
-    page.waitForResponse((r) => r.url().includes("/api/service/exec"), {
-      timeout: 180000,
-    }),
-    click(page, selector),
-  ]);
-  if (res.status() !== 200)
-    throw new Error(`exec ${res.status()} ${await res.text()}`);
-}
 const cardButton = (repo, service, cmd) =>
   `.cmd-btn[data-repo="${repo}"][data-service="${service}"][data-cmd="${cmd}"]`;
 
 function pageDoor(page) {
+  let refused = [];
+  page.on("response", (r) => {
+    if (r.url().includes("/api/service/exec") && r.status() !== 200)
+      refused.push(r.status());
+  });
   const act = (run) => async () => {
+    refused = [];
     try {
       await run();
       return { code: 0 };
@@ -277,14 +273,15 @@ function pageDoor(page) {
   };
   const each = (cmd) =>
     act(async () => {
-      await run1(page, cardButton(API, API, cmd));
-      await run1(page, cardButton(SHOP, CACHE, cmd));
+      await click(page, cardButton(API, API, cmd));
+      await click(page, cardButton(SHOP, CACHE, cmd));
     });
   return {
+    refusal: () => (refused.length ? answer(1, `exec ${refused}`) : {}),
     up: each("up"),
     restart: act(async () => {
       await click(page, `[data-svpanel-open="${SHOP}/${WORKER}"]`);
-      await run1(page, '[data-svx="restart"]');
+      await click(page, '[data-svx="restart"]');
       await click(page, '[data-svx="close"]');
     }),
     down: each("down"),
@@ -384,6 +381,8 @@ export async function run(ctx, s) {
     },
   );
   out.sayStatus = said.status;
+  if (said.status !== 200)
+    out.saySaid = JSON.stringify(said.body ?? null).slice(0, 300);
   out.sayTypedMs = await d.until(
     () => asker.typed({ since }).some((k) => k.text.includes("gate-2451-ask")),
     20000,
@@ -414,6 +413,7 @@ export function expect(result) {
       start: r.agentStart,
       said: r.agentSaid,
       status: r.sayStatus,
+      refused: r.saySaid,
       typedMs: r.sayTypedMs,
     }),
     row(clauses[4], r.attach?.code === 0 && r.attachTypedMs !== null, {
