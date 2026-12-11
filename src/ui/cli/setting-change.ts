@@ -49,6 +49,10 @@ import {
   type ReviewLine,
 } from "../../approvals/review-lines.js";
 import { configKeyNames, patchConfigKey } from "./config-command.js";
+import {
+  parsePublishAddresses,
+  PUBLISH_ADDRESSES_KEY,
+} from "../../edge/publish-addresses.js";
 import { patchCliRows } from "../../shared/settings-cli-rows.js";
 import { GATE_DEFAULTS, onOff } from "../../gate/rules.js";
 import {
@@ -179,6 +183,7 @@ export const NARROW_SETTINGS: readonly string[] = [
 ];
 
 export const WIDENING_SETTINGS: readonly string[] = [
+  PUBLISH_ADDRESSES_KEY,
   ...USER_ONLY_WIDENING,
   ...AGENT_GIT_SETTING_KEYS,
   "agents.default_mode",
@@ -259,7 +264,10 @@ const CATEGORY_OF: readonly [SettingCategory, readonly string[]][] = [
     ],
   ],
   ["look", ["web.machine_name"]],
-  ["network", ["web.**", "embed", "embed.**", "hub.url"]],
+  [
+    "network",
+    ["web.**", "embed", "embed.**", "hub.url", PUBLISH_ADDRESSES_KEY],
+  ],
   [
     "integrations",
     [
@@ -368,6 +376,16 @@ const WIDENS_AT: readonly [
   widens: (v: unknown, before?: unknown, key?: string) => boolean,
   modes: readonly InstallMode[],
 ][] = [
+  [
+    PUBLISH_ADDRESSES_KEY,
+    (v, before) => {
+      const to = nameArray(v);
+      const from = nameArray(before);
+      if (v === null || !to || !from) return true;
+      return to.some((a) => !/^(127\.|\[::1\]$)/.test(a) && !from.includes(a));
+    },
+    ["personal", "strict"],
+  ],
   [
     "agents.issue_writes_public",
     (v) => onOff(v) !== false,
@@ -542,6 +560,14 @@ const SETTING_KEYS: readonly {
   {
     key: "approvals.**",
     check: (u) => void readPolicySetting(u.approvals),
+  },
+  {
+    key: PUBLISH_ADDRESSES_KEY,
+    check: (u) =>
+      void parsePublishAddresses(
+        (u as { edge?: { publish_addresses?: unknown } }).edge
+          ?.publish_addresses,
+      ),
   },
   {
     key: "web.edge_unattested",

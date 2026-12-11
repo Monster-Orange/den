@@ -57,6 +57,24 @@ export function ownAddresses(
   return [...out];
 }
 
+export function addressOnThisMachine(address: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const srv = net.createServer();
+    srv.once("error", () => resolve(false));
+    srv.listen({ port: 0, host: address, exclusive: true }, () =>
+      srv.close(() => resolve(true)),
+    );
+  });
+}
+
+export async function portTakenOn(
+  port: number,
+  address: string,
+): Promise<boolean> {
+  const answered = await connects(port, address);
+  return answered ?? bindTaken(port, address, false);
+}
+
 export async function portInUse(
   port: number,
   host?: string,
@@ -70,9 +88,7 @@ export async function portInUse(
   const hits = await Promise.all(loops.map((a) => connects(port, a)));
   if (hits.some((h) => h === true)) return true;
   const others = addresses().filter((a) => !loops.includes(a));
-  const taken = await Promise.all(
-    others.map((a) => bindTaken(port, a, false)),
-  );
+  const taken = await Promise.all(others.map((a) => bindTaken(port, a, false)));
   if (taken.some(Boolean)) return true;
   if (await bindTaken(port, "::", false, true)) return true;
   return bindTaken(port, "0.0.0.0", false);

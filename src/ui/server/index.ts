@@ -1656,6 +1656,10 @@ import {
   runningEdgeServesApi,
   stopEdgeContainer,
 } from "../../edge/exposure.js";
+import {
+  patchPublishAddresses,
+  publishAddressesText,
+} from "../../edge/publish-addresses.js";
 import { edgeStartRetrying, unsureHold } from "../../edge/start.js";
 import {
   watchEdgeContainer,
@@ -9370,6 +9374,7 @@ async function handleRequest(
         agent_signin: await agentSigninView(),
         agent_accounts: agentAccountsView(),
         embed: embedSettings(user),
+        edge_publish_addresses: publishAddressesText(user),
         machine_name: machineNameSetting(user),
         machine_name_default: machineLabel(null, os.hostname()),
         ...agentGitSettingsData(user),
@@ -9388,6 +9393,7 @@ async function handleRequest(
           language?: unknown;
           time_zone?: unknown;
           machine_name?: unknown;
+          edge_publish_addresses?: unknown;
           agents_git_name?: unknown;
           agents_git_email?: unknown;
           agents_layout?: unknown;
@@ -9653,6 +9659,10 @@ async function handleRequest(
           const m = patchMachineName(user, body.machine_name);
           if (!m.ok) return send400(res, m.error);
         }
+        if (body.edge_publish_addresses !== undefined) {
+          const p = patchPublishAddresses(user, body.edge_publish_addresses);
+          if (!p.ok) return send400(res, p.error);
+        }
         const git = [body.agents_git_name, body.agents_git_email] as const;
         const g = patchAgentGitBody(user, ...git);
         if (!g.ok) return send400(res, g.error);
@@ -9827,6 +9837,7 @@ async function handleRequest(
           shell: shellPrefs(user.shell, pinProjects()),
           language: uiLanguage(user.language),
           time_zone: timeZonePref(user.time_zone),
+          edge_publish_addresses: publishAddressesText(user),
           machine_name: machineNameSetting(user),
           ...agentGitSettingsData(user),
           agents_layout: agentsLayout(user),

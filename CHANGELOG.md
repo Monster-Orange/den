@@ -18,6 +18,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- A setting chooses which addresses the edge publishes on (`edge.publish_addresses`, "Proxy addresses" in Settings; issue 1808). Unset, it publishes on every address as before. Doctor names the addresses the running edge is published on.
 - A standing agent is also rotated between turns when its context passes a size (default 150000 tokens), or at a daily hour (off by default). Both are rows under Settings, Rotation (issue 2435).
 
 ### Changed

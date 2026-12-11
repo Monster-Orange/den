@@ -84,6 +84,7 @@
     ["server.update_check", "server"],
     ["server.pin_commit", "server"],
     ["server.address", "server"],
+    ["server.edge_publish_addresses", "server"],
     ["server.sessions_max", "server"],
     ["server.sessions_close_grace", "server"],
     ["server.sessions_size_claim_grace", "server"],
