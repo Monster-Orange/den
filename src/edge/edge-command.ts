@@ -1,20 +1,9 @@
 import chalk from "chalk";
 import { readBrand } from "../shared/brand.js";
 import { readEdgeConfig, readWebPort } from "./config.js";
-import {
-  edgeDomains,
-  edgeNames,
-  routeUrl,
-  webRouteHosts,
-} from "./render.js";
+import { edgeDomains, edgeNames, routeUrl, webRouteHosts } from "./render.js";
 import { portText } from "./publish-addresses.js";
-import {
-  caDir,
-  caTrusted,
-  edgeDown,
-  trustCa,
-  untrustCa,
-} from "./runtime.js";
+import { caDir, caTrusted, edgeDown, trustCa, untrustCa } from "./runtime.js";
 import {
   includedRouters,
   stackRouters,
@@ -22,6 +11,7 @@ import {
   type IncludedRouter,
 } from "./included.js";
 import {
+  type EdgeStatus,
   edgeRoutes,
   edgeStatus,
   withHttpsServing,
