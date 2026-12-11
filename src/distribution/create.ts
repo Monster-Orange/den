@@ -403,7 +403,7 @@ export function parseCreateArgs(argv: string[], cwd: string): ParsedCreateArgs {
 function hubFlagProblem(url: string): string | null {
   const u = URL.canParse(url) ? new URL(url) : null;
   if (u?.username || u?.password)
-    return "Hub's address must have no user name or password";
+    return "Hub's address must not carry a login or password";
   if (u && u.protocol !== "https:") return "Hub's address must be https";
   return hubUrlProblem(url);
 }
