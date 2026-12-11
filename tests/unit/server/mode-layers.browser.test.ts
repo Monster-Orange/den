@@ -198,12 +198,14 @@ describe("issue 268: the Den-wide default and a project's override say which is 
 
   it("the Agents list says the same words for each agent's source", async () => {
     if (skip()) return;
-    const row = (id: string) => `#agl .agr[data-id="${sid[id]}"] [data-mode]`;
+    const row = (id: string) => `#agl .agr[data-id="${sid[id]}"]`;
     const p = await open("/agents");
     await p.waitForSelector(row("scout"));
     await p.waitForSelector(row("lead"));
-    expect(await text(p, row("lead"))).toBe("mode: Ask, from the project");
-    expect(await text(p, row("scout"))).toBe(
+    expect(await p.getAttribute(row("lead"), "title")).toContain(
+      "mode: Ask, from the project",
+    );
+    expect(await p.getAttribute(row("scout"), "title")).toContain(
       "mode: Auto, from the Den-wide default",
     );
     await p.context().close();

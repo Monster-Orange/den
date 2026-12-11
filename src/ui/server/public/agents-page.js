@@ -128,6 +128,34 @@ function saveStoppedOpen(open) {
   }
 }
 
+function markAllSeen() {
+  const rows = visibleRows().filter(
+    (r) => r.kind === "agent" && r.attn === "done",
+  );
+  if (!rows.length) return;
+  const before = new Map(st.seenNow);
+  for (const r of rows) st.seenNow.set(r.id, r.attnSince);
+  sayLooking(rows.map((r) => r.agent));
+  paintList();
+  showToast({
+    id: "agents:seen",
+    ms: UNDO_MS,
+    text: t(rows.length === 1 ? "ag.markedSeen.one" : "ag.markedSeen", {
+      n: rows.length,
+    }),
+    actions: [
+      {
+        key: "undo",
+        label: t("ag.undo"),
+        run: () => {
+          st.seenNow = before;
+          paintList();
+        },
+      },
+    ],
+  });
+}
+
 async function showAllActive() {
   try {
     // busy-ok: the stored view follows the page; the reload is its answer
@@ -2229,9 +2257,9 @@ function translateStatic(root) {
   const term = PAGE === "terminal";
   set("#ag-h", term ? "n.terminal" : "n.agents");
   set("#ag-start", term ? "ag.newShell" : "ag.start");
-  const bring = root.querySelector("#ag-bring");
-  if (term && bring) bring.hidden = true;
-  if (!term) set("#ag-bring", "ag.bring");
+  const more = root.querySelector("#ag-start-more");
+  if (term && more) more.hidden = true;
+  if (more) more.setAttribute("aria-label", t("ag.startMore"));
   set("#ag-conv-t", "ag.bring.conv");
   set("#ag-conv-ot", "ag.bring.outside");
   set("#ag-dlg-h", "ag.new.title");
@@ -2735,6 +2763,7 @@ export async function mountAgentsPage(root) {
       if (which === "switch-back") return void switchBack();
       if (which === "retry-list") return void refresh();
       if (which === "helpers-toggle") return void toggleHelpers(act);
+      if (which === "mark-seen") return void markAllSeen();
       if (which === "reorder") {
         if (act.hasAttribute("data-stopped"))
           st.reorderStopped = !st.reorderStopped;
@@ -2927,8 +2956,11 @@ export async function mountAgentsPage(root) {
     if (PAGE === "terminal") return void newTerminal(e.currentTarget);
     void openStart();
   });
-  root.querySelector("#ag-bring")?.addEventListener("click", () => {
-    void openStart(true);
+  root.querySelector("#ag-start-more")?.addEventListener("click", (e) => {
+    window.denShell.openMenu(e.currentTarget, {
+      label: t("ag.startMore"),
+      items: [{ label: t("ag.import"), onSelect: () => void openStart(true) }],
+    });
   });
   wireStartDialog(root);
   root.querySelector("#ag-cancel").addEventListener("click", () => {

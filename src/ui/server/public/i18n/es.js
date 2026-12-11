@@ -5744,5 +5744,10 @@
       "Proyecto",
     "set.agents.list_view.o.mine":
       "Mi orden",
+    "ag.markSeen": "Marcar todo como visto",
+    "ag.markedSeen": "{n} agentes terminados marcados como vistos",
+    "ag.markedSeen.one": "1 agente terminado marcado como visto",
+    "ag.import": "Importar…",
+    "ag.startMore": "Más formas de iniciar un agente",
   };
 })((window.denMessages = window.denMessages || {}));

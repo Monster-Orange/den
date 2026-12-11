@@ -137,8 +137,6 @@ async function open(url: string, ready: string): Promise<Page> {
   return p;
 }
 
-const text = async (p: Page, sel: string) =>
-  ((await p.textContent(sel)) ?? "").replace(/\s+/g, " ").trim();
 const modeArg = (args: string[]) =>
   args.includes("--permission-mode")
     ? args[args.indexOf("--permission-mode") + 1]
@@ -197,8 +195,8 @@ const menuItems = (p: Page) =>
 describe("issue 252: one agent's mode, set in the page", () => {
   it("⋯ › Mode: Edits goes through the working pop-up, restarts it at idle in Edits with an audit row, and the row says from its own setting", async () => {
     if (skip()) return;
-    const p = await open("/agents", `${ROW} [data-mode]`);
-    expect(await text(p, `${ROW} [data-mode]`)).toBe(
+    const p = await open("/agents", `${ROW}[data-tip-mode]`);
+    expect(await p.getAttribute(ROW, "title")).toContain(
       "mode: Auto, from the project",
     );
     await p.click(ROW);
@@ -235,9 +233,11 @@ describe("issue 252: one agent's mode, set in the page", () => {
     await p.reload();
     await p.waitForFunction(
       (sel) =>
-        document.querySelector(sel)?.textContent?.trim() ===
-        "mode: Edits, from its own setting (project: Auto)",
-      `${ROW} [data-mode]`,
+        document
+          .querySelector(sel)
+          ?.getAttribute("title")
+          ?.includes("mode: Edits, from its own setting (project: Auto)"),
+      ROW,
       { timeout: 20_000 },
     );
     await p.context().close();
@@ -299,7 +299,7 @@ describe("issue 252: one agent's mode, set in the page", () => {
 
   it("issue 1631: ⋯ › Skill packs: Off saves the agent's own key and restarts it after its turn with no pack", async () => {
     if (skip()) return;
-    const p = await open("/agents", `${ROW} [data-mode]`);
+    const p = await open("/agents", `${ROW}[data-tip-mode]`);
     await p.click(ROW);
     const more = `.pane [data-act="more"]`;
     await p.waitForSelector(more);

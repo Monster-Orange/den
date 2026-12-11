@@ -75,7 +75,7 @@ describe("where an agent runs, on the agents page (D20)", () => {
     if (!browser) return;
     const { s, id } = await withAgent("Aqua");
     const { p, errors } = await open(s, id);
-    const row = p.locator(`.agr[data-id="${id}"] [data-where="logout"]`);
+    const row = p.locator(`.agr[data-id="${id}"][data-tip-where="logout"]`);
     await row.waitFor({ timeout: 10_000 });
     const btn = p.locator(`.pane[data-id="${id}"] [data-act="where"]`);
     await btn.waitFor({ timeout: 10_000 });
@@ -95,7 +95,7 @@ describe("where an agent runs, on the agents page (D20)", () => {
     const { s, id } = await withAgent("Background");
     const { p, errors } = await open(s, id, 375);
     await p
-      .locator(`.agr[data-id="${id}"] [data-where="bg"]`)
+      .locator(`.agr[data-id="${id}"][data-tip-where="bg"]`)
       .waitFor({ state: "attached", timeout: 10_000 });
     expect(errors).toEqual([]);
     await p.context().close();

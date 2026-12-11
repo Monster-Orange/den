@@ -200,16 +200,16 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
         "",
       );
     expect(await meta("planner")).toMatch(
-      /^Claude Code · asks to run a command · (now|\d+ min)$/,
+      /^asks to run a command · (now|\d+ min)$/,
     );
-    expect(await meta("reviewer")).toMatch(/^Claude Code · (now|\d+ min)$/);
+    expect(await meta("reviewer")).toMatch(/^(now|\d+ min)$/);
     const finished = await p.evaluate(() =>
       (
         window as unknown as { denMessages: { en: Record<string, string> } }
       ).denMessages.en["ag.meta.finished"].replace(/\{ago\}.*/, ""),
     );
     expect(
-      (await meta("builder")).startsWith(`Claude Code · ${finished}`),
+      (await meta("builder")).startsWith(finished),
     ).toBe(true);
     const css = await row("scribe").evaluate((el) => {
       const c = getComputedStyle(el);

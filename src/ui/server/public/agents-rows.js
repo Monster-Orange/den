@@ -35,7 +35,7 @@ import {
 } from "/agents-core.js";
 import { viewWorkspaces, visibleIds } from "/agents-url.js";
 import { formatTime, timeHtml } from "/kit/time.js";
-import { modeLabel, overrideTagsHtml, ownModeLabel } from "/persona-ui.js";
+import { modeLabel, ownModeLabel } from "/persona-ui.js";
 import { restartRowHtml } from "/updates/ui/restart-result.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
 
@@ -528,10 +528,7 @@ function rowHtml(r) {
   const seen = seenMap();
   const attn = rowState(r, seen);
   const right = chipHtml(r, seen);
-  const meta = metaHtml({
-    runtime: r.runtimeLabel || r.runtime,
-    ...attnParts(r, attn),
-  });
+  const meta = metaHtml(attnParts(r, attn));
   const ptag = tagHtml(r, {
     all: allProjects(),
     name: projName,
@@ -550,10 +547,7 @@ function rowHtml(r) {
   const revokedTag = r.tokenRevoked
     ? `<span class="tagx warn" title="${esc(t("ag.revokedTip"))}">${esc(t("ag.revoked"))}</span>`
     : "";
-  const ovTags = r.kind === "agent" ? overrideTagsHtml(r) : "";
-  const wTag = whereTag(r);
   const mTag = mcpStaleTag(r, false);
-  const modeTag = modeTagHtml(r, false);
   const gateText =
     r.kind === "agent" ? (st.gate?.tagFor(`agent:${r.agent}`) ?? "") : "";
   const gateTag = gateText
@@ -561,20 +555,14 @@ function rowHtml(r) {
     : "";
   const ctxTags = compactingTag(r) + instructionsTag(r);
   const tags =
-    rotTag ||
-    revokedTag ||
-    ovTags ||
-    wTag ||
-    mTag ||
-    modeTag ||
-    gateTag ||
-    ctxTags
-      ? `<span class="agtags">${ctxTags}${revokedTag}${mTag}${modeTag}${gateTag}${rotTag}${wTag}${ovTags}</span>`
+    rotTag || revokedTag || mTag || gateTag || ctxTags
+      ? `<span class="agtags">${ctxTags}${revokedTag}${mTag}${gateTag}${rotTag}</span>`
       : "";
+  const tip = cardTip(r);
   const button =
     `<button type="button" class="agr" data-id="${esc(r.id)}" data-kind="${esc(r.kind)}" data-state="${esc(r.state)}" data-ws="${esc(r.workspace)}"${pcAttr(r.workspace)}` +
     ` aria-pressed="${open}"${open && r.id === st.cur ? ' aria-current="true"' : ""}${r.attachable ? "" : ' aria-disabled="true"'}` +
-    ` data-attn="${attn}"` +
+    ` data-attn="${attn}"${tip.attrs}${tip.title ? ` title="${esc(tip.title)}"` : ""}` +
     ` aria-label="${esc(t("ag.openName", { id: `${r.workspace} / ${displayName(r)}` }) + ` · ${t(`ag.chip.${attn}`)}` + (said ? ` · ${said}` : ""))}">` +
     gripHtml(r) +
     markHtml(attn) +
@@ -614,6 +602,28 @@ function rowHtml(r) {
     `</div>` +
     helpers
   );
+}
+
+function cardTip(r) {
+  if (r.kind !== "agent") return { attrs: "", title: "" };
+  const runtime = r.runtimeLabel || r.runtime || "";
+  const lines = [];
+  let attrs = "";
+  if (runtime) {
+    lines.push(runtime);
+    attrs += ` data-tip-runtime="${esc(r.runtime || runtime)}"`;
+  }
+  if (r.mode) {
+    lines.push(modeLabel(r));
+    attrs += ` data-tip-mode="${esc(r.mode)}"`;
+  }
+  const s = r.launchd;
+  const logout = s === "Aqua" || s === "LoginWindow";
+  if (logout || s === "Background" || s === "System") {
+    lines.push(`${logout ? "⚠ " : ""}${t(logout ? "ag.where.logout" : "ag.where.bg")}`);
+    attrs += ` data-tip-where="${logout ? "logout" : "bg"}"`;
+  }
+  return { attrs, title: lines.join("\n") };
 }
 
 const rowMoreHtml = (r) =>

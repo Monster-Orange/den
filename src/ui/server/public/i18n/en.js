@@ -151,5 +151,10 @@
       "Project",
     "set.agents.list_view.o.mine":
       "My order",
+    "ag.markSeen": "Mark all seen",
+    "ag.markedSeen": "{n} finished agents marked seen",
+    "ag.markedSeen.one": "1 finished agent marked seen",
+    "ag.import": "Import…",
+    "ag.startMore": "More ways to start an agent",
   });
 })(window.denMessages);

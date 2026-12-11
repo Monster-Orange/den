@@ -1395,8 +1395,8 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
     expect(await p.textContent(`${bar} [data-act="mode-apply"]`)).toBe(
       enText("ag.mode.apply"),
     );
-    expect(await p.textContent(`${row("planner")} [data-mode-drift]`)).toBe(
-      "Set to Auto. Runs as Ask until restarted.",
+    expect(await p.locator(`${row("planner")} [data-mode-drift]`).count()).toBe(
+      0,
     );
     expect(
       await p
@@ -1405,7 +1405,7 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         )
         .count(),
     ).toBe(1);
-    expect(await p.textContent(`${row("coder")} [data-mode]`)).toBe(
+    expect(await p.getAttribute(row("coder"), "title")).toContain(
       "mode: Edits, from its persona",
     );
     expect(

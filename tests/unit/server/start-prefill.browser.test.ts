@@ -85,11 +85,12 @@ describe("the Start dialog's prefill from a ?start=1 link", () => {
     const p = await page((r) => void held.push(r));
     await p.goto(`${s!.base}${link}`);
     await p.waitForFunction(() => {
-      const b = document.querySelector<HTMLButtonElement>("#ag-bring");
+      const b = document.querySelector<HTMLButtonElement>("#ag-start-more");
       return !!b && !b.hidden && !b.disabled;
     });
     expect(await p.$("#ag-dlg[open]")).toBeNull();
-    await p.click("#ag-bring");
+    await p.click("#ag-start-more");
+    await p.click('[role="menuitem"][data-i="0"]');
     await opened(p);
     expect(await folder(p)).toBe("");
     await p.click("#ag-cancel");
