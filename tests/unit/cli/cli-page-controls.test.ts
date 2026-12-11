@@ -132,6 +132,7 @@ const LISTING: Record<string, Entry> = {
 
   "github status": R,
 
+  "hub connect": page("settings-registry.js", "/api/hub/connect"),
   "hub link": page("settings-registry.js", "/hub-project"),
   "hub groups": R,
   "hub put": script("an agent publishes an artifact's files to Hub"),

@@ -27,6 +27,7 @@ export interface ToolContext {
   env?: Record<string, string | undefined>;
   gates?: GateStore;
   install?: string;
+  hubDefault?: () => string;
 }
 
 export type Args = Record<string, unknown>;
