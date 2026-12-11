@@ -170,6 +170,19 @@
       .mono {
         font-family: var(--mono);
       }
+      html[data-agents-full] body.den-has-shell {
+        --den-top-h: 0px;
+        --den-rail-w: 0px;
+        --den-rail-cw: 0px;
+        padding-left: 0;
+        padding-top: 0;
+      }
+      html[data-agents-full] :is(.den-top, #den-rail-box, #agl, #den-content > .ph) {
+        display: none;
+      }
+      html[data-agents-full] .agx {
+        grid-template-columns: minmax(0, 1fr);
+      }
       .agx {
         display: grid;
         grid-template-columns: 300px minmax(0, 1fr);
