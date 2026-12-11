@@ -66,7 +66,7 @@ function hubAddressHtml(b) {
   return (
     `<form class="hub-addr" data-hub-addr>` +
     `<label for="hub-addr">${escR(L("set.ui.hub.address", "Hub's address"))}</label> ` +
-    `<input type="url" id="hub-addr" class="den-mono" spellcheck="false" autocomplete="url" placeholder="https://hub.example.com" value="${escR(b.url || "")}">` +
+    `<input type="url" id="hub-addr" class="den-mono" spellcheck="false" autocomplete="url" placeholder="https://hub.example.com" value="${escR(b.url || b.defaultUrl || "")}">` +
     ` <button type="submit" class="den-btn sm" data-hub-action="save-url">${escR(L("set.ui.hub.save", "Save"))}</button>` +
     (b.url
       ? ` <button type="button" class="den-btn sm" data-hub-action="clear-url">${escR(L("set.ui.hub.clear", "Clear"))}</button>`
@@ -175,7 +175,7 @@ export function hubHtml(b, flash, t = (k) => k) {
       flashHtml +
       `<form class="hub-connect" data-hub-connect>` +
       `<label for="hub-url">${escR(L("set.ui.hub.address", "Hub's address"))}</label> ` +
-      `<input type="url" id="hub-url" class="den-mono" spellcheck="false" autocomplete="url" placeholder="https://hub.example.com" value="${escR(b.url || "")}">` +
+      `<input type="url" id="hub-url" class="den-mono" spellcheck="false" autocomplete="url" placeholder="https://hub.example.com" value="${escR(b.url || b.defaultUrl || "")}">` +
       ` <button type="submit" class="den-btn sm primary" data-hub-action="connect">${escR(L("set.ui.hub.connect", "Connect"))}</button>` +
       ` <button type="button" class="den-btn sm" data-hub-action="save-url">${escR(L("set.ui.hub.save", "Save"))}</button>` +
       (b.url

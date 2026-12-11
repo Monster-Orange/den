@@ -650,3 +650,18 @@ describe("issue 726: Connect again for another company on the same Hub", () => {
     expect(h.revoked).toEqual([]);
   });
 });
+
+describe("the Den's company goes with Connect (#2468)", () => {
+  it("sends its id, and its title for the create offer", () => {
+    const h = harness({ org: () => ({ id: "acme-co", title: "Acme Co" }) });
+    const { q } = start(h);
+    expect([q.company, q.company_name]).toEqual(["acme-co", "Acme Co"]);
+  });
+
+  it("sends neither when this Den names no company", () => {
+    const h = harness({ org: () => undefined });
+    const { q } = start(h);
+    expect(q).not.toHaveProperty("company");
+    expect(q).not.toHaveProperty("company_name");
+  });
+});
