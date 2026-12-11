@@ -188,6 +188,20 @@
         "sha": "83c43d558fc17cb3219a29b7258acd5f4ca8e71a",
         "note": "The bell row's link was not visible after 15 s. The file passed 6 of 6 through the browser gate, one worker, on this sha and on next/queue 5fa741d2f. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-16."
       }
+    },
+    {
+      "file": "tests/unit/server/confirm-busy.browser.test.ts",
+      "test": "issue 1054: confirm actions show their wait on the button pressed Settings: release priority 0 saves at once, and Undo puts the number back",
+      "issue": 2521,
+      "guards": "none",
+      "added": "2026-12-11",
+      "evidence": {
+        "failed_run": 48739076605,
+        "failed_job": 149827792585,
+        "job": "pr-shards (24.13.0, 4)",
+        "sha": "2a78c14051dc428d84403578d950803b601ba39d",
+        "note": "After Undo the field read 0, expected 1, on both tries. The same case failed the same way in run 48727390956, job 149788711213, on another branch (7da32d8b71e5a65acb178594ada7527230863b91). Neither branch changes this path. No CI run on either sha passed it (a red is never re-run). Issue 2521 says whether Undo or the test is wrong. Fix or delete this entry by 2026-12-18."
+      }
     }
   ]
 }
