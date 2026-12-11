@@ -201,4 +201,23 @@ describe("stack exec", () => {
     );
     expect(execCalls()).toEqual([]);
   });
+
+  it("is a person's command: an agent's environment is refused and pointed to the tool, and nothing runs", async () => {
+    await stackCmd(["up", "shop"]);
+    for (const env of [
+      { DEN_AGENT: "lead" },
+      { DEN_ACTOR_TOKEN: "x" },
+      { DEN_ACTOR_TOKEN_FILE: "/tmp/none" },
+    ]) {
+      Object.assign(process.env, env);
+      try {
+        await expect(
+          stackCmd(["exec", "shop", "web", "--", "ls"]),
+        ).rejects.toThrow(/service_exec/);
+      } finally {
+        for (const k of Object.keys(env)) delete process.env[k];
+      }
+    }
+    expect(execCalls()).toEqual([]);
+  });
 });

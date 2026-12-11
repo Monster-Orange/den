@@ -2,10 +2,11 @@ import {
   assertExecable,
   checkExecArgs,
   EXEC_MAX_TIMEOUT_SECONDS,
-  execInService,
+  execInServiceForCli,
   execTimeout,
 } from "./stacks/exec.js";
 import { loadStackContext } from "./stacks/status.js";
+import { isAgentEnv } from "../gate/cli/gate-command.js";
 import { product } from "../shared/product.js";
 
 export interface StackExecArgs {
@@ -49,6 +50,10 @@ export function parseStackExec(argv: string[]): StackExecArgs {
 }
 
 export async function cmdStackExec(argv: string[]): Promise<void> {
+  if (isAgentEnv(process.env))
+    throw new Error(
+      "stack exec is a person's command: an agent runs a command in a stack with the service_exec tool, which asks the person first",
+    );
   const p = parseStackExec(argv);
   const timeout = execTimeout(p.timeoutSeconds);
   const ctx = loadStackContext();
@@ -59,10 +64,7 @@ export async function cmdStackExec(argv: string[]): Promise<void> {
     );
   checkExecArgs(p.service, p.command);
   assertExecable(ctx, s, p.service);
-  const r = execInService(ctx, s, p.service, p.command, {
-    timeoutSeconds: timeout,
-    capture: false,
-  });
+  const r = execInServiceForCli(ctx, s, p.service, p.command, timeout);
   if (r.timedOut)
     console.error(
       `stack exec: stopped after ${timeout} s; the command may still be running in the container`,

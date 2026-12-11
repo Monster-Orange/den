@@ -119,3 +119,22 @@ describe("redactSecrets (secret-shaped values)", () => {
     expect(redactSecrets(once)).toBe(once);
   });
 });
+
+describe("redactSecrets on long runs of name characters", () => {
+  it("takes time in proportion to the text, not its square", () => {
+    for (const unit of ["a-", "ab.", "x"]) {
+      const text = unit.repeat(Math.ceil(200_000 / unit.length));
+      const t = Date.now();
+      expect(redactSecrets(text)).toBe(text);
+      expect(Date.now() - t).toBeLessThan(2000);
+    }
+  });
+
+  it("still finds a key whose name has a long prefix and suffix, up to 120 characters each", () => {
+    const name = `${"p".repeat(100)}password${"s".repeat(100)}`;
+    expect(redactSecrets(`${name}=hunter2`)).toBe(`${name}=[REDACTED]`);
+    expect(redactSecrets("db_password: 'hunter2' x_api_key=abc123")).toBe(
+      "db_password: '[REDACTED]' x_api_key=[REDACTED]",
+    );
+  });
+});

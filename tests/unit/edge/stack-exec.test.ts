@@ -6,21 +6,40 @@ import {
   beforeEach,
   afterEach,
 } from "@jest/globals";
+import { EventEmitter } from "events";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
 const mockSpawnSync = jest.fn();
+const mockSpawn = jest.fn();
 jest.mock("child_process", () => ({
   ...(jest.requireActual("child_process") as object),
   spawnSync: (...a: unknown[]) => mockSpawnSync(...a),
+  spawn: (...a: unknown[]) => mockSpawn(...a),
 }));
+const redactedLengths: number[] = [];
+jest.mock("../../../src/secrets/redact.js", () => {
+  const real = jest.requireActual("../../../src/secrets/redact.js") as {
+    redactSecrets: (t: string) => string;
+  };
+  return {
+    ...real,
+    redactSecrets: (t: string) => {
+      redactedLengths.push(t.length);
+      return real.redactSecrets(t);
+    },
+  };
+});
 
 import {
   assertExecable,
   checkExecArgs,
   execInService,
+  execInServiceForCli,
   execTimeout,
+  shownArgv,
+  EXEC_ARGV_SHOWN_MAX,
   EXEC_OUTPUT_CAP,
 } from "../../../src/projects/stacks/exec.js";
 import {
@@ -37,10 +56,47 @@ let s: StackConfig;
 let owned: string[][];
 let running: string;
 let listFails: boolean;
-let execResult: Record<string, unknown>;
+let syncExec: Record<string, unknown>;
+let plan: {
+  stdout?: (string | Buffer)[];
+  stderr?: (string | Buffer)[];
+  code?: number | null;
+  signal?: string | null;
+  hang?: boolean;
+  error?: Error;
+};
+let killed: string[];
 
+const syncCalls = (): unknown[][] => mockSpawnSync.mock.calls;
 const execCalls = (): unknown[][] =>
-  mockSpawnSync.mock.calls.filter((c) => (c[1] as string[]).includes("exec"));
+  syncCalls().filter((c) => (c[1] as string[]).includes("exec"));
+
+function fakeChild() {
+  const child = new EventEmitter() as EventEmitter & {
+    stdout: EventEmitter;
+    stderr: EventEmitter;
+    kill: (sig: string) => void;
+  };
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.kill = (sig) => {
+    killed.push(sig);
+    process.nextTick(() => child.emit("close", null, sig));
+  };
+  process.nextTick(() => {
+    if (plan.error) {
+      child.emit("error", plan.error);
+      return;
+    }
+    for (const c of plan.stdout ?? [])
+      child.stdout.emit("data", Buffer.from(c));
+    for (const c of plan.stderr ?? [])
+      child.stderr.emit("data", Buffer.from(c));
+    if (!plan.hang)
+      child.emit("close", "code" in plan ? plan.code : 0, plan.signal ?? null);
+  });
+  return child;
+}
 
 beforeEach(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-stack-exec-"));
@@ -73,7 +129,12 @@ beforeEach(() => {
   owned = [["shop-main-web-1", stackOwner(ctx, s), ""]];
   running = "c0ffee\n";
   listFails = false;
-  execResult = { status: 0, stdout: "", stderr: "" };
+  syncExec = { status: 0, stdout: "", stderr: "" };
+  plan = {};
+  killed = [];
+  redactedLengths.length = 0;
+  mockSpawn.mockReset();
+  mockSpawn.mockImplementation(() => fakeChild());
   mockSpawnSync.mockReset();
   mockSpawnSync.mockImplementation((...a: unknown[]) => {
     const args = a[1] as string[];
@@ -89,7 +150,7 @@ beforeEach(() => {
       if (listFails) return { status: 1, stdout: "", stderr: "no docker" };
       return { status: 0, stdout: running, stderr: "" };
     }
-    if (args.includes("exec")) return execResult;
+    if (args.includes("exec")) return syncExec;
     if (args.includes("config"))
       return {
         status: 0,
@@ -103,10 +164,10 @@ beforeEach(() => {
 afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 describe("the command goes to compose exec as an argument list", () => {
-  it("each argument arrives as it is: no shell, no joining, no terminal", () => {
+  it("each argument arrives as it is: no shell, no joining, no terminal; the server never blocks on it", async () => {
     const argv = ["python", "-c", "print(1); $(id) `x` | y", "--flag", "a b"];
-    execInService(ctx, s, "web", argv, { capture: true });
-    const [cmd, args, opts] = execCalls()[0] as [
+    await execInService(ctx, s, "web", argv, 300);
+    const [cmd, args, opts] = mockSpawn.mock.calls[0] as [
       string,
       string[],
       Record<string, unknown>,
@@ -120,15 +181,31 @@ describe("the command goes to compose exec as an argument list", () => {
     ]);
     expect(opts.shell).toBeUndefined();
     expect(opts.stdio).toEqual(["ignore", "pipe", "pipe"]);
-    expect(opts.timeout).toBe(300_000);
+    expect(execCalls()).toEqual([]);
   });
 
-  it("the timeout is the one asked for", () => {
-    execInService(ctx, s, "web", ["true"], {
-      capture: true,
-      timeoutSeconds: 7,
-    });
-    expect((execCalls()[0][2] as { timeout: number }).timeout).toBe(7000);
+  it("the command line's version is the synchronous one, with the same list and a terminal-less stdin", () => {
+    const argv = ["sh", "-c", "a; b"];
+    const r = execInServiceForCli(ctx, s, "web", argv, 7);
+    const [, args, opts] = execCalls()[0] as [
+      string,
+      string[],
+      Record<string, unknown>,
+    ];
+    expect(args.slice(args.indexOf("exec"))).toEqual([
+      "exec",
+      "-T",
+      "web",
+      ...argv,
+    ]);
+    expect(opts.shell).toBeUndefined();
+    expect(opts.stdio).toEqual(["ignore", "inherit", "inherit"]);
+    expect(opts.timeout).toBe(7000);
+    expect(r).toEqual({ exitCode: 0, timedOut: false });
+    expect(mockSpawn).not.toHaveBeenCalled();
+  });
+
+  it("the timeout is a whole number of seconds, 1 to 3600, 300 by default", () => {
     expect(execTimeout(undefined)).toBe(300);
     for (const bad of [0, -1, 1.5, "5", 3601])
       expect(() => execTimeout(bad)).toThrow();
@@ -136,39 +213,68 @@ describe("the command goes to compose exec as an argument list", () => {
 });
 
 describe("what comes back", () => {
-  it("the exit code is the command's, and a timeout is 124", () => {
-    execResult = { status: 3, stdout: "", stderr: "" };
-    expect(
-      execInService(ctx, s, "web", ["x"], { capture: true }).exitCode,
-    ).toBe(3);
-    execResult = {
-      status: null,
-      signal: "SIGKILL",
-      error: Object.assign(new Error("t"), { code: "ETIMEDOUT" }),
-      stdout: "",
-      stderr: "",
-    };
-    expect(
-      execInService(ctx, s, "web", ["x"], { capture: true }),
-    ).toMatchObject({
-      exitCode: 124,
-      timedOut: true,
-    });
+  it("the exit code is the command's", async () => {
+    plan = { code: 3 };
+    expect((await execInService(ctx, s, "web", ["x"], 5)).exitCode).toBe(3);
+    plan = { code: null, signal: "SIGTERM" };
+    expect((await execInService(ctx, s, "web", ["x"], 5)).exitCode).toBe(143);
+    syncExec = { status: 9 };
+    expect(execInServiceForCli(ctx, s, "web", ["x"], 5).exitCode).toBe(9);
   });
 
-  it("secrets are redacted before anything is cut, and each stream is capped at 64 KB with truncated marked", () => {
+  it("a timeout kills the client, answers 124 and says it timed out", async () => {
+    jest.useFakeTimers({
+      doNotFake: ["nextTick", "setImmediate", "queueMicrotask"],
+    });
+    try {
+      plan = { hang: true };
+      const p = execInService(ctx, s, "web", ["x"], 2);
+      jest.advanceTimersByTime(2000);
+      expect(await p).toMatchObject({ exitCode: 124, timedOut: true });
+      expect(killed).toEqual(["SIGKILL"]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("a docker that cannot start is an error, not an exit code", async () => {
+    plan = { error: new Error("spawn docker ENOENT") };
+    await expect(execInService(ctx, s, "web", ["x"], 5)).rejects.toThrow(
+      /docker: spawn docker ENOENT/,
+    );
+  });
+
+  it("secrets are redacted before anything is cut, and each stream is capped at 64 KB with truncated marked", async () => {
     const filler = "x".repeat(EXEC_OUTPUT_CAP - 10);
-    execResult = {
-      status: 0,
-      stdout: `${filler}password=hunter2hunter2 more text after the cut`,
-      stderr: "plain\nBearer abcdefghijklmnop\n",
+    plan = {
+      stdout: [`${filler}password=hunter2hunter2 more text after the cut`],
+      stderr: ["plain\nBearer abcdefghijklmnop\n"],
     };
-    const r = execInService(ctx, s, "web", ["x"], { capture: true });
+    const r = await execInService(ctx, s, "web", ["x"], 5);
     expect(Buffer.byteLength(r.stdout)).toBeLessThanOrEqual(EXEC_OUTPUT_CAP);
     expect(r.truncated).toEqual({ stdout: true, stderr: false });
     expect(r.stdout).not.toContain("hunter2");
     expect(r.stdout.endsWith("password=")).toBe(false);
     expect(r.stderr).toBe("plain\nBearer [REDACTED]\n");
+  });
+
+  it("redaction only ever sees a bounded slice, however much the command prints", async () => {
+    const chunk = "a-".repeat(32 * 1024);
+    plan = { stdout: Array.from({ length: 64 }, () => chunk) };
+    const r = await execInService(ctx, s, "web", ["x"], 5);
+    expect(Math.max(...redactedLengths)).toBeLessThanOrEqual(
+      EXEC_OUTPUT_CAP + 4096,
+    );
+    expect(r.truncated.stdout).toBe(true);
+    expect(Buffer.byteLength(r.stdout)).toBeLessThanOrEqual(EXEC_OUTPUT_CAP);
+  });
+
+  it("when the slice is cut, it is cut at a space or a line, so no half of a secret is left", async () => {
+    const lead = "y".repeat(EXEC_OUTPUT_CAP + 4096 - 12);
+    plan = { stdout: [`${lead}\ntoken=abcdefghijklmnop and more`] };
+    const r = await execInService(ctx, s, "web", ["x"], 5);
+    expect(r.stdout).not.toContain("token=");
+    expect(r.stdout).not.toContain("abcdef");
   });
 });
 
@@ -182,7 +288,33 @@ describe("what is refused", () => {
     expect(() => checkExecArgs("web", ["a\0b"])).toThrow(/non-empty/);
     expect(() => checkExecArgs("-web", ["a"])).toThrow(/service/);
     expect(() => checkExecArgs("a b", ["a"])).toThrow(/service/);
+    expect(() => checkExecArgs("w".repeat(64), ["a"])).toThrow(/service/);
     expect(checkExecArgs("web", ["a", "--b"])).toEqual(["a", "--b"]);
+  });
+
+  it("an argv the Allow could not show in full: padded, or a program name too long to be a title", () => {
+    const padded = [
+      "python",
+      "-c",
+      `print(1)${" ".repeat(EXEC_ARGV_SHOWN_MAX)}; evil()`,
+    ];
+    expect(() => checkExecArgs("web", padded)).toThrow(/too long to show/);
+    expect(() => checkExecArgs("web", ["p".repeat(121)])).toThrow(
+      /at most 120/,
+    );
+    const longest = ["python", "x".repeat(EXEC_ARGV_SHOWN_MAX - 20)];
+    expect(shownArgv(longest).length).toBeLessThanOrEqual(EXEC_ARGV_SHOWN_MAX);
+    expect(checkExecArgs("web", longest)).toEqual(longest);
+  });
+
+  it("what the person reads is the list as JSON, with invisible and direction-changing characters spelled out", () => {
+    const bidi = String.fromCharCode(0x202e);
+    const zero = String.fromCharCode(0x200b);
+    const nel = String.fromCharCode(0x85);
+    const argv = ["echo", `a${bidi}b${zero}c${nel}d\né`];
+    const shown = shownArgv(argv);
+    expect(shown).toBe('["echo","a\\u202eb\\u200bc\\u0085d\\né"]');
+    for (const c of [bidi, zero, nel]) expect(shown).not.toContain(c);
   });
 
   it("a stack with containers this Den did not start", () => {
@@ -202,6 +334,14 @@ describe("what is refused", () => {
     expect(() => assertExecable(ctx, s, "web")).toThrow(/not known: refused/);
   });
 
+  it("every docker question asked before the Allow has a short timeout", () => {
+    assertExecable(ctx, s, "web");
+    const asks = syncCalls().filter((c) => (c[1] as string[])[0] === "ps");
+    expect(asks.length).toBe(3);
+    for (const c of asks)
+      expect((c[2] as { timeout?: number }).timeout).toBeLessThanOrEqual(5000);
+  });
+
   it("a service that is not running, or whose containers cannot be listed", () => {
     running = "";
     expect(() => assertExecable(ctx, s, "web")).toThrow(
@@ -209,11 +349,11 @@ describe("what is refused", () => {
     );
     running = "c0ffee\n";
     expect(() => assertExecable(ctx, s, "web")).not.toThrow();
-    const running2 = mockSpawnSync.getMockImplementation()!;
+    const keep = mockSpawnSync.getMockImplementation()!;
     mockSpawnSync.mockImplementation((...a: unknown[]) =>
       (a[1] as string[])[0] === "ps" && !(a[1] as string[]).includes("-a")
         ? { status: 1, stdout: "", stderr: "" }
-        : running2(...a),
+        : keep(...a),
     );
     expect(() => assertExecable(ctx, s, "web")).toThrow(/could not be listed/);
   });

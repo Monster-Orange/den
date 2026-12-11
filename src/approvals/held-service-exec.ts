@@ -1,21 +1,25 @@
 import { recordAction } from "../logs-audit/audit.js";
+import { isServerScope } from "../shared/agents/server-agent.js";
 import {
   assertExecable,
   checkExecArgs,
   execInService,
   execTimeout,
+  shownArgv,
   type ExecOutcome,
 } from "../projects/stacks/exec.js";
 import type { StackContext } from "../projects/stacks/runtime.js";
 import { loadStackContext } from "../projects/stacks/status.js";
 import type { StackConfig } from "../projects/stacks/types.js";
-import type { HeldAction, HeldCheck } from "./approval-routes.js";
+import { getWorkspaceByName } from "../projects/environment-manager/workspaces.js";
+import type { HeldAction, HeldAsker, HeldCheck } from "./approval-routes.js";
 import { line, reviewLines } from "./review-lines.js";
 
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 export interface ServiceExecDeps {
   context: (workspace?: string) => StackContext;
+  workspaceExists: (name: string) => boolean;
   assertExecable: (ctx: StackContext, s: StackConfig, service: string) => void;
   exec: (
     ctx: StackContext,
@@ -23,14 +27,14 @@ export interface ServiceExecDeps {
     service: string,
     argv: readonly string[],
     timeoutSeconds: number,
-  ) => ExecOutcome;
+  ) => Promise<ExecOutcome>;
 }
 
 const realDeps: ServiceExecDeps = {
   context: (workspace) => loadStackContext(workspace),
+  workspaceExists: (name) => !!getWorkspaceByName(name),
   assertExecable,
-  exec: (ctx, s, service, argv, timeoutSeconds) =>
-    execInService(ctx, s, service, argv, { timeoutSeconds, capture: true }),
+  exec: execInService,
 };
 
 const word = (v: unknown): string | undefined =>
@@ -39,70 +43,71 @@ const word = (v: unknown): string | undefined =>
 function target(
   d: ServiceExecDeps,
   a: Record<string, unknown>,
-): {
-  ctx: StackContext;
-  s: StackConfig;
-  stack: string;
-  service: string;
-  argv: string[];
-  timeout: number;
-  workspace?: string;
-} {
+  who?: HeldAsker,
+) {
   const stack = word(a.stack);
   if (!stack) throw new Error("give stack: the stack's name");
   const service = word(a.service);
   const argv = checkExecArgs(service, a.argv);
-  const workspace = word(a.workspace);
-  if (workspace !== undefined && !NAME_RE.test(workspace))
+  const asked = word(a.workspace) ?? who?.project;
+  if (asked !== undefined && !NAME_RE.test(asked))
+    throw new Error(`project "${asked}" needs at least one letter or digit`);
+  if (
+    asked !== undefined &&
+    who?.project &&
+    !isServerScope(who.project) &&
+    asked !== who.project
+  )
     throw new Error(
-      `project "${workspace}" needs at least one letter or digit`,
+      `a project's agent runs commands in its own project's stacks (${who.project}), not ${asked}`,
     );
+  if (asked !== undefined && !d.workspaceExists(asked))
+    throw new Error(`there is no project "${asked}"`);
   const timeout = execTimeout(a.timeout);
-  const ctx = d.context(workspace);
+  const ctx = d.context(asked);
+  const workspace = ctx.denWorkspace ?? asked;
+  if (!workspace) throw new Error("name the project the stack is in");
   const s = ctx.stacks[stack];
   if (!s)
     throw new Error(
-      `there is no stack "${stack}" (known: ${Object.keys(ctx.stacks).join(", ")})`,
+      `there is no stack "${stack}" in project "${workspace}" (known: ${Object.keys(ctx.stacks).join(", ")})`,
     );
   d.assertExecable(ctx, s, service!);
-  return {
-    ctx,
-    s,
-    stack,
-    service: service!,
-    argv,
-    timeout,
-    ...(workspace ? { workspace } : {}),
-  };
+  return { ctx, s, stack, service: service!, argv, timeout, workspace };
 }
 
 export function serviceExecAction(d: ServiceExecDeps = realDeps): HeldAction {
   return {
-    check(a): HeldCheck {
+    check(a, who): HeldCheck {
       let t: ReturnType<typeof target>;
       try {
-        t = target(d, a);
+        t = target(d, a, who);
       } catch (e) {
         return { ok: false, error: (e as Error).message };
       }
-      const shown = JSON.stringify(t.argv);
+      const shown = shownArgv(t.argv);
       return {
         ok: true,
         args: {
           stack: t.stack,
           service: t.service,
           argv: t.argv,
-          ...(t.workspace ? { workspace: t.workspace } : {}),
+          workspace: t.workspace,
           ...(a.timeout === undefined ? {} : { timeout: t.timeout }),
         },
         summary: `run ${t.argv[0]} in ${t.stack}/${t.service}`,
-        params: { stack: t.stack, service: t.service, argv: shown },
+        params: {
+          stack: t.stack,
+          service: t.service,
+          project: t.workspace,
+          program: t.argv[0],
+        },
         areas: ["secrets"],
         ...reviewLines([
           line(
-            `Runs one command inside the running service "${t.service}" of the stack "${t.stack}": no shell, no terminal.`,
+            `Runs one command inside the running service "${t.service}" of the stack "${t.stack}" in the project "${t.workspace}": no shell, no terminal.`,
             "ap.det.service_exec.what",
-            { stack: t.stack, service: t.service },
+            { stack: t.stack, service: t.service, project: t.workspace },
           ),
           line(
             `The exact command, one item per argument: ${shown}`,
@@ -123,7 +128,7 @@ export function serviceExecAction(d: ServiceExecDeps = realDeps): HeldAction {
       } catch (e) {
         return { ok: false, error: (e as Error).message };
       }
-      const r = d.exec(t.ctx, t.s, t.service, t.argv, t.timeout);
+      const r = await d.exec(t.ctx, t.s, t.service, t.argv, t.timeout);
       recordAction(null, {
         verb: "stack-exec",
         detail: `${t.stack}/${t.service} ${t.argv[0]} (exit ${r.exitCode})`,
@@ -131,7 +136,12 @@ export function serviceExecAction(d: ServiceExecDeps = realDeps): HeldAction {
       return {
         ok: r.exitCode === 0,
         exitCode: r.exitCode,
-        ...(r.timedOut ? { timedOut: true } : {}),
+        ...(r.timedOut
+          ? {
+              timedOut: true,
+              note: `Stopped after ${t.timeout} seconds, but only the docker client was killed: the command may still be running in the container. Look before you start it again.`,
+            }
+          : {}),
         stdout: r.stdout,
         stderr: r.stderr,
         truncated: r.truncated,

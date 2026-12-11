@@ -1,4 +1,4 @@
-import { spawnSync } from "child_process";
+import { spawn, spawnSync } from "child_process";
 import * as os from "os";
 import { redactSecrets } from "../../secrets/redact.js";
 import { projectName } from "./render.js";
@@ -15,9 +15,17 @@ import type { StackConfig } from "./types.js";
 export const EXEC_TIMEOUT_SECONDS = 300;
 export const EXEC_MAX_TIMEOUT_SECONDS = 3600;
 export const EXEC_OUTPUT_CAP = 64 * 1024;
-const CAPTURE_LIMIT = 16 * 1024 * 1024;
+export const EXEC_ARGV_SHOWN_MAX = 1500;
+const PROGRAM_MAX = 120;
+const NAME_MAX = 63;
+const REDACT_SLACK = 4096;
+const ASK_TIMEOUT_MS = 5000;
 const TIMED_OUT = 124;
 const SERVICE_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
+const INVISIBLE = new RegExp(
+  "[\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff]",
+  "g",
+);
 
 export interface ExecOutcome {
   exitCode: number;
@@ -27,8 +35,19 @@ export interface ExecOutcome {
   truncated: { stdout: boolean; stderr: boolean };
 }
 
+export function shownArgv(argv: readonly string[]): string {
+  return JSON.stringify(argv).replace(
+    INVISIBLE,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+}
+
 export function checkExecArgs(service: unknown, argv: unknown): string[] {
-  if (typeof service !== "string" || !SERVICE_RE.test(service))
+  if (
+    typeof service !== "string" ||
+    service.length > NAME_MAX ||
+    !SERVICE_RE.test(service)
+  )
     throw new Error(
       "give service: the name of one service of the stack's compose project",
     );
@@ -41,9 +60,13 @@ export function checkExecArgs(service: unknown, argv: unknown): string[] {
       "give argv: the command and its arguments, a non-empty list of strings",
     );
   const list = argv as string[];
-  if (!list[0] || list[0].startsWith("-"))
+  if (!list[0] || list[0].startsWith("-") || list[0].length > PROGRAM_MAX)
     throw new Error(
-      "argv[0] must be the program to run, not an option or empty",
+      `argv[0] must be the program to run: not an option, not empty, at most ${PROGRAM_MAX} characters`,
+    );
+  if (shownArgv(list).length > EXEC_ARGV_SHOWN_MAX)
+    throw new Error(
+      `argv is too long to show the person in full (${EXEC_ARGV_SHOWN_MAX} characters as a list): put the work in a script in the service and run that`,
     );
   return list;
 }
@@ -68,11 +91,11 @@ export function assertExecable(
   service: string,
 ): void {
   const project = projectName(s.name, ctx.workspace);
-  if (!projectOwnership(ctx, s).known)
+  if (!projectOwnership(ctx, s, ASK_TIMEOUT_MS).known)
     throw new Error(
       `stack ${s.name}: the containers of ${project} could not be listed, so whose they are is not known: refused`,
     );
-  assertStackOwned(ctx, s, "exec");
+  assertStackOwned(ctx, s, "exec", ASK_TIMEOUT_MS);
   const r = spawnSync(
     "docker",
     [
@@ -85,7 +108,11 @@ export function assertExecable(
       "--filter",
       "status=running",
     ],
-    { encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] },
+    {
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "pipe"],
+      timeout: ASK_TIMEOUT_MS,
+    },
   );
   if (r.error || r.status !== 0)
     throw new Error(
@@ -97,14 +124,95 @@ export function assertExecable(
     );
 }
 
-function capped(text: string): { text: string; truncated: boolean } {
+function command(
+  ctx: StackContext,
+  s: StackConfig,
+  service: string,
+  argv: readonly string[],
+) {
+  return {
+    args: [...baseArgs(ctx, s), "exec", "-T", service, ...argv],
+    cwd: repoDir(s),
+    env: { ...process.env, ...interpolationEnv(ctx, s) },
+  };
+}
+
+const exitCodeOf = (
+  code: number | null,
+  signal: NodeJS.Signals | null,
+  timedOut: boolean,
+): number =>
+  timedOut
+    ? TIMED_OUT
+    : (code ?? 128 + (signal ? (os.constants.signals[signal] ?? 0) : 0));
+
+export function execInServiceForCli(
+  ctx: StackContext,
+  s: StackConfig,
+  service: string,
+  argv: readonly string[],
+  timeoutSeconds: number,
+): { exitCode: number; timedOut: boolean } {
+  const { args, cwd, env } = command(ctx, s, service, argv);
+  const r = spawnSync("docker", args, {
+    cwd,
+    env,
+    stdio: ["ignore", "inherit", "inherit"],
+    timeout: timeoutSeconds * 1000,
+    killSignal: "SIGKILL",
+  });
+  const err = r.error as NodeJS.ErrnoException | undefined;
+  if (err && err.code !== "ETIMEDOUT")
+    throw new Error(`docker: ${err.message}`);
+  const timedOut = err?.code === "ETIMEDOUT";
+  return { exitCode: exitCodeOf(r.status, r.signal, timedOut), timedOut };
+}
+
+const BOUND = EXEC_OUTPUT_CAP + REDACT_SLACK;
+
+function collector() {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  let over = false;
+  return {
+    add(chunk: Buffer): void {
+      const room = BOUND - size;
+      if (room <= 0) {
+        over = true;
+        return;
+      }
+      if (chunk.length > room) over = true;
+      const part = chunk.length > room ? chunk.subarray(0, room) : chunk;
+      chunks.push(part);
+      size += part.length;
+    },
+    text: (): { text: string; over: boolean } => ({
+      text: Buffer.concat(chunks).toString("utf-8"),
+      over,
+    }),
+  };
+}
+
+export function shapeOutput(
+  raw: string,
+  over: boolean,
+): { text: string; truncated: boolean } {
+  let text = raw;
+  if (over) {
+    const at = Math.max(
+      text.lastIndexOf("\n"),
+      text.lastIndexOf(" "),
+      text.lastIndexOf("\t"),
+    );
+    if (at > text.length - REDACT_SLACK) text = text.slice(0, at);
+  }
   const bytes = Buffer.from(redactSecrets(text), "utf-8");
   return bytes.length > EXEC_OUTPUT_CAP
     ? {
         text: bytes.subarray(0, EXEC_OUTPUT_CAP).toString("utf-8"),
         truncated: true,
       }
-    : { text: bytes.toString("utf-8"), truncated: false };
+    : { text: bytes.toString("utf-8"), truncated: over };
 }
 
 export function execInService(
@@ -112,40 +220,41 @@ export function execInService(
   s: StackConfig,
   service: string,
   argv: readonly string[],
-  o: { timeoutSeconds?: number; capture: boolean },
-): ExecOutcome {
-  const r = spawnSync(
-    "docker",
-    [...baseArgs(ctx, s), "exec", "-T", service, ...argv],
-    {
-      cwd: repoDir(s),
-      env: { ...process.env, ...interpolationEnv(ctx, s) },
-      encoding: "utf-8",
-      stdio: o.capture
-        ? ["ignore", "pipe", "pipe"]
-        : ["ignore", "inherit", "inherit"],
-      timeout: (o.timeoutSeconds ?? EXEC_TIMEOUT_SECONDS) * 1000,
-      killSignal: "SIGKILL",
-      maxBuffer: CAPTURE_LIMIT,
-    },
-  );
-  const err = r.error as NodeJS.ErrnoException | undefined;
-  const timedOut = err?.code === "ETIMEDOUT";
-  if (err && !timedOut && err.code !== "ENOBUFS")
-    throw new Error(`docker: ${err.message}`);
-  const out = capped(String(r.stdout ?? ""));
-  const errOut = capped(String(r.stderr ?? ""));
-  return {
-    exitCode: timedOut
-      ? TIMED_OUT
-      : (r.status ??
-        128 + (os.constants.signals[r.signal as NodeJS.Signals] ?? 0)),
-    timedOut,
-    stdout: out.text,
-    stderr: errOut.text,
-    truncated: {
-      stdout: out.truncated || err?.code === "ENOBUFS",
-      stderr: errOut.truncated,
-    },
-  };
+  timeoutSeconds: number,
+): Promise<ExecOutcome> {
+  const { args, cwd, env } = command(ctx, s, service, argv);
+  return new Promise((resolve, reject) => {
+    const child = spawn("docker", args, {
+      cwd,
+      env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const out = collector();
+    const err = collector();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGKILL");
+    }, timeoutSeconds * 1000);
+    child.stdout?.on("data", (c: Buffer) => out.add(c));
+    child.stderr?.on("data", (c: Buffer) => err.add(c));
+    child.once("error", (e) => {
+      clearTimeout(timer);
+      reject(new Error(`docker: ${e.message}`));
+    });
+    child.once("close", (code, signal) => {
+      clearTimeout(timer);
+      const o = out.text();
+      const e = err.text();
+      const so = shapeOutput(o.text, o.over);
+      const se = shapeOutput(e.text, e.over);
+      resolve({
+        exitCode: exitCodeOf(code, signal, timedOut),
+        timedOut,
+        stdout: so.text,
+        stderr: se.text,
+        truncated: { stdout: so.truncated, stderr: se.truncated },
+      });
+    });
+  });
 }

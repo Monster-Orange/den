@@ -2350,7 +2350,9 @@ text), and there is no terminal. Words after `--` are never read as Den's
 own flags (`-w`, `--service`, `--timeout` there belong to the command). The
 output is the command's own, and Den exits with its exit code. `--timeout`
 stops it after that many seconds (default 300, at most 3600) with exit code
-124; the command may still be running in the container then.
+124; only the docker client is killed, so the command may still be running in
+the container then: look before you start it again. It is a person's command:
+run from an agent's session it is refused, and the agent uses `service_exec`.
 
 It is refused, and runs nothing, for a stack with containers Den didn't
 start (the same mark check as above, which also refuses when docker can't
@@ -2361,11 +2363,19 @@ of `service_up` or the lifecycle route.
 Agents have the MCP tool `service_exec` (`stack`, `service`, `argv` as a
 list, optional `workspace` and `timeout_seconds`; `env` must be local). It
 always waits for the person's Allow, whatever the approval policy says (its
-area is `secrets`, so no setting runs it unasked). The Allow shows the stack,
-the service and the exact argv, one item per argument. It answers with the
-exit code, stdout and stderr, each at most 64 KB with `truncated` saying
-which was cut, and with secrets redacted as the log tools redact them. Put no
-secret in `argv`: the Allow and the approval record show it as written.
+area is `secrets`, so no setting runs it unasked). The Allow shows the
+project (fixed when the agent asks, and it must be the agent's own), the
+stack, the service and the exact argv, one item per argument, as a JSON list
+with invisible and direction-changing characters spelled out. An `argv` too
+long to show in full (about 1500 characters as a list, a program name over
+120) is refused when it is asked, never cut on the card: a long job belongs
+in a script in the service. The command runs without blocking Den, and
+answers with the exit code, stdout and stderr, each at most 64 KB with
+`truncated` saying which was cut, and with secrets redacted as the log tools
+redact them (the output is cut to a bounded slice first). A timeout answers
+`timedOut: true` and a note that the command may still be running in the
+container. Put no secret in `argv`: the Allow and the approval record show it
+as written.
 
 ## Releases
 

@@ -5,6 +5,10 @@ import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
 import { serviceExecAction } from "../../../src/approvals/held-service-exec.js";
+import {
+  EXEC_ARGV_SHOWN_MAX,
+  shownArgv,
+} from "../../../src/projects/stacks/exec.js";
 import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 import {
   HELD_WRITE_RISK,
@@ -47,9 +51,14 @@ const execRan: string[][] = [];
 const actions: HeldActions = {
   service_exec: serviceExecAction({
     context: () =>
-      ({ stacks: { shop: { name: "shop" } }, workspace: "main" }) as never,
+      ({
+        stacks: { shop: { name: "shop" } },
+        workspace: "main",
+        denWorkspace: "north",
+      }) as never,
+    workspaceExists: () => true,
     assertExecable: () => undefined,
-    exec: (_c, _s, _service, argv) => {
+    exec: async (_c, _s, _service, argv) => {
       execRan.push([...argv]);
       return {
         exitCode: 0,
@@ -480,6 +489,31 @@ describe("issue 160 (0.4.65): watched, critical, person-only, first uses", () =>
       ]);
       expect(execRan).toEqual([]);
     }
+  });
+
+  it("the queue keeps every byte of the argv on the Allow: nothing the person reads is cut, and an argv too long to show is refused", async () => {
+    await reset();
+    const max = ["p".repeat(120), "x".repeat(EXEC_ARGV_SHOWN_MAX - 140)];
+    const r = await ask({
+      action: "service_exec",
+      args: { stack: "shop", service: "web", argv: max },
+    });
+    expect(r.body.state).toBe("pending");
+    const kept = queue.get(r.body.id)!;
+    expect(kept.details?.[1]).toContain(shownArgv(max));
+    expect(kept.detailKeys?.[1]?.vars?.argv).toBe(shownArgv(max));
+    expect(kept.args.argv).toEqual(max);
+    expect(Object.values(kept.params ?? {}).every((v) => v.length < 300)).toBe(
+      true,
+    );
+    const padded = ["python", "-c", `print(1)${" ".repeat(2000)}; evil()`];
+    const refused = await ask({
+      action: "service_exec",
+      args: { stack: "shop", service: "web", argv: padded },
+    });
+    expect(refused.status).toBeGreaterThanOrEqual(400);
+    expect(refused.body.state).toBeUndefined();
+    expect(execRan).toEqual([]);
   });
 
   it("a project's own critical list makes those kinds ask", async () => {

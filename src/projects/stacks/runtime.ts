@@ -32,13 +32,19 @@ import type { ResolvedProject, StackConfig } from "./types.js";
 function run(
   cmd: string,
   args: string[],
-  opts: { cwd?: string; env?: NodeJS.ProcessEnv; inherit?: boolean } = {},
+  opts: {
+    cwd?: string;
+    env?: NodeJS.ProcessEnv;
+    inherit?: boolean;
+    timeout?: number;
+  } = {},
 ) {
   const r = spawnSync(cmd, args, {
     cwd: opts.cwd,
     encoding: "utf-8",
     env: { ...process.env, ...opts.env },
     stdio: opts.inherit ? "inherit" : "pipe",
+    timeout: opts.timeout,
     maxBuffer: 64 * 1024 * 1024,
   });
   if (r.error) throw new Error(`${cmd}: ${r.error.message}`);
@@ -99,18 +105,23 @@ export interface ProjectOwnership {
 export function projectOwnership(
   ctx: StackContext,
   s: StackConfig,
+  timeout?: number,
 ): ProjectOwnership {
   const project = projectName(s.name, ctx.workspace);
   let r: ReturnType<typeof run>;
   try {
-    r = run("docker", [
-      "ps",
-      "-a",
-      "--filter",
-      `label=com.docker.compose.project=${project}`,
-      "--format",
-      `{{.Names}}\t{{.Label "${DEN_OWNER_LABEL}"}}\t{{.Label "com.docker.compose.project.config_files"}}`,
-    ]);
+    r = run(
+      "docker",
+      [
+        "ps",
+        "-a",
+        "--filter",
+        `label=com.docker.compose.project=${project}`,
+        "--format",
+        `{{.Names}}\t{{.Label "${DEN_OWNER_LABEL}"}}\t{{.Label "com.docker.compose.project.config_files"}}`,
+      ],
+      { timeout },
+    );
   } catch {
     return { project, foreign: [], ours: 0, known: false };
   }
@@ -140,8 +151,9 @@ export function assertStackOwned(
   ctx: StackContext,
   s: StackConfig,
   verb: "up" | "down" | "restart" | "exec",
+  timeout?: number,
 ): void {
-  const o = projectOwnership(ctx, s);
+  const o = projectOwnership(ctx, s, timeout);
   if (!o.foreign.length) return;
   const shown = o.foreign.slice(0, 5).join(", ");
   const more = o.foreign.length > 5 ? ` and ${o.foreign.length - 5} more` : "";
