@@ -56,3 +56,15 @@ export function defaultHubUrl(den: unknown, user: unknown = {}): DefaultHubUrl {
   if (!url || hubUrlProblem(url)) return { ...builtIn, ignored: String(v) };
   return { url, from: "distribution" };
 }
+
+export const HUB_NAMES_AUTHORS_FROM = "0.2.65";
+
+export function hubTellsAgents(url: string): boolean {
+  const parts = (v: string) =>
+    /^(\d+)\.(\d+)\.(\d+)/.exec(v)?.slice(1).map(Number);
+  const seen = parts(hubVersionSeen(url) ?? "");
+  if (!seen) return false;
+  const from = parts(HUB_NAMES_AUTHORS_FROM)!;
+  const i = seen.findIndex((n, k) => n !== from[k]);
+  return i < 0 || seen[i]! > from[i]!;
+}
