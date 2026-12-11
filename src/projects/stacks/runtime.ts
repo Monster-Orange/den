@@ -13,7 +13,10 @@ import {
   stackCertificate,
 } from "./stack-cert.js";
 import { StackEdgeError } from "../../edge/stack-edge.js";
-import { setAsideBeforeWrite } from "../../edge/rejected-routes.js";
+import {
+  clearRejected,
+  setAsideBeforeWrite,
+} from "../../edge/rejected-routes.js";
 import { createHash, randomBytes } from "crypto";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -407,6 +410,7 @@ function writeStackRoutes(
   const file = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
   if (!Object.keys(s.routes).length) {
     fs.rmSync(file, { force: true });
+    clearRejected(ctx.edge.stateDir, path.basename(file));
     return;
   }
   const project = projectName(s.name, ctx.workspace);
@@ -425,6 +429,7 @@ function writeStackRoutes(
       rendered +
       (cert ? yaml.stringify({ tls: { certificates: [cert] } }) : ""),
   );
+  clearRejected(ctx.edge.stateDir, path.basename(file));
 }
 
 function otherDensNetworks(
@@ -627,9 +632,9 @@ function stackNetworks(ctx: StackContext, s: StackConfig): string[] {
 export function stackDown(ctx: StackContext, s: StackConfig): void {
   assertStackFree(ctx.edge, s.name);
   assertStackOwned(ctx, s, "down");
-  fs.rmSync(stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace)), {
-    force: true,
-  });
+  const routes = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
+  fs.rmSync(routes, { force: true });
+  clearRejected(ctx.edge.stateDir, path.basename(routes));
   const edge = edgeNames(ctx.edge.org).container;
   const dir = repoDir(s);
   const override = path.join(stackDir(ctx, s), "override.yml");

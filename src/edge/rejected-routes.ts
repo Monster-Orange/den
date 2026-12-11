@@ -86,3 +86,7 @@ export function setAsideBeforeWrite(
       `stack ${stack}: its route file in the edge was one the edge would reject, so it was set aside in ${REJECTED_DIR}/ (${own.code}). Run stack up again.`,
     );
 }
+
+export function clearRejected(stateDir: string, file: string): void {
+  fs.rmSync(path.join(stateDir, REJECTED_DIR, file), { force: true });
+}

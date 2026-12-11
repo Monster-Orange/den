@@ -74,3 +74,19 @@ describe("what was set aside is named (issue 2408)", () => {
     expect(() => setAsideBeforeWrite(d, "bad", "stack-bad.yml")).not.toThrow();
   });
 });
+
+import { clearRejected } from "../../../src/edge/rejected-routes.js";
+
+describe("a healthy stack leaves no rejected entry (issue 2408)", () => {
+  it("clearRejected drops the old set-aside file of that stack only", () => {
+    const d = state({
+      "stack-bad.yml": "http:\n  routers: {}\n  services: {}\n",
+      "stack-other.yml": "http:\n  routers: {}\n  services: {}\n",
+    });
+    setAsideRejectedRoutes(d);
+    clearRejected(d, "stack-bad.yml");
+    expect(listRejectedRoutes(d).map((r) => r.file)).toEqual([
+      "stack-other.yml",
+    ]);
+  });
+});
