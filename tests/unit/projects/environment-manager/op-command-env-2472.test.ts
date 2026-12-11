@@ -275,6 +275,16 @@ describe("issue 2472: an agent can't read the token back", () => {
     expect(r.text).not.toContain(OPS);
   });
 
+  it("approval_check redacts it from a held action's details", async () => {
+    const r = await callTool(
+      "approval_check",
+      { id: "abcdefgh12345678" },
+      { api: reading(`held-marker ${OPS}`) as never, cfg, cli: "den" },
+    );
+    expect(r.text).toContain("held-marker");
+    expect(r.text).not.toContain(OPS);
+  });
+
   it("the server's log ring drops it", () => {
     const ring = createLogRing(5);
     ring.push("info", `out ${OPS} end`);
