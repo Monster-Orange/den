@@ -212,6 +212,12 @@ The weekly rule: each entry is fixed or deleted within `max_age_days`
 `tests/unit/test-infra/quarantine.test.ts` fails on an older entry, or on
 one with no issue, no `guards` or no evidence.
 
+The daily train (`scripts/train-cut.mjs`) reads the list on `next/queue`.
+Three days before an entry expires it comments on the entry's issue, once,
+and runs `DEN_TRAIN_ALERT_CMD` if set. When an entry would expire before
+the next day's cut, it holds the cut (`quarantine-expiring`) and names the
+entries.
+
 ### The tests a pull request runs
 
 A push to `main` and a release run every test on both Nodes. A pull

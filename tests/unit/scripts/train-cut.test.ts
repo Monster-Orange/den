@@ -44,6 +44,10 @@ interface Fake {
   ghRuns?: Record<string, unknown>;
   mainMerges?: Record<string, string>[];
   prCommits?: Record<string, string[]>;
+  quarantine?: Record<string, unknown>;
+  today?: string;
+  comments?: Record<number, string[]>;
+  warnings?: Record<string, unknown>[];
 }
 
 const entry = (tree: string) => ({
@@ -69,6 +73,7 @@ const train = async (opts: { dryRun?: boolean } = {}) => {
       records: [],
       versionCommits: [],
       opened: [],
+      warnings: [],
     })};
     const result = await runTrain({ ...makeDeps(f), dryRun: ${!!opts.dryRun} });
     console.log(JSON.stringify({ result, ...f }));`;
@@ -86,6 +91,8 @@ const train = async (opts: { dryRun?: boolean } = {}) => {
     versionCommits: r.versionCommits,
     opened: r.opened,
     mainMerges: r.mainMerges ?? [],
+    comments: r.comments,
+    warnings: r.warnings ?? [],
   });
   return r.result;
 };
@@ -904,5 +911,83 @@ describe("train-cut: reading gh output", () => {
     );
     expect(r.status).toBe(0);
     expect(r.stdout.trim()).toBe(String(size));
+  });
+});
+
+describe("train-cut: quarantine entries about to expire", () => {
+  const row = {
+    file: "tests/unit/a.test.ts",
+    test: "group the flaky one",
+    issue: 77,
+    added: "2026-11-28",
+  };
+  const due = {
+    file: row.file,
+    test: row.test,
+    issue: 77,
+    expires: "2026-12-13",
+  };
+  const list = { max_age_days: 14, entries: [row] };
+
+  it("says nothing four days before", async () => {
+    fake.quarantine = list;
+    fake.today = "2026-12-09T17:00:00Z";
+    await train();
+    expect(fake.warnings).toEqual([]);
+    expect(fake.comments).toBeUndefined();
+  });
+
+  it("warns once, three days before, on the entry's issue, and still cuts", async () => {
+    fake.quarantine = list;
+    fake.today = "2026-12-10T17:00:00Z";
+    expect(await train()).toMatchObject({ code: "cut" });
+    expect(fake.warnings).toEqual([due]);
+    expect(Object.keys(fake.comments!)).toEqual(["77"]);
+    expect(fake.comments![77]).toHaveLength(1);
+
+    fake.today = "2026-12-11T17:00:00Z";
+    await train();
+    expect(fake.warnings).toEqual([]);
+    expect(fake.comments![77]).toHaveLength(1);
+  });
+
+  it("holds the cut when an entry expires before the next one, naming it", async () => {
+    fake.quarantine = list;
+    fake.today = "2026-12-12T17:00:00Z";
+    expect(await train()).toMatchObject({
+      code: "failed",
+      step: "quarantine",
+    });
+    expect(fake.alerts).toEqual([
+      expect.objectContaining({
+        step: "quarantine",
+        code: "quarantine-expiring",
+        entries: [due],
+      }),
+    ]);
+    expect(fake.versionCommits).toEqual([]);
+    expect(called("push")).toEqual([]);
+  });
+
+  it("holds a dry run too, and posts nothing", async () => {
+    fake.quarantine = list;
+    fake.today = "2026-12-12T17:00:00Z";
+    expect(await train({ dryRun: true })).toMatchObject({
+      step: "quarantine",
+    });
+    expect(fake.comments).toBeUndefined();
+  });
+
+  it("cuts, and says so, when the warning can't be posted", async () => {
+    fake.quarantine = list;
+    fake.today = "2026-12-10T17:00:00Z";
+    fake.flaky = { comments: 9 };
+    expect(await train()).toMatchObject({ code: "cut" });
+    expect(fake.alerts).toEqual([
+      expect.objectContaining({
+        step: "quarantine-warning",
+        code: "quarantine-warning-failed",
+      }),
+    ]);
   });
 });
