@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { atomicTempPath } from "../../shared/atomic-write.js";
+import { atomicTempPath, writeFileAtomic } from "../../shared/atomic-write.js";
 import { must } from "../../edge/exec.js";
 import { edgeDomains, routeHost } from "../../edge/render.js";
 import { StackEdgeError } from "../../edge/stack-edge.js";
@@ -48,7 +48,7 @@ export function stackCertificate(
     });
     fs.renameSync(key, keyFile);
     fs.renameSync(cert, certFile);
-    fs.writeFileSync(stamp, want);
+    writeFileAtomic(stamp, want);
   }
   const served = (f: string) => `/etc/edge/certs/${path.basename(f)}`;
   return { certFile: served(certFile), keyFile: served(keyFile) };
