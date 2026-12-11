@@ -2,9 +2,7 @@ import { readDenConfig, readUserConfig } from "../../shared/den-config.js";
 import type { DetectResult } from "../../shared/strategies/registry.js";
 import { ConfigError } from "../../shared/config-error.js";
 import {
-  describeOpTokenSource,
   opTokenSourceError,
-  parseOpTokenSource,
 } from "./op-token.js";
 import { notConfiguredMessage, SecretsNotConfiguredError } from "./none.js";
 import { secretsStrategy, type SecretsStrategy } from "./strategies.js";
@@ -321,19 +319,6 @@ export function secretsProcessEnv(
     return {};
   }
   return strategyFor(name).capabilities.env?.(cfg, env) ?? {};
-}
-
-export function opTokenSourceSetting(
-  cfg: SecretsConfig | (() => SecretsConfig) = readSecretsConfig,
-): string {
-  try {
-    const raw = (typeof cfg === "function" ? cfg() : cfg).onepassword?.token;
-    return raw === undefined || raw === null
-      ? "not set"
-      : describeOpTokenSource(parseOpTokenSource(raw));
-  } catch {
-    return "invalid: see secrets.onepassword.token";
-  }
 }
 
 export const ENGINE_SECRET_REFS = ["sudo", "journeys_agent_key"] as const;

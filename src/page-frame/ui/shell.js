@@ -939,6 +939,10 @@
     "set.ui.pairSignedIn": "Pairing works only signed in.",
     "set.ui.themeUnset": "{name} (not set: Den's own)",
     "set.ui.notSet": "not set",
+    "set.ui.isSet": "set",
+    "op.field": "Token (ops_…)",
+    "op.removeTitle": "Remove the 1Password token?",
+    "op.removeBody": "Agents started from now on can't read 1Password.",
     "set.ui.terminalTag": "terminal",
     "set.ui.notFound": "not found",
     "set.ui.off": "Off",
@@ -1352,7 +1356,7 @@
     "set.cli.sudo.d":
       "Used only when a command Den runs needs sudo, and asked for only then. It is no sign-in: nothing else needs it.",
     "set.cli.op_token.d":
-      "Where this machine's 1Password service-account token comes from, for a Den running as a service. Set secrets.onepassword.token in config/local/user.yml: keychain:<service>, file:<path> or env:<VAR>. The token itself is never shown.", // words-ok: the Settings row's text, moved word for word
+      "A 1Password token (it starts with ops_) that agents get when they start, so they can read secrets. Saved on this machine in a file only you can read. It is never shown.",
     "set.access.owner.d":
       "The GitHub account this Den belongs to. Linking stores only its id (the token is thrown away), and from then on that account can sign in from any device. __DEN_CLI__ web owner link does the same from the command line.", // words-ok: the Settings row's text, moved word for word
     "set.access.devices.d":
@@ -2772,7 +2776,7 @@
     "set.server.restart": "Restart Den",
     "set.cli.signin": "Browser sign-in",
     "set.cli.sudo": "Admin password",
-    "set.cli.op_token": "1Password token source",
+    "set.cli.op_token": "1Password token",
     "set.access.owner": "Owner",
     "set.access.devices": "Linked devices",
     "ident.toast": "This device is signed in to {name} on {host}",
@@ -5814,6 +5818,7 @@
     dock: false,
     dockHeight: 0,
     edge: null,
+    features: { verify: false, releases: false },
     identity: null,
     pinUrls: {},
     pinOff: {},
@@ -6062,7 +6067,7 @@
     var out = [];
     gs.forEach(function (g) {
       NAV.filter(function (n) {
-        return n.group === g.id;
+        return n.group === g.id && state.features[n.feature] !== false;
       })
         .sort(function (a, b) {
           return rank(a.id) - rank(b.id) || byOrder(a, b);
@@ -6581,6 +6586,7 @@
       group: "verify",
       order: 10,
       href: "/verify",
+      feature: "verify",
     },
     {
       id: "tests",
@@ -6605,6 +6611,7 @@
       group: "ship",
       order: 20,
       href: "/release",
+      feature: "releases",
     },
     {
       id: "edge",
@@ -6628,6 +6635,7 @@
       href: n.href,
       badge: n.badge || null,
       when: n.when || null,
+      feature: n.feature,
       keywords: n.keywords || [],
       from: null,
     });
@@ -10351,6 +10359,7 @@
       })
       .then(function (s) {
         if (s && s.feedback_enabled === false) setState({ reportOff: true });
+        if (s && s.features) setState({ features: s.features });
         if (!s || !s.shell) return;
         setState({
           pinList: pinTuples(s.shell.pins),

@@ -1,4 +1,4 @@
-
+import { withCommandOp } from "../../secrets/command-op.js";
 import { readDenConfig } from "../../shared/den-config.js";
 import { resolveRepoPath } from "./derivation/derive-graph.js";
 
@@ -68,4 +68,8 @@ export function buildServiceEnv(
   } catch {
     return {};
   }
+}
+
+export function opCommandEnv(...parts: NodeJS.ProcessEnv[]): NodeJS.ProcessEnv {
+  return withCommandOp(Object.assign({}, ...parts));
 }

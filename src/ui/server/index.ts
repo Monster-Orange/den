@@ -111,6 +111,7 @@ import {
 } from "../../test-installs/test-person-held.js";
 import { auditConfig } from "../../logs-audit/config-audit.js";
 import { userConfigPath } from "../../shared/den-config.js";
+import { readFeatures } from "../../shared/read-features.js";
 import { agentsLimitsData } from "../../shared/agents-limits-data.js";
 import {
   ownProjectCap,
@@ -384,7 +385,6 @@ import {
 } from "../../sign-in/auth/sudo-vault.js";
 import {
   notConfiguredMessage,
-  opTokenSourceSetting,
   secretsConfigWarnings,
 } from "../../secrets/stores/index.js";
 import { DEN_BANNER_LINES, DEN_SUBTITLE } from "../../shared/banner.js";
@@ -615,6 +615,7 @@ import {
 import {
   handleAccountsRoute,
   handleKeepRunningRoutes,
+  opTokenNow,
   handleSignInTokenRoute,
   noteKeepRunningOffer,
 } from "./keep-running-routes.js";
@@ -865,26 +866,6 @@ interface HealthResult {
   focused?: boolean;
   workspaces?: string[];
   inView?: boolean;
-}
-
-let gitUserKept: { name?: string; email?: string } | null = null;
-function gitUser(): { name?: string; email?: string } {
-  if (gitUserKept) return gitUserKept;
-  const get = (k: string) => {
-    try {
-      return (
-        execFileSync("git", ["config", "--global", "--get", k], {
-          encoding: "utf-8",
-          timeout: 2000,
-          stdio: ["ignore", "pipe", "ignore"],
-        }).trim() || undefined
-      );
-    } catch {
-      return undefined;
-    }
-  };
-  gitUserKept = { name: get("user.name"), email: get("user.email") };
-  return gitUserKept;
 }
 
 function viewerRewrite(
@@ -1325,6 +1306,8 @@ const CONFIG_FREE_ROUTES = new Set([
 
 const CONFIG_FREE_PAGES = new Set(["/settings", "/settings.html", "/logs"]);
 
+import { featureRefused, homeWithoutLocal } from "./feature-routes.js";
+import { gitUser } from "./git-user.js";
 import {
   setSudoPassword,
   realSudoPath,
@@ -5474,6 +5457,7 @@ function scheduleDeps(): ScheduleServerDeps {
   return {
     ...verifyDeps(),
     projects: () => workspaceNames(),
+    enabled: () => readFeatures().verify,
     bell: (n) => {
       notificationDeps().store.add(n);
     },
@@ -6155,6 +6139,9 @@ async function handleRequest(
     });
     return;
   }
+  const noApi = (body: object) => sendJson(res, body, 404);
+  const noPage = () => sendNotFound(req, res, pathname, requestId);
+  if (guard.ok && featureRefused(pathname, noApi, noPage)) return;
   if (guard.ok && pathname === "/api/agents/self/view") {
     if (req.method !== "POST") return sendMethodNotAllowed(res);
     return handleAgentViewRequest(req, res, guard);
@@ -6349,7 +6336,7 @@ async function handleRequest(
     pathname === "/local-dev.html"
   ) {
     if (!isLocalEnabled()) {
-      res.writeHead(302, { Location: "/verify" });
+      res.writeHead(302, { Location: homeWithoutLocal() });
       res.end();
       return;
     }
@@ -6364,7 +6351,7 @@ async function handleRequest(
 
   if (pathname === "/graph" || pathname === "/graph.html") {
     if (!isLocalEnabled()) {
-      res.writeHead(302, { Location: "/verify" });
+      res.writeHead(302, { Location: homeWithoutLocal() });
       res.end();
       return;
     }
@@ -9300,6 +9287,7 @@ async function handleRequest(
         terminals: terminalList,
         editor_overrides: user.editor_overrides ?? {},
         languages: SUPPORTED_LANGUAGES,
+        features: readFeatures(),
         ...cliRowSettings(user),
         graph: graphPrefs(user.graph),
         appearance: appearancePrefs(user.appearance),
@@ -9373,7 +9361,7 @@ async function handleRequest(
         machine_name: machineNameSetting(user),
         machine_name_default: machineLabel(null, os.hostname()),
         ...agentGitSettingsData(user),
-        op_token_source: opTokenSourceSetting(),
+        op_token: opTokenNow(),
       });
     }
     if (req.method === "POST") {
