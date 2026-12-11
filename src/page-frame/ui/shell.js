@@ -1459,8 +1459,7 @@
     "svp.close": "Close",
     "ag.new.folder": "Folder (optional)",
     "ag.repo": "Repo",
-    "ag.repo.help":
-      "Its repo's service cards list it. None: it shows under the whole project.",
+    "ag.repo.help": "Its repo's service cards list it. None: it shows under the whole project.",
     "ag.repo.auto": "From its folder",
     "ag.repo.none": "None (the whole project)",
     "ag.link.change": "Change",
@@ -1468,11 +1467,9 @@
     "ag.link.changeName": "Change the repo {id} works on",
     "ag.link.missing": "repo missing",
     "ag.link.title": "The repo {id} works on",
-    "ag.link.help":
-      "Its repo's service cards list it. None: it shows under Also in {p}.",
+    "ag.link.help": "Its repo's service cards list it. None: it shows under Also in {p}.",
     "ag.link.save": "Save",
-    "ag.new.folderHelp":
-      "Inside the project's folder. Empty: the project's own.",
+    "ag.new.folderHelp": "Inside the project's folder. Empty: the project's own.",
     collapse: "Collapse",
     expand: "Expand",
     menu: "Menu",
@@ -2890,8 +2887,7 @@
     "ag.stopped": "Stopped agent {id}",
     "ag.stillStopping": "{id} is still stopping",
     "ag.resumedFresh": "{id}: nothing to resume yet; started fresh",
-    "ag.resumedHandoff":
-      "{id}: its conversation was never written; started fresh from its last handoff",
+    "ag.resumedHandoff": "{id}: its conversation was never written; started fresh from its last handoff",
     "ag.inactive": "Project {ws} isn't active",
     "ag.otherTabs.one": "{n} tab from other projects hidden",
     "ag.otherTabs": "{n} tabs from other projects hidden",
@@ -2906,8 +2902,7 @@
     "ag.why.stopped": "Stopped by you {time}",
     "ag.why.interrupted": "Interrupted: {name} restarted",
     "ag.why.restartFailed": "Didn't come back after a restart: {why}",
-    "ag.why.trustDeclined":
-      "Didn't start: this folder isn't trusted. Resume and choose Yes.",
+    "ag.why.trustDeclined": "Didn't start: this folder isn't trusted. Resume and choose Yes.",
     "ag.why.exited": "Exited",
     "ag.why.exitedCode": "Exited (code {code})",
     "ag.fresh": "Start fresh",
@@ -2941,20 +2936,16 @@
     "ag.rc.missing": "Due ({why}). It has no handoff yet.",
     "ag.rc.bad": "Due ({why}). Its handoff is not complete.",
     "ag.rc.fellBack": "Due ({why}). It wrote no handoff after 2 asks.",
-    "ag.rc.wanted":
-      "Due ({why}). Den relaunches it once its handoff is written.",
+    "ag.rc.wanted": "Due ({why}). Den relaunches it once its handoff is written.",
     "ag.rc.write": "Write handoff",
     "ag.rc.writeName": "Ask {id} to write its handoff",
     "ag.rc.keep": "Keep this conversation",
     "ag.rc.keepName": "Keep {id}'s conversation",
     "ag.rc.never": "Don't ask again for this agent",
     "ag.rc.settings": "Settings",
-    "ag.rc.from":
-      "Rotates after {n} compactions ({src}); when due: {mode} ({src2})",
-    "ag.rc.fellBackBad":
-      "Due ({why}). Its handoff still fails the check after 2 asks.",
-    "ag.rc.from.one":
-      "Rotates after {n} compaction ({src}); when due: {mode} ({src2})",
+    "ag.rc.from": "Rotates after {n} compactions ({src}); when due: {mode} ({src2})",
+    "ag.rc.fellBackBad": "Due ({why}). Its handoff still fails the check after 2 asks.",
+    "ag.rc.from.one": "Rotates after {n} compaction ({src}); when due: {mode} ({src2})",
     "ag.rc.fromNever": "Compaction rotation is off ({src}); when due: {mode} ({src2})",
     "ag.rc.midTurn": "Queued: {id} hands off when its current turn ends",
     "ag.rot.context": "context size",
