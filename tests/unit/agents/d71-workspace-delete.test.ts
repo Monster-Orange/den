@@ -8,6 +8,7 @@ import {
   resolveAgentsDeps,
   workspaceAgents,
 } from "../../../src/agents/agent-ops.js";
+import { lockAgent } from "../../../src/agents/lifecycle-cli.js";
 import { listedSessions } from "../../../src/sessions/session-routes.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
@@ -124,6 +125,14 @@ describe("D71: a workspace delete and its agents", () => {
     };
     const d = resolveAgentsDeps(r.deps);
     const token = readRecord(r.stateDir, "planner")!.resumeToken!;
+    const resumed = new Promise<void>((res) => {
+      const push = r.made.push.bind(r.made);
+      r.made.push = (...ps) => {
+        const n = push(...ps);
+        res();
+        return n;
+      };
+    });
     const out = await disposeWorkspaceAgents(d, "north", "move", "south");
     expect(out.moved).toEqual(
       expect.arrayContaining([
@@ -132,19 +141,19 @@ describe("D71: a workspace delete and its agents", () => {
       ]),
     );
     expect(readRecord(r.stateDir, "reviewer")?.workspace).toBe("south");
-    for (let i = 0; i < 100; i++) {
-      if (readRecord(r.stateDir, "planner")?.workspace === "south") break;
-      await settle();
-    }
+    await resumed;
+    await lockAgent(d, "planner", async () => {});
     expect(readRecord(r.stateDir, "planner")).toMatchObject({
       workspace: "south",
       resumeToken: token,
     });
-    for (let i = 0; i < 100 && r.made.length < 2; i++) await settle();
     expect(r.made.map((m) => m.args.slice(0, 2))).toEqual([
       ["--session-id", token],
       ["--resume", token],
     ]);
+    await cleanupRigs();
+    await settle(600);
+    expect(fs.existsSync(r.dir)).toBe(false);
   });
 
   it("move: refused to the same workspace, or one that doesn't exist", async () => {
