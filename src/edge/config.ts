@@ -13,6 +13,7 @@ import { assertDomain, DEFAULT_TRAEFIK_IMAGE } from "./render.js";
 import { tlsStrategyIds } from "./tls.js";
 import { readAccessLogConfig } from "./access-log.js";
 import { parseEdgeArgs } from "./edge-args.js";
+import { parsePublishAddresses } from "./publish-addresses.js";
 import type { EdgeConfig, EdgeTls } from "./types.js";
 
 import { product } from "../shared/product.js";
@@ -28,6 +29,7 @@ interface RawEdge {
   routes?: Record<string, string>;
   state_dir?: string;
   publish?: boolean;
+  publish_addresses?: unknown;
   http_port?: number;
   https_port?: number;
   tls?: unknown;
@@ -362,6 +364,9 @@ function computeEdgeConfig(root: string, shared = false): EdgeConfig {
     throw new Error("edge.aliases must be a list of domains");
   aliases.forEach(assertDomain);
   const publish = user.publish ?? team.publish ?? true;
+  const publishAddresses = parsePublishAddresses(
+    user.publish_addresses ?? team.publish_addresses,
+  );
   const tls = readTls(team, user, root);
   if (tls.include !== undefined && team.include !== undefined)
     throw new Error(
@@ -401,6 +406,7 @@ function computeEdgeConfig(root: string, shared = false): EdgeConfig {
           ),
         }
       : null,
+    ...(publish && publishAddresses ? { publishAddresses } : {}),
     stateDir:
       process.env.DEN_EDGE_DIR !== undefined
         ? expandHome(process.env.DEN_EDGE_DIR)
