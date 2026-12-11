@@ -2015,6 +2015,10 @@
       "Intervalo de códigos incorrectos, en segundos",
     "set.access.approve_window.d":
       "Durante cuánto tiempo se cuentan los códigos incorrectos. Cuando pasa, se puede volver a intentar aprobar. __DEN_CLI__ config web.approve_window_seconds=30",
+    "set.access.local_reads_need_proof":
+      "Leer desde esta máquina requiere iniciar sesión",
+    "set.access.local_reads_need_proof.d":
+      "Desactivado, cualquier cosa en esta máquina puede leer las páginas de Den sin iniciar sesión, incluidos los contenedores. Activado, para leer hace falta haber iniciado sesión o el token propio de un agente, así que abre Den en su dirección https.",
     "set.access.agent_view": "Los agentes pueden ver las páginas, solo lectura",
     "set.access.agent_view.d":
       "Activado, un agente que funciona aquí puede abrir estas páginas en solo lectura, como él mismo, para mirar o hacer una captura. No cambia nada, y cada página que abre queda registrada con su nombre. Desactivado, se le dice al agente que las vistas están desactivadas.",

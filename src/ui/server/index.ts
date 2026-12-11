@@ -436,6 +436,7 @@ import {
   handleOnboardRoutes,
   type OnboardRouteDeps,
 } from "../../projects/onboard-routes.js";
+import { localReadsGate } from "../../sign-in/local-reads.js";
 import {
   agentPrincipalOf,
   AGENT_VIEW_CLIENT,
@@ -2340,6 +2341,7 @@ function tokenBindingOn(): boolean {
 function agentPeerWaitMs(req: http.IncomingMessage): number | null {
   return agentPeerWait(req, readBinding());
 }
+const LOCAL_READS = localReadsGate(getDistRoot(), product().configFile);
 const GUARD: GuardContext = {
   port: PORT,
   loopbackNames: loopbackNames(),
@@ -2418,6 +2420,7 @@ const GUARD: GuardContext = {
     return s ? { ...s, secure: s.secure === true } : null;
   },
   loopbackSessions: () => !NAMED.works(),
+  localReadsNeedProof: LOCAL_READS,
   peerIsLoopback: (req) => isLoopbackAddress(req.socket?.remoteAddress),
   peerIsEdge,
   localNet: currentLocalNet,
@@ -5651,22 +5654,10 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
     local_dev: user.local_dev !== false,
     cli_tabs: user.cli_tabs === true,
     crash_loop: crashLoopSettings(user.web),
-    ...webRowsAndChanges(user),
-    web_agent_view: (() => {
-      const c = webAuthNow();
-      return { on: c.agentView, minutes: c.agentViewMinutes };
-    })(),
+    ...webRowsAndChanges(user, webAuthNow(), LOCAL_READS()),
     web_sessions: (() => {
       const c = webAuthNow();
       return { lockWaitMs: c.sessionsLockWaitMs };
-    })(),
-    web_pairing: (() => {
-      const c = webAuthNow();
-      return {
-        requestsPerMinute: c.pairRequestsPerMinute,
-        approveAttempts: c.approveAttempts,
-        approveWindowSeconds: c.approveWindowSeconds,
-      };
     })(),
     web_ready: (() => {
       try {
@@ -9396,6 +9387,7 @@ async function handleRequest(
           web_ready?: unknown;
           web_pairing?: unknown;
           web_agent_view?: unknown;
+          web_local_reads?: unknown;
           web_sessions?: unknown;
           gate_slots?: unknown;
           agents_list?: unknown;
@@ -9464,6 +9456,7 @@ async function handleRequest(
             web_ready: body.web_ready,
             web_pairing: body.web_pairing,
             web_agent_view: body.web_agent_view,
+            web_local_reads: body.web_local_reads,
             web_sessions: body.web_sessions,
             agents_list: body.agents_list,
             agents_shell: body.agents_shell,

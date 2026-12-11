@@ -227,6 +227,7 @@
     ["access.pair_requests", "access"],
     ["access.approve_attempts", "access"],
     ["access.approve_window", "access"],
+    ["access.local_reads_need_proof", "access"],
     ["access.agent_view", "access"],
     ["access.agent_view_minutes", "access"],
     ["access.sessions_lock_wait", "access"],

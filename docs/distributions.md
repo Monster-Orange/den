@@ -2516,7 +2516,12 @@ bookmark, a tab from before) can look at every page but change nothing:
 each page says so in one line, with a Sign in button. Through the edge, a
 browser the edge shows is on this machine is treated the same way. The
 admin password (R8) is no sign-in: it is asked only when a command Den
-runs needs sudo. Beyond this machine (the edge for a client it can't place
+runs needs sudo. Looking without signing in includes every program on this
+machine, containers too: on Docker Desktop and OrbStack a container's call
+arrives as this machine's own. `web.local_reads_need_proof: true` (Settings:
+"Reading from this machine needs sign-in", off by default, only a person's to
+change) makes reading need a sign-in or an agent's own token too; open Den at
+its https address then. Beyond this machine (the edge for a client it can't place
 here (0.4.5), a LAN address, or a bind that isn't loopback,
 `DEN_BIND_HOST`) every page needs a sign-in, reads included. From another
 device, sign in with GitHub as the Den's owner, approve the computer with
@@ -5428,7 +5433,8 @@ the rest). `value: null` puts Den's default back.
   retention that changes how fast or how much Den does. Every other one
   widens, among them the limits that guard sign-in (`web.approve_*`,
   `web.pair_requests_per_minute`), agents' views of your pages
-  (`web.agent_view*`), `web.bridge_listen`, `agents.issue_writes*`, what
+  (`web.agent_view*`), `web.local_reads_need_proof`, `web.bridge_listen`,
+  `agents.issue_writes*`, what
   keeps running (`agents.keep_running_after_logout`,
   `services.restore_on_boot`) and `held_writes.wait_minutes`. A test places
   every key `setting_change` takes on one list or the other.

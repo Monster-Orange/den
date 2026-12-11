@@ -211,6 +211,7 @@ export const WIDENING_SETTINGS: readonly string[] = [
   "web.pair_requests_per_minute",
   "web.agent_view",
   "web.agent_view_minutes",
+  "web.local_reads_need_proof",
   "web.bridge_listen",
   "agents.issue_writes",
   "agents.issue_writes_per_hour",

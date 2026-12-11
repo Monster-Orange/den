@@ -1,4 +1,10 @@
 {
+  "access.local_reads_need_proof": {
+    "scope": "user",
+    "keys": [
+      "web_local_reads.need_proof"
+    ]
+  },
   "access.agent_view": {
     "scope": "user",
     "keys": [

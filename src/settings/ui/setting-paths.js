@@ -12,6 +12,7 @@ const KEYS = {
   "agents_shell.path_timeout_seconds": "agents.shell_path_timeout_seconds",
   "agents_draft.hold_max_minutes": "agents.draft_hold_max_minutes",
   "agent_issue_writes.roles": "agents.issue_writes",
+  "web_local_reads.need_proof": "web.local_reads_need_proof",
   "web_agent_view.on": "web.agent_view",
   "web_agent_view.minutes": "web.agent_view_minutes",
   "web_pairing.requests_per_minute": "web.pair_requests_per_minute",

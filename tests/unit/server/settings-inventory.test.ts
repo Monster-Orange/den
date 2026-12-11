@@ -36,6 +36,7 @@ const BLOCKS: Record<string, Record<string, unknown>> = {
     approve_attempts: true,
     approve_window_seconds: true,
   },
+  web_local_reads: { need_proof: true },
   web_agent_view: { on: true, minutes: true },
   web_sessions: { lock_wait_ms: true },
   gate_slots: {
@@ -270,6 +271,7 @@ describe("the settings inventory (R21)", () => {
         "github.rerun_look_minutes",
         "github.watch_retell_minutes",
         "github.watch_retell_tries",
+        "web_local_reads.need_proof",
         "web_pairing.approve_attempts",
         "web_pairing.approve_window_seconds",
         "web_pairing.requests_per_minute",

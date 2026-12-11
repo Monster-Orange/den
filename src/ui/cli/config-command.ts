@@ -101,6 +101,7 @@ export const DOTTED: Record<string, [field: string, limit: string]> = {
   "web.approve_window_seconds": ["web_pairing", "approve_window_seconds"],
   "web.agent_view": ["web_agent_view", "on"],
   "web.agent_view_minutes": ["web_agent_view", "minutes"],
+  "web.local_reads_need_proof": ["web_local_reads", "need_proof"],
   "web.sessions_lock_wait_ms": ["web_sessions", "lock_wait_ms"],
   "agents_list.host_timeout_seconds": ["agents_list", "host_timeout_seconds"],
   "agents.shell_path_timeout_seconds": ["agents_shell", "path_timeout_seconds"],

@@ -1947,6 +1947,10 @@
     "set.access.approve_window": "誤ったコードを数える時間 (秒)",
     "set.access.approve_window.d":
       "誤ったコードを数える時間です。過ぎると、もう一度承認を試せます。__DEN_CLI__ config web.approve_window_seconds=30",
+    "set.access.local_reads_need_proof":
+      "このマシンからの閲覧にサインインを必須にする",
+    "set.access.local_reads_need_proof.d":
+      "オフでは、コンテナを含むこのマシン上のどのプログラムも、サインインなしで Den のページを読めます。オンでは、閲覧にあなたのサインインかエージェント自身のトークンが必要です。Den は https アドレスで開いてください。",
     "set.access.agent_view": "エージェントによるページの閲覧 (読み取り専用)",
     "set.access.agent_view.d":
       "オンにすると、ここで動くエージェントが自分自身としてこのページを読み取り専用で開き、確認やスクリーンショットができます。何も変更せず、開いたページはそのエージェントの名前で記録されます。オフにすると、閲覧がオフであることがエージェントに伝えられます。",
