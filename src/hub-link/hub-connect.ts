@@ -17,6 +17,7 @@ import {
   type HubGrant,
   type HubTokenRotation,
 } from "./hub.js";
+import { denUrlRefusal } from "./hub-den-url.js";
 import { readOrgView, type Org } from "../projects/org.js";
 import { recordAction } from "../logs-audit/audit.js";
 import {
@@ -30,15 +31,8 @@ import { webRouteHosts } from "../edge/render.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
 import { readWebAuthConfig } from "../sign-in/web-session.js";
 import { stateDirShared } from "../secrets/state-folder.js";
-import {
-  listOtherInstalls,
-  registryDir,
-} from "../shared/install-registry.js";
-import {
-  hubOrigin,
-  readHubBinding,
-  recordUnrevoked,
-} from "./hub-binding.js";
+import { listOtherInstalls, registryDir } from "../shared/install-registry.js";
+import { hubOrigin, readHubBinding, recordUnrevoked } from "./hub-binding.js";
 import { readWorkspacesFile } from "../projects/environment-manager/workspaces.js";
 import { emptyProjectTest } from "../projects/empty-project.js";
 import { listRecords } from "../shared/agents/records.js";
@@ -678,7 +672,7 @@ export class HubConnect {
       code_challenge_method: "S256",
     });
     const denUrl = denUrlOrigin(this.deps.denUrl?.() ?? "");
-    if (denUrl) q.set("den_url", denUrl);
+    if (denUrl && !denUrlRefusal(denUrl)) q.set("den_url", denUrl);
     q.set("agents", "yes");
     const org = this.deps.org?.();
     if (org) {
