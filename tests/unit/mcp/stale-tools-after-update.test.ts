@@ -14,6 +14,7 @@ const cfg: ResolvedMcpConfig = {
   runTestsEnvs: ["local"],
   logsRemote: false,
   approvals: true,
+  features: { verify: true, releases: true },
 };
 
 const UPDATE = {
