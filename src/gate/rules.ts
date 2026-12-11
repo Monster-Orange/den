@@ -515,8 +515,6 @@ export function passesSwapHold(
 
 export type SwapRead = number | null | { usedGb: number | null; grewGb?: number };
 
-export type SwapKeys = "swapHoldGb" | "swapGrowGb" | "swapGrowWindowSeconds";
-
 export function swapHoldFor(
   entries: GateEntry[],
   s: Parameters<typeof swapHold>[1],

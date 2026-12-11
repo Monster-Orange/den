@@ -19,8 +19,6 @@ import {
   loadHold,
   memoryHold,
   swapHoldFor,
-  type SwapKeys,
-  type SwapRead,
   localRoom,
   queueOrder,
   type GateEntry,
@@ -448,7 +446,7 @@ export function assign(
         | "cpuHoldLoad"
         | "loadHoldPerCore"
         | "memoryFreeMinPercent"
-        | SwapKeys
+        | "swapHoldGb"
       >
     >,
   now: number,
@@ -456,7 +454,7 @@ export function assign(
   load?: number,
   cores?: number,
   freeMem?: number | null,
-  swap?: SwapRead,
+  swap?: Parameters<typeof swapHoldFor>[2],
 ): { id: string; box?: string }[] {
   const holders = entries.filter((e) => e.grantedAt);
   const room = localRoom(entries, s);

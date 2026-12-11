@@ -88,7 +88,7 @@ import {
   swapGbFromMeminfo,
   swapGbFromSysctl,
   swapGrewGb,
-  swapGrowSettings,
+  swapSettings,
 } from "./swap-pressure.js";
 export { swapGbFromMeminfo, swapGbFromSysctl };
 
@@ -924,8 +924,7 @@ export class GateStore {
           GATE_DEFAULTS.memoryFreeMinPercent,
         ),
         vmMemoryShare: num("vm_memory_share", GATE_DEFAULTS.vmMemoryShare),
-        swapHoldGb: num("swap_hold_gb", GATE_DEFAULTS.swapHoldGb),
-        ...swapGrowSettings(num),
+        ...swapSettings(num),
         memoryReadingKeepSeconds: num(
           "memory_reading_keep_seconds",
           GATE_DEFAULTS.memoryReadingKeepSeconds,

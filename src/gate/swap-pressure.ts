@@ -4,7 +4,7 @@ import type { SwapHold } from "./rules.js";
 import { GATE_DEFAULTS } from "./rules.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 
-type SwapKey = "swap_grow_gb" | "swap_grow_window_seconds";
+type SwapKey = "swap_hold_gb" | "swap_grow_gb" | "swap_grow_window_seconds";
 
 const gb1 = (bytes: number) => Math.round((bytes / 1024 ** 3) * 10) / 10;
 
@@ -57,10 +57,9 @@ export function swapGrewGb(
   return Math.round((usedGb - low) * 10) / 10;
 }
 
-export function swapGrowSettings(
-  num: (key: SwapKey, fallback: number) => number,
-) {
+export function swapSettings(num: (key: SwapKey, fallback: number) => number) {
   return {
+    swapHoldGb: num("swap_hold_gb", GATE_DEFAULTS.swapHoldGb),
     swapGrowGb: num("swap_grow_gb", GATE_DEFAULTS.swapGrowGb),
     swapGrowWindowSeconds: num(
       "swap_grow_window_seconds",
