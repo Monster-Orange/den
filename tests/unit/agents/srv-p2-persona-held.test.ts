@@ -99,8 +99,8 @@ describe("SRV-P2: persona_update", () => {
       const c = checkPersonaUpdate(d, a);
       return c.ok ? "" : c.error;
     };
-    expect(why({ id: "planner", description: "x" })).toMatch(
-      /^planner is .+: duplicate it/,
+    expect(why({ id: "planner", description: "x" })).toContain(
+      "persona_create",
     );
     expect(why({ id: "nobody", description: "x" })).toMatch(
       /no persona "nobody"/,
