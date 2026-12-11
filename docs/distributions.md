@@ -5982,6 +5982,12 @@ the ones that lead or belong to a Hub group, plus each project's point of
 contact. Without Hub groups they are the agents of personas with
 `standing: true`, plus the point of contact. Every other agent is a worker.
 
+A project has at most one point of contact. A person sets it with
+`agents poc <id> -w <project>` and clears it with
+`agents poc --none -w <project>`; only a standing agent can be picked. A Hub
+comment or a held decision sent while a standing agent's session is being
+swapped waits and reaches the new session.
+
 A worker ends when the pull request it opened merges or closes. Den looks at
 GitHub every 5 minutes, waits 10 minutes more so the agent can report, and
 stops it only between turns with no background work running. The

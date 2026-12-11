@@ -121,6 +121,8 @@ export {
   type AgentsDeps,
 } from "../../agents/agent-ops.js";
 import { handoff, handoffTarget } from "../../agents/handoff-cli.js";
+import { policyResolver } from "../../agents/personas-cli.js";
+import { setPoc } from "../../shared/agents/standing.js";
 import {
   isServerScope,
   SERVER_AGENT_ID,
@@ -130,7 +132,7 @@ import { throughServer } from "../../sign-in/person-server-cli.js";
 
 export const AGENTS_HELP = {
   usage:
-    "agents <list|start|stop|resume|relaunch|rotate|keep|set|handoff|import|persona|restart|helpers|rename|move|link|unlink|files|rm|permission|personas|doctor|handback-check|handoff-check|token|accounts> ...",
+    "agents <list|start|stop|resume|relaunch|rotate|keep|set|poc|handoff|import|persona|restart|helpers|rename|move|link|unlink|files|rm|permission|personas|doctor|handback-check|handoff-check|token|accounts> ...",
   lines: [
     "Agents: a persona and a project, run by a runtime in a session that",
     "outlives the web server (see `{cli} sessions`).",
@@ -261,6 +263,8 @@ export const AGENTS_HELP = {
     "    agents run under a login of their own (macOS, Linux), so they can't read Den's state",
     "    or your files. setup shows each step and runs it with sudo once you say",
     "    yes; remove undoes it and checks nothing is left. A person's only",
+    "{cli} agents poc <id> [-w <project>] | --none -w <project>",
+    "    the project's one point of contact, a standing agent; a person's only",
     "{cli} agents handoff-check <id|file|-> [--json]",
     "    checks an agent's handoff.md (or a file, or stdin): Objective, State, Open items, How to QA and Next step",
     "    are all there and filled in, and every ID is explained; exit 1 with what",
@@ -323,10 +327,8 @@ async function list(args: string[], d: AgentsResolved): Promise<number> {
       r.rotation?.due
         ? `${r.state}, ${r.rotation.waiting ? `waits for ${r.rotation.waiting} background item(s)` : r.rotation.ready ? "ready to relaunch" : "handoff due"} (${reasonText(r.rotation.due, r.rotation.compactions)})`
         : r.restartFailed
-          ?
-            `${r.state}: didn't come back after a restart (${r.restartFailed.why})`
-          :
-            r.trustWait
+          ? `${r.state}: didn't come back after a restart (${r.restartFailed.why})`
+          : r.trustWait
             ? `${r.state}: ${TRUST_WAITING}`
             : r.trustDeclined
               ? `${r.state}: ${TRUST_DECLINED}`
@@ -1101,6 +1103,36 @@ async function keep(args: string[], d: AgentsResolved): Promise<number> {
   d.out(
     `kept ${rec.id}'s conversation: its compaction count starts again${never ? "; it never rotates (agents rotate --agent " + rec.id + " --unset after_compactions to undo)" : ""}`,
   );
+  return 0;
+}
+
+function pointOfContact(args: string[], d: AgentsResolved): number {
+  const where = "agents poc";
+  personOnly(where, d, "a project's point of contact");
+  const p = parseArgs(
+    where,
+    args.filter((a) => a !== "--none"),
+    { "--workspace": true },
+  );
+  noExtra(where, p, 1);
+  const id = p.positional[0];
+  const ws = workspaceFlag(where, p);
+  if (args.includes("--none")) {
+    if (id || !ws)
+      throw new UsageError(`${where} --none takes -w <project> and no id`);
+    setPoc(d.stateDir(), ws, null);
+    d.out(`${ws} has no point of contact`);
+    return 0;
+  }
+  if (!id) throw new UsageError(`${where} needs <id> or --none`);
+  const rec = agentRecord(d, id, ws);
+  if (!policyResolver(d)(rec)?.standing)
+    throw new AgentError(
+      `${rec.id} is not a standing agent, so it can't be ${rec.workspace}'s point of contact`,
+      { code: "not_standing" },
+    );
+  setPoc(d.stateDir(), rec.workspace, rec.id);
+  d.out(`${rec.id} is ${rec.workspace}'s point of contact`);
   return 0;
 }
 
@@ -2758,6 +2790,9 @@ export async function cmdAgents(
           return await keep(rest, d);
         case "set":
           return await setAgent(rest, d);
+        case "poc":
+          await loadAgentWorkspaces(deps);
+          return pointOfContact(rest, d);
         case "handoff":
           await loadAgentWorkspaces(deps);
           return await handoff(

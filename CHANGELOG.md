@@ -12,6 +12,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- A person can set a project's one point of contact with `agents poc <id> -w <project>` (issue 2435).
 - An agent in a Hub group, or a project's point of contact, counts as standing without a persona flag (issue 2435).
 - A worker (an agent that is not standing) now ends when the pull request it opened merges or closes, instead of rotating to a new session. `on_pr_merged: false` keeps it running (issue 2435).
 
@@ -37,7 +38,6 @@ config and manifest changes a distribution must make to move to it under
 - A standing agent is also rotated between turns when its context passes a size (default 150000 tokens), or at a daily hour (off by default). Both are rows under Settings, Rotation (issue 2435).
 
 ### Changed
-
 
 - The distribution's config file (`config/<product>.yml`) names one maintainer by GitHub login (`maintainer: octocat`, issue 2443). The Den whose signed-in person is that login is the lead: it watches npm and commits the pin. Every other Den follows the team's pin, with no role to set. With no maintainer every Den follows, and Den says so once. `server_agent.role: follower` in `user.yml` stays as an override.
 - A Den that follows its team's pin now reads the pin on the distribution repo's default branch, not the local file (issue 2443). When the team's pin is ahead, Den pulls it (fast-forward only), installs that exact version and restarts, between the agent's turns. If the distribution's folder has uncommitted changes, has its own commits or is on another branch, Den says so and stops without touching it. Nothing is committed in your name.
