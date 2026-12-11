@@ -22,6 +22,7 @@ export interface EdgeConfig {
   namedRoutes?: string[];
   ports: EdgePorts | null;
   stateDir: string;
+  managed?: false;
   defaultStateDir?: string;
   tls: EdgeTls;
   tlsFrom: "explicit" | "legacy" | "implicit";
