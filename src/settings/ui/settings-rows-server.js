@@ -1186,7 +1186,7 @@ export const SERVER_ROWS = [
       "Comma-separated IP addresses the proxy publishes its ports on, for example 127.0.0.1, 100.64.0.5. IPv6 goes in brackets: [::1]. Keep 127.0.0.1 to open it on this machine. Empty: every address. Takes effect at the next __DEN_CLI__ edge up.",
     keywords: ["edge", "proxy", "publish", "bind", "address", "interface"],
     scope: "user",
-    keys: ["edge.publish_addresses"],
+    keys: ["edge_publish_addresses"],
     control: { type: "text" },
     read: (ctx) => ctx.data.edge_publish_addresses ?? "",
     write: (v, ctx) =>

@@ -1229,7 +1229,7 @@
   "server.edge_publish_addresses": {
     "scope": "user",
     "keys": [
-      "edge.publish_addresses"
+      "edge_publish_addresses"
     ]
   },
   "server.sessions_close_grace": {
