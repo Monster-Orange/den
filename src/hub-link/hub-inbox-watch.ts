@@ -124,7 +124,7 @@ export function inboxText(e: InboxEvent, o: DeliveryOwner): string {
         ? `requested changes on ${doc}`
         : `commented on ${doc}`;
   const out = [
-    `from: ${e.authorAgent ? `${agentOn(e.authorAgent, e.by)} (an agent)` : `${e.by} (${mine ? "your person" : "someone else"})`} · via: Hub ${e.url || "(no link)"}`,
+    `from: ${e.authorAgent ? `${agentOn(e.authorAgent, e.by)} (an agent)` : `${e.by} (${o.authorUnconfirmed?.() ? "author_unconfirmed" : mine ? "your person" : "someone else"})`} · via: Hub ${e.url || "(no link)"}`,
     `${e.by} ${what} in Hub.`,
   ];
   const note = stripLookalikes(e.body).trim();

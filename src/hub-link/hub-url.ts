@@ -56,3 +56,10 @@ export function defaultHubUrl(den: unknown, user: unknown = {}): DefaultHubUrl {
   if (!url || hubUrlProblem(url)) return { ...builtIn, ignored: String(v) };
   return { url, from: "distribution" };
 }
+
+export function hubTellsAgents(url: string): boolean {
+  const m = /^(\d+)\.(\d+)\.(\d+)/.exec(hubVersionSeen(url) ?? "");
+  if (!m) return false;
+  const [major, minor, patch] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  return major > 0 || minor > 2 || (minor === 2 && patch >= 65);
+}

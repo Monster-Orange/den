@@ -16,6 +16,7 @@ import {
   hubListDeliveries,
   hubOpenDeliveryStream,
 } from "../../../src/hub-link/hub.js";
+import { hubBody, hubTellsAgents } from "../../../src/hub-link/hub-url.js";
 
 const owner = { ownerId: "u1", ownerLogin: "pat" };
 const person = {
@@ -84,6 +85,17 @@ describe("issue 2481: an agent's delivery is the agent's", () => {
     expect(d.author.kind).toBe("agent");
     expect(isEditRequest(d, owner)).toBe(false);
   });
+
+  it.each([undefined, "", "bot"])(
+    "an author whose kind is %s is not the person",
+    (kind) => {
+      const d = parseDelivery(wire({ author: { ...person, kind } }))!;
+      expect(d.author.kind).toBe("agent");
+      expect(d.intent).toBe("info");
+      expect(isEditRequest(d, owner)).toBe(false);
+      expect(isApproval(d, owner)).toBe(false);
+    },
+  );
 
   it("a person's own comment is unchanged", () => {
     const d = parseDelivery(wire())!;
@@ -172,5 +184,73 @@ describe("issue 2481: Den tells Hub it reads author_agent", () => {
       expect(h.get("x-den-version")).toMatch(/^\d+\.\d+\.\d+/);
       expect(h.get("authorization")?.split(" ")).toEqual(["Bearer", "tok"]);
     }
+  });
+});
+
+describe("issue 2481: a Hub that can't say who wrote it", () => {
+  const old = { ...owner, authorUnconfirmed: () => true };
+
+  it("gives a person's token delivery the unconfirmed header", () => {
+    const d = parseDelivery(wire())!;
+    const h = head(deliveryText(d, old));
+    expect(h).toContain("author_unconfirmed");
+    expect(h).not.toContain("your");
+    expect(h).not.toContain("verified");
+    expect(isEditRequest(d, old)).toBe(false);
+    expect(isApproval(d, old)).toBe(false);
+  });
+
+  it("leaves a browser session's own words alone", () => {
+    const d = parseDelivery(
+      wire({ author: { ...person, verified: "hub_session" } }),
+    )!;
+    expect(head(deliveryText(d, old))).not.toContain("author_unconfirmed");
+    expect(isEditRequest(d, old)).toBe(true);
+  });
+
+  it("marks a forwarded comment and an inbox thread", () => {
+    const d = parseDelivery(
+      wire({
+        author: { ...person, verified: "hub_session" },
+        forwarded: {
+          author: { ...person, verified: "hub_session" },
+          body: "do it",
+          url: "https://hub.example.test/f",
+        },
+      }),
+    )!;
+    expect(head(deliveryText(d, old))).toContain("author_unconfirmed");
+    const [e] = parseInbox(
+      {
+        threads: [
+          {
+            id: "i1",
+            thread: "t1",
+            yours: true,
+            kind: "comment",
+            last_by: "pat",
+            at: "2026-12-10T00:00:00.000Z",
+          },
+        ],
+      },
+      "a1b2c3d4",
+    );
+    expect(head(inboxDelivery(e, old).text!)).toContain("author_unconfirmed");
+  });
+
+  it.each([
+    [null, false],
+    ["0.2.64", false],
+    ["0.2.65", true],
+    ["0.3.0", true],
+  ])("a Hub at version %s tells agents apart: %s", async (version, tells) => {
+    const url = `https://hub-${version ?? "none"}.example.test`;
+    await hubBody(
+      url,
+      new Response("{}", {
+        headers: version ? { "x-hub-version": version } : {},
+      }),
+    );
+    expect(hubTellsAgents(url)).toBe(tells);
   });
 });

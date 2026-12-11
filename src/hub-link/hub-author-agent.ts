@@ -59,3 +59,20 @@ export function neverDecides(d: {
   delete d.decision;
   delete d.heldState;
 }
+
+export const via = (v: string): string =>
+  v === "hub_session" ? "Hub session" : "Hub token"; // words-ok: the agreed SEC-3 header the agent reads
+
+export const quote = (t: string): string =>
+  t
+    .split("\n")
+    .map((l) => `> ${l}`)
+    .join("\n");
+
+export const unconfirmedAuthor = (
+  a: { kind: string; verified: string },
+  o: { authorUnconfirmed?: () => boolean },
+): boolean =>
+  a.kind === "person" &&
+  a.verified === "hub_token" &&
+  !!o.authorUnconfirmed?.();

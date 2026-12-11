@@ -4,6 +4,9 @@ import {
   agentOn,
   asAgent,
   neverDecides,
+  quote,
+  unconfirmedAuthor,
+  via,
   readAuthorAgent,
   wireAuthorAgent,
   wireForwarded,
@@ -92,6 +95,7 @@ export interface DeliveryOwner {
   ownerId?: string;
   ownerLogin?: string;
   company?: string;
+  authorUnconfirmed?: () => boolean;
 }
 
 const MAX_BODY = 20_000;
@@ -151,7 +155,7 @@ function readAuthor(v: unknown, o: ReadOpts): DeliveryAuthor | null {
     id,
     login,
     name: line(s(a.name)) || login || "someone",
-    kind: a.kind === "agent" ? "agent" : "person",
+    kind: a.kind === "person" ? "person" : "agent",
     verified,
   };
 }
@@ -393,6 +397,7 @@ export function approvalNoticeText(d: Delivery, o: DeliveryOwner): string {
 
 export function isOwner(a: DeliveryAuthor, o: DeliveryOwner): boolean {
   if (a.kind !== "person" || a.verified === "fixture") return false;
+  if (unconfirmedAuthor(a, o)) return false;
   if (o.ownerId) return a.id === o.ownerId;
   return (
     !!o.ownerLogin &&
@@ -403,12 +408,10 @@ export function isOwner(a: DeliveryAuthor, o: DeliveryOwner): boolean {
 
 function who(a: DeliveryAuthor, o: DeliveryOwner): string {
   if (a.kind === "agent") return "an agent";
+  if (unconfirmedAuthor(a, o)) return "author_unconfirmed";
   if (isOwner(a, o)) return "your person";
   return o.company ? `someone else in ${line(o.company)}` : "someone else";
 }
-
-const via = (v: Verified) =>
-  v === "hub_session" ? "Hub session" : "Hub token"; // words-ok: the agreed SEC-3 header the agent reads
 
 function byLine(
   a: DeliveryAuthor,
@@ -419,14 +422,8 @@ function byLine(
     return `test fixture, not verified: ${a.login || a.name}`;
   if (agent)
     return `${agentOn(agent, a.name)}, for ${a.login || "someone"} (an agent · verified by ${via(a.verified)})`;
-  return `${a.name} (${who(a, o)} · verified by ${via(a.verified)})`;
+  return `${a.name} (${who(a, o)} · ${unconfirmedAuthor(a, o) ? "" : "verified by "}${via(a.verified)})`;
 }
-
-const quote = (t: string) =>
-  t
-    .split("\n")
-    .map((l) => `> ${l}`)
-    .join("\n");
 
 export function isEditRequest(d: Delivery, o: DeliveryOwner): boolean {
   return d.intent !== "info" && isOwner(d.author, o);
@@ -439,7 +436,7 @@ export function deliveryText(d: Delivery, o: DeliveryOwner): string {
   const fa = d.forwarded?.author;
   const fg = d.forwarded?.authorAgent;
   if (fa)
-    head += ` · forwarding a comment by ${fa.verified === "fixture" || fg ? byLine(fa, o, fg) : `${fa.name} (${who(fa, o)})`}`;
+    head += ` · forwarding a comment by ${fa.verified === "fixture" || fg ? byLine(fa, o, fg) : `${fa.name} (${who({ ...fa, verified: "hub_token" }, o)})`}`;
   head += ` · via: Hub comment ${d.thread.url || "(no link)"}`;
   if (d.createdAt) head += ` · at ${d.createdAt}`;
   const on = d.thread.artifact ? ` on "${d.thread.artifact}"` : "";
