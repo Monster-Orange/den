@@ -298,6 +298,60 @@ describe("a scoped server", () => {
   });
 });
 
+describe("service_exec", () => {
+  const ask = async (args: Record<string, unknown>) => {
+    const { api, calls } = fakeApi([{ state: "done", result: { ok: true } }]);
+    const r = await callTool("service_exec", args, ctx(api));
+    return { r, body: calls.find((c) => c.path === "/api/approvals")?.body };
+  };
+
+  it("asks the person with the stack, the service and the argv as given, and no other way in", async () => {
+    const argv = ["python", "reset.py", "--user", "a; $(b)"];
+    const { r, body } = await ask({ stack: "shop", service: "web", argv });
+    expect(r.isError).toBe(false);
+    expect(body).toEqual({
+      action: "service_exec",
+      args: { stack: "shop", service: "web", argv },
+    });
+  });
+
+  it("carries the project and the timeout when given", async () => {
+    const { body } = await ask({
+      stack: "shop",
+      service: "web",
+      argv: ["true"],
+      workspace: "north",
+      timeout_seconds: 9,
+    });
+    expect(body).toEqual({
+      action: "service_exec",
+      args: {
+        stack: "shop",
+        service: "web",
+        argv: ["true"],
+        workspace: "north",
+        timeout: 9,
+      },
+    });
+  });
+
+  it("refuses an empty argv, a missing stack or service, and any env but local, before asking", async () => {
+    for (const args of [
+      { stack: "shop", service: "web", argv: [] },
+      { stack: "shop", service: "web", argv: [1] },
+      { stack: "shop", service: "web" },
+      { service: "web", argv: ["x"] },
+      { stack: "shop", argv: ["x"] },
+      { stack: "shop", service: "web", argv: ["x"], env: "dev" },
+    ]) {
+      const { r, body } = await ask(args);
+      expect(r.isError).toBe(true);
+      expect(r.text).toMatch(/^Refused: /);
+      expect(body).toBeUndefined();
+    }
+  });
+});
+
 describe("SRV-1b: den_update", () => {
   it("asks for den_update with the version (latest by default) and reason; says to end the turn", async () => {
     const { api, calls } = fakeApi([], () => ({

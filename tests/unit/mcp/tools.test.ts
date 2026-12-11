@@ -163,7 +163,7 @@ describe("tool registration", () => {
 
   it("approvalsState says which state is in effect", () => {
     expect(approvalsState(cfg())).toMatch(
-      /^held writes on: workspace_create, repo_add, hub_connect, den_restart_server, den_update, agent_create, persona_create, persona_update, repo_clone, project_mode, project_agent_cap, hub_project_create, hub_link, project_mcp_add, project_mcp_remove, project_mcp_update, project_event_feed_add, project_event_feed_remove, agent_folder, agent_mode, agent_sandbox_set, setting_change, gate_settings_set, gate_runner_token_create, gate_box_set, gate_box_remove, host_restart, web_url_set, gate_runner_entry_set, service_try, verify_run, agent_import, approval_policy, pr_close, report, agent_stop follow the approval policy: one that widens what an agent may do runs only after the person's Allow/,
+      /^held writes on: workspace_create, repo_add, hub_connect, den_restart_server, den_update, agent_create, persona_create, persona_update, repo_clone, project_mode, project_agent_cap, hub_project_create, hub_link, project_mcp_add, project_mcp_remove, project_mcp_update, project_event_feed_add, project_event_feed_remove, agent_folder, agent_mode, agent_sandbox_set, setting_change, gate_settings_set, gate_runner_token_create, gate_box_set, gate_box_remove, host_restart, web_url_set, gate_runner_entry_set, service_try, verify_run, agent_import, approval_policy, pr_close, report, agent_stop, service_exec follow the approval policy: one that widens what an agent may do runs only after the person's Allow/,
     );
     expect(approvalsState(cfg({ approvals: false }))).toMatch(
       /^held writes off \(mcp\.approvals: false\)/,
@@ -172,7 +172,8 @@ describe("tool registration", () => {
 
   it("there is no deploy tool and nothing for the never-exposed routes", () => {
     const names = toolsFor(cfg()).map((t) => t.name);
-    for (const n of names.filter((x) => x !== "gate_settings_set"))
+    const held = ["gate_settings_set", "service_exec"];
+    for (const n of names.filter((x) => !held.includes(x)))
       expect(n).not.toMatch(/deploy|sudo|terminal|editor|settings|aws|exec/);
   });
 });
@@ -688,5 +689,23 @@ describe("a web server older than the MCP server", () => {
       "Den was updated to 0.3.0-dev.38, but the web server is still running 0.3.0-dev.37",
     );
     expect(r.text).toContain("acme web restart");
+  });
+});
+
+describe("service_exec registration", () => {
+  it("is a held write: there with approvals on, gone with them off, and never in the actions", () => {
+    expect(APPROVAL_TOOL_NAMES).toContain("service_exec");
+    expect(ACTION_TOOL_NAMES).not.toContain("service_exec");
+    expect(toolsFor(cfg()).map((t) => t.name)).toContain("service_exec");
+    expect(
+      toolsFor(cfg({ approvals: false })).map((t) => t.name),
+    ).not.toContain("service_exec");
+  });
+
+  it("a scoped agent has the project pinned", () => {
+    const t = toolsFor(cfg(), { workspace: "north", actor: "agent:a" }).find(
+      (x) => x.name === "service_exec",
+    )!;
+    expect(t.shape).not.toHaveProperty("workspace");
   });
 });

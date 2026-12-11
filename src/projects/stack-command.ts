@@ -30,6 +30,7 @@ import {
 import { resolveStackNamespace } from "./stacks/namespace.js";
 import type { StackConfig } from "./stacks/types.js";
 import { STACK_HEALTH_UNKNOWN_EXIT } from "../shared/constants.js";
+import { cmdStackExec } from "./stack-exec-command.js";
 
 function serviceFlag(args: string[]): { service?: string; rest: string[] } {
   const rest: string[] = [];
@@ -128,6 +129,11 @@ async function stackServiceCommand(
 }
 
 export async function cmdStack(argv: string[]): Promise<void> {
+  if (argv[0] === "exec") return cmdStackExec(argv.slice(1));
+  return stackMain(argv);
+}
+
+async function stackMain(argv: string[]): Promise<void> {
   const { service, rest } = serviceFlag(argv);
   const [sub = "ls", ...args] = rest;
   if (sub === "health") return stackHealthCommand(args, service);
@@ -258,7 +264,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
       return;
     default:
       throw new Error(
-        `Unknown stack command "${sub}". Use: ls | up | down | restart | health | ps | logs`,
+        `Unknown stack command "${sub}". Use: ls | up | down | restart | health | ps | logs | exec`,
       );
   }
 }

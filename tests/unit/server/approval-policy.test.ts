@@ -4,6 +4,7 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
+import { serviceExecAction } from "../../../src/approvals/held-service-exec.js";
 import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 import {
   HELD_WRITE_RISK,
@@ -42,7 +43,23 @@ const ok = (summary: string, args: Record<string, unknown>) => ({
   params: {},
   details: [],
 });
+const execRan: string[][] = [];
 const actions: HeldActions = {
+  service_exec: serviceExecAction({
+    context: () =>
+      ({ stacks: { shop: { name: "shop" } }, workspace: "main" }) as never,
+    assertExecable: () => undefined,
+    exec: (_c, _s, _service, argv) => {
+      execRan.push([...argv]);
+      return {
+        exitCode: 0,
+        timedOut: false,
+        stdout: "",
+        stderr: "",
+        truncated: { stdout: false, stderr: false },
+      };
+    },
+  }),
   project_mode: {
     check: (a) => ({
       ...ok(`set project north's mode: edits → ${String(a.mode)}`, {
@@ -442,6 +459,27 @@ describe("issue 160 (0.4.65): watched, critical, person-only, first uses", () =>
       "critical: deletes",
     ]);
     expect(clones).toEqual([]);
+  });
+
+  it("a command in a stack service always waits for the person, even with every setting at auto", async () => {
+    for (const set of [
+      undefined,
+      { policy: "auto", writes: { service_exec: "auto" } },
+    ]) {
+      await reset();
+      execRan.length = 0;
+      install = set;
+      projects.north = set;
+      const r = await ask({
+        action: "service_exec",
+        args: { stack: "shop", service: "web", argv: ["true"] },
+      });
+      expect([r.body.state, r.body.askedBecause]).toEqual([
+        "pending",
+        "critical: secrets",
+      ]);
+      expect(execRan).toEqual([]);
+    }
   });
 
   it("a project's own critical list makes those kinds ask", async () => {

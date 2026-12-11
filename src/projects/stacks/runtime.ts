@@ -139,7 +139,7 @@ export function projectOwnership(
 export function assertStackOwned(
   ctx: StackContext,
   s: StackConfig,
-  verb: "up" | "down" | "restart",
+  verb: "up" | "down" | "restart" | "exec",
 ): void {
   const o = projectOwnership(ctx, s);
   if (!o.foreign.length) return;
@@ -229,14 +229,14 @@ function placeholderSecretEnv(s: StackConfig): Record<string, string> {
   );
 }
 
-function interpolationEnv(
+export function interpolationEnv(
   ctx: StackContext,
   s: StackConfig,
 ): NodeJS.ProcessEnv {
   return { ...composeEnv(ctx, s), ...placeholderSecretEnv(s) };
 }
 
-function baseArgs(ctx: StackContext, s: StackConfig): string[] {
+export function baseArgs(ctx: StackContext, s: StackConfig): string[] {
   return [
     "compose",
     "-p",

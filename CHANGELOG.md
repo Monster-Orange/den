@@ -20,6 +20,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- `stack exec <stack> <service> -- <command…>` runs one command inside a running stack service, and agents have the same as the MCP tool `service_exec` (issue 2178). The words after `--` go to the program as they are (no shell, no terminal); Den exits with the command's exit code, and `--timeout` stops it (default 300 seconds). The tool always waits for the person's Allow, whatever the approval policy says, showing the stack, the service and the exact argv, and answers with the exit code and the output, each at most 64 KB and redacted. It is refused for a stack Den didn't start, a service that isn't running and an empty command.
 - The Hub address is already filled in when you connect a Den to a Hub, in Settings, `hub connect` and `hub_connect`: your distribution's `hub.default_url`, else Den's built-in address (issue 2468). `hub connect [<url>]` is new. Connect also tells Hub this Den's company, so Hub can preselect it.
 - A standing agent is also rotated between turns when its context passes a size (default 150000 tokens), or at a daily hour (off by default). Both are rows under Settings, Rotation (issue 2435).
 

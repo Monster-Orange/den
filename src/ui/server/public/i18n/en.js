@@ -126,5 +126,13 @@
     "set.server.pin_commit.o.pr": "Pull request",
     "set.server.pin_commit.o.off": "Off",
     "set.server.pin_commit.find": "pin update commit",
+    "ap.do.service_exec": "Run {argv} in {service} of the stack {stack}",
+    "crit.k.service_exec": "Run a command in a stack service",
+    "ap.det.service_exec.what":
+      'Runs one command inside the running service "{service}" of the stack "{stack}": no shell, no terminal.',
+    "ap.det.service_exec.argv":
+      "The exact command, one item per argument: {argv}",
+    "ap.det.service_exec.reports":
+      "Den reports the exit code and the output, secrets redacted, at most 64 KB of each.",
   });
 })(window.denMessages);
