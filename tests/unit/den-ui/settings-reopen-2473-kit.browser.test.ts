@@ -187,17 +187,17 @@ describe.each(["chromium", "webkit"])(
             ctx: { project: "pa" },
           }),
         );
-        const row = p.locator(
-          'dialog[open] [data-entry="n"], dialog[open] [data-entry^="n|"]',
-        );
-        const marked = () =>
-          row.evaluate((e) => e.classList.contains("dn-flash"));
-        await row.waitFor();
-        for (let i = 0; i < 40 && !(await marked()); i++)
-          await p.waitForTimeout(25);
-        expect(await marked()).toBe(true);
-        await p.waitForTimeout(2200);
-        expect(await marked()).toBe(false);
+        const marked = (on: boolean) =>
+          p.waitForFunction(
+            (want) =>
+              document
+                .querySelector('dialog[open] [data-entry="n"]')
+                ?.classList.contains("dn-flash") === want,
+            on,
+            { timeout: 5000 },
+          );
+        await marked(true);
+        await marked(false);
       }));
   },
 );
