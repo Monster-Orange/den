@@ -404,8 +404,13 @@ export const ROT_KEYS = [
   ["on_pr_merged", "When its PR merges", "true or false"],
   ["after_context_tokens", "Context size limit", "a number, or never"],
   ["daily_hour", "Daily rotation hour", "an hour from 0 to 23, or off"],
+  ["relaunch_gap_minutes", "Minutes between automatic relaunches", "1 to 1440"],
 ];
-const ROT_TEXT_KEYS = ["after_context_tokens", "daily_hour"];
+const ROT_TEXT_KEYS = [
+  "after_context_tokens",
+  "daily_hour",
+  "relaunch_gap_minutes",
+];
 const rotVal = (v) => (v === undefined ? "" : String(v));
 const rotScope = (v) => {
   const x = ROT_SCOPES.find((r) => r[0] === v);
@@ -490,7 +495,8 @@ export function rotationValue(key, raw) {
       : /^\d+$/.test(v)
         ? Number(v)
         : v;
-  if (key === "daily_hour") return /^\d+$/.test(v) ? Number(v) : v;
+  if (key === "daily_hour" || key === "relaunch_gap_minutes")
+    return /^\d+$/.test(v) ? Number(v) : v;
   if (key === "on_pr_merged")
     return v === "true" ? true : v === "false" ? false : v;
   return v;

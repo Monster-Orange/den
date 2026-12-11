@@ -61,6 +61,7 @@ import {
   OVERRIDE_SCOPES,
   type OverrideScope,
 } from "../shared/agents/rotate-settings.js";
+import { autoRelaunchHeld, noteStartSize } from "./rotation-guard.js";
 import { UNASKED_EXIT_WINDOW_MINUTES_DEFAULT } from "../shared/den-config.js";
 import { auditConfig } from "../logs-audit/config-audit.js";
 import { NotificationStore } from "../notifications/notifications.js";
@@ -96,9 +97,22 @@ function tellRelaunched(d: AgentsResolved, rec: AgentRecord): void {
       link: `/agents?project=${encodeURIComponent(rec.workspace)}`,
     });
   } catch {
-    /* empty */
+    return;
   }
 }
+
+const heldByGap = (
+  d: AgentsResolved,
+  rec: AgentRecord,
+  pol: RotationPolicy,
+  now: Date,
+): boolean =>
+  autoRelaunchHeld(
+    d.stateDir(),
+    rec,
+    pol.relaunchGapMinutes ?? ROTATE_DEFAULTS.relaunch_gap_minutes,
+    now,
+  );
 
 function markStandingTrigger(
   d: AgentsResolved,
@@ -111,11 +125,13 @@ function markStandingTrigger(
   const dailyHour = pol.dailyHour ?? -1;
   if (afterContextTokens <= 0 && dailyHour < 0) return;
   const files = agentFilesDir(d.stateDir(), rec.id);
+  const rt = afterContextTokens > 0 ? getRuntime(rec.runtime) : undefined;
+  const startTokens = rt?.startTokens?.(rec, d.env) ?? undefined;
+  if (startTokens !== undefined)
+    noteStartSize(d.stateDir(), rec, startTokens, afterContextTokens);
   const due = standingTriggerDue(readRotation(files), {
-    tokens:
-      afterContextTokens > 0
-        ? (getRuntime(rec.runtime)?.contextTokens?.(rec, d.env) ?? 0)
-        : 0,
+    tokens: rt?.contextTokens?.(rec, d.env) ?? 0,
+    startTokens,
     afterContextTokens,
     dailyHour,
     now,
@@ -152,6 +168,7 @@ export async function rotationTick(
         const rot = rotationOf(d, rec);
         if (!rot?.ready || (rot.onDue !== "auto" && !rot.relaunchWanted))
           continue;
+        if (!rot.relaunchWanted && heldByGap(d, rec, pol, now)) continue;
         let r: Relaunched;
         try {
           r = await relaunchAgent(d, rec.id, rec.workspace, {
@@ -190,6 +207,7 @@ export async function rotationTick(
       if (!rot?.due) continue;
       const wanted = rot.relaunchWanted === true;
       if (!wanted && (pol.onDue !== "auto" || rot.fellBack)) continue;
+      if (!wanted && heldByGap(d, rec, pol, now)) continue;
       if ((await agentTurnBusy(d, rec, s)) !== false) continue;
       const left = await leftRunningOf(d, rec, s);
       let mustAsk = false;
