@@ -351,9 +351,8 @@ function otherGroupsOpen() {
   try {
     return localStorage.getItem(OTHER_GROUPS_OPEN_KEY) === "1";
   } catch {
-    /* empty */
+    return false;
   }
-  return false;
 }
 
 function stoppedGroupHtml(rows) {
