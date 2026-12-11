@@ -132,7 +132,7 @@ describe.each(CASES)(
         const before = await read();
         await p.keyboard.press("Enter");
         await p.waitForFunction(() => (window as unknown as W).redrawn);
-        await p.locator('dialog[open] [data-of="2"]').first().waitFor({ state: "attached" });
+        await p.waitForFunction(() => document.querySelector('dialog[open] [data-of="2"]'));
         await still(p);
         expect(await read()).toEqual(before);
         expect(await p.evaluate(() => (window as unknown as W).slides)).toBe(0);
