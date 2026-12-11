@@ -1,3 +1,6 @@
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -377,6 +380,202 @@ describe("a dialog waiting for the person: Den never types into it", () => {
     await settle();
     expect(r.made[0].writes.length).toBe(before);
   }, 30_000);
+
+  const ENTER = /^[\r\n]+$/;
+  const READY = "\x1b[2J\x1b[H> ";
+
+  async function midType(
+    onBody: string,
+    run: (
+      d: ReturnType<typeof resolveAgentsDeps>,
+      sid: string,
+      rt: string,
+      flags: { dialog: number; notAtPrompt: number },
+      r: Rig,
+    ) => Promise<unknown>,
+  ) {
+    const r = await rig();
+    await started(r, null);
+    const d = resolveAgentsDeps(r.deps);
+    const sid = (record(r, "planner").session as { id: string }).id;
+    const rt = record(r, "planner").runtime as string;
+    r.made[0].emit(READY);
+    await settle();
+    const pty = r.made[0];
+    const write = pty.write.bind(pty);
+    let fired = false;
+    pty.write = (b: Buffer) => {
+      write(b);
+      if (!fired && b.toString().includes("go-mid-type")) {
+        fired = true;
+        pty.emit(onBody);
+      }
+    };
+    const flags = { dialog: 0, notAtPrompt: 0 };
+    const out = await run(d, sid, rt, flags, r);
+    await settle();
+    const wrote = () => pty.writes.map((w) => w.toString());
+    return { r, pty, d, sid, rt, flags, out, wrote };
+  }
+
+  const first = (
+    d: ReturnType<typeof resolveAgentsDeps>,
+    sid: string,
+    rt: string,
+    flags: { dialog: number; notAtPrompt: number },
+  ) =>
+    sendFirstInstruction(d, sid, rt, "go-mid-type", {
+      quietMs: 0,
+      maxMs: 0,
+      onDialog: () => void flags.dialog++,
+      onNotAtPrompt: () => void flags.notAtPrompt++,
+    });
+
+  it("a known dialog opens while the text is typed: Enter is not sent", async () => {
+    const t = await midType(DIALOG, first);
+    expect([t.out, t.flags]).toEqual([false, { dialog: 1, notAtPrompt: 0 }]);
+    expect(t.wrote().filter((w) => ENTER.test(w))).toEqual([]);
+  }, 30_000);
+
+  it("the screen turns into something neither the prompt nor a known dialog: Enter is not sent", async () => {
+    const t = await midType("\x1b[2J\x1b[HLoading a new view", first);
+    expect([t.out, t.flags]).toEqual([false, { dialog: 0, notAtPrompt: 1 }]);
+    expect(t.wrote().filter((w) => ENTER.test(w))).toEqual([]);
+  }, 30_000);
+
+  it("an unknown dialog drawn below the typed text: Enter is not sent", async () => {
+    const t = await midType(
+      "\r\n\r\n  Allow access to the new thing?\r\n" +
+        "  Press y to accept the change or n to refuse it now\r\n" +
+        "  Network access and your files will be opened to it\r\n",
+      first,
+    );
+    expect([t.out, t.flags]).toEqual([false, { dialog: 0, notAtPrompt: 1 }]);
+    expect(t.wrote().filter((w) => ENTER.test(w))).toEqual([]);
+  }, 30_000);
+
+  it("a different message while the first is still in the box: nothing typed", async () => {
+    const t = await midType(DIALOG, first);
+    t.pty.emit(READY + "go-mid-type");
+    await settle();
+    const before = t.pty.writes.length;
+    expect(
+      await sendFirstInstruction(t.d, t.sid, t.rt, "another message", {
+        quietMs: 0,
+        maxMs: 0,
+      }),
+    ).toBe(false);
+    await settle();
+    expect(t.pty.writes.length).toBe(before);
+  }, 30_000);
+
+  it("a Hub delivery's retry (typeIntoAgent) after the dialog: one copy, one Enter", async () => {
+    const t = await midType(DIALOG, (d) =>
+      typeIntoAgent(d, "planner", "go-mid-type", { onDraft: "refuse" }),
+    );
+    t.pty.emit(READY + "go-mid-type");
+    await settle();
+    expect(
+      await typeIntoAgent(t.d, "planner", "go-mid-type", { onDraft: "refuse" }),
+    ).toBe(true);
+    await settle();
+    const w = t.wrote();
+    expect(w.filter((x) => x.includes("go-mid-type"))).toHaveLength(1);
+    expect(w.filter((x) => ENTER.test(x))).toHaveLength(1);
+  }, 30_000);
+
+  it("the dialog closes with the text still in the box: the retry sends one copy and one Enter", async () => {
+    const t = await midType(DIALOG, first);
+    t.pty.emit(READY + "go-mid-type");
+    await settle();
+    const flags = { dialog: 0, notAtPrompt: 0 };
+    expect(await first(t.d, t.sid, t.rt, flags)).toBe(true);
+    await settle();
+    const w = t.wrote();
+    expect(w.filter((x) => x.includes("go-mid-type"))).toHaveLength(1);
+    expect(w.filter((x) => ENTER.test(x))).toHaveLength(1);
+  }, 30_000);
+
+  it("the dialog closes with the text gone: the retry types it again, once, then Enter", async () => {
+    const t = await midType(DIALOG, first);
+    t.pty.emit(READY);
+    await settle();
+    const flags = { dialog: 0, notAtPrompt: 0 };
+    expect(await first(t.d, t.sid, t.rt, flags)).toBe(true);
+    await settle();
+    const w = t.wrote();
+    expect(w.filter((x) => x.includes("go-mid-type"))).toHaveLength(2);
+    expect(w.filter((x) => ENTER.test(x))).toHaveLength(1);
+  }, 30_000);
+
+  it("a Hub delivery (typeIntoAgent) with a dialog mid-type: kept (false), no Enter", async () => {
+    const t = await midType(DIALOG, (d) =>
+      typeIntoAgent(d, "planner", "go-mid-type", { onDraft: "refuse" }),
+    );
+    expect(t.out).toBe(false);
+    expect(t.wrote().filter((w) => ENTER.test(w))).toEqual([]);
+  }, 30_000);
+
+  it("a message from the page (typeMessage) with a dialog mid-type: 409 dialog_open, no Enter", async () => {
+    const t = await midType(DIALOG, async (d, _sid, _rt, _f, r) => {
+      const rec = JSON.parse(
+        fs.readFileSync(
+          path.join(r.stateDir, "agents", "planner.json"),
+          "utf-8",
+        ),
+      );
+      return typeMessage(d, rec, "go-mid-type").then(
+        () => null,
+        (e) => e,
+      );
+    });
+    expect(t.out).toMatchObject({ status: 409, code: "dialog_open" });
+    expect(t.wrote().filter((w) => ENTER.test(w))).toEqual([]);
+  }, 30_000);
+
+  it("a first instruction through the start route, a dialog mid-type: no Enter", async () => {
+    const r = await rig();
+    const server = http.createServer((req, res) => {
+      const p = new URL(req.url ?? "/", "http://localhost").pathname;
+      void handleAgentRoutes(req, res, p, {
+        agents: r.deps,
+        instruction: { quietMs: 300, maxMs: 4000 },
+      });
+    });
+    await new Promise<void>((res) => server.listen(0, "localhost", res));
+    try {
+      const port = (server.address() as AddressInfo).port;
+      const res = await fetch(
+        `http://localhost:${port}/api/workspaces/north/agents`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            persona: "planner",
+            instruction: "go-mid-type",
+          }),
+        },
+      );
+      expect(res.status).toBeLessThan(300);
+      const pty = r.made[0];
+      const write = pty.write.bind(pty);
+      let fired = false;
+      pty.write = (b: Buffer) => {
+        write(b);
+        if (!fired && b.toString().includes("go-mid-type")) {
+          fired = true;
+          pty.emit(DIALOG);
+        }
+      };
+      pty.emit(READY);
+      await new Promise((done) => setTimeout(done, 1500));
+      const wrote = pty.writes.map((w) => w.toString());
+      expect(wrote.some((w) => w.includes("go-mid-type"))).toBe(true);
+      expect(wrote.filter((w) => ENTER.test(w))).toEqual([]);
+    } finally {
+      server.close();
+    }
+  }, 30_000);
 });
 
 describe("issue 664: typed only at the agent's input prompt", () => {
@@ -581,4 +780,34 @@ describe("issue 664: each runtime's input check", () => {
         ).toBe(false);
       }
     }, 30_000);
+});
+
+describe("each runtime sends Enter once its typed text is on the screen", () => {
+  const LONG =
+    "from: Pat (your person)\n" +
+    "Please read the plan and answer each point.\n".repeat(20) +
+    "> a quoted line\nthat is the end of it";
+
+  for (const id of runtimeIds())
+    for (const paste of [false, true])
+      it(`${id}, ${paste ? "bracketed paste" : "soft newlines"}`, async () => {
+        const r = await rig();
+        await started(r, null);
+        const d = resolveAgentsDeps(r.deps);
+        const sid = (record(r, "planner").session as { id: string }).id;
+        const ready = getRuntime(id)?.inputPrompt
+          ? "\x1b[2J\x1b[H> "
+          : "\x1b[2J\x1b[Hready";
+        r.made[0].emit((paste ? "\x1b[?2004h" : "") + ready);
+        await settle();
+        expect(
+          await sendFirstInstruction(d, sid, id, LONG, {
+            quietMs: 0,
+            maxMs: 0,
+          }),
+        ).toBe(true);
+        await settle();
+        const wrote = r.made[0].writes.map((w) => w.toString());
+        expect(wrote.filter((w) => w === "\r")).toHaveLength(1);
+      }, 30_000);
 });
