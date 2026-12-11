@@ -6,16 +6,20 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.108] - unreleased
 
+### Migrations
+
+- If the distribution's config file, `config/<product>.yml`, has `hub.url`, rename it to `hub.default_url`. Den now reads `hub.url` there as a fallback when `hub.default_url` is unset, and Doctor names it (`hub:old-url`) (issue 2500).
+
 ### Fixed
 
 - A stack route file the edge would reject can no longer take down every other stack's routes (issue 2408). `stack up` refuses to write a file whose router or service names another route file already uses, `edge up` and `stack up` set a bad route file aside in the edge's `rejected` folder and say so, and `edge status` and `edge routes` name such a file with its code instead of listing its routes as served.
 - CI: the jobs that run the edge's Docker tests pull their images (Traefik, nginx, Caddy, curl) from a mirror first (`scripts/ci-prepull-images.sh`), so Docker Hub refusing an anonymous pull no longer fails a shard. An image the mirror lacks comes from Docker Hub, with a warning (issue 2558).
+- `den create --hub <url>` now writes `hub.default_url`, so Connect fills the address in. It refuses an address that isn't https or carries a login or password (issue 2500).
 
 ## [0.4.107] - 2026-12-11
 
 ### Migrations
 
-- If the distribution's config file, `config/<product>.yml`, has `hub.url`, rename it to `hub.default_url`. Den now reads `hub.url` there as a fallback when `hub.default_url` is unset, and Doctor names it (`hub:old-url`) (issue 2500).
 - Verify and Ship › Releases are now off (issue 2486). If you use either, add it to the distribution's config file, `config/<product>.yml`: `features:` with `verify: true`, `releases: true`, or both. Nothing is deleted while one is off. With Releases off, agents no longer have `release_status`; Den's last update of itself (`denUpdate`) is in `status` instead.
 
 ### Added
@@ -33,7 +37,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- `den create --hub <url>` now writes `hub.default_url`, so Connect fills the address in. It refuses an address that isn't https or carries a login or password (issue 2500).
 - On a Den that shares the machine's edge (`edge.managed: false`), `stack up` now also connects the edge to the other running stacks' networks, so their containers reach the new site by name at once (issue 2542).
 - A second Den that shares the machine's edge (`edge.managed: false`) can run stacks: `stack up`, `restart` and `down` add and remove their routes without touching the edge, a stack name or host another Den holds is refused naming it, and `stack release <name>` clears a claim left behind (issue 2465).
 - With reduced motion on, a row picked from the Settings search no longer stays highlighted: the mark goes after the same time as the flash (issue 2473, den-ui 0.30.0).
