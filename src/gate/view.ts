@@ -2,7 +2,8 @@ import {
   expectedStart,
   loadHold,
   memoryHold,
-  swapHold,
+  swapHoldFor,
+  type SwapHold,
   overrun,
   priorityIds,
   queueEnd,
@@ -11,6 +12,7 @@ import {
   type EstimateSource,
   type MachineReading,
 } from "./rules.js";
+import { swapSlot } from "./swap-pressure.js";
 import { boxEndpoints, boxSkipReason, type GateBox } from "./boxes.js";
 import { classOf, windowHeld } from "./classes.js";
 import { vmOvercommit } from "./vms.js";
@@ -52,7 +54,14 @@ export interface GateSlotView {
     cores?: number;
   };
   memoryHold?: { free: number | null; limit: number; unavailable?: true };
-  swapHold?: { usedGb: number | null; limitGb: number; unavailable?: true };
+  swapHold?: {
+    usedGb: number | null;
+    limitGb: number;
+    cause?: SwapHold["cause"];
+    grewGb?: number;
+    windowSeconds?: number;
+    unavailable?: true;
+  };
   startHold?: { load: number; limit: number; since: string };
 }
 
@@ -160,7 +169,7 @@ export function gateView(
   const freeMem = store.freeMemory();
   const memHold = memoryHold(all, settings, freeMem);
   const swapGb = store.swapUsedGb();
-  const swHold = swapHold(all, settings, swapGb);
+  const swapFor = swapHoldFor(all, settings, store.swapRead(), freeMem);
   const slots: GateSlotView[] = all.map((e) => ({
     id: e.id,
     kind: e.kind,
@@ -209,19 +218,7 @@ export function gateView(
             : { free: Math.round(memHold.free), limit: memHold.limit },
         }
       : {}),
-    ...(swHold &&
-    !e.grantedAt &&
-    (!e.where || e.where === "local" || e.where === "any")
-      ? {
-          swapHold: swHold.unavailable
-            ? {
-                usedGb: null,
-                limitGb: swHold.limitGb,
-                unavailable: true as const,
-              }
-            : { usedGb: swHold.usedGb, limitGb: swHold.limitGb },
-        }
-      : {}),
+    ...swapSlot(e, swapFor(e)),
     ...(e.grantedAt
       ? {
           grantedAt: e.grantedAt,

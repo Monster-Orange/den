@@ -75,7 +75,8 @@ import {
   priorityIds,
   queueOrder,
   queuePlace,
-  swapHold,
+  swapHoldFor,
+  type SwapRead,
   unclaimed,
   type GateEntry,
   type GateKind,
@@ -83,6 +84,13 @@ import {
   type MachineReading,
   onOff,
 } from "./rules.js";
+import {
+  swapGbFromMeminfo,
+  swapGbFromSysctl,
+  swapGrewGb,
+  swapSettings,
+} from "./swap-pressure.js";
+export { swapGbFromMeminfo, swapGbFromSysctl };
 
 export function gateDir(env: NodeJS.ProcessEnv = process.env): string {
   const set = env.DEN_GATE_DIR?.trim();
@@ -116,6 +124,8 @@ export type GateSettingsPatch = {
   reap_grace_seconds?: number | null;
   memory_free_min_percent?: number | null;
   swap_hold_gb?: number | null;
+  swap_grow_gb?: number | null;
+  swap_grow_window_seconds?: number | null;
   memory_reading_keep_seconds?: number | null;
   vm_memory_share?: number | null;
   overrun_margin_minutes?: number | null;
@@ -199,6 +209,8 @@ export const GATE_LIMITS: Record<
   reap_grace_seconds: { min: 0, max: 600, int: true },
   memory_free_min_percent: { min: 0, max: 90, int: false },
   swap_hold_gb: { min: 0, max: 1024, int: false },
+  swap_grow_gb: { min: 0, max: 1024, int: false },
+  swap_grow_window_seconds: { min: 30, max: 3600, int: true },
   memory_reading_keep_seconds: { min: 0, max: 3600, int: true },
   vm_memory_share: { min: 0.1, max: 4, int: false },
   overrun_margin_minutes: { min: 0, max: 24 * 60, int: false },
@@ -499,27 +511,6 @@ export function realFreeMemory(
 
 let freeCache: { at: number; value: number } | undefined;
 
-const gb1 = (bytes: number) => Math.round((bytes / 1024 ** 3) * 10) / 10;
-
-export function swapGbFromSysctl(text: string): number {
-  const m = /used\s*=\s*([\d.]+)([KMG])/.exec(text);
-  if (!m) return NaN;
-  const mult = { K: 1024, M: 1024 ** 2, G: 1024 ** 3 }[m[2] as "K" | "M" | "G"];
-  return gb1(Number(m[1]) * mult);
-}
-
-export function swapGbFromMeminfo(text: string): number {
-  const kb = (k: string) => {
-    const m = new RegExp(`^${k}:\\s+(\\d+)\\s*kB`, "m").exec(text);
-    return m ? Number(m[1]) : NaN;
-  };
-  const total = kb("SwapTotal");
-  const free = kb("SwapFree");
-  return Number.isFinite(total) && Number.isFinite(free)
-    ? gb1((total - free) * 1024)
-    : NaN;
-}
-
 let swapCache: { at: number; value: number } | undefined;
 
 const MEASURED_PLATFORMS = new Set<NodeJS.Platform>(["darwin", "linux"]);
@@ -805,6 +796,13 @@ export class GateStore {
     }
   }
 
+  swapRead(): SwapRead {
+    const usedGb = this.swapUsedGb();
+    const seconds = this.settings().swapGrowWindowSeconds;
+    const grewGb = swapGrewGb(this.dir, this.now(), seconds, usedGb);
+    return { usedGb, grewGb };
+  }
+
   vms(): VmReading | null {
     try {
       if (this.fixedVms) return this.fixedVms();
@@ -926,7 +924,7 @@ export class GateStore {
           GATE_DEFAULTS.memoryFreeMinPercent,
         ),
         vmMemoryShare: num("vm_memory_share", GATE_DEFAULTS.vmMemoryShare),
-        swapHoldGb: num("swap_hold_gb", GATE_DEFAULTS.swapHoldGb),
+        ...swapSettings(num),
         memoryReadingKeepSeconds: num(
           "memory_reading_keep_seconds",
           GATE_DEFAULTS.memoryReadingKeepSeconds,
@@ -1448,7 +1446,7 @@ export class GateStore {
       this.load(),
       this.cores(),
       this.freeMemory(),
-      this.swapUsedGb(),
+      this.swapRead(),
     )) {
       const e = entries.find((x) => x.id === g.id)!;
       e.grantedAt = at;
@@ -1684,7 +1682,7 @@ export class GateStore {
     if (!now.grantedAt) {
       const set = this.settings();
       const mem = memoryHold(all, set, this.freeMemory());
-      const sw = swapHold(all, set, this.swapUsedGb());
+      const sw = swapHoldFor(all, set, this.swapRead(), this.freeMemory())(now);
       const here = !now.where || now.where === "local" || now.where === "any";
       const held =
         here && (mem || sw)

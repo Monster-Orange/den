@@ -2298,9 +2298,6 @@
     "set.server.menu_load_timeout": "Project menu load wait",
     "set.server.menu_load_timeout.d":
       "How long each page's top bar waits for its project menu to load before it counts as failed and tries again. A slow or stalled connection then never hides the menu until a reload. __DEN_CLI__ config web.menu_load_timeout_ms=8000",
-    "set.server.address_check_timeout": "Address check wait",
-    "set.server.address_check_timeout.d":
-      "How long __DEN_TITLE__ waits for an address to answer when it checks that the address reaches this __DEN_TITLE__, before it prints or opens it. __DEN_CLI__ config web.address_check_timeout_seconds=5",
     "set.server.address_check_retries": "Address check retries",
     "set.server.address_check_retries.d":
       "How many more times __DEN_TITLE__ asks an address that didn't answer in time. __DEN_CLI__ config web.address_check_retries=2",
@@ -2325,15 +2322,9 @@
     "set.server.owner_name_timeout": "GitHub name check at start, in seconds",
     "set.server.owner_name_timeout.d":
       "How long __DEN_TITLE__ waits at its start for the owner's name from their public GitHub profile, when it doesn't have the name yet. It never delays the start. __DEN_CLI__ config web.owner_name_timeout_seconds=10",
-    "set.server.ready_probe": "Readiness check, in seconds",
-    "set.server.ready_probe.d":
-      "How long one check that __DEN_TITLE__ is up waits for its answer. A busy machine answers late; a late answer still counts. __DEN_CLI__ config web.ready_probe_seconds=10",
     "set.server.start_wait": "Start wait, in seconds",
     "set.server.start_wait.d":
       "How long `web up` waits for __DEN_TITLE__ to be ready before it says it didn't start. A start that fails ends the wait at once. __DEN_CLI__ config web.start_wait_seconds=120",
-    "set.server.tools_probe": "Den tools' check of this install, in seconds",
-    "set.server.tools_probe.d":
-      "How long an agent's Den tools wait for __DEN_TITLE__ to say it is this install before a call is refused. A busy __DEN_TITLE__ answers late; a late answer still counts. The next call checks again. __DEN_CLI__ config web.tools_probe_seconds=30",
     "set.server.gate_cpu": "Unit test runs at once, on this machine",
     "set.server.gate_cpu.d":
       "How many unit-test runs (`gate run --kind cpu`) share this machine. Unit and browser test runs wait in separate lines. Every install and repo here shares the same queue. __DEN_CLI__ gate settings --cpu-slots 2",
@@ -2355,7 +2346,14 @@
     "set.server.gate_swap_hold_gb":
       "Hold new runs here over this much swap in use (GB)",
     "set.server.gate_swap_hold_gb.d":
-      "New test runs on this machine wait while the swap in use is over this many GB, but only while another run here is going: with none going, the next one starts. A machine can show plenty of free memory while swap fills. Test boxes still take their runs. 0 turns the hold off. __DEN_CLI__ gate settings --swap-hold-gb 8",
+      "New test runs on this machine wait while the swap in use is over this many GB and the machine is under pressure: swap is still growing, or free memory is under its minimum. They wait only while another run here is going. Release runs pass this hold. Test boxes still take their runs. 0 turns the hold off. __DEN_CLI__ gate settings --swap-hold-gb 8",
+    "set.server.gate_swap_grow_gb": "Swap growth that counts as pressure (GB)",
+    "set.server.gate_swap_grow_gb.d":
+      "Swap over its limit holds new runs here only if it grew by more than this many GB within the window below. High swap that stays flat holds nothing. 0 means growth never holds. __DEN_CLI__ gate settings --swap-grow-gb 2",
+    "set.server.gate_swap_grow_window_seconds":
+      "Swap growth is measured over (seconds)",
+    "set.server.gate_swap_grow_window_seconds.d":
+      "How far back swap growth is measured. __DEN_CLI__ gate settings --swap-grow-window-seconds 300",
     "set.server.gate_memory_reading_keep_seconds":
       "If a memory reading fails, keep the last one for (seconds)",
     "set.server.gate_memory_reading_keep_seconds.d":

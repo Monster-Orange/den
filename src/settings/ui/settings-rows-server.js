@@ -522,13 +522,40 @@ export const SERVER_ROWS = [
     category: "server",
     label: "Hold new runs here over this much swap in use (GB)",
     description:
-      "New test runs on this machine wait while the swap in use is over this many GB, but only while another run here is going: with none going, the next one starts. A machine can show plenty of free memory while swap fills. Test boxes still take their runs. 0 turns the hold off. __DEN_CLI__ gate settings --swap-hold-gb 8",
+      "New test runs on this machine wait while the swap in use is over this many GB and the machine is under pressure: swap is still growing, or free memory is under its minimum. They wait only while another run here is going. Release runs pass this hold. Test boxes still take their runs. 0 turns the hold off. __DEN_CLI__ gate settings --swap-hold-gb 8",
     keywords: ["gate", "slot", "tests", "queue", "memory", "swap"],
     scope: "user",
     keys: ["gate_slots.swap_hold_gb"],
     control: { type: "number", min: 0, max: 1024, step: 1 },
     read: (ctx) => ctx.data.gate_slots?.swapHoldGb ?? 8,
     write: (v, ctx) => ctx.post({ gate_slots: { swap_hold_gb: v } }),
+  },
+  {
+    id: "server.gate_swap_grow_gb",
+    category: "server",
+    label: "Swap growth that counts as pressure (GB)",
+    description:
+      "Swap over its limit holds new runs here only if it grew by more than this many GB within the window below. High swap that stays flat holds nothing. 0 means growth never holds. __DEN_CLI__ gate settings --swap-grow-gb 2",
+    keywords: ["gate", "slot", "tests", "queue", "memory", "swap"],
+    scope: "user",
+    keys: ["gate_slots.swap_grow_gb"],
+    control: { type: "number", min: 0, max: 1024, step: 1 },
+    read: (ctx) => ctx.data.gate_slots?.swapGrowGb ?? 2,
+    write: (v, ctx) => ctx.post({ gate_slots: { swap_grow_gb: v } }),
+  },
+  {
+    id: "server.gate_swap_grow_window_seconds",
+    category: "server",
+    label: "Swap growth is measured over (seconds)",
+    description:
+      "How far back swap growth is measured. __DEN_CLI__ gate settings --swap-grow-window-seconds 300",
+    keywords: ["gate", "slot", "tests", "queue", "memory", "swap"],
+    scope: "user",
+    keys: ["gate_slots.swap_grow_window_seconds"],
+    control: { type: "number", min: 30, max: 3600, step: 1 },
+    read: (ctx) => ctx.data.gate_slots?.swapGrowWindowSeconds ?? 300,
+    write: (v, ctx) =>
+      ctx.post({ gate_slots: { swap_grow_window_seconds: v } }),
   },
   {
     id: "server.gate_memory_reading_keep_seconds",

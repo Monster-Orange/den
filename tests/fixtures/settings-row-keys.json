@@ -1042,6 +1042,18 @@
       "gate_slots.swap_hold_gb"
     ]
   },
+  "server.gate_swap_grow_gb": {
+    "scope": "user",
+    "keys": [
+      "gate_slots.swap_grow_gb"
+    ]
+  },
+  "server.gate_swap_grow_window_seconds": {
+    "scope": "user",
+    "keys": [
+      "gate_slots.swap_grow_window_seconds"
+    ]
+  },
   "server.gate_throwaway_sweep": {
     "scope": "user",
     "keys": [

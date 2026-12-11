@@ -48,10 +48,14 @@ kernel's free level (what `memory_pressure` prints); Linux reads
 MemAvailable. 0 turns it off; `gate settings --memory-free-min-percent N`
 sets it. `DEN_GATE_FREE_MEM` fixes the reading for tests and drills.
 
-New runs here also wait, on the same terms, while swap in use is over
-`swap_hold_gb` (default 8): macOS can show plenty of free memory while swap
-fills. `gate settings --swap-hold-gb N` sets it (0: off);
-`DEN_GATE_SWAP_GB` fixes the reading. `gate status`, its `--json` and the
+New runs here also wait while swap in use is over `swap_hold_gb` (default 8)
+and the machine is under pressure (issue 2512): swap grew by more than
+`swap_grow_gb` (default 2) within `swap_grow_window_seconds` (default 300), or
+free memory is under its minimum. macOS keeps swapped pages long after the
+pressure ends, so swap that is high but flat holds nothing. A release run
+passes a hold that is only about swap. `gate settings --swap-hold-gb N` sets
+the limit (0: off), `--swap-grow-gb N` and `--swap-grow-window-seconds N` the
+growth; `DEN_GATE_SWAP_GB` fixes the reading. `gate status`, its `--json` and the
 Gate pop-up show a run waiting on memory or swap, this machine's free memory
 and swap, and what running VMs reserve.
 
