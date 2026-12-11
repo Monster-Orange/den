@@ -191,8 +191,8 @@ export function renderDistribution(
     "",
     "# The Hub this Den connects to (Settings › Hub › Connect).",
     ...(opts.hubUrl
-      ? ["hub:", `  url: ${opts.hubUrl}`]
-      : ["# hub:", "#   url: https://hub.example.com"]),
+      ? ["hub:", `  default_url: ${opts.hubUrl}`]
+      : ["# hub:", "#   default_url: https://hub.example.com"]),
     "",
     "# Secrets backend: none (this distribution needs no secrets store), or",
     "# env (plain environment variables), doppler or 1password. A backend's",
@@ -400,9 +400,17 @@ export function parseCreateArgs(argv: string[], cwd: string): ParsedCreateArgs {
   };
 }
 
+function hubFlagProblem(url: string): string | null {
+  const u = URL.canParse(url) ? new URL(url) : null;
+  if (u?.username || u?.password)
+    return "Hub's address must not carry a login or password";
+  if (u && u.protocol !== "https:") return "Hub's address must be https";
+  return hubUrlProblem(url);
+}
+
 function parseHubFlag(v: string): string {
   const url = v.trim().replace(/\/+$/, "");
-  const bad = hubUrlProblem(url);
+  const bad = hubFlagProblem(url);
   if (bad)
     throw new Error(
       `--hub: ${bad.replace("hub.url", "Hub's address")}\n${CREATE_USAGE}`,
@@ -444,7 +452,7 @@ config/environments/local.json, manifests/ and tests/pillars/.
                          open, for example https://<cli>.local.example.com.
                          Without it, at a terminal, create asks (and
                          proposes one); else set it next: <cli> web url <address>
-  --hub <url>            hub.url: the Hub this Den connects to (https), so
+  --hub <url>            hub.default_url: the Hub this Den connects to (https), so
                          Settings › Hub opens on Connect
   --test-bed             mark the install a test bed (web.test_install: true):
                          its live checks run against stub agents, and the
