@@ -141,6 +141,11 @@ const CONFIG_FREE_COMMANDS = new Set<string>([
   "report",
 ]);
 
+function beforeTerminator(args: string[]): string[] {
+  const terminator = args.indexOf("--");
+  return terminator === -1 ? args : args.slice(0, terminator);
+}
+
 function configCheckedCommand(command: string): boolean {
   return TELEMETRY_COMMANDS.has(command) && !CONFIG_FREE_COMMANDS.has(command);
 }
@@ -311,8 +316,7 @@ class DenCLI extends DenCliServiceStatus {
   private async handleCommand(args: string[]): Promise<void> {
     const command = args[0];
 
-    const terminator = args.indexOf("--");
-    const ownArgs = terminator === -1 ? args : args.slice(0, terminator);
+    const ownArgs = beforeTerminator(args);
     if (command === "verify" && verifyOff(ownArgs)) return;
     if (
       command &&
