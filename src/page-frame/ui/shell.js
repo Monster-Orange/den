@@ -1455,8 +1455,7 @@
     "svp.close": "Close",
     "ag.new.folder": "Folder (optional)",
     "ag.repo": "Repo",
-    "ag.repo.help":
-      "Its repo's service cards list it. None: it shows under the whole project.",
+    "ag.repo.help": "Its repo's service cards list it. None: it shows under the whole project.",
     "ag.repo.auto": "From its folder",
     "ag.repo.none": "None (the whole project)",
     "ag.link.change": "Change",
@@ -1464,11 +1463,9 @@
     "ag.link.changeName": "Change the repo {id} works on",
     "ag.link.missing": "repo missing",
     "ag.link.title": "The repo {id} works on",
-    "ag.link.help":
-      "Its repo's service cards list it. None: it shows under Also in {p}.",
+    "ag.link.help": "Its repo's service cards list it. None: it shows under Also in {p}.",
     "ag.link.save": "Save",
-    "ag.new.folderHelp":
-      "Inside the project's folder. Empty: the project's own.",
+    "ag.new.folderHelp": "Inside the project's folder. Empty: the project's own.",
     collapse: "Collapse",
     expand: "Expand",
     menu: "Menu",
@@ -2886,8 +2883,7 @@
     "ag.stopped": "Stopped agent {id}",
     "ag.stillStopping": "{id} is still stopping",
     "ag.resumedFresh": "{id}: nothing to resume yet; started fresh",
-    "ag.resumedHandoff":
-      "{id}: its conversation was never written; started fresh from its last handoff",
+    "ag.resumedHandoff": "{id}: its conversation was never written; started fresh from its last handoff",
     "ag.inactive": "Project {ws} isn't active",
     "ag.otherTabs.one": "{n} tab from other projects hidden",
     "ag.otherTabs": "{n} tabs from other projects hidden",
@@ -2902,8 +2898,7 @@
     "ag.why.stopped": "Stopped by you {time}",
     "ag.why.interrupted": "Interrupted: {name} restarted",
     "ag.why.restartFailed": "Didn't come back after a restart: {why}",
-    "ag.why.trustDeclined":
-      "Didn't start: this folder isn't trusted. Resume and choose Yes.",
+    "ag.why.trustDeclined": "Didn't start: this folder isn't trusted. Resume and choose Yes.",
     "ag.why.exited": "Exited",
     "ag.why.exitedCode": "Exited (code {code})",
     "ag.fresh": "Start fresh",
@@ -2923,43 +2918,43 @@
     "ag.rot.compactions": "{n} compactions",
     "ag.rot.compactions.one": "{n} compaction",
     "ag.rot.merged": "PR merged",
-    "ag.rot.noHandoff":
-      "It rotated ({why}), but it wrote no handoff.md. Resume it to write one, or start fresh.",
-    "ag.rot.badHandoff":
-      "It rotated ({why}), but its handoff.md is not complete. Resume it to fix it, or start fresh.",
+    "ag.rot.noHandoff": "It rotated ({why}), but it wrote no handoff.md. Resume it to write one, or start fresh.",
+    "ag.rot.badHandoff": "It rotated ({why}), but its handoff.md is not complete. Resume it to fix it, or start fresh.",
     "ag.relaunch": "Relaunch now",
     "ag.relaunchName": "Relaunch {id} now",
     "ag.relaunched": "Relaunched {id} from its handoff",
     "ag.relaunchHandoff": "Relaunch from its last handoff",
-    "ag.rc.autoAsk":
-      "Due ({why}). Den asks it for its handoff when it is idle, then relaunches it.",
-    "ag.rc.waiting.one":
-      "Due ({why}). Den waits for the {n} background task it started to finish, then rotates it.",
-    "ag.rc.waiting":
-      "Due ({why}). Den waits for the {n} background tasks it started to finish, then rotates it.",
-    "ag.rc.autoReady":
-      "Due ({why}). Its handoff is ready: Den relaunches it when it is idle.",
+    "ag.rc.autoAsk": "Due ({why}). Den asks it for its handoff when it is idle, then relaunches it.",
+    "ag.rc.waiting.one": "Due ({why}). Den waits for the {n} background task it started to finish, then rotates it.",
+    "ag.rc.waiting": "Due ({why}). Den waits for the {n} background tasks it started to finish, then rotates it.",
+    "ag.rc.autoReady": "Due ({why}). Its handoff is ready: Den relaunches it when it is idle.",
     "ag.rc.ready": "Due ({why}). Its handoff is ready.",
     "ag.rc.missing": "Due ({why}). It has no handoff yet.",
     "ag.rc.bad": "Due ({why}). Its handoff is not complete.",
     "ag.rc.fellBack": "Due ({why}). It wrote no handoff after 2 asks.",
-    "ag.rc.wanted":
-      "Due ({why}). Den relaunches it once its handoff is written.",
+    "ag.rc.wanted": "Due ({why}). Den relaunches it once its handoff is written.",
     "ag.rc.write": "Write handoff",
     "ag.rc.writeName": "Ask {id} to write its handoff",
     "ag.rc.keep": "Keep this conversation",
     "ag.rc.keepName": "Keep {id}'s conversation",
     "ag.rc.never": "Don't ask again for this agent",
     "ag.rc.settings": "Settings",
-    "ag.rc.from":
-      "Rotates after {n} compactions ({src}); when due: {mode} ({src2})",
-    "ag.rc.fellBackBad":
-      "Due ({why}). Its handoff still fails the check after 2 asks.",
-    "ag.rc.from.one":
-      "Rotates after {n} compaction ({src}); when due: {mode} ({src2})",
-    "ag.rc.fromNever": "Never rotates ({src}); when due: {mode} ({src2})",
+    "ag.rc.from": "Rotates after {n} compactions ({src}); when due: {mode} ({src2})",
+    "ag.rc.fellBackBad": "Due ({why}). Its handoff still fails the check after 2 asks.",
+    "ag.rc.from.one": "Rotates after {n} compaction ({src}); when due: {mode} ({src2})",
+    "ag.rc.fromNever": "Compaction rotation is off ({src}); when due: {mode} ({src2})",
     "ag.rc.midTurn": "Queued: {id} hands off when its current turn ends",
-    "ag.hq.pill": "Handoff queued",
+    "ag.rot.context": "context size",
+    "ag.rot.daily": "daily hour",
+    "ag.rc.atContext": "Rotates when its context passes {n} tokens",
+    "ag.rc.atHour": "Rotates daily after {h}:00",
+    "ag.hq.line": "Handoff queued. When {name} finishes its turn, Den saves its handoff and relaunches it. Nothing for you to do.",
+    "ag.hq.lineWrite": "Handoff queued. When {name} finishes its turn, Den saves its handoff. Nothing for you to do.",
+    "ag.hq.now": "Relaunch now instead",
+    "ag.hq.step.waiting": "waiting for idle",
+    "ag.hq.step.writing": "writing handoff",
+    "ag.hq.step.relaunching": "relaunching",
+    "ag.hq.step.back": "back",
     "ag.hq.cancel": "Cancel",
     "ag.hq.cancelName": "Cancel {id}'s queued handoff",
     "ag.rc.neverN": "never",
@@ -4119,6 +4114,7 @@
     "bell.m.restartFailed": "{name} didn't come back after a restart: {why}",
     "bell.m.unaskedExit":
       "{name} ended without Den asking (exit {code}): {why}",
+    "bell.m.handoffRelaunched": "{name} saved its handoff and Den relaunched it.",
     "bell.m.contextStartOver": "{name} starts at {tokens} tokens, over the {limit} limit, so Den waits until it grows by 50,000 more before rotating it. Raise its context size limit to avoid this.",
     "bell.m.relaunchHeld": "{name} is due again, but Den relaunched it less than {minutes} minutes ago, so it waits.",
     "bell.m.turnWaitExpired":
