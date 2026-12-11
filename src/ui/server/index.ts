@@ -1540,6 +1540,7 @@ import {
   startLogoutWatch,
   webDeps as agentWebDeps,
 } from "../../agents/agent-routes.js";
+import { handleStandingRoutes } from "../../agents/standing-routes.js";
 import { SUBAGENT_START_PATH, handleSubagentStart } from "./subagent-routes.js";
 import { SubagentGate } from "../../shared/agents/subagent-gate.js";
 import { hostRestartOp } from "../../updates/host-restart-held.js";
@@ -8960,6 +8961,7 @@ async function handleRequest(
     return;
   if (await handleServerAgentRoutes(req, res, pathname)) return;
   if (await hubPersonaRoute(req, res, pathname, agentWebDeps)) return;
+  if (await handleStandingRoutes(req, res, pathname)) return;
   if (await handleAgentRoutes(req, res, pathname)) return;
   if (
     await handleSessionList(
