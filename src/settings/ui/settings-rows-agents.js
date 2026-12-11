@@ -559,7 +559,10 @@ export const AGENT_ROWS = [
     ]),
     keys: ["agents_list_view"],
     read: (ctx) => ctx.data.agents_list_view ?? "need",
-    write: (v, ctx) => ctx.post({ agents_list_view: v }),
+    write: (v, ctx) => {
+      localStorage.setItem("den-agents-by", v);
+      return ctx.post({ agents_list_view: v });
+    },
   },
   {
     id: "agents.layout",

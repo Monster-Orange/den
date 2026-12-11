@@ -9,6 +9,7 @@ import {
 } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import { signInPage } from "./helpers/signed-in.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -77,7 +78,12 @@ async function run(id: string, startedAt: string): Promise<void> {
 }
 
 const userFile = () => path.join(s!.tmp, "dist", "config", "local", "user.yml");
-type Agents = { pins?: string[]; mine?: string[]; order?: unknown };
+type Agents = {
+  pins?: string[];
+  mine?: string[];
+  order?: unknown;
+  list_view?: string;
+};
 const userYml = () =>
   (parseYaml(fs.readFileSync(userFile(), "utf-8")) ?? {}) as {
     agents?: Agents;
@@ -85,7 +91,8 @@ const userYml = () =>
 
 function resetAll(): void {
   const u = userYml();
-  for (const k of ["pins", "mine", "order"] as const) delete u.agents?.[k];
+  for (const k of ["pins", "mine", "order", "list_view"] as const)
+    delete u.agents?.[k];
   fs.writeFileSync(userFile(), stringifyYaml(u));
 }
 
@@ -104,7 +111,8 @@ async function open(engine: Engine, width = 1280, touch = false): Promise<Page> 
       document.head.appendChild(st);
     });
     localStorage.removeItem("den-agents-open");
-    localStorage.removeItem("den-agents-by");
+    if (!sessionStorage.getItem("keep-view"))
+      localStorage.removeItem("den-agents-by");
   });
   const p = await ctx.newPage();
   await signInPage(p, s!.stateDir, s!.base, "/agents?ws=north");
@@ -129,6 +137,15 @@ async function inBand(p: Page, band: string): Promise<string[]> {
         .map((e) => (e as HTMLElement).dataset.agent ?? "")
         .filter((x, i, all) => all.indexOf(x) === i),
   );
+}
+
+async function viewTab(p: Page, by: string): Promise<void> {
+  const saved = p.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/settings") && r.request().method() === "POST",
+  );
+  await p.locator(`[data-by-switch] button[data-by="${by}"]`).click();
+  await saved;
 }
 
 async function until(p: Page, band: string, want: string[]): Promise<void> {
@@ -206,15 +223,41 @@ describe.each(ENGINES)("Issue 2546 in %s: pins and My order", (engine) => {
     await p.keyboard.press("Alt+KeyP");
     await until(p, "pinned", ["cy"]);
     expect(userYml().agents?.pins).toEqual(["cy"]);
-    await p.locator('[data-by-switch] button[data-by="mine"]').click();
+    await viewTab(p, "mine");
     await until(p, "mine", ["dee", "eve", "ada", "bo"]);
     await p.locator(row(sid.bo)).focus();
     await p.keyboard.press("Alt+ArrowUp");
     await until(p, "mine", ["dee", "eve", "bo", "ada"]);
     expect(userYml().agents?.mine).toEqual(["dee", "eve", "bo", "ada"]);
     await p.reload();
-    await p.locator('[data-by-switch] button[data-by="mine"]').click();
+    await viewTab(p, "mine");
     await until(p, "mine", ["dee", "eve", "bo", "ada"]);
+    resetAll();
+    await p.context().close();
+  }, 90_000);
+
+  it("the Agents list view setting and the page's view tab follow each other", async () => {
+    if (skip()) return;
+    resetAll();
+    const p = await open(engine);
+    await viewTab(p, "project");
+    await p.evaluate(() => sessionStorage.setItem("keep-view", "1"));
+    const box = await openSettingRow(p, s!.base, "agents.list_view");
+    const saved = p.waitForResponse(
+      (r) =>
+        r.url().includes("/api/") && r.request().method() === "POST",
+    );
+    await box.locator('input[type="radio"][value="mine"]').click();
+    await saved;
+    await p.goto(`${s!.base}/agents?ws=north`);
+    await p.locator(row(sid.cy)).waitFor({ timeout: 20_000 });
+    expect(
+      await p
+        .locator('[data-by-switch] button[data-by="mine"]')
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    await viewTab(p, "need");
+    expect(userYml().agents?.list_view).toBe("need");
     resetAll();
     await p.context().close();
   }, 90_000);
@@ -226,9 +269,8 @@ describe.each(ENGINES)("Issue 2546 in %s: pins and My order", (engine) => {
     const box = (await p.locator(more("ada")).boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
     await chooseItem(p, "ada", 0);
-    await p.locator('#agl [data-band="pinned"]').waitFor();
-    expect(await inBand(p, "pinned")).toContain("ada");
-    expect(userYml().agents?.pins).toContain("ada");
+    await until(p, "pinned", ["ada"]);
+    expect(userYml().agents?.pins).toEqual(["ada"]);
     expect(
       await p.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
