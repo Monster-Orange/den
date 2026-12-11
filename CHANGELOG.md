@@ -12,6 +12,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A queued test run is no longer dropped when the test queue's lock stays busy (issue 2508). It keeps its place and tries again. The wait is now a setting under Test gate, and gate status and `den doctor` show any wait that gave up in the last day.
 - Swap use alone no longer stalls the test queue (issue 2512). New runs wait on swap only when it is over the limit and also growing fast, or free memory is low. A release-priority run goes ahead of a swap wait, and the gate status says which of the two caused it. Two new settings under Test gate set how much growth counts, and over how long.
 - When your Hub can't yet take Den's new web address, Den no longer stops trying (issue 2476). It tries again when the Hub's version changes, or once a day. It only ever sends an https address with no port that isn't this machine's own; Doctor says why when it holds one back.
 - The context size limit no longer relaunches a standing agent over and over (issue 2491). It waits for the conversation to grow past its starting size, says once in the bell when an agent starts over the limit, and Den relaunches an agent by itself at most once every 30 minutes (Settings, Rotation).

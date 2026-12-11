@@ -1272,6 +1272,9 @@
       "Si falla una lectura de memoria, conservar la última durante (segundos)",
     "set.server.gate_memory_reading_keep_seconds.d":
       "Cuando no se puede leer la memoria libre o el swap, la última lectura válida vale durante estos segundos. Después, la lectura es desconocida, y una lectura desconocida retiene las nuevas ejecuciones aquí mientras otra está en marcha. 0 retiene al instante. __DEN_CLI__ gate settings --memory-reading-keep-seconds 30",
+    "set.server.gate_lock_wait_seconds": "Espera del bloqueo de la cola de pruebas (segundos)",
+    "set.server.gate_lock_wait_seconds.d":
+      "Cuánto espera cada intento a que otra ejecución suelte el bloqueo de la cola. Una ejecución en cola conserva su lugar y lo intenta de nuevo; cualquier otra llamada recibe el código gate_lock_busy. __DEN_CLI__ gate settings --lock-wait-seconds 10",
     "set.server.gate_vm_memory_share":
       "Avisar cuando las máquinas virtuales reserven más que esta parte de la memoria",
     "set.server.gate_vm_memory_share.d":

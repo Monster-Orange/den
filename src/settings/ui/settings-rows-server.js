@@ -572,6 +572,19 @@ export const SERVER_ROWS = [
       ctx.post({ gate_slots: { memory_reading_keep_seconds: v } }),
   },
   {
+    id: "server.gate_lock_wait_seconds",
+    category: "server",
+    label: "Wait for the test queue's lock (seconds)",
+    description:
+      "How long one try waits for another run to let go of the gate's lock. A queued run keeps its place and tries again; any other caller gets the code gate_lock_busy. __DEN_CLI__ gate settings --lock-wait-seconds 10",
+    keywords: ["gate", "slot", "tests", "queue", "lock"],
+    scope: "user",
+    keys: ["gate_slots.lock_wait_seconds"],
+    control: { type: "number", min: 1, max: 600, step: 1 },
+    read: (ctx) => ctx.data.gate_slots?.lockWaitSeconds ?? 10,
+    write: (v, ctx) => ctx.post({ gate_slots: { lock_wait_seconds: v } }),
+  },
+  {
     id: "server.gate_vm_memory_share",
     category: "server",
     label: "Warn when VMs promise more than this share of memory",
