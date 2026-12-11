@@ -49,6 +49,7 @@ import {
   agentHelpers,
   agentHelperTranscript,
   listConversations,
+  listPersonas as personaList,
   listRuntimes,
   loadAgentWorkspaces,
   relaunchAgent,
