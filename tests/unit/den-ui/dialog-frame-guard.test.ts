@@ -214,6 +214,19 @@ describe("issue 793: no page draws a full-window pop-up of its own", () => {
     expect(mod).toMatch(/\bmountDialog\(/);
   });
 
+  it("issue 2509: the editor's only full-window layer is its full-screen state", () => {
+    const css = fs
+      .readFileSync(
+        path.join(ROOT, "packages/den-ui/src/markdown-editor.css"),
+        "utf-8",
+      )
+      .replace(/\/\*[\s\S]*?\*\//g, "");
+    const layers = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)]
+      .filter(([rule]) => overlays(rule) > 0)
+      .map(([, selector]) => selector!.trim());
+    expect(layers).toEqual([".md-field[data-md-full]"]);
+  });
+
   it("no file in src/ or packages/ but the frame starts to draw one; the ones left only go down", () => {
     expect(above(scan(overlays), LAYERS)).toEqual([]);
   });
