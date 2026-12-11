@@ -992,14 +992,6 @@ export function readDenConfig(): DenConfig {
   return base;
 }
 
-export function readFeatures(): Features {
-  try {
-    return featuresOf(readDenConfig());
-  } catch {
-    return featuresOf({});
-  }
-}
-
 function denYmlKey(key: string): unknown {
   try {
     const doc = yaml.parse(

@@ -1,4 +1,4 @@
-import { readFeatures } from "../../shared/den-config.js";
+import { readFeatures } from "../../shared/read-features.js";
 import {
   FEATURE_OFF,
   featureForPath,

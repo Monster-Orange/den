@@ -38,6 +38,7 @@ const cfg = (
   runTestsEnvs: ["local"],
   logsRemote: false,
   approvals: true,
+  features: { verify: true, releases: true },
 });
 
 function harness(c: ResolvedMcpConfig = cfg()) {

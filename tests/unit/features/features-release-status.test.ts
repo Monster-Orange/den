@@ -3,8 +3,7 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { READ_TOOLS } from "../../../src/mcp/read-tools.js";
 
 let mockReleases = false;
-jest.mock("../../../src/shared/den-config.js", () => ({
-  ...(jest.requireActual("../../../src/shared/den-config.js") as object),
+jest.mock("../../../src/shared/read-features.js", () => ({
   readFeatures: () => ({ verify: false, releases: mockReleases }),
 }));
 

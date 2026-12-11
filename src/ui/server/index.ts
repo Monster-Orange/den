@@ -110,7 +110,8 @@ import {
   type TestPersonSetupDeps,
 } from "../../test-installs/test-person-held.js";
 import { auditConfig } from "../../logs-audit/config-audit.js";
-import { userConfigPath, readFeatures } from "../../shared/den-config.js";
+import { userConfigPath } from "../../shared/den-config.js";
+import { readFeatures } from "../../shared/read-features.js";
 import { agentsLimitsData } from "../../shared/agents-limits-data.js";
 import {
   ownProjectCap,

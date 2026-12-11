@@ -4,7 +4,6 @@ import {
   heldWriteWaitMinutes,
   MCP_ACTIONS,
   type ResolvedMcpConfig,
-  readFeatures,
 } from "../shared/den-config.js";
 import { redactSecrets } from "../secrets/redact.js";
 import {
@@ -40,6 +39,7 @@ import {
   ServerRefusal,
 } from "./tool-context.js";
 import { READ_TOOLS } from "./read-tools.js";
+import { readFeatures } from "../shared/read-features.js";
 import { HUB_FILE_TOOLS, DIRECT_WRITE_TOOLS } from "./hub-write-tools.js";
 import { ACTION_TOOLS } from "./action-tools.js";
 export {

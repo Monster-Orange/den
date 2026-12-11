@@ -10029,9 +10029,6 @@
   });
 
   window.denShell = {
-    features: function () {
-      return state.features;
-    },
     hub: function () {
       return state.hub;
     },

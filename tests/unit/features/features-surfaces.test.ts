@@ -91,8 +91,12 @@ describe("issue 2486: Verify schedules", () => {
   });
 });
 
+const navOf = (features: typeof ON) => [
+  ...(features.verify ? [{ id: "verify" }] : []),
+  ...(features.releases ? [{ id: "release" }] : []),
+];
 const ctx = (features: typeof ON) => ({
-  shell: { t: (k: string) => k, features: () => features },
+  shell: { t: (k: string) => k, orderedNav: () => navOf(features) },
 });
 const kinds = (features: typeof ON) =>
   criticalShell(ctx(features), { id: "r", label: "l" }, ["verify_run"])
@@ -115,7 +119,7 @@ describe("issue 2486: the critical-writes Settings row", () => {
       (v: string) => {
         saved = v;
       },
-      ((k: string) => isWriteKind(k, OFF)) as never,
+      ((k: string) => isWriteKind(k, navOf(OFF))) as never,
     );
     expect(saved.split(", ").sort()).toEqual(["repo_add", "verify_run"]);
   });

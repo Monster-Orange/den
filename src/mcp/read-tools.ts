@@ -22,7 +22,7 @@ import {
   refusedOn400,
   noRunArg,
 } from "./tool-context.js";
-import { readFeatures } from "../shared/den-config.js";
+import { readFeatures } from "../shared/read-features.js";
 import { z } from "zod";
 import { NAME_RE } from "./action-tools.js";
 import { Refusal, assertLogsEnv } from "../ui/mcp/guards.js";

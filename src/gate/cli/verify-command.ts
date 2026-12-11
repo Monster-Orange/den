@@ -4,7 +4,7 @@ import {
   featureKey,
   featureOffText,
 } from "../../shared/features.js";
-import { readFeatures } from "../../shared/den-config.js";
+import { readFeatures } from "../../shared/read-features.js";
 import { isAgentEnv } from "./gate-command.js";
 import { readImportSettings } from "../verify/imports.js";
 import {
