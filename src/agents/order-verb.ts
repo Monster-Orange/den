@@ -1,4 +1,4 @@
-import { agentMoveOf } from "../shared/agents/sandbox.js";
+import { agentMoveOf } from "./agent-config-routes.js";
 import {
   setAgentPinned,
   setMineOrder,

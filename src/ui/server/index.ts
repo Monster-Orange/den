@@ -9594,7 +9594,11 @@ async function handleRequest(
           if (!h.ok) return send400(res, h.error);
           hubSaved = { before, url: h.url };
         }
-        const ap = patchAgentPrefs(user, body);
+        const ap = patchAgentPrefs(user, {
+          agents_layout: body.agents_layout,
+          agents_list_view: body.agents_list_view,
+          agents_helpers_shown: body.agents_helpers_shown,
+        });
         if (!ap.ok) return send400(res, ap.error);
         const co = patchCoachPrefs(user, body.coach_counts, body.coach);
         if (!co.ok) return send400(res, co.error);
