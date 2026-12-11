@@ -1171,7 +1171,7 @@ function hubUrlField(row, b, t) {
     type: "url",
     label: t("set.ui.hub.address"),
     placeholder: "https://hub.example.com",
-    value: b.url || "",
+    value: b.url || b.defaultUrl || "",
   };
 }
 

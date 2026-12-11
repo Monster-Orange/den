@@ -17,6 +17,7 @@ import {
   type HubGrant,
   type HubTokenRotation,
 } from "./hub.js";
+import { readOrgView, type Org } from "../projects/org.js";
 import { recordAction } from "../logs-audit/audit.js";
 import {
   AGENT_GRANT_NOTE_SUBJECT,
@@ -65,7 +66,8 @@ import {
   type SecretRef,
 } from "../secrets/stores/index.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
-import { isRepoName } from "../projects/repo-name.js";
+import { connectRepos, CONNECT_REPOS_MAX } from "./hub-connect-repos.js";
+export { connectRepos, CONNECT_REPOS_MAX };
 import {
   endHubSwitch,
   hubSwitchDeps,
@@ -114,6 +116,7 @@ export interface HubConnectDeps {
     company: string | undefined,
   ) => Promise<unknown>;
   denUrl?: () => string | undefined;
+  org?: () => Org | undefined;
   reviewAfter?: () => Promise<{ review: number } | { cannot: true }>;
   rebind?: (url: string, company: string | undefined) => Promise<unknown>;
   tellDenUrl?: (hubUrl: string, token: string) => Promise<unknown>;
@@ -130,24 +133,6 @@ export interface HubConnectDeps {
   boundOrigin?: () => string | null;
   hubSwitch?: () => { to: string; from: string } | null;
   switched?: (r: { ok: boolean; why?: string }) => void;
-}
-
-export const CONNECT_REPOS_MAX = 50;
-
-export function connectRepos(
-  projects: readonly string[],
-  reposOf: (ws: string) => string[],
-  isServer: (ws: string) => boolean = () => false,
-): string[] {
-  const out = new Set<string>();
-  for (const ws of projects) {
-    if (isServer(ws)) continue;
-    for (const r of reposOf(ws)) {
-      const x = r.toLowerCase();
-      if (isRepoName(x)) out.add(x);
-    }
-  }
-  return [...out];
 }
 
 function defaultReviewProjects(): ReviewProject[] {
@@ -505,6 +490,7 @@ export function defaultHubConnectDeps(): HubConnectDeps {
       const w = readWebUrl();
       return (w && denUrlOrigin(w.url)) || undefined;
     },
+    org: () => readOrgView(),
     reviewAfter: async () =>
       (await import("./hub-connect-review.js")).defaultReviewAfter(),
     rebind: async (url, company) => {
@@ -694,6 +680,11 @@ export class HubConnect {
     const denUrl = denUrlOrigin(this.deps.denUrl?.() ?? "");
     if (denUrl) q.set("den_url", denUrl);
     q.set("agents", "yes");
+    const org = this.deps.org?.();
+    if (org) {
+      q.set("company", org.id);
+      q.set("company_name", org.title);
+    }
     let repos: string[] = [];
     try {
       repos = connectRepos(["all"], () => this.deps.repos?.() ?? []);
