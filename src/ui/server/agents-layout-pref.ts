@@ -143,3 +143,29 @@ export function patchCoachPrefs(
   if (on === undefined) return { ok: true };
   return patchCoachEnabled(user as Record<string, unknown>, on);
 }
+
+export const agentPrefs = (user: UserConfig) => ({
+  agents_layout: agentsLayout(user),
+  agents_list_view: agentsListView(user),
+  agents_helpers_shown: helpersShown(user),
+});
+
+export function patchAgentPrefs(
+  user: UserConfig,
+  body: {
+    agents_layout?: unknown;
+    agents_list_view?: unknown;
+    agents_helpers_shown?: unknown;
+  },
+): { ok: true } | { ok: false; error: string } {
+  const steps: [unknown, typeof patchAgentsLayout][] = [
+    [body.agents_layout, patchAgentsLayout],
+    [body.agents_list_view, patchAgentsListView],
+    [body.agents_helpers_shown, patchHelpersShown],
+  ];
+  for (const [v, patch] of steps) {
+    const r = v === undefined ? { ok: true as const } : patch(user, v);
+    if (!r.ok) return r;
+  }
+  return { ok: true };
+}

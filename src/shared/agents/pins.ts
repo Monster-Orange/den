@@ -1,5 +1,5 @@
 import { readUserConfig, writeUserConfig, type UserConfig } from "../den-config.js";
-import { parseAgentOrder } from "./order.js";
+import { parseAgentOrder, placeInOrder } from "./order.js";
 
 type Key = "pins" | "mine";
 
@@ -78,6 +78,19 @@ export function setAgentPinned(id: string, pinned: boolean): string[] {
   const next = withAgentPin(readUserConfig(), id, pinned);
   writeUserConfig(next);
   return agentPinsIn(next);
+}
+
+export function annotateRows(
+  rows: readonly object[],
+  orderOf: (ws: string) => readonly string[],
+): void {
+  const all = rows as Record<string, unknown>[];
+  for (const r of all)
+    if (r.kind === "agent" && typeof r.agent === "string") {
+      const place = placeInOrder(orderOf, String(r.workspace), r.agent);
+      if (place !== undefined) r.place = place;
+    }
+  annotateOrder(all, agentPinsOf(), agentMineOf());
 }
 
 export function annotateOrder(

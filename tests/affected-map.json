@@ -1307,6 +1307,7 @@
         "src/ui/server/public/agents-data.js",
         "src/ui/server/public/agents-layout.js",
         "src/ui/server/public/agents-list.js",
+        "src/ui/server/public/agents-order-actions.js",
         "src/ui/server/public/agents-page.js",
         "src/ui/server/public/agents-panes.js",
         "src/ui/server/public/agents-pins.js",

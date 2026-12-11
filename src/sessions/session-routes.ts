@@ -91,13 +91,8 @@ import { sendJson } from "../ui/server/http-helpers.js";
 import {
   agentOrderOf,
   inAgentOrder,
-  placeInOrder,
 } from "../shared/agents/order.js";
-import {
-  agentMineOf,
-  agentPinsOf,
-  annotateOrder,
-} from "../shared/agents/pins.js";
+import { annotateRows } from "../shared/agents/pins.js";
 import { agentHubWork } from "../hub-link/hub-delivery-service.js";
 import {
   agentHubBound,
@@ -770,16 +765,7 @@ export function listedSessions(
     if (!saved.has(ws)) saved.set(ws, agentOrderOf(ws));
     return saved.get(ws)!;
   };
-  for (const r of out)
-    if (r.kind === "agent" && r.agent) {
-      const place = placeInOrder(orderOf, r.workspace, r.agent);
-      if (place !== undefined) r.place = place;
-    }
-  annotateOrder(
-    out as unknown as Record<string, unknown>[],
-    agentPinsOf(),
-    agentMineOf(),
-  );
+  annotateRows(out, orderOf);
   return inAgentOrder(
     out.sort(
       (a, b) =>

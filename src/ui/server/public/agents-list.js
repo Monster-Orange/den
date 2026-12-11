@@ -147,14 +147,7 @@ function paintList() {
   const inView = shown.flatMap((ws) =>
     st.data.sessions.filter((s) => s.workspace === ws && belongsOn(PAGE, s)),
   );
-  const byGroup =
-    PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
-  const { pinned } =
-    PAGE === "terminal" || byGroup
-      ? { pinned: [] }
-      : splitPinned(inView.filter((r) => r.kind === "agent"));
-  const pinnedSet = new Set(pinned);
-  const unpinned = inView.filter((s) => !pinnedSet.has(s));
+  const { pinned, unpinned } = viewSplit(inView);
   const stopped = unpinned.filter(inStopped);
   if (PAGE !== "terminal") {
     const bar = toolsBarHtml(inView);
@@ -164,8 +157,9 @@ function paintList() {
   if (gLine) notes.push(gLine);
   const running = unpinned.filter((s) => !inStopped(s));
   const need = (xs) => byNeed(xs, { seenNow: seenMap() });
+  const byGroup =
+    PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
   const byMine = PAGE !== "terminal" && st.by === "mine";
-  const pinnedBody = pinnedBandHtml(pinned);
   const byProject = PAGE !== "terminal" && st.by === "project";
   const none = `<div class="none">${esc(t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
   let body;
@@ -177,51 +171,14 @@ function paintList() {
       groupsUrl: st.groupsRead.groupsUrl,
       order: need,
     });
-  else if (byMine) {
-    const wsTag = new Set(unpinned.map((r) => r.workspace)).size > 1;
-    const rows = inMyOrder(unpinned);
-    body =
-      rows.length || pinned.length
-        ? pinnedBody +
-          (rows.length
-            ? `<div class="wsg agband" data-band="mine" role="group" aria-labelledby="agb-mine"><div class="wsh"><span id="agb-mine">${esc(t("ag.band.mine"))}</span><span class="n" data-count>${esc(rows.length)}</span></div>` +
-              rows
-                .map((r) =>
-                  exitedShell(r)
-                    ? exitedShellHtml(r, wsTag)
-                    : inStopped(r)
-                      ? stoppedHtml(r, wsTag)
-                      : rowHtml(r),
-                )
-                .join("") +
-              `</div>`
-            : "")
-        : none;
-  } else if (byProject) {
-    const groups = shown
-      .map((ws) => ({
-        ws,
-        rows: need(running.filter((s) => s.workspace === ws)),
-      }))
-      .filter((g) => g.rows.length > 0);
-    body =
-      groups.length || stopped.length || pinned.length
-        ? pinnedBody +
-          groups
-            .map(
-              (g, i) =>
-                `<div class="wsg" data-ws="${esc(g.ws)}"${pcAttr(g.ws)} role="group" aria-labelledby="agp-${i}"><div class="wsh"><span id="agp-${i}">${wsLinkHtml(g.ws)}</span><span>${esc(g.rows.length)}</span></div>` +
-                g.rows.map((r) => rowHtml(r)).join("") +
-                `</div>`,
-            )
-            .join("") + stoppedGroupHtml(stopped)
-        : none;
-  } else {
+  else if (byMine) body = myOrderHtml(unpinned, none);
+  else if (byProject)
+    body = projectViewHtml(shown, running, stopped, need, none);
+  else {
     const bands = bandsOf(running, { seenNow: seenMap() });
     body =
-      bands.length || stopped.length || pinned.length
-        ? pinnedBody +
-          bands
+      bands.length || stopped.length
+        ? bands
             .map(
               (b) =>
                 `<div class="wsg agband" data-band="${b.state}" role="group" aria-labelledby="agb-${b.state}"><div class="wsh"><span id="agb-${b.state}">${esc(t(`ag.band.${b.state}`))}</span><span class="n" data-count>${esc(b.rows.length)}</span></div>` +
@@ -242,6 +199,7 @@ function paintList() {
             .join("") + stoppedGroupHtml(stopped)
         : none;
   }
+  if (pinned.length) body = pinnedBandHtml(pinned) + (body === none ? "" : body);
   setList(
     el,
     notes.join("") +
@@ -297,6 +255,55 @@ function fitListFloor() {
   agx.style.setProperty(
     "--agl-floor",
     `${Math.max(LIST_FLOOR_MIN_PX, Math.ceil(px))}px`,
+  );
+}
+
+function viewSplit(inView) {
+  const grouped =
+    PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
+  const { pinned } =
+    PAGE === "terminal" || grouped
+      ? { pinned: [] }
+      : splitPinned(inView.filter((r) => r.kind === "agent"));
+  const set = new Set(pinned);
+  return { pinned, unpinned: inView.filter((r) => !set.has(r)) };
+}
+
+function projectViewHtml(shown, running, stopped, need, none) {
+  const groups = shown
+    .map((ws) => ({
+      ws,
+      rows: need(running.filter((s) => s.workspace === ws)),
+    }))
+    .filter((g) => g.rows.length > 0);
+  return groups.length || stopped.length
+    ? groups
+        .map(
+          (g, i) =>
+            `<div class="wsg" data-ws="${esc(g.ws)}"${pcAttr(g.ws)} role="group" aria-labelledby="agp-${i}"><div class="wsh"><span id="agp-${i}">${wsLinkHtml(g.ws)}</span><span>${esc(g.rows.length)}</span></div>` +
+            g.rows.map((r) => rowHtml(r)).join("") +
+            `</div>`,
+        )
+        .join("") + stoppedGroupHtml(stopped)
+    : none;
+}
+
+function myOrderHtml(unpinned, none) {
+  const rows = inMyOrder(unpinned);
+  if (!rows.length) return none;
+  const wsTag = new Set(rows.map((r) => r.workspace)).size > 1;
+  return (
+    `<div class="wsg agband" data-band="mine" role="group" aria-labelledby="agb-mine"><div class="wsh"><span id="agb-mine">${esc(t("ag.band.mine"))}</span><span class="n" data-count>${esc(rows.length)}</span></div>` +
+    rows
+      .map((r) =>
+        exitedShell(r)
+          ? exitedShellHtml(r, wsTag)
+          : inStopped(r)
+            ? stoppedHtml(r, wsTag)
+            : rowHtml(r),
+      )
+      .join("") +
+    `</div>`
   );
 }
 

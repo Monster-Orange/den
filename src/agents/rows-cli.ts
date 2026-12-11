@@ -58,11 +58,6 @@ import {
   moveInOrder,
   setAgentOrder,
 } from "../shared/agents/order.js";
-import {
-  setAgentPinned,
-  setMineOrder,
-  setPinOrder,
-} from "../shared/agents/pins.js";
 import { agentRecord } from "./import-create-cli.js";
 import { type Persona, serverPersona } from "../shared/agents/personas.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
@@ -350,29 +345,6 @@ export async function listAgents(
   return opts.stopped
     ? ordered.filter((r) => isStoppedState(r.state))
     : ordered;
-}
-
-export async function pinAgent(
-  d: AgentsResolved,
-  ws: string,
-  id: string,
-  pinned: boolean,
-): Promise<{ pinned: boolean; pins: string[] }> {
-  agentRecord(d, id, ws);
-  return { pinned, pins: setAgentPinned(id, pinned) };
-}
-
-export async function orderWithin(
-  d: AgentsResolved,
-  ws: string,
-  id: string,
-  within: "pinned" | "mine",
-  shown: readonly unknown[],
-): Promise<{ order: string[] }> {
-  agentRecord(d, id, ws);
-  const order =
-    within === "pinned" ? setPinOrder(shown) : setMineOrder(shown);
-  return { order };
 }
 
 export async function orderAgent(

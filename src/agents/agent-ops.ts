@@ -34,8 +34,6 @@ export {
   checkWorkspaceName,
   listAgents,
   orderAgent,
-  orderWithin,
-  pinAgent,
   restartResolver,
   personaLookup,
   resumesOnRestart,

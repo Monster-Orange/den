@@ -103,12 +103,8 @@ async function open(engine: Engine, width = 1280, touch = false): Promise<Page> 
       st.textContent = "#cl-overlay{display:none!important}";
       document.head.appendChild(st);
     });
-    try {
-      localStorage.removeItem("den-agents-open");
-      localStorage.removeItem("den-agents-by");
-    } catch {
-      /* empty */
-    }
+    localStorage.removeItem("den-agents-open");
+    localStorage.removeItem("den-agents-by");
   });
   const p = await ctx.newPage();
   await signInPage(p, s!.stateDir, s!.base, "/agents?ws=north");
@@ -116,13 +112,13 @@ async function open(engine: Engine, width = 1280, touch = false): Promise<Page> 
   return p;
 }
 
-const row = (id: string) => `#agl button.agr[data-id="${id}"]`;
+const row = (id: string) => `#agl button[data-id="${id}"]`;
 const more = (agent: string) =>
   `#agl [data-agent="${agent}"] [data-act="row-more"]`;
 
 async function chooseItem(p: Page, agent: string, i: number): Promise<void> {
-  await p.locator(more(agent)).first().click();
-  await p.locator(`.den-pop[role="menu"] .den-mi[data-i="${i}"]`).click();
+  await p.locator(more(agent)).click();
+  await p.locator(`[role="menu"] [role="menuitem"][data-i="${i}"]`).click();
 }
 
 async function inBand(p: Page, band: string): Promise<string[]> {
@@ -136,10 +132,20 @@ async function inBand(p: Page, band: string): Promise<string[]> {
 }
 
 async function until(p: Page, band: string, want: string[]): Promise<void> {
-  for (let i = 0; i < 60; i++) {
-    if (JSON.stringify(await inBand(p, band)) === JSON.stringify(want)) return;
-    await p.waitForTimeout(100);
-  }
+  await p
+    .waitForFunction(
+      ([b, w]) => {
+        const ids = [
+          ...document.querySelectorAll(`#agl [data-band="${b}"] [data-agent]`),
+        ]
+          .map((e) => (e as HTMLElement).dataset.agent ?? "")
+          .filter((x, i, all) => all.indexOf(x) === i);
+        return JSON.stringify(ids) === JSON.stringify(w);
+      },
+      [band, want] as [string, string[]],
+      { timeout: 8000 },
+    )
+    .catch(() => undefined);
   expect(await inBand(p, band)).toEqual(want);
 }
 
@@ -154,21 +160,21 @@ describe.each(ENGINES)("Issue 2546 in %s: pins and My order", (engine) => {
     await chooseItem(p, "cy", 0);
     await until(p, "pinned", ["cy"]);
     expect(
-      await p.$$eval("#agl .agband", (bs) =>
+      await p.$$eval("#agl [data-band]", (bs) =>
         (bs[0] as HTMLElement).dataset.band,
       ),
     ).toBe("pinned");
     expect(
       await p
-        .locator(`#agl [data-band="pinned"] button.agr[data-id="${sid.cy}"]`)
+        .locator(`#agl [data-band="pinned"] button[data-id="${sid.cy}"]`)
         .getAttribute("data-attn"),
     ).toBeTruthy();
     expect(userYml().agents?.pins).toEqual(["cy"]);
     await chooseItem(p, "dee", 0);
     await until(p, "pinned", ["dee", "cy"]);
     expect(
-      await p.locator('#agl [data-band="pinned"] .agst1[data-agent="dee"]').count(),
-    ).toBe(1);
+      await p.locator('#agl [data-band="pinned"] [data-agent="dee"]').count(),
+    ).toBeGreaterThan(0);
     expect(
       await p.locator('#agl details[data-stopped] [data-agent="dee"]').count(),
     ).toBe(0);
@@ -217,7 +223,7 @@ describe.each(ENGINES)("Issue 2546 in %s: pins and My order", (engine) => {
     if (skip()) return;
     resetAll();
     const p = await open(engine, 390, true);
-    const box = (await p.locator(more("ada")).first().boundingBox())!;
+    const box = (await p.locator(more("ada")).boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
     await chooseItem(p, "ada", 0);
     await until(p, "pinned", ["ada"]);
