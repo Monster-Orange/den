@@ -1,4 +1,3 @@
-
 export interface EdgePorts {
   http: number;
   https: number;
@@ -21,7 +20,9 @@ export interface EdgeConfig {
   routes: Record<string, string>;
   namedRoutes?: string[];
   ports: EdgePorts | null;
+  publishAddresses?: string[];
   stateDir: string;
+  managed?: false;
   defaultStateDir?: string;
   tls: EdgeTls;
   tlsFrom: "explicit" | "legacy" | "implicit";

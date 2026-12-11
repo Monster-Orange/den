@@ -1498,6 +1498,9 @@
     "set.agents.max_per_project": "Agentes por proyecto",
     "set.agents.max_per_project.d":
       "Cuántos agentes puede tener funcionando a la vez un proyecto. 0 significa sin límite más allá de Agentes a la vez. Un proyecto puede fijar un valor propio más bajo (agents.max_per_project en su entrada de workspaces.yml). Un inicio por encima de esto se rechaza, y dice qué límite lo frena. __DEN_CLI__ config agents.max_per_project=10",
+    "set.server.edge_publish_addresses": "Direcciones del proxy",
+    "set.server.edge_publish_addresses.d":
+      "Direcciones IP, separadas por comas, en las que el proxy publica sus puertos, por ejemplo 127.0.0.1, 100.64.0.5. IPv6 va entre corchetes: [::1]. Conserva 127.0.0.1 para abrirlo en esta máquina. Vacío: todas las direcciones. Se aplica en el siguiente __DEN_CLI__ edge up.",
     "set.server.sessions_max": "Terminales a la vez",
     "set.server.sessions_max.d":
       "Cuántas terminales simples pueden funcionar a la vez. Los agentes nunca cuentan. Una nueva por encima de esto se rechaza, y lo dice. __DEN_CLI__ config sessions.max_concurrent=8",
@@ -1952,7 +1955,7 @@
     "set.cli.web_port": "Tu puerto web",
     "set.cli.signin": "Inicio de sesión del navegador",
     "set.cli.sudo": "Contraseña de administrador",
-    "set.cli.op_token": "Origen del token de 1Password",
+    "set.cli.op_token": "Token de 1Password",
     "set.access.owner": "Propietario",
     "set.access.devices": "Dispositivos vinculados",
     "set.access.waiting": "Dispositivos en espera",
@@ -4696,6 +4699,11 @@
     "set.ui.pairSignedIn": "Emparejar solo funciona con la sesión iniciada.",
     "set.ui.themeUnset": "{name} (sin definir: el propio de Den)",
     "set.ui.notSet": "sin definir",
+    "set.ui.isSet": "definido",
+    "op.field": "Token (ops_…)",
+    "op.removeTitle": "¿Quitar el token de 1Password?",
+    "op.removeBody":
+      "Los agentes que arranquen a partir de ahora no podrán leer 1Password.",
     "set.ui.terminalTag": "terminal",
     "set.ui.notFound": "no encontrado",
     "set.ui.off": "Desactivado",
@@ -5122,7 +5130,7 @@
     "set.cli.sudo.d":
       "Solo se usa cuando un comando que ejecuta Den necesita sudo, y solo se pide entonces. No es un inicio de sesión: nada más lo necesita.",
     "set.cli.op_token.d":
-      "De dónde viene el token de la cuenta de servicio de 1Password de esta máquina, para un Den que se ejecuta como servicio. Define secrets.onepassword.token en config/local/user.yml: keychain:<service>, file:<path> o env:<VAR>. El token nunca se muestra.", // words-ok: the en string's own word, translated
+      "Un token de 1Password (empieza por ops_) que los agentes reciben al arrancar para leer secretos. Se guarda en esta máquina, en un archivo que solo tú puedes leer. Nunca se muestra.",
     "set.access.owner.d":
       "La cuenta de GitHub a la que pertenece este Den. Vincularla solo guarda su id (el token se descarta), y desde entonces esa cuenta puede iniciar sesión desde cualquier dispositivo. __DEN_CLI__ web owner link hace lo mismo desde la línea de comandos.", // words-ok: the en string's own word, translated
     "set.access.devices.d":

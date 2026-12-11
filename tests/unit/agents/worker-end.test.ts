@@ -1,0 +1,361 @@
+import { afterEach, describe, expect, it } from "@jest/globals";
+import { execFileSync } from "child_process";
+import * as fs from "fs";
+import * as path from "path";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
+import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
+import { rotationInfo } from "../../../src/shared/agents/rotation.js";
+import { setRotateValue } from "../../../src/shared/agents/rotate-settings.js";
+import {
+  resolveAgentsDeps,
+  rotationTick,
+} from "../../../src/agents/agent-ops.js";
+import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
+import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
+
+afterEach(cleanupRigs);
+
+const PR = "https://github.com/acme/notes/pull/7";
+const BRANCH = "w/7-export";
+const OTHER = "https://github.com/acme/notes/pull/2";
+const T0 = new Date("2026-11-10T12:00:00.000Z");
+const at = (min: number) => new Date(T0.getTime() + min * 60_000);
+const rec = (r: Rig) => readRecord(r.stateDir, "planner")!;
+
+async function started(r: Rig, standing = false): Promise<void> {
+  const packs = path.join(r.dir, "personas");
+  fs.mkdirSync(packs, { recursive: true });
+  fs.writeFileSync(
+    path.join(packs, "planner.md"),
+    `---\nname: planner\nstanding: ${standing}\nden_hooks: true\n---\nYou plan.\n`,
+  );
+  r.config.personaPacks = ["personas"];
+  r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: path.join(r.dir, "cc") };
+  r.deps.stopWaitMs = 2000;
+  expect(
+    await cmdAgents(["start", "-w", "north", "--persona", "planner"], r.deps),
+  ).toBe(0);
+  for (const pty of r.made) {
+    const kill = pty.kill.bind(pty);
+    pty.kill = (sig: string) => {
+      kill(sig);
+      setTimeout(() => pty.exit(0), 10);
+    };
+  }
+  onBranch(r, BRANCH);
+  const c = await connectHost(sessionPaths(r.stateDir).socket);
+  c.write(rec(r).session.id, Buffer.from("plan\r"));
+  await settle();
+  c.close();
+}
+
+function onBranch(r: Rig, branch: string): void {
+  const cwd = rec(r).cwd;
+  execFileSync("git", ["init", "-q"], { cwd });
+  execFileSync("git", ["symbolic-ref", "HEAD", `refs/heads/${branch}`], {
+    cwd,
+  });
+  fs.writeFileSync(path.join(cwd, ".git", "info", "exclude"), "*\n");
+}
+
+function git(cwd: string, ...args: string[]): void {
+  execFileSync(
+    "git",
+    [
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@t",
+      "-c",
+      "commit.gpgsign=false",
+    ].concat(args),
+    { cwd },
+  );
+}
+
+const commit = (cwd: string) =>
+  git(cwd, "commit", "-q", "--allow-empty", "-m", "work");
+
+function ran(command: string, out: string) {
+  return [
+    {
+      type: "assistant",
+      message: {
+        content: [
+          { type: "tool_use", id: "tu_1", name: "Bash", input: { command } },
+        ],
+      },
+    },
+    {
+      type: "user",
+      message: {
+        content: [{ type: "tool_result", tool_use_id: "tu_1", content: out }],
+      },
+    },
+  ];
+}
+
+function turn(
+  r: Rig,
+  o: { busy?: boolean; pr?: string; ran?: [string, string] } = {},
+): void {
+  const dir = path.join(r.dir, "cc", "projects", "p");
+  fs.mkdirSync(dir, { recursive: true });
+  const lines = [
+    ...(o.pr ? [{ type: "pr-link", prUrl: o.pr }] : []),
+    ...(o.ran ? ran(...o.ran) : []),
+    {
+      type: "assistant",
+      message: {
+        stop_reason: o.busy ? "tool_use" : "end_turn",
+        content: [{ type: "text", text: "ok" }],
+      },
+    },
+  ];
+  fs.writeFileSync(
+    path.join(dir, `${rec(r).resumeToken}.jsonl`),
+    lines.map((l) => JSON.stringify(l)).join("\n") + "\n",
+  );
+}
+
+function github(state: string | null, others: Record<string, string> = {}) {
+  const asked: string[] = [];
+  const more: { gate: string[]; head?: string } = { gate: [] };
+  return {
+    more,
+    asked,
+    branchPr: async (branch: string) => {
+      asked.push(branch);
+      return state === null ? null : { url: PR, state, headRefOid: more.head };
+    },
+    prState: async (url: string) => ({
+      state: others[url] ?? state ?? "MERGED",
+    }),
+  };
+}
+
+async function ticks(
+  r: Rig,
+  gh: ReturnType<typeof github>,
+  ...mins: number[]
+): Promise<string[]> {
+  const kinds: string[] = [];
+  for (const m of mins) {
+    const events = await rotationTick(resolveAgentsDeps(r.deps), at(m), {
+      branchPr: gh.branchPr,
+      prState: gh.prState,
+      gateActors: () => gh.more.gate,
+      send: async () => true,
+    });
+    kinds.push(...events.map((e) => e.kind));
+  }
+  return kinds;
+}
+
+async function stays(r: Rig, gh = github("MERGED")): Promise<void> {
+  expect(await ticks(r, gh, 0, 11, 30)).toEqual([]);
+  expect(rec(r).stoppedAt).toBeUndefined();
+}
+
+describe("a worker ends with its pull request", () => {
+  it.each(["MERGED", "CLOSED"])(
+    "stops once its pull request is %s and the grace has passed",
+    async (state) => {
+      const r = await rig();
+      await started(r);
+      turn(r);
+      const gh = github(state);
+      expect(await ticks(r, gh, 0, 5)).toEqual([]);
+      expect(rec(r).stoppedAt).toBeUndefined();
+      expect(await ticks(r, gh, 11)).toEqual(["ended"]);
+      expect(rec(r).stoppedAt).toBeDefined();
+      expect(rec(r).endedFor).toEqual([PR]);
+      expect(gh.asked[0]).toBe(BRANCH);
+    },
+  );
+
+  it("keeps a worker whose pull request is open", async () => {
+    const r = await rig();
+    await started(r);
+    turn(r);
+    expect(await ticks(r, github("OPEN"), 0, 11, 30)).toEqual([]);
+    expect(rec(r).stoppedAt).toBeUndefined();
+  });
+
+  it("asks GitHub at most once per gap", async () => {
+    const r = await rig();
+    await started(r);
+    turn(r);
+    const gh = github("OPEN");
+    await ticks(r, gh, 0, 1, 2, 3);
+    expect(gh.asked).toHaveLength(1);
+  });
+
+  it("never stops a worker in the middle of a turn", async () => {
+    const r = await rig();
+    await started(r);
+    turn(r, { busy: true });
+    expect(await ticks(r, github("MERGED"), 0, 11, 30)).toEqual([]);
+    expect(rec(r).stoppedAt).toBeUndefined();
+  });
+
+  it("never stops a reviewer whose transcript only links merged pull requests", async () => {
+    const r = await rig();
+    await started(r);
+    turn(r, { pr: OTHER });
+    const gh = github(null);
+    expect(await ticks(r, gh, 0, 11, 30)).toEqual([]);
+    expect(rec(r).stoppedAt).toBeUndefined();
+    expect([...new Set(gh.asked)]).toEqual([BRANCH]);
+  });
+
+  it.each(["main", "next/queue"])(
+    "never ends a worker sitting on %s",
+    async (branch) => {
+      const r = await rig();
+      await started(r);
+      onBranch(r, branch);
+      turn(r);
+      const gh = github("MERGED");
+      expect(await ticks(r, gh, 0, 11)).toEqual([]);
+      expect(gh.asked).toEqual([]);
+    },
+  );
+
+  it("keeps a worker with one merged and one open pull request", async () => {
+    const r = await rig();
+    await started(r);
+    turn(r, { ran: ["gh pr create --fill", `${OTHER}\n`] });
+    const gh = github("MERGED", { [OTHER]: "OPEN" });
+    expect(await ticks(r, gh, 0, 11, 30)).toEqual([]);
+    expect(rec(r).stoppedAt).toBeUndefined();
+    expect(rec(r).ownPrs?.sort()).toEqual([OTHER, PR].sort());
+  });
+
+  it("counts the pull request its own gh pr create made", async () => {
+    const r = await rig();
+    await started(r);
+    onBranch(r, "main");
+    turn(r, {
+      ran: ["cd ../x && gh pr create --base next/queue", `ok\n${OTHER}\n`],
+    });
+    expect(await ticks(r, github("MERGED"), 0, 11)).toEqual(["ended"]);
+    expect(rec(r).endedFor).toEqual([OTHER]);
+  });
+
+  it("does not count a pull request it only viewed or commented on", async () => {
+    const r = await rig();
+    await started(r);
+    onBranch(r, "main");
+    turn(r, {
+      pr: OTHER,
+      ran: ["gh pr comment 2 --body ok", `${OTHER}\n`],
+    });
+    expect(await ticks(r, github("MERGED"), 0, 11)).toEqual([]);
+    expect(rec(r).ownPrs).toBeUndefined();
+  });
+
+  it("keeps a worker with uncommitted changes on its branch", async () => {
+    const r = await rig();
+    await started(r);
+    turn(r);
+    fs.writeFileSync(path.join(rec(r).cwd, "new.txt"), "x");
+    git(rec(r).cwd, "add", "-f", "new.txt");
+    await stays(r);
+  });
+
+  it("keeps a worker with commits in no merged pull request", async () => {
+    const r = await rig();
+    await started(r);
+    turn(r);
+    commit(rec(r).cwd);
+    await stays(r);
+  });
+
+  it("ends a worker whose commits are all in its merged pull request", async () => {
+    const r = await rig();
+    await started(r);
+    turn(r);
+    commit(rec(r).cwd);
+    const gh = github("MERGED");
+    gh.more.head = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: rec(r).cwd,
+    })
+      .toString()
+      .trim();
+    expect(await ticks(r, gh, 0, 11)).toEqual(["ended"]);
+  });
+
+  it("keeps a worker with changes in a worktree it added itself", async () => {
+    const r = await rig();
+    await started(r);
+    const cwd = rec(r).cwd;
+    const tree = path.join(r.dir, "wt-next");
+    commit(cwd);
+    git(cwd, "worktree", "add", "-q", "-b", "w/8-next", tree);
+    git(cwd, "symbolic-ref", "HEAD", "refs/heads/main");
+    fs.writeFileSync(path.join(tree, "new.txt"), "x");
+    git(tree, "add", "-f", "new.txt");
+    turn(r, {
+      ran: [`git worktree add -b w/8-next ${tree} && gh pr create`, `${PR}\n`],
+    });
+    await stays(r);
+  });
+
+  it("keeps a worker with a gate run of its own queued or running", async () => {
+    const r = await rig();
+    await started(r);
+    turn(r);
+    const gh = github("MERGED");
+    gh.more.gate = ["agent:planner"];
+    await stays(r, gh);
+  });
+
+  it("leaves a standing agent", async () => {
+    const r = await rig();
+    await started(r, true);
+    turn(r);
+    expect(await ticks(r, github("MERGED"), 0, 11)).not.toContain("ended");
+    expect(rec(r).stoppedAt).toBeUndefined();
+  });
+
+  it("leaves a worker when on_pr_merged is off", async () => {
+    const r = await rig();
+    await started(r);
+    setRotateValue(r.stateDir, "install", undefined, "on_pr_merged", false);
+    turn(r);
+    expect(await ticks(r, github("MERGED"), 0, 11)).toEqual([]);
+    expect(rec(r).stoppedAt).toBeUndefined();
+  });
+
+  it("does not end again a worker the person brought back", async () => {
+    const r = await rig();
+    await started(r);
+    turn(r);
+    const gh = github("MERGED");
+    await ticks(r, gh, 0, 11);
+    expect(await cmdAgents(["resume", "planner"], r.deps)).toBe(0);
+    await settle();
+    turn(r);
+    expect(await ticks(r, gh, 20, 40)).toEqual([]);
+    expect(rec(r).stoppedAt).toBeUndefined();
+  });
+
+  it("does not hand a merged worker over to a successor", async () => {
+    const r = await rig();
+    await started(r);
+    turn(r, { pr: "" });
+    writeRecord(r.stateDir, {
+      ...rec(r),
+      outcome: { prOpened: PR, prMerged: true },
+    });
+    const info = rotationInfo(r.stateDir, rec(r), {
+      afterCompactions: 3,
+      onDue: "auto",
+      onPrMerged: true,
+      standing: false,
+    });
+    expect(info?.due).toBeUndefined();
+  });
+});

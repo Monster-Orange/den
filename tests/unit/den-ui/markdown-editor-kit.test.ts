@@ -480,6 +480,8 @@ describe("accessible, tokens only, the kit's words", () => {
       "kit.md.numbered",
       "kit.md.quote",
       "kit.md.linkText",
+      "kit.md.fullScreen",
+      "kit.md.exitFullScreen",
     ];
     for (const t of [en, es, ja] as Array<Record<string, string>>)
       for (const k of keys) expect([k, typeof t[k]]).toEqual([k, "string"]);
