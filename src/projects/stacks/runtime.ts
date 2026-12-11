@@ -413,7 +413,9 @@ function writeStackRoutes(
   const cert = stackCertificate(ctx.edge, s.name, project);
   writeFileAtomic(
     file,
-    routeHeader(s.name, routedNetworks(s, resolved)) +
+    (ctx.edge.managed === false
+      ? routeHeader(s.name, routedNetworks(s, resolved))
+      : "") +
       rendered +
       (cert ? yaml.stringify({ tls: { certificates: [cert] } }) : ""),
   );
