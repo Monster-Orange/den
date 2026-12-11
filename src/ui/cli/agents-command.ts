@@ -236,8 +236,8 @@ export const AGENTS_HELP = {
     "    Code's own check runs routine actions and blocks risky ones, without",
     "    asking (needs a Claude Code that lists it: see doctor). A person's only",
     "{cli} agents personas [--json]",
-    "{cli} agents personas copy-to-hub [--dry-run]",
     "    yours, your repos', your packs' (agents.persona_packs) and Den Hub's",
+    "{cli} agents personas copy-to-hub [--dry-run]",
     "{cli} agents doctor [-w <ws>] [--json]",
     "    each runtime, installed first: status, the CLI it runs and where it came",
     "    from, its version, the directories searched, and the fix; exit 1 when the",
@@ -325,8 +325,10 @@ async function list(args: string[], d: AgentsResolved): Promise<number> {
       r.rotation?.due
         ? `${r.state}, ${r.rotation.waiting ? `waits for ${r.rotation.waiting} background item(s)` : r.rotation.ready ? "ready to relaunch" : "handoff due"} (${reasonText(r.rotation.due, r.rotation.compactions)})`
         : r.restartFailed
-          ? `${r.state}: didn't come back after a restart (${r.restartFailed.why})`
-          : r.trustWait
+          ?
+            `${r.state}: didn't come back after a restart (${r.restartFailed.why})`
+          :
+            r.trustWait
             ? `${r.state}: ${TRUST_WAITING}`
             : r.trustDeclined
               ? `${r.state}: ${TRUST_DECLINED}`

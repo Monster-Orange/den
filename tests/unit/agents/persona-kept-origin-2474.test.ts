@@ -35,6 +35,12 @@ describe("2474: personas copied from an earlier install", () => {
 
   it("get their own badge on the page", () => {
     expect(ORIGINS).toContain("kept");
-    expect(originBadge({ origin: "kept" })).toContain("src-kept");
+    const g = globalThis as unknown as Record<string, unknown>;
+    g.window = {};
+    try {
+      expect(originBadge({ origin: "kept" })).toContain("src-kept");
+    } finally {
+      delete g.window;
+    }
   });
 });

@@ -17,12 +17,10 @@ import {
 
 export const personaHeldOps = (
   deps: () => AgentsResolved,
-  machine?: () => string,
 ): Pick<HeldActionDeps, "personas" | "hubPersonaAllow" | "personaCopyAll"> => ({
   personaCopyAll: {
-    check: (a) => checkPersonaCopyAll(deps(), a, { from: machine?.() }),
-    run: (a, asked) =>
-      runPersonaCopyAll(deps(), a, asked, { from: machine?.() }),
+    check: (a) => checkPersonaCopyAll(deps(), a),
+    run: (a, asked) => runPersonaCopyAll(deps(), a, asked),
   },
   personas: {
     checkCreate: (a, who) => checkPersonaCreate(deps(), a, who),

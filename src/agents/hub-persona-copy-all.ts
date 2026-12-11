@@ -21,6 +21,9 @@ import { recordAction } from "../logs-audit/audit.js";
 import { SERVER_PERSONA_ID } from "../shared/agents/server-agent.js";
 import type { Persona } from "../shared/agents/personas.js";
 import { machineLabel } from "../shared/cli-command.js";
+import { getDistRoot } from "../shared/paths.js";
+import { product } from "../shared/product.js";
+import { readWebAuthConfig } from "../sign-in/web-session.js";
 import * as os from "os";
 import type { AgentsResolved } from "./agent-ops.js";
 import type { HeldOpCheck } from "./held-ops-cli.js";
@@ -70,6 +73,16 @@ const hashOf = (p: Persona) =>
     )
     .digest("hex");
 
+function denName(): string {
+  let set: string | undefined;
+  try {
+    set = readWebAuthConfig(getDistRoot(), product().configFile).machineName;
+  } catch {
+    set = undefined;
+  }
+  return machineLabel(set, os.hostname());
+}
+
 async function planned(d: AgentsResolved, opts: CopyAllOptions) {
   const hub = await (opts.hub ?? linkedHub)();
   if (!hub) return refused("hub_unlinked", "this Den isn't linked to a Hub");
@@ -79,7 +92,7 @@ async function planned(d: AgentsResolved, opts: CopyAllOptions) {
       .sort((a, b) => a.id.localeCompare(b.id))
       .map((p) => [p.id, p]),
   );
-  const from = opts.from ?? machineLabel(null, os.hostname());
+  const from = opts.from ?? denName();
   try {
     const items = await planCopyAll([...own.values()], hub, from, opts);
     return { ok: true as const, hub, own, items };

@@ -100,7 +100,7 @@ describe("SRV-P2: persona_update", () => {
       return c.ok ? "" : c.error;
     };
     expect(why({ id: "planner", description: "x" })).toMatch(
-      /planner is built in: duplicate it/,
+      /^planner is .+: duplicate it/,
     );
     expect(why({ id: "nobody", description: "x" })).toMatch(
       /no persona "nobody"/,

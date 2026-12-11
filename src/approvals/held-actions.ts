@@ -1,4 +1,8 @@
-import { line, reviewLines, type ReviewLine } from "./review-lines.js";
+import {
+  line,
+  reviewLines,
+  type ReviewLine,
+} from "./review-lines.js";
 import { heldOpAction as op, type HeldOp } from "./held-op.js";
 import { stableNotOlder, UPDATE_SPEC_RE } from "../updates/den-update.js";
 import { projectCapValueError } from "../shared/agents/project-cap.js";
@@ -12,7 +16,10 @@ import {
   isServerScope,
   SERVER_AGENT_ID,
 } from "../shared/agents/server-agent.js";
-import { readPolicySetting, type PolicySetting } from "./approval-policy.js";
+import {
+  readPolicySetting,
+  type PolicySetting,
+} from "./approval-policy.js";
 import { workspaceSlug } from "../projects/workspace-name.js";
 import { createHash } from "crypto";
 import * as path from "path";

@@ -303,7 +303,7 @@ export const APPROVAL_TOOLS: DenTool[] = [
     name: "persona_copy_all",
     title: "Copy all personas to Hub",
     description:
-      "Copy every persona of this Den that isn't in the linked Hub yet, as one request. The answer's params.plan gives each persona's id with copy, skip_match or rename (a different persona has the name, so it gets \"(from <Den>)\"); nothing in Hub is overwritten. Only the person's own Allow runs it." +
+      "Copy every persona of this Den that isn't in the linked Hub yet, as one request. The answer's params.plan gives each persona's id with its action code: copy, a skip when Hub has it already, or rename (a different persona has the name, so it gets \"(from <Den>)\"); nothing in Hub is overwritten. Only the person's own Allow runs it." +
       HELD,
     action: true,
     shape: { note: noteArg, ask: askArg },

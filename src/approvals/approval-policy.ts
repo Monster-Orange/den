@@ -1,3 +1,4 @@
+
 import type { InstallMode } from "../shared/den-config.js";
 
 export type PolicyKind = "auto" | "notify" | "ask";

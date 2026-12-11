@@ -9,8 +9,7 @@
     "hubp.unlinked": "{project} を Hub プロジェクト「{hub}」から解除しました。",
     "gate.priorityOffDone": "リリース優先をオフにしました。",
     "dlg.autoOffDone": "{repo} の自動起動をオフにしました。",
-    "dlg.autoOffDeps":
-      "{list} の必須の依存先です。オフの間、そのプロジェクトの起動が失敗することがあります。",
+    "dlg.autoOffDeps": "{list} の必須の依存先です。オフの間、そのプロジェクトの起動が失敗することがあります。",
     "dlg.autoFail": "{repo} の自動起動を変更できませんでした。",
     "pmode.changed": "プロジェクトのモードを変更しました。",
     "acct.moved": "順序を変更しました。",
@@ -1192,8 +1191,7 @@
       "GitHub の監視: 結果をもう一度伝えるまでの時間 (分)",
     "set.server.github_retell.d":
       "終わった監視のプルリクエストに、この分数のあいだ新しいプッシュもコメントもなければ、Den はその結果をエージェントにもう一度伝えます。ファイルの監視も同じ時間のあとにもう一度伝えます。__DEN_CLI__ config github.watch_retell_minutes=15",
-    "set.server.github_retell_tries":
-      "GitHub の監視: 再通知をやめるまでの試行回数",
+    "set.server.github_retell_tries": "GitHub の監視: 再通知をやめるまでの試行回数",
     "set.server.github_retell_tries.d":
       "結果をもう一度伝える前に、Den はプルリクエストが動いたかを GitHub に確かめます。GitHub が答えないときは、監視の間隔のあとにもう一度試し、そのたびに待ち時間を倍にして、この回数で止めます。GitHub の API の残りが Den の下限を下回っているあいだは問い合わせません。__DEN_CLI__ config github.watch_retell_tries=5",
     "set.server.ready_probe": "起動確認の待ち時間 (秒)",
@@ -1771,8 +1769,7 @@
     "hubgh.retry": "もう一度確認",
     "set.distribution.hub_github": "Den Hub の GitHub アクセス",
     "set.agents.hub_github": "Den Hub の GitHub アクセス",
-    "hubla.noProjects":
-      "ありません。どのプロジェクトにも Hub プロジェクトがあります。",
+    "hubla.noProjects": "ありません。どのプロジェクトにも Hub プロジェクトがあります。",
     "hubla.linked": "{n} 件のプロジェクトをリンクしました。",
     "hubla.failed":
       "{n} 件をリンクできませんでした: {names}。もう一度お試しください。",
@@ -2562,14 +2559,11 @@
       "頼んだのはこのエージェントです。あなたが許可すると止まり、あなたへの返答もそこで終わります。",
     "ap.det.agent_stop.reason": "理由: {v}",
     "ap.det.agent_stop.stopped": "すでに停止しています。",
-    "ap.det.agent_stop.midturn":
-      "ターンの途中です: ターンが終わると Den が停止します。",
+    "ap.det.agent_stop.midturn": "ターンの途中です: ターンが終わると Den が停止します。",
     "ap.det.agent_stop.idle": "待機中です: Den が今すぐ停止します。",
-    "ap.det.agent_stop.remove":
-      "停止後にそれぞれ削除されます: 履歴は監査に残ります。",
+    "ap.det.agent_stop.remove": "停止後にそれぞれ削除されます: 履歴は監査に残ります。",
     "ap.det.agent_stop.resumable": "それぞれ再開できます: 削除ではありません。",
-    "ap.det.agent_stop.self":
-      "この一覧には依頼したエージェント自身が含まれます: それも停止し、あなたへの返答はそこで終わります。",
+    "ap.det.agent_stop.self": "この一覧には依頼したエージェント自身が含まれます: それも停止し、あなたへの返答はそこで終わります。",
     "ap.det.agent_mode.loosens":
       "これにより、{agent} はあなたに確認せずに動けるようになります。",
     "ap.det.agent_mode.now": "現在: 独自のモード、{mode}",
@@ -3047,8 +3041,7 @@
     "pf.g.may": "何をしてよいか",
     "pf.cmdAdd": "コマンドを追加",
     "pf.cmdNone": "ロールの分のみ",
-    "pf.cmdsPreset":
-      "{role} ロールはすでに次を許可しています: {list}。ここで追加できます。",
+    "pf.cmdsPreset": "{role} ロールはすでに次を許可しています: {list}。ここで追加できます。",
     "pf.need.name": "名前を入力してください。",
     "pf.need.role": "ロールを選んでください。",
     "pf.need.instr": "指示を書いてください。",
@@ -3058,35 +3051,25 @@
     "pf.roleAsk": "指示・カテゴリ・権限を {role} のものに置き換えますか?",
     "pf.roleReplace": "置き換える",
     "pf.roleKeep": "自分のものを残す",
-    "pf.packsOwn":
-      "オン: このペルソナ専用のパック ({n}) を使います。オフ: なし。",
+    "pf.packsOwn": "オン: このペルソナ専用のパック ({n}) を使います。オフ: なし。",
     "pf.packsInstall": "オン: インストールのスキルパック。オフ: なし。",
     "pe.editB": "編集",
-    "ap.do.persona_hub_allow":
-      "Hub のペルソナ {name} (v{version}) に独自のモードとコマンドを使わせる",
+    "ap.do.persona_hub_allow": "Hub のペルソナ {name} (v{version}) に独自のモードとコマンドを使わせる",
     "crit.k.persona_hub_allow": "Hub のペルソナのモードとコマンドを許可",
-    "ap.det.persona_hub_allow.persona":
-      "ペルソナ: {name}、バージョン {version}（Hub）",
+    "ap.det.persona_hub_allow.persona": "ペルソナ: {name}、バージョン {version}（Hub）",
     "ap.det.persona_hub_allow.mode": "モード: {mode}",
-    "ap.det.persona_hub_allow.commands":
-      "確認なしで実行するコマンド: {commands}",
-    "ap.det.persona_hub_allow.runtime":
-      "Den がモードを適用できないランタイム: {runtime}",
-    "ap.det.persona_hub_allow.then":
-      "このバージョンのエージェントは次の起動か再起動で適用されます。新しいバージョンは再び確認します。",
-    "pe.whatHub":
-      "エージェントが従う指示です。Hub のペルソナは会社のものです。編集は Hub で行います。",
+    "ap.det.persona_hub_allow.commands": "確認なしで実行するコマンド: {commands}",
+    "ap.det.persona_hub_allow.runtime": "Den がモードを適用できないランタイム: {runtime}",
+    "ap.det.persona_hub_allow.then": "このバージョンのエージェントは次の起動か再起動で適用されます。新しいバージョンは再び確認します。",
+    "pe.whatHub": "エージェントが従う指示です。Hub のペルソナは会社のものです。編集は Hub で行います。",
     "pe.copyAll": "すべて Hub にコピー",
     "pe.copyAll.nothing": "すべてのペルソナはすでに Hub にあります。",
     "ap.do.persona_copy_all": "{count} 件のペルソナを Hub にコピー",
     "crit.k.persona_copy_all": "すべてのペルソナを Hub にコピー",
     "ap.det.persona_copy_all.copy": "{id}: {name} としてコピー",
-    "ap.det.persona_copy_all.skip_match":
-      "{id}: すでに Hub にあるため変更しません",
-    "ap.det.persona_copy_all.rename":
-      "{id}: 同じ名前の別のペルソナがあるため {name} としてコピー",
-    "ap.det.persona_copy_all.then":
-      "Hub のコピーはあなただけが見られます。Hub の内容は上書きしません。",
+    "ap.det.persona_copy_all.skip_match": "{id}: すでに Hub にあるため変更しません",
+    "ap.det.persona_copy_all.rename": "{id}: 同じ名前の別のペルソナがあるため {name} としてコピー",
+    "ap.det.persona_copy_all.then": "Hub のコピーはあなただけが見られます。Hub の内容は上書きしません。",
     "pe.f.label": "表示",
     "pe.f.all": "すべて",
     "pe.f.hub": "Hub から",
@@ -3098,21 +3081,16 @@
     "pe.agents.n": "エージェント {n} 件",
     "pe.hub.from": "Hub から",
     "pe.hub.fromAt": "Hub から · {company}",
-    "pe.hub.unlinked":
-      "この Den を会社の Hub に接続すると、そこで共有されているペルソナを使えます。",
+    "pe.hub.unlinked": "この Den を会社の Hub に接続すると、そこで共有されているペルソナを使えます。",
     "pe.hub.link": "Hub に接続",
     "pe.hub.readAt": "{ago}に読み込み",
     "pe.hub.readNow": "今すぐ読み込む",
     "pe.hub.never": "まだ読み込んでいません。",
     "pe.hub.tryAgain": "再試行",
-    "pe.hub.unreachable":
-      "Hub に接続できません。{ago}のコピーを表示しています。エージェントは引き続き使えます。",
-    "pe.hub.unreachableNever":
-      "Hub に接続できず、まだ何も読み込んでいません。接続を確認して再試行してください。",
-    "pe.hub.rejected":
-      "Hub がこの Den を受け付けません。設定の Hub で再接続してください。",
-    "pe.hub.noSupport":
-      "この Hub はまだこの Den にペルソナを提供していません。",
+    "pe.hub.unreachable": "Hub に接続できません。{ago}のコピーを表示しています。エージェントは引き続き使えます。",
+    "pe.hub.unreachableNever": "Hub に接続できず、まだ何も読み込んでいません。接続を確認して再試行してください。",
+    "pe.hub.rejected": "Hub がこの Den を受け付けません。設定の Hub で再接続してください。",
+    "pe.hub.noSupport": "この Hub はまだこの Den にペルソナを提供していません。",
     "pe.hub.empty": "まだ誰もペルソナを共有していません。",
     "pe.hub.new": "Hub で新規ペルソナ",
     "pe.hub.open": "Hub で開く",
@@ -3127,24 +3105,15 @@
     "pe.hub.allowed": "許可済み: {what}",
     "pe.copy.ok": "Hub にコピー",
     "pe.copy.title": "{n} を Hub にコピーしますか?",
-    "pe.copy.body":
-      "名前、説明、役割、指示が Hub に送られ、あなただけが見られるペルソナになります。共有は Hub で行います。モードとコマンドはここに残ります。",
-    "pe.copy.done":
-      "{n} を Hub にコピーしました。Hub で共有するまで、あなただけが見られます。",
-    "pe.copy.persona_exists":
-      "同じ名前のペルソナが Hub にあります。Hub で編集するか、別の名前で複製してください。",
-    "pe.copy.persona_forbidden":
-      "Hub であなたはペルソナを追加できません。会社の Hub 管理者に依頼してください。",
-    "pe.copy.persona_invalid":
-      "Hub がペルソナの {field} を拒否しました。短くするか変更して、もう一度コピーしてください。",
-    "pe.copy.hub_unlinked":
-      "この Den は Hub に接続されていません。設定の Hub で接続してください。",
-    "pe.copy.hub_rejected":
-      "Hub がこの Den を受け付けません。設定の Hub で再接続してください。",
-    "pe.copy.hub_no_personas":
-      "この Hub はまだペルソナを受け付けません。Hub の更新後に再試行してください。",
-    "pe.copy.hub_unreachable":
-      "Hub に接続できず、コピーされませんでした。再試行してください。",
+    "pe.copy.body": "名前、説明、役割、指示が Hub に送られ、あなただけが見られるペルソナになります。共有は Hub で行います。モードとコマンドはここに残ります。",
+    "pe.copy.done": "{n} を Hub にコピーしました。Hub で共有するまで、あなただけが見られます。",
+    "pe.copy.persona_exists": "同じ名前のペルソナが Hub にあります。Hub で編集するか、別の名前で複製してください。",
+    "pe.copy.persona_forbidden": "Hub であなたはペルソナを追加できません。会社の Hub 管理者に依頼してください。",
+    "pe.copy.persona_invalid": "Hub がペルソナの {field} を拒否しました。短くするか変更して、もう一度コピーしてください。",
+    "pe.copy.hub_unlinked": "この Den は Hub に接続されていません。設定の Hub で接続してください。",
+    "pe.copy.hub_rejected": "Hub がこの Den を受け付けません。設定の Hub で再接続してください。",
+    "pe.copy.hub_no_personas": "この Hub はまだペルソナを受け付けません。Hub の更新後に再試行してください。",
+    "pe.copy.hub_unreachable": "Hub に接続できず、コピーされませんでした。再試行してください。",
     "pe.view": "表示",
     "pe.save": "ペルソナを保存",
     "pe.del": "削除",
@@ -4484,8 +4453,7 @@
     "set.ui.appKeyMake": "キーを作成",
     "set.ui.appKeyNoOrigin": "まず上のリストにウェブアプリを追加してください。",
     "set.ui.hub.waiting": "Hub でこのインストールの承認を待っています…",
-    "set.ui.hub.notConnectedLine":
-      "未接続です。Hub のアドレスを入力して、接続を押してください。",
+    "set.ui.hub.notConnectedLine": "未接続です。Hub のアドレスを入力して、接続を押してください。",
     "set.ui.yourProjects": "あなたのプロジェクト",
     "set.ui.rot.noOverride": "上書きなし",
     "set.ui.hub.docs": "Hub について読む",
@@ -4712,8 +4680,7 @@
     "set.ui.default": "既定",
     "set.ui.saved": "✓ 保存しました",
     "set.ui.saveFailed": "✗ 保存に失敗しました",
-    "set.ui.rowFailed":
-      "この設定を読み込めませんでした。設定を閉じて、もう一度開くと再試行します。",
+    "set.ui.rowFailed": "この設定を読み込めませんでした。設定を閉じて、もう一度開くと再試行します。",
     "set.ui.loadFailed": "設定を読み込めませんでした。",
     "set.ui.reload": "再読み込みしてもう一度お試しください。",
     "set.ui.matching": "{n} 件が一致",
@@ -4874,8 +4841,7 @@
     "set.agents.helpers_shown.o.5": "5",
     "set.agents.helpers_shown.o.10": "10",
     "setc.alerts-server": "通知の配信",
-    "setc.alerts-server.d":
-      "この Den が開いているタブやデバイスに通知を届ける方法です。待つ時間、プッシュを保つ時間、受け取るタブの数を決めます。Den 全体に適用されます。",
+    "setc.alerts-server.d": "この Den が開いているタブやデバイスに通知を届ける方法です。待つ時間、プッシュを保つ時間、受け取るタブの数を決めます。Den 全体に適用されます。",
     "setc.notifications": "通知",
     "setc.notifications.d":
       "ベルに表示し、バッジで数えるものです。あなた個人の選択です。オフにするとベルの項目もバッジも出ません。アクティビティ記録には残ります。",

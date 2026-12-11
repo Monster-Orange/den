@@ -64,7 +64,6 @@ export async function hubPersonaRoute(
   res: http.ServerResponse,
   pathname: string,
   deps: () => AgentsResolved,
-  machine?: () => string,
 ): Promise<boolean> {
   const copied = COPY_TO_HUB_PATH.exec(pathname);
   const planning = pathname === "/api/hub/personas/copy-all";
@@ -83,7 +82,7 @@ export async function hubPersonaRoute(
   }
   try {
     if (planning) {
-      const plan = await planPersonaCopyAll(deps(), { from: machine?.() });
+      const plan = await planPersonaCopyAll(deps());
       sendJson(res, plan, plan.ok ? 200 : STATUS[plan.code as CopyCode]);
     } else if (copied)
       await copy(req, res, decodeURIComponent(copied[1]), deps());
