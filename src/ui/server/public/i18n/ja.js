@@ -3359,6 +3359,8 @@
       "dev タグ {id} は {minutes} 分間ベッドの判定がありません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckBed":
       "ベッド PASS {id} は {minutes} 分間プロモートされていません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
+    "bell.m.stuckRefused":
+      "リリース {id} は {minutes} 分前に {step} で拒否されました（{code}）。担当: {owner}。リンク: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckPromote":
       "プロモート {id} は {minutes} 分間 npm バージョンがありません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckWaiting":

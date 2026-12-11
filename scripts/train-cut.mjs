@@ -24,7 +24,7 @@ const MAIN = "origin/main";
 const SCAN = 50;
 export const LABEL = "local.den.train";
 
-function takeLock(dir) {
+export function takeLock(dir) {
   for (let i = 0; i < 2; i++) {
     try {
       fs.mkdirSync(dir);

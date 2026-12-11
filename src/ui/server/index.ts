@@ -10986,6 +10986,7 @@ void CRASH_GATE.then(() => {
           query: ghGraphql(runGh),
           mayCall: () => !watch.githubWatcher().paused(),
           bell: () => notificationDeps().store,
+          tell: (await import("./lead-routing.js")).tellRepoLead,
         });
         (await import("../../projects/managed-files/managed-run.js")).startManagedFilesFor(watch.githubWatcher(), () => notificationDeps().store);
       });

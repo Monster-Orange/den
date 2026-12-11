@@ -3447,6 +3447,8 @@
       "La etiqueta dev {id} lleva {minutes} min sin veredicto del banco. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.stuckBed":
       "El PASS del banco {id} lleva {minutes} min sin promoción. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
+    "bell.m.stuckRefused":
+      "La publicación {id} se rechazó en {step} ({code}) hace {minutes} min. Responsable: {owner}. Enlace: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.stuckPromote":
       "La promoción {id} lleva {minutes} min sin versión en npm. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.stuckWaiting":

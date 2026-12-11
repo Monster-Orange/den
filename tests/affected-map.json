@@ -2903,6 +2903,7 @@
         "tests/unit/scripts/release-tree.test.ts",
         "tests/unit/scripts/review-ok.test.ts",
         "tests/unit/scripts/train-cut.test.ts",
+        "tests/unit/scripts/train-promote.test.ts",
         "tests/unit/server/keep-running-routes.test.ts",
         "tests/unit/shared/managed-repos-org.test.ts",
         "tests/unit/test-infra/release-promote.test.ts"
@@ -3701,6 +3702,11 @@
       "when": ["scripts/train-pr.mjs"],
       "run": ["tests/unit/scripts/train-cut.test.ts"],
       "why": "tests that run scripts/train-pr.mjs"
+    },
+    {
+      "when": ["scripts/train-promote.mjs"],
+      "run": ["tests/unit/scripts/train-promote.test.ts"],
+      "why": "tests that run scripts/train-promote.mjs"
     },
     {
       "when": ["scripts/typecheck-tests.mjs"],
