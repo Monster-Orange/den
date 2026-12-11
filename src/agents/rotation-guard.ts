@@ -44,7 +44,7 @@ function tell(
       scope: `workspace/${rec.workspace}`,
       text,
       msg,
-      link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,
+      link: `/agents?project=${encodeURIComponent(rec.workspace)}`,
     });
   } catch {
     return;
@@ -65,7 +65,7 @@ export function noteStartSize(
     tell(
       stateDir,
       rec,
-      `${nameOf(rec)} starts at ${tokens} tokens, over the ${limit} limit, so Den won't rotate it for that. Raise its context size limit.`,
+      `${nameOf(rec)} starts at ${tokens} tokens, over the ${limit} limit, so Den waits until it has grown by 50000 more. Raise its context size limit to avoid this.`,
       {
         key: "bell.m.contextStartOver",
         vars: { name: nameOf(rec), tokens, limit },

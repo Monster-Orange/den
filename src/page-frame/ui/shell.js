@@ -4119,7 +4119,7 @@
     "bell.m.restartFailed": "{name} didn't come back after a restart: {why}",
     "bell.m.unaskedExit":
       "{name} ended without Den asking (exit {code}): {why}",
-    "bell.m.contextStartOver": "{name} starts at {tokens} tokens, over the {limit} limit, so Den won’t rotate it for that. Raise its context size limit.",
+    "bell.m.contextStartOver": "{name} starts at {tokens} tokens, over the {limit} limit, so Den waits until it grows by 50,000 more before rotating it. Raise its context size limit to avoid this.",
     "bell.m.relaunchHeld": "{name} is due again, but Den relaunched it less than {minutes} minutes ago, so it waits.",
     "bell.m.turnWaitExpired":
       "{name}'s queued request expired: Den didn't see its turn end within {minutes} min. Ask again, or do it now to interrupt it.",

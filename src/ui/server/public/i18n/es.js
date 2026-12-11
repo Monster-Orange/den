@@ -3400,7 +3400,7 @@
       "Reiniciados para las herramientas de Den {v}: {ids}",
     "bell.m.noHub": "{n} agentes empezaron sin Hub",
     "bell.m.restartFailed": "{name} no volvió tras un reinicio: {why}",
-    "bell.m.contextStartOver": "{name} empieza con {tokens} tokens, por encima del límite de {limit}, así que Den no lo releva por eso. Suba su límite de tamaño del contexto.",
+    "bell.m.contextStartOver": "{name} empieza con {tokens} tokens, por encima del límite de {limit}, así que Den espera a que crezca 50 000 más antes de relevarlo. Para evitarlo, suba su límite de tamaño del contexto.",
     "bell.m.relaunchHeld": "{name} vuelve a necesitar relevo, pero Den lo relanzó hace menos de {minutes} minutos, así que espera.",
     "bell.m.turnWaitExpired":
       "{name}: caducó la petición en cola: Den no vio terminar su turno en {minutes} min. Pídelo de nuevo, o hazlo ahora para interrumpirlo.",
