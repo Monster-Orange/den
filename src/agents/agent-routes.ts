@@ -74,6 +74,7 @@ import type { AgentRouteDeps } from "./agent-route-base.js";
 import { orderVerb } from "./order-verb.js";
 import {
   agentFence,
+  agentMoveOf,
   agentRoots,
   defaultConnect,
   detailsRoute,
@@ -858,7 +859,7 @@ export async function handleAgentRoutes(
         ...(rec.displayName ? { displayName: rec.displayName } : {}),
       });
     } else if (verb === "order") {
-      const o = await orderVerb(d, ws, id!, await jsonBody(req));
+      const o = await orderVerb(d, ws, id!, await jsonBody(req), agentMoveOf);
       what = o.what;
       audit(what);
       sendJson(res, { ok: true, agent: id, ...o.result });

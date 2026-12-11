@@ -1,10 +1,10 @@
-import { agentMoveOf } from "./agent-config-routes.js";
 import {
   setAgentPinned,
   setMineOrder,
   setPinOrder,
 } from "../shared/agents/pins.js";
-import { AgentError, type AgentsResolved } from "./agent-ops.js";
+import { AgentError, type AgentsResolved } from "./deps-cli.js";
+import type { AgentMove } from "../shared/agents/order.js";
 import { orderAgent } from "./rows-cli.js";
 import { agentRecord } from "./import-create-cli.js";
 
@@ -15,6 +15,7 @@ export async function orderVerb(
   ws: string,
   id: string,
   body: Record<string, unknown>,
+  moveOf: (v: unknown) => AgentMove | null,
 ): Promise<{ what: string; result: Record<string, unknown> }> {
   for (const k of Object.keys(body))
     if (!FIELDS.includes(k))
@@ -46,7 +47,7 @@ export async function orderVerb(
         : setMineOrder(body.shown);
     return { what: `move ${id} in ${body.within}`, result: { order } };
   }
-  const to = agentMoveOf(body.to);
+  const to = moveOf(body.to);
   if (to === null)
     throw new AgentError(
       "to is up, down, top, bottom, a place from 1, {before: <id>} or {after: <id>}",
