@@ -214,7 +214,8 @@ Held (each waits for the person's Allow):
 - `persona_create`, `persona_update`: add or change a persona.
 - `persona_copy_all`: copy every persona not yet in the linked Hub there.
   Only the person's own Allow runs it.
-- `hub_connect`: set, change or clear Hub's address. After the Allow, Den
+- `hub_connect`: set, change or clear Hub's address (no `url` uses the
+  default one). After the Allow, Den
   restarts; the person then clicks Connect in Settings › Hub.
 - `hub_project_create`: ask Hub for a new Hub project for a project that
   isn't linked to one (named as the project, unless you give a name). An

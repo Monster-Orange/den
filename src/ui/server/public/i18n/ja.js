@@ -3327,6 +3327,8 @@
       "Den {v} のツールを読み込むため再起動しました: {ids}",
     "bell.m.noHub": "{n} 件のエージェントが Hub なしで起動しました",
     "bell.m.restartFailed": "{name} は再起動後に戻りませんでした: {why}",
+    "bell.m.contextStartOver": "{name} は開始時点で {tokens} トークンあり、上限の {limit} を超えているため、さらに 50,000 増えるまで交代しません。避けるには、コンテキストの上限サイズを上げてください。",
+    "bell.m.relaunchHeld": "{name} はまた交代の時期ですが、{minutes} 分以内に再起動したばかりなので待ちます。",
     "bell.m.turnWaitExpired":
       "{name} の待ちは期限切れです: {minutes} 分以内にターンの終わりを確認できませんでした。もう一度頼むか、今すぐ割り込んで実行してください。",
     "bell.m.unaskedExit":
@@ -4700,6 +4702,7 @@
     "set.ui.rot.key.on_pr_merged": "PR のマージ時",
     "set.ui.rot.key.after_context_tokens": "コンテキストの上限サイズ",
     "set.ui.rot.key.daily_hour": "毎日の交代時刻",
+    "set.ui.rot.key.relaunch_gap_minutes": "自動再起動の最小間隔（分）",
     "set.ui.rot.pick.agent": "エージェントを選んでください。",
     "set.ui.rot.pick.persona": "ペルソナを選んでください。",
     "set.ui.rot.pick.workspace": "プロジェクトを選んでください。",
