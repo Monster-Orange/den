@@ -220,7 +220,7 @@ const service = (name: string, up: string) => ({
 
 describe("issue 2472: doctor, manifest commands that use op", () => {
   const services = [
-    service("api", "op run -- x"),
+    service("api", "op run -- marker-x"),
     service("web", "make stop "),
   ];
 
@@ -235,7 +235,7 @@ describe("issue 2472: doctor, manifest commands that use op", () => {
     });
     expect(row.detail).toContain("repo/api");
     expect(row.detail).not.toContain("repo/web");
-    expect(row.detail).not.toContain("run -- x");
+    expect(row.detail).not.toContain("marker-x");
   });
 
   it("is ok once configured, naming the source kind and no value", () => {
