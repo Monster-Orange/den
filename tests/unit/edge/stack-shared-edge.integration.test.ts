@@ -399,7 +399,7 @@ describe("the rejoin covers every Den's running stacks in the edge's route files
         .filter((a) => a[0] === "network" && a[1] === "connect")
         .map((a) => [
           a[a.length - 2],
-          a.filter((x, i) => a[i - 1] === "--alias"),
+          a.filter((_, i) => a[i - 1] === "--alias"),
         ]),
     );
     expect(joined.get("blog-main_default")).toEqual([
