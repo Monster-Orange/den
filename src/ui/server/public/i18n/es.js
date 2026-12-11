@@ -4688,12 +4688,9 @@
     "set.ui.notSet": "sin definir",
     "set.ui.isSet": "definido",
     "op.field": "Token (ops_…)",
-    "op.save": "Guardar",
-    "op.remove": "Quitar",
     "op.removeTitle": "¿Quitar el token de 1Password?",
     "op.removeBody":
       "Los agentes que arranquen a partir de ahora no podrán leer 1Password.",
-    "op.failed": "No se ha guardado.",
     "set.ui.terminalTag": "terminal",
     "set.ui.notFound": "no encontrado",
     "set.ui.off": "Desactivado",

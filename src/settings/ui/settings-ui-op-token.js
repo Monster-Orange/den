@@ -8,14 +8,14 @@ const stateText = (v) =>
 
 const words = () => ({
   field: L("op.field", "Token (ops_…)"),
-  save: L("op.save", "Save"),
-  remove: L("op.remove", "Remove"),
+  save: L("set.ui.save", "Save"),
+  remove: L("set.ui.boxRemove", "Remove"),
   removeTitle: L("op.removeTitle", "Remove the 1Password token?"),
   removeBody: L(
     "op.removeBody",
     "Agents started from now on can't read 1Password.",
   ),
-  failed: L("op.failed", "Not saved."),
+  failed: L("set.ui.notSaved", "Not saved"),
 });
 
 async function send(ctx, method, body, button) {

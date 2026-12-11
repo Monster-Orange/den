@@ -4546,12 +4546,9 @@
     "set.ui.notSet": "未設定",
     "set.ui.isSet": "設定済み",
     "op.field": "トークン (ops_…)",
-    "op.save": "保存",
-    "op.remove": "削除",
     "op.removeTitle": "1Password のトークンを削除しますか?",
     "op.removeBody":
       "今後起動するエージェントは 1Password を読めなくなります。",
-    "op.failed": "保存できませんでした。",
     "set.ui.terminalTag": "ターミナル",
     "set.ui.notFound": "見つかりません",
     "set.ui.off": "オフ",

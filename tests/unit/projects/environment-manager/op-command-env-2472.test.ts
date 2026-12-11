@@ -212,7 +212,10 @@ describe("issue 2472: manifest commands Den runs", () => {
 const service = (name: string, up: string) => ({
   address: `repo/${name}`,
   service: name,
-  manifest: { services: { [name]: { commands: { local: { up } } } } },
+  manifest: {
+    name: "repo",
+    services: { [name]: { commands: { local: { up } } } },
+  },
 });
 
 describe("issue 2472: doctor, manifest commands that use op", () => {
