@@ -1226,6 +1226,12 @@
       "server_log.max_mb"
     ]
   },
+  "server.edge_publish_addresses": {
+    "scope": "user",
+    "keys": [
+      "edge_publish_addresses"
+    ]
+  },
   "server.sessions_close_grace": {
     "scope": "user",
     "keys": [

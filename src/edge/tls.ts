@@ -37,7 +37,6 @@ export interface TlsCapabilities {
 
 export type TlsStrategy = StrategyEntry<typeof TLS_KIND, TlsCapabilities>;
 
-
 export function tlsCa(cfg: EdgeConfig): string | null {
   return cfg.tls.strategy === "none" ? null : cfg.tls.ca;
 }
@@ -73,7 +72,6 @@ export function caTrusted(cfg: EdgeConfig): boolean | null {
   if (process.platform !== "darwin") return null;
   return sh("security", ["verify-cert", "-c", pem]).code === 0;
 }
-
 
 export const MKCERT_MISSING = "mkcert is not installed";
 
@@ -233,7 +231,6 @@ export function edgeUntrust(cfg: EdgeConfig): number {
   if (!u) throw trustRefusal(cfg, "untrust");
   return u(cfg);
 }
-
 
 export const IMPLICIT_TLS_WARNING =
   "edge.tls is not set; defaulting to mkcert with a local CA. Set edge.tls explicitly.";
