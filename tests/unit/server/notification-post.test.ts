@@ -83,7 +83,12 @@ describe("bell post routes", () => {
     const r = await post(SELF, AGENT, BODY);
     expect(r.status).toBe(200);
     expect(store.list()).toMatchObject([
-      { id: r.json.id, scope: "workspace/north", msg: { key: BODY.title } },
+      {
+        id: r.json.id,
+        subject: "agent:planner",
+        scope: "workspace/north",
+        msg: { key: BODY.title },
+      },
     ]);
   });
 
@@ -106,5 +111,17 @@ describe("bell post routes", () => {
     const r = await post(SELF, AGENT, BODY, 1, limit);
     expect([r.status, r.json.code]).toEqual([429, "post_limit"]);
     expect(store.list()).toHaveLength(1);
+  });
+});
+
+describe("an agent's post in the bell", () => {
+  it("shows the agent's id under the row; a person's own post shows none", async () => {
+    const { noteSub } = await import("../../../src/ui/server/public/bell.js");
+    await post(SELF, AGENT, BODY);
+    await post(MINE, PERSON, BODY);
+    expect(store.list().map((n) => noteSub(n)).sort()).toEqual([
+      "",
+      "planner",
+    ]);
   });
 });

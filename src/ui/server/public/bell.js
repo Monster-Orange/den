@@ -91,8 +91,12 @@ export function noteText(n) {
   return n?.text ?? "";
 }
 
+const POSTED = ["bell.m.trainStopped", "bell.m.quarantineExpiring"];
+
 export function noteSub(n) {
   const m = n?.msg;
+  if (POSTED.includes(m?.key))
+    return /^agent:/.test(n.subject) ? n.subject.slice(6) : "";
   if (m?.key !== "bell.m.pick") return "";
   const said = tr("bell.pickBody", { n: m.vars?.n ?? 0 });
   return said && said !== "bell.pickBody" ? said : "";

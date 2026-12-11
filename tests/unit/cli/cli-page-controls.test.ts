@@ -127,6 +127,9 @@ const LISTING: Record<string, Entry> = {
   "sessions host": script("the terminal host process itself"),
 
   "notifications list": R,
+  "notifications post": script(
+    "scripts and agents post an entry; the bell shows it",
+  ),
   "notifications read": page("bell.js", "/api/notifications"),
   ask: script("an agent withdraws its own question, settled elsewhere"),
 
@@ -153,7 +156,9 @@ const LISTING: Record<string, Entry> = {
   ),
 
   "repo detect": R,
-  "repo managed": script("a one-time backfill a person runs from the terminal after the release"),
+  "repo managed": script(
+    "a one-time backfill a person runs from the terminal after the release",
+  ),
 
   "theme add": slot("0.4.48", "add a theme"),
   "theme remove": slot("0.4.48", "remove a theme"),

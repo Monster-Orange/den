@@ -710,7 +710,7 @@ async function handleBellPost(
   if (agent && post.agent && post.agent !== agent.id)
     return no(403, "not_yours", "An agent posts for itself only.");
   let workspace = agent?.ws ?? "den-server";
-  if (post.agent) {
+  if (!agent && post.agent) {
     const ws = (deps.agentProjects ?? recordProjects)().get(post.agent);
     if (!ws) return no(400, "bad_agent", "No agent has that id.");
     workspace = ws;
@@ -729,7 +729,8 @@ async function handleBellPost(
         `You posted ${perHour} times in the last hour (notifications.asks_per_hour).`,
       );
   }
-  sendJson(res, { ok: true, ...postToBell(deps.store, post, workspace) });
+  const signed = agent ? { ...post, agent: agent.id } : post;
+  sendJson(res, { ok: true, ...postToBell(deps.store, signed, workspace) });
   return true;
 }
 
