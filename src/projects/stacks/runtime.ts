@@ -13,6 +13,7 @@ import {
   stackCertificate,
 } from "./stack-cert.js";
 import { StackEdgeError } from "../../edge/stack-edge.js";
+import { checkWrittenRouteFile } from "../../edge/provider-check.js";
 import {
   clearRejected,
   setAsideBeforeWrite,
@@ -429,6 +430,11 @@ function writeStackRoutes(
       rendered +
       (cert ? yaml.stringify({ tls: { certificates: [cert] } }) : ""),
   );
+  checkWrittenRouteFile({
+    stateDir: ctx.edge.stateDir,
+    container: edgeNames(ctx.edge.org).container,
+    file: path.basename(file),
+  });
   clearRejected(ctx.edge.stateDir, path.basename(file));
 }
 
