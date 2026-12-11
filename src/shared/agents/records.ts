@@ -34,6 +34,7 @@ export interface AgentRecord {
   sessionName: string;
   startedAt: string;
   stoppedAt?: string;
+  endedFor?: string;
   resumedAt?: string;
   denVersion?: string;
   resumeToken?: string;

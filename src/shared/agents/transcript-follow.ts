@@ -235,6 +235,38 @@ export function transcriptContextTokens(
   return follow(contexts, file, readMaxBytes, readMaxBytes)?.tokens ?? null;
 }
 
+const openedPrs: Follower<{ url?: string }> = {
+  files: new Map(),
+  bytes: 0,
+  needle: '"pr-link"',
+  init: () => ({}),
+  onLine: (line, state) => {
+    const url = openedPrOf(line);
+    return url ? { url } : state;
+  },
+};
+
+function openedPrOf(line: Buffer): string | undefined {
+  try {
+    const rec = JSON.parse(line.toString("utf-8")) as {
+      type?: unknown;
+      prUrl?: unknown;
+    };
+    return rec?.type === "pr-link" && typeof rec.prUrl === "string"
+      ? rec.prUrl
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function transcriptOpenedPr(
+  file: string,
+  readMaxBytes: number,
+): string | null {
+  return follow(openedPrs, file, readMaxBytes, readMaxBytes)?.url ?? null;
+}
+
 export function transcriptReads(
   find: (
     token: string | undefined,
@@ -266,6 +298,11 @@ export function transcriptReads(
       env: NodeJS.ProcessEnv = process.env,
       opts: { readMaxBytes?: number } = {},
     ) => read(rec, env, opts, transcriptContextTokens),
+    openedPr: (
+      rec: { resumeToken?: string },
+      env: NodeJS.ProcessEnv = process.env,
+      opts: { readMaxBytes?: number } = {},
+    ) => read(rec, env, opts, transcriptOpenedPr),
   };
 }
 

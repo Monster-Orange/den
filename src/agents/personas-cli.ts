@@ -221,6 +221,7 @@ export function effectiveRotation(
   who: { id: string; persona: string; workspace: string; cwd?: string },
   persona: Persona | undefined,
 ): RotationPolicy {
+  const standing = isStanding(d.stateDir(), who, persona);
   const r = resolveRotate(
     {
       agent: who.id,
@@ -229,7 +230,7 @@ export function effectiveRotation(
       ...(serviceAt(d, who.workspace, who.cwd)
         ? { service: serviceAt(d, who.workspace, who.cwd) }
         : {}),
-      standing: isStanding(d.stateDir(), who, persona),
+      standing,
     },
     readRotateFile(d.stateDir()),
     cfg.rotateOrg ??
@@ -245,6 +246,7 @@ export function effectiveRotation(
     afterCompactions: hooked ? r.afterCompactions : 0,
     onDue: r.onDue,
     onPrMerged: r.onPrMerged,
+    standing,
     afterContextTokens: hooked ? r.afterContextTokens : 0,
     dailyHour: hooked ? r.dailyHour : -1,
     from: sourceTexts(r.source),

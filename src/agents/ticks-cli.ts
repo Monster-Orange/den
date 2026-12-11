@@ -70,6 +70,8 @@ import {
   refreshHubStanding,
   type GroupsAnswer,
 } from "../shared/agents/standing.js";
+import { endFinishedWorker } from "./worker-end.js";
+import type { PrStateCheck } from "../shared/usage/report.js";
 
 export const ROTATION_TICK_MS = 15_000;
 export const ROTATION_ASK_GAP_MS = 120_000;
@@ -78,6 +80,7 @@ export const ROTATION_MAX_ASKS = 2;
 export type RotationEvent =
   | { kind: "asked"; agent: string; workspace: string; asked: number }
   | { kind: "waiting"; agent: string; workspace: string; running: number }
+  | { kind: "ended"; agent: string; workspace: string }
   | { kind: "fell-back"; agent: string; workspace: string }
   | {
       kind: "relaunched";
@@ -119,6 +122,7 @@ export async function rotationTick(
     askGapMs?: number;
     send?: typeof sendFirstInstruction;
     groups?: () => Promise<GroupsAnswer>;
+    prState?: PrStateCheck;
   } = {},
 ): Promise<RotationEvent[]> {
   const events: RotationEvent[] = [];
@@ -166,6 +170,10 @@ export async function rotationTick(
           why: r.why,
           ...(rec.resumeToken ? { old: rec.resumeToken } : {}),
         });
+        continue;
+      }
+      if (await endFinishedWorker(d, rec, s, pol, now, o.prState)) {
+        events.push({ kind: "ended", ...who });
         continue;
       }
       const files = agentFilesDir(d.stateDir(), rec.id);

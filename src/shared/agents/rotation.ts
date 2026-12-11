@@ -451,6 +451,7 @@ export interface RotationPolicy {
   afterCompactions: number;
   onDue: "auto" | "ask" | "off";
   onPrMerged: boolean;
+  standing?: boolean;
   afterContextTokens?: number;
   dailyHour?: number;
   from?: {
@@ -502,8 +503,10 @@ export function rotationInfo(
   ) {
     delete s.due;
   }
-  if (policy && !policy.onPrMerged && s.due === "pr-merged") delete s.due;
-  const merged = policy ? policy.onPrMerged : true;
+  const merged = policy
+    ? policy.onPrMerged && policy.standing !== false
+    : true;
+  if (!merged && s.due === "pr-merged") delete s.due;
   const due =
     dueFor(s) ??
     (s.after > 0 && merged && rec.outcome?.prMerged ? "pr-merged" : undefined);

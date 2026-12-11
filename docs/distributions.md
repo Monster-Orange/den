@@ -5963,6 +5963,18 @@ relaunches it from its handoff once the handoff passes. Under `ask`,
 `no_handoff`). After a restart, a standing persona that rotated relaunches
 on its own.
 
+**Standing agents and workers.** A standing agent keeps its name across
+sessions. On an install connected to a Hub with groups, standing agents are
+the ones that lead or belong to a Hub group, plus each project's point of
+contact. Without Hub groups they are the agents of personas with
+`standing: true`, plus the point of contact. Every other agent is a worker.
+
+A worker ends when the pull request it opened merges or closes. Den looks at
+GitHub every 5 minutes, waits 10 minutes more so the agent can report, and
+stops it only between turns with no background work running. The
+conversation is kept, and a worker you resume stays up. `on_pr_merged: false`
+keeps a worker running. A worker still rotates after compactions.
+
 **Settings.** Five keys:
 
 | Key                 | Values                 | Default |
