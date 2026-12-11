@@ -257,9 +257,14 @@ export async function reportShipped(d: ShippedDeps): Promise<void> {
   const config = d.config();
   if (!featuresOf(config).releases || !d.lead()) return;
   const held = new Set([...d.held()].map((r) => r.toLowerCase()));
-  const watched = watchedProducts(config.release).filter((p) =>
-    held.has(p.repo.toLowerCase()),
-  );
+  let listed: WatchedProduct[];
+  try {
+    listed = watchedProducts(config.release);
+  } catch (e) {
+    d.log(`release-shipped: ${(e as Error).message}`);
+    return;
+  }
+  const watched = listed.filter((p) => held.has(p.repo.toLowerCase()));
   if (!watched.length) return;
   const hub = await d.hub();
   if (!hub) return;

@@ -114,7 +114,10 @@ beforeEach(async () => {
           { body: "Fixes #7\nRefs #8" },
           { body: "Closes o/other#3", merged: false },
         ],
-        [b]: [{ body: "x", closes: ["o/hub#9", "Monster-Orange/den#7"] }],
+        [b]: [
+          { body: "x", closes: ["o/hub#9", "Monster-Orange/den#7"] },
+          { body: "Fixes #11" },
+        ],
       },
     },
   };
@@ -154,7 +157,11 @@ describe("issue 2480 criterion 1: one POST with the exact fields", () => {
       version: "1.2.0",
       build: "abcdef0",
       date: "2030-01-02",
-      closed_issues: ["Monster-Orange/den#7", "o/hub#9"],
+      closed_issues: [
+        "Monster-Orange/den#11",
+        "Monster-Orange/den#7",
+        "o/hub#9",
+      ],
     });
     expect(ghArgs.flat().join(" ")).toContain("compare/v1.1.0...v1.2.0");
   });
@@ -310,5 +317,15 @@ describe("issue 2480: Releases turned off", () => {
     await reportShipped(deps());
     expect(shippedRows(dir, ON).checks).toHaveLength(1);
     expect(shippedRows(dir, {})).toEqual({ lines: [], checks: [] });
+  });
+});
+
+describe("issue 2480: a bad release.watch", () => {
+  it("is logged by its key", async () => {
+    await reportShipped(
+      deps({ config: () => ({ ...ON, release: { watch: "Widget" } }) }),
+    );
+    expect(posts).toEqual([]);
+    expect(logs.join("\n")).toContain("release.watch");
   });
 });
