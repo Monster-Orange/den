@@ -5,7 +5,11 @@ import {
   routeHost,
   routerTls,
 } from "../../edge/render.js";
-import { RouteFileError, routeFileProblem } from "../../edge/route-file.js";
+import {
+  RouteFileError,
+  routeFileNameClash,
+  routeFileProblem,
+} from "../../edge/route-file.js";
 import type { EdgeConfig } from "../../edge/types.js";
 import type { ResolvedProject, StackConfig } from "./types.js";
 
@@ -231,11 +235,16 @@ export function renderStackRoutes(
   );
 }
 
-export function assertStackRoutes(stack: string, text: string): void {
+export function assertStackRoutes(
+  stack: string,
+  text: string,
+  where?: { dir: string; file: string },
+): void {
   const problem =
     (yaml.parse(text) as { http?: unknown } | null)?.http === undefined
       ? { code: "no_routers" as const, reason: "it has no routers" }
-      : routeFileProblem(text);
+      : (routeFileProblem(text) ??
+        (where ? routeFileNameClash(text, where.dir, where.file) : null));
   if (problem)
     throw new RouteFileError(
       `stack_routes.${problem.code}`,
