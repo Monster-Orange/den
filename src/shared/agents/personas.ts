@@ -402,3 +402,12 @@ export function rolePrompt(
     : "";
   return `${lines.join("\n")}\n\n${persona.prompt}${shared}`;
 }
+
+export const KEPT_LABEL = "kept from an earlier Den";
+
+export const shippedWord = (origin: Persona["origin"]) =>
+  origin === "builtin"
+    ? "built in"
+    : origin === "kept"
+      ? KEPT_LABEL
+      : `the ${origin}'s`;

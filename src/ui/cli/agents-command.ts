@@ -20,7 +20,6 @@ import {
   uploadsRoot,
   UPLOAD_DEFAULTS,
 } from "../../shared/agents/uploads.js";
-import { DEFAULT_RUNTIME_ID } from "../../shared/agents/runtimes.js";
 import { isAgentTokenEnv } from "../../sign-in/actor-token.js";
 import { initLoginPath } from "../../shared/agents/runtime-search.js";
 import { HostError } from "../../sessions/client.js";
@@ -50,7 +49,6 @@ import {
   agentHelpers,
   agentHelperTranscript,
   listConversations,
-  listPersonas as personaList,
   listRuntimes,
   loadAgentWorkspaces,
   relaunchAgent,
@@ -87,7 +85,7 @@ import {
   type SubagentsReport,
   workspacePermissionOf,
 } from "../../agents/agent-ops.js";
-import { KEPT_LABEL } from "../../agents/personas-cli.js";
+import { personasCommand } from "./personas-copy.js";
 import {
   checkIntent,
   PERMISSION_INTENTS,
@@ -1573,42 +1571,6 @@ async function rm(args: string[], d: AgentsResolved): Promise<number> {
   return 0;
 }
 
-async function listPersonas(
-  args: string[],
-  d: AgentsResolved,
-): Promise<number> {
-  const where = "agents personas";
-  const p = parseArgs(where, args, { "--json": false });
-  noExtra(where, p);
-  const all = personaList(d);
-  if (p.flags["--json"]) {
-    d.out(JSON.stringify(all, null, 2));
-    return 0;
-  }
-  for (const l of columns([
-    [
-      "PERSONA",
-      "SOURCE",
-      "STANDING",
-      "RUNTIME",
-      "MODEL",
-      "ROLE",
-      "DESCRIPTION",
-    ],
-    ...all.map((x) => [
-      x.id,
-      x.origin === "kept" ? KEPT_LABEL : x.origin,
-      x.standing ? "yes" : "-",
-      x.runtime ?? DEFAULT_RUNTIME_ID,
-      x.model ?? "-",
-      x.role ?? "-",
-      x.description,
-    ]),
-  ]))
-    d.out(l);
-  return 0;
-}
-
 export interface AgentsTokenDeps {
   tokenInput?: () => Promise<string>;
   tokenSave?: (
@@ -2800,11 +2762,8 @@ export async function cmdAgents(
         case "permission":
           await loadAgentWorkspaces(deps);
           return await permission(rest, d);
-        case "personas": {
-          if (rest[0] !== "copy-to-hub") return await listPersonas(rest, d);
-          const { copyPersonasToHub } = await import("./personas-copy.js");
-          return await copyPersonasToHub(rest.slice(1), d.out);
-        }
+        case "personas":
+          return await personasCommand(rest, d);
         case "doctor":
           await loadAgentWorkspaces(deps);
           return await doctor(rest, d, deps);

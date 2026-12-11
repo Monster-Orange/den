@@ -13,6 +13,7 @@ import {
   loadPersonas,
   resolvePackDirs,
   serverPersona,
+  shippedWord,
 } from "../shared/agents/personas.js";
 import type { ResolvedAgentsConfig } from "../shared/den-config.js";
 import {
@@ -137,15 +138,6 @@ export function addPersonaNewer(
     };
   }
 }
-
-export const KEPT_LABEL = "kept from an earlier Den";
-
-const shippedWord = (origin: Persona["origin"]) =>
-  origin === "builtin"
-    ? "built in"
-    : origin === "kept"
-      ? KEPT_LABEL
-      : `the ${origin}'s`;
 
 export function personas(
   d: AgentsResolved,
