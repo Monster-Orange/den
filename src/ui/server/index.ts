@@ -741,8 +741,6 @@ import {
   cliPrefix,
   isIpLiteral,
   machineLabel,
-  machineNameSetting,
-  patchMachineName,
   sshCommand,
   sshLogin,
   sshTarget,
@@ -1638,6 +1636,7 @@ import {
   runningEdgeServesApi,
   stopEdgeContainer,
 } from "../../edge/exposure.js";
+import { netData, netPatch } from "./net-settings.js";
 import { edgeStartRetrying, unsureHold } from "../../edge/start.js";
 import {
   watchEdgeContainer,
@@ -9347,7 +9346,7 @@ async function handleRequest(
         agent_signin: await agentSigninView(),
         agent_accounts: agentAccountsView(),
         embed: embedSettings(user),
-        machine_name: machineNameSetting(user),
+        ...netData(user),
         machine_name_default: machineLabel(null, os.hostname()),
         ...agentGitSettingsData(user),
         op_token: opTokenNow(),
@@ -9365,6 +9364,7 @@ async function handleRequest(
           language?: unknown;
           time_zone?: unknown;
           machine_name?: unknown;
+          edge_publish_addresses?: unknown;
           agents_git_name?: unknown;
           agents_git_email?: unknown;
           agents_layout?: unknown;
@@ -9626,10 +9626,8 @@ async function handleRequest(
           const e = patchEmbed(user, body.embed);
           if (!e.ok) return send400(res, e.error);
         }
-        if (body.machine_name !== undefined) {
-          const m = patchMachineName(user, body.machine_name);
-          if (!m.ok) return send400(res, m.error);
-        }
+        const net = netPatch(user, body.machine_name, body.edge_publish_addresses);
+        if (!net.ok) return send400(res, net.error);
         const git = [body.agents_git_name, body.agents_git_email] as const;
         const g = patchAgentGitBody(user, ...git);
         if (!g.ok) return send400(res, g.error);
@@ -9804,7 +9802,7 @@ async function handleRequest(
           shell: shellPrefs(user.shell, pinProjects()),
           language: uiLanguage(user.language),
           time_zone: timeZonePref(user.time_zone),
-          machine_name: machineNameSetting(user),
+          ...netData(user),
           ...agentGitSettingsData(user),
           agents_layout: agentsLayout(user),
           coach_counts: coachCounts(user),

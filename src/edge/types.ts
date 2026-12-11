@@ -21,6 +21,7 @@ export interface EdgeConfig {
   routes: Record<string, string>;
   namedRoutes?: string[];
   ports: EdgePorts | null;
+  publishAddresses?: string[];
   stateDir: string;
   managed?: false;
   defaultStateDir?: string;
