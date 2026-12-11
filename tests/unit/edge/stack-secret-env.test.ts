@@ -194,8 +194,8 @@ describe("a compose file that requires a secret_env key", () => {
         return { status: 15, stdout: "", stderr: "OPENAI_API_KEY" };
       if (args.includes("config"))
         return { status: 0, stdout: JSON.stringify(resolved), stderr: "" };
-      if (args[0] === "ps" && args[1] === "-q")
-        return { status: 0, stdout: "c1", stderr: "" };
+      if (args[0] === "ps" && args.includes("{{.Networks}}"))
+        return { status: 0, stdout: "webapp-main_default", stderr: "" };
       return { status: 0, stdout: "", stderr: "" };
     });
   };
