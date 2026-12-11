@@ -236,6 +236,20 @@ describe("issue 750 (GR-T12): By group", () => {
     );
   });
 
+  it("Other groups renders open once it was opened, closed otherwise", () => {
+    const opts = {
+      t,
+      rowHtml: (r: { id: string }) => `<row ${r.id}>`,
+      groupsUrl: OK.groupsUrl,
+    };
+    expect(
+      groupsViewHtml(rows, OK.groups, { ...opts, otherOpen: true }),
+    ).toContain("<details data-groups-other open>");
+    expect(groupsViewHtml(rows, OK.groups, opts)).toContain(
+      "<details data-groups-other>",
+    );
+  });
+
   it("no foreign groups: no Other groups control", () => {
     const h = groupsViewHtml(rows, [OK.groups[0]], {
       t,

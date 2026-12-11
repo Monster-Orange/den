@@ -167,6 +167,7 @@ function paintList() {
       rowHtml,
       groupsUrl: st.groupsRead.groupsUrl,
       order: need,
+      otherOpen: otherGroupsOpen(),
     });
   else if (byProject) {
     const groups = shown
@@ -344,6 +345,17 @@ function stoppedOpen(n) {
   return n <= 3;
 }
 
+const OTHER_GROUPS_OPEN_KEY = "den-agents-other-groups-open";
+
+function otherGroupsOpen() {
+  try {
+    return localStorage.getItem(OTHER_GROUPS_OPEN_KEY) === "1";
+  } catch {
+    /* empty */
+  }
+  return false;
+}
+
 function stoppedGroupHtml(rows) {
   const agents = rows.filter(isStopped);
   st.stoppedInView = agents.filter((r) => !r.removeBlockers);
@@ -456,4 +468,4 @@ function scopeLabelFor(shown) {
   return st.scope === "all" ? t("ag.all") : projName(st.scope);
 }
 
-export { GROUPS_EVERY_MS, LIST_FLOOR_MIN_PX, LIST_FLOOR_ROWS, MOVED_KEY, STOPPED_OPEN_KEY, fitListFloor, hideOtherProjects, inView, listFocusKey, loadGroups, movedNote, movedSeen, paintList, paintSub, placeHelperToggles, scopeLabelFor, setList, showProject, stoppedGroupHtml, stoppedOpen, switchToProjectOf, terminalsBodyHtml, visibleRows };
+export { GROUPS_EVERY_MS, LIST_FLOOR_MIN_PX, LIST_FLOOR_ROWS, MOVED_KEY, OTHER_GROUPS_OPEN_KEY, STOPPED_OPEN_KEY, fitListFloor, hideOtherProjects, inView, listFocusKey, loadGroups, movedNote, movedSeen, paintList, paintSub, placeHelperToggles, scopeLabelFor, setList, showProject, stoppedGroupHtml, stoppedOpen, switchToProjectOf, terminalsBodyHtml, visibleRows };

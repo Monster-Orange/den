@@ -132,6 +132,7 @@
     "set.ui.isSet": "set",
     "op.field": "Token (ops_…)",
     "op.removeTitle": "Remove the 1Password token?",
+    "ag.grp.other": "Other groups ({n})",
     "op.removeBody": "Agents started from now on can't read 1Password.",
   });
 })(window.denMessages);

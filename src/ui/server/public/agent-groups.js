@@ -117,7 +117,7 @@ export function byGroupSections(rows, groups) {
 export function groupsViewHtml(
   rows,
   groups,
-  { t, rowHtml, groupsUrl, order = (xs) => xs },
+  { t, rowHtml, groupsUrl, order = (xs) => xs, otherOpen = false },
 ) {
   const raw = byGroupSections(rows, groups);
   const s = {
@@ -156,7 +156,7 @@ export function groupsViewHtml(
   const body = s.groups.filter((g) => g.rows.length).map(groupHtml).join("");
   const foreign = s.groups.filter((g) => !g.rows.length);
   const other = foreign.length
-    ? `<details data-groups-other><summary>${esc(t("ag.grp.other", { n: foreign.length }))}</summary>` +
+    ? `<details data-groups-other${otherOpen ? " open" : ""}><summary>${esc(t("ag.grp.other", { n: foreign.length }))}</summary>` +
       foreign.map(groupHtml).join("") +
       `</details>`
     : "";
