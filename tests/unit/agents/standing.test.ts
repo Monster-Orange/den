@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@jest/globals";
+import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -9,7 +9,15 @@ import {
   setPoc,
 } from "../../../src/shared/agents/standing.js";
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "den-standing-"));
+const made: string[] = [];
+const tmp = () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-standing-"));
+  made.push(dir);
+  return dir;
+};
+afterAll(() => {
+  for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
+});
 const who = (id: string) => ({ id, workspace: "shop" });
 const flag = { standing: true };
 const groups = {
