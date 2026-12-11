@@ -1352,7 +1352,7 @@
     "set.cli.sudo.d":
       "Used only when a command Den runs needs sudo, and asked for only then. It is no sign-in: nothing else needs it.",
     "set.cli.op_token.d":
-      "Where this machine's 1Password service-account token comes from, for a Den running as a service. Set secrets.onepassword.token in config/local/user.yml: keychain:<service>, file:<path> or env:<VAR>. The token itself is never shown.", // words-ok: the Settings row's text, moved word for word
+      "A 1Password token (it starts with ops_) that agents get when they start, so they can read secrets. Saved on this machine in a file only you can read. It is never shown.",
     "set.access.owner.d":
       "The GitHub account this Den belongs to. Linking stores only its id (the token is thrown away), and from then on that account can sign in from any device. __DEN_CLI__ web owner link does the same from the command line.", // words-ok: the Settings row's text, moved word for word
     "set.access.devices.d":
@@ -2772,7 +2772,7 @@
     "set.server.restart": "Restart Den",
     "set.cli.signin": "Browser sign-in",
     "set.cli.sudo": "Admin password",
-    "set.cli.op_token": "1Password token source",
+    "set.cli.op_token": "1Password token",
     "set.access.owner": "Owner",
     "set.access.devices": "Linked devices",
     "ident.toast": "This device is signed in to {name} on {host}",
