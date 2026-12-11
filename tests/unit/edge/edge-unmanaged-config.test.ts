@@ -83,6 +83,25 @@ describe("edge.managed: false, read for its stacks", () => {
     });
   });
 
+  it("honours user.yml's aliases and state_dir, and DEN_EDGE_DIR, as the Den that runs an edge does", () => {
+    const r = root(
+      unmanaged,
+      "edge:\n  aliases: [acme.example]\n  state_dir: /srv/user-edge\n",
+    );
+    expect(readSharedEdge(r)!.edge).toMatchObject({
+      aliases: ["acme.example"],
+      stateDir: "/srv/user-edge",
+    });
+    const saved = process.env.DEN_EDGE_DIR;
+    process.env.DEN_EDGE_DIR = "/srv/env-edge";
+    try {
+      expect(readSharedEdge(r)!.edge.stateDir).toBe("/srv/env-edge");
+    } finally {
+      if (saved === undefined) delete process.env.DEN_EDGE_DIR;
+      else process.env.DEN_EDGE_DIR = saved;
+    }
+  });
+
   it("is null for a Den that runs its own edge", () => {
     expect(readSharedEdge(root(block))).toBeNull();
     expect(readSharedEdge(root("environments: [local]\n"))).toBeNull();

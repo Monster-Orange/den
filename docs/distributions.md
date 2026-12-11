@@ -1306,7 +1306,13 @@ route file, so `stack down` ends it; a stack with no routes holds no name.
 
 Containers reach every routed host by name as they do on a Den's own edge:
 `stack up` joins the edge to the stack's networks with an alias for each
-host in the dynamic folder, other Dens' included (issue 2459).
+host in the dynamic folder, other Dens' included (issue 2459). The rejoin
+that follows an edge start or a stack command covers every Den's running
+stacks found in that folder's route files, so a recreated edge gets the
+second Den's networks back, and a host one Den adds reaches the other's
+running stacks at that Den's next stack command or edge start. A network
+whose name holds `--` is taken for a stack-to-stack link and is not joined
+for a Den's stacks this way.
 
 `tls: <id>` is short for `tls: { strategy: <id> }`. `config/local/user.yml`'s
 `edge.tls` replaces the team's whole. An unknown strategy, or a key the

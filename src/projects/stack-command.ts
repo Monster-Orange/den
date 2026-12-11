@@ -6,6 +6,7 @@ import type { SecretsProvider } from "../secrets/stores/types.js";
 import { projectName, startOrder } from "./stacks/render.js";
 import {
   type StackContext,
+  assertStackStartable,
   resolveStackSecretEnv,
   stackDown,
   stackHealth,
@@ -206,6 +207,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
       if (service)
         return stackServiceCommand(ctx, "restart", pick(), service, secrets);
       const shared = claims(pick());
+      for (const n of pick()) assertStackStartable(ctx, stacks[n]);
       await edgeUpUnlessShared(ctx);
       rejoinRunningStacks();
       for (const n of pick()) {

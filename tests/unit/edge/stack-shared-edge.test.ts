@@ -17,6 +17,7 @@ jest.mock("child_process", () => ({
 }));
 
 import {
+  rejoinEdgeNetworks,
   stackUp,
   type StackContext,
 } from "../../../src/projects/stacks/runtime.js";
@@ -109,5 +110,48 @@ describe("a Den that runs the edge, and a stack another Den already routes", () 
       theirs("Host(`app.shop.acme.localhost`)", "second-den (12345678)"),
     );
     expect(() => stackUp(ctx, s)).not.toThrow();
+  });
+});
+
+describe("the edge's own Den rejoining after it recreates the edge", () => {
+  it("joins a second Den's running stack to the edge, by its route file", () => {
+    fs.writeFileSync(
+      path.join(tmp, "state", "dynamic", "stack-12345678.shop-main.yml"),
+      theirs("Host(`app.shop.acme.localhost`)", "second-den (12345678)"),
+    );
+    mockSpawnSync.mockImplementation((...a: unknown[]) => {
+      const args = a[1] as string[];
+      const out = (stdout: string) => ({ status: 0, stdout, stderr: "" });
+      if (args[0] === "ps" && args.some((x) => x.includes("{{.Networks}}")))
+        return out(
+          args.includes("label=com.docker.compose.project=shop-main")
+            ? "shop-main_default,shop-main--db\nbridge\n"
+            : "",
+        );
+      if (args[0] === "inspect") return out("{}");
+      return out("");
+    });
+    const lines: string[] = [];
+    expect(rejoinEdgeNetworks([ctx], (l) => lines.push(l))).toEqual([
+      "shop-main_default",
+    ]);
+    const connect = mockSpawnSync.mock.calls
+      .map((c) => c[1] as string[])
+      .filter((a) => a[0] === "network" && a[1] === "connect");
+    expect(connect).toEqual([
+      [
+        "network",
+        "connect",
+        "--alias",
+        "app.shop.acme.localhost",
+        "--alias",
+        "app.webapp.acme.localhost",
+        "--alias",
+        "app.webapp.acme.test",
+        "shop-main_default",
+        "acme-edge",
+      ],
+    ]);
+    expect(lines).toEqual(["  rejoined shop-main_default (shop-main)"]);
   });
 });

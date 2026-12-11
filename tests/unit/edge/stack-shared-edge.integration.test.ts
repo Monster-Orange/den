@@ -122,12 +122,21 @@ const edgeCalls = (): string[][] =>
 const edgeLifecycle = (): string[][] =>
   calls.filter(
     (a) =>
+      a.includes(path.join(edgeDir, "compose.yml")) ||
       (a[0] === "compose" && a.includes("acme-edge")) ||
       (["run", "rm", "stop", "start", "restart", "kill", "create"].includes(
         a[0],
       ) &&
         a.includes("acme-edge")),
   );
+
+const edgeUntouched = (): void => {
+  expect(edgeLifecycle()).toEqual([]);
+  expect(fs.existsSync(path.join(edgeDir, "compose.yml"))).toBe(false);
+  expect(fs.readFileSync(dyn("000-den.yml"), "utf-8")).toBe(
+    "# the edge's own routes\nhttp: {}\n",
+  );
+};
 
 beforeAll(async () => {
   tmp = fs.realpathSync(
@@ -224,7 +233,7 @@ describe("a Den with edge.managed: false runs stacks on the shared edge", () => 
     expect(up.has("shop-ws-a")).toBe(true);
     await stackCmd(["down", "shop"]);
     expect(up.has("shop-ws-a")).toBe(false);
-    expect(edgeLifecycle()).toEqual([]);
+    edgeUntouched();
     const composeUps = calls.filter(
       (a) => a[0] === "compose" && a.includes("up"),
     );
@@ -237,7 +246,7 @@ describe("a Den with edge.managed: false runs stacks on the shared edge", () => 
     expect(
       status.stackStatuses(status.loadStackContext("ws-a")).map((s) => s.name),
     ).toEqual(["shop"]);
-    expect(edgeLifecycle()).toEqual([]);
+    edgeUntouched();
   });
 
   it("refuses to start when the shared edge is not running, and says whose it is", async () => {
@@ -335,13 +344,71 @@ describe("containers reach the hosts by name", () => {
         "acme-edge",
       ],
     ]);
-    expect(edgeLifecycle()).toEqual([]);
+    edgeUntouched();
     expect(edgeCalls().length).toBeGreaterThan(0);
   });
 
   it("stack down leaves the network to the edge's other users and stops nothing", async () => {
     await stackCmd(["up", "shop"]);
     await stackCmd(["down", "shop"]);
-    expect(edgeLifecycle()).toEqual([]);
+    edgeUntouched();
+  });
+});
+
+describe("restart checks before it takes anything down", () => {
+  it("with the shared edge stopped, it is refused and the stack stays up with its route", async () => {
+    await stackCmd(["up", "shop"]);
+    const file = routes()[0];
+    edgeRunning = false;
+    calls = [];
+    await expect(stackCmd(["restart", "shop"])).rejects.toThrow(
+      /edge acme-edge is not running/,
+    );
+    expect(calls.filter((a) => a[0] === "compose")).toEqual([]);
+    expect(up.has("shop-ws-a")).toBe(true);
+    expect(routes()).toEqual([file]);
+  });
+
+  it("when another Den has taken the name meanwhile, it is refused and nothing goes down", async () => {
+    await stackCmd(["up", "shop"]);
+    const file = routes()[0];
+    write(
+      dyn("stack-shop-main.yml"),
+      "http:\n  routers:\n    r:\n      rule: Host(`api.shop.acme.localhost`)\n      service: r\n  services:\n    r: {}\n",
+    );
+    calls = [];
+    await expect(stackCmd(["restart", "shop"])).rejects.toThrow(
+      /already routed by the Den that runs this edge/,
+    );
+    expect(calls.filter((a) => a[0] === "compose")).toEqual([]);
+    expect(up.has("shop-ws-a")).toBe(true);
+    expect(fs.existsSync(dyn(file))).toBe(true);
+  });
+});
+
+describe("the rejoin covers every Den's running stacks in the edge's route files", () => {
+  it("the second Den's up joins the edge Den's running stack network, with the new host", async () => {
+    write(
+      dyn("stack-blog-main.yml"),
+      "http:\n  routers:\n    r:\n      rule: Host(`web.blog.acme.localhost`)\n      service: r\n  services:\n    r: {}\n",
+    );
+    up.add("blog-main");
+    await stackCmd(["up", "shop"]);
+    const joined = new Map(
+      calls
+        .filter((a) => a[0] === "network" && a[1] === "connect")
+        .map((a) => [
+          a[a.length - 2],
+          a.filter((x, i) => a[i - 1] === "--alias"),
+        ]),
+    );
+    expect(joined.get("blog-main_default")).toEqual([
+      "app.shop.acme.localhost",
+      "web.blog.acme.localhost",
+    ]);
+    expect(joined.get("shop-ws-a_default")).toEqual([
+      "app.shop.acme.localhost",
+      "web.blog.acme.localhost",
+    ]);
   });
 });

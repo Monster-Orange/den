@@ -411,6 +411,34 @@ function writeStackRoutes(
   writeFileAtomic(file, ctx.shared ? ownerHeader(ctx.shared) + text : text);
 }
 
+const STACK_ROUTES_FILE = /^stack-(?:[0-9a-f]{8}\.)?(.+)\.ya?ml$/;
+
+const isLinkNetwork = (name: string): boolean => name.includes("--");
+
+function otherDensProjects(
+  contexts: StackContext[],
+  known: ReadonlySet<string>,
+): string[] {
+  let files: string[];
+  try {
+    files = fs.readdirSync(path.join(contexts[0].edge.stateDir, "dynamic"));
+  } catch {
+    return [];
+  }
+  const mine = new Set(
+    contexts.flatMap((ctx) =>
+      Object.values(ctx.stacks).map((s) =>
+        path.basename(stackRoutesFile(ctx, projectName(s.name, ctx.workspace))),
+      ),
+    ),
+  );
+  const projects = files
+    .filter((f) => !mine.has(f))
+    .map((f) => STACK_ROUTES_FILE.exec(f)?.[1])
+    .filter((p): p is string => !!p && !known.has(p));
+  return [...new Set(projects)].sort();
+}
+
 export function rejoinEdgeNetworks(
   contexts: StackContext[],
   onLine: (line: string) => void = console.log,
@@ -444,6 +472,12 @@ export function rejoinEdgeNetworks(
       live.push({ project, nets: [...new Set(nets)].sort() });
     }
   }
+  for (const project of otherDensProjects(contexts, seen)) {
+    const nets = runningNetworks(project, links).filter(
+      (n) => !isLinkNetwork(n),
+    );
+    if (nets.length) live.push({ project, nets: nets.sort() });
+  }
   if (!live.length) return [];
   const hosts = edgeHostNames(contexts);
   const on = edgeAliases(edge);
@@ -467,6 +501,16 @@ function running(container: string): boolean {
   );
 }
 
+export function assertStackStartable(ctx: StackContext, s: StackConfig): void {
+  assertRoutesFree({
+    edge: ctx.edge,
+    stack: s.name,
+    routes: Object.keys(s.routes),
+    self: ctx.shared ?? null,
+  });
+  if (ctx.shared) assertSharedEdgeRunning(ctx.edge);
+}
+
 function assertSharedEdgeRunning(edge: EdgeConfig): void {
   const container = edgeNames(edge.org).container;
   if (!running(container))
@@ -485,13 +529,7 @@ export function stackUp(
     service?: string;
   } = {},
 ) {
-  assertRoutesFree({
-    edge: ctx.edge,
-    stack: s.name,
-    routes: Object.keys(s.routes),
-    self: ctx.shared ?? null,
-  });
-  if (ctx.shared) assertSharedEdgeRunning(ctx.edge);
+  assertStackStartable(ctx, s);
   const secrets = secretComposeEnv(s, opts.secretEnv);
   const resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
   const needs = providerServices(s);

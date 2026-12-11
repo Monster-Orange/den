@@ -293,12 +293,16 @@ function computeSharedEdge(root: string): SharedEdge | null {
   const user = (u.edge ?? {}) as RawEdge;
   const tls = readTls(team, user, root);
   const publish = user.publish ?? team.publish ?? true;
+  const aliases = user.aliases ?? team.aliases ?? [];
+  if (!Array.isArray(aliases))
+    throw new Error("edge.aliases must be a list of domains");
+  aliases.forEach(assertDomain);
   return {
     denName: webRouteName(t),
     edge: {
       org: base.org,
       domain: team.domain as string,
-      aliases: team.aliases ?? [],
+      aliases,
       image: DEFAULT_TRAEFIK_IMAGE,
       workspaces: [],
       routes: {},
@@ -314,7 +318,10 @@ function computeSharedEdge(root: string): SharedEdge | null {
             ),
           }
         : null,
-      stateDir: base.stateDir,
+      stateDir:
+        process.env.DEN_EDGE_DIR !== undefined
+          ? expandHome(process.env.DEN_EDGE_DIR)
+          : stateDirOf(team, user),
       tls: tls.tls,
       tlsFrom: tls.from,
       httpsRedirect: true,
