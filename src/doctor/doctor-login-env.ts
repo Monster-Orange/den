@@ -25,3 +25,11 @@ export function loginEnvRow(
     line: `  login env  ${ok ? "✓" : "⚠"}  ${detail}`,
   };
 }
+
+export function loginEnvRows(stateDir?: string) {
+  const row = loginEnvRow(stateDir);
+  return {
+    checks: row ? [row.check] : [],
+    lines: row ? [row.line] : [],
+  };
+}

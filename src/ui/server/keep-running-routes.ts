@@ -2,6 +2,7 @@ import * as fs from "fs";
 import type * as http from "http";
 import * as path from "path";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
+import { handleLoginEnvRoute } from "./login-env-routes.js";
 import type { ServiceMode } from "../../doctor/doctor-where.js";
 
 export interface KeepRunningDeps {
@@ -30,6 +31,7 @@ export function handleKeepRunningRoutes(
   pathname: string,
   d: KeepRunningDeps,
 ): boolean {
+  if (handleLoginEnvRoute(req, res, pathname, d)) return true;
   if (pathname !== "/api/keep-running-after-logout" || req.method !== "POST")
     return false;
   void (async () => {

@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
+import { loginEnvReady } from "../../shared/process/login-env.js";
 import type { RestartQueue } from "../../shared/agents/restart-queue.js";
 import { readUserConfig, type UserConfig } from "../../shared/den-config.js";
 import {
@@ -142,6 +143,7 @@ export async function restoreServicesOnBoot(
     sleep?: (ms: number) => Promise<void>;
   },
 ): Promise<RestoreResult> {
+  await loginEnvReady();
   const out: RestoreResult = {
     restored: [],
     failed: [],

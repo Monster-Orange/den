@@ -208,7 +208,7 @@ import {
   type WhereRow,
 } from "./doctor-where.js";
 import { hostLabel } from "../projects/service-command.js";
-import { loginEnvRow } from "./doctor-login-env.js";
+import { loginEnvRows } from "./doctor-login-env.js";
 import { denWebBase } from "../edge/web-dial.js";
 
 export interface DoctorRow {
@@ -2538,10 +2538,8 @@ export async function cmdDoctor(args: string[]): Promise<number> {
           if (ou.problem) r.ok = false;
         }
       }
-      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks);
+      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks, ...loginEnvRows().checks);
       r.checks.push((await tokenRefusalRow()).check);
-      const login = loginEnvRow();
-      if (login) r.checks.push(login.check);
       r.checks.push((await serverLogRow()).check);
       const bx = await gateBoxRows();
       if (bx.lines.length) r.checks.push(bx.check);
@@ -2700,10 +2698,8 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   const { osUserDoctorRow } = await import("../ui/cli/os-user-command.js");
   const osUser = osUserDoctorRow(product().cli);
   if (osUser) console.log(osUser.line);
-  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines]) console.log(l);
+  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines, ...loginEnvRows().lines]) console.log(l);
   for (const l of (await tokenRefusalRow()).lines) console.log(l);
-  const login = loginEnvRow();
-  if (login) console.log(login.line);
   for (const l of (await serverLogRow()).lines) console.log(l);
   for (const l of (await gateBoxRows()).lines) console.log(l);
   for (const l of (await gateVmRows()).lines) console.log(l);

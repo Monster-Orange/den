@@ -35,6 +35,7 @@ const NEVER =
 
 let loaded: Record<string, string> | null = null;
 let pending: Promise<LoginEnvStatus> | null = null;
+let offWith: LoginEnvOptions | null = null;
 
 function userConfig(): UserConfig {
   try {
@@ -116,6 +117,7 @@ function readShell(
 async function load(o: LoginEnvOptions): Promise<LoginEnvStatus> {
   if (isOff(userConfig())) {
     loaded = null;
+    offWith = o;
     return { code: "login_env_off" };
   }
   const env = o.env ?? process.env;
@@ -154,7 +156,16 @@ export function loadLoginEnv(o: LoginEnvOptions = {}): Promise<LoginEnvStatus> {
   return run;
 }
 
+function readIfTurnedOn(user: UserConfig): void {
+  if (!offWith || isOff(user)) return;
+  const o = offWith;
+  offWith = null;
+  void loadLoginEnv(o);
+}
+
 export async function loginEnvReady(): Promise<void> {
+  await pending;
+  readIfTurnedOn(userConfig());
   await pending;
 }
 
@@ -162,6 +173,7 @@ export function commandEnv(
   base: NodeJS.ProcessEnv = process.env,
 ): NodeJS.ProcessEnv {
   const user = userConfig();
+  readIfTurnedOn(user);
   if (!loaded || isOff(user)) return { ...base };
   const skip = new Set(loginEnvSkip(user));
   const out: NodeJS.ProcessEnv = {};
@@ -194,4 +206,5 @@ export function readLoginEnvStatus(stateDir: string): LoginEnvStatus | null {
 export function forgetLoginEnv(): void {
   loaded = null;
   pending = null;
+  offWith = null;
 }

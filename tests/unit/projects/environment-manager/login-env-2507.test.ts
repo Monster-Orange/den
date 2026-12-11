@@ -42,6 +42,7 @@ import {
   commandEnv,
   forgetLoginEnv,
   loadLoginEnv,
+  loginEnvReady,
   readLoginEnvStatus,
 } from "../../../../src/shared/process/login-env.js";
 import { readUserConfig } from "../../../../src/shared/den-config.js";
@@ -181,6 +182,14 @@ describe("issue 2507: a manifest command gets the login-shell environment", () =
     expect(commandEnv()[MARK]).toBeUndefined();
     await expect(loadLoginEnv()).resolves.toEqual({ code: "login_env_off" });
     expect(await up()).not.toBe(0);
+  });
+
+  it("turning it back on reads the shell again", async () => {
+    userYml({ login_env: false });
+    await loadLoginEnv();
+    userYml({});
+    await loginEnvReady();
+    expect(commandEnv()[MARK]).toBe(VALUE);
   });
 
   it("services.login_env_skip names are never imported", async () => {

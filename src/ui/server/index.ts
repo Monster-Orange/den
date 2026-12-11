@@ -99,7 +99,6 @@ import { notCheckedReason } from "../../doctor/not-checked.js";
 import { repoHasRuntime } from "../../projects/repo-kind.js";
 import * as http from "http";
 import { EventEmitter } from "events";
-import { checkIntent } from "../../shared/agents/permissions.js";
 import * as net from "net";
 import * as fs from "fs";
 import * as os from "os";
@@ -774,10 +773,7 @@ import {
   type HubConfig,
 } from "../../hub-link/hub.js";
 import { patchHubDeliveryLoop } from "../../hub-link/hub-loop.js";
-import {
-  patchPinCommit,
-  serverAgentSettings,
-} from "../../updates/pin-commit-setting.js";
+import { patchPinCommit, serverAgentSettings, patchSelfUpdate } from "../../updates/pin-commit-setting.js";
 import { serverHubAgentTokens } from "../../hub-link/hub-agent-tokens.js";
 import { syncAgentGrantNote } from "../../hub-link/hub-agent-grant.js";
 import { editorOpen, patchEditorOpen } from "../../projects/editor-open-pref.js";
@@ -1646,12 +1642,10 @@ import {
 } from "../../edge/watch.js";
 import { edgePeerCache } from "../../edge/edge-peer-cache.js";
 import { initLoginPath } from "../../shared/agents/runtime-search.js";
-import {
-  commandEnv,
-  loginEnvReady,
-  loginEnvSkip,
-} from "../../shared/process/login-env.js";
-import { handleLoginEnvRoute, readLoginEnvNow } from "./login-env-routes.js";
+import { commandEnv } from "../../shared/process/login-env.js";
+import { loginEnvRowValues } from "../../shared/settings-services-rows.js";
+import { patchDefaultMode } from "./default-mode-setting.js";
+import { readLoginEnvNow } from "./login-env-routes.js";
 import { nonCanonicalLoopback } from "../../sign-in/loopback-host.js";
 import { searchWithoutCsrf } from "../../sign-in/page-token.js";
 import {
@@ -5786,8 +5780,7 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
         return null;
       }
     })(),
-    command_login_env: user.services?.login_env !== false,
-    command_login_env_skip: loginEnvSkip(user).join(","),
+    ...loginEnvRowValues(user),
     agents_resume: (() => {
       try {
         const r = agentsResume(() => user);
@@ -6618,13 +6611,6 @@ async function handleRequest(
       log: (l) => serverLog(`  ${l}`, "lifecycle"),
       readBody,
       sendJson: (r, body, status) => sendJson(r, body, status),
-    })
-  )
-    return;
-  if (
-    handleLoginEnvRoute(req, res, pathname, {
-      isAgent: (r) => !!(agentPrincipalOf(r) || auditActorOf(r)),
-      sendJson,
     })
   )
     return;
@@ -9527,33 +9513,11 @@ async function handleRequest(
           if (!g.ok) return send400(res, g.error);
           gatePatch = g.patch;
         }
-        let modesChanged = false;
-        if (body.agents_default_mode !== undefined) {
-          const v = body.agents_default_mode;
-          const agents = { ...(user.agents ?? {}) };
-          if (v === null || v === "") delete agents.default_mode;
-          else
-            try {
-              agents.default_mode = checkIntent(v, "agents_default_mode");
-            } catch (e) {
-              return send400(res, (e as Error).message);
-            }
-          if (Object.keys(agents).length) user.agents = agents;
-          else delete user.agents;
-          modesChanged = true;
-        }
-        if (body.server_agent_self_update !== undefined) {
-          const v = body.server_agent_self_update ?? "ask";
-          if (v !== "ask" && v !== "auto")
-            return send400(
-              res,
-              "server_agent_self_update is ask, auto or null",
-            );
-          const sa = { ...(user.server_agent ?? {}) };
-          delete sa.self_update_from;
-          sa.self_update = v;
-          user.server_agent = sa;
-        }
+        const mode = patchDefaultMode(user, body.agents_default_mode);
+        if (!mode.ok) return send400(res, mode.error);
+        const modesChanged = mode.changed;
+        const own = patchSelfUpdate(user, body.server_agent_self_update);
+        if (!own.ok) return send400(res, own.error);
         const pin = patchPinCommit(user, body.server_agent_pin_commit);
         if (!pin.ok) return send400(res, pin.error);
         if (
@@ -9786,7 +9750,6 @@ async function handleRequest(
         }
         personSetCaps(readUserConfig(), user, denForCaps());
         writeUserConfig(user, auditActorOf(req)?.agent);
-        if (body.command_login_env === true) void readLoginEnvNow();
         if (hubSaved) {
           const saved = hubSaved;
           const m = await import("../../hub-link/hub-change.js");
@@ -10368,7 +10331,6 @@ startupPrune = pruneDeadDaemonsAsync((a, why) => prunedAtStart.set(a, why))
 
 void (async () => {
   await startupPrune;
-  await loginEnvReady();
   const m = await import("../../projects/environment-manager/restore-on-boot.js");
   let wait: number;
   try {

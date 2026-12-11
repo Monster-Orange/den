@@ -1,6 +1,6 @@
-
 import { readDenConfig } from "../../shared/den-config.js";
 import { resolveRepoPath } from "./derivation/derive-graph.js";
+import { commandEnv } from "../../shared/process/login-env.js";
 
 export const DEFAULT_SERVICE_ENV: Record<string, string> = {};
 
@@ -68,4 +68,13 @@ export function buildServiceEnv(
   } catch {
     return {};
   }
+}
+
+export function commandServiceEnv(own: NodeJS.ProcessEnv | undefined): {
+  sharedEnv: NodeJS.ProcessEnv;
+  env: NodeJS.ProcessEnv;
+} {
+  const base = commandEnv();
+  const sharedEnv = buildServiceEnv(base);
+  return { sharedEnv, env: { ...base, ...sharedEnv, ...own } };
 }
