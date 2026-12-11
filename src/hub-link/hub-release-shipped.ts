@@ -1,3 +1,4 @@
+import { featuresOf } from "../shared/features.js";
 import { hubCall, HubCallError } from "./hub.js";
 import { keep, readSent, type Sent } from "./hub-shipped-record.js";
 
@@ -15,7 +16,7 @@ export const OWN_PRODUCT: WatchedProduct = {
 
 export interface ShippedDeps {
   stateDir: string;
-  products: WatchedProduct[];
+  config: () => { features?: unknown; release?: unknown };
   lead: () => boolean;
   held: () => Set<string>;
   hub: () => Promise<{ url: string; token: string } | null>;
@@ -253,9 +254,12 @@ async function reportProduct(
 }
 
 export async function reportShipped(d: ShippedDeps): Promise<void> {
-  if (!d.lead()) return;
+  const config = d.config();
+  if (!featuresOf(config).releases || !d.lead()) return;
   const held = new Set([...d.held()].map((r) => r.toLowerCase()));
-  const watched = d.products.filter((p) => held.has(p.repo.toLowerCase()));
+  const watched = watchedProducts(config.release).filter((p) =>
+    held.has(p.repo.toLowerCase()),
+  );
   if (!watched.length) return;
   const hub = await d.hub();
   if (!hub) return;

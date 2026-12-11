@@ -46,7 +46,7 @@ export async function hubAddressRows(
 ): Promise<{ lines: string[]; checks: WarnRow[] }> {
   const base = hubDefaultUrlRows(readDefaultHubUrl());
   if (!st.configured || !st.connected) return base;
-  const shipped = shippedRows(getStateDir(), st.url);
+  const shipped = shippedRows(getStateDir(), readDenConfig(), st.url);
   const own = {
     lines: [...base.lines, ...shipped.lines],
     checks: [...base.checks, ...shipped.checks],

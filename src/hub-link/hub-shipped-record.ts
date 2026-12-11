@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
+import { featuresOf } from "../shared/features.js";
 
 const FILE = "release-shipped.json";
 const KEPT = 200;
@@ -39,6 +40,7 @@ export function keep(stateDir: string, key: string, entry: Sent): void {
 
 export function shippedRows(
   stateDir: string,
+  config: { features?: unknown },
   hubUrl?: string,
 ): {
   lines: string[];
@@ -48,6 +50,7 @@ export function shippedRows(
     detail: string;
   }[];
 } {
+  if (!featuresOf(config).releases) return { lines: [], checks: [] };
   const refused = Object.values(readSent(stateDir)).filter(
     (s) => s.state === "refused" && (!hubUrl || s.hub === hubUrl),
   );

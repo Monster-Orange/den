@@ -1,6 +1,5 @@
 import {
   reportShipped,
-  watchedProducts,
   type ShippedDeps,
 } from "../../hub-link/hub-release-shipped.js";
 import { readWorkspacesFile } from "../../projects/environment-manager/workspaces.js";
@@ -29,7 +28,7 @@ export async function reportShippedNow(
     const { runGh } = await import("../../reports/report-routes.js");
     await reportShipped({
       stateDir: getStateDir(),
-      products: watchedProducts(readDenConfig().release),
+      config: readDenConfig,
       lead: () => readServerAgentConfig().role === "lead",
       held: () =>
         new Set(

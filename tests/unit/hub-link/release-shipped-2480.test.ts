@@ -5,7 +5,6 @@ import * as os from "os";
 import * as path from "path";
 import {
   reportShipped,
-  watchedProducts,
   type ShippedDeps,
 } from "../../../src/hub-link/hub-release-shipped.js";
 import { shippedRows } from "../../../src/hub-link/hub-shipped-record.js";
@@ -84,9 +83,10 @@ const gh: ShippedDeps["gh"] = async (args) => {
   return ok({ sha: "abcdef0123456789abcdef0123456789abcdef01" });
 };
 
+const ON = { features: { releases: true } };
 const deps = (over: Partial<ShippedDeps> = {}): ShippedDeps => ({
   stateDir: dir,
-  products: watchedProducts({}),
+  config: () => ON,
   lead: () => true,
   held: () => new Set(Object.keys(repos)),
   hub: async () => ({ url, token: TOKEN }),
@@ -193,7 +193,7 @@ describe("issue 2480 criterion 2: once per Hub and version", () => {
     later(24 * 60);
     await reportShipped(deps());
     expect(posts).toHaveLength(1);
-    expect(shippedRows(dir).checks).toEqual([]);
+    expect(shippedRows(dir, ON).checks).toEqual([]);
   });
 });
 
@@ -204,7 +204,7 @@ describe("issue 2480 criterion 3: refusals and retries", () => {
     later(24 * 60);
     await reportShipped(deps());
     expect(posts).toHaveLength(1);
-    const [row] = shippedRows(dir).checks;
+    const [row] = shippedRows(dir, ON).checks;
     expect(row).toMatchObject({ id: "hub:release-shipped", status: "warn" });
     expect(row.detail).toContain("date");
     expect(row.detail).toContain("400");
@@ -216,7 +216,7 @@ describe("issue 2480 criterion 3: refusals and retries", () => {
     later(48 * 60);
     await reportShipped(deps());
     expect(posts).toHaveLength(1);
-    expect(shippedRows(dir).checks).toHaveLength(1);
+    expect(shippedRows(dir, ON).checks).toHaveLength(1);
   });
 
   it("a 5xx is retried with a growing wait", async () => {
@@ -281,13 +281,34 @@ describe("issue 2480: any watched product", () => {
       commits: [],
       prs: {},
     };
-    const products = watchedProducts({
-      watch: [{ product: "Widget", repo: "o/widget", tags: "widget-*" }],
+    const config = () => ({
+      ...ON,
+      release: {
+        watch: [{ product: "Widget", repo: "o/widget", tags: "widget-*" }],
+      },
     });
-    await reportShipped(deps({ products }));
+    await reportShipped(deps({ config }));
     expect(posts.map((p) => [p.body.product, p.body.version])).toEqual([
       ["Den", "1.2.0"],
       ["Widget", "widget-2.0.0"],
     ]);
+  });
+});
+
+describe("issue 2480: Releases turned off", () => {
+  it.each([[{}], [{ features: { releases: false } }]])(
+    "with %j asks nothing and posts nothing",
+    async (config) => {
+      await reportShipped(deps({ config: () => config }));
+      expect(posts).toEqual([]);
+      expect(ghArgs).toEqual([]);
+    },
+  );
+
+  it("shows no Doctor row, even for an earlier refusal", async () => {
+    answers = [{ status: 400, body: { field: "date" } }];
+    await reportShipped(deps());
+    expect(shippedRows(dir, ON).checks).toHaveLength(1);
+    expect(shippedRows(dir, {})).toEqual({ lines: [], checks: [] });
   });
 });
