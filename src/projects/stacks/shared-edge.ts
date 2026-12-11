@@ -33,6 +33,11 @@ export function ownerHeader(den: SharedDen): string {
 }
 
 const OWNER = /^# Owner: (.+) \(([0-9a-f]+)\)\s*$/m;
+
+export function routesFileOwner(text: string): SharedDen | null {
+  const m = OWNER.exec(text);
+  return m ? { name: m[1], id: m[2] } : null;
+}
 const STACK_ROUTES = /^stack-.*\.ya?ml$/;
 
 export function assertRoutesFree(o: {

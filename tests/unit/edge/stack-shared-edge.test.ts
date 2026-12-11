@@ -154,4 +154,28 @@ describe("the edge's own Den rejoining after it recreates the edge", () => {
     ]);
     expect(lines).toEqual(["  rejoined shop-main_default (shop-main)"]);
   });
+
+  it("ignores a route file with no owner line, as for any project outside its config", () => {
+    fs.writeFileSync(
+      path.join(tmp, "state", "dynamic", "stack-stranger-main.yml"),
+      theirs("Host(`app.stranger.acme.localhost`)"),
+    );
+    mockSpawnSync.mockImplementation((...a: unknown[]) => {
+      const args = a[1] as string[];
+      const out = (stdout: string) => ({ status: 0, stdout, stderr: "" });
+      if (args[0] === "ps" && args.some((x) => x.includes("{{.Networks}}")))
+        return out(
+          args.includes("label=com.docker.compose.project=stranger-main")
+            ? "stranger-main_default\n"
+            : "",
+        );
+      return out("{}");
+    });
+    expect(rejoinEdgeNetworks([ctx], () => undefined)).toEqual([]);
+    expect(
+      mockSpawnSync.mock.calls.filter(
+        (c) => (c[1] as string[])[1] === "connect",
+      ),
+    ).toEqual([]);
+  });
 });

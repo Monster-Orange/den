@@ -30,6 +30,7 @@ import type { SecretsProvider } from "../../secrets/stores/types.js";
 import {
   assertRoutesFree,
   ownerHeader,
+  routesFileOwner,
   sharedRoutesFile,
   sharedStackDirName,
   type SharedDen,
@@ -432,8 +433,22 @@ function otherDensProjects(
       ),
     ),
   );
+  const self = contexts[0].shared ?? null;
+  const ofAnotherDen = (file: string): boolean => {
+    try {
+      const owner = routesFileOwner(
+        fs.readFileSync(
+          path.join(contexts[0].edge.stateDir, "dynamic", file),
+          "utf-8",
+        ),
+      );
+      return self ? owner?.id !== self.id : owner !== null;
+    } catch {
+      return false;
+    }
+  };
   const projects = files
-    .filter((f) => !mine.has(f))
+    .filter((f) => !mine.has(f) && ofAnotherDen(f))
     .map((f) => STACK_ROUTES_FILE.exec(f)?.[1])
     .filter((p): p is string => !!p && !known.has(p));
   return [...new Set(projects)].sort();
