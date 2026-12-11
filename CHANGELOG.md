@@ -4,7 +4,18 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.107] - unreleased
+## [0.4.108] - unreleased
+
+### Added
+
+- When a release ships, the lead Den tells its Hub which issues it closed, for Den and for any product listed under `release.watch` (issue 2480).
+
+### Fixed
+
+- A stack route file the edge would reject can no longer take down every other stack's routes (issue 2408). `stack up` refuses to write a file whose router or service names another route file already uses, `edge up` and `stack up` set a bad route file aside in the edge's `rejected` folder and say so, and `edge status` and `edge routes` name such a file with its code instead of listing its routes as served.
+- CI: the jobs that run the edge's Docker tests pull their images (Traefik, nginx, Caddy, curl) from a mirror first (`scripts/ci-prepull-images.sh`), so Docker Hub refusing an anonymous pull no longer fails a shard. An image the mirror lacks comes from Docker Hub, with a warning (issue 2558).
+
+## [0.4.107] - 2026-12-11
 
 ### Migrations
 
@@ -12,12 +23,21 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
-- When a release ships, the lead Den tells its Hub which issues it closed, for Den and for any product listed under `release.watch` (issue 2480).
+- A setting chooses which addresses the edge publishes on (`edge.publish_addresses`, "Proxy addresses" in Settings; issue 1808). Unset, it publishes on every address as before. Doctor names the addresses the running edge is published on.
 - Agents can read 1Password (issue 2472). Settings › Secrets saves a 1Password service-account token in a file only you can read, and every agent Den starts gets it. Every manifest and stack command Den runs gets it too, so a command that wraps `op run` works when Den was started by launchd. Doctor says whether agents can read 1Password, and warns when a manifest command uses `op` and no token is saved.
 - The Hub address is already filled in when you connect a Den to a Hub, in Settings, `hub connect` and `hub_connect`: your distribution's `hub.default_url`, else Den's built-in address (issue 2468). `hub connect [<url>]` is new. Connect also tells Hub this Den's company, so Hub can preselect it.
+- The UI kit's Markdown editor can go full screen, opt-in with `fullScreen: true` (issue 2509, den-ui 0.31.0). The button or Escape goes back with the text and caret kept, and the page under it is inert.
+
+### Changed
+
+- A person can set a project's one point of contact with `agents poc <id> -w <project>` (issue 2435).
+- An agent in a Hub group, or a project's point of contact, counts as standing without a persona flag; `standing: true` still counts (issue 2435).
+- A worker (an agent that is not standing) now ends once every pull request it owns is merged or closed, instead of rotating to a new session. `on_pr_merged: false` keeps it running (issue 2435).
 
 ### Fixed
 
+- On a Den that shares the machine's edge (`edge.managed: false`), `stack up` now also connects the edge to the other running stacks' networks, so their containers reach the new site by name at once (issue 2542).
+- A second Den that shares the machine's edge (`edge.managed: false`) can run stacks: `stack up`, `restart` and `down` add and remove their routes without touching the edge, a stack name or host another Den holds is refused naming it, and `stack release <name>` clears a claim left behind (issue 2465).
 - With reduced motion on, a row picked from the Settings search no longer stays highlighted: the mark goes after the same time as the flash (issue 2473, den-ui 0.30.0).
 - A second open of Settings is instant again (issue 2473, den-ui 0.30.0). The dialog is kept for the next open. A link that names another project shows the kept copy at once, held still and marked busy, and swaps in that project's when it arrives; if it can't be loaded, the kept copy stays under its own project.
 - A message an agent wrote in Hub now reaches your agents as that agent's, with its install and whose it is, not as your own words (issue 2481). It is never taken as your edit request or approval. With an older Hub, which can't say who wrote a message sent with a token, Den marks the author unconfirmed and doesn't act on it as yours.

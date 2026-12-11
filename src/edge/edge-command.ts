@@ -1,26 +1,18 @@
 import chalk from "chalk";
 import { readBrand } from "../shared/brand.js";
 import { readEdgeConfig, readWebPort } from "./config.js";
-import {
-  edgeDomains,
-  edgeNames,
-  routeUrl,
-  webRouteHosts,
-} from "./render.js";
-import {
-  caDir,
-  caTrusted,
-  edgeDown,
-  trustCa,
-  untrustCa,
-} from "./runtime.js";
+import { edgeDomains, edgeNames, routeUrl, webRouteHosts } from "./render.js";
+import { portText } from "./publish-addresses.js";
+import { caDir, caTrusted, edgeDown, trustCa, untrustCa } from "./runtime.js";
 import {
   includedRouters,
   stackRouters,
   routerUrls,
   type IncludedRouter,
 } from "./included.js";
+import { listRejectedRoutes } from "./rejected-routes.js";
 import {
+  type EdgeStatus,
   edgeRoutes,
   edgeStatus,
   withHttpsServing,
@@ -70,8 +62,8 @@ export async function cmdEdge(args: string[]): Promise<void> {
   const n = edgeNames(cfg.org);
   const published = cfg.ports
     ? cfg.tls.strategy === "none"
-      ? `host :${cfg.ports.http} (http only)`
-      : `host :${cfg.ports.http} / :${cfg.ports.https}`
+      ? `host ${portText(cfg.publishAddresses, cfg.ports.http)} (http only)`
+      : `host ${portText(cfg.publishAddresses, cfg.ports.http)} / ${portText(cfg.publishAddresses, cfg.ports.https)}`
     : `not published (reach it on Docker network ${n.network})`;
   switch (sub) {
     case "up": {
@@ -179,6 +171,7 @@ export async function cmdEdge(args: string[]): Promise<void> {
         console.log(
           `${includedUrl(r).padEnd(52)} → ${r.upstream || "?"}  (stack: ${r.file})`,
         );
+      printRejected(cfg.stateDir);
       for (const e of [...inc.errors, ...stk.errors])
         console.log(chalk.yellow(`${e.file}: not read (${e.error})`));
       return;
@@ -208,8 +201,7 @@ export async function cmdEdge(args: string[]): Promise<void> {
       console.log(
         `  access log ${st.accessLog.enabled ? `on — masked into ${st.accessLog.log}` : "off (edge.access_log)"}`,
       );
-      for (const w of st.accessLog.warnings)
-        console.log(chalk.yellow(`  ⚠  ${w}`));
+      printStatusWarnings(st);
       return;
     }
     default:
@@ -217,4 +209,21 @@ export async function cmdEdge(args: string[]): Promise<void> {
         `Unknown edge command "${sub}". Use: up [--take-over] [--rotate-proof] | down | status | trust | untrust | routes | route --for ${PROXIES.join("|")}`,
       );
   }
+}
+
+function printStatusWarnings(st: EdgeStatus): void {
+  for (const w of st.accessLog.warnings) console.log(chalk.yellow(`  ⚠  ${w}`));
+  for (const r of st.rejected)
+    console.log(chalk.yellow(`  ⚠  rejected/${r.file}: ${r.code}`));
+  for (const e of st.stackErrors)
+    console.log(
+      chalk.yellow(
+        `  ⚠  ${e.file}: ${[e.code, e.error].filter(Boolean).join(" ")}`,
+      ),
+    );
+}
+
+function printRejected(stateDir: string): void {
+  for (const r of listRejectedRoutes(stateDir))
+    console.log(chalk.yellow(`rejected/${r.file}: ${r.code}`));
 }
