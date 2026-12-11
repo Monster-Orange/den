@@ -1249,8 +1249,7 @@
     "set.notifications.shared": "Shared with you",
     "set.notifications.shared.d": "An agent shared a doc or mock with you.",
     "set.notifications.dialog_minutes": "Stuck on a dialog after, in minutes",
-    "set.notifications.dialog_minutes.d":
-      "An agent stopped on a choice only you can make, with no turn for this long, shows in the bell.",
+    "set.notifications.dialog_minutes.d": "An agent stopped on a choice only you can make, with no turn for this long, shows in the bell.",
     "set.notifications.fold_days": "Fold items older than",
     "set.notifications.fold_days.d":
       "Older items move under “Older than N days”. Nothing is deleted.",
@@ -10461,9 +10460,7 @@
     ".den-bell-t.long { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }",
     ".den-bell-row.rep { padding-left: 28px; }",
     ".den-bell-page { flex: none; font-size: 12px; color: var(--accent-text); white-space: nowrap; }",
-    ".den-bell-row.opens { cursor: pointer; } .den-bell-row.multi { flex-wrap: wrap; }",
-    ".den-bell-one { flex-basis: 100%; padding-left: 16px; font-size: 12.5px; overflow-wrap: anywhere; }",
-    ".den-bell-one pre { white-space: pre-wrap; max-height: 240px; overflow: auto; margin: 4px 0 0; }",
+    ".den-bell-row.opens { cursor: pointer; } .den-bell-row.multi { flex-wrap: wrap; } .den-bell-one { flex-basis: 100%; padding-left: 16px; font-size: 12.5px; overflow-wrap: anywhere; } .den-bell-one pre { white-space: pre-wrap; max-height: 240px; overflow: auto; margin: 4px 0 0; }",
     ".den-bell-x, .den-bell-row .den-ib { font: 500 11px var(--mono); background: none; color: var(--muted);",
     "  border: 1px solid var(--border); border-radius: 999px; padding: 0 6px; min-height: 20px; cursor: pointer; }",
     ".den-bell-row .den-ib { border-color: transparent; }",
