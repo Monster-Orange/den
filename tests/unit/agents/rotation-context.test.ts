@@ -5,6 +5,8 @@ import { connectHost } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import { setRotateValue } from "../../../src/shared/agents/rotate-settings.js";
+import { noteAsked } from "../../../src/shared/agents/rotation.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 import {
   resolveAgentsDeps,
   rotationSettings,
@@ -150,6 +152,21 @@ describe("rotationTick on context size", () => {
     expect(rec(r, "planner").rotations?.[0]).toMatchObject({
       reason: "context",
     });
+  });
+
+  it("rings the bell once a queued relaunch is back (issue 2488)", async () => {
+    const r = await rig();
+    await started(r, true);
+    turn(r, false, 200_000);
+    const files = path.join(r.stateDir, "agent-files", "planner");
+    noteAsked(files, T0, true);
+    fs.writeFileSync(path.join(files, "handoff.md"), GOOD_HANDOFF);
+    await rotationTick(resolveAgentsDeps(r.deps), T0, { send });
+    expect(
+      new NotificationStore(r.stateDir)
+        .list()
+        .filter((n) => n.msg?.key === "bell.m.handoffRelaunched"),
+    ).toHaveLength(1);
   });
 
   it("rotates with compaction rotation off", async () => {
