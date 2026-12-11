@@ -1,7 +1,19 @@
 import fs from "node:fs";
 import { writeFileAtomic } from "../shared/atomic-write.js";
+import {
+  agentOn,
+  asAgent,
+  neverDecides,
+  quote,
+  unconfirmedAuthor,
+  via,
+  readAuthorAgent,
+  wireAuthorAgent,
+  wireForwarded,
+  type AuthorAgent,
+} from "./hub-author-agent.js";
 
-export type Verified = "hub_session" | "hub_token" | "fixture";
+export type Verified = "hub_session" | "hub_token" | "agent_token" | "fixture";
 
 export interface ReadOpts {
   testInstall?: boolean;
@@ -27,9 +39,15 @@ export interface Delivery {
   project: string;
   thread: { kind: string; id: string; url: string; artifact?: string };
   author: DeliveryAuthor;
+  authorAgent?: AuthorAgent;
   body: string;
   createdAt: string;
-  forwarded?: { author: DeliveryAuthor; body: string; url: string };
+  forwarded?: {
+    author: DeliveryAuthor;
+    authorAgent?: AuthorAgent;
+    body: string;
+    url: string;
+  };
   replyWith?: ReplyWith[];
   text?: string;
 }
@@ -77,6 +95,7 @@ export interface DeliveryOwner {
   ownerId?: string;
   ownerLogin?: string;
   company?: string;
+  authorUnconfirmed?: () => boolean;
 }
 
 const MAX_BODY = 20_000;
@@ -128,6 +147,7 @@ function readAuthor(v: unknown, o: ReadOpts): DeliveryAuthor | null {
   const known =
     verified === "hub_session" ||
     verified === "hub_token" ||
+    verified === "agent_token" ||
     (verified === "fixture" && o.testInstall === true);
   if (!id || !known) return null;
   const login = line(s(a.login));
@@ -135,7 +155,7 @@ function readAuthor(v: unknown, o: ReadOpts): DeliveryAuthor | null {
     id,
     login,
     name: line(s(a.name)) || login || "someone",
-    kind: a.kind === "agent" ? "agent" : "person",
+    kind: a.kind === "person" ? "person" : "agent",
     verified,
   };
 }
@@ -160,9 +180,10 @@ export function deliveryRaw(d: Delivery): Record<string, unknown> {
     project: d.project,
     thread: d.thread,
     author: d.author,
+    ...(d.authorAgent ? { author_agent: wireAuthorAgent(d.authorAgent) } : {}),
     body: d.body,
     created_at: d.createdAt,
-    ...(d.forwarded ? { forwarded: d.forwarded } : {}),
+    ...(d.forwarded ? { forwarded: wireForwarded(d.forwarded) } : {}),
     ...(d.replyWith ? { reply_with: d.replyWith } : {}),
     ...(d.text !== undefined ? { text: d.text } : {}),
   };
@@ -228,7 +249,8 @@ export function parseDelivery(
       url: safeUrl(th.url),
       ...(artifact ? { artifact } : {}),
     },
-    author,
+    author: asAgent(author, readAuthorAgent(r.author_agent)),
+    ...(r.author_agent ? { authorAgent: readAuthorAgent(r.author_agent) } : {}),
     body: cleanBody(s(r.body, MAX_BODY)),
     createdAt: line(s(r.created_at, 64)),
     ...(r.intent === "edit" || r.intent === "info" ? { intent: r.intent } : {}),
@@ -253,12 +275,15 @@ export function parseDelivery(
   if (rw) d.replyWith = rw;
   const f = r.forwarded as Record<string, unknown> | undefined;
   const fa = f ? readAuthor(f.author, opts) : null;
+  const fg = readAuthorAgent(f?.author_agent);
   if (f && fa)
     d.forwarded = {
-      author: fa,
+      author: asAgent(fa, fg),
+      ...(fg ? { authorAgent: fg } : {}),
       body: cleanBody(s(f.body, MAX_BODY)),
       url: safeUrl(f.url),
     };
+  neverDecides(d);
   return d;
 }
 
@@ -372,6 +397,7 @@ export function approvalNoticeText(d: Delivery, o: DeliveryOwner): string {
 
 export function isOwner(a: DeliveryAuthor, o: DeliveryOwner): boolean {
   if (a.kind !== "person" || a.verified === "fixture") return false;
+  if (unconfirmedAuthor(a, o)) return false;
   if (o.ownerId) return a.id === o.ownerId;
   return (
     !!o.ownerLogin &&
@@ -382,24 +408,22 @@ export function isOwner(a: DeliveryAuthor, o: DeliveryOwner): boolean {
 
 function who(a: DeliveryAuthor, o: DeliveryOwner): string {
   if (a.kind === "agent") return "an agent";
+  if (unconfirmedAuthor(a, o)) return "author_unconfirmed";
   if (isOwner(a, o)) return "your person";
   return o.company ? `someone else in ${line(o.company)}` : "someone else";
 }
 
-const via = (v: Verified) =>
-  v === "hub_session" ? "Hub session" : "Hub token"; // words-ok: the agreed SEC-3 header the agent reads
-
-function byLine(a: DeliveryAuthor, o: DeliveryOwner): string {
+function byLine(
+  a: DeliveryAuthor,
+  o: DeliveryOwner,
+  agent?: AuthorAgent,
+): string {
   if (a.verified === "fixture")
     return `test fixture, not verified: ${a.login || a.name}`;
-  return `${a.name} (${who(a, o)} · verified by ${via(a.verified)})`;
+  if (agent)
+    return `${agentOn(agent, a.name)}, for ${a.login || "someone"} (an agent · verified by ${via(a.verified)})`;
+  return `${a.name} (${who(a, o)} · ${unconfirmedAuthor(a, o) ? "" : "verified by "}${via(a.verified)})`;
 }
-
-const quote = (t: string) =>
-  t
-    .split("\n")
-    .map((l) => `> ${l}`)
-    .join("\n");
 
 export function isEditRequest(d: Delivery, o: DeliveryOwner): boolean {
   return d.intent !== "info" && isOwner(d.author, o);
@@ -408,10 +432,11 @@ export function isEditRequest(d: Delivery, o: DeliveryOwner): boolean {
 export function deliveryText(d: Delivery, o: DeliveryOwner): string {
   if (d.kind && d.kind !== "comment") return decisionText(d, o);
   const a = d.author;
-  let head = `from: ${byLine(a, o)}`;
+  let head = `from: ${byLine(a, o, d.authorAgent)}`;
   const fa = d.forwarded?.author;
+  const fg = d.forwarded?.authorAgent;
   if (fa)
-    head += ` · forwarding a comment by ${fa.verified === "fixture" ? byLine(fa, o) : `${fa.name} (${who(fa, o)})`}`;
+    head += ` · forwarding a comment by ${fa.verified === "fixture" || fg ? byLine(fa, o, fg) : `${fa.name} (${who({ ...fa, verified: "hub_token" }, o)})`}`;
   head += ` · via: Hub comment ${d.thread.url || "(no link)"}`;
   if (d.createdAt) head += ` · at ${d.createdAt}`;
   const on = d.thread.artifact ? ` on "${d.thread.artifact}"` : "";

@@ -1,4 +1,5 @@
 import { agentPagePath } from "../shared/agent-links.js";
+import { hubTellsAgents } from "./hub-url.js";
 import path from "node:path";
 import type * as AgentOps from "../agents/agent-ops.js";
 import type { AgentsResolved } from "../agents/agent-ops.js";
@@ -601,6 +602,7 @@ export async function startDeliveries(o: StartOpts): Promise<void> {
         ...(w.personId ? { ownerId: w.personId } : {}),
         ...(w.login ? { ownerLogin: w.login } : {}),
         ...(w.company?.name ? { company: w.company.name } : {}),
+        authorUnconfirmed: () => !hubTellsAgents(a.url),
       };
       feedCarries = feedKinds(w.features);
       void syncAgentGrant(a.url);
