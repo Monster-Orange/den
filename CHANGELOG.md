@@ -15,6 +15,12 @@ config and manifest changes a distribution must make to move to it under
 - Agents can read 1Password (issue 2472). Settings › Secrets saves a 1Password service-account token in a file only you can read, and every agent Den starts gets it. Every manifest and stack command Den runs gets it too, so a command that wraps `op run` works when Den was started by launchd. Doctor says whether agents can read 1Password, and warns when a manifest command uses `op` and no token is saved.
 - The Hub address is already filled in when you connect a Den to a Hub, in Settings, `hub connect` and `hub_connect`: your distribution's `hub.default_url`, else Den's built-in address (issue 2468). `hub connect [<url>]` is new. Connect also tells Hub this Den's company, so Hub can preselect it.
 
+### Changed
+
+- A person can set a project's one point of contact with `agents poc <id> -w <project>` (issue 2435).
+- An agent in a Hub group, or a project's point of contact, counts as standing without a persona flag; `standing: true` still counts (issue 2435).
+- A worker (an agent that is not standing) now ends once every pull request it owns is merged or closed, instead of rotating to a new session. `on_pr_merged: false` keeps it running (issue 2435).
+
 ### Fixed
 
 - A second Den that shares the machine's edge (`edge.managed: false`) can run stacks: `stack up`, `restart` and `down` add and remove their routes without touching the edge, a stack name or host another Den holds is refused naming it, and `stack release <name>` clears a claim left behind (issue 2465).
