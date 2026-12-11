@@ -1,4 +1,6 @@
 import { inspectPortBindings } from "../edge/exposure.js";
+import { hasEdgeBlock, readEdgeConfig } from "../edge/config.js";
+import { edgeNames } from "../edge/render.js";
 import { addressWord } from "../edge/address-words.js";
 import { hostPort } from "../edge/publish-addresses.js";
 import { cliLanguage } from "../edge/address-check.js";
@@ -28,4 +30,17 @@ export async function edgeAddressRow(
     lines: [`  ${detail}`],
     check: { id: "edge:addresses", status: "ok", detail, addresses },
   };
+}
+
+export async function edgePublishedRows(): Promise<{
+  lines: string[];
+  checks: OnboardCheck[];
+}> {
+  if (!hasEdgeBlock()) return { lines: [], checks: [] };
+  try {
+    const row = await edgeAddressRow(edgeNames(readEdgeConfig().org).container);
+    return { lines: row.lines, checks: row.check ? [row.check] : [] };
+  } catch {
+    return { lines: [], checks: [] };
+  }
 }

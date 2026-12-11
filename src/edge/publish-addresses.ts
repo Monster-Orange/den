@@ -30,6 +30,26 @@ export function parsePublishAddresses(v: unknown): string[] | undefined {
 export const hostPort = (address: string, port: number | string): string =>
   `${address.includes(":") ? `[${address}]` : address}:${port}`;
 
+export const portText = (
+  addresses: readonly string[] | undefined,
+  port: number,
+): string =>
+  addresses?.map((a) => hostPort(a, port)).join(" ") ?? `:${port}`;
+
+export function widensPublishAddresses(v: unknown, before?: unknown): boolean {
+  const from = before ?? [];
+  if (!Array.isArray(v) || !Array.isArray(from)) return true;
+  return v.some(
+    (a) => !/^(127\.|\[::1\]$)/.test(String(a)) && !from.includes(a),
+  );
+}
+
+export const checkPublishAddresses = (user: object): void =>
+  void parsePublishAddresses(
+    (user as { edge?: { publish_addresses?: unknown } }).edge
+      ?.publish_addresses,
+  );
+
 export function boundPort(
   binds: readonly { HostIp?: unknown; HostPort?: unknown }[],
 ): string | null {

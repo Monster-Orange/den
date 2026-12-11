@@ -49,10 +49,7 @@ import {
   type ReviewLine,
 } from "../../approvals/review-lines.js";
 import { configKeyNames, patchConfigKey } from "./config-command.js";
-import {
-  parsePublishAddresses,
-  PUBLISH_ADDRESSES_KEY,
-} from "../../edge/publish-addresses.js";
+import { checkPublishAddresses, PUBLISH_ADDRESSES_KEY, widensPublishAddresses } from "../../edge/publish-addresses.js";
 import { patchCliRows } from "../../shared/settings-cli-rows.js";
 import { GATE_DEFAULTS, onOff } from "../../gate/rules.js";
 import {
@@ -68,6 +65,7 @@ import {
   LOWER_WIDENS,
   SAFE_AT_ZERO,
   ZERO_IS_UNLIMITED,
+  nameArray,
 } from "./setting-cap-rules.js";
 
 export const SETTING_CHANGE_ACTION = "setting_change";
@@ -183,8 +181,7 @@ export const NARROW_SETTINGS: readonly string[] = [
 ];
 
 export const WIDENING_SETTINGS: readonly string[] = [
-  PUBLISH_ADDRESSES_KEY,
-  ...USER_ONLY_WIDENING,
+  PUBLISH_ADDRESSES_KEY, ...USER_ONLY_WIDENING,
   ...AGENT_GIT_SETTING_KEYS,
   "agents.default_mode",
   "server_agent.self_update",
@@ -264,10 +261,7 @@ const CATEGORY_OF: readonly [SettingCategory, readonly string[]][] = [
     ],
   ],
   ["look", ["web.machine_name"]],
-  [
-    "network",
-    ["web.**", "embed", "embed.**", "hub.url", PUBLISH_ADDRESSES_KEY],
-  ],
+  ["network", ["web.**", "embed", "embed.**", "hub.url", PUBLISH_ADDRESSES_KEY]],
   [
     "integrations",
     [
@@ -342,13 +336,6 @@ export function matchesSetting(pattern: string, key: string): boolean {
 const level = (v: unknown): number | null =>
   typeof v === "boolean" ? (v ? 1 : 0) : typeof v === "number" ? v : null;
 
-const nameArray = (v: unknown): string[] | null =>
-  v === undefined || v === null
-    ? []
-    : Array.isArray(v) && v.every((x) => typeof x === "string")
-      ? (v as string[])
-      : null;
-
 function skillSet(v: unknown, pack: string): Set<string> | null {
   let pin;
   try {
@@ -376,16 +363,7 @@ const WIDENS_AT: readonly [
   widens: (v: unknown, before?: unknown, key?: string) => boolean,
   modes: readonly InstallMode[],
 ][] = [
-  [
-    PUBLISH_ADDRESSES_KEY,
-    (v, before) => {
-      const to = nameArray(v);
-      const from = nameArray(before);
-      if (v === null || !to || !from) return true;
-      return to.some((a) => !/^(127\.|\[::1\]$)/.test(a) && !from.includes(a));
-    },
-    ["personal", "strict"],
-  ],
+  [PUBLISH_ADDRESSES_KEY, widensPublishAddresses, ["personal", "strict"]],
   [
     "agents.issue_writes_public",
     (v) => onOff(v) !== false,
@@ -561,14 +539,7 @@ const SETTING_KEYS: readonly {
     key: "approvals.**",
     check: (u) => void readPolicySetting(u.approvals),
   },
-  {
-    key: PUBLISH_ADDRESSES_KEY,
-    check: (u) =>
-      void parsePublishAddresses(
-        (u as { edge?: { publish_addresses?: unknown } }).edge
-          ?.publish_addresses,
-      ),
-  },
+  { key: PUBLISH_ADDRESSES_KEY, check: checkPublishAddresses },
   {
     key: "web.edge_unattested",
     check: (u) => {

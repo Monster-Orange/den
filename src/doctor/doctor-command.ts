@@ -149,11 +149,7 @@ import {
   readEdgeDynamic,
   stacksWithGeneratedSecrets,
 } from "../edge/runtime.js";
-import {
-  edgeDomains,
-  edgeImageCheck,
-  edgeNames,
-} from "../edge/render.js";
+import { edgeDomains, edgeImageCheck } from "../edge/render.js";
 import {
   bridgeLine,
   readBridgeState,
@@ -2552,11 +2548,9 @@ export async function cmdDoctor(args: string[]): Promise<number> {
           if (ou.problem) r.ok = false;
         }
       }
-      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks);
+      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).checks);
       r.checks.push((await tokenRefusalRow()).check);
       r.checks.push((await serverLogRow()).check);
-      const published = await edgePublishedRow();
-      if (published.check) r.checks.push(published.check);
       const bx = await gateBoxRows();
       if (bx.lines.length) r.checks.push(bx.check);
       const vm = await gateVmRows();
@@ -2714,10 +2708,9 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   const { osUserDoctorRow } = await import("../ui/cli/os-user-command.js");
   const osUser = osUserDoctorRow(product().cli);
   if (osUser) console.log(osUser.line);
-  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines]) console.log(l);
+  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).lines]) console.log(l);
   for (const l of (await tokenRefusalRow()).lines) console.log(l);
   for (const l of (await serverLogRow()).lines) console.log(l);
-  for (const l of (await edgePublishedRow()).lines) console.log(l);
   for (const l of (await gateBoxRows()).lines) console.log(l);
   for (const l of (await gateVmRows()).lines) console.log(l);
   for (const l of (await routeAgentsRows()).lines) console.log(l);
@@ -3019,16 +3012,6 @@ async function heldHubLines(): Promise<
     now: Date.now(),
     bellMinutes,
   });
-}
-
-async function edgePublishedRow() {
-  if (!hasEdgeBlock()) return { lines: [] };
-  const { edgeAddressRow } = await import("./doctor-edge-addresses.js");
-  try {
-    return await edgeAddressRow(edgeNames(readEdgeConfig().org).container);
-  } catch {
-    return { lines: [] };
-  }
 }
 
 async function serverLogRow() {
