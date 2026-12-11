@@ -128,8 +128,6 @@ describe("start: den_url, this Den's https edge address", () => {
     const h = harness({ denUrl: () => "https://den.north.example.test/" });
     expect(start(h).q.den_url).toBe("https://den.north.example.test");
     expect(start(h).q.den_url).toBe("https://den.north.example.test");
-    const local = harness({ denUrl: () => "http://den.north.localhost" });
-    expect(start(local).q.den_url).toBe("http://den.north.localhost");
   });
 
   it("left out with no edge address, or one Hub would refuse (a 400)", () => {
@@ -146,6 +144,18 @@ describe("start: den_url, this Den's https edge address", () => {
       expect([d, q.den_url]).toEqual([d, undefined]);
     }
     expect(start(harness()).q.den_url).toBeUndefined();
+  });
+
+  it("issue 2476: a loopback or ported address is left out, and Connect still starts", () => {
+    for (const d of [
+      "http://den.north.localhost",
+      "https://den.north.localhost",
+      "https://den.north.example.test:8443",
+    ]) {
+      const r = start(harness({ denUrl: () => d }));
+      expect([d, r.q.den_url]).toEqual([d, undefined]);
+      expect(r.q.state).toBeTruthy();
+    }
   });
 
   it("of this Den's edge addresses: https first, else a .localhost one, else none", () => {

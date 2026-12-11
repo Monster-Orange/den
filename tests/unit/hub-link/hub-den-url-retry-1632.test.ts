@@ -309,6 +309,10 @@ describe("issue 2476: only a real https address is sent", () => {
     ["https://den.example.test:8443", "port"],
     ["https://localhost", "loopback"],
     ["https://den.localhost", "loopback"],
+    ["https://localhost.", "loopback"],
+    ["https://[::]", "loopback"],
+    ["https://[::ffff:127.0.0.1]", "loopback"],
+    ["https://[::ffff:7f00:1]", "loopback"],
   ];
 
   it.each(bad)("%s is never sent (%s)", async (address, code) => {
