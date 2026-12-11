@@ -66,6 +66,7 @@ window.ready = true;
 
 type W = {
   built: string[];
+  shell: { open(pane: string, o: object): Promise<void> };
   hold(): void;
   release(): void;
   watch: boolean;
