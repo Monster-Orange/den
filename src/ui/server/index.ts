@@ -867,26 +867,6 @@ interface HealthResult {
   inView?: boolean;
 }
 
-let gitUserKept: { name?: string; email?: string } | null = null;
-function gitUser(): { name?: string; email?: string } {
-  if (gitUserKept) return gitUserKept;
-  const get = (k: string) => {
-    try {
-      return (
-        execFileSync("git", ["config", "--global", "--get", k], {
-          encoding: "utf-8",
-          timeout: 2000,
-          stdio: ["ignore", "pipe", "ignore"],
-        }).trim() || undefined
-      );
-    } catch {
-      return undefined;
-    }
-  };
-  gitUserKept = { name: get("user.name"), email: get("user.email") };
-  return gitUserKept;
-}
-
 function viewerRewrite(
   host: string | undefined,
 ): (r: HealthResult) => HealthResult {
@@ -1325,12 +1305,8 @@ const CONFIG_FREE_ROUTES = new Set([
 
 const CONFIG_FREE_PAGES = new Set(["/settings", "/settings.html", "/logs"]);
 
-import {
-  FEATURE_OFF,
-  featureForPath,
-  featureKey,
-  featureOffText,
-} from "../../shared/features.js";
+import { featureRefused, homeWithoutLocal } from "./feature-routes.js";
+import { gitUser } from "./git-user.js";
 import {
   setSudoPassword,
   realSudoPath,
@@ -6162,7 +6138,9 @@ async function handleRequest(
     });
     return;
   }
-  if (guard.ok && featureRefused(req, res, pathname, requestId)) return;
+  const noApi = (body: object) => sendJson(res, body, 404);
+  const noPage = () => sendNotFound(req, res, pathname, requestId);
+  if (guard.ok && featureRefused(pathname, noApi, noPage)) return;
   if (guard.ok && pathname === "/api/agents/self/view") {
     if (req.method !== "POST") return sendMethodNotAllowed(res);
     return handleAgentViewRequest(req, res, guard);
@@ -10020,32 +9998,6 @@ async function handleRequest(
   }
 
   sendNotFound(req, res, pathname, requestId);
-}
-
-const homeWithoutLocal = (): string =>
-  readFeatures().verify ? "/verify" : "/agents";
-
-function featureRefused(
-  req: http.IncomingMessage,
-  res: http.ServerResponse,
-  pathname: string,
-  requestId: string,
-): boolean {
-  const feature = featureForPath(pathname);
-  if (!feature || readFeatures()[feature]) return false;
-  if (pathname.startsWith("/api/"))
-    sendJson(
-      res,
-      {
-        ok: false,
-        code: FEATURE_OFF,
-        key: featureKey(feature),
-        error: featureOffText(feature),
-      },
-      404,
-    );
-  else sendNotFound(req, res, pathname, requestId);
-  return true;
 }
 
 function sendNotFound(
