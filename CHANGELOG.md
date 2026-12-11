@@ -8,11 +8,13 @@ config and manifest changes a distribution must make to move to it under
 
 ### Migrations
 
+- If the distribution's config file, `config/<product>.yml`, has `hub.url`, rename it to `hub.default_url`. Den never read `hub.url` there, and Doctor now names it (`hub:old-url`) (issue 2500).
 - To keep a Den watching npm, add one line to the distribution's config file, `config/<product>.yml` (for example `config/warren.yml`): `maintainer: <your GitHub login>`. From this release the Den whose signed-in person is the maintainer leads; every other Den follows its distribution's pin, and a Den with no maintainer follows too, and says so once with a notice in the bell. `server_agent.role: lead` in `user.yml` no longer makes a lead. A follower with no distribution repo still follows npm's latest.
 - Agents may now start, stop and restart services by default (issue 2448): `service_up`, `service_down` and `service_restart` are on and no longer prompt. Nothing to change if you want that. To turn one off, add its name with a leading `-` (for example `-service_restart`) to `mcp.actions` in `config/local/user.yml`.
 
 ### Fixed
 
+- `den create --hub <url>` now writes `hub.default_url`, so Connect fills the address in. It refuses an address that isn't https or carries a user name or password (issue 2500).
 - The context size limit no longer relaunches a standing agent over and over (issue 2491). It waits for the conversation to grow past its starting size, says once in the bell when an agent starts over the limit, and Den relaunches an agent by itself at most once every 30 minutes (Settings, Rotation).
 - A container can reach another stack's site by its public local name, with no private DNS override (issue 2459). The edge joins every running stack's networks under each configured and routed host name, and follows routes added or removed and a changed edge domain. Starting or stopping a service or a stack leaves those names, and other stacks' connections, as they are. Only a new name, from a new route or a changed edge domain, makes the edge rejoin the stack networks. This covers the default ports 80 and 443.
 - Agents can start, stop and restart a stack, and one service of a stack, not only manifest services (issue 2448). So can the Services page and the CLI: `up`, `down` and `restart` take a project and several services in one command, from any folder.

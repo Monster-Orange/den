@@ -1387,7 +1387,7 @@ notifications and troubleshooting. This section is the technical detail.
 ### Connect to Hub (HUB-1.7)
 
 Settings › Agents › Hub: type Hub's address (or keep the one the
-distribution set in `hub.url`) and press **Connect**. Hub opens; sign
+distribution set in `hub.default_url`) and press **Connect**. Hub opens; sign
 in, pick the company and approve this install. Hub sends you back to
 Settings, connected. Nobody copies a token or edits config.
 
