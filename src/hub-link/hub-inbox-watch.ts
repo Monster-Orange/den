@@ -8,6 +8,11 @@ import {
   type Delivery,
   type DeliveryOwner,
 } from "./hub-delivery.js";
+import {
+  agentOn,
+  readAuthorAgent,
+  type AuthorAgent,
+} from "./hub-author-agent.js";
 
 export type InboxKind = "approved" | "changes" | "comment";
 
@@ -16,6 +21,7 @@ export interface InboxEvent {
   agent: string;
   kind: InboxKind;
   by: string;
+  authorAgent?: AuthorAgent;
   title: string;
   body: string;
   url: string;
@@ -72,11 +78,20 @@ export function parseInbox(body: unknown, agent: string): InboxEvent[] {
     const hubId = str(r.id, 128);
     const key = hubId || (thread && atRaw ? `${thread}@${atRaw}` : "");
     if (!key) continue;
+    const last = str(r.last_by, 128);
+    const lastAgent = /^agent:(.*)$/s.exec(last);
+    const authorAgent =
+      readAuthorAgent(r.author_agent) ??
+      (lastAgent ? readAuthorAgent({ name: lastAgent[1] }) : undefined);
     out.push({
       id: `${LOCAL_PREFIX}${key}`,
       agent,
-      kind: kindOf(r.kind),
-      by: line(str(r.by, 128) || str(r.last_by, 128)) || "someone",
+      kind: authorAgent ? "comment" : kindOf(r.kind),
+      by:
+        (authorAgent
+          ? authorAgent.name || line(lastAgent?.[1] ?? "")
+          : line(str(r.by, 128) || last)) || "someone",
+      ...(authorAgent ? { authorAgent } : {}),
       title: line(str(r.title, 200)),
       body: cleanBody(str(r.body, 20_000)),
       url: safeUrl(r.url),
@@ -98,7 +113,9 @@ const ACT: Record<InboxKind, string> = {
 
 export function inboxText(e: InboxEvent, o: DeliveryOwner): string {
   const mine =
-    !!o.ownerLogin && e.by.toLowerCase() === o.ownerLogin.toLowerCase();
+    !e.authorAgent &&
+    !!o.ownerLogin &&
+    e.by.toLowerCase() === o.ownerLogin.toLowerCase();
   const doc = e.title ? `"${e.title}"` : "a doc";
   const what =
     e.kind === "approved"
@@ -107,7 +124,7 @@ export function inboxText(e: InboxEvent, o: DeliveryOwner): string {
         ? `requested changes on ${doc}`
         : `commented on ${doc}`;
   const out = [
-    `from: ${e.by} (${mine ? "your person" : "someone else"}) · via: Hub ${e.url || "(no link)"}`,
+    `from: ${e.authorAgent ? `${agentOn(e.authorAgent, e.by)} (an agent)` : `${e.by} (${mine ? "your person" : "someone else"})`} · via: Hub ${e.url || "(no link)"}`,
     `${e.by} ${what} in Hub.`,
   ];
   const note = stripLookalikes(e.body).trim();
@@ -139,13 +156,24 @@ export function inboxDelivery(e: InboxEvent, o: DeliveryOwner): Delivery {
       url: e.url,
       ...(e.title ? { artifact: e.title } : {}),
     },
-    author: {
-      id: `login:${e.by}`,
-      login: e.by,
-      name: e.by,
-      kind: "person",
-      verified: "hub_token",
-    },
+    author: e.authorAgent
+      ? {
+          id: `agent:${e.by}`,
+          login: "",
+          name: e.by,
+          kind: "agent",
+          verified: "agent_token",
+        }
+      : {
+          id: `login:${e.by}`,
+          login: e.by,
+          name: e.by,
+          kind: "person",
+          verified: "hub_token",
+        },
+    ...(e.authorAgent
+      ? { authorAgent: e.authorAgent, intent: "info" as const }
+      : {}),
     body: e.body,
     createdAt: Number.isFinite(e.at) ? new Date(e.at).toISOString() : "",
     text: inboxText(e, o),

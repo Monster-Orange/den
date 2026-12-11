@@ -1,6 +1,7 @@
 import { isServerScope } from "../shared/agents/server-agent.js";
 import * as crypto from "crypto";
 import { hubUrlProblem } from "./hub-url.js";
+import { denWire } from "./hub-wire.js";
 import { readDenConfig, readUserConfig, type DenConfig } from "../shared/den-config.js";
 import { readHubProjectChoices } from "./hub-project-link.js";
 import {
@@ -1283,7 +1284,7 @@ export async function hubListDeliveries(
     `${url}/api/installs/self/deliveries?${q}`,
     {
       method: "GET",
-      headers: { ...bearer(token), Accept: "application/json" },
+      headers: denWire(token),
     },
     { timeoutMs: 10_000, ...opts },
   );
@@ -1302,8 +1303,7 @@ export async function hubInbox(
     {
       method: "GET",
       headers: {
-        ...bearer(token),
-        Accept: "application/json",
+        ...denWire(token),
         "X-Den-Agent-Id": headerSafe(agentId),
       },
     },
@@ -1350,7 +1350,7 @@ export async function hubOpenDeliveryStream(
       {
         method: "GET",
         headers: {
-          ...bearer(token),
+          ...denWire(token),
           Accept: "text/event-stream",
           ...(lastId ? { "Last-Event-ID": lastId } : {}),
         },

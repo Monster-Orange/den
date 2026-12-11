@@ -9,6 +9,8 @@ Connecting this Den to Den Hub, delivering agents' work there, held drafts, sync
 - Each project agent has its own Hub token (`hub-agent-tokens.ts`). Only the server agent and server-scope agents use the install's token (`usesInstallToken`).
 - The delivery journal (`hub-delivery-journal.ts`) is capped at 1 MB (`JOURNAL_MAX_BYTES`).
 
+- A delivery with `author_agent`, or an agent author, is information only: never an edit request, approval or held answer (issue 2481). Den advertises `deliveries.author_agent` (`hub-wire.ts`) on the deliveries list, stream and inbox.
+
 ## Gotchas
 
 - `hub.ts` re-exports `hubUrlProblem` from `hub-url.ts`. `index.ts` exports it through both, which is the same binding, not a clash.
