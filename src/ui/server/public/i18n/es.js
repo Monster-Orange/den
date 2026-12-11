@@ -1506,6 +1506,9 @@
     "set.agents.max_per_project": "Agentes por proyecto",
     "set.agents.max_per_project.d":
       "Cuántos agentes puede tener funcionando a la vez un proyecto. 0 significa sin límite más allá de Agentes a la vez. Un proyecto puede fijar un valor propio más bajo (agents.max_per_project en su entrada de workspaces.yml). Un inicio por encima de esto se rechaza, y dice qué límite lo frena. __DEN_CLI__ config agents.max_per_project=10",
+    "set.server.edge_publish_addresses": "Direcciones del proxy",
+    "set.server.edge_publish_addresses.d":
+      "Direcciones IP, separadas por comas, en las que el proxy publica sus puertos, por ejemplo 127.0.0.1, 100.64.0.5. IPv6 va entre corchetes: [::1]. Conserva 127.0.0.1 para abrirlo en esta máquina. Vacío: todas las direcciones. Se aplica en el siguiente __DEN_CLI__ edge up.",
     "set.server.sessions_max": "Terminales a la vez",
     "set.server.sessions_max.d":
       "Cuántas terminales simples pueden funcionar a la vez. Los agentes nunca cuentan. Una nueva por encima de esto se rechaza, y lo dice. __DEN_CLI__ config sessions.max_concurrent=8",

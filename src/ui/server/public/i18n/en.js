@@ -135,6 +135,9 @@
     "set.server.address_check_timeout": "Address check wait",
     "set.server.address_check_timeout.d":
       "How long __DEN_TITLE__ waits for an address to answer when it checks that the address reaches this __DEN_TITLE__, before it prints or opens it. __DEN_CLI__ config web.address_check_timeout_seconds=5",
+    "set.server.edge_publish_addresses": "Proxy addresses",
+    "set.server.edge_publish_addresses.d":
+      "Comma-separated IP addresses the proxy publishes its ports on, for example 127.0.0.1, 100.64.0.5. IPv6 goes in brackets: [::1]. Keep 127.0.0.1 to open it on this machine. Empty: every address. Takes effect at the next __DEN_CLI__ edge up.",
     "set.ui.isSet": "set",
     "op.field": "Token (ops_…)",
     "op.removeTitle": "Remove the 1Password token?",

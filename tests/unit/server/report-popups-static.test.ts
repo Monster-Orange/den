@@ -74,6 +74,12 @@ const OWN: {
     why: "puts the kit popover, a role=dialog the injector sees, in the top layer over a modal",
   },
   {
+    file: "packages/den-ui/src/markdown-editor.js",
+    anchor: "box.showPopover",
+    mark: /setAttribute\("role", "dialog"\)/,
+    why: "puts the editor's full screen, a role=dialog the injector sees, in the top layer",
+  },
+  {
     file: "src/page-frame/ui/topbar.js",
     anchor: "pop.showPopover",
     mark: /createElement\("dialog"\)/,

@@ -7,7 +7,11 @@ import { must, sh } from "./exec.js";
 import { readWebPort } from "./config.js";
 import { probeIdentity } from "../sign-in/den-identity.js";
 import { getStateDir } from "../shared/paths.js";
-import { portInUse as portInUseAnywhere } from "./port-pick.js";
+import {
+  addressOnThisMachine,
+  portInUse as portInUseAnywhere,
+  portTakenOn,
+} from "./port-pick.js";
 import { product } from "../shared/product.js";
 import { denWebBase } from "./web-dial.js";
 import {
@@ -442,6 +446,8 @@ export interface EdgePortCheck {
   probe?: typeof probeIdentity;
   owner?: (port: number) => PortOwner | null;
   inUse?: (port: number) => Promise<boolean>;
+  hasAddress?: (address: string) => Promise<boolean>;
+  takenOn?: (port: number, address: string) => Promise<boolean>;
   state?: (container: string) => string;
   log?: (line: string) => void;
 }
@@ -471,10 +477,22 @@ export async function assertEdgePorts(
   const title = product().title;
   const owner = c.owner ?? portOwner;
   const inUse = c.inUse ?? portInUse;
+  for (const address of cfg.publishAddresses ?? [])
+    if (!(await (c.hasAddress ?? addressOnThisMachine)(address)))
+      throw Object.assign(
+        new Error(addressWord(cliLanguage(), "edgeAddressAbsent", { address })),
+        { code: "edge_publish_address_absent", address },
+      );
+  const taken = async (p: number) => {
+    if (!cfg.publishAddresses) return inUse(p);
+    for (const a of cfg.publishAddresses)
+      if (await (c.takenOn ?? portTakenOn)(p, a)) return true;
+    return false;
+  };
   const running = (c.state ?? containerState)(n.container) === "running";
   if (!running) {
     for (const p of [cfg.ports.http, cfg.ports.https])
-      if (await inUse(p))
+      if (await taken(p))
         throw new Error(
           `${heldText(p, owner(p), title)} ` +
             `port ${p} is already in use. Free it, pick other ports ` +

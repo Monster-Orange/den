@@ -7,6 +7,7 @@ import {
   routeUrl,
   webRouteHosts,
 } from "./render.js";
+import { portText } from "./publish-addresses.js";
 import {
   caDir,
   caTrusted,
@@ -70,8 +71,8 @@ export async function cmdEdge(args: string[]): Promise<void> {
   const n = edgeNames(cfg.org);
   const published = cfg.ports
     ? cfg.tls.strategy === "none"
-      ? `host :${cfg.ports.http} (http only)`
-      : `host :${cfg.ports.http} / :${cfg.ports.https}`
+      ? `host ${portText(cfg.publishAddresses, cfg.ports.http)} (http only)`
+      : `host ${portText(cfg.publishAddresses, cfg.ports.http)} / ${portText(cfg.publishAddresses, cfg.ports.https)}`
     : `not published (reach it on Docker network ${n.network})`;
   switch (sub) {
     case "up": {

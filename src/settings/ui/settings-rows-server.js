@@ -1206,6 +1206,20 @@ export const SERVER_ROWS = [
     read: () => null,
   },
   {
+    id: "server.edge_publish_addresses",
+    category: "server",
+    label: "Proxy addresses",
+    description:
+      "Comma-separated IP addresses the proxy publishes its ports on, for example 127.0.0.1, 100.64.0.5. IPv6 goes in brackets: [::1]. Keep 127.0.0.1 to open it on this machine. Empty: every address. Takes effect at the next __DEN_CLI__ edge up.",
+    keywords: ["edge", "proxy", "publish", "bind", "address", "interface"],
+    scope: "user",
+    keys: ["edge_publish_addresses"],
+    control: { type: "text" },
+    read: (ctx) => ctx.data.edge_publish_addresses ?? "",
+    write: (v, ctx) =>
+      ctx.post({ edge_publish_addresses: String(v ?? "").trim() || null }),
+  },
+  {
     id: "server.sessions_max",
     category: "server",
     label: "Terminals at once",
