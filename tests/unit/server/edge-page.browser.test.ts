@@ -26,7 +26,8 @@ beforeAll(async () => {
     conf,
     fs
       .readFileSync(conf, "utf-8")
-      .replace("  tls: none\n", "  tls: none\n  include: edge/dynamic\n"),
+      .replace("  tls: none\n", "  tls: none\n  include: edge/dynamic\n") +
+      "\nfeatures: { verify: true, releases: true }\n",
   );
   fs.mkdirSync(path.join(root, "edge", "dynamic"), { recursive: true });
   fs.writeFileSync(

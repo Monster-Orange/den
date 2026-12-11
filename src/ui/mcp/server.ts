@@ -10,6 +10,7 @@ import {
   type ResolvedMcpConfig,
 } from "../../shared/den-config.js";
 import { readWebPort } from "../../edge/config.js";
+import { readFeatures } from "../../shared/read-features.js";
 import {
   engineVersion,
   getEngineRoot,
@@ -73,7 +74,7 @@ export function mcpInstructions(
       ? ` You are this ${p.title}'s own server agent (${opts.scope.actor}): the whole ${p.title}, ` +
         "no project. Each write is held until the person allows it in the browser. " +
         "den_restart_server restarts this Den; den_update updates it from npm and rolls back by itself if the new version doesn't come up. Den tells you when it is back. " +
-        "release_status shows Den's last update of itself, with the new Den's doctor results. " +
+        `${(opts.cfg.features ?? readFeatures()).releases ? "release_status" : "status"} shows Den's last update of itself, with the new Den's doctor results. ` +
         "onboard_status says what is set up: start there."
       : opts.scope
         ? ` Scoped to project "${opts.scope.workspace}" as ${opts.scope.actor}: ` +
