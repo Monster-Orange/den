@@ -1,4 +1,5 @@
 import { readEdgeWatchState } from "../edge/watch.js";
+import { featureProblems } from "../shared/features.js";
 import { MEMORY_NOT_MEASURED_WORDS } from "../gate/rules.js";
 import { fixturePersonPath } from "../test-installs/fixture-person.js";
 import { readFixtureMadeBy } from "../test-installs/fixture-setup-secret.js";
@@ -132,6 +133,7 @@ import { eventsFile } from "../logs-audit/dev-metrics/emit.js";
 import { pollingWarnings } from "../logs-audit/dev-metrics/polling.js";
 import { readBrand } from "../shared/brand.js";
 import { hasEdgeBlock, readEdgeConfig } from "../edge/config.js";
+import { sharedEdgeLines } from "./doctor-claims.js";
 import {
   cliLanguage,
   edgeUncheckedLine,
@@ -189,6 +191,7 @@ import {
   type OnboardCheck,
   type OnboardDeps,
 } from "./doctor-onboard.js";
+import { hubAddressRows } from "../hub-link/hub-default.js";
 import { printJson } from "../shared/cli/json-out.js";
 import {
   pinDoctorText,
@@ -207,6 +210,7 @@ import {
 } from "./doctor-where.js";
 import { hostLabel } from "../projects/service-command.js";
 import { denWebBase } from "../edge/web-dial.js";
+import { opAccessRow } from "./doctor-op-access.js";
 
 export interface DoctorRow {
   kind: string;
@@ -466,6 +470,15 @@ export function agentsConfigured(
   } catch {
     return false;
   }
+}
+
+export function featureLines(
+  read: () => { key: string; got: string }[] = () =>
+    featureProblems(readDenConfig()),
+): string[] {
+  return read().map((p) =>
+    chalk.yellow(`  ⚠ ${p.key}: not true or false (got ${p.got}); read as off`),
+  );
 }
 
 export function approvalsLines(read: () => boolean): {
@@ -919,28 +932,6 @@ export function hubAgentTokenLines(
     });
   }
   return { lines, checks };
-}
-
-async function hubAddressRows(
-  st: import("../hub-link/hub.js").HubStatus,
-): Promise<{ lines: string[]; checks: OnboardCheck[] }> {
-  if (!st.configured || !st.connected) return { lines: [], checks: [] };
-  const [{ readDenUrlTell, denUrlTellRow }, { readWebUrl }] = await Promise.all(
-    [
-      import("../hub-link/hub-den-url.js"),
-      import("../edge/web-url.js"),
-    ],
-  );
-  const row = denUrlTellRow(
-    readDenUrlTell(getStateDir()),
-    readWebUrl()?.url,
-    st.url,
-  );
-  if (!row) return { lines: [], checks: [] };
-  return {
-    lines: [`  hub address  ⚠  ${row.detail}`],
-    checks: [{ id: "hub:den-url", status: "warn", detail: row.detail }],
-  };
 }
 
 export function hubProjectLines(
@@ -1420,6 +1411,15 @@ async function pushSubscriptionCount(): Promise<number | undefined> {
   } catch {
     return undefined;
   }
+}
+
+function edgeLines(title: string) {
+  const rotation = edgeRotationLines(title);
+  const shared = sharedEdgeLines(title, product().cli);
+  return {
+    lines: [...rotation.lines, ...shared.lines],
+    checks: [...rotation.checks, ...shared.checks],
+  };
 }
 
 export function edgeRotationLines(
@@ -2548,8 +2548,8 @@ export async function cmdDoctor(args: string[]): Promise<number> {
           if (ou.problem) r.ok = false;
         }
       }
-      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks);
-      r.checks.push((await tokenRefusalRow()).check);
+      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).checks);
+      r.checks.push((await tokenRefusalRow()).check, ...(await opAccessRow()).checks);
       r.checks.push((await serverLogRow()).check);
       const bx = await gateBoxRows();
       if (bx.lines.length) r.checks.push(bx.check);
@@ -2652,7 +2652,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
       const ep = edgeProofLines(readBrand().name, product().cli);
       if (ep.check) r.checks.push(ep.check);
     }
-    r.checks.push(...edgeRotationLines(readBrand().name).checks);
+    r.checks.push(...edgeLines(readBrand().name).checks);
     r.checks.push(...sharedUserLines(readBrand().name).checks);
     r.checks.push(...repoSecretLines().checks);
     {
@@ -2679,7 +2679,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   const rows = doctorRows();
   for (const l of formatDoctor(rows, readBrand().name)) console.log(l);
   const held = approvalsLines(() => readMcpConfig().approvals);
-  for (const l of held.lines) console.log(l);
+  for (const l of [...held.lines, ...featureLines()]) console.log(l);
   for (const l of restartsWaitingLines(() =>
     readRestartsWaiting(getStateDir()),
   ))
@@ -2708,8 +2708,8 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   const { osUserDoctorRow } = await import("../ui/cli/os-user-command.js");
   const osUser = osUserDoctorRow(product().cli);
   if (osUser) console.log(osUser.line);
-  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines]) console.log(l);
-  for (const l of (await tokenRefusalRow()).lines) console.log(l);
+  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).lines]) console.log(l);
+  for (const l of [...(await tokenRefusalRow()).lines, ...(await opAccessRow()).lines]) console.log(l);
   for (const l of (await serverLogRow()).lines) console.log(l);
   for (const l of (await gateBoxRows()).lines) console.log(l);
   for (const l of (await gateVmRows()).lines) console.log(l);
@@ -2833,7 +2833,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   for (const l of oldPinsLines(readBrand().name).lines) console.log(l);
   for (const l of edgeProofLines(readBrand().name, product().cli).lines)
     console.log(l);
-  for (const l of edgeRotationLines(readBrand().name).lines) console.log(l);
+  for (const l of edgeLines(readBrand().name).lines) console.log(l);
   for (const l of sharedUserLines(readBrand().name).lines) console.log(l);
   for (const l of repoSecretLines().lines) console.log(l);
   for (const l of bridgeListenLines(readBrand().name).lines) console.log(l);

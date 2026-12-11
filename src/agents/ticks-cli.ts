@@ -61,11 +61,17 @@ import {
   OVERRIDE_SCOPES,
   type OverrideScope,
 } from "../shared/agents/rotate-settings.js";
+import { autoRelaunchHeld, noteStartSize } from "./rotation-guard.js";
 import { UNASKED_EXIT_WINDOW_MINUTES_DEFAULT } from "../shared/den-config.js";
 import { auditConfig } from "../logs-audit/config-audit.js";
 import { NotificationStore } from "../notifications/notifications.js";
 import { agentRows } from "./rows-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
+import {
+  refreshHubStanding,
+  type GroupsAnswer,
+} from "../shared/agents/standing.js";
+import { endFinishedWorker, type PrLookups } from "./worker-end.js";
 
 export const ROTATION_TICK_MS = 15_000;
 export const ROTATION_ASK_GAP_MS = 120_000;
@@ -74,6 +80,7 @@ export const ROTATION_MAX_ASKS = 2;
 export type RotationEvent =
   | { kind: "asked"; agent: string; workspace: string; asked: number }
   | { kind: "waiting"; agent: string; workspace: string; running: number }
+  | { kind: "ended"; agent: string; workspace: string }
   | { kind: "fell-back"; agent: string; workspace: string }
   | {
       kind: "relaunched";
@@ -83,6 +90,19 @@ export type RotationEvent =
       old?: string;
     }
   | { kind: "failed"; agent: string; workspace: string; why: string };
+
+const heldByGap = (
+  d: AgentsResolved,
+  rec: AgentRecord,
+  pol: RotationPolicy,
+  now: Date,
+): boolean =>
+  autoRelaunchHeld(
+    d.stateDir(),
+    rec,
+    pol.relaunchGapMinutes ?? ROTATE_DEFAULTS.relaunch_gap_minutes,
+    now,
+  );
 
 function markStandingTrigger(
   d: AgentsResolved,
@@ -95,11 +115,13 @@ function markStandingTrigger(
   const dailyHour = pol.dailyHour ?? -1;
   if (afterContextTokens <= 0 && dailyHour < 0) return;
   const files = agentFilesDir(d.stateDir(), rec.id);
+  const rt = afterContextTokens > 0 ? getRuntime(rec.runtime) : undefined;
+  const startTokens = rt?.startTokens?.(rec, d.env) ?? undefined;
+  if (startTokens !== undefined)
+    noteStartSize(d.stateDir(), rec, startTokens, afterContextTokens);
   const due = standingTriggerDue(readRotation(files), {
-    tokens:
-      afterContextTokens > 0
-        ? (getRuntime(rec.runtime)?.contextTokens?.(rec, d.env) ?? 0)
-        : 0,
+    tokens: rt?.contextTokens?.(rec, d.env) ?? 0,
+    startTokens,
     afterContextTokens,
     dailyHour,
     now,
@@ -108,10 +130,52 @@ function markStandingTrigger(
   if (due) markDue(files, due, rec.resumeToken, now);
 }
 
+async function relaunchLostRestart(
+  d: AgentsResolved,
+  rec: AgentRecord,
+  pol: RotationPolicy,
+  now: Date,
+): Promise<RotationEvent | undefined> {
+  const failed = rec.restartFailed;
+  if (!failed || failed.relaunchTried || rec.stoppedAt || rec.endedAt) return;
+  const rot = rotationOf(d, rec);
+  if (!rot?.ready || (rot.onDue !== "auto" && !rot.relaunchWanted)) return;
+  if (!rot.relaunchWanted && heldByGap(d, rec, pol, now)) return;
+  let r: Relaunched;
+  try {
+    r = await relaunchAgent(d, rec.id, rec.workspace, {
+      ...(rot.onDue === "auto" ? { auto: true } : {}),
+    });
+  } catch (e) {
+    notBackAfterRestart(
+      d,
+      rec.id,
+      rec.workspace,
+      `relaunch from its handoff failed: ${(e as Error).message}`,
+      { relaunchTried: true },
+    );
+    throw e;
+  }
+  return {
+    kind: "relaunched",
+    agent: rec.id,
+    workspace: rec.workspace,
+    why: r.why,
+    ...(rec.resumeToken ? { old: rec.resumeToken } : {}),
+  };
+}
+
 export async function rotationTick(
   d: AgentsResolved,
   now: Date = new Date(),
-  o: { askGapMs?: number; send?: typeof sendFirstInstruction } = {},
+  o: {
+    askGapMs?: number;
+    send?: typeof sendFirstInstruction;
+    groups?: () => Promise<GroupsAnswer>;
+    branchPr?: PrLookups["branchPr"];
+    prState?: PrLookups["prState"];
+    gateActors?: PrLookups["gateActors"];
+  } = {},
 ): Promise<RotationEvent[]> {
   const events: RotationEvent[] = [];
   let sessions: SessionInfo[];
@@ -120,6 +184,7 @@ export async function rotationTick(
   } catch {
     return events;
   }
+  await refreshHubStanding(d.stateDir(), () => d.hub(), o.groups);
   const policyOf = policyResolver(d);
   const gap = o.askGapMs ?? ROTATION_ASK_GAP_MS;
   const send = o.send ?? sendFirstInstruction;
@@ -130,33 +195,12 @@ export async function rotationTick(
       const pol = policyOf(rec);
       if (!pol) continue;
       if (!s || s.exited) {
-        const failed = rec.restartFailed;
-        if (!failed || failed.relaunchTried || rec.stoppedAt || rec.endedAt)
-          continue;
-        const rot = rotationOf(d, rec);
-        if (!rot?.ready || (rot.onDue !== "auto" && !rot.relaunchWanted))
-          continue;
-        let r: Relaunched;
-        try {
-          r = await relaunchAgent(d, rec.id, rec.workspace, {
-            ...(rot.onDue === "auto" ? { auto: true } : {}),
-          });
-        } catch (e) {
-          notBackAfterRestart(
-            d,
-            rec.id,
-            rec.workspace,
-            `relaunch from its handoff failed: ${(e as Error).message}`,
-            { relaunchTried: true },
-          );
-          throw e;
-        }
-        events.push({
-          kind: "relaunched",
-          ...who,
-          why: r.why,
-          ...(rec.resumeToken ? { old: rec.resumeToken } : {}),
-        });
+        const back = await relaunchLostRestart(d, rec, pol, now);
+        if (back) events.push(back);
+        continue;
+      }
+      if (await endFinishedWorker(d, rec, s, pol, now, o)) {
+        events.push({ kind: "ended", ...who });
         continue;
       }
       const files = agentFilesDir(d.stateDir(), rec.id);
@@ -174,6 +218,7 @@ export async function rotationTick(
       if (!rot?.due) continue;
       const wanted = rot.relaunchWanted === true;
       if (!wanted && (pol.onDue !== "auto" || rot.fellBack)) continue;
+      if (!wanted && heldByGap(d, rec, pol, now)) continue;
       if ((await agentTurnBusy(d, rec, s)) !== false) continue;
       const left = await leftRunningOf(d, rec, s);
       let mustAsk = false;

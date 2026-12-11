@@ -2,6 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { parse } from "yaml";
 import { includeFiles, isOwnedElsewhere, isStackRoutes } from "./runtime.js";
+import { routeFileProblem } from "./route-file.js";
 import type { EdgeConfig } from "./types.js";
 
 export interface IncludedRouter {
@@ -23,7 +24,7 @@ export function routerUrls(r: Pick<IncludedRouter, "hosts" | "secure">) {
 
 export interface IncludedRouters {
   routers: IncludedRouter[];
-  errors: { file: string; error: string }[];
+  errors: { file: string; error: string; code?: string }[];
 }
 
 export function ruleHosts(rule: string): string[] {
@@ -119,10 +120,17 @@ export function stackRouters(cfg: EdgeConfig): IncludedRouters {
   }
   for (const file of files) {
     try {
-      const doc: unknown = parse(
-        fs.readFileSync(path.join(dyn, file), "utf-8"),
-      );
-      out.routers.push(...routersOf(doc, file));
+      const text = fs.readFileSync(path.join(dyn, file), "utf-8");
+      const problem = routeFileProblem(text);
+      if (problem) {
+        out.errors.push({
+          file,
+          error: `the edge rejects this file: ${problem.reason}`,
+          code: `stack_routes.${problem.code}`,
+        });
+        continue;
+      }
+      out.routers.push(...routersOf(parse(text), file));
     } catch (e) {
       out.errors.push({ file, error: (e as Error).message.split("\n")[0] });
     }

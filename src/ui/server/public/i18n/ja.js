@@ -1446,6 +1446,9 @@
     "set.agents.max_per_project": "プロジェクトごとのエージェント数",
     "set.agents.max_per_project.d":
       "1 つのプロジェクトで同時に動かせるエージェントの数です。0 は「同時に動かせるエージェント数」以外の上限なしです。プロジェクトは自分用にもっと低い値を設定できます（workspaces.yml のそのプロジェクトの agents.max_per_project）。これを超える起動は拒否され、どの上限で止まったかが表示されます。__DEN_CLI__ config agents.max_per_project=10",
+    "set.server.edge_publish_addresses": "プロキシのアドレス",
+    "set.server.edge_publish_addresses.d":
+      "プロキシがポートを公開する IP アドレス（カンマ区切り）。例: 127.0.0.1, 100.64.0.5。IPv6 は角かっこで囲みます: [::1]。このマシンで開くには 127.0.0.1 を残してください。空欄: すべてのアドレス。次の __DEN_CLI__ edge up から有効になります。",
     "set.server.sessions_max": "同時に開けるターミナル数",
     "set.server.sessions_max.d":
       "同時に動かせる通常のターミナルの数です。エージェントは数に入りません。これを超える新しいターミナルは断られ、その旨が表示されます。__DEN_CLI__ config sessions.max_concurrent=8",
@@ -1886,7 +1889,7 @@
     "set.cli.web_port": "あなたの web ポート",
     "set.cli.signin": "ブラウザのサインイン",
     "set.cli.sudo": "管理者パスワード",
-    "set.cli.op_token": "1Password トークンの取得元",
+    "set.cli.op_token": "1Password トークン",
     "set.access.owner": "オーナー",
     "set.access.devices": "リンク済みデバイス",
     "set.access.waiting": "承認待ちのデバイス",
@@ -3329,6 +3332,8 @@
       "Den {v} のツールを読み込むため再起動しました: {ids}",
     "bell.m.noHub": "{n} 件のエージェントが Hub なしで起動しました",
     "bell.m.restartFailed": "{name} は再起動後に戻りませんでした: {why}",
+    "bell.m.contextStartOver": "{name} は開始時点で {tokens} トークンあり、上限の {limit} を超えているため、さらに 50,000 増えるまで交代しません。避けるには、コンテキストの上限サイズを上げてください。",
+    "bell.m.relaunchHeld": "{name} はまた交代の時期ですが、{minutes} 分以内に再起動したばかりなので待ちます。",
     "bell.m.turnWaitExpired":
       "{name} の待ちは期限切れです: {minutes} 分以内にターンの終わりを確認できませんでした。もう一度頼むか、今すぐ割り込んで実行してください。",
     "bell.m.unaskedExit":
@@ -4554,6 +4559,11 @@
     "set.ui.pairSignedIn": "ペアリングはサインイン中にのみ使えます。",
     "set.ui.themeUnset": "{name} (未設定: Den 標準)",
     "set.ui.notSet": "未設定",
+    "set.ui.isSet": "設定済み",
+    "op.field": "トークン (ops_…)",
+    "op.removeTitle": "1Password のトークンを削除しますか?",
+    "op.removeBody":
+      "今後起動するエージェントは 1Password を読めなくなります。",
     "set.ui.terminalTag": "ターミナル",
     "set.ui.notFound": "見つかりません",
     "set.ui.off": "オフ",
@@ -4702,6 +4712,7 @@
     "set.ui.rot.key.on_pr_merged": "PR のマージ時",
     "set.ui.rot.key.after_context_tokens": "コンテキストの上限サイズ",
     "set.ui.rot.key.daily_hour": "毎日の交代時刻",
+    "set.ui.rot.key.relaunch_gap_minutes": "自動再起動の最小間隔（分）",
     "set.ui.rot.pick.agent": "エージェントを選んでください。",
     "set.ui.rot.pick.persona": "ペルソナを選んでください。",
     "set.ui.rot.pick.workspace": "プロジェクトを選んでください。",
@@ -4975,7 +4986,7 @@
     "set.cli.sudo.d":
       "Den が実行するコマンドに sudo が必要なときだけ使い、そのときだけ尋ねます。サインインではないので、ほかには必要ありません。",
     "set.cli.op_token.d":
-      "サービスとして動く Den のために、このマシンの 1Password サービスアカウントのトークンをどこから取得するかです。config/local/user.yml で secrets.onepassword.token を keychain:<service>、file:<path>、env:<VAR> のいずれかに設定します。トークン自体は表示されません。", // words-ok: the en string's own word, translated
+      "エージェントが起動時に受け取り、シークレットを読むための 1Password のトークン (ops_ で始まります) です。このマシンの、あなただけが読めるファイルに保存します。表示されることはありません。",
     "set.access.owner.d":
       "この Den が属する GitHub アカウントです。リンクすると ID だけが保存され (トークンは破棄されます)、以後そのアカウントはどのデバイスからでもサインインできます。__DEN_CLI__ web owner link でもコマンドラインから同じことができます。", // words-ok: the en string's own word, translated
     "set.access.devices.d":
