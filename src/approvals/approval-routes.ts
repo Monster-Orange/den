@@ -74,6 +74,7 @@ export function chosenOf(
 export interface HeldAsker {
   agent?: string;
   project?: string;
+  grants?: readonly string[];
 }
 
 export interface HeldAction {
@@ -322,6 +323,7 @@ export async function askHeld(
       ? {
           agent: agent.actor.slice("agent:".length),
           project: agent.workspace,
+          ...(agent.grants.length ? { grants: agent.grants } : {}),
         }
       : {},
   );

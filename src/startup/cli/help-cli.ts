@@ -253,6 +253,7 @@ const COMMAND_HELP: Record<string, { usage: string; lines: string[] }> = {
       "stack [ls|up|down|restart|health|ps|logs] <name…> [--build] [-w <project>]",
     lines: [
       "Run repos' compose stacks with no host ports, at https://<route>.<stack>.<edge.domain>.",
+      "stack exec <stack> <service> [--timeout <s>] -- <command…>: one command in a running service, no shell, exits with its code.",
     ],
   },
   edge: {

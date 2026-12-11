@@ -2331,8 +2331,8 @@ service started by hand from its own checkout. Den acts only on its own:
   keeps it. A container with an older mark still counts as Den's own when
   Compose's record of its files names this Den's own `override.yml`. Den
   adds the mark in its override; the project's own labels stay.
-- `stack up`, `stack down` and `stack restart` (with `--service` too),
-  and so a service's Start, Stop and Restart in the page and in ⌘K, are
+- `stack up`, `stack down`, `stack restart` (with `--service` too) and
+  `stack exec`, and so a service's Start, Stop and Restart in the page and in ⌘K, are
   refused when the project holds a container without this stack's mark.
   The message names the project and the containers, and nothing runs.
   Fix it with a `compose.name` of the stack's own in the repo's `.den.yml`,
@@ -2346,6 +2346,48 @@ service started by hand from its own checkout. Den acts only on its own:
   in `b-c` are both `a-b-c`), and on a project already running
   containers Den didn't start. Projects sharing a namespace on one
   checkout are one stack, not a clash.
+
+### One command in a running stack service: `stack exec`
+
+```sh
+acme stack exec <stack> <service> [-w <project>] [--timeout <seconds>] -- <command…>
+```
+
+Runs one command inside a running service of a stack, for an app's own admin
+or repair script. It is `docker compose exec -T` for the stack's Compose
+project: the words after `--` go to the program as they are, one argument
+each, with no shell and no joining (a `;` or `$(...)` in a word is just
+text), and there is no terminal. Words after `--` are never read as Den's
+own flags (`-w`, `--service`, `--timeout` there belong to the command). The
+output is the command's own, and Den exits with its exit code. `--timeout`
+stops it after that many seconds (default 300, at most 3600) with exit code
+124; only the docker client is killed, so the command may still be running in
+the container then: look before you start it again. It is a person's command:
+run from an agent's session it is refused, and the agent uses `service_exec`.
+
+It is refused, and runs nothing, for a stack with containers Den didn't
+start (the same mark check as above, which also refuses when docker can't
+say whose they are), for a stack another Den has claimed on a shared edge
+(the claim check `stack down` makes), for a service that isn't running, for an empty command
+or one that begins with an option, and for an unknown stack. It is not part
+of `service_up` or the lifecycle route.
+
+Agents have the MCP tool `service_exec` (`stack`, `service`, `argv` as a
+list, optional `workspace` and `timeout_seconds`; `env` must be local). It
+always waits for the person's Allow, whatever the approval policy says (its
+area is `secrets`, so no setting runs it unasked). The Allow shows the
+project (fixed when the agent asks, and it must be the agent's own), the
+stack, the service and the exact argv, one item per argument, as a JSON list
+with invisible and direction-changing characters spelled out. An `argv` too
+long to show in full (about 1500 characters as a list, a program name over
+120) is refused when it is asked, never cut on the card: a long job belongs
+in a script in the service. The command runs without blocking Den, and
+answers with the exit code, stdout and stderr, each at most 64 KB with
+`truncated` saying which was cut, and with secrets redacted as the log tools
+redact them (the output is cut to a bounded slice first). A timeout answers
+`timedOut: true` and a note that the command may still be running in the
+container. Put no secret in `argv`: the Allow and the approval record show it
+as written.
 
 ## Verify and Releases switches
 
