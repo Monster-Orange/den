@@ -275,9 +275,8 @@ describe("issue 2451: the fixture person runs a service from the pages", () => {
   const exec = (q: string, method = "GET") =>
     fixtureScopeRefusal(
       method,
-      "/api/service/exec",
+      new URL(`http://localhost/api/service/exec?${q}`),
       "mutating",
-      new URLSearchParams(q),
     );
 
   it.each(["up", "down", "restart"])("%s on local passes", (cmd) => {

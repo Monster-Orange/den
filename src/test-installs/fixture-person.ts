@@ -281,11 +281,12 @@ export const FIXTURE_READ_DENY: readonly RegExp[] = [
 
 export function fixtureScopeRefusal(
   method: string,
-  pathname: string,
+  at: string | Pick<URL, "pathname" | "searchParams">,
   cls: string | null,
-  search?: URLSearchParams,
 ): string | null {
   const m = method.toUpperCase();
+  const pathname = typeof at === "string" ? at : at.pathname;
+  const search = typeof at === "string" ? undefined : at.searchParams;
   const refused =
     "The fixture person can only use the pages and the few writes live checks need: not this.";
   if (m === "GET" || m === "HEAD") {
