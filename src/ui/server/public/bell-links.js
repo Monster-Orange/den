@@ -22,3 +22,14 @@ export function agentLinks(n, esc) {
     )
     .join("");
 }
+
+const CSS = [
+  ".den-bell-row.multi { flex-wrap: wrap; }",
+  ".den-bell-one { flex-basis: 100%; padding-left: 16px; font-size: 12.5px; overflow-wrap: anywhere; }",
+  ".den-bell-one pre { white-space: pre-wrap; max-height: 240px; overflow: auto; margin: 4px 0 0; }",
+].join("\n");
+const style = globalThis.document?.createElement?.("style");
+if (style) {
+  style.textContent = CSS;
+  globalThis.document.head?.append(style);
+}

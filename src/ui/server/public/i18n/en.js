@@ -1,5 +1,11 @@
 (function (m) {
   m.en = {
+    "set.notifications.dialog_minutes": "Stuck on a dialog after, in minutes",
+    "set.notifications.dialog_minutes.d":
+      "An agent stopped on a choice only you can make, with no turn for this long, shows in the bell.",
+    "bell.screen": "Screen",
+    "bell.m.stuckDialog": "{name} needs you: {line}",
+    "bell.m.stuckDialogs": "{n} agents need you",
     "set.server.github_watch_interval":
       "GitHub watch: first interval, in seconds",
     "set.server.github_watch_interval.d":
