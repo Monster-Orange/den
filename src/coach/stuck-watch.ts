@@ -30,7 +30,7 @@ export interface StuckWatchDeps {
   bell: () => Pick<NotificationStore, "add">;
   now?: () => number;
   npm?: NpmFetch;
-  tell?: (repo: string, text: string) => Promise<boolean>;
+  tell?: (repo: string, text: string, lead?: string) => Promise<boolean>;
 }
 
 export const httpNpm: NpmFetch = async (url, etag) => {
@@ -57,7 +57,7 @@ export async function stuckTick(d: StuckWatchDeps): Promise<{ sent: number }> {
   const s = d.settings();
   if (!s.enabled) return { sent: 0 };
   const reads = new Map(
-    d.repos().map((repo) => [
+    [...new Set([...d.repos(), ...s.release_repos])].map((repo) => [
       repo,
       repoReader({
         query: d.query,
@@ -102,7 +102,11 @@ export async function stuckTick(d: StuckWatchDeps): Promise<{ sent: number }> {
     { now: (d.now ?? Date.now)(), minutes: s.stuck_minutes, unknown, due },
     d.bell(),
   );
-  if (d.tell) await tellOnce(d.stateDir, due, d.tell);
+  const tell = d.tell;
+  if (tell)
+    await tellOnce(d.stateDir, due, (repo, text) =>
+      tell(repo, text, s.release_lead),
+    );
   return r;
 }
 

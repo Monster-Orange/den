@@ -1,8 +1,14 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import * as yaml from "yaml";
 import { describe, expect, it } from "@jest/globals";
-import { COACH_DEFAULTS } from "../../../src/coach/settings.js";
+import { COACH_DEFAULTS, userCoach } from "../../../src/coach/settings.js";
+import {
+  runSettingChange,
+  type SettingChangeDeps,
+} from "../../../src/ui/cli/setting-change.js";
+import type { DenConfig, UserConfig } from "../../../src/shared/den-config.js";
 import { stuckTick } from "../../../src/coach/stuck-watch.js";
 import type { GhGraphql } from "../../../src/github/watch/gh-http.js";
 
@@ -171,5 +177,69 @@ describe("issue 2477 criterion 4: no promote 15 minutes after a pass", () => {
     const w = setup([bed(40), ...extra], { suites });
     await stuckTick(w.d);
     expect(w.keys()).toEqual(["bell.m.stuckBed"]);
+  });
+});
+
+describe("issue 2477: what the backstop watches, with Releases off", () => {
+  it("watches a repo named in agents.coach.release_repos and tells the named agent", async () => {
+    const w = setup([bed(20)]);
+    const leads: (string | undefined)[] = [];
+    await stuckTick({
+      ...w.d,
+      repos: () => [],
+      settings: () => ({
+        ...COACH_DEFAULTS,
+        release_repos: ["o/p"],
+        release_lead: "den-builder",
+      }),
+      tell: async (_repo, _text, lead) => {
+        leads.push(lead);
+        return true;
+      },
+    });
+    expect(w.keys()).toEqual(["bell.m.stuckBed"]);
+    expect(leads).toEqual(["den-builder"]);
+  });
+
+  const deps = (): SettingChangeDeps => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "set-2477-"));
+    return {
+      userFile: path.join(dir, "user.yml"),
+      backupDir: path.join(dir, "backups"),
+      denConfig: () => ({}) as DenConfig,
+      audit: () => {},
+      now: () => new Date(NOW).toISOString(),
+    };
+  };
+
+  it.each([
+    ["release_repos", ["o/p"]],
+    ["release_lead", "den-builder"],
+  ])("setting_change writes agents.coach.%s and Den reads it", (k, value) => {
+    const d = deps();
+    const r = runSettingChange(d, {
+      key: `agents.coach.${k}`,
+      value,
+      reason: "r",
+    });
+    expect(r.ok).toBe(true);
+    const u = yaml.parse(fs.readFileSync(d.userFile, "utf-8")) as UserConfig;
+    expect(userCoach(undefined, u.agents?.coach, false)).toMatchObject({
+      [k]: value,
+    });
+  });
+
+  it.each([
+    ["release_repos", ["no-slash"]],
+    ["release_repos", "o/p"],
+    ["release_lead", "two words"],
+  ])("refuses agents.coach.%s = %j", (k, value) => {
+    expect(
+      runSettingChange(deps(), {
+        key: `agents.coach.${k}`,
+        value,
+        reason: "r",
+      }).ok,
+    ).toBe(false);
   });
 });

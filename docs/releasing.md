@@ -138,6 +138,15 @@ carries `release.json` (the version, the dev tag, its commit and the
 release commit), and SHA256SUMS ends with a line naming the dev tag and
 its commit.
 
+It promotes only a clean PASS: a `release/bed` success whose description
+starts `bed PASS for <that dev tag>` and names no `FAIL_TO_RUN` or waiver.
+Any other success is left for a person, and the 15-minute alert fires.
+
+The Den server raises those alerts, whether or not the Release page is on.
+Name the repository, and the agent to tell, in settings:
+`agents.coach.release_repos` (a list of `owner/repo`) and
+`agents.coach.release_lead` (an agent id; unset, the project's lead).
+
 ## 4. Merge it into main
 
 Merge the release branch into `main` afterwards, like any other pull

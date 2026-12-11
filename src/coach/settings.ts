@@ -52,6 +52,8 @@ export interface CoachSettings {
   window_days: number;
   keep_runs: number;
   stuck_minutes: number;
+  release_repos: string[];
+  release_lead: string;
   findings: FindingThresholds;
   judge: JudgeSettings;
 }
@@ -64,6 +66,8 @@ export const COACH_DEFAULTS: Readonly<CoachSettings> = Object.freeze({
   window_days: 7,
   keep_runs: 100,
   stuck_minutes: 30,
+  release_repos: [],
+  release_lead: "",
   findings: FINDING_DEFAULTS,
   judge: JUDGE_DEFAULTS,
 });
@@ -148,6 +152,23 @@ function wholeIn(key: string, v: unknown, lo: number, hi: number): number {
   return v;
 }
 
+const REPO = /^[\w.-]+\/[\w.-]+$/;
+
+function repoList(v: unknown): string[] {
+  if (Array.isArray(v) && v.every((x) => typeof x === "string" && REPO.test(x)))
+    return v as string[];
+  throw new Error(
+    `agents.coach.release_repos: a list of owner/repo (got ${JSON.stringify(v)})`,
+  );
+}
+
+function agentId(v: unknown): string {
+  if (typeof v === "string" && /^[\w.-]*$/.test(v)) return v;
+  throw new Error(
+    `agents.coach.release_lead: an agent's id (got ${JSON.stringify(v)})`,
+  );
+}
+
 export function checkCoachConfig(raw: unknown): CoachSettings {
   if (raw === undefined || raw === null)
     return {
@@ -157,13 +178,13 @@ export function checkCoachConfig(raw: unknown): CoachSettings {
     };
   if (typeof raw !== "object" || Array.isArray(raw))
     throw new Error(
-      `agents.coach: a map of settings (enabled, window_days, keep_runs, stuck_minutes, findings, judge) (got ${JSON.stringify(raw)})`,
+      `agents.coach: a map of settings (enabled, window_days, keep_runs, stuck_minutes, release_repos, release_lead, findings, judge) (got ${JSON.stringify(raw)})`,
     );
   const r = raw as Record<string, unknown>;
   for (const k of Object.keys(r))
     if (!KEYS.has(k))
       throw new Error(
-        `agents.coach.${k}: not a Coach setting (enabled, window_days, keep_runs, stuck_minutes, findings, judge)`,
+        `agents.coach.${k}: not a Coach setting (enabled, window_days, keep_runs, stuck_minutes, release_repos, release_lead, findings, judge)`,
       );
   const out = {
     ...COACH_DEFAULTS,
@@ -183,6 +204,10 @@ export function checkCoachConfig(raw: unknown): CoachSettings {
     out.keep_runs = wholeIn("keep_runs", r.keep_runs, 1, 10_000);
   if (r.stuck_minutes !== undefined)
     out.stuck_minutes = wholeIn("stuck_minutes", r.stuck_minutes, 1, 10_080);
+  if (r.release_repos !== undefined && r.release_repos !== null)
+    out.release_repos = repoList(r.release_repos);
+  if (r.release_lead !== undefined && r.release_lead !== null)
+    out.release_lead = agentId(r.release_lead);
   return out;
 }
 
@@ -192,7 +217,8 @@ export function userCoach(
   judgeOn: boolean,
 ): CoachSettings {
   const base = den ?? checkCoachConfig(undefined);
-  const on = (mine as { enabled?: unknown } | null | undefined)?.enabled;
+  const own = (mine ?? {}) as Record<string, unknown>;
+  const on = own.enabled;
   if (on !== undefined && on !== null && typeof on !== "boolean")
     throw new Error(
       `agents.coach.enabled must be true or false (got ${JSON.stringify(on)})`,
@@ -200,7 +226,38 @@ export function userCoach(
   return {
     ...base,
     ...(typeof on === "boolean" ? { enabled: on } : {}),
+    ...(own.release_repos
+      ? { release_repos: repoList(own.release_repos) }
+      : {}),
+    ...(own.release_lead ? { release_lead: agentId(own.release_lead) } : {}),
     judge: { ...base.judge, enabled: judgeOn },
+  };
+}
+
+export function patchCoachRelease(key: "release_repos" | "release_lead") {
+  return (
+    user: Record<string, unknown>,
+    v: unknown,
+  ): { ok: true } | { ok: false; error: string } => {
+    const agents = { ...((user.agents as object | undefined) ?? {}) } as Record<
+      string,
+      unknown
+    >;
+    const coach = {
+      ...((agents.coach as object | undefined) ?? {}),
+    } as Record<string, unknown>;
+    if (v === null) delete coach[key];
+    else
+      try {
+        coach[key] = key === "release_repos" ? repoList(v) : agentId(v);
+      } catch (e) {
+        return { ok: false, error: (e as Error).message };
+      }
+    if (Object.keys(coach).length) agents.coach = coach;
+    else delete agents.coach;
+    if (Object.keys(agents).length) user.agents = agents;
+    else delete user.agents;
+    return { ok: true };
   };
 }
 

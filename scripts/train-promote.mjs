@@ -120,7 +120,10 @@ async function promote(deps, at) {
   const dev = git(["rev-parse", `${tag}^{commit}`]);
   const statuses = await tryStep("bed", () => deps.statuses(dev));
   const newest = (context) => statuses.find((s) => s.context === context);
-  if (newest(BED_CONTEXT)?.state !== "success") return { code: "no-pass", tag };
+  const verdict = newest(BED_CONTEXT);
+  if (verdict?.state !== "success") return { code: "no-pass", tag };
+  if (!cleanPass(verdict.description, tag))
+    return { code: "bed-not-clean", tag };
   at.dev = dev;
   const last = newest(PROMOTE_CONTEXT);
   if (last?.state === "success") return { code: "promoted", tag };
@@ -138,6 +141,13 @@ async function promote(deps, at) {
   );
   await tryStep("dispatch", () => deps.dispatch(sha));
   return { code: "dispatched", tag, sha };
+}
+
+export function cleanPass(description, tag) {
+  const text = String(description ?? "");
+  if (/FAIL|waiv/i.test(text)) return false;
+  const named = tag.replace(/\./g, "\\.");
+  return new RegExp(`^bed PASS for ${named}(?![\\w.-])`).test(text);
 }
 
 export async function runPromote(deps) {

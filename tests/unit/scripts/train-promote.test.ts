@@ -137,7 +137,10 @@ const tick = (world: World) => {
 
 const relHead = () =>
   sh(work, "ls-remote", "origin", "refs/heads/rel/9.8.7").split(/\s/)[0];
-const bed = (state: string): Status => ({ context: "release/bed", state });
+const bed = (
+  state: string,
+  description = "bed PASS for v9.8.7-dev.1",
+): Status => ({ context: "release/bed", state, description });
 const promote = (state: string, created_at: string): Status => ({
   context: "release/promote",
   state,
@@ -199,6 +202,19 @@ describe("issue 2477 criterion 2: no pass, nothing happens", () => {
     expect(tick({ statuses: [bed("failure"), bed("success")] }).code).toBe(
       "no-pass",
     );
+  });
+
+  it.each([
+    "bed PASS (+2 FAIL_TO_RUN) for v9.8.7-dev.1",
+    "bed PASS for v9.8.7-dev.1 with a waiver",
+    "bed PASS for v9.8.7-dev.11",
+    "",
+  ])("a success that is not a clean PASS of this tag: %j", (description) => {
+    expect(tick({ statuses: [bed("success", description)] }).code).toBe(
+      "bed-not-clean",
+    );
+    expect(relHead()).toBe("");
+    expect(dispatched).toEqual([]);
   });
 
   it("a released version is left alone", () => {
