@@ -78,4 +78,21 @@ describe("den create --hub (issue 2500)", () => {
     ]);
     expect(fs.readFileSync(yml, "utf-8")).toBe(old);
   });
+
+  it.each([
+    ["alone", `  url: ${HUB}`, HUB],
+    [
+      "beside default_url, which wins",
+      `  url: ${HUB}\n  default_url: https://new.example.test`,
+      "https://new.example.test",
+    ],
+  ])("an old hub.url %s is the default address", async (_, keys, want) => {
+    const { dir, yml } = await made(HUB);
+    fs.writeFileSync(
+      yml,
+      fs.readFileSync(yml, "utf-8").replace(/^ {2}default_url: .*$/m, keys),
+    );
+    const m = await loaded(dir);
+    expect(m.readDefaultHubUrl()).toEqual({ url: want, from: "distribution" });
+  });
 });

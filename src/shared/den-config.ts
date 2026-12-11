@@ -969,7 +969,9 @@ export function readDenConfig(): DenConfig {
       defaults: parsed?.defaults,
       secrets: parsed?.secrets,
       hub: {
-        default_url: parsed?.hub?.default_url,
+        default_url:
+          parsed?.hub?.default_url ??
+          (parsed?.hub as { url?: unknown } | undefined)?.url,
         stale_url: (parsed?.hub as { url?: unknown } | undefined)?.url,
       },
       skill_packs: parsed?.skill_packs,

@@ -46,7 +46,7 @@ export function hubOldUrlRows(staleUrl: unknown): {
   checks: WarnRow[];
 } {
   if (!staleUrl) return { lines: [], checks: [] };
-  const detail = `${product().configFile}: hub.url is not read. Rename it to hub.default_url`;
+  const detail = `${product().configFile}: hub.url is read only as a fallback. Rename it to hub.default_url`;
   return {
     lines: [`  hub old url  ⚠  ${detail}`],
     checks: [{ id: "hub:old-url", status: "warn", detail }],

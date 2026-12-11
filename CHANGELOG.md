@@ -8,7 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Migrations
 
-- If the distribution's config file, `config/<product>.yml`, has `hub.url`, rename it to `hub.default_url`. Den never read `hub.url` there, and Doctor now names it (`hub:old-url`) (issue 2500).
+- If the distribution's config file, `config/<product>.yml`, has `hub.url`, rename it to `hub.default_url`. Den now reads `hub.url` there as a fallback when `hub.default_url` is unset, and Doctor names it (`hub:old-url`) (issue 2500).
 
 ### Added
 
