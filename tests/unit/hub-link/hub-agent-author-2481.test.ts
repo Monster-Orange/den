@@ -57,7 +57,7 @@ describe("issue 2481: an agent's delivery is the agent's", () => {
       for (const part of ["builder-x", "inst-77", "pat"])
         expect(h).toContain(part);
       expect(h.startsWith("from: ")).toBe(true);
-      expect(h).not.toContain("your person");
+      expect(h).not.toContain("your");
       expect(isEditRequest(d, owner)).toBe(false);
       expect(mayBeApproval(d)).toBe(false);
       expect(isApproval(d, owner)).toBe(false);
@@ -129,7 +129,7 @@ describe("issue 2481: inbox threads say who wrote last", () => {
     expect(d.thread.kind).toBe("comment");
     expect(d.intent).toBe("info");
     expect(head(d.text!)).toContain("inst-77");
-    expect(head(d.text!)).not.toContain("your person");
+    expect(head(d.text!)).not.toContain("your");
     expect(isApproval(d, owner)).toBe(false);
   });
 
@@ -140,7 +140,7 @@ describe("issue 2481: inbox threads say who wrote last", () => {
     );
     const d = inboxDelivery(e, owner);
     expect(d.author.kind).toBe("agent");
-    expect(head(d.text!)).not.toContain("your person");
+    expect(head(d.text!)).not.toContain("your");
   });
 
   it("a person's thread is unchanged", () => {
@@ -170,7 +170,7 @@ describe("issue 2481: Den tells Hub it reads author_agent", () => {
       expect(h.get("x-den-capabilities")).toBe("deliveries.author_agent");
       expect(h.get("x-den-protocol")).toBe("1");
       expect(h.get("x-den-version")).toMatch(/^\d+\.\d+\.\d+/);
-      expect(h.get("authorization")).toBe("Bearer tok");
+      expect(h.get("authorization")?.split(" ")).toEqual(["Bearer", "tok"]);
     }
   });
 });

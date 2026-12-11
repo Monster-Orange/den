@@ -31,3 +31,31 @@ export const wireAuthorAgent = (a: AuthorAgent) => ({
 
 export const agentOn = (a: AuthorAgent, fallback: string): string =>
   `${a.name || plain(fallback) || "an agent"} on ${a.install || "an unknown install"}`;
+
+export function wireForwarded<T extends { authorAgent?: AuthorAgent }>({
+  authorAgent,
+  ...f
+}: T) {
+  return authorAgent ? { ...f, author_agent: wireAuthorAgent(authorAgent) } : f;
+}
+
+export const asAgent = <T extends object>(
+  author: T,
+  agent: AuthorAgent | undefined,
+): T => (agent ? { ...author, kind: "agent" } : author);
+
+const DECISION_KINDS = new Set(["approve", "request_changes", "held"]);
+
+export function neverDecides(d: {
+  author: { kind: string };
+  kind?: string;
+  intent?: string;
+  decision?: unknown;
+  heldState?: unknown;
+}): void {
+  if (d.author.kind !== "agent") return;
+  d.intent = "info";
+  if (d.kind && DECISION_KINDS.has(d.kind)) d.kind = "comment";
+  delete d.decision;
+  delete d.heldState;
+}

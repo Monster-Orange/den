@@ -2,8 +2,11 @@ import fs from "node:fs";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import {
   agentOn,
+  asAgent,
+  neverDecides,
   readAuthorAgent,
   wireAuthorAgent,
+  wireForwarded,
   type AuthorAgent,
 } from "./hub-author-agent.js";
 
@@ -158,27 +161,6 @@ export function heldCount(text: string): number | null {
   if (at < 0) return null;
   const n = text.slice(at).match(/(?<!\\)"created_at":/g)?.length ?? 0;
   return n > 0 ? n : null;
-}
-
-function wireForwarded({
-  authorAgent,
-  ...f
-}: NonNullable<Delivery["forwarded"]>) {
-  return authorAgent ? { ...f, author_agent: wireAuthorAgent(authorAgent) } : f;
-}
-
-function asAgent(a: DeliveryAuthor, agent: AuthorAgent | undefined) {
-  return agent ? { ...a, kind: "agent" as const } : a;
-}
-
-const DECISION_KINDS = new Set(["approve", "request_changes", "held"]);
-
-function neverDecides(d: Delivery): void {
-  if (d.author.kind !== "agent") return;
-  d.intent = "info";
-  if (d.kind && DECISION_KINDS.has(d.kind)) d.kind = "comment";
-  delete d.decision;
-  delete d.heldState;
 }
 
 export function deliveryRaw(d: Delivery): Record<string, unknown> {
