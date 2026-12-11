@@ -4,12 +4,11 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.106] - unreleased
+## [0.4.107] - unreleased
 
-### Migrations
+### Added
 
-- To keep a Den watching npm, add one line to the distribution's config file, `config/<product>.yml` (for example `config/warren.yml`): `maintainer: <your GitHub login>`. From this release the Den whose signed-in person is the maintainer leads; every other Den follows its distribution's pin, and a Den with no maintainer follows too, and says so once with a notice in the bell. `server_agent.role: lead` in `user.yml` no longer makes a lead. A follower with no distribution repo still follows npm's latest.
-- Agents may now start, stop and restart services by default (issue 2448): `service_up`, `service_down` and `service_restart` are on and no longer prompt. Nothing to change if you want that. To turn one off, add its name with a leading `-` (for example `-service_restart`) to `mcp.actions` in `config/local/user.yml`.
+- The Hub address is already filled in when you connect a Den to a Hub, in Settings, `hub connect` and `hub_connect`: your distribution's `hub.default_url`, else Den's built-in address (issue 2468). `hub connect [<url>]` is new. Connect also tells Hub this Den's company, so Hub can preselect it.
 
 ### Fixed
 
@@ -18,11 +17,20 @@ config and manifest changes a distribution must make to move to it under
 - When your Hub can't yet take Den's new web address, Den no longer stops trying (issue 2476). It tries again when the Hub's version changes, or once a day. It only ever sends an https address with no port that isn't this machine's own; Doctor says why when it holds one back.
 - The context size limit no longer relaunches a standing agent over and over (issue 2491). It waits for the conversation to grow past its starting size, says once in the bell when an agent starts over the limit, and Den relaunches an agent by itself at most once every 30 minutes (Settings, Rotation).
 - A container can reach another stack's site by its public local name, with no private DNS override (issue 2459). The edge joins every running stack's networks under each configured and routed host name, and follows routes added or removed and a changed edge domain. Starting or stopping a service or a stack leaves those names, and other stacks' connections, as they are. Only a new name, from a new route or a changed edge domain, makes the edge rejoin the stack networks. This covers the default ports 80 and 443.
+
+## [0.4.106] - 2026-12-10
+
+### Migrations
+
+- To keep a Den watching npm, add one line to the distribution's config file, `config/<product>.yml` (for example `config/warren.yml`): `maintainer: <your GitHub login>`. From this release the Den whose signed-in person is the maintainer leads; every other Den follows its distribution's pin, and a Den with no maintainer follows too, and says so once with a notice in the bell. `server_agent.role: lead` in `user.yml` no longer makes a lead. A follower with no distribution repo still follows npm's latest.
+- Agents may now start, stop and restart services by default (issue 2448): `service_up`, `service_down` and `service_restart` are on and no longer prompt. Nothing to change if you want that. To turn one off, add its name with a leading `-` (for example `-service_restart`) to `mcp.actions` in `config/local/user.yml`.
+
+### Fixed
+
 - Agents can start, stop and restart a stack, and one service of a stack, not only manifest services (issue 2448). So can the Services page and the CLI: `up`, `down` and `restart` take a project and several services in one command, from any folder.
 
 ### Added
 
-- The Hub address is already filled in when you connect a Den to a Hub, in Settings, `hub connect` and `hub_connect`: your distribution's `hub.default_url`, else Den's built-in address (issue 2468). `hub connect [<url>]` is new. Connect also tells Hub this Den's company, so Hub can preselect it.
 - A standing agent is also rotated between turns when its context passes a size (default 150000 tokens), or at a daily hour (off by default). Both are rows under Settings, Rotation (issue 2435).
 
 ### Changed
