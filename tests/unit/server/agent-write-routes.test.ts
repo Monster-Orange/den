@@ -72,6 +72,8 @@ const AGENTS_MAY: Record<string, string> = {
     "MCP github_watch: its own watch in the shared GitHub watcher, in its project's repos (checked there)",
   "POST /api/agents/self/github-watches/cancel":
     "MCP github_watch_cancel: stops one of its own watches",
+  "POST /api/agents/self/bell-post":
+    "issue 2493: one bell entry to the agent's own person; known titles, rate limited",
   "POST /api/agents/self/attention":
     "NT-1: the agent's own waiting mark, by its own token only",
   "POST /api/notifications/withdraw":

@@ -3330,6 +3330,9 @@
     "bell.m.heldAllow": "{name} があなたの許可を待っています: {what}",
     "bell.m.heldWithdrawn":
       "{name} が依頼を取り下げました: {what}。理由: {reason}",
+    "bell.m.trainStopped": "リリーストレインは {step} で停止しました（{code}）。",
+    "bell.m.quarantineExpiring":
+      "不安定として隔離したテストが {expires} に期限切れになります: {file}",
     "bell.m.gateLapsed":
       "{name} の {kind} ゲート枠「{label}」が失効しました: 更新されず、見積もりを過ぎました。次の実行が始まりました。",
     "bell.m.vschedPass": "{env} の予定実行: {n} 件のチェックが通りました。",

@@ -3413,6 +3413,9 @@
     "bell.m.heldAllow": "{name} espera tu permiso: {what}",
     "bell.m.heldWithdrawn":
       "{name} retiró su solicitud: {what}. Retirada: {reason}",
+    "bell.m.trainStopped": "El tren de versiones se detuvo en {step} ({code}).",
+    "bell.m.quarantineExpiring":
+      "Una prueba apartada por inestable caduca el {expires}: {file}",
     "bell.m.gateLapsed":
       'El turno {kind} "{label}" de {name} caducó: no se renovó y pasó su estimación. Empezó el siguiente de la cola.',
     "bell.m.vschedPass": "Corrida programada en {env}: pasaron {n} pruebas.",

@@ -842,6 +842,16 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/agents/self/github-watches/cancel",
     "An agent stops one of its own GitHub watches",
   ),
+  M(
+    ["POST"],
+    "/api/notifications/post",
+    "Issue 2493: the person's scripts post one bell entry; known titles, https links",
+  ),
+  M(
+    ["POST"],
+    "/api/agents/self/bell-post",
+    "Issue 2493: an agent (its own token only) posts one bell entry to its person; rate limited",
+  ),
   M(["POST"], "/api/notifications/read", "NT-3: mark notifications read"),
   M(["POST"], "/api/notifications/clear", "NT-3: clear the read ones"),
   M(

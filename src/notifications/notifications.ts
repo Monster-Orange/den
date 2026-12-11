@@ -37,6 +37,7 @@ export interface Notification {
   msg?: NoteMsg;
   settled?: Settled;
   undo?: { approval: string };
+  dedupe?: string;
 }
 
 export interface Settled {
@@ -585,6 +586,46 @@ export class NotificationStore {
       if (f.items.length > MAX_NOTIFICATIONS)
         f.items = f.items.slice(-MAX_NOTIFICATIONS);
       return { out: { ...out } as Notification | null, changed: true };
+    });
+  }
+
+  post(n: {
+    kind: NotificationKind;
+    subject?: string;
+    scope: string;
+    text: string;
+    msg: NoteMsg;
+    link?: string;
+    dedupe?: string;
+  }): { id: string; duplicate: boolean } {
+    const id = crypto.randomUUID();
+    const subject = n.subject ?? `record:post-${id}`;
+    const msg = cleanMsg(n.msg);
+    return this.change<{ id: string; duplicate: boolean }>((f) => {
+      const same = n.dedupe
+        ? f.items.find((x) => x.dedupe === n.dedupe)
+        : undefined;
+      if (same)
+        return { out: { id: same.id, duplicate: true }, changed: false };
+      const at = this.now().toISOString();
+      if (mutedIn(f.mutes, subject, n.scope, at))
+        return { out: { id: "", duplicate: false }, changed: false };
+      f.items.push({
+        id,
+        source: "den",
+        kind: n.kind,
+        subject,
+        scope: n.scope,
+        text: plain(n.text),
+        ...(msg ? { msg } : {}),
+        ...(n.link ? { link: n.link } : {}),
+        ...(n.dedupe ? { dedupe: n.dedupe } : {}),
+        at,
+        read: false,
+      });
+      if (f.items.length > MAX_NOTIFICATIONS)
+        f.items = f.items.slice(-MAX_NOTIFICATIONS);
+      return { out: { id, duplicate: false }, changed: true };
     });
   }
 

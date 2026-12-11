@@ -3693,6 +3693,11 @@
       "why": "tests that run scripts/test-health.mjs"
     },
     {
+      "when": ["scripts/train-alert.mjs"],
+      "run": ["tests/unit/scripts/train-alert.test.ts"],
+      "why": "tests that run scripts/train-alert.mjs"
+    },
+    {
       "when": ["scripts/train-cut.mjs"],
       "run": ["tests/unit/scripts/train-cut.test.ts"],
       "why": "tests that run scripts/train-cut.mjs"
@@ -4845,6 +4850,7 @@
     {
       "when": [
         "src/notifications/attention.ts",
+        "src/notifications/bell-post.ts",
         "src/notifications/bell-prefs.ts",
         "src/sessions/bell.ts"
       ],

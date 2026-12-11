@@ -4130,6 +4130,9 @@
     "bell.m.heldAllow": "{name} waits for your Allow: {what}",
     "bell.m.heldWithdrawn":
       "{name} withdrew its request: {what}. Withdrawn: {reason}",
+    "bell.m.trainStopped": "The release train stopped at {step} ({code}).",
+    "bell.m.quarantineExpiring":
+      "A test set aside as flaky expires on {expires}: {file}",
     "bell.m.gateLapsed":
       '{name}\'s {kind} gate slot "{label}" lapsed: not renewed, and past its estimate. The next in line started.',
     "bell.m.vschedPass": "Scheduled run on {env}: {n} checks passed.",

@@ -214,8 +214,9 @@ one with no issue, no `guards` or no evidence.
 
 The daily train (`scripts/train-cut.mjs`) reads the list on `next/queue`.
 Three days before an entry expires it comments on the entry's issue, once,
-and runs `DEN_TRAIN_ALERT_CMD` if set. When an entry would expire before
-the next day's cut, it holds the cut (`quarantine-expiring`) and names the
+and posts to the Den bell (`den notifications post`), or runs
+`DEN_TRAIN_ALERT_CMD` instead if set. When an entry would expire before the
+next day's cut, it holds the cut (`quarantine-expiring`) and names the
 entries.
 
 ### The tests a pull request runs
