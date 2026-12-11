@@ -3138,8 +3138,7 @@
     "ag.grp.empty": "None of its members run on this Den.",
     "ag.grp.notIn": "Not in a group",
     "ag.grp.other": "Other groups ({n})",
-    "ag.mcp.restarting":
-      "{id} restarts at its next idle, in the same conversation.",
+    "ag.mcp.restarting": "{id} restarts at its next idle, in the same conversation.",
     "ag.det.label": "Details for {id}",
     "ag.det.close": "Close",
     "ag.det.where": "Where",
