@@ -3559,7 +3559,10 @@
     },
     {
       "when": ["scripts/org-name-gate.mjs"],
-      "run": ["tests/unit/test-infra/fast-checks.test.ts"],
+      "run": [
+        "tests/unit/test-infra/fast-checks.test.ts",
+        "tests/unit/test-infra/org-name-gate-hub-2468.test.ts"
+      ],
       "why": "tests that run scripts/org-name-gate.mjs"
     },
     {
