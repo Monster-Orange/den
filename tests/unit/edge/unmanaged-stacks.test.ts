@@ -40,6 +40,7 @@ let tmp: string;
 let stateDir: string;
 let up: Set<string>;
 let edge: Map<string, string[]>;
+let linked: Map<string, string[]>;
 let edgeRunning: boolean;
 const saved = { home: process.env.DEN_HOME, path: process.env.PATH };
 
@@ -67,7 +68,11 @@ function docker(args: string[]): { status: number; stdout: string } {
     const p = filter?.split("=")[2] ?? "";
     if (!up.has(p)) return ok();
     if (args.includes("-q")) return ok(`id-${p}`);
-    return ok(args.join(" ").includes(".Networks") ? `${p}_default` : "");
+    return ok(
+      args.join(" ").includes(".Networks")
+        ? [`${p}_default`, ...(linked.get(p) ?? [])].join(",")
+        : "",
+    );
   }
   if (args[0] === "inspect" && args.at(-1) === EDGE) {
     if (args.includes("{{.State.Running}}")) return ok(String(edgeRunning));
@@ -179,6 +184,7 @@ beforeEach(() => {
   process.env.PATH = `${path.join(tmp, "bin")}:${saved.path}`;
   up = new Set();
   edge = new Map([[EDGE, []]]);
+  linked = new Map();
   edgeRunning = true;
   mockSpawnSync.mockReset();
   mockSpawnSync.mockImplementation((...a: unknown[]) =>
@@ -412,10 +418,46 @@ describe("4: containers reach the second Den's hosts by name", () => {
     asDen("second");
     stackUp(second, second.stacks.registry);
     edge = new Map([[EDGE, []]]);
+  linked = new Map();
     asDen("first");
     rejoinEdgeNetworks([context("main", {}, {})], () => {});
     expect(edge.get("registry-main_default")).toContain(
       "api.registry.acme.test",
     );
+  });
+});
+
+describe("5: the second Den's up joins the edge to the other stacks' networks", () => {
+  const billing = () =>
+    context(
+      "other",
+      { managed: false },
+      { billing: stack("billing", { x: "web:80" }) },
+    );
+  const host = "x.billing.acme.test";
+
+  it("so the edge Den's running stack reaches the new host at once", () => {
+    const first = context("main");
+    stackUp(first, first.stacks.registry);
+    expect(edge.get("registry-main_default")).not.toContain(host);
+    linked.set("registry-main", ["ledger-main--registry"]);
+    asDen("second");
+    const second = billing();
+    stackUp(second, second.stacks.billing);
+    rejoinEdgeNetworks([second], () => {});
+    expect(edge.get("registry-main_default")).toContain(host);
+    expect(edge.has("ledger-main--registry")).toBe(false);
+  });
+
+  it("leaves a stopped stack's route file alone", () => {
+    const first = context("main");
+    stackUp(first, first.stacks.registry);
+    up.delete("registry-main");
+    edge.delete("registry-main_default");
+    asDen("second");
+    const second = billing();
+    stackUp(second, second.stacks.billing);
+    rejoinEdgeNetworks([second], () => {});
+    expect(edge.has("registry-main_default")).toBe(false);
   });
 });

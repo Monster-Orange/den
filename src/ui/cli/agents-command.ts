@@ -123,6 +123,12 @@ export {
 import { handoff, handoffTarget } from "../../agents/handoff-cli.js";
 import { rotationShow } from "./agents-rotate-show.js";
 import {
+  idAndWorkspace,
+  personOnly,
+  POC_HELP,
+  pointOfContact,
+} from "./agents-poc.js";
+import {
   isServerScope,
   SERVER_AGENT_ID,
 } from "../../shared/agents/server-agent.js";
@@ -131,7 +137,7 @@ import { throughServer } from "../../sign-in/person-server-cli.js";
 
 export const AGENTS_HELP = {
   usage:
-    "agents <list|start|stop|resume|relaunch|rotate|keep|set|handoff|import|persona|restart|helpers|rename|move|link|unlink|files|rm|permission|personas|doctor|handback-check|handoff-check|token|accounts> ...",
+    "agents <list|start|stop|resume|relaunch|rotate|keep|set|poc|handoff|import|persona|restart|helpers|rename|move|link|unlink|files|rm|permission|personas|doctor|handback-check|handoff-check|token|accounts> ...",
   lines: [
     "Agents: a persona and a project, run by a runtime in a session that",
     "outlives the web server (see `{cli} sessions`).",
@@ -262,6 +268,7 @@ export const AGENTS_HELP = {
     "    agents run under a login of their own (macOS, Linux), so they can't read Den's state",
     "    or your files. setup shows each step and runs it with sudo once you say",
     "    yes; remove undoes it and checks nothing is left. A person's only",
+    ...POC_HELP,
     "{cli} agents handoff-check <id|file|-> [--json]",
     "    checks an agent's handoff.md (or a file, or stdin): Objective, State, Open items, How to QA and Next step",
     "    are all there and filled in, and every ID is explained; exit 1 with what",
@@ -912,17 +919,6 @@ function duration(ms: number): string {
   return `${Math.floor(m / 60)}h ${m % 60}m`;
 }
 
-function idAndWorkspace(
-  where: string,
-  args: string[],
-): { id: string; ws?: string } {
-  const p = parseArgs(where, args, { "--workspace": true });
-  noExtra(where, p, 1);
-  const id = p.positional[0];
-  if (!id) throw new UsageError(`${where} needs <id>`);
-  return { id, ws: workspaceFlag(where, p) };
-}
-
 async function stop(args: string[], d: AgentsResolved): Promise<number> {
   const wait = !args.includes("--no-wait");
   const { id, ws } = idAndWorkspace(
@@ -981,13 +977,6 @@ async function resume(args: string[], d: AgentsResolved): Promise<number> {
       ...early,
     };
   });
-}
-
-function personOnly(where: string, d: AgentsResolved, what = "rotation"): void {
-  if (isAgentTokenEnv(d.env))
-    throw new AgentError(
-      `${where}: only a person can change ${what} (this is an agent)`,
-    );
 }
 
 const ROTATE_SCOPE_FLAGS: Record<string, OverrideScope> = {
@@ -2750,6 +2739,9 @@ export async function cmdAgents(
           return await keep(rest, d);
         case "set":
           return await setAgent(rest, d);
+        case "poc":
+          await loadAgentWorkspaces(deps);
+          return pointOfContact(rest, d);
         case "handoff":
           await loadAgentWorkspaces(deps);
           return await handoff(

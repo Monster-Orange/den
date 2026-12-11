@@ -6005,6 +6005,34 @@ relaunches it from its handoff once the handoff passes. Under `ask`,
 `no_handoff`). After a restart, a standing persona that rotated relaunches
 on its own.
 
+**Standing agents and workers.** A standing agent keeps its name across
+sessions. An agent is standing when its persona has `standing: true`, or it
+leads or belongs to a Hub group on this install, or it is its project's point
+of contact. Every other agent is a worker.
+
+A worker ends when every pull request it owns is merged or closed and it has
+been idle for 10 minutes. It is not done while a branch in its folder, or in a
+worktree it added, has uncommitted changes or commits in no merged pull
+request, or while a gate run of its own is queued or running. It owns a pull request whose head branch is checked
+out in the folder it runs in (never the default branch or `next/queue`), and
+one its own `gh pr create` made. A pull request it only reads or comments on
+doesn't count. Den looks at GitHub every 5 minutes and stops a worker only
+between turns with no background work running. The conversation is kept, and a
+worker you resume stays up. `on_pr_merged: false` keeps a worker running. A
+worker still rotates after compactions.
+
+A project has at most one point of contact. A person sets it with
+`agents poc <id> -w <project>` and clears it with
+`agents poc --none -w <project>`; only a standing agent can be picked. A Hub
+comment or a held decision sent while a standing agent's session is being
+swapped waits and reaches the new session.
+
+A worker ends when the pull request it opened merges or closes. Den looks at
+GitHub every 5 minutes, waits 10 minutes more so the agent can report, and
+stops it only between turns with no background work running. The
+conversation is kept, and a worker you resume stays up. `on_pr_merged: false`
+keeps a worker running. A worker still rotates after compactions.
+
 **Settings.** Six keys:
 
 | Key                 | Values                 | Default |
