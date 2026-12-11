@@ -30,10 +30,12 @@ import { Attention } from "../../../src/notifications/attention";
 import {
   bellDialogMinutes,
   patchBellDialogMinutes,
+  bellSettings,
 } from "../../../src/notifications/bell-prefs";
 import { handleNotificationRoutes } from "../../../src/notifications/notification-routes";
 import { SAMPLE_MAX } from "../../../src/notifications/screen-sample";
 import { REDACTED } from "../../../src/secrets/redact";
+import * as denConfig from "../../../src/shared/den-config";
 import type { UserConfig } from "../../../src/shared/den-config";
 import {
   setPrincipal,
@@ -507,5 +509,22 @@ describe("issue 2458: the bell row", () => {
       expect((p as { sections: { needs: string } }).sections.needs).toContain(
         `data-bell="open-one" href="${href.replace(/&/g, "&amp;")}"`,
       );
+  });
+});
+
+describe("issue 2458: an invalid den.yml", () => {
+  it.each([
+    [{}, 5],
+    [{ notifications: { dialog_minutes: 9 } }, 9],
+  ])("leaves the bell settings readable", (user, minutes) => {
+    const spy = jest.spyOn(denConfig, "readDenConfig").mockImplementation(() => {
+      throw new Error("invalid");
+    });
+    try {
+      expect(bellSettings(user as UserConfig).bell_dialog_minutes).toBe(minutes);
+      expect(spy).toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

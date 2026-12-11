@@ -91,10 +91,20 @@ export function patchBellDialogMinutes(
   return { ok: true };
 }
 
+export function dialogMinutes(user: UserConfig): number {
+  let den: unknown = {};
+  try {
+    den = readDenConfig();
+  } catch {
+    den = {};
+  }
+  return bellDialogMinutes(den, user);
+}
+
 export const bellSettings = (user: UserConfig) => ({
   bell_kinds: bellKinds(user),
   bell_fold_days: bellFoldDays(user),
-  bell_dialog_minutes: bellDialogMinutes(readDenConfig(), user),
+  bell_dialog_minutes: dialogMinutes(user),
 });
 
 export function patchBell(

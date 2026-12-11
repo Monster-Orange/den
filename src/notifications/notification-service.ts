@@ -9,6 +9,7 @@ import {
 import type { SessionInfo } from "../sessions/types.js";
 import { readDenConfig, readUserConfig } from "../shared/den-config.js";
 import { bellPrefs, type BellPrefs } from "./notifications.js";
+import { dialogMinutes } from "./bell-prefs.js";
 import {
   AskLimit,
   NotificationStore,
@@ -375,8 +376,7 @@ export function notificationDeps(): {
     const stuck = new StuckDialogs({
       store,
       now: Date.now,
-      minutes: () =>
-        readNotificationConfig(readDenConfig(), readUserConfig()).dialogMinutes,
+      minutes: () => dialogMinutes(readUserConfig()),
       screens: stuckScreens,
     });
     timer = setInterval(() => {
