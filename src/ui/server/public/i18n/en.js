@@ -135,5 +135,9 @@
     "set.server.address_check_timeout": "Address check wait",
     "set.server.address_check_timeout.d":
       "How long __DEN_TITLE__ waits for an address to answer when it checks that the address reaches this __DEN_TITLE__, before it prints or opens it. __DEN_CLI__ config web.address_check_timeout_seconds=5",
+    "set.ui.isSet": "set",
+    "op.field": "Token (ops_…)",
+    "op.removeTitle": "Remove the 1Password token?",
+    "op.removeBody": "Agents started from now on can't read 1Password.",
   });
 })(window.denMessages);
