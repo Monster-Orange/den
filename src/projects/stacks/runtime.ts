@@ -425,14 +425,16 @@ function writeStackRoutes(
 function otherDensNetworks(
   edge: EdgeConfig,
 ): { project: string; nets: string[] }[] {
-  if (edge.managed === false) return [];
   const me = thisDen().id;
   return routeFiles(edge.stateDir).flatMap(({ file, header }) => {
-    if (!header || header.id === me) return [];
-    const nets = header.networks.filter(
-      (n) => run("docker", ["network", "inspect", n]).code === 0,
-    );
-    const project = path.basename(file, ".yml").replace(/^stack-/, "");
+    const project = /^stack-(.+)\.ya?ml$/.exec(path.basename(file))?.[1];
+    if (!project || header?.id === me) return [];
+    if (!header && edge.managed !== false) return [];
+    const nets = header
+      ? header.networks.filter(
+          (n) => run("docker", ["network", "inspect", n]).code === 0,
+        )
+      : runningNetworks(project, new Set()).filter((n) => !n.includes("--"));
     return nets.length ? [{ project, nets }] : [];
   });
 }
