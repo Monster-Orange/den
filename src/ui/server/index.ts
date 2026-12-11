@@ -10976,7 +10976,7 @@ void CRASH_GATE.then(() => {
         const watch = await import("../../github/github-watch-service.js");
         const { ghGraphql } = await import("../../github/watch/gh-http.js");
         const { runGh } = await import("../../reports/report-routes.js");
-        (await import("../../coach/stuck-watch.js")).startStuckWatch({
+        (await import("./stuck-start.js")).startStuckWatch({
           stateDir: getStateDir(),
           settings: coachSettingsNow,
           repos: () =>
@@ -10986,7 +10986,6 @@ void CRASH_GATE.then(() => {
           query: ghGraphql(runGh),
           mayCall: () => !watch.githubWatcher().paused(),
           bell: () => notificationDeps().store,
-          tell: (await import("./lead-routing.js")).tellRepoLead,
         });
         (await import("../../projects/managed-files/managed-run.js")).startManagedFilesFor(watch.githubWatcher(), () => notificationDeps().store);
       });
