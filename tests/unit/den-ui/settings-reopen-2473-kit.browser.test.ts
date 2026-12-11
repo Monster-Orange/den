@@ -176,5 +176,28 @@ describe.each(["chromium", "webkit"])(
         expect(await p.locator("dialog[open] [inert]").count()).toBe(0);
         expect(new URL(p.url()).searchParams.get("project")).toBe("pa");
       }));
+
+    it("with reduced motion, a row marked from search loses the mark after the flash's time", () =>
+      run(async (p) => {
+        await p.locator("#pa").click();
+        await shows(p, "pa").waitFor();
+        await p.evaluate(() =>
+          (window as unknown as W).shell.open("general", {
+            entry: "n",
+            ctx: { project: "pa" },
+          }),
+        );
+        const row = p.locator(
+          'dialog[open] [data-entry="n"], dialog[open] [data-entry^="n|"]',
+        );
+        const marked = () =>
+          row.evaluate((e) => e.classList.contains("dn-flash"));
+        await row.waitFor();
+        for (let i = 0; i < 40 && !(await marked()); i++)
+          await p.waitForTimeout(25);
+        expect(await marked()).toBe(true);
+        await p.waitForTimeout(2200);
+        expect(await marked()).toBe(false);
+      }));
   },
 );

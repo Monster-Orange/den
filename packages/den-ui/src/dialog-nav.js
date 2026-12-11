@@ -659,7 +659,10 @@ function flash(root, pane, entry, tries = 0) {
   el.classList.remove("dn-flash");
   void el.offsetWidth;
   el.classList.add("dn-flash");
-  el.addEventListener("animationend", () => el.classList.remove("dn-flash"), { once: true });
+  const done = () => el.classList.remove("dn-flash");
+  clearTimeout(el._dnFlash);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) el._dnFlash = setTimeout(done, 1800);
+  else el.addEventListener("animationend", done, { once: true });
   el.querySelector("input, select, textarea, button")?.focus({ preventScroll: true });
 }
 
