@@ -114,19 +114,19 @@ export const APPROVAL_TOOLS: DenTool[] = [
     name: "hub_connect",
     title: "Set Hub's address",
     description:
-      "Set, change or clear Hub's address for this whole install (`url`, https; none clears it). Checked as Settings › Hub checks it. On the person's Allow, Den disconnects from the Hub it uses now (so that Hub revokes its key), saves the address and restarts. The key itself still needs the person's Connect in Settings › Hub, in a browser: tell them so after. Den's own agent only." +
+      "Set, change or clear Hub's address for this whole install (`url`, https; none clears it; left out, the default Hub address). Checked as Settings › Hub checks it. On the person's Allow, Den disconnects from the Hub it uses now (so that Hub revokes its key), saves the address and restarts. The key itself still needs the person's Connect in Settings › Hub, in a browser: tell them so after. Den's own agent only." +
       HELD,
     action: true,
     shape: {
       url: z
-        .string()
-        .describe("Hub's address (https://…), or none to clear it"),
+        .string().optional()
+        .describe("Hub's address (https://…), none to clear it, or left out for the default"),
       note: noteArg,
       ask: askArg,
     },
     async run(a, ctx) {
       refuseScoped("hub_connect", ctx.scope);
-      const url = needArg("hub_connect", a, "url", "Hub's address, or none");
+      const url = (await import("../hub-link/hub-default.js")).hubUrlArg(a.url, ctx.hubDefault);
       return askPerson("hub_connect", "hub_connect", { url }, a, ctx);
     },
   },
