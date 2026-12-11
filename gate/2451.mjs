@@ -23,7 +23,7 @@ const WORKER = "worker";
 const CACHE = "cache";
 const IMAGE = "traefik:v3.7.17";
 const COMPOSE_PROJECT = `${SHOP}-${WS}`;
-const SERVER = { id: "server", workspace: "den-server" };
+const ASKER = { id: "gate2451-asker", workspace: WS };
 
 const CTL = `#!/bin/sh
 case "$1" in
@@ -138,9 +138,9 @@ const state = (apiDir) => {
 async function journey(ctx, apiDir, door) {
   const out = { steps: {} };
   const step = async (name, act, done) => {
-    const code = await act();
+    const result = await act();
     await ctx.until(() => done(state(apiDir)), 30000, 500);
-    out.steps[name] = { code, ...state(apiDir) };
+    out.steps[name] = { ...result, ...state(apiDir) };
   };
   await step("up", door.up, (s) => s.api && s.worker && s.cache);
   const before = out.steps.up.workerStarted;
@@ -172,18 +172,23 @@ const passed = (j) => {
   );
 };
 
+const answer = (code, text) =>
+  code === 0 ? { code } : { code, said: String(text ?? "").slice(-300) };
+
 function cliDoor(bed, env) {
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), "gate-2451-outside-"));
   const run =
     (...args) =>
-    () =>
-      spawnSync(path.join(bed, "bin/den-gate"), args, {
+    () => {
+      const r = spawnSync(path.join(bed, "bin/den-gate"), args, {
         cwd: outside,
         env,
         encoding: "utf8",
         timeout: 180000,
         input: "",
-      }).status;
+      });
+      return answer(r.status, r.stderr || r.stdout);
+    };
   const set = [API, `${SHOP}/${WORKER}`, `${SHOP}/${CACHE}`];
   return {
     outside,
@@ -202,13 +207,15 @@ function toolDoor(d, agent) {
       ...(service ? { service } : {}),
     });
     const r = await agent.sh(`${bin} mcp --call ${tool} '${args}'`, 180000);
-    return r.status;
+    return answer(r.status, r.err || r.out);
   };
   const each = (tool) => async () => {
-    let code = 0;
-    for (const [repo, service] of [[API], [SHOP, WORKER], [SHOP, CACHE]])
-      code = (await call(tool, repo, service)) || code;
-    return code;
+    let result = { code: 0 };
+    for (const [repo, service] of [[API], [SHOP, WORKER], [SHOP, CACHE]]) {
+      const one = await call(tool, repo, service);
+      if (one.code !== 0) result = one;
+    }
+    return result;
   };
   return {
     up: each("service_up"),
@@ -253,24 +260,20 @@ export async function run(ctx, s) {
   s.outside = cli.outside;
   out.cli = await journey(d, apiDir, cli);
 
-  const server = d.agent(SERVER.id, { workspace: SERVER.workspace });
-  s.server = server;
-  const started = await d.fetch("/api/server-agent/start", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: "{}",
-  });
-  out.serverStart = started.status;
-  out.serverRunMs = await server.running(30000);
-  if (server.state() !== "running") {
-    out.serverSaid = JSON.stringify(started.body ?? null).slice(0, 400);
+  const asker = d.agent(ASKER.id, { workspace: ASKER.workspace });
+  s.asker = asker;
+  const started = asker.start();
+  out.agentStart = started.code;
+  out.agentRunMs = await asker.running(30000);
+  if (asker.state() !== "running") {
+    out.agentSaid = String(started.all ?? "").slice(-300);
     return out;
   }
-  out.tools = await journey(d, apiDir, toolDoor(d, server));
+  out.tools = await journey(d, apiDir, toolDoor(d, asker));
 
   const since = Date.now();
   const said = await d.fetch(
-    `/api/workspaces/${SERVER.workspace}/agents/${SERVER.id}/say`,
+    `/api/workspaces/${ASKER.workspace}/agents/${ASKER.id}/say`,
     {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -279,7 +282,28 @@ export async function run(ctx, s) {
   );
   out.sayStatus = said.status;
   out.sayTypedMs = await d.until(
-    () => server.typed({ since }).some((k) => k.text.includes("gate-2451-ask")),
+    () => asker.typed({ since }).some((k) => k.text.includes("gate-2451-ask")),
+    20000,
+  );
+
+  const sinceCli = Date.now();
+  const attached = spawnSync(
+    path.join(d.o.bed, "bin/den-gate"),
+    ["sessions", "attach", `${ASKER.workspace}:${ASKER.id}`],
+    {
+      cwd: s.outside,
+      env: d.o.env,
+      encoding: "utf8",
+      timeout: 60000,
+      input: "gate-2451-cli-ask\r",
+    },
+  );
+  out.attach = answer(attached.status, attached.stderr || attached.stdout);
+  out.attachTypedMs = await d.until(
+    () =>
+      asker
+        .typed({ since: sinceCli })
+        .some((k) => k.text.includes("gate-2451-cli-ask")),
     20000,
   );
   return out;
@@ -298,17 +322,22 @@ export function expect(result) {
     row(clauses[0], r.fetched?.api && r.fetched?.shop, r.fetched),
     row(clauses[1], passed(r.cli), r.cli),
     row(clauses[2], passed(r.tools), {
-      server: r.serverStart,
-      said: r.serverSaid,
+      start: r.agentStart,
+      said: r.agentSaid,
       ...r.tools,
     }),
     row(clauses[3], r.sayStatus === 200 && r.sayTypedMs !== null, {
-      server: r.serverStart,
-      said: r.serverSaid,
+      start: r.agentStart,
+      said: r.agentSaid,
       status: r.sayStatus,
       typedMs: r.sayTypedMs,
     }),
-    { clause: clauses[4], ok: null, skip: "needs-cli-say" },
+    row(clauses[4], r.attach?.code === 0 && r.attachTypedMs !== null, {
+      start: r.agentStart,
+      said: r.agentSaid,
+      ...r.attach,
+      typedMs: r.attachTypedMs,
+    }),
     { clause: clauses[5], ok: null, skip: "needs-den2-pages" },
   ];
 }
@@ -329,7 +358,7 @@ export async function teardown(ctx, s) {
       .filter(Boolean);
     if (nets.length) docker("network", "rm", ...nets);
     if (s.outside) fs.rmSync(s.outside, { recursive: true, force: true });
-    if (s.server?.state()) s.server.stop();
+    if (s.asker?.state()) s.asker.stop();
   } finally {
     await s.d.close();
   }
