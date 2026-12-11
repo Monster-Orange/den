@@ -1297,6 +1297,17 @@ host names under the edge's domains, and it finds the edge's container by
 request through the edge counts as from another machine and needs a
 sign-in. Only the org config may set it.
 
+It still runs its own stacks. `stack up`, `restart` and `down` write route
+files into the shared edge's watched folder and join the edge to the stack's
+network; the edge itself must already be running. Give the second Den the
+same `edge.tls` as the first. Under `mkcert` it signs a certificate for its
+own stack names with the first Den's local CA, so it must be able to read
+that CA (`doctor` says when it can't).
+
+A running stack holds its name on the machine: the other Den is refused until
+`stack down`. `stack release <name>` clears a claim of this Den, or one whose
+Den folder is gone (`doctor` lists those). Nothing clears one by itself.
+
 `tls: <id>` is short for `tls: { strategy: <id> }`. `config/local/user.yml`'s
 `edge.tls` replaces the team's whole. An unknown strategy, or a key the
 strategy does not take, is an error naming the built-ins (`none`, `mkcert`,
@@ -5993,6 +6004,34 @@ relaunches it from its handoff once the handoff passes. Under `ask`,
 (a running agent is stopped first; a missing or failing handoff is a 409
 `no_handoff`). After a restart, a standing persona that rotated relaunches
 on its own.
+
+**Standing agents and workers.** A standing agent keeps its name across
+sessions. An agent is standing when its persona has `standing: true`, or it
+leads or belongs to a Hub group on this install, or it is its project's point
+of contact. Every other agent is a worker.
+
+A worker ends when every pull request it owns is merged or closed and it has
+been idle for 10 minutes. It is not done while a branch in its folder, or in a
+worktree it added, has uncommitted changes or commits in no merged pull
+request, or while a gate run of its own is queued or running. It owns a pull request whose head branch is checked
+out in the folder it runs in (never the default branch or `next/queue`), and
+one its own `gh pr create` made. A pull request it only reads or comments on
+doesn't count. Den looks at GitHub every 5 minutes and stops a worker only
+between turns with no background work running. The conversation is kept, and a
+worker you resume stays up. `on_pr_merged: false` keeps a worker running. A
+worker still rotates after compactions.
+
+A project has at most one point of contact. A person sets it with
+`agents poc <id> -w <project>` and clears it with
+`agents poc --none -w <project>`; only a standing agent can be picked. A Hub
+comment or a held decision sent while a standing agent's session is being
+swapped waits and reaches the new session.
+
+A worker ends when the pull request it opened merges or closes. Den looks at
+GitHub every 5 minutes, waits 10 minutes more so the agent can report, and
+stops it only between turns with no background work running. The
+conversation is kept, and a worker you resume stays up. `on_pr_merged: false`
+keeps a worker running. A worker still rotates after compactions.
 
 **Settings.** Six keys:
 
