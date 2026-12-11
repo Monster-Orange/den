@@ -8,6 +8,7 @@ import {
   safeNext,
 } from "../sign-in/web-session.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
+import { lifecycleExecRefusal } from "../ui/mcp/guards.js";
 
 export { FIXTURE_SESSION_MINUTES, FIXTURE_SESSION_RANGE };
 
@@ -282,6 +283,7 @@ export function fixtureScopeRefusal(
   method: string,
   pathname: string,
   cls: string | null,
+  search?: URLSearchParams,
 ): string | null {
   const m = method.toUpperCase();
   const refused =
@@ -293,6 +295,10 @@ export function fixtureScopeRefusal(
           ? null
           : refused
         : null;
+    if (pathname === "/api/service/exec")
+      return m === "GET" && !lifecycleExecRefusal(FIXTURE_LABEL, search)
+        ? null
+        : refused;
     if (cls !== "readonly" && !FIXTURE_GETS.some((re) => re.test(pathname)))
       return refused;
     if (FIXTURE_READ_DENY.some((re) => re.test(pathname))) return refused;

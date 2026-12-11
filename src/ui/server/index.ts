@@ -5938,6 +5938,7 @@ async function handleRequest(
       req.method ?? "GET",
       pathname,
       routeClass(req.method ?? "GET", pathname),
+      url.searchParams,
     );
     if (why) {
       recordAction(

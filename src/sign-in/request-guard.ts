@@ -3,7 +3,7 @@ import { readMcpConfig, type InstallMode } from "../shared/den-config.js";
 import { installModeNow } from "../gate/browser-container.js";
 import { scopeReaches, scopeWords } from "../shared/agents/scope-rule.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
-import { LIFECYCLE_CMDS } from "../ui/mcp/guards.js";
+import { lifecycleExecRefusal } from "../ui/mcp/guards.js";
 import {
   AGENT_IMPORT_HELD,
   agentImportRefusal,
@@ -783,12 +783,8 @@ export function agentRefusal(
   mode: () => InstallMode = installModeNow,
 ): string | null {
   if (pathname === "/api/service/exec") {
-    const cmd = search?.get("cmd") ?? "";
-    const env = search?.get("env") ?? "local";
-    if (!(LIFECYCLE_CMDS as readonly string[]).includes(cmd))
-      return `${p.actor} can run ${LIFECYCLE_CMDS.join(", ")} only, not "${cmd}".`;
-    if (env !== "local")
-      return `${p.actor} can run a service on local only, not on ${env}.`;
+    const why = lifecycleExecRefusal(p.actor, search);
+    if (why) return why;
   }
   if (pathMatches("/api/workspaces/:ws/agents/:id/clear-helpers", pathname))
     return `${p.actor} can't use ${pathname}: clearing an agent's helpers is a person's.`;

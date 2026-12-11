@@ -271,6 +271,43 @@ describe("what a fixture session may reach: an allow-list", () => {
   });
 });
 
+describe("issue 2451: the fixture person runs a service from the pages", () => {
+  const exec = (q: string, method = "GET") =>
+    fixtureScopeRefusal(
+      method,
+      "/api/service/exec",
+      "mutating",
+      new URLSearchParams(q),
+    );
+
+  it.each(["up", "down", "restart"])("%s on local passes", (cmd) => {
+    expect(exec(`repo=a&service=b&cmd=${cmd}&env=local`)).toBeNull();
+    expect(exec(`repo=a&service=b&cmd=${cmd}`)).toBeNull();
+  });
+
+  it.each([
+    "cmd=build&env=local",
+    "cmd=logs",
+    "env=local",
+    "cmd=up&env=dev",
+    "cmd=up&env=prod",
+    "cmd=up&env=",
+  ])("%s is refused", (q) => {
+    expect(exec(`repo=a&service=b&${q}`)).not.toBeNull();
+  });
+
+  it("only a GET runs it", () => {
+    expect(exec("cmd=up", "HEAD")).not.toBeNull();
+    expect(exec("cmd=up", "POST")).not.toBeNull();
+  });
+
+  it("no query is refused", () => {
+    expect(
+      fixtureScopeRefusal("GET", "/api/service/exec", "mutating"),
+    ).not.toBeNull();
+  });
+});
+
 describe("the fixture key's fingerprint (a fixture session is bound to the key it signed in with)", () => {
   it("is a hash, never the key, and differs per key", () => {
     const a = Buffer.from("a".repeat(43));
