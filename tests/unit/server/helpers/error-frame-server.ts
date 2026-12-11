@@ -70,7 +70,7 @@ export async function startFrameServer(
   write(path.join(root, "den.yml"), "product:\n  name: den\n");
   write(
     path.join(root, "config", "den.yml"),
-    opts.denConfig ?? "environments: [local]\n",
+    opts.denConfig ?? "environments: [local]\nfeatures: { verify: true }\n",
   );
   fs.mkdirSync(path.join(root, "config", "local"), { recursive: true });
   const shim = path.join(tmp, "shim");

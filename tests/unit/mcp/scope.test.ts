@@ -91,6 +91,7 @@ const cfg: ResolvedMcpConfig = {
   runTestsEnvs: ["local"],
   logsRemote: false,
   approvals: true,
+  features: { verify: true, releases: true },
 };
 
 const SCOPE: McpScope = { workspace: "north", actor: "agent:planner" };
