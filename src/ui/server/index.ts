@@ -1625,7 +1625,6 @@ import { sweepAccessLog } from "../../edge/access-sweep.js";
 const EDGE_ACCESS_SWEEP_MS = 1000;
 import {
   edgeDomains,
-  edgeHttps,
   edgeNames,
   webRouteFindings,
   webRouteHosts,
@@ -1652,9 +1651,9 @@ import {
   linksFor,
   openUrlFor,
   rehost,
-  type EdgeOrigin,
   type OpenLink,
 } from "../../projects/open-url.js";
+import { stackEdgeLink } from "../../edge/edge-link.js";
 
 import { product } from "../../shared/product.js";
 import {
@@ -6978,17 +6977,7 @@ async function handleRequest(
       meta: Pick<HealthResult, "runs" | "target" | "focused" | "workspaces">;
     }> = [];
     const focusName = getFocusedWorkspaceName();
-    let edgeDomain: string | null = null;
-    let edgeOrigin: EdgeOrigin | undefined;
-    try {
-      const edge = readEdgeConfig();
-      edgeDomain = edge.domain;
-      edgeOrigin = edgeHttps(edge)
-        ? { https: true, port: edge.ports?.https ?? 443 }
-        : { https: false, port: edge.ports?.http ?? 80 };
-    } catch {
-      /* empty */
-    }
+    const { edgeDomain, edgeOrigin } = stackEdgeLink();
     for (const { svc: resolved, ws } of services) {
       const manifest = readManifestAnyBranch(
         resolved.repoName,
