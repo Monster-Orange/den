@@ -316,13 +316,7 @@ describe("a due agent's callout (D28)", () => {
 
   it("never plus context over the limit: the reason is context_size, with compaction off and the limit stated (issue 2488)", async () => {
     if (!browser) return;
-    setRotateValue(
-      s!.stateDir,
-      "agent",
-      "scout",
-      "after_compactions",
-      "never",
-    );
+    setRotateValue(s!.stateDir, "agent", "scout", "after_compactions", "never");
     writeRotation(files(), {
       conversation: TOKEN,
       compactions: 13,
@@ -332,10 +326,7 @@ describe("a due agent's callout (D28)", () => {
     const { p, errors } = await open(1280);
     await row(p).waitFor({ timeout: 20_000 });
     expect(
-      await p
-        .locator('#agl [data-agent="scout"] [data-rot-reason]')
-        .first()
-        .getAttribute("data-rot-reason"),
+      await row(p).locator("[data-rot-reason]").getAttribute("data-rot-reason"),
     ).toBe("context_size");
     expect(
       await row(p).locator("[data-rot-from]").getAttribute("data-compaction"),
@@ -382,7 +373,11 @@ describe("a due agent's callout (D28)", () => {
         .evaluateAll((ls) => ls.map((l) => (l as HTMLElement).dataset.step)),
     ).toEqual(["waiting", "writing", "relaunching", "back"]);
     expect(await acts(p)).toEqual(["relaunch", "hq-cancel"]);
-    expect(await row(p).locator(".den-btn.primary").count()).toBe(0);
+    expect(
+      await row(p)
+        .locator("button")
+        .evaluateAll((bs) => bs.filter((b) => b.classList.contains("primary"))),
+    ).toEqual([]);
     expect(
       await row(p)
         .locator('[data-act="rot-write"], [data-act="rot-keep"]')
