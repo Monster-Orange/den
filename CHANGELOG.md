@@ -16,6 +16,7 @@ config and manifest changes a distribution must make to move to it under
 - Agents can read 1Password (issue 2472). Settings › Secrets saves a 1Password service-account token in a file only you can read, and every agent Den starts gets it. Every manifest and stack command Den runs gets it too, so a command that wraps `op run` works when Den was started by launchd. Doctor says whether agents can read 1Password, and warns when a manifest command uses `op` and no token is saved.
 - The Hub address is already filled in when you connect a Den to a Hub, in Settings, `hub connect` and `hub_connect`: your distribution's `hub.default_url`, else Den's built-in address (issue 2468). `hub connect [<url>]` is new. Connect also tells Hub this Den's company, so Hub can preselect it.
 - The UI kit's Markdown editor can go full screen, opt-in with `fullScreen: true` (issue 2509, den-ui 0.31.0). The button or Escape goes back with the text and caret kept, and the page under it is inert.
+- Every release now has to pass the core journey: start a set of services, restart one and stop them all, from Den's pages, Den's CLI and an agent. The check can't be quarantined or waived. (issue 2451)
 
 ### Changed
 
@@ -53,8 +54,6 @@ config and manifest changes a distribution must make to move to it under
 
 - The distribution's config file (`config/<product>.yml`) names one maintainer by GitHub login (`maintainer: octocat`, issue 2443). The Den whose signed-in person is that login is the lead: it watches npm and commits the pin. Every other Den follows the team's pin, with no role to set. With no maintainer every Den follows, and Den says so once. `server_agent.role: follower` in `user.yml` stays as an override.
 - A Den that follows its team's pin now reads the pin on the distribution repo's default branch, not the local file (issue 2443). When the team's pin is ahead, Den pulls it (fast-forward only), installs that exact version and restarts, between the agent's turns. If the distribution's folder has uncommitted changes, has its own commits or is on another branch, Den says so and stops without touching it. Nothing is committed in your name.
-
-- Every release now has to pass the core journey: start a set of services, restart one and stop them all, from Den's pages, Den's CLI and an agent. The check can't be quarantined or waived. (issue 2451)
 
 ## [0.4.105] - 2026-12-09
 
