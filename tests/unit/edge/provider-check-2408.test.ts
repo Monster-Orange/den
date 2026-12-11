@@ -217,3 +217,28 @@ describe("routeLoadedProbe (issue 2408)", () => {
     expect(["200", "302", "401"].map(probe)).toEqual([true, true, true]);
   });
 });
+
+describe("a clean settle clears the stack's old rejected copy (issue 2408)", () => {
+  const stale = (d: string) => {
+    fs.mkdirSync(path.join(d, "rejected"));
+    fs.writeFileSync(path.join(d, "rejected", "stack-a.yml"), "old");
+  };
+
+  it("removes the copy from an earlier attempt when the file loads", () => {
+    const d = state();
+    stale(d);
+    const { deps } = clock(() => "");
+    expect(settleWatches([watch(d, "stack-a.yml")], {}, deps)).toEqual([]);
+    expect(fs.existsSync(path.join(d, "rejected", "stack-a.yml"))).toBe(false);
+  });
+
+  it("keeps the fresh copy when the same settle rejects the file", () => {
+    const d = state();
+    stale(d);
+    const { deps } = clock(() => ERR("stack-a.yml"));
+    expect(settleWatches([watch(d, "stack-a.yml")], {}, deps)).toHaveLength(1);
+    expect(
+      fs.readFileSync(path.join(d, "rejected", "stack-a.yml"), "utf-8"),
+    ).toBe("x");
+  });
+});
