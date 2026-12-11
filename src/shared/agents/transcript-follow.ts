@@ -235,6 +235,22 @@ export function transcriptContextTokens(
   return follow(contexts, file, readMaxBytes, readMaxBytes)?.tokens ?? null;
 }
 
+const starts: Follower<{ tokens?: number }> = {
+  files: new Map(),
+  bytes: 0,
+  needle: '"usage"',
+  init: () => ({}),
+  onLine: (line, state) =>
+    state.tokens ? state : { tokens: contextOf(line) || undefined },
+};
+
+export function transcriptStartTokens(
+  file: string,
+  readMaxBytes: number,
+): number | null {
+  return follow(starts, file, readMaxBytes)?.tokens ?? null;
+}
+
 export function transcriptReads(
   find: (
     token: string | undefined,
@@ -266,6 +282,11 @@ export function transcriptReads(
       env: NodeJS.ProcessEnv = process.env,
       opts: { readMaxBytes?: number } = {},
     ) => read(rec, env, opts, transcriptContextTokens),
+    startTokens: (
+      rec: { resumeToken?: string },
+      env: NodeJS.ProcessEnv = process.env,
+      opts: { readMaxBytes?: number } = {},
+    ) => read(rec, env, opts, transcriptStartTokens),
   };
 }
 
