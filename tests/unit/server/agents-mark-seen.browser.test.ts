@@ -112,12 +112,8 @@ async function open(path: string, width = 1280, by?: string): Promise<Page> {
       st.textContent = "#cl-overlay{display:none!important}";
       document.head.appendChild(st);
     });
-    try {
-      for (const k of ["den-changelog-seen", "acme-changelog-seen"])
-        localStorage.setItem(k, v);
-    } catch {
-      /* empty */
-    }
+    for (const k of ["den-changelog-seen", "acme-changelog-seen"])
+      localStorage.setItem(k, v);
   }, latest);
   if (by)
     await ctx.addInitScript((v) => {

@@ -66,7 +66,9 @@ async function open(s: AgentsPageServer, id: string, width = 1280) {
   const errors: string[] = [];
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(`${s.base}/agents?open=${id}&layout=tabs`);
-  await p.waitForSelector("#agl:not([aria-busy]) .agr", { timeout: 20_000 });
+  await p.waitForSelector("#agl:not([aria-busy]) button[data-id]", {
+    timeout: 20_000,
+  });
   return { p, errors };
 }
 
@@ -88,7 +90,7 @@ describe("calm cards (issue 2546): mode, runtime and where it runs stay off the 
     expect(await card.getAttribute("data-tip-where")).toBe("logout");
     expect(await card.getAttribute("data-tip-runtime")).toBeTruthy();
     expect(await card.getAttribute("title")).toBeTruthy();
-    const btn = p.locator(`.pane[data-id="${id}"] [data-act="where"]`);
+    const btn = p.locator(`[data-act="where"]`);
     await btn.waitFor({ timeout: 10_000 });
     expect(await btn.getAttribute("data-where")).toBe("logout");
     expect(errors).toEqual([]);
