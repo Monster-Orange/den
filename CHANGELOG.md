@@ -18,6 +18,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - `agents rotate <id> --show` lists every rotation setting with its value and source, and takes `--json`. The audit log no longer hides the value of the context size limit (issue 2492).
+- A second Den that shares the machine's edge (`edge.managed: false`) can run stacks: `stack up`, `restart` and `down` add and remove their routes without touching the edge, a stack name or host another Den holds is refused naming it, and `stack release <name>` clears a claim left behind (issue 2465).
 - With reduced motion on, a row picked from the Settings search no longer stays highlighted: the mark goes after the same time as the flash (issue 2473, den-ui 0.30.0).
 - A second open of Settings is instant again (issue 2473, den-ui 0.30.0). The dialog is kept for the next open. A link that names another project shows the kept copy at once, held still and marked busy, and swaps in that project's when it arrives; if it can't be loaded, the kept copy stays under its own project.
 - A message an agent wrote in Hub now reaches your agents as that agent's, with its install and whose it is, not as your own words (issue 2481). It is never taken as your edit request or approval. With an older Hub, which can't say who wrote a message sent with a token, Den marks the author unconfirmed and doesn't act on it as yours.

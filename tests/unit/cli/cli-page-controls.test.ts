@@ -119,6 +119,9 @@ const LISTING: Record<string, Entry> = {
   "stack ps": R,
   "stack logs": R,
   "stack health": R,
+  "stack release": script(
+    "clears a claim a stopped or removed Den left, as Doctor says",
+  ),
 
   "sessions start": page("agents-page.js", "/sessions"),
   "sessions kill": page("agents-page.js", "/close"),
