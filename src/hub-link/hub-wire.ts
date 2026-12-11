@@ -18,5 +18,5 @@ export const denWire = (token: string): Record<string, string> => ({
   Accept: "application/json",
   "x-den-version": denVersion(),
   "x-den-protocol": "1",
-  "x-den-capabilities": "deliveries.author_agent",
+  "x-den-capabilities": "deliveries.author-agent",
 });

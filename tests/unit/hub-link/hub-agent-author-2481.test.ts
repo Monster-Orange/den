@@ -167,7 +167,7 @@ describe("issue 2481: Den tells Hub it reads author_agent", () => {
     await hubInbox(url, "tok", "a1b2c3d4", { fetch });
     expect(seen).toHaveLength(3);
     for (const h of seen) {
-      expect(h.get("x-den-capabilities")).toBe("deliveries.author_agent");
+      expect(h.get("x-den-capabilities")).toBe("deliveries.author-agent");
       expect(h.get("x-den-protocol")).toBe("1");
       expect(h.get("x-den-version")).toMatch(/^\d+\.\d+\.\d+/);
       expect(h.get("authorization")?.split(" ")).toEqual(["Bearer", "tok"]);
