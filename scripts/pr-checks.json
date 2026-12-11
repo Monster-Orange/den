@@ -130,6 +130,10 @@
       "reason": "Playwright install: browser tests run locally on the gate's browser slot"
     },
     {
+      "ci": "Docker images from a mirror (issue 2558)",
+      "reason": "Docker images: the runner pulls the test images from a mirror before the tests run"
+    },
+    {
       "ci": "Issue 455 screenshots",
       "reason": "screenshots: uploads to the GitHub run"
     },
