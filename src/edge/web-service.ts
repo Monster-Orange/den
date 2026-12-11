@@ -1,10 +1,7 @@
 import { spawnSync } from "child_process";
 import * as os from "os";
 import * as path from "path";
-import {
-  readDenConfig,
-  readWebServiceConfig,
-} from "../shared/den-config.js";
+import { readDenConfig, readWebServiceConfig } from "../shared/den-config.js";
 import { readWebPort } from "./config.js";
 import { getDistRoot } from "../shared/paths.js";
 import { product } from "../shared/product.js";
