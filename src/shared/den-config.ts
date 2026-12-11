@@ -183,7 +183,12 @@ export interface UserConfig {
   held_writes?: { wait_minutes?: unknown };
   health_poll?: { visible_seconds?: unknown; hidden_seconds?: unknown };
   git_reads?: { at_once?: unknown };
-  services?: { restore_on_boot?: unknown; restore_wait_seconds?: unknown };
+  services?: {
+    restore_on_boot?: unknown;
+    restore_wait_seconds?: unknown;
+    login_env?: unknown;
+    login_env_skip?: unknown;
+  };
   secrets?: SecretsConfig;
   local_dev?: boolean;
   cli_tabs?: boolean;

@@ -20,6 +20,7 @@ import {
   sessionsValueError,
   AGENTS_SETTINGS_KEYS,
   agentsLimitValueError,
+  type UserConfig,
 } from "./den-config.js";
 import { HEALTH_POLL } from "../projects/health-poll.js";
 import { MENU_LOAD } from "./menu-load.js";
@@ -74,6 +75,8 @@ export const PERSON_ONLY_SETTINGS = [
   "server_agent_pin_commit",
   "keep_running_after_logout",
   "restore_services_on_boot",
+  "command_login_env",
+  "command_login_env_skip",
   "embed",
   "alerts",
   "feedback",
@@ -500,6 +503,33 @@ export const PAGE_LIMITS = {
 const only = (all: Record<string, Limit>, names: readonly string[]) =>
   Object.fromEntries(names.map((n) => [n, all[n]!]));
 
+function nameList(v: unknown): string[] | undefined {
+  if (typeof v !== "string" && !Array.isArray(v)) return undefined;
+  const names = (typeof v === "string" ? v.split(/[\s,]+/) : v).filter(
+    (n) => n !== "",
+  );
+  return names.every(
+    (n): n is string =>
+      typeof n === "string" && /^[A-Za-z_][A-Za-z0-9_]*$/.test(n),
+  )
+    ? [...new Set(names)]
+    : undefined;
+}
+
+function setServices(
+  user: UserConfig,
+  key: "login_env" | "login_env_skip",
+  value: boolean | string[] | null,
+): void {
+  const services: Record<string, unknown> = { ...(user.services ?? {}) };
+  if (value === null || (Array.isArray(value) && value.length === 0))
+    delete services[key];
+  else services[key] = value;
+  if (Object.keys(services).length)
+    user.services = services as UserConfig["services"];
+  else delete user.services;
+}
+
 export function patchCliRows(
   user: Record<string, unknown>,
   body: Record<string, unknown>,
@@ -547,6 +577,22 @@ export function patchCliRows(
       if (Object.keys(sv).length) user.services = sv;
       else delete user.services;
     });
+  }
+  const loginEnv = body.command_login_env;
+  if (loginEnv !== undefined) {
+    if (loginEnv !== null && typeof loginEnv !== "boolean")
+      return { ok: false, error: "command_login_env is true, false or null" };
+    apply.push(() => setServices(user, "login_env", loginEnv));
+  }
+  const skip = body.command_login_env_skip;
+  if (skip !== undefined) {
+    const names = skip === null ? null : nameList(skip);
+    if (names === undefined)
+      return {
+        ok: false,
+        error: "command_login_env_skip is variable names, comma-separated",
+      };
+    apply.push(() => setServices(user, "login_env_skip", names));
   }
   const lines = body.log_window_lines;
   if (lines !== undefined) {

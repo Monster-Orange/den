@@ -17,6 +17,7 @@ import * as os from "os";
 import * as path from "path";
 import * as dns from "dns";
 import { spawn } from "child_process";
+import { commandEnv } from "../../shared/process/login-env.js";
 import { testResolveLookup } from "../../test-installs/test-resolve.js";
 import {
   HEALTH_CHECK_TIMEOUT_MS,
@@ -453,7 +454,7 @@ function runShellCheck(
     try {
       proc = spawn(cmd, [], {
         shell: true,
-        env: { ...process.env, ...extraEnv },
+        env: { ...commandEnv(), ...extraEnv },
         cwd,
         stdio: "ignore",
       });

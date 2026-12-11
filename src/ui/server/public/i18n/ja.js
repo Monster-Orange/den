@@ -1588,6 +1588,19 @@
       "サンドボックス、権限付与、承認、シークレット、インストールの種類。常に確認するか、拒否されます。 確認なしの変更は監査に記録され、更新情報でお知らせします。",
     "set.agents.settings_agent_powers.o.ask": "確認する",
     "set.agents.settings_agent_powers.o.never": "許可しない",
+    "set.server.login_env": "コマンドでシェルのプロファイルを使う",
+    "set.server.login_env.d":
+      "オンにすると、__DEN_TITLE__ があなたに代わって実行する起動・停止・再起動・確認のコマンドは、バックグラウンドで動いていてもターミナルと同じ変数を受け取ります。エージェントには渡りません。__DEN_CLI__ config services.login_env=true",
+    "set.server.login_env_skip": "シェルから取り込まない変数",
+    "set.server.login_env_skip.d":
+      "コマンドがシェルのプロファイルから受け取らない変数名をカンマで区切って指定します。__DEN_CLI__ config services.login_env_skip=NAME,OTHER",
+    "set.server.login_env_read": "シェルのプロファイルを読み直す",
+    "set.server.login_env_read.d":
+      "__DEN_TITLE__ は起動時に読み込みます。変数を変更したら読み直してください。",
+    "loginEnv.read": "読み直す",
+    "loginEnv.ok": "読み込みました。",
+    "loginEnv.off": "オフです。",
+    "loginEnv.failed": "読み込めませんでした。理由は Doctor に表示されます。",
     "set.server.restore_services": "再起動後にサービスを再開する",
     "set.server.restore_services.d":
       "オンにすると、マシンまたは __DEN_TITLE__ の再起動後、動いていたサービスが数件ずつ自動で再開します。あなたが停止したサービスは停止したままです。再開したものはベルでお知らせします。__DEN_CLI__ config services.restore_on_boot=true",

@@ -22,6 +22,8 @@ const KEYS = {
   "menu_load.timeout_ms": "web.menu_load_timeout_ms",
   machine_name: "web.machine_name",
   restore_services_on_boot: "services.restore_on_boot",
+  command_login_env: "services.login_env",
+  command_login_env_skip: "services.login_env_skip",
   server_agent_self_update: "server_agent.self_update",
   server_agent_pin_commit: "server_agent.pin_commit",
   approvals_policy: "approvals.policy",

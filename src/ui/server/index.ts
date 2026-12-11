@@ -1663,6 +1663,12 @@ import {
 } from "../../edge/watch.js";
 import { edgePeerCache } from "../../edge/edge-peer-cache.js";
 import { initLoginPath } from "../../shared/agents/runtime-search.js";
+import {
+  commandEnv,
+  loginEnvReady,
+  loginEnvSkip,
+} from "../../shared/process/login-env.js";
+import { handleLoginEnvRoute, readLoginEnvNow } from "./login-env-routes.js";
 import { nonCanonicalLoopback } from "../../sign-in/loopback-host.js";
 import { searchWithoutCsrf } from "../../sign-in/page-token.js";
 import {
@@ -5796,6 +5802,8 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
         return null;
       }
     })(),
+    command_login_env: user.services?.login_env !== false,
+    command_login_env_skip: loginEnvSkip(user).join(","),
     agents_resume: (() => {
       try {
         const r = agentsResume(() => user);
@@ -6623,6 +6631,13 @@ async function handleRequest(
       log: (l) => serverLog(`  ${l}`, "lifecycle"),
       readBody,
       sendJson: (r, body, status) => sendJson(r, body, status),
+    })
+  )
+    return;
+  if (
+    handleLoginEnvRoute(req, res, pathname, {
+      isAgent: (r) => !!(agentPrincipalOf(r) || auditActorOf(r)),
+      sendJson,
     })
   )
     return;
@@ -7588,7 +7603,7 @@ async function handleRequest(
     const svcProc = spawnStreaming(
       cmdString,
       [],
-      { ...process.env, E2E_ENVIRONMENT: env, ...getSudoEnv() },
+      { ...commandEnv(), E2E_ENVIRONMENT: env, ...getSudoEnv() },
       (line) => {
         mirrorLine(execId, line);
         emit({ type: "line", text: line });
@@ -8107,7 +8122,7 @@ async function handleRequest(
       currentProc = spawnStreaming(
         manifestCmd!,
         [],
-        { ...process.env },
+        commandEnv(),
         (line) => {
           if (confirmed) {
             emit({ type: "line", text: line });
@@ -9420,6 +9435,8 @@ async function handleRequest(
           agents_shell?: unknown;
           agents_draft?: unknown;
           agents_resume?: unknown;
+          command_login_env?: unknown;
+          command_login_env_skip?: unknown;
           restore_services_on_boot?: unknown;
           agent_issue_writes?: unknown;
           coach?: unknown;
@@ -9473,6 +9490,8 @@ async function handleRequest(
         {
           const c = patchCliRows(user as Record<string, unknown>, {
             local_dev: body.local_dev,
+            command_login_env: body.command_login_env,
+            command_login_env_skip: body.command_login_env_skip,
             cli_tabs: body.cli_tabs,
             log_window_lines: body.log_window_lines,
             panes_reconnect: body.panes_reconnect,
@@ -9779,6 +9798,7 @@ async function handleRequest(
         }
         personSetCaps(readUserConfig(), user, denForCaps());
         writeUserConfig(user, auditActorOf(req)?.agent);
+        if (body.command_login_env === true) void readLoginEnvNow();
         if (hubSaved) {
           const saved = hubSaved;
           const m = await import("../../hub-link/hub-change.js");
@@ -10360,6 +10380,7 @@ startupPrune = pruneDeadDaemonsAsync((a, why) => prunedAtStart.set(a, why))
 
 void (async () => {
   await startupPrune;
+  await loginEnvReady();
   const m = await import("../../projects/environment-manager/restore-on-boot.js");
   let wait: number;
   try {
@@ -10606,6 +10627,7 @@ try {
   FIXTURE_SETUP_SECRET.drop();
 }
 void initLoginPath({ timeoutMs: shellPathTimeoutMs() });
+void readLoginEnvNow();
 const ADDRESS_BEFORE = readWebUrl();
 const ADDRESS = migrateWebUrl(() => {
   try {

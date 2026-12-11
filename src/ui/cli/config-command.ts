@@ -196,6 +196,8 @@ function agentsLimitValue(name: string): unknown {
 const DOTTED_SWITCH: Record<string, string> = {
   "agents.keep_running_after_logout": "keep_running_after_logout",
   "services.restore_on_boot": "restore_services_on_boot",
+  "services.login_env": "command_login_env",
+  "services.login_env_skip": "command_login_env_skip",
 };
 
 const HUB_GROUPS: Record<string, "mode" | "cache_seconds"> = {

@@ -36,6 +36,7 @@ import {
 import type { SecretsProvider } from "../../secrets/stores/types.js";
 import { composeCommands } from "../stacks/manifest-commands.js";
 import { buildServiceEnv } from "./service-env.js";
+import { commandEnv } from "../../shared/process/login-env.js";
 import {
   devOpContainerNames,
   diffSpawnedContainers,
@@ -1593,7 +1594,8 @@ export function runServiceCommand(
   const runtime = options.runtime ?? "daemon";
   const workspace = options.workspace ?? getFocusedWorkspaceName() ?? "default";
 
-  const sharedEnv = buildServiceEnv();
+  const base = commandEnv();
+  const sharedEnv = buildServiceEnv(base);
   const env: NodeJS.ProcessEnv = { ...sharedEnv, ...optionEnv };
   const tabEnv = setValues(sharedEnv);
 
@@ -1620,7 +1622,11 @@ export function runServiceCommand(
   }
   const { repoPath, subsystem } = resolved;
   if (resolved.stack)
-    return runStackCommand(resolved.stack, { ...options, workspace, env });
+    return runStackCommand(resolved.stack, {
+      ...options,
+      workspace,
+      env: { ...base, ...env },
+    });
   reconcileDaemonAddress(resolved);
   const explicit = options.explicit ?? true;
   const reportDown = (outcome: DownOutcome): void =>
@@ -1797,7 +1803,7 @@ export function runServiceCommand(
       const proc = spawnStreaming(
         downCmd,
         [],
-        { ...process.env, ...env },
+        { ...base, ...env },
         onLine,
         (exitCode) => {
           unregisterDaemon(resolved.address);
@@ -1983,7 +1989,7 @@ export function runServiceCommand(
   if (interactive) {
     const proc = spawnInteractive(
       cmdString,
-      { ...process.env, ...runEnv },
+      { ...base, ...runEnv },
       onClose,
       repoPath,
     );
@@ -2053,7 +2059,7 @@ export function runServiceCommand(
       const proc = spawnStreaming(
         downCmd,
         [],
-        { ...process.env, ...env },
+        { ...base, ...env },
         onLine,
         (exitCode) => {
           if (exitCode !== 0) {
@@ -2159,7 +2165,7 @@ export function runServiceCommand(
     ? spawnStreaming(
         cmdString,
         [],
-        { ...process.env, ...runEnv },
+        { ...base, ...runEnv },
         onLine,
         wrappedOnClose,
         repoPath,
@@ -2171,7 +2177,7 @@ export function runServiceCommand(
     : spawnStreaming(
         cmdString,
         [],
-        { ...process.env, ...runEnv },
+        { ...base, ...runEnv },
         onLine,
         wrappedOnClose,
         repoPath,

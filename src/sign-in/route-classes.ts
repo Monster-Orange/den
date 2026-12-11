@@ -522,6 +522,11 @@ export const ROUTES: readonly RouteEntry[] = [
     "re-installs Den's launchd jobs in the chosen mode",
   ),
   M(
+    ["POST"],
+    "/api/login-env/read",
+    "reads the person's login shell environment again",
+  ),
+  M(
     ["POST", "DELETE"],
     "/api/agents/signin-token",
     "saves (or removes) the agents' sign-in token in the install's secrets store",

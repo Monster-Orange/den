@@ -1,3 +1,4 @@
+import { loginEnvReady } from "../shared/process/login-env.js";
 import type { ChildProcess } from "child_process";
 import type { ResolvedService } from "../shared/types/index.js";
 import type {
@@ -91,6 +92,7 @@ export async function streamLifecycleExec(
     return;
   }
 
+  await loginEnvReady();
   const result = deps.run({
     address: resolved.address,
     command: cmd,
