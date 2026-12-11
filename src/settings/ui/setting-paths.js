@@ -22,6 +22,7 @@ const KEYS = {
   "address_check.unknown_keep_seconds": "web.address_unknown_keep_seconds",
   "menu_load.timeout_ms": "web.menu_load_timeout_ms",
   machine_name: "web.machine_name",
+  edge_publish_addresses: "edge.publish_addresses",
   restore_services_on_boot: "services.restore_on_boot",
   server_agent_self_update: "server_agent.self_update",
   server_agent_pin_commit: "server_agent.pin_commit",

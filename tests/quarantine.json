@@ -258,6 +258,34 @@
         "sha": "b3b9bd0a7e341b6f4e28877090645172b0e1f210",
         "note": "The owner's name line was missing, on both tries, in PR 2524's run; that pull request touches neither this test nor the account entry, and its previous head 2bc088025 passed this shard. Seen before (issues 1555, 1969). No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-18."
       }
+    },
+    {
+      "file": "tests/unit/server/signin-token.browser.test.ts",
+      "test": "#299: Settings › Sign-in token Clear asks first (the kit's dialog); Cancel keeps it, OK removes it from the store and the row says no token",
+      "issue": 2544,
+      "guards": "security",
+      "added": "2026-12-11",
+      "evidence": {
+        "failed_run": 48789332564,
+        "failed_job": 149998755852,
+        "job": "pr-shards (24.13.0, 5)",
+        "sha": "ded72facc66ae56ac7d339795cd3cdafb6523055",
+        "note": "Timed out after 30 s waiting for the DELETE after the dialog's OK, on PR 2471's run. Through the gate, 1 worker, 10 runs of the file on each tree: next/queue 1a8577c22 failed 2, the PR head failed 2. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-25."
+      }
+    },
+    {
+      "file": "tests/unit/server/agents-terminal.browser.test.ts",
+      "test": "an agent's pane as a terminal (AG-4b) D40: picking an agent puts the keyboard in its terminal a restore's idle focus that lands after a row pick doesn't undo the pick (issue 1992)",
+      "issue": 1992,
+      "guards": "none",
+      "added": "2026-12-11",
+      "evidence": {
+        "failed_run": 48789332564,
+        "failed_job": 149998755915,
+        "job": "pr-shards (24.13.0, 7)",
+        "sha": "ded72facc66ae56ac7d339795cd3cdafb6523055",
+        "note": "\"r1\" never reached coder's terminal, on PR 2471's run. Through the gate, 1 worker, this case 30 times on each tree: next/queue 1a8577c22 failed 4, the PR head failed 2. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-25."
+      }
     }
   ]
 }
