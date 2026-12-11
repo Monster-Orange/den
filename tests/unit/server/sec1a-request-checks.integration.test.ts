@@ -105,6 +105,7 @@ beforeAll(async () => {
     path.join(root, "config", "den.yml"),
     [
       "environments: [local]",
+      "features: { verify: true }",
       "edge:",
       "  org: acme",
       "  domain: acme.localhost",

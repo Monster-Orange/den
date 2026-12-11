@@ -233,6 +233,7 @@ describe("the settings inventory (R21)", () => {
         "language",
         "time_zone",
         "machine_name",
+        "edge_publish_addresses",
         "server_agent_self_update",
         "server_agent_pin_commit",
         "restore_services_on_boot",

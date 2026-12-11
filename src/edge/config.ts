@@ -13,6 +13,7 @@ import { assertDomain, DEFAULT_TRAEFIK_IMAGE } from "./render.js";
 import { tlsStrategyIds } from "./tls.js";
 import { readAccessLogConfig } from "./access-log.js";
 import { parseEdgeArgs } from "./edge-args.js";
+import { parsePublishAddresses } from "./publish-addresses.js";
 import type { EdgeConfig, EdgeTls } from "./types.js";
 
 import { product } from "../shared/product.js";
@@ -28,6 +29,7 @@ interface RawEdge {
   routes?: Record<string, string>;
   state_dir?: string;
   publish?: boolean;
+  publish_addresses?: unknown;
   http_port?: number;
   https_port?: number;
   tls?: unknown;
@@ -321,12 +323,31 @@ export function readEdgeConfig(root: string = getDistRoot()): EdgeConfig {
   return r.config;
 }
 
-function computeEdgeConfig(root: string): EdgeConfig {
+export function readStackEdge(root: string = getDistRoot()): EdgeConfig {
+  const r = cachedRead(`edge-stack:${root}`, () => {
+    try {
+      return readUnmanagedEdge(root)
+        ? {
+            config: {
+              ...computeEdgeConfig(root, true),
+              managed: false as const,
+            },
+          }
+        : { config: readEdgeConfig(root) };
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
+  });
+  if ("error" in r) throw new Error(r.error);
+  return r.config;
+}
+
+function computeEdgeConfig(root: string, shared = false): EdgeConfig {
   const { team: t, user: u } = layers(root);
   const team = (t.edge ?? {}) as RawEdge;
   const user = (u.edge ?? {}) as RawEdge;
-  if (team.managed === false) throw new Error(NOT_MANAGED);
-  if (team.managed !== undefined && team.managed !== true)
+  if (team.managed === false && !shared) throw new Error(NOT_MANAGED);
+  if (![undefined, true, false].includes(team.managed as boolean | undefined))
     throw new Error("edge.managed must be true or false");
   if (!team.org || !team.domain)
     throw new Error(
@@ -343,6 +364,9 @@ function computeEdgeConfig(root: string): EdgeConfig {
     throw new Error("edge.aliases must be a list of domains");
   aliases.forEach(assertDomain);
   const publish = user.publish ?? team.publish ?? true;
+  const publishAddresses = parsePublishAddresses(
+    user.publish_addresses ?? team.publish_addresses,
+  );
   const tls = readTls(team, user, root);
   if (tls.include !== undefined && team.include !== undefined)
     throw new Error(
@@ -382,6 +406,7 @@ function computeEdgeConfig(root: string): EdgeConfig {
           ),
         }
       : null,
+    ...(publish && publishAddresses ? { publishAddresses } : {}),
     stateDir:
       process.env.DEN_EDGE_DIR !== undefined
         ? expandHome(process.env.DEN_EDGE_DIR)

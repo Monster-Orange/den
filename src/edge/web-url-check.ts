@@ -5,6 +5,7 @@ export function isLoopbackName(host: string): boolean {
     h.endsWith(".localhost") ||
     h === "::1" ||
     h === "::" ||
+    /^::([0-9a-f]{1,4}(:[0-9a-f]{1,4})?|(\d{1,3}\.){3}\d{1,3})$/.test(h) ||
     /^::ffff:(127\.|7f[0-9a-f]{2}:)/.test(h) ||
     /^127\./.test(h) ||
     h === "0.0.0.0"

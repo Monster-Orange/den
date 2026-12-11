@@ -31,6 +31,7 @@ describe("readMcpConfig", () => {
       runTestsEnvs: ["local"],
       logsRemote: false,
       approvals: true,
+      features: { verify: false, releases: false },
     });
   });
 
@@ -52,6 +53,7 @@ describe("readMcpConfig", () => {
       runTestsEnvs: ["local", "dev"],
       logsRemote: true,
       approvals: true,
+      features: { verify: false, releases: false },
     });
   });
 

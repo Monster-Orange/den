@@ -3,6 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
 import { writeRotation } from "../../../src/shared/agents/rotation.js";
+import { setPoc } from "../../../src/shared/agents/standing.js";
 import { loadPty } from "../../../src/sessions/pty.js";
 import { GOOD_HANDOFF } from "../agents/helpers/handoff.js";
 import { signInPage } from "./helpers/signed-in.js";
@@ -43,6 +44,7 @@ beforeAll(async () => {
         version: string;
       }[]
     )[0]?.version ?? "";
+  setPoc(s.stateDir, "north", "merger");
   for (const [id, compactions] of [
     ["relay", 3],
     ["drift", 3],
