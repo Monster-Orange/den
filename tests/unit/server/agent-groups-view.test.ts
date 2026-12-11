@@ -231,11 +231,12 @@ describe("By need, By project, By group (issues 773 and 750)", () => {
   const ids = (xs: { id?: unknown }[]) => xs.map((r) => r.id);
 
   it("the switch: By need, By project, By group, in that order", () => {
-    for (const by of ["need", "project", "group"]) {
+    for (const by of ["need", "project", "mine", "group"]) {
       const s = viewSwitchHtml(OK, by, t);
       expect([...s.matchAll(/data-by="(\w+)"/g)].map((m) => m[1])).toEqual([
         "need",
         "project",
+        "mine",
         "group",
       ]);
       expect(s).toContain(`data-by="${by}" aria-pressed="true"`);

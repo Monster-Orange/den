@@ -234,6 +234,12 @@
     "scope": "user",
     "keys": []
   },
+  "agents.list_view": {
+    "scope": "user",
+    "keys": [
+      "agents_list_view"
+    ]
+  },
   "agents.layout": {
     "scope": "user",
     "keys": [

@@ -115,7 +115,7 @@ function setBy(by) {
       "save",
       (headers) =>
         api("POST", "/api/settings", { agents_list_view: st.by }, { headers }),
-      {},
+      { button: st.root?.querySelector(`#agl [data-by="${st.by}"]`) },
     );
   paintList();
 }
@@ -188,7 +188,10 @@ async function savedLayout() {
     st.reconnect = reconnectOptions(b?.panes_reconnect);
     if (Number.isInteger(b?.agents_helpers_shown) && b.agents_helpers_shown > 0)
       st.helpersShown = b.agents_helpers_shown;
-    if (["need", "project", "mine"].includes(b?.agents_list_view) && st.by !== "group")
+    if (
+      ["need", "project", "mine"].includes(b?.agents_list_view) &&
+      localStorage.getItem("den-agents-by") === null
+    )
       st.by = b.agents_list_view;
     return LAYOUTS.includes(b?.agents_layout) ? b.agents_layout : "focus";
   } catch {

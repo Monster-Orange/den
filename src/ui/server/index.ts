@@ -9800,7 +9800,7 @@ async function handleRequest(
           time_zone: timeZonePref(user.time_zone),
           ...netData(user),
           ...agentGitSettingsData(user),
-        ...agentPrefs(user),
+          ...agentPrefs(user),
           coach_counts: coachCounts(user),
           bell_kinds: bellKinds(user),
           bell_fold_days: bellFoldDays(user),

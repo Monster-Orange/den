@@ -180,6 +180,7 @@
     ["agents.compaction_pause", "agents"],
     ["agents.instruction_share", "agents"],
     ["agents.context_tokens", "agents"],
+    ["agents.list_view", "agents"],
     ["agents.layout", "agents"],
     ["agents.coach", "agents"],
     ["agents.coach_counts", "agents"],

@@ -27,11 +27,15 @@ function pinItems(r) {
   ];
 }
 
+const rowButton = (r) =>
+  st.root?.querySelector(`#agl button[data-id="${CSS.escape(r.id)}"]`);
+
 async function pinRow(r, pinned, focusRow) {
   await window.denShell.busyAction(
     "save",
     (headers) => api("POST", agentPath(r, "order"), { pinned }, { headers }),
     {
+      button: rowButton(r),
       success: () =>
         t(pinned ? "ag.pinned" : "ag.unpinned", { id: displayName(r) }),
     },
@@ -78,7 +82,7 @@ async function moveScoped(r, scope, to, focusRow) {
         { within: scope.within, shown },
         { headers },
       ),
-    {},
+    { button: rowButton(r) },
   );
   await refresh();
   announceOrder(
