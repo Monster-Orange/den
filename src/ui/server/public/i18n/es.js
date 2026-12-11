@@ -9,8 +9,7 @@
     "hubp.unlinked": "Se desvinculó {project} del proyecto de Hub {hub}.",
     "gate.priorityOffDone": "La prioridad de versión está desactivada.",
     "dlg.autoOffDone": "El inicio automático de {repo} está desactivado.",
-    "dlg.autoOffDeps":
-      "Es una dependencia obligatoria de: {list}. El inicio de su proyecto puede fallar mientras esté desactivado.",
+    "dlg.autoOffDeps": "Es una dependencia obligatoria de: {list}. El inicio de su proyecto puede fallar mientras esté desactivado.",
     "dlg.autoFail": "No se pudo cambiar el inicio automático de {repo}.",
     "pmode.changed": "Se cambió el modo del proyecto.",
     "acct.moved": "Se cambió el orden.",
@@ -1124,8 +1123,7 @@
     "set.server.pin_commit.o.push": "Subirla",
     "set.server.pin_commit.o.pr": "Abrir un PR",
     "set.server.pin_commit.o.off": "No",
-    "set.server.pin_commit.find":
-      "pin fijar fijada actualizar actualización commit subir",
+    "set.server.pin_commit.find": "pin fijar fijada actualizar actualización commit subir",
     "set.server.update_check": "Comprobaciones de versión",
     "set.server.update_check.d":
       "De dónde viene la opción Versiones nuevas, y cuándo __DEN_TITLE__ buscó una versión nueva por última vez y cuándo vuelve a buscar.",
@@ -1226,8 +1224,7 @@
       "Vigilancia de GitHub: minutos antes de avisar otra vez un resultado",
     "set.server.github_retell.d":
       "Cuando la pull request de una vigilancia terminada no recibe un push nuevo ni un comentario en estos minutos, Den le avisa a su agente el resultado una vez más. Una vigilancia de archivo se avisa otra vez tras el mismo tiempo. __DEN_CLI__ config github.watch_retell_minutes=15",
-    "set.server.github_retell_tries":
-      "Vigilancia de GitHub: intentos antes de dejar de avisar de nuevo",
+    "set.server.github_retell_tries": "Vigilancia de GitHub: intentos antes de dejar de avisar de nuevo",
     "set.server.github_retell_tries.d":
       "Antes de avisar de nuevo un resultado, Den le pregunta a GitHub si la pull request cambió. Cuando GitHub no responde, Den lo intenta otra vez tras el intervalo de vigilancia, luego el doble de tiempo cada vez, y para tras este número de intentos. Nunca pregunta mientras el presupuesto de la API de GitHub está por debajo del mínimo de Den. __DEN_CLI__ config github.watch_retell_tries=5",
     "set.server.ready_probe": "Comprobación de que está listo, en segundos",
@@ -2636,15 +2633,11 @@
       "Es el agente que lo pidió: se detiene cuando lo permites, y su respuesta para ti termina ahí.",
     "ap.det.agent_stop.reason": "Motivo: {v}",
     "ap.det.agent_stop.stopped": "Ya está detenido.",
-    "ap.det.agent_stop.midturn":
-      "Está en medio de un turno: Den lo detiene cuando termine.",
+    "ap.det.agent_stop.midturn": "Está en medio de un turno: Den lo detiene cuando termine.",
     "ap.det.agent_stop.idle": "Está libre: Den lo detiene ahora.",
-    "ap.det.agent_stop.remove":
-      "Cada uno se elimina tras detenerse: su historial queda en la auditoría.",
-    "ap.det.agent_stop.resumable":
-      "Cada uno se puede reanudar: esto no es eliminar.",
-    "ap.det.agent_stop.self":
-      "Esta lista incluye al agente que lo pidió: también se detiene, y su respuesta para ti termina ahí.",
+    "ap.det.agent_stop.remove": "Cada uno se elimina tras detenerse: su historial queda en la auditoría.",
+    "ap.det.agent_stop.resumable": "Cada uno se puede reanudar: esto no es eliminar.",
+    "ap.det.agent_stop.self": "Esta lista incluye al agente que lo pidió: también se detiene, y su respuesta para ti termina ahí.",
     "ap.det.agent_mode.loosens": "Esto deja que {agent} actúe sin preguntarte.",
     "ap.det.agent_mode.now": "Ahora: su propio modo, {mode}",
     "ap.det.agent_mode.then": "Después: sigue al proyecto, {mode}",
@@ -2977,8 +2970,7 @@
     "ap.mcp.removeWarn":
       "Los agentes de {project} pierden las herramientas de {name} en su próximo inicio o reanudación.",
     "ap.mcp.urlChange": "MCP {name}: de {from} a {to}",
-    "crit.off":
-      "Desactivado: los agentes siguen el ajuste de escrituras de agentes de arriba.",
+    "crit.off": "Desactivado: los agentes siguen el ajuste de escrituras de agentes de arriba.",
     "crit.dflt": "{n} están activados para todos los proyectos.",
     "crit.dfltOne": "1 está activado para todos los proyectos.",
     "crit.dfltNone": "Ninguno está activado para todos los proyectos.",
@@ -3033,8 +3025,7 @@
     "crit.k.den_pin_commit": "Fijar Den en una versión",
     "crit.k.den_sandbox_on": "Activar el aislamiento de Den",
     "crit.k.den_env_hold_on": "Retener lo que los agentes reciben del entorno",
-    "crit.k.den_env_allow_keep":
-      "Dejar que los agentes conserven variables con nombre",
+    "crit.k.den_env_allow_keep": "Dejar que los agentes conserven variables con nombre",
     "crit.k.web_url_set": "Cambiar la dirección web de Den",
     "crit.k.state_folder_own": "Tomar la carpeta de estado de Den",
     "crit.k.hub_connect": "Conectar Den con Hub",
@@ -3042,12 +3033,9 @@
     "crit.k.gate_settings_set": "Cambiar cómo se turnan las pruebas",
     "crit.k.gate_box_set": "Añadir o cambiar una máquina de prueba",
     "crit.k.gate_box_remove": "Quitar una máquina de prueba",
-    "crit.k.gate_runner_token_create":
-      "Crear una clave para un ejecutor de pruebas",
-    "crit.k.gate_runner_entry_set":
-      "Cambiar la entrada de un ejecutor de pruebas",
-    "crit.k.test_person_setup":
-      "Preparar la persona de prueba de una instalación de prueba",
+    "crit.k.gate_runner_token_create": "Crear una clave para un ejecutor de pruebas",
+    "crit.k.gate_runner_entry_set": "Cambiar la entrada de un ejecutor de pruebas",
+    "crit.k.test_person_setup": "Preparar la persona de prueba de una instalación de prueba",
     "crit.k.embed_key_create": "Crear una clave para una app",
     "crit.k.embed_key_revoke": "Revocar la clave de una app",
     "pmode.none": "Usar el de todo Den",
@@ -3140,32 +3128,21 @@
     "pf.need.instr": "Escribe sus instrucciones.",
     "pf.need.desc": "Di en una línea qué hace.",
     "pf.packs": "Cargar paquetes de skills",
-    "pf.roleHelp":
-      "Rellena Instrucciones, Categoría y Permiso. Puedes cambiarlos después.",
-    "pf.roleAsk":
-      "¿Reemplazar tus Instrucciones, Categoría y Permiso por los de {role}?",
+    "pf.roleHelp": "Rellena Instrucciones, Categoría y Permiso. Puedes cambiarlos después.",
+    "pf.roleAsk": "¿Reemplazar tus Instrucciones, Categoría y Permiso por los de {role}?",
     "pf.roleReplace": "Reemplazar",
     "pf.roleKeep": "Conservar los míos",
-    "pf.packsOwn":
-      "Activado: usa los paquetes propios de esta persona ({n}). Desactivado: ninguno.",
-    "pf.packsInstall":
-      "Activado: los paquetes de skills de la instalación. Desactivado: ninguno.",
+    "pf.packsOwn": "Activado: usa los paquetes propios de esta persona ({n}). Desactivado: ninguno.",
+    "pf.packsInstall": "Activado: los paquetes de skills de la instalación. Desactivado: ninguno.",
     "pe.editB": "Editar",
-    "ap.do.persona_hub_allow":
-      "Dejar que la persona de Hub {name} (v{version}) use su propio modo y sus órdenes",
-    "crit.k.persona_hub_allow":
-      "Permitir el modo y las órdenes de una persona de Hub",
-    "ap.det.persona_hub_allow.persona":
-      "Persona: {name}, versión {version}, de Hub",
+    "ap.do.persona_hub_allow": "Dejar que la persona de Hub {name} (v{version}) use su propio modo y sus órdenes",
+    "crit.k.persona_hub_allow": "Permitir el modo y las órdenes de una persona de Hub",
+    "ap.det.persona_hub_allow.persona": "Persona: {name}, versión {version}, de Hub",
     "ap.det.persona_hub_allow.mode": "Modo: {mode}",
-    "ap.det.persona_hub_allow.commands":
-      "Órdenes que ejecuta sin preguntar: {commands}",
-    "ap.det.persona_hub_allow.runtime":
-      "Entorno al que Den no puede imponer un modo: {runtime}",
-    "ap.det.persona_hub_allow.then":
-      "Los agentes con esta versión los reciben al arrancar o reiniciar. Una versión nueva vuelve a preguntar.",
-    "pe.whatHub":
-      "Las instrucciones con las que trabaja un agente. Las personas de Hub son de tu empresa. Edítalas en Hub.",
+    "ap.det.persona_hub_allow.commands": "Órdenes que ejecuta sin preguntar: {commands}",
+    "ap.det.persona_hub_allow.runtime": "Entorno al que Den no puede imponer un modo: {runtime}",
+    "ap.det.persona_hub_allow.then": "Los agentes con esta versión los reciben al arrancar o reiniciar. Una versión nueva vuelve a preguntar.",
+    "pe.whatHub": "Las instrucciones con las que trabaja un agente. Las personas de Hub son de tu empresa. Edítalas en Hub.",
     "pe.f.label": "Mostrar",
     "pe.f.all": "Todas",
     "pe.f.hub": "De Hub",
@@ -3177,19 +3154,15 @@
     "pe.agents.n": "{n} agentes",
     "pe.hub.from": "De Hub",
     "pe.hub.fromAt": "De Hub · {company}",
-    "pe.hub.unlinked":
-      "Vincula este Den con el Hub de tu empresa para usar las personas que se comparten allí.",
+    "pe.hub.unlinked": "Vincula este Den con el Hub de tu empresa para usar las personas que se comparten allí.",
     "pe.hub.link": "Vincular con Hub",
     "pe.hub.readAt": "Leídas {ago}",
     "pe.hub.readNow": "Leer ahora",
     "pe.hub.never": "Todavía sin leer.",
     "pe.hub.tryAgain": "Reintentar",
-    "pe.hub.unreachable":
-      "No se puede conectar con Hub. Se muestra la copia de {ago}, y los agentes pueden seguir usándola.",
-    "pe.hub.unreachableNever":
-      "No se puede conectar con Hub y todavía no se ha leído nada. Revisa el vínculo y reintenta.",
-    "pe.hub.rejected":
-      "Hub ya no acepta este Den. Vuelve a conectarlo en Ajustes, Hub.",
+    "pe.hub.unreachable": "No se puede conectar con Hub. Se muestra la copia de {ago}, y los agentes pueden seguir usándola.",
+    "pe.hub.unreachableNever": "No se puede conectar con Hub y todavía no se ha leído nada. Revisa el vínculo y reintenta.",
+    "pe.hub.rejected": "Hub ya no acepta este Den. Vuelve a conectarlo en Ajustes, Hub.",
     "pe.hub.noSupport": "Este Hub todavía no ofrece personas a este Den.",
     "pe.hub.empty": "Nadie ha compartido una persona contigo todavía.",
     "pe.hub.new": "Nueva persona en Hub",
@@ -3205,24 +3178,15 @@
     "pe.hub.allowed": "Permitido: {what}",
     "pe.copy.ok": "Copiar a Hub",
     "pe.copy.title": "¿Copiar {n} a Hub?",
-    "pe.copy.body":
-      "Hub recibe su nombre, descripción, rol e instrucciones, como una persona que solo ves tú. Compártela en Hub. Su modo y sus órdenes se quedan aquí.",
-    "pe.copy.done":
-      "{n} ya está en Hub. Solo la ves tú hasta que la compartas allí.",
-    "pe.copy.persona_exists":
-      "Ya tienes una persona con este nombre en Hub. Edítala en Hub o duplica esta con otro nombre.",
-    "pe.copy.persona_forbidden":
-      "Hub no te permite añadir personas. Pídeselo a un administrador de tu empresa en Hub.",
-    "pe.copy.persona_invalid":
-      "Hub rechazó el campo {field} de la persona. Acórtalo o cámbialo y vuelve a copiar.",
-    "pe.copy.hub_unlinked":
-      "Este Den no está vinculado con un Hub. Vincúlalo en Ajustes, Hub.",
-    "pe.copy.hub_rejected":
-      "Hub ya no acepta este Den. Vuelve a conectarlo en Ajustes, Hub.",
-    "pe.copy.hub_no_personas":
-      "Este Hub todavía no admite personas. Reintenta cuando se actualice.",
-    "pe.copy.hub_unreachable":
-      "No se pudo conectar con Hub, así que no se copió nada. Reintenta.",
+    "pe.copy.body": "Hub recibe su nombre, descripción, rol e instrucciones, como una persona que solo ves tú. Compártela en Hub. Su modo y sus órdenes se quedan aquí.",
+    "pe.copy.done": "{n} ya está en Hub. Solo la ves tú hasta que la compartas allí.",
+    "pe.copy.persona_exists": "Ya tienes una persona con este nombre en Hub. Edítala en Hub o duplica esta con otro nombre.",
+    "pe.copy.persona_forbidden": "Hub no te permite añadir personas. Pídeselo a un administrador de tu empresa en Hub.",
+    "pe.copy.persona_invalid": "Hub rechazó el campo {field} de la persona. Acórtalo o cámbialo y vuelve a copiar.",
+    "pe.copy.hub_unlinked": "Este Den no está vinculado con un Hub. Vincúlalo en Ajustes, Hub.",
+    "pe.copy.hub_rejected": "Hub ya no acepta este Den. Vuelve a conectarlo en Ajustes, Hub.",
+    "pe.copy.hub_no_personas": "Este Hub todavía no admite personas. Reintenta cuando se actualice.",
+    "pe.copy.hub_unreachable": "No se pudo conectar con Hub, así que no se copió nada. Reintenta.",
     "pe.view": "Ver",
     "pe.save": "Guardar persona",
     "pe.del": "Eliminar",
@@ -3436,10 +3400,8 @@
       "Reiniciados para las herramientas de Den {v}: {ids}",
     "bell.m.noHub": "{n} agentes empezaron sin Hub",
     "bell.m.restartFailed": "{name} no volvió tras un reinicio: {why}",
-    "bell.m.contextStartOver":
-      "{name} empieza con {tokens} tokens, por encima del límite de {limit}, así que Den no lo releva por eso. Suba su límite de tamaño del contexto.",
-    "bell.m.relaunchHeld":
-      "{name} vuelve a necesitar relevo, pero Den lo relanzó hace menos de {minutes} minutos, así que espera.",
+    "bell.m.contextStartOver": "{name} empieza con {tokens} tokens, por encima del límite de {limit}, así que Den no lo releva por eso. Suba su límite de tamaño del contexto.",
+    "bell.m.relaunchHeld": "{name} vuelve a necesitar relevo, pero Den lo relanzó hace menos de {minutes} minutos, así que espera.",
     "bell.m.turnWaitExpired":
       "{name}: caducó la petición en cola: Den no vio terminar su turno en {minutes} min. Pídelo de nuevo, o hazlo ahora para interrumpirlo.",
     "bell.m.unaskedExit":
@@ -4625,8 +4587,7 @@
     "set.ui.appKeyNoOrigin":
       "Primero añade la aplicación web a la lista de arriba.",
     "set.ui.hub.waiting": "Esperando a que apruebes esta instalación en Hub…",
-    "set.ui.hub.notConnectedLine":
-      "Sin conectar. Escribe la dirección de tu Hub y pulsa Conectar.",
+    "set.ui.hub.notConnectedLine": "Sin conectar. Escribe la dirección de tu Hub y pulsa Conectar.",
     "set.ui.yourProjects": "Tus proyectos",
     "set.ui.rot.noOverride": "Sin excepción",
     "set.ui.hub.docs": "Leer sobre Hub",
@@ -4855,8 +4816,7 @@
     "set.ui.default": "Predeterminado",
     "set.ui.saved": "✓ Guardado",
     "set.ui.saveFailed": "✗ No se pudo guardar",
-    "set.ui.rowFailed":
-      "No se pudo cargar este ajuste. Cierra Ajustes y vuelve a abrirlo para intentarlo de nuevo.",
+    "set.ui.rowFailed": "No se pudo cargar este ajuste. Cierra Ajustes y vuelve a abrirlo para intentarlo de nuevo.",
     "set.ui.loadFailed": "No se cargaron los ajustes.",
     "set.ui.reload": "Vuelve a cargar para intentarlo de nuevo.",
     "set.ui.matching": "{n} coincidencias",
@@ -5019,8 +4979,7 @@
     "set.agents.helpers_shown.o.5": "5",
     "set.agents.helpers_shown.o.10": "10",
     "setc.alerts-server": "Entrega de avisos",
-    "setc.alerts-server.d":
-      "Cómo este Den lleva los avisos a tus pestañas abiertas y dispositivos: cuánto espera, cuánto se guarda un push y cuántas pestañas los reciben. Se aplican a todo el Den.",
+    "setc.alerts-server.d": "Cómo este Den lleva los avisos a tus pestañas abiertas y dispositivos: cuánto espera, cuánto se guarda un push y cuántas pestañas los reciben. Se aplican a todo el Den.",
     "setc.notifications": "Notificaciones",
     "setc.notifications.d":
       "Qué aparece en la campana y se suma a su insignia. Son decisiones tuyas. Apagado significa sin elemento en la campana y sin insignia. El registro de actividad lo sigue anotando.",
