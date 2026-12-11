@@ -21,8 +21,11 @@ const realDeps: ProviderCheckDeps = {
   now: () => Date.now(),
 };
 
+const COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
+
 export function providerErrorLine(log: string, file: string): string | null {
-  for (const line of log.split("\n")) {
+  for (const raw of log.split("\n")) {
+    const line = raw.replace(COLOUR, "");
     if (!/\b(level=error|ERR)\b/.test(line)) continue;
     if (!/providerName=file|provider=file|file provider/i.test(line)) continue;
     const named = /[\w.-]+\.ya?ml/.exec(line)?.[0];

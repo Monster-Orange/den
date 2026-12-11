@@ -40,6 +40,18 @@ const ERR = (f: string) =>
 const watch = (d: string, file: string, probe?: () => boolean | null) =>
   beginWatch({ stateDir: d, container: "c", file, probe });
 
+const REAL_TRAEFIK_V3 =
+  '\u001b[90m2026-12-11T23:05:06Z\u001b[0m \u001b[31mERR\u001b[0m \u001b[1mError while building configuration (for the first time)\u001b[0m \u001b[36merror=\u001b[0m\u001b[31m\u001b[1m"collecting file configs: /etc/edge/dynamic/stack-field.yml: field not found, node: noSuchField"\u001b[0m\u001b[0m \u001b[36mproviderName=\u001b[0mfile';
+
+describe("Traefik's real console line (issue 2408)", () => {
+  it("is matched for its own file, with the colour codes in it", () => {
+    expect(
+      providerErrorLine(REAL_TRAEFIK_V3, "stack-field.yml"),
+    ).not.toBeNull();
+    expect(providerErrorLine(REAL_TRAEFIK_V3, "stack-other.yml")).toBeNull();
+  });
+});
+
 describe("ask Traefik after a route file is written (issue 2408)", () => {
   it("moves the new file to rejected/ and names its code on a file provider error", () => {
     const d = state();
