@@ -48,3 +48,40 @@ export function setAsideLine(set: SetAside[]): string {
     )
     .join("\n");
 }
+
+export function listRejectedRoutes(stateDir: string): SetAside[] {
+  const dir = path.join(stateDir, REJECTED_DIR);
+  let names: string[];
+  try {
+    names = fs.readdirSync(dir).sort();
+  } catch {
+    return [];
+  }
+  return names.map((file) => {
+    let code = "stack_routes.unreadable";
+    try {
+      const p = routeFileProblem(
+        fs.readFileSync(path.join(dir, file), "utf-8"),
+      );
+      code = p ? `stack_routes.${p.code}` : "stack_routes.rejected";
+    } catch {
+      /* empty */
+    }
+    return { file, code };
+  });
+}
+
+export function setAsideBeforeWrite(
+  stateDir: string,
+  stack: string,
+  ownFile: string,
+): void {
+  const set = setAsideRejectedRoutes(stateDir);
+  const line = setAsideLine(set);
+  if (line) process.stderr.write(line + "\n");
+  const own = set.find((s) => s.file === ownFile);
+  if (own)
+    throw new Error(
+      `stack ${stack}: its route file in the edge was one the edge would reject, so it was set aside in ${REJECTED_DIR}/ (${own.code}). Run stack up again.`,
+    );
+}

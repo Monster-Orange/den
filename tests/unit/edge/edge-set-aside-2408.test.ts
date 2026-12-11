@@ -47,3 +47,30 @@ describe("a bad stack route file never stays beside the good ones (issue 2408)",
     expect(fs.existsSync(path.join(d, "rejected"))).toBe(false);
   });
 });
+
+import {
+  listRejectedRoutes,
+  setAsideBeforeWrite,
+} from "../../../src/edge/rejected-routes.js";
+
+describe("what was set aside is named (issue 2408)", () => {
+  it("lists rejected/ files with their code", () => {
+    const d = state({
+      "stack-bad.yml": "http:\n  routers: {}\n  services: {}\n",
+    });
+    setAsideRejectedRoutes(d);
+    expect(listRejectedRoutes(d)).toEqual([
+      { file: "stack-bad.yml", code: "stack_routes.no_routers" },
+    ]);
+  });
+
+  it("stack up of the stack whose own file was bad fails with the code", () => {
+    const d = state({
+      "stack-bad.yml": "http:\n  routers: {}\n  services: {}\n",
+    });
+    expect(() => setAsideBeforeWrite(d, "bad", "stack-bad.yml")).toThrow(
+      /stack_routes\.no_routers/,
+    );
+    expect(() => setAsideBeforeWrite(d, "bad", "stack-bad.yml")).not.toThrow();
+  });
+});

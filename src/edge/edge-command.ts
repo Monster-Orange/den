@@ -10,6 +10,7 @@ import {
   routerUrls,
   type IncludedRouter,
 } from "./included.js";
+import { listRejectedRoutes } from "./rejected-routes.js";
 import {
   type EdgeStatus,
   edgeRoutes,
@@ -170,6 +171,8 @@ export async function cmdEdge(args: string[]): Promise<void> {
         console.log(
           `${includedUrl(r).padEnd(52)} → ${r.upstream || "?"}  (stack: ${r.file})`,
         );
+      for (const r of listRejectedRoutes(cfg.stateDir))
+        console.log(chalk.yellow(`rejected/${r.file}: ${r.code}`));
       for (const e of [...inc.errors, ...stk.errors])
         console.log(chalk.yellow(`${e.file}: not read (${e.error})`));
       return;
@@ -211,6 +214,8 @@ export async function cmdEdge(args: string[]): Promise<void> {
 
 function printStatusWarnings(st: EdgeStatus): void {
   for (const w of st.accessLog.warnings) console.log(chalk.yellow(`  ⚠  ${w}`));
+  for (const r of st.rejected)
+    console.log(chalk.yellow(`  ⚠  rejected/${r.file}: ${r.code}`));
   for (const e of st.stackErrors)
     console.log(
       chalk.yellow(
