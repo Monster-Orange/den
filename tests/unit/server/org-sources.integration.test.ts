@@ -19,7 +19,7 @@ function distribution(
 ): string {
   const root = path.join(tmp, name);
   write(path.join(root, "den.yml"), "product:\n  name: den\n");
-  write(path.join(root, "config", "den.yml"), [...denYml, ""].join("\n"));
+  write(path.join(root, "config", "den.yml"), [...denYml, "features: { releases: true }", ""].join("\n"));
   write(
     path.join(root, "config", "local", "service-catalog.yml"),
     [...catalog, ""].join("\n"),

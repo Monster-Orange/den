@@ -5811,6 +5811,7 @@
     dock: false,
     dockHeight: 0,
     edge: null,
+    features: { verify: false, releases: false },
     identity: null,
     pinUrls: {},
     pinOff: {},
@@ -6059,7 +6060,7 @@
     var out = [];
     gs.forEach(function (g) {
       NAV.filter(function (n) {
-        return n.group === g.id;
+        return n.group === g.id && state.features[n.feature] !== false;
       })
         .sort(function (a, b) {
           return rank(a.id) - rank(b.id) || byOrder(a, b);
@@ -6578,6 +6579,7 @@
       group: "verify",
       order: 10,
       href: "/verify",
+      feature: "verify",
     },
     {
       id: "tests",
@@ -6602,6 +6604,7 @@
       group: "ship",
       order: 20,
       href: "/release",
+      feature: "releases",
     },
     {
       id: "edge",
@@ -6625,6 +6628,7 @@
       href: n.href,
       badge: n.badge || null,
       when: n.when || null,
+      feature: n.feature,
       keywords: n.keywords || [],
       from: null,
     });
@@ -10348,6 +10352,7 @@
       })
       .then(function (s) {
         if (s && s.feedback_enabled === false) setState({ reportOff: true });
+        if (s && s.features) setState({ features: s.features });
         if (!s || !s.shell) return;
         setState({
           pinList: pinTuples(s.shell.pins),

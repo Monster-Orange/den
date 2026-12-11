@@ -102,6 +102,7 @@ const cfg = (over: Partial<ResolvedMcpConfig> = {}): ResolvedMcpConfig => ({
   runTestsEnvs: ["local"],
   logsRemote: false,
   approvals: true,
+  features: { verify: true, releases: true },
   ...over,
 });
 

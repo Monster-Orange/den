@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.107] - unreleased
 
+### Migrations
+
+- Verify and Ship › Releases are now off (issue 2486). If you use either, add it to the distribution's config file, `config/<product>.yml`: `features:` with `verify: true`, `releases: true`, or both. Nothing is deleted while one is off. With Releases off, agents no longer have `release_status`; Den's last update of itself (`denUpdate`) is in `status` instead.
+
 ### Added
 
 - "Copy all to Hub" for personas, as one request you allow once (issue 2474). It lists each persona as copy, skip (already in Hub) or rename: a persona whose name a different one has in Hub is copied as "<name> (from <Den>)", and nothing in Hub is overwritten. Use the button on the Personas page, `agents personas copy-to-hub` (add `--dry-run` to only list), or the MCP tool `persona_copy_all`. Personas kept from an earlier Den are now labelled "kept from an earlier Den", not "builtin". An agent can ask for it; only your Allow runs it.

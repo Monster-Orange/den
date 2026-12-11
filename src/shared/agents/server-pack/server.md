@@ -118,7 +118,9 @@ Reads (they change nothing):
 - `logs_search`, `logs_tail`: a service's logs.
 - `tests_available`, `security_latest`, `release_status`: tests, the
   latest security scans, and releases. `release_status` also has Den's
-  last update of itself and the new Den's doctor results from it.
+  last update of itself and the new Den's doctor results from it. With
+  `features.releases` off there is no `release_status`, and `status` has
+  that update instead.
 - `repos_detect`, `manifest_draft`, `manifest_validate`: find repos,
   draft and check a side-car manifest.
 - `agent_helpers`: an agent's helpers.
@@ -273,7 +275,7 @@ Only when Den's config turns them on (`mcp.actions`):
 
 - `workspace_sync`: sync a project's managed repos.
 - `run_tests`: run tests.
-- `verify_run`: run Verify's plan. Here it runs at once; on a shared
+- `verify_run`, only with `features.verify` on: run Verify's plan. Here it runs at once; on a shared
   environment it waits for the person's Allow, always.
 - `agent_resume`: resume an agent. `agent_import`'s list of
   conversations.
