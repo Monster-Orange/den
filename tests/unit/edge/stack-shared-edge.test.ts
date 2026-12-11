@@ -192,3 +192,32 @@ describe("take-over in a Den that runs its own edge", () => {
     ).toEqual([]);
   });
 });
+
+describe("take-over names the stacks it is for", () => {
+  it("a stack in the start order that the request did not name is refused, not taken over", () => {
+    const edge = { ...ctx.edge, stateDir: path.join(tmp, "state") };
+    const second: StackContext = {
+      ...ctx,
+      edge,
+      shared: { id: "12345678", name: "second-den" },
+      takeOver: ["other"],
+    };
+    s.generate = ["SECRET_KEY"];
+    s.routes = {};
+    const old = path.join(tmp, "state", "stacks", "webapp-main");
+    fs.mkdirSync(old, { recursive: true });
+    fs.writeFileSync(path.join(old, "generated.env"), "SECRET_KEY=old\n");
+    mockSpawnSync.mockImplementation((...a: unknown[]) => {
+      const args = a[1] as string[];
+      return {
+        status: 0,
+        stdout: args.includes("{{.State.Running}}") ? "true" : "",
+        stderr: "",
+      };
+    });
+    expect(() => stackUp(second, s)).toThrow(/--take-over-secrets/);
+    expect(
+      fs.existsSync(path.join(tmp, "state", "stacks", "12345678.webapp-main")),
+    ).toBe(false);
+  });
+});

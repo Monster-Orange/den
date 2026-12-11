@@ -29,7 +29,7 @@ const NOT_TOOLS: Readonly<Record<string, string>> = {
   no_run: "repo_add's and manifest_draft's parameter",
   browser_endpoint: "gate_slot_request's parameter",
   routing_variable: "gate_runner_entry_set's parameter",
-  take_over: "service_up's and service_try's parameter",
+  take_over: "service_try's parameter",
   node_modules: "npm's folder",
   rolled_back: "an update's state",
   pr_opened: "a pin step's state (release_status's denUpdate.pin.state)",

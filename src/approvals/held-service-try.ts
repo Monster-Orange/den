@@ -1,6 +1,7 @@
 import { createHash } from "crypto";
 import type { HeldAction, HeldCheck } from "./approval-routes.js";
 import { line, reviewLines } from "./review-lines.js";
+import type { CriticalArea } from "./approval-policy.js";
 
 export interface TryResult {
   ok: boolean;
@@ -77,6 +78,7 @@ export function serviceTryAction(
           ...(takeOver ? { take_over: true } : {}),
           up,
         },
+        ...(takeOver ? { areas: ["secrets" as CriticalArea] } : {}),
         summary: `start ${t.address}${workspace ? ` in project "${workspace}"` : ""}${activates ? ` (this activates ${workspace})` : ""}${takeOver ? " (taking over the old Den's generated secrets)" : ""}`,
         params: {
           service: t.address,

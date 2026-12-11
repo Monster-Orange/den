@@ -539,7 +539,11 @@ export function stackUp(
   } = {},
 ) {
   assertStackStartable(ctx, s);
-  prepareSecrets(ctx, s, opts.takeOver ?? ctx.takeOver === true);
+  prepareSecrets(
+    ctx,
+    s,
+    opts.takeOver ?? ctx.takeOver?.includes(s.name) === true,
+  );
   const secrets = secretComposeEnv(s, opts.secretEnv);
   const resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
   const needs = providerServices(s);

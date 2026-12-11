@@ -1315,11 +1315,17 @@ stack namespace (so the compose project, and with it the volumes, keep their
 names), then run `stack up <stack> --take-over-secrets` in the second Den.
 It copies the edge Den's `generated.env` into the second Den's folder (folder
 0700, file 0600), leaves the old file in place and prints where it came from.
-It is refused when the stack still has containers or a route file in the
-owning Den, when the second Den already has a `generated.env` (never
-overwritten), when the edge Den has none, and in a Den that runs its own
-edge. It is never implicit: the agent tools `service_up` and `service_try`
-take `take_over: true` (default false) for the same thing, and the Den that
+It applies only to the stacks the request names that have `generate:` keys
+(a stack started only because a named one uses it, or one without keys, just
+starts). It is refused when the stack still has containers (or when they
+cannot be listed) or a route file in the owning Den, when the edge Den has
+no `generated.env` for it, and in a Den that runs its own edge. A named stack
+that already has its own `generated.env` is a quiet no-op that keeps it, so
+a repeated request is safe; a file is never overwritten. `stack up` of
+several stacks checks every one before it starts any. It is never implicit:
+the agent tool `service_try` takes `take_over: true` (default false) for the
+same thing, and a take-over always waits for the person's Allow, whatever
+the approval policy says (`service_up` has no such option). The Den that
 starts the stack sets `DEN_TAKE_OVER_SECRETS=1` for that one run only.
 `stack restart` never takes over.
 

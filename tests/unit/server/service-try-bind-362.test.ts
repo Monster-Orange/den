@@ -65,6 +65,7 @@ describe("service_try's take_over", () => {
     const c = await a.check({ service: "shop", take_over: true });
     if (!c.ok) throw new Error(c.error);
     expect(c.args.take_over).toBe(true);
+    expect(c.areas).toEqual(["secrets"]);
     const plain = await a.check({ service: "shop" });
     if (!plain.ok) throw new Error(plain.error);
     expect(c.summary).not.toBe(plain.summary);
@@ -81,6 +82,7 @@ describe("service_try's take_over", () => {
     const c = await a.check({ service: "shop" });
     if (!c.ok) throw new Error(c.error);
     expect(c.args).not.toHaveProperty("take_over");
+    expect(c.areas).toBeUndefined();
     await a.run({ ...c.args }, undefined as never);
     expect(f.tried).toEqual(["shop"]);
     const bad = await a.check({ service: "shop", take_over: "yes" });

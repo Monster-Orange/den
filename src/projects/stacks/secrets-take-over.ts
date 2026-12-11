@@ -1,10 +1,13 @@
 import { spawnSync } from "child_process";
+import * as fs from "fs";
 import { projectName } from "./render.js";
 import {
   assertSecretsTakeable,
   copySecrets,
   secretsAtRisk,
+  secretsMove,
   secretsRefusal,
+  type SecretsMove,
 } from "./shared-edge.js";
 import type { StackConfig, StackContext } from "./types.js";
 
@@ -42,25 +45,48 @@ function projectContainers(project: string): boolean | null {
   return r.error || r.status !== 0 ? null : (r.stdout ?? "").trim() !== "";
 }
 
-export function prepareSecrets(
+export function planSecrets(
   ctx: StackContext,
   s: StackConfig,
   takeOver: boolean,
-): void {
-  const project = projectName(s.name, ctx.workspace);
+): SecretsMove | "have" | null {
   if (!ctx.shared) {
     if (takeOver)
       throw new Error(
         `stack ${s.name}: --take-over-secrets is for a Den with edge.managed: false; this Den runs its own edge.`,
       );
-    return;
+    return null;
   }
-  if (!takeOver) return assertSecretsKept(ctx, s);
-  const move = assertSecretsTakeable(ctx.edge, ctx.shared, {
+  if (!takeOver) {
+    assertSecretsKept(ctx, s);
+    return null;
+  }
+  const project = projectName(s.name, ctx.workspace);
+  if (!s.generate.length) return null;
+  if (fs.existsSync(secretsMove(ctx.edge, ctx.shared, project).to))
+    return "have";
+  return assertSecretsTakeable(ctx.edge, ctx.shared, {
     stack: s.name,
     project,
     containers: projectContainers(project),
   });
-  copySecrets(move);
-  console.log(`  took over generated secrets for ${project} from ${move.from}`);
+}
+
+export function prepareSecrets(
+  ctx: StackContext,
+  s: StackConfig,
+  takeOver: boolean,
+): void {
+  const plan = planSecrets(ctx, s, takeOver);
+  const project = projectName(s.name, ctx.workspace);
+  if (plan === "have")
+    console.log(
+      `  ${project} already has generated secrets; nothing taken over`,
+    );
+  else if (plan) {
+    copySecrets(plan);
+    console.log(
+      `  took over generated secrets for ${project} from ${plan.from}`,
+    );
+  }
 }

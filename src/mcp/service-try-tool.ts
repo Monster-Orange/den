@@ -11,7 +11,7 @@ export const serviceTryTool: DenTool = {
   name: "service_try",
   title: "Start one service",
   description:
-    "Start one service locally (`up`, as the Services page does) and report how it went: the exit code and the last lines of output. A `workspace` that is not active is activated on the same Allow. `take_over: true` (default false) carries over a stack's generated secrets from the Den that runs the edge, in a Den with edge.managed: false; the stack must be stopped there and this Den must have none." +
+    "Start one service locally (`up`, as the Services page does) and report how it went: the exit code and the last lines of output. A `workspace` that is not active is activated on the same Allow. `take_over: true` (default false) carries over a stack's generated secrets from the Den that runs the edge, in a Den with edge.managed: false; the stack must be stopped there and this Den must have none. A take-over always waits for the person's Allow, whatever the approval policy says." +
     HELD,
   action: true,
   shape: {

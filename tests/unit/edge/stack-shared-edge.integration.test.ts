@@ -42,6 +42,7 @@ function write(file: string, content: string): void {
 }
 
 let upKeys: (string | undefined)[] = [];
+let psFails = false;
 
 function fakeDocker(_cmd: unknown, a: unknown, o: unknown) {
   const args = a as string[];
@@ -89,6 +90,8 @@ function fakeDocker(_cmd: unknown, a: unknown, o: unknown) {
       x.startsWith("label=com.docker.compose.project="),
     );
     const project = f?.split("=")[2] ?? "";
+    if (psFails && args.includes("-a"))
+      return { status: 1, stdout: "", stderr: "" };
     if (args.includes("-q")) return ok(up.has(project) ? "c0ffee\n" : "");
     if (args.some((x) => x.includes("{{.Networks}}")))
       return ok(up.has(project) ? `${project}_default\n` : "");
@@ -173,7 +176,7 @@ beforeAll(async () => {
   );
   write(
     path.join(root, "config", "local", "service-catalog.yml"),
-    "shop:\n  gh: acme/shop\n",
+    "shop:\n  gh: acme/shop\nblog:\n  gh: acme/blog\n",
   );
   write(
     path.join(root, "config", "local", "workspaces.yml"),
@@ -186,9 +189,26 @@ beforeAll(async () => {
       "      shop:",
       "        mode: dev-managed",
       `        path: ${path.join(repos, "shop")}`,
+      "      blog:",
+      "        mode: dev-managed",
+      `        path: ${path.join(repos, "blog")}`,
       "",
     ].join("\n"),
   );
+  write(
+    path.join(repos, "blog", ".den.yml"),
+    [
+      "name: blog",
+      "compose:",
+      "  routes: { web: web:80 }",
+      "services:",
+      "  blog:",
+      "    health:",
+      "      local: { type: http, url: 'http://127.0.0.1:9/health' }",
+      "",
+    ].join("\n"),
+  );
+  write(path.join(repos, "blog", "docker-compose.yml"), "services: {}\n");
   write(
     path.join(repos, "shop", ".den.yml"),
     [
@@ -224,6 +244,7 @@ beforeEach(() => {
   edgeNets.clear();
   calls = [];
   upKeys = [];
+  psFails = false;
   edgeRunning = true;
   process.env.DEN_HOME = path.join(tmp, "home-one");
   mockSpawnSync.mockReset();
@@ -251,8 +272,11 @@ describe("a Den with edge.managed: false runs stacks on the shared edge", () => 
     await stackCmd(["up", "shop", "--service", "web"]);
     expect(up.has("shop-ws-a")).toBe(true);
     expect(
-      status.stackStatuses(status.loadStackContext("ws-a")).map((s) => s.name),
-    ).toEqual(["shop"]);
+      status
+        .stackStatuses(status.loadStackContext("ws-a"))
+        .map((s) => s.name)
+        .sort(),
+    ).toEqual(["blog", "shop"]);
     edgeUntouched();
   });
 
@@ -490,14 +514,53 @@ describe("taking over the edge Den's generated secrets", () => {
     expect(composeUps()).toEqual([]);
   });
 
-  it("is refused when this Den already has a generated.env, which stays as it was", async () => {
+  it("when this Den already has a generated.env, a repeated request is a quiet no-op that keeps it", async () => {
     plant();
     write(mineFile(), "SECRET_KEY=mine\n");
+    await stackCmd(["up", "shop", "--take-over-secrets"]);
+    expect(fs.readFileSync(mineFile(), "utf-8")).toBe("SECRET_KEY=mine\n");
+    expect(upKeys).toEqual(["mine"]);
+  });
+
+  it("is refused, closed, when the old stack's containers cannot be listed", async () => {
+    plant();
+    psFails = true;
     await expect(
       stackCmd(["up", "shop", "--take-over-secrets"]),
-    ).rejects.toThrow(/already has generated secrets at .*never overwritten/);
-    expect(fs.readFileSync(mineFile(), "utf-8")).toBe("SECRET_KEY=mine\n");
+    ).rejects.toThrow(/could not be checked for running containers/);
+    expect(fs.existsSync(mineDir())).toBe(false);
     expect(composeUps()).toEqual([]);
+  });
+
+  it("sets the stack folder to 0700 even when it was there already", async () => {
+    plant();
+    fs.mkdirSync(mineDir(), { recursive: true, mode: 0o755 });
+    fs.chmodSync(mineDir(), 0o755);
+    await stackCmd(["up", "shop", "--take-over-secrets"]);
+    expect(mode(mineDir())).toBe(0o700);
+    expect(mode(mineFile())).toBe(0o600);
+  });
+
+  it("applies only to the stacks named that have generate keys: a named stack without them just starts", async () => {
+    plant();
+    await stackCmd(["up", "shop", "blog", "--take-over-secrets"]);
+    expect(fs.readFileSync(mineFile(), "utf-8")).toBe(
+      "SECRET_KEY=old-secret\n",
+    );
+    expect(up.has("blog-ws-a") && up.has("shop-ws-a")).toBe(true);
+    expect(upKeys).toEqual(["old-secret", undefined].sort());
+  });
+
+  it("plain stack up of several stacks checks every one before starting any", async () => {
+    write(
+      dyn("stack-blog-main.yml"),
+      "http:\n  routers:\n    r:\n      rule: Host(`x.blog.acme.localhost`)\n      service: r\n  services:\n    r: {}\n",
+    );
+    await expect(stackCmd(["up", "shop", "blog"])).rejects.toThrow(
+      /already routed by the Den that runs this edge/,
+    );
+    expect(composeUps()).toEqual([]);
+    expect(up.size).toBe(0);
   });
 
   it("is refused when the edge Den has nothing to take over", async () => {

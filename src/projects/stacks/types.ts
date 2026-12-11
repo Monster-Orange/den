@@ -8,7 +8,7 @@ export interface StackContext {
   denWorkspace?: string;
   namespaceSource?: "workspace" | "blueprint" | "default" | "env";
   shared?: SharedDen;
-  takeOver?: boolean;
+  takeOver?: string[];
 }
 
 export interface StackConfig {

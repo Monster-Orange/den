@@ -4,6 +4,7 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as os from "os";
 import * as path from "path";
+import { serviceTryAction } from "../../../src/approvals/held-service-try.js";
 import { mintActorToken } from "../../../src/sign-in/actor-token.js";
 import {
   HELD_WRITE_RISK,
@@ -42,7 +43,25 @@ const ok = (summary: string, args: Record<string, unknown>) => ({
   params: {},
   details: [],
 });
+const taken: string[] = [];
 const actions: HeldActions = {
+  service_try: serviceTryAction(
+    {
+      workspaceActive: () => true,
+      workspaceExists: () => true,
+      activateWorkspace: () => undefined,
+      serviceTarget: (service) => ({ ok: true, address: service }),
+      tryService: async (address, _ws, takeOver) => {
+        taken.push(takeOver ? `${address}+` : address);
+        return { ok: true, exitCode: null, ready: true, lines: [] };
+      },
+    },
+    {
+      str: (v) => (typeof v === "string" && v ? v : undefined),
+      wsArg: () => undefined,
+      nameOk: () => true,
+    },
+  ),
   project_mode: {
     check: (a) => ({
       ...ok(`set project north's mode: edits → ${String(a.mode)}`, {
@@ -442,6 +461,30 @@ describe("issue 160 (0.4.65): watched, critical, person-only, first uses", () =>
       "critical: deletes",
     ]);
     expect(clones).toEqual([]);
+  });
+
+  it("a take-over of a stack's generated secrets always waits for the person, whatever the policy says", async () => {
+    for (const policy of [undefined, "auto"]) {
+      await reset();
+      taken.length = 0;
+      install = policy
+        ? { policy, writes: { service_try: "auto" } }
+        : undefined;
+      const plain = await ask({
+        action: "service_try",
+        args: { service: "shop" },
+      });
+      expect(plain.body.state).toBe("done");
+      const take = await ask({
+        action: "service_try",
+        args: { service: "shop", take_over: true },
+      });
+      expect([take.body.state, take.body.askedBecause]).toEqual([
+        "pending",
+        "critical: secrets",
+      ]);
+      expect(taken).toEqual(["shop"]);
+    }
   });
 
   it("a project's own critical list makes those kinds ask", async () => {

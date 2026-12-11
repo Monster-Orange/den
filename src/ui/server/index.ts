@@ -7454,7 +7454,6 @@ async function handleRequest(
             cmd: cmdName,
             workspace: wsParam ?? undefined,
             env: { E2E_ENVIRONMENT: env, ...getSudoEnv() },
-            takeOver: url.searchParams.get("take_over") === "1",
             emit: (e) => {
               if (e.type === "line" && typeof e.text === "string")
                 mirrorLine(execId, e.text);

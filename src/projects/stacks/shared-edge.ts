@@ -141,6 +141,7 @@ export function assertSecretsTakeable(
 
 export function copySecrets(m: SecretsMove): void {
   fs.mkdirSync(path.dirname(m.to), { recursive: true, mode: 0o700 });
+  fs.chmodSync(path.dirname(m.to), 0o700);
   writeFileAtomic(m.to, fs.readFileSync(m.from), {
     mode: 0o600,
     exclusive: true,
