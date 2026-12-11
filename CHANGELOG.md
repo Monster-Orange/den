@@ -25,6 +25,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- After `stack up` writes a route file, Den reads the edge's log for the file provider's error (issue 2408). If the edge could not load the file, Den moves it to the edge's `rejected` folder and `stack up` fails with its code, so a file only Traefik can refuse cannot stop the other stacks' routes. It waits up to three seconds when the edge is running.
 - A stack route file the edge would reject can no longer take down every other stack's routes (issue 2408). `stack up` refuses to write a file whose router or service names another route file already uses, `edge up` and `stack up` set a bad route file aside in the edge's `rejected` folder and say so, and `edge status` and `edge routes` name such a file with its code instead of listing its routes as served.
 - On a Den that shares the machine's edge (`edge.managed: false`), `stack up` now also connects the edge to the other running stacks' networks, so their containers reach the new site by name at once (issue 2542).
 - A second Den that shares the machine's edge (`edge.managed: false`) can run stacks: `stack up`, `restart` and `down` add and remove their routes without touching the edge, a stack name or host another Den holds is refused naming it, and `stack release <name>` clears a claim left behind (issue 2465).

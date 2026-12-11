@@ -81,7 +81,8 @@ function run(workspace: string) {
     .filter(
       (l) =>
         !/\|inspect (--type container )?-f .* acme-edge$/.test(l) &&
-        !/\|ps -q --filter label=com\.docker\.compose\.project=/.test(l),
+        !/\|ps -q --filter label=com\.docker\.compose\.project=/.test(l) &&
+        !/\|logs --since /.test(l),
     );
   return { upPlan, ls, upOut, downOut, docker, files };
 }

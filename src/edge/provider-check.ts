@@ -45,7 +45,7 @@ export function checkWrittenRouteFile(
 ): void {
   const started = deps.now();
   const since = new Date(started - 1000).toISOString();
-  const until = started + (o.windowMs ?? 4000);
+  const until = started + (o.windowMs ?? 3000);
   for (;;) {
     const log = deps.logs(o.container, since);
     if (log === null) return;
