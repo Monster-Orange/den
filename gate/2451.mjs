@@ -14,7 +14,7 @@ export const clauses = [
   "a person's ask from Den's CLI reaches the agent",
   "Den's pages start a set, restart one stack service and stop all",
 ];
-export const timeoutMs = 600000;
+export const timeoutMs = 900000;
 
 const WS = "proj-gate";
 const API = "gate2451-api";
@@ -58,6 +58,24 @@ function remote(root, name, files) {
   return `file://${dir}`;
 }
 
+const PERSONA = `---
+name: tester
+description: runs the core journey for the release check
+---
+Wait for what you are asked to do.
+`;
+
+function distribution(root, name) {
+  const bin = path.join(root, "bin", name);
+  if (!fs.existsSync(bin)) fs.symlinkSync("den-gate", bin);
+  fs.mkdirSync(path.join(root, "personas"), { recursive: true });
+  fs.writeFileSync(path.join(root, "personas", "tester.md"), PERSONA);
+  fs.appendFileSync(
+    path.join(root, "config", `${name}.yml`),
+    "edge:\n  org: gate2451\n  domain: gate2451.localhost\n  tls: none\nagents:\n  persona_packs: [personas]\n",
+  );
+}
+
 function sample(root, manifest) {
   const api = remote(root, API, {
     "ctl.sh": CTL,
@@ -83,7 +101,10 @@ services:
 name: ${SHOP}
 compose:
   files: [docker-compose.yml]
-services: {}
+entrypoint: ${CACHE}
+services:
+  ${WORKER}: {}
+  ${CACHE}: {}
 `,
   });
   return { api, shop };
@@ -224,15 +245,53 @@ function toolDoor(d, agent) {
   };
 }
 
+const BROWSERS = ["chromium", "webkit"];
+const click = (page, selector) =>
+  page.locator(selector).click({ timeout: 180000 });
+const cardButton = (repo, service, cmd) =>
+  `.cmd-btn[data-repo="${repo}"][data-service="${service}"][data-cmd="${cmd}"]`;
+
+function pageDoor(page) {
+  const act = (run) => async () => {
+    try {
+      await run();
+      return { code: 0 };
+    } catch (e) {
+      return answer(1, e?.message);
+    }
+  };
+  const each = (cmd) =>
+    act(async () => {
+      await click(page, cardButton(API, API, cmd));
+      await click(page, cardButton(SHOP, CACHE, cmd));
+    });
+  return {
+    up: each("up"),
+    restart: act(async () => {
+      await click(page, `[data-svpanel-open="${SHOP}/${WORKER}"]`);
+      await click(page, '[data-svx="restart"]');
+      await click(page, '[data-svx="close"]');
+    }),
+    down: each("down"),
+  };
+}
+
+async function pagesJourney(d, apiDir, which) {
+  try {
+    const { page } = await d.signedIn(which);
+    await d.goto(page, "/services");
+    return await journey(d, apiDir, pageDoor(page));
+  } catch (e) {
+    return { error: String(e?.message ?? e).slice(-300) };
+  }
+}
+
 export async function setup(ctx) {
   if (!ctx.den2) return { skip: "needs-den2" };
   const d = await ctx.den2({ product: { testInstall: true } });
   const s = { d };
   const name = d.o.productName;
-  fs.appendFileSync(
-    path.join(d.o.bed, "config", `${name}.yml`),
-    "edge:\n  org: gate2451\n  domain: gate2451.localhost\n  tls: none\n",
-  );
+  distribution(d.o.bed, name);
   const urls = sample(path.join(d.o.bed, "remotes"), `.${name}.yml`);
   s.added = {};
   for (const [key, url] of Object.entries(urls)) {
@@ -259,6 +318,10 @@ export async function run(ctx, s) {
   const cli = cliDoor(d.o.bed, d.o.env);
   s.outside = cli.outside;
   out.cli = await journey(d, apiDir, cli);
+
+  out.pages = {};
+  for (const which of BROWSERS)
+    out.pages[which] = await pagesJourney(d, apiDir, which);
 
   const asker = d.agent(ASKER.id, { workspace: ASKER.workspace });
   s.asker = asker;
@@ -338,7 +401,11 @@ export function expect(result) {
       ...r.attach,
       typedMs: r.attachTypedMs,
     }),
-    { clause: clauses[5], ok: null, skip: "needs-den2-pages" },
+    row(
+      clauses[5],
+      BROWSERS.every((which) => passed(r.pages?.[which])),
+      r.pages,
+    ),
   ];
 }
 
