@@ -617,6 +617,7 @@ export function mountMarkdownEditor(el, options) {
     full = null;
     release();
     box.hidePopover();
+    box.querySelector(":scope > .den-rb-foot")?.remove();
     for (const a of [
       "popover",
       "data-md-full",

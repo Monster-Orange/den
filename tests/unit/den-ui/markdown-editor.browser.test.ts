@@ -563,6 +563,11 @@ describe("den-ui Markdown editor full screen (#2509)", () => {
           ),
         ).toBe("hidden");
         expect(await focused(p, "#host [data-md-editor]")).toBe(true);
+        await box(p).evaluate((e) => {
+          const foot = document.createElement("div");
+          foot.className = "den-rb-foot";
+          e.append(foot);
+        });
         if (leave === "Escape") await p.keyboard.press("Escape");
         else await p.locator(TOGGLE).click();
         expect(await box(p).getAttribute("data-md-full")).toBe(null);
