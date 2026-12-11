@@ -90,12 +90,14 @@ const still = (p: Page) =>
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   });
 
-describe.each([
+const CASES: [string, number][] = [
   ["chromium", 390],
   ["chromium", 1280],
   ["webkit", 390],
   ["webkit", 1280],
-] as const)(
+];
+
+describe.each(CASES)(
   "an action redraws the open Settings dialog in place (issue 2506, %s %i px)",
   (engine, width) => {
     it("keeps the element, focus, scroll and history, and slides nothing in", async () => {
