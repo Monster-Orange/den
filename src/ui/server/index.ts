@@ -749,6 +749,8 @@ import {
 import { graphPrefs, patchStoredGraph } from "../../projects/graph-prefs.js";
 import {
   agentsLayout,
+  agentsListView,
+  patchAgentsListView,
   helpersShown,
   patchAgentsLayout,
   coachCounts,
@@ -9281,6 +9283,7 @@ async function handleRequest(
         appearance: appearancePrefs(user.appearance),
         shell: shellPrefs(user.shell, pinProjects()),
         agents_layout: agentsLayout(user),
+        agents_list_view: agentsListView(user),
         coach_counts: coachCounts(user),
         agents_helpers_shown: helpersShown(user),
         bell_kinds: bellKinds(user),
@@ -9368,6 +9371,7 @@ async function handleRequest(
           agents_git_name?: unknown;
           agents_git_email?: unknown;
           agents_layout?: unknown;
+          agents_list_view?: unknown;
           coach_counts?: unknown;
           agents_helpers_shown?: unknown;
           bell_kinds?: unknown;
@@ -9600,6 +9604,10 @@ async function handleRequest(
           const l = patchAgentsLayout(user, body.agents_layout);
           if (!l.ok) return send400(res, l.error);
         }
+        if (body.agents_list_view !== undefined) {
+          const l = patchAgentsListView(user, body.agents_list_view);
+          if (!l.ok) return send400(res, l.error);
+        }
         const co = patchCoachPrefs(user, body.coach_counts, body.coach);
         if (!co.ok) return send400(res, co.error);
         if (body.agents_helpers_shown !== undefined) {
@@ -9805,6 +9813,7 @@ async function handleRequest(
           ...netData(user),
           ...agentGitSettingsData(user),
           agents_layout: agentsLayout(user),
+        agents_list_view: agentsListView(user),
           coach_counts: coachCounts(user),
           agents_helpers_shown: helpersShown(user),
           bell_kinds: bellKinds(user),

@@ -1,0 +1,232 @@
+import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import * as fs from "fs";
+import * as path from "path";
+import type { Browser, Page } from "playwright";
+import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
+import {
+  connectHost,
+  type HostClient,
+} from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
+import { signInPage } from "./helpers/signed-in.js";
+import {
+  startAgentsPageServer,
+  type AgentsPageServer,
+} from "./helpers/agents-page-server.js";
+import { closeBrowserSuite } from "../../browser-teardown.js";
+import { launchBrowser } from "../helpers/browser.js";
+import { seeWhatsNew } from "./helpers/whats-new-seen.js";
+
+let s: AgentsPageServer | null = null;
+let host: HostClient | null = null;
+const sid: Record<string, string> = {};
+const browsers: Partial<Record<Engine, Browser>> = {};
+type Engine = "chromium" | "webkit";
+const ENGINES: Engine[] = ["chromium", "webkit"];
+beforeAll(async () => {
+  try {
+    const pw = await import("playwright");
+    for (const e of ENGINES) browsers[e] = await launchBrowser(pw[e]);
+  } catch (err) {
+    if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
+    throw err;
+  }
+  s = await startAgentsPageServer({});
+  host = await connectHost(sessionPaths(s.stateDir).socket);
+  await run("ada", "2026-11-15T01:00:00.000Z");
+  await run("bo", "2026-11-15T02:00:00.000Z");
+  await run("cy", "2026-11-15T03:00:00.000Z");
+  for (const [id, at] of [
+    ["dee", "2026-11-15T04:00:00.000Z"],
+    ["eve", "2026-11-15T05:00:00.000Z"],
+  ])
+    s!.seed({
+      id,
+      persona: "planner",
+      workspace: "north",
+      startedAt: at,
+      stoppedAt: at,
+    });
+}, 120_000);
+
+afterAll(async () => {
+  await closeBrowserSuite({
+    browsers: Object.values(browsers),
+    servers: [host, s],
+  });
+});
+
+async function run(id: string, startedAt: string): Promise<void> {
+  const info = await host!.start({
+    name: `acme-north:${id}`,
+    cwd: s!.wsDir("north"),
+    argv: ["sh"],
+    env: {},
+    cols: 80,
+    rows: 24,
+  });
+  sid[id] = info.ref.id;
+  s!.seed({
+    id,
+    persona: "planner",
+    workspace: "north",
+    session: { backend: "den-pty", id: info.ref.id },
+    sessionName: `acme-north:${id}`,
+    startedAt,
+  });
+}
+
+const userFile = () => path.join(s!.tmp, "dist", "config", "local", "user.yml");
+type Agents = { pins?: string[]; mine?: string[]; order?: unknown };
+const userYml = () =>
+  (parseYaml(fs.readFileSync(userFile(), "utf-8")) ?? {}) as {
+    agents?: Agents;
+  };
+
+function resetAll(): void {
+  const u = userYml();
+  for (const k of ["pins", "mine", "order"] as const) delete u.agents?.[k];
+  fs.writeFileSync(userFile(), stringifyYaml(u));
+}
+
+async function open(engine: Engine, width = 1280, touch = false): Promise<Page> {
+  const ctx = await browsers[engine]!.newContext({
+    viewport: { width, height: 900 },
+    reducedMotion: "reduce",
+    colorScheme: "light",
+    ...(touch ? { hasTouch: true } : {}),
+  });
+  await seeWhatsNew(ctx, s!.base);
+  await ctx.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      const st = document.createElement("style");
+      st.textContent = "#cl-overlay{display:none!important}";
+      document.head.appendChild(st);
+    });
+    try {
+      localStorage.removeItem("den-agents-open");
+      localStorage.removeItem("den-agents-by");
+    } catch {
+      /* empty */
+    }
+  });
+  const p = await ctx.newPage();
+  await signInPage(p, s!.stateDir, s!.base, "/agents?ws=north");
+  await p.locator(row(sid.cy)).waitFor({ timeout: 20_000 });
+  return p;
+}
+
+const row = (id: string) => `#agl button.agr[data-id="${id}"]`;
+const more = (agent: string) =>
+  `#agl [data-agent="${agent}"] [data-act="row-more"]`;
+
+async function chooseItem(p: Page, agent: string, i: number): Promise<void> {
+  await p.locator(more(agent)).first().click();
+  await p.locator(`.den-pop[role="menu"] .den-mi[data-i="${i}"]`).click();
+}
+
+async function inBand(p: Page, band: string): Promise<string[]> {
+  return p.$$eval(
+    `#agl [data-band="${band}"] [data-agent]`,
+    (els) =>
+      els
+        .map((e) => (e as HTMLElement).dataset.agent ?? "")
+        .filter((x, i, all) => all.indexOf(x) === i),
+  );
+}
+
+async function until(p: Page, band: string, want: string[]): Promise<void> {
+  for (let i = 0; i < 60; i++) {
+    if (JSON.stringify(await inBand(p, band)) === JSON.stringify(want)) return;
+    await p.waitForTimeout(100);
+  }
+  expect(await inBand(p, band)).toEqual(want);
+}
+
+describe.each(ENGINES)("Issue 2546 in %s: pins and My order", (engine) => {
+  const skip = () => !browsers[engine] || !s;
+
+  it("a pinned agent sits in Pinned, first, with its state badge, running or stopped; reload and a Den restart keep it", async () => {
+    if (skip()) return;
+    resetAll();
+    const p = await open(engine);
+    expect(await p.locator('#agl [data-band="pinned"]').count()).toBe(0);
+    await chooseItem(p, "cy", 0);
+    await until(p, "pinned", ["cy"]);
+    expect(
+      await p.$$eval("#agl .agband", (bs) =>
+        (bs[0] as HTMLElement).dataset.band,
+      ),
+    ).toBe("pinned");
+    expect(
+      await p
+        .locator(`#agl [data-band="pinned"] button.agr[data-id="${sid.cy}"]`)
+        .getAttribute("data-attn"),
+    ).toBeTruthy();
+    expect(userYml().agents?.pins).toEqual(["cy"]);
+    await chooseItem(p, "dee", 0);
+    await until(p, "pinned", ["dee", "cy"]);
+    expect(
+      await p.locator('#agl [data-band="pinned"] .agst1[data-agent="dee"]').count(),
+    ).toBe(1);
+    expect(
+      await p.locator('#agl details[data-stopped] [data-agent="dee"]').count(),
+    ).toBe(0);
+    await p.reload();
+    await p.locator(row(sid.cy)).waitFor({ timeout: 20_000 });
+    await until(p, "pinned", ["dee", "cy"]);
+    await s!.webDown();
+    await s!.webUp();
+    await signInPage(p, s!.stateDir, s!.base, "/agents?ws=north");
+    await p.locator(row(sid.cy)).waitFor({ timeout: 20_000 });
+    await until(p, "pinned", ["dee", "cy"]);
+    resetAll();
+    await p.context().close();
+  }, 90_000);
+
+  it("Alt+↓ moves inside Pinned; Alt+P unpins; in My order Alt+↑ moves an agent whatever its state, and it is kept", async () => {
+    if (skip()) return;
+    resetAll();
+    const p = await open(engine);
+    await chooseItem(p, "cy", 0);
+    await until(p, "pinned", ["cy"]);
+    await chooseItem(p, "ada", 0);
+    await until(p, "pinned", ["ada", "cy"]);
+    await p.locator(row(sid.ada)).focus();
+    await p.keyboard.press("Alt+ArrowDown");
+    await until(p, "pinned", ["cy", "ada"]);
+    expect(userYml().agents?.pins).toEqual(["cy", "ada"]);
+    await p.locator(row(sid.ada)).focus();
+    await p.keyboard.press("Alt+KeyP");
+    await until(p, "pinned", ["cy"]);
+    expect(userYml().agents?.pins).toEqual(["cy"]);
+    await p.locator('[data-by-switch] button[data-by="mine"]').click();
+    await until(p, "mine", ["dee", "eve", "ada", "bo"]);
+    await p.locator(row(sid.bo)).focus();
+    await p.keyboard.press("Alt+ArrowUp");
+    await until(p, "mine", ["dee", "eve", "bo", "ada"]);
+    expect(userYml().agents?.mine).toEqual(["dee", "eve", "bo", "ada"]);
+    await p.reload();
+    await p.locator('[data-by-switch] button[data-by="mine"]').click();
+    await until(p, "mine", ["dee", "eve", "bo", "ada"]);
+    resetAll();
+    await p.context().close();
+  }, 90_000);
+
+  it("at 390 wide the row's ⋯ is 44 px tall and pins; nothing scrolls sideways", async () => {
+    if (skip()) return;
+    resetAll();
+    const p = await open(engine, 390, true);
+    const box = (await p.locator(more("ada")).first().boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    await chooseItem(p, "ada", 0);
+    await until(p, "pinned", ["ada"]);
+    expect(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    resetAll();
+    await p.context().close();
+  }, 90_000);
+});

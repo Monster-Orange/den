@@ -16,6 +16,8 @@ import {
   listRuntimes,
   moveAgent,
   orderAgent,
+  orderWithin,
+  pinAgent,
   registries,
   relaunchAgent,
   removeAgent,
@@ -861,20 +863,41 @@ export async function handleAgentRoutes(
     } else if (verb === "order") {
       const body = await jsonBody(req);
       for (const k of Object.keys(body))
-        if (k !== "to")
-          throw new AgentError(`${k}: unknown field (order takes to)`, {
+        if (k !== "to" && k !== "pinned" && k !== "within" && k !== "shown")
+          throw new AgentError(
+            `${k}: unknown field (order takes to, pinned, within and shown)`,
+            { usage: true },
+          );
+      if (body.pinned !== undefined) {
+        if (typeof body.pinned !== "boolean")
+          throw new AgentError("pinned is true or false", { usage: true });
+        const r = await pinAgent(d, ws, id!, body.pinned);
+        what = `${body.pinned ? "pin" : "unpin"} ${id} in ${ws}`;
+        audit(what);
+        sendJson(res, { ok: true, agent: id, ...r });
+      } else if (body.within !== undefined) {
+        if (body.within !== "pinned" && body.within !== "mine")
+          throw new AgentError("within is pinned or mine", { usage: true });
+        if (!Array.isArray(body.shown))
+          throw new AgentError("shown is the ids now on screen, in order", {
             usage: true,
           });
-      const to = agentMoveOf(body.to);
-      if (to === null)
-        throw new AgentError(
-          "to is up, down, top, bottom, a place from 1, {before: <id>} or {after: <id>}",
-          { usage: true },
-        );
-      const r = await orderAgent(d, ws, id!, to);
-      what = `move ${id} in ${ws} to ${r.position} of ${r.of}`;
-      audit(what);
-      sendJson(res, { ok: true, agent: id, ...r });
+        const r = await orderWithin(d, ws, id!, body.within, body.shown);
+        what = `move ${id} in ${body.within}`;
+        audit(what);
+        sendJson(res, { ok: true, agent: id, ...r });
+      } else {
+        const to = agentMoveOf(body.to);
+        if (to === null)
+          throw new AgentError(
+            "to is up, down, top, bottom, a place from 1, {before: <id>} or {after: <id>}",
+            { usage: true },
+          );
+        const r = await orderAgent(d, ws, id!, to);
+        what = `move ${id} in ${ws} to ${r.position} of ${r.of}`;
+        audit(what);
+        sendJson(res, { ok: true, agent: id, ...r });
+      }
     } else if (verb === "link") {
       const body = await jsonBody(req);
       for (const k of Object.keys(body))

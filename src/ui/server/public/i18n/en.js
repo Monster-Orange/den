@@ -133,5 +133,23 @@
     "op.field": "Token (ops_…)",
     "op.removeTitle": "Remove the 1Password token?",
     "op.removeBody": "Agents started from now on can't read 1Password.",
+    "ag.pin": "Pin to top",
+    "ag.unpin": "Unpin",
+    "ag.pinned": "{id} pinned",
+    "ag.unpinned": "{id} unpinned",
+    "ag.band.pinned": "Pinned",
+    "ag.band.mine": "Everyone else, in your order",
+    "ag.by.mine": "My order",
+    "ag.hint.pin": "Alt + P pins or unpins an agent.",
+    "set.agents.list_view":
+      "Agents list view",
+    "set.agents.list_view.d":
+      "Need puts agents that want you first, Project groups them by project, My order keeps the order you set. Pinned agents stay on top in all three.",
+    "set.agents.list_view.o.need":
+      "Need",
+    "set.agents.list_view.o.project":
+      "Project",
+    "set.agents.list_view.o.mine":
+      "My order",
   });
 })(window.denMessages);

@@ -93,6 +93,11 @@ import {
   inAgentOrder,
   placeInOrder,
 } from "../shared/agents/order.js";
+import {
+  agentMineOf,
+  agentPinsOf,
+  annotateOrder,
+} from "../shared/agents/pins.js";
 import { agentHubWork } from "../hub-link/hub-delivery-service.js";
 import {
   agentHubBound,
@@ -770,6 +775,11 @@ export function listedSessions(
       const place = placeInOrder(orderOf, r.workspace, r.agent);
       if (place !== undefined) r.place = place;
     }
+  annotateOrder(
+    out as unknown as Record<string, unknown>[],
+    agentPinsOf(),
+    agentMineOf(),
+  );
   return inAgentOrder(
     out.sort(
       (a, b) =>

@@ -599,7 +599,11 @@ function rowHtml(r) {
   const helpers =
     r.kind === "agent" ? helperRowsHtml(r, hOpen, st.helpersShown) : "";
   const toggle = r.kind === "agent" ? helperToggleHtml(r, hOpen) : "";
-  const row = toggle ? `<div class="agrw">${button}${toggle}</div>` : button;
+  const inner = toggle ? `<div class="agrw">${button}${toggle}</div>` : button;
+  const row =
+    r.kind === "agent"
+      ? `<div class="agrm" data-agent="${esc(r.agent)}" data-ws="${esc(r.workspace)}">${inner}${rowMoreHtml(r)}</div>`
+      : inner;
   const hub = hubWorkHtml(r);
   if (!callout) return row + hub + helpers;
   return (
@@ -611,6 +615,9 @@ function rowHtml(r) {
     helpers
   );
 }
+
+const rowMoreHtml = (r) =>
+  `<button type="button" class="den-btn sm agmore" data-act="row-more" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("ag.more", { id: r.agent }))}" title="${esc(t("ag.more", { id: r.agent }))}">⋯</button>`;
 
 const helperKey = (r) => `${r.workspace}\0${r.agent}`;
 
@@ -686,6 +693,8 @@ const groupOf = (r) =>
       );
 
 const gripHtml = (r) =>
+  !r.pinned &&
+  st.by !== "mine" &&
   orderable(r, SERVER_WS) && (inStopped(r) || groupOf(r).length > 0)
     ? `<span class="agrip" data-grip="" role="img" aria-label="${esc(t("ag.ord.gripOne", { id: displayName(r) }))}" title="${esc(t("ag.ord.grip"))}">⠿</span>`
     : "";
