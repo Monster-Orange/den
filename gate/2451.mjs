@@ -1,5 +1,5 @@
 /* eslint-env node */
-import { execFileSync, spawnSync } from "child_process";
+import { execFileSync, spawn, spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -228,15 +228,20 @@ function toolDoor(d, agent) {
       ...(service ? { service } : {}),
     });
     const r = await agent.sh(`${bin} mcp --call ${tool} '${args}'`, 180000);
-    return answer(r.status, r.err || r.out);
+    return {
+      code: r.status,
+      said: String(`${r.out ?? ""}${r.err ?? ""}`).slice(-200),
+    };
   };
   const each = (tool) => async () => {
-    let result = { code: 0 };
+    let code = 0;
+    const said = [];
     for (const [repo, service] of [[API], [SHOP, WORKER], [SHOP, CACHE]]) {
       const one = await call(tool, repo, service);
-      if (one.code !== 0) result = one;
+      if (one.code !== 0) code = one.code;
+      said.push(one.said);
     }
-    return result;
+    return { code, said };
   };
   return {
     up: each("service_up"),
@@ -248,6 +253,16 @@ function toolDoor(d, agent) {
 const BROWSERS = ["chromium", "webkit"];
 const click = (page, selector) =>
   page.locator(selector).click({ timeout: 180000 });
+async function run1(page, selector) {
+  const [res] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes("/api/service/exec"), {
+      timeout: 180000,
+    }),
+    click(page, selector),
+  ]);
+  if (res.status() !== 200)
+    throw new Error(`exec ${res.status()} ${await res.text()}`);
+}
 const cardButton = (repo, service, cmd) =>
   `.cmd-btn[data-repo="${repo}"][data-service="${service}"][data-cmd="${cmd}"]`;
 
@@ -262,14 +277,14 @@ function pageDoor(page) {
   };
   const each = (cmd) =>
     act(async () => {
-      await click(page, cardButton(API, API, cmd));
-      await click(page, cardButton(SHOP, CACHE, cmd));
+      await run1(page, cardButton(API, API, cmd));
+      await run1(page, cardButton(SHOP, CACHE, cmd));
     });
   return {
     up: each("up"),
     restart: act(async () => {
       await click(page, `[data-svpanel-open="${SHOP}/${WORKER}"]`);
-      await click(page, '[data-svx="restart"]');
+      await run1(page, '[data-svx="restart"]');
       await click(page, '[data-svx="close"]');
     }),
     down: each("down"),
@@ -284,6 +299,31 @@ async function pagesJourney(d, apiDir, which) {
   } catch (e) {
     return { error: String(e?.message ?? e).slice(-300) };
   }
+}
+
+async function cliAsk(d, cwd, asker, text) {
+  const since = Date.now();
+  const child = spawn(
+    path.join(d.o.bed, "bin/den-gate"),
+    ["sessions", "attach", `${ASKER.workspace}:${ASKER.id}`],
+    { cwd, env: d.o.env, stdio: ["pipe", "ignore", "pipe"] },
+  );
+  let said = "";
+  let status;
+  child.stderr.on("data", (chunk) => (said += chunk));
+  child.stdin.on("error", () => {});
+  child.on("error", (e) => (said += e.message));
+  child.on("close", (code) => (status = code));
+  await d.until(() => said.length > 0 || status !== undefined, 30000);
+  child.stdin.write(`${text}\r`);
+  const typedMs = await d.until(
+    () => asker.typed({ since }).some((k) => k.text.includes(text)),
+    20000,
+  );
+  child.stdin.end();
+  await d.until(() => status !== undefined, 30000);
+  if (status === undefined) child.kill();
+  return { attach: answer(status, said), attachTypedMs: typedMs };
 }
 
 export async function setup(ctx) {
@@ -349,26 +389,7 @@ export async function run(ctx, s) {
     20000,
   );
 
-  const sinceCli = Date.now();
-  const attached = spawnSync(
-    path.join(d.o.bed, "bin/den-gate"),
-    ["sessions", "attach", `${ASKER.workspace}:${ASKER.id}`],
-    {
-      cwd: s.outside,
-      env: d.o.env,
-      encoding: "utf8",
-      timeout: 60000,
-      input: "gate-2451-cli-ask\r",
-    },
-  );
-  out.attach = answer(attached.status, attached.stderr || attached.stdout);
-  out.attachTypedMs = await d.until(
-    () =>
-      asker
-        .typed({ since: sinceCli })
-        .some((k) => k.text.includes("gate-2451-cli-ask")),
-    20000,
-  );
+  Object.assign(out, await cliAsk(d, s.outside, asker, "gate-2451-cli-ask"));
   return out;
 }
 
