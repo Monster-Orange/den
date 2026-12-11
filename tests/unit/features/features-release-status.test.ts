@@ -1,11 +1,6 @@
-import { describe, expect, it, jest } from "@jest/globals";
+import { describe, expect, it } from "@jest/globals";
 
 import { READ_TOOLS } from "../../../src/mcp/read-tools.js";
-
-let mockReleases = false;
-jest.mock("../../../src/shared/read-features.js", () => ({
-  readFeatures: () => ({ verify: false, releases: mockReleases }),
-}));
 
 const asked: string[] = [];
 const api = {
@@ -13,38 +8,35 @@ const api = {
     asked.push(p);
     if (p === "/api/server-agent/update")
       return { update: { state: "good", doctor: {}, pin: {} } };
-    return { rows: [p] };
+    return {};
   },
 };
 
-const run = async (on: boolean, scope?: object) => {
-  mockReleases = on;
+const status = async (releases: boolean, scope?: object) => {
   asked.length = 0;
-  const tool = READ_TOOLS.find((t) => t.name === "release_status")!;
-  return (await tool.run({ env: "beta" }, { api, scope, cfg: {} } as never)) as Record<
+  const tool = READ_TOOLS.find((t) => t.name === "status")!;
+  const cfg = { features: { verify: false, releases } };
+  return (await tool.run({}, { api, scope, cfg } as never)) as Record<
     string,
     unknown
   >;
 };
 
-describe("issue 2486: release_status", () => {
-  it("off: only denUpdate, and no release route is asked", async () => {
-    const r = await run(false);
-    expect(Object.keys(r)).toEqual(["denUpdate"]);
+describe("issue 2486: Den's last update with Releases off", () => {
+  it("off: status carries denUpdate for the whole Den", async () => {
+    const r = await status(false);
     expect(r.denUpdate).toMatchObject({ state: "good" });
-    expect(asked).toEqual(["/api/server-agent/update"]);
+    expect(asked).toContain("/api/server-agent/update");
   });
 
-  it("on: the runs, the version table and denUpdate", async () => {
-    const r = await run(true);
-    expect(Object.keys(r).sort()).toEqual(["denUpdate", "runs", "status"]);
+  it("on: status leaves it to release_status", async () => {
+    expect(await status(true)).not.toHaveProperty("denUpdate");
+    expect(asked).not.toContain("/api/server-agent/update");
   });
 
   it("a project's agent never gets denUpdate", async () => {
-    expect(await run(false, { project: "north" })).toEqual({});
-    expect(Object.keys(await run(true, { project: "north" })).sort()).toEqual([
-      "runs",
-      "status",
-    ]);
+    const r = await status(false, { workspace: "north", actor: "agent:x" });
+    expect(r).not.toHaveProperty("denUpdate");
+    expect(asked).not.toContain("/api/server-agent/update");
   });
 });

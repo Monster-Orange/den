@@ -61,6 +61,7 @@ export const APPROVAL_TOOL_NAMES = APPROVAL_TOOLS.map((t) => t.name);
 
 const FEATURE_TOOLS: Record<string, Feature> = {
   verify_run: "verify",
+  release_status: "releases",
 };
 
 const featureOn = (name: string, features: Features): boolean => {

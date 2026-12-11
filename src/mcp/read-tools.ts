@@ -473,9 +473,9 @@ export const READ_TOOLS: DenTool[] = [
   read(
     "status",
     "Service health",
-    "Health of every service in the project (what `status` shows): `counts`, then each service's `state` (up, down, redirect, pending, unknown, not-checked; `why` when there is no plain verdict), mode, and what was checked: `url` for an HTTP check, `check` for a shell command or a container check (`container <project>/<service>`). A redirect (302 → /login) answers, so it is not down.",
+    "Health of every service in the project (what `status` shows): `counts`, then each service's `state` (up, down, redirect, pending, unknown, not-checked; `why` when there is no plain verdict), mode, and what was checked: `url` for an HTTP check, `check` for a shell command or a container check (`container <project>/<service>`). A redirect (302 → /login) answers, so it is not down. With features.releases off, also `denUpdate` (not for a project's agent): Den's last update of itself, with the new Den's doctor results.",
     { env: envArg, workspace: workspaceArg },
-    async (a, { api, scope }) => {
+    async (a, { api, cfg, scope }) => {
       const env = envOf(a);
       const view = statusView(
         await api.get("/api/health", { env, workspace: str(a.workspace) }),
@@ -486,7 +486,9 @@ export const READ_TOOLS: DenTool[] = [
             count: (view.services as unknown[]).length,
             noun: "service",
           })
-        : view;
+        : (cfg.features ?? readFeatures()).releases
+          ? view
+          : { ...view, denUpdate: await denUpdateOf(api) };
     },
   ),
   read(
@@ -738,16 +740,15 @@ export const READ_TOOLS: DenTool[] = [
   read(
     "release_status",
     "Release status",
-    "Recent CD runs per repo and, with env, the deployed-version table for it. Read only: there is no deploy tool. With features.releases off, only `denUpdate`. For the whole Den (not a project's agent), also `denUpdate`: Den's last update of itself, by den_update or by Den's own check: `from` and `to` (versions), `state` (good, rolled_back, …), `at`, `why` when it rolled back, the doctor field: the new Den's doctor results from that update (`at`, and `lines`: each failing or warning check), when its doctor ran; and the pin field: what Den's pin step last did (`version`, `state` such as pushed, pr_opened or push_failed, `branch`, `branchWhy` when it chose another branch name, `why`, `url`).",
+    "Recent CD runs per repo and, with env, the deployed-version table for it. Read only: there is no deploy tool. For the whole Den (not a project's agent), also `denUpdate`: Den's last update of itself, by den_update or by Den's own check: `from` and `to` (versions), `state` (good, rolled_back, …), `at`, `why` when it rolled back, the doctor field: the new Den's doctor results from that update (`at`, and `lines`: each failing or warning check), when its doctor ran; and the pin field: what Den's pin step last did (`version`, `state` such as pushed, pr_opened or push_failed, `branch`, `branchWhy` when it chose another branch name, `why`, `url`).",
     {
       env: z
         .string()
         .optional()
         .describe("Release environment for the verify table"),
     },
-    async (a, { api, cfg, scope }) => {
+    async (a, { api, scope }) => {
       const mine = scope ? {} : { denUpdate: await denUpdateOf(api) };
-      if (!(cfg.features ?? readFeatures()).releases) return mine;
       return {
         runs: await api.get("/api/release/runs"),
         ...(str(a.env)

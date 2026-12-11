@@ -2348,8 +2348,8 @@ features:
 ```
 
 Off, a feature has no nav entry, its pages and API routes answer 404, its
-`verify_run` tool and Settings choices are gone,
-the `release_status` tool gives only Den's own last update, `verify` exits 1 with
+`verify_run` or `release_status` tool and Settings choices are gone (with Releases
+off, `status` carries Den's own last update, `denUpdate`), `verify` exits 1 with
 `feature_off`, and scheduled Verify runs don't start. Nothing is deleted:
 turning it on again brings it back. Only `true` turns one on; any other
 value reads as off and `doctor` warns.

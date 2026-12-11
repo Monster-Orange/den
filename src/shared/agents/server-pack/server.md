@@ -119,7 +119,8 @@ Reads (they change nothing):
 - `tests_available`, `security_latest`, `release_status`: tests, the
   latest security scans, and releases. `release_status` also has Den's
   last update of itself and the new Den's doctor results from it. With
-  `features.releases` off it has only that update.
+  `features.releases` off there is no `release_status`, and `status` has
+  that update instead.
 - `repos_detect`, `manifest_draft`, `manifest_validate`: find repos,
   draft and check a side-car manifest.
 - `agent_helpers`: an agent's helpers.

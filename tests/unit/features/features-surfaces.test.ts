@@ -27,10 +27,11 @@ describe("issue 2486: MCP tools", () => {
   it.each([
     ["the whole Den", undefined],
     ["a project's agent", SCOPE],
-  ])("off: %s gets no verify_run, and keeps release_status", (_, scope) => {
+  ])("off: %s gets neither verify_run nor release_status", (_, scope) => {
     const names = toolsFor(mcp(OFF), scope).map((t) => t.name);
     expect(names).not.toContain("verify_run");
-    expect(names).toContain("release_status");
+    expect(names).not.toContain("release_status");
+    expect(names).toContain("status");
   });
 
   it("on: both are there", () => {
