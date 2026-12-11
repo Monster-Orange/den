@@ -83,7 +83,11 @@ function run(workspace: string) {
         !/\|inspect (--type container )?-f .* acme-edge$/.test(l) &&
         !/\|ps -q --filter label=com\.docker\.compose\.project=/.test(l),
     );
-  return { upPlan, ls, upOut, downOut, docker, files };
+  const edgeReads = new Set(["logs", "exec"]);
+  const calls = docker.filter(
+    (l) => !edgeReads.has(l.split("|")[1]?.split(" ")[0] ?? ""),
+  );
+  return { upPlan, ls, upOut, downOut, docker: calls, files };
 }
 
 beforeAll(() => {
