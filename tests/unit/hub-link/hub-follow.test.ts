@@ -323,6 +323,30 @@ describe("issue 2461: a crash in the middle of a move", () => {
   });
 });
 
+describe("issue 2461: a rollback that fails", () => {
+  it("keeps the proven move, and the next start finishes it", async () => {
+    let writes = 0;
+    const d = deps({
+      writeWorkspaces: (f) => {
+        if (++writes > 1) throw new Error("read-only");
+        ws = structuredClone(f);
+      },
+      writeUser: () => {
+        throw new Error("read-only");
+      },
+    });
+    expect(await followHubMove(d, { fetch: fetchOf() })).toBe("refused");
+    expect(keys()).toEqual(["bell.m.hubFollowNotSaved"]);
+    expect((await hubChangeAtStart(deps())).kind).toBe("same");
+    expect(user.hub).toMatchObject({ url: NEW, token: "file:/x/token" });
+    expect(readHubBinding(dir)?.origin).toBe(NEW);
+    expect(readAgentHubToken(dir, AGENT)?.hubUrl).toBe(NEW);
+    expect(ws.workspaces.web).toMatchObject({
+      hub_project: { hub: { origin: NEW } },
+    });
+  });
+});
+
 describe("issue 2461: backing off", () => {
   it("a refused proof isn't asked about again for 15 minutes", async () => {
     const fetch = fetchOf({ newSide: () => reply(404, {}) });

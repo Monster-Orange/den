@@ -393,8 +393,9 @@ function applyMove(d: HubChangeDeps, { from, to }: Pending): boolean {
   } catch {
     try {
       carry(d, to, from);
-    } finally {
       fs.rmSync(pendingOf(stateDir), { force: true });
+    } catch {
+      return false;
     }
     return false;
   }
