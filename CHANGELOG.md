@@ -17,6 +17,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Starting a stack or its main service is no longer skipped as "already up" when one of its services has no container (issue 2536). Such a stack now reads as down until every service that `up` starts is running.
 - With reduced motion on, a row picked from the Settings search no longer stays highlighted: the mark goes after the same time as the flash (issue 2473, den-ui 0.30.0).
 - A second open of Settings is instant again (issue 2473, den-ui 0.30.0). The dialog is kept for the next open. A link that names another project shows the kept copy at once, held still and marked busy, and swaps in that project's when it arrives; if it can't be loaded, the kept copy stays under its own project.
 - A message an agent wrote in Hub now reaches your agents as that agent's, with its install and whose it is, not as your own words (issue 2481). It is never taken as your edit request or approval. With an older Hub, which can't say who wrote a message sent with a token, Den marks the author unconfirmed and doesn't act on it as yours.

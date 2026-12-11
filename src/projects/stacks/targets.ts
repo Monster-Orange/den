@@ -21,8 +21,14 @@ export function stackRepoPath(s: StackConfig): string {
   return s.repoPath ?? path.join(getReposRoot(), s.repo);
 }
 
-export function composeServiceNames(s: StackConfig): string[] {
-  const names = new Set<string>();
+interface DeclaredService {
+  profiles?: unknown;
+  scale?: unknown;
+  deploy?: { replicas?: unknown };
+}
+
+function declaredServices(s: StackConfig): Map<string, DeclaredService> {
+  const found = new Map<string, DeclaredService>();
   for (const file of s.files) {
     try {
       const parsed = yaml.parse(
@@ -31,13 +37,24 @@ export function composeServiceNames(s: StackConfig): string[] {
           "utf-8",
         ),
         { merge: true },
-      ) as { services?: Record<string, unknown> } | null;
-      for (const n of Object.keys(parsed?.services ?? {})) names.add(n);
+      ) as { services?: Record<string, DeclaredService | null> } | null;
+      for (const [n, def] of Object.entries(parsed?.services ?? {}))
+        found.set(n, { ...found.get(n), ...def });
     } catch {
       continue;
     }
   }
-  return [...names];
+  return found;
+}
+
+export function composeServiceNames(s: StackConfig): string[] {
+  return [...declaredServices(s).keys()];
+}
+
+export function upServiceNames(s: StackConfig): string[] {
+  return [...declaredServices(s)]
+    .filter(([, d]) => !d.profiles && d.scale !== 0 && d.deploy?.replicas !== 0)
+    .map(([name]) => name);
 }
 
 export function stacksOf(workspace?: string): StackConfig[] {
