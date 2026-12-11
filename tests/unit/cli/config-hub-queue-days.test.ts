@@ -75,7 +75,9 @@ describe("config: the hub queue days key", () => {
       for (const v of ["0", "9999", "abc", "2.5"]) {
         const bad = cli(`hub.delivery_max_queue_days=${v}`);
         expect(bad.status).not.toBe(0);
-        expect(bad.stderr + bad.stdout).toContain("hub.delivery_max_queue_days");
+        expect(bad.stderr + bad.stdout).toContain(
+          "hub.delivery_max_queue_days",
+        );
         expect(hub()).toEqual({ delivery_max_queue_days: 3 });
       }
       expect(cli("rm hub.delivery_max_queue_days").status).toBe(0);
