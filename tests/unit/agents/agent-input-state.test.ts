@@ -443,6 +443,12 @@ describe("a dialog waiting for the person: Den never types into it", () => {
     expect(t.wrote().filter((w) => ENTER.test(w))).toEqual([]);
   }, 30_000);
 
+  it("the typed text is not on the screen when Enter would go: Enter is not sent", async () => {
+    const t = await midType(READY, first);
+    expect([t.out, t.flags]).toEqual([false, { dialog: 0, notAtPrompt: 1 }]);
+    expect(t.wrote().filter((w) => ENTER.test(w))).toEqual([]);
+  }, 30_000);
+
   it("an unknown dialog drawn below the typed text: Enter is not sent", async () => {
     const t = await midType(
       "\r\n\r\n  Allow access to the new thing?\r\n" +
