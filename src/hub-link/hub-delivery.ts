@@ -1,5 +1,10 @@
 import fs from "node:fs";
-import { heldLine, heldThen, readHeldObject, type HeldDecision } from "../approvals/held-shape.js";
+import {
+  heldLine,
+  heldThen,
+  readHeldObject,
+  type HeldDecision,
+} from "../approvals/held-shape.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import {
   agentOn,

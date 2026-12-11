@@ -22,14 +22,19 @@ const raw = (extra: Record<string, unknown> = {}) => ({
   agent: "a1",
   project: "p",
   kind: "held",
-  author: { kind: "person", id: "u_me", name: "Ward" },
+  author: { kind: "person", id: "u_me", name: "Ward", verified: "hub_session" },
   thread: { kind: "held", id: "t1", url: "https://hub.example/t/1" },
   body: "plain hub text",
   created_at: "2026-12-11T10:00:00Z",
   ...extra,
 });
 const heldLineOf = (t: string) =>
-  JSON.parse(t.split("\n").find((l) => l.startsWith("held: "))!.slice(6));
+  JSON.parse(
+    t
+      .split("\n")
+      .find((l) => l.startsWith("held: "))!
+      .slice(6),
+  );
 
 describe("issue 2400: Hub's held object reaches the agent in Den's shape", () => {
   it("renders one held: JSON line with Den's keys", () => {
@@ -69,7 +74,9 @@ describe("issue 2400: Hub's held object reaches the agent in Den's shape", () =>
   });
 
   it("a malformed object is ignored", () => {
-    const d = parseDelivery(raw({ held: { held_id: "x", decision: "maybe" } }))!;
+    const d = parseDelivery(
+      raw({ held: { held_id: "x", decision: "maybe" } }),
+    )!;
     expect(d.heldObject).toBeUndefined();
   });
 });
