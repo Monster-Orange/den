@@ -131,6 +131,41 @@ function markStandingTrigger(
   if (due) markDue(files, due, rec.resumeToken, now);
 }
 
+async function relaunchLostRestart(
+  d: AgentsResolved,
+  rec: AgentRecord,
+  pol: RotationPolicy,
+  now: Date,
+): Promise<RotationEvent | undefined> {
+  const failed = rec.restartFailed;
+  if (!failed || failed.relaunchTried || rec.stoppedAt || rec.endedAt) return;
+  const rot = rotationOf(d, rec);
+  if (!rot?.ready || (rot.onDue !== "auto" && !rot.relaunchWanted)) return;
+  if (!rot.relaunchWanted && heldByGap(d, rec, pol, now)) return;
+  let r: Relaunched;
+  try {
+    r = await relaunchAgent(d, rec.id, rec.workspace, {
+      ...(rot.onDue === "auto" ? { auto: true } : {}),
+    });
+  } catch (e) {
+    notBackAfterRestart(
+      d,
+      rec.id,
+      rec.workspace,
+      `relaunch from its handoff failed: ${(e as Error).message}`,
+      { relaunchTried: true },
+    );
+    throw e;
+  }
+  return {
+    kind: "relaunched",
+    agent: rec.id,
+    workspace: rec.workspace,
+    why: r.why,
+    ...(rec.resumeToken ? { old: rec.resumeToken } : {}),
+  };
+}
+
 export async function rotationTick(
   d: AgentsResolved,
   now: Date = new Date(),
@@ -159,34 +194,8 @@ export async function rotationTick(
       const pol = policyOf(rec);
       if (!pol) continue;
       if (!s || s.exited) {
-        const failed = rec.restartFailed;
-        if (!failed || failed.relaunchTried || rec.stoppedAt || rec.endedAt)
-          continue;
-        const rot = rotationOf(d, rec);
-        if (!rot?.ready || (rot.onDue !== "auto" && !rot.relaunchWanted))
-          continue;
-        if (!rot.relaunchWanted && heldByGap(d, rec, pol, now)) continue;
-        let r: Relaunched;
-        try {
-          r = await relaunchAgent(d, rec.id, rec.workspace, {
-            ...(rot.onDue === "auto" ? { auto: true } : {}),
-          });
-        } catch (e) {
-          notBackAfterRestart(
-            d,
-            rec.id,
-            rec.workspace,
-            `relaunch from its handoff failed: ${(e as Error).message}`,
-            { relaunchTried: true },
-          );
-          throw e;
-        }
-        events.push({
-          kind: "relaunched",
-          ...who,
-          why: r.why,
-          ...(rec.resumeToken ? { old: rec.resumeToken } : {}),
-        });
+        const back = await relaunchLostRestart(d, rec, pol, now);
+        if (back) events.push(back);
         continue;
       }
       if (await endFinishedWorker(d, rec, s, pol, now, o.prState)) {
