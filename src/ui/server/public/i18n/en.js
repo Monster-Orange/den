@@ -126,5 +126,9 @@
     "set.server.pin_commit.o.pr": "Pull request",
     "set.server.pin_commit.o.off": "Off",
     "set.server.pin_commit.find": "pin update commit",
+    "set.ui.isSet": "set",
+    "op.field": "Token (ops_…)",
+    "op.removeTitle": "Remove the 1Password token?",
+    "op.removeBody": "Agents started from now on can't read 1Password.",
   });
 })(window.denMessages);
