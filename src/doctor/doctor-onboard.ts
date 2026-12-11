@@ -1,4 +1,5 @@
 import { spawnSync } from "child_process";
+import { featureProblems } from "../shared/features.js";
 import * as fs from "fs";
 import * as path from "path";
 import { product } from "../shared/product.js";
@@ -11,7 +12,7 @@ import {
 import { readWebPort } from "../edge/config.js";
 import { DEFAULT_PORT } from "../shared/constants.js";
 import { needsDocker } from "../projects/repo-detect.js";
-import { readMcpConfig } from "../shared/den-config.js";
+import { readMcpConfig, readDenConfig } from "../shared/den-config.js";
 import { approvalsState } from "../mcp/tools.js";
 import type { WebProbe } from "../ui/cli/mcp-connect.js";
 import { denWebBase } from "../edge/web-dial.js";
@@ -81,6 +82,7 @@ export interface OnboardDeps {
   probeWeb: (url: string) => Promise<WebProbe>;
   mcpCall: () => { ok: boolean; detail?: string };
   approvals: () => boolean;
+  featureProblems?: () => { key: string; got: string }[];
   bin: string;
 }
 
@@ -226,8 +228,21 @@ export async function onboardingChecks(
           },
     );
   }
-  out.push(approvalsCheck(d));
+  out.push(approvalsCheck(d), ...featureChecks(d));
   return out;
+}
+
+function featureChecks(d: OnboardDeps): OnboardCheck[] {
+  const bad = d.featureProblems?.() ?? [];
+  if (!bad.length) return [];
+  return [
+    {
+      id: "features",
+      status: "warn",
+      detail: bad.map((p) => `${p.key}: got ${p.got}, read as off`).join("; "),
+      ask: "Set each of these in the distribution config to true or false.",
+    },
+  ];
 }
 
 function approvalsCheck(d: OnboardDeps): OnboardCheck {
@@ -338,6 +353,7 @@ export function defaultOnboardDeps(
           };
     },
     approvals: () => readMcpConfig().approvals,
+    featureProblems: () => featureProblems(readDenConfig()),
     bin: runnableCli(),
   };
 }

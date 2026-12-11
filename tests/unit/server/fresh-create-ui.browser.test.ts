@@ -45,6 +45,10 @@ beforeAll(async () => {
     name: "acme",
     denVersion: runningDenVersion(ENGINE),
   });
+  fs.appendFileSync(
+    path.join(dist, "config", "acme.yml"),
+    "\nfeatures:\n  releases: true\n",
+  );
   const fakeBin = path.join(tmp, "fake-bin");
   calls = path.join(tmp, "cli-calls");
   fs.mkdirSync(fakeBin);
