@@ -506,18 +506,20 @@ describe("den-ui Markdown editor in a browser", () => {
 });
 
 const TOGGLE = "#host [data-md-full-toggle]";
-const box = (p: Page) => p.locator("#host .md-field");
+const box = (p: Page) => p.locator("#host [data-markdown-field]");
 const focused = (p: Page, sel: string) =>
   p.evaluate((s) => document.activeElement === document.querySelector(s), sel);
 const shape = (p: Page) =>
   p.evaluate(() => {
-    const f = document.querySelector("#host .md-field")!;
+    const f = document.querySelector("#host [data-markdown-field]")!;
     const attrs = (e: Element) =>
       [...e.attributes].map((a) => `${a.name}=${a.value}`).sort();
     return {
       box: attrs(f),
       children: [...f.children].map((c) => c.className),
-      tools: [...f.querySelectorAll(".md-toolbar > *")].map((c) => c.className),
+      tools: [...f.querySelectorAll("[role=toolbar] > *")].map(
+        (c) => c.className,
+      ),
       inert: document.querySelectorAll("[inert]").length,
     };
   });
@@ -557,7 +559,7 @@ describe("den-ui Markdown editor full screen (#2509)", () => {
             () => getComputedStyle(document.documentElement).overflow,
           ),
         ).toBe("hidden");
-        expect(await focused(p, "#host .cm-content")).toBe(true);
+        expect(await focused(p, "#host [data-md-editor]")).toBe(true);
         if (leave === "Escape") await p.keyboard.press("Escape");
         else await p.locator(TOGGLE).click();
         expect(await box(p).getAttribute("data-md-full")).toBe(null);
@@ -611,7 +613,7 @@ describe("den-ui Markdown editor full screen (#2509)", () => {
     await mount(p, { fullScreen: true });
     await p.locator(TOGGLE).click();
     await fills(p);
-    expect(await focused(p, "#host .md-fallback")).toBe(true);
+    expect(await focused(p, "#host [data-md-editor]")).toBe(true);
     release();
     await ready(p);
     await fills(p);
@@ -683,7 +685,10 @@ describe("den-ui Markdown editor full screen (#2509)", () => {
         };
         const [hi, lo] = [
           lum(getComputedStyle(b).color),
-          lum(getComputedStyle(b.closest(".md-field")!).backgroundColor),
+          lum(
+            getComputedStyle(b.closest("[data-markdown-field]")!)
+              .backgroundColor,
+          ),
         ].sort((x, y) => y - x);
         return (hi + 0.05) / (lo + 0.05);
       });
