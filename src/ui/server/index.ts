@@ -385,7 +385,6 @@ import {
 } from "../../sign-in/auth/sudo-vault.js";
 import {
   notConfiguredMessage,
-  opTokenSourceSetting,
   secretsConfigWarnings,
 } from "../../secrets/stores/index.js";
 import { DEN_BANNER_LINES, DEN_SUBTITLE } from "../../shared/banner.js";
@@ -616,6 +615,7 @@ import {
 import {
   handleAccountsRoute,
   handleKeepRunningRoutes,
+  opTokenNow,
   handleSignInTokenRoute,
   noteKeepRunningOffer,
 } from "./keep-running-routes.js";
@@ -741,8 +741,6 @@ import {
   cliPrefix,
   isIpLiteral,
   machineLabel,
-  machineNameSetting,
-  patchMachineName,
   sshCommand,
   sshLogin,
   sshTarget,
@@ -1625,7 +1623,6 @@ import { sweepAccessLog } from "../../edge/access-sweep.js";
 const EDGE_ACCESS_SWEEP_MS = 1000;
 import {
   edgeDomains,
-  edgeHttps,
   edgeNames,
   webRouteFindings,
   webRouteHosts,
@@ -1639,6 +1636,7 @@ import {
   runningEdgeServesApi,
   stopEdgeContainer,
 } from "../../edge/exposure.js";
+import { netData, netPatch } from "./net-settings.js";
 import { edgeStartRetrying, unsureHold } from "../../edge/start.js";
 import {
   watchEdgeContainer,
@@ -1652,9 +1650,9 @@ import {
   linksFor,
   openUrlFor,
   rehost,
-  type EdgeOrigin,
   type OpenLink,
 } from "../../projects/open-url.js";
+import { stackEdgeLink } from "../../edge/edge-link.js";
 
 import { product } from "../../shared/product.js";
 import {
@@ -6978,17 +6976,7 @@ async function handleRequest(
       meta: Pick<HealthResult, "runs" | "target" | "focused" | "workspaces">;
     }> = [];
     const focusName = getFocusedWorkspaceName();
-    let edgeDomain: string | null = null;
-    let edgeOrigin: EdgeOrigin | undefined;
-    try {
-      const edge = readEdgeConfig();
-      edgeDomain = edge.domain;
-      edgeOrigin = edgeHttps(edge)
-        ? { https: true, port: edge.ports?.https ?? 443 }
-        : { https: false, port: edge.ports?.http ?? 80 };
-    } catch {
-      /* empty */
-    }
+    const { edgeDomain, edgeOrigin } = stackEdgeLink();
     for (const { svc: resolved, ws } of services) {
       const manifest = readManifestAnyBranch(
         resolved.repoName,
@@ -9358,10 +9346,10 @@ async function handleRequest(
         agent_signin: await agentSigninView(),
         agent_accounts: agentAccountsView(),
         embed: embedSettings(user),
-        machine_name: machineNameSetting(user),
+        ...netData(user),
         machine_name_default: machineLabel(null, os.hostname()),
         ...agentGitSettingsData(user),
-        op_token_source: opTokenSourceSetting(),
+        op_token: opTokenNow(),
       });
     }
     if (req.method === "POST") {
@@ -9376,6 +9364,7 @@ async function handleRequest(
           language?: unknown;
           time_zone?: unknown;
           machine_name?: unknown;
+          edge_publish_addresses?: unknown;
           agents_git_name?: unknown;
           agents_git_email?: unknown;
           agents_layout?: unknown;
@@ -9637,10 +9626,8 @@ async function handleRequest(
           const e = patchEmbed(user, body.embed);
           if (!e.ok) return send400(res, e.error);
         }
-        if (body.machine_name !== undefined) {
-          const m = patchMachineName(user, body.machine_name);
-          if (!m.ok) return send400(res, m.error);
-        }
+        const net = netPatch(user, body.machine_name, body.edge_publish_addresses);
+        if (!net.ok) return send400(res, net.error);
         const git = [body.agents_git_name, body.agents_git_email] as const;
         const g = patchAgentGitBody(user, ...git);
         if (!g.ok) return send400(res, g.error);
@@ -9815,7 +9802,7 @@ async function handleRequest(
           shell: shellPrefs(user.shell, pinProjects()),
           language: uiLanguage(user.language),
           time_zone: timeZonePref(user.time_zone),
-          machine_name: machineNameSetting(user),
+          ...netData(user),
           ...agentGitSettingsData(user),
           agents_layout: agentsLayout(user),
           coach_counts: coachCounts(user),

@@ -9,9 +9,13 @@ import {
 
 jest.mock("../../../../src/shared/process/spawn-streaming.js");
 jest.mock("../../../../src/projects/manifest/read-manifest.js");
-jest.mock("../../../../src/projects/environment-manager/service-env.js", () => ({
-  buildServiceEnv: jest.fn(() => ({})),
-}));
+jest.mock(
+  "../../../../src/projects/environment-manager/service-env.js",
+  () => ({
+    buildServiceEnv: jest.fn(() => ({})),
+    opCommandEnv: (...parts: object[]) => Object.assign({}, ...parts),
+  }),
+);
 
 import { spawnInteractive } from "../../../../src/shared/process/spawn-streaming.js";
 import { readManifest } from "../../../../src/projects/manifest/read-manifest.js";
