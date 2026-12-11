@@ -1,4 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { previousHubDoctor } from "../../../src/doctor/doctor-hub-previous.js";
 import {
   deliveryRaw,
   deliveryText,
@@ -252,5 +256,31 @@ describe("issue 2481: a Hub that can't say who wrote it", () => {
       }),
     );
     expect(hubTellsAgents(url)).toBe(tells);
+  });
+});
+
+describe("issue 2481: Doctor says when a Hub can't say who wrote", () => {
+  const rows = async (version: string | null) => {
+    const url = `https://doctor-${version ?? "none"}.example.test`;
+    await hubBody(
+      url,
+      new Response("{}", {
+        headers: version ? { "x-hub-version": version } : {},
+      }),
+    );
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-2481-"));
+    const { checks } = await previousHubDoctor(dir, url);
+    fs.rmSync(dir, { recursive: true, force: true });
+    return checks.filter((c) => c.id === "hub:authors");
+  };
+
+  it("warns, by code, below 0.2.65", async () => {
+    expect(await rows("0.2.64")).toMatchObject([
+      { status: "warn", code: "authors_unconfirmed" },
+    ]);
+  });
+
+  it.each(["0.2.65", null])("has no row at %s", async (version) => {
+    expect(await rows(version)).toEqual([]);
   });
 });
