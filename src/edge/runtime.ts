@@ -39,6 +39,7 @@ import {
   webRouteHosts,
 } from "./render.js";
 import { RouteFileError, routeFileProblem } from "./route-file.js";
+import { StackEdgeError } from "./stack-edge.js";
 import {
   assertCaUsable,
   caDir,
@@ -522,6 +523,11 @@ export async function edgeUp(
     check?: EdgePortCheck;
   } = {},
 ) {
+  if (cfg.managed === false)
+    throw new StackEdgeError(
+      "stack_edge.unmanaged",
+      "another Den runs this machine's edge, so this one never starts or rewrites it",
+    );
   assertEdgeOwnedHere(cfg, opts);
   const n = edgeNames(cfg.org);
   if (cfg.ports) await assertEdgePorts(cfg, opts.check);
