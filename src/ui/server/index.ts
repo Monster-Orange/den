@@ -385,7 +385,6 @@ import {
 } from "../../sign-in/auth/sudo-vault.js";
 import {
   notConfiguredMessage,
-  opTokenSourceSetting,
   secretsConfigWarnings,
 } from "../../secrets/stores/index.js";
 import { DEN_BANNER_LINES, DEN_SUBTITLE } from "../../shared/banner.js";
@@ -616,6 +615,7 @@ import {
 import {
   handleAccountsRoute,
   handleKeepRunningRoutes,
+  opTokenNow,
   handleSignInTokenRoute,
   noteKeepRunningOffer,
 } from "./keep-running-routes.js";
@@ -9350,7 +9350,7 @@ async function handleRequest(
         machine_name: machineNameSetting(user),
         machine_name_default: machineLabel(null, os.hostname()),
         ...agentGitSettingsData(user),
-        op_token_source: opTokenSourceSetting(),
+        op_token: opTokenNow(),
       });
     }
     if (req.method === "POST") {

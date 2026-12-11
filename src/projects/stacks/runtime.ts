@@ -22,6 +22,7 @@ import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { getReposRoot } from "../../shared/den-config.js";
 import { getStateDir } from "../../shared/paths.js";
 import { product } from "../../shared/product.js";
+import { withoutAddedOp } from "../../secrets/command-op.js";
 import { edgeDomains, edgeNames, routeHost } from "../../edge/render.js";
 import type { EdgeConfig } from "../../edge/types.js";
 import {
@@ -52,7 +53,7 @@ function run(
   const r = spawnSync(cmd, args, {
     cwd: opts.cwd,
     encoding: "utf-8",
-    env: { ...process.env, ...opts.env },
+    env: withoutAddedOp({ ...process.env, ...opts.env }),
     stdio: opts.inherit ? "inherit" : "pipe",
     maxBuffer: 64 * 1024 * 1024,
   });
