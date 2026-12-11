@@ -24,18 +24,21 @@ export async function agentOpEnv(
   }
 }
 
-export async function agentOpEnvOf(
-  userConfigFile: string,
-  env: NodeJS.ProcessEnv,
+export async function withAgentOp(
+  signInEnv: Record<string, string>,
+  held: string[],
+  d: { userConfigFile: () => string; env: NodeJS.ProcessEnv },
 ): Promise<Record<string, string>> {
   let source: string | undefined;
   try {
-    const user = yaml.parse(fs.readFileSync(userConfigFile, "utf-8"));
+    const user = yaml.parse(fs.readFileSync(d.userConfigFile(), "utf-8"));
     source = user?.secrets?.onepassword?.token ?? undefined;
   } catch {
     source = undefined;
   }
-  return agentOpEnv(source, env);
+  const op = await agentOpEnv(source, d.env);
+  held.push(...Object.keys(op));
+  return { ...signInEnv, ...op };
 }
 
 export async function agentOpAccess(i: {

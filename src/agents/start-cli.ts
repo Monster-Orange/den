@@ -10,7 +10,7 @@ import {
   agentsMayReadTrail,
   agentHub,
 } from "./deps-cli.js";
-import { agentOpEnvOf } from "../secrets/agent-op.js";
+import { withAgentOp } from "../secrets/agent-op.js";
 import {
   type Runtime,
   getRuntime,
@@ -368,8 +368,7 @@ export async function startSession(
     launch.rec.runtime,
     launch.rec.cwd,
   );
-  const op = await agentOpEnvOf(d.userConfigFile(), d.env);
-  hold.own.push(...Object.keys(op));
+  signIn.env = await withAgentOp(signIn.env, hold.own, d);
   const tty = d.stdout.isTTY;
   const minted = mintActorToken(d.stateDir(), {
     agentId: launch.rec.id,
@@ -454,7 +453,7 @@ export async function startSession(
             tokenFile,
             launch.binDir ? [launch.binDir] : [],
             { ...agentGitEnv(signing), ...box.env },
-            { ...signIn.env, ...op },
+            signIn.env,
             hold,
           ),
           cols: (tty && d.stdout.columns) || 80,
