@@ -187,6 +187,8 @@ describe("issue 2536: a declared service with no container is not up", () => {
       },
     );
     expect(r.exitCode).toBe(0);
-    expect(spawned.filter((c) => / stack up shop /.test(c))).toHaveLength(1);
+    expect(spawned.map((c) => c.split(/\s+/).slice(1, 4))).toEqual([
+      ["stack", "up", "shop"],
+    ]);
   });
 });
