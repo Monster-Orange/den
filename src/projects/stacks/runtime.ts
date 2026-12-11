@@ -13,7 +13,10 @@ import {
   stackCertificate,
 } from "./stack-cert.js";
 import { StackEdgeError } from "../../edge/stack-edge.js";
-import { checkWrittenRouteFile } from "../../edge/provider-check.js";
+import {
+  checkWrittenRouteFile,
+  routeLoadedProbe,
+} from "../../edge/provider-check.js";
 import {
   clearRejected,
   setAsideBeforeWrite,
@@ -434,6 +437,13 @@ function writeStackRoutes(
     stateDir: ctx.edge.stateDir,
     container: edgeNames(ctx.edge.org).container,
     file: path.basename(file),
+    loaded: routeLoadedProbe(
+      ctx.edge,
+      routeHost(
+        `${Object.keys(s.routes).sort()[0]}.${s.name}`,
+        edgeDomains(ctx.edge)[0],
+      ),
+    ),
   });
   clearRejected(ctx.edge.stateDir, path.basename(file));
 }

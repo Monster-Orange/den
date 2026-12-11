@@ -54,6 +54,37 @@ describe("ask Traefik after a route file is written (issue 2408)", () => {
     }
   });
 
+  it("returns at once, well under the cap, when the route answers", () => {
+    const d = state();
+    let waits = 0;
+    const clock = { t: 0 };
+    checkWrittenRouteFile(
+      { stateDir: d, container: "c", file: "stack-a.yml", loaded: () => true },
+      {
+        logs: () => "",
+        wait: (ms) => void ((waits += 1), (clock.t += ms)),
+        now: () => clock.t,
+      },
+    );
+    expect(waits).toBe(0);
+    expect(clock.t).toBeLessThan(3000);
+  });
+
+  it("waits to the cap, no more, when it never answers", () => {
+    const d = state();
+    const clock = { t: 0 };
+    checkWrittenRouteFile(
+      { stateDir: d, container: "c", file: "stack-a.yml", loaded: () => false },
+      {
+        logs: () => "",
+        wait: (ms) => void (clock.t += ms),
+        now: () => clock.t,
+      },
+    );
+    expect(clock.t).toBeGreaterThanOrEqual(3000);
+    expect(clock.t).toBeLessThan(3500);
+  });
+
   it("ignores an error that names another file or another provider", () => {
     expect(
       providerErrorLine(ERR.replace("stack-a", "stack-b"), "stack-a.yml"),

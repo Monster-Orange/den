@@ -1,6 +1,8 @@
 import * as fs from "fs";
 import * as path from "path";
 import { sh } from "./exec.js";
+import { edgeHttps } from "./render.js";
+import type { EdgeConfig } from "./types.js";
 import { REJECTED_DIR } from "./rejected-routes.js";
 
 export interface ProviderCheckDeps {
@@ -39,8 +41,38 @@ export class ProviderRejectedError extends Error {
   }
 }
 
+export function routeLoadedProbe(
+  edge: EdgeConfig,
+  host: string,
+): () => boolean | null {
+  const secure = edgeHttps(edge);
+  const port = secure ? edge.ports?.https : edge.ports?.http;
+  if (!port) return () => null;
+  return () => {
+    const r = sh("curl", [
+      "-sk",
+      "-m",
+      "1",
+      "-o",
+      "/dev/null",
+      "-w",
+      "%{http_code}",
+      "-H",
+      `Host: ${host}`,
+      `${secure ? "https" : "http"}://127.0.0.1:${port}/`,
+    ]);
+    return r.code === 0 && r.out !== "404" && r.out !== "000";
+  };
+}
+
 export function checkWrittenRouteFile(
-  o: { stateDir: string; container: string; file: string; windowMs?: number },
+  o: {
+    stateDir: string;
+    container: string;
+    file: string;
+    windowMs?: number;
+    loaded?: () => boolean | null;
+  },
   deps: ProviderCheckDeps = realDeps,
 ): void {
   const started = deps.now();
@@ -59,7 +91,8 @@ export function checkWrittenRouteFile(
       );
       throw new ProviderRejectedError(o.file, line);
     }
+    if (o.loaded?.() === true) return;
     if (deps.now() >= until) return;
-    deps.wait(500);
+    deps.wait(250);
   }
 }
