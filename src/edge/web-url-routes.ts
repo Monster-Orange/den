@@ -1,10 +1,6 @@
 import * as http from "http";
 import { randomBytes } from "crypto";
-import {
-  checkWebUrl,
-  type WebUrl,
-  type WebUrlChange,
-} from "./web-url.js";
+import { checkWebUrl, type WebUrl, type WebUrlChange } from "./web-url.js";
 import {
   isLoopbackName,
   isLoopbackUrl,
