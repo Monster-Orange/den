@@ -111,6 +111,7 @@ import {
 } from "../../test-installs/test-person-held.js";
 import { auditConfig } from "../../logs-audit/config-audit.js";
 import { userConfigPath } from "../../shared/den-config.js";
+import { readFeatures } from "../../shared/read-features.js";
 import { agentsLimitsData } from "../../shared/agents-limits-data.js";
 import {
   ownProjectCap,
@@ -867,26 +868,6 @@ interface HealthResult {
   inView?: boolean;
 }
 
-let gitUserKept: { name?: string; email?: string } | null = null;
-function gitUser(): { name?: string; email?: string } {
-  if (gitUserKept) return gitUserKept;
-  const get = (k: string) => {
-    try {
-      return (
-        execFileSync("git", ["config", "--global", "--get", k], {
-          encoding: "utf-8",
-          timeout: 2000,
-          stdio: ["ignore", "pipe", "ignore"],
-        }).trim() || undefined
-      );
-    } catch {
-      return undefined;
-    }
-  };
-  gitUserKept = { name: get("user.name"), email: get("user.email") };
-  return gitUserKept;
-}
-
 function viewerRewrite(
   host: string | undefined,
 ): (r: HealthResult) => HealthResult {
@@ -1325,6 +1306,8 @@ const CONFIG_FREE_ROUTES = new Set([
 
 const CONFIG_FREE_PAGES = new Set(["/settings", "/settings.html", "/logs"]);
 
+import { featureRefused, homeWithoutLocal } from "./feature-routes.js";
+import { gitUser } from "./git-user.js";
 import {
   setSudoPassword,
   realSudoPath,
@@ -5480,6 +5463,7 @@ function scheduleDeps(): ScheduleServerDeps {
   return {
     ...verifyDeps(),
     projects: () => workspaceNames(),
+    enabled: () => readFeatures().verify,
     bell: (n) => {
       notificationDeps().store.add(n);
     },
@@ -6163,6 +6147,9 @@ async function handleRequest(
     });
     return;
   }
+  const noApi = (body: object) => sendJson(res, body, 404);
+  const noPage = () => sendNotFound(req, res, pathname, requestId);
+  if (guard.ok && featureRefused(pathname, noApi, noPage)) return;
   if (guard.ok && pathname === "/api/agents/self/view") {
     if (req.method !== "POST") return sendMethodNotAllowed(res);
     return handleAgentViewRequest(req, res, guard);
@@ -6357,7 +6344,7 @@ async function handleRequest(
     pathname === "/local-dev.html"
   ) {
     if (!isLocalEnabled()) {
-      res.writeHead(302, { Location: "/verify" });
+      res.writeHead(302, { Location: homeWithoutLocal() });
       res.end();
       return;
     }
@@ -6372,7 +6359,7 @@ async function handleRequest(
 
   if (pathname === "/graph" || pathname === "/graph.html") {
     if (!isLocalEnabled()) {
-      res.writeHead(302, { Location: "/verify" });
+      res.writeHead(302, { Location: homeWithoutLocal() });
       res.end();
       return;
     }
@@ -9315,6 +9302,7 @@ async function handleRequest(
         terminals: terminalList,
         editor_overrides: user.editor_overrides ?? {},
         languages: SUPPORTED_LANGUAGES,
+        features: readFeatures(),
         ...cliRowSettings(user),
         graph: graphPrefs(user.graph),
         appearance: appearancePrefs(user.appearance),

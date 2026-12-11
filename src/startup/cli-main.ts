@@ -43,7 +43,7 @@ import { cmdGithub } from "../github/github-command.js";
 import { cmdAsk } from "../approvals/ask-command.js";
 import { cmdApprovals } from "../approvals/approvals-command.js";
 import { cmdFeedback } from "../reports/feedback-command.js";
-import { cmdVerify } from "../gate/cli/verify-command.js";
+import { cmdVerify, verifyOff } from "../gate/cli/verify-command.js";
 import { cmdHub } from "../hub-link/hub-command.js";
 import { cmdService } from "../projects/service-command.js";
 import { cmdStack } from "../projects/stack-command.js";
@@ -140,6 +140,11 @@ const CONFIG_FREE_COMMANDS = new Set<string>([
   "feedback",
   "report",
 ]);
+
+function beforeTerminator(args: string[]): string[] {
+  const terminator = args.indexOf("--");
+  return terminator === -1 ? args : args.slice(0, terminator);
+}
 
 function configCheckedCommand(command: string): boolean {
   return TELEMETRY_COMMANDS.has(command) && !CONFIG_FREE_COMMANDS.has(command);
@@ -311,9 +316,8 @@ class DenCLI extends DenCliServiceStatus {
   private async handleCommand(args: string[]): Promise<void> {
     const command = args[0];
 
-    const terminator = args.indexOf("--");
-    const ownArgs = terminator === -1 ? args : args.slice(0, terminator);
-
+    const ownArgs = beforeTerminator(args);
+    if (command === "verify" && verifyOff(ownArgs)) return;
     if (
       command &&
       !["-h", "--help", "-v", "--version"].includes(command) &&

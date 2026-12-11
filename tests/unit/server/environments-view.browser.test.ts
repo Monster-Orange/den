@@ -22,7 +22,9 @@ beforeAll(async () => {
     if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
     throw err;
   }
-  s = await startAgentsPageServer();
+  s = await startAgentsPageServer({
+    distYml: "features: { releases: true }",
+  });
   latest =
     (
       (await (await fetch(`${s.base}/api/changelog`)).json()) as {
