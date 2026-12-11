@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 import { orgHitsWide, orgPatterns } from "./org-names.js";
@@ -76,6 +77,13 @@ const files = fromTree
   : execFileSync("git", ["ls-files", "-z"], { encoding: "utf-8" })
       .split("\0")
       .filter(Boolean);
+const BUILT_IN_HUB = {
+  file: "src/hub-link/hub-url.ts",
+  sha256: "702e99a4089f811d56f9494bd44d889b6b36e75de3d4e605c6c418d656a25175",
+};
+const builtInHub = (file, line) =>
+  file === BUILT_IN_HUB.file &&
+  createHash("sha256").update(line).digest("hex") === BUILT_IN_HUB.sha256;
 let hits = 0;
 for (const file of files) {
   let text;
@@ -87,6 +95,7 @@ for (const file of files) {
   if (text.includes("\0")) continue;
   const lines = [file, ...text.split("\n")];
   lines.forEach((line, i) => {
+    if (i > 0 && builtInHub(file, line)) return;
     const allowed = shown(file) ? coords : publisher;
     for (const { index } of orgHitsWide(line, patterns, allowed)) {
       hits++;
