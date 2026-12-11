@@ -1259,7 +1259,15 @@
     "set.server.gate_swap_hold_gb":
       "Esperar nuevas pruebas aquí con más intercambio en uso que esto (GB)",
     "set.server.gate_swap_hold_gb.d":
-      "Las nuevas pruebas en esta máquina esperan mientras el intercambio en uso supere estos GB, pero solo mientras otra prueba se ejecuta aquí: si no hay ninguna, la siguiente empieza. Una máquina puede mostrar mucha memoria libre mientras el intercambio se llena. Las máquinas de prueba siguen recibiendo sus pruebas. 0 desactiva la espera. __DEN_CLI__ gate settings --swap-hold-gb 8",
+      "Las nuevas pruebas en esta máquina esperan mientras el intercambio en uso supere estos GB y la máquina esté bajo presión: el intercambio sigue creciendo o la memoria libre está bajo su mínimo. Solo esperan mientras otra prueba se ejecuta aquí. Las pruebas de versión pasan esta espera. Las máquinas de prueba siguen recibiendo sus pruebas. 0 desactiva la espera. __DEN_CLI__ gate settings --swap-hold-gb 8",
+    "set.server.gate_swap_grow_gb":
+      "Crecimiento del intercambio que cuenta como presión (GB)",
+    "set.server.gate_swap_grow_gb.d":
+      "El intercambio por encima de su límite solo retiene nuevas pruebas aquí si creció más de estos GB dentro del intervalo de abajo. Un intercambio alto que no cambia no retiene nada. 0: el crecimiento nunca retiene. __DEN_CLI__ gate settings --swap-grow-gb 2",
+    "set.server.gate_swap_grow_window_seconds":
+      "El crecimiento del intercambio se mide durante (segundos)",
+    "set.server.gate_swap_grow_window_seconds.d":
+      "Cuánto tiempo atrás se mide el crecimiento del intercambio. __DEN_CLI__ gate settings --swap-grow-window-seconds 300",
     "set.server.gate_memory_reading_keep_seconds":
       "Si falla una lectura de memoria, conservar la última durante (segundos)",
     "set.server.gate_memory_reading_keep_seconds.d":

@@ -1224,7 +1224,14 @@
     "set.server.gate_swap_hold_gb":
       "スワップ使用量がこの値 (GB) を超えたらこのマシンの新しい実行を待たせる",
     "set.server.gate_swap_hold_gb.d":
-      "このマシンのスワップ使用量がこの GB を超えている間、新しいテストは待ちます。ただし待つのはこのマシンで別の実行が動いている間だけで、動いているものがなければ次が始まります。空きメモリが十分に見えてもスワップが埋まっていくことがあります。テスト用マシンは引き続き実行を受け付けます。0 で待たせません。__DEN_CLI__ gate settings --swap-hold-gb 8",
+      "このマシンのスワップ使用量がこの GB を超え、かつ負荷がかかっている間（スワップが増え続けている、または空きメモリが下限未満）、新しいテストは待ちます。待つのはこのマシンで別の実行が動いている間だけです。リリース実行はこの待ちを通過します。テスト用マシンは引き続き実行を受け付けます。0 で待たせません。__DEN_CLI__ gate settings --swap-hold-gb 8",
+    "set.server.gate_swap_grow_gb": "負荷とみなすスワップの増加量 (GB)",
+    "set.server.gate_swap_grow_gb.d":
+      "上限を超えたスワップは、下の期間内にこの GB より多く増えた場合にだけ、このマシンの新しい実行を待たせます。高いまま変わらないスワップでは待たせません。0 なら増加では待たせません。__DEN_CLI__ gate settings --swap-grow-gb 2",
+    "set.server.gate_swap_grow_window_seconds":
+      "スワップの増加を測る期間（秒）",
+    "set.server.gate_swap_grow_window_seconds.d":
+      "どこまでさかのぼってスワップの増加を測るか。__DEN_CLI__ gate settings --swap-grow-window-seconds 300",
     "set.server.gate_memory_reading_keep_seconds":
       "メモリの読み取りに失敗したとき、最後の値を保つ時間（秒）",
     "set.server.gate_memory_reading_keep_seconds.d":

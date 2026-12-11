@@ -95,7 +95,7 @@ function storeWith(swap: () => MachineReading, free: () => MachineReading) {
       pid: 1,
       estimateMin: 5,
     });
-  return { store, ask };
+  return { store, ask, dir };
 }
 
 const going = [{ id: "a", grantedAt: "2026-11-23T00:00:00Z" } as GateEntry];
@@ -264,9 +264,13 @@ describe("the swap hold on the server's readings (issue 1349)", () => {
   it("a fresh server store, its read not landed, high swap: a second run waits", () => {
     unfixed();
     const m = manual();
-    const { ask } = storeWith(
+    const { ask, dir } = storeWith(
       serverSwapUsedGb({ prime: () => 12, read: m.read }),
       () => 91,
+    );
+    fs.writeFileSync(
+      path.join(dir, "swap-samples.json"),
+      JSON.stringify([[Date.now(), 2]]),
     );
     expect(ask("a").grantedAt).toBeDefined();
     expect(ask("b").grantedAt).toBeUndefined();

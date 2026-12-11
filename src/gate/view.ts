@@ -3,6 +3,8 @@ import {
   loadHold,
   memoryHold,
   swapHold,
+  passesSwapHold,
+  type SwapHold,
   overrun,
   priorityIds,
   queueEnd,
@@ -52,7 +54,14 @@ export interface GateSlotView {
     cores?: number;
   };
   memoryHold?: { free: number | null; limit: number; unavailable?: true };
-  swapHold?: { usedGb: number | null; limitGb: number; unavailable?: true };
+  swapHold?: {
+    usedGb: number | null;
+    limitGb: number;
+    cause?: SwapHold["cause"];
+    grewGb?: number;
+    windowSeconds?: number;
+    unavailable?: true;
+  };
   startHold?: { load: number; limit: number; since: string };
 }
 
@@ -160,7 +169,10 @@ export function gateView(
   const freeMem = store.freeMemory();
   const memHold = memoryHold(all, settings, freeMem);
   const swapGb = store.swapUsedGb();
-  const swHold = swapHold(all, settings, swapGb);
+  const swHold = swapHold(all, settings, swapGb, {
+    free: freeMem,
+    grewGb: store.swapGrewGb(swapGb),
+  });
   const slots: GateSlotView[] = all.map((e) => ({
     id: e.id,
     kind: e.kind,
@@ -211,6 +223,7 @@ export function gateView(
       : {}),
     ...(swHold &&
     !e.grantedAt &&
+    !passesSwapHold(e, swHold) &&
     (!e.where || e.where === "local" || e.where === "any")
       ? {
           swapHold: swHold.unavailable
@@ -219,7 +232,17 @@ export function gateView(
                 limitGb: swHold.limitGb,
                 unavailable: true as const,
               }
-            : { usedGb: swHold.usedGb, limitGb: swHold.limitGb },
+            : {
+                usedGb: swHold.usedGb,
+                limitGb: swHold.limitGb,
+                cause: swHold.cause,
+                ...(swHold.cause === "growing"
+                  ? {
+                      grewGb: swHold.grewGb,
+                      windowSeconds: swHold.windowSeconds,
+                    }
+                  : {}),
+              },
         }
       : {}),
     ...(e.grantedAt

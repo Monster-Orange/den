@@ -42,6 +42,8 @@
     ["server.gate_load_hold_per_core", "server"],
     ["server.gate_memory_free_min_percent", "server"],
     ["server.gate_swap_hold_gb", "server"],
+    ["server.gate_swap_grow_gb", "server"],
+    ["server.gate_swap_grow_window_seconds", "server"],
     ["server.gate_memory_reading_keep_seconds", "server"],
     ["server.gate_vm_memory_share", "server"],
     ["server.gate_cpu_hold_load", "server"],

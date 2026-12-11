@@ -2355,7 +2355,14 @@
     "set.server.gate_swap_hold_gb":
       "Hold new runs here over this much swap in use (GB)",
     "set.server.gate_swap_hold_gb.d":
-      "New test runs on this machine wait while the swap in use is over this many GB, but only while another run here is going: with none going, the next one starts. A machine can show plenty of free memory while swap fills. Test boxes still take their runs. 0 turns the hold off. __DEN_CLI__ gate settings --swap-hold-gb 8",
+      "New test runs on this machine wait while the swap in use is over this many GB and the machine is under pressure: swap is still growing, or free memory is under its minimum. They wait only while another run here is going. Release runs pass this hold. Test boxes still take their runs. 0 turns the hold off. __DEN_CLI__ gate settings --swap-hold-gb 8",
+    "set.server.gate_swap_grow_gb": "Swap growth that counts as pressure (GB)",
+    "set.server.gate_swap_grow_gb.d":
+      "Swap over its limit holds new runs here only if it grew by more than this many GB within the window below. High swap that stays flat holds nothing. 0 means growth never holds. __DEN_CLI__ gate settings --swap-grow-gb 2",
+    "set.server.gate_swap_grow_window_seconds":
+      "Swap growth is measured over (seconds)",
+    "set.server.gate_swap_grow_window_seconds.d":
+      "How far back swap growth is measured. __DEN_CLI__ gate settings --swap-grow-window-seconds 300",
     "set.server.gate_memory_reading_keep_seconds":
       "If a memory reading fails, keep the last one for (seconds)",
     "set.server.gate_memory_reading_keep_seconds.d":

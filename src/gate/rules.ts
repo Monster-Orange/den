@@ -75,6 +75,8 @@ export interface GateSettings {
   reapGraceSeconds: number;
   memoryFreeMinPercent: number;
   swapHoldGb: number;
+  swapGrowGb: number;
+  swapGrowWindowSeconds: number;
   memoryReadingKeepSeconds: number;
   vmMemoryShare: number;
   overrunMarginMinutes: number;
@@ -128,6 +130,8 @@ export const GATE_DEFAULTS: GateSettings = {
   reapGraceSeconds: 10,
   memoryFreeMinPercent: 10,
   swapHoldGb: 8,
+  swapGrowGb: 2,
+  swapGrowWindowSeconds: 300,
   memoryReadingKeepSeconds: 30,
   vmMemoryShare: 1,
   overrunMarginMinutes: 15,
@@ -457,24 +461,56 @@ export interface SwapHold {
   why: "swap";
   usedGb: number;
   limitGb: number;
+  cause?: "memory-low" | "growing";
+  grewGb?: number;
+  windowSeconds?: number;
   unavailable?: true;
+}
+
+export interface SwapPressure {
+  free?: MachineReading;
+  grewGb?: number;
 }
 
 export function swapHold(
   entries: GateEntry[],
-  s: Partial<Pick<GateSettings, "swapHoldGb">>,
+  s: Partial<
+    Pick<
+      GateSettings,
+      | "swapHoldGb"
+      | "swapGrowGb"
+      | "swapGrowWindowSeconds"
+      | "memoryFreeMinPercent"
+    >
+  >,
   usedGb: MachineReading | undefined,
+  pressure: SwapPressure = {},
 ): SwapHold | undefined {
   if (usedGb === undefined || usedGb === null) return undefined;
   const limitGb = s.swapHoldGb ?? GATE_DEFAULTS.swapHoldGb;
   if (!(limitGb > 0)) return undefined;
-  const localGoing = entries.some((e) => e.grantedAt && !e.box && !e.remote);
+  if (!entries.some((e) => e.grantedAt && !e.box && !e.remote))
+    return undefined;
   if (!Number.isFinite(usedGb))
-    return localGoing
-      ? { why: "swap", usedGb: NaN, limitGb, unavailable: true }
-      : undefined;
+    return { why: "swap", usedGb: NaN, limitGb, unavailable: true };
   if (usedGb <= limitGb) return undefined;
-  return localGoing ? { why: "swap", usedGb, limitGb } : undefined;
+  const hold = { why: "swap" as const, usedGb, limitGb };
+  if (memoryHold(entries, s, pressure.free))
+    return { ...hold, cause: "memory-low" };
+  const growGb = s.swapGrowGb ?? GATE_DEFAULTS.swapGrowGb;
+  const { grewGb } = pressure;
+  if (!(growGb > 0) || grewGb === undefined || grewGb <= growGb)
+    return undefined;
+  const windowSeconds =
+    s.swapGrowWindowSeconds ?? GATE_DEFAULTS.swapGrowWindowSeconds;
+  return { ...hold, cause: "growing", grewGb, windowSeconds };
+}
+
+export function passesSwapHold(
+  e: Pick<GateEntry, "priority">,
+  h: SwapHold,
+): boolean {
+  return !!e.priority && !h.unavailable;
 }
 
 export function gateWorkers(cores: number, cpuSlots: number): number {

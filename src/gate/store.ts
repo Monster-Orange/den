@@ -76,6 +76,7 @@ import {
   queueOrder,
   queuePlace,
   swapHold,
+  passesSwapHold,
   unclaimed,
   type GateEntry,
   type GateKind,
@@ -116,6 +117,8 @@ export type GateSettingsPatch = {
   reap_grace_seconds?: number | null;
   memory_free_min_percent?: number | null;
   swap_hold_gb?: number | null;
+  swap_grow_gb?: number | null;
+  swap_grow_window_seconds?: number | null;
   memory_reading_keep_seconds?: number | null;
   vm_memory_share?: number | null;
   overrun_margin_minutes?: number | null;
@@ -199,6 +202,8 @@ export const GATE_LIMITS: Record<
   reap_grace_seconds: { min: 0, max: 600, int: true },
   memory_free_min_percent: { min: 0, max: 90, int: false },
   swap_hold_gb: { min: 0, max: 1024, int: false },
+  swap_grow_gb: { min: 0, max: 1024, int: false },
+  swap_grow_window_seconds: { min: 30, max: 3600, int: true },
   memory_reading_keep_seconds: { min: 0, max: 3600, int: true },
   vm_memory_share: { min: 0.1, max: 4, int: false },
   overrun_margin_minutes: { min: 0, max: 24 * 60, int: false },
@@ -805,6 +810,32 @@ export class GateStore {
     }
   }
 
+  swapGrewGb(usedGb: MachineReading): number | undefined {
+    if (usedGb === null || !Number.isFinite(usedGb)) return undefined;
+    const now = this.now();
+    const windowMs = this.settings().swapGrowWindowSeconds * 1000;
+    const file = path.join(this.dir, "swap-samples.json");
+    let seen: [number, number][] = [];
+    try {
+      seen = (JSON.parse(fs.readFileSync(file, "utf-8")) as typeof seen).filter(
+        ([at]) => at <= now && now - at <= windowMs,
+      );
+    } catch {
+      seen = [];
+    }
+    const low = Math.min(usedGb, ...seen.map(([, gb]) => gb));
+    const last = seen.at(-1);
+    if (!last || now - last[0] >= windowMs / 20 || usedGb < last[1]) {
+      try {
+        fs.mkdirSync(this.dir, { recursive: true });
+        writeFileAtomic(file, JSON.stringify([...seen, [now, usedGb]]) + "\n");
+      } catch {
+        /* empty */
+      }
+    }
+    return Math.round((usedGb - low) * 10) / 10;
+  }
+
   vms(): VmReading | null {
     try {
       if (this.fixedVms) return this.fixedVms();
@@ -927,6 +958,11 @@ export class GateStore {
         ),
         vmMemoryShare: num("vm_memory_share", GATE_DEFAULTS.vmMemoryShare),
         swapHoldGb: num("swap_hold_gb", GATE_DEFAULTS.swapHoldGb),
+        swapGrowGb: num("swap_grow_gb", GATE_DEFAULTS.swapGrowGb),
+        swapGrowWindowSeconds: num(
+          "swap_grow_window_seconds",
+          GATE_DEFAULTS.swapGrowWindowSeconds,
+        ),
         memoryReadingKeepSeconds: num(
           "memory_reading_keep_seconds",
           GATE_DEFAULTS.memoryReadingKeepSeconds,
@@ -1440,6 +1476,7 @@ export class GateStore {
     }
     const caps = this.boxCaps(now);
     const live = entries.filter((x) => !x.orphanedAt);
+    const swapGb = this.swapUsedGb();
     for (const g of assign(
       live,
       s,
@@ -1448,7 +1485,8 @@ export class GateStore {
       this.load(),
       this.cores(),
       this.freeMemory(),
-      this.swapUsedGb(),
+      swapGb,
+      this.swapGrewGb(swapGb),
     )) {
       const e = entries.find((x) => x.id === g.id)!;
       e.grantedAt = at;
@@ -1684,7 +1722,12 @@ export class GateStore {
     if (!now.grantedAt) {
       const set = this.settings();
       const mem = memoryHold(all, set, this.freeMemory());
-      const sw = swapHold(all, set, this.swapUsedGb());
+      const swapGb = this.swapUsedGb();
+      const swap = swapHold(all, set, swapGb, {
+        free: this.freeMemory(),
+        grewGb: this.swapGrewGb(swapGb),
+      });
+      const sw = swap && !passesSwapHold(now, swap) ? swap : undefined;
       const here = !now.where || now.where === "local" || now.where === "any";
       const held =
         here && (mem || sw)
