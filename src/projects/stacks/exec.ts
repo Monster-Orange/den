@@ -22,10 +22,21 @@ const REDACT_SLACK = 4096;
 const ASK_TIMEOUT_MS = 5000;
 const TIMED_OUT = 124;
 const SERVICE_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
-const INVISIBLE = new RegExp(
-  "[\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff]",
-  "g",
-);
+const HIDDEN: readonly (readonly [number, number])[] = [
+  [0x7f, 0x9f],
+  [0xad, 0xad],
+  [0x61c, 0x61c],
+  [0x180e, 0x180e],
+  [0x2000, 0x200f],
+  [0x2028, 0x202e],
+  [0x2060, 0x2069],
+  [0x2800, 0x2800],
+  [0x3164, 0x3164],
+  [0xfe00, 0xfe0f],
+  [0xfeff, 0xfeff],
+  [0xe0000, 0xe007f],
+  [0xe0100, 0xe01ef],
+];
 
 export interface ExecOutcome {
   exitCode: number;
@@ -36,10 +47,17 @@ export interface ExecOutcome {
 }
 
 export function shownArgv(argv: readonly string[]): string {
-  return JSON.stringify(argv).replace(
-    INVISIBLE,
-    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
-  );
+  let out = "";
+  for (const c of JSON.stringify(argv)) {
+    const cp = c.codePointAt(0) ?? 0;
+    const hex = cp.toString(16);
+    out += HIDDEN.some(([lo, hi]) => cp >= lo && cp <= hi)
+      ? cp > 0xffff
+        ? `\\u{${hex}}`
+        : `\\u${hex.padStart(4, "0")}`
+      : c;
+  }
+  return out;
 }
 
 export function checkExecArgs(service: unknown, argv: unknown): string[] {

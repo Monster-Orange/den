@@ -308,13 +308,18 @@ describe("what is refused", () => {
   });
 
   it("what the person reads is the list as JSON, with invisible and direction-changing characters spelled out", () => {
-    const bidi = String.fromCharCode(0x202e);
-    const zero = String.fromCharCode(0x200b);
-    const nel = String.fromCharCode(0x85);
-    const argv = ["echo", `a${bidi}b${zero}c${nel}d\né`];
-    const shown = shownArgv(argv);
-    expect(shown).toBe('["echo","a\\u202eb\\u200bc\\u0085d\\né"]');
-    for (const c of [bidi, zero, nel]) expect(shown).not.toContain(c);
+    const hidden = [
+      0x202e, 0x200b, 0x85, 0xad, 0x2003, 0x200a, 0x61c, 0x180e, 0x3164, 0x2800,
+      0xfe0f, 0xe0041, 0xe0100,
+    ].map((c) => String.fromCodePoint(c));
+    const shown = shownArgv(["echo", `a${hidden.join("")}d\né`]);
+    for (const c of hidden) expect(shown).not.toContain(c);
+    expect(shown).toBe(
+      '["echo","a\\u202e\\u200b\\u0085\\u00ad\\u2003\\u200a\\u061c\\u180e\\u3164\\u2800\\ufe0f\\u{e0041}\\u{e0100}d\\né"]',
+    );
+    expect(shownArgv(["ls", "-la", "café 日本"])).toBe(
+      '["ls","-la","café 日本"]',
+    );
   });
 
   it("a stack with containers this Den did not start", () => {

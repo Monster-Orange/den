@@ -130,8 +130,8 @@ describe("redactSecrets on long runs of name characters", () => {
     }
   });
 
-  it("still finds a key whose name has a long prefix and suffix, up to 120 characters each", () => {
-    const name = `${"p".repeat(100)}password${"s".repeat(100)}`;
+  it("still finds a key whose name has a long prefix and suffix, up to 256 characters each", () => {
+    const name = `${"p".repeat(250)}password${"s".repeat(250)}`;
     expect(redactSecrets(`${name}=hunter2`)).toBe(`${name}=[REDACTED]`);
     expect(redactSecrets("db_password: 'hunter2' x_api_key=abc123")).toBe(
       "db_password: '[REDACTED]' x_api_key=[REDACTED]",

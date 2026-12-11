@@ -50,11 +50,11 @@ const ok = (summary: string, args: Record<string, unknown>) => ({
 const execRan: string[][] = [];
 const actions: HeldActions = {
   service_exec: serviceExecAction({
-    context: () =>
+    context: (ws) =>
       ({
         stacks: { shop: { name: "shop" } },
         workspace: "main",
-        denWorkspace: "north",
+        denWorkspace: ws ?? "north",
       }) as never,
     workspaceExists: () => true,
     assertExecable: () => undefined,
@@ -135,7 +135,9 @@ function principalFor(req: http.IncomingMessage): Principal {
         kind: "agent",
         actor: `agent:${id}`,
         workspace: "north",
-        grants: [],
+        grants: String(req.headers["x-test-grants"] ?? "")
+          .split(",")
+          .filter(Boolean),
         session: { name: `acme-north:${id}` },
       }
     : { kind: "person-browser", session: "s1" };
@@ -197,10 +199,14 @@ afterAll(async () => {
   fs.rmSync(stateDir, { recursive: true, force: true });
 });
 
-const ask = (body: Record<string, unknown>) =>
+const ask = (body: Record<string, unknown>, grants = "") =>
   fetch(`${base}/api/approvals`, {
     method: "POST",
-    headers: { "x-test-agent": "lead", "content-type": "application/json" },
+    headers: {
+      "x-test-agent": "lead",
+      "x-test-grants": grants,
+      "content-type": "application/json",
+    },
     body: JSON.stringify(body),
   }).then(async (r) => ({
     status: r.status,
@@ -513,6 +519,22 @@ describe("issue 160 (0.4.65): watched, critical, person-only, first uses", () =>
     });
     expect(refused.status).toBeGreaterThanOrEqual(400);
     expect(refused.body.state).toBeUndefined();
+    expect(execRan).toEqual([]);
+  });
+
+  it("through the routes, an agent's grants reach the check: a granted project is asked, an ungranted one is refused, and still only the person's Allow runs it", async () => {
+    await reset();
+    const args = {
+      stack: "shop",
+      service: "web",
+      argv: ["true"],
+      workspace: "south",
+    };
+    const refused = await ask({ action: "service_exec", args });
+    expect(refused.status).toBeGreaterThanOrEqual(400);
+    const granted = await ask({ action: "service_exec", args }, "south");
+    expect([granted.status, granted.body.state]).toEqual([202, "pending"]);
+    expect(queue.get(granted.body.id)?.args.workspace).toBe("south");
     expect(execRan).toEqual([]);
   });
 

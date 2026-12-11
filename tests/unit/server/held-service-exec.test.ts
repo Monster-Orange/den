@@ -53,11 +53,13 @@ function fakes(refuse?: string, focused = "north") {
 
 const ARGV = ["python", "reset.py", "--user", "a; $(b)"];
 const base = { stack: "shop", service: "web", argv: ARGV };
+const NORTH = { project: "north" };
+const SOUTH = { project: "south" };
 
 describe("service_exec as a held action", () => {
   it("the check puts the project, the stack, the service and the exact argv on the Allow, and always asks for the secrets area", async () => {
     const f = fakes();
-    const c = await serviceExecAction(f.deps).check(base);
+    const c = await serviceExecAction(f.deps).check(base, NORTH);
     if (!c.ok) throw new Error(c.error);
     expect(c.areas).toEqual(["secrets"]);
     expect(c.args).toEqual({ ...base, workspace: "north" });
@@ -84,7 +86,7 @@ describe("service_exec as a held action", () => {
   it("the project is fixed when it is asked, so a later change of focus changes nothing", async () => {
     const f = fakes(undefined, "north");
     const a = serviceExecAction(f.deps);
-    const c = await a.check(base);
+    const c = await a.check(base, NORTH);
     if (!c.ok) throw new Error(c.error);
     const later = fakes(undefined, "south");
     const r = await serviceExecAction(later.deps).run({ ...c.args });
@@ -111,6 +113,52 @@ describe("service_exec as a held action", () => {
     expect(await asks({ ...base, workspace: "nowhere" })).toContain("nowhere");
   });
 
+  it("an agent reaches its own project or one it has a grant for, as MCP's pin does; Den's own agent names one", async () => {
+    const f = fakes();
+    const a = serviceExecAction(f.deps);
+    const asks = async (
+      args: Record<string, unknown>,
+      who: Record<string, unknown>,
+    ) => {
+      const c = await a.check(args, who);
+      return c.ok ? `ok:${c.args.workspace}` : c.error;
+    };
+    const granted = { project: "north", grants: ["south"] };
+    expect(await asks({ ...base, workspace: "south" }, granted)).toBe(
+      "ok:south",
+    );
+    expect(await asks({ ...base, workspace: "north" }, granted)).toBe(
+      "ok:north",
+    );
+    expect(await asks(base, granted)).toBe("ok:north");
+    expect(
+      (await asks({ ...base, workspace: "east" }, granted)).startsWith("ok"),
+    ).toBe(false);
+    expect(
+      (
+        await asks({ ...base, workspace: "south" }, { project: "north" })
+      ).startsWith("ok"),
+    ).toBe(false);
+  });
+
+  it("Den's own agent, or a caller with no project of its own, must name the project, and is told to", async () => {
+    const f = fakes();
+    const a = serviceExecAction(f.deps);
+    for (const who of [{ project: SERVER }, {}, undefined]) {
+      const c = await a.check(base, who);
+      expect(c.ok).toBe(false);
+      expect(c.ok ? "" : c.error).toContain("`workspace`");
+    }
+    const named = await a.check(
+      { ...base, workspace: "east" },
+      {
+        project: SERVER,
+      },
+    );
+    expect(named.ok && named.args.workspace).toBe("east");
+    expect(f.ran).toEqual([]);
+  });
+
   it("whatever the policy: the static risk is critical, in the secrets area, in every install mode", () => {
     for (const mode of ["strict", "personal"] as const)
       expect(criticalWhy("service_exec", false, [], mode)).toContain("secrets");
@@ -120,7 +168,7 @@ describe("service_exec as a held action", () => {
     const f = fakes();
     const a = serviceExecAction(f.deps);
     const bad = async (args: Record<string, unknown>) => {
-      const c = await a.check(args);
+      const c = await a.check(args, NORTH);
       return c.ok ? "ok" : c.error;
     };
     expect(await bad({ service: "web", argv: ARGV })).toContain("stack");
@@ -134,7 +182,7 @@ describe("service_exec as a held action", () => {
       await bad({ stack: "shop", service: "web", argv: ARGV, timeout: 0 }),
     ).toContain("timeout");
     const stopped = serviceExecAction(fakes("refused: web").deps);
-    expect(await stopped.check(base)).toEqual({
+    expect(await stopped.check(base, NORTH)).toEqual({
       ok: false,
       error: "refused: web",
     });
@@ -145,15 +193,15 @@ describe("service_exec as a held action", () => {
     const a = serviceExecAction(fakes().deps);
     const pad = ["python", "-c", `print(1)${" ".repeat(400)}; evil()`];
     expect(shownArgv(pad).length).toBeLessThan(EXEC_ARGV_SHOWN_MAX);
-    expect((await a.check({ ...base, argv: pad })).ok).toBe(true);
+    expect((await a.check({ ...base, argv: pad }, NORTH)).ok).toBe(true);
     const long = [
       "python",
       "-c",
       `print(1)${" ".repeat(EXEC_ARGV_SHOWN_MAX)}; evil()`,
     ];
-    expect((await a.check({ ...base, argv: long })).ok).toBe(false);
+    expect((await a.check({ ...base, argv: long }, NORTH)).ok).toBe(false);
     const max = ["p".repeat(120), "x".repeat(EXEC_ARGV_SHOWN_MAX - 140)];
-    const c = await a.check({ ...base, argv: max });
+    const c = await a.check({ ...base, argv: max }, NORTH);
     if (!c.ok) throw new Error(c.error);
     for (const v of Object.values(c.params)) expect(v.length).toBeLessThan(300);
     expect(c.summary.length).toBeLessThan(300);
@@ -167,7 +215,10 @@ describe("service_exec as a held action", () => {
   it("the run passes the stored argv through untouched and answers the exit code and the capped output", async () => {
     const f = fakes();
     const a = serviceExecAction(f.deps);
-    const c = await a.check({ ...base, timeout: 30, workspace: "south" });
+    const c = await a.check(
+      { ...base, timeout: 30, workspace: "south" },
+      SOUTH,
+    );
     if (!c.ok) throw new Error(c.error);
     const r = await a.run({ ...c.args });
     expect(f.ran).toEqual([

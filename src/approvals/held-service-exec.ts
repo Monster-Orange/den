@@ -1,5 +1,6 @@
 import { recordAction } from "../logs-audit/audit.js";
 import { isServerScope } from "../shared/agents/server-agent.js";
+import { scopeReaches } from "../shared/agents/scope-rule.js";
 import {
   assertExecable,
   checkExecArgs,
@@ -49,17 +50,21 @@ function target(
   if (!stack) throw new Error("give stack: the stack's name");
   const service = word(a.service);
   const argv = checkExecArgs(service, a.argv);
-  const asked = word(a.workspace) ?? who?.project;
+  const named = word(a.workspace);
+  if (!named && (!who?.project || isServerScope(who.project)))
+    throw new Error(
+      "name the project the stack is in, in `workspace`: there is no project of your own here to take it from",
+    );
+  const asked = named ?? who?.project;
   if (asked !== undefined && !NAME_RE.test(asked))
     throw new Error(`project "${asked}" needs at least one letter or digit`);
   if (
     asked !== undefined &&
     who?.project &&
-    !isServerScope(who.project) &&
-    asked !== who.project
+    !scopeReaches({ workspace: who.project, grants: who.grants }, asked)
   )
     throw new Error(
-      `a project's agent runs commands in its own project's stacks (${who.project}), not ${asked}`,
+      `a project's agent runs commands in the stacks of its own project (${who.project}) or one it has a grant for, not ${asked}`,
     );
   if (asked !== undefined && !d.workspaceExists(asked))
     throw new Error(`there is no project "${asked}"`);
