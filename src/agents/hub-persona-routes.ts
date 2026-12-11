@@ -14,6 +14,7 @@ import {
 } from "../sign-in/request-guard.js";
 import { sendJson } from "../ui/server/http-helpers.js";
 import type { AgentsResolved } from "./agent-ops.js";
+import { planPersonaCopyAll } from "./hub-persona-copy-all.js";
 import { personas } from "./personas-cli.js";
 import { agentsConfig } from "./rows-cli.js";
 
@@ -63,9 +64,11 @@ export async function hubPersonaRoute(
   res: http.ServerResponse,
   pathname: string,
   deps: () => AgentsResolved,
+  machine?: () => string,
 ): Promise<boolean> {
   const copied = COPY_TO_HUB_PATH.exec(pathname);
-  const reads = pathname === "/api/hub/personas";
+  const planning = pathname === "/api/hub/personas/copy-all";
+  const reads = planning || pathname === "/api/hub/personas";
   if (!copied && !reads && pathname !== "/api/hub/personas/read") return false;
   const method = req.method ?? "GET";
   if (reads ? method !== "GET" && method !== "HEAD" : method !== "POST") {
@@ -79,7 +82,11 @@ export async function hubPersonaRoute(
     return true;
   }
   try {
-    if (copied) await copy(req, res, decodeURIComponent(copied[1]), deps());
+    if (planning) {
+      const plan = await planPersonaCopyAll(deps(), { from: machine?.() });
+      sendJson(res, plan, plan.ok ? 200 : STATUS[plan.code as CopyCode]);
+    } else if (copied)
+      await copy(req, res, decodeURIComponent(copied[1]), deps());
     else {
       if (!reads) await refreshHubPersonas();
       sendJson(res, { ok: true, ...paneBody(deps()) });

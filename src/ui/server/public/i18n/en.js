@@ -53,6 +53,16 @@
       "Agents on this version get them at their next start or restart. A new version asks again.",
     "pe.whatHub":
       "The instructions an agent works by. Personas from Hub are your company's. Edit them in Hub.",
+    "pe.copyAll": "Copy all to Hub",
+    "pe.copyAll.nothing": "Every persona is in Hub already.",
+    "ap.do.persona_copy_all": "Copy {count} personas to Hub",
+    "crit.k.persona_copy_all": "Copy all personas to Hub",
+    "ap.det.persona_copy_all.copy": "{id}: copy as {name}",
+    "ap.det.persona_copy_all.skip_match": "{id}: already in Hub, left alone",
+    "ap.det.persona_copy_all.rename":
+      "{id}: a different persona has this name, copy as {name}",
+    "ap.det.persona_copy_all.then":
+      "Each copy is private to you in Hub. Nothing in Hub is overwritten.",
     "pe.f.label": "Show",
     "pe.f.all": "All",
     "pe.f.hub": "From Hub",

@@ -87,6 +87,7 @@ import {
   type SubagentsReport,
   workspacePermissionOf,
 } from "../../agents/agent-ops.js";
+import { KEPT_LABEL } from "../../agents/personas-cli.js";
 import {
   checkIntent,
   PERMISSION_INTENTS,
@@ -235,6 +236,7 @@ export const AGENTS_HELP = {
     "    Code's own check runs routine actions and blocks risky ones, without",
     "    asking (needs a Claude Code that lists it: see doctor). A person's only",
     "{cli} agents personas [--json]",
+    "{cli} agents personas copy-to-hub [--dry-run]",
     "    yours, your repos', your packs' (agents.persona_packs) and Den Hub's",
     "{cli} agents doctor [-w <ws>] [--json]",
     "    each runtime, installed first: status, the CLI it runs and where it came",
@@ -323,10 +325,8 @@ async function list(args: string[], d: AgentsResolved): Promise<number> {
       r.rotation?.due
         ? `${r.state}, ${r.rotation.waiting ? `waits for ${r.rotation.waiting} background item(s)` : r.rotation.ready ? "ready to relaunch" : "handoff due"} (${reasonText(r.rotation.due, r.rotation.compactions)})`
         : r.restartFailed
-          ?
-            `${r.state}: didn't come back after a restart (${r.restartFailed.why})`
-          :
-            r.trustWait
+          ? `${r.state}: didn't come back after a restart (${r.restartFailed.why})`
+          : r.trustWait
             ? `${r.state}: ${TRUST_WAITING}`
             : r.trustDeclined
               ? `${r.state}: ${TRUST_DECLINED}`
@@ -1595,7 +1595,7 @@ async function listPersonas(
     ],
     ...all.map((x) => [
       x.id,
-      x.origin,
+      x.origin === "kept" ? KEPT_LABEL : x.origin,
       x.standing ? "yes" : "-",
       x.runtime ?? DEFAULT_RUNTIME_ID,
       x.model ?? "-",
@@ -2798,8 +2798,11 @@ export async function cmdAgents(
         case "permission":
           await loadAgentWorkspaces(deps);
           return await permission(rest, d);
-        case "personas":
-          return await listPersonas(rest, d);
+        case "personas": {
+          if (rest[0] !== "copy-to-hub") return await listPersonas(rest, d);
+          const { copyPersonasToHub } = await import("./personas-copy.js");
+          return await copyPersonasToHub(rest.slice(1), d.out);
+        }
         case "doctor":
           await loadAgentWorkspaces(deps);
           return await doctor(rest, d, deps);

@@ -21,12 +21,14 @@ import {
 
 export type PersonaOrigin =
   | "builtin"
+  | "kept"
   | "distribution"
   | "project"
   | "local"
   | "hub";
 export const PERSONA_ORIGINS: readonly PersonaOrigin[] = [
   "builtin",
+  "kept",
   "distribution",
   "project",
   "local",
@@ -311,7 +313,7 @@ export function loadPersonas(
       (dir): [string, Guardrails, PersonaOrigin] => [
         dir,
         { ...DEFAULT_PACK_GUARDRAILS, ...guardrails.defaultPack },
-        "builtin",
+        "kept",
       ],
     ),
     ...packDirs.map((dir, i): [string, Guardrails, PersonaOrigin] => [

@@ -19,7 +19,7 @@ export const esc = (s) =>
   );
 const api = (method, url, body) => window.denShell.api(method, url, body);
 
-export const ORIGINS = ["builtin", "distribution", "project", "local", "hub"];
+export const ORIGINS = ["builtin", "kept", "distribution", "project", "local", "hub"];
 
 const DEN_CATEGORIES = [
   "engineering",

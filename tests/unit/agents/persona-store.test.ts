@@ -256,7 +256,7 @@ describe("a person's own personas (AG-10.7)", () => {
       path.join(dir, "personas"),
     );
     expect(all.get("mine")?.origin).toBe("local");
-    expect(all.get("planner")?.origin).toBe("builtin");
+    expect(all.get("planner")?.origin).toBe("kept");
   });
 
   it("a new persona's id comes from its name, made unique", () => {

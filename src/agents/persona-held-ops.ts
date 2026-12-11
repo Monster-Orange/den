@@ -10,10 +10,20 @@ import {
   checkHubPersonaAllow,
   runHubPersonaAllow,
 } from "./hub-persona-allow.js";
+import {
+  checkPersonaCopyAll,
+  runPersonaCopyAll,
+} from "./hub-persona-copy-all.js";
 
 export const personaHeldOps = (
   deps: () => AgentsResolved,
-): Pick<HeldActionDeps, "personas" | "hubPersonaAllow"> => ({
+  machine?: () => string,
+): Pick<HeldActionDeps, "personas" | "hubPersonaAllow" | "personaCopyAll"> => ({
+  personaCopyAll: {
+    check: (a) => checkPersonaCopyAll(deps(), a, { from: machine?.() }),
+    run: (a, asked) =>
+      runPersonaCopyAll(deps(), a, asked, { from: machine?.() }),
+  },
   personas: {
     checkCreate: (a, who) => checkPersonaCreate(deps(), a, who),
     create: async (a) => ({

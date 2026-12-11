@@ -1,4 +1,3 @@
-
 import type { InstallMode } from "../shared/den-config.js";
 
 export type PolicyKind = "auto" | "notify" | "ask";
@@ -111,6 +110,11 @@ export const HELD_WRITE_RISK: Readonly<
     personal: "keep",
     risk: "critical",
     why: "gives a teammate's Hub persona its own mode and commands: only the person allows that (issue 2344)",
+  },
+  persona_copy_all: {
+    personal: "keep",
+    risk: "critical",
+    why: "publishes every persona's instructions to Hub as the person: only the person allows that (issue 2474)",
   },
   hub_connect: {
     personal: "keep",

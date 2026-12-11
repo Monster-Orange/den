@@ -18,6 +18,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- "Copy all to Hub" for personas, as one request you allow once (issue 2474). It lists each persona as copy, skip (already in Hub) or rename: a persona whose name a different one has in Hub is copied as "<name> (from <Den>)", and nothing in Hub is overwritten. Use the button on the Personas page, `agents personas copy-to-hub` (add `--dry-run` to only list), or the MCP tool `persona_copy_all`. An agent can ask for it; only your Allow runs it.
 - A standing agent is also rotated between turns when its context passes a size (default 150000 tokens), or at a daily hour (off by default). Both are rows under Settings, Rotation (issue 2435).
 
 ### Changed

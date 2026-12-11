@@ -138,6 +138,15 @@ export function addPersonaNewer(
   }
 }
 
+export const KEPT_LABEL = "kept from an earlier Den";
+
+const shippedWord = (origin: Persona["origin"]) =>
+  origin === "builtin"
+    ? "built in"
+    : origin === "kept"
+      ? KEPT_LABEL
+      : `the ${origin}'s`;
+
 export function personas(
   d: AgentsResolved,
   cfg: ResolvedAgentsConfig,
@@ -378,7 +387,7 @@ export function updatePersona(
   if (!p) throw refused(`no persona "${id}"`, [], 404);
   if (p.origin !== "local" || !localPersonaExists(d.stateDir(), id))
     throw new AgentError(
-      `${id} is ${p.origin === "builtin" ? "built in" : `the ${p.origin}'s`}: duplicate it to edit a copy of your own`,
+      `${id} is ${shippedWord(p.origin)}: duplicate it to edit a copy of your own`,
       { status: 409, code: "read_only" },
     );
   writeLocalPersona(d.stateDir(), id, checkedInput(d, body));
@@ -641,14 +650,14 @@ function personaUpdateCheck(
     if (mine && p.origin !== "project")
       return {
         ok: false,
-        error: `${id} is ${p.origin === "local" ? "this machine's own persona" : p.origin === "builtin" ? "built in" : `the ${p.origin}'s`}: a project's agent changes only its project's personas (its repos' .den/personas)`,
+        error: `${id} is ${p.origin === "local" ? "this machine's own persona" : shippedWord(p.origin)}: a project's agent changes only its project's personas (its repos' .den/personas)`,
       };
     if (p.origin === "local" && !localPersonaExists(d.stateDir(), id))
       return { ok: false, error: `no persona "${id}"` };
     if (p.origin !== "local" && p.origin !== "project")
       return {
         ok: false,
-        error: `${id} is ${p.origin === "builtin" ? "built in" : `the ${p.origin}'s`}: duplicate it (persona_create) to change a copy of your own`,
+        error: `${id} is ${shippedWord(p.origin)}: duplicate it (persona_create) to change a copy of your own`,
       };
     const was = personaInputOf(p);
     const given = Object.fromEntries(

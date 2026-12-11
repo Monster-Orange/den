@@ -165,6 +165,22 @@ describe("2344: the Personas pane's Hub routes", () => {
       expect((await a.call("POST", p, {}, headers)).status).toBe(403);
   });
 
+  it("Copy all's dry run is a person's, and answers its code", async () => {
+    const a = await api();
+    await start(a, "north", { persona: "planner" });
+    expect(await a.call("GET", "/api/hub/personas/copy-all")).toMatchObject({
+      status: 409,
+      json: { ok: false, code: "hub_unlinked" },
+    });
+    const headers = {
+      authorization: `Bearer ${actorTokenOf(a.r.made[0].opts.env) ?? ""}`,
+    };
+    expect(
+      (await a.call("GET", "/api/hub/personas/copy-all", undefined, headers))
+        .status,
+    ).toBe(403);
+  });
+
   it("Read now answers the Hub state", async () => {
     const a = await api();
     expect(await a.call("POST", "/api/hub/personas/read", {})).toMatchObject({
@@ -1390,7 +1406,7 @@ describe("the persona routes (AG-10.6, AG-10.7)", () => {
     expect(one.status).toBe(200);
     expect(one.json.persona).toMatchObject({
       id: "planner",
-      origin: "builtin",
+      origin: "kept",
       role: "planner",
     });
     expect(
