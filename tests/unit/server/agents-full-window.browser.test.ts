@@ -98,7 +98,7 @@ describe("full window (issue 2546): the open agent fills the window", () => {
     expect(await chromeShown(p)).toBe(false);
     expect(await p.locator("#den-rail").isVisible()).toBe(false);
     expect(await listShown(p)).toBe(false);
-    expect(await p.locator("#agr .pane").isVisible()).toBe(true);
+    expect(await p.locator('#agr [data-act="full"]').isVisible()).toBe(true);
     expect(await focusInUrl(p)).toBe("1");
     expect(await fullButton(p).getAttribute("aria-pressed")).toBe("true");
     await fullButton(p).click();
