@@ -112,17 +112,12 @@ function setBy(by) {
   paintList();
 }
 
-function saveStoppedOpen(open) {
+function saveDetailsOpen(details, open) {
+  const key = details.hasAttribute("data-stopped")
+    ? STOPPED_OPEN_KEY
+    : OTHER_GROUPS_OPEN_KEY;
   try {
-    localStorage.setItem(STOPPED_OPEN_KEY, open ? "1" : "0");
-  } catch {
-    /* empty */
-  }
-}
-
-function saveOtherGroupsOpen(open) {
-  try {
-    localStorage.setItem(OTHER_GROUPS_OPEN_KEY, open ? "1" : "0");
+    localStorage.setItem(key, open ? "1" : "0");
   } catch {
     /* empty */
   }
@@ -2771,14 +2766,11 @@ export async function mountAgentsPage(root) {
   );
   wireOrder(root.querySelector("#agl"));
   root.querySelector("#agl").addEventListener("click", (e) => {
-    const sum = e.target.closest("details[data-stopped] > summary");
+    const sum = e.target.closest(
+      "details:is([data-stopped], [data-groups-other]) > summary",
+    );
     if (sum) {
-      saveStoppedOpen(!sum.parentElement.open);
-      return;
-    }
-    const other = e.target.closest("details[data-groups-other] > summary");
-    if (other) {
-      saveOtherGroupsOpen(!other.parentElement.open);
+      saveDetailsOpen(sum.parentElement, !sum.parentElement.open);
       return;
     }
     const by = e.target.closest("[data-by-switch] button[data-by]");
