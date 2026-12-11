@@ -103,6 +103,6 @@ export function postToBell(
       ? { key: `${p.title}Agent`, vars: { name: by, ...p.fields } }
       : { key: p.title, vars: p.fields },
     ...(p.link ? { link: p.link } : {}),
-    ...(p.dedupe ? { dedupe: p.dedupe } : {}),
+    ...(p.dedupe ? { dedupe: by ? `agent:${by}:${p.dedupe}` : p.dedupe } : {}),
   });
 }

@@ -129,3 +129,21 @@ describe("an agent's post in the bell", () => {
     ]);
   });
 });
+
+describe("dedupe keys", () => {
+  it("an agent's key never hides the person's post with the same key", async () => {
+    const body = { ...BODY, dedupe: "train:2026-12-12:promote:bed_fail" };
+    await post(SELF, AGENT, body);
+    const r = await post(MINE, PERSON, body);
+    expect(r.json.duplicate).not.toBe(true);
+    expect(store.list()).toHaveLength(2);
+  });
+
+  it("an agent's repeat of its own key is still one entry", async () => {
+    const body = { ...BODY, dedupe: "k1" };
+    await post(SELF, AGENT, body);
+    const r = await post(SELF, AGENT, body);
+    expect(r.json.duplicate).toBe(true);
+    expect(store.list()).toHaveLength(1);
+  });
+});
