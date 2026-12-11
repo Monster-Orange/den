@@ -10976,7 +10976,7 @@ void CRASH_GATE.then(() => {
         const watch = await import("../../github/github-watch-service.js");
         const { ghGraphql } = await import("../../github/watch/gh-http.js");
         const { runGh } = await import("../../reports/report-routes.js");
-        (await import("../../coach/stuck-watch.js")).startStuckWatch({
+        (await import("./stuck-start.js")).startStuckWatch({
           stateDir: getStateDir(),
           settings: coachSettingsNow,
           repos: () =>

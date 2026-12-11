@@ -7,6 +7,9 @@ export interface StepFact {
   owner: string;
   since: number;
   line: string;
+  minutes?: number;
+  repo?: string;
+  refused?: { step: string; code: string };
 }
 
 export type SourceAnswer = { ok: true; facts: StepFact[] } | { ok: false };
@@ -22,6 +25,7 @@ const SOURCE_CODES: readonly ReleaseStepCode[] = [
   "pr_unmerged",
   "dev_tag_no_verdict",
   "bed_pass_no_promote",
+  "promote_refused",
   "promote_no_npm",
   "agent_waiting",
 ];
@@ -89,7 +93,7 @@ export function reviewOkNamesHead(body: string, head: string): boolean {
   return !!m && m[1] === head.toLowerCase();
 }
 
-export const RELEASE_FIELDS = `refs(refPrefix:"refs/tags/",query:"-dev.",first:1,orderBy:{field:TAG_COMMIT_DATE,direction:DESC}){nodes{name target{__typename oid ... on Commit{committedDate status{contexts{context state createdAt}}} ... on Tag{tagger{date} target{oid ... on Commit{committedDate status{contexts{context state createdAt}}}}}}}} object(expression:"HEAD:package.json"){... on Blob{text}} defaultBranchRef{target{... on Commit{checkSuites(first:30){nodes{createdAt updatedAt status conclusion workflowRun{event file{path}}}}}}}`;
+export const RELEASE_FIELDS = `refs(refPrefix:"refs/tags/",query:"-dev.",first:1,orderBy:{field:TAG_COMMIT_DATE,direction:DESC}){nodes{name target{__typename oid ... on Commit{committedDate status{contexts{context state createdAt description targetUrl}}} ... on Tag{tagger{date} target{oid ... on Commit{committedDate status{contexts{context state createdAt description targetUrl}}}}}}}} object(expression:"HEAD:package.json"){... on Blob{text}} defaultBranchRef{target{... on Commit{checkSuites(last:30){nodes{createdAt updatedAt status conclusion workflowRun{event file{path}}}}}}}`;
 
 export type RepoRead = () => Promise<Record<string, unknown> | null>;
 

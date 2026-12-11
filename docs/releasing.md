@@ -88,6 +88,32 @@ branch, then start the release from `main` with that commit:
 gh workflow run release.yml -f promote=<the version commit's sha>
 ```
 
+### By itself, after a PASS
+
+`scripts/train-promote.mjs` does the two steps above on the release owner's
+machine, every five minutes. When the newest dev tag has a `release/bed`
+success and `v<version>` isn't tagged, it makes the version commit, signs it
+with the agents' key, pushes it to `rel/<version>` and starts `release.yml`
+with it. It never forces that branch, and without a success it does nothing.
+Install it from a clean checkout of `main`:
+
+```sh
+node scripts/train-promote.mjs install <the checkout>
+```
+
+It records where it got to as the `release/promote` commit status on the dev
+tag's commit. A refused step is `failure`, with `step=<id> code=<code>` and a
+link, and it isn't retried by itself: fix the cause, then run
+`node scripts/train-promote.mjs --retry`.
+
+A refused step also runs `DEN_TRAIN_ALERT_CMD`, the train's alert command,
+with `TRAIN_STEP`, `TRAIN_CODE` and `TRAIN_LINK`. Set it when you install the
+job, and it is written into the job.
+
+Den's Coach reads that status. A refusal, or a PASS with no promote started
+after 15 minutes, puts one alert in the bell and tells the project's lead
+agent.
+
 `scripts/release-promote.sh` refuses it unless:
 
 - the run is on `main` (a run on any other branch stops at once);

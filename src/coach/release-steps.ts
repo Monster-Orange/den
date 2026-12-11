@@ -3,6 +3,8 @@ import { arr, obj, type RepoRead, type SourceAnswer } from "./steps.js";
 export const npmUrl = (pkg: string) =>
   `https://registry.npmjs.org/${pkg.replace("/", "%2f")}`;
 const BED_CONTEXT = "release/bed";
+const PROMOTE_CONTEXT = "release/promote";
+const PROMOTE_MINUTES = 15;
 const RELEASE_WORKFLOW = ".github/workflows/release.yml";
 const DEV_TAG = /^v(\d+\.\d+\.\d+)-dev\.\d+$/;
 
@@ -49,6 +51,7 @@ interface DevTag {
   version: string;
   since: number;
   bed: { state: string; at: number } | null;
+  promote: { state: string; at: number; note: string; url: string } | null;
 }
 
 function devTag(
@@ -64,10 +67,11 @@ function devTag(
   const commit = annotated ? obj(target?.target) : target;
   const since = time(annotated ? annotated.date : target?.committedDate);
   if (!commit || !Number.isFinite(since)) return "unknown";
-  const verdict = arr(obj(commit.status)?.contexts)
-    .map(obj)
-    .find((c) => c?.context === BED_CONTEXT);
+  const contexts = arr(obj(commit.status)?.contexts).map(obj);
+  const verdict = contexts.find((c) => c?.context === BED_CONTEXT);
   const at = time(verdict?.createdAt);
+  const sent = contexts.find((c) => c?.context === PROMOTE_CONTEXT);
+  const sentAt = time(sent?.createdAt);
   return {
     name: String(node.name),
     version: m[1],
@@ -75,6 +79,15 @@ function devTag(
     bed: verdict
       ? { state: String(verdict.state), at: Number.isFinite(at) ? at : since }
       : null,
+    promote:
+      sent && Number.isFinite(sentAt)
+        ? {
+            state: String(sent.state),
+            at: sentAt,
+            note: String(sent.description ?? ""),
+            url: String(sent.targetUrl ?? ""),
+          }
+        : null,
   };
 }
 
@@ -141,7 +154,73 @@ export interface ReleaseRepo {
 export interface ReleaseSources {
   dev_tag_no_verdict: () => Promise<SourceAnswer>;
   bed_pass_no_promote: () => Promise<SourceAnswer>;
+  promote_refused: () => Promise<SourceAnswer>;
   promote_no_npm: () => Promise<SourceAnswer>;
+}
+
+const NONE: SourceAnswer = { ok: true, facts: [] };
+const OWNER = "the release lead";
+
+async function unpromoted(
+  r: Record<string, unknown>,
+  repo: string,
+  readNpm: (pkg: string) => Promise<NpmInfo | null>,
+): Promise<SourceAnswer> {
+  const t = devTag(r);
+  const run = newestRun(r);
+  if (t === "unknown" || run === "unknown") return { ok: false };
+  if (!t || t.bed?.state !== "SUCCESS") return NONE;
+  if (
+    run &&
+    run.at >= t.bed.at &&
+    (run.conclusion === null || run.conclusion === "SUCCESS")
+  )
+    return NONE;
+  const sent = t.promote && t.promote.at >= t.bed.at ? t.promote : null;
+  if (sent && sent.state !== "PENDING") return NONE;
+  const pkg = packageName(r);
+  if (!pkg) return { ok: false };
+  const npm = await readNpm(pkg);
+  if (!npm) return { ok: false };
+  if (npmHasVersion(npm, t.version)) return NONE;
+  return {
+    ok: true,
+    facts: [
+      {
+        id: t.name,
+        owner: OWNER,
+        repo,
+        minutes: PROMOTE_MINUTES,
+        since: sent?.at ?? t.bed.at,
+        line: `gh workflow run release.yml -f promote=<the ${t.version} version commit>`,
+      },
+    ],
+  };
+}
+
+function refusedPromote(
+  r: Record<string, unknown>,
+  repo: string,
+): SourceAnswer {
+  const t = devTag(r);
+  if (t === "unknown") return { ok: false };
+  if (!t?.promote || !["FAILURE", "ERROR"].includes(t.promote.state))
+    return NONE;
+  const m = /^step=(.+) code=(\S+)$/.exec(t.promote.note);
+  return {
+    ok: true,
+    facts: [
+      {
+        id: t.name,
+        owner: OWNER,
+        repo,
+        minutes: 0,
+        since: t.promote.at,
+        line: t.promote.url,
+        refused: { step: m?.[1] ?? "promote", code: m?.[2] ?? "unknown" },
+      },
+    ],
+  };
 }
 
 export function releaseSources(o: {
@@ -165,8 +244,6 @@ export function releaseSources(o: {
     }
     return { ok: true, facts };
   };
-  const none: SourceAnswer = { ok: true, facts: [] };
-  const owner = "the release lead";
   return {
     dev_tag_no_verdict: () =>
       each((r, repo) => {
@@ -176,62 +253,40 @@ export function releaseSources(o: {
           !t ||
           (t.bed && t.bed.state !== "PENDING" && t.bed.state !== "EXPECTED")
         )
-          return none;
+          return NONE;
         return {
           ok: true,
           facts: [
             {
               id: t.name,
-              owner,
+              owner: OWNER,
               since: t.since,
               line: `gh api repos/${repo}/commits/${t.name}/status`,
             },
           ],
         };
       }),
-    bed_pass_no_promote: () =>
-      each(async (r) => {
-        const t = devTag(r);
-        const run = newestRun(r);
-        if (t === "unknown" || run === "unknown") return { ok: false };
-        if (!t || t.bed?.state !== "SUCCESS") return none;
-        if (run?.conclusion === "SUCCESS" && run.at >= t.bed.at) return none;
-        const pkg = packageName(r);
-        if (!pkg) return { ok: false };
-        const npm = await o.npm(pkg);
-        if (!npm) return { ok: false };
-        if (npmHasVersion(npm, t.version)) return none;
-        return {
-          ok: true,
-          facts: [
-            {
-              id: t.name,
-              owner,
-              since: t.bed.at,
-              line: `gh workflow run release.yml -f promote=<the ${t.version} version commit>`,
-            },
-          ],
-        };
-      }),
+    bed_pass_no_promote: () => each((r, repo) => unpromoted(r, repo, o.npm)),
+    promote_refused: () => each(refusedPromote),
     promote_no_npm: () =>
       each(async (r) => {
         const t = devTag(r);
         const run = newestRun(r);
         if (t === "unknown" || run === "unknown") return { ok: false };
-        if (!t?.bed || t.bed.state !== "SUCCESS") return none;
+        if (!t?.bed || t.bed.state !== "SUCCESS") return NONE;
         if (!run || run.conclusion !== "SUCCESS" || run.at < t.bed.at)
-          return none;
+          return NONE;
         const pkg = packageName(r);
         if (!pkg) return { ok: false };
         const npm = await o.npm(pkg);
         if (!npm) return { ok: false };
-        if (npmHasVersion(npm, t.version)) return none;
+        if (npmHasVersion(npm, t.version)) return NONE;
         return {
           ok: true,
           facts: [
             {
               id: t.version,
-              owner,
+              owner: OWNER,
               since: run.at,
               line: `npm view ${pkg} dist-tags.latest (npm has ${npm.latest}, not ${t.version})`,
             },

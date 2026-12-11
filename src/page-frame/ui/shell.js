@@ -4163,6 +4163,8 @@
       "Dev tag {id} has had no bed verdict for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
     "bell.m.stuckBed":
       "Bed PASS {id} has had no promote for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
+    "bell.m.stuckRefused":
+      "Release {id} was refused at {step} ({code}) {minutes} min ago. Owner: {owner}. Link: {line}. Backup: {backup}. Should the backup take it?",
     "bell.m.stuckPromote":
       "Promote {id} has had no npm version for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
     "bell.m.stuckWaiting":
