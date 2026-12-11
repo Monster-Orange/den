@@ -17,8 +17,8 @@ function fakes() {
     workspaceExists: () => true,
     defaultWorkspace: () => "default",
     serviceTarget: (s) => ({ ok: true, address: s, command }),
-    tryService: async (address) => {
-      tried.push(address);
+    tryService: async (address, _ws, takeOver) => {
+      tried.push(takeOver ? `${address} (take over)` : address);
       return { ok: true, exitCode: null, ready: true, lines: [] };
     },
   };
@@ -55,5 +55,35 @@ describe("hardening: service_try's Allow is for the command shown", () => {
     expect(again.ok).toBe(false);
     expect(!again.ok && again.error).toMatch(/changed/);
     expect(f.tried).toEqual([]);
+  });
+});
+
+describe("service_try's take_over", () => {
+  it("is on the Review, in the Allow's arguments, and reaches the start", async () => {
+    const f = fakes();
+    const a = heldActions(f.deps).service_try;
+    const c = await a.check({ service: "shop", take_over: true });
+    if (!c.ok) throw new Error(c.error);
+    expect(c.args.take_over).toBe(true);
+    const plain = await a.check({ service: "shop" });
+    if (!plain.ok) throw new Error(plain.error);
+    expect(c.summary).not.toBe(plain.summary);
+    expect(JSON.stringify(c.details).length).toBeGreaterThan(
+      JSON.stringify(plain.details).length,
+    );
+    await a.run({ ...c.args }, undefined as never);
+    expect(f.tried).toEqual(["shop (take over)"]);
+  });
+
+  it("is absent unless asked, and must be a boolean", async () => {
+    const f = fakes();
+    const a = heldActions(f.deps).service_try;
+    const c = await a.check({ service: "shop" });
+    if (!c.ok) throw new Error(c.error);
+    expect(c.args).not.toHaveProperty("take_over");
+    await a.run({ ...c.args }, undefined as never);
+    expect(f.tried).toEqual(["shop"]);
+    const bad = await a.check({ service: "shop", take_over: "yes" });
+    expect(bad.ok).toBe(false);
   });
 });

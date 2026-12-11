@@ -1621,9 +1621,9 @@ import {
   SESSION_HELPERS_PATH,
   type SessionRouteDeps,
 } from "../../sessions/session-routes.js";
+import { tryService } from "./try-service.js";
 import { refuseUpgrade } from "../../shared/http/websocket.js";
 import {
-  collectLifecycleExec,
   isLifecycleExecCmd,
   streamLifecycleExec,
 } from "../../projects/lifecycle-exec.js";
@@ -4580,30 +4580,7 @@ function approvalDeps(): ApprovalDeps {
         ...(command ? { command } : {}),
       };
     },
-    tryService: async (address, ws) => {
-      const resolved = resolveService(address, ws);
-      if (!resolved)
-        return {
-          ok: false,
-          exitCode: null,
-          ready: false,
-          lines: [`Den no longer knows a service "${address}"`],
-        };
-      prewarmSudo();
-      return collectLifecycleExec(
-        {
-          resolved,
-          cmd: "up",
-          workspace: ws,
-          env: { E2E_ENVIRONMENT: "local", ...getSudoEnv() },
-        },
-        {
-          run: runServiceCommand,
-          health: (r) => checkServiceHealth(r, "local"),
-          secretEnv: (a, c, w) => prepareServiceSecretEnv(a, c, w),
-        },
-      );
-    },
+    tryService,
     restartDen: async (reason, asked) => {
       const auto = !!asked?.decidedBy?.startsWith("auto:");
       try {
@@ -7477,6 +7454,7 @@ async function handleRequest(
             cmd: cmdName,
             workspace: wsParam ?? undefined,
             env: { E2E_ENVIRONMENT: env, ...getSudoEnv() },
+            takeOver: url.searchParams.get("take_over") === "1",
             emit: (e) => {
               if (e.type === "line" && typeof e.text === "string")
                 mirrorLine(execId, e.text);

@@ -28,12 +28,24 @@ import {
   releaseStackOwner,
   stackRefcounted,
 } from "./stacks/owners.js";
+import { assertSecretsKept } from "./stacks/secrets-take-over.js";
 import { resolveStackNamespace } from "./stacks/namespace.js";
+import { TAKE_OVER_ENV } from "./stacks/shared-edge.js";
 import type { StackConfig } from "./stacks/types.js";
 import { STACK_HEALTH_UNKNOWN_EXIT } from "../shared/constants.js";
 
 async function edgeUpUnlessShared(ctx: StackContext): Promise<void> {
   if (!ctx.shared) await edgeUp(ctx.edge);
+}
+
+const takeOverFlag = (args: string[]): boolean =>
+  args.includes("--take-over-secrets") || process.env[TAKE_OVER_ENV] === "1";
+
+function assertRestartable(ctx: StackContext, names: string[]): void {
+  for (const n of names) {
+    assertStackStartable(ctx, ctx.stacks[n]);
+    assertSecretsKept(ctx, ctx.stacks[n]);
+  }
 }
 
 function serviceFlag(args: string[]): { service?: string; rest: string[] } {
@@ -137,6 +149,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
   const [sub = "ls", ...args] = rest;
   if (sub === "health") return stackHealthCommand(args, service);
   const ctx = loadStackContext();
+  if (sub === "up") ctx.takeOver = takeOverFlag(args);
   const { edge, stacks } = ctx;
   const names = args.filter((a) => !a.startsWith("-"));
   if (ctx.denWorkspace && ctx.namespaceSource === "workspace")
@@ -207,7 +220,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
       if (service)
         return stackServiceCommand(ctx, "restart", pick(), service, secrets);
       const shared = claims(pick());
-      for (const n of pick()) assertStackStartable(ctx, stacks[n]);
+      assertRestartable(ctx, pick());
       await edgeUpUnlessShared(ctx);
       rejoinRunningStacks();
       for (const n of pick()) {

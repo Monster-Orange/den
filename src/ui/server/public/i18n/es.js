@@ -2532,6 +2532,8 @@
     "ap.det.service_try.up":
       'Ejecuta el "up" local del servicio, como hace Iniciar en la página Servicios.',
     "ap.det.service_try.command": "Comando: {command}",
+    "ap.det.service_try.takeOver":
+      "Se hace cargo de los secretos generados que el Den que ejecuta el edge guardó para este stack, si allí está detenido y este Den no tiene ninguno.",
     "ap.det.service_try.reports":
       "Den informa del código de salida y de las últimas líneas de su salida.",
     "ap.det.den_restart.restart":

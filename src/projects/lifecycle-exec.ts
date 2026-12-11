@@ -6,6 +6,11 @@ import type {
   ServiceSecretEnvResult,
 } from "./environment-manager/service-runner.js";
 import type { ServiceHealthResult } from "./environment-manager/health.js";
+import { TAKE_OVER_ENV } from "./stacks/shared-edge.js";
+
+export const takeOverEnv = (on: boolean): NodeJS.ProcessEnv => ({
+  [TAKE_OVER_ENV]: on ? "1" : "",
+});
 
 export const LIFECYCLE_EXEC_CMDS = ["up", "down", "restart"] as const;
 export type LifecycleExecCmd = (typeof LIFECYCLE_EXEC_CMDS)[number];
@@ -33,6 +38,7 @@ export interface LifecycleExecOptions {
   cmd: LifecycleExecCmd;
   workspace?: string;
   env: NodeJS.ProcessEnv;
+  takeOver?: boolean;
   emit: (e: Record<string, unknown>) => void;
   end: () => void;
   onClientClose: (fn: () => void) => void;
@@ -96,7 +102,7 @@ export async function streamLifecycleExec(
     command: cmd,
     workspace: o.workspace,
     runtime: "daemon",
-    env: o.env,
+    env: { ...o.env, ...takeOverEnv(o.takeOver === true && cmd === "up") },
     secretEnv: secrets.secretEnv,
     onLine: (text) => {
       if (!clientGone) emit({ type: "line", text });

@@ -26,6 +26,7 @@ import { gateBoxTools } from "../ui/mcp/gate-box-tools.js";
 import { Refusal } from "../ui/mcp/guards.js";
 import { NOTHING_RAN_EXIT } from "../gate/run-outcome.js";
 import { agentImportTool } from "./action-tools.js";
+import { serviceTryTool } from "./service-try-tool.js";
 import { visibilityWords, visibleToEveryone } from "../reports/feedback.js";
 import { shotFileDataUrl } from "../reports/report-shots.js";
 import * as path from "path";
@@ -978,35 +979,7 @@ export const APPROVAL_TOOLS: DenTool[] = [
       );
     },
   },
-  {
-    name: "service_try",
-    title: "Start one service",
-    description:
-      "Start one service locally (`up`, as the Services page does) and report how it went: the exit code and the last lines of output. A `workspace` that is not active is activated on the same Allow." +
-      HELD,
-    action: true,
-    shape: {
-      service: z.string().describe("The service: <repo> or <repo>/<service>"),
-      workspace: workspaceArg,
-      note: noteArg,
-      ask: askArg,
-    },
-    async run(a, ctx) {
-      const service = needArg(
-        "service_try",
-        a,
-        "service",
-        "<repo> or <repo>/<service>",
-      );
-      return askPerson(
-        "service_try",
-        "service_try",
-        { service, workspace: str(a.workspace) },
-        a,
-        ctx,
-      );
-    },
-  },
+  serviceTryTool,
   {
     name: "verify_run",
     title: "Run Verify checks",

@@ -282,6 +282,24 @@ describe("a scoped server", () => {
     }
   });
 
+  it("service_try asks with take_over only when it is true", async () => {
+    for (const [args, want] of [
+      [{ service: "shop" }, { service: "shop" }],
+      [{ service: "shop", take_over: false }, { service: "shop" }],
+      [
+        { service: "shop", take_over: true },
+        { service: "shop", take_over: true },
+      ],
+    ] as const) {
+      const { api, calls } = fakeApi([{ state: "done", result: { ok: true } }]);
+      await callTool("service_try", args, ctx(api));
+      expect(calls.find((c) => c.path === "/api/approvals")?.body).toEqual({
+        action: "service_try",
+        args: want,
+      });
+    }
+  });
+
   it("service_try asks within its own workspace", async () => {
     const { api, calls } = fakeApi([{ state: "done", result: { ok: true } }]);
     const r = await callTool(

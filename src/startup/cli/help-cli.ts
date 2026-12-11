@@ -250,9 +250,10 @@ const COMMAND_HELP: Record<string, { usage: string; lines: string[] }> = {
   },
   stack: {
     usage:
-      "stack [ls|up|down|restart|health|ps|logs] <name…> [--build] [-w <project>]",
+      "stack [ls|up|down|restart|health|ps|logs] <name…> [--build] [--take-over-secrets] [-w <project>]",
     lines: [
       "Run repos' compose stacks with no host ports, at https://<route>.<stack>.<edge.domain>.",
+      "--take-over-secrets (stack up, edge.managed: false only): copy the edge Den's generated.env for a stopped stack.",
     ],
   },
   edge: {

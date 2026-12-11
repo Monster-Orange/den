@@ -1,3 +1,16 @@
+import type { EdgeConfig } from "../../edge/types.js";
+import type { SharedDen } from "./shared-edge.js";
+
+export interface StackContext {
+  edge: EdgeConfig;
+  stacks: Record<string, StackConfig>;
+  workspace: string;
+  denWorkspace?: string;
+  namespaceSource?: "workspace" | "blueprint" | "default" | "env";
+  shared?: SharedDen;
+  takeOver?: boolean;
+}
+
 export interface StackConfig {
   name: string;
   repo: string;

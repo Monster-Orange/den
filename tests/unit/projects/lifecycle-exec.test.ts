@@ -3,6 +3,7 @@ import { EventEmitter } from "events";
 import type { ChildProcess } from "child_process";
 import {
   streamLifecycleExec,
+  takeOverEnv,
   type LifecycleExecDeps,
 } from "../../../src/projects/lifecycle-exec.js";
 import type { RunCommandOptions } from "../../../src/projects/environment-manager/service-runner.js";
@@ -50,13 +51,14 @@ function harness(
       };
     },
   };
-  const go = (cmd: "up" | "down" | "restart") =>
+  const go = (cmd: "up" | "down" | "restart", takeOver?: boolean) =>
     new Promise<void>((done) => {
       void streamLifecycleExec(
         {
           resolved,
           cmd,
           env: {},
+          takeOver,
           emit: (e) => events.push(e),
           end: () => {
             ended++;
@@ -290,5 +292,29 @@ describe("secret_env (R16)", () => {
       { type: "error", text: message },
       expect.objectContaining({ type: "done", exitCode: 1 }),
     ]);
+  });
+});
+
+describe("takeOverEnv", () => {
+  it("is on only when asked, and says off in words an inherited value cannot override", () => {
+    expect(takeOverEnv(true)).toEqual({ DEN_TAKE_OVER_SECRETS: "1" });
+    expect(takeOverEnv(false)).toEqual({ DEN_TAKE_OVER_SECRETS: "" });
+  });
+});
+
+describe("streamLifecycleExec and take_over", () => {
+  it("sets the variable for the one up it was asked for, and says off for everything else", async () => {
+    const asked = harness("error");
+    await asked.go("up", true);
+    expect(asked.runs[0].env).toMatchObject({ DEN_TAKE_OVER_SECRETS: "1" });
+    for (const [cmd, takeOver] of [
+      ["up", false],
+      ["up", undefined],
+      ["restart", true],
+    ] as const) {
+      const h = harness("error");
+      await h.go(cmd, takeOver);
+      expect(h.runs[0].env).toMatchObject({ DEN_TAKE_OVER_SECRETS: "" });
+    }
   });
 });

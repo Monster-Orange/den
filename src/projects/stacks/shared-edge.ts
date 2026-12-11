@@ -3,8 +3,11 @@ import * as fs from "fs";
 import * as path from "path";
 import { edgeDomains } from "../../edge/render.js";
 import type { EdgeConfig } from "../../edge/types.js";
+import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { getStateDir } from "../../shared/paths.js";
 import { hostsIn } from "./edge-names.js";
+
+export const TAKE_OVER_ENV = "DEN_TAKE_OVER_SECRETS";
 
 export interface SharedDen {
   id: string;
@@ -79,4 +82,76 @@ export function assertRoutesFree(o: {
         `there first, or give this one another name.`,
     );
   }
+}
+
+export interface SecretsMove {
+  from: string;
+  to: string;
+}
+
+export function secretsMove(
+  edge: Pick<EdgeConfig, "stateDir">,
+  den: SharedDen,
+  project: string,
+): SecretsMove {
+  return {
+    from: path.join(edge.stateDir, "stacks", project, "generated.env"),
+    to: path.join(
+      edge.stateDir,
+      "stacks",
+      sharedStackDirName(den, project),
+      "generated.env",
+    ),
+  };
+}
+
+export function secretsAtRisk(
+  edge: Pick<EdgeConfig, "stateDir">,
+  den: SharedDen,
+  project: string,
+  generate: readonly string[],
+): SecretsMove | null {
+  const m = secretsMove(edge, den, project);
+  return generate.length && fs.existsSync(m.from) && !fs.existsSync(m.to)
+    ? m
+    : null;
+}
+
+export function assertSecretsTakeable(
+  edge: Pick<EdgeConfig, "stateDir">,
+  den: SharedDen,
+  o: { stack: string; project: string; containers: boolean | null },
+): SecretsMove {
+  const m = secretsMove(edge, den, o.project);
+  if (!fs.existsSync(m.from))
+    throw new Error(
+      `stack ${o.stack}: nothing to take over: the Den that runs this edge has no generated secrets at ${m.from}.`,
+    );
+  if (fs.existsSync(m.to))
+    throw new Error(
+      `stack ${o.stack}: this Den already has generated secrets at ${m.to}; they are never overwritten. Nothing was taken over.`,
+    );
+  const routes = path.join(edge.stateDir, "dynamic", `stack-${o.project}.yml`);
+  if (o.containers !== false || fs.existsSync(routes))
+    throw new Error(
+      `stack ${o.stack}: ${o.project} ${o.containers === null ? "could not be checked for running containers" : "is still running or routed"} in the Den that owns it. Run \`stack down\` there first, then take over.`,
+    );
+  return m;
+}
+
+export function copySecrets(m: SecretsMove): void {
+  fs.mkdirSync(path.dirname(m.to), { recursive: true, mode: 0o700 });
+  writeFileAtomic(m.to, fs.readFileSync(m.from), {
+    mode: 0o600,
+    exclusive: true,
+  });
+}
+
+export function secretsRefusal(stack: string, m: SecretsMove): string {
+  return (
+    `stack ${stack}: the Den that runs this edge keeps this stack's generated secrets at ${m.from}, and this Den has none. ` +
+    `Starting here would make new ones, which would not open the data the old ones protect. ` +
+    `Stop the stack in the owning Den (\`stack down\`) first, then run \`stack up ${stack} --take-over-secrets\` here ` +
+    `(an agent tool: take_over: true) to carry them over.`
+  );
 }

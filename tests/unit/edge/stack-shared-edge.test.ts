@@ -179,3 +179,16 @@ describe("the edge's own Den rejoining after it recreates the edge", () => {
     ).toEqual([]);
   });
 });
+
+describe("take-over in a Den that runs its own edge", () => {
+  it("is refused: it is for edge.managed: false", () => {
+    expect(() => stackUp(ctx, s, { takeOver: true })).toThrow(
+      /--take-over-secrets is for a Den with edge\.managed: false/,
+    );
+    expect(
+      mockSpawnSync.mock.calls.filter(
+        (c) => (c[1] as string[])[0] === "compose",
+      ),
+    ).toEqual([]);
+  });
+});

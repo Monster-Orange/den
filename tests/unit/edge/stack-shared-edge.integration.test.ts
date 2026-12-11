@@ -41,7 +41,9 @@ function write(file: string, content: string): void {
   fs.writeFileSync(file, content);
 }
 
-function fakeDocker(_cmd: unknown, a: unknown) {
+let upKeys: (string | undefined)[] = [];
+
+function fakeDocker(_cmd: unknown, a: unknown, o: unknown) {
   const args = a as string[];
   calls.push(args);
   const ok = (stdout = "") => ({ status: 0, stdout, stderr: "" });
@@ -53,7 +55,10 @@ function fakeDocker(_cmd: unknown, a: unknown) {
     const project = projectOf();
     if (args.includes("config"))
       return ok(JSON.stringify({ name: project, services: { web: {} } }));
-    if (args.includes("up") && project) up.add(project);
+    if (args.includes("up") && project) {
+      up.add(project);
+      upKeys.push((o as { env?: NodeJS.ProcessEnv })?.env?.SECRET_KEY);
+    }
     if (args.includes("down") && project) up.delete(project);
     return ok();
   }
@@ -190,6 +195,7 @@ beforeAll(async () => {
       "name: shop",
       "compose:",
       "  routes: { app: web:80 }",
+      "  generate: [SECRET_KEY]",
       "services:",
       "  shop:",
       "    health:",
@@ -217,6 +223,7 @@ beforeEach(() => {
   up.clear();
   edgeNets.clear();
   calls = [];
+  upKeys = [];
   edgeRunning = true;
   process.env.DEN_HOME = path.join(tmp, "home-one");
   mockSpawnSync.mockReset();
@@ -410,5 +417,126 @@ describe("the rejoin covers every Den's running stacks in the edge's route files
       "app.shop.acme.localhost",
       "web.blog.acme.localhost",
     ]);
+  });
+});
+
+describe("taking over the edge Den's generated secrets", () => {
+  const oldFile = (): string =>
+    path.join(edgeDir, "stacks", "shop-ws-a", "generated.env");
+  const stacksDir = (): string => path.join(edgeDir, "stacks");
+  const mineDir = (): string =>
+    path.join(stacksDir(), `${denId(path.join(tmp, "home-one"))}.shop-ws-a`);
+  const mineFile = (): string => path.join(mineDir(), "generated.env");
+  const plant = (text = "SECRET_KEY=old-secret\n"): void =>
+    write(oldFile(), text);
+  const mode = (f: string): number => fs.statSync(f).mode & 0o777;
+  const composeUps = (): string[][] =>
+    calls.filter((a) => a[0] === "compose" && a.includes("up"));
+
+  it("copies the file, says where from, leaves the old one, and up uses the same values", async () => {
+    plant();
+    const out = await stackCmd(["up", "shop", "--take-over-secrets"]);
+    expect(out).toContain(
+      `took over generated secrets for shop-ws-a from ${oldFile()}`,
+    );
+    expect(fs.readFileSync(mineFile(), "utf-8")).toBe(
+      "SECRET_KEY=old-secret\n",
+    );
+    expect(fs.readFileSync(oldFile(), "utf-8")).toBe("SECRET_KEY=old-secret\n");
+    expect(mode(mineDir())).toBe(0o700);
+    expect(mode(mineFile())).toBe(0o600);
+    expect(upKeys).toEqual(["old-secret"]);
+    await stackCmd(["up", "shop"]);
+    expect(upKeys).toEqual(["old-secret", "old-secret"]);
+  });
+
+  it("the agent tools' route: the environment variable the server sets does the same, and an empty one does not", async () => {
+    plant();
+    process.env.DEN_TAKE_OVER_SECRETS = "";
+    await expect(stackCmd(["up", "shop"])).rejects.toThrow(
+      /--take-over-secrets/,
+    );
+    process.env.DEN_TAKE_OVER_SECRETS = "1";
+    try {
+      await stackCmd(["up", "shop"]);
+    } finally {
+      delete process.env.DEN_TAKE_OVER_SECRETS;
+    }
+    expect(upKeys).toEqual(["old-secret"]);
+  });
+
+  it("is refused while the old stack has containers, and copies nothing", async () => {
+    plant();
+    up.add("shop-ws-a");
+    await expect(
+      stackCmd(["up", "shop", "--take-over-secrets"]),
+    ).rejects.toThrow(
+      /shop-ws-a is still running or routed in the Den that owns it\. Run `stack down` there first/,
+    );
+    expect(fs.existsSync(mineDir())).toBe(false);
+    expect(composeUps()).toEqual([]);
+  });
+
+  it("is refused while the old stack's route file is there, and copies nothing", async () => {
+    plant();
+    write(
+      dyn("stack-shop-ws-a.yml"),
+      "http:\n  routers:\n    r:\n      rule: Host(`x.other.acme.localhost`)\n      service: r\n  services:\n    r: {}\n",
+    );
+    await expect(
+      stackCmd(["up", "shop", "--take-over-secrets"]),
+    ).rejects.toThrow(/still running or routed in the Den that owns it/);
+    expect(fs.existsSync(mineDir())).toBe(false);
+    expect(composeUps()).toEqual([]);
+  });
+
+  it("is refused when this Den already has a generated.env, which stays as it was", async () => {
+    plant();
+    write(mineFile(), "SECRET_KEY=mine\n");
+    await expect(
+      stackCmd(["up", "shop", "--take-over-secrets"]),
+    ).rejects.toThrow(/already has generated secrets at .*never overwritten/);
+    expect(fs.readFileSync(mineFile(), "utf-8")).toBe("SECRET_KEY=mine\n");
+    expect(composeUps()).toEqual([]);
+  });
+
+  it("is refused when the edge Den has nothing to take over", async () => {
+    await expect(
+      stackCmd(["up", "shop", "--take-over-secrets"]),
+    ).rejects.toThrow(/nothing to take over/);
+    expect(composeUps()).toEqual([]);
+  });
+
+  it("without the flag, a stack with generated keys the edge Den already holds is refused, and nothing is copied or generated", async () => {
+    plant();
+    await expect(stackCmd(["up", "shop"])).rejects.toThrow(
+      /generated secrets at .*generated\.env, and this Den has none.*stack down.*--take-over-secrets.*take_over: true/s,
+    );
+    expect(fs.existsSync(mineDir())).toBe(false);
+    expect(composeUps()).toEqual([]);
+  });
+
+  it("stack down makes no new keys in a Den that has none yet", async () => {
+    plant();
+    await stackCmd(["down", "shop"]);
+    expect(fs.existsSync(mineFile())).toBe(false);
+  });
+
+  it("restart is refused before it takes anything down, and the stack stays up", async () => {
+    plant();
+    up.add("shop-ws-a");
+    await expect(stackCmd(["restart", "shop"])).rejects.toThrow(
+      /--take-over-secrets/,
+    );
+    expect(calls.filter((a) => a[0] === "compose")).toEqual([]);
+    expect(up.has("shop-ws-a")).toBe(true);
+    expect(fs.existsSync(mineFile())).toBe(false);
+  });
+
+  it("with no file at the edge Den, a plain up makes its own keys and copies nothing", async () => {
+    await stackCmd(["up", "shop"]);
+    expect(upKeys.length).toBe(1);
+    expect(upKeys[0]).toMatch(/^[A-Za-z0-9_-]{20,}$/);
+    expect(fs.existsSync(oldFile())).toBe(false);
   });
 });

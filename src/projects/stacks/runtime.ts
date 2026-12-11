@@ -33,9 +33,9 @@ import {
   routesFileOwner,
   sharedRoutesFile,
   sharedStackDirName,
-  type SharedDen,
 } from "./shared-edge.js";
-import type { ResolvedProject, StackConfig } from "./types.js";
+import { prepareSecrets, secretsHeld } from "./secrets-take-over.js";
+import type { ResolvedProject, StackConfig, StackContext } from "./types.js";
 
 function run(
   cmd: string,
@@ -70,14 +70,7 @@ function must(
   return r.out;
 }
 
-export interface StackContext {
-  edge: EdgeConfig;
-  stacks: Record<string, StackConfig>;
-  workspace: string;
-  denWorkspace?: string;
-  namespaceSource?: "workspace" | "blueprint" | "default" | "env";
-  shared?: SharedDen;
-}
+export type { StackContext };
 
 export function stackDir(ctx: StackContext, s: StackConfig): string {
   const project = projectName(s.name, ctx.workspace);
@@ -192,7 +185,7 @@ function generatedEnv(
       have[k] = randomBytes(32).toString("base64url");
       changed = true;
     }
-  if (changed) {
+  if (changed && !secretsHeld(ctx, s)) {
     fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
     writeFileAtomic(
       file,
@@ -542,9 +535,11 @@ export function stackUp(
     build?: boolean;
     secretEnv?: Record<string, string>;
     service?: string;
+    takeOver?: boolean;
   } = {},
 ) {
   assertStackStartable(ctx, s);
+  prepareSecrets(ctx, s, opts.takeOver ?? ctx.takeOver === true);
   const secrets = secretComposeEnv(s, opts.secretEnv);
   const resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
   const needs = providerServices(s);

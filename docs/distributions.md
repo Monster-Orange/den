@@ -1304,6 +1304,25 @@ line, which the message calls the Den that runs this edge), and the edge's
 Den is refused a name a second Den holds. A claim lasts as long as the
 route file, so `stack down` ends it; a stack with no routes holds no name.
 
+A stack that was run by the Den that runs the edge keeps its generated
+secrets (the `generate:` keys, in `generated.env`) in that Den's folder,
+`<state_dir>/stacks/<project>/`. A second Den keeps its own at
+`<state_dir>/stacks/<den id>.<project>/`, and with none there a plain
+`stack up` of a stack that has `generate:` keys is refused when the edge
+Den's file exists, so no start makes new keys over an old database. To move
+such a stack, stop it in the Den that owns it (`stack down`), keep the same
+stack namespace (so the compose project, and with it the volumes, keep their
+names), then run `stack up <stack> --take-over-secrets` in the second Den.
+It copies the edge Den's `generated.env` into the second Den's folder (folder
+0700, file 0600), leaves the old file in place and prints where it came from.
+It is refused when the stack still has containers or a route file in the
+owning Den, when the second Den already has a `generated.env` (never
+overwritten), when the edge Den has none, and in a Den that runs its own
+edge. It is never implicit: the agent tools `service_up` and `service_try`
+take `take_over: true` (default false) for the same thing, and the Den that
+starts the stack sets `DEN_TAKE_OVER_SECRETS=1` for that one run only.
+`stack restart` never takes over.
+
 Containers reach every routed host by name as they do on a Den's own edge:
 `stack up` joins the edge to the stack's networks with an alias for each
 host in the dynamic folder, other Dens' included (issue 2459). The rejoin

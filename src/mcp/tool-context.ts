@@ -76,6 +76,13 @@ export const workspaceArg = z
   .optional()
   .describe("Den project (default: the focused one)");
 
+export const takeOverArg = z
+  .boolean()
+  .optional()
+  .describe(
+    "Default false. In a Den with edge.managed: false, carry over the generated secrets (generated.env) the Den that runs the edge kept for this stack. Only when the stack is stopped there and this Den has none; never overwrites",
+  );
+
 export const str = (v: unknown): string | undefined =>
   typeof v === "string" && v.length > 0 ? v : undefined;
 export const envOf = (args: Args): string => str(args.env) ?? "local";

@@ -20,6 +20,7 @@ import {
   PILLARS,
   envArg,
   crossIfGranted,
+  takeOverArg,
 } from "./tool-context.js";
 import { z } from "zod";
 import { ScopeRefusal, assertScopeFocused } from "../ui/mcp/scope.js";
@@ -31,7 +32,7 @@ function lifecycleTool(cmd: LifecycleCmd): DenTool {
   return {
     name: `service_${cmd}`,
     title: `${verb} a service`,
-    description: `${verb} a locally run service, stack or stack service (env local only). \`repo\` is a repo or stack name; \`service\` is one service of it (none: its main one, or the whole stack).`,
+    description: `${verb} a locally run service, stack or stack service (env local only). \`repo\` is a repo or stack name; \`service\` is one service of it (none: its main one, or the whole stack).${cmd === "up" ? " `take_over: true` (default false) carries over a stack's generated secrets from the Den that runs the edge, in a Den with edge.managed: false; the stack must be stopped there and this Den must have none." : ""}`,
     action: true,
     shape: {
       repo: z.string(),
@@ -41,6 +42,7 @@ function lifecycleTool(cmd: LifecycleCmd): DenTool {
         .describe("Service in a multi-service repo"),
       workspace: workspaceArg,
       env: z.string().optional().describe("Must be local (the default)"),
+      ...(cmd === "up" ? { take_over: takeOverArg } : {}),
     },
     async run(a, { api }) {
       assertLifecycleCmd(cmd);
@@ -65,6 +67,7 @@ function lifecycleTool(cmd: LifecycleCmd): DenTool {
           cmd,
           env: "local",
           ...(workspace ? { workspace } : {}),
+          ...(cmd === "up" && a.take_over === true ? { take_over: "1" } : {}),
         },
         {
           method: "GET",

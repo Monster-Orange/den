@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
+import { z } from "zod";
 import {
   ACTION_TOOL_NAMES,
   APPROVAL_TOOL_NAMES,
@@ -688,5 +689,49 @@ describe("a web server older than the MCP server", () => {
       "Den was updated to 0.3.0-dev.38, but the web server is still running 0.3.0-dev.37",
     );
     expect(r.text).toContain("acme web restart");
+  });
+});
+
+describe("take_over on the tools that start a stack", () => {
+  const shapeOf = (name: string) =>
+    toolsFor(cfg()).find((t) => t.name === name)!;
+
+  it("service_up and service_try take take_over (boolean, optional); down and restart do not", () => {
+    for (const n of ["service_up", "service_try"]) {
+      const t = shapeOf(n);
+      const f = t.shape.take_over;
+      expect(z.safeParse(f, undefined).success).toBe(true);
+      expect(z.safeParse(f, true).success).toBe(true);
+      expect(z.safeParse(f, "yes").success).toBe(false);
+      expect((f as unknown as { description?: string }).description).toContain(
+        "generated.env",
+      );
+      expect(t.description).toContain("take_over");
+    }
+    for (const n of ["service_down", "service_restart"])
+      expect(shapeOf(n).shape).not.toHaveProperty("take_over");
+  });
+
+  it("service_up passes it to the exec route only when it is true", async () => {
+    for (const [args, want] of [
+      [{ repo: "shop" }, undefined],
+      [{ repo: "shop", take_over: false }, undefined],
+      [{ repo: "shop", take_over: true }, "1"],
+    ] as const) {
+      const { api, calls } = fakeApi();
+      const r = await callTool("service_up", args, ctx(api));
+      expect(r.isError).toBe(false);
+      expect(streams(calls)[0].query?.take_over).toBe(want);
+    }
+  });
+
+  it("service_restart never passes it", async () => {
+    const { api, calls } = fakeApi();
+    await callTool(
+      "service_restart",
+      { repo: "shop", take_over: true },
+      ctx(api),
+    );
+    expect(streams(calls)[0].query).not.toHaveProperty("take_over");
   });
 });
