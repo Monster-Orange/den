@@ -1,4 +1,3 @@
-
 import { isLoopbackName } from "./web-url-check.js";
 
 export type NamedAnswer = "den" | "other" | "nothing" | "unknown";

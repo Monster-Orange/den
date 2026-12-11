@@ -1,9 +1,6 @@
 import type * as http from "http";
 import { identityBody } from "../sign-in/den-identity.js";
-import type {
-  AddressState,
-  PortState,
-} from "./address-check.js";
+import type { AddressState, PortState } from "./address-check.js";
 
 export interface EdgeNow {
   container: string;
