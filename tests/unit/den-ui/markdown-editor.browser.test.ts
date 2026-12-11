@@ -547,6 +547,9 @@ describe("den-ui Markdown editor full screen (#2509)", () => {
       await p.keyboard.press("ArrowLeft");
       await p.keyboard.press("ArrowLeft");
       const before = await shape(p);
+      const position = () =>
+        box(p).evaluate((e) => getComputedStyle(e).position);
+      expect(await position()).not.toBe("fixed");
       for (const leave of ["Escape", "toggle"]) {
         await p.locator(TOGGLE).click();
         await fills(p);
