@@ -1955,7 +1955,7 @@
     "set.cli.web_port": "Tu puerto web",
     "set.cli.signin": "Inicio de sesión del navegador",
     "set.cli.sudo": "Contraseña de administrador",
-    "set.cli.op_token": "Origen del token de 1Password",
+    "set.cli.op_token": "Token de 1Password",
     "set.access.owner": "Propietario",
     "set.access.devices": "Dispositivos vinculados",
     "set.access.waiting": "Dispositivos en espera",
@@ -4689,6 +4689,11 @@
     "set.ui.pairSignedIn": "Emparejar solo funciona con la sesión iniciada.",
     "set.ui.themeUnset": "{name} (sin definir: el propio de Den)",
     "set.ui.notSet": "sin definir",
+    "set.ui.isSet": "definido",
+    "op.field": "Token (ops_…)",
+    "op.removeTitle": "¿Quitar el token de 1Password?",
+    "op.removeBody":
+      "Los agentes que arranquen a partir de ahora no podrán leer 1Password.",
     "set.ui.terminalTag": "terminal",
     "set.ui.notFound": "no encontrado",
     "set.ui.off": "Desactivado",
@@ -5115,7 +5120,7 @@
     "set.cli.sudo.d":
       "Solo se usa cuando un comando que ejecuta Den necesita sudo, y solo se pide entonces. No es un inicio de sesión: nada más lo necesita.",
     "set.cli.op_token.d":
-      "De dónde viene el token de la cuenta de servicio de 1Password de esta máquina, para un Den que se ejecuta como servicio. Define secrets.onepassword.token en config/local/user.yml: keychain:<service>, file:<path> o env:<VAR>. El token nunca se muestra.", // words-ok: the en string's own word, translated
+      "Un token de 1Password (empieza por ops_) que los agentes reciben al arrancar para leer secretos. Se guarda en esta máquina, en un archivo que solo tú puedes leer. Nunca se muestra.",
     "set.access.owner.d":
       "La cuenta de GitHub a la que pertenece este Den. Vincularla solo guarda su id (el token se descarta), y desde entonces esa cuenta puede iniciar sesión desde cualquier dispositivo. __DEN_CLI__ web owner link hace lo mismo desde la línea de comandos.", // words-ok: the en string's own word, translated
     "set.access.devices.d":
