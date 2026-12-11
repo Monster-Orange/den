@@ -133,6 +133,7 @@ import { eventsFile } from "../logs-audit/dev-metrics/emit.js";
 import { pollingWarnings } from "../logs-audit/dev-metrics/polling.js";
 import { readBrand } from "../shared/brand.js";
 import { hasEdgeBlock, readEdgeConfig } from "../edge/config.js";
+import { sharedEdgeLines } from "./doctor-claims.js";
 import {
   cliLanguage,
   edgeUncheckedLine,
@@ -1412,6 +1413,15 @@ async function pushSubscriptionCount(): Promise<number | undefined> {
   }
 }
 
+function edgeLines(title: string) {
+  const rotation = edgeRotationLines(title);
+  const shared = sharedEdgeLines(title, product().cli);
+  return {
+    lines: [...rotation.lines, ...shared.lines],
+    checks: [...rotation.checks, ...shared.checks],
+  };
+}
+
 export function edgeRotationLines(
   title: string,
   o: {
@@ -2642,7 +2652,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
       const ep = edgeProofLines(readBrand().name, product().cli);
       if (ep.check) r.checks.push(ep.check);
     }
-    r.checks.push(...edgeRotationLines(readBrand().name).checks);
+    r.checks.push(...edgeLines(readBrand().name).checks);
     r.checks.push(...sharedUserLines(readBrand().name).checks);
     r.checks.push(...repoSecretLines().checks);
     {
@@ -2823,7 +2833,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   for (const l of oldPinsLines(readBrand().name).lines) console.log(l);
   for (const l of edgeProofLines(readBrand().name, product().cli).lines)
     console.log(l);
-  for (const l of edgeRotationLines(readBrand().name).lines) console.log(l);
+  for (const l of edgeLines(readBrand().name).lines) console.log(l);
   for (const l of sharedUserLines(readBrand().name).lines) console.log(l);
   for (const l of repoSecretLines().lines) console.log(l);
   for (const l of bridgeListenLines(readBrand().name).lines) console.log(l);

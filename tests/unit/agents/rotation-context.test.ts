@@ -4,6 +4,7 @@ import * as path from "path";
 import { connectHost } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
+import { noteCompaction } from "../../../src/shared/agents/rotation.js";
 import { setRotateValue } from "../../../src/shared/agents/rotate-settings.js";
 import { noteAsked } from "../../../src/shared/agents/rotation.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
@@ -126,6 +127,31 @@ describe("rotationTick on context size", () => {
     expect(await rotationTick(resolveAgentsDeps(r.deps), T0, { send })).toEqual(
       [],
     );
+  });
+
+  it("rotates a Hub group member that has no standing flag", async () => {
+    const r = await rig();
+    await started(r, false);
+    turn(r, false, 200_000);
+    const groups = async () => ({
+      state: "ok",
+      groups: [{ lead: { agentId: "planner", here: true }, members: [] }],
+    });
+    expect(
+      await rotationTick(resolveAgentsDeps(r.deps), T0, { send, groups }),
+    ).toMatchObject([{ kind: "asked" }]);
+  });
+
+  it("still rotates a worker after 3 compactions", async () => {
+    const r = await rig();
+    await started(r, false);
+    turn(r, false, 10);
+    const files = path.join(r.stateDir, "agent-files", "planner");
+    for (let i = 0; i < 3; i++)
+      noteCompaction(files, { session_id: rec(r, "planner").resumeToken }, 3);
+    expect(
+      await rotationTick(resolveAgentsDeps(r.deps), T0, { send }),
+    ).toMatchObject([{ kind: "asked" }]);
   });
 
   it("says where the two new values came from", async () => {
