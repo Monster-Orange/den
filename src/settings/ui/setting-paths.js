@@ -31,6 +31,7 @@ const KEYS = {
   hub_allow_tools: "hub.allow_tools",
   hub_url: "hub.url",
   hub_delivery_loop: "hub.delivery_loop",
+  hub_delivery_max_queue_days: "hub.delivery_max_queue_days",
   "hub_groups.mode": "hub.groups",
   "hub_groups.cache_seconds": "hub.groups_cache_seconds",
   bell_kinds: "notifications.kinds",

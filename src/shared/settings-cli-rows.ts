@@ -60,6 +60,7 @@ export const PERSON_ONLY_SETTINGS = [
   "agent_context",
   "hub_allow_tools",
   "hub_delivery_loop",
+  "hub_delivery_max_queue_days",
   "hub_groups",
   "hub_url",
   "editor",

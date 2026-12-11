@@ -569,27 +569,36 @@ export function typeIntoAgent(
   d: AgentsResolved,
   id: string,
   text: string,
-  opts?: { onDraft?: "wait" | "refuse" },
+  opts?: { onDraft?: "wait" | "refuse"; recordId?: string },
 ): Promise<boolean>;
 export function typeIntoAgent(
   d: AgentsResolved,
   id: string,
   text: string,
-  opts: { ready: () => Promise<boolean>; onDraft?: "wait" | "refuse" },
+  opts: {
+    ready: () => Promise<boolean>;
+    onDraft?: "wait" | "refuse";
+    recordId?: string;
+  },
 ): Promise<boolean | "not-ready">;
 export async function typeIntoAgent(
   d: AgentsResolved,
   id: string,
   text: string,
-  opts?: { ready?: () => Promise<boolean>; onDraft?: "wait" | "refuse" },
+  opts?: {
+    ready?: () => Promise<boolean>;
+    onDraft?: "wait" | "refuse";
+    recordId?: string;
+  },
 ): Promise<boolean | "not-ready"> {
+  const born = opts?.recordId ?? readRecord(d.stateDir(), id)?.recordId;
   const before = typing.get(id) ?? Promise.resolve();
   typingQueued.set(id, (typingQueued.get(id) ?? 0) + 1);
   const mine = before.then(async (): Promise<boolean | "not-ready"> => {
     for (;;) {
       if (opts?.ready && !(await opts.ready())) return "not-ready";
       const rec = readRecord(d.stateDir(), id);
-      if (!rec) return false;
+      if (!rec || rec.recordId !== born) return false;
       const sid = rec.session.id;
       if (draftPending(sid)) {
         draftHeld.add(id);
@@ -598,10 +607,11 @@ export async function typeIntoAgent(
         continue;
       }
       let heldByDraft = false;
+      const replaced = () => readRecord(d.stateDir(), id)?.recordId !== born;
       const sent = await sendFirstInstruction(d, sid, rec.runtime, text, {
         quietMs: 1500,
         maxMs: 10_000,
-        held: () => (heldByDraft = draftPending(sid)),
+        held: () => (heldByDraft = draftPending(sid)) || replaced(),
       });
       if (!heldByDraft) {
         if (sent) draftHeld.delete(id);

@@ -180,6 +180,12 @@
       "hub_delivery_loop"
     ]
   },
+  "agents.hub_delivery_max_queue_days": {
+    "scope": "user",
+    "keys": [
+      "hub_delivery_max_queue_days"
+    ]
+  },
   "agents.hub_github": {
     "scope": "user",
     "keys": []

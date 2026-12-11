@@ -35,6 +35,7 @@ config and manifest changes a distribution must make to move to it under
 ### Security
 
 - Agents: a fix to how input reaches an agent.
+- Agents: a fix to how queued input is delivered.
 
 ## [0.4.106] - 2026-12-10
 

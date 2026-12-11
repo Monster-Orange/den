@@ -207,6 +207,7 @@
     ["agents.rotation", "agents"],
     ["agents.hub", "hub"],
     ["agents.hub_delivery_loop", "defaults"],
+    ["agents.hub_delivery_max_queue_days", "hub"],
     ["agents.hub_groups", "hub"],
     ["agents.hub_groups_cache", "hub"],
     ["agents.hub_link_all", "projects"],

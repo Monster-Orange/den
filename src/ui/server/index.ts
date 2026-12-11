@@ -773,7 +773,10 @@ import {
   readHubConfig,
   type HubConfig,
 } from "../../hub-link/hub.js";
-import { patchHubDeliveryLoop } from "../../hub-link/hub-loop.js";
+import {
+  hubDeliveryData,
+  patchHubDeliveryPrefs,
+} from "../../hub-link/hub-loop.js";
 import {
   patchPinCommit,
   serverAgentSettings,
@@ -4993,12 +4996,13 @@ async function tellHeldAsker(agent: string, text: string): Promise<string> {
   const { webDeps } = await import("../../agents/agent-routes.js");
   const d = webDeps();
   const server = agent === SERVER_AGENT_ID;
+  const recordId = readAgentRecord(getStateDir(), agent)?.recordId;
   return tellBack(text, {
     state: () =>
       server
         ? ops.serverAgentInputState(d)
         : ops.agentInputState(d, agent, typingHeldIds()),
-    type: (t) => ops.typeIntoAgent(d, agent, t),
+    type: (t) => ops.typeIntoAgent(d, agent, t, { recordId }),
     dialog: () =>
       server
         ? ops.serverAgentDialogOpen(d)
@@ -9376,6 +9380,7 @@ async function handleRequest(
           editor_open?: unknown;
           hub_allow_tools?: unknown;
           hub_delivery_loop?: unknown;
+          hub_delivery_max_queue_days?: unknown;
           hub_groups?: unknown;
           hub_url?: unknown;
           agents_default_mode?: unknown;
@@ -9576,13 +9581,11 @@ async function handleRequest(
           );
           if (!h.ok) return send400(res, h.error);
         }
-        if (body.hub_delivery_loop !== undefined) {
-          const h = patchHubDeliveryLoop(
-            user as Record<string, unknown>,
-            body.hub_delivery_loop,
-          );
-          if (!h.ok) return send400(res, h.error);
-        }
+        const hl = patchHubDeliveryPrefs(user, {
+          hub_delivery_loop: body.hub_delivery_loop,
+          hub_delivery_max_queue_days: body.hub_delivery_max_queue_days,
+        });
+        if (!hl.ok) return send400(res, hl.error);
         let hubSaved: { before: HubConfig | null; url: string | null } | null =
           null;
         if (body.hub_url !== undefined) {
@@ -9786,12 +9789,7 @@ async function handleRequest(
           })(),
           gate_slots: gates().settings(),
           agents_default_mode: user.agents?.default_mode ?? null,
-          hub_delivery_loop:
-            (
-              (user as Record<string, unknown>).hub as
-                | { delivery_loop?: unknown }
-                | undefined
-            )?.delivery_loop !== false,
+          ...hubDeliveryData(user),
           ...serverAgentSettings(),
           ...approvalsSettings(user.approvals, installModeOf(user)),
           install_mode: installModeOf(user),
