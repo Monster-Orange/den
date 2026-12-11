@@ -50,8 +50,8 @@ export function swapGrewGb(
     try {
       fs.mkdirSync(dir, { recursive: true });
       writeFileAtomic(file, JSON.stringify([...seen, [now, usedGb]]) + "\n");
-    } catch {
-      /* empty */
+    } catch (e) {
+      void e;
     }
   }
   return Math.round((usedGb - low) * 10) / 10;

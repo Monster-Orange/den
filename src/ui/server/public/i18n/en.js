@@ -126,12 +126,8 @@
     "set.server.pin_commit.o.pr": "Pull request",
     "set.server.pin_commit.o.off": "Off",
     "set.server.pin_commit.find": "pin update commit",
-    "set.server.gate_swap_grow_gb": "Swap growth that counts as pressure (GB)",
-    "set.server.gate_swap_grow_gb.d":
-      "Swap over its limit holds new runs here only if it grew by more than this many GB within the window below. High swap that stays flat holds nothing. 0 means growth never holds. __DEN_CLI__ gate settings --swap-grow-gb 2",
-    "set.server.gate_swap_grow_window_seconds":
-      "Swap growth is measured over (seconds)",
-    "set.server.gate_swap_grow_window_seconds.d":
-      "How far back swap growth is measured. __DEN_CLI__ gate settings --swap-grow-window-seconds 300",
+    "set.server.ready_probe": "Readiness check, in seconds",
+    "set.server.ready_probe.d":
+      "How long one check that __DEN_TITLE__ is up waits for its answer. A busy machine answers late; a late answer still counts. __DEN_CLI__ config web.ready_probe_seconds=10",
   });
 })(window.denMessages);

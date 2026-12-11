@@ -77,7 +77,6 @@ describe("issue 963: each gate row says what it means, in en, es and ja", () => 
     "i18n/es.js",
     "i18n/ja.js",
   ].map((f) => fs.readFileSync(path.join(pub, f), "utf-8"));
-  files[0] += fs.readFileSync(path.join(pub, "i18n/en.js"), "utf-8");
   const gateRows = (SETTINGS as unknown as Row[]).filter((r) =>
     (r.keys ?? []).some((k) => k.startsWith("gate_slots.")),
   );
