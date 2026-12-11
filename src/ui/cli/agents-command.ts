@@ -121,8 +121,12 @@ export {
   type AgentsDeps,
 } from "../../agents/agent-ops.js";
 import { handoff, handoffTarget } from "../../agents/handoff-cli.js";
-import { policyResolver } from "../../agents/personas-cli.js";
-import { setPoc } from "../../shared/agents/standing.js";
+import {
+  idAndWorkspace,
+  personOnly,
+  POC_HELP,
+  pointOfContact,
+} from "./agents-poc.js";
 import {
   isServerScope,
   SERVER_AGENT_ID,
@@ -263,8 +267,7 @@ export const AGENTS_HELP = {
     "    agents run under a login of their own (macOS, Linux), so they can't read Den's state",
     "    or your files. setup shows each step and runs it with sudo once you say",
     "    yes; remove undoes it and checks nothing is left. A person's only",
-    "{cli} agents poc <id> [-w <project>] | --none -w <project>",
-    "    the project's one point of contact, a standing agent; a person's only",
+    ...POC_HELP,
     "{cli} agents handoff-check <id|file|-> [--json]",
     "    checks an agent's handoff.md (or a file, or stdin): Objective, State, Open items, How to QA and Next step",
     "    are all there and filled in, and every ID is explained; exit 1 with what",
@@ -915,17 +918,6 @@ function duration(ms: number): string {
   return `${Math.floor(m / 60)}h ${m % 60}m`;
 }
 
-function idAndWorkspace(
-  where: string,
-  args: string[],
-): { id: string; ws?: string } {
-  const p = parseArgs(where, args, { "--workspace": true });
-  noExtra(where, p, 1);
-  const id = p.positional[0];
-  if (!id) throw new UsageError(`${where} needs <id>`);
-  return { id, ws: workspaceFlag(where, p) };
-}
-
 async function stop(args: string[], d: AgentsResolved): Promise<number> {
   const wait = !args.includes("--no-wait");
   const { id, ws } = idAndWorkspace(
@@ -984,13 +976,6 @@ async function resume(args: string[], d: AgentsResolved): Promise<number> {
       ...early,
     };
   });
-}
-
-function personOnly(where: string, d: AgentsResolved, what = "rotation"): void {
-  if (isAgentTokenEnv(d.env))
-    throw new AgentError(
-      `${where}: only a person can change ${what} (this is an agent)`,
-    );
 }
 
 const ROTATE_SCOPE_FLAGS: Record<string, OverrideScope> = {
@@ -1103,36 +1088,6 @@ async function keep(args: string[], d: AgentsResolved): Promise<number> {
   d.out(
     `kept ${rec.id}'s conversation: its compaction count starts again${never ? "; it never rotates (agents rotate --agent " + rec.id + " --unset after_compactions to undo)" : ""}`,
   );
-  return 0;
-}
-
-function pointOfContact(args: string[], d: AgentsResolved): number {
-  const where = "agents poc";
-  personOnly(where, d, "a project's point of contact");
-  const p = parseArgs(
-    where,
-    args.filter((a) => a !== "--none"),
-    { "--workspace": true },
-  );
-  noExtra(where, p, 1);
-  const id = p.positional[0];
-  const ws = workspaceFlag(where, p);
-  if (args.includes("--none")) {
-    if (id || !ws)
-      throw new UsageError(`${where} --none takes -w <project> and no id`);
-    setPoc(d.stateDir(), ws, null);
-    d.out(`${ws} has no point of contact`);
-    return 0;
-  }
-  if (!id) throw new UsageError(`${where} needs <id> or --none`);
-  const rec = agentRecord(d, id, ws);
-  if (!policyResolver(d)(rec)?.standing)
-    throw new AgentError(
-      `${rec.id} is not a standing agent, so it can't be ${rec.workspace}'s point of contact`,
-      { code: "not_standing" },
-    );
-  setPoc(d.stateDir(), rec.workspace, rec.id);
-  d.out(`${rec.id} is ${rec.workspace}'s point of contact`);
   return 0;
 }
 
