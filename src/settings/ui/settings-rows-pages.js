@@ -744,7 +744,7 @@ export const PAGE_ROWS = [
         ctx.wsSettings?.approvals_critical,
         value,
         (v) => ctx.saveWorkspace({ approvals_critical: v || null }),
-        isWriteKind,
+        (k) => isWriteKind(k, ctx.shell.features?.()),
         ctx.data?.approvals_critical,
       ),
     read: (ctx) => (ctx.wsSettings?.approvals_critical ?? []).join(", "),
@@ -948,7 +948,7 @@ export const PAGE_ROWS = [
         ctx.data.approvals_critical,
         value,
         (v) => ctx.post({ approvals_critical: v || null }),
-        isWriteKind,
+        (k) => isWriteKind(k, ctx.shell.features?.()),
       ),
     read: (ctx) => (ctx.data.approvals_critical ?? []).join(", "),
     write: (v, ctx) =>

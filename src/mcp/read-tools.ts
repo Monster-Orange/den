@@ -22,6 +22,7 @@ import {
   refusedOn400,
   noRunArg,
 } from "./tool-context.js";
+import { readFeatures } from "../shared/den-config.js";
 import { z } from "zod";
 import { NAME_RE } from "./action-tools.js";
 import { Refusal, assertLogsEnv } from "../ui/mcp/guards.js";
@@ -737,20 +738,24 @@ export const READ_TOOLS: DenTool[] = [
   read(
     "release_status",
     "Release status",
-    "Recent CD runs per repo and, with env, the deployed-version table for it. Read only: there is no deploy tool. For the whole Den (not a project's agent), also `denUpdate`: Den's last update of itself, by den_update or by Den's own check: `from` and `to` (versions), `state` (good, rolled_back, …), `at`, `why` when it rolled back, the doctor field: the new Den's doctor results from that update (`at`, and `lines`: each failing or warning check), when its doctor ran; and the pin field: what Den's pin step last did (`version`, `state` such as pushed, pr_opened or push_failed, `branch`, `branchWhy` when it chose another branch name, `why`, `url`).",
+    "Recent CD runs per repo and, with env, the deployed-version table for it. Read only: there is no deploy tool. With features.releases off, only `denUpdate`. For the whole Den (not a project's agent), also `denUpdate`: Den's last update of itself, by den_update or by Den's own check: `from` and `to` (versions), `state` (good, rolled_back, …), `at`, `why` when it rolled back, the doctor field: the new Den's doctor results from that update (`at`, and `lines`: each failing or warning check), when its doctor ran; and the pin field: what Den's pin step last did (`version`, `state` such as pushed, pr_opened or push_failed, `branch`, `branchWhy` when it chose another branch name, `why`, `url`).",
     {
       env: z
         .string()
         .optional()
         .describe("Release environment for the verify table"),
     },
-    async (a, { api, scope }) => ({
-      runs: await api.get("/api/release/runs"),
-      ...(str(a.env)
-        ? { status: await api.get("/api/release/status", { env: str(a.env) }) }
-        : {}),
-      ...(scope ? {} : { denUpdate: await denUpdateOf(api) }),
-    }),
+    async (a, { api, scope }) => {
+      const mine = scope ? {} : { denUpdate: await denUpdateOf(api) };
+      if (!readFeatures().releases) return mine;
+      return {
+        runs: await api.get("/api/release/runs"),
+        ...(str(a.env)
+          ? { status: await api.get("/api/release/status", { env: str(a.env) }) }
+          : {}),
+        ...mine,
+      };
+    },
   ),
   read(
     "manifest_validate",

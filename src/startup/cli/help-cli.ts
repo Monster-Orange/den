@@ -1,4 +1,6 @@
 import { product } from "../../shared/product.js";
+
+import { readFeatures } from "../../shared/den-config.js";
 import { SESSIONS_HELP } from "../../sessions/sessions-command.js";
 import { AGENTS_HELP } from "../../ui/cli/agents-command.js";
 import { USAGE_HELP } from "../../ui/cli/usage-command.js";
@@ -617,6 +619,8 @@ export class DenCliHelp {
       "  run                  Run tests (interactive or with options)",
     );
     console.log("  view-results         View test results");
+    if (readFeatures().verify)
+      console.log("  verify               Run Verify's plan");
     console.log(
       `  web [up|down|restart]  Start, stop, or restart ${product().title} web`,
     );

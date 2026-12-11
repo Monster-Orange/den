@@ -110,7 +110,7 @@ import {
   type TestPersonSetupDeps,
 } from "../../test-installs/test-person-held.js";
 import { auditConfig } from "../../logs-audit/config-audit.js";
-import { userConfigPath } from "../../shared/den-config.js";
+import { userConfigPath, readFeatures } from "../../shared/den-config.js";
 import { agentsLimitsData } from "../../shared/agents-limits-data.js";
 import {
   ownProjectCap,
@@ -1325,6 +1325,12 @@ const CONFIG_FREE_ROUTES = new Set([
 
 const CONFIG_FREE_PAGES = new Set(["/settings", "/settings.html", "/logs"]);
 
+import {
+  FEATURE_OFF,
+  featureForPath,
+  featureKey,
+  featureOffText,
+} from "../../shared/features.js";
 import {
   setSudoPassword,
   realSudoPath,
@@ -5474,6 +5480,7 @@ function scheduleDeps(): ScheduleServerDeps {
   return {
     ...verifyDeps(),
     projects: () => workspaceNames(),
+    enabled: () => readFeatures().verify,
     bell: (n) => {
       notificationDeps().store.add(n);
     },
@@ -6155,6 +6162,21 @@ async function handleRequest(
     });
     return;
   }
+  const feature = guard.ok ? featureForPath(pathname) : null;
+  if (feature && !readFeatures()[feature]) {
+    if (pathname.startsWith("/api/"))
+      return sendJson(
+        res,
+        {
+          ok: false,
+          code: FEATURE_OFF,
+          key: featureKey(feature),
+          error: featureOffText(feature),
+        },
+        404,
+      );
+    return sendNotFound(req, res, pathname, requestId);
+  }
   if (guard.ok && pathname === "/api/agents/self/view") {
     if (req.method !== "POST") return sendMethodNotAllowed(res);
     return handleAgentViewRequest(req, res, guard);
@@ -6349,7 +6371,7 @@ async function handleRequest(
     pathname === "/local-dev.html"
   ) {
     if (!isLocalEnabled()) {
-      res.writeHead(302, { Location: "/verify" });
+      res.writeHead(302, { Location: homeWithoutLocal() });
       res.end();
       return;
     }
@@ -6364,7 +6386,7 @@ async function handleRequest(
 
   if (pathname === "/graph" || pathname === "/graph.html") {
     if (!isLocalEnabled()) {
-      res.writeHead(302, { Location: "/verify" });
+      res.writeHead(302, { Location: homeWithoutLocal() });
       res.end();
       return;
     }
@@ -9300,6 +9322,7 @@ async function handleRequest(
         terminals: terminalList,
         editor_overrides: user.editor_overrides ?? {},
         languages: SUPPORTED_LANGUAGES,
+        features: readFeatures(),
         ...cliRowSettings(user),
         graph: graphPrefs(user.graph),
         appearance: appearancePrefs(user.appearance),
@@ -10012,6 +10035,9 @@ async function handleRequest(
 
   sendNotFound(req, res, pathname, requestId);
 }
+
+const homeWithoutLocal = (): string =>
+  readFeatures().verify ? "/verify" : "/agents";
 
 function sendNotFound(
   req: http.IncomingMessage,

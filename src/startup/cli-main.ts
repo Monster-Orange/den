@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { FEATURE_OFF, featureKey, featureOffText } from "../shared/features.js";
 import { sandboxErrorHint } from "../shared/agents/sandbox.js";
 import chalk from "chalk";
 import {
@@ -21,6 +22,7 @@ import {
   assertDenConfigValid,
   waiveInvalidOrgs,
   readUserConfig,
+  readFeatures,
 } from "../shared/den-config.js";
 import { cmdApps } from "../apps/applications-command.js";
 import * as fs from "fs";
@@ -313,6 +315,22 @@ class DenCLI extends DenCliServiceStatus {
 
     const terminator = args.indexOf("--");
     const ownArgs = terminator === -1 ? args : args.slice(0, terminator);
+
+    if (command === "verify" && !readFeatures().verify) {
+      const error = featureOffText("verify");
+      if (ownArgs.includes("--json"))
+        console.log(
+          JSON.stringify({
+            ok: false,
+            code: FEATURE_OFF,
+            key: featureKey("verify"),
+            error,
+          }),
+        );
+      else console.error(error);
+      process.exitCode = 1;
+      return;
+    }
 
     if (
       command &&

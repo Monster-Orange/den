@@ -1,4 +1,5 @@
 import { readEdgeWatchState } from "../edge/watch.js";
+import { featureProblems } from "../shared/features.js";
 import { MEMORY_NOT_MEASURED_WORDS } from "../gate/rules.js";
 import { fixturePersonPath } from "../test-installs/fixture-person.js";
 import { readFixtureMadeBy } from "../test-installs/fixture-setup-secret.js";
@@ -466,6 +467,14 @@ export function agentsConfigured(
   } catch {
     return false;
   }
+}
+
+export function featureLines(
+  read: () => { key: string; got: string }[],
+): string[] {
+  return read().map((p) =>
+    chalk.yellow(`  ⚠ ${p.key}: not true or false (got ${p.got}); read as off`),
+  );
 }
 
 export function approvalsLines(read: () => boolean): {
@@ -2680,6 +2689,8 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   for (const l of formatDoctor(rows, readBrand().name)) console.log(l);
   const held = approvalsLines(() => readMcpConfig().approvals);
   for (const l of held.lines) console.log(l);
+  for (const l of featureLines(() => featureProblems(readDenConfig())))
+    console.log(l);
   for (const l of restartsWaitingLines(() =>
     readRestartsWaiting(getStateDir()),
   ))

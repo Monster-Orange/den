@@ -2323,6 +2323,24 @@ service started by hand from its own checkout. Den acts only on its own:
   containers Den didn't start. Projects sharing a namespace on one
   checkout are one stack, not a clash.
 
+## Verify and Releases switches
+
+Verify and Ship › Releases are off until the distribution's config file,
+`config/<product>.yml`, turns them on:
+
+```yaml
+features:
+  verify: true
+  releases: true
+```
+
+Off, a feature has no nav entry, its pages and API routes answer 404, its
+`verify_run` tool and Settings choices are gone,
+the `release_status` tool gives only Den's own last update, `verify` exits 1 with
+`feature_off`, and scheduled Verify runs don't start. Nothing is deleted:
+turning it on again brings it back. Only `true` turns one on; any other
+value reads as off and `doctor` warns.
+
 ## Releases
 
 The Release page dispatches each repo's CD workflow on GitHub. A repo's
