@@ -7,21 +7,22 @@ import {
   publishAddressesText,
 } from "../../edge/publish-addresses.js";
 
-export const networkSettingsData = (
+export const netData = (
   user: Parameters<typeof machineNameSetting>[0],
 ) => ({
   edge_publish_addresses: publishAddressesText(user),
   machine_name: machineNameSetting(user),
 });
 
-export function patchNetworkSettings(
+export function netPatch(
   user: object,
-  body: { machine_name?: unknown; edge_publish_addresses?: unknown },
+  machineName: unknown,
+  addresses: unknown,
 ): { ok: true } | { ok: false; error: string } {
-  if (body.machine_name !== undefined) {
-    const named = patchMachineName(user, body.machine_name);
+  if (machineName !== undefined) {
+    const named = patchMachineName(user, machineName);
     if (!named.ok) return named;
   }
-  if (body.edge_publish_addresses === undefined) return { ok: true };
-  return patchPublishAddresses(user, body.edge_publish_addresses);
+  if (addresses === undefined) return { ok: true };
+  return patchPublishAddresses(user, addresses);
 }
