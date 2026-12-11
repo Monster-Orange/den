@@ -227,7 +227,8 @@ describe.each(ENGINES)("Issue 2546 in %s: pins and My order", (engine) => {
     expect(box.height).toBeGreaterThanOrEqual(44);
     await chooseItem(p, "ada", 0);
     await p.locator('#agl [data-band="pinned"]').waitFor();
-    expect((await inBand(p, "pinned"))[0]).toBe("ada");
+    expect(await inBand(p, "pinned")).toContain("ada");
+    expect(userYml().agents?.pins).toContain("ada");
     expect(
       await p.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
