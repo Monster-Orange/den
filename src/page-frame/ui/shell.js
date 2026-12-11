@@ -2575,9 +2575,6 @@
     "set.agents.list_host_wait": "Terminal host wait",
     "set.agents.list_host_wait.d":
       "How long the Agents list waits for the terminal host. After this, the list says it couldn't reach it and tries again. __DEN_CLI__ config agents_list.host_timeout_seconds=10",
-    "set.server.edge_publish_addresses": "Proxy addresses",
-    "set.server.edge_publish_addresses.d":
-      "Comma-separated IP addresses the proxy publishes its ports on, for example 127.0.0.1, 100.64.0.5. IPv6 goes in brackets: [::1]. Keep 127.0.0.1 to open it on this machine. Empty: every address. Takes effect at the next __DEN_CLI__ edge up.",
     "set.server.sessions_max": "Terminals at once",
     "set.server.sessions_max.d":
       "How many plain terminals may run at once. Agents never count. A new one past this is refused, and says so. __DEN_CLI__ config sessions.max_concurrent=8",

@@ -126,5 +126,8 @@
     "set.server.pin_commit.o.pr": "Pull request",
     "set.server.pin_commit.o.off": "Off",
     "set.server.pin_commit.find": "pin update commit",
+    "set.server.edge_publish_addresses": "Proxy addresses",
+    "set.server.edge_publish_addresses.d":
+      "Comma-separated IP addresses the proxy publishes its ports on, for example 127.0.0.1, 100.64.0.5. IPv6 goes in brackets: [::1]. Keep 127.0.0.1 to open it on this machine. Empty: every address. Takes effect at the next __DEN_CLI__ edge up.",
   });
 })(window.denMessages);
