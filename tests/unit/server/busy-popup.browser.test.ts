@@ -261,10 +261,17 @@ describe("BUSY-1: the working card", () => {
   it("at 390 the Failure footer wraps inside the card, Try again alone on the last row", async () => {
     if (skip()) return;
     const p = await page(390);
+    await p.route(/\/toast\.css$/, async (r) => {
+      await new Promise((res) => setTimeout(res, 1500));
+      await r.continue();
+    });
     await stub(p, [[0, 500]]);
     await start(p);
     const retry = dlg(p).locator('[data-bz="retry"]');
     await retry.waitFor({ timeout: 5000 });
+    await p.waitForFunction(
+      () => !!(document.getElementById("tst-css") as HTMLLinkElement).sheet,
+    );
     const box = (await dlg(p).boundingBox())!;
     expect(box.width).toBeLessThanOrEqual(390 - 32 + 1);
     const r = (await retry.boundingBox())!;
