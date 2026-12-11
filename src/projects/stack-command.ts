@@ -9,8 +9,8 @@ import { projectName, startOrder } from "./stacks/render.js";
 import {
   type StackContext,
   resolveStackSecretEnv,
-  assertStackStartable,
   stackDown,
+  stackDownForRestart,
   stackHealth,
   stackLogs,
   stackPs,
@@ -134,6 +134,15 @@ async function stackServiceCommand(
   if (verb === "up") rejoinRunningStacks();
 }
 
+function releaseClaims(stateDir: string, names: string[]): void {
+  for (const n of names)
+    console.log(
+      releaseStackByName(stateDir, n)
+        ? chalk.green(`✓ ${n}: claim released`)
+        : chalk.gray(`${n}: no claim`),
+    );
+}
+
 export async function cmdStack(argv: string[]): Promise<void> {
   const { service, rest } = serviceFlag(argv);
   const [sub = "ls", ...args] = rest;
@@ -219,8 +228,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
               `  Warning: restarting a shared stack — this interrupts [${shared.get(n)!.join(", ")}]`,
             ),
           );
-        assertStackStartable(ctx, stacks[n]);
-        stackDown(ctx, stacks[n]);
+        stackDownForRestart(ctx, stacks[n]);
         stackUp(ctx, stacks[n], {
           build: args.includes("--build"),
           secretEnv: secrets.get(n),
@@ -265,13 +273,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
       );
       return;
     case "release":
-      for (const n of pick())
-        console.log(
-          releaseStackByName(edge.stateDir, n)
-            ? chalk.green(`✓ ${n}: claim released`)
-            : chalk.gray(`${n}: no claim`),
-        );
-      return;
+      return releaseClaims(edge.stateDir, pick());
     default:
       throw new Error(
         `Unknown stack command "${sub}". Use: ls | up | down | restart | health | ps | logs | release`,

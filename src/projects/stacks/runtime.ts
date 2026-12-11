@@ -653,6 +653,11 @@ export function stackDown(ctx: StackContext, s: StackConfig): void {
   releaseClaim(ctx.edge, s.name);
 }
 
+export function stackDownForRestart(ctx: StackContext, s: StackConfig): void {
+  assertStackStartable(ctx, s);
+  stackDown(ctx, s);
+}
+
 export function stackRestartService(
   ctx: StackContext,
   s: StackConfig,
