@@ -13,6 +13,10 @@ import {
   stackCertificate,
 } from "./stack-cert.js";
 import { StackEdgeError } from "../../edge/stack-edge.js";
+import {
+  setAsideLine,
+  setAsideRejectedRoutes,
+} from "../../edge/rejected-routes.js";
 import { createHash, randomBytes } from "crypto";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
@@ -410,7 +414,12 @@ function writeStackRoutes(
   }
   const project = projectName(s.name, ctx.workspace);
   const rendered = renderStackRoutes(ctx.edge, s, resolved);
-  assertStackRoutes(s.name, rendered);
+  assertStackRoutes(s.name, rendered, {
+    dir: path.dirname(file),
+    file: path.basename(file),
+  });
+  const aside = setAsideLine(setAsideRejectedRoutes(ctx.edge.stateDir));
+  if (aside) process.stderr.write(aside + "\n");
   const cert = stackCertificate(ctx.edge, s.name, project);
   writeFileAtomic(
     file,

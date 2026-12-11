@@ -8,7 +8,8 @@ import type { EdgeConfig } from "../../../src/edge/types.js";
 
 const dirs: string[] = [];
 afterEach(() => {
-  for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
+  for (const d of dirs.splice(0))
+    fs.rmSync(d, { recursive: true, force: true });
 });
 
 function cfgWith(files: Record<string, string>): EdgeConfig {

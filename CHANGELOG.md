@@ -25,6 +25,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A stack route file the edge would reject can no longer take down every other stack's routes (issue 2408). `stack up` refuses to write a file whose router or service names another route file already uses, `edge up` and `stack up` set a bad route file aside in the edge's `rejected` folder and say so, and `edge status` and `edge routes` name such a file with its code instead of listing its routes as served.
 - On a Den that shares the machine's edge (`edge.managed: false`), `stack up` now also connects the edge to the other running stacks' networks, so their containers reach the new site by name at once (issue 2542).
 - A second Den that shares the machine's edge (`edge.managed: false`) can run stacks: `stack up`, `restart` and `down` add and remove their routes without touching the edge, a stack name or host another Den holds is refused naming it, and `stack release <name>` clears a claim left behind (issue 2465).
 - With reduced motion on, a row picked from the Settings search no longer stays highlighted: the mark goes after the same time as the flash (issue 2473, den-ui 0.30.0).
@@ -72,7 +73,6 @@ config and manifest changes a distribution must make to move to it under
 - Den's own pin commit is the Den agents', never the machine's git user (issue 2411). After an update it was authored and committed under the repo's `user.name` and `user.email`. It now carries `agents.git.name` and `agents.git.email` (or their defaults) and is signed with the agents' key, as managed-file commits are. GitHub shows it Verified once that key is added as a signing key (`doctor` gives the command).
 - `stack up` of a stack with no routes writes no route file in the edge, and removes one left from before (issue 2407). The empty file it wrote made the edge reject every route file, so every site went down. A route file the edge would reject is now never written, and `stack up` says why.
 - The edge's own route file holds no empty router list when the edge has no routes and no HTTPS redirect, and it passes the same check as a stack's route file before it is written (issue 2416).
-- `edge status` and `edge routes` name a stack route file the edge would reject (issue 2408), with its code, instead of listing its routes as served. Such a file made the edge drop every route.
 - Releases: a quarantined test no longer fails the release gates, as on pull requests (issue 2326). It still blocks when it guards security or approval, is past its date, its issue is not open, or it proves an item of the release. The GitHub release's notes list the tests let through.
 
 ## [0.4.104] - 2026-12-08
