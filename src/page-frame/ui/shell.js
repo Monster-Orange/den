@@ -3869,8 +3869,6 @@
     "pe.loading": "Loading…",
     "pe.loadFail": "The personas did not load.",
     "pe.src.builtin": "came with Den",
-    "pe.src.kept": "kept from an earlier Den",
-    "pe.src.kept.p": "Came with an earlier Den. Read-only here; duplicate it to customize it.",
     "pe.src.distribution": "distribution",
     "pe.src.local": "mine",
     "pe.src.hub": "hub",

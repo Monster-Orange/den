@@ -126,6 +126,8 @@
     "set.server.pin_commit.o.pr": "Pull request",
     "set.server.pin_commit.o.off": "Off",
     "set.server.pin_commit.find": "pin update commit",
+    "pe.src.kept": "kept from an earlier Den",
+    "pe.src.kept.p": "Came with an earlier Den. Read-only here; duplicate it to customize it.",
     "pe.copyAll": "Copy all to Hub",
     "pe.copyAll.nothing": "Every persona is in Hub already.",
     "ap.do.persona_copy_all": "Copy {count} personas to Hub",
