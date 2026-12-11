@@ -58,16 +58,17 @@ export function listRejectedRoutes(stateDir: string): SetAside[] {
     return [];
   }
   return names.map((file) => {
-    let code = "stack_routes.unreadable";
     try {
       const p = routeFileProblem(
         fs.readFileSync(path.join(dir, file), "utf-8"),
       );
-      code = p ? `stack_routes.${p.code}` : "stack_routes.rejected";
+      return {
+        file,
+        code: p ? `stack_routes.${p.code}` : "stack_routes.rejected",
+      };
     } catch {
-      /* empty */
+      return { file, code: "stack_routes.unreadable" };
     }
-    return { file, code };
   });
 }
 

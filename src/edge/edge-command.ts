@@ -171,8 +171,7 @@ export async function cmdEdge(args: string[]): Promise<void> {
         console.log(
           `${includedUrl(r).padEnd(52)} → ${r.upstream || "?"}  (stack: ${r.file})`,
         );
-      for (const r of listRejectedRoutes(cfg.stateDir))
-        console.log(chalk.yellow(`rejected/${r.file}: ${r.code}`));
+      printRejected(cfg.stateDir);
       for (const e of [...inc.errors, ...stk.errors])
         console.log(chalk.yellow(`${e.file}: not read (${e.error})`));
       return;
@@ -222,4 +221,9 @@ function printStatusWarnings(st: EdgeStatus): void {
         `  ⚠  ${e.file}: ${[e.code, e.error].filter(Boolean).join(" ")}`,
       ),
     );
+}
+
+function printRejected(stateDir: string): void {
+  for (const r of listRejectedRoutes(stateDir))
+    console.log(chalk.yellow(`rejected/${r.file}: ${r.code}`));
 }
