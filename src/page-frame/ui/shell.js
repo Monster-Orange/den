@@ -1081,6 +1081,7 @@
     "set.ui.rot.key.on_pr_merged": "When its PR merges",
     "set.ui.rot.key.after_context_tokens": "Context size limit",
     "set.ui.rot.key.daily_hour": "Daily rotation hour",
+    "set.ui.rot.key.relaunch_gap_minutes": "Minutes between automatic relaunches",
     "set.ui.rot.pick.agent": "Pick an agent.",
     "set.ui.rot.pick.persona": "Pick a persona.",
     "set.ui.rot.pick.workspace": "Pick a project.",
@@ -4121,6 +4122,8 @@
     "bell.m.restartFailed": "{name} didn't come back after a restart: {why}",
     "bell.m.unaskedExit":
       "{name} ended without Den asking (exit {code}): {why}",
+    "bell.m.contextStartOver": "{name} starts at {tokens} tokens, over the {limit} limit, so Den waits until it grows by 50,000 more before rotating it. Raise its context size limit to avoid this.",
+    "bell.m.relaunchHeld": "{name} is due again, but Den relaunched it less than {minutes} minutes ago, so it waits.",
     "bell.m.turnWaitExpired":
       "{name}'s queued request expired: Den didn't see its turn end within {minutes} min. Ask again, or do it now to interrupt it.",
     "bell.m.trust": "{name}: Waiting: trust this folder?",

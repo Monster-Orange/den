@@ -528,6 +528,19 @@ null` when the server doesn't answer either). Run them again.
 | `tests/pillars/<pillar>/` | Your own suites, e.g. `tests/pillars/perf/<module>/test.js`                                      |
 | `reports/`, `results/`    | Test output; gitignored                                                                          |
 
+## The default Hub
+
+A distribution with its own Hub names it in `config/<name>.yml`:
+
+```yaml
+hub:
+  default_url: https://hub.example.com
+```
+
+Den fills that address in wherever it connects to a Hub: Settings › Hub, `<cli> hub connect` and the
+`hub_connect` tool. Unset, Den fills in its built-in address. `config/local/user.yml` can
+override it. It only fills the address in: nothing connects until a person presses Connect.
+
 ## Overriding a manifest
 
 A repo's manifest comes from one base: the repo's own file (`.acme.yml`, or
@@ -5978,7 +5991,7 @@ relaunches it from its handoff once the handoff passes. Under `ask`,
 `no_handoff`). After a restart, a standing persona that rotated relaunches
 on its own.
 
-**Settings.** Five keys:
+**Settings.** Six keys:
 
 | Key                 | Values                 | Default |
 | ------------------- | ---------------------- | ------- |
@@ -5987,6 +6000,13 @@ on its own.
 | `on_pr_merged`      | `true` or `false`      | `true`  |
 | `after_context_tokens` | 20000 to 2000000, or `never` | 150000 |
 | `daily_hour`        | 0 to 23, or `off`    | `off`   |
+| `relaunch_gap_minutes` | 1 to 1440         | 30      |
+
+Den relaunches an agent by itself at most once per
+`relaunch_gap_minutes`; a rotation due sooner waits, with one bell entry.
+The size limit also waits for the conversation to grow 50000 tokens past
+the size it started at. A conversation that starts over the limit gets one
+bell entry and no relaunch at start.
 
 `after_context_tokens` and `daily_hour` apply to standing agents only, and
 like compaction rotation only to personas with Den's hooks on. Den
