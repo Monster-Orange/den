@@ -111,7 +111,12 @@ function setBy(by) {
     /* empty */
   }
   if (st.by !== "group")
-    api("POST", "/api/settings", { agents_list_view: st.by }).catch(() => {});
+    void window.denShell.busyAction(
+      "save",
+      (headers) =>
+        api("POST", "/api/settings", { agents_list_view: st.by }, { headers }),
+      {},
+    );
   paintList();
 }
 
@@ -550,14 +555,14 @@ function pinItems(r) {
 }
 
 async function pinRow(r, pinned, focusRow) {
-  try {
-    await api("POST", agentPath(r, "order"), { pinned });
-    window.denShell?.toast?.(
-      t(pinned ? "ag.pinned" : "ag.unpinned", { id: displayName(r) }),
-    );
-  } catch (err) {
-    window.denShell?.errorToast?.(err);
-  }
+  await window.denShell.busyAction(
+    "save",
+    (headers) => api("POST", agentPath(r, "order"), { pinned }, { headers }),
+    {
+      success: () =>
+        t(pinned ? "ag.pinned" : "ag.unpinned", { id: displayName(r) }),
+    },
+  );
   await refresh();
   if (focusRow)
     st.root
@@ -591,18 +596,17 @@ const moveDir = (r, dir, focusRow) => {
 async function moveScoped(r, scope, to, focusRow) {
   if (!to) return;
   const shown = placed(scope.ids, r.agent, to);
-  const errEl = st.root?.querySelector("#ag-order-err");
-  try {
-    await api("POST", agentPath(r, "order"), { within: scope.within, shown });
-    if (errEl) errEl.hidden = true;
-  } catch (e) {
-    if (errEl) {
-      errEl.textContent =
-        `${t("busy.ordF", { id: displayName(r) })} ${e?.message || ""}`.trim();
-      errEl.hidden = false;
-    }
-    return;
-  }
+  await window.denShell.busyAction(
+    "save",
+    (headers) =>
+      api(
+        "POST",
+        agentPath(r, "order"),
+        { within: scope.within, shown },
+        { headers },
+      ),
+    {},
+  );
   await refresh();
   announceOrder(
     t("ag.ord.moved", {
