@@ -579,7 +579,8 @@ describe("den-ui Markdown editor full screen (#2509)", () => {
     if (skip()) return;
     const { p } = await open({
       width: 1280,
-      style: "dialog{width:500px;height:300px;overflow:auto;transform:translateX(5px)}",
+      style:
+        "dialog{width:500px;height:300px;overflow:auto;transform:translateX(5px)}",
     });
     await p.evaluate(() => {
       const d = document.createElement("dialog");
@@ -616,16 +617,16 @@ describe("den-ui Markdown editor full screen (#2509)", () => {
     await fills(p);
     const inert = () => p.locator("[inert]").count();
     await p.evaluate(() =>
-      (
-        window as unknown as { ed: { update(o: object): void } }
-      ).ed.update({ readOnly: true }),
+      (window as unknown as { ed: { update(o: object): void } }).ed.update({
+        readOnly: true,
+      }),
     );
     expect(await inert()).toBe(0);
     expect(await box(p).getAttribute("data-md-full")).toBe(null);
     await p.evaluate(() =>
-      (
-        window as unknown as { ed: { update(o: object): void } }
-      ).ed.update({ readOnly: false }),
+      (window as unknown as { ed: { update(o: object): void } }).ed.update({
+        readOnly: false,
+      }),
     );
     await p.locator(TOGGLE).click();
     await p.evaluate(() =>
@@ -645,9 +646,9 @@ describe("den-ui Markdown editor full screen (#2509)", () => {
       12 * 1.5 * 15,
     );
     await p.evaluate(() =>
-      (
-        window as unknown as { ed: { update(o: object): void } }
-      ).ed.update({ fullScreen: true }),
+      (window as unknown as { ed: { update(o: object): void } }).ed.update({
+        fullScreen: true,
+      }),
     );
     await p.locator(TOGGLE).click();
     expect(

@@ -48,6 +48,8 @@ export interface MarkdownEditorOptions {
   rows?: number;
   /** full: false hides the toolbar (the shortcuts still work). */
   toolbar?: boolean;
+  /** full: a Full screen button at the toolbar's end. It fills the viewport, the page under it inert; the button or Escape goes back. Default false. */
+  fullScreen?: boolean;
   /** No link button (a field whose text may not hold a link). */
   noLinks?: boolean;
   autoFocus?: boolean;
