@@ -39,7 +39,7 @@ async function api(r: Rig, asAgent = false) {
     if (asAgent)
       setPrincipal(req, {
         kind: "agent",
-        actor: "agent:be-dev",
+        actor: { name: "be-dev" },
         workspace: "north",
         grants: [],
         session: "s",
