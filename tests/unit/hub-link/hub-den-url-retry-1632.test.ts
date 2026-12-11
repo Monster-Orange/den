@@ -4,6 +4,7 @@ import * as os from "os";
 import * as path from "path";
 import {
   denUrlTellDue,
+  denUrlTellPath,
   denUrlTellRow,
   readDenUrlTell,
   retryDenUrlTell,
@@ -297,5 +298,53 @@ describe("issue 2476: a 404 isn't the end", () => {
     version = "0.2.64";
     const t = await tellHubDenUrl(ADDR, deps());
     expect(denUrlTellRow(t, ADDR, hubUrl)).toBeNull();
+  });
+});
+
+describe("issue 2476: only a real https address is sent", () => {
+  const bad = [
+    ["http://127.0.0.1:4000", "not_https"],
+    ["http://localhost:3000", "not_https"],
+    ["http://den.lan", "not_https"],
+    ["https://den.example.test:8443", "port"],
+    ["https://localhost", "loopback"],
+    ["https://den.localhost", "loopback"],
+  ];
+
+  it.each(bad)("%s is never sent (%s)", async (address, code) => {
+    let puts = 0;
+    const deps = {
+      hub: async () => ({ url: NEW, token: TOKEN }),
+      put: async () => {
+        puts++;
+        return { changed: true };
+      },
+      stateDir: dir,
+      denUrl: () => address,
+    };
+    expect(await tellHubDenUrl(address, deps)).toMatchObject({
+      outcome: "not_sent",
+      code,
+    });
+    expect(await retryDenUrlTell(deps)).toBeNull();
+    fs.rmSync(denUrlTellPath(dir), { force: true });
+    expect(await retryDenUrlTell(deps)).toMatchObject({
+      outcome: "not_sent",
+      code,
+    });
+    expect(puts).toBe(0);
+    expect(denUrlTellRow(readDenUrlTell(dir), address, NEW)?.detail).toContain(
+      code,
+    );
+  });
+
+  it("https on 443, written or not, is sent", async () => {
+    const puts: string[] = [];
+    await tellHubDenUrl("https://den.example.test:443", {
+      hub: async () => ({ url: NEW, token: TOKEN }),
+      put: async (_h, _t, u) => void puts.push(u),
+      stateDir: dir,
+    });
+    expect(puts).toHaveLength(1);
   });
 });

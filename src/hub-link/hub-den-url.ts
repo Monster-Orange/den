@@ -3,6 +3,7 @@ import * as path from "path";
 import { auditConfig } from "../logs-audit/config-audit.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import { hubVersionSeen } from "./hub-url.js";
+import { isLoopbackUrl } from "../edge/web-url-check.js";
 
 export const DEN_URL_TELL_FILE = "hub-den-url.json";
 
@@ -11,6 +12,7 @@ export type DenUrlOutcome =
   | "unchanged"
   | "refused"
   | "old_hub"
+  | "not_sent"
   | "unreachable"
   | "not_connected";
 
@@ -22,6 +24,21 @@ export interface DenUrlTell {
   error?: string;
   hub?: string;
   hubVersion?: string;
+  code?: DenUrlRefusal;
+}
+
+export type DenUrlRefusal = "not_https" | "loopback" | "port";
+
+export function denUrlRefusal(denUrl: string): DenUrlRefusal | null {
+  let u: URL;
+  try {
+    u = new URL(denUrl);
+  } catch {
+    return "not_https";
+  }
+  if (u.protocol !== "https:") return "not_https";
+  if (isLoopbackUrl(denUrl)) return "loopback";
+  return u.port ? "port" : null;
 }
 
 export interface DenUrlTellDeps {
@@ -72,9 +89,14 @@ export function denUrlTellRow(
   denUrl: string | null | undefined,
   hubUrl: string | null | undefined,
 ): { detail: string } | null {
-  if (!denUrlTellDue(t, denUrl, hubUrl)) return null;
+  const code = denUrl && originOf(hubUrl) ? denUrlRefusal(denUrl) : null;
+  if (!code && !denUrlTellDue(t, denUrl, hubUrl)) return null;
   const same = t?.url === denUrl && originOf(t?.hub) === originOf(hubUrl);
-  if (t?.outcome === "old_hub" && same) return null;
+  if (!code && t?.outcome === "old_hub" && same) return null;
+  if (code)
+    return {
+      detail: `Den doesn't send Hub this address (${printable(denUrl!)}): ${code}. Set an https address with no port, not this machine's own name`,
+    };
   const last =
     t && originOf(t.hub) === originOf(hubUrl) && t.url === denUrl
       ? `; the last try: ${printable(t.outcome, 40)}${typeof t.status === "number" ? ` (${t.status})` : ""}${t.error ? `: ${printable(t.error)}` : ""}`
@@ -156,7 +178,9 @@ export async function tellHubDenUrl(
     at_ = null;
   }
   if (!at_) return { at, url: denUrl, outcome: "not_connected" };
+  const code = denUrlRefusal(denUrl);
   try {
+    if (code) throw new Error(code);
     const b = (await d.put(at_.url, at_.token, denUrl)) as {
       changed?: unknown;
     } | null;
@@ -168,8 +192,9 @@ export async function tellHubDenUrl(
     };
   } catch (e) {
     const { status, message } = errInfo(e);
-    tell =
-      status === 404
+    tell = code
+      ? { at, url: denUrl, outcome: "not_sent", code }
+      : status === 404
         ? {
             at,
             url: denUrl,
@@ -194,9 +219,11 @@ export async function tellHubDenUrl(
       ? `told Hub this Den's address: ${denUrl}`
       : tell.outcome === "unchanged"
         ? `told Hub this Den's address: ${denUrl} (Hub had it)`
-        : tell.outcome === "old_hub"
-          ? `didn't tell Hub this Den's address (${denUrl}): this Hub is older and doesn't take it`
-          : `couldn't tell Hub this Den's address (${denUrl})`;
+        : tell.outcome === "not_sent"
+          ? `didn't send Hub this Den's address (${printable(denUrl)}): ${tell.code}`
+          : tell.outcome === "old_hub"
+            ? `didn't tell Hub this Den's address (${denUrl}): this Hub is older and doesn't take it`
+            : `couldn't tell Hub this Den's address (${denUrl})`;
   const failed = tell.outcome === "refused" || tell.outcome === "unreachable";
   auditConfig(
     {
