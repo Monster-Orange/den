@@ -15,6 +15,7 @@ import { HUB_HEADERS_HELPER } from "../../../src/agents/agent-ops.js";
 import { spawnSync } from "child_process";
 import * as os from "os";
 import { ACTOR_TOKEN_FILE_ENV } from "../../../src/sign-in/actor-token.js";
+import { DEFAULT_HUB_URL } from "../../../src/hub-link/hub-url.js";
 
 jest.setTimeout(30_000);
 
@@ -341,12 +342,13 @@ describe("Settings › Hub and doctor", () => {
     servers.push(s);
     await new Promise<void>((r) => s.listen(0, "localhost", () => r()));
     const url = `http://localhost:${(s.address() as AddressInfo).port}/api/hub`;
-    expect(await (await fetch(`${url}?rail=1`)).json()).toEqual(st);
+    const shown = { ...st, defaultUrl: DEFAULT_HUB_URL };
+    expect(await (await fetch(`${url}?rail=1`)).json()).toEqual(shown);
     expect(await (await fetch(url)).json()).toEqual({
-      ...st,
+      ...shown,
       connect: { ok: true, message: "Connected to Hub (Acme)." },
     });
-    expect(await (await fetch(url)).json()).toEqual(st);
+    expect(await (await fetch(url)).json()).toEqual(shown);
   });
 
   it("issue 158: doctor says a bad hub.delivery_loop was ignored, and never fails for it", () => {
