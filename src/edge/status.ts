@@ -8,6 +8,7 @@ import {
   stackRouters,
   type IncludedRouters,
 } from "./included.js";
+import { listRejectedRoutes, type SetAside } from "./rejected-routes.js";
 import { caTrusted, containerState } from "./runtime.js";
 import { caDir } from "./tls.js";
 import type { EdgeConfig, EdgePorts } from "./types.js";
@@ -37,6 +38,7 @@ export interface EdgeStatus {
   includedErrors: IncludedRouters["errors"];
   stacks: IncludedRouters["routers"];
   stackErrors: IncludedRouters["errors"];
+  rejected: SetAside[];
   accessLog: { enabled: boolean; log: string; warnings: string[] };
 }
 
@@ -134,6 +136,7 @@ export function edgeStatus(
     includedErrors: inc.errors,
     stacks: stk.routers,
     stackErrors: stk.errors,
+    rejected: listRejectedRoutes(cfg.stateDir),
     accessLog: {
       enabled: cfg.accessLog?.enabled === true,
       log: accessPaths(cfg.stateDir).log,

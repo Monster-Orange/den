@@ -3,6 +3,8 @@ import type * as http from "http";
 import * as path from "path";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import type { ServiceMode } from "../../doctor/doctor-where.js";
+import { handleOpTokenHere } from "./op-token-routes.js";
+export { opTokenNow } from "./op-token-routes.js";
 
 export interface KeepRunningDeps {
   isAgent: (req: http.IncomingMessage) => boolean;
@@ -30,6 +32,7 @@ export function handleKeepRunningRoutes(
   pathname: string,
   d: KeepRunningDeps,
 ): boolean {
+  if (handleOpTokenHere(req, res, pathname, d)) return true;
   if (pathname !== "/api/keep-running-after-logout" || req.method !== "POST")
     return false;
   void (async () => {

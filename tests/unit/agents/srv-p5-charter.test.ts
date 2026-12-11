@@ -12,7 +12,11 @@ const text = fs.readFileSync(CHARTER, "utf-8");
 const body = text.replace(/^---[\s\S]*?\n---\n/, "");
 
 const registered = new Set(
-  toolsFor({ approvals: true, actions: [...MCP_ACTIONS] } as never).map(
+  toolsFor({
+    approvals: true,
+    actions: [...MCP_ACTIONS],
+    features: { verify: true, releases: true },
+  } as never).map(
     (t) => t.name,
   ),
 );

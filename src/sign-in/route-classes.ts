@@ -526,6 +526,11 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/agents/signin-token",
     "saves (or removes) the agents' sign-in token in the install's secrets store",
   ),
+  M(
+    ["POST", "DELETE"],
+    "/api/secrets/op-token",
+    "saves (or removes) the 1Password token agents get",
+  ),
   M(["POST"], "/api/agents/accounts", "adds a {vendor} account for agents"),
   M(
     ["POST"],

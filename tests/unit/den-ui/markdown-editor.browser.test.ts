@@ -504,3 +504,218 @@ describe("den-ui Markdown editor in a browser", () => {
     await p.context().close();
   }, 60_000);
 });
+
+const TOGGLE = "#host [data-md-full-toggle]";
+const box = (p: Page) => p.locator("#host [data-markdown-field]");
+const focused = (p: Page, sel: string) =>
+  p.evaluate((s) => document.activeElement === document.querySelector(s), sel);
+const shape = (p: Page) =>
+  p.evaluate(() => {
+    const f = document.querySelector("#host [data-markdown-field]")!;
+    const attrs = (e: Element) =>
+      [...e.attributes].map((a) => `${a.name}=${a.value}`).sort();
+    return {
+      box: attrs(f),
+      children: [...f.children].map((c) => c.className),
+      tools: [...f.querySelectorAll("[role=toolbar] > *")].map(
+        (c) => c.className,
+      ),
+      inert: document.querySelectorAll("[inert]").length,
+    };
+  });
+const fills = async (p: Page) => {
+  const r = (await box(p).boundingBox())!;
+  const v = p.viewportSize()!;
+  expect([r.x, r.y, r.width, r.height].map(Math.round)).toEqual([
+    0,
+    0,
+    v.width,
+    v.height,
+  ]);
+};
+
+describe("den-ui Markdown editor full screen (#2509)", () => {
+  it.each([390, 1280])(
+    "fills a %ipx viewport; Escape and the toggle go back with focus, text and caret kept",
+    async (width) => {
+      if (skip()) return;
+      const { p, bad } = await open({ width, csp: true });
+      await mount(p, { fullScreen: true, label: "Notes", nonce: NONCE });
+      await ready(p);
+      await content(p).click();
+      await p.keyboard.type("abcd");
+      await p.keyboard.press("ArrowLeft");
+      await p.keyboard.press("ArrowLeft");
+      const before = await shape(p);
+      const position = () =>
+        box(p).evaluate((e) => getComputedStyle(e).position);
+      expect(await position()).not.toBe("fixed");
+      for (const leave of ["Escape", "toggle"]) {
+        await p.locator(TOGGLE).click();
+        await fills(p);
+        expect(await box(p).getAttribute("data-md-full")).toBe("true");
+        expect(await box(p).getAttribute("role")).toBe("dialog");
+        expect(await box(p).getAttribute("aria-modal")).toBe("true");
+        expect(await p.locator("#away").getAttribute("inert")).toBe("");
+        expect(
+          await p.evaluate(
+            () => getComputedStyle(document.documentElement).overflow,
+          ),
+        ).toBe("hidden");
+        expect(await focused(p, "#host [data-md-editor]")).toBe(true);
+        await box(p).evaluate((e) => {
+          const foot = document.createElement("div");
+          foot.className = "den-rb-foot";
+          e.append(foot);
+        });
+        if (leave === "Escape") await p.keyboard.press("Escape");
+        else await p.locator(TOGGLE).click();
+        expect(await box(p).getAttribute("data-md-full")).toBe(null);
+        expect(await focused(p, TOGGLE)).toBe(true);
+        expect(await shape(p)).toEqual(before);
+        expect((await box(p).boundingBox())!.height).toBeLessThan(400);
+        await content(p).focus();
+      }
+      await p.keyboard.type("X");
+      expect(await value(p)).toBe("abXcd");
+      expect((await seen(p)).escapes).toBe(0);
+      expect(bad).toEqual([]);
+      await p.context().close();
+    },
+    60_000,
+  );
+
+  it("inside a modal dialog Escape leaves full screen first, and the dialog stays open", async () => {
+    if (skip()) return;
+    const { p } = await open({
+      width: 1280,
+      style:
+        "dialog{width:500px;height:300px;overflow:auto;transform:translateX(5px)}",
+    });
+    await p.evaluate(() => {
+      const d = document.createElement("dialog");
+      d.id = "dlg";
+      document.body.append(d);
+      d.append(document.getElementById("host")!);
+      d.showModal();
+    });
+    await mount(p, { fullScreen: true, onEscape: null });
+    await ready(p);
+    await p.locator(TOGGLE).click();
+    await fills(p);
+    await p.keyboard.type("kept");
+    await p.evaluate(() => {
+      const w = window as unknown as { heard: number };
+      w.heard = 0;
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") w.heard++;
+      });
+    });
+    const heard = () =>
+      p.evaluate(() => (window as unknown as { heard: number }).heard);
+    await p.keyboard.press("Escape");
+    expect(await heard()).toBe(0);
+    expect(await box(p).getAttribute("data-md-full")).toBe(null);
+    expect(
+      await p.evaluate(
+        () => (document.getElementById("dlg") as HTMLDialogElement).open,
+      ),
+    ).toBe(true);
+    expect(await value(p)).toBe("kept");
+    await content(p).focus();
+    await p.keyboard.press("Escape");
+    expect(await heard()).toBe(1);
+    await p.context().close();
+  }, 60_000);
+
+  it("works on the stand-in, and destroy or readOnly while full screen frees the page", async () => {
+    if (skip()) return;
+    const { p, release } = await open({ hold: true });
+    await mount(p, { fullScreen: true });
+    await p.locator(TOGGLE).click();
+    await fills(p);
+    expect(await focused(p, "#host [data-md-editor]")).toBe(true);
+    release();
+    await ready(p);
+    await fills(p);
+    const inert = () => p.locator("[inert]").count();
+    await p.evaluate(() =>
+      (window as unknown as { ed: { update(o: object): void } }).ed.update({
+        readOnly: true,
+      }),
+    );
+    expect(await inert()).toBe(0);
+    expect(await box(p).getAttribute("data-md-full")).toBe(null);
+    await p.evaluate(() =>
+      (window as unknown as { ed: { update(o: object): void } }).ed.update({
+        readOnly: false,
+      }),
+    );
+    await p.locator(TOGGLE).click();
+    await p.evaluate(() =>
+      (window as unknown as { ed: { destroy(): void } }).ed.destroy(),
+    );
+    expect(await inert()).toBe(0);
+    await p.context().close();
+  }, 60_000);
+
+  it("without the option there is no toggle; rows sets the starting height; reduced motion has no animation", async () => {
+    if (skip()) return;
+    const { p } = await open();
+    await mount(p, { rows: 12 });
+    await ready(p);
+    expect(await p.locator(TOGGLE).count()).toBe(0);
+    expect((await content(p).boundingBox())!.height).toBeGreaterThanOrEqual(
+      12 * 1.5 * 15,
+    );
+    await p.evaluate(() =>
+      (window as unknown as { ed: { update(o: object): void } }).ed.update({
+        fullScreen: true,
+      }),
+    );
+    await p.locator(TOGGLE).click();
+    expect(
+      await box(p).evaluate((e) => getComputedStyle(e).animationName),
+    ).toBe("none");
+    await p.context().close();
+  }, 60_000);
+
+  it.each(["light", "dark"] as const)(
+    "the toggle meets AA contrast in the %s theme",
+    async (colorScheme) => {
+      if (skip()) return;
+      const { p } = await open();
+      await p.emulateMedia({ colorScheme });
+      await p.evaluate(
+        (t) => document.documentElement.setAttribute("data-theme", t),
+        colorScheme,
+      );
+      await mount(p, { fullScreen: true });
+      await ready(p);
+      await p.locator(TOGGLE).click();
+      const ratio = await p.locator(TOGGLE).evaluate((b) => {
+        const lum = (css: string) => {
+          const c = document.createElement("canvas").getContext("2d")!;
+          c.fillStyle = css;
+          c.fillRect(0, 0, 1, 1);
+          const [r, g, bl] = [...c.getImageData(0, 0, 1, 1).data].map((v) => {
+            const s = v / 255;
+            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+        };
+        const [hi, lo] = [
+          lum(getComputedStyle(b).color),
+          lum(
+            getComputedStyle(b.closest("[data-markdown-field]")!)
+              .backgroundColor,
+          ),
+        ].sort((x, y) => y - x);
+        return (hi + 0.05) / (lo + 0.05);
+      });
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+      await p.context().close();
+    },
+    60_000,
+  );
+});

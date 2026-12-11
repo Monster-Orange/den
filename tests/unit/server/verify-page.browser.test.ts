@@ -230,7 +230,9 @@ beforeAll(async () => {
       throw err;
     }
   }
-  s = await startAgentsPageServer();
+  s = await startAgentsPageServer({
+    distYml: "features:\n  verify: true",
+  });
 }, 90_000);
 
 afterAll(async () => {
