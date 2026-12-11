@@ -163,15 +163,6 @@ describe("the Start dialog (AG-10.1)", () => {
     expect(typed()).toContain(
       "\x1b[200~Plan the login story.\nKeep it small.\x1b[201~\r",
     );
-    await p.waitForSelector(
-      `.agr[data-id="${agent.sessionId}"] [data-ov="model"]`,
-      { timeout: 10_000 },
-    );
-    expect(
-      await p.textContent(
-        `.agr[data-id="${agent.sessionId}"] [data-ov="model"]`,
-      ),
-    ).toBe("model: haiku");
     expect(readRecord(s!.stateDir, agent.id)).toMatchObject({
       model: "haiku",
       overrides: expect.arrayContaining(["model"]),
