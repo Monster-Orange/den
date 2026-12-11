@@ -251,6 +251,29 @@ Den writes On and Off to `user.yml` as `true` and `false`, and Auto as no key, s
 
   A 403 with any other code, or no answer, shows no groups. Den reads only Hub's code, never its words.
 
+## Releases that shipped
+
+When a watched product publishes a GitHub release, the lead Den tells its
+Hub which issues the release closed, so Hub can mark the linked designs and
+mocks as shipped. A release counts when it is published, is not a draft or a
+prerelease, and its tag matches the product's pattern. Only the lead Den
+calls, and only for a repository one of its projects holds.
+
+Den itself is watched already (`Monster-Orange/den`, tags `v*`). Add other
+products in `config/<product>.yml`:
+
+```yaml
+release:
+  watch:
+    - product: Widget
+      repo: owner/widget
+      tags: "v*"
+```
+
+Publish a release, or clear its prerelease flag, only once its deploy passed.
+Den looks every 10 minutes. A Hub that is down is asked again with a growing
+wait; one that refuses the call is not asked again, and `doctor` says why.
+
 ## Config reference
 
 Settings › Hub writes what you need. You rarely set these by hand.
