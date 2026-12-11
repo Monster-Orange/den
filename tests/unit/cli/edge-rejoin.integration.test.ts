@@ -57,7 +57,7 @@ const connects = () =>
 const routesFile = (project: string, dir = edgeDir) =>
   write(
     path.join(dir, "dynamic", `stack-${project}.yml`),
-    `http:\n  routers:\n    ${project}:\n      rule: Host(\`app.fixture.localhost\`)\n      service: ${project}\n  services:\n    ${project}:\n      loadBalancer:\n        servers:\n          - url: http://h:1\n`,
+    `http:\n  routers:\n    ${project}:\n      rule: Host(\`app.${project}.fixture.localhost\`)\n      service: ${project}\n  services:\n    ${project}:\n      loadBalancer:\n        servers:\n          - url: http://h:1\n`,
   );
 
 beforeAll(() => {
@@ -193,7 +193,9 @@ describe("edge up rejoins running stacks' networks", () => {
       "network connect shop-main_default acme-edge",
     ]);
     const calls = fs.readFileSync(log, "utf-8");
-    expect(calls).not.toContain("intruder");
+    expect(calls).not.toContain("network connect intruder-main_default");
+    expect(calls).not.toContain("-p intruder-main");
+    expect(calls).toContain("--alias app.intruder-main.fixture.localhost");
     expect(calls).not.toContain("-p docs-main");
   });
 
