@@ -2298,9 +2298,6 @@
     "set.server.menu_load_timeout": "Project menu load wait",
     "set.server.menu_load_timeout.d":
       "How long each page's top bar waits for its project menu to load before it counts as failed and tries again. A slow or stalled connection then never hides the menu until a reload. __DEN_CLI__ config web.menu_load_timeout_ms=8000",
-    "set.server.address_check_timeout": "Address check wait",
-    "set.server.address_check_timeout.d":
-      "How long __DEN_TITLE__ waits for an address to answer when it checks that the address reaches this __DEN_TITLE__, before it prints or opens it. __DEN_CLI__ config web.address_check_timeout_seconds=5",
     "set.server.address_check_retries": "Address check retries",
     "set.server.address_check_retries.d":
       "How many more times __DEN_TITLE__ asks an address that didn't answer in time. __DEN_CLI__ config web.address_check_retries=2",
