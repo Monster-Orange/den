@@ -167,6 +167,7 @@ Held (each waits for the person's Allow):
 - `repo_clone`: clone a repo into the repos folder.
 - `repo_add`: add a repo to a project.
 - `service_try`: start one service and say how it went.
+- `service_exec`: run one command (argv as a list, no shell) inside a running service of a stack; it always waits for your person's Allow, which shows the project, stack, service and exact argv. It answers the exit code and redacted output; a timeout may leave the command running.
 - `agent_create`: start an agent in a project.
 - `agent_folder`: move an agent to another repo or folder of its project.
 - `agent_stop`: stop a batch of agents of one project with one Allow, each with a reason; `remove: true` removes them too. An agent ending itself needs no Allow.
