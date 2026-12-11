@@ -171,9 +171,28 @@ async function pane(width: number): Promise<Page> {
   return p;
 }
 
+async function read(p: Page): Promise<void> {
+  await p.$eval("dialog#dn-settings", (d) => d.setAttribute("data-old", ""));
+  await p.click(at("read"));
+  await p.waitForSelector("dialog#dn-settings:not([data-old])");
+}
+
+const redrawn = (p: Page) =>
+  p.locator("dialog#dn-settings[data-old]").count();
+
 const sideways = (p: Page) =>
-  p.evaluate(() => {
+  p.evaluate(async () => {
     const d = document.querySelector("dialog#dn-settings")!;
+    const moving = () =>
+      d
+        .getAnimations({ subtree: true })
+        .filter(
+          (a) =>
+            a.playState === "running" &&
+            a.effect?.getComputedTiming().iterations !== Infinity,
+        );
+    for (let now = moving(); now.length; now = moving())
+      await Promise.allSettled(now.map((a) => a.finished));
     return [...d.querySelectorAll<HTMLElement>(".dn-pane:not([hidden]) *")]
       .filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1)
       .map((e) => e.className)
@@ -194,9 +213,16 @@ describe("2344: Settings, Personas in a browser", () => {
       mode = "ok";
       userYml(true);
       const p = await pane(width);
-      await p.click(at("read"));
+      await p.addStyleTag({ content: ":root { --dur: 1s !important; }" });
+      await p.route("**/api/hub/personas/read", async (r) => {
+        await new Promise((done) => setTimeout(done, 500));
+        await r.continue();
+      });
+      await read(p);
       await p.waitForSelector(row("hub.careful-reviewer"));
       await p.waitForSelector(row("ops-helper"));
+      expect(await redrawn(p)).toBe(0);
+      expect(await sideways(p)).toEqual([]);
       await p.waitForFunction(
         (chips) => document.querySelectorAll(chips).length === 2,
         `${row("hub.ux-designer")} [data-chip]`,
@@ -208,7 +234,7 @@ describe("2344: Settings, Personas in a browser", () => {
       await shot(p, `pane-den-${width}`);
 
       mode = "down";
-      await p.click(at("read"));
+      await read(p);
       await p.waitForSelector(
         'dialog#dn-settings [data-entry="agents.personas|hubhead"] [role="alert"]',
       );
@@ -216,7 +242,7 @@ describe("2344: Settings, Personas in a browser", () => {
       await see(p, `unreachable-${width}`);
 
       mode = "empty";
-      await p.click(at("read"));
+      await read(p);
       await p.waitForSelector(row("hub.careful-reviewer"), {
         state: "detached",
       });
@@ -271,7 +297,7 @@ describe("2344: Settings, Personas in a browser", () => {
     mode = "ok";
     userYml(true);
     const p = await pane(1280);
-    await p.click(at("read"));
+    await read(p);
     const waiting = `${row("hub.careful-reviewer")} [data-ask="waiting"]`;
     await p.waitForSelector(waiting);
     await p.click(at("allow|hub.careful-reviewer"));
