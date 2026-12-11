@@ -298,6 +298,19 @@ async function pagesJourney(d, apiDir, which) {
   }
 }
 
+function auditRows(home) {
+  try {
+    return fs
+      .readFileSync(path.join(home, "audit.jsonl"), "utf8")
+      .split("\n")
+      .filter((l) => /test-operator|fixture-scope|test-install/.test(l))
+      .slice(-4)
+      .map((l) => l.slice(0, 220));
+  } catch (e) {
+    return [e.code ?? "unreadable"];
+  }
+}
+
 async function cliAsk(d, cwd, asker, text) {
   const since = Date.now();
   const child = spawn(
@@ -381,8 +394,10 @@ export async function run(ctx, s) {
     },
   );
   out.sayStatus = said.status;
-  if (said.status !== 200)
+  if (said.status !== 200) {
     out.saySaid = JSON.stringify(said.body ?? null).slice(0, 300);
+    out.sayAudit = auditRows(d.o.denHome);
+  }
   out.sayTypedMs = await d.until(
     () => asker.typed({ since }).some((k) => k.text.includes("gate-2451-ask")),
     20000,
@@ -414,6 +429,7 @@ export function expect(result) {
       said: r.agentSaid,
       status: r.sayStatus,
       refused: r.saySaid,
+      audit: r.sayAudit,
       typedMs: r.sayTypedMs,
     }),
     row(clauses[4], r.attach?.code === 0 && r.attachTypedMs !== null, {
