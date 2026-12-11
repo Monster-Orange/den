@@ -19,7 +19,7 @@ export function assertStackCa(edge: EdgeConfig): void {
   } catch {
     throw new StackEdgeError(
       "stack_cert.ca_unreadable",
-      `this user can't read the edge's local CA in ${dir}, so it can't sign a certificate for its stacks`,
+      `the edge's local CA in ${dir} can't be read, so no certificate can be signed for these stacks`,
     );
   }
 }
