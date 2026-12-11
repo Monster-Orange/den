@@ -211,6 +211,8 @@ export async function cmdEdge(args: string[]): Promise<void> {
       );
       for (const w of st.accessLog.warnings)
         console.log(chalk.yellow(`  ⚠  ${w}`));
+      for (const e of st.stackErrors)
+        console.log(chalk.yellow(`  ⚠  ${e.file}: ${e.code ?? ""} ${e.error}`));
       return;
     }
     default:
