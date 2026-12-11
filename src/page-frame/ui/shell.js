@@ -4131,12 +4131,10 @@
     "bell.m.heldWithdrawn":
       "{name} withdrew its request: {what}. Withdrawn: {reason}",
     "bell.m.trainStopped": "The release train stopped at {step} ({code}).",
-    "bell.m.trainStoppedAgent":
-      "{name}: The release train stopped at {step} ({code}).",
+    "bell.m.trainStoppedAgent": "{name}: Train stopped at {step} ({code}).",
     "bell.m.quarantineExpiringAgent":
       "{name}: A test set aside as flaky expires on {expires}: {file}",
-    "bell.m.quarantineExpiring":
-      "A test set aside as flaky expires on {expires}: {file}",
+    "bell.m.quarantineExpiring": "Flaky test hold ends {expires}: {file}",
     "bell.m.gateLapsed":
       '{name}\'s {kind} gate slot "{label}" lapsed: not renewed, and past its estimate. The next in line started.',
     "bell.m.vschedPass": "Scheduled run on {env}: {n} checks passed.",
