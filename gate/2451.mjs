@@ -161,7 +161,7 @@ async function journey(ctx, apiDir, door) {
   const step = async (name, act, done) => {
     const result = await act();
     await ctx.until(() => done(state(apiDir)), 30000, 500);
-    out.steps[name] = { ...result, ...state(apiDir) };
+    out.steps[name] = { ...result, ...door.refusal?.(), ...state(apiDir) };
   };
   await step("up", door.up, (s) => s.api && s.worker && s.cache);
   const before = out.steps.up.workerStarted;
@@ -266,8 +266,7 @@ function pageDoor(page) {
     refused = [];
     try {
       await run();
-      await page.waitForTimeout(1000);
-      return refused.length ? answer(1, `exec ${refused}`) : { code: 0 };
+      return { code: 0 };
     } catch (e) {
       return answer(1, e?.message);
     }
@@ -278,6 +277,7 @@ function pageDoor(page) {
       await click(page, cardButton(SHOP, CACHE, cmd));
     });
   return {
+    refusal: () => (refused.length ? answer(1, `exec ${refused}`) : {}),
     up: each("up"),
     restart: act(async () => {
       await click(page, `[data-svpanel-open="${SHOP}/${WORKER}"]`);
