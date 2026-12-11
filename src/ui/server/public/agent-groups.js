@@ -132,35 +132,38 @@ export function groupsViewHtml(
         ? ` <a class="den-btn sm" href="${esc(open)}"${NEW_TAB}>${esc(t("ag.grp.openGroups"))}</a>`
         : "") +
       `</div>`;
-  const body = s.groups
-    .map(
-      ({ group: g, rows: mine }) =>
-        `<div class="wsg agg" data-group="${esc(g.slug)}">` +
-        groupHeaderHtml({
-          name: g.name,
-          slug: g.slug,
-          href: g.open,
-          openLabel: t("ag.grp.open", { group: g.name }),
-          lead: g.lead ? t("ag.grp.lead", { name: g.lead.name }) : null,
-          count: mine.length,
-          action: g.compose
-            ? {
-                label: t("ag.grp.message"),
-                href: g.compose,
-                name: t("ag.grp.messageName", { group: g.name }),
-              }
-            : null,
-        }) +
-        (mine.length
-          ? mine.map((r) => rowHtml(r)).join("")
-          : `<div class="none">${esc(t("ag.grp.empty"))}</div>`) +
-        `</div>`,
-    )
-    .join("");
+  const groupHtml = ({ group: g, rows: mine }) =>
+    `<div class="wsg agg" data-group="${esc(g.slug)}">` +
+    groupHeaderHtml({
+      name: g.name,
+      slug: g.slug,
+      href: g.open,
+      openLabel: t("ag.grp.open", { group: g.name }),
+      lead: g.lead ? t("ag.grp.lead", { name: g.lead.name }) : null,
+      count: mine.length,
+      action: g.compose
+        ? {
+            label: t("ag.grp.message"),
+            href: g.compose,
+            name: t("ag.grp.messageName", { group: g.name }),
+          }
+        : null,
+    }) +
+    (mine.length
+      ? mine.map((r) => rowHtml(r)).join("")
+      : `<div class="none">${esc(t("ag.grp.empty"))}</div>`) +
+    `</div>`;
+  const body = s.groups.filter((g) => g.rows.length).map(groupHtml).join("");
+  const foreign = s.groups.filter((g) => !g.rows.length);
+  const other = foreign.length
+    ? `<details data-groups-other><summary>${esc(t("ag.grp.other", { n: foreign.length }))}</summary>` +
+      foreign.map(groupHtml).join("") +
+      `</details>`
+    : "";
   const rest = s.none.length
     ? `<div class="wsg agg" data-group-none><div class="wsh"><span>${esc(t("ag.grp.notIn"))}</span><span>${esc(s.none.length)}</span></div>` +
       s.none.map((r) => rowHtml(r)).join("") +
       `</div>`
     : "";
-  return head + body + rest;
+  return head + body + other + rest;
 }
