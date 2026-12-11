@@ -75,8 +75,8 @@ import {
   priorityIds,
   queueOrder,
   queuePlace,
-  swapHold,
-  passesSwapHold,
+  swapHoldFor,
+  type SwapRead,
   unclaimed,
   type GateEntry,
   type GateKind,
@@ -84,6 +84,13 @@ import {
   type MachineReading,
   onOff,
 } from "./rules.js";
+import {
+  swapGbFromMeminfo,
+  swapGbFromSysctl,
+  swapGrewGb,
+  swapGrowSettings,
+} from "./swap-pressure.js";
+export { swapGbFromMeminfo, swapGbFromSysctl };
 
 export function gateDir(env: NodeJS.ProcessEnv = process.env): string {
   const set = env.DEN_GATE_DIR?.trim();
@@ -504,27 +511,6 @@ export function realFreeMemory(
 
 let freeCache: { at: number; value: number } | undefined;
 
-const gb1 = (bytes: number) => Math.round((bytes / 1024 ** 3) * 10) / 10;
-
-export function swapGbFromSysctl(text: string): number {
-  const m = /used\s*=\s*([\d.]+)([KMG])/.exec(text);
-  if (!m) return NaN;
-  const mult = { K: 1024, M: 1024 ** 2, G: 1024 ** 3 }[m[2] as "K" | "M" | "G"];
-  return gb1(Number(m[1]) * mult);
-}
-
-export function swapGbFromMeminfo(text: string): number {
-  const kb = (k: string) => {
-    const m = new RegExp(`^${k}:\\s+(\\d+)\\s*kB`, "m").exec(text);
-    return m ? Number(m[1]) : NaN;
-  };
-  const total = kb("SwapTotal");
-  const free = kb("SwapFree");
-  return Number.isFinite(total) && Number.isFinite(free)
-    ? gb1((total - free) * 1024)
-    : NaN;
-}
-
 let swapCache: { at: number; value: number } | undefined;
 
 const MEASURED_PLATFORMS = new Set<NodeJS.Platform>(["darwin", "linux"]);
@@ -810,30 +796,11 @@ export class GateStore {
     }
   }
 
-  swapGrewGb(usedGb: MachineReading): number | undefined {
-    if (usedGb === null || !Number.isFinite(usedGb)) return undefined;
-    const now = this.now();
-    const windowMs = this.settings().swapGrowWindowSeconds * 1000;
-    const file = path.join(this.dir, "swap-samples.json");
-    let seen: [number, number][] = [];
-    try {
-      seen = (JSON.parse(fs.readFileSync(file, "utf-8")) as typeof seen).filter(
-        ([at]) => at <= now && now - at <= windowMs,
-      );
-    } catch {
-      seen = [];
-    }
-    const low = Math.min(usedGb, ...seen.map(([, gb]) => gb));
-    const last = seen.at(-1);
-    if (!last || now - last[0] >= windowMs / 20 || usedGb < last[1]) {
-      try {
-        fs.mkdirSync(this.dir, { recursive: true });
-        writeFileAtomic(file, JSON.stringify([...seen, [now, usedGb]]) + "\n");
-      } catch {
-        /* empty */
-      }
-    }
-    return Math.round((usedGb - low) * 10) / 10;
+  swapRead(): SwapRead {
+    const usedGb = this.swapUsedGb();
+    const seconds = this.settings().swapGrowWindowSeconds;
+    const grewGb = swapGrewGb(this.dir, this.now(), seconds, usedGb);
+    return { usedGb, grewGb };
   }
 
   vms(): VmReading | null {
@@ -958,11 +925,7 @@ export class GateStore {
         ),
         vmMemoryShare: num("vm_memory_share", GATE_DEFAULTS.vmMemoryShare),
         swapHoldGb: num("swap_hold_gb", GATE_DEFAULTS.swapHoldGb),
-        swapGrowGb: num("swap_grow_gb", GATE_DEFAULTS.swapGrowGb),
-        swapGrowWindowSeconds: num(
-          "swap_grow_window_seconds",
-          GATE_DEFAULTS.swapGrowWindowSeconds,
-        ),
+        ...swapGrowSettings(num),
         memoryReadingKeepSeconds: num(
           "memory_reading_keep_seconds",
           GATE_DEFAULTS.memoryReadingKeepSeconds,
@@ -1476,7 +1439,6 @@ export class GateStore {
     }
     const caps = this.boxCaps(now);
     const live = entries.filter((x) => !x.orphanedAt);
-    const swapGb = this.swapUsedGb();
     for (const g of assign(
       live,
       s,
@@ -1485,8 +1447,7 @@ export class GateStore {
       this.load(),
       this.cores(),
       this.freeMemory(),
-      swapGb,
-      this.swapGrewGb(swapGb),
+      this.swapRead(),
     )) {
       const e = entries.find((x) => x.id === g.id)!;
       e.grantedAt = at;
@@ -1722,12 +1683,7 @@ export class GateStore {
     if (!now.grantedAt) {
       const set = this.settings();
       const mem = memoryHold(all, set, this.freeMemory());
-      const swapGb = this.swapUsedGb();
-      const swap = swapHold(all, set, swapGb, {
-        free: this.freeMemory(),
-        grewGb: this.swapGrewGb(swapGb),
-      });
-      const sw = swap && !passesSwapHold(now, swap) ? swap : undefined;
+      const sw = swapHoldFor(all, set, this.swapRead(), this.freeMemory())(now);
       const here = !now.where || now.where === "local" || now.where === "any";
       const held =
         here && (mem || sw)

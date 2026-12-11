@@ -18,8 +18,9 @@ import {
 import {
   loadHold,
   memoryHold,
-  swapHold,
-  passesSwapHold,
+  swapHoldFor,
+  type SwapKeys,
+  type SwapRead,
   localRoom,
   queueOrder,
   type GateEntry,
@@ -447,9 +448,7 @@ export function assign(
         | "cpuHoldLoad"
         | "loadHoldPerCore"
         | "memoryFreeMinPercent"
-        | "swapHoldGb"
-        | "swapGrowGb"
-        | "swapGrowWindowSeconds"
+        | SwapKeys
       >
     >,
   now: number,
@@ -457,8 +456,7 @@ export function assign(
   load?: number,
   cores?: number,
   freeMem?: number | null,
-  swapGb?: number | null,
-  swapGrewGb?: number,
+  swap?: SwapRead,
 ): { id: string; box?: string }[] {
   const holders = entries.filter((e) => e.grantedAt);
   const room = localRoom(entries, s);
@@ -470,15 +468,10 @@ export function assign(
   const out: { id: string; box?: string }[] = [];
   const cap = (n: string) => boxes.find((b) => b.name === n);
   const memHeld = !!memoryHold(entries, s, freeMem);
-  const swap = swapHold(entries, s, swapGb, {
-    free: freeMem,
-    grewGb: swapGrewGb,
-  });
-  const here = (w: GateEntry) =>
-    !memHeld && (!swap || passesSwapHold(w, swap)) && room.fits(w);
+  const swapFor = swapHoldFor(entries, s, swap, freeMem);
   const free = (place: string, w: GateEntry): boolean => {
     if (reserved.has(key(place, w.kind))) return false;
-    if (place === "local") return here(w);
+    if (place === "local") return !memHeld && !swapFor(w) && room.fits(w);
     const b = cap(place);
     return !!b && b.open && (used[place] ?? 0) < b.slots;
   };

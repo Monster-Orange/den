@@ -81,8 +81,7 @@ describe("new runs here wait while swap is high (issue 1274)", () => {
       load: 0,
       cores: 18,
       freeMemory: 91,
-      swapUsedGb: 9.3,
-      swapGrewGb: 8.3,
+      swapUsedGb: { usedGb: 9.3, grewGb: 8.3 },
     });
     expect(line).toMatch(/9\.3 GB of swap in use, over 8 GB/);
     const waits = fs

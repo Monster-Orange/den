@@ -513,6 +513,22 @@ export function passesSwapHold(
   return !!e.priority && !h.unavailable;
 }
 
+export type SwapRead = number | null | { usedGb: number | null; grewGb?: number };
+
+export type SwapKeys = "swapHoldGb" | "swapGrowGb" | "swapGrowWindowSeconds";
+
+export function swapHoldFor(
+  entries: GateEntry[],
+  s: Parameters<typeof swapHold>[1],
+  read: SwapRead | undefined,
+  free: number | null | undefined,
+): (e: GateEntry) => SwapHold | undefined {
+  const r = typeof read === "object" && read ? read : { usedGb: read };
+  const grewGb = "grewGb" in r ? r.grewGb : undefined;
+  const h = swapHold(entries, s, r.usedGb, { free, grewGb });
+  return (e) => (h && !passesSwapHold(e, h) ? h : undefined);
+}
+
 export function gateWorkers(cores: number, cpuSlots: number): number {
   return Math.max(2, Math.floor(cores / Math.max(1, Math.floor(cpuSlots))));
 }

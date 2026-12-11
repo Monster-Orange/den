@@ -14,14 +14,13 @@ import {
   type LoadHold,
   MEMORY_NOT_MEASURED_WORDS,
   type MemoryHold,
-  type SwapHold,
   expectedStart,
   GATE_DEFAULTS,
   loadHold,
   startHold,
   memoryHold,
-  swapHold,
-  passesSwapHold,
+  swapHoldFor,
+  type SwapRead,
   queueEnd,
   queueMinOf,
   overrun,
@@ -31,6 +30,12 @@ import {
   type GateKind,
   type GateSettings,
 } from "../rules.js";
+import {
+  SWAP_FLAGS,
+  memoryUnavailableHoldWords,
+  swapHoldWords,
+} from "../swap-pressure.js";
+export { memoryUnavailableHoldWords, swapHoldWords };
 import {
   GatePriorityRefused,
   GateStore,
@@ -549,24 +554,9 @@ export function holdWords(h: LoadHold): string {
     : `waiting: this machine's load is ${h.load.toFixed(1)}, over ${h.perCore} × ${h.cores} cores (${h.limit}), while another unit test run is going; it starts once the load drops or that run ends`;
 }
 
-export function swapHoldWords(h: SwapHold): string {
-  if (h.unavailable) return memoryUnavailableHoldWords();
-  const why =
-    h.cause === "growing"
-      ? ` and it grew ${h.grewGb} GB in ${h.windowSeconds} s`
-      : h.cause === "memory-low"
-        ? " and free memory is under the minimum"
-        : "";
-  return `waiting: this machine has ${h.usedGb} GB of swap in use, over ${h.limitGb} GB,${why} while another run here is going; it starts once that eases or that run ends (test boxes still take runs)`;
-}
-
 export function memoryHoldWords(h: MemoryHold): string {
   if (h.unavailable) return memoryUnavailableHoldWords();
   return `waiting: this machine has ${Math.round(h.free)}% of its memory free, under ${h.limit}%, while another run here is going; it starts once memory frees or that run ends (test boxes still take runs)`;
-}
-
-export function memoryUnavailableHoldWords(): string {
-  return "waiting: memory reading unavailable (this machine's free memory or swap couldn't be read), while another run here is going; it starts once a reading comes back or that run ends (test boxes still take runs)";
 }
 
 const gbWords = (b: number) => `${Math.round(b / 1024 ** 3)} GB`;
@@ -612,8 +602,7 @@ export function slotLine(
       lang?: UiLanguage;
       cores?: number;
       freeMemory?: number | null;
-      swapUsedGb?: number | null;
-      swapGrewGb?: number;
+      swapUsedGb?: SwapRead;
     },
 ): string {
   const yields = yieldedTo(e, all);
@@ -625,14 +614,10 @@ export function slotLine(
     !e.grantedAt && (!e.where || e.where === "local" || e.where === "any")
       ? memoryHold(all, margin, margin.freeMemory)
       : undefined;
-  const sw =
+  const swap =
     !e.grantedAt && (!e.where || e.where === "local" || e.where === "any")
-      ? swapHold(all, margin, margin.swapUsedGb, {
-          free: margin.freeMemory,
-          grewGb: margin.swapGrewGb,
-        })
+      ? swapHoldFor(all, margin, margin.swapUsedGb, margin.freeMemory)(e)
       : undefined;
-  const swap = sw && !passesSwapHold(e, sw) ? sw : undefined;
   const cls = classOf(e, margin.classes);
   const win = windowHeld(all, margin.classes, now).get(e.id);
   const pri =
@@ -1090,15 +1075,11 @@ async function run(args: string[], d: GateDeps): Promise<number> {
             ? memoryHold(all, set, s.freeMemory())
             : undefined;
         if (mem) d.err(memoryHoldWords(mem));
-        const swapGb = s.swapUsedGb();
         const sw =
           !where || where === "local"
-            ? swapHold(all, set, swapGb, {
-                free: s.freeMemory(),
-                grewGb: s.swapGrewGb(swapGb),
-              })
+            ? swapHoldFor(all, set, s.swapRead(), s.freeMemory())(e)
             : undefined;
-        if (sw && !passesSwapHold(e, sw)) d.err(swapHoldWords(sw));
+        if (sw) d.err(swapHoldWords(sw));
         said = d.now();
       }
       await d.sleep(2_000);
@@ -1270,8 +1251,7 @@ function status(args: string[], d: GateDeps): number {
     load: d.store.load(),
     cores: d.store.cores(),
     freeMemory: d.store.freeMemory(),
-    swapUsedGb: d.store.swapUsedGb(),
-    swapGrewGb: d.store.swapGrewGb(d.store.swapUsedGb()),
+    swapUsedGb: d.store.swapRead(),
     lang: d.lang ?? personLanguage(),
   };
   if (all.length === 0) d.out("No gate runs hold or wait.");
@@ -1557,9 +1537,7 @@ async function settings(args: string[], d: GateDeps): Promise<number> {
     "--max-start-wait-minutes": true,
     "--reap-grace-seconds": true,
     "--memory-free-min-percent": true,
-    "--swap-hold-gb": true,
-    "--swap-grow-gb": true,
-    "--swap-grow-window-seconds": true,
+    ...Object.fromEntries(SWAP_FLAGS.map(([flag]) => [flag, true])),
     "--vm-memory-share": true,
     "--priority-max": true,
     "--priority-pass-limit-minutes": true,
@@ -1597,9 +1575,7 @@ async function settings(args: string[], d: GateDeps): Promise<number> {
     ["--max-start-wait-minutes", "max_start_wait_minutes"],
     ["--reap-grace-seconds", "reap_grace_seconds"],
     ["--memory-free-min-percent", "memory_free_min_percent"],
-    ["--swap-hold-gb", "swap_hold_gb"],
-    ["--swap-grow-gb", "swap_grow_gb"],
-    ["--swap-grow-window-seconds", "swap_grow_window_seconds"],
+    ...SWAP_FLAGS,
     ["--memory-reading-keep-seconds", "memory_reading_keep_seconds"],
     ["--vm-memory-share", "vm_memory_share"],
     ["--overrun-margin-minutes", "overrun_margin_minutes"],
