@@ -52,6 +52,7 @@ const NO_CODE_ACTIONS = [
 const NO_CODE_LINES = [
   /^npm ci$/,
   /^bash scripts\/ci-pw-install\.sh( version >> "\$GITHUB_OUTPUT")?$/,
+  /^bash scripts\/ci-prepull-images\.sh$/,
   /^echo "[^`]*"$/,
   /^exit 1$/,
   /^cat [\w.-]+$/,
