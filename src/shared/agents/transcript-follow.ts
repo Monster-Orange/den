@@ -235,6 +235,88 @@ export function transcriptContextTokens(
   return follow(contexts, file, readMaxBytes, readMaxBytes)?.tokens ?? null;
 }
 
+interface Created {
+  pending: string[];
+  urls: string[];
+  trees: string[];
+}
+
+const CREATE = /(^|[;&|(\n])\s*(\w+=\S*\s+)*gh\s+pr\s+create\b/;
+const WORKTREE_ADD = /\bgit\s+(?:-C\s+\S+\s+)?worktree\s+add\s+([^;&|\n]+)/g;
+
+function treeNames(command: string): string[] {
+  return [...command.matchAll(WORKTREE_ADD)].flatMap((m) =>
+    m[1]
+      .split(/\s+/)
+      .map((w) => w.replace(/["']/g, "").replace(/\/+$/, ""))
+      .filter((w) => w && !w.startsWith("-"))
+      .map((w) => w.slice(w.lastIndexOf("/") + 1)),
+  );
+}
+
+const PR_LINE = /^https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/pull\/\d+$/gm;
+
+const createdPrs: Follower<Created> = {
+  files: new Map(),
+  bytes: 0,
+  needle: '"tool_',
+  init: () => ({ pending: [], urls: [], trees: [] }),
+  onLine: (line, state) =>
+    line.includes("gh pr create") ||
+    line.includes("worktree add") ||
+    state.pending.some((id) => line.includes(id))
+      ? createdIn(line, state)
+      : state,
+};
+
+function createdIn(line: Buffer, state: Created): Created {
+  let content: unknown;
+  try {
+    content = (
+      JSON.parse(line.toString("utf-8")) as { message?: { content?: unknown } }
+    ).message?.content;
+  } catch {
+    return state;
+  }
+  if (!Array.isArray(content)) return state;
+  let { pending, urls, trees } = state;
+  for (const c of content as {
+    type?: string;
+    id?: string;
+    name?: string;
+    input?: { command?: unknown };
+    tool_use_id?: string;
+    content?: unknown;
+  }[]) {
+    if (
+      c.type === "tool_use" &&
+      c.name === "Bash" &&
+      c.id &&
+      typeof c.input?.command === "string" &&
+      CREATE.test(c.input.command)
+    )
+      pending = [...pending, c.id];
+    if (c.type === "tool_use" && typeof c.input?.command === "string")
+      trees = [...new Set([...trees, ...treeNames(c.input.command)])];
+    if (c.type !== "tool_result" || !pending.includes(c.tool_use_id ?? ""))
+      continue;
+    pending = pending.filter((id) => id !== c.tool_use_id);
+    const text = Array.isArray(c.content)
+      ? c.content.map((p) => (p as { text?: string }).text ?? "").join("\n")
+      : String(c.content ?? "");
+    urls = [...new Set([...urls, ...(text.match(PR_LINE) ?? [])])];
+  }
+  return { pending, urls, trees };
+}
+
+export function transcriptCreatedPrs(
+  file: string,
+  readMaxBytes: number,
+): { urls: string[]; trees: string[] } | null {
+  const s = follow(createdPrs, file, readMaxBytes);
+  return s ? { urls: s.urls, trees: s.trees } : null;
+}
+
 const starts: Follower<{ tokens?: number }> = {
   files: new Map(),
   bytes: 0,
@@ -282,6 +364,11 @@ export function transcriptReads(
       env: NodeJS.ProcessEnv = process.env,
       opts: { readMaxBytes?: number } = {},
     ) => read(rec, env, opts, transcriptContextTokens),
+    createdPrs: (
+      rec: { resumeToken?: string },
+      env: NodeJS.ProcessEnv = process.env,
+      opts: { readMaxBytes?: number } = {},
+    ) => read(rec, env, opts, transcriptCreatedPrs),
     startTokens: (
       rec: { resumeToken?: string },
       env: NodeJS.ProcessEnv = process.env,
