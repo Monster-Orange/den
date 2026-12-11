@@ -183,6 +183,11 @@ export interface Runtime {
     env?: NodeJS.ProcessEnv,
     opts?: { readMaxBytes?: number },
   ): string | null;
+  startTokens?(
+    rec: AgentRecord,
+    env?: NodeJS.ProcessEnv,
+    opts?: { readMaxBytes?: number },
+  ): number | null;
   instructionFiles?(
     cwd: string,
     env?: NodeJS.ProcessEnv,

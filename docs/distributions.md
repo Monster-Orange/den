@@ -5975,7 +5975,7 @@ stops it only between turns with no background work running. The
 conversation is kept, and a worker you resume stays up. `on_pr_merged: false`
 keeps a worker running. A worker still rotates after compactions.
 
-**Settings.** Five keys:
+**Settings.** Six keys:
 
 | Key                 | Values                 | Default |
 | ------------------- | ---------------------- | ------- |
@@ -5984,6 +5984,13 @@ keeps a worker running. A worker still rotates after compactions.
 | `on_pr_merged`      | `true` or `false`      | `true`  |
 | `after_context_tokens` | 20000 to 2000000, or `never` | 150000 |
 | `daily_hour`        | 0 to 23, or `off`    | `off`   |
+| `relaunch_gap_minutes` | 1 to 1440         | 30      |
+
+Den relaunches an agent by itself at most once per
+`relaunch_gap_minutes`; a rotation due sooner waits, with one bell entry.
+The size limit also waits for the conversation to grow 50000 tokens past
+the size it started at. A conversation that starts over the limit gets one
+bell entry and no relaunch at start.
 
 `after_context_tokens` and `daily_hour` apply to standing agents only, and
 like compaction rotation only to personas with Den's hooks on. Den

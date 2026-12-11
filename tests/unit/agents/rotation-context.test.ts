@@ -56,9 +56,13 @@ function turn(r: Rig, busy: boolean, cacheRead: number): void {
   const dir = path.join(r.dir, "cc", "projects", "p");
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${rec(r, "planner").resumeToken}.jsonl`);
+  const first = JSON.stringify({
+    type: "assistant",
+    message: { usage: { input_tokens: 10, cache_read_input_tokens: 30_000 } },
+  });
   fs.writeFileSync(
     file,
-    `${JSON.stringify({
+    `${first}\n${JSON.stringify({
       type: "assistant",
       message: {
         stop_reason: busy ? "tool_use" : "end_turn",

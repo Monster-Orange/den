@@ -249,6 +249,7 @@ export function effectiveRotation(
     standing,
     afterContextTokens: hooked ? r.afterContextTokens : 0,
     dailyHour: hooked ? r.dailyHour : -1,
+    relaunchGapMinutes: r.relaunchGapMinutes,
     from: sourceTexts(r.source),
   };
 }

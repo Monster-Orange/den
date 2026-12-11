@@ -371,6 +371,7 @@ export function clearDue(filesDir: string, reason: RotateReason): boolean {
 
 export interface StandingTriggerInput {
   tokens: number;
+  startTokens?: number;
   afterContextTokens: number;
   dailyHour: number;
   now: Date;
@@ -392,12 +393,18 @@ function lastHourMark(now: Date, hour: number, timeZone?: string): number {
   return floored - since * 60000;
 }
 
+export const CONTEXT_GROWTH_TOKENS = 50_000;
+
 export function standingTriggerDue(
   s: RotationState | null,
   i: StandingTriggerInput,
 ): RotateReason | undefined {
   if (!s) return undefined;
-  if (i.afterContextTokens > 0 && i.tokens > i.afterContextTokens)
+  if (
+    i.afterContextTokens > 0 &&
+    i.tokens > i.afterContextTokens &&
+    i.tokens >= (i.startTokens ?? 0) + CONTEXT_GROWTH_TOKENS
+  )
     return "context";
   if (i.dailyHour >= 0 && i.sessionStartedAt) {
     const started = Date.parse(i.sessionStartedAt);
@@ -454,12 +461,14 @@ export interface RotationPolicy {
   standing?: boolean;
   afterContextTokens?: number;
   dailyHour?: number;
+  relaunchGapMinutes?: number;
   from?: {
     after_compactions: string;
     on_due: string;
     on_pr_merged: string;
     after_context_tokens: string;
     daily_hour: string;
+    relaunch_gap_minutes: string;
   };
 }
 

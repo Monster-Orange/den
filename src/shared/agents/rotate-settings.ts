@@ -10,6 +10,7 @@ export interface RotateValues {
   on_pr_merged?: boolean;
   after_context_tokens?: number | "never";
   daily_hour?: number | "off";
+  relaunch_gap_minutes?: number;
 }
 
 export type RotateKey = keyof RotateValues;
@@ -19,6 +20,7 @@ export const ROTATE_KEYS: readonly RotateKey[] = [
   "on_pr_merged",
   "after_context_tokens",
   "daily_hour",
+  "relaunch_gap_minutes",
 ];
 
 export const OVERRIDE_SCOPES = [
@@ -37,6 +39,7 @@ export const ROTATE_DEFAULTS: Required<RotateValues> = {
   on_pr_merged: true,
   after_context_tokens: 150000,
   daily_hour: "off",
+  relaunch_gap_minutes: 30,
 };
 
 export interface RotateFile {
@@ -63,6 +66,7 @@ export interface EffectiveRotate {
   onPrMerged: boolean;
   afterContextTokens: number;
   dailyHour: number;
+  relaunchGapMinutes: number;
   source: Record<RotateKey, RotateSource>;
 }
 
@@ -100,6 +104,10 @@ export function checkRotateValue(key: string, v: unknown): string | null {
       (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 23)
       ? null
       : `daily_hour: an hour from 0 to 23, or off (got ${JSON.stringify(v)})`;
+  if (key === "relaunch_gap_minutes")
+    return typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 1440
+      ? null
+      : `relaunch_gap_minutes: a whole number of minutes from 1 to 1440 (got ${JSON.stringify(v)})`;
   return `${key}: unknown key (takes ${ROTATE_KEYS.join(", ")})`;
 }
 
@@ -116,7 +124,8 @@ export function parseRotateValue(key: string, raw: string): unknown {
       : /^\d+$/.test(raw)
         ? Number(raw)
         : raw;
-  if (key === "daily_hour") return /^\d+$/.test(raw) ? Number(raw) : raw;
+  if (key === "daily_hour" || key === "relaunch_gap_minutes")
+    return /^\d+$/.test(raw) ? Number(raw) : raw;
   if (key === "on_pr_merged")
     return raw === "true" ? true : raw === "false" ? false : raw;
   return raw;
@@ -262,6 +271,7 @@ export function resolveRotate(
   const p = pick("on_pr_merged");
   const c = pick("after_context_tokens");
   const d = pick("daily_hour");
+  const gap = pick("relaunch_gap_minutes");
   const stands = s.standing === true;
   return {
     afterContextTokens: stands && c.v !== "never" ? c.v : 0,
@@ -269,12 +279,14 @@ export function resolveRotate(
     afterCompactions: a.v === "never" ? 0 : a.v,
     onDue: o.v,
     onPrMerged: p.v,
+    relaunchGapMinutes: gap.v,
     source: {
       after_compactions: a.source,
       on_due: o.source,
       on_pr_merged: p.source,
       after_context_tokens: c.source,
       daily_hour: d.source,
+      relaunch_gap_minutes: gap.source,
     },
   };
 }

@@ -129,6 +129,7 @@ describe("a session that rotated after 3 compactions", () => {
         on_pr_merged: "default",
         after_context_tokens: "default",
         daily_hour: "default",
+        relaunch_gap_minutes: "default",
       },
     });
   });
