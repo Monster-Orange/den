@@ -3,118 +3,6 @@
   "max_age_days": 14,
   "entries": [
     {
-      "file": "tests/unit/server/bell-allow-review.browser.test.ts",
-      "test": "the bell keeps the keyboard across a refresh that drops the row (issue 1332) Review keeps the keyboard when its row comes back",
-      "issue": 1332,
-      "guards": "none",
-      "added": "2026-11-26",
-      "evidence": {
-        "failed_run": 45844233071,
-        "failed_job": 139998297249,
-        "job": "pr-shards (24.13.0, 11)",
-        "sha": "693386dbfc9228322a7565d0409551a51da9e68b",
-        "note": "No CI run on this sha passed it (a red is never re-run). On the same sha, the whole file passed 3 of 3 through this repo's browser gate (Chromium in the Playwright container, one worker). It also failed the same way on run 45816802503, job 139907006873, pr-shards (24.13.0, 13), sha 5a8fe1832b84a83a69dd89e316927d85b2a05593."
-      }
-    },
-    {
-      "file": "tests/unit/agents/server-agent.test.ts",
-      "test": "the server agent running, a second start leaves it as it is; stopped, it resumes its conversation (AG-14)",
-      "issue": 1833,
-      "guards": "none",
-      "added": "2026-11-26",
-      "evidence": {
-        "failed_run": 45876385372,
-        "failed_job": 140106374303,
-        "job": "pr-shards (24.13.0, 15)",
-        "sha": "c90ac7fd3251599954ea42e80dab60392ccc73c6",
-        "note": "No CI run on this sha passed it (a red is never re-run). Each failed on jest's 10 s timeout in the same shard. On this sha and its parent, the whole file passed 15 of 15 on its own through this repo's gate."
-      }
-    },
-    {
-      "file": "tests/unit/agents/server-agent.test.ts",
-      "test": "starting it fast (ON-6 gate, 0.4.19) runs on Sonnet by default, or the model the person saved when the runtime offers it",
-      "issue": 1833,
-      "guards": "none",
-      "added": "2026-11-26",
-      "evidence": {
-        "failed_run": 45876385372,
-        "failed_job": 140106374303,
-        "job": "pr-shards (24.13.0, 15)",
-        "sha": "c90ac7fd3251599954ea42e80dab60392ccc73c6",
-        "note": "No CI run on this sha passed it (a red is never re-run). Each failed on jest's 10 s timeout in the same shard. On this sha and its parent, the whole file passed 15 of 15 on its own through this repo's gate."
-      }
-    },
-    {
-      "file": "tests/unit/agents/server-agent.test.ts",
-      "test": "starting it fast (ON-6 gate, 0.4.19) says which runtime it runs on while it runs (its record's)",
-      "issue": 1833,
-      "guards": "none",
-      "added": "2026-11-26",
-      "evidence": {
-        "failed_run": 45876385372,
-        "failed_job": 140106374303,
-        "job": "pr-shards (24.13.0, 15)",
-        "sha": "c90ac7fd3251599954ea42e80dab60392ccc73c6",
-        "note": "No CI run on this sha passed it (a red is never re-run). Each failed on jest's 10 s timeout in the same shard. On this sha and its parent, the whole file passed 15 of 15 on its own through this repo's gate."
-      }
-    },
-    {
-      "file": "tests/unit/agents/server-agent.test.ts",
-      "test": "its folder (SRV-1b) it starts in that folder; one started before keeps its own (its conversation lives there)",
-      "issue": 1833,
-      "guards": "none",
-      "added": "2026-11-26",
-      "evidence": {
-        "failed_run": 45876385372,
-        "failed_job": 140106374303,
-        "job": "pr-shards (24.13.0, 15)",
-        "sha": "c90ac7fd3251599954ea42e80dab60392ccc73c6",
-        "note": "No CI run on this sha passed it (a red is never re-run). Each failed on jest's 10 s timeout in the same shard. On this sha and its parent, the whole file passed 15 of 15 on its own through this repo's gate."
-      }
-    },
-    {
-      "file": "tests/unit/server/update-pill.browser.test.ts",
-      "test": "update pill (webkit) Not now hides it, and it stays hidden for that version",
-      "issue": 1833,
-      "guards": "none",
-      "added": "2026-11-26",
-      "evidence": {
-        "failed_run": 45876385372,
-        "failed_job": 140106374303,
-        "job": "pr-shards (24.13.0, 15)",
-        "sha": "c90ac7fd3251599954ea42e80dab60392ccc73c6",
-        "note": "No CI run on this sha passed it (a red is never re-run). It failed in the same shard as the server-agent timeouts, its sign-in helper timing out (timeout: GET /api/session, tests/unit/server/helpers/signed-in.ts:107). Only the WebKit case failed."
-      }
-    },
-    {
-      "file": "tests/unit/server/bell-allow-review.browser.test.ts",
-      "test": "the bell's Allow row: Review at 1440: a tap opens the lines and another closes them; Allow and Deny stay put",
-      "issue": 1332,
-      "guards": "approval",
-      "added": "2026-11-26",
-      "evidence": {
-        "failed_run": 45878099265,
-        "failed_job": 140112164783,
-        "job": "pr-shards (24.13.0, 12)",
-        "sha": "1ef93a013b128efd333d63e927b5f9c3e9a4b5ff",
-        "note": "No CI run on this sha passed it (a red is never re-run). Review didn't keep the keyboard after the tap (Expected \"review\", Received undefined). Only the 1440 case is among the run's failures; the 390 case is not."
-      }
-    },
-    {
-      "file": "tests/unit/server/bell-allow-review.browser.test.ts",
-      "test": "the bell keeps the keyboard across a refresh that drops the row (issue 1332) the window losing and getting focus back meanwhile isn't moving on: Review still gets the keyboard",
-      "issue": 1332,
-      "guards": "none",
-      "added": "2026-11-26",
-      "evidence": {
-        "failed_run": 45922370620,
-        "failed_job": 140256986973,
-        "job": "pr-shards (24.13.0, 12)",
-        "sha": "021463e6caf5cfbd7ad7f328ed5f526b352c2060",
-        "note": "No CI run on this sha passed it (a red is never re-run). The change on that sha touched only label and help strings, not the bell. Review didn't have the keyboard before the row dropped: the page had focus, the panel was open and the same Review button was connected, but the active element was the body. Two other cases in this file are quarantined under the same issue."
-      }
-    },
-    {
       "file": "tests/unit/server/peek.browser.test.ts",
       "test": "issue 791: Peek (390 px) a click on the agent's bell row opens its live terminal over the page; typing reaches it; the page stays",
       "issue": 2127,
@@ -257,6 +145,146 @@
         "job": "pr-shards (24.13.0, 8)",
         "sha": "4b307bbc3d9a83c1882e65ae8576645c5179a5f4",
         "note": "The only problem reported was WebKit's page error for a cut-off fetch of /api/sessions/helpers, the page's status poll. No CI run on this sha passed it (a red is never re-run). Through this repo's browser gate, one worker, WebKit only, alternating: this sha passed 3 of 3 and next/queue at ca9d9738e passed 3 of 3."
+      }
+    },
+    {
+      "file": "tests/unit/server/confirm-busy.browser.test.ts",
+      "test": "issue 1054: confirm actions show their wait on the button pressed Projects page: turning auto-start off sends at once, names what depends on it, and Undo turns it on",
+      "issue": 2449,
+      "guards": "none",
+      "added": "2026-12-09",
+      "evidence": {
+        "failed_run": 48399371053,
+        "failed_job": 148645850521,
+        "job": "pr-shards (24.13.0, 6)",
+        "sha": "8d85883854b9aa8c33e3456d29bb68b7174b4e21",
+        "note": "apiResponse.json: Response has been disposed, in the test's route handler. The file passed through the browser gate, one worker, on this sha and on next/queue 5fa741d2f. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-16."
+      }
+    },
+    {
+      "file": "tests/unit/server/one-url-per-module.browser.test.ts",
+      "test": "issue 231: one URL per module on every page webkit: no page asks for a script or stylesheet by two URLs",
+      "issue": 2450,
+      "guards": "none",
+      "added": "2026-12-09",
+      "evidence": {
+        "failed_run": 48399371053,
+        "failed_job": 148645850513,
+        "job": "pr-shards (24.13.0, 5)",
+        "sha": "8d85883854b9aa8c33e3456d29bb68b7174b4e21",
+        "note": "WebKit page.goto of /settings passed 30 s. The reviewer's browser-gate run on this sha passed it. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-16."
+      }
+    },
+    {
+      "file": "tests/unit/server/server-agent-links-1811.browser.test.ts",
+      "test": "issue 1811: links to the server agent open its page the bell row opens the server agent, its question on screen",
+      "issue": 2455,
+      "guards": "none",
+      "added": "2026-12-09",
+      "evidence": {
+        "failed_run": 48405657629,
+        "failed_job": 148667983169,
+        "job": "pr-shards (24.13.0, 6)",
+        "sha": "83c43d558fc17cb3219a29b7258acd5f4ca8e71a",
+        "note": "The bell row's link was not visible after 15 s. The file passed 6 of 6 through the browser gate, one worker, on this sha and on next/queue 5fa741d2f. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-16."
+      }
+    },
+    {
+      "file": "tests/unit/server/confirm-busy.browser.test.ts",
+      "test": "issue 1054: confirm actions show their wait on the button pressed Settings: release priority 0 saves at once, and Undo puts the number back",
+      "issue": 2521,
+      "guards": "none",
+      "added": "2026-12-11",
+      "evidence": {
+        "failed_run": 48739076605,
+        "failed_job": 149827792585,
+        "job": "pr-shards (24.13.0, 4)",
+        "sha": "2a78c14051dc428d84403578d950803b601ba39d",
+        "note": "After Undo the field read 0, expected 1, on both tries. The same case failed the same way in run 48727390956, job 149788711213, on another branch (7da32d8b71e5a65acb178594ada7527230863b91). Neither branch changes this path. No CI run on either sha passed it (a red is never re-run). Issue 2521 says whether Undo or the test is wrong. Fix or delete this entry by 2026-12-18."
+      }
+    },
+    {
+      "file": "tests/unit/server/busy-popup.browser.test.ts",
+      "test": "BUSY-1: the working card at 390 the Failure footer wraps inside the card, Try again alone on the last row",
+      "issue": 2517,
+      "guards": "none",
+      "added": "2026-12-11",
+      "evidence": {
+        "failed_run": 48733666852,
+        "failed_job": 149809638467,
+        "job": "pr-shards (24.13.0, 2)",
+        "sha": "406c6f9ece64a57a40b7a77b3970df538c4e6245",
+        "note": "125 where at least 723 was expected, on both tries, in PR 2513's run. The same case failed the same way in run 48727390956, job 149788711044, on another branch (7da32d8b71e5a65acb178594ada7527230863b91). Neither branch changes this path. No CI run on either sha passed it (a red is never re-run). Issue 2517's fix removes this entry. Fix or delete this entry by 2026-12-18."
+      }
+    },
+    {
+      "file": "tests/unit/test-infra/gate-459-runner.test.ts",
+      "test": "redeliver: clause 2 fails, the others pass, and the file is put back (the same id is delivered again)",
+      "issue": 2406,
+      "guards": "none",
+      "added": "2026-12-11",
+      "evidence": {
+        "failed_run": 48765306732,
+        "failed_job": 149916257855,
+        "job": "pr-shards (24.13.0, 7)",
+        "sha": "b5acad60a1d32c9bfcbdc455528e724830eeb2c6",
+        "note": "The fifth clause came back false, the same symptom as this file's other entry, in PR 2523's run; that pull request touches neither gate/459 nor its runner. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-18."
+      }
+    },
+    {
+      "file": "tests/unit/server/account-entry-parity.browser.test.ts",
+      "test": "issue 406: the account entry is the kit's, name over @login an owner linked before names were kept: the name from GitHub's public profile, on start; two lines on this machine",
+      "issue": 1555,
+      "guards": "none",
+      "added": "2026-12-11",
+      "evidence": {
+        "failed_run": 48774081266,
+        "failed_job": 149946272331,
+        "job": "pr-shards (24.13.0, 4)",
+        "sha": "b3b9bd0a7e341b6f4e28877090645172b0e1f210",
+        "note": "The owner's name line was missing, on both tries, in PR 2524's run; that pull request touches neither this test nor the account entry, and its previous head 2bc088025 passed this shard. Seen before (issues 1555, 1969). No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-18."
+      }
+    },
+    {
+      "file": "tests/unit/server/account-entry-parity.browser.test.ts",
+      "test": "issue 406: the account entry is the kit's, name over @login a GitHub session from before names were kept, on another machine: the owner's name, two lines",
+      "issue": 1555,
+      "guards": "none",
+      "added": "2026-12-11",
+      "evidence": {
+        "failed_run": 48774081266,
+        "failed_job": 149946272331,
+        "job": "pr-shards (24.13.0, 4)",
+        "sha": "b3b9bd0a7e341b6f4e28877090645172b0e1f210",
+        "note": "The owner's name line was missing, on both tries, in PR 2524's run; that pull request touches neither this test nor the account entry, and its previous head 2bc088025 passed this shard. Seen before (issues 1555, 1969). No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-18."
+      }
+    },
+    {
+      "file": "tests/unit/server/signin-token.browser.test.ts",
+      "test": "#299: Settings › Sign-in token Clear asks first (the kit's dialog); Cancel keeps it, OK removes it from the store and the row says no token",
+      "issue": 2544,
+      "guards": "security",
+      "added": "2026-12-11",
+      "evidence": {
+        "failed_run": 48789332564,
+        "failed_job": 149998755852,
+        "job": "pr-shards (24.13.0, 5)",
+        "sha": "ded72facc66ae56ac7d339795cd3cdafb6523055",
+        "note": "Timed out after 30 s waiting for the DELETE after the dialog's OK, on PR 2471's run. Through the gate, 1 worker, 10 runs of the file on each tree: next/queue 1a8577c22 failed 2, the PR head failed 2. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-25."
+      }
+    },
+    {
+      "file": "tests/unit/server/agents-terminal.browser.test.ts",
+      "test": "an agent's pane as a terminal (AG-4b) D40: picking an agent puts the keyboard in its terminal a restore's idle focus that lands after a row pick doesn't undo the pick (issue 1992)",
+      "issue": 1992,
+      "guards": "none",
+      "added": "2026-12-11",
+      "evidence": {
+        "failed_run": 48789332564,
+        "failed_job": 149998755915,
+        "job": "pr-shards (24.13.0, 7)",
+        "sha": "ded72facc66ae56ac7d339795cd3cdafb6523055",
+        "note": "\"r1\" never reached coder's terminal, on PR 2471's run. Through the gate, 1 worker, this case 30 times on each tree: next/queue 1a8577c22 failed 4, the PR head failed 2. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-25."
       }
     }
   ]

@@ -528,6 +528,19 @@ null` when the server doesn't answer either). Run them again.
 | `tests/pillars/<pillar>/` | Your own suites, e.g. `tests/pillars/perf/<module>/test.js`                                      |
 | `reports/`, `results/`    | Test output; gitignored                                                                          |
 
+## The default Hub
+
+A distribution with its own Hub names it in `config/<name>.yml`:
+
+```yaml
+hub:
+  default_url: https://hub.example.com
+```
+
+Den fills that address in wherever it connects to a Hub: Settings › Hub, `<cli> hub connect` and the
+`hub_connect` tool. Unset, Den fills in its built-in address. `config/local/user.yml` can
+override it. It only fills the address in: nothing connects until a person presses Connect.
+
 ## Overriding a manifest
 
 A repo's manifest comes from one base: the repo's own file (`.acme.yml`, or
@@ -1283,6 +1296,17 @@ host names under the edge's domains, and it finds the edge's container by
 `org` and `state_dir`. It never reads the other Den's edge proof, so every
 request through the edge counts as from another machine and needs a
 sign-in. Only the org config may set it.
+
+It still runs its own stacks. `stack up`, `restart` and `down` write route
+files into the shared edge's watched folder and join the edge to the stack's
+network; the edge itself must already be running. Give the second Den the
+same `edge.tls` as the first. Under `mkcert` it signs a certificate for its
+own stack names with the first Den's local CA, so it must be able to read
+that CA (`doctor` says when it can't).
+
+A running stack holds its name on the machine: the other Den is refused until
+`stack down`. `stack release <name>` clears a claim of this Den, or one whose
+Den folder is gone (`doctor` lists those). Nothing clears one by itself.
 
 `tls: <id>` is short for `tls: { strategy: <id> }`. `config/local/user.yml`'s
 `edge.tls` replaces the team's whole. An unknown strategy, or a key the
@@ -2323,6 +2347,24 @@ service started by hand from its own checkout. Den acts only on its own:
   containers Den didn't start. Projects sharing a namespace on one
   checkout are one stack, not a clash.
 
+## Verify and Releases switches
+
+Verify and Ship › Releases are off until the distribution's config file,
+`config/<product>.yml`, turns them on:
+
+```yaml
+features:
+  verify: true
+  releases: true
+```
+
+Off, a feature has no nav entry, its pages and API routes answer 404, its
+`verify_run` or `release_status` tool and Settings choices are gone (with Releases
+off, `status` carries Den's own last update, `denUpdate`), `verify` exits 1 with
+`feature_off`, and scheduled Verify runs don't start. Nothing is deleted:
+turning it on again brings it back. Only `true` turns one on; any other
+value reads as off and `doctor` warns.
+
 ## Releases
 
 The Release page dispatches each repo's CD workflow on GitHub. A repo's
@@ -2704,6 +2746,21 @@ user, and the CLI does that for you:
   Every entrypoint then takes the PROXY protocol from those addresses, and
   the client it carries is what Den sees. Configuring the gateway is the
   gateway's job.
+
+- **Which addresses the edge publishes on** (issue 1808). By default the
+  edge publishes its ports on every address of the machine. To narrow it,
+  list IP addresses (IPv6 in brackets) in `edge.publish_addresses`, or set
+  "Proxy addresses" in Settings:
+
+  ```yaml
+  edge:
+    publish_addresses: [127.0.0.1, 100.64.0.5]
+  ```
+
+  It takes effect at the next `edge up`, which refuses an address this
+  machine doesn't have. Keep `127.0.0.1` if this machine's own browser and
+  Den reach the edge by a loopback name. Doctor names the addresses the
+  running edge publishes on.
 
 - **Idle upstream connections are dropped first** (#67). Each generated
   route's service uses the `den-upstream` servers transport, which closes
@@ -3344,15 +3401,16 @@ refusal, a failed action, the web server down).
 
 ### Config
 
-Without `mcp.actions` in `config/local/user.yml`, only the read tools are
-registered. Actions widen what agents may do, so they are opt-in, by name,
-in that file only (an agent's sandbox can't write it):
+`service_up`, `service_down` and `service_restart` are on by default, and
+Den's agents run them without a prompt. To turn one off, name it with a
+leading `-` (for example `-service_restart`). Every other action widens what
+agents may do, so it is opt-in, by name. Both go in `config/local/user.yml`
+only (an agent's sandbox can't write it):
 
 ```yaml
 # config/local/user.yml
 mcp:
-  actions:
-    [service_up, service_down, service_restart, workspace_sync, run_tests]
+  actions: [workspace_sync, run_tests, -service_restart]
 ```
 
 The rest of the `mcp:` block stays in the org config (`config/<name>.yml`):
@@ -3447,9 +3505,9 @@ note in `deprecated`: it said whether Den minted the cert, so it was
 `false` under `tls: files` while HTTPS worked. `edge status` prints the
 same `https` line.
 
-Action tools (only those named in `mcp.actions`): `service_up`,
-`service_down`, `service_restart` (through `/api/service/exec`),
-`workspace_sync` (`/api/workspace/sync`) and `run_tests` (`/api/run`). There
+Action tools: `service_up`, `service_down`, `service_restart` (on by
+default; through `/api/service/exec`; a service, a stack, or one service of a
+stack). Only those named in `mcp.actions`: `workspace_sync` (`/api/workspace/sync`) and `run_tests` (`/api/run`). There
 is no deploy tool.
 
 `agent_resume` (AG-14.4) resumes a stopped or interrupted agent, for an
@@ -3867,7 +3925,9 @@ project may take that name.
   Den's own MCP tools are the exception, for this agent only: its settings
   file allows `mcp__<server>` (the `--mcp-config` server), so reads just
   run and each write asks once, in the browser. The org's immediate actions
-  (`mcp.actions`) stay in `permissions.ask`.
+  (`mcp.actions`) stay in `permissions.ask`, except `service_up`,
+  `service_down` and `service_restart`, which every Den agent runs without a
+  prompt.
 - **Trusting its folder is the person's click** (0.4.44). When its
   runtime asks whether to trust the folder (den-claude: "Do you trust the
   files in this folder?" or "Is this a project you created or one you
@@ -3978,10 +4038,15 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   Allow warns it stops). Den's own agent never moves.
 - **Den keeps itself current** (0.4.48). Every
   `server_agent.update_check_minutes` (org config; default 30, at least
-  5, 0 for never) the web server asks npm for the newest Den. The lead
-  install (`server_agent.role: lead` in `user.yml`, the default) targets
-  npm's latest; a follower (`role: follower`) targets the distribution's
-  pin and never moves it. With `self_update: ask` one held "update Den to
+  5, 0 for never) the web server asks npm for the newest Den. The distribution's config file (`config/<product>.yml`) names
+  one maintainer by GitHub login (`maintainer: octocat`). The Den whose
+  signed-in person is that login is the lead: it targets npm's latest and
+  commits the pin. Every other Den is a follower, with no role to set: it
+  targets the pin on the distribution repo's default branch (fetched each
+  check), pulls it fast-forward only, and never moves it. With no
+  maintainer every Den follows, and Den says so once.
+  `server_agent.role: follower` in `user.yml` stays as an override to
+  follower. With `self_update: ask` one held "update Den to
   X" waits for the person (24 hours) and the bell says X is out, once per
   version. With `auto` Den runs `den_update` at a quiet moment: the
   server agent not mid-turn, no Allow open, no update under way; busy, it
@@ -5955,13 +6020,56 @@ relaunches it from its handoff once the handoff passes. Under `ask`,
 `no_handoff`). After a restart, a standing persona that rotated relaunches
 on its own.
 
-**Settings.** Three keys:
+**Standing agents and workers.** A standing agent keeps its name across
+sessions. An agent is standing when its persona has `standing: true`, or it
+leads or belongs to a Hub group on this install, or it is its project's point
+of contact. Every other agent is a worker.
+
+A worker ends when every pull request it owns is merged or closed and it has
+been idle for 10 minutes. It is not done while a branch in its folder, or in a
+worktree it added, has uncommitted changes or commits in no merged pull
+request, or while a gate run of its own is queued or running. It owns a pull request whose head branch is checked
+out in the folder it runs in (never the default branch or `next/queue`), and
+one its own `gh pr create` made. A pull request it only reads or comments on
+doesn't count. Den looks at GitHub every 5 minutes and stops a worker only
+between turns with no background work running. The conversation is kept, and a
+worker you resume stays up. `on_pr_merged: false` keeps a worker running. A
+worker still rotates after compactions.
+
+A project has at most one point of contact. A person sets it with
+`agents poc <id> -w <project>` and clears it with
+`agents poc --none -w <project>`; only a standing agent can be picked. A Hub
+comment or a held decision sent while a standing agent's session is being
+swapped waits and reaches the new session.
+
+A worker ends when the pull request it opened merges or closes. Den looks at
+GitHub every 5 minutes, waits 10 minutes more so the agent can report, and
+stops it only between turns with no background work running. The
+conversation is kept, and a worker you resume stays up. `on_pr_merged: false`
+keeps a worker running. A worker still rotates after compactions.
+
+**Settings.** Six keys:
 
 | Key                 | Values                 | Default |
 | ------------------- | ---------------------- | ------- |
 | `after_compactions` | 1 to 100, or `never`   | 3       |
 | `on_due`            | `auto`, `ask` or `off` | `auto`  |
 | `on_pr_merged`      | `true` or `false`      | `true`  |
+| `after_context_tokens` | 20000 to 2000000, or `never` | 150000 |
+| `daily_hour`        | 0 to 23, or `off`    | `off`   |
+| `relaunch_gap_minutes` | 1 to 1440         | 30      |
+
+Den relaunches an agent by itself at most once per
+`relaunch_gap_minutes`; a rotation due sooner waits, with one bell entry.
+The size limit also waits for the conversation to grow 50000 tokens past
+the size it started at. A conversation that starts over the limit gets one
+bell entry and no relaunch at start.
+
+`after_context_tokens` and `daily_hour` apply to standing agents only, and
+like compaction rotation only to personas with Den's hooks on. Den
+rotates one when its context passes the size, or once the hour has passed
+since its session started, and only between turns with no background work
+running.
 
 Each key comes from the most specific scope that sets it: the agent, the
 persona in a project, the persona, the project, the service (the

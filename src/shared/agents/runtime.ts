@@ -173,6 +173,21 @@ export interface Runtime {
     env?: NodeJS.ProcessEnv,
     opts?: { readMaxBytes?: number },
   ): import("./transcript-follow.js").Compaction[] | null;
+  contextTokens?(
+    rec: AgentRecord,
+    env?: NodeJS.ProcessEnv,
+    opts?: { readMaxBytes?: number },
+  ): number | null;
+  createdPrs?(
+    rec: AgentRecord,
+    env?: NodeJS.ProcessEnv,
+    opts?: { readMaxBytes?: number },
+  ): { urls: string[]; trees: string[] } | null;
+  startTokens?(
+    rec: AgentRecord,
+    env?: NodeJS.ProcessEnv,
+    opts?: { readMaxBytes?: number },
+  ): number | null;
   instructionFiles?(
     cwd: string,
     env?: NodeJS.ProcessEnv,

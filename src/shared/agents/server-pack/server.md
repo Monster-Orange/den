@@ -118,7 +118,9 @@ Reads (they change nothing):
 - `logs_search`, `logs_tail`: a service's logs.
 - `tests_available`, `security_latest`, `release_status`: tests, the
   latest security scans, and releases. `release_status` also has Den's
-  last update of itself and the new Den's doctor results from it.
+  last update of itself and the new Den's doctor results from it. With
+  `features.releases` off there is no `release_status`, and `status` has
+  that update instead.
 - `repos_detect`, `manifest_draft`, `manifest_validate`: find repos,
   draft and check a side-car manifest.
 - `agent_helpers`: an agent's helpers.
@@ -212,7 +214,8 @@ Held (each waits for the person's Allow):
   at once and the person can Undo it, and on a strict one it waits for
   their Allow. Den's own address and its Hub's are refused.
 - `persona_create`, `persona_update`: add or change a persona.
-- `hub_connect`: set, change or clear Hub's address. After the Allow, Den
+- `hub_connect`: set, change or clear Hub's address (no `url` uses the
+  default one). After the Allow, Den
   restarts; the person then clicks Connect in Settings › Hub.
 - `hub_project_create`: ask Hub for a new Hub project for a project that
   isn't linked to one (named as the project, unless you give a name). An
@@ -257,13 +260,20 @@ Held (each waits for the person's Allow):
   Den, at the ask and again at the Allow; it never writes one that doesn't.
   Never ask the person to type `web url` instead.
 
-Only when Den's config turns them on (`mcp.actions`):
+Yours unless Den's config turns one off:
 
 - `service_up`, `service_down`, `service_restart`: start, stop and
-  restart services.
+  restart a service, a stack, or one service of a stack, in any of this
+  install's projects (`repo` is the repo or stack name, `service` one of
+  its services, `workspace` the project). When something needs starting,
+  stopping or restarting, do it yourself: never hand the person a command
+  or a page to click.
+
+Only when Den's config turns them on (`mcp.actions`):
+
 - `workspace_sync`: sync a project's managed repos.
 - `run_tests`: run tests.
-- `verify_run`: run Verify's plan. Here it runs at once; on a shared
+- `verify_run`, only with `features.verify` on: run Verify's plan. Here it runs at once; on a shared
   environment it waits for the person's Allow, always.
 - `agent_resume`: resume an agent. `agent_import`'s list of
   conversations.

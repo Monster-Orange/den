@@ -242,9 +242,18 @@ describe("starting it fast (ON-6 gate, 0.4.19)", () => {
     r.deps.agentSigning = () => undefined;
     await step("server agent start", startServerAgent(d(r), {}, server(true)));
     const perms = settingsOf(r).permissions!;
-    expect(perms.allow).toEqual(["mcp__acme", "mcp__acme__*"]);
+    expect(perms.allow).toEqual([
+      "mcp__acme",
+      "mcp__acme__*",
+      "mcp__acme__service_up",
+      "mcp__acme__service_down",
+      "mcp__acme__service_restart",
+    ]);
     expect(perms.ask).toEqual(
-      expect.arrayContaining(["mcp__acme__service_up", "mcp__acme__run_tests"]),
+      expect.arrayContaining([
+        "mcp__acme__workspace_sync",
+        "mcp__acme__run_tests",
+      ]),
     );
     expect(perms.ask!.every((x) => x.startsWith("mcp__acme__"))).toBe(true);
     await step(
@@ -256,7 +265,11 @@ describe("starting it fast (ON-6 gate, 0.4.19)", () => {
       }),
     );
     const ws = settingsOf(r).permissions ?? {};
-    expect((ws.allow ?? []).filter((x) => x.startsWith("mcp__"))).toEqual([]);
+    expect((ws.allow ?? []).filter((x) => x.startsWith("mcp__"))).toEqual([
+      "mcp__acme__service_up",
+      "mcp__acme__service_down",
+      "mcp__acme__service_restart",
+    ]);
     expect(ws.ask).toBeUndefined();
   });
 
@@ -305,7 +318,7 @@ describe("its folder (SRV-1b)", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "den-saf-"));
     try {
       fs.mkdirSync(path.join(root, "ops"));
-      expect(readServerAgentConfig({}, root, {})).toEqual({
+      expect(readServerAgentConfig({}, root, {}, null)).toEqual({
         selfUpdate: "ask",
         selfUpdateFrom: "default",
         teamSelfUpdateIgnored: false,
@@ -315,7 +328,8 @@ describe("its folder (SRV-1b)", () => {
         promptCheckMs: 2_000,
         updateCheckMs: 30 * 60_000,
         updateWaitChecks: 2,
-        role: "lead",
+        role: "follower",
+        roleWhy: "none",
         pinCommit: "push",
         securityUpdateSkipsQuestions: true,
         securityUpdateSkipsBusy: true,
@@ -334,6 +348,7 @@ describe("its folder (SRV-1b)", () => {
           },
           root,
           { server_agent: { self_update: "auto" } },
+          null,
         ),
       ).toEqual({
         selfUpdate: "auto",
@@ -345,7 +360,8 @@ describe("its folder (SRV-1b)", () => {
         promptCheckMs: 500,
         updateCheckMs: 30 * 60_000,
         updateWaitChecks: 2,
-        role: "lead",
+        role: "follower",
+        roleWhy: "none",
         pinCommit: "push",
         securityUpdateSkipsQuestions: true,
         securityUpdateSkipsBusy: true,

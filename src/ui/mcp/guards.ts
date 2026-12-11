@@ -39,6 +39,7 @@ export interface ServiceEntryLike {
   mode?: string;
   runs?: Placement["runs"];
   target?: Placement["target"];
+  inWorkspaces?: string[];
 }
 
 export function runsLocally(entry: ServiceEntryLike): boolean {

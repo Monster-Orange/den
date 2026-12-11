@@ -37,8 +37,9 @@ import {
 import {
   resolveRotate,
   readRotateFile,
-  sourceText,
+  sourceTexts,
 } from "../shared/agents/rotate-settings.js";
+import { isStanding } from "../shared/agents/standing.js";
 import {
   type PermissionIntent,
   intentOf,
@@ -220,6 +221,7 @@ export function effectiveRotation(
   who: { id: string; persona: string; workspace: string; cwd?: string },
   persona: Persona | undefined,
 ): RotationPolicy {
+  const standing = isStanding(d.stateDir(), who, persona);
   const r = resolveRotate(
     {
       agent: who.id,
@@ -228,7 +230,7 @@ export function effectiveRotation(
       ...(serviceAt(d, who.workspace, who.cwd)
         ? { service: serviceAt(d, who.workspace, who.cwd) }
         : {}),
-      ...(persona?.standing ? { standing: true } : {}),
+      standing,
     },
     readRotateFile(d.stateDir()),
     cfg.rotateOrg ??
@@ -239,16 +241,16 @@ export function effectiveRotation(
           }
         : undefined),
   );
+  const hooked = !persona || Boolean(persona.guardrails?.hooks);
   return {
-    afterCompactions:
-      persona && !persona.guardrails?.hooks ? 0 : r.afterCompactions,
+    afterCompactions: hooked ? r.afterCompactions : 0,
     onDue: r.onDue,
     onPrMerged: r.onPrMerged,
-    from: {
-      after_compactions: sourceText(r.source.after_compactions),
-      on_due: sourceText(r.source.on_due),
-      on_pr_merged: sourceText(r.source.on_pr_merged),
-    },
+    standing,
+    afterContextTokens: hooked ? r.afterContextTokens : 0,
+    dailyHour: hooked ? r.dailyHour : -1,
+    relaunchGapMinutes: r.relaunchGapMinutes,
+    from: sourceTexts(r.source),
   };
 }
 

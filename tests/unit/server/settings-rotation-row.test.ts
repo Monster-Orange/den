@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { renderRotation } from "../../../src/settings/ui/settings-ui-hub-project.js";
 import { enText } from "./helpers/en-catalog.js";
+import { AGENT_ROWS } from "../../../src/settings/ui/settings-rows-agents.js";
 
 type Item = { value: string; label: string; hint?: string };
 type Row = {
@@ -167,5 +168,39 @@ describe("Settings › Rotation as kit rows", () => {
     expect(list(r)).toHaveLength(1);
     expect(list(r)[0]!.status).toBe(enText("set.ui.rot.loadFailed"));
     expect(JSON.stringify(r)).not.toContain(SERVER);
+  });
+});
+
+describe("Settings › Rotation: the context size and daily hour rows", () => {
+  const keys = ["after_context_tokens", "daily_hour"];
+
+  it("draws both as text rows with this install's value", async () => {
+    const { ctx } = fake({
+      read: { ...BODY, install: { after_context_tokens: 90000 } },
+    });
+    const r = await rot.shell(ctx, row);
+    expect(byId(r, "agents.rotation|after_context_tokens")).toMatchObject({
+      kind: "text",
+      value: "90000",
+    });
+    expect(byId(r, "agents.rotation|daily_hour")).toMatchObject({
+      kind: "text",
+      value: "",
+    });
+  });
+
+  it.each(keys)("saves %s to the install", async (k) => {
+    const { ctx, puts } = fake({});
+    await rot.act(`agents.rotation|${k}`, ctx, null, "21");
+    expect(puts).toMatchObject([
+      { b: { scope: "install", key: k, value: 21 } },
+    ]);
+  });
+
+  it("is found by rotate, context and session", () => {
+    const found = AGENT_ROWS.find((x) => x.id === "agents.rotation")!;
+    expect(found.keywords).toEqual(
+      expect.arrayContaining(["rotate", "context", "session"]),
+    );
   });
 });

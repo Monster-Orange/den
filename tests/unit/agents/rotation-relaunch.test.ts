@@ -14,6 +14,7 @@ import {
   noteCompaction,
   readRotation,
 } from "../../../src/shared/agents/rotation.js";
+import { setPoc } from "../../../src/shared/agents/standing.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { handleAgentRoutes } from "../../../src/agents/agent-routes.js";
 import {
@@ -126,6 +127,9 @@ describe("a session that rotated after 3 compactions", () => {
         after_compactions: "default",
         on_due: "default",
         on_pr_merged: "default",
+        after_context_tokens: "default",
+        daily_hour: "default",
+        relaunch_gap_minutes: "default",
       },
     });
   });
@@ -318,6 +322,7 @@ describe("the other trigger and the settings", () => {
   it("its pull request merged (the record's outcome): ready to relaunch (PR merged)", async () => {
     const r = await rig();
     await started(r);
+    setPoc(r.stateDir, "north", "be-dev");
     compact(r, "be-dev", 1);
     const x: AgentRecord = {
       ...rec(r, "be-dev"),

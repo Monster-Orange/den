@@ -199,6 +199,21 @@ describe("a follower install", () => {
     expect(calls).toEqual(["update 1.2.5"]);
   });
 
+  it("with no distribution remote, a follower targets npm latest, not its local pin", async () => {
+    const { d, calls } = fake({
+      role: () => "follower",
+      pinned: () => "1.2.0",
+      remotePin: async () => false,
+      latest: async () => "1.3.0",
+      mode: () => "auto",
+    });
+    expect(await updateCheck(d).tick()).toEqual({
+      did: "updating",
+      version: "1.3.0",
+    });
+    expect(calls).toEqual(["update 1.3.0"]);
+  });
+
   it("a lead never reads the remote pin", async () => {
     let read = 0;
     const { d } = fake({
@@ -232,15 +247,15 @@ describe("a Den run from a checkout", () => {
 });
 
 describe("the settings (SRV-P6)", () => {
-  it("update_check_minutes: 30 by default, 0 is never, under 5 is refused; role: lead by default, or follower", async () => {
+  it("update_check_minutes: 30 by default, 0 is never, under 5 is refused; role: derived from den.yml's maintainer, or a follower override", async () => {
     const { readServerAgentConfig } =
       await import("../../../src/shared/den-config.js");
     const cfg = (uc?: unknown) =>
       (uc === undefined
         ? {}
         : { server_agent: { update_check_minutes: uc } }) as never;
-    const r = readServerAgentConfig(cfg(), undefined, {});
-    expect([r.updateCheckMs, r.role]).toEqual([30 * 60_000, "lead"]);
+    const r = readServerAgentConfig(cfg(), undefined, {}, null);
+    expect([r.updateCheckMs, r.role]).toEqual([30 * 60_000, "follower"]);
     expect(readServerAgentConfig(cfg(0), undefined, {}).updateCheckMs).toBe(0);
     expect(readServerAgentConfig(cfg(60), undefined, {}).updateCheckMs).toBe(
       3_600_000,

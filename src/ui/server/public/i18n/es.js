@@ -1498,6 +1498,9 @@
     "set.agents.max_per_project": "Agentes por proyecto",
     "set.agents.max_per_project.d":
       "Cuántos agentes puede tener funcionando a la vez un proyecto. 0 significa sin límite más allá de Agentes a la vez. Un proyecto puede fijar un valor propio más bajo (agents.max_per_project en su entrada de workspaces.yml). Un inicio por encima de esto se rechaza, y dice qué límite lo frena. __DEN_CLI__ config agents.max_per_project=10",
+    "set.server.edge_publish_addresses": "Direcciones del proxy",
+    "set.server.edge_publish_addresses.d":
+      "Direcciones IP, separadas por comas, en las que el proxy publica sus puertos, por ejemplo 127.0.0.1, 100.64.0.5. IPv6 va entre corchetes: [::1]. Conserva 127.0.0.1 para abrirlo en esta máquina. Vacío: todas las direcciones. Se aplica en el siguiente __DEN_CLI__ edge up.",
     "set.server.sessions_max": "Terminales a la vez",
     "set.server.sessions_max.d":
       "Cuántas terminales simples pueden funcionar a la vez. Los agentes nunca cuentan. Una nueva por encima de esto se rechaza, y lo dice. __DEN_CLI__ config sessions.max_concurrent=8",
@@ -1952,7 +1955,7 @@
     "set.cli.web_port": "Tu puerto web",
     "set.cli.signin": "Inicio de sesión del navegador",
     "set.cli.sudo": "Contraseña de administrador",
-    "set.cli.op_token": "Origen del token de 1Password",
+    "set.cli.op_token": "Token de 1Password",
     "set.access.owner": "Propietario",
     "set.access.devices": "Dispositivos vinculados",
     "set.access.waiting": "Dispositivos en espera",
@@ -3400,6 +3403,8 @@
       "Reiniciados para las herramientas de Den {v}: {ids}",
     "bell.m.noHub": "{n} agentes empezaron sin Hub",
     "bell.m.restartFailed": "{name} no volvió tras un reinicio: {why}",
+    "bell.m.contextStartOver": "{name} empieza con {tokens} tokens, por encima del límite de {limit}, así que Den espera a que crezca 50 000 más antes de relevarlo. Para evitarlo, suba su límite de tamaño del contexto.",
+    "bell.m.relaunchHeld": "{name} vuelve a necesitar relevo, pero Den lo relanzó hace menos de {minutes} minutos, así que espera.",
     "bell.m.turnWaitExpired":
       "{name}: caducó la petición en cola: Den no vio terminar su turno en {minutes} min. Pídelo de nuevo, o hazlo ahora para interrumpirlo.",
     "bell.m.unaskedExit":
@@ -3570,6 +3575,8 @@
       "Salió __DEN_TITLE__ {v}. Permite la actualización cuando te venga bien (esta instalación usa {have})",
     "bell.m.updateRollbackFailed":
       "__DEN_TITLE__ no pudo actualizarse a {v}, y la reversión también falló: puede que __DEN_TITLE__ {from} no arranque. Vuelve a fijar la versión {from} en {root} y ejecuta npm install allí. Motivo: {why}",
+    "bell.m.noMaintainer":
+      "Nadie mantiene la versión de este __DEN_TITLE__, así que ya no sigue las nuevas versiones",
     "bell.m.updateFailed": "__DEN_TITLE__ no pudo actualizarse a {v}: {why}",
     "bell.m.updateWaits":
       "La actualización de __DEN_TITLE__ a {v} espera: el agente de __DEN_TITLE__ espera tu permiso",
@@ -4682,6 +4689,11 @@
     "set.ui.pairSignedIn": "Emparejar solo funciona con la sesión iniciada.",
     "set.ui.themeUnset": "{name} (sin definir: el propio de Den)",
     "set.ui.notSet": "sin definir",
+    "set.ui.isSet": "definido",
+    "op.field": "Token (ops_…)",
+    "op.removeTitle": "¿Quitar el token de 1Password?",
+    "op.removeBody":
+      "Los agentes que arranquen a partir de ahora no podrán leer 1Password.",
     "set.ui.terminalTag": "terminal",
     "set.ui.notFound": "no encontrado",
     "set.ui.off": "Desactivado",
@@ -4830,6 +4842,9 @@
     "set.ui.rot.key.after_compactions": "Tras compactaciones",
     "set.ui.rot.key.on_due": "Al tocar",
     "set.ui.rot.key.on_pr_merged": "Al fusionarse su PR",
+    "set.ui.rot.key.after_context_tokens": "Límite de tamaño del contexto",
+    "set.ui.rot.key.daily_hour": "Hora de relevo diario",
+    "set.ui.rot.key.relaunch_gap_minutes": "Minutos entre relevos automáticos",
     "set.ui.rot.pick.agent": "Elige un agente.",
     "set.ui.rot.pick.persona": "Elige una persona.",
     "set.ui.rot.pick.workspace": "Elige un proyecto.",
@@ -5083,7 +5098,7 @@
     "set.agents.runtimes.d":
       "El estado y la versión de cada runtime, la ruta en uso y de dónde viene. Definir ruta… ejecuta antes su comando de versión y rechaza una ruta que no sea ese runtime.",
     "set.agents.rotation.d":
-      "Cuando la conversación de un agente se ha compactado este número de veces (o se fusionó su pull request), Den lo vuelve a iniciar desde su traspaso: una conversación nueva con el mismo nombre, persona, proyecto y carpeta. Automático pide el traspaso al agente cuando está libre y luego lo relanza solo; Preguntar muestra botones en el agente; Desactivado no hace nada. Las excepciones tienen prioridad sobre el valor de esta instalación: agente, persona en un proyecto, persona, proyecto, servicio. __DEN_CLI__ agents rotate",
+      "Cuando la conversación de un agente se ha compactado este número de veces (o se fusionó su pull request), Den lo vuelve a iniciar desde su traspaso: una conversación nueva con el mismo nombre, persona, proyecto y carpeta. Automático pide el traspaso al agente cuando está libre y luego lo relanza solo; Preguntar muestra botones en el agente; Desactivado no hace nada. Las excepciones tienen prioridad sobre el valor de esta instalación: agente, persona en un proyecto, persona, proyecto, servicio. Un agente permanente también se releva cuando su contexto supera el límite de tamaño, o a la hora de relevo diario. __DEN_CLI__ agents rotate",
     "set.agents.hub.d":
       "Conecta esta instalación al Hub de tu empresa: inicia sesión allí y apruébala. Así cada agente recibe las herramientas de Hub: buscar en Hub y publicar allí documentos y maquetas. Su empresa viene del token de esta instalación, y su proyecto de Hub, de Configuración del proyecto › Proyecto de Hub.",
     "set.agents.hub_github.d":
@@ -5105,7 +5120,7 @@
     "set.cli.sudo.d":
       "Solo se usa cuando un comando que ejecuta Den necesita sudo, y solo se pide entonces. No es un inicio de sesión: nada más lo necesita.",
     "set.cli.op_token.d":
-      "De dónde viene el token de la cuenta de servicio de 1Password de esta máquina, para un Den que se ejecuta como servicio. Define secrets.onepassword.token en config/local/user.yml: keychain:<service>, file:<path> o env:<VAR>. El token nunca se muestra.", // words-ok: the en string's own word, translated
+      "Un token de 1Password (empieza por ops_) que los agentes reciben al arrancar para leer secretos. Se guarda en esta máquina, en un archivo que solo tú puedes leer. Nunca se muestra.",
     "set.access.owner.d":
       "La cuenta de GitHub a la que pertenece este Den. Vincularla solo guarda su id (el token se descarta), y desde entonces esa cuenta puede iniciar sesión desde cualquier dispositivo. __DEN_CLI__ web owner link hace lo mismo desde la línea de comandos.", // words-ok: the en string's own word, translated
     "set.access.devices.d":

@@ -24,5 +24,5 @@ export interface ResolvedService {
 export interface ResolvedProject {
   name: string;
   services: Record<string, ResolvedService>;
-  networks?: Record<string, { name?: string }>;
+  networks?: Record<string, { name?: string; external?: boolean }>;
 }

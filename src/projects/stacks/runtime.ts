@@ -1,12 +1,29 @@
+import {
+  assertStackFree,
+  claimStack,
+  releaseClaim,
+  routeFiles,
+  routeHeader,
+  thisDen,
+} from "./claims.js";
+import { parseEdgeAliases, routedHosts, hasHosts } from "./edge-names.js";
+import {
+  assertStackCa,
+  removeStackCertificate,
+  stackCertificate,
+} from "./stack-cert.js";
+import { StackEdgeError } from "../../edge/stack-edge.js";
 import { createHash, randomBytes } from "crypto";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
+import * as yaml from "yaml";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { getReposRoot } from "../../shared/den-config.js";
 import { getStateDir } from "../../shared/paths.js";
 import { product } from "../../shared/product.js";
-import { edgeNames } from "../../edge/render.js";
+import { withoutAddedOp } from "../../secrets/command-op.js";
+import { edgeDomains, edgeNames, routeHost } from "../../edge/render.js";
 import type { EdgeConfig } from "../../edge/types.js";
 import {
   containerName,
@@ -36,7 +53,7 @@ function run(
   const r = spawnSync(cmd, args, {
     cwd: opts.cwd,
     encoding: "utf-8",
-    env: { ...process.env, ...opts.env },
+    env: withoutAddedOp({ ...process.env, ...opts.env }),
     stdio: opts.inherit ? "inherit" : "pipe",
     maxBuffer: 64 * 1024 * 1024,
   });
@@ -273,22 +290,105 @@ function ensureNetwork(name: string): void {
     must("docker", ["network", "create", name]);
 }
 
-function connect(network: string, container: string): void {
-  const r = run("docker", ["network", "connect", network, container]);
+function connect(
+  network: string,
+  container: string,
+  aliases: readonly string[] = [],
+): void {
+  const r = run("docker", [
+    "network",
+    "connect",
+    ...aliases.flatMap((a) => ["--alias", a]),
+    network,
+    container,
+  ]);
   if (r.code !== 0 && !/already exists|already connected/i.test(r.err))
     throw new Error(`docker network connect ${network} ${container}: ${r.err}`);
+}
+
+const BUILTIN_NETWORKS = new Set(["bridge", "host", "none"]);
+
+function ownEdgeNetworks(edge: EdgeConfig): Set<string> {
+  return new Set([
+    edgeNames(edge.org).network,
+    ...(edge.networks ?? []),
+    ...(edge.dockerLabels ? [edge.dockerLabels.network] : []),
+  ]);
+}
+
+function runningNetworks(
+  project: string,
+  links: ReadonlySet<string>,
+): string[] {
+  const r = run("docker", [
+    "ps",
+    "--filter",
+    `label=com.docker.compose.project=${project}`,
+    "--format",
+    "{{.Networks}}",
+  ]);
+  if (r.code !== 0) return [];
+  return [...new Set(r.out.split(/[,\s]+/))].filter(
+    (n) => n && !BUILTIN_NETWORKS.has(n) && !links.has(n),
+  );
+}
+
+function linkNetworks(contexts: StackContext[]): Set<string> {
+  return new Set(
+    contexts.flatMap((c) =>
+      Object.values(c.stacks).flatMap((s) =>
+        s.uses.map((p) => linkNetwork(s.name, p, c.workspace)),
+      ),
+    ),
+  );
+}
+
+function edgeAliases(edge: EdgeConfig): Map<string, string[]> {
+  return parseEdgeAliases(
+    run("docker", [
+      "inspect",
+      "-f",
+      "{{json .NetworkSettings.Networks}}",
+      edgeNames(edge.org).container,
+    ]).out,
+  );
+}
+
+function edgeHostNames(contexts: StackContext[]): string[] {
+  const edge = contexts[0].edge;
+  const hosts = new Set(routedHosts(edge.stateDir));
+  for (const ctx of contexts) {
+    if (ctx.edge.stateDir !== edge.stateDir) continue;
+    for (const s of Object.values(ctx.stacks))
+      for (const route of Object.keys(s.routes))
+        for (const d of edgeDomains(ctx.edge))
+          hosts.add(routeHost(`${route}.${s.name}`, d).toLowerCase());
+  }
+  return [...hosts].sort();
 }
 
 function joinEdge(
   edge: EdgeConfig,
   nets: string[],
-  on: ReadonlySet<string> = new Set(),
+  hosts: string[],
+  on: Map<string, string[]>,
 ): string[] {
   const container = edgeNames(edge.org).container;
   const joined: string[] = [];
   for (const n of nets) {
-    if (on.has(n)) continue;
-    connect(n, container);
+    if (n === edgeNames(edge.org).network) continue;
+    const have = on.get(n);
+    if (have) {
+      if (hasHosts(have, hosts)) continue;
+      run("docker", ["network", "disconnect", n, container]);
+    }
+    try {
+      connect(n, container, hosts);
+    } catch (err) {
+      if (have) connect(n, container);
+      throw err;
+    }
+    on.set(n, hosts);
     joined.push(n);
   }
   return joined;
@@ -308,9 +408,56 @@ function writeStackRoutes(
     fs.rmSync(file, { force: true });
     return;
   }
-  const text = renderStackRoutes(ctx.edge, s, resolved);
-  assertStackRoutes(s.name, text);
-  writeFileAtomic(file, text);
+  const project = projectName(s.name, ctx.workspace);
+  const rendered = renderStackRoutes(ctx.edge, s, resolved);
+  assertStackRoutes(s.name, rendered);
+  const cert = stackCertificate(ctx.edge, s.name, project);
+  writeFileAtomic(
+    file,
+    (ctx.edge.managed === false
+      ? routeHeader(s.name, routedNetworks(s, resolved))
+      : "") +
+      rendered +
+      (cert ? yaml.stringify({ tls: { certificates: [cert] } }) : ""),
+  );
+}
+
+function otherDensNetworks(
+  edge: EdgeConfig,
+): { project: string; nets: string[] }[] {
+  const me = thisDen().id;
+  return routeFiles(edge.stateDir).flatMap(({ file, header }) => {
+    const project = /^stack-(.+)\.ya?ml$/.exec(path.basename(file))?.[1];
+    if (!project || header?.id === me) return [];
+    if (!header && edge.managed !== false) return [];
+    const nets = header
+      ? header.networks.filter(
+          (n) => run("docker", ["network", "inspect", n]).code === 0,
+        )
+      : runningNetworks(project, new Set()).filter((n) => !n.includes("--"));
+    return nets.length ? [{ project, nets }] : [];
+  });
+}
+
+function takenElsewhere(ctx: StackContext, stack: string): boolean {
+  try {
+    assertStackFree(ctx.edge, stack);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+export function assertStackStartable(ctx: StackContext, s: StackConfig): void {
+  assertStackFree(ctx.edge, s.name);
+  if (ctx.edge.managed !== false) return;
+  const edge = edgeNames(ctx.edge.org).container;
+  if (!running(edge))
+    throw new StackEdgeError(
+      "stack_edge.not_running",
+      `the shared edge (${edge}) is not running; start it from the Den that runs it`,
+    );
+  assertStackCa(ctx.edge);
 }
 
 export function rejoinEdgeNetworks(
@@ -319,47 +466,50 @@ export function rejoinEdgeNetworks(
 ): string[] {
   if (!contexts.length) return [];
   const edge = contexts[0].edge;
-  const on = new Set(
-    run("docker", [
-      "inspect",
-      "-f",
-      "{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}",
-      edgeNames(edge.org).container,
-    ]).out.split(/\s+/),
-  );
-  const joined: string[] = [];
+  const links = linkNetworks(contexts);
   const seen = new Set<string>();
+  const live: { project: string; nets: string[] }[] = [];
+  const failed = (project: string, err: unknown) =>
+    onLine(
+      `  ${project}: not rejoined (${(err as Error).message.split("\n")[0]})`,
+    );
   for (const ctx of contexts) {
     if (ctx.edge.stateDir !== edge.stateDir) continue;
     for (const s of Object.values(ctx.stacks)) {
       const project = projectName(s.name, ctx.workspace);
       if (seen.has(project)) continue;
       seen.add(project);
-      if (!fs.existsSync(stackRoutesFile(edge, project))) continue;
-      const up = run("docker", [
-        "ps",
-        "-q",
-        "--filter",
-        `label=com.docker.compose.project=${project}`,
-      ]);
-      if (up.code !== 0 || !up.out) continue;
-      try {
-        for (const n of joinEdge(
-          edge,
-          routedNetworks(s, resolve(ctx, s)),
-          on,
-        )) {
-          on.add(n);
-          joined.push(n);
-          onLine(`  rejoined ${n} (${project})`);
+      const nets = runningNetworks(project, links);
+      if (!nets.length) continue;
+      if (fs.existsSync(stackRoutesFile(edge, project)))
+        try {
+          const resolved = resolve(ctx, s);
+          nets.push(...routedNetworks(s, resolved));
+          if (
+            !projectOwnership(ctx, s).foreign.length &&
+            !takenElsewhere(ctx, s.name)
+          )
+            writeStackRoutes(ctx, s, resolved);
+        } catch (err) {
+          failed(project, err);
         }
-      } catch (err) {
-        onLine(
-          `  ${project}: not rejoined (${(err as Error).message.split("\n")[0]})`,
-        );
-      }
+      live.push({ project, nets: [...new Set(nets)].sort() });
     }
   }
+  live.push(...otherDensNetworks(edge));
+  if (!live.length) return [];
+  const hosts = edgeHostNames(contexts);
+  const on = edgeAliases(edge);
+  const joined: string[] = [];
+  for (const { project, nets } of live)
+    try {
+      for (const n of joinEdge(edge, nets, hosts, on)) {
+        joined.push(n);
+        onLine(`  rejoined ${n} (${project})`);
+      }
+    } catch (err) {
+      failed(project, err);
+    }
   return joined;
 }
 
@@ -376,8 +526,11 @@ export function stackUp(
   opts: {
     build?: boolean;
     secretEnv?: Record<string, string>;
+    service?: string;
   } = {},
 ) {
+  assertStackStartable(ctx, s);
+  claimStack(ctx.edge, s.name);
   const secrets = secretComposeEnv(s, opts.secretEnv);
   const resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
   const needs = providerServices(s);
@@ -407,7 +560,7 @@ export function stackUp(
       "up",
       "-d",
       ...(opts.build ? ["--build"] : []),
-      "--remove-orphans",
+      ...(opts.service === undefined ? ["--remove-orphans"] : [opts.service]),
     ],
     {
       cwd: repoDir(s),
@@ -423,12 +576,51 @@ export function stackUp(
       connect(net, containerName(projectName(s.name, ctx.workspace), svc));
   }
   const nets = routedNetworks(s, resolved);
-  joinEdge(ctx.edge, nets);
   writeStackRoutes(ctx, s, resolved);
+  const own = runningNetworks(resolved.name, linkNetworks([ctx]));
+  const on = edgeAliases(ctx.edge);
+  const unjoined = [...new Set([...nets, ...own])].filter((n) => !on.has(n));
+  joinEdge(ctx.edge, unjoined.sort(), edgeHostNames([ctx]), on);
   return { project: resolved.name, networks: nets };
 }
 
+function usedByOthers(
+  edge: EdgeConfig,
+  network: string,
+  project: string,
+): boolean {
+  const mine = new Set(["", project, edgeNames(edge.org).project]);
+  return run("docker", [
+    "ps",
+    "--filter",
+    `network=${network}`,
+    "--format",
+    '{{.Label "com.docker.compose.project"}}',
+  ])
+    .out.split("\n")
+    .some((p) => !mine.has(p.trim()));
+}
+
+function stackNetworks(ctx: StackContext, s: StackConfig): string[] {
+  const project = projectName(s.name, ctx.workspace);
+  const nets = new Set(runningNetworks(project, linkNetworks([ctx])));
+  try {
+    const resolved = resolve(ctx, s);
+    for (const [key, def] of Object.entries(resolved.networks ?? {})) {
+      const name = def.name ?? `${resolved.name}_${key}`;
+      if (def.external) nets.delete(name);
+      else nets.add(name);
+    }
+    for (const n of routedNetworks(s, resolved)) nets.add(n);
+  } catch {
+    /* empty */
+  }
+  const own = ownEdgeNetworks(ctx.edge);
+  return [...nets].filter((n) => !own.has(n)).sort();
+}
+
 export function stackDown(ctx: StackContext, s: StackConfig): void {
+  assertStackFree(ctx.edge, s.name);
   assertStackOwned(ctx, s, "down");
   fs.rmSync(stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace)), {
     force: true,
@@ -439,12 +631,10 @@ export function stackDown(ctx: StackContext, s: StackConfig): void {
   const args = fs.existsSync(override)
     ? overrideArgs(ctx, s)
     : baseArgs(ctx, s);
-  try {
-    for (const n of routedNetworks(s, resolve(ctx, s)))
+  const project = projectName(s.name, ctx.workspace);
+  for (const n of stackNetworks(ctx, s))
+    if (!usedByOthers(ctx.edge, n, project))
       run("docker", ["network", "disconnect", n, edge]);
-  } catch {
-    /* empty */
-  }
   must("docker", [...args, "down"], {
     cwd: dir,
     env: interpolationEnv(ctx, s),
@@ -462,6 +652,13 @@ export function stackDown(ctx: StackContext, s: StackConfig): void {
       ]);
     run("docker", ["network", "rm", net]);
   }
+  removeStackCertificate(ctx.edge, project);
+  releaseClaim(ctx.edge, s.name);
+}
+
+export function stackDownForRestart(ctx: StackContext, s: StackConfig): void {
+  assertStackStartable(ctx, s);
+  stackDown(ctx, s);
 }
 
 export function stackRestartService(
@@ -470,6 +667,7 @@ export function stackRestartService(
   service: string,
   opts: { secretEnv?: Record<string, string> } = {},
 ): void {
+  assertStackFree(ctx.edge, s.name);
   assertStackOwned(ctx, s, "restart");
   const secrets = secretComposeEnv(s, opts.secretEnv);
   const override = path.join(stackDir(ctx, s), "override.yml");
@@ -479,6 +677,24 @@ export function stackRestartService(
   must("docker", [...args, "restart", service], {
     cwd: repoDir(s),
     env: { ...composeEnv(ctx, s), ...secrets },
+    inherit: true,
+  });
+}
+
+export function stackStopService(
+  ctx: StackContext,
+  s: StackConfig,
+  service: string,
+): void {
+  assertStackFree(ctx.edge, s.name);
+  assertStackOwned(ctx, s, "down");
+  const override = path.join(stackDir(ctx, s), "override.yml");
+  const args = fs.existsSync(override)
+    ? overrideArgs(ctx, s)
+    : baseArgs(ctx, s);
+  must("docker", [...args, "stop", service], {
+    cwd: repoDir(s),
+    env: interpolationEnv(ctx, s),
     inherit: true,
   });
 }

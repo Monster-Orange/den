@@ -1,6 +1,7 @@
 import { redrawSettings, undoToast } from "/page-kit/ui/action-den.js";
 import { wireCombo } from "/page-kit/ui/combobox.js";
 import {
+  ROT_KEYS,
   ROT_SCOPES,
   escR,
   rotPickItems,
@@ -1170,7 +1171,7 @@ function hubUrlField(row, b, t) {
     type: "url",
     label: t("set.ui.hub.address"),
     placeholder: "https://hub.example.com",
-    value: b.url || "",
+    value: b.url || b.defaultUrl || "",
   };
 }
 
@@ -2273,6 +2274,8 @@ export function renderRotation(host, ctx) {
     if (key === "on_due") return host.querySelector("#rot-a-due").value;
     if (key === "on_pr_merged")
       return host.querySelector("#rot-a-pr").value === "true";
+    if (key !== "after_compactions")
+      return rotationValue(key, host.querySelector(`#rot-a-${key}`).value);
     if (host.querySelector("#rot-a-never").checked) return "never";
     return Number(host.querySelector("#rot-a-n").value);
   };
@@ -2293,7 +2296,7 @@ export function renderRotation(host, ctx) {
       showFor();
       return;
     }
-    if (!k || k === "after_compactions" || e.target.tagName !== "SELECT")
+    if (!k || e.target.tagName !== "SELECT")
       return;
     const v = e.target.value;
     void put({
@@ -2305,13 +2308,14 @@ export function renderRotation(host, ctx) {
   host.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.hasAttribute("data-rot-save-after")) {
-      const v = host.querySelector("#rot-after_compactions")?.value.trim();
+    const key = b.dataset.rotSave;
+    if (key) {
+      const v = host.querySelector(`#rot-${key}`)?.value.trim();
       void put(
         {
           scope: "install",
-          key: "after_compactions",
-          value: v ? rotationValue("after_compactions", v) : null,
+          key,
+          value: v ? rotationValue(key, v) : null,
         },
         b,
       );
@@ -2362,11 +2366,7 @@ async function rotPut(ctx, body, pressed) {
 
 let rotFor = null;
 
-const ROT_KEY_EN = {
-  after_compactions: "After compactions",
-  on_due: "When due",
-  on_pr_merged: "When its PR merges",
-};
+const ROT_KEY_EN = Object.fromEntries(ROT_KEYS);
 const ROT_OPTS = {
   on_due: ["auto", "ask", "off"],
   on_pr_merged: ["true", "false"],

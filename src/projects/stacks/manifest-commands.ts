@@ -18,6 +18,18 @@ function denBin(): string {
   return JSON.stringify(path.join(getDistRoot(), "bin", `${product().cli}`));
 }
 
+export function stackCommandLine(
+  sub: string,
+  stackName: string,
+  workspace: string,
+  service?: string,
+): string {
+  const base = `${denBin()} stack ${sub} ${stackName} -w ${workspace}`;
+  return service === undefined
+    ? base
+    : `${base} --service ${JSON.stringify(service)}`;
+}
+
 export function composeCommands(
   manifest: RawManifest,
   subsystem: string,
@@ -25,22 +37,21 @@ export function composeCommands(
   workspace: string,
 ): Record<string, CommandDef> {
   if (!manifest.compose) return {};
+  const service = isPrimary(manifest, subsystem) ? undefined : subsystem;
   const stack = (sub: string) => ({
-    cmd: `${denBin()} stack ${sub} ${manifestStackName(manifest, repoName)} -w ${workspace}`,
+    cmd: stackCommandLine(
+      sub,
+      manifestStackName(manifest, repoName),
+      workspace,
+      service,
+    ),
     detachable: false,
   });
-  if (!isPrimary(manifest, subsystem))
-    return {
-      restart: {
-        ...stack("restart"),
-        cmd: `${stack("restart").cmd} --service ${JSON.stringify(subsystem)}`,
-      },
-    };
   return {
     up: stack("up"),
     down: stack("down"),
     restart: stack("restart"),
-    logs: stack("logs"),
+    ...(service === undefined ? { logs: stack("logs") } : {}),
   };
 }
 

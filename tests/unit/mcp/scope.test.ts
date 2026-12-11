@@ -91,6 +91,7 @@ const cfg: ResolvedMcpConfig = {
   runTestsEnvs: ["local"],
   logsRemote: false,
   approvals: true,
+  features: { verify: true, releases: true },
 };
 
 const SCOPE: McpScope = { workspace: "north", actor: "agent:planner" };
@@ -295,7 +296,7 @@ describe("a scoped server refuses another workspace", () => {
     expect(
       work(calls).filter(
         (c) =>
-          c.path !== "/api/services" ||
+          !["/api/services", "/api/stacks"].includes(c.path) ||
           (c.query as Query | undefined)?.workspace !== "north",
       ),
     ).toEqual([]);

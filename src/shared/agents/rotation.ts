@@ -8,7 +8,10 @@ export const ROTATION_FILE = "rotation.json";
 export const HANDOFF_FILE = "handoff.md";
 export const HANDOFFS_DIR = "handoffs";
 
-export type RotateReason = "compactions" | "pr-merged";
+export type RotateReason = "compactions" | "pr-merged" | "context" | "daily";
+
+const isStandingTrigger = (due: RotateReason | undefined): boolean =>
+  due === "context" || due === "daily";
 
 export type RelaunchReason = RotateReason | "manual" | "resume_failed";
 
@@ -129,7 +132,13 @@ export function readRotation(filesDir: string): RotationState | null {
   if (typeof o.lastCompactAt === "string") s.lastCompactAt = o.lastCompactAt;
   if (typeof o.lastTrigger === "string") s.lastTrigger = o.lastTrigger;
   if (typeof o.pendingTrigger === "string") s.pendingTrigger = o.pendingTrigger;
-  if (o.due === "compactions" || o.due === "pr-merged") s.due = o.due;
+  if (
+    o.due === "compactions" ||
+    o.due === "pr-merged" ||
+    o.due === "context" ||
+    o.due === "daily"
+  )
+    s.due = o.due;
   if (typeof o.dueAt === "string") s.dueAt = o.dueAt;
   if (count(o.asked)) s.asked = count(o.asked);
   if (typeof o.askedAt === "string") s.askedAt = o.askedAt;
@@ -234,7 +243,7 @@ export function launchRotation(
         compactions: 0,
         after,
       };
-  if (after === 0) {
+  if (after === 0 && !isStandingTrigger(s.due)) {
     delete s.due;
     delete s.dueAt;
   }
@@ -306,7 +315,8 @@ export function markDue(
   now: Date = new Date(),
 ): boolean {
   const s = readRotation(filesDir);
-  if (!s || s.after === 0 || s.due) return false;
+  if (!s || s.due || (s.after === 0 && !isStandingTrigger(reason)))
+    return false;
   if (conversation && s.conversation && s.conversation !== conversation)
     return false;
   writeRotation(filesDir, { ...s, due: reason, dueAt: now.toISOString() });
@@ -359,11 +369,59 @@ export function clearDue(filesDir: string, reason: RotateReason): boolean {
   return true;
 }
 
+export interface StandingTriggerInput {
+  tokens: number;
+  startTokens?: number;
+  afterContextTokens: number;
+  dailyHour: number;
+  now: Date;
+  timeZone?: string;
+  sessionStartedAt?: string;
+}
+
+function lastHourMark(now: Date, hour: number, timeZone?: string): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    ...(timeZone && isTimeZone(timeZone) ? { timeZone } : {}),
+  }).formatToParts(now);
+  const num = (t: string) =>
+    Number(parts.find((p) => p.type === t)?.value ?? "0");
+  const since = ((num("hour") - hour + 24) % 24) * 60 + num("minute");
+  const floored = Math.floor(now.getTime() / 60000) * 60000;
+  return floored - since * 60000;
+}
+
+export const CONTEXT_GROWTH_TOKENS = 50_000;
+
+export function standingTriggerDue(
+  s: RotationState | null,
+  i: StandingTriggerInput,
+): RotateReason | undefined {
+  if (!s) return undefined;
+  if (
+    i.afterContextTokens > 0 &&
+    i.tokens > i.afterContextTokens &&
+    i.tokens >= (i.startTokens ?? 0) + CONTEXT_GROWTH_TOKENS
+  )
+    return "context";
+  if (i.dailyHour >= 0 && i.sessionStartedAt) {
+    const started = Date.parse(i.sessionStartedAt);
+    if (
+      Number.isFinite(started) &&
+      lastHourMark(i.now, i.dailyHour, i.timeZone) > started
+    )
+      return "daily";
+  }
+  return undefined;
+}
+
 export function dueFor(
   s: RotationState | null,
   conversation?: string,
 ): RotateReason | undefined {
-  if (!s || s.after === 0) return undefined;
+  if (!s || (s.after === 0 && !isStandingTrigger(s.due))) return undefined;
   if (conversation && s.conversation && s.conversation !== conversation)
     return undefined;
   if (s.due) return s.due;
@@ -400,7 +458,18 @@ export interface RotationPolicy {
   afterCompactions: number;
   onDue: "auto" | "ask" | "off";
   onPrMerged: boolean;
-  from?: { after_compactions: string; on_due: string; on_pr_merged: string };
+  standing?: boolean;
+  afterContextTokens?: number;
+  dailyHour?: number;
+  relaunchGapMinutes?: number;
+  from?: {
+    after_compactions: string;
+    on_due: string;
+    on_pr_merged: string;
+    after_context_tokens: string;
+    daily_hour: string;
+    relaunch_gap_minutes: string;
+  };
 }
 
 export interface RotationInfo {
@@ -443,8 +512,10 @@ export function rotationInfo(
   ) {
     delete s.due;
   }
-  if (policy && !policy.onPrMerged && s.due === "pr-merged") delete s.due;
-  const merged = policy ? policy.onPrMerged : true;
+  const merged = policy
+    ? policy.onPrMerged && policy.standing !== false
+    : true;
+  if (!merged && s.due === "pr-merged") delete s.due;
   const due =
     dueFor(s) ??
     (s.after > 0 && merged && rec.outcome?.prMerged ? "pr-merged" : undefined);
@@ -485,6 +556,8 @@ export function reasonText(
   if (reason === "manual") return "a relaunch from its last handoff";
   if (reason === "resume_failed")
     return "a resume with no conversation to continue";
+  if (reason === "context") return "its context passed the size limit";
+  if (reason === "daily") return "the daily rotation hour";
   return reason === "pr-merged"
     ? "PR merged"
     : `${compactions} ${compactions === 1 ? "compaction" : "compactions"}`;
@@ -550,7 +623,11 @@ export function rotationInstruction(
   const why =
     reason === "pr-merged"
       ? "its pull request merged"
-      : `it has compacted ${compactions === 1 ? "once" : `${compactions} times`}`;
+      : reason === "context"
+        ? "its context passed the size limit"
+        : reason === "daily"
+          ? "the daily rotation hour passed"
+          : `it has compacted ${compactions === 1 ? "once" : `${compactions} times`}`;
   const left = readRotation(filesDir)?.leftRunning ?? [];
   return [
     `Den: this session is done, because ${why} (session rotation).`,
