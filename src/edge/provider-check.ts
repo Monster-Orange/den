@@ -52,16 +52,22 @@ function answered(code: string | undefined): boolean {
   return !!code && code !== "404" && code !== "000";
 }
 
+type Exec = (
+  cmd: string,
+  args: string[],
+) => { code: number; out: string; err: string };
+
 export function routeLoadedProbe(
   edge: EdgeConfig,
   host: string,
   container: string,
+  exec: Exec = sh,
 ): Probe {
   const secure = edgeHttps(edge);
   const port = secure ? edge.ports?.https : edge.ports?.http;
   if (port)
     return () => {
-      const r = sh("curl", [
+      const r = exec("curl", [
         "-sk",
         "-m",
         "1",
@@ -76,7 +82,7 @@ export function routeLoadedProbe(
       return r.code === 0 && answered(r.out);
     };
   return () => {
-    const r = sh("docker", [
+    const r = exec("docker", [
       "exec",
       container,
       "wget",
@@ -98,15 +104,20 @@ export interface RouteWatch {
   file: string;
   probe?: Probe;
   answeredBefore: boolean;
+  at: number;
 }
 
-export function beginWatch(o: {
-  stateDir: string;
-  container: string;
-  file: string;
-  probe?: Probe;
-}): RouteWatch {
-  return { ...o, answeredBefore: o.probe?.() === true };
+export function beginWatch(
+  o: {
+    stateDir: string;
+    container: string;
+    file: string;
+    probe?: Probe;
+  },
+  now: () => number = realDeps.now,
+): RouteWatch {
+  const answeredBefore = o.probe?.() === true;
+  return { ...o, answeredBefore, at: now() };
 }
 
 export function settleWatches(
@@ -116,7 +127,9 @@ export function settleWatches(
 ): ProviderRejectedError[] {
   if (!watches.length) return [];
   const started = deps.now();
-  const since = new Date(started - 1000).toISOString();
+  const since = new Date(
+    Math.min(started, ...watches.map((w) => w.at)) - 1000,
+  ).toISOString();
   const until = started + (opts.windowMs ?? 3000);
   const pending = new Set(watches);
   const errors: ProviderRejectedError[] = [];

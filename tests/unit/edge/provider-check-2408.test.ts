@@ -4,6 +4,7 @@ import * as os from "os";
 import * as path from "path";
 import {
   beginWatch,
+  routeLoadedProbe,
   settleWatches,
   providerErrorLine,
   type ProviderCheckDeps,
@@ -115,5 +116,92 @@ describe("ask Traefik after a route file is written (issue 2408)", () => {
     expect(
       providerErrorLine("level=error providerName=docker", "stack-a.yml"),
     ).toBeNull();
+  });
+});
+
+describe("the log is read from the earliest write (issue 2408)", () => {
+  it("an error stamped just after the first of two writes is not missed when the settle starts 3 s later", () => {
+    const d = state(["stack-a.yml", "stack-b.yml"]);
+    const t0 = Date.parse("2026-12-11T12:00:00.000Z");
+    const c = { t: t0 + 3000 };
+    const deps: ProviderCheckDeps = {
+      logs: (_container, sinceIso) =>
+        t0 + 500 >= Date.parse(sinceIso) ? ERR("stack-a.yml") : "",
+      wait: (ms) => void (c.t += ms),
+      now: () => c.t,
+    };
+    const first = beginWatch(
+      { stateDir: d, container: "c", file: "stack-a.yml" },
+      () => t0,
+    );
+    const second = beginWatch(
+      { stateDir: d, container: "c", file: "stack-b.yml" },
+      () => t0 + 2500,
+    );
+    const errors = settleWatches([first, second], {}, deps);
+    expect(errors.map((e) => e.file)).toEqual(["stack-a.yml"]);
+    expect(fs.readdirSync(path.join(d, "rejected"))).toEqual(["stack-a.yml"]);
+  });
+});
+
+describe("routeLoadedProbe (issue 2408)", () => {
+  const edge = (ports: { http: number; https: number } | null, tls: boolean) =>
+    ({
+      domain: "acme.localhost",
+      aliases: [],
+      ports,
+      tls: { strategy: tls ? "mkcert" : "none", ca: null },
+    }) as never;
+
+  const exec = (out: string, err = "") => {
+    const calls: string[][] = [];
+    return {
+      calls,
+      fn: (cmd: string, args: string[]) => (
+        calls.push([cmd, ...args]),
+        { code: 0, out, err }
+      ),
+    };
+  };
+
+  it("with a published port, asks through curl with the Host header", () => {
+    const x = exec("200");
+    expect(
+      routeLoadedProbe(
+        edge({ http: 8080, https: 8443 }, false),
+        "h.x",
+        "c",
+        x.fn,
+      )(),
+    ).toBe(true);
+    expect(x.calls[0][0]).toBe("curl");
+    expect(x.calls[0]).toContain("Host: h.x");
+    expect(x.calls[0].at(-1)).toBe("http://127.0.0.1:8080/");
+  });
+
+  it("with no published port, asks from inside the edge with wget", () => {
+    const x = exec("", "  HTTP/1.1 302 Found");
+    expect(routeLoadedProbe(edge(null, false), "h.x", "edge-c", x.fn)()).toBe(
+      true,
+    );
+    expect(x.calls[0].slice(0, 4)).toEqual([
+      "docker",
+      "exec",
+      "edge-c",
+      "wget",
+    ]);
+    expect(x.calls[0]).toContain("Host: h.x");
+  });
+
+  it("404 and 000 are not answers; 200, 302 and 401 are", () => {
+    const probe = (code: string) =>
+      routeLoadedProbe(
+        edge({ http: 80, https: 443 }, false),
+        "h.x",
+        "c",
+        exec(code).fn,
+      )();
+    expect(["404", "000"].map(probe)).toEqual([false, false]);
+    expect(["200", "302", "401"].map(probe)).toEqual([true, true, true]);
   });
 });
