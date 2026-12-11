@@ -199,6 +199,11 @@ describe.each(["chromium", "webkit"])(
           );
         await marked(true);
         await marked(false);
+        expect(
+          await p
+            .locator('dialog[open] [data-entry="n"]')
+            .evaluate((e) => e.classList.contains("dn-flash")),
+        ).toBe(false);
       }));
   },
 );
