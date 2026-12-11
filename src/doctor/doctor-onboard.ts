@@ -48,6 +48,7 @@ export interface OnboardCheck {
   };
   held?: { action: string; title: string };
   code?: string;
+  addresses?: string[];
   contact?: "https" | "mailto";
   subject?: string;
   edgeImage?: EdgeImageKind;

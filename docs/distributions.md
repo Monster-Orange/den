@@ -2747,6 +2747,21 @@ user, and the CLI does that for you:
   the client it carries is what Den sees. Configuring the gateway is the
   gateway's job.
 
+- **Which addresses the edge publishes on** (issue 1808). By default the
+  edge publishes its ports on every address of the machine. To narrow it,
+  list IP addresses (IPv6 in brackets) in `edge.publish_addresses`, or set
+  "Proxy addresses" in Settings:
+
+  ```yaml
+  edge:
+    publish_addresses: [127.0.0.1, 100.64.0.5]
+  ```
+
+  It takes effect at the next `edge up`, which refuses an address this
+  machine doesn't have. Keep `127.0.0.1` if this machine's own browser and
+  Den reach the edge by a loopback name. Doctor names the addresses the
+  running edge publishes on.
+
 - **Idle upstream connections are dropped first** (#67). Each generated
   route's service uses the `den-upstream` servers transport, which closes
   an idle upstream connection after `edge.upstream_idle_seconds` (default

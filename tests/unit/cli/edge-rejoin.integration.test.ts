@@ -55,7 +55,10 @@ const connects = () =>
       return object === "network" && verb === "connect";
     });
 const routesFile = (project: string, dir = edgeDir) =>
-  write(path.join(dir, "dynamic", `stack-${project}.yml`), "http: {}\n");
+  write(
+    path.join(dir, "dynamic", `stack-${project}.yml`),
+    `http:\n  routers:\n    ${project}:\n      rule: Host(\`app.${project}.fixture.localhost\`)\n      service: ${project}\n  services:\n    ${project}:\n      loadBalancer:\n        servers:\n          - url: http://h:1\n`,
+  );
 
 beforeAll(() => {
   tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "den-rejoin-")));
@@ -184,12 +187,15 @@ describe("edge up rejoins running stacks' networks", () => {
     write(runningFile, "shop-main\nintruder-main\ndocs-main\n");
     const r = den(["edge", "up"]);
     expect(r.code).toBe(0);
+    expect(fs.existsSync(path.join(edgeDir, "rejected"))).toBe(false);
     expect(connects().sort()).toEqual([
       "network connect docs-main_default acme-edge",
       "network connect shop-main_default acme-edge",
     ]);
     const calls = fs.readFileSync(log, "utf-8");
-    expect(calls).not.toContain("intruder");
+    expect(calls).not.toContain("network connect intruder-main_default");
+    expect(calls).not.toContain("-p intruder-main");
+    expect(calls).toContain("--alias app.intruder-main.fixture.localhost");
     expect(calls).not.toContain("-p docs-main");
   });
 
