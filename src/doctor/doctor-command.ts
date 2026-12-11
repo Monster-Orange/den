@@ -190,6 +190,7 @@ import {
   type OnboardCheck,
   type OnboardDeps,
 } from "./doctor-onboard.js";
+import { hubAddressRows } from "../hub-link/hub-default.js";
 import { printJson } from "../shared/cli/json-out.js";
 import {
   pinDoctorText,
@@ -920,28 +921,6 @@ export function hubAgentTokenLines(
     });
   }
   return { lines, checks };
-}
-
-async function hubAddressRows(
-  st: import("../hub-link/hub.js").HubStatus,
-): Promise<{ lines: string[]; checks: OnboardCheck[] }> {
-  if (!st.configured || !st.connected) return { lines: [], checks: [] };
-  const [{ readDenUrlTell, denUrlTellRow }, { readWebUrl }] = await Promise.all(
-    [
-      import("../hub-link/hub-den-url.js"),
-      import("../edge/web-url.js"),
-    ],
-  );
-  const row = denUrlTellRow(
-    readDenUrlTell(getStateDir()),
-    readWebUrl()?.url,
-    st.url,
-  );
-  if (!row) return { lines: [], checks: [] };
-  return {
-    lines: [`  hub address  ⚠  ${row.detail}`],
-    checks: [{ id: "hub:den-url", status: "warn", detail: row.detail }],
-  };
 }
 
 export function hubProjectLines(

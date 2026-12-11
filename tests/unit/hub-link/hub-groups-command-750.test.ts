@@ -111,7 +111,7 @@ describe("issue 750: den hub groups", () => {
     );
     expect(r.code).toBe(2);
     expect(r.err.join("\n")).toMatch(
-      /usage: .*hub <put\|pull\|push\|link\|groups>/,
+      /usage: .*hub <connect\|put\|pull\|push\|link\|groups>/,
     );
     expect(hub.calls()).toBe(0);
   });
