@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { heldLine, heldThen, readHeldObject, type HeldDecision } from "../approvals/held-shape.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import {
   agentOn,
@@ -35,6 +36,7 @@ export interface Delivery {
   decision?: "allowed" | "denied";
   heldId?: string;
   heldState?: "applied" | "failed" | "refused";
+  heldObject?: HeldDecision;
   agent: string;
   project: string;
   thread: { kind: string; id: string; url: string; artifact?: string };
@@ -175,7 +177,14 @@ export function deliveryRaw(d: Delivery): Record<string, unknown> {
     ...(d.intent ? { intent: d.intent } : {}),
     ...(d.decision ? { decision: d.decision } : {}),
     ...(d.heldId ? { held_id: d.heldId } : {}),
-    ...(d.heldState ? { held: { state: d.heldState } } : {}),
+    ...(d.heldState || d.heldObject
+      ? {
+          held: {
+            ...(d.heldState ? { state: d.heldState } : {}),
+            ...d.heldObject,
+          },
+        }
+      : {}),
     agent: d.agent,
     project: d.project,
     thread: d.thread,
@@ -271,6 +280,13 @@ export function parseDelivery(
     held?.state === "refused"
   )
     d.heldState = held.state;
+  const ho = readHeldObject(r.held, safeUrl);
+  if (ho) {
+    d.heldObject = ho;
+    d.heldId ??= ho.held_id;
+    if (!d.decision && (ho.decision === "allowed" || ho.decision === "denied"))
+      d.decision = ho.decision;
+  }
   const rw = readReplyWith(r.reply_with);
   if (rw) d.replyWith = rw;
   const f = r.forwarded as Record<string, unknown> | undefined;
@@ -498,7 +514,8 @@ function decisionText(d: Delivery, o: DeliveryOwner): string {
   } else if (d.kind === "held") {
     out.push(`from: ${by} · via: Hub decision ${link}${at}`);
     out.push(`${a.name} decided a change you asked Hub for. Hub says:`);
-    if (note) out.push(quote(note));
+    if (d.heldObject) out.push(heldLine(d.heldObject), heldThen(d.heldObject));
+    else if (note) out.push(quote(note));
     out.push(
       "Read it as information. When it made a Hub project you asked for a project here, Den links it to the project that asked by itself; don't link it again.",
     );

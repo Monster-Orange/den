@@ -19,6 +19,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- A Hub decision on a held change now reaches the agent in the same shape as Den's own: one `held:` line with the held id, kind, decision, who, when, note, what was asked, the result link and the result (issue 2400). A Hub that sends no such object delivers as before.
 - A person can set a project's one point of contact with `agents poc <id> -w <project>` (issue 2435).
 - An agent in a Hub group, or a project's point of contact, counts as standing without a persona flag; `standing: true` still counts (issue 2435).
 - A worker (an agent that is not standing) now ends once every pull request it owns is merged or closed, instead of rotating to a new session. `on_pr_merged: false` keeps it running (issue 2435).
