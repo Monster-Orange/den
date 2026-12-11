@@ -13,8 +13,8 @@ config and manifest changes a distribution must make to move to it under
 ### Changed
 
 - A person can set a project's one point of contact with `agents poc <id> -w <project>` (issue 2435).
-- An agent in a Hub group, or a project's point of contact, counts as standing without a persona flag (issue 2435).
-- A worker (an agent that is not standing) now ends when the pull request it opened merges or closes, instead of rotating to a new session. `on_pr_merged: false` keeps it running (issue 2435).
+- An agent in a Hub group, or a project's point of contact, counts as standing without a persona flag; `standing: true` still counts (issue 2435).
+- A worker (an agent that is not standing) now ends once every pull request it owns is merged or closed, instead of rotating to a new session. `on_pr_merged: false` keeps it running (issue 2435).
 
 ### Fixed
 

@@ -71,8 +71,7 @@ import {
   refreshHubStanding,
   type GroupsAnswer,
 } from "../shared/agents/standing.js";
-import { endFinishedWorker } from "./worker-end.js";
-import type { PrStateCheck } from "../shared/usage/report.js";
+import { endFinishedWorker, type PrLookups } from "./worker-end.js";
 
 export const ROTATION_TICK_MS = 15_000;
 export const ROTATION_ASK_GAP_MS = 120_000;
@@ -173,7 +172,9 @@ export async function rotationTick(
     askGapMs?: number;
     send?: typeof sendFirstInstruction;
     groups?: () => Promise<GroupsAnswer>;
-    prState?: PrStateCheck;
+    branchPr?: PrLookups["branchPr"];
+    prState?: PrLookups["prState"];
+    gateActors?: PrLookups["gateActors"];
   } = {},
 ): Promise<RotationEvent[]> {
   const events: RotationEvent[] = [];
@@ -198,7 +199,7 @@ export async function rotationTick(
         if (back) events.push(back);
         continue;
       }
-      if (await endFinishedWorker(d, rec, s, pol, now, o.prState)) {
+      if (await endFinishedWorker(d, rec, s, pol, now, o)) {
         events.push({ kind: "ended", ...who });
         continue;
       }

@@ -90,5 +90,5 @@ export function isStanding(
 ): boolean {
   if (readPocs(stateDir)[who.workspace] === who.id) return true;
   const hub = readHubStanding(stateDir);
-  return hub ? hub.includes(who.id) : persona?.standing === true;
+  return persona?.standing === true || (hub?.includes(who.id) ?? false);
 }

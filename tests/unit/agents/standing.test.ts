@@ -50,13 +50,19 @@ describe("standing without Hub groups", () => {
 });
 
 describe("standing when connected to a Hub", () => {
-  it("is decided by this install's group lead and members, not the flag", () => {
+  it("keeps a persona standing: true agent that is in no group", () => {
+    const dir = tmp();
+    keepHubStanding(dir, groups);
+    expect(isStanding(dir, who("vision"), flag)).toBe(true);
+  });
+
+  it("counts this install's group lead and members", () => {
     const dir = tmp();
     keepHubStanding(dir, groups);
     expect(isStanding(dir, who("builder"))).toBe(true);
     expect(isStanding(dir, who("reviewer"))).toBe(true);
-    expect(isStanding(dir, who("elsewhere"), flag)).toBe(false);
-    expect(isStanding(dir, who("worker"), flag)).toBe(false);
+    expect(isStanding(dir, who("elsewhere"))).toBe(false);
+    expect(isStanding(dir, who("worker"))).toBe(false);
   });
 
   it("still counts the point of contact", () => {

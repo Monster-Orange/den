@@ -5977,10 +5977,20 @@ relaunches it from its handoff once the handoff passes. Under `ask`,
 on its own.
 
 **Standing agents and workers.** A standing agent keeps its name across
-sessions. On an install connected to a Hub with groups, standing agents are
-the ones that lead or belong to a Hub group, plus each project's point of
-contact. Without Hub groups they are the agents of personas with
-`standing: true`, plus the point of contact. Every other agent is a worker.
+sessions. An agent is standing when its persona has `standing: true`, or it
+leads or belongs to a Hub group on this install, or it is its project's point
+of contact. Every other agent is a worker.
+
+A worker ends when every pull request it owns is merged or closed and it has
+been idle for 10 minutes. It is not done while a branch in its folder, or in a
+worktree it added, has uncommitted changes or commits in no merged pull
+request, or while a gate run of its own is queued or running. It owns a pull request whose head branch is checked
+out in the folder it runs in (never the default branch or `next/queue`), and
+one its own `gh pr create` made. A pull request it only reads or comments on
+doesn't count. Den looks at GitHub every 5 minutes and stops a worker only
+between turns with no background work running. The conversation is kept, and a
+worker you resume stays up. `on_pr_merged: false` keeps a worker running. A
+worker still rotates after compactions.
 
 A project has at most one point of contact. A person sets it with
 `agents poc <id> -w <project>` and clears it with
