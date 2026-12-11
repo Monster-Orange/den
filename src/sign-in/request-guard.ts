@@ -692,6 +692,7 @@ export const AGENT_PERSON_WRITES: readonly string[] = [
   "/api/web-url/adopt",
   "/api/keep-running-after-logout",
   "/api/agents/signin-token",
+  "/api/secrets/op-token",
   "/api/agents/accounts",
   "/api/agents/accounts/token",
   "/api/agents/accounts/order",
