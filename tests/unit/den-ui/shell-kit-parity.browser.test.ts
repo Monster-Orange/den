@@ -248,7 +248,9 @@ beforeAll(async () => {
     throw err;
   }
   if (!CAPTURE && browser) envOff = await visualOff(browser, VISUAL_RECORD);
-  s = await startAgentsPageServer();
+  s = await startAgentsPageServer({
+    distYml: "features: { verify: true, releases: true }",
+  });
 }, 90_000);
 
 afterAll(async () => {

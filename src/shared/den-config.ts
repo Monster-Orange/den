@@ -4,6 +4,7 @@ import {
   type McpAction,
   resolveMcpActions,
 } from "./mcp-actions.js";
+import { featuresOf, type Features } from "./features.js";
 import { agentSwitches } from "./agents/agent-switches.js";
 import {
   checkCoachConfig,
@@ -129,6 +130,7 @@ export interface ReleaseConfig {
 }
 
 export interface DenConfig {
+  features?: unknown;
   skill_packs?: unknown;
   install_mode?: unknown;
   secrets?: SecretsConfig;
@@ -956,6 +958,7 @@ export function readDenConfig(): DenConfig {
       org: parsed?.org,
       applications: parsed?.applications,
       release: parsed?.release,
+      features: parsed?.features,
       service_env: parsed?.service_env,
       env_health_urls: parsed?.env_health_urls,
       security: parsed?.security,
@@ -1258,6 +1261,7 @@ export interface ResolvedMcpConfig {
   logsRemote: boolean;
   approvals: boolean;
   heldWaitMinutes?: number;
+  features?: Features;
 }
 
 export function readMcpConfig(
@@ -1289,6 +1293,7 @@ export function readMcpConfig(
       `mcp.approvals: true or false, not ${JSON.stringify(raw.approvals)}`,
     );
   return {
+    features: featuresOf(c),
     actions,
     ...(orgActions.length ? { notReadFromOrg: ["mcp.actions"] } : {}),
     runTestsEnvs: [...new Set(runTestsEnvs)],
