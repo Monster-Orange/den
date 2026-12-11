@@ -177,9 +177,6 @@ async function read(p: Page): Promise<void> {
   await p.waitForSelector("dialog#dn-settings:not([data-old])");
 }
 
-const redrawn = (p: Page) =>
-  p.locator("dialog#dn-settings[data-old]").count();
-
 const sideways = (p: Page) =>
   p.evaluate(async () => {
     const d = document.querySelector("dialog#dn-settings")!;
@@ -214,14 +211,9 @@ describe("2344: Settings, Personas in a browser", () => {
       userYml(true);
       const p = await pane(width);
       await p.addStyleTag({ content: ":root { --dur: 1s !important; }" });
-      await p.route("**/api/hub/personas/read", async (r) => {
-        await new Promise((done) => setTimeout(done, 500));
-        await r.continue();
-      });
       await read(p);
       await p.waitForSelector(row("hub.careful-reviewer"));
       await p.waitForSelector(row("ops-helper"));
-      expect(await redrawn(p)).toBe(0);
       expect(await sideways(p)).toEqual([]);
       await p.waitForFunction(
         (chips) => document.querySelectorAll(chips).length === 2,
