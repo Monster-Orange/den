@@ -844,7 +844,8 @@
     "set.ui.appKeyMake": "Make key",
     "set.ui.appKeyNoOrigin": "Add the web app to the list above first.",
     "set.ui.hub.waiting": "Waiting for you to approve this install in Hub…",
-    "set.ui.hub.notConnectedLine": "Not connected. Type your Hub's address, then Connect.",
+    "set.ui.hub.notConnectedLine":
+      "Not connected. Type your Hub's address, then Connect.",
     "set.ui.yourProjects": "Your projects",
     "set.ui.rot.noOverride": "No override",
     "set.ui.hub.docs": "Read about Hub",
@@ -1052,7 +1053,8 @@
     "set.ui.unpinX": "Unpin {name}",
     "set.ui.noPins": "Nothing pinned",
     "set.ui.setByIn": "Set by the distribution in {file}.",
-    "set.ui.setBy": "Set by the distribution in its config.", "set.ui.whoSignedIn": "People signed in to Den",
+    "set.ui.setBy": "Set by the distribution in its config.",
+    "set.ui.whoSignedIn": "People signed in to Den",
     "set.ui.showX": "Show {name}",
     "set.ui.hideX": "Hide {name}",
     "set.ui.show": "Show",
@@ -1061,7 +1063,8 @@
     "set.ui.default": "Default",
     "set.ui.saved": "✓ Saved",
     "set.ui.saveFailed": "✗ Save failed",
-    "set.ui.rowFailed": "Couldn't load this setting. Close Settings and open it again to retry.",
+    "set.ui.rowFailed":
+      "Couldn't load this setting. Close Settings and open it again to retry.",
     "set.ui.loadFailed": "Settings did not load.",
     "set.ui.reload": "Reload to try again.",
     "set.ui.matching": "{n} matching",
@@ -1081,6 +1084,8 @@
     "set.ui.rot.key.on_pr_merged": "When its PR merges",
     "set.ui.rot.key.after_context_tokens": "Context size limit",
     "set.ui.rot.key.daily_hour": "Daily rotation hour",
+    "set.ui.rot.key.relaunch_gap_minutes":
+      "Minutes between automatic relaunches",
     "set.ui.rot.pick.agent": "Pick an agent.",
     "set.ui.rot.pick.persona": "Pick a persona.",
     "set.ui.rot.pick.workspace": "Pick a project.",
@@ -1223,7 +1228,8 @@
     "setc.hub.d":
       "Den Hub is where your company's docs, mocks, comments and approvals live. Connect this install, and every agent can search and publish there, and gets the comments and decisions on its work.",
     "setc.alerts-server": "Alert delivery",
-    "setc.alerts-server.d": "How this Den gets alerts to your open tabs and devices: how long it waits, how long a push is kept, and how many tabs get them. They apply to the whole Den.",
+    "setc.alerts-server.d":
+      "How this Den gets alerts to your open tabs and devices: how long it waits, how long a push is kept, and how many tabs get them. They apply to the whole Den.",
     "setc.notifications": "Notifications",
     "setc.notifications.d":
       "What shows in the bell and counts on its badge. These are your own choices. Off means no bell item and no badge. The activity trail still records it.",
@@ -2546,11 +2552,14 @@
     "set.agents.max_subagents.d":
       "How many subagents the agents on this machine may run at once, all together. A start past this is refused, and the agent is told this setting's name. Unset, twice Agents at once. __DEN_CLI__ config agents.max_subagents=8",
     "set.agents.subagents_respect_load_hold": "No new subagents under load",
-    "set.agents.subagents_respect_load_hold.d": "On, while the machine's load is over the agents' load ceiling, a new subagent is refused, and the agent is told this setting's name. Off, subagents start whatever the load. __DEN_CLI__ config agents.subagents_respect_load_hold=true",
+    "set.agents.subagents_respect_load_hold.d":
+      "On, while the machine's load is over the agents' load ceiling, a new subagent is refused, and the agent is told this setting's name. Off, subagents start whatever the load. __DEN_CLI__ config agents.subagents_respect_load_hold=true",
     "set.agents.restart_after_update": "Restart agents after an update",
-    "set.agents.restart_after_update.d": "On, after Den updates itself, each agent still on the old Den's tools restarts once it is idle. It keeps its conversation, and no turn is cut. The bell says which agents restarted. Off, restart them yourself on the Agents page.",
+    "set.agents.restart_after_update.d":
+      "On, after Den updates itself, each agent still on the old Den's tools restarts once it is idle. It keeps its conversation, and no turn is cut. The bell says which agents restarted. Off, restart them yourself on the Agents page.",
     "set.agents.handoff_queue_minutes": "Queued handoff wait",
-    "set.agents.handoff_queue_minutes.d": "How long a handoff or relaunch asked while an agent is mid-turn waits for the turn to end. Past this, it is dropped and the bell says so. __DEN_CLI__ config agents.handoff_queue_minutes=30",
+    "set.agents.handoff_queue_minutes.d":
+      "How long a handoff or relaunch asked while an agent is mid-turn waits for the turn to end. Past this, it is dropped and the bell says so. __DEN_CLI__ config agents.handoff_queue_minutes=30",
     "set.agents.skill_packs": "Skill packs",
     "set.agents.skill_packs.d":
       "Skill packs Den gives its agents. Each is vendored in Den at a pinned version and never fetched. __DEN_CLI__ config skill_packs.on=false",
@@ -3422,11 +3431,14 @@
       "This is the agent that asked: it stops when you Allow, and its answer to you ends there.",
     "ap.det.agent_stop.reason": "Why: {v}",
     "ap.det.agent_stop.stopped": "It is already stopped.",
-    "ap.det.agent_stop.midturn": "It is mid-turn: Den stops it when its turn ends.",
+    "ap.det.agent_stop.midturn":
+      "It is mid-turn: Den stops it when its turn ends.",
     "ap.det.agent_stop.idle": "It is idle: Den stops it now.",
-    "ap.det.agent_stop.remove": "Each is removed after it stops: its history stays in the audit.",
+    "ap.det.agent_stop.remove":
+      "Each is removed after it stops: its history stays in the audit.",
     "ap.det.agent_stop.resumable": "Each stays resumable: this is not remove.",
-    "ap.det.agent_stop.self": "This list includes the agent that asked: it stops too, and its answer to you ends there.",
+    "ap.det.agent_stop.self":
+      "This list includes the agent that asked: it stops too, and its answer to you ends there.",
     "ap.det.agent_mode.loosens": "This lets {agent} act without asking you.",
     "ap.det.agent_mode.now": "Now: its own mode, {mode}",
     "ap.det.agent_mode.then": "Then: it follows the project, {mode}",
@@ -3876,7 +3888,9 @@
       "Came with an earlier Den. Read-only here; duplicate it to customize.",
     "pe.src.distribution.p":
       "Ships with your distribution. Read-only here; duplicate it to customize.",
-    "pe.src.local.p": "Yours, on this machine.", "pe.noHub": "No personas from Den Hub.", "pe.noneYet": "You have no personas yet.",
+    "pe.src.local.p": "Yours, on this machine.",
+    "pe.noHub": "No personas from Den Hub.",
+    "pe.noneYet": "You have no personas yet.",
     "pe.src.hub.p": "Shared through Den Hub. Read-only here.",
     "pe.src.project.p":
       "From this project's repo (.den/personas). Read-only here; change it in the repo.",
@@ -3900,8 +3914,10 @@
     "pf.need.instr": "Write its instructions.",
     "pf.need.desc": "Say in one line what it does.",
     "pf.packs": "Load skill packs",
-    "pf.roleHelp": "Fills in Instructions, Category and Permission. You can change them after.",
-    "pf.roleAsk": "Replace your Instructions, Category and Permission with {role}'s?",
+    "pf.roleHelp":
+      "Fills in Instructions, Category and Permission. You can change them after.",
+    "pf.roleAsk":
+      "Replace your Instructions, Category and Permission with {role}'s?",
     "pf.roleReplace": "Replace",
     "pf.roleKeep": "Keep mine",
     "pf.packsOwn": "On: uses this persona's own packs ({n}). Off: none.",
@@ -4110,14 +4126,20 @@
       "__DEN_TITLE__ restarted its terminal host on the installed version, so new agents and terminals start again. Agents resumed: {names}. No terminal was running. Cut mid-turn, and told to check their last step and carry on: {cut}.",
     "bell.m.rsTimedOut":
       "{id} was not restarted: still working after {min} min",
-    "bell.m.rsJob": "{id} was not restarted: a background job is running ({cmd}, {min} min)",
+    "bell.m.rsJob":
+      "{id} was not restarted: a background job is running ({cmd}, {min} min)",
     "bell.m.rsFailed": "{id} was not restarted",
-    "bell.m.rsUnknown": "{id} was not restarted: Den can't tell when its turn ends",
+    "bell.m.rsUnknown":
+      "{id} was not restarted: Den can't tell when its turn ends",
     "bell.m.agentsRefreshed": "Restarted for Den {v}'s tools: {ids}",
     "bell.m.noHub": "{n} agents started without Hub",
     "bell.m.restartFailed": "{name} didn't come back after a restart: {why}",
     "bell.m.unaskedExit":
       "{name} ended without Den asking (exit {code}): {why}",
+    "bell.m.contextStartOver":
+      "{name} starts at {tokens} tokens, over the {limit} limit, so Den won’t rotate it for that. Raise its context size limit.",
+    "bell.m.relaunchHeld":
+      "{name} is due again, but Den relaunched it less than {minutes} minutes ago, so it waits.",
     "bell.m.turnWaitExpired":
       "{name}'s queued request expired: Den didn't see its turn end within {minutes} min. Ask again, or do it now to interrupt it.",
     "bell.m.trust": "{name}: Waiting: trust this folder?",
@@ -9130,7 +9152,8 @@
     };
     wrapped.__denShell = true;
     window.fetch = wrapped;
-    if (window.denWrapEventSource) window.denWrapEventSource(csrfToken, sameOrigin);
+    if (window.denWrapEventSource)
+      window.denWrapEventSource(csrfToken, sameOrigin);
     if (!apiOffPage) csrfToken(false);
   }
 
@@ -9225,20 +9248,27 @@
   var kitDialog = null;
   function kitDlg() {
     if (!kitDialog)
-      kitDialog = Promise.all([import("/kit/dialog.js"), import("/page-kit/ui/dialog-den.js")]).then(function (r) {
+      kitDialog = Promise.all([
+        import("/kit/dialog.js"),
+        import("/page-kit/ui/dialog-den.js"),
+      ]).then(function (r) {
         r[1].useDenWords();
         return r[0];
       });
     return kitDialog;
   }
   function frameOf(m, spec, onLater) {
-    return m.mountDialog(m.dialogHtml(Object.assign({ kind: "panel", size: "md" }, spec)), {
-      show: false,
-      remove: false, onTop: true,
-      onClose: function (v) {
-        if (v === "close" || v === "cancel") onLater();
+    return m.mountDialog(
+      m.dialogHtml(Object.assign({ kind: "panel", size: "md" }, spec)),
+      {
+        show: false,
+        remove: false,
+        onTop: true,
+        onClose: function (v) {
+          if (v === "close" || v === "cancel") onLater();
+        },
       },
-    });
+    );
   }
   function apDialog(m) {
     if (ap.dlg) return ap.dlg;
@@ -9755,14 +9785,15 @@
     if (document.hidden || pr.polling || pr.off) return;
     if (ap.dlg && ap.dlg.open) return;
     pr.polling = true;
-    window.denTokenGet(csrfToken, rawFetch, "/api/web/waiting", {
-      cache: "no-store",
-      credentials: "same-origin",
-      signal:
-        typeof AbortSignal !== "undefined" && AbortSignal.timeout
-          ? AbortSignal.timeout(20000)
-          : undefined,
-    })
+    window
+      .denTokenGet(csrfToken, rawFetch, "/api/web/waiting", {
+        cache: "no-store",
+        credentials: "same-origin",
+        signal:
+          typeof AbortSignal !== "undefined" && AbortSignal.timeout
+            ? AbortSignal.timeout(20000)
+            : undefined,
+      })
       .then(function (r) {
         if (r.status === 401 || r.status === 403) pr.off = true;
         return r.ok ? r.json() : null;
@@ -10198,7 +10229,10 @@
         return;
       var to = a.hasAttribute("data-acct-open") ? "account" : "settings";
       var from = to === "account" ? "settings" : "account";
-      if (!a.closest(".dn").querySelector || !document.querySelector("dialog#dn-" + from + "[open]"))
+      if (
+        !a.closest(".dn").querySelector ||
+        !document.querySelector("dialog#dn-" + from + "[open]")
+      )
         return;
       e.preventDefault();
       e.stopPropagation();
@@ -10207,7 +10241,11 @@
       var u = new URL(location.href);
       u.searchParams.delete(from);
       if (from === "settings") u.searchParams.delete("project");
-      u.searchParams.set(to, new URLSearchParams(at).get(to) || (to === "account" ? "profile" : "general"));
+      u.searchParams.set(
+        to,
+        new URLSearchParams(at).get(to) ||
+          (to === "account" ? "profile" : "general"),
+      );
       u.hash = "";
       location.assign(u.pathname + u.search);
     },
@@ -10255,7 +10293,8 @@
         var m = mods[0];
         var api = window.denShell;
         if (api) mods[1].registerDenSettings(api);
-        var cats = (api && api.settingsCategories && api.settingsCategories()) || [];
+        var cats =
+          (api && api.settingsCategories && api.settingsCategories()) || [];
         var isCat = cats.some(function (c) {
           return c.id === want;
         });
@@ -10263,7 +10302,10 @@
           m.movedCategory(want) ||
           (isCat
             ? null
-            : m.accountPaneFor(want, (api && api.settings && api.settings()) || []));
+            : m.accountPaneFor(
+                want,
+                (api && api.settings && api.settings()) || [],
+              ));
         if (!pane) return openSettings(want);
         var u = new URL(location.href);
         u.searchParams.delete("settings");

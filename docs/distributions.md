@@ -5963,7 +5963,7 @@ relaunches it from its handoff once the handoff passes. Under `ask`,
 `no_handoff`). After a restart, a standing persona that rotated relaunches
 on its own.
 
-**Settings.** Five keys:
+**Settings.** Six keys:
 
 | Key                 | Values                 | Default |
 | ------------------- | ---------------------- | ------- |
@@ -5972,6 +5972,13 @@ on its own.
 | `on_pr_merged`      | `true` or `false`      | `true`  |
 | `after_context_tokens` | 20000 to 2000000, or `never` | 150000 |
 | `daily_hour`        | 0 to 23, or `off`    | `off`   |
+| `relaunch_gap_minutes` | 1 to 1440         | 30      |
+
+Den relaunches an agent by itself at most once per
+`relaunch_gap_minutes`; a rotation due sooner waits, with one bell entry.
+The size limit also waits for the conversation to grow 50000 tokens past
+the size it started at. A conversation that starts over the limit gets one
+bell entry and no relaunch at start.
 
 `after_context_tokens` and `daily_hour` apply to standing agents only, and
 like compaction rotation only to personas with Den's hooks on. Den
