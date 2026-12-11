@@ -47,7 +47,7 @@ function tell(
       link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,
     });
   } catch {
-    /* empty */
+    return;
   }
 }
 
