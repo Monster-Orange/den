@@ -371,6 +371,7 @@ export function clearDue(filesDir: string, reason: RotateReason): boolean {
 
 export interface StandingTriggerInput {
   tokens: number;
+  startTokens?: number;
   afterContextTokens: number;
   dailyHour: number;
   now: Date;
@@ -392,12 +393,18 @@ function lastHourMark(now: Date, hour: number, timeZone?: string): number {
   return floored - since * 60000;
 }
 
+export const CONTEXT_GROWTH_TOKENS = 50_000;
+
 export function standingTriggerDue(
   s: RotationState | null,
   i: StandingTriggerInput,
 ): RotateReason | undefined {
   if (!s) return undefined;
-  if (i.afterContextTokens > 0 && i.tokens > i.afterContextTokens)
+  if (
+    i.afterContextTokens > 0 &&
+    i.tokens > i.afterContextTokens &&
+    i.tokens >= (i.startTokens ?? 0) + CONTEXT_GROWTH_TOKENS
+  )
     return "context";
   if (i.dailyHour >= 0 && i.sessionStartedAt) {
     const started = Date.parse(i.sessionStartedAt);
@@ -451,14 +458,17 @@ export interface RotationPolicy {
   afterCompactions: number;
   onDue: "auto" | "ask" | "off";
   onPrMerged: boolean;
+  standing?: boolean;
   afterContextTokens?: number;
   dailyHour?: number;
+  relaunchGapMinutes?: number;
   from?: {
     after_compactions: string;
     on_due: string;
     on_pr_merged: string;
     after_context_tokens: string;
     daily_hour: string;
+    relaunch_gap_minutes: string;
   };
 }
 
@@ -502,8 +512,10 @@ export function rotationInfo(
   ) {
     delete s.due;
   }
-  if (policy && !policy.onPrMerged && s.due === "pr-merged") delete s.due;
-  const merged = policy ? policy.onPrMerged : true;
+  const merged = policy
+    ? policy.onPrMerged && policy.standing !== false
+    : true;
+  if (!merged && s.due === "pr-merged") delete s.due;
   const due =
     dueFor(s) ??
     (s.after > 0 && merged && rec.outcome?.prMerged ? "pr-merged" : undefined);

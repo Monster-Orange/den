@@ -4,6 +4,7 @@ import * as path from "path";
 import { connectHost } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
+import { noteCompaction } from "../../../src/shared/agents/rotation.js";
 import { setRotateValue } from "../../../src/shared/agents/rotate-settings.js";
 import {
   resolveAgentsDeps,
@@ -55,9 +56,13 @@ function turn(r: Rig, busy: boolean, cacheRead: number): void {
   const dir = path.join(r.dir, "cc", "projects", "p");
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${rec(r, "planner").resumeToken}.jsonl`);
+  const first = JSON.stringify({
+    type: "assistant",
+    message: { usage: { input_tokens: 10, cache_read_input_tokens: 30_000 } },
+  });
   fs.writeFileSync(
     file,
-    `${JSON.stringify({
+    `${first}\n${JSON.stringify({
       type: "assistant",
       message: {
         stop_reason: busy ? "tool_use" : "end_turn",
@@ -122,6 +127,31 @@ describe("rotationTick on context size", () => {
     );
   });
 
+  it("rotates a Hub group member that has no standing flag", async () => {
+    const r = await rig();
+    await started(r, false);
+    turn(r, false, 200_000);
+    const groups = async () => ({
+      state: "ok",
+      groups: [{ lead: { agentId: "planner", here: true }, members: [] }],
+    });
+    expect(
+      await rotationTick(resolveAgentsDeps(r.deps), T0, { send, groups }),
+    ).toMatchObject([{ kind: "asked" }]);
+  });
+
+  it("still rotates a worker after 3 compactions", async () => {
+    const r = await rig();
+    await started(r, false);
+    turn(r, false, 10);
+    const files = path.join(r.stateDir, "agent-files", "planner");
+    for (let i = 0; i < 3; i++)
+      noteCompaction(files, { session_id: rec(r, "planner").resumeToken }, 3);
+    expect(
+      await rotationTick(resolveAgentsDeps(r.deps), T0, { send }),
+    ).toMatchObject([{ kind: "asked" }]);
+  });
+
   it("says where the two new values came from", async () => {
     const r = await rig();
     await started(r, true);
@@ -129,9 +159,7 @@ describe("rotationTick on context size", () => {
     const d = resolveAgentsDeps(r.deps);
     expect(
       Object.keys(rotationSettings(d, "planner").effective!.from!),
-    ).toEqual(
-      expect.arrayContaining(["after_context_tokens", "daily_hour"]),
-    );
+    ).toEqual(expect.arrayContaining(["after_context_tokens", "daily_hour"]));
   });
 
   it("relaunches from the handoff and gives the reason", async () => {

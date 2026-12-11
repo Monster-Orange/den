@@ -35,6 +35,19 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/features/features-cli.integration.test.ts": [
+      "src/shared/features.ts",
+      "src/gate/cli/verify-command.ts",
+      "src/startup/cli-main.ts"
+    ],
+    "tests/unit/features/features-server.integration.test.ts": [
+      "src/shared/features.ts",
+      "src/ui/server/index.ts"
+    ],
+    "tests/unit/features/features-nav.browser.test.ts": [
+      "src/shared/features.ts",
+      "src/page-frame/ui/shell.js"
+    ],
     "tests/unit/server/setting-lines-2358.browser.test.ts": [
       "src/shared/setting-changes.ts",
       "src/settings/ui/setting-lines.js",
@@ -1304,6 +1317,7 @@
         "src/ui/server/public/transcript-view.js"
       ],
       "run": [
+        "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
@@ -1436,6 +1450,7 @@
     {
       "when": ["src/ui/server/public/environments.html"],
       "run": [
+        "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/environments-dead-host.browser.test.ts",
         "tests/unit/server/environments-view.browser.test.ts",
@@ -1538,6 +1553,7 @@
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -1674,6 +1690,7 @@
     {
       "when": ["src/ui/server/public/release.html"],
       "run": [
+        "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/environments-dead-host.browser.test.ts",
@@ -1700,6 +1717,7 @@
       "run": [
         "tests/unit/den-ui/nav-inventory.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/agents-pane-retry.browser.test.ts",
@@ -1834,6 +1852,7 @@
         "src/ui/server/public/verify.html"
       ],
       "run": [
+        "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
@@ -1851,6 +1870,7 @@
     {
       "when": ["src/ui/server/public/agent-composer.js"],
       "run": [
+        "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
         "tests/unit/server/agent-deep-link.browser.test.ts",
@@ -1980,6 +2000,7 @@
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -1989,6 +2010,7 @@
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
+        "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
@@ -2144,6 +2166,7 @@
     {
       "when": ["src/ui/server/public/view-scope.js"],
       "run": [
+        "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/environments-dead-host.browser.test.ts",
@@ -2219,6 +2242,7 @@
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -2228,6 +2252,7 @@
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
+        "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
@@ -2428,6 +2453,7 @@
         "src/settings/ui/settings-ui-gates.js",
         "src/settings/ui/settings-ui-hub-project.js",
         "src/settings/ui/settings-ui-hub.js",
+        "src/settings/ui/settings-ui-op-token.js",
         "src/settings/ui/settings-ui-project-actions.js",
         "src/settings/ui/settings-ui-projects.js",
         "src/settings/ui/settings-ui-runtimes.js",
@@ -2493,6 +2519,7 @@
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -2502,6 +2529,7 @@
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
+        "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
@@ -2955,6 +2983,7 @@
         "tests/unit/den-ui/settings-post-line-kit-webkit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
@@ -2964,6 +2993,7 @@
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
+        "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
         "tests/unit/scripts/doc-shots-guard.browser.test.ts",
@@ -3536,7 +3566,10 @@
     },
     {
       "when": ["scripts/org-name-gate.mjs"],
-      "run": ["tests/unit/test-infra/fast-checks.test.ts"],
+      "run": [
+        "tests/unit/test-infra/fast-checks.test.ts",
+        "tests/unit/test-infra/org-name-gate-hub-2468.test.ts"
+      ],
       "why": "tests that run scripts/org-name-gate.mjs"
     },
     {
@@ -4215,6 +4248,25 @@
         "src/ui/cli/index.ts"
       ],
       "run": ["tests/unit/engine-roots.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/gate/cli/verify-command.ts",
+        "src/shared/features.ts",
+        "src/startup/cli-main.ts"
+      ],
+      "run": ["tests/unit/features/features-cli.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/page-frame/ui/shell.js", "src/shared/features.ts"],
+      "run": ["tests/unit/features/features-nav.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/shared/features.ts", "src/ui/server/index.ts"],
+      "run": ["tests/unit/features/features-server.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

@@ -111,6 +111,7 @@ import {
 } from "../../test-installs/test-person-held.js";
 import { auditConfig } from "../../logs-audit/config-audit.js";
 import { userConfigPath } from "../../shared/den-config.js";
+import { readFeatures } from "../../shared/read-features.js";
 import { agentsLimitsData } from "../../shared/agents-limits-data.js";
 import {
   ownProjectCap,
@@ -384,7 +385,6 @@ import {
 } from "../../sign-in/auth/sudo-vault.js";
 import {
   notConfiguredMessage,
-  opTokenSourceSetting,
   secretsConfigWarnings,
 } from "../../secrets/stores/index.js";
 import { DEN_BANNER_LINES, DEN_SUBTITLE } from "../../shared/banner.js";
@@ -615,6 +615,7 @@ import {
 import {
   handleAccountsRoute,
   handleKeepRunningRoutes,
+  opTokenNow,
   handleSignInTokenRoute,
   noteKeepRunningOffer,
 } from "./keep-running-routes.js";
@@ -740,8 +741,6 @@ import {
   cliPrefix,
   isIpLiteral,
   machineLabel,
-  machineNameSetting,
-  patchMachineName,
   sshCommand,
   sshLogin,
   sshTarget,
@@ -865,26 +864,6 @@ interface HealthResult {
   focused?: boolean;
   workspaces?: string[];
   inView?: boolean;
-}
-
-let gitUserKept: { name?: string; email?: string } | null = null;
-function gitUser(): { name?: string; email?: string } {
-  if (gitUserKept) return gitUserKept;
-  const get = (k: string) => {
-    try {
-      return (
-        execFileSync("git", ["config", "--global", "--get", k], {
-          encoding: "utf-8",
-          timeout: 2000,
-          stdio: ["ignore", "pipe", "ignore"],
-        }).trim() || undefined
-      );
-    } catch {
-      return undefined;
-    }
-  };
-  gitUserKept = { name: get("user.name"), email: get("user.email") };
-  return gitUserKept;
 }
 
 function viewerRewrite(
@@ -1325,6 +1304,8 @@ const CONFIG_FREE_ROUTES = new Set([
 
 const CONFIG_FREE_PAGES = new Set(["/settings", "/settings.html", "/logs"]);
 
+import { featureRefused, homeWithoutLocal } from "./feature-routes.js";
+import { gitUser } from "./git-user.js";
 import {
   setSudoPassword,
   realSudoPath,
@@ -1642,7 +1623,6 @@ import { sweepAccessLog } from "../../edge/access-sweep.js";
 const EDGE_ACCESS_SWEEP_MS = 1000;
 import {
   edgeDomains,
-  edgeHttps,
   edgeNames,
   webRouteFindings,
   webRouteHosts,
@@ -1656,6 +1636,7 @@ import {
   runningEdgeServesApi,
   stopEdgeContainer,
 } from "../../edge/exposure.js";
+import { netData, netPatch } from "./net-settings.js";
 import { edgeStartRetrying, unsureHold } from "../../edge/start.js";
 import {
   watchEdgeContainer,
@@ -1669,9 +1650,9 @@ import {
   linksFor,
   openUrlFor,
   rehost,
-  type EdgeOrigin,
   type OpenLink,
 } from "../../projects/open-url.js";
+import { stackEdgeLink } from "../../edge/edge-link.js";
 
 import { product } from "../../shared/product.js";
 import {
@@ -5474,6 +5455,7 @@ function scheduleDeps(): ScheduleServerDeps {
   return {
     ...verifyDeps(),
     projects: () => workspaceNames(),
+    enabled: () => readFeatures().verify,
     bell: (n) => {
       notificationDeps().store.add(n);
     },
@@ -6155,6 +6137,9 @@ async function handleRequest(
     });
     return;
   }
+  const noApi = (body: object) => sendJson(res, body, 404);
+  const noPage = () => sendNotFound(req, res, pathname, requestId);
+  if (guard.ok && featureRefused(pathname, noApi, noPage)) return;
   if (guard.ok && pathname === "/api/agents/self/view") {
     if (req.method !== "POST") return sendMethodNotAllowed(res);
     return handleAgentViewRequest(req, res, guard);
@@ -6349,7 +6334,7 @@ async function handleRequest(
     pathname === "/local-dev.html"
   ) {
     if (!isLocalEnabled()) {
-      res.writeHead(302, { Location: "/verify" });
+      res.writeHead(302, { Location: homeWithoutLocal() });
       res.end();
       return;
     }
@@ -6364,7 +6349,7 @@ async function handleRequest(
 
   if (pathname === "/graph" || pathname === "/graph.html") {
     if (!isLocalEnabled()) {
-      res.writeHead(302, { Location: "/verify" });
+      res.writeHead(302, { Location: homeWithoutLocal() });
       res.end();
       return;
     }
@@ -6991,17 +6976,7 @@ async function handleRequest(
       meta: Pick<HealthResult, "runs" | "target" | "focused" | "workspaces">;
     }> = [];
     const focusName = getFocusedWorkspaceName();
-    let edgeDomain: string | null = null;
-    let edgeOrigin: EdgeOrigin | undefined;
-    try {
-      const edge = readEdgeConfig();
-      edgeDomain = edge.domain;
-      edgeOrigin = edgeHttps(edge)
-        ? { https: true, port: edge.ports?.https ?? 443 }
-        : { https: false, port: edge.ports?.http ?? 80 };
-    } catch {
-      /* empty */
-    }
+    const { edgeDomain, edgeOrigin } = stackEdgeLink();
     for (const { svc: resolved, ws } of services) {
       const manifest = readManifestAnyBranch(
         resolved.repoName,
@@ -9300,6 +9275,7 @@ async function handleRequest(
         terminals: terminalList,
         editor_overrides: user.editor_overrides ?? {},
         languages: SUPPORTED_LANGUAGES,
+        features: readFeatures(),
         ...cliRowSettings(user),
         graph: graphPrefs(user.graph),
         appearance: appearancePrefs(user.appearance),
@@ -9370,10 +9346,10 @@ async function handleRequest(
         agent_signin: await agentSigninView(),
         agent_accounts: agentAccountsView(),
         embed: embedSettings(user),
-        machine_name: machineNameSetting(user),
+        ...netData(user),
         machine_name_default: machineLabel(null, os.hostname()),
         ...agentGitSettingsData(user),
-        op_token_source: opTokenSourceSetting(),
+        op_token: opTokenNow(),
       });
     }
     if (req.method === "POST") {
@@ -9388,6 +9364,7 @@ async function handleRequest(
           language?: unknown;
           time_zone?: unknown;
           machine_name?: unknown;
+          edge_publish_addresses?: unknown;
           agents_git_name?: unknown;
           agents_git_email?: unknown;
           agents_layout?: unknown;
@@ -9649,10 +9626,8 @@ async function handleRequest(
           const e = patchEmbed(user, body.embed);
           if (!e.ok) return send400(res, e.error);
         }
-        if (body.machine_name !== undefined) {
-          const m = patchMachineName(user, body.machine_name);
-          if (!m.ok) return send400(res, m.error);
-        }
+        const net = netPatch(user, body.machine_name, body.edge_publish_addresses);
+        if (!net.ok) return send400(res, net.error);
         const git = [body.agents_git_name, body.agents_git_email] as const;
         const g = patchAgentGitBody(user, ...git);
         if (!g.ok) return send400(res, g.error);
@@ -9827,7 +9802,7 @@ async function handleRequest(
           shell: shellPrefs(user.shell, pinProjects()),
           language: uiLanguage(user.language),
           time_zone: timeZonePref(user.time_zone),
-          machine_name: machineNameSetting(user),
+          ...netData(user),
           ...agentGitSettingsData(user),
           agents_layout: agentsLayout(user),
           coach_counts: coachCounts(user),

@@ -4,6 +4,7 @@ import {
   type McpAction,
   resolveMcpActions,
 } from "./mcp-actions.js";
+import { featuresOf, type Features } from "./features.js";
 import { agentSwitches } from "./agents/agent-switches.js";
 import {
   checkCoachConfig,
@@ -129,6 +130,7 @@ export interface ReleaseConfig {
 }
 
 export interface DenConfig {
+  features?: unknown;
   skill_packs?: unknown;
   install_mode?: unknown;
   secrets?: SecretsConfig;
@@ -138,6 +140,7 @@ export interface DenConfig {
   github_org?: string;
   maintainer?: unknown;
   hub_editions?: unknown;
+  hub?: { default_url?: unknown };
   orgs?: WorkOrgsConfig;
   graph?: GraphConfig;
   org?: OrgConfig;
@@ -955,6 +958,7 @@ export function readDenConfig(): DenConfig {
       org: parsed?.org,
       applications: parsed?.applications,
       release: parsed?.release,
+      features: parsed?.features,
       service_env: parsed?.service_env,
       env_health_urls: parsed?.env_health_urls,
       security: parsed?.security,
@@ -967,6 +971,7 @@ export function readDenConfig(): DenConfig {
       test_accounts: parsed?.test_accounts,
       defaults: parsed?.defaults,
       secrets: parsed?.secrets,
+      hub: { default_url: parsed?.hub?.default_url },
       skill_packs: parsed?.skill_packs,
       hub_editions: denYmlKey("hub_editions") ?? parsed?.hub_editions,
       install_mode: denYmlKey("install_mode") ?? parsed?.install_mode,
@@ -1251,6 +1256,7 @@ export interface ResolvedMcpConfig {
   logsRemote: boolean;
   approvals: boolean;
   heldWaitMinutes?: number;
+  features?: Features;
 }
 
 export function readMcpConfig(
@@ -1282,6 +1288,7 @@ export function readMcpConfig(
       `mcp.approvals: true or false, not ${JSON.stringify(raw.approvals)}`,
     );
   return {
+    features: featuresOf(c),
     actions,
     ...(orgActions.length ? { notReadFromOrg: ["mcp.actions"] } : {}),
     runTestsEnvs: [...new Set(runTestsEnvs)],

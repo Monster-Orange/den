@@ -52,6 +52,8 @@ export const makeDeps = (f) => ({
       if (!t) throw gone();
       return t;
     }
+    if (args[0] === "show" && args[1].endsWith(":tests/quarantine.json"))
+      return JSON.stringify(f.quarantine ?? { entries: [] });
     if (args[0] === "show")
       return JSON.stringify({
         version: f.versionAt?.[args[1].split(":")[0]] ?? f.version,
@@ -148,6 +150,17 @@ export const makeDeps = (f) => ({
     f.alerts.push(a);
   },
   record: (r) => f.records.push(r),
+  now: () => new Date(f.today ?? "2026-12-11T17:00:00Z"),
+  issue: {
+    async comments(n) {
+      flake(f, "comments");
+      return f.comments?.[n] ?? [];
+    },
+    async comment(n, body) {
+      ((f.comments ??= {})[n] ??= []).push(body);
+    },
+  },
+  warn: (w) => (f.warnings ??= []).push(w),
   out: (l) => f.out.push(l),
   lockDir: f.lock,
   signingKey: "/k",

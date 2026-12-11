@@ -59,6 +59,7 @@ export interface BellNote {
 
 export interface ScheduleServerDeps extends VerifyServerDeps {
   pin?: PinProbe;
+  enabled?: () => boolean;
   projects: () => string[];
   bell?: (n: BellNote) => void;
   now?: () => Date;
@@ -399,6 +400,7 @@ export async function tickSchedules(
   d: ScheduleServerDeps,
 ): Promise<TickNote[]> {
   const out: TickNote[] = [];
+  if (d.enabled && !d.enabled()) return out;
   const release = takeScheduleLock(d.stateDir());
   if (!release) return out;
   try {

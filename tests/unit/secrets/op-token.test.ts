@@ -7,7 +7,6 @@ import {
   it,
   jest,
 } from "@jest/globals";
-import { enText } from "../server/helpers/en-catalog.js";
 
 import { ROOT } from "./helpers/op-root.js";
 import * as fs from "fs";
@@ -21,7 +20,6 @@ import {
   readOpToken,
   readSecretsConfig,
   createSecretsProvider,
-  opTokenSourceSetting,
   resolveSecretEnv,
 } from "../../../src/secrets/stores/index.js";
 import {
@@ -336,7 +334,6 @@ describe("the token never leaks", () => {
       );
       expect(good.ok).toBe(true);
       texts.push(JSON.stringify(good));
-      texts.push(opTokenSourceSetting());
       const rows = doctorRows();
       texts.push(JSON.stringify(rows), formatDoctor(rows, "Den").join("\n"));
     } finally {
@@ -388,21 +385,5 @@ describe("doctor", () => {
     const s = doctorRows().find((r) => r.kind === "secrets");
     expect(s?.problem).toBe(true);
     expect(s?.reason).toMatch(/secrets\.onepassword\.token/);
-  });
-});
-
-describe("Settings", () => {
-  it("shows the source, never the token", () => {
-    expect(opTokenSourceSetting({})).toBe(enText("set.ui.notSet"));
-    const of = (token: string) =>
-      opTokenSourceSetting({ onepassword: { token } });
-    expect(of("keychain:op-service-account")).toBe(
-      "keychain: op-service-account",
-    );
-    expect(of("file:~/.config/op/token")).toBe("file: ~/.config/op/token");
-    expect(of("env:OP_SERVICE_ACCOUNT_TOKEN")).toBe(
-      "env: OP_SERVICE_ACCOUNT_TOKEN",
-    );
-    expect(of(TOKEN)).not.toContain(TOKEN);
   });
 });
