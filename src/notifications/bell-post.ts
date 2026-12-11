@@ -90,13 +90,18 @@ export function postToBell(
   store: NotificationStore,
   p: BellPost,
   workspace: string,
+  by?: string,
 ): { id: string; duplicate: boolean } {
+  const text = TITLES[p.title].text(p.fields);
+  const agent = by ?? p.agent;
   return store.post({
     kind: p.kind,
     scope: `workspace/${workspace}`,
-    ...(p.agent ? { subject: `agent:${p.agent}` } : {}),
-    text: TITLES[p.title].text(p.fields),
-    msg: { key: p.title, vars: p.fields },
+    ...(agent ? { subject: `agent:${agent}` } : {}),
+    text: by ? `${by}: ${text}` : text,
+    msg: by
+      ? { key: `${p.title}Agent`, vars: { name: by, ...p.fields } }
+      : { key: p.title, vars: p.fields },
     ...(p.link ? { link: p.link } : {}),
     ...(p.dedupe ? { dedupe: p.dedupe } : {}),
   });

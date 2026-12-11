@@ -729,8 +729,10 @@ async function handleBellPost(
         `You posted ${perHour} times in the last hour (notifications.asks_per_hour).`,
       );
   }
-  const signed = agent ? { ...post, agent: agent.id } : post;
-  sendJson(res, { ok: true, ...postToBell(deps.store, signed, workspace) });
+  sendJson(res, {
+    ok: true,
+    ...postToBell(deps.store, post, workspace, agent?.id),
+  });
   return true;
 }
 

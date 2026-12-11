@@ -3331,6 +3331,10 @@
     "bell.m.heldWithdrawn":
       "{name} が依頼を取り下げました: {what}。理由: {reason}",
     "bell.m.trainStopped": "リリーストレインは {step} で停止しました（{code}）。",
+    "bell.m.trainStoppedAgent":
+      "{name}: リリーストレインは {step} で停止しました（{code}）。",
+    "bell.m.quarantineExpiringAgent":
+      "{name}: 不安定として隔離したテストが {expires} に期限切れになります: {file}",
     "bell.m.quarantineExpiring":
       "不安定として隔離したテストが {expires} に期限切れになります: {file}",
     "bell.m.gateLapsed":

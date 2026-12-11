@@ -3414,6 +3414,10 @@
     "bell.m.heldWithdrawn":
       "{name} retiró su solicitud: {what}. Retirada: {reason}",
     "bell.m.trainStopped": "El tren de versiones se detuvo en {step} ({code}).",
+    "bell.m.trainStoppedAgent":
+      "{name}: El tren de versiones se detuvo en {step} ({code}).",
+    "bell.m.quarantineExpiringAgent":
+      "{name}: Una prueba apartada por inestable caduca el {expires}: {file}",
     "bell.m.quarantineExpiring":
       "Una prueba apartada por inestable caduca el {expires}: {file}",
     "bell.m.gateLapsed":

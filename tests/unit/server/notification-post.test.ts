@@ -87,7 +87,7 @@ describe("bell post routes", () => {
         id: r.json.id,
         subject: "agent:planner",
         scope: "workspace/north",
-        msg: { key: BODY.title },
+        msg: { key: `${BODY.title}Agent`, vars: { name: "planner" } },
       },
     ]);
   });
@@ -115,13 +115,17 @@ describe("bell post routes", () => {
 });
 
 describe("an agent's post in the bell", () => {
-  it("shows the agent's id under the row; a person's own post shows none", async () => {
-    const { noteSub } = await import("../../../src/ui/server/public/bell.js");
+  it("is worded with the agent's name; a person's own post is not", async () => {
     await post(SELF, AGENT, BODY);
-    await post(MINE, PERSON, BODY);
-    expect(store.list().map((n) => noteSub(n)).sort()).toEqual([
-      "",
-      "planner",
+    await post(MINE, PERSON, { ...BODY, agent: "planner" });
+    expect(
+      store
+        .list()
+        .map((n) => [n.msg?.key, n.msg?.vars.name ?? null])
+        .sort(),
+    ).toEqual([
+      [BODY.title, null],
+      [`${BODY.title}Agent`, "planner"],
     ]);
   });
 });
