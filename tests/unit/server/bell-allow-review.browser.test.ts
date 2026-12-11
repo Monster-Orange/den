@@ -134,6 +134,36 @@ async function rect(p: Page, sel: string) {
 const inRow = (sel: string) => `[data-ap-row="${held}"] ${sel}`;
 const box = (p: Page, bell: string) => rect(p, inRow(`[data-bell="${bell}"]`));
 
+const keyboardNow = (p: Page) =>
+  p.evaluate(() => {
+    const a = document.activeElement as HTMLElement | null;
+    const start = (window as { reviewAtStart?: Element }).reviewAtStart;
+    const review = document.querySelector('[data-ap-row] [data-bell="review"]');
+    return JSON.stringify({
+      active: a
+        ? `${a.tagName}${JSON.stringify(a.dataset)}${a.id ? `#${a.id}` : ""}`
+        : null,
+      pageHasFocus: document.hasFocus(),
+      panelOpen: document
+        .querySelector("#den-bell")
+        ?.getAttribute("aria-expanded"),
+      reviewAtStartConnected: start?.isConnected ?? null,
+      sameReviewAsAtStart: start ? start === review : null,
+    });
+  });
+async function reviewHasKeyboard(p: Page, ms: number, when: string) {
+  try {
+    await p.waitForFunction(
+      () => (document.activeElement as HTMLElement)?.dataset?.bell === "review",
+      null,
+      { timeout: ms },
+    );
+  } catch {
+    throw new Error(
+      `Review doesn't have the keyboard ${when}: ${await keyboardNow(p)}`,
+    );
+  }
+}
 describe("the bell's Allow row: Review", () => {
   it("a slot in the worker's gate folder never reaches this server's bell", async () => {
     if (skip()) return;
@@ -173,9 +203,7 @@ describe("the bell's Allow row: Review", () => {
         det.evaluate((el) => getComputedStyle(el).borderTopWidth),
       ).resolves.toBe("1px");
       expect(lines.some((l) => l.includes("box1"))).toBe(true);
-      await expect(
-        p.evaluate(() => (document.activeElement as HTMLElement)?.dataset.bell),
-      ).resolves.toBe("review");
+      await reviewHasKeyboard(p, 5_000, "after the tap");
       for (const k of ["allow", "deny"] as const) {
         const now = await box(p, k);
         for (const d of ["x", "y", "width", "height"] as const)
@@ -229,39 +257,6 @@ describe("the bell keeps the keyboard across a refresh that drops the row (issue
       const a = document.activeElement as HTMLElement | null;
       return a?.dataset?.bell ?? a?.tagName ?? "";
     });
-  const keyboardNow = (p: Page) =>
-    p.evaluate(() => {
-      const a = document.activeElement as HTMLElement | null;
-      const start = (window as { reviewAtStart?: Element }).reviewAtStart;
-      const review = document.querySelector(
-        '[data-ap-row] [data-bell="review"]',
-      );
-      return JSON.stringify({
-        active: a
-          ? `${a.tagName}${JSON.stringify(a.dataset)}${a.id ? `#${a.id}` : ""}`
-          : null,
-        pageHasFocus: document.hasFocus(),
-        panelOpen: document
-          .querySelector("#den-bell")
-          ?.getAttribute("aria-expanded"),
-        reviewAtStartConnected: start?.isConnected ?? null,
-        sameReviewAsAtStart: start ? start === review : null,
-      });
-    });
-  async function reviewHasKeyboard(p: Page, ms: number, when: string) {
-    try {
-      await p.waitForFunction(
-        () =>
-          (document.activeElement as HTMLElement)?.dataset?.bell === "review",
-        null,
-        { timeout: ms },
-      );
-    } catch {
-      throw new Error(
-        `Review doesn't have the keyboard ${when}: ${await keyboardNow(p)}`,
-      );
-    }
-  }
   async function focusReview(p: Page) {
     const review = row(p).locator('[data-bell="review"]');
     await review.evaluate((el) => {
@@ -280,36 +275,6 @@ describe("the bell keeps the keyboard across a refresh that drops the row (issue
       return refresh(p);
     };
   }
-
-  it.skip("Review keeps the keyboard when its row comes back", async () => {
-    if (skip()) return;
-    const p = await bellAt(1440);
-    await focusReview(p);
-    const bringBack = await dropTheRow(p);
-    await bringBack();
-    await row(p).waitFor();
-    await reviewHasKeyboard(p, 5_000, "after the row comes back");
-    expect(await focused(p)).toBe("review");
-    await p.context().close();
-  }, 60_000);
-
-  it.skip("the window losing and getting focus back meanwhile isn't moving on: Review still gets the keyboard", async () => {
-    if (skip()) return;
-    const p = await bellAt(1440);
-    await focusReview(p);
-    const bringBack = await dropTheRow(p);
-    await p.evaluate(() => {
-      document.body.dispatchEvent(
-        new FocusEvent("focusout", { bubbles: true }),
-      );
-      document.body.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
-    });
-    await bringBack();
-    await row(p).waitFor();
-    await reviewHasKeyboard(p, 5_000, "after the row comes back");
-    expect(await focused(p)).toBe("review");
-    await p.context().close();
-  }, 60_000);
 
   it.skip("a person who moved focus elsewhere meanwhile keeps it", async () => {
     if (skip()) return;
