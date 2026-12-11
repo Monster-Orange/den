@@ -54,7 +54,13 @@ const helpOf = (row) => {
   return h.endsWith(".") ? h : `${h}.`;
 };
 
+const FEATURE_KINDS = { verify_run: "verify" };
+
+const kindShown = (kind, nav) =>
+  !FEATURE_KINDS[kind] || !!nav?.some((n) => n.id === FEATURE_KINDS[kind]);
+
 export function criticalShell(ctx, row, list, base = null) {
+  const nav = ctx.shell.orderedNav?.();
   const t = (k, v) => ctx.shell.t(k, v);
   const own = Array.isArray(list) ? list : [];
   const all = new Set(Array.isArray(base) ? base : []);
@@ -75,7 +81,9 @@ export function criticalShell(ctx, row, list, base = null) {
     value: [...new Set([...own, ...all])],
     groups: WRITE_GROUPS.map((g) => ({
       label: t(`crit.g.${g}`),
-      items: WRITE_KINDS.filter(([grp]) => grp === g).map(([, kind]) => ({
+      items: WRITE_KINDS.filter(
+        ([grp, kind]) => grp === g && kindShown(kind, nav),
+      ).map(([, kind]) => ({
         value: kind,
         label: t(`crit.k.${kind}`),
         ...(all.has(kind)
@@ -108,4 +116,5 @@ export async function listAct(
   return true;
 }
 
-export const isWriteKind = (k) => WRITE_KINDS.some(([, x]) => x === k);
+export const isWriteKind = (k, nav) =>
+  kindShown(k, nav) && WRITE_KINDS.some(([, x]) => x === k);

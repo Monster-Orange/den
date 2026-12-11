@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from "child_process";
 import * as os from "os";
 import { redactSecrets } from "../../secrets/redact.js";
+import { assertStackFree } from "./claims.js";
 import { projectName } from "./render.js";
 import {
   assertStackOwned,
@@ -109,6 +110,7 @@ export function assertExecable(
   service: string,
 ): void {
   const project = projectName(s.name, ctx.workspace);
+  assertStackFree(ctx.edge, s.name);
   if (!projectOwnership(ctx, s, ASK_TIMEOUT_MS).known)
     throw new Error(
       `stack ${s.name}: the containers of ${project} could not be listed, so whose they are is not known: refused`,

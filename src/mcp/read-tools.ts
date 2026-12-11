@@ -22,6 +22,7 @@ import {
   refusedOn400,
   noRunArg,
 } from "./tool-context.js";
+import { readFeatures } from "../shared/read-features.js";
 import { z } from "zod";
 import { NAME_RE } from "./action-tools.js";
 import { Refusal, assertLogsEnv } from "../ui/mcp/guards.js";
@@ -472,9 +473,9 @@ export const READ_TOOLS: DenTool[] = [
   read(
     "status",
     "Service health",
-    "Health of every service in the project (what `status` shows): `counts`, then each service's `state` (up, down, redirect, pending, unknown, not-checked; `why` when there is no plain verdict), mode, and what was checked: `url` for an HTTP check, `check` for a shell command or a container check (`container <project>/<service>`). A redirect (302 → /login) answers, so it is not down.",
+    "Health of every service in the project (what `status` shows): `counts`, then each service's `state` (up, down, redirect, pending, unknown, not-checked; `why` when there is no plain verdict), mode, and what was checked: `url` for an HTTP check, `check` for a shell command or a container check (`container <project>/<service>`). A redirect (302 → /login) answers, so it is not down. With features.releases off, also `denUpdate` (not for a project's agent): Den's last update of itself, with the new Den's doctor results.",
     { env: envArg, workspace: workspaceArg },
-    async (a, { api, scope }) => {
+    async (a, { api, cfg, scope }) => {
       const env = envOf(a);
       const view = statusView(
         await api.get("/api/health", { env, workspace: str(a.workspace) }),
@@ -485,7 +486,9 @@ export const READ_TOOLS: DenTool[] = [
             count: (view.services as unknown[]).length,
             noun: "service",
           })
-        : view;
+        : (cfg.features ?? readFeatures()).releases
+          ? view
+          : { ...view, denUpdate: await denUpdateOf(api) };
     },
   ),
   read(
@@ -744,13 +747,16 @@ export const READ_TOOLS: DenTool[] = [
         .optional()
         .describe("Release environment for the verify table"),
     },
-    async (a, { api, scope }) => ({
-      runs: await api.get("/api/release/runs"),
-      ...(str(a.env)
-        ? { status: await api.get("/api/release/status", { env: str(a.env) }) }
-        : {}),
-      ...(scope ? {} : { denUpdate: await denUpdateOf(api) }),
-    }),
+    async (a, { api, scope }) => {
+      const mine = scope ? {} : { denUpdate: await denUpdateOf(api) };
+      return {
+        runs: await api.get("/api/release/runs"),
+        ...(str(a.env)
+          ? { status: await api.get("/api/release/status", { env: str(a.env) }) }
+          : {}),
+        ...mine,
+      };
+    },
   ),
   read(
     "manifest_validate",

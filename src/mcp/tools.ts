@@ -40,6 +40,7 @@ import {
   ServerRefusal,
 } from "./tool-context.js";
 import { READ_TOOLS } from "./read-tools.js";
+import { readFeatures } from "../shared/read-features.js";
 import { HUB_FILE_TOOLS, DIRECT_WRITE_TOOLS } from "./hub-write-tools.js";
 import { ACTION_TOOLS } from "./action-tools.js";
 export {
@@ -55,15 +56,28 @@ export {
   DIRECT_WRITE_TOOL_NAMES,
   HUB_FILE_TOOL_NAMES,
 } from "./hub-write-tools.js";
+import { type Feature, type Features } from "../shared/features.js";
 const APPROVAL_TOOLS = [...HELD_BASE, agentStopTool, serviceExecTool];
 export const APPROVAL_TOOL_NAMES = APPROVAL_TOOLS.map((t) => t.name);
 
+const FEATURE_TOOLS: Record<string, Feature> = {
+  verify_run: "verify",
+  release_status: "releases",
+};
+
+const featureOn = (name: string, features: Features): boolean => {
+  const f = FEATURE_TOOLS[name];
+  return !f || features[f];
+};
+
 export function approvalsState(
-  cfg: Pick<ResolvedMcpConfig, "approvals">,
+  cfg: Pick<ResolvedMcpConfig, "approvals" | "features">,
 ): string {
+  const features = cfg.features ?? readFeatures();
+  const names = APPROVAL_TOOL_NAMES.filter((n) => featureOn(n, features));
   return cfg.approvals
-    ? `held writes on: ${APPROVAL_TOOL_NAMES.join(", ")} follow the approval policy: one that widens what an agent may do runs only after the person's Allow in the browser; others may run at once (approvals: in user.yml; mcp.approvals: false turns them off)`
-    : `held writes off (mcp.approvals: false): ${APPROVAL_TOOL_NAMES.join(", ")} are not registered`;
+    ? `held writes on: ${names.join(", ")} follow the approval policy: one that widens what an agent may do runs only after the person's Allow in the browser; others may run at once (approvals: in user.yml; mcp.approvals: false turns them off)`
+    : `held writes off (mcp.approvals: false): ${names.join(", ")} are not registered`;
 }
 
 export function toolsFor(cfg: ResolvedMcpConfig, scope?: McpScope): DenTool[] {
@@ -77,11 +91,13 @@ export function toolsFor(cfg: ResolvedMcpConfig, scope?: McpScope): DenTool[] {
     ...MCP_ACTIONS.filter((a) => cfg.actions.includes(a))
       .map((a) => ACTION_TOOLS[a])
       .filter((t) => !held.some((h) => h.name === t.name)),
-  ].map((t) =>
-    t.description.includes(HELD_WAIT)
-      ? { ...t, description: t.description.split(HELD_WAIT).join(wait) }
-      : t,
-  );
+  ]
+    .filter((t) => featureOn(t.name, cfg.features ?? readFeatures()))
+    .map((t) =>
+      t.description.includes(HELD_WAIT)
+        ? { ...t, description: t.description.split(HELD_WAIT).join(wait) }
+        : t,
+    );
   return scope ? tools.map((t) => pinnedTool(t, scope)) : tools;
 }
 

@@ -1297,6 +1297,17 @@ host names under the edge's domains, and it finds the edge's container by
 request through the edge counts as from another machine and needs a
 sign-in. Only the org config may set it.
 
+It still runs its own stacks. `stack up`, `restart` and `down` write route
+files into the shared edge's watched folder and join the edge to the stack's
+network; the edge itself must already be running. Give the second Den the
+same `edge.tls` as the first. Under `mkcert` it signs a certificate for its
+own stack names with the first Den's local CA, so it must be able to read
+that CA (`doctor` says when it can't).
+
+A running stack holds its name on the machine: the other Den is refused until
+`stack down`. `stack release <name>` clears a claim of this Den, or one whose
+Den folder is gone (`doctor` lists those). Nothing clears one by itself.
+
 `tls: <id>` is short for `tls: { strategy: <id> }`. `config/local/user.yml`'s
 `edge.tls` replaces the team's whole. An unknown strategy, or a key the
 strategy does not take, is an error naming the built-ins (`none`, `mkcert`,
@@ -2356,7 +2367,8 @@ run from an agent's session it is refused, and the agent uses `service_exec`.
 
 It is refused, and runs nothing, for a stack with containers Den didn't
 start (the same mark check as above, which also refuses when docker can't
-say whose they are), for a service that isn't running, for an empty command
+say whose they are), for a stack another Den has claimed on a shared edge
+(the claim check `stack down` makes), for a service that isn't running, for an empty command
 or one that begins with an option, and for an unknown stack. It is not part
 of `service_up` or the lifecycle route.
 
@@ -2376,6 +2388,24 @@ redact them (the output is cut to a bounded slice first). A timeout answers
 `timedOut: true` and a note that the command may still be running in the
 container. Put no secret in `argv`: the Allow and the approval record show it
 as written.
+
+## Verify and Releases switches
+
+Verify and Ship › Releases are off until the distribution's config file,
+`config/<product>.yml`, turns them on:
+
+```yaml
+features:
+  verify: true
+  releases: true
+```
+
+Off, a feature has no nav entry, its pages and API routes answer 404, its
+`verify_run` or `release_status` tool and Settings choices are gone (with Releases
+off, `status` carries Den's own last update, `denUpdate`), `verify` exits 1 with
+`feature_off`, and scheduled Verify runs don't start. Nothing is deleted:
+turning it on again brings it back. Only `true` turns one on; any other
+value reads as off and `doctor` warns.
 
 ## Releases
 

@@ -1,6 +1,8 @@
 import chalk from "chalk";
 import { routeUrl } from "../edge/render.js";
 import { edgeUp } from "../edge/runtime.js";
+import type { EdgeConfig } from "../edge/types.js";
+import { releaseStackByName } from "./stacks/claims.js";
 import { getSecretsProvider } from "../secrets/stores/index.js";
 import type { SecretsProvider } from "../secrets/stores/types.js";
 import { projectName, startOrder } from "./stacks/render.js";
@@ -8,6 +10,7 @@ import {
   type StackContext,
   resolveStackSecretEnv,
   stackDown,
+  stackDownForRestart,
   stackHealth,
   stackLogs,
   stackPs,
@@ -92,6 +95,10 @@ function stackHealthCommand(args: string[], service?: string): void {
   process.exitCode = failed ? 1 : unknown ? STACK_HEALTH_UNKNOWN_EXIT : 0;
 }
 
+async function ensureEdge(edge: EdgeConfig): Promise<void> {
+  if (edge.managed !== false) await edgeUp(edge);
+}
+
 async function stackServiceCommand(
   ctx: StackContext,
   verb: "up" | "down" | "restart",
@@ -109,7 +116,7 @@ async function stackServiceCommand(
   }
   const secrets =
     known ?? (await resolveStacksSecretEnv(names.map((n) => stacks[n])));
-  if (verb === "up") await edgeUp(ctx.edge);
+  if (verb === "up") await ensureEdge(ctx.edge);
   for (const n of names) {
     const opts = { secretEnv: secrets.get(n) };
     if (verb === "restart") {
@@ -126,6 +133,15 @@ async function stackServiceCommand(
       recordStackOwner(ctx, stacks[n], ctx.denWorkspace);
   }
   if (verb === "up") rejoinRunningStacks();
+}
+
+function releaseClaims(stateDir: string, names: string[]): void {
+  for (const n of names)
+    console.log(
+      releaseStackByName(stateDir, n)
+        ? chalk.green(`✓ ${n}: claim released`)
+        : chalk.gray(`${n}: no claim`),
+    );
 }
 
 export async function cmdStack(argv: string[]): Promise<void> {
@@ -179,7 +195,7 @@ async function stackMain(argv: string[]): Promise<void> {
       const order = startOrder(pick(), stacks);
       const secrets = await resolveStacksSecretEnv(order.map((n) => stacks[n]));
       const shared = claims(order);
-      await edgeUp(edge);
+      await ensureEdge(edge);
       rejoinRunningStacks();
       for (const n of order) {
         console.log(chalk.cyan(`\n▶ ${n} (${projectName(n, ctx.workspace)})`));
@@ -208,7 +224,7 @@ async function stackMain(argv: string[]): Promise<void> {
       if (service)
         return stackServiceCommand(ctx, "restart", pick(), service, secrets);
       const shared = claims(pick());
-      await edgeUp(edge);
+      await ensureEdge(edge);
       rejoinRunningStacks();
       for (const n of pick()) {
         console.log(chalk.cyan(`↻ ${n}`));
@@ -218,7 +234,7 @@ async function stackMain(argv: string[]): Promise<void> {
               `  Warning: restarting a shared stack — this interrupts [${shared.get(n)!.join(", ")}]`,
             ),
           );
-        stackDown(ctx, stacks[n]);
+        stackDownForRestart(ctx, stacks[n]);
         stackUp(ctx, stacks[n], {
           build: args.includes("--build"),
           secretEnv: secrets.get(n),
@@ -262,9 +278,11 @@ async function stackMain(argv: string[]): Promise<void> {
         args.filter((a) => a !== names[0]),
       );
       return;
+    case "release":
+      return releaseClaims(edge.stateDir, pick());
     default:
       throw new Error(
-        `Unknown stack command "${sub}". Use: ls | up | down | restart | health | ps | logs | exec`,
+        `Unknown stack command "${sub}". Use: ls | up | down | restart | health | ps | logs | release | exec`,
       );
   }
 }

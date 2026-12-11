@@ -46,6 +46,7 @@ import {
   stackOwner,
   type StackContext,
 } from "../../../src/projects/stacks/runtime.js";
+import { thisDen } from "../../../src/projects/stacks/claims.js";
 import { parseStackExec } from "../../../src/projects/stack-exec-command.js";
 import type { StackConfig } from "../../../src/projects/stacks/types.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
@@ -330,6 +331,30 @@ describe("what is refused", () => {
     ]);
     expect(() => assertExecable(ctx, s, "web")).toThrow(
       /containers .* didn't start for this stack \(other-1\)\. `stack exec` is refused/,
+    );
+    expect(execCalls()).toEqual([]);
+  });
+
+  it("a stack another Den has claimed, by its claim or by its routes, even when its containers look ours", () => {
+    const claims = path.join(ctx.edge.stateDir, "claims");
+    fs.mkdirSync(claims, { recursive: true });
+    const other = { id: "ffffffffffffffff", name: "other", root: tmp };
+    fs.writeFileSync(path.join(claims, "shop.json"), JSON.stringify(other));
+    expect(() => assertExecable(ctx, s, "web")).toThrow(
+      /belongs to the other Den.*stack_claim\.stack_taken/,
+    );
+    fs.writeFileSync(path.join(claims, "shop.json"), JSON.stringify(thisDen()));
+    expect(() => assertExecable(ctx, s, "web")).not.toThrow();
+    fs.rmSync(path.join(claims, "shop.json"));
+    const dynamic = path.join(ctx.edge.stateDir, "dynamic");
+    fs.mkdirSync(dynamic, { recursive: true });
+    const header = JSON.stringify({ ...other, stack: "shop", networks: [] });
+    fs.writeFileSync(
+      path.join(dynamic, "stack-shop-main.yml"),
+      `# den-claim: ${header}\nhttp:\n  routers:\n    r:\n      rule: Host(\`app.shop.acme.localhost\`)\n      service: r\n`,
+    );
+    expect(() => assertExecable(ctx, s, "web")).toThrow(
+      /stack_claim\.host_taken/,
     );
     expect(execCalls()).toEqual([]);
   });
