@@ -132,6 +132,7 @@ import { eventsFile } from "../logs-audit/dev-metrics/emit.js";
 import { pollingWarnings } from "../logs-audit/dev-metrics/polling.js";
 import { readBrand } from "../shared/brand.js";
 import { hasEdgeBlock, readEdgeConfig } from "../edge/config.js";
+import { sharedEdgeLines } from "./doctor-claims.js";
 import {
   cliLanguage,
   edgeUncheckedLine,
@@ -2653,6 +2654,9 @@ export async function cmdDoctor(args: string[]): Promise<number> {
       if (ep.check) r.checks.push(ep.check);
     }
     r.checks.push(...edgeRotationLines(readBrand().name).checks);
+    r.checks.push(
+      ...sharedEdgeLines(readBrand().name, product().cli).checks,
+    );
     r.checks.push(...sharedUserLines(readBrand().name).checks);
     r.checks.push(...repoSecretLines().checks);
     {
@@ -2834,6 +2838,8 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   for (const l of edgeProofLines(readBrand().name, product().cli).lines)
     console.log(l);
   for (const l of edgeRotationLines(readBrand().name).lines) console.log(l);
+  for (const l of sharedEdgeLines(readBrand().name, product().cli).lines)
+    console.log(l);
   for (const l of sharedUserLines(readBrand().name).lines) console.log(l);
   for (const l of repoSecretLines().lines) console.log(l);
   for (const l of bridgeListenLines(readBrand().name).lines) console.log(l);

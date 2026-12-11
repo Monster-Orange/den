@@ -1630,6 +1630,7 @@ import {
 import {
   hasEdgeBlock,
   readEdgeConfig,
+  readStackEdge,
   readUnmanagedEdge,
   readWebPort,
 } from "../../edge/config.js";
@@ -6994,7 +6995,7 @@ async function handleRequest(
     let edgeDomain: string | null = null;
     let edgeOrigin: EdgeOrigin | undefined;
     try {
-      const edge = readEdgeConfig();
+      const edge = readStackEdge();
       edgeDomain = edge.domain;
       edgeOrigin = edgeHttps(edge)
         ? { https: true, port: edge.ports?.https ?? 443 }

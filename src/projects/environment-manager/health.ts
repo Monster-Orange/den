@@ -3,7 +3,7 @@ import { rollupRepo, type RepoRollup } from "../../doctor/rollup.js";
 import { repoHasRuntime } from "../repo-kind.js";
 import * as https from "https";
 import * as tls from "tls";
-import { readEdgeConfig } from "../../edge/config.js";
+import { readStackEdge } from "../../edge/config.js";
 import {
   composeHealth,
   composeHealthTarget,
@@ -134,7 +134,7 @@ function extraCa(): string[] {
   if (_extraCa) return _extraCa;
   _extraCa = [];
   try {
-    const cfg = readEdgeConfig();
+    const cfg = readStackEdge();
     const pems = [path.join(cfg.stateDir, "ca", "rootCA.pem")];
     const ca = cfg.tls.strategy === "none" ? null : cfg.tls.ca;
     if (ca) pems.push(path.join(ca, "rootCA.pem"));

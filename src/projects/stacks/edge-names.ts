@@ -17,6 +17,14 @@ function rules(text: string): string[] {
     .filter((r): r is string => typeof r === "string");
 }
 
+export function hostsIn(text: string): string[] {
+  return rules(text).flatMap((rule) =>
+    [...rule.matchAll(HOST_RULE)].flatMap(([, args]) =>
+      [...args.matchAll(QUOTED)].map(([, host]) => host.toLowerCase()),
+    ),
+  );
+}
+
 export function routedHosts(stateDir: string): string[] {
   const dir = path.join(stateDir, "dynamic");
   const hosts = new Set<string>();
@@ -33,10 +41,7 @@ export function routedHosts(stateDir: string): string[] {
     } catch {
       continue;
     }
-    for (const rule of rules(text))
-      for (const [, args] of rule.matchAll(HOST_RULE))
-        for (const [, host] of args.matchAll(QUOTED))
-          hosts.add(host.toLowerCase());
+    for (const host of hostsIn(text)) hosts.add(host);
   }
   return [...hosts].sort();
 }

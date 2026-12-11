@@ -1284,6 +1284,17 @@ host names under the edge's domains, and it finds the edge's container by
 request through the edge counts as from another machine and needs a
 sign-in. Only the org config may set it.
 
+It still runs its own stacks. `stack up`, `restart` and `down` write route
+files into the shared edge's watched folder and join the edge to the stack's
+network; the edge itself must already be running. Give the second Den the
+same `edge.tls` as the first. Under `mkcert` it signs a certificate for its
+own stack names with the first Den's local CA, so it must be able to read
+that CA (`doctor` says when it can't).
+
+A running stack holds its name on the machine: the other Den is refused until
+`stack down`. `stack release <name>` clears a claim of this Den, or one whose
+Den folder is gone (`doctor` lists those). Nothing clears one by itself.
+
 `tls: <id>` is short for `tls: { strategy: <id> }`. `config/local/user.yml`'s
 `edge.tls` replaces the team's whole. An unknown strategy, or a key the
 strategy does not take, is an error naming the built-ins (`none`, `mkcert`,
