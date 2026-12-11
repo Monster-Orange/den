@@ -3,7 +3,7 @@ import * as path from "path";
 import { sh } from "./exec.js";
 import { edgeHttps } from "./render.js";
 import type { EdgeConfig } from "./types.js";
-import { REJECTED_DIR } from "./rejected-routes.js";
+import { REJECTED_DIR, clearRejected } from "./rejected-routes.js";
 
 export interface ProviderCheckDeps {
   logs: (container: string, sinceIso: string) => string | null;
@@ -34,65 +34,116 @@ export function providerErrorLine(log: string, file: string): string | null {
 
 export class ProviderRejectedError extends Error {
   readonly code = "stack_routes.traefik_error";
-  constructor(file: string, line: string) {
+  constructor(
+    readonly file: string,
+    line: string,
+  ) {
     super(
       `${file}: the edge (Traefik) could not load this route file, so it was set aside in ${REJECTED_DIR}/ (stack_routes.traefik_error): ${line}`,
     );
   }
 }
 
+export type Probe = () => boolean | null;
+
+const HTTP_CODE = /HTTP\/\d(?:\.\d)? (\d{3})/;
+
+function answered(code: string | undefined): boolean {
+  return !!code && code !== "404" && code !== "000";
+}
+
 export function routeLoadedProbe(
   edge: EdgeConfig,
   host: string,
-): () => boolean | null {
+  container: string,
+): Probe {
   const secure = edgeHttps(edge);
   const port = secure ? edge.ports?.https : edge.ports?.http;
-  if (!port) return () => null;
+  if (port)
+    return () => {
+      const r = sh("curl", [
+        "-sk",
+        "-m",
+        "1",
+        "-o",
+        "/dev/null",
+        "-w",
+        "%{http_code}",
+        "-H",
+        `Host: ${host}`,
+        `${secure ? "https" : "http"}://127.0.0.1:${port}/`,
+      ]);
+      return r.code === 0 && answered(r.out);
+    };
   return () => {
-    const r = sh("curl", [
-      "-sk",
-      "-m",
-      "1",
-      "-o",
-      "/dev/null",
-      "-w",
-      "%{http_code}",
-      "-H",
+    const r = sh("docker", [
+      "exec",
+      container,
+      "wget",
+      "-q",
+      "-S",
+      "--spider",
+      ...(secure ? ["--no-check-certificate"] : []),
+      "--header",
       `Host: ${host}`,
-      `${secure ? "https" : "http"}://127.0.0.1:${port}/`,
+      `${secure ? "https://127.0.0.1:443" : "http://127.0.0.1:80"}/`,
     ]);
-    return r.code === 0 && r.out !== "404" && r.out !== "000";
+    return answered(HTTP_CODE.exec(`${r.err}\n${r.out}`)?.[1]);
   };
 }
 
-export function checkWrittenRouteFile(
-  o: {
-    stateDir: string;
-    container: string;
-    file: string;
-    windowMs?: number;
-    loaded?: () => boolean | null;
-  },
+export interface RouteWatch {
+  stateDir: string;
+  container: string;
+  file: string;
+  probe?: Probe;
+  answeredBefore: boolean;
+}
+
+export function beginWatch(o: {
+  stateDir: string;
+  container: string;
+  file: string;
+  probe?: Probe;
+}): RouteWatch {
+  return { ...o, answeredBefore: o.probe?.() === true };
+}
+
+export function settleWatches(
+  watches: RouteWatch[],
+  opts: { windowMs?: number } = {},
   deps: ProviderCheckDeps = realDeps,
-): void {
+): ProviderRejectedError[] {
+  if (!watches.length) return [];
   const started = deps.now();
   const since = new Date(started - 1000).toISOString();
-  const until = started + (o.windowMs ?? 3000);
+  const until = started + (opts.windowMs ?? 3000);
+  const pending = new Set(watches);
+  const errors: ProviderRejectedError[] = [];
   for (;;) {
-    const log = deps.logs(o.container, since);
-    if (log === null) return;
-    const line = providerErrorLine(log, o.file);
-    if (line) {
-      const to = path.join(o.stateDir, REJECTED_DIR);
-      fs.mkdirSync(to, { recursive: true });
-      fs.renameSync(
-        path.join(o.stateDir, "dynamic", o.file),
-        path.join(to, o.file),
-      );
-      throw new ProviderRejectedError(o.file, line);
+    for (const w of [...pending]) {
+      const log = deps.logs(w.container, since);
+      if (log === null) {
+        pending.delete(w);
+        continue;
+      }
+      const line = providerErrorLine(log, w.file);
+      if (line) {
+        const to = path.join(w.stateDir, REJECTED_DIR);
+        fs.mkdirSync(to, { recursive: true });
+        fs.renameSync(
+          path.join(w.stateDir, "dynamic", w.file),
+          path.join(to, w.file),
+        );
+        errors.push(new ProviderRejectedError(w.file, line));
+        pending.delete(w);
+      } else if (!w.answeredBefore && w.probe?.() === true) pending.delete(w);
     }
-    if (o.loaded?.() === true) return;
-    if (deps.now() >= until) return;
+    if (!pending.size || deps.now() >= until) break;
     deps.wait(250);
   }
+  for (const w of watches)
+    if (!errors.some((e) => e.file === w.file))
+      clearRejected(w.stateDir, w.file);
+  return errors;
 }
