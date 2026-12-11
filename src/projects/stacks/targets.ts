@@ -52,8 +52,16 @@ export function composeServiceNames(s: StackConfig): string[] {
 }
 
 export function upServiceNames(s: StackConfig): string[] {
+  const enabled = (profiles: unknown): boolean =>
+    !Array.isArray(profiles) ||
+    !profiles.length ||
+    s.profiles.includes("*") ||
+    profiles.some((p) => s.profiles.includes(String(p)));
   return [...declaredServices(s)]
-    .filter(([, d]) => !d.profiles && d.scale !== 0 && d.deploy?.replicas !== 0)
+    .filter(
+      ([, d]) =>
+        enabled(d.profiles) && d.scale !== 0 && d.deploy?.replicas !== 0,
+    )
     .map(([name]) => name);
 }
 

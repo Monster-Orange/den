@@ -192,3 +192,21 @@ describe("issue 2536: a declared service with no container is not up", () => {
     ]);
   });
 });
+
+describe("issue 2536: services in a profile the stack enables", () => {
+  const names = async (profiles: string[]) => {
+    const { upServiceNames } =
+      await import("../../../src/projects/stacks/targets.js");
+    const ctx = status.loadStackContext("default");
+    return upServiceNames({ ...ctx.stacks.shop!, profiles }).sort();
+  };
+
+  it.each([
+    [[], ["cache", "worker"]],
+    [["other"], ["cache", "worker"]],
+    [["debug"], ["cache", "tools", "worker"]],
+    [["*"], ["cache", "tools", "worker"]],
+  ])("with %j enabled, `up` starts %j", async (profiles, expected) => {
+    expect(await names(profiles)).toEqual(expected);
+  });
+});
