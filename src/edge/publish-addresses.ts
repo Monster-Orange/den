@@ -33,8 +33,7 @@ export const hostPort = (address: string, port: number | string): string =>
 export const portText = (
   addresses: readonly string[] | undefined,
   port: number,
-): string =>
-  addresses?.map((a) => hostPort(a, port)).join(" ") ?? `:${port}`;
+): string => addresses?.map((a) => hostPort(a, port)).join(" ") ?? `:${port}`;
 
 export function widensPublishAddresses(v: unknown, before?: unknown): boolean {
   const from = before ?? [];
