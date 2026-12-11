@@ -37,6 +37,18 @@ function due(): void {
   });
 }
 
+function seedScout(persona: string, session: string) {
+  s!.seed({
+    id: "scout",
+    persona,
+    runtime: "den-claude",
+    workspace: "north",
+    resumeToken: TOKEN,
+    session: { backend: "den-pty", id: session },
+    sessionName: "acme-north:scout",
+  });
+}
+
 beforeAll(async () => {
   try {
     const { chromium } = await import("playwright");
@@ -57,15 +69,7 @@ beforeAll(async () => {
   });
   host.close();
   sessionId = info.ref.id;
-  s.seed({
-    id: "scout",
-    persona: "builder",
-    runtime: "den-claude",
-    workspace: "north",
-    resumeToken: TOKEN,
-    session: { backend: "den-pty", id: info.ref.id },
-    sessionName: "acme-north:scout",
-  });
+  seedScout("builder", info.ref.id);
   fs.mkdirSync(files(), { recursive: true });
   due();
 }, 60_000);
@@ -316,6 +320,7 @@ describe("a due agent's callout (D28)", () => {
 
   it("never plus context over the limit: the reason is context_size, with compaction off and the limit stated (issue 2488)", async () => {
     if (!browser) return;
+    seedScout("planner", sessionId);
     setRotateValue(s!.stateDir, "agent", "scout", "after_compactions", "never");
     writeRotation(files(), {
       conversation: TOKEN,
@@ -348,6 +353,7 @@ describe("a due agent's callout (D28)", () => {
       "after_compactions",
       undefined,
     );
+    seedScout("builder", sessionId);
     due();
   }, 60_000);
 
