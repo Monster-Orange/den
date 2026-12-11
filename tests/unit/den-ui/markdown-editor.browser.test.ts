@@ -599,7 +599,7 @@ describe("den-ui Markdown editor full screen (#2509)", () => {
       d.append(document.getElementById("host")!);
       d.showModal();
     });
-    await mount(p, { fullScreen: true });
+    await mount(p, { fullScreen: true, onEscape: null });
     await ready(p);
     await p.locator(TOGGLE).click();
     await fills(p);
