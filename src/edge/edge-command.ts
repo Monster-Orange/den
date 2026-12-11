@@ -209,10 +209,7 @@ export async function cmdEdge(args: string[]): Promise<void> {
       console.log(
         `  access log ${st.accessLog.enabled ? `on — masked into ${st.accessLog.log}` : "off (edge.access_log)"}`,
       );
-      for (const w of st.accessLog.warnings)
-        console.log(chalk.yellow(`  ⚠  ${w}`));
-      for (const e of st.stackErrors)
-        console.log(chalk.yellow(`  ⚠  ${e.file}: ${e.code ?? ""} ${e.error}`));
+      printStatusWarnings(st);
       return;
     }
     default:
@@ -220,4 +217,10 @@ export async function cmdEdge(args: string[]): Promise<void> {
         `Unknown edge command "${sub}". Use: up [--take-over] [--rotate-proof] | down | status | trust | untrust | routes | route --for ${PROXIES.join("|")}`,
       );
   }
+}
+
+function printStatusWarnings(st: EdgeStatus): void {
+  for (const w of st.accessLog.warnings) console.log(chalk.yellow(`  ⚠  ${w}`));
+  for (const e of st.stackErrors)
+    console.log(chalk.yellow(`  ⚠  ${e.file}: ${e.code ?? ""} ${e.error}`));
 }
