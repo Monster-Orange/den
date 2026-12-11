@@ -90,11 +90,13 @@ describe("full window (issue 2546): the open agent fills the window", () => {
     await fullButton(p).waitFor({ timeout: 10_000 });
     expect(await fullButton(p).getAttribute("aria-pressed")).toBe("false");
     expect(await chromeShown(p)).toBe(true);
+    expect(await p.locator("#den-rail").isVisible()).toBe(true);
     await fullButton(p).click();
     await p.waitForFunction(() =>
       document.documentElement.hasAttribute("data-agents-full"),
     );
     expect(await chromeShown(p)).toBe(false);
+    expect(await p.locator("#den-rail").isVisible()).toBe(false);
     expect(await listShown(p)).toBe(false);
     expect(await p.locator("#agr .pane").isVisible()).toBe(true);
     expect(await focusInUrl(p)).toBe("1");
