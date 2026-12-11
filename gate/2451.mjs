@@ -312,6 +312,29 @@ function auditRows(home) {
   }
 }
 
+function marks(o) {
+  const peek = (file, n) => {
+    try {
+      return fs.readFileSync(file, "utf8").slice(0, n);
+    } catch (e) {
+      return e.code ?? "unreadable";
+    }
+  };
+  const has = (f) => fs.existsSync(path.join(o.denHome, f));
+  return {
+    webOwner: has("web-owner.json"),
+    record: peek(path.join(o.denHome, "test-install.created"), 8),
+    fixtureKey: has("fixture-person.key"),
+    configMark: /test_install:\s*true/.test(
+      peek(path.join(o.bed, "config", `${o.productName}.yml`), 4000),
+    ),
+    names: fs
+      .readdirSync(o.denHome)
+      .filter((n) => /owner|install|web|secret/.test(n))
+      .join(","),
+  };
+}
+
 async function cliAsk(d, cwd, asker, text) {
   const since = Date.now();
   const child = spawn(
@@ -398,7 +421,7 @@ export async function run(ctx, s) {
   if (said.status !== 200) {
     out.saySaid = JSON.stringify(said.body ?? null).slice(0, 300);
     out.sayAudit = auditRows(d.o.denHome);
-    out.sayHome = fs.readdirSync(d.o.denHome).sort().join(",").slice(0, 300);
+    out.sayHome = marks(d.o);
     const fx = await d.fetch("/api/web/fixture-person");
     out.sayFixture = JSON.stringify(fx.body ?? null).slice(0, 200);
   }
@@ -434,7 +457,7 @@ export function expect(result) {
       status: r.sayStatus,
       refused: r.saySaid,
       audit: r.sayAudit,
-      home: r.sayHome,
+      marks: r.sayHome,
       fixture: r.sayFixture,
       typedMs: r.sayTypedMs,
     }),
