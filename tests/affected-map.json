@@ -385,6 +385,10 @@
       "src/shared/agents/order.ts",
       "src/sessions/session-routes.ts"
     ],
+    "tests/unit/server/agent-pins.browser.test.ts": [
+      "src/shared/agents/pins.ts",
+      "src/sessions/session-routes.ts"
+    ],
     "tests/unit/server/agent-runtimes.browser.test.ts": [
       "src/shared/agents/catalog.ts",
       "src/shared/agents/runtime-search.ts"
@@ -1303,8 +1307,10 @@
         "src/ui/server/public/agents-data.js",
         "src/ui/server/public/agents-layout.js",
         "src/ui/server/public/agents-list.js",
+        "src/ui/server/public/agents-order-actions.js",
         "src/ui/server/public/agents-page.js",
         "src/ui/server/public/agents-panes.js",
+        "src/ui/server/public/agents-pins.js",
         "src/ui/server/public/agents-remove-all.js",
         "src/ui/server/public/agents-reorder.js",
         "src/ui/server/public/agents-rows.js",
@@ -1323,6 +1329,7 @@
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
@@ -1876,6 +1883,7 @@
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
@@ -2023,6 +2031,7 @@
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
@@ -2265,6 +2274,7 @@
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
@@ -2542,6 +2552,7 @@
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
@@ -3007,6 +3018,7 @@
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
@@ -4476,6 +4488,11 @@
     {
       "when": ["src/sessions/session-routes.ts", "src/shared/agents/order.ts"],
       "run": ["tests/unit/server/agent-order.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/sessions/session-routes.ts", "src/shared/agents/pins.ts"],
+      "run": ["tests/unit/server/agent-pins.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

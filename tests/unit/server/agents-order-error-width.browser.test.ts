@@ -360,7 +360,7 @@ describe("the agents page fits its window", () => {
               expect(m).toEqual([]);
               const sw = await switchAt(p);
               expect(Math.abs(sw.left - sw.right)).toBeLessThanOrEqual(1);
-              expect(sw.labels).toEqual(["Need", "Project", "Group"]);
+              expect(sw.labels).toEqual(["Need", "Project", "My order", "Group"]);
             });
           }, 120_000);
 

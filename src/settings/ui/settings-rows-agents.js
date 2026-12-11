@@ -545,6 +545,26 @@ export const AGENT_ROWS = [
     write: (v, ctx) => ctx.post({ agent_context: { context_tokens: v } }),
   },
   {
+    id: "agents.list_view",
+    category: "agents",
+    label: "Agents list view",
+    description:
+      "Need puts agents that want you first, Project groups them by project, My order keeps the order you set. Pinned agents stay on top in all three.",
+    keywords: ["agents", "list", "view", "need", "project", "order", "pinned"],
+    scope: "user",
+    control: seg([
+      { value: "need", label: "Need" },
+      { value: "project", label: "Project" },
+      { value: "mine", label: "My order" },
+    ]),
+    keys: ["agents_list_view"],
+    read: (ctx) => ctx.data.agents_list_view ?? "need",
+    write: (v, ctx) => {
+      localStorage.setItem("den-agents-by", v);
+      return ctx.post({ agents_list_view: v });
+    },
+  },
+  {
     id: "agents.layout",
     category: "agents",
     label: "Agents tab layout",

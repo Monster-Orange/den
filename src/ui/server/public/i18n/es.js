@@ -5726,5 +5726,23 @@
     "view.one": "el proyecto {name}",
     "view.note":
       "Muestra {what}, como la Vista de la barra superior. Cámbialo allí.",
+    "ag.pin": "Fijar arriba",
+    "ag.unpin": "Quitar de fijados",
+    "ag.pinned": "{id} fijado",
+    "ag.unpinned": "{id} ya no está fijado",
+    "ag.band.pinned": "Fijados",
+    "ag.band.mine": "Los demás, en tu orden",
+    "ag.by.mine": "Mi orden",
+    "ag.hint.pin": "Alt + P fija o quita un agente.",
+    "set.agents.list_view":
+      "Vista de la lista de agentes",
+    "set.agents.list_view.d":
+      "Urgencia pone primero los agentes que te necesitan, Proyecto los agrupa por proyecto y Mi orden respeta el orden que fijaste. Los fijados quedan arriba en las tres.",
+    "set.agents.list_view.o.need":
+      "Urgencia",
+    "set.agents.list_view.o.project":
+      "Proyecto",
+    "set.agents.list_view.o.mine":
+      "Mi orden",
   };
 })((window.denMessages = window.denMessages || {}));

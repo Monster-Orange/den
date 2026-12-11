@@ -5559,5 +5559,23 @@
     "view.one": "プロジェクト {name}",
     "view.note":
       "上部バーのビューに合わせて {what} を表示しています。変更はそちらで。",
+    "ag.pin": "先頭に固定",
+    "ag.unpin": "固定を解除",
+    "ag.pinned": "{id} を固定しました",
+    "ag.unpinned": "{id} の固定を解除しました",
+    "ag.band.pinned": "固定",
+    "ag.band.mine": "その他(自分の並び順)",
+    "ag.by.mine": "自分の順",
+    "ag.hint.pin": "Alt + P でエージェントを固定または解除します。",
+    "set.agents.list_view":
+      "エージェント一覧の表示",
+    "set.agents.list_view.d":
+      "「対応順」は対応が必要なエージェントを先頭に、「プロジェクト」はプロジェクトごとに、「自分の順」は設定した順に並べます。固定したエージェントは3つとも先頭に残ります。",
+    "set.agents.list_view.o.need":
+      "対応順",
+    "set.agents.list_view.o.project":
+      "プロジェクト",
+    "set.agents.list_view.o.mine":
+      "自分の順",
   };
 })((window.denMessages = window.denMessages || {}));
