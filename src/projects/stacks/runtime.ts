@@ -27,6 +27,13 @@ import {
   type SecretEnvResolution,
 } from "../../secrets/stores/secret-env.js";
 import type { SecretsProvider } from "../../secrets/stores/types.js";
+import {
+  assertRoutesFree,
+  ownerHeader,
+  sharedRoutesFile,
+  sharedStackDirName,
+  type SharedDen,
+} from "./shared-edge.js";
 import type { ResolvedProject, StackConfig } from "./types.js";
 
 function run(
@@ -68,13 +75,15 @@ export interface StackContext {
   workspace: string;
   denWorkspace?: string;
   namespaceSource?: "workspace" | "blueprint" | "default" | "env";
+  shared?: SharedDen;
 }
 
 export function stackDir(ctx: StackContext, s: StackConfig): string {
+  const project = projectName(s.name, ctx.workspace);
   return path.join(
     ctx.edge.stateDir,
     "stacks",
-    projectName(s.name, ctx.workspace),
+    ctx.shared ? sharedStackDirName(ctx.shared, project) : project,
   );
 }
 
@@ -378,8 +387,13 @@ function joinEdge(
   return joined;
 }
 
-function stackRoutesFile(edge: EdgeConfig, project: string): string {
-  return path.join(edge.stateDir, "dynamic", `stack-${project}.yml`);
+function stackRoutesFile(
+  ctx: Pick<StackContext, "edge" | "shared">,
+  project: string,
+): string {
+  return ctx.shared
+    ? sharedRoutesFile(ctx.edge, ctx.shared, project)
+    : path.join(ctx.edge.stateDir, "dynamic", `stack-${project}.yml`);
 }
 
 function writeStackRoutes(
@@ -387,14 +401,14 @@ function writeStackRoutes(
   s: StackConfig,
   resolved: ResolvedProject,
 ): void {
-  const file = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
+  const file = stackRoutesFile(ctx, projectName(s.name, ctx.workspace));
   if (!Object.keys(s.routes).length) {
     fs.rmSync(file, { force: true });
     return;
   }
   const text = renderStackRoutes(ctx.edge, s, resolved);
   assertStackRoutes(s.name, text);
-  writeFileAtomic(file, text);
+  writeFileAtomic(file, ctx.shared ? ownerHeader(ctx.shared) + text : text);
 }
 
 export function rejoinEdgeNetworks(
@@ -418,7 +432,7 @@ export function rejoinEdgeNetworks(
       seen.add(project);
       const nets = runningNetworks(project, links);
       if (!nets.length) continue;
-      if (fs.existsSync(stackRoutesFile(edge, project)))
+      if (fs.existsSync(stackRoutesFile(ctx, project)))
         try {
           const resolved = resolve(ctx, s);
           nets.push(...routedNetworks(s, resolved));
@@ -453,6 +467,15 @@ function running(container: string): boolean {
   );
 }
 
+function assertSharedEdgeRunning(edge: EdgeConfig): void {
+  const container = edgeNames(edge.org).container;
+  if (!running(container))
+    throw new Error(
+      `the edge ${container} is not running. Another Den runs it and this one ` +
+        `never starts it: start it there, then run this again.`,
+    );
+}
+
 export function stackUp(
   ctx: StackContext,
   s: StackConfig,
@@ -462,6 +485,13 @@ export function stackUp(
     service?: string;
   } = {},
 ) {
+  assertRoutesFree({
+    edge: ctx.edge,
+    stack: s.name,
+    routes: Object.keys(s.routes),
+    self: ctx.shared ?? null,
+  });
+  if (ctx.shared) assertSharedEdgeRunning(ctx.edge);
   const secrets = secretComposeEnv(s, opts.secretEnv);
   const resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
   const needs = providerServices(s);
@@ -552,7 +582,7 @@ function stackNetworks(ctx: StackContext, s: StackConfig): string[] {
 
 export function stackDown(ctx: StackContext, s: StackConfig): void {
   assertStackOwned(ctx, s, "down");
-  fs.rmSync(stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace)), {
+  fs.rmSync(stackRoutesFile(ctx, projectName(s.name, ctx.workspace)), {
     force: true,
   });
   const edge = edgeNames(ctx.edge.org).container;

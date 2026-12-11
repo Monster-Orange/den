@@ -5,6 +5,7 @@ import * as path from "path";
 import {
   hasEdgeBlock,
   readEdgeConfig,
+  readSharedEdge,
   readUnmanagedEdge,
 } from "../../../src/edge/config.js";
 
@@ -61,5 +62,29 @@ describe("edge.managed: false", () => {
     const r = root(block, "edge:\n  managed: false\n");
     expect(hasEdgeBlock(r)).toBe(true);
     expect(readUnmanagedEdge(r)).toBeNull();
+  });
+});
+
+describe("edge.managed: false, read for its stacks", () => {
+  it("is the same edge as the one it never runs: org, domains, state folder, tls and ports", () => {
+    const r = root(
+      unmanaged + "  tls: none\n  http_port: 8080\n  networks: [apps]\n",
+    );
+    const shared = readSharedEdge(r)!;
+    expect(shared.denName).toBe("second-den");
+    expect(shared.edge).toMatchObject({
+      org: "acme",
+      domain: "acme.localhost",
+      aliases: ["acme.test"],
+      stateDir: "/srv/other-den/edge",
+      tls: { strategy: "none" },
+      ports: { http: 8080, https: 443 },
+      networks: ["apps"],
+    });
+  });
+
+  it("is null for a Den that runs its own edge", () => {
+    expect(readSharedEdge(root(block))).toBeNull();
+    expect(readSharedEdge(root("environments: [local]\n"))).toBeNull();
   });
 });

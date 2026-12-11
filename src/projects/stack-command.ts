@@ -31,6 +31,10 @@ import { resolveStackNamespace } from "./stacks/namespace.js";
 import type { StackConfig } from "./stacks/types.js";
 import { STACK_HEALTH_UNKNOWN_EXIT } from "../shared/constants.js";
 
+async function edgeUpUnlessShared(ctx: StackContext): Promise<void> {
+  if (!ctx.shared) await edgeUp(ctx.edge);
+}
+
 function serviceFlag(args: string[]): { service?: string; rest: string[] } {
   const rest: string[] = [];
   let service: string | undefined;
@@ -108,7 +112,7 @@ async function stackServiceCommand(
   }
   const secrets =
     known ?? (await resolveStacksSecretEnv(names.map((n) => stacks[n])));
-  if (verb === "up") await edgeUp(ctx.edge);
+  if (verb === "up") await edgeUpUnlessShared(ctx);
   for (const n of names) {
     const opts = { secretEnv: secrets.get(n) };
     if (verb === "restart") {
@@ -173,7 +177,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
       const order = startOrder(pick(), stacks);
       const secrets = await resolveStacksSecretEnv(order.map((n) => stacks[n]));
       const shared = claims(order);
-      await edgeUp(edge);
+      await edgeUpUnlessShared(ctx);
       rejoinRunningStacks();
       for (const n of order) {
         console.log(chalk.cyan(`\n▶ ${n} (${projectName(n, ctx.workspace)})`));
@@ -202,7 +206,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
       if (service)
         return stackServiceCommand(ctx, "restart", pick(), service, secrets);
       const shared = claims(pick());
-      await edgeUp(edge);
+      await edgeUpUnlessShared(ctx);
       rejoinRunningStacks();
       for (const n of pick()) {
         console.log(chalk.cyan(`↻ ${n}`));

@@ -266,6 +266,72 @@ function computeUnmanagedEdge(root: string): UnmanagedEdge | null {
   };
 }
 
+export interface SharedEdge {
+  edge: EdgeConfig;
+  denName: string;
+}
+
+export function readSharedEdge(
+  root: string = getDistRoot(),
+): SharedEdge | null {
+  const r = cachedRead(`edge-shared:${root}`, () => {
+    try {
+      return { shared: computeSharedEdge(root) };
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
+  });
+  if ("error" in r) throw new Error(r.error);
+  return r.shared;
+}
+
+function computeSharedEdge(root: string): SharedEdge | null {
+  const base = computeUnmanagedEdge(root);
+  if (!base) return null;
+  const { team: t, user: u } = layers(root);
+  const team = t.edge as RawEdge;
+  const user = (u.edge ?? {}) as RawEdge;
+  const tls = readTls(team, user, root);
+  const publish = user.publish ?? team.publish ?? true;
+  return {
+    denName: webRouteName(t),
+    edge: {
+      org: base.org,
+      domain: team.domain as string,
+      aliases: team.aliases ?? [],
+      image: DEFAULT_TRAEFIK_IMAGE,
+      workspaces: [],
+      routes: {},
+      ports: publish
+        ? {
+            http: port(
+              user.http_port ?? team.http_port ?? 80,
+              "edge.http_port",
+            ),
+            https: port(
+              user.https_port ?? team.https_port ?? 443,
+              "edge.https_port",
+            ),
+          }
+        : null,
+      stateDir: base.stateDir,
+      tls: tls.tls,
+      tlsFrom: tls.from,
+      httpsRedirect: true,
+      dockerLabels: dockerLabels(user.docker_labels ?? team.docker_labels),
+      include: null,
+      mounts: {},
+      networks: [
+        ...new Set([
+          ...list(team.networks, "networks"),
+          ...list(user.networks, "networks"),
+        ]),
+      ],
+      args: [],
+    },
+  };
+}
+
 function stateDirOf(team: RawEdge, user: RawEdge): string {
   return expandHome(
     user.state_dir ??

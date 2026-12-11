@@ -4,7 +4,7 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { readCatalog } from "../environment-manager/catalog.js";
-import { readEdgeConfig } from "../../edge/config.js";
+import { readEdgeConfig, readSharedEdge } from "../../edge/config.js";
 import { routeUrl } from "../../edge/render.js";
 import {
   getActiveWorkspaces,
@@ -19,6 +19,7 @@ import {
   type StackNamespaceSource,
 } from "./namespace.js";
 import { projectName } from "./render.js";
+import { sharedDen } from "./shared-edge.js";
 import {
   projectOwnership,
   rejoinEdgeNetworks,
@@ -77,7 +78,8 @@ export function loadStackContext(denWorkspace?: string | null): StackContext {
     stackWorkspace: ws,
     source,
   } = resolveStackWorkspaces(denWorkspace);
-  const edge = readEdgeConfig();
+  const shared = readSharedEdge();
+  const edge = shared?.edge ?? readEdgeConfig();
   const stacks = readStacks(undefined, {
     workspace: getWorkspaceByName(fkWs) ? fkWs : undefined,
   });
@@ -87,6 +89,7 @@ export function loadStackContext(denWorkspace?: string | null): StackContext {
     workspace: ws,
     denWorkspace: fkWs,
     namespaceSource: source,
+    ...(shared ? { shared: sharedDen(shared.denName) } : {}),
   };
 }
 

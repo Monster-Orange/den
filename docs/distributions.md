@@ -1284,6 +1284,30 @@ host names under the edge's domains, and it finds the edge's container by
 request through the edge counts as from another machine and needs a
 sign-in. Only the org config may set it.
 
+A second Den runs stacks on that edge too. `stack up`, `restart` and `down`
+never start, stop or recreate the edge: they add the stack's routes to the
+edge's dynamic folder (`<state_dir>/dynamic`), which Traefik watches, and
+remove them on `down`. Each Den writes only its own files,
+`stack-<den id>.<project>.yml`, each opening with an `# Owner:` line that
+names the Den. Give the second Den the same `tls`, `http_port` and
+`https_port` (and `networks` or `docker_labels`, if the edge lists any) as
+the Den that runs the edge: it builds each stack's URL and joins the edge to
+the stack's networks from them. It refuses `stack up` when the edge
+container is not running.
+
+Two Dens cannot take one stack name on one edge. `stack up` is refused,
+before anything starts, when another Den's route file already holds a host
+under the stack's name (`<route>.<stack>.<domain>`, for any edge domain), and
+the message names that Den and its file. This holds from both sides: the
+second Den is refused a name the edge's Den routes (a file with no `# Owner:`
+line, which the message calls the Den that runs this edge), and the edge's
+Den is refused a name a second Den holds. A claim lasts as long as the
+route file, so `stack down` ends it; a stack with no routes holds no name.
+
+Containers reach every routed host by name as they do on a Den's own edge:
+`stack up` joins the edge to the stack's networks with an alias for each
+host in the dynamic folder, other Dens' included (issue 2459).
+
 `tls: <id>` is short for `tls: { strategy: <id> }`. `config/local/user.yml`'s
 `edge.tls` replaces the team's whole. An unknown strategy, or a key the
 strategy does not take, is an error naming the built-ins (`none`, `mkcert`,

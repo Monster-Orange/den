@@ -33,12 +33,18 @@ export function routedHosts(stateDir: string): string[] {
     } catch {
       continue;
     }
-    for (const rule of rules(text))
-      for (const [, args] of rule.matchAll(HOST_RULE))
-        for (const [, host] of args.matchAll(QUOTED))
-          hosts.add(host.toLowerCase());
+    for (const host of hostsIn(text)) hosts.add(host);
   }
   return [...hosts].sort();
+}
+
+export function hostsIn(text: string): string[] {
+  const hosts: string[] = [];
+  for (const rule of rules(text))
+    for (const [, args] of rule.matchAll(HOST_RULE))
+      for (const [, host] of args.matchAll(QUOTED))
+        hosts.push(host.toLowerCase());
+  return hosts;
 }
 
 export function parseEdgeAliases(json: string): Map<string, string[]> {
