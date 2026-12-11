@@ -19,7 +19,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
-- Agents can read 1Password (issue 2472). Settings › Secrets saves a 1Password service-account token in a file only you can read, and every agent Den starts gets it. Doctor says whether agents can read 1Password.
+- Agents can read 1Password (issue 2472). Settings › Secrets saves a 1Password service-account token in a file only you can read, and every agent Den starts gets it. Every manifest and stack command Den runs gets it too, so a command that wraps `op run` works when Den was started by launchd. Doctor says whether agents can read 1Password, and warns when a manifest command uses `op` and no token is saved.
 - The Hub address is already filled in when you connect a Den to a Hub, in Settings, `hub connect` and `hub_connect`: your distribution's `hub.default_url`, else Den's built-in address (issue 2468). `hub connect [<url>]` is new. Connect also tells Hub this Den's company, so Hub can preselect it.
 - A standing agent is also rotated between turns when its context passes a size (default 150000 tokens), or at a daily hour (off by default). Both are rows under Settings, Rotation (issue 2435).
 
