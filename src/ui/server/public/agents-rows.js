@@ -615,7 +615,9 @@ function cardTip(r) {
   }
   if (r.mode) {
     lines.push(modeLabel(r));
-    attrs += ` data-tip-mode="${esc(r.mode)}"`;
+    attrs += ` data-tip-mode="${esc(r.mode)}" data-tip-source="${esc(r.modeOwn ? "own" : (r.modeSource ?? ""))}"`;
+    if (r.modeOwn && r.modeFollowed)
+      attrs += ` data-tip-followed="${esc(r.modeFollowed)}"`;
   }
   const s = r.launchd;
   const logout = s === "Aqua" || s === "LoginWindow";

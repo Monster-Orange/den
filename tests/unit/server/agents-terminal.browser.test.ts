@@ -1405,9 +1405,8 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
         )
         .count(),
     ).toBe(1);
-    expect(await p.getAttribute(row("coder"), "title")).toContain(
-      "mode: Edits, from its persona",
-    );
+    expect(await p.getAttribute(row("coder"), "data-tip-mode")).toBe("edits");
+    expect(await p.getAttribute(row("coder"), "data-tip-source")).toBe("persona");
     expect(
       await p
         .locator(`#agl [data-agent="coder"] [data-act="mode-apply"]`)

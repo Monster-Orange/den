@@ -202,12 +202,10 @@ describe("issue 268: the Den-wide default and a project's override say which is 
     const p = await open("/agents");
     await p.waitForSelector(row("scout"));
     await p.waitForSelector(row("lead"));
-    expect(await p.getAttribute(row("lead"), "title")).toContain(
-      "mode: Ask, from the project",
-    );
-    expect(await p.getAttribute(row("scout"), "title")).toContain(
-      "mode: Auto, from the Den-wide default",
-    );
+    expect(await p.getAttribute(row("lead"), "data-tip-mode")).toBe("ask");
+    expect(await p.getAttribute(row("lead"), "data-tip-source")).toBe("project");
+    expect(await p.getAttribute(row("scout"), "data-tip-mode")).toBe("auto");
+    expect(await p.getAttribute(row("scout"), "data-tip-source")).toBe("install");
     await p.context().close();
   }, 60_000);
 
