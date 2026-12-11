@@ -300,12 +300,13 @@ async function pagesJourney(d, apiDir, which) {
 
 function auditRows(home) {
   try {
-    return fs
+    const rows = fs
       .readFileSync(path.join(home, "audit.jsonl"), "utf8")
       .split("\n")
       .filter((l) => /test-operator|fixture-scope|test-install/.test(l))
-      .slice(-4)
-      .map((l) => l.slice(0, 220));
+      .filter((l) => !l.includes("/api/sessions/helpers"))
+      .map((l) => l.slice(0, 200));
+    return [...rows.slice(0, 2), ...rows.slice(-4)];
   } catch (e) {
     return [e.code ?? "unreadable"];
   }
@@ -397,6 +398,9 @@ export async function run(ctx, s) {
   if (said.status !== 200) {
     out.saySaid = JSON.stringify(said.body ?? null).slice(0, 300);
     out.sayAudit = auditRows(d.o.denHome);
+    out.sayHome = fs.readdirSync(d.o.denHome).sort().join(",").slice(0, 300);
+    const fx = await d.fetch("/api/web/fixture-person");
+    out.sayFixture = JSON.stringify(fx.body ?? null).slice(0, 200);
   }
   out.sayTypedMs = await d.until(
     () => asker.typed({ since }).some((k) => k.text.includes("gate-2451-ask")),
@@ -430,6 +434,8 @@ export function expect(result) {
       status: r.sayStatus,
       refused: r.saySaid,
       audit: r.sayAudit,
+      home: r.sayHome,
+      fixture: r.sayFixture,
       typedMs: r.sayTypedMs,
     }),
     row(clauses[4], r.attach?.code === 0 && r.attachTypedMs !== null, {
