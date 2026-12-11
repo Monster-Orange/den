@@ -2264,6 +2264,7 @@
     "ag.grp.messageName": "Hub で {group} にメッセージ",
     "ag.grp.empty": "この Den で動いているメンバーはいません。",
     "ag.grp.notIn": "グループなし",
+    "ag.grp.other": "その他のグループ ({n})",
     "ag.mcp.restarting": "{id} は次の待機時に同じ会話で再起動します。",
     "ag.det.label": "{id} の詳細",
     "ag.det.close": "閉じる",

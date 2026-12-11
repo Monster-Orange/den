@@ -2341,6 +2341,7 @@
     "ag.grp.messageName": "Escribir a {group} en Hub",
     "ag.grp.empty": "Ninguno de sus miembros se ejecuta en este Den.",
     "ag.grp.notIn": "Sin grupo",
+    "ag.grp.other": "Otros grupos ({n})",
     "ag.mcp.restarting":
       "{id} se reinicia cuando quede libre, en la misma conversación.",
     "ag.det.label": "Detalles de {id}",

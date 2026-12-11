@@ -198,7 +198,6 @@ describe("issue 750 (GR-T12): By group", () => {
       `href="${HUB}/groups/web-delivery?compose=1" target="_blank"`,
     );
     expect(h).toContain("ag.grp.message");
-    expect(h).toContain("ag.grp.empty");
     const notIn = h.indexOf("ag.grp.notIn");
     expect(notIn).toBeGreaterThan(h.indexOf('data-group="docs"'));
     expect(h.indexOf("<row s-solo>")).toBeGreaterThan(notIn);
@@ -218,6 +217,32 @@ describe("issue 750 (GR-T12): By group", () => {
     expect(h).toContain(`href="${HUB}/groups" target="_blank"`);
     expect(h).toContain("ag.grp.openGroups");
     expect(h).toContain("<row s-planner>");
+  });
+
+  it("groups with no member on this Den fold under a collapsed Other groups (N)", () => {
+    const h = groupsViewHtml(rows, OK.groups, {
+      t,
+      rowHtml: (r: { id: string }) => `<row ${r.id}>`,
+      groupsUrl: OK.groupsUrl,
+    });
+    const other = h.indexOf("data-groups-other");
+    expect(other).toBeGreaterThan(-1);
+    expect(h).toContain("ag.grp.other(n=1)");
+    expect(h).toContain("<details data-groups-other>");
+    expect(h.indexOf('data-group="web-delivery"')).toBeLessThan(other);
+    expect(h.indexOf('data-group="docs"')).toBeGreaterThan(other);
+    expect(h.indexOf("data-group-none")).toBeGreaterThan(
+      h.indexOf('data-group="docs"'),
+    );
+  });
+
+  it("no foreign groups: no Other groups control", () => {
+    const h = groupsViewHtml(rows, [OK.groups[0]], {
+      t,
+      rowHtml: (r: { id: string }) => `<row ${r.id}>`,
+      groupsUrl: OK.groupsUrl,
+    });
+    expect(h).not.toContain("data-groups-other");
   });
 });
 
