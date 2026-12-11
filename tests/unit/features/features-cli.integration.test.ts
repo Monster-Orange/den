@@ -52,8 +52,6 @@ afterAll(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-const listsVerify = (out: string) => /^ {2}verify\b/m.test(out);
-
 describe("issue 2486: den verify", () => {
   it("off: exits 1 with code feature_off and names the key", () => {
     configure("");
@@ -69,14 +67,18 @@ describe("issue 2486: den verify", () => {
     expect(plain.out).toContain("features.verify");
   }, 120_000);
 
-  it("off: is not in the command list", () => {
+  it("off: asking for its help is refused the same way", () => {
     configure("");
-    expect(listsVerify(den(["--help"]).out)).toBe(false);
+    const r = den(["verify", "--help", "--json"]);
+    expect(r.code).toBe(1);
+    expect(JSON.parse(r.out.trim())).toMatchObject({ code: "feature_off" });
   }, 60_000);
 
-  it("on: is listed and answers with its own usage", () => {
+  it("on: answers with its own help and usage", () => {
     configure("features:\n  verify: true\n");
-    expect(listsVerify(den(["--help"]).out)).toBe(true);
+    const help = den(["verify", "--help"]);
+    expect(help.code).toBe(0);
+    expect(help.out).toContain("[import|remove]");
     expect(den(["verify", "nonsense"]).code).toBe(2);
   }, 120_000);
 });

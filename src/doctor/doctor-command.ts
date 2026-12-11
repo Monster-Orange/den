@@ -470,7 +470,8 @@ export function agentsConfigured(
 }
 
 export function featureLines(
-  read: () => { key: string; got: string }[],
+  read: () => { key: string; got: string }[] = () =>
+    featureProblems(readDenConfig()),
 ): string[] {
   return read().map((p) =>
     chalk.yellow(`  ⚠ ${p.key}: not true or false (got ${p.got}); read as off`),
@@ -2688,9 +2689,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   const rows = doctorRows();
   for (const l of formatDoctor(rows, readBrand().name)) console.log(l);
   const held = approvalsLines(() => readMcpConfig().approvals);
-  for (const l of held.lines) console.log(l);
-  for (const l of featureLines(() => featureProblems(readDenConfig())))
-    console.log(l);
+  for (const l of [...held.lines, ...featureLines()]) console.log(l);
   for (const l of restartsWaitingLines(() =>
     readRestartsWaiting(getStateDir()),
   ))

@@ -22,7 +22,7 @@ const run = async (on: boolean, scope?: object) => {
   mockReleases = on;
   asked.length = 0;
   const tool = READ_TOOLS.find((t) => t.name === "release_status")!;
-  return (await tool.run({ env: "beta" }, { api, scope } as never)) as Record<
+  return (await tool.run({ env: "beta" }, { api, scope, cfg: {} } as never)) as Record<
     string,
     unknown
   >;

@@ -5806,7 +5806,7 @@
     dock: false,
     dockHeight: 0,
     edge: null,
-    features: {},
+    features: { verify: false, releases: false },
     identity: null,
     pinUrls: {},
     pinOff: {},
@@ -5821,7 +5821,6 @@
   try {
     var cached = JSON.parse(localStorage.getItem(LS) || "{}");
     if (typeof cached.edge === "boolean") state.edge = cached.edge;
-    if (cached.features) state.features = cached.features;
     if (Array.isArray(cached.pins)) state.pinList = pinTuples(cached.pins);
     state.collapsed = cached.collapsed === true;
     if (Array.isArray(cached.hidden)) state.hidden = cached.hidden;
@@ -5846,7 +5845,6 @@
           dock: state.dock,
           dockHeight: state.dockHeight,
           edge: state.edge,
-          features: state.features,
         }),
       );
     } catch (e) {
@@ -6057,7 +6055,7 @@
     var out = [];
     gs.forEach(function (g) {
       NAV.filter(function (n) {
-        return n.group === g.id;
+        return n.group === g.id && state.features[n.feature] !== false;
       })
         .sort(function (a, b) {
           return rank(a.id) - rank(b.id) || byOrder(a, b);
@@ -6576,9 +6574,7 @@
       group: "verify",
       order: 10,
       href: "/verify",
-      when: function (s) {
-        return s.features.verify === true;
-      },
+      feature: "verify",
     },
     {
       id: "tests",
@@ -6603,9 +6599,7 @@
       group: "ship",
       order: 20,
       href: "/release",
-      when: function (s) {
-        return s.features.releases === true;
-      },
+      feature: "releases",
     },
     {
       id: "edge",
@@ -6629,6 +6623,7 @@
       href: n.href,
       badge: n.badge || null,
       when: n.when || null,
+      feature: n.feature,
       keywords: n.keywords || [],
       from: null,
     });
@@ -10172,13 +10167,9 @@
       return NAV.slice();
     },
     pages: function () {
-      return NAV.filter(function (n) {
-        return !n.when || n.when(state);
-      })
-        .map(function (n) {
-          return { id: n.id, href: n.href };
-        })
-        .concat([{ id: SETTINGS.id, href: SETTINGS.href }]);
+      return NAV.map(function (n) {
+        return { id: n.id, href: n.href };
+      }).concat([{ id: SETTINGS.id, href: SETTINGS.href }]);
     },
     orderedNav: orderedNav,
     setNavPrefs: setNavPrefs,

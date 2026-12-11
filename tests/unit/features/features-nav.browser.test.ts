@@ -40,16 +40,16 @@ async function nav(s: AgentsPageServer) {
   );
   await signInPage(page, s.stateDir, s.base, "/agents");
   await settled;
-  await page.locator('#den-shell a[href="/environments"]').first().waitFor();
+  await page.waitForSelector('#den-shell a[href="/environments"]');
   const count = (href: string) =>
     page.locator("#den-shell").getByRole("link").and(
       page.locator(`a[href="${href}"]`),
     ).count();
   const listed = await page.evaluate(() =>
     (
-      window as unknown as { denShell: { pages(): { id: string }[] } }
+      window as unknown as { denShell: { orderedNav(): { id: string }[] } }
     ).denShell
-      .pages()
+      .orderedNav()
       .map((p) => p.id),
   );
   const result = {
@@ -62,7 +62,7 @@ async function nav(s: AgentsPageServer) {
 }
 
 describe("issue 2486: the nav", () => {
-  it("off: no Verify or Releases link, nor a palette page", async () => {
+  it("off: no Verify or Releases link, nor a nav-order entry", async () => {
     if (!browser) return;
     const n = await nav(off!);
     expect([n.verify, n.release]).toEqual([0, 0]);

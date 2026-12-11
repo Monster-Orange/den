@@ -6162,21 +6162,7 @@ async function handleRequest(
     });
     return;
   }
-  const feature = guard.ok ? featureForPath(pathname) : null;
-  if (feature && !readFeatures()[feature]) {
-    if (pathname.startsWith("/api/"))
-      return sendJson(
-        res,
-        {
-          ok: false,
-          code: FEATURE_OFF,
-          key: featureKey(feature),
-          error: featureOffText(feature),
-        },
-        404,
-      );
-    return sendNotFound(req, res, pathname, requestId);
-  }
+  if (guard.ok && featureRefused(req, res, pathname, requestId)) return;
   if (guard.ok && pathname === "/api/agents/self/view") {
     if (req.method !== "POST") return sendMethodNotAllowed(res);
     return handleAgentViewRequest(req, res, guard);
@@ -10038,6 +10024,29 @@ async function handleRequest(
 
 const homeWithoutLocal = (): string =>
   readFeatures().verify ? "/verify" : "/agents";
+
+function featureRefused(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  pathname: string,
+  requestId: string,
+): boolean {
+  const feature = featureForPath(pathname);
+  if (!feature || readFeatures()[feature]) return false;
+  if (pathname.startsWith("/api/"))
+    sendJson(
+      res,
+      {
+        ok: false,
+        code: FEATURE_OFF,
+        key: featureKey(feature),
+        error: featureOffText(feature),
+      },
+      404,
+    );
+  else sendNotFound(req, res, pathname, requestId);
+  return true;
+}
 
 function sendNotFound(
   req: http.IncomingMessage,

@@ -115,7 +115,7 @@ describe("issue 2486: the critical-writes Settings row", () => {
       (v: string) => {
         saved = v;
       },
-      (k: string) => isWriteKind(k, OFF),
+      ((k: string) => isWriteKind(k, OFF)) as never,
     );
     expect(saved.split(", ").sort()).toEqual(["repo_add", "verify_run"]);
   });

@@ -227,16 +227,21 @@ export async function onboardingChecks(
           },
     );
   }
-  out.push(approvalsCheck(d));
+  out.push(approvalsCheck(d), ...featureChecks(d));
+  return out;
+}
+
+function featureChecks(d: OnboardDeps): OnboardCheck[] {
   const bad = d.featureProblems?.() ?? [];
-  if (bad.length)
-    out.push({
+  if (!bad.length) return [];
+  return [
+    {
       id: "features",
       status: "warn",
       detail: bad.map((p) => `${p.key}: got ${p.got}, read as off`).join("; "),
       ask: "Set each of these in the distribution config to true or false.",
-    });
-  return out;
+    },
+  ];
 }
 
 function approvalsCheck(d: OnboardDeps): OnboardCheck {

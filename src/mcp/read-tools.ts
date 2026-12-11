@@ -745,9 +745,9 @@ export const READ_TOOLS: DenTool[] = [
         .optional()
         .describe("Release environment for the verify table"),
     },
-    async (a, { api, scope }) => {
+    async (a, { api, cfg, scope }) => {
       const mine = scope ? {} : { denUpdate: await denUpdateOf(api) };
-      if (!readFeatures().releases) return mine;
+      if (!(cfg.features ?? readFeatures()).releases) return mine;
       return {
         runs: await api.get("/api/release/runs"),
         ...(str(a.env)

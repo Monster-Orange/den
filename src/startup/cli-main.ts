@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 
-import { FEATURE_OFF, featureKey, featureOffText } from "../shared/features.js";
 import { sandboxErrorHint } from "../shared/agents/sandbox.js";
 import chalk from "chalk";
 import {
@@ -22,7 +21,6 @@ import {
   assertDenConfigValid,
   waiveInvalidOrgs,
   readUserConfig,
-  readFeatures,
 } from "../shared/den-config.js";
 import { cmdApps } from "../apps/applications-command.js";
 import * as fs from "fs";
@@ -45,7 +43,7 @@ import { cmdGithub } from "../github/github-command.js";
 import { cmdAsk } from "../approvals/ask-command.js";
 import { cmdApprovals } from "../approvals/approvals-command.js";
 import { cmdFeedback } from "../reports/feedback-command.js";
-import { cmdVerify } from "../gate/cli/verify-command.js";
+import { cmdVerify, verifyOff } from "../gate/cli/verify-command.js";
 import { cmdHub } from "../hub-link/hub-command.js";
 import { cmdService } from "../projects/service-command.js";
 import { cmdStack } from "../projects/stack-command.js";
@@ -315,23 +313,7 @@ class DenCLI extends DenCliServiceStatus {
 
     const terminator = args.indexOf("--");
     const ownArgs = terminator === -1 ? args : args.slice(0, terminator);
-
-    if (command === "verify" && !readFeatures().verify) {
-      const error = featureOffText("verify");
-      if (ownArgs.includes("--json"))
-        console.log(
-          JSON.stringify({
-            ok: false,
-            code: FEATURE_OFF,
-            key: featureKey("verify"),
-            error,
-          }),
-        );
-      else console.error(error);
-      process.exitCode = 1;
-      return;
-    }
-
+    if (command === "verify" && verifyOff(ownArgs)) return;
     if (
       command &&
       !["-h", "--help", "-v", "--version"].includes(command) &&
