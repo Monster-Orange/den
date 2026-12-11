@@ -1,8 +1,4 @@
-import {
-  line,
-  reviewLines,
-  type ReviewLine,
-} from "./review-lines.js";
+import { line, reviewLines, type ReviewLine } from "./review-lines.js";
 import { heldOpAction as op, type HeldOp } from "./held-op.js";
 import { stableNotOlder, UPDATE_SPEC_RE } from "../updates/den-update.js";
 import { projectCapValueError } from "../shared/agents/project-cap.js";
@@ -16,10 +12,7 @@ import {
   isServerScope,
   SERVER_AGENT_ID,
 } from "../shared/agents/server-agent.js";
-import {
-  readPolicySetting,
-  type PolicySetting,
-} from "./approval-policy.js";
+import { readPolicySetting, type PolicySetting } from "./approval-policy.js";
 import { workspaceSlug } from "../projects/workspace-name.js";
 import { createHash } from "crypto";
 import * as path from "path";
@@ -36,6 +29,7 @@ import type {
   HeldCheck,
 } from "./approval-routes.js";
 import type { AskedBy } from "./approvals.js";
+import { pullOnRestart } from "../updates/team-settings.js";
 import type {
   AgentCreateCheck,
   PersonaHeldCheck,
@@ -193,6 +187,21 @@ function shown(p: string, home: string): string {
 
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const SESSION_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+
+function commit(v: unknown): boolean {
+  return typeof v === "string" && /^[0-9a-f]{40}$/.test(v);
+}
+
+function pullLines(pull: boolean) {
+  return pull
+    ? [
+        line(
+          "Den first takes the distribution's newest settings (fast-forward only).",
+          "ap.det.den_restart.pull",
+        ),
+      ]
+    : [];
+}
 
 function draftError(r: RepoAddResult): string {
   return [
@@ -430,10 +439,11 @@ export function heldActions(d: HeldActionDeps): HeldActions {
         return { ok: false, error: "this Den can't restart itself" };
       return {
         ok: true,
-        args: { reason },
+        args: { reason, ...(commit(a.pull) ? { pull: a.pull } : {}) },
         summary: `restart Den (${reason})`,
         params: { reason },
         ...reviewLines([
+          ...pullLines(commit(a.pull)),
           line(
             "Den stops and starts again at the same address, on the version installed now.",
             "ap.det.den_restart.restart",
@@ -447,6 +457,8 @@ export function heldActions(d: HeldActionDeps): HeldActions {
       };
     },
     async run(a, asked) {
+      const why = commit(a.pull) ? await pullOnRestart(String(a.pull)) : null;
+      if (why) return { ok: false, error: why };
       return d.restartDen!(String(a.reason), asked);
     },
   };

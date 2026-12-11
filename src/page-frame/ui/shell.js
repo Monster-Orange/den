@@ -945,6 +945,9 @@
     "set.ui.on": "On",
     "set.ui.nLines": "{n} lines",
     "set.ui.portUnset": "Not set: the distribution's applies",
+    "set.ui.maint.me": "You maintain this __DEN_TITLE__'s version",
+    "set.ui.maint.by": "Maintained by @{login}",
+    "set.ui.maint.none": "Nobody maintains this __DEN_TITLE__'s version",
     "set.ui.signedIn": "Signed in",
     "set.ui.signOut": "Sign out",
     "set.ui.notSignedIn": "Not signed in",
@@ -3330,6 +3333,8 @@
       "Den stops and starts again at the same address, on the version installed now.",
     "ap.det.den.carryOn":
       "Agents and terminals carry on where they were; open pages reconnect.",
+    "ap.det.den_restart.pull":
+      "Den first takes the distribution's newest settings (fast-forward only).",
     "ap.det.den_restart.told": "The agent that asked is told when Den is back.",
     "ap.det.den_update.latest":
       "Den gets the latest version from npm for this distribution, checks it with doctor, and restarts on it.",
@@ -4282,6 +4287,11 @@
       "__DEN_TITLE__ couldn't update to {v}, and the rollback failed too: __DEN_TITLE__ {from} may not start. Put the pin back on {from} in {root} and run npm install there. Why: {why}",
     "bell.m.noMaintainer":
       "Nobody maintains this __DEN_TITLE__'s version, so it no longer follows new __DEN_TITLE__ releases",
+    "bell.m.teamMoved": "{who} moved this __DEN_TITLE__ to {v}",
+    "bell.m.teamMovedAsk":
+      "{who} moved this __DEN_TITLE__ to {v}. Allow the update when it suits you",
+    "bell.m.settingsChanged":
+      "{who} changed this __DEN_TITLE__'s settings; __DEN_TITLE__ needs a restart",
     "bell.m.updateFailed": "__DEN_TITLE__ couldn't update to {v}: {why}",
     "bell.m.updateWaits":
       "__DEN_TITLE__'s update to {v} waits: the __DEN_TITLE__ agent is waiting on your Allow",

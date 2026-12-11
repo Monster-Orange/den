@@ -270,12 +270,8 @@ import {
 import { reapDeadDaemons } from "../../projects/daemon-reaper.js";
 import { runningDockerNamesAsync } from "../../projects/environment-manager/opctl.js";
 import { restoreNote } from "../../updates/restore-note.js";
-import {
-  localPin,
-  roleDeps,
-  remoteVersion,
-  syncPin,
-} from "../../updates/distribution-pin.js";
+import { pinDeps, roleDeps, syncPin } from "../../updates/distribution-pin.js";
+import { settingsDeps } from "../../updates/team-settings.js";
 import { servicesRestoreOnBoot } from "../../projects/environment-manager/restore-on-boot.js";
 import { queueConfig, restartQueue } from "./restart-queue-service.js";
 import {
@@ -773,7 +769,7 @@ import {
 } from "../../hub-link/hub.js";
 import { patchHubDeliveryLoop } from "../../hub-link/hub-loop.js";
 import {
-  patchPinCommit,
+  patchUpdatePrefs,
   serverAgentSettings,
 } from "../../updates/pin-commit-setting.js";
 import { serverHubAgentTokens } from "../../hub-link/hub-agent-tokens.js";
@@ -9381,6 +9377,7 @@ async function handleRequest(
           agents_default_mode?: unknown;
           server_agent_self_update?: unknown;
           server_agent_pin_commit?: unknown;
+          server_agent_team_version?: unknown;
           local_dev?: unknown;
           cli_tabs?: unknown;
           log_window_lines?: unknown;
@@ -9512,19 +9509,12 @@ async function handleRequest(
           else delete user.agents;
           modesChanged = true;
         }
-        if (body.server_agent_self_update !== undefined) {
-          const v = body.server_agent_self_update ?? "ask";
-          if (v !== "ask" && v !== "auto")
-            return send400(
-              res,
-              "server_agent_self_update is ask, auto or null",
-            );
-          const sa = { ...(user.server_agent ?? {}) };
-          delete sa.self_update_from;
-          sa.self_update = v;
-          user.server_agent = sa;
-        }
-        const pin = patchPinCommit(user, body.server_agent_pin_commit);
+        const pin = patchUpdatePrefs(
+          user,
+          body.server_agent_self_update,
+          body.server_agent_pin_commit,
+          body.server_agent_team_version,
+        );
         if (!pin.ok) return send400(res, pin.error);
         if (
           body.approvals_policy !== undefined ||
@@ -11166,10 +11156,9 @@ function startUpdateCheck(): void {
             `${ENGINE_PACKAGE}@latest`,
             getDistRoot(),
           ),
-        pinned: () => localPin(getDistRoot(), ENGINE_PACKAGE),
-        remotePin: () =>
-          remoteVersion(getDistRoot(), ENGINE_PACKAGE, u.runCommand),
+        ...pinDeps(getDistRoot, ENGINE_PACKAGE, u.runCommand),
         ...roleDeps(readServerAgentConfig, notificationDeps),
+        ...settingsDeps(getDistRoot, u.runCommand, approvalDeps, updateAskTtlMs),
         mode: () => (selfUpdateAuto() ? "auto" : "ask"),
         cantUpdate: () =>
           u.updateProblem(getDistRoot(), getEngineRoot(), ENGINE_PACKAGE),
@@ -11383,7 +11372,7 @@ function startUpdateCheck(): void {
         notice: (version, text, msg) => {
           try {
             const store = notificationDeps().store;
-            const ask = msg.key === "bell.m.updateOut";
+            const ask = /updateOut|teamMovedAsk/.test(msg.key);
             if (ask) store.remove(isUpdateAsk);
             store.add({
               kind: ask ? "decision" : "service",

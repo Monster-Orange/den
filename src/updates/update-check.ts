@@ -1,5 +1,6 @@
 import semver from "semver";
 import type { UpdateState } from "./den-update.js";
+import { settingsPass, type SettingsPassDeps } from "./settings-pass.js";
 import type { RoleWhy } from "./maintainer.js";
 import type { PinStep } from "./pin-commit.js";
 import type { NotificationStore } from "../notifications/notifications.js";
@@ -238,7 +239,7 @@ export function isUpdateAsk(n: {
 }): boolean {
   return (
     n.subject.startsWith("record:den-update-") &&
-    n.msg?.key === "bell.m.updateOut"
+    (n.msg?.key === "bell.m.updateOut" || n.msg?.key === "bell.m.teamMovedAsk")
   );
 }
 
@@ -260,6 +261,12 @@ export interface UpdateCheckDeps {
   latest(): Promise<string | null>;
   pinned(): string | null;
   remotePin?(): Promise<string | null | false>;
+  pinBy?(): Promise<string | null>;
+  teamMode?(): FollowMode;
+  settingsChange?: SettingsPassDeps["settingsChange"];
+  askRestart?: SettingsPassDeps["askRestart"];
+  restartForSettings?: SettingsPassDeps["restartForSettings"];
+  takeSettings?: SettingsPassDeps["takeSettings"];
   role(): "lead" | "follower";
   maintainerWhy?(): RoleWhy;
   noMaintainerNote?(): void;
@@ -318,6 +325,53 @@ function sayNoMaintainer(d: UpdateCheckDeps): void {
     "update check: nobody maintains this Den's version, so it no longer follows new Den releases",
   );
   d.noMaintainerNote?.();
+}
+
+export type FollowMode = "notify" | "ask" | "auto" | "off";
+
+function modeFor(d: UpdateCheckDeps, lead: boolean): FollowMode {
+  return lead ? d.mode() : (d.teamMode?.() ?? d.mode());
+}
+
+async function teamNotice(
+  d: UpdateCheckDeps,
+  lead: boolean,
+  want: string,
+  have: string,
+  notify = false,
+): Promise<void> {
+  if (lead)
+    return d.notice(
+      want,
+      `Den ${want} is out. Allow the update when it suits you (this install runs ${have}).`,
+      { key: "bell.m.updateOut", vars: { v: want, have } },
+    );
+  const who = (await d.pinBy?.().catch(() => null)) || "The maintainer";
+  const text = `${who} moved this Den to ${want}`;
+  d.notice(want, text, {
+    key: notify ? "bell.m.teamMoved" : "bell.m.teamMovedAsk",
+    vars: { v: want, who },
+  });
+}
+
+async function teamQuiet(
+  d: UpdateCheckDeps,
+  lead: boolean,
+  want: string,
+  have: string,
+  asked: Set<string>,
+): Promise<UpdateTick | null> {
+  const mode = modeFor(d, lead);
+  if (mode !== "off" && mode !== "notify") return null;
+  if (mode === "notify" && !asked.has(want)) {
+    asked.add(want);
+    await teamNotice(d, lead, want, have, true);
+  }
+  return {
+    did: "skipped",
+    version: want,
+    why: `the pin moved to ${want}; this Den's setting is ${mode}`,
+  };
 }
 
 async function target(d: UpdateCheckDeps): Promise<string | null> {
@@ -495,6 +549,7 @@ export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
       const want = lead ? await d.latest().catch(() => null) : await target(d);
       if (!newer(want, have)) {
         notWaiting();
+        if (!lead) await settingsPass(d);
         return { did: "current" };
       }
       const last = d.last();
@@ -511,15 +566,13 @@ export function updateCheck(d: UpdateCheckDeps): UpdateCheck {
       const reason = lead
         ? `Den ${want} is out (this install runs ${have})`
         : `the distribution is pinned to ${want} (this install runs ${have})`;
-      if (d.mode() === "ask") {
+      const quiet = await teamQuiet(d, lead, want, have, asked);
+      if (quiet) return quiet;
+      if (modeFor(d, lead) === "ask") {
         if (!asked.has(want)) {
           asked.add(want);
           await d.ask(want, reason);
-          d.notice(
-            want,
-            `Den ${want} is out. Allow the update when it suits you (this install runs ${have}).`,
-            { key: "bell.m.updateOut", vars: { v: want, have } },
-          );
+          await teamNotice(d, lead, want, have);
         }
         return { did: "asked", version: want };
       }

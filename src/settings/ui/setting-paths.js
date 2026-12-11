@@ -25,6 +25,7 @@ const KEYS = {
   restore_services_on_boot: "services.restore_on_boot",
   server_agent_self_update: "server_agent.self_update",
   server_agent_pin_commit: "server_agent.pin_commit",
+  server_agent_team_version: "server_agent.team_version",
   approvals_policy: "approvals.policy",
   approvals_watch: "approvals.watch",
   approvals_critical: "approvals.critical",
