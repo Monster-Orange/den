@@ -84,6 +84,22 @@ export type RotationEvent =
     }
   | { kind: "failed"; agent: string; workspace: string; why: string };
 
+function tellRelaunched(d: AgentsResolved, rec: AgentRecord): void {
+  const name = rec.displayName || rec.persona || rec.id;
+  try {
+    new NotificationStore(d.stateDir()).add({
+      kind: "finished",
+      subject: `agent:${rec.id}`,
+      scope: `workspace/${rec.workspace}`,
+      text: `${name} saved its handoff and Den relaunched it.`,
+      msg: { key: "bell.m.handoffRelaunched", vars: { name } },
+      link: `/agents?project=${encodeURIComponent(rec.workspace)}`,
+    });
+  } catch {
+    /* empty */
+  }
+}
+
 function markStandingTrigger(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -198,6 +214,7 @@ export async function rotationTick(
           why: r.why,
           ...(rec.resumeToken ? { old: rec.resumeToken } : {}),
         });
+        if (wanted) tellRelaunched(d, rec);
         continue;
       }
       if (!mustAsk) {

@@ -475,6 +475,17 @@ export interface RotationInfo {
   problems?: string[];
   ready: boolean;
   waiting?: number;
+  afterContextTokens?: number;
+  dailyHour?: number;
+}
+
+function standingLimits(policy?: RotationPolicy) {
+  const tokens = policy?.afterContextTokens ?? 0;
+  const hour = policy?.dailyHour ?? -1;
+  return {
+    ...(tokens > 0 ? { afterContextTokens: tokens } : {}),
+    ...(hour >= 0 ? { dailyHour: hour } : {}),
+  };
 }
 
 export function rotationInfo(
@@ -522,6 +533,7 @@ export function rotationInfo(
     handoff: h.status,
     ...(h.status === "invalid" ? { problems: h.problems } : {}),
     ready: Boolean(due) && h.status === "ok",
+    ...standingLimits(policy),
     ...(due && read.waitingSince && !read.leftRunning && read.waitingOn
       ? { waiting: read.waitingOn }
       : {}),

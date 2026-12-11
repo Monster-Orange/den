@@ -2139,10 +2139,20 @@
       "Toca rotar ({why}). Su traspaso sigue sin pasar la revisión tras pedírselo 2 veces.",
     "ag.rc.from.one":
       "Rota tras {n} compactación ({src}); al tocar: {mode} ({src2})",
-    "ag.rc.fromNever": "Nunca rota ({src}); al tocar: {mode} ({src2})",
+    "ag.rc.fromNever": "La rotación por compactaciones está desactivada ({src}); cuando toque: {mode} ({src2})",
     "ag.rc.midTurn":
       "En cola: {id} entrega el relevo cuando termine su turno actual",
-    "ag.hq.pill": "Relevo en cola",
+    "ag.rot.context": "tamaño del contexto",
+    "ag.rot.daily": "hora diaria",
+    "ag.rc.atContext": "Rota cuando su contexto supera {n} tokens",
+    "ag.rc.atHour": "Rota cada día después de las {h}:00",
+    "ag.hq.line": "Traspaso en cola. Cuando {name} termine su turno, Den guardará su traspaso y lo relanzará. No tiene que hacer nada.",
+    "ag.hq.lineWrite": "Traspaso en cola. Cuando {name} termine su turno, Den guardará su traspaso. No tiene que hacer nada.",
+    "ag.hq.now": "Relanzar ahora",
+    "ag.hq.step.waiting": "esperando a que termine",
+    "ag.hq.step.writing": "escribiendo el traspaso",
+    "ag.hq.step.relaunching": "relanzando",
+    "ag.hq.step.back": "de vuelta",
     "ag.hq.cancel": "Cancelar",
     "ag.hq.cancelName": "Cancelar el relevo en cola de {id}",
     "ag.rc.neverN": "nunca",
@@ -3400,6 +3410,7 @@
       "Reiniciados para las herramientas de Den {v}: {ids}",
     "bell.m.noHub": "{n} agentes empezaron sin Hub",
     "bell.m.restartFailed": "{name} no volvió tras un reinicio: {why}",
+    "bell.m.handoffRelaunched": "{name} guardó su traspaso y Den lo relanzó.",
     "bell.m.turnWaitExpired":
       "{name}: caducó la petición en cola: Den no vio terminar su turno en {minutes} min. Pídelo de nuevo, o hazlo ahora para interrumpirlo.",
     "bell.m.unaskedExit":
