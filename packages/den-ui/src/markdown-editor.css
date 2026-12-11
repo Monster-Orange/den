@@ -70,7 +70,7 @@
   width: auto;
   margin-left: auto;
   padding: 0 8px;
-  font: inherit;
+  font-family: var(--sans);
   font-size: 13px;
   color: var(--text);
 }
