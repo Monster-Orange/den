@@ -604,7 +604,17 @@ describe("den-ui Markdown editor full screen (#2509)", () => {
     await p.locator(TOGGLE).click();
     await fills(p);
     await p.keyboard.type("kept");
+    await p.evaluate(() => {
+      const w = window as unknown as { heard: number };
+      w.heard = 0;
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") w.heard++;
+      });
+    });
+    const heard = () =>
+      p.evaluate(() => (window as unknown as { heard: number }).heard);
     await p.keyboard.press("Escape");
+    expect(await heard()).toBe(0);
     expect(await box(p).getAttribute("data-md-full")).toBe(null);
     expect(
       await p.evaluate(
@@ -612,6 +622,9 @@ describe("den-ui Markdown editor full screen (#2509)", () => {
       ),
     ).toBe(true);
     expect(await value(p)).toBe("kept");
+    await content(p).focus();
+    await p.keyboard.press("Escape");
+    expect(await heard()).toBe(1);
     await p.context().close();
   }, 60_000);
 
