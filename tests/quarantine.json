@@ -230,6 +230,34 @@
         "sha": "b5acad60a1d32c9bfcbdc455528e724830eeb2c6",
         "note": "The fifth clause came back false, the same symptom as this file's other entry, in PR 2523's run; that pull request touches neither gate/459 nor its runner. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-18."
       }
+    },
+    {
+      "file": "tests/unit/server/account-entry-parity.browser.test.ts",
+      "test": "issue 406: the account entry is the kit's, name over @login an owner linked before names were kept: the name from GitHub's public profile, on start; two lines on this machine",
+      "issue": 1555,
+      "guards": "none",
+      "added": "2026-12-11",
+      "evidence": {
+        "failed_run": 48774081266,
+        "failed_job": 149946272331,
+        "job": "pr-shards (24.13.0, 4)",
+        "sha": "b3b9bd0a7e341b6f4e28877090645172b0e1f210",
+        "note": "The owner's name line was missing, on both tries, in PR 2524's run; that pull request touches neither this test nor the account entry, and its previous head 2bc088025 passed this shard. Seen before (issues 1555, 1969). No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-18."
+      }
+    },
+    {
+      "file": "tests/unit/server/account-entry-parity.browser.test.ts",
+      "test": "issue 406: the account entry is the kit's, name over @login a GitHub session from before names were kept, on another machine: the owner's name, two lines",
+      "issue": 1555,
+      "guards": "none",
+      "added": "2026-12-11",
+      "evidence": {
+        "failed_run": 48774081266,
+        "failed_job": 149946272331,
+        "job": "pr-shards (24.13.0, 4)",
+        "sha": "b3b9bd0a7e341b6f4e28877090645172b0e1f210",
+        "note": "The owner's name line was missing, on both tries, in PR 2524's run; that pull request touches neither this test nor the account entry, and its previous head 2bc088025 passed this shard. Seen before (issues 1555, 1969). No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-18."
+      }
     }
   ]
 }
