@@ -97,3 +97,55 @@ export function readHeldObject(
       : {}),
   };
 }
+
+export function readHeld(
+  r: Record<string, unknown>,
+  decided: "allowed" | "denied" | undefined,
+  safeUrl: (u: unknown) => string,
+): {
+  heldId?: string;
+  heldState?: "applied" | "failed" | "refused";
+  heldObject?: HeldDecision;
+  decision?: "allowed" | "denied";
+} {
+  const held =
+    r.held && typeof r.held === "object"
+      ? (r.held as Record<string, unknown>)
+      : null;
+  const hid = typeof r.held_id === "string" ? r.held_id : held?.id;
+  const ho = readHeldObject(r.held, safeUrl);
+  const id =
+    typeof hid === "string" && /^[A-Za-z0-9_-]{6,64}$/.test(hid)
+      ? hid
+      : ho?.held_id;
+  const state = held?.state;
+  const verdict = ho?.decision;
+  return {
+    ...(id ? { heldId: id } : {}),
+    ...(state === "applied" || state === "failed" || state === "refused"
+      ? { heldState: state }
+      : {}),
+    ...(ho ? { heldObject: ho } : {}),
+    ...(!decided && (verdict === "allowed" || verdict === "denied")
+      ? { decision: verdict }
+      : {}),
+  };
+}
+
+export function heldRaw(d: {
+  heldId?: string;
+  heldState?: string;
+  heldObject?: HeldDecision;
+}): Record<string, unknown> {
+  return {
+    ...(d.heldId ? { held_id: d.heldId } : {}),
+    ...(d.heldState || d.heldObject
+      ? {
+          held: {
+            ...(d.heldState ? { state: d.heldState } : {}),
+            ...d.heldObject,
+          },
+        }
+      : {}),
+  };
+}

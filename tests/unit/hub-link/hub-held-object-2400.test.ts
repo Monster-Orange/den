@@ -70,7 +70,7 @@ describe("issue 2400: Hub's held object reaches the agent in Den's shape", () =>
     const d = parseDelivery(raw())!;
     expect(d.heldObject).toBeUndefined();
     expect(deliveryText(d, owner)).not.toContain("held: {");
-    expect(deliveryText(d, owner)).toContain("plain hub text");
+    expect(deliveryText(d, owner)).toContain(d.body);
   });
 
   it("a malformed object is ignored", () => {

@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import {
   heldLine,
+  heldRaw,
   heldThen,
-  readHeldObject,
+  readHeld,
   type HeldDecision,
 } from "../approvals/held-shape.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
@@ -181,15 +182,7 @@ export function deliveryRaw(d: Delivery): Record<string, unknown> {
     ...(d.version !== undefined ? { version: d.version } : {}),
     ...(d.intent ? { intent: d.intent } : {}),
     ...(d.decision ? { decision: d.decision } : {}),
-    ...(d.heldId ? { held_id: d.heldId } : {}),
-    ...(d.heldState || d.heldObject
-      ? {
-          held: {
-            ...(d.heldState ? { state: d.heldState } : {}),
-            ...d.heldObject,
-          },
-        }
-      : {}),
+    ...heldRaw(d),
     agent: d.agent,
     project: d.project,
     thread: d.thread,
@@ -272,26 +265,7 @@ export function parseDelivery(
       ? { decision: r.decision }
       : {}),
   };
-  const held =
-    r.held && typeof r.held === "object"
-      ? (r.held as Record<string, unknown>)
-      : null;
-  const hid = typeof r.held_id === "string" ? r.held_id : held?.id;
-  if (typeof hid === "string" && /^[A-Za-z0-9_-]{6,64}$/.test(hid))
-    d.heldId = hid;
-  if (
-    held?.state === "applied" ||
-    held?.state === "failed" ||
-    held?.state === "refused"
-  )
-    d.heldState = held.state;
-  const ho = readHeldObject(r.held, safeUrl);
-  if (ho) {
-    d.heldObject = ho;
-    d.heldId ??= ho.held_id;
-    if (!d.decision && (ho.decision === "allowed" || ho.decision === "denied"))
-      d.decision = ho.decision;
-  }
+  Object.assign(d, readHeld(r, d.decision, safeUrl));
   const rw = readReplyWith(r.reply_with);
   if (rw) d.replyWith = rw;
   const f = r.forwarded as Record<string, unknown> | undefined;
