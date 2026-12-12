@@ -832,6 +832,45 @@ describe("the fixture person's pins never touch the person's", () => {
   });
 });
 
+describe("issue 2451: the fixture person runs a service from the pages", () => {
+  const exec = (den: Den, headers: Record<string, string>, q: string) =>
+    call(den, "GET", `/api/service/exec?repo=nope&service=nope&${q}`, {
+      ...headers,
+      "sec-fetch-site": "same-origin",
+    });
+
+  it("up, down and restart on local get past the guard", async () => {
+    const f = await fixtureSignIn(test);
+    for (const cmd of ["up", "down", "restart"]) {
+      const r = await exec(test, f.headers, `cmd=${cmd}&env=local`);
+      expect([cmd, r.status]).toEqual([cmd, 200]);
+    }
+    await signOut(test, f.headers);
+  });
+
+  it("another command, or another environment, is fixture_scope", async () => {
+    const f = await fixtureSignIn(test);
+    for (const q of ["cmd=build&env=local", "cmd=up&env=dev"]) {
+      const r = await exec(test, f.headers, q);
+      expect([q, r.status, r.json.code]).toEqual([q, 403, "fixture_scope"]);
+    }
+    await signOut(test, f.headers);
+  });
+
+  it("on an install that is not a test install there is no session to run it", async () => {
+    await signedIn(noflag.stateDir, noflag.base);
+    setupFixturePerson(noflag.stateDir, {
+      testInstall: true,
+      agent: false,
+      webSecret: readWebSecret(noflag.stateDir)!,
+    });
+    const f = await fixtureSignIn(noflag);
+    expect(f.cookie).toBe("");
+    const r = await exec(noflag, f.headers, "cmd=up&env=local");
+    expect(r.status).not.toBe(200);
+  });
+});
+
 describe("what the fixture person can't reach", () => {
   it("can't Allow a held write", async () => {
     const f = await fixtureSignIn(test);

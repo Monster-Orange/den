@@ -197,6 +197,10 @@ no GitHub call for it. A wrong value, or the key in
 Den. On an install that isn't a test bed it does nothing, and `den doctor`
 says so.
 
+Signed in on a page, the fixture person can start, stop and restart a service
+on local. It can't run any other service command, or one on another
+environment.
+
 A test driver that runs inside an agent-like environment and needs to act
 as the person (start or end a stub agent, answer a fixture prompt) runs
 `den --test-person <command>`. It doesn't remove environment variables. On
