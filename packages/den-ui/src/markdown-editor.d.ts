@@ -10,6 +10,15 @@ export type InlineFormat = "bold" | "italic" | "code" | "strike";
 export type BlockFormat = "heading" | "bullet" | "ordered" | "quote";
 export type MarkdownFormat = InlineFormat | BlockFormat | "link";
 
+export interface MarkdownFullScreen {
+  /** A line above the toolbar; it names the full-screen dialog. */
+  title?: string;
+  /** A muted line beside it. */
+  summary?: string;
+  /** The host's own buttons, shown under the text. The element moves in, and goes back where it was on leaving. */
+  actions?: Element;
+}
+
 export interface MarkdownEditorOptions {
   /** The text it opens with: the Markdown source, kept byte for byte. */
   value?: string;
@@ -48,7 +57,8 @@ export interface MarkdownEditorOptions {
   rows?: number;
   /** full: false hides the toolbar (the shortcuts still work). */
   toolbar?: boolean;
-  fullScreen?: boolean;
+  /** Adds a Full screen button. An object also adds, in full screen only, what it names, and a character count when maxLength is set. */
+  fullScreen?: boolean | MarkdownFullScreen;
   /** No link button (a field whose text may not hold a link). */
   noLinks?: boolean;
   autoFocus?: boolean;
