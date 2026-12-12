@@ -2,7 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { sh } from "./exec.js";
 import { syncLiveRoutes } from "./live-sync.js";
-import { edgeHttps } from "./render.js";
+import { edgeDomains, edgeHttps, routeHost } from "./render.js";
 import type { EdgeConfig } from "./types.js";
 import { REJECTED_DIR, clearRejected } from "./rejected-routes.js";
 
@@ -165,4 +165,22 @@ export function settleWatches(
     if (!errors.some((e) => e.file === w.file))
       clearRejected(w.stateDir, w.file);
   return errors;
+}
+
+export function beginRouteWatch(
+  edge: EdgeConfig,
+  container: string,
+  file: string,
+  route: string,
+): RouteWatch {
+  return beginWatch({
+    stateDir: edge.stateDir,
+    container,
+    file,
+    probe: routeLoadedProbe(
+      edge,
+      routeHost(route, edgeDomains(edge)[0]),
+      container,
+    ),
+  });
 }
