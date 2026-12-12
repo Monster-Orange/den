@@ -465,7 +465,7 @@ export function rejoinEdgeNetworks(
       live.push({ project, nets: [...new Set(nets)].sort() });
     }
   }
-  if (watches.length) syncEdgeRoutes(edge);
+  syncEdgeRoutes(edge);
   for (const rejected of settleWatches(watches))
     failed(rejected.file.replace(/^stack-|\.ya?ml$/g, ""), rejected);
   live.push(...otherDensNetworks(edge));

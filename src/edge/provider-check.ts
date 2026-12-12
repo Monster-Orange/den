@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { sh } from "./exec.js";
-import { syncLiveRoutes } from "./live-sync.js";
+import { safeSyncRoutes } from "./live-sync.js";
 import { edgeDomains, edgeHttps, routeHost } from "./render.js";
 import type { EdgeConfig } from "./types.js";
 import { REJECTED_DIR, clearRejected } from "./rejected-routes.js";
@@ -156,7 +156,7 @@ export function settleWatches(
           path.join(to, w.file),
         );
         if (w.mirror !== false)
-          (deps.sync ?? syncLiveRoutes)(w.container, w.stateDir);
+          (deps.sync ?? safeSyncRoutes)(w.container, w.stateDir);
         errors.push(new ProviderRejectedError(w.file, line));
         pending.delete(w);
       } else if (!w.answeredBefore && w.probe?.() === true) pending.delete(w);

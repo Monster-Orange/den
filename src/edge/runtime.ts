@@ -44,7 +44,7 @@ import {
 } from "./render.js";
 import { RouteFileError, routeFileProblem } from "./route-file.js";
 import { setAsideLine, setAsideRejectedRoutes } from "./rejected-routes.js";
-import { syncLiveRoutes } from "./live-sync.js";
+import { safeSyncRoutes, syncEdgeRoutes } from "./live-sync.js";
 import { StackEdgeError } from "./stack-edge.js";
 import {
   assertCaUsable,
@@ -112,6 +112,8 @@ function writeEdgeDynamic(stateDir: string, text: string): void {
 export function syncEdgeProof(
   cfg: EdgeConfig,
   ports: ReadonlySet<number>,
+  copy: (cfg: EdgeConfig) => unknown = (c) =>
+    syncEdgeRoutes(c, { lockWaitMs: 3000 }),
 ): "written" | "rotated" | "current" | "no-edge" {
   if (readEdgeDynamic(cfg.stateDir) === null) return "no-edge";
   const have = readEdgeProof(cfg.stateDir);
@@ -123,9 +125,12 @@ export function syncEdgeProof(
   } catch {
     /* empty */
   }
-  if (have === proof && now === want) return "current";
+  if (have === proof && now === want) {
+    copy(cfg);
+    return "current";
+  }
   writeEdgeDynamic(cfg.stateDir, want);
-  syncLiveRoutes(edgeNames(cfg.org).container, cfg.stateDir);
+  copy(cfg);
   return have && proof !== have ? "rotated" : "written";
 }
 
@@ -148,12 +153,15 @@ export function rotateEdgeProofOnce(
   cfg: EdgeConfig,
   ports: ReadonlySet<number>,
   now: Date = new Date(),
+  copy: (cfg: EdgeConfig) => unknown = (c) =>
+    syncEdgeRoutes(c, { lockWaitMs: 3000 }),
 ): "rotated" | "done" | "no-edge" {
   if (edgeProofRotation(cfg).rotatedAt) return "done";
   if (readEdgeProof(cfg.stateDir) === null) return "no-edge";
   const proof = rotateEdgeProof(cfg.stateDir);
   if (readEdgeDynamic(cfg.stateDir) !== null)
     writeEdgeDynamic(cfg.stateDir, renderEdgeDynamic(cfg, { proof, ports }));
+  copy(cfg);
   markEdgeProofRotated(cfg, now);
   return "rotated";
 }
@@ -603,7 +611,7 @@ export async function edgeUp(
   write(compose, renderEdgeCompose(cfg, root));
   const began = Date.now();
   must("docker", ["compose", "-f", compose, "up", "-d", "--remove-orphans"]);
-  syncLiveRoutes(n.container, cfg.stateDir);
+  safeSyncRoutes(n.container, cfg.stateDir);
   const outcome: EdgeUpOutcome = edgeUpOutcome(
     before,
     inspectEdge(n.container),

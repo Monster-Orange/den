@@ -7,6 +7,7 @@ import { EDGE_LIVE_DIR } from "../../../src/edge/render.js";
 import {
   LIVE_SYNC_SCRIPT,
   NO_LIVE_FOLDER,
+  safeSyncRoutes,
   routeFileNames,
   routeFilesTar,
   syncEdgeRoutes,
@@ -29,20 +30,32 @@ function state(files: Record<string, string>): string {
   return d;
 }
 
-type Call = { args: string[]; input?: Buffer | string };
+type Call = {
+  args: string[];
+  input?: Buffer | string;
+  timeout?: number;
+};
 
-function fake(codes: { exec: number; running: string }) {
+function fake(codes: { exec: number; running: string; root?: string }) {
   const calls: Call[] = [];
   return {
     calls,
-    exec: (_cmd: string, args: string[], o?: { input?: Buffer | string }) => {
-      calls.push({ args, input: o?.input });
-      return args[0] === "exec"
-        ? { code: codes.exec, out: "", err: "boom" }
-        : { code: 0, out: codes.running, err: "" };
+    exec: (
+      _cmd: string,
+      args: string[],
+      o?: { input?: Buffer | string; timeout?: number },
+    ) => {
+      calls.push({ args, input: o?.input, timeout: o?.timeout });
+      if (args[0] === "exec") return { code: codes.exec, out: "", err: "boom" };
+      if (args.includes("--type"))
+        return { code: 0, out: codes.root ?? "", err: "" };
+      return { code: 0, out: codes.running, err: "" };
     },
   };
 }
+
+const execCall = (f: { calls: Call[] }) =>
+  f.calls.find((c) => c.args[0] === "exec") as Call;
 
 describe("the route files are copied into the running edge (issue 2408)", () => {
   it("sends every route file from the host as one stream, only yaml files", () => {
@@ -65,9 +78,14 @@ describe("the route files are copied into the running edge (issue 2408)", () => 
     const d = state({ "a.yml": "x" });
     const f = fake({ exec: 0, running: "true" });
     expect(syncLiveRoutes("edge-c", d, f.exec, 3, () => {})).toBe("synced");
-    expect(f.calls[0].args.slice(0, 4)).toEqual(["exec", "-i", "edge-c", "sh"]);
-    expect(f.calls[0].args).toContain(LIVE_SYNC_SCRIPT);
-    expect((f.calls[0].input as Buffer).length).toBeGreaterThan(0);
+    expect(execCall(f).args.slice(0, 4)).toEqual([
+      "exec",
+      "-i",
+      "edge-c",
+      "sh",
+    ]);
+    expect(execCall(f).args).toContain(LIVE_SYNC_SCRIPT);
+    expect((execCall(f).input as Buffer).length).toBeGreaterThan(0);
   });
 
   it("a stopped edge is reported, never an error: the host files stay for the next edge up", () => {
@@ -100,7 +118,7 @@ describe("the route files are copied into the running edge (issue 2408)", () => 
     const d = state({ "a.yml": "x", "b.yml": "y" });
     const f = fake({ exec: 0, running: "true" });
     syncLiveRoutes("edge-c", d, f.exec, 3, () => {});
-    const args = f.calls[0].args;
+    const args = execCall(f).args;
     expect(args.slice(-2)).toEqual(["a.yml", "b.yml"]);
     expect(LIVE_SYNC_SCRIPT.indexOf("tar -x")).toBeLessThan(
       LIVE_SYNC_SCRIPT.indexOf("rm -f"),
@@ -132,9 +150,8 @@ describe("the route files are copied into the running edge (issue 2408)", () => 
     const d = state({ "a.yml": "x" });
     const said: string[] = [];
     const exec = (_c: string, args: string[]) => {
-      return args[0] === "exec"
-        ? { code: NO_LIVE_FOLDER, out: "", err: "" }
-        : { code: 0, out: "true", err: "" };
+      if (args[0] === "exec") return { code: NO_LIVE_FOLDER, out: "", err: "" };
+      return { code: 0, out: args.includes("--type") ? "" : "true", err: "" };
     };
     expect(
       syncLiveRoutes(
@@ -246,5 +263,104 @@ describe("the copy script run for real against a local folder (issue 2408)", () 
     const r = runScript(live, [], Buffer.alloc(0));
     expect(r.status).toBe(0);
     expect(fs.readdirSync(live)).toEqual([]);
+  });
+});
+
+describe("a failed or foreign copy never breaks a start or stop (issue 2408)", () => {
+  it("a container labelled with another state folder gets no exec and a distinct result", () => {
+    const d = state({ "a.yml": "x" });
+    const other = state({});
+    const f = fake({ exec: 0, running: "true", root: other });
+    const said: string[] = [];
+    expect(
+      syncLiveRoutes(
+        "edge-c",
+        d,
+        f.exec,
+        3,
+        () => {},
+        (l) => said.push(l),
+      ),
+    ).toBe("not-ours");
+    expect(f.calls.filter((c) => c.args[0] === "exec")).toHaveLength(0);
+    expect(said[0]).toContain("edge_routes.not_ours");
+  });
+
+  it("a container labelled with this state folder is copied into", () => {
+    const d = state({ "a.yml": "x" });
+    const f = fake({ exec: 0, running: "true", root: d });
+    expect(syncLiveRoutes("edge-c", d, f.exec, 3, () => {})).toBe("synced");
+  });
+
+  it("safeSyncRoutes turns a failing copy into a warning with its code, never a throw", () => {
+    const d = state({ "a.yml": "x" });
+    const f = fake({ exec: 1, running: "true" });
+    const said: string[] = [];
+    expect(
+      safeSyncRoutes("edge-c", d, {
+        exec: f.exec,
+        wait: () => {},
+        say: (l) => said.push(l),
+      }),
+    ).toBe("failed");
+    expect(said[0]).toContain("edge_routes.sync_failed");
+  });
+
+  it("safeSyncRoutes turns an unreadable host folder into a warning too", () => {
+    const d = state({});
+    fs.rmSync(path.join(d, "dynamic"), { recursive: true });
+    fs.writeFileSync(path.join(d, "dynamic"), "not a folder");
+    const f = fake({ exec: 0, running: "true" });
+    const said: string[] = [];
+    expect(
+      safeSyncRoutes("edge-c", d, { exec: f.exec, say: (l) => said.push(l) }),
+    ).toBe("failed");
+    expect(f.calls.filter((c) => c.args[0] === "exec")).toHaveLength(0);
+  });
+
+  it("every exec has a timeout shorter than the lock's stale limit", () => {
+    const d = state({ "a.yml": "x" });
+    const f = fake({ exec: 0, running: "true" });
+    syncLiveRoutes("edge-c", d, f.exec, 3, () => {});
+    const t = f.calls.find((c) => c.args[0] === "exec")?.timeout ?? 0;
+    expect(t).toBeGreaterThan(0);
+    expect(t).toBeLessThan(60_000);
+  });
+});
+
+describe("the lock names its holder (issue 2408)", () => {
+  it("a lock left by a dead process is taken at once", () => {
+    const d = state({});
+    fs.writeFileSync(
+      path.join(d, "live-sync.lock"),
+      JSON.stringify({ pid: 2147483646, token: "dead" }),
+    );
+    const started = Date.now();
+    expect(withSyncLock(d, () => "ran", 5000)).toBe("ran");
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
+  it("a lock held by a live process is waited for, then reported busy", () => {
+    const d = state({});
+    fs.writeFileSync(
+      path.join(d, "live-sync.lock"),
+      JSON.stringify({ pid: process.pid, token: "other" }),
+    );
+    expect(() => withSyncLock(d, () => "ran", 150)).toThrow(
+      expect.objectContaining({ code: "edge_routes.sync_busy" }),
+    );
+    expect(fs.existsSync(path.join(d, "live-sync.lock"))).toBe(true);
+  });
+
+  it("the finally removes only its own lock: a lock taken over meanwhile stays", () => {
+    const d = state({});
+    const lock = path.join(d, "live-sync.lock");
+    withSyncLock(d, () =>
+      fs.writeFileSync(
+        lock,
+        JSON.stringify({ pid: process.pid, token: "new" }),
+      ),
+    );
+    expect(JSON.parse(fs.readFileSync(lock, "utf8")).token).toBe("new");
   });
 });

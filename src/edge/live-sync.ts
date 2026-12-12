@@ -1,8 +1,9 @@
 import { spawnSync } from "child_process";
+import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { sh } from "./exec.js";
-import { EDGE_LIVE_DIR, edgeNames } from "./render.js";
+import { EDGE_LIVE_DIR, EDGE_ROOT_LABEL, edgeNames } from "./render.js";
 import type { EdgeConfig } from "./types.js";
 
 export const NO_LIVE_FOLDER = 42;
@@ -34,7 +35,7 @@ export const LIVE_SYNC_SCRIPT = [
 type Exec = (
   cmd: string,
   args: string[],
-  opts?: { input?: Buffer | string },
+  opts?: { input?: Buffer | string; timeout?: number },
 ) => { code: number; out: string; err: string };
 
 export class LiveSyncError extends Error {
@@ -72,11 +73,36 @@ export function routeFilesTar(dir: string, names: string[]): Buffer {
   return r.stdout;
 }
 
-const LOCK_STALE_MS = 30_000;
-const LOCK_WAIT_MS = 20_000;
+const LOCK_STALE_MS = 60_000;
+const LOCK_WAIT_MS = 25_000;
+const EXEC_TIMEOUT_MS = 10_000;
+const COPY_DEADLINE_MS = 40_000;
 
 const pause = (ms: number) =>
   void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+function lockHolder(lock: string): { pid: number; token: string } | null {
+  try {
+    const v = JSON.parse(fs.readFileSync(lock, "utf8")) as {
+      pid?: unknown;
+      token?: unknown;
+    };
+    return typeof v.pid === "number" && typeof v.token === "string"
+      ? { pid: v.pid, token: v.token }
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 export function withSyncLock<T>(
   stateDir: string,
@@ -84,17 +110,25 @@ export function withSyncLock<T>(
   waitMs = LOCK_WAIT_MS,
 ): T {
   const lock = path.join(stateDir, "live-sync.lock");
+  const token = crypto.randomBytes(8).toString("hex");
   const until = Date.now() + waitMs;
   for (;;) {
     try {
-      fs.closeSync(fs.openSync(lock, "wx"));
+      fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, token }), {
+        flag: "wx",
+      });
       break;
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+      const holder = lockHolder(lock);
+      let age = 0;
       try {
-        if (Date.now() - fs.statSync(lock).mtimeMs > LOCK_STALE_MS)
-          fs.rmSync(lock, { force: true });
+        age = Date.now() - fs.statSync(lock).mtimeMs;
       } catch {
+        continue;
+      }
+      if ((holder && !alive(holder.pid)) || age > LOCK_STALE_MS) {
+        fs.rmSync(lock, { force: true });
         continue;
       }
       if (Date.now() > until)
@@ -109,11 +143,34 @@ export function withSyncLock<T>(
   try {
     return fn();
   } finally {
-    fs.rmSync(lock, { force: true });
+    if (lockHolder(lock)?.token === token) fs.rmSync(lock, { force: true });
   }
 }
 
-let toldOldEdge = false;
+const told = new Set<string>();
+function tellOnce(key: string, line: string, say: (l: string) => void): void {
+  if (told.has(key)) return;
+  told.add(key);
+  say(line);
+}
+
+export type SyncResult =
+  | "synced"
+  | "not-running"
+  | "old-edge"
+  | "not-ours"
+  | "failed"
+  | "unmanaged";
+
+const sayStderr = (l: string) => void process.stderr.write(l + "\n");
+
+function realOrSelf(p: string): string {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+}
 
 export function syncLiveRoutes(
   container: string,
@@ -121,55 +178,113 @@ export function syncLiveRoutes(
   exec: Exec = sh,
   retries = 5,
   wait: (ms: number) => void = pause,
-  say: (line: string) => void = (l) => void process.stderr.write(l + "\n"),
-): "synced" | "not-running" | "old-edge" {
-  return withSyncLock(stateDir, () => {
-    const dir = path.join(stateDir, "dynamic");
-    const names = routeFileNames(dir);
-    const input = routeFilesTar(dir, names);
-    let last = "";
-    for (let i = 0; i < retries; i++) {
-      const r = exec(
-        "docker",
-        [
-          "exec",
-          "-i",
-          container,
-          "sh",
-          "-c",
-          LIVE_SYNC_SCRIPT,
-          "den-sync",
-          ...names,
-        ],
-        { input },
-      );
-      if (r.code === 0) return "synced";
-      if (r.code === NO_LIVE_FOLDER) {
-        if (!toldOldEdge) {
-          toldOldEdge = true;
-          say(
-            `${container} still reads the old route folder: run \`edge up\` once so new routes load without a restart (edge_routes.old_edge)`,
-          );
-        }
-        return "old-edge";
-      }
-      last = r.err || r.out || `exit ${r.code}`;
-      const up = exec("docker", [
+  say: (line: string) => void = sayStderr,
+  lockWaitMs = LOCK_WAIT_MS,
+): "synced" | "not-running" | "old-edge" | "not-ours" {
+  return withSyncLock(
+    stateDir,
+    () => {
+      const found = exec("docker", [
         "inspect",
+        "--type",
+        "container",
         "-f",
-        "{{.State.Running}}",
+        `{{index .Config.Labels "${EDGE_ROOT_LABEL}"}}`,
         container,
       ]);
-      if (up.code !== 0 || up.out !== "true") return "not-running";
-      wait(300);
-    }
-    throw new LiveSyncError(container, last.split("\n")[0]);
-  });
+      if (found.code !== 0) return "not-running";
+      if (
+        found.out &&
+        found.out !== "<no value>" &&
+        realOrSelf(found.out) !== realOrSelf(stateDir)
+      ) {
+        tellOnce(
+          `not-ours:${container}:${stateDir}`,
+          `${container} belongs to another state folder, so this Den copies nothing into it (edge_routes.not_ours)`,
+          say,
+        );
+        return "not-ours";
+      }
+      const dir = path.join(stateDir, "dynamic");
+      const names = routeFileNames(dir);
+      const input = routeFilesTar(dir, names);
+      const began = Date.now();
+      let last = "";
+      for (let i = 0; i < retries; i++) {
+        const r = exec(
+          "docker",
+          [
+            "exec",
+            "-i",
+            container,
+            "sh",
+            "-c",
+            LIVE_SYNC_SCRIPT,
+            "den-sync",
+            ...names,
+          ],
+          { input, timeout: EXEC_TIMEOUT_MS },
+        );
+        if (r.code === 0) return "synced";
+        if (r.code === NO_LIVE_FOLDER) {
+          tellOnce(
+            `old:${container}`,
+            `${container} still reads the old route folder: run \`edge up\` once so new routes load without a restart (edge_routes.old_edge)`,
+            say,
+          );
+          return "old-edge";
+        }
+        last = r.err || r.out || `exit ${r.code}`;
+        const up = exec("docker", [
+          "inspect",
+          "-f",
+          "{{.State.Running}}",
+          container,
+        ]);
+        if (up.code !== 0 || up.out !== "true") return "not-running";
+        if (Date.now() - began > COPY_DEADLINE_MS) break;
+        wait(300);
+      }
+      throw new LiveSyncError(container, last.split("\n")[0]);
+    },
+    lockWaitMs,
+  );
+}
+
+export function safeSyncRoutes(
+  container: string,
+  stateDir: string,
+  o: {
+    exec?: Exec;
+    say?: (line: string) => void;
+    lockWaitMs?: number;
+    wait?: (ms: number) => void;
+  } = {},
+): SyncResult {
+  const say = o.say ?? sayStderr;
+  try {
+    return syncLiveRoutes(
+      container,
+      stateDir,
+      o.exec,
+      5,
+      o.wait,
+      say,
+      o.lockWaitMs,
+    );
+  } catch (e) {
+    const code = (e as { code?: unknown }).code;
+    say(
+      `${container}: the route copy failed, the next change or \`edge up\` tries again (${typeof code === "string" ? code : "edge_routes.sync_failed"}): ${(e as Error).message.split("\n")[0]}`,
+    );
+    return "failed";
+  }
 }
 
 export function syncEdgeRoutes(
-  edge: EdgeConfig,
-): ReturnType<typeof syncLiveRoutes> | "unmanaged" {
+  edge: Pick<EdgeConfig, "org" | "stateDir" | "managed">,
+  o: Parameters<typeof safeSyncRoutes>[2] = {},
+): SyncResult {
   if (edge.managed === false) return "unmanaged";
-  return syncLiveRoutes(edgeNames(edge.org).container, edge.stateDir);
+  return safeSyncRoutes(edgeNames(edge.org).container, edge.stateDir, o);
 }

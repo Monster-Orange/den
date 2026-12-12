@@ -7,6 +7,7 @@ export function sh(
     env?: NodeJS.ProcessEnv;
     inherit?: boolean;
     input?: Buffer | string;
+    timeout?: number;
   } = {},
 ) {
   const r = spawnSync(cmd, args, {
@@ -14,7 +15,10 @@ export function sh(
     env: { ...process.env, ...opts.env },
     stdio: opts.inherit ? "inherit" : "pipe",
     input: opts.input,
+    timeout: opts.timeout,
   });
+  if ((r.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT")
+    return { code: 124, out: "", err: `${cmd} timed out` };
   if (r.error) throw new Error(`${cmd} is not installed (${r.error.message})`);
   return {
     code: r.status ?? 1,
