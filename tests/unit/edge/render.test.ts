@@ -282,6 +282,7 @@ describe("renderEdgeCompose", () => {
     const svc = doc.services.edge;
     expect(svc.volumes).toEqual([
       "./dynamic:/etc/edge/dynamic:ro",
+      "live:/etc/edge/live",
       "/host/certs:/etc/traefik/dynamic/certs:ro",
     ]);
     expect(svc.networks).toEqual(["acme-edge", "more-net"]);

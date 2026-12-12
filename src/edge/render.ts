@@ -17,9 +17,16 @@ function slug(s: string): string {
   return s.replace(/[^a-z0-9-]/gi, "-").toLowerCase();
 }
 
+export const EDGE_LIVE_DIR = "/etc/edge/live";
+
 export function edgeNames(org: string) {
   const s = slug(org);
-  return { container: `${s}-edge`, network: `${s}-edge`, project: `${s}-edge` };
+  return {
+    container: `${s}-edge`,
+    network: `${s}-edge`,
+    project: `${s}-edge`,
+    live: `${s}-edge-live`,
+  };
 }
 
 export function routeHost(name: string, domain: string): string {
@@ -281,7 +288,7 @@ export function edgeCommand(cfg: EdgeConfig): string[] {
     "--entrypoints.web.address=:80",
     ...(https ? ["--entrypoints.websecure.address=:443"] : []),
     ...edgeTrustArgs(cfg),
-    "--providers.file.directory=/etc/edge/dynamic",
+    `--providers.file.directory=${EDGE_LIVE_DIR}`,
     "--providers.file.watch=true",
     `--serversTransport.forwardingTimeouts.idleConnTimeout=${cfg.upstreamIdleSeconds ?? 1}s`,
     ...(labels
@@ -406,9 +413,11 @@ export function edgeCommandDrift(
           ? "PROXY protocol"
           : /^--serverstransport\./i.test(c)
             ? "upstream idle limit"
-            : API_FLAG.test(c)
-              ? "API off"
-              : "its command",
+            : /^--providers\.file\.directory/i.test(c)
+              ? "route folder"
+              : API_FLAG.test(c)
+                ? "API off"
+                : "its command",
     );
   return [...what];
 }
@@ -452,6 +461,7 @@ export function renderEdgeCompose(
       extra_hosts: ["host.docker.internal:host-gateway"],
       volumes: [
         "./dynamic:/etc/edge/dynamic:ro",
+        `live:${EDGE_LIVE_DIR}`,
         ...(cfg.tls.strategy === "mkcert"
           ? ["./certs:/etc/edge/certs:ro"]
           : []),
@@ -482,6 +492,7 @@ export function renderEdgeCompose(
   return yaml.stringify({
     name: n.project,
     services,
+    volumes: { live: { name: n.live } },
     networks: {
       [n.network]: { external: true },
       ...(labels ? { [proxy]: { internal: true } } : {}),

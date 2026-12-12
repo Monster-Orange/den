@@ -1,7 +1,8 @@
 import * as fs from "fs";
 import * as path from "path";
 import { sh } from "./exec.js";
-import { edgeHttps } from "./render.js";
+import { safeSyncRoutes } from "./live-sync.js";
+import { edgeDomains, edgeHttps, routeHost } from "./render.js";
 import type { EdgeConfig } from "./types.js";
 import { REJECTED_DIR, clearRejected } from "./rejected-routes.js";
 
@@ -9,6 +10,7 @@ export interface ProviderCheckDeps {
   logs: (container: string, sinceIso: string) => string | null;
   wait: (ms: number) => void;
   now: () => number;
+  sync?: (container: string, stateDir: string) => void;
 }
 
 const realDeps: ProviderCheckDeps = {
@@ -106,6 +108,7 @@ export interface RouteWatch {
   container: string;
   file: string;
   probe?: Probe;
+  mirror?: boolean;
   answeredBefore: boolean;
   at: number;
 }
@@ -116,6 +119,7 @@ export function beginWatch(
     container: string;
     file: string;
     probe?: Probe;
+    mirror?: boolean;
   },
   now: () => number = realDeps.now,
 ): RouteWatch {
@@ -151,6 +155,8 @@ export function settleWatches(
           path.join(w.stateDir, "dynamic", w.file),
           path.join(to, w.file),
         );
+        if (w.mirror !== false)
+          (deps.sync ?? safeSyncRoutes)(w.container, w.stateDir);
         errors.push(new ProviderRejectedError(w.file, line));
         pending.delete(w);
       } else if (!w.answeredBefore && w.probe?.() === true) pending.delete(w);
@@ -162,4 +168,23 @@ export function settleWatches(
     if (!errors.some((e) => e.file === w.file))
       clearRejected(w.stateDir, w.file);
   return errors;
+}
+
+export function beginRouteWatch(
+  edge: EdgeConfig,
+  container: string,
+  file: string,
+  route: string,
+): RouteWatch {
+  return beginWatch({
+    stateDir: edge.stateDir,
+    container,
+    file,
+    mirror: edge.managed !== false,
+    probe: routeLoadedProbe(
+      edge,
+      routeHost(route, edgeDomains(edge)[0]),
+      container,
+    ),
+  });
 }

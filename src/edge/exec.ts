@@ -3,13 +3,22 @@ import { spawnSync } from "child_process";
 export function sh(
   cmd: string,
   args: string[],
-  opts: { env?: NodeJS.ProcessEnv; inherit?: boolean } = {},
+  opts: {
+    env?: NodeJS.ProcessEnv;
+    inherit?: boolean;
+    input?: Buffer | string;
+    timeout?: number;
+  } = {},
 ) {
   const r = spawnSync(cmd, args, {
     encoding: "utf-8",
     env: { ...process.env, ...opts.env },
     stdio: opts.inherit ? "inherit" : "pipe",
+    input: opts.input,
+    timeout: opts.timeout,
   });
+  if ((r.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT")
+    return { code: 124, out: "", err: `${cmd} timed out` };
   if (r.error) throw new Error(`${cmd} is not installed (${r.error.message})`);
   return {
     code: r.status ?? 1,
