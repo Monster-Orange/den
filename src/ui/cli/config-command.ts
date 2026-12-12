@@ -296,12 +296,12 @@ function parseValue(raw: string): unknown {
 }
 
 export type ConfigApi = (
-  method: "POST",
+  method: "GET" | "POST",
   path: string,
-  body: unknown,
+  body?: unknown,
 ) => Promise<{ status: number; data: Record<string, unknown> }>;
 
-const httpApi: ConfigApi = async (method, p, body) => {
+export const httpApi: ConfigApi = async (method, p, body) => {
   let port: number;
   try {
     port = readWebPort();
@@ -311,7 +311,7 @@ const httpApi: ConfigApi = async (method, p, body) => {
   const r = await fetch(`${denWebBase(port)}${p}`, {
     method,
     headers: { "content-type": "application/json", ...cliAuthHeaders() },
-    body: JSON.stringify(body),
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     signal: AbortSignal.timeout(60_000),
   });
   const data = (await r.json().catch(() => ({}))) as Record<string, unknown>;

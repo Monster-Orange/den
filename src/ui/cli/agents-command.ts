@@ -20,7 +20,6 @@ import {
   uploadsRoot,
   UPLOAD_DEFAULTS,
 } from "../../shared/agents/uploads.js";
-import { DEFAULT_RUNTIME_ID } from "../../shared/agents/runtimes.js";
 import { isAgentTokenEnv } from "../../sign-in/actor-token.js";
 import { initLoginPath } from "../../shared/agents/runtime-search.js";
 import { HostError } from "../../sessions/client.js";
@@ -87,6 +86,7 @@ import {
   type SubagentsReport,
   workspacePermissionOf,
 } from "../../agents/agent-ops.js";
+import { personasCommand } from "./personas-copy.js";
 import {
   checkIntent,
   PERMISSION_INTENTS,
@@ -242,6 +242,7 @@ export const AGENTS_HELP = {
     "    asking (needs a Claude Code that lists it: see doctor). A person's only",
     "{cli} agents personas [--json]",
     "    yours, your repos', your packs' (agents.persona_packs) and Den Hub's",
+    "{cli} agents personas copy-to-hub [--dry-run]",
     "{cli} agents doctor [-w <ws>] [--json]",
     "    each runtime, installed first: status, the CLI it runs and where it came",
     "    from, its version, the directories searched, and the fix; exit 1 when the",
@@ -1558,42 +1559,6 @@ async function rm(args: string[], d: AgentsResolved): Promise<number> {
   return 0;
 }
 
-async function listPersonas(
-  args: string[],
-  d: AgentsResolved,
-): Promise<number> {
-  const where = "agents personas";
-  const p = parseArgs(where, args, { "--json": false });
-  noExtra(where, p);
-  const all = personaList(d);
-  if (p.flags["--json"]) {
-    d.out(JSON.stringify(all, null, 2));
-    return 0;
-  }
-  for (const l of columns([
-    [
-      "PERSONA",
-      "SOURCE",
-      "STANDING",
-      "RUNTIME",
-      "MODEL",
-      "ROLE",
-      "DESCRIPTION",
-    ],
-    ...all.map((x) => [
-      x.id,
-      x.origin,
-      x.standing ? "yes" : "-",
-      x.runtime ?? DEFAULT_RUNTIME_ID,
-      x.model ?? "-",
-      x.role ?? "-",
-      x.description,
-    ]),
-  ]))
-    d.out(l);
-  return 0;
-}
-
 export interface AgentsTokenDeps {
   tokenInput?: () => Promise<string>;
   tokenSave?: (
@@ -2789,7 +2754,7 @@ export async function cmdAgents(
           await loadAgentWorkspaces(deps);
           return await permission(rest, d);
         case "personas":
-          return await listPersonas(rest, d);
+          return await personasCommand(rest, d);
         case "doctor":
           await loadAgentWorkspaces(deps);
           return await doctor(rest, d, deps);

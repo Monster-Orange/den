@@ -66,7 +66,10 @@ export function currentHubPane(stateDir: string): HubPane {
   return hubPane(stateDir, { url: cfg.url, ...(company ? { company } : {}) });
 }
 
-async function linkedHub(): Promise<{ url: string; token: string } | null> {
+export async function linkedHub(): Promise<{
+  url: string;
+  token: string;
+} | null> {
   const cfg = readHubConfig();
   if (!cfg) return null;
   const token = await readHubToken(cfg);
@@ -117,8 +120,8 @@ export function hubSlugOf(id: string): string {
   return HUB_SLUG_RE.test(slug) ? slug : "persona";
 }
 
-function copyFailure(e: unknown): CopyResult {
-  const no = (code: CopyCode): CopyResult => ({ ok: false, code });
+export function copyFailure(e: unknown): CopyResult & { ok: false } {
+  const no = (code: CopyCode) => ({ ok: false as const, code });
   if (!(e instanceof HubCallError)) return no("hub_unreachable");
   if (e.kind === "rejected") return no("hub_rejected");
   if (e.status === 403) return no("persona_forbidden");
@@ -140,10 +143,10 @@ function copyFailure(e: unknown): CopyResult {
 export async function copyPersonaToHub(
   p: CopySource,
   hub: { url: string; token: string } | null,
-  opts: { fetch?: typeof fetch; timeoutMs?: number } = {},
+  opts: { fetch?: typeof fetch; timeoutMs?: number; slug?: string } = {},
 ): Promise<CopyResult> {
   if (!hub) return { ok: false, code: "hub_unlinked" };
-  const slug = hubSlugOf(p.id);
+  const slug = opts.slug ?? hubSlugOf(p.id);
   try {
     await hubCall(
       `${trimmed(hub.url)}${PERSONAS_PATH}`,

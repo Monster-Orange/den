@@ -75,10 +75,16 @@ function parseRow(v: unknown): Row | null {
   };
 }
 
+const FRONT_MATTER = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/;
+
+export function instructionsOf(body: string): string {
+  return body.replace(/\r\n?/g, "\n").replace(FRONT_MATTER, "").trim();
+}
+
 function parseBody(row: Row, body: unknown): HubPersonaText | null {
   if (typeof body !== "string" || body.length > MAX_INSTRUCTIONS) return null;
   const text = body.replace(/\r\n?/g, "\n");
-  const m = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/.exec(text);
+  const m = FRONT_MATTER.exec(text);
   let fm: Record<string, unknown> = {};
   try {
     const v = m ? (yaml.parse(m[1]) as unknown) : null;
