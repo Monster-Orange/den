@@ -39,10 +39,10 @@ async function api(r: Rig, asAgent = false) {
     if (asAgent)
       setPrincipal(req, {
         kind: "agent",
-        actor: { name: "be-dev" },
+        actor: "agent:be-dev",
         workspace: "north",
         grants: [],
-        session: "s",
+        session: { name: "s" },
       });
     void handleStandingRoutes(req, res, p, { agents: r.deps });
   });
