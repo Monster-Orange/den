@@ -455,6 +455,13 @@ describe("USER_ONLY_WIDENING matches what den-config reads (issue 1371)", () => 
       );
       expect(src).toMatch(/token: user\.onepassword\?\.token \?\? undefined/);
     },
+    "secrets.doppler.token": () => {
+      const src = fs.readFileSync(
+        path.join(__dirname, "../../../src/secrets/stores/index.ts"),
+        "utf-8",
+      );
+      expect(src).toMatch(/token: user\.doppler\?\.token \?\? undefined/);
+    },
   };
 
   it("has a probe for every entry, and no other", () => {

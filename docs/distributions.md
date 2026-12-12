@@ -3052,6 +3052,8 @@ secrets store's CLI token (`secrets.provider: 1password` or `doppler`) and
 `gh`'s. A new install that would lose either one takes `login` instead and
 says why. An install already in `always`, or one you asked to be `always`,
 is not switched: `service install` warns, and so does `doctor`.
+While either token is unreachable, the bell does not offer to turn it on, and
+turning it on in Settings shows which token is in the way.
 
 | Code                         | Fix                                                                                              |
 | ---------------------------- | ------------------------------------------------------------------------------------------------ |

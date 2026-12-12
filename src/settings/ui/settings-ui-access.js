@@ -574,9 +574,9 @@ export async function applyKeepRunning(on, { post, askSudo, waitBack }) {
     r = await post({ on });
   }
   if (!r?.ok) return { state: "failed" };
-  if (!r.applied) return { state: "saved", mode: r.mode };
+  if (!r.applied) return { state: "saved", mode: r.mode, gaps: r.gaps };
   await waitBack();
-  return { state: "applied", mode: r.mode };
+  return { state: "applied", mode: r.mode, gaps: r.gaps };
 }
 
 export function keepTokenLine(s, t) {

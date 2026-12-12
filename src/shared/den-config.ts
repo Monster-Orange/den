@@ -788,6 +788,7 @@ export const USER_ONLY_WIDENING: readonly string[] = [
   "web.edge_unattested",
   "web.allow_plain_http_remote",
   "secrets.onepassword.token",
+  "secrets.doppler.token",
 ];
 
 export function readUserConfig(): UserConfig {
