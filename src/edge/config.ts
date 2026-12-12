@@ -218,9 +218,33 @@ function readTls(team: RawEdge, user: RawEdge, root: string): ResolvedTls {
   };
 }
 
+function checkManaged(v: unknown): void {
+  if (![undefined, true, false].includes(v as boolean | undefined))
+    throw new Error("edge.managed must be true or false");
+}
+
+function sharing(
+  team: RawEdge | undefined,
+  user: RawEdge | undefined,
+): { shared: boolean; org?: string; local: boolean } {
+  checkManaged(user?.managed);
+  if (user?.managed === false) {
+    if (!(user.org ?? team?.org) || typeof user.state_dir !== "string")
+      throw new Error(
+        "edge.managed: false in config/local/user.yml needs edge.org and edge.state_dir there, the keys that name the shared edge and its state folder",
+      );
+    return { shared: true, org: user.org ?? team?.org, local: true };
+  }
+  return { shared: team?.managed === false, org: team?.org, local: false };
+}
+
 export function hasEdgeBlock(root: string = getDistRoot()): boolean {
-  const edge = layers(root).team.edge as RawEdge | undefined;
-  return edge !== undefined && edge.managed !== false;
+  const { team, user } = layers(root);
+  const edge = team.edge as RawEdge | undefined;
+  return (
+    edge !== undefined &&
+    !sharing(edge, user.edge as RawEdge | undefined).shared
+  );
 }
 
 const NOT_MANAGED =
@@ -247,12 +271,13 @@ export function readUnmanagedEdge(
 }
 
 function computeUnmanagedEdge(root: string): UnmanagedEdge | null {
-  const { team: t } = layers(root);
-  const edge = t.edge as RawEdge | undefined;
-  if (edge === undefined || edge.managed === undefined || edge.managed === true)
-    return null;
-  if (edge.managed !== false)
-    throw new Error("edge.managed must be true or false");
+  const { team: t, user: u } = layers(root);
+  const rawEdge = t.edge as RawEdge | undefined;
+  const userEdge = u.edge as RawEdge | undefined;
+  checkManaged(rawEdge?.managed);
+  const share = sharing(rawEdge, userEdge);
+  if (!share.shared) return null;
+  const edge = { ...rawEdge, org: share.org } as RawEdge;
   if (!edge.org || !edge.domain)
     throw new Error("edge.managed: false still needs edge.org and edge.domain");
   assertDomain(edge.domain);
@@ -261,7 +286,7 @@ function computeUnmanagedEdge(root: string): UnmanagedEdge | null {
   const name = webRouteName(t);
   return {
     org: edge.org,
-    stateDir: stateDirOf(edge, {}),
+    stateDir: stateDirOf(edge, share.local ? (userEdge as RawEdge) : {}),
     hosts: [...new Set([edge.domain, ...aliases])].map((d) =>
       `${name}.${d}`.toLowerCase(),
     ),
@@ -344,11 +369,12 @@ export function readStackEdge(root: string = getDistRoot()): EdgeConfig {
 
 function computeEdgeConfig(root: string, shared = false): EdgeConfig {
   const { team: t, user: u } = layers(root);
-  const team = (t.edge ?? {}) as RawEdge;
+  const rawTeam = (t.edge ?? {}) as RawEdge;
   const user = (u.edge ?? {}) as RawEdge;
-  if (team.managed === false && !shared) throw new Error(NOT_MANAGED);
-  if (![undefined, true, false].includes(team.managed as boolean | undefined))
-    throw new Error("edge.managed must be true or false");
+  checkManaged(rawTeam.managed);
+  const share = sharing(rawTeam, user);
+  if (share.shared && !shared) throw new Error(NOT_MANAGED);
+  const team: RawEdge = share.shared ? { ...rawTeam, org: share.org } : rawTeam;
   if (!team.org || !team.domain)
     throw new Error(
       `${product().configFile} has no \`edge:\` block with \`org\` and \`domain\` — ` +
