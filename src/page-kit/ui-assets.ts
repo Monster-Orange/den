@@ -297,6 +297,7 @@ export const KIT_PAGE_CSS: readonly string[] = [
   "/kit/whatsnew.css",
   "/kit/report.css",
   "/kit/busy.css",
+  "/kit/toast.css",
   "/kit/dialog.css",
   "/kit/group-header.css",
 ];

@@ -330,10 +330,10 @@ describe("issue 793: every pop-up draws in the page's font, on every theme", () 
       });
       const pop = "[data-toasts] [data-toast]";
       await p.locator(pop).waitFor();
-      await p.waitForFunction(
-        () =>
-          !!(document.getElementById("tst-css") as HTMLLinkElement | null)
-            ?.sheet,
+      await p.waitForFunction(() =>
+        [...document.styleSheets].some(
+          (x) => !!x.href && new URL(x.href).pathname.endsWith("/toast.css"),
+        ),
       );
       expect(await p.locator("dialog[open]").count()).toBe(0);
       expect(problems(await fontsOf(p, pop), strict)).toEqual([]);
