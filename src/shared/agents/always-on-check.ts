@@ -79,7 +79,7 @@ function providerGap(d: AlwaysOnCheck): AlwaysOnGap | null {
   const holds =
     what === "doppler"
       ? "a Doppler service token"
-      : "the 1Password service-account token";
+      : "the 1Password token Den uses";
   return {
     code: PROVIDER_TOKEN_UNREACHABLE,
     what,
