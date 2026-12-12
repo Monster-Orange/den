@@ -147,6 +147,24 @@
     "set.cli.github_token": "GitHub token for agents",
     "set.cli.github_token.d":
       "A GitHub token that agents get when they start, so gh and git work as whoever the token belongs to (a machine login, not you). Saved on this machine in a file only you can read. It is never shown.",
+    "ag.pin": "Pin to top",
+    "ag.unpin": "Unpin",
+    "ag.pinned": "{id} pinned",
+    "ag.unpinned": "{id} unpinned",
+    "ag.band.pinned": "Pinned",
+    "ag.band.mine": "Everyone else, in your order",
+    "ag.by.mine": "My order",
+    "ag.hint.pin": "Alt + P pins or unpins an agent.",
+    "set.agents.list_view":
+      "Agents list view",
+    "set.agents.list_view.d":
+      "Need puts agents that want you first, Project groups them by project, My order keeps the order you set. Pinned agents stay on top in all three.",
+    "set.agents.list_view.o.need":
+      "Need",
+    "set.agents.list_view.o.project":
+      "Project",
+    "set.agents.list_view.o.mine":
+      "My order",
     "set.agents.hub_delivery_max_queue_days": "Hub items kept for",
     "set.agents.hub_delivery_max_queue_days.d":
       "How many days Den keeps a Hub comment or message waiting for an agent that can't take it yet (stopped, busy, or asking you something): 1 to 365. After that Den drops it and tells you it wasn't delivered. The clock restarts when Den restarts. __DEN_CLI__ config hub.delivery_max_queue_days=7",

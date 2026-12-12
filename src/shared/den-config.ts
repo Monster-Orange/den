@@ -311,6 +311,9 @@ export interface UserConfig {
     layout?: unknown;
     helpers_shown?: unknown;
     order?: unknown;
+    pins?: unknown;
+    mine?: unknown;
+    list_view?: unknown;
   };
   web?: Record<string, unknown>;
 }
