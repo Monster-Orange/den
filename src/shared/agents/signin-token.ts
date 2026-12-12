@@ -175,6 +175,7 @@ export interface TokenStoreDeps {
   refName?: string;
   fresh?: (backend: SecretsProviderName) => Partial<SecretRef> | null;
   recordSet?: (meta: TokenMeta) => void;
+  env?: NodeJS.ProcessEnv;
 }
 
 export const ENV_SET_OUTSIDE_DEN =
@@ -243,7 +244,9 @@ export async function saveAgentToken(
     const why =
       withoutSecret(String((err as Error)?.message ?? err), value) ||
       "the secrets store refused it";
-    throw keyringFailure(st.backend, why) ?? new Error(why);
+    const always =
+      agentSignInMode(d.env ?? process.env, d.stateDir) === "token";
+    throw (always && keyringFailure(st.backend, why)) || new Error(why);
   }
   if (created) {
     const save =
