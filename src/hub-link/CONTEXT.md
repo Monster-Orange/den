@@ -6,6 +6,7 @@ Connecting this Den to Den Hub, delivering agents' work there, held drafts, sync
 
 - Den's proxy to Hub passes only the paths in `HUB_PROXY_PATHS` (`hub-proxy-routes.ts`). Any `..`, encoded slash or backslash is refused, and so is marking notifications read through it. A new Hub call that the browser needs is added to that list, never let through by a pattern.
 - A Den is bound to one Hub, by origin and company (`hub-binding.ts`). A different origin or company is a change, never a silent rebind: the old binding's files are archived, and a token Den couldn't revoke is recorded (`recordUnrevoked`).
+- The one silent rebind is a proven move (`followHubMove` in `hub-change.ts`, issue 2461): Hub's authenticated whoami names a canonical https origin, and that origin returns the answer to a one-use challenge from the current Hub. No token goes to the new name before that. A proven move is recorded (`hub/move-pending.json`) before it's applied, config last, so `hubChangeAtStart` finishes one a crash cut short. A refused proof waits 15 minutes; an address left is not moved back to for 24 hours.
 - Each project agent has its own Hub token (`hub-agent-tokens.ts`). Only the server agent and server-scope agents use the install's token (`usesInstallToken`).
 - The delivery journal (`hub-delivery-journal.ts`) is capped at 1 MB (`JOURNAL_MAX_BYTES`).
 

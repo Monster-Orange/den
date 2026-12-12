@@ -3375,6 +3375,18 @@
     "bell.m.pick": "{n} proyectos necesitan tu elección",
     "bell.m.hubMoved":
       "El proyecto {project} se trasladó a {hub}. Cambia esta instalación a ese Hub para mantenerlo vinculado.",
+    "bell.m.hubFollowed":
+      "Hub se trasladó a {url}",
+    "bell.m.hubFollowBadAddress":
+      "Hub dio una dirección nueva que no es una dirección https simple ({url}). Den sigue usando la anterior.",
+    "bell.m.hubFollowNoChallenge":
+      "Hub no dio ninguna prueba para comprobar su dirección nueva ({url}). Den sigue usando la anterior.",
+    "bell.m.hubFollowUnproven":
+      "La dirección nueva no demostró que es el mismo Hub ({url}). Den sigue usando la anterior.",
+    "bell.m.hubFollowMovedBack":
+      "Hub indicó una dirección que dejó en el último día ({url}). Den sigue usando la anterior.",
+    "bell.m.hubFollowNotSaved":
+      "Den no pudo guardar la dirección nueva de Hub ({url}). Den sigue usando la anterior.",
     "bell.pickBody":
       "Den no sabe qué proyecto de Hub les corresponde. Haz clic para elegir. No se guarda nada de ellos hasta entonces.",
     "bell.pickBody.one":

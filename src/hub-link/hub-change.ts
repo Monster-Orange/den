@@ -1,8 +1,15 @@
+import * as crypto from "crypto";
+import * as fs from "fs";
+import * as path from "path";
+import { writeFileAtomic } from "../shared/atomic-write.js";
+import { moveAgentsNotCovered } from "./hub-agent-grant.js";
+import { moveAgentHubTokens } from "./hub-agent-tokens.js";
 import {
   bindHub,
   decideHubBinding,
   dropUnrevoked,
   hubOrigin,
+  moveHubBinding,
   readHubBinding,
   readUnrevoked,
   recordUnrevoked,
@@ -10,7 +17,7 @@ import {
   type ArchivedHub,
   type HubNow,
 } from "./hub-binding.js";
-import { forgetHubToken, type HubConfig } from "./hub.js";
+import { forgetHubToken, hubCall, type HubConfig } from "./hub.js";
 import type {
   Notification,
   NotificationStore,
@@ -168,6 +175,7 @@ export async function hubUrlSaved(
 export async function hubChangeAtStart(
   d: HubChangeDeps,
 ): Promise<{ kind: string }> {
+  finishHubMove(d);
   let cfg: HubConfig | null = null;
   try {
     cfg = d.config();
@@ -237,4 +245,254 @@ export async function defaultHubChangeDeps(): Promise<HubChangeDeps> {
       structuredClone(cfg.readUserConfig()) as Record<string, unknown>,
     writeUser: (u) => cfg.writeUserConfig(u as never),
   };
+}
+
+type FetchOpt = { fetch?: typeof fetch };
+
+export type FollowResult = "same" | "moved" | "refused";
+
+const FAILURES = {
+  badAddress: "Hub gave a new address that isn't a plain https address",
+  noChallenge: "Hub gave no proof to check the new address with",
+  unproven: "The new address didn't prove it's the same Hub",
+  notSaved: "Den couldn't save the new address",
+  movedBack: "Hub named an address it moved away from in the last day",
+} as const;
+
+type Failure = keyof typeof FAILURES;
+
+const SUBJECT = "record:hub-address";
+const FOLLOW_SCOPE = "workspace/den-server";
+const LINK = "/settings#agents.hub";
+const RETRY_MS = 15 * 60_000;
+const NO_RETURN_MS = 24 * 60 * 60_000;
+
+const hubFile = (stateDir: string, name: string) =>
+  path.join(stateDir, "hub", name);
+const markOf = (stateDir: string) => hubFile(stateDir, "move.json");
+const pendingOf = (stateDir: string) => hubFile(stateDir, "move-pending.json");
+const leftOf = (stateDir: string) => hubFile(stateDir, "moved-from.json");
+
+const timeOf = (d: HubChangeDeps) => (d.now?.() ?? new Date()).getTime();
+
+const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+const digest = (s: string) => crypto.createHash("sha256").update(s).digest();
+
+function newAddress(canonical: string): string | null {
+  try {
+    const u = new URL(canonical);
+    const plain =
+      u.protocol === "https:" &&
+      !u.username &&
+      !u.password &&
+      !u.search &&
+      !u.hash &&
+      u.pathname === "/";
+    return plain ? u.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+function readState<T>(file: string): T | null {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8")) as T;
+  } catch {
+    return null;
+  }
+}
+
+function writeState(file: string, v: unknown): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  writeFileAtomic(file, JSON.stringify(v), { mode: 0o600 });
+}
+
+interface Mark {
+  to: string;
+  why: Failure;
+  at: number;
+}
+
+interface Left {
+  origin: string;
+  at: number;
+}
+
+function leftLately(d: HubChangeDeps): Left[] {
+  const all = readState<Left[]>(leftOf(d.stateDir()));
+  return Array.isArray(all)
+    ? all.filter((l) => timeOf(d) - l.at < NO_RETURN_MS)
+    : [];
+}
+
+function refuse(d: HubChangeDeps, to: string, why: Failure): "refused" {
+  const stateDir = d.stateDir();
+  const was = readState<Mark>(markOf(stateDir));
+  writeState(markOf(stateDir), { to, why, at: timeOf(d) });
+  if (was?.to === to && was.why === why) return "refused";
+  const url = to.replace(/[^\x21-\x7e]/g, "?").slice(0, 200);
+  d.audit(`Hub's new address ${url} not taken: ${FAILURES[why]}`);
+  d.bell().add({
+    kind: "service",
+    subject: SUBJECT,
+    scope: FOLLOW_SCOPE,
+    text: `${FAILURES[why]} (${url}). Den keeps using the old address.`,
+    msg: {
+      key: `bell.m.hubFollow${why[0].toUpperCase()}${why.slice(1)}`,
+      vars: { url },
+    },
+    link: LINK,
+  });
+  return "refused";
+}
+
+function saveAddress(d: HubChangeDeps, from: string, to: string): void {
+  const user = d.readUser();
+  const hub = { ...((user.hub as Record<string, unknown>) ?? {}) };
+  hub.url = to;
+  if (typeof hub.mcp_url === "string" && hubOrigin(hub.mcp_url) === from)
+    hub.mcp_url = to + hub.mcp_url.slice(from.length);
+  d.writeUser({ ...user, hub });
+}
+
+function configured(d: HubChangeDeps): HubConfig | null {
+  try {
+    return d.config();
+  } catch {
+    return null;
+  }
+}
+
+interface Pending {
+  from: string;
+  to: string;
+}
+
+function carry(d: HubChangeDeps, from: string, to: string): void {
+  const stateDir = d.stateDir();
+  moveHubBinding(
+    {
+      stateDir,
+      readWorkspaces: d.readWorkspaces,
+      writeWorkspaces: d.writeWorkspaces,
+    },
+    hubOrigin(from),
+    hubOrigin(to),
+  );
+  moveAgentHubTokens(stateDir, from, to);
+  moveAgentsNotCovered(stateDir, from, to);
+}
+
+function applyMove(d: HubChangeDeps, { from, to }: Pending): boolean {
+  const stateDir = d.stateDir();
+  try {
+    writeState(pendingOf(stateDir), { from, to });
+    carry(d, from, to);
+    saveAddress(d, hubOrigin(from), to);
+  } catch {
+    try {
+      carry(d, to, from);
+      fs.rmSync(pendingOf(stateDir), { force: true });
+    } catch {
+      return false;
+    }
+    return false;
+  }
+  const origin = hubOrigin(from);
+  writeState(leftOf(stateDir), [
+    ...leftLately(d).filter((l) => l.origin !== origin),
+    { origin, at: timeOf(d) },
+  ]);
+  forgetHubToken(undefined, Date.now(), { now: true });
+  fs.rmSync(markOf(stateDir), { force: true });
+  d.audit(`Hub moved: ${origin} → ${to}; the same token is used there`);
+  const bell = d.bell();
+  bell.remove((n) => n.subject === SUBJECT);
+  bell.add({
+    kind: "service",
+    subject: SUBJECT,
+    scope: FOLLOW_SCOPE,
+    text: `Hub moved to ${to}`,
+    msg: { key: "bell.m.hubFollowed", vars: { url: to } },
+    link: LINK,
+  });
+  fs.rmSync(pendingOf(stateDir), { force: true });
+  return true;
+}
+
+function finishHubMove(d: HubChangeDeps): void {
+  const pending = readState<Pending>(pendingOf(d.stateDir()));
+  if (!pending) return;
+  const url = configured(d)?.url;
+  if (url === pending.from || url === pending.to) applyMove(d, pending);
+  else fs.rmSync(pendingOf(d.stateDir()), { force: true });
+}
+
+export async function followHubMove(
+  d: HubChangeDeps,
+  opts: FetchOpt = {},
+): Promise<FollowResult> {
+  const cfg = configured(d);
+  if (!cfg) return "same";
+  const token = await d.readToken(cfg).catch(() => null);
+  if (!token) return "same";
+  const from = hubOrigin(cfg.url);
+  let canonical: unknown;
+  try {
+    const who = await hubCall(
+      `${cfg.url}/connect/whoami`,
+      { method: "GET", headers: bearer(token) },
+      opts,
+    );
+    canonical = who.canonical_url;
+  } catch {
+    return "same";
+  }
+  if (typeof canonical !== "string" || hubOrigin(canonical) === from) {
+    fs.rmSync(markOf(d.stateDir()), { force: true });
+    return "same";
+  }
+  const to = newAddress(canonical);
+  if (!to) return refuse(d, canonical, "badAddress");
+  if (leftLately(d).some((l) => l.origin === to))
+    return refuse(d, to, "movedBack");
+  const last = readState<Mark>(markOf(d.stateDir()));
+  if (last?.to === to && timeOf(d) - last.at < RETRY_MS) return "refused";
+
+  let nonce: string;
+  let answer: string;
+  try {
+    const c = await hubCall(
+      `${cfg.url}/api/install/move-challenge`,
+      { method: "POST", headers: bearer(token) },
+      opts,
+    );
+    if (typeof c.nonce !== "string" || typeof c.answer !== "string")
+      return refuse(d, to, "noChallenge");
+    nonce = c.nonce;
+    answer = c.answer;
+  } catch {
+    return refuse(d, to, "noChallenge");
+  }
+
+  try {
+    const proof = await hubCall(
+      `${to}/.well-known/hub-move?nonce=${encodeURIComponent(nonce)}`,
+      { method: "GET" },
+      opts,
+    );
+    if (
+      typeof proof.answer !== "string" ||
+      !crypto.timingSafeEqual(digest(proof.answer), digest(answer))
+    )
+      return refuse(d, to, "unproven");
+  } catch {
+    return refuse(d, to, "unproven");
+  }
+
+  if (configured(d)?.url !== cfg.url) return "same";
+  return applyMove(d, { from: cfg.url, to })
+    ? "moved"
+    : refuse(d, to, "notSaved");
 }
