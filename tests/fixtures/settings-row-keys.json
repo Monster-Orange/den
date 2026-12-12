@@ -1138,6 +1138,22 @@
       "install_mode"
     ]
   },
+  "server.login_env": {
+    "scope": "user",
+    "keys": [
+      "command_login_env"
+    ]
+  },
+  "server.login_env_read": {
+    "scope": "user",
+    "keys": []
+  },
+  "server.login_env_skip": {
+    "scope": "user",
+    "keys": [
+      "command_login_env_skip"
+    ]
+  },
   "server.lookup_first": {
     "scope": "user",
     "keys": [

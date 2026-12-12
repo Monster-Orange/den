@@ -99,7 +99,6 @@ import { notCheckedReason } from "../../doctor/not-checked.js";
 import { repoHasRuntime } from "../../projects/repo-kind.js";
 import * as http from "http";
 import { EventEmitter } from "events";
-import { checkIntent } from "../../shared/agents/permissions.js";
 import * as net from "net";
 import * as fs from "fs";
 import * as os from "os";
@@ -779,6 +778,7 @@ import {
 import {
   patchPinCommit,
   serverAgentSettings,
+  patchSelfUpdate,
 } from "../../updates/pin-commit-setting.js";
 import { serverHubAgentTokens } from "../../hub-link/hub-agent-tokens.js";
 import { syncAgentGrantNote } from "../../hub-link/hub-agent-grant.js";
@@ -1648,6 +1648,10 @@ import {
 } from "../../edge/watch.js";
 import { edgePeerCache } from "../../edge/edge-peer-cache.js";
 import { initLoginPath } from "../../shared/agents/runtime-search.js";
+import { commandEnv } from "../../shared/process/login-env.js";
+import { loginEnvRowValues } from "../../shared/settings-services-rows.js";
+import { patchDefaultMode } from "./default-mode-setting.js";
+import { readLoginEnvNow } from "./login-env-routes.js";
 import { nonCanonicalLoopback } from "../../sign-in/loopback-host.js";
 import { searchWithoutCsrf } from "../../sign-in/page-token.js";
 import {
@@ -5773,6 +5777,7 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
         return null;
       }
     })(),
+    ...loginEnvRowValues(user),
     agents_resume: (() => {
       try {
         const r = agentsResume(() => user);
@@ -7558,7 +7563,7 @@ async function handleRequest(
     const svcProc = spawnStreaming(
       cmdString,
       [],
-      { ...process.env, E2E_ENVIRONMENT: env, ...getSudoEnv() },
+      { ...commandEnv(), E2E_ENVIRONMENT: env, ...getSudoEnv() },
       (line) => {
         mirrorLine(execId, line);
         emit({ type: "line", text: line });
@@ -8077,7 +8082,7 @@ async function handleRequest(
       currentProc = spawnStreaming(
         manifestCmd!,
         [],
-        { ...process.env },
+        commandEnv(),
         (line) => {
           if (confirmed) {
             emit({ type: "line", text: line });
@@ -9394,6 +9399,8 @@ async function handleRequest(
           agents_shell?: unknown;
           agents_draft?: unknown;
           agents_resume?: unknown;
+          command_login_env?: unknown;
+          command_login_env_skip?: unknown;
           restore_services_on_boot?: unknown;
           agent_issue_writes?: unknown;
           coach?: unknown;
@@ -9447,6 +9454,8 @@ async function handleRequest(
         {
           const c = patchCliRows(user as Record<string, unknown>, {
             local_dev: body.local_dev,
+            command_login_env: body.command_login_env,
+            command_login_env_skip: body.command_login_env_skip,
             cli_tabs: body.cli_tabs,
             log_window_lines: body.log_window_lines,
             panes_reconnect: body.panes_reconnect,
@@ -9495,33 +9504,11 @@ async function handleRequest(
           if (!g.ok) return send400(res, g.error);
           gatePatch = g.patch;
         }
-        let modesChanged = false;
-        if (body.agents_default_mode !== undefined) {
-          const v = body.agents_default_mode;
-          const agents = { ...(user.agents ?? {}) };
-          if (v === null || v === "") delete agents.default_mode;
-          else
-            try {
-              agents.default_mode = checkIntent(v, "agents_default_mode");
-            } catch (e) {
-              return send400(res, (e as Error).message);
-            }
-          if (Object.keys(agents).length) user.agents = agents;
-          else delete user.agents;
-          modesChanged = true;
-        }
-        if (body.server_agent_self_update !== undefined) {
-          const v = body.server_agent_self_update ?? "ask";
-          if (v !== "ask" && v !== "auto")
-            return send400(
-              res,
-              "server_agent_self_update is ask, auto or null",
-            );
-          const sa = { ...(user.server_agent ?? {}) };
-          delete sa.self_update_from;
-          sa.self_update = v;
-          user.server_agent = sa;
-        }
+        const mode = patchDefaultMode(user, body.agents_default_mode);
+        if (!mode.ok) return send400(res, mode.error);
+        const modesChanged = mode.changed;
+        const own = patchSelfUpdate(user, body.server_agent_self_update);
+        if (!own.ok) return send400(res, own.error);
         const pin = patchPinCommit(user, body.server_agent_pin_commit);
         if (!pin.ok) return send400(res, pin.error);
         if (
@@ -10572,6 +10559,7 @@ try {
   FIXTURE_SETUP_SECRET.drop();
 }
 void initLoginPath({ timeoutMs: shellPathTimeoutMs() });
+void readLoginEnvNow();
 const ADDRESS_BEFORE = readWebUrl();
 const ADDRESS = migrateWebUrl(() => {
   try {

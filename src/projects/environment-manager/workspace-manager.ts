@@ -12,6 +12,7 @@ import {
   spawnStreaming,
 } from "../../shared/process/spawn-streaming.js";
 import { buildServiceEnv, opCommandEnv } from "./service-env.js";
+import { commandEnv } from "../../shared/process/login-env.js";
 import { assertSafeCloneDestination } from "./clone-guard.js";
 import {
   SAFE_SLUG_RE,
@@ -212,7 +213,11 @@ export function runSetupHidden(
     const proc = spawnStreaming(
       guardedCmd,
       [],
-      opCommandEnv(process.env, buildServiceEnv(), NON_INTERACTIVE_SETUP_ENV),
+      opCommandEnv(
+        commandEnv(),
+        buildServiceEnv(commandEnv()),
+        NON_INTERACTIVE_SETUP_ENV,
+      ),
       (line) => {
         clearStall();
         if (INTERACTIVE_PROMPT_RE.test(line.trim())) {
@@ -245,7 +250,7 @@ export function runSetupInteractive(repoPath: string): Promise<number> {
   return new Promise<number>((resolve) => {
     spawnInteractive(
       setupCmd,
-      opCommandEnv(process.env, buildServiceEnv()),
+      opCommandEnv(commandEnv(), buildServiceEnv(commandEnv())),
       resolve,
       repoPath,
     );

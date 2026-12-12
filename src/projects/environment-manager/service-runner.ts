@@ -34,7 +34,7 @@ import {
 } from "../../secrets/stores/secret-env.js";
 import type { SecretsProvider } from "../../secrets/stores/types.js";
 import { composeCommands } from "../stacks/manifest-commands.js";
-import { buildServiceEnv, opCommandEnv } from "./service-env.js";
+import { commandServiceEnv } from "./service-env.js";
 import {
   devOpContainerNames,
   diffSpawnedContainers,
@@ -1589,8 +1589,7 @@ export function runServiceCommand(
   const runtime = options.runtime ?? "daemon";
   const workspace = options.workspace ?? getFocusedWorkspaceName() ?? "default";
 
-  const sharedEnv = buildServiceEnv();
-  const env = opCommandEnv(sharedEnv, optionEnv ?? {});
+  const { sharedEnv, env } = commandServiceEnv(optionEnv);
   const tabEnv = setValues(sharedEnv);
 
   const dummy = (): RunCommandResult => ({

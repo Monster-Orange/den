@@ -1,5 +1,8 @@
 {
   "rows": [
+    ["server.login_env", "server"],
+    ["server.login_env_skip", "server"],
+    ["server.login_env_read", "server"],
     ["server.crash_loop", "server"],
     ["server.crash_loop_minutes", "server"],
     ["server.crash_loop_wait", "server"],

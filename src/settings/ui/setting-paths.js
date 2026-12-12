@@ -24,6 +24,8 @@ const KEYS = {
   machine_name: "web.machine_name",
   edge_publish_addresses: "edge.publish_addresses",
   restore_services_on_boot: "services.restore_on_boot",
+  command_login_env: "services.login_env",
+  command_login_env_skip: "services.login_env_skip",
   server_agent_self_update: "server_agent.self_update",
   server_agent_pin_commit: "server_agent.pin_commit",
   approvals_policy: "approvals.policy",
