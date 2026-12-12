@@ -132,6 +132,7 @@ const MAX_PAGES = 10;
 const RUNS_LOOKBACK_MS = 24 * 3600_000;
 const RUNS_PAGE = 100;
 const RUN_LOOKS_MAX = 4;
+const RUN_JOBS_MAX = 8;
 
 const PASS = new Set(["success"]);
 const PR_EVENTS = new Set([
@@ -428,10 +429,10 @@ export class GithubWatcher {
       const k = w.repo.toLowerCase();
       if (!groups.has(k)) groups.set(k, [w]);
     }
-    this.roundJobs = new Set();
-    this.roundListed = false;
-    this.roundResolves = 0;
     for (const [key, ws] of groups) {
+      this.roundJobs = new Set();
+      this.roundListed = false;
+      this.roundResolves = 0;
       let call: Call | null = this.plan(key, ws, now);
       let stop = false;
       while (call) {
@@ -555,9 +556,9 @@ export class GithubWatcher {
 
   private moreRunLook(ws: Watch[], now: number): Call | null {
     const runs = ws.filter((w) => w.kind === "run" && w.phase !== "done");
-    const ready = runs.find(
-      (w) => w.head && w.phase === "ready" && !this.roundJobs.has(w),
-    );
+    const ready =
+      this.roundJobs.size < RUN_JOBS_MAX &&
+      runs.find((w) => w.head && w.phase === "ready" && !this.roundJobs.has(w));
     if (ready) {
       this.roundJobs.add(ready);
       ready.checkedAt = now;
@@ -723,7 +724,7 @@ export class GithubWatcher {
         true,
       );
     return this.applyChecks(
-      ws.filter((w) => w.head === call.head),
+      ws.filter((w) => w.kind === "pr" && w.head === call.head),
       r.body,
       now,
     );

@@ -139,4 +139,127 @@ describe("issue 2577: a finished run is told within two rounds, however many wat
     expect(mine?.delivered).toBe(true);
     expect(gh.calls.length - before).toBeLessThanOrEqual(2 * 8);
   });
+
+  it("two repos, twelve run watches each, all finishing: every one is told within two rounds, within a call ceiling", async () => {
+    const B = "acme/south";
+    const mk = (_repo: string, base: number) =>
+      Array.from({ length: 12 }, (_, i) => base + i);
+    const idsA = mk(A, 1100);
+    const idsB = mk(B, 2100);
+    const put = (repo: string, id: number, done: boolean) => {
+      gh.run(repo, {
+        id,
+        name: `wf-${id}`,
+        status: done ? "completed" : "in_progress",
+        conclusion: done ? "success" : null,
+        head_sha: SHA,
+        check_suite_id: id + 1000,
+        workflow_id: id,
+      });
+      gh.job(repo, id, {
+        id: id * 10,
+        name: "tests",
+        status: done ? "completed" : "in_progress",
+        conclusion: done ? "success" : null,
+      });
+    };
+    for (const id of idsA) put(A, id, false);
+    for (const id of idsB) put(B, id, false);
+    const w = watcher();
+    const askB = (run: number) => ({
+      ...ask({ run }),
+      repo: B,
+      allowedRepos: [A, B],
+    });
+    for (const id of idsA)
+      await w.create({ ...ask({ run: id }), allowedRepos: [A, B] });
+    for (const id of idsB) await w.create(askB(id));
+    await rounds(w, 12);
+    for (const id of idsA) put(A, id, true);
+    for (const id of idsB) put(B, id, true);
+    const before = gh.calls.length;
+    await rounds(w, 2);
+    const l = w.list("planner");
+    expect(l.filter((x) => x.state === "done" && x.delivered)).toHaveLength(24);
+    expect(gh.calls.length - before).toBeLessThanOrEqual(2 * 2 * 12);
+  });
+
+  it("a run still queued past thirty minutes beside a pull request watch on the same head stays open, then is told its real result", async () => {
+    setRun(950, "queued", null);
+    gh.pr(A, 7, SHA);
+    gh.check(A, SHA, {
+      id: 77,
+      name: "other",
+      status: "in_progress",
+      conclusion: null,
+      suite: 5,
+    });
+    const w = watcher();
+    await w.create(ask({ run: 950 }));
+    await w.create(ask({ pr: 7 }));
+    await rounds(w, 14);
+    const open = w.list("planner").find((x) => x.run === 950);
+    expect(open?.state).not.toBe("done");
+    expect(sent.filter((d) => (d.text ?? "").includes("run 950"))).toHaveLength(
+      0,
+    );
+    setRun(950, "completed", "failure");
+    await rounds(w, 3);
+    const end = w.list("planner").find((x) => x.run === 950);
+    expect(end?.state).toBe("done");
+    expect(end?.failed?.length).toBeGreaterThan(0);
+  });
+
+  const put = (repo: string, id: number, done: boolean) => {
+    gh.run(repo, {
+      id,
+      name: `wf-${id}`,
+      status: done ? "completed" : "in_progress",
+      conclusion: done ? "success" : null,
+      head_sha: SHA,
+      check_suite_id: id + 1000,
+      workflow_id: id,
+    });
+    gh.job(repo, id, {
+      id: id * 10,
+      name: "tests",
+      status: done ? "completed" : "in_progress",
+      conclusion: done ? "success" : null,
+    });
+  };
+
+  it("a second repo's runs are told within two rounds while the first repo's runs are still open", async () => {
+    const B = "acme/south";
+    const idsA = Array.from({ length: 12 }, (_, i) => 1300 + i);
+    const idsB = Array.from({ length: 12 }, (_, i) => 2300 + i);
+    for (const id of idsA) put(A, id, false);
+    for (const id of idsB) put(B, id, false);
+    const w = watcher();
+    const allowedRepos = [A, B];
+    for (const id of idsA)
+      await w.create({ ...ask({ run: id }), allowedRepos });
+    for (const id of idsB)
+      await w.create({ ...ask({ run: id }), repo: B, allowedRepos });
+    await rounds(w, 12);
+    for (const id of idsB) put(B, id, true);
+    await rounds(w, 2);
+    const done = w.list("planner").filter((x) => x.state === "done");
+    expect(done.map((x) => x.run).sort()).toEqual(idsB);
+  });
+
+  it("thirty runs finishing at once: one round's calls are capped, and all are told in the rounds after", async () => {
+    const many = Array.from({ length: 30 }, (_, i) => 1500 + i);
+    for (const id of many) put(A, id, false);
+    const w = watcher();
+    for (const id of many) await w.create(ask({ run: id }));
+    await rounds(w, 12);
+    for (const id of many) put(A, id, true);
+    for (let i = 0; i < 6; i++) {
+      const before = gh.calls.length;
+      await rounds(w, 1);
+      expect(gh.calls.length - before).toBeLessThanOrEqual(14);
+    }
+    const l = w.list("planner");
+    expect(l.filter((x) => x.state === "done" && x.delivered)).toHaveLength(30);
+  });
 });
