@@ -34,8 +34,7 @@ import {
 } from "../../secrets/stores/secret-env.js";
 import type { SecretsProvider } from "../../secrets/stores/types.js";
 import { composeCommands } from "../stacks/manifest-commands.js";
-import { personAsked } from "../../shared/process/login-env.js";
-import { commandServiceEnv } from "./service-env.js";
+import { commandServiceEnv, startedBy, type Started } from "./service-env.js";
 import {
   devOpContainerNames,
   diffSpawnedContainers,
@@ -87,7 +86,7 @@ import { writeFileAtomic } from "../../shared/atomic-write.js";
 export type { ServiceHealthResult };
 export { checkServiceHealth, checkCatalogHealth };
 
-export interface DaemonRecord {
+export interface DaemonRecord extends Started {
   address: string;
   repoName: string;
   subsystem: string;
@@ -102,7 +101,6 @@ export interface DaemonRecord {
   pgidStartedAt?: string;
   pgidLinuxStart?: LinuxStart;
   pid?: number;
-  startedBy?: "person";
 }
 
 function daemonRoot(): string | null {
@@ -262,7 +260,7 @@ export function registerDaemon(record: DaemonRecord): void {
   _daemonRegistry.set(record.address, {
     ...record,
     ...(root ? { root } : {}),
-    ...(personAsked() ? { startedBy: "person" as const } : {}),
+    ...startedBy(),
     workspaces,
     branch: normalizeBranch(record.branch),
   });

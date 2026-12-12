@@ -10,6 +10,10 @@ config and manifest changes a distribution must make to move to it under
 
 - Pin agents to the top of the list and keep your own order (issue 2546). Pin from the row's ⋯ menu or with Alt+P; Pinned stays on top in every view whatever the agent's state, and a new My order view keeps the order you set. Settings › Agents has the view as a setting.
 
+### Fixed
+
+- When Den runs in the background (launchd or systemd), the commands it runs for you, such as a service's up, down, restart and health checks, now get the same variables as your Terminal (issue 2507). Commands you start get all of them. Commands started any other way, and health checks, get them without the names the agents' hold list keeps back (such as `*_TOKEN`), so a check that needs one of those won't see it. Settings, Server turns it off or leaves names out (`services.login_env`, `services.login_env_skip`), and Doctor says when your shell profile couldn't be read.
+
 ## [0.4.108] - 2026-12-12
 
 ### Added
@@ -58,7 +62,6 @@ config and manifest changes a distribution must make to move to it under
 - When your Hub can't yet take Den's new web address, Den no longer stops trying (issue 2476). It tries again when the Hub's version changes, or once a day. It only ever sends an https address with no port that isn't this machine's own; Doctor says why when it holds one back.
 - The context size limit no longer relaunches a standing agent over and over (issue 2491). It waits for the conversation to grow past its starting size, says once in the bell when an agent starts over the limit, and Den relaunches an agent by itself at most once every 30 minutes (Settings, Rotation).
 - A container can reach another stack's site by its public local name, with no private DNS override (issue 2459). The edge joins every running stack's networks under each configured and routed host name, and follows routes added or removed and a changed edge domain. Starting or stopping a service or a stack leaves those names, and other stacks' connections, as they are. Only a new name, from a new route or a changed edge domain, makes the edge rejoin the stack networks. This covers the default ports 80 and 443.
-- When Den runs in the background (launchd or systemd), the commands it runs for you, such as a service's up, down, restart and health checks, now get the same variables as your Terminal (issue 2507). Commands you start get all of them. Commands started any other way, and health checks, get them without the names the agents' hold list keeps back (such as `*_TOKEN`), so a check that needs one of those won't see it. Settings, Server turns it off or leaves names out (`services.login_env`, `services.login_env_skip`), and Doctor says when your shell profile couldn't be read.
 
 ## [0.4.106] - 2026-12-10
 
