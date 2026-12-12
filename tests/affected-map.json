@@ -2457,6 +2457,7 @@
         "src/settings/ui/settings-ui-project-actions.js",
         "src/settings/ui/settings-ui-projects.js",
         "src/settings/ui/settings-ui-runtimes.js",
+        "src/settings/ui/settings-ui-web-view.js",
         "src/settings/ui/sign-out-confirm.js",
         "src/settings/ui/watch-picks.js",
         "src/settings/ui/write-kinds.js",
@@ -4302,6 +4303,7 @@
         "src/hub-link/hub-delivery-loop.ts",
         "src/hub-link/hub-delivery-service.ts",
         "src/hub-link/hub-delivery-types.ts",
+        "src/hub-link/hub-delivery-work.ts",
         "src/hub-link/hub-delivery.ts"
       ],
       "run": ["tests/unit/hub-link/hub-delivery.integration.test.ts"],

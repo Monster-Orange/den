@@ -503,6 +503,7 @@ describe("tests that start Den as a process (issue 708)", () => {
         "src/hub-link/hub-delivery-loop.ts",
         "src/hub-link/hub-delivery-service.ts",
         "src/hub-link/hub-delivery-types.ts",
+        "src/hub-link/hub-delivery-work.ts",
         "src/hub-link/hub-delivery.ts",
       ].sort(),
     );
