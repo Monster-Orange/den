@@ -1,0 +1,167 @@
+const EN = {
+  "pj.poc.title": "Point of contact",
+  "pj.poc.session": "session {n}",
+  "pj.poc.running": "running",
+  "pj.poc.stopped": "stopped",
+  "pj.poc.always": "always answers under this name",
+  "pj.poc.message": "Message",
+  "pj.poc.change": "Change",
+  "pj.poc.none": "No point of contact yet",
+  "pj.poc.hint": "One per project. Only standing agents can be picked.",
+  "pj.poc.current": "current session",
+  "pj.poc.reach":
+    "Messages sent to this name reach whichever session is running.",
+  "pj.poc.send": "Send",
+};
+
+const translate = (key, vars) => {
+  const found = window.denShell?.t?.(key, vars);
+  if (found && found !== key) return found;
+  return String(EN[key] ?? key).replace(/\{(\w+)\}/g, (m, k) =>
+    vars?.[k] != null ? String(vars[k]) : m,
+  );
+};
+
+const esc = (s) =>
+  String(s ?? "").replace(
+    /[&<>"']/g,
+    (c) => `&#${c.charCodeAt(0)};`,
+  );
+
+export function initials(name) {
+  return String(name ?? "")
+    .split(/[\s_-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+}
+
+function whoHtml(agent, t, state) {
+  if (!agent)
+    return `<div class="poc-grow" data-poc-none>${esc(t("pj.poc.none"))}</div>`;
+  const now = state
+    ? `<span class="poc-dot" aria-hidden="true"></span><span data-poc-now>${esc(t(`pj.poc.${state}`))}</span> · `
+    : "";
+  return (
+    `<span class="poc-av" aria-hidden="true">${esc(initials(agent.name))}</span>` +
+    `<div class="poc-grow"><strong>${esc(agent.name)}</strong> ` +
+    `<span class="tagx">${esc(t("pj.poc.session", { n: agent.session }))}</span>` +
+    `<div class="poc-dim">${now}${esc(t("pj.poc.always"))}</div></div>`
+  );
+}
+
+const button = (act, label, primary) =>
+  `<button type="button" class="den-btn sm${primary ? " primary" : ""}" data-act="${act}" aria-expanded="false">${esc(label)}</button>`;
+
+export function pocCardHtml(standing, { t = translate, state = "" } = {}) {
+  if (!standing?.agents?.length) return "";
+  const agent = standing.agents.find((a) => a.id === standing.poc);
+  const options = [{ id: "", name: "—" }, ...standing.agents]
+    .map((a) =>
+      a.id === ""
+        ? `<option value=""${agent ? "" : " selected"}>${a.name}</option>`
+        : `<option value="${esc(a.id)}"${a.id === agent?.id ? " selected" : ""}>${esc(a.name)}</option>`,
+    )
+    .join("");
+  const stateAttr = agent && state ? ` data-poc-state="${esc(state)}"` : "";
+  return (
+    `<section class="poc-card" aria-labelledby="poc-h" data-poc="${esc(agent?.id ?? "")}"${agent ? ` data-poc-session="${esc(agent.session)}"` : ""}${stateAttr}>` +
+    `<h3 id="poc-h">${esc(t("pj.poc.title"))}</h3>` +
+    `<div class="poc-row">${whoHtml(agent, t, state)}` +
+    (agent ? button("poc-message", t("pj.poc.message"), true) : "") +
+    button("poc-change", t("pj.poc.change")) +
+    `</div>` +
+    (agent
+      ? `<form class="poc-panel" data-panel="message" hidden><div><strong>${esc(agent.name)}</strong> <span class="poc-dim">· ${esc(t("pj.poc.current"))}</span></div>` +
+        `<div class="poc-dim">${esc(t("pj.poc.reach"))}</div>` +
+        `<div class="poc-send"><input name="text" class="den-input" autocomplete="off" aria-label="${esc(t("pj.poc.message"))}" placeholder="${esc(t("pj.poc.message"))}">` +
+        `<button type="submit" class="den-btn sm primary" data-act="poc-send">${esc(t("pj.poc.send"))}</button></div></form>`
+      : "") +
+    `<div class="poc-panel" data-panel="change" hidden><label>${esc(t("pj.poc.title"))} <select data-poc-pick>${options}</select></label>` +
+    `<div class="poc-dim">${esc(t("pj.poc.hint"))}</div></div>` +
+    `</section>`
+  );
+}
+
+const getJson = async (url) => {
+  const r = await fetch(url, { headers: { accept: "application/json" } });
+  return r.ok ? r.json() : null;
+};
+
+async function read(ws) {
+  const q = encodeURIComponent(ws);
+  const [standing, live] = await Promise.all([
+    getJson(`/api/workspaces/${q}/standing`),
+    getJson(`/api/sessions?ws=${q}`),
+  ]);
+  const session = live?.sessions?.find(
+    (s) => s.kind === "agent" && s.agent === standing?.poc,
+  );
+  const state = live
+    ? session?.state === "running"
+      ? "running"
+      : "stopped"
+    : undefined;
+  return { standing, state };
+}
+
+export async function mountPocCard(host, ws) {
+  const base = `/api/workspaces/${encodeURIComponent(ws)}`;
+  const draw = async () => {
+    const { standing, state } = await read(ws).catch(() => ({}));
+    if (host.isConnected) host.innerHTML = pocCardHtml(standing, { state });
+  };
+  host.onclick = (e) => {
+    const b = e.target.closest?.(
+      '[data-act="poc-message"], [data-act="poc-change"]',
+    );
+    if (!b) return;
+    const panel = host.querySelector(
+      `[data-panel="${b.dataset.act.slice(4)}"]`,
+    );
+    panel.hidden = !panel.hidden;
+    b.setAttribute("aria-expanded", String(!panel.hidden));
+  };
+  host.onchange = async (e) => {
+    const pick = e.target.closest?.("[data-poc-pick]");
+    if (!pick) return;
+    await window.denShell.busyAction(
+      "save",
+      (headers) =>
+        window.denShell.api(
+          "PUT",
+          `${base}/standing`,
+          { agent: pick.value || null },
+          { headers },
+        ),
+      { button: pick, inlineError: true },
+    );
+    await draw();
+  };
+  host.onsubmit = async (e) => {
+    e.preventDefault();
+    const card = host.querySelector("[data-poc]");
+    const input = e.target.elements.text;
+    const text = input.value.trim();
+    if (!text) return;
+    const name = card.querySelector("strong").textContent;
+    const sent = await window.denShell.busyAction(
+      "send-message",
+      (headers) =>
+        window.denShell.api(
+          "POST",
+          `${base}/agents/${encodeURIComponent(card.dataset.poc)}/say`,
+          { text },
+          { headers },
+        ),
+      {
+        button: e.target.querySelector('[data-act="poc-send"]'),
+        vars: { name },
+        inlineError: true,
+      },
+    );
+    if (sent) input.value = "";
+  };
+  await draw();
+}
