@@ -53,10 +53,7 @@ import {
 } from "../shared/agents/git-signing.js";
 import { approvalsState } from "../mcp/tools.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
-import {
-  ownStateDirProblem,
-  stateDirShared,
-} from "../secrets/state-folder.js";
+import { ownStateDirProblem, stateDirShared } from "../secrets/state-folder.js";
 import {
   bothSpellings,
   readRulesCover,
@@ -64,10 +61,11 @@ import {
   stateDirDenyRules,
 } from "../shared/agents/den-claude.js";
 import {
-  isRegistered,
-  listOtherInstalls,
-  registryDir,
-} from "../shared/install-registry.js";
+  registryRow,
+  settingsSizeRows,
+  sharedLoginDetail,
+} from "./install-rows.js";
+import { listOtherInstalls, registryDir } from "../shared/install-registry.js";
 import { AUDIT_FILE } from "../logs-audit/audit-file.js";
 import {
   AUDIT_INTAKE_DIR,
@@ -140,11 +138,7 @@ import {
   isEdgeAddress,
   statedAddress,
 } from "../edge/address-check.js";
-import {
-  edgeTrustHeld,
-  proofIsCurrent,
-  readEdgeProof,
-} from "../edge/proof.js";
+import { edgeTrustHeld, proofIsCurrent, readEdgeProof } from "../edge/proof.js";
 import { getActiveWorkspaces } from "../projects/environment-manager/workspaces.js";
 import {
   edgeProofRotation,
@@ -152,14 +146,8 @@ import {
   stacksWithGeneratedSecrets,
 } from "../edge/runtime.js";
 import { edgeDomains, edgeImageCheck } from "../edge/render.js";
-import {
-  bridgeLine,
-  readBridgeState,
-} from "../edge/bridge-listen.js";
-import {
-  edgeAccessHealthy,
-  edgeAccessWarnings,
-} from "../edge/access-sweep.js";
+import { bridgeLine, readBridgeState } from "../edge/bridge-listen.js";
+import { edgeAccessHealthy, edgeAccessWarnings } from "../edge/access-sweep.js";
 import { edgeTlsWarnings, tlsStrategyFor } from "../edge/tls.js";
 import {
   describeOpTokenSource,
@@ -170,19 +158,13 @@ import {
   secretsStatus,
   type SecretsConfig,
 } from "../secrets/stores/index.js";
-import {
-  DEN_PTY_ID,
-  SESSION_BACKEND_KIND,
-} from "../sessions/den-pty.js";
+import { DEN_PTY_ID, SESSION_BACKEND_KIND } from "../sessions/den-pty.js";
 import {
   getStrategy,
   strategyIds,
   strategyKinds,
 } from "../shared/strategies/registry.js";
-import {
-  DEFAULT_RUNTIME_ID,
-  RUNTIME_KIND,
-} from "../shared/agents/runtimes.js";
+import { DEFAULT_RUNTIME_ID, RUNTIME_KIND } from "../shared/agents/runtimes.js";
 import {
   ADDRESS_SETTINGS_LINK,
   defaultOnboardDeps,
@@ -1546,17 +1528,9 @@ export function sharedUserLines(
     ownStateDir: stateDir,
     ...(home ? { home } : {}),
   }).length;
-  const shared = others
-    ? `${others} other install${others === 1 ? " runs" : "s run"} as this login on this computer. Their agents are kept out of ${title}'s credentials by deny rules, which bind an agent that follows them; a separate login for each install keeps them apart for certain`
-    : "no other install runs as this login on this computer";
-  const registered = isRegistered(reg, stateDir);
+  const shared = sharedLoginDetail(title, others);
   const running = (o.serverRunning ?? (() => serverRecorded(stateDir)))();
-  const regOk = registered || !running;
-  const regDetail = registered
-    ? "this install is in the install registry, so other installs' agents on this login are denied its files"
-    : running
-      ? `this install isn't in the install registry, though ${title} is running, so other installs' agents on this login aren't denied its files. Restart ${title} to add it`
-      : `this install isn't in the install registry yet: ${title} adds it at its next start`;
+  const registry = registryRow(title, reg, stateDir, running);
   const installMode =
     o.installMode ??
     (() => {
@@ -1645,20 +1619,29 @@ export function sharedUserLines(
       `${title} doctor: Installs on this login`,
       "",
       `  same login  ${mark(!others)}  ${shared}`,
-      `  registry  ${mark(regOk)}  ${regDetail}`,
+      `  registry  ${mark(registry.ok)}  ${registry.detail}`,
       `  0600 files  ${mark(!looseWarn)}  ${looseDetail}`,
       `  state folder  ${mark(!folderShared)}  ${folderDetail}`,
       ...(trailShown
         ? [`  activity trail  ${mark(trailOk)}  ${trailDetail}`]
         : []),
       ...agentRows.map((r) => `  sandbox off  ⚠  ${r.detail}`),
+      ...settingsSizeRows(stateDir).map(
+        (r) => `  settings size  ⚠  ${r.detail}`,
+      ),
     ],
     checks: [
-      { id: "shared_user", status: others ? "warn" : "ok", detail: shared },
+      {
+        id: "shared_user",
+        status: others ? "warn" : "ok",
+        detail: shared,
+        count: others,
+      },
+      ...settingsSizeRows(stateDir),
       {
         id: "install_registry",
-        status: regOk ? "ok" : "warn",
-        detail: regDetail,
+        status: registry.ok ? "ok" : "warn",
+        detail: registry.detail,
       },
       {
         id: "uncovered_files",
@@ -2541,15 +2524,25 @@ export async function cmdDoctor(args: string[]): Promise<number> {
       r.checks.push(rr.check);
       if (rr.problem) r.ok = false;
       {
-        const { osUserDoctorRow } = await import("../ui/cli/os-user-command.js");
+        const { osUserDoctorRow } =
+          await import("../ui/cli/os-user-command.js");
         const ou = osUserDoctorRow(product().cli);
         if (ou) {
           r.checks.push(ou.check);
           if (ou.problem) r.ok = false;
         }
       }
-      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).checks);
-      r.checks.push((await tokenRefusalRow()).check, ...(await opAccessRow()).checks);
+      r.checks.push(
+        (await heldHubLines()).check,
+        ...(await managedFilesRows()).checks,
+        ...(
+          await (await import("./doctor-edge-addresses.js")).edgePublishedRows()
+        ).checks,
+      );
+      r.checks.push(
+        (await tokenRefusalRow()).check,
+        ...(await opAccessRow()).checks,
+      );
       r.checks.push((await serverLogRow()).check);
       const bx = await gateBoxRows();
       if (bx.lines.length) r.checks.push(bx.check);
@@ -2585,8 +2578,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
         ).checks,
       );
       if (st.configured && st.connected) {
-        const { githubCoverage } =
-          await import("../hub-link/hub-github.js");
+        const { githubCoverage } = await import("../hub-link/hub-github.js");
         r.checks.push(...hubGithubLines(await githubCoverage()).checks);
       }
     }
@@ -2667,11 +2659,13 @@ export async function cmdDoctor(args: string[]): Promise<number> {
     const pinsCheck = oldPinsLines(readBrand().name).check;
     if (pinsCheck) r.checks.push(pinsCheck);
     r.checks.push(
-      (await import("../test-installs/test-person-cli.js")).testBedLines(readBrand().name).check,
+      (await import("../test-installs/test-person-cli.js")).testBedLines(
+        readBrand().name,
+      ).check,
     );
-    const claim = (await import("../test-installs/test-person-cli.js")).testInstallClaimLines(
-      readBrand().name,
-    ).check;
+    const claim = (
+      await import("../test-installs/test-person-cli.js")
+    ).testInstallClaimLines(readBrand().name).check;
     if (claim) r.checks.push(claim);
     printJson(r);
     return r.ok ? 0 : 1;
@@ -2708,8 +2702,18 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   const { osUserDoctorRow } = await import("../ui/cli/os-user-command.js");
   const osUser = osUserDoctorRow(product().cli);
   if (osUser) console.log(osUser.line);
-  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).lines]) console.log(l);
-  for (const l of [...(await tokenRefusalRow()).lines, ...(await opAccessRow()).lines]) console.log(l);
+  for (const l of [
+    ...(await heldHubLines()).lines,
+    ...(await managedFilesRows()).lines,
+    ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows())
+      .lines,
+  ])
+    console.log(l);
+  for (const l of [
+    ...(await tokenRefusalRow()).lines,
+    ...(await opAccessRow()).lines,
+  ])
+    console.log(l);
   for (const l of (await serverLogRow()).lines) console.log(l);
   for (const l of (await gateBoxRows()).lines) console.log(l);
   for (const l of (await gateVmRows()).lines) console.log(l);
@@ -2842,13 +2846,13 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   for (const l of signinRequestLines(readBrand().name).lines) console.log(l);
   for (const l of auditReportLines(readBrand().name).lines) console.log(l);
   for (const l of attentionLostLines(readBrand().name).lines) console.log(l);
-  for (const l of (await import("../test-installs/test-person-cli.js")).testBedLines(
-    readBrand().name,
-  ).lines)
+  for (const l of (
+    await import("../test-installs/test-person-cli.js")
+  ).testBedLines(readBrand().name).lines)
     console.log(l);
-  for (const l of (await import("../test-installs/test-person-cli.js")).testInstallClaimLines(
-    readBrand().name,
-  ).lines)
+  for (const l of (
+    await import("../test-installs/test-person-cli.js")
+  ).testInstallClaimLines(readBrand().name).lines)
     console.log(l);
   for (const l of pollingLines(eventsFile(), readBrand().name)) console.log(l);
   const cli = product().cli;
