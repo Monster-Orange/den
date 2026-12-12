@@ -6,15 +6,15 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.109] - unreleased
 
+### Added
+
+- When a release ships, the lead Den tells its Hub which issues it closed, for Den and for any product listed under `release.watch` (issue 2480).
+
 ## [0.4.108] - 2026-12-12
 
 ### Added
 
 - The UI kit's Markdown editor full screen can show a title line, a character count and the host form's own buttons, opt-in with `fullScreen: { title, summary, actions }` (issue 2586, den-ui 0.32.0).
-
-### Added
-
-- When a release ships, the lead Den tells its Hub which issues it closed, for Den and for any product listed under `release.watch` (issue 2480).
 
 ### Fixed
 
