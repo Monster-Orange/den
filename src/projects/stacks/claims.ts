@@ -102,24 +102,40 @@ function readClaim(stateDir: string, stack: string): ClaimOwner | null {
   }
 }
 
-export function assertStackFree(edge: EdgeConfig, stack: string): void {
+export function stackHosts(
+  edge: EdgeConfig,
+  stack: string,
+  routes: readonly string[],
+): string[] {
+  return edgeDomains(edge).flatMap((d) =>
+    routes.map((r) => routeHost(`${r}.${stack}`, d).toLowerCase()),
+  );
+}
+
+export function assertStackFree(
+  edge: EdgeConfig,
+  stack: string,
+  routes: readonly string[],
+): void {
   const me = thisDen().id;
   const claim = readClaim(edge.stateDir, stack);
   if (claim && claim.id !== me)
     throw new StackClaimError("stack_claim.stack_taken", stack, claim);
-  const zones = edgeDomains(edge).map((d) => routeHost(stack, d).toLowerCase());
+  const mine = new Set(stackHosts(edge, stack, routes));
   for (const { text, header } of routeFiles(edge.stateDir)) {
     if (header ? header.id === me : edge.managed !== false) continue;
-    const host = hostsIn(text).find((h) =>
-      zones.some((z) => h === z || h.endsWith(`.${z}`)),
-    );
+    const host = hostsIn(text).find((h) => mine.has(h));
     if (host)
       throw new StackClaimError("stack_claim.host_taken", stack, header, host);
   }
 }
 
-export function claimStack(edge: EdgeConfig, stack: string): boolean {
-  assertStackFree(edge, stack);
+export function claimStack(
+  edge: EdgeConfig,
+  stack: string,
+  routes: readonly string[],
+): boolean {
+  assertStackFree(edge, stack, routes);
   if (readClaim(edge.stateDir, stack)) return false;
   try {
     writeFileAtomic(
@@ -130,7 +146,7 @@ export function claimStack(edge: EdgeConfig, stack: string): boolean {
     return true;
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-    assertStackFree(edge, stack);
+    assertStackFree(edge, stack, routes);
     return false;
   }
 }
