@@ -59,6 +59,16 @@ function relay(target, tamper) {
         let body = Buffer.from(await up.arrayBuffer());
         const path = new URL(req.url ?? "/", "http://relay.invalid").pathname;
         if (path === "/connect/whoami") seen.whoami += 1;
+        if (path === "/connect/token") {
+          try {
+            const j = JSON.parse(body.toString("utf8"));
+            delete j.hub_url;
+            delete j.mcp_url;
+            body = Buffer.from(JSON.stringify(j));
+          } catch {
+            seen.tokenUnread = true;
+          }
+        }
         if (path === "/api/install/move-challenge") {
           seen.challenge += 1;
           try {
@@ -124,6 +134,13 @@ async function leg(x, { waitMs, wantMoved }) {
   if (on === null) return { ok: false, why: "not connected after Connect" };
   const token = await den.hubTokenSnapshot();
   const before = origin((await hubOf(den))?.url ?? "");
+  if (before !== origin(proxy.url))
+    return {
+      ok: false,
+      why: "Connect left the Den on the Hub's own address, not the relay's",
+      before,
+      seen: proxy.seen,
+    };
   const ms = await den.until(
     async () => origin((await hubOf(den))?.url ?? "") === origin(hub.url),
     waitMs,
