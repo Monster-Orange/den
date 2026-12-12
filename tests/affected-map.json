@@ -4143,7 +4143,9 @@
     {
       "when": [
         "src/projects/stack-command.ts",
-        "src/projects/stacks/namespace.ts"
+        "src/projects/stacks/claims.ts",
+        "src/projects/stacks/namespace.ts",
+        "src/projects/stacks/runtime.ts"
       ],
       "run": [
         "tests/unit/cli/stack-namespace-default-bytes.integration.test.ts"
