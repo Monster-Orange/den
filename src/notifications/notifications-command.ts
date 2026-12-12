@@ -1,4 +1,11 @@
 import { isAgentTokenEnv } from "../sign-in/actor-token.js";
+import { AGENT_ACTOR_ENV } from "../sessions/env-names.js";
+import {
+  AGENT_BELL_POST_PATH,
+  BELL_POST_PATH,
+  parseBellPost,
+  postToBell,
+} from "./bell-post.js";
 import {
   groupNotifications,
   NotificationStore,
@@ -12,12 +19,14 @@ import {
 } from "../sign-in/person-server-cli.js";
 
 export const NOTIFICATIONS_HELP = {
-  usage: "notifications [list|read|clear]",
+  usage: "notifications [list|read|clear|post]",
   lines: [
     "The bell from a shell: what needs you, by project, then agent.",
     "  list [--json]               ● unread, ○ read (the default)",
     "  read [<id> | -p <project>]  mark read (default: all)",
     "  clear [-p <project>]        drop the read ones",
+    "  post --kind decision|service --title <bell.m.key> --field k=v…",
+    "       [--link https://…] [--dedupe <key>] [--agent <id>] [--json]",
   ],
 };
 
@@ -47,6 +56,86 @@ function scopeLabel(scope: string, name = ""): string {
     return project ? `Hub · ${project}` : "Hub";
   }
   return scope;
+}
+
+const POST_FLAGS = ["kind", "title", "field", "link", "dedupe", "agent"];
+
+function postArgs(
+  rest: readonly string[],
+): { body: Record<string, unknown>; json: boolean } | null {
+  const body: Record<string, unknown> = {};
+  const fields = new Map<string, string>();
+  let json = false;
+  let repeated = false;
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i] === "--json") {
+      json = true;
+      continue;
+    }
+    const flag = rest[i].replace(/^--/, "");
+    const value = rest[++i];
+    if (!POST_FLAGS.includes(flag) || value === undefined) return null;
+    if (flag !== "field") body[flag] = value;
+    else {
+      const eq = value.indexOf("=");
+      const key = value.slice(0, eq);
+      if (eq < 1 || fields.has(key)) repeated = true;
+      else fields.set(key, value.slice(eq + 1));
+    }
+  }
+  body.fields = repeated ? null : Object.fromEntries(fields);
+  return { body, json };
+}
+
+async function post(
+  args: { body: Record<string, unknown>; json: boolean },
+  ctx: {
+    stateDir: string;
+    env: Record<string, string | undefined>;
+    now: () => number;
+    server: PersonServer;
+    out: (l: string) => void;
+    err: (l: string) => void;
+  },
+): Promise<number> {
+  const refused = (code: string, why = "") => {
+    if (args.json) ctx.out(JSON.stringify({ ok: false, code }));
+    else ctx.err(`✗ ${product().cli} notifications post: ${code}${why}`);
+    return 1;
+  };
+  const done = (id: string, duplicate: boolean) => {
+    if (args.json) ctx.out(JSON.stringify({ ok: true, id, duplicate }));
+    else ctx.out(duplicate ? "Already posted." : "Posted.");
+    return 0;
+  };
+  const parsed = parseBellPost(args.body);
+  if (typeof parsed === "string") return refused(parsed);
+  const agent =
+    ctx.env[AGENT_ACTOR_ENV] !== undefined || isAgentTokenEnv(ctx.env);
+  let answer: Record<string, unknown> | null;
+  try {
+    answer = await throughServer(
+      ctx.server,
+      "POST",
+      agent ? AGENT_BELL_POST_PATH : BELL_POST_PATH,
+      parsed,
+    );
+  } catch (e) {
+    const code = (e as { code?: string }).code ?? "failed";
+    return refused(code, `: ${(e as Error).message}`);
+  }
+  if (answer) return done(String(answer.id), answer.duplicate === true);
+  if (agent) return refused("no_server");
+  let workspace = "den-server";
+  if (parsed.agent) {
+    const { listRecords } = await import("../shared/agents/records.js");
+    const record = listRecords(ctx.stateDir).find((r) => r.id === parsed.agent);
+    if (!record) return refused("bad_agent");
+    workspace = record.workspace;
+  }
+  const store = new NotificationStore(ctx.stateDir, () => new Date(ctx.now()));
+  const made = postToBell(store, parsed, workspace);
+  return done(made.id, made.duplicate);
 }
 
 export async function cmdNotifications(
@@ -95,6 +184,19 @@ export async function cmdNotifications(
           out(`  ${n.read ? "○" : "●"} ${n.text} · ${ago(n.at, now())}`);
     }
     return 0;
+  }
+
+  if (sub === "post") {
+    const parsed = postArgs(rest);
+    if (!parsed) return usage();
+    return post(parsed, {
+      stateDir,
+      env,
+      now,
+      server: deps.server ?? personServerFor(stateDir),
+      out,
+      err,
+    });
   }
 
   if (sub !== "read" && sub !== "clear") return usage();

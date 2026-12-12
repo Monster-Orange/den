@@ -743,6 +743,7 @@ export const AGENT_PERSON_WRITES: readonly string[] = [
   "/api/notifications/clear",
   "/api/notifications/mute",
   "/api/notifications/looking",
+  "/api/notifications/post",
   "/api/alerts/subscribe",
   "/api/alerts/unsubscribe",
   "/api/alerts/test",

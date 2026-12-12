@@ -14,6 +14,7 @@ import type { Approval } from "../approvals/approvals.js";
 import { rowWhy, type Attention, type WaitingWhy } from "./attention.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { heldWaiting } from "./held-bell.js";
+import { parseBellPost, postToBell } from "./bell-post.js";
 import type { GateOverrunWaiting } from "../gate/gate-overrun-bell.js";
 import type { AlertFeed } from "./alert-feed.js";
 import type { AlertHandoff } from "./alert-handoff.js";
@@ -34,7 +35,11 @@ import {
   principalOf,
 } from "../sign-in/request-guard.js";
 import type { SeenMarks } from "../shared/seen-mark.js";
-import { agentSubject, personKey, type DoneAgent } from "../ui/server/agent-state.js";
+import {
+  agentSubject,
+  personKey,
+  type DoneAgent,
+} from "../ui/server/agent-state.js";
 import { listRecords } from "../shared/agents/records.js";
 import { getStateDir } from "../shared/paths.js";
 
@@ -48,6 +53,8 @@ export const NOTIFICATION_PATHS = [
   "/api/notifications/mute",
   "/api/notifications/looking",
   "/api/notifications/withdraw",
+  "/api/notifications/post",
+  "/api/agents/self/bell-post",
   "/api/alerts",
   "/api/alerts/push-key",
   "/api/alerts/subscribe",
@@ -261,6 +268,8 @@ export async function handleNotificationRoutes(
     });
     return true;
   }
+
+  if (await handleBellPost(req, res, pathname, deps)) return true;
 
   if (pathname === "/api/notifications/withdraw") {
     if (method !== "POST")
@@ -656,8 +665,7 @@ export async function handleNotificationRoutes(
     );
   };
   const n = peek
-    ?
-      markShown((x) => x.subject === peek)
+    ? markShown((x) => x.subject === peek)
     : pathname === "/api/notifications/read" && "all" in which
       ? markShown(() => true)
       : pathname === "/api/notifications/read"
@@ -667,6 +675,63 @@ export async function handleNotificationRoutes(
     ok: true,
     changed: n,
     unread: bellView(deps.store.list(), prefs).unread,
+  });
+  return true;
+}
+
+async function handleBellPost(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  pathname: string,
+  deps: NotificationRouteDeps,
+): Promise<boolean> {
+  const own = pathname === "/api/agents/self/bell-post";
+  if (!own && pathname !== "/api/notifications/post") return false;
+  const principal = agentPrincipalOf(req);
+  const no = (status: number, code: string, error: string) => {
+    refuse(res, status, code, error);
+    return true;
+  };
+  if ((req.method ?? "GET").toUpperCase() !== "POST")
+    return no(405, "method", "POST only.");
+  if (own && !principal)
+    return no(403, "agent_only", "Only an agent's own token posts here.");
+  if (!own && principal)
+    return no(403, "person_only", "An agent posts on its own route.");
+  const agent = principal
+    ? {
+        id: principal.actor.slice("agent:".length),
+        ws: principal.workspace,
+      }
+    : null;
+  const post = parseBellPost((await jsonBody(req)) ?? {});
+  if (typeof post === "string")
+    return no(400, post, "That bell post isn't valid.");
+  if (agent && post.agent && post.agent !== agent.id)
+    return no(403, "not_yours", "An agent posts for itself only.");
+  let workspace = agent?.ws ?? "den-server";
+  if (!agent && post.agent) {
+    const ws = (deps.agentProjects ?? recordProjects)().get(post.agent);
+    if (!ws) return no(400, "bad_agent", "No agent has that id.");
+    workspace = ws;
+  }
+  if (agent && deps.asks) {
+    let perHour: number;
+    try {
+      perHour = deps.asks.perHour();
+    } catch (err) {
+      return no(500, "bad_config", (err as Error).message);
+    }
+    if (!deps.asks.limit.take(`post:${agent.id}`, perHour))
+      return no(
+        429,
+        "post_limit",
+        `You posted ${perHour} times in the last hour (notifications.asks_per_hour).`,
+      );
+  }
+  sendJson(res, {
+    ok: true,
+    ...postToBell(deps.store, post, workspace, agent?.id),
   });
   return true;
 }

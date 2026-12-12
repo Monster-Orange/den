@@ -1,4 +1,5 @@
 import { pathMatches } from "./path-matches.js";
+import { NOTIFICATION_WRITE_ROUTES } from "./notification-route-classes.js";
 import { PERSONA_ROUTES } from "./persona-route-classes.js";
 import { UI_FILE_ROUTES } from "./ui-file-routes.js";
 
@@ -847,23 +848,7 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/agents/self/github-watches/cancel",
     "An agent stops one of its own GitHub watches",
   ),
-  M(["POST"], "/api/notifications/read", "NT-3: mark notifications read"),
-  M(["POST"], "/api/notifications/clear", "NT-3: clear the read ones"),
-  M(
-    ["POST"],
-    "/api/notifications/mute",
-    "NT-3: mute an agent or a project for a time",
-  ),
-  M(
-    ["POST"],
-    "/api/notifications/withdraw",
-    "Issue 1008: withdraw a question settled elsewhere (the agent that asked, or the person); audited",
-  ),
-  M(
-    ["POST"],
-    "/api/notifications/looking",
-    "NT-2: a page shows these agents now, so they don't notify",
-  ),
+  ...NOTIFICATION_WRITE_ROUTES,
   R(
     "/api/alerts",
     "Issue 172: the person's new alerts (an agent needs them) for an open tab to show; never an agent's",

@@ -6,6 +6,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { holdingCut, warnExpiring } from "./quarantine-expiry.mjs";
 import { testedOf } from "./release-tree-check.mjs";
+import { raise } from "./train-alert.mjs";
 import {
   isAncestor,
   openOrResume,
@@ -615,15 +616,6 @@ const ghPr = (cwd, repo) => ({
   },
 });
 
-function hook(env, step, code, paths) {
-  const cmd = env.DEN_TRAIN_ALERT_CMD;
-  if (cmd)
-    spawnSync(cmd, [], {
-      shell: true,
-      env: { ...env, TRAIN_STEP: step, TRAIN_CODE: code, TRAIN_PATHS: paths },
-    });
-}
-
 const ghIssue = (cwd, repo) => ({
   comments: async (n) =>
     JSON.parse(
@@ -671,13 +663,16 @@ function realDeps(env, dryRun) {
       process.stderr.write(
         `::error::train step ${a.step}: ${a.code}${paths && ` ${paths}`}\n`,
       );
-      hook(env, a.step, a.code, paths);
+      raise({ step: a.step, code: a.code, paths }, env);
     },
     warn: async (e) => {
       process.stdout.write(
         `::warning::quarantine-expiring ${e.expires} #${e.issue} ${e.file}\n`,
       );
-      hook(env, "quarantine-warning", "quarantine-expiring", e.file);
+      raise(
+        { step: "quarantine-warning", code: "quarantine-expiring", entry: e },
+        env,
+      );
     },
     out: (l) => process.stdout.write(`${l}\n`),
     lockDir: env.DEN_TRAIN_LOCK || path.join(os.tmpdir(), "den-train-cut.lock"),
