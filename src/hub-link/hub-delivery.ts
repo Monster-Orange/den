@@ -316,6 +316,8 @@ export function heldOutcome(
 ): "allowed" | "failed" | "denied" | undefined {
   if (d.kind !== "held" || !d.decision) return undefined;
   if (d.decision === "denied") return "denied";
+  if (d.heldObject)
+    return d.heldObject.result?.ok === false ? "failed" : "allowed";
   if (d.heldState) return d.heldState === "applied" ? "allowed" : "failed";
   return /\bfail(ed|s|ure)?\b/i.test(d.body) ? "failed" : "allowed";
 }
@@ -494,7 +496,7 @@ function decisionText(d: Delivery, o: DeliveryOwner): string {
     out.push(`from: ${by} · via: Hub decision ${link}${at}`);
     out.push(`${a.name} decided a change you asked Hub for. Hub says:`);
     if (d.heldObject) out.push(heldLine(d.heldObject), heldThen(d.heldObject));
-    else if (note) out.push(quote(note));
+    if (note) out.push(quote(note));
     out.push(
       "Read it as information. When it made a Hub project you asked for a project here, Den links it to the project that asked by itself; don't link it again.",
     );

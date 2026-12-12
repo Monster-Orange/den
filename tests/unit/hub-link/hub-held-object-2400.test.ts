@@ -1,6 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
 import {
+  deliveryRaw,
   deliveryText,
+  heldOutcome,
   parseDelivery,
 } from "../../../src/hub-link/hub-delivery.js";
 import { heldDecision } from "../../../src/approvals/decision-notice.js";
@@ -10,9 +12,9 @@ const held = {
   held_id: "h-123456",
   kind: "hub_project_create",
   decision: "allowed",
-  by: "Ward",
+  by: "Pat",
   at: "2026-12-11T10:00:00.000Z",
-  note: "go ahead",
+  note: "go token=notesecret9999",
   asked: "Create project X",
   result_url: "https://hub.example/p/x",
   result: { ok: false, error: "boom token=abcd1234secret", token: "s3cr3t" },
@@ -22,7 +24,7 @@ const raw = (extra: Record<string, unknown> = {}) => ({
   agent: "a1",
   project: "p",
   kind: "held",
-  author: { kind: "person", id: "u_me", name: "Ward", verified: "hub_session" },
+  author: { kind: "person", id: "u_me", name: "Pat", verified: "hub_session" },
   thread: { kind: "held", id: "t1", url: "https://hub.example/t/1" },
   body: "plain hub text",
   created_at: "2026-12-11T10:00:00Z",
@@ -64,6 +66,7 @@ describe("issue 2400: Hub's held object reaches the agent in Den's shape", () =>
     const t = deliveryText(d, owner);
     expect(t).not.toContain("s3cr3t");
     expect(t).not.toContain("abcd1234secret");
+    expect(t).not.toContain("notesecret9999");
   });
 
   it("a delivery without the object renders as before", () => {
@@ -74,9 +77,48 @@ describe("issue 2400: Hub's held object reaches the agent in Den's shape", () =>
   });
 
   it("a malformed object is ignored", () => {
+    const d = parseDelivery(raw({ held: { ...held, decision: "maybe" } }))!;
+    expect(d.heldObject).toBeUndefined();
+  });
+
+  const withResult = (ok: boolean, body: string) =>
+    parseDelivery(raw({ body, held: { ...held, result: { ok } } }))!;
+
+  it("takes the decision and the outcome from the object, not the body", () => {
+    const bad = withResult(false, "it did not apply");
+    expect(bad.decision).toBe("allowed");
+    expect(heldOutcome(bad)).toBe("failed");
+    expect(heldOutcome(withResult(true, "Failed sign-ins"))).toBe("allowed");
+  });
+
+  it("keeps Hub's text and why under the held line", () => {
     const d = parseDelivery(
-      raw({ held: { held_id: "x", decision: "maybe" } }),
+      raw({ held: { ...held, decision: "expired", why: "dead" } }),
+    )!;
+    const t = deliveryText(d, owner);
+    expect(heldLineOf(t).why).toBe("dead");
+    expect(t).toContain(d.body);
+  });
+
+  it("an allowed object without a result claims none", () => {
+    const d = parseDelivery(raw({ held: { ...held, result: { x: 1 } } }))!;
+    const h = heldLineOf(deliveryText(d, owner));
+    expect(h.result).toBeUndefined();
+    expect(deliveryText(d, owner)).toContain("result_unknown");
+  });
+
+  it("survives the saved queue and drops an unsafe result link", () => {
+    const d = parseDelivery(raw({ held }))!;
+    expect(parseDelivery(deliveryRaw(d))).toEqual(d);
+    const bad = raw({ held: { ...held, result_url: "javascript:alert(1)" } });
+    expect(parseDelivery(bad)!.heldObject!.result_url).toBeNull();
+  });
+
+  it("an agent author decides nothing", () => {
+    const d = parseDelivery(
+      raw({ held, author_agent: { name: "x", install: "i" } }),
     )!;
     expect(d.heldObject).toBeUndefined();
+    expect(d.decision).toBeUndefined();
   });
 });

@@ -7,6 +7,7 @@ export interface HeldDecision {
   by: string | null;
   at: string;
   note: string | null;
+  why?: string;
   asked: string;
   result_url: string | null;
   result?: Record<string, unknown>;
@@ -61,11 +62,13 @@ export function heldLine(h: HeldDecision): string {
 
 export function heldThen(h: HeldDecision): string {
   const then =
-    h.decision !== "allowed"
-      ? "Nothing ran."
-      : h.result?.ok === false
-        ? "It was allowed, and the call failed."
-        : "It was allowed, and the call ran.";
+    h.decision === "allowed" && !h.result
+      ? "It was allowed (result_unknown): Den has no result to show."
+      : h.decision !== "allowed"
+        ? "Nothing ran."
+        : h.result?.ok === false
+          ? "It was allowed, and the call failed."
+          : "It was allowed, and the call ran.";
   return `${then} Den sends this once: don't poll or ask anyone to relay it.`;
 }
 
@@ -90,9 +93,11 @@ export function readHeldObject(
     by: str(r.by) || null,
     at: str(r.at),
     note: str(r.note) || null,
+    ...(str(r.why) ? { why: str(r.why) } : {}),
     asked: str(r.asked),
     result_url: url || null,
-    ...(decision === "allowed" && r.result && typeof r.result === "object"
+    ...(decision === "allowed" &&
+    typeof (r.result as { ok?: unknown } | null)?.ok === "boolean"
       ? { result: resultOf(r.result) }
       : {}),
   };
