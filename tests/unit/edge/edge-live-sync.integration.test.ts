@@ -237,9 +237,11 @@ describe("the edge reads a volume that Den fills through exec (issue 2408)", () 
         20_000,
       ),
     ).toBeLessThan(20_000);
+    const cut = Date.now();
     spawnSync("docker", ["rm", "-f", NAME], { stdio: "ignore" });
     execFileSync("docker", ["volume", "create", VOL], { stdio: "ignore" });
     runEdge(cfg, port);
+    const copyAt = Date.now();
     syncLiveRoutes(NAME, dir);
     expect(
       await until(
@@ -249,6 +251,9 @@ describe("the edge reads a volume that Den fills through exec (issue 2408)", () 
         20_000,
       ),
     ).toBeLessThan(20_000);
+    console.warn(
+      `2408 first-edge-up gap: old edge removed to route answering ${Date.now() - cut} ms; new edge started to copy done ${Date.now() - copyAt} ms`,
+    );
   }, 240_000);
 
   it("a file only Traefik refuses is moved out and synced, and the others keep answering with no restart", async () => {
