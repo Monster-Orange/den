@@ -449,9 +449,9 @@ function otherDensNetworks(
   });
 }
 
-function takenElsewhere(ctx: StackContext, stack: string): boolean {
+function takenElsewhere(ctx: StackContext, s: StackConfig): boolean {
   try {
-    assertStackFree(ctx.edge, stack);
+    assertStackFree(ctx.edge, s.name, Object.keys(s.routes));
     return false;
   } catch {
     return true;
@@ -459,7 +459,7 @@ function takenElsewhere(ctx: StackContext, stack: string): boolean {
 }
 
 export function assertStackStartable(ctx: StackContext, s: StackConfig): void {
-  assertStackFree(ctx.edge, s.name);
+  assertStackFree(ctx.edge, s.name, Object.keys(s.routes));
   if (ctx.edge.managed !== false) return;
   const edge = edgeNames(ctx.edge.org).container;
   if (!running(edge))
@@ -497,7 +497,7 @@ export function rejoinEdgeNetworks(
           nets.push(...routedNetworks(s, resolved));
           if (
             !projectOwnership(ctx, s).foreign.length &&
-            !takenElsewhere(ctx, s.name)
+            !takenElsewhere(ctx, s)
           )
             writeStackRoutes(ctx, s, resolved);
         } catch (err) {
@@ -540,7 +540,7 @@ export function stackUp(
   } = {},
 ) {
   assertStackStartable(ctx, s);
-  claimStack(ctx.edge, s.name);
+  claimStack(ctx.edge, s.name, Object.keys(s.routes));
   const secrets = secretComposeEnv(s, opts.secretEnv);
   const resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
   const needs = providerServices(s);
@@ -630,7 +630,7 @@ function stackNetworks(ctx: StackContext, s: StackConfig): string[] {
 }
 
 export function stackDown(ctx: StackContext, s: StackConfig): void {
-  assertStackFree(ctx.edge, s.name);
+  assertStackFree(ctx.edge, s.name, Object.keys(s.routes));
   assertStackOwned(ctx, s, "down");
   const routes = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
   fs.rmSync(routes, { force: true });
@@ -677,7 +677,7 @@ export function stackRestartService(
   service: string,
   opts: { secretEnv?: Record<string, string> } = {},
 ): void {
-  assertStackFree(ctx.edge, s.name);
+  assertStackFree(ctx.edge, s.name, Object.keys(s.routes));
   assertStackOwned(ctx, s, "restart");
   const secrets = secretComposeEnv(s, opts.secretEnv);
   const override = path.join(stackDir(ctx, s), "override.yml");
@@ -696,7 +696,7 @@ export function stackStopService(
   s: StackConfig,
   service: string,
 ): void {
-  assertStackFree(ctx.edge, s.name);
+  assertStackFree(ctx.edge, s.name, Object.keys(s.routes));
   assertStackOwned(ctx, s, "down");
   const override = path.join(stackDir(ctx, s), "override.yml");
   const args = fs.existsSync(override)

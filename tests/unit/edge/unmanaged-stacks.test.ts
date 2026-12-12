@@ -26,8 +26,10 @@ import {
   type StackContext,
 } from "../../../src/projects/stacks/runtime.js";
 import {
+  assertStackFree,
   orphanClaims,
   releaseStackByName,
+  routeHeader,
 } from "../../../src/projects/stacks/claims.js";
 import { sharedEdgeLines } from "../../../src/doctor/doctor-claims.js";
 import { readEdgeConfig, readStackEdge } from "../../../src/edge/config.js";
@@ -418,7 +420,7 @@ describe("4: containers reach the second Den's hosts by name", () => {
     asDen("second");
     stackUp(second, second.stacks.registry);
     edge = new Map([[EDGE, []]]);
-  linked = new Map();
+    linked = new Map();
     asDen("first");
     rejoinEdgeNetworks([context("main", {}, {})], () => {});
     expect(edge.get("registry-main_default")).toContain(
@@ -459,5 +461,62 @@ describe("5: the second Den's up joins the edge to the other stacks' networks", 
     stackUp(second, second.stacks.billing);
     rejoinEdgeNetworks([second], () => {});
     expect(edge.has("registry-main_default")).toBe(false);
+  });
+});
+
+describe("a stack is refused only for the hosts it would route itself", () => {
+  const rule = (...hosts: string[]) =>
+    `http:\n  routers:\n    x:\n      rule: ${hosts.map((h) => `Host(\`${h}\`)`).join(" || ")}\n      service: x@file\n`;
+  const otherDenRoutes = (project: string, ...hosts: string[]) => {
+    asDen("other");
+    fs.writeFileSync(
+      routeFile(project),
+      routeHeader("shop", []) + rule(...hosts),
+    );
+    asDen("first");
+  };
+  const free = (stackName: string, routes: string[]) =>
+    code(() => assertStackFree(context("main").edge, stackName, routes)) as {
+      code?: string;
+      message?: string;
+    } | null;
+
+  it("another Den's own address inside the stack's zone is no clash for a stack that does not route it", () => {
+    otherDenRoutes("den-web", "den.acme.acme.test");
+    expect(free("acme", ["web"])).toBeNull();
+  });
+
+  it("a host the stack would route itself is a clash, and the message names it", () => {
+    otherDenRoutes("shop-main", "web.acme.acme.test");
+    const e = free("acme", ["web"]);
+    expect(e?.code).toBe("stack_claim.host_taken");
+    expect(e?.message).toContain("web.acme.acme.test");
+  });
+
+  it("a stack that does route a host like den.acme.<domain> is still refused", () => {
+    otherDenRoutes("den-web", "den.acme.acme.test");
+    expect(free("acme", ["den"])?.code).toBe("stack_claim.host_taken");
+  });
+
+  it("compares hosts without regard to case, and across the edge's aliases", () => {
+    otherDenRoutes("shop-main", "WEB.Acme.ACME.test");
+    expect(free("acme", ["web"])?.code).toBe("stack_claim.host_taken");
+    fs.rmSync(routeFile("shop-main"));
+    otherDenRoutes("shop-main", "web.acme.alias.test");
+    const edge = {
+      ...context("main").edge,
+      aliases: ["alias.test"],
+    } as EdgeConfig;
+    expect(code(() => assertStackFree(edge, "acme", ["web"]))?.code).toBe(
+      "stack_claim.host_taken",
+    );
+  });
+
+  it("this Den's own route files are ignored", () => {
+    fs.writeFileSync(
+      routeFile("acme-main"),
+      routeHeader("acme", []) + rule("web.acme.acme.test"),
+    );
+    expect(free("acme", ["web"])).toBeNull();
   });
 });
