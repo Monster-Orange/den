@@ -3,6 +3,10 @@
     "count": 2,
     "reason": "new files in the person's new repo, created exclusively (wx)"
   },
+  "src/edge/live-sync.ts": {
+    "count": 1,
+    "reason": "the copy's lock file, created exclusively (wx) so two copies cannot both hold it"
+  },
   "src/gate/pillars/journeys/report/junit.ts": {
     "count": 1,
     "reason": "test tooling: a journeys run's JUnit report in its report folder"
@@ -31,6 +35,42 @@
     "count": 1,
     "reason": "test tooling: the smoke run's manifest in its run folder"
   },
+  "src/gate/results/result-writer.ts": {
+    "count": 1,
+    "reason": "test results: the index is written to a temp file and renamed, async"
+  },
+  "src/gate/store.ts": {
+    "count": 1,
+    "reason": "a lock folder's pid note: a lost write is covered by the 30 s rule"
+  },
+  "src/gate/verify/pin.ts": {
+    "count": 1,
+    "reason": "a pin note inside a temp folder that is renamed into place whole"
+  },
+  "src/hub-link/hub-files.ts": {
+    "count": 2,
+    "reason": "hub pull: files written into the folder the person names, not state"
+  },
+  "src/projects/environment-manager/workspace-manager.ts": {
+    "count": 2,
+    "reason": "the setup marker in the person's repo, and a temp setup script"
+  },
+  "src/projects/init.ts": {
+    "count": 1,
+    "reason": "the manifest in the person's repo, written once by init"
+  },
+  "src/projects/managed-files/managed-run.ts": {
+    "count": 1,
+    "reason": "the managed files, written into a throwaway worktree of a repo for its pull request: not Den's state"
+  },
+  "src/projects/repo-command.ts": {
+    "count": 1,
+    "reason": "a side-car manifest in the person's repo, created exclusively (wx)"
+  },
+  "src/projects/workspace-routes.ts": {
+    "count": 2,
+    "reason": "the setup-pending marker in the person's repo: its content is never read"
+  },
   "src/scripts/configure-aws-profiles.ts": {
     "count": 1,
     "reason": "developer script: config/local in the checkout, run by hand"
@@ -38,6 +78,10 @@
   "src/scripts/register-repos.ts": {
     "count": 1,
     "reason": "developer script: config/local in the checkout, run by hand"
+  },
+  "src/secrets/sudo-store.ts": {
+    "count": 4,
+    "reason": "the sudo shim's files and its pid file in a per-process temp folder, never state"
   },
   "src/shared/agents/git-signing.ts": {
     "count": 2,
@@ -51,34 +95,6 @@
     "count": 1,
     "reason": "an empty locked gate file, created once with wx so it never overwrites one (bwrap binds only what exists)"
   },
-  "src/projects/environment-manager/workspace-manager.ts": {
-    "count": 2,
-    "reason": "the setup marker in the person's repo, and a temp setup script"
-  },
-  "src/gate/store.ts": {
-    "count": 1,
-    "reason": "a lock folder's pid note: a lost write is covered by the 30 s rule"
-  },
-  "src/hub-link/hub-files.ts": {
-    "count": 2,
-    "reason": "hub pull: files written into the folder the person names, not state"
-  },
-  "src/gate/results/result-writer.ts": {
-    "count": 1,
-    "reason": "test results: the index is written to a temp file and renamed, async"
-  },
-  "src/gate/verify/pin.ts": {
-    "count": 1,
-    "reason": "a pin note inside a temp folder that is renamed into place whole"
-  },
-  "src/projects/init.ts": {
-    "count": 1,
-    "reason": "the manifest in the person's repo, written once by init"
-  },
-  "src/projects/repo-command.ts": {
-    "count": 1,
-    "reason": "a side-car manifest in the person's repo, created exclusively (wx)"
-  },
   "src/ui/cli/theme-command.ts": {
     "count": 1,
     "reason": "a new theme's manifest in the person's repo"
@@ -87,20 +103,8 @@
     "count": 2,
     "reason": "temp .command scripts in the OS temp folder, removed after Terminal opens them"
   },
-  "src/secrets/sudo-store.ts": {
-    "count": 4,
-    "reason": "the sudo shim's files and its pid file in a per-process temp folder, never state"
-  },
   "src/ui/server/update-watch.mjs": {
     "count": 1,
     "reason": "runs alone with no Den modules (npm is replacing them); its own temp, flush and rename"
-  },
-  "src/projects/workspace-routes.ts": {
-    "count": 2,
-    "reason": "the setup-pending marker in the person's repo: its content is never read"
-  },
-  "src/projects/managed-files/managed-run.ts": {
-    "count": 1,
-    "reason": "the managed files, written into a throwaway worktree of a repo for its pull request: not Den's state"
   }
 }
