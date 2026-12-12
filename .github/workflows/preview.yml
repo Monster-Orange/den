@@ -104,6 +104,8 @@ jobs:
       - name: Playwright's browsers and system packages (scripts/ci-pw-install.sh)
         timeout-minutes: 15
         run: bash scripts/ci-pw-install.sh
+      - name: Docker images from a mirror (issue 2558)
+        run: bash scripts/ci-prepull-images.sh
       - env:
           DEN_TEST_DOCKER: skip
         run: |
@@ -177,6 +179,8 @@ jobs:
       - name: Playwright's browsers and system packages (scripts/ci-pw-install.sh)
         timeout-minutes: 15
         run: bash scripts/ci-pw-install.sh
+      - name: Docker images from a mirror (issue 2558)
+        run: bash scripts/ci-prepull-images.sh
       - env:
           DEN_TEST_DOCKER: skip
         run: npm test -- --shard=${{ matrix.shard }}/10 --json --outputFile="$RUNNER_TEMP/rest.json"

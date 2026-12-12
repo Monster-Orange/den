@@ -1,4 +1,3 @@
-
 export interface EdgePorts {
   http: number;
   https: number;

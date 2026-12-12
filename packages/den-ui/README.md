@@ -618,6 +618,12 @@ never converted to HTML and back).
   works inside a `<dialog>`), the rest of the page is inert and doesn't
   scroll, and the button or Escape goes back with the focus on the
   button, the text and the caret kept.
+  An object in place of `true` adds, in full screen only:
+  `{ title, summary, actions }`. The title (it names the dialog) and the
+  summary sit above the toolbar. A character count shows under the text
+  when `maxLength` is set. `actions` is the host's own element (its Cancel
+  and Save): it moves in under the count and goes back where it was on
+  leaving, so inside a `<form>` its submit button still submits.
 - **Lazy.** The module imports no CodeMirror. On mount it loads
   `@codemirror/state`, `view`, `commands` and `@lezer/markdown` with
   `import()`, so a bundler puts them in a chunk of their own, and a plain
