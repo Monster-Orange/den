@@ -73,6 +73,14 @@ const hashOf = (p: Persona) =>
     )
     .digest("hex");
 
+function hubName(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
+
 function denName(): string {
   let set: string | undefined;
   try {
@@ -121,9 +129,24 @@ function itemLine(i: CopyPlanItem): ReviewLine {
 
 export async function checkPersonaCopyAll(
   d: AgentsResolved,
-  _raw: Record<string, unknown>,
+  raw: Record<string, unknown>,
   opts: CopyAllOptions = {},
+  again = false,
 ): Promise<Extract<HeldOpCheck<{ plan: Agreed[] }>, { ok: true }> | Refused> {
+  if (again) {
+    const plan = raw.plan;
+    if (!Array.isArray(plan) || !plan.length)
+      return refused("nothing_to_copy", "there is no list to run: ask again");
+    return {
+      ok: true,
+      personOnly: true,
+      summary: "",
+      params: {},
+      details: [],
+      detailKeys: [],
+      args: { plan: plan as Agreed[] },
+    };
+  }
   const p = await planned(d, opts);
   if (!p.ok) return p;
   const writes = p.items.filter((i) => i.action !== "skip_match").length;
@@ -139,6 +162,13 @@ export async function checkPersonaCopyAll(
       plan: p.items.map((i) => `${i.id}:${i.action}`).join(" "),
     },
     ...review([
+      rl(
+        `Copies to the Hub at ${hubName(p.hub.url)}.`,
+        "ap.det.persona_copy_all.hub",
+        {
+          hub: hubName(p.hub.url),
+        },
+      ),
       ...p.items.map(itemLine),
       rl(
         "Each copy is private to you in Hub. Nothing in Hub is overwritten.",

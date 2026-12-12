@@ -3162,6 +3162,7 @@
     "ap.det.persona_copy_all.copy": "{id}: copiar como {name}",
     "ap.det.persona_copy_all.skip_match": "{id}: ya está en Hub, no se toca",
     "ap.det.persona_copy_all.rename": "{id}: otra persona tiene este nombre, copiar como {name}",
+    "ap.det.persona_copy_all.hub": "Copia al Hub en {hub}.",
     "ap.det.persona_copy_all.then": "Cada copia solo la ves tú en Hub. No se sobrescribe nada en Hub.",
     "pe.f.label": "Mostrar",
     "pe.f.all": "Todas",

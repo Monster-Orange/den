@@ -19,7 +19,7 @@ export const personaHeldOps = (
   deps: () => AgentsResolved,
 ): Pick<HeldActionDeps, "personas" | "hubPersonaAllow" | "personaCopyAll"> => ({
   personaCopyAll: {
-    check: (a) => checkPersonaCopyAll(deps(), a),
+    check: (a, _who, o) => checkPersonaCopyAll(deps(), a, {}, o?.again),
     run: (a, asked) => runPersonaCopyAll(deps(), a, asked),
   },
   personas: {

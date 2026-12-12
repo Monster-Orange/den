@@ -3079,6 +3079,7 @@
     "ap.det.persona_copy_all.copy": "{id}: {name} としてコピー",
     "ap.det.persona_copy_all.skip_match": "{id}: すでに Hub にあるため変更しません",
     "ap.det.persona_copy_all.rename": "{id}: 同じ名前の別のペルソナがあるため {name} としてコピー",
+    "ap.det.persona_copy_all.hub": "コピー先の Hub: {hub}",
     "ap.det.persona_copy_all.then": "Hub のコピーはあなただけが見られます。Hub の内容は上書きしません。",
     "pe.f.label": "表示",
     "pe.f.all": "すべて",

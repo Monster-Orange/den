@@ -150,6 +150,7 @@
     "ap.det.persona_copy_all.skip_match": "{id}: already in Hub, left alone",
     "ap.det.persona_copy_all.rename":
       "{id}: a different persona has this name, copy as {name}",
+    "ap.det.persona_copy_all.hub": "Copies to the Hub at {hub}.",
     "ap.det.persona_copy_all.then":
       "Each copy is private to you in Hub. Nothing in Hub is overwritten.",
   });

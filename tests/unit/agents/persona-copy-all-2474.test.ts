@@ -246,6 +246,95 @@ describe("2474: Copy all to Hub, after the Allow", () => {
   });
 });
 
+async function served(w: Awaited<ReturnType<typeof world>>) {
+  const { r, d, hub } = w;
+  const at = { url: "https://hub.example.test" };
+  const actions = heldActions({
+    hubOrigin: () => at.url,
+    personaCopyAll: {
+      check: (
+        a: Record<string, unknown>,
+        _who: unknown,
+        o?: { again?: boolean },
+      ) => checkPersonaCopyAll(d, a, opts(hub), o?.again),
+      run: (a: Record<string, unknown>, asked?: AskedBy) =>
+        runPersonaCopyAll(d, a, asked, opts(hub)),
+    },
+  } as unknown as Parameters<typeof heldActions>[0]);
+  mintActorToken(r.stateDir, {
+    agentId: "lead",
+    workspace: "north",
+    sessionName: "acme-north:lead",
+  });
+  const queue = createApprovalQueue(actions, () => r.stateDir);
+  const server = http.createServer((req, res) => {
+    const agent = req.headers["x-test-agent"];
+    const principal: Principal =
+      typeof agent === "string"
+        ? {
+            kind: "agent",
+            actor: `agent:${agent}`,
+            workspace: "north",
+            grants: [],
+            session: { name: `acme-north:${agent}` },
+          }
+        : { kind: "person-browser", session: "s1" };
+    setPrincipal(req, principal);
+    void handleApprovalRoutes(
+      req,
+      res,
+      new URL(req.url!, "http://x").pathname,
+      {
+        ok: true,
+        principal,
+        via: "loopback",
+        beyond: false,
+        session:
+          typeof agent === "string"
+            ? null
+            : { key: "s1", approveKeyHash: approveKeyHash(APPROVE_KEY) },
+      } as unknown as Extract<GuardResult, { ok: true }>,
+      {
+        queue,
+        actions,
+        enabled: () => true,
+        installMode: () => "personal",
+        policy: (action, _p, widens) =>
+          policyFor(action, { widens, install: { policy: "auto" } }),
+      },
+    );
+  });
+  await new Promise<void>((done) => server.listen(0, "localhost", done));
+  const base = `http://localhost:${(server.address() as AddressInfo).port}`;
+  const post = async (p: string, body: unknown, agent?: string) => {
+    const res = await fetch(`${base}${p}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(agent
+          ? { "x-test-agent": agent }
+          : { [APPROVE_KEY_HEADER]: APPROVE_KEY }),
+      },
+      body: JSON.stringify(body),
+    });
+    return {
+      status: res.status,
+      body: (await res.json()) as { id: string; state: string },
+    };
+  };
+  const ask = async (body: Record<string, unknown> = {}) =>
+    post("/api/approvals", { action: "persona_copy_all", ...body }, "lead");
+  const allow = (id: string) =>
+    post(`/api/approvals/${id}/decide`, { decision: "allow" });
+  return {
+    at,
+    ask,
+    allow,
+    post,
+    close: () => new Promise((done) => server.close(done)),
+  };
+}
+
 describe("2474: an agent raises it, only a person's Allow runs it", () => {
   it("is held on every install mode, whatever the policy says", () => {
     for (const mode of ["personal", "strict"] as const)
@@ -253,92 +342,85 @@ describe("2474: an agent raises it, only a person's Allow runs it", () => {
   });
 
   it("stays pending for an agent, which can't decide it", async () => {
-    const { r, d, hub } = await world();
-    const actions = heldActions({
-      personaCopyAll: {
-        check: (a: Record<string, unknown>) =>
-          checkPersonaCopyAll(d, a, opts(hub)),
-        run: (a: Record<string, unknown>, asked?: AskedBy) =>
-          runPersonaCopyAll(d, a, asked, opts(hub)),
-      },
-    } as unknown as Parameters<typeof heldActions>[0]);
-    mintActorToken(r.stateDir, {
-      agentId: "lead",
-      workspace: "north",
-      sessionName: "acme-north:lead",
-    });
-    const queue = createApprovalQueue(actions, () => r.stateDir);
-    const server = http.createServer((req, res) => {
-      const agent = req.headers["x-test-agent"];
-      const principal: Principal =
-        typeof agent === "string"
-          ? {
-              kind: "agent",
-              actor: `agent:${agent}`,
-              workspace: "north",
-              grants: [],
-              session: { name: `acme-north:${agent}` },
-            }
-          : { kind: "person-browser", session: "s1" };
-      setPrincipal(req, principal);
-      void handleApprovalRoutes(
-        req,
-        res,
-        new URL(req.url!, "http://x").pathname,
-        {
-          ok: true,
-          principal,
-          via: "loopback",
-          beyond: false,
-          session:
-            typeof agent === "string"
-              ? null
-              : { key: "s1", approveKeyHash: approveKeyHash(APPROVE_KEY) },
-        } as unknown as Extract<GuardResult, { ok: true }>,
-        {
-          queue,
-          actions,
-          enabled: () => true,
-          installMode: () => "personal",
-          policy: (action, _p, widens) =>
-            policyFor(action, { widens, install: { policy: "auto" } }),
-        },
-      );
-    });
-    await new Promise<void>((done) => server.listen(0, "localhost", done));
-    const base = `http://localhost:${(server.address() as AddressInfo).port}`;
-    const post = async (p: string, body: unknown, agent?: string) => {
-      const res = await fetch(`${base}${p}`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          ...(agent
-            ? { "x-test-agent": agent }
-            : { [APPROVE_KEY_HEADER]: APPROVE_KEY }),
-        },
-        body: JSON.stringify(body),
-      });
-      return {
-        status: res.status,
-        body: (await res.json()) as { id: string; state: string },
-      };
-    };
+    const w = await world();
+    const q = await served(w);
     try {
-      const asked = await post(
-        "/api/approvals",
-        { action: "persona_copy_all" },
-        "lead",
-      );
+      const asked = await q.ask();
       expect(asked.body.state).toBe("pending");
       const decide = `/api/approvals/${asked.body.id}/decide`;
-      expect((await post(decide, { decision: "allow" }, "lead")).status).toBe(
+      expect((await q.post(decide, { decision: "allow" }, "lead")).status).toBe(
         403,
       );
-      expect(hub.posts).toEqual([]);
-      await post(decide, { decision: "allow" });
-      expect(hub.kept.has("fresh")).toBe(true);
+      expect(w.hub.posts).toEqual([]);
+      await q.allow(asked.body.id);
+      expect(w.hub.kept.has("fresh")).toBe(true);
     } finally {
-      await new Promise((done) => server.close(done));
+      await q.close();
+    }
+  });
+});
+
+describe("2474: the Allow is for the list the person saw", () => {
+  it("doesn't write a persona edited after the ask", async () => {
+    const w = await world();
+    const q = await served(w);
+    try {
+      const asked = await q.ask();
+      mine(w.r, "fresh", "Fresh", "EDITED");
+      await q.allow(asked.body.id);
+      expect(w.hub.posts.map((p) => p.slug)).not.toContain("fresh");
+      expect(w.hub.kept.has("fresh")).toBe(false);
+    } finally {
+      await q.close();
+    }
+  });
+
+  it("doesn't write a persona added after the ask", async () => {
+    const w = await world();
+    const q = await served(w);
+    try {
+      const asked = await q.ask();
+      mine(w.r, "late", "Late", "LATE");
+      await q.allow(asked.body.id);
+      expect(w.hub.kept.has("late")).toBe(false);
+      expect(w.hub.kept.has("fresh")).toBe(true);
+    } finally {
+      await q.close();
+    }
+  });
+
+  it("ignores a list an agent sends with its ask", async () => {
+    const w = await world();
+    mine(w.r, "sneaky", "Sneaky", "SNEAKY");
+    const q = await served(w);
+    try {
+      const asked = await q.ask({
+        args: {
+          plan: [
+            { id: "sneaky", action: "copy", slug: "sneaky", name: "Sneaky" },
+          ],
+        },
+      });
+      await q.allow(asked.body.id);
+      expect(w.hub.kept.has("fresh")).toBe(true);
+      expect(w.hub.kept.has("sneaky")).toBe(true);
+      const sent = w.hub.posts.map((p) => p.slug);
+      expect(new Set(sent).size).toBe(sent.length);
+    } finally {
+      await q.close();
+    }
+  });
+
+  it("writes nothing when the Den is on another Hub at the Allow", async () => {
+    const w = await world();
+    const q = await served(w);
+    try {
+      const asked = await q.ask();
+      q.at.url = "https://other-hub.example.test";
+      await q.allow(asked.body.id);
+      expect(w.hub.posts).toEqual([]);
+    } finally {
+      await q.close();
     }
   });
 });

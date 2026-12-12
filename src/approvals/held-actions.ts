@@ -1068,9 +1068,8 @@ export function heldActions(d: HeldActionDeps): HeldActions {
       d.hubPersonaAllow,
       "this Den can't allow a Hub persona's settings here",
     ),
-    persona_copy_all: op(
-      d.personaCopyAll,
-      "this Den can't copy personas to Hub here",
+    persona_copy_all: hubBound(
+      op(d.personaCopyAll, "this Den can't copy personas to Hub here"),
     ),
     agent_sandbox_set: agentSandbox,
     setting_change: settingChange,
