@@ -117,7 +117,7 @@ export interface Watch {
 
 interface Call {
   path: string;
-  kind: "resolve" | "list" | "checks" | "jobs" | "headRuns";
+  kind: "resolve" | "list" | "checks" | "jobs" | "headRuns" | "runList";
   watch?: Watch;
   head?: string;
 }
@@ -131,6 +131,7 @@ const QUEUE_MAX = CAP_CEILING;
 const MAX_PAGES = 10;
 const RUNS_LOOKBACK_MS = 24 * 3600_000;
 const RUNS_PAGE = 100;
+const RUN_LOOKS_MAX = 4;
 
 const PASS = new Set(["success"]);
 const PR_EVENTS = new Set([
@@ -427,28 +428,27 @@ export class GithubWatcher {
       const k = w.repo.toLowerCase();
       if (!groups.has(k)) groups.set(k, [w]);
     }
+    this.roundJobs = new Set();
+    this.roundListed = false;
+    this.roundResolves = 0;
     for (const [key, ws] of groups) {
-      const call = this.plan(key, ws, now);
-      let r = await this.ask(call.path);
-      if (r.status === 200 && (call.kind === "checks" || call.kind === "jobs"))
-        r = await this.rest(call, r, now);
-      if (this.noteRate(r, now)) {
-        limited = true;
-        break;
+      let call: Call | null = this.plan(key, ws, now);
+      let stop = false;
+      while (call) {
+        const r = await this.look(call, ws, now);
+        if (r.changed) changed = true;
+        if (r.limited) {
+          limited = true;
+          stop = true;
+          break;
+        }
+        if (this.paused(now)) {
+          stop = true;
+          break;
+        }
+        call = r.answered ? this.moreRunLook(ws, now) : null;
       }
-      if (r.status !== 200 && !(call.kind === "resolve" && r.status === 404)) {
-        for (const w of ws)
-          w.note = `GitHub didn't answer (${this.why(r)}); Den tries again on its next round.`;
-        continue;
-      }
-      const before = new Map(ws.map((w) => [w, mark(w)]));
-      if (this.apply(call, ws, r, now)) changed = true;
-      for (const w of ws) {
-        if (mark(w) !== before.get(w) || w.allQueued)
-          w.progressAt = w.changedAt = now;
-        else if (w.underway) w.progressAt = now;
-      }
-      if (this.paused(now)) break;
+      if (stop) break;
     }
     if (this.promote(now)) changed = true;
     const lo = s.intervalSeconds;
@@ -528,6 +528,68 @@ export class GithubWatcher {
     return [...by.values()];
   }
 
+  private async look(
+    call: Call,
+    ws: Watch[],
+    now: number,
+  ): Promise<{ changed: boolean; limited: boolean; answered: boolean }> {
+    let r = await this.ask(call.path);
+    if (r.status === 200 && (call.kind === "checks" || call.kind === "jobs"))
+      r = await this.rest(call, r, now);
+    if (this.noteRate(r, now))
+      return { changed: false, limited: true, answered: false };
+    if (r.status !== 200 && !(call.kind === "resolve" && r.status === 404)) {
+      for (const w of ws)
+        w.note = `GitHub didn't answer (${this.why(r)}); Den tries again on its next round.`;
+      return { changed: false, limited: false, answered: false };
+    }
+    const before = new Map(ws.map((w) => [w, mark(w)]));
+    const changed = this.apply(call, ws, r, now);
+    for (const w of ws) {
+      if (mark(w) !== before.get(w) || w.allQueued)
+        w.progressAt = w.changedAt = now;
+      else if (w.underway) w.progressAt = now;
+    }
+    return { changed, limited: false, answered: true };
+  }
+
+  private moreRunLook(ws: Watch[], now: number): Call | null {
+    const runs = ws.filter((w) => w.kind === "run" && w.phase !== "done");
+    const ready = runs.find(
+      (w) => w.head && w.phase === "ready" && !this.roundJobs.has(w),
+    );
+    if (ready) {
+      this.roundJobs.add(ready);
+      ready.checkedAt = now;
+      return { path: this.jobsPath(ready), kind: "jobs", watch: ready };
+    }
+    const unseen = runs.filter((w) => w.checkedAt !== now);
+    const known = unseen.filter((w) => w.head);
+    if (!this.roundListed && known.length >= 2) {
+      this.roundListed = true;
+      const since =
+        Math.min(...known.map((w) => w.createdAt)) - RUNS_LOOKBACK_MS;
+      return {
+        path: `repos/${unseen[0].repo}/actions/runs?per_page=${RUNS_PAGE}&created=${encodeURIComponent(`>=${iso(since).slice(0, 19)}Z`)}`,
+        kind: "runList",
+      };
+    }
+    if (this.roundResolves >= RUN_LOOKS_MAX) return null;
+    const next = unseen.sort(
+      (x, y) =>
+        Number(!!x.head) - Number(!!y.head) ||
+        (x.checkedAt ?? 0) - (y.checkedAt ?? 0),
+    )[0];
+    if (!next) return null;
+    this.roundResolves++;
+    next.checkedAt = now;
+    return { path: this.resolvePath(next), kind: "resolve", watch: next };
+  }
+
+  private roundJobs = new Set<Watch>();
+  private roundListed = false;
+  private roundResolves = 0;
+
   private plan(key: string, all: Watch[], now: number): Call {
     if (all.every((w) => w.phase === "done")) {
       all[0].checkedAt = now;
@@ -544,7 +606,11 @@ export class GithubWatcher {
     const ws = all.filter((w) => w.kind === "pr");
     if (runs.length && (!ws.length || !this.lastRun.has(key))) {
       this.lastRun.add(key);
-      const w = runs.sort((a, b) => (a.checkedAt ?? 0) - (b.checkedAt ?? 0))[0];
+      const w = runs.sort(
+        (a, b) =>
+          Number(b.phase === "ready") - Number(a.phase === "ready") ||
+          (a.checkedAt ?? 0) - (b.checkedAt ?? 0),
+      )[0];
       w.checkedAt = now;
       return w.phase === "ready"
         ? { path: this.jobsPath(w), kind: "jobs", watch: w }
@@ -630,6 +696,25 @@ export class GithubWatcher {
       return w.head !== before || w.phase !== phase;
     }
     if (call.kind === "jobs") return this.applyJobs(call.watch!, r.body, now);
+    if (call.kind === "runList") {
+      const runs = ws.filter((w) => w.kind === "run" && w.phase !== "done");
+      const body = isObj(r.body) ? r.body : {};
+      const seen = new Map<number, Record<string, unknown>>();
+      for (const x of Array.isArray(body.workflow_runs)
+        ? body.workflow_runs
+        : [])
+        if (isObj(x) && typeof x.id === "number") seen.set(x.id, x);
+      for (const w of runs) {
+        const x = seen.get(w.number);
+        if (!x) continue;
+        w.checkedAt = now;
+        w.conclusion = asStr(x.conclusion) || undefined;
+      }
+      return this.applyRuns(
+        runs.filter((w) => seen.has(w.number)),
+        r.body,
+      );
+    }
     if (call.kind === "list") return this.applyRuns(ws, r.body);
     if (call.kind === "headRuns")
       return this.applyRuns(
