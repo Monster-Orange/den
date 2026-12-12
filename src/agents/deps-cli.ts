@@ -5,11 +5,6 @@ import {
   resolveDeps,
 } from "../sessions/sessions-command.js";
 import {
-  SETTINGS_LIMIT_BYTES,
-  SETTINGS_TOO_LARGE,
-  settingsBytes,
-} from "../shared/agents/settings-size.js";
-import {
   type PersonServer,
   personServerFor,
 } from "../sign-in/person-server-cli.js";
@@ -333,20 +328,6 @@ export const usage = (message: string, status = 400) =>
   new AgentError(message, { usage: true, status });
 export const refused = (message: string, hints: string[] = [], status = 409) =>
   new AgentError(message, { status, hints });
-export const assertSettingsFit = (
-  files: Record<string, string> | undefined,
-): void => {
-  const bytes = settingsBytes(files);
-  if (bytes > SETTINGS_LIMIT_BYTES)
-    throw new AgentError(
-      `the agent's settings file would be ${bytes} bytes; the runtime refuses one over ${SETTINGS_LIMIT_BYTES}`,
-      {
-        status: 409,
-        code: SETTINGS_TOO_LARGE,
-        hints: ["Run doctor to see which installs add the most rules."],
-      },
-    );
-};
 export const stillBusy = (message: string) =>
   new AgentError(message, { status: 409, code: "still_busy" });
 

@@ -3,6 +3,8 @@ import {
   readClaudeHelperTranscript,
   readClaudeHelpers,
 } from "./claude-helpers.js";
+import { otherStateRules } from "./other-state-rules.js";
+import { fitted } from "./settings-size.js";
 import { sortHelpers, type Helper } from "./helpers.js";
 import type { AgentRecord } from "./records.js";
 import { spawnSync } from "child_process";
@@ -352,24 +354,6 @@ export function stateDirDenyRules(
     `Bash(cat ${secret}:*)`,
     `Bash(cat ${sessions}/:*)`,
     ...SIGN_IN_DENY_RULES,
-  ];
-}
-
-export function otherStateDirRules(
-  stateDir: string,
-  home: string | undefined,
-  keep: readonly string[],
-): string[] {
-  const abs = path.resolve(stateDir);
-  const holdsOwn = keep.some((k) => {
-    const r = path.resolve(k);
-    return r === abs || r.startsWith(abs + path.sep);
-  });
-  if (holdsOwn) return stateDirDenyRules(stateDir, home);
-  return [
-    `Read(/${abs}/**)`,
-    `Edit(/${abs}/**)`,
-    ...shellSpellings(abs, home).map((s) => `Bash(*${s}/*)`),
   ];
 }
 
@@ -723,62 +707,50 @@ function common(input: LaunchInput): {
             ...(allow.length ? { allow } : {}),
             ...(ask.length ? { ask } : {}),
             deny: [
-              ...new Set([
-                ...DENIED_TOOLS,
-                ...ownFilesDenyRules([settings, file], input.env?.HOME),
-                ...(input.skillPacks ?? []).map(
-                  (p) => `Edit(/${path.resolve(p.dir)}/**)`,
-                ),
-                ...(gate
-                  ? ownFilesDenyRules([gate.settings], input.env?.HOME)
-                  : []),
-                ...(input.stateDir
-                  ? bothSpellings(input.stateDir).flatMap((d) =>
-                      stateDirDenyRules(d, input.env?.HOME, {
-                        trailReadable: input.trailReadable === true,
-                      }),
-                    )
-                  : []),
-                ...credentialDirRules(
-                  (input.edgeKeyDirs ?? []).flatMap(bothSpellings),
-                  input.env?.HOME,
-                ),
-                ...(input.repoDirs?.length || input.playwrightAuthDir
-                  ? repoSecretDenyRules(
-                      (input.repoDirs ?? []).flatMap(bothSpellings),
-                      input.playwrightAuthDir
-                        ? bothSpellings(input.playwrightAuthDir)
-                        : [],
-                      input.env?.HOME,
-                    )
-                  : []),
-                ...(input.otherStateDirs ?? []).flatMap((d) =>
-                  otherStateDirRules(d, input.env?.HOME, [
-                    ...(input.stateDir ? [input.stateDir] : []),
-                    input.worktree,
-                    ...(input.env?.HOME ? [input.env.HOME] : []),
-                    ...(input.repoDirs ?? []),
-                    ...(input.edgeKeyDirs ?? []),
-                    ...(input.skillPacks ?? []).map((p) => p.dir),
-                    input.filesDir,
-                  ]),
-                ),
-                ...(input.testAnnounceDir
-                  ? announceDirDenyRules(input.testAnnounceDir, input.env?.HOME)
-                  : []),
-                ...(input.installRegistryDir
-                  ? bothSpellings(input.installRegistryDir).flatMap((d) =>
-                      announceDirDenyRules(d, input.env?.HOME),
-                    )
-                  : []),
-                ...(input.personConfigDir
-                  ? personConfigDenyRules(
-                      input.personConfigDir,
-                      input.distConfigFile,
-                      input.env?.HOME,
-                    )
-                  : []),
-              ]),
+              ...DENIED_TOOLS,
+              ...ownFilesDenyRules([settings, file], input.env?.HOME),
+              ...(input.skillPacks ?? []).map(
+                (p) => `Edit(/${path.resolve(p.dir)}/**)`,
+              ),
+              ...(gate
+                ? ownFilesDenyRules([gate.settings], input.env?.HOME)
+                : []),
+              ...(input.stateDir
+                ? bothSpellings(input.stateDir).flatMap((d) =>
+                    stateDirDenyRules(d, input.env?.HOME, {
+                      trailReadable: input.trailReadable === true,
+                    }),
+                  )
+                : []),
+              ...credentialDirRules(
+                (input.edgeKeyDirs ?? []).flatMap(bothSpellings),
+                input.env?.HOME,
+              ),
+              ...(input.repoDirs?.length || input.playwrightAuthDir
+                ? repoSecretDenyRules(
+                    (input.repoDirs ?? []).flatMap(bothSpellings),
+                    input.playwrightAuthDir
+                      ? bothSpellings(input.playwrightAuthDir)
+                      : [],
+                    input.env?.HOME,
+                  )
+                : []),
+              ...otherStateRules(input, shellSpellings, stateDirDenyRules),
+              ...(input.testAnnounceDir
+                ? announceDirDenyRules(input.testAnnounceDir, input.env?.HOME)
+                : []),
+              ...(input.installRegistryDir
+                ? bothSpellings(input.installRegistryDir).flatMap((d) =>
+                    announceDirDenyRules(d, input.env?.HOME),
+                  )
+                : []),
+              ...(input.personConfigDir
+                ? personConfigDenyRules(
+                    input.personConfigDir,
+                    input.distConfigFile,
+                    input.env?.HOME,
+                  )
+                : []),
             ],
           },
           ...(allHooks ? { hooks: allHooks } : {}),
@@ -922,7 +894,7 @@ export const denClaude: Runtime = {
   launch(input): LaunchOutput {
     const bin = binFor(input);
     const id = input.resumeToken ?? randomUUID();
-    const c = common(input);
+    const c = fitted(common(input));
     const modeWarnings = modeCheck(input, bin);
     return {
       argv: [
@@ -942,7 +914,7 @@ export const denClaude: Runtime = {
   resume(input) {
     if (!input.resumeToken) return null;
     const bin = binFor(input);
-    const c = common(input);
+    const c = fitted(common(input));
     const modeWarnings = modeCheck(input, bin);
     return {
       argv: [

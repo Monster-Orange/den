@@ -9,7 +9,6 @@ import {
   agentMcp,
   agentsMayReadTrail,
   agentHub,
-  assertSettingsFit,
 } from "./deps-cli.js";
 import { withAgentOp } from "../secrets/agent-op.js";
 import {
@@ -621,14 +620,10 @@ export function launchInput(
   const reg = registryDir({ ...process.env, ...d.env });
   const others = (() => {
     try {
-      registerInstall(
-        reg,
-        {
-          stateDir: d.stateDir(),
-          edgeKeyDirs: ownEdgeKeys,
-        },
-        { ...process.env, ...d.env },
-      );
+      registerInstall(reg, {
+        stateDir: d.stateDir(),
+        edgeKeyDirs: ownEdgeKeys,
+      });
     } catch {
       /* empty */
     }
@@ -1180,7 +1175,6 @@ export async function startAgent(
           input.filesDir,
           `${new Date().toISOString().replace(/[:.]/g, "-")}-unused`,
         );
-      assertSettingsFit(out.files);
       writeRuntimeFiles(input.filesDir, out.files);
       launchRotation(input.filesDir, out.resumeToken, launchAfter(rt, input));
       const sized = measureInstructions(d, rt, {

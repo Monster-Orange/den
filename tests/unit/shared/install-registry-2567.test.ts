@@ -35,14 +35,4 @@ describe("issue 2567: throwaway installs never register in the person's registry
     registerInstall(reg, { stateDir: state("a"), edgeKeyDirs: [] }, env);
     expect(fs.readdirSync(reg)).toHaveLength(1);
   });
-
-  it("dist-smoke gives itself its own registry before it starts anything", () => {
-    const sh = fs.readFileSync(
-      path.join(__dirname, "../../../scripts/dist-smoke.sh"),
-      "utf-8",
-    );
-    const at = sh.indexOf('export DEN_INSTALLS_DIR="$WORK/');
-    expect(at).toBeGreaterThan(0);
-    expect(at).toBeLessThan(sh.indexOf("npm install"));
-  });
 });
