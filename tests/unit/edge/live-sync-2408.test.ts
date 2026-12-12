@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
+import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { EDGE_LIVE_DIR } from "../../../src/edge/render.js";
 import {
   LIVE_SYNC_SCRIPT,
   NO_LIVE_FOLDER,
@@ -161,5 +163,88 @@ describe("an edge Den does not manage is never copied into (issue 2408)", () => 
   it("syncEdgeRoutes skips it without running docker", () => {
     const edge = { managed: false, org: "x", stateDir: "/none" } as never;
     expect(syncEdgeRoutes(edge)).toBe("unmanaged");
+  });
+});
+
+describe("the copy script run for real against a local folder (issue 2408)", () => {
+  function runScript(live: string, names: string[], input: Buffer) {
+    return spawnSync(
+      "sh",
+      [
+        "-c",
+        LIVE_SYNC_SCRIPT.split(EDGE_LIVE_DIR).join(live),
+        "den-sync",
+        ...names,
+      ],
+      { input },
+    );
+  }
+  function liveWith(files: Record<string, string>): string {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "den-2408-liveroot-"));
+    dirs.push(d);
+    for (const [f, t] of Object.entries(files))
+      fs.writeFileSync(path.join(d, f), t);
+    return d;
+  }
+
+  it("a truncated stream changes nothing: every live file is still there", () => {
+    const st = state({ "a.yml": "A".repeat(4000), "b.yml": "B".repeat(4000) });
+    const dir = path.join(st, "dynamic");
+    const names = routeFileNames(dir);
+    const tar = routeFilesTar(dir, names);
+    const live = liveWith({ "keep.yml": "k", "a.yml": "old" });
+    const r = runScript(live, names, tar.subarray(0, 700));
+    expect(r.status).not.toBe(0);
+    expect(fs.readdirSync(live).sort()).toEqual(["a.yml", "keep.yml"]);
+    expect(fs.readFileSync(path.join(live, "a.yml"), "utf8")).toBe("old");
+  });
+
+  it("a stream cut inside the last file (every name present, one short) changes nothing", () => {
+    const st = state({ "a.yml": "A".repeat(4000), "b.yml": "B".repeat(4000) });
+    const dir = path.join(st, "dynamic");
+    const names = routeFileNames(dir);
+    const tar = routeFilesTar(dir, names);
+    const live = liveWith({ "keep.yml": "k" });
+    const r = runScript(live, names, tar.subarray(0, 7000));
+    expect(r.status).not.toBe(0);
+    expect(fs.readdirSync(live)).toEqual(["keep.yml"]);
+  });
+
+  it("a stream missing a named file changes nothing", () => {
+    const st = state({ "a.yml": "x", "b.yml": "y" });
+    const dir = path.join(st, "dynamic");
+    const tar = routeFilesTar(dir, ["a.yml"]);
+    const live = liveWith({ "keep.yml": "k" });
+    const r = runScript(live, ["a.yml", "b.yml"], tar);
+    expect(r.status).toBe(43);
+    expect(fs.readdirSync(live)).toEqual(["keep.yml"]);
+  });
+
+  it("a stream with a file nobody named changes nothing", () => {
+    const st = state({ "a.yml": "x", "b.yml": "y" });
+    const dir = path.join(st, "dynamic");
+    const tar = routeFilesTar(dir, ["a.yml", "b.yml"]);
+    const live = liveWith({ "keep.yml": "k" });
+    const r = runScript(live, ["a.yml"], tar);
+    expect(r.status).toBe(43);
+    expect(fs.readdirSync(live)).toEqual(["keep.yml"]);
+  });
+
+  it("a good stream copies the new and changed files and removes the ones the host no longer has", () => {
+    const st = state({ "a.yml": "new", "b.yml": "y" });
+    const dir = path.join(st, "dynamic");
+    const names = routeFileNames(dir);
+    const live = liveWith({ "a.yml": "old", "gone.yml": "g" });
+    const r = runScript(live, names, routeFilesTar(dir, names));
+    expect(r.status).toBe(0);
+    expect(fs.readdirSync(live).sort()).toEqual(["a.yml", "b.yml"]);
+    expect(fs.readFileSync(path.join(live, "a.yml"), "utf8")).toBe("new");
+  });
+
+  it("no files on the host empties the copy", () => {
+    const live = liveWith({ "gone.yml": "g" });
+    const r = runScript(live, [], Buffer.alloc(0));
+    expect(r.status).toBe(0);
+    expect(fs.readdirSync(live)).toEqual([]);
   });
 });
