@@ -234,7 +234,7 @@ export function userCoach(
   };
 }
 
-export function patchCoachRelease(key: "release_repos" | "release_lead") {
+function patchCoachRelease(key: "release_repos" | "release_lead") {
   return (
     user: Record<string, unknown>,
     v: unknown,
@@ -283,3 +283,12 @@ export function patchCoachEnabled(
   else delete user.agents;
   return { ok: true };
 }
+
+export const COACH_RELEASE_KEYS = [
+  "agents.coach.release_repos",
+  "agents.coach.release_lead",
+] as const;
+
+export const COACH_RELEASE_FIELDS = (
+  ["release_repos", "release_lead"] as const
+).map((k) => ({ key: `agents.coach.${k}`, patch: patchCoachRelease(k) }));
