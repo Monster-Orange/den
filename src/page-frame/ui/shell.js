@@ -1731,6 +1731,9 @@
     "keep.noTokenNotNeeded":
       "No sign-in token is set; it's needed only under Keep agents running after logout.",
     "keep.processLocal": "Process-local: kept only until Den restarts.",
+    "keep.keyring":
+      "Not saved: {store} keeps its token in the login keychain, and the always-on service can't open that. Turn off Keep agents running after logout, then save the sign-in token again.",
+    "keep.keyring.store": "The secrets store",
     "keep.noStore":
       "There's no secrets store for this install, so the sign-in token can't be kept. Set secrets.provider to 1password or doppler first.",
     "keep.tokenSet": "Agents sign in with the token set {date}.",
