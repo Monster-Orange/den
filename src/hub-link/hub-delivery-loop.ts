@@ -44,6 +44,8 @@ import {
   type HeldCode,
 } from "./hub-delivery-types.js";
 
+import { hubWorkOf, QueueAge } from "./hub-delivery-work.js";
+
 export * from "./hub-delivery-types.js";
 export type { NotDelivered } from "./hub-delivery-gone.js";
 
@@ -141,6 +143,7 @@ export class DeliveryLoop {
   private readonly typeMs: number;
   private readonly answerMs: number;
   private readonly now: () => number;
+  private readonly age: QueueAge;
 
   private readonly h: DeliveryHealth;
   private healthSaid = "";
@@ -164,6 +167,7 @@ export class DeliveryLoop {
     this.typeMs = d.typeTimeoutMs ?? 120_000;
     this.answerMs = d.answerTimeoutMs ?? 30 * 60_000;
     this.now = d.now ?? Date.now;
+    this.age = new QueueAge(this.now, d.queueMaxAgeMs, d.agents.instance);
     this.h = {
       since: this.now(),
       streamOpen: false,
@@ -346,9 +350,14 @@ export class DeliveryLoop {
       }
       if (q.length) this.queue.set(agent, q);
     }
-    for (const list of Object.values(h.queue ?? {}))
+    for (const [agent, list] of Object.entries(h.queue ?? {}))
       for (const r of Array.isArray(list) ? list : []) {
-        const x = r as { id?: unknown; unclaimed?: unknown };
+        const x = r as {
+          id?: unknown;
+          unclaimed?: unknown;
+          instance?: unknown;
+        };
+        if (typeof x?.id === "string") this.age.mark(x.id, agent, x.instance);
         if (x?.unclaimed === true && typeof x.id === "string")
           this.unclaimed.add(x.id);
       }
@@ -386,6 +395,7 @@ export class DeliveryLoop {
             ...deliveryRaw(dv),
             ...(why ? { held_reason: why } : {}),
             ...(this.unclaimed.has(dv.id) ? { unclaimed: true } : {}),
+            ...this.age.saved(dv.id),
           };
         });
     const active: Record<string, Active> = {};
@@ -403,26 +413,12 @@ export class DeliveryLoop {
   }
 
   work(agent: string): AgentHubWork | null {
-    const a = this.active.get(agent);
-    const q = this.queue.get(agent)?.length ?? 0;
-    if (!a && !q) return null;
-    const first = a ?? undefined;
-    const next = this.queue.get(agent)?.[0];
-    return {
-      working: a?.ids.length ?? 0,
-      queued: q,
-      ...(q &&
-      (this.notAtPrompt.has(agent) ||
-        this.heldCode.get(agent) === "not_at_prompt")
-        ? { held: "not_at_prompt" as const }
-        : {}),
-      ...((first?.artifact ?? next?.thread.artifact)
-        ? { artifact: first?.artifact ?? next?.thread.artifact }
-        : {}),
-      ...((first?.url ?? next?.thread.url)
-        ? { url: first?.url ?? next?.thread.url }
-        : {}),
-    };
+    return hubWorkOf(
+      this.active.get(agent),
+      this.queue.get(agent),
+      this.notAtPrompt.has(agent) ||
+        this.heldCode.get(agent) === "not_at_prompt",
+    );
   }
 
   private async ack(
@@ -582,6 +578,7 @@ export class DeliveryLoop {
       return false;
     });
     q.push(dv);
+    this.age.mark(dv.id, dv.agent);
     this.queue.set(dv.agent, q);
     this.persist();
     this.seenOf(dv.id).add(dv.id);
@@ -604,6 +601,7 @@ export class DeliveryLoop {
     else this.queue.delete(agent);
     for (const dv of items) {
       this.heldReason.delete(dv.id);
+      this.age.forget(dv.id);
       this.unclaimed.delete(dv.id);
       this.note(dv.id, "refused", dv, why);
     }
@@ -612,6 +610,19 @@ export class DeliveryLoop {
     this.d.gone?.(agent, n, why);
     await this.gone.tell(items);
     this.persist();
+  }
+
+  private async dropStale(
+    agent: string,
+    items: Delivery[],
+  ): Promise<Delivery[]> {
+    const stale = await this.age.stale(
+      agent,
+      items,
+      (dv) => this.d.agents.owns?.(agent, dv.project) ?? Promise.resolve(true),
+    );
+    if (stale.length) await this.giveUp(agent, stale, "agent_removed");
+    return items.filter((dv) => !stale.includes(dv));
   }
 
   notDelivered(): NotDelivered[] {
@@ -803,9 +814,9 @@ export class DeliveryLoop {
         return;
       } else return;
     }
-    const waiting = this.queue.get(agent);
+    const waiting = await this.dropStale(agent, this.queue.get(agent) ?? []);
     if (!waiting?.length) {
-      this.queue.delete(agent);
+      if (!this.queue.get(agent)?.length) this.queue.delete(agent);
       return;
     }
     if (s === "missing")
@@ -883,7 +894,7 @@ export class DeliveryLoop {
     this.typing.add(agent);
     let typed = false;
     try {
-      typed = await this.d.agents.type(agent, cleanBody(text));
+      typed = await this.age.type(this.d.agents, agent, batch, cleanBody(text));
     } finally {
       this.typing.delete(agent);
       if (!typed)

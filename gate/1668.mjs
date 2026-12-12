@@ -1,3 +1,5 @@
+import { addTester } from "./lib/test-persona.mjs";
+
 export const issue = 1668;
 export const items = [1668];
 
@@ -225,6 +227,7 @@ export async function setup(ctx) {
   }
   D2S.push(d2);
   const s = { made: [] };
+  addTester(d2);
   const tpl = d2.agent(TEMPLATE, { workspace: WS });
   tpl.start("tester");
   s.templateMs = await tpl.running(30000);
