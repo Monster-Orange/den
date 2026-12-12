@@ -487,6 +487,24 @@ describe("claiming a state folder at the first start", () => {
     ).toBe(false);
   });
 
+  it("a web secret beside only `web up`'s files: no claim, no record", () => {
+    const dir = path.join(tmp, "secretonly");
+    webUpFolder(dir);
+    fs.writeFileSync(path.join(dir, "setting-changes.json"), "{}\n");
+    fs.writeFileSync(path.join(dir, "web.secret"), "00".repeat(32), {
+      mode: 0o600,
+    });
+    expect(
+      claimAtBirth({
+        stateDir: dir,
+        defaultStateDir: def(),
+        launchFlag: true,
+        cli: "den",
+      }),
+    ).toBe(false);
+    expect(fs.existsSync(creationRecordPath(dir))).toBe(false);
+  });
+
   it.each([
     ["web.json as a link", "link", "web.json"],
     ["web.json as a folder", "folder", "web.json"],
