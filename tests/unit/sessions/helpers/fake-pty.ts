@@ -26,8 +26,11 @@ export class ScriptedPty implements PtyProcess {
   onExit(fn: (e: { exitCode: number; signal?: number }) => void): void {
     this.exitFns.push(fn);
   }
+  echo = false;
   write(data: Buffer): void {
     this.writes.push(Buffer.from(data));
+    const shown = data.toString("utf-8").replace(/\r/g, "");
+    if (this.echo && shown) this.emit(shown);
   }
   resize(cols: number, rows: number): void {
     this.resizes.push([cols, rows]);
@@ -49,7 +52,7 @@ export class ScriptedPty implements PtyProcess {
   }
 }
 
-export function scriptedFactory(): {
+export function scriptedFactory(echo = false): {
   factory: PtyFactory;
   made: ScriptedPty[];
 } {
@@ -58,6 +61,7 @@ export function scriptedFactory(): {
     made,
     factory: (file, args, opts) => {
       const p = new ScriptedPty(file, args, opts);
+      p.echo = echo;
       made.push(p);
       return p;
     },
