@@ -1,11 +1,20 @@
+import { AsyncLocalStorage } from "async_hooks";
 import { spawn } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { rememberSecretValues } from "../../secrets/secret-values.js";
 import { LOGIN_SHELL_ENV } from "../agents/runtime-search.js";
-import { DEFAULT_ENV_HOLD, holdOutcome } from "../agents/env-hold.js";
+import {
+  DEFAULT_ENV_HOLD,
+  holdOutcome,
+  type EnvHoldSettings,
+} from "../agents/env-hold.js";
 import { writeFileAtomic } from "../atomic-write.js";
-import { readUserConfig, type UserConfig } from "../den-config.js";
+import {
+  readAgentsConfig,
+  readUserConfig,
+  type UserConfig,
+} from "../den-config.js";
 
 export type LoginEnvCode =
   | "login_env_loaded"
@@ -32,6 +41,17 @@ const BEGIN = "__DEN_ENV_BEGIN__";
 const END = "__DEN_ENV_END__";
 const NEVER =
   /^(DEN_.*|PWD|OLDPWD|SHLVL|_|TERM|TERM_SESSION_ID|TMUX|TMUX_PANE)$/;
+
+const asked = new AsyncLocalStorage<() => boolean>();
+
+export const asPerson = <T>(fn: () => T): T => asked.run(() => true, fn);
+
+export const asFiltered = <T>(fn: () => T): T => asked.run(() => false, fn);
+
+export const asRequest = <T>(isPerson: () => boolean, fn: () => T): T =>
+  asked.run(isPerson, fn);
+
+export const personAsked = (): boolean => asked.getStore()?.() === true;
 
 let loaded: Record<string, string> | null = null;
 let pending: Promise<LoginEnvStatus> | null = null;
@@ -127,13 +147,22 @@ async function load(o: LoginEnvOptions): Promise<LoginEnvStatus> {
     env.SHELL ??
     ""
   ).trim();
-  if (!path.isAbsolute(shell)) return { code: "login_env_no_shell" };
+  if (shell === "off") {
+    loaded = null;
+    return { code: "login_env_off" };
+  }
+  if (!path.isAbsolute(shell)) {
+    loaded = null;
+    return { code: "login_env_no_shell" };
+  }
   const found = await readShell(shell, env, o.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-  if (typeof found === "string")
+  if (typeof found === "string") {
+    loaded = null;
     return {
       code: found === "timeout" ? "login_env_timeout" : "login_env_failed",
       shell,
     };
+  }
   loaded = found;
   const { held } = holdOutcome(Object.keys(found), [...DEFAULT_ENV_HOLD], []);
   rememberSecretValues(held.map((n) => found[n]));
@@ -156,6 +185,8 @@ export function loadLoginEnv(o: LoginEnvOptions = {}): Promise<LoginEnvStatus> {
   return run;
 }
 
+export const loginEnvTurnedOff = (): boolean => isOff(userConfig());
+
 function readIfTurnedOn(user: UserConfig): void {
   if (!offWith || isOff(user)) return;
   const o = offWith;
@@ -169,16 +200,37 @@ export async function loginEnvReady(): Promise<void> {
   await pending;
 }
 
+function heldNames(names: string[]): Set<string> {
+  let s: EnvHoldSettings | undefined;
+  try {
+    s = readAgentsConfig().envHold;
+  } catch {
+    s = undefined;
+  }
+  const hold = s?.holdSet && s.hold.length > 0 ? s.hold : DEFAULT_ENV_HOLD;
+  const { held } = holdOutcome(
+    names,
+    [...hold, "OP_SERVICE_ACCOUNT_TOKEN"],
+    s?.allowAll ?? [],
+  );
+  return new Set(held);
+}
+
 export function commandEnv(
   base: NodeJS.ProcessEnv = process.env,
+  o: { person?: boolean } = {},
 ): NodeJS.ProcessEnv {
   const user = userConfig();
   readIfTurnedOn(user);
   if (!loaded || isOff(user)) return { ...base };
   const skip = new Set(loginEnvSkip(user));
+  const held =
+    (o.person ?? personAsked())
+      ? new Set<string>()
+      : heldNames(Object.keys(loaded));
   const out: NodeJS.ProcessEnv = {};
   for (const [k, v] of Object.entries(loaded))
-    if (!NEVER.test(k) && !skip.has(k)) out[k] = v;
+    if (!NEVER.test(k) && !skip.has(k) && !held.has(k)) out[k] = v;
   const theirs = out.PATH;
   Object.assign(out, base);
   if (theirs)

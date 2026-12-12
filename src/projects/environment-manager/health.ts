@@ -453,7 +453,10 @@ function runShellCheck(
     try {
       proc = spawn(cmd, [], {
         shell: true,
-        env: withCommandOp({ ...commandEnv(), ...extraEnv }),
+        env: withCommandOp({
+          ...commandEnv(process.env, { person: false }),
+          ...extraEnv,
+        }),
         cwd,
         stdio: "ignore",
       });

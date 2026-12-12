@@ -1651,7 +1651,7 @@ import { initLoginPath } from "../../shared/agents/runtime-search.js";
 import { commandEnv } from "../../shared/process/login-env.js";
 import { loginEnvRowValues } from "../../shared/settings-services-rows.js";
 import { patchDefaultMode } from "./default-mode-setting.js";
-import { readLoginEnvNow } from "./login-env-routes.js";
+import { inPersonRequest, readLoginEnvNow } from "./login-env-routes.js";
 import { nonCanonicalLoopback } from "../../sign-in/loopback-host.js";
 import { searchWithoutCsrf } from "../../sign-in/page-token.js";
 import {
@@ -10024,10 +10024,12 @@ const server = http.createServer((req, res) => {
   EDGE_PROVED(req);
   const wait = agentPeerWaitMs(req);
   const handle = () =>
-    inRequestLockScope(() =>
-      wait === null
-        ? handleRequest(req, res)
-        : peerSettled(req, wait).then(() => handleRequest(req, res)),
+    inPersonRequest(req, res, () =>
+      inRequestLockScope(() =>
+        wait === null
+          ? handleRequest(req, res)
+          : peerSettled(req, wait).then(() => handleRequest(req, res)),
+      ),
     );
   (req.headers[TEST_PERSON_HEADER] !== undefined
     ? inTestPersonScope(handle)
@@ -10350,7 +10352,7 @@ void (async () => {
         log: (line) => serverLog(line, "lifecycle"),
         store: () => notificationDeps().store,
       }),
-      upInProcess,
+      m.byStarter(daemonsAtStart, upInProcess),
     ),
     settleMs: queueConfig().gapMs,
     stillDown: async (_ws, addrs) =>

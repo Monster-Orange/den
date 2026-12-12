@@ -142,7 +142,7 @@
       "Off, anything on this machine can read Den's pages without signing in, containers included. On, reading needs your sign-in or an agent's own token, so open Den at its https address.",
     "set.server.login_env": "Commands use your shell profile",
     "set.server.login_env.d":
-      "On, the up, down, restart and check commands __DEN_TITLE__ runs for you get the same variables as your Terminal, also when it runs in the background. Agents never get them. __DEN_CLI__ config services.login_env=true",
+      "On, the up, down, restart and check commands __DEN_TITLE__ runs for you get the same variables as your Terminal, also when it runs in the background. Commands you start get all of them. Commands started any other way, and health checks, get them without the names the agents' hold list keeps back, such as *_TOKEN: a check that needs one of those won't see it. __DEN_CLI__ config services.login_env=true",
     "set.server.login_env_skip": "Variables never taken from your shell",
     "set.server.login_env_skip.d":
       "Comma-separated names that commands never get from your shell profile. __DEN_CLI__ config services.login_env_skip=NAME,OTHER",

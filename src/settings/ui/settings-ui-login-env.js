@@ -35,10 +35,13 @@ drawLoginEnvRead.shell = (_ctx, row) => ({
 
 drawLoginEnvRead.act = async (action, ctx, button) => {
   if (action !== "server.login_env_read|read") return false;
-  await ctx.shell.busyAction(
+  const r = await ctx.shell.busyAction(
     "save",
     (headers) => ctx.shell.api("POST", "/api/login-env/read", {}, { headers }),
     { button },
   );
+  if (r === undefined) return false;
+  if (r?.code !== "login_env_loaded" && r?.code !== "login_env_off")
+    throw new Error(L("loginEnv.failed", "Not read. Doctor says why."));
   return true;
 };

@@ -1,10 +1,22 @@
 import type * as http from "http";
 import { shellPathTimeoutMs } from "../../shared/den-config.js";
 import { getStateDir } from "../../shared/paths.js";
+import { provenPersonOf } from "../../sign-in/request-guard.js";
 import {
+  asRequest,
   loadLoginEnv,
   type LoginEnvStatus,
 } from "../../shared/process/login-env.js";
+
+export const inPersonRequest = <T>(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  fn: () => T,
+): T =>
+  asRequest(
+    () => !res.writableEnded && !res.destroyed && provenPersonOf(req),
+    fn,
+  );
 
 export function readLoginEnvNow(): Promise<LoginEnvStatus> {
   return loadLoginEnv({

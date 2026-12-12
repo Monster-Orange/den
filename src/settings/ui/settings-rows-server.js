@@ -16,7 +16,7 @@ export const SERVER_ROWS = [
     category: "server",
     label: "Commands use your shell profile",
     description:
-      "On, the up, down, restart and check commands __DEN_TITLE__ runs for you get the same variables as your Terminal, also when it runs in the background. Agents never get them. __DEN_CLI__ config services.login_env=true",
+      "On, the up, down, restart and check commands __DEN_TITLE__ runs for you get the same variables as your Terminal, also when it runs in the background. Commands you start get all of them. Commands started any other way, and health checks, get them without the names the agents' hold list keeps back, such as *_TOKEN: a check that needs one of those won't see it. __DEN_CLI__ config services.login_env=true",
     keywords: [
       "environment",
       "shell",

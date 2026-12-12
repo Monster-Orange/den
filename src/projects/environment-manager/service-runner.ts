@@ -34,6 +34,7 @@ import {
 } from "../../secrets/stores/secret-env.js";
 import type { SecretsProvider } from "../../secrets/stores/types.js";
 import { composeCommands } from "../stacks/manifest-commands.js";
+import { personAsked } from "../../shared/process/login-env.js";
 import { commandServiceEnv } from "./service-env.js";
 import {
   devOpContainerNames,
@@ -101,6 +102,7 @@ export interface DaemonRecord {
   pgidStartedAt?: string;
   pgidLinuxStart?: LinuxStart;
   pid?: number;
+  startedBy?: "person";
 }
 
 function daemonRoot(): string | null {
@@ -260,6 +262,7 @@ export function registerDaemon(record: DaemonRecord): void {
   _daemonRegistry.set(record.address, {
     ...record,
     ...(root ? { root } : {}),
+    ...(personAsked() ? { startedBy: "person" as const } : {}),
     workspaces,
     branch: normalizeBranch(record.branch),
   });
