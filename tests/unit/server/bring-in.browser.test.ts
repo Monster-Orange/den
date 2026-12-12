@@ -112,8 +112,9 @@ async function page(url: string, width = 1440, height = 900): Promise<Page> {
 }
 
 async function openBringIn(p: Page): Promise<void> {
-  await p.waitForSelector("#ag-bring");
-  await p.click("#ag-bring");
+  await p.waitForSelector("#ag-start-more");
+  await p.click("#ag-start-more");
+    await p.click('[role="menuitem"][data-i="0"]');
   await p.waitForSelector("#ag-dlg[open]", { timeout: 20_000 });
   await p.waitForSelector(`#ag-conv [data-cid="${OLD}"]`);
   await p.waitForSelector('#ag-persona [data-pid="planner"]');
@@ -199,7 +200,8 @@ describe("Bring in (AG-17.1)", () => {
     });
     expect(fs.existsSync(s!.ran)).toBe(false);
 
-    await p.click("#ag-bring");
+    await p.click("#ag-start-more");
+    await p.click('[role="menuitem"][data-i="0"]');
     await p.waitForSelector("#ag-dlg[open]");
     await p.waitForSelector(
       `#ag-conv [data-cid="${OLD}"][aria-disabled="true"]`,
@@ -245,7 +247,7 @@ describe("Bring in (AG-17.1)", () => {
     const api = path.join(s!.wsDir("north"), "api");
     fs.mkdirSync(api, { recursive: true });
     const p = await page("/agents?ws=north");
-    await p.waitForSelector("#ag-bring");
+    await p.waitForSelector("#ag-start-more");
     await p.evaluate(() =>
       window.denShell.api("POST", "/api/workspaces/north/agents", {
         persona: "reviewer",
@@ -256,7 +258,8 @@ describe("Bring in (AG-17.1)", () => {
     conversation(api, CONV, "Shape the API", 30 * 60_000, [
       answer("claude-opus-4-5", "end_turn", ["mcp__linear__get_issue"]),
     ]);
-    await p.click("#ag-bring");
+    await p.click("#ag-start-more");
+    await p.click('[role="menuitem"][data-i="0"]');
     await p.waitForSelector("#ag-dlg[open]", { timeout: 20_000 });
     await p.click(`#ag-conv [data-cid="${CONV}"]`);
     await p.waitForSelector(
@@ -389,7 +392,7 @@ describe("Bring in (AG-17.1)", () => {
   it("AG-18: Change persona on an agent never prompted says it started fresh, in the toast and the pane", async () => {
     if (skip() || !PTY) return;
     const p = await page("/agents?ws=north");
-    await p.waitForSelector("#ag-bring");
+    await p.waitForSelector("#ag-start-more");
     const started = (await p.evaluate(() =>
       window.denShell.api("POST", "/api/workspaces/north/agents", {
         persona: "reviewer",
@@ -461,7 +464,7 @@ describe("Bring in (AG-17.1)", () => {
   it("issue 1903: Change persona's lines stay in the pane when the new session's socket drops once and comes back", async () => {
     if (skip() || !PTY) return;
     const p = await page("/agents?ws=north");
-    await p.waitForSelector("#ag-bring");
+    await p.waitForSelector("#ag-start-more");
     const started = (await p.evaluate(() =>
       (
         window as unknown as {
@@ -570,7 +573,7 @@ describe("Bring in (AG-17.1)", () => {
   it("issue 1903: a list read that shows the old session as a plain shell, before the new one, leaves the pane to follow its agent", async () => {
     if (skip() || !PTY) return;
     const p = await page("/agents?ws=north");
-    await p.waitForSelector("#ag-bring");
+    await p.waitForSelector("#ag-start-more");
     const started = (await p.evaluate(() =>
       (
         window as unknown as {
@@ -683,7 +686,7 @@ describe("Bring in (AG-17.1)", () => {
       answer("claude-opus-5-5", "end_turn"),
     ]);
     const p = await page("/agents?ws=north");
-    await p.waitForSelector("#ag-bring");
+    await p.waitForSelector("#ag-start-more");
     for (const pty of s!.made) {
       const kill = pty.kill.bind(pty);
       pty.kill = (sig: string) => {
@@ -707,7 +710,8 @@ describe("Bring in (AG-17.1)", () => {
             {},
           );
     });
-    await p.click("#ag-bring");
+    await p.click("#ag-start-more");
+    await p.click('[role="menuitem"][data-i="0"]');
     await p.waitForSelector("#ag-dlg[open]", { timeout: 20_000 });
     await p.waitForSelector('#ag-persona [data-pid="planner"]');
     await p.waitForSelector(`#ag-conv-o [data-cid="${AWAY}"]`);

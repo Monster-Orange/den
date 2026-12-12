@@ -326,6 +326,25 @@
         clip-path: inset(50%);
         white-space: nowrap;
       }
+      .agsplit {
+        display: inline-flex;
+      }
+      @media (max-width: 639px) {
+        [data-layouts],
+        #agl-hint {
+          display: none;
+        }
+      }
+      .agsplit > #ag-start {
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+      }
+      .agsplit > #ag-start-more {
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+        margin-left: 1px;
+        padding-inline: 8px;
+      }
       .agrm {
         display: flex;
         align-items: center;
@@ -1551,10 +1570,20 @@
               Tile
             </button>
           </div>
-          <button type="button" class="den-btn" id="ag-bring">Bring in</button>
-          <button type="button" class="den-btn primary" id="ag-start">
-            + Start agent
-          </button>
+          <span class="agsplit">
+            <button type="button" class="den-btn primary" id="ag-start">
+              + Start agent
+            </button>
+            <button
+              type="button"
+              class="den-btn primary"
+              id="ag-start-more"
+              aria-haspopup="menu"
+              aria-expanded="false"
+            >
+              ▾
+            </button>
+          </span>
         </div>
       </div>
       <div class="agx" id="agx">

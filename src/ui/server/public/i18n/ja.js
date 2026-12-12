@@ -5577,5 +5577,9 @@
       "プロジェクト",
     "set.agents.list_view.o.mine":
       "自分の順",
+    "ag.markSeen": "すべて確認済みにする",
+    "ag.markedSeen": "完了した {n} 件のエージェントを確認済みにしました",
+    "ag.import": "インポート…",
+    "ag.startMore": "エージェントを開始するその他の方法",
   };
 })((window.denMessages = window.denMessages || {}));

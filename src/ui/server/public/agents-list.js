@@ -181,7 +181,7 @@ function paintList() {
         ? bands
             .map(
               (b) =>
-                `<div class="wsg agband" data-band="${b.state}" role="group" aria-labelledby="agb-${b.state}"><div class="wsh"><span id="agb-${b.state}">${esc(t(`ag.band.${b.state}`))}</span><span class="n" data-count>${esc(b.rows.length)}</span></div>` +
+                `<div class="wsg agband" data-band="${b.state}" role="group" aria-labelledby="agb-${b.state}"><div class="wsh"><span id="agb-${b.state}">${esc(t(`ag.band.${b.state}`))}</span><span class="n" data-count>${esc(b.rows.length)}</span>${markSeenHtml(b.state)}</div>` +
                 reorderBandHtml(b) +
                 b.rows
                   .map((r) =>
@@ -258,6 +258,11 @@ function fitListFloor() {
   );
 }
 
+const markSeenHtml = (state) =>
+  state === "done"
+    ? `<button type="button" class="den-btn sm" data-act="mark-seen">${esc(t("ag.markSeen"))}</button>`
+    : "";
+
 function viewSplit(inView) {
   const grouped =
     PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
@@ -293,7 +298,7 @@ function myOrderHtml(unpinned, none) {
   if (!rows.length) return none;
   const wsTag = new Set(rows.map((r) => r.workspace)).size > 1;
   return (
-    `<div class="wsg agband" data-band="mine" role="group" aria-labelledby="agb-mine"><div class="wsh"><span id="agb-mine">${esc(t("ag.band.mine"))}</span><span class="n" data-count>${esc(rows.length)}</span></div>` +
+    `<div class="wsg agband" data-band="mine" role="group" aria-labelledby="agb-mine"><div class="wsh"><span id="agb-mine">${esc(t("ag.band.mine"))}</span><span class="n" data-count>${esc(rows.length)}</span>${markSeenHtml(rows.some((r) => r.attn === "done") ? "done" : "")}</div>` +
     rows
       .map((r) =>
         exitedShell(r)
