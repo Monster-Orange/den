@@ -1,4 +1,3 @@
-
 export const PROXIES = ["nginx", "caddy", "traefik"] as const;
 export type ProxyKind = (typeof PROXIES)[number];
 

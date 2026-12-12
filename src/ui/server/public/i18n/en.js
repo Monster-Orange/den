@@ -126,6 +126,9 @@
     "set.server.pin_commit.o.pr": "Pull request",
     "set.server.pin_commit.o.off": "Off",
     "set.server.pin_commit.find": "pin update commit",
+    "set.server.edge_publish_addresses": "Proxy addresses",
+    "set.server.edge_publish_addresses.d":
+      "Comma-separated IP addresses the proxy publishes its ports on, for example 127.0.0.1, 100.64.0.5. IPv6 goes in brackets: [::1]. Keep 127.0.0.1 to open it on this machine. Empty: every address. Takes effect at the next __DEN_CLI__ edge up.",
     "set.ui.isSet": "set",
     "op.field": "Token (ops_…)",
     "op.removeTitle": "Remove the 1Password token?",
@@ -139,5 +142,12 @@
       "The exact command, one item per argument: {argv}",
     "ap.det.service_exec.reports":
       "Den reports the exit code and the output, secrets redacted, at most 64 KB of each.",
+    "set.agents.hub_delivery_max_queue_days": "Hub items kept for",
+    "set.agents.hub_delivery_max_queue_days.d":
+      "How many days Den keeps a Hub comment or message waiting for an agent that can't take it yet (stopped, busy, or asking you something): 1 to 365. After that Den drops it and tells you it wasn't delivered. The clock restarts when Den restarts. __DEN_CLI__ config hub.delivery_max_queue_days=7",
+    "set.access.local_reads_need_proof":
+      "Reading from this machine needs sign-in",
+    "set.access.local_reads_need_proof.d":
+      "Off, anything on this machine can read Den's pages without signing in, containers included. On, reading needs your sign-in or an agent's own token, so open Den at its https address.",
   });
 })(window.denMessages);

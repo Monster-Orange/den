@@ -1,6 +1,7 @@
 import { createHash } from "crypto";
 import * as yaml from "yaml";
 import { API_FLAG, parseEdgeArgs } from "./edge-args.js";
+import { hostPort } from "./publish-addresses.js";
 import type { EdgeConfig } from "./types.js";
 
 export { commandServesApi } from "./edge-args.js";
@@ -412,6 +413,11 @@ export function edgeCommandDrift(
   return [...what];
 }
 
+const portMappings = (ports: string[], addresses?: string[]): string[] =>
+  addresses
+    ? addresses.flatMap((a) => ports.map((p) => hostPort(a, p)))
+    : ports;
+
 export function renderEdgeCompose(
   cfg: EdgeConfig,
   ownerRoot: string = cfg.stateDir,
@@ -434,10 +440,13 @@ export function renderEdgeCompose(
       command: edgeCommand(cfg),
       ...(cfg.ports
         ? {
-            ports: [
-              `${cfg.ports.http}:80`,
-              ...(https ? [`${cfg.ports.https}:443`] : []),
-            ],
+            ports: portMappings(
+              [
+                `${cfg.ports.http}:80`,
+                ...(https ? [`${cfg.ports.https}:443`] : []),
+              ],
+              cfg.publishAddresses,
+            ),
           }
         : {}),
       extra_hosts: ["host.docker.internal:host-gateway"],

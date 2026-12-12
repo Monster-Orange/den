@@ -178,6 +178,11 @@ export interface Runtime {
     env?: NodeJS.ProcessEnv,
     opts?: { readMaxBytes?: number },
   ): number | null;
+  createdPrs?(
+    rec: AgentRecord,
+    env?: NodeJS.ProcessEnv,
+    opts?: { readMaxBytes?: number },
+  ): { urls: string[]; trees: string[] } | null;
   startTokens?(
     rec: AgentRecord,
     env?: NodeJS.ProcessEnv,

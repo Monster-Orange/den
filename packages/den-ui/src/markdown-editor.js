@@ -1,6 +1,5 @@
 import { kitT } from "./strings.js";
 
-
 export function composingKey(e) {
   return !!e.isComposing || e.keyCode === 229;
 }
@@ -13,7 +12,6 @@ export function enterAction(e, mode, composing = false) {
   if (mode === "lite") return e.shiftKey || e.altKey ? "newline" : "submit";
   return e.metaKey || e.ctrlKey ? "submit" : "newline";
 }
-
 
 const MARKER = { bold: "**", italic: "*", code: "`", strike: "~~" };
 
@@ -210,7 +208,6 @@ export function applyEdit(doc, edit) {
   return out;
 }
 
-
 const parsers = new WeakMap();
 
 export function markdownParser(md) {
@@ -356,7 +353,6 @@ export function livePreview(text, selection, parser) {
   return out.sort((a, b) => a.from - b.from || rank(a) - rank(b));
 }
 
-
 let loading = null;
 
 export function loadMarkdownEditor() {
@@ -447,7 +443,6 @@ function build(state, cmView, commands, md) {
   };
 }
 
-
 const isMac =
   typeof navigator !== "undefined" &&
   /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
@@ -505,6 +500,26 @@ const TOOLS = [
     icon: '<path d="M17 6H3"/><path d="M21 12H8"/><path d="M21 18H8"/><path d="M3 12v6"/>',
   },
 ];
+
+const FULL_ICON =
+  '<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>';
+const EXIT_ICON =
+  '<path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="M14 10l7-7"/><path d="M3 21l7-7"/>';
+
+function inertAround(el) {
+  const done = [];
+  for (let node = el; node.parentElement; node = node.parentElement) {
+    for (const other of node.parentElement.children)
+      if (other !== node && !other.inert) {
+        other.inert = true;
+        done.push(other);
+      }
+    if (node.parentElement === document.body) break;
+  }
+  return () => {
+    for (const other of done) other.inert = false;
+  };
+}
 
 function formatEdit(doc, from, to, format, linkText) {
   return format === "link"
@@ -577,11 +592,122 @@ export function mountMarkdownEditor(el, options) {
     if (e.key === "Escape" && o.onEscape) e.stopPropagation();
   });
 
+  let full = null;
+  const surface = () =>
+    view ? view.contentDOM : box.querySelector(".md-fallback");
+  const focusSurface = () => (view ? view.focus() : surface().focus());
+  const text = () => (view ? view.state.doc.toString() : area.value);
+  const part = (tag, name, words) => {
+    const e = document.createElement(tag);
+    e.className = `md-${name}`;
+    e.setAttribute(`data-md-${name}`, "");
+    if (words !== undefined) e.textContent = words;
+    return e;
+  };
+  const paintCount = () => {
+    if (!full?.count) return;
+    const f = new Intl.NumberFormat(lang());
+    full.count.textContent = `${f.format(text().length)} / ${f.format(o.maxLength)}`;
+  };
+  function drawSlots() {
+    const more = typeof o.fullScreen === "object" ? o.fullScreen : {};
+    let title, summary;
+    if (more.title || more.summary) {
+      full.head = part("div", "full-head");
+      if (more.title) {
+        title = part("h2", "full-title", more.title);
+        title.id = `${id}-full-title`;
+        full.head.append(title);
+      }
+      if (more.summary) {
+        summary = part("p", "full-summary", more.summary);
+        summary.id = `${id}-full-summary`;
+        full.head.append(summary);
+      }
+      box.prepend(full.head);
+    }
+    if (typeof o.fullScreen === "object" && o.maxLength) {
+      full.count = part("div", "full-count");
+      box.append(full.count);
+      paintCount();
+    }
+    if (more.actions) {
+      full.actions = more.actions;
+      full.home = document.createComment("md-full-actions");
+      if (more.actions.parentNode) more.actions.before(full.home);
+      full.foot = part("div", "full-actions");
+      full.foot.append(more.actions);
+      box.append(full.foot);
+    }
+    const name = (attr, value) =>
+      value ? box.setAttribute(attr, value) : box.removeAttribute(attr);
+    name("aria-label", !title && o.label);
+    name("aria-labelledby", title ? title.id : o.labelledBy);
+    name("aria-describedby", summary?.id);
+  }
+  function dropSlots() {
+    if (full.home?.parentNode) full.home.replaceWith(full.actions);
+    else full.actions?.remove();
+    for (const e of [full.head, full.count, full.foot]) e?.remove();
+    full.head = full.count = full.foot = full.actions = full.home = null;
+  }
+  function enterFull(opener) {
+    if (full || o.disabled) return;
+    full = { opener };
+    box.setAttribute("data-md-full", "true");
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("tabindex", "-1");
+    drawSlots();
+    full.release = inertAround(box);
+    box.setAttribute("popover", "manual");
+    box.showPopover();
+    drawToolbar();
+    focusSurface();
+  }
+  function exitFull(refocus = true) {
+    if (!full) return;
+    const { release } = full;
+    dropSlots();
+    full = null;
+    release();
+    box.hidePopover();
+    for (const child of [...box.children])
+      if (!child.matches(".md-toolbar, .md-fallback, .md-editor-host"))
+        child.remove();
+    for (const a of [
+      "popover",
+      "data-md-full",
+      "role",
+      "aria-modal",
+      "tabindex",
+      "aria-label",
+      "aria-labelledby",
+      "aria-describedby",
+    ])
+      box.removeAttribute(a);
+    drawToolbar();
+    if (refocus) box.querySelector("[data-md-full-toggle]")?.focus();
+  }
+  box.addEventListener(
+    "keydown",
+    (e) => {
+      if (!full || e.key !== "Escape" || composingKey(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      exitFull();
+    },
+    true,
+  );
+
   let bar = null;
   const drawToolbar = () => {
     bar?.remove();
     bar = null;
-    if (lite || o.readOnly || o.toolbar === false) return;
+    if (lite || o.readOnly || o.toolbar === false) {
+      exitFull(false);
+      return;
+    }
     bar = document.createElement("div");
     bar.className = "md-toolbar";
     bar.setAttribute("role", "toolbar");
@@ -613,8 +739,25 @@ export function mountMarkdownEditor(el, options) {
       b.addEventListener("click", () => run(tool.format));
       bar.append(b);
     }
+    if (o.fullScreen) bar.append(fullToggle());
     box.prepend(bar);
+    if (full?.head) box.prepend(full.head);
   };
+  function fullToggle() {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "md-tool md-full-toggle";
+    b.setAttribute("data-md-full-toggle", "");
+    b.disabled = !!o.disabled;
+    const name = word(full ? "kit.md.exitFullScreen" : "kit.md.fullScreen");
+    b.innerHTML = svg(full ? EXIT_ICON : FULL_ICON);
+    b.append(
+      Object.assign(document.createElement("span"), { textContent: name }),
+    );
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    b.addEventListener("click", () => (full ? exitFull() : enterFull(b)));
+    return b;
+  }
   drawToolbar();
 
   const area = document.createElement("textarea");
@@ -640,7 +783,10 @@ export function mountMarkdownEditor(el, options) {
     set("aria-invalid", !!o.invalid && "true");
   };
   paintArea();
-  area.addEventListener("input", () => o.onChange?.(area.value));
+  area.addEventListener("input", () => {
+    paintCount();
+    o.onChange?.(area.value);
+  });
   area.addEventListener("keydown", (e) => {
     const act = enterAction(
       {
@@ -669,6 +815,7 @@ export function mountMarkdownEditor(el, options) {
 
   const standInEdit = (edit) => {
     area.value = applyEdit(area.value, edit);
+    paintCount();
     o.onChange?.(area.value);
     requestAnimationFrame(() => {
       area.focus();
@@ -878,6 +1025,7 @@ export function mountMarkdownEditor(el, options) {
           }),
           EditorView.updateListener.of((u) => {
             if (!u.docChanged) return;
+            paintCount();
             const text = u.state.doc.toString();
             if (!u.transactions.some((tr) => tr.annotation(cm.External)))
               o.onChange?.(text);
@@ -917,6 +1065,7 @@ export function mountMarkdownEditor(el, options) {
       const next = String(v ?? "");
       if (!view) {
         area.value = next;
+        paintCount();
         return;
       }
       const doc = view.state.doc.toString();
@@ -948,6 +1097,7 @@ export function mountMarkdownEditor(el, options) {
       const next =
         area.value.slice(0, Math.max(0, area.value.length - count)) + text;
       area.value = next;
+      paintCount();
       o.onChange?.(next);
       requestAnimationFrame(() => {
         area.focus();
@@ -958,11 +1108,27 @@ export function mountMarkdownEditor(el, options) {
       Object.assign(o, next ?? {});
       paint();
       paintArea();
+      if (!o.fullScreen) exitFull(false);
+      if (
+        full &&
+        next &&
+        ["fullScreen", "maxLength", "uiLang", "label", "labelledBy"].some(
+          (k) => k in next,
+        )
+      ) {
+        const had = document.activeElement;
+        full.release();
+        dropSlots();
+        drawSlots();
+        full.release = inertAround(box);
+        if (box.contains(had)) had.focus();
+      }
       drawToolbar();
       view?.dispatch({ effects: dyn.reconfigure(dynamic()) });
     },
     destroy() {
       destroyed = true;
+      exitFull(false);
       if (view) {
         view.dom.removeEventListener("keydown", onKeyRec, true);
         view.destroy();
