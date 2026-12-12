@@ -803,9 +803,9 @@ describe("den-ui Markdown editor full screen title, count and actions (#2586)", 
       await counted(p, "en", 4),
     );
     await p.evaluate(() =>
-      (
-        window as unknown as { ed: { setValue(v: string): void } }
-      ).ed.setValue("x".repeat(1234)),
+      (window as unknown as { ed: { setValue(v: string): void } }).ed.setValue(
+        "x".repeat(1234),
+      ),
     );
     expect(await p.locator(COUNT).textContent()).toBe(
       await counted(p, "en", 1234),
