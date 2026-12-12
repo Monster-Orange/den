@@ -319,6 +319,17 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
 
   it("a saved By project opens grouped by project", async () => {
     if (skip()) return;
+    const choose = async (by: string): Promise<void> => {
+      const q = await open("/agents");
+      const saved = q.waitForResponse(
+        (r) =>
+          r.url().endsWith("/api/settings") && r.request().method() === "POST",
+      );
+      await q.click(`#agl [data-by-switch] [data-by="${by}"]`);
+      await saved;
+      await q.context().close();
+    };
+    await choose("project");
     const p = await open("/agents", 1280, "project");
     expect(
       await p.getAttribute(
@@ -341,6 +352,8 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
     expect(names.length).toBeGreaterThan(0);
     expect(names.every((n) => n.length > 0)).toBe(true);
     expect(new Set(names).size).toBe(names.length);
+    await p.click('#agl [data-by-switch] [data-by="need"]');
+    await p.waitForSelector("#agl div[data-band]");
     await p.context().close();
   }, 60_000);
 
