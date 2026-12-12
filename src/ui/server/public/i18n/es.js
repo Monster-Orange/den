@@ -3355,6 +3355,7 @@
       "Solo este tipo. El registro de actividad lo sigue anotando. Puedes volver a activarlo en Ajustes.",
     "bell.askYes": "Dejar de mostrar",
     "bell.cancel": "Cancelar",
+    "bell.screen": "Pantalla",
     "bell.undo": "Deshacer",
     "bell.undoMsg": "Ya no se muestra «{kind}».",
     "bell.clearRead": "Borrar las leídas",
@@ -3461,6 +3462,8 @@
       "La promoción {id} lleva {minutes} min sin versión en npm. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.stuckWaiting":
       "{owner} lleva {minutes} min esperándote y tiene el paso {id} de la publicación. Abre: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
+    "bell.m.stuckDialog": "{name} te necesita: {line}",
+    "bell.m.stuckDialogs": "{n} agentes te necesitan",
     "bell.m.capHeld":
       "{name} no se inició: hay {n} de {limit} agentes funcionando ({key}). Detén uno, o sube {key}.",
     "bell.m.managedFiles":
@@ -5021,6 +5024,9 @@
     "set.notifications.shared": "Compartido contigo",
     "set.notifications.shared.d":
       "Un agente compartió contigo un documento o una maqueta.",
+    "set.notifications.dialog_minutes": "Atascado en un diálogo tras, en minutos",
+    "set.notifications.dialog_minutes.d":
+      "Un agente cuya terminal muestra una elección que no puede responder, sin turnos durante este tiempo, aparece en la campana.",
     "set.notifications.fold_days": "Plegar elementos de más de",
     "set.notifications.fold_days.d":
       "Lo antiguo pasa a «Más de N días». No se borra nada.",

@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.108] - unreleased
 
+### Added
+
+- The bell says when an agent is stuck on a dialog in its terminal that it can't answer, such as a prompt after switching the CLI's account (issue 2458). For now it watches Claude agents only, the CLI whose input box Den knows. The entry shows the prompt's first line and links to the terminal; several stuck agents make one entry that lists them all. It keeps the screen, with secrets redacted, for you and not for agents. It waits 5 minutes (a Setting under Notifications) and clears when the prompts are answered or the agents stop.
+
 ### Fixed
 
 - An agent can start and restart again once many other installs are registered on the machine (issue 2567). Its settings file no longer grows by about 48 KiB per other install: each other install's state folder is refused with a few short rules, and a throwaway install (a test or smoke run in the temp area) is no longer added to the person's install registry. A start whose settings file would pass the runtime's 2 MiB limit is refused with the code `settings_too_large`, not left to exit at once. `scripts/dist-smoke.sh` uses its own registry.

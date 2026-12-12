@@ -196,6 +196,11 @@ export class Attention {
     return new Map([...this.waiting].map(([a, w]) => [a, w.why]));
   }
 
+  waitingKind(agent: string): WaitingWhy | "ask-dialog" | undefined {
+    const w = this.waiting.get(agent);
+    return w?.why === "asked" && w.dialog ? "ask-dialog" : w?.why;
+  }
+
   statusNow(): Map<string, StatusState> {
     return new Map(this.status);
   }

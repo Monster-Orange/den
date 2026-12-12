@@ -3274,6 +3274,7 @@
       "この種類だけです。アクティビティ記録には残ります。設定でいつでもオンに戻せます。",
     "bell.askYes": "表示しない",
     "bell.cancel": "キャンセル",
+    "bell.screen": "画面",
     "bell.undo": "元に戻す",
     "bell.undoMsg": "「{kind}」を表示しなくなりました。",
     "bell.clearRead": "既読を消去",
@@ -3373,6 +3374,8 @@
       "プロモート {id} は {minutes} 分間 npm バージョンがありません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckWaiting":
       "{owner} はリリース手順 {id} を持ったまま {minutes} 分あなたを待っています。開く: {line}。代理: {backup}。代理が引き継ぎますか？",
+    "bell.m.stuckDialog": "{name} があなたを待っています: {line}",
+    "bell.m.stuckDialogs": "{n} 件のエージェントがあなたを待っています",
     "bell.m.capHeld":
       "{name} は起動しませんでした: {limit} のうち {n} のエージェントが動いています（{key}）。1 つ止めるか、{key} を上げてください。",
     "bell.m.managedFiles":
@@ -4875,6 +4878,9 @@
     "set.notifications.shared": "あなたに共有",
     "set.notifications.shared.d":
       "エージェントがあなたに文書またはモックを共有しました。",
+    "set.notifications.dialog_minutes": "ダイアログで停止とみなすまでの分数",
+    "set.notifications.dialog_minutes.d":
+      "ターミナルに答えられない選択肢が出たまま、この時間ターンがないエージェントをベルに表示します。",
     "set.notifications.fold_days": "次より古い項目をたたむ",
     "set.notifications.fold_days.d":
       "古い項目は「N日より古い通知」に移ります。何も削除されません。",

@@ -161,3 +161,33 @@ export async function submitRow(form, submitter, rows, actOf, ctx) {
   if (res && typeof res === "object") return res;
   return res === false ? undefined : { redraw: true };
 }
+export const bellAgeRows = () => [
+  {
+    id: "notifications.fold_days",
+    category: "notifications",
+    label: "Fold items older than",
+    description:
+      "Older items move under \u201cOlder than N days\u201d. Nothing is deleted.",
+    keywords: ["notifications", "bell", "fold", "older", "days"],
+    scope: "user",
+    control: seg(
+      [3, 7, 14, 30].map((n) => ({ value: String(n), label: `${n} days` })),
+    ),
+    keys: ["bell_fold_days"],
+    read: (ctx) => String(ctx.data.bell_fold_days ?? 7),
+    write: (v, ctx) => ctx.post({ bell_fold_days: Number(v) }),
+  },
+  {
+    id: "notifications.dialog_minutes",
+    category: "notifications",
+    label: "Stuck on a dialog after, in minutes",
+    description:
+      "An agent stopped on a choice only you can make, with no turn for this long, shows in the bell.",
+    keywords: ["notifications", "bell", "stuck", "dialog", "prompt"],
+    scope: "user",
+    control: { type: "number", min: 1, max: 1440 },
+    keys: ["bell_dialog_minutes"],
+    read: (ctx) => ctx.data.bell_dialog_minutes ?? 5,
+    write: (v, ctx) => ctx.post({ bell_dialog_minutes: Number(v) }),
+  },
+];

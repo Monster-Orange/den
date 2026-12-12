@@ -14,6 +14,7 @@ export const SETTINGS_ANYONE: Readonly<Record<string, string>> = {
   coach: "whether the Coach runs; only a person changes its judge",
   bell_kinds: "which kinds of notice the bell shows",
   bell_fold_days: "how many days before the bell folds old notices",
+  bell_dialog_minutes: "how long a dialog waits before the bell says so",
 };
 
 function coachJudgeFields(c: unknown): string[] {

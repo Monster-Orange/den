@@ -3,6 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 
+export {
+  readNotificationConfig,
+  type NotificationConfig,
+} from "./notification-config.js";
+
 export type NotificationKind =
   | "waiting"
   | "finished"
@@ -35,6 +40,7 @@ export interface Notification {
   hubRead?: boolean;
   scopeName?: string;
   msg?: NoteMsg;
+  links?: { href: string; label: string; screen?: string }[];
   settled?: Settled;
   undo?: { approval: string };
 }
@@ -545,12 +551,18 @@ export class NotificationStore {
     text: string;
     msg?: NoteMsg;
     link?: string;
+    links?: Notification["links"];
     undo?: { approval: string };
   }): Notification | null {
     if (this.muted(n.subject, n.scope)) return null;
     const at = this.now().toISOString();
     const text = plain(n.text);
     const msg = cleanMsg(n.msg);
+    const links = n.links?.map((l) => ({
+      href: l.href,
+      label: plain(l.label),
+      ...(l.screen ? { screen: l.screen } : {}),
+    }));
     const id = crypto.randomUUID();
     return this.change((f) => {
       const same = f.items.find(
@@ -575,6 +587,7 @@ export class NotificationStore {
           text,
           ...(msg ? { msg } : {}),
           ...(n.link ? { link: n.link } : {}),
+          ...(links ? { links } : {}),
           ...(n.undo ? { undo: { approval: String(n.undo.approval) } } : {}),
           at,
           read: false,
@@ -835,45 +848,6 @@ export function groupNotifications(
           b.items[0].at.localeCompare(a.items[0].at),
       ),
   }));
-}
-
-export interface NotificationConfig {
-  asksPerHour: number;
-  hubPollSeconds: number;
-}
-
-export function readNotificationConfig(
-  den: unknown,
-  user: unknown,
-): NotificationConfig {
-  type N = { asks_per_hour?: unknown; hub_poll_seconds?: unknown };
-  const pick = (c: unknown) =>
-    ((c as { notifications?: N } | null)?.notifications ?? {}) as N;
-  const ask = pick(user).asks_per_hour ?? pick(den).asks_per_hour;
-  const poll = pick(user).hub_poll_seconds ?? pick(den).hub_poll_seconds;
-  let asksPerHour = 30;
-  if (ask !== undefined && ask !== null) {
-    if (!(typeof ask === "number" && Number.isInteger(ask) && ask >= 1))
-      throw new Error(
-        "notifications.asks_per_hour must be a whole number, at least 1",
-      );
-    asksPerHour = ask;
-  }
-  let hubPollSeconds = 60;
-  if (poll !== undefined && poll !== null) {
-    if (
-      !(
-        typeof poll === "number" &&
-        Number.isInteger(poll) &&
-        (poll === 0 || (poll >= 10 && poll <= 3600))
-      )
-    )
-      throw new Error(
-        "notifications.hub_poll_seconds must be 0 (never) or a whole number from 10 to 3600",
-      );
-    hubPollSeconds = poll;
-  }
-  return { asksPerHour, hubPollSeconds };
 }
 
 export class AskLimit {

@@ -2192,6 +2192,7 @@
         "src/page-kit/ui/den-kit.js",
         "src/page-kit/ui/popover.js",
         "src/shared/health/rollup-rule.js",
+        "src/ui/server/public/bell-links.js",
         "src/ui/server/public/bell.js",
         "src/ui/server/public/health-fit.js",
         "src/ui/server/public/health-rollup.js",

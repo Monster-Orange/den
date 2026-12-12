@@ -2,7 +2,7 @@ import { playAlertSound } from "/alert-sounds.js";
 import { pushOff, pushOn, pushSubscription, pushSupported } from "/alerts.js";
 import { formatTime, formatTitle } from "/kit/time.js";
 import { qrSvg } from "/page-kit/ui/qr.js";
-import { L, escHtml, seg, shortTime } from "./settings-common.js";
+import { L, bellAgeRows, escHtml, seg, shortTime } from "./settings-common.js";
 
 export function bellRows() {
   const BELL_ROWS = [
@@ -61,21 +61,7 @@ export function bellRows() {
       write: (v, ctx) => ctx.post({ bell_kinds: { [k]: v === true } }),
     })),
     ...alertRows(),
-    {
-      id: "notifications.fold_days",
-      category: "notifications",
-      label: "Fold items older than",
-      description:
-        "Older items move under \u201cOlder than N days\u201d. Nothing is deleted.",
-      keywords: ["notifications", "bell", "fold", "older", "days"],
-      scope: "user",
-      control: seg(
-        [3, 7, 14, 30].map((n) => ({ value: String(n), label: `${n} days` })),
-      ),
-      keys: ["bell_fold_days"],
-      read: (ctx) => String(ctx.data.bell_fold_days ?? 7),
-      write: (v, ctx) => ctx.post({ bell_fold_days: Number(v) }),
-    },
+    ...bellAgeRows(),
   ];
 }
 
