@@ -937,8 +937,11 @@ describe("den-ui Markdown editor full screen title, count and actions (#2586)", 
       }
       expect(
         await p
-          .locator("#host .cm-scroller")
-          .evaluate((e) => e.scrollHeight > e.clientHeight),
+          .locator("#host [data-md-editor]")
+          .evaluate(
+            (e) =>
+              e.parentElement!.scrollHeight > e.parentElement!.clientHeight,
+          ),
       ).toBe(true);
       for (const part of [TITLE, SUMMARY, COUNT]) {
         const ratio = await p.locator(part).evaluate((e) => {
