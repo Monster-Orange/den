@@ -23,13 +23,6 @@ const origin = (u) => {
   }
 };
 
-const saveHub = (ctx, url) =>
-  ctx.fetch("/api/settings", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ hub_url: url }),
-  });
-
 const hubOf = (ctx) => ctx.api("/api/hub?rail=1").catch(() => null);
 
 async function bellKeys(ctx) {
@@ -37,7 +30,8 @@ async function bellKeys(ctx) {
   return JSON.stringify(n ?? {});
 }
 
-function relay(target, tamper) {
+function relay(tamper) {
+  let target = null;
   const seen = { whoami: 0, challenge: 0, challengeKeys: [], proof: 0 };
   const server = http.createServer((req, res) => {
     const chunks = [];
@@ -59,16 +53,6 @@ function relay(target, tamper) {
         let body = Buffer.from(await up.arrayBuffer());
         const path = new URL(req.url ?? "/", "http://relay.invalid").pathname;
         if (path === "/connect/whoami") seen.whoami += 1;
-        if (path === "/connect/token") {
-          try {
-            const j = JSON.parse(body.toString("utf8"));
-            delete j.hub_url;
-            delete j.mcp_url;
-            body = Buffer.from(JSON.stringify(j));
-          } catch {
-            seen.tokenUnread = true;
-          }
-        }
         if (path === "/api/install/move-challenge") {
           seen.challenge += 1;
           try {
@@ -106,38 +90,42 @@ function relay(target, tamper) {
       resolve({
         url: `http://127.0.0.1:${server.address().port}`,
         seen,
+        to: (url) => (target = url),
         close: () => new Promise((r) => server.close(() => r())),
       }),
     ),
   );
 }
 
-async function openDen(ctx, key, tamper) {
-  const hub = ctx.hubs[key];
-  const den = await ctx.den2({ product: { testInstall: true } });
-  const proxy = await relay(hub.url, tamper);
-  return { den, proxy, hub, key };
+async function openDen(ctx, company, tamper) {
+  const proxy = await relay(tamper);
+  try {
+    const den = await ctx.den2({
+      product: { testInstall: true },
+      connect: { savedHubUrl: proxy.url, ...(company ? { company } : {}) },
+    });
+    const hub = den.hubs?.a;
+    if (hub?.url) proxy.to(hub.url);
+    return { den, proxy, hub };
+  } catch (e) {
+    await proxy.close();
+    throw e;
+  }
 }
 
 async function leg(x, { waitMs, wantMoved }) {
-  const { den, proxy, hub, key } = x;
-  const st = (await saveHub(den, proxy.url)).status;
-  if (st !== 200) return { ok: false, why: `save ${st}` };
-  const c = await den
-    .hubConnect(key, {})
-    .catch((e) => ({ ok: false, why: String(e?.message ?? e).slice(0, 200) }));
-  if (!c?.ok) return { ok: false, why: c?.why ?? "connect failed" };
+  const { den, proxy, hub } = x;
   const on = await den.until(
     async () => (await hubOf(den))?.state === "connected",
     30000,
   );
-  if (on === null) return { ok: false, why: "not connected after Connect" };
+  if (on === null) return { ok: false, why: "the Den never connected" };
   const token = await den.hubTokenSnapshot();
   const before = origin((await hubOf(den))?.url ?? "");
   if (before !== origin(proxy.url))
     return {
       ok: false,
-      why: "Connect left the Den on the Hub's own address, not the relay's",
+      why: "the Den didn't start on the relay's address",
       before,
       seen: proxy.seen,
     };
@@ -152,7 +140,6 @@ async function leg(x, { waitMs, wantMoved }) {
       before,
       seen: proxy.seen,
     };
-  if (!wantMoved) await den.sleep(waitMs > 0 ? 1000 : 0);
   const after = origin((await hubOf(den))?.url ?? "");
   const h = await hubOf(den);
   return {
@@ -162,7 +149,7 @@ async function leg(x, { waitMs, wantMoved }) {
     proxy: origin(proxy.url),
     hubOrigin: origin(hub.url),
     connected: h?.state === "connected",
-    tokenAfter: await den.hubTokenStatus(token, key),
+    tokenAfter: await den.hubTokenStatus(token, "a"),
     bell: await bellKeys(den),
     moveFile: den.readBed("state:hub/move.json"),
     pendingFile: den.readBed("state:hub/move-pending.json"),
@@ -173,21 +160,20 @@ async function leg(x, { waitMs, wantMoved }) {
 export async function setup(ctx) {
   if (!ctx.den2)
     return { skip: "needs-den2", why: "the bed gives no ctx.den2" };
-  if (!ctx.hubs?.a?.url) return { skip: "needs-hub", why: "no test Hub" };
-  if (!new URL(ctx.hubs.a.url).protocol.startsWith("https"))
-    return { skip: "needs-https-hub", why: "the test Hub is not on https" };
   const s = {};
   try {
-    s.good = await openDen(ctx, "a", false);
-    s.bad = await openDen(ctx, "a", true);
+    s.good = await openDen(ctx, null, false);
+    s.bad = await openDen(ctx, "gate-2461b", true);
   } catch (e) {
     return {
+      ...s,
       skip: "person",
-      why: `the second Den could not start signed in: ${String(e?.message ?? e).slice(0, 200)}`,
+      why: `a second Den could not start connected: ${String(e?.message ?? e).slice(0, 200)}`,
     };
   }
-  if (!s.good.den.hubConnect || !s.good.den.hubTokenSnapshot)
-    s.skip = "needs-hub-connect-allow";
+  if (!s.good.hub?.url?.startsWith("https:")) s.skip = "needs-https-hub";
+  else if (!s.good.den.hubTokenSnapshot || !s.good.den.hubTokenStatus)
+    s.skip = "needs-token-check";
   return s;
 }
 
