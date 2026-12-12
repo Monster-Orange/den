@@ -136,7 +136,7 @@ describe("issue 2568: git as the agent runs it", () => {
       path.join(home, ".gitconfig"),
       `[credential]\n\thelper = ${helper}\n`,
     );
-    const env = {
+    const env: Record<string, string> = {
       ...agentGitEnv({ signingKey: "/k/agent-key" }, githubGitPairs()),
       GH_TOKEN: TOKEN,
     };

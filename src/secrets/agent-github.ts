@@ -91,7 +91,7 @@ export async function withAgentGithub(
     pairs: r.pairs,
     ...(r.problem
       ? {
-          warning: `the agents' GitHub token (agents.github.token) could not be used (${r.problem}); the agent starts without it and does not fall back to your account`,
+          warning: `the agents' GitHub token (agents.github.token) could not be used (${r.problem}); the agent starts without it and does not fall back to your account`, // words-ok: GitHub's own word
         }
       : {}),
   };
