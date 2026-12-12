@@ -15,7 +15,7 @@ afterEach(() => {
     fs.rmSync(d, { recursive: true, force: true });
 });
 
-async function world(stderr: string) {
+async function world(stderr: string, mode: "always" | "login" = "always") {
   const t = fs.mkdtempSync(path.join(os.tmpdir(), "den-keyring-"));
   tmps.push(t);
   const bin = path.join(t, "doppler");
@@ -24,8 +24,15 @@ async function world(stderr: string) {
     `#!/bin/sh\ncat >/dev/null\necho "${stderr}" >&2\nexit 1\n`,
     { mode: 0o755 },
   );
+  const state = path.join(t, "state");
+  fs.mkdirSync(state);
+  fs.writeFileSync(
+    path.join(state, "sessions-host-job.json"),
+    JSON.stringify({ mode }),
+  );
   const save = (token: string) =>
     saveAgentToken(token, {
+      env: {},
       provider: () => new DopplerProvider({ bin }),
       ref: () => null,
       status: () => ({
@@ -35,7 +42,7 @@ async function world(stderr: string) {
         detect: { available: true },
       }),
       saveRef: () => undefined,
-      stateDir: path.join(t, "state"),
+      stateDir: state,
     });
   const lines: string[] = [];
   const server = http.createServer((req, res) => {
@@ -100,6 +107,26 @@ describe("a secrets store whose CLI token is in the login keychain (issue 2571)"
     });
     expect(r.text).not.toContain(TOKEN);
     expect(w.lines.join("\n")).not.toContain(TOKEN);
+    await w.close();
+  });
+
+  it("keeps the token out of the error even when the store repeats it", async () => {
+    const w = await world(`Token not found in system keyring: ${TOKEN}`);
+    const err = await w.save(TOKEN).catch((e: Error) => e);
+    expect(err).toMatchObject({ code: "keyring_unavailable" });
+    expect((err as Error).message).not.toContain(TOKEN);
+    expect((await w.post()).text).not.toContain(TOKEN);
+    await w.close();
+  });
+
+  it("in login mode the store's own error stands, with no keyring code", async () => {
+    const w = await world("Error: Token not found in system keyring", "login");
+    await expect(w.save(TOKEN)).rejects.not.toMatchObject({
+      code: "keyring_unavailable",
+    });
+    const r = await w.post();
+    expect(r.status).toBe(500);
+    expect(JSON.parse(r.text).code).toBeUndefined();
     await w.close();
   });
 
