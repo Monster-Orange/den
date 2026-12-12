@@ -43,6 +43,7 @@ import {
   webRouteHosts,
 } from "./render.js";
 import { RouteFileError, routeFileProblem } from "./route-file.js";
+import { setAsideLine, setAsideRejectedRoutes } from "./rejected-routes.js";
 import { StackEdgeError } from "./stack-edge.js";
 import {
   assertCaUsable,
@@ -565,6 +566,8 @@ export async function edgeUp(
       throw new Error(`edge.mounts: ${host} does not exist on this machine`);
   const certs = ensureCerts(cfg);
   const included = syncIncluded(cfg);
+  const aside = setAsideLine(setAsideRejectedRoutes(cfg.stateDir));
+  if (aside) process.stderr.write(aside + "\n");
   if (cfg.accessLog?.enabled) prepareAccessRaw(cfg.stateDir);
   const running = inspectEdge(n.container);
   const servedApi =
