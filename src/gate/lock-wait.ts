@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
+import { writeFileAtomic } from "../shared/atomic-write.js";
 import { SWAP_FLAGS } from "./swap-pressure.js";
 
 export const LOCK_BUSY_CODE = "gate_lock_busy";
@@ -71,7 +72,7 @@ function giveUps(dir: string, now: number): number[] {
 export function noteLockGiveUp(dir: string, now: number): void {
   const kept = [...giveUps(dir, now), now].slice(-KEPT);
   try {
-    fs.writeFileSync(file(dir), kept.join("\n") + "\n");
+    writeFileAtomic(file(dir), kept.join("\n") + "\n");
   } catch (e) {
     void e;
   }

@@ -55,7 +55,7 @@
     "count": 2,
     "reason": "the setup marker in the person's repo, and a temp setup script"
   },
-  "src/gate/store.ts": {
+  "src/gate/lock-wait.ts": {
     "count": 1,
     "reason": "a lock folder's pid note: a lost write is covered by the 30 s rule"
   },
