@@ -21,6 +21,11 @@ interface SyncCall {
 
 const ALLOWED: { fn: string; caller: RegExp; why: string }[] = [
   {
+    fn: "statSync",
+    caller: /^filesKey |src\/sign-in\/local-reads\.ts/,
+    why: "the sign-in Setting for reads: two stats, memoised on mtime and size",
+  },
+  {
     fn: "readFileSync",
     caller: /^readDenConfig |^readUserConfig /,
     why: "config/<product>.yml and config/local/user.yml",
@@ -137,6 +142,9 @@ beforeAll(async () => {
     delayS: 0,
     preload: [path.join(__dirname, "helpers", "sync-spy.mjs")],
   });
+  const settled = new Date(Date.now() - 60_000);
+  for (const f of ["den.yml", "local/user.yml"])
+    fs.utimesSync(path.join(root, "config", f), settled, settled);
 }, 40_000);
 
 afterAll(async () => {
