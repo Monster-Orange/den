@@ -1907,6 +1907,9 @@
     "set.agents.hub_delivery_loop": "Ciclo de entrega de Hub",
     "set.agents.hub_delivery_loop.d":
       "Activado, cada agente que Den inicia en un proyecto conectado a Hub recibe el ciclo de entrega en sus instrucciones: documentos de requisitos en Hub, issues enlazados completos, revisión y comentarios en los hilos de Hub, estado desde git. Desactivado para todos los proyectos de aquí, salvo que un proyecto lo active. Llega a un agente en su próximo inicio.",
+    "set.agents.hub_delivery_max_queue_days": "Elementos de Hub guardados durante",
+    "set.agents.hub_delivery_max_queue_days.d":
+      "Cuántos días guarda Den un comentario o mensaje de Hub que espera a un agente que aún no puede recibirlo (detenido, ocupado o esperando tu respuesta): de 1 a 365. Pasado ese tiempo, Den lo descarta y te avisa de que no se entregó. El reloj vuelve a empezar cuando Den se reinicia. __DEN_CLI__ config hub.delivery_max_queue_days=7",
     "set.agents.hub_groups": "Grupos de Hub",
     "set.agents.hub_groups.d":
       "Si la página Agentes muestra los grupos de tu Hub (Grupo, junto a Proyecto en el selector de la lista). Automático: cuando tu Den Hub admite grupos. Desactivado: Den nunca se los pide a Hub. __DEN_CLI__ config hub.groups=auto",
@@ -2016,6 +2019,10 @@
       "Intervalo de códigos incorrectos, en segundos",
     "set.access.approve_window.d":
       "Durante cuánto tiempo se cuentan los códigos incorrectos. Cuando pasa, se puede volver a intentar aprobar. __DEN_CLI__ config web.approve_window_seconds=30",
+    "set.access.local_reads_need_proof":
+      "Leer desde esta máquina requiere iniciar sesión",
+    "set.access.local_reads_need_proof.d":
+      "Desactivado, cualquier cosa en esta máquina puede leer las páginas de Den sin iniciar sesión, incluidos los contenedores. Activado, para leer hace falta haber iniciado sesión o el token propio de un agente, así que abre Den en su dirección https.",
     "set.access.agent_view": "Los agentes pueden ver las páginas, solo lectura",
     "set.access.agent_view.d":
       "Activado, un agente que funciona aquí puede abrir estas páginas en solo lectura, como él mismo, para mirar o hacer una captura. No cambia nada, y cada página que abre queda registrada con su nombre. Desactivado, se le dice al agente que las vistas están desactivadas.",

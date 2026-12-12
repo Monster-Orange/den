@@ -100,7 +100,27 @@ export async function rig(over: Partial<AgentsDeps> = {}): Promise<Rig> {
   for (const ws of ["north", "south"])
     fs.mkdirSync(wsDir(ws), { recursive: true });
 
-  const { factory, made } = scriptedFactory();
+  const { factory: raw, made } = scriptedFactory();
+  const factory: PtyFactory = (file, args, opts) => {
+    const p = raw(file, args, opts) as ScriptedPty;
+    const put = p.write.bind(p);
+    p.write = (b: Buffer) => {
+      put(b);
+      const esc = String.fromCharCode(27);
+      const t = b
+        .toString()
+        .split(`${esc}[200~`)
+        .join("")
+        .split(`${esc}[201~`)
+        .join("")
+        .split(`${esc}\r`)
+        .join("\r\n")
+        .split("\\\r")
+        .join("\r\n");
+      if (t !== "\r") p.emit(t);
+    };
+    return p;
+  };
   const load: { available: true; factory: PtyFactory } = {
     available: true,
     factory,

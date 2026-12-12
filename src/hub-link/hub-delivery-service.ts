@@ -37,6 +37,7 @@ import {
 import { getStateDir } from "../shared/paths.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { embedSettings } from "../apps/embed-settings.js";
+import { deliveryMaxQueueDays, HUB_QUEUE_DAYS } from "./hub-loop.js";
 import { fixtureTestInstall } from "../test-installs/fixture-projects.js";
 
 const PUMP_MS = 2000;
@@ -75,6 +76,19 @@ const MARK_CODES: ReadonlySet<string> = new Set([
   "approval",
   "paused",
 ]);
+
+function agentInstance(id: string): string | null {
+  const rec = readRecord(getStateDir(), id);
+  return rec ? `${rec.recordId ?? ""}|${rec.workspace}` : null;
+}
+
+function queueMaxAgeMs(): number {
+  try {
+    return deliveryMaxQueueDays(readUserConfig()) * 86_400_000;
+  } catch {
+    return HUB_QUEUE_DAYS.def * 86_400_000;
+  }
+}
 
 export async function heldWhyOf(
   ops: Pick<
@@ -452,6 +466,11 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
       state: (id) => ops.agentInputState(d, id, o.waiting()),
       type: (id, text) => ops.typeIntoAgent(d, id, text, { onDraft: "refuse" }),
       notAtPrompt: (id) => ops.heldNotAtPrompt(id),
+      instance: agentInstance,
+      owns: async (id, project) => {
+        const rec = readRecord(getStateDir(), id);
+        return !!rec && (rec.workspace === project || rec.project === project);
+      },
       why: (id) => heldWhyOf(ops, d, id, (x) => o.waitingWhy?.(x) ?? null),
       hubTools: (id) => {
         const rec = readRecord(getStateDir(), id);
@@ -532,6 +551,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
         return 256 * 1024;
       }
     },
+    queueMaxAgeMs,
     heartbeatMs: o.heartbeatSeconds * 1000,
     pollMs: o.pollSeconds * 1000,
     log: o.log,

@@ -700,6 +700,19 @@ export const AGENT_ROWS = [
       ctx.post({ hub_delivery_loop: v === true ? null : false }),
   },
   {
+    id: "agents.hub_delivery_max_queue_days",
+    category: "hub",
+    label: "Hub items kept for",
+    description:
+      "How many days Den keeps a Hub comment or message waiting for an agent that can't take it yet (stopped, busy, or asking you something): 1 to 365. After that Den drops it and tells you it wasn't delivered. The clock restarts when Den restarts. __DEN_CLI__ config hub.delivery_max_queue_days=7",
+    keywords: ["hub", "delivery", "queue", "days", "expire", "held", "agents"],
+    scope: "user",
+    keys: ["hub_delivery_max_queue_days"],
+    control: { type: "number", min: 1, max: 365, step: 1, unit: "days" },
+    read: (ctx) => ctx.data.hub_delivery_max_queue_days ?? 7,
+    write: (v, ctx) => ctx.post({ hub_delivery_max_queue_days: v }),
+  },
+  {
     id: "agents.hub_groups",
     category: "hub",
     label: "Groups from Hub",

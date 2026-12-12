@@ -4,7 +4,7 @@ import {
   readHubMcpInit,
 } from "../../shared/agents/hub-mcp-connect.js";
 import { HUB_SERVER } from "../../hub-link/hub.js";
-import { listRecords } from "../../shared/agents/records.js";
+import { listRecords, readRecord } from "../../shared/agents/records.js";
 import {
   AgentError,
   agentDialogKind,
@@ -61,6 +61,14 @@ export interface McpReconnect {
   waiting(): string[];
 }
 
+const idleNoDialog = async (
+  d: AgentsResolved,
+  id: string,
+  quietMs: number,
+): Promise<boolean> =>
+  !(await agentDialogKind(d, id)) &&
+  (await agentInputState(d, id, new Set(), quietMs)) === "idle";
+
 export function mcpReconnect(
   d: AgentsResolved,
   opts: {
@@ -82,6 +90,7 @@ export function mcpReconnect(
     id: string,
     line: string,
     hold: (why: string) => void,
+    recordId?: string,
   ): Promise<{ told: true } | { told: false; why: string } | null> => {
     const dialog = await agentDialogKind(d, id);
     if (dialog) return (hold(`its person's ${dialog} dialog is open`), null);
@@ -90,10 +99,8 @@ export function mcpReconnect(
     if (st === "stopped") return { told: false, why: "it stopped" };
     if (st === "idle") {
       const r = await typeIntoAgent(d, id, line, {
-        ready: async () =>
-          !(await agentDialogKind(d, id)) &&
-          (await agentInputState(d, id, new Set(), opts.quietMs ?? 1500)) ===
-            "idle",
+        recordId,
+        ready: () => idleNoDialog(d, id, opts.quietMs ?? 1500),
       });
       if (r === true) return { told: true };
       if (r === false) hold("its screen didn't take it; Den tries again");
@@ -114,6 +121,7 @@ export function mcpReconnect(
     line: string,
   ): Promise<void> => {
     const n = { held: false };
+    const recordId = readRecord(d.stateDir(), id)?.recordId;
     notes.set(id, n);
     const hold = (why: string) => {
       if (n.held) return;
@@ -125,7 +133,7 @@ export function mcpReconnect(
       if (notes.get(id) !== n) return;
       let t: Awaited<ReturnType<typeof look>> = null;
       try {
-        t = await look(id, line, hold);
+        t = await look(id, line, hold, recordId);
       } catch (err) {
         opts.log?.(
           `agent ${id}: Den's note about Hub's tools: ${(err as Error)?.message ?? err}; Den tries again`,

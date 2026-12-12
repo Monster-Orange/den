@@ -7,6 +7,7 @@ import {
   type LaunchInput,
 } from "../../../src/shared/agents/runtimes.js";
 import { stateDirDenyRules } from "../../../src/shared/agents/den-claude.js";
+import { readDenied } from "./helpers/claude-rules.js";
 
 const persona: Persona = {
   id: "planner",
@@ -56,8 +57,8 @@ describe("issue 816: announced test installs' state folders", () => {
 
   it("are denied like the agent's own Den's", () => {
     const rules = deny(input({ otherStateDirs: [other] }));
-    for (const r of stateDirDenyRules(other)) expect(rules).toContain(r);
-    expect(rules).toContain(`Read(/${other}/web.secret)`);
+    for (const t of ["web.secret", "actor-tokens.json", "hub/token"])
+      expect(readDenied(rules, `${other}/${t}`)).toBe(true);
   });
 
   it("the agent's own rules stay", () => {

@@ -140,5 +140,12 @@
     "set.cli.github_token": "GitHub token for agents",
     "set.cli.github_token.d":
       "A GitHub token that agents get when they start, so gh and git work as whoever the token belongs to (a machine login, not you). Saved on this machine in a file only you can read. It is never shown.",
+    "set.agents.hub_delivery_max_queue_days": "Hub items kept for",
+    "set.agents.hub_delivery_max_queue_days.d":
+      "How many days Den keeps a Hub comment or message waiting for an agent that can't take it yet (stopped, busy, or asking you something): 1 to 365. After that Den drops it and tells you it wasn't delivered. The clock restarts when Den restarts. __DEN_CLI__ config hub.delivery_max_queue_days=7",
+    "set.access.local_reads_need_proof":
+      "Reading from this machine needs sign-in",
+    "set.access.local_reads_need_proof.d":
+      "Off, anything on this machine can read Den's pages without signing in, containers included. On, reading needs your sign-in or an agent's own token, so open Den at its https address.",
   });
 })(window.denMessages);
