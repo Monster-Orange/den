@@ -137,6 +137,13 @@
     "gh.removeTitle": "Remove the GitHub token?",
     "gh.removeBody":
       "Agents started from now on work as you on GitHub again.",
+    "gh.err.write":
+      "Den couldn't write the token file on this machine. Check that the disk isn't full, then save again.",
+    "gh.err.token":
+      "That doesn't look like a token. Paste the whole token on one line.",
+    "gh.err.person":
+      "Only a person can change this. Open Settings in your own browser.",
+    "gh.err.other": "Check that Den is running, then try again.",
     "set.cli.github_token": "GitHub token for agents",
     "set.cli.github_token.d":
       "A GitHub token that agents get when they start, so gh and git work as whoever the token belongs to (a machine login, not you). Saved on this machine in a file only you can read. It is never shown.",

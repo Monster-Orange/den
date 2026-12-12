@@ -4703,6 +4703,14 @@
     "op.removeBody":
       "Los agentes que arranquen a partir de ahora no podrán leer 1Password.",
     "gh.field": "Token (ghp_… o github_pat_…)",
+    "gh.err.write":
+      "Den no pudo escribir el archivo del token en esta máquina. Comprueba que el disco no esté lleno y vuelve a guardar.",
+    "gh.err.token":
+      "Eso no parece un token. Pega el token entero en una sola línea.",
+    "gh.err.person":
+      "Solo una persona puede cambiarlo. Abre Ajustes en tu propio navegador.",
+    "gh.err.other":
+      "Comprueba que Den esté en marcha y vuelve a intentarlo.",
     "gh.removeTitle": "¿Quitar el token de GitHub?",
     "gh.removeBody":
       "Los agentes que arranquen a partir de ahora volverán a trabajar como tú en GitHub.",

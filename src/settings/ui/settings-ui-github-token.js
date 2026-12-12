@@ -15,15 +15,33 @@ const words = () => ({
     "gh.removeBody",
     "Agents started from now on work as you on GitHub again.",
   ),
-  failed: L("set.ui.notSaved", "Not saved"),
 });
 
+const why = (r) =>
+  ({
+    not_saved: L(
+      "gh.err.write",
+      "Den couldn't write the token file on this machine. Check that the disk isn't full, then save again.",
+    ),
+    bad_token: L(
+      "gh.err.token",
+      "That doesn't look like a token. Paste the whole token on one line.",
+    ),
+    person_only: L(
+      "gh.err.person",
+      "Only a person can change this. Open Settings in your own browser.",
+    ),
+  })[r?.code] ??
+  L("gh.err.other", "Check that Den is running, then try again.");
+
 async function send(ctx, method, body, button) {
-  const r = await ctx.shell.busyAction(
-    "save",
-    (headers) => ctx.shell.api(method, URL_PATH, body, { headers }),
-    { button },
-  );
+  const r = await ctx.shell
+    .busyAction(
+      "save",
+      (headers) => ctx.shell.api(method, URL_PATH, body, { headers }),
+      { button },
+    )
+    .catch((e) => ({ ok: false, code: e?.code }));
   if (r?.ok) ctx.data.github_token = r.github_token;
   return r;
 }
@@ -39,10 +57,10 @@ export function drawGithubToken(host, ctx) {
   const note = host.querySelector("[data-gh-note]");
   const run = async (method, body, button) => {
     note.hidden = true;
-    const r = await send(ctx, method, body, button).catch(() => null);
+    const r = await send(ctx, method, body, button);
     if (r?.ok) return drawGithubToken(host, ctx);
     if (r === undefined) return;
-    note.textContent = w.failed;
+    note.textContent = why(r);
     note.hidden = false;
   };
   host.querySelector("[data-gh-save]").addEventListener("click", (e) => {
@@ -126,6 +144,6 @@ drawGithubToken.act = async (action, ctx, el) => {
     r = await send(ctx, "POST", { token }, button);
   } else return false;
   if (r === undefined) return false;
-  if (!r.ok) throw new Error(words().failed);
+  if (!r.ok) throw new Error(why(r));
   return true;
 };
