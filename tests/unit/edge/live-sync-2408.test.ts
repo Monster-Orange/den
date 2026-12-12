@@ -4,8 +4,12 @@ import * as os from "os";
 import * as path from "path";
 import {
   LIVE_SYNC_SCRIPT,
+  NO_LIVE_FOLDER,
+  routeFileNames,
   routeFilesTar,
+  syncEdgeRoutes,
   syncLiveRoutes,
+  withSyncLock,
 } from "../../../src/edge/live-sync.js";
 
 const dirs: string[] = [];
@@ -41,7 +45,10 @@ function fake(codes: { exec: number; running: string }) {
 describe("the route files are copied into the running edge (issue 2408)", () => {
   it("sends every route file from the host as one stream, only yaml files", () => {
     const d = state({ "a.yml": "x", "b.yaml": "y", "notes.txt": "z" });
-    const names = routeFilesTar(path.join(d, "dynamic")).toString("latin1");
+    const names = routeFilesTar(
+      path.join(d, "dynamic"),
+      routeFileNames(path.join(d, "dynamic")),
+    ).toString("latin1");
     expect(names).toContain("a.yml");
     expect(names).toContain("b.yaml");
     expect(names).not.toContain("notes.txt");
@@ -49,7 +56,7 @@ describe("the route files are copied into the running edge (issue 2408)", () => 
 
   it("an empty folder sends nothing, so the edge's copy is emptied", () => {
     const d = state({});
-    expect(routeFilesTar(path.join(d, "dynamic")).length).toBe(0);
+    expect(routeFileNames(path.join(d, "dynamic"))).toEqual([]);
   });
 
   it("runs the sync script inside the named edge with the stream on stdin", () => {
@@ -77,5 +84,82 @@ describe("the route files are copied into the running edge (issue 2408)", () => 
       expect.objectContaining({ code: "edge_routes.sync_failed" }),
     );
     expect(f.calls.filter((c) => c.args[0] === "exec")).toHaveLength(3);
+  });
+
+  it("an unreadable host folder throws, never an empty copy; only a missing folder is empty", () => {
+    const d = state({ "a.yml": "x" });
+    expect(routeFileNames(path.join(d, "none"))).toEqual([]);
+    expect(() => routeFileNames(path.join(d, "dynamic", "a.yml"))).toThrow(
+      expect.objectContaining({ code: "ENOTDIR" }),
+    );
+  });
+
+  it("the script gets the manifest (the file names) and checks it against the stream before deleting", () => {
+    const d = state({ "a.yml": "x", "b.yml": "y" });
+    const f = fake({ exec: 0, running: "true" });
+    syncLiveRoutes("edge-c", d, f.exec, 3, () => {});
+    const args = f.calls[0].args;
+    expect(args.slice(-2)).toEqual(["a.yml", "b.yml"]);
+    expect(LIVE_SYNC_SCRIPT.indexOf("tar -x")).toBeLessThan(
+      LIVE_SYNC_SCRIPT.indexOf("rm -f"),
+    );
+    expect(LIVE_SYNC_SCRIPT).toContain("exit 43");
+  });
+
+  it("each copy uses its own temp folder in the edge", () => {
+    expect(LIVE_SYNC_SCRIPT).toContain("mktemp -d");
+    expect(LIVE_SYNC_SCRIPT).not.toContain("rm -rf /tmp/den-route-files\n");
+  });
+
+  it("a second copy waits for the first: one lock around reading and applying", () => {
+    const d = state({ "a.yml": "x" });
+    const order: string[] = [];
+    withSyncLock(d, () => {
+      order.push("outer");
+      expect(() => withSyncLock(d, () => order.push("inner"), 100)).toThrow(
+        expect.objectContaining({ code: "edge_routes.sync_busy" }),
+      );
+    });
+    expect(order).toEqual(["outer"]);
+    withSyncLock(d, () => order.push("after"));
+    expect(order).toEqual(["outer", "after"]);
+    expect(fs.existsSync(path.join(d, "live-sync.lock"))).toBe(false);
+  });
+
+  it("an edge from before the update (no live folder): old behaviour, said once, no error", () => {
+    const d = state({ "a.yml": "x" });
+    const said: string[] = [];
+    const exec = (_c: string, args: string[]) => {
+      return args[0] === "exec"
+        ? { code: NO_LIVE_FOLDER, out: "", err: "" }
+        : { code: 0, out: "true", err: "" };
+    };
+    expect(
+      syncLiveRoutes(
+        "edge-c",
+        d,
+        exec,
+        3,
+        () => {},
+        (l) => said.push(l),
+      ),
+    ).toBe("old-edge");
+    syncLiveRoutes(
+      "edge-c",
+      d,
+      exec,
+      3,
+      () => {},
+      (l) => said.push(l),
+    );
+    expect(said).toHaveLength(1);
+    expect(said[0]).toContain("edge_routes.old_edge");
+  });
+});
+
+describe("an edge Den does not manage is never copied into (issue 2408)", () => {
+  it("syncEdgeRoutes skips it without running docker", () => {
+    const edge = { managed: false, org: "x", stateDir: "/none" } as never;
+    expect(syncEdgeRoutes(edge)).toBe("unmanaged");
   });
 });

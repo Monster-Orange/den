@@ -134,7 +134,6 @@ export async function composeHealth(
   return judgeStackRows(listing.rows, target.project, target.service);
 }
 
-
 export type ContainerHealthTarget =
   | { project: string; service: string; container_name?: undefined }
   | { container_name: string; project?: undefined; service?: undefined };

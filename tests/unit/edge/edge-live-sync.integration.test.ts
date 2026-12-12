@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "@jest/globals";
-import { execFileSync, spawnSync } from "child_process";
+import { execFile, execFileSync, spawnSync } from "child_process";
 import * as crypto from "crypto";
 import * as fs from "fs";
 import * as http from "http";
@@ -268,5 +268,64 @@ describe("the edge reads a volume that Den fills through exec (issue 2408)", () 
         20_000,
       ),
     ).toBeLessThan(20_000);
+  }, 240_000);
+
+  it("an edge from the previous version (no live folder) keeps working: the copy reports old-edge and nothing throws", async () => {
+    if (!started) return;
+    const port = await freePort();
+    const cfg = cfgFor(dir);
+    spawnSync("docker", ["rm", "-f", NAME], { stdio: "ignore" });
+    runEdge(cfg, port, true);
+    expect(
+      syncLiveRoutes(
+        NAME,
+        dir,
+        undefined,
+        5,
+        () => {},
+        () => {},
+      ),
+    ).toBe("old-edge");
+    expect(
+      await until(
+        port,
+        "first.empty.localhost",
+        (s) => s !== 404 && s !== 0,
+        20_000,
+      ),
+    ).toBeLessThan(20_000);
+  }, 240_000);
+
+  it("two copies at once from different processes leave every route live", async () => {
+    if (!started) return;
+    const port = await freePort();
+    const cfg = cfgFor(dir);
+    spawnSync("docker", ["rm", "-f", NAME], { stdio: "ignore" });
+    runEdge(cfg, port);
+    fs.writeFileSync(path.join(dir, "dynamic", "stack-p1.yml"), route("p1", 1));
+    fs.writeFileSync(path.join(dir, "dynamic", "stack-p2.yml"), route("p2", 2));
+    const entry = path.resolve(__dirname, "../../../src/edge/live-sync.ts");
+    const code = `import { syncLiveRoutes } from ${JSON.stringify(entry)}; syncLiveRoutes(${JSON.stringify(NAME)}, ${JSON.stringify(dir)});`;
+    await Promise.all(
+      [0, 1].map(
+        () =>
+          new Promise<void>((resolve) =>
+            execFile(
+              path.resolve(__dirname, "../../../node_modules/.bin/tsx"),
+              ["-e", code],
+              () => resolve(),
+            ),
+          ),
+      ),
+    );
+    for (const host of ["p1", "p2", "first"])
+      expect(
+        await until(
+          port,
+          `${host}.empty.localhost`,
+          (s) => s !== 404 && s !== 0,
+          20_000,
+        ),
+      ).toBeLessThan(20_000);
   }, 240_000);
 });

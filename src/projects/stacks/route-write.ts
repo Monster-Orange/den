@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
-import { syncLiveRoutes } from "../../edge/live-sync.js";
+import { syncEdgeRoutes } from "../../edge/live-sync.js";
 import {
   beginRouteWatch,
   settleWatches,
@@ -43,8 +43,7 @@ export function writeStackRoutes(
   if (!Object.keys(s.routes).length) {
     fs.rmSync(file, { force: true });
     clearRejected(ctx.edge.stateDir, path.basename(file));
-    if (!batch)
-      syncLiveRoutes(edgeNames(ctx.edge.org).container, ctx.edge.stateDir);
+    if (!batch) syncEdgeRoutes(ctx.edge);
     return;
   }
   const project = projectName(s.name, ctx.workspace);
@@ -72,7 +71,7 @@ export function writeStackRoutes(
   );
   if (batch) batch.push(watch);
   else {
-    syncLiveRoutes(container, ctx.edge.stateDir);
+    syncEdgeRoutes(ctx.edge);
     const [rejected] = settleWatches([watch]);
     if (rejected) throw rejected;
   }

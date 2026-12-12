@@ -108,6 +108,7 @@ export interface RouteWatch {
   container: string;
   file: string;
   probe?: Probe;
+  mirror?: boolean;
   answeredBefore: boolean;
   at: number;
 }
@@ -118,6 +119,7 @@ export function beginWatch(
     container: string;
     file: string;
     probe?: Probe;
+    mirror?: boolean;
   },
   now: () => number = realDeps.now,
 ): RouteWatch {
@@ -153,7 +155,8 @@ export function settleWatches(
           path.join(w.stateDir, "dynamic", w.file),
           path.join(to, w.file),
         );
-        (deps.sync ?? syncLiveRoutes)(w.container, w.stateDir);
+        if (w.mirror !== false)
+          (deps.sync ?? syncLiveRoutes)(w.container, w.stateDir);
         errors.push(new ProviderRejectedError(w.file, line));
         pending.delete(w);
       } else if (!w.answeredBefore && w.probe?.() === true) pending.delete(w);
@@ -177,6 +180,7 @@ export function beginRouteWatch(
     stateDir: edge.stateDir,
     container,
     file,
+    mirror: edge.managed !== false,
     probe: routeLoadedProbe(
       edge,
       routeHost(route, edgeDomains(edge)[0]),
