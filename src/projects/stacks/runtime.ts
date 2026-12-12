@@ -13,6 +13,7 @@ import {
   stackCertificate,
 } from "./stack-cert.js";
 import { StackEdgeError } from "../../edge/stack-edge.js";
+import { syncLiveRoutes } from "../../edge/live-sync.js";
 import {
   beginWatch,
   routeLoadedProbe,
@@ -418,6 +419,8 @@ function writeStackRoutes(
   if (!Object.keys(s.routes).length) {
     fs.rmSync(file, { force: true });
     clearRejected(ctx.edge.stateDir, path.basename(file));
+    if (!batch)
+      syncLiveRoutes(edgeNames(ctx.edge.org).container, ctx.edge.stateDir);
     return;
   }
   const project = projectName(s.name, ctx.workspace);
@@ -452,6 +455,7 @@ function writeStackRoutes(
   );
   if (batch) batch.push(watch);
   else {
+    syncLiveRoutes(container, ctx.edge.stateDir);
     const [rejected] = settleWatches([watch]);
     if (rejected) throw rejected;
   }
@@ -532,6 +536,8 @@ export function rejoinEdgeNetworks(
       live.push({ project, nets: [...new Set(nets)].sort() });
     }
   }
+  if (watches.length)
+    syncLiveRoutes(edgeNames(edge.org).container, edge.stateDir);
   for (const rejected of settleWatches(watches))
     failed(rejected.file.replace(/^stack-|\.ya?ml$/g, ""), rejected);
   live.push(...otherDensNetworks(edge));
@@ -663,6 +669,7 @@ export function stackDown(ctx: StackContext, s: StackConfig): void {
   const routes = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
   fs.rmSync(routes, { force: true });
   clearRejected(ctx.edge.stateDir, path.basename(routes));
+  syncLiveRoutes(edgeNames(ctx.edge.org).container, ctx.edge.stateDir);
   const edge = edgeNames(ctx.edge.org).container;
   const dir = repoDir(s);
   const override = path.join(stackDir(ctx, s), "override.yml");

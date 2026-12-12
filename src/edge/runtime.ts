@@ -44,6 +44,7 @@ import {
 } from "./render.js";
 import { RouteFileError, routeFileProblem } from "./route-file.js";
 import { setAsideLine, setAsideRejectedRoutes } from "./rejected-routes.js";
+import { syncLiveRoutes } from "./live-sync.js";
 import { StackEdgeError } from "./stack-edge.js";
 import {
   assertCaUsable,
@@ -124,6 +125,7 @@ export function syncEdgeProof(
   }
   if (have === proof && now === want) return "current";
   writeEdgeDynamic(cfg.stateDir, want);
+  syncLiveRoutes(edgeNames(cfg.org).container, cfg.stateDir);
   return have && proof !== have ? "rotated" : "written";
 }
 
@@ -601,6 +603,7 @@ export async function edgeUp(
   write(compose, renderEdgeCompose(cfg, root));
   const began = Date.now();
   must("docker", ["compose", "-f", compose, "up", "-d", "--remove-orphans"]);
+  syncLiveRoutes(n.container, cfg.stateDir);
   const outcome: EdgeUpOutcome = edgeUpOutcome(
     before,
     inspectEdge(n.container),

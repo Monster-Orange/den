@@ -124,7 +124,7 @@ afterAll(() => {
 
 describe("edge up inspects the edge once before compose up", () => {
   it("a running edge without the API: one inspect, then up", () => {
-    write(box, running(["--providers.file.directory=/etc/edge/dynamic"]));
+    write(box, running(["--providers.file.directory=/etc/edge/live"]));
     const r = den(["edge", "up"]);
     expect(r.code).toBe(0);
     expect(upTo(calls())).toEqual(["inspect", "up"]);
@@ -134,7 +134,7 @@ describe("edge up inspects the edge once before compose up", () => {
     write(
       box,
       running([
-        "--providers.file.directory=/etc/edge/dynamic",
+        "--providers.file.directory=/etc/edge/live",
         "--api.insecure=true",
       ]),
     );

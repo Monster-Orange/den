@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { sh } from "./exec.js";
+import { syncLiveRoutes } from "./live-sync.js";
 import { edgeHttps } from "./render.js";
 import type { EdgeConfig } from "./types.js";
 import { REJECTED_DIR, clearRejected } from "./rejected-routes.js";
@@ -9,6 +10,7 @@ export interface ProviderCheckDeps {
   logs: (container: string, sinceIso: string) => string | null;
   wait: (ms: number) => void;
   now: () => number;
+  sync?: (container: string, stateDir: string) => void;
 }
 
 const realDeps: ProviderCheckDeps = {
@@ -151,6 +153,7 @@ export function settleWatches(
           path.join(w.stateDir, "dynamic", w.file),
           path.join(to, w.file),
         );
+        (deps.sync ?? syncLiveRoutes)(w.container, w.stateDir);
         errors.push(new ProviderRejectedError(w.file, line));
         pending.delete(w);
       } else if (!w.answeredBefore && w.probe?.() === true) pending.delete(w);

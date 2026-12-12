@@ -1,0 +1,81 @@
+import { afterEach, describe, expect, it } from "@jest/globals";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+import {
+  LIVE_SYNC_SCRIPT,
+  routeFilesTar,
+  syncLiveRoutes,
+} from "../../../src/edge/live-sync.js";
+
+const dirs: string[] = [];
+afterEach(() => {
+  for (const d of dirs.splice(0))
+    fs.rmSync(d, { recursive: true, force: true });
+});
+
+function state(files: Record<string, string>): string {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "den-2408-live-"));
+  dirs.push(d);
+  fs.mkdirSync(path.join(d, "dynamic"));
+  for (const [f, t] of Object.entries(files))
+    fs.writeFileSync(path.join(d, "dynamic", f), t);
+  return d;
+}
+
+type Call = { args: string[]; input?: Buffer | string };
+
+function fake(codes: { exec: number; running: string }) {
+  const calls: Call[] = [];
+  return {
+    calls,
+    exec: (_cmd: string, args: string[], o?: { input?: Buffer | string }) => {
+      calls.push({ args, input: o?.input });
+      return args[0] === "exec"
+        ? { code: codes.exec, out: "", err: "boom" }
+        : { code: 0, out: codes.running, err: "" };
+    },
+  };
+}
+
+describe("the route files are copied into the running edge (issue 2408)", () => {
+  it("sends every route file from the host as one stream, only yaml files", () => {
+    const d = state({ "a.yml": "x", "b.yaml": "y", "notes.txt": "z" });
+    const names = routeFilesTar(path.join(d, "dynamic")).toString("latin1");
+    expect(names).toContain("a.yml");
+    expect(names).toContain("b.yaml");
+    expect(names).not.toContain("notes.txt");
+  });
+
+  it("an empty folder sends nothing, so the edge's copy is emptied", () => {
+    const d = state({});
+    expect(routeFilesTar(path.join(d, "dynamic")).length).toBe(0);
+  });
+
+  it("runs the sync script inside the named edge with the stream on stdin", () => {
+    const d = state({ "a.yml": "x" });
+    const f = fake({ exec: 0, running: "true" });
+    expect(syncLiveRoutes("edge-c", d, f.exec, 3, () => {})).toBe("synced");
+    expect(f.calls[0].args.slice(0, 4)).toEqual(["exec", "-i", "edge-c", "sh"]);
+    expect(f.calls[0].args).toContain(LIVE_SYNC_SCRIPT);
+    expect((f.calls[0].input as Buffer).length).toBeGreaterThan(0);
+  });
+
+  it("a stopped edge is reported, never an error: the host files stay for the next edge up", () => {
+    const d = state({ "a.yml": "x" });
+    const f = fake({ exec: 1, running: "false" });
+    expect(syncLiveRoutes("edge-c", d, f.exec, 3, () => {})).toBe(
+      "not-running",
+    );
+    expect(fs.existsSync(path.join(d, "dynamic", "a.yml"))).toBe(true);
+  });
+
+  it("a running edge that keeps failing is an error with its code, after the retries", () => {
+    const d = state({ "a.yml": "x" });
+    const f = fake({ exec: 1, running: "true" });
+    expect(() => syncLiveRoutes("edge-c", d, f.exec, 3, () => {})).toThrow(
+      expect.objectContaining({ code: "edge_routes.sync_failed" }),
+    );
+    expect(f.calls.filter((c) => c.args[0] === "exec")).toHaveLength(3);
+  });
+});
