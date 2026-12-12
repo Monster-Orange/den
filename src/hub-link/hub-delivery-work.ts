@@ -1,0 +1,82 @@
+import type { Delivery } from "./hub-delivery.js";
+import type { AgentHubWork, DeliveryAgents } from "./hub-delivery-types.js";
+
+const QUEUE_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
+
+export function hubWorkOf(
+  active: { ids: string[]; artifact?: string; url?: string } | undefined,
+  queue: Delivery[] | undefined,
+  notAtPrompt: boolean,
+): AgentHubWork | null {
+  const q = queue?.length ?? 0;
+  if (!active && !q) return null;
+  const next = queue?.[0];
+  const artifact = active?.artifact ?? next?.thread.artifact;
+  const url = active?.url ?? next?.thread.url;
+  return {
+    working: active?.ids.length ?? 0,
+    queued: q,
+    ...(q && notAtPrompt ? { held: "not_at_prompt" as const } : {}),
+    ...(artifact ? { artifact } : {}),
+    ...(url ? { url } : {}),
+  };
+}
+
+export class QueueAge {
+  private at = new Map<string, number>();
+  private born = new Map<string, string>();
+
+  constructor(
+    private readonly now: () => number,
+    private readonly maxMs: () => number = () => QUEUE_MAX_AGE_MS,
+    private readonly instanceOf?: (agent: string) => string | null,
+  ) {}
+
+  mark(id: string, agent: string, instance?: unknown): void {
+    this.at.set(id, this.now());
+    const born =
+      typeof instance === "string" ? instance : this.instanceOf?.(agent);
+    if (born != null) this.born.set(id, born);
+  }
+
+  forget(id: string): void {
+    this.at.delete(id);
+    this.born.delete(id);
+  }
+
+  saved(id: string): { instance?: string } {
+    const born = this.born.get(id);
+    return born === undefined ? {} : { instance: born };
+  }
+
+  async type(
+    agents: Pick<DeliveryAgents, "type">,
+    agent: string,
+    items: Delivery[],
+    text: string,
+  ): Promise<boolean> {
+    return !this.replaced(agent, items) && (await agents.type(agent, text));
+  }
+
+  private replaced(agent: string, items: Delivery[]): boolean {
+    return items.some((dv) => {
+      const born = this.born.get(dv.id);
+      return born !== undefined && this.instanceOf?.(agent) !== born;
+    });
+  }
+
+  async stale(
+    agent: string,
+    items: Delivery[],
+    belongs: (dv: Delivery) => Promise<boolean>,
+  ): Promise<Delivery[]> {
+    const out: Delivery[] = [];
+    for (const dv of items) {
+      const at = this.at.get(dv.id);
+      if (at !== undefined && this.now() - at > this.maxMs()) out.push(dv);
+      else if (this.replaced(agent, [dv])) out.push(dv);
+      else if (dv.project && !(await belongs(dv))) out.push(dv);
+    }
+    return out;
+  }
+}
