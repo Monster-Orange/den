@@ -247,7 +247,7 @@ export async function startAgentsPageServer(
       webSecret: secret,
     });
   }
-  const { factory, made } = scriptedFactory();
+  const { factory, made } = scriptedFactory(true);
   const load: PtyLoad = { available: true, factory };
   const host = new SessionHost({
     stateDir,
