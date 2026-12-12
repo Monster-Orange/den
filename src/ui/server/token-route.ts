@@ -11,7 +11,6 @@ export interface TokenRouteDeps<V> {
 }
 
 export interface TokenRouteSpec {
-  path: string;
   key: string;
   what: string;
 }
@@ -21,11 +20,9 @@ const TOKEN_RE = /^[\x21-\x7e]{1,4096}$/;
 export function handleTokenRoute<V>(
   req: http.IncomingMessage,
   res: http.ServerResponse,
-  pathname: string,
   d: TokenRouteDeps<V>,
   spec: TokenRouteSpec,
 ): boolean {
-  if (pathname !== spec.path) return false;
   if (req.method !== "POST" && req.method !== "DELETE") return false;
   const refuse = (code: string, error: string, status: number) =>
     d.sendJson(res, { ok: false, code, error }, status);

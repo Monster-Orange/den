@@ -17,8 +17,8 @@ export const handleOpTokenRoute = (
   pathname: string,
   d: OpTokenRouteDeps,
 ): boolean =>
-  handleTokenRoute(req, res, pathname, d, {
-    path: "/api/secrets/op-token",
+  pathname === "/api/secrets/op-token" &&
+  handleTokenRoute(req, res, d, {
     key: "op_token",
     what: "1Password token",
   });

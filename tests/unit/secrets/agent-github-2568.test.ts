@@ -15,8 +15,13 @@ import {
   agentGithubEnv,
   githubGitPairs,
   readAgentGithub,
+  readAgentGithubFile,
 } from "../../../src/secrets/agent-github.js";
 import { agentGitEnv } from "../../../src/shared/agents/git-signing.js";
+import {
+  DEFAULT_ENV_HOLD,
+  envHoldScript,
+} from "../../../src/shared/agents/env-hold.js";
 import type { UserConfig } from "../../../src/shared/den-config.js";
 
 const TOKEN = "fake-gh-token-2568-aaaaaaaaaaaaaaaa";
@@ -83,14 +88,14 @@ describe("issue 2568: the agent's environment", () => {
     const f = files();
     saveGithubToken(TOKEN, f.deps);
     const r = await agentGithubEnv(f.source(), {});
-    expect(r.env).toEqual({ GH_TOKEN: TOKEN });
+    expect(r.env).toMatchObject({ GH_TOKEN: TOKEN, GITHUB_TOKEN: "" });
     expect(r.pairs).toEqual(githubGitPairs());
     expect(r.problem).toBeUndefined();
   });
 
   it("an env: source is read under its own name", async () => {
     const r = await agentGithubEnv("env:MY_GH", { MY_GH: TOKEN });
-    expect(r.env).toEqual({ GH_TOKEN: TOKEN });
+    expect(r.env.GH_TOKEN).toBe(TOKEN);
   });
 
   it("no source: nothing is added, and the caller's GH_TOKEN is not used", async () => {
@@ -98,15 +103,26 @@ describe("issue 2568: the agent's environment", () => {
     expect(r).toEqual({ env: {}, pairs: [] });
   });
 
-  it("an unreadable source still returns, with a problem code and no token", async () => {
-    const r = await agentGithubEnv("file:/nonexistent/gh-2568", {});
-    expect(r.env).toEqual({});
-    expect(r.pairs).toEqual([]);
-    expect(r.problem).toBe("unreadable");
+  it.each([
+    ["file:/nonexistent/gh-2568", "unreadable"],
+    ["ghp_not_a_source", "bad_source"],
+    ["", "bad_source"],
+  ])("%j still guards git and gh, with no token", async (source, problem) => {
+    const r = await agentGithubEnv(source, { GH_TOKEN: "the-persons" });
+    expect(r.problem).toBe(problem);
+    expect(r.pairs).toEqual(githubGitPairs());
+    expect(r.env.GH_TOKEN).toBe("den-agents-github-token-unavailable");
+    expect(r.env.GITHUB_TOKEN).toBe("");
+    expect(r.env.GIT_SSH_COMMAND).toBeTruthy();
   });
 });
 
-function gitIn(home: string, env: Record<string, string>, args: string[], input = "") {
+function gitIn(
+  home: string,
+  env: Record<string, string>,
+  args: string[],
+  input = "",
+) {
   return spawnSync("git", args, {
     input,
     encoding: "utf-8",
@@ -139,6 +155,7 @@ describe("issue 2568: git as the agent runs it", () => {
     const env: Record<string, string> = {
       ...agentGitEnv({ signingKey: "/k/agent-key" }, githubGitPairs()),
       GH_TOKEN: TOKEN,
+      DEN_AGENT_GH_TOKEN: TOKEN,
     };
     return { home, env, asked };
   }
@@ -261,6 +278,152 @@ describe("issue 2568: an agent that is started", () => {
     const { env } = await started({
       agents: { github: { token: "file:/nonexistent/gh-2568" } },
     });
-    expect(env.GH_TOKEN).toBeUndefined();
+    expect(env.GH_TOKEN).toBe("den-agents-github-token-unavailable");
+  });
+
+  it("env_allow can't let the person's own token through", async () => {
+    const { env } = await started({
+      agents: {
+        github: { token: "file:/nonexistent/gh-2568" },
+        env_allow: ["GH_TOKEN", "GITHUB_TOKEN"],
+      },
+    });
+    expect(env.GH_TOKEN).toBe("den-agents-github-token-unavailable");
+    expect(env.GITHUB_TOKEN || "").toBe("");
+  });
+});
+
+describe("issue 2568: an unreadable token never becomes the person", () => {
+  async function broken() {
+    const r = await agentGithubEnv("file:/nonexistent/gh-2568", {});
+    return { ...r.env, ...agentGitEnv(undefined, r.pairs) };
+  }
+
+  function home(cfg = "") {
+    const h = fs.mkdtempSync(path.join(os.tmpdir(), "den-gh-guard-"));
+    tmps.push(h);
+    const bin = path.join(h, "bin");
+    fs.mkdirSync(bin);
+    fs.writeFileSync(
+      path.join(h, "helper.sh"),
+      '#!/bin/sh\n[ "$1" = get ] && echo username=person && echo password=persons-own\n',
+      { mode: 0o755 },
+    );
+    fs.writeFileSync(
+      path.join(bin, "ssh"),
+      '#!/bin/sh\nG=; H=example.org\nfor a; do case "$(echo "$a" | tr A-Z a-z)" in -g) G=1;; *github.com|alias-gh) H=github.com;; esac; done\n[ -n "$G" ] && { echo "hostname $H"; exit 0; }\necho "$*" >> "$HOME/ssh-ran"\nexit 1\n',
+      { mode: 0o755 },
+    );
+    fs.writeFileSync(
+      path.join(h, ".gitconfig"),
+      `[credential]\n\thelper = ${path.join(h, "helper.sh")}\n${cfg}`,
+    );
+    const PATH = `${bin}:${process.env.PATH ?? "/usr/bin:/bin"}`;
+    return { h, PATH, ran: path.join(h, "ssh-ran") };
+  }
+
+  it("git is given no credential, and the person's helper is not asked", async () => {
+    const { h, PATH } = home();
+    const r = gitIn(
+      h,
+      { ...(await broken()), PATH },
+      ["credential", "fill"],
+      "protocol=https\nhost=github.com\n\n",
+    );
+    expect(r.status).not.toBe(0);
+    expect(r.stdout).not.toContain("persons-own");
+    expect(r.stderr).toContain("agents.github.token");
+  });
+
+  it.each([
+    "github.com:o/r.git",
+    "ssh://github.com/o/r.git",
+    "ssh://git@github.com:22/o/r.git",
+    "ssh://git@ssh.github.com:443/o/r.git",
+    "git+ssh://git@github.com/o/r.git",
+    "org-1@github.com:o/r.git",
+    "git@GitHub.com:o/r.git",
+    "alias-gh:o/r.git",
+  ])("%s never reaches the person's SSH key", async (remote) => {
+    const { h, PATH, ran } = home();
+    const r = gitIn(h, { ...(await broken()), PATH, GIT_TRACE: "0" }, [
+      "ls-remote",
+      remote,
+    ]);
+    expect(r.status).not.toBe(0);
+    expect(fs.existsSync(ran)).toBe(false);
+  });
+
+  it("the person's rewrite of https to SSH is refused, not followed", async () => {
+    const { h, PATH, ran } = home(
+      '[url "git@github.com:"]\n\tinsteadOf = https://github.com/\n',
+    );
+    const r = gitIn(h, { ...(await broken()), PATH }, [
+      "ls-remote",
+      "https://github.com/o/r.git",
+    ]);
+    expect(r.status).not.toBe(0);
+    expect(fs.existsSync(ran)).toBe(false);
+  });
+
+  it("SSH to another host still runs", async () => {
+    const { h, PATH, ran } = home();
+    gitIn(h, { ...(await broken()), PATH }, [
+      "ls-remote",
+      "git@example.org:o/r.git",
+    ]);
+    expect(fs.existsSync(ran)).toBe(true);
+  });
+
+  it.each(["/bin/zsh", "/bin/bash"])(
+    "what a shell profile exports is put back (%s)",
+    async (sh) => {
+      const { h } = home();
+      const r = await agentGithubEnv("file:/nonexistent/gh-2568", {});
+      const script = path.join(h, "hold.sh");
+      fs.writeFileSync(
+        script,
+        envHoldScript(
+          DEFAULT_ENV_HOLD,
+          [],
+          Object.keys(r.env),
+          agentGitEnv(undefined, r.pairs),
+        ),
+      );
+      const out = spawnSync(
+        sh,
+        [
+          "-c",
+          `export GH_TOKEN=profile GITHUB_TOKEN=profile GIT_SSH_COMMAND=ssh; . "${script}"; printf '%s|%s|%s' "$GH_TOKEN" "\${GITHUB_TOKEN-unset}" "$GIT_SSH_COMMAND"`,
+        ],
+        {
+          encoding: "utf-8",
+          env: { PATH: "/usr/bin:/bin", HOME: h, ...r.env },
+        },
+      ).stdout;
+      expect(out).toBe(`${r.env.GH_TOKEN}|unset|${r.env.GIT_SSH_COMMAND}`);
+    },
+  );
+});
+
+describe("issue 2568: a malformed setting is a problem, not 'not set'", () => {
+  it.each([{ github: "ghp_x" }, { github: { token: 12 } }, { github: ["a"] }])(
+    "%j",
+    (agents) => {
+      expect(readAgentGithub({ agents } as UserConfig).token).toBe("");
+    },
+  );
+
+  it("an empty block or a null token is not set", () => {
+    for (const agents of [{}, { github: {} }, { github: { token: null } }])
+      expect(readAgentGithub({ agents } as UserConfig)).toEqual({});
+  });
+
+  it("a user config that does not parse is a problem; a missing one is not", () => {
+    const f = files();
+    const file = path.join(f.dir, "user.yml");
+    expect(readAgentGithubFile(file)).toEqual({});
+    fs.writeFileSync(file, "agents: [unclosed\n");
+    expect(readAgentGithubFile(file)).toEqual({ token: "" });
   });
 });

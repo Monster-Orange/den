@@ -3,12 +3,17 @@ import * as fs from "fs";
 import type { UserConfig } from "../shared/den-config.js";
 import { withAgentOp } from "./agent-op.js";
 import {
+  githubAgentEnv,
+  githubGitPairs,
+  NO_GITHUB_TOKEN,
+} from "../shared/agents/github-guard.js";
+import {
   opTokenSourceError,
   parseOpTokenSource,
   readOpToken,
 } from "./stores/op-token.js";
 
-export const GITHUB_TOKEN_ENV = "GH_TOKEN";
+export { githubGitPairs };
 
 export interface AgentGithub {
   token?: string;
@@ -18,28 +23,16 @@ export interface AgentGithubEnv {
   env: Record<string, string>;
   pairs: [string, string][];
   problem?: "bad_source" | "unreadable";
-}
-
-const HOST = "https://github.com";
-const HELPER =
-  '!f() { test "$1" = get && echo username=x-access-token && echo "password=$GH_TOKEN"; }; f';
-
-export function githubGitPairs(): [string, string][] {
-  return [
-    [`credential.${HOST}.helper`, ""],
-    [`credential.${HOST}.helper`, HELPER],
-    [`url.${HOST}/.insteadOf`, "git@github.com:"],
-    [`url.${HOST}/.insteadOf`, "ssh://git@github.com/"],
-  ];
+  reason?: string;
 }
 
 export function readAgentGithub(user: UserConfig): AgentGithub {
-  const g = user.agents?.github;
-  const token =
-    typeof g === "object" && g !== null
-      ? (g as { token?: unknown }).token
-      : undefined;
-  return typeof token === "string" ? { token } : {};
+  const g: unknown = user.agents?.github;
+  if (g === undefined || g === null) return {};
+  if (typeof g !== "object" || Array.isArray(g)) return { token: "" };
+  const token = (g as { token?: unknown }).token;
+  if (token === undefined || token === null) return {};
+  return { token: typeof token === "string" ? token : "" };
 }
 
 export function readAgentGithubFile(userConfigFile: string): AgentGithub {
@@ -48,8 +41,8 @@ export function readAgentGithubFile(userConfigFile: string): AgentGithub {
       (yaml.parse(fs.readFileSync(userConfigFile, "utf-8")) ??
         {}) as UserConfig,
     );
-  } catch {
-    return {};
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "ENOENT" ? {} : { token: "" };
   }
 }
 
@@ -58,14 +51,29 @@ export async function agentGithubEnv(
   env: NodeJS.ProcessEnv,
 ): Promise<AgentGithubEnv> {
   if (source === undefined) return { env: {}, pairs: [] };
-  if (opTokenSourceError(source) !== null)
-    return { env: {}, pairs: [], problem: "bad_source" };
+  const guarded = (
+    token: string,
+    problem?: AgentGithubEnv["problem"],
+    reason?: string,
+  ): AgentGithubEnv => ({
+    env: githubAgentEnv(token),
+    pairs: githubGitPairs(),
+    ...(problem ? { problem } : {}),
+    ...(reason ? { reason } : {}),
+  });
+  const shape = opTokenSourceError(source);
+  if (shape !== null)
+    return guarded(
+      NO_GITHUB_TOKEN,
+      "bad_source",
+      `agents.github.token ${shape}`,
+    );
   const r = await readOpToken(parseOpTokenSource(source), { env }).catch(
     () => null,
   );
   return r?.ok
-    ? { env: { [GITHUB_TOKEN_ENV]: r.token }, pairs: githubGitPairs() }
-    : { env: {}, pairs: [], problem: "unreadable" };
+    ? guarded(r.token)
+    : guarded(NO_GITHUB_TOKEN, "unreadable", r?.reason);
 }
 
 export async function withAgentSecrets(
@@ -102,7 +110,7 @@ export async function withAgentGithub(
     pairs: r.pairs,
     ...(r.problem
       ? {
-          warning: `the agents' GitHub token (agents.github.token) could not be used (${r.problem}); the agent starts without it and does not fall back to your own GitHub login`,
+          warning: `the agents' GitHub token (agents.github.token) could not be used (${r.reason ?? r.problem}); the agent starts, and git and gh are refused by github.com rather than using your own login`,
         }
       : {}),
   };
