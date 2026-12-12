@@ -290,14 +290,14 @@
     {
       "file": "tests/unit/server/shell-poll-in-flight.browser.test.ts",
       "test": "the shell's 3 s polls (webkit) refused reads are read in full: the page settles",
-      "issue": 2578,
+      "issue": 2450,
       "guards": "none",
       "added": "2026-12-11",
       "evidence": {
         "failed_run": 48924685689,
         "failed_job": "pr-shards (24.13.0, 1)",
         "sha": "83caa20594a5e41432e9989ffbd6579a327c6e7d",
-        "note": "WebKit page.goto of /settings passed 30 s before the test's first assertion; the same symptom as issue 2450 (another test). 10 of 10 passed locally through the gate on this sha. No other run of this sha, so no passed run."
+        "note": "WebKit page.goto of /settings passed 30 s before the test's first assertion; the same symptom as that issue's first failure, in another test. 10 of 10 passed locally through the gate on this sha. No other run of this sha, so no passed run."
       }
     }
   ]
