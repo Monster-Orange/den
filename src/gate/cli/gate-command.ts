@@ -34,7 +34,7 @@ import {
   memoryUnavailableHoldWords,
   swapHoldWords,
 } from "../swap-pressure.js";
-import { GATE_PAIRS } from "../lock-wait.js";
+import { GATE_PAIRS, patientRun } from "../lock-wait.js";
 export { memoryUnavailableHoldWords, swapHoldWords };
 import {
   GatePriorityRefused,
@@ -998,7 +998,7 @@ async function run(args: string[], d: GateDeps): Promise<number> {
     );
   if (reason && !priority)
     throw new GateUsage("--reason goes with --priority release");
-  const s = Object.assign(d.store, { patient: true });
+  const s = patientRun(d);
   const actor = d.env[AGENT_ACTOR_ENV]?.trim();
   const checkout = checkoutTag(checkoutOf(d.cwd));
   let e: GateEntry | null;

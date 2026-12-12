@@ -133,3 +133,53 @@ describe("a busy gate lock doesn't drop a queued run (issue 2508)", () => {
     expect(checkGatePatch({ lock_wait_seconds: 30 }).ok).toBe(true);
   });
 });
+
+describe("a periodic read that meets a busy lock (issue 2566)", () => {
+  it("while the job runs: the tick is skipped, the job's exit code comes back, the slot is released", async () => {
+    const { dir, store } = newStore({ lock_wait_seconds: 1 });
+    const t = deps(store, () => Promise.resolve());
+    const ticks: (() => void)[] = [];
+    let heldAfterTick: boolean[] = [];
+    t.d.every = (_ms, fn) => {
+      ticks.push(fn);
+      return () => {};
+    };
+    t.d.exec = () => ({
+      pid: undefined,
+      kill: () => {},
+      done: Promise.resolve().then(() => {
+        holdLock(dir, 4_000);
+        heldAfterTick = ticks.map((tick) => {
+          tick();
+          return fs.existsSync(path.join(dir, "lock"));
+        });
+        return 7;
+      }),
+    });
+    expect(await cmdGate(argv, t.d)).toBe(7);
+    expect(heldAfterTick.length).toBeGreaterThan(0);
+    expect(heldAfterTick[0]).toBe(true);
+    expect(gateView(store).slots).toEqual([]);
+  }, 30_000);
+
+  it("skips the tick, never throws, and reads again on the next one", () => {
+    const { skipBusy } = require("../../../src/gate/lock-wait");
+    const { GateLockBusy } = require("../../../src/gate/store");
+    let calls = 0;
+    const tick = skipBusy(() => {
+      calls += 1;
+      if (calls === 1) throw new GateLockBusy("/x/lock");
+    });
+    expect(() => tick()).not.toThrow();
+    expect(() => tick()).not.toThrow();
+    expect(calls).toBe(2);
+  });
+
+  it("lets any other error through", () => {
+    const { skipBusy } = require("../../../src/gate/lock-wait");
+    const tick = skipBusy(() => {
+      throw new TypeError("not a lock");
+    });
+    expect(() => tick()).toThrow(TypeError);
+  });
+});

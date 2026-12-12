@@ -98,3 +98,26 @@ export function lockGiveUpLines(dir: string, now = Date.now()): string[] {
       ]
     : [];
 }
+
+export function skipBusy(fn: () => void, store?: { patient: boolean }) {
+  return () => {
+    const was = store?.patient;
+    if (store) store.patient = false;
+    try {
+      fn();
+    } catch (e) {
+      if ((e as Error).name !== "GateLockBusy") throw e;
+    } finally {
+      if (store) store.patient = was!;
+    }
+  };
+}
+
+export function patientRun<S extends { patient: boolean }>(d: {
+  store: S;
+  every: (ms: number, fn: () => void) => () => void;
+}): S {
+  const every = d.every;
+  d.every = (ms, fn) => every(ms, skipBusy(fn, d.store));
+  return Object.assign(d.store, { patient: true });
+}
