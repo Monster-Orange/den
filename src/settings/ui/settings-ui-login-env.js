@@ -22,3 +22,19 @@ export function drawLoginEnvRead(host, ctx) {
           : L("loginEnv.failed", "Not read. Doctor says why.");
   });
 }
+
+drawLoginEnvRead.shell = (_ctx, row) => ({
+  kind: "action",
+  id: row.id,
+  label: row.label,
+  help: row.description,
+  buttons: [
+    { label: L("loginEnv.read", "Read it again"), action: `${row.id}|read` },
+  ],
+});
+
+drawLoginEnvRead.act = async (action, ctx) => {
+  if (action !== "server.login_env_read|read") return false;
+  await ctx.shell.api("POST", "/api/login-env/read", {});
+  return true;
+};
