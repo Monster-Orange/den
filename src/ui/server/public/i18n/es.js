@@ -4698,7 +4698,7 @@
     "gh.field": "Token (ghp_… o github_pat_…)",
     "gh.removeTitle": "¿Quitar el token de GitHub?",
     "gh.removeBody":
-      "Los agentes que arranquen a partir de ahora volverán a trabajar con tu propia cuenta de GitHub.", // words-ok: GitHub's own word
+      "Los agentes que arranquen a partir de ahora volverán a trabajar como tú en GitHub.",
     "set.ui.terminalTag": "terminal",
     "set.ui.notFound": "no encontrado",
     "set.ui.off": "Desactivado",
@@ -5127,7 +5127,7 @@
     "set.cli.op_token.d":
       "Un token de 1Password (empieza por ops_) que los agentes reciben al arrancar para leer secretos. Se guarda en esta máquina, en un archivo que solo tú puedes leer. Nunca se muestra.",
     "set.cli.github_token.d":
-      "Un token de GitHub (de una cuenta de máquina) que los agentes reciben al arrancar, para que gh y git trabajen con esa cuenta y no con la tuya. Se guarda en esta máquina, en un archivo que solo tú puedes leer. Nunca se muestra.", // words-ok: GitHub's own word
+      "Un token de GitHub que los agentes reciben al arrancar, para que gh y git trabajen como el titular del token (un acceso de máquina, no tú). Se guarda en esta máquina, en un archivo que solo tú puedes leer. Nunca se muestra.",
     "set.access.owner.d":
       "La cuenta de GitHub a la que pertenece este Den. Vincularla solo guarda su id (el token se descarta), y desde entonces esa cuenta puede iniciar sesión desde cualquier dispositivo. __DEN_CLI__ web owner link hace lo mismo desde la línea de comandos.", // words-ok: the en string's own word, translated
     "set.access.devices.d":

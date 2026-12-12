@@ -13,7 +13,7 @@ const words = () => ({
   removeTitle: L("gh.removeTitle", "Remove the GitHub token?"),
   removeBody: L(
     "gh.removeBody",
-    "Agents started from now on work as your own GitHub account again.", // words-ok: GitHub's own word
+    "Agents started from now on work as you on GitHub again.",
   ),
   failed: L("set.ui.notSaved", "Not saved"),
 });

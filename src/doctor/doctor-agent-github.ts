@@ -47,7 +47,7 @@ export function githubAccountCheck(a: GithubAccount): OnboardCheck {
     a.code === "account"
       ? `Agents act on GitHub as: ${a.login}`
       : a.code === "own"
-        ? "Agents act on GitHub as your own account (no machine account is set)" // words-ok: GitHub's own word
+        ? "Agents act on GitHub as you (no machine login is set)"
         : a.code === "unreadable"
           ? "The agents' GitHub token could not be read: agents start without it"
           : "The agents' GitHub token was refused by GitHub (401)";

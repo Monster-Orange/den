@@ -136,9 +136,9 @@
     "gh.field": "Token (ghp_… or github_pat_…)",
     "gh.removeTitle": "Remove the GitHub token?",
     "gh.removeBody":
-      "Agents started from now on work as your own GitHub account again.", // words-ok: GitHub's own word
+      "Agents started from now on work as you on GitHub again.",
     "set.cli.github_token": "GitHub token for agents",
     "set.cli.github_token.d":
-      "A GitHub token (a machine account's) that agents get when they start, so gh and git work as that account and not as yours. Saved on this machine in a file only you can read. It is never shown.", // words-ok: GitHub's own word
+      "A GitHub token that agents get when they start, so gh and git work as whoever the token belongs to (a machine login, not you). Saved on this machine in a file only you can read. It is never shown.",
   });
 })(window.denMessages);
