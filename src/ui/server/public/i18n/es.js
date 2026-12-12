@@ -1498,6 +1498,9 @@
     "set.agents.max_per_project": "Agentes por proyecto",
     "set.agents.max_per_project.d":
       "Cuántos agentes puede tener funcionando a la vez un proyecto. 0 significa sin límite más allá de Agentes a la vez. Un proyecto puede fijar un valor propio más bajo (agents.max_per_project en su entrada de workspaces.yml). Un inicio por encima de esto se rechaza, y dice qué límite lo frena. __DEN_CLI__ config agents.max_per_project=10",
+    "set.server.edge_publish_addresses": "Direcciones del proxy",
+    "set.server.edge_publish_addresses.d":
+      "Direcciones IP, separadas por comas, en las que el proxy publica sus puertos, por ejemplo 127.0.0.1, 100.64.0.5. IPv6 va entre corchetes: [::1]. Conserva 127.0.0.1 para abrirlo en esta máquina. Vacío: todas las direcciones. Se aplica en el siguiente __DEN_CLI__ edge up.",
     "set.server.sessions_max": "Terminales a la vez",
     "set.server.sessions_max.d":
       "Cuántas terminales simples pueden funcionar a la vez. Los agentes nunca cuentan. Una nueva por encima de esto se rechaza, y lo dice. __DEN_CLI__ config sessions.max_concurrent=8",
@@ -1917,6 +1920,9 @@
     "set.agents.hub_delivery_loop": "Ciclo de entrega de Hub",
     "set.agents.hub_delivery_loop.d":
       "Activado, cada agente que Den inicia en un proyecto conectado a Hub recibe el ciclo de entrega en sus instrucciones: documentos de requisitos en Hub, issues enlazados completos, revisión y comentarios en los hilos de Hub, estado desde git. Desactivado para todos los proyectos de aquí, salvo que un proyecto lo active. Llega a un agente en su próximo inicio.",
+    "set.agents.hub_delivery_max_queue_days": "Elementos de Hub guardados durante",
+    "set.agents.hub_delivery_max_queue_days.d":
+      "Cuántos días guarda Den un comentario o mensaje de Hub que espera a un agente que aún no puede recibirlo (detenido, ocupado o esperando tu respuesta): de 1 a 365. Pasado ese tiempo, Den lo descarta y te avisa de que no se entregó. El reloj vuelve a empezar cuando Den se reinicia. __DEN_CLI__ config hub.delivery_max_queue_days=7",
     "set.agents.hub_groups": "Grupos de Hub",
     "set.agents.hub_groups.d":
       "Si la página Agentes muestra los grupos de tu Hub (Grupo, junto a Proyecto en el selector de la lista). Automático: cuando tu Den Hub admite grupos. Desactivado: Den nunca se los pide a Hub. __DEN_CLI__ config hub.groups=auto",
@@ -1965,7 +1971,7 @@
     "set.cli.web_port": "Tu puerto web",
     "set.cli.signin": "Inicio de sesión del navegador",
     "set.cli.sudo": "Contraseña de administrador",
-    "set.cli.op_token": "Origen del token de 1Password",
+    "set.cli.op_token": "Token de 1Password",
     "set.access.owner": "Propietario",
     "set.access.devices": "Dispositivos vinculados",
     "set.access.waiting": "Dispositivos en espera",
@@ -2025,6 +2031,10 @@
       "Intervalo de códigos incorrectos, en segundos",
     "set.access.approve_window.d":
       "Durante cuánto tiempo se cuentan los códigos incorrectos. Cuando pasa, se puede volver a intentar aprobar. __DEN_CLI__ config web.approve_window_seconds=30",
+    "set.access.local_reads_need_proof":
+      "Leer desde esta máquina requiere iniciar sesión",
+    "set.access.local_reads_need_proof.d":
+      "Desactivado, cualquier cosa en esta máquina puede leer las páginas de Den sin iniciar sesión, incluidos los contenedores. Activado, para leer hace falta haber iniciado sesión o el token propio de un agente, así que abre Den en su dirección https.",
     "set.access.agent_view": "Los agentes pueden ver las páginas, solo lectura",
     "set.access.agent_view.d":
       "Activado, un agente que funciona aquí puede abrir estas páginas en solo lectura, como él mismo, para mirar o hacer una captura. No cambia nada, y cada página que abre queda registrada con su nombre. Desactivado, se le dice al agente que las vistas están desactivadas.",
@@ -4699,6 +4709,11 @@
     "set.ui.pairSignedIn": "Emparejar solo funciona con la sesión iniciada.",
     "set.ui.themeUnset": "{name} (sin definir: el propio de Den)",
     "set.ui.notSet": "sin definir",
+    "set.ui.isSet": "definido",
+    "op.field": "Token (ops_…)",
+    "op.removeTitle": "¿Quitar el token de 1Password?",
+    "op.removeBody":
+      "Los agentes que arranquen a partir de ahora no podrán leer 1Password.",
     "set.ui.terminalTag": "terminal",
     "set.ui.notFound": "no encontrado",
     "set.ui.off": "Desactivado",
@@ -5125,7 +5140,7 @@
     "set.cli.sudo.d":
       "Solo se usa cuando un comando que ejecuta Den necesita sudo, y solo se pide entonces. No es un inicio de sesión: nada más lo necesita.",
     "set.cli.op_token.d":
-      "De dónde viene el token de la cuenta de servicio de 1Password de esta máquina, para un Den que se ejecuta como servicio. Define secrets.onepassword.token en config/local/user.yml: keychain:<service>, file:<path> o env:<VAR>. El token nunca se muestra.", // words-ok: the en string's own word, translated
+      "Un token de 1Password (empieza por ops_) que los agentes reciben al arrancar para leer secretos. Se guarda en esta máquina, en un archivo que solo tú puedes leer. Nunca se muestra.",
     "set.access.owner.d":
       "La cuenta de GitHub a la que pertenece este Den. Vincularla solo guarda su id (el token se descarta), y desde entonces esa cuenta puede iniciar sesión desde cualquier dispositivo. __DEN_CLI__ web owner link hace lo mismo desde la línea de comandos.", // words-ok: the en string's own word, translated
     "set.access.devices.d":

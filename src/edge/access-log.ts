@@ -1,4 +1,3 @@
-
 export const DEFAULT_MASK_QUERY: readonly string[] = [
   "token",
   "code",

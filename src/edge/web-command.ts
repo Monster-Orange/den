@@ -434,6 +434,7 @@ async function isDenWebUiReady(
   probeMs: number,
 ): Promise<boolean> {
   const response = await getHttpText(port, "/index.html", probeMs);
+  if (response?.statusCode === 401) return true;
   return (
     (response?.statusCode === 200 || response?.statusCode === 422) &&
     /<html[\s>]/i.test(response.body) &&

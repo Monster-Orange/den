@@ -1,3 +1,4 @@
+import { withCommandOp } from "../../secrets/command-op.js";
 import { readDenConfig } from "../../shared/den-config.js";
 import { resolveRepoPath } from "./derivation/derive-graph.js";
 import { commandEnv } from "../../shared/process/login-env.js";
@@ -70,11 +71,15 @@ export function buildServiceEnv(
   }
 }
 
+export function opCommandEnv(...parts: NodeJS.ProcessEnv[]): NodeJS.ProcessEnv {
+  return withCommandOp(Object.assign({}, ...parts));
+}
+
 export function commandServiceEnv(own: NodeJS.ProcessEnv | undefined): {
   sharedEnv: NodeJS.ProcessEnv;
   env: NodeJS.ProcessEnv;
 } {
   const base = commandEnv();
   const sharedEnv = buildServiceEnv(base);
-  return { sharedEnv, env: { ...base, ...sharedEnv, ...own } };
+  return { sharedEnv, env: opCommandEnv(base, sharedEnv, own ?? {}) };
 }

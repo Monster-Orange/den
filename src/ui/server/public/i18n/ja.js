@@ -1446,6 +1446,9 @@
     "set.agents.max_per_project": "プロジェクトごとのエージェント数",
     "set.agents.max_per_project.d":
       "1 つのプロジェクトで同時に動かせるエージェントの数です。0 は「同時に動かせるエージェント数」以外の上限なしです。プロジェクトは自分用にもっと低い値を設定できます（workspaces.yml のそのプロジェクトの agents.max_per_project）。これを超える起動は拒否され、どの上限で止まったかが表示されます。__DEN_CLI__ config agents.max_per_project=10",
+    "set.server.edge_publish_addresses": "プロキシのアドレス",
+    "set.server.edge_publish_addresses.d":
+      "プロキシがポートを公開する IP アドレス（カンマ区切り）。例: 127.0.0.1, 100.64.0.5。IPv6 は角かっこで囲みます: [::1]。このマシンで開くには 127.0.0.1 を残してください。空欄: すべてのアドレス。次の __DEN_CLI__ edge up から有効になります。",
     "set.server.sessions_max": "同時に開けるターミナル数",
     "set.server.sessions_max.d":
       "同時に動かせる通常のターミナルの数です。エージェントは数に入りません。これを超える新しいターミナルは断られ、その旨が表示されます。__DEN_CLI__ config sessions.max_concurrent=8",
@@ -1851,6 +1854,9 @@
     "set.agents.hub_delivery_loop": "Hub のデリバリーループ",
     "set.agents.hub_delivery_loop.d":
       "オンにすると、Hub に接続したプロジェクトで Den が起動するすべてのエージェントの指示にデリバリーループが入ります。要件ドキュメントは Hub に、issue は完全な形でリンク、レビューとフィードバックは Hub のスレッドで、ステータスは git から。オフにすると、プロジェクトがオンにしない限り、ここのすべてのプロジェクトで外れます。エージェントの次の起動から反映されます。",
+    "set.agents.hub_delivery_max_queue_days": "Hub の項目を保持する日数",
+    "set.agents.hub_delivery_max_queue_days.d":
+      "まだ受け取れないエージェント(停止中、作業中、またはあなたの返事待ち)を待っている Hub のコメントやメッセージを、Den が何日保持するか: 1〜365 日。それを過ぎると Den は破棄し、届かなかったことを知らせます。Den を再起動すると、この日数の数え直しが始まります。__DEN_CLI__ config hub.delivery_max_queue_days=7",
     "set.agents.hub_groups": "Hub のグループ",
     "set.agents.hub_groups.d":
       "エージェントページに Hub のグループを表示するか（一覧の切り替えの「プロジェクト」の横の「グループ」）。自動: Den Hub がグループに対応しているとき。オフ: Den は Hub にグループを一切たずねません。__DEN_CLI__ config hub.groups=auto",
@@ -1899,7 +1905,7 @@
     "set.cli.web_port": "あなたの web ポート",
     "set.cli.signin": "ブラウザのサインイン",
     "set.cli.sudo": "管理者パスワード",
-    "set.cli.op_token": "1Password トークンの取得元",
+    "set.cli.op_token": "1Password トークン",
     "set.access.owner": "オーナー",
     "set.access.devices": "リンク済みデバイス",
     "set.access.waiting": "承認待ちのデバイス",
@@ -1957,6 +1963,10 @@
     "set.access.approve_window": "誤ったコードを数える時間 (秒)",
     "set.access.approve_window.d":
       "誤ったコードを数える時間です。過ぎると、もう一度承認を試せます。__DEN_CLI__ config web.approve_window_seconds=30",
+    "set.access.local_reads_need_proof":
+      "このマシンからの閲覧にサインインを必須にする",
+    "set.access.local_reads_need_proof.d":
+      "オフでは、コンテナを含むこのマシン上のどのプログラムも、サインインなしで Den のページを読めます。オンでは、閲覧にあなたのサインインかエージェント自身のトークンが必要です。Den は https アドレスで開いてください。",
     "set.access.agent_view": "エージェントによるページの閲覧 (読み取り専用)",
     "set.access.agent_view.d":
       "オンにすると、ここで動くエージェントが自分自身としてこのページを読み取り専用で開き、確認やスクリーンショットができます。何も変更せず、開いたページはそのエージェントの名前で記録されます。オフにすると、閲覧がオフであることがエージェントに伝えられます。",
@@ -4557,6 +4567,11 @@
     "set.ui.pairSignedIn": "ペアリングはサインイン中にのみ使えます。",
     "set.ui.themeUnset": "{name} (未設定: Den 標準)",
     "set.ui.notSet": "未設定",
+    "set.ui.isSet": "設定済み",
+    "op.field": "トークン (ops_…)",
+    "op.removeTitle": "1Password のトークンを削除しますか?",
+    "op.removeBody":
+      "今後起動するエージェントは 1Password を読めなくなります。",
     "set.ui.terminalTag": "ターミナル",
     "set.ui.notFound": "見つかりません",
     "set.ui.off": "オフ",
@@ -4979,7 +4994,7 @@
     "set.cli.sudo.d":
       "Den が実行するコマンドに sudo が必要なときだけ使い、そのときだけ尋ねます。サインインではないので、ほかには必要ありません。",
     "set.cli.op_token.d":
-      "サービスとして動く Den のために、このマシンの 1Password サービスアカウントのトークンをどこから取得するかです。config/local/user.yml で secrets.onepassword.token を keychain:<service>、file:<path>、env:<VAR> のいずれかに設定します。トークン自体は表示されません。", // words-ok: the en string's own word, translated
+      "エージェントが起動時に受け取り、シークレットを読むための 1Password のトークン (ops_ で始まります) です。このマシンの、あなただけが読めるファイルに保存します。表示されることはありません。",
     "set.access.owner.d":
       "この Den が属する GitHub アカウントです。リンクすると ID だけが保存され (トークンは破棄されます)、以後そのアカウントはどのデバイスからでもサインインできます。__DEN_CLI__ web owner link でもコマンドラインから同じことができます。", // words-ok: the en string's own word, translated
     "set.access.devices.d":

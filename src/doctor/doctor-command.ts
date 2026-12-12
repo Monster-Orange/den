@@ -9,7 +9,7 @@ import * as path from "path";
 import { rankFindings, readWebUrl } from "../edge/web-url.js";
 import { loopbackRefusal } from "../edge/web-url-check.js";
 import { pushContactLines } from "./doctor-push-contact.js";
-import { sessionHostLines } from "./doctor-signin-host.js";
+import { signInLines } from "./doctor-local-reads.js";
 import chalk from "chalk";
 import { envHoldLines, shellEnvNames } from "./doctor-env-hold.js";
 import { wouldHold } from "../shared/agents/env-hold-rollout.js";
@@ -133,6 +133,7 @@ import { eventsFile } from "../logs-audit/dev-metrics/emit.js";
 import { pollingWarnings } from "../logs-audit/dev-metrics/polling.js";
 import { readBrand } from "../shared/brand.js";
 import { hasEdgeBlock, readEdgeConfig } from "../edge/config.js";
+import { sharedEdgeLines } from "./doctor-claims.js";
 import {
   cliLanguage,
   edgeUncheckedLine,
@@ -210,6 +211,7 @@ import {
 import { hostLabel } from "../projects/service-command.js";
 import { loginEnvRows } from "./doctor-login-env.js";
 import { denWebBase } from "../edge/web-dial.js";
+import { opAccessRow } from "./doctor-op-access.js";
 
 export interface DoctorRow {
   kind: string;
@@ -1412,6 +1414,15 @@ async function pushSubscriptionCount(): Promise<number | undefined> {
   }
 }
 
+function edgeLines(title: string) {
+  const rotation = edgeRotationLines(title);
+  const shared = sharedEdgeLines(title, product().cli);
+  return {
+    lines: [...rotation.lines, ...shared.lines],
+    checks: [...rotation.checks, ...shared.checks],
+  };
+}
+
 export function edgeRotationLines(
   title: string,
   o: {
@@ -2538,8 +2549,8 @@ export async function cmdDoctor(args: string[]): Promise<number> {
           if (ou.problem) r.ok = false;
         }
       }
-      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks, ...loginEnvRows().checks);
-      r.checks.push((await tokenRefusalRow()).check);
+      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).checks, ...loginEnvRows().checks);
+      r.checks.push((await tokenRefusalRow()).check, ...(await opAccessRow()).checks);
       r.checks.push((await serverLogRow()).check);
       const bx = await gateBoxRows();
       if (bx.lines.length) r.checks.push(bx.check);
@@ -2615,15 +2626,14 @@ export async function cmdDoctor(args: string[]): Promise<number> {
         checked,
       );
       if (ac.check) r.checks.push(ac.check);
-      r.checks.push(
-        sessionHostLines(
-          readWebUrl(),
-          ac.works,
-          readBrand().name,
-          product().cli,
-          addressLastAnswered(),
-        ).check,
+      const host = await signInLines(
+        readWebUrl(),
+        ac.works,
+        readBrand().name,
+        product().cli,
+        addressLastAnswered(),
       );
+      r.checks.push(...host.checks);
     }
     r.checks.push(
       pushContactLines(
@@ -2642,7 +2652,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
       const ep = edgeProofLines(readBrand().name, product().cli);
       if (ep.check) r.checks.push(ep.check);
     }
-    r.checks.push(...edgeRotationLines(readBrand().name).checks);
+    r.checks.push(...edgeLines(readBrand().name).checks);
     r.checks.push(...sharedUserLines(readBrand().name).checks);
     r.checks.push(...repoSecretLines().checks);
     {
@@ -2698,8 +2708,8 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   const { osUserDoctorRow } = await import("../ui/cli/os-user-command.js");
   const osUser = osUserDoctorRow(product().cli);
   if (osUser) console.log(osUser.line);
-  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines, ...loginEnvRows().lines]) console.log(l);
-  for (const l of (await tokenRefusalRow()).lines) console.log(l);
+  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).lines, ...loginEnvRows().lines]) console.log(l);
+  for (const l of [...(await tokenRefusalRow()).lines, ...(await opAccessRow()).lines]) console.log(l);
   for (const l of (await serverLogRow()).lines) console.log(l);
   for (const l of (await gateBoxRows()).lines) console.log(l);
   for (const l of (await gateVmRows()).lines) console.log(l);
@@ -2769,14 +2779,14 @@ export async function cmdDoctor(args: string[]): Promise<number> {
       checked,
     );
     for (const l of ac.lines) console.log(l);
-    for (const l of sessionHostLines(
+    const host = await signInLines(
       readWebUrl(),
       ac.works,
       readBrand().name,
       product().cli,
       addressLastAnswered(),
-    ).lines)
-      console.log(l);
+    );
+    for (const l of host.lines) console.log(l);
     const fx = fixtureLineNow();
     if (fx) console.log(fx);
   }
@@ -2823,7 +2833,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   for (const l of oldPinsLines(readBrand().name).lines) console.log(l);
   for (const l of edgeProofLines(readBrand().name, product().cli).lines)
     console.log(l);
-  for (const l of edgeRotationLines(readBrand().name).lines) console.log(l);
+  for (const l of edgeLines(readBrand().name).lines) console.log(l);
   for (const l of sharedUserLines(readBrand().name).lines) console.log(l);
   for (const l of repoSecretLines().lines) console.log(l);
   for (const l of bridgeListenLines(readBrand().name).lines) console.log(l);

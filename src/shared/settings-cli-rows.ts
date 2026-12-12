@@ -1,3 +1,4 @@
+import { patchLocalReads, setWebKey } from "./settings-cli-web.js";
 import { CONTEXT_WATCH_KEYS } from "./agents/context-watch.js";
 import {
   SHOT_KEEP_DAYS_MAX,
@@ -48,6 +49,7 @@ export const PERSON_ONLY_SETTINGS = [
   "web_ready",
   "web_pairing",
   "web_agent_view",
+  "web_local_reads",
   "web_sessions",
   "gate_slots",
   "agents_list",
@@ -61,6 +63,7 @@ export const PERSON_ONLY_SETTINGS = [
   "agent_context",
   "hub_allow_tools",
   "hub_delivery_loop",
+  "hub_delivery_max_queue_days",
   "hub_groups",
   "hub_url",
   "editor",
@@ -69,6 +72,7 @@ export const PERSON_ONLY_SETTINGS = [
   "shell",
   "editor_open",
   "machine_name",
+  "edge_publish_addresses",
   "agents_git_name",
   "agents_git_email",
   "server_agent_self_update",
@@ -521,6 +525,8 @@ export function patchCliRows(
       else user[k] = v;
     });
   }
+  const bad = patchLocalReads(user, body.web_local_reads, apply);
+  if (bad) return { ok: false, error: bad };
   const keep = body.keep_running_after_logout;
   if (keep !== undefined) {
     if (keep !== null && typeof keep !== "boolean")
@@ -593,14 +599,7 @@ export function patchCliRows(
     const { on, ...rest } = av;
     if (on !== undefined && on !== null && typeof on !== "boolean")
       return { ok: false, error: "web_agent_view.on is true, false or null" };
-    if (on !== undefined)
-      apply.push(() => {
-        const w = isObj(user.web) ? { ...user.web } : {};
-        if (on === null) delete w.agent_view;
-        else w.agent_view = on;
-        if (Object.keys(w).length) user.web = w;
-        else delete user.web;
-      });
+    if (on !== undefined) apply.push(() => setWebKey(user, "agent_view", on));
     if (Object.keys(rest).length) viewRest = rest;
   }
   const ac = body.agent_context;

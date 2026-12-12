@@ -1,4 +1,10 @@
 {
+  "access.local_reads_need_proof": {
+    "scope": "user",
+    "keys": [
+      "web_local_reads.need_proof"
+    ]
+  },
   "access.agent_view": {
     "scope": "user",
     "keys": [
@@ -178,6 +184,12 @@
     "scope": "user",
     "keys": [
       "hub_delivery_loop"
+    ]
+  },
+  "agents.hub_delivery_max_queue_days": {
+    "scope": "user",
+    "keys": [
+      "hub_delivery_max_queue_days"
     ]
   },
   "agents.hub_github": {
@@ -1240,6 +1252,12 @@
     "scope": "user",
     "keys": [
       "server_log.max_mb"
+    ]
+  },
+  "server.edge_publish_addresses": {
+    "scope": "user",
+    "keys": [
+      "edge_publish_addresses"
     ]
   },
   "server.sessions_close_grace": {

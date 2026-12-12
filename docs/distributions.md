@@ -1297,6 +1297,17 @@ host names under the edge's domains, and it finds the edge's container by
 request through the edge counts as from another machine and needs a
 sign-in. Only the org config may set it.
 
+It still runs its own stacks. `stack up`, `restart` and `down` write route
+files into the shared edge's watched folder and join the edge to the stack's
+network; the edge itself must already be running. Give the second Den the
+same `edge.tls` as the first. Under `mkcert` it signs a certificate for its
+own stack names with the first Den's local CA, so it must be able to read
+that CA (`doctor` says when it can't).
+
+A running stack holds its name on the machine: the other Den is refused until
+`stack down`. `stack release <name>` clears a claim of this Den, or one whose
+Den folder is gone (`doctor` lists those). Nothing clears one by itself.
+
 `tls: <id>` is short for `tls: { strategy: <id> }`. `config/local/user.yml`'s
 `edge.tls` replaces the team's whole. An unknown strategy, or a key the
 strategy does not take, is an error naming the built-ins (`none`, `mkcert`,
@@ -2505,7 +2516,12 @@ bookmark, a tab from before) can look at every page but change nothing:
 each page says so in one line, with a Sign in button. Through the edge, a
 browser the edge shows is on this machine is treated the same way. The
 admin password (R8) is no sign-in: it is asked only when a command Den
-runs needs sudo. Beyond this machine (the edge for a client it can't place
+runs needs sudo. Looking without signing in includes every program on this
+machine, containers too: on Docker Desktop and OrbStack a container's call
+arrives as this machine's own. `web.local_reads_need_proof: true` (Settings:
+"Reading from this machine needs sign-in", off by default, only a person's to
+change) makes reading need a sign-in or an agent's own token too; open Den at
+its https address then. Beyond this machine (the edge for a client it can't place
 here (0.4.5), a LAN address, or a bind that isn't loopback,
 `DEN_BIND_HOST`) every page needs a sign-in, reads included. From another
 device, sign in with GitHub as the Den's owner, approve the computer with
@@ -2735,6 +2751,21 @@ user, and the CLI does that for you:
   Every entrypoint then takes the PROXY protocol from those addresses, and
   the client it carries is what Den sees. Configuring the gateway is the
   gateway's job.
+
+- **Which addresses the edge publishes on** (issue 1808). By default the
+  edge publishes its ports on every address of the machine. To narrow it,
+  list IP addresses (IPv6 in brackets) in `edge.publish_addresses`, or set
+  "Proxy addresses" in Settings:
+
+  ```yaml
+  edge:
+    publish_addresses: [127.0.0.1, 100.64.0.5]
+  ```
+
+  It takes effect at the next `edge up`, which refuses an address this
+  machine doesn't have. Keep `127.0.0.1` if this machine's own browser and
+  Den reach the edge by a loopback name. Doctor names the addresses the
+  running edge publishes on.
 
 - **Idle upstream connections are dropped first** (#67). Each generated
   route's service uses the `den-upstream` servers transport, which closes
@@ -5417,7 +5448,8 @@ the rest). `value: null` puts Den's default back.
   retention that changes how fast or how much Den does. Every other one
   widens, among them the limits that guard sign-in (`web.approve_*`,
   `web.pair_requests_per_minute`), agents' views of your pages
-  (`web.agent_view*`), `web.bridge_listen`, `agents.issue_writes*`, what
+  (`web.agent_view*`), `web.local_reads_need_proof`, `web.bridge_listen`,
+  `agents.issue_writes*`, what
   keeps running (`agents.keep_running_after_logout`,
   `services.restore_on_boot`) and `held_writes.wait_minutes`. A test places
   every key `setting_change` takes on one list or the other.
@@ -5993,6 +6025,34 @@ relaunches it from its handoff once the handoff passes. Under `ask`,
 (a running agent is stopped first; a missing or failing handoff is a 409
 `no_handoff`). After a restart, a standing persona that rotated relaunches
 on its own.
+
+**Standing agents and workers.** A standing agent keeps its name across
+sessions. An agent is standing when its persona has `standing: true`, or it
+leads or belongs to a Hub group on this install, or it is its project's point
+of contact. Every other agent is a worker.
+
+A worker ends when every pull request it owns is merged or closed and it has
+been idle for 10 minutes. It is not done while a branch in its folder, or in a
+worktree it added, has uncommitted changes or commits in no merged pull
+request, or while a gate run of its own is queued or running. It owns a pull request whose head branch is checked
+out in the folder it runs in (never the default branch or `next/queue`), and
+one its own `gh pr create` made. A pull request it only reads or comments on
+doesn't count. Den looks at GitHub every 5 minutes and stops a worker only
+between turns with no background work running. The conversation is kept, and a
+worker you resume stays up. `on_pr_merged: false` keeps a worker running. A
+worker still rotates after compactions.
+
+A project has at most one point of contact. A person sets it with
+`agents poc <id> -w <project>` and clears it with
+`agents poc --none -w <project>`; only a standing agent can be picked. A Hub
+comment or a held decision sent while a standing agent's session is being
+swapped waits and reaches the new session.
+
+A worker ends when the pull request it opened merges or closes. Den looks at
+GitHub every 5 minutes, waits 10 minutes more so the agent can report, and
+stops it only between turns with no background work running. The
+conversation is kept, and a worker you resume stays up. `on_pr_merged: false`
+keeps a worker running. A worker still rotates after compactions.
 
 **Settings.** Six keys:
 

@@ -163,6 +163,7 @@ describe("edgeStatus", () => {
       includedErrors: [],
       stacks: [],
       stackErrors: [],
+      rejected: [],
     });
   });
 

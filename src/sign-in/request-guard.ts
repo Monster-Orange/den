@@ -116,6 +116,7 @@ export interface GuardContext {
   ) => { id: string; name: string } | "revoked" | null;
   session?: (req: http.IncomingMessage, via: Via) => GuardSession | null;
   loopbackSessions?: () => boolean;
+  localReadsNeedProof?: () => boolean;
   peerIsLoopback?: (req: http.IncomingMessage) => boolean;
   peerIsEdge?: (req: http.IncomingMessage) => boolean;
   localNet?: () => LocalNet;
@@ -389,6 +390,8 @@ export function signinMessage(
   return `Sign in to ${what}: run \`${cli} web login\` and open the link.`;
 }
 
+const LOCAL_PROBES = ["/api/server-info"];
+
 export function checkRequest(
   req: http.IncomingMessage,
   ctx: GuardContext,
@@ -549,7 +552,9 @@ export function checkRequest(
     !session &&
     !ending &&
     !signinFree &&
-    (beyond || needsSignin)
+    (beyond ||
+      needsSignin ||
+      (!LOCAL_PROBES.includes(pathname) && !!ctx.localReadsNeedProof?.()))
   ) {
     const scope: SigninScope = "den";
     return {
@@ -693,6 +698,7 @@ export const AGENT_PERSON_WRITES: readonly string[] = [
   "/api/keep-running-after-logout",
   "/api/login-env/read",
   "/api/agents/signin-token",
+  "/api/secrets/op-token",
   "/api/agents/accounts",
   "/api/agents/accounts/token",
   "/api/agents/accounts/order",
