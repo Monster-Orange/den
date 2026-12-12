@@ -23,6 +23,7 @@ import {
 } from "../../../src/test-installs/test-operator.js";
 import { FIXTURE_PRINCIPAL } from "../../../src/test-installs/fixture-person.js";
 import { ensureWebSecret } from "../../../src/sign-in/web-secret.js";
+import { writeUserFile } from "../../../src/shared/setting-changes.js";
 import { spawn } from "child_process";
 
 let tmp = "";
@@ -452,10 +453,46 @@ describe("claiming a state folder at the first start", () => {
     );
   });
 
+  it("the folder after `web up` saved the owner's GitHub name in user.yml: claimed", () => {
+    const dir = path.join(tmp, "webupowner");
+    writeUserFile(
+      path.join(tmp, "user.yml"),
+      "web:\n  owner_github: octo-test\n",
+      { stateDir: dir },
+    );
+    expect(fs.readdirSync(dir)).toEqual(["setting-changes.json"]);
+    webUpFolder(dir);
+    expect(
+      claimAtBirth({
+        stateDir: dir,
+        defaultStateDir: def(),
+        launchFlag: true,
+        cli: "den",
+      }),
+    ).toBe(true);
+  });
+
+  it("an install with that record and its secret: no claim", () => {
+    const dir = path.join(tmp, "usedowner");
+    webUpFolder(dir);
+    fs.writeFileSync(path.join(dir, "setting-changes.json"), "{}\n");
+    ensureWebSecret(dir);
+    expect(
+      claimAtBirth({
+        stateDir: dir,
+        defaultStateDir: def(),
+        launchFlag: true,
+        cli: "den",
+      }),
+    ).toBe(false);
+  });
+
   it.each([
-    ["web.json as a link", "link"],
-    ["web.json as a folder", "folder"],
-  ])("%s: no claim", (_n, kind) => {
+    ["web.json as a link", "link", "web.json"],
+    ["web.json as a folder", "folder", "web.json"],
+    ["setting-changes.json as a link", "link", "setting-changes.json"],
+    ["setting-changes.json as a folder", "folder", "setting-changes.json"],
+  ])("%s: no claim", (_n, kind, name) => {
     const dir = path.join(tmp, `wj-${kind}`);
     fs.mkdirSync(path.join(dir, "logs", "den"), { recursive: true });
     fs.writeFileSync(path.join(dir, "logs", "den", "web.log"), "start\n");
@@ -463,9 +500,9 @@ describe("claiming a state folder at the first start", () => {
       fs.writeFileSync(path.join(tmp, "elsewhere.json"), "{}\n");
       fs.symlinkSync(
         path.join(tmp, "elsewhere.json"),
-        path.join(dir, "web.json"),
+        path.join(dir, name),
       );
-    } else fs.mkdirSync(path.join(dir, "web.json"));
+    } else fs.mkdirSync(path.join(dir, name));
     expect(
       claimAtBirth({
         stateDir: dir,
