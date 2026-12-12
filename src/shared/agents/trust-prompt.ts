@@ -1,4 +1,3 @@
-
 export interface TrustPrompt {
   match: RegExp;
   accept: string;
@@ -235,6 +234,44 @@ export function typingCheck(
   const after = screen.slice(m.index + m[0].length);
   return after.replace(/[^\p{L}\p{N}]/gu, "").length <=
     (ip.afterMax ?? INPUT_AFTER_MAX)
+    ? "ok"
+    : "not_at_prompt";
+}
+
+const alnum = (s: string): string => s.replace(/[^\p{L}\p{N}]/gu, "");
+
+const PROMPT_MARK = /(?:^|\n)[ \t]*(?:│[ \t]*)?[>❯](?![\t\p{Zs}]*\d+[.)])/gu;
+const FOOTER_SLACK = 80;
+
+export function footerLength(output: string): number {
+  const screen = screenText(output);
+  const last = [...screen.matchAll(PROMPT_MARK)].pop();
+  return last ? alnum(screen.slice(last.index + last[0].length)).length : 0;
+}
+
+export function typedCheck(
+  output: string,
+  rt: TypingScreen | undefined,
+  text: string,
+  footer = 0,
+): TypingCheck {
+  const plain = typingCheck(output, rt);
+  if (plain === "dialog") return "dialog";
+  const screen = screenText(output);
+  const tail = alnum(text).slice(-24);
+  if (!tail) return plain;
+  const seen = alnum(screen);
+  const at = seen.lastIndexOf(tail);
+  if (at < 0)
+    return plain === "ok" && /\[Pasted [^\]\n]*\]/.test(screen)
+      ? "ok"
+      : "not_at_prompt";
+  if (rt?.inputPrompt) {
+    const mark = [...screen.matchAll(PROMPT_MARK)][0];
+    if (!mark || alnum(screen.slice(0, mark.index)).length > at)
+      return "not_at_prompt";
+  }
+  return seen.length - at - tail.length <= footer + FOOTER_SLACK
     ? "ok"
     : "not_at_prompt";
 }

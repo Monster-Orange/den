@@ -24,6 +24,7 @@ BASE="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
 WORK="$(cd "$(mktemp -d "${BASE%/}/den-dist-smoke.XXXXXX")" && pwd -P)"
 DIST="$WORK/acme"
 export ACME_HOME="$WORK/acme-home"
+export DEN_INSTALLS_DIR="$WORK/installs"
 DEN_WEB_PORT_START="$(node -e 'const s=require("net").createServer();s.listen(0,"localhost",()=>{console.log(s.address().port);s.close()})')"
 export DEN_WEB_PORT_START
 PORT=""

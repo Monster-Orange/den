@@ -22,6 +22,8 @@ export interface DeliveryAgents {
   notAtPrompt?(agent: string): boolean;
   why?(agent: string): Promise<HeldCode | null>;
   hubTools?(agent: string): boolean | null;
+  owns?(agent: string, project: string): Promise<boolean>;
+  instance?(agent: string): string | null;
 }
 
 export type HeldWhy = "not_at_prompt";
@@ -73,6 +75,7 @@ export interface DeliveryLoopDeps {
   seen: SeenDeliveries;
   feedSeen?: SeenDeliveries;
   pasteMaxChars?: () => number;
+  queueMaxAgeMs?: () => number;
   heartbeatMs?: number;
   now?: () => number;
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
