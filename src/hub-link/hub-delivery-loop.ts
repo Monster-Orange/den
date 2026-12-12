@@ -816,7 +816,7 @@ export class DeliveryLoop {
     }
     const waiting = await this.dropStale(agent, this.queue.get(agent) ?? []);
     if (!waiting?.length) {
-      this.queue.delete(agent);
+      if (!this.queue.get(agent)?.length) this.queue.delete(agent);
       return;
     }
     if (s === "missing")
