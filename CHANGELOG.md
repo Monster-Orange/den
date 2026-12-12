@@ -6,15 +6,15 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.109] - unreleased
 
+### Added
+
+- A release publishes itself once its test bed passes it: a new job on the release owner's machine makes the signed version commit and starts the release (issue 2477). Install it with `node scripts/train-promote.mjs install <a clean checkout>`. A refused step, or no release 15 minutes after a pass, rings the bell and tells the project's lead agent.
+
 ## [0.4.108] - 2026-12-12
 
 ### Added
 
 - The UI kit's Markdown editor full screen can show a title line, a character count and the host form's own buttons, opt-in with `fullScreen: { title, summary, actions }` (issue 2586, den-ui 0.32.0).
-
-### Added
-
-- A release publishes itself once its test bed passes it: a new job on the release owner's machine makes the signed version commit and starts the release (issue 2477). Install it with `node scripts/train-promote.mjs install <a clean checkout>`. A refused step, or no release 15 minutes after a pass, rings the bell and tells the project's lead agent.
 
 ### Fixed
 
