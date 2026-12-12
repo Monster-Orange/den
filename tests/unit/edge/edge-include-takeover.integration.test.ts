@@ -6,15 +6,11 @@ import * as http from "http";
 import * as path from "path";
 import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/edge/config.js";
 import { readEdgeProof } from "../../../src/edge/proof.js";
+import { safeSyncRoutes } from "../../../src/edge/live-sync.js";
 import { edgeCommand } from "../../../src/edge/render.js";
 import { syncEdgeProof, syncIncluded } from "../../../src/edge/runtime.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
-import {
-  dockerOk,
-  dockerShareTmp,
-  freePort,
-  onHostFolder,
-} from "./helpers/docker-edge.js";
+import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
 
 const tag = `${process.pid}-${crypto.randomBytes(3).toString("hex")}`;
 const NAME = `den-test-edge-include-${tag}`;
@@ -129,11 +125,15 @@ beforeAll(async () => {
       "host.docker.internal:host-gateway",
       "-v",
       `${dyn}:/etc/edge/dynamic:ro`,
+      "-v",
+      `${NAME}-live:/etc/edge/live`,
       DEFAULT_TRAEFIK_IMAGE,
-      ...onHostFolder(edgeCommand(cfg)),
+      ...edgeCommand(cfg),
     ],
     { stdio: "ignore", timeout: 240_000 },
   );
+  if (safeSyncRoutes(NAME, cfg.stateDir) !== "synced")
+    throw new Error("the route copy did not reach the edge");
   const until = Date.now() + 90_000;
   while ((await get("den.acme.localhost")) !== 200) {
     if (Date.now() > until) throw new Error("the edge never routed");
@@ -147,6 +147,9 @@ afterAll(async () => {
       execFileSync("docker", ["rm", "-f", NAME], {
         stdio: "ignore",
         timeout: 60_000,
+      });
+      execFileSync("docker", ["volume", "rm", "-f", `${NAME}-live`], {
+        stdio: "ignore",
       });
     } catch {
       /* empty */
