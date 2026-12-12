@@ -39,6 +39,8 @@ import { denWebBase } from "../edge/web-dial.js";
 import { connectHost } from "../sessions/client.js";
 import { sessionPaths } from "../sessions/paths.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
+import { gapLine, machineGaps } from "../shared/agents/always-on-check.js";
+import type { SecretsConfig } from "../secrets/stores/index.js";
 
 export type ServiceRunner = (
   cmd: string,
@@ -135,6 +137,7 @@ export interface ServiceDeps {
   log?: (line: string) => void;
   identify?: (port: number, own: OwnServer) => Promise<ServerIdentity>;
   liveHost?: () => Promise<LiveHost | null>;
+  secrets?: () => SecretsConfig;
 }
 
 export interface LiveHost {
@@ -268,6 +271,7 @@ export function serviceHelp(cli: string): string[] {
     ``,
     `  --mode always  (default for a new install) LaunchDaemons running as you, one sudo:`,
     `                 agents keep running after logout; ${ALWAYS_CAVEAT}`,
+    `                 A new install takes login instead when a token is only in the login keychain.`,
     `  --mode login   LaunchAgents in the desktop login: stop at logout, with every agent`,
     `  Without --mode, install follows Settings › Keep agents running after logout`,
     `  (agents.keep_running_after_logout: on is always, off is login); unset, it keeps`,
@@ -333,8 +337,16 @@ export async function cmdService(
   )();
   const settingMode: ServiceMode | undefined =
     keep === undefined ? undefined : keep ? "always" : "login";
-  const mode: ServiceMode =
-    askedMode ?? settingMode ?? installed?.mode ?? "always";
+  const wanted = askedMode ?? settingMode ?? installed?.mode;
+  const gaps =
+    sub === "install"
+      ? machineGaps(
+          home,
+          distRoot,
+          deps.secrets ?? (deps.run ? () => ({}) : undefined),
+        )
+      : [];
+  const mode: ServiceMode = wanted ?? (gaps.length ? "login" : "always");
   const stateDir = deps.stateDir ?? getStateDir();
   const env: Record<string, string> = {
     DEN_ROOT: distRoot,
@@ -364,6 +376,12 @@ export async function cmdService(
     );
     if (line) log(line);
   };
+  if (mode === "always" || wanted === undefined)
+    for (const g of gaps) log(gapLine(g));
+  if (gaps.length && wanted === undefined)
+    log(
+      `mode login, not always, until those are fixed; then: ${product().cli} service install --mode always`,
+    );
   if (plan) {
     const dir =
       mode === "always"

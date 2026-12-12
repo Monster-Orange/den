@@ -3046,6 +3046,26 @@ set keeps its mode, because switching needs sudo; its web server offers it
 once in the bell ("Keep agents running after logout: Apply"), Settings
 shows the offer, and `doctor` names it. An explicit off stays off.
 
+**The tokens it must be able to read.** The always-on service has no login
+keychain. Before `service install` picks `always`, it checks two tokens: the
+secrets store's CLI token (`secrets.provider: 1password` or `doppler`) and
+`gh`'s. A new install that would lose either one takes `login` instead and
+says why. An install already in `always`, or one you asked to be `always`,
+is not switched: `service install` warns, and so does `doctor`.
+
+| Code                         | Fix                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `provider_token_unreachable` | `secrets.onepassword.token` or `secrets.doppler.token` set to `file:<path>` (mode 600), per user |
+| `gh_token_unreachable`       | `gh auth login --insecure-storage`, which keeps gh's token in a file                             |
+
+`secrets.doppler.token` takes the same values as
+`secrets.onepassword.token` below, and like it is read from
+`config/local/user.yml` only. With it set, Den runs `doppler` with
+`DOPPLER_TOKEN` and an empty config folder of its own, so set
+`secrets.doppler.project` and `config` too, unless the token is a service
+token. `env:<VAR>` counts only when the service's own environment has the
+variable, which it does not get from your shell.
+
 `doctor`'s **survives logout** row answers it in one word: `yes`, or `no`
 with why (no service, login mode, turned off, the job not loaded, or a
 host started in your login) and the fix in words. A login install says
