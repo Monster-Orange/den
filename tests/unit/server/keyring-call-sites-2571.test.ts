@@ -21,7 +21,8 @@ const ctxOf = (
 ) => ({
   data,
   shell: {
-    t: (k: string) => k,
+    t: (k: string, v?: { error?: string }) =>
+      v?.error ? `${k}(${v.error})` : k,
     api,
     busyAction: (_k: string, run: (h: object) => unknown) => run({}),
     configInvalid: () => false,
@@ -106,17 +107,17 @@ describe("the keyring message reaches every place a token is saved", () => {
   it.each([
     "agents.keep_running|token|submit",
     "agents.keep_running|acct|den-claude|a|submit",
-  ])("%s", async (action) => {
-    await expect(keepRunningAct(action, ctxOf(), form)).rejects.toThrow(
-      "keep.keyring",
-    );
+  ])("%s throws the bare note, for the kit to lead", async (action) => {
+    await expect(keepRunningAct(action, ctxOf(), form)).rejects.toMatchObject({
+      message: "keep.keyring",
+    });
   });
 
   it.each(ways)("the sign-in token row, %s", async (_way, api) => {
-    expect(await signInRow(api)).toContain("keep.keyring");
+    expect(await signInRow(api)).toBe("keep.tokenFailed(keep.keyring)");
   });
 
   it.each(ways)("an account's token row, %s", async (_way, api) => {
-    expect(await accountRow(api)).toContain("keep.keyring");
+    expect(await accountRow(api)).toBe("acct.failed(keep.keyring)");
   });
 });
