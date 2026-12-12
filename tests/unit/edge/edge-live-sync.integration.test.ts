@@ -7,7 +7,15 @@ import * as path from "path";
 import type { AddressInfo } from "net";
 import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/edge/config.js";
 import { beginWatch, settleWatches } from "../../../src/edge/provider-check.js";
-import { syncLiveRoutes } from "../../../src/edge/live-sync.js";
+import {
+  pendingCopy,
+  safeSyncRoutes,
+  syncLiveRoutes,
+} from "../../../src/edge/live-sync.js";
+import {
+  createCopyRetry,
+  edgeIsRunning,
+} from "../../../src/edge/live-sync-timer.js";
 import { edgeCommand, renderEdgeDynamic } from "../../../src/edge/render.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
 import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
@@ -327,5 +335,41 @@ describe("the edge reads a volume that Den fills through exec (issue 2408)", () 
           20_000,
         ),
       ).toBeLessThan(20_000);
+  }, 240_000);
+
+  it("a route changed while the edge is stopped is brought in by the timer's path once it runs", async () => {
+    if (!started) return;
+    const port = await freePort();
+    const cfg = cfgFor(dir);
+    spawnSync("docker", ["rm", "-f", NAME], { stdio: "ignore" });
+    runEdge(cfg, port);
+    syncLiveRoutes(NAME, dir);
+    spawnSync("docker", ["stop", "-t", "1", NAME], { stdio: "ignore" });
+    fs.writeFileSync(
+      path.join(dir, "dynamic", "stack-late.yml"),
+      route("late", 3),
+    );
+    expect(safeSyncRoutes(NAME, dir)).toBe("not-running");
+    expect(pendingCopy(dir)?.code).toBe("edge_routes.not_running");
+    const retry = createCopyRetry(
+      () => ({ org: "x", stateDir: dir }) as never,
+      async (_c, s) => void safeSyncRoutes(NAME, s),
+      () => edgeIsRunning(NAME),
+    );
+    expect(await retry()).toBe("none");
+    spawnSync("docker", ["start", NAME], { stdio: "ignore" });
+    const began = Date.now();
+    for (let i = 0; i < 40 && (await retry()) === "none"; i++)
+      await new Promise((r) => setTimeout(r, 250));
+    expect(pendingCopy(dir)).toBeNull();
+    expect(
+      await until(
+        port,
+        "late.empty.localhost",
+        (st) => st !== 404 && st !== 0,
+        20_000,
+      ),
+    ).toBeLessThan(20_000);
+    expect(Date.now() - began).toBeLessThan(60_000);
   }, 240_000);
 });
