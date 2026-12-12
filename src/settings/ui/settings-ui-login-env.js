@@ -33,8 +33,12 @@ drawLoginEnvRead.shell = (_ctx, row) => ({
   ],
 });
 
-drawLoginEnvRead.act = async (action, ctx) => {
+drawLoginEnvRead.act = async (action, ctx, button) => {
   if (action !== "server.login_env_read|read") return false;
-  await ctx.shell.api("POST", "/api/login-env/read", {});
+  await ctx.shell.busyAction(
+    "save",
+    (headers) => ctx.shell.api("POST", "/api/login-env/read", {}, { headers }),
+    { button },
+  );
   return true;
 };
