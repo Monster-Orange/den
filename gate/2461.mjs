@@ -57,7 +57,7 @@ function relay(target, tamper) {
             : { body: Buffer.concat(chunks) }),
         });
         let body = Buffer.from(await up.arrayBuffer());
-        const path = (req.url ?? "").split("?")[0];
+        const path = new URL(req.url ?? "/", "http://relay.invalid").pathname;
         if (path === "/connect/whoami") seen.whoami += 1;
         if (path === "/api/install/move-challenge") {
           seen.challenge += 1;
