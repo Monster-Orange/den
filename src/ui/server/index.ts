@@ -436,6 +436,7 @@ import {
   handleOnboardRoutes,
   type OnboardRouteDeps,
 } from "../../projects/onboard-routes.js";
+import { localReadsGate } from "../../sign-in/local-reads.js";
 import {
   agentPrincipalOf,
   AGENT_VIEW_CLIENT,
@@ -741,8 +742,6 @@ import {
   cliPrefix,
   isIpLiteral,
   machineLabel,
-  machineNameSetting,
-  patchMachineName,
   sshCommand,
   sshLogin,
   sshTarget,
@@ -773,7 +772,10 @@ import {
   readHubConfig,
   type HubConfig,
 } from "../../hub-link/hub.js";
-import { patchHubDeliveryLoop } from "../../hub-link/hub-loop.js";
+import {
+  hubDeliveryData,
+  patchHubDeliveryPrefs,
+} from "../../hub-link/hub-loop.js";
 import {
   patchPinCommit,
   serverAgentSettings,
@@ -1639,6 +1641,7 @@ import {
   runningEdgeServesApi,
   stopEdgeContainer,
 } from "../../edge/exposure.js";
+import { netData, netPatch } from "./net-settings.js";
 import { edgeStartRetrying, unsureHold } from "../../edge/start.js";
 import {
   watchEdgeContainer,
@@ -2338,6 +2341,7 @@ function tokenBindingOn(): boolean {
 function agentPeerWaitMs(req: http.IncomingMessage): number | null {
   return agentPeerWait(req, readBinding());
 }
+const LOCAL_READS = localReadsGate(getDistRoot(), product().configFile);
 const GUARD: GuardContext = {
   port: PORT,
   loopbackNames: loopbackNames(),
@@ -2416,6 +2420,7 @@ const GUARD: GuardContext = {
     return s ? { ...s, secure: s.secure === true } : null;
   },
   loopbackSessions: () => !NAMED.works(),
+  localReadsNeedProof: LOCAL_READS,
   peerIsLoopback: (req) => isLoopbackAddress(req.socket?.remoteAddress),
   peerIsEdge,
   localNet: currentLocalNet,
@@ -4994,12 +4999,13 @@ async function tellHeldAsker(agent: string, text: string): Promise<string> {
   const { webDeps } = await import("../../agents/agent-routes.js");
   const d = webDeps();
   const server = agent === SERVER_AGENT_ID;
+  const recordId = readAgentRecord(getStateDir(), agent)?.recordId;
   return tellBack(text, {
     state: () =>
       server
         ? ops.serverAgentInputState(d)
         : ops.agentInputState(d, agent, typingHeldIds()),
-    type: (t) => ops.typeIntoAgent(d, agent, t),
+    type: (t) => ops.typeIntoAgent(d, agent, t, { recordId }),
     dialog: () =>
       server
         ? ops.serverAgentDialogOpen(d)
@@ -5648,22 +5654,10 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
     local_dev: user.local_dev !== false,
     cli_tabs: user.cli_tabs === true,
     crash_loop: crashLoopSettings(user.web),
-    ...webRowsAndChanges(user),
-    web_agent_view: (() => {
-      const c = webAuthNow();
-      return { on: c.agentView, minutes: c.agentViewMinutes };
-    })(),
+    ...webRowsAndChanges(user, webAuthNow(), LOCAL_READS()),
     web_sessions: (() => {
       const c = webAuthNow();
       return { lockWaitMs: c.sessionsLockWaitMs };
-    })(),
-    web_pairing: (() => {
-      const c = webAuthNow();
-      return {
-        requestsPerMinute: c.pairRequestsPerMinute,
-        approveAttempts: c.approveAttempts,
-        approveWindowSeconds: c.approveWindowSeconds,
-      };
     })(),
     web_ready: (() => {
       try {
@@ -9349,7 +9343,7 @@ async function handleRequest(
         agent_signin: await agentSigninView(),
         agent_accounts: agentAccountsView(),
         embed: embedSettings(user),
-        machine_name: machineNameSetting(user),
+        ...netData(user),
         machine_name_default: machineLabel(null, os.hostname()),
         ...agentGitSettingsData(user),
         op_token: opTokenNow(),
@@ -9367,6 +9361,7 @@ async function handleRequest(
           language?: unknown;
           time_zone?: unknown;
           machine_name?: unknown;
+          edge_publish_addresses?: unknown;
           agents_git_name?: unknown;
           agents_git_email?: unknown;
           agents_layout?: unknown;
@@ -9378,6 +9373,7 @@ async function handleRequest(
           editor_open?: unknown;
           hub_allow_tools?: unknown;
           hub_delivery_loop?: unknown;
+          hub_delivery_max_queue_days?: unknown;
           hub_groups?: unknown;
           hub_url?: unknown;
           agents_default_mode?: unknown;
@@ -9393,6 +9389,7 @@ async function handleRequest(
           web_ready?: unknown;
           web_pairing?: unknown;
           web_agent_view?: unknown;
+          web_local_reads?: unknown;
           web_sessions?: unknown;
           gate_slots?: unknown;
           agents_list?: unknown;
@@ -9461,6 +9458,7 @@ async function handleRequest(
             web_ready: body.web_ready,
             web_pairing: body.web_pairing,
             web_agent_view: body.web_agent_view,
+            web_local_reads: body.web_local_reads,
             web_sessions: body.web_sessions,
             agents_list: body.agents_list,
             agents_shell: body.agents_shell,
@@ -9578,13 +9576,11 @@ async function handleRequest(
           );
           if (!h.ok) return send400(res, h.error);
         }
-        if (body.hub_delivery_loop !== undefined) {
-          const h = patchHubDeliveryLoop(
-            user as Record<string, unknown>,
-            body.hub_delivery_loop,
-          );
-          if (!h.ok) return send400(res, h.error);
-        }
+        const hl = patchHubDeliveryPrefs(user, {
+          hub_delivery_loop: body.hub_delivery_loop,
+          hub_delivery_max_queue_days: body.hub_delivery_max_queue_days,
+        });
+        if (!hl.ok) return send400(res, hl.error);
         let hubSaved: { before: HubConfig | null; url: string | null } | null =
           null;
         if (body.hub_url !== undefined) {
@@ -9628,10 +9624,8 @@ async function handleRequest(
           const e = patchEmbed(user, body.embed);
           if (!e.ok) return send400(res, e.error);
         }
-        if (body.machine_name !== undefined) {
-          const m = patchMachineName(user, body.machine_name);
-          if (!m.ok) return send400(res, m.error);
-        }
+        const net = netPatch(user, body.machine_name, body.edge_publish_addresses);
+        if (!net.ok) return send400(res, net.error);
         const git = [body.agents_git_name, body.agents_git_email] as const;
         const g = patchAgentGitBody(user, ...git);
         if (!g.ok) return send400(res, g.error);
@@ -9788,12 +9782,7 @@ async function handleRequest(
           })(),
           gate_slots: gates().settings(),
           agents_default_mode: user.agents?.default_mode ?? null,
-          hub_delivery_loop:
-            (
-              (user as Record<string, unknown>).hub as
-                | { delivery_loop?: unknown }
-                | undefined
-            )?.delivery_loop !== false,
+          ...hubDeliveryData(user),
           ...serverAgentSettings(),
           ...approvalsSettings(user.approvals, installModeOf(user)),
           install_mode: installModeOf(user),
@@ -9806,7 +9795,7 @@ async function handleRequest(
           shell: shellPrefs(user.shell, pinProjects()),
           language: uiLanguage(user.language),
           time_zone: timeZonePref(user.time_zone),
-          machine_name: machineNameSetting(user),
+          ...netData(user),
           ...agentGitSettingsData(user),
           agents_layout: agentsLayout(user),
           coach_counts: coachCounts(user),
