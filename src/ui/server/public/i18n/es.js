@@ -5748,6 +5748,10 @@
     "ag.markedSeen": "{n} agentes terminados marcados como vistos",
     "ag.markedSeen.one": "{n} agente terminado marcado como visto",
     "ag.import": "Importar…",
+    "ag.full": "Ventana completa",
+    "ag.fullTip": "Ventana completa (F)",
+    "ag.fullExit": "Salir de ventana completa",
+    "ag.fullExitTip": "Salir de ventana completa (Esc)",
     "ag.startMore": "Más formas de iniciar un agente",
   };
 })((window.denMessages = window.denMessages || {}));

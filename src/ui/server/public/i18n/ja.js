@@ -5580,6 +5580,10 @@
     "ag.markSeen": "すべて確認済みにする",
     "ag.markedSeen": "完了した {n} 件のエージェントを確認済みにしました",
     "ag.import": "インポート…",
+    "ag.full": "全画面",
+    "ag.fullTip": "全画面 (F)",
+    "ag.fullExit": "全画面を終了",
+    "ag.fullExitTip": "全画面を終了 (Esc)",
     "ag.startMore": "エージェントを開始するその他の方法",
   };
 })((window.denMessages = window.denMessages || {}));

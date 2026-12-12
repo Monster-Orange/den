@@ -10,6 +10,7 @@ config and manifest changes a distribution must make to move to it under
 
 - Pin agents to the top of the list and keep your own order (issue 2546). Pin from the row's ⋯ menu or with Alt+P; Pinned stays on top in every view whatever the agent's state, and a new My order view keeps the order you set. Settings › Agents has the view as a setting.
 - The Agents list is calmer (issue 2546). A card shows the name, persona, state and last activity, plus markers only for things that need action; the mode, where it runs and the runtime moved to the card's hover and the open agent. A Mark all seen button on the Done, not seen header marks every finished agent seen, with Undo. Start agent has a menu with Import (was Bring in). On a phone the layout switch and the keyboard hint are hidden.
+- Full window for an agent (issue 2546). The Full window button on the open agent, or the F key, hides the top bar, the side menu and the list; Esc, F or the button brings them back. It works as Focus does on Den Hub documents: the address carries ?focus=1 so Back leaves, and it is remembered.
 
 ### Fixed
 
