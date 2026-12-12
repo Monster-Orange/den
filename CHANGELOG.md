@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.108] - unreleased
 
+### Added
+
+- Every release now has to pass the core journey: start a set of services, restart one and stop them all, from Den's pages, Den's CLI and an agent. The check can't be quarantined or waived. (issue 2451)
+
 ### Fixed
 
 - An agent can start and restart again once many other installs are registered on the machine (issue 2567). Its settings file no longer grows by about 48 KiB per other install: each other install's state folder is refused with a few short rules, and a throwaway install (a test or smoke run in the temp area) is no longer added to the person's install registry. A start whose settings file would pass the runtime's 2 MiB limit is refused with the code `settings_too_large`, not left to exit at once. `scripts/dist-smoke.sh` uses its own registry.
