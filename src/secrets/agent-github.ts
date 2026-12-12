@@ -60,17 +60,12 @@ export async function agentGithubEnv(
   if (source === undefined) return { env: {}, pairs: [] };
   if (opTokenSourceError(source) !== null)
     return { env: {}, pairs: [], problem: "bad_source" };
-  try {
-    const r = await readOpToken(parseOpTokenSource(source), { env });
-    if (r.ok)
-      return {
-        env: { [GITHUB_TOKEN_ENV]: r.token },
-        pairs: githubGitPairs(),
-      };
-  } catch {
-    // an unreadable source is reported, never replaced by the person's login
-  }
-  return { env: {}, pairs: [], problem: "unreadable" };
+  const r = await readOpToken(parseOpTokenSource(source), { env }).catch(
+    () => null,
+  );
+  return r?.ok
+    ? { env: { [GITHUB_TOKEN_ENV]: r.token }, pairs: githubGitPairs() }
+    : { env: {}, pairs: [], problem: "unreadable" };
 }
 
 export async function withAgentSecrets(

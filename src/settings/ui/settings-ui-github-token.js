@@ -39,13 +39,9 @@ export function drawGithubToken(host, ctx) {
   const note = host.querySelector("[data-gh-note]");
   const run = async (method, body, button) => {
     note.hidden = true;
-    try {
-      const r = await send(ctx, method, body, button);
-      if (r?.ok) return drawGithubToken(host, ctx);
-      if (r === undefined) return;
-    } catch {
-      /* the note below says so */
-    }
+    const r = await send(ctx, method, body, button).catch(() => null);
+    if (r?.ok) return drawGithubToken(host, ctx);
+    if (r === undefined) return;
     note.textContent = w.failed;
     note.hidden = false;
   };
