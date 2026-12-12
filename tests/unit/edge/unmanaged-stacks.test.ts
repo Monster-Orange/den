@@ -41,6 +41,8 @@ let stateDir: string;
 let up: Set<string>;
 let edge: Map<string, string[]>;
 let linked: Map<string, string[]>;
+let foreign: Set<string>;
+let configFails: boolean;
 let edgeRunning: boolean;
 const saved = { home: process.env.DEN_HOME, path: process.env.PATH };
 
@@ -48,6 +50,8 @@ function docker(args: string[]): { status: number; stdout: string } {
   const ok = (stdout = "") => ({ status: 0, stdout });
   const project = args[args.indexOf("-p") + 1];
   if (args[0] === "compose") {
+    if (args.includes("config") && configFails)
+      return { status: 1, stdout: "" };
     if (args.includes("config"))
       return ok(
         JSON.stringify({
@@ -66,6 +70,7 @@ function docker(args: string[]): { status: number; stdout: string } {
       return ok([...up].filter((u) => `${u}_default` === net).join("\n"));
     const filter = args.find((a) => a.startsWith("label=com.docker.compose."));
     const p = filter?.split("=")[2] ?? "";
+    if (args.includes("-a") && foreign.has(p)) return ok("stray-1\t\t");
     if (!up.has(p)) return ok();
     if (args.includes("-q")) return ok(`id-${p}`);
     return ok(
@@ -185,6 +190,8 @@ beforeEach(() => {
   up = new Set();
   edge = new Map([[EDGE, []]]);
   linked = new Map();
+  foreign = new Set();
+  configFails = false;
   edgeRunning = true;
   mockSpawnSync.mockReset();
   mockSpawnSync.mockImplementation((...a: unknown[]) =>
@@ -459,5 +466,58 @@ describe("5: the second Den's up joins the edge to the other stacks' networks", 
     stackUp(second, second.stacks.billing);
     rejoinEdgeNetworks([second], () => {});
     expect(edge.has("registry-main_default")).toBe(false);
+  });
+});
+
+describe("6: a refused up leaves no claim behind", () => {
+  const billing = (workspace: string, extra: Partial<EdgeConfig> = {}) =>
+    context(workspace, extra, { billing: stack("billing", { x: "web:80" }) });
+  const claim = () => path.join(stateDir, "claims", "billing.json");
+
+  it("so the owner's own down is not blocked", () => {
+    foreign.add("billing-other");
+    asDen("second");
+    const second = billing("other", { managed: false });
+    expect(() => stackUp(second, second.stacks.billing)).toThrow();
+    expect(fs.existsSync(claim())).toBe(false);
+    expect(fs.existsSync(routeFile("billing-other"))).toBe(false);
+    asDen("first");
+    const first = billing("main");
+    expect(code(() => stackDown(first, first.stacks.billing))).toBeNull();
+  });
+
+  it("also when the up fails before anything starts", () => {
+    asDen("second");
+    const second = billing("other", { managed: false });
+    configFails = true;
+    expect(() => stackUp(second, second.stacks.billing)).toThrow();
+    expect(fs.existsSync(claim())).toBe(false);
+    configFails = false;
+    asDen("first");
+    const first = billing("main");
+    expect(code(() => stackDown(first, first.stacks.billing))).toBeNull();
+  });
+
+  it("and keeps a claim this Den already holds", () => {
+    asDen("second");
+    const second = billing("other", { managed: false });
+    stackUp(second, second.stacks.billing);
+    configFails = true;
+    expect(() => stackUp(second, second.stacks.billing)).toThrow();
+    expect(fs.existsSync(claim())).toBe(true);
+  });
+
+  it("and keeps it for a running stack that has no routes", () => {
+    asDen("second");
+    const second = context(
+      "other",
+      { managed: false },
+      { billing: stack("billing", {}) },
+    );
+    stackUp(second, second.stacks.billing);
+    expect(fs.existsSync(claim())).toBe(true);
+    configFails = true;
+    expect(() => stackUp(second, second.stacks.billing)).toThrow();
+    expect(fs.existsSync(claim())).toBe(true);
   });
 });
