@@ -14,6 +14,7 @@ import {
   agentHub,
   stillBusy,
   usage,
+  assertSettingsFit,
 } from "./deps-cli.js";
 import {
   agentRecord,
@@ -334,6 +335,7 @@ export async function resumeAgent(
         >(() => (asFresh ? rt.launch(fresh) : rt.resume!(at)));
         if (!out) throw refused(`agent ${rec.id} has nothing to resume`);
         usedHandoff = asFresh && handoff ? handoff.file : undefined;
+        assertSettingsFit(out.files);
         writeRuntimeFiles(input.filesDir, out.files);
         launchRotation(
           input.filesDir,

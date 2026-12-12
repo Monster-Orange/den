@@ -355,6 +355,24 @@ export function stateDirDenyRules(
   ];
 }
 
+export function otherStateDirRules(
+  stateDir: string,
+  home: string | undefined,
+  keep: readonly string[],
+): string[] {
+  const abs = path.resolve(stateDir);
+  const holdsOwn = keep.some((k) => {
+    const r = path.resolve(k);
+    return r === abs || r.startsWith(abs + path.sep);
+  });
+  if (holdsOwn) return stateDirDenyRules(stateDir, home);
+  return [
+    `Read(/${abs}/**)`,
+    `Edit(/${abs}/**)`,
+    ...shellSpellings(abs, home).map((s) => `Bash(*${s}/*)`),
+  ];
+}
+
 export const STATE_CREDENTIAL_FILES: readonly string[] = [
   "actor-tokens.json",
   "push-vapid.json",
@@ -705,52 +723,62 @@ function common(input: LaunchInput): {
             ...(allow.length ? { allow } : {}),
             ...(ask.length ? { ask } : {}),
             deny: [
-              ...DENIED_TOOLS,
-              ...ownFilesDenyRules([settings, file], input.env?.HOME),
-              ...(input.skillPacks ?? []).map(
-                (p) => `Edit(/${path.resolve(p.dir)}/**)`,
-              ),
-              ...(gate
-                ? ownFilesDenyRules([gate.settings], input.env?.HOME)
-                : []),
-              ...(input.stateDir
-                ? bothSpellings(input.stateDir).flatMap((d) =>
-                    stateDirDenyRules(d, input.env?.HOME, {
-                      trailReadable: input.trailReadable === true,
-                    }),
-                  )
-                : []),
-              ...credentialDirRules(
-                (input.edgeKeyDirs ?? []).flatMap(bothSpellings),
-                input.env?.HOME,
-              ),
-              ...(input.repoDirs?.length || input.playwrightAuthDir
-                ? repoSecretDenyRules(
-                    (input.repoDirs ?? []).flatMap(bothSpellings),
-                    input.playwrightAuthDir
-                      ? bothSpellings(input.playwrightAuthDir)
-                      : [],
-                    input.env?.HOME,
-                  )
-                : []),
-              ...(input.otherStateDirs ?? []).flatMap((d) =>
-                stateDirDenyRules(d, input.env?.HOME),
-              ),
-              ...(input.testAnnounceDir
-                ? announceDirDenyRules(input.testAnnounceDir, input.env?.HOME)
-                : []),
-              ...(input.installRegistryDir
-                ? bothSpellings(input.installRegistryDir).flatMap((d) =>
-                    announceDirDenyRules(d, input.env?.HOME),
-                  )
-                : []),
-              ...(input.personConfigDir
-                ? personConfigDenyRules(
-                    input.personConfigDir,
-                    input.distConfigFile,
-                    input.env?.HOME,
-                  )
-                : []),
+              ...new Set([
+                ...DENIED_TOOLS,
+                ...ownFilesDenyRules([settings, file], input.env?.HOME),
+                ...(input.skillPacks ?? []).map(
+                  (p) => `Edit(/${path.resolve(p.dir)}/**)`,
+                ),
+                ...(gate
+                  ? ownFilesDenyRules([gate.settings], input.env?.HOME)
+                  : []),
+                ...(input.stateDir
+                  ? bothSpellings(input.stateDir).flatMap((d) =>
+                      stateDirDenyRules(d, input.env?.HOME, {
+                        trailReadable: input.trailReadable === true,
+                      }),
+                    )
+                  : []),
+                ...credentialDirRules(
+                  (input.edgeKeyDirs ?? []).flatMap(bothSpellings),
+                  input.env?.HOME,
+                ),
+                ...(input.repoDirs?.length || input.playwrightAuthDir
+                  ? repoSecretDenyRules(
+                      (input.repoDirs ?? []).flatMap(bothSpellings),
+                      input.playwrightAuthDir
+                        ? bothSpellings(input.playwrightAuthDir)
+                        : [],
+                      input.env?.HOME,
+                    )
+                  : []),
+                ...(input.otherStateDirs ?? []).flatMap((d) =>
+                  otherStateDirRules(d, input.env?.HOME, [
+                    ...(input.stateDir ? [input.stateDir] : []),
+                    input.worktree,
+                    ...(input.env?.HOME ? [input.env.HOME] : []),
+                    ...(input.repoDirs ?? []),
+                    ...(input.edgeKeyDirs ?? []),
+                    ...(input.skillPacks ?? []).map((p) => p.dir),
+                    input.filesDir,
+                  ]),
+                ),
+                ...(input.testAnnounceDir
+                  ? announceDirDenyRules(input.testAnnounceDir, input.env?.HOME)
+                  : []),
+                ...(input.installRegistryDir
+                  ? bothSpellings(input.installRegistryDir).flatMap((d) =>
+                      announceDirDenyRules(d, input.env?.HOME),
+                    )
+                  : []),
+                ...(input.personConfigDir
+                  ? personConfigDenyRules(
+                      input.personConfigDir,
+                      input.distConfigFile,
+                      input.env?.HOME,
+                    )
+                  : []),
+              ]),
             ],
           },
           ...(allHooks ? { hooks: allHooks } : {}),
