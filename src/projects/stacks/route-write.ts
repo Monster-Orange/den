@@ -23,14 +23,18 @@ import {
 } from "./render.js";
 import { stackCertificate } from "./stack-cert.js";
 import type { ResolvedProject, StackConfig } from "./types.js";
-import type { StackContext } from "./runtime.js";
+
+interface RouteContext {
+  edge: EdgeConfig;
+  workspace: string;
+}
 
 export function stackRoutesFile(edge: EdgeConfig, project: string): string {
   return path.join(edge.stateDir, "dynamic", `stack-${project}.yml`);
 }
 
 export function writeStackRoutes(
-  ctx: StackContext,
+  ctx: RouteContext,
   s: StackConfig,
   resolved: ResolvedProject,
   batch?: RouteWatch[],
