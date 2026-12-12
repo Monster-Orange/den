@@ -11,7 +11,6 @@ import {
   EXIT_POLL_MS,
   refused,
   AgentError,
-  agentHub,
   stillBusy,
   usage,
 } from "./deps-cli.js";
@@ -26,9 +25,6 @@ import {
   type Started,
   runtimeFor,
   ptyOrRefuse,
-  launchInput,
-  launchModel,
-  allowedFor,
   launchedFromHandoff,
   launchOrThrow,
   launchAfter,
@@ -51,12 +47,7 @@ import {
   availableOrRefuse,
 } from "./personas-cli.js";
 import { personaFor, recordedPersonaFields } from "./persona-pin.js";
-import {
-  relaunchAgent,
-  permissionNow,
-  hostSessions,
-  removeRecords,
-} from "./relaunch-cli.js";
+import { relaunchAgent, hostSessions, removeRecords } from "./relaunch-cli.js";
 import {
   type ResolvedAgentsConfig,
   RESTART_WAIT_MINUTES_DEFAULT,
@@ -80,7 +71,7 @@ import {
   archiveHandoff,
   type LeftRunning,
 } from "../shared/agents/rotation.js";
-import { peerSessionName } from "../shared/agents/session-name.js";
+import { preflightResume, resumeLaunchAt } from "./resume-input.js";
 import { personTimeZone } from "../shared/time-zone.js";
 import { type LaunchOutput, getRuntime } from "../shared/agents/runtimes.js";
 import { jobsUnder, jobCommandOf } from "../shared/process/jobs.js";
@@ -267,39 +258,15 @@ export async function resumeAgent(
         sessions.filter((s) => !s.exited).map((s) => s.pid),
       );
       if (no) throw refused(no.message, [], no.status);
-      const permission = permissionNow(d, rec, persona, rt);
-      const input = launchInput(
+      const { input, at, permission } = await resumeLaunchAt(
         d,
         cfg,
+        rec,
         persona,
-        rec.workspace,
-        rec.id,
-        launchModel(rec.model, rec.version),
+        rt,
         det.path,
         grants,
-        {
-          ...(permission ? { permission } : {}),
-          ...(rt.permissions
-            ? {
-                allow: allowedFor(
-                  d,
-                  persona,
-                  rec.allow ?? persona.allowedCommands,
-                ),
-              }
-            : {}),
-        },
-        rt.id,
       );
-      const peerName = peerSessionName(d.cli, rec.workspace, rec);
-      const hub = await agentHub(d, rec.workspace);
-      const at = {
-        ...input,
-        ...(hub ? { mcp: { ...input.mcp, hub } } : {}),
-        sessionLabel: peerName,
-        worktree: rec.cwd,
-        ...(rec.resumeToken ? { resumeToken: rec.resumeToken } : {}),
-      };
       const token = rec.resumeToken;
       const onDisk =
         rt.conversationExists && token
@@ -373,7 +340,7 @@ export async function resumeAgent(
               ...subagentsField(rt, persona, cfg),
               skillPackDirs: (input.skillPacks ?? []).map((x) => x.dir),
               cwd: rec.cwd,
-              peerName,
+              peerName: at.sessionLabel,
               ...(token ? { launched: true } : {}),
               ...(newId && out.resumeToken
                 ? { resumeToken: out.resumeToken }
@@ -867,6 +834,7 @@ export async function restartAgent(
           );
       }
       await notQuarantined(d, cur.runtime, cur.workspace);
+      await preflightResume(d, cur, resumeGrants(cur, agentsConfig(d)));
       let stopped: Stopped;
       try {
         stopped = await stopAgent(
