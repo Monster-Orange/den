@@ -9,7 +9,12 @@ import { readEdgeProof } from "../../../src/edge/proof.js";
 import { edgeCommand } from "../../../src/edge/render.js";
 import { syncEdgeProof, syncIncluded } from "../../../src/edge/runtime.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
-import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
+import {
+  dockerOk,
+  dockerShareTmp,
+  freePort,
+  onHostFolder,
+} from "./helpers/docker-edge.js";
 
 const tag = `${process.pid}-${crypto.randomBytes(3).toString("hex")}`;
 const NAME = `den-test-edge-include-${tag}`;
@@ -125,7 +130,7 @@ beforeAll(async () => {
       "-v",
       `${dyn}:/etc/edge/dynamic:ro`,
       DEFAULT_TRAEFIK_IMAGE,
-      ...edgeCommand(cfg),
+      ...onHostFolder(edgeCommand(cfg)),
     ],
     { stdio: "ignore", timeout: 240_000 },
   );

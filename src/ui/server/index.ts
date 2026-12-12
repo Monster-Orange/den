@@ -10779,7 +10779,7 @@ void CRASH_GATE.then(() => {
     });
     startContextWatch({ log: (l) => serverLog(`  ${l}`, "warn") });
     const retryCopy = createCopyRetry(readEdgeConfig);
-    setInterval(() => void retryCopy(), 30_000).unref();
+    setInterval(() => void retryCopy(), 2000).unref();
     try {
       noteKeepRunningOffer(notificationDeps().store, getStateDir(), {
         installed: installedServiceMode,

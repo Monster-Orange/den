@@ -190,7 +190,8 @@ export function syncLiveRoutes(
   wait: (ms: number) => void = pause,
   say: (line: string) => void = sayStderr,
   lockWaitMs = LOCK_WAIT_MS,
-  readAt: { at: number } = { at: 0 },
+  readAt: { at: number; sig: string } = { at: 0, sig: "" },
+  requireLabel = false,
 ): "synced" | "not-running" | "old-edge" | "not-ours" {
   return withSyncLock(
     stateDir,
@@ -210,10 +211,10 @@ export function syncLiveRoutes(
       if (found.code === TIMED_OUT)
         throw new LiveSyncError(container, "docker did not answer");
       if (found.code !== 0) return "not-running";
+      const labelled = found.out && found.out !== "<no value>";
       if (
-        found.out &&
-        found.out !== "<no value>" &&
-        realOrSelf(found.out) !== realOrSelf(stateDir)
+        (requireLabel && !labelled) ||
+        (labelled && realOrSelf(found.out) !== realOrSelf(stateDir))
       ) {
         tellOnce(
           `not-ours:${container}:${stateDir}`,
@@ -224,6 +225,7 @@ export function syncLiveRoutes(
       }
       const dir = path.join(stateDir, "dynamic");
       readAt.at = Date.now();
+      readAt.sig = routeSignature(stateDir);
       const names = routeFileNames(dir);
       const input = routeFilesTar(dir, names);
       const began = Date.now();
@@ -326,10 +328,11 @@ export function safeSyncRoutes(
     say?: (line: string) => void;
     lockWaitMs?: number;
     wait?: (ms: number) => void;
+    requireLabel?: boolean;
   } = {},
 ): SyncResult {
   const say = o.say ?? sayStderr;
-  const readAt = { at: 0 };
+  const readAt = { at: 0, sig: "" };
   try {
     const r = syncLiveRoutes(
       container,
@@ -340,8 +343,10 @@ export function safeSyncRoutes(
       say,
       o.lockWaitMs,
       readAt,
+      o.requireLabel,
     );
     recordOutcome(stateDir, r, "", readAt.at || Infinity);
+    recordSignature(stateDir, readAt.sig);
     return r;
   } catch (e) {
     const raw = (e as { code?: unknown }).code;
@@ -350,6 +355,7 @@ export function safeSyncRoutes(
       `${container}: the route copy failed, Den tries again on its own while the web server runs, and on the next change or \`edge up\` (${code}): ${(e as Error).message.split("\n")[0]}`,
     );
     recordOutcome(stateDir, "failed", code);
+    recordSignature(stateDir, readAt.sig);
     return "failed";
   }
 }
@@ -358,17 +364,55 @@ export function syncEdgeRoutes(
   edge: Pick<EdgeConfig, "org" | "stateDir" | "managed">,
   o: Parameters<typeof safeSyncRoutes>[2] = {},
 ): SyncResult {
-  if (edge.managed === false) return "unmanaged";
-  return safeSyncRoutes(edgeNames(edge.org).container, edge.stateDir, o);
+  return safeSyncRoutes(edgeNames(edge.org).container, edge.stateDir, {
+    requireLabel: edge.managed === false,
+    ...o,
+  });
 }
 
 export function pendingCopyWarnings(
-  edge: Pick<EdgeConfig, "stateDir" | "managed">,
+  edge: Pick<EdgeConfig, "stateDir">,
 ): string[] {
-  const p = edge.managed === false ? null : pendingCopy(edge.stateDir);
+  const p = pendingCopy(edge.stateDir);
   return p && p.code !== NOT_RUNNING_CODE
     ? [
         `the edge's route copy failed at ${p.at} (${p.code}); Den tries again on its own while the web server runs, or run \`edge up\``,
       ]
     : [];
+}
+
+export function routeSignature(stateDir: string): string {
+  const dir = path.join(stateDir, "dynamic");
+  const parts: string[] = [];
+  try {
+    for (const f of routeFileNames(dir)) {
+      const st = fs.statSync(path.join(dir, f));
+      parts.push(`${f}:${st.size}:${Math.round(st.mtimeMs)}`);
+    }
+  } catch {
+    parts.push("unreadable");
+  }
+  return crypto.createHash("sha256").update(parts.join("\n")).digest("hex");
+}
+
+const sigFile = (stateDir: string): string =>
+  path.join(stateDir, "live-sync.sig");
+
+export function copiedSignature(stateDir: string): string | null {
+  try {
+    return fs.readFileSync(sigFile(stateDir), "utf8").trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+function recordSignature(stateDir: string, sig: string): void {
+  try {
+    writeFileAtomic(
+      sigFile(stateDir),
+      (sig || routeSignature(stateDir)) + "\n",
+    );
+  } catch {
+    /* the timer then sees a change and copies again */
+  }
 }

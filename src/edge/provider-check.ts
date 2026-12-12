@@ -10,7 +10,11 @@ export interface ProviderCheckDeps {
   logs: (container: string, sinceIso: string) => string | null;
   wait: (ms: number) => void;
   now: () => number;
-  sync?: (container: string, stateDir: string) => void;
+  sync?: (
+    container: string,
+    stateDir: string,
+    o?: { requireLabel?: boolean },
+  ) => unknown;
 }
 
 const realDeps: ProviderCheckDeps = {
@@ -108,7 +112,7 @@ export interface RouteWatch {
   container: string;
   file: string;
   probe?: Probe;
-  mirror?: boolean;
+  requireLabel?: boolean;
   answeredBefore: boolean;
   at: number;
 }
@@ -119,7 +123,7 @@ export function beginWatch(
     container: string;
     file: string;
     probe?: Probe;
-    mirror?: boolean;
+    requireLabel?: boolean;
   },
   now: () => number = realDeps.now,
 ): RouteWatch {
@@ -155,8 +159,9 @@ export function settleWatches(
           path.join(w.stateDir, "dynamic", w.file),
           path.join(to, w.file),
         );
-        if (w.mirror !== false)
-          (deps.sync ?? safeSyncRoutes)(w.container, w.stateDir);
+        (deps.sync ?? safeSyncRoutes)(w.container, w.stateDir, {
+          requireLabel: w.requireLabel,
+        });
         errors.push(new ProviderRejectedError(w.file, line));
         pending.delete(w);
       } else if (!w.answeredBefore && w.probe?.() === true) pending.delete(w);
@@ -180,7 +185,7 @@ export function beginRouteWatch(
     stateDir: edge.stateDir,
     container,
     file,
-    mirror: edge.managed !== false,
+    requireLabel: edge.managed === false,
     probe: routeLoadedProbe(
       edge,
       routeHost(route, edgeDomains(edge)[0]),

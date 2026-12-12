@@ -10,6 +10,7 @@ import {
   NO_LIVE_FOLDER,
   pendingCopy,
   pendingCopyWarnings,
+  routeSignature,
   safeSyncRoutes,
   routeFileNames,
   routeFilesTar,
@@ -182,10 +183,51 @@ describe("the route files are copied into the running edge (issue 2408)", () => 
   });
 });
 
-describe("an edge Den does not manage is never copied into (issue 2408)", () => {
-  it("syncEdgeRoutes skips it without running docker", () => {
-    const edge = { managed: false, org: "x", stateDir: "/none" } as never;
-    expect(syncEdgeRoutes(edge)).toBe("unmanaged");
+describe("a Den that shares another Den's edge (managed: false) copies too (issue 2408)", () => {
+  const shared = (d: string) =>
+    ({ managed: false, org: "x", stateDir: d }) as never;
+
+  it("its stack up and stack down reach the live folder: an exec runs when the edge's label is this folder", () => {
+    const d = state({ "a.yml": "x" });
+    const f = fake({ exec: 0, running: "true", root: d });
+    expect(syncEdgeRoutes(shared(d), { exec: f.exec })).toBe("synced");
+    expect(f.calls.filter((c) => c.args[0] === "exec")).toHaveLength(1);
+  });
+
+  it("an unlabelled edge gets no exec", () => {
+    const d = state({ "a.yml": "x" });
+    const f = fake({ exec: 0, running: "true" });
+    expect(syncEdgeRoutes(shared(d), { exec: f.exec, say: () => {} })).toBe(
+      "not-ours",
+    );
+    expect(f.calls.filter((c) => c.args[0] === "exec")).toHaveLength(0);
+  });
+
+  it("an edge labelled with another folder gets no exec", () => {
+    const d = state({ "a.yml": "x" });
+    const f = fake({ exec: 0, running: "true", root: state({}) });
+    expect(syncEdgeRoutes(shared(d), { exec: f.exec, say: () => {} })).toBe(
+      "not-ours",
+    );
+    expect(f.calls.filter((c) => c.args[0] === "exec")).toHaveLength(0);
+  });
+
+  it("a managed Den still copies into an unlabelled (older) edge", () => {
+    const d = state({ "a.yml": "x" });
+    const f = fake({ exec: 0, running: "true" });
+    expect(
+      syncEdgeRoutes({ org: "x", stateDir: d } as never, { exec: f.exec }),
+    ).toBe("synced");
+  });
+
+  it("a failed copy from the sharing Den leaves the pending file in the shared folder", () => {
+    const d = state({ "a.yml": "x" });
+    syncEdgeRoutes(shared(d), {
+      exec: fake({ exec: 1, running: "true", root: d }).exec,
+      wait: () => {},
+      say: () => {},
+    });
+    expect(pendingCopy(d)?.code).toBe("edge_routes.sync_failed");
   });
 });
 
@@ -398,7 +440,7 @@ describe("a failed copy leaves a pending file that a timer retries (issue 2408)"
     expect(pendingCopy(d)).toBeNull();
   });
 
-  it("a copy that is not ours, or an unmanaged edge, never leaves one", () => {
+  it("a copy that is not ours never leaves one", () => {
     const d = state({ "a.yml": "x" });
     const other = state({});
     safeSyncRoutes("edge-c", d, {
@@ -406,15 +448,14 @@ describe("a failed copy leaves a pending file that a timer retries (issue 2408)"
       say: () => {},
     });
     expect(pendingCopy(d)).toBeNull();
-    syncEdgeRoutes({ managed: false, org: "x", stateDir: d } as never);
-    expect(pendingCopy(d)).toBeNull();
   });
 
-  it("the timer runs the copy only while the file exists, one at a time, and not for an unmanaged edge", async () => {
+  it("the timer runs the copy while the file exists (every 30 s), one at a time", async () => {
     const d = state({ "a.yml": "x" });
     const cfg = { org: "acme", stateDir: d } as never;
     const ran: string[] = [];
     let release: () => void = () => {};
+    let clock = 0;
     const retry = createCopyRetry(
       () => cfg,
       (container) =>
@@ -422,24 +463,27 @@ describe("a failed copy leaves a pending file that a timer retries (issue 2408)"
           ran.push(container);
           release = r;
         }),
+      undefined,
+      () => clock,
     );
-    expect(await retry()).toBe("none");
     safeSyncRoutes("edge-c", d, {
       exec: failing().exec,
       wait: () => {},
       say: () => {},
     });
+    clock = 100_000;
     const first = retry();
     expect(await retry()).toBe("busy");
     release();
     expect(await first).toBe("started");
     expect(ran).toHaveLength(1);
-    const off = createCopyRetry(
-      () => ({ ...(cfg as object), managed: false }) as never,
-      async () => void ran.push("no"),
-    );
-    expect(await off()).toBe("none");
-    expect(ran).toHaveLength(1);
+    clock += 5_000;
+    expect(await retry()).toBe("none");
+    clock += 30_000;
+    const again = retry();
+    release();
+    expect(await again).toBe("started");
+    expect(ran).toHaveLength(2);
   });
 
   it("a hung docker inspect is a failed copy, not not-running, and has a timeout", () => {
@@ -483,9 +527,6 @@ describe("Doctor names a pending copy (issue 2408)", () => {
     const w = pendingCopyWarnings(e);
     expect(w).toHaveLength(1);
     expect(w[0]).toContain("edge_routes.sync_failed");
-    expect(
-      pendingCopyWarnings({ stateDir: d, managed: false } as never),
-    ).toEqual([]);
   });
 });
 
@@ -563,5 +604,48 @@ describe("a copy never loses a route to a stopped edge or to a newer pending fil
     };
     expect(safeSyncRoutes("edge-c", d, { exec })).toBe("synced");
     expect(pendingCopy(d)?.code).toBe("edge_routes.sync_busy");
+  });
+});
+
+describe("the owner's timer notices a route file nobody copied (issue 2408)", () => {
+  it("a file written by something that never copies is picked up, once, by stat alone", async () => {
+    const d = state({ "a.yml": "x" });
+    const cfg = { org: "acme", stateDir: d } as never;
+    const ran: boolean[] = [];
+    const retry = createCopyRetry(
+      () => cfg,
+      async (c, st, label) => {
+        ran.push(label);
+        safeSyncRoutes(c, st, {
+          exec: fake({ exec: 0, running: "true", root: d }).exec,
+        });
+      },
+    );
+    expect(await retry()).toBe("started");
+    expect(await retry()).toBe("none");
+    napMs(5);
+    fs.writeFileSync(path.join(d, "dynamic", "stack-hand.yml"), "y");
+    expect(await retry()).toBe("started");
+    expect(await retry()).toBe("none");
+    expect(ran).toHaveLength(2);
+  });
+
+  it("a changed size or mtime changes the signature; the same files do not", () => {
+    const d = state({ "a.yml": "x" });
+    const a = routeSignature(d);
+    expect(routeSignature(d)).toBe(a);
+    fs.writeFileSync(path.join(d, "dynamic", "a.yml"), "xx");
+    expect(routeSignature(d)).not.toBe(a);
+  });
+
+  it("a sharing Den's timer passes the label requirement to the child", async () => {
+    const d = state({ "a.yml": "x" });
+    const seen: boolean[] = [];
+    const retry = createCopyRetry(
+      () => ({ org: "acme", stateDir: d, managed: false }) as never,
+      async (_c, _s, label) => void seen.push(label),
+    );
+    await retry();
+    expect(seen).toEqual([true]);
   });
 });

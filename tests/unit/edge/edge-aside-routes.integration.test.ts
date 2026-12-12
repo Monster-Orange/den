@@ -10,7 +10,12 @@ import { beginWatch, settleWatches } from "../../../src/edge/provider-check.js";
 import { setAsideRejectedRoutes } from "../../../src/edge/rejected-routes.js";
 import { edgeCommand, renderEdgeDynamic } from "../../../src/edge/render.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
-import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
+import {
+  dockerOk,
+  dockerShareTmp,
+  freePort,
+  onHostFolder,
+} from "./helpers/docker-edge.js";
 
 const NAME = `den-test-edge-aside-${process.pid}-${crypto.randomBytes(3).toString("hex")}`;
 
@@ -116,7 +121,7 @@ describe("an edge started with one bad route file present (issue 2408)", () => {
         "-v",
         `${path.join(dir, "dynamic")}:/etc/edge/dynamic:ro`,
         DEFAULT_TRAEFIK_IMAGE,
-        ...edgeCommand(cfg),
+        ...onHostFolder(edgeCommand(cfg)),
       ],
       { stdio: "ignore", timeout: 180_000 },
     );

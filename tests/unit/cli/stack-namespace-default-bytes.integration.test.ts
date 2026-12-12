@@ -77,7 +77,7 @@ function run(workspace: string) {
   const downOut = den(["stack", "down", "cart", "shop", "-w", workspace]);
   const docker = norm(fs.readFileSync(log, "utf-8"))
     .split("\n")
-    .filter(Boolean)
+    .filter((l) => l.startsWith("COMPOSE_PROJECT_NAME="))
     .filter(
       (l) =>
         !/\|inspect (--type container )?-f .* acme-edge$/.test(l) &&
