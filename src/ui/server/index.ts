@@ -1531,7 +1531,8 @@ import { processPathRules } from "../../projects/onboard-reads.js";
 import { handleHubProxy } from "../../hub-link/hub-proxy-routes.js";
 import {
   noteHubMcpCall,
-  noteHubMcpInit,
+  noteHubMcpAnswer,
+  noteHubMcpProof,
   noteHubMcpTools,
 } from "../../shared/agents/hub-mcp-connect.js";
 import {
@@ -8928,7 +8929,9 @@ async function handleRequest(
           }),
           who,
         ),
-      onMcpInit: (agentId, o) => noteHubMcpInit(getStateDir(), agentId, o),
+      onMcpInit: (agentId, o, askedAt) =>
+        noteHubMcpAnswer(getStateDir(), agentId, o, askedAt),
+      onMcpSession: (agentId) => noteHubMcpProof(getStateDir(), agentId),
       onMcpToolsList: (agentId, o) =>
         noteHubMcpTools(getStateDir(), agentId, o),
       onHubAnswer: (agentId, o) => {

@@ -1,4 +1,5 @@
 import {
+  hubMcpProven,
   hubToolsListed,
   mcpLoadFailures,
   readHubMcpInit,
@@ -29,8 +30,12 @@ export interface HubToolsMissing {
   listing?: true;
 }
 
+const BACKOFF_MS = 60_000;
+const BACKOFF_MAX_MS = 30 * 60_000;
+
 export async function hubToolsMissing(
   d: AgentsResolved,
+  now = Date.now(),
 ): Promise<HubToolsMissing[]> {
   if ((await hubNow(d, true)) === null) return [];
   const c = await d.connectExisting();
@@ -43,7 +48,11 @@ export async function hubToolsMissing(
   const out: HubToolsMissing[] = [];
   for (const rec of listRecords(d.stateDir())) {
     if (!live.some((s) => s.ref.id === rec.session.id)) continue;
-    if (mcpLoadFailures(d.stateDir(), rec).some((f) => f.server === HUB_SERVER))
+    if (
+      mcpLoadFailures(d.stateDir(), rec, now).some(
+        (f) => f.server === HUB_SERVER,
+      )
+    )
       out.push({
         id: rec.id,
         workspace: rec.workspace,
@@ -84,6 +93,8 @@ export function mcpReconnect(
     heldPollMs?: number;
     later?: (look: () => Promise<void>, ms: number) => void;
     quietMs?: number;
+    backoffMs?: number;
+    now?: () => number;
   },
 ): McpReconnect {
   const look = async (
@@ -154,6 +165,14 @@ export function mcpReconnect(
     await step();
   };
   const tries = new Map<string, number>();
+  const restarted = new Map<string, { n: number; at: number }>();
+  const now = opts.now ?? (() => Date.now());
+  const tooSoon = (id: string) => {
+    const r = restarted.get(id);
+    if (!r) return false;
+    const wait = (opts.backoffMs ?? BACKOFF_MS) * 2 ** (r.n - 1);
+    return now() - r.at < Math.min(wait, BACKOFF_MAX_MS);
+  };
   const running = new Map<string, Promise<void>>();
   const listingTried = new Set<string>();
   const belled = new Set<string>();
@@ -164,9 +183,15 @@ export function mcpReconnect(
         listingTried.delete(id);
         if (belled.delete(id)) opts.listed?.(id);
       }
-      const missing = await (opts.missing ?? hubToolsMissing)(d);
+      const missing = opts.missing
+        ? await opts.missing(d)
+        : await hubToolsMissing(d, now());
       const ids = new Set(missing.map((m) => m.id));
-      for (const id of tries.keys()) if (!ids.has(id)) tries.delete(id);
+      for (const id of new Set([...tries.keys(), ...restarted.keys()]))
+        if (!ids.has(id) && hubMcpProven(d.stateDir(), id)) {
+          tries.delete(id);
+          restarted.delete(id);
+        }
       if (!missing.length || !(await opts.hubUp().catch(() => false)))
         return [];
       const max = opts.attempts();
@@ -187,20 +212,24 @@ export function mcpReconnect(
           continue;
         }
         const n = tries.get(m.id) ?? 0;
-        if (max > 0 && n >= max) continue;
+        if ((max > 0 && n >= max) || tooSoon(m.id)) continue;
         tries.set(m.id, n + 1);
         if (m.listing) listingTried.add(m.id);
         began.push(m.id);
         const p = restartAgent(d, m.id, m.workspace, "after-turn", {
           pollMs: opts.pollMs,
         })
-          .then(() =>
-            tell(
+          .then(() => {
+            restarted.set(m.id, {
+              n: (restarted.get(m.id)?.n ?? 0) + 1,
+              at: now(),
+            });
+            return tell(
               m.id,
               m.workspace,
               m.listing ? LISTING_LINE : RECONNECTED_LINE,
-            ),
-          )
+            );
+          })
           .catch((err: unknown) => {
             if (err instanceof AgentError && err.code === "still_busy") {
               tries.set(m.id, n);

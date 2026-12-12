@@ -1,4 +1,5 @@
 import { type AgentsResolved, refused, usage, AgentError } from "./deps-cli.js";
+import { noteHubMcpAwaited } from "../shared/agents/hub-mcp-connect.js";
 import {
   type AgentRecord,
   listRecords,
@@ -807,7 +808,11 @@ export async function markInterrupted(
     if (r.early) found.failed.push({ agent: rec.id, why: "exited at once" });
     else {
       found.resumed.push(rec.id);
-      if (!hubAnswered) found.withoutHub.push(rec.id);
+      if (!hubAnswered) {
+        found.withoutHub.push(rec.id);
+        const started = readRecord(d.stateDir(), rec.id);
+        if (started) noteHubMcpAwaited(d.stateDir(), started);
+      }
     }
   };
   const failed = (rec: AgentRecord, e: unknown) =>

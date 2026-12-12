@@ -10,6 +10,8 @@ export interface HubMcpInit {
   error?: string;
   last?: HubMcpCall;
   tools?: boolean;
+  proven?: boolean;
+  provenAt?: string;
 }
 
 export interface HubMcpCall {
@@ -19,6 +21,8 @@ export interface HubMcpCall {
 }
 
 const FILE = "hub-mcp.json";
+
+export const HUB_PROOF_MS = 30_000;
 
 export function noteHubMcpInit(
   stateDir: string,
@@ -30,6 +34,46 @@ export function noteHubMcpInit(
     ...note(o),
     ...(last ? { last } : {}),
   });
+}
+
+export function noteHubMcpAnswer(
+  stateDir: string,
+  agentId: string,
+  o: { ok: boolean; error?: string },
+  askedAt?: string,
+): void {
+  const had = readRaw(stateDir, agentId);
+  if (!o.ok && askedAt && had?.proven && (had.provenAt ?? "") >= askedAt)
+    return;
+  write(stateDir, agentId, {
+    ...note(o),
+    ...(o.ok ? { proven: false } : {}),
+    ...(had?.last ? { last: had.last } : {}),
+  });
+}
+
+export function noteHubMcpProof(stateDir: string, agentId: string): void {
+  const had = readRaw(stateDir, agentId);
+  if (!had?.ok || had.proven !== false) return;
+  write(stateDir, agentId, {
+    ...had,
+    proven: true,
+    provenAt: new Date().toISOString(),
+  });
+}
+
+export function noteHubMcpAwaited(
+  stateDir: string,
+  rec: { id: string; startedAt: string },
+): void {
+  const had = readHubMcpInit(stateDir, rec.id);
+  if (had && Date.parse(had.at) >= Date.parse(rec.startedAt)) return;
+  noteHubMcpAnswer(stateDir, rec.id, { ok: true });
+}
+
+export function hubMcpProven(stateDir: string, agentId: string): boolean {
+  const init = readHubMcpInit(stateDir, agentId);
+  return Boolean(init?.ok && init.proven !== false);
 }
 
 export function noteHubMcpCall(
@@ -81,11 +125,19 @@ export interface McpLoadFailure {
 export function mcpLoadFailures(
   stateDir: string,
   rec: { id: string; startedAt: string },
+  now = Date.now(),
 ): McpLoadFailure[] {
   const init = readHubMcpInit(stateDir, rec.id);
-  if (!init || init.ok || Date.parse(init.at) < Date.parse(rec.startedAt))
-    return [];
-  return [{ server: HUB_SERVER, error: init.error ?? "an error", at: init.at }];
+  if (!init || Date.parse(init.at) < Date.parse(rec.startedAt)) return [];
+  const unused =
+    init.ok &&
+    init.proven === false &&
+    now - Date.parse(init.at) >= HUB_PROOF_MS;
+  if (init.ok && !unused) return [];
+  const error = unused
+    ? "nothing from the agent after Hub answered"
+    : (init.error ?? "an error");
+  return [{ server: HUB_SERVER, error, at: init.at }];
 }
 
 function note(o: { ok: boolean; error?: string }): HubMcpCall {
