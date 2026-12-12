@@ -175,6 +175,17 @@ for (const engine of engines)
       await p.context().close();
     });
 
+    it("a failed save beside its own Save button offers no second button (issue 2568)", async () => {
+      if (skip()) return;
+      const { p, posts } = await openPage(browsers[engine]!, 500);
+      await p.getByRole("button", { name: "Save name" }).click();
+      const err = p.locator('[data-entry="nm"] [role="alert"]');
+      await err.waitFor({ timeout: 5_000 });
+      expect(await err.getByRole("button").count()).toBe(0);
+      expect(posts).toHaveLength(1);
+      await p.context().close();
+    });
+
     it("at 390, Try again after a failed switch save is 44px tall", async () => {
       if (skip()) return;
       const { p } = await openPage(browsers[engine]!, 200, 390);
