@@ -7,7 +7,7 @@ import { getDistRoot, getStateDir } from "../../shared/paths.js";
 import { product } from "../../shared/product.js";
 import { edgeDomains, routeHost } from "../../edge/render.js";
 import type { EdgeConfig } from "../../edge/types.js";
-import { hostsIn } from "./edge-names.js";
+import { hostsIn, routerHosts } from "./edge-names.js";
 
 export interface ClaimOwner {
   id: string;
@@ -112,6 +112,21 @@ export function stackHosts(
   );
 }
 
+function hostOfStackRouter(
+  edge: EdgeConfig,
+  stack: string,
+  text: string,
+): string | undefined {
+  const prefix = `stack-${stack}-`;
+  for (const { name, hosts } of routerHosts(text)) {
+    if (!name.startsWith(prefix)) continue;
+    const own = stackHosts(edge, stack, [name.slice(prefix.length)]);
+    const host = hosts.find((h) => own.includes(h));
+    if (host) return host;
+  }
+  return undefined;
+}
+
 export function assertStackFree(
   edge: EdgeConfig,
   stack: string,
@@ -124,7 +139,13 @@ export function assertStackFree(
   const mine = new Set(stackHosts(edge, stack, routes));
   for (const { text, header } of routeFiles(edge.stateDir)) {
     if (header ? header.id === me : edge.managed !== false) continue;
-    const host = hostsIn(text).find((h) => mine.has(h));
+    const routed = hostsIn(text).find((h) => mine.has(h));
+    const named = header
+      ? header.stack === stack
+        ? hostsIn(text)[0]
+        : undefined
+      : hostOfStackRouter(edge, stack, text);
+    const host = routed ?? named;
     if (host)
       throw new StackClaimError("stack_claim.host_taken", stack, header, host);
   }
