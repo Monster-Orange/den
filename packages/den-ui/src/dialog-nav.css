@@ -83,6 +83,7 @@ html.dn-lock, html.dn-lock body { overflow: hidden; }
   .dn.dn-at-pane .dn-side { display: none; }
   .dn.dn-at-pane .dn-panes { display: block; }
   .dn.dn-at-pane .dn-pane:not([hidden]) { animation: dn-in var(--dur) ease-out; }
+  .dn.dn-at-pane[data-dn-still] .dn-pane:not([hidden]) { animation: none; }
   .dn-pane { padding: var(--space-4); }
   .dn-back { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: var(--text); text-decoration: none; font-size: 1.25rem; }
 }
