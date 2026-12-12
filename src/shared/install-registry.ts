@@ -39,11 +39,25 @@ const uid = (): number | null =>
 const safePath = (p: unknown): p is string =>
   typeof p === "string" && path.isAbsolute(p) && !UNSAFE_PATH.test(p);
 
+export function isThrowawayState(
+  stateDir: string,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  const s = real(stateDir);
+  return [os.tmpdir(), env.TMPDIR?.trim(), "/tmp", "/var/tmp"]
+    .filter((t): t is string => !!t)
+    .map(real)
+    .some((t) => s === t || s.startsWith(t + path.sep));
+}
+
 export function registerInstall(
   dir: string,
   o: RegisteredInstall,
+  env: NodeJS.ProcessEnv = process.env,
 ): { dropped: string[] } {
   const stateDir = real(o.stateDir);
+  if (!env.DEN_INSTALLS_DIR?.trim() && isThrowawayState(stateDir, env))
+    return { dropped: [] };
   if (!safePath(stateDir))
     throw new Error(
       `install registry: refusing the path ${JSON.stringify(stateDir)}`,

@@ -2845,6 +2845,7 @@
         "tests/unit/agents/bring-in.test.ts",
         "tests/unit/agents/context-watch.test.ts",
         "tests/unit/agents/conversations.test.ts",
+        "tests/unit/agents/den-claude-2567-settings-size.test.ts",
         "tests/unit/agents/den-claude-deny.test.ts",
         "tests/unit/agents/file-deny.test.ts",
         "tests/unit/agents/guardrails-pretooluse.test.ts",
@@ -3283,6 +3284,7 @@
         "tests/unit/test-infra/gate-143-runner.test.ts",
         "tests/unit/test-infra/gate-1668-clauses.test.ts",
         "tests/unit/test-infra/gate-252-runner.test.ts",
+        "tests/unit/test-infra/gate-2567-clauses.test.ts",
         "tests/unit/test-infra/gate-380-runner.test.ts",
         "tests/unit/test-infra/gate-402-clauses.test.ts",
         "tests/unit/test-infra/gate-415-runner.test.ts",
@@ -3818,6 +3820,11 @@
       "when": ["gate/252.mjs"],
       "run": ["tests/unit/test-infra/gate-252-runner.test.ts"],
       "why": "tests that load gate/252.mjs"
+    },
+    {
+      "when": ["gate/2567.mjs"],
+      "run": ["tests/unit/test-infra/gate-2567-clauses.test.ts"],
+      "why": "tests that load gate/2567.mjs"
     },
     {
       "when": ["gate/335.mjs"],
