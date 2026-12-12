@@ -9,11 +9,13 @@ config and manifest changes a distribution must make to move to it under
 ### Added
 
 - Agents can work as their own GitHub account (issue 2568). Settings › Secrets has a new field, "GitHub token for agents": paste a machine account's token and Den saves it in a file only you can read (never shown again). Agents started after that have `GH_TOKEN` set, and git uses it over https for github.com, including for a repo whose remote is `git@github.com:` or `ssh://git@github.com/`, without rewriting the repo. Your own shells, git config and `gh` login are not touched, and with no token set agents start as before. If the token can't be read, the agent still starts without it and never falls back to your account. Doctor has a new row naming the GitHub account agents act as, or saying they use your own account. Config: `agents.github.token` (`file:`, `keychain:` or `env:`) in `config/local/user.yml`.
+- The UI kit's Markdown editor full screen can show a title line, a character count and the host form's own buttons, opt-in with `fullScreen: { title, summary, actions }` (issue 2586, den-ui 0.32.0).
 
 ### Fixed
 
 - An agent can start and restart again once many other installs are registered on the machine (issue 2567). Its settings file no longer grows by about 48 KiB per other install: each other install's state folder is refused with a few short rules, and a throwaway install (a test or smoke run in the temp area) is no longer added to the person's install registry. A start whose settings file would pass the runtime's 2 MiB limit is refused with the code `settings_too_large`, not left to exit at once. `scripts/dist-smoke.sh` uses its own registry.
 - A stack route file the edge would reject can no longer take down every other stack's routes (issue 2408). `stack up` refuses to write a file whose router or service names another route file already uses, `edge up` and `stack up` set a bad route file aside in the edge's `rejected` folder and say so, and `edge status` and `edge routes` name such a file with its code instead of listing its routes as served.
+- A new test install is marked as one again when `gh` is signed in on the machine (issue 2567). `web up` saves the owner's GitHub name before the server starts, and the record of that change made the server take the new folder for an existing install, so a live check's test person and test operator were refused.
 - CI: the jobs that run the edge's Docker tests pull their images (Traefik, nginx, Caddy, curl) from a mirror first (`scripts/ci-prepull-images.sh`), so Docker Hub refusing an anonymous pull no longer fails a shard. An image the mirror lacks comes from Docker Hub, with a warning (issue 2558).
 
 ### Security

@@ -1,4 +1,5 @@
 import { readJson } from "./lib/read-json.mjs";
+import { addTester } from "./lib/test-persona.mjs";
 export const issue = 1391;
 export const items = [1391, 1403, 1371];
 export const clauses = [
@@ -77,6 +78,7 @@ async function startDen(ctx, product) {
 }
 
 async function startAgent(d2) {
+  addTester(d2);
   const a = d2.agent(AGENT, { workspace: WS });
   a.start("tester");
   const ms = await a.running(30000);
