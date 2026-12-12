@@ -1051,6 +1051,8 @@ export async function moveAgent(
   }
   return lockAgent(d, rec.id, async () => {
     await notQuarantined(d, rec.runtime, to);
+    const there = { ...agentRecord(d, rec.id, rec.workspace), workspace: to };
+    await preflightResume(d, there, resumeGrants(there, agentsConfig(d)));
     const stopped = await stopAgent(d, rec.id, rec.workspace);
     if (stopped.stillStopping)
       throw refused(

@@ -5,6 +5,7 @@ import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 import { SETTINGS_TOO_LARGE } from "../../../src/shared/agents/settings-size.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
+  moveAgent,
   resolveAgentsDeps,
   restartAgent,
 } from "../../../src/agents/agent-ops.js";
@@ -50,25 +51,30 @@ async function stateOf(r: Rig): Promise<string> {
   return String(rows.find((x) => x.agent === "planner")?.state);
 }
 
-describe("issue 2567: a restart refused for the settings size leaves the agent running", () => {
-  it("the old session is not stopped, and the agent is not marked interrupted", async () => {
+function tooLarge(r: Rig): string[] {
+  const rec = readRecord(r.stateDir, "planner")!;
+  writeRecord(r.stateDir, {
+    ...rec,
+    allow: Array.from(
+      { length: 60_000 },
+      (_, i) => `cmd-${i}-${"x".repeat(60)}`,
+    ),
+  });
+  const killed: string[] = [];
+  for (const p of r.made) {
+    const kill = p.kill.bind(p);
+    p.kill = (sig: string) => {
+      killed.push(sig);
+      kill(sig);
+    };
+  }
+  return killed;
+}
+
+describe("issue 2567: a restart or move refused for the settings size leaves the agent running", () => {
+  it("restart: the old session is not stopped, and the agent is not marked interrupted", async () => {
     const r = await running();
-    const rec = readRecord(r.stateDir, "planner")!;
-    writeRecord(r.stateDir, {
-      ...rec,
-      allow: Array.from(
-        { length: 60_000 },
-        (_, i) => `cmd-${i}-${"x".repeat(60)}`,
-      ),
-    });
-    const killed: string[] = [];
-    for (const p of r.made) {
-      const kill = p.kill.bind(p);
-      p.kill = (sig: string) => {
-        killed.push(sig);
-        kill(sig);
-      };
-    }
+    const killed = tooLarge(r);
     const d = resolveAgentsDeps(r.deps);
     const e = await restartAgent(d, "planner", "north", "now").catch(
       (x: unknown) => x as Error,
@@ -77,5 +83,18 @@ describe("issue 2567: a restart refused for the settings size leaves the agent r
     expect(killed).toEqual([]);
     expect(await stateOf(r)).toBe("running");
     expect(readRecord(r.stateDir, "planner")!.restartFailed).toBeUndefined();
+  }, 30_000);
+
+  it("move: the old session is not stopped, and the agent stays in its project", async () => {
+    const r = await running();
+    const killed = tooLarge(r);
+    const d = resolveAgentsDeps(r.deps);
+    const e = await moveAgent(d, "planner", "north", "south", "now").catch(
+      (x: unknown) => x as Error,
+    );
+    expect((e as Error).message.startsWith(SETTINGS_TOO_LARGE)).toBe(true);
+    expect(killed).toEqual([]);
+    expect(await stateOf(r)).toBe("running");
+    expect(readRecord(r.stateDir, "planner")!.workspace).toBe("north");
   }, 30_000);
 });
