@@ -326,6 +326,26 @@
         clip-path: inset(50%);
         white-space: nowrap;
       }
+      .agrm {
+        display: flex;
+        align-items: center;
+      }
+      .agrm > .agr,
+      .agrm > .agrw {
+        flex: 1;
+        min-width: 0;
+      }
+      .agrm > .agmore {
+        flex: none;
+        margin-right: 6px;
+        min-width: 32px;
+      }
+      @media (max-width: 639px) {
+        .agrm > .agmore {
+          min-width: 44px;
+          min-height: 44px;
+        }
+      }
       .agr:hover {
         background: var(--sunken);
       }

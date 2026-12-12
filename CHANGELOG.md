@@ -10,6 +10,10 @@ config and manifest changes a distribution must make to move to it under
 
 - If the distribution's config file, `config/<product>.yml`, has `hub.url`, rename it to `hub.default_url`. Den now reads `hub.url` there as a fallback when `hub.default_url` is unset, and Doctor names it (`hub:old-url`) (issue 2500).
 
+### Added
+
+- Pin agents to the top of the list and keep your own order (issue 2546). Pin from the row's ⋯ menu or with Alt+P; Pinned stays on top in every view whatever the agent's state, and a new My order view keeps the order you set. Settings › Agents has the view as a setting.
+
 ### Changed
 
 - The Agents panel names why a rotation is due (compactions, context size or daily hour), and says when compaction rotation is off. A queued handoff is one state with its steps and no main button (issue 2488).
@@ -18,6 +22,7 @@ config and manifest changes a distribution must make to move to it under
 
 - `den create --hub <url>` now writes `hub.default_url`, so Connect fills the address in. It refuses an address that isn't https or carries a login or password (issue 2500).
 - Swap use alone no longer stalls the test queue (issue 2512). New runs wait on swap only when it is over the limit and also growing fast, or free memory is low. A release-priority run goes ahead of a swap wait, and the gate status says which of the two caused it. Two new settings under Test gate set how much growth counts, and over how long.
+- On a Den that shares the machine's edge (`edge.managed: false`), a `stack up` that is refused, or fails before anything starts, no longer leaves a claim behind, so the other Den's `stack down` is not blocked (issue 2543).
 
 ## [0.4.108] - 2026-12-12
 
