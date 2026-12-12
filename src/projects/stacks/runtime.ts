@@ -540,6 +540,7 @@ export function stackUp(
   } = {},
 ) {
   assertStackStartable(ctx, s);
+  assertStackOwned(ctx, s, "up");
   claimStack(ctx.edge, s.name);
   const secrets = secretComposeEnv(s, opts.secretEnv);
   const resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
@@ -556,7 +557,6 @@ export function stackUp(
       connect(net, c);
     }
   }
-  assertStackOwned(ctx, s, "up");
   const dir = stackDir(ctx, s);
   fs.mkdirSync(dir, { recursive: true });
   writeFileAtomic(

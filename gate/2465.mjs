@@ -6,12 +6,14 @@ import * as path from "path";
 import { readJson } from "./lib/read-json.mjs";
 
 export const issue = 2465;
+export const items = [2465, 2543];
 export const clauses = [
   "a Den with edge.managed: false runs stack up, down and restart without starting, stopping or recreating the edge",
   "its stack routes are added to the shared edge, and removed on stack down, without a restart of the edge",
   "two Dens cannot silently take the same stack name or host: the second is refused, naming the owner",
   "containers reach those hosts by name",
   "the CLI, an agent's tools and Den's pages start, restart and stop its stack services",
+  "a stack up refused because the Compose project holds containers the Den did not start leaves no claim, so the other Den's up is not refused as taken",
 ];
 export const timeoutMs = 900000;
 
@@ -304,6 +306,34 @@ async function pagesJourney(d, which) {
   }
 }
 
+function refusedUp(peer, owner, outside, edgeDir) {
+  const stray = `${ORG}-stray`;
+  try {
+    docker(
+      "run",
+      "-d",
+      "--name",
+      stray,
+      "--label",
+      `com.docker.compose.project=${COMPOSE_PROJECT}`,
+      IMAGE,
+    );
+    const refused = cli(peer, outside, "stack", "up", SHOP);
+    const claim = path.join(edgeDir, "claims", `${SHOP}.json`);
+    const other = cli(owner, outside, "stack", "up", SHOP);
+    return {
+      refused: refused.code !== 0,
+      claimLeft: fs.existsSync(claim),
+      hosts: hosts(edgeDir),
+      otherTaken: String(other.said ?? "").includes("stack_claim.stack_taken"),
+    };
+  } catch (e) {
+    return { error: String(e?.message ?? e).slice(-300) };
+  } finally {
+    quiet("rm", "-f", stray);
+  }
+}
+
 export async function setup(ctx) {
   if (!ctx.den2) return { skip: "needs-den2" };
   const owner = await ctx.den2({ product: { testInstall: true } });
@@ -374,6 +404,8 @@ export async function run(ctx, s) {
   out.down = { ...down, ...state(), hosts: hosts(edgeDir) };
   out.gone = !!host && (await settled(peer, () => !throughEdge(host)));
 
+  out.refusedUp = refusedUp(peer, owner, outside, edgeDir);
+
   out.cli = await journey(peer, cliDoor(peer, outside));
 
   out.pages = {};
@@ -442,6 +474,14 @@ export function expect(result) {
         agentStart: r.agentStart,
         said: r.agentSaid,
       },
+    ),
+    row(
+      clauses[5],
+      r.refusedUp?.refused &&
+        !r.refusedUp.claimLeft &&
+        !r.refusedUp.hosts?.length &&
+        !r.refusedUp.otherTaken,
+      r.refusedUp,
     ),
   ];
 }
