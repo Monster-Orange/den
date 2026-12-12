@@ -7,7 +7,7 @@ import {
   reportShipped,
   type ShippedDeps,
 } from "../../../src/hub-link/hub-release-shipped.js";
-import { shippedRows } from "../../../src/hub-link/hub-shipped-record.js";
+import { readSent, shippedRows } from "../../../src/hub-link/hub-shipped-record.js";
 
 const TOKEN = "install-token-2480";
 const START = Date.parse("2030-01-02T12:00:00Z");
@@ -223,6 +223,23 @@ describe("issue 2480 criterion 3: refusals and retries", () => {
     later(48 * 60);
     await reportShipped(deps());
     expect(posts).toHaveLength(1);
+    expect(shippedRows(dir, ON).checks).toHaveLength(1);
+  });
+
+  it("a 409 means the Hub already has it: sent, not retried, no Doctor row", async () => {
+    answers = [{ status: 409, body: { error: "recorded" } }];
+    await reportShipped(deps());
+    later(48 * 60);
+    await reportShipped(deps());
+    expect(posts).toHaveLength(1);
+    expect(shippedRows(dir, ON).checks).toEqual([]);
+    expect(Object.values(readSent(dir)).map((s) => s.state)).toEqual(["sent"]);
+  });
+
+  it("a 403 row carries the scope reason code", async () => {
+    answers = [{ status: 403, body: {} }];
+    await reportShipped(deps());
+    expect(Object.values(readSent(dir)).map((s) => s.why)).toEqual(["scope"]);
     expect(shippedRows(dir, ON).checks).toHaveLength(1);
   });
 

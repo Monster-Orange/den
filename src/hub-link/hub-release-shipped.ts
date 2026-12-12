@@ -174,6 +174,7 @@ function failed(e: unknown, before: Sent, now: number): Sent {
   const attempts = before.attempts + 1;
   if (kind === "rejected")
     return { ...before, state: "refused", status: 401, attempts };
+  if (status === 409) return { ...before, state: "sent", status, attempts };
   if (status === 404)
     return {
       ...before,
@@ -196,6 +197,7 @@ function failed(e: unknown, before: Sent, now: number): Sent {
     state: "refused",
     status,
     attempts,
+    ...(status === 403 ? { why: "scope" as const } : {}),
     ...(typeof field === "string" ? { field: field.slice(0, 40) } : {}),
   };
 }

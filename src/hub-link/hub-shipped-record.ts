@@ -13,6 +13,7 @@ export interface Sent {
   state: "sent" | "retry" | "refused" | "absent";
   status?: number;
   field?: string;
+  why?: "scope";
   attempts: number;
   nextAt?: number;
 }
@@ -56,7 +57,7 @@ export function shippedRows(
   );
   const details = refused.map(
     (s) =>
-      `Hub was not told that ${s.product} ${s.version} shipped: it answered ${s.status ?? "no"}${s.field ? ` (field ${s.field})` : ""}`,
+      `Hub was not told that ${s.product} ${s.version} shipped: it answered ${s.status ?? "no"}${s.field ? ` (field ${s.field})` : ""}${s.why === "scope" ? ": the token's person may not edit content, or does not see every project" : ""}`,
   );
   return {
     lines: details.map((d) => `  release shipped  ⚠  ${d}`),

@@ -273,7 +273,7 @@ release:
 Publish a release, or clear its prerelease flag, only once its deploy passed.
 With Releases off (`features.releases`), Den does none of this.
 Den looks every 10 minutes. A Hub that is down is asked again with a growing
-wait; one that refuses the call is not asked again, and `doctor` says why.
+wait; one that refuses the call is not asked again, and `doctor` says why. A 403 can mean the token's person may not edit content, or does not see every project. A Hub that already has the product and version answers 409, which counts as done.
 
 ## Config reference
 
