@@ -323,6 +323,7 @@ function refusedUp(peer, owner, outside, edgeDir) {
     const other = cli(owner, outside, "stack", "up", SHOP);
     return {
       refused: refused.code !== 0,
+      said: refused.said,
       claimLeft: fs.existsSync(claim),
       hosts: hosts(edgeDir),
       otherTaken: String(other.said ?? "").includes("stack_claim.stack_taken"),

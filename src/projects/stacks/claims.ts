@@ -118,18 +118,20 @@ export function assertStackFree(edge: EdgeConfig, stack: string): void {
   }
 }
 
-export function claimStack(edge: EdgeConfig, stack: string): void {
+export function claimStack(edge: EdgeConfig, stack: string): boolean {
   assertStackFree(edge, stack);
-  if (readClaim(edge.stateDir, stack)) return;
+  if (readClaim(edge.stateDir, stack)) return false;
   try {
     writeFileAtomic(
       claimFile(edge.stateDir, stack),
       JSON.stringify(thisDen()),
       { exclusive: true },
     );
+    return true;
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
     assertStackFree(edge, stack);
+    return false;
   }
 }
 

@@ -541,28 +541,35 @@ export function stackUp(
 ) {
   assertStackStartable(ctx, s);
   assertStackOwned(ctx, s, "up");
-  claimStack(ctx.edge, s.name);
-  const secrets = secretComposeEnv(s, opts.secretEnv);
-  const resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
-  const needs = providerServices(s);
-  for (const p of s.uses) {
-    const net = linkNetwork(s.name, p, ctx.workspace);
-    ensureNetwork(net);
-    for (const svc of needs[p] ?? []) {
-      const c = containerName(projectName(p, ctx.workspace), svc);
-      if (!running(c))
-        throw new Error(
-          `stack ${s.name} needs ${p}'s ${svc} (${c}), which is not running`,
-        );
-      connect(net, c);
+  const claimed = claimStack(ctx.edge, s.name);
+  let secrets: Record<string, string>;
+  let resolved: ReturnType<typeof resolve>;
+  try {
+    secrets = secretComposeEnv(s, opts.secretEnv);
+    resolved = resolve(ctx, s, { ...composeEnv(ctx, s), ...secrets });
+    const needs = providerServices(s);
+    for (const p of s.uses) {
+      const net = linkNetwork(s.name, p, ctx.workspace);
+      ensureNetwork(net);
+      for (const svc of needs[p] ?? []) {
+        const c = containerName(projectName(p, ctx.workspace), svc);
+        if (!running(c))
+          throw new Error(
+            `stack ${s.name} needs ${p}'s ${svc} (${c}), which is not running`,
+          );
+        connect(net, c);
+      }
     }
+    const dir = stackDir(ctx, s);
+    fs.mkdirSync(dir, { recursive: true });
+    writeFileAtomic(
+      path.join(dir, "override.yml"),
+      renderOverride(s, resolved, ctx.workspace, stackOwner(ctx, s)),
+    );
+  } catch (e) {
+    if (claimed) releaseClaim(ctx.edge, s.name);
+    throw e;
   }
-  const dir = stackDir(ctx, s);
-  fs.mkdirSync(dir, { recursive: true });
-  writeFileAtomic(
-    path.join(dir, "override.yml"),
-    renderOverride(s, resolved, ctx.workspace, stackOwner(ctx, s)),
-  );
   must(
     "docker",
     [
