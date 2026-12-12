@@ -1890,6 +1890,7 @@
     "set.cli.signin": "ブラウザのサインイン",
     "set.cli.sudo": "管理者パスワード",
     "set.cli.op_token": "1Password トークン",
+    "set.cli.github_token": "エージェント用の GitHub トークン",
     "set.access.owner": "オーナー",
     "set.access.devices": "リンク済みデバイス",
     "set.access.waiting": "承認待ちのデバイス",
@@ -4552,6 +4553,10 @@
     "op.removeTitle": "1Password のトークンを削除しますか?",
     "op.removeBody":
       "今後起動するエージェントは 1Password を読めなくなります。",
+    "gh.field": "トークン (ghp_… または github_pat_…)",
+    "gh.removeTitle": "GitHub のトークンを削除しますか?",
+    "gh.removeBody":
+      "今後起動するエージェントは、再びあなた自身の GitHub アカウントで動きます。",
     "set.ui.terminalTag": "ターミナル",
     "set.ui.notFound": "見つかりません",
     "set.ui.off": "オフ",
@@ -4975,6 +4980,8 @@
       "Den が実行するコマンドに sudo が必要なときだけ使い、そのときだけ尋ねます。サインインではないので、ほかには必要ありません。",
     "set.cli.op_token.d":
       "エージェントが起動時に受け取り、シークレットを読むための 1Password のトークン (ops_ で始まります) です。このマシンの、あなただけが読めるファイルに保存します。表示されることはありません。",
+    "set.cli.github_token.d":
+      "エージェントが起動時に受け取る GitHub のトークン (マシンアカウントのもの) です。gh と git があなたのアカウントではなくそのアカウントで動きます。このマシンの、あなただけが読めるファイルに保存します。表示されることはありません。",
     "set.access.owner.d":
       "この Den が属する GitHub アカウントです。リンクすると ID だけが保存され (トークンは破棄されます)、以後そのアカウントはどのデバイスからでもサインインできます。__DEN_CLI__ web owner link でもコマンドラインから同じことができます。", // words-ok: the en string's own word, translated
     "set.access.devices.d":

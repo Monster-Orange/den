@@ -221,6 +221,7 @@
     ["cli.signin", "cli"],
     ["cli.sudo", "cli"],
     ["cli.op_token", "secrets"],
+    ["cli.github_token", "secrets"],
     ["access.owner", "access"],
     ["access.devices", "access"],
     ["access.waiting", "access"],

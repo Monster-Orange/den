@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.108] - unreleased
 
+### Added
+
+- Agents can work as their own GitHub account (issue 2568). Settings › Secrets has a new field, "GitHub token for agents": paste a machine account's token and Den saves it in a file only you can read (never shown again). Agents started after that have `GH_TOKEN` set, and git uses it over https for github.com, including for a repo whose remote is `git@github.com:` or `ssh://git@github.com/`, without rewriting the repo. Your own shells, git config and `gh` login are not touched, and with no token set agents start as before. If the token can't be read, the agent still starts without it and never falls back to your account. Doctor has a new row naming the GitHub account agents act as, or saying they use your own account. Config: `agents.github.token` (`file:`, `keychain:` or `env:`) in `config/local/user.yml`.
+
 ### Fixed
 
 - A stack route file the edge would reject can no longer take down every other stack's routes (issue 2408). `stack up` refuses to write a file whose router or service names another route file already uses, `edge up` and `stack up` set a bad route file aside in the edge's `rejected` folder and say so, and `edge status` and `edge routes` name such a file with its code instead of listing its routes as served.

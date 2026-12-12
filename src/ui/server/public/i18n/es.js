@@ -1956,6 +1956,7 @@
     "set.cli.signin": "Inicio de sesión del navegador",
     "set.cli.sudo": "Contraseña de administrador",
     "set.cli.op_token": "Token de 1Password",
+    "set.cli.github_token": "Token de GitHub para agentes",
     "set.access.owner": "Propietario",
     "set.access.devices": "Dispositivos vinculados",
     "set.access.waiting": "Dispositivos en espera",
@@ -4694,6 +4695,10 @@
     "op.removeTitle": "¿Quitar el token de 1Password?",
     "op.removeBody":
       "Los agentes que arranquen a partir de ahora no podrán leer 1Password.",
+    "gh.field": "Token (ghp_… o github_pat_…)",
+    "gh.removeTitle": "¿Quitar el token de GitHub?",
+    "gh.removeBody":
+      "Los agentes que arranquen a partir de ahora volverán a trabajar con tu propia cuenta de GitHub.",
     "set.ui.terminalTag": "terminal",
     "set.ui.notFound": "no encontrado",
     "set.ui.off": "Desactivado",
@@ -5121,6 +5126,8 @@
       "Solo se usa cuando un comando que ejecuta Den necesita sudo, y solo se pide entonces. No es un inicio de sesión: nada más lo necesita.",
     "set.cli.op_token.d":
       "Un token de 1Password (empieza por ops_) que los agentes reciben al arrancar para leer secretos. Se guarda en esta máquina, en un archivo que solo tú puedes leer. Nunca se muestra.",
+    "set.cli.github_token.d":
+      "Un token de GitHub (de una cuenta de máquina) que los agentes reciben al arrancar, para que gh y git trabajen con esa cuenta y no con la tuya. Se guarda en esta máquina, en un archivo que solo tú puedes leer. Nunca se muestra.",
     "set.access.owner.d":
       "La cuenta de GitHub a la que pertenece este Den. Vincularla solo guarda su id (el token se descarta), y desde entonces esa cuenta puede iniciar sesión desde cualquier dispositivo. __DEN_CLI__ web owner link hace lo mismo desde la línea de comandos.", // words-ok: the en string's own word, translated
     "set.access.devices.d":

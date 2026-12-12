@@ -304,6 +304,8 @@ export interface UserConfig {
     env_allow_agents?: unknown;
     env_guard?: unknown;
     env_hold_existing?: unknown;
+    github?: unknown;
+    github_agents?: unknown;
     issue_writes_per_hour?: unknown;
     issue_writes_visibility_minutes?: unknown;
     issue_writes_public?: unknown;
@@ -1411,6 +1413,8 @@ export const AGENTS_RESERVED_KEYS = [
   "env_allow_agents",
   "env_guard",
   "env_hold_existing",
+  "github",
+  "github_agents",
   "resume",
   "sandbox",
   "sandbox_sockets",
@@ -2068,6 +2072,8 @@ function parseAgentsConfig(config: DenConfig): ResolvedAgentsConfig {
     "env_allow_agents",
     "env_guard",
     "env_hold_existing",
+    "github",
+    "github_agents",
   ])
     if ((raw as Record<string, unknown>)[k] !== undefined)
       throw new Error(

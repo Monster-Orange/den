@@ -3,6 +3,7 @@ import { L, distRow, seg } from "./settings-common.js";
 import { AGENT_LIMIT_ROWS } from "./settings-rows-agent-limits.js";
 import { SIGNIN_ROWS } from "./settings-rows-signin.js";
 import { drawOpToken } from "./settings-ui-op-token.js";
+import { drawGithubToken } from "./settings-ui-github-token.js";
 import { renderDenWideMode } from "./settings-ui-projects.js";
 import {
   drawSkillPack,
@@ -859,6 +860,17 @@ export const AGENT_ROWS = [
     keywords: ["secrets", "1password", "op", "service account", "token"],
     scope: "user",
     control: { type: "custom", render: drawOpToken },
+    read: () => null,
+  },
+  {
+    id: "cli.github_token",
+    category: "secrets",
+    label: "GitHub token for agents",
+    description:
+      "A GitHub token (a machine account's) that agents get when they start, so gh and git work as that account and not as yours. Saved on this machine in a file only you can read. It is never shown.",
+    keywords: ["secrets", "github", "gh", "git", "token", "machine account"],
+    scope: "user",
+    control: { type: "custom", render: drawGithubToken },
     read: () => null,
   },
 

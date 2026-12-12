@@ -292,15 +292,19 @@ export function resolveAgentSigning(
 
 export function agentGitEnv(
   git: AgentGitSettings | undefined,
+  extra: readonly [string, string][] = [],
 ): Record<string, string> {
-  if (!git) return {};
-  const pairs: [string, string][] = [
-    ["gpg.format", "ssh"],
-    ["user.signingkey", git.signingKey],
-    ["commit.gpgsign", "true"],
-  ];
-  if (git.allowedSigners)
+  if (!git && extra.length === 0) return {};
+  const pairs: [string, string][] = git
+    ? [
+        ["gpg.format", "ssh"],
+        ["user.signingkey", git.signingKey],
+        ["commit.gpgsign", "true"],
+      ]
+    : [];
+  if (git?.allowedSigners)
     pairs.push(["gpg.ssh.allowedSignersFile", git.allowedSigners]);
+  pairs.push(...extra);
   const env: Record<string, string> = {
     GIT_CONFIG_COUNT: String(pairs.length),
   };

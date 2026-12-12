@@ -615,7 +615,7 @@ import {
 import {
   handleAccountsRoute,
   handleKeepRunningRoutes,
-  opTokenNow,
+  secretsNow,
   handleSignInTokenRoute,
   noteKeepRunningOffer,
 } from "./keep-running-routes.js";
@@ -9349,7 +9349,7 @@ async function handleRequest(
         ...netData(user),
         machine_name_default: machineLabel(null, os.hostname()),
         ...agentGitSettingsData(user),
-        op_token: opTokenNow(),
+        ...secretsNow(),
       });
     }
     if (req.method === "POST") {

@@ -430,6 +430,10 @@
       "log_window_lines"
     ]
   },
+  "cli.github_token": {
+    "scope": "user",
+    "keys": []
+  },
   "cli.op_token": {
     "scope": "user",
     "keys": []
