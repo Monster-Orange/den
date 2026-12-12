@@ -2,6 +2,7 @@ import { spawnSync } from "child_process";
 import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
+import { writeFileAtomic } from "../shared/atomic-write.js";
 import { sh } from "./exec.js";
 import { EDGE_LIVE_DIR, EDGE_ROOT_LABEL, edgeNames } from "./render.js";
 import type { EdgeConfig } from "./types.js";
@@ -76,6 +77,7 @@ export function routeFilesTar(dir: string, names: string[]): Buffer {
 const LOCK_STALE_MS = 60_000;
 const LOCK_WAIT_MS = 25_000;
 const EXEC_TIMEOUT_MS = 10_000;
+const TIMED_OUT = 124;
 const COPY_DEADLINE_MS = 40_000;
 
 const pause = (ms: number) =>
@@ -128,7 +130,15 @@ export function withSyncLock<T>(
         continue;
       }
       if ((holder && !alive(holder.pid)) || age > LOCK_STALE_MS) {
-        fs.rmSync(lock, { force: true });
+        if (lockHolder(lock)?.token === holder?.token) {
+          const gone = `${lock}.stale.${token}`;
+          try {
+            fs.renameSync(lock, gone);
+            fs.rmSync(gone, { force: true });
+          } catch {
+            /* taken by another waiter */
+          }
+        }
         continue;
       }
       if (Date.now() > until)
@@ -184,14 +194,20 @@ export function syncLiveRoutes(
   return withSyncLock(
     stateDir,
     () => {
-      const found = exec("docker", [
-        "inspect",
-        "--type",
-        "container",
-        "-f",
-        `{{index .Config.Labels "${EDGE_ROOT_LABEL}"}}`,
-        container,
-      ]);
+      const found = exec(
+        "docker",
+        [
+          "inspect",
+          "--type",
+          "container",
+          "-f",
+          `{{index .Config.Labels "${EDGE_ROOT_LABEL}"}}`,
+          container,
+        ],
+        { timeout: EXEC_TIMEOUT_MS },
+      );
+      if (found.code === TIMED_OUT)
+        throw new LiveSyncError(container, "docker did not answer");
       if (found.code !== 0) return "not-running";
       if (
         found.out &&
@@ -235,12 +251,15 @@ export function syncLiveRoutes(
           return "old-edge";
         }
         last = r.err || r.out || `exit ${r.code}`;
-        const up = exec("docker", [
-          "inspect",
-          "-f",
-          "{{.State.Running}}",
-          container,
-        ]);
+        const up = exec(
+          "docker",
+          ["inspect", "-f", "{{.State.Running}}", container],
+          { timeout: EXEC_TIMEOUT_MS },
+        );
+        if (up.code === TIMED_OUT) {
+          last = "docker did not answer";
+          break;
+        }
         if (up.code !== 0 || up.out !== "true") return "not-running";
         if (Date.now() - began > COPY_DEADLINE_MS) break;
         wait(300);
@@ -249,6 +268,38 @@ export function syncLiveRoutes(
     },
     lockWaitMs,
   );
+}
+
+export const pendingFile = (stateDir: string): string =>
+  path.join(stateDir, "live-sync.pending");
+
+export function pendingCopy(
+  stateDir: string,
+): { at: string; code: string } | null {
+  try {
+    const v = JSON.parse(fs.readFileSync(pendingFile(stateDir), "utf8")) as {
+      at?: unknown;
+      code?: unknown;
+    };
+    return typeof v.at === "string" && typeof v.code === "string"
+      ? { at: v.at, code: v.code }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function recordOutcome(stateDir: string, result: SyncResult, code = ""): void {
+  try {
+    if (result === "failed")
+      writeFileAtomic(
+        pendingFile(stateDir),
+        JSON.stringify({ at: new Date().toISOString(), code }) + "\n",
+      );
+    else fs.rmSync(pendingFile(stateDir), { force: true });
+  } catch {
+    /* the copy's own result is what counts */
+  }
 }
 
 export function safeSyncRoutes(
@@ -263,7 +314,7 @@ export function safeSyncRoutes(
 ): SyncResult {
   const say = o.say ?? sayStderr;
   try {
-    return syncLiveRoutes(
+    const r = syncLiveRoutes(
       container,
       stateDir,
       o.exec,
@@ -272,11 +323,15 @@ export function safeSyncRoutes(
       say,
       o.lockWaitMs,
     );
+    recordOutcome(stateDir, r);
+    return r;
   } catch (e) {
-    const code = (e as { code?: unknown }).code;
+    const raw = (e as { code?: unknown }).code;
+    const code = typeof raw === "string" ? raw : "edge_routes.sync_failed";
     say(
-      `${container}: the route copy failed, the next change or \`edge up\` tries again (${typeof code === "string" ? code : "edge_routes.sync_failed"}): ${(e as Error).message.split("\n")[0]}`,
+      `${container}: the route copy failed, Den tries again on its own while the web server runs, and on the next change or \`edge up\` (${code}): ${(e as Error).message.split("\n")[0]}`,
     );
+    recordOutcome(stateDir, "failed", code);
     return "failed";
   }
 }
@@ -287,4 +342,15 @@ export function syncEdgeRoutes(
 ): SyncResult {
   if (edge.managed === false) return "unmanaged";
   return safeSyncRoutes(edgeNames(edge.org).container, edge.stateDir, o);
+}
+
+export function pendingCopyWarnings(
+  edge: Pick<EdgeConfig, "stateDir" | "managed">,
+): string[] {
+  const p = edge.managed === false ? null : pendingCopy(edge.stateDir);
+  return p
+    ? [
+        `the edge's route copy failed at ${p.at} (${p.code}); Den tries again on its own while the web server runs, or run \`edge up\``,
+      ]
+    : [];
 }

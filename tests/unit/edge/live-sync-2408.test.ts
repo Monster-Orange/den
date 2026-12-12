@@ -3,10 +3,13 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { createCopyRetry } from "../../../src/edge/live-sync-timer.js";
 import { EDGE_LIVE_DIR } from "../../../src/edge/render.js";
 import {
   LIVE_SYNC_SCRIPT,
   NO_LIVE_FOLDER,
+  pendingCopy,
+  pendingCopyWarnings,
   safeSyncRoutes,
   routeFileNames,
   routeFilesTar,
@@ -362,5 +365,122 @@ describe("the lock names its holder (issue 2408)", () => {
       ),
     );
     expect(JSON.parse(fs.readFileSync(lock, "utf8")).token).toBe("new");
+  });
+});
+
+describe("a failed copy leaves a pending file that a timer retries (issue 2408)", () => {
+  const failing = () => fake({ exec: 1, running: "true" });
+
+  it("a failed copy leaves the pending file with its code", () => {
+    const d = state({ "a.yml": "x" });
+    safeSyncRoutes("edge-c", d, {
+      exec: failing().exec,
+      wait: () => {},
+      say: () => {},
+    });
+    expect(pendingCopy(d)?.code).toBe("edge_routes.sync_failed");
+  });
+
+  it("a later good copy clears it", () => {
+    const d = state({ "a.yml": "x" });
+    safeSyncRoutes("edge-c", d, {
+      exec: failing().exec,
+      wait: () => {},
+      say: () => {},
+    });
+    safeSyncRoutes("edge-c", d, {
+      exec: fake({ exec: 0, running: "true" }).exec,
+    });
+    expect(pendingCopy(d)).toBeNull();
+  });
+
+  it("a copy that is not ours, or an unmanaged edge, never leaves one", () => {
+    const d = state({ "a.yml": "x" });
+    const other = state({});
+    safeSyncRoutes("edge-c", d, {
+      exec: fake({ exec: 0, running: "true", root: other }).exec,
+      say: () => {},
+    });
+    expect(pendingCopy(d)).toBeNull();
+    syncEdgeRoutes({ managed: false, org: "x", stateDir: d } as never);
+    expect(pendingCopy(d)).toBeNull();
+  });
+
+  it("the timer runs the copy only while the file exists, one at a time, and not for an unmanaged edge", async () => {
+    const d = state({ "a.yml": "x" });
+    const cfg = { org: "acme", stateDir: d } as never;
+    const ran: string[] = [];
+    let release: () => void = () => {};
+    const retry = createCopyRetry(
+      () => cfg,
+      (container) =>
+        new Promise<void>((r) => {
+          ran.push(container);
+          release = r;
+        }),
+    );
+    expect(await retry()).toBe("none");
+    safeSyncRoutes("edge-c", d, {
+      exec: failing().exec,
+      wait: () => {},
+      say: () => {},
+    });
+    const first = retry();
+    expect(await retry()).toBe("busy");
+    release();
+    expect(await first).toBe("started");
+    expect(ran).toHaveLength(1);
+    const off = createCopyRetry(
+      () => ({ ...(cfg as object), managed: false }) as never,
+      async () => void ran.push("no"),
+    );
+    expect(await off()).toBe("none");
+    expect(ran).toHaveLength(1);
+  });
+
+  it("a hung docker inspect is a failed copy, not not-running, and has a timeout", () => {
+    const d = state({ "a.yml": "x" });
+    const calls: (number | undefined)[] = [];
+    const exec = (_c: string, args: string[], o?: { timeout?: number }) => {
+      calls.push(o?.timeout);
+      return args.includes("--type")
+        ? { code: 124, out: "", err: "" }
+        : { code: 0, out: "", err: "" };
+    };
+    expect(safeSyncRoutes("edge-c", d, { exec, say: () => {} })).toBe("failed");
+    expect(calls[0]).toBeGreaterThan(0);
+    expect(pendingCopy(d)?.code).toBe("edge_routes.sync_failed");
+  });
+
+  it("a hung running-check after a failed exec is a failed copy too", () => {
+    const d = state({ "a.yml": "x" });
+    const exec = (_c: string, args: string[]) =>
+      args[0] === "exec"
+        ? { code: 1, out: "", err: "boom" }
+        : args.includes("--type")
+          ? { code: 0, out: "", err: "" }
+          : { code: 124, out: "", err: "" };
+    expect(
+      safeSyncRoutes("edge-c", d, { exec, wait: () => {}, say: () => {} }),
+    ).toBe("failed");
+  });
+});
+
+describe("Doctor names a pending copy (issue 2408)", () => {
+  it("one warning with the code while the file exists, none after", () => {
+    const d = state({ "a.yml": "x" });
+    const e = { stateDir: d } as never;
+    expect(pendingCopyWarnings(e)).toEqual([]);
+    safeSyncRoutes("edge-c", d, {
+      exec: fake({ exec: 1, running: "true" }).exec,
+      wait: () => {},
+      say: () => {},
+    });
+    const w = pendingCopyWarnings(e);
+    expect(w).toHaveLength(1);
+    expect(w[0]).toContain("edge_routes.sync_failed");
+    expect(
+      pendingCopyWarnings({ stateDir: d, managed: false } as never),
+    ).toEqual([]);
   });
 });
