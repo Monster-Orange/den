@@ -182,6 +182,23 @@ describe("issue 2461: a proven move", () => {
   });
 });
 
+describe("issue 2461: a person who switches Hubs mid-proof wins", () => {
+  it("leaves their address, binding and bell alone", async () => {
+    const THIRD = "https://hub-third.example.org";
+    const fetch = fetchOf({
+      newSide: () => {
+        user = { ...user, hub: { url: THIRD, token: "file:/x/token" } };
+        return reply(200, { answer: "the-answer" });
+      },
+    });
+    expect(await followHubMove(deps(), { fetch })).toBe("same");
+    expect((user.hub as { url: string }).url).toBe(THIRD);
+    expect(readHubBinding(dir)?.origin).toBe(OLD);
+    expect(readAgentHubToken(dir, AGENT)?.hubUrl).toBe(OLD);
+    expect(keys()).toEqual([]);
+  });
+});
+
 describe("issue 2461: anything unproven keeps the old address", () => {
   const refused: [string, World, string, number][] = [
     [
