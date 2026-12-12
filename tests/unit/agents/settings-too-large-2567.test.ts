@@ -25,7 +25,8 @@ const persona = (n: number): Persona => ({
 });
 
 const input = (n: number) => ({
-  persona: persona(n),
+  persona: persona(0),
+  allow: Array.from({ length: n }, (_, i) => `cmd-${i}-${"x".repeat(60)}`),
   workspace: { name: "north", dir: "/w/north" },
   agentId: "planner",
   worktree: "/w/north",

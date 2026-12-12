@@ -154,11 +154,29 @@ describe("issue 2567: the settings file does not grow with the install count", (
     expect(new Set(one).size).toBe(one.length);
   });
 
+  it("another install's folder is refused to Edit as well", () => {
+    const d = others(1)[0];
+    const { deny } = settings(input({ otherStateDirs: [d] }));
+    const edits = deny
+      .filter((r) => r.startsWith("Edit(/") && r.endsWith("/**)"))
+      .map((r) => r.slice("Edit(/".length, -"/**)".length));
+    expect(edits.some((e) => `${d}/web.secret`.startsWith(e + "/"))).toBe(true);
+  });
+
   it("an install folder that holds the agent's own folders keeps the exact rules, not a blanket", () => {
-    const wide = HOME;
-    const { deny } = settings(input({ otherStateDirs: [wide] }));
-    expect(denied(deny, "cat /w/north/README.md")).toBe(false);
-    expect(readDenied(deny, "/w/north/README.md")).toBe(false);
+    const wide = `${HOME}/Library/den-wide`;
+    const work = `${wide}/work`;
+    const { deny } = settings(
+      input({
+        otherStateDirs: [wide],
+        worktree: work,
+        filesDir: `${wide}/files`,
+        workspace: { name: "north", dir: work },
+      }),
+    );
+    expect(denied(deny, `cat ${work}/README.md`)).toBe(false);
+    expect(readDenied(deny, `${work}/README.md`)).toBe(false);
     expect(readDenied(deny, `${wide}/web.secret`)).toBe(true);
+    expect(denied(deny, `cat ${wide}/web.secret`)).toBe(true);
   });
 });
