@@ -57,6 +57,8 @@ export interface Persona {
   context: string[];
   argv?: string[];
   permissionMode?: string;
+  permissionFrom?: "hub_default" | "hub_strict" | "override";
+  permissionLocked?: boolean;
   guardrailsSet?: Partial<Guardrails>;
   guardrails?: Guardrails;
   source: string;

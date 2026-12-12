@@ -42,6 +42,7 @@ export const REGEX_ROUTES: Readonly<Record<string, readonly string[]>> = {
   "agent-routes.ts:RUNTIME_PATH": ["/api/agents/runtimes/:id/path"],
   "agent-routes.ts:PERSONA_PATH": ["/api/personas/:id"],
   "hub-persona-routes.ts:COPY_TO_HUB_PATH": ["/api/personas/:id/copy-to-hub"],
+  "hub-persona-routes.ts:HUB_OVERRIDE_PATH": ["/api/personas/:id/hub-override"],
   "agent-routes.ts:PLAIN_PATH": ["/api/workspaces/:ws/sessions"],
   "agent-routes.ts:DETAILS_PATH": ["/api/workspaces/:ws/agents/:id/details"],
   "agent-routes.ts:MODES_PATH": ["/api/workspaces/:ws/agent-modes"],

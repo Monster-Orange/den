@@ -8,6 +8,12 @@ import {
   checkIntent,
   type PermissionIntent,
 } from "./permissions.js";
+import {
+  readHubOverrides,
+  readHubPolicy,
+  withPolicy,
+  writeHubPolicy,
+} from "./hub-persona-policy.js";
 import { writePrivate } from "./records.js";
 import { REGISTRY_ID_RE } from "./roles.js";
 import { getRuntime } from "./runtime.js";
@@ -146,7 +152,7 @@ export interface HubAsk {
   allowed: boolean;
 }
 
-function settled(
+function hubSettled(
   stateDir: string,
   key: string,
   offer: HubOffer,
@@ -187,6 +193,24 @@ function settled(
       ...(held ? { runtime: held } : {}),
       allowed,
     },
+  };
+}
+
+function settled(
+  stateDir: string,
+  key: string,
+  offer: HubOffer,
+  p: Persona,
+): { persona: Persona; ask?: HubAsk } {
+  const r = hubSettled(stateDir, key, offer, p);
+  const strict = readHubPolicy(stateDir) === "strict";
+  return {
+    ...r,
+    persona: withPolicy(r.persona, {
+      hub: Boolean(r.ask),
+      strict,
+      override: readHubOverrides(stateDir)[offer.slug],
+    }),
   };
 }
 
@@ -248,6 +272,7 @@ export function writeHubOffers(
 
 export function clearHubOffers(stateDir: string): void {
   if (fs.existsSync(offersFile(stateDir))) writeHubOffers(stateDir, "", []);
+  writeHubPolicy(stateDir, "default");
 }
 
 function readText(file: string): string | null {

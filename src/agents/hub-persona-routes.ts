@@ -12,12 +12,27 @@ import {
   auditActorOf,
   principalOf,
 } from "../sign-in/request-guard.js";
-import { sendJson } from "../ui/server/http-helpers.js";
+import { readBodyCapped, sendJson } from "../ui/server/http-helpers.js";
 import type { AgentsResolved } from "./agent-ops.js";
+import {
+  setHubPersonaOverride,
+  type HubOverrideRefusal,
+} from "./hub-persona-override.js";
 import { personas } from "./personas-cli.js";
 import { agentsConfig } from "./rows-cli.js";
 
 export const COPY_TO_HUB_PATH = /^\/api\/personas\/([^/]+)\/copy-to-hub$/;
+
+export const HUB_OVERRIDE_PATH = /^\/api\/personas\/([^/]+)\/hub-override$/;
+
+const MAX_OVERRIDE_BODY = 16_384;
+
+const OVERRIDE_STATUS: Record<HubOverrideRefusal, number> = {
+  person_only: 403,
+  no_persona: 404,
+  strict_locked: 409,
+  invalid: 400,
+};
 
 const STATUS: Record<CopyCode, number> = {
   hub_unlinked: 409,
@@ -58,6 +73,32 @@ async function copy(
   sendJson(res, r, r.ok ? 201 : STATUS[r.code]);
 }
 
+async function override(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  id: string,
+  d: AgentsResolved,
+): Promise<void> {
+  const text = await readBodyCapped(req, MAX_OVERRIDE_BODY);
+  let body: Record<string, unknown>;
+  try {
+    body = { ...(JSON.parse(text ?? "") as object) };
+  } catch {
+    return sendJson(res, { ok: false, code: "invalid" }, 400);
+  }
+  const r = setHubPersonaOverride(d, { ...body, id });
+  recordAction(
+    auditActorOf(req),
+    {
+      verb: "agents",
+      detail: `persona Hub override ${id}`,
+      ...(r.ok ? {} : { outcome: "refused" as const, reason: r.code }),
+    },
+    principalOf(req),
+  );
+  sendJson(res, r, r.ok ? 200 : OVERRIDE_STATUS[r.code]);
+}
+
 export async function hubPersonaRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -65,8 +106,10 @@ export async function hubPersonaRoute(
   deps: () => AgentsResolved,
 ): Promise<boolean> {
   const copied = COPY_TO_HUB_PATH.exec(pathname);
+  const overridden = HUB_OVERRIDE_PATH.exec(pathname);
   const reads = pathname === "/api/hub/personas";
-  if (!copied && !reads && pathname !== "/api/hub/personas/read") return false;
+  if (!copied && !overridden && !reads && pathname !== "/api/hub/personas/read")
+    return false;
   const method = req.method ?? "GET";
   if (reads ? method !== "GET" && method !== "HEAD" : method !== "POST") {
     res.setHeader("Allow", reads ? "GET" : "POST");
@@ -80,6 +123,8 @@ export async function hubPersonaRoute(
   }
   try {
     if (copied) await copy(req, res, decodeURIComponent(copied[1]), deps());
+    else if (overridden)
+      await override(req, res, decodeURIComponent(overridden[1]), deps());
     else {
       if (!reads) await refreshHubPersonas();
       sendJson(res, { ok: true, ...paneBody(deps()) });
