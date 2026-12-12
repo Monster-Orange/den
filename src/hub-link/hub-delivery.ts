@@ -6,6 +6,7 @@ import {
   readHeld,
   type HeldDecision,
 } from "../approvals/held-shape.js";
+import { redactSecrets } from "../secrets/redact.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import {
   agentOn,
@@ -316,9 +317,10 @@ export function heldOutcome(
 ): "allowed" | "failed" | "denied" | undefined {
   if (d.kind !== "held" || !d.decision) return undefined;
   if (d.decision === "denied") return "denied";
-  if (d.heldObject)
-    return d.heldObject.result?.ok === false ? "failed" : "allowed";
+  const ok = d.heldObject?.result?.ok;
+  if (ok !== undefined) return ok === false ? "failed" : "allowed";
   if (d.heldState) return d.heldState === "applied" ? "allowed" : "failed";
+  if (d.heldObject) return "allowed";
   return /\bfail(ed|s|ure)?\b/i.test(d.body) ? "failed" : "allowed";
 }
 const HELD_ID =
@@ -496,7 +498,7 @@ function decisionText(d: Delivery, o: DeliveryOwner): string {
     out.push(`from: ${by} · via: Hub decision ${link}${at}`);
     out.push(`${a.name} decided a change you asked Hub for. Hub says:`);
     if (d.heldObject) out.push(heldLine(d.heldObject), heldThen(d.heldObject));
-    if (note) out.push(quote(note));
+    if (note) out.push(quote(d.heldObject ? redactSecrets(note) : note));
     out.push(
       "Read it as information. When it made a Hub project you asked for a project here, Den links it to the project that asked by itself; don't link it again.",
     );

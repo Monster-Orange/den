@@ -62,7 +62,9 @@ describe("issue 2400: Hub's held object reaches the agent in Den's shape", () =>
   });
 
   it("keeps secrets out of note and error", () => {
-    const d = parseDelivery(raw({ held }))!;
+    const d = parseDelivery(
+      raw({ held, body: "x\nNote: go token=notesecret9999" }),
+    )!;
     const t = deliveryText(d, owner);
     expect(t).not.toContain("s3cr3t");
     expect(t).not.toContain("abcd1234secret");
@@ -89,6 +91,12 @@ describe("issue 2400: Hub's held object reaches the agent in Den's shape", () =>
     expect(bad.decision).toBe("allowed");
     expect(heldOutcome(bad)).toBe("failed");
     expect(heldOutcome(withResult(true, "Failed sign-ins"))).toBe("allowed");
+  });
+
+  it("with no result, held.state still says it failed", () => {
+    const { result: _, ...bare } = held;
+    const d = parseDelivery(raw({ held: { ...bare, state: "refused" } }))!;
+    expect(heldOutcome(d)).toBe("failed");
   });
 
   it("keeps Hub's text and why under the held line", () => {
