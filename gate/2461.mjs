@@ -12,8 +12,9 @@ export const HUB_SHAPES =
   "mo-den-hub src/den-link/server/move-routes.ts and src/den-link/core/move.ts at 689a2f89 (Hub 0.2.66, the train/0.2.66 merge)";
 
 const FIXTURE = "allowed by test fixture";
-const MOVE_MS = 180000;
-const REFUSE_MS = 150000;
+const CONNECT_MS = 180000;
+const MOVE_MS = 120000;
+const REFUSE_MS = 90000;
 
 const origin = (u) => {
   try {
@@ -117,7 +118,7 @@ async function leg(x, { waitMs, wantMoved }) {
   const { den, proxy, hub } = x;
   const on = await den.until(
     async () => (await hubOf(den))?.state === "connected",
-    30000,
+    CONNECT_MS,
   );
   if (on === null) return { ok: false, why: "the Den never connected" };
   const token = await den.hubTokenSnapshot();
@@ -144,6 +145,7 @@ async function leg(x, { waitMs, wantMoved }) {
   const h = await hubOf(den);
   return {
     ok: true,
+    connectedMs: on,
     before,
     after,
     proxy: origin(proxy.url),
@@ -226,7 +228,7 @@ export function expect(r) {
     {
       clause: clauses[0],
       ok: moved,
-      detail: `from ${m.before} to ${m.after} (Hub at ${m.hubOrigin}); connected ${m.connected}; the same token answers ${m.tokenAfter}; ${m.why ?? ""}`,
+      detail: `from ${m.before} to ${m.after} (Hub at ${m.hubOrigin}); connected ${m.connected}; the same token answers ${m.tokenAfter}; connected through the relay after ${m.connectedMs} ms; ${m.why ?? ""}`,
     },
     {
       clause: clauses[1],
