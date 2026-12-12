@@ -1,6 +1,7 @@
 import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
+import { addTester } from "./lib/test-persona.mjs";
 
 export const issue = 1407;
 export const items = [1407];
@@ -123,6 +124,7 @@ export async function setup(ctx) {
     const act = d2.cli(["workspace", "activate", WS]);
     if (act.code !== 0)
       return { fail: `workspace activate ${WS}: ${act.code}` };
+    addTester(d2);
     const idle = d2.agent(IDLE, { workspace: WS });
     const job = d2.agent(JOB, { workspace: WS });
     idle.start("tester");

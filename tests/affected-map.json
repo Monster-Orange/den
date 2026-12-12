@@ -3312,6 +3312,7 @@
         "tests/unit/test-infra/gate-974-probes.test.ts",
         "tests/unit/test-infra/gate-checks.test.ts",
         "tests/unit/test-infra/gate-cli-json-840.test.ts",
+        "tests/unit/test-infra/gate-den2-persona.test.ts",
         "tests/unit/test-infra/gate-evidence.test.ts",
         "tests/unit/test-infra/gate-expect-shape.test.ts",
         "tests/unit/test-infra/gate-fixture-project-1215.test.ts",
