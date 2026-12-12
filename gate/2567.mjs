@@ -107,10 +107,9 @@ export async function teardown(ctx, s) {
       const a = ctx.agent(s.id);
       if (a.state()) a.remove();
     }
-  } catch {
-    /* empty */
+  } finally {
+    unseed();
   }
-  unseed();
 }
 
 export function expect(cells) {

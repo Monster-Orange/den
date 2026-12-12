@@ -8,6 +8,7 @@ import {
 } from "../../../src/shared/agents/runtimes.js";
 import {
   BASH_READERS,
+  SIGN_IN_DENY_RULES,
   STATE_CREDENTIAL_DIRS,
   STATE_CREDENTIAL_FILES,
   stateDirDenyRules,
@@ -124,17 +125,15 @@ describe("issue 2567: the settings file does not grow with the install count", (
   it("the compact form refuses everything the full per-install rules refused", () => {
     const d = others(1)[0];
     const { deny } = settings(input({ otherStateDirs: [d] }));
-    const bash = stateDirDenyRules(d, HOME).filter((r) =>
-      r.startsWith("Bash("),
+    const bash = stateDirDenyRules(d, HOME).filter(
+      (r) => r.startsWith("Bash(") && !SIGN_IN_DENY_RULES.includes(r),
     );
     const reads = stateDirDenyRules(d, HOME).filter((r) =>
       r.startsWith("Read(/"),
     );
     const missBash = bash
       .map((r) => r.slice(5, -1).replace(/:\*$/, " x").replace(/\*/g, "x"))
-      .filter(
-        (c) => !denied(deny, c) && !/^x? ?web (login|claim-link|token)/.test(c),
-      );
+      .filter((c) => !denied(deny, c));
     expect(missBash).toEqual([]);
     const missRead = reads
       .map((r) =>
