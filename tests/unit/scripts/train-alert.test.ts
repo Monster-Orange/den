@@ -105,3 +105,35 @@ describe("the train's alert", () => {
     ).not.toThrow();
   });
 });
+
+describe("the train's alert path", () => {
+  const load = (body: string) =>
+    execFileSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `const m = await import("./scripts/train-alert.mjs"); ${body}`,
+      ],
+      { cwd: ROOT, encoding: "utf8" },
+    );
+
+  it("a dry run posts nothing", () => {
+    load(
+      `m.raise({ step: "gates", code: "gate-failed" }, { ...process.env, DEN_TRAIN_ALERT_CMD: "", DEN_TRAIN_DEN_BIN: ${JSON.stringify(fakeDen())} }, { dryRun: true });`,
+    );
+    expect(calls()).toEqual([]);
+  });
+
+  it("is missing when no command is set and den is not on the job's PATH", () => {
+    const out = (env: object, p: string) =>
+      load(
+        `process.stdout.write(m.alertPath(${JSON.stringify(env)}, ${JSON.stringify(p)}));`,
+      );
+    expect(out({}, dir)).toBe("alert-path-missing");
+    expect(out({ DEN_TRAIN_ALERT_CMD: "x" }, dir)).toBe("ok");
+    expect(out({ DEN_TRAIN_DEN_BIN: "/x/den" }, dir)).toBe("ok");
+    fakeDen();
+    expect(out({}, dir)).toBe("ok");
+  });
+});

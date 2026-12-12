@@ -40,6 +40,7 @@ export interface Notification {
   settled?: Settled;
   undo?: { approval: string };
   dedupe?: string;
+  posted?: true;
 }
 
 export interface Settled {
@@ -503,7 +504,8 @@ export class NotificationStore {
     const id = crypto.randomUUID();
     return this.change((f) => {
       const same = f.items.find(
-        (x) => !x.read && x.subject === n.subject && x.kind === n.kind,
+        (x) =>
+          !x.read && !x.posted && x.subject === n.subject && x.kind === n.kind,
       );
       let out: Notification;
       if (same) {
@@ -568,6 +570,7 @@ export class NotificationStore {
         ...(msg ? { msg } : {}),
         ...(n.link ? { link: n.link } : {}),
         ...(n.dedupe ? { dedupe: n.dedupe } : {}),
+        posted: true,
         at,
         read: false,
       });

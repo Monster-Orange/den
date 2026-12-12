@@ -6,7 +6,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { holdingCut, warnExpiring } from "./quarantine-expiry.mjs";
 import { testedOf } from "./release-tree-check.mjs";
-import { raise } from "./train-alert.mjs";
+import { alertPath, raise } from "./train-alert.mjs";
 import {
   isAncestor,
   openOrResume,
@@ -469,14 +469,19 @@ export function checkInstallPath(dir) {
   }
 }
 
-export function plist({ node, script, repo, log }) {
+const JOB_ENV = ["DEN_TRAIN_DEN_BIN", "DEN_TRAIN_ALERT_CMD"];
+
+export function plist({ node, script, repo, log, env = {} }) {
   const arg = (s) => `<string>${s}</string>`;
+  const carried = JOB_ENV.filter((k) => env[k])
+    .map((k) => `<key>${k}</key>${arg(env[k])}`)
+    .join("");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>Label</key>${arg(LABEL)}
 <key>ProgramArguments</key><array>${arg(node)}${arg(script)}</array>
-<key>EnvironmentVariables</key><dict><key>PATH</key>${arg(launchPath())}</dict>
+<key>EnvironmentVariables</key><dict><key>PATH</key>${arg(launchPath())}${carried}</dict>
 <key>WorkingDirectory</key>${arg(repo)}
 <key>StartCalendarInterval</key><dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
 <key>StandardOutPath</key>${arg(log)}
@@ -663,7 +668,7 @@ function realDeps(env, dryRun) {
       process.stderr.write(
         `::error::train step ${a.step}: ${a.code}${paths && ` ${paths}`}\n`,
       );
-      raise({ step: a.step, code: a.code, paths }, env);
+      raise({ step: a.step, code: a.code, paths }, env, { dryRun });
     },
     warn: async (e) => {
       process.stdout.write(
@@ -672,6 +677,7 @@ function realDeps(env, dryRun) {
       raise(
         { step: "quarantine-warning", code: "quarantine-expiring", entry: e },
         env,
+        { dryRun },
       );
     },
     out: (l) => process.stdout.write(`${l}\n`),
@@ -707,8 +713,11 @@ export async function main(argv, env = process.env) {
         script: path.join(root, "scripts/train-cut.mjs"),
         repo: root,
         log,
+        env,
       }),
     );
+    const missing = alertPath(env, launchPath());
+    if (missing !== "ok") process.stdout.write(`train: ${missing}\n`);
     spawnSync("launchctl", ["bootout", `${domain()}/${LABEL}`]);
     const r = spawnSync("launchctl", ["bootstrap", domain(), plistPath()], {
       stdio: "inherit",

@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 
 const WAIT_MS = 30_000;
 
@@ -29,7 +31,16 @@ function postArgs({ step, code, entry }) {
   ];
 }
 
-export function raise(alert, env = process.env) {
+export function alertPath(env, jobPath) {
+  if (env.DEN_TRAIN_ALERT_CMD || env.DEN_TRAIN_DEN_BIN) return "ok";
+  const found = String(jobPath)
+    .split(":")
+    .some((d) => d && fs.existsSync(path.join(d, "den")));
+  return found ? "ok" : "alert-path-missing";
+}
+
+export function raise(alert, env = process.env, { dryRun = false } = {}) {
+  if (dryRun) return;
   const cmd = env.DEN_TRAIN_ALERT_CMD;
   if (cmd) {
     spawnSync(cmd, [], {

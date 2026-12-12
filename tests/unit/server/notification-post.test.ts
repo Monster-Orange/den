@@ -147,3 +147,21 @@ describe("dedupe keys", () => {
     expect(store.list()).toHaveLength(1);
   });
 });
+
+describe("a posted entry is not overwritten by Den's own note", () => {
+  it("add() with the same subject and kind leaves an agent's post alone", async () => {
+    await post(SELF, AGENT, { ...BODY, dedupe: "k2" });
+    await post(SELF, AGENT, { ...BODY, fields: { ...BODY.fields, file: "b" } });
+    store.add({
+      kind: "service",
+      subject: "agent:planner",
+      scope: "workspace/north",
+      text: "own",
+    });
+    const items = store.list();
+    expect(items).toHaveLength(3);
+    expect(
+      items.filter((n) => n.msg?.key === `${BODY.title}Agent`),
+    ).toHaveLength(2);
+  });
+});
