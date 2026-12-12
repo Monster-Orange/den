@@ -6,6 +6,7 @@ const KEYS = {
   agents_git_name: "agents.git.name",
   agents_git_email: "agents.git.email",
   agents_layout: "agents.layout",
+  agents_list_view: "agents.list_view",
   agents_helpers_shown: "agents.helpers_shown",
   coach_counts: "agents.coach_counts",
   "coach.enabled": "agents.coach.enabled",
