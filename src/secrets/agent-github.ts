@@ -1,6 +1,7 @@
 import * as yaml from "yaml";
 import * as fs from "fs";
 import type { UserConfig } from "../shared/den-config.js";
+import { withAgentOp } from "./agent-op.js";
 import {
   opTokenSourceError,
   parseOpTokenSource,
@@ -70,6 +71,21 @@ export async function agentGithubEnv(
     // an unreadable source is reported, never replaced by the person's login
   }
   return { env: {}, pairs: [], problem: "unreadable" };
+}
+
+export async function withAgentSecrets(
+  signIn: { env: Record<string, string>; warning?: string },
+  held: string[],
+  d: { userConfigFile: () => string; env: NodeJS.ProcessEnv },
+): Promise<{ pairs: [string, string][] }> {
+  signIn.env = await withAgentOp(signIn.env, held, d);
+  const gh = await withAgentGithub(signIn.env, held, d);
+  signIn.env = gh.signInEnv;
+  if (gh.warning)
+    signIn.warning = signIn.warning
+      ? `${signIn.warning}; ${gh.warning}`
+      : gh.warning;
+  return { pairs: gh.pairs };
 }
 
 export async function withAgentGithub(

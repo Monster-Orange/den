@@ -305,7 +305,6 @@ export interface UserConfig {
     env_guard?: unknown;
     env_hold_existing?: unknown;
     github?: unknown;
-    github_agents?: unknown;
     issue_writes_per_hour?: unknown;
     issue_writes_visibility_minutes?: unknown;
     issue_writes_public?: unknown;

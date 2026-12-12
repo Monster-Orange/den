@@ -10,8 +10,7 @@ import {
   agentsMayReadTrail,
   agentHub,
 } from "./deps-cli.js";
-import { withAgentOp } from "../secrets/agent-op.js";
-import { withAgentGithub } from "../secrets/agent-github.js";
+import { withAgentSecrets } from "../secrets/agent-github.js";
 import {
   type Runtime,
   getRuntime,
@@ -369,13 +368,7 @@ export async function startSession(
     launch.rec.runtime,
     launch.rec.cwd,
   );
-  signIn.env = await withAgentOp(signIn.env, hold.own, d);
-  const gh = await withAgentGithub(signIn.env, hold.own, d);
-  signIn.env = gh.signInEnv;
-  if (gh.warning)
-    signIn.warning = signIn.warning
-      ? `${signIn.warning}; ${gh.warning}`
-      : gh.warning;
+  const gh = await withAgentSecrets(signIn, hold.own, d);
   const tty = d.stdout.isTTY;
   const minted = mintActorToken(d.stateDir(), {
     agentId: launch.rec.id,

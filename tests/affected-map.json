@@ -2451,6 +2451,7 @@
         "src/settings/ui/settings-ui-address.js",
         "src/settings/ui/settings-ui-devices.js",
         "src/settings/ui/settings-ui-gates.js",
+        "src/settings/ui/settings-ui-github-token.js",
         "src/settings/ui/settings-ui-hub-project.js",
         "src/settings/ui/settings-ui-hub.js",
         "src/settings/ui/settings-ui-op-token.js",
