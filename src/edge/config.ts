@@ -229,7 +229,8 @@ function sharing(
 ): { shared: boolean; org?: string; local: boolean } {
   checkManaged(user?.managed);
   if (user?.managed === false) {
-    if (!(user.org ?? team?.org) || typeof user.state_dir !== "string")
+    const dir: unknown = user.state_dir;
+    if (!(user.org ?? team?.org) || typeof dir !== "string" || !dir.trim())
       throw new Error(
         "edge.managed: false in config/local/user.yml needs edge.org and edge.state_dir there, the keys that name the shared edge and its state folder",
       );
@@ -281,8 +282,7 @@ function computeUnmanagedEdge(root: string): UnmanagedEdge | null {
   if (!edge.org || !edge.domain)
     throw new Error("edge.managed: false still needs edge.org and edge.domain");
   assertDomain(edge.domain);
-  const aliases = edge.aliases ?? [];
-  aliases.forEach(assertDomain);
+  const aliases = aliasesOf(edge, userEdge);
   const name = webRouteName(t);
   return {
     org: edge.org,
@@ -291,6 +291,14 @@ function computeUnmanagedEdge(root: string): UnmanagedEdge | null {
       `${name}.${d}`.toLowerCase(),
     ),
   };
+}
+
+function aliasesOf(team: RawEdge, user: RawEdge | undefined): string[] {
+  const aliases = user?.aliases ?? team.aliases ?? [];
+  if (!Array.isArray(aliases))
+    throw new Error("edge.aliases must be a list of domains");
+  aliases.forEach(assertDomain);
+  return aliases;
 }
 
 function stateDirOf(team: RawEdge, user: RawEdge): string {
@@ -385,10 +393,7 @@ function computeEdgeConfig(root: string, shared = false): EdgeConfig {
       `edge.org "${team.org}" must be lowercase letters, digits and dashes`,
     );
   assertDomain(team.domain);
-  const aliases = user.aliases ?? team.aliases ?? [];
-  if (!Array.isArray(aliases))
-    throw new Error("edge.aliases must be a list of domains");
-  aliases.forEach(assertDomain);
+  const aliases = aliasesOf(team, user);
   const publish = user.publish ?? team.publish ?? true;
   const publishAddresses = parsePublishAddresses(
     user.publish_addresses ?? team.publish_addresses,

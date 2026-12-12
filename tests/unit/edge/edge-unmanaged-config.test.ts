@@ -123,6 +123,31 @@ describe("edge.managed: false in config/local/user.yml (this machine's own file)
     ).toThrow(/still needs edge\.org and edge\.domain/);
   });
 
+  it("refuses an empty or blank state_dir, as it does a missing one", () => {
+    for (const dir of ['""', '"  "', "", "7"])
+      expect(() =>
+        readUnmanagedEdge(
+          root(
+            committed,
+            `edge:\n  managed: false\n  org: shop\n  state_dir: ${dir}\n`,
+          ),
+        ),
+      ).toThrow(/config\/local\/user\.yml needs edge\.org and edge\.state_dir/);
+  });
+
+  it("uses the user file's aliases for this Den's own host names too, as its stacks do", () => {
+    for (const r of [
+      root(committed, local("  aliases: [shop.test]\n")),
+      root(unmanaged, "edge:\n  aliases: [shop.test]\n"),
+    ]) {
+      expect(readStackEdge(r).aliases).toEqual(["shop.test"]);
+      expect(readUnmanagedEdge(r)!.hosts).toEqual([
+        "second-den.acme.localhost",
+        "second-den.shop.test",
+      ]);
+    }
+  });
+
   it("only turns sharing on: managed: true, or nothing, leaves a committed managed: false alone", () => {
     for (const user of [
       "edge:\n  managed: true\n",

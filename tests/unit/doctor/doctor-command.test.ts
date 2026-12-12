@@ -25,6 +25,7 @@ import {
   hubGithubLines,
   strategyCheck,
 } from "../../../src/doctor/doctor-command.js";
+import { edgePublishedRows } from "../../../src/doctor/doctor-edge-addresses.js";
 import "../../../src/shared/usage/sources.js";
 import { registerStrategy } from "../../../src/shared/strategies/registry.js";
 
@@ -245,6 +246,48 @@ describe("doctor", () => {
     }).find((r) => r.kind === "runtime")!;
     expect(some.idle).toBeUndefined();
     expect(strategyCheck(some).status).toBe("warn");
+  });
+
+  it("a user.yml that turns sharing on but doesn't name the edge is reported, not thrown, and Doctor carries on", async () => {
+    const env = dist("edge:\n  org: acme\n  domain: acme.localhost\n");
+    const local = path.join(ROOT, "config", "local");
+    const user = path.join(local, "user.yml");
+    fs.mkdirSync(local, { recursive: true });
+    fs.writeFileSync(user, "edge:\n  managed: false\n");
+    try {
+      const rows = doctorRows(env);
+      expect(rows.map((r) => r.kind)).toContain("usage");
+      const tls = rows.find((r) => r.kind === "tls")!;
+      expect(tls).toMatchObject({
+        selected: "",
+        available: false,
+        problem: true,
+        reason: expect.stringMatching(
+          /config\/local\/user\.yml needs edge\.org and edge\.state_dir/,
+        ),
+      });
+      expect(formatDoctor([tls], "Acme").join("\n")).toMatch(
+        /config\/local\/user\.yml/,
+      );
+    } finally {
+      fs.rmSync(user);
+    }
+  });
+
+  it("the edge's published addresses say nothing when user.yml can't be read that way, and don't throw", async () => {
+    dist("edge:\n  org: acme\n  domain: acme.localhost\n");
+    const local = path.join(ROOT, "config", "local");
+    const user = path.join(local, "user.yml");
+    fs.mkdirSync(local, { recursive: true });
+    fs.writeFileSync(user, "edge:\n  managed: false\n");
+    try {
+      await expect(edgePublishedRows()).resolves.toEqual({
+        lines: [],
+        checks: [],
+      });
+    } finally {
+      fs.rmSync(user);
+    }
   });
 
   it("an invalid edge.tls is reported, not thrown", () => {

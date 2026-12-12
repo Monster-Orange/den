@@ -8,13 +8,13 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- A Den can share another Den's edge by a setting of this machine alone (issue 2594): `config/local/user.yml` may say `edge.managed: false` with the shared edge's `org` and `state_dir`, and it wins over the org config. The committed config then needs no word about sharing, and a Den started on another machine runs its own edge. The user file can only turn sharing on; without `org` and `state_dir` it is refused.
 - Pin agents to the top of the list and keep your own order (issue 2546). Pin from the row's ⋯ menu or with Alt+P; Pinned stays on top in every view whatever the agent's state, and a new My order view keeps the order you set. Settings › Agents has the view as a setting.
 
 ## [0.4.108] - 2026-12-12
 
 ### Added
 
-- A Den can share another Den's edge by a setting of this machine alone (issue 2594): `config/local/user.yml` may say `edge.managed: false` with the shared edge's `org` and `state_dir`, and it wins over the org config. The committed config then needs no word about sharing, and a Den started on another machine runs its own edge. The user file can only turn sharing on; without `org` and `state_dir` it is refused.
 - The UI kit's Markdown editor full screen can show a title line, a character count and the host form's own buttons, opt-in with `fullScreen: { title, summary, actions }` (issue 2586, den-ui 0.32.0).
 
 ### Fixed
