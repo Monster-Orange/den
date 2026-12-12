@@ -1,3 +1,5 @@
+import { addTester } from "./lib/test-persona.mjs";
+
 export const issue = 750;
 export const clauses = [
   "By group beside By project: each group's kit header with its lead marked, opening the group in Hub (a new tab)",
@@ -166,6 +168,7 @@ async function hubLeg(ctx) {
         ...out,
         ...fail("project", `workspace activate ${WS}: ${act.code}`),
       };
+    addTester(d2);
     const lead = d2.agent(LEAD, { workspace: WS });
     const held = d2.agent(HELD, { workspace: WS });
     lead.start("tester");

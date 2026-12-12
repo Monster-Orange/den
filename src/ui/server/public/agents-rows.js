@@ -118,8 +118,21 @@ export function stopReason(r) {
   return stateText(r.state);
 }
 
+const REASON_CODE = {
+  compactions: "compactions",
+  context: "context_size",
+  daily: "daily_hour",
+  "pr-merged": "pr_merged",
+};
+
+function reasonCode(rot) {
+  return REASON_CODE[rot?.due] ?? "";
+}
+
 function rotationWhy(rot) {
   if (rot.due === "pr-merged") return t("ag.rot.merged");
+  if (rot.due === "context") return t("ag.rot.context");
+  if (rot.due === "daily") return t("ag.rot.daily");
   return t(
     rot.compactions === 1 ? "ag.rot.compactions.one" : "ag.rot.compactions",
     {
@@ -245,8 +258,52 @@ function rotMessage(r) {
   );
 }
 
+function queuedStep(r) {
+  const rot = r.rotation;
+  if (r.handoffQueued) return "waiting";
+  if (!rot?.relaunchWanted || rot.onDue === "off") return "";
+  return rot.ready ? "relaunching" : "writing";
+}
+
+function queuedActionsHtml(r) {
+  const id = r.agent;
+  const relaunches = r.handoffQueued?.relaunch ?? true;
+  const now = relaunches
+    ? `<button type="button" class="lnk" data-act="relaunch" aria-label="${esc(t("ag.relaunchName", { id }))}">${esc(t("ag.hq.now"))}</button>`
+    : "";
+  const cancel = r.handoffQueued
+    ? `<button type="button" class="lnk" data-act="hq-cancel" aria-label="${esc(t("ag.hq.cancelName", { id }))}">${esc(t("ag.hq.cancel"))}</button>`
+    : "";
+  return now + cancel;
+}
+
+function queuedHandoffHtml(r) {
+  const step = queuedStep(r);
+  if (!step) return "";
+  const relaunches = r.handoffQueued?.relaunch ?? true;
+  const steps = relaunches
+    ? ["waiting", "writing", "relaunching", "back"]
+    : ["waiting", "writing"];
+  const list = steps
+    .map(
+      (s) =>
+        `<li data-step="${s}"${s === step ? ' aria-current="step"' : ""}>${esc(t(`ag.hq.step.${s}`))}</li>`,
+    )
+    .join("");
+  return (
+    `<span class="agcant" data-handoff-queued data-hq-step="${step}">${esc(
+      t(relaunches ? "ag.hq.line" : "ag.hq.lineWrite", {
+        name: displayName(r),
+      }),
+    )}</span>` +
+    `<ol class="aghq">${list}</ol>` +
+    queuedActionsHtml(r)
+  );
+}
+
 function rotActionsHtml(r) {
   const rot = r.rotation;
+  if (queuedStep(r)) return queuedActionsHtml(r);
   if (!rot?.due || rot.onDue === "off") return "";
   const id = r.agent;
   const now = `<button type="button" class="den-btn sm primary" data-act="relaunch" aria-label="${esc(t("ag.relaunchName", { id }))}">${esc(t("ag.relaunch"))}</button>`;
@@ -258,6 +315,17 @@ function rotActionsHtml(r) {
   const never = `<label class="agnever"><input type="checkbox" data-rot-never> ${esc(t("ag.rc.never"))}</label>`;
   const settings = `<a class="lnk" data-rot-settings href="${esc(settingsHref())}">${esc(t("ag.rc.settings"))}</a>`;
   return now + write + keep + never + settings;
+}
+
+function rotLimitsHtml(rot) {
+  const context = rot.afterContextTokens
+    ? `<span class="agcant agfrom" data-rot-context="${rot.afterContextTokens}">${esc(t("ag.rc.atContext", { n: rot.afterContextTokens }))}</span>`
+    : "";
+  const daily =
+    rot.dailyHour === undefined
+      ? ""
+      : `<span class="agcant agfrom" data-rot-daily="${rot.dailyHour}">${esc(t("ag.rc.atHour", { h: rot.dailyHour }))}</span>`;
+  return context + daily;
 }
 
 function rotFromText(rot) {
@@ -277,15 +345,6 @@ function rotFromText(rot) {
   );
 }
 
-function queuedHandoffHtml(r) {
-  if (!r.handoffQueued) return "";
-  const id = r.agent;
-  return (
-    `<span class="agcant" data-handoff-queued>${esc(t("ag.hq.pill"))}</span>` +
-    `<button type="button" class="den-btn sm" data-act="hq-cancel" aria-label="${esc(t("ag.hq.cancelName", { id }))}">${esc(t("ag.hq.cancel"))}</button>`
-  );
-}
-
 export async function cancelQueued(r, button, refresh) {
   await window.denShell.busyAction(
     "cancel-handoff",
@@ -297,14 +356,16 @@ export async function cancelQueued(r, button, refresh) {
 }
 
 function rotCalloutHtml(r) {
+  if (queuedStep(r)) return "";
   const acts = rotActionsHtml(r);
   if (!acts) return "";
   const from = rotFromText(r.rotation);
   return (
     `<span class="agcant" data-rot-msg data-handoff="${esc(r.rotation.handoff)}">${esc(rotMessage(r))}</span>` +
     (from
-      ? `<span class="agcant agfrom" data-rot-from>${esc(from)}</span>`
+      ? `<span class="agcant agfrom" data-rot-from data-compaction="${r.rotation.after === 0 ? "off" : "on"}">${esc(from)}</span>`
       : "") +
+    rotLimitsHtml(r.rotation) +
     acts
   );
 }
@@ -541,7 +602,7 @@ function rowHtml(r) {
   const said = r.kind === "agent" ? helperCountSaid(r) : "";
   const rot = rotationOf(r);
   const rotTag = rot
-    ? `<span class="tagx warn" data-rotation="${rot}">${esc(
+    ? `<span class="tagx warn" data-rotation="${rot}" data-rot-reason="${reasonCode(r.rotation)}">${esc(
         t(rot === "ready" ? "ag.rot.ready" : "ag.rot.due", {
           why: rotationWhy(r.rotation),
         }),
@@ -719,6 +780,7 @@ export {
   rotCalloutHtml,
   rotFromText,
   rotMessage,
+  reasonCode,
   rotationOf,
   rotationWhy,
   rowHtml,

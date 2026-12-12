@@ -1848,6 +1848,9 @@
     "set.agents.hub_delivery_loop": "Hub のデリバリーループ",
     "set.agents.hub_delivery_loop.d":
       "オンにすると、Hub に接続したプロジェクトで Den が起動するすべてのエージェントの指示にデリバリーループが入ります。要件ドキュメントは Hub に、issue は完全な形でリンク、レビューとフィードバックは Hub のスレッドで、ステータスは git から。オフにすると、プロジェクトがオンにしない限り、ここのすべてのプロジェクトで外れます。エージェントの次の起動から反映されます。",
+    "set.agents.hub_delivery_max_queue_days": "Hub の項目を保持する日数",
+    "set.agents.hub_delivery_max_queue_days.d":
+      "まだ受け取れないエージェント(停止中、作業中、またはあなたの返事待ち)を待っている Hub のコメントやメッセージを、Den が何日保持するか: 1〜365 日。それを過ぎると Den は破棄し、届かなかったことを知らせます。Den を再起動すると、この日数の数え直しが始まります。__DEN_CLI__ config hub.delivery_max_queue_days=7",
     "set.agents.hub_groups": "Hub のグループ",
     "set.agents.hub_groups.d":
       "エージェントページに Hub のグループを表示するか（一覧の切り替えの「プロジェクト」の横の「グループ」）。自動: Den Hub がグループに対応しているとき。オフ: Den は Hub にグループを一切たずねません。__DEN_CLI__ config hub.groups=auto",
@@ -1954,6 +1957,10 @@
     "set.access.approve_window": "誤ったコードを数える時間 (秒)",
     "set.access.approve_window.d":
       "誤ったコードを数える時間です。過ぎると、もう一度承認を試せます。__DEN_CLI__ config web.approve_window_seconds=30",
+    "set.access.local_reads_need_proof":
+      "このマシンからの閲覧にサインインを必須にする",
+    "set.access.local_reads_need_proof.d":
+      "オフでは、コンテナを含むこのマシン上のどのプログラムも、サインインなしで Den のページを読めます。オンでは、閲覧にあなたのサインインかエージェント自身のトークンが必要です。Den は https アドレスで開いてください。",
     "set.access.agent_view": "エージェントによるページの閲覧 (読み取り専用)",
     "set.access.agent_view.d":
       "オンにすると、ここで動くエージェントが自分自身としてこのページを読み取り専用で開き、確認やスクリーンショットができます。何も変更せず、開いたページはそのエージェントの名前で記録されます。オフにすると、閲覧がオフであることがエージェントに伝えられます。",
@@ -2073,10 +2080,20 @@
     "ag.rc.from": "圧縮 {n} 回で交代（{src}）。時期が来たら: {mode}（{src2}）",
     "ag.rc.fellBackBad":
       "交代の時期です（{why}）。2 回頼んでも引き継ぎが確認を通りません。",
-    "ag.rc.fromNever": "交代しません（{src}）。時期が来たら: {mode}（{src2}）",
+    "ag.rc.fromNever": "圧縮回数によるローテーションはオフ（{src}）、期限時: {mode}（{src2}）",
     "ag.rc.midTurn":
       "キューに入れました: {id} は今のターンが終わると引き継ぎます",
-    "ag.hq.pill": "引き継ぎ待ち",
+    "ag.rot.context": "コンテキストサイズ",
+    "ag.rot.daily": "毎日の時刻",
+    "ag.rc.atContext": "コンテキストが {n} トークンを超えるとローテーションします",
+    "ag.rc.atHour": "毎日 {h}:00 以降にローテーションします",
+    "ag.hq.line": "引き継ぎは予約済みです。{name} のターンが終わると、Den が引き継ぎを保存して再起動します。操作は不要です。",
+    "ag.hq.lineWrite": "引き継ぎは予約済みです。{name} のターンが終わると、Den が引き継ぎを保存します。操作は不要です。",
+    "ag.hq.now": "今すぐ再起動する",
+    "ag.hq.step.waiting": "待機中",
+    "ag.hq.step.writing": "引き継ぎを作成中",
+    "ag.hq.step.relaunching": "再起動中",
+    "ag.hq.step.back": "復帰",
     "ag.hq.cancel": "取り消す",
     "ag.hq.cancelName": "{id} の引き継ぎ待ちを取り消す",
     "ag.rc.neverN": "しない",
@@ -3327,6 +3344,7 @@
       "Den {v} のツールを読み込むため再起動しました: {ids}",
     "bell.m.noHub": "{n} 件のエージェントが Hub なしで起動しました",
     "bell.m.restartFailed": "{name} は再起動後に戻りませんでした: {why}",
+    "bell.m.handoffRelaunched": "{name} は引き継ぎを保存し、Den が再起動しました。",
     "bell.m.contextStartOver": "{name} は開始時点で {tokens} トークンあり、上限の {limit} を超えているため、さらに 50,000 増えるまで交代しません。避けるには、コンテキストの上限サイズを上げてください。",
     "bell.m.relaunchHeld": "{name} はまた交代の時期ですが、{minutes} 分以内に再起動したばかりなので待ちます。",
     "bell.m.turnWaitExpired":

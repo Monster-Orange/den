@@ -140,7 +140,7 @@ export interface DenConfig {
   github_org?: string;
   maintainer?: unknown;
   hub_editions?: unknown;
-  hub?: { default_url?: unknown };
+  hub?: { default_url?: unknown; stale_url?: unknown };
   orgs?: WorkOrgsConfig;
   graph?: GraphConfig;
   org?: OrgConfig;
@@ -971,7 +971,12 @@ export function readDenConfig(): DenConfig {
       test_accounts: parsed?.test_accounts,
       defaults: parsed?.defaults,
       secrets: parsed?.secrets,
-      hub: { default_url: parsed?.hub?.default_url },
+      hub: {
+        default_url:
+          parsed?.hub?.default_url ??
+          (parsed?.hub as { url?: unknown } | undefined)?.url,
+        stale_url: (parsed?.hub as { url?: unknown } | undefined)?.url,
+      },
       skill_packs: parsed?.skill_packs,
       hub_editions: denYmlKey("hub_editions") ?? parsed?.hub_editions,
       install_mode: denYmlKey("install_mode") ?? parsed?.install_mode,
