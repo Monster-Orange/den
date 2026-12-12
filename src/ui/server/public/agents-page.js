@@ -128,16 +128,40 @@ function saveStoppedOpen(open) {
   }
 }
 
+let commitSeen = () => {};
+
 function markAllSeen() {
+  commitSeen();
   const rows = visibleRows().filter(
-    (r) => r.kind === "agent" && r.attn === "done",
+    (r) =>
+      r.kind === "agent" &&
+      r.attn === "done" &&
+      st.seenNow.get(r.id) !== r.attnSince,
   );
   if (!rows.length) return;
   const before = new Map(st.seenNow);
   for (const r of rows) st.seenNow.set(r.id, r.attnSince);
-  sayLooking(rows.map((r) => r.agent));
   paintList();
-  showToast({
+  let settled = false;
+  const settle = () => {
+    if (settled) return false;
+    settled = true;
+    gone.disconnect();
+    window.removeEventListener("pagehide", commit);
+    return true;
+  };
+  const commit = () => {
+    if (!settle()) return;
+    const still = rows.filter((r) => {
+      const now = rowOf(r.id);
+      return !now || now.attnSince === r.attnSince;
+    });
+    sayLooking(
+      still.map((r) => r.agent),
+      { keepalive: true },
+    );
+  };
+  const toast = showToast({
     id: "agents:seen",
     ms: UNDO_MS,
     text: t(rows.length === 1 ? "ag.markedSeen.one" : "ag.markedSeen", {
@@ -148,12 +172,19 @@ function markAllSeen() {
         key: "undo",
         label: t("ag.undo"),
         run: () => {
+          if (!settle()) return;
           st.seenNow = before;
           paintList();
         },
       },
     ],
   });
+  const gone = new MutationObserver(() => {
+    if (!toast.el.isConnected) commit();
+  });
+  gone.observe(toast.el.parentNode, { childList: true });
+  window.addEventListener("pagehide", commit);
+  commitSeen = commit;
 }
 
 async function showAllActive() {

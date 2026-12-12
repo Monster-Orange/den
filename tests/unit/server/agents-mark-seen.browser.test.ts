@@ -175,4 +175,96 @@ describe("Mark all seen (issue 2546)", () => {
     expect(errors).toEqual([]);
     await p.context().close();
   }, 60_000);
+
+  const doneNow = async (p: Page) =>
+    (await bands(p)).filter(([b]) => b === "done").flatMap(([, ids]) => ids);
+  const press = async (p: Page, band = "done") => {
+    await p.locator(`#agl [data-band="${band}"] [data-act="mark-seen"]`).click();
+    await p.locator('[data-toast] [data-toast-btn="undo"]').waitFor();
+  };
+  const reload = async (p: Page) => {
+    await p.reload();
+    await p.waitForSelector("#agl:not([aria-busy]) div[data-band]", {
+      timeout: 20_000,
+    });
+  };
+  const finishAgain = async (name: string) => {
+    expect(
+      (await say(name, { event: "resumed", from: "prompt" })).status,
+    ).toBe(200);
+    expect((await say(name, { event: "finished" })).status).toBe(200);
+  };
+
+  it("Undo still holds after the page is loaded again", async () => {
+    if (skip()) return;
+    const p = await open("/agents?ws=north");
+    await press(p);
+    await p.locator('[data-toast] [data-toast-btn="undo"]').click();
+    await reload(p);
+    expect(await doneNow(p)).toEqual([ag.builder.sid]);
+    await p.context().close();
+  }, 60_000);
+
+  it("closing the toast keeps them seen after the page is loaded again", async () => {
+    if (skip()) return;
+    const p = await open("/agents?ws=north");
+    await press(p);
+    const told = p.waitForResponse((r) =>
+      r.url().includes("/api/notifications/looking"),
+    );
+    await p.locator('[data-toast] [data-toast-btn="close"]').click();
+    await told;
+    await reload(p);
+    expect(await doneNow(p)).toEqual([]);
+    await p.context().close();
+    await finishAgain("builder");
+  }, 60_000);
+
+  it("leaving the page before the toast goes keeps them seen", async () => {
+    if (skip()) return;
+    const p = await open("/agents?ws=north");
+    expect(await doneNow(p)).toEqual([ag.builder.sid]);
+    await press(p);
+    await reload(p);
+    await p.waitForFunction(
+      () => !document.querySelector('#agl [data-band="done"]'),
+      undefined,
+      { timeout: 10_000 },
+    );
+    expect(await doneNow(p)).toEqual([]);
+    await p.context().close();
+    await finishAgain("builder");
+  }, 60_000);
+
+  it("the server is told every agent, more than 16 too", async () => {
+    if (skip()) return;
+    await finishAgain("scribe");
+    const p = await open("/agents?ws=north");
+    expect(await doneNow(p)).toContain(ag.scribe.sid);
+    const agents = [
+      ...Array.from({ length: 16 }, (_, n) => `filler-${n}`),
+      ag.scribe.id,
+    ];
+    const marked = p.waitForResponse(
+      (r) =>
+        r.url().includes("/api/notifications/looking") &&
+        (r.request().postData() ?? "").includes(ag.scribe.id),
+    );
+    await p.evaluate(
+      `import("/agents-rows.js").then((m) => m.sayLooking(${JSON.stringify(agents)}))`,
+    );
+    await marked;
+    await reload(p);
+    expect(await doneNow(p)).not.toContain(ag.scribe.sid);
+    await p.context().close();
+  }, 60_000);
+
+  it("the My order header has the button too", async () => {
+    if (skip()) return;
+    await finishAgain("builder");
+    const p = await open("/agents?ws=north", 1280, "mine");
+    await press(p, "mine");
+    await p.locator('[data-toast] [data-toast-btn="undo"]').click();
+    await p.context().close();
+  }, 60_000);
 });

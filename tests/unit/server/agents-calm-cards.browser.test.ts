@@ -31,7 +31,7 @@ afterAll(async () => {
   });
 });
 
-async function withAgent(launchd?: string) {
+async function withAgent(launchd?: string, extra: object = {}) {
   const s = await startAgentsPageServer(launchd ? { launchd } : {});
   servers.push(s);
   const host = await connectHost(sessionPaths(s.stateDir).socket);
@@ -51,6 +51,7 @@ async function withAgent(launchd?: string) {
     workspace: "north",
     session: { backend: "den-pty", id: info.ref.id },
     sessionName: "acme-north:scout",
+    ...extra,
   });
   return { s, id: info.ref.id };
 }
@@ -94,6 +95,22 @@ describe("calm cards (issue 2546): mode, runtime and where it runs stay off the 
     await btn.waitFor({ timeout: 10_000 });
     expect(await btn.getAttribute("data-where")).toBe("logout");
     expect(errors).toEqual([]);
+    await p.context().close();
+  }, 60_000);
+
+  it("a model and a pinned persona version set for this agent are in the hover, not on the card", async () => {
+    if (!browser) return;
+    const { s, id } = await withAgent(undefined, {
+      model: "acme-model-1",
+      version: "3",
+      overrides: ["model", "version"],
+    });
+    const { p } = await open(s, id);
+    const card = p.locator(`#agl button[data-id="${id}"]`);
+    await card.waitFor({ timeout: 10_000 });
+    expect(await card.getAttribute("data-tip-ov")).toBe("model version");
+    expect(await card.getAttribute("title")).toContain("acme-model-1");
+    expect(await card.locator("[data-ov]").count()).toBe(0);
     await p.context().close();
   }, 60_000);
 

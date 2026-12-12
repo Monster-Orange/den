@@ -35,7 +35,7 @@ import {
 } from "/agents-core.js";
 import { viewWorkspaces, visibleIds } from "/agents-url.js";
 import { formatTime, timeHtml } from "/kit/time.js";
-import { modeLabel, ownModeLabel } from "/persona-ui.js";
+import { modeLabel, overrideTips, ownModeLabel } from "/persona-ui.js";
 import { restartRowHtml } from "/updates/ui/restart-result.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
 
@@ -483,10 +483,17 @@ function markOpened(id) {
   sayLooking([r.agent]);
 }
 
-function sayLooking(agents) {
+const LOOKING_MAX = 16;
+
+function sayLooking(agents, opts) {
   // busy-ok: a background ping while the tab is looked at; no button
-  if (agents.length)
-    void api("POST", "/api/notifications/looking", { agents }).catch(() => {});
+  for (let i = 0; i < agents.length; i += LOOKING_MAX)
+    void api(
+      "POST",
+      "/api/notifications/looking",
+      { agents: agents.slice(i, i + LOOKING_MAX) },
+      opts,
+    ).catch(() => {});
 }
 
 function allProjects() {
@@ -624,6 +631,11 @@ function cardTip(r) {
   if (logout || s === "Background" || s === "System") {
     lines.push(`${logout ? "⚠ " : ""}${t(logout ? "ag.where.logout" : "ag.where.bg")}`);
     attrs += ` data-tip-where="${logout ? "logout" : "bg"}"`;
+  }
+  const tips = overrideTips(r);
+  if (tips.length) {
+    lines.push(...tips.map(([, label]) => label));
+    attrs += ` data-tip-ov="${tips.map(([k]) => k).join(" ")}"`;
   }
   return { attrs, title: lines.join("\n") };
 }
