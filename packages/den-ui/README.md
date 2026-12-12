@@ -606,12 +606,18 @@ never converted to HTML and back).
                                // Enter sends, Shift+Enter is a new line
       onSubmit, onEscape, onBlur, placeholder, maxLength, rows,
       disabled, readOnly, required, invalid, lang, uiLang, nonce,
+      fullScreen,
     });
     await ed.ready;            // CodeMirror has taken over
     ed.setValue(""); ed.focus(); ed.run("bold");
     ed.insertBlock(text); ed.insertLinkTo(label, url); ed.replaceEnd(n, text);
     ed.update({ disabled: true }); ed.destroy();
 
+- **Full screen.** `fullScreen: true` adds a button at the toolbar's
+  end (full mode). The field then fills the viewport (a popover, so it
+  works inside a `<dialog>`), the rest of the page is inert and doesn't
+  scroll, and the button or Escape goes back with the focus on the
+  button, the text and the caret kept.
 - **Lazy.** The module imports no CodeMirror. On mount it loads
   `@codemirror/state`, `view`, `commands` and `@lezer/markdown` with
   `import()`, so a bundler puts them in a chunk of their own, and a plain

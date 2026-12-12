@@ -1,9 +1,8 @@
-
 import { rollupRepo, type RepoRollup } from "../../doctor/rollup.js";
 import { repoHasRuntime } from "../repo-kind.js";
 import * as https from "https";
 import * as tls from "tls";
-import { readEdgeConfig } from "../../edge/config.js";
+import { readStackEdge } from "../../edge/config.js";
 import {
   composeHealth,
   composeHealthTarget,
@@ -46,6 +45,7 @@ import type {
 import type { Environment } from "../../shared/types/index.js";
 
 import { product } from "../../shared/product.js";
+import { withCommandOp } from "../../secrets/command-op.js";
 export interface PingResult {
   ok: boolean | null;
   pending?: boolean;
@@ -134,7 +134,7 @@ function extraCa(): string[] {
   if (_extraCa) return _extraCa;
   _extraCa = [];
   try {
-    const cfg = readEdgeConfig();
+    const cfg = readStackEdge();
     const pems = [path.join(cfg.stateDir, "ca", "rootCA.pem")];
     const ca = cfg.tls.strategy === "none" ? null : cfg.tls.ca;
     if (ca) pems.push(path.join(ca, "rootCA.pem"));
@@ -284,7 +284,6 @@ async function pingHttps(parsed: URL, timeoutMs: number): Promise<PingResult> {
     req.end();
   });
 }
-
 
 async function pingOnce(
   url: string,
@@ -453,7 +452,7 @@ function runShellCheck(
     try {
       proc = spawn(cmd, [], {
         shell: true,
-        env: { ...process.env, ...extraEnv },
+        env: withCommandOp({ ...process.env, ...extraEnv }),
         cwd,
         stdio: "ignore",
       });
@@ -475,7 +474,6 @@ function runShellCheck(
     proc.on("error", (err) => settle({ ok: null, error: err.message }));
   });
 }
-
 
 export function timedOut(r: PingResult): boolean {
   return r.pending === true || (r.ok === false && r.error === "timeout");
@@ -548,7 +546,6 @@ export function healthState(r: PingResult): ServiceHealthResult["health"] {
   if (r.ok === null && r.redirect !== undefined) return "unknown";
   return r.ok === true ? "ok" : r.ok === false ? "error" : "pending";
 }
-
 
 export async function checkServiceHealth(
   resolved: ResolvedService,
@@ -661,7 +658,6 @@ export async function checkServiceHealth(
         : undefined),
   };
 }
-
 
 export async function checkCatalogHealth(
   catalog: ServiceCatalog = readCatalog(),

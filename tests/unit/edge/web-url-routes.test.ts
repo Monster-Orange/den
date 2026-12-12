@@ -119,6 +119,7 @@ describe("MODE-5: Check and save the install's address", () => {
     }
     expect(saved?.url).toBe("https://acme.local.example.com");
     expect(isLoopbackName("acme.local.example.com")).toBe(false);
+    expect(isLoopbackName("[::7f00:1]")).toBe(true);
   });
 
   it("an agent is refused", async () => {

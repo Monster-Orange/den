@@ -1352,7 +1352,7 @@
     "set.cli.sudo.d":
       "Used only when a command Den runs needs sudo, and asked for only then. It is no sign-in: nothing else needs it.",
     "set.cli.op_token.d":
-      "Where this machine's 1Password service-account token comes from, for a Den running as a service. Set secrets.onepassword.token in config/local/user.yml: keychain:<service>, file:<path> or env:<VAR>. The token itself is never shown.", // words-ok: the Settings row's text, moved word for word
+      "A 1Password token (it starts with ops_) that agents get when they start, so they can read secrets. Saved on this machine in a file only you can read. It is never shown.",
     "set.access.owner.d":
       "The GitHub account this Den belongs to. Linking stores only its id (the token is thrown away), and from then on that account can sign in from any device. __DEN_CLI__ web owner link does the same from the command line.", // words-ok: the Settings row's text, moved word for word
     "set.access.devices.d":
@@ -2298,9 +2298,6 @@
     "set.server.menu_load_timeout": "Project menu load wait",
     "set.server.menu_load_timeout.d":
       "How long each page's top bar waits for its project menu to load before it counts as failed and tries again. A slow or stalled connection then never hides the menu until a reload. __DEN_CLI__ config web.menu_load_timeout_ms=8000",
-    "set.server.address_check_timeout": "Address check wait",
-    "set.server.address_check_timeout.d":
-      "How long __DEN_TITLE__ waits for an address to answer when it checks that the address reaches this __DEN_TITLE__, before it prints or opens it. __DEN_CLI__ config web.address_check_timeout_seconds=5",
     "set.server.address_check_retries": "Address check retries",
     "set.server.address_check_retries.d":
       "How many more times __DEN_TITLE__ asks an address that didn't answer in time. __DEN_CLI__ config web.address_check_retries=2",
@@ -2776,7 +2773,7 @@
     "set.server.restart": "Restart Den",
     "set.cli.signin": "Browser sign-in",
     "set.cli.sudo": "Admin password",
-    "set.cli.op_token": "1Password token source",
+    "set.cli.op_token": "1Password token",
     "set.access.owner": "Owner",
     "set.access.devices": "Linked devices",
     "ident.toast": "This device is signed in to {name} on {host}",
@@ -5813,6 +5810,7 @@
     dock: false,
     dockHeight: 0,
     edge: null,
+    features: { verify: false, releases: false },
     identity: null,
     pinUrls: {},
     pinOff: {},
@@ -6061,7 +6059,7 @@
     var out = [];
     gs.forEach(function (g) {
       NAV.filter(function (n) {
-        return n.group === g.id;
+        return n.group === g.id && state.features[n.feature] !== false;
       })
         .sort(function (a, b) {
           return rank(a.id) - rank(b.id) || byOrder(a, b);
@@ -6580,6 +6578,7 @@
       group: "verify",
       order: 10,
       href: "/verify",
+      feature: "verify",
     },
     {
       id: "tests",
@@ -6604,6 +6603,7 @@
       group: "ship",
       order: 20,
       href: "/release",
+      feature: "releases",
     },
     {
       id: "edge",
@@ -6627,6 +6627,7 @@
       href: n.href,
       badge: n.badge || null,
       when: n.when || null,
+      feature: n.feature,
       keywords: n.keywords || [],
       from: null,
     });
@@ -10350,6 +10351,7 @@
       })
       .then(function (s) {
         if (s && s.feedback_enabled === false) setState({ reportOff: true });
+        if (s && s.features) setState({ features: s.features });
         if (!s || !s.shell) return;
         setState({
           pinList: pinTuples(s.shell.pins),

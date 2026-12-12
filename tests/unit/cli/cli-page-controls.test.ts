@@ -119,6 +119,9 @@ const LISTING: Record<string, Entry> = {
   "stack ps": R,
   "stack logs": R,
   "stack health": R,
+  "stack release": script(
+    "clears a claim a stopped or removed Den left, as Doctor says",
+  ),
 
   "sessions start": page("agents-page.js", "/sessions"),
   "sessions kill": page("agents-page.js", "/close"),
@@ -179,6 +182,7 @@ const LISTING: Record<string, Entry> = {
   "agents rotate": page("settings-registry.js", "/api/agents/rotation"),
   "agents keep": page("agents-page.js", 'agentPath(r, "keep"'),
   "agents set": page("agents-page.js", "/settings"),
+  "agents poc": slot("0.4.108", "set a project's point of contact"),
   "agents handoff": page("agents-page.js", 'agentPath(r, "handoff"'),
   "agents import": page("agents-page.js", "/import"),
   "agents persona": page("agents-page.js", "/persona"),

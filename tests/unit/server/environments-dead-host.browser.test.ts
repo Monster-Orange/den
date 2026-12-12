@@ -33,6 +33,7 @@ beforeAll(async () => {
   await new Promise<void>((r) => dead!.listen(0, "localhost", r));
   const port = (dead.address() as AddressInfo).port;
   s = await startAgentsPageServer({
+    distYml: "features:\n  releases: true",
     health: { notes: `http://localhost:${port}/health` },
   });
   latest =

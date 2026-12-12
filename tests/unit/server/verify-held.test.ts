@@ -258,6 +258,7 @@ const cfg = (actions: string[] = []): ResolvedMcpConfig =>
     runTestsEnvs: ["local"],
     logsRemote: false,
     approvals: true,
+    features: { verify: true, releases: true },
   }) as ResolvedMcpConfig;
 const ctx = (api: DenApi, actions: string[] = []): ToolContext => ({
   api,

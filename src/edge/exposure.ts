@@ -40,7 +40,7 @@ async function lookupAll(host: string): Promise<string[]> {
   }
 }
 
-function inspectPortBindings(container: string): Promise<unknown> {
+export function inspectPortBindings(container: string): Promise<unknown> {
   return new Promise((resolve) => {
     execFile(
       "docker",
@@ -58,17 +58,26 @@ function inspectPortBindings(container: string): Promise<unknown> {
   });
 }
 
-export function publishedOnAllInterfaces(bindings: unknown): string | null {
-  if (!bindings || typeof bindings !== "object") return null;
-  for (const [port, list] of Object.entries(bindings as object)) {
-    if (!Array.isArray(list)) continue;
-    for (const b of list as { HostIp?: string; HostPort?: string }[]) {
-      const ip = String(b?.HostIp ?? "");
-      if (ip === "" || ip === "0.0.0.0" || ip === "::")
-        return `the edge publishes ${b?.HostPort || port} on every interface`;
-    }
-  }
-  return null;
+function reachableBindings(bindings: unknown): { ip: string; port: string }[] {
+  if (!bindings || typeof bindings !== "object") return [];
+  return Object.entries(bindings as object).flatMap(([port, list]) =>
+    Array.isArray(list)
+      ? (list as { HostIp?: string; HostPort?: string }[])
+          .map((b) => ({
+            ip: String(b?.HostIp ?? ""),
+            port: String(b?.HostPort || port),
+          }))
+          .filter((b) => !isLoopbackAddress(b.ip))
+      : [],
+  );
+}
+
+export function publishedBeyondLoopback(bindings: unknown): string | null {
+  const b = reachableBindings(bindings)[0];
+  if (!b) return null;
+  return ["", "0.0.0.0", "::"].includes(b.ip)
+    ? `the edge publishes ${b.port} on every interface`
+    : `the edge publishes ${b.port} on ${b.ip}`;
 }
 
 export async function edgeExposure(
@@ -83,7 +92,7 @@ export async function edgeExposure(
   }
   if (!container || hosts.length === 0) return null;
   const bindings = await (deps.portBindings ?? inspectPortBindings)(container);
-  return publishedOnAllInterfaces(bindings);
+  return publishedBeyondLoopback(bindings);
 }
 
 export async function edgeNetworkSubnets(

@@ -4,7 +4,7 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { readCatalog } from "../environment-manager/catalog.js";
-import { readEdgeConfig } from "../../edge/config.js";
+import { readStackEdge } from "../../edge/config.js";
 import { routeUrl } from "../../edge/render.js";
 import {
   getActiveWorkspaces,
@@ -77,7 +77,7 @@ export function loadStackContext(denWorkspace?: string | null): StackContext {
     stackWorkspace: ws,
     source,
   } = resolveStackWorkspaces(denWorkspace);
-  const edge = readEdgeConfig();
+  const edge = readStackEdge();
   const stacks = readStacks(undefined, {
     workspace: getWorkspaceByName(fkWs) ? fkWs : undefined,
   });

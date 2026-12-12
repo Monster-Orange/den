@@ -115,6 +115,39 @@ function fromEnv(src: { kind: "env"; name: string }, env: NodeJS.ProcessEnv) {
 }
 
 const NOT_MAC = "the macOS keychain is not available on this system";
+const SYNC_KEEP_MS = 30_000;
+const keychainKept = new Map<string, { at: number; token: string }>();
+
+export function readOpTokenSync(
+  src: OpTokenSource,
+  deps: OpTokenDeps = {},
+): OpTokenResult {
+  const env = deps.env ?? process.env;
+  if (src.kind === "env") return fromEnv(src, env);
+  if (src.kind === "file") return readTokenFile(src, deps.home ?? os.homedir());
+  if ((deps.platform ?? process.platform) !== "darwin")
+    return fail(src, NOT_MAC);
+  const kept = keychainKept.get(src.service);
+  if (kept && Date.now() - kept.at < SYNC_KEEP_MS)
+    return { ok: true, token: kept.token };
+  try {
+    const out = execFileSync(
+      "security",
+      ["find-generic-password", "-s", src.service, "-w"],
+      {
+        timeout: SECURITY_TIMEOUT_MS,
+        env,
+        stdio: ["ignore", "pipe", "ignore"],
+      },
+    );
+    const token = String(out).replace(/[\r\n]+$/, "");
+    if (!token) return fail(src, "keychain item is empty");
+    keychainKept.set(src.service, { at: Date.now(), token });
+    return { ok: true, token };
+  } catch {
+    return fail(src, "keychain item not found or not readable");
+  }
+}
 
 export async function readOpToken(
   src: OpTokenSource,
