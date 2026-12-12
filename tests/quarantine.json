@@ -286,6 +286,19 @@
         "sha": "ded72facc66ae56ac7d339795cd3cdafb6523055",
         "note": "\"r1\" never reached coder's terminal, on PR 2471's run. Through the gate, 1 worker, this case 30 times on each tree: next/queue 1a8577c22 failed 4, the PR head failed 2. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-25."
       }
+    },
+    {
+      "file": "tests/unit/server/shell-poll-in-flight.browser.test.ts",
+      "test": "the shell's 3 s polls (webkit) refused reads are read in full: the page settles",
+      "issue": 2578,
+      "guards": "none",
+      "added": "2026-12-11",
+      "evidence": {
+        "failed_run": 48924685689,
+        "failed_job": "pr-shards (24.13.0, 1)",
+        "sha": "83caa20594a5e41432e9989ffbd6579a327c6e7d",
+        "note": "WebKit page.goto of /settings passed 30 s before the test's first assertion; the same symptom as issue 2450 (another test). 10 of 10 passed locally through the gate on this sha. No other run of this sha, so no passed run."
+      }
     }
   ]
 }
