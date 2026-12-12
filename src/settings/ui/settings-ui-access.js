@@ -10,6 +10,7 @@ import {
 import { L, escHtml } from "./settings-common.js";
 import { WEB_VIEW_ROWS } from "./settings-ui-web-view.js";
 import { escR } from "./settings-ui-runtimes.js";
+import { keyringNote } from "./keyring-note.js";
 
 export const EMBED_ROWS = [
   {
@@ -724,12 +725,15 @@ function wireAccounts(host, ctx, t) {
     try {
       const r = await post(url, body, btn);
       if (r?.ok) return draw(r.accounts);
-      note.textContent = t("acct.failed", { error: r?.error || "" });
+      note.textContent =
+        keyringNote(r, t) || t("acct.failed", { error: r?.error || "" });
       note.hidden = false;
     } catch (e) {
-      note.textContent = t("acct.failed", {
-        error: String(e?.message || ""),
-      });
+      note.textContent =
+        keyringNote(e, t) ||
+        t("acct.failed", {
+          error: String(e?.message || ""),
+        });
       note.hidden = false;
     }
     btn.disabled = false;
@@ -842,9 +846,11 @@ function wireTokenField(host, ctx, line, t) {
         noStore();
         return;
       } else {
-        note.textContent = t("keep.tokenFailed", {
-          error: r?.error || "",
-        });
+        note.textContent =
+          keyringNote(r, t) ||
+          t("keep.tokenFailed", {
+            error: r?.error || "",
+          });
         note.hidden = false;
       }
     } catch (e) {
@@ -852,9 +858,11 @@ function wireTokenField(host, ctx, line, t) {
         noStore();
         return;
       }
-      note.textContent = t("keep.tokenFailed", {
-        error: String(e?.message || ""),
-      });
+      note.textContent =
+        keyringNote(e, t) ||
+        t("keep.tokenFailed", {
+          error: String(e?.message || ""),
+        });
       note.hidden = false;
     }
     save.disabled = false;

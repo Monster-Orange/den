@@ -1,4 +1,5 @@
 import * as fs from "fs";
+import { keyringFailure } from "../../secrets/keyring-unavailable.js";
 import { writeFileAtomic } from "../atomic-write.js";
 import * as path from "path";
 import {
@@ -239,10 +240,10 @@ export async function saveAgentToken(
   try {
     await provider.set(ref, value);
   } catch (err) {
-    throw new Error(
+    const why =
       withoutSecret(String((err as Error)?.message ?? err), value) ||
-        "the secrets store refused it",
-    );
+      "the secrets store refused it";
+    throw keyringFailure(st.backend, why) ?? new Error(why);
   }
   if (created) {
     const save =

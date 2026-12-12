@@ -818,6 +818,9 @@
       "No hay token de inicio de sesión; solo hace falta con «Mantener los agentes al cerrar sesión».",
     "keep.processLocal":
       "Solo en este proceso: se guarda hasta que Den se reinicie.",
+    "keep.keyring":
+      "No se guardó: {store} guarda su token en el llavero de inicio de sesión y el servicio siempre activo no puede abrirlo. Desactiva «Mantener los agentes al cerrar sesión» y vuelve a guardar el token de acceso.",
+    "keep.keyring.store": "El almacén de secretos",
     "keep.noStore":
       "Esta instalación no tiene almacén de secretos, así que el token de inicio de sesión no se puede guardar. Primero define secrets.provider como 1password o doppler.",
     "keep.tokenSet":
