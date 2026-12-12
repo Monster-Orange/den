@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.109] - unreleased
 
+### Fixed
+
+- Saving the agents' sign-in token no longer says only "Save failed" when the secrets store keeps its own token in the login keychain and Den runs as the always-on service (issue 2571). The answer carries the code `keyring_unavailable` and names the store, and Settings says why and what to do: turn off Keep agents running after logout, then save the token again. Any other store failure still shows its own reason.
+
 ## [0.4.108] - 2026-12-12
 
 ### Added
@@ -14,7 +18,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- Saving the agents' sign-in token no longer says only "Save failed" when the secrets store keeps its own token in the login keychain and Den runs as the always-on service (issue 2571). The answer carries the code `keyring_unavailable` and names the store, and Settings says why and what to do: turn off Keep agents running after logout, then save the token again. Any other store failure still shows its own reason.
 - An agent can start and restart again once many other installs are registered on the machine (issue 2567). Its settings file no longer grows by about 48 KiB per other install: each other install's state folder is refused with a few short rules, and a throwaway install (a test or smoke run in the temp area) is no longer added to the person's install registry. A start whose settings file would pass the runtime's 2 MiB limit is refused with the code `settings_too_large`, not left to exit at once. `scripts/dist-smoke.sh` uses its own registry.
 - A stack route file the edge would reject can no longer take down every other stack's routes (issue 2408). `stack up` refuses to write a file whose router or service names another route file already uses, `edge up` and `stack up` set a bad route file aside in the edge's `rejected` folder and say so, and `edge status` and `edge routes` name such a file with its code instead of listing its routes as served.
 - A new test install is marked as one again when `gh` is signed in on the machine (issue 2567). `web up` saves the owner's GitHub name before the server starts, and the record of that change made the server take the new folder for an existing install, so a live check's test person and test operator were refused.
