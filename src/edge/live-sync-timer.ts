@@ -1,6 +1,6 @@
-import { spawn } from "child_process";
+import { execFile, spawn } from "child_process";
 import { scriptEntrypoint } from "../shared/engine.js";
-import { pendingCopy } from "./live-sync.js";
+import { NOT_RUNNING_CODE, pendingCopy } from "./live-sync.js";
 import { edgeNames } from "./render.js";
 import type { EdgeConfig } from "./types.js";
 
@@ -27,9 +27,21 @@ export function runCopyInChild(
   });
 }
 
+export function edgeIsRunning(container: string): Promise<boolean> {
+  return new Promise((resolve) =>
+    execFile(
+      "docker",
+      ["inspect", "-f", "{{.State.Running}}", container],
+      { timeout: 5000 },
+      (err, out) => resolve(!err && String(out).trim() === "true"),
+    ),
+  );
+}
+
 export function createCopyRetry(
   readConfig: () => EdgeConfig,
   run: RetryRun = runCopyInChild,
+  running: (container: string) => Promise<boolean> = edgeIsRunning,
 ): () => Promise<"started" | "none" | "busy"> {
   let busy = false;
   return async () => {
@@ -40,10 +52,14 @@ export function createCopyRetry(
     } catch {
       return "none";
     }
-    if (cfg.managed === false || !pendingCopy(cfg.stateDir)) return "none";
+    const pending = cfg.managed === false ? null : pendingCopy(cfg.stateDir);
+    if (!pending) return "none";
+    const container = edgeNames(cfg.org).container;
     busy = true;
     try {
-      await run(edgeNames(cfg.org).container, cfg.stateDir);
+      if (pending.code === NOT_RUNNING_CODE && !(await running(container)))
+        return "none";
+      await run(container, cfg.stateDir);
     } finally {
       busy = false;
     }

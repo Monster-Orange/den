@@ -33,6 +33,9 @@ function state(files: Record<string, string>): string {
   return d;
 }
 
+const napMs = (ms: number) =>
+  void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
 type Call = {
   args: string[];
   input?: Buffer | string;
@@ -388,6 +391,7 @@ describe("a failed copy leaves a pending file that a timer retries (issue 2408)"
       wait: () => {},
       say: () => {},
     });
+    napMs(5);
     safeSyncRoutes("edge-c", d, {
       exec: fake({ exec: 0, running: "true" }).exec,
     });
@@ -482,5 +486,82 @@ describe("Doctor names a pending copy (issue 2408)", () => {
     expect(
       pendingCopyWarnings({ stateDir: d, managed: false } as never),
     ).toEqual([]);
+  });
+});
+
+describe("a copy never loses a route to a stopped edge or to a newer pending file (issue 2408)", () => {
+  it("a stopped edge leaves a pending file with its own code, and Doctor adds no second warning", () => {
+    const d = state({ "a.yml": "x" });
+    safeSyncRoutes("edge-c", d, {
+      exec: fake({ exec: 1, running: "false" }).exec,
+    });
+    expect(pendingCopy(d)?.code).toBe("edge_routes.not_running");
+    expect(pendingCopyWarnings({ stateDir: d } as never)).toEqual([]);
+  });
+
+  it("not-ours and old-edge still clear it", () => {
+    const d = state({ "a.yml": "x" });
+    safeSyncRoutes("edge-c", d, {
+      exec: fake({ exec: 1, running: "false" }).exec,
+    });
+    safeSyncRoutes("edge-c", d, {
+      exec: fake({ exec: 0, running: "true", root: state({}) }).exec,
+      say: () => {},
+    });
+    expect(pendingCopy(d)).toBeNull();
+  });
+
+  it("a route changes while the edge is stopped; once it runs, the timer copies it and clears the file", async () => {
+    const d = state({ "a.yml": "x" });
+    safeSyncRoutes("edge-c", d, {
+      exec: fake({ exec: 1, running: "false" }).exec,
+    });
+    const cfg = { org: "acme", stateDir: d } as never;
+    const ran: string[] = [];
+    let up = false;
+    const retry = createCopyRetry(
+      () => cfg,
+      async (c, s) => {
+        ran.push(c);
+        napMs(5);
+        safeSyncRoutes(c, s, { exec: fake({ exec: 0, running: "true" }).exec });
+      },
+      async () => up,
+    );
+    expect(await retry()).toBe("none");
+    expect(ran).toHaveLength(0);
+    expect(pendingCopy(d)).not.toBeNull();
+    up = true;
+    expect(await retry()).toBe("started");
+    expect(ran).toHaveLength(1);
+    expect(pendingCopy(d)).toBeNull();
+  });
+
+  it("a pending file written after this copy read the folder is kept", () => {
+    const d = state({ "a.yml": "x" });
+    safeSyncRoutes("edge-c", d, {
+      exec: fake({ exec: 1, running: "false" }).exec,
+    });
+    napMs(5);
+    const base = fake({ exec: 0, running: "true" });
+    const exec = (
+      c: string,
+      args: string[],
+      o?: { input?: Buffer | string; timeout?: number },
+    ) => {
+      if (args[0] === "exec") {
+        napMs(5);
+        fs.writeFileSync(
+          path.join(d, "live-sync.pending"),
+          JSON.stringify({
+            at: new Date().toISOString(),
+            code: "edge_routes.sync_busy",
+          }),
+        );
+      }
+      return base.exec(c, args, o);
+    };
+    expect(safeSyncRoutes("edge-c", d, { exec })).toBe("synced");
+    expect(pendingCopy(d)?.code).toBe("edge_routes.sync_busy");
   });
 });

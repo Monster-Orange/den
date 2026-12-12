@@ -190,6 +190,7 @@ export function syncLiveRoutes(
   wait: (ms: number) => void = pause,
   say: (line: string) => void = sayStderr,
   lockWaitMs = LOCK_WAIT_MS,
+  readAt: { at: number } = { at: 0 },
 ): "synced" | "not-running" | "old-edge" | "not-ours" {
   return withSyncLock(
     stateDir,
@@ -222,6 +223,7 @@ export function syncLiveRoutes(
         return "not-ours";
       }
       const dir = path.join(stateDir, "dynamic");
+      readAt.at = Date.now();
       const names = routeFileNames(dir);
       const input = routeFilesTar(dir, names);
       const began = Date.now();
@@ -270,6 +272,8 @@ export function syncLiveRoutes(
   );
 }
 
+export const NOT_RUNNING_CODE = "edge_routes.not_running";
+
 export const pendingFile = (stateDir: string): string =>
   path.join(stateDir, "live-sync.pending");
 
@@ -289,14 +293,26 @@ export function pendingCopy(
   }
 }
 
-function recordOutcome(stateDir: string, result: SyncResult, code = ""): void {
+function recordOutcome(
+  stateDir: string,
+  result: SyncResult,
+  code = "",
+  readAt = Infinity,
+): void {
   try {
-    if (result === "failed")
+    if (result === "failed" || result === "not-running")
       writeFileAtomic(
         pendingFile(stateDir),
-        JSON.stringify({ at: new Date().toISOString(), code }) + "\n",
+        JSON.stringify({
+          at: new Date().toISOString(),
+          code: result === "failed" ? code : NOT_RUNNING_CODE,
+        }) + "\n",
       );
-    else fs.rmSync(pendingFile(stateDir), { force: true });
+    else if (result === "synced") {
+      const p = pendingCopy(stateDir);
+      if (p && Date.parse(p.at) < readAt)
+        fs.rmSync(pendingFile(stateDir), { force: true });
+    } else fs.rmSync(pendingFile(stateDir), { force: true });
   } catch {
     /* the copy's own result is what counts */
   }
@@ -313,6 +329,7 @@ export function safeSyncRoutes(
   } = {},
 ): SyncResult {
   const say = o.say ?? sayStderr;
+  const readAt = { at: 0 };
   try {
     const r = syncLiveRoutes(
       container,
@@ -322,8 +339,9 @@ export function safeSyncRoutes(
       o.wait,
       say,
       o.lockWaitMs,
+      readAt,
     );
-    recordOutcome(stateDir, r);
+    recordOutcome(stateDir, r, "", readAt.at || Infinity);
     return r;
   } catch (e) {
     const raw = (e as { code?: unknown }).code;
@@ -348,7 +366,7 @@ export function pendingCopyWarnings(
   edge: Pick<EdgeConfig, "stateDir" | "managed">,
 ): string[] {
   const p = edge.managed === false ? null : pendingCopy(edge.stateDir);
-  return p
+  return p && p.code !== NOT_RUNNING_CODE
     ? [
         `the edge's route copy failed at ${p.at} (${p.code}); Den tries again on its own while the web server runs, or run \`edge up\``,
       ]
