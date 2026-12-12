@@ -111,6 +111,18 @@ for (const engine of ["chromium", "webkit"])
         return Number.parseFloat(px[3] ?? "0") + Number.parseFloat(c.paddingLeft);
       });
       expect(spread).toBeGreaterThanOrEqual(8);
+      const next = await p.locator('[data-entry="plain"]').evaluate((e) => {
+        e.classList.add("dn-flash");
+        const before = e.getBoundingClientRect().y;
+        const colour = getComputedStyle(e).borderTopColor;
+        e.classList.remove("dn-flash");
+        return { colour, moved: e.getBoundingClientRect().y - before };
+      });
+      expect(next).toEqual({ colour: "rgba(0, 0, 0, 0)", moved: 0 });
+      const after = await p
+        .locator('[data-entry="plain"]')
+        .evaluate((e) => getComputedStyle(e).borderTopColor);
+      expect(after).toBe("rgba(0, 0, 0, 0)");
       await p.context().close();
     });
 
