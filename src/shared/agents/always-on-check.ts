@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
+import { product } from "../product.js";
 import {
   parseOpTokenSource,
   readOpTokenSync,
@@ -123,4 +124,18 @@ export function machineGaps(
     cfg = {};
   }
   return alwaysOnGaps({ secrets: cfg, env: { HOME: home }, home, root });
+}
+
+export function installChoice(
+  wanted: "login" | "always" | undefined,
+  gaps: AlwaysOnGap[],
+): { mode: "login" | "always"; lines: string[] } {
+  const mode = wanted ?? (gaps.length ? "login" : "always");
+  const lines =
+    mode === "always" || wanted === undefined ? gaps.map(gapLine) : [];
+  if (gaps.length && wanted === undefined)
+    lines.push(
+      `mode login, not always, until those are fixed; then: ${product().cli} service install --mode always`,
+    );
+  return { mode, lines };
 }
