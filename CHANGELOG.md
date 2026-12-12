@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A second Den on the machine can serve its own site addresses (issue 2584). A stack is no longer refused because another Den's route file holds some host inside its name's zone, such as that Den's own address `den.<name>.<domain>` against a stack `<name>`: it is refused (`host_taken`) for a host it would route itself, or when another Den's route file belongs to a stack of the same name, so a stack started before 0.4.107 keeps its name.
 - On a Den that shares the machine's edge (`edge.managed: false`), a `stack up` that is refused, or fails before anything starts, no longer leaves a claim behind, so the other Den's `stack down` is not blocked (issue 2543).
 
 ## [0.4.108] - 2026-12-12
@@ -18,7 +19,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- A stack is no longer refused because another Den's route file holds a host inside its name's zone, such as a Den's own address `den.acme.<domain>` against a stack named `acme`. A stack is refused (`host_taken`) only for a host it would route itself, compared exactly and without regard to case.
 - An agent can start and restart again once many other installs are registered on the machine (issue 2567). Its settings file no longer grows by about 48 KiB per other install: each other install's state folder is refused with a few short rules, and a throwaway install (a test or smoke run in the temp area) is no longer added to the person's install registry. A start whose settings file would pass the runtime's 2 MiB limit is refused with the code `settings_too_large`, not left to exit at once. `scripts/dist-smoke.sh` uses its own registry.
 - A stack route file the edge would reject can no longer take down every other stack's routes (issue 2408). `stack up` refuses to write a file whose router or service names another route file already uses, `edge up` and `stack up` set a bad route file aside in the edge's `rejected` folder and say so, and `edge status` and `edge routes` name such a file with its code instead of listing its routes as served.
 - A new test install is marked as one again when `gh` is signed in on the machine (issue 2567). `web up` saves the owner's GitHub name before the server starts, and the record of that change made the server take the new folder for an existing install, so a live check's test person and test operator were refused.

@@ -580,3 +580,63 @@ describe("a stack is refused only for the hosts it would route itself", () => {
     expect(free("acme", ["web"])).toBeNull();
   });
 });
+
+describe("a stack started before claims keeps its name (issue 2584)", () => {
+  const second = () =>
+    context(
+      "other",
+      { managed: false },
+      { registry: stack("registry", { web: "web:80" }) },
+    );
+  const headerless = () => {
+    const f = routeFile("registry-main");
+    const [, ...rest] = fs.readFileSync(f, "utf-8").split("\n");
+    fs.writeFileSync(f, rest.join("\n"));
+  };
+
+  it.each([
+    ["with its header", () => {}],
+    ["with no header, by its router names", headerless],
+  ])("%s", (_, age) => {
+    const first = context("main");
+    stackUp(first, first.stacks.registry);
+    age();
+    fs.rmSync(path.join(stateDir, "claims"), { recursive: true });
+    asDen("second");
+    const s = second();
+    expect(code(() => stackUp(s, s.stacks.registry))?.code).toBe(
+      "stack_claim.host_taken",
+    );
+    asDen("first");
+    expect(code(() => stackDown(first, first.stacks.registry))).toBeNull();
+  });
+
+  it("another stack's router is not mistaken for this name's", () => {
+    fs.writeFileSync(
+      routeFile("registry-x-main"),
+      "http:\n  routers:\n    stack-registry-x-api:\n      rule: Host(`api.registry-x.acme.test`)\n      service: x@file\n",
+    );
+    asDen("second");
+    const s = second();
+    expect(code(() => stackUp(s, s.stacks.registry))).toBeNull();
+  });
+});
+
+describe("a second Den serves its own site addresses (issue 2584)", () => {
+  it("at den.<customer>.<domain>, its stack <customer> serves <app>.<customer>.<domain>", () => {
+    fs.writeFileSync(
+      routeFile("den-web"),
+      "http:\n  routers:\n    den-web:\n      rule: Host(`den.acme.acme.test`)\n      service: x@file\n",
+    );
+    asDen("second");
+    const s = context(
+      "main",
+      { managed: false },
+      { acme: stack("acme", { app: "web:80" }) },
+    );
+    stackUp(s, s.stacks.acme);
+    expect(fs.readFileSync(routeFile("acme-main"), "utf-8")).toContain(
+      "Host(`app.acme.acme.test`)",
+    );
+  });
+});
