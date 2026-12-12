@@ -3,6 +3,8 @@ import {
   readClaudeHelperTranscript,
   readClaudeHelpers,
 } from "./claude-helpers.js";
+import { otherStateRules } from "./other-state-rules.js";
+import { fitted } from "./settings-size.js";
 import { sortHelpers, type Helper } from "./helpers.js";
 import type { AgentRecord } from "./records.js";
 import { spawnSync } from "child_process";
@@ -733,9 +735,7 @@ function common(input: LaunchInput): {
                     input.env?.HOME,
                   )
                 : []),
-              ...(input.otherStateDirs ?? []).flatMap((d) =>
-                stateDirDenyRules(d, input.env?.HOME),
-              ),
+              ...otherStateRules(input, shellSpellings, stateDirDenyRules),
               ...(input.testAnnounceDir
                 ? announceDirDenyRules(input.testAnnounceDir, input.env?.HOME)
                 : []),
@@ -894,7 +894,7 @@ export const denClaude: Runtime = {
   launch(input): LaunchOutput {
     const bin = binFor(input);
     const id = input.resumeToken ?? randomUUID();
-    const c = common(input);
+    const c = fitted(common(input));
     const modeWarnings = modeCheck(input, bin);
     return {
       argv: [
@@ -914,7 +914,7 @@ export const denClaude: Runtime = {
   resume(input) {
     if (!input.resumeToken) return null;
     const bin = binFor(input);
-    const c = common(input);
+    const c = fitted(common(input));
     const modeWarnings = modeCheck(input, bin);
     return {
       argv: [
