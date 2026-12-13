@@ -94,7 +94,6 @@ import {
   type ComposeHealthTarget,
   type ContainerHealthTarget,
 } from "../../projects/stacks/compose-health.js";
-import { hidesServices, stacksOf } from "../../projects/stacks/targets.js";
 import { healthCheckFields, type HealthCheckType } from "../../projects/health-row.js";
 import { notCheckedReason } from "../../doctor/not-checked.js";
 import { repoHasRuntime } from "../../projects/repo-kind.js";
@@ -10323,6 +10322,7 @@ startupPrune = pruneDeadDaemonsAsync((a, why) => prunedAtStart.set(a, why))
 void (async () => {
   await startupPrune;
   const m = await import("../../projects/environment-manager/restore-on-boot.js");
+  const c = await import("../../projects/environment-manager/restore-checks.js");
   let wait: number;
   try {
     if (!m.servicesRestoreOnBoot() || daemonsAtStart.length === 0) return;
@@ -10354,13 +10354,7 @@ void (async () => {
     enabled: true,
     isActive: (ws) => isWorkspaceActive(ws),
     forget: unregisterDaemon,
-    mayBeUp: m.mayStillBeUp(daemonsAtStart, {
-      bootedAt: m.machineBootedAt(),
-      pruned: prunedAtStart,
-      running,
-      hidden: (d) =>
-        hidesServices(d, (d.workspaces ?? []).flatMap(stacksOf)),
-    }),
+    ...c.restoreChecks(daemonsAtStart, { pruned: prunedAtStart, running }),
     exec: m.throughQueue(
       restartQueue({
         log: (line) => serverLog(line, "lifecycle"),
@@ -10374,12 +10368,6 @@ void (async () => {
         records: listDaemons(),
         running: await listing().catch(() => null),
       }),
-    health: async (ws, addr) => {
-      const resolved = resolveService(addr, ws);
-      if (!resolved) return null;
-      const h = (await checkServiceHealth(resolved, "local")).health;
-      return h === "ok" || h === "error" ? h : null;
-    },
     log: (line, level) => serverLog(line, level ?? "lifecycle"),
   });
   restoreNote(notificationDeps().store, result);

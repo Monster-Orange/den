@@ -24,14 +24,12 @@ type Runner =
   typeof import("../../../src/projects/environment-manager/service-runner.js");
 type Restore =
   typeof import("../../../src/projects/environment-manager/restore-on-boot.js");
-type Targets = typeof import("../../../src/projects/stacks/targets.js");
-type Health =
-  typeof import("../../../src/projects/environment-manager/health.js");
+type Checks =
+  typeof import("../../../src/projects/environment-manager/restore-checks.js");
 
 let runner: Runner;
 let restore: Restore;
-let targets: Targets;
-let health: Health;
+let checks: Checks;
 let tmp = "";
 const saved = { ...process.env };
 let up: string[] = [];
@@ -85,8 +83,8 @@ beforeAll(async () => {
   delete process.env.DEN_INVOKE_CWD;
   runner =
     await import("../../../src/projects/environment-manager/service-runner.js");
-  health = await import("../../../src/projects/environment-manager/health.js");
-  targets = await import("../../../src/projects/stacks/targets.js");
+  checks =
+    await import("../../../src/projects/environment-manager/restore-checks.js");
   restore =
     await import("../../../src/projects/environment-manager/restore-on-boot.js");
   const compose =
@@ -142,31 +140,20 @@ async function restart(): Promise<string[][]> {
       execs.push([...addrs]);
       return 0;
     },
-    mayBeUp: restore.mayStillBeUp(
-      [runner.resolveService("shop/cache", "default")!].map((s) => ({
-        address: "shop/cache",
-        repoName: s.repoName,
-        subsystem: s.subsystem,
-        repoPath: s.repoPath,
-        logPath: "/nowhere",
-        startedAt: new Date(),
-        workspaces: ["default"],
-      })),
-      {
-        bootedAt: 0,
-        running: null,
-        hidden: (d) => targets.hidesServices(d, targets.stacksOf("default")),
-      },
+    ...checks.restoreChecks(
+      [
+        {
+          address: "shop/cache",
+          repoName: "shop",
+          subsystem: "cache",
+          repoPath: runner.resolveService("shop/cache", "default")!.repoPath,
+          logPath: "/nowhere",
+          startedAt: new Date(),
+          workspaces: ["default"],
+        },
+      ],
+      { running: null },
     ),
-    health: async (ws, address) => {
-      const h = (
-        await health.checkServiceHealth(
-          runner.resolveService(address, ws)!,
-          "local",
-        )
-      ).health;
-      return h === "ok" || h === "error" ? h : null;
-    },
     log: () => undefined,
   });
   return execs;
