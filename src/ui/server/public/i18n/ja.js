@@ -793,6 +793,13 @@
     "keep.noTokenNotNeeded":
       "サインイン用トークンはありません。「ログアウト後もエージェントを動かす」のときだけ必要です。",
     "keep.processLocal": "このプロセスのみ: Den が再起動するまで保持されます。",
+    "keep.gap.store":
+      "常時稼働のサービスは、ログインキーチェーンにある {store} のトークンを開けません。そのトークンをファイルに保存するか、この設定をオフにしてください。",
+    "keep.gap.gh":
+      "常時稼働のサービスは、ログインキーチェーンにある gh のトークンを開けません。gh auth login --insecure-storage を実行するか、この設定をオフにしてください。",
+    "keep.keyring":
+      "{store} はトークンをログインキーチェーンに保存しており、常時稼働のサービスからは開けません。「ログアウト後もエージェントを動かす」をオフにしてから、サインイン用トークンをもう一度保存してください。",
+    "keep.keyring.store": "シークレットストア",
     "keep.noStore":
       "このインストールにはシークレットストアがないため、サインイントークンを保存できません。先に secrets.provider を 1password か doppler に設定してください。",
     "keep.tokenSet":
@@ -1224,7 +1231,14 @@
     "set.server.gate_swap_hold_gb":
       "スワップ使用量がこの値 (GB) を超えたらこのマシンの新しい実行を待たせる",
     "set.server.gate_swap_hold_gb.d":
-      "このマシンのスワップ使用量がこの GB を超えている間、新しいテストは待ちます。ただし待つのはこのマシンで別の実行が動いている間だけで、動いているものがなければ次が始まります。空きメモリが十分に見えてもスワップが埋まっていくことがあります。テスト用マシンは引き続き実行を受け付けます。0 で待たせません。__DEN_CLI__ gate settings --swap-hold-gb 8",
+      "このマシンのスワップ使用量がこの GB を超え、かつ負荷がかかっている間（スワップが増え続けている、または空きメモリが下限未満）、新しいテストは待ちます。待つのはこのマシンで別の実行が動いている間だけです。リリース実行はこの待ちを通過します。テスト用マシンは引き続き実行を受け付けます。0 で待たせません。__DEN_CLI__ gate settings --swap-hold-gb 8",
+    "set.server.gate_swap_grow_gb": "負荷とみなすスワップの増加量 (GB)",
+    "set.server.gate_swap_grow_gb.d":
+      "上限を超えたスワップは、下の期間内にこの GB より多く増えた場合にだけ、このマシンの新しい実行を待たせます。高いまま変わらないスワップでは待たせません。0 なら増加では待たせません。__DEN_CLI__ gate settings --swap-grow-gb 2",
+    "set.server.gate_swap_grow_window_seconds":
+      "スワップの増加を測る期間（秒）",
+    "set.server.gate_swap_grow_window_seconds.d":
+      "どこまでさかのぼってスワップの増加を測るか。__DEN_CLI__ gate settings --swap-grow-window-seconds 300",
     "set.server.gate_memory_reading_keep_seconds":
       "メモリの読み取りに失敗したとき、最後の値を保つ時間（秒）",
     "set.server.gate_memory_reading_keep_seconds.d":
@@ -2073,10 +2087,20 @@
     "ag.rc.from": "圧縮 {n} 回で交代（{src}）。時期が来たら: {mode}（{src2}）",
     "ag.rc.fellBackBad":
       "交代の時期です（{why}）。2 回頼んでも引き継ぎが確認を通りません。",
-    "ag.rc.fromNever": "交代しません（{src}）。時期が来たら: {mode}（{src2}）",
+    "ag.rc.fromNever": "圧縮回数によるローテーションはオフ（{src}）、期限時: {mode}（{src2}）",
     "ag.rc.midTurn":
       "キューに入れました: {id} は今のターンが終わると引き継ぎます",
-    "ag.hq.pill": "引き継ぎ待ち",
+    "ag.rot.context": "コンテキストサイズ",
+    "ag.rot.daily": "毎日の時刻",
+    "ag.rc.atContext": "コンテキストが {n} トークンを超えるとローテーションします",
+    "ag.rc.atHour": "毎日 {h}:00 以降にローテーションします",
+    "ag.hq.line": "引き継ぎは予約済みです。{name} のターンが終わると、Den が引き継ぎを保存して再起動します。操作は不要です。",
+    "ag.hq.lineWrite": "引き継ぎは予約済みです。{name} のターンが終わると、Den が引き継ぎを保存します。操作は不要です。",
+    "ag.hq.now": "今すぐ再起動する",
+    "ag.hq.step.waiting": "待機中",
+    "ag.hq.step.writing": "引き継ぎを作成中",
+    "ag.hq.step.relaunching": "再起動中",
+    "ag.hq.step.back": "復帰",
     "ag.hq.cancel": "取り消す",
     "ag.hq.cancelName": "{id} の引き継ぎ待ちを取り消す",
     "ag.rc.neverN": "しない",
@@ -3336,6 +3360,7 @@
       "Den {v} のツールを読み込むため再起動しました: {ids}",
     "bell.m.noHub": "{n} 件のエージェントが Hub なしで起動しました",
     "bell.m.restartFailed": "{name} は再起動後に戻りませんでした: {why}",
+    "bell.m.handoffRelaunched": "{name} は引き継ぎを保存し、Den が再起動しました。",
     "bell.m.contextStartOver": "{name} は開始時点で {tokens} トークンあり、上限の {limit} を超えているため、さらに 50,000 増えるまで交代しません。避けるには、コンテキストの上限サイズを上げてください。",
     "bell.m.relaunchHeld": "{name} はまた交代の時期ですが、{minutes} 分以内に再起動したばかりなので待ちます。",
     "bell.m.turnWaitExpired":
@@ -5575,5 +5600,23 @@
     "view.one": "プロジェクト {name}",
     "view.note":
       "上部バーのビューに合わせて {what} を表示しています。変更はそちらで。",
+    "ag.pin": "先頭に固定",
+    "ag.unpin": "固定を解除",
+    "ag.pinned": "{id} を固定しました",
+    "ag.unpinned": "{id} の固定を解除しました",
+    "ag.band.pinned": "固定",
+    "ag.band.mine": "その他(自分の並び順)",
+    "ag.by.mine": "自分の順",
+    "ag.hint.pin": "Alt + P でエージェントを固定または解除します。",
+    "set.agents.list_view":
+      "エージェント一覧の表示",
+    "set.agents.list_view.d":
+      "「対応順」は対応が必要なエージェントを先頭に、「プロジェクト」はプロジェクトごとに、「自分の順」は設定した順に並べます。固定したエージェントは3つとも先頭に残ります。",
+    "set.agents.list_view.o.need":
+      "対応順",
+    "set.agents.list_view.o.project":
+      "プロジェクト",
+    "set.agents.list_view.o.mine":
+      "自分の順",
   };
 })((window.denMessages = window.denMessages || {}));

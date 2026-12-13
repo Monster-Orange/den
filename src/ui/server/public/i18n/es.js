@@ -818,6 +818,13 @@
       "No hay token de inicio de sesión; solo hace falta con «Mantener los agentes al cerrar sesión».",
     "keep.processLocal":
       "Solo en este proceso: se guarda hasta que Den se reinicie.",
+    "keep.gap.store":
+      "El servicio siempre activo no puede abrir el token de {store} en el llavero de inicio de sesión. Guarda ese token en un archivo o desactiva esta opción.",
+    "keep.gap.gh":
+      "El servicio siempre activo no puede abrir el token de gh en el llavero de inicio de sesión. Ejecuta gh auth login --insecure-storage o desactiva esta opción.",
+    "keep.keyring":
+      "{store} guarda su token en el llavero de inicio de sesión y el servicio siempre activo no puede abrirlo. Desactiva «Mantener los agentes al cerrar sesión» y vuelve a guardar el token de acceso.",
+    "keep.keyring.store": "El almacén de secretos",
     "keep.noStore":
       "Esta instalación no tiene almacén de secretos, así que el token de inicio de sesión no se puede guardar. Primero define secrets.provider como 1password o doppler.",
     "keep.tokenSet":
@@ -1259,7 +1266,15 @@
     "set.server.gate_swap_hold_gb":
       "Esperar nuevas pruebas aquí con más intercambio en uso que esto (GB)",
     "set.server.gate_swap_hold_gb.d":
-      "Las nuevas pruebas en esta máquina esperan mientras el intercambio en uso supere estos GB, pero solo mientras otra prueba se ejecuta aquí: si no hay ninguna, la siguiente empieza. Una máquina puede mostrar mucha memoria libre mientras el intercambio se llena. Las máquinas de prueba siguen recibiendo sus pruebas. 0 desactiva la espera. __DEN_CLI__ gate settings --swap-hold-gb 8",
+      "Las nuevas pruebas en esta máquina esperan mientras el intercambio en uso supere estos GB y la máquina esté bajo presión: el intercambio sigue creciendo o la memoria libre está bajo su mínimo. Solo esperan mientras otra prueba se ejecuta aquí. Las pruebas de versión pasan esta espera. Las máquinas de prueba siguen recibiendo sus pruebas. 0 desactiva la espera. __DEN_CLI__ gate settings --swap-hold-gb 8",
+    "set.server.gate_swap_grow_gb":
+      "Crecimiento del intercambio que indica presión (GB)",
+    "set.server.gate_swap_grow_gb.d":
+      "El intercambio por encima de su límite solo retiene nuevas pruebas aquí si creció más de estos GB dentro del intervalo de abajo. Un intercambio alto que no cambia no retiene nada. 0: el crecimiento nunca retiene. __DEN_CLI__ gate settings --swap-grow-gb 2",
+    "set.server.gate_swap_grow_window_seconds":
+      "El crecimiento del intercambio se mide durante (segundos)",
+    "set.server.gate_swap_grow_window_seconds.d":
+      "Cuánto tiempo atrás se mide el crecimiento del intercambio. __DEN_CLI__ gate settings --swap-grow-window-seconds 300",
     "set.server.gate_memory_reading_keep_seconds":
       "Si falla una lectura de memoria, conservar la última durante (segundos)",
     "set.server.gate_memory_reading_keep_seconds.d":
@@ -2149,10 +2164,20 @@
       "Toca rotar ({why}). Su traspaso sigue sin pasar la revisión tras pedírselo 2 veces.",
     "ag.rc.from.one":
       "Rota tras {n} compactación ({src}); al tocar: {mode} ({src2})",
-    "ag.rc.fromNever": "Nunca rota ({src}); al tocar: {mode} ({src2})",
+    "ag.rc.fromNever": "La rotación por compactaciones está desactivada ({src}); cuando toque: {mode} ({src2})",
     "ag.rc.midTurn":
       "En cola: {id} entrega el relevo cuando termine su turno actual",
-    "ag.hq.pill": "Relevo en cola",
+    "ag.rot.context": "tamaño del contexto",
+    "ag.rot.daily": "hora diaria",
+    "ag.rc.atContext": "Rota cuando su contexto supera {n} tokens",
+    "ag.rc.atHour": "Rota cada día después de las {h}:00",
+    "ag.hq.line": "Traspaso en cola. Cuando {name} termine su turno, Den guardará su traspaso y lo relanzará. No tiene que hacer nada.",
+    "ag.hq.lineWrite": "Traspaso en cola. Cuando {name} termine su turno, Den guardará su traspaso. No tiene que hacer nada.",
+    "ag.hq.now": "Relanzar ahora",
+    "ag.hq.step.waiting": "esperando a que termine",
+    "ag.hq.step.writing": "escribiendo el traspaso",
+    "ag.hq.step.relaunching": "relanzando",
+    "ag.hq.step.back": "de vuelta",
     "ag.hq.cancel": "Cancelar",
     "ag.hq.cancelName": "Cancelar el relevo en cola de {id}",
     "ag.rc.neverN": "nunca",
@@ -3419,6 +3444,7 @@
       "Reiniciados para las herramientas de Den {v}: {ids}",
     "bell.m.noHub": "{n} agentes empezaron sin Hub",
     "bell.m.restartFailed": "{name} no volvió tras un reinicio: {why}",
+    "bell.m.handoffRelaunched": "{name} guardó su traspaso y Den lo relanzó.",
     "bell.m.contextStartOver": "{name} empieza con {tokens} tokens, por encima del límite de {limit}, así que Den espera a que crezca 50 000 más antes de relevarlo. Para evitarlo, suba su límite de tamaño del contexto.",
     "bell.m.relaunchHeld": "{name} vuelve a necesitar relevo, pero Den lo relanzó hace menos de {minutes} minutos, así que espera.",
     "bell.m.turnWaitExpired":
@@ -5742,5 +5768,23 @@
     "view.one": "el proyecto {name}",
     "view.note":
       "Muestra {what}, como la Vista de la barra superior. Cámbialo allí.",
+    "ag.pin": "Fijar arriba",
+    "ag.unpin": "Quitar de fijados",
+    "ag.pinned": "{id} fijado",
+    "ag.unpinned": "{id} ya no está fijado",
+    "ag.band.pinned": "Fijados",
+    "ag.band.mine": "Los demás, en tu orden",
+    "ag.by.mine": "Mi orden",
+    "ag.hint.pin": "Alt + P fija o quita un agente.",
+    "set.agents.list_view":
+      "Vista de la lista de agentes",
+    "set.agents.list_view.d":
+      "Urgencia pone primero los agentes que te necesitan, Proyecto los agrupa por proyecto y Mi orden respeta el orden que fijaste. Los fijados quedan arriba en las tres.",
+    "set.agents.list_view.o.need":
+      "Urgencia",
+    "set.agents.list_view.o.project":
+      "Proyecto",
+    "set.agents.list_view.o.mine":
+      "Mi orden",
   };
 })((window.denMessages = window.denMessages || {}));
