@@ -1,4 +1,10 @@
 import * as fs from "fs";
+import {
+  FEATURE_OFF,
+  featureKey,
+  featureOffText,
+} from "../../shared/features.js";
+import { readFeatures } from "../../shared/read-features.js";
 import { isAgentEnv } from "./gate-command.js";
 import { readImportSettings } from "../verify/imports.js";
 import {
@@ -72,6 +78,23 @@ function flags(args: readonly string[]): {
     else pos.push(a);
   }
   return { pos, opt };
+}
+
+export function verifyOff(args: readonly string[]): boolean {
+  if (readFeatures().verify) return false;
+  const error = featureOffText("verify");
+  if (args.includes("--json"))
+    console.log(
+      JSON.stringify({
+        ok: false,
+        code: FEATURE_OFF,
+        key: featureKey("verify"),
+        error,
+      }),
+    );
+  else console.error(error);
+  process.exitCode = 1;
+  return true;
 }
 
 export async function cmdVerify(

@@ -18,6 +18,24 @@ export function nameResolvesIn(name: string, ws: string): boolean {
   );
 }
 
+export function projectNamedFirst(
+  args: readonly string[],
+  o: {
+    projects: readonly string[];
+    focus: string | null;
+    resolves: (name: string, ws: string) => boolean;
+  },
+): { workspace: string; args: string[] } | null {
+  const end = args.indexOf("--");
+  const at = args.findIndex(
+    (a, i) => (end === -1 || i < end) && !a.startsWith("-"),
+  );
+  const name = args[at];
+  if (name === undefined || !o.projects.includes(name)) return null;
+  if (o.focus && o.resolves(name, o.focus)) return null;
+  return { workspace: name, args: args.filter((_, i) => i !== at) };
+}
+
 export function targetWorkspaceFor(
   names: readonly string[],
   o: {

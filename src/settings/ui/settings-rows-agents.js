@@ -2,6 +2,8 @@ import { personasPane } from "/persona-pane.js";
 import { L, distRow, seg } from "./settings-common.js";
 import { AGENT_LIMIT_ROWS } from "./settings-rows-agent-limits.js";
 import { SIGNIN_ROWS } from "./settings-rows-signin.js";
+import { drawOpToken } from "./settings-ui-op-token.js";
+import { drawGithubToken } from "./settings-ui-github-token.js";
 import { renderDenWideMode } from "./settings-ui-projects.js";
 import {
   drawSkillPack,
@@ -544,6 +546,26 @@ export const AGENT_ROWS = [
     write: (v, ctx) => ctx.post({ agent_context: { context_tokens: v } }),
   },
   {
+    id: "agents.list_view",
+    category: "agents",
+    label: "Agents list view",
+    description:
+      "Need puts agents that want you first, Project groups them by project, My order keeps the order you set. Pinned agents stay on top in all three.",
+    keywords: ["agents", "list", "view", "need", "project", "order", "pinned"],
+    scope: "user",
+    control: seg([
+      { value: "need", label: "Need" },
+      { value: "project", label: "Project" },
+      { value: "mine", label: "My order" },
+    ]),
+    keys: ["agents_list_view"],
+    read: (ctx) => ctx.data.agents_list_view ?? "need",
+    write: (v, ctx) => {
+      localStorage.setItem("den-agents-by", v);
+      return ctx.post({ agents_list_view: v });
+    },
+  },
+  {
     id: "agents.layout",
     category: "agents",
     label: "Agents tab layout",
@@ -640,7 +662,7 @@ export const AGENT_ROWS = [
     category: "agents",
     label: "Rotation",
     description:
-      "When an agent's conversation has compacted this many times (or its pull request merged), Den starts it again from its handoff: a fresh conversation, the same name, persona, project and folder. Auto asks the agent for its handoff when it is idle, then relaunches it by itself; Ask shows buttons on the agent; Off does nothing. Overrides win over this install's value: agent, persona in a project, persona, project, service. __DEN_CLI__ agents rotate",
+      "When an agent's conversation has compacted this many times (or its pull request merged), Den starts it again from its handoff: a fresh conversation, the same name, persona, project and folder. Auto asks the agent for its handoff when it is idle, then relaunches it by itself; Ask shows buttons on the agent; Off does nothing. Overrides win over this install's value: agent, persona in a project, persona, project, service. A standing agent is also rotated when its context passes the size limit, or at the daily rotation hour. __DEN_CLI__ agents rotate",
     keywords: [
       "rotation",
       "rotate",
@@ -649,6 +671,7 @@ export const AGENT_ROWS = [
       "compaction",
       "compactions",
       "context",
+      "session",
       "restart",
       "agent",
     ],
@@ -695,6 +718,19 @@ export const AGENT_ROWS = [
     read: (ctx) => ctx.data.hub_delivery_loop !== false,
     write: (v, ctx) =>
       ctx.post({ hub_delivery_loop: v === true ? null : false }),
+  },
+  {
+    id: "agents.hub_delivery_max_queue_days",
+    category: "hub",
+    label: "Hub items kept for",
+    description:
+      "How many days Den keeps a Hub comment or message waiting for an agent that can't take it yet (stopped, busy, or asking you something): 1 to 365. After that Den drops it and tells you it wasn't delivered. The clock restarts when Den restarts. __DEN_CLI__ config hub.delivery_max_queue_days=7",
+    keywords: ["hub", "delivery", "queue", "days", "expire", "held", "agents"],
+    scope: "user",
+    keys: ["hub_delivery_max_queue_days"],
+    control: { type: "number", min: 1, max: 365, step: 1, unit: "days" },
+    read: (ctx) => ctx.data.hub_delivery_max_queue_days ?? 7,
+    write: (v, ctx) => ctx.post({ hub_delivery_max_queue_days: v }),
   },
   {
     id: "agents.hub_groups",
@@ -851,16 +887,24 @@ export const AGENT_ROWS = [
   {
     id: "cli.op_token",
     category: "secrets",
-    label: "1Password token source",
+    label: "1Password token",
     description:
-      "Where this machine's 1Password service-account token comes from, for a Den running as a service. Set secrets.onepassword.token in config/local/user.yml: keychain:<service>, file:<path> or env:<VAR>. The token itself is never shown.",
+      "A 1Password token (it starts with ops_) that agents get when they start, so they can read secrets. Saved on this machine in a file only you can read. It is never shown.",
     keywords: ["secrets", "1password", "op", "service account", "token"],
     scope: "user",
-    control: { type: "readonly" },
-    read: (ctx) =>
-      ctx.data.op_token_source && ctx.data.op_token_source !== "not set"
-        ? ctx.data.op_token_source
-        : L("set.ui.notSet", "not set"),
+    control: { type: "custom", render: drawOpToken },
+    read: () => null,
+  },
+  {
+    id: "cli.github_token",
+    category: "secrets",
+    label: "GitHub token for agents",
+    description:
+      "A GitHub token that agents get when they start, so gh and git work as whoever the token belongs to (a machine login, not you). Saved on this machine in a file only you can read. It is never shown.",
+    keywords: ["secrets", "github", "gh", "git", "token", "machine login"],
+    scope: "user",
+    control: { type: "custom", render: drawGithubToken },
+    read: () => null,
   },
 
   ...ACCESS_ROWS,

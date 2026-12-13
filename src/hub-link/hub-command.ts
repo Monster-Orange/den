@@ -23,8 +23,13 @@ import {
 } from "./hub-files.js";
 
 export const HUB_HELP = {
-  usage: "hub <put|pull|push|link|groups> …",
+  usage: "hub <connect|put|pull|push|link|groups> …",
   lines: [
+    "{cli} hub connect [<url>]",
+    "    Saves Hub's address and says where to press Connect. With no",
+    "    <url>: the saved address, else the default one (hub.default_url).",
+    "    A person's ask only.",
+    "",
     "{cli} hub groups [--fresh]",
     "    Your Hub's groups as the Agents page reads them (hub.groups: auto,",
     "    on or off), as one line of JSON: state, and each group with its",
@@ -72,6 +77,7 @@ export interface HubCommandDeps {
   err?: (line: string) => void;
   parallel?: number;
   identify?: (base: string) => Promise<ServerIdentity>;
+  connect?: import("./hub-connect-command.js").HubConnectCommandDeps;
   groupsDeps?: () => Promise<
     import("./hub-groups-view.js").HubGroupsDeps
   >;
@@ -117,6 +123,28 @@ function defaultDenBase(): string {
   return denWebBase(port);
 }
 
+async function cmdHubPerson(
+  args: readonly string[],
+  deps: HubCommandDeps,
+  io: {
+    env: Record<string, string | undefined>;
+    out: (line: string) => void;
+    err: (line: string) => void;
+    usage: () => number;
+  },
+): Promise<number> {
+  if (args[0] === "link") {
+    const { cmdHubLink } = await import("./hub-link-command.js");
+    return cmdHubLink(args.slice(1), io);
+  }
+  const c = await import("./hub-connect-command.js");
+  return c.cmdHubConnect(args.slice(1), {
+    ...io,
+    base: deps.denBase,
+    ...(deps.connect ?? (await c.defaultHubConnectDeps())),
+  });
+}
+
 export async function cmdHub(
   args: readonly string[],
   deps: HubCommandDeps = {},
@@ -129,10 +157,8 @@ export async function cmdHub(
     err(`usage: ${cli} ${HUB_HELP.usage}`);
     return 2;
   };
-  if (args[0] === "link") {
-    const { cmdHubLink } = await import("./hub-link-command.js");
-    return cmdHubLink(args.slice(1), { env, out, err });
-  }
+  if (args[0] === "link" || args[0] === "connect")
+    return cmdHubPerson(args, deps, { env, out, err, usage });
   if (args[0] === "groups") {
     const rest = args.slice(1);
     if (rest.some((a) => a !== "--fresh")) return usage();

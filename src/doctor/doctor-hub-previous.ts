@@ -61,10 +61,22 @@ export async function previousHubDoctor(
   current: string | null,
 ): Promise<ReturnType<typeof previousHubLines>> {
   const m = await import("../hub-link/hub-binding.js");
-  return previousHubLines({
+  const found = previousHubLines({
     current,
     bound: m.readHubBinding(stateDir),
     previous: m.listPreviousHubs(stateDir),
     unrevoked: m.readUnrevoked(stateDir),
   });
+  const url = await import("../hub-link/hub-url.js");
+  if (!current || !url.hubVersionSeen(current) || url.hubTellsAgents(current))
+    return found;
+  const detail = `this Hub is older than ${url.HUB_NAMES_AUTHORS_FROM} and can't say who wrote a message sent with a token, so Den shows those authors as unconfirmed and doesn't act on them as yours`;
+  found.lines.push(`  hub authors  ⚠  ${detail}`);
+  found.checks.push({
+    id: "hub:authors",
+    status: "warn",
+    detail,
+    code: "authors_unconfirmed",
+  });
+  return found;
 }

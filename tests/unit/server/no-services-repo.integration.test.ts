@@ -82,7 +82,7 @@ beforeAll(async () => {
   root = path.join(tmp, "dist");
   repos = path.join(tmp, "repos");
   write(path.join(root, "den.yml"), "product:\n  name: den\n");
-  write(path.join(root, "config", "den.yml"), "environments: [local]\n");
+  write(path.join(root, "config", "den.yml"), "environments: [local]\nfeatures: { verify: true }\n");
   write(
     path.join(root, "config", "local", "service-catalog.yml"),
     ["shop", "cfg", "rules"].map((n) => `${n}:\n  gh: acme/${n}\n`).join(""),

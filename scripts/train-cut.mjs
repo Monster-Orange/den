@@ -4,6 +4,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
+import { holdingCut, warnExpiring } from "./quarantine-expiry.mjs";
 import { testedOf } from "./release-tree-check.mjs";
 import {
   isAncestor,
@@ -210,6 +211,29 @@ async function bringMain(deps, { sha, main, tree }) {
   return tip;
 }
 
+const quarantineAt = (git, sha) =>
+  tryStep("quarantine", () =>
+    JSON.parse(git(["show", `${sha}:tests/quarantine.json`])),
+  );
+
+async function warnOfExpiry(deps, sha) {
+  try {
+    await warnExpiring(await quarantineAt(deps.git, sha), {
+      now: deps.now?.() ?? new Date(),
+      issue: deps.issue,
+      warn: deps.warn,
+    });
+  } catch (e) {
+    const detail = redact((e.cause ?? e).message);
+    deps.out("train: quarantine-warning-failed");
+    await deps.alert({
+      step: "quarantine-warning",
+      code: "quarantine-warning-failed",
+      detail,
+    });
+  }
+}
+
 async function runTrainInner(deps) {
   const { git, alert, out, lockDir, signingKey, dryRun, pr } = deps;
   if (!takeLock(lockDir)) {
@@ -236,6 +260,16 @@ async function runTrainInner(deps) {
     );
     let sha = commits[0];
     if (!sha) throw new Step("list", "list-failed");
+    if (!dryRun) await warnOfExpiry(deps, sha);
+    const held = holdingCut(
+      await quarantineAt(git, sha),
+      deps.now?.() ?? new Date(),
+    );
+    if (held.length) {
+      const stop = new Step("quarantine", "quarantine-expiring");
+      stop.entries = held;
+      throw stop;
+    }
     const behind = await tryStep("main", () => mainToBring(git, sha));
     const own = await tryStep(
       "version",
@@ -367,11 +401,14 @@ async function runTrainInner(deps) {
     const detail = redact(e.cause?.message);
     if (detail) out(`train: detail ${detail}`);
     if (e.paths) out(`train: paths ${e.paths.join(", ")}`);
+    for (const x of e.entries ?? [])
+      out(`train: expiring ${x.expires} #${x.issue} ${x.file} › ${x.test}`);
     await alert({
       step: e.step,
       code: e.code,
       detail,
       ...(e.paths ? { paths: e.paths } : {}),
+      ...(e.entries ? { entries: e.entries } : {}),
     });
     return { code: "failed", step: e.step };
   } finally {
@@ -578,6 +615,31 @@ const ghPr = (cwd, repo) => ({
   },
 });
 
+function hook(env, step, code, paths) {
+  const cmd = env.DEN_TRAIN_ALERT_CMD;
+  if (cmd)
+    spawnSync(cmd, [], {
+      shell: true,
+      env: { ...env, TRAIN_STEP: step, TRAIN_CODE: code, TRAIN_PATHS: paths },
+    });
+}
+
+const ghIssue = (cwd, repo) => ({
+  comments: async (n) =>
+    JSON.parse(
+      gh(cwd, [
+        "api",
+        "--paginate",
+        "--slurp",
+        `repos/${repo}/issues/${n}/comments`,
+      ]),
+    )
+      .flat()
+      .map((c) => c.body ?? ""),
+  comment: async (n, body) =>
+    gh(cwd, ["issue", "comment", String(n), "--repo", repo, "--body", body]),
+});
+
 function realDeps(env, dryRun) {
   const cwd = env.DEN_TRAIN_REPO_DIR || process.cwd();
   const repo =
@@ -603,22 +665,19 @@ function realDeps(env, dryRun) {
       fs.mkdirSync(path.dirname(stateFile(env)), { recursive: true });
       fs.writeFileSync(stateFile(env), JSON.stringify(r));
     },
+    issue: ghIssue(cwd, repo),
     alert: async (a) => {
-      const paths = (a.paths ?? []).join(" ");
+      const paths = (a.paths ?? a.entries?.map((e) => e.file) ?? []).join(" ");
       process.stderr.write(
         `::error::train step ${a.step}: ${a.code}${paths && ` ${paths}`}\n`,
       );
-      const cmd = env.DEN_TRAIN_ALERT_CMD;
-      if (cmd)
-        spawnSync(cmd, [], {
-          shell: true,
-          env: {
-            ...env,
-            TRAIN_STEP: a.step,
-            TRAIN_CODE: a.code,
-            TRAIN_PATHS: paths,
-          },
-        });
+      hook(env, a.step, a.code, paths);
+    },
+    warn: async (e) => {
+      process.stdout.write(
+        `::warning::quarantine-expiring ${e.expires} #${e.issue} ${e.file}\n`,
+      );
+      hook(env, "quarantine-warning", "quarantine-expiring", e.file);
     },
     out: (l) => process.stdout.write(`${l}\n`),
     lockDir: env.DEN_TRAIN_LOCK || path.join(os.tmpdir(), "den-train-cut.lock"),

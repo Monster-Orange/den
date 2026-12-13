@@ -4,11 +4,103 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.106] - unreleased
+## [0.4.109] - unreleased
+
+### Migrations
+
+- If the distribution's config file, `config/<product>.yml`, has `hub.url`, rename it to `hub.default_url`. Den now reads `hub.url` there as a fallback when `hub.default_url` is unset, and Doctor names it (`hub:old-url`) (issue 2500).
+
+### Added
+
+- Each project can have one standing agent as its point of contact (issue 2435). The Projects page shows who it is, with Message and Change, Den tells Hub, and the Agents list has a Standing view with why each standing agent stays and its earlier conversations.
+- Agents can work as their own GitHub account (issue 2568). Settings › Secrets has a new field, "GitHub token for agents": paste a machine account's token and Den saves it in a file only you can read (never shown again). Agents started after that have `GH_TOKEN` set, and git uses it over https for github.com, including for a repo whose remote is `git@github.com:` or `ssh://git@github.com/`, without rewriting the repo. Your own shells, git config and `gh` login are not touched, and with no token set agents start as before. If the token can't be read, the agent still starts, `git` and `gh` are refused by github.com, and it never uses your login or your SSH key for GitHub. Doctor has a new row naming the GitHub account agents act as, or saying they use your own account. Config: `agents.github.token` (`file:`, `keychain:` or `env:`) in `config/local/user.yml`.
+- On a test bed, the fixture person can start, stop and restart a service on local from Den's pages (issue 2451), so a release check can click those buttons.
+- Pin agents to the top of the list and keep your own order (issue 2546). Pin from the row's ⋯ menu or with Alt+P; Pinned stays on top in every view whatever the agent's state, and a new My order view keeps the order you set. Settings › Agents has the view as a setting.
+- The Agents list is calmer (issue 2546). A card shows the name, persona, state and last activity, plus markers only for things that need action; the mode, where it runs and the runtime moved to the card's hover and the open agent. A Mark all seen button on the Done, not seen header marks every finished agent seen, with Undo. Start agent has a menu with Import (was Bring in). On a phone the layout switch and the keyboard hint are hidden.
+- Full window for an agent (issue 2546). The Full window button on the open agent, or the F key, hides the top bar, the side menu and the list; Esc, F or the button brings them back. It works as Focus does on Den Hub documents: the address carries ?focus=1 so Back leaves, and it is remembered.
+
+### Changed
+
+- The Agents panel names why a rotation is due (compactions, context size or daily hour), and says when compaction rotation is off. A queued handoff is one state with its steps and no main button (issue 2488).
+
+### Fixed
+
+- An agent that started while your Hub didn't answer now gets Hub's tools by itself once Hub is back, and after a reboot an idle agent is no longer counted as mid-turn (issue 2276). Den counts an agent as connected only once the agent has used Hub's answer, and waits longer between restarts while Hub stays slow.
+- A new install no longer picks the always-on service when that would break its secrets store (issue 2571). `service install` checks that the store's CLI token and `gh`'s token can be read without the login keychain; if not, a new install takes `login` and names each one and its fix (`provider_token_unreachable`, `gh_token_unreachable`). An install already in `always` is not switched; `service install` and Doctor warn. New per-user setting `secrets.doppler.token` (`file:`, `env:` or `keychain:`).
+- After `stack up` writes a route file, Den reads the edge's log for the file provider's error (issue 2408). If the edge could not load the file, Den moves it to the edge's `rejected` folder and `stack up` fails with its code, so a file only Traefik can refuse cannot stop the other stacks' routes. It returns as soon as the stack's route answers for the first time, waits three seconds at most, and `edge up` waits once for all the stacks it rewrites.
+- Settings: a token box now looks like the other boxes and is as tall as the button beside it, and a long "not saved" message stays beside its icon on a narrow screen. A form with its own Save button no longer adds "Try again" after a failed save, and the row you jump to is shaded with room on both sides (issue 2568, den-ui 0.33.1).
+- Saving the agents' sign-in token no longer says only "Save failed" when the secrets store keeps its own token in the login keychain and Den runs as the always-on service (issue 2571). The answer carries the code `keyring_unavailable` and names the store, and Settings says why and what to do: turn off Keep agents running after logout, then save the token again. Any other store failure still shows its own reason.
+- Starting a stack or its main service is no longer skipped as "already up" when one of its services has no container (issue 2536). Such a stack now reads as down until every service that `up` starts is running.
+- A second Den on the machine can serve its own site addresses (issue 2584). A stack is no longer refused because another Den's route file holds some host inside its name's zone, such as that Den's own address `den.<name>.<domain>` against a stack `<name>`: it is refused (`host_taken`) for a host it would route itself, or when another Den's route file belongs to a stack of the same name, so a stack started before 0.4.107 keeps its name.
+- `den create --hub <url>` now writes `hub.default_url`, so Connect fills the address in. It refuses an address that isn't https or carries a login or password (issue 2500).
+- Swap use alone no longer stalls the test queue (issue 2512). New runs wait on swap only when it is over the limit and also growing fast, or free memory is low. A release-priority run goes ahead of a swap wait, and the gate status says which of the two caused it. Two new settings under Test gate set how much growth counts, and over how long.
+- On a Den that shares the machine's edge (`edge.managed: false`), a `stack up` that is refused, or fails before anything starts, no longer leaves a claim behind, so the other Den's `stack down` is not blocked (issue 2543).
+- An action in a Settings pane, such as Read now under Personas, redraws the open pop-up in place (issue 2506, den-ui 0.33.0). It no longer closes and slides in again on a phone, and keeps its scroll and focus.
+- A Den restart no longer runs `up` on a service whose health check passes, so its containers aren't recreated and it stays reachable through a Den update (issue 2609). `up` still runs when the check fails or there is none, when the machine has rebooted since the service was started, when its containers are gone, and for a stack that uses Compose `include:`.
+
+## [0.4.108] - 2026-12-12
+
+### Added
+
+- The UI kit's Markdown editor full screen can show a title line, a character count and the host form's own buttons, opt-in with `fullScreen: { title, summary, actions }` (issue 2586, den-ui 0.32.0).
+
+### Fixed
+
+- An agent can start and restart again once many other installs are registered on the machine (issue 2567). Its settings file no longer grows by about 48 KiB per other install: each other install's state folder is refused with a few short rules, and a throwaway install (a test or smoke run in the temp area) is no longer added to the person's install registry. A start whose settings file would pass the runtime's 2 MiB limit is refused with the code `settings_too_large`, not left to exit at once. `scripts/dist-smoke.sh` uses its own registry.
+- A stack route file the edge would reject can no longer take down every other stack's routes (issue 2408). `stack up` refuses to write a file whose router or service names another route file already uses, `edge up` and `stack up` set a bad route file aside in the edge's `rejected` folder and say so, and `edge status` and `edge routes` name such a file with its code instead of listing its routes as served.
+- A new test install is marked as one again when `gh` is signed in on the machine (issue 2567). `web up` saves the owner's GitHub name before the server starts, and the record of that change made the server take the new folder for an existing install, so a live check's test person and test operator were refused.
+- CI: the jobs that run the edge's Docker tests pull their images (Traefik, nginx, Caddy, curl) from a mirror first (`scripts/ci-prepull-images.sh`), so Docker Hub refusing an anonymous pull no longer fails a shard. An image the mirror lacks comes from Docker Hub, with a warning (issue 2558).
+
+### Security
+
+- Agents: a fix to how input reaches an agent.
+- Agents: a fix to how queued input is delivered.
+- Web: a new sign-in Setting.
+
+## [0.4.107] - 2026-12-11
+
+### Migrations
+
+- Verify and Ship › Releases are now off (issue 2486). If you use either, add it to the distribution's config file, `config/<product>.yml`: `features:` with `verify: true`, `releases: true`, or both. Nothing is deleted while one is off. With Releases off, agents no longer have `release_status`; Den's last update of itself (`denUpdate`) is in `status` instead.
+
+### Added
+
+- A setting chooses which addresses the edge publishes on (`edge.publish_addresses`, "Proxy addresses" in Settings; issue 1808). Unset, it publishes on every address as before. Doctor names the addresses the running edge is published on.
+- Agents can read 1Password (issue 2472). Settings › Secrets saves a 1Password service-account token in a file only you can read, and every agent Den starts gets it. Every manifest and stack command Den runs gets it too, so a command that wraps `op run` works when Den was started by launchd. Doctor says whether agents can read 1Password, and warns when a manifest command uses `op` and no token is saved.
+- The Hub address is already filled in when you connect a Den to a Hub, in Settings, `hub connect` and `hub_connect`: your distribution's `hub.default_url`, else Den's built-in address (issue 2468). `hub connect [<url>]` is new. Connect also tells Hub this Den's company, so Hub can preselect it.
+- The UI kit's Markdown editor can go full screen, opt-in with `fullScreen: true` (issue 2509, den-ui 0.31.0). The button or Escape goes back with the text and caret kept, and the page under it is inert.
+
+### Changed
+
+- A person can set a project's one point of contact with `agents poc <id> -w <project>` (issue 2435).
+- An agent in a Hub group, or a project's point of contact, counts as standing without a persona flag; `standing: true` still counts (issue 2435).
+- A worker (an agent that is not standing) now ends once every pull request it owns is merged or closed, instead of rotating to a new session. `on_pr_merged: false` keeps it running (issue 2435).
+
+### Fixed
+
+- On a Den that shares the machine's edge (`edge.managed: false`), `stack up` now also connects the edge to the other running stacks' networks, so their containers reach the new site by name at once (issue 2542).
+- A second Den that shares the machine's edge (`edge.managed: false`) can run stacks: `stack up`, `restart` and `down` add and remove their routes without touching the edge, a stack name or host another Den holds is refused naming it, and `stack release <name>` clears a claim left behind (issue 2465).
+- With reduced motion on, a row picked from the Settings search no longer stays highlighted: the mark goes after the same time as the flash (issue 2473, den-ui 0.30.0).
+- A second open of Settings is instant again (issue 2473, den-ui 0.30.0). The dialog is kept for the next open. A link that names another project shows the kept copy at once, held still and marked busy, and swaps in that project's when it arrives; if it can't be loaded, the kept copy stays under its own project.
+- A message an agent wrote in Hub now reaches your agents as that agent's, with its install and whose it is, not as your own words (issue 2481). It is never taken as your edit request or approval. With an older Hub, which can't say who wrote a message sent with a token, Den marks the author unconfirmed and doesn't act on it as yours.
+- When your Hub can't yet take Den's new web address, Den no longer stops trying (issue 2476). It tries again when the Hub's version changes, or once a day. It only ever sends an https address with no port that isn't this machine's own; Doctor says why when it holds one back.
+- The context size limit no longer relaunches a standing agent over and over (issue 2491). It waits for the conversation to grow past its starting size, says once in the bell when an agent starts over the limit, and Den relaunches an agent by itself at most once every 30 minutes (Settings, Rotation).
+- A container can reach another stack's site by its public local name, with no private DNS override (issue 2459). The edge joins every running stack's networks under each configured and routed host name, and follows routes added or removed and a changed edge domain. Starting or stopping a service or a stack leaves those names, and other stacks' connections, as they are. Only a new name, from a new route or a changed edge domain, makes the edge rejoin the stack networks. This covers the default ports 80 and 443.
+
+## [0.4.106] - 2026-12-10
 
 ### Migrations
 
 - To keep a Den watching npm, add one line to the distribution's config file, `config/<product>.yml` (for example `config/warren.yml`): `maintainer: <your GitHub login>`. From this release the Den whose signed-in person is the maintainer leads; every other Den follows its distribution's pin, and a Den with no maintainer follows too, and says so once with a notice in the bell. `server_agent.role: lead` in `user.yml` no longer makes a lead. A follower with no distribution repo still follows npm's latest.
+- Agents may now start, stop and restart services by default (issue 2448): `service_up`, `service_down` and `service_restart` are on and no longer prompt. Nothing to change if you want that. To turn one off, add its name with a leading `-` (for example `-service_restart`) to `mcp.actions` in `config/local/user.yml`.
+
+### Fixed
+
+- Agents can start, stop and restart a stack, and one service of a stack, not only manifest services (issue 2448). So can the Services page and the CLI: `up`, `down` and `restart` take a project and several services in one command, from any folder.
+
+### Added
+
+- A standing agent is also rotated between turns when its context passes a size (default 150000 tokens), or at a daily hour (off by default). Both are rows under Settings, Rotation (issue 2435).
 
 ### Changed
 

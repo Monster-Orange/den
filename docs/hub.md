@@ -34,13 +34,18 @@ Once this install is connected:
 Everything happens in **Settings › Hub**. Nobody copies a token or edits a file.
 
 1. Open Settings › Hub.
-2. Type Hub's address, for example `https://hub.example.com`. It must be https. Plain http works only
-   to this machine (`localhost`, `127.0.0.1` or a `<name>.localhost` address). Your distribution may
-   have set the address already.
+2. Check Hub's address and change it if yours differs. The field is already filled: with your saved
+   address, else your distribution's `hub.default_url`, else Den's built-in address. It must
+   be https. Plain http works only to this machine (`localhost`, `127.0.0.1` or a `<name>.localhost`
+   address).
 3. Press **Connect**. Hub opens.
 4. Sign in to Hub, pick your company and approve this install.
 5. Hub sends you back to Settings › Hub, connected. Settings shows your company, your role, who
    signed in and this install's name in Hub (`<cli> on <machine>`).
+
+From a terminal, `<cli> hub connect [<url>]` saves the address and says where to press **Connect**.
+With no `<url>` it keeps the saved address, else uses the default, and prints which. An agent's
+`hub_connect` with no `url` asks for the default too.
 
 Connect also proposes a Hub project for each project here, and you link them all with one press. See
 [Projects and Hub projects](#projects-and-hub-projects).
@@ -255,6 +260,7 @@ user file wins.
 
 | Key                                    | Default            | What it does                                                                                                                                                     |
 | -------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hub.default_url`                      | built in | The address filled in before one is saved. A distribution sets its own Hub. Not https: ignored, and Doctor warns. |
 | `hub.url`                              | none               | Hub's address. https, or http only to this machine. Unset: no Hub at all.                                                                                        |
 | `hub.token`                            | none               | Where this install's token is kept. Connect sets it. A secret ref, the name of a `secrets.refs` entry, or `file:` / `keychain:` / `env:`.                        |
 | `hub.mcp_url`                          | `<hub.url>/mcp`    | Hub's tools address. Connect sets it from Hub's answer.                                                                                                          |
@@ -288,6 +294,7 @@ user file wins.
 | `hub.agent_token_max_age_days`         | `30` (`0`: never)  | An agent's token older than this is replaced at its next Hub call: Den gets a new one. Hub ends the old one. No click.                                           |
 | `hub.groups`                           | `auto`             | `auto`, `on` or `off`: whether Den reads Hub's groups for the Agents page. Auto: when Hub's whoami lists `groups.read`. Off: Den never asks Hub.                 |
 | `hub.groups_cache_seconds`             | `30` (5 to 3600)   | How long the Agents page keeps Hub's groups in memory before it reads them again. Den stores no groups.                                                          |
+| `hub.delivery_max_queue_days`          | `7` (1 to 365)     | How many days Den keeps a Hub item waiting for an agent that can't take it yet. After that it is dropped and shown as not delivered. The clock restarts when Den restarts. |
 
 Two more keys touch Hub:
 

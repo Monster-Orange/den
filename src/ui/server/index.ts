@@ -111,6 +111,7 @@ import {
 } from "../../test-installs/test-person-held.js";
 import { auditConfig } from "../../logs-audit/config-audit.js";
 import { userConfigPath } from "../../shared/den-config.js";
+import { readFeatures } from "../../shared/read-features.js";
 import { agentsLimitsData } from "../../shared/agents-limits-data.js";
 import {
   ownProjectCap,
@@ -380,7 +381,6 @@ import {
 } from "../../sign-in/auth/sudo-vault.js";
 import {
   notConfiguredMessage,
-  opTokenSourceSetting,
   secretsConfigWarnings,
 } from "../../secrets/stores/index.js";
 import { DEN_BANNER_LINES, DEN_SUBTITLE } from "../../shared/banner.js";
@@ -432,6 +432,7 @@ import {
   handleOnboardRoutes,
   type OnboardRouteDeps,
 } from "../../projects/onboard-routes.js";
+import { localReadsGate } from "../../sign-in/local-reads.js";
 import {
   agentPrincipalOf,
   AGENT_VIEW_CLIENT,
@@ -611,6 +612,7 @@ import {
 import {
   handleAccountsRoute,
   handleKeepRunningRoutes,
+  secretsNow,
   handleSignInTokenRoute,
   noteKeepRunningOffer,
 } from "./keep-running-routes.js";
@@ -736,8 +738,6 @@ import {
   cliPrefix,
   isIpLiteral,
   machineLabel,
-  machineNameSetting,
-  patchMachineName,
   sshCommand,
   sshLogin,
   sshTarget,
@@ -745,12 +745,10 @@ import {
 } from "../../shared/cli-command.js";
 import { graphPrefs, patchStoredGraph } from "../../projects/graph-prefs.js";
 import {
-  agentsLayout,
-  helpersShown,
-  patchAgentsLayout,
+  agentPrefs,
+  patchAgentPrefs,
   coachCounts,
   patchCoachPrefs,
-  patchHelpersShown,
 } from "./agents-layout-pref.js";
 import {
   bellFoldDays,
@@ -768,7 +766,10 @@ import {
   readHubConfig,
   type HubConfig,
 } from "../../hub-link/hub.js";
-import { patchHubDeliveryLoop } from "../../hub-link/hub-loop.js";
+import {
+  hubDeliveryData,
+  patchHubDeliveryPrefs,
+} from "../../hub-link/hub-loop.js";
 import {
   patchUpdatePrefs,
   serverAgentSettings,
@@ -821,6 +822,7 @@ import {
   uiLanguage,
 } from "../../shared/ui-language.js";
 import { isTimeZone, timeZonePref, zonePage } from "./time-zone-pref.js";
+import { terminalOnly } from "./terminal-only.js";
 import { singleFlight } from "../../shared/http/single-flight.js";
 import { graphOrder } from "../../projects/graph-order.js";
 import { clearReadCache, enableReadCache } from "../../shared/read-cache.js";
@@ -860,26 +862,6 @@ interface HealthResult {
   focused?: boolean;
   workspaces?: string[];
   inView?: boolean;
-}
-
-let gitUserKept: { name?: string; email?: string } | null = null;
-function gitUser(): { name?: string; email?: string } {
-  if (gitUserKept) return gitUserKept;
-  const get = (k: string) => {
-    try {
-      return (
-        execFileSync("git", ["config", "--global", "--get", k], {
-          encoding: "utf-8",
-          timeout: 2000,
-          stdio: ["ignore", "pipe", "ignore"],
-        }).trim() || undefined
-      );
-    } catch {
-      return undefined;
-    }
-  };
-  gitUserKept = { name: get("user.name"), email: get("user.email") };
-  return gitUserKept;
 }
 
 function viewerRewrite(
@@ -1320,6 +1302,8 @@ const CONFIG_FREE_ROUTES = new Set([
 
 const CONFIG_FREE_PAGES = new Set(["/settings", "/settings.html", "/logs"]);
 
+import { featureRefused, homeWithoutLocal } from "./feature-routes.js";
+import { gitUser } from "./git-user.js";
 import {
   setSudoPassword,
   realSudoPath,
@@ -1541,8 +1525,7 @@ import { processPathRules } from "../../projects/onboard-reads.js";
 import { handleHubProxy } from "../../hub-link/hub-proxy-routes.js";
 import {
   noteHubMcpCall,
-  noteHubMcpInit,
-  noteHubMcpTools,
+  hubMcpHooks,
 } from "../../shared/agents/hub-mcp-connect.js";
 import {
   handleAgentRoutes,
@@ -1552,6 +1535,7 @@ import {
   startLogoutWatch,
   webDeps as agentWebDeps,
 } from "../../agents/agent-routes.js";
+import { handleStandingRoutes } from "../../agents/standing-routes.js";
 import { SUBAGENT_START_PATH, handleSubagentStart } from "./subagent-routes.js";
 import { SubagentGate } from "../../shared/agents/subagent-gate.js";
 import { hostRestartOp } from "../../updates/host-restart-held.js";
@@ -1637,7 +1621,6 @@ import { sweepAccessLog } from "../../edge/access-sweep.js";
 const EDGE_ACCESS_SWEEP_MS = 1000;
 import {
   edgeDomains,
-  edgeHttps,
   edgeNames,
   webRouteFindings,
   webRouteHosts,
@@ -1651,6 +1634,7 @@ import {
   runningEdgeServesApi,
   stopEdgeContainer,
 } from "../../edge/exposure.js";
+import { netData, netPatch } from "./net-settings.js";
 import { edgeStartRetrying, unsureHold } from "../../edge/start.js";
 import {
   watchEdgeContainer,
@@ -1664,9 +1648,9 @@ import {
   linksFor,
   openUrlFor,
   rehost,
-  type EdgeOrigin,
   type OpenLink,
 } from "../../projects/open-url.js";
+import { stackEdgeLink } from "../../edge/edge-link.js";
 
 import { product } from "../../shared/product.js";
 import {
@@ -2350,6 +2334,7 @@ function tokenBindingOn(): boolean {
 function agentPeerWaitMs(req: http.IncomingMessage): number | null {
   return agentPeerWait(req, readBinding());
 }
+const LOCAL_READS = localReadsGate(getDistRoot(), product().configFile);
 const GUARD: GuardContext = {
   port: PORT,
   loopbackNames: loopbackNames(),
@@ -2428,6 +2413,7 @@ const GUARD: GuardContext = {
     return s ? { ...s, secure: s.secure === true } : null;
   },
   loopbackSessions: () => !NAMED.works(),
+  localReadsNeedProof: LOCAL_READS,
   peerIsLoopback: (req) => isLoopbackAddress(req.socket?.remoteAddress),
   peerIsEdge,
   localNet: currentLocalNet,
@@ -4565,7 +4551,7 @@ function approvalDeps(): ApprovalDeps {
       if (def && isInteractiveServiceCommand(def))
         return {
           ok: false,
-          error: `"up" for ${resolved.address} needs an interactive terminal: the person runs \`${product().cli} up ${resolved.address}\``,
+          error: `"up" for ${resolved.address} needs an interactive terminal, which Den's tools don't have: its "up" can't be run from here`,
         };
       const command =
         def === undefined ? undefined : typeof def === "string" ? def : def.cmd;
@@ -5006,12 +4992,13 @@ async function tellHeldAsker(agent: string, text: string): Promise<string> {
   const { webDeps } = await import("../../agents/agent-routes.js");
   const d = webDeps();
   const server = agent === SERVER_AGENT_ID;
+  const recordId = readAgentRecord(getStateDir(), agent)?.recordId;
   return tellBack(text, {
     state: () =>
       server
         ? ops.serverAgentInputState(d)
         : ops.agentInputState(d, agent, typingHeldIds()),
-    type: (t) => ops.typeIntoAgent(d, agent, t),
+    type: (t) => ops.typeIntoAgent(d, agent, t, { recordId }),
     dialog: () =>
       server
         ? ops.serverAgentDialogOpen(d)
@@ -5469,6 +5456,7 @@ function scheduleDeps(): ScheduleServerDeps {
   return {
     ...verifyDeps(),
     projects: () => workspaceNames(),
+    enabled: () => readFeatures().verify,
     bell: (n) => {
       notificationDeps().store.add(n);
     },
@@ -5659,22 +5647,10 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
     local_dev: user.local_dev !== false,
     cli_tabs: user.cli_tabs === true,
     crash_loop: crashLoopSettings(user.web),
-    ...webRowsAndChanges(user),
-    web_agent_view: (() => {
-      const c = webAuthNow();
-      return { on: c.agentView, minutes: c.agentViewMinutes };
-    })(),
+    ...webRowsAndChanges(user, webAuthNow(), LOCAL_READS()),
     web_sessions: (() => {
       const c = webAuthNow();
       return { lockWaitMs: c.sessionsLockWaitMs };
-    })(),
-    web_pairing: (() => {
-      const c = webAuthNow();
-      return {
-        requestsPerMinute: c.pairRequestsPerMinute,
-        approveAttempts: c.approveAttempts,
-        approveWindowSeconds: c.approveWindowSeconds,
-      };
     })(),
     web_ready: (() => {
       try {
@@ -5947,7 +5923,7 @@ async function handleRequest(
   ) {
     const why = fixtureScopeRefusal(
       req.method ?? "GET",
-      pathname,
+      url,
       routeClass(req.method ?? "GET", pathname),
     );
     if (why) {
@@ -6150,6 +6126,9 @@ async function handleRequest(
     });
     return;
   }
+  const noApi = (body: object) => sendJson(res, body, 404);
+  const noPage = () => sendNotFound(req, res, pathname, requestId);
+  if (guard.ok && featureRefused(pathname, noApi, noPage)) return;
   if (guard.ok && pathname === "/api/agents/self/view") {
     if (req.method !== "POST") return sendMethodNotAllowed(res);
     return handleAgentViewRequest(req, res, guard);
@@ -6344,7 +6323,7 @@ async function handleRequest(
     pathname === "/local-dev.html"
   ) {
     if (!isLocalEnabled()) {
-      res.writeHead(302, { Location: "/verify" });
+      res.writeHead(302, { Location: homeWithoutLocal() });
       res.end();
       return;
     }
@@ -6359,7 +6338,7 @@ async function handleRequest(
 
   if (pathname === "/graph" || pathname === "/graph.html") {
     if (!isLocalEnabled()) {
-      res.writeHead(302, { Location: "/verify" });
+      res.writeHead(302, { Location: homeWithoutLocal() });
       res.end();
       return;
     }
@@ -6669,12 +6648,6 @@ async function handleRequest(
 
   if (serveUiAsset(res, pathname, PUBLIC_DIR)) return;
 
-  if (pathname === "/workspace-picker.js") {
-    return serveFile(res, path.join(PUBLIC_DIR, "workspace-picker.js"));
-  }
-  if (pathname === "/project-colour-picker.js") {
-    return serveFile(res, path.join(PUBLIC_DIR, "project-colour-picker.js"));
-  }
 
   if (
     pathname === "/favicon.ico" ||
@@ -6986,17 +6959,7 @@ async function handleRequest(
       meta: Pick<HealthResult, "runs" | "target" | "focused" | "workspaces">;
     }> = [];
     const focusName = getFocusedWorkspaceName();
-    let edgeDomain: string | null = null;
-    let edgeOrigin: EdgeOrigin | undefined;
-    try {
-      const edge = readEdgeConfig();
-      edgeDomain = edge.domain;
-      edgeOrigin = edgeHttps(edge)
-        ? { https: true, port: edge.ports?.https ?? 443 }
-        : { https: false, port: edge.ports?.http ?? 80 };
-    } catch {
-      /* empty */
-    }
+    const { edgeDomain, edgeOrigin } = stackEdgeLink();
     for (const { svc: resolved, ws } of services) {
       const manifest = readManifestAnyBranch(
         resolved.repoName,
@@ -7453,10 +7416,7 @@ async function handleRequest(
       }
       if (env === "local" && isLifecycleExecCmd(cmdName)) {
         if (cmdDef && isInteractiveServiceCommand(cmdDef))
-          return fail(
-            `"${cmdName}" requires an interactive terminal (HITL).\n` +
-              `Run in your terminal:\n  ${product().cli} ${cmdName} ${resolved.address}`,
-          );
+          return fail(terminalOnly(agentPrincipalOf(req), cmdName, resolved.address));
         const execId = shortRunId();
         const execDesc = `${repoName}/${svcName} ${cmdName} (${env})`;
         const execActor = auditActorOf(req);
@@ -7558,8 +7518,7 @@ async function handleRequest(
 
     if (interactive) {
       return fail(
-        `"${cmdName}" requires an interactive terminal (HITL).\n` +
-          `Run in your terminal:\n  cd ${repoPath}\n  ${cmdString}`,
+        terminalOnly(agentPrincipalOf(req), cmdName, cmdString, repoPath),
       );
     }
 
@@ -8957,9 +8916,7 @@ async function handleRequest(
           }),
           who,
         ),
-      onMcpInit: (agentId, o) => noteHubMcpInit(getStateDir(), agentId, o),
-      onMcpToolsList: (agentId, o) =>
-        noteHubMcpTools(getStateDir(), agentId, o),
+      ...hubMcpHooks(getStateDir()),
       onHubAnswer: (agentId, o) => {
         if (o.status === 401) {
           forgetHubToken();
@@ -8983,6 +8940,7 @@ async function handleRequest(
     return;
   if (await handleServerAgentRoutes(req, res, pathname)) return;
   if (await hubPersonaRoute(req, res, pathname, agentWebDeps)) return;
+  if (await handleStandingRoutes(req, res, pathname)) return;
   if (await handleAgentRoutes(req, res, pathname)) return;
   if (
     await handleSessionList(
@@ -9299,13 +9257,13 @@ async function handleRequest(
         terminals: terminalList,
         editor_overrides: user.editor_overrides ?? {},
         languages: SUPPORTED_LANGUAGES,
+        features: readFeatures(),
         ...cliRowSettings(user),
         graph: graphPrefs(user.graph),
         appearance: appearancePrefs(user.appearance),
         shell: shellPrefs(user.shell, pinProjects()),
-        agents_layout: agentsLayout(user),
+        ...agentPrefs(user),
         coach_counts: coachCounts(user),
-        agents_helpers_shown: helpersShown(user),
         bell_kinds: bellKinds(user),
         bell_fold_days: bellFoldDays(user),
         alerts: alertSettings(user),
@@ -9369,10 +9327,10 @@ async function handleRequest(
         agent_signin: await agentSigninView(),
         agent_accounts: agentAccountsView(),
         embed: embedSettings(user),
-        machine_name: machineNameSetting(user),
+        ...netData(user),
         machine_name_default: machineLabel(null, os.hostname()),
         ...agentGitSettingsData(user),
-        op_token_source: opTokenSourceSetting(),
+        ...secretsNow(),
       });
     }
     if (req.method === "POST") {
@@ -9387,9 +9345,11 @@ async function handleRequest(
           language?: unknown;
           time_zone?: unknown;
           machine_name?: unknown;
+          edge_publish_addresses?: unknown;
           agents_git_name?: unknown;
           agents_git_email?: unknown;
           agents_layout?: unknown;
+          agents_list_view?: unknown;
           coach_counts?: unknown;
           agents_helpers_shown?: unknown;
           bell_kinds?: unknown;
@@ -9398,6 +9358,7 @@ async function handleRequest(
           editor_open?: unknown;
           hub_allow_tools?: unknown;
           hub_delivery_loop?: unknown;
+          hub_delivery_max_queue_days?: unknown;
           hub_groups?: unknown;
           hub_url?: unknown;
           agents_default_mode?: unknown;
@@ -9414,6 +9375,7 @@ async function handleRequest(
           web_ready?: unknown;
           web_pairing?: unknown;
           web_agent_view?: unknown;
+          web_local_reads?: unknown;
           web_sessions?: unknown;
           gate_slots?: unknown;
           agents_list?: unknown;
@@ -9482,6 +9444,7 @@ async function handleRequest(
             web_ready: body.web_ready,
             web_pairing: body.web_pairing,
             web_agent_view: body.web_agent_view,
+            web_local_reads: body.web_local_reads,
             web_sessions: body.web_sessions,
             agents_list: body.agents_list,
             agents_shell: body.agents_shell,
@@ -9592,13 +9555,11 @@ async function handleRequest(
           );
           if (!h.ok) return send400(res, h.error);
         }
-        if (body.hub_delivery_loop !== undefined) {
-          const h = patchHubDeliveryLoop(
-            user as Record<string, unknown>,
-            body.hub_delivery_loop,
-          );
-          if (!h.ok) return send400(res, h.error);
-        }
+        const hl = patchHubDeliveryPrefs(user, {
+          hub_delivery_loop: body.hub_delivery_loop,
+          hub_delivery_max_queue_days: body.hub_delivery_max_queue_days,
+        });
+        if (!hl.ok) return send400(res, hl.error);
         let hubSaved: { before: HubConfig | null; url: string | null } | null =
           null;
         if (body.hub_url !== undefined) {
@@ -9612,16 +9573,14 @@ async function handleRequest(
           if (!h.ok) return send400(res, h.error);
           hubSaved = { before, url: h.url };
         }
-        if (body.agents_layout !== undefined) {
-          const l = patchAgentsLayout(user, body.agents_layout);
-          if (!l.ok) return send400(res, l.error);
-        }
+        const ap = patchAgentPrefs(user, {
+          agents_layout: body.agents_layout,
+          agents_list_view: body.agents_list_view,
+          agents_helpers_shown: body.agents_helpers_shown,
+        });
+        if (!ap.ok) return send400(res, ap.error);
         const co = patchCoachPrefs(user, body.coach_counts, body.coach);
         if (!co.ok) return send400(res, co.error);
-        if (body.agents_helpers_shown !== undefined) {
-          const h = patchHelpersShown(user, body.agents_helpers_shown);
-          if (!h.ok) return send400(res, h.error);
-        }
         if (body.bell_kinds !== undefined) {
           const k = patchBellKinds(user, body.bell_kinds);
           if (!k.ok) return send400(res, k.error);
@@ -9642,10 +9601,8 @@ async function handleRequest(
           const e = patchEmbed(user, body.embed);
           if (!e.ok) return send400(res, e.error);
         }
-        if (body.machine_name !== undefined) {
-          const m = patchMachineName(user, body.machine_name);
-          if (!m.ok) return send400(res, m.error);
-        }
+        const net = netPatch(user, body.machine_name, body.edge_publish_addresses);
+        if (!net.ok) return send400(res, net.error);
         const git = [body.agents_git_name, body.agents_git_email] as const;
         const g = patchAgentGitBody(user, ...git);
         if (!g.ok) return send400(res, g.error);
@@ -9802,12 +9759,7 @@ async function handleRequest(
           })(),
           gate_slots: gates().settings(),
           agents_default_mode: user.agents?.default_mode ?? null,
-          hub_delivery_loop:
-            (
-              (user as Record<string, unknown>).hub as
-                | { delivery_loop?: unknown }
-                | undefined
-            )?.delivery_loop !== false,
+          ...hubDeliveryData(user),
           ...serverAgentSettings(),
           ...approvalsSettings(user.approvals, installModeOf(user)),
           install_mode: installModeOf(user),
@@ -9820,11 +9772,10 @@ async function handleRequest(
           shell: shellPrefs(user.shell, pinProjects()),
           language: uiLanguage(user.language),
           time_zone: timeZonePref(user.time_zone),
-          machine_name: machineNameSetting(user),
+          ...netData(user),
           ...agentGitSettingsData(user),
-          agents_layout: agentsLayout(user),
+          ...agentPrefs(user),
           coach_counts: coachCounts(user),
-          agents_helpers_shown: helpersShown(user),
           bell_kinds: bellKinds(user),
           bell_fold_days: bellFoldDays(user),
           alerts: alertSettings(user),
@@ -10354,6 +10305,7 @@ startupPrune = pruneDeadDaemonsAsync((a, why) => prunedAtStart.set(a, why))
 void (async () => {
   await startupPrune;
   const m = await import("../../projects/environment-manager/restore-on-boot.js");
+  const c = await import("../../projects/environment-manager/restore-checks.js");
   let wait: number;
   try {
     if (!m.servicesRestoreOnBoot() || daemonsAtStart.length === 0) return;
@@ -10385,6 +10337,7 @@ void (async () => {
     enabled: true,
     isActive: (ws) => isWorkspaceActive(ws),
     forget: unregisterDaemon,
+    ...c.restoreChecks(daemonsAtStart, { pruned: prunedAtStart, running }),
     exec: m.throughQueue(
       restartQueue({
         log: (line) => serverLog(line, "lifecycle"),
@@ -10398,12 +10351,6 @@ void (async () => {
         records: listDaemons(),
         running: await listing().catch(() => null),
       }),
-    health: async (ws, addr) => {
-      const resolved = resolveService(addr, ws);
-      if (!resolved) return null;
-      const h = (await checkServiceHealth(resolved, "local")).health;
-      return h === "ok" || h === "error" ? h : null;
-    },
     log: (line, level) => serverLog(line, level ?? "lifecycle"),
   });
   restoreNote(notificationDeps().store, result);

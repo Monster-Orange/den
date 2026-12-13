@@ -5,6 +5,7 @@ import * as http from "http";
 import type { AddressInfo } from "net";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
+import { DEFAULT_HUB_URL } from "../../../src/hub-link/hub-url.js";
 import { signInPage } from "./helpers/signed-in.js";
 import {
   startAgentsPageServer,
@@ -345,7 +346,8 @@ describe("Settings › Hub (HUB-1.7)", () => {
     const p = await page(undefined, 375);
     await p.waitForSelector(CONNECT_FORM);
     expect(await shown(p)).toBe(true);
-    expect(await p.inputValue(URL_IN)).toBe("");
+    expect(await p.inputValue(URL_IN)).toBe(DEFAULT_HUB_URL);
+    await p.fill(URL_IN, "");
     await p.click(`${CONNECT_FORM} button[type="submit"]`);
     await hubSays(p, /type Hub's address first/);
     expect(await hubText(p)).toMatch(/type Hub's address first/);

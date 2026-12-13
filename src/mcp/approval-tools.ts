@@ -114,19 +114,19 @@ export const APPROVAL_TOOLS: DenTool[] = [
     name: "hub_connect",
     title: "Set Hub's address",
     description:
-      "Set, change or clear Hub's address for this whole install (`url`, https; none clears it). Checked as Settings › Hub checks it. On the person's Allow, Den disconnects from the Hub it uses now (so that Hub revokes its key), saves the address and restarts. The key itself still needs the person's Connect in Settings › Hub, in a browser: tell them so after. Den's own agent only." +
+      "Set, change or clear Hub's address for this whole install (`url`, https; none clears it; left out, the default Hub address). Checked as Settings › Hub checks it. On the person's Allow, Den disconnects from the Hub it uses now (so that Hub revokes its key), saves the address and restarts. The key itself still needs the person's Connect in Settings › Hub, in a browser: tell them so after. Den's own agent only." +
       HELD,
     action: true,
     shape: {
       url: z
-        .string()
-        .describe("Hub's address (https://…), or none to clear it"),
+        .string().optional()
+        .describe("Hub's address (https://…), none to clear it, or left out for the default"),
       note: noteArg,
       ask: askArg,
     },
     async run(a, ctx) {
       refuseScoped("hub_connect", ctx.scope);
-      const url = needArg("hub_connect", a, "url", "Hub's address, or none");
+      const url = (await import("../hub-link/hub-default.js")).hubUrlArg(a.url, ctx.hubDefault);
       return askPerson("hub_connect", "hub_connect", { url }, a, ctx);
     },
   },
@@ -170,7 +170,7 @@ export const APPROVAL_TOOLS: DenTool[] = [
     name: "den_update",
     title: "Update Den",
     description:
-      "Update this Den to another version from npm (`latest` by default, or one like 0.4.44), then restart on it. Den saves the pin, installs, runs the new version's doctor (Den's line when it is back says what it found, and so do release_status's doctor results), and restarts; if the new version isn't up in time it rolls back by itself and tells you why. Only for a Den installed from npm in the distribution; a Den run from a checkout is updated with git. When Den is up again it types \"Server is back on <version> (pid …)\" to you: end your turn after this call. With server_agent.self_update: auto your own ask runs at once; with ask (the default) it is held for the person. A project's agent's ask is always held for a person's Allow." + // words-ok: SRV-1's own line
+      "Update this Den to another version from npm (`latest` by default, or one like 0.4.44), then restart on it. Den saves the pin, installs, runs the new version's doctor (Den's line when it is back says what it found, and so do the doctor results in release_status, or in status with Releases off), and restarts; if the new version isn't up in time it rolls back by itself and tells you why. Only for a Den installed from npm in the distribution; a Den run from a checkout is updated with git. When Den is up again it types \"Server is back on <version> (pid …)\" to you: end your turn after this call. With server_agent.self_update: auto your own ask runs at once; with ask (the default) it is held for the person. A project's agent's ask is always held for a person's Allow." + // words-ok: SRV-1's own line
       HELD,
     action: true,
     shape: {

@@ -171,9 +171,25 @@ async function pane(width: number): Promise<Page> {
   return p;
 }
 
+async function read(p: Page): Promise<void> {
+  await p.$eval("dialog#dn-settings", (d) => d.setAttribute("data-old", ""));
+  await p.click(at("read"));
+  await p.waitForSelector("dialog#dn-settings:not([data-old])");
+}
+
 const sideways = (p: Page) =>
-  p.evaluate(() => {
+  p.evaluate(async () => {
     const d = document.querySelector("dialog#dn-settings")!;
+    const moving = () =>
+      d
+        .getAnimations({ subtree: true })
+        .filter(
+          (a) =>
+            a.playState === "running" &&
+            a.effect?.getComputedTiming().iterations !== Infinity,
+        );
+    for (let now = moving(); now.length; now = moving())
+      await Promise.allSettled(now.map((a) => a.finished));
     return [...d.querySelectorAll<HTMLElement>(".dn-pane:not([hidden]) *")]
       .filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1)
       .map((e) => e.className)
@@ -194,9 +210,11 @@ describe("2344: Settings, Personas in a browser", () => {
       mode = "ok";
       userYml(true);
       const p = await pane(width);
-      await p.click(at("read"));
+      await p.addStyleTag({ content: ":root { --dur: 1s !important; }" });
+      await read(p);
       await p.waitForSelector(row("hub.careful-reviewer"));
       await p.waitForSelector(row("ops-helper"));
+      expect(await sideways(p)).toEqual([]);
       await p.waitForFunction(
         (chips) => document.querySelectorAll(chips).length === 2,
         `${row("hub.ux-designer")} [data-chip]`,
@@ -208,7 +226,7 @@ describe("2344: Settings, Personas in a browser", () => {
       await shot(p, `pane-den-${width}`);
 
       mode = "down";
-      await p.click(at("read"));
+      await read(p);
       await p.waitForSelector(
         'dialog#dn-settings [data-entry="agents.personas|hubhead"] [role="alert"]',
       );
@@ -216,7 +234,7 @@ describe("2344: Settings, Personas in a browser", () => {
       await see(p, `unreachable-${width}`);
 
       mode = "empty";
-      await p.click(at("read"));
+      await read(p);
       await p.waitForSelector(row("hub.careful-reviewer"), {
         state: "detached",
       });
@@ -266,12 +284,55 @@ describe("2344: Settings, Personas in a browser", () => {
     120_000,
   );
 
+  it.each([1280, 390])(
+    "issue 2506: read redraws the open dialog in place (%i px)",
+    async (width) => {
+      if (!browser) return;
+      mode = "ok";
+      userYml(true);
+      const p = await pane(width);
+      await read(p);
+      await p.waitForSelector(row("hub.careful-reviewer"));
+      await sideways(p);
+      await p.locator(at("read")).focus();
+      await p.evaluate(() => {
+        const w = window as unknown as { kept: Element; slides: number };
+        w.kept = document.querySelector("dialog#dn-settings")!;
+        w.slides = 0;
+        document.addEventListener(
+          "animationstart",
+          (e) => {
+            if (e.animationName === "dn-in") w.slides++;
+          },
+          true,
+        );
+      });
+      mode = "empty";
+      await p.keyboard.press("Enter");
+      await p.waitForSelector(row("hub.ux-designer"), { state: "detached" });
+      await p.waitForSelector("dialog#dn-settings:not([aria-busy])");
+      await sideways(p);
+      expect(
+        await p.evaluate(() => {
+          const w = window as unknown as { kept: Element; slides: number };
+          return {
+            same: document.querySelector("dialog#dn-settings") === w.kept,
+            slides: w.slides,
+            focus: (document.activeElement as HTMLElement).dataset.dnAction,
+          };
+        }),
+      ).toEqual({ same: true, slides: 0, focus: "agents.personas|read" });
+      await p.context().close();
+    },
+    120_000,
+  );
+
   it("the Allow applies the mode and commands (1280 px)", async () => {
     if (!browser) return;
     mode = "ok";
     userYml(true);
     const p = await pane(1280);
-    await p.click(at("read"));
+    await read(p);
     const waiting = `${row("hub.careful-reviewer")} [data-ask="waiting"]`;
     await p.waitForSelector(waiting);
     await p.click(at("allow|hub.careful-reviewer"));

@@ -793,6 +793,13 @@
     "keep.noTokenNotNeeded":
       "サインイン用トークンはありません。「ログアウト後もエージェントを動かす」のときだけ必要です。",
     "keep.processLocal": "このプロセスのみ: Den が再起動するまで保持されます。",
+    "keep.gap.store":
+      "常時稼働のサービスは、ログインキーチェーンにある {store} のトークンを開けません。そのトークンをファイルに保存するか、この設定をオフにしてください。",
+    "keep.gap.gh":
+      "常時稼働のサービスは、ログインキーチェーンにある gh のトークンを開けません。gh auth login --insecure-storage を実行するか、この設定をオフにしてください。",
+    "keep.keyring":
+      "{store} はトークンをログインキーチェーンに保存しており、常時稼働のサービスからは開けません。「ログアウト後もエージェントを動かす」をオフにしてから、サインイン用トークンをもう一度保存してください。",
+    "keep.keyring.store": "シークレットストア",
     "keep.noStore":
       "このインストールにはシークレットストアがないため、サインイントークンを保存できません。先に secrets.provider を 1password か doppler に設定してください。",
     "keep.tokenSet":
@@ -1224,7 +1231,14 @@
     "set.server.gate_swap_hold_gb":
       "スワップ使用量がこの値 (GB) を超えたらこのマシンの新しい実行を待たせる",
     "set.server.gate_swap_hold_gb.d":
-      "このマシンのスワップ使用量がこの GB を超えている間、新しいテストは待ちます。ただし待つのはこのマシンで別の実行が動いている間だけで、動いているものがなければ次が始まります。空きメモリが十分に見えてもスワップが埋まっていくことがあります。テスト用マシンは引き続き実行を受け付けます。0 で待たせません。__DEN_CLI__ gate settings --swap-hold-gb 8",
+      "このマシンのスワップ使用量がこの GB を超え、かつ負荷がかかっている間（スワップが増え続けている、または空きメモリが下限未満）、新しいテストは待ちます。待つのはこのマシンで別の実行が動いている間だけです。リリース実行はこの待ちを通過します。テスト用マシンは引き続き実行を受け付けます。0 で待たせません。__DEN_CLI__ gate settings --swap-hold-gb 8",
+    "set.server.gate_swap_grow_gb": "負荷とみなすスワップの増加量 (GB)",
+    "set.server.gate_swap_grow_gb.d":
+      "上限を超えたスワップは、下の期間内にこの GB より多く増えた場合にだけ、このマシンの新しい実行を待たせます。高いまま変わらないスワップでは待たせません。0 なら増加では待たせません。__DEN_CLI__ gate settings --swap-grow-gb 2",
+    "set.server.gate_swap_grow_window_seconds":
+      "スワップの増加を測る期間（秒）",
+    "set.server.gate_swap_grow_window_seconds.d":
+      "どこまでさかのぼってスワップの増加を測るか。__DEN_CLI__ gate settings --swap-grow-window-seconds 300",
     "set.server.gate_memory_reading_keep_seconds":
       "メモリの読み取りに失敗したとき、最後の値を保つ時間（秒）",
     "set.server.gate_memory_reading_keep_seconds.d":
@@ -1446,6 +1460,9 @@
     "set.agents.max_per_project": "プロジェクトごとのエージェント数",
     "set.agents.max_per_project.d":
       "1 つのプロジェクトで同時に動かせるエージェントの数です。0 は「同時に動かせるエージェント数」以外の上限なしです。プロジェクトは自分用にもっと低い値を設定できます（workspaces.yml のそのプロジェクトの agents.max_per_project）。これを超える起動は拒否され、どの上限で止まったかが表示されます。__DEN_CLI__ config agents.max_per_project=10",
+    "set.server.edge_publish_addresses": "プロキシのアドレス",
+    "set.server.edge_publish_addresses.d":
+      "プロキシがポートを公開する IP アドレス（カンマ区切り）。例: 127.0.0.1, 100.64.0.5。IPv6 は角かっこで囲みます: [::1]。このマシンで開くには 127.0.0.1 を残してください。空欄: すべてのアドレス。次の __DEN_CLI__ edge up から有効になります。",
     "set.server.sessions_max": "同時に開けるターミナル数",
     "set.server.sessions_max.d":
       "同時に動かせる通常のターミナルの数です。エージェントは数に入りません。これを超える新しいターミナルは断られ、その旨が表示されます。__DEN_CLI__ config sessions.max_concurrent=8",
@@ -1838,6 +1855,9 @@
     "set.agents.hub_delivery_loop": "Hub のデリバリーループ",
     "set.agents.hub_delivery_loop.d":
       "オンにすると、Hub に接続したプロジェクトで Den が起動するすべてのエージェントの指示にデリバリーループが入ります。要件ドキュメントは Hub に、issue は完全な形でリンク、レビューとフィードバックは Hub のスレッドで、ステータスは git から。オフにすると、プロジェクトがオンにしない限り、ここのすべてのプロジェクトで外れます。エージェントの次の起動から反映されます。",
+    "set.agents.hub_delivery_max_queue_days": "Hub の項目を保持する日数",
+    "set.agents.hub_delivery_max_queue_days.d":
+      "まだ受け取れないエージェント(停止中、作業中、またはあなたの返事待ち)を待っている Hub のコメントやメッセージを、Den が何日保持するか: 1〜365 日。それを過ぎると Den は破棄し、届かなかったことを知らせます。Den を再起動すると、この日数の数え直しが始まります。__DEN_CLI__ config hub.delivery_max_queue_days=7",
     "set.agents.hub_groups": "Hub のグループ",
     "set.agents.hub_groups.d":
       "エージェントページに Hub のグループを表示するか（一覧の切り替えの「プロジェクト」の横の「グループ」）。自動: Den Hub がグループに対応しているとき。オフ: Den は Hub にグループを一切たずねません。__DEN_CLI__ config hub.groups=auto",
@@ -1886,7 +1906,8 @@
     "set.cli.web_port": "あなたの web ポート",
     "set.cli.signin": "ブラウザのサインイン",
     "set.cli.sudo": "管理者パスワード",
-    "set.cli.op_token": "1Password トークンの取得元",
+    "set.cli.op_token": "1Password トークン",
+    "set.cli.github_token": "エージェント用の GitHub トークン",
     "set.access.owner": "オーナー",
     "set.access.devices": "リンク済みデバイス",
     "set.access.waiting": "承認待ちのデバイス",
@@ -1944,6 +1965,10 @@
     "set.access.approve_window": "誤ったコードを数える時間 (秒)",
     "set.access.approve_window.d":
       "誤ったコードを数える時間です。過ぎると、もう一度承認を試せます。__DEN_CLI__ config web.approve_window_seconds=30",
+    "set.access.local_reads_need_proof":
+      "このマシンからの閲覧にサインインを必須にする",
+    "set.access.local_reads_need_proof.d":
+      "オフでは、コンテナを含むこのマシン上のどのプログラムも、サインインなしで Den のページを読めます。オンでは、閲覧にあなたのサインインかエージェント自身のトークンが必要です。Den は https アドレスで開いてください。",
     "set.access.agent_view": "エージェントによるページの閲覧 (読み取り専用)",
     "set.access.agent_view.d":
       "オンにすると、ここで動くエージェントが自分自身としてこのページを読み取り専用で開き、確認やスクリーンショットができます。何も変更せず、開いたページはそのエージェントの名前で記録されます。オフにすると、閲覧がオフであることがエージェントに伝えられます。",
@@ -2063,10 +2088,20 @@
     "ag.rc.from": "圧縮 {n} 回で交代（{src}）。時期が来たら: {mode}（{src2}）",
     "ag.rc.fellBackBad":
       "交代の時期です（{why}）。2 回頼んでも引き継ぎが確認を通りません。",
-    "ag.rc.fromNever": "交代しません（{src}）。時期が来たら: {mode}（{src2}）",
+    "ag.rc.fromNever": "圧縮回数によるローテーションはオフ（{src}）、期限時: {mode}（{src2}）",
     "ag.rc.midTurn":
       "キューに入れました: {id} は今のターンが終わると引き継ぎます",
-    "ag.hq.pill": "引き継ぎ待ち",
+    "ag.rot.context": "コンテキストサイズ",
+    "ag.rot.daily": "毎日の時刻",
+    "ag.rc.atContext": "コンテキストが {n} トークンを超えるとローテーションします",
+    "ag.rc.atHour": "毎日 {h}:00 以降にローテーションします",
+    "ag.hq.line": "引き継ぎは予約済みです。{name} のターンが終わると、Den が引き継ぎを保存して再起動します。操作は不要です。",
+    "ag.hq.lineWrite": "引き継ぎは予約済みです。{name} のターンが終わると、Den が引き継ぎを保存します。操作は不要です。",
+    "ag.hq.now": "今すぐ再起動する",
+    "ag.hq.step.waiting": "待機中",
+    "ag.hq.step.writing": "引き継ぎを作成中",
+    "ag.hq.step.relaunching": "再起動中",
+    "ag.hq.step.back": "復帰",
     "ag.hq.cancel": "取り消す",
     "ag.hq.cancelName": "{id} の引き継ぎ待ちを取り消す",
     "ag.rc.neverN": "しない",
@@ -2243,6 +2278,30 @@
     "ag.by.need": "対応順",
     "ag.by.project": "プロジェクト",
     "ag.by.group": "グループ",
+    "ag.by.standing": "常駐",
+    "ag.standing.title": "常駐",
+    "ag.standing.workers": "ワーカー",
+    "ag.standing.poc": "窓口",
+    "ag.standing.session": "{n} 会話",
+    "ag.standing.sessions": "{n} 会話",
+    "ag.standing.current": "会話 {n}：現在",
+    "ag.standing.ended": "会話 {n}：終了（{why}）",
+    "ag.standing.endedKept": "会話 {n}：終了（{why}）、引き継ぎあり",
+    "ag.end.compactions": "圧縮の回数",
+    "ag.end.pr-merged": "プルリクエストがマージされた",
+    "ag.end.context": "コンテキストがサイズ上限を超えた",
+    "ag.end.daily": "毎日の切り替え時刻",
+    "ag.end.manual": "手動で再起動",
+    "ag.end.resume_failed": "会話を再開できなかった",
+    "ag.end.start": "再度開始",
+    "ag.end.fresh": "新規に開始",
+    "ag.end.rotation": "切り替え",
+    "ag.end.bring-in": "取り込み",
+    "ag.why.poc": "窓口",
+    "ag.why.lead": "{group} のリーダー",
+    "ag.why.member": "グループのメンバー（{role}）",
+    "ag.why.inGroup": "{group} のメンバー",
+    "ag.why.persona": "常駐ペルソナ",
     "ag.grp.noHub": "グループは Den Hub の機能です。",
     "ag.grp.connect": "Den Hub に接続",
     "ag.grp.notInPlan":
@@ -3319,6 +3378,9 @@
       "Den {v} のツールを読み込むため再起動しました: {ids}",
     "bell.m.noHub": "{n} 件のエージェントが Hub なしで起動しました",
     "bell.m.restartFailed": "{name} は再起動後に戻りませんでした: {why}",
+    "bell.m.handoffRelaunched": "{name} は引き継ぎを保存し、Den が再起動しました。",
+    "bell.m.contextStartOver": "{name} は開始時点で {tokens} トークンあり、上限の {limit} を超えているため、さらに 50,000 増えるまで交代しません。避けるには、コンテキストの上限サイズを上げてください。",
+    "bell.m.relaunchHeld": "{name} はまた交代の時期ですが、{minutes} 分以内に再起動したばかりなので待ちます。",
     "bell.m.turnWaitExpired":
       "{name} の待ちは期限切れです: {minutes} 分以内にターンの終わりを確認できませんでした。もう一度頼むか、今すぐ割り込んで実行してください。",
     "bell.m.unaskedExit":
@@ -4323,6 +4385,18 @@
     "pj.up": "起動",
     "pj.down": "停止",
     "pj.restart": "再起動",
+    "pj.poc.title": "窓口エージェント",
+    "pj.poc.session": "会話 {n}",
+    "pj.poc.running": "実行中",
+    "pj.poc.stopped": "停止中",
+    "pj.poc.always": "常にこの名前で応答します",
+    "pj.poc.message": "メッセージ",
+    "pj.poc.change": "変更",
+    "pj.poc.none": "窓口エージェントは未設定です",
+    "pj.poc.hint": "プロジェクトごとに1つです。常駐エージェントだけを選べます。",
+    "pj.poc.current": "現在の会話",
+    "pj.poc.reach": "この名前へのメッセージは、実行中の会話に届きます。",
+    "pj.poc.send": "送信",
     "pj.setupBtn": "セットアップ",
     "pj.sync": "同期",
     "pj.addService": "サービスを追加",
@@ -4549,6 +4623,22 @@
     "set.ui.pairSignedIn": "ペアリングはサインイン中にのみ使えます。",
     "set.ui.themeUnset": "{name} (未設定: Den 標準)",
     "set.ui.notSet": "未設定",
+    "set.ui.isSet": "設定済み",
+    "op.field": "トークン (ops_…)",
+    "op.removeTitle": "1Password のトークンを削除しますか?",
+    "op.removeBody":
+      "今後起動するエージェントは 1Password を読めなくなります。",
+    "gh.field": "トークン (ghp_… または github_pat_…)",
+    "gh.err.write":
+      "このマシンでトークンのファイルを書き込めませんでした。ディスクがいっぱいでないことを確認して、もう一度保存してください。",
+    "gh.err.token":
+      "トークンではないようです。トークン全体を 1 行で貼り付けてください。",
+    "gh.err.person":
+      "変更できるのは人だけです。ご自身のブラウザーで設定を開いてください。",
+    "gh.err.other": "Den が動いていることを確認して、もう一度お試しください。",
+    "gh.removeTitle": "GitHub のトークンを削除しますか?",
+    "gh.removeBody":
+      "今後起動するエージェントは、再びあなたとして GitHub で動きます。",
     "set.ui.terminalTag": "ターミナル",
     "set.ui.notFound": "見つかりません",
     "set.ui.off": "オフ",
@@ -4695,6 +4785,9 @@
     "set.ui.rot.key.after_compactions": "圧縮の回数",
     "set.ui.rot.key.on_due": "時期が来たら",
     "set.ui.rot.key.on_pr_merged": "PR のマージ時",
+    "set.ui.rot.key.after_context_tokens": "コンテキストの上限サイズ",
+    "set.ui.rot.key.daily_hour": "毎日の交代時刻",
+    "set.ui.rot.key.relaunch_gap_minutes": "自動再起動の最小間隔（分）",
     "set.ui.rot.pick.agent": "エージェントを選んでください。",
     "set.ui.rot.pick.persona": "ペルソナを選んでください。",
     "set.ui.rot.pick.workspace": "プロジェクトを選んでください。",
@@ -4946,7 +5039,7 @@
     "set.agents.runtimes.d":
       "各ランタイムの状態とバージョン、使用中のパスとその出どころです。「パスを設定…」は先にバージョンコマンドを実行し、そのランタイムではないパスを拒否します。",
     "set.agents.rotation.d":
-      "エージェントの会話がこの回数だけ圧縮されると (またはプルリクエストがマージされると)、Den は引き継ぎからエージェントを再開始します。新しい会話で、名前、ペルソナ、プロジェクト、フォルダーは同じです。「自動」は待機中のエージェントに引き継ぎを書かせてから自動で再起動し、「たずねる」はエージェントにボタンを表示し、「オフ」は何もしません。上書き設定はこのインストールの値より優先されます: エージェント、プロジェクト内のペルソナ、ペルソナ、プロジェクト、サービスの順です。__DEN_CLI__ agents rotate",
+      "エージェントの会話がこの回数だけ圧縮されると (またはプルリクエストがマージされると)、Den は引き継ぎからエージェントを再開始します。新しい会話で、名前、ペルソナ、プロジェクト、フォルダーは同じです。「自動」は待機中のエージェントに引き継ぎを書かせてから自動で再起動し、「たずねる」はエージェントにボタンを表示し、「オフ」は何もしません。上書き設定はこのインストールの値より優先されます: エージェント、プロジェクト内のペルソナ、ペルソナ、プロジェクト、サービスの順です。常駐エージェントは、コンテキストが上限サイズを超えたとき、または毎日の交代時刻にも交代します。__DEN_CLI__ agents rotate",
     "set.agents.hub.d":
       "このインストールを会社の Hub に接続します。Hub でサインインして承認してください。すると各エージェントが Hub のツールを使えるようになります: Hub の検索、ドキュメントやモックの公開。会社はこのインストールのトークンから、Hub のプロジェクトはプロジェクト設定 › Hub プロジェクトから決まります。",
     "set.agents.hub_github.d":
@@ -4968,7 +5061,9 @@
     "set.cli.sudo.d":
       "Den が実行するコマンドに sudo が必要なときだけ使い、そのときだけ尋ねます。サインインではないので、ほかには必要ありません。",
     "set.cli.op_token.d":
-      "サービスとして動く Den のために、このマシンの 1Password サービスアカウントのトークンをどこから取得するかです。config/local/user.yml で secrets.onepassword.token を keychain:<service>、file:<path>、env:<VAR> のいずれかに設定します。トークン自体は表示されません。", // words-ok: the en string's own word, translated
+      "エージェントが起動時に受け取り、シークレットを読むための 1Password のトークン (ops_ で始まります) です。このマシンの、あなただけが読めるファイルに保存します。表示されることはありません。",
+    "set.cli.github_token.d":
+      "エージェントが起動時に受け取る GitHub のトークンです。gh と git があなたではなく、トークンの持ち主として動きます。このマシンの、あなただけが読めるファイルに保存します。表示されることはありません。",
     "set.access.owner.d":
       "この Den が属する GitHub アカウントです。リンクすると ID だけが保存され (トークンは破棄されます)、以後そのアカウントはどのデバイスからでもサインインできます。__DEN_CLI__ web owner link でもコマンドラインから同じことができます。", // words-ok: the en string's own word, translated
     "set.access.devices.d":
@@ -5553,6 +5648,32 @@
     "view.one": "プロジェクト {name}",
     "view.note":
       "上部バーのビューに合わせて {what} を表示しています。変更はそちらで。",
+    "ag.pin": "先頭に固定",
+    "ag.unpin": "固定を解除",
+    "ag.pinned": "{id} を固定しました",
+    "ag.unpinned": "{id} の固定を解除しました",
+    "ag.band.pinned": "固定",
+    "ag.band.mine": "その他(自分の並び順)",
+    "ag.by.mine": "自分の順",
+    "ag.hint.pin": "Alt + P でエージェントを固定または解除します。",
+    "set.agents.list_view":
+      "エージェント一覧の表示",
+    "set.agents.list_view.d":
+      "「対応順」は対応が必要なエージェントを先頭に、「プロジェクト」はプロジェクトごとに、「自分の順」は設定した順に並べます。固定したエージェントは3つとも先頭に残ります。",
+    "set.agents.list_view.o.need":
+      "対応順",
+    "set.agents.list_view.o.project":
+      "プロジェクト",
+    "set.agents.list_view.o.mine":
+      "自分の順",
+    "ag.markSeen": "すべて確認済みにする",
+    "ag.markedSeen": "完了した {n} 件のエージェントを確認済みにしました",
+    "ag.import": "インポート…",
+    "ag.full": "全画面",
+    "ag.fullTip": "全画面 (F)",
+    "ag.fullExit": "全画面を終了",
+    "ag.fullExitTip": "全画面を終了 (Esc)",
+    "ag.startMore": "エージェントを開始するその他の方法",
   };
 })((window.denMessages = window.denMessages || {}));
 

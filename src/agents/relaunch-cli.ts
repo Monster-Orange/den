@@ -1,4 +1,5 @@
 import { type AgentsResolved, refused, usage, AgentError } from "./deps-cli.js";
+import { noteHubMcpAwaited } from "../shared/agents/hub-mcp-connect.js";
 import {
   type AgentRecord,
   listRecords,
@@ -83,7 +84,6 @@ import { noteHubUnbindFailed } from "../hub-link/hub-agent-tokens.js";
 import type { RestartQueue } from "../shared/agents/restart-queue.js";
 import { readActivity } from "../shared/agents/activity.js";
 import { redactSecrets } from "../secrets/redact.js";
-import { NotificationStore } from "../notifications/notifications.js";
 import { inputState, sendFirstInstruction } from "./input-cli.js";
 
 export function permissionNow(
@@ -449,9 +449,9 @@ export function undoUnbegunRelaunch(
     return false;
   }
   const due =
-    entry.reason === "compactions" || entry.reason === "pr-merged"
-      ? entry.reason
-      : undefined;
+    entry.reason === "manual" || entry.reason === "resume_failed"
+      ? undefined
+      : entry.reason;
   writeRotation(files, {
     ...(st ?? { compactions: 0, after: 0 }),
     ...(rec.resumeToken ? { conversation: rec.resumeToken } : {}),
@@ -807,7 +807,11 @@ export async function markInterrupted(
     if (r.early) found.failed.push({ agent: rec.id, why: "exited at once" });
     else {
       found.resumed.push(rec.id);
-      if (!hubAnswered) found.withoutHub.push(rec.id);
+      if (!hubAnswered) {
+        found.withoutHub.push(rec.id);
+        const started = readRecord(d.stateDir(), rec.id);
+        if (started) noteHubMcpAwaited(d.stateDir(), started);
+      }
     }
   };
   const failed = (rec: AgentRecord, e: unknown) =>
@@ -896,35 +900,6 @@ export async function endedAfterHostRestart(
     return out;
   } finally {
     c.close();
-  }
-}
-
-export function noteNotBackAfterHostRestart(
-  d: AgentsResolved,
-  id: string,
-  why: string,
-): void {
-  const rec = readRecord(d.stateDir(), id);
-  if (!rec) return;
-  const now = new Date().toISOString();
-  const said = `the terminal host restarted; ${why}`;
-  writeRecord(d.stateDir(), {
-    ...rec,
-    restartFailed: { at: now, why: said },
-    interruptedAt: rec.interruptedAt ?? now,
-  });
-  const name = rec.displayName || rec.persona || id;
-  try {
-    new NotificationStore(d.stateDir()).add({
-      kind: "waiting",
-      subject: `agent:${id}`,
-      scope: `workspace/${rec.workspace}`,
-      text: `${name} didn't come back after a restart: ${said}`,
-      msg: { key: "bell.m.restartFailed", vars: { name, why: said } },
-      link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,
-    });
-  } catch {
-    /* empty */
   }
 }
 

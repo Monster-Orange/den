@@ -639,7 +639,8 @@ export function startAgentUpkeep(
           const what = `relaunch ${who} from its handoff (${e.why}), by itself; the old conversation ${e.old ?? "?"} is kept`;
           recordAction(null, { verb: "agents", detail: what });
           log(`Relaunched ${who} from its handoff after ${e.why}`);
-        } else if (e.kind === "asked")
+        } else if (e.kind === "ended") log(`Ended ${who}: its PR is done`);
+        else if (e.kind === "asked")
           log(`Asked ${who} for its handoff (${e.asked} of 2)`);
         else if (e.kind === "waiting")
           log(

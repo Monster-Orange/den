@@ -19,6 +19,13 @@
   there.
 - Never publish a Claude Artifact, for anything. Den denies the tool.
 
+### Secrets from 1Password
+
+<!-- rule: op-access -->
+If `op` fails, say that Den has no 1Password access and link to Den's
+Settings › Secrets (`<Den's address>/settings?q=1password`). Never hand your
+person shell commands to fetch a secret.
+
 ### Reading and waiting
 
 - Don't read a whole log or a large file into the conversation. Read a slice

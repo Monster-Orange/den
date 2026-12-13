@@ -33,6 +33,7 @@ const deps: ReadonlyRouteDeps = {
             },
           ],
           uses: [],
+          services: [],
           ...(opts.health
             ? { health: { ok: true, detail: "1 container(s) running" } }
             : {}),

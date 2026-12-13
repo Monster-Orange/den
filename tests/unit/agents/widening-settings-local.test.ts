@@ -101,7 +101,11 @@ describe("mcp.actions (issue 1072)", () => {
       org({ mcp: { actions: ["service_up"] } }),
       user({}),
     );
-    expect(c.actions).toEqual([]);
+    expect(c.actions).toEqual([
+      "service_up",
+      "service_down",
+      "service_restart",
+    ]);
     expect(c.notReadFromOrg).toEqual(["mcp.actions"]);
   });
 
@@ -109,7 +113,7 @@ describe("mcp.actions (issue 1072)", () => {
     expect(
       readMcpConfig(org({}), user({ mcp: { actions: ["service_up"] } }))
         .actions,
-    ).toEqual(["service_up"]);
+    ).toEqual(["service_up", "service_down", "service_restart"]);
     expect(() =>
       readMcpConfig(org({}), user({ mcp: { actions: ["deploy"] } })),
     ).toThrow(/mcp\.actions: unknown action "deploy"/);

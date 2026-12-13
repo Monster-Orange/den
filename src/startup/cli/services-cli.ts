@@ -579,9 +579,10 @@ export class DenCliServices extends DenCliWorkspace {
     return root ? nodePath.basename(root) : undefined;
   }
 
-  private derivedSeed(seedArg: string | undefined): string | undefined {
+  private derivedSeed(args: string[]): string | undefined {
+    const [name, more] = args.filter((a) => !a.startsWith("-"));
     const knownRepos = loadAliasResolver().knownRepos;
-    const seed = seedArg ?? this.cwdSeedRepo();
+    const seed = more ? undefined : (name ?? this.cwdSeedRepo());
     return seed && knownRepos.has(seed) ? seed : undefined;
   }
 
@@ -1088,7 +1089,7 @@ export class DenCliServices extends DenCliWorkspace {
 
     const forceManifest =
       ownArgs.includes("--manifest") || ownArgs.includes("--no-derive");
-    const seed = forceManifest ? undefined : this.derivedSeed(seedArg);
+    const seed = forceManifest ? undefined : this.derivedSeed(ownArgs);
 
     if (seed) {
       const include = !(
@@ -1299,8 +1300,7 @@ export class DenCliServices extends DenCliWorkspace {
 
     const forceManifest =
       ownArgs.includes("--manifest") || ownArgs.includes("--no-derive");
-    const seedArg = ownArgs.find((a) => !a.startsWith("-"));
-    const seed = forceManifest ? undefined : this.derivedSeed(seedArg);
+    const seed = forceManifest ? undefined : this.derivedSeed(ownArgs);
 
     if (seed) {
       await this.runDerivedDown(

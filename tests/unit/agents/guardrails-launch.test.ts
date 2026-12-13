@@ -128,6 +128,11 @@ describe("a default-pack persona's launch", () => {
     const files = path.join(root, "files", "planner");
     expect(l.settings).toEqual({
       permissions: {
+        allow: [
+          "mcp__acme__service_up",
+          "mcp__acme__service_down",
+          "mcp__acme__service_restart",
+        ],
         deny: [
           "Artifact",
           ...ownFilesDenyRules([

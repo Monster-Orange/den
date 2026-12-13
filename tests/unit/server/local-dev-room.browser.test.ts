@@ -34,7 +34,7 @@ beforeAll(async () => {
   write(path.join(root, "den.yml"), "product:\n  name: den\n");
   write(
     path.join(root, "config", "den.yml"),
-    "environments: [local]\ngithub_org: acme\n",
+    "environments: [local]\ngithub_org: acme\nfeatures:\n  verify: true\n  releases: true\n",
   );
   write(
     path.join(root, "config", "local", "service-catalog.yml"),

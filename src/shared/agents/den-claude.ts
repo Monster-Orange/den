@@ -3,13 +3,20 @@ import {
   readClaudeHelperTranscript,
   readClaudeHelpers,
 } from "./claude-helpers.js";
+import { otherStateRules } from "./other-state-rules.js";
+import { fitted } from "./settings-size.js";
 import { sortHelpers, type Helper } from "./helpers.js";
 import type { AgentRecord } from "./records.js";
 import { spawnSync } from "child_process";
 import { randomUUID } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
-import { MCP_ACTIONS, configuredRuntimeBin } from "../den-config.js";
+import {
+  DEFAULT_MCP_ACTIONS,
+  MCP_ACTIONS,
+  configuredRuntimeBin,
+} from "../den-config.js";
+import { serviceVerbRules } from "../mcp-actions.js";
 import { rolePrompt } from "./personas.js";
 import { LOST_FILE } from "./guardrails/lost-marks.js";
 import {
@@ -68,7 +75,7 @@ import {
 import { claudeProjectsDir } from "../usage/paths.js";
 import {
   cleanName,
-  transcriptCompactions,
+  transcriptReads,
   transcriptTitle,
 } from "./transcript-follow.js";
 import { instructionFiles } from "./context-watch.js";
@@ -133,7 +140,9 @@ export function denToolRules(server: string): {
 } {
   return {
     allow: [`mcp__${server}`, `mcp__${server}__*`],
-    ask: MCP_ACTIONS.map((a) => `mcp__${server}__${a}`),
+    ask: MCP_ACTIONS.filter((a) => !DEFAULT_MCP_ACTIONS.includes(a)).map(
+      (a) => `mcp__${server}__${a}`,
+    ),
   };
 }
 
@@ -660,6 +669,7 @@ function common(input: LaunchInput): {
     ...allowRules(input.allow ?? []),
     ...gateAllowRules(gate?.cli, input.allow ?? []),
     ...(den?.allow ?? []),
+    ...serviceVerbRules(input.mcp.name),
     ...hubAllow,
   ];
   const ask = den?.ask ?? [];
@@ -725,9 +735,7 @@ function common(input: LaunchInput): {
                     input.env?.HOME,
                   )
                 : []),
-              ...(input.otherStateDirs ?? []).flatMap((d) =>
-                stateDirDenyRules(d, input.env?.HOME),
-              ),
+              ...otherStateRules(input, shellSpellings, stateDirDenyRules),
               ...(input.testAnnounceDir
                 ? announceDirDenyRules(input.testAnnounceDir, input.env?.HOME)
                 : []),
@@ -886,7 +894,7 @@ export const denClaude: Runtime = {
   launch(input): LaunchOutput {
     const bin = binFor(input);
     const id = input.resumeToken ?? randomUUID();
-    const c = common(input);
+    const c = fitted(common(input));
     const modeWarnings = modeCheck(input, bin);
     return {
       argv: [
@@ -906,7 +914,7 @@ export const denClaude: Runtime = {
   resume(input) {
     if (!input.resumeToken) return null;
     const bin = binFor(input);
-    const c = common(input);
+    const c = fitted(common(input));
     const modeWarnings = modeCheck(input, bin);
     return {
       argv: [
@@ -987,16 +995,7 @@ export const denClaude: Runtime = {
       return null;
     }
   },
-  compactions(rec, env = process.env, opts = {}) {
-    try {
-      const file = transcriptFile(rec.resumeToken, env);
-      return file
-        ? transcriptCompactions(file, opts.readMaxBytes ?? TURN_READ_MAX_BYTES)
-        : null;
-    } catch {
-      return null;
-    }
-  },
+  ...transcriptReads(transcriptFile, TURN_READ_MAX_BYTES),
   instructionFiles(cwd, env = process.env) {
     try {
       return instructionFiles(cwd, env);

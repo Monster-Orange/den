@@ -128,8 +128,6 @@ describe("start: den_url, this Den's https edge address", () => {
     const h = harness({ denUrl: () => "https://den.north.example.test/" });
     expect(start(h).q.den_url).toBe("https://den.north.example.test");
     expect(start(h).q.den_url).toBe("https://den.north.example.test");
-    const local = harness({ denUrl: () => "http://den.north.localhost" });
-    expect(start(local).q.den_url).toBe("http://den.north.localhost");
   });
 
   it("left out with no edge address, or one Hub would refuse (a 400)", () => {
@@ -146,6 +144,18 @@ describe("start: den_url, this Den's https edge address", () => {
       expect([d, q.den_url]).toEqual([d, undefined]);
     }
     expect(start(harness()).q.den_url).toBeUndefined();
+  });
+
+  it("issue 2476: a loopback or ported address is left out, and Connect still starts", () => {
+    for (const d of [
+      "http://den.north.localhost",
+      "https://den.north.localhost",
+      "https://den.north.example.test:8443",
+    ]) {
+      const r = start(harness({ denUrl: () => d }));
+      expect([d, r.q.den_url]).toEqual([d, undefined]);
+      expect(r.q.state).toBeTruthy();
+    }
   });
 
   it("of this Den's edge addresses: https first, else a .localhost one, else none", () => {
@@ -638,5 +648,20 @@ describe("issue 726: Connect again for another company on the same Hub", () => {
     const { q } = start(h);
     await h.hc.finish(back({ code: "c", state: q.state }));
     expect(h.revoked).toEqual([]);
+  });
+});
+
+describe("the Den's company goes with Connect (#2468)", () => {
+  it("sends its id, and its title for the create offer", () => {
+    const h = harness({ org: () => ({ id: "acme-co", title: "Acme Co" }) });
+    const { q } = start(h);
+    expect([q.company, q.company_name]).toEqual(["acme-co", "Acme Co"]);
+  });
+
+  it("sends neither when this Den names no company", () => {
+    const h = harness({ org: () => undefined });
+    const { q } = start(h);
+    expect(q).not.toHaveProperty("company");
+    expect(q).not.toHaveProperty("company_name");
   });
 });

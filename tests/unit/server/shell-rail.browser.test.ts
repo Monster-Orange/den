@@ -61,7 +61,12 @@ async function mount(
     if (url.pathname === "/api/settings") {
       if (r.request().method() === "POST")
         posts.push(JSON.parse(r.request().postData() ?? "null"));
-      return r.fulfill({ json: settings });
+      return r.fulfill({
+        json: {
+          features: { verify: true, releases: true },
+          ...(settings as object),
+        },
+      });
     }
     return r.fulfill({
       contentType: "text/html; charset=utf-8",

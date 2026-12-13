@@ -9,6 +9,7 @@ export interface StackConfig {
   uses: string[];
   env: Record<string, string>;
   profiles: string[];
+  entrypoint?: string;
   healthchecks?: Record<string, string[]>;
   serviceEnv?: Record<string, Record<string, string>>;
   secretEnv?: Record<string, string>;
@@ -24,5 +25,5 @@ export interface ResolvedService {
 export interface ResolvedProject {
   name: string;
   services: Record<string, ResolvedService>;
-  networks?: Record<string, { name?: string }>;
+  networks?: Record<string, { name?: string; external?: boolean }>;
 }

@@ -1,7 +1,11 @@
-
 import { rememberSecretValues } from "../../secrets/secret-values.js";
 import { repoHasRuntime } from "../repo-kind.js";
 import { effectiveLocalCommands } from "../stacks/manifest-commands.js";
+import { serviceSecretEnvSpec, startsService } from "./service-secret-spec.js";
+import {
+  resolveStackService,
+  runStackCommand,
+} from "../stacks/service-resolve.js";
 import { manifestStackName } from "../stacks/config.js";
 import { claimHealthyStack } from "../stacks/owners.js";
 import fs from "fs";
@@ -24,14 +28,13 @@ import {
 import { readCatalog } from "./catalog.js";
 import { getSecretsProvider } from "../../secrets/stores/index.js";
 import {
-  assertSecretEnvSpec,
   resolveSecretEnv,
   secretEnvKeys,
   type SecretEnvSpec,
 } from "../../secrets/stores/secret-env.js";
 import type { SecretsProvider } from "../../secrets/stores/types.js";
 import { composeCommands } from "../stacks/manifest-commands.js";
-import { buildServiceEnv } from "./service-env.js";
+import { buildServiceEnv, opCommandEnv } from "./service-env.js";
 import {
   devOpContainerNames,
   diffSpawnedContainers,
@@ -82,7 +85,6 @@ import {
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 export type { ServiceHealthResult };
 export { checkServiceHealth, checkCatalogHealth };
-
 
 export interface DaemonRecord {
   address: string;
@@ -729,7 +731,6 @@ function pruneAgainst(
   return pruned;
 }
 
-
 export function resolveService(
   address: string,
   workspaceName?: string,
@@ -740,11 +741,13 @@ export function resolveService(
   if (!ws) return null;
   const catalog = readCatalog();
   const listed = resolveListedService(address, ws, catalog);
-  if (listed || address.includes("/")) return listed;
-  const candidates = aliasCandidates(address, ws, catalog);
-  return candidates.length === 1
-    ? resolveListedService(candidates[0], ws, catalog)
-    : null;
+  if (listed) return listed;
+  const candidates = address.includes("/")
+    ? []
+    : aliasCandidates(address, ws, catalog);
+  if (candidates.length === 1)
+    return resolveListedService(candidates[0], ws, catalog);
+  return candidates.length ? null : resolveStackService(address, ws.name);
 }
 
 type NamedWorkspace = { name: string; config: WorkspaceConfig };
@@ -859,7 +862,6 @@ export function getWorkspaceServices(
   const catalog = readCatalog();
   return listWorkspaceServices(ws.config, catalog, ws.name);
 }
-
 
 function commandDefToString(cmdDef: CommandDef): string {
   return typeof cmdDef === "string" ? cmdDef : cmdDef.cmd;
@@ -1379,29 +1381,13 @@ function repoStartedFallback(
     ? {
         note:
           `${resolved.address} has no down of its own; it is stopped by ${resolved.repoName}'s down. ` +
-          `Run \`${product().cli} down ${resolved.repoName}\` (that stops every service it starts).`,
+          `Run \`${product().cli} down ${resolved.repoName}\` (that stops every service it starts; agents: service_down).`,
       }
     : {
         note:
           `${resolved.address} has no ${command} of its own; it is started by ${resolved.repoName}'s up. ` +
-          `Run \`${product().cli} ${command} ${resolved.repoName}\` (that reaches every service it starts).`,
+          `Run \`${product().cli} ${command} ${resolved.repoName}\` (that reaches every service it starts; agents: service_${command}).`,
       };
-}
-
-
-function startsService(command: string): boolean {
-  return command === "up" || command === "restart";
-}
-
-function serviceSecretEnvSpec(
-  resolved: ResolvedService,
-): SecretEnvSpec | undefined {
-  const raw = readManifest(resolved.repoPath)?.services?.[resolved.subsystem]
-    ?.secret_env;
-  return assertSecretEnvSpec(
-    raw,
-    `${resolved.address}: services.${resolved.subsystem}.secret_env`,
-  );
 }
 
 function spawningAddress(
@@ -1540,6 +1526,7 @@ export function previewServiceCommand(
           : ""),
     };
   }
+  if (resolved.stack) return { kind: "run", address };
   const manifest = readManifest(resolved.repoPath);
   const own = manifest
     ? effectiveLocalCommands(
@@ -1579,6 +1566,14 @@ export function previewServiceCommand(
   };
 }
 
+function setValues(env: NodeJS.ProcessEnv): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(env)) {
+    if (typeof value === "string" && value) out[key] = value;
+  }
+  return out;
+}
+
 export function runServiceCommand(
   options: RunCommandOptions,
 ): RunCommandResult {
@@ -1595,12 +1590,8 @@ export function runServiceCommand(
   const workspace = options.workspace ?? getFocusedWorkspaceName() ?? "default";
 
   const sharedEnv = buildServiceEnv();
-  const env: NodeJS.ProcessEnv = { ...sharedEnv, ...optionEnv };
-
-  const tabEnv: Record<string, string> = {};
-  for (const [key, value] of Object.entries(sharedEnv)) {
-    if (typeof value === "string" && value) tabEnv[key] = value;
-  }
+  const env = opCommandEnv(sharedEnv, optionEnv ?? {});
+  const tabEnv = setValues(sharedEnv);
 
   const dummy = (): RunCommandResult => ({
     proc: new EventEmitter() as unknown as ChildProcess,
@@ -1611,7 +1602,6 @@ export function runServiceCommand(
   const closeAsync = (code: number): void => {
     setImmediate(() => onClose(code));
   };
-
   const resolved = resolveService(address, workspace);
   if (!resolved) {
     const candidates = serviceAliasCandidates(address, workspace);
@@ -1624,10 +1614,10 @@ export function runServiceCommand(
     closeAsync(1);
     return dummy();
   }
-
   const { repoPath, subsystem } = resolved;
+  if (resolved.stack)
+    return runStackCommand(resolved.stack, { ...options, workspace, env });
   reconcileDaemonAddress(resolved);
-
   const explicit = options.explicit ?? true;
   const reportDown = (outcome: DownOutcome): void =>
     options.onDownOutcome?.(outcome);
@@ -1661,7 +1651,7 @@ export function runServiceCommand(
       onLine(
         `Warning: ${record.address} is recorded as running, but ${product().cli} kept no process for it ` +
           `(started before 0.3.0-dev.37) and it has no down command; ` +
-          `stop it yourself (${product().cli} has dropped its record)`,
+          `stop it by its process (${product().cli} has dropped its record)`,
       );
       unregisterDaemon(record.address);
       reportDown("unstoppable");
@@ -2202,11 +2192,9 @@ export function failedStartCleanup(
   return (now.containers?.length ?? 0) ? "clear-group" : "unregister";
 }
 
-
 export async function checkWorkspaceHealth(): Promise<ServiceHealthResult[]> {
   return checkCatalogHealth();
 }
-
 
 export interface ServiceListEntry extends ServiceHealthResult {
   commandsAvailable: string[];

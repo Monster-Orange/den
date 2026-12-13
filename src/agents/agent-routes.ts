@@ -15,7 +15,6 @@ import {
   listPersonas,
   listRuntimes,
   moveAgent,
-  orderAgent,
   registries,
   relaunchAgent,
   removeAgent,
@@ -72,6 +71,7 @@ import {
   webDeps,
 } from "./agent-route-base.js";
 import type { AgentRouteDeps } from "./agent-route-base.js";
+import { orderVerb } from "./order-verb.js";
 import {
   agentFence,
   agentMoveOf,
@@ -270,7 +270,7 @@ export async function handleAgentRoutes(
       ? null
       : (deps.hubConnect ?? defaultConnect)?.lastResult();
     const { hubEditions } = await import("../hub-link/hub-editions.js");
-    const { readDenConfig } = await import("../shared/den-config.js");
+    const { readDenConfig, readUserConfig } = await import("../shared/den-config.js");
     let editions = null;
     try {
       editions = hubEditions(readDenConfig().hub_editions);
@@ -280,7 +280,7 @@ export async function handleAgentRoutes(
     const tell = await import("../hub-link/hub-den-url.js");
     const denUrl = tell.denUrlTellProblem(tell.readDenUrlTell(getStateDir()));
     const hs = await import("../hub-link/hub-switch.js");
-    const { readUserConfig } = await import("../shared/den-config.js");
+    const { withDefaultUrl } = await import("../hub-link/hub-default.js");
     const swDeps = await hs.hubSwitchDeps();
     const was = hs.readHubSwitch(swDeps.stateDir);
     const sw = hs.liveHubSwitch({
@@ -290,7 +290,7 @@ export async function handleAgentRoutes(
     const sf = await import("../secrets/state-folder.js");
     const next = rail ? null : sf.takeConnectNext(getStateDir());
     const out = {
-      ...st,
+      ...withDefaultUrl(st),
       ...(next ? { connectNext: next } : {}),
       ...(editions ? { editions } : {}),
       ...(denUrl ? { denUrl } : {}),
@@ -859,22 +859,10 @@ export async function handleAgentRoutes(
         ...(rec.displayName ? { displayName: rec.displayName } : {}),
       });
     } else if (verb === "order") {
-      const body = await jsonBody(req);
-      for (const k of Object.keys(body))
-        if (k !== "to")
-          throw new AgentError(`${k}: unknown field (order takes to)`, {
-            usage: true,
-          });
-      const to = agentMoveOf(body.to);
-      if (to === null)
-        throw new AgentError(
-          "to is up, down, top, bottom, a place from 1, {before: <id>} or {after: <id>}",
-          { usage: true },
-        );
-      const r = await orderAgent(d, ws, id!, to);
-      what = `move ${id} in ${ws} to ${r.position} of ${r.of}`;
+      const o = await orderVerb(d, ws, id!, await jsonBody(req), agentMoveOf);
+      what = o.what;
       audit(what);
-      sendJson(res, { ok: true, agent: id, ...r });
+      sendJson(res, { ok: true, agent: id, ...o.result });
     } else if (verb === "link") {
       const body = await jsonBody(req);
       for (const k of Object.keys(body))

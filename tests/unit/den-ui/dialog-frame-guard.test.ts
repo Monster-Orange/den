@@ -39,6 +39,10 @@ const NOT_MOVED: Known = {
 };
 
 const LAYERS: Known = {
+  "packages/den-ui/src/markdown-editor.css": {
+    n: 1,
+    why: "the Markdown editor's full screen: the field itself fills the window as a popover, with no dialog footer (issue 2509)",
+  },
   "packages/den-ui/src/popups.html": {
     n: 1,
     why: "the pop-up gallery's phone preview, a design page only",

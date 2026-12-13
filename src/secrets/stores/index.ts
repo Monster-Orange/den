@@ -2,9 +2,7 @@ import { readDenConfig, readUserConfig } from "../../shared/den-config.js";
 import type { DetectResult } from "../../shared/strategies/registry.js";
 import { ConfigError } from "../../shared/config-error.js";
 import {
-  describeOpTokenSource,
   opTokenSourceError,
-  parseOpTokenSource,
 } from "./op-token.js";
 import { notConfiguredMessage, SecretsNotConfiguredError } from "./none.js";
 import { secretsStrategy, type SecretsStrategy } from "./strategies.js";
@@ -31,7 +29,7 @@ export * from "./op-token.js";
 export interface SecretsConfig {
   provider?: SecretsProviderName;
   required?: boolean;
-  doppler?: { project?: string; config?: string };
+  doppler?: { project?: string; config?: string; token?: string };
   onepassword?: {
     account?: string;
     token?: string;
@@ -89,21 +87,30 @@ export function readSecretsConfig(): SecretsConfig {
     user.onepassword?.token === undefined || user.onepassword.token === null
       ? null
       : opTokenSourceError(user.onepassword.token);
-  if (tokenErr) {
-    const key = "secrets.onepassword.token";
+  const dopplerErr =
+    user.doppler?.token === undefined || user.doppler.token === null
+      ? null
+      : opTokenSourceError(user.doppler.token);
+  if (tokenErr || dopplerErr) {
+    const key = `secrets.${tokenErr ? "onepassword" : "doppler"}.token`;
+    const why = tokenErr ?? dopplerErr!;
     throw new ConfigError([
       {
         file: "config/local/user.yml",
         key,
-        message: tokenErr,
-        text: `${key} ${tokenErr}`,
+        message: why,
+        text: `${key} ${why}`,
       },
     ]);
   }
   return {
     ...team,
     ...user,
-    doppler: { ...team.doppler, ...user.doppler },
+    doppler: {
+      ...team.doppler,
+      ...user.doppler,
+      token: user.doppler?.token ?? undefined,
+    },
     onepassword: {
       ...team.onepassword,
       ...user.onepassword,
@@ -321,19 +328,6 @@ export function secretsProcessEnv(
     return {};
   }
   return strategyFor(name).capabilities.env?.(cfg, env) ?? {};
-}
-
-export function opTokenSourceSetting(
-  cfg: SecretsConfig | (() => SecretsConfig) = readSecretsConfig,
-): string {
-  try {
-    const raw = (typeof cfg === "function" ? cfg() : cfg).onepassword?.token;
-    return raw === undefined || raw === null
-      ? "not set"
-      : describeOpTokenSource(parseOpTokenSource(raw));
-  } catch {
-    return "invalid: see secrets.onepassword.token";
-  }
 }
 
 export const ENGINE_SECRET_REFS = ["sudo", "journeys_agent_key"] as const;

@@ -1,4 +1,10 @@
-
+import {
+  DEFAULT_MCP_ACTIONS,
+  MCP_ACTIONS,
+  type McpAction,
+  resolveMcpActions,
+} from "./mcp-actions.js";
+import { featuresOf, type Features } from "./features.js";
 import { agentSwitches } from "./agents/agent-switches.js";
 import {
   checkCoachConfig,
@@ -11,6 +17,7 @@ import { uploadsBlock, type UploadSettings } from "./agents/uploads.js";
 import { filesBlock, type FileSettings } from "./agents/file-deny.js";
 import { subagentsBlock, type SubagentSettings } from "./agents/subagents.js";
 import { checkIntent, type PermissionIntent } from "./agents/permissions.js";
+import { AGENTS_USER_ONLY_KEYS } from "./agents/user-only-keys.js";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -41,6 +48,7 @@ import {
 } from "./agents/limit-defaults.js";
 
 import { product } from "./product.js";
+import { hubKeys, type HubKeys } from "./hub-keys.js";
 import { auditConfig, type ConfigAuditRow } from "../logs-audit/config-audit.js";
 import { statSettled } from "./stat-settled.js";
 import { deriveRole, type RoleInfo } from "../updates/maintainer.js";
@@ -124,6 +132,7 @@ export interface ReleaseConfig {
 }
 
 export interface DenConfig {
+  features?: unknown;
   skill_packs?: unknown;
   install_mode?: unknown;
   secrets?: SecretsConfig;
@@ -133,6 +142,7 @@ export interface DenConfig {
   github_org?: string;
   maintainer?: unknown;
   hub_editions?: unknown;
+  hub?: HubKeys;
   orgs?: WorkOrgsConfig;
   graph?: GraphConfig;
   org?: OrgConfig;
@@ -297,12 +307,16 @@ export interface UserConfig {
     env_allow_agents?: unknown;
     env_guard?: unknown;
     env_hold_existing?: unknown;
+    github?: unknown;
     issue_writes_per_hour?: unknown;
     issue_writes_visibility_minutes?: unknown;
     issue_writes_public?: unknown;
     layout?: unknown;
     helpers_shown?: unknown;
     order?: unknown;
+    pins?: unknown;
+    mine?: unknown;
+    list_view?: unknown;
   };
   web?: Record<string, unknown>;
 }
@@ -781,6 +795,7 @@ export const USER_ONLY_WIDENING: readonly string[] = [
   "web.edge_unattested",
   "web.allow_plain_http_remote",
   "secrets.onepassword.token",
+  "secrets.doppler.token",
 ];
 
 export function readUserConfig(): UserConfig {
@@ -951,6 +966,7 @@ export function readDenConfig(): DenConfig {
       org: parsed?.org,
       applications: parsed?.applications,
       release: parsed?.release,
+      features: parsed?.features,
       service_env: parsed?.service_env,
       env_health_urls: parsed?.env_health_urls,
       security: parsed?.security,
@@ -963,6 +979,7 @@ export function readDenConfig(): DenConfig {
       test_accounts: parsed?.test_accounts,
       defaults: parsed?.defaults,
       secrets: parsed?.secrets,
+      hub: hubKeys(parsed?.hub),
       skill_packs: parsed?.skill_packs,
       hub_editions: denYmlKey("hub_editions") ?? parsed?.hub_editions,
       install_mode: denYmlKey("install_mode") ?? parsed?.install_mode,
@@ -1052,17 +1069,7 @@ export function readSecurityAutoTargets(
   return config.security?.auto_targets === true;
 }
 
-
-export const MCP_ACTIONS = [
-  "service_up",
-  "service_down",
-  "service_restart",
-  "workspace_sync",
-  "run_tests",
-  "agent_resume",
-  "agent_import",
-] as const;
-export type McpAction = (typeof MCP_ACTIONS)[number];
+export { MCP_ACTIONS, DEFAULT_MCP_ACTIONS, type McpAction };
 
 export interface ServerAgentConfig {
   self_update?: "ask" | "auto";
@@ -1255,6 +1262,7 @@ export interface ResolvedMcpConfig {
   logsRemote: boolean;
   approvals: boolean;
   heldWaitMinutes?: number;
+  features?: Features;
 }
 
 export function readMcpConfig(
@@ -1270,13 +1278,7 @@ export function readMcpConfig(
     throw new Error(
       `mcp.actions: a list of action names (user.yml; got ${JSON.stringify(mine)})`,
     );
-  const actions = ((mine as unknown[] | undefined) ?? []).map((a) => {
-    if (!(MCP_ACTIONS as readonly string[]).includes(String(a)))
-      throw new Error(
-        `mcp.actions: unknown action "${String(a)}" (known: ${MCP_ACTIONS.join(", ")})`,
-      );
-    return a as McpAction;
-  });
+  const actions = resolveMcpActions((mine as unknown[] | undefined) ?? []);
   const envList = raw.run_tests?.envs;
   const runTestsEnvs = (Array.isArray(envList) ? envList : ["local"]).map(
     (e) => {
@@ -1292,7 +1294,8 @@ export function readMcpConfig(
       `mcp.approvals: true or false, not ${JSON.stringify(raw.approvals)}`,
     );
   return {
-    actions: [...new Set(actions)],
+    features: featuresOf(c),
+    actions,
     ...(orgActions.length ? { notReadFromOrg: ["mcp.actions"] } : {}),
     runTestsEnvs: [...new Set(runTestsEnvs)],
     logsRemote: raw.logs?.remote === true,
@@ -1414,6 +1417,8 @@ export const AGENTS_RESERVED_KEYS = [
   "env_allow_agents",
   "env_guard",
   "env_hold_existing",
+  "github",
+  "github_agents",
   "resume",
   "sandbox",
   "sandbox_sockets",
@@ -2065,13 +2070,7 @@ function parseAgentsConfig(config: DenConfig): ResolvedAgentsConfig {
       );
     out.exitedShellMinutes = exitedMin;
   }
-  for (const k of [
-    "env_hold",
-    "env_allow",
-    "env_allow_agents",
-    "env_guard",
-    "env_hold_existing",
-  ])
+  for (const k of AGENTS_USER_ONLY_KEYS)
     if ((raw as Record<string, unknown>)[k] !== undefined)
       throw new Error(
         `agents.${k}: set it in config/local/user.yml, never in the distribution's config (an agent can edit a repo)`,

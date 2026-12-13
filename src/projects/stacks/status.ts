@@ -1,9 +1,10 @@
+import { composeServiceNames } from "./targets.js";
 import { product } from "../../shared/product.js";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { readCatalog } from "../environment-manager/catalog.js";
-import { readEdgeConfig } from "../../edge/config.js";
+import { readStackEdge } from "../../edge/config.js";
 import { routeUrl } from "../../edge/render.js";
 import {
   getActiveWorkspaces,
@@ -39,6 +40,7 @@ export interface StackStatus {
   project: string;
   routes: StackRoute[];
   uses: string[];
+  services: string[];
   health?: { ok: boolean | null; detail: string };
 }
 
@@ -75,7 +77,7 @@ export function loadStackContext(denWorkspace?: string | null): StackContext {
     stackWorkspace: ws,
     source,
   } = resolveStackWorkspaces(denWorkspace);
-  const edge = readEdgeConfig();
+  const edge = readStackEdge();
   const stacks = readStacks(undefined, {
     workspace: getWorkspaceByName(fkWs) ? fkWs : undefined,
   });
@@ -176,6 +178,7 @@ export function stackStatuses(
         target,
       })),
       uses: [...s.uses],
+      services: composeServiceNames(s),
     };
     if (opts.health) {
       try {

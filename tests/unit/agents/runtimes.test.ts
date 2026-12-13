@@ -265,6 +265,11 @@ describe("den-claude launch", () => {
     expect(Object.keys(out.files ?? {})).toEqual([mcpFile, settingsFile]);
     expect(JSON.parse(out.files![settingsFile])).toEqual({
       permissions: {
+        allow: [
+          "mcp__acme__service_up",
+          "mcp__acme__service_down",
+          "mcp__acme__service_restart",
+        ],
         deny: [
           "Artifact",
           ...ownFilesDenyRules([settingsFile, mcpFile]),
