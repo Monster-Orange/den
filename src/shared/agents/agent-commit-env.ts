@@ -100,14 +100,15 @@ export interface AgentCommitSources {
   userConfigFile: () => string;
   stateDir: () => string;
   env: NodeJS.ProcessEnv;
-  agentSigning?: (cwd: string) => AgentSigning | undefined;
+  agentSigning?: (cwd: string, agentId?: string) => AgentSigning | undefined;
 }
 
 export function agentGitBlockInForce(
   git: AgentGitBlock | undefined,
   userConfigFile: string = userConfigPath(),
+  agentId?: string,
 ): AgentGitBlock {
-  const g = readAgentGithubFile(userConfigFile);
+  const g = readAgentGithubFile(userConfigFile, agentId);
   try {
     const set = gitSigningBlock({
       name: g.name,
@@ -123,15 +124,15 @@ export function agentGitBlockInForce(
 }
 
 export function agentCommitDeps(d: AgentCommitSources) {
-  const block = () =>
-    agentGitBlockInForce(d.agentsConfig().git, d.userConfigFile());
+  const block = (agentId?: string) =>
+    agentGitBlockInForce(d.agentsConfig().git, d.userConfigFile(), agentId);
   return {
-    signingReadFiles: () => signingReadFiles(block()),
+    signingReadFiles: (agentId?: string) => signingReadFiles(block(agentId)),
     agentSigning:
       d.agentSigning ??
-      ((cwd: string): AgentSigning | undefined =>
+      ((cwd: string, agentId?: string): AgentSigning | undefined =>
         resolveAgentSigning({
-          git: block(),
+          git: block(agentId),
           stateDir: d.stateDir(),
           cwd,
           env: d.env,
@@ -139,8 +140,9 @@ export function agentCommitDeps(d: AgentCommitSources) {
     agentCommitEnv: (
       signing: AgentGitSettings | undefined,
       pairs: readonly [string, string][],
+      agentId?: string,
     ): Record<string, string> => {
-      const git = block();
+      const git = block(agentId);
       return agentCommitEnv({
         signing,
         pairs,
