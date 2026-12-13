@@ -301,7 +301,9 @@
       "src/projects/environment-manager/register-local.ts"
     ],
     "tests/unit/cli/stack-namespace-default-bytes.integration.test.ts": [
+      "src/projects/stacks/claims.ts",
       "src/projects/stacks/namespace.ts",
+      "src/projects/stacks/runtime.ts",
       "src/projects/stack-command.ts"
     ],
     "tests/unit/cli/state-dir-relative.integration.test.ts": [
@@ -1570,6 +1572,7 @@
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
@@ -2020,6 +2023,7 @@
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
@@ -2265,6 +2269,7 @@
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
@@ -2462,6 +2467,7 @@
         "src/page-kit/ui/tab-count.js",
         "src/page-kit/ui/value-words.js",
         "src/settings/ui/account-rows.js",
+        "src/settings/ui/keyring-note.js",
         "src/settings/ui/settings-common.js",
         "src/settings/ui/settings-kit-editor.js",
         "src/settings/ui/settings-kit-keep.js",
@@ -2546,6 +2552,7 @@
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
@@ -3014,6 +3021,7 @@
         "tests/unit/den-ui/settings-post-line-kit-webkit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
@@ -4161,7 +4169,9 @@
     {
       "when": [
         "src/projects/stack-command.ts",
-        "src/projects/stacks/namespace.ts"
+        "src/projects/stacks/claims.ts",
+        "src/projects/stacks/namespace.ts",
+        "src/projects/stacks/runtime.ts"
       ],
       "run": [
         "tests/unit/cli/stack-namespace-default-bytes.integration.test.ts"
