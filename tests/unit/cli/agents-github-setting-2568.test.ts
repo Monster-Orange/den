@@ -46,6 +46,9 @@ describe("issue 2568 part 3: an agent asks to change the identity", () => {
     ["agents.github.name", "Den Bot"],
     ["agents.github.email", "bot@example.org"],
     ["agents.github.signing_key", "/keys/agents_ed25519"],
+    ["agents.github_agents.planner.token", "env:PLANNER_2568"],
+    ["agents.github_agents.planner.name", "Planner Bot"],
+    ["agents.github_agents.planner.signing_key", "~/keys/planner"],
   ])("%s = %j waits for the person's Allow", (key, value) => {
     const user = value === null ? SET : "install_mode: personal\n";
     const c = checkSettingChange(deps(user), ask(key, value), {
@@ -82,6 +85,8 @@ describe("issue 2568 part 3: an agent asks to change the identity", () => {
     ["agents.github.email", "nobody"],
     ["agents.github.signing_key", "relative/key"],
     ["agents.github.other", "x"],
+    ["agents.github_agents.planner.token", "ghp_pasted2568"],
+    ["agents.github_agents.planner.other", "x"],
   ])("%s = %j is refused", (key, value) => {
     expect(checkSettingChange(deps(""), ask(key, value)).ok).toBe(false);
   });
