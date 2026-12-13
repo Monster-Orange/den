@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.110] - unreleased
 
+### Fixed
+
+- Den now records it when it ends a worker whose pull requests are merged, and tells you, with a Resume button (issue 2618). The project's point of contact is told too.
+
 ## [0.4.109] - 2026-12-13
 
 ### Migrations
