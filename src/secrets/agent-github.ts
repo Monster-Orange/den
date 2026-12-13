@@ -1,9 +1,5 @@
 import * as yaml from "yaml";
-import { execFile } from "child_process";
 import * as fs from "fs";
-import * as os from "os";
-import * as path from "path";
-import { withSessionPath } from "../shared/agents/runtimes.js";
 import type { UserConfig } from "../shared/den-config.js";
 import { withAgentOp } from "./agent-op.js";
 import {
@@ -26,7 +22,7 @@ export interface AgentGithub {
 export interface AgentGithubEnv {
   env: Record<string, string>;
   pairs: [string, string][];
-  problem?: "bad_source" | "unreadable" | "netrc";
+  problem?: "bad_source" | "unreadable";
   reason?: string;
 }
 
@@ -50,41 +46,11 @@ export function readAgentGithubFile(userConfigFile: string): AgentGithub {
   }
 }
 
-const NETRC_REASON =
-  "git older than 2.46 would send the github.com login in ~/.netrc: update git, or remove that login";
-
-function netrcNamesGithub(home: string): boolean {
-  try {
-    return /(^|\s)(default(\s|$)|machine\s+(gist\.)?github\.com(\s|$))/i.test(
-      fs.readFileSync(path.join(home, ".netrc"), "utf-8"),
-    );
-  } catch (e) {
-    return (e as NodeJS.ErrnoException).code !== "ENOENT";
-  }
-}
-
-function netrcBeatsToken(env: NodeJS.ProcessEnv): Promise<boolean> {
-  if (!netrcNamesGithub(env.HOME || os.homedir()))
-    return Promise.resolve(false);
-  return new Promise((resolve) => {
-    execFile(
-      "git",
-      ["--version"],
-      { env: withSessionPath(env), timeout: 10_000 },
-      (err, stdout) => {
-        const v = /(\d+)\.(\d+)/.exec(err ? "" : String(stdout));
-        resolve(!v || Number(v[1]) * 1000 + Number(v[2]) < 2046);
-      },
-    );
-  });
-}
-
 export async function agentGithubEnv(
   source: string | undefined,
   env: NodeJS.ProcessEnv,
 ): Promise<AgentGithubEnv> {
   if (source === undefined) return { env: {}, pairs: [] };
-  const netrc = await netrcBeatsToken(env);
   const guarded = (
     token: string,
     problem?: AgentGithubEnv["problem"],
@@ -94,9 +60,9 @@ export async function agentGithubEnv(
       token,
       env.DEN_PERSON_SSH_COMMAND || env.GIT_SSH_COMMAND,
     ),
-    pairs: githubGitPairs(netrc),
-    ...(problem || netrc ? { problem: problem ?? "netrc" } : {}),
-    ...(reason || netrc ? { reason: reason ?? NETRC_REASON } : {}),
+    pairs: githubGitPairs(token),
+    ...(problem ? { problem } : {}),
+    ...(reason ? { reason } : {}),
   });
   const shape = opTokenSourceError(source);
   if (shape !== null)
@@ -147,10 +113,7 @@ export async function withAgentGithub(
     pairs: r.pairs,
     ...(r.problem
       ? {
-          warning:
-            r.problem === "netrc"
-              ? `${r.reason}; the agent starts, and git is refused by github.com rather than using your own login`
-              : `the agents' GitHub token (agents.github.token) could not be used (${r.reason ?? r.problem}); the agent starts, and git and gh are refused by github.com rather than using your own login`,
+          warning: `the agents' GitHub token (agents.github.token) could not be used (${r.reason ?? r.problem}); the agent starts, and git and gh are refused by github.com rather than using your own login`,
         }
       : {}),
   };

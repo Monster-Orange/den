@@ -1,4 +1,4 @@
-import { githubShellLines } from "./github-guard.js";
+import { githubHeaderLine, githubShellLines } from "./github-guard.js";
 
 export const DEFAULT_ENV_HOLD: readonly string[] = [
   "*_TOKEN",
@@ -257,7 +257,9 @@ export function envHoldScript(
         ]
       : []),
     "done",
-    ...gitPairs.map(([k, v]) => `export ${k}=${shellQuote(v)}`),
+    ...gitPairs.map(
+      ([k, v]) => githubHeaderLine(k, v) ?? `export ${k}=${shellQuote(v)}`,
+    ),
     ...githubShellLines(own),
     "unset __den_n __den_v",
     ENV_HOLD_END,
