@@ -117,6 +117,19 @@ describe("calm cards (issue 2546): mode, runtime and where it runs stay off the 
     await p.context().close();
   }, 60_000);
 
+  it("an agent set to auto-approve all, with no mode, keeps that in the hover", async () => {
+    if (!browser) return;
+    const { s, id } = await withAgent(undefined, { permission: "all" });
+    const { p } = await open(s, id);
+    const card = p.locator(`#agl button[data-id="${id}"]`);
+    await card.waitFor({ timeout: 10_000 });
+    expect(await card.getAttribute("data-tip-mode")).toBeNull();
+    expect((await card.getAttribute("data-tip-ov"))?.split(" ")).toContain(
+      "permission",
+    );
+    await p.context().close();
+  }, 60_000);
+
   it("a host that didn't say where: no where in the hover either", async () => {
     if (!browser) return;
     const { s, id } = await withAgent();
@@ -132,7 +145,9 @@ describe("calm cards (issue 2546): mode, runtime and where it runs stay off the 
     const { s, id } = await withAgent();
     const { p } = await open(s, id);
     expect(await p.locator("#ag-bring").count()).toBe(0);
-    expect(await p.locator("#ag-start-more").getAttribute("aria-haspopup")).toBe("menu");
+    expect(
+      await p.locator("#ag-start-more").getAttribute("aria-haspopup"),
+    ).toBe("menu");
     await p.click("#ag-start-more");
     await p.click('[role="menu"] [role="menuitem"][data-i="0"]');
     await p.waitForSelector("#ag-dlg[open]", { timeout: 10_000 });
