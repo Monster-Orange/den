@@ -9,6 +9,7 @@ import {
   keepTokenLine,
 } from "./settings-ui-access.js";
 import { escR } from "./settings-ui-runtimes.js";
+import { keyringNote } from "./keyring-note.js";
 
 const SEP = "|";
 const said = new Map();
@@ -231,7 +232,11 @@ const busy = (ctx, kind, method, url, body, el, slot) =>
     { button: buttonOf(el), slot },
   );
 
-const failed = (ctx) => new Error(ctx.shell.t("set.ui.saveFailed"));
+const failed = (ctx, e) =>
+  new Error(
+    keyringNote(e, (k, v) => ctx.shell.t(k, v)) ||
+      ctx.shell.t("set.ui.saveFailed"),
+  );
 
 async function accountsAct(verb, rest, ctx, el, rowId) {
   const t = (k, v) => ctx.shell.t(k, v);
@@ -262,8 +267,8 @@ async function accountsAct(verb, rest, ctx, el, rowId) {
   try {
     const slot = before ? `accounts:${before.runtime}` : undefined;
     r = await busy(ctx, "save", "POST", url, body, el, slot);
-  } catch {
-    throw failed(ctx);
+  } catch (e) {
+    throw failed(ctx, e);
   }
   if (r?.ok) {
     d.agent_accounts = r.accounts;
@@ -349,7 +354,7 @@ export async function keepRunningAct(action, ctx, el, value) {
         el,
       );
     } catch (e) {
-      if (e?.code !== "no_secrets_store") throw failed(ctx);
+      if (e?.code !== "no_secrets_store") throw failed(ctx, e);
       r = { code: "no_secrets_store" };
     }
     if (r?.ok) d.agent_signin = r.signin;
