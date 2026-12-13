@@ -87,13 +87,15 @@ describe("issue 1521: the 0600 row and the OS sandbox", () => {
   });
 
   it("the signing guard alone is not a signing key (issue 2541)", () => {
-    fs.rmSync(path.join(state, "agent-signing", "id_ed25519"));
+    const row = () =>
+      check(
+        run([{ id: "planner", projects: ["north"] }]),
+        "agent_unsandboxed:planner",
+      )!.detail;
+    const dir = path.join(state, "agent-signing");
+    fs.rmSync(dir, { recursive: true });
+    const without = row();
     put(`state/agent-signing/${AGENT_SIGN_GUARD}`);
-    const p = check(
-      run([{ id: "planner", projects: ["north"] }]),
-      "agent_unsandboxed:planner",
-    )!;
-    expect(p.detail).toMatch(/agents' tokens/);
-    expect(p.detail).not.toMatch(/the agents' signing key/);
+    expect(row()).toBe(without);
   });
 });
