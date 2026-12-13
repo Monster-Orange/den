@@ -6,6 +6,11 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.110] - unreleased
 
+### Changed
+
+- Settings has a row, When the maintainer moves this Den to a new version: Notify me, Ask then update (the default), Update by itself, or Off (issue 2443). Searching update, maintainer or version lists it. The bell says who moved this Den to a new version. Settings also says who maintains this Den's version, or that you do. Updates and restarts run only between your agent's turns.
+- When the maintainer changes this Den's settings without moving the version, the bell says who did it (issue 2443). Ask then update shows a restart request you can allow or deny. Update by itself restarts between your agent's turns. Off says nothing. Den takes the new settings (fast-forward only) before it restarts.
+
 ## [0.4.109] - 2026-12-13
 
 ### Migrations
@@ -23,8 +28,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
-- Settings has a row, When the maintainer moves this Den to a new version: Notify me, Ask then update (the default), Update by itself, or Off (issue 2443). Searching update, maintainer or version lists it. The bell says who moved this Den to a new version. Settings also says who maintains this Den's version, or that you do. Updates and restarts run only between your agent's turns.
-- When the maintainer changes this Den's settings without moving the version, the bell says who did it (issue 2443). Ask then update shows a restart request you can allow or deny. Update by itself restarts between your agent's turns. Off says nothing. Den takes the new settings (fast-forward only) before it restarts.
 - The Agents panel names why a rotation is due (compactions, context size or daily hour), and says when compaction rotation is off. A queued handoff is one state with its steps and no main button (issue 2488).
 
 ### Fixed
