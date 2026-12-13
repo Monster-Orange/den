@@ -5768,6 +5768,13 @@
     "ag.band.mine": "Los demás, en tu orden",
     "ag.by.mine": "Mi orden",
     "ag.hint.pin": "Alt + P fija o quita un agente.",
+    "set.agents.pins": "Agentes fijados",
+    "set.agents.pins.d": "Los agentes que fijaste se quedan arriba en la lista de agentes.",
+    "set.agents.pins.n": "{n} fijados por ti",
+    "set.agents.pins.clear": "Quitar todos",
+    "set.agents.my_order": "Mi orden",
+    "set.agents.my_order.d": "Se define arrastrando en la página de agentes.",
+    "set.agents.my_order.clear": "Restablecer mi orden",
     "set.agents.list_view":
       "Vista de la lista de agentes",
     "set.agents.list_view.d":

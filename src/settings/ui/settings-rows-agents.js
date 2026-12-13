@@ -9,6 +9,7 @@ import {
   skillPackAct,
   skillPackShell,
 } from "./settings-ui-gates.js";
+import { resetOrderRow, unpinAllRow } from "./settings-ui-agents-kept.js";
 import { bellRows } from "./settings-ui-devices.js";
 import {
   renderRuntimes,
@@ -563,6 +564,34 @@ export const AGENT_ROWS = [
       localStorage.setItem("den-agents-by", v);
       return ctx.post({ agents_list_view: v });
     },
+  },
+  {
+    id: "agents.pins",
+    category: "agents",
+    label: "Pinned agents",
+    description: "Agents you pinned stay on top of the Agents list.",
+    keywords: ["agents", "pin", "pinned", "unpin"],
+    scope: "user",
+    keys: ["agents_pins"],
+    read: (ctx) => ctx.data.agents_pins_count ?? 0,
+    write: (_, ctx) => ctx.post({ agents_pins: null }),
+    control: { type: "custom", render: unpinAllRow.render },
+    shell: unpinAllRow.shell,
+    act: unpinAllRow.act,
+  },
+  {
+    id: "agents.my_order",
+    category: "agents",
+    label: "My order",
+    description: "Set by dragging on the Agents page.",
+    keywords: ["agents", "order", "reset", "drag"],
+    scope: "user",
+    keys: ["agents_mine"],
+    read: (ctx) => ctx.data.agents_mine_count ?? 0,
+    write: (_, ctx) => ctx.post({ agents_mine: null }),
+    control: { type: "custom", render: resetOrderRow.render },
+    shell: resetOrderRow.shell,
+    act: resetOrderRow.act,
   },
   {
     id: "agents.layout",

@@ -9363,6 +9363,8 @@ async function handleRequest(
           agents_list_view?: unknown;
           coach_counts?: unknown;
           agents_helpers_shown?: unknown;
+          agents_pins?: unknown;
+          agents_mine?: unknown;
           bell_kinds?: unknown;
           bell_fold_days?: unknown;
           alerts?: unknown;
@@ -9594,6 +9596,8 @@ async function handleRequest(
           agents_layout: body.agents_layout,
           agents_list_view: body.agents_list_view,
           agents_helpers_shown: body.agents_helpers_shown,
+          agents_pins: body.agents_pins,
+          agents_mine: body.agents_mine,
         });
         if (!ap.ok) return send400(res, ap.error);
         const co = patchCoachPrefs(user, body.coach_counts, body.coach);

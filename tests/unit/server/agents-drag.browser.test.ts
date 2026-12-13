@@ -6,6 +6,7 @@ import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { connectHost, type HostClient } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
 import { signInPage } from "./helpers/signed-in.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -263,4 +264,33 @@ describe("Agents list drag (issue 2546)", () => {
     await until(p, "band:idle", ["cy", "ada", "bo"]);
     await p.context().close();
   }, 60_000);
+
+  it("Settings: Unpin all and Reset my order clear what was kept", async () => {
+    if (!browsers.chromium) return;
+    resetAll();
+    const p = await open("chromium");
+    await viewMine(p);
+    await pin(p, "ada");
+    await lift(p, "cy");
+    await carry(p, over("dee"), 0.25);
+    await drop(p);
+    expect(userYml().agents?.mine?.length).toBeGreaterThan(0);
+    for (const [entry, key, gone] of [
+      ["agents.pins", "agents_pins", "pins"],
+      ["agents.my_order", "agents_mine", "mine"],
+    ] as const) {
+      const box = await openSettingRow(p, s!.base, entry);
+      const button = box.locator(`[data-agents-reset="${key}"]`);
+      expect(await button.isDisabled()).toBe(false);
+      const saved = p.waitForResponse(
+        (r) =>
+          r.url().endsWith("/api/settings") && r.request().method() === "POST",
+      );
+      await button.click();
+      expect((await saved).status()).toBe(200);
+      await box.locator(`[data-agents-reset="${key}"]:disabled`).waitFor();
+      expect(userYml().agents?.[gone]).toBeUndefined();
+    }
+    await p.context().close();
+  }, 90_000);
 });

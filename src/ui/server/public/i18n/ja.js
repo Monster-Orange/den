@@ -5600,6 +5600,13 @@
     "ag.band.mine": "その他(自分の並び順)",
     "ag.by.mine": "自分の順",
     "ag.hint.pin": "Alt + P でエージェントを固定または解除します。",
+    "set.agents.pins": "ピン留めしたエージェント",
+    "set.agents.pins.d": "ピン留めしたエージェントは一覧の一番上に表示されます。",
+    "set.agents.pins.n": "ピン留め {n} 件",
+    "set.agents.pins.clear": "すべて解除",
+    "set.agents.my_order": "自分の並び順",
+    "set.agents.my_order.d": "エージェントのページでドラッグして決めます。",
+    "set.agents.my_order.clear": "並び順をリセット",
     "set.agents.list_view":
       "エージェント一覧の表示",
     "set.agents.list_view.d":
