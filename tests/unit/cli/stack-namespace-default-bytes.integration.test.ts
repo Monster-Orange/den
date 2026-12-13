@@ -77,7 +77,7 @@ function run(workspace: string) {
   const downOut = den(["stack", "down", "cart", "shop", "-w", workspace]);
   const docker = norm(fs.readFileSync(log, "utf-8"))
     .split("\n")
-    .filter((l) => /^COMPOSE_PROJECT_NAME=/.test(l))
+    .filter(Boolean)
     .filter(
       (l) =>
         !/\|inspect (--type container )?-f .* acme-edge$/.test(l) &&
@@ -85,7 +85,9 @@ function run(workspace: string) {
     );
   const edgeReads = new Set(["logs", "exec"]);
   const calls = docker.filter(
-    (l) => !edgeReads.has(l.split("|")[1]?.split(" ")[0] ?? ""),
+    (l) =>
+      /^COMPOSE_PROJECT_NAME=/.test(l) &&
+      !edgeReads.has(l.split("|")[1]?.split(" ")[0] ?? ""),
   );
   return { upPlan, ls, upOut, downOut, docker: calls, files };
 }
