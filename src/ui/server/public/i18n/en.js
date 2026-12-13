@@ -167,6 +167,9 @@
       "Reading from this machine needs sign-in",
     "set.access.local_reads_need_proof.d":
       "Off, anything on this machine can read Den's pages without signing in, containers included. On, reading needs your sign-in or an agent's own token, so open Den at its https address.",
+    "keep.keyring":
+      "{store} keeps its token in the login keychain, and the always-on service can't open that. Turn off Keep agents running after logout, then save the sign-in token again.",
+    "keep.keyring.store": "The secrets store",
     "set.server.login_env": "Commands use your shell profile",
     "set.server.login_env.d":
       "On, the up, down, restart and check commands __DEN_TITLE__ runs for you get the same variables as your Terminal, also when it runs in the background. Commands you start get all of them. Commands started any other way, and health checks, get them without the names the agents' hold list keeps back, such as *_TOKEN: a check that needs one of those won't see it. __DEN_CLI__ config services.login_env=true",
