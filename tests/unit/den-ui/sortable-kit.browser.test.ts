@@ -38,7 +38,7 @@ const PAGE = `<!doctype html><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/sortable.css">
 <style>[data-item]{height:44px;display:flex;align-items:center;gap:8px}
-#box{height:240px;overflow:auto;width:300px}</style>
+#box{height:300px;overflow:auto;width:300px}</style>
 <div id="box">
 <div data-list="top">${row("a")}${row("b")}</div>
 <div data-list="rest">${["c", "d", "e", "f", "g", "h", "i", "j"].map(row).join("")}</div>
@@ -46,7 +46,7 @@ const PAGE = `<!doctype html><meta charset="utf-8">
 </div>
 <script type="module">
 import { sortable } from "/sortable.js";
-window.log = { drops: [], clicks: [] };
+window.log = { drops: [], clicks: [], seen: [] };
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-open]");
   if (b) window.log.clicks.push(b.dataset.open);
@@ -56,7 +56,10 @@ sortable(document.getElementById("box"), {
   handle: "[data-handle]",
   list: "[data-list]",
   allow: (item, list) => list.dataset.list !== "shut",
+  onStart: () => window.log.seen.push("start"),
+  onEnd: () => window.log.seen.push("end"),
   onDrop: ({ item, list, from, prev, next }) =>
+    window.log.seen.push("drop") &&
     window.log.drops.push({
       item: item.dataset.item,
       list: list.dataset.list,
@@ -134,6 +137,11 @@ describe("den-ui sortable (issue 2546)", () => {
       { item: "c", list: "rest", from: "rest", prev: "e", next: "f" },
     ]);
     expect(await clicks(p)).toEqual([]);
+    expect(await p.evaluate(() => (window as any).log.seen)).toEqual([
+      "start",
+      "drop",
+      "end",
+    ]);
     await p.context().close();
   }, 60_000);
 

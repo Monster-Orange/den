@@ -187,8 +187,12 @@ export function sortable(root, options) {
     const d = finish();
     if (!d) return;
     swallowClick();
+    if (d.item.parentNode !== d.parent || d.item.nextSibling !== d.next)
+      drop(d);
     onEnd?.();
-    if (d.item.parentNode === d.parent && d.item.nextSibling === d.next) return;
+  }
+
+  function drop(d) {
     const list = listAt(d.item);
     const items = [...list.querySelectorAll(itemSel)];
     const i = items.indexOf(d.item);

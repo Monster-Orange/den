@@ -22,7 +22,7 @@ export interface SortableOptions {
   /** The row lifted: hold your repaints until onEnd. */
   onStart?: (item: HTMLElement) => void;
   onEnd?: () => void;
-  /** Dropped somewhere new. Never after Esc. */
+  /** Dropped somewhere new, before onEnd. Never after Esc. */
   onDrop?: (drop: SortableDrop) => void;
   longPress?: number;
   scroller?: Element;

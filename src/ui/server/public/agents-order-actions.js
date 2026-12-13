@@ -70,18 +70,21 @@ const moveDir = (r, dir, focusRow) => {
     : moveOrder(r, orderTo(groupOf(r), r.agent, dir), focusRow);
 };
 
-async function moveScoped(r, scope, to, focusRow) {
-  if (!to) return;
-  const shown = placed(scope.ids, r.agent, to);
+const moveScoped = (r, scope, to, focusRow) =>
+  to
+    ? saveShown(r, scope.within, placed(scope.ids, r.agent, to), {}, focusRow)
+    : undefined;
+
+async function saveShown(r, within, shown, { pinned }, focusRow) {
   await window.denShell.busyAction(
     "save",
-    (headers) =>
-      api(
-        "POST",
-        agentPath(r, "order"),
-        { within: scope.within, shown },
-        { headers },
-      ),
+    async (headers) => {
+      const post = (body) =>
+        api("POST", agentPath(r, "order"), body, { headers });
+      if (pinned !== undefined)
+        await api("POST", agentPath(r, "order"), { pinned });
+      await post({ within, shown });
+    },
     { button: rowButton(r) },
   );
   await refresh();
@@ -96,6 +99,36 @@ async function moveScoped(r, scope, to, focusRow) {
     st.root
       ?.querySelector(`#agl button.agr[data-id="${CSS.escape(r.id)}"]`)
       ?.focus();
+}
+
+function neighbourTo(ids, r) {
+  const peers = new Set(groupOf(r));
+  const i = ids.indexOf(r.agent);
+  const before = ids.slice(0, i).reverse().find((x) => peers.has(x));
+  if (before) return { after: before };
+  const after = ids.slice(i + 1).find((x) => peers.has(x));
+  return after ? { before: after } : null;
+}
+
+async function dropRow(r, { from, to, shown, near }) {
+  if (to === "pinned")
+    return saveShown(
+      r,
+      "pinned",
+      shown,
+      { pinned: r.pinned ? undefined : true },
+      true,
+    );
+  if (to === "mine")
+    return saveShown(
+      r,
+      "mine",
+      shown,
+      { pinned: from === "pinned" ? false : undefined },
+      true,
+    );
+  if (from === "pinned") await pinRow(r, false, false);
+  return moveOrder(r, neighbourTo(near, r), true);
 }
 
 async function moveOrder(r, to, focusRow) {
@@ -171,4 +204,4 @@ function announceOrder(text) {
   requestAnimationFrame(() => (el.textContent = text));
 }
 
-export { moveDir, moveOrder, orderItems, pinItems, pinRow };
+export { dropRow, moveDir, moveOrder, orderItems, pinItems, pinRow };

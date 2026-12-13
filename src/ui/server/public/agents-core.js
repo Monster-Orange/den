@@ -32,7 +32,6 @@ const st = {
   restarts: new Map(),
   restartRun: null,
   drag: null,
-  dragClick: false,
   reorderStopped: false,
   reorderBand: null,
   reconnect: reconnectOptions(undefined),
