@@ -4,7 +4,19 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.108] - unreleased
+## [0.4.109] - unreleased
+
+### Migrations
+
+- If the distribution's config file, `config/<product>.yml`, has `hub.url`, rename it to `hub.default_url`. Den now reads `hub.url` there as a fallback when `hub.default_url` is unset, and Doctor names it (`hub:old-url`) (issue 2500).
+
+### Added
+
+- Pin agents to the top of the list and keep your own order (issue 2546). Pin from the row's ⋯ menu or with Alt+P; Pinned stays on top in every view whatever the agent's state, and a new My order view keeps the order you set. Settings › Agents has the view as a setting.
+
+### Changed
+
+- The Agents panel names why a rotation is due (compactions, context size or daily hour), and says when compaction rotation is off. A queued handoff is one state with its steps and no main button (issue 2488).
 
 ### Added
 
@@ -12,8 +24,29 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A second Den on the machine can serve its own site addresses (issue 2584). A stack is no longer refused because another Den's route file holds some host inside its name's zone, such as that Den's own address `den.<name>.<domain>` against a stack `<name>`: it is refused (`host_taken`) for a host it would route itself, or when another Den's route file belongs to a stack of the same name, so a stack started before 0.4.107 keeps its name.
+- `den create --hub <url>` now writes `hub.default_url`, so Connect fills the address in. It refuses an address that isn't https or carries a login or password (issue 2500).
+- Swap use alone no longer stalls the test queue (issue 2512). New runs wait on swap only when it is over the limit and also growing fast, or free memory is low. A release-priority run goes ahead of a swap wait, and the gate status says which of the two caused it. Two new settings under Test gate set how much growth counts, and over how long.
+- On a Den that shares the machine's edge (`edge.managed: false`), a `stack up` that is refused, or fails before anything starts, no longer leaves a claim behind, so the other Den's `stack down` is not blocked (issue 2543).
+
+## [0.4.108] - 2026-12-12
+
+### Added
+
+- The UI kit's Markdown editor full screen can show a title line, a character count and the host form's own buttons, opt-in with `fullScreen: { title, summary, actions }` (issue 2586, den-ui 0.32.0).
+
+### Fixed
+
+- An agent can start and restart again once many other installs are registered on the machine (issue 2567). Its settings file no longer grows by about 48 KiB per other install: each other install's state folder is refused with a few short rules, and a throwaway install (a test or smoke run in the temp area) is no longer added to the person's install registry. A start whose settings file would pass the runtime's 2 MiB limit is refused with the code `settings_too_large`, not left to exit at once. `scripts/dist-smoke.sh` uses its own registry.
 - A stack route file the edge would reject can no longer take down every other stack's routes (issue 2408). `stack up` refuses to write a file whose router or service names another route file already uses, `edge up` and `stack up` set a bad route file aside in the edge's `rejected` folder and say so, and `edge status` and `edge routes` name such a file with its code instead of listing its routes as served.
+- A new test install is marked as one again when `gh` is signed in on the machine (issue 2567). `web up` saves the owner's GitHub name before the server starts, and the record of that change made the server take the new folder for an existing install, so a live check's test person and test operator were refused.
 - CI: the jobs that run the edge's Docker tests pull their images (Traefik, nginx, Caddy, curl) from a mirror first (`scripts/ci-prepull-images.sh`), so Docker Hub refusing an anonymous pull no longer fails a shard. An image the mirror lacks comes from Docker Hub, with a warning (issue 2558).
+
+### Security
+
+- Agents: a fix to how input reaches an agent.
+- Agents: a fix to how queued input is delivered.
+- Web: a new sign-in Setting.
 
 ## [0.4.107] - 2026-12-11
 
