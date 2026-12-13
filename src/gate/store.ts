@@ -863,9 +863,7 @@ export class GateStore {
     return this.now();
   }
 
-  settings(
-    patch?: GateSettingsPatch,
-  ): GateSettings & BoxSettings {
+  settings(patch?: GateSettingsPatch): GateSettings & BoxSettings {
     try {
       let v: Record<string, unknown>;
       try {
@@ -928,7 +926,10 @@ export class GateStore {
           GATE_DEFAULTS.memoryFreeMinPercent,
         ),
         vmMemoryShare: num("vm_memory_share", GATE_DEFAULTS.vmMemoryShare),
-        lockWaitSeconds: num("lock_wait_seconds", GATE_DEFAULTS.lockWaitSeconds),
+        lockWaitSeconds: num(
+          "lock_wait_seconds",
+          GATE_DEFAULTS.lockWaitSeconds,
+        ),
         ...swapSettings(num),
         overrunMarginMinutes: num(
           "overrun_margin_minutes",
@@ -1250,8 +1251,7 @@ export class GateStore {
   private locked<T>(fn: () => T): T {
     const lock = path.join(this.dir, "lock");
     fs.mkdirSync(this.dir, { recursive: true });
-    const wait =
-      this.lockWaitMs ?? this.settings().lockWaitSeconds * 1000;
+    const wait = this.lockWaitMs ?? this.settings().lockWaitSeconds * 1000;
     while (!takeLock(lock, wait, (l) => this.holderGone(l))) {
       if (wait > 0) noteLockGiveUp(this.dir, this.now());
       if (!this.patient) throw new GateLockBusy(lock);
@@ -2134,7 +2134,6 @@ export class GateStore {
     });
   }
 
-
   private settingsFile(): Record<string, unknown> {
     try {
       const v = JSON.parse(
@@ -2213,7 +2212,6 @@ export class GateStore {
     }
     return out;
   }
-
 
   runnerEntries(): RunnerEntry[] {
     return runnerEntriesOf(this.settingsFile().runner_entries);
@@ -2329,8 +2327,7 @@ export class GateStore {
         this.locked(() => {
           const st = readBoxStates(this.dir);
           const at = new Date(this.now()).toISOString();
-          for (const { n, r } of found)
-            st[n] = boxStateOf(r, at);
+          for (const { n, r } of found) st[n] = boxStateOf(r, at);
           writeBoxStates(this.dir, st);
           this.settle();
           return found.some((f) => f.r.state !== "open");
