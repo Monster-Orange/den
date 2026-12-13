@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A merged pull request no longer ends a worker that still has saved work (issue 2619): an unfinished handoff, a message to deliver, a question to you, a watch it asked for, or changes not merged. You can also mark an agent to keep running, and the list says why it stays.
 - Den now records it when it ends a worker whose pull requests are merged, and tells you, with a Resume button (issue 2618). The project's point of contact is told too.
 
 ## [0.4.109] - 2026-12-13
