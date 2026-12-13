@@ -43,6 +43,7 @@ export const UI_MODULES: readonly string[] = [
   "/agent-bands.js",
   "/agent-groups.js",
   "/agent-standing.js",
+  "/agents-keep.js",
   "/poc-card.js",
   "/workspace-picker.js",
   "/project-colour-picker.js",
