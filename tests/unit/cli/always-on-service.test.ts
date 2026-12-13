@@ -187,7 +187,11 @@ describe("the one-time offer for an existing install (a)", () => {
   it("login install, Setting unset: one bell note, once", () => {
     const s = store();
     const dir = tmp("den-offer-");
-    const d = { installed: () => "login" as const, keep: () => undefined };
+    const d = {
+      installed: () => "login" as const,
+      keep: () => undefined,
+      gaps: () => [],
+    };
     expect(noteKeepRunningOffer(s, dir, d)).toBe(true);
     expect(noteKeepRunningOffer(s, dir, d)).toBe(false);
     expect(s.added).toHaveLength(1);
@@ -199,7 +203,7 @@ describe("the one-time offer for an existing install (a)", () => {
     noteKeepRunningOffer(
       { add: (n) => void added.push(n as never) },
       tmp("den-offer-"),
-      { installed: () => "login", keep: () => undefined },
+      { installed: () => "login", keep: () => undefined, gaps: () => [] },
     );
     expect(added).toHaveLength(1);
     const item = {
@@ -226,6 +230,7 @@ describe("the one-time offer for an existing install (a)", () => {
       noteKeepRunningOffer(s, tmp("den-offer-"), {
         installed: () => installed,
         keep: () => keep,
+        gaps: () => [],
       }),
     ).toBe(false);
     expect(s.added).toHaveLength(0);

@@ -1,5 +1,6 @@
 import { listServicesWithManifests } from "../projects/manifest/workspace-manifests.js";
 import { agentOpAccess } from "../secrets/agent-op.js";
+import { githubIdentityRows } from "./doctor-agent-github.js";
 import { readSecretsConfig } from "../secrets/stores/index.js";
 import {
   OP_TOKEN_ENV,
@@ -100,5 +101,6 @@ export async function opAccessRow(
   const lines = checks.map((c) =>
     c.settings ? `${c.detail} (Settings › Secrets: ${c.settings})` : c.detail,
   );
-  return { checks, lines };
+  const gh = await githubIdentityRows(env);
+  return { checks: [...checks, ...gh.checks], lines: [...lines, ...gh.lines] };
 }

@@ -1305,7 +1305,9 @@ own stack names with the first Den's local CA, so it must be able to read
 that CA (`doctor` says when it can't).
 
 A running stack holds its name on the machine: the other Den is refused until
-`stack down`. `stack release <name>` clears a claim of this Den, or one whose
+`stack down`. The other Den is also refused a stack that would route a host its
+files already route. Its own addresses inside a stack's zone, such as
+`den.<name>.<domain>` for a stack `<name>`, don't block that stack. `stack release <name>` clears a claim of this Den, or one whose
 Den folder is gone (`doctor` lists those). Nothing clears one by itself.
 
 `tls: <id>` is short for `tls: { strategy: <id> }`. `config/local/user.yml`'s
@@ -1398,7 +1400,7 @@ notifications and troubleshooting. This section is the technical detail.
 ### Connect to Hub (HUB-1.7)
 
 Settings › Agents › Hub: type Hub's address (or keep the one the
-distribution set in `hub.url`) and press **Connect**. Hub opens; sign
+distribution set in `hub.default_url`) and press **Connect**. Hub opens; sign
 in, pick the company and approve this install. Hub sends you back to
 Settings, connected. Nobody copies a token or edits config.
 
@@ -3045,6 +3047,28 @@ running after logout. An install from before 0.4.63 with the Setting never
 set keeps its mode, because switching needs sudo; its web server offers it
 once in the bell ("Keep agents running after logout: Apply"), Settings
 shows the offer, and `doctor` names it. An explicit off stays off.
+
+**The tokens it must be able to read.** The always-on service has no login
+keychain. Before `service install` picks `always`, it checks two tokens: the
+secrets store's CLI token (`secrets.provider: 1password` or `doppler`) and
+`gh`'s. A new install that would lose either one takes `login` instead and
+says why. An install already in `always`, or one you asked to be `always`,
+is not switched: `service install` warns, and so does `doctor`.
+While either token is unreachable, the bell does not offer to turn it on, and
+turning it on in Settings shows which token is in the way.
+
+| Code                         | Fix                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `provider_token_unreachable` | `secrets.onepassword.token` or `secrets.doppler.token` set to `file:<path>` (mode 600), per user |
+| `gh_token_unreachable`       | `gh auth login --insecure-storage`, which keeps gh's token in a file                             |
+
+`secrets.doppler.token` takes the same values as
+`secrets.onepassword.token` below, and like it is read from
+`config/local/user.yml` only. With it set, Den runs `doppler` with
+`DOPPLER_TOKEN` and an empty config folder of its own, so set
+`secrets.doppler.project` and `config` too, unless the token is a service
+token. `env:<VAR>` counts only when the service's own environment has the
+variable, which it does not get from your shell.
 
 `doctor`'s **survives logout** row answers it in one word: `yes`, or `no`
 with why (no service, login mode, turned off, the job not loaded, or a
