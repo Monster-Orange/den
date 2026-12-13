@@ -81,7 +81,7 @@ const chromeShown = (p: Page) => p.getByRole("banner").isVisible();
 const listShown = (p: Page) => p.locator("#agl").isVisible();
 const fullButton = (p: Page) => p.locator('[data-act="full"]');
 const share = async (p: Page) => {
-  const box = (await p.locator("#agr .pane").boundingBox())!;
+  const box = (await p.locator("#agr [data-id][data-cols]").boundingBox())!;
   const view = p.viewportSize()!;
   return { w: box.width / view.width, h: box.height / view.height };
 };
@@ -123,7 +123,7 @@ describe("full window (issue 2546): the open agent fills the window", () => {
     const { s, id } = await withAgent();
     const { p } = await open(s, `open=${id}&layout=tabs`);
     await fullButton(p).waitFor({ timeout: 10_000 });
-    const inStrip = p.locator("#agr .pane [data-den-report]");
+    const inStrip = p.locator("#agr [data-cols] [data-den-report]");
     expect(await inStrip.isVisible()).toBe(false);
     await fullButton(p).click();
     await inStrip.waitFor({ state: "visible", timeout: 10_000 });

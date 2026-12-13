@@ -57,13 +57,22 @@ afterAll(async () => {
 
 const seen: string[] = [];
 const note = (what: string) => seen.push(`${Date.now()} ${what}`);
+const sessionOf = (url: string) =>
+  new URL(url).pathname.replace(/^\/api\/sessions\//, "");
+const typeOf = (m: string) => {
+  try {
+    return String((JSON.parse(m) as { type?: unknown }).type);
+  } catch {
+    return "";
+  }
+};
 const tap = (way: string, url: string, m: string | Buffer) => {
-  if (typeof m === "string" && /"type":"(re)?size"/.test(m))
-    note(`${way} ${url.split("/api/sessions/")[1]} ${m}`);
+  if (typeof m === "string" && ["size", "resize"].includes(typeOf(m)))
+    note(`${way} ${sessionOf(url)} ${m}`);
 };
 
 async function diagnose(p: Page, old: string, next: string) {
-  const panes = await p.$$eval(".pane", (els) =>
+  const panes = await p.$$eval("#agr [data-id]", (els) =>
     els.map((e) => ({
       ...(e as HTMLElement).dataset,
       visible: (e as HTMLElement).offsetParent !== null,
@@ -105,7 +114,7 @@ describe("issue 1641: a pane says its PTY's size only for the session it is on",
       /\/api\/sessions\/[^/?]+\/io(?:\?|$)/,
       async (ws) => {
         routed.push(ws.url());
-        note(`route ${ws.url().split("/api/sessions/")[1]}`);
+        note(`route ${sessionOf(ws.url())}`);
         if (!ws.url().includes(encodeURIComponent(old))) await held;
         const server = ws.connectToServer();
         ws.onMessage((m) => {
