@@ -132,6 +132,8 @@ export const KIT_FILES: readonly string[] = [
   "setting-field.css",
   "group-header.js",
   "group-header.css",
+  "sortable.js",
+  "sortable.css",
   "time.js",
   "attention.js",
   "preview.js",
@@ -302,6 +304,7 @@ export const KIT_PAGE_CSS: readonly string[] = [
   "/kit/busy.css",
   "/kit/dialog.css",
   "/kit/group-header.css",
+  "/kit/sortable.css",
 ];
 
 export function kitPage(html: string): string {

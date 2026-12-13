@@ -1,0 +1,41 @@
+[data-sort-root] {
+  -webkit-touch-callout: none;
+}
+
+@media (pointer: coarse) {
+  [data-sort-root] {
+    user-select: none;
+  }
+}
+
+[data-sorting],
+[data-sorting] * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+[data-sort-gap] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  opacity: 0.45;
+}
+
+.den-sort-ghost {
+  position: fixed !important;
+  z-index: var(--z-toast);
+  box-sizing: border-box;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--raised);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-dialog);
+  transform: rotate(1deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .den-sort-ghost {
+    transform: none;
+  }
+}
