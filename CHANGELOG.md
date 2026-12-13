@@ -9,6 +9,9 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A restart or a move that would be refused because the agent's settings file is too large now leaves the running agent running (issue 2567). Before, Den stopped it first, so the refusal left it down.
+- `agent_create` no longer answers ok when the new agent exits at once: it answers `exited_at_once` with the exit code and the agent's last lines (issue 2567).
+- Doctor warns before an agent's settings file reaches the runtime's size limit, and the refusal for a file that is too large says which list is the larger one and what to shorten (issue 2567).
+- Doctor no longer tells an install in the temp area to restart to join the install registry, and entries for installs that are gone leave the registry. An install on a disk that is only unplugged stays (issue 2567).
 
 ## [0.4.109] - 2026-12-13
 
