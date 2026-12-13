@@ -19,6 +19,7 @@ import {
 } from "../shared/agents/rotation.js";
 import type { SessionInfo } from "../sessions/types.js";
 import { readPocs } from "../shared/agents/standing.js";
+import { readRotateFile } from "../shared/agents/rotate-settings.js";
 import {
   type McpLoadFailure,
   mcpLoadFailures,
@@ -116,6 +117,7 @@ export interface AgentRow {
   noResume?: string;
   stoppedAt?: string;
   ended?: { why: "pr_done"; prs: string[] };
+  keeps?: string[];
   endedAt?: string;
   interruptedAt?: string;
   restartFailed?: { at: string; why: string; relaunchTried?: boolean };
@@ -332,6 +334,24 @@ export function checkWorkspaceName(where: string, ws: unknown): string {
   return k;
 }
 
+function addKeeps(
+  d: AgentsResolved,
+  rows: AgentRow[],
+  records: AgentRecord[],
+): void {
+  const marked = readRotateFile(d.stateDir()).overrides?.agent;
+  const byId = new Map(records.map((rec) => [rec.id, rec]));
+  for (const row of rows) {
+    const rec = row.agent ? byId.get(row.agent) : undefined;
+    if (!rec || row.standing) continue;
+    const keeps = [
+      ...(marked?.[rec.id]?.on_pr_merged === false ? ["marked"] : []),
+      ...(row.state === "running" ? (rec.keptFor ?? []) : []),
+    ];
+    if (keeps.length) row.keeps = keeps;
+  }
+}
+
 export async function listAgents(
   d: AgentsResolved,
   ws: string,
@@ -354,6 +374,7 @@ export async function listAgents(
   const rows = agentRows(sessions, records, d.stateDir(), policyResolver(d));
   addHelperCounts(d, rows, records);
   addRestartResume(d, rows, records);
+  addKeeps(d, rows, records);
   await addMcpStale(d, rows);
   addPersonaNewer(d, rows, records, ws);
   const ordered = inAgentOrder(

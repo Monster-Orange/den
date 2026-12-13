@@ -590,6 +590,12 @@ function attnParts(r, attn) {
   return { detail: r.attnSince ? ago(r.attnSince) : cwdText(r) };
 }
 
+function keepsTag(r) {
+  if (!r.keeps?.length) return "";
+  const why = r.keeps.map((k) => t(`ag.keep.why.${k}`)).join(", ");
+  return `<span class="tagx" data-keeps="${esc(r.keeps.join(" "))}">${esc(t("ag.keep.tag", { why }))}</span>`;
+}
+
 function rowHtml(r) {
   if (isStopped(r)) return stoppedHtml(r);
   const open = st.open.includes(r.id);
@@ -625,7 +631,7 @@ function rowHtml(r) {
   const gateTag = gateText
     ? `<span class="tagx" data-gate-tag>${esc(gateText)}</span>`
     : "";
-  const ctxTags = compactingTag(r) + instructionsTag(r);
+  const ctxTags = compactingTag(r) + instructionsTag(r) + keepsTag(r);
   const tags =
     rotTag || revokedTag || mTag || gateTag || ctxTags
       ? `<span class="agtags">${ctxTags}${revokedTag}${mTag}${gateTag}${rotTag}</span>`
@@ -694,7 +700,9 @@ function cardTip(r) {
   const s = r.launchd;
   const logout = s === "Aqua" || s === "LoginWindow";
   if (logout || s === "Background" || s === "System") {
-    lines.push(`${logout ? "⚠ " : ""}${t(logout ? "ag.where.logout" : "ag.where.bg")}`);
+    lines.push(
+      `${logout ? "⚠ " : ""}${t(logout ? "ag.where.logout" : "ag.where.bg")}`,
+    );
     attrs += ` data-tip-where="${logout ? "logout" : "bg"}"`;
   }
   const tips = overrideTips(r);

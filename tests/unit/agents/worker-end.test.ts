@@ -21,6 +21,7 @@ import { recentActions } from "../../../src/logs-audit/audit.js";
 import { NotificationStore } from "../../../src/notifications/notifications.js";
 import { setPoc } from "../../../src/shared/agents/standing.js";
 import { typeMessage } from "../../../src/ui/server/agent-say.js";
+import { savedWork } from "../../../src/agents/saved-work.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);
@@ -494,5 +495,74 @@ describe("issue 2618: ending a worker is recorded and told", () => {
     expect(rec(r).stoppedAt).toBeUndefined();
     expect(rows().length).toBe(before);
     expect(notices(r)).toHaveLength(0);
+  });
+});
+
+describe("issue 2619: saved work keeps a worker", () => {
+  const write = (r: Rig, file: string, text: string) => {
+    const to = path.join(r.stateDir, file);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, text);
+  };
+  const handoff = (next: string) =>
+    `## Objective\no\n## State\ns\n## Open items\nnone\n## How to QA\nq\n## Next step\n${next}\n`;
+  const sources: [string, string, string][] = [
+    ["handoff", "agent-files/planner/handoff.md", handoff("Check the box")],
+    [
+      "message",
+      "hub/deliveries-seen.json",
+      JSON.stringify({ held: { queue: { planner: [{}] } } }),
+    ],
+    [
+      "question",
+      "notifications.json",
+      JSON.stringify({
+        items: [{ subject: "agent:planner", msg: { key: "bell.m.asked" } }],
+      }),
+    ],
+    [
+      "watch",
+      "github/watches.json",
+      JSON.stringify({ watches: [{ agent: "planner", phase: "running" }] }),
+    ],
+    ["unreadable", "github/follow-ups.json", "{"],
+  ];
+
+  async function ready(r: Rig) {
+    await started(r);
+    turn(r);
+  }
+
+  it.each(sources)(
+    "keeps one with %s, and says so",
+    async (code, file, text) => {
+      const r = await rig();
+      await ready(r);
+      write(r, file, text);
+      await stays(r);
+      expect(savedWork(r.stateDir, rec(r))).toEqual([code]);
+      const row = (
+        await listAgents(resolveAgentsDeps(r.deps), "north", {})
+      ).find((a) => a.agent === "planner")!;
+      expect(row.keeps).toEqual([code]);
+    },
+  );
+
+  it("ends one whose handoff has nothing left", async () => {
+    const r = await rig();
+    await ready(r);
+    write(r, "agent-files/planner/handoff.md", handoff("Nothing."));
+    expect(await ticks(r, github("MERGED"), 0, 11)).toEqual(["ended"]);
+  });
+
+  it("one a person marked stays, and its row says so", async () => {
+    const r = await rig();
+    await ready(r);
+    setRotateValue(r.stateDir, "agent", "planner", "on_pr_merged", false);
+    await stays(r);
+    const row = (await listAgents(resolveAgentsDeps(r.deps), "north", {})).find(
+      (a) => a.agent === "planner",
+    )!;
+    expect(row.keeps).toEqual(["marked"]);
   });
 });

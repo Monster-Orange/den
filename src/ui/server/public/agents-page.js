@@ -2432,6 +2432,39 @@ function openSkillPackMenu(anchor, r, own) {
   });
 }
 
+const marked = (r) => !!r.keeps?.includes("marked");
+
+async function toggleKeep(r, button) {
+  const run = (headers) =>
+    api(
+      "PUT",
+      "/api/agents/rotation",
+      {
+        scope: "agent",
+        target: r.agent,
+        key: "on_pr_merged",
+        value: marked(r) ? null : false,
+      },
+      { headers },
+    );
+  try {
+    await window.denShell.busyAction("save", run, { button });
+  } catch {
+    return;
+  }
+  await refresh();
+}
+
+function keepItems(r, opener) {
+  if (r.kind !== "agent" || r.standing) return [];
+  return [
+    {
+      label: t(marked(r) ? "ag.keep.off" : "ag.keep.item"),
+      onSelect: () => void toggleKeep(r, opener),
+    },
+  ];
+}
+
 function runningMenuItems(r, b) {
   return [
     ...pinItems(r),
@@ -2439,6 +2472,7 @@ function runningMenuItems(r, b) {
     ...modeItems(r, b),
     ...skillPackItems(r, b),
     restartResumeItem(r),
+    ...keepItems(r, b),
     { label: t("ag.mv.item"), onSelect: () => openMove(r, b) },
     ...orderItems(r, !!b?.closest?.("#agl")),
   ];
@@ -2465,6 +2499,7 @@ function stoppedMenuItems(r, opener) {
         ]
       : []),
     restartResumeItem(r),
+    ...keepItems(r, opener),
     { label: t("ag.mv.item"), onSelect: () => openMove(r, opener) },
     ...orderItems(r, !!opener?.closest?.("#agl")),
     { label: t("ag.remove"), onSelect: () => void removeRow(r, opener) },
@@ -2499,6 +2534,9 @@ function detailsHtml(r, det) {
     ? `<button type="button" class="den-btn sm primary" data-agd="resume">${esc(t("ag.resume"))}</button>` +
       `<button type="button" class="den-btn sm" data-agd="fresh">${esc(t("ag.fresh"))}</button>`
     : `<button type="button" class="den-btn sm primary" data-agd="fresh">${esc(t("ag.fresh"))}</button>`;
+  const keep = r.standing
+    ? ""
+    : `<button type="button" class="den-btn sm" data-agd="keep">${esc(t(marked(r) ? "ag.keep.off" : "ag.keep.item"))}</button>`;
   return (
     `<div class="den-svp-h"><div class="den-svp-t"><span class="den-dot ${stateTone(r)} hollow" aria-hidden="true"></span>` +
     `<b title="${esc(name)}">${esc(name)}</b>` +
@@ -2507,6 +2545,7 @@ function detailsHtml(r, det) {
     (runtime ? `<span class="den-svp-ms">${esc(runtime)}</span>` : "") +
     `</div></div>` +
     `<div class="den-svp-acts">${first}<button type="button" class="den-btn sm" data-agd="remove">${esc(t("ag.remove"))}</button>` +
+    keep +
     (r.attachable
       ? `<button type="button" class="den-btn sm" data-agd="open">${esc(t("ag.det.output"))}</button>`
       : "") +
@@ -2613,6 +2652,7 @@ function detailsAct(e) {
   else if (which === "resume" || which === "fresh")
     void restartRow(r, which, opener ?? b);
   else if (which === "remove") void removeRow(r, opener ?? b);
+  else if (which === "keep") void toggleKeep(r, opener ?? b);
 }
 
 async function openDetails(r, opener) {
