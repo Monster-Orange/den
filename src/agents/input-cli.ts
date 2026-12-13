@@ -7,6 +7,7 @@ import {
   typedCheck,
   footerLength,
   inputLineEmpty,
+  screenText,
   trustPromptIn,
   plainTerminalText,
   trustAnswerKey,
@@ -107,7 +108,24 @@ export function draftWaiting(id: string): number {
 }
 
 const UNSENT_MS = 10 * 60_000;
-const unsent = new Map<string, { text: string; at: number; footer: number }>();
+interface Unsent {
+  text: string;
+  at: number;
+  footer: number;
+  screen: string;
+  covered?: boolean;
+}
+const unsent = new Map<string, Unsent>();
+
+function mayStillBeThere(
+  left: Unsent,
+  said: string,
+  rt: ReturnType<typeof getRuntime>,
+): boolean {
+  if (Date.now() - left.at >= UNSENT_MS) return false;
+  if (!left.covered && screenText(said) === left.screen) return true;
+  return !!rt?.inputPrompt && !inputLineEmpty(said, rt);
+}
 
 export async function sendFirstInstruction(
   d: AgentsResolved,
@@ -160,17 +178,21 @@ export async function sendFirstInstruction(
     }
     if (resume && check === "not_at_prompt") {
       resume = false;
-      unsent.delete(sessionId);
       check = agentScreenCheck(runtime, said);
     }
     if (check === "dialog") {
+      if (left) left.covered = true;
       o.onDialog?.();
       return false;
     }
-    if (!resume && left && left.text !== text && check === "ok") {
-      if (inputLineEmpty(said, rt)) unsent.delete(sessionId);
-      else if (typedCheck(said, rt, left.text, left.footer) === "ok")
+    if (!resume && left && check === "ok") {
+      const shown =
+        !inputLineEmpty(said, rt) &&
+        typedCheck(said, rt, left.text, left.footer) === "ok";
+      if (shown && left.text === text) resume = true;
+      else if (shown || mayStillBeThere(left, said, rt))
         check = "not_at_prompt";
+      else unsent.delete(sessionId);
     }
     if (check !== "ok") {
       o.onNotAtPrompt?.();
@@ -182,14 +204,18 @@ export async function sendFirstInstruction(
     const footer = resume ? left!.footer : footerLength(said);
     if (!resume) {
       c.write(sessionId, Buffer.from(b.body, "utf-8"));
-      unsent.set(sessionId, { text, at: Date.now(), footer });
+      const screen = screenText(said);
+      unsent.set(sessionId, { text, at: Date.now(), footer, screen });
       await new Promise((r) => setTimeout(r, 120));
     }
     const now = (await c.scrollback(sessionId, 256 * 1024)).toString("utf-8");
     const typed = typedCheck(now, rt, text, footer);
     if (typed !== "ok") {
-      if (typed === "dialog") o.onDialog?.();
-      else o.onNotAtPrompt?.();
+      if (typed === "dialog") {
+        const mine = unsent.get(sessionId);
+        if (mine) mine.covered = true;
+        o.onDialog?.();
+      } else o.onNotAtPrompt?.();
       return false;
     }
     unsent.delete(sessionId);
