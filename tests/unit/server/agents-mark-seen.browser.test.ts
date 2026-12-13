@@ -167,7 +167,9 @@ describe("Mark all seen (issue 2546)", () => {
     );
     expect(await doneIds()).toEqual([]);
     expect(
-      (await bands(p)).some(([b, ids]) => b !== "done" && ids.includes(ag.builder.sid)),
+      (await bands(p)).some(
+        ([b, ids]) => b !== "done" && ids.includes(ag.builder.sid),
+      ),
     ).toBe(true);
     await p.locator('[data-toast] [data-toast-btn="undo"]').click();
     await p.waitForSelector('#agl [data-band="done"]', { timeout: 10_000 });
@@ -179,7 +181,9 @@ describe("Mark all seen (issue 2546)", () => {
   const doneNow = async (p: Page) =>
     (await bands(p)).filter(([b]) => b === "done").flatMap(([, ids]) => ids);
   const press = async (p: Page, band = "done") => {
-    await p.locator(`#agl [data-band="${band}"] [data-act="mark-seen"]`).click();
+    await p
+      .locator(`#agl [data-band="${band}"] [data-act="mark-seen"]`)
+      .click();
     await p.locator('[data-toast] [data-toast-btn="undo"]').waitFor();
   };
   const reload = async (p: Page) => {
@@ -189,9 +193,9 @@ describe("Mark all seen (issue 2546)", () => {
     });
   };
   const finishAgain = async (name: string) => {
-    expect(
-      (await say(name, { event: "resumed", from: "prompt" })).status,
-    ).toBe(200);
+    expect((await say(name, { event: "resumed", from: "prompt" })).status).toBe(
+      200,
+    );
     expect((await say(name, { event: "finished" })).status).toBe(200);
   };
 
@@ -220,17 +224,29 @@ describe("Mark all seen (issue 2546)", () => {
     await finishAgain("builder");
   }, 60_000);
 
-  it("leaving the page before the toast goes keeps them seen", async () => {
+  it("leaving the page before the toast goes tells the server, in a request that outlives the page", async () => {
     if (skip()) return;
     const p = await open("/agents?ws=north");
     expect(await doneNow(p)).toEqual([ag.builder.sid]);
     await press(p);
-    await reload(p);
-    await p.waitForFunction(
-      () => !document.querySelector('#agl [data-band="done"]'),
-      undefined,
-      { timeout: 10_000 },
+    await p.evaluate(`(() => {
+      const real = window.fetch;
+      window.fetch = (url, init) => {
+        if (String(url).includes("/api/notifications/looking"))
+          window.__keepalive = init?.keepalive === true;
+        return real(url, init);
+      };
+    })()`);
+    const told = p.waitForResponse((r) =>
+      r.url().includes("/api/notifications/looking"),
     );
+    await p.evaluate(`window.dispatchEvent(new Event("pagehide"))`);
+    await told;
+    expect(await p.evaluate(`window.__keepalive`)).toBe(true);
+    expect(
+      await p.locator('[data-toast] [data-toast-btn="undo"]').count(),
+    ).toBe(1);
+    await reload(p);
     expect(await doneNow(p)).toEqual([]);
     await p.context().close();
     await finishAgain("builder");
@@ -256,6 +272,35 @@ describe("Mark all seen (issue 2546)", () => {
     await marked;
     await reload(p);
     expect(await doneNow(p)).not.toContain(ag.scribe.sid);
+    await p.context().close();
+  }, 60_000);
+
+  it("an agent that finished again before the toast goes is not told as seen", async () => {
+    if (skip()) return;
+    await finishAgain("builder");
+    await finishAgain("scribe");
+    const p = await open("/agents?ws=north");
+    const sent: string[] = [];
+    p.on("request", (r) => {
+      if (!r.url().includes("/api/notifications/looking")) return;
+      sent.push(...((r.postDataJSON() as { agents?: string[] }).agents ?? []));
+    });
+    await press(p);
+    await p.locator("[data-toast]").hover();
+    await finishAgain("builder");
+    await p.waitForSelector(
+      `#agl [data-band="done"] button[data-id="${ag.builder.sid}"]`,
+      { timeout: 10_000 },
+    );
+    const told = p.waitForResponse(
+      (r) =>
+        r.url().includes("/api/notifications/looking") &&
+        (r.request().postData() ?? "").includes(ag.scribe.id),
+    );
+    await p.locator('[data-toast] [data-toast-btn="close"]').click();
+    await told;
+    expect(sent).toContain(ag.scribe.id);
+    expect(sent).not.toContain(ag.builder.id);
     await p.context().close();
   }, 60_000);
 
