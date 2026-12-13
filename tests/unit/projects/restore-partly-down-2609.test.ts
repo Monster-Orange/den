@@ -24,11 +24,13 @@ type Runner =
   typeof import("../../../src/projects/environment-manager/service-runner.js");
 type Restore =
   typeof import("../../../src/projects/environment-manager/restore-on-boot.js");
+type Targets = typeof import("../../../src/projects/stacks/targets.js");
 type Health =
   typeof import("../../../src/projects/environment-manager/health.js");
 
 let runner: Runner;
 let restore: Restore;
+let targets: Targets;
 let health: Health;
 let tmp = "";
 const saved = { ...process.env };
@@ -84,6 +86,7 @@ beforeAll(async () => {
   runner =
     await import("../../../src/projects/environment-manager/service-runner.js");
   health = await import("../../../src/projects/environment-manager/health.js");
+  targets = await import("../../../src/projects/stacks/targets.js");
   restore =
     await import("../../../src/projects/environment-manager/restore-on-boot.js");
   const compose =
@@ -139,7 +142,22 @@ async function restart(): Promise<string[][]> {
       execs.push([...addrs]);
       return 0;
     },
-    mayBeUp: () => true,
+    mayBeUp: restore.mayStillBeUp(
+      [runner.resolveService("shop/cache", "default")!].map((s) => ({
+        address: "shop/cache",
+        repoName: s.repoName,
+        subsystem: s.subsystem,
+        repoPath: s.repoPath,
+        logPath: "/nowhere",
+        startedAt: new Date(),
+        workspaces: ["default"],
+      })),
+      {
+        bootedAt: 0,
+        running: null,
+        hidden: (d) => targets.hidesServices(d, targets.stacksOf("default")),
+      },
+    ),
     health: async (ws, address) => {
       const h = (
         await health.checkServiceHealth(
@@ -163,5 +181,19 @@ describe("issue 2609: a restart and a stack that is only partly up", () => {
   it("every service that `up` starts is running: left alone", async () => {
     up = ["worker", "cache"];
     expect(await restart()).toEqual([]);
+  });
+
+  it("a stack that uses `include:` gets up, whatever its check says", async () => {
+    const dir = runner.resolveService("shop/cache", "default")!.repoPath;
+    const file = path.join(dir, "docker-compose.yml");
+    const was = fs.readFileSync(file, "utf-8");
+    write(path.join(dir, "more.yml"), "services:\n  extra:\n    image: x\n");
+    fs.writeFileSync(file, `include:\n  - more.yml\n${was}`);
+    try {
+      up = ["worker", "cache"];
+      expect(await restart()).toEqual([["shop/cache"]]);
+    } finally {
+      fs.writeFileSync(file, was);
+    }
   });
 });

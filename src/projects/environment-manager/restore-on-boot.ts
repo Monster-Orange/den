@@ -87,6 +87,7 @@ export function mayStillBeUp(
     bootedAt: number | null;
     pruned?: ReadonlyMap<string, PrunedWhy>;
     running: Set<string> | null;
+    hidden?: (d: DaemonRecord) => boolean;
   },
 ): (address: string) => boolean {
   return (address) => {
@@ -94,6 +95,7 @@ export function mayStillBeUp(
     if (!d || o.bootedAt === null) return false;
     if (o.pruned?.has(address)) return false;
     if (!(new Date(d.startedAt).getTime() >= o.bootedAt)) return false;
+    if (o.hidden?.(d)) return false;
     return !isDaemonVerifiablyDead(d, o.running);
   };
 }
