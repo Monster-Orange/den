@@ -186,6 +186,15 @@ const standingFields = (stateDir: string, rec: AgentRecord, poc?: string) => ({
   ...(poc === rec.id ? { poc: true as const } : {}),
 });
 
+export const standingOf = (r: AgentRow) =>
+  r.standing
+    ? {
+        standing: r.standing,
+        sessionNo: r.sessionNo,
+        ...(r.poc ? { poc: r.poc } : {}),
+      }
+    : {};
+
 export function agentRows(
   sessions: SessionInfo[],
   records: AgentRecord[] = [],
