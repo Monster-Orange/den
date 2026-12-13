@@ -503,6 +503,60 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
     expect(await restarted()).toBe(true);
   }, 90_000);
 
+  it("issue 2276: the tick where a restarted agent has no answer yet keeps its pacing and try count; only a proven one resets them", async () => {
+    const { r, d } = await startedWhileHubFailed();
+    let at = Date.now();
+    const planner = { id: "planner", workspace: "north" };
+    let missing = [planner];
+    const rc = mcpReconnect(d, {
+      hubUp: async () => true,
+      attempts: () => 3,
+      missing: async () => missing,
+      pollMs: 20,
+      heldPollMs: 50,
+      backoffMs: 60_000,
+      now: () => at,
+    });
+    const restarted = async () => {
+      const before = r.made.length;
+      const began = await rc.tick();
+      if (!began.length) return false;
+      await until(() => r.made.length > before, 15_000, "a new session");
+      r.made.at(-1)?.emit("> ");
+      await rc.pending();
+      await until(() => rc.waiting().length === 0, 15_000, "the note typed");
+      return true;
+    };
+    const outOfTheList = async () => {
+      missing = [];
+      await rc.tick();
+      missing = [planner];
+    };
+    expect(await restarted()).toBe(true);
+    await outOfTheList();
+    at += 59_000;
+    expect(await restarted()).toBe(false);
+    at += 2_000;
+    expect(await restarted()).toBe(true);
+    await outOfTheList();
+    at += 61_000;
+    expect(await restarted()).toBe(false);
+
+    noteHubMcpInit(r.stateDir, "planner", { ok: true });
+    await outOfTheList();
+    noteHubMcpInit(r.stateDir, "planner", { ok: false, error: "hub (502)" });
+    expect(await restarted()).toBe(true);
+    at += 59_000;
+    expect(await restarted()).toBe(false);
+    at += 2_000;
+    expect(await restarted()).toBe(true);
+    at += 121_000;
+    expect(await restarted()).toBe(true);
+    await outOfTheList();
+    at += 600_000;
+    expect(await restarted()).toBe(false);
+  }, 90_000);
+
   it("0.4.48: started while Den couldn't read its Hub token (no Hub at all): once the token reads again, it is in the same list and gets the same restart", async () => {
     let hubUp = false;
     const r = await rig({
