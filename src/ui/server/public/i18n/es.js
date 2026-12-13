@@ -1665,7 +1665,7 @@
     "set.agents.settings_agent_powers.o.never": "Nunca",
     "set.server.login_env": "Los comandos usan tu perfil de shell",
     "set.server.login_env.d":
-      "Activado, los comandos de arranque, parada, reinicio y comprobación que __DEN_TITLE__ ejecuta por ti reciben las mismas variables que tu Terminal, también cuando se ejecuta en segundo plano. Los comandos que inicias tú las reciben todas. Los comandos iniciados de otra forma, y las comprobaciones de salud, las reciben sin los nombres que retiene la lista de retención de los agentes, como *_TOKEN: una comprobación que necesite una de ellas no la verá. __DEN_CLI__ config services.login_env=true",
+      "Activado, los comandos que __DEN_TITLE__ ejecuta reciben el entorno de tu shell de inicio de sesión, también cuando se ejecuta en segundo plano. __DEN_CLI__ config services.login_env=true",
     "set.server.login_env_skip": "Variables que nunca se toman de tu shell",
     "set.server.login_env_skip.d":
       "Nombres separados por comas que los comandos nunca reciben de tu perfil de shell. __DEN_CLI__ config services.login_env_skip=NAME,OTHER",

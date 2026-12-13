@@ -30,7 +30,7 @@ config and manifest changes a distribution must make to move to it under
 - Swap use alone no longer stalls the test queue (issue 2512). New runs wait on swap only when it is over the limit and also growing fast, or free memory is low. A release-priority run goes ahead of a swap wait, and the gate status says which of the two caused it. Two new settings under Test gate set how much growth counts, and over how long.
 - On a Den that shares the machine's edge (`edge.managed: false`), a `stack up` that is refused, or fails before anything starts, no longer leaves a claim behind, so the other Den's `stack down` is not blocked (issue 2543).
 - An action in a Settings pane, such as Read now under Personas, redraws the open pop-up in place (issue 2506, den-ui 0.33.0). It no longer closes and slides in again on a phone, and keeps its scroll and focus.
-- When Den runs in the background (launchd or systemd), the commands it runs for you, such as a service's up, down, restart and health checks, now get the same variables as your Terminal (issue 2507). Commands you start get all of them. Commands started any other way, and health checks, get them without the names the agents' hold list keeps back (such as `*_TOKEN`), so a check that needs one of those won't see it. Settings, Server turns it off or leaves names out (`services.login_env`, `services.login_env_skip`), and Doctor says when your shell profile couldn't be read.
+- Commands Den runs get your login shell's environment (PATH, tool homes); Settings › Server turns it off or skips names (issue 2507).
 
 ## [0.4.108] - 2026-12-12
 

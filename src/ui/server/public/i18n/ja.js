@@ -1607,7 +1607,7 @@
     "set.agents.settings_agent_powers.o.never": "許可しない",
     "set.server.login_env": "コマンドでシェルのプロファイルを使う",
     "set.server.login_env.d":
-      "オンにすると、__DEN_TITLE__ があなたに代わって実行する起動・停止・再起動・確認のコマンドは、バックグラウンドで動いていてもターミナルと同じ変数を受け取ります。あなたが開始したコマンドにはすべて渡ります。それ以外の方法で開始したコマンドとヘルスチェックには、エージェントの保留リストが止める名前(*_TOKEN など)を除いて渡されます。そのような変数が必要なチェックには見えません。__DEN_CLI__ config services.login_env=true",
+      "オンにすると、__DEN_TITLE__ が実行するコマンドは、バックグラウンドで動いていてもログインシェルの環境を受け取ります。__DEN_CLI__ config services.login_env=true",
     "set.server.login_env_skip": "シェルから取り込まない変数",
     "set.server.login_env_skip.d":
       "コマンドがシェルのプロファイルから受け取らない変数名をカンマで区切って指定します。__DEN_CLI__ config services.login_env_skip=NAME,OTHER",
