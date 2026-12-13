@@ -1,4 +1,5 @@
 import { agentPagePath } from "../shared/agent-links.js";
+import { HeldItems, tapHeld } from "./hub-held-items.js";
 import { hubTellsAgents } from "./hub-url.js";
 import path from "node:path";
 import type * as AgentOps from "../agents/agent-ops.js";
@@ -437,6 +438,13 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
   const { webDeps } = await import("../agents/agent-routes.js");
   if (loop && pumpTimer) return loop;
   const d = webDeps();
+  const held = new HeldItems({
+    file: path.join(getStateDir(), "hub", "held-told.json"),
+    exists: (id) => !!readRecord(getStateDir(), id),
+    state: (id) => ops.agentInputState(d, id, o.waiting()),
+    type: (id, text) => ops.typeIntoAgent(d, id, text, { onDraft: "refuse" }),
+    log: o.log,
+  });
   loop = new DeliveryLoop({
     hub: {
       stream: (lastId, signal) =>
@@ -451,11 +459,12 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
             signal,
           });
           yield "";
-          yield* chunks(res);
+          yield* tapHeld(chunks(res), (v) => held.take(v));
         })(),
       list: async (after) => {
         const a = await hubAndToken();
-        return a ? hub.hubListDeliveries(a.url, a.token, after) : [];
+        const take = { held: (v: unknown) => held.take(v) };
+        return a ? hub.hubListDeliveries(a.url, a.token, after, take) : [];
       },
       ack: async (id, body) => {
         const a = await hubAndToken();
@@ -586,7 +595,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
   pumpTimer = setInterval(() => {
     if (pumping) return;
     pumping = true;
-    void l.pump().finally(() => (pumping = false));
+    void Promise.all([l.pump(), held.pump()]).finally(() => (pumping = false));
   }, PUMP_MS);
   pumpTimer.unref();
   return l;
