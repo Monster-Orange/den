@@ -2,6 +2,7 @@ import { formatTime, formatTitle } from "/kit/time.js";
 import { bellPanelHtml } from "/kit/shell-html.js";
 import { hydrateBell } from "/kit/shell-client.js";
 import { openPeek, peekOpen, peekRefresh, peekTarget } from "/peek.js";
+import { rowActsHtml, runRowAct } from "/bell-row-acts.js";
 
 const POLL_MS = 5000;
 
@@ -137,12 +138,7 @@ function rowHtml(n, fold) {
     (fold?.count > 1
       ? `<button type="button" class="den-bell-x" data-bell="fold" data-key="${esc(fold.key)}" aria-expanded="${fold.open}" aria-label="${esc(tr("bell.rep", { n: fold.count - 1 }))}">×${fold.count}</button>`
       : "") +
-    (n.undo?.approval
-      ? `<button type="button" class="den-btn" data-bell="setting-undo" data-ap="${esc(n.undo.approval)}">${esc(tr("bell.undo"))}</button>`
-      : "") +
-    (n.resume?.agent
-      ? `<button type="button" class="den-btn" data-bell="agent-resume" data-ws="${esc(n.resume.workspace)}" data-agent="${esc(n.resume.agent)}">${esc(tr("bell.resume"))}</button>`
-      : "") +
+    rowActsHtml(n, tr, esc) +
     `<time datetime="${esc(n.at)}" title="${esc(formatTitle(n.at))}">${esc(bellAgo(n.at))}</time>` +
     (fold && !fold.rep && sw !== "waiting"
       ? `<button type="button" class="den-ib" data-bell="stop" data-sw="${esc(sw)}" title="${esc(tr("bell.stop"))}" aria-label="${esc(tr("bell.stop"))}">⊘</button>`
@@ -460,43 +456,6 @@ async function load() {
   }
 }
 
-async function resumeEnded(el) {
-  const { ws, agent } = el.dataset;
-  const shell = window.denShell;
-  const run = (headers) =>
-    shell.api(
-      "POST",
-      `/api/workspaces/${encodeURIComponent(ws)}/agents/${encodeURIComponent(agent)}/resume`,
-      {},
-      { headers },
-    );
-  try {
-    if (shell?.busyAction)
-      await shell.busyAction("agent-resume", run, {
-        button: el,
-        vars: { id: agent },
-      });
-    else await run({});
-  } catch (err) {
-    shell?.errorToast?.(err);
-  }
-}
-
-async function undoSetting(el) {
-  const approval = el.dataset.ap;
-  if (!approval) return;
-  const shell = window.denShell;
-  const run = (headers) =>
-    shell.api("POST", "/api/settings/undo", { approval }, { headers });
-  try {
-    if (shell?.busyAction)
-      await shell.busyAction("setting-undo", run, { button: el, vars: {} });
-    else await run({});
-  } catch (err) {
-    shell?.errorToast?.(err);
-  }
-}
-
 async function post(path, body) {
   try {
     // busy-ok: Mark read and Clear hold their button in paint()
@@ -796,13 +755,7 @@ export function initBell(doc = document) {
       await refresh();
       return;
     }
-    if (what === "agent-resume") {
-      await resumeEnded(el);
-      await refresh();
-      return;
-    }
-    if (what === "setting-undo") {
-      await undoSetting(el);
+    if (await runRowAct(what, el)) {
       await refresh();
       return;
     }

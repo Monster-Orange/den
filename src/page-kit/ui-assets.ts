@@ -14,6 +14,7 @@ export const UI_MODULES: readonly string[] = [
   "/settings-page.js",
   "/settings-save-opts.js",
   "/bell.js",
+  "/bell-row-acts.js",
   "/alerts.js",
   "/alert-sounds.js",
   "/den-sw.js",
