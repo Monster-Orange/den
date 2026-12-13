@@ -10,7 +10,10 @@ const agent = (id: string, name: string, session = 1) => ({
   name,
   session,
 });
-const standing = (poc: string | null, agents = [agent("lead", "Shop Lead")]) => ({
+const standing = (
+  poc: string | null,
+  agents = [agent("lead", "Shop Lead")],
+) => ({
   poc,
   agents,
 });
@@ -59,6 +62,13 @@ describe("issue 2435: the point of contact on the project page", () => {
     expect(html).toContain('data-poc=""');
     expect(acts(html)).toContain("poc-change");
     expect(acts(html)).not.toContain("poc-message");
+  });
+
+  it("a failed save keeps the picker open with the reason under it", () => {
+    const html = pocCardHtml(standing(null), { t, error: "not_standing" });
+    expect(html).toMatch(/data-panel="change">/);
+    expect(html).toMatch(/role="alert">not_standing</);
+    expect(html).toContain('aria-expanded="true"');
   });
 
   it("a project with no standing agent has no card", () => {

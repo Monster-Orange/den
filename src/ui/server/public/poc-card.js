@@ -23,10 +23,7 @@ const translate = (key, vars) => {
 };
 
 const esc = (s) =>
-  String(s ?? "").replace(
-    /[&<>"']/g,
-    (c) => `&#${c.charCodeAt(0)};`,
-  );
+  String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function initials(name) {
   return String(name ?? "")
@@ -51,10 +48,13 @@ function whoHtml(agent, t, state) {
   );
 }
 
-const button = (act, label, primary) =>
-  `<button type="button" class="den-btn sm${primary ? " primary" : ""}" data-act="${act}" aria-expanded="false">${esc(label)}</button>`;
+const button = (act, label, { primary, open } = {}) =>
+  `<button type="button" class="den-btn sm${primary ? " primary" : ""}" data-act="${act}" aria-expanded="${!!open}">${esc(label)}</button>`;
 
-export function pocCardHtml(standing, { t = translate, state = "" } = {}) {
+export function pocCardHtml(
+  standing,
+  { t = translate, state = "", error = "" } = {},
+) {
   if (!standing?.agents?.length) return "";
   const agent = standing.agents.find((a) => a.id === standing.poc);
   const options = [{ id: "", name: "—" }, ...standing.agents]
@@ -69,8 +69,10 @@ export function pocCardHtml(standing, { t = translate, state = "" } = {}) {
     `<section class="poc-card" aria-labelledby="poc-h" data-poc="${esc(agent?.id ?? "")}"${agent ? ` data-poc-session="${esc(agent.session)}"` : ""}${stateAttr}>` +
     `<h3 id="poc-h">${esc(t("pj.poc.title"))}</h3>` +
     `<div class="poc-row">${whoHtml(agent, t, state)}` +
-    (agent ? button("poc-message", t("pj.poc.message"), true) : "") +
-    button("poc-change", t("pj.poc.change")) +
+    (agent
+      ? button("poc-message", t("pj.poc.message"), { primary: true })
+      : "") +
+    button("poc-change", t("pj.poc.change"), { open: error }) +
     `</div>` +
     (agent
       ? `<form class="poc-panel" data-panel="message" hidden><div><strong>${esc(agent.name)}</strong> <span class="poc-dim">· ${esc(t("pj.poc.current"))}</span></div>` +
@@ -78,7 +80,8 @@ export function pocCardHtml(standing, { t = translate, state = "" } = {}) {
         `<div class="poc-send"><input name="text" class="den-input" autocomplete="off" aria-label="${esc(t("pj.poc.message"))}" placeholder="${esc(t("pj.poc.message"))}">` +
         `<button type="submit" class="den-btn sm primary" data-act="poc-send">${esc(t("pj.poc.send"))}</button></div></form>`
       : "") +
-    `<div class="poc-panel" data-panel="change" hidden><label>${esc(t("pj.poc.title"))} <select data-poc-pick>${options}</select></label>` +
+    `<div class="poc-panel" data-panel="change"${error ? "" : " hidden"}><label>${esc(t("pj.poc.title"))} <select data-poc-pick>${options}</select></label>` +
+    (error ? `<div class="err" role="alert">${esc(error)}</div>` : "") +
     `<div class="poc-dim">${esc(t("pj.poc.hint"))}</div></div>` +
     `</section>`
   );
@@ -108,9 +111,10 @@ async function read(ws) {
 
 export async function mountPocCard(host, ws) {
   const base = `/api/workspaces/${encodeURIComponent(ws)}`;
-  const draw = async () => {
+  const draw = async (error) => {
     const { standing, state } = await read(ws).catch(() => ({}));
-    if (host.isConnected) host.innerHTML = pocCardHtml(standing, { state });
+    if (host.isConnected)
+      host.innerHTML = pocCardHtml(standing, { state, error });
   };
   host.onclick = (e) => {
     const b = e.target.closest?.(
@@ -126,18 +130,23 @@ export async function mountPocCard(host, ws) {
   host.onchange = async (e) => {
     const pick = e.target.closest?.("[data-poc-pick]");
     if (!pick) return;
-    await window.denShell.busyAction(
-      "save",
-      (headers) =>
-        window.denShell.api(
-          "PUT",
-          `${base}/standing`,
-          { agent: pick.value || null },
-          { headers },
-        ),
-      { button: pick, inlineError: true },
-    );
-    await draw();
+    let error = "";
+    await window.denShell
+      .busyAction(
+        "save",
+        (headers) =>
+          window.denShell.api(
+            "PUT",
+            `${base}/standing`,
+            { agent: pick.value || null },
+            { headers },
+          ),
+        { button: pick, inlineError: true, quietFail: true },
+      )
+      .catch((err) => {
+        error = String(err?.message ?? err);
+      });
+    await draw(error);
   };
   host.onsubmit = async (e) => {
     e.preventDefault();
