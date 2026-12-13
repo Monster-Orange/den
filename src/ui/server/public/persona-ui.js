@@ -388,41 +388,26 @@ export function openAgentModeMenu(anchor, a, onDone) {
   });
 }
 
-export function overrideTagsHtml(r) {
+export function overrideTips(r) {
   const ov = r.overrides ?? [];
-  const tags = [];
+  const tips = [];
   if (ov.includes("runtime") && r.runtime)
-    tags.push(["", t("ov.runtime", { r: r.runtime }), "runtime"]);
+    tips.push(["runtime", t("ov.runtime", { r: r.runtime })]);
   if (ov.includes("model") && r.model)
-    tags.push(["", t("ov.model", { m: r.model }), "model"]);
+    tips.push(["model", t("ov.model", { m: r.model })]);
   if (ov.includes("version") && r.version)
-    tags.push([
-      "",
+    tips.push([
+      "version",
       r.version === "latest"
         ? t("ov.latest")
         : t("ver.pinned", { v: r.version }),
-      "version",
     ]);
-  if (r.mode) {
-    /* empty */
-  } else if (r.permission === "all")
-    tags.push(["warn", t("pm.tag.all"), "permission"]);
-  else if (r.permission === "auto")
-    tags.push(["", t("pm.tag.auto"), "permission"]);
-  else if (ov.includes("permission") && r.permission)
-    tags.push([
-      r.permission === "ask" ? "" : "warn",
-      t(`pm.tag.${r.permission}`),
-      "permission",
-    ]);
-  if (ov.includes("allow")) tags.push(["", t("ov.tools"), "allow"]);
-  if (r.newer) tags.push(["warn", t("ver.newer"), "newer"]);
-  return tags
-    .map(
-      ([cls, label, k]) =>
-        `<span class="tagx${cls ? ` ${cls}` : ""}" data-ov="${k}"${k === "newer" ? ` title="${esc(t("ver.newerOf", { v: r.newer }))}"` : ""}>${esc(label)}</span>`,
-    )
-    .join("");
+  const loose = r.permission === "all" || r.permission === "auto";
+  if (!r.mode && r.permission && (loose || ov.includes("permission")))
+    tips.push(["permission", t(`pm.tag.${r.permission}`)]);
+  if (ov.includes("allow")) tips.push(["allow", t("ov.tools")]);
+  if (r.newer) tips.push(["newer", t("ver.newerOf", { v: r.newer })]);
+  return tips;
 }
 
 

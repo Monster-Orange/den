@@ -114,6 +114,43 @@
       "Not delivered to {name}: it was removed. Messages: {n}",
     "bell.m.deliveryGone.no_agent":
       "Not delivered to {name}: this Den has no such agent. Messages: {n}",
+    "pj.poc.title": "Point of contact",
+    "pj.poc.session": "conversation {n}",
+    "pj.poc.running": "running",
+    "pj.poc.stopped": "stopped",
+    "pj.poc.always": "always answers under this name",
+    "pj.poc.message": "Message",
+    "pj.poc.change": "Change",
+    "pj.poc.none": "No point of contact yet",
+    "pj.poc.hint": "One per project. Only standing agents can be picked.",
+    "pj.poc.current": "current conversation",
+    "pj.poc.reach":
+      "Messages sent to this name reach whichever conversation is running.",
+    "pj.poc.send": "Send",
+    "ag.by.standing": "Standing",
+    "ag.standing.title": "Standing",
+    "ag.standing.workers": "Workers",
+    "ag.standing.poc": "point of contact",
+    "ag.standing.session": "{n} conversation",
+    "ag.standing.sessions": "{n} conversations",
+    "ag.standing.current": "Conversation {n}: current",
+    "ag.standing.ended": "Conversation {n}: ended ({why})",
+    "ag.standing.endedKept": "Conversation {n}: ended ({why}), handoff kept",
+    "ag.end.compactions": "compactions",
+    "ag.end.pr-merged": "its pull request merged",
+    "ag.end.context": "context passed the size limit",
+    "ag.end.daily": "daily rotation hour",
+    "ag.end.manual": "relaunched by hand",
+    "ag.end.resume_failed": "the conversation couldn't resume",
+    "ag.end.start": "started again",
+    "ag.end.fresh": "started fresh",
+    "ag.end.rotation": "rotated",
+    "ag.end.bring-in": "brought in",
+    "ag.why.poc": "Point of contact",
+    "ag.why.lead": "{group} lead",
+    "ag.why.member": "Group member ({role})",
+    "ag.why.inGroup": "{group} member",
+    "ag.why.persona": "Standing persona",
   };
 })((window.denMessages = window.denMessages || {}));
 
@@ -126,6 +163,15 @@
     "set.server.pin_commit.o.pr": "Pull request",
     "set.server.pin_commit.o.off": "Off",
     "set.server.pin_commit.find": "pin update commit",
+    "set.server.ready_probe": "Readiness check, in seconds",
+    "set.server.ready_probe.d":
+      "How long one check that __DEN_TITLE__ is up waits for its answer. A busy machine answers late; a late answer still counts. __DEN_CLI__ config web.ready_probe_seconds=10",
+    "set.server.tools_probe": "Den tools' check of this install, in seconds",
+    "set.server.tools_probe.d":
+      "How long an agent's Den tools wait for __DEN_TITLE__ to say it is this install before a call is refused. A busy __DEN_TITLE__ answers late; a late answer still counts. The next call checks again. __DEN_CLI__ config web.tools_probe_seconds=30",
+    "set.server.address_check_timeout": "Address check wait",
+    "set.server.address_check_timeout.d":
+      "How long __DEN_TITLE__ waits for an address to answer when it checks that the address reaches this __DEN_TITLE__, before it prints or opens it. __DEN_CLI__ config web.address_check_timeout_seconds=5",
     "set.server.edge_publish_addresses": "Proxy addresses",
     "set.server.edge_publish_addresses.d":
       "Comma-separated IP addresses the proxy publishes its ports on, for example 127.0.0.1, 100.64.0.5. IPv6 goes in brackets: [::1]. Keep 127.0.0.1 to open it on this machine. Empty: every address. Takes effect at the next __DEN_CLI__ edge up.",
@@ -133,6 +179,47 @@
     "op.field": "Token (ops_…)",
     "op.removeTitle": "Remove the 1Password token?",
     "op.removeBody": "Agents started from now on can't read 1Password.",
+    "gh.field": "Token (ghp_… or github_pat_…)",
+    "gh.removeTitle": "Remove the GitHub token?",
+    "gh.removeBody":
+      "Agents started from now on work as you on GitHub again.",
+    "gh.err.write":
+      "Den couldn't write the token file on this machine. Check that the disk isn't full, then save again.",
+    "gh.err.token":
+      "That doesn't look like a token. Paste the whole token on one line.",
+    "gh.err.person":
+      "Only a person can change this. Open Settings in your own browser.",
+    "gh.err.other": "Check that Den is running, then try again.",
+    "set.cli.github_token": "GitHub token for agents",
+    "set.cli.github_token.d":
+      "A GitHub token that agents get when they start, so gh and git work as whoever the token belongs to (a machine login, not you). Saved on this machine in a file only you can read. It is never shown.",
+    "ag.pin": "Pin to top",
+    "ag.unpin": "Unpin",
+    "ag.pinned": "{id} pinned",
+    "ag.unpinned": "{id} unpinned",
+    "ag.band.pinned": "Pinned",
+    "ag.band.mine": "Everyone else, in your order",
+    "ag.by.mine": "My order",
+    "ag.hint.pin": "Alt + P pins or unpins an agent.",
+    "set.agents.list_view":
+      "Agents list view",
+    "set.agents.list_view.d":
+      "Need puts agents that want you first, Project groups them by project, My order keeps the order you set. Pinned agents stay on top in all three.",
+    "set.agents.list_view.o.need":
+      "Need",
+    "set.agents.list_view.o.project":
+      "Project",
+    "set.agents.list_view.o.mine":
+      "My order",
+    "ag.markSeen": "Mark all seen",
+    "ag.markedSeen": "{n} finished agents marked seen",
+    "ag.markedSeen.one": "{n} finished agent marked seen",
+    "ag.import": "Import…",
+    "ag.full": "Full window",
+    "ag.fullTip": "Full window (F)",
+    "ag.fullExit": "Exit full window",
+    "ag.fullExitTip": "Exit full window (Esc)",
+    "ag.startMore": "More ways to start an agent",
     "set.agents.hub_delivery_max_queue_days": "Hub items kept for",
     "set.agents.hub_delivery_max_queue_days.d":
       "How many days Den keeps a Hub comment or message waiting for an agent that can't take it yet (stopped, busy, or asking you something): 1 to 365. After that Den drops it and tells you it wasn't delivered. The clock restarts when Den restarts. __DEN_CLI__ config hub.delivery_max_queue_days=7",
@@ -153,5 +240,12 @@
     "ap.det.persona_copy_all.hub": "Copies to the Hub at {hub}.",
     "ap.det.persona_copy_all.then":
       "Each copy is private to you in Hub. Nothing in Hub is overwritten.",
+    "keep.gap.store":
+      "The always-on service can't open {store}'s token in the login keychain. Keep that token in a file, or turn this off.",
+    "keep.gap.gh":
+      "The always-on service can't open gh's token in the login keychain. Run gh auth login --insecure-storage, or turn this off.",
+    "keep.keyring":
+      "{store} keeps its token in the login keychain, and the always-on service can't open that. Turn off Keep agents running after logout, then save the sign-in token again.",
+    "keep.keyring.store": "The secrets store",
   });
 })(window.denMessages);

@@ -18,7 +18,7 @@ import {
 import {
   loadHold,
   memoryHold,
-  swapHold,
+  swapHoldFor,
   localRoom,
   queueOrder,
   type GateEntry,
@@ -454,7 +454,7 @@ export function assign(
   load?: number,
   cores?: number,
   freeMem?: number | null,
-  swapGb?: number | null,
+  swap?: Parameters<typeof swapHoldFor>[2],
 ): { id: string; box?: string }[] {
   const holders = entries.filter((e) => e.grantedAt);
   const room = localRoom(entries, s);
@@ -465,11 +465,11 @@ export function assign(
   const reserved = new Set<string>();
   const out: { id: string; box?: string }[] = [];
   const cap = (n: string) => boxes.find((b) => b.name === n);
-  const memHeld =
-    !!memoryHold(entries, s, freeMem) || !!swapHold(entries, s, swapGb);
+  const memHeld = !!memoryHold(entries, s, freeMem);
+  const swapFor = swapHoldFor(entries, s, swap, freeMem);
   const free = (place: string, w: GateEntry): boolean => {
     if (reserved.has(key(place, w.kind))) return false;
-    if (place === "local") return !memHeld && room.fits(w);
+    if (place === "local") return !memHeld && !swapFor(w) && room.fits(w);
     const b = cap(place);
     return !!b && b.open && (used[place] ?? 0) < b.slots;
   };

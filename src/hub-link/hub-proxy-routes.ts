@@ -64,7 +64,12 @@ export interface HubProxyDeps {
   }) => Promise<
     HubUpstream | { refused: "agent_removed" | "agent_unreadable" } | null
   >;
-  onMcpInit?: (agentId: string, o: { ok: boolean; error?: string }) => void;
+  onMcpInit?: (
+    agentId: string,
+    o: { ok: boolean; error?: string },
+    askedAt: string,
+  ) => void;
+  onMcpSession?: (agentId: string) => void;
   onMcpToolsList?: (
     agentId: string,
     o: { ok: boolean; error?: string },
@@ -85,6 +90,36 @@ export function hubProxyAllowed(sub: string): boolean {
   if (/(^|\/)\.\.?(\/|$)|%2f|%5c|\\/i.test(sub)) return false;
   if (/^\/api\/notifications(\/[^/]+)?\/read\/?$/i.test(sub)) return false;
   return HUB_PROXY_PATHS.some((r) => pathMatches(r, sub));
+}
+
+function initNotes(
+  req: http.IncomingMessage,
+  sub: string,
+  method: string,
+  agentId: string,
+  deps: Pick<HubProxyDeps, "onMcpInit" | "onMcpSession">,
+): (ok: boolean, error?: string) => void {
+  const askedAt = new Date().toISOString();
+  const inSession = !!req.headers["mcp-session-id"];
+  const quietly = (note: () => void) => {
+    try {
+      note();
+    } catch {
+      /* empty */
+    }
+  };
+  if (sub === "/mcp" && inSession) quietly(() => deps.onMcpSession?.(agentId));
+  const init = sub === "/mcp" && method === "POST" && !inSession;
+  return (ok, error) => {
+    if (!init) return;
+    quietly(() =>
+      deps.onMcpInit?.(
+        agentId,
+        ok ? { ok } : { ok, ...(error ? { error } : {}) },
+        askedAt,
+      ),
+    );
+  };
 }
 
 export async function handleHubProxy(
@@ -126,8 +161,7 @@ export async function handleHubProxy(
     return true;
   }
   const agentId = p.actor.slice("agent:".length);
-  const init =
-    sub === "/mcp" && method === "POST" && !req.headers["mcp-session-id"];
+  const noteInit = initNotes(req, sub, method, agentId, deps);
   const answered = (status: number | null, error?: string) => {
     if (!deps.onHubAnswer) return;
     try {
@@ -136,17 +170,6 @@ export async function handleHubProxy(
         status,
         ...(error !== undefined ? { error } : {}),
       });
-    } catch {
-      /* empty */
-    }
-  };
-  const noteInit = (ok: boolean, error?: string) => {
-    if (!init || !deps.onMcpInit) return;
-    try {
-      deps.onMcpInit(
-        agentId,
-        ok ? { ok } : { ok, ...(error ? { error } : {}) },
-      );
     } catch {
       /* empty */
     }
@@ -178,6 +201,10 @@ export async function handleHubProxy(
       session: p.session.id ?? p.session.name,
     })
     .catch(() => null);
+  if (req.socket.destroyed) {
+    noteInit(false, "the agent stopped waiting for Den");
+    return true;
+  }
   if (up && "refused" in up) {
     const gone = up.refused === "agent_removed";
     answered(null, gone ? "agent removed" : "agent record unreadable");
