@@ -102,6 +102,21 @@ function terminalsHref() {
     : "/terminals";
 }
 
+async function toggleStandingHistory(act) {
+  const key = act.dataset.key;
+  if (st.standingOpen.delete(key)) return paintList();
+  st.standingOpen.add(key);
+  paintList();
+  const ws = key.slice(0, key.indexOf("/"));
+  const r = await api(
+    "GET",
+    `/api/workspaces/${encodeURIComponent(ws)}/standing`,
+  ).catch(() => null);
+  for (const a of r?.agents ?? [])
+    st.standingHistory[`${ws}/${a.id}`] = a.sessions;
+  paintList();
+}
+
 function setBy(by) {
   st.by = BY.includes(by) ? by : "need";
   try {
@@ -2781,6 +2796,7 @@ export async function mountAgentsPage(root) {
       const which = act.dataset.act;
       if (which === "tools-restart-all") return void restartAllForTools(act);
       if (which === "groups-retry") return void loadGroups(true);
+      if (which === "standing-history") return void toggleStandingHistory(act);
       if (which === "remove-stopped") return void removeStoppedInView(act);
       if (which === "resume-all") return void resumeAll(act);
       if (which === "review") return review();

@@ -1,4 +1,5 @@
 import { attnSub, bandsOf, byNeed } from "/agent-bands.js";
+import { standingOffered, standingViewHtml } from "/agent-standing.js";
 import { groupsLineHtml, groupsOffered, groupsViewHtml, viewSwitchHtml } from "/agent-groups.js";
 import { toolsBarHtml } from "/agents-bar.js";
 import { CLI, SERVER_WS, TITLE, esc, rowOf, st, t } from "/agents-core.js";
@@ -158,6 +159,7 @@ function paintList() {
   const byGroup =
     PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
   const byProject = PAGE !== "terminal" && st.by === "project";
+  const standing = PAGE !== "terminal" && standingOffered(inView);
   const none = `<div class="none">${esc(t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
   let body;
   if (PAGE === "terminal") body = terminalsBodyHtml();
@@ -168,6 +170,16 @@ function paintList() {
       groupsUrl: st.groupsRead.groupsUrl,
       order: need,
     });
+  else if (standing && st.by === "standing")
+    body =
+      standingViewHtml(running, {
+        t,
+        rowHtml,
+        groups: st.groupsRead?.groups,
+        open: st.standingOpen,
+        history: st.standingHistory,
+        order: need,
+      }) + stoppedGroupHtml(stopped);
   else if (byProject) {
     const groups = shown
       .map((ws) => ({
@@ -214,7 +226,7 @@ function paintList() {
   setList(
     el,
     notes.join("") +
-      viewSwitchHtml(st.groupsRead, st.by, t) +
+      viewSwitchHtml(st.groupsRead, st.by, t, standing) +
       body +
       `<div class="aghint" id="agl-hint">${esc(t(`ag.hint.${shownLayout()}`))} ${esc(t("ag.hint.keys"))}</div>`,
   );
