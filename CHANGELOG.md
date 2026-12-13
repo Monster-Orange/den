@@ -14,6 +14,7 @@ config and manifest changes a distribution must make to move to it under
 
 - On a test bed, the fixture person can start, stop and restart a service on local from Den's pages (issue 2451), so a release check can click those buttons.
 - Pin agents to the top of the list and keep your own order (issue 2546). Pin from the row's ⋯ menu or with Alt+P; Pinned stays on top in every view whatever the agent's state, and a new My order view keeps the order you set. Settings › Agents has the view as a setting.
+- The Agents list is calmer (issue 2546). A card shows the name, persona, state and last activity, plus markers only for things that need action; the mode, where it runs and the runtime moved to the card's hover and the open agent. A Mark all seen button on the Done, not seen header marks every finished agent seen, with Undo. Start agent has a menu with Import (was Bring in). On a phone the layout switch and the keyboard hint are hidden.
 
 ### Changed
 
@@ -21,6 +22,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A new install no longer picks the always-on service when that would break its secrets store (issue 2571). `service install` checks that the store's CLI token and `gh`'s token can be read without the login keychain; if not, a new install takes `login` and names each one and its fix (`provider_token_unreachable`, `gh_token_unreachable`). An install already in `always` is not switched; `service install` and Doctor warn. New per-user setting `secrets.doppler.token` (`file:`, `env:` or `keychain:`).
 - After `stack up` writes a route file, Den reads the edge's log for the file provider's error (issue 2408). If the edge could not load the file, Den moves it to the edge's `rejected` folder and `stack up` fails with its code, so a file only Traefik can refuse cannot stop the other stacks' routes. It returns as soon as the stack's route answers for the first time, waits three seconds at most, and `edge up` waits once for all the stacks it rewrites.
 - Saving the agents' sign-in token no longer says only "Save failed" when the secrets store keeps its own token in the login keychain and Den runs as the always-on service (issue 2571). The answer carries the code `keyring_unavailable` and names the store, and Settings says why and what to do: turn off Keep agents running after logout, then save the token again. Any other store failure still shows its own reason.
 - Starting a stack or its main service is no longer skipped as "already up" when one of its services has no container (issue 2536). Such a stack now reads as down until every service that `up` starts is running.
