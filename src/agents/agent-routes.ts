@@ -109,7 +109,6 @@ import {
 } from "./agent-route-helpers.js";
 import { applyModesNow } from "./agent-upkeep.js";
 import { removeBlockers } from "./remove-blockers.js";
-import { handleStandingRoutes } from "./standing-routes.js";
 
 const AGENTS_PATH =
   /^\/api\/workspaces\/([^/]+)\/agents(?:\/([^/]+)\/(stop|resume|fresh|relaunch|remove|name|paths|persona|keep|settings|mode|handoff|clear-helpers|compacting-clear|restart|link|move|folder|file|say|order))?$/;
@@ -138,7 +137,6 @@ export async function handleAgentRoutes(
 ): Promise<boolean> {
   const m = AGENTS_PATH.exec(pathname);
   const rp = RUNTIME_PATH.exec(pathname);
-  if (await handleStandingRoutes(req, res, pathname, deps)) return true;
   const pp = PERSONA_PATH.exec(pathname);
   const plain = PLAIN_PATH.exec(pathname);
   const conv = CONVERSATIONS_PATH.exec(pathname);
@@ -272,8 +270,7 @@ export async function handleAgentRoutes(
       ? null
       : (deps.hubConnect ?? defaultConnect)?.lastResult();
     const { hubEditions } = await import("../hub-link/hub-editions.js");
-    const { readDenConfig, readUserConfig } =
-      await import("../shared/den-config.js");
+    const { readDenConfig, readUserConfig } = await import("../shared/den-config.js");
     let editions = null;
     try {
       editions = hubEditions(readDenConfig().hub_editions);
