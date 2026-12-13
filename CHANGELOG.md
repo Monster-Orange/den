@@ -4,7 +4,13 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.109] - unreleased
+## [0.4.110] - unreleased
+
+### Added
+
+- The Agents list shows what an open dialog asks (issue 2583). An agent stopped on a dialog from its runtime now reads as waiting on you, with the question and the choices on its row. When several agents sit on the same dialog, the bell has one note that says how many. The MCP tool `agent_screen` reads such a screen as text. Den never answers a dialog.
+
+## [0.4.109] - 2026-12-13
 
 ### Migrations
 
@@ -12,7 +18,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
-- The Agents list shows what an open dialog asks (issue 2583). An agent stopped on a dialog from its runtime now reads as waiting on you, with the question and the choices on its row. When several agents sit on the same dialog, the bell has one note that says how many. The MCP tool `agent_screen` reads such a screen as text. Den never answers a dialog.
 - Each project can have one standing agent as its point of contact (issue 2435). The Projects page shows who it is, with Message and Change, Den tells Hub, and the Agents list has a Standing view with why each standing agent stays and its earlier conversations.
 - Agents can work as their own GitHub account (issue 2568). Settings › Secrets has a new field, "GitHub token for agents": paste a machine account's token and Den saves it in a file only you can read (never shown again). Agents started after that have `GH_TOKEN` set, and git uses it over https for github.com, including for a repo whose remote is `git@github.com:` or `ssh://git@github.com/`, without rewriting the repo. Your own shells, git config and `gh` login are not touched, and with no token set agents start as before. If the token can't be read, the agent still starts, `git` and `gh` are refused by github.com, and it never uses your login or your SSH key for GitHub. Doctor has a new row naming the GitHub account agents act as, or saying they use your own account. Config: `agents.github.token` (`file:`, `keychain:` or `env:`) in `config/local/user.yml`.
 - On a test bed, the fixture person can start, stop and restart a service on local from Den's pages (issue 2451), so a release check can click those buttons.
