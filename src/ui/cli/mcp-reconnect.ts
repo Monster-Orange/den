@@ -78,6 +78,18 @@ const idleNoDialog = async (
   !(await agentDialogKind(d, id)) &&
   (await agentInputState(d, id, new Set(), quietMs)) === "idle";
 
+function logTold(
+  log: ((line: string) => void) | undefined,
+  id: string,
+  t: { told: true } | { told: false; why: string },
+): void {
+  log?.(
+    t.told
+      ? `agent ${id}: restarted to load Hub's tools`
+      : `agent ${id}: restarted to load Hub's tools; its note wasn't typed (${t.why})`,
+  );
+}
+
 function restartPacing(baseMs: number, now: () => number) {
   const tries = new Map<string, number>();
   const restarted = new Map<string, { n: number; at: number }>();
@@ -144,12 +156,6 @@ export function mcpReconnect(
     return null;
   };
   const notes = new Map<string, { held: boolean }>();
-  const told = (id: string, t: { told: true } | { told: false; why: string }) =>
-    opts.log?.(
-      t.told
-        ? `agent ${id}: restarted to load Hub's tools`
-        : `agent ${id}: restarted to load Hub's tools; its note wasn't typed (${t.why})`,
-    );
   const tell = async (
     id: string,
     workspace: string,
@@ -178,7 +184,7 @@ export function mcpReconnect(
       if (t) {
         notes.delete(id);
         if (n.held) opts.cleared?.(id);
-        told(id, t);
+        logTold(opts.log, id, t);
         return;
       }
       (opts.later ?? ((f, ms) => void setTimeout(() => void f(), ms).unref()))(
