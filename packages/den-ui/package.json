@@ -76,6 +76,7 @@
     "./setting-field.css": "./src/setting-field.css",
     "./group-header": "./src/group-header.js",
     "./group-header.css": "./src/group-header.css",
+    "./full-window": "./src/full-window.js",
     "./sortable": "./src/sortable.js",
     "./sortable.css": "./src/sortable.css",
     "./marks/*": "./src/marks/*",

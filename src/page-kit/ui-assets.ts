@@ -133,6 +133,7 @@ export const KIT_FILES: readonly string[] = [
   "setting-field.css",
   "group-header.js",
   "group-header.css",
+  "full-window.js",
   "sortable.js",
   "sortable.css",
   "time.js",
