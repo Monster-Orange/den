@@ -30,7 +30,6 @@ export interface Notification extends NoteActs {
   subject: string;
   scope: string;
   text: string;
-  link?: string;
   at: string;
   read: boolean;
   hubRead?: boolean;
@@ -545,7 +544,6 @@ export class NotificationStore {
       scope: string;
       text: string;
       msg?: NoteMsg;
-      link?: string;
     } & NoteActs,
   ): Notification | null {
     if (this.muted(n.subject, n.scope)) return null;
@@ -563,7 +561,6 @@ export class NotificationStore {
         if (msg) same.msg = msg;
         else delete same.msg;
         same.at = at;
-        if (n.link) same.link = n.link;
         Object.assign(same, noteActs(n));
         out = same;
       } else {
@@ -575,7 +572,6 @@ export class NotificationStore {
           scope: n.scope,
           text,
           ...(msg ? { msg } : {}),
-          ...(n.link ? { link: n.link } : {}),
           ...noteActs(n),
           at,
           read: false,
