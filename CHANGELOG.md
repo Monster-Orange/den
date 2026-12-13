@@ -4,11 +4,32 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.108] - unreleased
+## [0.4.109] - unreleased
+
+### Migrations
+
+- If the distribution's config file, `config/<product>.yml`, has `hub.url`, rename it to `hub.default_url`. Den now reads `hub.url` there as a fallback when `hub.default_url` is unset, and Doctor names it (`hub:old-url`) (issue 2500).
 
 ### Added
 
 - `stack exec <stack> <service> -- <command…>` runs one command inside a running stack service, and agents have the same as the MCP tool `service_exec` (issue 2178). The words after `--` go to the program as they are (no shell, no terminal); Den exits with the command's exit code, and `--timeout` stops it (default 300 seconds). The tool always waits for the person's Allow, whatever the approval policy says, showing the stack, the service and the exact argv, and answers with the exit code and the output, each at most 64 KB and redacted; an argv too long for the Allow to show in full is refused, and a timeout says the command may still be running in the container. `stack exec` is a person's command: an agent uses the tool. It is refused for a stack Den didn't start, a service that isn't running and an empty command.
+- Pin agents to the top of the list and keep your own order (issue 2546). Pin from the row's ⋯ menu or with Alt+P; Pinned stays on top in every view whatever the agent's state, and a new My order view keeps the order you set. Settings › Agents has the view as a setting.
+
+### Changed
+
+- The Agents panel names why a rotation is due (compactions, context size or daily hour), and says when compaction rotation is off. A queued handoff is one state with its steps and no main button (issue 2488).
+
+### Fixed
+
+- A second Den on the machine can serve its own site addresses (issue 2584). A stack is no longer refused because another Den's route file holds some host inside its name's zone, such as that Den's own address `den.<name>.<domain>` against a stack `<name>`: it is refused (`host_taken`) for a host it would route itself, or when another Den's route file belongs to a stack of the same name, so a stack started before 0.4.107 keeps its name.
+- `den create --hub <url>` now writes `hub.default_url`, so Connect fills the address in. It refuses an address that isn't https or carries a login or password (issue 2500).
+- Swap use alone no longer stalls the test queue (issue 2512). New runs wait on swap only when it is over the limit and also growing fast, or free memory is low. A release-priority run goes ahead of a swap wait, and the gate status says which of the two caused it. Two new settings under Test gate set how much growth counts, and over how long.
+- On a Den that shares the machine's edge (`edge.managed: false`), a `stack up` that is refused, or fails before anything starts, no longer leaves a claim behind, so the other Den's `stack down` is not blocked (issue 2543).
+
+## [0.4.108] - 2026-12-12
+
+### Added
+
 - The UI kit's Markdown editor full screen can show a title line, a character count and the host form's own buttons, opt-in with `fullScreen: { title, summary, actions }` (issue 2586, den-ui 0.32.0).
 
 ### Fixed

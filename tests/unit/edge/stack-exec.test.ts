@@ -359,6 +359,35 @@ describe("what is refused", () => {
     expect(execCalls()).toEqual([]);
   });
 
+  it("a route file from before claims, of a stack by this name in another Den, refuses; another Den's unrelated host in the name's zone does not", () => {
+    s.routes = { app: "web:80" };
+    const dynamic = path.join(ctx.edge.stateDir, "dynamic");
+    fs.mkdirSync(dynamic, { recursive: true });
+    const old = path.join(dynamic, "stack-shop-main.yml");
+    const router = (name: string, host: string) =>
+      `http:\n  routers:\n    ${name}:\n      rule: Host(\`${host}\`)\n      service: ${name}\n`;
+    fs.writeFileSync(old, router("stack-shop-app", "app.shop.acme.localhost"));
+    ctx.edge = { ...ctx.edge, managed: false } as EdgeConfig;
+    expect(() => assertExecable(ctx, s, "web")).toThrow(
+      /stack_claim\.host_taken/,
+    );
+    const other = { id: "ffffffffffffffff", name: "other", root: tmp };
+    const header = JSON.stringify({ ...other, stack: "den", networks: [] });
+    fs.writeFileSync(
+      old,
+      `# den-claim: ${header}\n${router("r", "den.shop.acme.localhost")}`,
+    );
+    expect(() => assertExecable(ctx, s, "web")).not.toThrow();
+    fs.writeFileSync(
+      old,
+      `# den-claim: ${header}\n${router("r", "APP.shop.acme.localhost")}`,
+    );
+    expect(() => assertExecable(ctx, s, "web")).toThrow(
+      /host app\.shop\.acme\.localhost belongs to/,
+    );
+    expect(execCalls()).toEqual([]);
+  });
+
   it("when whose the containers are cannot be told", () => {
     listFails = true;
     expect(() => assertExecable(ctx, s, "web")).toThrow(/not known: refused/);

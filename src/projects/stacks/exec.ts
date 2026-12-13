@@ -110,7 +110,7 @@ export function assertExecable(
   service: string,
 ): void {
   const project = projectName(s.name, ctx.workspace);
-  assertStackFree(ctx.edge, s.name);
+  assertStackFree(ctx.edge, s.name, Object.keys(s.routes));
   if (!projectOwnership(ctx, s, ASK_TIMEOUT_MS).known)
     throw new Error(
       `stack ${s.name}: the containers of ${project} could not be listed, so whose they are is not known: refused`,
