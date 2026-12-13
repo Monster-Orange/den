@@ -6,12 +6,12 @@ import {
 } from "../../../src/ui/server/agents-layout-pref.js";
 
 describe("agents.list_view (#2546)", () => {
-  it("unset or hand-broken: need", () => {
-    expect(agentsListView({})).toBe("need");
+  it("unset or hand-broken: null, so the page keeps its own", () => {
+    expect(agentsListView({})).toBeNull();
     for (const bad of ["group", 3, null, "Mine"])
       expect(
         agentsListView({ agents: { list_view: bad } } as UserConfig),
-      ).toBe("need");
+      ).toBeNull();
   });
 
   it("set: need, project or mine; null clears it, and an empty agents block goes", () => {

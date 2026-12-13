@@ -262,6 +262,38 @@ describe.each(ENGINES)("Issue 2546 in %s: pins and My order", (engine) => {
     await p.context().close();
   }, 90_000);
 
+  it("the chosen list view is the same in every browser; group stays this browser's own", async () => {
+    if (skip()) return;
+    resetAll();
+    const reload = async (p: Page): Promise<void> => {
+      await p.reload();
+      await p.locator(row(sid.cy)).waitFor({ timeout: 20_000 });
+    };
+    const pressed = (p: Page, by: string): Promise<string | null> =>
+      p
+        .locator(`[data-by-switch] button[data-by="${by}"]`)
+        .getAttribute("aria-pressed");
+    const one = await open(engine);
+    await one.evaluate(() => sessionStorage.setItem("keep-view", "1"));
+    await one.evaluate(() => localStorage.setItem("den-agents-by", "project"));
+    await reload(one);
+    expect(await pressed(one, "project")).toBe("true");
+    await viewTab(one, "need");
+    const two = await open(engine);
+    await viewTab(two, "mine");
+    await reload(one);
+    expect(await pressed(one, "mine")).toBe("true");
+    await one.evaluate(() => localStorage.setItem("den-agents-by", "group"));
+    await reload(one);
+    expect(await pressed(one, "need")).toBe("true");
+    expect(
+      await one.evaluate(() => localStorage.getItem("den-agents-by")),
+    ).toBe("group");
+    resetAll();
+    await one.context().close();
+    await two.context().close();
+  }, 90_000);
+
   it("at 390 wide the row's ⋯ is 44 px tall and pins; nothing scrolls sideways", async () => {
     if (skip()) return;
     resetAll();
