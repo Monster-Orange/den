@@ -821,7 +821,7 @@
     "keep.gap.store":
       "El servicio siempre activo no puede abrir el token de {store} en el llavero de inicio de sesión. Guarda ese token en un archivo o desactiva esta opción.",
     "keep.gap.gh":
-      "Tampoco puede abrir el token de gh. Ejecuta gh auth login --insecure-storage o desactiva esta opción.",
+      "El servicio siempre activo no puede abrir el token de gh en el llavero de inicio de sesión. Ejecuta gh auth login --insecure-storage o desactiva esta opción.",
     "keep.keyring":
       "{store} guarda su token en el llavero de inicio de sesión y el servicio siempre activo no puede abrirlo. Desactiva «Mantener los agentes al cerrar sesión» y vuelve a guardar el token de acceso.",
     "keep.keyring.store": "El almacén de secretos",
