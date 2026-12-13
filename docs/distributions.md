@@ -1305,7 +1305,9 @@ own stack names with the first Den's local CA, so it must be able to read
 that CA (`doctor` says when it can't).
 
 A running stack holds its name on the machine: the other Den is refused until
-`stack down`. `stack release <name>` clears a claim of this Den, or one whose
+`stack down`. The other Den is also refused a stack that would route a host its
+files already route. Its own addresses inside a stack's zone, such as
+`den.<name>.<domain>` for a stack `<name>`, don't block that stack. `stack release <name>` clears a claim of this Den, or one whose
 Den folder is gone (`doctor` lists those). Nothing clears one by itself.
 
 `tls: <id>` is short for `tls: { strategy: <id> }`. `config/local/user.yml`'s
@@ -1398,7 +1400,7 @@ notifications and troubleshooting. This section is the technical detail.
 ### Connect to Hub (HUB-1.7)
 
 Settings › Agents › Hub: type Hub's address (or keep the one the
-distribution set in `hub.url`) and press **Connect**. Hub opens; sign
+distribution set in `hub.default_url`) and press **Connect**. Hub opens; sign
 in, pick the company and approve this install. Hub sends you back to
 Settings, connected. Nobody copies a token or edits config.
 

@@ -139,6 +139,7 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
     expect(await row(p, "scout").getAttribute("data-state")).toBe("stopped");
     expect(await acts(p, "scout")).toEqual(["resume", "row-more"]);
     expect(await menuOf(p, "scout")).toEqual([
+      "Pin to top",
       "Start fresh",
       `${RR}persona's`,
       "Move to project…",
@@ -313,6 +314,7 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
     const p = await open("north");
     expect(await acts(p, "lookout")).toEqual(["fresh", "row-more"]);
     expect(await menuOf(p, "lookout")).toEqual([
+      "Pin to top",
       `${RR}persona's`,
       "Move to project…",
       "Move up",
