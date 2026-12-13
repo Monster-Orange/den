@@ -147,6 +147,29 @@ describe("a config-only change to the distribution (issue 2443, item 4)", () => 
     expect(t.said).toEqual(["take", "bell.m.settingsChanged"]);
   });
 
+  const blocked: ["notify" | "auto", boolean][] = [
+    ["notify", false],
+    ["auto", true],
+  ];
+  it.each(blocked)(
+    "%s: a folder Den left alone is not reported as needing a restart",
+    async (mode, canRestart) => {
+      const t = pass(mode, true, false);
+      const notices: { key: string; vars: Record<string, string> }[] = [];
+      t.d.notice = (_v, _t, msg) => void notices.push(msg);
+      t.d.takeSettings = async () => "blocked-why";
+      if (canRestart)
+        t.d.restartForSettings = async () => ({ ok: false, error: "x" });
+      await settingsPass(t.d);
+      expect(notices).toEqual([
+        {
+          key: "bell.m.settingsBlocked",
+          vars: { who: expect.any(String), why: "blocked-why" },
+        },
+      ]);
+    },
+  );
+
   it("auto waits for the agent's turn to end", async () => {
     const t = pass("auto", false);
     await settingsPass(t.d);

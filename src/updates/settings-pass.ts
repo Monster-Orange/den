@@ -25,16 +25,24 @@ export async function settingsPass(d: SettingsPassDeps): Promise<void> {
   if (!change || told.get(d) === change.id) return;
   const who = change.by ?? "The maintainer";
   const reason = `${who} changed this Den's settings`;
+  const version = `settings-${change.id.slice(0, 8)}`;
   const say = () =>
     d.notice(
-      `settings-${change.id.slice(0, 8)}`,
+      version,
       `${who} changed this Den's settings; Den needs a restart`,
-      { key: "bell.m.settingsChanged", vars: { who } },
+      {
+        key: "bell.m.settingsChanged",
+        vars: { who },
+      },
     );
   const takeNow = async () => {
     const why = await d.takeSettings?.(change.id);
-    if (why) d.log?.(`update check: settings: ${why}`);
-    say();
+    if (!why) return say();
+    d.log?.(`update check: settings: ${why}`);
+    d.notice(version, `${who} changed this Den's settings: ${why}`, {
+      key: "bell.m.settingsBlocked",
+      vars: { who, why },
+    });
   };
   if (mode === "auto") {
     if (!(await d.idle().catch(() => false))) return;

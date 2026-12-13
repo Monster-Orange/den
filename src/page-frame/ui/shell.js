@@ -4286,6 +4286,8 @@
       "{who} moved this __DEN_TITLE__ to {v}. Allow the update when it suits you",
     "bell.m.settingsChanged":
       "{who} changed this __DEN_TITLE__'s settings; __DEN_TITLE__ needs a restart",
+    "bell.m.settingsBlocked":
+      "{who} changed this __DEN_TITLE__'s settings, but __DEN_TITLE__ couldn't take them: {why}",
     "bell.m.updateFailed": "__DEN_TITLE__ couldn't update to {v}: {why}",
     "bell.m.updateWaits":
       "__DEN_TITLE__'s update to {v} waits: the __DEN_TITLE__ agent is waiting on your Allow",

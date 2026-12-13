@@ -3523,6 +3523,8 @@
       "{who} がこの __DEN_TITLE__ を {v} に移しました。都合のよいときに更新を許可してください",
     "bell.m.settingsChanged":
       "{who} がこの __DEN_TITLE__ の設定を変更しました。__DEN_TITLE__ の再起動が必要です",
+    "bell.m.settingsBlocked":
+      "{who} がこの __DEN_TITLE__ の設定を変更しましたが、__DEN_TITLE__ は取り込めませんでした: {why}",
     "bell.m.updateFailed": "__DEN_TITLE__ を {v} に更新できませんでした: {why}",
     "bell.m.updateWaits":
       "__DEN_TITLE__ の {v} への更新は待機中です: __DEN_TITLE__ エージェントがあなたの許可を待っています",

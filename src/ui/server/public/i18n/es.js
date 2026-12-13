@@ -3642,6 +3642,8 @@
       "{who} movió este __DEN_TITLE__ a {v}. Permite la actualización cuando te venga bien",
     "bell.m.settingsChanged":
       "{who} cambió los ajustes de este __DEN_TITLE__; __DEN_TITLE__ necesita reiniciarse",
+    "bell.m.settingsBlocked":
+      "{who} cambió los ajustes de este __DEN_TITLE__, pero __DEN_TITLE__ no pudo aplicarlos: {why}",
     "bell.m.updateFailed": "__DEN_TITLE__ no pudo actualizarse a {v}: {why}",
     "bell.m.updateWaits":
       "La actualización de __DEN_TITLE__ a {v} espera: el agente de __DEN_TITLE__ espera tu permiso",
