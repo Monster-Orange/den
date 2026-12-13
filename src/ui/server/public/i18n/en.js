@@ -90,6 +90,16 @@
     "pe.hub.allow": "Allow…",
     "pe.hub.waits": "Waits for your Allow: {what}",
     "pe.hub.allowed": "Allowed: {what}",
+    "pe.from.hub_default": "Hub default",
+    "pe.from.local": "Local change",
+    "pe.from.hub_strict": "Hub strict",
+    "pe.ov.title": "Mode and commands for {n}",
+    "pe.ov.change": "Change mode and commands…",
+    "pe.ov.useHub": "Use Hub's value",
+    "pe.ov.locked":
+      "Admins change it in Hub under Settings › Company › Personas.",
+    "pe.ov.saved": "Saved {n}",
+    "ag.det.perms": "Mode and commands",
     "pe.copy.ok": "Copy to Hub",
     "pe.copy.title": "Copy {n} to Hub?",
     "pe.copy.body":

@@ -27,6 +27,7 @@ import { dropTo, orderTo, orderable } from "/agent-order.js";
 
 import { attachFiles, guardPageDrops, pickFiles } from "/term-drop.js";
 import { openHelpers, wireHelperRows } from "/agent-helpers.js";
+import { permsSection, reportFoot } from "/agent-perms.js";
 import {
   commandProblem,
   filterBarHtml,
@@ -2500,6 +2501,7 @@ function detailsHtml(r, det) {
         comp +
         due,
     ) +
+    permsSection(det) +
     sec("ag.det.lastAsk", ask) +
     sec(
       "ag.det.where",
@@ -2509,8 +2511,6 @@ function detailsHtml(r, det) {
     reportFoot()
   );
 }
-
-const reportFoot = () => window.denShell?.reportFoot?.() ?? "";
 
 function placeDetails() {
   if (!agd.el) return;

@@ -1,0 +1,137 @@
+import { commandRefusal } from "./persona-form.js";
+import { esc, forgetPersonaDetails, personaName } from "./persona-ui.js";
+
+const t = (key, vars) => window.denShell?.t?.(key, vars) ?? key;
+const INTENTS = ["ask", "edits", "auto", "all"];
+const ID = { mode: "po-mode", commands: "po-cmds" };
+
+export function sourceOf(p) {
+  const froms = [p.permissionFrom, p.commandsFrom];
+  if (froms.includes("override")) return "local";
+  if (p.permissionLocked) return "hub_strict";
+  return froms.includes("hub_default") ? "hub_default" : null;
+}
+
+export function sourceChip(p) {
+  const from = sourceOf(p);
+  return from
+    ? [
+        `<span class="tagx" data-chip="source" data-from="${from}" translate="no">${esc(t(`pe.from.${from}`))}</span>`,
+      ]
+    : [];
+}
+
+export const strictNote = (p) =>
+  p.permissionLocked
+    ? `<span class="pe-desc" data-why="strict_locked">${esc(t("pe.ov.locked"))}</span>`
+    : "";
+
+export function overrideItem(p, item) {
+  if (p.origin !== "hub") return "";
+  return p.permissionLocked
+    ? strictNote(p)
+    : item("override", t("pe.ov.change"));
+}
+
+export function overrideBody(p, { permission, allowedCommands }) {
+  const was = p.allowedCommands ?? [];
+  const body = {};
+  if (p.permissionFrom === "override" || permission !== (p.permission || "ask"))
+    body.permission = permission;
+  if (
+    p.commandsFrom === "override" ||
+    JSON.stringify(allowedCommands) !== JSON.stringify(was)
+  )
+    body.allowedCommands = allowedCommands;
+  return Object.keys(body).length ? body : null;
+}
+
+export async function openOverride(p, { onSaved }) {
+  const [{ formDialog }] = await Promise.all([
+    import("/kit/settings-shell.js"),
+    import("/page-kit/ui/dialog-den.js").then((m) => m.useDenWords()),
+  ]);
+  const url = `/api/personas/${encodeURIComponent(p.id)}/hub-override`;
+  const overridden = sourceOf(p) === "local";
+  const save = async (body) => {
+    await window.denShell.api("POST", url, body);
+    forgetPersonaDetails();
+    window.denShell?.toast?.(t("pe.ov.saved", { n: personaName(p) }));
+    void onSaved?.();
+  };
+  const fd = formDialog(
+    {
+      id: "pe-ov-dlg",
+      title: t("pe.ov.title", { n: personaName(p) }),
+      form: {
+        submit: t("pe.save"),
+        cancel: { label: t("ag.cancel"), action: "cancel" },
+        rows: [
+          {
+            kind: "picker",
+            id: ID.mode,
+            name: "permission",
+            label: t("pe.perms"),
+            style: "seg",
+            value: p.permission || "ask",
+            options: INTENTS.map((m) => ({ value: m, label: t(`pm.${m}`) })),
+          },
+          {
+            kind: "multipicker",
+            id: ID.commands,
+            name: "allowedCommands",
+            label: t("pe.extra"),
+            value: [...(p.allowedCommands ?? [])],
+            groups: [],
+            free: true,
+            addLabel: t("pf.cmdAdd"),
+            empty: t("pf.cmdNone"),
+          },
+          ...(overridden
+            ? [
+                {
+                  kind: "action",
+                  id: "po-hub",
+                  label: t("pe.ov.useHub"),
+                  buttons: [{ label: t("pe.ov.useHub"), action: "useHub" }],
+                },
+              ]
+            : []),
+        ],
+      },
+    },
+    {
+      opener:
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : undefined,
+      validate: (id, value) =>
+        id === ID.commands ? commandRefusal(value, t) : null,
+      onAction: async (action) => {
+        if (action === "cancel") return fd.close();
+        if (action !== "useHub") return;
+        try {
+          await save({ clear: true });
+          fd.close();
+        } catch (err) {
+          window.denShell?.errorToast?.(err);
+        }
+      },
+      onSubmit: async (data) => {
+        const form = new FormData(fd.form);
+        const body = overrideBody(p, {
+          permission: String(form.get("permission") ?? data.permission),
+          allowedCommands: [
+            ...new Set(
+              form
+                .getAll("allowedCommands")
+                .map((c) => String(c).trim())
+                .filter(Boolean),
+            ),
+          ],
+        });
+        if (body) await save(body);
+      },
+    },
+  );
+}

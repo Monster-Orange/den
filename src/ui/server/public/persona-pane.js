@@ -15,6 +15,12 @@ import {
   renderPersonasSettings,
   runtimeLabel,
 } from "./persona-ui.js";
+import {
+  openOverride,
+  overrideItem,
+  sourceChip,
+  strictNote,
+} from "./persona-override.js";
 
 const ROW = "agents.personas";
 const t = (key, vars) => window.denShell?.t?.(key, vars) ?? key;
@@ -124,8 +130,9 @@ function hubRow(p) {
         ? [chip("share", shareLabel(info, data.hub.company))]
         : []),
       ...stale(p),
+      ...sourceChip(p),
     ],
-    badgesShown: 3,
+    badgesShown: 4,
     badgesInline: true,
     reason: esc(
       [p.role || p.id, modelLine(p), by, usedBy(p.id)]
@@ -134,6 +141,7 @@ function hubRow(p) {
     ),
     extra:
       description(p) +
+      strictNote(p) +
       (ask
         ? `<span class="pe-ask" data-ask="${waiting ? "waiting" : "allowed"}">${esc(t(waiting ? "pe.hub.waits" : "pe.hub.allowed", { what: asked(ask) }))}</span>`
         : ""),
@@ -409,6 +417,7 @@ async function run(x, id, anchor) {
     const p = await personaDetail(id);
     if (x === "latest") await useLatest(p, anchor);
     else if (x === "copy") await copyToHub(p, anchor);
+    else if (x === "override") await openOverride(p, { onSaved: refresh });
     else if (x === "del") await remove(p, anchor);
     else
       openPersonaEditor({ data, src: p, dup: x === "dup", onSaved: refresh });
@@ -436,6 +445,7 @@ async function menu(anchor, id) {
       `<div class="pe-menu" role="menu">` +
       item(mine ? "edit" : "view", t(mine ? "pe.editB" : "pe.view")) +
       item("dup", t("pe.dup")) +
+      overrideItem(p, item) +
       (mine && data.hub.state !== "unlinked"
         ? item("copy", `${t("pe.copy.ok")}…`)
         : "") +
