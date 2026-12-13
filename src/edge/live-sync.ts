@@ -136,7 +136,7 @@ export function withSyncLock<T>(
             fs.renameSync(lock, gone);
             fs.rmSync(gone, { force: true });
           } catch {
-            /* taken by another waiter */
+            continue;
           }
         }
         continue;
@@ -316,7 +316,7 @@ function recordOutcome(
         fs.rmSync(pendingFile(stateDir), { force: true });
     } else fs.rmSync(pendingFile(stateDir), { force: true });
   } catch {
-    /* the copy's own result is what counts */
+    return;
   }
 }
 
@@ -413,6 +413,6 @@ function recordSignature(stateDir: string, sig: string): void {
       (sig || routeSignature(stateDir)) + "\n",
     );
   } catch {
-    /* the timer then sees a change and copies again */
+    return;
   }
 }

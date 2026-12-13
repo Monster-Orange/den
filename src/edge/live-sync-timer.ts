@@ -89,3 +89,10 @@ export function createCopyRetry(
     return "started";
   };
 }
+
+export function startCopyRetry(
+  readConfig: Parameters<typeof createCopyRetry>[0],
+): void {
+  const retry = createCopyRetry(readConfig);
+  setInterval(() => void retry(), 2000).unref();
+}

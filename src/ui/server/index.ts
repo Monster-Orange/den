@@ -1,5 +1,5 @@
 
-import { createCopyRetry } from "../../edge/live-sync-timer.js";
+import { startCopyRetry } from "../../edge/live-sync-timer.js";
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
 import {
   takeTestInstallLaunchFlag,
@@ -239,7 +239,7 @@ import {
   ensureSnapshot,
   readPageBefore,
   searchSystemHistory,
-  pruneDeadSnapshots,
+  pruneDeadSnapshotsAtStart,
   isSafeServiceName,
   tailArgv,
 } from "../../logs-audit/log-history.js";
@@ -10736,13 +10736,7 @@ void CRASH_GATE.then(() => {
     startUpdateCheck();
     startHeldWritesBell();
     startEnvHoldAsk();
-    void pruneDeadSnapshots()
-      .then((n) => {
-        if (n > 0) serverLog(`Pruned ${n} orphaned log-history snapshot(s)`);
-      })
-      .catch((e: unknown) =>
-        serverLog(`Log-history snapshot prune failed: ${String(e)}`),
-      );
+    pruneDeadSnapshotsAtStart(serverLog);
     startSandboxOnAsk();
     void ownerNameFromGithub({
       api: GITHUB.api,
@@ -10764,8 +10758,7 @@ void CRASH_GATE.then(() => {
       EDGE_TRUST.held = (e as Error).message;
     });
     startContextWatch({ log: (l) => serverLog(`  ${l}`, "warn") });
-    const retryCopy = createCopyRetry(readEdgeConfig);
-    setInterval(() => void retryCopy(), 2000).unref();
+    startCopyRetry(readEdgeConfig);
     try {
       noteKeepRunningOffer(notificationDeps().store, getStateDir(), {
         installed: installedServiceMode,
