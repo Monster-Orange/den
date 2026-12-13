@@ -13,12 +13,11 @@ function scrollerOf(el) {
   return document.scrollingElement;
 }
 
-function ghostOf(item, box) {
+function ghostOf(item, box, strip) {
   const g = item.cloneNode(true);
   for (const n of [g, ...g.querySelectorAll("*")]) {
     n.removeAttribute("id");
-    for (const a of [...n.attributes])
-      if (a.name.startsWith("data-")) n.removeAttribute(a.name);
+    for (const a of strip) n.removeAttribute(a);
   }
   g.setAttribute("data-sort-ghost", "");
   g.setAttribute("aria-hidden", "true");
@@ -40,6 +39,8 @@ export function sortable(root, options) {
     onEnd,
     onDrop,
     longPress = LONG_PRESS,
+    strip = [],
+    gapLabel,
   } = options;
   let press = null;
   let drag = null;
@@ -97,6 +98,12 @@ export function sortable(root, options) {
     else list.append(item);
   }
 
+  function label() {
+    if (!gapLabel) return;
+    const list = listAt(drag.item);
+    drag.item.setAttribute("data-sort-label", gapLabel(drag.item, list));
+  }
+
   function follow(x, y) {
     drag.ghost.style.left = `${x - drag.dx}px`;
     drag.ghost.style.top = `${y - drag.dy}px`;
@@ -113,7 +120,10 @@ export function sortable(root, options) {
     if (by) {
       const was = scroller.scrollTop;
       scroller.scrollTop = was + by;
-      if (scroller.scrollTop !== was) place(x, y);
+      if (scroller.scrollTop !== was) {
+        place(x, y);
+        label();
+      }
     }
     frame = requestAnimationFrame(autoScroll);
   }
@@ -122,7 +132,7 @@ export function sortable(root, options) {
     clearTimeout(timer);
     const { item, x, y } = press;
     const box = item.getBoundingClientRect();
-    const ghost = ghostOf(item, box);
+    const ghost = ghostOf(item, box, strip);
     drag = {
       item,
       ghost,
@@ -140,6 +150,7 @@ export function sortable(root, options) {
     item.setAttribute("data-sort-gap", "");
     root.setAttribute("data-sorting", "");
     onStart?.(item);
+    label();
     frame = requestAnimationFrame(autoScroll);
   }
 
@@ -153,6 +164,7 @@ export function sortable(root, options) {
     if (!d) return null;
     d.ghost.remove();
     d.item.removeAttribute("data-sort-gap");
+    d.item.removeAttribute("data-sort-label");
     root.removeAttribute("data-sorting");
     return d;
   }
@@ -180,6 +192,7 @@ export function sortable(root, options) {
     drag.y = e.clientY;
     follow(drag.x, drag.y);
     place(drag.x, drag.y);
+    label();
   }
 
   function up(e) {

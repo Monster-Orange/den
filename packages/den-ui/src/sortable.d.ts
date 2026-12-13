@@ -16,6 +16,8 @@ export interface SortableOptions {
   onEnd?: () => void;
   onDrop?: (drop: SortableDrop) => void;
   longPress?: number;
+  strip?: string[];
+  gapLabel?: (item: HTMLElement, list: HTMLElement) => string;
   scroller?: Element;
 }
 

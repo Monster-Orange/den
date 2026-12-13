@@ -1,5 +1,5 @@
 import { sortable } from "/kit/sortable.js";
-import { st } from "/agents-core.js";
+import { st, t } from "/agents-core.js";
 import { paintList, visibleRows } from "/agents-list.js";
 import { dropRow } from "/agents-order-actions.js";
 import { groupOf, inStopped } from "/agents-rows.js";
@@ -39,6 +39,17 @@ export function wireDrag(agl) {
     item: "[data-sort-row]",
     handle: "[data-grip]",
     list: "[data-sort-list]",
+    strip: [
+      "data-id",
+      "data-agent",
+      "data-grip",
+      "data-sort-row",
+      "data-sort-ws",
+    ],
+    gapLabel: (item, list) => {
+      const rows = itemsIn(list);
+      return t("ag.ord.lands", { n: rows.indexOf(item) + 1, of: rows.length });
+    },
     canDrag: (item) =>
       !item.closest(".agord") && Boolean(item.querySelector("[data-grip]")),
     allow: (item, list) => {

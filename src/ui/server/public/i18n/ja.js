@@ -3993,6 +3993,7 @@
     "ag.ord.reorderBand": "{band} のエージェントを並べ替え",
     "ag.ord.reorderStopped": "停止中のエージェントを並べ替え",
     "ag.ord.done": "完了",
+    "ag.ord.lands": "ここに移動: {of} 件中 {n} 番目",
     "ag.ord.grip": "ドラッグしてプロジェクト内の順番を変更",
     "ag.ord.gripOne": "ドラッグして {id} を移動",
     "ag.ord.moved": "{name} を {of} 件中 {n} 番目に移動しました",

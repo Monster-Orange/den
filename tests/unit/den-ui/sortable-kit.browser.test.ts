@@ -24,7 +24,7 @@ afterAll(async () => {
 });
 
 const row = (id: string) =>
-  `<div data-item="${id}"><span data-handle="${id}">::</span> <button type="button" data-open="${id}">${id}</button></div>`;
+  `<div data-item="${id}" data-tone="warm"><span data-handle="${id}">::</span> <button type="button" data-open="${id}">${id}</button></div>`;
 
 const PAGE = `<!doctype html><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -47,6 +47,11 @@ sortable(document.getElementById("box"), {
   item: "[data-item]",
   handle: "[data-handle]",
   list: "[data-list]",
+  strip: ["data-item"],
+  gapLabel: (item, list) => {
+    const rows = [...list.querySelectorAll("[data-item]")];
+    return (rows.indexOf(item) + 1) + "/" + rows.length;
+  },
   allow: (item, list) => list.dataset.list !== "shut",
   onStart: () => window.log.seen.push("start"),
   onEnd: () => window.log.seen.push("end"),
@@ -122,7 +127,13 @@ describe("den-ui sortable (issue 2546)", () => {
     expect(
       await p.locator('[data-item="c"]').getAttribute("data-sort-gap"),
     ).toBe("");
+    expect(await ghost(p).getAttribute("data-tone")).toBe("warm");
+    expect(await ghost(p).getAttribute("data-item")).toBeNull();
+    expect(
+      await p.locator('[data-item="c"]').getAttribute("data-sort-label"),
+    ).toBe("3/8");
     await p.mouse.up();
+    expect(await p.locator("[data-sort-label]").count()).toBe(0);
     expect(await ghost(p).count()).toBe(0);
     expect(await p.locator("[data-sort-gap]").count()).toBe(0);
     expect(await drops(p)).toEqual([
