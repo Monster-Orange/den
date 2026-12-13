@@ -1,11 +1,15 @@
 import { usage, type AgentsResolved, refused, AgentError } from "./deps-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
-  boxHolds,
   eraseTyped,
   lookUntil,
+  mayStillBeThere,
+  type Unsent,
+  UNSENT_MS,
   pressEnter,
+  sameBox,
   SEEN_MS,
+  underPrompt,
 } from "./typed-box-cli.js";
 import {
   promptOnScreen,
@@ -114,30 +118,7 @@ export function draftWaiting(id: string): number {
   return draftHeld.has(id) ? (typingQueued.get(id) ?? 0) : 0;
 }
 
-const UNSENT_MS = 10 * 60_000;
-interface Unsent {
-  text: string;
-  at: number;
-  footer: number;
-  screen: string;
-  covered?: boolean;
-  erased?: string;
-  seen?: boolean;
-}
 const unsent = new Map<string, Unsent>();
-
-function mayStillBeThere(
-  left: Unsent,
-  said: string,
-  rt: ReturnType<typeof getRuntime>,
-): boolean {
-  if (Date.now() - left.at >= UNSENT_MS) return false;
-  if (left.erased !== undefined && said !== left.erased)
-    return !inputLineEmpty(said, rt);
-  if (!left.covered && !left.seen && screenText(said) === left.screen)
-    return true;
-  return !!rt?.inputPrompt && !inputLineEmpty(said, rt);
-}
 
 export async function sendFirstInstruction(
   d: AgentsResolved,
@@ -211,6 +192,13 @@ export async function sendFirstInstruction(
       return false;
     }
     if (o.held?.()) return false;
+    const under = resume ? left!.pressed : undefined;
+    if (under !== undefined && !sameBox(said, text, under)) {
+      unsent.delete(sessionId);
+      return true;
+    }
+    if (under !== undefined && screenText(said) !== left!.pressedScreen)
+      return false;
     const soft = softNewlineSeq(rt?.catalog);
     const b = instructionBytes(text, said, soft);
     const footer = resume ? left!.footer : footerLength(said);
@@ -230,20 +218,27 @@ export async function sendFirstInstruction(
       return false;
     }
     if (typed !== "ok") {
-      if (!resume && !o.held?.()) {
+      const bare = underPrompt(now) <= underPrompt(said) + text.length;
+      if (!resume && bare && !o.held?.()) {
         await eraseTyped(c, sessionId, text);
         if (mine) mine.erased = now;
       }
       o.onNotAtPrompt?.();
       return false;
     }
-    const sent = (x: string) =>
+    const before = underPrompt(now);
+    if (mine)
+      Object.assign(mine, {
+        seen: true,
+        pressed: before,
+        pressedScreen: screenText(now),
+      });
+    if (o.held?.()) return false;
+    const gone = (x: string) =>
       !rt?.inputPrompt ||
       agentScreenCheck(runtime, x) === "dialog" ||
-      !boxHolds(x, text);
-    if (mine) mine.seen = true;
-    const enter = Buffer.from(b.enter, "utf-8");
-    if (await pressEnter(c, sessionId, enter, sent, o.held)) {
+      !sameBox(x, text, before);
+    if (await pressEnter(c, sessionId, b.enter, gone)) {
       unsent.delete(sessionId);
       return true;
     }

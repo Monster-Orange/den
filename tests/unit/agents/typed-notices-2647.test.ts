@@ -190,14 +190,22 @@ describe("issue 2647: a notice is never left in the box", () => {
     "Enter lands and a dialog Den doesn't know covers the box (%s): no further key",
     async (_name, covered) => {
       const t = await terminal({ afterEnter: covered });
-      await t.send();
-      await t.send();
+      expect(await t.send()).toBe(true);
       expect(t.presses()).toBe(1);
       expect(t.submitted).toHaveLength(1);
       expect(t.erases()).toBe(0);
     },
     60_000,
   );
+
+  it("Enter lands and a very short prompt comes up under the echo: no further key on any try", async () => {
+    const t = await terminal({
+      afterEnter: (was) =>
+        `\x1b[2J\x1b[H> ${was}\r\n${"─".repeat(40)}\r\n Run it? [Y/n]\r\n`,
+    });
+    for (let i = 0; i < 3; i++) await t.send();
+    expect([t.presses(), t.submitted.length, t.erases()]).toEqual([1, 1, 0]);
+  }, 60_000);
 
   it("a dialog Den doesn't know hides the text before it shows: nothing erased", async () => {
     const t = await terminal({ drawAfterMs: null });
