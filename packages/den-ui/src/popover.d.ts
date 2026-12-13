@@ -10,7 +10,6 @@ export interface PopoverOptions {
   labelledBy?: string;
   /** The side asked for; it flips when that side has no room. */
   placement?: PopoverPlacement;
-  /** "dialog": keep it inside the open dialog the anchor is in. */
   within?: "dialog";
   role?: "dialog" | "menu";
   /** Called once, when it closes for any reason. */
