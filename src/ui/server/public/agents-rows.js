@@ -108,6 +108,10 @@ export function stopReason(r) {
     return t("ag.why.restartFailed", { why: r.restartFailed.why });
   if (r.state === "interrupted")
     return t("ag.why.interrupted", { name: TITLE });
+  if (r.state === "stopped" && r.ended?.why === "pr_done")
+    return t("ag.why.prDone", {
+      prs: r.ended.prs.map((u) => `#${u.split("/").pop()}`).join(", "),
+    });
   if (r.state === "stopped")
     return t("ag.why.stopped", { time: when(r.stoppedAt ?? "") }).trim();
   const m = /^exited(?: \((-?\d+)\))?$/.exec(r.state);
@@ -756,7 +760,8 @@ const groupOf = (r) =>
 const gripHtml = (r) =>
   !r.pinned &&
   st.by !== "mine" &&
-  orderable(r, SERVER_WS) && (inStopped(r) || groupOf(r).length > 0)
+  orderable(r, SERVER_WS) &&
+  (inStopped(r) || groupOf(r).length > 0)
     ? `<span class="agrip" data-grip="" role="img" aria-label="${esc(t("ag.ord.gripOne", { id: displayName(r) }))}" title="${esc(t("ag.ord.grip"))}">⠿</span>`
     : "";
 

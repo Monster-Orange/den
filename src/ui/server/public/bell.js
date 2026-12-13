@@ -140,6 +140,9 @@ function rowHtml(n, fold) {
     (n.undo?.approval
       ? `<button type="button" class="den-btn" data-bell="setting-undo" data-ap="${esc(n.undo.approval)}">${esc(tr("bell.undo"))}</button>`
       : "") +
+    (n.resume?.agent
+      ? `<button type="button" class="den-btn" data-bell="agent-resume" data-ws="${esc(n.resume.workspace)}" data-agent="${esc(n.resume.agent)}">${esc(tr("bell.resume"))}</button>`
+      : "") +
     `<time datetime="${esc(n.at)}" title="${esc(formatTitle(n.at))}">${esc(bellAgo(n.at))}</time>` +
     (fold && !fold.rep && sw !== "waiting"
       ? `<button type="button" class="den-ib" data-bell="stop" data-sw="${esc(sw)}" title="${esc(tr("bell.stop"))}" aria-label="${esc(tr("bell.stop"))}">⊘</button>`
@@ -457,6 +460,28 @@ async function load() {
   }
 }
 
+async function resumeEnded(el) {
+  const { ws, agent } = el.dataset;
+  const shell = window.denShell;
+  const run = (headers) =>
+    shell.api(
+      "POST",
+      `/api/workspaces/${encodeURIComponent(ws)}/agents/${encodeURIComponent(agent)}/resume`,
+      {},
+      { headers },
+    );
+  try {
+    if (shell?.busyAction)
+      await shell.busyAction("agent-resume", run, {
+        button: el,
+        vars: { id: agent },
+      });
+    else await run({});
+  } catch (err) {
+    shell?.errorToast?.(err);
+  }
+}
+
 async function undoSetting(el) {
   const approval = el.dataset.ap;
   if (!approval) return;
@@ -768,6 +793,11 @@ export function initBell(doc = document) {
     e.preventDefault();
     if (what === "gate-end") {
       await endSlot(el);
+      await refresh();
+      return;
+    }
+    if (what === "agent-resume") {
+      await resumeEnded(el);
       await refresh();
       return;
     }

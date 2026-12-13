@@ -191,6 +191,7 @@ export async function rotationTick(
     branchPr?: PrLookups["branchPr"];
     prState?: PrLookups["prState"];
     gateActors?: PrLookups["gateActors"];
+    tell?: PrLookups["tell"];
   } = {},
 ): Promise<RotationEvent[]> {
   const events: RotationEvent[] = [];

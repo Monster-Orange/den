@@ -35,6 +35,7 @@ export interface AgentRecord {
   startedAt: string;
   stoppedAt?: string;
   endedFor?: string[];
+  endedBy?: { stoppedAt: string; why: "pr_done"; prs: string[] };
   ownPrs?: string[];
   ownTrees?: string[];
   resumedAt?: string;

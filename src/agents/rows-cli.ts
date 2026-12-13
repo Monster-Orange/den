@@ -110,6 +110,7 @@ export interface AgentRow {
   personaChange?: boolean;
   noResume?: string;
   stoppedAt?: string;
+  ended?: { why: "pr_done"; prs: string[] };
   endedAt?: string;
   interruptedAt?: string;
   restartFailed?: { at: string; why: string; relaunchTried?: boolean };
@@ -206,6 +207,9 @@ export function agentRows(
         : {}),
       ...(why ? { noResume: why } : {}),
       ...(rec.stoppedAt ? { stoppedAt: rec.stoppedAt } : {}),
+      ...(rec.endedBy && rec.endedBy.stoppedAt === rec.stoppedAt
+        ? { ended: { why: rec.endedBy.why, prs: rec.endedBy.prs } }
+        : {}),
       ...(rec.endedAt ? { endedAt: rec.endedAt } : {}),
       ...(rec.interruptedAt ? { interruptedAt: rec.interruptedAt } : {}),
       ...(rec.restartFailed && isStoppedState(st)

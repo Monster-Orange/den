@@ -14,6 +14,7 @@ import { ghPrState } from "../github/git/gh-pr-state.js";
 import { ghBranchPr, type BranchPrLookup } from "../github/git/gh-branch-pr.js";
 import type { PrStateCheck } from "../shared/usage/report.js";
 import { GateStore, gateDir } from "../gate/store.js";
+import { tellWorkerEnded, type TellAgent } from "./worker-ended.js";
 
 export const WORKER_END_GRACE_MS = 10 * 60_000;
 export const WORKER_PR_GAP_MS = 5 * 60_000;
@@ -23,6 +24,7 @@ export interface PrLookups {
   branchPr?: BranchPrLookup;
   prState?: PrStateCheck;
   gateActors?: () => string[];
+  tell?: TellAgent;
 }
 
 interface Seen {
@@ -219,7 +221,13 @@ export async function endFinishedWorker(
   for (const tree of pr.trees) if (await unfinished(tree)) return false;
   await stopAgent(d, rec.id, rec.workspace, { only: s.ref.id });
   const after = readRecord(d.stateDir(), rec.id);
-  if (after) writeRecord(d.stateDir(), { ...after, endedFor: owned });
   seen.delete(`${d.stateDir()}\0${rec.id}`);
+  if (!after?.stoppedAt) return true;
+  writeRecord(d.stateDir(), {
+    ...after,
+    endedFor: owned,
+    endedBy: { stoppedAt: after.stoppedAt, why: "pr_done", prs: owned },
+  });
+  await tellWorkerEnded(d, after, owned, o.tell);
   return true;
 }

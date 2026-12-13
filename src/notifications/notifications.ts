@@ -37,6 +37,7 @@ export interface Notification {
   msg?: NoteMsg;
   settled?: Settled;
   undo?: { approval: string };
+  resume?: { workspace: string; agent: string };
 }
 
 export interface Settled {
@@ -546,6 +547,7 @@ export class NotificationStore {
     msg?: NoteMsg;
     link?: string;
     undo?: { approval: string };
+    resume?: { workspace: string; agent: string };
   }): Notification | null {
     if (this.muted(n.subject, n.scope)) return null;
     const at = this.now().toISOString();
@@ -564,6 +566,7 @@ export class NotificationStore {
         same.at = at;
         if (n.link) same.link = n.link;
         if (n.undo) same.undo = { approval: String(n.undo.approval) };
+        if (n.resume) same.resume = { ...n.resume };
         out = same;
       } else {
         out = {
@@ -576,6 +579,7 @@ export class NotificationStore {
           ...(msg ? { msg } : {}),
           ...(n.link ? { link: n.link } : {}),
           ...(n.undo ? { undo: { approval: String(n.undo.approval) } } : {}),
+          ...(n.resume ? { resume: { ...n.resume } } : {}),
           at,
           read: false,
         };

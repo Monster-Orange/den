@@ -11,7 +11,12 @@ import {
   resolveAgentsDeps,
   rotationTick,
 } from "../../../src/agents/agent-ops.js";
+import { listAgents } from "../../../src/agents/rows-cli.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
+import { recentActions } from "../../../src/logs-audit/audit.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
+import { setPoc } from "../../../src/shared/agents/standing.js";
+import { typeMessage } from "../../../src/ui/server/agent-say.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);
@@ -357,5 +362,104 @@ describe("a worker ends with its pull request", () => {
       standing: false,
     });
     expect(info?.due).toBeUndefined();
+  });
+});
+
+describe("issue 2618: ending a worker is recorded and told", () => {
+  async function end(r: Rig, tell: string[] = []) {
+    await started(r);
+    turn(r);
+    setPoc(r.stateDir, "north", "lead");
+    const gh = github("MERGED");
+    for (const m of [0, 11])
+      await rotationTick(resolveAgentsDeps(r.deps), at(m), {
+        branchPr: gh.branchPr,
+        prState: gh.prState,
+        gateActors: () => [],
+        send: async () => true,
+        tell: async (to: string) => {
+          tell.push(to);
+          return true;
+        },
+      });
+  }
+  const rows = () =>
+    recentActions().filter(
+      (a) => a.code === "worker_ended" && a.target === "planner",
+    );
+  const notices = (r: Rig) =>
+    new NotificationStore(r.stateDir)
+      .list()
+      .filter((n) => n.msg?.key === "bell.m.workerEnded");
+
+  it("writes one audit row by Den, with the reason and the pull requests", async () => {
+    const r = await rig();
+    const before = rows().length;
+    await end(r);
+    const made = rows().slice(before);
+    expect(made).toHaveLength(1);
+    expect(made[0]).toMatchObject({
+      principal: "den",
+      reason: "pr_done",
+      targetWorkspace: "north",
+    });
+    expect(made[0]!.detail).toContain(PR);
+  });
+
+  it("tells the person in Updates, with Resume, and the point of contact", async () => {
+    const r = await rig();
+    const told: string[] = [];
+    await end(r, told);
+    expect(notices(r)).toHaveLength(1);
+    expect(notices(r)[0]).toMatchObject({
+      kind: "service",
+      resume: { workspace: "north", agent: "planner" },
+    });
+    expect(told).toEqual(["lead"]);
+  });
+
+  it("the agent's row carries why, until it is resumed", async () => {
+    const r = await rig();
+    await end(r);
+    const row = async () =>
+      (await listAgents(resolveAgentsDeps(r.deps), "north", {})).find(
+        (a) => a.agent === "planner",
+      )!;
+    expect((await row()).ended).toEqual({ why: "pr_done", prs: [PR] });
+    writeRecord(r.stateDir, {
+      ...rec(r),
+      stoppedAt: "2027-01-01T00:00:00.000Z",
+    });
+    expect((await row()).ended).toBeUndefined();
+  });
+
+  it("a message to it answers that it was ended", async () => {
+    const r = await rig();
+    await end(r);
+    await expect(
+      typeMessage(resolveAgentsDeps(r.deps), rec(r), "hi"),
+    ).rejects.toMatchObject({ status: 409, code: "worker_ended" });
+  });
+
+  it("a stop that fails leaves no row and no notice", async () => {
+    const r = await rig();
+    await started(r);
+    turn(r);
+    for (const pty of r.made)
+      pty.kill = () => {
+        throw new Error("no");
+      };
+    const before = rows().length;
+    const gh = github("MERGED");
+    for (const m of [0, 11])
+      await rotationTick(resolveAgentsDeps(r.deps), at(m), {
+        branchPr: gh.branchPr,
+        prState: gh.prState,
+        gateActors: () => [],
+        send: async () => true,
+      });
+    expect(rec(r).stoppedAt).toBeUndefined();
+    expect(rows().length).toBe(before);
+    expect(notices(r)).toHaveLength(0);
   });
 });
