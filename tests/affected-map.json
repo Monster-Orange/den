@@ -301,7 +301,9 @@
       "src/projects/environment-manager/register-local.ts"
     ],
     "tests/unit/cli/stack-namespace-default-bytes.integration.test.ts": [
+      "src/projects/stacks/claims.ts",
       "src/projects/stacks/namespace.ts",
+      "src/projects/stacks/runtime.ts",
       "src/projects/stack-command.ts"
     ],
     "tests/unit/cli/state-dir-relative.integration.test.ts": [
@@ -383,6 +385,10 @@
     ],
     "tests/unit/server/agent-order.browser.test.ts": [
       "src/shared/agents/order.ts",
+      "src/sessions/session-routes.ts"
+    ],
+    "tests/unit/server/agent-pins.browser.test.ts": [
+      "src/shared/agents/pins.ts",
       "src/sessions/session-routes.ts"
     ],
     "tests/unit/server/agent-runtimes.browser.test.ts": [
@@ -1303,8 +1309,10 @@
         "src/ui/server/public/agents-data.js",
         "src/ui/server/public/agents-layout.js",
         "src/ui/server/public/agents-list.js",
+        "src/ui/server/public/agents-order-actions.js",
         "src/ui/server/public/agents-page.js",
         "src/ui/server/public/agents-panes.js",
+        "src/ui/server/public/agents-pins.js",
         "src/ui/server/public/agents-remove-all.js",
         "src/ui/server/public/agents-reorder.js",
         "src/ui/server/public/agents-rows.js",
@@ -1323,6 +1331,7 @@
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
@@ -1553,6 +1562,7 @@
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
@@ -1876,6 +1886,7 @@
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
@@ -2000,6 +2011,7 @@
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
@@ -2023,6 +2035,7 @@
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
@@ -2242,6 +2255,7 @@
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
@@ -2265,6 +2279,7 @@
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
@@ -2436,6 +2451,7 @@
         "src/page-kit/ui/tab-count.js",
         "src/page-kit/ui/value-words.js",
         "src/settings/ui/account-rows.js",
+        "src/settings/ui/keyring-note.js",
         "src/settings/ui/settings-common.js",
         "src/settings/ui/settings-kit-editor.js",
         "src/settings/ui/settings-kit-keep.js",
@@ -2520,6 +2536,7 @@
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
@@ -2543,6 +2560,7 @@
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
@@ -2985,6 +3003,7 @@
         "tests/unit/den-ui/settings-post-line-kit-webkit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
         "tests/unit/den-ui/settings-row-scroll-kit.browser.test.ts",
         "tests/unit/den-ui/settings-search-stays-2412-kit.browser.test.ts",
@@ -3009,6 +3028,7 @@
         "tests/unit/server/agent-deep-link.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-order.browser.test.ts",
+        "tests/unit/server/agent-pins.browser.test.ts",
         "tests/unit/server/agent-runtimes.browser.test.ts",
         "tests/unit/server/agent-start-ready.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
@@ -4129,7 +4149,9 @@
     {
       "when": [
         "src/projects/stack-command.ts",
-        "src/projects/stacks/namespace.ts"
+        "src/projects/stacks/claims.ts",
+        "src/projects/stacks/namespace.ts",
+        "src/projects/stacks/runtime.ts"
       ],
       "run": [
         "tests/unit/cli/stack-namespace-default-bytes.integration.test.ts"
@@ -4486,6 +4508,11 @@
     {
       "when": ["src/sessions/session-routes.ts", "src/shared/agents/order.ts"],
       "run": ["tests/unit/server/agent-order.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/sessions/session-routes.ts", "src/shared/agents/pins.ts"],
+      "run": ["tests/unit/server/agent-pins.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
