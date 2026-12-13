@@ -126,24 +126,19 @@ describe("issue 2568: the doctor's GitHub account row", () => {
     });
   });
 
-  it("warns when an older git would use a netrc login", async () => {
+  it("names a header of the person's that would beat the agents' token", async () => {
     const g = fakeGh();
-    const home = path.dirname(g.file);
+    const config = path.join(path.dirname(g.file), "gitconfig");
     fs.writeFileSync(
-      path.join(home, ".netrc"),
-      "machine github.com login person password x\n",
-      { mode: 0o600 },
-    );
-    fs.writeFileSync(
-      path.join(home, "bin", "git"),
-      '#!/bin/sh\necho "git version 2.39.5"\n',
-      { mode: 0o755 },
+      config,
+      '[http "https://github.com/o/"]\n\textraheader = Authorization: Basic eDp5\n',
     );
     const a = await agentGithubAccount({
       source: `file:${g.file}`,
-      env: { ...g.env, HOME: home },
+      env: { ...g.env, GIT_CONFIG_GLOBAL: config, GIT_CONFIG_NOSYSTEM: "1" },
     });
-    expect(a.code).toBe("netrc");
+    expect(a.code).toBe("header");
+    expect(a.reason).toBe("http.https://github.com/o/.extraheader");
     expect(githubAccountCheck(a)).toMatchObject({ status: "warn" });
   });
 

@@ -128,6 +128,65 @@ function saveStoppedOpen(open) {
   }
 }
 
+let commitSeen = () => {};
+
+function markAllSeen() {
+  commitSeen();
+  const rows = visibleRows().filter(
+    (r) =>
+      r.kind === "agent" &&
+      r.attn === "done" &&
+      st.seenNow.get(r.id) !== r.attnSince,
+  );
+  if (!rows.length) return;
+  const before = new Map(st.seenNow);
+  for (const r of rows) st.seenNow.set(r.id, r.attnSince);
+  paintList();
+  let settled = false;
+  const settle = () => {
+    if (settled) return false;
+    settled = true;
+    gone.disconnect();
+    window.removeEventListener("pagehide", commit);
+    return true;
+  };
+  const commit = () => {
+    if (!settle()) return;
+    const still = rows.filter((r) => {
+      const now = rowOf(r.id);
+      return !now || now.attnSince === r.attnSince;
+    });
+    sayLooking(
+      still.map((r) => r.agent),
+      { keepalive: true },
+    );
+  };
+  const toast = showToast({
+    id: "agents:seen",
+    ms: UNDO_MS,
+    text: t(rows.length === 1 ? "ag.markedSeen.one" : "ag.markedSeen", {
+      n: rows.length,
+    }),
+    actions: [
+      {
+        key: "undo",
+        label: t("ag.undo"),
+        run: () => {
+          if (!settle()) return;
+          st.seenNow = before;
+          paintList();
+        },
+      },
+    ],
+  });
+  const gone = new MutationObserver(() => {
+    if (!toast.el.isConnected) commit();
+  });
+  gone.observe(toast.el.parentNode, { childList: true });
+  window.addEventListener("pagehide", commit);
+  commitSeen = commit;
+}
+
 async function showAllActive() {
   try {
     // busy-ok: the stored view follows the page; the reload is its answer
@@ -190,7 +249,7 @@ async function savedLayout() {
       st.helpersShown = b.agents_helpers_shown;
     if (
       ["need", "project", "mine"].includes(b?.agents_list_view) &&
-      localStorage.getItem("den-agents-by") === null
+      st.by !== "group"
     )
       st.by = b.agents_list_view;
     return LAYOUTS.includes(b?.agents_layout) ? b.agents_layout : "focus";
@@ -2229,9 +2288,9 @@ function translateStatic(root) {
   const term = PAGE === "terminal";
   set("#ag-h", term ? "n.terminal" : "n.agents");
   set("#ag-start", term ? "ag.newShell" : "ag.start");
-  const bring = root.querySelector("#ag-bring");
-  if (term && bring) bring.hidden = true;
-  if (!term) set("#ag-bring", "ag.bring");
+  const more = root.querySelector("#ag-start-more");
+  if (term && more) more.hidden = true;
+  if (more) more.setAttribute("aria-label", t("ag.startMore"));
   set("#ag-conv-t", "ag.bring.conv");
   set("#ag-conv-ot", "ag.bring.outside");
   set("#ag-dlg-h", "ag.new.title");
@@ -2735,6 +2794,7 @@ export async function mountAgentsPage(root) {
       if (which === "switch-back") return void switchBack();
       if (which === "retry-list") return void refresh();
       if (which === "helpers-toggle") return void toggleHelpers(act);
+      if (which === "mark-seen") return void markAllSeen();
       if (which === "reorder") {
         if (act.hasAttribute("data-stopped"))
           st.reorderStopped = !st.reorderStopped;
@@ -2927,8 +2987,11 @@ export async function mountAgentsPage(root) {
     if (PAGE === "terminal") return void newTerminal(e.currentTarget);
     void openStart();
   });
-  root.querySelector("#ag-bring")?.addEventListener("click", () => {
-    void openStart(true);
+  root.querySelector("#ag-start-more")?.addEventListener("click", (e) => {
+    window.denShell.openMenu(e.currentTarget, {
+      label: t("ag.startMore"),
+      items: [{ label: t("ag.import"), onSelect: () => void openStart(true) }],
+    });
   });
   wireStartDialog(root);
   root.querySelector("#ag-cancel").addEventListener("click", () => {

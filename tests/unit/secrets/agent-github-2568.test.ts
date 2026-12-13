@@ -28,6 +28,15 @@ import type { UserConfig } from "../../../src/shared/den-config.js";
 
 const TOKEN = "fake-gh-token-2568-aaaaaaaaaaaaaaaa";
 const tmps: string[] = [];
+const SHELLS = ["/bin/zsh", "/bin/bash"].filter(
+  (sh) => sh !== "/bin/zsh" || fs.existsSync(sh),
+);
+
+function runShell(sh: string, args: string[], env: NodeJS.ProcessEnv) {
+  const out = spawnSync(sh, args, { encoding: "utf-8", env });
+  if (out.error) throw out.error;
+  return out;
+}
 
 afterEach(async () => {
   await cleanupRigs();
@@ -91,7 +100,7 @@ describe("issue 2568: the agent's environment", () => {
     saveGithubToken(TOKEN, f.deps);
     const r = await agentGithubEnv(f.source(), {});
     expect(r.env).toMatchObject({ GH_TOKEN: TOKEN, GITHUB_TOKEN: TOKEN });
-    expect(r.pairs).toEqual(githubGitPairs());
+    expect(r.pairs).toEqual(githubGitPairs(TOKEN));
     expect(r.problem).toBeUndefined();
   });
 
@@ -112,7 +121,9 @@ describe("issue 2568: the agent's environment", () => {
   ])("%j still guards git and gh, with no token", async (source, problem) => {
     const r = await agentGithubEnv(source, { GH_TOKEN: "the-persons" });
     expect(r.problem).toBe(problem);
-    expect(r.pairs).toEqual(githubGitPairs());
+    expect(r.pairs).toEqual(
+      githubGitPairs("den-agents-github-token-unavailable"),
+    );
     expect(r.env.GH_TOKEN).toBe("den-agents-github-token-unavailable");
     expect(r.env.GITHUB_TOKEN).toBe("den-agents-github-token-unavailable");
     expect(r.env.GIT_SSH_COMMAND).toBeTruthy();
@@ -155,7 +166,7 @@ describe("issue 2568: git as the agent runs it", () => {
       `[credential]\n\thelper = ${helper}\n`,
     );
     const env: Record<string, string> = {
-      ...agentGitEnv({ signingKey: "/k/agent-key" }, githubGitPairs()),
+      ...agentGitEnv({ signingKey: "/k/agent-key" }, githubGitPairs(TOKEN)),
       GH_TOKEN: TOKEN,
       DEN_AGENT_GH_TOKEN: TOKEN,
     };
@@ -165,7 +176,7 @@ describe("issue 2568: git as the agent runs it", () => {
   it("signing is kept, and the new pairs come after it", () => {
     const { env } = setup();
     const n = Number(env.GIT_CONFIG_COUNT);
-    expect(n).toBe(3 + githubGitPairs().length);
+    expect(n).toBe(3 + githubGitPairs(TOKEN).length);
     expect(env.GIT_CONFIG_KEY_0).toBe("gpg.format");
     expect(env.GIT_CONFIG_KEY_1).toBe("user.signingkey");
     expect(env.GIT_CONFIG_KEY_2).toBe("commit.gpgsign");
@@ -243,6 +254,15 @@ describe("issue 2568: an agent that is started", () => {
     });
     expect(env.GH_TOKEN).toBe(TOKEN);
     expect(JSON.stringify([p.file, p.args])).not.toContain(TOKEN);
+    for (const n of fs.readdirSync(r.stateDir, {
+      recursive: true,
+    }) as string[]) {
+      const file = path.join(r.stateDir, n);
+      if (!fs.statSync(file).isFile()) continue;
+      const text = fs.readFileSync(file, "utf-8");
+      expect(text).not.toContain(TOKEN);
+      expect(text).not.toContain(b64(TOKEN));
+    }
     expect([...r.out, ...r.err].join("\n")).not.toContain(TOKEN);
     for (const [k, v] of Object.entries(env))
       if (k.startsWith("GIT_CONFIG_")) expect(v).not.toContain(TOKEN);
@@ -396,7 +416,7 @@ describe("issue 2568: an unreadable token never becomes the person", () => {
     expect(fs.existsSync(ran)).toBe(true);
   });
 
-  it.each(["/bin/zsh", "/bin/bash"])(
+  it.each(SHELLS)(
     "what a shell profile exports is put back (%s)",
     async (sh) => {
       const { h } = home();
@@ -411,16 +431,13 @@ describe("issue 2568: an unreadable token never becomes the person", () => {
           agentGitEnv(undefined, r.pairs),
         ),
       );
-      const out = spawnSync(
+      const out = runShell(
         sh,
         [
           "-c",
           `export GH_TOKEN=profile GITHUB_TOKEN=profile GIT_SSH_COMMAND=ssh; . "${script}"; printf '%s|%s|%s' "$GH_TOKEN" "\${GITHUB_TOKEN-unset}" "$GIT_SSH_COMMAND"`,
         ],
-        {
-          encoding: "utf-8",
-          env: { PATH: "/usr/bin:/bin", HOME: h, ...r.env },
-        },
+        { PATH: "/usr/bin:/bin", HOME: h, ...r.env },
       ).stdout;
       expect(out).toBe(
         `${r.env.GH_TOKEN}|${r.env.GITHUB_TOKEN}|${r.env.GIT_SSH_COMMAND}`,
@@ -518,7 +535,7 @@ describe("issue 2568: SSH to other hosts keeps the person's own command", () => 
     expect(ran()).toBe("");
   });
 
-  it.each(["/bin/zsh", "/bin/bash"])(
+  it.each(SHELLS)(
     "a GIT_SSH_COMMAND from a shell profile is kept for other hosts (%s)",
     async (sh) => {
       const { h, PATH, ran } = home();
@@ -535,146 +552,248 @@ describe("issue 2568: SSH to other hosts keeps the person's own command", () => 
           agentGitEnv(undefined, r.pairs),
         ),
       );
-      spawnSync(
+      runShell(
         sh,
         [
           "-c",
           `export GIT_SSH_COMMAND='work-ssh -i /keys/profile'; . "${script}"; git ls-remote git@example.org:o/r.git`,
         ],
-        { env: { PATH, HOME: h, GIT_CONFIG_NOSYSTEM: "1", ...r.env } },
+        { PATH, HOME: h, GIT_CONFIG_NOSYSTEM: "1", ...r.env },
       );
       expect(ran()).toMatch(/^work-ssh -i \/keys\/profile /);
     },
   );
 });
 
-describe("issue 2568: a netrc login never stands in for the agents' token", () => {
-  async function server() {
-    const seen: string[] = [];
+const b64 = (t: string) =>
+  Buffer.from(`x-access-token:${t}`).toString("base64");
+const AGENT_LOGIN = `x-access-token:${TOKEN}`;
+const DUMMY_LOGIN = "x-access-token:den-agents-github-token-unavailable";
+
+describe("issue 2568: no login of the person's reaches github.com", () => {
+  const pkt = (s: string) => (s.length + 4).toString(16).padStart(4, "0") + s;
+
+  async function standIn(redirectTo?: string) {
+    const seen: { host: string; login: string }[] = [];
     const s = http.createServer((q, res) => {
+      const u = new URL(q.url ?? "/", "http://unknown");
       const a = q.headers.authorization;
-      seen.push(
-        a ? Buffer.from(a.split(" ")[1] ?? "", "base64").toString() : "none",
-      );
-      res.writeHead(a ? 403 : 401, {
-        "WWW-Authenticate": 'Basic realm="GitHub"',
+      seen.push({
+        host: u.hostname,
+        login: a
+          ? Buffer.from(a.split(" ")[1] ?? "", "base64").toString()
+          : "none",
       });
-      res.end();
+      q.resume();
+      if (!redirectTo) {
+        res.writeHead(a ? 403 : 401, {
+          "WWW-Authenticate": 'Basic realm="GitHub"',
+        });
+        res.end();
+        return;
+      }
+      if (u.hostname === "github.com") {
+        res.writeHead(301, {
+          Location: `http://${redirectTo}${u.pathname}${u.search}`,
+        });
+        res.end();
+        return;
+      }
+      if (u.pathname.endsWith("/info/refs")) {
+        res.writeHead(200, {
+          "Content-Type": "application/x-git-upload-pack-advertisement",
+        });
+        res.end(
+          `${pkt("# service=git-upload-pack\n")}0000${pkt("version 2\n")}${pkt("ls-refs\n")}0000`,
+        );
+        return;
+      }
+      res.writeHead(200, {
+        "Content-Type": u.pathname.includes("/info/lfs")
+          ? "application/vnd.git-lfs+json"
+          : "application/x-git-upload-pack-result",
+      });
+      res.end(u.pathname.includes("/info/lfs") ? '{"locks":[]}' : "0000");
     });
     await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
     const port = (s.address() as AddressInfo).port;
     return { seen, port, close: () => s.close() };
   }
 
-  async function asks(
-    token: "good" | "unreadable",
-    host: string,
-    gitVersion?: string,
-    remote = `http://${host}/o/r.git`,
-  ) {
-    const srv = await server();
-    const h = fs.mkdtempSync(path.join(os.tmpdir(), "den-gh-netrc-"));
+  interface Ask {
+    token?: "good" | "unreadable";
+    netrc?: boolean;
+    config?: string;
+    remote?: string;
+    olderGit?: boolean;
+    lfs?: boolean;
+    redirectTo?: string;
+  }
+
+  async function ask(o: Ask) {
+    const remote = o.remote ?? "http://github.com/o/r.git";
+    const host = new URL(remote).hostname;
+    const srv = await standIn(o.redirectTo);
+    const h = fs.mkdtempSync(path.join(os.tmpdir(), "den-gh-login-"));
     tmps.push(h);
-    fs.writeFileSync(
-      path.join(h, ".netrc"),
-      `machine ${host} login person password persons-netrc\n`,
-      { mode: 0o600 },
-    );
-    const bin = path.join(h, "bin");
-    fs.mkdirSync(bin);
-    if (gitVersion)
+    if (o.netrc)
       fs.writeFileSync(
-        path.join(bin, "git"),
-        `#!/bin/sh\necho "git version ${gitVersion}"\n`,
-        { mode: 0o755 },
+        path.join(h, ".netrc"),
+        `machine ${host} login person password persons-netrc\n`,
+        { mode: 0o600 },
       );
+    fs.writeFileSync(path.join(h, ".gitconfig"), o.config ?? "");
     const f = files();
     saveGithubToken(TOKEN, f.deps);
     const r = await agentGithubEnv(
-      token === "good" ? f.source() : "file:/nonexistent/gh-2568",
-      { HOME: h, PATH: `${bin}:${process.env.PATH ?? "/usr/bin:/bin"}` },
+      o.token === "unreadable" ? "file:/nonexistent/gh-2568" : f.source(),
+      { HOME: h },
     );
-    const plain = (s: string) =>
-      s === "http://github.com/"
-        ? s
-        : s.replace(`https://${host}`, `http://${host}`);
+    const web = ["http://github.com/", "http://www.github.com/"];
+    const plain = (v: string) =>
+      web.includes(v) ? v : v.replace(`https://${host}`, `http://${host}`);
     const pairs = r.pairs
-      .filter(([, v]) => v !== "http://github.com/")
-      .filter(([k]) => !gitVersion || !k.endsWith(".proactiveAuth"))
+      .filter(([, v]) => !web.includes(v))
+      .filter(([k]) => !o.olderGit || !k.endsWith(".proactiveAuth"))
       .map(([k, v]): [string, string] => [plain(k), plain(v)]);
+    const env = {
+      PATH: process.env.PATH ?? "/usr/bin:/bin",
+      HOME: h,
+      GIT_CONFIG_NOSYSTEM: "1",
+      GIT_TERMINAL_PROMPT: "0",
+      http_proxy: `http://127.0.0.1:${srv.port}`,
+      ...r.env,
+      ...agentGitEnv(undefined, pairs),
+    };
+    let args = ["ls-remote", remote];
+    if (o.lfs) {
+      const repo = path.join(h, "repo");
+      spawnSync("git", ["init", "-q", repo]);
+      spawnSync("git", ["-C", repo, "remote", "add", "origin", remote]);
+      args = ["-C", repo, "lfs", "locks"];
+    }
     const code = await new Promise<number | null>((done) => {
-      const c = spawn(
-        "git",
-        ["ls-remote", remote],
-        {
-          env: {
-            PATH: process.env.PATH ?? "/usr/bin:/bin",
-            HOME: h,
-            GIT_CONFIG_NOSYSTEM: "1",
-            GIT_TERMINAL_PROMPT: "0",
-            http_proxy: `http://127.0.0.1:${srv.port}`,
-            ...r.env,
-            ...agentGitEnv(undefined, pairs),
-          },
-        },
-      );
-      c.on("close", done);
+      spawn("git", args, { env }).on("close", done);
     });
     srv.close();
-    return { seen: srv.seen, code, problem: r.problem };
+    return { seen: srv.seen, logins: srv.seen.map((x) => x.login), code };
   }
 
-  it.each(["github.com", "gist.github.com"])(
-    "%s: the agents' token is sent, not the netrc login",
-    async (host) => {
-      const { seen, problem } = await asks("good", host);
-      expect(problem).toBeUndefined();
-      expect(seen).toEqual([`x-access-token:${TOKEN}`]);
-    },
-  );
+  const insteadOf = (from: string) =>
+    `[url "http://person:persons-own@github.com/"]\n\tinsteadOf = ${from}\n`;
 
-  it("an unreadable token sends nothing", async () => {
-    const { seen, code } = await asks("unreadable", "github.com");
-    expect(code).not.toBe(0);
-    expect(seen.join()).not.toContain("persons-netrc");
-  });
+  const WAYS: [string, Ask][] = [
+    ["a netrc login", { netrc: true }],
+    ["a netrc login, older git", { netrc: true, olderGit: true }],
+    [
+      "a netrc login, gist",
+      { netrc: true, remote: "http://gist.github.com/a.git" },
+    ],
+    [
+      "a login in the remote address",
+      { remote: "http://person:persons-own@github.com/o/r.git" },
+    ],
+    [
+      "a login in a git config rewrite",
+      { config: insteadOf("http://github.com/") },
+    ],
+    [
+      "a login in a rewrite of the SSH form",
+      {
+        config: insteadOf("git@github.com:"),
+        remote: "http://github.com/o/r.git",
+      },
+    ],
+    [
+      "a user in the address with a netrc login",
+      { netrc: true, remote: "http://person@github.com/o/r.git" },
+    ],
+  ];
 
-  it.each(["good", "unreadable"] as const)(
-    "a git older than 2.46 with a netrc login is refused (%s token)",
-    async (token) => {
-      const { seen, code, problem } = await asks(
-        token,
-        "github.com",
-        "2.39.5 (Apple Git-154)",
-      );
-      expect(problem).toBe(token === "good" ? "netrc" : "unreadable");
-      expect(code).not.toBe(0);
-      expect(seen.join()).not.toContain("persons-netrc");
-      expect(seen.join()).not.toContain(TOKEN);
-    },
-  );
+  describe.each(["good", "unreadable"] as const)("%s token", (token) => {
+    const mine = token === "good" ? AGENT_LOGIN : DUMMY_LOGIN;
 
-  it("an older git with a user in the address still sends no netrc login", async () => {
-    const { seen } = await asks(
-      "good",
-      "github.com",
-      "2.39.5",
-      "http://person@github.com/o/r.git",
+    it.each(WAYS)("git: %s", async (_n, way) => {
+      const { logins } = await ask({ ...way, token });
+      for (const login of logins) expect(["none", mine]).toContain(login);
+    });
+
+    it.each(WAYS.filter(([n]) => !n.includes("older")))(
+      "git lfs: %s",
+      async (_n, way) => {
+        if (spawnSync("git", ["lfs", "version"]).status !== 0) return;
+        const { logins } = await ask({ ...way, token, lfs: true });
+        expect(logins.length).toBeGreaterThan(0);
+        for (const login of logins) expect(["none", mine]).toContain(login);
+      },
     );
-    expect(seen.join()).not.toContain("persons-netrc");
   });
 
-  it("an http remote is read as https", async () => {
+  it("the good token is what github.com is sent", async () => {
+    const { logins } = await ask({ netrc: true });
+    expect(logins).toContain(AGENT_LOGIN);
+  });
+
+  it.each([false, true])(
+    "a redirect to another host does not carry the token (lfs: %s)",
+    async (lfs) => {
+      if (lfs && spawnSync("git", ["lfs", "version"]).status !== 0) return;
+      const { seen } = await ask({ redirectTo: "other.example", lfs });
+      expect(seen.map((x) => x.host)).toContain("github.com");
+      const there = seen.filter((x) => x.host === "other.example");
+      expect(there.filter((x) => x.login !== "none")).toEqual([]);
+    },
+  );
+
+  it("an http or www remote is read as https", async () => {
     const h = fs.mkdtempSync(path.join(os.tmpdir(), "den-gh-http-"));
     tmps.push(h);
     const r = await agentGithubEnv("file:/nonexistent/gh-2568", {});
-    expect(
-      gitIn(h, { ...r.env, ...agentGitEnv(undefined, r.pairs) }, [
-        "ls-remote",
-        "--get-url",
-        "http://github.com/o/r.git",
-      ]).stdout.trim(),
-    ).toBe("https://github.com/o/r.git");
+    for (const remote of [
+      "http://github.com/o/r.git",
+      "https://www.github.com/o/r.git",
+    ])
+      expect(
+        gitIn(h, { ...r.env, ...agentGitEnv(undefined, r.pairs) }, [
+          "ls-remote",
+          "--get-url",
+          remote,
+        ]).stdout.trim(),
+      ).toBe("https://github.com/o/r.git");
+  });
+
+  it("the shell script builds the header from the variable, and holds no token", async () => {
+    const h = fs.mkdtempSync(path.join(os.tmpdir(), "den-gh-hold-"));
+    tmps.push(h);
+    const f = files();
+    saveGithubToken(TOKEN, f.deps);
+    const r = await agentGithubEnv(f.source(), {});
+    const git = agentGitEnv(undefined, r.pairs);
+    const text = envHoldScript(DEFAULT_ENV_HOLD, [], Object.keys(r.env), git);
+    expect(text).not.toContain(TOKEN);
+    expect(text).not.toContain(b64(TOKEN));
+    const script = path.join(h, "hold.sh");
+    fs.writeFileSync(script, text);
+    const long = "l".repeat(120);
+    for (const sh of SHELLS) {
+      const out = runShell(
+        sh,
+        [
+          "-c",
+          `. "${script}"; git config --get-all http.https://github.com/.extraheader`,
+        ],
+        {
+          PATH: "/usr/bin:/bin",
+          HOME: h,
+          GIT_CONFIG_NOSYSTEM: "1",
+          ...r.env,
+          DEN_AGENT_GH_TOKEN: long,
+        },
+      ).stdout;
+      expect(out.trim().split("\n").pop()).toBe(
+        `Authorization: Basic ${b64(long)}`,
+      );
+    }
   });
 
   it("gist never asks the person's helper", async () => {

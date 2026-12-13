@@ -793,6 +793,13 @@
     "keep.noTokenNotNeeded":
       "サインイン用トークンはありません。「ログアウト後もエージェントを動かす」のときだけ必要です。",
     "keep.processLocal": "このプロセスのみ: Den が再起動するまで保持されます。",
+    "keep.gap.store":
+      "常時稼働のサービスは、ログインキーチェーンにある {store} のトークンを開けません。そのトークンをファイルに保存するか、この設定をオフにしてください。",
+    "keep.gap.gh":
+      "常時稼働のサービスは、ログインキーチェーンにある gh のトークンを開けません。gh auth login --insecure-storage を実行するか、この設定をオフにしてください。",
+    "keep.keyring":
+      "{store} はトークンをログインキーチェーンに保存しており、常時稼働のサービスからは開けません。「ログアウト後もエージェントを動かす」をオフにしてから、サインイン用トークンをもう一度保存してください。",
+    "keep.keyring.store": "シークレットストア",
     "keep.noStore":
       "このインストールにはシークレットストアがないため、サインイントークンを保存できません。先に secrets.provider を 1password か doppler に設定してください。",
     "keep.tokenSet":
@@ -5616,5 +5623,13 @@
       "プロジェクト",
     "set.agents.list_view.o.mine":
       "自分の順",
+    "ag.markSeen": "すべて確認済みにする",
+    "ag.markedSeen": "完了した {n} 件のエージェントを確認済みにしました",
+    "ag.import": "インポート…",
+    "ag.full": "全画面",
+    "ag.fullTip": "全画面 (F)",
+    "ag.fullExit": "全画面を終了",
+    "ag.fullExitTip": "全画面を終了 (Esc)",
+    "ag.startMore": "エージェントを開始するその他の方法",
   };
 })((window.denMessages = window.denMessages || {}));

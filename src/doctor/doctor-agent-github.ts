@@ -17,7 +17,7 @@ export interface GithubAccount {
     | "unreadable"
     | "unauthorized"
     | "unchecked"
-    | "netrc"
+    | "header"
     | "rewrite";
   login?: string;
   reason?: string;
@@ -30,30 +30,49 @@ const DETAIL: Record<Exclude<GithubAccount["code"], "account">, string> = {
   unauthorized: "The agents' GitHub token was refused by GitHub (401)",
   unchecked:
     "Could not ask GitHub who the agents' token is (gh missing, no network or timed out)",
-  netrc: "git is refused by github.com for agents",
+  header:
+    "Your git config sends its own header to part of github.com, which beats the agents' token there: remove it",
   rewrite:
     "Your git config rewrites GitHub's https addresses to SSH, which is off for agents: they can't fetch or push until that line is removed",
 };
 
-function httpsToSsh(env: NodeJS.ProcessEnv): Promise<string | undefined> {
+function gitConfigRows(
+  env: NodeJS.ProcessEnv,
+  pattern: string,
+): Promise<[string, string | undefined][]> {
   return new Promise((resolve) => {
     execFile(
       "git",
-      ["config", "--get-regexp", "^url\\..*\\.(push)?insteadof$"],
+      ["config", "--get-regexp", pattern],
       { env, cwd: os.tmpdir(), timeout: WHOAMI_TIMEOUT_MS },
       (_err, stdout) => {
-        const found = String(stdout ?? "")
-          .split("\n")
-          .map((l) => l.split(" "))
-          .find(
-            ([key, value]) =>
-              value?.startsWith("https://github.com") &&
-              !key!.startsWith("url.https://"),
-          );
-        resolve(found?.[0]);
+        resolve(
+          String(stdout ?? "")
+            .split("\n")
+            .map((l): [string, string | undefined] => {
+              const [key, value] = l.split(" ");
+              return [key!, value];
+            }),
+        );
       },
     );
   });
+}
+
+async function httpsToSsh(env: NodeJS.ProcessEnv): Promise<string | undefined> {
+  const rows = await gitConfigRows(env, "^url\\..*\\.(push)?insteadof$");
+  return rows.find(
+    ([key, value]) =>
+      value?.startsWith("https://github.com") &&
+      !key.startsWith("url.https://"),
+  )?.[0];
+}
+
+async function pathHeader(env: NodeJS.ProcessEnv): Promise<string | undefined> {
+  const rows = await gitConfigRows(env, "^http\\..*\\.extraheader$");
+  return rows.find(([key]) =>
+    /^http\.https:\/\/(gist\.)?github\.com\/[^/]+.*\.extraheader$/.test(key),
+  )?.[0];
 }
 
 export async function agentGithubAccount(i: {
@@ -64,14 +83,17 @@ export async function agentGithubAccount(i: {
   const r = await agentGithubEnv(i.source, i.env);
   if (r.problem)
     return {
-      code: r.problem === "netrc" ? "netrc" : "unreadable",
+      code: "unreadable",
       ...(r.reason ? { reason: r.reason } : {}),
     };
   const from: Record<string, string> = {};
   for (const [k, v] of Object.entries(withSessionPath(i.env)))
     if (v !== undefined) from[k] = v;
   const env = { ...applyEnvHold(from, DEFAULT_ENV_HOLD), ...r.env };
-  const rewrite = await httpsToSsh({ ...i.env, PATH: env.PATH });
+  const theirs = { ...i.env, PATH: env.PATH };
+  const header = await pathHeader(theirs);
+  if (header) return { code: "header", reason: header };
+  const rewrite = await httpsToSsh(theirs);
   if (rewrite) return { code: "rewrite", reason: rewrite };
   return new Promise((resolve) => {
     execFile(

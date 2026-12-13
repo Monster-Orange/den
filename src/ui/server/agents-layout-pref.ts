@@ -36,9 +36,9 @@ export type AgentsListView = (typeof AGENTS_LIST_VIEWS)[number];
 const isListView = (v: unknown): v is AgentsListView =>
   typeof v === "string" && (AGENTS_LIST_VIEWS as readonly string[]).includes(v);
 
-export function agentsListView(user: UserConfig): AgentsListView {
+export function agentsListView(user: UserConfig): AgentsListView | null {
   const v = (user.agents as { list_view?: unknown } | undefined)?.list_view;
-  return isListView(v) ? v : "need";
+  return isListView(v) ? v : null;
 }
 
 export function patchAgentsListView(

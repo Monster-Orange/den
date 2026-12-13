@@ -6,7 +6,7 @@ import * as path from "path";
 import { readJson } from "./lib/read-json.mjs";
 
 export const issue = 2465;
-export const items = [2465, 2543];
+export const items = [2465, 2536, 2543];
 export const clauses = [
   "a Den with edge.managed: false runs stack up, down and restart without starting, stopping or recreating the edge",
   "its stack routes are added to the shared edge, and removed on stack down, without a restart of the edge",
@@ -69,6 +69,8 @@ function remote(root, manifest) {
 name: ${SHOP}
 compose:
   files: [docker-compose.yml]
+  routes:
+    www: ${CACHE}:80
 entrypoint: ${CACHE}
 services:
   ${WORKER}: {}
@@ -131,14 +133,24 @@ const ids = (...filter) =>
 const shopContainers = () =>
   ids("--filter", `label=com.docker.compose.project=${COMPOSE_PROJECT}`);
 
-function shop() {
-  const all = shopContainers();
-  if (!all.length) return {};
+function inspected(id) {
+  try {
+    return JSON.parse(docker("inspect", id));
+  } catch (e) {
+    const gone = new RegExp(`no such object: ${id}\\b`, "i");
+    if (gone.test(String(e.stderr))) return [];
+    throw e;
+  }
+}
+
+export function shop() {
   return Object.fromEntries(
-    JSON.parse(docker("inspect", ...all)).map((c) => [
-      c.Config.Labels["com.docker.compose.service"],
-      { id: c.Id, running: c.State.Running, startedAt: c.State.StartedAt },
-    ]),
+    shopContainers()
+      .flatMap(inspected)
+      .map((c) => [
+        c.Config.Labels["com.docker.compose.service"],
+        { id: c.Id, running: c.State.Running, startedAt: c.State.StartedAt },
+      ]),
   );
 }
 
@@ -254,15 +266,18 @@ function toolDoor(d, agent) {
   const call = async (tool, service) => {
     const args = JSON.stringify({ repo: SHOP, workspace: WS, service });
     const r = await agent.sh(`${bin} mcp --call ${tool} '${args}'`, 180000);
-    return answer(r.status, r.err || r.out);
+    const said = String(r.err || r.out || "").slice(-400);
+    return { code: r.status, said: `${tool} ${service}: ${said}` };
   };
   const each = (tool) => async () => {
-    let result = { code: 0 };
+    const said = [];
+    let code = 0;
     for (const service of [WORKER, CACHE]) {
       const one = await call(tool, service);
-      if (one.code !== 0) result = one;
+      said.push(one.said);
+      if (one.code !== 0) code = one.code;
     }
-    return result;
+    return { code, said };
   };
   return {
     up: each("service_up"),
@@ -275,6 +290,26 @@ const click = (page, selector) =>
   page.locator(selector).click({ timeout: 180000 });
 const cardButton = (cmd) =>
   `.cmd-btn[data-repo="${SHOP}"][data-service="${CACHE}"][data-cmd="${cmd}"]`;
+
+function pageAnswers(page) {
+  const seen = [];
+  page.on("response", (r) => {
+    const url = new URL(r.url());
+    if (url.pathname !== "/api/service/exec") return;
+    const q = url.searchParams;
+    const entry = {
+      cmd: q.get("cmd"),
+      service: q.get("service"),
+      status: r.status(),
+    };
+    seen.push(entry);
+    r.text().then(
+      (text) => (entry.said = String(text).slice(-300)),
+      () => {},
+    );
+  });
+  return seen;
+}
 
 function pageDoor(page) {
   const act = (run) => async () => {
@@ -297,12 +332,14 @@ function pageDoor(page) {
 }
 
 async function pagesJourney(d, which) {
+  let answers = [];
   try {
     const { page } = await d.signedIn(which);
+    answers = pageAnswers(page);
     await d.goto(page, "/services");
-    return await journey(d, pageDoor(page));
+    return { ...(await journey(d, pageDoor(page))), answers };
   } catch (e) {
-    return { error: String(e?.message ?? e).slice(-300) };
+    return { error: String(e?.message ?? e).slice(-300), answers };
   }
 }
 

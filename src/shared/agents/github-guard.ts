@@ -6,8 +6,11 @@ export const PERSON_SSH_ENV = "DEN_PERSON_SSH_COMMAND";
 
 const HOST = "https://github.com";
 const GIST = "https://gist.github.com";
-const REFUSED_PREFIX = "den-needs-git-2.46-for-github://";
-const REFUSED_HEADER = `Authorization: Basic ${Buffer.from("den-agents-refused:x").toString("base64")}`;
+const BASIC = "Authorization: Basic ";
+const LOGIN = "x-access-token:";
+
+const header = (token: string) =>
+  `${BASIC}${Buffer.from(`${LOGIN}${token}`).toString("base64")}`;
 
 const VALUE = `"$${AGENT_GITHUB_TOKEN_ENV}"`;
 const HELPER = [
@@ -40,28 +43,26 @@ const REWRITES: [string, string[]][] = [
       "ssh://git@ssh.github.com:443/",
       "git+ssh://git@github.com/",
       "http://github.com/",
+      "http://www.github.com/",
+      "https://www.github.com/",
     ],
   ],
   [`${GIST}/`, ["git@gist.github.com:", "ssh://git@gist.github.com/"]],
 ];
 
-export function githubGitPairs(refuseHttps = false): [string, string][] {
+export function githubGitPairs(token: string): [string, string][] {
   return [
     ...[HOST, GIST].flatMap((h): [string, string][] => [
       [`credential.${h}.helper`, ""],
       [`credential.${h}.helper`, HELPER],
       [`http.${h}/.extraheader`, ""],
-      ...(refuseHttps
-        ? [[`http.${h}/.extraheader`, REFUSED_HEADER] as [string, string]]
-        : []),
+      [`http.${h}/.extraheader`, header(token)],
       [`http.${h}/.proactiveAuth`, "basic"],
       [`http.${h}/.emptyAuth`, "false"],
+      [`http.${h}/.followRedirects`, "false"],
     ]),
     ...REWRITES.flatMap(([to, froms]) =>
-      (refuseHttps ? [to, ...froms] : froms).map((from): [string, string] => [
-        `url.${refuseHttps ? REFUSED_PREFIX : to}.insteadOf`,
-        from,
-      ]),
+      froms.map((from): [string, string] => [`url.${to}.insteadOf`, from]),
     ),
   ];
 }
@@ -84,12 +85,22 @@ export function githubAgentEnv(
 
 const quoted = (v: string) => `'${v.replace(/'/g, `'\\''`)}'`;
 
+const MINE = `"\${${AGENT_GITHUB_TOKEN_ENV}:-${NO_GITHUB_TOKEN}}"`;
+
+export function githubHeaderLine(
+  name: string,
+  value: string,
+): string | undefined {
+  return value.startsWith(BASIC)
+    ? `export ${name}="${BASIC}$(printf '${LOGIN}%s' ${MINE} | base64 | tr -d '\\n')"`
+    : undefined;
+}
+
 export function githubShellLines(own: readonly string[]): string[] {
   if (!own.includes(AGENT_GITHUB_TOKEN_ENV)) return [];
-  const mine = `"\${${AGENT_GITHUB_TOKEN_ENV}:-${NO_GITHUB_TOKEN}}"`;
   return [
-    `export ${GITHUB_TOKEN_ENV}=${mine}`,
-    `export GITHUB_TOKEN=${mine}`,
+    `export ${GITHUB_TOKEN_ENV}=${MINE}`,
+    `export GITHUB_TOKEN=${MINE}`,
     `case "\${GIT_SSH_COMMAND-}" in ''|'f() {'*) ;; *) export ${PERSON_SSH_ENV}="$GIT_SSH_COMMAND" ;; esac`,
     `export GIT_SSH_COMMAND=${quoted(GITHUB_SSH_GUARD)}`,
     "export GIT_SSH_VARIANT=ssh",
