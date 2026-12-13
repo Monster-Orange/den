@@ -4,6 +4,8 @@ import {
   promptOnScreen,
   type TypingCheck,
   typingCheck,
+  typedCheck,
+  footerLength,
   inputLineEmpty,
   trustPromptIn,
   plainTerminalText,
@@ -104,6 +106,9 @@ export function draftWaiting(id: string): number {
   return draftHeld.has(id) ? (typingQueued.get(id) ?? 0) : 0;
 }
 
+const UNSENT_MS = 10 * 60_000;
+const unsent = new Map<string, { text: string; at: number; footer: number }>();
+
 export async function sendFirstInstruction(
   d: AgentsResolved,
   sessionId: string,
@@ -128,6 +133,14 @@ export async function sendFirstInstruction(
     let changedAt = Date.now();
     let said = "";
     let check: TypingCheck = "not_at_prompt";
+    const rt = getRuntime(runtime);
+    const left = unsent.get(sessionId);
+    let resume =
+      !!left && left.text === text && Date.now() - left.at < UNSENT_MS;
+    const look = (s: string) =>
+      resume
+        ? typedCheck(s, rt, text, left?.footer)
+        : agentScreenCheck(runtime, s);
     for (;;) {
       const s = (await c.list()).find((x) => x.ref.id === sessionId);
       if (!s || s.exited) return false;
@@ -136,28 +149,50 @@ export async function sendFirstInstruction(
         last = said;
         changedAt = Date.now();
       } else if (said && Date.now() - changedAt >= quiet) {
-        check = agentScreenCheck(runtime, said);
+        check = look(said);
         if (check !== "not_at_prompt") break;
       }
       if (Date.now() >= deadline) {
-        check = agentScreenCheck(runtime, said);
+        check = look(said);
         break;
       }
       await new Promise((r) => setTimeout(r, READY_POLL_MS));
     }
+    if (resume && check === "not_at_prompt") {
+      resume = false;
+      unsent.delete(sessionId);
+      check = agentScreenCheck(runtime, said);
+    }
     if (check === "dialog") {
       o.onDialog?.();
       return false;
+    }
+    if (!resume && left && left.text !== text && check === "ok") {
+      if (inputLineEmpty(said, rt)) unsent.delete(sessionId);
+      else if (typedCheck(said, rt, left.text, left.footer) === "ok")
+        check = "not_at_prompt";
     }
     if (check !== "ok") {
       o.onNotAtPrompt?.();
       return false;
     }
     if (o.held?.()) return false;
-    const soft = softNewlineSeq(getRuntime(runtime)?.catalog);
+    const soft = softNewlineSeq(rt?.catalog);
     const b = instructionBytes(text, said, soft);
-    c.write(sessionId, Buffer.from(b.body, "utf-8"));
-    await new Promise((r) => setTimeout(r, 120));
+    const footer = resume ? left!.footer : footerLength(said);
+    if (!resume) {
+      c.write(sessionId, Buffer.from(b.body, "utf-8"));
+      unsent.set(sessionId, { text, at: Date.now(), footer });
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    const now = (await c.scrollback(sessionId, 256 * 1024)).toString("utf-8");
+    const typed = typedCheck(now, rt, text, footer);
+    if (typed !== "ok") {
+      if (typed === "dialog") o.onDialog?.();
+      else o.onNotAtPrompt?.();
+      return false;
+    }
+    unsent.delete(sessionId);
     c.write(sessionId, Buffer.from(b.enter, "utf-8"));
     await c.list();
     return true;
@@ -534,27 +569,36 @@ export function typeIntoAgent(
   d: AgentsResolved,
   id: string,
   text: string,
-  opts?: { onDraft?: "wait" | "refuse" },
+  opts?: { onDraft?: "wait" | "refuse"; recordId?: string },
 ): Promise<boolean>;
 export function typeIntoAgent(
   d: AgentsResolved,
   id: string,
   text: string,
-  opts: { ready: () => Promise<boolean>; onDraft?: "wait" | "refuse" },
+  opts: {
+    ready: () => Promise<boolean>;
+    onDraft?: "wait" | "refuse";
+    recordId?: string;
+  },
 ): Promise<boolean | "not-ready">;
 export async function typeIntoAgent(
   d: AgentsResolved,
   id: string,
   text: string,
-  opts?: { ready?: () => Promise<boolean>; onDraft?: "wait" | "refuse" },
+  opts?: {
+    ready?: () => Promise<boolean>;
+    onDraft?: "wait" | "refuse";
+    recordId?: string;
+  },
 ): Promise<boolean | "not-ready"> {
+  const born = opts?.recordId ?? readRecord(d.stateDir(), id)?.recordId;
   const before = typing.get(id) ?? Promise.resolve();
   typingQueued.set(id, (typingQueued.get(id) ?? 0) + 1);
   const mine = before.then(async (): Promise<boolean | "not-ready"> => {
     for (;;) {
       if (opts?.ready && !(await opts.ready())) return "not-ready";
       const rec = readRecord(d.stateDir(), id);
-      if (!rec) return false;
+      if (!rec || rec.recordId !== born) return false;
       const sid = rec.session.id;
       if (draftPending(sid)) {
         draftHeld.add(id);
@@ -563,10 +607,11 @@ export async function typeIntoAgent(
         continue;
       }
       let heldByDraft = false;
+      const replaced = () => readRecord(d.stateDir(), id)?.recordId !== born;
       const sent = await sendFirstInstruction(d, sid, rec.runtime, text, {
         quietMs: 1500,
         maxMs: 10_000,
-        held: () => (heldByDraft = draftPending(sid)),
+        held: () => (heldByDraft = draftPending(sid)) || replaced(),
       });
       if (!heldByDraft) {
         if (sent) draftHeld.delete(id);

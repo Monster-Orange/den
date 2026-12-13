@@ -294,6 +294,7 @@ user file wins.
 | `hub.agent_token_max_age_days`         | `30` (`0`: never)  | An agent's token older than this is replaced at its next Hub call: Den gets a new one. Hub ends the old one. No click.                                           |
 | `hub.groups`                           | `auto`             | `auto`, `on` or `off`: whether Den reads Hub's groups for the Agents page. Auto: when Hub's whoami lists `groups.read`. Off: Den never asks Hub.                 |
 | `hub.groups_cache_seconds`             | `30` (5 to 3600)   | How long the Agents page keeps Hub's groups in memory before it reads them again. Den stores no groups.                                                          |
+| `hub.delivery_max_queue_days`          | `7` (1 to 365)     | How many days Den keeps a Hub item waiting for an agent that can't take it yet. After that it is dropped and shown as not delivered. The clock restarts when Den restarts. |
 
 Two more keys touch Hub:
 
