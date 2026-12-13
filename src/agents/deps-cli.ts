@@ -22,10 +22,7 @@ import {
   setUserRuntimeBin,
   userConfigPath,
 } from "../shared/den-config.js";
-import {
-  type AgentSigning,
-  signingReadFiles,
-} from "../shared/agents/git-signing.js";
+import { type AgentSigning } from "../shared/agents/git-signing.js";
 import { agentCommitDeps } from "../shared/agents/agent-commit-env.js";
 import {
   type ContextWatchSettings,
@@ -571,6 +568,13 @@ export function agentSandboxInput(o: {
 
 export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
   const base = resolveDeps(d);
+  const commit = agentCommitDeps({
+    agentsConfig: d.agentsConfig ?? (() => readAgentsConfig()),
+    userConfigFile: d.userConfigFile ?? userConfigPath,
+    stateDir: base.stateDir,
+    env: base.env,
+    agentSigning: d.agentSigning,
+  });
   return withServerScope({
     ...base,
     server: d.server ?? personServerFor(base.stateDir()),
@@ -583,13 +587,7 @@ export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
       }),
     mcpNotReadFromOrg:
       d.mcpNotReadFromOrg ?? (() => readMcpConfig().notReadFromOrg ?? []),
-    ...agentCommitDeps({
-      agentsConfig: d.agentsConfig ?? (() => readAgentsConfig()),
-      userConfigFile: d.userConfigFile ?? userConfigPath,
-      stateDir: base.stateDir,
-      env: base.env,
-      agentSigning: d.agentSigning,
-    }),
+    ...commit,
     agentSandbox:
       d.agentSandbox ??
       ((argv, agentId, sessionTmp) =>
@@ -603,9 +601,7 @@ export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
             agentId,
             sockets: (d.agentsConfig ?? (() => readAgentsConfig()))()
               .sandboxSockets,
-            readableFiles: signingReadFiles(
-              (d.agentsConfig ?? (() => readAgentsConfig()))().git,
-            ),
+            readableFiles: commit.signingReadFiles(),
             trailReadable: agentsMayReadTrail(
               (d.agentsConfig ?? (() => readAgentsConfig()))(),
               base.stateDir(),
