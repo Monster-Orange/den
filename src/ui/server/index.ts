@@ -753,6 +753,7 @@ import {
   patchAgentPrefs,
   coachCounts,
   patchCoachPrefs,
+  type AgentPrefsBody,
 } from "./agents-layout-pref.js";
 import {
   bellFoldDays,
@@ -9359,12 +9360,6 @@ async function handleRequest(
           edge_publish_addresses?: unknown;
           agents_git_name?: unknown;
           agents_git_email?: unknown;
-          agents_layout?: unknown;
-          agents_list_view?: unknown;
-          coach_counts?: unknown;
-          agents_helpers_shown?: unknown;
-          agents_pins?: unknown;
-          agents_mine?: unknown;
           bell_kinds?: unknown;
           bell_fold_days?: unknown;
           alerts?: unknown;
@@ -9418,7 +9413,7 @@ async function handleRequest(
           approvals_critical?: unknown;
           approvals_settings?: unknown;
           install_mode?: unknown;
-        };
+        } & AgentPrefsBody;
         if (
           Object.prototype.hasOwnProperty.call(body, "test_install") ||
           Object.prototype.hasOwnProperty.call(body, "web_test_install")

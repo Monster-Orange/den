@@ -171,15 +171,18 @@ export const agentPrefs = (user: UserConfig) => ({
   agents_helpers_shown: helpersShown(user),
 });
 
+export type AgentPrefsBody = {
+  agents_layout?: unknown;
+  agents_list_view?: unknown;
+  agents_helpers_shown?: unknown;
+  agents_pins?: unknown;
+  agents_mine?: unknown;
+  coach_counts?: unknown;
+};
+
 export function patchAgentPrefs(
   user: UserConfig,
-  body: {
-    agents_layout?: unknown;
-    agents_list_view?: unknown;
-    agents_helpers_shown?: unknown;
-    agents_pins?: unknown;
-    agents_mine?: unknown;
-  },
+  body: AgentPrefsBody,
 ): { ok: true } | { ok: false; error: string } {
   const steps: [unknown, typeof patchAgentsLayout][] = [
     [body.agents_layout, patchAgentsLayout],
