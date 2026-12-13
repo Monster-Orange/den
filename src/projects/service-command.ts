@@ -39,6 +39,8 @@ import { denWebBase } from "../edge/web-dial.js";
 import { connectHost } from "../sessions/client.js";
 import { sessionPaths } from "../sessions/paths.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
+import { installChoice, machineGaps } from "../shared/agents/always-on-check.js";
+import type { SecretsConfig } from "../secrets/stores/index.js";
 
 export type ServiceRunner = (
   cmd: string,
@@ -135,6 +137,7 @@ export interface ServiceDeps {
   log?: (line: string) => void;
   identify?: (port: number, own: OwnServer) => Promise<ServerIdentity>;
   liveHost?: () => Promise<LiveHost | null>;
+  secrets?: () => SecretsConfig;
 }
 
 export interface LiveHost {
@@ -256,6 +259,19 @@ async function defaultStopPlain(pid: number, port: number): Promise<boolean> {
   return false;
 }
 
+function settingMode(deps: ServiceDeps): ServiceMode | undefined {
+  const keep = (
+    deps.keepRunning ??
+    (deps.run ? () => undefined : () => agentsKeepRunningAfterLogout())
+  )();
+  return keep === undefined ? undefined : keep ? "always" : "login";
+}
+
+function installGaps(deps: ServiceDeps, home: string, root: string) {
+  const none = deps.run ? () => ({}) : undefined;
+  return machineGaps(home, root, deps.secrets ?? none);
+}
+
 export function serviceHelp(cli: string): string[] {
   return [
     `${cli} service: run the web UI and the session host as launchd jobs (macOS)`,
@@ -268,6 +284,7 @@ export function serviceHelp(cli: string): string[] {
     ``,
     `  --mode always  (default for a new install) LaunchDaemons running as you, one sudo:`,
     `                 agents keep running after logout; ${ALWAYS_CAVEAT}`,
+    `                 A new install takes login instead when a token is only in the login keychain.`,
     `  --mode login   LaunchAgents in the desktop login: stop at logout, with every agent`,
     `  Without --mode, install follows Settings › Keep agents running after logout`,
     `  (agents.keep_running_after_logout: on is always, off is login); unset, it keeps`,
@@ -327,14 +344,10 @@ export async function cmdService(
     deps.job ??
     ((l: string) => serviceJobState(l, home, process.getuid?.() ?? 0));
   const installed = jobOf(label);
-  const keep = (
-    deps.keepRunning ??
-    (deps.run ? () => undefined : () => agentsKeepRunningAfterLogout())
-  )();
-  const settingMode: ServiceMode | undefined =
-    keep === undefined ? undefined : keep ? "always" : "login";
-  const mode: ServiceMode =
-    askedMode ?? settingMode ?? installed?.mode ?? "always";
+  const { mode, lines } = installChoice(
+    askedMode ?? settingMode(deps) ?? installed?.mode,
+    sub === "install" ? installGaps(deps, home, distRoot) : [],
+  );
   const stateDir = deps.stateDir ?? getStateDir();
   const env: Record<string, string> = {
     DEN_ROOT: distRoot,
@@ -364,6 +377,7 @@ export async function cmdService(
     );
     if (line) log(line);
   };
+  lines.forEach((l) => log(l));
   if (plan) {
     const dir =
       mode === "always"

@@ -8256,6 +8256,7 @@
       init.body = typeof body === "string" ? body : JSON.stringify(body);
     }
     if (opts.signal) init.signal = opts.signal;
+    if (opts.keepalive) init.keepalive = true;
     if (opts.headers)
       for (var h in opts.headers) init.headers[h] = opts.headers[h];
     var what = method + " " + pathOf(url);

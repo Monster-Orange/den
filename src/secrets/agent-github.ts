@@ -1,0 +1,120 @@
+import * as yaml from "yaml";
+import * as fs from "fs";
+import type { UserConfig } from "../shared/den-config.js";
+import { withAgentOp } from "./agent-op.js";
+import {
+  githubAgentEnv,
+  githubGitPairs,
+  NO_GITHUB_TOKEN,
+} from "../shared/agents/github-guard.js";
+import {
+  opTokenSourceError,
+  parseOpTokenSource,
+  readOpToken,
+} from "./stores/op-token.js";
+
+export { githubGitPairs };
+
+export interface AgentGithub {
+  token?: string;
+}
+
+export interface AgentGithubEnv {
+  env: Record<string, string>;
+  pairs: [string, string][];
+  problem?: "bad_source" | "unreadable";
+  reason?: string;
+}
+
+export function readAgentGithub(user: UserConfig): AgentGithub {
+  const g: unknown = user.agents?.github;
+  if (g === undefined || g === null) return {};
+  if (typeof g !== "object" || Array.isArray(g)) return { token: "" };
+  const token = (g as { token?: unknown }).token;
+  if (token === undefined || token === null) return {};
+  return { token: typeof token === "string" ? token : "" };
+}
+
+export function readAgentGithubFile(userConfigFile: string): AgentGithub {
+  try {
+    return readAgentGithub(
+      (yaml.parse(fs.readFileSync(userConfigFile, "utf-8")) ??
+        {}) as UserConfig,
+    );
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === "ENOENT" ? {} : { token: "" };
+  }
+}
+
+export async function agentGithubEnv(
+  source: string | undefined,
+  env: NodeJS.ProcessEnv,
+): Promise<AgentGithubEnv> {
+  if (source === undefined) return { env: {}, pairs: [] };
+  const guarded = (
+    token: string,
+    problem?: AgentGithubEnv["problem"],
+    reason?: string,
+  ): AgentGithubEnv => ({
+    env: githubAgentEnv(
+      token,
+      env.DEN_PERSON_SSH_COMMAND || env.GIT_SSH_COMMAND,
+    ),
+    pairs: githubGitPairs(token),
+    ...(problem ? { problem } : {}),
+    ...(reason ? { reason } : {}),
+  });
+  const shape = opTokenSourceError(source);
+  if (shape !== null)
+    return guarded(
+      NO_GITHUB_TOKEN,
+      "bad_source",
+      `agents.github.token ${shape}`,
+    );
+  const r = await readOpToken(parseOpTokenSource(source), { env }).catch(
+    () => null,
+  );
+  return r?.ok
+    ? guarded(r.token)
+    : guarded(NO_GITHUB_TOKEN, "unreadable", r?.reason);
+}
+
+export async function withAgentSecrets(
+  signIn: { env: Record<string, string>; warning?: string },
+  held: string[],
+  d: { userConfigFile: () => string; env: NodeJS.ProcessEnv },
+): Promise<{ pairs: [string, string][] }> {
+  signIn.env = await withAgentOp(signIn.env, held, d);
+  const gh = await withAgentGithub(signIn.env, held, d);
+  signIn.env = gh.signInEnv;
+  if (gh.warning)
+    signIn.warning = signIn.warning
+      ? `${signIn.warning}; ${gh.warning}`
+      : gh.warning;
+  return { pairs: gh.pairs };
+}
+
+export async function withAgentGithub(
+  signInEnv: Record<string, string>,
+  held: string[],
+  d: { userConfigFile: () => string; env: NodeJS.ProcessEnv },
+): Promise<{
+  signInEnv: Record<string, string>;
+  pairs: [string, string][];
+  warning?: string;
+}> {
+  const r = await agentGithubEnv(
+    readAgentGithubFile(d.userConfigFile()).token,
+    d.env,
+  );
+  held.push(...Object.keys(r.env));
+  return {
+    signInEnv: { ...signInEnv, ...r.env },
+    pairs: r.pairs,
+    ...(r.problem
+      ? {
+          warning: `the agents' GitHub token (agents.github.token) could not be used (${r.reason ?? r.problem}); the agent starts, and git and gh are refused by github.com rather than using your own login`,
+        }
+      : {}),
+  };
+}

@@ -139,9 +139,7 @@ describe("Settings, signed in: a form saves through the kit's save line", () => 
       const line = form.getByRole("alert");
       await line.waitFor();
       expect((await line.textContent())?.trim()).toBeTruthy();
-      expect(
-        await form.getByRole("button", { name: "Try again" }).count(),
-      ).toBe(1);
+      expect(await line.getByRole("button").count()).toBe(0);
       expect(
         await p.evaluate(
           () => (window as unknown as { toasts: unknown[] }).toasts,
