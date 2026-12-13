@@ -17,6 +17,7 @@ import {
   keepRunningAct,
   keepRunningShell,
 } from "../../../src/settings/ui/settings-kit-keep.js";
+import { applyKeepRunning } from "../../../src/settings/ui/settings-ui-access.js";
 import {
   GH_TOKEN_UNREACHABLE,
   PROVIDER_TOKEN_UNREACHABLE,
@@ -190,5 +191,15 @@ describe("turning it on in Settings", () => {
     const shown = JSON.stringify(await keepRunningShell(ctx, row));
     expect(shown).toContain("keep.gap.store");
     expect(shown).toContain("keep.gap.gh");
+  });
+
+  it("keeps the gap codes once Den is back from applying it", async () => {
+    const gaps = GAPS.map(({ code, what }) => ({ code, what }));
+    const r = await applyKeepRunning(true, {
+      post: async () => ({ ok: true, applied: true, mode: "always", gaps }),
+      askSudo: async () => true,
+      waitBack: async () => undefined,
+    });
+    expect(r).toEqual({ state: "applied", mode: "always", gaps });
   });
 });
