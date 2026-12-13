@@ -21,23 +21,115 @@ export function stackRepoPath(s: StackConfig): string {
   return s.repoPath ?? path.join(getReposRoot(), s.repo);
 }
 
-export function composeServiceNames(s: StackConfig): string[] {
-  const names = new Set<string>();
+interface DeclaredService {
+  profiles?: unknown;
+  scale?: unknown;
+  deploy?: { replicas?: unknown };
+  extends?: unknown;
+  reset?: true;
+}
+
+function resetServices(doc: yaml.Document): Set<string> {
+  const out = new Set<string>();
+  const services = doc.get("services");
+  if (!yaml.isMap(services)) return out;
+  for (const pair of services.items) {
+    const tagged = (node: unknown): boolean =>
+      yaml.isNode(node) && node.tag === "!reset";
+    if (tagged(pair.value)) out.add(String(pair.key));
+  }
+  return out;
+}
+
+function declaredServices(s: StackConfig): Map<string, DeclaredService> {
+  const found = new Map<string, DeclaredService>();
   for (const file of s.files) {
     try {
-      const parsed = yaml.parse(
+      const doc = yaml.parseDocument(
         fs.readFileSync(
           path.join(stackRepoPath(s), s.dir ?? "", file),
           "utf-8",
         ),
         { merge: true },
-      ) as { services?: Record<string, unknown> } | null;
-      for (const n of Object.keys(parsed?.services ?? {})) names.add(n);
+      );
+      if (doc.errors.length) continue;
+      const reset = resetServices(doc);
+      const parsed = doc.toJS() as {
+        services?: Record<string, DeclaredService | null>;
+      } | null;
+      for (const [n, def] of Object.entries(parsed?.services ?? {})) {
+        const before = found.get(n);
+        const deploy = { ...before?.deploy, ...def?.deploy };
+        found.set(n, {
+          ...before,
+          ...def,
+          deploy,
+          ...(reset.has(n) ? { reset: true as const } : {}),
+        });
+      }
     } catch {
       continue;
     }
   }
-  return [...names];
+  return found;
+}
+
+function real(p: string): string {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+}
+
+export function hidesServices(
+  d: { repoPath: string },
+  stacks: readonly StackConfig[],
+): boolean {
+  const repo = real(d.repoPath);
+  return stacks
+    .filter((s) => real(stackRepoPath(s)) === repo)
+    .some((s) =>
+      s.files.some((file) => {
+        try {
+          const doc = yaml.parseDocument(
+            fs.readFileSync(path.join(repo, s.dir ?? "", file), "utf-8"),
+          );
+          return doc.errors.length > 0 || doc.has("include");
+        } catch {
+          return true;
+        }
+      }),
+    );
+}
+
+export function composeServiceNames(s: StackConfig): string[] {
+  return [...declaredServices(s).keys()];
+}
+
+export function upServiceNames(s: StackConfig): string[] {
+  const enabled = (profiles: unknown): boolean =>
+    !Array.isArray(profiles) ||
+    !profiles.length ||
+    s.profiles.includes("*") ||
+    profiles.some((p) => s.profiles.includes(String(p)));
+  const off = (d: DeclaredService): boolean =>
+    d.reset === true ||
+    !enabled(d.profiles) ||
+    d.scale === 0 ||
+    d.deploy?.replicas === 0;
+  const sure = (n: unknown): boolean =>
+    n === undefined || (typeof n === "number" && n > 0);
+  return [...declaredServices(s)]
+    .filter(
+      ([name, d]) =>
+        !off(d) &&
+        (name === s.entrypoint ||
+          (d.extends === undefined &&
+            sure(d.scale) &&
+            sure(d.deploy?.replicas))),
+    )
+    .map(([name]) => name);
 }
 
 export function stacksOf(workspace?: string): StackConfig[] {

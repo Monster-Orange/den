@@ -517,6 +517,7 @@ describe("the ⌘K palette (R17)", () => {
       "Report screenshots, largest kept SETTING",
       "Hold new unit test runs over this load per core SETTING",
       "Hold new runs here over this much swap in use (GB) SETTING",
+      "Swap growth that counts as pressure (GB) SETTING",
       "A waiting release run goes ahead of earlier runs of the other kind that have waited up to this long, in minutes SETTING",
       "Test installs on this computer SETTING",
     ]);

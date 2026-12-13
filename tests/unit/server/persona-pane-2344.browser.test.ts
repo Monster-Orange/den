@@ -284,6 +284,49 @@ describe("2344: Settings, Personas in a browser", () => {
     120_000,
   );
 
+  it.each([1280, 390])(
+    "issue 2506: read redraws the open dialog in place (%i px)",
+    async (width) => {
+      if (!browser) return;
+      mode = "ok";
+      userYml(true);
+      const p = await pane(width);
+      await read(p);
+      await p.waitForSelector(row("hub.careful-reviewer"));
+      await sideways(p);
+      await p.locator(at("read")).focus();
+      await p.evaluate(() => {
+        const w = window as unknown as { kept: Element; slides: number };
+        w.kept = document.querySelector("dialog#dn-settings")!;
+        w.slides = 0;
+        document.addEventListener(
+          "animationstart",
+          (e) => {
+            if (e.animationName === "dn-in") w.slides++;
+          },
+          true,
+        );
+      });
+      mode = "empty";
+      await p.keyboard.press("Enter");
+      await p.waitForSelector(row("hub.ux-designer"), { state: "detached" });
+      await p.waitForSelector("dialog#dn-settings:not([aria-busy])");
+      await sideways(p);
+      expect(
+        await p.evaluate(() => {
+          const w = window as unknown as { kept: Element; slides: number };
+          return {
+            same: document.querySelector("dialog#dn-settings") === w.kept,
+            slides: w.slides,
+            focus: (document.activeElement as HTMLElement).dataset.dnAction,
+          };
+        }),
+      ).toEqual({ same: true, slides: 0, focus: "agents.personas|read" });
+      await p.context().close();
+    },
+    120_000,
+  );
+
   it("the Allow applies the mode and commands (1280 px)", async () => {
     if (!browser) return;
     mode = "ok";

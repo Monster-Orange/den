@@ -408,7 +408,7 @@ describe("no 'session' for an agent or a terminal (LOGICAL-ERD)", () => {
 
 const KNOWN_WS = new Set([
   "src/agents/lifecycle-cli.ts|link: `/agents?ws=${encodeURIComponent(ws)}`,",
-  "src/agents/relaunch-cli.ts|link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,",
+  "src/agents/not-back-cli.ts|link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,",
   "src/agents/ticks-cli.ts|link: `/agents?ws=${encodeURIComponent(rec.workspace)}`,",
 ]);
 
