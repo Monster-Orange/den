@@ -3,6 +3,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { sharedUserLines } from "../../../src/doctor/doctor-command.js";
+import { AGENT_SIGN_GUARD } from "../../../src/shared/agents/agent-commit-env.js";
 import { registerInstall } from "../../../src/shared/install-registry.js";
 
 let root = "";
@@ -83,5 +84,16 @@ describe("issue 1521: the 0600 row and the OS sandbox", () => {
     expect(all).not.toContain(SECRET);
     expect(all).not.toContain(root);
     expect(r.lines.some((l) => l.includes("planner"))).toBe(true);
+  });
+
+  it("the signing guard alone is not a signing key (issue 2541)", () => {
+    fs.rmSync(path.join(state, "agent-signing", "id_ed25519"));
+    put(`state/agent-signing/${AGENT_SIGN_GUARD}`);
+    const p = check(
+      run([{ id: "planner", projects: ["north"] }]),
+      "agent_unsandboxed:planner",
+    )!;
+    expect(p.detail).toMatch(/agents' tokens/);
+    expect(p.detail).not.toMatch(/the agents' signing key/);
   });
 });
