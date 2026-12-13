@@ -108,7 +108,10 @@ describe("calm cards (issue 2546): mode, runtime and where it runs stay off the 
     const { p } = await open(s, id);
     const card = p.locator(`#agl button[data-id="${id}"]`);
     await card.waitFor({ timeout: 10_000 });
-    expect(await card.getAttribute("data-tip-ov")).toBe("model version");
+    expect((await card.getAttribute("data-tip-ov"))?.split(" ")).toEqual([
+      "model",
+      "version",
+    ]);
     expect(await card.getAttribute("title")).toContain("acme-model-1");
     expect(await card.locator("[data-ov]").count()).toBe(0);
     await p.context().close();
