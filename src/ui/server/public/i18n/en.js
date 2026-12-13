@@ -172,6 +172,11 @@
       "Project",
     "set.agents.list_view.o.mine":
       "My order",
+    "ag.markSeen": "Mark all seen",
+    "ag.markedSeen": "{n} finished agents marked seen",
+    "ag.markedSeen.one": "{n} finished agent marked seen",
+    "ag.import": "Import…",
+    "ag.startMore": "More ways to start an agent",
     "set.agents.hub_delivery_max_queue_days": "Hub items kept for",
     "set.agents.hub_delivery_max_queue_days.d":
       "How many days Den keeps a Hub comment or message waiting for an agent that can't take it yet (stopped, busy, or asking you something): 1 to 365. After that Den drops it and tells you it wasn't delivered. The clock restarts when Den restarts. __DEN_CLI__ config hub.delivery_max_queue_days=7",
