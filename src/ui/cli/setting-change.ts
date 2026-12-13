@@ -25,7 +25,10 @@ import {
   type SettingCategory,
 } from "../../approvals/approval-policy.js";
 import { patchHubAllowTools, patchHubUrl } from "../../hub-link/hub.js";
-import { patchHubDeliveryLoop } from "../../hub-link/hub-loop.js";
+import {
+  patchHubDeliveryLoop,
+  patchHubDeliveryMaxQueueDays,
+} from "../../hub-link/hub-loop.js";
 import { patchPinCommit } from "../../updates/pin-commit-setting.js";
 import { patchAlerts } from "../../notifications/alerts.js";
 import { checkIntent } from "../../shared/agents/permissions.js";
@@ -160,6 +163,7 @@ export const NARROW_SETTINGS: readonly string[] = [
   "git_reads.at_once",
   "hub.groups_cache_seconds",
   "hub.delivery_loop",
+  "hub.delivery_max_queue_days",
   "alerts.desktop",
   "alerts.phone",
   "alerts.quiet.from",
@@ -209,6 +213,7 @@ export const WIDENING_SETTINGS: readonly string[] = [
   "web.pair_requests_per_minute",
   "web.agent_view",
   "web.agent_view_minutes",
+  "web.local_reads_need_proof",
   "web.bridge_listen",
   "agents.issue_writes",
   "agents.issue_writes_per_hour",
@@ -635,7 +640,7 @@ function checkSecretRefs(raw: unknown): void {
   )
     throw new Error("secrets.required: true or false");
   for (const [blk, keys] of [
-    ["doppler", ["project", "config"]],
+    ["doppler", ["project", "config", "token"]],
     ["onepassword", ["account", "token"]],
   ] as const) {
     const b = s[blk];
@@ -645,13 +650,13 @@ function checkSecretRefs(raw: unknown): void {
       if (!(keys as readonly string[]).includes(k))
         throw new Error(`secrets.${blk}.${k} is not a setting Den reads`);
       const v = (b as Record<string, unknown>)[k];
-      if (blk === "onepassword" && k === "token") {
+      if (k === "token") {
         if (
           v !== undefined &&
           v !== null &&
           (typeof v !== "string" || !SECRET_SOURCE_RE.test(v))
         )
-          throw new Error(`secrets.onepassword.token: ${NOT_A_VALUE}`);
+          throw new Error(`secrets.${blk}.token: ${NOT_A_VALUE}`);
       } else name(v, `secrets.${blk}.${k}`);
     }
   }
@@ -767,6 +772,7 @@ const FIELD_KEYS: readonly {
   { key: "server_agent.pin_commit", patch: patchPinCommit },
   { key: "hub.allow_tools", patch: patchHubAllowTools },
   { key: "hub.delivery_loop", patch: patchHubDeliveryLoop },
+  { key: "hub.delivery_max_queue_days", patch: patchHubDeliveryMaxQueueDays },
   {
     key: "hub.url",
     also: ["hub.token", "hub.mcp_url"],
