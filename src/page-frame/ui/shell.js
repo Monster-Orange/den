@@ -1468,8 +1468,7 @@
     "svp.close": "Close",
     "ag.new.folder": "Folder (optional)",
     "ag.repo": "Repo",
-    "ag.repo.help":
-      "Its repo's service cards list it. None: it shows under the whole project.",
+    "ag.repo.help": "Its repo's service cards list it. None: it shows under the whole project.",
     "ag.repo.auto": "From its folder",
     "ag.repo.none": "None (the whole project)",
     "ag.link.change": "Change",
@@ -1477,11 +1476,9 @@
     "ag.link.changeName": "Change the repo {id} works on",
     "ag.link.missing": "repo missing",
     "ag.link.title": "The repo {id} works on",
-    "ag.link.help":
-      "Its repo's service cards list it. None: it shows under Also in {p}.",
+    "ag.link.help": "Its repo's service cards list it. None: it shows under Also in {p}.",
     "ag.link.save": "Save",
-    "ag.new.folderHelp":
-      "Inside the project's folder. Empty: the project's own.",
+    "ag.new.folderHelp": "Inside the project's folder. Empty: the project's own.",
     collapse: "Collapse",
     expand: "Expand",
     menu: "Menu",
@@ -2311,9 +2308,6 @@
     "set.server.menu_load_timeout": "Project menu load wait",
     "set.server.menu_load_timeout.d":
       "How long each page's top bar waits for its project menu to load before it counts as failed and tries again. A slow or stalled connection then never hides the menu until a reload. __DEN_CLI__ config web.menu_load_timeout_ms=8000",
-    "set.server.address_check_timeout": "Address check wait",
-    "set.server.address_check_timeout.d":
-      "How long __DEN_TITLE__ waits for an address to answer when it checks that the address reaches this __DEN_TITLE__, before it prints or opens it. __DEN_CLI__ config web.address_check_timeout_seconds=5",
     "set.server.address_check_retries": "Address check retries",
     "set.server.address_check_retries.d":
       "How many more times __DEN_TITLE__ asks an address that didn't answer in time. __DEN_CLI__ config web.address_check_retries=2",
@@ -2338,15 +2332,9 @@
     "set.server.owner_name_timeout": "GitHub name check at start, in seconds",
     "set.server.owner_name_timeout.d":
       "How long __DEN_TITLE__ waits at its start for the owner's name from their public GitHub profile, when it doesn't have the name yet. It never delays the start. __DEN_CLI__ config web.owner_name_timeout_seconds=10",
-    "set.server.ready_probe": "Readiness check, in seconds",
-    "set.server.ready_probe.d":
-      "How long one check that __DEN_TITLE__ is up waits for its answer. A busy machine answers late; a late answer still counts. __DEN_CLI__ config web.ready_probe_seconds=10",
     "set.server.start_wait": "Start wait, in seconds",
     "set.server.start_wait.d":
       "How long `web up` waits for __DEN_TITLE__ to be ready before it says it didn't start. A start that fails ends the wait at once. __DEN_CLI__ config web.start_wait_seconds=120",
-    "set.server.tools_probe": "Den tools' check of this install, in seconds",
-    "set.server.tools_probe.d":
-      "How long an agent's Den tools wait for __DEN_TITLE__ to say it is this install before a call is refused. A busy __DEN_TITLE__ answers late; a late answer still counts. The next call checks again. __DEN_CLI__ config web.tools_probe_seconds=30",
     "set.server.gate_cpu": "Unit test runs at once, on this machine",
     "set.server.gate_cpu.d":
       "How many unit-test runs (`gate run --kind cpu`) share this machine. Unit and browser test runs wait in separate lines. Every install and repo here shares the same queue. __DEN_CLI__ gate settings --cpu-slots 2",
@@ -2368,7 +2356,14 @@
     "set.server.gate_swap_hold_gb":
       "Hold new runs here over this much swap in use (GB)",
     "set.server.gate_swap_hold_gb.d":
-      "New test runs on this machine wait while the swap in use is over this many GB, but only while another run here is going: with none going, the next one starts. A machine can show plenty of free memory while swap fills. Test boxes still take their runs. 0 turns the hold off. __DEN_CLI__ gate settings --swap-hold-gb 8",
+      "New test runs on this machine wait while the swap in use is over this many GB and the machine is under pressure: swap is still growing, or free memory is under its minimum. They wait only while another run here is going. Release runs pass this hold. Test boxes still take their runs. 0 turns the hold off. __DEN_CLI__ gate settings --swap-hold-gb 8",
+    "set.server.gate_swap_grow_gb": "Swap growth that counts as pressure (GB)",
+    "set.server.gate_swap_grow_gb.d":
+      "Swap over its limit holds new runs here only if it grew by more than this many GB within the window below. High swap that stays flat holds nothing. 0 means growth never holds. __DEN_CLI__ gate settings --swap-grow-gb 2",
+    "set.server.gate_swap_grow_window_seconds":
+      "Swap growth is measured over (seconds)",
+    "set.server.gate_swap_grow_window_seconds.d":
+      "How far back swap growth is measured. __DEN_CLI__ gate settings --swap-grow-window-seconds 300",
     "set.server.gate_memory_reading_keep_seconds":
       "If a memory reading fails, keep the last one for (seconds)",
     "set.server.gate_memory_reading_keep_seconds.d":
@@ -2899,8 +2894,7 @@
     "ag.stopped": "Stopped agent {id}",
     "ag.stillStopping": "{id} is still stopping",
     "ag.resumedFresh": "{id}: nothing to resume yet; started fresh",
-    "ag.resumedHandoff":
-      "{id}: its conversation was never written; started fresh from its last handoff",
+    "ag.resumedHandoff": "{id}: its conversation was never written; started fresh from its last handoff",
     "ag.inactive": "Project {ws} isn't active",
     "ag.otherTabs.one": "{n} tab from other projects hidden",
     "ag.otherTabs": "{n} tabs from other projects hidden",
@@ -2915,8 +2909,7 @@
     "ag.why.stopped": "Stopped by you {time}",
     "ag.why.interrupted": "Interrupted: {name} restarted",
     "ag.why.restartFailed": "Didn't come back after a restart: {why}",
-    "ag.why.trustDeclined":
-      "Didn't start: this folder isn't trusted. Resume and choose Yes.",
+    "ag.why.trustDeclined": "Didn't start: this folder isn't trusted. Resume and choose Yes.",
     "ag.why.exited": "Exited",
     "ag.why.exitedCode": "Exited (code {code})",
     "ag.fresh": "Start fresh",
@@ -2936,43 +2929,43 @@
     "ag.rot.compactions": "{n} compactions",
     "ag.rot.compactions.one": "{n} compaction",
     "ag.rot.merged": "PR merged",
-    "ag.rot.noHandoff":
-      "It rotated ({why}), but it wrote no handoff.md. Resume it to write one, or start fresh.",
-    "ag.rot.badHandoff":
-      "It rotated ({why}), but its handoff.md is not complete. Resume it to fix it, or start fresh.",
+    "ag.rot.noHandoff": "It rotated ({why}), but it wrote no handoff.md. Resume it to write one, or start fresh.",
+    "ag.rot.badHandoff": "It rotated ({why}), but its handoff.md is not complete. Resume it to fix it, or start fresh.",
     "ag.relaunch": "Relaunch now",
     "ag.relaunchName": "Relaunch {id} now",
     "ag.relaunched": "Relaunched {id} from its handoff",
     "ag.relaunchHandoff": "Relaunch from its last handoff",
-    "ag.rc.autoAsk":
-      "Due ({why}). Den asks it for its handoff when it is idle, then relaunches it.",
-    "ag.rc.waiting.one":
-      "Due ({why}). Den waits for the {n} background task it started to finish, then rotates it.",
-    "ag.rc.waiting":
-      "Due ({why}). Den waits for the {n} background tasks it started to finish, then rotates it.",
-    "ag.rc.autoReady":
-      "Due ({why}). Its handoff is ready: Den relaunches it when it is idle.",
+    "ag.rc.autoAsk": "Due ({why}). Den asks it for its handoff when it is idle, then relaunches it.",
+    "ag.rc.waiting.one": "Due ({why}). Den waits for the {n} background task it started to finish, then rotates it.",
+    "ag.rc.waiting": "Due ({why}). Den waits for the {n} background tasks it started to finish, then rotates it.",
+    "ag.rc.autoReady": "Due ({why}). Its handoff is ready: Den relaunches it when it is idle.",
     "ag.rc.ready": "Due ({why}). Its handoff is ready.",
     "ag.rc.missing": "Due ({why}). It has no handoff yet.",
     "ag.rc.bad": "Due ({why}). Its handoff is not complete.",
     "ag.rc.fellBack": "Due ({why}). It wrote no handoff after 2 asks.",
-    "ag.rc.wanted":
-      "Due ({why}). Den relaunches it once its handoff is written.",
+    "ag.rc.wanted": "Due ({why}). Den relaunches it once its handoff is written.",
     "ag.rc.write": "Write handoff",
     "ag.rc.writeName": "Ask {id} to write its handoff",
     "ag.rc.keep": "Keep this conversation",
     "ag.rc.keepName": "Keep {id}'s conversation",
     "ag.rc.never": "Don't ask again for this agent",
     "ag.rc.settings": "Settings",
-    "ag.rc.from":
-      "Rotates after {n} compactions ({src}); when due: {mode} ({src2})",
-    "ag.rc.fellBackBad":
-      "Due ({why}). Its handoff still fails the check after 2 asks.",
-    "ag.rc.from.one":
-      "Rotates after {n} compaction ({src}); when due: {mode} ({src2})",
-    "ag.rc.fromNever": "Never rotates ({src}); when due: {mode} ({src2})",
+    "ag.rc.from": "Rotates after {n} compactions ({src}); when due: {mode} ({src2})",
+    "ag.rc.fellBackBad": "Due ({why}). Its handoff still fails the check after 2 asks.",
+    "ag.rc.from.one": "Rotates after {n} compaction ({src}); when due: {mode} ({src2})",
+    "ag.rc.fromNever": "Compaction rotation is off ({src}); when due: {mode} ({src2})",
     "ag.rc.midTurn": "Queued: {id} hands off when its current turn ends",
-    "ag.hq.pill": "Handoff queued",
+    "ag.rot.context": "context size",
+    "ag.rot.daily": "daily hour",
+    "ag.rc.atContext": "Rotates when its context passes {n} tokens",
+    "ag.rc.atHour": "Rotates daily after {h}:00",
+    "ag.hq.line": "Handoff queued. When {name} finishes its turn, Den saves its handoff and relaunches it. Nothing for you to do.",
+    "ag.hq.lineWrite": "Handoff queued. When {name} finishes its turn, Den saves its handoff. Nothing for you to do.",
+    "ag.hq.now": "Relaunch now instead",
+    "ag.hq.step.waiting": "waiting for idle",
+    "ag.hq.step.writing": "writing handoff",
+    "ag.hq.step.relaunching": "relaunching",
+    "ag.hq.step.back": "back",
     "ag.hq.cancel": "Cancel",
     "ag.hq.cancelName": "Cancel {id}'s queued handoff",
     "ag.rc.neverN": "never",
@@ -4156,6 +4149,7 @@
     "bell.m.restartFailed": "{name} didn't come back after a restart: {why}",
     "bell.m.unaskedExit":
       "{name} ended without Den asking (exit {code}): {why}",
+    "bell.m.handoffRelaunched": "{name} saved its handoff and Den relaunched it.",
     "bell.m.contextStartOver": "{name} starts at {tokens} tokens, over the {limit} limit, so Den waits until it grows by 50,000 more before rotating it. Raise its context size limit to avoid this.",
     "bell.m.relaunchHeld": "{name} is due again, but Den relaunched it less than {minutes} minutes ago, so it waits.",
     "bell.m.turnWaitExpired":
@@ -8296,6 +8290,7 @@
       init.body = typeof body === "string" ? body : JSON.stringify(body);
     }
     if (opts.signal) init.signal = opts.signal;
+    if (opts.keepalive) init.keepalive = true;
     if (opts.headers)
       for (var h in opts.headers) init.headers[h] = opts.headers[h];
     var what = method + " " + pathOf(url);
