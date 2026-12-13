@@ -14,6 +14,12 @@ import {
 } from "./stack-cert.js";
 import { StackEdgeError } from "../../edge/stack-edge.js";
 import {
+  beginWatch,
+  routeLoadedProbe,
+  settleWatches,
+  type RouteWatch,
+} from "../../edge/provider-check.js";
+import {
   clearRejected,
   setAsideBeforeWrite,
 } from "../../edge/rejected-routes.js";
@@ -47,6 +53,7 @@ import {
   type SecretEnvResolution,
 } from "../../secrets/stores/secret-env.js";
 import type { SecretsProvider } from "../../secrets/stores/types.js";
+import { upServiceNames } from "./targets.js";
 import type { ResolvedProject, StackConfig } from "./types.js";
 
 function run(
@@ -406,6 +413,7 @@ function writeStackRoutes(
   ctx: StackContext,
   s: StackConfig,
   resolved: ResolvedProject,
+  batch?: RouteWatch[],
 ): void {
   const file = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
   if (!Object.keys(s.routes).length) {
@@ -421,6 +429,20 @@ function writeStackRoutes(
     file: path.basename(file),
   });
   const cert = stackCertificate(ctx.edge, s.name, project);
+  const container = edgeNames(ctx.edge.org).container;
+  const watch = beginWatch({
+    stateDir: ctx.edge.stateDir,
+    container,
+    file: path.basename(file),
+    probe: routeLoadedProbe(
+      ctx.edge,
+      routeHost(
+        `${Object.keys(s.routes).sort()[0]}.${s.name}`,
+        edgeDomains(ctx.edge)[0],
+      ),
+      container,
+    ),
+  });
   writeFileAtomic(
     file,
     (ctx.edge.managed === false
@@ -429,7 +451,11 @@ function writeStackRoutes(
       rendered +
       (cert ? yaml.stringify({ tls: { certificates: [cert] } }) : ""),
   );
-  clearRejected(ctx.edge.stateDir, path.basename(file));
+  if (batch) batch.push(watch);
+  else {
+    const [rejected] = settleWatches([watch]);
+    if (rejected) throw rejected;
+  }
 }
 
 function otherDensNetworks(
@@ -483,6 +509,7 @@ export function rejoinEdgeNetworks(
     onLine(
       `  ${project}: not rejoined (${(err as Error).message.split("\n")[0]})`,
     );
+  const watches: RouteWatch[] = [];
   for (const ctx of contexts) {
     if (ctx.edge.stateDir !== edge.stateDir) continue;
     for (const s of Object.values(ctx.stacks)) {
@@ -499,13 +526,15 @@ export function rejoinEdgeNetworks(
             !projectOwnership(ctx, s).foreign.length &&
             !takenElsewhere(ctx, s)
           )
-            writeStackRoutes(ctx, s, resolved);
+            writeStackRoutes(ctx, s, resolved, watches);
         } catch (err) {
           failed(project, err);
         }
       live.push({ project, nets: [...new Set(nets)].sort() });
     }
   }
+  for (const rejected of settleWatches(watches))
+    failed(rejected.file.replace(/^stack-|\.ya?ml$/g, ""), rejected);
   live.push(...otherDensNetworks(edge));
   if (!live.length) return [];
   const hosts = edgeHostNames(contexts);
@@ -781,7 +810,12 @@ export function stackHealth(
       const [svc = "", state = "", status = ""] = line.split("\t");
       return { project, service: svc, state, status };
     });
-  return judgeStackRows(rows, project, service);
+  return judgeStackRows(
+    rows,
+    project,
+    service,
+    service ? [] : upServiceNames(s),
+  );
 }
 
 export interface ComposeRow {
@@ -796,6 +830,7 @@ export function judgeStackRows(
   rows: ComposeRow[],
   project: string,
   service?: string,
+  expected: readonly string[] = [],
 ): { ok: boolean; detail: string } {
   const mine = rows.filter(
     (r) => r.project === project && (!service || r.service === service),
@@ -810,12 +845,12 @@ export function judgeStackRows(
       r.state !== "running" ||
       /\((unhealthy|health: starting)\)/.test(r.status),
   );
-  return bad.length
-    ? {
-        ok: false,
-        detail: bad
-          .map((r) => `${r.service}\t${r.state}\t${r.status}`)
-          .join("; "),
-      }
+  const have = new Set(mine.map((r) => r.service));
+  const wrong = [
+    ...bad.map((r) => `${r.service}\t${r.state}\t${r.status}`),
+    ...expected.filter((n) => !have.has(n)).map((n) => `${n}\tno container`),
+  ];
+  return wrong.length
+    ? { ok: false, detail: wrong.join("; ") }
     : { ok: true, detail: `${mine.length} container(s) running` };
 }
