@@ -18,8 +18,8 @@ export const handleGithubTokenRoute = (
   pathname: string,
   d: GithubTokenRouteDeps,
 ): boolean =>
-  handleTokenRoute(req, res, pathname, d, {
-    path: "/api/secrets/github-token",
+  pathname === "/api/secrets/github-token" &&
+  handleTokenRoute(req, res, d, {
     key: "github_token",
     what: "agents' GitHub token",
   });
