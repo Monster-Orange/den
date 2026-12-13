@@ -122,6 +122,7 @@ interface Unsent {
   screen: string;
   covered?: boolean;
   erased?: string;
+  seen?: boolean;
 }
 const unsent = new Map<string, Unsent>();
 
@@ -133,7 +134,8 @@ function mayStillBeThere(
   if (Date.now() - left.at >= UNSENT_MS) return false;
   if (left.erased !== undefined && said !== left.erased)
     return !inputLineEmpty(said, rt);
-  if (!left.covered && screenText(said) === left.screen) return true;
+  if (!left.covered && !left.seen && screenText(said) === left.screen)
+    return true;
   return !!rt?.inputPrompt && !inputLineEmpty(said, rt);
 }
 
@@ -239,6 +241,7 @@ export async function sendFirstInstruction(
       !rt?.inputPrompt ||
       agentScreenCheck(runtime, x) === "dialog" ||
       !boxHolds(x, text);
+    if (mine) mine.seen = true;
     const enter = Buffer.from(b.enter, "utf-8");
     if (await pressEnter(c, sessionId, enter, sent, o.held)) {
       unsent.delete(sessionId);
