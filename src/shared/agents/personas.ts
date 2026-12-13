@@ -5,6 +5,7 @@ import * as path from "path";
 import * as yaml from "yaml";
 import { WORKSPACE_NAME_RE } from "../../sign-in/agent-actor.js";
 import { checkCommands } from "./permissions.js";
+import type { HubLock } from "./hub-persona-policy.js";
 import { DEN_ROLES, REGISTRY_ID_RE } from "./roles.js";
 import { addressBriefLine } from "../agent-links.js";
 import {
@@ -59,6 +60,7 @@ export interface Persona {
   permissionMode?: string;
   permissionFrom?: "hub_default" | "hub_strict" | "override";
   permissionLocked?: boolean;
+  hubLock?: HubLock;
   guardrailsSet?: Partial<Guardrails>;
   guardrails?: Guardrails;
   source: string;

@@ -1,12 +1,32 @@
 import * as fs from "fs";
 import * as path from "path";
-import { checkCommands, checkIntent } from "./permissions.js";
+import type { EffectiveMode } from "./effective-mode.js";
+import {
+  checkCommands,
+  checkIntent,
+  INTENT_RANK,
+} from "./permissions.js";
 import type { PermissionIntent } from "./permissions.js";
 import { writePrivate } from "./records.js";
 import type { Persona } from "./personas.js";
 
 export type HubPermissions = "default" | "strict";
 export type PermissionFrom = "hub_default" | "hub_strict" | "override";
+
+export interface HubLock {
+  mode?: PermissionIntent;
+  commands: boolean;
+  allowed: boolean;
+}
+
+export function pinnedMode(
+  lock: HubLock & { mode: PermissionIntent },
+  local: EffectiveMode,
+): EffectiveMode {
+  const held =
+    !lock.allowed && INTENT_RANK[local.mode!] <= INTENT_RANK[lock.mode];
+  return held ? local : { mode: lock.mode, source: "persona" };
+}
 
 export interface HubOverride {
   mode?: PermissionIntent;
@@ -69,7 +89,12 @@ export function checkedOverride(raw: Record<string, unknown>): HubOverride {
 
 export function withPolicy(
   persona: Persona,
-  from: { hub: boolean; strict: boolean; override?: HubOverride },
+  from: {
+    hub: boolean;
+    strict: boolean;
+    override?: HubOverride;
+    lock?: HubLock;
+  },
 ): Persona {
   const { strict, override } = from;
   if (override && !strict)
@@ -88,5 +113,6 @@ export function withPolicy(
       ? { permissionFrom: strict ? "hub_strict" : "hub_default" }
       : {}),
     permissionLocked: strict,
+    ...(strict && from.lock ? { hubLock: from.lock } : {}),
   };
 }

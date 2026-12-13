@@ -8,7 +8,13 @@ import {
   checkIntent,
   DEFAULT_INTENT,
 } from "../shared/agents/permissions.js";
-import { type AgentsResolved, projectMcpServers, usage } from "./deps-cli.js";
+import {
+  type AgentsResolved,
+  projectMcpServers,
+  strictLocked,
+  usage,
+} from "./deps-cli.js";
+import { personaFor } from "./persona-pin.js";
 import {
   listRecords,
   type AgentRecord,
@@ -31,7 +37,8 @@ import {
   isServerScope,
   SERVER_AGENT_ID,
 } from "../shared/agents/server-agent.js";
-import { checkWorkspaceName, personaLookup } from "./rows-cli.js";
+import { agentsConfig, checkWorkspaceName, personaLookup } from "./rows-cli.js";
+import { personas } from "./personas-cli.js";
 import {
   INTENT_RANK,
   agentRecord,
@@ -1253,6 +1260,10 @@ export function setAgentPermission(
     throw usage(
       `agents permission: ${rec.runtime} can't take a permission mode from Den yet`,
     );
+  if (intent) {
+    const p = personaFor(d, rec, personas(d, agentsConfig(d)));
+    if (p?.hubLock?.mode) throw strictLocked("agents permission", p.id);
+  }
   const rest = (rec.overrides ?? []).filter((o) => o !== "permission");
   const next: AgentRecord = { ...rec };
   if (intent) {

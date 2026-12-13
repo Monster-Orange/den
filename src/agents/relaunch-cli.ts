@@ -17,6 +17,7 @@ import {
   resolveMode,
   type ModeSource,
 } from "../shared/agents/effective-mode.js";
+import { pinnedMode } from "../shared/agents/hub-persona-policy.js";
 import {
   workspacePermissionOf,
   installPermissionOf,
@@ -110,14 +111,16 @@ export function effectiveMode(
   opts: { ignoreOwn?: boolean } = {},
 ): EffectiveMode | undefined {
   if (!rt.permissions) return undefined;
-  const own = opts.ignoreOwn ? undefined : ownModeOf(rec);
+  const lock = persona?.hubLock;
+  const own = opts.ignoreOwn || lock?.mode ? undefined : ownModeOf(rec);
   if (own) return resolveMode({ own });
   const project = workspacePermissionOf(d, rec.workspace);
-  return resolveMode({
+  const local = resolveMode({
     project,
     install: project ? undefined : installPermissionOf(d),
     persona: persona?.permissionMode,
   });
+  return lock?.mode ? pinnedMode({ ...lock, mode: lock.mode }, local) : local;
 }
 
 export async function modeDrift(

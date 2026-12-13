@@ -3,6 +3,13 @@ export const PERMISSION_INTENTS = ["ask", "edits", "auto", "all"] as const;
 export type PermissionIntent = (typeof PERMISSION_INTENTS)[number];
 export const DEFAULT_INTENT: PermissionIntent = "ask";
 
+export const INTENT_RANK: Record<PermissionIntent, number> = {
+  ask: 0,
+  edits: 1,
+  auto: 2,
+  all: 3,
+};
+
 export function intentOf(
   mode: string | undefined,
 ): PermissionIntent | undefined {

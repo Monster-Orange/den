@@ -3,6 +3,7 @@ import {
   AgentError,
   RUNTIME_QUARANTINED,
   usage,
+  strictLocked,
   refused,
   EXIT_POLL_MS,
   EXIT_TAIL_LINES,
@@ -139,6 +140,7 @@ import {
   instructionWarning,
 } from "../shared/agents/context-watch.js";
 import { resolveMode } from "../shared/agents/effective-mode.js";
+import { pinnedMode } from "../shared/agents/hub-persona-policy.js";
 import { inScope } from "../shared/agents/conversations.js";
 import { ownFolder } from "../projects/environment-manager/local-checkout.js";
 import { lockAgent } from "./lifecycle-cli.js";
@@ -831,7 +833,8 @@ export function allowedFor(
   extras: readonly string[],
 ): string[] {
   const preset = rolePreset(registries(d).roles, persona.role);
-  return [...new Set([...preset, ...extras])];
+  const own = persona.hubLock?.commands ? persona.allowedCommands : extras;
+  return [...new Set([...preset, ...own])];
 }
 
 export function launchAfter(rt: Runtime, input: LaunchInput): number {
@@ -1002,11 +1005,11 @@ function startChoices(
     if (permission !== intentOf(persona.permissionMode))
       overrides.push("permission");
   } else if (rt.permissions) {
-    permission = resolveMode({
-      project: wsPermission,
-      persona: persona.permissionMode,
-    }).mode;
+    permission = hubPinned(persona, wsPermission);
   }
+  if (req.permission !== undefined && persona.hubLock?.mode)
+    if (permission !== hubPinned(persona, wsPermission))
+      throw strictLocked(where, persona.id);
   let extras = persona.allowedCommands;
   if (req.allow !== undefined) {
     try {
@@ -1021,6 +1024,8 @@ function startChoices(
     const same =
       extras.length === persona.allowedCommands.length &&
       extras.every((c) => persona.allowedCommands.includes(c));
+    if (!same && persona.hubLock?.commands)
+      throw strictLocked(where, persona.id);
     if (!same) overrides.push("allow");
   }
   return {
@@ -1030,6 +1035,17 @@ function startChoices(
     extras: [...extras],
     overrides,
   };
+}
+
+function hubPinned(
+  persona: Persona,
+  project: PermissionIntent | undefined,
+): PermissionIntent | undefined {
+  const local = resolveMode({ project, persona: persona.permissionMode });
+  const lock = persona.hubLock;
+  return lock?.mode
+    ? pinnedMode({ ...lock, mode: lock.mode }, local).mode
+    : local.mode;
 }
 
 interface StartMore {
