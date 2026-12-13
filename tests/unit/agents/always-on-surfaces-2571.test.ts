@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
 import type { AddressInfo } from "net";
@@ -24,14 +24,17 @@ import {
   type AlwaysOnGap,
 } from "../../../src/shared/agents/always-on-check.js";
 
+jest.mock("os", () => {
+  const real = jest.requireActual<typeof import("os")>("os");
+  return { ...real, homedir: jest.fn(real.homedir) };
+});
+
 const GAPS: AlwaysOnGap[] = [
   { code: PROVIDER_TOKEN_UNREACHABLE, what: "doppler", fix: "fix-a" },
   { code: GH_TOKEN_UNREACHABLE, what: "gh", fix: "fix-b" },
 ];
 const tmps: string[] = [];
-const home = process.env.HOME;
 afterEach(() => {
-  process.env.HOME = home;
   for (const d of tmps.splice(0))
     fs.rmSync(d, { recursive: true, force: true });
 });
@@ -107,14 +110,25 @@ describe("the bell's Apply offer", () => {
   });
 
   it("checks this machine itself when nothing is passed", () => {
-    const h = tmp();
-    fs.mkdirSync(path.join(h, ".config", "gh"), { recursive: true });
-    fs.writeFileSync(
-      path.join(h, ".config", "gh", "hosts.yml"),
-      "github.com:\n    user: someone\n",
-    );
-    process.env.HOME = h;
-    expect(offer(tmp())).toEqual({ said: false, added: 0 });
+    const home = (entry: string) => {
+      const h = tmp();
+      fs.mkdirSync(path.join(h, ".config", "gh"), { recursive: true });
+      fs.writeFileSync(
+        path.join(h, ".config", "gh", "hosts.yml"),
+        `github.com:\n    ${entry}\n`,
+      );
+      return h;
+    };
+    const homedir = jest.mocked(os.homedir);
+    const real = homedir.getMockImplementation()!;
+    try {
+      homedir.mockImplementation(() => home("user: someone"));
+      expect(offer(tmp())).toEqual({ said: false, added: 0 });
+      homedir.mockImplementation(() => home("oauth_token: fake"));
+      expect(offer(tmp())).toEqual({ said: true, added: 1 });
+    } finally {
+      homedir.mockImplementation(real);
+    }
   });
 });
 
