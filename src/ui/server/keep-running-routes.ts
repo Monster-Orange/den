@@ -10,8 +10,16 @@ import {
   type AlwaysOnGap,
 } from "../../shared/agents/always-on-check.js";
 import { getDistRoot } from "../../shared/paths.js";
-import { handleOpTokenHere } from "./op-token-routes.js";
-export { opTokenNow } from "./op-token-routes.js";
+import { handleOpTokenHere, opTokenNow } from "./op-token-routes.js";
+import {
+  githubTokenNow,
+  handleGithubTokenHere,
+} from "./github-token-routes.js";
+
+export const secretsNow = () => ({
+  op_token: opTokenNow(),
+  github_token: githubTokenNow(),
+});
 
 export interface KeepRunningDeps {
   isAgent: (req: http.IncomingMessage) => boolean;
@@ -51,6 +59,7 @@ export function handleKeepRunningRoutes(
 ): boolean {
   if (handleLoginEnvRoute(req, res, pathname, d)) return true;
   if (handleOpTokenHere(req, res, pathname, d)) return true;
+  if (handleGithubTokenHere(req, res, pathname, d)) return true;
   if (pathname !== "/api/keep-running-after-logout" || req.method !== "POST")
     return false;
   void (async () => {

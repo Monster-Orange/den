@@ -170,6 +170,26 @@
       .mono {
         font-family: var(--mono);
       }
+      html[data-agents-full] body.den-has-shell {
+        --den-top-h: 0px;
+        --den-rail-w: 0px;
+        --den-rail-cw: 0px;
+        padding-left: 0;
+        padding-top: 0;
+      }
+      html[data-agents-full] :is(#den-shell header, #den-shell nav, #agl, #den-content > .ph) {
+        display: none;
+      }
+      .agfull-report {
+        display: none;
+      }
+      html[data-agents-full] .agfull-report {
+        display: contents;
+      }
+      html[data-agents-full] body:has(#den-shell) .agx {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+      }
       .agx {
         display: grid;
         grid-template-columns: 300px minmax(0, 1fr);
@@ -325,6 +345,25 @@
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;
+      }
+      .agsplit {
+        display: inline-flex;
+      }
+      @media (max-width: 639px) {
+        [data-layouts],
+        #agl-hint {
+          display: none;
+        }
+      }
+      .agsplit > #ag-start {
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+      }
+      .agsplit > #ag-start-more {
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+        margin-left: 1px;
+        padding-inline: 8px;
       }
       .agrm {
         display: flex;
@@ -752,6 +791,26 @@
       }
       .agband .wsh .n {
         font: 11px var(--mono);
+      }
+      .agsm {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        padding: 0 12px 8px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .agsh {
+        margin: 0;
+        padding: 0 12px 8px 30px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      @media (pointer: coarse) {
+        .agsm button {
+          min-height: 44px;
+        }
       }
       /* Issue 773: the first list loading: three placeholder rows. */
       .agskel .skel {
@@ -1511,6 +1570,9 @@
         .agl {
           max-height: 60vh;
         }
+        html[data-agents-full] body:has(#den-shell) .agx {
+          min-height: calc(100dvh - 7rem);
+        }
       }
     </style>
   </head>
@@ -1564,10 +1626,20 @@
               Tile
             </button>
           </div>
-          <button type="button" class="den-btn" id="ag-bring">Bring in</button>
-          <button type="button" class="den-btn primary" id="ag-start">
-            + Start agent
-          </button>
+          <span class="agsplit">
+            <button type="button" class="den-btn primary" id="ag-start">
+              + Start agent
+            </button>
+            <button
+              type="button"
+              class="den-btn primary"
+              id="ag-start-more"
+              aria-haspopup="menu"
+              aria-expanded="false"
+            >
+              ▾
+            </button>
+          </span>
         </div>
       </div>
       <div class="agx" id="agx">

@@ -61,8 +61,6 @@ export const ROUTES: readonly RouteEntry[] = [
     "/logs",
     "/settings",
     "/settings.html",
-    "/workspace-picker.js",
-    "/project-colour-picker.js",
     "/health-rollup.js",
     "/:domain/ui/:file",
     "/favicon.ico",
@@ -536,6 +534,11 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/secrets/op-token",
     "saves (or removes) the 1Password token agents get",
   ),
+  M(
+    ["POST", "DELETE"],
+    "/api/secrets/github-token",
+    "saves (or removes) the GitHub token agents get",
+  ),
   M(["POST"], "/api/agents/accounts", "adds a {vendor} account for agents"),
   M(
     ["POST"],
@@ -678,6 +681,11 @@ export const ROUTES: readonly RouteEntry[] = [
     ["POST"],
     "/api/workspaces/:ws/agents/:id/say",
     "issue 103 a composer's Send: types a person's message into the agent's terminal, then Enter; a person's only",
+  ),
+  M(
+    ["PUT"],
+    "/api/workspaces/:ws/standing",
+    "issue 2435: the project's standing agents and point of contact; a person's only to set",
   ),
   M(
     ["POST"],

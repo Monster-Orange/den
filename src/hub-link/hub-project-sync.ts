@@ -40,6 +40,7 @@ export interface SyncProject {
   repos: string[];
   hub_project: string | null;
   agents: SyncAgent[];
+  poc?: string | null;
   catch_all?: true;
 }
 
@@ -72,6 +73,7 @@ export function projectList(
   file: WorkspacesFile,
   reposOf: (ws: string) => string[],
   agentsOf: (ws: string) => SyncAgent[] = () => [],
+  pocOf?: (ws: string) => string | undefined,
 ): SyncProject[] {
   return Object.keys(file.workspaces ?? {})
     .filter((ws) => ws !== SERVER_SCOPE)
@@ -86,12 +88,17 @@ export function projectList(
             .filter((r) => isRepoName(r)),
         ),
       ].slice(0, SYNC_MAX_REPOS);
+      const agents = agentsOf(ws);
+      const poc = pocOf?.(ws);
       return {
         workspace: ws,
         name: workspaceDisplayName(ws, cfg).slice(0, 200),
         repos,
         hub_project: hubProjectOf(ws, () => file)?.id ?? null,
-        agents: agentsOf(ws),
+        agents,
+        ...(pocOf
+          ? { poc: agents.some((a) => a.agent === poc) ? poc! : null }
+          : {}),
         ...(isCatchAllProject(ws) ? { catch_all: true as const } : {}),
       };
     });

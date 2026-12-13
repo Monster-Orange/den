@@ -1920,6 +1920,7 @@
     "set.cli.signin": "ブラウザのサインイン",
     "set.cli.sudo": "管理者パスワード",
     "set.cli.op_token": "1Password トークン",
+    "set.cli.github_token": "エージェント用の GitHub トークン",
     "set.access.owner": "オーナー",
     "set.access.devices": "リンク済みデバイス",
     "set.access.waiting": "承認待ちのデバイス",
@@ -2290,6 +2291,30 @@
     "ag.by.need": "対応順",
     "ag.by.project": "プロジェクト",
     "ag.by.group": "グループ",
+    "ag.by.standing": "常駐",
+    "ag.standing.title": "常駐",
+    "ag.standing.workers": "ワーカー",
+    "ag.standing.poc": "窓口",
+    "ag.standing.session": "{n} 会話",
+    "ag.standing.sessions": "{n} 会話",
+    "ag.standing.current": "会話 {n}：現在",
+    "ag.standing.ended": "会話 {n}：終了（{why}）",
+    "ag.standing.endedKept": "会話 {n}：終了（{why}）、引き継ぎあり",
+    "ag.end.compactions": "圧縮の回数",
+    "ag.end.pr-merged": "プルリクエストがマージされた",
+    "ag.end.context": "コンテキストがサイズ上限を超えた",
+    "ag.end.daily": "毎日の切り替え時刻",
+    "ag.end.manual": "手動で再起動",
+    "ag.end.resume_failed": "会話を再開できなかった",
+    "ag.end.start": "再度開始",
+    "ag.end.fresh": "新規に開始",
+    "ag.end.rotation": "切り替え",
+    "ag.end.bring-in": "取り込み",
+    "ag.why.poc": "窓口",
+    "ag.why.lead": "{group} のリーダー",
+    "ag.why.member": "グループのメンバー（{role}）",
+    "ag.why.inGroup": "{group} のメンバー",
+    "ag.why.persona": "常駐ペルソナ",
     "ag.grp.noHub": "グループは Den Hub の機能です。",
     "ag.grp.connect": "Den Hub に接続",
     "ag.grp.notInPlan":
@@ -4366,6 +4391,18 @@
     "pj.up": "起動",
     "pj.down": "停止",
     "pj.restart": "再起動",
+    "pj.poc.title": "窓口エージェント",
+    "pj.poc.session": "会話 {n}",
+    "pj.poc.running": "実行中",
+    "pj.poc.stopped": "停止中",
+    "pj.poc.always": "常にこの名前で応答します",
+    "pj.poc.message": "メッセージ",
+    "pj.poc.change": "変更",
+    "pj.poc.none": "窓口エージェントは未設定です",
+    "pj.poc.hint": "プロジェクトごとに1つです。常駐エージェントだけを選べます。",
+    "pj.poc.current": "現在の会話",
+    "pj.poc.reach": "この名前へのメッセージは、実行中の会話に届きます。",
+    "pj.poc.send": "送信",
     "pj.setupBtn": "セットアップ",
     "pj.sync": "同期",
     "pj.addService": "サービスを追加",
@@ -4597,6 +4634,17 @@
     "op.removeTitle": "1Password のトークンを削除しますか?",
     "op.removeBody":
       "今後起動するエージェントは 1Password を読めなくなります。",
+    "gh.field": "トークン (ghp_… または github_pat_…)",
+    "gh.err.write":
+      "このマシンでトークンのファイルを書き込めませんでした。ディスクがいっぱいでないことを確認して、もう一度保存してください。",
+    "gh.err.token":
+      "トークンではないようです。トークン全体を 1 行で貼り付けてください。",
+    "gh.err.person":
+      "変更できるのは人だけです。ご自身のブラウザーで設定を開いてください。",
+    "gh.err.other": "Den が動いていることを確認して、もう一度お試しください。",
+    "gh.removeTitle": "GitHub のトークンを削除しますか?",
+    "gh.removeBody":
+      "今後起動するエージェントは、再びあなたとして GitHub で動きます。",
     "set.ui.terminalTag": "ターミナル",
     "set.ui.notFound": "見つかりません",
     "set.ui.off": "オフ",
@@ -5020,6 +5068,8 @@
       "Den が実行するコマンドに sudo が必要なときだけ使い、そのときだけ尋ねます。サインインではないので、ほかには必要ありません。",
     "set.cli.op_token.d":
       "エージェントが起動時に受け取り、シークレットを読むための 1Password のトークン (ops_ で始まります) です。このマシンの、あなただけが読めるファイルに保存します。表示されることはありません。",
+    "set.cli.github_token.d":
+      "エージェントが起動時に受け取る GitHub のトークンです。gh と git があなたではなく、トークンの持ち主として動きます。このマシンの、あなただけが読めるファイルに保存します。表示されることはありません。",
     "set.access.owner.d":
       "この Den が属する GitHub アカウントです。リンクすると ID だけが保存され (トークンは破棄されます)、以後そのアカウントはどのデバイスからでもサインインできます。__DEN_CLI__ web owner link でもコマンドラインから同じことができます。", // words-ok: the en string's own word, translated
     "set.access.devices.d":
@@ -5622,5 +5672,13 @@
       "プロジェクト",
     "set.agents.list_view.o.mine":
       "自分の順",
+    "ag.markSeen": "すべて確認済みにする",
+    "ag.markedSeen": "完了した {n} 件のエージェントを確認済みにしました",
+    "ag.import": "インポート…",
+    "ag.full": "全画面",
+    "ag.fullTip": "全画面 (F)",
+    "ag.fullExit": "全画面を終了",
+    "ag.fullExitTip": "全画面を終了 (Esc)",
+    "ag.startMore": "エージェントを開始するその他の方法",
   };
 })((window.denMessages = window.denMessages || {}));

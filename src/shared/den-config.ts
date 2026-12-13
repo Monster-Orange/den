@@ -17,6 +17,7 @@ import { uploadsBlock, type UploadSettings } from "./agents/uploads.js";
 import { filesBlock, type FileSettings } from "./agents/file-deny.js";
 import { subagentsBlock, type SubagentSettings } from "./agents/subagents.js";
 import { checkIntent, type PermissionIntent } from "./agents/permissions.js";
+import { AGENTS_USER_ONLY_KEYS } from "./agents/user-only-keys.js";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -305,6 +306,7 @@ export interface UserConfig {
     env_allow_agents?: unknown;
     env_guard?: unknown;
     env_hold_existing?: unknown;
+    github?: unknown;
     issue_writes_per_hour?: unknown;
     issue_writes_visibility_minutes?: unknown;
     issue_writes_public?: unknown;
@@ -1416,6 +1418,8 @@ export const AGENTS_RESERVED_KEYS = [
   "env_allow_agents",
   "env_guard",
   "env_hold_existing",
+  "github",
+  "github_agents",
   "resume",
   "sandbox",
   "sandbox_sockets",
@@ -2067,13 +2071,7 @@ function parseAgentsConfig(config: DenConfig): ResolvedAgentsConfig {
       );
     out.exitedShellMinutes = exitedMin;
   }
-  for (const k of [
-    "env_hold",
-    "env_allow",
-    "env_allow_agents",
-    "env_guard",
-    "env_hold_existing",
-  ])
+  for (const k of AGENTS_USER_ONLY_KEYS)
     if ((raw as Record<string, unknown>)[k] !== undefined)
       throw new Error(
         `agents.${k}: set it in config/local/user.yml, never in the distribution's config (an agent can edit a repo)`,
