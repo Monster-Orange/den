@@ -545,6 +545,26 @@ export const AGENT_ROWS = [
     write: (v, ctx) => ctx.post({ agent_context: { context_tokens: v } }),
   },
   {
+    id: "agents.list_view",
+    category: "agents",
+    label: "Agents list view",
+    description:
+      "Need puts agents that want you first, Project groups them by project, My order keeps the order you set. Pinned agents stay on top in all three.",
+    keywords: ["agents", "list", "view", "need", "project", "order", "pinned"],
+    scope: "user",
+    control: seg([
+      { value: "need", label: "Need" },
+      { value: "project", label: "Project" },
+      { value: "mine", label: "My order" },
+    ]),
+    keys: ["agents_list_view"],
+    read: (ctx) => ctx.data.agents_list_view ?? "need",
+    write: (v, ctx) => {
+      localStorage.setItem("den-agents-by", v);
+      return ctx.post({ agents_list_view: v });
+    },
+  },
+  {
     id: "agents.layout",
     category: "agents",
     label: "Agents tab layout",
@@ -697,6 +717,19 @@ export const AGENT_ROWS = [
     read: (ctx) => ctx.data.hub_delivery_loop !== false,
     write: (v, ctx) =>
       ctx.post({ hub_delivery_loop: v === true ? null : false }),
+  },
+  {
+    id: "agents.hub_delivery_max_queue_days",
+    category: "hub",
+    label: "Hub items kept for",
+    description:
+      "How many days Den keeps a Hub comment or message waiting for an agent that can't take it yet (stopped, busy, or asking you something): 1 to 365. After that Den drops it and tells you it wasn't delivered. The clock restarts when Den restarts. __DEN_CLI__ config hub.delivery_max_queue_days=7",
+    keywords: ["hub", "delivery", "queue", "days", "expire", "held", "agents"],
+    scope: "user",
+    keys: ["hub_delivery_max_queue_days"],
+    control: { type: "number", min: 1, max: 365, step: 1, unit: "days" },
+    read: (ctx) => ctx.data.hub_delivery_max_queue_days ?? 7,
+    write: (v, ctx) => ctx.post({ hub_delivery_max_queue_days: v }),
   },
   {
     id: "agents.hub_groups",

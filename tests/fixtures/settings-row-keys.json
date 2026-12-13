@@ -1,4 +1,10 @@
 {
+  "access.local_reads_need_proof": {
+    "scope": "user",
+    "keys": [
+      "web_local_reads.need_proof"
+    ]
+  },
   "access.agent_view": {
     "scope": "user",
     "keys": [
@@ -180,6 +186,12 @@
       "hub_delivery_loop"
     ]
   },
+  "agents.hub_delivery_max_queue_days": {
+    "scope": "user",
+    "keys": [
+      "hub_delivery_max_queue_days"
+    ]
+  },
   "agents.hub_github": {
     "scope": "user",
     "keys": []
@@ -233,6 +245,12 @@
   "agents.keep_running": {
     "scope": "user",
     "keys": []
+  },
+  "agents.list_view": {
+    "scope": "user",
+    "keys": [
+      "agents_list_view"
+    ]
   },
   "agents.layout": {
     "scope": "user",
@@ -1040,6 +1058,18 @@
     "scope": "user",
     "keys": [
       "gate_slots.swap_hold_gb"
+    ]
+  },
+  "server.gate_swap_grow_gb": {
+    "scope": "user",
+    "keys": [
+      "gate_slots.swap_grow_gb"
+    ]
+  },
+  "server.gate_swap_grow_window_seconds": {
+    "scope": "user",
+    "keys": [
+      "gate_slots.swap_grow_window_seconds"
     ]
   },
   "server.gate_throwaway_sweep": {

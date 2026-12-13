@@ -126,6 +126,15 @@
     "set.server.pin_commit.o.pr": "Pull request",
     "set.server.pin_commit.o.off": "Off",
     "set.server.pin_commit.find": "pin update commit",
+    "set.server.ready_probe": "Readiness check, in seconds",
+    "set.server.ready_probe.d":
+      "How long one check that __DEN_TITLE__ is up waits for its answer. A busy machine answers late; a late answer still counts. __DEN_CLI__ config web.ready_probe_seconds=10",
+    "set.server.tools_probe": "Den tools' check of this install, in seconds",
+    "set.server.tools_probe.d":
+      "How long an agent's Den tools wait for __DEN_TITLE__ to say it is this install before a call is refused. A busy __DEN_TITLE__ answers late; a late answer still counts. The next call checks again. __DEN_CLI__ config web.tools_probe_seconds=30",
+    "set.server.address_check_timeout": "Address check wait",
+    "set.server.address_check_timeout.d":
+      "How long __DEN_TITLE__ waits for an address to answer when it checks that the address reaches this __DEN_TITLE__, before it prints or opens it. __DEN_CLI__ config web.address_check_timeout_seconds=5",
     "set.server.edge_publish_addresses": "Proxy addresses",
     "set.server.edge_publish_addresses.d":
       "Comma-separated IP addresses the proxy publishes its ports on, for example 127.0.0.1, 100.64.0.5. IPv6 goes in brackets: [::1]. Keep 127.0.0.1 to open it on this machine. Empty: every address. Takes effect at the next __DEN_CLI__ edge up.",
@@ -133,5 +142,33 @@
     "op.field": "Token (ops_…)",
     "op.removeTitle": "Remove the 1Password token?",
     "op.removeBody": "Agents started from now on can't read 1Password.",
+    "ag.pin": "Pin to top",
+    "ag.unpin": "Unpin",
+    "ag.pinned": "{id} pinned",
+    "ag.unpinned": "{id} unpinned",
+    "ag.band.pinned": "Pinned",
+    "ag.band.mine": "Everyone else, in your order",
+    "ag.by.mine": "My order",
+    "ag.hint.pin": "Alt + P pins or unpins an agent.",
+    "set.agents.list_view":
+      "Agents list view",
+    "set.agents.list_view.d":
+      "Need puts agents that want you first, Project groups them by project, My order keeps the order you set. Pinned agents stay on top in all three.",
+    "set.agents.list_view.o.need":
+      "Need",
+    "set.agents.list_view.o.project":
+      "Project",
+    "set.agents.list_view.o.mine":
+      "My order",
+    "set.agents.hub_delivery_max_queue_days": "Hub items kept for",
+    "set.agents.hub_delivery_max_queue_days.d":
+      "How many days Den keeps a Hub comment or message waiting for an agent that can't take it yet (stopped, busy, or asking you something): 1 to 365. After that Den drops it and tells you it wasn't delivered. The clock restarts when Den restarts. __DEN_CLI__ config hub.delivery_max_queue_days=7",
+    "set.access.local_reads_need_proof":
+      "Reading from this machine needs sign-in",
+    "set.access.local_reads_need_proof.d":
+      "Off, anything on this machine can read Den's pages without signing in, containers included. On, reading needs your sign-in or an agent's own token, so open Den at its https address.",
+    "keep.keyring":
+      "{store} keeps its token in the login keychain, and the always-on service can't open that. Turn off Keep agents running after logout, then save the sign-in token again.",
+    "keep.keyring.store": "The secrets store",
   });
 })(window.denMessages);

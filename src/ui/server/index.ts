@@ -437,6 +437,7 @@ import {
   handleOnboardRoutes,
   type OnboardRouteDeps,
 } from "../../projects/onboard-routes.js";
+import { localReadsGate } from "../../sign-in/local-reads.js";
 import {
   agentPrincipalOf,
   AGENT_VIEW_CLIENT,
@@ -749,12 +750,10 @@ import {
 } from "../../shared/cli-command.js";
 import { graphPrefs, patchStoredGraph } from "../../projects/graph-prefs.js";
 import {
-  agentsLayout,
-  helpersShown,
-  patchAgentsLayout,
+  agentPrefs,
+  patchAgentPrefs,
   coachCounts,
   patchCoachPrefs,
-  patchHelpersShown,
 } from "./agents-layout-pref.js";
 import {
   bellFoldDays,
@@ -772,7 +771,10 @@ import {
   readHubConfig,
   type HubConfig,
 } from "../../hub-link/hub.js";
-import { patchHubDeliveryLoop } from "../../hub-link/hub-loop.js";
+import {
+  hubDeliveryData,
+  patchHubDeliveryPrefs,
+} from "../../hub-link/hub-loop.js";
 import {
   patchPinCommit,
   serverAgentSettings,
@@ -2337,6 +2339,7 @@ function tokenBindingOn(): boolean {
 function agentPeerWaitMs(req: http.IncomingMessage): number | null {
   return agentPeerWait(req, readBinding());
 }
+const LOCAL_READS = localReadsGate(getDistRoot(), product().configFile);
 const GUARD: GuardContext = {
   port: PORT,
   loopbackNames: loopbackNames(),
@@ -2415,6 +2418,7 @@ const GUARD: GuardContext = {
     return s ? { ...s, secure: s.secure === true } : null;
   },
   loopbackSessions: () => !NAMED.works(),
+  localReadsNeedProof: LOCAL_READS,
   peerIsLoopback: (req) => isLoopbackAddress(req.socket?.remoteAddress),
   peerIsEdge,
   localNet: currentLocalNet,
@@ -4993,12 +4997,13 @@ async function tellHeldAsker(agent: string, text: string): Promise<string> {
   const { webDeps } = await import("../../agents/agent-routes.js");
   const d = webDeps();
   const server = agent === SERVER_AGENT_ID;
+  const recordId = readAgentRecord(getStateDir(), agent)?.recordId;
   return tellBack(text, {
     state: () =>
       server
         ? ops.serverAgentInputState(d)
         : ops.agentInputState(d, agent, typingHeldIds()),
-    type: (t) => ops.typeIntoAgent(d, agent, t),
+    type: (t) => ops.typeIntoAgent(d, agent, t, { recordId }),
     dialog: () =>
       server
         ? ops.serverAgentDialogOpen(d)
@@ -5647,22 +5652,10 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
     local_dev: user.local_dev !== false,
     cli_tabs: user.cli_tabs === true,
     crash_loop: crashLoopSettings(user.web),
-    ...webRowsAndChanges(user),
-    web_agent_view: (() => {
-      const c = webAuthNow();
-      return { on: c.agentView, minutes: c.agentViewMinutes };
-    })(),
+    ...webRowsAndChanges(user, webAuthNow(), LOCAL_READS()),
     web_sessions: (() => {
       const c = webAuthNow();
       return { lockWaitMs: c.sessionsLockWaitMs };
-    })(),
-    web_pairing: (() => {
-      const c = webAuthNow();
-      return {
-        requestsPerMinute: c.pairRequestsPerMinute,
-        approveAttempts: c.approveAttempts,
-        approveWindowSeconds: c.approveWindowSeconds,
-      };
     })(),
     web_ready: (() => {
       try {
@@ -5935,7 +5928,7 @@ async function handleRequest(
   ) {
     const why = fixtureScopeRefusal(
       req.method ?? "GET",
-      pathname,
+      url,
       routeClass(req.method ?? "GET", pathname),
     );
     if (why) {
@@ -9281,9 +9274,8 @@ async function handleRequest(
         graph: graphPrefs(user.graph),
         appearance: appearancePrefs(user.appearance),
         shell: shellPrefs(user.shell, pinProjects()),
-        agents_layout: agentsLayout(user),
+        ...agentPrefs(user),
         coach_counts: coachCounts(user),
-        agents_helpers_shown: helpersShown(user),
         bell_kinds: bellKinds(user),
         bell_fold_days: bellFoldDays(user),
         alerts: alertSettings(user),
@@ -9369,6 +9361,7 @@ async function handleRequest(
           agents_git_name?: unknown;
           agents_git_email?: unknown;
           agents_layout?: unknown;
+          agents_list_view?: unknown;
           coach_counts?: unknown;
           agents_helpers_shown?: unknown;
           bell_kinds?: unknown;
@@ -9377,6 +9370,7 @@ async function handleRequest(
           editor_open?: unknown;
           hub_allow_tools?: unknown;
           hub_delivery_loop?: unknown;
+          hub_delivery_max_queue_days?: unknown;
           hub_groups?: unknown;
           hub_url?: unknown;
           agents_default_mode?: unknown;
@@ -9392,6 +9386,7 @@ async function handleRequest(
           web_ready?: unknown;
           web_pairing?: unknown;
           web_agent_view?: unknown;
+          web_local_reads?: unknown;
           web_sessions?: unknown;
           gate_slots?: unknown;
           agents_list?: unknown;
@@ -9460,6 +9455,7 @@ async function handleRequest(
             web_ready: body.web_ready,
             web_pairing: body.web_pairing,
             web_agent_view: body.web_agent_view,
+            web_local_reads: body.web_local_reads,
             web_sessions: body.web_sessions,
             agents_list: body.agents_list,
             agents_shell: body.agents_shell,
@@ -9577,13 +9573,11 @@ async function handleRequest(
           );
           if (!h.ok) return send400(res, h.error);
         }
-        if (body.hub_delivery_loop !== undefined) {
-          const h = patchHubDeliveryLoop(
-            user as Record<string, unknown>,
-            body.hub_delivery_loop,
-          );
-          if (!h.ok) return send400(res, h.error);
-        }
+        const hl = patchHubDeliveryPrefs(user, {
+          hub_delivery_loop: body.hub_delivery_loop,
+          hub_delivery_max_queue_days: body.hub_delivery_max_queue_days,
+        });
+        if (!hl.ok) return send400(res, hl.error);
         let hubSaved: { before: HubConfig | null; url: string | null } | null =
           null;
         if (body.hub_url !== undefined) {
@@ -9597,16 +9591,14 @@ async function handleRequest(
           if (!h.ok) return send400(res, h.error);
           hubSaved = { before, url: h.url };
         }
-        if (body.agents_layout !== undefined) {
-          const l = patchAgentsLayout(user, body.agents_layout);
-          if (!l.ok) return send400(res, l.error);
-        }
+        const ap = patchAgentPrefs(user, {
+          agents_layout: body.agents_layout,
+          agents_list_view: body.agents_list_view,
+          agents_helpers_shown: body.agents_helpers_shown,
+        });
+        if (!ap.ok) return send400(res, ap.error);
         const co = patchCoachPrefs(user, body.coach_counts, body.coach);
         if (!co.ok) return send400(res, co.error);
-        if (body.agents_helpers_shown !== undefined) {
-          const h = patchHelpersShown(user, body.agents_helpers_shown);
-          if (!h.ok) return send400(res, h.error);
-        }
         if (body.bell_kinds !== undefined) {
           const k = patchBellKinds(user, body.bell_kinds);
           if (!k.ok) return send400(res, k.error);
@@ -9785,12 +9777,7 @@ async function handleRequest(
           })(),
           gate_slots: gates().settings(),
           agents_default_mode: user.agents?.default_mode ?? null,
-          hub_delivery_loop:
-            (
-              (user as Record<string, unknown>).hub as
-                | { delivery_loop?: unknown }
-                | undefined
-            )?.delivery_loop !== false,
+          ...hubDeliveryData(user),
           ...serverAgentSettings(),
           ...approvalsSettings(user.approvals, installModeOf(user)),
           install_mode: installModeOf(user),
@@ -9805,9 +9792,8 @@ async function handleRequest(
           time_zone: timeZonePref(user.time_zone),
           ...netData(user),
           ...agentGitSettingsData(user),
-          agents_layout: agentsLayout(user),
+          ...agentPrefs(user),
           coach_counts: coachCounts(user),
-          agents_helpers_shown: helpersShown(user),
           bell_kinds: bellKinds(user),
           bell_fold_days: bellFoldDays(user),
           alerts: alertSettings(user),
