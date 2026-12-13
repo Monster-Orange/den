@@ -5,24 +5,27 @@ import * as yaml from "yaml";
 const HOST_RULE = /\bHost\(([^)]*)\)/g;
 const QUOTED = /[`"']([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)[`"']/g;
 
-function rules(text: string): string[] {
+export function routerHosts(text: string): { name: string; hosts: string[] }[] {
   let doc: { http?: { routers?: Record<string, { rule?: unknown }> } } | null;
   try {
     doc = yaml.parse(text);
   } catch {
     return [];
   }
-  return Object.values(doc?.http?.routers ?? {})
-    .map((r) => r?.rule)
-    .filter((r): r is string => typeof r === "string");
+  return Object.entries(doc?.http?.routers ?? {}).map(([name, r]) => ({
+    name,
+    hosts: hostsOfRule(typeof r?.rule === "string" ? r.rule : ""),
+  }));
+}
+
+function hostsOfRule(rule: string): string[] {
+  return [...rule.matchAll(HOST_RULE)].flatMap(([, args]) =>
+    [...args.matchAll(QUOTED)].map(([, host]) => host.toLowerCase()),
+  );
 }
 
 export function hostsIn(text: string): string[] {
-  return rules(text).flatMap((rule) =>
-    [...rule.matchAll(HOST_RULE)].flatMap(([, args]) =>
-      [...args.matchAll(QUOTED)].map(([, host]) => host.toLowerCase()),
-    ),
-  );
+  return routerHosts(text).flatMap((r) => r.hosts);
 }
 
 export function routedHosts(stateDir: string): string[] {

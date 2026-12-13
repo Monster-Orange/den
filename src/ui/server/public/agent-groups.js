@@ -87,6 +87,7 @@ export function viewSwitchHtml(read, by, t) {
     `<div class="seg agby" role="group" aria-label="${esc(t("ag.by.label"))}" data-by-switch>` +
     b("need") +
     b("project") +
+    b("mine") +
     (offered ? b("group") : "") +
     `</div>`
   );
