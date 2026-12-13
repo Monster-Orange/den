@@ -5,6 +5,7 @@ import * as os from "os";
 import * as path from "path";
 import { unknownKeyChecks } from "../../../src/doctor/doctor-agent-commits";
 import { signingLines } from "../../../src/doctor/doctor-command";
+import { agentGitBlockInForce } from "../../../src/shared/agents/agent-commit-env";
 
 const tmps: string[] = [];
 afterEach(() => {
@@ -34,5 +35,37 @@ describe("Doctor names a repo whose signing key agents don't have (issue 2541)",
       signingLines("Den", () => git, undefined, rows).checks.map((c) => c.id);
     expect(ids(undefined)).toContain("agents:commit-key:signs");
     expect(ids({ off: true })).not.toContain("agents:commit-key:signs");
+  });
+});
+
+describe("the key the agents' GitHub identity names is the one in force (issue 2541)", () => {
+  function userFile(body: object) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-2541d-user-"));
+    tmps.push(dir);
+    const file = path.join(dir, "user.yml");
+    fs.writeFileSync(file, JSON.stringify(body));
+    return file;
+  }
+
+  it("agents.github over agents.git, field by field", () => {
+    const file = userFile({
+      agents: { github: { signing_key: "/k/machine", name: "Machine" } },
+    });
+    expect(
+      agentGitBlockInForce(
+        { signingKey: "/k/den", email: "den@example.invalid" },
+        file,
+      ),
+    ).toEqual({
+      signingKey: "/k/machine",
+      name: "Machine",
+      email: "den@example.invalid",
+    });
+  });
+
+  it("with no agents.github, agents.git as it is", () => {
+    expect(agentGitBlockInForce({ off: true }, userFile({}))).toEqual({
+      off: true,
+    });
   });
 });

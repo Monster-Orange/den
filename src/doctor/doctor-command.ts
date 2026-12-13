@@ -213,6 +213,7 @@ import { denWebBase } from "../edge/web-dial.js";
 import { opAccessRow } from "./doctor-op-access.js";
 import { stateCredentialsPresent } from "./doctor-state-credentials.js";
 import { unknownKeyChecks } from "./doctor-agent-commits.js";
+import { agentGitBlockInForce } from "../shared/agents/agent-commit-env.js";
 import { registeredRepos } from "../projects/onboard-command.js";
 
 export interface DoctorRow {
@@ -2217,8 +2218,8 @@ export function signingLines(
   title: string,
   readGit: () => AgentGitSettings | { off: true } | undefined = () => {
     try {
-      const git = readAgentsConfig().git;
-      return git?.off ? { off: true } : agentKeyInForce(git, getStateDir());
+      const git = agentGitBlockInForce(readAgentsConfig().git);
+      return git.off ? { off: true } : agentKeyInForce(git, getStateDir());
     } catch {
       return undefined;
     }

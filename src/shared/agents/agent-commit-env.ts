@@ -2,12 +2,14 @@ import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../atomic-write.js";
 import { readAgentGithubFile } from "../../secrets/agent-github.js";
+import { userConfigPath } from "../den-config.js";
 import {
   AGENT_SIGNING_DIR,
   agentGitEnv,
   agentGitIdentity,
   gitSigningBlock,
   resolveAgentSigning,
+  signingReadFiles,
   type AgentGitBlock,
   type AgentGitSettings,
   type AgentSigning,
@@ -98,25 +100,39 @@ export interface AgentCommitSources {
   userConfigFile: () => string;
   stateDir: () => string;
   env: NodeJS.ProcessEnv;
-  agentSigning?: (cwd: string) => AgentSigning | undefined;
+  agentSigning?: (cwd: string, agentId?: string) => AgentSigning | undefined;
 }
 
-export function agentCommitDeps(d: AgentCommitSources) {
-  const block = (): AgentGitBlock => {
-    const g = readAgentGithubFile(d.userConfigFile());
+export function agentGitBlockInForce(
+  git: AgentGitBlock | undefined,
+  userConfigFile: string = userConfigPath(),
+  agentId?: string,
+): AgentGitBlock {
+  const g = readAgentGithubFile(userConfigFile, agentId);
+  try {
     const set = gitSigningBlock({
       name: g.name,
       email: g.email,
       signing_key: g.signingKey,
     });
-    return { ...d.agentsConfig().git, ...set };
-  };
+    return { ...git, ...set };
+  } catch (e) {
+    throw new Error(
+      (e as Error).message.replace("agents.git", "agents.github"),
+    );
+  }
+}
+
+export function agentCommitDeps(d: AgentCommitSources) {
+  const block = (agentId?: string) =>
+    agentGitBlockInForce(d.agentsConfig().git, d.userConfigFile(), agentId);
   return {
+    signingReadFiles: (agentId?: string) => signingReadFiles(block(agentId)),
     agentSigning:
       d.agentSigning ??
-      ((cwd: string): AgentSigning | undefined =>
+      ((cwd: string, agentId?: string): AgentSigning | undefined =>
         resolveAgentSigning({
-          git: block(),
+          git: block(agentId),
           stateDir: d.stateDir(),
           cwd,
           env: d.env,
@@ -124,8 +140,9 @@ export function agentCommitDeps(d: AgentCommitSources) {
     agentCommitEnv: (
       signing: AgentGitSettings | undefined,
       pairs: readonly [string, string][],
+      agentId?: string,
     ): Record<string, string> => {
-      const git = block();
+      const git = block(agentId);
       return agentCommitEnv({
         signing,
         pairs,
