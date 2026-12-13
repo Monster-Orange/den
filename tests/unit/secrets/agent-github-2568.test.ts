@@ -28,6 +28,15 @@ import type { UserConfig } from "../../../src/shared/den-config.js";
 
 const TOKEN = "fake-gh-token-2568-aaaaaaaaaaaaaaaa";
 const tmps: string[] = [];
+const SHELLS = ["/bin/zsh", "/bin/bash"].filter(
+  (sh) => sh !== "/bin/zsh" || fs.existsSync(sh),
+);
+
+function runShell(sh: string, args: string[], env: NodeJS.ProcessEnv) {
+  const out = spawnSync(sh, args, { encoding: "utf-8", env });
+  if (out.error) throw out.error;
+  return out;
+}
 
 afterEach(async () => {
   await cleanupRigs();
@@ -245,7 +254,9 @@ describe("issue 2568: an agent that is started", () => {
     });
     expect(env.GH_TOKEN).toBe(TOKEN);
     expect(JSON.stringify([p.file, p.args])).not.toContain(TOKEN);
-    for (const n of fs.readdirSync(r.stateDir, { recursive: true }) as string[]) {
+    for (const n of fs.readdirSync(r.stateDir, {
+      recursive: true,
+    }) as string[]) {
       const file = path.join(r.stateDir, n);
       if (!fs.statSync(file).isFile()) continue;
       const text = fs.readFileSync(file, "utf-8");
@@ -402,7 +413,7 @@ describe("issue 2568: an unreadable token never becomes the person", () => {
     expect(fs.existsSync(ran)).toBe(true);
   });
 
-  it.each(["/bin/zsh", "/bin/bash"])(
+  it.each(SHELLS)(
     "what a shell profile exports is put back (%s)",
     async (sh) => {
       const { h } = home();
@@ -417,16 +428,13 @@ describe("issue 2568: an unreadable token never becomes the person", () => {
           agentGitEnv(undefined, r.pairs),
         ),
       );
-      const out = spawnSync(
+      const out = runShell(
         sh,
         [
           "-c",
           `export GH_TOKEN=profile GITHUB_TOKEN=profile GIT_SSH_COMMAND=ssh; . "${script}"; printf '%s|%s|%s' "$GH_TOKEN" "\${GITHUB_TOKEN-unset}" "$GIT_SSH_COMMAND"`,
         ],
-        {
-          encoding: "utf-8",
-          env: { PATH: "/usr/bin:/bin", HOME: h, ...r.env },
-        },
+        { PATH: "/usr/bin:/bin", HOME: h, ...r.env },
       ).stdout;
       expect(out).toBe(
         `${r.env.GH_TOKEN}|${r.env.GITHUB_TOKEN}|${r.env.GIT_SSH_COMMAND}`,
@@ -524,7 +532,7 @@ describe("issue 2568: SSH to other hosts keeps the person's own command", () => 
     expect(ran()).toBe("");
   });
 
-  it.each(["/bin/zsh", "/bin/bash"])(
+  it.each(SHELLS)(
     "a GIT_SSH_COMMAND from a shell profile is kept for other hosts (%s)",
     async (sh) => {
       const { h, PATH, ran } = home();
@@ -541,20 +549,21 @@ describe("issue 2568: SSH to other hosts keeps the person's own command", () => 
           agentGitEnv(undefined, r.pairs),
         ),
       );
-      spawnSync(
+      runShell(
         sh,
         [
           "-c",
           `export GIT_SSH_COMMAND='work-ssh -i /keys/profile'; . "${script}"; git ls-remote git@example.org:o/r.git`,
         ],
-        { env: { PATH, HOME: h, GIT_CONFIG_NOSYSTEM: "1", ...r.env } },
+        { PATH, HOME: h, GIT_CONFIG_NOSYSTEM: "1", ...r.env },
       );
       expect(ran()).toMatch(/^work-ssh -i \/keys\/profile /);
     },
   );
 });
 
-const b64 = (t: string) => Buffer.from(`x-access-token:${t}`).toString("base64");
+const b64 = (t: string) =>
+  Buffer.from(`x-access-token:${t}`).toString("base64");
 const AGENT_LOGIN = `x-access-token:${TOKEN}`;
 const DUMMY_LOGIN = "x-access-token:den-agents-github-token-unavailable";
 
@@ -673,14 +682,29 @@ describe("issue 2568: no login of the person's reaches github.com", () => {
   const WAYS: [string, Ask][] = [
     ["a netrc login", { netrc: true }],
     ["a netrc login, older git", { netrc: true, olderGit: true }],
-    ["a netrc login, gist", { netrc: true, remote: "http://gist.github.com/a.git" }],
-    ["a login in the remote address", { remote: "http://person:persons-own@github.com/o/r.git" }],
-    ["a login in a git config rewrite", { config: insteadOf("http://github.com/") }],
+    [
+      "a netrc login, gist",
+      { netrc: true, remote: "http://gist.github.com/a.git" },
+    ],
+    [
+      "a login in the remote address",
+      { remote: "http://person:persons-own@github.com/o/r.git" },
+    ],
+    [
+      "a login in a git config rewrite",
+      { config: insteadOf("http://github.com/") },
+    ],
     [
       "a login in a rewrite of the SSH form",
-      { config: insteadOf("git@github.com:"), remote: "http://github.com/o/r.git" },
+      {
+        config: insteadOf("git@github.com:"),
+        remote: "http://github.com/o/r.git",
+      },
     ],
-    ["a user in the address with a netrc login", { netrc: true, remote: "http://person@github.com/o/r.git" }],
+    [
+      "a user in the address with a netrc login",
+      { netrc: true, remote: "http://person@github.com/o/r.git" },
+    ],
   ];
 
   describe.each(["good", "unreadable"] as const)("%s token", (token) => {
@@ -748,22 +772,19 @@ describe("issue 2568: no login of the person's reaches github.com", () => {
     const script = path.join(h, "hold.sh");
     fs.writeFileSync(script, text);
     const long = "l".repeat(120);
-    for (const sh of ["/bin/zsh", "/bin/bash"]) {
-      const out = spawnSync(
+    for (const sh of SHELLS) {
+      const out = runShell(
         sh,
         [
           "-c",
           `. "${script}"; git config --get-all http.https://github.com/.extraheader`,
         ],
         {
-          encoding: "utf-8",
-          env: {
-            PATH: "/usr/bin:/bin",
-            HOME: h,
-            GIT_CONFIG_NOSYSTEM: "1",
-            ...r.env,
-            DEN_AGENT_GH_TOKEN: long,
-          },
+          PATH: "/usr/bin:/bin",
+          HOME: h,
+          GIT_CONFIG_NOSYSTEM: "1",
+          ...r.env,
+          DEN_AGENT_GH_TOKEN: long,
         },
       ).stdout;
       expect(out.trim().split("\n").pop()).toBe(
