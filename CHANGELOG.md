@@ -4,7 +4,13 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.109] - unreleased
+## [0.4.110] - unreleased
+
+### Fixed
+
+- The By group list shows only the groups with a member on this Den. The others, which belong to other projects, fold under a collapsed "Other groups (N)" control (issue 2293).
+
+## [0.4.109] - 2026-12-13
 
 ### Migrations
 
@@ -37,7 +43,6 @@ config and manifest changes a distribution must make to move to it under
 - On a Den that shares the machine's edge (`edge.managed: false`), a `stack up` that is refused, or fails before anything starts, no longer leaves a claim behind, so the other Den's `stack down` is not blocked (issue 2543).
 - An action in a Settings pane, such as Read now under Personas, redraws the open pop-up in place (issue 2506, den-ui 0.33.0). It no longer closes and slides in again on a phone, and keeps its scroll and focus.
 - A Den restart no longer runs `up` on a service whose health check passes, so its containers aren't recreated and it stays reachable through a Den update (issue 2609). `up` still runs when the check fails or there is none, when the machine has rebooted since the service was started, when its containers are gone, and for a stack that uses Compose `include:`.
-- The By group list shows only the groups with a member on this Den. The others, which belong to other projects, fold under a collapsed "Other groups (N)" control (issue 2293).
 
 ## [0.4.108] - 2026-12-12
 
