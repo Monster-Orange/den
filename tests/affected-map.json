@@ -391,6 +391,10 @@
       "src/ui/server/public/agents-rows.js",
       "src/ui/server/public/agents.html"
     ],
+    "tests/unit/server/agents-full-window.browser.test.ts": [
+      "src/ui/server/public/agents-bar.js",
+      "src/ui/server/public/agents-full-window.js"
+    ],
     "tests/unit/server/agents-mark-seen.browser.test.ts": [
       "src/ui/server/public/agents-list.js",
       "src/ui/server/public/agents-page.js"
@@ -1315,6 +1319,7 @@
         "src/ui/server/public/agents-bar.js",
         "src/ui/server/public/agents-core.js",
         "src/ui/server/public/agents-data.js",
+        "src/ui/server/public/agents-full-window.js",
         "src/ui/server/public/agents-layout.js",
         "src/ui/server/public/agents-list.js",
         "src/ui/server/public/agents-order-actions.js",
@@ -1349,6 +1354,7 @@
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
+        "tests/unit/server/agents-full-window.browser.test.ts",
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
@@ -1907,6 +1913,7 @@
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
+        "tests/unit/server/agents-full-window.browser.test.ts",
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
@@ -2059,6 +2066,7 @@
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
+        "tests/unit/server/agents-full-window.browser.test.ts",
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
@@ -2306,6 +2314,7 @@
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
+        "tests/unit/server/agents-full-window.browser.test.ts",
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
@@ -2591,6 +2600,7 @@
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
+        "tests/unit/server/agents-full-window.browser.test.ts",
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
@@ -3062,6 +3072,7 @@
         "tests/unit/server/agents-double-click.browser.test.ts",
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
+        "tests/unit/server/agents-full-window.browser.test.ts",
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
@@ -4655,6 +4666,14 @@
     {
       "when": ["src/sessions/session-routes.ts"],
       "run": ["tests/unit/server/agents-exited-shell.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-bar.js",
+        "src/ui/server/public/agents-full-window.js"
+      ],
+      "run": ["tests/unit/server/agents-full-window.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

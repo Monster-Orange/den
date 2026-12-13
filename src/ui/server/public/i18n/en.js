@@ -178,6 +178,10 @@
     "ag.markedSeen": "{n} finished agents marked seen",
     "ag.markedSeen.one": "{n} finished agent marked seen",
     "ag.import": "Import…",
+    "ag.full": "Full window",
+    "ag.fullTip": "Full window (F)",
+    "ag.fullExit": "Exit full window",
+    "ag.fullExitTip": "Exit full window (Esc)",
     "ag.startMore": "More ways to start an agent",
     "set.agents.hub_delivery_max_queue_days": "Hub items kept for",
     "set.agents.hub_delivery_max_queue_days.d":
