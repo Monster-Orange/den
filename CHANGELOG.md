@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.110] - unreleased
 
+### Fixed
+
+- A restart or a move that would be refused because the agent's settings file is too large now leaves the running agent running (issue 2567). Before, Den stopped it first, so the refusal left it down.
+
 ## [0.4.109] - 2026-12-13
 
 ### Migrations
