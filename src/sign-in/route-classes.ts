@@ -531,6 +531,11 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/secrets/op-token",
     "saves (or removes) the 1Password token agents get",
   ),
+  M(
+    ["POST", "DELETE"],
+    "/api/secrets/github-token",
+    "saves (or removes) the GitHub token agents get",
+  ),
   M(["POST"], "/api/agents/accounts", "adds a {vendor} account for agents"),
   M(
     ["POST"],

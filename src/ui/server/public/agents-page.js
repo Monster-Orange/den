@@ -250,7 +250,7 @@ async function savedLayout() {
       st.helpersShown = b.agents_helpers_shown;
     if (
       ["need", "project", "mine"].includes(b?.agents_list_view) &&
-      localStorage.getItem("den-agents-by") === null
+      st.by !== "group"
     )
       st.by = b.agents_list_view;
     return LAYOUTS.includes(b?.agents_layout) ? b.agents_layout : "focus";

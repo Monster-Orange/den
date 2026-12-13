@@ -10,7 +10,7 @@ import {
   agentsMayReadTrail,
   agentHub,
 } from "./deps-cli.js";
-import { withAgentOp } from "../secrets/agent-op.js";
+import { withAgentSecrets } from "../secrets/agent-github.js";
 import {
   type Runtime,
   getRuntime,
@@ -378,7 +378,7 @@ export async function startSession(
     launch.rec.runtime,
     launch.rec.cwd,
   );
-  signIn.env = await withAgentOp(signIn.env, hold.own, d);
+  const gh = await withAgentSecrets(signIn, hold.own, d);
   const tty = d.stdout.isTTY;
   const minted = mintActorToken(d.stateDir(), {
     agentId: launch.rec.id,
@@ -400,13 +400,13 @@ export async function startSession(
     );
     try {
       signing = d.agentSigning(launch.rec.cwd);
-      hold.own.push(...Object.keys(agentGitEnv(signing)));
+      hold.own.push(...Object.keys(agentGitEnv(signing, gh.pairs)));
       if (signing?.made)
         signingWarning = `${launch.rec.id} signs its commits with the agents' new SSH key. GitHub shows them Verified once you add it: ${signingKeyAddLine(signing)}`;
     } catch (e) {
       signingWarning = `${launch.rec.id}'s commits can't be signed with the agents' key: ${e instanceof Error ? e.message : String(e)}`;
     }
-    rewriteEnvHold(d, launch.rec.id, hold, agentGitEnv(signing));
+    rewriteEnvHold(d, launch.rec.id, hold, agentGitEnv(signing, gh.pairs));
     legacy =
       launch.existing === true &&
       isFromBefore(launch.rec as AgentRecord) &&
@@ -462,7 +462,7 @@ export async function startSession(
             launch.rec.id,
             tokenFile,
             launch.binDir ? [launch.binDir] : [],
-            { ...agentGitEnv(signing), ...box.env },
+            { ...agentGitEnv(signing, gh.pairs), ...box.env },
             signIn.env,
             hold,
           ),
