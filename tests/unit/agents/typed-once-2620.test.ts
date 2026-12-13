@@ -30,6 +30,7 @@ async function setup() {
   pty.write = (b: Buffer) => {
     wrote.push(b.toString());
     if (echo) real(b);
+    if (b.toString() === "\r") pty.emit(`\r\n${READY}`);
   };
   const show = async (screen: string) => {
     pty.emit(screen);

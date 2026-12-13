@@ -80,6 +80,8 @@ async function terminal(
     r,
     d,
     send,
+    id: rec.session.id,
+    runtime: rec.runtime,
     submitted,
     most,
     queue,
@@ -137,6 +139,29 @@ describe("issue 2647: a notice is never left in the box", () => {
     await settle();
     expect(await t.send()).toBe(true);
     expect(t.submitted).toHaveLength(1);
+  }, 60_000);
+
+  it("a dialog comes up over the typed notice: no Enter, and nothing erased", async () => {
+    const t = await terminal({ drawAfterMs: null });
+    const done = t.send();
+    await new Promise((r) => setTimeout(r, 500));
+    t.r.made[0].emit(
+      "\x1b[2J\x1b[HDo you want to proceed?\r\n❯ 1. Yes\r\n  2. No\r\n",
+    );
+    expect(await done).toBe(false);
+    expect(t.queue.filter((k) => k === "\r" || k === "\x15")).toEqual([]);
+  }, 60_000);
+
+  it("the person starts typing before Enter: Den presses none", async () => {
+    const t = await terminal({ swallow: 1 });
+    let presses = 0;
+    const sent = await sendFirstInstruction(t.d, t.id, t.runtime, NOTICE, {
+      quietMs: 0,
+      maxMs: 0,
+      held: () => presses++ > 0,
+    });
+    expect(sent).toBe(false);
+    expect(t.submitted).toHaveLength(0);
   }, 60_000);
 
   it("a watcher pass while Den is still typing does not count it landed", async () => {

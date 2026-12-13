@@ -1,6 +1,13 @@
 import { usage, type AgentsResolved, refused, AgentError } from "./deps-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
+  boxHolds,
+  eraseTyped,
+  lookUntil,
+  pressEnter,
+  SEEN_MS,
+} from "./typed-box-cli.js";
+import {
   promptOnScreen,
   type TypingCheck,
   typingCheck,
@@ -114,6 +121,7 @@ interface Unsent {
   footer: number;
   screen: string;
   covered?: boolean;
+  erased?: string;
 }
 const unsent = new Map<string, Unsent>();
 
@@ -123,6 +131,8 @@ function mayStillBeThere(
   rt: ReturnType<typeof getRuntime>,
 ): boolean {
   if (Date.now() - left.at >= UNSENT_MS) return false;
+  if (left.erased !== undefined && said !== left.erased)
+    return !inputLineEmpty(said, rt);
   if (!left.covered && screenText(said) === left.screen) return true;
   return !!rt?.inputPrompt && !inputLineEmpty(said, rt);
 }
@@ -206,22 +216,36 @@ export async function sendFirstInstruction(
       c.write(sessionId, Buffer.from(b.body, "utf-8"));
       const screen = screenText(said);
       unsent.set(sessionId, { text, at: Date.now(), footer, screen });
-      await new Promise((r) => setTimeout(r, 120));
     }
-    const now = (await c.scrollback(sessionId, 256 * 1024)).toString("utf-8");
+    const shows = (x: string) =>
+      typedCheck(x, rt, text, footer) !== "not_at_prompt";
+    const now = await lookUntil(c, sessionId, SEEN_MS, shows);
     const typed = typedCheck(now, rt, text, footer);
-    if (typed !== "ok") {
-      if (typed === "dialog") {
-        const mine = unsent.get(sessionId);
-        if (mine) mine.covered = true;
-        o.onDialog?.();
-      } else o.onNotAtPrompt?.();
+    const mine = unsent.get(sessionId);
+    if (typed === "dialog") {
+      if (mine) mine.covered = true;
+      o.onDialog?.();
       return false;
     }
-    unsent.delete(sessionId);
-    c.write(sessionId, Buffer.from(b.enter, "utf-8"));
-    await c.list();
-    return true;
+    if (typed !== "ok") {
+      if (!resume && !o.held?.()) {
+        await eraseTyped(c, sessionId, text);
+        if (mine) mine.erased = now;
+      }
+      o.onNotAtPrompt?.();
+      return false;
+    }
+    const sent = (x: string) =>
+      !rt?.inputPrompt ||
+      agentScreenCheck(runtime, x) === "dialog" ||
+      !boxHolds(x, text);
+    const enter = Buffer.from(b.enter, "utf-8");
+    if (await pressEnter(c, sessionId, enter, sent, o.held)) {
+      unsent.delete(sessionId);
+      return true;
+    }
+    o.onNotAtPrompt?.();
+    return false;
   } catch {
     return false;
   } finally {
