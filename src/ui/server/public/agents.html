@@ -170,6 +170,26 @@
       .mono {
         font-family: var(--mono);
       }
+      html[data-agents-full] body.den-has-shell {
+        --den-top-h: 0px;
+        --den-rail-w: 0px;
+        --den-rail-cw: 0px;
+        padding-left: 0;
+        padding-top: 0;
+      }
+      html[data-agents-full] :is(#den-shell header, #den-shell nav, #agl, #den-content > .ph) {
+        display: none;
+      }
+      .agfull-report {
+        display: none;
+      }
+      html[data-agents-full] .agfull-report {
+        display: contents;
+      }
+      html[data-agents-full] body:has(#den-shell) .agx {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+      }
       .agx {
         display: grid;
         grid-template-columns: 300px minmax(0, 1fr);
@@ -1529,6 +1549,9 @@
         }
         .agl {
           max-height: 60vh;
+        }
+        html[data-agents-full] body:has(#den-shell) .agx {
+          min-height: calc(100dvh - 7rem);
         }
       }
     </style>
