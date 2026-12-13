@@ -9,6 +9,7 @@ import { getStateDir } from "../shared/paths.js";
 import { hubCall, HubCallError, readHubConfig, readHubToken } from "./hub.js";
 import { readHubBinding } from "./hub-binding.js";
 import { PERSONAS_PATH, syncHubPersonas } from "./hub-personas.js";
+import { reportPersonaUse, type LinkedHub } from "./hub-persona-use.js";
 
 export interface HubPanePersona {
   version: number;
@@ -77,10 +78,19 @@ export async function refreshHubPersonas(): Promise<void> {
   const at = await linkedHub();
   if (!at && readHubConfig()) return;
   const company = readHubBinding(getStateDir())?.company;
-  await syncHubPersonas(
+  await syncAndReport(
     getStateDir(),
     at ? { ...at, ...(company ? { company } : {}) } : null,
   );
+}
+
+export async function syncAndReport(
+  stateDir: string,
+  hub: LinkedHub | null,
+  opts: { fetch?: typeof fetch; timeoutMs?: number } = {},
+): Promise<void> {
+  await syncHubPersonas(stateDir, hub, opts);
+  await reportPersonaUse(stateDir, hub, opts);
 }
 
 export interface CopySource {
