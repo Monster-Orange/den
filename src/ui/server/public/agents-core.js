@@ -23,7 +23,7 @@ const PHONE = "(max-width: 720px)";
 const MAX_NAME = 40;
 const REFRESH_MS = 5_000;
 
-const BY = ["need", "project", "mine", "group"];
+const BY = ["need", "project", "mine", "group", "standing"];
 
 const st = {
   root: null,
@@ -66,6 +66,8 @@ const st = {
   switchedFrom: null,
   helpersOpen: new Set(),
   helpersShown: 3,
+  standingOpen: new Set(),
+  standingHistory: {},
   editorOpen: "none",
   deep: null,
 };
