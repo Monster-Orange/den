@@ -6,7 +6,7 @@ import * as path from "path";
 import { readJson } from "./lib/read-json.mjs";
 
 export const issue = 2465;
-export const items = [2465, 2543];
+export const items = [2465, 2536, 2543];
 export const clauses = [
   "a Den with edge.managed: false runs stack up, down and restart without starting, stopping or recreating the edge",
   "its stack routes are added to the shared edge, and removed on stack down, without a restart of the edge",
