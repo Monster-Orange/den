@@ -14,7 +14,7 @@ import {
   readRecord,
   writeRecord,
 } from "../../../src/shared/agents/records.js";
-import { readPocs } from "../../../src/shared/agents/standing.js";
+import { readPocs, setPoc } from "../../../src/shared/agents/standing.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 
 const servers: http.Server[] = [];
@@ -111,6 +111,21 @@ describe("a project's standing agents over the web (issue 2435)", () => {
     expect(readPocs(r.stateDir)).toEqual({ north: "planner" });
     expect((await call("GET")).json.poc).toBe("planner");
     expect((await call("PUT", { agent: null })).status).toBe(200);
+    expect(readPocs(r.stateDir)).toEqual({});
+  });
+
+  it("a point of contact that has been removed reads as none", async () => {
+    const r = await two();
+    const call = await api(r);
+    setPoc(r.stateDir, "north", "gone");
+    const res = await call("GET");
+    expect(res.json.poc).toBeNull();
+  });
+
+  it("refuses a field it doesn't know, and changes nothing", async () => {
+    const r = await two();
+    const res = await (await api(r))("PUT", { agent: "planner", foo: 1 });
+    expect([res.status, res.json.ok]).toEqual([400, false]);
     expect(readPocs(r.stateDir)).toEqual({});
   });
 
