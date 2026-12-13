@@ -4,7 +4,11 @@ import * as fs from "fs";
 import * as path from "path";
 import { connectHost } from "../../../src/sessions/client.js";
 import { sessionPaths } from "../../../src/sessions/paths.js";
-import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
+import {
+  listRecords,
+  readRecord,
+  writeRecord,
+} from "../../../src/shared/agents/records.js";
 import { rotationInfo } from "../../../src/shared/agents/rotation.js";
 import { setRotateValue } from "../../../src/shared/agents/rotate-settings.js";
 import {
@@ -231,6 +235,35 @@ describe("a worker ends with its pull request", () => {
     expect(await ticks(r, gh, 0, 11, 30)).toEqual([]);
     expect(rec(r).stoppedAt).toBeUndefined();
     expect(rec(r).ownPrs?.sort()).toEqual([OTHER, PR].sort());
+  });
+
+  it("never ends either of two agents on a branch only because they share its folder", async () => {
+    const r = await rig();
+    await started(r);
+    expect(
+      await cmdAgents(["start", "-w", "north", "--persona", "planner"], r.deps),
+    ).toBe(0);
+    await settle();
+    const [one, two] = listRecords(r.stateDir);
+    expect(two!.cwd).toBe(one!.cwd);
+    turn(r);
+    expect(await ticks(r, github("MERGED"), 0, 11, 30)).not.toContain("ended");
+    for (const a of listRecords(r.stateDir)) {
+      expect(a.stoppedAt).toBeUndefined();
+      expect(a.ownPrs).toBeUndefined();
+    }
+  });
+
+  it("ends the one of two sharing agents whose own gh pr create made the pull request", async () => {
+    const r = await rig();
+    await started(r);
+    expect(
+      await cmdAgents(["start", "-w", "north", "--persona", "planner"], r.deps),
+    ).toBe(0);
+    await settle();
+    turn(r, { ran: ["gh pr create --fill", `${OTHER}\n`] });
+    expect(await ticks(r, github("MERGED"), 0, 11)).toEqual(["ended"]);
+    expect(rec(r).endedFor).toEqual([OTHER]);
   });
 
   it("counts the pull request its own gh pr create made", async () => {

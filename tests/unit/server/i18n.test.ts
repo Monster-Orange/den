@@ -434,3 +434,14 @@ describe("Sign in with GitHub's words (SEC-2a-UX)", () => {
     );
   });
 });
+
+describe("the keyring note (issue 2571)", () => {
+  it.each(["en", "es", "ja"])(
+    "%s does not repeat the lead the page already puts on a failed save",
+    (lang) => {
+      const lead = messages[lang]["keep.tokenFailed"].split("{")[0].trim();
+      expect(lead.length).toBeGreaterThan(1);
+      expect(messages[lang]["keep.keyring"].startsWith(lead)).toBe(false);
+    },
+  );
+});
