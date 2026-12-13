@@ -12,6 +12,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- On a test bed, the fixture person can start, stop and restart a service on local from Den's pages (issue 2451), so a release check can click those buttons.
 - Pin agents to the top of the list and keep your own order (issue 2546). Pin from the row's ⋯ menu or with Alt+P; Pinned stays on top in every view whatever the agent's state, and a new My order view keeps the order you set. Settings › Agents has the view as a setting.
 
 ### Changed
@@ -20,11 +21,13 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Saving the agents' sign-in token no longer says only "Save failed" when the secrets store keeps its own token in the login keychain and Den runs as the always-on service (issue 2571). The answer carries the code `keyring_unavailable` and names the store, and Settings says why and what to do: turn off Keep agents running after logout, then save the token again. Any other store failure still shows its own reason.
 - Starting a stack or its main service is no longer skipped as "already up" when one of its services has no container (issue 2536). Such a stack now reads as down until every service that `up` starts is running.
 - A second Den on the machine can serve its own site addresses (issue 2584). A stack is no longer refused because another Den's route file holds some host inside its name's zone, such as that Den's own address `den.<name>.<domain>` against a stack `<name>`: it is refused (`host_taken`) for a host it would route itself, or when another Den's route file belongs to a stack of the same name, so a stack started before 0.4.107 keeps its name.
 - `den create --hub <url>` now writes `hub.default_url`, so Connect fills the address in. It refuses an address that isn't https or carries a login or password (issue 2500).
 - Swap use alone no longer stalls the test queue (issue 2512). New runs wait on swap only when it is over the limit and also growing fast, or free memory is low. A release-priority run goes ahead of a swap wait, and the gate status says which of the two caused it. Two new settings under Test gate set how much growth counts, and over how long.
 - On a Den that shares the machine's edge (`edge.managed: false`), a `stack up` that is refused, or fails before anything starts, no longer leaves a claim behind, so the other Den's `stack down` is not blocked (issue 2543).
+- An action in a Settings pane, such as Read now under Personas, redraws the open pop-up in place (issue 2506, den-ui 0.33.0). It no longer closes and slides in again on a phone, and keeps its scroll and focus.
 
 ## [0.4.108] - 2026-12-12
 
