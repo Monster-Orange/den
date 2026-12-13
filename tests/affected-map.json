@@ -3839,6 +3839,11 @@
       "why": "tests that load gate/1668.mjs"
     },
     {
+      "when": ["gate/2465.mjs"],
+      "run": ["tests/unit/gates/gate-2465-inspect-race.test.ts"],
+      "why": "tests that load gate/2465.mjs"
+    },
+    {
       "when": ["gate/252.mjs"],
       "run": ["tests/unit/test-infra/gate-252-runner.test.ts"],
       "why": "tests that load gate/252.mjs"

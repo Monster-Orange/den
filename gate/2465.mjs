@@ -133,14 +133,24 @@ const ids = (...filter) =>
 const shopContainers = () =>
   ids("--filter", `label=com.docker.compose.project=${COMPOSE_PROJECT}`);
 
-function shop() {
-  const all = shopContainers();
-  if (!all.length) return {};
+function inspected(id) {
+  try {
+    return JSON.parse(docker("inspect", id));
+  } catch (e) {
+    const gone = new RegExp(`no such object: ${id}\\b`, "i");
+    if (gone.test(String(e.stderr))) return [];
+    throw e;
+  }
+}
+
+export function shop() {
   return Object.fromEntries(
-    JSON.parse(docker("inspect", ...all)).map((c) => [
-      c.Config.Labels["com.docker.compose.service"],
-      { id: c.Id, running: c.State.Running, startedAt: c.State.StartedAt },
-    ]),
+    shopContainers()
+      .flatMap(inspected)
+      .map((c) => [
+        c.Config.Labels["com.docker.compose.service"],
+        { id: c.Id, running: c.State.Running, startedAt: c.State.StartedAt },
+      ]),
   );
 }
 
