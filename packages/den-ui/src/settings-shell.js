@@ -1107,8 +1107,11 @@ function wireShell(o) {
       said.textContent = "";
     }, 2000);
   };
+  const rowOf = (b) => b.closest("[data-dn-ask]")?.dataset.dnAsk ?? b.closest("[data-dn-row]")?.dataset.entry;
+  const askKey = (b) => JSON.stringify([rowOf(b), b.dataset.dnAction, b.dataset.dnItem, b.dataset.dnConfirm, b.getAttribute("formaction"), b.getAttribute("href")]);
+  const standingIn = (key) => [...document.querySelectorAll(`${sel} [data-dn-confirm]`)].find((b) => askKey(b) === key);
   const onClick = async (e) => {
-    const t = e.target.closest?.(`${sel} [data-dn-in-pane], ${sel} [data-dn-confirm], ${sel} button[data-dn-action], ${sel} button[data-den-copy]`);
+    let t = e.target.closest?.(`${sel} [data-dn-in-pane], ${sel} [data-dn-confirm], ${sel} button[data-dn-action], ${sel} button[data-den-copy]`);
     if (!t || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     if (t.matches("[data-den-copy]")) return void copyText(t);
     if (t.matches('[data-dn-row="order"] [data-dn-action^="move-"]')) return void orderMove(t);
@@ -1116,7 +1119,10 @@ function wireShell(o) {
       e.preventDefault();
       e.stopPropagation();
       const c = JSON.parse(t.dataset.dnConfirm);
+      const key = askKey(t);
       for (const step of c.steps ?? [c]) if (!(await askConfirm({ danger: !!c.danger, ...step, message: step.message ?? step.body }))) return;
+      t = t.isConnected ? t : standingIn(key);
+      if (!t) return;
       delete t.dataset.dnConfirm;
       try {
         if (t.form && t.type === "submit") t.form.requestSubmit(t);
@@ -1132,7 +1138,7 @@ function wireShell(o) {
       return;
     }
     if (t.matches("button[data-dn-action]") && (!t.form || t.type === "button"))
-      t.dispatchEvent(new CustomEvent("dn:action", { bubbles: true, detail: { action: t.dataset.dnAction, row: t.closest("[data-dn-ask]")?.dataset.dnAsk ?? t.closest("[data-dn-row]")?.dataset.entry, ...(t.dataset.dnItem != null ? { item: t.dataset.dnItem } : {}) } }));
+      t.dispatchEvent(new CustomEvent("dn:action", { bubbles: true, detail: { action: t.dataset.dnAction, row: rowOf(t), ...(t.dataset.dnItem != null ? { item: t.dataset.dnItem } : {}) } }));
   };
   const mpValue = (row) => [...row.querySelectorAll(".dn-k-chip")].map((c) => c.dataset.v);
   const mpOpen = (row, open) => {
