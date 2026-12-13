@@ -11,7 +11,12 @@ import type { Persona } from "../shared/agents/personas.js";
 import type { AgentRecord } from "../shared/agents/records.js";
 import type { Runtime } from "../shared/agents/runtime.js";
 import { workspacePermissionKey } from "../projects/environment-manager/workspaces.js";
-import { AgentError, usage, type AgentsResolved } from "./deps-cli.js";
+import { AgentError, usage } from "./agent-error.js";
+
+export interface PermissionSettings {
+  workspacePermission: (ws: string) => unknown;
+  installPermission: () => unknown;
+}
 
 export const strictLocked = (where: string, persona: string) =>
   new AgentError(
@@ -20,7 +25,7 @@ export const strictLocked = (where: string, persona: string) =>
   );
 
 export function workspacePermissionOf(
-  d: AgentsResolved,
+  d: PermissionSettings,
   ws: string,
 ): PermissionIntent | undefined {
   const v = d.workspacePermission(ws);
@@ -33,7 +38,7 @@ export function workspacePermissionOf(
 }
 
 export function installPermissionOf(
-  d: AgentsResolved,
+  d: PermissionSettings,
 ): PermissionIntent | undefined {
   const v = d.installPermission();
   if (v === undefined || v === null) return undefined;
@@ -45,7 +50,7 @@ export function installPermissionOf(
 }
 
 export function followedPermissionOf(
-  d: AgentsResolved,
+  d: PermissionSettings,
   ws: string,
 ): PermissionIntent | undefined {
   return workspacePermissionOf(d, ws) ?? installPermissionOf(d);
@@ -71,7 +76,7 @@ export function ownModeOf(rec: AgentRecord): PermissionIntent | undefined {
 }
 
 export function effectiveMode(
-  d: AgentsResolved,
+  d: PermissionSettings,
   rec: AgentRecord,
   persona: Persona | undefined,
   rt: Runtime,
