@@ -107,6 +107,46 @@ describe("issue 2568: the doctor's GitHub account row", () => {
     });
   });
 
+  it("names a git rewrite of GitHub's https addresses to SSH", async () => {
+    const g = fakeGh();
+    const config = path.join(path.dirname(g.file), "gitconfig");
+    fs.writeFileSync(
+      config,
+      '[url "git@github.com:"]\n\tinsteadOf = https://github.com/\n',
+    );
+    const a = await agentGithubAccount({
+      source: `file:${g.file}`,
+      env: { ...g.env, GIT_CONFIG_GLOBAL: config, GIT_CONFIG_NOSYSTEM: "1" },
+    });
+    expect(a.code).toBe("rewrite");
+    expect(a.reason).toContain("url.git@github.com:.insteadof");
+    expect(githubAccountCheck(a)).toMatchObject({
+      status: "warn",
+      settings: "/settings?q=github",
+    });
+  });
+
+  it("warns when an older git would use a netrc login", async () => {
+    const g = fakeGh();
+    const home = path.dirname(g.file);
+    fs.writeFileSync(
+      path.join(home, ".netrc"),
+      "machine github.com login person password x\n",
+      { mode: 0o600 },
+    );
+    fs.writeFileSync(
+      path.join(home, "bin", "git"),
+      '#!/bin/sh\necho "git version 2.39.5"\n',
+      { mode: 0o755 },
+    );
+    const a = await agentGithubAccount({
+      source: `file:${g.file}`,
+      env: { ...g.env, HOME: home },
+    });
+    expect(a.code).toBe("netrc");
+    expect(githubAccountCheck(a)).toMatchObject({ status: "warn" });
+  });
+
   it("with no source it says agents act as the person's own account, and runs nothing", async () => {
     const g = fakeGh();
     const a = await agentGithubAccount({

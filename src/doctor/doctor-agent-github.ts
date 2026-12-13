@@ -1,4 +1,5 @@
 import { execFile } from "child_process";
+import * as os from "os";
 import { agentGithubEnv, readAgentGithub } from "../secrets/agent-github.js";
 import { applyEnvHold, DEFAULT_ENV_HOLD } from "../shared/agents/env-hold.js";
 import { withSessionPath } from "../shared/agents/runtimes.js";
@@ -10,7 +11,14 @@ const WHOAMI_TIMEOUT_MS = 15_000;
 const REFUSED = /HTTP 401|Bad credentials/i;
 
 export interface GithubAccount {
-  code: "own" | "account" | "unreadable" | "unauthorized" | "unchecked";
+  code:
+    | "own"
+    | "account"
+    | "unreadable"
+    | "unauthorized"
+    | "unchecked"
+    | "netrc"
+    | "rewrite";
   login?: string;
   reason?: string;
 }
@@ -22,7 +30,31 @@ const DETAIL: Record<Exclude<GithubAccount["code"], "account">, string> = {
   unauthorized: "The agents' GitHub token was refused by GitHub (401)",
   unchecked:
     "Could not ask GitHub who the agents' token is (gh missing, no network or timed out)",
+  netrc: "git is refused by github.com for agents",
+  rewrite:
+    "Your git config rewrites GitHub's https addresses to SSH, which is off for agents: they can't fetch or push until that line is removed",
 };
+
+function httpsToSsh(env: NodeJS.ProcessEnv): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    execFile(
+      "git",
+      ["config", "--get-regexp", "^url\\..*\\.(push)?insteadof$"],
+      { env, cwd: os.tmpdir(), timeout: WHOAMI_TIMEOUT_MS },
+      (_err, stdout) => {
+        const found = String(stdout ?? "")
+          .split("\n")
+          .map((l) => l.split(" "))
+          .find(
+            ([key, value]) =>
+              value?.startsWith("https://github.com") &&
+              !key!.startsWith("url.https://"),
+          );
+        resolve(found?.[0]);
+      },
+    );
+  });
+}
 
 export async function agentGithubAccount(i: {
   source: string | undefined;
@@ -31,11 +63,16 @@ export async function agentGithubAccount(i: {
   if (i.source === undefined) return { code: "own" };
   const r = await agentGithubEnv(i.source, i.env);
   if (r.problem)
-    return { code: "unreadable", ...(r.reason ? { reason: r.reason } : {}) };
+    return {
+      code: r.problem === "netrc" ? "netrc" : "unreadable",
+      ...(r.reason ? { reason: r.reason } : {}),
+    };
   const from: Record<string, string> = {};
   for (const [k, v] of Object.entries(withSessionPath(i.env)))
     if (v !== undefined) from[k] = v;
   const env = { ...applyEnvHold(from, DEFAULT_ENV_HOLD), ...r.env };
+  const rewrite = await httpsToSsh({ ...i.env, PATH: env.PATH });
+  if (rewrite) return { code: "rewrite", reason: rewrite };
   return new Promise((resolve) => {
     execFile(
       "gh",
