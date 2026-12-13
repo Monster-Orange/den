@@ -12,8 +12,10 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- Each project can have one standing agent as its point of contact (issue 2435). The Projects page shows who it is, with Message and Change, Den tells Hub, and the Agents list has a Standing view with why each standing agent stays and its earlier sessions.
 - On a test bed, the fixture person can start, stop and restart a service on local from Den's pages (issue 2451), so a release check can click those buttons.
 - Pin agents to the top of the list and keep your own order (issue 2546). Pin from the row's ⋯ menu or with Alt+P; Pinned stays on top in every view whatever the agent's state, and a new My order view keeps the order you set. Settings › Agents has the view as a setting.
+- The Agents list is calmer (issue 2546). A card shows the name, persona, state and last activity, plus markers only for things that need action; the mode, where it runs and the runtime moved to the card's hover and the open agent. A Mark all seen button on the Done, not seen header marks every finished agent seen, with Undo. Start agent has a menu with Import (was Bring in). On a phone the layout switch and the keyboard hint are hidden.
 
 ### Changed
 
@@ -30,6 +32,7 @@ config and manifest changes a distribution must make to move to it under
 - Swap use alone no longer stalls the test queue (issue 2512). New runs wait on swap only when it is over the limit and also growing fast, or free memory is low. A release-priority run goes ahead of a swap wait, and the gate status says which of the two caused it. Two new settings under Test gate set how much growth counts, and over how long.
 - On a Den that shares the machine's edge (`edge.managed: false`), a `stack up` that is refused, or fails before anything starts, no longer leaves a claim behind, so the other Den's `stack down` is not blocked (issue 2543).
 - An action in a Settings pane, such as Read now under Personas, redraws the open pop-up in place (issue 2506, den-ui 0.33.0). It no longer closes and slides in again on a phone, and keeps its scroll and focus.
+- A Den restart no longer runs `up` on a service whose health check passes, so its containers aren't recreated and it stays reachable through a Den update (issue 2609). `up` still runs when the check fails or there is none, when the machine has rebooted since the service was started, when its containers are gone, and for a stack that uses Compose `include:`.
 
 ## [0.4.108] - 2026-12-12
 

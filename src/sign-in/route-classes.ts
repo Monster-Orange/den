@@ -675,6 +675,11 @@ export const ROUTES: readonly RouteEntry[] = [
     "issue 103 a composer's Send: types a person's message into the agent's terminal, then Enter; a person's only",
   ),
   M(
+    ["PUT"],
+    "/api/workspaces/:ws/standing",
+    "issue 2435: the project's standing agents and point of contact; a person's only to set",
+  ),
+  M(
     ["POST"],
     "/api/workspaces/:ws/agents/:id/clear-helpers",
     "D34 Clear done: hides an agent's finished helpers (a mark in its files; Claude Code's are never touched); a person's only",

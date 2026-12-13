@@ -689,6 +689,19 @@
     "term.tooMuch":
       "Too much output to announce, navigate to rows manually to read",
     "pj.title": "Projects",
+    "pj.poc.title": "Point of contact",
+    "pj.poc.session": "session {n}",
+    "pj.poc.running": "running",
+    "pj.poc.stopped": "stopped",
+    "pj.poc.always": "always answers under this name",
+    "pj.poc.message": "Message",
+    "pj.poc.change": "Change",
+    "pj.poc.none": "No point of contact yet",
+    "pj.poc.hint": "One per project. Only standing agents can be picked.",
+    "pj.poc.current": "current session",
+    "pj.poc.reach":
+      "Messages sent to this name reach whichever session is running.",
+    "pj.poc.send": "Send",
     "pj.collapse": "Collapse the project list",
     "pj.loading": "Loading…",
     "pj.newPh": "new-project",
@@ -3114,6 +3127,30 @@
     "ag.by.need": "Need",
     "ag.by.project": "Project",
     "ag.by.group": "Group",
+    "ag.by.standing": "Standing",
+    "ag.standing.title": "Standing",
+    "ag.standing.workers": "Workers",
+    "ag.standing.poc": "point of contact",
+    "ag.standing.session": "{n} session",
+    "ag.standing.sessions": "{n} sessions",
+    "ag.standing.current": "Session {n}: current",
+    "ag.standing.ended": "Session {n}: ended ({why})",
+    "ag.standing.endedKept": "Session {n}: ended ({why}), handoff kept",
+    "ag.end.compactions": "compactions",
+    "ag.end.pr-merged": "its pull request merged",
+    "ag.end.context": "context passed the size limit",
+    "ag.end.daily": "daily rotation hour",
+    "ag.end.manual": "relaunched by hand",
+    "ag.end.resume_failed": "the conversation couldn't resume",
+    "ag.end.start": "started again",
+    "ag.end.fresh": "started fresh",
+    "ag.end.rotation": "rotated",
+    "ag.end.bring-in": "brought in",
+    "ag.why.poc": "Point of contact",
+    "ag.why.lead": "{group} lead",
+    "ag.why.member": "Group member ({role})",
+    "ag.why.inGroup": "{group} member",
+    "ag.why.persona": "Standing persona",
     "ag.grp.noHub": "Groups come with Den Hub.",
     "ag.grp.connect": "Connect Den Hub",
     "ag.grp.notInPlan": "Groups aren't in this company's Den Hub plan.",
@@ -8259,6 +8296,7 @@
       init.body = typeof body === "string" ? body : JSON.stringify(body);
     }
     if (opts.signal) init.signal = opts.signal;
+    if (opts.keepalive) init.keepalive = true;
     if (opts.headers)
       for (var h in opts.headers) init.headers[h] = opts.headers[h];
     var what = method + " " + pathOf(url);

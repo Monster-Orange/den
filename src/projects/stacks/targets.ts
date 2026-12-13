@@ -74,6 +74,35 @@ function declaredServices(s: StackConfig): Map<string, DeclaredService> {
   return found;
 }
 
+function real(p: string): string {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+}
+
+export function hidesServices(
+  d: { repoPath: string },
+  stacks: readonly StackConfig[],
+): boolean {
+  const repo = real(d.repoPath);
+  return stacks
+    .filter((s) => real(stackRepoPath(s)) === repo)
+    .some((s) =>
+      s.files.some((file) => {
+        try {
+          const doc = yaml.parseDocument(
+            fs.readFileSync(path.join(repo, s.dir ?? "", file), "utf-8"),
+          );
+          return doc.errors.length > 0 || doc.has("include");
+        } catch {
+          return true;
+        }
+      }),
+    );
+}
+
 export function composeServiceNames(s: StackConfig): string[] {
   return [...declaredServices(s).keys()];
 }
