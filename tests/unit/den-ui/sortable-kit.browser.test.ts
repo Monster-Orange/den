@@ -1,11 +1,3 @@
-/**
- * den-ui sortable (issue 2546), in a browser, on a bare page built from the
- * kit's own files: a ghost under the pointer, the row moving live to open the
- * gap, Esc putting it back, lists that refuse it, scrolling at the edges and
- * long-press on touch.
- *
- * DEN_SKIP_BROWSER_TESTS=1 skips it.
- */
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -189,6 +181,7 @@ describe("den-ui sortable (issue 2546)", () => {
       null,
       { timeout: 5_000 },
     );
+    expect(await ghost(p).count()).toBe(1);
     await p.keyboard.press("Escape");
     await p.context().close();
   }, 60_000);

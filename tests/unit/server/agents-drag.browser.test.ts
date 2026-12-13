@@ -191,7 +191,7 @@ describe("Agents list drag (issue 2546)", () => {
     await lift(p, "cy");
     await carry(p, over("dee"), 0.25);
     expect(await p.locator("#agl [data-sort-ghost]").count()).toBe(1);
-    expect((await names(p, "mine"))[0]).toBe("cy");
+    expect((await names(p, "mine")).join()).toMatch(/^cy,/);
     await p.mouse.up();
     await until(p, "mine", ["cy", "dee", "eve", "ada", "bo"]);
     await p.evaluate(() => sessionStorage.setItem("keep-view", "1"));

@@ -8,7 +8,10 @@ import { paintList, visibleRows } from "/agents-list.js";
 function orderScope(r) {
   const rows = visibleRows().filter((x) => x.kind === "agent");
   if (r.pinned)
-    return { within: "pinned", ids: splitPinned(rows).pinned.map((x) => x.agent) };
+    return {
+      within: "pinned",
+      ids: splitPinned(rows).pinned.map((x) => x.agent),
+    };
   if (st.by === "mine")
     return {
       within: "mine",
@@ -76,17 +79,14 @@ const moveScoped = (r, scope, to, focusRow) =>
     : undefined;
 
 async function saveShown(r, within, shown, { pinned }, focusRow) {
-  await window.denShell.busyAction(
-    "save",
-    async (headers) => {
-      const post = (body) =>
-        api("POST", agentPath(r, "order"), body, { headers });
-      if (pinned !== undefined)
-        await api("POST", agentPath(r, "order"), { pinned });
-      await post({ within, shown });
-    },
-    { button: rowButton(r) },
-  );
+  const save = (body) =>
+    window.denShell.busyAction(
+      "save",
+      (headers) => api("POST", agentPath(r, "order"), body, { headers }),
+      { button: rowButton(r) },
+    );
+  if (pinned !== undefined) await save({ pinned });
+  await save({ within, shown });
   await refresh();
   announceOrder(
     t("ag.ord.moved", {
@@ -104,7 +104,10 @@ async function saveShown(r, within, shown, { pinned }, focusRow) {
 function neighbourTo(ids, r) {
   const peers = new Set(groupOf(r));
   const i = ids.indexOf(r.agent);
-  const before = ids.slice(0, i).reverse().find((x) => peers.has(x));
+  const before = ids
+    .slice(0, i)
+    .reverse()
+    .find((x) => peers.has(x));
   if (before) return { after: before };
   const after = ids.slice(i + 1).find((x) => peers.has(x));
   return after ? { before: after } : null;
