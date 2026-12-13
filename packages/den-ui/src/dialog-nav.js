@@ -752,6 +752,7 @@ function showPane(root, pane, named) {
     else r.removeAttribute("aria-current");
   }
   const was = root.dataset.dnCurrent;
+  if (pane !== was) root.removeAttribute("data-dn-still");
   root.dataset.dnCurrent = pane ?? "";
   root.classList.toggle("dn-at-pane", Boolean(named));
   if (pane && pane !== was) fire(root, "dn:pane", { pane });
@@ -774,6 +775,29 @@ export function hydrateDialogNav(root, o = {}) {
   if (at) void fillPane(root, at, o);
 }
 
+const SCROLLERS = [":scope", ":scope > .dk-body", ".dn-grid", ".dn-side", ".dn-panes", ".dn-pane:not([hidden])"];
+const boxOf = (dlg, sel) => (sel === ":scope" ? dlg : dlg.querySelector(sel));
+function placeOf(dlg) {
+  const el = document.activeElement;
+  const tops = SCROLLERS.map((sel) => [sel, boxOf(dlg, sel)?.scrollTop ?? 0]);
+  if (!el || el === dlg || !dlg.contains(el)) return { tops };
+  const own = ["data-dn-action", "data-dn-item", "name", "value", "data-pane", "data-entry", "href"]
+    .filter((a) => el.hasAttribute(a))
+    .map((a) => `[${a}="${CSS.escape(el.getAttribute(a))}"]`)
+    .join("");
+  return { tops, focus: el.id ? `#${CSS.escape(el.id)}` : el.tagName.toLowerCase() + own, row: el.closest("[data-entry]")?.dataset.entry };
+}
+function goBack(dlg, place) {
+  if (place.focus) {
+    const row = place.row && dlg.querySelector(`.dn-pane:not([hidden]) [data-entry="${CSS.escape(place.row)}"]`);
+    const to = row?.querySelector(place.focus) ?? dlg.querySelector(place.focus) ?? row?.querySelector("button, a[href], input, select, textarea");
+    to?.focus({ preventScroll: true });
+  }
+  for (const [sel, top] of place.tops) {
+    const box = boxOf(dlg, sel);
+    if (box) box.scrollTop = top;
+  }
+}
 async function fillPane(root, pane, o, again = false) {
   const sec = paneEl(root, pane);
   if (!sec) return;
@@ -992,12 +1016,7 @@ export function mountDialogNav(o) {
         if (pane == null && p) pane = p;
       } else ctxParams = keys.filter((k) => oo.ctx[k] != null && oo.ctx[k] !== "").map((k) => [k, String(oo.ctx[k])]);
     }
-    if (state) {
-      const was = state;
-      close({ quiet: true });
-      depth0 = { pushed: was.pushed, depth: was.depth + (push ? 1 : 0), opener: was.opener };
-      opener ??= was.opener;
-    }
+    if (state) return openInPlace(pane, oo);
     for (const x of live) {
       if (x === me || !x.isOpen()) continue;
       const h = x.handOver();
@@ -1058,6 +1077,21 @@ export function mountDialogNav(o) {
     else if (oo.entry && at) requestAnimationFrame(() => flash(dlg, at, oo.entry));
   }
 
+  async function openInPlace(pane, oo) {
+    const { dlg } = state;
+    const kept = cached === dlg && cachedKey === ctxKey();
+    const want = pane || dlg.dataset.dnCurrent;
+    const at = kept ? showPane(dlg, want, Boolean(pane)) : want;
+    const url = urlWith(phone() && !pane ? "" : at);
+    if (oo.push ?? true) {
+      history.pushState({ dn: param, ctx: ctxKey() }, "", url);
+      state.depth++;
+    } else history.replaceState(history.state, "", url);
+    if (!kept) return refreshContext(want, oo.entry, true);
+    if (at) void fillPane(dlg, at, o);
+    if (oo.entry && at) requestAnimationFrame(() => flash(dlg, at, oo.entry));
+  }
+
   async function switchContext(href) {
     if (!state) return;
     const el = unsaved(state.dlg);
@@ -1066,16 +1100,16 @@ export function mountDialogNav(o) {
   }
 
   let asked = 0;
-  const hold = (dlg, on) => {
+  const hold = (dlg, on, inert = on) => {
     if (on) dlg.setAttribute("aria-busy", "true");
     else dlg.removeAttribute("aria-busy");
-    dlg.querySelector(".dn-panes")?.toggleAttribute("inert", on);
+    dlg.querySelector(".dn-panes")?.toggleAttribute("inert", inert);
   };
 
-  async function refreshContext(pane, entry) {
+  async function refreshContext(pane, entry, redraw = false) {
     const { dlg } = state;
     const mine = ++asked;
-    hold(dlg, true);
+    hold(dlg, true, !redraw);
     const key = ctxKey();
     const was = dlg.dataset.dnCurrent;
     const next = await build(pane || null).catch((err) => {
@@ -1094,11 +1128,14 @@ export function mountDialogNav(o) {
     }
     cached = dlg;
     cachedKey = key;
+    const place = redraw ? placeOf(dlg) : null;
     const keep = new Set(["open", "data-dn-wired", "style"]);
     for (const a of [...dlg.attributes]) if (!keep.has(a.name) && !next.hasAttribute(a.name)) dlg.removeAttribute(a.name);
     for (const a of [...next.attributes]) if (!keep.has(a.name)) dlg.setAttribute(a.name, a.value);
     dlg.classList.add("dn-js");
     const query = typed(dlg);
+    if (redraw) dlg.setAttribute("data-dn-still", "");
+    else dlg.removeAttribute("data-dn-still");
     dlg.replaceChildren(...next.childNodes);
     wireInner(dlg, dlg._dnWire);
     dlg._dnMounted?.show(state.opener);
@@ -1106,9 +1143,15 @@ export function mountDialogNav(o) {
     const at = showPane(dlg, pane || dlg.dataset.dnCurrent, Boolean(pane));
     keepSearch(dlg, query);
     history.replaceState(history.state, "", urlWith(phone() && !pane ? "" : at));
-    if (at) void fillPane(dlg, at, o);
+    const filled = at ? fillPane(dlg, at, o) : null;
     fire(dlg, "dn:open", { pane: at });
     if (entry && at) requestAnimationFrame(() => flash(dlg, at, entry));
+    if (place) {
+      goBack(dlg, place);
+      await filled;
+      if (mine === asked && state?.dlg === dlg) goBack(dlg, document.activeElement && dlg.contains(document.activeElement) ? { tops: place.tops } : place);
+      return;
+    }
     (dlg.querySelector('.dn-pj-h[aria-current], .dn-pj.dn-open > .dn-pj-h, .dn-ctx-row[aria-current], select[data-context-pick]') ?? dlg.querySelector(".dn-q"))?.focus?.();
   }
 

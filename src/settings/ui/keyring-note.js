@@ -8,3 +8,16 @@ export function keyringNote(e, t) {
     store: STORES[data?.provider] || t("keep.keyring.store"),
   });
 }
+
+export function gapNote(gaps, t) {
+  return (gaps || [])
+    .map((g) =>
+      g.what === "gh"
+        ? t("keep.gap.gh")
+        : t("keep.gap.store", {
+            store: STORES[g.what] || t("keep.keyring.store"),
+          }),
+    )
+    .map((line) => ` ${line}`)
+    .join("");
+}

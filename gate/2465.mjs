@@ -6,7 +6,7 @@ import * as path from "path";
 import { readJson } from "./lib/read-json.mjs";
 
 export const issue = 2465;
-export const items = [2465, 2543];
+export const items = [2465, 2536, 2543];
 export const clauses = [
   "a Den with edge.managed: false runs stack up, down and restart without starting, stopping or recreating the edge",
   "its stack routes are added to the shared edge, and removed on stack down, without a restart of the edge",
@@ -133,14 +133,24 @@ const ids = (...filter) =>
 const shopContainers = () =>
   ids("--filter", `label=com.docker.compose.project=${COMPOSE_PROJECT}`);
 
-function shop() {
-  const all = shopContainers();
-  if (!all.length) return {};
+function inspected(id) {
+  try {
+    return JSON.parse(docker("inspect", id));
+  } catch (e) {
+    const gone = new RegExp(`no such object: ${id}\\b`, "i");
+    if (gone.test(String(e.stderr))) return [];
+    throw e;
+  }
+}
+
+export function shop() {
   return Object.fromEntries(
-    JSON.parse(docker("inspect", ...all)).map((c) => [
-      c.Config.Labels["com.docker.compose.service"],
-      { id: c.Id, running: c.State.Running, startedAt: c.State.StartedAt },
-    ]),
+    shopContainers()
+      .flatMap(inspected)
+      .map((c) => [
+        c.Config.Labels["com.docker.compose.service"],
+        { id: c.Id, running: c.State.Running, startedAt: c.State.StartedAt },
+      ]),
   );
 }
 
