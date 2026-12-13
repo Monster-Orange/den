@@ -1,3 +1,6 @@
+import * as path from "path";
+import { getStateDir } from "../../shared/paths.js";
+import { readRecord as readAgentRecord } from "../../shared/agents/records.js";
 import { attentionWaiting } from "../../notifications/notification-service.js";
 import { recordAction } from "../../logs-audit/audit.js";
 import { leadCandidates, pickLead } from "./lead-routing.js";
@@ -15,6 +18,9 @@ export async function holderIdle(agent: string): Promise<boolean> {
 }
 
 export const gateHolderDeps = () => ({
+  install: path.resolve(getStateDir()),
+  projectOf: (agent: string) =>
+    readAgentRecord(getStateDir(), agent)?.workspace ?? null,
   holderIdle,
   leadOf: async (project: string, agent: string) =>
     pickLead(await leadCandidates(), project, agent),

@@ -1,4 +1,4 @@
-import { GATE_LIMITS } from "./gate-limits.js";
+import { GATE_LIMITS, goneHolderSettings } from "./gate-limits.js";
 import { execFile, execFileSync } from "child_process";
 import { saveGateSettings } from "../shared/setting-changes.js";
 import { randomBytes } from "crypto";
@@ -935,14 +935,7 @@ export class GateStore {
           "mcp_grace_minutes",
           GATE_DEFAULTS.mcpGraceMinutes,
         ),
-        waiterReturnMinutes: num(
-          "waiter_return_minutes",
-          GATE_DEFAULTS.waiterReturnMinutes,
-        ),
-        holderSilentMinutes: num(
-          "holder_silent_minutes",
-          GATE_DEFAULTS.holderSilentMinutes,
-        ),
+        ...goneHolderSettings(num),
         boxCheckTimeoutSeconds: num(
           "box_check_timeout_seconds",
           BOX_DEFAULTS.boxCheckTimeoutSeconds,

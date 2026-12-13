@@ -1,3 +1,5 @@
+import { GATE_DEFAULTS } from "./rules.js";
+
 export const GATE_LIMITS: Record<
   string,
   { min: number; max: number; int: boolean }
@@ -40,3 +42,16 @@ export const GATE_LIMITS: Record<
   route_agents: { min: 0, max: 1, int: true },
   throwaway_sweep: { min: 0, max: 1, int: true },
 };
+
+export const goneHolderSettings = (
+  num: (key: string, fallback: number) => number,
+) => ({
+  waiterReturnMinutes: num(
+    "waiter_return_minutes",
+    GATE_DEFAULTS.waiterReturnMinutes,
+  ),
+  holderSilentMinutes: num(
+    "holder_silent_minutes",
+    GATE_DEFAULTS.holderSilentMinutes,
+  ),
+});
