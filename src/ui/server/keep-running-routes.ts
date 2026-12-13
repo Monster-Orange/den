@@ -169,7 +169,20 @@ function configGapCode(e: unknown): string | null {
   const code = (e as { code?: unknown })?.code;
   if (code === "no_secrets_store") return "no_secrets_store";
   if (code === "not-configured") return "secrets_not_configured";
+  if (code === "keyring_unavailable") return code;
   return null;
+}
+
+function gapBody(e: unknown, gap: string | null, error: string) {
+  const provider = (e as { provider?: unknown })?.provider;
+  return gap
+    ? {
+        ok: false,
+        code: gap,
+        error,
+        ...(typeof provider === "string" ? { provider } : {}),
+      }
+    : { ok: false, error };
 }
 
 export function handleSignInTokenRoute(
@@ -199,11 +212,7 @@ export function handleSignInTokenRoute(
           String((e as Error)?.message ?? e).trim() ||
           "the secrets store refused it";
         const gap = configGapCode(e);
-        return d.sendJson(
-          res,
-          gap ? { ok: false, code: gap, error } : { ok: false, error },
-          gap ? 409 : 500,
-        );
+        return d.sendJson(res, gapBody(e, gap, error), gap ? 409 : 500);
       }
       if (r.cleared)
         d.log?.(`agents' sign-in token removed from ${r.store} (by a person)`);
@@ -250,11 +259,7 @@ export function handleSignInTokenRoute(
         withoutSecret(String((e as Error)?.message ?? e), value) ||
         "the secrets store refused it";
       const gap = configGapCode(e);
-      return d.sendJson(
-        res,
-        gap ? { ok: false, code: gap, error } : { ok: false, error },
-        gap ? 409 : 500,
-      );
+      return d.sendJson(res, gapBody(e, gap, error), gap ? 409 : 500);
     }
     d.log?.(`agents' sign-in token saved in ${saved.store} (by a person)`);
     return d.sendJson(res, {
@@ -367,11 +372,7 @@ export function handleAccountsRoute(
             ? 409
             : 500;
       const gap = configGapCode(e);
-      return d.sendJson(
-        res,
-        gap ? { ok: false, code: gap, error } : { ok: false, error },
-        status,
-      );
+      return d.sendJson(res, gapBody(e, gap, error), status);
     }
     return d.sendJson(res, {
       ok: true,
