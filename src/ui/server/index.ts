@@ -616,7 +616,7 @@ import {
 import {
   handleAccountsRoute,
   handleKeepRunningRoutes,
-  opTokenNow,
+  secretsNow,
   handleSignInTokenRoute,
   noteKeepRunningOffer,
 } from "./keep-running-routes.js";
@@ -749,12 +749,10 @@ import {
 } from "../../shared/cli-command.js";
 import { graphPrefs, patchStoredGraph } from "../../projects/graph-prefs.js";
 import {
-  agentsLayout,
-  helpersShown,
-  patchAgentsLayout,
+  agentPrefs,
+  patchAgentPrefs,
   coachCounts,
   patchCoachPrefs,
-  patchHelpersShown,
 } from "./agents-layout-pref.js";
 import {
   bellFoldDays,
@@ -1531,8 +1529,7 @@ import { processPathRules } from "../../projects/onboard-reads.js";
 import { handleHubProxy } from "../../hub-link/hub-proxy-routes.js";
 import {
   noteHubMcpCall,
-  noteHubMcpInit,
-  noteHubMcpTools,
+  hubMcpHooks,
 } from "../../shared/agents/hub-mcp-connect.js";
 import {
   handleAgentRoutes,
@@ -1542,6 +1539,7 @@ import {
   startLogoutWatch,
   webDeps as agentWebDeps,
 } from "../../agents/agent-routes.js";
+import { handleStandingRoutes } from "../../agents/standing-routes.js";
 import { SUBAGENT_START_PATH, handleSubagentStart } from "./subagent-routes.js";
 import { SubagentGate } from "../../shared/agents/subagent-gate.js";
 import { hostRestartOp } from "../../updates/host-restart-held.js";
@@ -5929,7 +5927,7 @@ async function handleRequest(
   ) {
     const why = fixtureScopeRefusal(
       req.method ?? "GET",
-      pathname,
+      url,
       routeClass(req.method ?? "GET", pathname),
     );
     if (why) {
@@ -6654,12 +6652,6 @@ async function handleRequest(
 
   if (serveUiAsset(res, pathname, PUBLIC_DIR)) return;
 
-  if (pathname === "/workspace-picker.js") {
-    return serveFile(res, path.join(PUBLIC_DIR, "workspace-picker.js"));
-  }
-  if (pathname === "/project-colour-picker.js") {
-    return serveFile(res, path.join(PUBLIC_DIR, "project-colour-picker.js"));
-  }
 
   if (
     pathname === "/favicon.ico" ||
@@ -8928,9 +8920,7 @@ async function handleRequest(
           }),
           who,
         ),
-      onMcpInit: (agentId, o) => noteHubMcpInit(getStateDir(), agentId, o),
-      onMcpToolsList: (agentId, o) =>
-        noteHubMcpTools(getStateDir(), agentId, o),
+      ...hubMcpHooks(getStateDir()),
       onHubAnswer: (agentId, o) => {
         if (o.status === 401) {
           forgetHubToken();
@@ -8954,6 +8944,7 @@ async function handleRequest(
     return;
   if (await handleServerAgentRoutes(req, res, pathname)) return;
   if (await hubPersonaRoute(req, res, pathname, agentWebDeps)) return;
+  if (await handleStandingRoutes(req, res, pathname)) return;
   if (await handleAgentRoutes(req, res, pathname)) return;
   if (
     await handleSessionList(
@@ -9275,9 +9266,8 @@ async function handleRequest(
         graph: graphPrefs(user.graph),
         appearance: appearancePrefs(user.appearance),
         shell: shellPrefs(user.shell, pinProjects()),
-        agents_layout: agentsLayout(user),
+        ...agentPrefs(user),
         coach_counts: coachCounts(user),
-        agents_helpers_shown: helpersShown(user),
         bell_kinds: bellKinds(user),
         bell_fold_days: bellFoldDays(user),
         alerts: alertSettings(user),
@@ -9344,7 +9334,7 @@ async function handleRequest(
         ...netData(user),
         machine_name_default: machineLabel(null, os.hostname()),
         ...agentGitSettingsData(user),
-        op_token: opTokenNow(),
+        ...secretsNow(),
       });
     }
     if (req.method === "POST") {
@@ -9363,6 +9353,7 @@ async function handleRequest(
           agents_git_name?: unknown;
           agents_git_email?: unknown;
           agents_layout?: unknown;
+          agents_list_view?: unknown;
           coach_counts?: unknown;
           agents_helpers_shown?: unknown;
           bell_kinds?: unknown;
@@ -9592,16 +9583,14 @@ async function handleRequest(
           if (!h.ok) return send400(res, h.error);
           hubSaved = { before, url: h.url };
         }
-        if (body.agents_layout !== undefined) {
-          const l = patchAgentsLayout(user, body.agents_layout);
-          if (!l.ok) return send400(res, l.error);
-        }
+        const ap = patchAgentPrefs(user, {
+          agents_layout: body.agents_layout,
+          agents_list_view: body.agents_list_view,
+          agents_helpers_shown: body.agents_helpers_shown,
+        });
+        if (!ap.ok) return send400(res, ap.error);
         const co = patchCoachPrefs(user, body.coach_counts, body.coach);
         if (!co.ok) return send400(res, co.error);
-        if (body.agents_helpers_shown !== undefined) {
-          const h = patchHelpersShown(user, body.agents_helpers_shown);
-          if (!h.ok) return send400(res, h.error);
-        }
         if (body.bell_kinds !== undefined) {
           const k = patchBellKinds(user, body.bell_kinds);
           if (!k.ok) return send400(res, k.error);
@@ -9795,9 +9784,8 @@ async function handleRequest(
           time_zone: timeZonePref(user.time_zone),
           ...netData(user),
           ...agentGitSettingsData(user),
-          agents_layout: agentsLayout(user),
+          ...agentPrefs(user),
           coach_counts: coachCounts(user),
-          agents_helpers_shown: helpersShown(user),
           bell_kinds: bellKinds(user),
           bell_fold_days: bellFoldDays(user),
           alerts: alertSettings(user),
@@ -10327,6 +10315,7 @@ startupPrune = pruneDeadDaemonsAsync((a, why) => prunedAtStart.set(a, why))
 void (async () => {
   await startupPrune;
   const m = await import("../../projects/environment-manager/restore-on-boot.js");
+  const c = await import("../../projects/environment-manager/restore-checks.js");
   let wait: number;
   try {
     if (!m.servicesRestoreOnBoot() || daemonsAtStart.length === 0) return;
@@ -10358,6 +10347,7 @@ void (async () => {
     enabled: true,
     isActive: (ws) => isWorkspaceActive(ws),
     forget: unregisterDaemon,
+    ...c.restoreChecks(daemonsAtStart, { pruned: prunedAtStart, running }),
     exec: m.throughQueue(
       restartQueue({
         log: (line) => serverLog(line, "lifecycle"),
@@ -10371,12 +10361,6 @@ void (async () => {
         records: listDaemons(),
         running: await listing().catch(() => null),
       }),
-    health: async (ws, addr) => {
-      const resolved = resolveService(addr, ws);
-      if (!resolved) return null;
-      const h = (await checkServiceHealth(resolved, "local")).health;
-      return h === "ok" || h === "error" ? h : null;
-    },
     log: (line, level) => serverLog(line, level ?? "lifecycle"),
   });
   restoreNote(notificationDeps().store, result);

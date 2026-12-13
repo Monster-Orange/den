@@ -91,13 +91,16 @@ export function readManifestStacks(
     const m = readManifest(svc.repoPath);
     if (!m?.compose) continue;
     const name = manifestStackName(m, svc.repoName);
-    out[name] = toStack(
-      name,
-      m.compose,
-      svc.repoName,
-      svc.repoPath,
-      `${svc.repoName}/${product().manifestYml} compose`,
-    );
+    out[name] = {
+      ...toStack(
+        name,
+        m.compose,
+        svc.repoName,
+        svc.repoPath,
+        `${svc.repoName}/${product().manifestYml} compose`,
+      ),
+      ...(m.entrypoint ? { entrypoint: m.entrypoint } : {}),
+    };
   }
   return out;
 }

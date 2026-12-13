@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -454,6 +461,28 @@ describe("USER_ONLY_WIDENING matches what den-config reads (issue 1371)", () => 
         "utf-8",
       );
       expect(src).toMatch(/token: user\.onepassword\?\.token \?\? undefined/);
+    },
+    "secrets.doppler.token": () => {
+      const root = path.join(dir, "team");
+      fs.mkdirSync(path.join(root, "config", "local"), { recursive: true });
+      fs.writeFileSync(path.join(root, "den.yml"), "product:\n  name: den\n");
+      fs.writeFileSync(
+        path.join(root, "config", "den.yml"),
+        "secrets:\n  doppler:\n    token: env:FROM_TEAM\n",
+      );
+      const saved = process.env.DEN_ROOT;
+      process.env.DEN_ROOT = root;
+      try {
+        jest.isolateModules(() => {
+          const stores = jest.requireActual<{
+            readSecretsConfig: () => { doppler?: { token?: string } };
+          }>("../../../src/secrets/stores/index.js");
+          expect(stores.readSecretsConfig().doppler?.token).toBeUndefined();
+        });
+      } finally {
+        if (saved === undefined) delete process.env.DEN_ROOT;
+        else process.env.DEN_ROOT = saved;
+      }
     },
   };
 
