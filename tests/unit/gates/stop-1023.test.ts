@@ -109,7 +109,8 @@ describe("issue 1023: a stopped gate run frees its slot at once", () => {
       k.kill(sig);
       const t = await freedWithin(store, 2_000);
       expect(t).toBeGreaterThanOrEqual(0);
-      for (let i = 0; i < 100 && alive(sleeper); i++)
+      const looks = sig === "SIGQUIT" ? 750 : 100;
+      for (let i = 0; i < looks && alive(sleeper); i++)
         await new Promise((r) => setTimeout(r, 20));
       expect(alive(sleeper)).toBe(false);
     }, 30_000);

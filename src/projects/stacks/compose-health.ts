@@ -5,12 +5,14 @@ import { composeHealthCmd } from "./manifest-commands.js";
 import { projectName } from "./render.js";
 import { judgeStackRows, type ComposeRow } from "./runtime.js";
 import { resolveStackWorkspaces } from "./status.js";
+import { stacksOf, upServiceNames } from "./targets.js";
 
 export { judgeStackRows, type ComposeRow };
 
 export interface ComposeHealthTarget {
   project: string;
   service?: string;
+  expected?: string[];
   cmd: string;
 }
 
@@ -33,7 +35,11 @@ export function composeHealthTarget(
     resolveStackWorkspaces(workspace).stackWorkspace,
   );
   const service = cmd.includes(" --service ") ? subsystem : undefined;
-  return { project, ...(service ? { service } : {}), cmd };
+  if (service) return { project, service, cmd };
+  const name = manifestStackName(manifest, repoName);
+  const stack = stacksOf(workspace).find((s) => s.name === name);
+  const expected = stack ? upServiceNames(stack) : [];
+  return { project, ...(expected.length ? { expected } : {}), cmd };
 }
 
 export const COMPOSE_LISTING_TIMEOUT_MS = 5_000;
@@ -131,9 +137,13 @@ export async function composeHealth(
 ): Promise<ComposeVerdict> {
   const listing = await composeListing();
   if ("error" in listing) return unknownListingVerdict(listing);
-  return judgeStackRows(listing.rows, target.project, target.service);
+  return judgeStackRows(
+    listing.rows,
+    target.project,
+    target.service,
+    target.expected,
+  );
 }
-
 
 export type ContainerHealthTarget =
   | { project: string; service: string; container_name?: undefined }

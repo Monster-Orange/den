@@ -640,7 +640,7 @@ function checkSecretRefs(raw: unknown): void {
   )
     throw new Error("secrets.required: true or false");
   for (const [blk, keys] of [
-    ["doppler", ["project", "config"]],
+    ["doppler", ["project", "config", "token"]],
     ["onepassword", ["account", "token"]],
   ] as const) {
     const b = s[blk];
@@ -650,13 +650,13 @@ function checkSecretRefs(raw: unknown): void {
       if (!(keys as readonly string[]).includes(k))
         throw new Error(`secrets.${blk}.${k} is not a setting Den reads`);
       const v = (b as Record<string, unknown>)[k];
-      if (blk === "onepassword" && k === "token") {
+      if (k === "token") {
         if (
           v !== undefined &&
           v !== null &&
           (typeof v !== "string" || !SECRET_SOURCE_RE.test(v))
         )
-          throw new Error(`secrets.onepassword.token: ${NOT_A_VALUE}`);
+          throw new Error(`secrets.${blk}.token: ${NOT_A_VALUE}`);
       } else name(v, `secrets.${blk}.${k}`);
     }
   }

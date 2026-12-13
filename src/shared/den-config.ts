@@ -47,6 +47,7 @@ import {
 } from "./agents/limit-defaults.js";
 
 import { product } from "./product.js";
+import { hubKeys, type HubKeys } from "./hub-keys.js";
 import { auditConfig, type ConfigAuditRow } from "../logs-audit/config-audit.js";
 import { statSettled } from "./stat-settled.js";
 import { deriveRole, type RoleWhy } from "../updates/maintainer.js";
@@ -140,7 +141,7 @@ export interface DenConfig {
   github_org?: string;
   maintainer?: unknown;
   hub_editions?: unknown;
-  hub?: { default_url?: unknown };
+  hub?: HubKeys;
   orgs?: WorkOrgsConfig;
   graph?: GraphConfig;
   org?: OrgConfig;
@@ -310,6 +311,9 @@ export interface UserConfig {
     layout?: unknown;
     helpers_shown?: unknown;
     order?: unknown;
+    pins?: unknown;
+    mine?: unknown;
+    list_view?: unknown;
   };
   web?: Record<string, unknown>;
 }
@@ -788,6 +792,7 @@ export const USER_ONLY_WIDENING: readonly string[] = [
   "web.edge_unattested",
   "web.allow_plain_http_remote",
   "secrets.onepassword.token",
+  "secrets.doppler.token",
 ];
 
 export function readUserConfig(): UserConfig {
@@ -971,7 +976,7 @@ export function readDenConfig(): DenConfig {
       test_accounts: parsed?.test_accounts,
       defaults: parsed?.defaults,
       secrets: parsed?.secrets,
-      hub: { default_url: parsed?.hub?.default_url },
+      hub: hubKeys(parsed?.hub),
       skill_packs: parsed?.skill_packs,
       hub_editions: denYmlKey("hub_editions") ?? parsed?.hub_editions,
       install_mode: denYmlKey("install_mode") ?? parsed?.install_mode,
