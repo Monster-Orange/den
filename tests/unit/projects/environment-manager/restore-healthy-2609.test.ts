@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import {
+  machineBootedAt,
   mayStillBeUp,
   restoreServicesOnBoot,
   type HealthVerdict,
@@ -123,5 +124,23 @@ describe("issue 2609: which records can still be up", () => {
   });
   it("no record: no", () => {
     expect(up("kiosk/other")).toBe(false);
+  });
+});
+
+describe("issue 2609: when the machine booted", () => {
+  it("now minus the uptime", () => {
+    expect(machineBootedAt(() => 60, 100_000)).toBe(40_000);
+  });
+  it.each<[string, () => number]>([
+    ["zero", () => 0],
+    ["not a number", () => Number.NaN],
+    [
+      "a throw",
+      () => {
+        throw new Error("no uptime");
+      },
+    ],
+  ])("an uptime of %s: unknown", (_n, uptime) => {
+    expect(machineBootedAt(uptime, 100_000)).toBeNull();
   });
 });
