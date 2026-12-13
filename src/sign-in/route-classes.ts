@@ -181,6 +181,10 @@ export const ROUTES: readonly RouteEntry[] = [
     "D44: whether an agent's MCP servers are current (Hub connected, loaded in its session, a restart needed); an agent may read its own",
   ),
   R(
+    "/api/agents/screen",
+    "issue 2583: the redacted screen of an agent stopped on a dialog, for a caller with terminal access; an agent gets its own projects' agents only. Reads only",
+  ),
+  R(
     "/api/agents/stale",
     "D44: the running agents whose MCP servers are out of date (ids and projects)",
   ),

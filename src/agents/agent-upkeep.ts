@@ -1,4 +1,5 @@
 import * as fs from "fs";
+import { dialogTick } from "./dialog-watch.js";
 import * as path from "path";
 import {
   ROTATION_TICK_MS,
@@ -729,7 +730,7 @@ export function startAgentUpkeep(
   } catch (e) {
     log(`  ⚠ ${(e as Error).message}`);
   }
-  setInterval(() => void trust(), trustEvery * 1000).unref();
+  setInterval(() => void trust().then(() => dialogTick(d)), trustEvery * 1000).unref();
 }
 
 async function startUpdateRefresh(
