@@ -36,6 +36,7 @@ import {
   AGENT_GIT_SETTING_KEYS,
   patchAgentGitSetting,
 } from "../../shared/agents/git-signing.js";
+import { AGENT_GITHUB_SETTING_PATHS } from "../../secrets/agent-github-setting.js";
 import { patchMachineName } from "../../shared/cli-command.js";
 import { patchEditorOpen } from "../../projects/editor-open-pref.js";
 import { patchEmbed } from "../../apps/embed-settings.js";
@@ -187,6 +188,8 @@ export const NARROW_SETTINGS: readonly string[] = [
 export const WIDENING_SETTINGS: readonly string[] = [
   PUBLISH_ADDRESSES_KEY, ...USER_ONLY_WIDENING,
   ...AGENT_GIT_SETTING_KEYS,
+  "agents.github.*",
+  "agents.github_agents.**",
   "agents.default_mode",
   "server_agent.self_update",
   "server_agent.pin_commit",
@@ -263,6 +266,8 @@ const CATEGORY_OF: readonly [SettingCategory, readonly string[]][] = [
       "agents.default_mode",
       "server_agent.self_update",
       "server_agent.pin_commit",
+      "agents.github.*",
+      "agents.github_agents.**",
     ],
   ],
   ["look", ["web.machine_name"]],
@@ -724,6 +729,7 @@ function checkRuntimes(raw: unknown): void {
 type FieldPatch = (
   user: Record<string, unknown>,
   v: unknown,
+  key: string,
 ) => { ok: true } | { ok: false; error: string };
 
 const FIELD_KEYS: readonly {
@@ -748,6 +754,7 @@ const FIELD_KEYS: readonly {
     },
   },
   { key: "agents.coach.enabled", patch: patchCoachEnabled },
+  ...AGENT_GITHUB_SETTING_PATHS,
   ...(["name", "email"] as const).map((k) => ({
     key: `agents.git.${k}`,
     patch: ((u, v) => patchAgentGitSetting(u, k, v)) as FieldPatch,
@@ -913,7 +920,7 @@ function patchKey(
   if (top) return top;
   if (key.startsWith("embed.")) return embedPatch(user, key, value);
   const field = FIELD_KEYS.find((f) => matchesSetting(f.key, key));
-  if (field) return field.patch(user, value);
+  if (field) return field.patch(user, value, key);
   if (configKeyNames().includes(key)) return patchConfigKey(user, key, value);
   const agentKey = /^agents\.([^.]+)\./.exec(key)?.[1];
   if (agentKey && AGENTS_RESERVED_KEYS.includes(agentKey))

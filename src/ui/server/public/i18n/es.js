@@ -4116,6 +4116,10 @@
     "ag.signIn": "con {label}",
     "ag.signIn.tip":
       "Inicia sesión con {label}, cuyo token está en el almacén de secretos de esta instalación, así que sigue en marcha tras cerrar la sesión.",
+    "ag.githubToken.unreadable": "No se puede leer el token de GitHub",
+    "ag.githubToken.badSource": "El ajuste del token de GitHub no es válido",
+    "ag.githubToken.tip":
+      "git y gh se rechazan en github.com para este agente, y no usa tu cuenta. {reason}",
     "ag.hub.bound": "Verificado en Hub",
     "ag.hub.bound.tip":
       "Llama a Hub con su propio token, así que Hub reconoce su trabajo y sus aprobaciones como suyos.",

@@ -4738,6 +4738,10 @@
     "ag.signIn": "on {label}",
     "ag.signIn.tip":
       "It signs in with {label}, whose token is in this install's secrets store, so it keeps running after logout.",
+    "ag.githubToken.unreadable": "GitHub token not readable",
+    "ag.githubToken.badSource": "GitHub token setting is not valid",
+    "ag.githubToken.tip":
+      "git and gh are refused on github.com for this agent, and it does not use your login. {reason}",
     "ag.hub.bound": "Verified on Hub",
     "ag.hub.bound.tip":
       "It calls Hub with its own token, so Hub counts its work and approvals as its own.",

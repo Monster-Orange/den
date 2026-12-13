@@ -3,6 +3,7 @@ import { helperBarButtonHtml } from "/agent-helpers.js";
 import { SERVER_WS, esc, restartKey, rowOf, st, t } from "/agents-core.js";
 import { compactingHtml, compactingTag, cwdText, hubBoundTag, instructionsTag, isStopped, linkTag, mcpStaleTag, modeTagHtml, paneName, projName, reasonCode, rotActionsHtml, rotMessage, rotationOf, rotationWhy, sessionExtra, signInTag, stateTone, stopReason, stoppedTip, subagentTag, tileHtml, whereTag, wsLinkHtml } from "/agents-rows.js";
 import { fullButtonHtml } from "/agents-full-window.js";
+import { githubTokenTag } from "/agents-github-tag.js";
 import { reconnectHtml } from "/agents-term.js";
 import { shownLayout } from "/agents-url.js";
 import { restartAllHtml } from "/updates/ui/restart-result.js";
@@ -111,6 +112,7 @@ function paintBar(p) {
     linkTag(r) +
     subagentTag(r) +
     signInTag(r) +
+    githubTokenTag(r, t, esc) +
     hubBoundTag(r) +
     draftWaitingTag(p);
   const html =

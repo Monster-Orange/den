@@ -3981,6 +3981,10 @@
     "ag.signIn": "{label} で実行",
     "ag.signIn.tip":
       "{label} でサインインします。そのトークンはこのインストールのシークレットストアにあるので、ログアウト後も動き続けます。",
+    "ag.githubToken.unreadable": "GitHub トークンを読み取れません",
+    "ag.githubToken.badSource": "GitHub トークンの設定が正しくありません",
+    "ag.githubToken.tip":
+      "このエージェントの git と gh は github.com で拒否され、あなたのログインは使いません。{reason}",
     "ag.hub.bound": "Hub で確認済み",
     "ag.hub.bound.tip":
       "自分のトークンで Hub を呼び出すので、Hub はその作業と承認をこのエージェント自身のものとして数えます。",

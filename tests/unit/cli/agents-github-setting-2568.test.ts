@@ -56,6 +56,7 @@ describe("issue 2568 part 3: an agent asks to change the identity", () => {
     });
     expect(c).toMatchObject({
       ok: true,
+      personOnly: true,
       kind: { category: "agent_powers", widens: true },
     });
   });

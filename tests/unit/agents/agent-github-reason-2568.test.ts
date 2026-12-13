@@ -41,7 +41,7 @@ describe("issue 2568 part 3: why the token can't be read is kept", () => {
     expect(record(r).githubToken?.reason).toEqual(expect.any(String));
     r.out.length = 0;
     expect(await cmdAgents(["list", "-w", "north", "--json"], r.deps)).toBe(0);
-    const rows = JSON.parse(r.out.join("\n")).agents as {
+    const rows = JSON.parse(r.out.join("\n")) as {
       agent: string;
       githubToken?: { code: string };
     }[];
@@ -61,9 +61,10 @@ describe("issue 2568 part 3: why the token can't be read is kept", () => {
   it("a restart after the source is fixed clears it", async () => {
     const r = await started("file:/nonexistent/gh-2568");
     configure(r, "env:GOOD_GH_2568");
-    expect(await cmdAgents(["restart", "planner", "-w", "north"], r.deps)).toBe(
-      0,
-    );
+    expect(
+      await cmdAgents(["restart", "planner", "-w", "north", "--now"], r.deps),
+    ).toBe(0);
+    expect(r.made).toHaveLength(2);
     expect(record(r).githubToken).toBeUndefined();
   });
 });
