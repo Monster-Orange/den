@@ -1,6 +1,7 @@
 import { pathMatches } from "./path-matches.js";
 import { PERSONA_ROUTES } from "./persona-route-classes.js";
 import { UI_FILE_ROUTES } from "./ui-file-routes.js";
+import { AGENT_STATE_ROUTES } from "./agent-route-classes.js";
 
 export { pathMatches };
 export type RouteClass = "readonly" | "mutating" | "shell-grade";
@@ -156,6 +157,7 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/workspaces/:ws/agents",
   ].map((p) => R(p)),
   ...PERSONA_ROUTES,
+  ...AGENT_STATE_ROUTES,
   R(
     "/api/workspaces/:ws/conversations",
     "lists a runtime's own conversations in the project's folder: titles only, the ends of each file (AG-17.1)",
@@ -179,18 +181,6 @@ export const ROUTES: readonly RouteEntry[] = [
   R(
     "/api/workspaces/:ws/agents/:id/tools",
     "D44: whether an agent's MCP servers are current (Hub connected, loaded in its session, a restart needed); an agent may read its own",
-  ),
-  R(
-    "/api/agents/screen",
-    "issue 2583: the redacted screen of an agent stopped on a dialog, for a caller with terminal access; an agent gets its own projects' agents only. Reads only",
-  ),
-  R(
-    "/api/agents/stale",
-    "D44: the running agents whose MCP servers are out of date (ids and projects)",
-  ),
-  R(
-    "/api/agents/restart-status",
-    "issue 1407: each agent of a restart for its tools, live (state, job command redacted, why one failed, redacted); a signed-in person's only",
   ),
   R(
     "/api/workspaces/:ws/agents/:id/helpers/:helper",

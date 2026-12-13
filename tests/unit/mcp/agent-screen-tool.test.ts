@@ -24,11 +24,15 @@ describe("issue 2583: the agent_screen tool", () => {
         throw new Error("no stream here");
       },
     };
-    const res = await callTool("agent_screen", { agent: "scout" }, {
-      api,
-      cfg,
-      cli: "acme",
-    });
+    const res = await callTool(
+      "agent_screen",
+      { agent: "scout" },
+      {
+        api,
+        cfg,
+        cli: "acme",
+      },
+    );
     expect(res.isError).toBe(false);
     expect(asked).toEqual(["GET /api/agents/screen?agent=scout"]);
     expect(() =>

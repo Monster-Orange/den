@@ -96,9 +96,7 @@ function syncBell(store: NotificationStore): void {
     if (n < 2 && !told.has(key)) continue;
     const subject = `${DIALOG_SUBJECT_PREFIX}${key}`;
     const mine = new Set(members.map(([id]) => `agent:${id}`));
-    store.remove(
-      (x) => !x.read && x.kind === "waiting" && mine.has(x.subject),
-    );
+    store.remove((x) => !x.read && x.kind === "waiting" && mine.has(x.subject));
     const said = told.get(key);
     told.set(key, n);
     if (said === n) continue;

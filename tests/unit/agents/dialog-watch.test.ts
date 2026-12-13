@@ -141,8 +141,9 @@ async function screenOf(
   dialogScreenRoute(
     { method: "GET", url: `/api/agents/screen?agent=${agent}` } as never,
     res as never,
+    "/api/agents/screen",
+    { ok: true, beyond: o.io === false },
     o.keep ?? null,
-    o.io ?? true,
   );
   return { status, body: JSON.parse(body) as Record<string, any> };
 }

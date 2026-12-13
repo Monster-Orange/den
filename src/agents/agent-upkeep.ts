@@ -730,7 +730,10 @@ export function startAgentUpkeep(
   } catch (e) {
     log(`  ⚠ ${(e as Error).message}`);
   }
-  setInterval(() => void trust().then(() => dialogTick(d)), trustEvery * 1000).unref();
+  setInterval(
+    () => void trust().then(() => dialogTick(d)),
+    trustEvery * 1000,
+  ).unref();
 }
 
 async function startUpdateRefresh(

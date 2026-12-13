@@ -1,9 +1,5 @@
 import { denToolsOld } from "../shared/agents/den-tools-version.js";
 import { dialogFields, shownRows } from "../agents/dialog-watch.js";
-import {
-  DIALOG_SCREEN_PATH,
-  dialogScreenRoute,
-} from "../agents/dialog-routes.js";
 import { apiOnlyNames } from "../shared/agents/api-only.js";
 import { SizeLead } from "./term-size-lead.js";
 import { homeTilde } from "./home-tilde.js";
@@ -18,10 +14,7 @@ import {
   UPLOAD_DEFAULTS,
   type UploadSettings,
 } from "../shared/agents/uploads.js";
-import {
-  SERVER_SCOPE,
-  isServerScope,
-} from "../shared/agents/server-agent.js";
+import { SERVER_SCOPE, isServerScope } from "../shared/agents/server-agent.js";
 import {
   personKey,
   withAgentStates,
@@ -51,11 +44,7 @@ import type {
   RotationInfo,
   RotationPolicy,
 } from "../shared/agents/rotation.js";
-import {
-  connectHost,
-  noHost,
-  type HostClient,
-} from "./client.js";
+import { connectHost, noHost, type HostClient } from "./client.js";
 import { parseSessionName } from "./names.js";
 import { sessionPaths } from "./paths.js";
 import { loadPty, type PtyLoad } from "./pty.js";
@@ -93,10 +82,7 @@ import type { AgentRecord, Override } from "../shared/agents/records.js";
 import { state as sessionState } from "./sessions-command.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { sendJson } from "../ui/server/http-helpers.js";
-import {
-  agentOrderOf,
-  inAgentOrder,
-} from "../shared/agents/order.js";
+import { agentOrderOf, inAgentOrder } from "../shared/agents/order.js";
 import { annotateRows } from "../shared/agents/pins.js";
 import { agentHubWork } from "../hub-link/hub-delivery-service.js";
 import {
@@ -870,8 +856,6 @@ export async function handleSessionList(
 ): Promise<boolean> {
   if (pathname === "/api/sessions/helpers")
     return helpersRunning(req, res, deps);
-  if (pathname === DIALOG_SCREEN_PATH)
-    return dialogScreenRoute(req, res, agentRowFilter(req), ioAllowed);
   if (pathname !== "/api/sessions") return false;
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.setHeader("Allow", "GET");

@@ -770,7 +770,9 @@ export const READ_TOOLS: DenTool[] = [
       return {
         runs: await api.get("/api/release/runs"),
         ...(str(a.env)
-          ? { status: await api.get("/api/release/status", { env: str(a.env) }) }
+          ? {
+              status: await api.get("/api/release/status", { env: str(a.env) }),
+            }
           : {}),
         ...mine,
       };

@@ -692,7 +692,9 @@ function cardTip(r) {
   const s = r.launchd;
   const logout = s === "Aqua" || s === "LoginWindow";
   if (logout || s === "Background" || s === "System") {
-    lines.push(`${logout ? "⚠ " : ""}${t(logout ? "ag.where.logout" : "ag.where.bg")}`);
+    lines.push(
+      `${logout ? "⚠ " : ""}${t(logout ? "ag.where.logout" : "ag.where.bg")}`,
+    );
     attrs += ` data-tip-where="${logout ? "logout" : "bg"}"`;
   }
   const tips = overrideTips(r);
@@ -782,7 +784,8 @@ const groupOf = (r) =>
 const gripHtml = (r) =>
   !r.pinned &&
   st.by !== "mine" &&
-  orderable(r, SERVER_WS) && (inStopped(r) || groupOf(r).length > 0)
+  orderable(r, SERVER_WS) &&
+  (inStopped(r) || groupOf(r).length > 0)
     ? `<span class="agrip" data-grip="" role="img" aria-label="${esc(t("ag.ord.gripOne", { id: displayName(r) }))}" title="${esc(t("ag.ord.grip"))}">⠿</span>`
     : "";
 
