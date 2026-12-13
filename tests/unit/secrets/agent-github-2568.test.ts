@@ -637,12 +637,11 @@ describe("issue 2568: no login of the person's reaches github.com", () => {
       o.token === "unreadable" ? "file:/nonexistent/gh-2568" : f.source(),
       { HOME: h },
     );
+    const web = ["http://github.com/", "http://www.github.com/"];
     const plain = (v: string) =>
-      v === "http://github.com/" || v === "http://www.github.com/"
-        ? v
-        : v.replace(`https://${host}`, `http://${host}`);
+      web.includes(v) ? v : v.replace(`https://${host}`, `http://${host}`);
     const pairs = r.pairs
-      .filter(([, v]) => !/^http:\/\/(www[.])?github[.]com\/$/.test(v))
+      .filter(([, v]) => !web.includes(v))
       .filter(([k]) => !o.olderGit || !k.endsWith(".proactiveAuth"))
       .map(([k, v]): [string, string] => [plain(k), plain(v)]);
     const env = {
