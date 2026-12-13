@@ -1,10 +1,10 @@
 import * as fs from "fs";
+import { agentDetailsWithSources } from "./hub-permission-sources.js";
 import * as http from "http";
 import * as os from "os";
 import * as path from "path";
 import {
   AgentError,
-  agentDetails,
   agentHelperTranscript,
   agentHelpers,
   agentRecord,
@@ -213,7 +213,7 @@ export async function detailsRoute(
   try {
     if (!d.workspaceExists(ws))
       throw new AgentError(`project "${ws}" does not exist`, { status: 404 });
-    sendJson(res, await agentDetails(d, id, ws));
+    sendJson(res, await agentDetailsWithSources(d, id, ws));
   } catch (e) {
     sendError(res, e, ws);
   }

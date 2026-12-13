@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import {
-  agentDetails,
   resolveAgentsDeps,
   startAgent,
 } from "../../../src/agents/agent-ops.js";
@@ -8,6 +7,7 @@ import {
   checkHubPersonaAllow,
   runHubPersonaAllow,
 } from "../../../src/agents/hub-persona-allow.js";
+import { agentDetailsWithSources } from "../../../src/agents/hub-permission-sources.js";
 import { setHubPersonaOverride } from "../../../src/agents/hub-persona-override.js";
 import { syncHubPersonas } from "../../../src/hub-link/hub-personas.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
@@ -45,7 +45,7 @@ async function ready(r: Rig, permissions: string) {
 const start = (r: Rig, persona = "hub.scribe") =>
   startAgent(d(r), { workspace: "north", persona, name: "s1" });
 const sources = async (r: Rig) =>
-  (await agentDetails(d(r), "s1", "north")).hubPermissions;
+  (await agentDetailsWithSources(d(r), "s1", "north")).hubPermissions;
 
 describe("2437: an agent's details say where its mode and commands came from", () => {
   it("Hub default", async () => {

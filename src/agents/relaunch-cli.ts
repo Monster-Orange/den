@@ -14,13 +14,11 @@ import { type Runtime, getRuntime } from "../shared/agents/runtimes.js";
 import type { PermissionIntent } from "../shared/agents/permissions.js";
 import {
   type EffectiveMode,
-  resolveMode,
   type ModeSource,
 } from "../shared/agents/effective-mode.js";
-import { pinnedMode } from "../shared/agents/hub-persona-policy.js";
+import { effectiveMode, ownModeOf } from "./permission-modes.js";
+export { effectiveMode, ownModeOf };
 import {
-  workspacePermissionOf,
-  installPermissionOf,
   followedPermissionOf,
   skillPacksFor,
   type Started,
@@ -95,32 +93,6 @@ export function permissionNow(
 ): PermissionIntent | undefined {
   if (!rt.permissions) return rec.permission;
   return effectiveMode(d, rec, persona, rt)!.mode;
-}
-
-export function ownModeOf(rec: AgentRecord): PermissionIntent | undefined {
-  return rec.permission && rec.overrides?.includes("permission")
-    ? rec.permission
-    : undefined;
-}
-
-export function effectiveMode(
-  d: AgentsResolved,
-  rec: AgentRecord,
-  persona: Persona | undefined,
-  rt: Runtime,
-  opts: { ignoreOwn?: boolean } = {},
-): EffectiveMode | undefined {
-  if (!rt.permissions) return undefined;
-  const lock = persona?.hubLock;
-  const own = opts.ignoreOwn || lock?.mode ? undefined : ownModeOf(rec);
-  if (own) return resolveMode({ own });
-  const project = workspacePermissionOf(d, rec.workspace);
-  const local = resolveMode({
-    project,
-    install: project ? undefined : installPermissionOf(d),
-    persona: persona?.permissionMode,
-  });
-  return lock?.mode ? pinnedMode({ ...lock, mode: lock.mode }, local) : local;
 }
 
 export async function modeDrift(

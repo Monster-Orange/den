@@ -11,10 +11,9 @@ import {
 import {
   type AgentsResolved,
   projectMcpServers,
-  strictLocked,
   usage,
 } from "./deps-cli.js";
-import { personaFor } from "./persona-pin.js";
+import { chosenMode, refuseStrictMode } from "./mode-choice.js";
 import {
   listRecords,
   type AgentRecord,
@@ -37,8 +36,7 @@ import {
   isServerScope,
   SERVER_AGENT_ID,
 } from "../shared/agents/server-agent.js";
-import { agentsConfig, checkWorkspaceName, personaLookup } from "./rows-cli.js";
-import { personas } from "./personas-cli.js";
+import { checkWorkspaceName, personaLookup } from "./rows-cli.js";
 import {
   INTENT_RANK,
   agentRecord,
@@ -1260,20 +1258,8 @@ export function setAgentPermission(
     throw usage(
       `agents permission: ${rec.runtime} can't take a permission mode from Den yet`,
     );
-  if (intent) {
-    const p = personaFor(d, rec, personas(d, agentsConfig(d)));
-    if (p?.hubLock?.mode) throw strictLocked("agents permission", p.id);
-  }
-  const rest = (rec.overrides ?? []).filter((o) => o !== "permission");
-  const next: AgentRecord = { ...rec };
-  if (intent) {
-    next.permission = intent;
-    next.overrides = [...rest, "permission"];
-  } else if (rest.length) next.overrides = rest;
-  else delete next.overrides;
-  const ran = rec.startedIn ?? rec.permission;
-  if (!rec.stoppedAt && ran && ran !== next.permission) next.startedIn = ran;
-  else delete next.startedIn;
+  if (intent) refuseStrictMode(personaLookup(d)(rec));
+  const next = chosenMode(rec, intent);
   writeRecord(d.stateDir(), next);
   return next;
 }

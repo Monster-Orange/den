@@ -1,11 +1,11 @@
 import type { Persona } from "../shared/agents/personas.js";
 import type { AgentRecord } from "../shared/agents/records.js";
-import type { Runtime } from "../shared/agents/runtime.js";
+import { getRuntime, type Runtime } from "../shared/agents/runtime.js";
 import type { AgentsResolved } from "./agent-ops.js";
-import { personaFor } from "./persona-pin.js";
-import { personas } from "./personas-cli.js";
-import { effectiveMode } from "./relaunch-cli.js";
-import { agentsConfig } from "./rows-cli.js";
+import { agentRecord } from "./import-create-cli.js";
+import { effectiveMode } from "./permission-modes.js";
+import { pinnedPersona } from "./persona-pin.js";
+import { agentDetails, personaLookup, type AgentDetails } from "./rows-cli.js";
 
 export type AgentPermissionFrom = "hub_default" | "local" | "hub_strict";
 
@@ -40,15 +40,23 @@ function commandsOf(
   return { value: p.allowedCommands, from };
 }
 
-export function agentHubPermissions(
+function hubPermissionsOf(
   d: AgentsResolved,
   rec: AgentRecord,
-  rt: Runtime | undefined,
 ): AgentHubPermissions | undefined {
-  if (!rt) return undefined;
-  const all = personas(d, agentsConfig(d), rec.workspace);
-  const p = personaFor(d, rec, all);
-  if (!p || p.origin !== "hub") return undefined;
+  const rt = getRuntime(rec.runtime);
+  const p = pinnedPersona(d.stateDir(), rec) ?? personaLookup(d)(rec);
+  if (!rt || !p || p.origin !== "hub") return undefined;
   const mode = modeOf(d, rec, p, rt);
   return { ...(mode ? { mode } : {}), commands: commandsOf(rec, p) };
+}
+
+export async function agentDetailsWithSources(
+  d: AgentsResolved,
+  id: string,
+  ws?: string,
+): Promise<AgentDetails & { hubPermissions?: AgentHubPermissions }> {
+  const details = await agentDetails(d, id, ws);
+  const hubPermissions = hubPermissionsOf(d, agentRecord(d, id, ws));
+  return { ...details, ...(hubPermissions ? { hubPermissions } : {}) };
 }

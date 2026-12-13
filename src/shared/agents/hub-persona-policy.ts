@@ -8,16 +8,10 @@ import {
 } from "./permissions.js";
 import type { PermissionIntent } from "./permissions.js";
 import { writePrivate } from "./records.js";
-import type { Persona } from "./personas.js";
+import type { HubLock, Persona } from "./personas.js";
 
 export type HubPermissions = "default" | "strict";
 export type PermissionFrom = "hub_default" | "hub_strict" | "override";
-
-export interface HubLock {
-  mode?: PermissionIntent;
-  commands: boolean;
-  allowed: boolean;
-}
 
 export function pinnedMode(
   lock: HubLock & { mode: PermissionIntent },

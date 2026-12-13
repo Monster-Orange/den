@@ -328,11 +328,6 @@ export const usage = (message: string, status = 400) =>
   new AgentError(message, { usage: true, status });
 export const refused = (message: string, hints: string[] = [], status = 409) =>
   new AgentError(message, { status, hints });
-export const strictLocked = (where: string, persona: string) =>
-  new AgentError(
-    `${where}: ${persona} is strict in Hub: Den can't change its mode or commands. Admins change it in Hub under Settings › Company › Personas.`,
-    { status: 409, code: "strict_locked" },
-  );
 export const stillBusy = (message: string) =>
   new AgentError(message, { status: 409, code: "still_busy" });
 
