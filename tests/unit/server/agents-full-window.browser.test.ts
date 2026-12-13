@@ -161,6 +161,42 @@ describe("full window (issue 2546): the open agent fills the window", () => {
     await p.context().close();
   }, 60_000);
 
+  it("typing f in a text field types it and leaves the window alone", async () => {
+    if (!browser) return;
+    const { s, id } = await withAgent();
+    const { p } = await open(s, `open=${id}&layout=tabs`);
+    await fullButton(p).waitFor({ timeout: 10_000 });
+    await p.evaluate(() => {
+      const field = document.createElement("input");
+      field.id = "typed-here";
+      document.body.prepend(field);
+      field.focus();
+    });
+    await p.keyboard.press("f");
+    expect(await p.locator("#typed-here").inputValue()).toBe("f");
+    expect(await full(p)).toBe(false);
+    await p.context().close();
+  }, 60_000);
+
+  it("with a dialog open, F and Esc act on the dialog and full window stays", async () => {
+    if (!browser) return;
+    const { s, id } = await withAgent();
+    const { p } = await open(s, `open=${id}&layout=tabs`);
+    await fullButton(p).waitFor({ timeout: 10_000 });
+    await fullButton(p).click();
+    const report = p.locator("#agr [data-cols] [data-den-report]");
+    await report.waitFor({ state: "visible", timeout: 10_000 });
+    await report.click();
+    await p.waitForSelector("dialog[open]", { timeout: 10_000 });
+    await p.evaluate(() => (document.activeElement as HTMLElement).blur());
+    await p.keyboard.press("f");
+    expect(await full(p)).toBe(true);
+    await p.keyboard.press("Escape");
+    await p.waitForSelector("dialog[open]", { state: "detached" });
+    expect(await full(p)).toBe(true);
+    await p.context().close();
+  }, 60_000);
+
   it("it is remembered for you, and ?focus=1 opens it; with no agent open it hides nothing", async () => {
     if (!browser) return;
     const { s, id } = await withAgent();
