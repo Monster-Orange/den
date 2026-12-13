@@ -68,7 +68,6 @@ import { forgetOperatorShell } from "../test-installs/test-operator.js";
 import { hubTokenProblem } from "../hub-link/hub.js";
 import {
   agentRows,
-  standingOf,
   defaultHubNow,
   isStoppedState,
   mcpStaleOf,
@@ -78,6 +77,7 @@ import {
   rowHelpers,
   type AgentRow,
 } from "../agents/agent-ops.js";
+import { standingOf } from "../agents/standing-row.js";
 import type { AgentRecord, Override } from "../shared/agents/records.js";
 import { state as sessionState } from "./sessions-command.js";
 import { recordAction } from "../logs-audit/audit.js";
