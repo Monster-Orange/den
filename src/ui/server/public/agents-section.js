@@ -278,11 +278,21 @@ async function start(ws, form) {
   await refresh(ws);
 }
 
+function mountPoc(ws) {
+  const bar = document.querySelector(".cmd-bar");
+  if (!bar) return;
+  const host = document.createElement("div");
+  host.id = "ws-poc";
+  bar.before(host);
+  void import("/poc-card.js").then((m) => m.mountPocCard(host, ws));
+}
+
 export function mountAgents(ws) {
   const sec = document.getElementById("agents-section");
   if (!sec || sec.dataset.ws !== ws) return;
   if (current) clearTimeout(current.timer);
   current = { ws, rows: [], timer: null, failed: false, error: "" };
+  mountPoc(ws);
   sec.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || !sec.contains(b)) return;

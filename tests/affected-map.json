@@ -1315,6 +1315,7 @@
         "src/ui/server/public/agent-groups.js",
         "src/ui/server/public/agent-helpers.js",
         "src/ui/server/public/agent-order.js",
+        "src/ui/server/public/agent-standing.js",
         "src/ui/server/public/agents-actions.js",
         "src/ui/server/public/agents-bar.js",
         "src/ui/server/public/agents-core.js",
@@ -1536,7 +1537,8 @@
         "src/ui/server/public/graph.css",
         "src/ui/server/public/graph.js",
         "src/ui/server/public/local-dev-actions.js",
-        "src/ui/server/public/local-dev.html"
+        "src/ui/server/public/local-dev.html",
+        "src/ui/server/public/poc-card.js"
       ],
       "run": [
         "tests/unit/den-ui/action-kit.browser.test.ts",
@@ -2924,6 +2926,7 @@
         "tests/unit/hub-link/hub-connect-review.test.ts",
         "tests/unit/hub-link/hub-groups.test.ts",
         "tests/unit/hub-link/hub-plan-creates.test.ts",
+        "tests/unit/hub-link/hub-project-sync.test.ts",
         "tests/unit/install-skill.test.ts",
         "tests/unit/journeys/ledger.test.ts",
         "tests/unit/journeys/manifest-discovery.test.ts",
