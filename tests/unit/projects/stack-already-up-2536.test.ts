@@ -236,7 +236,10 @@ describe("issue 2536: only a service compose surely starts is required", () => {
     ["replicas from a variable", "    deploy:\n      replicas: ${N:-0}\n"],
     ["scale from a variable", "    scale: ${N:-0}\n"],
     ["a plain scale of 0", "    scale: 0\n"],
-    ["extends another service", "    extends:\n      file: c.yml\n      service: z\n"],
+    [
+      "extends another service",
+      "    extends:\n      file: c.yml\n      service: z\n",
+    ],
   ])("not required: %s", async (_form, more) => {
     expect(await required(base + more)).toEqual(["a"]);
   });
@@ -251,7 +254,9 @@ describe("issue 2536: only a service compose surely starts is required", () => {
   });
 
   it("not required: a service an override resets", async () => {
-    expect(await required(base, "services:\n  b: !reset null\n")).toEqual(["a"]);
+    expect(await required(base, "services:\n  b: !reset null\n")).toEqual([
+      "a",
+    ]);
   });
 
   it("required: a plain replica count above 0", async () => {
@@ -265,5 +270,14 @@ describe("issue 2536: only a service compose surely starts is required", () => {
     const cache = "services:\n  cache:\n    image: x\n";
     expect(await required(`${cache}    scale: \${N:-1}\n`)).toEqual(["cache"]);
     expect(await required(`${cache}    scale: 0\n`)).toEqual([]);
+    expect(await required(`${cache}    deploy:\n      replicas: 0\n`)).toEqual(
+      [],
+    );
+  });
+
+  it("the manifest's entrypoint reaches the stack", () => {
+    expect(status.loadStackContext("default").stacks.shop!.entrypoint).toBe(
+      "cache",
+    );
   });
 });
