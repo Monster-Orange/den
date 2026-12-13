@@ -127,7 +127,7 @@ function paintBar(p) {
     (r?.kind === "agent" && compactingHtml(r, t, { withStop: false })
       ? `<span class="agctx" data-compacting-bar>${compactingHtml(r, t, { withStop: false })}</span>`
       : "") +
-    `<span class="x">${r?.kind === "agent" ? helperBarButtonHtml(r) : ""}${reconnect}${attach}${stop}${newShell}${closeShell}${resume}${more}${fullButtonHtml()}<button type="button" class="den-btn sm" data-act="close" aria-label="${esc(t("ag.detachName", { id: name }))}" title="${esc(t("ag.detach"))}">×</button></span>`;
+    `<span class="x">${r?.kind === "agent" ? helperBarButtonHtml(r) : ""}${reconnect}${attach}${stop}${newShell}${closeShell}${resume}${more}<span class="agfull-report">${window.denShell?.reportButton?.() ?? ""}</span>${fullButtonHtml()}<button type="button" class="den-btn sm" data-act="close" aria-label="${esc(t("ag.detachName", { id: name }))}" title="${esc(t("ag.detach"))}">×</button></span>`;
   if (p.barHtml !== html) {
     const had = bar.contains(document.activeElement)
       ? barKey(bar, document.activeElement)

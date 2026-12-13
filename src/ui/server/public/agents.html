@@ -180,8 +180,15 @@
       html[data-agents-full] :is(#den-shell header, #den-shell nav, #agl, #den-content > .ph) {
         display: none;
       }
-      html[data-agents-full] .agx {
+      .agfull-report {
+        display: none;
+      }
+      html[data-agents-full] .agfull-report {
+        display: contents;
+      }
+      html[data-agents-full] body:has(#den-shell) .agx {
         grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
       }
       .agx {
         display: grid;
@@ -1542,6 +1549,9 @@
         }
         .agl {
           max-height: 60vh;
+        }
+        html[data-agents-full] body:has(#den-shell) .agx {
+          min-height: calc(100dvh - 7rem);
         }
       }
     </style>

@@ -77,10 +77,14 @@ const full = (p: Page) =>
   p.evaluate(() => document.documentElement.hasAttribute("data-agents-full"));
 const focusInUrl = (p: Page) =>
   p.evaluate(() => new URLSearchParams(location.search).get("focus"));
-const chromeShown = (p: Page) =>
-  p.getByRole("banner").isVisible();
+const chromeShown = (p: Page) => p.getByRole("banner").isVisible();
 const listShown = (p: Page) => p.locator("#agl").isVisible();
 const fullButton = (p: Page) => p.locator('[data-act="full"]');
+const share = async (p: Page) => {
+  const box = (await p.locator("#agr .pane").boundingBox())!;
+  const view = p.viewportSize()!;
+  return { w: box.width / view.width, h: box.height / view.height };
+};
 
 describe("full window (issue 2546): the open agent fills the window", () => {
   it("the button hides the top bar, side menu and list, and puts ?focus=1 in the address; the same button leaves", async () => {
@@ -98,6 +102,8 @@ describe("full window (issue 2546): the open agent fills the window", () => {
     expect(await chromeShown(p)).toBe(false);
     expect(await p.locator("#den-rail").isVisible()).toBe(false);
     expect(await listShown(p)).toBe(false);
+    expect((await share(p)).w).toBeGreaterThan(0.9);
+    expect((await share(p)).h).toBeGreaterThan(0.8);
     expect(await p.locator('#agr [data-act="full"]').isVisible()).toBe(true);
     expect(await focusInUrl(p)).toBe("1");
     expect(await fullButton(p).getAttribute("aria-pressed")).toBe("true");
@@ -109,6 +115,20 @@ describe("full window (issue 2546): the open agent fills the window", () => {
     expect(await listShown(p)).toBe(true);
     expect(await focusInUrl(p)).toBeNull();
     expect(errors).toEqual([]);
+    await p.context().close();
+  }, 60_000);
+
+  it("Report moves into the agent's strip in full window, and opens from there", async () => {
+    if (!browser) return;
+    const { s, id } = await withAgent();
+    const { p } = await open(s, `open=${id}&layout=tabs`);
+    await fullButton(p).waitFor({ timeout: 10_000 });
+    const inStrip = p.locator("#agr .pane [data-den-report]");
+    expect(await inStrip.isVisible()).toBe(false);
+    await fullButton(p).click();
+    await inStrip.waitFor({ state: "visible", timeout: 10_000 });
+    await inStrip.click();
+    await p.waitForSelector("dialog[open]", { timeout: 10_000 });
     await p.context().close();
   }, 60_000);
 
@@ -178,6 +198,8 @@ describe("full window (issue 2546): the open agent fills the window", () => {
       document.documentElement.hasAttribute("data-agents-full"),
     );
     expect(await chromeShown(p)).toBe(false);
+    expect((await share(p)).w).toBeGreaterThan(0.85);
+    expect((await share(p)).h).toBeGreaterThan(0.8);
     await p.context().close();
   }, 60_000);
 });
