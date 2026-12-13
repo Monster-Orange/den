@@ -4119,7 +4119,7 @@
     "ag.githubToken.unreadable": "No se puede leer el token de GitHub",
     "ag.githubToken.badSource": "El ajuste del token de GitHub no es válido",
     "ag.githubToken.tip":
-      "git y gh se rechazan en github.com para este agente, y no usa tu cuenta. {reason}",
+      "git y gh se rechazan en github.com para este agente, y no usa tu inicio de sesión. {reason}",
     "ag.hub.bound": "Verificado en Hub",
     "ag.hub.bound.tip":
       "Llama a Hub con su propio token, así que Hub reconoce su trabajo y sus aprobaciones como suyos.",
