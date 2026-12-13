@@ -95,6 +95,7 @@ export interface GateSettings {
   mcpLapseMinutes: number;
   mcpGraceMinutes: number;
   waiterReturnMinutes: number;
+  holderSilentMinutes: number;
   classes?: GateClasses;
   classOrder?: string;
   classMap?: string;
@@ -150,6 +151,7 @@ export const GATE_DEFAULTS: GateSettings = {
   mcpLapseMinutes: 15,
   mcpGraceMinutes: 15,
   waiterReturnMinutes: 10,
+  holderSilentMinutes: 10,
   browserRequiresContainer: process.platform === "darwin",
   browserContainerStrict: false,
   browserBoxDefault: "any",
