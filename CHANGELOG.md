@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.110] - unreleased
 
+### Fixed
+
+- A queued test run is no longer dropped when the test queue's lock stays busy (issue 2508). It keeps its place and tries again. A run that is already going is no longer killed when one of the gate's own periodic reads meets the busy lock; that read is skipped and tried again (issue 2566). The wait is now a setting under Test gate, and gate status and `den doctor` show any wait that gave up in the last day.
+
 ## [0.4.109] - 2026-12-13
 
 ### Migrations
@@ -27,7 +31,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- A queued test run is no longer dropped when the test queue's lock stays busy (issue 2508). It keeps its place and tries again. A run that is already going is no longer killed when one of the gate's own periodic reads meets the busy lock; that read is skipped and tried again (issue 2566). The wait is now a setting under Test gate, and gate status and `den doctor` show any wait that gave up in the last day.
 - An agent that started while your Hub didn't answer now gets Hub's tools by itself once Hub is back, and after a reboot an idle agent is no longer counted as mid-turn (issue 2276). Den counts an agent as connected only once the agent has used Hub's answer, and waits longer between restarts while Hub stays slow.
 - A new install no longer picks the always-on service when that would break its secrets store (issue 2571). `service install` checks that the store's CLI token and `gh`'s token can be read without the login keychain; if not, a new install takes `login` and names each one and its fix (`provider_token_unreachable`, `gh_token_unreachable`). An install already in `always` is not switched; `service install` and Doctor warn. New per-user setting `secrets.doppler.token` (`file:`, `env:` or `keychain:`).
 - After `stack up` writes a route file, Den reads the edge's log for the file provider's error (issue 2408). If the edge could not load the file, Den moves it to the edge's `rejected` folder and `stack up` fails with its code, so a file only Traefik can refuse cannot stop the other stacks' routes. It returns as soon as the stack's route answers for the first time, waits three seconds at most, and `edge up` waits once for all the stacks it rewrites.
