@@ -114,6 +114,12 @@
       "Not delivered to {name}: it was removed. Messages: {n}",
     "bell.m.deliveryGone.no_agent":
       "Not delivered to {name}: this Den has no such agent. Messages: {n}",
+    "bell.resume": "Resume",
+    "bell.m.workerEnded": "{name} was ended: its pull requests are merged or closed ({prs})",
+    "busy.agResW": "Resuming {id}…",
+    "busy.agResS": "Done: {id} resumed.",
+    "busy.agResF": "Couldn't resume {id}.",
+    "ag.why.prDone": "ended: its pull requests are merged or closed ({prs})",
   };
 })((window.denMessages = window.denMessages || {}));
 
