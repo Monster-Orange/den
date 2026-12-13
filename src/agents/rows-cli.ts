@@ -1,4 +1,8 @@
 import { type SubagentModelFrom, INHERIT } from "../shared/agents/subagents.js";
+import {
+  agentHubPermissions,
+  type AgentHubPermissions,
+} from "./hub-permission-sources.js";
 import type { PermissionIntent } from "../shared/agents/permissions.js";
 import {
   type Override,
@@ -722,12 +726,21 @@ export async function runningSubagents(
 
 const LAST_LINE_MAX = 300;
 
+function personaDetails<T>(read: () => T): T | undefined {
+  try {
+    return read();
+  } catch {
+    return undefined;
+  }
+}
+
 export interface AgentDetails {
   agent: string;
   workspace: string;
   lastPrompt: { text: string; at?: string } | null;
   exitCode?: number;
   lastLine?: string;
+  hubPermissions?: AgentHubPermissions;
 }
 
 export async function agentDetails(
@@ -751,6 +764,8 @@ export async function agentDetails(
     workspace: rec.workspace,
     lastPrompt: prompt,
   };
+  const hubPermissions = personaDetails(() => agentHubPermissions(d, rec, rt));
+  if (hubPermissions) out.hubPermissions = hubPermissions;
   let c: HostClient | null = null;
   try {
     c = await d.connectExisting();

@@ -104,7 +104,8 @@ export function withPolicy(
       ...(override.allowedCommands
         ? { allowedCommands: override.allowedCommands }
         : {}),
-      permissionFrom: "override",
+      permissionFrom: override.mode !== undefined ? "override" : "hub_default",
+      commandsFrom: override.allowedCommands ? "override" : "hub_default",
       permissionLocked: false,
     };
   return {
