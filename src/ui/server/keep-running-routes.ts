@@ -1,8 +1,14 @@
 import * as fs from "fs";
+import * as os from "os";
 import type * as http from "http";
 import * as path from "path";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import type { ServiceMode } from "../../doctor/doctor-where.js";
+import {
+  machineGaps,
+  type AlwaysOnGap,
+} from "../../shared/agents/always-on-check.js";
+import { getDistRoot } from "../../shared/paths.js";
 import { handleOpTokenHere, opTokenNow } from "./op-token-routes.js";
 import {
   githubTokenNow,
@@ -22,9 +28,19 @@ export interface KeepRunningDeps {
   current?: () => boolean | undefined;
   save: (on: boolean | null) => void;
   install: (mode: ServiceMode) => Promise<number>;
+  gaps?: () => AlwaysOnGap[];
   cli: string;
   readBody: (req: http.IncomingMessage) => Promise<string>;
   sendJson: (res: http.ServerResponse, body: unknown, status?: number) => void;
+}
+
+function gapsHere(): AlwaysOnGap[] {
+  return machineGaps(os.homedir(), getDistRoot());
+}
+
+function gapAnswer(on: boolean, read: () => AlwaysOnGap[] = gapsHere) {
+  const found = on ? read().map(({ code, what }) => ({ code, what })) : [];
+  return found.length ? { gaps: found } : {};
 }
 
 export function installRunsSudo(
@@ -72,6 +88,7 @@ export function handleKeepRunningRoutes(
     const mode: ServiceMode = on ? "always" : "login";
     const installed = d.installed();
     const command = `${d.cli} service install --mode ${mode}`;
+    const gaps = gapAnswer(on, d.gaps);
     if (installed === null) {
       d.save(on);
       return d.sendJson(res, {
@@ -79,6 +96,7 @@ export function handleKeepRunningRoutes(
         applied: false,
         mode,
         message: `Saved. Den isn't running as a service yet: ${command} applies it.`,
+        ...gaps,
       });
     }
     if (installed === mode) {
@@ -88,6 +106,7 @@ export function handleKeepRunningRoutes(
         applied: false,
         mode,
         message: "Saved. Den already runs this way.",
+        ...gaps,
       });
     }
     if (installRunsSudo(mode, installed) && !d.sudoReady())
@@ -112,7 +131,7 @@ export function handleKeepRunningRoutes(
         500,
       );
     }
-    return d.sendJson(res, { ok: true, applied: true, mode });
+    return d.sendJson(res, { ok: true, applied: true, mode, ...gaps });
   })().catch((e) => {
     if (!res.headersSent)
       d.sendJson(res, { ok: false, error: (e as Error).message }, 500);
@@ -131,6 +150,7 @@ export function noteKeepRunningOffer(
   d: {
     installed: () => ServiceMode | null;
     keep: () => boolean | undefined;
+    gaps?: () => AlwaysOnGap[];
   },
 ): boolean {
   if (d.installed() !== "login") return false;
@@ -142,7 +162,7 @@ export function noteKeepRunningOffer(
   }
   if (keep !== undefined) return false;
   const file = path.join(stateDir, KEEP_OFFER_FILE);
-  if (fs.existsSync(file)) return false;
+  if (fs.existsSync(file) || (d.gaps ?? gapsHere)().length) return false;
   store.add({
     kind: "decision",
     subject: "record:keep-running-offer",
@@ -178,7 +198,20 @@ function configGapCode(e: unknown): string | null {
   const code = (e as { code?: unknown })?.code;
   if (code === "no_secrets_store") return "no_secrets_store";
   if (code === "not-configured") return "secrets_not_configured";
+  if (code === "keyring_unavailable") return code;
   return null;
+}
+
+function gapBody(e: unknown, gap: string | null, error: string) {
+  const provider = (e as { provider?: unknown })?.provider;
+  return gap
+    ? {
+        ok: false,
+        code: gap,
+        error,
+        ...(typeof provider === "string" ? { provider } : {}),
+      }
+    : { ok: false, error };
 }
 
 export function handleSignInTokenRoute(
@@ -208,11 +241,7 @@ export function handleSignInTokenRoute(
           String((e as Error)?.message ?? e).trim() ||
           "the secrets store refused it";
         const gap = configGapCode(e);
-        return d.sendJson(
-          res,
-          gap ? { ok: false, code: gap, error } : { ok: false, error },
-          gap ? 409 : 500,
-        );
+        return d.sendJson(res, gapBody(e, gap, error), gap ? 409 : 500);
       }
       if (r.cleared)
         d.log?.(`agents' sign-in token removed from ${r.store} (by a person)`);
@@ -259,11 +288,7 @@ export function handleSignInTokenRoute(
         withoutSecret(String((e as Error)?.message ?? e), value) ||
         "the secrets store refused it";
       const gap = configGapCode(e);
-      return d.sendJson(
-        res,
-        gap ? { ok: false, code: gap, error } : { ok: false, error },
-        gap ? 409 : 500,
-      );
+      return d.sendJson(res, gapBody(e, gap, error), gap ? 409 : 500);
     }
     d.log?.(`agents' sign-in token saved in ${saved.store} (by a person)`);
     return d.sendJson(res, {
@@ -376,11 +401,7 @@ export function handleAccountsRoute(
             ? 409
             : 500;
       const gap = configGapCode(e);
-      return d.sendJson(
-        res,
-        gap ? { ok: false, code: gap, error } : { ok: false, error },
-        status,
-      );
+      return d.sendJson(res, gapBody(e, gap, error), status);
     }
     return d.sendJson(res, {
       ok: true,

@@ -3,25 +3,18 @@ import {
   claimStack,
   releaseClaim,
   routeFiles,
-  routeHeader,
   thisDen,
 } from "./claims.js";
 import { parseEdgeAliases, routedHosts, hasHosts } from "./edge-names.js";
-import {
-  assertStackCa,
-  removeStackCertificate,
-  stackCertificate,
-} from "./stack-cert.js";
+import { assertStackCa, removeStackCertificate } from "./stack-cert.js";
 import { StackEdgeError } from "../../edge/stack-edge.js";
-import {
-  clearRejected,
-  setAsideBeforeWrite,
-} from "../../edge/rejected-routes.js";
+import { settleWatches, type RouteWatch } from "../../edge/provider-check.js";
+import { stackRoutesFile, writeStackRoutes } from "./route-write.js";
+import { clearRejected } from "../../edge/rejected-routes.js";
 import { createHash, randomBytes } from "crypto";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
-import * as yaml from "yaml";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { getReposRoot } from "../../shared/den-config.js";
 import { getStateDir } from "../../shared/paths.js";
@@ -37,8 +30,6 @@ import {
   projectName,
   providerServices,
   renderOverride,
-  renderStackRoutes,
-  assertStackRoutes,
   routedNetworks,
 } from "./render.js";
 import {
@@ -47,6 +38,7 @@ import {
   type SecretEnvResolution,
 } from "../../secrets/stores/secret-env.js";
 import type { SecretsProvider } from "../../secrets/stores/types.js";
+import { upServiceNames } from "./targets.js";
 import type { ResolvedProject, StackConfig } from "./types.js";
 
 function run(
@@ -398,40 +390,6 @@ function joinEdge(
   return joined;
 }
 
-function stackRoutesFile(edge: EdgeConfig, project: string): string {
-  return path.join(edge.stateDir, "dynamic", `stack-${project}.yml`);
-}
-
-function writeStackRoutes(
-  ctx: StackContext,
-  s: StackConfig,
-  resolved: ResolvedProject,
-): void {
-  const file = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
-  if (!Object.keys(s.routes).length) {
-    fs.rmSync(file, { force: true });
-    clearRejected(ctx.edge.stateDir, path.basename(file));
-    return;
-  }
-  const project = projectName(s.name, ctx.workspace);
-  setAsideBeforeWrite(ctx.edge.stateDir, s.name, path.basename(file));
-  const rendered = renderStackRoutes(ctx.edge, s, resolved);
-  assertStackRoutes(s.name, rendered, {
-    dir: path.dirname(file),
-    file: path.basename(file),
-  });
-  const cert = stackCertificate(ctx.edge, s.name, project);
-  writeFileAtomic(
-    file,
-    (ctx.edge.managed === false
-      ? routeHeader(s.name, routedNetworks(s, resolved))
-      : "") +
-      rendered +
-      (cert ? yaml.stringify({ tls: { certificates: [cert] } }) : ""),
-  );
-  clearRejected(ctx.edge.stateDir, path.basename(file));
-}
-
 function otherDensNetworks(
   edge: EdgeConfig,
 ): { project: string; nets: string[] }[] {
@@ -483,6 +441,7 @@ export function rejoinEdgeNetworks(
     onLine(
       `  ${project}: not rejoined (${(err as Error).message.split("\n")[0]})`,
     );
+  const watches: RouteWatch[] = [];
   for (const ctx of contexts) {
     if (ctx.edge.stateDir !== edge.stateDir) continue;
     for (const s of Object.values(ctx.stacks)) {
@@ -499,13 +458,15 @@ export function rejoinEdgeNetworks(
             !projectOwnership(ctx, s).foreign.length &&
             !takenElsewhere(ctx, s)
           )
-            writeStackRoutes(ctx, s, resolved);
+            writeStackRoutes(ctx, s, resolved, watches);
         } catch (err) {
           failed(project, err);
         }
       live.push({ project, nets: [...new Set(nets)].sort() });
     }
   }
+  for (const rejected of settleWatches(watches))
+    failed(rejected.file.replace(/^stack-|\.ya?ml$/g, ""), rejected);
   live.push(...otherDensNetworks(edge));
   if (!live.length) return [];
   const hosts = edgeHostNames(contexts);
@@ -781,7 +742,12 @@ export function stackHealth(
       const [svc = "", state = "", status = ""] = line.split("\t");
       return { project, service: svc, state, status };
     });
-  return judgeStackRows(rows, project, service);
+  return judgeStackRows(
+    rows,
+    project,
+    service,
+    service ? [] : upServiceNames(s),
+  );
 }
 
 export interface ComposeRow {
@@ -796,6 +762,7 @@ export function judgeStackRows(
   rows: ComposeRow[],
   project: string,
   service?: string,
+  expected: readonly string[] = [],
 ): { ok: boolean; detail: string } {
   const mine = rows.filter(
     (r) => r.project === project && (!service || r.service === service),
@@ -810,12 +777,12 @@ export function judgeStackRows(
       r.state !== "running" ||
       /\((unhealthy|health: starting)\)/.test(r.status),
   );
-  return bad.length
-    ? {
-        ok: false,
-        detail: bad
-          .map((r) => `${r.service}\t${r.state}\t${r.status}`)
-          .join("; "),
-      }
+  const have = new Set(mine.map((r) => r.service));
+  const wrong = [
+    ...bad.map((r) => `${r.service}\t${r.state}\t${r.status}`),
+    ...expected.filter((n) => !have.has(n)).map((n) => `${n}\tno container`),
+  ];
+  return wrong.length
+    ? { ok: false, detail: wrong.join("; ") }
     : { ok: true, detail: `${mine.length} container(s) running` };
 }
