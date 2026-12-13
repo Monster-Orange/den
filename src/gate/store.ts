@@ -930,10 +930,6 @@ export class GateStore {
         vmMemoryShare: num("vm_memory_share", GATE_DEFAULTS.vmMemoryShare),
         lockWaitSeconds: num("lock_wait_seconds", GATE_DEFAULTS.lockWaitSeconds),
         ...swapSettings(num),
-        memoryReadingKeepSeconds: num(
-          "memory_reading_keep_seconds",
-          GATE_DEFAULTS.memoryReadingKeepSeconds,
-        ),
         overrunMarginMinutes: num(
           "overrun_margin_minutes",
           GATE_DEFAULTS.overrunMarginMinutes,

@@ -8,6 +8,7 @@ import {
   GateStore,
   checkGatePatch,
 } from "../../../src/gate/store.js";
+import { skipBusy } from "../../../src/gate/lock-wait.js";
 import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
 import { gateView } from "../../../src/gate/view.js";
 import { boxLines } from "../../../src/doctor/doctor-boxes.js";
@@ -163,8 +164,6 @@ describe("a periodic read that meets a busy lock (issue 2566)", () => {
   }, 30_000);
 
   it("skips the tick, never throws, and reads again on the next one", () => {
-    const { skipBusy } = require("../../../src/gate/lock-wait");
-    const { GateLockBusy } = require("../../../src/gate/store");
     let calls = 0;
     const tick = skipBusy(() => {
       calls += 1;
@@ -176,7 +175,6 @@ describe("a periodic read that meets a busy lock (issue 2566)", () => {
   });
 
   it("lets any other error through", () => {
-    const { skipBusy } = require("../../../src/gate/lock-wait");
     const tick = skipBusy(() => {
       throw new TypeError("not a lock");
     });
