@@ -215,7 +215,7 @@ async function resumeLaunchAt(
   rec: AgentRecord,
   persona: NonNullable<ReturnType<typeof personaFor>>,
   rt: ReturnType<typeof runtimeFor>,
-  bin: string,
+  bin: Parameters<typeof launchInput>[6],
   grants: string[],
 ) {
   const permission = permissionNow(d, rec, persona, rt);
