@@ -81,7 +81,8 @@ async function stackCmd(argv: string[]): Promise<void> {
   }
 }
 
-const execCalls = (): string[][] => calls.filter((a) => a.includes("exec"));
+const execCalls = (): string[][] =>
+  calls.filter((a) => a[0] === "compose" && a.includes("exec"));
 
 beforeAll(async () => {
   tmp = fs.realpathSync(
