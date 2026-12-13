@@ -589,7 +589,8 @@ trusted publishing (no token anywhere):
   Merge the release branch into `main` after the release: `v<version>`
   already tags its version commit, so nothing publishes again.
 - `.github/release-required-items` names the issues a release must carry, one
-  number per line: promoting refuses a dev tag whose `items:` line lacks one.
+  number per line: promoting refuses a dev tag whose `items:` line lacks one,
+  or whose test bed did not post a success for it (`docs/releasing.md`).
   A later version's tag doesn't list them again, so after publishing the
   release that carries an item, whoever promoted it removes that line in a PR
   into `main`, before the next promotion.

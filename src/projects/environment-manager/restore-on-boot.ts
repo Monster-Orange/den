@@ -1,4 +1,5 @@
 import * as fs from "fs";
+import * as os from "os";
 import * as path from "path";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import type { RestartQueue } from "../../shared/agents/restart-queue.js";
@@ -66,6 +67,37 @@ export async function servicesToRestore(
     }
   }
   return plan;
+}
+
+export function machineBootedAt(
+  uptimeSeconds: () => number = os.uptime,
+  now: number = Date.now(),
+): number | null {
+  try {
+    const up = uptimeSeconds();
+    return Number.isFinite(up) && up > 0 ? now - up * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+export function mayStillBeUp(
+  records: readonly DaemonRecord[],
+  o: {
+    bootedAt: number | null;
+    pruned?: ReadonlyMap<string, PrunedWhy>;
+    running: Set<string> | null;
+    hidden?: (d: DaemonRecord) => boolean;
+  },
+): (address: string) => boolean {
+  return (address) => {
+    const d = records.find((r) => r.address === address);
+    if (!d || o.bootedAt === null) return false;
+    if (o.pruned?.has(address)) return false;
+    if (!(new Date(d.startedAt).getTime() >= o.bootedAt)) return false;
+    if (o.hidden?.(d)) return false;
+    return !isDaemonVerifiablyDead(d, o.running);
+  };
 }
 
 export function shouldWaitForContainers(
@@ -137,6 +169,7 @@ export async function restoreServicesOnBoot(
     log: (line: string, level?: RestoreLogLevel) => void;
     stillDown?: (workspace: string, addresses: string[]) => Promise<string[]>;
     health?: (workspace: string, address: string) => Promise<HealthVerdict>;
+    mayBeUp?: (address: string) => boolean;
     tries?: number;
     settleMs?: number;
     sleep?: (ms: number) => Promise<void>;
@@ -180,7 +213,13 @@ export async function restoreServicesOnBoot(
       return v;
     };
     try {
-      let todo = [...addrs];
+      const before = await verdicts(
+        addrs.filter((a) => deps.mayBeUp?.(a) === true),
+      );
+      let todo = addrs.filter((a) => before.get(a) !== "ok");
+      const leftUp = addrs.filter((a) => !todo.includes(a));
+      if (leftUp.length)
+        deps.log(`Still up after the restart: ${ws}: ${leftUp.join(", ")}`);
       for (let t = 1; todo.length > 0; t++) {
         for (const a of todo)
           if (!forgotten.has(a)) {

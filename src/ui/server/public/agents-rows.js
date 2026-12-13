@@ -35,7 +35,7 @@ import {
 } from "/agents-core.js";
 import { viewWorkspaces, visibleIds } from "/agents-url.js";
 import { formatTime, timeHtml } from "/kit/time.js";
-import { modeLabel, overrideTagsHtml, ownModeLabel } from "/persona-ui.js";
+import { modeLabel, overrideTips, ownModeLabel } from "/persona-ui.js";
 import { restartRowHtml } from "/updates/ui/restart-result.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
 
@@ -118,8 +118,21 @@ export function stopReason(r) {
   return stateText(r.state);
 }
 
+const REASON_CODE = {
+  compactions: "compactions",
+  context: "context_size",
+  daily: "daily_hour",
+  "pr-merged": "pr_merged",
+};
+
+function reasonCode(rot) {
+  return REASON_CODE[rot?.due] ?? "";
+}
+
 function rotationWhy(rot) {
   if (rot.due === "pr-merged") return t("ag.rot.merged");
+  if (rot.due === "context") return t("ag.rot.context");
+  if (rot.due === "daily") return t("ag.rot.daily");
   return t(
     rot.compactions === 1 ? "ag.rot.compactions.one" : "ag.rot.compactions",
     {
@@ -245,8 +258,52 @@ function rotMessage(r) {
   );
 }
 
+function queuedStep(r) {
+  const rot = r.rotation;
+  if (r.handoffQueued) return "waiting";
+  if (!rot?.relaunchWanted || rot.onDue === "off") return "";
+  return rot.ready ? "relaunching" : "writing";
+}
+
+function queuedActionsHtml(r) {
+  const id = r.agent;
+  const relaunches = r.handoffQueued?.relaunch ?? true;
+  const now = relaunches
+    ? `<button type="button" class="lnk" data-act="relaunch" aria-label="${esc(t("ag.relaunchName", { id }))}">${esc(t("ag.hq.now"))}</button>`
+    : "";
+  const cancel = r.handoffQueued
+    ? `<button type="button" class="lnk" data-act="hq-cancel" aria-label="${esc(t("ag.hq.cancelName", { id }))}">${esc(t("ag.hq.cancel"))}</button>`
+    : "";
+  return now + cancel;
+}
+
+function queuedHandoffHtml(r) {
+  const step = queuedStep(r);
+  if (!step) return "";
+  const relaunches = r.handoffQueued?.relaunch ?? true;
+  const steps = relaunches
+    ? ["waiting", "writing", "relaunching", "back"]
+    : ["waiting", "writing"];
+  const list = steps
+    .map(
+      (s) =>
+        `<li data-step="${s}"${s === step ? ' aria-current="step"' : ""}>${esc(t(`ag.hq.step.${s}`))}</li>`,
+    )
+    .join("");
+  return (
+    `<span class="agcant" data-handoff-queued data-hq-step="${step}">${esc(
+      t(relaunches ? "ag.hq.line" : "ag.hq.lineWrite", {
+        name: displayName(r),
+      }),
+    )}</span>` +
+    `<ol class="aghq">${list}</ol>` +
+    queuedActionsHtml(r)
+  );
+}
+
 function rotActionsHtml(r) {
   const rot = r.rotation;
+  if (queuedStep(r)) return queuedActionsHtml(r);
   if (!rot?.due || rot.onDue === "off") return "";
   const id = r.agent;
   const now = `<button type="button" class="den-btn sm primary" data-act="relaunch" aria-label="${esc(t("ag.relaunchName", { id }))}">${esc(t("ag.relaunch"))}</button>`;
@@ -258,6 +315,17 @@ function rotActionsHtml(r) {
   const never = `<label class="agnever"><input type="checkbox" data-rot-never> ${esc(t("ag.rc.never"))}</label>`;
   const settings = `<a class="lnk" data-rot-settings href="${esc(settingsHref())}">${esc(t("ag.rc.settings"))}</a>`;
   return now + write + keep + never + settings;
+}
+
+function rotLimitsHtml(rot) {
+  const context = rot.afterContextTokens
+    ? `<span class="agcant agfrom" data-rot-context="${rot.afterContextTokens}">${esc(t("ag.rc.atContext", { n: rot.afterContextTokens }))}</span>`
+    : "";
+  const daily =
+    rot.dailyHour === undefined
+      ? ""
+      : `<span class="agcant agfrom" data-rot-daily="${rot.dailyHour}">${esc(t("ag.rc.atHour", { h: rot.dailyHour }))}</span>`;
+  return context + daily;
 }
 
 function rotFromText(rot) {
@@ -277,15 +345,6 @@ function rotFromText(rot) {
   );
 }
 
-function queuedHandoffHtml(r) {
-  if (!r.handoffQueued) return "";
-  const id = r.agent;
-  return (
-    `<span class="agcant" data-handoff-queued>${esc(t("ag.hq.pill"))}</span>` +
-    `<button type="button" class="den-btn sm" data-act="hq-cancel" aria-label="${esc(t("ag.hq.cancelName", { id }))}">${esc(t("ag.hq.cancel"))}</button>`
-  );
-}
-
 export async function cancelQueued(r, button, refresh) {
   await window.denShell.busyAction(
     "cancel-handoff",
@@ -297,14 +356,16 @@ export async function cancelQueued(r, button, refresh) {
 }
 
 function rotCalloutHtml(r) {
+  if (queuedStep(r)) return "";
   const acts = rotActionsHtml(r);
   if (!acts) return "";
   const from = rotFromText(r.rotation);
   return (
     `<span class="agcant" data-rot-msg data-handoff="${esc(r.rotation.handoff)}">${esc(rotMessage(r))}</span>` +
     (from
-      ? `<span class="agcant agfrom" data-rot-from>${esc(from)}</span>`
+      ? `<span class="agcant agfrom" data-rot-from data-compaction="${r.rotation.after === 0 ? "off" : "on"}">${esc(from)}</span>`
       : "") +
+    rotLimitsHtml(r.rotation) +
     acts
   );
 }
@@ -483,10 +544,17 @@ function markOpened(id) {
   sayLooking([r.agent]);
 }
 
-function sayLooking(agents) {
+const LOOKING_MAX = 16;
+
+function sayLooking(agents, opts) {
   // busy-ok: a background ping while the tab is looked at; no button
-  if (agents.length)
-    void api("POST", "/api/notifications/looking", { agents }).catch(() => {});
+  for (let i = 0; i < agents.length; i += LOOKING_MAX)
+    void api(
+      "POST",
+      "/api/notifications/looking",
+      { agents: agents.slice(i, i + LOOKING_MAX) },
+      opts,
+    ).catch(() => {});
 }
 
 function allProjects() {
@@ -528,10 +596,7 @@ function rowHtml(r) {
   const seen = seenMap();
   const attn = rowState(r, seen);
   const right = chipHtml(r, seen);
-  const meta = metaHtml({
-    runtime: r.runtimeLabel || r.runtime,
-    ...attnParts(r, attn),
-  });
+  const meta = metaHtml(attnParts(r, attn));
   const ptag = tagHtml(r, {
     all: allProjects(),
     name: projName,
@@ -541,7 +606,7 @@ function rowHtml(r) {
   const said = r.kind === "agent" ? helperCountSaid(r) : "";
   const rot = rotationOf(r);
   const rotTag = rot
-    ? `<span class="tagx warn" data-rotation="${rot}">${esc(
+    ? `<span class="tagx warn" data-rotation="${rot}" data-rot-reason="${reasonCode(r.rotation)}">${esc(
         t(rot === "ready" ? "ag.rot.ready" : "ag.rot.due", {
           why: rotationWhy(r.rotation),
         }),
@@ -550,10 +615,7 @@ function rowHtml(r) {
   const revokedTag = r.tokenRevoked
     ? `<span class="tagx warn" title="${esc(t("ag.revokedTip"))}">${esc(t("ag.revoked"))}</span>`
     : "";
-  const ovTags = r.kind === "agent" ? overrideTagsHtml(r) : "";
-  const wTag = whereTag(r);
   const mTag = mcpStaleTag(r, false);
-  const modeTag = modeTagHtml(r, false);
   const gateText =
     r.kind === "agent" ? (st.gate?.tagFor(`agent:${r.agent}`) ?? "") : "";
   const gateTag = gateText
@@ -561,20 +623,14 @@ function rowHtml(r) {
     : "";
   const ctxTags = compactingTag(r) + instructionsTag(r);
   const tags =
-    rotTag ||
-    revokedTag ||
-    ovTags ||
-    wTag ||
-    mTag ||
-    modeTag ||
-    gateTag ||
-    ctxTags
-      ? `<span class="agtags">${ctxTags}${revokedTag}${mTag}${modeTag}${gateTag}${rotTag}${wTag}${ovTags}</span>`
+    rotTag || revokedTag || mTag || gateTag || ctxTags
+      ? `<span class="agtags">${ctxTags}${revokedTag}${mTag}${gateTag}${rotTag}</span>`
       : "";
+  const tip = cardTip(r);
   const button =
     `<button type="button" class="agr" data-id="${esc(r.id)}" data-kind="${esc(r.kind)}" data-state="${esc(r.state)}" data-ws="${esc(r.workspace)}"${pcAttr(r.workspace)}` +
     ` aria-pressed="${open}"${open && r.id === st.cur ? ' aria-current="true"' : ""}${r.attachable ? "" : ' aria-disabled="true"'}` +
-    ` data-attn="${attn}"` +
+    ` data-attn="${attn}"${tip.attrs}${tip.title ? ` title="${esc(tip.title)}"` : ""}` +
     ` aria-label="${esc(t("ag.openName", { id: `${r.workspace} / ${displayName(r)}` }) + ` · ${t(`ag.chip.${attn}`)}` + (said ? ` · ${said}` : ""))}">` +
     gripHtml(r) +
     markHtml(attn) +
@@ -599,7 +655,11 @@ function rowHtml(r) {
   const helpers =
     r.kind === "agent" ? helperRowsHtml(r, hOpen, st.helpersShown) : "";
   const toggle = r.kind === "agent" ? helperToggleHtml(r, hOpen) : "";
-  const row = toggle ? `<div class="agrw">${button}${toggle}</div>` : button;
+  const inner = toggle ? `<div class="agrw">${button}${toggle}</div>` : button;
+  const row =
+    r.kind === "agent"
+      ? `<div class="agrm" data-agent="${esc(r.agent)}" data-ws="${esc(r.workspace)}">${inner}${rowMoreHtml(r)}</div>`
+      : inner;
   const hub = hubWorkHtml(r);
   if (!callout) return row + hub + helpers;
   return (
@@ -611,6 +671,38 @@ function rowHtml(r) {
     helpers
   );
 }
+
+function cardTip(r) {
+  if (r.kind !== "agent") return { attrs: "", title: "" };
+  const runtime = r.runtimeLabel || r.runtime || "";
+  const lines = [];
+  let attrs = "";
+  if (runtime) {
+    lines.push(runtime);
+    attrs += ` data-tip-runtime="${esc(r.runtime || runtime)}"`;
+  }
+  if (r.mode) {
+    lines.push(modeLabel(r));
+    attrs += ` data-tip-mode="${esc(r.mode)}" data-tip-source="${esc(r.modeOwn ? "own" : (r.modeSource ?? ""))}"`;
+    if (r.modeOwn && r.modeFollowed)
+      attrs += ` data-tip-followed="${esc(r.modeFollowed)}"`;
+  }
+  const s = r.launchd;
+  const logout = s === "Aqua" || s === "LoginWindow";
+  if (logout || s === "Background" || s === "System") {
+    lines.push(`${logout ? "⚠ " : ""}${t(logout ? "ag.where.logout" : "ag.where.bg")}`);
+    attrs += ` data-tip-where="${logout ? "logout" : "bg"}"`;
+  }
+  const tips = overrideTips(r);
+  if (tips.length) {
+    lines.push(...tips.map(([, label]) => label));
+    attrs += ` data-tip-ov="${tips.map(([k]) => k).join(" ")}"`;
+  }
+  return { attrs, title: lines.join("\n") };
+}
+
+const rowMoreHtml = (r) =>
+  `<button type="button" class="den-btn sm agmore" data-act="row-more" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("ag.more", { id: r.agent }))}" title="${esc(t("ag.more", { id: r.agent }))}">⋯</button>`;
 
 const helperKey = (r) => `${r.workspace}\0${r.agent}`;
 
@@ -686,6 +778,8 @@ const groupOf = (r) =>
       );
 
 const gripHtml = (r) =>
+  !r.pinned &&
+  st.by !== "mine" &&
   orderable(r, SERVER_WS) && (inStopped(r) || groupOf(r).length > 0)
     ? `<span class="agrip" data-grip="" role="img" aria-label="${esc(t("ag.ord.gripOne", { id: displayName(r) }))}" title="${esc(t("ag.ord.grip"))}">⠿</span>`
     : "";
@@ -719,6 +813,7 @@ export {
   rotCalloutHtml,
   rotFromText,
   rotMessage,
+  reasonCode,
   rotationOf,
   rotationWhy,
   rowHtml,

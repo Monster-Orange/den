@@ -200,16 +200,16 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
         "",
       );
     expect(await meta("planner")).toMatch(
-      /^Claude Code · asks to run a command · (now|\d+ min)$/,
+      /^asks to run a command · (now|\d+ min)$/,
     );
-    expect(await meta("reviewer")).toMatch(/^Claude Code · (now|\d+ min)$/);
+    expect(await meta("reviewer")).toMatch(/^(now|\d+ min)$/);
     const finished = await p.evaluate(() =>
       (
         window as unknown as { denMessages: { en: Record<string, string> } }
       ).denMessages.en["ag.meta.finished"].replace(/\{ago\}.*/, ""),
     );
     expect(
-      (await meta("builder")).startsWith(`Claude Code · ${finished}`),
+      (await meta("builder")).startsWith(finished),
     ).toBe(true);
     const css = await row("scribe").evaluate((el) => {
       const c = getComputedStyle(el);
@@ -319,6 +319,17 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
 
   it("a saved By project opens grouped by project", async () => {
     if (skip()) return;
+    const choose = async (by: string): Promise<void> => {
+      const q = await open("/agents");
+      const saved = q.waitForResponse(
+        (r) =>
+          r.url().endsWith("/api/settings") && r.request().method() === "POST",
+      );
+      await q.click(`#agl [data-by-switch] [data-by="${by}"]`);
+      await saved;
+      await q.context().close();
+    };
+    await choose("project");
     const p = await open("/agents", 1280, "project");
     expect(
       await p.getAttribute(
@@ -341,6 +352,8 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
     expect(names.length).toBeGreaterThan(0);
     expect(names.every((n) => n.length > 0)).toBe(true);
     expect(new Set(names).size).toBe(names.length);
+    await p.click('#agl [data-by-switch] [data-by="need"]');
+    await p.waitForSelector("#agl div[data-band]");
     await p.context().close();
   }, 60_000);
 
