@@ -36,7 +36,7 @@ import {
   AGENT_GIT_SETTING_KEYS,
   patchAgentGitSetting,
 } from "../../shared/agents/git-signing.js";
-import { AGENT_GITHUB_SETTING_PATHS } from "../../secrets/agent-github-setting.js";
+import { AGENT_GITHUB_KEYS, AGENT_GITHUB_SETTING_PATHS } from "../../secrets/agent-github-setting.js";
 import { patchMachineName } from "../../shared/cli-command.js";
 import { patchEditorOpen } from "../../projects/editor-open-pref.js";
 import { patchEmbed } from "../../apps/embed-settings.js";
@@ -188,8 +188,7 @@ export const NARROW_SETTINGS: readonly string[] = [
 export const WIDENING_SETTINGS: readonly string[] = [
   PUBLISH_ADDRESSES_KEY, ...USER_ONLY_WIDENING,
   ...AGENT_GIT_SETTING_KEYS,
-  "agents.github.*",
-  "agents.github_agents.**",
+  ...AGENT_GITHUB_KEYS,
   "agents.default_mode",
   "server_agent.self_update",
   "server_agent.pin_commit",
@@ -266,8 +265,7 @@ const CATEGORY_OF: readonly [SettingCategory, readonly string[]][] = [
       "agents.default_mode",
       "server_agent.self_update",
       "server_agent.pin_commit",
-      "agents.github.*",
-      "agents.github_agents.**",
+      ...AGENT_GITHUB_KEYS,
     ],
   ],
   ["look", ["web.machine_name"]],

@@ -4,7 +4,7 @@ import * as path from "path";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import { githubTokenTag } from "../../../src/ui/server/public/agents-github-tag.js";
-import { cleanupRigs, rig } from "./helpers/rig.js";
+import { cleanupRigs, rig, settle } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);
 
@@ -58,12 +58,14 @@ describe("issue 2568 part 3: why the token can't be read is kept", () => {
     },
   );
 
-  it("a restart after the source is fixed clears it", async () => {
+  it("a resume after the source is fixed clears it", async () => {
     const r = await started("file:/nonexistent/gh-2568");
     configure(r, "env:GOOD_GH_2568");
-    expect(
-      await cmdAgents(["restart", "planner", "-w", "north", "--now"], r.deps),
-    ).toBe(0);
+    r.made[0]!.exit(0);
+    await settle();
+    expect(await cmdAgents(["resume", "planner", "-w", "north"], r.deps)).toBe(
+      0,
+    );
     expect(r.made).toHaveLength(2);
     expect(record(r).githubToken).toBeUndefined();
   });

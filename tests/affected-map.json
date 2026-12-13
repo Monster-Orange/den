@@ -1321,6 +1321,7 @@
         "src/ui/server/public/agents-core.js",
         "src/ui/server/public/agents-data.js",
         "src/ui/server/public/agents-full-window.js",
+        "src/ui/server/public/agents-github-tag.js",
         "src/ui/server/public/agents-layout.js",
         "src/ui/server/public/agents-list.js",
         "src/ui/server/public/agents-order-actions.js",

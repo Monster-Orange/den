@@ -26,6 +26,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The agents' own GitHub account (issue 2568): an agent's page now says why its GitHub token could not be read; an agent can ask to set or change the identity, and the change waits for your Allow; and Doctor also names a git setting under github.com that turns redirects on, or sends its own header to a `user@` address or a differently capitalised host.
+
 - An agent that started while your Hub didn't answer now gets Hub's tools by itself once Hub is back, and after a reboot an idle agent is no longer counted as mid-turn (issue 2276). Den counts an agent as connected only once the agent has used Hub's answer, and waits longer between restarts while Hub stays slow.
 - An agent's commits carry the agents' own name, email and signing key, never the person's (issue 2541). A commit signed with another key is refused before it is made (`agent_unknown_signing_key`), and Doctor warns about a repo that signs commits while agents have no key (`agents:commit-key:<repo>`).
 - A new install no longer picks the always-on service when that would break its secrets store (issue 2571). `service install` checks that the store's CLI token and `gh`'s token can be read without the login keychain; if not, a new install takes `login` and names each one and its fix (`provider_token_unreachable`, `gh_token_unreachable`). An install already in `always` is not switched; `service install` and Doctor warn. New per-user setting `secrets.doppler.token` (`file:`, `env:` or `keychain:`).

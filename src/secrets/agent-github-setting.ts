@@ -43,6 +43,11 @@ function patch(
   return { ok: true };
 }
 
+export const AGENT_GITHUB_KEYS = [
+  "agents.github.*",
+  "agents.github_agents.**",
+];
+
 export const AGENT_GITHUB_SETTING_PATHS = [
   "agents.github",
   "agents.github_agents.*",
