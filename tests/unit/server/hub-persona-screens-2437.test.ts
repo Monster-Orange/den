@@ -23,8 +23,9 @@ const persona = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-async function hubRow(p: object) {
+async function hubRow(p: object, installMode?: string) {
   const data = {
+    installMode,
     personas: [p],
     hub: { state: "ok", company: "acme", personas: { "hub.scribe": {} } },
   };
@@ -59,6 +60,27 @@ describe("2437: a Hub persona's row says where its mode and commands came from",
     expect(strict.extra).toContain('data-why="strict_locked"');
     const open = await hubRow(persona());
     expect(open.extra).not.toContain("data-why");
+  });
+
+  it("a local change shows what applies now, not the old Allow", async () => {
+    const row = await hubRow(persona({ permissionFrom: "override" }));
+    expect(row.extra).toContain('data-now="local"');
+    expect(row.extra).not.toContain("data-ask");
+    const hubs = await hubRow(persona());
+    expect(hubs.extra).not.toContain("data-now");
+  });
+
+  it("says when Hub asks for more than this Den's default mode", async () => {
+    const strict = persona({
+      permissionLocked: true,
+      hubLock: { mode: "all", commands: false, allowed: true },
+    });
+    const more = await hubRow(strict, "edits");
+    expect(more.extra).toContain('data-why="hub_wants_more"');
+    for (const install of ["all", undefined]) {
+      const row = await hubRow(strict, install);
+      expect(row.extra).not.toContain("hub_wants_more");
+    }
   });
 
   it("no source on a persona Hub sends no mode or commands for", () => {

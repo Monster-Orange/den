@@ -89,6 +89,20 @@ describe("2437: an agent's details say where its mode and commands came from", (
     });
   });
 
+  it("Hub strict never loosens the project's mode, and says Hub asked for more", async () => {
+    const r = await rig();
+    await ready(r, "strict");
+    expect(await cmdAgents(["permission", "-w", "north", "ask"], r.deps)).toBe(
+      0,
+    );
+    await start(r);
+    expect((await sources(r))?.mode).toEqual({
+      value: "ask",
+      from: "local",
+      hubAsked: "all",
+    });
+  });
+
   it("says nothing for a persona that is not from Hub", async () => {
     const r = await rig();
     await start(r, "planner");

@@ -3218,6 +3218,8 @@
     "pe.ov.change": "Cambiar modo y comandos…",
     "pe.ov.useHub": "Usar el valor de Hub",
     "pe.ov.locked": "Los administradores lo cambian en Hub, en Ajustes › Empresa › Personas.",
+    "pe.ov.save": "Guardar",
+    "pe.ov.now": "Ahora: {what}",
     "pe.ov.saved": "{n} guardada",
     "ag.det.perms": "Modo y comandos",
     "pe.copy.ok": "Copiar a Hub",

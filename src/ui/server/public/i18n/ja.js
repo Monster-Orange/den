@@ -3134,6 +3134,8 @@
     "pe.ov.change": "モードとコマンドを変更…",
     "pe.ov.useHub": "Hub の値を使う",
     "pe.ov.locked": "管理者が Hub の「設定 › 会社 › ペルソナ」で変更します。",
+    "pe.ov.save": "保存",
+    "pe.ov.now": "現在: {what}",
     "pe.ov.saved": "{n} を保存しました",
     "ag.det.perms": "モードとコマンド",
     "pe.copy.ok": "Hub にコピー",

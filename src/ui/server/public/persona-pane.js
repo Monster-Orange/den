@@ -16,9 +16,11 @@ import {
   runtimeLabel,
 } from "./persona-ui.js";
 import {
+  localLine,
   openOverride,
   overrideItem,
   sourceChip,
+  sourceOf,
   strictNote,
 } from "./persona-override.js";
 
@@ -142,7 +144,8 @@ function hubRow(p) {
     extra:
       description(p) +
       strictNote(p) +
-      (ask
+      localLine(p) +
+      (ask && (waiting || sourceOf(p) !== "local")
         ? `<span class="pe-ask" data-ask="${waiting ? "waiting" : "allowed"}">${esc(t(waiting ? "pe.hub.waits" : "pe.hub.allowed", { what: asked(ask) }))}</span>`
         : ""),
     attrs: { "data-pid": p.id },

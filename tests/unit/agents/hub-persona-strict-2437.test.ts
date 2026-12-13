@@ -85,13 +85,27 @@ describe("2437: strict holds on every way to change a mode or commands", () => {
     expect(await run(r, "permission", "s1", "--clear")).toBe(0);
   });
 
-  it("the project's mode doesn't replace the Hub's", async () => {
+  it.each([
+    [
+      "a looser Hub mode leaves a stricter project mode",
+      "all",
+      "ask",
+      "default",
+    ],
+    [
+      "a stricter Hub mode wins over the project's",
+      "edits",
+      "all",
+      "acceptEdits",
+    ],
+  ])("after the Allow, %s", async (_, hubMode, projectMode, launched) => {
     const r = await rig();
-    await sync(r, WIDE, "strict");
+    await sync(r, { ...WIDE, mode: hubMode }, "strict");
     await allow(r);
-    expect(await run(r, "permission", "-w", "north", "ask")).toBe(0);
+    expect(await run(r, "permission", "-w", "north", projectMode)).toBe(0);
     await start(r);
-    expect(modeOfLast(r)).toBe("bypassPermissions");
+    expect(modeOfLast(r)).toBe(launched);
+    expect(commandsOfLast(r)).toContain("Bash(npm test)");
   });
 
   it("a mode and commands chosen before strict are replaced at restart", async () => {
@@ -111,7 +125,12 @@ describe("2437: strict holds on every way to change a mode or commands", () => {
   });
 
   it.each([
-    ["a wider Hub mode never applies before the Allow", "all", "ask", "default"],
+    [
+      "a wider Hub mode never applies before the Allow",
+      "all",
+      "ask",
+      "default",
+    ],
     ["a narrower Hub mode applies at once", "edits", "all", "acceptEdits"],
   ])("%s", async (_, hubMode, projectMode, launched) => {
     const r = await rig();

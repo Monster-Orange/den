@@ -98,6 +98,8 @@
     "pe.ov.useHub": "Use Hub's value",
     "pe.ov.locked":
       "Admins change it in Hub under Settings › Company › Personas.",
+    "pe.ov.save": "Save",
+    "pe.ov.now": "Now: {what}",
     "pe.ov.saved": "Saved {n}",
     "ag.det.perms": "Mode and commands",
     "pe.copy.ok": "Copy to Hub",

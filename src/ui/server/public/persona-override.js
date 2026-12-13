@@ -23,8 +23,19 @@ export function sourceChip(p) {
 
 export const strictNote = (p) =>
   p.permissionLocked
-    ? `<span class="pe-desc" data-why="strict_locked">${esc(t("pe.ov.locked"))}</span>`
+    ? `<span class="pe-why" data-why="strict_locked">${esc(t("pe.ov.locked"))}</span>`
     : "";
+
+export function localLine(p) {
+  if (sourceOf(p) !== "local") return "";
+  const what = [
+    t(`pm.name.${p.permission || "ask"}`),
+    (p.allowedCommands ?? []).join(", "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return `<span class="pe-ask" data-now="local">${esc(t("pe.ov.now", { what }))}</span>`;
+}
 
 export function overrideItem(p, item) {
   if (p.origin !== "hub") return "";
@@ -64,8 +75,17 @@ export async function openOverride(p, { onSaved }) {
       id: "pe-ov-dlg",
       title: t("pe.ov.title", { n: personaName(p) }),
       form: {
-        submit: t("pe.save"),
+        submit: t("pe.ov.save"),
         cancel: { label: t("ag.cancel"), action: "cancel" },
+        ...(overridden
+          ? {
+              aside: {
+                label: t("pe.ov.useHub"),
+                action: "useHub",
+                danger: false,
+              },
+            }
+          : {}),
         rows: [
           {
             kind: "picker",
@@ -87,16 +107,6 @@ export async function openOverride(p, { onSaved }) {
             addLabel: t("pf.cmdAdd"),
             empty: t("pf.cmdNone"),
           },
-          ...(overridden
-            ? [
-                {
-                  kind: "action",
-                  id: "po-hub",
-                  label: t("pe.ov.useHub"),
-                  buttons: [{ label: t("pe.ov.useHub"), action: "useHub" }],
-                },
-              ]
-            : []),
         ],
       },
     },
