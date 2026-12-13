@@ -70,6 +70,25 @@ describe("H5 sync: the project list Den sends", () => {
     expect(p.agents.map((x) => x.handle)).toEqual(["web/planner", "web/rev"]);
   });
 
+  it("issue 2435: each project's poc is one of its own agents, else null", () => {
+    const a = syncAgents([
+      { id: "planner", workspace: "web" },
+      { id: "rev", workspace: "api" },
+    ]);
+    const chosen: Record<string, string> = { web: "planner", api: "planner" };
+    const list = projectList(
+      file({ web: {}, api: {}, docs: {} }),
+      () => [],
+      (ws) => a.get(ws) ?? [],
+      (ws) => chosen[ws],
+    );
+    expect(list.map((p) => [p.workspace, p.poc])).toEqual([
+      ["api", null],
+      ["docs", null],
+      ["web", "planner"],
+    ]);
+  });
+
   it("issue 649: marks the catch-all project `default` with catch_all, and only it; still sends it", () => {
     const list = projectList(file({ default: {}, web: {} }), () => []);
     expect(list.map((p) => p.workspace)).toEqual(["default", "web"]);
