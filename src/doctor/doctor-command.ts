@@ -53,7 +53,10 @@ import {
 } from "../shared/agents/git-signing.js";
 import { approvalsState } from "../mcp/tools.js";
 import { getDistRoot, getStateDir } from "../shared/paths.js";
-import { ownStateDirProblem, stateDirShared } from "../secrets/state-folder.js";
+import {
+  ownStateDirProblem,
+  stateDirShared,
+} from "../secrets/state-folder.js";
 import {
   bothSpellings,
   readRulesCover,
@@ -137,7 +140,11 @@ import {
   isEdgeAddress,
   statedAddress,
 } from "../edge/address-check.js";
-import { edgeTrustHeld, proofIsCurrent, readEdgeProof } from "../edge/proof.js";
+import {
+  edgeTrustHeld,
+  proofIsCurrent,
+  readEdgeProof,
+} from "../edge/proof.js";
 import { getActiveWorkspaces } from "../projects/environment-manager/workspaces.js";
 import {
   edgeProofRotation,
@@ -145,8 +152,14 @@ import {
   stacksWithGeneratedSecrets,
 } from "../edge/runtime.js";
 import { edgeDomains, edgeImageCheck } from "../edge/render.js";
-import { bridgeLine, readBridgeState } from "../edge/bridge-listen.js";
-import { edgeAccessHealthy, edgeAccessWarnings } from "../edge/access-sweep.js";
+import {
+  bridgeLine,
+  readBridgeState,
+} from "../edge/bridge-listen.js";
+import {
+  edgeAccessHealthy,
+  edgeAccessWarnings,
+} from "../edge/access-sweep.js";
 import { edgeTlsWarnings, tlsStrategyFor } from "../edge/tls.js";
 import {
   describeOpTokenSource,
@@ -157,13 +170,19 @@ import {
   secretsStatus,
   type SecretsConfig,
 } from "../secrets/stores/index.js";
-import { DEN_PTY_ID, SESSION_BACKEND_KIND } from "../sessions/den-pty.js";
+import {
+  DEN_PTY_ID,
+  SESSION_BACKEND_KIND,
+} from "../sessions/den-pty.js";
 import {
   getStrategy,
   strategyIds,
   strategyKinds,
 } from "../shared/strategies/registry.js";
-import { DEFAULT_RUNTIME_ID, RUNTIME_KIND } from "../shared/agents/runtimes.js";
+import {
+  DEFAULT_RUNTIME_ID,
+  RUNTIME_KIND,
+} from "../shared/agents/runtimes.js";
 import {
   ADDRESS_SETTINGS_LINK,
   defaultOnboardDeps,
@@ -192,8 +211,8 @@ import {
 import { hostLabel } from "../projects/service-command.js";
 import { denWebBase } from "../edge/web-dial.js";
 import { opAccessRow } from "./doctor-op-access.js";
+import { stateCredentialsPresent } from "./doctor-state-credentials.js";
 import { unknownKeyChecks } from "./doctor-agent-commits.js";
-import { AGENT_SIGN_GUARD } from "../shared/agents/agent-commit-env.js";
 import { registeredRepos } from "../projects/onboard-command.js";
 
 export interface DoctorRow {
@@ -1684,39 +1703,6 @@ function unsandboxedAgents(
   }
 }
 
-function hubTokenFiles(stateDir: string): boolean {
-  try {
-    return fs
-      .readdirSync(path.join(stateDir, "hub"))
-      .some((n) => n === "token" || /^token-[0-9a-f]{10}$/.test(n));
-  } catch {
-    return false;
-  }
-}
-
-function hasSigningKey(dir: string): boolean {
-  try {
-    return fs.readdirSync(dir).some((f) => f !== AGENT_SIGN_GUARD);
-  } catch {
-    return false;
-  }
-}
-
-function stateCredentialsPresent(stateDir: string): string[] {
-  const has = (rel: string) => fs.existsSync(path.join(stateDir, rel));
-  return [
-    ...(has("web.secret") ? ["web.secret"] : []),
-    ...(has("web-sessions.json") ? ["the browser sign-ins"] : []),
-    ...(has("actor-token") ? ["the agents' tokens"] : []),
-    ...(hubTokenFiles(stateDir) ? ["the Hub token"] : []),
-    ...(has("push-vapid.json") ? ["the push key"] : []),
-    ...(has("fixture-person.key") ? ["the test person's key"] : []),
-    ...(hasSigningKey(path.join(stateDir, SESSION_SIGNING_DIR))
-      ? ["the agents' signing key"]
-      : []),
-  ];
-}
-
 export function repoSecretLines(
   o: {
     repoDirs?: string[];
@@ -2539,25 +2525,15 @@ export async function cmdDoctor(args: string[]): Promise<number> {
       r.checks.push(rr.check);
       if (rr.problem) r.ok = false;
       {
-        const { osUserDoctorRow } =
-          await import("../ui/cli/os-user-command.js");
+        const { osUserDoctorRow } = await import("../ui/cli/os-user-command.js");
         const ou = osUserDoctorRow(product().cli);
         if (ou) {
           r.checks.push(ou.check);
           if (ou.problem) r.ok = false;
         }
       }
-      r.checks.push(
-        (await heldHubLines()).check,
-        ...(await managedFilesRows()).checks,
-        ...(
-          await (await import("./doctor-edge-addresses.js")).edgePublishedRows()
-        ).checks,
-      );
-      r.checks.push(
-        (await tokenRefusalRow()).check,
-        ...(await opAccessRow()).checks,
-      );
+      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).checks);
+      r.checks.push((await tokenRefusalRow()).check, ...(await opAccessRow()).checks);
       r.checks.push((await serverLogRow()).check);
       const bx = await gateBoxRows();
       if (bx.lines.length) r.checks.push(bx.check);
@@ -2593,7 +2569,8 @@ export async function cmdDoctor(args: string[]): Promise<number> {
         ).checks,
       );
       if (st.configured && st.connected) {
-        const { githubCoverage } = await import("../hub-link/hub-github.js");
+        const { githubCoverage } =
+          await import("../hub-link/hub-github.js");
         r.checks.push(...hubGithubLines(await githubCoverage()).checks);
       }
     }
@@ -2673,13 +2650,11 @@ export async function cmdDoctor(args: string[]): Promise<number> {
     const pinsCheck = oldPinsLines(readBrand().name).check;
     if (pinsCheck) r.checks.push(pinsCheck);
     r.checks.push(
-      (await import("../test-installs/test-person-cli.js")).testBedLines(
-        readBrand().name,
-      ).check,
+      (await import("../test-installs/test-person-cli.js")).testBedLines(readBrand().name).check,
     );
-    const claim = (
-      await import("../test-installs/test-person-cli.js")
-    ).testInstallClaimLines(readBrand().name).check;
+    const claim = (await import("../test-installs/test-person-cli.js")).testInstallClaimLines(
+      readBrand().name,
+    ).check;
     if (claim) r.checks.push(claim);
     printJson(r);
     return r.ok ? 0 : 1;
@@ -2716,18 +2691,8 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   const { osUserDoctorRow } = await import("../ui/cli/os-user-command.js");
   const osUser = osUserDoctorRow(product().cli);
   if (osUser) console.log(osUser.line);
-  for (const l of [
-    ...(await heldHubLines()).lines,
-    ...(await managedFilesRows()).lines,
-    ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows())
-      .lines,
-  ])
-    console.log(l);
-  for (const l of [
-    ...(await tokenRefusalRow()).lines,
-    ...(await opAccessRow()).lines,
-  ])
-    console.log(l);
+  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).lines]) console.log(l);
+  for (const l of [...(await tokenRefusalRow()).lines, ...(await opAccessRow()).lines]) console.log(l);
   for (const l of (await serverLogRow()).lines) console.log(l);
   for (const l of (await gateBoxRows()).lines) console.log(l);
   for (const l of (await gateVmRows()).lines) console.log(l);
@@ -2860,13 +2825,13 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   for (const l of signinRequestLines(readBrand().name).lines) console.log(l);
   for (const l of auditReportLines(readBrand().name).lines) console.log(l);
   for (const l of attentionLostLines(readBrand().name).lines) console.log(l);
-  for (const l of (
-    await import("../test-installs/test-person-cli.js")
-  ).testBedLines(readBrand().name).lines)
+  for (const l of (await import("../test-installs/test-person-cli.js")).testBedLines(
+    readBrand().name,
+  ).lines)
     console.log(l);
-  for (const l of (
-    await import("../test-installs/test-person-cli.js")
-  ).testInstallClaimLines(readBrand().name).lines)
+  for (const l of (await import("../test-installs/test-person-cli.js")).testInstallClaimLines(
+    readBrand().name,
+  ).lines)
     console.log(l);
   for (const l of pollingLines(eventsFile(), readBrand().name)) console.log(l);
   const cli = product().cli;
