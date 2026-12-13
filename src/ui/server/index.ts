@@ -10358,6 +10358,11 @@ void (async () => {
     enabled: true,
     isActive: (ws) => isWorkspaceActive(ws),
     forget: unregisterDaemon,
+    mayBeUp: m.mayStillBeUp(daemonsAtStart, {
+      bootedAt: m.machineBootedAt(),
+      pruned: prunedAtStart,
+      running,
+    }),
     exec: m.throughQueue(
       restartQueue({
         log: (line) => serverLog(line, "lifecycle"),
