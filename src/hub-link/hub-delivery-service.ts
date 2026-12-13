@@ -431,6 +431,20 @@ function streamLimits(
   };
 }
 
+function heldItemsFor(
+  ops: typeof import("../agents/agent-ops.js"),
+  d: Parameters<typeof ops.agentInputState>[0],
+  o: StartOpts,
+): HeldItems {
+  return new HeldItems({
+    file: path.join(getStateDir(), "hub", "held-told.json"),
+    exists: (id) => !!readRecord(getStateDir(), id),
+    state: (id) => ops.agentInputState(d, id, o.waiting()),
+    type: (id, text) => ops.typeIntoAgent(d, id, text, { onDraft: "refuse" }),
+    log: o.log,
+  });
+}
+
 async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
   if (loop && pumpTimer) return loop;
   const hub = await import("./hub.js");
@@ -438,13 +452,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
   const { webDeps } = await import("../agents/agent-routes.js");
   if (loop && pumpTimer) return loop;
   const d = webDeps();
-  const held = new HeldItems({
-    file: path.join(getStateDir(), "hub", "held-told.json"),
-    exists: (id) => !!readRecord(getStateDir(), id),
-    state: (id) => ops.agentInputState(d, id, o.waiting()),
-    type: (id, text) => ops.typeIntoAgent(d, id, text, { onDraft: "refuse" }),
-    log: o.log,
-  });
+  const held = heldItemsFor(ops, d, o);
   loop = new DeliveryLoop({
     hub: {
       stream: (lastId, signal) =>
