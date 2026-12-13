@@ -6653,15 +6653,6 @@ async function handleRequest(
 
   if (serveUiAsset(res, pathname, PUBLIC_DIR)) return;
 
-  if (pathname === "/workspace-picker.js") {
-    return serveFile(res, path.join(PUBLIC_DIR, "workspace-picker.js"));
-  }
-  if (pathname === "/poc-card.js") {
-    return serveFile(res, path.join(PUBLIC_DIR, "poc-card.js"));
-  }
-  if (pathname === "/project-colour-picker.js") {
-    return serveFile(res, path.join(PUBLIC_DIR, "project-colour-picker.js"));
-  }
 
   if (
     pathname === "/favicon.ico" ||

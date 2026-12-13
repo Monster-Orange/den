@@ -1,6 +1,6 @@
 const EN = {
   "pj.poc.title": "Point of contact",
-  "pj.poc.session": "session {n}",
+  "pj.poc.session": "conversation {n}",
   "pj.poc.running": "running",
   "pj.poc.stopped": "stopped",
   "pj.poc.always": "always answers under this name",
@@ -8,9 +8,9 @@ const EN = {
   "pj.poc.change": "Change",
   "pj.poc.none": "No point of contact yet",
   "pj.poc.hint": "One per project. Only standing agents can be picked.",
-  "pj.poc.current": "current session",
+  "pj.poc.current": "current conversation",
   "pj.poc.reach":
-    "Messages sent to this name reach whichever session is running.",
+    "Messages sent to this name reach whichever conversation is running.",
   "pj.poc.send": "Send",
 };
 
@@ -109,7 +109,30 @@ async function read(ws) {
   return { standing, state };
 }
 
+const CSS = `
+.poc-card { padding: 10px 18px; border-bottom: 1px solid var(--border); }
+.poc-card h3 { font-size: 11px; color: var(--muted); margin: 0 0 6px; }
+.poc-row, .poc-send { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.poc-av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.poc-grow { flex: 1; min-width: 180px; }
+.poc-dim { font-size: 11px; color: var(--muted); }
+.poc-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--muted); }
+.poc-card[data-poc-state="running"] .poc-dot { background: var(--green); }
+.poc-panel { margin-top: 10px; }
+.poc-panel[hidden] { display: none; }
+.poc-send input { flex: 1; min-width: 180px; }
+`;
+
+function styleCard() {
+  if (document.getElementById("poc-css")) return;
+  const style = document.createElement("style");
+  style.id = "poc-css";
+  style.textContent = CSS;
+  document.head.append(style);
+}
+
 export async function mountPocCard(host, ws) {
+  styleCard();
   const base = `/api/workspaces/${encodeURIComponent(ws)}`;
   const draw = async (error) => {
     const { standing, state } = await read(ws).catch(() => ({}));
