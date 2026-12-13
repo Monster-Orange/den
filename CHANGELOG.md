@@ -4,7 +4,15 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.109] - unreleased
+## [0.4.110] - unreleased
+
+### Added
+
+- Drag agents to reorder them (issue 2546). The dragged row follows the pointer, the others open a gap that says where it lands, the list scrolls near its edges and Esc puts it back. A mouse drags by the grip; touch also by a long press. In My order, dragging into or out of Pinned pins or unpins; in Need and Project a row stays in its section.
+- Settings › Agents has Unpin all and Reset my order (issue 2546).
+- den-ui 0.34.0 adds a sortable list (`sortable.js`) and the full window part (`full-window.js`); Den's full window uses it (issue 2546).
+
+## [0.4.109] - 2026-12-13
 
 ### Migrations
 
@@ -12,6 +20,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- Each project can have one standing agent as its point of contact (issue 2435). The Projects page shows who it is, with Message and Change, Den tells Hub, and the Agents list has a Standing view with why each standing agent stays and its earlier conversations.
+- Agents can work as their own GitHub account (issue 2568). Settings › Secrets has a new field, "GitHub token for agents": paste a machine account's token and Den saves it in a file only you can read (never shown again). Agents started after that have `GH_TOKEN` set, and git uses it over https for github.com, including for a repo whose remote is `git@github.com:` or `ssh://git@github.com/`, without rewriting the repo. Your own shells, git config and `gh` login are not touched, and with no token set agents start as before. If the token can't be read, the agent still starts, `git` and `gh` are refused by github.com, and it never uses your login or your SSH key for GitHub. Doctor has a new row naming the GitHub account agents act as, or saying they use your own account. Config: `agents.github.token` (`file:`, `keychain:` or `env:`) in `config/local/user.yml`.
 - On a test bed, the fixture person can start, stop and restart a service on local from Den's pages (issue 2451), so a release check can click those buttons.
 - Pin agents to the top of the list and keep your own order (issue 2546). Pin from the row's ⋯ menu or with Alt+P; Pinned stays on top in every view whatever the agent's state, and a new My order view keeps the order you set. Settings › Agents has the view as a setting.
 - The Agents list is calmer (issue 2546). A card shows the name, persona, state and last activity, plus markers only for things that need action; the mode, where it runs and the runtime moved to the card's hover and the open agent. A Mark all seen button on the Done, not seen header marks every finished agent seen, with Undo. Start agent has a menu with Import (was Bring in). On a phone the layout switch and the keyboard hint are hidden.
@@ -23,6 +33,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- An agent that started while your Hub didn't answer now gets Hub's tools by itself once Hub is back, and after a reboot an idle agent is no longer counted as mid-turn (issue 2276). Den counts an agent as connected only once the agent has used Hub's answer, and waits longer between restarts while Hub stays slow.
 - A new install no longer picks the always-on service when that would break its secrets store (issue 2571). `service install` checks that the store's CLI token and `gh`'s token can be read without the login keychain; if not, a new install takes `login` and names each one and its fix (`provider_token_unreachable`, `gh_token_unreachable`). An install already in `always` is not switched; `service install` and Doctor warn. New per-user setting `secrets.doppler.token` (`file:`, `env:` or `keychain:`).
 - After `stack up` writes a route file, Den reads the edge's log for the file provider's error (issue 2408). If the edge could not load the file, Den moves it to the edge's `rejected` folder and `stack up` fails with its code, so a file only Traefik can refuse cannot stop the other stacks' routes. It returns as soon as the stack's route answers for the first time, waits three seconds at most, and `edge up` waits once for all the stacks it rewrites.
 - Settings: a token box now looks like the other boxes and is as tall as the button beside it, and a long "not saved" message stays beside its icon on a narrow screen. A form with its own Save button no longer adds "Try again" after a failed save, and the row you jump to is shaded with room on both sides (issue 2568, den-ui 0.33.1).
