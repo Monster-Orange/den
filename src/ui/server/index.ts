@@ -1540,7 +1540,6 @@ import {
   startLogoutWatch,
   webDeps as agentWebDeps,
 } from "../../agents/agent-routes.js";
-import { handleStandingRoutes } from "../../agents/standing-routes.js";
 import { SUBAGENT_START_PATH, handleSubagentStart } from "./subagent-routes.js";
 import { SubagentGate } from "../../shared/agents/subagent-gate.js";
 import { hostRestartOp } from "../../updates/host-restart-held.js";
@@ -6656,9 +6655,6 @@ async function handleRequest(
   if (pathname === "/workspace-picker.js") {
     return serveFile(res, path.join(PUBLIC_DIR, "workspace-picker.js"));
   }
-  if (pathname === "/poc-card.js") {
-    return serveFile(res, path.join(PUBLIC_DIR, "poc-card.js"));
-  }
   if (pathname === "/project-colour-picker.js") {
     return serveFile(res, path.join(PUBLIC_DIR, "project-colour-picker.js"));
   }
@@ -8956,7 +8952,6 @@ async function handleRequest(
     return;
   if (await handleServerAgentRoutes(req, res, pathname)) return;
   if (await hubPersonaRoute(req, res, pathname, agentWebDeps)) return;
-  if (await handleStandingRoutes(req, res, pathname)) return;
   if (await handleAgentRoutes(req, res, pathname)) return;
   if (
     await handleSessionList(
