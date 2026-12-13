@@ -97,4 +97,31 @@ describe("issue 2567: a restart or move refused for the settings size leaves the
     expect(await stateOf(r)).toBe("running");
     expect(readRecord(r.stateDir, "planner")!.workspace).toBe("north");
   }, 30_000);
+
+  it("move: only the destination's settings are too large, and the agent stays where it runs", async () => {
+    const r = await running();
+    const killed: string[] = [];
+    for (const p of r.made) {
+      const kill = p.kill.bind(p);
+      p.kill = (sig: string) => {
+        killed.push(sig);
+        kill(sig);
+      };
+    }
+    r.deps.workspaceServices = (ws) =>
+      ws === "south"
+        ? Array.from({ length: 6_000 }, (_, i) => ({
+            address: `south/s${i}`,
+            path: `/repos/${"x".repeat(80)}-${i}`,
+          }))
+        : [];
+    const d = resolveAgentsDeps(r.deps);
+    const e = await moveAgent(d, "planner", "north", "south", "now").catch(
+      (x: unknown) => x as Error,
+    );
+    expect((e as Error).message.startsWith(SETTINGS_TOO_LARGE)).toBe(true);
+    expect(killed).toEqual([]);
+    expect(await stateOf(r)).toBe("running");
+    expect(readRecord(r.stateDir, "planner")!.workspace).toBe("north");
+  }, 30_000);
 });
