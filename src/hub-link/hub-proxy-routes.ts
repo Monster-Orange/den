@@ -92,6 +92,36 @@ export function hubProxyAllowed(sub: string): boolean {
   return HUB_PROXY_PATHS.some((r) => pathMatches(r, sub));
 }
 
+function initNotes(
+  req: http.IncomingMessage,
+  sub: string,
+  method: string,
+  agentId: string,
+  deps: Pick<HubProxyDeps, "onMcpInit" | "onMcpSession">,
+): (ok: boolean, error?: string) => void {
+  const askedAt = new Date().toISOString();
+  const inSession = !!req.headers["mcp-session-id"];
+  const quietly = (note: () => void) => {
+    try {
+      note();
+    } catch {
+      /* empty */
+    }
+  };
+  if (sub === "/mcp" && inSession) quietly(() => deps.onMcpSession?.(agentId));
+  const init = sub === "/mcp" && method === "POST" && !inSession;
+  return (ok, error) => {
+    if (!init) return;
+    quietly(() =>
+      deps.onMcpInit?.(
+        agentId,
+        ok ? { ok } : { ok, ...(error ? { error } : {}) },
+        askedAt,
+      ),
+    );
+  };
+}
+
 export async function handleHubProxy(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -131,16 +161,7 @@ export async function handleHubProxy(
     return true;
   }
   const agentId = p.actor.slice("agent:".length);
-  const askedAt = new Date().toISOString();
-  if (sub === "/mcp" && req.headers["mcp-session-id"]) {
-    try {
-      deps.onMcpSession?.(agentId);
-    } catch {
-      /* empty */
-    }
-  }
-  const init =
-    sub === "/mcp" && method === "POST" && !req.headers["mcp-session-id"];
+  const noteInit = initNotes(req, sub, method, agentId, deps);
   const answered = (status: number | null, error?: string) => {
     if (!deps.onHubAnswer) return;
     try {
@@ -149,18 +170,6 @@ export async function handleHubProxy(
         status,
         ...(error !== undefined ? { error } : {}),
       });
-    } catch {
-      /* empty */
-    }
-  };
-  const noteInit = (ok: boolean, error?: string) => {
-    if (!init || !deps.onMcpInit) return;
-    try {
-      deps.onMcpInit(
-        agentId,
-        ok ? { ok } : { ok, ...(error ? { error } : {}) },
-        askedAt,
-      );
     } catch {
       /* empty */
     }

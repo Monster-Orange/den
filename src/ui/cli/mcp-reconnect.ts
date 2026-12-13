@@ -78,6 +78,30 @@ const idleNoDialog = async (
   !(await agentDialogKind(d, id)) &&
   (await agentInputState(d, id, new Set(), quietMs)) === "idle";
 
+function restartPacing(baseMs: number, now: () => number) {
+  const tries = new Map<string, number>();
+  const restarted = new Map<string, { n: number; at: number }>();
+  return {
+    tries: (id: string) => tries.get(id) ?? 0,
+    count: (id: string, n: number) => tries.set(id, n),
+    restarted: (id: string) =>
+      restarted.set(id, { n: (restarted.get(id)?.n ?? 0) + 1, at: now() }),
+    tooSoon(id: string) {
+      const r = restarted.get(id);
+      if (!r) return false;
+      const wait = baseMs * 2 ** (r.n - 1);
+      return now() - r.at < Math.min(wait, BACKOFF_MAX_MS);
+    },
+    forget(done: (id: string) => boolean) {
+      for (const id of new Set([...tries.keys(), ...restarted.keys()]))
+        if (done(id)) {
+          tries.delete(id);
+          restarted.delete(id);
+        }
+    },
+  };
+}
+
 export function mcpReconnect(
   d: AgentsResolved,
   opts: {
@@ -164,15 +188,8 @@ export function mcpReconnect(
     };
     await step();
   };
-  const tries = new Map<string, number>();
-  const restarted = new Map<string, { n: number; at: number }>();
   const now = opts.now ?? (() => Date.now());
-  const tooSoon = (id: string) => {
-    const r = restarted.get(id);
-    if (!r) return false;
-    const wait = (opts.backoffMs ?? BACKOFF_MS) * 2 ** (r.n - 1);
-    return now() - r.at < Math.min(wait, BACKOFF_MAX_MS);
-  };
+  const pace = restartPacing(opts.backoffMs ?? BACKOFF_MS, now);
   const running = new Map<string, Promise<void>>();
   const listingTried = new Set<string>();
   const belled = new Set<string>();
@@ -183,15 +200,9 @@ export function mcpReconnect(
         listingTried.delete(id);
         if (belled.delete(id)) opts.listed?.(id);
       }
-      const missing = opts.missing
-        ? await opts.missing(d)
-        : await hubToolsMissing(d, now());
+      const missing = await (opts.missing ?? hubToolsMissing)(d, now());
       const ids = new Set(missing.map((m) => m.id));
-      for (const id of new Set([...tries.keys(), ...restarted.keys()]))
-        if (!ids.has(id) && hubMcpProven(d.stateDir(), id)) {
-          tries.delete(id);
-          restarted.delete(id);
-        }
+      pace.forget((id) => !ids.has(id) && hubMcpProven(d.stateDir(), id));
       if (!missing.length || !(await opts.hubUp().catch(() => false)))
         return [];
       const max = opts.attempts();
@@ -211,28 +222,25 @@ export function mcpReconnect(
           }
           continue;
         }
-        const n = tries.get(m.id) ?? 0;
-        if ((max > 0 && n >= max) || tooSoon(m.id)) continue;
-        tries.set(m.id, n + 1);
+        const n = pace.tries(m.id);
+        if ((max > 0 && n >= max) || pace.tooSoon(m.id)) continue;
+        pace.count(m.id, n + 1);
         if (m.listing) listingTried.add(m.id);
         began.push(m.id);
         const p = restartAgent(d, m.id, m.workspace, "after-turn", {
           pollMs: opts.pollMs,
         })
-          .then(() => {
-            restarted.set(m.id, {
-              n: (restarted.get(m.id)?.n ?? 0) + 1,
-              at: now(),
-            });
-            return tell(
+          .then(() => pace.restarted(m.id))
+          .then(() =>
+            tell(
               m.id,
               m.workspace,
               m.listing ? LISTING_LINE : RECONNECTED_LINE,
-            );
-          })
+            ),
+          )
           .catch((err: unknown) => {
             if (err instanceof AgentError && err.code === "still_busy") {
-              tries.set(m.id, n);
+              pace.count(m.id, n);
               if (m.listing) listingTried.delete(m.id);
               opts.log?.(
                 `agent ${m.id}: still running a job or its turn; Hub's tools restart tried again later`,

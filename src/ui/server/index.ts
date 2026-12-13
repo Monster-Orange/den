@@ -1529,9 +1529,7 @@ import { processPathRules } from "../../projects/onboard-reads.js";
 import { handleHubProxy } from "../../hub-link/hub-proxy-routes.js";
 import {
   noteHubMcpCall,
-  noteHubMcpAnswer,
-  noteHubMcpProof,
-  noteHubMcpTools,
+  hubMcpHooks,
 } from "../../shared/agents/hub-mcp-connect.js";
 import {
   handleAgentRoutes,
@@ -8927,11 +8925,7 @@ async function handleRequest(
           }),
           who,
         ),
-      onMcpInit: (agentId, o, askedAt) =>
-        noteHubMcpAnswer(getStateDir(), agentId, o, askedAt),
-      onMcpSession: (agentId) => noteHubMcpProof(getStateDir(), agentId),
-      onMcpToolsList: (agentId, o) =>
-        noteHubMcpTools(getStateDir(), agentId, o),
+      ...hubMcpHooks(getStateDir()),
       onHubAnswer: (agentId, o) => {
         if (o.status === 401) {
           forgetHubToken();

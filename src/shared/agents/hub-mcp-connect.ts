@@ -71,6 +71,19 @@ export function noteHubMcpAwaited(
   noteHubMcpAnswer(stateDir, rec.id, { ok: true });
 }
 
+export function hubMcpHooks(stateDir: string) {
+  return {
+    onMcpInit: (
+      agentId: string,
+      o: { ok: boolean; error?: string },
+      askedAt: string,
+    ) => noteHubMcpAnswer(stateDir, agentId, o, askedAt),
+    onMcpSession: (agentId: string) => noteHubMcpProof(stateDir, agentId),
+    onMcpToolsList: (agentId: string, o: { ok: boolean; error?: string }) =>
+      noteHubMcpTools(stateDir, agentId, o),
+  };
+}
+
 export function hubMcpProven(stateDir: string, agentId: string): boolean {
   const init = readHubMcpInit(stateDir, agentId);
   return Boolean(init?.ok && init.proven !== false);
