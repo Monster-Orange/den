@@ -182,13 +182,17 @@ const menuInsideDialog = (p: Page) =>
   p.evaluate(() => {
     const box = (s: string) =>
       document.querySelector(s)!.getBoundingClientRect();
-    return box(".den-popover").right <= box("dialog#dn-settings").right;
+    const opener = document.querySelector(
+      '[aria-haspopup="menu"][aria-expanded="true"]',
+    )!;
+    const menu = `#${opener.getAttribute("aria-controls")}`;
+    return box(menu).right <= box("dialog#dn-settings").right;
   });
 
 const openMenu = async (p: Page) => {
   await p.locator(ROW_AT).scrollIntoViewIfNeeded();
   await p.click(at("menu|hub.careful-reviewer"));
-  await p.waitForSelector(".pe-menu");
+  await p.waitForSelector('[role="menu"]');
 };
 
 const openForm = async (p: Page) => {
@@ -198,7 +202,7 @@ const openForm = async (p: Page) => {
 };
 
 const submit = (p: Page) =>
-  p.click(`${FORM} form.dn-k-form button[type="submit"]`);
+  p.click(`${FORM} form[data-dn-row="form"] button[type="submit"]`);
 
 const VIEWS: Array<[1280 | 390, "light" | "dark"]> = [
   [1280, "light"],
@@ -227,10 +231,15 @@ describe.each(VIEWS)(
       await p.waitForSelector(chip("waiting"));
       expect(
         await p
-          .locator(`${ROW_AT} .den-lrow-end [data-dn-action]`)
-          .last()
-          .getAttribute("data-dn-action"),
-      ).toBe("agents.personas|allow|hub.careful-reviewer");
+          .locator(`${ROW_AT} [data-dn-action]`)
+          .evaluateAll((all) =>
+            all.map((e) => e.getAttribute("data-dn-action")),
+          ),
+      ).toEqual(
+        ["open", "menu", "allow"].map(
+          (verb) => `agents.personas|${verb}|hub.careful-reviewer`,
+        ),
+      );
       await p.locator(ROW_AT).scrollIntoViewIfNeeded();
       await shot(p, `1-waiting-for-allow-${tag}`);
 
@@ -257,10 +266,10 @@ describe.each(VIEWS)(
 
       await openForm(p);
       const centers = await p
-        .locator(`${FORM} .dn-k-foot button`)
-        .evaluateAll((all) => [
+        .locator(`${FORM} [data-dn-action="cancel"]`)
+        .evaluate((cancel) => [
           ...new Set(
-            all.map((b) =>
+            [...cancel.parentElement!.querySelectorAll("button")].map((b) =>
               Math.round(
                 b.getBoundingClientRect().top +
                   b.getBoundingClientRect().height / 2,
@@ -280,7 +289,9 @@ describe.each(VIEWS)(
       await p.locator(ROW_AT).scrollIntoViewIfNeeded();
       await shot(p, `7-strict-${tag}`);
       await openMenu(p);
-      expect(await p.locator('.pe-menu [data-mx="override"]').count()).toBe(0);
+      expect(
+        await p.locator('[role="menu"] [data-mx="override"]').count(),
+      ).toBe(0);
       expect(await menuInsideDialog(p)).toBe(true);
       await shot(p, `9-strict-menu-${tag}`);
       await p.keyboard.press("Escape");
@@ -300,24 +311,23 @@ describe.each(VIEWS)(
       stoppedAgent();
       const p = await pane(width, scheme);
       await p.goto(`${base()}/agents`);
-      const stopped = p.locator('#agl [data-agent="reviewer-1"] button.agr');
+      const stopped = p.locator(
+        '#agl [data-agent="reviewer-1"] button[data-details]',
+      );
       await stopped.waitFor({ state: "attached", timeout: 30_000 });
       if (!(await stopped.isVisible()))
         await p.click("#agl details[data-stopped] > summary");
       await stopped.click();
-      await p.waitForSelector('.den-agd [data-perm="commands"]', {
+      await p.waitForSelector('[data-perm="commands"]', {
         timeout: 15_000,
       });
       expect(
         await p
-          .locator(".den-agd .den-lrow-chip")
-          .first()
+          .locator('[data-perm="mode"] [data-chip="source"]')
           .evaluate((e) => getComputedStyle(e).borderTopStyle),
       ).toBe("solid");
       expect(
-        await p
-          .locator('.den-agd [data-perm="mode"]')
-          .getAttribute("data-from"),
+        await p.locator('[data-perm="mode"]').getAttribute("data-from"),
       ).toBe("hub_strict");
       await shot(p, `10-agent-details-${tag}`);
       await p.context().close();

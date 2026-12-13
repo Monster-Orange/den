@@ -9,7 +9,7 @@ export const reportFoot = () => window.denShell?.reportFoot?.() ?? "";
 
 const line = (what, key, value, from) =>
   `<div class="den-svp-line" data-perm="${what}" data-from="${from}"><span>${esc(t(key))}: ${esc(value)}</span> ` +
-  `<span class="den-lrow-chip">${esc(t(`pe.from.${from}`))}</span></div>`;
+  `<span class="den-lrow-chip" data-chip="source">${esc(t(`pe.from.${from}`))}</span></div>`;
 
 export function permsSection(det) {
   const p = det?.hubPermissions;
