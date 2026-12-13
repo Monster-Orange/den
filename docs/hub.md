@@ -158,6 +158,23 @@ changes, with counts and ids only, never a comment's text.
 An agent never fails to start because of Hub: it starts without Hub's tools. When Hub answers again,
 Den restarts that agent at its next idle, in the same conversation, now with Hub's tools.
 
+## Hub personas' mode and allowed commands
+
+A Hub persona's mode and allowed commands are the defaults for its agents.
+Widening them beyond what you have already allowed still needs your Allow.
+
+Hub's setting (Settings › Company › Personas in Hub, served as `permissions`)
+decides whether you can change them on your machine:
+
+- **default** (also for a Hub that doesn't serve the setting): in Settings ›
+  Personas, the persona's ⋯ menu has **Change mode and commands…**. Your change
+  stays when Hub updates the persona. **Use Hub's value** undoes it.
+- **strict**: Den refuses a local change (code `strict_locked`) and drops any
+  earlier one. Hub's mode also wins over the project's and the install's mode.
+
+Each persona says where its values came from: Hub default, Local change or Hub
+strict. A stopped agent's details say the same.
+
 ## Projects and Hub projects
 
 Each project here can be linked to one project in Hub. Its agents' docs, mocks and comments are filed
