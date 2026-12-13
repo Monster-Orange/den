@@ -1,3 +1,4 @@
+import { INTENT_RANK } from "../shared/agents/permissions.js";
 import type { Persona } from "../shared/agents/personas.js";
 import type { AgentRecord } from "../shared/agents/records.js";
 import { getRuntime, type Runtime } from "../shared/agents/runtime.js";
@@ -10,7 +11,7 @@ import { agentDetails, personaLookup, type AgentDetails } from "./rows-cli.js";
 export type AgentPermissionFrom = "hub_default" | "local" | "hub_strict";
 
 export interface AgentHubPermissions {
-  mode?: { value: string; from: AgentPermissionFrom };
+  mode?: { value: string; from: AgentPermissionFrom; hubAsked?: string };
   commands: { value: string[]; from: AgentPermissionFrom };
 }
 
@@ -23,7 +24,15 @@ function modeOf(
   const eff = effectiveMode(d, rec, p, rt);
   if (!eff?.mode) return undefined;
   const fromPersona = eff.source === "persona" || eff.source === "default";
-  if (!fromPersona) return { value: eff.mode, from: "local" };
+  if (!fromPersona) {
+    const hubs = p.hubLock?.mode;
+    const more = hubs && INTENT_RANK[hubs] > INTENT_RANK[eff.mode];
+    return {
+      value: eff.mode,
+      from: "local",
+      ...(more ? { hubAsked: hubs } : {}),
+    };
+  }
   if (p.hubLock?.mode) return { value: eff.mode, from: "hub_strict" };
   const from = p.permissionFrom === "override" ? "local" : "hub_default";
   return { value: eff.mode, from };

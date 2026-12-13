@@ -23,11 +23,11 @@ const persona = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-async function hubRow(p: object, installMode?: string) {
+async function hubRow(p: object, installMode?: string, info: object = {}) {
   const data = {
     installMode,
     personas: [p],
-    hub: { state: "ok", company: "acme", personas: { "hub.scribe": {} } },
+    hub: { state: "ok", company: "acme", personas: { "hub.scribe": info } },
   };
   g.window = {
     denShell: { t: (key: string) => key, api: async () => data },
@@ -66,8 +66,10 @@ describe("2437: a Hub persona's row says where its mode and commands came from",
     const row = await hubRow(persona({ permissionFrom: "override" }));
     expect(row.extra).toContain('data-now="local"');
     expect(row.extra).not.toContain("data-ask");
+    expect(row.extra).toContain("data-hubs");
     const hubs = await hubRow(persona());
-    expect(hubs.extra).not.toContain("data-now");
+    expect(hubs.extra).not.toContain('data-now="local"');
+    expect(hubs.extra).not.toContain("data-hubs");
   });
 
   it("says when Hub asks for more than this Den's default mode", async () => {
@@ -81,6 +83,13 @@ describe("2437: a Hub persona's row says where its mode and commands came from",
       const row = await hubRow(strict, install);
       expect(row.extra).not.toContain("hub_wants_more");
     }
+  });
+
+  it("before the Allow says it waits, not Hub default", async () => {
+    const ask = { mode: "auto", allowedCommands: [], allowed: false };
+    const row = await hubRow(persona(), undefined, { ask });
+    expect(fromOf(row.badges)).toBe("waiting");
+    expect(row.extra).toContain('data-ask="waiting"');
   });
 
   it("no source on a persona Hub sends no mode or commands for", () => {

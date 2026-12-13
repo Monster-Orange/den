@@ -9,7 +9,7 @@ export const reportFoot = () => window.denShell?.reportFoot?.() ?? "";
 
 const line = (what, key, value, from) =>
   `<div class="den-svp-line" data-perm="${what}" data-from="${from}"><span>${esc(t(key))}: ${esc(value)}</span> ` +
-  `<span class="tagx">${esc(t(`pe.from.${from}`))}</span></div>`;
+  `<span class="den-lrow-chip">${esc(t(`pe.from.${from}`))}</span></div>`;
 
 export function permsSection(det) {
   const p = det?.hubPermissions;
@@ -17,8 +17,9 @@ export function permsSection(det) {
   const { mode, commands } = p;
   return (
     `<div class="den-svp-sec"><div class="den-svp-k">${esc(t("ag.det.perms"))}</div>` +
-    (mode
-      ? line("mode", "pe.perms", t(`pm.name.${mode.value}`), mode.from)
+    (mode ? line("mode", "pe.perms", t(`pm.${mode.value}`), mode.from) : "") +
+    (mode?.hubAsked
+      ? `<div class="den-svp-help" data-why="hub_wants_more">${esc(t("pe.ov.more", { mode: t(`pm.${mode.hubAsked}`) }))}</div>`
       : "") +
     line(
       "commands",

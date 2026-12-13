@@ -1,11 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import type { EffectiveMode } from "./effective-mode.js";
-import {
-  checkCommands,
-  checkIntent,
-  INTENT_RANK,
-} from "./permissions.js";
+import { checkCommands, checkIntent, INTENT_RANK } from "./permissions.js";
 import type { PermissionIntent } from "./permissions.js";
 import { writePrivate } from "./records.js";
 import type { HubLock, Persona } from "./personas.js";
@@ -17,9 +13,11 @@ export function pinnedMode(
   lock: HubLock & { mode: PermissionIntent },
   local: EffectiveMode,
 ): EffectiveMode {
-  const held =
-    !lock.allowed && INTENT_RANK[local.mode!] <= INTENT_RANK[lock.mode];
-  return held ? local : { mode: lock.mode, source: "persona" };
+  const set = local.source === "project" || local.source === "install";
+  const mine = INTENT_RANK[local.mode!];
+  const hubs = INTENT_RANK[lock.mode];
+  const keeps = (set && mine < hubs) || (!lock.allowed && mine <= hubs);
+  return keeps ? local : { mode: lock.mode, source: "persona" };
 }
 
 export interface HubOverride {
@@ -31,7 +29,8 @@ export const hubPermissions = (v: unknown): HubPermissions =>
   v === "strict" ? "strict" : "default";
 
 const dir = (stateDir: string) => path.join(stateDir, "hub-personas");
-const policyFile = (stateDir: string) => path.join(dir(stateDir), "policy.json");
+const policyFile = (stateDir: string) =>
+  path.join(dir(stateDir), "policy.json");
 const overridesFile = (stateDir: string) =>
   path.join(dir(stateDir), "overrides.json");
 
@@ -55,7 +54,9 @@ export function writeHubPolicy(stateDir: string, p: HubPermissions): void {
   if (p === "strict") fs.rmSync(overridesFile(stateDir), { force: true });
 }
 
-export function readHubOverrides(stateDir: string): Record<string, HubOverride> {
+export function readHubOverrides(
+  stateDir: string,
+): Record<string, HubOverride> {
   return read<Record<string, HubOverride>>(overridesFile(stateDir), {});
 }
 

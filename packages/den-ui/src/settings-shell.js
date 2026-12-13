@@ -351,7 +351,7 @@ function rowHtml(r, lang) {
         (r.help ? `<p class="dn-k-h" data-dk="help">${esc(r.help)}</p>` : "") +
         (r.status ? `<p class="dn-k-status" role="status">${esc(r.status)}</p>` : "") +
         errHtml(r.id, r.error) +
-        formBody(r, lang, !meta && r.readOnly && !r.cancel ? "" : `<div class="dn-k-act${r.cancel ? " dn-k-foot" : ""}">` +
+        formBody(r, lang, !meta && r.readOnly && !r.cancel ? "" : `<div class="dn-k-act${r.cancel ? " dn-k-foot" : ""}${r.oneLineFoot ? " dn-k-foot-line" : ""}">` +
         (aside
           ? btn(aside.label, {
               type: aside.formAction ? "submit" : "button",

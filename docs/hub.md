@@ -170,7 +170,9 @@ decides whether you can change them on your machine:
   Personas, the persona's ⋯ menu has **Change mode and commands…**. Your change
   stays when Hub updates the persona. **Use Hub's value** undoes it.
 - **strict**: Den refuses a local change (code `strict_locked`) and drops any
-  earlier one. Hub's mode also wins over the project's and the install's mode.
+  earlier one. Over the project's or the install's mode, Hub's mode wins only when it is the same
+  or stricter. It never gives a looser mode than the install allows: your mode stays, and the persona
+  says Hub asked for more.
 
 Each persona says where its values came from: Hub default, Local change or Hub
 strict. A stopped agent's details say the same.

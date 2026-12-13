@@ -249,3 +249,13 @@
 .dn-k-mp-opt[aria-current="true"] { font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
 .dn-k-more { align-self: flex-start; font-size: var(--fs-s); color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .dn-k-form > .dn-k-status { margin: 0; font-size: var(--fs-s); }
+@media (max-width: 640px) {
+  .dn-k-form > .dn-k-foot.dn-k-foot-line { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  .dn-k-form > .dn-k-foot.dn-k-foot-line > .dn-k-rep { flex: none; margin-right: auto; }
+  .dn-k-form > .dn-k-foot.dn-k-foot-line > .den-btn { width: auto; flex: none; margin: 0; order: 0; padding-inline: 10px; }
+}
+@media (max-width: 600px) {
+  .dn-k-action[data-dn-end] > .dn-k-act { justify-content: flex-end; }
+  .dn-k-list .den-lrow-stack > .den-lrow-a { flex-basis: 100%; }
+  .dn-k-list .den-lrow-stack .den-lrow-why { white-space: normal; overflow-wrap: anywhere; }
+}

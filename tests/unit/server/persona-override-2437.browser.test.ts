@@ -41,12 +41,22 @@ function fakeHub(req: http.IncomingMessage, res: http.ServerResponse): void {
     res.writeHead(status, { "content-type": "application/json" });
     res.end(JSON.stringify(body));
   };
+  if (u.pathname === "/api/installs/self/github")
+    return send(200, {
+      orgs: [{ org: "acme", access: "all", covered: 3, total: 3 }],
+    });
   if (u.pathname === "/api/personas")
     return send(200, { personas: [ROW], permissions });
   if (u.pathname === `/api/personas/${ROW.slug}`)
     return send(200, { ...ROW, body: "Do the work.", permissions });
   return send(404, {});
 }
+
+const userYml = (more: string) =>
+  fs.writeFileSync(
+    path.join(root, "config", "local", "user.yml"),
+    `web:\n  github_client_id: ""\nhub:\n  url: ${hubUrl}\n  token: "file:${path.join(tmp, "token")}"\n${more}`,
+  );
 
 beforeAll(async () => {
   try {
@@ -69,10 +79,7 @@ beforeAll(async () => {
     path.join(root, "config", "den.yml"),
     "environments: [local]\n",
   );
-  fs.writeFileSync(
-    path.join(root, "config", "local", "user.yml"),
-    `web:\n  github_client_id: ""\nhub:\n  url: ${hubUrl}\n  token: "file:${path.join(tmp, "token")}"\n`,
-  );
+  userYml("");
   fs.mkdirSync(path.join(stateDir, "hub"), { recursive: true });
   fs.writeFileSync(
     path.join(stateDir, "hub", "bound.json"),
@@ -139,9 +146,9 @@ const stoppedAgent = () => {
       id: "reviewer-1",
       persona: "hub.careful-reviewer",
       personaOrigin: "hub",
-      runtime: "claude",
+      runtime: "den-claude",
       workspace: "default",
-      cwd: root,
+      cwd: "/home/maya/acme-web",
       session: { backend: "den-pty", id: "gone" },
       sessionName: "default:reviewer-1",
       startedAt: "2026-12-12T10:00:00.000Z",
@@ -171,6 +178,13 @@ async function pane(width: number, scheme: "light" | "dark"): Promise<Page> {
   return p;
 }
 
+const menuInsideDialog = (p: Page) =>
+  p.evaluate(() => {
+    const box = (s: string) =>
+      document.querySelector(s)!.getBoundingClientRect();
+    return box(".den-popover").right <= box("dialog#dn-settings").right;
+  });
+
 const openMenu = async (p: Page) => {
   await p.locator(ROW_AT).scrollIntoViewIfNeeded();
   await p.click(at("menu|hub.careful-reviewer"));
@@ -186,83 +200,127 @@ const openForm = async (p: Page) => {
 const submit = (p: Page) =>
   p.click(`${FORM} form.dn-k-form button[type="submit"]`);
 
-describe.each([
+const VIEWS: Array<[1280 | 390, "light" | "dark"]> = [
   [1280, "light"],
   [1280, "dark"],
   [390, "light"],
   [390, "dark"],
-] as const)("2437: Hub mode and commands (%i px, %s)", (width, scheme) => {
-  const tag = `${width}-${scheme}`;
+];
 
-  it("default, a local change and back, then strict", async () => {
-    if (!browser) return;
-    permissions = "default";
-    fs.rmSync(path.join(stateDir, "hub-personas"), {
-      recursive: true,
-      force: true,
-    });
-    const p = await pane(width, scheme);
-    await p.waitForSelector(`${ROW_AT} [data-ask="waiting"]`);
-    await p.waitForSelector(chip("hub_default"));
-    await p.locator(ROW_AT).scrollIntoViewIfNeeded();
-    await shot(p, `1-waiting-for-allow-${tag}`);
+describe.each(VIEWS)(
+  "2437: Hub mode and commands (%i px, %s)",
+  (width, scheme) => {
+    const tag = `${width}-${scheme}`;
 
-    await p.click(at("allow|hub.careful-reviewer"));
-    await p.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });
-    await p.click("#den-ap-allow");
-    await p.waitForSelector(`${ROW_AT} [data-ask="allowed"]`, {
-      timeout: 15_000,
-    });
-    await p.locator(ROW_AT).scrollIntoViewIfNeeded();
-    await shot(p, `2-hub-default-${tag}`);
+    it("default, a local change and back, then strict", async () => {
+      if (!browser) return;
+      permissions = "default";
+      fs.rmSync(path.join(stateDir, "agents", "reviewer-1.json"), {
+        force: true,
+      });
+      fs.rmSync(path.join(stateDir, "hub-personas"), {
+        recursive: true,
+        force: true,
+      });
+      const p = await pane(width, scheme);
+      await p.waitForSelector(`${ROW_AT} [data-ask="waiting"]`);
+      await p.waitForSelector(chip("waiting"));
+      expect(
+        await p
+          .locator(`${ROW_AT} .den-lrow-end [data-dn-action]`)
+          .last()
+          .getAttribute("data-dn-action"),
+      ).toBe("agents.personas|allow|hub.careful-reviewer");
+      await p.locator(ROW_AT).scrollIntoViewIfNeeded();
+      await shot(p, `1-waiting-for-allow-${tag}`);
 
-    await openMenu(p);
-    await shot(p, `3-menu-${tag}`);
-    await p.keyboard.press("Escape");
-    await openForm(p);
-    await p.click(`${FORM} label:has(input[value="edits"])`);
-    await shot(p, `4-change-dialog-${tag}`);
-    await submit(p);
-    await p.waitForSelector(chip("local"), { timeout: 15_000 });
-    await p.locator(ROW_AT).scrollIntoViewIfNeeded();
-    await shot(p, `5-local-change-${tag}`);
+      await p.click(at("allow|hub.careful-reviewer"));
+      await p.waitForSelector("#den-ap-dlg[open]", { timeout: 15_000 });
+      await p.click("#den-ap-allow");
+      await p.waitForSelector(`${ROW_AT} [data-ask="allowed"]`, {
+        timeout: 15_000,
+      });
+      await p.locator(ROW_AT).scrollIntoViewIfNeeded();
+      await shot(p, `2-hub-default-${tag}`);
 
-    await openForm(p);
-    await shot(p, `6-back-to-hub-${tag}`);
-    await p.click(`${FORM} [data-dn-action="useHub"]`);
-    await p.waitForSelector(chip("hub_default"), { timeout: 15_000 });
+      await openMenu(p);
+      expect(await menuInsideDialog(p)).toBe(true);
+      await shot(p, `3-menu-${tag}`);
+      await p.keyboard.press("Escape");
+      await openForm(p);
+      await shot(p, `4-dialog-first-open-${tag}`);
+      await p.click(`${FORM} label:has(input[value="edits"])`);
+      await submit(p);
+      await p.waitForSelector(chip("local"), { timeout: 15_000 });
+      await p.locator(ROW_AT).scrollIntoViewIfNeeded();
+      await shot(p, `5-local-change-${tag}`);
 
-    permissions = "strict";
-    await read(p);
-    await p.waitForSelector(chip("hub_strict"));
-    await p.waitForSelector(`${ROW_AT} [data-why="strict_locked"]`);
-    await p.locator(ROW_AT).scrollIntoViewIfNeeded();
-    await shot(p, `7-strict-${tag}`);
-    await openMenu(p);
-    expect(await p.locator('.pe-menu [data-mx="override"]').count()).toBe(0);
-    await shot(p, `8-strict-menu-${tag}`);
-    await p.context().close();
-  }, 180_000);
+      await openForm(p);
+      const centers = await p
+        .locator(`${FORM} .dn-k-foot button`)
+        .evaluateAll((all) => [
+          ...new Set(
+            all.map((b) =>
+              Math.round(
+                b.getBoundingClientRect().top +
+                  b.getBoundingClientRect().height / 2,
+              ),
+            ),
+          ),
+        ]);
+      expect(centers).toHaveLength(1);
+      await shot(p, `6-back-to-hub-${tag}`);
+      await p.click(`${FORM} [data-dn-action="useHub"]`);
+      await p.waitForSelector(chip("hub_default"), { timeout: 15_000 });
 
-  it("a stopped agent's details say where each value came from", async () => {
-    if (!browser) return;
-    permissions = "strict";
-    stoppedAgent();
-    const p = await pane(width, scheme);
-    await p.goto(`${base()}/agents`);
-    const fold = p.locator('#agl [data-id="reviewer-1"]');
-    await fold.waitFor({ state: "attached", timeout: 30_000 });
-    if (!(await fold.isVisible())) await p.click("#agl .ag-stopped-t");
-    await fold.click();
-    await p.waitForSelector('.den-agd [data-perm="commands"]', {
-      timeout: 15_000,
-    });
-    expect(
-      await p
-        .locator('.den-agd [data-perm="mode"]')
-        .getAttribute("data-from"),
-    ).toBe("hub_strict");
-    await shot(p, `9-agent-details-${tag}`);
-    await p.context().close();
-  }, 120_000);
-});
+      permissions = "strict";
+      await read(p);
+      await p.waitForSelector(chip("hub_strict"));
+      await p.waitForSelector(`${ROW_AT} [data-why="strict_locked"]`);
+      await p.locator(ROW_AT).scrollIntoViewIfNeeded();
+      await shot(p, `7-strict-${tag}`);
+      await openMenu(p);
+      expect(await p.locator('.pe-menu [data-mx="override"]').count()).toBe(0);
+      expect(await menuInsideDialog(p)).toBe(true);
+      await shot(p, `9-strict-menu-${tag}`);
+      await p.keyboard.press("Escape");
+
+      userYml("agents:\n  default_mode: edits\n");
+      await read(p);
+      await p.waitForSelector(`${ROW_AT} [data-why="hub_wants_more"]`);
+      await p.locator(ROW_AT).scrollIntoViewIfNeeded();
+      await shot(p, `8-strict-hub-asks-more-${tag}`);
+      userYml("");
+      await p.context().close();
+    }, 180_000);
+
+    it("a stopped agent's details say where each value came from", async () => {
+      if (!browser) return;
+      permissions = "strict";
+      stoppedAgent();
+      const p = await pane(width, scheme);
+      await p.goto(`${base()}/agents`);
+      const stopped = p.locator('#agl [data-agent="reviewer-1"] button.agr');
+      await stopped.waitFor({ state: "attached", timeout: 30_000 });
+      if (!(await stopped.isVisible()))
+        await p.click("#agl details[data-stopped] > summary");
+      await stopped.click();
+      await p.waitForSelector('.den-agd [data-perm="commands"]', {
+        timeout: 15_000,
+      });
+      expect(
+        await p
+          .locator(".den-agd .den-lrow-chip")
+          .first()
+          .evaluate((e) => getComputedStyle(e).borderTopStyle),
+      ).toBe("solid");
+      expect(
+        await p
+          .locator('.den-agd [data-perm="mode"]')
+          .getAttribute("data-from"),
+      ).toBe("hub_strict");
+      await shot(p, `10-agent-details-${tag}`);
+      await p.context().close();
+    }, 120_000);
+  },
+);

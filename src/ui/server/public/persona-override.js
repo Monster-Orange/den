@@ -12,30 +12,62 @@ export function sourceOf(p) {
   return froms.includes("hub_default") ? "hub_default" : null;
 }
 
-export function sourceChip(p) {
-  const from = sourceOf(p);
+export function sourceChip(p, ask) {
+  const from = ask && !ask.allowed ? "waiting" : sourceOf(p);
   return from
     ? [
-        `<span class="tagx" data-chip="source" data-from="${from}" translate="no">${esc(t(`pe.from.${from}`))}</span>`,
+        `<span class="den-lrow-chip" data-chip="source" data-from="${from}" translate="no">${esc(t(`pe.from.${from}`))}</span>`,
       ]
     : [];
 }
 
-export const strictNote = (p) =>
+const RANK = Object.fromEntries(INTENTS.map((m, i) => [m, i]));
+
+const words = ({ mode, commands, runtime }) =>
+  [mode ? t(`pm.${mode}`) : "", (commands ?? []).join(", "), runtime ?? ""]
+    .filter(Boolean)
+    .join(" · ");
+
+const hubsValue = (ask) => ({
+  mode: ask?.mode ?? "ask",
+  commands: ask?.allowedCommands,
+});
+
+const strictNote = (p) =>
   p.permissionLocked
     ? `<span class="pe-why" data-why="strict_locked">${esc(t("pe.ov.locked"))}</span>`
     : "";
 
-export function localLine(p) {
-  if (sourceOf(p) !== "local") return "";
-  const what = [
-    t(`pm.name.${p.permission || "ask"}`),
-    (p.allowedCommands ?? []).join(", "),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  return `<span class="pe-ask" data-now="local">${esc(t("pe.ov.now", { what }))}</span>`;
+function permLine(p, ask, installMode) {
+  const local = sourceOf(p) === "local";
+  const waiting = ask && !ask.allowed;
+  if (!ask && !sourceOf(p)) return "";
+  const hubs = p.hubLock?.mode;
+  const held = hubs && installMode && RANK[hubs] > RANK[installMode];
+  const now = waiting
+    ? { mode: ask.mode, commands: ask.allowedCommands, runtime: ask.runtime }
+    : {
+        mode: held ? installMode : p.permission || "ask",
+        commands: p.allowedCommands,
+      };
+  const state = local
+    ? 'data-now="local"'
+    : ask
+      ? `data-ask="${waiting ? "waiting" : "allowed"}"`
+      : "data-now";
+  return (
+    `<span class="pe-ask" ${state}>${esc(t("pe.ov.row", { what: words(now) }))}</span>` +
+    (local
+      ? `<span class="pe-why" data-hubs>${esc(t("pe.ov.hubs", { what: words(hubsValue(ask)) }))}</span>`
+      : "") +
+    (held
+      ? `<span class="pe-why" data-why="hub_wants_more">${esc(t("pe.ov.more", { mode: t(`pm.${hubs}`) }))}</span>`
+      : "")
+  );
 }
+
+export const permLines = (p, ask, installMode) =>
+  strictNote(p) + permLine(p, ask, installMode);
 
 export function overrideItem(p, item) {
   if (p.origin !== "hub") return "";
@@ -57,7 +89,7 @@ export function overrideBody(p, { permission, allowedCommands }) {
   return Object.keys(body).length ? body : null;
 }
 
-export async function openOverride(p, { onSaved }) {
+export async function openOverride(p, { hubAsk, onSaved }) {
   const [{ formDialog }] = await Promise.all([
     import("/kit/settings-shell.js"),
     import("/page-kit/ui/dialog-den.js").then((m) => m.useDenWords()),
@@ -76,6 +108,7 @@ export async function openOverride(p, { onSaved }) {
       title: t("pe.ov.title", { n: personaName(p) }),
       form: {
         submit: t("pe.ov.save"),
+        oneLineFoot: true,
         cancel: { label: t("ag.cancel"), action: "cancel" },
         ...(overridden
           ? {
@@ -92,6 +125,9 @@ export async function openOverride(p, { onSaved }) {
             id: ID.mode,
             name: "permission",
             label: t("pe.perms"),
+            ...(overridden
+              ? { help: t("pe.ov.hubs", { what: words(hubsValue(hubAsk)) }) }
+              : {}),
             style: "seg",
             value: p.permission || "ask",
             options: INTENTS.map((m) => ({ value: m, label: t(`pm.${m}`) })),

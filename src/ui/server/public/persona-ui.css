@@ -607,6 +607,12 @@
   max-width: 240px;
   padding: 4px 8px;
 }
+@media (max-width: 600px) {
+  .pe-desc {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
 .pe-menu {
   display: grid;
   gap: 2px;

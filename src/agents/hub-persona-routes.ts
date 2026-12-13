@@ -18,6 +18,7 @@ import {
   setHubPersonaOverride,
   type HubOverrideRefusal,
 } from "./hub-persona-override.js";
+import { installPermissionOf } from "./permission-modes.js";
 import { personas } from "./personas-cli.js";
 import { agentsConfig } from "./rows-cli.js";
 
@@ -48,7 +49,12 @@ function paneBody(d: AgentsResolved) {
   const agentCounts: Record<string, number> = {};
   for (const r of listRecords(d.stateDir()))
     agentCounts[r.persona] = (agentCounts[r.persona] ?? 0) + 1;
-  return { hub: currentHubPane(d.stateDir()), agentCounts };
+  const installMode = installPermissionOf(d);
+  return {
+    hub: currentHubPane(d.stateDir()),
+    agentCounts,
+    ...(installMode ? { installMode } : {}),
+  };
 }
 
 async function copy(

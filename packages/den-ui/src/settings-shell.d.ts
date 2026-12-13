@@ -99,6 +99,7 @@ export interface ShellFormRow extends ShellForm, SettingLineOptions {
   rows: (({ kind: "text" } & ShellTextRow) | ({ kind: "picker" } & ShellPickerRow) | ({ kind: "toggle" } & SettingRowOptions) | ({ kind: "toggles" } & ShellTogglesRow) | ({ kind: "multipicker"; name?: string } & ShellMultiPickerRow) | ShellFormGroup | ShellFormValue)[];
   submit?: string;
   cancel?: { label?: string; href?: string; inPane?: boolean; action?: string };
+  oneLineFoot?: boolean;
   aside?: { label: string; formAction?: string; action?: string; danger?: boolean; confirm?: ShellButton["confirm"] };
   danger?: boolean;
   error?: string;
