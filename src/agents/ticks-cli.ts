@@ -204,7 +204,11 @@ export async function rotationTick(
   const policyOf = policyResolver(d);
   const gap = o.askGapMs ?? ROTATION_ASK_GAP_MS;
   const send = o.send ?? sendFirstInstruction;
-  for (const rec of listRecords(d.stateDir())) {
+  const records = listRecords(d.stateDir());
+  const running = records.filter(
+    (r) => !r.stoppedAt && r.session && !sessionOf(sessions, r)?.exited,
+  );
+  for (const rec of records) {
     const who = { agent: rec.id, workspace: rec.workspace };
     try {
       const s = rec.session ? sessionOf(sessions, rec) : undefined;
@@ -215,7 +219,7 @@ export async function rotationTick(
         if (back) events.push(back);
         continue;
       }
-      if (await endFinishedWorker(d, rec, s, pol, now, o)) {
+      if (await endFinishedWorker(d, rec, s, pol, running, now, o)) {
         events.push({ kind: "ended", ...who });
         continue;
       }
