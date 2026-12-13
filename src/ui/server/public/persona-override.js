@@ -96,11 +96,17 @@ export async function openOverride(p, { hubAsk, onSaved }) {
   ]);
   const url = `/api/personas/${encodeURIComponent(p.id)}/hub-override`;
   const overridden = sourceOf(p) === "local";
-  const save = async (body) => {
-    await window.denShell.api("POST", url, body);
+  const save = async (body, button) => {
+    const r = await window.denShell.busyAction(
+      "save",
+      (headers) => window.denShell.api("POST", url, body, { headers }),
+      { button },
+    );
+    if (!r) return false;
     forgetPersonaDetails();
     window.denShell?.toast?.(t("pe.ov.saved", { n: personaName(p) }));
     void onSaved?.();
+    return true;
   };
   const fd = formDialog(
     {
@@ -156,14 +162,9 @@ export async function openOverride(p, { hubAsk, onSaved }) {
       onAction: async (action) => {
         if (action === "cancel") return fd.close();
         if (action !== "useHub") return;
-        try {
-          await save({ clear: true });
-          fd.close();
-        } catch (err) {
-          window.denShell?.errorToast?.(err);
-        }
+        if (await save({ clear: true })) fd.close();
       },
-      onSubmit: async (data) => {
+      onSubmit: async (data, { submitter }) => {
         const form = new FormData(fd.form);
         const body = overrideBody(p, {
           permission: String(form.get("permission") ?? data.permission),
@@ -176,7 +177,7 @@ export async function openOverride(p, { hubAsk, onSaved }) {
             ),
           ],
         });
-        if (body) await save(body);
+        if (body && !(await save(body, submitter))) throw new Error("");
       },
     },
   );
