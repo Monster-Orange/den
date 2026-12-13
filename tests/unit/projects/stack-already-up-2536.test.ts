@@ -210,3 +210,60 @@ describe("issue 2536: services in a profile the stack enables", () => {
     expect(await names(profiles)).toEqual(expected);
   });
 });
+
+describe("issue 2536: only a service compose surely starts is required", () => {
+  const required = async (...files: string[]) => {
+    const { upServiceNames } =
+      await import("../../../src/projects/stacks/targets.js");
+    const dir = fs.mkdtempSync(path.join(tmp, "forms-"));
+    const names = files.map((text, i) => {
+      write(path.join(dir, `${i}.yml`), text);
+      return `${i}.yml`;
+    });
+    const s = status.loadStackContext("default").stacks.shop!;
+    return upServiceNames({
+      ...s,
+      repoPath: dir,
+      dir: undefined,
+      files: names,
+      profiles: [],
+      entrypoint: "cache",
+    }).sort();
+  };
+  const base = "services:\n  a:\n    image: x\n  b:\n    image: x\n";
+
+  it.each([
+    ["replicas from a variable", "    deploy:\n      replicas: ${N:-0}\n"],
+    ["scale from a variable", "    scale: ${N:-0}\n"],
+    ["a plain scale of 0", "    scale: 0\n"],
+    ["extends another service", "    extends:\n      file: c.yml\n      service: z\n"],
+  ])("not required: %s", async (_form, more) => {
+    expect(await required(base + more)).toEqual(["a"]);
+  });
+
+  it("not required: replicas 0 that a second file's deploy does not replace", async () => {
+    expect(
+      await required(
+        `${base}    deploy:\n      replicas: 0\n`,
+        "services:\n  b:\n    deploy:\n      resources: {}\n",
+      ),
+    ).toEqual(["a"]);
+  });
+
+  it("not required: a service an override resets", async () => {
+    expect(await required(base, "services:\n  b: !reset null\n")).toEqual(["a"]);
+  });
+
+  it("required: a plain replica count above 0", async () => {
+    expect(await required(`${base}    deploy:\n      replicas: 2\n`)).toEqual([
+      "a",
+      "b",
+    ]);
+  });
+
+  it("the stack's entrypoint stays required unless it is certainly off", async () => {
+    const cache = "services:\n  cache:\n    image: x\n";
+    expect(await required(`${cache}    scale: \${N:-1}\n`)).toEqual(["cache"]);
+    expect(await required(`${cache}    scale: 0\n`)).toEqual([]);
+  });
+});
