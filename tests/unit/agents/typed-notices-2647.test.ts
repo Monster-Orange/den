@@ -24,6 +24,7 @@ async function terminal(
     drawAfterMs?: number | null;
     swallow?: number;
     onBody?: () => void;
+    afterEnter?: (submitted: string) => string;
   } = {},
 ) {
   const r = await rig();
@@ -39,14 +40,20 @@ async function terminal(
   const most = { copies: 0 };
   const queue: string[] = [];
   let timer: NodeJS.Timeout | undefined;
+  let after: string | undefined;
+  let presses = 0;
+  let erases = 0;
   const draw = () =>
-    pty.emit(`\x1b[2J\x1b[H⏺ working\r\n> ${box}\r\n${"─".repeat(40)}`);
+    pty.emit(
+      after ?? `\x1b[2J\x1b[H⏺ working\r\n> ${box}\r\n${"─".repeat(40)}`,
+    );
   const apply = (key: string) => {
     if (key === "\x15") box = "";
     else if (key === "\r") {
       if (swallow > 0) swallow--;
       else if (box) {
         submitted.push(box);
+        after = o.afterEnter?.(box);
         box = "";
       }
     } else box += key;
@@ -58,6 +65,8 @@ async function terminal(
   };
   pty.write = (b: Buffer) => {
     const key = b.toString();
+    if (key === "\r") presses++;
+    if (key === "\x15") erases++;
     if (key.includes("gw-2647")) o.onBody?.();
     queue.push(key);
     if (o.drawAfterMs === null) return;
@@ -87,6 +96,8 @@ async function terminal(
     queue,
     flush,
     box: () => box,
+    presses: () => presses,
+    erases: () => erases,
     type: (text: string) => {
       box += text;
       draw();
@@ -118,22 +129,22 @@ describe("issue 2647: a notice is never left in the box", () => {
     expect([t.submitted.length, t.most.copies]).toEqual([1, 1]);
   }, 60_000);
 
-  it("Enter is swallowed once: pressed again, and only then counted sent", async () => {
+  it("Enter is swallowed: one press a try, and the next try sends the same copy", async () => {
     const t = await terminal({ swallow: 1 });
+    expect(await t.send()).toBe(false);
+    expect([t.presses(), t.submitted.length]).toEqual([1, 0]);
     expect(await t.send()).toBe(true);
-    expect([t.submitted.length, t.box()]).toEqual([1, ""]);
+    expect([t.presses(), t.submitted.length, t.most.copies]).toEqual([2, 1, 1]);
   }, 60_000);
 
-  it("Enter never lands: not counted sent; the next try sends it without a second copy", async () => {
-    const t = await terminal({ swallow: 2 });
-    expect(await t.send()).toBe(false);
-    expect(t.submitted).toHaveLength(0);
-    expect(await t.send()).toBe(true);
-    expect([t.submitted.length, t.most.copies]).toEqual([1, 1]);
+  it("Enter never lands: never counted sent, never a second copy", async () => {
+    const t = await terminal({ swallow: 3 });
+    for (let i = 0; i < 3; i++) expect(await t.send()).toBe(false);
+    expect([t.presses(), t.submitted.length, t.most.copies]).toEqual([3, 0, 1]);
   }, 60_000);
 
   it("the person deletes the unsent notice: it is sent again", async () => {
-    const t = await terminal({ swallow: 2 });
+    const t = await terminal({ swallow: 1 });
     expect(await t.send()).toBe(false);
     t.empty();
     await settle();
@@ -162,6 +173,41 @@ describe("issue 2647: a notice is never left in the box", () => {
     });
     expect(sent).toBe(false);
     expect(t.submitted).toHaveLength(0);
+  }, 60_000);
+
+  it.each([
+    [
+      "no rule",
+      (was: string) =>
+        `\x1b[2J\x1b[H> ${was}\r\n\r\n⏺ Thinking\r\n\r\n Something new wants an answer\r\n   Yes, go ahead\r\n   No\r\n`,
+    ],
+    [
+      "a rule under the echo",
+      (was: string) =>
+        `\x1b[2J\x1b[H> ${was}\r\n${"─".repeat(40)}\r\n Something new wants an answer\r\n   Yes, go ahead\r\n   No, and say what to do\r\n`,
+    ],
+  ])(
+    "Enter lands and a dialog Den doesn't know covers the box (%s): no further key",
+    async (_name, covered) => {
+      const t = await terminal({ afterEnter: covered });
+      await t.send();
+      await t.send();
+      expect(t.presses()).toBe(1);
+      expect(t.submitted).toHaveLength(1);
+      expect(t.erases()).toBe(0);
+    },
+    60_000,
+  );
+
+  it("a dialog Den doesn't know hides the text before it shows: nothing erased", async () => {
+    const t = await terminal({ drawAfterMs: null });
+    const done = t.send();
+    await new Promise((r) => setTimeout(r, 500));
+    t.r.made[0].emit(
+      "\x1b[2J\x1b[H> earlier\r\n\r\n Something new wants an answer\r\n   Yes, go ahead\r\n   No, and say what to do instead of that\r\n",
+    );
+    expect(await done).toBe(false);
+    expect([t.presses(), t.erases()]).toEqual([0, 0]);
   }, 60_000);
 
   it("a watcher pass while Den is still typing does not count it landed", async () => {
