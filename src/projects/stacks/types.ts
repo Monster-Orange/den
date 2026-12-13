@@ -9,6 +9,7 @@ export interface StackConfig {
   uses: string[];
   env: Record<string, string>;
   profiles: string[];
+  entrypoint?: string;
   healthchecks?: Record<string, string[]>;
   serviceEnv?: Record<string, Record<string, string>>;
   secretEnv?: Record<string, string>;

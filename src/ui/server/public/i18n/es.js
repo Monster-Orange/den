@@ -818,6 +818,10 @@
       "No hay token de inicio de sesión; solo hace falta con «Mantener los agentes al cerrar sesión».",
     "keep.processLocal":
       "Solo en este proceso: se guarda hasta que Den se reinicie.",
+    "keep.gap.store":
+      "El servicio siempre activo no puede abrir el token de {store} en el llavero de inicio de sesión. Guarda ese token en un archivo o desactiva esta opción.",
+    "keep.gap.gh":
+      "El servicio siempre activo no puede abrir el token de gh en el llavero de inicio de sesión. Ejecuta gh auth login --insecure-storage o desactiva esta opción.",
     "keep.keyring":
       "{store} guarda su token en el llavero de inicio de sesión y el servicio siempre activo no puede abrirlo. Desactiva «Mantener los agentes al cerrar sesión» y vuelve a guardar el token de acceso.",
     "keep.keyring.store": "El almacén de secretos",
@@ -5773,5 +5777,10 @@
       "Proyecto",
     "set.agents.list_view.o.mine":
       "Mi orden",
+    "ag.markSeen": "Marcar todo como visto",
+    "ag.markedSeen": "{n} agentes terminados marcados como vistos",
+    "ag.markedSeen.one": "{n} agente terminado marcado como visto",
+    "ag.import": "Importar…",
+    "ag.startMore": "Más formas de iniciar un agente",
   };
 })((window.denMessages = window.denMessages || {}));
