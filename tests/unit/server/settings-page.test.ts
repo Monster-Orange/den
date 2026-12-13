@@ -63,7 +63,6 @@ describe("search", () => {
       [
         "server",
         [
-          "server.login_env",
           "server.sessions_max",
           "server.sessions_close_grace",
           "server.sessions_size_claim_grace",
