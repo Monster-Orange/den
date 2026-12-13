@@ -107,6 +107,8 @@ function newestRun(
   for (const raw of suites.nodes) {
     const s = obj(raw);
     if (obj(obj(s?.workflowRun)?.file)?.path !== RELEASE_WORKFLOW) continue;
+    if (obj(arr(obj(s?.checkRuns)?.nodes)[0])?.conclusion === "SKIPPED")
+      continue;
     const at = time(s?.createdAt);
     if (!Number.isFinite(at)) continue;
     if (!best || at > best.at)
@@ -206,7 +208,7 @@ function refusedPromote(
   if (t === "unknown") return { ok: false };
   if (!t?.promote || !["FAILURE", "ERROR"].includes(t.promote.state))
     return NONE;
-  const m = /^step=(.+) code=(\S+)$/.exec(t.promote.note);
+  const m = /^step=(.+) code=(\S+)/.exec(t.promote.note);
   return {
     ok: true,
     facts: [

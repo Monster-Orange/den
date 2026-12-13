@@ -20,7 +20,7 @@ const NO_RUN_MS = 15 * 60_000;
 const DEV_TAG = /^v(\d+)\.(\d+)\.(\d+)-dev\.(\d+)$/;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
-function newestDevTag(tags) {
+const devTags = (tags) => {
   const parts = (t) => DEV_TAG.exec(t).slice(1).map(Number);
   return tags
     .filter((t) => DEV_TAG.test(t))
@@ -28,7 +28,50 @@ function newestDevTag(tags) {
       const [x, y] = [parts(a), parts(b)];
       const i = x.findIndex((n, j) => n !== y[j]);
       return i < 0 ? 0 : y[i] - x[i];
-    })[0];
+    });
+};
+
+const versionOf = (tag) => tag.slice(1).replace(/-dev\.\d+$/, "");
+
+const namesTag = (description, tag) =>
+  new RegExp(`(^|\\s)${tag.replace(/\./g, "\\.")}(?![\\w.-])`).test(
+    String(description ?? ""),
+  );
+
+const counted = (text, toRun) =>
+  toRun ? `${text} fail_to_run=${toRun}` : text;
+
+export function allStatuses(gh, repo, sha) {
+  return JSON.parse(
+    gh(
+      "api",
+      `repos/${repo}/commits/${sha}/statuses?per_page=100`,
+      "--paginate",
+      "--slurp",
+    ),
+  ).flat();
+}
+
+function requiredItems(git) {
+  const file = ".github/release-required-items";
+  if (!git(["ls-tree", "origin/main", "--", file])) return [];
+  const lines = git(["show", `origin/main:${file}`])
+    .split(/\s+/)
+    .filter(Boolean);
+  if (lines.some((n) => !/^\d+$/.test(n)))
+    throw new Step("required-item", "bad-required-list");
+  return lines;
+}
+
+function checkItems(git, statuses, tag) {
+  for (const n of requiredItems(git)) {
+    const s = statuses.find((x) => x.context === `release/bed-item/${n}`);
+    let code;
+    if (!s) code = "bed-item-missing";
+    else if (s.state !== "success") code = "bed-item-not-passed";
+    else if (!namesTag(s.description, tag)) code = "bed-item-other-tag";
+    if (code) throw new Step(`bed-item-${n}`, code);
+  }
 }
 
 function checkCommit(deps, { dev, sha, version }) {
@@ -50,14 +93,14 @@ function checkCommit(deps, { dev, sha, version }) {
   }
 }
 
-const relHead = (git, version) =>
-  git(["ls-remote", "origin", `refs/heads/rel/${version}`]).split(/\s/)[0];
+const relHead = (git, tag) =>
+  git(["ls-remote", "origin", `refs/heads/rel/${tag.slice(1)}`]).split(/\s/)[0];
 
-async function versionCommit(deps, { dev, version }) {
+async function versionCommit(deps, { dev, tag, version }) {
   const { git, signingKey: key } = deps;
-  const branch = `rel/${version}`;
+  const branch = `rel/${tag.slice(1)}`;
   const head = await tryStep("rel-branch", () => {
-    const at = relHead(git, version);
+    const at = relHead(git, tag);
     if (at) git(["fetch", "origin", `refs/heads/${branch}`]);
     return at;
   });
@@ -81,8 +124,12 @@ async function versionCommit(deps, { dev, version }) {
   return sha;
 }
 
-async function follow(deps, { dev, version, pending }) {
-  const sha = relHead(deps.git, version);
+async function follow(deps, { dev, tag, pending }, at) {
+  const note = String(pending.description ?? "");
+  const sha =
+    /\bsha=([0-9a-f]{40})\b/.exec(note)?.[1] ?? relHead(deps.git, tag);
+  at.dev = dev;
+  at.toRun = /\bfail_to_run=(\d+)/.exec(note)?.[1];
   const since = Date.parse(pending.created_at ?? "") || deps.now();
   const run = (await deps.runs()).find(
     (r) =>
@@ -90,18 +137,18 @@ async function follow(deps, { dev, version, pending }) {
       !(Date.parse(r.createdAt) < since - 60_000),
   );
   if (!run) {
-    if (deps.now() - since < NO_RUN_MS) return { code: "running", sha };
+    if (deps.now() - since < NO_RUN_MS) return { code: "running", tag, sha };
     throw new Step("dispatch", "run-missing");
   }
-  if (run.status !== "completed") return { code: "running", sha };
+  if (run.status !== "completed") return { code: "running", tag, sha };
   if (run.conclusion === "success") {
     await deps.post(dev, {
       context: PROMOTE_CONTEXT,
       state: "success",
-      description: "promoted",
+      description: counted("promoted", at.toRun),
       target_url: run.url,
     });
-    return { code: "promoted", sha };
+    return { code: "promoted", tag, sha };
   }
   const jobs = await deps.jobs(run.databaseId);
   const job = jobs.find((j) => j.conclusion === "failure");
@@ -110,32 +157,51 @@ async function follow(deps, { dev, version, pending }) {
   throw stop;
 }
 
+async function readCandidate(deps, tag) {
+  const dev = deps.git(["rev-parse", `${tag}^{commit}`]);
+  const statuses = await tryStep("bed", () => deps.statuses(dev));
+  const newest = (context) => statuses.find((s) => s.context === context);
+  return { tag, dev, statuses, newest, last: newest(PROMOTE_CONTEXT) };
+}
+
 async function promote(deps, at) {
   const { git } = deps;
   await tryStep("fetch", () => git(["fetch", "origin", "--tags"]));
-  const tag = newestDevTag(git(["tag", "-l", "v*-dev.*"]).split("\n"));
-  if (!tag) return { code: "no-dev-tag" };
-  const version = tag.slice(1).replace(/-dev\.\d+$/, "");
+  const tags = devTags(git(["tag", "-l", "v*-dev.*"]).split("\n"));
+  if (!tags.length) return { code: "no-dev-tag" };
+  const branches = git(["ls-remote", "origin", "refs/heads/rel/*"]);
+  const recent = [...new Set(tags.map(versionOf))].slice(0, 2);
+  const watched = tags.filter(
+    (t, i) =>
+      i === 0 ||
+      (recent.includes(versionOf(t)) &&
+        namesTag(branches.replace(/refs\/heads\/rel\//g, "v"), t)),
+  );
+  let head;
+  for (const t of watched) {
+    const c = await readCandidate(deps, t);
+    head ??= c;
+    if (c.last?.state === "pending")
+      return follow(deps, { dev: c.dev, tag: t, pending: c.last }, at);
+  }
+  const { tag, dev, statuses, newest, last } = head;
+  const version = versionOf(tag);
+  if (last?.state === "success") return { code: "promoted", tag };
   if (git(["tag", "-l", `v${version}`])) return { code: "released", tag };
-  const dev = git(["rev-parse", `${tag}^{commit}`]);
-  const statuses = await tryStep("bed", () => deps.statuses(dev));
-  const newest = (context) => statuses.find((s) => s.context === context);
   const verdict = newest(BED_CONTEXT);
   if (verdict?.state !== "success") return { code: "no-pass", tag };
-  if (!cleanPass(verdict.description, tag))
-    return { code: "bed-not-clean", tag };
+  if (!namesTag(verdict.description, tag))
+    return { code: "bed-other-tag", tag };
   at.dev = dev;
-  const last = newest(PROMOTE_CONTEXT);
-  if (last?.state === "success") return { code: "promoted", tag };
-  if (last?.state === "pending")
-    return { tag, ...(await follow(deps, { dev, version, pending: last })) };
+  at.toRun = /\+(\d+) FAIL_TO_RUN/.exec(verdict.description)?.[1];
   if (last && !deps.retry) return { code: "refused-before", tag };
-  const sha = await versionCommit(deps, { dev, version });
+  checkItems(git, statuses, tag);
+  const sha = await versionCommit(deps, { dev, tag, version });
   await tryStep("status", () =>
     deps.post(dev, {
       context: PROMOTE_CONTEXT,
       state: "pending",
-      description: "dispatched",
+      description: counted(`dispatched sha=${sha}`, at.toRun),
       target_url: deps.link,
     }),
   );
@@ -143,11 +209,12 @@ async function promote(deps, at) {
   return { code: "dispatched", tag, sha };
 }
 
-export function cleanPass(description, tag) {
-  const text = String(description ?? "");
-  if (/FAIL|waiv/i.test(text)) return false;
-  const named = tag.replace(/\./g, "\\.");
-  return new RegExp(`^bed PASS for ${named}(?![\\w.-])`).test(text);
+function alreadyAlerted(file, key) {
+  try {
+    return fs.readFileSync(file, "utf8") === key;
+  } catch {
+    return false;
+  }
 }
 
 export async function runPromote(deps) {
@@ -155,6 +222,7 @@ export async function runPromote(deps) {
   const at = {};
   try {
     const r = await promote(deps, at);
+    fs.rmSync(`${deps.lockDir}.alerted`, { force: true });
     deps.out(`promote: ${r.code}${r.tag ? ` ${r.tag}` : ""}`);
     return r;
   } catch (e) {
@@ -163,13 +231,21 @@ export async function runPromote(deps) {
     const detail = redact(stop.cause?.message);
     if (detail) deps.out(`promote: detail ${detail}`);
     const link = stop.link ?? deps.link;
-    await deps.alert({ step: stop.step, code: stop.code, link });
+    const seen = `${deps.lockDir}.alerted`;
+    const key = `${stop.step} ${stop.code} ${at.dev ?? ""}`;
+    if (!alreadyAlerted(seen, key)) {
+      await deps.alert({ step: stop.step, code: stop.code, link });
+      fs.writeFileSync(seen, key);
+    }
     if (at.dev)
       await deps
         .post(at.dev, {
           context: PROMOTE_CONTEXT,
           state: "failure",
-          description: `step=${stop.step} code=${stop.code}`.slice(0, 140),
+          description: counted(
+            `step=${stop.step} code=${stop.code}`,
+            at.toRun,
+          ).slice(0, 140),
           target_url: link,
         })
         .catch((x) => deps.out(`promote: unrecorded ${redact(x.message)}`));
@@ -238,10 +314,7 @@ function realDeps(env, retry) {
         });
     },
     link: `https://github.com/${repo}/actions/workflows/release.yml`,
-    statuses: async (sha) =>
-      JSON.parse(
-        gh("api", `repos/${repo}/commits/${sha}/statuses?per_page=100`),
-      ),
+    statuses: async (sha) => allStatuses(gh, repo, sha),
     post: async (sha, s) =>
       gh(
         "api",

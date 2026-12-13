@@ -243,3 +243,20 @@ describe("issue 2477: what the backstop watches, with Releases off", () => {
     ).toBe(false);
   });
 });
+
+describe("issue 2477: a release.yml dry run is not a promote", () => {
+  const published = (conclusion: string) => ({
+    ...run(2, "COMPLETED", "SUCCESS"),
+    checkRuns: { nodes: [{ conclusion }] },
+  });
+
+  it.each([
+    ["SKIPPED", ["bell.m.stuckBed"]],
+    ["SUCCESS", []],
+  ])("a successful run whose publish job is %s", async (publish, keys) => {
+    const w = setup([bed(30)], { suites: [published(publish)] });
+    await stuckTick(w.d);
+    expect(w.keys()).toEqual(keys);
+    expect(w.queries[0]).toContain('checkName:"publish"');
+  });
+});
