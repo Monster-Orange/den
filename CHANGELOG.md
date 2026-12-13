@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.110] - unreleased
 
+### Added
+
+- A project's point of contact is told when an action in Hub is waiting for a person's decision (issue 2600). It can't approve or deny it.
+
 ## [0.4.109] - 2026-12-13
 
 ### Migrations
