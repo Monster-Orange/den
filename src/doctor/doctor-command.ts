@@ -594,12 +594,14 @@ export async function defaultWhereDeps(): Promise<WhereDeps> {
   const { agentsWithoutSignIn } =
     await import("../shared/agents/signin-token.js");
   const { readWebPort } = await import("../edge/config.js");
+  const { machineGaps } = await import("../shared/agents/always-on-check.js");
   const { getDistRoot } = await import("../shared/paths.js");
   const { connectHost } = await import("../sessions/client.js");
   const { sessionPaths } = await import("../sessions/paths.js");
   return {
     cli: product().cli,
     platform: process.platform,
+    alwaysGaps: () => machineGaps(os.homedir(), getDistRoot()),
     server: async () => {
       const port = readWebPort(getDistRoot());
       const res = await fetch(`${denWebBase(port)}/api/server-info`, {
