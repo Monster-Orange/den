@@ -4,6 +4,8 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.110] - unreleased
+
 ## [0.4.109] - 2026-12-13
 
 ### Migrations
