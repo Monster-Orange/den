@@ -749,12 +749,10 @@ import {
 } from "../../shared/cli-command.js";
 import { graphPrefs, patchStoredGraph } from "../../projects/graph-prefs.js";
 import {
-  agentsLayout,
-  helpersShown,
-  patchAgentsLayout,
+  agentPrefs,
+  patchAgentPrefs,
   coachCounts,
   patchCoachPrefs,
-  patchHelpersShown,
 } from "./agents-layout-pref.js";
 import {
   bellFoldDays,
@@ -5929,7 +5927,7 @@ async function handleRequest(
   ) {
     const why = fixtureScopeRefusal(
       req.method ?? "GET",
-      pathname,
+      url,
       routeClass(req.method ?? "GET", pathname),
     );
     if (why) {
@@ -9275,9 +9273,8 @@ async function handleRequest(
         graph: graphPrefs(user.graph),
         appearance: appearancePrefs(user.appearance),
         shell: shellPrefs(user.shell, pinProjects()),
-        agents_layout: agentsLayout(user),
+        ...agentPrefs(user),
         coach_counts: coachCounts(user),
-        agents_helpers_shown: helpersShown(user),
         bell_kinds: bellKinds(user),
         bell_fold_days: bellFoldDays(user),
         alerts: alertSettings(user),
@@ -9363,6 +9360,7 @@ async function handleRequest(
           agents_git_name?: unknown;
           agents_git_email?: unknown;
           agents_layout?: unknown;
+          agents_list_view?: unknown;
           coach_counts?: unknown;
           agents_helpers_shown?: unknown;
           bell_kinds?: unknown;
@@ -9592,16 +9590,14 @@ async function handleRequest(
           if (!h.ok) return send400(res, h.error);
           hubSaved = { before, url: h.url };
         }
-        if (body.agents_layout !== undefined) {
-          const l = patchAgentsLayout(user, body.agents_layout);
-          if (!l.ok) return send400(res, l.error);
-        }
+        const ap = patchAgentPrefs(user, {
+          agents_layout: body.agents_layout,
+          agents_list_view: body.agents_list_view,
+          agents_helpers_shown: body.agents_helpers_shown,
+        });
+        if (!ap.ok) return send400(res, ap.error);
         const co = patchCoachPrefs(user, body.coach_counts, body.coach);
         if (!co.ok) return send400(res, co.error);
-        if (body.agents_helpers_shown !== undefined) {
-          const h = patchHelpersShown(user, body.agents_helpers_shown);
-          if (!h.ok) return send400(res, h.error);
-        }
         if (body.bell_kinds !== undefined) {
           const k = patchBellKinds(user, body.bell_kinds);
           if (!k.ok) return send400(res, k.error);
@@ -9795,9 +9791,8 @@ async function handleRequest(
           time_zone: timeZonePref(user.time_zone),
           ...netData(user),
           ...agentGitSettingsData(user),
-          agents_layout: agentsLayout(user),
+          ...agentPrefs(user),
           coach_counts: coachCounts(user),
-          agents_helpers_shown: helpersShown(user),
           bell_kinds: bellKinds(user),
           bell_fold_days: bellFoldDays(user),
           alerts: alertSettings(user),
