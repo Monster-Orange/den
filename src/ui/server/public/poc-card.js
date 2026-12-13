@@ -1,6 +1,6 @@
 const EN = {
   "pj.poc.title": "Point of contact",
-  "pj.poc.session": "session {n}",
+  "pj.poc.session": "conversation {n}",
   "pj.poc.running": "running",
   "pj.poc.stopped": "stopped",
   "pj.poc.always": "always answers under this name",
@@ -8,9 +8,9 @@ const EN = {
   "pj.poc.change": "Change",
   "pj.poc.none": "No point of contact yet",
   "pj.poc.hint": "One per project. Only standing agents can be picked.",
-  "pj.poc.current": "current session",
+  "pj.poc.current": "current conversation",
   "pj.poc.reach":
-    "Messages sent to this name reach whichever session is running.",
+    "Messages sent to this name reach whichever conversation is running.",
   "pj.poc.send": "Send",
 };
 
