@@ -43,15 +43,17 @@ export const GATE_LIMITS: Record<
   throwaway_sweep: { min: 0, max: 1, int: true },
 };
 
-export const goneHolderSettings = (
-  num: (key: string, fallback: number) => number,
+export const goneHolderSettings = <
+  K extends "waiter_return_minutes" | "holder_silent_minutes",
+>(
+  num: (key: K, fallback: number) => number,
 ) => ({
   waiterReturnMinutes: num(
-    "waiter_return_minutes",
+    "waiter_return_minutes" as K,
     GATE_DEFAULTS.waiterReturnMinutes,
   ),
   holderSilentMinutes: num(
-    "holder_silent_minutes",
+    "holder_silent_minutes" as K,
     GATE_DEFAULTS.holderSilentMinutes,
   ),
 });
