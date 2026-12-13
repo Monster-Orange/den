@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 ### Added
 
 - `stack exec <stack> <service> -- <command…>` runs one command inside a running stack service, and agents have the same as the MCP tool `service_exec` (issue 2178). The words after `--` go to the program as they are (no shell, no terminal); Den exits with the command's exit code, and `--timeout` stops it (default 300 seconds). The tool always waits for the person's Allow, whatever the approval policy says, showing the stack, the service and the exact argv, and answers with the exit code and the output, each at most 64 KB and redacted; an argv too long for the Allow to show in full is refused, and a timeout says the command may still be running in the container. `stack exec` is a person's command: an agent uses the tool. It is refused for a stack Den didn't start, a service that isn't running and an empty command.
+- On a test bed, the fixture person can start, stop and restart a service on local from Den's pages (issue 2451), so a release check can click those buttons.
 - Pin agents to the top of the list and keep your own order (issue 2546). Pin from the row's ⋯ menu or with Alt+P; Pinned stays on top in every view whatever the agent's state, and a new My order view keeps the order you set. Settings › Agents has the view as a setting.
 
 ### Changed
@@ -21,6 +22,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Saving the agents' sign-in token no longer says only "Save failed" when the secrets store keeps its own token in the login keychain and Den runs as the always-on service (issue 2571). The answer carries the code `keyring_unavailable` and names the store, and Settings says why and what to do: turn off Keep agents running after logout, then save the token again. Any other store failure still shows its own reason.
 - A second Den on the machine can serve its own site addresses (issue 2584). A stack is no longer refused because another Den's route file holds some host inside its name's zone, such as that Den's own address `den.<name>.<domain>` against a stack `<name>`: it is refused (`host_taken`) for a host it would route itself, or when another Den's route file belongs to a stack of the same name, so a stack started before 0.4.107 keeps its name.
 - `den create --hub <url>` now writes `hub.default_url`, so Connect fills the address in. It refuses an address that isn't https or carries a login or password (issue 2500).
 - Swap use alone no longer stalls the test queue (issue 2512). New runs wait on swap only when it is over the limit and also growing fast, or free memory is low. A release-priority run goes ahead of a swap wait, and the gate status says which of the two caused it. Two new settings under Test gate set how much growth counts, and over how long.
