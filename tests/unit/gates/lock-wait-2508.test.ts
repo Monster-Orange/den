@@ -8,7 +8,11 @@ import {
   GateStore,
   checkGatePatch,
 } from "../../../src/gate/store.js";
-import { skipBusy } from "../../../src/gate/lock-wait.js";
+import {
+  lockGiveUps,
+  noteLockGiveUp,
+  skipBusy,
+} from "../../../src/gate/lock-wait.js";
 import { cmdGate, type GateDeps } from "../../../src/gate/cli/gate-command.js";
 import { gateView } from "../../../src/gate/view.js";
 import { boxLines } from "../../../src/doctor/doctor-boxes.js";
@@ -125,6 +129,19 @@ describe("a busy gate lock doesn't drop a queued run (issue 2508)", () => {
       count: 1,
     });
     expect(boxLines(store).lines.join()).toContain("gate_lock_busy");
+  });
+
+  it("counts only the waits of the last 24 hours", () => {
+    const { dir } = newStore();
+    const hour = 60 * 60_000;
+    const now = Date.now();
+    noteLockGiveUp(dir, now - 25 * hour);
+    expect(lockGiveUps(dir, now)).toBeUndefined();
+    noteLockGiveUp(dir, now - hour);
+    expect(lockGiveUps(dir, now)).toMatchObject({
+      count: 1,
+      lastAt: new Date(now - hour).toISOString(),
+    });
   });
 
   it("the wait is a setting: 1 to 600 seconds", () => {

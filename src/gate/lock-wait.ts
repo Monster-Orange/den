@@ -94,7 +94,7 @@ export function lockGiveUpLines(dir: string, now = Date.now()): string[] {
   const g = lockGiveUps(dir, now);
   return g
     ? [
-        `! gate lock: ${g.count} wait(s) gave up in the last day (${g.code}), last at ${g.lastAt}`,
+        `! gate lock: ${g.count} wait(s) ran past lock_wait_seconds in the last day (${g.code}), last at ${g.lastAt}`,
       ]
     : [];
 }

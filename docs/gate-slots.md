@@ -73,8 +73,8 @@ Every change to the queue takes a lock for a moment. One try waits
 `lock_wait_seconds` (default 10; `gate settings --lock-wait-seconds N`). A
 queued `gate run` keeps its place and tries again, so a slow machine doesn't
 drop it. Any other caller gets the code `gate_lock_busy`. A lock whose holder
-is gone is taken over at once. Give-ups in the last day show as `lockGiveUps`
-in gate status, and in `den doctor`.
+is gone is taken over at once. Waits that ran past it in the last
+day show as `lockGiveUps` in gate status, and in `den doctor`.
 
 `den doctor` lists the VMs here (OrbStack machines, and Docker's VM when it
 isn't OrbStack's) with the memory and cpus each reserves, and warns when
