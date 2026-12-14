@@ -51,7 +51,9 @@ describe("buildScopeMenuModel", () => {
       },
     ]);
     expect(m.title).toBe(
-      "View: what every page shows (files-api, tasks-api). It starts, stops and routes nothing. Default project: files-api.",
+      enText("ws.viewTitleFocus")
+        .replace("{ws}", ["files-api", "tasks-api"].join(", "))
+        .replace("{focus}", "files-api"),
     );
   });
 

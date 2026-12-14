@@ -4519,7 +4519,7 @@ function approvalDeps(): ApprovalDeps {
     rules: () => processPathRules(getStateDir()),
     validate: validateManifest,
     workspaceCreateRefusal,
-    createWorkspace: (name) => createWorkspace(name, { services: {} }),
+    createWorkspace: (n) => createWorkspace(n, { services: {} }),
     resolveWorkspace: resolveWorkspaceInput,
     activateWorkspace,
     workspaceActive: isWorkspaceActive,

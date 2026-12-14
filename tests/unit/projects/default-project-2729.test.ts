@@ -121,7 +121,7 @@ describe("2729: no project named never means default", () => {
     });
   });
 
-  it("repo add with no projects asks for a name and makes nothing", () => {
+  it("repo add with no projects names the first one after the Den", () => {
     write([], {});
     const repo = path.join(tmp, "code", "shop");
     fs.mkdirSync(path.join(repo, ".git"), { recursive: true });
@@ -130,7 +130,11 @@ describe("2729: no project named never means default", () => {
       () => ({ valid: true, errors: [] }),
       repo,
     );
-    expect([r.ok, r.code]).toEqual([false, "project_required"]);
+    expect([r.ok, r.workspace !== "default", !!r.workspace]).toEqual([
+      true,
+      true,
+      true,
+    ]);
     expect(onDisk().workspaces).toEqual({});
   });
 

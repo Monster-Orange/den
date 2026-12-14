@@ -3954,20 +3954,22 @@
           return { same, toDown };
         }
 
-        // btn: the pane's button pressed (a menu item passes none; its menu has closed).
-        window.activateWorkspaceUi = async function (name, btn) {
-          const release = window.denShell?.holdDots
-            ? window.denShell.holdDots(btn)
-            : () => {};
+        async function postWs(name, action, btn) {
+          const release = window.denShell?.holdDots?.(btn);
           try {
             await fetch("/api/workspaces", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name, action: "activate" }),
+              body: JSON.stringify({ name, action }),
             });
           } finally {
-            release();
+            release?.();
           }
+        }
+
+        // btn: the pane's button pressed (a menu item passes none; its menu has closed).
+        window.activateWorkspaceUi = async function (name, btn) {
+          await postWs(name, "activate", btn);
           await refreshWorkspacePill();
           await loadWorkspaces();
           await renderContent(name);
@@ -4012,18 +4014,7 @@
         };
 
         window.switchWorkspace = async function (name, btn) {
-          const release = window.denShell?.holdDots
-            ? window.denShell.holdDots(btn)
-            : () => {};
-          try {
-            await fetch("/api/workspaces", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name, action: "use" }),
-            });
-          } finally {
-            release();
-          }
+          await postWs(name, "use", btn);
           await refreshWorkspacePill();
           await loadWorkspaces();
           await renderContent(name);

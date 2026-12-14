@@ -792,10 +792,10 @@ describe("the default project is named, never a bare glyph", () => {
     );
     expect(row).not.toMatch(/[●•◉○]/);
     expect(
-      await p.locator('.ws-item[data-name="main"] [data-default]').count(),
+      await p.locator('[data-name="main"] [data-default]').count(),
     ).toBe(1);
     expect(
-      await p.locator('.ws-item[data-name="side"] [data-default]').count(),
+      await p.locator('[data-name="side"] [data-default]').count(),
     ).toBe(0);
     await p.click('.ws-item[data-name="side"]');
     await p.waitForSelector('[data-action="focus-ws"]');
