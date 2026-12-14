@@ -23,7 +23,7 @@ import { removeAllStopped } from "/agents-remove-all.js";
 import { reconnectOptions } from "/pane-reconnect.js";
 
 import { makeComposer } from "/agent-composer.js";
-import { dropTo, orderable } from "/agent-order.js";
+import { dropTo, listOrderable, orderable, pinnable } from "/agent-order.js";
 import { moveDir, moveOrder, orderItems, pinItems, pinRow } from "/agents-order-actions.js";
 
 import { attachFiles, guardPageDrops, pickFiles } from "/term-drop.js";
@@ -627,7 +627,10 @@ function wireOrder(agl) {
     if (!pin && e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
     const b = e.target.closest?.("button.agr[data-id]");
     const r = b ? rowOf(b.dataset.id) : null;
-    if (!orderable(r, SERVER_WS)) return;
+    const can = pin
+      ? pinnable(r)
+      : listOrderable(r, SERVER_WS, st.by === "mine");
+    if (!can) return;
     e.preventDefault();
     if (pin) void pinRow(r, !r.pinned, true);
     else void moveDir(r, e.key === "ArrowUp" ? "up" : "down", true);
@@ -675,7 +678,10 @@ function wireOrder(agl) {
       return;
     const b = grip.closest("button.agr[data-id]");
     const r = b ? rowOf(b.dataset.id) : null;
-    if (!orderable(r, SERVER_WS)) return;
+    const can = pin
+      ? pinnable(r)
+      : listOrderable(r, SERVER_WS, st.by === "mine");
+    if (!can) return;
     e.preventDefault();
     st.drag = { r, b, grip, id: e.pointerId, x: e.clientX, y: e.clientY };
     try {
