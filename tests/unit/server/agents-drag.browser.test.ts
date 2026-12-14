@@ -265,6 +265,26 @@ describe("Agents list drag (issue 2546)", () => {
     await p.context().close();
   }, 60_000);
 
+  it("in the Need view, dragging out of Pinned into its own section unpins", async () => {
+    if (!browsers.chromium) return;
+    resetAll();
+    const p = await open("chromium");
+    await pin(p, "cy");
+    const home = await p
+      .locator(`${over("ada")}`)
+      .evaluate(
+        (e) => (e.closest("[data-sort-list]") as HTMLElement).dataset.sortList!,
+      );
+    await lift(p, "cy");
+    await carry(p, over("ada"), 0.25);
+    await drop(p);
+    const cy = '[data-sort-row="cy"]';
+    await p.locator(`${list(home)} ${cy}`).waitFor();
+    expect(await p.locator(`${list("pinned")} ${cy}`).count()).toBe(0);
+    expect(userYml().agents?.pins ?? []).not.toContain("cy");
+    await p.context().close();
+  }, 60_000);
+
   it("Settings: Unpin all and Reset my order clear what was kept", async () => {
     if (!browsers.chromium) return;
     resetAll();

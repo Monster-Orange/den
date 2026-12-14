@@ -114,14 +114,7 @@ function neighbourTo(ids, r) {
 }
 
 async function dropRow(r, { from, to, shown, near }) {
-  if (to === "pinned")
-    return saveShown(
-      r,
-      "pinned",
-      shown,
-      { pinned: r.pinned ? undefined : true },
-      true,
-    );
+  if (to === "pinned") return saveShown(r, "pinned", shown, {}, true);
   if (to === "mine")
     return saveShown(
       r,
