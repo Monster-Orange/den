@@ -5,6 +5,8 @@ import {
   seedResetRefusal,
   seedResetViaServer,
 } from "../../projects/workspace-person.js";
+import { createProject, sayTurnedOff, turnOn } from "./turned-off.js";
+import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { personServerFor } from "../../sign-in/person-server-cli.js";
 import chalk from "chalk";
 import { DenCliChecks } from "./checks-cli.js";
@@ -12,15 +14,11 @@ import {
   getActiveWorkspace,
   parseAddress,
   DEN_SERVICES_DIR,
-  getFocusedWorkspaceName,
   readWorkspacesFile,
   writeWorkspacesFile,
-  activateWorkspace,
   deactivateWorkspace,
   getActiveWorkspaces,
   setFocusedWorkspace,
-  setActiveWorkspace,
-  createWorkspace,
   resolveWorkspaceInput,
   deleteWorkspaceConfig,
   generateVSCodeWorkspace,
@@ -110,7 +108,10 @@ async function workspaceThroughServer(
   if (a.kind === "refused") {
     console.log(chalk.red(`\n  ${a.error}; nothing was changed.\n`));
     process.exitCode = 1;
-  } else console.log(chalk.green(`\n  ✓ ${done}\n`));
+  } else {
+    console.log(chalk.green(`\n  ✓ ${done}\n`));
+    sayTurnedOff(a.json.deactivated);
+  }
   return true;
 }
 
@@ -298,11 +299,7 @@ export class DenCliWorkspace extends DenCliChecks {
   }
 
   protected focusedWs(): string {
-    return (
-      process.env.DEN_WORKSPACE_OVERRIDE ??
-      getFocusedWorkspaceName() ??
-      "default"
-    );
+    return requireProject(process.env.DEN_WORKSPACE_OVERRIDE);
   }
 
   protected async seedDefaultWorkspaceFlow(
@@ -1087,10 +1084,7 @@ export class DenCliWorkspace extends DenCliChecks {
           )
         )
           break;
-        activateWorkspace(name);
-        console.log(
-          chalk.green(`\n  ✓ Activated project: ${chalk.bold(name)}\n`),
-        );
+        turnOn("activate", name);
         break;
       }
       case "deactivate": {
@@ -1178,12 +1172,7 @@ export class DenCliWorkspace extends DenCliChecks {
           );
           return;
         }
-        setActiveWorkspace(name);
-        console.log(
-          chalk.green(
-            `\n  ✓ Activated and focused project: ${chalk.bold(name)}\n`,
-          ),
-        );
+        turnOn("use", name);
         break;
       }
       case "seed": {
@@ -1210,7 +1199,7 @@ export class DenCliWorkspace extends DenCliChecks {
           )
         )
           break;
-        const slug = createWorkspace(name, { services: {} });
+        const { slug } = createProject(name, { services: {} });
         console.log(
           chalk.green(
             `\n  ✓ Created project: ${chalk.bold(name)}${slug !== name ? ` (${slug})` : ""}`,

@@ -393,6 +393,7 @@
     "ws.hubTip":
       "このプロジェクトのエージェントは Hub の作業をこの Hub プロジェクトに保存します。プロジェクト設定で変更できます。",
     "ws.noServices": "このプロジェクトにはまだサービスがありません",
+    "ws.noProjects": "まだプロジェクトはありません。",
     "ws.focusTip":
       "プロジェクトを指定しないと CLI のコマンドはここで実行されます。上部バーでプロジェクトを選ぶと、それが CLI の既定にもなります。",
     "ws.pickTip":
@@ -435,7 +436,6 @@
     "set.ui.pa.on": "有効: サービスを実行できます",
     "set.ui.pa.off": "無効",
     "set.ui.pa.isDefault": "CLI の既定のプロジェクトです",
-    "set.ui.pa.keepDefault": "既定のプロジェクトは削除できません",
     "set.workspace.colour.d":
       "このプロジェクトのエージェント、タブ、「宛先」の行、上部バーの表示に使う色です。「自動」なら毎回同じ色が選ばれます。あなただけのもので、共有も Hub への送信もされません。",
     "ws.manage": "プロジェクトを管理…",
@@ -689,8 +689,11 @@
     "dlg.close": "閉じる",
     "dlg.keep": "残す",
     "dlg.delete": "削除",
-    "dlg.delProjT": "プロジェクトを削除しますか?",
-    "dlg.delProj": "プロジェクト「{ws}」を削除しますか?",
+    "dlg.delProjT": "「{ws}」を削除しますか?",
+    "dlg.delEmpty": "リポジトリもエージェントもありません。",
+    "dlg.delRest": "次に、フォルダー、リポジトリ、エージェントの扱いを選びます。",
+    "dlg.cliNext": "新しい CLI 既定プロジェクト",
+    "pj.retired": "空のプロジェクト「{name}」をオフにしました。",
     "dlg.dirT": "フォルダーも削除しますか?",
     "dlg.dir":
       "このマシンからプロジェクトのディレクトリも削除しますか?\n\n{dir}\n\nディレクトリ内のファイルはすべて削除されます。プッシュしていないコミットは失われます。",
@@ -2358,6 +2361,7 @@
     "ag.grp.messageName": "Hub で {group} にメッセージ",
     "ag.grp.empty": "この Den で動いているメンバーはいません。",
     "ag.grp.notIn": "グループなし",
+    "ag.grp.other": "その他のグループ ({n})",
     "ag.mcp.restarting": "{id} は次の待機時に同じ会話で再起動します。",
     "ag.det.label": "{id} の詳細",
     "ag.det.close": "閉じる",
@@ -3215,7 +3219,6 @@
     "pe.desc": "1行の説明",
     "pe.cat": "カテゴリー",
     "pe.copy": "{n}（コピー）",
-    "pe.saved": "{n} を保存しました",
     "pe.ro": "ここでは読み取り専用です。複製すると自分用のコピーを作れます。",
     "pf.search": "名前、ロール、説明でペルソナを検索",
     "pf.cat": "カテゴリー",
@@ -3291,6 +3294,7 @@
     "ag.waiting.input": "入力待ち",
     "ag.waiting.asked": "質問があります",
     "ag.waiting.trust": "待機中: このフォルダを信頼しますか?",
+    "ag.waiting.account": "待機中: 別のログインの会話",
     "ag.band.needs": "対応が必要",
     "ag.band.done": "完了・未確認",
     "ag.band.working": "作業中",
@@ -3304,10 +3308,12 @@
     "ag.why.asked": "質問",
     "ag.why.approval": "承認",
     "ag.why.trust": "フォルダの信頼",
+    "ag.why.account": "別のログイン",
     "ag.whyLong.permission": "許可を求めています",
     "ag.whyLong.asked": "質問しています",
     "ag.whyLong.approval": "承認を待っています",
     "ag.whyLong.trust": "フォルダの信頼を求めています",
+    "ag.whyLong.account": "使うログインの選択を求めています",
     "ag.tag.server": "サーバー", // words-ok: the approved mock's "Server" tag
     "ag.sub.needs": "対応が必要 {n}",
     "ag.sub.needsOne": "対応が必要 {n}",
@@ -3443,6 +3449,7 @@
     "bell.m.unaskedExit":
       "{name} は Den が求めていないのに終了しました (終了コード {code}): {why}",
     "bell.m.trust": "{name}: 待機中: このフォルダを信頼しますか?",
+    "bell.m.accountWaiting": "{n}件のエージェントが別ログインの会話で停止中",
     "bell.m.trustDeclined":
       "{name}: 開始しませんでした: このフォルダは信頼されていません。再開して Yes を選んでください。",
     "bell.m.policyRan": "{name} が許可を求めずに実行しました: {what}",
@@ -3757,7 +3764,6 @@
     "ag.revoked": "トークン失効",
     "ag.revokedTip":
       "トークンが失効しました（web logout --all）。新しいトークンを渡すには停止して再開するか、もう一度開始してください",
-    "ag.ended": "このターミナルは終了しました。記録は再開か削除まで残ります。",
     "ag.switched": "{p} に切り替えました",
     "ag.exitedLine": "[ターミナルが終了しました{code}]",
     "ag.refusedUnknown": "サーバーがターミナルを拒否しました",
@@ -3838,6 +3844,7 @@
     "sa.manual": "エージェントの各手順はコマンドでもできます。ターミナルで：",
     "sa.runsOn": "実行するランタイム",
     "sa.openAgents": "エージェントで開く",
+    "sa.newProject": "新しいプロジェクト",
     "sa.saved": "保存しました。次回の起動から使われます。",
     "co.tabs": "エージェントの表示",
     "co.tab.terminal": "ターミナル",
@@ -5457,7 +5464,6 @@
     "svc.ws.added": "（追加済み）",
     "svc.ws.nameRequired": "名前を入力してください",
     "svc.ws.created": "✓「{name}」を作成しました",
-    "svc.ws.keepDefault": "default は削除できません",
     "svc.ws.deleted": "✓「{name}」を削除しました",
     "svc.ws.pickRepo": "リポジトリを選んでください",
     "svc.ws.addedRepo": "✓ {repo} を追加しました",

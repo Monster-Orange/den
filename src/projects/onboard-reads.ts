@@ -25,7 +25,6 @@ import {
   type RepoAddResult,
 } from "./repo-command.js";
 
-
 export interface PathRules {
   home: string;
   stateDir: string;
@@ -95,7 +94,6 @@ export function processPathRules(stateDir: string): PathRules {
   return { home: os.homedir(), stateDir };
 }
 
-
 export const SKIP_DIRS: readonly string[] = ["node_modules", "vendor"];
 export const MAX_REPOS = 50;
 export const MAX_ENTRIES = 5000;
@@ -140,7 +138,7 @@ export function workspaceNameFrom(folder: string): string {
     .replace(/[^A-Za-z0-9._-]+/g, "-")
     .replace(/^[^A-Za-z0-9]+/, "")
     .slice(0, 64);
-  return WORKSPACE_NAME_RE.test(name) ? name : "default";
+  return WORKSPACE_NAME_RE.test(name) ? name : "project";
 }
 
 function isRepo(dir: string): boolean {
@@ -279,7 +277,6 @@ export function reposDetect(
   };
 }
 
-
 export function manifestDraft(
   p: string | undefined,
   rules: PathRules,
@@ -306,7 +303,6 @@ export function manifestDraft(
     check.dir,
   );
 }
-
 
 export type StepStatus = "ok" | "warn" | "todo";
 

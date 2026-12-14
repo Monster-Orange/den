@@ -531,6 +531,9 @@
         border-color: var(--border-strong);
         color: var(--text);
       }
+      .badge[hidden] {
+        display: none;
+      }
       .badge.active-ws {
         border-color: color-mix(in srgb, var(--ok) 27%, transparent);
         color: var(--ok);
@@ -1569,7 +1572,11 @@
               Loading…
             </div>
           </div>
-          <form class="new-ws-form" onsubmit="createWorkspace(event)">
+          <form
+            class="new-ws-form"
+            data-new-ws
+            onsubmit="createWorkspace(event)"
+          >
             <input
               id="new-ws-name"
               placeholder="new-project"
@@ -1805,6 +1812,7 @@
           );
           wsOrderNow = names;
           paintOrderBar(saved.length > 0, names.length);
+          (await import("/project-empty.js")).paintNoProjects(!names.length);
           document.getElementById("ws-list").innerHTML = names
             .map((n, i) => {
               const shown = projectLabel(wsData, n);
@@ -1820,10 +1828,6 @@
                   : "";
               const dirPath = wsData.resolvedDirs?.[n] ?? "";
               const menuId = `ws-menu-${n.replace(/[^a-z0-9]/gi, "-")}`;
-              const deleteItem =
-                n !== "default"
-                  ? `<button class="danger" data-action="delete">${escHtml(pT("pj.delete", "Delete"))}</button>`
-                  : "";
               const pc = projectColour(wsData, n);
               const dot = colourDotHtml(wsData, n, shown, (k, v) =>
                 pT(k, k, v),
@@ -1843,7 +1847,7 @@
                 }
                 ${moveBtns}
                 <button data-action="rename">${escHtml(pT("pj.rename", "Rename"))}</button>
-                ${deleteItem}
+                <button class="danger" data-action="delete">${escHtml(pT("pj.delete", "Delete"))}</button>
               </div>
             </div>
           </span>
@@ -2157,7 +2161,7 @@
           return [];
         }
         function focusName() {
-          return wsData?.focus ?? activeSet()[0] ?? "default";
+          return wsData?.focus ?? activeSet()[0] ?? "";
         }
         function isWsActive(name) {
           return activeSet().includes(name);
@@ -2319,7 +2323,7 @@
             <div class="action-dropdown" id="ws-more-menu" role="menu" style="display:none">
               <a role="menuitem" href="/settings?settings=general&amp;project=${enc}">${escHtml(pT("pj.setup", "Project settings"))}</a>
               <button type="button" role="menuitem" data-action="rename-ws">${escHtml(pT("pj.renameDots", "Rename…"))}</button>
-              ${wsName !== "default" ? `<button type="button" role="menuitem" class="danger" data-action="delete-ws">${escHtml(pT("pj.deleteDots", "Delete…"))}</button>` : ""}
+              <button type="button" role="menuitem" class="danger" data-action="delete-ws">${escHtml(pT("pj.deleteDots", "Delete…"))}</button>
             </div>
           </div>
         </div>
@@ -3955,18 +3959,8 @@
 
         // btn: the pane's button pressed (a menu item passes none; its menu has closed).
         window.activateWorkspaceUi = async function (name, btn) {
-          const release = window.denShell?.holdDots
-            ? window.denShell.holdDots(btn)
-            : () => {};
-          try {
-            await fetch("/api/workspaces", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name, action: "activate" }),
-            });
-          } finally {
-            release();
-          }
+          const kit = await import("/project-delete.js");
+          await kit.turnOnProject(name, "activate", btn);
           await refreshWorkspacePill();
           await loadWorkspaces();
           await renderContent(name);
@@ -4011,19 +4005,8 @@
         };
 
         window.switchWorkspace = async function (name, btn) {
-          // Activate + focus (back-compat "switch to active")
-          const release = window.denShell?.holdDots
-            ? window.denShell.holdDots(btn)
-            : () => {};
-          try {
-            await fetch("/api/workspaces", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name, action: "use" }),
-            });
-          } finally {
-            release();
-          }
+          const kit = await import("/project-delete.js");
+          await kit.turnOnProject(name, "use", btn);
           await refreshWorkspacePill();
           await loadWorkspaces();
           await renderContent(name);
@@ -4032,7 +4015,7 @@
         // ── Create workspace ──────────────────────────────────────────────────────
         window.createWorkspace = async function (e) {
           e.preventDefault();
-          const input = document.getElementById("new-ws-name");
+          const input = e.target.querySelector("input");
           const name = input.value.trim();
           if (!name) return;
           const release = window.denShell?.holdDots
@@ -4041,9 +4024,12 @@
               )
             : () => {};
           try {
-            await window.denShell.api("POST", "/api/workspaces/create", {
-              name,
-            });
+            const made = await window.denShell.api(
+              "POST",
+              "/api/workspaces/create",
+              { name },
+            );
+            (await import("/project-delete.js")).projectRetired(made);
           } catch (err) {
             window.denShell.errorToast(err);
             return;
