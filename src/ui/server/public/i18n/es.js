@@ -5036,7 +5036,7 @@
       "De dónde obtiene esta máquina las credenciales con las que Den resuelve los secretos. Por máquina (config/local/user.yml); solo se muestra el origen, nunca un secreto.",
     "setc.server": "Servidor", // words-ok: the en string's own word, translated
     "setc.server.d":
-      "La aplicación Den en este equipo.",
+      "La aplicación Den en este equipo.", // words-ok: Spanish for this computer, not a team
     "set.server.restart.d":
       "Reinicia el servidor web en el mismo puerto. Los agentes, servicios y despliegues siguen en marcha; esta página se reconecta sin moverse. Equivale a __DEN_CLI__ web restart.", // words-ok: the en string's own word, translated
     "set.appearance.mode.d":
