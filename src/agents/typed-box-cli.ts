@@ -14,6 +14,7 @@ const PROMPT_MARK = /(?:^|\n)[ \t]*(?:│[ \t]*)?[>❯](?![\t\p{Zs}]*\d+[.)])/gu
 const BOX_END = /\n[ \t]*[─━╰]/u;
 const ERASE_LINE = "\x15";
 const ERASE_MAX = 60;
+const NARROW_COLUMNS = 40;
 const NEW_BELOW = 20;
 
 const alnum = (s: string): string => s.replace(/[^\p{L}\p{N}]/gu, "");
@@ -54,7 +55,10 @@ export async function eraseTyped(
   sessionId: string,
   text: string,
 ): Promise<void> {
-  const lines = Math.min(ERASE_MAX, text.split("\n").length * 2 + 1);
+  const lines = Math.min(
+    ERASE_MAX,
+    text.split("\n").length * 2 + Math.ceil(text.length / NARROW_COLUMNS),
+  );
   for (let i = 0; i < lines; i++) {
     c.write(sessionId, Buffer.from(ERASE_LINE, "utf-8"));
     await new Promise((r) => setTimeout(r, 10));
@@ -86,9 +90,7 @@ export interface Unsent {
   text: string;
   at: number;
   footer: number;
-  screen: string;
   covered?: boolean;
-  erased?: string;
   seen?: boolean;
   pressed?: number;
   pressedScreen?: string;
@@ -100,9 +102,6 @@ export function mayStillBeThere(
   rt: TypingScreen | undefined,
 ): boolean {
   if (Date.now() - left.at >= UNSENT_MS) return false;
-  if (left.erased !== undefined && said !== left.erased)
-    return !inputLineEmpty(said, rt);
-  if (!left.covered && !left.seen && screenText(said) === left.screen)
-    return true;
+  if (!left.covered && !left.seen) return true;
   return !!rt?.inputPrompt && !inputLineEmpty(said, rt);
 }

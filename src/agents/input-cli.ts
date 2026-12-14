@@ -14,6 +14,7 @@ import {
 import {
   promptOnScreen,
   type TypingCheck,
+  type TypingScreen,
   typingCheck,
   typedCheck,
   footerLength,
@@ -120,6 +121,18 @@ export function draftWaiting(id: string): number {
 
 const unsent = new Map<string, Unsent>();
 
+function ownTextShown(
+  left: Unsent,
+  screen: string,
+  rt: TypingScreen | undefined,
+): boolean {
+  return (
+    Date.now() - left.at < UNSENT_MS &&
+    !inputLineEmpty(screen, rt) &&
+    typedCheck(screen, rt, left.text, left.footer) === "ok"
+  );
+}
+
 export async function sendFirstInstruction(
   d: AgentsResolved,
   sessionId: string,
@@ -178,14 +191,23 @@ export async function sendFirstInstruction(
       o.onDialog?.();
       return false;
     }
-    if (!resume && left && check === "ok") {
-      const shown =
-        !inputLineEmpty(said, rt) &&
-        typedCheck(said, rt, left.text, left.footer) === "ok";
-      if (shown && left.text === text) resume = true;
-      else if (shown || mayStillBeThere(left, said, rt))
-        check = "not_at_prompt";
-      else unsent.delete(sessionId);
+    if (!resume && left && check !== "dialog") {
+      const shown = ownTextShown(left, said, rt);
+      if (shown && left.text === text) {
+        resume = true;
+        check = "ok";
+      } else if (shown && !o.held?.()) {
+        await eraseTyped(c, sessionId, left.text);
+        said = await lookUntil(c, sessionId, SEEN_MS, (x) =>
+          inputLineEmpty(x, rt),
+        );
+        if (!inputLineEmpty(said, rt)) return false;
+        unsent.delete(sessionId);
+        check = agentScreenCheck(runtime, said);
+      } else if (check === "ok") {
+        if (mayStillBeThere(left, said, rt)) check = "not_at_prompt";
+        else unsent.delete(sessionId);
+      }
     }
     if (check !== "ok") {
       o.onNotAtPrompt?.();
@@ -204,8 +226,7 @@ export async function sendFirstInstruction(
     const footer = resume ? left!.footer : footerLength(said);
     if (!resume) {
       c.write(sessionId, Buffer.from(b.body, "utf-8"));
-      const screen = screenText(said);
-      unsent.set(sessionId, { text, at: Date.now(), footer, screen });
+      unsent.set(sessionId, { text, at: Date.now(), footer });
     }
     const shows = (x: string) =>
       typedCheck(x, rt, text, footer) !== "not_at_prompt";
@@ -218,11 +239,6 @@ export async function sendFirstInstruction(
       return false;
     }
     if (typed !== "ok") {
-      const bare = underPrompt(now) <= underPrompt(said) + text.length;
-      if (!resume && bare && !o.held?.()) {
-        await eraseTyped(c, sessionId, text);
-        if (mine) mine.erased = now;
-      }
       o.onNotAtPrompt?.();
       return false;
     }
@@ -389,7 +405,12 @@ export async function inputState(
     if (busy === true) return "busy";
     if (busy === null && !(await outputQuiet(d, rec.session.id, quietMs)))
       return "busy";
-    if (screen !== "ok" && o.promptCheck !== false) {
+    const left = unsent.get(sid);
+    if (
+      screen !== "ok" &&
+      o.promptCheck !== false &&
+      !(left && ownTextShown(left, out, getRuntime(rec.runtime)))
+    ) {
       notAtPrompt.add(id);
       return "busy";
     }
