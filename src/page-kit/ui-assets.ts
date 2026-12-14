@@ -66,6 +66,7 @@ export const UI_MODULES: readonly string[] = [
   "/pane-reconnect.js",
   "/term-pane.js",
   "/peek.js",
+  "/bell-links.js",
   "/peek.css",
   "/shell-pick.js",
   "/terminals-list.js",
