@@ -793,10 +793,14 @@ function wireShell(o) {
       const t = document.createElement("template");
       t.innerHTML = saveErrorHtml(lang, err?.message || kitT(lang, "kit.dn.failed"));
       const p = t.content.firstElementChild;
-      p.querySelector(".dn-k-retry").addEventListener("click", () => {
-        p.remove();
-        again();
-      });
+      const retry = p.querySelector(".dn-k-retry");
+      const own = el?.type === "submit" ? el : row.matches("form") ? row.querySelector('button[type="submit"]') : null;
+      if (own?.offsetParent) retry.remove();
+      else
+        retry.addEventListener("click", () => {
+          p.remove();
+          again();
+        });
       row.append(p);
       throw err;
     } finally {

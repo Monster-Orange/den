@@ -9,6 +9,7 @@ export const SETTINGS_ANYONE: Readonly<Record<string, string>> = {
   language: "the language pages are shown in",
   time_zone: "the time zone pages show date-times in",
   agents_layout: "how the Agents page lays out its cards",
+  agents_list_view: "how the Agents list is ordered: need, project or yours",
   agents_helpers_shown: "whether helper agents show on the Agents page",
   coach_counts: "whether the Coach tab shows counts as totals or per day",
   coach: "whether the Coach runs; only a person changes its judge",
