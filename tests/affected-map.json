@@ -399,6 +399,10 @@
       "src/ui/server/public/agents-list.js",
       "src/ui/server/public/agents-page.js"
     ],
+    "tests/unit/server/agent-pins-server.browser.test.ts": [
+      "src/ui/server/public/agent-order.js",
+      "src/ui/server/public/agents-list.js"
+    ],
     "tests/unit/server/agent-pins.browser.test.ts": [
       "src/shared/agents/pins.ts",
       "src/sessions/session-routes.ts"
@@ -4559,6 +4563,14 @@
     {
       "when": ["src/sessions/session-routes.ts", "src/shared/agents/order.ts"],
       "run": ["tests/unit/server/agent-order.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agent-order.js",
+        "src/ui/server/public/agents-list.js"
+      ],
+      "run": ["tests/unit/server/agent-pins-server.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
