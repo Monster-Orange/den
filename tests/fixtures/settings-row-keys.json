@@ -1068,6 +1068,12 @@
       "gate_slots.throwaway_sweep"
     ]
   },
+  "server.gate_lock_wait_seconds": {
+    "scope": "user",
+    "keys": [
+      "gate_slots.lock_wait_seconds"
+    ]
+  },
   "server.gate_vm_memory_share": {
     "scope": "user",
     "keys": [

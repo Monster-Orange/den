@@ -74,6 +74,16 @@ export async function leadCandidates(): Promise<LeadCandidate[]> {
   }));
 }
 
+export async function tellRepoLead(
+  repo: string,
+  text: string,
+  agent?: string,
+): Promise<boolean> {
+  const workspace = repo.split("/")[1] ?? repo;
+  const lead = agent || pickLead(await leadCandidates(), workspace, "");
+  return lead ? tellLead(lead, text) : false;
+}
+
 export async function tellLead(lead: string, text: string): Promise<boolean> {
   try {
     const [{ webDeps }, ops] = await Promise.all([

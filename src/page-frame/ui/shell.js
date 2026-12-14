@@ -2348,6 +2348,9 @@
       "If a memory reading fails, keep the last one for (seconds)",
     "set.server.gate_memory_reading_keep_seconds.d":
       "When free memory or swap can't be read, the last good reading stands this many seconds. After that the reading is unknown, and an unknown reading holds new runs here while another run here is going. 0 holds at once. __DEN_CLI__ gate settings --memory-reading-keep-seconds 30",
+    "set.server.gate_lock_wait_seconds": "Wait for the test queue's lock (seconds)",
+    "set.server.gate_lock_wait_seconds.d":
+      "How long one try waits for another run to let go of the gate's lock. A queued run keeps its place and tries again; any other caller gets the code gate_lock_busy. __DEN_CLI__ gate settings --lock-wait-seconds 10",
     "set.server.gate_vm_memory_share":
       "Warn when VMs promise more than this share of memory",
     "set.server.gate_vm_memory_share.d":
@@ -4148,8 +4151,8 @@
       "PR {id} is OK'd and green but has not merged for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
     "bell.m.stuckTag":
       "Dev tag {id} has had no bed verdict for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
-    "bell.m.stuckBed":
-      "Bed PASS {id} has had no promote for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
+    "bell.m.stuckBed": "Bed PASS {id} has had no promote for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
+    "bell.m.stuckRefused": "Release {id} was refused at {step} ({code}) {minutes} min ago. Owner: {owner}. Link: {line}. Backup: {backup}. Should the backup take it?",
     "bell.m.stuckPromote":
       "Promote {id} has had no npm version for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
     "bell.m.stuckWaiting":

@@ -1269,6 +1269,9 @@
       "メモリの読み取りに失敗したとき、最後の値を保つ時間（秒）",
     "set.server.gate_memory_reading_keep_seconds.d":
       "空きメモリやスワップを読み取れないとき、最後の正しい値をこの秒数だけ使います。その後は不明となり、不明な値は、ここで別の実行が進んでいる間、新しい実行を待たせます。0 ですぐに待たせます。__DEN_CLI__ gate settings --memory-reading-keep-seconds 30",
+    "set.server.gate_lock_wait_seconds": "テスト待ち行列のロックを待つ時間（秒）",
+    "set.server.gate_lock_wait_seconds.d":
+      "別の実行がロックを手放すのを1回の試行で待つ時間です。待ち行列の実行は順番を保ったまま再試行し、それ以外の呼び出しには gate_lock_busy コードが返ります。 __DEN_CLI__ gate settings --lock-wait-seconds 10",
     "set.server.gate_vm_memory_share":
       "仮想マシンがメモリのこの割合を超えて予約したら警告する",
     "set.server.gate_vm_memory_share.d":
@@ -3393,6 +3396,18 @@
     "bell.m.pick": "{n} 件のプロジェクトで選択が必要です",
     "bell.m.hubMoved":
       "プロジェクト {project} は {hub} に移動しました。リンクを保つには、このインストールをその Hub に切り替えてください。",
+    "bell.m.hubFollowed":
+      "Hub は {url} に移転しました",
+    "bell.m.hubFollowBadAddress":
+      "Hub が示した新しいアドレスは単純な https アドレスではありません（{url}）。Den は以前のアドレスを使い続けます。",
+    "bell.m.hubFollowNoChallenge":
+      "Hub は新しいアドレスを確認するための証明を返しませんでした（{url}）。Den は以前のアドレスを使い続けます。",
+    "bell.m.hubFollowUnproven":
+      "新しいアドレスは同じ Hub であることを証明できませんでした（{url}）。Den は以前のアドレスを使い続けます。",
+    "bell.m.hubFollowMovedBack":
+      "Hub が過去 24 時間以内に離れたアドレスを示しました（{url}）。Den は以前のアドレスを使い続けます。",
+    "bell.m.hubFollowNotSaved":
+      "Den は Hub の新しいアドレスを保存できませんでした（{url}）。Den は以前のアドレスを使い続けます。",
     "bell.pickBody":
       "Den はどの Hub プロジェクトが合うか判断できません。クリックして選んでください。それまで何も保存されません。",
     "bell.m.hostRestarted":
@@ -3468,6 +3483,8 @@
       "dev タグ {id} は {minutes} 分間ベッドの判定がありません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckBed":
       "ベッド PASS {id} は {minutes} 分間プロモートされていません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
+    "bell.m.stuckRefused":
+      "リリース {id} は {minutes} 分前に {step} で拒否されました（{code}）。担当: {owner}。リンク: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckPromote":
       "プロモート {id} は {minutes} 分間 npm バージョンがありません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckWaiting":

@@ -48,6 +48,7 @@
     ["server.gate_swap_grow_gb", "tests"],
     ["server.gate_swap_grow_window_seconds", "tests"],
     ["server.gate_memory_reading_keep_seconds", "tests"],
+    ["server.gate_lock_wait_seconds", "tests"],
     ["server.gate_vm_memory_share", "tests"],
     ["server.gate_cpu_hold_load", "tests"],
     ["server.gate_max_start_load", "tests"],

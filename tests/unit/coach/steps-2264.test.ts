@@ -32,6 +32,7 @@ function sources(over: Partial<StepSources> = {}): StepSources {
     pr_unmerged: ok(),
     dev_tag_no_verdict: ok(),
     bed_pass_no_promote: ok(),
+    promote_refused: ok(),
     promote_no_npm: ok(),
     agent_waiting: ok(),
     ...over,

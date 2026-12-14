@@ -1305,6 +1305,9 @@
       "Si falla una lectura de memoria, conservar la última durante (segundos)",
     "set.server.gate_memory_reading_keep_seconds.d":
       "Cuando no se puede leer la memoria libre o el swap, la última lectura válida vale durante estos segundos. Después, la lectura es desconocida, y una lectura desconocida retiene las nuevas ejecuciones aquí mientras otra está en marcha. 0 retiene al instante. __DEN_CLI__ gate settings --memory-reading-keep-seconds 30",
+    "set.server.gate_lock_wait_seconds": "Espera del bloqueo de la cola de pruebas (segundos)",
+    "set.server.gate_lock_wait_seconds.d":
+      "Cuánto espera cada intento a que otra ejecución suelte el bloqueo de la cola. Una ejecución en cola conserva su lugar y lo intenta de nuevo; cualquier otra llamada recibe el código gate_lock_busy. __DEN_CLI__ gate settings --lock-wait-seconds 10",
     "set.server.gate_vm_memory_share":
       "Avisar cuando las máquinas virtuales reserven más que esta parte de la memoria",
     "set.server.gate_vm_memory_share.d":
@@ -3474,6 +3477,18 @@
     "bell.m.pick": "{n} proyectos necesitan tu elección",
     "bell.m.hubMoved":
       "El proyecto {project} se trasladó a {hub}. Cambia esta instalación a ese Hub para mantenerlo vinculado.",
+    "bell.m.hubFollowed":
+      "Hub se trasladó a {url}",
+    "bell.m.hubFollowBadAddress":
+      "Hub dio una dirección nueva que no es una dirección https simple ({url}). Den sigue usando la anterior.",
+    "bell.m.hubFollowNoChallenge":
+      "Hub no dio ninguna prueba para comprobar su dirección nueva ({url}). Den sigue usando la anterior.",
+    "bell.m.hubFollowUnproven":
+      "La dirección nueva no demostró que es el mismo Hub ({url}). Den sigue usando la anterior.",
+    "bell.m.hubFollowMovedBack":
+      "Hub indicó una dirección que dejó en el último día ({url}). Den sigue usando la anterior.",
+    "bell.m.hubFollowNotSaved":
+      "Den no pudo guardar la dirección nueva de Hub ({url}). Den sigue usando la anterior.",
     "bell.pickBody":
       "Den no sabe qué proyecto de Hub les corresponde. Haz clic para elegir. No se guarda nada de ellos hasta entonces.",
     "bell.pickBody.one":
@@ -3557,6 +3572,8 @@
       "La etiqueta dev {id} lleva {minutes} min sin veredicto del banco. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.stuckBed":
       "El PASS del banco {id} lleva {minutes} min sin promoción. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
+    "bell.m.stuckRefused":
+      "La publicación {id} se rechazó en {step} ({code}) hace {minutes} min. Responsable: {owner}. Enlace: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.stuckPromote":
       "La promoción {id} lleva {minutes} min sin versión en npm. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.stuckWaiting":
