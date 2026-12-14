@@ -27,6 +27,7 @@ describe("an agent's commits carry the agents' identity and key (issue 2541)", (
     spawnSync("git", args, {
       cwd: repo,
       encoding: "utf8",
+      timeout: 30_000,
       env: {
         PATH: process.env.PATH ?? "",
         HOME: dir,
@@ -108,16 +109,43 @@ describe("an agent's commits carry the agents' identity and key (issue 2541)", (
     expect(commits()).toBe("0");
   });
 
-  it("keeps the given git pairs, and leaves signing alone when it is off", () => {
-    const env = agentCommitEnv({
+  const offEnv = () =>
+    agentCommitEnv({
       signing: undefined,
       off: true,
       pairs: [["den.probe", "1"]],
       guardDir: dir,
     });
+
+  it("makes an unsigned commit and tag in a repo that signs, when signing is off", () => {
+    const env = offEnv();
     expect(git(env, "config", "--get", "den.probe").stdout.trim()).toBe("1");
+    git({}, "config", "tag.gpgsign", "true");
     expect(commit(env).status).toBe(0);
     expect(head()).toBe(AGENT);
+    expect(git({}, "log", "-1", "--format=%G?").stdout.trim()).toBe("N");
+    expect(git(env, "tag", "-m", "t", "t1").status).toBe(0);
+    expect(git({}, "cat-file", "tag", "t1").stdout).not.toContain("-----BEGIN");
+  });
+
+  it("refuses an asked-for signature when signing is off", () => {
+    const r = commit(offEnv(), "-S");
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toContain(AGENT_KEY_REFUSED);
+    expect(commits()).toBe("0");
+  });
+
+  it("refuses an X.509 signature before the commit is made", () => {
+    git({}, "config", "gpg.format", "x509");
+    const env = agentCommitEnv({
+      signing: undefined,
+      pairs: [],
+      guardDir: dir,
+    });
+    const r = commit(env);
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toContain(AGENT_KEY_REFUSED);
+    expect(commits()).toBe("0");
   });
 
   it("takes the name, email and key from agents.github when set, else agents.git", () => {
