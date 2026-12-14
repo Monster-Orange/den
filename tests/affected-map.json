@@ -1324,6 +1324,7 @@
         "src/ui/server/public/agent-bands.js",
         "src/ui/server/public/agent-groups.js",
         "src/ui/server/public/agent-helpers.js",
+        "src/ui/server/public/agent-loss.js",
         "src/ui/server/public/agent-order.js",
         "src/ui/server/public/agent-standing.js",
         "src/ui/server/public/agents-actions.js",
@@ -1332,6 +1333,7 @@
         "src/ui/server/public/agents-data.js",
         "src/ui/server/public/agents-drag.js",
         "src/ui/server/public/agents-full-window.js",
+        "src/ui/server/public/agents-keep.js",
         "src/ui/server/public/agents-layout.js",
         "src/ui/server/public/agents-list.js",
         "src/ui/server/public/agents-order-actions.js",
@@ -2268,6 +2270,7 @@
         "src/page-kit/ui/popover.js",
         "src/shared/health/rollup-rule.js",
         "src/ui/server/public/bell-links.js",
+        "src/ui/server/public/bell-row-acts.js",
         "src/ui/server/public/bell.js",
         "src/ui/server/public/health-fit.js",
         "src/ui/server/public/health-rollup.js",
@@ -2530,6 +2533,7 @@
         "src/settings/ui/settings-registry.js",
         "src/settings/ui/settings-rows-agent-limits.js",
         "src/settings/ui/settings-rows-agents.js",
+        "src/settings/ui/settings-rows-gate.js",
         "src/settings/ui/settings-rows-github.js",
         "src/settings/ui/settings-rows-login-env.js",
         "src/settings/ui/settings-rows-pages.js",
@@ -3398,6 +3402,7 @@
         "tests/unit/test-infra/gate-142-stubs.test.ts",
         "tests/unit/test-infra/gate-143-runner.test.ts",
         "tests/unit/test-infra/gate-1668-clauses.test.ts",
+        "tests/unit/test-infra/gate-2276-clauses.test.ts",
         "tests/unit/test-infra/gate-252-runner.test.ts",
         "tests/unit/test-infra/gate-2567-clauses.test.ts",
         "tests/unit/test-infra/gate-380-runner.test.ts",
@@ -3943,6 +3948,11 @@
       "why": "tests that load gate/1668.mjs"
     },
     {
+      "when": ["gate/2276.mjs"],
+      "run": ["tests/unit/test-infra/gate-2276-clauses.test.ts"],
+      "why": "tests that load gate/2276.mjs"
+    },
+    {
       "when": ["gate/2465.mjs"],
       "run": ["tests/unit/gates/gate-2465-inspect-race.test.ts"],
       "why": "tests that load gate/2465.mjs"
@@ -3954,7 +3964,10 @@
     },
     {
       "when": ["gate/2567.mjs"],
-      "run": ["tests/unit/test-infra/gate-2567-clauses.test.ts"],
+      "run": [
+        "tests/unit/gates/gate-2567-bash-rules.test.ts",
+        "tests/unit/test-infra/gate-2567-clauses.test.ts"
+      ],
       "why": "tests that load gate/2567.mjs"
     },
     {
@@ -4082,7 +4095,9 @@
       "when": ["gate/750.mjs"],
       "run": [
         "tests/unit/gates/gate-750-hub-leg.test.ts",
-        "tests/unit/gates/gate-750-real-read.test.ts"
+        "tests/unit/gates/gate-750-real-read.test.ts",
+        "tests/unit/gates/gate-750-setup-timing.test.ts",
+        "tests/unit/gates/gate-750-view-switch.test.ts"
       ],
       "why": "tests that load gate/750.mjs"
     },
@@ -5591,7 +5606,7 @@
     {
       "when": [
         "src/agents/lifecycle-cli.ts",
-        "src/agents/relaunch-cli.ts",
+        "src/agents/not-back-cli.ts",
         "src/agents/ticks-cli.ts",
         "src/gate/pillars/browser/setup.ts",
         "src/gate/pillars/security/run.ts",

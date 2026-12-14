@@ -8,12 +8,15 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- A project's point of contact is told when an action in Hub is waiting for a person's decision (issue 2600). It can't approve or deny it.
 - A release publishes itself once its test bed passes it: a new job on the release owner's machine makes the signed version commit and starts the release (issue 2477). A required item (`.github/release-required-items`) now needs its own `release/bed-item/<number>` success for that dev tag, or the release is refused. Install it with `node scripts/train-promote.mjs install <a clean checkout>`. A refused step, or no release 15 minutes after a pass, rings the bell and tells the project's lead agent.
 - Agents and scripts can post to Den's bell with `den notifications post`, and the daily train posts its alerts there unless `DEN_TRAIN_ALERT_CMD` is set (issue 2493). An agent's post is marked with its name.
 - Agents stopped on the runtime's "This session belongs to another account" dialog are no longer silent: one bell note says how many, Doctor names them, and each row on the Agents page says why. Den presses no key; answer the dialog in each agent (issue 2592).
+- One agent can have its own GitHub identity, set in `agents.github_agents.<agent-id>`, and a new page, `docs/agents-machine-account.md`, says how to set up a machine account (issue 2568).
 
 ### Changed
 
+- A merged pull request no longer ends a worker unless you turn that on (issue 2619): `on_pr_merged` is now off by default. To keep the old behaviour, set `agents.rotate.on_pr_merged: true`.
 - A Hub decision on a held change now reaches the agent in the same shape as Den's own: one `held:` line with the held id, kind, decision, who, when, note, what was asked, the result link and the result (issue 2400). A Hub that sends no such object delivers as before.
 - Agents: commands run with the project's environment (issue 2507).
 - Settings has a row, When the maintainer moves this Den to a new version: Notify me, Ask then update (the default), Update by itself, or Off (issue 2443). Searching update, maintainer or version lists it. The bell says who moved this Den to a new version. Settings also says who maintains this Den's version, or that you do. Updates and restarts run only between your agent's turns.
@@ -21,6 +24,14 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A browser test of the rotation callout no longer fails at random (issue 2725). Its agent was idle, so the server's rotation timer could take the queued handoff away before the page showed it.
+- With it on, Den keeps a worker that still has saved work (issue 2619), and the list says why. An agent Den ended looks different from one you stopped, and removing one with saved work asks first and names what would be lost.
+- Den now records it when it ends a worker whose pull requests are merged, and tells you, with a Resume button (issue 2618). The project's point of contact is told too.
+- The groups check (gate/750.mjs) now times every setup step, including the second Den's boot, the first agent's start, the bed's groups read and the polls after the held restart, and its time limit is now 300 s: the 204 s its waits can take by design plus 96 s for the steps with no wait of their own. It was 120 s, less than the waits alone (issue 2732).
+- The groups check (gate/750.mjs) logs each step of its second-Den setup with its time in ms, so a setup timeout names the slow step, and waits for its two stub agents together instead of one after the other (issue 2732).
+- The groups check (gate/750.mjs) reads the agents page's view switch as it is now. By group passes when it is pressed with By project beside it, whatever other views the switch offers, and "no group UI" means no By group button and no group sections, not no switch at all (issue 750).
+- A second Den on another domain can no longer take the name of a stack that was started before 0.4.107 and is still running (issue 2616).
+- A Den can always stop a stack it holds the claim on, even once another Den routes one of its hosts (issue 2617). Starting and restarting are still refused.
 - The Agents page offers the Standing view again (issue 2646). Its list now says which agents are standing, which one is the point of contact, and each one's conversation number.
 - An update no longer rolls back on an install whose web service runs in `always` mode (issue 2590). Restarting it needed sudo, so Den never restarted; `web restart`, `den_update` and `den_restart_server` now end Den's own process and launchd starts it again. An update whose restart never happened, with the old version still serving, reads rolled back, not rollback failed.
 - A confirm such as Settings › Sign-in token › Clear no longer does nothing when the row is redrawn while it's asking (issue 2544). OK now runs the action on the button that stands there. Ships in den-ui 0.34.1.
@@ -28,6 +39,12 @@ config and manifest changes a distribution must make to move to it under
 - Den's agent guide and its own agent's guide now say never to hand the person shell lines, `!` lines, a message to paste to another agent, or a hand-edit of an installed file: ask the other Den's agent through Hub, or file what Den can't do (issue 2677).
 - When your Hub changes its address, Den now follows it by itself (issue 2461). It moves only after the new address proves it is the same Hub, keeps the same connection, and says so in the bell. If the proof fails, Den keeps the old address and says why.
 - An agent's commits carry the agents' own name, email and signing key, never the person's (issue 2541). A commit signed with another key is refused before it is made (`agent_unknown_signing_key`), and Doctor warns about a repo that signs commits while agents have no key (`agents:commit-key:<repo>`).
+- An agent that started while your Hub didn't answer now gets Hub's tools by itself once Hub is back, and Den restarts it at most once for that. An agent that already has Hub's tools is not restarted, even when a later call to Hub fails (issues 2276 and 2637).
+- A queued test run is no longer dropped when the test queue's lock stays busy (issue 2508). It keeps its place and tries again. A run that is already going is no longer killed when one of the gate's own periodic reads meets the busy lock; that read is skipped and tried again (issue 2566). The wait is now a setting under Test gate, and gate status and `den doctor` show any wait that ran past it in the last day.
+- Doctor warns when `agents.github_agents` names an id no agent has, such as a typo. Before, the agent meant got the shared identity and Doctor's row for the typo looked fine (issue 2721).
+- `agent_create` no longer answers ok when the new agent exits at once: it answers `exited_at_once` with the exit code and the agent's last lines (issue 2567).
+- Doctor warns before an agent's settings file reaches the runtime's size limit, and the refusal for a file that is too large says which list is the larger one and what to shorten (issue 2567).
+- Doctor no longer tells an install in the temp area to restart to join the install registry, and entries for installs that are gone leave the registry. An install on a disk that is only unplugged stays (issue 2567).
 
 ## [0.4.112] - 2026-12-14
 
@@ -43,6 +60,7 @@ config and manifest changes a distribution must make to move to it under
 
 - A finished GitHub watch, or another message Den types for an agent, no longer arrives many times over in one message when the agent is too busy to read its input. Den no longer clears and types it again blind: it waits for its own text to show, then presses Enter (issue 2645).
 - A pop-up's failure or working card no longer shows unstyled for a moment the first time on a page, most visible on a phone or a slow connection (issue 2517). Pages now load its stylesheet with the others.
+- `github_watch` tells an agent that a run finished within two rounds, however many run watches share the repo (issue 2577). A round now looks at several run watches of a repo (one list call covers them all, up to 4 single looks for the rest), and a run seen completed has its jobs read in the same round, not the next turn. Calls per repo per round stay capped (at most 8 job reads and 4 single looks), and the budget floor still pauses the watcher. A run watch beside a pull request watch on the same commit no longer ends as "no checks" because the pull request's check list lacks its run.
 - The steps of a queued handoff on the Agents page no longer run together, and the current step stands out (issue 2546).
 - The edge reads its routes from a Docker volume that Den fills through `docker exec` after each change, not from the mounted host folder (issue 2408). On Docker Desktop and OrbStack the edge never saw a route file added or edited in the mounted folder, so a new stack's addresses answered 404 until the edge was restarted; they now answer in about a second and a half. The host folder stays the source of truth. `edge up` after this update recreates the edge once and fills the volume; a stopped edge is filled on the next `edge up`.
 - Den's own agent, such as "Warren agent", can be pinned to the top and ordered among the pinned agents like any other. Pinned, it stays there with a single project shown too (issue 2546).

@@ -53,6 +53,15 @@ export const DEN_ACTIONS = {
       failure: "busy.setUndoF",
     },
   },
+  "agent-resume": {
+    who: "__DEN_TITLE__",
+    autoClose: true,
+    keys: {
+      working: "busy.agResW",
+      success: "busy.agResS",
+      failure: "busy.agResF",
+    },
+  },
   "gate-end": {
     who: "__DEN_TITLE__",
     autoClose: true,
