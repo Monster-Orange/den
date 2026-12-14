@@ -4,6 +4,7 @@ export const clauses = [
   "an agent Den ended looks different from one a person stopped",
   "removing an agent with saved work warns first and keeps it when cancelled",
 ];
+export const matrix = { browsers: ["chromium"], widths: [1280] };
 export const timeoutMs = 120000;
 
 const msg = (e) => String(e?.message ?? e).slice(0, 200);
