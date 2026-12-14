@@ -1,4 +1,6 @@
 import { execFile, spawn } from "child_process";
+import * as fs from "fs";
+import * as path from "path";
 import { scriptEntrypoint } from "../shared/engine.js";
 import {
   NOT_RUNNING_CODE,
@@ -66,6 +68,7 @@ export function createCopyRetry(
     } catch {
       return "none";
     }
+    if (!fs.existsSync(path.join(cfg.stateDir, "dynamic"))) return "none";
     const container = edgeNames(cfg.org).container;
     const label = cfg.managed === false;
     const pending = pendingCopy(cfg.stateDir);

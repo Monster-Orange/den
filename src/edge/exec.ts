@@ -19,7 +19,11 @@ export function sh(
   });
   if ((r.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT")
     return { code: 124, out: "", err: `${cmd} timed out` };
-  if (r.error) throw new Error(`${cmd} is not installed (${r.error.message})`);
+  const unread =
+    (r.error as NodeJS.ErrnoException | undefined)?.code === "EPIPE" &&
+    r.status !== null;
+  if (r.error && !unread)
+    throw new Error(`${cmd} is not installed (${r.error.message})`);
   return {
     code: r.status ?? 1,
     out: (r.stdout ?? "").trim(),
