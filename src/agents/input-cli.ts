@@ -1,10 +1,10 @@
 import { usage, type AgentsResolved, refused, AgentError } from "./deps-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
-  eraseTyped,
   lookUntil,
-  mayStillBeThere,
-  type Unsent,
+  ownTextShown,
+  settleOwnText,
+  unsent,
   UNSENT_MS,
   pressEnter,
   sameBox,
@@ -118,8 +118,6 @@ export function draftWaiting(id: string): number {
   return draftHeld.has(id) ? (typingQueued.get(id) ?? 0) : 0;
 }
 
-const unsent = new Map<string, Unsent>();
-
 export async function sendFirstInstruction(
   d: AgentsResolved,
   sessionId: string,
@@ -178,14 +176,15 @@ export async function sendFirstInstruction(
       o.onDialog?.();
       return false;
     }
-    if (!resume && left && check === "ok") {
-      const shown =
-        !inputLineEmpty(said, rt) &&
-        typedCheck(said, rt, left.text, left.footer) === "ok";
-      if (shown && left.text === text) resume = true;
-      else if (shown || mayStillBeThere(left, said, rt))
-        check = "not_at_prompt";
-      else unsent.delete(sessionId);
+    if (!resume && left) {
+      const found = await settleOwnText(c, sessionId, rt, {
+        left,
+        said,
+        check,
+        held: o.held,
+      });
+      if (!found) return false;
+      ({ said, check } = found);
     }
     if (check !== "ok") {
       o.onNotAtPrompt?.();
@@ -204,8 +203,7 @@ export async function sendFirstInstruction(
     const footer = resume ? left!.footer : footerLength(said);
     if (!resume) {
       c.write(sessionId, Buffer.from(b.body, "utf-8"));
-      const screen = screenText(said);
-      unsent.set(sessionId, { text, at: Date.now(), footer, screen });
+      unsent.set(sessionId, { text, at: Date.now(), footer });
     }
     const shows = (x: string) =>
       typedCheck(x, rt, text, footer) !== "not_at_prompt";
@@ -218,11 +216,6 @@ export async function sendFirstInstruction(
       return false;
     }
     if (typed !== "ok") {
-      const bare = underPrompt(now) <= underPrompt(said) + text.length;
-      if (!resume && bare && !o.held?.()) {
-        await eraseTyped(c, sessionId, text);
-        if (mine) mine.erased = now;
-      }
       o.onNotAtPrompt?.();
       return false;
     }
@@ -389,7 +382,12 @@ export async function inputState(
     if (busy === true) return "busy";
     if (busy === null && !(await outputQuiet(d, rec.session.id, quietMs)))
       return "busy";
-    if (screen !== "ok" && o.promptCheck !== false) {
+    const left = unsent.get(sid);
+    if (
+      screen !== "ok" &&
+      o.promptCheck !== false &&
+      !(left && ownTextShown(left, out, getRuntime(rec.runtime)))
+    ) {
       notAtPrompt.add(id);
       return "busy";
     }
