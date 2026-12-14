@@ -260,14 +260,13 @@ export const PAGE_ROWS = [
     description:
       "For repos whose setup file names a language, open this editor instead of the default.",
     keywords: [
-      "stack.yml",
       "language",
       "override",
       "editor",
       "ide",
       "go",
       "python",
-      "stack",
+      "stack.yml",
     ],
     scope: "user",
     control: {
