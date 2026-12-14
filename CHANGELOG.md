@@ -10,15 +10,15 @@ config and manifest changes a distribution must make to move to it under
 
 - A message Den types for an agent, such as a finished GitHub watch, is no longer left sitting unsent in its input box, or typed there many times over (issues 2647 and 2620). Den looks again while the screen catches up, presses Enter once it sees its own text, and checks that Enter landed. If the text never shows, Den takes it back out and tries again later. A message counts as delivered only once it has been sent, and one you delete before that is sent again. Den still never presses Enter over a dialog or over something you are typing.
 
+### Added
+
+- The Agents list shows what an open dialog asks (issue 2583). An agent stopped on a dialog from its runtime now reads as waiting on you, with the question and the choices on its row. When several agents sit on the same dialog, the bell has one note that says how many. The MCP tool `agent_screen` reads such a screen as text. Den never answers a dialog.
+
 ## [0.4.110] - 2026-12-13
 
 ### Fixed
 
 - Den no longer restarts an agent again and again to load Hub's tools it already has, and no longer repeats that notice in one message (issue 2651). This undoes the change for issue 2276 in 0.4.109; an agent started while Hub did not answer gets Hub's tools on its next restart, as in 0.4.108.
-
-### Added
-
-- The Agents list shows what an open dialog asks (issue 2583). An agent stopped on a dialog from its runtime now reads as waiting on you, with the question and the choices on its row. When several agents sit on the same dialog, the bell has one note that says how many. The MCP tool `agent_screen` reads such a screen as text. Den never answers a dialog.
 
 ## [0.4.109] - 2026-12-13
 
