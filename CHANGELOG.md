@@ -18,6 +18,7 @@ config and manifest changes a distribution must make to move to it under
 - The steps of a queued handoff on the Agents page no longer run together, and the current step stands out (issue 2546).
 - Den's own agent, such as "Warren agent", can be pinned to the top and ordered among the pinned agents like any other. Pinned, it stays there with a single project shown too (issue 2546).
 - Viewing all projects, the project badge on an agent's row is no longer cut off at the bottom (issue 2546).
+- Agents: commands run with the project's environment (issue 2507).
 
 ## [0.4.111] - 2026-12-13
 
