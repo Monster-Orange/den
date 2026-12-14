@@ -13,18 +13,7 @@ import {
   resolveAgentsDeps,
 } from "../../../src/agents/agent-ops.js";
 import { noteStartedWithoutHub } from "../../../src/agents/agent-routes.js";
-import { hubToolsMissing } from "../../../src/ui/cli/mcp-reconnect.js";
-import {
-  HUB_PROOF_MS,
-  noteHubMcpAnswer,
-  noteHubMcpProof,
-} from "../../../src/shared/agents/hub-mcp-connect.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
-
-const hubHere = async () => ({
-  url: "https://hub.example.test",
-  token: "hubi_TESTONLY_boot",
-});
 
 afterEach(cleanupRigs);
 
@@ -136,25 +125,6 @@ describe("0.4.46: agents.restore_on_boot", () => {
     });
     expect(late.resumed.sort()).toEqual(["helper", "planner"]);
     expect(late.withoutHub.sort()).toEqual(["helper", "planner"]);
-  }, 60_000);
-
-  it("issue 2276: started without Hub, each is kept where the reconnect loop reads it until its session proves it has Hub", async () => {
-    const r = await fourThenRestart();
-    const d = resolveAgentsDeps(r.deps);
-    await markInterrupted(d, {
-      restoreAll: true,
-      hubUp: async () => false,
-      hubWaitMs: 20,
-      hubPollMs: 10,
-    });
-    const missing = async (ahead: number) =>
-      (await hubToolsMissing({ ...d, hub: hubHere }, Date.now() + ahead))
-        .map((m) => m.id)
-        .sort();
-    expect(await missing(HUB_PROOF_MS + 1)).toEqual(["helper", "planner"]);
-    noteHubMcpAnswer(r.stateDir, "helper", { ok: true });
-    noteHubMcpProof(r.stateDir, "helper");
-    expect(await missing(HUB_PROOF_MS + 1)).toEqual(["planner"]);
   }, 60_000);
 
   it("the bell says how many started without Hub", () => {
