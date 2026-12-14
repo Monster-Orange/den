@@ -52,9 +52,9 @@ it("issue 2568: the row is marked and the header line links the fix", async () =
   await seeWhatsNew(ctx, s.base);
   const p = await ctx.newPage();
   await p.goto(`${s.base}/agents`);
-  const row = p
-    .locator('#agl:not([aria-busy]) [data-agent="scout"]')
-    .getByRole("button").first();
+  const row = p.locator(
+    '#agl:not([aria-busy]) [data-agent="scout"] button[data-kind="agent"]',
+  );
   await row
     .locator('[data-github-row="unreadable"]')
     .waitFor({ timeout: 20_000 });
