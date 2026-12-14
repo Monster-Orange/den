@@ -112,8 +112,10 @@ writeJson(plan.restartMarker.path, {
 const before = (await info())?.pid ?? 0;
 run(plan.restart, plan.restartEnv ?? {});
 const back = await upOn(plan.from, before, Date.now() + plan.waitMs);
-say(back.ok ? "rolled_back" : "rollback_failed", {
+const serving = back.ok ? back.i : await info();
+const rolled = serving?.version === plan.from;
+say(rolled ? "rolled_back" : "rollback_failed", {
   why,
-  ...(back.ok ? { pid: back.i.pid } : {}),
+  ...(rolled ? { pid: serving.pid } : {}),
 });
-process.exit(back.ok ? 0 : 1);
+process.exit(rolled ? 0 : 1);
