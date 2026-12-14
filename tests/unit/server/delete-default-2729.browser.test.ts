@@ -176,12 +176,12 @@ describe("2729: deleting default from Settings", () => {
       expect(await none.locator("input").isVisible()).toBe(true);
       expect(await p.locator("[data-new-ws]").isVisible()).toBe(false);
     }
-    expect(await p.locator(".den-ph .sub").textContent()).not.toContain(
-      words["ws.noneYet"],
-    );
-    expect(await p.locator(".den-ph .sub").textContent()).not.toContain(
-      words["ws.noneLabel"],
-    );
+    expect(
+      await p.locator("#den-content h1 + div").textContent(),
+    ).not.toContain(words["ws.noneYet"]);
+    expect(
+      await p.locator("#den-content h1 + div").textContent(),
+    ).not.toContain(words["ws.noneLabel"]);
     expect(await none.getByLabel(words["pj.newLabel"]).isVisible()).toBe(true);
     expect(await none.locator("[data-ask-agent]").getAttribute("href")).toBe(
       "/server-agent",
