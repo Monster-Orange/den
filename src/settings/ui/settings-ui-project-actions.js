@@ -20,8 +20,10 @@ function act(name, action, button) {
   const sh = window.denShell;
   return sh.busyAction(
     "save",
-    (headers) =>
-      sh.api("POST", "/api/workspaces", { name, action }, { headers }),
+    async (headers) =>
+      (await import("/project-delete.js")).projectRetired(
+        await sh.api("POST", "/api/workspaces", { name, action }, { headers }),
+      ),
     { button },
   );
 }
@@ -75,10 +77,6 @@ export function renderProjectCliDefault(host, ctx) {
 
 export function renderProjectDelete(host, ctx) {
   const ws = ctx.workspace;
-  if (ws === "default") {
-    host.innerHTML = `<span class="set-state">${esc(L("set.ui.pa.keepDefault", "The default project can't be deleted"))}</span>`;
-    return;
-  }
   host.innerHTML = button(
     L("pj.deleteDots", "Delete…"),
     "data-pa-delete",
@@ -135,18 +133,6 @@ export async function shellProjectCliDefault(ctx, row) {
 }
 
 export function shellProjectDelete(ctx, row) {
-  if (ctx.workspace === "default")
-    return {
-      kind: "action",
-      id: row.id,
-      label: row.label,
-      help: row.description,
-      status: L(
-        "set.ui.pa.keepDefault",
-        "The default project can't be deleted",
-      ),
-      buttons: [],
-    };
   return {
     kind: "action",
     id: row.id,
