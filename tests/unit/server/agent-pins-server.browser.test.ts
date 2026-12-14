@@ -174,7 +174,9 @@ describe.each(ENGINES)("Issue 2546 in %s: the server agent pins", (engine) => {
     for (const by of ["project", "mine", "need"]) {
       await p.locator(`[data-by-switch] button[data-by="${by}"]`).click();
       await p
-        .locator(`[data-by-switch] button[data-by="${by}"][aria-pressed="true"]`)
+        .locator(
+          `[data-by-switch] button[data-by="${by}"][aria-pressed="true"]`,
+        )
         .waitFor();
       await until(p, "pinned", ["srv", "ada"]);
     }
@@ -190,13 +192,17 @@ describe.each(ENGINES)("Issue 2546 in %s: the server agent pins", (engine) => {
     resetAll();
     for (const width of [1280, 390]) {
       const p = await open(engine, width);
-      const badges = p.locator("#agl .meta .ptag");
-      await p.locator(row(sid.srv)).locator(".meta .ptag").waitFor();
+      const badges = p.locator("#agl [data-meta] [data-ptag]");
+      await p
+        .locator(row(sid.srv))
+        .locator("[data-meta] [data-ptag]")
+        .waitFor();
       const over = await badges.evaluateAll((els) =>
         els.map(
           (e) =>
             e.getBoundingClientRect().bottom -
-            (e.closest(".meta") as HTMLElement).getBoundingClientRect().bottom,
+            (e.closest("[data-meta]") as HTMLElement).getBoundingClientRect()
+              .bottom,
         ),
       );
       expect(Math.max(...over)).toBeLessThanOrEqual(0);
