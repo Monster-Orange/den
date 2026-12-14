@@ -18,6 +18,7 @@ jest.mock("child_process", () => ({
 
 import {
   checkStackBeforeRestart,
+  stackRestart,
   stackRestartService,
   stackUp,
   type StackContext,
@@ -239,6 +240,20 @@ describe("issue 2539: the database is checked before the app starts", () => {
       "db_stamp_unknown",
     );
     expect(has(/ (down|restart)( |$)/)).toBe(false);
+  });
+
+  it("runs no docker command for a restart of another Den's stack", () => {
+    const claims = path.join(tmp, "state", "claims");
+    fs.mkdirSync(claims);
+    fs.writeFileSync(
+      path.join(claims, "shop.json"),
+      JSON.stringify({ id: "another", name: "other", root: "/other" }),
+    );
+    world.db = "stopped";
+    expect(codeOf(() => stackRestart(ctx, s, {}))).toBe(
+      "stack_claim.stack_taken",
+    );
+    expect(mockSpawnSync.mock.calls.filter((c) => c[0] !== "git")).toEqual([]);
   });
 
   it("restarts the database service itself without a check", () => {

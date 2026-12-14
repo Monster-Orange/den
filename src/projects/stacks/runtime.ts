@@ -680,6 +680,7 @@ export function stackRestart(
   s: StackConfig,
   how: { build?: boolean; secretEnv?: Record<string, string> },
 ): void {
+  assertStackStartable(ctx, s);
   checkStackBeforeRestart(ctx, s, how);
   stackDownForRestart(ctx, s);
   stackUp(ctx, s, { ...how, checked: true });
