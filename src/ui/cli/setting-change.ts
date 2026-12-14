@@ -752,8 +752,7 @@ const FIELD_KEYS: readonly {
       return { ok: true };
     },
   },
-  { key: "agents.coach.enabled", patch: coach.patchCoachEnabled },
-  ...coach.COACH_RELEASE_FIELDS,
+  ...coach.COACH_FIELDS,
   ...(["name", "email"] as const).map((k) => ({
     key: `agents.git.${k}`,
     patch: ((u, v) => patchAgentGitSetting(u, k, v)) as FieldPatch,
