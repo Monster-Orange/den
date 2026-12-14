@@ -3997,7 +3997,6 @@
         };
 
         window.switchWorkspace = async function (name, btn) {
-          // Activate + focus (back-compat "switch to active")
           const kit = await import("/project-delete.js");
           await kit.turnOnProject(name, "use", btn);
           await refreshWorkspacePill();
