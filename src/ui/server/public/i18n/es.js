@@ -1053,6 +1053,9 @@
     "err.signin.confirmLead":
       "Introduce el código que web login imprimió en {host}:",
     "err.signin.confirmGo": "Iniciar sesión",
+    "err.signin.codeLabel": "Código de acceso",
+    "err.signin.codeProgress": "{n} de {total} escritos",
+    "err.signin.codeChecking": "Comprobando…",
     "err.signin.confirmWrong":
       "Ese código no es correcto. Revisa lo que imprimió web login e inténtalo de nuevo.",
     "err.signin.confirmBusy":

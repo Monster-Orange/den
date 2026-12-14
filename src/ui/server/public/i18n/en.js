@@ -343,5 +343,8 @@
       "Too many sign-in requests from this address. Wait a minute, then try again.",
     "err.signin.code.too_many_waiting":
       "Too many devices are waiting to be approved. Wait a few minutes, then try again.",
+    "err.signin.codeLabel": "Sign-in code",
+    "err.signin.codeProgress": "{n} of {total} typed",
+    "err.signin.codeChecking": "Checking…",
   });
 })(window.denMessages);
