@@ -43,6 +43,7 @@ git -c gpg.ssh.allowedSignersFile="$signers" verify-tag "$dev_tag" > /dev/null 2
   fail "$dev_tag isn't signed by a key in $signers: a candidate's tag must be signed by an allowed key"
 
 required=.github/release-required-items
+wanted=
 if [ -f "$required" ]; then
   wanted=$(tr -d '\r' < "$required")
   annotation=$(git for-each-ref --format='%(contents)' "refs/tags/$dev_tag")
@@ -59,12 +60,11 @@ if [ -f "$required" ]; then
 fi
 
 [ -n "$(echo $creators)" ] || fail "the repository secret RELEASE_BED_CREATORS lists no tester: no PASS can count"
-statuses=$(gh api "repos/$repo/commits/$parent/statuses?per_page=100" 2> /dev/null) || fail "GitHub couldn't be asked for $dev_tag's statuses"
+statuses=$(gh api "repos/$repo/commits/$parent/statuses?per_page=100" --paginate --slurp 2> /dev/null) || fail "GitHub couldn't be asked for $dev_tag's statuses"
 set -- $(printf '%s' "$statuses" | CTX="$context" node -e '
 let s = "";
 process.stdin.on("data", (d) => (s += d)).on("end", () => {
-  const all = JSON.parse(s);
-  if (!Array.isArray(all)) throw new Error("not a status list");
+  const all = JSON.parse(s).flat();
   const x = all.find((t) => t.context === process.env.CTX);
   console.log(x ? `${x.state} ${x.creator?.login ?? "?"}` : "none -");
 });') || fail "GitHub's statuses for $dev_tag couldn't be read"
@@ -75,6 +75,27 @@ case " $creators " in
   *" $by "*) ;;
   *) fail "$dev_tag's $context PASS isn't from a listed tester (RELEASE_BED_CREATORS)" ;;
 esac
+
+unproven=$(printf '%s' "$statuses" | WANTED="$wanted" TAG="$dev_tag" CREATORS="$creators" node -e '
+let s = "";
+process.stdin.on("data", (d) => (s += d)).on("end", () => {
+  const all = JSON.parse(s).flat();
+  const { TAG, WANTED, CREATORS } = process.env;
+  const listed = CREATORS.split(/\s+/);
+  const named = new RegExp("(^|\\s)" + TAG.replace(/\./g, "\\.") + "(?![\\w.-])");
+  for (const n of WANTED.split(/\s+/).filter(Boolean)) {
+    const x = all.find((t) => t.context === "release/bed-item/" + n);
+    let code;
+    if (!x) code = "bed-item-missing";
+    else if (x.state !== "success") code = "bed-item-not-passed";
+    else if (!listed.includes(x.creator?.login)) code = "bed-item-wrong-creator";
+    else if (!named.test(String(x.description))) code = "bed-item-other-tag";
+    if (code) return console.log(n + " " + code);
+  }
+});') || fail "GitHub's item statuses for $dev_tag couldn't be read"
+if [ -n "$unproven" ]; then
+  fail "the bed didn't prove required item #${unproven% *} for $dev_tag (code=${unproven#* }): not published"
+fi
 
 node "$(dirname "$0")/release-version-diff.mjs" "$parent" "$sha" "$version" || exit 1
 

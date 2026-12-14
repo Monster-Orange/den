@@ -4083,7 +4083,9 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   check), pulls it fast-forward only, and never moves it. With no
   maintainer every Den follows, and Den says so once.
   `server_agent.role: follower` in `user.yml` stays as an override to
-  follower. With `self_update: ask` one held "update Den to
+  follower. A follower's `server_agent.team_version` (user.yml, Settings
+  row "When the maintainer moves this Den to a new version") is `notify`, `ask`
+  (the default), `auto` or `off`; the bell names who moved the pin. With `self_update: ask` one held "update Den to
   X" waits for the person (24 hours) and the bell says X is out, once per
   version. With `auto` Den runs `den_update` at a quiet moment: the
   server agent not mid-turn, no Allow open, no update under way; busy, it
@@ -5277,7 +5279,7 @@ Which key, at each agent start:
 
 | `agents.git`          | Your git signs commits | The agent signs with              |
 | --------------------- | ---------------------- | --------------------------------- |
-| `signing: off`        | either                 | nothing (git as it is)            |
+| `signing: off`        | either                 | nothing: commits are unsigned     |
 | `signing_key: <path>` | either                 | that key                          |
 | unset                 | yes                    | the install's own key (made once) |
 | unset                 | no                     | nothing: nothing changes          |
@@ -5303,7 +5305,7 @@ read it, and `<cli> doctor` says so.
 ```yaml
 agents:
   git:
-    signing: on # or off: agents' commits are left as git makes them
+    signing: on # or off: agents' commits and tags are unsigned
     signing_key: ~/.ssh/den_agents # absolute, or ~/; no passphrase
 ```
 
@@ -5332,6 +5334,18 @@ gh ssh-key add ~/.ssh/den_agents.pub --type signing --title "Den agents"
 `gh` needs the `admin:ssh_signing_key` scope for it
 (`gh auth refresh -s admin:ssh_signing_key`). An agent called `git` (an
 `agents.git` block with only `grants`) is still an agent.
+
+Setting up a machine account for agents, and giving one agent its own:
+[agents-machine-account.md](agents-machine-account.md).
+
+An agent's commits carry the agents' own name and email, never yours:
+`agents.github.name` and `.email`, else `agents.git`'s, else Den's agents
+identity. An agent's git refuses a signature with any other key before the
+commit exists (code `agent_unknown_signing_key`), GPG included, and
+`<cli> doctor` warns about a repo whose own config turns commit signing on
+while agents have no key (`agents:commit-key:<repo>`). With `agents.git.signing: off`, agents'
+commits and tags are unsigned, whatever the repo's config says, and an
+asked-for signature is refused; the name and email still apply.
 
 The key in force is `agents.git.signing_key`, else the install's own key
 once an agent start has made it. Den's own pin commits sign with the same
@@ -6088,14 +6102,14 @@ keeps a worker running. A worker still rotates after compactions.
 
 **Settings.** Six keys:
 
-| Key                 | Values                 | Default |
-| ------------------- | ---------------------- | ------- |
-| `after_compactions` | 1 to 100, or `never`   | 3       |
-| `on_due`            | `auto`, `ask` or `off` | `auto`  |
-| `on_pr_merged`      | `true` or `false`      | `true`  |
-| `after_context_tokens` | 20000 to 2000000, or `never` | 150000 |
-| `daily_hour`        | 0 to 23, or `off`    | `off`   |
-| `relaunch_gap_minutes` | 1 to 1440         | 30      |
+| Key                    | Values                       | Default |
+| ---------------------- | ---------------------------- | ------- |
+| `after_compactions`    | 1 to 100, or `never`         | 3       |
+| `on_due`               | `auto`, `ask` or `off`       | `auto`  |
+| `on_pr_merged`         | `true` or `false`            | `true`  |
+| `after_context_tokens` | 20000 to 2000000, or `never` | 150000  |
+| `daily_hour`           | 0 to 23, or `off`            | `off`   |
+| `relaunch_gap_minutes` | 1 to 1440                    | 30      |
 
 Den relaunches an agent by itself at most once per
 `relaunch_gap_minutes`; a rotation due sooner waits, with one bell entry.

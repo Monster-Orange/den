@@ -2530,6 +2530,7 @@
         "src/settings/ui/settings-registry.js",
         "src/settings/ui/settings-rows-agent-limits.js",
         "src/settings/ui/settings-rows-agents.js",
+        "src/settings/ui/settings-rows-gate.js",
         "src/settings/ui/settings-rows-github.js",
         "src/settings/ui/settings-rows-login-env.js",
         "src/settings/ui/settings-rows-pages.js",
@@ -2972,6 +2973,7 @@
         "tests/unit/hub-link/hub-change.test.ts",
         "tests/unit/hub-link/hub-connect-648.test.ts",
         "tests/unit/hub-link/hub-connect-review.test.ts",
+        "tests/unit/hub-link/hub-follow.test.ts",
         "tests/unit/hub-link/hub-groups.test.ts",
         "tests/unit/hub-link/hub-plan-creates.test.ts",
         "tests/unit/hub-link/hub-project-sync.test.ts",
@@ -3035,6 +3037,7 @@
         "tests/unit/scripts/release-tree.test.ts",
         "tests/unit/scripts/review-ok.test.ts",
         "tests/unit/scripts/train-cut.test.ts",
+        "tests/unit/scripts/train-promote.test.ts",
         "tests/unit/server/keep-running-routes.test.ts",
         "tests/unit/shared/managed-repos-org.test.ts",
         "tests/unit/test-infra/release-promote.test.ts"
@@ -3396,6 +3399,7 @@
         "tests/unit/test-infra/gate-142-stubs.test.ts",
         "tests/unit/test-infra/gate-143-runner.test.ts",
         "tests/unit/test-infra/gate-1668-clauses.test.ts",
+        "tests/unit/test-infra/gate-2276-clauses.test.ts",
         "tests/unit/test-infra/gate-252-runner.test.ts",
         "tests/unit/test-infra/gate-2567-clauses.test.ts",
         "tests/unit/test-infra/gate-380-runner.test.ts",
@@ -3854,6 +3858,11 @@
       "why": "tests that run scripts/train-pr.mjs"
     },
     {
+      "when": ["scripts/train-promote.mjs"],
+      "run": ["tests/unit/scripts/train-promote.test.ts"],
+      "why": "tests that run scripts/train-promote.mjs"
+    },
+    {
       "when": ["scripts/typecheck-tests.mjs"],
       "run": ["tests/unit/test-infra/typecheck-tests.test.ts"],
       "why": "tests that run scripts/typecheck-tests.mjs"
@@ -3934,6 +3943,11 @@
       "when": ["gate/1668.mjs"],
       "run": ["tests/unit/test-infra/gate-1668-clauses.test.ts"],
       "why": "tests that load gate/1668.mjs"
+    },
+    {
+      "when": ["gate/2276.mjs"],
+      "run": ["tests/unit/test-infra/gate-2276-clauses.test.ts"],
+      "why": "tests that load gate/2276.mjs"
     },
     {
       "when": ["gate/2465.mjs"],
@@ -4075,7 +4089,8 @@
       "when": ["gate/750.mjs"],
       "run": [
         "tests/unit/gates/gate-750-hub-leg.test.ts",
-        "tests/unit/gates/gate-750-real-read.test.ts"
+        "tests/unit/gates/gate-750-real-read.test.ts",
+        "tests/unit/gates/gate-750-view-switch.test.ts"
       ],
       "why": "tests that load gate/750.mjs"
     },
@@ -5584,7 +5599,7 @@
     {
       "when": [
         "src/agents/lifecycle-cli.ts",
-        "src/agents/relaunch-cli.ts",
+        "src/agents/not-back-cli.ts",
         "src/agents/ticks-cli.ts",
         "src/gate/pillars/browser/setup.ts",
         "src/gate/pillars/security/run.ts",

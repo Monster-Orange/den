@@ -100,6 +100,7 @@ describe("gate-slot routes", () => {
       swapHoldGb: 8,
       swapGrowGb: 2,
       swapGrowWindowSeconds: 300,
+      lockWaitSeconds: 10,
       throwawaySweep: true,
       vmMemoryShare: 1,
       localBrowserSlots: 1,

@@ -51,7 +51,7 @@ import { product } from "./product.js";
 import { hubKeys, type HubKeys } from "./hub-keys.js";
 import { auditConfig, type ConfigAuditRow } from "../logs-audit/config-audit.js";
 import { statSettled } from "./stat-settled.js";
-import { deriveRole, type RoleWhy } from "../updates/maintainer.js";
+import { deriveRole, type RoleInfo } from "../updates/maintainer.js";
 const ROOT = getDistRoot();
 const DEN_CONFIG_PATH = path.join(ROOT, product().configFile);
 const USER_CONFIG_PATH = path.join(ROOT, "config", "local", "user.yml");
@@ -179,6 +179,7 @@ export interface UserConfig {
     self_update_from?: string;
     role?: unknown;
     pin_commit?: unknown;
+    team_version?: unknown;
   };
   approvals?: unknown;
   setting_baselines?: unknown;
@@ -307,6 +308,7 @@ export interface UserConfig {
     env_guard?: unknown;
     env_hold_existing?: unknown;
     github?: unknown;
+    github_agents?: unknown;
     issue_writes_per_hour?: unknown;
     issue_writes_visibility_minutes?: unknown;
     issue_writes_public?: unknown;
@@ -1084,7 +1086,7 @@ export interface ServerAgentConfig {
   update_restart_wait_seconds?: number;
 }
 
-export interface ResolvedServerAgentConfig {
+export interface ResolvedServerAgentConfig extends RoleInfo {
   selfUpdate: "ask" | "auto";
   selfUpdateFrom: "user" | "org" | "default";
   teamSelfUpdateIgnored: boolean;
@@ -1093,8 +1095,6 @@ export interface ResolvedServerAgentConfig {
   updateWaitMs: number;
   promptCheckMs: number;
   updateCheckMs: number;
-  role: "lead" | "follower";
-  roleWhy: RoleWhy;
   updateWaitChecks: number;
   pinCommit: "push" | "pr" | "off";
   securityUpdateSkipsQuestions: boolean;
@@ -1201,7 +1201,7 @@ export function readServerAgentConfig(
     updateWaitMs: Math.round((w ?? UPDATE_WAIT_SECONDS_DEFAULT) * 1000),
     promptCheckMs: Math.round((pc ?? PROMPT_CHECK_SECONDS_DEFAULT) * 1000),
     updateCheckMs: Math.round((uc ?? UPDATE_CHECK_MINUTES_DEFAULT) * 60_000),
-    ...deriveRole(config.maintainer, user.server_agent?.role, signedIn),
+    ...deriveRole(config, user, signedIn),
     updateWaitChecks: wc ?? UPDATE_WAIT_CHECKS_DEFAULT,
     pinCommit: (pcm as "push" | "pr" | "off" | undefined) ?? "push",
     securityUpdateSkipsQuestions: ssq ?? true,

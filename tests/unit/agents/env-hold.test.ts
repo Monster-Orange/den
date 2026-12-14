@@ -720,7 +720,10 @@ describe("git's config names: Den's own values for this start, never a profile's
         "utf-8",
       );
       if (signing) expect(text).toContain(`export GIT_CONFIG_VALUE_1='${KEY}'`);
-      else expect(text).not.toMatch(/^export GIT_CONFIG/m);
+      else
+        expect(text).not.toMatch(
+          /^export GIT_CONFIG_KEY_\d+='(user\.signingkey|commit\.gpgsign)'/m,
+        );
       expect(text).toMatch(/GIT_CONFIG_\*\) unset/);
     }
   });

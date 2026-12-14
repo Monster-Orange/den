@@ -314,7 +314,7 @@ describe("issue 1316: agents start", () => {
       agentSigningKeyDir(r.deps.stateDir!()),
       "id_ed25519",
     );
-    expect(env.GIT_CONFIG_COUNT).toBe("4");
+    expect(env.GIT_CONFIG_KEY_1).toBe("user.signingkey");
     expect(env.GIT_CONFIG_VALUE_1).toBe(keyFile);
     const said = [...r.out, ...r.err].join("\n");
     expect(said).toContain(`gh ssh-key add "${keyFile}.pub" --type signing`);
@@ -327,14 +327,18 @@ describe("issue 1316: agents start", () => {
     expect([...r.out, ...r.err].join("\n")).not.toContain("gh ssh-key add");
   });
 
-  it("the person's git doesn't sign: no GIT_CONFIG_*, no line", async () => {
+  it("the person's git doesn't sign: no signing config, no line", async () => {
     const p = person(false);
     const r = await rig();
     r.deps.env = { ...r.deps.env, HOME: p.home };
     expect(
       await cmdAgents(["start", "-w", "north", "--persona", "planner"], r.deps),
     ).toBe(0);
-    expect("GIT_CONFIG_COUNT" in r.made[0].opts.env).toBe(false);
+    const keys = Object.entries(r.made[0].opts.env)
+      .filter(([k]) => k.startsWith("GIT_CONFIG_KEY_"))
+      .map(([, v]) => v);
+    expect(keys).not.toContain("user.signingkey");
+    expect(keys).not.toContain("commit.gpgsign");
     expect([...r.out, ...r.err].join("\n")).not.toContain("gh ssh-key add");
   });
 });

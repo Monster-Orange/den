@@ -22,11 +22,8 @@ import {
   setUserRuntimeBin,
   userConfigPath,
 } from "../shared/den-config.js";
-import {
-  type AgentSigning,
-  resolveAgentSigning,
-  signingReadFiles,
-} from "../shared/agents/git-signing.js";
+import { type AgentSigning } from "../shared/agents/git-signing.js";
+import { agentCommitDeps } from "../shared/agents/agent-commit-env.js";
 import {
   type ContextWatchSettings,
   contextWatchSettings,
@@ -210,7 +207,8 @@ export interface AgentsResolved extends Resolved {
   agentSandbox: AgentSandboxFn;
   sessionTmp: () => string | undefined;
   sessionTmpBase: string;
-  agentSigning: (cwd: string) => AgentSigning | undefined;
+  agentSigning: (cwd: string, agentId?: string) => AgentSigning | undefined;
+  agentCommitEnv: ReturnType<typeof agentCommitDeps>["agentCommitEnv"];
   mcpNotReadFromOrg: () => string[];
   distRoot: () => string;
   serverAgentFolder: () => string;
@@ -570,6 +568,13 @@ export function agentSandboxInput(o: {
 
 export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
   const base = resolveDeps(d);
+  const commit = agentCommitDeps({
+    agentsConfig: d.agentsConfig ?? (() => readAgentsConfig()),
+    userConfigFile: d.userConfigFile ?? userConfigPath,
+    stateDir: base.stateDir,
+    env: base.env,
+    agentSigning: d.agentSigning,
+  });
   return withServerScope({
     ...base,
     server: d.server ?? personServerFor(base.stateDir()),
@@ -582,15 +587,7 @@ export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
       }),
     mcpNotReadFromOrg:
       d.mcpNotReadFromOrg ?? (() => readMcpConfig().notReadFromOrg ?? []),
-    agentSigning:
-      d.agentSigning ??
-      ((cwd) =>
-        resolveAgentSigning({
-          git: (d.agentsConfig ?? (() => readAgentsConfig()))().git,
-          stateDir: base.stateDir(),
-          cwd,
-          env: base.env,
-        })),
+    ...commit,
     agentSandbox:
       d.agentSandbox ??
       ((argv, agentId, sessionTmp) =>
@@ -604,9 +601,7 @@ export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
             agentId,
             sockets: (d.agentsConfig ?? (() => readAgentsConfig()))()
               .sandboxSockets,
-            readableFiles: signingReadFiles(
-              (d.agentsConfig ?? (() => readAgentsConfig()))().git,
-            ),
+            readableFiles: commit.signingReadFiles(agentId),
             trailReadable: agentsMayReadTrail(
               (d.agentsConfig ?? (() => readAgentsConfig()))(),
               base.stateDir(),
