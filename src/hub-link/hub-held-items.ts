@@ -31,7 +31,7 @@ export function listed(
     try {
       held?.(b.held);
     } catch {
-      /* a bad held list never stops the deliveries */
+      held = undefined;
     }
   const list = b.deliveries ?? b.items;
   return Array.isArray(list) ? list.slice(0, 50) : [];
