@@ -9,6 +9,9 @@ import {
 import { CSRF_HEADER, type GuardResult } from "../sign-in/request-guard.js";
 import { redactSecrets } from "../secrets/redact.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
+import { coachAskOf, type CoachAsk } from "./coach-ask.js";
+import { markDone } from "./held-start.js";
+export { coachAskOf, type CoachAsk };
 
 export function claimantIsPerson(actor: string | undefined): boolean {
   return typeof actor === "string" && actor.startsWith("person:");
@@ -132,38 +135,6 @@ export interface DetailKeyRec {
   vars?: Readonly<Record<string, string>>;
 }
 
-export interface CoachAsk {
-  finding: string;
-  kind: string;
-  persona: string;
-  vars: Readonly<Record<string, string | number>>;
-}
-
-export function coachAskOf(raw: unknown): CoachAsk | undefined {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
-  const r = raw as Record<string, unknown>;
-  const s = (v: unknown) => (typeof v === "string" ? v.slice(0, 128) : "");
-  if (!/^[a-z_]{1,32}$/.test(s(r.kind)) || !s(r.persona) || !s(r.finding))
-    return undefined;
-  const vars: Record<string, string | number> = {};
-  const rv = r.vars;
-  if (rv && typeof rv === "object" && !Array.isArray(rv))
-    for (const [k, v] of Object.entries(rv as Record<string, unknown>).slice(
-      0,
-      8,
-    )) {
-      if (!/^[a-z][a-zA-Z0-9_]{0,31}$/.test(k)) continue;
-      if (typeof v === "number" && Number.isFinite(v)) vars[k] = v;
-      else if (typeof v === "string") vars[k] = v.slice(0, 128);
-    }
-  return Object.freeze({
-    finding: s(r.finding),
-    kind: s(r.kind),
-    persona: s(r.persona),
-    vars: Object.freeze(vars),
-  });
-}
-
 export interface Approval {
   id: string;
   actor: string;
@@ -191,6 +162,7 @@ export interface Approval {
   lostBecause?: string;
   unknown?: true;
   ended?: true;
+  before?: readonly string[];
 }
 
 interface EndedRec {
@@ -241,6 +213,8 @@ export interface ApprovalQueueDeps {
   onLost?: (a: Approval | null, why: string) => void;
   onExpire?: (a: Approval) => void;
   actorLive?: (actor: string) => boolean;
+  thereAtAsk?: (action: string) => readonly string[] | undefined;
+  doneAlready?: (a: Approval) => unknown;
   run: (
     action: string,
     args: Readonly<Record<string, unknown>>,
@@ -414,6 +388,7 @@ export class ApprovalQueue {
   private readonly now: () => number;
   private lostUnknown: { at: number; why: string } | null = null;
   private readonly ended = new Map<string, EndedRec>();
+  onDoneAlready?: (a: Approval) => void;
 
   constructor(private readonly deps: ApprovalQueueDeps) {
     this.now = deps.now ?? Date.now;
@@ -591,6 +566,7 @@ export class ApprovalQueue {
         `This agent already has ${MAX_PENDING_PER_ACTOR} requests waiting for a person. Wait for those first.`,
       );
     const t = this.now();
+    const before = this.deps.thereAtAsk?.(r.action);
     const a: Approval = {
       id: randomBytes(12).toString("base64url"),
       actor: r.actor,
@@ -664,6 +640,7 @@ export class ApprovalQueue {
         : {}),
       ...(coachAskOf(r.coach) ? { coach: coachAskOf(r.coach) } : {}),
       ...(r.ticketHash ? { ticketHash: r.ticketHash } : {}),
+      ...(before ? { before: Object.freeze([...before]) } : {}),
       requestedAt: t,
       expiresAt: t + (r.ttlMs ?? this.ttlMs()),
       state: "pending",
@@ -683,6 +660,17 @@ export class ApprovalQueue {
         /* empty */
       }
       this.persist();
+    }
+    if (a.state === "pending") this.settleDone(a);
+  }
+
+  private settleDone(a: Approval): void {
+    if (!markDone(a, this.deps.doneAlready, this.now)) return;
+    this.persist();
+    try {
+      this.onDoneAlready?.({ ...a });
+    } catch {
+      return;
     }
   }
 
