@@ -1,6 +1,9 @@
 
-import { requireProject } from "../../projects/environment-manager/require-project.js";
-import { activateProject } from "../../projects/project-activation.js";
+import {
+  activateProject,
+  createEmptyProject,
+  requireProject,
+} from "../../projects/project-activation.js";
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
 import {
@@ -208,7 +211,6 @@ import {
 import {
   getActiveWorkspace,
   getActiveWorkspaces,
-  createWorkspace,
   resolveWorkspaceInput,
   getFocusedWorkspaceName,
   getWorkspaceByName,
@@ -4520,16 +4522,16 @@ function approvalDeps(): ApprovalDeps {
     rules: () => processPathRules(getStateDir()),
     validate: (m) => validateManifest(m),
     workspaceCreateRefusal,
-    createWorkspace: (name) => createWorkspace(name, { services: {} }),
+    createWorkspace: createEmptyProject,
     resolveWorkspace: resolveWorkspaceInput,
-    activateWorkspace: (name) => void activateProject(name),
+    activateWorkspace: activateProject,
     workspaceActive: (name) => isWorkspaceActive(name),
     workspaceExists: (name) =>
       Object.prototype.hasOwnProperty.call(
         readWorkspacesFile().workspaces ?? {},
         name,
       ),
-    defaultWorkspace: () => requireProject(),
+    defaultWorkspace: requireProject,
     serviceTarget: (service, ws) => {
       const resolved = resolveService(service, ws);
       if (!resolved)

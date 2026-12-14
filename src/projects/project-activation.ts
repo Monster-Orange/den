@@ -33,6 +33,9 @@ export function retireEmptyDefault(project: string): string | null {
   return DEFAULT;
 }
 
+export const createEmptyProject = (name: string): string =>
+  createWorkspace(name, { services: {} });
+
 function firstTime(project: string, turnOn: (name: string) => void): Activated {
   const was = readWorkspacesFile().active.includes(project);
   turnOn(project);

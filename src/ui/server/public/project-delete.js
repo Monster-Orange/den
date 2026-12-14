@@ -21,13 +21,21 @@ export function projectRetired(res) {
     sh.t("pj.retired", { name }),
     sh.t("toast.undo"),
     () =>
-      // busy-ok: the toast's own button, which the toast removes on the click
       sh
         .api("POST", "/api/workspaces", { name, action: "activate" })
         .then(() => location.reload())
         .catch(sh.errorToast),
     15000,
   );
+}
+
+export async function turnOnProject(name, action) {
+  const res = await fetch("/api/workspaces", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, action }),
+  });
+  projectRetired(await res.json());
 }
 
 export async function askDelete(ws, { others = [], onAnswer } = {}) {

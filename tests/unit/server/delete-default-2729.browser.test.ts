@@ -115,7 +115,7 @@ describe("2729: deleting default from Settings", () => {
     writeProjects(["default", "work"], "work");
     const p = await open("/settings?project=default#workspace");
     await p.click('[data-dn-action="delete"]');
-    await p.waitForSelector("dialog[data-dk-kind="confirm"][open]");
+    await p.waitForSelector('dialog[data-dk-kind="confirm"][open]');
     expect(await p.locator("#pd-cli").count()).toBe(0);
     await p.click('dialog[data-dk-kind="confirm"][open] button[value="ok"]');
     await keepFolder(p);
@@ -128,7 +128,7 @@ describe("2729: deleting default from Settings", () => {
     writeProjects(["default"], "default");
     const p = await open("/settings?project=default#workspace");
     await p.click('[data-dn-action="delete"]');
-    await p.waitForSelector("dialog[data-dk-kind="confirm"][open]");
+    await p.waitForSelector('dialog[data-dk-kind="confirm"][open]');
     expect(await p.locator("#pd-cli").count()).toBe(0);
     await p.click('dialog[data-dk-kind="confirm"][open] button[value="ok"]');
     await keepFolder(p);

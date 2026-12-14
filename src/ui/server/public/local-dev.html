@@ -1820,7 +1820,6 @@
                   : "";
               const dirPath = wsData.resolvedDirs?.[n] ?? "";
               const menuId = `ws-menu-${n.replace(/[^a-z0-9]/gi, "-")}`;
-              const deleteItem = `<button class="danger" data-action="delete">${escHtml(pT("pj.delete", "Delete"))}</button>`;
               const pc = projectColour(wsData, n);
               const dot = colourDotHtml(wsData, n, shown, (k, v) =>
                 pT(k, k, v),
@@ -1840,7 +1839,7 @@
                 }
                 ${moveBtns}
                 <button data-action="rename">${escHtml(pT("pj.rename", "Rename"))}</button>
-                ${deleteItem}
+                <button class="danger" data-action="delete">${escHtml(pT("pj.delete", "Delete"))}</button>
               </div>
             </div>
           </span>
@@ -3956,12 +3955,8 @@
             ? window.denShell.holdDots(btn)
             : () => {};
           try {
-            const res = await fetch("/api/workspaces", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name, action: "activate" }),
-            });
-            (await import("/project-delete.js")).projectRetired(await res.json());
+            const kit = await import("/project-delete.js");
+            await kit.turnOnProject(name, "activate");
           } finally {
             release();
           }
@@ -4014,12 +4009,8 @@
             ? window.denShell.holdDots(btn)
             : () => {};
           try {
-            const res = await fetch("/api/workspaces", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name, action: "use" }),
-            });
-            (await import("/project-delete.js")).projectRetired(await res.json());
+            const kit = await import("/project-delete.js");
+            await kit.turnOnProject(name, "use");
           } finally {
             release();
           }
