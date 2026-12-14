@@ -58,6 +58,12 @@ describe("den-ui settings shell: More", () => {
     expect(box(h)).toMatch(/^class="dn-k-morebox" id="[^"]*">/);
   });
 
+  it("opens More when a row under it needs the person", () => {
+    const h = shell([row("a"), row("b", { more: true, alert: true })]);
+    expect(button(h)).toContain('aria-expanded="true"');
+    expect(box(h)).toMatch(/^class="dn-k-morebox" id="[^"]*">/);
+  });
+
   it("tells search which entries sit under More", () => {
     const h = shell([row("a"), row("b", { more: true })]);
     const entries = JSON.parse(

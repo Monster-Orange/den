@@ -1130,14 +1130,7 @@
     "setc.secrets.d":
       "Where this machine gets the credentials Den resolves secrets with. Per machine (config/local/user.yml); only the source is shown, never a secret.",
     "setc.server": "Server",
-    "setc.server.d":
-      "The Den web server this page talks to. A restart keeps agents and services running.", // words-ok: the Settings row's text, moved word for word
-    "setc.cli": "Command line",
-    "setc.cli.d":
-      "Also yours (config/local/user.yml), set from the command line: __DEN_CLI__ config <key>=<value>.",
-    "setc.distribution": "Distribution",
-    "setc.distribution.d":
-      "What the distribution sets for everyone. Read-only here: it lives in the distribution's tracked config.",
+    "setc.server.d": "The Den app on this computer.",
     "set.server.restart.d":
       "Restarts the web server on the same port. Agents, services and deploys keep running; this page reconnects in place. Same as __DEN_CLI__ web restart.", // words-ok: the Settings row's text, moved word for word
     "set.appearance.mode.d":

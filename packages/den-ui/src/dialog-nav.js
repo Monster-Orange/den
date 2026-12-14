@@ -795,14 +795,19 @@ const boxOf = (dlg, sel) => (sel === ":scope" ? dlg : dlg.querySelector(sel));
 function placeOf(dlg) {
   const el = document.activeElement;
   const tops = SCROLLERS.map((sel) => [sel, boxOf(dlg, sel)?.scrollTop ?? 0]);
-  if (!el || el === dlg || !dlg.contains(el)) return { tops };
+  const open = [...dlg.querySelectorAll(".dn-k-morebox:not([hidden])")].map((b) => b.id);
+  if (!el || el === dlg || !dlg.contains(el)) return { tops, open };
   const own = ["data-dn-action", "data-dn-item", "name", "value", "data-pane", "data-entry", "href"]
     .filter((a) => el.hasAttribute(a))
     .map((a) => `[${a}="${CSS.escape(el.getAttribute(a))}"]`)
     .join("");
-  return { tops, focus: el.id ? `#${CSS.escape(el.id)}` : el.tagName.toLowerCase() + own, row: el.closest("[data-entry]")?.dataset.entry };
+  return { tops, open, focus: el.id ? `#${CSS.escape(el.id)}` : el.tagName.toLowerCase() + own, row: el.closest("[data-entry]")?.dataset.entry };
 }
 function goBack(dlg, place) {
+  for (const id of place.open ?? []) {
+    const box = dlg.querySelector(`#${CSS.escape(id)}`);
+    if (box) openMore(box, true);
+  }
   if (place.focus) {
     const row = place.row && dlg.querySelector(`.dn-pane:not([hidden]) [data-entry="${CSS.escape(place.row)}"]`);
     const to = row?.querySelector(place.focus) ?? dlg.querySelector(place.focus) ?? row?.querySelector("button, a[href], input, select, textarea");
@@ -1164,7 +1169,7 @@ export function mountDialogNav(o) {
     if (place) {
       goBack(dlg, place);
       await filled;
-      if (mine === asked && state?.dlg === dlg) goBack(dlg, document.activeElement && dlg.contains(document.activeElement) ? { tops: place.tops } : place);
+      if (mine === asked && state?.dlg === dlg) goBack(dlg, document.activeElement && dlg.contains(document.activeElement) ? { tops: place.tops, open: place.open } : place);
       return;
     }
     (dlg.querySelector('.dn-pj-h[aria-current], .dn-pj.dn-open > .dn-pj-h, .dn-ctx-row[aria-current], select[data-context-pick]') ?? dlg.querySelector(".dn-q"))?.focus?.();

@@ -9,6 +9,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { openMore } from "./helpers/settings-popup.js";
 
 jest.setTimeout(60_000);
 
@@ -79,6 +80,7 @@ describe("issue 339: Settings › sign-in accounts", () => {
       );
     const add = p.locator(`[data-dn-action="${KR}|add|den-claude"]`);
     await add.waitFor({ state: "attached" });
+    await openMore(p);
     expect(await p.locator(UP).count()).toBe(0);
     await add.click();
     await p.waitForSelector(UP_B);
@@ -89,9 +91,7 @@ describe("issue 339: Settings › sign-in accounts", () => {
     expect(await b.textContent()).toContain("Claude account B");
     const input = p.locator(`${FORM_B} input[name="token"]`);
     expect(await input.getAttribute("placeholder")).toBeNull();
-    expect(
-      await p.locator(`form[data-den-act="${KR}|token"]`).count(),
-    ).toBe(0);
+    expect(await p.locator(`form[data-den-act="${KR}|token"]`).count()).toBe(0);
     expect(await input.getAttribute("type")).toBe("password");
     await input.fill(TOKEN);
     await p.locator(`${FORM_B} button[type="submit"]`).click();

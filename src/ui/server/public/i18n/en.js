@@ -1,5 +1,11 @@
 (function (m) {
   m.en = {
+    "setc.updates": "Updates",
+    "setc.updates.d": "When Den updates itself.",
+    "setc.tests": "Tests",
+    "setc.tests.d": "Where and when agents' test runs happen.",
+    "setc.github": "GitHub",
+    "setc.github.d": "How Den watches GitHub for your agents.",
     "set.layout.terminals": "Terminals and logs",
     "set.layout.health": "Health and speed",
     "set.layout.crash": "After a crash",

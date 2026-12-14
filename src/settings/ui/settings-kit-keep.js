@@ -161,11 +161,14 @@ export async function keepRunningShell(ctx, row) {
     ...(on
       ? [
           note(`${row.id}.warn`, t("keep.warn")),
-          note(
-            `${row.id}.token`,
-            "",
-            `<span data-keep-row="${escR(row.id)}" data-keep-token="${escR(line.state)}">${keepTokenHtml(line, signin, t)}</span>`,
-          ),
+          {
+            ...note(
+              `${row.id}.token`,
+              "",
+              `<span data-keep-row="${escR(row.id)}" data-keep-token="${escR(line.state)}">${keepTokenHtml(line, signin, t)}</span>`,
+            ),
+            alert: Boolean(line.go),
+          },
           {
             kind: "action",
             id: `${row.id}.setup`,

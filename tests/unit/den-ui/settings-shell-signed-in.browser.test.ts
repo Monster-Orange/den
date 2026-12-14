@@ -109,7 +109,7 @@ for (const level of LEVELS)
   });
 
 describe("Settings, signed in: a form saves through the kit's save line", () => {
-  it("This Den › Server › Den's address, empty: Not saved with why, no toast, no busy pop-up", async () => {
+  it("This Den › Access › Den's address, empty: Not saved with why, no toast, no busy pop-up", async () => {
     if (!browser || !s) return;
     const ctx = await browser.newContext({
       viewport: { width: 1280, height: 900 },
@@ -117,7 +117,7 @@ describe("Settings, signed in: a form saves through the kit's save line", () => 
     });
     try {
       const p = await ctx.newPage();
-      await signInPage(p, s.stateDir, s.base, "/?settings=server");
+      await signInPage(p, s.stateDir, s.base, "/?settings=general");
       await settled(p);
       await p.evaluate(() => {
         const w = window as unknown as {

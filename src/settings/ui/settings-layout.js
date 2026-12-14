@@ -20,12 +20,17 @@ export function sectionOf(row) {
 
 const exact = (list) => {
   const ids = list.split(" ");
-  const re = new RegExp(
-    `^(${ids.map((x) => x.replace(/[.|]/g, "\\$&")).join("|")})$`,
-  );
-  return { test: (id) => re.test(id), rank: (id) => ids.indexOf(id) };
+  const rank = (id) => {
+    const own = ids.indexOf(id);
+    if (own >= 0) return own;
+    return ids.findIndex(
+      (x) => id.startsWith(`${x}|`) || id.startsWith(`${x}.`),
+    );
+  };
+  return { test: (id) => rank(id) >= 0, rank };
 };
 const gate = (names) => new RegExp(`^server\\.gate_(${names})`);
+const gateRow = (names) => gate(`(${names})([.|]|$)`);
 const shown = (heading, match) => ({ heading, match, more: false });
 const under = (heading, match) => ({ heading, match, more: true });
 
@@ -50,10 +55,16 @@ const PLANS = {
     under("other", /./),
   ],
   tests: [
-    shown("atOnce", gate("cpu$|local_browser$")),
-    shown("machines", gate("boxes($|\\.)|box_default$|runners$|runner_entr")),
-    shown("today", gate("route_agents$|browser_container$|outside$")),
-    under("holdBack", gate("cpu_beside|load|memory|swap|vm|cpu_hold|max_start")),
+    shown("atOnce", gateRow("cpu|local_browser")),
+    shown(
+      "machines",
+      /^server\.gate_(boxes|box_default|runners|runner_entr[a-z_]*)([.|]|$)/,
+    ),
+    shown("today", gateRow("route_agents|browser_container|outside")),
+    under(
+      "holdBack",
+      gate("cpu_beside|load|memory|swap|vm|cpu_hold|max_start"),
+    ),
     under("order", gate("priority|class|release|waiter")),
     under("timeLimits", gate("reap|overrun|remote|mcp|claim|box")),
     under("other", /./),
@@ -75,13 +86,13 @@ const PLANS = {
     under("", /./),
   ],
   agents: [
-    shown("runtimes", /^agents\.(runtimes(\|[^|]+)?$|keep_running\|on)/),
+    shown(
+      "runtimes",
+      /^agents\.(runtimes(\|[^|]+(\|path)?)?$|keep_running\|on)/,
+    ),
     shown("howMany", exact("agents.max_concurrent agents.max_subagents")),
     shown("changes", /^agents\.settings_/),
-    shown(
-      "skills",
-      /^agents\.(skill_packs($|\.pstack\|on$)|personas|coach$)/,
-    ),
+    shown("skills", /^agents\.(skill_packs($|\.pstack\|on$)|personas|coach$)/),
     shown(
       "github",
       exact("agents.issue_writes agents.git_name agents.git_email"),
@@ -91,10 +102,7 @@ const PLANS = {
     under("restarts", /^agents\.(resume|restart_after|handoff)/),
     under("timing", /./),
   ],
-  embed: [
-    shown("", exact("embed.origins embed.app_keys")),
-    under("", /./),
-  ],
+  embed: [shown("", exact("embed.origins embed.app_keys")), under("", /./)],
 };
 
 export function layoutRows(section, rows, tr) {

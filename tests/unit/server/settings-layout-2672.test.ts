@@ -117,6 +117,21 @@ describe("settings layout: what shows and what is under More (issue 2672)", () =
     ]);
   });
 
+  it.each([
+    ["access", "access.waiting|approve|0"],
+    ["access", "access.waiting|code|0"],
+    ["access", "access.pair|link"],
+    ["embed", "embed.origins.add"],
+    ["embed", "embed.origins.add.agent"],
+    ["agents", "agents.runtimes|codex|path"],
+    ["tests", "server.gate_runners.add"],
+  ])("shows %s's %s beside its row, not under More", (section, id) => {
+    const out = layoutRows(section, [{ id }], (k: string) => k) as {
+      more?: boolean;
+    }[];
+    expect(out[0].more).toBeUndefined();
+  });
+
   it("leaves a section it has no plan for as it is", () => {
     expect(placed("appearance", "a b")).toEqual([
       ["a", false, ""],

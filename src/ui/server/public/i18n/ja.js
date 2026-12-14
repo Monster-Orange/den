@@ -4891,12 +4891,6 @@
     "setc.server": "サーバー", // words-ok: the en string's own word, translated
     "setc.server.d":
       "このコンピューターの Den アプリ。",
-    "setc.cli": "コマンドライン",
-    "setc.cli.d":
-      "これもあなた個人の設定 (config/local/user.yml) で、コマンドラインから設定します: __DEN_CLI__ config <key>=<value>。",
-    "setc.distribution": "ディストリビューション",
-    "setc.distribution.d":
-      "ディストリビューションが全員に設定する内容です。ここでは読み取り専用で、ディストリビューションの管理された設定にあります。",
     "set.server.restart.d":
       "同じポートで Web サーバーを再起動します。エージェント、サービス、デプロイは動き続け、このページはその場で再接続します。__DEN_CLI__ web restart と同じです。", // words-ok: the en string's own word, translated
     "set.appearance.mode.d":

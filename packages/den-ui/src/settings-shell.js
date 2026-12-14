@@ -476,7 +476,7 @@ function formBody(r, lang, act) {
   return fields.join("") + act;
 }
 
-const speaks = (r) => Boolean(r.failed || r.error || r.saved);
+const speaks = (r) => Boolean(r.failed || r.error || r.saved || r.alert);
 
 function runHtml(rows, lang) {
   let heading;

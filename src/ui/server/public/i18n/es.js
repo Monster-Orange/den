@@ -5037,12 +5037,6 @@
     "setc.server": "Servidor", // words-ok: the en string's own word, translated
     "setc.server.d":
       "La aplicación Den en este equipo.",
-    "setc.cli": "Línea de comandos",
-    "setc.cli.d":
-      "También son tuyos (config/local/user.yml) y se definen desde la línea de comandos: __DEN_CLI__ config <key>=<value>.",
-    "setc.distribution": "Distribución",
-    "setc.distribution.d":
-      "Lo que la distribución define para todos. Aquí es de solo lectura: está en la configuración versionada de la distribución.",
     "set.server.restart.d":
       "Reinicia el servidor web en el mismo puerto. Los agentes, servicios y despliegues siguen en marcha; esta página se reconecta sin moverse. Equivale a __DEN_CLI__ web restart.", // words-ok: the en string's own word, translated
     "set.appearance.mode.d":

@@ -7,6 +7,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { openMore } from "./helpers/settings-popup.js";
 
 jest.setTimeout(60_000);
 
@@ -49,6 +50,7 @@ describe("no secrets store: the sign-in token field says so", () => {
     });
     await signInPage(p, s!.stateDir, s!.base, "/?settings=agents.keep_running");
     const note = p.locator('[data-entry="agents.keep_running.nostore"]');
+    await openMore(p);
     await note.waitFor();
     await expect(note.isVisible()).resolves.toBe(true);
     expect(await note.textContent()).toBe(

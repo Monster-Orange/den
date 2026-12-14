@@ -188,6 +188,7 @@ export async function settingsContract(page, o) {
         continue;
       }
       visited.add(pane);
+      await page.$$eval(`${SHELL} .dn-pane:not([hidden]) .dn-k-morebtn[aria-expanded="false"]`, (all) => all.forEach((b) => b.click()));
       const shown = await page.$eval(SHELL, (d) => d.dataset.dnCurrent ?? d.querySelector(".dn-pane:not([hidden])")?.dataset.pane);
       if (shown !== pane) problems.add(`at ${width}px: clicking "${pane}" showed "${shown}"`);
       const r = await page.$eval(SHELL, settingsShellProblems, SHELL_KINDS);
