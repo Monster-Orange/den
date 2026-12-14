@@ -751,10 +751,8 @@ import {
   type AgentPrefsBody,
 } from "./agents-layout-pref.js";
 import {
-  bellFoldDays,
-  bellKinds,
-  patchBellFoldDays,
-  patchBellKinds,
+  bellSettings,
+  patchBell,
 } from "../../notifications/bell-prefs.js";
 import {
   forgetHubToken,
@@ -9269,8 +9267,7 @@ async function handleRequest(
         shell: shellPrefs(user.shell, pinProjects()),
         ...agentPrefs(user),
         coach_counts: coachCounts(user),
-        bell_kinds: bellKinds(user),
-        bell_fold_days: bellFoldDays(user),
+        ...bellSettings(user),
         alerts: alertSettings(user),
         editor_open: editorOpen(user),
         distribution: distributionSettings(getDistRoot()),
@@ -9355,6 +9352,7 @@ async function handleRequest(
           agents_git_email?: unknown;
           bell_kinds?: unknown;
           bell_fold_days?: unknown;
+          bell_dialog_minutes?: unknown;
           alerts?: unknown;
           editor_open?: unknown;
           hub_allow_tools?: unknown;
@@ -9576,14 +9574,13 @@ async function handleRequest(
         if (!ap.ok) return send400(res, ap.error);
         const co = patchCoachPrefs(user, body.coach_counts, body.coach);
         if (!co.ok) return send400(res, co.error);
-        if (body.bell_kinds !== undefined) {
-          const k = patchBellKinds(user, body.bell_kinds);
-          if (!k.ok) return send400(res, k.error);
-        }
-        if (body.bell_fold_days !== undefined) {
-          const f = patchBellFoldDays(user, body.bell_fold_days);
-          if (!f.ok) return send400(res, f.error);
-        }
+        const bell = patchBell(
+          user,
+          body.bell_kinds,
+          body.bell_fold_days,
+          body.bell_dialog_minutes,
+        );
+        if (!bell.ok) return send400(res, bell.error);
         if (body.alerts !== undefined) {
           const a = patchAlerts(user, body.alerts);
           if (!a.ok) return send400(res, a.error);
@@ -9771,8 +9768,7 @@ async function handleRequest(
           ...agentGitSettingsData(user),
           ...agentPrefs(user),
           coach_counts: coachCounts(user),
-          bell_kinds: bellKinds(user),
-          bell_fold_days: bellFoldDays(user),
+          ...bellSettings(user),
           alerts: alertSettings(user),
           editor_open: editorOpen(user),
           embed: embedSettings(user),

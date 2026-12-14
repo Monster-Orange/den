@@ -285,3 +285,14 @@
     "loginEnv.failed": "Not read. Doctor says why.",
   });
 })(window.denMessages);
+
+(function (m) {
+  Object.assign(m.en, {
+    "set.notifications.dialog_minutes": "Stuck on a dialog after, in minutes",
+    "set.notifications.dialog_minutes.d":
+      "An agent stopped on a choice only you can make, with no turn for this long, shows in the bell.",
+    "bell.screen": "Screen",
+    "bell.m.stuckDialog": "{name} needs you: {line}",
+    "bell.m.stuckDialogs": "{n} agents need you",
+  });
+})(window.denMessages);
