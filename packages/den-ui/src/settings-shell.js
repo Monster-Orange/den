@@ -478,22 +478,19 @@ function formBody(r, lang, act) {
 
 const speaks = (r) => Boolean(r.failed || r.error || r.saved || r.alert);
 
-function runHtml(rows, lang) {
-  let heading;
-  return rows
-    .map((r) => {
-      const head = r.heading && r.heading !== heading ? `<h4 class="dn-k-gh">${esc(r.heading)}</h4>` : "";
-      heading = r.heading;
-      return head + rowHtml(r, lang);
-    })
-    .join("");
+function headHtml(r, seen) {
+  const head = r.heading && r.heading !== seen.heading ? `<h4 class="dn-k-gh">${esc(r.heading)}</h4>` : "";
+  seen.heading = r.heading;
+  return head;
 }
 
-function foldHtml(id, label, rows, lang) {
+const runHtml = (rows, lang, seen = {}) => rows.map((r) => headHtml(r, seen) + rowHtml(r, lang)).join("");
+
+function foldHtml(id, label, rows, lang, seen) {
   const open = rows.some(speaks);
   return (
     `<button type="button" class="dn-k-morebtn" aria-expanded="${open}" aria-controls="${esc(id)}" data-dn-count="${rows.length}">${esc(label)}</button>` +
-    `<div class="dn-k-morebox" id="${esc(id)}"${open ? "" : " hidden"}>${runHtml(rows, lang)}</div>`
+    `<div class="dn-k-morebox" id="${esc(id)}"${open ? "" : " hidden"}>${runHtml(rows, lang, seen)}</div>`
   );
 }
 
@@ -515,7 +512,14 @@ function foldedHtml(rows, pane, lang) {
     folds.get(r.fold).push(r);
   }
   let n = 0;
-  return parts.map((p) => (Array.isArray(p) ? runHtml(p, lang) : foldHtml(`dn-fold-${pane}-${++n}`, p, folds.get(p), lang))).join("");
+  const seen = {};
+  return parts
+    .map((p) => {
+      if (Array.isArray(p)) return runHtml(p, lang, seen);
+      const under = folds.get(p);
+      return headHtml(under[0], seen) + foldHtml(`dn-fold-${pane}-${++n}`, p, under, lang, seen);
+    })
+    .join("");
 }
 
 function rowsWithMore(rows, pane, lang) {

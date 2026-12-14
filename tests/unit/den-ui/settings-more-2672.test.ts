@@ -86,6 +86,19 @@ describe("den-ui settings shell: More", () => {
     for (const b of buttons) expect(b[1]).toContain('aria-expanded="false"');
   });
 
+  it("shows a heading once when a fold sits inside its group", () => {
+    const h = shell([
+      row("a", { heading: "H1" }),
+      row("s1", { heading: "H1", fold: "Pick (1)" }),
+      row("b", { heading: "H1" }),
+      row("s2", { heading: "H2", fold: "Other (1)" }),
+      row("c", { heading: "H2" }),
+    ]);
+    const heads = [...h.matchAll(/<h4[^>]*>([^<]*)<\/h4>/g)].map((m) => m[1]);
+    expect(heads).toEqual(["H1", "H2"]);
+    expect(h.indexOf(">H2<")).toBeLessThan(h.indexOf(">Other (1)<"));
+  });
+
   it("tells search which entries sit under More", () => {
     const h = shell([row("a"), row("b", { more: true })]);
     const entries = JSON.parse(
