@@ -20,7 +20,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- The agents' own GitHub account (issue 2568): an agent's page now says why its GitHub token could not be read; an agent can ask to set or change the identity, and the change waits for your Allow; and Doctor also names a git setting under github.com that turns redirects on, or sends its own header to a `user@` address or a differently capitalised host.
+- The agents' own GitHub account (issue 2568): an agent whose GitHub token can't be used is marked in the Agents list, and its header says why and links the Settings field that fixes it; an agent can ask to set or change the identity, and the change waits for your Allow; and Doctor also names a git setting under github.com that turns redirects on, or sends its own header to a `user@` address or a differently capitalised host.
 - An agent's commits carry the agents' own name, email and signing key, never the person's (issue 2541). A commit signed with another key is refused before it is made (`agent_unknown_signing_key`), and Doctor warns about a repo that signs commits while agents have no key (`agents:commit-key:<repo>`).
 - The Agents page offers the Standing view again (issue 2646). Its list now says which agents are standing, which one is the point of contact, and each one's conversation number.
 - An update no longer rolls back on an install whose web service runs in `always` mode (issue 2590). Restarting it needed sudo, so Den never restarted; `web restart`, `den_update` and `den_restart_server` now end Den's own process and launchd starts it again. An update whose restart never happened, with the old version still serving, reads rolled back, not rollback failed.

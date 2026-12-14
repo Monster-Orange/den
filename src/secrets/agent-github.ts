@@ -139,17 +139,20 @@ export async function withAgentGithub(
   warning?: string;
   problem?: AgentRecord["githubToken"];
 }> {
-  const r = await agentGithubEnv(
-    readAgentGithubFile(d.userConfigFile(), agentId).token,
-    d.env,
-  );
+  const source = readAgentGithubFile(d.userConfigFile(), agentId).token;
+  const own = source !== readAgentGithubFile(d.userConfigFile()).token;
+  const r = await agentGithubEnv(source, d.env);
   held.push(...Object.keys(r.env));
   return {
     signInEnv: { ...signInEnv, ...r.env },
     pairs: r.pairs,
     ...(r.problem
       ? {
-          problem: { code: r.problem, reason: r.reason },
+          problem: {
+            code: r.problem,
+            reason: r.reason,
+            ...(own ? { own } : {}),
+          },
           warning: `the agents' GitHub token (agents.github.token) could not be used (${r.reason ?? r.problem}); the agent starts, and git and gh are refused by github.com rather than using your own login`,
         }
       : {}),

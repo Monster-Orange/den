@@ -47,7 +47,11 @@ export interface AgentRecord {
   launched?: boolean;
   grants?: string[];
   signIn?: { id: string; label: string };
-  githubToken?: { code: "bad_source" | "unreadable"; reason?: string };
+  githubToken?: {
+    code: "bad_source" | "unreadable";
+    reason?: string;
+    own?: boolean;
+  };
   envHold?: { applied: boolean; legacy?: true };
   sandbox?:
     | { applied: true; tool?: string }

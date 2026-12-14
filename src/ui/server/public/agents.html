@@ -522,7 +522,8 @@
          buttons, so it never runs under Stop (375 px). */
       .pane .bar2:has(.agrot),
       .pane .bar2:has(.agmode),
-      .pane .bar2:has(.agctx) {
+      .pane .bar2:has(.agctx),
+      .pane .bar2:has(.agghn) {
         flex-wrap: wrap;
         row-gap: 4px;
       }
@@ -536,6 +537,26 @@
         min-width: 0;
         order: 10;
         flex: 1 1 100%;
+      }
+      .bar2 .agghn {
+        order: 10;
+        flex: 1 1 100%;
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        font-size: 12.5px;
+        padding: 4px 8px;
+        border-radius: var(--radius-button);
+        border: 1px solid color-mix(in srgb, var(--warn) 50%, transparent);
+        background: color-mix(in srgb, var(--warn) 9%, transparent);
+      }
+      .pane .bar2 .agghn b {
+        color: var(--warn);
+        white-space: normal;
+        overflow: visible;
+      }
+      .bar2 .agghn a {
+        color: var(--accent-text);
       }
       .bar2 .agrot .agnever {
         display: none;

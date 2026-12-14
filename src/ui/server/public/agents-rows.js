@@ -1,3 +1,4 @@
+import { githubTokenChip } from "/agents-github-tag.js";
 import {
   bandGroup,
   chipHtml,
@@ -631,9 +632,10 @@ function runningHtml(r) {
     ? `<span class="tagx" data-gate-tag>${esc(gateText)}</span>`
     : "";
   const ctxTags = compactingTag(r) + instructionsTag(r);
+  const ghTag = githubTokenChip(r, t, esc);
   const tags =
-    rotTag || revokedTag || mTag || gateTag || ctxTags
-      ? `<span class="agtags">${ctxTags}${revokedTag}${mTag}${gateTag}${rotTag}</span>`
+    rotTag || revokedTag || ghTag || mTag || gateTag || ctxTags
+      ? `<span class="agtags">${ctxTags}${revokedTag}${ghTag}${mTag}${gateTag}${rotTag}</span>`
       : "";
   const tip = cardTip(r);
   const button =
