@@ -163,6 +163,11 @@ describe.each(ENGINES)("Issue 2546 in %s: the server agent pins", (engine) => {
     await p.reload();
     await p.locator(row(sid.cy)).waitFor({ timeout: 20_000 });
     await until(p, "pinned", ["srv", "ada"]);
+    expect(
+      await p
+        .locator('#agl [data-band="pinned"] [data-agent="srv"] [data-grip]')
+        .count(),
+    ).toBe(1);
     await chooseFirst(p, "srv");
     await until(p, "pinned", ["ada"]);
     expect(userYml().agents?.pins).toEqual(["ada"]);
