@@ -241,5 +241,18 @@
     "keep.keyring":
       "{store} keeps its token in the login keychain, and the always-on service can't open that. Turn off Keep agents running after logout, then save the sign-in token again.",
     "keep.keyring.store": "The secrets store",
+    "set.server.login_env": "Commands use your shell profile",
+    "set.server.login_env.d":
+      "On, the commands __DEN_TITLE__ runs get your login shell's environment, also when it runs in the background. __DEN_CLI__ config services.login_env=true",
+    "set.server.login_env_skip": "Variables never taken from your shell",
+    "set.server.login_env_skip.d":
+      "Comma-separated names that commands never get from your shell profile. __DEN_CLI__ config services.login_env_skip=NAME,OTHER",
+    "set.server.login_env_read": "Read your shell profile again",
+    "set.server.login_env_read.d":
+      "__DEN_TITLE__ reads it when it starts. Read it again after you change a variable.",
+    "loginEnv.read": "Read it again",
+    "loginEnv.ok": "Read.",
+    "loginEnv.off": "Off.",
+    "loginEnv.failed": "Not read. Doctor says why.",
   });
 })(window.denMessages);

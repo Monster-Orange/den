@@ -39,3 +39,21 @@ export function patchPinCommit(
   else delete user.server_agent;
   return { ok: true };
 }
+
+export function patchSelfUpdate(
+  user: { server_agent?: unknown },
+  value: unknown,
+): { ok: true } | { ok: false; error: string } {
+  if (value === undefined) return { ok: true };
+  const v = value ?? "ask";
+  if (v !== "ask" && v !== "auto")
+    return {
+      ok: false,
+      error: "server_agent_self_update is ask, auto or null",
+    };
+  const sa = { ...((user.server_agent as Record<string, unknown>) ?? {}) };
+  delete sa.self_update_from;
+  sa.self_update = v;
+  user.server_agent = sa;
+  return { ok: true };
+}
