@@ -3,6 +3,7 @@ export const clauses = [
   "/api/sessions carries standing and the conversation number for a standing agent",
   "the Agents page offers the Standing view and shows that agent in it",
 ];
+export const matrix = { browsers: ["chromium"], widths: [1280] };
 export const timeoutMs = 120000;
 
 const msg = (e) => String(e?.message ?? e).slice(0, 200);
