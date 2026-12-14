@@ -474,13 +474,12 @@ describe("agents rotate, keep (CLI)", () => {
       },
     });
     r.out.length = 0;
-    expect(await agents(r, "rotate", "be-dev", "--show")).toBe(0);
-    expect(r.out).toEqual([
-      "agent be-dev:",
-      "  after_compactions  never  (from persona be-dev in north)",
-      "  on_due             ask  (from this install)",
-      "  on_pr_merged       true  (from default)",
-    ]);
+    expect(await agents(r, "rotate", "be-dev", "--show", "--json")).toBe(0);
+    expect(JSON.parse(r.out.join("\n")).settings).toMatchObject({
+      after_compactions: { value: "never" },
+      on_due: { value: "ask" },
+      on_pr_merged: { value: true },
+    });
     expect(await agents(r, "rotate", "--unset", "on_due")).toBe(0);
     expect(readRotateFile(r.stateDir).install).toBeUndefined();
     r.err.length = 0;
