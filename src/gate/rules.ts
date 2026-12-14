@@ -207,9 +207,36 @@ function localBrowserOf(s: Partial<QueueSettings>): number {
   return Number.isFinite(n) ? Math.max(1, Math.floor(n)) : 1;
 }
 
+function mayRunHere(e: GateEntry): boolean {
+  const w = e.where ?? "local";
+  return w === "local" || (w === "any" && !e.boxesOnly);
+}
+
+export function releaseStarved(
+  entries: GateEntry[],
+  s: Partial<PrioritySettings>,
+  now: number,
+): boolean {
+  const ms =
+    (s.releasePassOtherKindMinutes ??
+      GATE_DEFAULTS.releasePassOtherKindMinutes) * 60_000;
+  return (
+    ms > 0 &&
+    entries.some(
+      (e) =>
+        !e.grantedAt &&
+        e.kind === "browser" &&
+        !!e.priority &&
+        mayRunHere(e) &&
+        now - t(e.askedAt) >= ms,
+    )
+  );
+}
+
 export function localRoom(
   entries: GateEntry[],
   s: Pick<GateSettings, "cpuSlots"> & Partial<QueueSettings>,
+  now: number = Date.now(),
 ) {
   const holders = entries.filter((e) => e.grantedAt);
   let browser = holders.filter((e) => e.kind === "browser" && !e.box).length;
@@ -222,9 +249,11 @@ export function localRoom(
   const browserSlots = localBrowserOf(s);
   const slots = Math.max(1, Math.floor(s.cpuSlots));
   const besideFor = (r: RoomRun) => (r.priority ? besideRelease : beside);
+  const starved = releaseStarved(entries, s, now);
   const cap = (): number => {
     let n = slots;
     if (browser > 0) n = Math.min(n, release ? besideRelease : beside);
+    if (starved) n = Math.min(n, besideRelease);
     if (draining !== undefined) n = Math.min(n, draining);
     return n;
   };
@@ -241,7 +270,7 @@ export function localRoom(
       } else cpu++;
     },
     wait(r: RoomRun): void {
-      if (r.kind === "browser" && browser < browserSlots)
+      if (r.kind === "browser" && (browser < browserSlots || r.priority))
         draining = Math.min(draining ?? Infinity, besideFor(r));
     },
   };
@@ -541,7 +570,7 @@ export function grants(
   load?: number,
   cores?: number,
 ): string[] {
-  const room = localRoom(entries, s);
+  const room = localRoom(entries, s, now);
   const held = windowHeld(entries, s.classes, now);
   const cpuHeld = !!loadHold(entries, s, load, cores);
   const out: string[] = [];
