@@ -3031,9 +3031,11 @@ With the service installed, `web` works through launchd. `web restart`
 restarts the job (`launchctl kickstart -k`) and names its new pid and the
 service's log. `web up` starts the job when it isn't answering. `web down`
 refuses, because launchd would only start it again: use `service
-uninstall` to stop it. Under `always`, restarting needs sudo, so `web
-restart` prints the `sudo launchctl kickstart -k system/<label>` line for
-you to run.
+uninstall` to stop it. Under `always`, `launchctl kickstart` needs sudo, so
+`web restart` ends the job's own process instead and launchd starts it again
+(the job runs as you). An update and `den_restart_server` restart the same way.
+Only when that process can't be signalled does `web restart` print the `sudo
+launchctl kickstart -k system/<label>` line for you to run.
 
 ### Login or always
 
@@ -3717,6 +3719,12 @@ notifications list` still lists it. A row's ⊘ turns its kind off after
   put in the bell in an hour. The next is refused (429) until the oldest
   is an hour old. `notifications.hub_poll_seconds` (default 60; 10 to
   3600, or 0 for never): how often Den reads Hub's notifications.
+  `notifications.dialog_minutes` (default 5, 1 to 1440): how long an agent's
+  terminal may show a list of choices, with no turn, before the bell says that the
+  agent needs you. Several stuck agents make one entry that links each. The
+  entry keeps the screen (secrets redacted, at most 4000 characters) for you;
+  agents never see it. It is a Setting under Notifications. It only watches
+  a CLI whose input box Den knows (Claude today).
 - `GET /api/notifications` is the bell; `POST /api/notifications/read`,
   `/clear`, `/mute` and `/looking` change it, for people only. An agent
   reads it with `notifications_list` and changes nothing in it.
@@ -4075,7 +4083,9 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   check), pulls it fast-forward only, and never moves it. With no
   maintainer every Den follows, and Den says so once.
   `server_agent.role: follower` in `user.yml` stays as an override to
-  follower. With `self_update: ask` one held "update Den to
+  follower. A follower's `server_agent.team_version` (user.yml, Settings
+  row "When the maintainer moves this Den to a new version") is `notify`, `ask`
+  (the default), `auto` or `off`; the bell names who moved the pin. With `self_update: ask` one held "update Den to
   X" waits for the person (24 hours) and the bell says X is out, once per
   version. With `auto` Den runs `den_update` at a quiet moment: the
   server agent not mid-turn, no Allow open, no update under way; busy, it
@@ -5269,7 +5279,7 @@ Which key, at each agent start:
 
 | `agents.git`          | Your git signs commits | The agent signs with              |
 | --------------------- | ---------------------- | --------------------------------- |
-| `signing: off`        | either                 | nothing (git as it is)            |
+| `signing: off`        | either                 | nothing: commits are unsigned     |
 | `signing_key: <path>` | either                 | that key                          |
 | unset                 | yes                    | the install's own key (made once) |
 | unset                 | no                     | nothing: nothing changes          |
@@ -5295,7 +5305,7 @@ read it, and `<cli> doctor` says so.
 ```yaml
 agents:
   git:
-    signing: on # or off: agents' commits are left as git makes them
+    signing: on # or off: agents' commits and tags are unsigned
     signing_key: ~/.ssh/den_agents # absolute, or ~/; no passphrase
 ```
 
@@ -5324,6 +5334,15 @@ gh ssh-key add ~/.ssh/den_agents.pub --type signing --title "Den agents"
 `gh` needs the `admin:ssh_signing_key` scope for it
 (`gh auth refresh -s admin:ssh_signing_key`). An agent called `git` (an
 `agents.git` block with only `grants`) is still an agent.
+
+An agent's commits carry the agents' own name and email, never yours:
+`agents.github.name` and `.email`, else `agents.git`'s, else Den's agents
+identity. An agent's git refuses a signature with any other key before the
+commit exists (code `agent_unknown_signing_key`), GPG included, and
+`<cli> doctor` warns about a repo whose own config turns commit signing on
+while agents have no key (`agents:commit-key:<repo>`). With `agents.git.signing: off`, agents'
+commits and tags are unsigned, whatever the repo's config says, and an
+asked-for signature is refused; the name and email still apply.
 
 The key in force is `agents.git.signing_key`, else the install's own key
 once an agent start has made it. Den's own pin commits sign with the same
@@ -6080,14 +6099,14 @@ keeps a worker running. A worker still rotates after compactions.
 
 **Settings.** Six keys:
 
-| Key                 | Values                 | Default |
-| ------------------- | ---------------------- | ------- |
-| `after_compactions` | 1 to 100, or `never`   | 3       |
-| `on_due`            | `auto`, `ask` or `off` | `auto`  |
-| `on_pr_merged`      | `true` or `false`      | `true`  |
-| `after_context_tokens` | 20000 to 2000000, or `never` | 150000 |
-| `daily_hour`        | 0 to 23, or `off`    | `off`   |
-| `relaunch_gap_minutes` | 1 to 1440         | 30      |
+| Key                    | Values                       | Default |
+| ---------------------- | ---------------------------- | ------- |
+| `after_compactions`    | 1 to 100, or `never`         | 3       |
+| `on_due`               | `auto`, `ask` or `off`       | `auto`  |
+| `on_pr_merged`         | `true` or `false`            | `true`  |
+| `after_context_tokens` | 20000 to 2000000, or `never` | 150000  |
+| `daily_hour`           | 0 to 23, or `off`            | `off`   |
+| `relaunch_gap_minutes` | 1 to 1440                    | 30      |
 
 Den relaunches an agent by itself at most once per
 `relaunch_gap_minutes`; a rotation due sooner waits, with one bell entry.

@@ -1,3 +1,4 @@
+import { pendingCopyWarnings } from "../edge/live-sync.js";
 import { readEdgeWatchState } from "../edge/watch.js";
 import { featureProblems } from "../shared/features.js";
 import { MEMORY_NOT_MEASURED_WORDS } from "../gate/rules.js";
@@ -212,6 +213,10 @@ import { hostLabel } from "../projects/service-command.js";
 import { loginEnvRows } from "./doctor-login-env.js";
 import { denWebBase } from "../edge/web-dial.js";
 import { opAccessRow } from "./doctor-op-access.js";
+import { stateCredentialsPresent } from "./doctor-state-credentials.js";
+import { unknownKeyChecks } from "./doctor-agent-commits.js";
+import { agentGitBlockInForce } from "../shared/agents/agent-commit-env.js";
+import { registeredRepos } from "../projects/onboard-command.js";
 
 export interface DoctorRow {
   kind: string;
@@ -293,6 +298,7 @@ const SELECTORS: Record<string, Selector> = {
         warnings: [
           ...edgeTlsWarnings(cfg),
           ...edgeAccessWarnings(cfg),
+          ...pendingCopyWarnings(cfg),
           ...(image.status === "warn" ? [image.detail] : []),
         ],
         notes: [
@@ -1703,29 +1709,6 @@ function unsandboxedAgents(
   }
 }
 
-function hubTokenFiles(stateDir: string): boolean {
-  try {
-    return fs
-      .readdirSync(path.join(stateDir, "hub"))
-      .some((n) => n === "token" || /^token-[0-9a-f]{10}$/.test(n));
-  } catch {
-    return false;
-  }
-}
-
-function stateCredentialsPresent(stateDir: string): string[] {
-  const has = (rel: string) => fs.existsSync(path.join(stateDir, rel));
-  return [
-    ...(has("web.secret") ? ["web.secret"] : []),
-    ...(has("web-sessions.json") ? ["the browser sign-ins"] : []),
-    ...(has("actor-token") ? ["the agents' tokens"] : []),
-    ...(hubTokenFiles(stateDir) ? ["the Hub token"] : []),
-    ...(has("push-vapid.json") ? ["the push key"] : []),
-    ...(has("fixture-person.key") ? ["the test person's key"] : []),
-    ...(has(SESSION_SIGNING_DIR) ? ["the agents' signing key"] : []),
-  ];
-}
-
 export function repoSecretLines(
   o: {
     repoDirs?: string[];
@@ -2238,13 +2221,14 @@ export function signingLines(
   title: string,
   readGit: () => AgentGitSettings | { off: true } | undefined = () => {
     try {
-      const git = readAgentsConfig().git;
-      return git?.off ? { off: true } : agentKeyInForce(git, getStateDir());
+      const git = agentGitBlockInForce(readAgentsConfig().git);
+      return git.off ? { off: true } : agentKeyInForce(git, getStateDir());
     } catch {
       return undefined;
     }
   },
   check: (g: AgentGitSettings) => SigningCheck = signingInSandbox,
+  repoRows = () => unknownKeyChecks(registeredRepos()),
 ): { lines: string[]; problem: boolean; checks: OnboardCheck[] } {
   const got = readGit();
   if (!got || !("signingKey" in got)) {
@@ -2255,6 +2239,7 @@ export function signingLines(
     const fix = off
       ? undefined
       : "set agents.git.signing_key in config/local/user.yml to an SSH key with no passphrase, or turn on commit signing in your git (commit.gpgsign): the next agent start makes the agents' own key";
+    const rows = off ? [] : repoRows();
     return {
       lines: [
         "",
@@ -2262,10 +2247,12 @@ export function signingLines(
         "",
         `  signing  ℹ  ${detail} (agents' commits and ${title}'s pin commits are unsigned)`,
         ...(fix ? [`           fix: ${fix}`] : []),
+        ...rows.map((r) => `  signing  ⚠  ${r.detail}`),
       ],
       problem: false,
       checks: [
         { id: "agents:signing", status: "ok", detail, ...(fix ? { fix } : {}) },
+        ...rows,
       ],
     };
   }
