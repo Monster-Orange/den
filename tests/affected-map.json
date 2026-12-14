@@ -4104,6 +4104,7 @@
       "run": [
         "tests/unit/gates/gate-750-hub-leg.test.ts",
         "tests/unit/gates/gate-750-real-read.test.ts",
+        "tests/unit/gates/gate-750-setup-timing.test.ts",
         "tests/unit/gates/gate-750-view-switch.test.ts"
       ],
       "why": "tests that load gate/750.mjs"
