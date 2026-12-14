@@ -234,6 +234,18 @@
     "keep.keyring":
       "{store} keeps its token in the login keychain, and the always-on service can't open that. Turn off Keep agents running after logout, then save the sign-in token again.",
     "keep.keyring.store": "The secrets store",
+    "set.ui.maint.me": "You maintain this __DEN_TITLE__'s version",
+    "set.ui.maint.by": "Maintained by @{login}",
+    "set.ui.maint.none": "Nobody maintains this __DEN_TITLE__'s version",
+    "ap.det.den_restart.pull":
+      "Den first takes the distribution's newest settings (fast-forward only).",
+    "bell.m.teamMoved": "{who} moved this __DEN_TITLE__ to {v}",
+    "bell.m.teamMovedAsk":
+      "{who} moved this __DEN_TITLE__ to {v}. Allow the update when it suits you",
+    "bell.m.settingsChanged":
+      "{who} changed this __DEN_TITLE__'s settings; __DEN_TITLE__ needs a restart",
+    "bell.m.settingsBlocked":
+      "{who} changed this __DEN_TITLE__'s settings, but __DEN_TITLE__ couldn't take them: {why}",
   });
 })(window.denMessages);
 

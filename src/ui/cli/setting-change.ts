@@ -29,10 +29,7 @@ import {
   patchHubDeliveryLoop,
   patchHubDeliveryMaxQueueDays,
 } from "../../hub-link/hub-loop.js";
-import {
-  patchPinCommit,
-  patchTeamVersion,
-} from "../../updates/pin-commit-setting.js";
+import * as pin from "../../updates/pin-commit-setting.js";
 import { patchAlerts } from "../../notifications/alerts.js";
 import { checkIntent } from "../../shared/agents/permissions.js";
 import {
@@ -774,8 +771,8 @@ const FIELD_KEYS: readonly {
       return { ok: true };
     },
   },
-  { key: "server_agent.pin_commit", patch: patchPinCommit },
-  { key: "server_agent.team_version", patch: patchTeamVersion },
+  { key: "server_agent.pin_commit", patch: pin.patchPinCommit },
+  { key: "server_agent.team_version", patch: pin.patchTeamVersion },
   { key: "hub.allow_tools", patch: patchHubAllowTools },
   { key: "hub.delivery_loop", patch: patchHubDeliveryLoop },
   { key: "hub.delivery_max_queue_days", patch: patchHubDeliveryMaxQueueDays },

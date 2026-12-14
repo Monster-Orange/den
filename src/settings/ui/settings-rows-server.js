@@ -1,4 +1,4 @@
-import { L, seg, updateCheckText } from "./settings-common.js";
+import { L, maintainerText, seg, updateCheckText } from "./settings-common.js";
 import {
   drawGateBoxes,
   drawGateOutside,
@@ -1200,7 +1200,15 @@ export const SERVER_ROWS = [
     label: "When the maintainer moves this __DEN_TITLE__ to a new version",
     description:
       "Notify me: the bell says so, and you update when you like. Ask, then update: __DEN_TITLE__ asks first, then updates and restarts between your agent's turns. Update by itself: it updates and restarts between your agent's turns. Off: nothing happens. A maintainer's __DEN_TITLE__ follows npm, not this.",
-    keywords: ["update", "maintainer", "version", "follow", "notify", "ask", "auto"],
+    keywords: [
+      "update",
+      "maintainer",
+      "version",
+      "follow",
+      "notify",
+      "ask",
+      "auto",
+    ],
     scope: "user",
     keys: ["server_agent_team_version"],
     control: seg([
@@ -1221,17 +1229,7 @@ export const SERVER_ROWS = [
     keywords: ["maintainer", "maintained", "version", "lead", "follow"],
     scope: "user",
     control: { type: "readonly" },
-    read: (ctx) =>
-      ctx.data.server_agent_role === "lead"
-        ? L("set.ui.maint.me", "You maintain this __DEN_TITLE__'s version")
-        : ctx.data.server_agent_maintainer
-          ? L("set.ui.maint.by", "Maintained by @{login}", {
-              login: ctx.data.server_agent_maintainer,
-            })
-          : L(
-              "set.ui.maint.none",
-              "Nobody maintains this __DEN_TITLE__'s version",
-            ),
+    read: (ctx) => maintainerText(ctx.data),
   },
   {
     id: "server.address",
