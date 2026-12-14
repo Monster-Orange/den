@@ -148,7 +148,7 @@ describe("an upgraded Den with no maintainer", () => {
       list: () => added as never[],
     };
     const deps = roleDeps(
-      () => ({ role: "follower", roleWhy: "none" }),
+      () => ({ role: "follower", roleWhy: "none", teamVersion: "ask" }),
       () => ({ store }) as never,
     );
     const { check } = den("follower", deps);
@@ -164,7 +164,7 @@ describe("an upgraded Den with no maintainer", () => {
   it("a Den that has a maintainer gets none", async () => {
     const added: unknown[] = [];
     const deps = roleDeps(
-      () => ({ role: "follower", roleWhy: "other" }),
+      () => ({ role: "follower", roleWhy: "other", teamVersion: "ask" }),
       () =>
         ({
           store: { add: (n: unknown) => void added.push(n), list: () => [] },
@@ -188,7 +188,7 @@ describe("the no-maintainer notice says what is true", () => {
         remotePin: async () => remote,
         latest: async () => "1.2.0",
         ...roleDeps(
-          () => ({ role: "follower", roleWhy: "none" }),
+          () => ({ role: "follower", roleWhy: "none", teamVersion: "ask" }),
           () => ({ store }) as never,
         ),
       }).check;
