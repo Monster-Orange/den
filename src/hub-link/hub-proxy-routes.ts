@@ -88,9 +88,9 @@ export function hubProxyAllowed(sub: string): boolean {
   return HUB_PROXY_PATHS.some((r) => pathMatches(r, sub));
 }
 
-function noteUse(agentId: string, deps: Pick<HubProxyDeps, "onMcpUse">): void {
+function quietly(note: () => void): void {
   try {
-    deps.onMcpUse?.(agentId);
+    note();
   } catch {
     /* empty */
   }
@@ -152,15 +152,13 @@ export async function handleHubProxy(
     }
   };
   const noteInit = (ok: boolean, error?: string) => {
-    if (!init || !deps.onMcpInit) return;
-    try {
-      deps.onMcpInit(
+    if (!init) return;
+    quietly(() =>
+      deps.onMcpInit?.(
         agentId,
         ok ? { ok } : { ok, ...(error ? { error } : {}) },
-      );
-    } catch {
-      /* empty */
-    }
+      ),
+    );
   };
   const listing = rpc === "tools/list" && !!deps.onMcpToolsList;
   let answer = "";
@@ -271,7 +269,7 @@ export async function handleHubProxy(
       );
       const ok = status >= 200 && status < 300;
       if (ok && (rpc === "tools/call" || (listing && encoded)))
-        noteUse(agentId, deps);
+        quietly(() => deps.onMcpUse?.(agentId));
       if (listing && encoded) listed = true;
       if (listing && !encoded) {
         hubRes.on("data", (c: Buffer) => {
