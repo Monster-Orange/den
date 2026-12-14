@@ -2767,6 +2767,7 @@
         "tests/unit/projects/environment/env-selector.test.ts",
         "tests/unit/projects/manifest/validate-manifest.test.ts",
         "tests/unit/projects/onboard-reads.test.ts",
+        "tests/unit/projects/repo-add-gh-name-2755.test.ts",
         "tests/unit/projects/repo-clone.test.ts",
         "tests/unit/projects/skill-packs/skill-pack-pin-1631.test.ts",
         "tests/unit/projects/skill-packs/skill-pack-resolve-1631.test.ts",
