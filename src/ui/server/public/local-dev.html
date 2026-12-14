@@ -531,6 +531,9 @@
         border-color: var(--border-strong);
         color: var(--text);
       }
+      .badge[hidden] {
+        display: none;
+      }
       .badge.active-ws {
         border-color: color-mix(in srgb, var(--ok) 27%, transparent);
         color: var(--ok);
@@ -1523,6 +1526,16 @@
         color: var(--muted);
         font-size: 12px;
       }
+      .empty-state.no-projects {
+        flex-direction: column;
+      }
+      .empty-state .new-ws-form {
+        border-top: 0;
+      }
+      .ws-order[hidden],
+      .new-ws-form[hidden] {
+        display: none;
+      }
     </style>
   </head>
   <body>
@@ -1805,6 +1818,7 @@
           );
           wsOrderNow = names;
           paintOrderBar(saved.length > 0, names.length);
+          paintNoProjects(!names.length);
           document.getElementById("ws-list").innerHTML = names
             .map((n, i) => {
               const shown = projectLabel(wsData, n);
@@ -4004,10 +4018,26 @@
           await renderContent(name);
         };
 
+        function paintNoProjects(none) {
+          document.querySelector(".sidebar .new-ws-form").hidden = none;
+          const content = document.getElementById("content");
+          if (!none) {
+            content.querySelector('[data-empty="no-projects"]')?.remove();
+            return;
+          }
+          content.innerHTML = `<div class="empty-state no-projects" data-empty="no-projects">
+            <p>${escHtml(wsT("ws.noProjects", "No projects yet."))}</p>
+            <form class="new-ws-form" onsubmit="createWorkspace(event)">
+              <input placeholder="${escHtml(pT("pj.newPh", "new-project"))}" aria-label="${escHtml(pT("pj.newLabel", "New project's name"))}" autocomplete="off" />
+              <button type="submit">${escHtml(wsT("sa.newProject", "New project"))}</button>
+            </form>
+          </div>`;
+        }
+
         // ── Create workspace ──────────────────────────────────────────────────────
         window.createWorkspace = async function (e) {
           e.preventDefault();
-          const input = document.getElementById("new-ws-name");
+          const input = e.target.querySelector("input");
           const name = input.value.trim();
           if (!name) return;
           const release = window.denShell?.holdDots

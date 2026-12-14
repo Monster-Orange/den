@@ -13,15 +13,28 @@ const esc = (s) =>
       ],
   );
 
-export function projectRetired(res) {
+async function showProject(name) {
+  if (!name) return;
+  const release = window.denShell?.holdDots?.(null);
+  try {
+    await window.denShell.api("POST", "/api/scope", { scope: name });
+    await (await import("/page-frame/ui/header.js")).refreshWorkspacePill();
+  } finally {
+    release?.();
+  }
+}
+
+export async function projectRetired(res) {
   const name = res?.deactivated;
   if (!name) return;
   const sh = window.denShell;
+  await showProject(res.slug ?? res.focus).catch(sh.errorToast);
   sh.toastAction(
     sh.t("pj.retired", { name }),
     sh.t("toast.undo"),
     () =>
-      turnOnProject(name, "activate")
+      turnOnProject(name, "use")
+        .then(() => showProject(name))
         .then(() => location.reload())
         .catch(sh.errorToast),
     15000,
@@ -36,42 +49,40 @@ export async function turnOnProject(name, action, button) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, action }),
     });
-    projectRetired(await res.json());
+    await projectRetired(await res.json());
   } finally {
     release?.();
   }
 }
 
-export async function askDelete(ws, { others = [], onAnswer } = {}) {
+export async function askDelete(ws, { others = [], agents, onAnswer } = {}) {
   const dT = (k, v) => window.denShell?.t?.(k, v) ?? k;
   const file = await fetch("/api/workspaces")
     .then((r) => r.json())
     .catch(() => null);
-  const next = file?.focus === ws ? others.filter((w) => w !== ws) : [];
-  const words = {
-    title: dT("dlg.delProjT"),
-    message: dT("dlg.delProj", { ws }),
-  };
-  if (!next.length) {
-    const sure = await askConfirm({
-      ...words,
-      okLabel: dT("dlg.delete"),
-      danger: true,
-      onAnswer: onAnswer ? (yes) => onAnswer(yes, {}) : undefined,
-    });
-    return { sure, choice: {} };
-  }
+  const rest = file?.focus === ws ? others.filter((w) => w !== ws) : [];
+  const real = rest.filter((w) => w !== "default");
+  const offerDefault =
+    rest.includes("default") &&
+    (real.length > 0 || file.active.includes("default"));
+  const next = offerDefault ? [...real, "default"] : real;
+  const empty =
+    !agents && !Object.keys(file?.workspaces?.[ws]?.services ?? {}).length;
+  const pick = next.length
+    ? `<label class="dk-opt"><span>${esc(dT("dlg.cliNext"))} ` +
+      `<select id="pd-cli">${next
+        .map((w) => `<option value="${esc(w)}">${esc(w)}</option>`)
+        .join("")}</select></span></label>`
+    : "";
   const html = dialogHtml({
     kind: "confirm",
     id: "pd-dlg",
-    ids: { h: "pd-h" },
-    title: words.title,
-    body: `<p class="dk-text">${esc(words.message)}</p>`,
-    extra:
-      `<label class="dk-opt"><span>${esc(dT("dlg.cliNext"))} ` +
-      `<select id="pd-cli">${next
-        .map((w) => `<option value="${esc(w)}">${esc(w)}</option>`)
-        .join("")}</select></span></label>`,
+    ids: { h: "pd-h", m: "pd-m" },
+    title: dT("dlg.delProjT", { ws }),
+    body:
+      `<p class="dk-text" data-what="${empty ? "empty" : "rest"}">` +
+      `${esc(dT(empty ? "dlg.delEmpty" : "dlg.delRest"))}</p>`,
+    extra: pick,
     actions: [
       { label: dT("dlg.cancel"), value: "cancel" },
       { label: dT("dlg.delete"), value: "ok", kind: "danger" },
@@ -79,11 +90,15 @@ export async function askDelete(ws, { others = [], onAnswer } = {}) {
   });
   let sure = false;
   let choice = {};
-  const picked = (d) => ({ cliDefault: d.querySelector("#pd-cli").value });
+  const picked = (d) => {
+    const cliDefault = d.querySelector("#pd-cli")?.value;
+    return cliDefault ? { cliDefault } : {};
+  };
   await mountDialog(html, {
     focus: '[value="cancel"]',
-    onAction: (value, d) =>
-      value === "ok" && onAnswer ? onAnswer(true, picked(d)) : undefined,
+    onAction: onAnswer
+      ? (value, d) => onAnswer(value === "ok", picked(d))
+      : undefined,
     onClose: (value, d) => {
       sure = value === "ok";
       if (sure) choice = picked(d);
@@ -155,6 +170,7 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
   };
   const first = await askDelete(name, {
     others,
+    agents: hasAgents,
     onAnswer:
       !hasAgents && !steps.length
         ? (yes, picked) => {

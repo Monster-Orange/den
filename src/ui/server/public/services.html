@@ -525,6 +525,7 @@
           const { askDelete } = await import("/project-delete.js");
           const { sure, choice } = await askDelete(name, {
             others: Object.keys(data.workspaces ?? {}),
+            agents: hasAgents,
             onAnswer: hasAgents
               ? undefined
               : (yes, picked) => {

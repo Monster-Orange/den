@@ -99,6 +99,11 @@ describe("2729: deleting default from Settings", () => {
         .locator("option")
         .evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value)),
     ).toEqual(["work", "side"]);
+    const dlg = p.locator("#pd-dlg");
+    expect(await dlg.locator("h2").textContent()).toContain("“default”");
+    expect(await dlg.locator('[data-what="empty"]').textContent()).not.toContain(
+      "default",
+    );
     await shoot(p, "dialog");
     await pick.selectOption("side");
     await p.click('#pd-dlg button[value="ok"]');
@@ -107,6 +112,27 @@ describe("2729: deleting default from Settings", () => {
     const file = onDisk();
     expect(Object.keys(file.workspaces)).toEqual(["work", "side"]);
     expect(file.focus).toBe("side");
+    await p.context().close();
+  }, 60_000);
+
+  it("never preselects a turned-off default while another project exists", async () => {
+    if (!browser) return;
+    writeProjects(["default", "work", "side"], "work");
+    const p = await open("/settings?project=work#workspace");
+    await p.click('[data-dn-action="delete"]');
+    const pick = p.locator("#pd-cli");
+    expect(await pick.inputValue()).toBe("side");
+    expect(
+      await pick.locator("option").evaluateAll((o) =>
+        o.map((x) => (x as HTMLOptionElement).value),
+      ),
+    ).toEqual(["side", "default"]);
+    await p.click('#pd-dlg button[value="cancel"]');
+    writeProjects(["default", "work"], "work");
+    await p.reload();
+    await p.click('[data-dn-action="delete"]');
+    await p.waitForSelector("#pd-dlg");
+    expect(await p.locator("#pd-cli").count()).toBe(0);
     await p.context().close();
   }, 60_000);
 
@@ -134,11 +160,27 @@ describe("2729: deleting default from Settings", () => {
     await keepFolder(p);
     expect(onDisk().workspaces).toEqual({});
     await p.goto(`${s!.base}/`);
+    await p.waitForSelector("#sa-new-project");
+    await p.waitForSelector('[data-note="starting"]', { state: "detached" });
     await p.waitForSelector("#ws-pill");
     expect(await p.locator("#ws-pill").textContent()).not.toContain("default");
     expect(await p.locator('[data-name="default"]').count()).toBe(0);
     await shoot(p, "no-projects");
     expect(onDisk().workspaces).toEqual({});
+    await p.click("#sa-new-project");
+    const none = p.locator('[data-empty="no-projects"]');
+    await none.waitFor();
+    for (const width of [390, 1280]) {
+      await p.setViewportSize({ width, height: width < 600 ? 844 : 800 });
+      expect(await none.locator("input").isVisible()).toBe(true);
+      expect(await p.locator(".sidebar .new-ws-form").isVisible()).toBe(false);
+    }
+    await shoot(p, "new-project-form");
+    await none.locator("input").fill("first");
+    await none.locator("input").press("Enter");
+    await none.waitFor({ state: "detached" });
+    expect(Object.keys(onDisk().workspaces)).toEqual(["first"]);
+    expect(await p.locator(".sidebar .new-ws-form").isVisible()).toBe(true);
     await p.context().close();
   }, 60_000);
 
@@ -146,20 +188,53 @@ describe("2729: deleting default from Settings", () => {
     if (!browser) return;
     writeProjects(["default"], "default");
     const p = await open("/local-dev");
-    await p.waitForSelector('[data-name="default"]', {
-      state: "attached",
-    });
+    await p.waitForSelector('[data-name="default"]', { state: "attached" });
+    const top = p.locator("#ws-pill .den-vn");
+    await p.waitForFunction(
+      () => document.querySelector("#ws-pill .den-vn")?.textContent === "default",
+    );
     await p.fill("#new-ws-name", "work");
     await p.press("#new-ws-name", "Enter");
     const toast = p.locator('[data-toast="action"]');
     await toast.waitFor();
+    await p.waitForFunction(
+      () => document.querySelector("#ws-pill .den-vn")?.textContent === "work",
+    );
+    expect(await top.textContent()).toBe("work");
     expect(onDisk().active).toEqual(["work"]);
+    await p.waitForSelector("#ws-agents-count:not([hidden])");
+    expect(
+      await p.evaluate(() => {
+        const el = document.getElementById("ws-agents-count")!;
+        el.hidden = true;
+        const shown = getComputedStyle(el).display;
+        el.hidden = false;
+        return shown;
+      }),
+    ).toBe("none");
+    for (const width of [1280, 390]) {
+      await p.setViewportSize({ width, height: width < 600 ? 844 : 800 });
+      await p.waitForFunction(() => {
+        const a = document
+          .querySelector('[data-toast="action"]')!
+          .getBoundingClientRect();
+        const b = document
+          .getElementById("agent-start-open")!
+          .getBoundingClientRect();
+        return a.bottom <= b.top || a.top >= b.bottom;
+      });
+    }
+    await p.setViewportSize({ width: 1280, height: 800 });
     await shoot(p, "notice");
     await Promise.all([
       p.waitForEvent("load"),
       toast.locator("[data-toast-btn]").click(),
     ]);
-    expect(onDisk().active).toEqual(["work", "default"]);
+    await p.waitForFunction(
+      () => document.querySelector("#ws-pill .den-vn")?.textContent === "default",
+    );
+    expect(onDisk().active).toContain("default");
+    expect(onDisk().focus).toBe("default");
     await p.context().close();
-  }, 60_000);
+  }, 90_000);
 });

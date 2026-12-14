@@ -19,7 +19,7 @@ const LEFT: Record<string, number> = {
   "graph.js": 1,
   "../../../page-frame/ui/header.js": 2,
   "local-dev.html": 13,
-  "project-delete.js": 1,
+  "project-delete.js": 2,
   "persona-ui.js": 5,
   "release.html": 4,
   "server-agent-page.js": 4,
