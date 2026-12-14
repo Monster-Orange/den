@@ -42,6 +42,7 @@ import {
 } from "../ui/server/agent-state.js";
 import { listRecords } from "../shared/agents/records.js";
 import { getStateDir } from "../shared/paths.js";
+import { withoutScreens } from "./screen-sample.js";
 
 export const WITHDRAW_REASON_MAX = 200;
 
@@ -442,7 +443,7 @@ export async function handleNotificationRoutes(
     if (method !== "GET" && method !== "HEAD")
       return (refuse(res, 405, "method", "GET only."), true);
     const prefs = (deps.prefs ?? bellPrefs)(null);
-    const all = bellView(deps.store.list(), prefs);
+    const all = bellView(agent ? withoutScreens(deps.store.list()) : deps.store.list(), prefs);
     let done: DoneAgent[] = [];
     if (!prefs.finishedChosenOff)
       try {
