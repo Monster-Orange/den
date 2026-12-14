@@ -21,6 +21,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The project named `default` can be deleted like any other, from the page and the API (issue 2729). Deleting the CLI default project asks which project takes over, and deleting the only project leaves Den with none; Den doesn't make `default` again by itself. Creating or activating your first other project turns off an empty `default`, with Undo. Commands that name no project use the CLI default project, or ask you to name one.
 - A second Den on another domain can no longer take the name of a stack that was started before 0.4.107 and is still running (issue 2616).
 - A Den can always stop a stack it holds the claim on, even once another Den routes one of its hosts (issue 2617). Starting and restarting are still refused.
 - The Agents page offers the Standing view again (issue 2646). Its list now says which agents are standing, which one is the point of contact, and each one's conversation number.

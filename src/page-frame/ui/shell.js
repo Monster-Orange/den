@@ -429,7 +429,6 @@
     "set.ui.pa.on": "Active: its services may run",
     "set.ui.pa.off": "Not active",
     "set.ui.pa.isDefault": "This is the CLI's default project",
-    "set.ui.pa.keepDefault": "The default project can't be deleted",
     "set.workspace.colour.d":
       "The colour of this project's agents, tabs, To line and top bar chip. Automatic picks one, the same every time; yours only, never shared or sent to Hub.",
     "ws.manage": "Manage projects…",
@@ -844,7 +843,8 @@
     "set.ui.appKeyMake": "Make key",
     "set.ui.appKeyNoOrigin": "Add the web app to the list above first.",
     "set.ui.hub.waiting": "Waiting for you to approve this install in Hub…",
-    "set.ui.hub.notConnectedLine": "Not connected. Type your Hub's address, then Connect.",
+    "set.ui.hub.notConnectedLine":
+      "Not connected. Type your Hub's address, then Connect.",
     "set.ui.yourProjects": "Your projects",
     "set.ui.rot.noOverride": "No override",
     "set.ui.hub.docs": "Read about Hub",
@@ -1052,7 +1052,8 @@
     "set.ui.unpinX": "Unpin {name}",
     "set.ui.noPins": "Nothing pinned",
     "set.ui.setByIn": "Set by the distribution in {file}.",
-    "set.ui.setBy": "Set by the distribution in its config.", "set.ui.whoSignedIn": "People signed in to Den",
+    "set.ui.setBy": "Set by the distribution in its config.",
+    "set.ui.whoSignedIn": "People signed in to Den",
     "set.ui.showX": "Show {name}",
     "set.ui.hideX": "Hide {name}",
     "set.ui.show": "Show",
@@ -1061,7 +1062,8 @@
     "set.ui.default": "Default",
     "set.ui.saved": "✓ Saved",
     "set.ui.saveFailed": "✗ Save failed",
-    "set.ui.rowFailed": "Couldn't load this setting. Close Settings and open it again to retry.",
+    "set.ui.rowFailed":
+      "Couldn't load this setting. Close Settings and open it again to retry.",
     "set.ui.loadFailed": "Settings did not load.",
     "set.ui.reload": "Reload to try again.",
     "set.ui.matching": "{n} matching",
@@ -1081,7 +1083,8 @@
     "set.ui.rot.key.on_pr_merged": "When its PR merges",
     "set.ui.rot.key.after_context_tokens": "Context size limit",
     "set.ui.rot.key.daily_hour": "Daily rotation hour",
-    "set.ui.rot.key.relaunch_gap_minutes": "Minutes between automatic relaunches",
+    "set.ui.rot.key.relaunch_gap_minutes":
+      "Minutes between automatic relaunches",
     "set.ui.rot.pick.agent": "Pick an agent.",
     "set.ui.rot.pick.persona": "Pick a persona.",
     "set.ui.rot.pick.workspace": "Pick a project.",
@@ -1224,7 +1227,8 @@
     "setc.hub.d":
       "Den Hub is where your company's docs, mocks, comments and approvals live. Connect this install, and every agent can search and publish there, and gets the comments and decisions on its work.",
     "setc.alerts-server": "Alert delivery",
-    "setc.alerts-server.d": "How this Den gets alerts to your open tabs and devices: how long it waits, how long a push is kept, and how many tabs get them. They apply to the whole Den.",
+    "setc.alerts-server.d":
+      "How this Den gets alerts to your open tabs and devices: how long it waits, how long a push is kept, and how many tabs get them. They apply to the whole Den.",
     "setc.notifications": "Notifications",
     "setc.notifications.d":
       "What shows in the bell and counts on its badge. These are your own choices. Off means no bell item and no badge. The activity trail still records it.",
@@ -1455,7 +1459,8 @@
     "svp.close": "Close",
     "ag.new.folder": "Folder (optional)",
     "ag.repo": "Repo",
-    "ag.repo.help": "Its repo's service cards list it. None: it shows under the whole project.",
+    "ag.repo.help":
+      "Its repo's service cards list it. None: it shows under the whole project.",
     "ag.repo.auto": "From its folder",
     "ag.repo.none": "None (the whole project)",
     "ag.link.change": "Change",
@@ -1463,9 +1468,11 @@
     "ag.link.changeName": "Change the repo {id} works on",
     "ag.link.missing": "repo missing",
     "ag.link.title": "The repo {id} works on",
-    "ag.link.help": "Its repo's service cards list it. None: it shows under Also in {p}.",
+    "ag.link.help":
+      "Its repo's service cards list it. None: it shows under Also in {p}.",
     "ag.link.save": "Save",
-    "ag.new.folderHelp": "Inside the project's folder. Empty: the project's own.",
+    "ag.new.folderHelp":
+      "Inside the project's folder. Empty: the project's own.",
     collapse: "Collapse",
     expand: "Expand",
     menu: "Menu",
@@ -1620,6 +1627,8 @@
     "dlg.delete": "Delete",
     "dlg.delProjT": "Delete the project?",
     "dlg.delProj": "Delete project “{ws}”?",
+    "dlg.cliNext": "New CLI default project",
+    "pj.retired": "Turned off the empty project “{name}”.",
     "dlg.dirT": "Delete its folder too?",
     "dlg.dir":
       "Also delete the project's directory from your machine?\n\n{dir}\n\nThis removes all files in the directory. Any unpushed commits will be lost.",
@@ -2355,7 +2364,8 @@
       "If a memory reading fails, keep the last one for (seconds)",
     "set.server.gate_memory_reading_keep_seconds.d":
       "When free memory or swap can't be read, the last good reading stands this many seconds. After that the reading is unknown, and an unknown reading holds new runs here while another run here is going. 0 holds at once. __DEN_CLI__ gate settings --memory-reading-keep-seconds 30",
-    "set.server.gate_lock_wait_seconds": "Wait for the test queue's lock (seconds)",
+    "set.server.gate_lock_wait_seconds":
+      "Wait for the test queue's lock (seconds)",
     "set.server.gate_lock_wait_seconds.d":
       "How long one try waits for another run to let go of the gate's lock. A queued run keeps its place and tries again; any other caller gets the code gate_lock_busy. __DEN_CLI__ gate settings --lock-wait-seconds 10",
     "set.server.gate_vm_memory_share":
@@ -2545,11 +2555,14 @@
     "set.agents.max_subagents.d":
       "How many subagents the agents on this machine may run at once, all together. A start past this is refused, and the agent is told this setting's name. Unset, twice Agents at once. __DEN_CLI__ config agents.max_subagents=8",
     "set.agents.subagents_respect_load_hold": "No new subagents under load",
-    "set.agents.subagents_respect_load_hold.d": "On, while the machine's load is over the agents' load ceiling, a new subagent is refused, and the agent is told this setting's name. Off, subagents start whatever the load. __DEN_CLI__ config agents.subagents_respect_load_hold=true",
+    "set.agents.subagents_respect_load_hold.d":
+      "On, while the machine's load is over the agents' load ceiling, a new subagent is refused, and the agent is told this setting's name. Off, subagents start whatever the load. __DEN_CLI__ config agents.subagents_respect_load_hold=true",
     "set.agents.restart_after_update": "Restart agents after an update",
-    "set.agents.restart_after_update.d": "On, after Den updates itself, each agent still on the old Den's tools restarts once it is idle. It keeps its conversation, and no turn is cut. The bell says which agents restarted. Off, restart them yourself on the Agents page.",
+    "set.agents.restart_after_update.d":
+      "On, after Den updates itself, each agent still on the old Den's tools restarts once it is idle. It keeps its conversation, and no turn is cut. The bell says which agents restarted. Off, restart them yourself on the Agents page.",
     "set.agents.handoff_queue_minutes": "Queued handoff wait",
-    "set.agents.handoff_queue_minutes.d": "How long a handoff or relaunch asked while an agent is mid-turn waits for the turn to end. Past this, it is dropped and the bell says so. __DEN_CLI__ config agents.handoff_queue_minutes=30",
+    "set.agents.handoff_queue_minutes.d":
+      "How long a handoff or relaunch asked while an agent is mid-turn waits for the turn to end. Past this, it is dropped and the bell says so. __DEN_CLI__ config agents.handoff_queue_minutes=30",
     "set.agents.skill_packs": "Skill packs",
     "set.agents.skill_packs.d":
       "Skill packs Den gives its agents. Each is vendored in Den at a pinned version and never fetched. __DEN_CLI__ config skill_packs.on=false",
@@ -2884,7 +2897,8 @@
     "ag.stopped": "Stopped agent {id}",
     "ag.stillStopping": "{id} is still stopping",
     "ag.resumedFresh": "{id}: nothing to resume yet; started fresh",
-    "ag.resumedHandoff": "{id}: its conversation was never written; started fresh from its last handoff",
+    "ag.resumedHandoff":
+      "{id}: its conversation was never written; started fresh from its last handoff",
     "ag.inactive": "Project {ws} isn't active",
     "ag.otherTabs.one": "{n} tab from other projects hidden",
     "ag.otherTabs": "{n} tabs from other projects hidden",
@@ -2899,7 +2913,8 @@
     "ag.why.stopped": "Stopped by you {time}",
     "ag.why.interrupted": "Interrupted: {name} restarted",
     "ag.why.restartFailed": "Didn't come back after a restart: {why}",
-    "ag.why.trustDeclined": "Didn't start: this folder isn't trusted. Resume and choose Yes.",
+    "ag.why.trustDeclined":
+      "Didn't start: this folder isn't trusted. Resume and choose Yes.",
     "ag.why.exited": "Exited",
     "ag.why.exitedCode": "Exited (code {code})",
     "ag.fresh": "Start fresh",
@@ -2919,38 +2934,51 @@
     "ag.rot.compactions": "{n} compactions",
     "ag.rot.compactions.one": "{n} compaction",
     "ag.rot.merged": "PR merged",
-    "ag.rot.noHandoff": "It rotated ({why}), but it wrote no handoff.md. Resume it to write one, or start fresh.",
-    "ag.rot.badHandoff": "It rotated ({why}), but its handoff.md is not complete. Resume it to fix it, or start fresh.",
+    "ag.rot.noHandoff":
+      "It rotated ({why}), but it wrote no handoff.md. Resume it to write one, or start fresh.",
+    "ag.rot.badHandoff":
+      "It rotated ({why}), but its handoff.md is not complete. Resume it to fix it, or start fresh.",
     "ag.relaunch": "Relaunch now",
     "ag.relaunchName": "Relaunch {id} now",
     "ag.relaunched": "Relaunched {id} from its handoff",
     "ag.relaunchHandoff": "Relaunch from its last handoff",
-    "ag.rc.autoAsk": "Due ({why}). Den asks it for its handoff when it is idle, then relaunches it.",
-    "ag.rc.waiting.one": "Due ({why}). Den waits for the {n} background task it started to finish, then rotates it.",
-    "ag.rc.waiting": "Due ({why}). Den waits for the {n} background tasks it started to finish, then rotates it.",
-    "ag.rc.autoReady": "Due ({why}). Its handoff is ready: Den relaunches it when it is idle.",
+    "ag.rc.autoAsk":
+      "Due ({why}). Den asks it for its handoff when it is idle, then relaunches it.",
+    "ag.rc.waiting.one":
+      "Due ({why}). Den waits for the {n} background task it started to finish, then rotates it.",
+    "ag.rc.waiting":
+      "Due ({why}). Den waits for the {n} background tasks it started to finish, then rotates it.",
+    "ag.rc.autoReady":
+      "Due ({why}). Its handoff is ready: Den relaunches it when it is idle.",
     "ag.rc.ready": "Due ({why}). Its handoff is ready.",
     "ag.rc.missing": "Due ({why}). It has no handoff yet.",
     "ag.rc.bad": "Due ({why}). Its handoff is not complete.",
     "ag.rc.fellBack": "Due ({why}). It wrote no handoff after 2 asks.",
-    "ag.rc.wanted": "Due ({why}). Den relaunches it once its handoff is written.",
+    "ag.rc.wanted":
+      "Due ({why}). Den relaunches it once its handoff is written.",
     "ag.rc.write": "Write handoff",
     "ag.rc.writeName": "Ask {id} to write its handoff",
     "ag.rc.keep": "Keep this conversation",
     "ag.rc.keepName": "Keep {id}'s conversation",
     "ag.rc.never": "Don't ask again for this agent",
     "ag.rc.settings": "Settings",
-    "ag.rc.from": "Rotates after {n} compactions ({src}); when due: {mode} ({src2})",
-    "ag.rc.fellBackBad": "Due ({why}). Its handoff still fails the check after 2 asks.",
-    "ag.rc.from.one": "Rotates after {n} compaction ({src}); when due: {mode} ({src2})",
-    "ag.rc.fromNever": "Compaction rotation is off ({src}); when due: {mode} ({src2})",
+    "ag.rc.from":
+      "Rotates after {n} compactions ({src}); when due: {mode} ({src2})",
+    "ag.rc.fellBackBad":
+      "Due ({why}). Its handoff still fails the check after 2 asks.",
+    "ag.rc.from.one":
+      "Rotates after {n} compaction ({src}); when due: {mode} ({src2})",
+    "ag.rc.fromNever":
+      "Compaction rotation is off ({src}); when due: {mode} ({src2})",
     "ag.rc.midTurn": "Queued: {id} hands off when its current turn ends",
     "ag.rot.context": "context size",
     "ag.rot.daily": "daily hour",
     "ag.rc.atContext": "Rotates when its context passes {n} tokens",
     "ag.rc.atHour": "Rotates daily after {h}:00",
-    "ag.hq.line": "Handoff queued. When {name} finishes its turn, Den saves its handoff and relaunches it. Nothing for you to do.",
-    "ag.hq.lineWrite": "Handoff queued. When {name} finishes its turn, Den saves its handoff. Nothing for you to do.",
+    "ag.hq.line":
+      "Handoff queued. When {name} finishes its turn, Den saves its handoff and relaunches it. Nothing for you to do.",
+    "ag.hq.lineWrite":
+      "Handoff queued. When {name} finishes its turn, Den saves its handoff. Nothing for you to do.",
     "ag.hq.now": "Relaunch now instead",
     "ag.hq.step.waiting": "waiting for idle",
     "ag.hq.step.writing": "writing handoff",
@@ -3419,11 +3447,14 @@
       "This is the agent that asked: it stops when you Allow, and its answer to you ends there.",
     "ap.det.agent_stop.reason": "Why: {v}",
     "ap.det.agent_stop.stopped": "It is already stopped.",
-    "ap.det.agent_stop.midturn": "It is mid-turn: Den stops it when its turn ends.",
+    "ap.det.agent_stop.midturn":
+      "It is mid-turn: Den stops it when its turn ends.",
     "ap.det.agent_stop.idle": "It is idle: Den stops it now.",
-    "ap.det.agent_stop.remove": "Each is removed after it stops: its history stays in the audit.",
+    "ap.det.agent_stop.remove":
+      "Each is removed after it stops: its history stays in the audit.",
     "ap.det.agent_stop.resumable": "Each stays resumable: this is not remove.",
-    "ap.det.agent_stop.self": "This list includes the agent that asked: it stops too, and its answer to you ends there.",
+    "ap.det.agent_stop.self":
+      "This list includes the agent that asked: it stops too, and its answer to you ends there.",
     "ap.det.agent_mode.loosens": "This lets {agent} act without asking you.",
     "ap.det.agent_mode.now": "Now: its own mode, {mode}",
     "ap.det.agent_mode.then": "Then: it follows the project, {mode}",
@@ -3873,7 +3904,9 @@
       "Came with an earlier Den. Read-only here; duplicate it to customize.",
     "pe.src.distribution.p":
       "Ships with your distribution. Read-only here; duplicate it to customize.",
-    "pe.src.local.p": "Yours, on this machine.", "pe.noHub": "No personas from Den Hub.", "pe.noneYet": "You have no personas yet.",
+    "pe.src.local.p": "Yours, on this machine.",
+    "pe.noHub": "No personas from Den Hub.",
+    "pe.noneYet": "You have no personas yet.",
     "pe.src.hub.p": "Shared through Den Hub. Read-only here.",
     "pe.src.project.p":
       "From this project's repo (.den/personas). Read-only here; change it in the repo.",
@@ -3897,8 +3930,10 @@
     "pf.need.instr": "Write its instructions.",
     "pf.need.desc": "Say in one line what it does.",
     "pf.packs": "Load skill packs",
-    "pf.roleHelp": "Fills in Instructions, Category and Permission. You can change them after.",
-    "pf.roleAsk": "Replace your Instructions, Category and Permission with {role}'s?",
+    "pf.roleHelp":
+      "Fills in Instructions, Category and Permission. You can change them after.",
+    "pf.roleAsk":
+      "Replace your Instructions, Category and Permission with {role}'s?",
     "pf.roleReplace": "Replace",
     "pf.roleKeep": "Keep mine",
     "pf.packsOwn": "On: uses this persona's own packs ({n}). Off: none.",
@@ -4107,17 +4142,22 @@
       "__DEN_TITLE__ restarted its terminal host on the installed version, so new agents and terminals start again. Agents resumed: {names}. No terminal was running. Cut mid-turn, and told to check their last step and carry on: {cut}.",
     "bell.m.rsTimedOut":
       "{id} was not restarted: still working after {min} min",
-    "bell.m.rsJob": "{id} was not restarted: a background job is running ({cmd}, {min} min)",
+    "bell.m.rsJob":
+      "{id} was not restarted: a background job is running ({cmd}, {min} min)",
     "bell.m.rsFailed": "{id} was not restarted",
-    "bell.m.rsUnknown": "{id} was not restarted: Den can't tell when its turn ends",
+    "bell.m.rsUnknown":
+      "{id} was not restarted: Den can't tell when its turn ends",
     "bell.m.agentsRefreshed": "Restarted for Den {v}'s tools: {ids}",
     "bell.m.noHub": "{n} agents started without Hub",
     "bell.m.restartFailed": "{name} didn't come back after a restart: {why}",
     "bell.m.unaskedExit":
       "{name} ended without Den asking (exit {code}): {why}",
-    "bell.m.handoffRelaunched": "{name} saved its handoff and Den relaunched it.",
-    "bell.m.contextStartOver": "{name} starts at {tokens} tokens, over the {limit} limit, so Den waits until it grows by 50,000 more before rotating it. Raise its context size limit to avoid this.",
-    "bell.m.relaunchHeld": "{name} is due again, but Den relaunched it less than {minutes} minutes ago, so it waits.",
+    "bell.m.handoffRelaunched":
+      "{name} saved its handoff and Den relaunched it.",
+    "bell.m.contextStartOver":
+      "{name} starts at {tokens} tokens, over the {limit} limit, so Den waits until it grows by 50,000 more before rotating it. Raise its context size limit to avoid this.",
+    "bell.m.relaunchHeld":
+      "{name} is due again, but Den relaunched it less than {minutes} minutes ago, so it waits.",
     "bell.m.turnWaitExpired":
       "{name}'s queued request expired: Den didn't see its turn end within {minutes} min. Ask again, or do it now to interrupt it.",
     "bell.m.trust": "{name}: Waiting: trust this folder?",
@@ -4158,8 +4198,10 @@
       "PR {id} is OK'd and green but has not merged for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
     "bell.m.stuckTag":
       "Dev tag {id} has had no bed verdict for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
-    "bell.m.stuckBed": "Bed PASS {id} has had no promote for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
-    "bell.m.stuckRefused": "Release {id} was refused at {step} ({code}) {minutes} min ago. Owner: {owner}. Link: {line}. Backup: {backup}. Should the backup take it?",
+    "bell.m.stuckBed":
+      "Bed PASS {id} has had no promote for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
+    "bell.m.stuckRefused":
+      "Release {id} was refused at {step} ({code}) {minutes} min ago. Owner: {owner}. Link: {line}. Backup: {backup}. Should the backup take it?",
     "bell.m.stuckPromote":
       "Promote {id} has had no npm version for {minutes} min. Owner: {owner}. Paste: {line}. Backup: {backup}. Should the backup take it?",
     "bell.m.stuckWaiting":
@@ -5171,7 +5213,6 @@
     "svc.ws.added": "(added)",
     "svc.ws.nameRequired": "Name required",
     "svc.ws.created": '✓ Created "{name}"',
-    "svc.ws.keepDefault": "Cannot delete default",
     "svc.ws.deleted": '✓ Deleted "{name}"',
     "svc.ws.pickRepo": "Select a repo",
     "svc.ws.addedRepo": "✓ Added {repo}",
@@ -9137,7 +9178,8 @@
     };
     wrapped.__denShell = true;
     window.fetch = wrapped;
-    if (window.denWrapEventSource) window.denWrapEventSource(csrfToken, sameOrigin);
+    if (window.denWrapEventSource)
+      window.denWrapEventSource(csrfToken, sameOrigin);
     if (!apiOffPage) csrfToken(false);
   }
 
@@ -9232,20 +9274,27 @@
   var kitDialog = null;
   function kitDlg() {
     if (!kitDialog)
-      kitDialog = Promise.all([import("/kit/dialog.js"), import("/page-kit/ui/dialog-den.js")]).then(function (r) {
+      kitDialog = Promise.all([
+        import("/kit/dialog.js"),
+        import("/page-kit/ui/dialog-den.js"),
+      ]).then(function (r) {
         r[1].useDenWords();
         return r[0];
       });
     return kitDialog;
   }
   function frameOf(m, spec, onLater) {
-    return m.mountDialog(m.dialogHtml(Object.assign({ kind: "panel", size: "md" }, spec)), {
-      show: false,
-      remove: false, onTop: true,
-      onClose: function (v) {
-        if (v === "close" || v === "cancel") onLater();
+    return m.mountDialog(
+      m.dialogHtml(Object.assign({ kind: "panel", size: "md" }, spec)),
+      {
+        show: false,
+        remove: false,
+        onTop: true,
+        onClose: function (v) {
+          if (v === "close" || v === "cancel") onLater();
+        },
       },
-    });
+    );
   }
   function apDialog(m) {
     if (ap.dlg) return ap.dlg;
@@ -9762,14 +9811,15 @@
     if (document.hidden || pr.polling || pr.off) return;
     if (ap.dlg && ap.dlg.open) return;
     pr.polling = true;
-    window.denTokenGet(csrfToken, rawFetch, "/api/web/waiting", {
-      cache: "no-store",
-      credentials: "same-origin",
-      signal:
-        typeof AbortSignal !== "undefined" && AbortSignal.timeout
-          ? AbortSignal.timeout(20000)
-          : undefined,
-    })
+    window
+      .denTokenGet(csrfToken, rawFetch, "/api/web/waiting", {
+        cache: "no-store",
+        credentials: "same-origin",
+        signal:
+          typeof AbortSignal !== "undefined" && AbortSignal.timeout
+            ? AbortSignal.timeout(20000)
+            : undefined,
+      })
       .then(function (r) {
         if (r.status === 401 || r.status === 403) pr.off = true;
         return r.ok ? r.json() : null;
@@ -10205,7 +10255,10 @@
         return;
       var to = a.hasAttribute("data-acct-open") ? "account" : "settings";
       var from = to === "account" ? "settings" : "account";
-      if (!a.closest(".dn").querySelector || !document.querySelector("dialog#dn-" + from + "[open]"))
+      if (
+        !a.closest(".dn").querySelector ||
+        !document.querySelector("dialog#dn-" + from + "[open]")
+      )
         return;
       e.preventDefault();
       e.stopPropagation();
@@ -10214,7 +10267,11 @@
       var u = new URL(location.href);
       u.searchParams.delete(from);
       if (from === "settings") u.searchParams.delete("project");
-      u.searchParams.set(to, new URLSearchParams(at).get(to) || (to === "account" ? "profile" : "general"));
+      u.searchParams.set(
+        to,
+        new URLSearchParams(at).get(to) ||
+          (to === "account" ? "profile" : "general"),
+      );
       u.hash = "";
       location.assign(u.pathname + u.search);
     },
@@ -10262,7 +10319,8 @@
         var m = mods[0];
         var api = window.denShell;
         if (api) mods[1].registerDenSettings(api);
-        var cats = (api && api.settingsCategories && api.settingsCategories()) || [];
+        var cats =
+          (api && api.settingsCategories && api.settingsCategories()) || [];
         var isCat = cats.some(function (c) {
           return c.id === want;
         });
@@ -10270,7 +10328,10 @@
           m.movedCategory(want) ||
           (isCat
             ? null
-            : m.accountPaneFor(want, (api && api.settings && api.settings()) || []));
+            : m.accountPaneFor(
+                want,
+                (api && api.settings && api.settings()) || [],
+              ));
         if (!pane) return openSettings(want);
         var u = new URL(location.href);
         u.searchParams.delete("settings");

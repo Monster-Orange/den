@@ -1,4 +1,3 @@
-
 import * as fs from "fs";
 import * as path from "path";
 import type { DerivedGraph } from "./derivation/types.js";
@@ -40,7 +39,7 @@ export function resolveUpCommand(svc: ResolvedService): {
         manifest,
         svc.subsystem,
         svc.repoName,
-        getFocusedWorkspaceName() ?? "default",
+        getFocusedWorkspaceName() ?? "",
       )["up"]
     : undefined;
   if (manifest?.compose && manifestUp) {

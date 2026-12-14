@@ -1820,10 +1820,7 @@
                   : "";
               const dirPath = wsData.resolvedDirs?.[n] ?? "";
               const menuId = `ws-menu-${n.replace(/[^a-z0-9]/gi, "-")}`;
-              const deleteItem =
-                n !== "default"
-                  ? `<button class="danger" data-action="delete">${escHtml(pT("pj.delete", "Delete"))}</button>`
-                  : "";
+              const deleteItem = `<button class="danger" data-action="delete">${escHtml(pT("pj.delete", "Delete"))}</button>`;
               const pc = projectColour(wsData, n);
               const dot = colourDotHtml(wsData, n, shown, (k, v) =>
                 pT(k, k, v),
@@ -2157,7 +2154,7 @@
           return [];
         }
         function focusName() {
-          return wsData?.focus ?? activeSet()[0] ?? "default";
+          return wsData?.focus ?? activeSet()[0] ?? "";
         }
         function isWsActive(name) {
           return activeSet().includes(name);
@@ -2319,7 +2316,7 @@
             <div class="action-dropdown" id="ws-more-menu" role="menu" style="display:none">
               <a role="menuitem" href="/settings?settings=general&amp;project=${enc}">${escHtml(pT("pj.setup", "Project settings"))}</a>
               <button type="button" role="menuitem" data-action="rename-ws">${escHtml(pT("pj.renameDots", "Rename…"))}</button>
-              ${wsName !== "default" ? `<button type="button" role="menuitem" class="danger" data-action="delete-ws">${escHtml(pT("pj.deleteDots", "Delete…"))}</button>` : ""}
+              <button type="button" role="menuitem" class="danger" data-action="delete-ws">${escHtml(pT("pj.deleteDots", "Delete…"))}</button>
             </div>
           </div>
         </div>
@@ -3959,11 +3956,12 @@
             ? window.denShell.holdDots(btn)
             : () => {};
           try {
-            await fetch("/api/workspaces", {
+            const res = await fetch("/api/workspaces", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ name, action: "activate" }),
             });
+            (await import("/project-delete.js")).projectRetired(await res.json());
           } finally {
             release();
           }
@@ -4016,11 +4014,12 @@
             ? window.denShell.holdDots(btn)
             : () => {};
           try {
-            await fetch("/api/workspaces", {
+            const res = await fetch("/api/workspaces", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ name, action: "use" }),
             });
+            (await import("/project-delete.js")).projectRetired(await res.json());
           } finally {
             release();
           }
@@ -4041,9 +4040,12 @@
               )
             : () => {};
           try {
-            await window.denShell.api("POST", "/api/workspaces/create", {
-              name,
-            });
+            const made = await window.denShell.api(
+              "POST",
+              "/api/workspaces/create",
+              { name },
+            );
+            (await import("/project-delete.js")).projectRetired(made);
           } catch (err) {
             window.denShell.errorToast(err);
             return;

@@ -1,8 +1,13 @@
-
 import {
-  projectSettingFields,
-} from "../shared/setting-changes.js";
-import { removeServiceRoute, restoreServiceRoute } from "./removed-services-routes.js";
+  activateProject,
+  createProject,
+  useProject,
+} from "./project-activation.js";
+import { projectSettingFields } from "../shared/setting-changes.js";
+import {
+  removeServiceRoute,
+  restoreServiceRoute,
+} from "./removed-services-routes.js";
 import { repoHasRuntime } from "./repo-kind.js";
 import { reservedWorkspaceError } from "../shared/agents/server-agent.js";
 import { loadApplicationTree } from "./environment-manager/load-applications.js";
@@ -19,10 +24,13 @@ import {
   type AgentsResolved,
 } from "../agents/agent-ops.js";
 import { webDeps } from "../agents/agent-routes.js";
-import { readBody, readMethodOnly, sendJson, send400 } from "../ui/server/http-helpers.js";
-import type {
-  ResolvedService,
-} from "../shared/types/index.js";
+import {
+  readBody,
+  readMethodOnly,
+  sendJson,
+  send400,
+} from "../ui/server/http-helpers.js";
+import type { ResolvedService } from "../shared/types/index.js";
 import { projectCapValueError } from "../shared/agents/project-cap.js";
 import type { EditorManager } from "./editor-manager.js";
 import type { GitHubService } from "../github/github-service.js";
@@ -32,13 +40,11 @@ import {
   readWorkspacesFile,
   writeWorkspacesFile,
   setActiveWorkspace,
-  activateWorkspace,
   deactivateWorkspace,
   setFocusedWorkspace,
   getActiveWorkspace,
   getWorkspaceByName,
   isWorkspaceActive,
-  createWorkspace,
   deleteWorkspaceConfig,
   renameWorkspace,
   resolveWorkspaceInput,
@@ -84,10 +90,7 @@ import {
   orderForUp,
 } from "./environment-manager/derivation/derived-up.js";
 import { readManifest } from "./manifest/read-manifest.js";
-import {
-  placementRefusal,
-  servicePlacement,
-} from "./manifest/placement.js";
+import { placementRefusal, servicePlacement } from "./manifest/placement.js";
 import {
   checkRepoSecrets,
   describeSecretsCheck,
@@ -103,10 +106,7 @@ import {
   upsertCatalogEntry,
 } from "./environment-manager/catalog.js";
 import { getReposRoot, readUserConfig } from "../shared/den-config.js";
-import {
-  workspaceNameRefusal,
-  workspaceSlug,
-} from "./workspace-name.js";
+import { workspaceNameRefusal, workspaceSlug } from "./workspace-name.js";
 import { redactRemote } from "./environment-manager/git-remote.js";
 import { getDistRoot } from "../shared/paths.js";
 import {
@@ -157,10 +157,7 @@ import {
 } from "../shared/constants.js";
 
 import { product } from "../shared/product.js";
-import {
-  patchProjectHubLoop,
-  projectHubLoop,
-} from "../hub-link/hub-loop.js";
+import { patchProjectHubLoop, projectHubLoop } from "../hub-link/hub-loop.js";
 import { isRepoName } from "./repo-name.js";
 
 const hubLoopFields = (ws: unknown) => {
@@ -377,8 +374,6 @@ export const WORKSPACES_SHAPE = {
   names: ["focus"],
 } as const;
 
-
-
 export function workspaceCreateRefusal(
   name: string | undefined,
 ): string | null {
@@ -590,9 +585,10 @@ export async function handleWorkspaceRoutes(
           });
         }
         let released: Awaited<ReturnType<typeof releaseWorkspaceDaemons>> = [];
+        let deactivated: string | null = null;
         switch (act) {
           case "activate":
-            activateWorkspace(name);
+            ({ deactivated } = activateProject(name));
             break;
           case "deactivate":
             deactivateWorkspace(name);
@@ -602,7 +598,7 @@ export async function handleWorkspaceRoutes(
             setFocusedWorkspace(name);
             break;
           case "use":
-            setActiveWorkspace(name);
+            ({ deactivated } = useProject(name));
             break;
           default: {
             const _exhaustive: never = act;
@@ -617,6 +613,7 @@ export async function handleWorkspaceRoutes(
           active: file.active,
           focus: file.focus,
           released,
+          ...(deactivated ? { deactivated } : {}),
         });
       } catch (e) {
         return send400(res, `Invalid request: ${(e as Error).message}`);
@@ -632,12 +629,27 @@ export async function handleWorkspaceRoutes(
           cleanupDen?: boolean;
           agents?: string;
           agentsTo?: string;
+          cliDefault?: string;
         };
         const { cleanupDirectory, cleanupDev, cleanupDen } = parsed;
         if (!parsed.name) return send400(res, "name required");
         const name = resolveWorkspaceInput(parsed.name);
-        if (name === "default")
-          return send400(res, "cannot delete the default project");
+        const cliDefault = parsed.cliDefault
+          ? resolveWorkspaceInput(parsed.cliDefault)
+          : undefined;
+        if (
+          cliDefault !== undefined &&
+          (cliDefault === name || !readWorkspacesFile().workspaces[cliDefault])
+        )
+          return sendJson(
+            res,
+            {
+              ok: false,
+              error: `no other project "${parsed.cliDefault}" to make the CLI default`,
+              code: "unknown_cli_default",
+            },
+            400,
+          );
         if (
           fixtureProjectRefused(req, res, {
             op: "delete",
@@ -712,6 +724,7 @@ export async function handleWorkspaceRoutes(
         }
 
         deleteWorkspaceConfig(name);
+        if (cliDefault) setActiveWorkspace(cliDefault);
         auditProject(req, "delete", name);
         return sendJson(res, { ok: true, ...agentsDone });
       } catch (e) {
@@ -755,8 +768,7 @@ export async function handleWorkspaceRoutes(
         .map((ws) => [ws, sync.uncoveredFor(ws)] as const)
         .filter(([, u]) => u.length),
     );
-    const { hubElsewhereMap } =
-      await import("../hub-link/hub-project-link.js");
+    const { hubElsewhereMap } = await import("../hub-link/hub-project-link.js");
     const hubElsewhere = hubElsewhereMap(
       Object.keys(wsFile.workspaces),
       () => wsFile,
@@ -850,13 +862,18 @@ export async function handleWorkspaceRoutes(
         })
       )
         return;
-      const slug = createWorkspace(
+      const { slug, deactivated } = createProject(
         name,
         { services: {} },
         { fixtureMade: principalOf(req) === FIXTURE_PRINCIPAL },
       );
       auditProject(req, "create", slug);
-      return sendJson(res, { ok: true, name: name.trim(), slug });
+      return sendJson(res, {
+        ok: true,
+        name: name.trim(),
+        slug,
+        ...(deactivated ? { deactivated } : {}),
+      });
     } catch (e) {
       return send400(res, `Invalid request: ${(e as Error).message}`);
     }

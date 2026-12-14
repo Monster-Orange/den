@@ -1,4 +1,84 @@
-import { askConfirm } from "/page-kit/ui/dialog-den.js";
+import {
+  askConfirm,
+  dialogHtml,
+  mountDialog,
+} from "/page-kit/ui/dialog-den.js";
+
+const esc = (s) =>
+  String(s ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+
+export function projectRetired(res) {
+  const name = res?.deactivated;
+  if (!name) return;
+  const sh = window.denShell;
+  sh.toastAction(
+    sh.t("pj.retired", { name }),
+    sh.t("toast.undo"),
+    () =>
+      // busy-ok: the toast's own button, which the toast removes on the click
+      sh
+        .api("POST", "/api/workspaces", { name, action: "activate" })
+        .then(() => location.reload())
+        .catch(sh.errorToast),
+    15000,
+  );
+}
+
+export async function askDelete(ws, { others = [], onAnswer } = {}) {
+  const dT = (k, v) => window.denShell?.t?.(k, v) ?? k;
+  const file = await fetch("/api/workspaces")
+    .then((r) => r.json())
+    .catch(() => null);
+  const next = file?.focus === ws ? others.filter((w) => w !== ws) : [];
+  const words = {
+    title: dT("dlg.delProjT"),
+    message: dT("dlg.delProj", { ws }),
+  };
+  if (!next.length) {
+    const sure = await askConfirm({
+      ...words,
+      okLabel: dT("dlg.delete"),
+      danger: true,
+      onAnswer: onAnswer ? (yes) => onAnswer(yes, {}) : undefined,
+    });
+    return { sure, choice: {} };
+  }
+  const html = dialogHtml({
+    kind: "confirm",
+    id: "pd-dlg",
+    ids: { h: "pd-h" },
+    title: words.title,
+    body:
+      `<p class="dk-text">${esc(words.message)}</p>` +
+      `<label class="dk-opt"><span>${esc(dT("dlg.cliNext"))} ` +
+      `<select id="pd-cli">${next
+        .map((w) => `<option value="${esc(w)}">${esc(w)}</option>`)
+        .join("")}</select></span></label>`,
+    actions: [
+      { label: dT("dlg.cancel"), value: "cancel" },
+      { label: dT("dlg.delete"), value: "ok", kind: "danger" },
+    ],
+  });
+  let sure = false;
+  let choice = {};
+  const picked = (d) => ({ cliDefault: d.querySelector("#pd-cli").value });
+  await mountDialog(html, {
+    focus: '[value="cancel"]',
+    onAction: (value, d) =>
+      value === "ok" && onAnswer ? onAnswer(true, picked(d)) : undefined,
+    onClose: (value, d) => {
+      sure = value === "ok";
+      if (sure) choice = picked(d);
+    },
+  }).closed;
+  return { sure, choice };
+}
 
 export async function deleteProject(name, { dir = null, others = [] } = {}) {
   const dT = (k, v) => window.denShell?.t?.(k, v) ?? k;
@@ -38,6 +118,7 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
     cleanupDen: false,
   };
   let agentsChoice = {};
+  let cliChoice = {};
   let deleted = false;
   let tried = false;
   const send = () => {
@@ -48,7 +129,7 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
         window.denShell.api(
           "DELETE",
           "/api/workspaces",
-          { name, ...choice, ...agentsChoice },
+          { name, ...choice, ...agentsChoice, ...cliChoice },
           { headers },
         ),
       {
@@ -60,16 +141,18 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
       },
     );
   };
-  const sure = await askConfirm({
-    title: dT("dlg.delProjT"),
-    message: dT("dlg.delProj", { ws: name }),
-    okLabel: dT("dlg.delete"),
-    danger: true,
+  const first = await askDelete(name, {
+    others,
     onAnswer:
       !hasAgents && !steps.length
-        ? (yes) => (yes ? send() : undefined)
+        ? (yes, picked) => {
+            cliChoice = picked;
+            return yes ? send() : undefined;
+          }
         : undefined,
   });
+  cliChoice = first.choice;
+  const sure = first.sure;
   if (!sure) return false;
   if (hasAgents) {
     const { askWorkspaceAgents } = await import("/ws-delete-agents.js");

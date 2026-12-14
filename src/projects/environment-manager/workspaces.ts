@@ -4,6 +4,7 @@ import {
   workspaceNameRefusal,
   workspaceSlug,
 } from "../workspace-name.js";
+import { OnlyActiveProjectError, otherProject } from "./project-fallback.js";
 import { saveProjectsFile } from "../../shared/setting-changes.js";
 import * as fs from "fs";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
@@ -121,19 +122,20 @@ export function normalizeWorkspacesFileShape(parsed: {
   active = existing;
 
   if (active.length === 0) {
-    if (workspaces.default) {
-      active = ["default"];
-    } else {
-      const first = Object.keys(workspaces)[0];
-      if (first) active = [first];
+    const emptied = Array.isArray(parsed.active) && !parsed.active.length;
+    const first =
+      otherProject(workspaces) ??
+      (emptied || !workspaces.default ? undefined : "default");
+    if (first) {
+      active = [first];
+      changed = true;
     }
-    changed = true;
   }
 
   let focus = typeof parsed.focus === "string" ? parsed.focus : undefined;
   if (!focus || !active.includes(focus)) {
     focus = active[0];
-    changed = true;
+    if (focus !== parsed.focus) changed = true;
   }
 
   return {
@@ -446,12 +448,10 @@ export function deactivateWorkspace(name: string): void {
   }
   file.active = file.active.filter((n) => n !== name);
   if (file.active.length === 0) {
-    if (file.workspaces.default) {
-      file.active = ["default"];
-    } else {
-      const first = Object.keys(file.workspaces)[0];
-      if (first) file.active = [first];
-    }
+    const next = otherProject(file.workspaces, name);
+    if (!next && name !== "default" && file.workspaces.default)
+      throw new OnlyActiveProjectError(name);
+    file.active = [next ?? name];
   }
   if (!file.active.includes(file.focus ?? "")) {
     file.focus = file.active[0];
@@ -530,12 +530,8 @@ export function deleteWorkspaceConfig(name: string): void {
   delete file.workspaces[name];
   file.active = file.active.filter((n) => n !== name);
   if (file.active.length === 0) {
-    if (file.workspaces.default) {
-      file.active = ["default"];
-    } else {
-      const first = Object.keys(file.workspaces)[0];
-      if (first) file.active = [first];
-    }
+    const next = otherProject(file.workspaces);
+    if (next) file.active = [next];
   }
   if (!file.focus || !file.active.includes(file.focus)) {
     file.focus = file.active[0];
