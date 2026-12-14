@@ -34,7 +34,10 @@ import {
   redactRemote,
 } from "./environment-manager/git-remote.js";
 import { ensureManagedServiceClone } from "./environment-manager/workspace-manager.js";
-import { getGitHubCoords } from "../gate/smoke/git-remote.js";
+import {
+  getGitHubCoords,
+  parseGitHubOwnerRepo,
+} from "../gate/smoke/git-remote.js";
 import {
   detectRunCommands,
   detectTestCommand,
@@ -516,14 +519,18 @@ export function repoAdd(
       : { mode, path: repoPath };
   writeWorkspacesFile(file);
   if (mode === "managed") {
-    upsertCatalogEntry(name, { gh: "", remote: a.spec });
-  } else if (!readCatalog()[name]) {
-    const coords = getGitHubCoords(repoPath);
     upsertCatalogEntry(name, {
-      gh: coords ? `${coords.owner}/${coords.repo}` : "",
+      gh: ghName(parseGitHubOwnerRepo(a.spec)),
+      remote: a.spec,
     });
+  } else if (!readCatalog()[name]) {
+    upsertCatalogEntry(name, { gh: ghName(getGitHubCoords(repoPath)) });
   }
   return { ok: true, existed: false, ...base };
+}
+
+function ghName(c: { owner: string; repo: string } | null): string {
+  return c ? `${c.owner}/${c.repo}` : "";
 }
 
 function printHuman(r: RepoAddResult): void {
