@@ -9,6 +9,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { openMore } from "./helpers/settings-popup.js";
 
 jest.setTimeout(60_000);
 
@@ -79,6 +80,7 @@ async function settingsPage() {
     }
   });
   await signInPage(p, s!.stateDir, s!.base, "/?settings=agents.keep_running");
+  await openMore(p);
   await p.waitForSelector(INPUT);
   return { p, bodies };
 }
@@ -123,6 +125,7 @@ describe("#299: Settings › Sign-in token", () => {
     expect(settings).toMatch(/"agent_signin":\{"configured":true/);
     expect(s!.log()).not.toContain(TOKEN);
     await p.reload();
+    await openMore(p);
     await p.waitForSelector(CLEAR);
     expect(await p.content()).not.toContain(TOKEN);
     await p.context().close();

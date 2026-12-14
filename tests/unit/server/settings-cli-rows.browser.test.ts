@@ -121,6 +121,7 @@ describe("MODE-5: Settings rows that were the command line's", () => {
       { crash_loop: { max_wait_seconds: 600 } },
     ]);
     await p.reload();
+    await openMore(p);
     await p.waitForSelector(
       'dialog[open] [data-entry="server.crash_loop_wait"] input',
     );

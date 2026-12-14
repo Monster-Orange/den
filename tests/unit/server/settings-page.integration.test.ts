@@ -485,16 +485,6 @@ async function controlNames(p: Page): Promise<[string, string][]> {
     .filter((n) => !n.ignored && roles.includes(n.role?.value ?? ""))
     .map((n) => [n.role!.value!, String(n.name?.value ?? "")]);
 }
-const tr = (p: Page, key: string, vars: Record<string, string> = {}) =>
-  p.evaluate(
-    ([k, v]) =>
-      (
-        window as unknown as {
-          denShell: { t: (k: string, v: Record<string, string>) => string };
-        }
-      ).denShell.t(k, v),
-    [key, vars] as const,
-  );
 const saved = (p: Page, url: string) =>
   p.waitForResponse(
     (r) => new URL(r.url()).pathname === url && r.request().method() === "POST",
