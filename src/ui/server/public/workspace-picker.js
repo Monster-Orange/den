@@ -4,6 +4,7 @@ export const EN_FALLBACK = {
   "ws.allN": "All active ({n})",
   "ws.allTip": "Every active project; a service several define is listed once",
   "ws.noneLabel": "none",
+  "ws.defaultTag": "(default)",
   "ws.viewTitle":
     "View: what every page shows ({ws}). A view filter only: it starts, stops and routes nothing.",
   "ws.viewTitleFocus":
@@ -147,6 +148,7 @@ export function buildScopeMenuModel(scope, data, t = enT, locale) {
     items,
     names: Object.keys(data?.workspaces ?? {}),
     pinProject: one ?? null,
+    isDefault: !!one && one === focusName(data),
     colour: one ? projectColour(data, one) : null,
     colours: projectColours(data),
     pinImplicit: !!one && !multi && scope?.scope !== one,

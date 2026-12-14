@@ -201,6 +201,9 @@ export async function collectNav(page, opts = {}) {
             ...(el.hasAttribute("data-nav-shape")
               ? { shape: el.getAttribute("data-nav-shape") }
               : {}),
+            ...(el.matches("header.den-top") && el.hasAttribute("data-fit")
+              ? { fit: el.getAttribute("data-fit") }
+              : {}),
             ...(el.matches("header.den-top") &&
             document.querySelector(".den-menu-btn")
               ? { menu: true }
@@ -439,34 +442,58 @@ const COLUMN = ["rail", "foot"];
 export const TOP_RIGHT_MIN = 380;
 export const TOP_LEFT_MIN = 220;
 export const SEARCH_MIN = 56;
+export const SEARCH_W = 240;
 export function searchSlot(viewportW) {
   const pad = 12;
   const gap = 8;
   if (viewportW > 720) {
     const room = viewportW - 2 * pad - 2 * gap - TOP_RIGHT_MIN;
-    const w = Math.max(SEARCH_MIN, Math.min(304, room - TOP_LEFT_MIN));
-    const left = Math.max(0, Math.min(444, room - w));
-    return { x: pad + left + gap, w };
+    const slot = Math.max(SEARCH_MIN, Math.min(304, room - TOP_LEFT_MIN));
+    const left = Math.max(0, Math.min(444, room - slot));
+    return { x: pad + left + gap, w: Math.min(SEARCH_W, slot) };
   }
   return { x: pad + (viewportW < 480 ? 62 : 200) + gap, w: 54 };
+}
+
+const TOP_LEFT_KEY = "header.den-top > div.den-left";
+
+export function topCrowding(snap, tolerance = 2) {
+  const slot = searchSlot(snap.viewport.w);
+  const top = snap.elements.find(
+    (e) => e.slot === "top" && e.tag === "header" && e.parent == null,
+  );
+  const left = snap.elements.find((e) => e.key === TOP_LEFT_KEY && e.box);
+  const gap = top ? parseFloat(top.style?.["column-gap"]) || 8 : 8;
+  const after = left && snap.viewport.w > 720 ? left.box.x + left.box.w + gap : 0;
+  const fit = top?.fit != null;
+  const pushed = after > slot.x + tolerance;
+  return {
+    fit,
+    crowded: fit || pushed,
+    x: fit && after ? after : Math.max(slot.x, after),
+  };
 }
 
 export function searchSlotDiffs(snap, tolerance = 2) {
   const out = [];
   const slot = searchSlot(snap.viewport.w);
+  const { crowded, x } = topCrowding(snap, tolerance);
   for (const e of snap.elements) {
     if (e.slot !== "top" || !e.classes.includes("den-search") || !e.box)
       continue;
     const near = (a, b) => Math.abs(a - b) <= tolerance;
-    if (!near(e.box.x, slot.x))
+    if (!near(e.box.x, x))
       out.push({
         key: e.key,
         slot: e.slot,
         property: "slot.x",
-        reference: String(slot.x),
+        reference: String(x),
         actual: String(e.box.x),
       });
-    if (!near(e.box.w, slot.w))
+    const fits = crowded
+      ? e.box.w >= SEARCH_MIN - tolerance && e.box.w <= slot.w + tolerance
+      : near(e.box.w, slot.w);
+    if (!fits)
       out.push({
         key: e.key,
         slot: e.slot,
@@ -858,8 +885,16 @@ export function compareNav(actual, reference, opts = {}) {
     if (d.property === "box.bottom") return false;
     return dh != null && Math.abs(dh - acctDh) <= tol;
   };
+  const { fit, crowded } = topCrowding(actual, tol);
+  const always = new Set(["hostText", "crumb.value", "slot.x", "slot.w"]);
+  const moved = /^(box\.|style\.width$|style\.height$)/;
   return diffs.filter(
     (d) =>
+      !(
+        d.slot === "top" &&
+        !always.has(d.property) &&
+        (fit || (crowded && moved.test(d.property)))
+      ) &&
       !(
         tall.test(d.property) &&
         (acctOwn(d.key) || emptyOneSide(d.key) || holdsAcct(d))

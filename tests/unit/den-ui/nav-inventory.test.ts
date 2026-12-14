@@ -8,6 +8,7 @@ import {
   railShapeDiffs,
   TOP_SHAPES,
   searchSlot,
+  searchSlotDiffs,
   topSlotDiffs,
   NAV_BROWSER_IMAGE,
   NAV_THEME,
@@ -314,10 +315,10 @@ describe("nav inventory: red cases on the reference", () => {
   });
 
   it("searchSlot: the search's x and width for a viewport, the same in any host", () => {
-    expect(searchSlot(1280)).toEqual({ x: 464, w: 304 });
-    expect(searchSlot(1100)).toEqual({ x: 396, w: 304 });
-    expect(searchSlot(960)).toEqual({ x: 256, w: 304 });
-    expect(searchSlot(944)).toEqual({ x: 240, w: 304 });
+    expect(searchSlot(1280)).toEqual({ x: 464, w: 240 });
+    expect(searchSlot(1100)).toEqual({ x: 396, w: 240 });
+    expect(searchSlot(960)).toEqual({ x: 256, w: 240 });
+    expect(searchSlot(944)).toEqual({ x: 240, w: 240 });
     expect(searchSlot(820)).toEqual({ x: 240, w: 180 });
     expect(searchSlot(800)).toEqual({ x: 240, w: 160 });
     expect(searchSlot(768)).toEqual({ x: 240, w: 128 });
@@ -338,6 +339,7 @@ describe("nav inventory: red cases on the reference", () => {
     bell.box.x = ver.box.x - 4 - bell.box.w;
     const rb = s.elements.find((e) => e.classes.includes("den-rb-top"))!;
     rb.box.x = report;
+    at(s, "header.den-top > div.den-left").box.w = searchSlot(vw).x - 20;
     at(s, "#den-search").box.x = searchSlot(vw).x;
     return { s, bellX: bell.box.x, rbW: rb.box.w };
   };
@@ -370,8 +372,18 @@ describe("nav inventory: red cases on the reference", () => {
     const s = copy(ref);
     const e = at(s, "#den-search");
     s.viewport.w = 1100;
-    e.box.x = 464;
+    e.box.x = 600;
     expect(ids(s, s)).toContain("#den-search slot.x");
+  });
+
+  it("names wider than the column push the search: right after them, or it fails (issue 2749)", () => {
+    const s = copy(ref);
+    const left = at(s, "header.den-top > div.den-left");
+    left.box.w = 600;
+    at(s, "#den-search").box.x = left.box.x + 600 + 8;
+    expect(searchSlotDiffs(s)).toEqual([]);
+    at(s, "#den-search").box.x = searchSlot(1280).x;
+    expect(searchSlotDiffs(s).map((d) => d.property)).toEqual(["slot.x"]);
   });
 
   it("lists host HTML in the account and search slots (a warning, not a failure)", () => {

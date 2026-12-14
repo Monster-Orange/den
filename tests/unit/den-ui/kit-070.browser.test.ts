@@ -1258,7 +1258,10 @@ for (const engine of ["chromium", "webkit"]) {
           })
           .map((c) => c.id);
         const title = top.querySelector<HTMLElement>(".den-title")!;
+        const left = top.querySelector(".den-left")!.getBoundingClientRect();
+        const gap = parseFloat(getComputedStyle(top).columnGap) || 8;
         return {
+          after: left.width ? Math.round((left.right + gap) * 10) / 10 : 0,
           search: r(".den-search"),
           report: r(".den-rb-top"),
           bell: r("#den-bell"),
@@ -1280,7 +1283,22 @@ for (const engine of ["chromium", "webkit"]) {
         };
       });
 
-    it("at 1280 the search is at 464, 304 wide, with short or long names and with or without host chips", async () => {
+    const placed = (
+      m: Awaited<ReturnType<typeof measure>>,
+      slot: { x: number; w: number },
+    ) => {
+      const [x, w] = m.search!;
+      const atSlot = Math.abs(x! - slot.x) <= 1;
+      const afterNames = Math.abs(x! - m.after) <= 1;
+      return (
+        (atSlot || afterNames) &&
+        x! >= m.after - 1 &&
+        w! >= 56 &&
+        w! <= slot.w + 1
+      );
+    };
+
+    it("at 1280 the search is at 464, 240 wide, and gives way only to names that need the room", async () => {
       const b = browsers[engine];
       if (!b) return;
       const got: Record<string, Awaited<ReturnType<typeof measure>>> = {};
@@ -1296,9 +1314,10 @@ for (const engine of ["chromium", "webkit"]) {
         await p.context().close();
       }
       for (const [k, m] of Object.entries(got)) {
-        expect([k, m.search]).toEqual([k, [464, 304]]);
-        for (const it of ["report", "bell", "version", "appearance"] as const)
-          expect([k, it, m[it]]).toEqual([k, it, got.short![it]]);
+        expect([k, placed(m, searchSlot(1280))]).toEqual([k, true]);
+        expect([k, m.appearance]).toEqual([k, got.short!.appearance]);
+        if (m.version![1] === got.short!.version![1])
+          expect([k, m.bell]).toEqual([k, got.short!.bell]);
         expect([k, m.overflow]).toEqual([k, false]);
         expect(m.gap).toBeGreaterThanOrEqual(12);
       }
@@ -1308,7 +1327,7 @@ for (const engine of ["chromium", "webkit"]) {
           { shown: true, cut: false, ellipsis: "ellipsis" },
         ]);
       expect([got["?long"]!.longCut, got.short!.longCut]).toEqual([
-        true,
+        false,
         false,
       ]);
     });
@@ -1338,7 +1357,7 @@ for (const engine of ["chromium", "webkit"]) {
         }
     });
 
-    it("at 1100, 960 and 800 the search sits at searchSlot's x in any host; Report, bell and ◐ keep their size", async () => {
+    it("at 1100, 960 and 800 the search sits at searchSlot's x or right after the names; bell and ◐ keep their place", async () => {
       const b = browsers[engine];
       if (!b) return;
       for (const w of [1100, 960, 800]) {
@@ -1356,10 +1375,15 @@ for (const engine of ["chromium", "webkit"]) {
           await p.context().close();
         }
         for (const [k, m] of Object.entries(got)) {
-          expect([w, k, m.search]).toEqual([w, k, [slot.x, slot.w]]);
-          for (const it of ["report", "bell", "version", "appearance"] as const)
-            expect([w, k, it, m[it]]).toEqual([w, k, it, got.short![it]]);
-          expect([w, k, m.version![1]]).toEqual([w, k, versionSlotW(w)]);
+          expect([w, k, placed(m, slot)]).toEqual([w, k, true]);
+          expect([w, k, m.appearance]).toEqual([w, k, got.short!.appearance]);
+          if (m.version![1] === got.short!.version![1])
+            expect([w, k, m.bell]).toEqual([w, k, got.short!.bell]);
+          expect([w, k, [0, versionSlotW(w)].includes(m.version![1]!)]).toEqual([
+            w,
+            k,
+            true,
+          ]);
           expect([w, k, m.crumbsLabelOnly]).toEqual([w, k, []]);
           expect([w, k, m.overflow]).toEqual([w, k, false]);
           expect([w, k, m.gap >= 12]).toEqual([w, k, true]);

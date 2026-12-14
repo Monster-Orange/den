@@ -28,6 +28,63 @@ export function syncPinToggles(root, isPinned, lang) {
   }
 }
 
+function fitScope(top) {
+  const left = top && top.querySelector(".den-left");
+  if (!left) return;
+  const names = () => all(left, ".den-scope .den-vn, .den-scope .den-org-name");
+  const cut = (el) => {
+    if (!el.getClientRects().length) return false;
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    return (
+      text.getBoundingClientRect().width >
+      el.getBoundingClientRect().width + 0.1
+    );
+  };
+  const words = () => all(top, ".den-end .den-n");
+  let ro = null;
+  function fit() {
+    top.removeAttribute("data-fit");
+    const column =
+      parseFloat(getComputedStyle(top).getPropertyValue("--den-top-left")) ||
+      444;
+    const crowded = () =>
+      names().some(cut) ||
+      (left.getBoundingClientRect().width > column + 1 && words().some(cut));
+    for (const step of ["quiet", "tight"])
+      if (crowded()) top.setAttribute("data-fit", step);
+    const phone = window.matchMedia("(max-width: 720px)").matches;
+    for (const step of phone ? ["stack"] : ["slim", "bare"])
+      if (names().some(cut)) top.setAttribute("data-fit", step);
+    for (const el of names()) {
+      const full = (el.textContent || "").trim();
+      if (cut(el)) {
+        el.setAttribute("title", full);
+        el.setAttribute("data-den-full", "");
+      } else if (el.hasAttribute("data-den-full")) {
+        el.removeAttribute("title");
+        el.removeAttribute("data-den-full");
+      }
+      if (ro) ro.observe(el);
+    }
+  }
+  if (typeof ResizeObserver === "function") ro = new ResizeObserver(fit);
+  fit();
+  if (ro) {
+    ro.observe(top);
+    ro.observe(left);
+  }
+  if (typeof MutationObserver === "function")
+    new MutationObserver(fit).observe(top, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["hidden"],
+    });
+  if (document.fonts) document.fonts.ready.then(fit);
+}
+
 export function hydrateShell(root, opts = {}) {
   const lang = () =>
     typeof opts.lang === "function" ? opts.lang() : opts.lang;
@@ -62,6 +119,7 @@ export function hydrateShell(root, opts = {}) {
     }
   }
   nameHostChips();
+  fitScope(root.querySelector(".den-top"));
   if (end && typeof MutationObserver === "function")
     new MutationObserver(nameHostChips).observe(end, {
       childList: true,

@@ -120,6 +120,10 @@ export declare const TOP_LEFT_MIN: number;
 export declare const SEARCH_MIN: number;
 export declare function searchSlot(viewportW: number): { x: number; w: number };
 export declare const TOP_RIGHT_MIN: number;
+export declare function topCrowding(
+  snap: NavSnapshot,
+  tolerance?: number,
+): { fit: boolean; crowded: boolean; x: number };
 /** The search away from searchSlot (slot.x, slot.w), at any width. */
 export declare function searchSlotDiffs(
   snap: NavSnapshot,

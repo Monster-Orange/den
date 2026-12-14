@@ -575,6 +575,9 @@ for (const b of BROWSERS)
         const v = document.querySelector<HTMLElement>(
           "#org-crumb > :not(.den-k)",
         );
+        document
+          .querySelector<HTMLElement>("#org-crumb > .den-k")!
+          .style.setProperty("display", "inline", "important");
         if (v)
           Object.assign(v.style, {
             width: "0",
@@ -620,9 +623,9 @@ for (const b of BROWSERS)
       const d = await diffAfter(b, W, H, () => {
         document
           .querySelector<HTMLElement>("#den-search")!
-          .style.setProperty("width", "420px");
+          .style.setProperty("flex", "0 0 420px");
       });
-      expect(ids(d)).toContain("#den-search box.right");
+      expect(ids(d)).toContain("#den-search slot.w");
     }, 60_000);
 
     it("passes on host content at 390: the account entry's words", async () => {

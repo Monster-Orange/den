@@ -1398,6 +1398,7 @@
     "ws.allTip":
       "Every active project; a service several define is listed once",
     "ws.noneLabel": "none",
+    "ws.defaultTag": "(default)",
     "ws.viewTitle":
       "View: what every page shows ({ws}). A view filter only: it starts, stops and routes nothing.",
     "ws.viewTitleFocus":
@@ -6865,6 +6866,20 @@
     }
     dot.setAttribute("data-pc", colour);
   }
+  function paintDefaultTag(btn, on) {
+    var vn = btn.querySelector(".den-vn");
+    var tag = btn.querySelector(".den-vtag");
+    if (!on || !vn) {
+      if (tag) tag.parentNode.removeChild(tag);
+      return;
+    }
+    if (!tag) {
+      tag = document.createElement("span");
+      tag.className = "den-vtag";
+      vn.parentNode.insertBefore(tag, vn.nextSibling);
+    }
+    tag.textContent = t("ws.defaultTag");
+  }
   var projectColourMap = {};
   function setWorkspaces(model) {
     var coloursWere = JSON.stringify(projectColourMap);
@@ -6906,6 +6921,7 @@
     }
     setValue(btn, model.label, model.title || null);
     paintProjectColour(btn, model.colour);
+    paintDefaultTag(btn, model.isDefault === true);
     btn.hidden = false;
     if (sep) sep.hidden = false;
     var items = [{ heading: t("k.ws") }];
@@ -10661,7 +10677,6 @@
     ".den-dock-grip { display: none; position: absolute; left: 0; right: 0; top: -3px; height: 6px;",
     "  cursor: ns-resize; z-index: 1; }",
     ".den-dock.open .den-dock-grip { display: block; }",
-    "@media (max-width: 960px) { .den-scope .den-k { display: none; } }",
     "@media (max-width: 860px) { .den-chip .den-lbl-l { display: none; } }",
     "@media (max-width: 479.98px) {",
     "  .den-dock .den-ib, .den-dock .den-rtab { min-height: 32px; min-width: 32px; }",
