@@ -56,6 +56,7 @@ export const personAsked = (): boolean => asked.getStore()?.() === true;
 let loaded: Record<string, string> | null = null;
 let pending: Promise<LoginEnvStatus> | null = null;
 let offWith: LoginEnvOptions | null = null;
+let inServer = false;
 
 function userConfig(): UserConfig {
   try {
@@ -170,6 +171,7 @@ async function load(o: LoginEnvOptions): Promise<LoginEnvStatus> {
 }
 
 export function loadLoginEnv(o: LoginEnvOptions = {}): Promise<LoginEnvStatus> {
+  inServer = true;
   const run = load(o).then((status) => {
     const dir = o.stateDir;
     if (dir)
@@ -216,13 +218,25 @@ function heldNames(names: string[]): Set<string> {
   return new Set(held);
 }
 
+function scopedEnv(
+  base: NodeJS.ProcessEnv = process.env,
+  o: { person?: boolean } = {},
+): NodeJS.ProcessEnv {
+  const out = { ...base };
+  if (o.person ?? personAsked()) return out;
+  if (!inServer && asked.getStore() === undefined) return out;
+  for (const k of heldNames(Object.keys(out))) delete out[k];
+  return out;
+}
+
 export function commandEnv(
   base: NodeJS.ProcessEnv = process.env,
   o: { person?: boolean } = {},
 ): NodeJS.ProcessEnv {
   const user = userConfig();
   readIfTurnedOn(user);
-  if (!loaded || isOff(user)) return { ...base };
+  const own = scopedEnv(base, o);
+  if (!loaded || isOff(user)) return own;
   const skip = new Set(loginEnvSkip(user));
   const held =
     (o.person ?? personAsked())
@@ -232,11 +246,11 @@ export function commandEnv(
   for (const [k, v] of Object.entries(loaded))
     if (!NEVER.test(k) && !skip.has(k) && !held.has(k)) out[k] = v;
   const theirs = out.PATH;
-  Object.assign(out, base);
+  Object.assign(out, own);
   if (theirs)
     out.PATH = [
       ...new Set(
-        [theirs, base.PATH ?? ""]
+        [theirs, own.PATH ?? ""]
           .join(path.delimiter)
           .split(path.delimiter)
           .filter(Boolean),
@@ -259,4 +273,5 @@ export function forgetLoginEnv(): void {
   loaded = null;
   pending = null;
   offWith = null;
+  inServer = false;
 }

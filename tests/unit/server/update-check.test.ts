@@ -233,6 +233,66 @@ describe("a follower install", () => {
   });
 });
 
+describe("a follower's setting for when its team moves (issue 2443)", () => {
+  const team = (teamMode: "notify" | "ask" | "auto" | "off") => {
+    const notes: { key: string; vars: Record<string, string> }[] = [];
+    const { d, calls } = fake({
+      role: () => "follower",
+      remotePin: async () => "1.2.7",
+      pinBy: async () => "octocat",
+      teamMode: () => teamMode,
+      notice: (_v, _t, msg) => void notes.push(msg),
+    });
+    return { check: updateCheck(d), calls, notes };
+  };
+
+  it("off: nothing happens", async () => {
+    const t = team("off");
+    expect((await t.check.tick()).did).toBe("skipped");
+    expect(t.calls).toEqual([]);
+    expect(t.notes).toEqual([]);
+  });
+
+  it("notify: one bell notice naming who moved the pin, no ask, no update", async () => {
+    const t = team("notify");
+    await t.check.tick();
+    await t.check.tick();
+    expect(t.calls).toEqual([]);
+    expect(t.notes).toEqual([
+      { key: "bell.m.teamMoved", vars: { v: "1.2.7", who: "octocat" } },
+    ]);
+  });
+
+  it("ask: one held update and a notice that names who moved it", async () => {
+    const t = team("ask");
+    expect(await t.check.tick()).toEqual({ did: "asked", version: "1.2.7" });
+    expect(t.calls).toEqual(["ask 1.2.7"]);
+    expect(t.notes).toEqual([
+      { key: "bell.m.teamMovedAsk", vars: { v: "1.2.7", who: "octocat" } },
+    ]);
+  });
+
+  it("auto: updates by itself", async () => {
+    const t = team("auto");
+    expect(await t.check.tick()).toEqual({ did: "updating", version: "1.2.7" });
+    expect(t.calls).toEqual(["update 1.2.7"]);
+  });
+
+  it("a lead ignores it and follows npm", async () => {
+    const calls: string[] = [];
+    const { d } = fake({
+      teamMode: () => "off",
+      mode: () => "auto",
+      update: async (v) => {
+        calls.push(v);
+        return { ok: true };
+      },
+    });
+    expect((await updateCheck(d).tick()).did).toBe("updating");
+    expect(calls).toEqual(["1.3.0"]);
+  });
+});
+
 describe("a Den run from a checkout", () => {
   it("is skipped: it is updated with git", async () => {
     const { d, calls } = fake({
