@@ -62,7 +62,8 @@ key, type **Signing Key**, and paste `~/.ssh/acme_agents.pub`.
 `agents.github_agents.<agent-id>` takes the same fields as `agents.github`
 (`token`, `name`, `email`, `signing_key`). A field it sets wins for that
 agent; a field it leaves out comes from `agents.github`. No other agent
-gets it.
+gets it. `<cli> doctor` warns about an id here that no agent has, such as
+a typo (`agents:github:<id>`, code `unknown_agent`).
 
 ```yaml
 agents:
