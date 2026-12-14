@@ -1,3 +1,4 @@
+import { accountDialogOnScreen } from "../shared/agents/account-dialog.js";
 import { agentPagePath } from "../shared/agent-links.js";
 import type { AgentRecord } from "../shared/agents/records.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
@@ -167,6 +168,7 @@ export async function screensOf(
       turnAt: facts.turnAt(r.id),
       named:
         why === "ask-dialog" ||
+        accountDialogOnScreen(screen) ||
         (why === "permission" && promptOnScreen(screen, rt?.permissionPrompt)),
     });
   }

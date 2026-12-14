@@ -123,6 +123,7 @@ export interface AgentRow {
   restartFailed?: { at: string; why: string; relaunchTried?: boolean };
   handoffOnFile?: boolean;
   trustWait?: boolean;
+  accountWait?: boolean;
   trustDeclined?: boolean;
   autoResume?: boolean;
   resumeOnRestart?: boolean;
@@ -227,6 +228,7 @@ export function agentRows(
         ? { restartFailed: { ...rec.restartFailed } }
         : {}),
       ...(rec.trustAsked && !isStoppedState(st) ? { trustWait: true } : {}),
+      ...(rec.accountHeld && !isStoppedState(st) ? { accountWait: true } : {}),
       ...(rec.trustDeclined && isStoppedState(st)
         ? { trustDeclined: true }
         : {}),
