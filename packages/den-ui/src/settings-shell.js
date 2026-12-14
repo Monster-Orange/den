@@ -475,7 +475,7 @@ function formBody(r, lang, act) {
   const off = r.readOnly ? { readOnly: true } : {};
   const fields = (r.rows ?? []).map((f) => fieldHtml({ lang, ...f, ...off, inForm: true }));
   const shown = (r.rows ?? []).filter((f) => f.kind !== "hidden");
-  if (fields.length === 1 && shown.length === 1 && !r.cancel && !lineHtml(r, lang)) return withAct(fields[0], act);
+  if (fields.length === 1 && shown.length === 1 && !shown[0].code && !r.cancel && !lineHtml(r, lang)) return withAct(fields[0], act);
   return fields.join("") + act;
 }
 
