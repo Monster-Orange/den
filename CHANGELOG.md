@@ -28,6 +28,7 @@ config and manifest changes a distribution must make to move to it under
 - A restart or a move that would be refused because the agent's settings file is too large now leaves the running agent running (issue 2567). Before, Den stopped it first, so the refusal left it down.
 - A release browser run waiting in the gate is no longer starved by cpu runs: new cpu runs no longer start beside it while another browser run holds the browser slot, and once it has waited `release_pass_other_kind_minutes` no plain cpu run starts on that machine until it does. A cpu run that would end before the browser slot frees still starts, so a long browser run no longer stops every cpu run for its whole length (issue 2695).
 - Den's agent guide and its own agent's guide now say never to hand the person shell lines, `!` lines, a message to paste to another agent, or a hand-edit of an installed file: ask the other Den's agent through Hub, or file what Den can't do (issue 2677).
+- When your Hub changes its address, Den now follows it by itself (issue 2461). It moves only after the new address proves it is the same Hub, keeps the same connection, and says so in the bell. If the proof fails, Den keeps the old address and says why.
 
 ### Changed
 
