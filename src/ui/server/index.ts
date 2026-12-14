@@ -771,9 +771,8 @@ import {
   patchHubDeliveryPrefs,
 } from "../../hub-link/hub-loop.js";
 import {
-  patchUpdatePins,
+  patchUpdatePrefs,
   serverAgentSettings,
-  patchSelfUpdate,
 } from "../../updates/pin-commit-setting.js";
 import { serverHubAgentTokens } from "../../hub-link/hub-agent-tokens.js";
 import { syncAgentGrantNote } from "../../hub-link/hub-agent-grant.js";
@@ -9492,10 +9491,13 @@ async function handleRequest(
         const mode = patchDefaultMode(user, body.agents_default_mode);
         if (!mode.ok) return send400(res, mode.error);
         const modesChanged = mode.changed;
-        const own = patchSelfUpdate(user, body.server_agent_self_update);
+        const own = patchUpdatePrefs(
+          user,
+          body.server_agent_self_update,
+          body.server_agent_pin_commit,
+          body.server_agent_team_version,
+        );
         if (!own.ok) return send400(res, own.error);
-        const pin = patchUpdatePins(user, body);
-        if (!pin.ok) return send400(res, pin.error);
         if (
           body.approvals_policy !== undefined ||
           body.approvals_watch !== undefined ||
