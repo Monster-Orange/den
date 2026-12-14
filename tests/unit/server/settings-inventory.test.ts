@@ -217,6 +217,8 @@ describe("the settings inventory (R21)", () => {
         "agents_git_name",
         "agents_layout",
         "agents_list_view",
+        "agents_pins",
+        "agents_mine",
         "agents_helpers_shown",
         "appearance.mode",
         "bell_fold_days",

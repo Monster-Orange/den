@@ -187,6 +187,8 @@
     ["agents.instruction_share", "agents"],
     ["agents.context_tokens", "agents"],
     ["agents.list_view", "agents"],
+    ["agents.pins", "agents"],
+    ["agents.my_order", "agents"],
     ["agents.layout", "agents"],
     ["agents.coach", "agents"],
     ["agents.coach_counts", "agents"],

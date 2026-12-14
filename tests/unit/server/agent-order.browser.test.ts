@@ -244,7 +244,7 @@ describe.each(ENGINES)(
       await until(p, ["ada", "bo", "cy"]);
       await moved(p, () => mouseDrag(p, sid.cy, sid.ada));
       await until(p, ["cy", "ada", "bo"]);
-      expect(await p.locator("#agl [data-drop]").count()).toBe(0);
+      expect(await p.locator("#agl [data-sort-gap]").count()).toBe(0);
       expect(
         userYml().agents?.order?.north?.filter((x) => sid[x] !== undefined),
       ).toEqual(["cy", "ada", "bo"]);

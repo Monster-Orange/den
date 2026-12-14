@@ -23,7 +23,8 @@ import { removeAllStopped } from "/agents-remove-all.js";
 import { reconnectOptions } from "/pane-reconnect.js";
 
 import { makeComposer } from "/agent-composer.js";
-import { dropTo, listOrderable, orderable, pinnable } from "/agent-order.js";
+import { listOrderable, pinnable } from "/agent-order.js";
+import { wireDrag } from "/agents-drag.js";
 import { moveDir, moveOrder, orderItems, pinItems, pinRow } from "/agents-order-actions.js";
 
 import { attachFiles, guardPageDrops, pickFiles } from "/term-drop.js";
@@ -618,8 +619,6 @@ async function stopAgentNow(r, button) {
 
 
 
-const DRAG_SLOP = 4;
-
 function wireOrder(agl) {
   agl.addEventListener("keydown", (e) => {
     if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -635,100 +634,7 @@ function wireOrder(agl) {
     if (pin) void pinRow(r, !r.pinned, true);
     else void moveDir(r, e.key === "ArrowUp" ? "up" : "down", true);
   });
-  const clearDrop = () => {
-    for (const x of agl.querySelectorAll("[data-drop], .lift")) {
-      x.removeAttribute("data-drop");
-      x.classList.remove("lift");
-    }
-  };
-  const hit = (x, y) => {
-    const r = st.drag?.r;
-    const el = r ? document.elementFromPoint(x, y) : null;
-    const b = el?.closest?.("#agl button.agr[data-id]");
-    const over = b ? rowOf(b.dataset.id) : null;
-    if (
-      !over ||
-      over.kind !== "agent" ||
-      over.workspace !== r.workspace ||
-      inStopped(over) !== inStopped(r) ||
-      !groupOf(r).includes(over.agent)
-    )
-      return null;
-    const box = b.getBoundingClientRect();
-    const after = y > box.top + box.height / 2;
-    const to = dropTo(groupOf(r), r.agent, over.agent, after);
-    return to ? { b, after, to } : null;
-  };
-  const end = () => {
-    const d = st.drag;
-    if (!d) return null;
-    st.drag = null;
-    try {
-      d.grip.releasePointerCapture?.(d.id);
-    } catch {
-      /* empty */
-    }
-    clearDrop();
-    agl.classList.remove("agdragging");
-    return d;
-  };
-  agl.addEventListener("pointerdown", (e) => {
-    const grip = e.target.closest?.("[data-grip]");
-    if (!grip || st.drag || (e.pointerType === "mouse" && e.button !== 0))
-      return;
-    const b = grip.closest("button.agr[data-id]");
-    const r = b ? rowOf(b.dataset.id) : null;
-    if (!orderable(r, SERVER_WS)) return;
-    e.preventDefault();
-    st.drag = { r, b, grip, id: e.pointerId, x: e.clientX, y: e.clientY };
-    try {
-      grip.setPointerCapture?.(e.pointerId);
-    } catch {
-      /* empty */
-    }
-  });
-  agl.addEventListener("pointermove", (e) => {
-    const d = st.drag;
-    if (!d || e.pointerId !== d.id) return;
-    if (!d.moved) {
-      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < DRAG_SLOP) return;
-      d.moved = true;
-      agl.classList.add("agdragging");
-    }
-    e.preventDefault();
-    for (const x of agl.querySelectorAll("[data-drop]"))
-      x.removeAttribute("data-drop");
-    d.b.classList.add("lift");
-    const h = hit(e.clientX, e.clientY);
-    if (h) h.b.setAttribute("data-drop", h.after ? "after" : "before");
-  });
-  agl.addEventListener("pointerup", (e) => {
-    const d = st.drag;
-    if (!d || e.pointerId !== d.id) return;
-    const h = d.moved ? hit(e.clientX, e.clientY) : null;
-    end();
-    if (!d.moved) return;
-    st.dragClick = true;
-    setTimeout(() => (st.dragClick = false), 0);
-    paintList();
-    if (h) void moveOrder(d.r, h.to, true);
-  });
-  agl.addEventListener("pointercancel", () => {
-    if (end()) paintList();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && st.drag && end()) paintList();
-  });
-  agl.addEventListener(
-    "click",
-    (e) => {
-      if (!st.dragClick) return;
-      e.preventDefault();
-      e.stopPropagation();
-      st.dragClick = false;
-    },
-    true,
-  );
+  wireDrag(agl);
 }
 
 const busyActs = new Map();
