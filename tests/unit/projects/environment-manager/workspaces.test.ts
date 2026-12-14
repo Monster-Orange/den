@@ -742,10 +742,10 @@ describe("activateWorkspace / deactivateWorkspace", () => {
     });
     const capture = captureFile();
 
-    expect(() => deactivateWorkspace("feat-x")).toThrow(
-      expect.objectContaining({ code: "only_active_project" }),
-    );
-    expect(capture.get().workspaces).toEqual({});
+    deactivateWorkspace("feat-x");
+
+    expect(capture.get().active).toEqual([]);
+    expect(capture.get().focus).toBeUndefined();
   });
 
   it("setFocusedWorkspace rejects inactive workspaces", () => {

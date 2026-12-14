@@ -166,12 +166,12 @@ describe("2729: Den never re-activates default by itself", () => {
     expect(Object.keys(onDisk().workspaces)).toEqual(["default"]);
   });
 
-  it("deactivating the only active project does not wake default", () => {
+  it("turning off the only active project leaves none, not default", () => {
     write(["work"], { default: empty, work: service });
-    expect(code(() => ws.deactivateWorkspace("work"))).toBe(
-      "only_active_project",
-    );
-    expect(onDisk().active).toEqual(["work"]);
+    ws.deactivateWorkspace("work");
+    ws.readWorkspacesFile();
+    expect(onDisk().active).toEqual([]);
+    expect(ws.getFocusedWorkspaceName()).toBeNull();
   });
 
   it("another project takes over before default", () => {

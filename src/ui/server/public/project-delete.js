@@ -21,21 +21,25 @@ export function projectRetired(res) {
     sh.t("pj.retired", { name }),
     sh.t("toast.undo"),
     () =>
-      sh
-        .api("POST", "/api/workspaces", { name, action: "activate" })
+      turnOnProject(name, "activate")
         .then(() => location.reload())
         .catch(sh.errorToast),
     15000,
   );
 }
 
-export async function turnOnProject(name, action) {
-  const res = await fetch("/api/workspaces", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, action }),
-  });
-  projectRetired(await res.json());
+export async function turnOnProject(name, action, button) {
+  const release = window.denShell?.holdDots?.(button);
+  try {
+    const res = await fetch("/api/workspaces", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, action }),
+    });
+    projectRetired(await res.json());
+  } finally {
+    release?.();
+  }
 }
 
 export async function askDelete(ws, { others = [], onAnswer } = {}) {
@@ -62,8 +66,8 @@ export async function askDelete(ws, { others = [], onAnswer } = {}) {
     id: "pd-dlg",
     ids: { h: "pd-h" },
     title: words.title,
-    body:
-      `<p class="dk-text">${esc(words.message)}</p>` +
+    body: `<p class="dk-text">${esc(words.message)}</p>`,
+    extra:
       `<label class="dk-opt"><span>${esc(dT("dlg.cliNext"))} ` +
       `<select id="pd-cli">${next
         .map((w) => `<option value="${esc(w)}">${esc(w)}</option>`)

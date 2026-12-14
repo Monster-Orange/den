@@ -3951,15 +3951,8 @@
 
         // btn: the pane's button pressed (a menu item passes none; its menu has closed).
         window.activateWorkspaceUi = async function (name, btn) {
-          const release = window.denShell?.holdDots
-            ? window.denShell.holdDots(btn)
-            : () => {};
-          try {
-            const kit = await import("/project-delete.js");
-            await kit.turnOnProject(name, "activate");
-          } finally {
-            release();
-          }
+          const kit = await import("/project-delete.js");
+          await kit.turnOnProject(name, "activate", btn);
           await refreshWorkspacePill();
           await loadWorkspaces();
           await renderContent(name);
@@ -4005,15 +3998,8 @@
 
         window.switchWorkspace = async function (name, btn) {
           // Activate + focus (back-compat "switch to active")
-          const release = window.denShell?.holdDots
-            ? window.denShell.holdDots(btn)
-            : () => {};
-          try {
-            const kit = await import("/project-delete.js");
-            await kit.turnOnProject(name, "use");
-          } finally {
-            release();
-          }
+          const kit = await import("/project-delete.js");
+          await kit.turnOnProject(name, "use", btn);
           await refreshWorkspacePill();
           await loadWorkspaces();
           await renderContent(name);
