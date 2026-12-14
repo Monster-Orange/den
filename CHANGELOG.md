@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.111] - unreleased
 
+### Added
+
+- "Copy all to Hub" for personas, as one request you allow once (issue 2474). It lists each persona as copy, skip (already in Hub) or rename: a persona whose name a different one has in Hub is copied as "<name> (from <Den>)", and nothing in Hub is overwritten. Use the button on the Personas page, `agents personas copy-to-hub` (add `--dry-run` to only list), or the MCP tool `persona_copy_all`. Personas kept from an earlier Den are now labelled "kept from an earlier Den", not "builtin". An agent can ask for it; only your Allow runs it.
+
 ### Fixed
 
 - A message Den types for an agent, such as a finished GitHub watch, is no longer left sitting unsent in its input box, or typed there many times over (issues 2647 and 2620). Den looks again while the screen catches up, presses Enter once it sees its own text, and checks that Enter landed. If the text never shows, Den takes it back out and tries again later. A message counts as delivered only once it has been sent, and one you delete before that is sent again. Den still never presses Enter over a dialog or over something you are typing.
@@ -18,7 +22,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
-- "Copy all to Hub" for personas, as one request you allow once (issue 2474). It lists each persona as copy, skip (already in Hub) or rename: a persona whose name a different one has in Hub is copied as "<name> (from <Den>)", and nothing in Hub is overwritten. Use the button on the Personas page, `agents personas copy-to-hub` (add `--dry-run` to only list), or the MCP tool `persona_copy_all`. Personas kept from an earlier Den are now labelled "kept from an earlier Den", not "builtin". An agent can ask for it; only your Allow runs it.
 
 ## [0.4.109] - 2026-12-13
 
