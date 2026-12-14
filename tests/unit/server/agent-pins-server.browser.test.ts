@@ -115,7 +115,7 @@ const more = (agent: string) =>
 
 async function chooseFirst(p: Page, agent: string): Promise<void> {
   await p.locator(more(agent)).click();
-  await p.getByRole("menu").getByRole("menuitem").first().click();
+  await p.locator('[role="menu"] [role="menuitem"][data-i="0"]').click();
 }
 
 async function inBand(p: Page, band: string): Promise<string[]> {
@@ -184,4 +184,23 @@ describe.each(ENGINES)("Issue 2546 in %s: the server agent pins", (engine) => {
     expect(await p.locator('#agl [data-agent="srv"]').count()).toBe(0);
     await p.context().close();
   }, 90_000);
+
+  it("shows each row's project badge whole, its bottom border included", async () => {
+    if (skip()) return;
+    resetAll();
+    for (const width of [1280, 390]) {
+      const p = await open(engine, width);
+      const badges = p.locator("#agl .meta .ptag");
+      await p.locator(row(sid.srv)).locator(".meta .ptag").waitFor();
+      const over = await badges.evaluateAll((els) =>
+        els.map(
+          (e) =>
+            e.getBoundingClientRect().bottom -
+            (e.closest(".meta") as HTMLElement).getBoundingClientRect().bottom,
+        ),
+      );
+      expect(Math.max(...over)).toBeLessThanOrEqual(0);
+      await p.context().close();
+    }
+  }, 60_000);
 });

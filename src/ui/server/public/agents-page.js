@@ -678,10 +678,7 @@ function wireOrder(agl) {
       return;
     const b = grip.closest("button.agr[data-id]");
     const r = b ? rowOf(b.dataset.id) : null;
-    const can = pin
-      ? pinnable(r)
-      : listOrderable(r, SERVER_WS, st.by === "mine");
-    if (!can) return;
+    if (!orderable(r, SERVER_WS)) return;
     e.preventDefault();
     st.drag = { r, b, grip, id: e.pointerId, x: e.clientX, y: e.clientY };
     try {
