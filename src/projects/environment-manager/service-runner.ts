@@ -1793,7 +1793,7 @@ export function runServiceCommand(
       const proc = spawnStreaming(
         downCmd,
         [],
-        { ...process.env, ...env },
+        env,
         onLine,
         (exitCode) => {
           unregisterDaemon(resolved.address);
@@ -1977,12 +1977,7 @@ export function runServiceCommand(
   const interactive = isInteractiveServiceCommand(cmdDef);
 
   if (interactive) {
-    const proc = spawnInteractive(
-      cmdString,
-      { ...process.env, ...runEnv },
-      onClose,
-      repoPath,
-    );
+    const proc = spawnInteractive(cmdString, runEnv, onClose, repoPath);
     return { proc, detachable: false, interactive: true };
   }
 
@@ -2049,7 +2044,7 @@ export function runServiceCommand(
       const proc = spawnStreaming(
         downCmd,
         [],
-        { ...process.env, ...env },
+        env,
         onLine,
         (exitCode) => {
           if (exitCode !== 0) {
@@ -2155,7 +2150,7 @@ export function runServiceCommand(
     ? spawnStreaming(
         cmdString,
         [],
-        { ...process.env, ...runEnv },
+        runEnv,
         onLine,
         wrappedOnClose,
         repoPath,
@@ -2167,7 +2162,7 @@ export function runServiceCommand(
     : spawnStreaming(
         cmdString,
         [],
-        { ...process.env, ...runEnv },
+        runEnv,
         onLine,
         wrappedOnClose,
         repoPath,

@@ -3,7 +3,10 @@ import * as path from "path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
 import { AGENT_ID_RE, readRecord } from "../shared/agents/records.js";
 import { recordUnrevoked } from "./hub-binding.js";
-import { SERVER_AGENT_ID, isServerScope } from "../shared/agents/server-agent.js";
+import {
+  SERVER_AGENT_ID,
+  isServerScope,
+} from "../shared/agents/server-agent.js";
 import {
   HubCallError,
   hubMintAgentToken,
@@ -755,4 +758,13 @@ export function startAgentTokenRevokeRetry(
   beat();
   revokeTimer = setInterval(beat, 5000);
   revokeTimer.unref();
+}
+
+export function moveAgentHubTokens(
+  stateDir: string,
+  from: string,
+  to: string,
+): void {
+  for (const t of listAgentHubTokens(stateDir))
+    if (t.hubUrl === from) writeAgentHubToken(stateDir, { ...t, hubUrl: to });
 }
