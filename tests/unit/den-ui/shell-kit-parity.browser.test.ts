@@ -19,9 +19,7 @@
  *    captured from Den before the move): each area's elements, their tree
  *    (tags, ids, classes, attributes, words) and their boxes and key
  *    computed styles must match. The only allowed differences are listed in
- *    ALLOWED below, each with its reason. Issue 2749: the bar is a flex row,
- *    the narrower search leaves the chips more room, and a phone's bar has a
- *    second line for the names.
+ *    ALLOWED below, each with its reason.
  * 2. The pixels, when the baseline PNGs are on this machine
  *    (DEN_UI_DIFF_DIR, default ~/Library/Logs/den-probe/den-ui-diff/
  *    baseline): a 0-pixel difference, compared in the browser. The PNGs

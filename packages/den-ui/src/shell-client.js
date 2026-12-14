@@ -85,6 +85,22 @@ function fitScope(top) {
   if (document.fonts) document.fonts.ready.then(fit);
 }
 
+export function setCrumbTag(btn, text) {
+  const value = btn.querySelector(".den-vn");
+  let tag = btn.querySelector(".den-vtag");
+  if (!text || !value) {
+    tag?.remove();
+    return;
+  }
+  if (!tag) {
+    tag = btn.ownerDocument.createElement("span");
+    tag.className = "den-vtag";
+    tag.setAttribute("data-crumb-tag", "");
+    value.after(tag);
+  }
+  tag.textContent = text;
+}
+
 export function hydrateShell(root, opts = {}) {
   const lang = () =>
     typeof opts.lang === "function" ? opts.lang() : opts.lang;

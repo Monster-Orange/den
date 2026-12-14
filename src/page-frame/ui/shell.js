@@ -5537,9 +5537,7 @@
   }
 
   var DUI = window.DenUIShell;
-  function icon(name) {
-    return DUI.icon(name);
-  }
+  var icon = DUI.icon;
 
   var GROUPS = [];
   var NAV = [];
@@ -6866,21 +6864,6 @@
     }
     dot.setAttribute("data-pc", colour);
   }
-  function paintDefaultTag(btn, on) {
-    var vn = btn.querySelector(".den-vn");
-    var tag = btn.querySelector(".den-vtag");
-    if (!on || !vn) {
-      if (tag) tag.parentNode.removeChild(tag);
-      return;
-    }
-    if (!tag) {
-      tag = document.createElement("span");
-      tag.className = "den-vtag";
-      tag.setAttribute("data-default-tag", "");
-      vn.parentNode.insertBefore(tag, vn.nextSibling);
-    }
-    tag.textContent = t("ws.defaultTag");
-  }
   var projectColourMap = {};
   function setWorkspaces(model) {
     var coloursWere = JSON.stringify(projectColourMap);
@@ -6922,7 +6905,7 @@
     }
     setValue(btn, model.label, model.title || null);
     paintProjectColour(btn, model.colour);
-    paintDefaultTag(btn, model.isDefault === true);
+    DUI.setCrumbTag(btn, model.isDefault ? t("ws.defaultTag") : "");
     btn.hidden = false;
     if (sep) sep.hidden = false;
     var items = [{ heading: t("k.ws") }];

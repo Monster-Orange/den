@@ -1,15 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
-import * as fs from "fs";
 import * as path from "path";
 import type { Browser, Page } from "playwright";
 import { kitAsset, kitPage } from "./helpers/kit-shell.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
-const SHELL = fs.readFileSync(
-  path.join(process.cwd(), "src", "page-frame", "ui", "shell.js"),
-  "utf-8",
-);
 const COMPANY = "Northwind Trading Company";
 const PROJECT = "customer-portal-migration-2026";
 
@@ -46,7 +41,7 @@ async function mount(width: number, names: Names | null): Promise<Page> {
     if (url.pathname === "/page-frame/ui/shell.js")
       return r.fulfill({
         contentType: "text/javascript; charset=utf-8",
-        body: SHELL,
+        path: path.join(process.cwd(), "src", "page-frame", "ui", "shell.js"),
       });
     if (url.pathname === "/api/settings")
       return r.fulfill({
@@ -291,12 +286,12 @@ describe("2749: the top bar shows full company and project names", () => {
         { label: PROJECT, items: [], names: [], isDefault },
       );
     await set(true);
-    expect(await p.$$("#ws-pill [data-default-tag]")).toHaveLength(1);
+    expect(await p.$$("#ws-pill [data-crumb-tag]")).toHaveLength(1);
     expect(
       await p.locator("#ws-pill").getByText(PROJECT, { exact: true }).count(),
     ).toBe(1);
     await set(false);
-    expect(await p.$$("#ws-pill [data-default-tag]")).toHaveLength(0);
+    expect(await p.$$("#ws-pill [data-crumb-tag]")).toHaveLength(0);
     await p.context().close();
   });
 });

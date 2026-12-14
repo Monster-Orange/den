@@ -61,6 +61,7 @@ export interface Shell {
   /** Issue 1444: the rail's section folds (null with folds: false). */
   folds: RailFolds | null;
 }
+export declare function setCrumbTag(btn: Element, text: string): void;
 export declare function syncPinToggles(
   root: ParentNode,
   isPinned: (id: string) => boolean,

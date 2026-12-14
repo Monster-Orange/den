@@ -672,7 +672,7 @@ describe("the scope breadcrumb (R4)", () => {
     expect(await p.isVisible("#org-crumb > .den-k")).toBe(false);
     const bottom = (sel: string) =>
       p.$eval(sel, (e) => e.getBoundingClientRect().bottom);
-    expect(await bottom("#ws-pill")).toBeGreaterThan(await bottom(".den-brand"));
+    expect(await bottom("#ws-pill")).toBeGreaterThan(await bottom("#den-menu-btn + a"));
     await p.context().close();
   });
 });
