@@ -1,7 +1,10 @@
 import * as fs from "fs";
 import * as path from "path";
 import { SESSION_SIGNING_DIR } from "../shared/agents/sandbox.js";
-import { AGENT_SIGN_GUARD } from "../shared/agents/agent-commit-env.js";
+import {
+  AGENT_SIGN_GUARD,
+  AGENT_SIGN_GUARD_X509,
+} from "../shared/agents/agent-commit-env.js";
 
 function hubTokenFiles(stateDir: string): boolean {
   try {
@@ -15,7 +18,8 @@ function hubTokenFiles(stateDir: string): boolean {
 
 function hasSigningKey(dir: string): boolean {
   try {
-    return fs.readdirSync(dir).some((f) => f !== AGENT_SIGN_GUARD);
+    const guards = [AGENT_SIGN_GUARD, AGENT_SIGN_GUARD_X509];
+    return fs.readdirSync(dir).some((f) => !guards.includes(f));
   } catch {
     return false;
   }

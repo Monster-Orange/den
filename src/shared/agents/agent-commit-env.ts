@@ -17,6 +17,7 @@ import {
 
 export const AGENT_KEY_REFUSED = "agent_unknown_signing_key";
 export const AGENT_SIGN_GUARD = "sign-guard.sh";
+export const AGENT_SIGN_GUARD_X509 = "sign-guard-x509.sh";
 
 const GUARD = `#!/bin/sh
 sign= key= prev=
@@ -40,7 +41,9 @@ ssh)
     [ -n "$DEN_AGENT_SIGN_PUB" ] && [ "$got" = "$DEN_AGENT_SIGN_PUB" ] || refuse
   fi ;;
 esac
-case "$1" in -Y) exec ssh-keygen "$@" ;; *) exec gpg "$@" ;; esac
+case "$1" in -Y) exec ssh-keygen "$@" ;; esac
+case "$0" in *-x509.sh) exec gpgsm "$@" ;; esac
+exec gpg "$@"
 `;
 
 export interface AgentCommitInput {
@@ -60,8 +63,8 @@ function publicBlob(key: string): string {
   }
 }
 
-function guardIn(dir: string): string {
-  const file = path.join(dir, AGENT_SIGN_GUARD);
+function guardIn(dir: string, name: string): string {
+  const file = path.join(dir, name);
   let has = "";
   try {
     has = fs.readFileSync(file, "utf8");
@@ -85,14 +88,17 @@ export function agentCommitEnv(i: AgentCommitInput): Record<string, string> {
     GIT_COMMITTER_NAME: who.name,
     GIT_COMMITTER_EMAIL: who.email,
   };
-  if (!i.off) {
-    const guard = guardIn(i.guardDir);
-    pairs.push(["gpg.program", guard], ["gpg.ssh.program", guard]);
-    const key = i.signing?.signingKey;
-    env.DEN_AGENT_SIGN_FILE = key ?? "";
-    env.DEN_AGENT_SIGN_PUB = key ? publicBlob(key) : "";
-  }
-  return { ...agentGitEnv(i.signing, pairs), ...env };
+  const guard = guardIn(i.guardDir, AGENT_SIGN_GUARD);
+  pairs.push(
+    ["gpg.program", guard],
+    ["gpg.ssh.program", guard],
+    ["gpg.x509.program", guardIn(i.guardDir, AGENT_SIGN_GUARD_X509)],
+  );
+  if (i.off) pairs.push(["commit.gpgsign", "false"], ["tag.gpgsign", "false"]);
+  const signing = i.off ? undefined : i.signing;
+  env.DEN_AGENT_SIGN_FILE = signing?.signingKey ?? "";
+  env.DEN_AGENT_SIGN_PUB = signing ? publicBlob(signing.signingKey) : "";
+  return { ...agentGitEnv(signing, pairs), ...env };
 }
 
 export interface AgentCommitSources {
