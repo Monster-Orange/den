@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
-import { patchCoachEnabled } from "../../coach/settings.js";
+import * as coach from "../../coach/settings.js";
 import { writeUserFile } from "../../shared/setting-changes.js";
 import {
   configuredRuntimeCatalog,
@@ -89,6 +89,7 @@ export interface SettingKind {
 
 export const NARROW_SETTINGS: readonly string[] = [
   "install_mode",
+  ...coach.COACH_RELEASE_KEYS,
   "cli_tabs",
   "log_window_lines",
   "panes.reconnect_seconds",
@@ -753,7 +754,7 @@ const FIELD_KEYS: readonly {
       return { ok: true };
     },
   },
-  { key: "agents.coach.enabled", patch: patchCoachEnabled },
+  ...coach.COACH_FIELDS,
   ...AGENT_GITHUB_SETTING_PATHS,
   ...(["name", "email"] as const).map((k) => ({
     key: `agents.git.${k}`,

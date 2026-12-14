@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
@@ -6,6 +6,8 @@ import { cleanupRigs, rig } from "./helpers/rig.js";
 import { readAgentGithub } from "../../../src/secrets/agent-github.js";
 import { githubIdentityRows } from "../../../src/doctor/doctor-agent-github.js";
 import type { UserConfig } from "../../../src/shared/den-config.js";
+import * as sandbox from "../../../src/shared/agents/sandbox.js";
+import { resolveAgentsDeps } from "../../../src/agents/deps-cli.js";
 
 const DEN_TOKEN = "fake-gh-token-2568-den-aaaaaaaaaaaa";
 const PLANNER_TOKEN = "fake-gh-token-2568-planner-bbbbbbbb";
@@ -20,6 +22,9 @@ const both = {
   },
 };
 
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 afterEach(cleanupRigs);
 
 describe("an agent's own GitHub identity (issue 2568)", () => {
@@ -80,6 +85,32 @@ describe("an agent that is started (issue 2568)", () => {
     expect(env.GH_TOKEN).toBe(DEN_TOKEN);
     expect(env.GIT_AUTHOR_NAME).toBe("Machine");
     expect(Object.values(env)).not.toContain(PLANNER_TOKEN);
+  });
+});
+
+describe("an agent's sandbox (issue 2568)", () => {
+  it("can read its own signing key and .pub, and no other agent's", async () => {
+    const r = await rig();
+    const config = r.deps.userConfigFile!();
+    const key = path.join(path.dirname(config), "planner-key");
+    fs.mkdirSync(path.dirname(config), { recursive: true });
+    fs.writeFileSync(key, "k\n");
+    fs.writeFileSync(`${key}.pub`, "p\n");
+    fs.writeFileSync(
+      config,
+      JSON.stringify({
+        agents: { github_agents: { planner: { signing_key: key } } },
+      }),
+    );
+    const seen: string[][] = [];
+    jest.spyOn(sandbox, "sandboxFor").mockImplementation((argv, input) => {
+      seen.push(input.readableFiles ?? []);
+      return { applied: false, argv, env: {}, reason: "test" };
+    });
+    const deps = resolveAgentsDeps({ ...r.deps, agentSandbox: undefined });
+    deps.agentSandbox(["true"], "planner", undefined);
+    deps.agentSandbox(["true"], "reviewer", undefined);
+    expect(seen).toEqual([[key, `${key}.pub`], []]);
   });
 });
 
