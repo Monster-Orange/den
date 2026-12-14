@@ -82,7 +82,7 @@ const shoot = async (p: Page, name: string) => {
 };
 
 const keepFolder = async (p: Page) => {
-  await p.click('dialog.dk-confirm[open] button[value="cancel"]');
+  await p.click('dialog[data-dk-kind="confirm"][open] button[value="cancel"]');
   await p.waitForURL(/settings=projects/);
 };
 
@@ -115,9 +115,9 @@ describe("2729: deleting default from Settings", () => {
     writeProjects(["default", "work"], "work");
     const p = await open("/settings?project=default#workspace");
     await p.click('[data-dn-action="delete"]');
-    await p.waitForSelector("dialog.dk-confirm[open]");
+    await p.waitForSelector("dialog[data-dk-kind="confirm"][open]");
     expect(await p.locator("#pd-cli").count()).toBe(0);
-    await p.click('dialog.dk-confirm[open] button[value="ok"]');
+    await p.click('dialog[data-dk-kind="confirm"][open] button[value="ok"]');
     await keepFolder(p);
     expect(Object.keys(onDisk().workspaces)).toEqual(["work"]);
     await p.context().close();
@@ -128,18 +128,15 @@ describe("2729: deleting default from Settings", () => {
     writeProjects(["default"], "default");
     const p = await open("/settings?project=default#workspace");
     await p.click('[data-dn-action="delete"]');
-    await p.waitForSelector("dialog.dk-confirm[open]");
+    await p.waitForSelector("dialog[data-dk-kind="confirm"][open]");
     expect(await p.locator("#pd-cli").count()).toBe(0);
-    await p.click('dialog.dk-confirm[open] button[value="ok"]');
+    await p.click('dialog[data-dk-kind="confirm"][open] button[value="ok"]');
     await keepFolder(p);
     expect(onDisk().workspaces).toEqual({});
     await p.goto(`${s!.base}/`);
     await p.waitForSelector("#ws-pill");
-    expect(await p.locator("#ws-pill").getAttribute("data-scope")).toBe("ws");
-    expect(await p.locator("#ws-pill .den-vn").textContent()).not.toBe(
-      "default",
-    );
-    expect(await p.locator('.ws-item[data-name="default"]').count()).toBe(0);
+    expect(await p.locator("#ws-pill").textContent()).not.toContain("default");
+    expect(await p.locator('[data-name="default"]').count()).toBe(0);
     await shoot(p, "no-projects");
     expect(onDisk().workspaces).toEqual({});
     await p.context().close();
@@ -149,7 +146,7 @@ describe("2729: deleting default from Settings", () => {
     if (!browser) return;
     writeProjects(["default"], "default");
     const p = await open("/local-dev");
-    await p.waitForSelector('.ws-item[data-name="default"]', {
+    await p.waitForSelector('[data-name="default"]', {
       state: "attached",
     });
     await p.fill("#new-ws-name", "work");

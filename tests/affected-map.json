@@ -5210,6 +5210,24 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "src/projects/project-activation.ts",
+        "src/projects/workspace-routes.ts",
+        "src/settings/ui/settings-ui-project-actions.js",
+        "src/ui/server/public/project-delete.js"
+      ],
+      "run": ["tests/unit/server/delete-default-2729.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/projects/project-activation.ts",
+        "src/projects/workspace-routes.ts"
+      ],
+      "run": ["tests/unit/server/delete-default-2729.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/page-kit/ui/dialog-den.js"],
       "run": ["tests/unit/server/dialogs-centred.browser.test.ts"],
       "why": "starts Den as a process: its subject"
