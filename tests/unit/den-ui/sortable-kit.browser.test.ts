@@ -206,21 +206,32 @@ describe("den-ui sortable (issue 2546)", () => {
     await p.context().close();
   }, 60_000);
 
-  it("on touch, a long press lifts the row; a quick swipe does not", async () => {
-    if (!browser) return;
-    const p = await page();
+  const touchOn = async (p: Page) => {
     const cdp = await p.context().newCDPSession(p);
-    const touch = (type: string, at?: { x: number; y: number }) =>
+    return (type: string, at?: { x: number; y: number }) =>
       cdp.send("Input.dispatchTouchEvent", {
         type: type as "touchStart",
         touchPoints: at ? [at] : [],
       });
+  };
+
+  it("on touch, a quick swipe does not lift the row", async () => {
+    if (!browser) return;
+    const p = await page();
+    const touch = await touchOn(p);
     const from = await mid(p, '[data-open="c"]');
     await touch("touchStart", from);
     await touch("touchMove", { x: from.x, y: from.y + 40 });
     expect(await ghost(p).count()).toBe(0);
     await touch("touchEnd");
-    await p.locator("#box").evaluate((b) => (b.scrollTop = 0));
+    expect(await drops(p)).toEqual([]);
+    await p.context().close();
+  }, 60_000);
+
+  it("on touch, a long press lifts the row", async () => {
+    if (!browser) return;
+    const p = await page();
+    const touch = await touchOn(p);
     const at = await mid(p, '[data-open="c"]');
     await touch("touchStart", at);
     await ghost(p).waitFor({ timeout: 5_000 });
