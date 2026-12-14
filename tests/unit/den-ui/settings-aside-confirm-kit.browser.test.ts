@@ -82,6 +82,36 @@ for (const engine of ["chromium", "webkit"])
       await p.context().close();
     });
 
+    const acts = (p: Page) =>
+      p.evaluate(() => (window as unknown as { acts: string[] }).acts);
+    const askThen = async (change: "replaced" | "removed") => {
+      const p = await openPage(browsers[engine]!);
+      await p.getByRole("button", { name: "Clear" }).click();
+      await p.getByRole("button", { name: "Clear it" }).waitFor();
+      await p.evaluate((how) => {
+        const b = document.querySelector('[data-dn-action="tok|clear"]')!;
+        if (how === "removed") b.remove();
+        else b.replaceWith(b.cloneNode(true));
+      }, change);
+      await p.getByRole("button", { name: "Clear it" }).click();
+      await p.getByRole("button", { name: "Clear it" }).waitFor({ state: "detached" });
+      return p;
+    };
+
+    it("a row redrawn while the question is open still runs the action once", async () => {
+      if (skip()) return;
+      const p = await askThen("replaced");
+      expect(await acts(p)).toEqual(["tok|clear"]);
+      await p.context().close();
+    });
+
+    it("an action gone from the row by the time of OK runs nothing", async () => {
+      if (skip()) return;
+      const p = await askThen("removed");
+      expect(await acts(p)).toEqual([]);
+      await p.context().close();
+    });
+
     it("Cancel in the question runs nothing", async () => {
       if (skip()) return;
       const p = await openPage(browsers[engine]!);
