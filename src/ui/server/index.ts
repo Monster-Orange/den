@@ -1,5 +1,5 @@
-import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
+import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
 import {
   takeTestInstallLaunchFlag,
