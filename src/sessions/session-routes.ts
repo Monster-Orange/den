@@ -622,6 +622,7 @@ export function listedSessions(
           }
         : {}),
       ...(rec.signIn ? { signIn: rec.signIn.label } : {}),
+      ...(rec.githubToken ? { githubToken: rec.githubToken } : {}),
       ...(rec.version ? { version: rec.version } : {}),
       ...newerOf(rec),
       ...(rec.permission ? { permission: rec.permission } : {}),
