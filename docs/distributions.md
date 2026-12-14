@@ -3304,6 +3304,16 @@ outright. `service status` exits 1 when the installed node no longer exists.
 Re-run `install` after changing node versions or upgrading Den. Keep the
 label stable: it is how launchd knows the service.
 
+### The command on your PATH
+
+`den create` and `service install` put the CLI's own name (`den`, or your
+distribution's) on your `PATH`, so it runs from any folder. It is a
+two-line script, in `~/.local/bin` when that is on your `PATH`, else in
+`/opt/homebrew/bin` or `/usr/local/bin`. It never uses sudo. A file of that
+name it didn't write is left alone, and it says so. When none of those is on
+your `PATH`, it writes to `~/.local/bin` and prints the line to add.
+`DEN_CLI_LINK=off` skips it.
+
 ## MCP server
 
 `./bin/acme mcp` runs an [MCP](https://modelcontextprotocol.io) server over

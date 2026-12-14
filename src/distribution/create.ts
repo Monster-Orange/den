@@ -15,6 +15,12 @@ import { parse as parseYaml } from "yaml";
 import { plural } from "../shared/plural.js";
 import { DEFAULT_PORT } from "../shared/constants.js";
 import { pickFreePort } from "../edge/port-pick.js";
+import {
+  cliLinkLine,
+  linkCli,
+  type CliLinkResult,
+  type CliLinkWhere,
+} from "./path-link.js";
 
 export interface CreateOptions {
   name: string;
@@ -343,6 +349,7 @@ export interface ParsedCreateArgs extends Omit<CreateOptions, "denVersion"> {
 
 export interface CreateOrgOptions {
   githubOrgOf?: (dir: string) => string | null;
+  link?: CliLinkWhere;
 }
 
 const CREATE_USAGE =
@@ -491,6 +498,7 @@ export interface CreateJson {
   githubOrg?: string | null;
   hub?: string;
   next?: string[];
+  command?: CliLinkResult;
   error?: string;
   fix?: string;
   ask?: string;
@@ -544,6 +552,16 @@ export async function createResult(
   portOpts: CreatePortOptions & CreateOrgOptions = {},
 ): Promise<CreateJson> {
   const cli = args.cli ?? args.name;
+  const command = (dir: string): Pick<CreateJson, "command"> =>
+    portOpts.link
+      ? {
+          command: linkCli({
+            ...portOpts.link,
+            cli,
+            target: path.join(dir, "bin", cli),
+          }),
+        }
+      : {};
   const next = (dir: string, org?: string | null): string[] => [
     `cd ${cdPathFor(cwd, dir)}`,
     "npm install",
@@ -569,6 +587,7 @@ export async function createResult(
         existed: true,
         port: configuredWebPort(args.dir, args.name),
         next: next(args.dir),
+        ...command(args.dir),
       };
     if (
       fs.existsSync(args.dir) &&
@@ -629,6 +648,7 @@ export async function createResult(
       githubOrg: githubOrg ?? null,
       ...(args.hubUrl ? { hub: args.hubUrl } : {}),
       next: next(args.dir, githubOrg ?? null),
+      ...command(args.dir),
     };
   } catch (e) {
     const error = (e as Error).message;
@@ -739,6 +759,7 @@ export async function runCreate(
   cwd: string,
   portOpts: CreatePortOptions = { startPort: startPortFromEnv() },
   askOpts: CreateAskOptions = {},
+  link?: CliLinkWhere,
 ): Promise<number> {
   if (argv.includes("-h") || argv.includes("--help")) {
     console.log(CREATE_HELP);
@@ -789,7 +810,10 @@ export async function runCreate(
         `create: ${loop ?? ("error" in checked ? checked.error : "")} (set it later: web url)`,
       );
   }
-  const r = await createResult(args, cwd, runningDenVersion(), portOpts);
+  const r = await createResult(args, cwd, runningDenVersion(), {
+    ...portOpts,
+    link,
+  });
   if (json) {
     console.log(JSON.stringify(r));
     return r.ok ? 0 : 1;
@@ -815,6 +839,10 @@ export async function runCreate(
         ? `GitHub org: ${r.githubOrg} (web.allowed_github_org: its members connect their GitHub account to their own instance).`
         : `GitHub org: not known. Set web.allowed_github_org in config/${args.name}.yml, or pass --github-org <org>, so your team can connect GitHub from the browser.`,
     );
+  const linked =
+    r.command &&
+    cliLinkLine(r.command, r.cli!, path.join(dir, "bin", r.cli!));
+  if (linked) console.log(linked);
   console.log("");
   console.log("Next:");
   console.log(`  cd ${cdPathFor(cwd, dir)}`);
