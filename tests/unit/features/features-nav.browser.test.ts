@@ -42,9 +42,11 @@ async function nav(s: AgentsPageServer) {
   await settled;
   await page.waitForSelector('#den-shell a[href="/environments"]');
   const count = (href: string) =>
-    page.locator("#den-shell").getByRole("link").and(
-      page.locator(`a[href="${href}"]`),
-    ).count();
+    page
+      .locator("#den-shell")
+      .getByRole("link")
+      .and(page.locator(`a[href="${href}"]`))
+      .count();
   const listed = await page.evaluate(() =>
     (
       window as unknown as { denShell: { orderedNav(): { id: string }[] } }
@@ -52,7 +54,12 @@ async function nav(s: AgentsPageServer) {
       .orderedNav()
       .map((p) => p.id),
   );
+  const shell = page.locator("#den-shell");
   const result = {
+    group: await shell
+      .locator('[role="group"][aria-labelledby="den-gh-verify"]')
+      .count(),
+    tests: await shell.locator('[data-nav="tests"]').count(),
     verify: await count("/verify"),
     release: await count("/release"),
     listed,
@@ -62,20 +69,24 @@ async function nav(s: AgentsPageServer) {
 }
 
 describe("issue 2486: the nav", () => {
-  it("off: no Verify or Releases link, nor a nav-order entry", async () => {
+  it("off: no Verify group, Tests or Releases link, nor a nav-order entry", async () => {
     if (!browser) return;
     const n = await nav(off!);
-    expect([n.verify, n.release]).toEqual([0, 0]);
+    expect([n.group, n.tests, n.verify, n.release]).toEqual([0, 0, 0, 0]);
     expect(n.listed).not.toContain("verify");
     expect(n.listed).not.toContain("release");
-    expect(n.listed).toContain("tests");
+    expect(n.listed).not.toContain("tests");
   }, 60_000);
 
   it("on: both links are there", async () => {
     if (!browser) return;
     const n = await nav(on!);
+    expect(n.group).toBeGreaterThan(0);
+    expect(n.tests).toBeGreaterThan(0);
     expect(n.verify).toBeGreaterThan(0);
     expect(n.release).toBeGreaterThan(0);
-    expect(n.listed).toEqual(expect.arrayContaining(["verify", "release"]));
+    expect(n.listed).toEqual(
+      expect.arrayContaining(["verify", "tests", "release"]),
+    );
   }, 60_000);
 });
