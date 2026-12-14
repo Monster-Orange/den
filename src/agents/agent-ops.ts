@@ -238,7 +238,6 @@ export {
   runningAgentIds,
   agentsOfSessions,
   endedAfterHostRestart,
-  noteNotBackAfterHostRestart,
   busyAgentIds,
   busyAgentHolds,
   resumeAfterHostRestart,
@@ -311,3 +310,4 @@ export type {
   WorkspaceAgent,
   WorkspaceAgentsDone,
 } from "./workspace-agents.js";
+export { noteNotBackAfterHostRestart } from "./not-back-cli.js";

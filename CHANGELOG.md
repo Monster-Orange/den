@@ -27,6 +27,7 @@ config and manifest changes a distribution must make to move to it under
 - Den's agent guide and its own agent's guide now say never to hand the person shell lines, `!` lines, a message to paste to another agent, or a hand-edit of an installed file: ask the other Den's agent through Hub, or file what Den can't do (issue 2677).
 - When your Hub changes its address, Den now follows it by itself (issue 2461). It moves only after the new address proves it is the same Hub, keeps the same connection, and says so in the bell. If the proof fails, Den keeps the old address and says why.
 - An agent's commits carry the agents' own name, email and signing key, never the person's (issue 2541). A commit signed with another key is refused before it is made (`agent_unknown_signing_key`), and Doctor warns about a repo that signs commits while agents have no key (`agents:commit-key:<repo>`).
+- An agent that started while your Hub didn't answer now gets Hub's tools by itself once Hub is back, and Den restarts it at most once for that. An agent that already has Hub's tools is not restarted, even when a later call to Hub fails (issues 2276 and 2637).
 
 ## [0.4.112] - 2026-12-14
 

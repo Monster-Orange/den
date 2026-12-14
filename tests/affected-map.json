@@ -3398,6 +3398,7 @@
         "tests/unit/test-infra/gate-142-stubs.test.ts",
         "tests/unit/test-infra/gate-143-runner.test.ts",
         "tests/unit/test-infra/gate-1668-clauses.test.ts",
+        "tests/unit/test-infra/gate-2276-clauses.test.ts",
         "tests/unit/test-infra/gate-252-runner.test.ts",
         "tests/unit/test-infra/gate-2567-clauses.test.ts",
         "tests/unit/test-infra/gate-380-runner.test.ts",
@@ -3941,6 +3942,11 @@
       "when": ["gate/1668.mjs"],
       "run": ["tests/unit/test-infra/gate-1668-clauses.test.ts"],
       "why": "tests that load gate/1668.mjs"
+    },
+    {
+      "when": ["gate/2276.mjs"],
+      "run": ["tests/unit/test-infra/gate-2276-clauses.test.ts"],
+      "why": "tests that load gate/2276.mjs"
     },
     {
       "when": ["gate/2465.mjs"],
@@ -5591,7 +5597,7 @@
     {
       "when": [
         "src/agents/lifecycle-cli.ts",
-        "src/agents/relaunch-cli.ts",
+        "src/agents/not-back-cli.ts",
         "src/agents/ticks-cli.ts",
         "src/gate/pillars/browser/setup.ts",
         "src/gate/pillars/security/run.ts",
