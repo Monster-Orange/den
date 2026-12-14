@@ -6504,7 +6504,7 @@
       label: "n.serverAgent",
       icon: "assistant",
       group: "develop",
-      order: 12,
+      order: 5,
       href: "/server-agent",
       keywords: ["agent", "coach", "update", "onboarding"],
     },
@@ -9826,8 +9826,9 @@
     function paintNewAgent(none) {
       var a = document.getElementById("den-new-agent");
       var next = document.getElementById("den-status");
-      if (a) a.remove();
-      if (none && next)
+      if (a) {
+        if (!none) a.remove();
+      } else if (none && next)
         next.insertAdjacentHTML(
           "beforebegin",
           '<a class="den-btn primary sm" id="den-new-agent" href="/agents?start=1">' +
