@@ -6,26 +6,14 @@ type Vars = Record<string, unknown>;
 
 export function enCatalog(): Record<string, string> {
   const window: Record<string, unknown> = {};
-  const ctx = vm.createContext({
-    window,
-    document: {
-      getElementById: () => null,
-      documentElement: { lang: "en" },
-      addEventListener: () => {},
-    },
-    Intl,
-  });
-  for (const f of ["i18n/en.js", "../../../page-frame/ui/shell.js"]) {
-    const src = fs.readFileSync(
-      path.join(process.cwd(), "src", "ui", "server", "public", f),
+  const ctx = vm.createContext({ window });
+  vm.runInContext(
+    fs.readFileSync(
+      path.join(process.cwd(), "src/ui/server/public/i18n/en.js"),
       "utf-8",
-    );
-    try {
-      vm.runInContext(src, ctx);
-    } catch {
-      /* empty */
-    }
-  }
+    ),
+    ctx,
+  );
   return (window.denMessages as Record<string, Record<string, string>>).en;
 }
 

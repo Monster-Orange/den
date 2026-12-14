@@ -52,7 +52,7 @@ function fixture(): string {
     fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
     fs.writeFileSync(path.join(dir, rel), body);
   };
-  put("src/page-frame/ui/shell.js", SHELL);
+  put("src/ui/server/public/i18n/en.js", SHELL);
   put("tests/unit/server/helpers/en-catalog.ts", "export {};\n");
   put("tests/unit/server/a.test.ts", TEST);
   put("tests/unit/b.browser.test.ts", TEST);
