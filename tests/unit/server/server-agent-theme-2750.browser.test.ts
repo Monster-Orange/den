@@ -179,4 +179,46 @@ describe("2750: the setup agent's terminal pane follows the theme", () => {
     await settle(async () => (await painted(p)).back, "rgb(16, 32, 48)");
     await p.context().close();
   }, 60_000);
+
+  it("stops following the theme when its terminal is closed", async () => {
+    if (!browser) return;
+    const { p, release } = await open("dark");
+    await p.addInitScript(() => {
+      const live = new Set<unknown>();
+      const add = window.addEventListener.bind(window);
+      const remove = window.removeEventListener.bind(window);
+      window.addEventListener = (type: string, fn: never, o?: never) => {
+        if (type === "den:appearance") live.add(fn);
+        add(type, fn, o);
+      };
+      window.removeEventListener = (type: string, fn: never, o?: never) => {
+        if (type === "den:appearance") live.delete(fn);
+        remove(type, fn, o);
+      };
+      Object.assign(window, { appearanceListeners: () => live.size });
+    });
+    await p.reload();
+    await start(p, release);
+    const listeners = () =>
+      p.evaluate(() =>
+        (
+          window as unknown as { appearanceListeners: () => number }
+        ).appearanceListeners(),
+      );
+    const open1 = await listeners();
+    await p.route("**/api/server-agent", async (route) => {
+      const r = await route.fetch();
+      const status = (await r.json()) as Record<string, unknown>;
+      await route.fulfill({
+        response: r,
+        json: { ...status, state: "idle", sessionId: null, fresh: false },
+      });
+    });
+    await p.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
+    await p.waitForSelector(PANE, { state: "detached" });
+    expect(await listeners()).toBe(open1 - 1);
+    await p.context().close();
+  }, 60_000);
 });
