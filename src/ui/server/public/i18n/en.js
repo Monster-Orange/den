@@ -208,6 +208,13 @@
     "ag.band.mine": "Everyone else, in your order",
     "ag.by.mine": "My order",
     "ag.hint.pin": "Alt + P pins or unpins an agent.",
+    "set.agents.pins": "Pinned agents",
+    "set.agents.pins.d": "Agents you pinned stay on top of the Agents list.",
+    "set.agents.pins.n": "{n} pinned by you",
+    "set.agents.pins.clear": "Unpin all",
+    "set.agents.my_order": "My order",
+    "set.agents.my_order.d": "Set by dragging on the Agents page.",
+    "set.agents.my_order.clear": "Reset my order",
     "set.agents.list_view":
       "Agents list view",
     "set.agents.list_view.d":

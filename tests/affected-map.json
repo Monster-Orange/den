@@ -394,6 +394,9 @@
       "src/ui/server/public/agents-rows.js",
       "src/ui/server/public/agents.html"
     ],
+    "tests/unit/server/agents-drag.browser.test.ts": [
+      "src/ui/server/public/agents-drag.js"
+    ],
     "tests/unit/server/agents-full-window.browser.test.ts": [
       "src/ui/server/public/agents-bar.js",
       "src/ui/server/public/agents-full-window.js"
@@ -1327,6 +1330,7 @@
         "src/ui/server/public/agents-bar.js",
         "src/ui/server/public/agents-core.js",
         "src/ui/server/public/agents-data.js",
+        "src/ui/server/public/agents-drag.js",
         "src/ui/server/public/agents-full-window.js",
         "src/ui/server/public/agents-layout.js",
         "src/ui/server/public/agents-list.js",
@@ -1346,6 +1350,7 @@
         "src/ui/server/public/transcript-view.js"
       ],
       "run": [
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
@@ -1361,6 +1366,7 @@
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
+        "tests/unit/server/agents-drag.browser.test.ts",
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
         "tests/unit/server/agents-full-window.browser.test.ts",
@@ -1446,6 +1452,7 @@
         "src/ui/server/public/edge.html"
       ],
       "run": [
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
         "tests/unit/server/agents-tab.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
@@ -1466,6 +1473,7 @@
         "src/ui/server/public/embed-connect.html"
       ],
       "run": [
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts"
       ],
@@ -1474,6 +1482,7 @@
     {
       "when": ["src/apps/ui/embed-page.js", "src/ui/server/public/embed.html"],
       "run": [
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
@@ -1484,6 +1493,7 @@
     {
       "when": ["src/ui/server/public/environments.html"],
       "run": [
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/environments-dead-host.browser.test.ts",
@@ -1508,6 +1518,7 @@
         "src/ui/server/public/error.html"
       ],
       "run": [
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
@@ -1522,6 +1533,7 @@
     {
       "when": ["src/gate/ui/perf-report.js", "src/ui/server/public/index.html"],
       "run": [
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
@@ -1560,6 +1572,7 @@
         "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-sub-wrap.browser.test.ts",
         "tests/unit/den-ui/form-dialog-kit.browser.test.ts",
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
         "tests/unit/den-ui/hold-open-kit.browser.test.ts",
         "tests/unit/den-ui/kind-tag.browser.test.ts",
@@ -1596,6 +1609,7 @@
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
+        "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
@@ -1707,6 +1721,7 @@
     {
       "when": ["src/ui/server/public/logs.html"],
       "run": [
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/den-ui/kit-csp.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
@@ -1727,6 +1742,7 @@
     {
       "when": ["src/ui/server/public/release.html"],
       "run": [
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
@@ -1752,6 +1768,7 @@
         "src/ui/server/public/server-agent.html"
       ],
       "run": [
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/den-ui/nav-inventory.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-reopen-2473-kit.browser.test.ts",
@@ -1784,6 +1801,7 @@
     {
       "when": ["src/ui/server/public/services.html"],
       "run": [
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/alerts.browser.test.ts",
         "tests/unit/server/bell-mark-all-1339.browser.test.ts",
@@ -1840,6 +1858,7 @@
       ],
       "run": [
         "tests/unit/den-ui/busy-kit.browser.test.ts",
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
@@ -1889,6 +1908,7 @@
         "src/ui/server/public/verify.html"
       ],
       "run": [
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -1907,6 +1927,7 @@
     {
       "when": ["src/ui/server/public/agent-composer.js"],
       "run": [
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/address-banner.browser.test.ts",
@@ -1922,6 +1943,7 @@
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
+        "tests/unit/server/agents-drag.browser.test.ts",
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
         "tests/unit/server/agents-full-window.browser.test.ts",
@@ -2014,6 +2036,7 @@
         "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-sub-wrap.browser.test.ts",
         "tests/unit/den-ui/form-dialog-kit.browser.test.ts",
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
         "tests/unit/den-ui/hold-open-kit.browser.test.ts",
         "tests/unit/den-ui/kind-tag.browser.test.ts",
@@ -2050,6 +2073,7 @@
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
+        "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
@@ -2076,6 +2100,7 @@
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
+        "tests/unit/server/agents-drag.browser.test.ts",
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
         "tests/unit/server/agents-full-window.browser.test.ts",
@@ -2215,6 +2240,7 @@
     {
       "when": ["src/ui/server/public/view-scope.js"],
       "run": [
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
@@ -2263,6 +2289,7 @@
         "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-sub-wrap.browser.test.ts",
         "tests/unit/den-ui/form-dialog-kit.browser.test.ts",
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
         "tests/unit/den-ui/hold-open-kit.browser.test.ts",
         "tests/unit/den-ui/kind-tag.browser.test.ts",
@@ -2299,6 +2326,7 @@
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
+        "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
@@ -2325,6 +2353,7 @@
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
+        "tests/unit/server/agents-drag.browser.test.ts",
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
         "tests/unit/server/agents-full-window.browser.test.ts",
@@ -2507,6 +2536,7 @@
         "src/settings/ui/settings-rows-signin.js",
         "src/settings/ui/settings-ui-access.js",
         "src/settings/ui/settings-ui-address.js",
+        "src/settings/ui/settings-ui-agents-kept.js",
         "src/settings/ui/settings-ui-devices.js",
         "src/settings/ui/settings-ui-gates.js",
         "src/settings/ui/settings-ui-github-token.js",
@@ -2552,6 +2582,7 @@
         "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-sub-wrap.browser.test.ts",
         "tests/unit/den-ui/form-dialog-kit.browser.test.ts",
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
         "tests/unit/den-ui/hold-open-kit.browser.test.ts",
         "tests/unit/den-ui/kind-tag.browser.test.ts",
@@ -2588,6 +2619,7 @@
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
+        "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
@@ -2614,6 +2646,7 @@
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
+        "tests/unit/server/agents-drag.browser.test.ts",
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
         "tests/unit/server/agents-full-window.browser.test.ts",
@@ -3022,6 +3055,7 @@
         "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-sub-wrap.browser.test.ts",
         "tests/unit/den-ui/form-dialog-kit.browser.test.ts",
+        "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/den-ui/held-focus-1434.browser.test.ts",
         "tests/unit/den-ui/hold-open-kit.browser.test.ts",
         "tests/unit/den-ui/kind-tag.browser.test.ts",
@@ -3061,6 +3095,7 @@
         "tests/unit/den-ui/settings-shell-signed-in.browser.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.browser.test.ts",
         "tests/unit/den-ui/shell-kit-parity.browser.test.ts",
+        "tests/unit/den-ui/sortable-kit.browser.test.ts",
         "tests/unit/den-ui/tabs-kit.browser.test.ts",
         "tests/unit/den-ui/update-pill-top.browser.test.ts",
         "tests/unit/den-ui/whatsnew-confirm-864.browser.test.ts",
@@ -3088,6 +3123,7 @@
         "tests/unit/server/agents-calm-cards.browser.test.ts",
         "tests/unit/server/agents-compacting.browser.test.ts",
         "tests/unit/server/agents-double-click.browser.test.ts",
+        "tests/unit/server/agents-drag.browser.test.ts",
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
         "tests/unit/server/agents-full-window.browser.test.ts",
@@ -4686,6 +4722,11 @@
         "src/agents/agent-upkeep.ts"
       ],
       "run": ["tests/unit/server/agents-double-click.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/public/agents-drag.js"],
+      "run": ["tests/unit/server/agents-drag.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
