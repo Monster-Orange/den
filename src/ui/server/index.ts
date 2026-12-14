@@ -748,6 +748,7 @@ import {
   patchAgentPrefs,
   coachCounts,
   patchCoachPrefs,
+  type AgentPrefsBody,
 } from "./agents-layout-pref.js";
 import {
   bellFoldDays,
@@ -9353,10 +9354,6 @@ async function handleRequest(
           edge_publish_addresses?: unknown;
           agents_git_name?: unknown;
           agents_git_email?: unknown;
-          agents_layout?: unknown;
-          agents_list_view?: unknown;
-          coach_counts?: unknown;
-          agents_helpers_shown?: unknown;
           bell_kinds?: unknown;
           bell_fold_days?: unknown;
           alerts?: unknown;
@@ -9413,7 +9410,7 @@ async function handleRequest(
           approvals_critical?: unknown;
           approvals_settings?: unknown;
           install_mode?: unknown;
-        };
+        } & AgentPrefsBody;
         if (
           Object.prototype.hasOwnProperty.call(body, "test_install") ||
           Object.prototype.hasOwnProperty.call(body, "web_test_install")
@@ -9571,6 +9568,8 @@ async function handleRequest(
           agents_layout: body.agents_layout,
           agents_list_view: body.agents_list_view,
           agents_helpers_shown: body.agents_helpers_shown,
+          agents_pins: body.agents_pins,
+          agents_mine: body.agents_mine,
         });
         if (!ap.ok) return send400(res, ap.error);
         const co = patchCoachPrefs(user, body.coach_counts, body.coach);
