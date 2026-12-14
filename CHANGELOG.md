@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- The UI kit has a one-time code input (DS component 15). It's one real field, drawn as a box per character, and typing, Backspace, the arrows and a paste work box by box. Den's sign-in code page (8 cells) and both places that approve a computer (6 cells) use it in place of one wide field (epic 2022).
 - A project's point of contact is told when an action in Hub is waiting for a person's decision (issue 2600). It can't approve or deny it.
 - A release publishes itself once its test bed passes it: a new job on the release owner's machine makes the signed version commit and starts the release (issue 2477). A required item (`.github/release-required-items`) now needs its own `release/bed-item/<number>` success for that dev tag, or the release is refused. Install it with `node scripts/train-promote.mjs install <a clean checkout>`. A refused step, or no release 15 minutes after a pass, rings the bell and tells the project's lead agent.
 - Agents and scripts can post to Den's bell with `den notifications post`, and the daily train posts its alerts there unless `DEN_TRAIN_ALERT_CMD` is set (issue 2493). An agent's post is marked with its name.
@@ -15,6 +16,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- The signed-out page shows the way in that works from where the browser is. From another computer, it leads with the command to run on the Den machine, or over ssh to it (`ssh <user>@<machine>.local`, never the edge's hostname). It offers Sign in with GitHub only when it works from there, and approving with a code only when a signed-in browser can approve it. On the Den machine, it shows only `web up`. Printed commands use the bare CLI when the person's own bin folder runs this install, and a code the server won't give says why (issue 2021).
 - A merged pull request no longer ends a worker unless you turn that on (issue 2619): `on_pr_merged` is now off by default. To keep the old behaviour, set `agents.rotate.on_pr_merged: true`.
 - A Hub decision on a held change now reaches the agent in the same shape as Den's own: one `held:` line with the held id, kind, decision, who, when, note, what was asked, the result link and the result (issue 2400). A Hub that sends no such object delivers as before.
 - Agents: commands run with the project's environment (issue 2507).
