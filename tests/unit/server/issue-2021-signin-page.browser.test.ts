@@ -153,6 +153,17 @@ describe("issue 2021: the signed-out page shows the way in that works from here"
     await p.context().close();
   });
 
+  it("a browser that only lacks the terminal or agents keeps the frame", async () => {
+    if (skip()) return;
+    for (const scope of ["terminal", "agents"]) {
+      const p = await signedOut({ ...AWAY, scope, methods: methods({}) });
+      expect(
+        await p.evaluate(() => document.body.classList.contains("den-plain")),
+      ).toBe(false);
+      await p.context().close();
+    }
+  });
+
   it("a code the server won't give says why, in the page's language", async () => {
     if (skip()) return;
     const p = await signedOut({ ...AWAY, methods: methods({ browser: true }) });

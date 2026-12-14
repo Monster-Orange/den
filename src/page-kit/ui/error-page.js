@@ -813,7 +813,8 @@ function mountSignedOut(root, sh, d) {
       ? t("err.signin.terminal")
       : t("err.signin.title", { name });
   document.title = document.title.replace(/Error$/, title);
-  document.body.classList.add("den-plain");
+  if (s.scope !== "terminal" && s.scope !== "agents")
+    document.body.classList.add("den-plain");
   const facts =
     `<dl class="facts">` +
     `<dt>${esc(t("err.500.id"))}</dt><dd class="mono" id="den-err-id">${esc(d.requestId)}</dd>` +
