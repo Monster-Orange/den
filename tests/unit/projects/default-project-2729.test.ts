@@ -137,14 +137,12 @@ describe("2729: no project named never means default", () => {
   it("running a service with no project is refused", () => {
     write([], {});
     expect(
-      code(() =>
-        runner.runServiceCommand({
-          address: "shop",
-          command: "up",
-          onLine: () => {},
-          onClose: () => {},
-        }),
-      ),
+      code(() => runner.runServiceCommand({
+      address: "shop",
+      command: "up",
+      onLine: () => {},
+      onClose: () => {},
+    })),
     ).toBe("project_required");
   });
 

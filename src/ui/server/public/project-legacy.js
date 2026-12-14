@@ -14,7 +14,7 @@ const esc = (s) =>
 const answer = (body) =>
   // busy-ok: sent after its dialog or notice closed; the page reloads on success
   window.denShell.api("POST", "/api/workspaces", {
-    name: "default", // words-ok: the old project's key
+    name: "default",
     action: "legacy-default",
     ...body,
   });

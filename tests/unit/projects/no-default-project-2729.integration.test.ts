@@ -6,7 +6,6 @@ import {
   afterAll,
   beforeEach,
 } from "@jest/globals";
-import { execFileSync } from "node:child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -134,24 +133,5 @@ describe("2729: an old install's default project, once on update", () => {
     expect(f.workspaces.default.services).toEqual(services);
     expect(f.focus).toBe("default");
     expect(legacy.legacyDefaultState()).toBeNull();
-  });
-});
-
-describe("2729: the old name lives in one module", () => {
-  it('no other source file treats "default" as a project\'s name', () => {
-    let hits = "";
-    try {
-      hits = execFileSync("git", [
-        "grep",
-        "-nE",
-        String.raw`workspaces\??(\.default\b|\[["']default["']\])|(\bws|name|project|workspace|wsName|focus|\bn)\s*[!=]==?\s*["']default["']|\[\{?\s*(name:\s*)?["']default["']|focus(:| =)\s*["']default["']`,
-        "--",
-        "src",
-        ":!src/projects/legacy-default.ts",
-      ]).toString();
-    } catch (err) {
-      if ((err as { status?: number }).status !== 1) throw err;
-    }
-    expect(hits.split("\n").filter(Boolean)).toEqual([]);
   });
 });

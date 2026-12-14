@@ -4,6 +4,7 @@ import * as path from "path";
 import { parse as parseYaml, stringify } from "yaml";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
+import { enCatalog } from "./helpers/en-catalog.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -14,6 +15,7 @@ import { launchBrowser } from "../helpers/browser.js";
 let s: AgentsPageServer | null = null;
 let browser: Browser | null = null;
 const shots = process.env.DEN_SHOTS_DIR;
+const catalog = enCatalog();
 
 beforeAll(async () => {
   try {
@@ -65,11 +67,6 @@ async function open(url: string) {
   return p;
 }
 
-const waitFor = async (done: () => boolean) => {
-  for (let i = 0; i < 100 && !done(); i++)
-    await new Promise((r) => setTimeout(r, 100));
-};
-
 const shoot = async (p: Page, name: string, again?: () => Promise<void>) => {
   if (!shots) return;
   for (const scheme of ["light", "dark"] as const) {
@@ -119,16 +116,16 @@ describe("2729: the default is a tag after a real project's name", () => {
     const pick = p.locator('select[id="projects.default|use-i"]');
     await pick.waitFor();
     expect(await pick.inputValue()).toBe("web");
-    await p
-      .getByRole("dialog")
-      .getByText("web (default)")
-      .filter({ visible: true })
-      .first()
-      .waitFor();
+    await p.waitForFunction(
+      (tag) => document.body.innerText.includes(`web ${tag}`),
+      catalog["ws.defaultTag"],
+    );
     await pick.scrollIntoViewIfNeeded();
     await shoot(p, "settings-default-project");
-    await pick.selectOption("shop");
-    await waitFor(() => onDisk().focus === "shop");
+    await Promise.all([
+      p.waitForResponse((r) => r.request().method() === "POST"),
+      pick.selectOption("shop"),
+    ]);
     await p.reload();
     await pick.waitFor();
     expect(await pick.inputValue()).toBe("shop");

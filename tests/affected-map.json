@@ -36,13 +36,11 @@
   ],
   "subjects": {
     "tests/unit/server/delete-default-2729.browser.test.ts": [
-      "src/projects/project-activation.ts",
       "src/projects/workspace-routes.ts",
       "src/ui/server/public/project-delete.js",
       "src/settings/ui/settings-ui-project-actions.js"
     ],
     "tests/unit/server/delete-default-2729.integration.test.ts": [
-      "src/projects/project-activation.ts",
       "src/projects/workspace-routes.ts"
     ],
     "tests/unit/features/features-cli.integration.test.ts": [
@@ -1324,6 +1322,11 @@
       "src/page-frame/ui/shell.js",
       "src/sign-in/request-guard.ts",
       "src/ui/server/index.ts"
+    ],
+    "tests/unit/server/default-label-2729.browser.test.ts": [
+      "src/ui/server/public/project-legacy.js",
+      "src/projects/workspace-routes.ts",
+      "src/settings/ui/settings-ui-project-actions.js"
     ]
   },
   "subjectless": [],
@@ -5227,7 +5230,15 @@
     },
     {
       "when": [
-        "src/projects/project-activation.ts",
+        "src/projects/workspace-routes.ts",
+        "src/settings/ui/settings-ui-project-actions.js",
+        "src/ui/server/public/project-legacy.js"
+      ],
+      "run": ["tests/unit/server/default-label-2729.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "src/projects/workspace-routes.ts",
         "src/settings/ui/settings-ui-project-actions.js",
         "src/ui/server/public/project-delete.js"
@@ -5236,10 +5247,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/projects/project-activation.ts",
-        "src/projects/workspace-routes.ts"
-      ],
+      "when": ["src/projects/workspace-routes.ts"],
       "run": ["tests/unit/server/delete-default-2729.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },

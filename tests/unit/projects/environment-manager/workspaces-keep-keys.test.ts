@@ -1,11 +1,4 @@
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from "@jest/globals";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -51,8 +44,7 @@ beforeAll(async () => {
   fs.writeFileSync(path.join(tmp, "den.yml"), "product:\n  name: den\n");
   process.env.DEN_ROOT = tmp;
   wsPath = path.join(tmp, "config/local/workspaces.yml");
-  ws =
-    await import("../../../../src/projects/environment-manager/workspaces.js");
+  ws = await import("../../../../src/projects/environment-manager/workspaces.js");
   hub = await import("../../../../src/hub-link/hub-project-link.js");
 });
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
