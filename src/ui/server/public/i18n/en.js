@@ -336,5 +336,12 @@
     "bell.screen": "Screen",
     "bell.m.stuckDialog": "{name} needs you: {line}",
     "bell.m.stuckDialogs": "{n} agents need you",
+    "err.signin.whereAway":
+      "On {host}, or over ssh to it, run this. Then open the link it prints here, in this browser.",
+    "err.signin.sshFirst": "Not at {host}? Connect to it first:",
+    "err.signin.code.too_many_requests":
+      "Too many sign-in requests from this address. Wait a minute, then try again.",
+    "err.signin.code.too_many_waiting":
+      "Too many devices are waiting to be approved. Wait a few minutes, then try again.",
   });
 })(window.denMessages);

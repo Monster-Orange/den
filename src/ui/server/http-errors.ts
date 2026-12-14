@@ -251,6 +251,7 @@ export interface ErrorPageData {
       user: string;
       name: boolean;
       login: string;
+      connect?: string;
     };
     localhost?: string;
     expired?: boolean;

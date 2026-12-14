@@ -740,6 +740,7 @@ import {
   machineLabel,
   sshCommand,
   sshLogin,
+  sshMachineName,
   sshTarget,
   sshUser,
 } from "../../shared/cli-command.js";
@@ -2885,15 +2886,17 @@ function sendSignedOut(
   const local =
     host === `localhost:${PORT}` &&
     isLoopbackAddress(req.socket?.remoteAddress);
-  const ssh = sshTargetOf(req);
   const user = sshUserNow();
   const gh = githubSignin();
   const g = checkRequest(req, GUARD, product().cli, product().title);
+  const ssh =
+    g.via === "edge" ? sshMachineName(os.hostname()) : sshTargetOf(req);
   const remote = g.beyond ?? !isLoopbackAddress(req.socket?.remoteAddress);
   const methods = signinMethods({
     github: gh,
     signedInBrowser: personBrowserSignedIn(),
     remote,
+    foreign: "foreign" in g && g.foreign === true,
     firstRun: !FIRST_RUN.done(),
     terminal: cmd,
     restart: cliCommand(bin, "web", "restart"),
@@ -2918,6 +2921,7 @@ function sendSignedOut(
         user,
         name: !isIpLiteral(ssh),
         login: sshCommand(sshLogin(ssh, user), cmd),
+        connect: cliCommand("ssh", sshLogin(ssh, user)),
       },
       github: {
         state: gh.state,
