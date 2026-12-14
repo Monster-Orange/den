@@ -1,4 +1,5 @@
 import { attnSub, bandsOf, byNeed } from "/agent-bands.js";
+import { standingOffered, standingViewHtml } from "/agent-standing.js";
 import { groupsLineHtml, groupsOffered, groupsViewHtml, viewSwitchHtml } from "/agent-groups.js";
 import { toolsBarHtml } from "/agents-bar.js";
 import { CLI, SERVER_WS, TITLE, esc, rowOf, st, t } from "/agents-core.js";
@@ -161,6 +162,7 @@ function paintList() {
     PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
   const byMine = PAGE !== "terminal" && st.by === "mine";
   const byProject = PAGE !== "terminal" && st.by === "project";
+  const standing = PAGE !== "terminal" && standingOffered(inView);
   const none = `<div class="none">${esc(t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
   let body;
   if (PAGE === "terminal") body = terminalsBodyHtml();
@@ -171,6 +173,16 @@ function paintList() {
       groupsUrl: st.groupsRead.groupsUrl,
       order: need,
     });
+  else if (standing && st.by === "standing")
+    body =
+      standingViewHtml(running, {
+        t,
+        rowHtml,
+        groups: st.groupsRead?.groups,
+        open: st.standingOpen,
+        history: st.standingHistory,
+        order: need,
+      }) + stoppedGroupHtml(stopped);
   else if (byMine) body = myOrderHtml(unpinned, none);
   else if (byProject)
     body = projectViewHtml(shown, running, stopped, need, none);
@@ -181,7 +193,7 @@ function paintList() {
         ? bands
             .map(
               (b) =>
-                `<div class="wsg agband" data-band="${b.state}" role="group" aria-labelledby="agb-${b.state}"><div class="wsh"><span id="agb-${b.state}">${esc(t(`ag.band.${b.state}`))}</span><span class="n" data-count>${esc(b.rows.length)}</span></div>` +
+                `<div class="wsg agband" data-band="${b.state}" role="group" aria-labelledby="agb-${b.state}"><div class="wsh"><span id="agb-${b.state}">${esc(t(`ag.band.${b.state}`))}</span><span class="n" data-count>${esc(b.rows.length)}</span>${markSeenHtml(b.state)}</div>` +
                 reorderBandHtml(b) +
                 b.rows
                   .map((r) =>
@@ -203,7 +215,7 @@ function paintList() {
   setList(
     el,
     notes.join("") +
-      viewSwitchHtml(st.groupsRead, st.by, t) +
+      viewSwitchHtml(st.groupsRead, st.by, t, standing) +
       body +
       `<div class="aghint" id="agl-hint">${esc(t(`ag.hint.${shownLayout()}`))} ${esc(t("ag.hint.keys"))} ${esc(t("ag.hint.pin"))}</div>`,
   );
@@ -258,6 +270,11 @@ function fitListFloor() {
   );
 }
 
+const markSeenHtml = (state) =>
+  state === "done"
+    ? `<button type="button" class="den-btn sm" data-act="mark-seen">${esc(t("ag.markSeen"))}</button>`
+    : "";
+
 function viewSplit(inView) {
   const grouped =
     PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
@@ -293,7 +310,7 @@ function myOrderHtml(unpinned, none) {
   if (!rows.length) return none;
   const wsTag = new Set(rows.map((r) => r.workspace)).size > 1;
   return (
-    `<div class="wsg agband" data-band="mine" role="group" aria-labelledby="agb-mine"><div class="wsh"><span id="agb-mine">${esc(t("ag.band.mine"))}</span><span class="n" data-count>${esc(rows.length)}</span></div>` +
+    `<div class="wsg agband" data-band="mine" role="group" aria-labelledby="agb-mine"><div class="wsh"><span id="agb-mine">${esc(t("ag.band.mine"))}</span><span class="n" data-count>${esc(rows.length)}</span>${markSeenHtml(rows.some((r) => r.attn === "done") ? "done" : "")}</div>` +
     rows
       .map((r) =>
         exitedShell(r)

@@ -79,4 +79,5 @@ export const REGEX_ROUTES: Readonly<Record<string, readonly string[]>> = {
     "/api/verify/runs/:id",
     "/api/verify/runs/:id/report",
   ],
+  "standing-routes.ts:STANDING_PATH": ["/api/workspaces/:ws/standing"],
 };

@@ -78,9 +78,12 @@ export function groupsLineHtml(read, t) {
   return "";
 }
 
-export function viewSwitchHtml(read, by, t) {
+export function viewSwitchHtml(read, by, t, standing = false) {
   const offered = groupsOffered(read);
-  const shown = by === "group" && !offered ? "need" : by;
+  const shown =
+    (by === "group" && !offered) || (by === "standing" && !standing)
+      ? "need"
+      : by;
   const b = (k) =>
     `<button type="button" data-by="${k}" aria-pressed="${shown === k}">${esc(t(`ag.by.${k}`))}</button>`;
   return (
@@ -89,6 +92,7 @@ export function viewSwitchHtml(read, by, t) {
     b("project") +
     b("mine") +
     (offered ? b("group") : "") +
+    (standing ? b("standing") : "") +
     `</div>`
   );
 }
