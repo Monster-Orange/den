@@ -10,7 +10,6 @@ config and manifest changes a distribution must make to move to it under
 
 - One agent can have its own GitHub identity, set in `agents.github_agents.<agent-id>`, and a new page, `docs/agents-machine-account.md`, says how to set up a machine account (issue 2568).
 - Agents and scripts can post to Den's bell with `den notifications post`, and the daily train posts its alerts there unless `DEN_TRAIN_ALERT_CMD` is set (issue 2493). An agent's post is marked with its name.
-- One agent can have its own GitHub identity, set in `agents.github_agents.<agent-id>`, and a new page, `docs/agents-machine-account.md`, says how to set up a machine account (issue 2568).
 
 ### Changed
 
@@ -28,7 +27,6 @@ config and manifest changes a distribution must make to move to it under
 - A release browser run waiting in the gate is no longer starved by cpu runs: new cpu runs no longer start beside it while another browser run holds the browser slot, and once it has waited `release_pass_other_kind_minutes` no plain cpu run starts on that machine until it does. A cpu run that would end before the browser slot frees still starts, so a long browser run no longer stops every cpu run for its whole length (issue 2695).
 - Den's agent guide and its own agent's guide now say never to hand the person shell lines, `!` lines, a message to paste to another agent, or a hand-edit of an installed file: ask the other Den's agent through Hub, or file what Den can't do (issue 2677).
 - When your Hub changes its address, Den now follows it by itself (issue 2461). It moves only after the new address proves it is the same Hub, keeps the same connection, and says so in the bell. If the proof fails, Den keeps the old address and says why.
-- An agent's commits carry the agents' own name, email and signing key, never the person's (issue 2541). A commit signed with another key is refused before it is made (`agent_unknown_signing_key`), and Doctor warns about a repo that signs commits while agents have no key (`agents:commit-key:<repo>`).
 
 ## [0.4.112] - 2026-12-14
 
