@@ -10514,6 +10514,7 @@
     "@keyframes den-pulse { 50% { opacity: .35; } }",
     "@media (prefers-reduced-motion: reduce) { .den-dot.run, .den-dot.pending { animation: none; } }",
     "@media (max-width: 480px) { #den-runs { display: none; } }",
+    "#den-new-agent[hidden] { display: none; } #den-new-agent { white-space: nowrap; }",
     ".den-top .den-chip .den-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
     "@media (max-width: 720px) { .den-top .den-chips, .den-top #den-status { min-width: 0; flex-shrink: 1; } }",
     "a.den-pvisit { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }",
