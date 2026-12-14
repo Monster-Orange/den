@@ -382,7 +382,6 @@
     "org.title": "組織: {title}",
     "org.titleId": "組織: {title} ({id})",
     "ws.all": "すべてのアクティブ",
-    "ws.focus": "デフォルトプロジェクト",
     "ws.hubChip": "Hub: {name}",
     "ws.hubChipCo": "{company} · {name}",
     "ws.hubChipTip": "{company}（{host}）に接続中。このプロジェクト: {name}。",
@@ -2374,7 +2373,6 @@
       "実行していないエージェント。開くと詳細が表示されます。",
     "ag.bring.go": "取り込む",
     "ag.bring.done": "{id} として取り込みました",
-    "ag.bring.now": "たった今",
     "ag.bring.min": "{n} 分前",
     "ag.bring.h": "{n} 時間前",
     "ap.title": "{agent}が次のことを求めています:",
@@ -4080,7 +4078,6 @@
     "ag.job.h": "バックグラウンドのジョブが実行中です",
     "ag.job.q":
       "{id} が開始したバックグラウンドのジョブ（テスト実行など）がまだ実行中です（{min} 分）。それでも再起動しますか？ジョブは終了します。",
-    "ag.job.go": "それでも再起動",
     "ag.job.held":
       "{id} が開始したバックグラウンドのジョブがまだ実行中のため、まだ再起動していません",
     "ag.mv.item": "別のプロジェクトへ移動…",
@@ -5610,7 +5607,6 @@
     "rel.loading": "デプロイ状態を読み込み中",
     "rel.loading.sub":
       "すべてのリポジトリを GitHub と照合しています — 1 分ほどかかることがあります。",
-    "rel.close": "閉じる",
     "rel.col.repo": "リポジトリ",
     "rel.col.deployedAt": "デプロイ日時",
     "rel.col.deployer": "デプロイした人",

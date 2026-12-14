@@ -1,8 +1,7 @@
 import {
   answerLegacyDefault,
-  legacyDefaultState,
+  legacyDefaultFields,
   migrateLegacyDefault,
-  suggestedProjectName,
   type LegacyDefaultAnswer,
 } from "./legacy-default.js";
 import { listRecords } from "../shared/agents/records.js";
@@ -586,8 +585,8 @@ export async function handleWorkspaceRoutes(
         const name = resolveWorkspaceInput(parsed.name);
         const act = parsed.action ?? "use";
         if (act === "legacy-default") {
-          const op = { op: "rename" as const, slug: name };
-          if (fixtureProjectRefused(req, res, op)) return;
+          if (fixtureProjectRefused(req, res, { op: "rename", slug: name }))
+            return;
           answerLegacyDefault(parsed.answer ?? "keep", parsed.to);
           return sendJson(res, { ok: true });
         }
@@ -797,8 +796,7 @@ export async function handleWorkspaceRoutes(
     const projectColours = prefs.projectColours;
     const body = {
       ...wsFile,
-      legacyDefault: legacyDefaultState(),
-      suggestedName: suggestedProjectName(),
+      ...legacyDefaultFields(),
       resolvedDirs,
       codeWorkspacePaths,
       stackNamespaces,

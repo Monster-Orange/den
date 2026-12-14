@@ -57,7 +57,7 @@ export function renderProjectActive(host, ctx) {
   void draw();
 }
 
-export function renderDefaultProject(host) {
+function renderDefaultProject(host) {
   const draw = async () => {
     const d = await workspaces();
     const names = Object.keys(d?.workspaces ?? {});
@@ -79,7 +79,7 @@ export function renderDefaultProject(host) {
   void draw();
 }
 
-export async function shellDefaultProject(ctx, row) {
+async function shellDefaultProject(ctx, row) {
   const d = await workspaces();
   const names = Object.keys(d?.workspaces ?? {});
   return {
@@ -96,13 +96,13 @@ export async function shellDefaultProject(ctx, row) {
   };
 }
 
-export async function actDefaultProject(action, ctx, el, value) {
+async function actDefaultProject(action, ctx, el, value) {
   if (!value) return false;
   await act(value, "use", el);
   return true;
 }
 
-export function renderProjectCliDefault(host, ctx) {
+function renderProjectCliDefault(host, ctx) {
   const ws = ctx.workspace;
   const draw = async () => {
     const d = await workspaces();
@@ -158,7 +158,7 @@ export async function shellProjectActive(ctx, row) {
   };
 }
 
-export async function shellProjectCliDefault(ctx, row) {
+async function shellProjectCliDefault(ctx, row) {
   const d = await workspaces();
   const is = d?.focus === ctx.workspace;
   return {
@@ -205,3 +205,32 @@ export async function actProject(action, ctx, button) {
   }
   return false;
 }
+
+const DEFAULT_HELP =
+  "The project the den command and agents use when you don't name one.";
+
+export const defaultProjectRow = {
+  id: "projects.default",
+  category: "projects",
+  label: "Default project",
+  description: DEFAULT_HELP,
+  keywords: ["default", "project", "cli"],
+  scope: "user",
+  control: { type: "custom", render: renderDefaultProject },
+  shell: shellDefaultProject,
+  act: actDefaultProject,
+  read: () => null,
+};
+
+export const cliDefaultRow = {
+  id: "workspace.cli_default",
+  category: "workspace",
+  label: "Default project",
+  description: DEFAULT_HELP,
+  keywords: ["cli", "default", "focus", "project"],
+  scope: "workspace",
+  control: { type: "custom", render: renderProjectCliDefault },
+  shell: shellProjectCliDefault,
+  act: actProject,
+  read: () => null,
+};

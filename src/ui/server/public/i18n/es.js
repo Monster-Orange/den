@@ -395,7 +395,6 @@
     "org.title": "Org: {title}",
     "org.titleId": "Org: {title} ({id})",
     "ws.all": "Todos los activos",
-    "ws.focus": "Proyecto predeterminado",
     "ws.hubChip": "Hub: {name}",
     "ws.hubChipCo": "{company} · {name}",
     "ws.hubChipTip": "Conectado a {company} ({host}). Este proyecto: {name}.",
@@ -2453,7 +2452,6 @@
       "Agentes que no están en marcha. Abre uno para ver sus detalles.",
     "ag.bring.go": "Traer",
     "ag.bring.done": "Traída como {id}",
-    "ag.bring.now": "ahora mismo",
     "ag.bring.min": "hace {n} min",
     "ag.bring.h": "hace {n} h",
     "ap.title": "{agent} quiere:",
@@ -4214,7 +4212,6 @@
     "ag.job.h": "Hay una tarea en segundo plano en curso",
     "ag.job.q":
       "{id}: una tarea en segundo plano que inició sigue en curso ({min} min), como una ejecución de pruebas. ¿Reiniciar de todos modos? Eso termina la tarea.",
-    "ag.job.go": "Reiniciar de todos modos",
     "ag.job.held":
       "{id}: una tarea en segundo plano que inició sigue en curso: aún no se ha reiniciado",
     "ag.mv.item": "Mover a otro proyecto…",
@@ -5769,7 +5766,6 @@
     "rel.loading": "Cargando lo desplegado",
     "rel.loading.sub":
       "Comprobando cada repo con GitHub — puede tardar un minuto.",
-    "rel.close": "Cerrar",
     "rel.col.repo": "Repo",
     "rel.col.deployedAt": "Desplegado",
     "rel.col.deployer": "Quién desplegó",

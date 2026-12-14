@@ -376,7 +376,6 @@
     "org.title": "Org: {title}",
     "org.titleId": "Org: {title} ({id})",
     "ws.all": "All active",
-    "ws.focus": "Default project",
     "ws.hubChip": "Hub: {name}",
     "ws.hubChipCo": "{company} · {name}",
     "ws.hubChipTip": "Connected to {company} ({host}). This project: {name}.",
@@ -3160,7 +3159,6 @@
       "Agents that aren't running. Open one for its details.",
     "ag.bring.go": "Bring in",
     "ag.bring.done": "Brought in as {id}",
-    "ag.bring.now": "just now",
     "ag.bring.min": "{n} min ago",
     "ag.bring.h": "{n} h ago",
     "ap.title": "{agent} wants to:",
@@ -4772,7 +4770,6 @@
     "ag.job.h": "A background job is still running",
     "ag.job.q":
       "{id}: a background job it started is still running ({min} min), such as a test run. Restart anyway? That ends the job.",
-    "ag.job.go": "Restart anyway",
     "ag.job.held":
       "{id}: a background job it started is still running: not restarted yet",
     "ag.mv.item": "Move to project…",
@@ -5330,7 +5327,6 @@
     "rel.loading": "Loading deployed state",
     "rel.loading.sub":
       "Checking every repo against GitHub — this can take a minute.",
-    "rel.close": "Close",
     "rel.col.repo": "Repo",
     "rel.col.deployedAt": "Deployed At",
     "rel.col.deployer": "Deployer",

@@ -55,3 +55,8 @@ export function answerLegacyDefault(
   file.legacy_default = "answered";
   writeWorkspacesFile(file);
 }
+
+export const legacyDefaultFields = () => ({
+  legacyDefault: legacyDefaultState(),
+  suggestedName: suggestedProjectName(),
+});

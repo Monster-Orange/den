@@ -4517,12 +4517,12 @@ function approvalDeps(): ApprovalDeps {
   if (approvals) return approvals;
   const actions = heldActionsPlus(() => approvals?.queue, {
     rules: () => processPathRules(getStateDir()),
-    validate: (m) => validateManifest(m),
+    validate: validateManifest,
     workspaceCreateRefusal,
     createWorkspace: (name) => createWorkspace(name, { services: {} }),
     resolveWorkspace: resolveWorkspaceInput,
-    activateWorkspace: (name) => activateWorkspace(name),
-    workspaceActive: (name) => isWorkspaceActive(name),
+    activateWorkspace,
+    workspaceActive: isWorkspaceActive,
     workspaceExists: (name) =>
       Object.prototype.hasOwnProperty.call(
         readWorkspacesFile().workspaces ?? {},

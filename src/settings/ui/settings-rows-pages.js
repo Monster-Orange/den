@@ -7,13 +7,10 @@ import {
 } from "./settings-ui-runtimes.js";
 import {
   renderProjectActive,
-  renderProjectCliDefault,
-  renderDefaultProject,
-  shellDefaultProject,
-  actDefaultProject,
+  defaultProjectRow,
+  cliDefaultRow,
   renderProjectDelete,
   shellProjectActive,
-  shellProjectCliDefault,
   shellProjectDelete,
   actProject,
 } from "./settings-ui-project-actions.js";
@@ -325,19 +322,7 @@ export const PAGE_ROWS = [
     },
     write: (v, ctx) => ctx.shell.setNavPrefs(v),
   },
-  {
-    id: "projects.default",
-    category: "projects",
-    label: "Default project",
-    description:
-      "The project the den command and agents use when you don't name one.",
-    keywords: ["default", "project", "cli"],
-    scope: "user",
-    control: { type: "custom", render: renderDefaultProject },
-    shell: shellDefaultProject,
-    act: actDefaultProject,
-    read: () => null,
-  },
+  defaultProjectRow,
   {
     id: "shell.projectOrder",
     category: "projects",
@@ -577,19 +562,7 @@ export const PAGE_ROWS = [
     act: actProject,
     read: () => null,
   },
-  {
-    id: "workspace.cli_default",
-    category: "workspace",
-    label: "Default project",
-    description:
-      "The project the den command and agents use when you don't name one.",
-    keywords: ["cli", "default", "focus", "project"],
-    scope: "workspace",
-    control: { type: "custom", render: renderProjectCliDefault },
-    shell: (ctx, row) => shellProjectCliDefault(ctx, row),
-    act: actProject,
-    read: () => null,
-  },
+  cliDefaultRow,
   {
     id: "workspace.delete",
     category: "workspace",
