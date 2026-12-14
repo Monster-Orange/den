@@ -89,9 +89,6 @@ function paintList() {
   );
   const shown = [
     ...new Set([
-      ...(visibleRows().some((r) => r.server)
-        ? [SERVER_WS]
-        : []),
       ...viewWorkspaces(),
       ...orphans.map((s) => s.workspace),
     ]),
@@ -148,7 +145,7 @@ function paintList() {
   const inView = shown.flatMap((ws) =>
     st.data.sessions.filter((s) => s.workspace === ws && belongsOn(PAGE, s)),
   );
-  const { pinned, unpinned } = viewSplit(inView);
+  const { pinned, unpinned } = viewSplit(inView.filter((r) => !r.server));
   const stopped = unpinned.filter(inStopped);
   if (PAGE !== "terminal") {
     const bar = toolsBarHtml(inView);
@@ -163,7 +160,7 @@ function paintList() {
   const byMine = PAGE !== "terminal" && st.by === "mine";
   const byProject = PAGE !== "terminal" && st.by === "project";
   const standing = PAGE !== "terminal" && standingOffered(inView);
-  const none = `<div class="none">${esc(t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
+  const none = emptyHtml();
   let body;
   if (PAGE === "terminal") body = terminalsBodyHtml();
   else if (byGroup)
@@ -216,6 +213,7 @@ function paintList() {
     el,
     notes.join("") +
       viewSwitchHtml(st.groupsRead, st.by, t, standing) +
+      (PAGE === "terminal" ? "" : serverGroupHtml()) +
       body +
       `<div class="aghint" id="agl-hint">${esc(t(`ag.hint.${shownLayout()}`))} ${esc(t("ag.hint.keys"))} ${esc(t("ag.hint.pin"))}</div>`,
   );
@@ -439,11 +437,36 @@ function stoppedGroupHtml(rows) {
   );
 }
 
+function serverGroupHtml() {
+  const row = st.data.sessions.find((s) => s.server);
+  return (
+    `<div class="wsg agserver" data-server=""><div class="wsh"><span>${esc(t("n.serverAgent"))}</span></div>` +
+    (row
+      ? rowHtml(row)
+      : `<div class="none"><button type="button" class="den-btn primary sm" data-act="start-server">${esc(t("ag.server.start"))}</button></div>`) +
+    `</div>`
+  );
+}
+
+function emptyHtml() {
+  const any = st.data.sessions.some((s) => s.kind === "agent" && !s.server);
+  const ws = pickedWorkspace() ? viewWorkspaces()[0] : st.data.workspaces?.[0];
+  const line = any
+    ? t("ag.none.scope", { scope: st.scopeLabel })
+    : ws
+      ? t("ag.none.den", { ws: typeof ws === "string" ? ws : ws.name })
+      : t("ag.none.yet");
+  return (
+    `<div class="none" data-empty="agents"><p>${esc(line)}</p>` +
+    `<button type="button" class="den-btn primary" data-act="new-agent">${esc(t("ag.new"))}</button></div>`
+  );
+}
+
 function inView(s) {
   if (!s) return false;
   if (!belongsOn(PAGE, s)) return false;
   if (s.server || s.workspace === SERVER_WS)
-    return !pickedWorkspace() || (PAGE !== "terminal" && !!s.pinned);
+    return PAGE !== "terminal" || !pickedWorkspace();
   if (s.orphan) return true;
   return viewWorkspaces().includes(s.workspace);
 }

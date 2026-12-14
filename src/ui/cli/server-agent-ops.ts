@@ -13,22 +13,29 @@ import {
   type RuntimeChoice,
   type Started,
   rotationOf,
+  serverAgentScreen,
 } from "../../agents/agent-ops.js";
 import { readRecord } from "../../shared/agents/records.js";
 import {
   SERVER_AGENT_ID,
+  SERVER_AGENT_STARTED,
   SERVER_PERSONA_ID,
   SERVER_SCOPE,
+  isServerScope,
   serverAgentName,
 } from "../../shared/agents/server-agent.js";
+import type { ServerAgentProblem } from "../../shared/agents/server-agent-problem.js";
 import { getRuntime } from "../../shared/agents/runtime.js";
 import {
   mergeUserConfig,
   readUserConfig,
   type UserConfig,
 } from "../../shared/den-config.js";
+import { writeFileAtomic } from "../../shared/atomic-write.js";
+import { problemOnScreen } from "../../shared/agents/server-agent-problem.js";
 import { product } from "../../shared/product.js";
 import { getDistRoot } from "../../shared/paths.js";
+import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
@@ -123,6 +130,17 @@ export async function freshDen(): Promise<boolean> {
   );
 }
 
+export function serverAgentNeverStarted(stateDir: string): boolean {
+  return (
+    !fs.existsSync(path.join(stateDir, SERVER_AGENT_STARTED)) &&
+    !isServerScope(readRecord(stateDir, SERVER_AGENT_ID)?.workspace)
+  );
+}
+
+function noteStarted(stateDir: string): void {
+  writeFileAtomic(path.join(stateDir, SERVER_AGENT_STARTED), "1\n");
+}
+
 function usable(r: RuntimeChoice): boolean {
   return r.available && r.denTools === true;
 }
@@ -138,6 +156,8 @@ export interface ServerAgentStatus {
   scope: string;
   persona: string;
   fresh: boolean;
+  neverStarted: boolean;
+  problem?: ServerAgentProblem;
   setting?: string;
   runtime: { id: string; label?: string } | null;
   runningRuntime?: string;
@@ -202,7 +222,17 @@ export async function serverAgentStatus(
   } catch {
     row = undefined;
   }
+  const state = row?.state ?? "none";
+  const problem = row
+    ? problemOnScreen(
+        state,
+        await serverAgentScreen(d).catch(() => null),
+        row.runtime,
+      )
+    : undefined;
   return {
+    neverStarted: serverAgentNeverStarted(d.stateDir()),
+    ...(problem ? { problem } : {}),
     name: serverAgentName(r.title()),
     id: SERVER_AGENT_ID,
     scope: SERVER_SCOPE,
@@ -230,7 +260,7 @@ export async function serverAgentStatus(
         ...(install ? { install } : {}),
       };
     }),
-    state: row?.state ?? "none",
+    state,
     ...(row?.session ? { sessionId: row.session.ref.id } : {}),
     manual: manualPath(d.cli, r.root(), d.env.HOME ?? os.homedir()),
   };
@@ -281,12 +311,15 @@ export async function startServerAgent(
       "no runtime can run the server agent: install one from the runtime catalog",
       { status: 503, code: "no_runtime", hints: status.manual },
     );
-  const done = (how: ServerAgentStarted["how"], st: Started) => ({
-    how,
-    sessionId: st.info.ref.id,
-    runtime: st.rec.runtime,
-    warnings: st.warnings,
-  });
+  const done = (how: ServerAgentStarted["how"], st: Started) => {
+    noteStarted(d.stateDir());
+    return {
+      how,
+      sessionId: st.info.ref.id,
+      runtime: st.rec.runtime,
+      warnings: st.warnings,
+    };
+  };
   if (
     rec &&
     rec.workspace === SERVER_SCOPE &&

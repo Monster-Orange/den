@@ -12,6 +12,7 @@ import {
   scriptedFactory,
   type ScriptedPty,
 } from "../../sessions/helpers/fake-pty.js";
+import { SERVER_AGENT_STARTED } from "../../../../src/shared/agents/server-agent.js";
 import { denAuth } from "./den-auth.js";
 import { asPerson } from "./as-person.js";
 import { ensureWebSecret } from "../../../../src/sign-in/web-secret.js";
@@ -72,6 +73,7 @@ export async function startAgentsPageServer(
     hostPty?: { path: string; version: string | null; id: string | null };
     testInstall?: boolean;
     edgeProof?: boolean;
+    serverAgent?: "never" | "started";
   } = {},
 ): Promise<AgentsPageServer> {
   const tmp = fs.realpathSync(
@@ -226,6 +228,8 @@ export async function startAgentsPageServer(
     : path.join(home, ".acme");
   fs.mkdirSync(stateDir, { recursive: true });
   keptPersonas(stateDir);
+  if ((opts.serverAgent ?? (opts.fresh ? "never" : "started")) === "started")
+    write(path.join(stateDir, SERVER_AGENT_STARTED), "1\n");
   if (opts.distYml) {
     const cfg = path.join(root, "config", "acme.yml");
     fs.writeFileSync(

@@ -274,6 +274,7 @@ export {
   TRUST_DECLINED,
   trustTick,
   serverAgentTrustPrompt,
+  serverAgentScreen,
   answerServerAgentTrust,
   typeIntoAgent,
   startPlainSession,

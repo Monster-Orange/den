@@ -2254,6 +2254,9 @@
     "ub.clear": "{project}: Hub suggests",
     "set.workspace.editor": "IDE for this project",
     "set.agents.runtimes": "Runtimes",
+    "set.server.server_agent": "__DEN_TITLE__ agent",
+    "set.server.server_agent.d":
+      "__DEN_TITLE__'s own agent. It handles new versions and helps set __DEN_TITLE__ up. Only a person can start it.",
     "set.server.self_update": "New versions",
     "set.server.self_update.d":
       "When a new __DEN_TITLE__ is out. Ask: an update waits in the bell for your Allow. Auto: __DEN_TITLE__ updates at a quiet moment, and goes back by itself if the new version doesn't come up.",
@@ -2487,6 +2490,11 @@
     "set.server.gate_outside": "Runs outside the gate today",
     "set.server.gate_outside.d":
       "Agents' test, typecheck and browser runs that didn't take a gate slot today: a command with more than one part, or routing off. The program and the agent are recorded, never the arguments.",
+    "set.ui.saNone": "Not started. Nothing handles new versions until it runs.",
+    "set.ui.saRunning": "Running.",
+    "set.ui.saStopped": "Stopped.",
+    "set.ui.saStart": "Start",
+    "set.ui.saOpen": "Open",
     "set.ui.outsideNone": "None today.",
     "set.ui.outsideRuns": "{n} runs",
     "set.ui.outsideRuns.one": "{n} run",
@@ -2856,6 +2864,15 @@
     "ag.listFailed": "Couldn't list this project's agents: {err}",
     "ag.loading": "Loading agents…",
     "ag.none": "No agents in this project yet",
+    "ag.new": "New agent",
+    "ag.server.start": "Start",
+    "ag.none.yet": "No agents yet",
+    "ag.none.den": "This __DEN_TITLE__ has no agents yet. Start one to ask it to set up {ws}.",
+    "sa.why.login": "Claude needs a login.",
+    "sa.why.stopped": "It stopped: {why}",
+    "sa.why.silent": "It stopped without saying why.",
+    "sa.signIn": "Sign in",
+    "sa.retry": "Try again",
     "ag.personaOf": "persona {persona}",
     "ag.state.running": "running",
     "ag.state.stopping": "stopping…",
@@ -6537,6 +6554,15 @@
       },
     },
     {
+      id: "server-agent",
+      label: "n.serverAgent",
+      icon: "assistant",
+      group: "develop",
+      order: 5,
+      href: "/server-agent",
+      keywords: ["agent", "coach", "update", "onboarding"],
+    },
+    {
       id: "terminal",
       label: "n.terminal",
       tip: "n.terminalTip",
@@ -6662,6 +6688,7 @@
         '<select id="env-sel" hidden aria-hidden="true" tabindex="-1"><option value="local">local</option></select>',
     }) + DUI.searchHtml({ lang: lang });
   var slotEnd =
+    '<a class="den-btn primary sm" id="den-new-agent" href="/agents?start=1" hidden></a>' +
     '<button type="button" class="den-chip" id="den-status" aria-haspopup="dialog" aria-expanded="false" aria-busy="true">' +
     '<span class="den-dot off" aria-hidden="true"></span><span class="den-n">' +
     esc(t("status.checking")) +
@@ -9851,6 +9878,12 @@
       typeof rawFetch !== "function"
     )
       return;
+    function paintNewAgent(none) {
+      var a = document.getElementById("den-new-agent");
+      if (!a) return;
+      a.textContent = t("ag.new");
+      a.hidden = !none;
+    }
     function poll() {
       if (configInvalid()) return;
       if (document.hidden) return void setTimeout(poll, 15000);
@@ -9867,6 +9900,7 @@
             if (n !== state.helpersRunning) setState({ helpersRunning: n });
             var w = b && typeof b.needs === "number" ? b.needs : 0;
             if (w !== state.agentsNeedYou) setState({ agentsNeedYou: w });
+            paintNewAgent(!!b && b.agents === 0);
           },
           function () {},
         )

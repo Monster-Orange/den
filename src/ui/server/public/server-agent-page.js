@@ -46,22 +46,31 @@ export function serverAgentView(s, o = {}) {
   if (running)
     return {
       sub,
-      body: login + readsOnly + freshBtn,
+      body: (s.problem ? whyHtml(s, true) : login) + readsOnly + freshBtn,
       autoStart: false,
       terminal: s.sessionId,
     };
   if (!hasRuntime)
     return {
       sub,
-      body: noRuntimeHtml(s),
+      body:
+        noRuntimeHtml(s) +
+        `<div class="sa-acts"><button type="button" class="den-btn primary" data-act="reread">${esc(t("sa.retry"))}</button></div>`,
       autoStart: false,
       terminal: null,
     };
-  if (s.fresh && !o.popup)
+  if (s.neverStarted && !o.popup)
     return {
       sub,
       body: `<p class="note" data-note="starting">${esc(t("sa.starting"))}</p>${readsOnly}`,
       autoStart: true,
+      terminal: null,
+    };
+  if (s.problem)
+    return {
+      sub,
+      body: whyHtml(s, false) + readsOnly + freshBtn,
+      autoStart: false,
       terminal: null,
     };
   return {
@@ -74,6 +83,29 @@ export function serverAgentView(s, o = {}) {
     autoStart: false,
     terminal: null,
   };
+}
+
+function whyHtml(s, running) {
+  const { kind, text } = s.problem;
+  const line =
+    kind === "login"
+      ? t("sa.why.login")
+      : text
+        ? t("sa.why.stopped", { why: text })
+        : t("sa.why.silent");
+  const signIn =
+    kind !== "login"
+      ? ""
+      : running
+        ? `<button type="button" class="den-btn primary" data-act="sign-in">${esc(t("sa.signIn"))}</button> `
+        : `<a class="den-btn primary" data-act="sign-in" href="/server-agent?settings=agents">${esc(t("sa.signIn"))}</a> `;
+  const retry = running
+    ? ""
+    : `<button type="button" class="den-btn${kind === "login" ? "" : " primary"}" data-act="start">${esc(t("sa.retry"))}</button>`;
+  return (
+    `<div class="note bad" data-note="stopped-why" data-kind="${esc(kind)}" role="alert">` +
+    `<p>${esc(line)}</p>${signIn}${retry}</div>`
+  );
 }
 
 function noRuntimeHtml(s) {
@@ -234,10 +266,19 @@ async function refresh() {
     void start();
     return;
   }
-  if (st.autoTried && !v.terminal && v.autoStart && st.rereads < REREADS) {
-    st.rereads++;
-    setTimeout(() => void refresh(), 1000);
+  if (st.autoTried && !v.terminal && v.autoStart) {
+    if (st.rereads < REREADS) {
+      st.rereads++;
+      setTimeout(() => void refresh(), 1000);
+    } else failed(st.status?.state ?? "");
   }
+}
+
+function failed(why) {
+  const body = st.root.querySelector("#sa-body");
+  body.innerHTML =
+    `<div class="note bad" data-note="failed" role="alert"><p>${esc(t("sa.failed", { why, cli: CLI }))}</p>` +
+    `<button type="button" class="den-btn primary" data-act="start">${esc(t("sa.retry"))}</button></div>`;
 }
 
 async function start(button) {
@@ -251,9 +292,7 @@ async function start(button) {
   } catch (err) {
     st.starting = false;
     void release();
-    const body = st.root.querySelector("#sa-body");
-    const why = err?.message ?? String(err);
-    body.innerHTML = `<p class="note bad" data-note="failed" role="alert">${esc(t("sa.failed", { why, cli: CLI }))}</p>`;
+    failed(err?.message ?? String(err));
     return;
   }
   st.starting = false;
@@ -517,6 +556,8 @@ export async function mountServerAgentPage(root) {
     const b = e.target.closest("button[data-act]");
     if (b?.dataset.act === "start") void start(b);
     if (b?.dataset.act === "fresh") void startFresh(b);
+    if (b?.dataset.act === "reread") void refresh();
+    if (b?.dataset.act === "sign-in") st.pane?.term?.focus();
     if (b?.dataset.act === "trust-yes" || b?.dataset.act === "trust-no")
       void answerTrust(b.dataset.act === "trust-yes" ? "yes" : "no", b);
   });

@@ -1643,6 +1643,18 @@ function openPersonaChange(r) {
   });
 }
 
+async function startServerRow(button) {
+  const release = window.denShell?.holdDots?.(button) ?? (() => {});
+  try {
+    await window.denShell.api("POST", "/api/server-agent/start", {});
+    await refresh();
+  } catch (err) {
+    window.denShell?.errorToast?.(err);
+  } finally {
+    void release();
+  }
+}
+
 async function openStart(bring = false, change = null) {
   const dlg = $d("#ag-dlg");
   if (!dlg || dlg.open) return;
@@ -2702,6 +2714,8 @@ export async function mountAgentsPage(root) {
       if (which === "show-all") return void showAllActive();
       if (which === "switch-back") return void switchBack();
       if (which === "retry-list") return void refresh();
+      if (which === "new-agent") return void openStart();
+      if (which === "start-server") return void startServerRow(act);
       if (which === "helpers-toggle") return void toggleHelpers(act);
       if (which === "mark-seen") return void markAllSeen();
       if (which === "reorder") {
