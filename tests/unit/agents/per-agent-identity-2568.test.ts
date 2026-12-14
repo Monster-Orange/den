@@ -116,9 +116,19 @@ describe("an agent's sandbox (issue 2568)", () => {
 
 describe("Doctor (issue 2568)", () => {
   it("adds one row for each agent with its own identity", async () => {
+    const before = process.env.DEN_HOME;
+    const state = (await rig()).deps.stateDir!();
+    fs.mkdirSync(path.join(state, "agents"), { recursive: true });
+    fs.writeFileSync(
+      path.join(state, "agents", "planner.json"),
+      JSON.stringify({ id: "planner", session: {} }),
+    );
+    process.env.DEN_HOME = state;
     const r = await githubIdentityRows({ PATH: "/usr/bin:/bin" }, () =>
       user({ github_agents: { planner: { token: "env:DEN_UNSET" } } }),
     );
+    if (before === undefined) delete process.env.DEN_HOME;
+    else process.env.DEN_HOME = before;
     expect(r.checks.map((c) => [c.id, c.code, c.status])).toEqual([
       ["agents-github", "own", "ok"],
       ["agents:github:planner", "unreadable", "warn"],
