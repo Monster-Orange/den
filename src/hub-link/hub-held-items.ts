@@ -106,6 +106,7 @@ export class HeldItems {
   private readonly told: Set<string>;
   private readonly said = new Set<string>();
   private busy = false;
+  readonly sink = { held: (v: unknown) => this.take(v) };
 
   constructor(private readonly d: HeldDeps) {
     this.told = new Set(readTold(d.file));

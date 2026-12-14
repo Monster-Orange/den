@@ -471,8 +471,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
         })(),
       list: async (after) => {
         const a = await hubAndToken();
-        const take = { held: (v: unknown) => held.take(v) };
-        return a ? hub.hubListDeliveries(a.url, a.token, after, take) : [];
+        return a ? hub.hubListDeliveries(a.url, a.token, after, held.sink) : [];
       },
       ack: async (id, body) => {
         const a = await hubAndToken();
