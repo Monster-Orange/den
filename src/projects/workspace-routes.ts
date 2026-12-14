@@ -816,12 +816,7 @@ export async function handleWorkspaceRoutes(
     const wsName = url.searchParams.get("name");
     if (!wsName) return send400(res, "name required");
     const name = resolveWorkspaceInput(wsName);
-    let agents: Awaited<ReturnType<typeof workspaceAgents>> = [];
-    try {
-      agents = await workspaceAgents(wsAgentsDeps(), name);
-    } catch {
-      /* empty */
-    }
+    const agents = await workspaceAgents(wsAgentsDeps(), name).catch(() => []);
     return sendJson(res, { ...computeCleanupTargets(name), agents });
   }
 
