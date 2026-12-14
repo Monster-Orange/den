@@ -74,3 +74,11 @@ export function syncAgentGrantNote(
     link: AGENT_GRANT_NOTE_LINK,
   });
 }
+
+export function moveAgentsNotCovered(
+  stateDir: string,
+  from: string,
+  to: string,
+): void {
+  if (agentsNotCovered(stateDir, from)) markAgentsNotCovered(stateDir, to);
+}

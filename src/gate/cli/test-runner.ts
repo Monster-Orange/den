@@ -2,6 +2,7 @@
 import { spawn } from "child_process";
 import chalk from "chalk";
 import { spawnStreaming as sharedSpawnStreaming } from "../../shared/process/spawn-streaming.js";
+import { commandEnv } from "../../shared/process/login-env.js";
 import * as fs from "fs";
 import * as path from "path";
 import type { Pillar, Environment } from "../../shared/types/index.js";
@@ -82,7 +83,7 @@ export class TestRunner {
       BASE_API_URL: _baseApiUrl,
       BASE_URL: _baseUrl,
       ...rest
-    } = process.env;
+    } = commandEnv();
     return rest;
   }
 
@@ -173,7 +174,7 @@ export class TestRunner {
       case "suites": {
         const [step] = this.pillarBuilders[options.pillar](
           options,
-          { ...process.env, E2E_ENVIRONMENT: options.environment },
+          { ...commandEnv(), E2E_ENVIRONMENT: options.environment },
           undefined,
           "",
         );
@@ -242,7 +243,7 @@ export class TestRunner {
     }
 
     const env = {
-      ...process.env,
+      ...commandEnv(),
       E2E_ENVIRONMENT: options.environment,
       ...(options.useLocalCheckout ? { USE_LOCAL_CHECKOUT: "1" } : {}),
     };
@@ -287,7 +288,7 @@ export class TestRunner {
     options: TestRunOptions,
   ): Promise<{ success: boolean; exitCode: number }> {
     const stageEnv = {
-      ...process.env,
+      ...commandEnv(),
       E2E_ENVIRONMENT: options.environment,
     };
 
@@ -348,10 +349,7 @@ export class TestRunner {
       makeTarget = "test-smk-all";
     }
 
-    const env = {
-      ...process.env,
-      E2E_ENVIRONMENT: options.environment,
-    };
+    const env = { ...commandEnv(), E2E_ENVIRONMENT: options.environment };
 
     console.log(chalk.gray(`Environment: ${options.environment}`));
 
@@ -400,7 +398,7 @@ export class TestRunner {
     options: TestRunOptions,
   ): Promise<{ success: boolean; exitCode: number }> {
     const env: NodeJS.ProcessEnv = {
-      ...process.env,
+      ...commandEnv(),
       E2E_ENVIRONMENT: options.environment,
     };
 
@@ -451,7 +449,7 @@ export class TestRunner {
     options: TestRunOptions,
   ): Promise<{ success: boolean; exitCode: number }> {
     const env: NodeJS.ProcessEnv = {
-      ...process.env,
+      ...commandEnv(),
       E2E_ENVIRONMENT: options.environment,
     };
     console.log(
@@ -908,7 +906,6 @@ export class TestRunner {
     if (!builder) return [];
     return builder(options, baseEnv, explicitBaseUrlForCmd, resolvedApiBaseUrl);
   }
-
 
   private pillarBuilders: Record<
     Pillar,
