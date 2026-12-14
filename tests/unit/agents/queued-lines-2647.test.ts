@@ -7,6 +7,7 @@ import {
 } from "../../../src/agents/agent-ops.js";
 import { SeenDeliveries } from "../../../src/hub-link/hub-delivery.js";
 import { DeliveryLoop } from "../../../src/hub-link/hub-delivery-loop.js";
+import { tellBack } from "../../../src/updates/server-restart.js";
 import { tellLead } from "../../../src/ui/server/lead-routing.js";
 import "../../../src/shared/agents/runtimes.js";
 import { cleanupRigs, rig, settle } from "./helpers/rig.js";
@@ -61,4 +62,45 @@ describe("issue 2647: a one-off line waits in the same queue as a notice", () =>
     await loop.pump();
     expect(typed()).toBe(1);
   }, 60_000);
+});
+
+describe("issue 2647: a restart line is never typed into a busy agent", () => {
+  async function run(queued: boolean[], states: string[]) {
+    let clock = 0;
+    const typed: string[] = [];
+    const handed: string[] = [];
+    const told = await tellBack("line-2647", {
+      state: async () => (states.shift() ?? "busy") as never,
+      type: async (t) => {
+        typed.push(t);
+        return true;
+      },
+      queue: async (t) => {
+        handed.push(t);
+        return queued.shift() ?? false;
+      },
+      waitMs: 2000,
+      pollMs: 1000,
+      now: () => clock,
+      sleep: async (ms) => {
+        clock += ms;
+      },
+    });
+    return { told, typed, handed };
+  }
+
+  it("still busy when the wait ends: handed to the queue, not typed", async () => {
+    expect(await run([true], [])).toEqual({
+      told: "told",
+      typed: [],
+      handed: ["line-2647"],
+    });
+  });
+
+  it("no queue can take it: it waits for idle", async () => {
+    expect(await run([], ["busy", "busy", "busy", "idle"])).toMatchObject({
+      told: "told",
+      typed: ["line-2647"],
+    });
+  });
 });

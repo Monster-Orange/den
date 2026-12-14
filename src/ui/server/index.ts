@@ -1,4 +1,5 @@
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
+import { queueLine } from "../../hub-link/queued-line.js";
 import {
   activateProject,
   createEmptyProject,
@@ -5004,6 +5005,7 @@ async function tellHeldAsker(agent: string, text: string): Promise<string> {
         ? ops.serverAgentInputState(d)
         : ops.agentInputState(d, agent, typingHeldIds()),
     type: (t) => ops.typeIntoAgent(d, agent, t, { recordId }),
+    queue: (t) => queueLine(getStateDir(), agent, t),
     dialog: () =>
       server
         ? ops.serverAgentDialogOpen(d)
@@ -10959,6 +10961,7 @@ async function serverBack(): Promise<void> {
       told = await tellBack(text, {
         state: () => ops.serverAgentInputState(d),
         type: (t) => ops.typeIntoAgent(d, SERVER_AGENT_ID, t),
+        queue: (t) => queueLine(getStateDir(), SERVER_AGENT_ID, t),
         dialog: () => ops.serverAgentDialogOpen(d),
         held: () => {
           serverLog(
