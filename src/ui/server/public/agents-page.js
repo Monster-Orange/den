@@ -23,7 +23,7 @@ import { removeAllStopped } from "/agents-remove-all.js";
 import { reconnectOptions } from "/pane-reconnect.js";
 
 import { makeComposer } from "/agent-composer.js";
-import { listOrderable, pinnable } from "/agent-order.js";
+import { orderable } from "/agent-order.js";
 import { wireDrag } from "/agents-drag.js";
 import { moveDir, moveOrder, orderItems, pinItems, pinRow } from "/agents-order-actions.js";
 
@@ -626,10 +626,7 @@ function wireOrder(agl) {
     if (!pin && e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
     const b = e.target.closest?.("button.agr[data-id]");
     const r = b ? rowOf(b.dataset.id) : null;
-    const can = pin
-      ? pinnable(r)
-      : listOrderable(r, SERVER_WS, st.by === "mine");
-    if (!can) return;
+    if (!orderable(r, SERVER_WS)) return;
     e.preventDefault();
     if (pin) void pinRow(r, !r.pinned, true);
     else void moveDir(r, e.key === "ArrowUp" ? "up" : "down", true);
