@@ -1208,6 +1208,10 @@
       "process_lookup.retry_seconds"
     ]
   },
+  "server.maintainer": {
+    "scope": "user",
+    "keys": []
+  },
   "server.menu_load_timeout": {
     "scope": "user",
     "keys": [
@@ -1282,6 +1286,12 @@
     "scope": "user",
     "keys": [
       "server_agent_pin_commit"
+    ]
+  },
+  "server.team_version": {
+    "scope": "user",
+    "keys": [
+      "server_agent_team_version"
     ]
   },
   "server.self_update": {
