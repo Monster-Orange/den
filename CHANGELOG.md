@@ -8,12 +8,14 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- A project's point of contact is told when an action in Hub is waiting for a person's decision (issue 2600). It can't approve or deny it.
 - A release publishes itself once its test bed passes it: a new job on the release owner's machine makes the signed version commit and starts the release (issue 2477). A required item (`.github/release-required-items`) now needs its own `release/bed-item/<number>` success for that dev tag, or the release is refused. Install it with `node scripts/train-promote.mjs install <a clean checkout>`. A refused step, or no release 15 minutes after a pass, rings the bell and tells the project's lead agent.
 - Agents and scripts can post to Den's bell with `den notifications post`, and the daily train posts its alerts there unless `DEN_TRAIN_ALERT_CMD` is set (issue 2493). An agent's post is marked with its name.
 - One agent can have its own GitHub identity, set in `agents.github_agents.<agent-id>`, and a new page, `docs/agents-machine-account.md`, says how to set up a machine account (issue 2568).
 
 ### Changed
 
+- A merged pull request no longer ends a worker unless you turn that on (issue 2619): `on_pr_merged` is now off by default. To keep the old behaviour, set `agents.rotate.on_pr_merged: true`.
 - A Hub decision on a held change now reaches the agent in the same shape as Den's own: one `held:` line with the held id, kind, decision, who, when, note, what was asked, the result link and the result (issue 2400). A Hub that sends no such object delivers as before.
 - Agents: commands run with the project's environment (issue 2507).
 - Settings has a row, When the maintainer moves this Den to a new version: Notify me, Ask then update (the default), Update by itself, or Off (issue 2443). Searching update, maintainer or version lists it. The bell says who moved this Den to a new version. Settings also says who maintains this Den's version, or that you do. Updates and restarts run only between your agent's turns.
@@ -21,6 +23,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- With it on, Den keeps a worker that still has saved work (issue 2619), and the list says why. An agent Den ended looks different from one you stopped, and removing one with saved work asks first and names what would be lost.
+- Den now records it when it ends a worker whose pull requests are merged, and tells you, with a Resume button (issue 2618). The project's point of contact is told too.
 - The groups check (gate/750.mjs) reads the agents page's view switch as it is now. By group passes when it is pressed with By project beside it, whatever other views the switch offers, and "no group UI" means no By group button and no group sections, not no switch at all (issue 750).
 - A second Den on another domain can no longer take the name of a stack that was started before 0.4.107 and is still running (issue 2616).
 - A Den can always stop a stack it holds the claim on, even once another Den routes one of its hosts (issue 2617). Starting and restarting are still refused.
