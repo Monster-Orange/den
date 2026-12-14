@@ -6,6 +6,9 @@ import * as ops from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { listedSessions } from "../../../src/sessions/session-routes.js";
 import { waitingLines } from "../../../src/doctor/waiting-lines.js";
+import { screensOf } from "../../../src/notifications/stuck-dialogs.js";
+import { dialogLine } from "../../../src/shared/agents/trust-prompt.js";
+import { denClaude } from "../../../src/shared/agents/den-claude.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);
@@ -136,4 +139,34 @@ describe("issue 2592: agents held on the other-account dialog", () => {
     for (const id of ids) expect(text).toContain(id);
     expect(text).toMatch(/\b2\b/);
   }, 30_000);
+});
+
+describe("a screen the other-login note covers", () => {
+  const LIST =
+    CLEAR +
+    "This session belongs to another account, so nothing was sent.\r\n" +
+    "Send a message to choose which account to use.\r\n\r\n" +
+    " ❯ 1. Stay\r\n   2. Switch\r\n\r\n" +
+    " Enter to confirm · Esc to cancel\r\n";
+
+  it("gets no second stuck-dialog note", async () => {
+    expect(dialogLine(LIST, denClaude)).not.toBeNull();
+    const [seen] = await screensOf(
+      {
+        list: () => Promise.resolve([{ ref: { id: "s1" } }]),
+        scrollback: () => Promise.resolve(Buffer.from(LIST)),
+      },
+      [
+        {
+          id: "a1",
+          workspace: "w",
+          runtime: "claude",
+          session: { id: "s1" } as never,
+          persona: "p",
+        },
+      ],
+      { waiting: () => undefined, turnAt: () => undefined },
+    );
+    expect(seen.named).toBe(true);
+  });
 });
