@@ -60,7 +60,7 @@ async function mount(width: number, names: Names | null): Promise<Page> {
     });
   });
   await p.goto("http://den.test/x");
-  await p.waitForSelector(".den-rail .den-ni", { state: "attached" });
+  await p.waitForSelector("#den-rail a", { state: "attached" });
   if (names)
     await p.evaluate((n) => {
       const shell = (
@@ -100,18 +100,18 @@ interface Part {
 function measure(p: Page): Promise<Record<string, Part>> {
   return p.evaluate(() => {
     const sels: Record<string, string> = {
-      companyCaption: "#org-crumb .den-k",
-      companyName: "#org-crumb .den-org-name",
-      projectCaption: "#ws-pill .den-k",
-      projectName: "#ws-pill .den-vn",
-      envCaption: "#env-btn .den-k",
-      envName: "#env-btn .den-vn",
+      companyCaption: "#org-crumb > :first-child",
+      companyName: "#org-crumb > :nth-child(2)",
+      projectCaption: "#ws-pill > :first-child",
+      projectName: "#ws-pill > :nth-child(2) > :first-child",
+      envCaption: "#env-btn > :first-child",
+      envName: "#env-btn > :nth-child(2) > :first-child",
       company: "#org-crumb",
       project: "#ws-pill",
       env: "#env-btn",
       search: "#den-search",
-      chips: ".den-top .den-chips",
-      brand: ".den-top .den-brand",
+      chips: "header > div:last-child",
+      brand: "#den-menu-btn + a",
     };
     const out: Record<string, unknown> = {};
     for (const [key, sel] of Object.entries(sels)) {
@@ -197,7 +197,7 @@ describe("2749: the top bar shows full company and project names", () => {
     };
     expect(await w(p)).toBeLessThan(await w(wide));
     expect(await p.isVisible("#den-search kbd")).toBe(true);
-    expect(await p.isVisible("#den-search .den-search-ic")).toBe(true);
+    expect(await p.isVisible("#den-search > :last-child")).toBe(true);
     const hit = await p.$eval("#den-search", (el) => {
       const b = el.getBoundingClientRect();
       const at = document.elementFromPoint(
@@ -228,7 +228,7 @@ describe("2749: the top bar shows full company and project names", () => {
     const m = await measure(p);
     expect(m.projectName!.cut).toBe(true);
     expect(overlaps(m)).toEqual([]);
-    expect(await p.getAttribute("#ws-pill .den-vn", "title")).toBe(long);
+    expect(await p.getAttribute("#ws-pill > :nth-child(2) > :first-child", "title")).toBe(long);
     await p.context().close();
   });
 
@@ -238,7 +238,7 @@ describe("2749: the top bar shows full company and project names", () => {
     await p.setViewportSize({ width: 1280, height: 800 });
     await p.waitForFunction(
       () =>
-        document.querySelector("#ws-pill .den-k")!.getBoundingClientRect()
+        document.querySelector("#ws-pill > :first-child")!.getBoundingClientRect()
           .width > 1,
     );
     expect(hiddenOrCut(await measure(p), LABELS)).toEqual([]);
@@ -251,7 +251,7 @@ describe("2749: the top bar shows full company and project names", () => {
     const m = await measure(p);
     expect(hiddenOrCut(m, ["companyName", "projectName"])).toEqual([]);
     expect(m.companyName!.top).toBeGreaterThan(m.search!.top + 20);
-    expect(await p.isVisible("#den-search .den-search-ph")).toBe(false);
+    expect(await p.isVisible("#den-search > :first-child")).toBe(false);
     const search = await p.$eval("#den-search", (el) => {
       const s = getComputedStyle(el);
       return [s.borderTopColor, s.backgroundColor];
@@ -260,7 +260,7 @@ describe("2749: the top bar shows full company and project names", () => {
     const gap = await p.evaluate(
       () =>
         document.getElementById("den-content")!.getBoundingClientRect().top -
-        document.querySelector(".den-top")!.getBoundingClientRect().bottom,
+        document.querySelector("header")!.getBoundingClientRect().bottom,
     );
     expect(gap).toBeGreaterThanOrEqual(0);
     await p.context().close();
@@ -280,10 +280,10 @@ describe("2749: the top bar shows full company and project names", () => {
         { label: PROJECT, items: [], names: [], isDefault },
       );
     await set(true);
-    expect(await p.$$("#ws-pill .den-vn + .den-vtag")).toHaveLength(1);
-    expect(await p.textContent("#ws-pill .den-vn")).toBe(PROJECT);
+    expect(await p.$$("#ws-pill [data-default-tag]")).toHaveLength(1);
+    expect(await p.textContent("#ws-pill > :nth-child(2) > :first-child")).toBe(PROJECT);
     await set(false);
-    expect(await p.$$("#ws-pill .den-vtag")).toHaveLength(0);
+    expect(await p.$$("#ws-pill [data-default-tag]")).toHaveLength(0);
     await p.context().close();
   });
 });

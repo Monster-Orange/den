@@ -6876,6 +6876,7 @@
     if (!tag) {
       tag = document.createElement("span");
       tag.className = "den-vtag";
+      tag.setAttribute("data-default-tag", "");
       vn.parentNode.insertBefore(tag, vn.nextSibling);
     }
     tag.textContent = t("ws.defaultTag");
