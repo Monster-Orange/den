@@ -283,6 +283,7 @@ export {
   typeIntoAgent,
   startPlainSession,
 } from "./input-cli.js";
+export { accountTick } from "./account-held.js";
 export type { TrustEvent, PlainStarted } from "./input-cli.js";
 export {
   ROTATION_TICK_MS,

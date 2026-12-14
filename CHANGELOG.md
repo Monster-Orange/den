@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- Agents stopped on the runtime's "This session belongs to another account" dialog are no longer silent: one bell note says how many, Doctor names them, and each row on the Agents page says why. Den presses no key; answer the dialog in each agent (issue 2592).
 - Commands Den runs get your login shell's environment (PATH, tool homes); Settings › Server turns it off or skips names (issue 2507).
 
 ### Fixed
