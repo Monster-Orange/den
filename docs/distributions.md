@@ -3031,9 +3031,11 @@ With the service installed, `web` works through launchd. `web restart`
 restarts the job (`launchctl kickstart -k`) and names its new pid and the
 service's log. `web up` starts the job when it isn't answering. `web down`
 refuses, because launchd would only start it again: use `service
-uninstall` to stop it. Under `always`, restarting needs sudo, so `web
-restart` prints the `sudo launchctl kickstart -k system/<label>` line for
-you to run.
+uninstall` to stop it. Under `always`, `launchctl kickstart` needs sudo, so
+`web restart` ends the job's own process instead and launchd starts it again
+(the job runs as you). An update and `den_restart_server` restart the same way.
+Only when that process can't be signalled does `web restart` print the `sudo
+launchctl kickstart -k system/<label>` line for you to run.
 
 ### Login or always
 

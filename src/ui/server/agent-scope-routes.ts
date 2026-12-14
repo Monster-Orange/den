@@ -150,6 +150,7 @@ export const AGENT_SCOPE_ROUTES: Readonly<Record<string, AgentScopeEntry>> = {
   "POST /api/agents/self/view": OWN("its own view"),
   "POST /api/agents/self/attention": OWN("its own"),
   "POST /api/agents/self/issue-write": OWN("its own"),
+  "POST /api/agents/self/bell-post": OWN("its own"),
   "GET /api/agents/self/github-watches": OWN("its own"),
   "POST /api/agents/self/github-watches": OWN("its own"),
   "POST /api/agents/self/github-watches/cancel": OWN("its own"),
