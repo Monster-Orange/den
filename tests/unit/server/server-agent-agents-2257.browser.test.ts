@@ -77,24 +77,19 @@ describe("issue 2257: the server agent from /agents with a project picked", () =
     await p.context().close();
   }, 90_000);
 
-  it("a project picked: one entry links to /server-agent", async () => {
-    if (!browser) return;
-    const p = await page("/agents?project=north");
-    const a = p.locator('[data-note="server-agent"] a[href="/server-agent"]');
-    await a.waitFor({ timeout: 20_000 });
-    expect(await a.count()).toBe(1);
-    await p.context().close();
-  }, 90_000);
-
-  it("all projects: the server agent's own row, no entry", async () => {
-    if (!browser) return;
-    const p = await page("/agents");
-    await pick(p, "all");
-    await p.goto(`${s!.base}/agents`);
-    await p.waitForSelector(`[data-id="${terminal}"]`, { timeout: 20_000 });
-    expect(await p.locator('[data-note="server-agent"]').count()).toBe(0);
-    await p.context().close();
-  }, 90_000);
+  for (const [view, at] of [
+    ["a project picked", "/agents?project=north"],
+    ["all projects", "/agents"],
+  ] as const)
+    it(`${view}: the server agent's own row is in its group`, async () => {
+      if (!browser) return;
+      const p = await page(at);
+      await p.waitForSelector(`#agl [data-server] [data-id="${terminal}"]`, {
+        timeout: 20_000,
+      });
+      expect(await p.locator(`#agl [data-id="${terminal}"]`).count()).toBe(1);
+      await p.context().close();
+    }, 90_000);
 
   it("Open in Agents with a project picked: the pane opens and stays open", async () => {
     if (!browser) return;
@@ -119,7 +114,7 @@ describe("issue 2257: the server agent from /agents with a project picked", () =
     expect({
       pane: await pane.count(),
       project: new URL(p.url()).searchParams.get("project"),
-    }).toEqual({ pane: 1, project: null });
+    }).toEqual({ pane: 1, project: "north" });
     await p.context().close();
   }, 90_000);
 

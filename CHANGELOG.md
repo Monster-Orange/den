@@ -23,6 +23,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A new Den now starts its own agent. The first time you open a Den that never started it, the home page is that agent's page and the agent starts, with or without projects. The sidebar has the "<name> agent" entry again, first under Develop, and Agents always lists it first, with Start when it isn't there. A start that fails says why, with Sign in and Try again, and never stays on "Starting the agent…". A Den with no agents says so and offers New agent on Agents, a project's page and the top bar. Doctor warns when the agent was never started (`server_agent`), and Settings › Server has its row. (issues 2753, 2257)
 - A browser test of the rotation callout no longer fails at random (issue 2725). Its agent was idle, so the server's rotation timer could take the queued handoff away before the page showed it.
 - With it on, Den keeps a worker that still has saved work (issue 2619), and the list says why. An agent Den ended looks different from one you stopped, and removing one with saved work asks first and names what would be lost.
 - Den now records it when it ends a worker whose pull requests are merged, and tells you, with a Resume button (issue 2618). The project's point of contact is told too.

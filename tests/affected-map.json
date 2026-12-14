@@ -527,6 +527,20 @@
       "src/approvals/approval-policy.ts",
       "src/shared/settings-cli-rows.ts"
     ],
+    "tests/unit/server/first-agent-2753.browser.test.ts": [
+      "src/ui/server/public/server-agent-page.js",
+      "src/ui/server/public/agents-list.js",
+      "src/ui/server/public/agents-page.js",
+      "src/ui/server/public/agents-section.js",
+      "src/page-frame/ui/shell.js",
+      "src/ui/cli/server-agent-ops.ts",
+      "src/shared/agents/server-agent-problem.ts",
+      "src/sessions/session-routes.ts"
+    ],
+    "tests/unit/server/server-agent-agents-2257.browser.test.ts": [
+      "src/ui/server/public/agents-list.js",
+      "src/ui/server/public/agents-page.js"
+    ],
     "tests/unit/server/server-agent-links-1811.browser.test.ts": [
       "src/shared/agent-links.ts",
       "src/ui/server/public/server-agent-page.js"
