@@ -252,7 +252,9 @@ describe("after setup", () => {
     expect(await row.locator('[data-ptag="server"]').count()).toBe(1);
     expect(
       await p.evaluate(() =>
-        document.querySelector("#agl .wsg")?.hasAttribute("data-server"),
+        document
+          .querySelector("#agl [data-server], #agl [data-band]")
+          ?.hasAttribute("data-server"),
       ),
     ).toBe(true);
     await p.context().close();

@@ -81,7 +81,7 @@ describe("a Den that has projects and has never started its own agent", () => {
     if (!browser) return;
     const p = await open(den.s(), "/");
     expect(await shellPage(p)).toBe("server-agent");
-    await p.waitForSelector(".sa-term .xterm", { timeout: 20_000 });
+    await p.waitForSelector("#sa-pane [data-id]", { timeout: 20_000 });
     expect(den.s().made).toHaveLength(1);
     await p.goto(`${den.s().base}/`);
     expect(await shellPage(p)).not.toBe("server-agent");
@@ -97,30 +97,39 @@ describe("the sidebar and Agents before the agent has ever started", () => {
   it("the sidebar's first Develop entry is the agent's page", async () => {
     if (!browser) return;
     const p = await open(den.s(), "/agents");
-    const first = p.locator('#den-shell a[href="/server-agent"]').first();
-    await first.waitFor({ timeout: 20_000 });
-    const [mine, projects] = await Promise.all([
-      first.boundingBox(),
-      p.locator('#den-shell a[href="/local-dev"]').first().boundingBox(),
-    ]);
-    expect(mine!.y).toBeLessThan(projects!.y);
+    await p.waitForSelector('#den-shell a[data-nav="server-agent"]', {
+      state: "attached",
+      timeout: 20_000,
+    });
+    const order = await p.$$eval("#den-shell a[data-nav]", (xs) =>
+      xs.map((x) => (x as HTMLElement).dataset.nav),
+    );
+    expect(order.indexOf("server-agent")).toBeLessThan(
+      order.indexOf("local-dev"),
+    );
     await p.context().close();
   }, 60_000);
 
   it("lists it first with Start, in all projects and in one", async () => {
     if (!browser) return;
     const p = await open(den.s(), "/agents");
-    const row = p.locator("#agl .wsg").first();
+    const serverIsFirst = () =>
+      p.evaluate(
+        () =>
+          document
+            .querySelector("#agl [data-server], #agl [data-band]")
+            ?.hasAttribute("data-server") ?? false,
+      );
     await p
       .locator('#agl [data-act="start-server"]')
       .waitFor({ timeout: 20_000 });
-    expect(await row.getAttribute("data-server")).toBe("");
+    expect(await serverIsFirst()).toBe(true);
     await pick(p, "north");
     await p.goto(`${den.s().base}/agents?project=north`);
     await p
       .locator('#agl [data-act="start-server"]')
       .waitFor({ timeout: 20_000 });
-    expect(await row.getAttribute("data-server")).toBe("");
+    expect(await serverIsFirst()).toBe(true);
     expect(den.s().made).toHaveLength(0);
     await p.click('#agl [data-act="start-server"]');
     await p.locator("#agl [data-server] [data-id]").waitFor({
@@ -138,7 +147,7 @@ describe("a start that fails", () => {
   it("never stays on Starting: says why, with Sign in and Try again", async () => {
     if (!browser) return;
     const p = await open(den.s(), "/server-agent");
-    await p.waitForSelector(".sa-term .xterm", { timeout: 20_000 });
+    await p.waitForSelector("#sa-pane [data-id]", { timeout: 20_000 });
     const pty = den.s().made[0];
     pty.emit("\r\nInvalid API key · Please run /login\r\n");
     pty.exit(1);
@@ -148,7 +157,7 @@ describe("a start that fails", () => {
     expect(await p.locator('[data-note="starting"]').count()).toBe(0);
     expect(await p.locator('[data-act="sign-in"]').isVisible()).toBe(true);
     await p.click('[data-act="start"]');
-    await p.waitForSelector(".sa-term .xterm", { timeout: 20_000 });
+    await p.waitForSelector("#sa-pane [data-id]", { timeout: 20_000 });
     expect(den.s().made.length).toBeGreaterThan(1);
     expect(errors).toEqual([]);
     await p.context().close();
@@ -236,7 +245,7 @@ describe("point 5: a brand-new Den reaches a running agent with no typed command
   it("first load ends with the agent running", async () => {
     if (!browser) return;
     const p = await open(den.s(), "/");
-    await p.waitForSelector(".sa-term .xterm", { timeout: 20_000 });
+    await p.waitForSelector("#sa-pane [data-id]", { timeout: 20_000 });
     const state = await p.evaluate(async () => {
       const r = await fetch("/api/server-agent");
       return ((await r.json()) as { state: string }).state;

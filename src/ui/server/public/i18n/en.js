@@ -134,7 +134,8 @@
     "ag.keep.why.work": "changes not merged",
     "ag.keep.why.unreadable": "Den can't check for saved work",
     "bell.resume": "Resume",
-    "bell.m.workerEnded": "{name} was ended: its pull requests are merged or closed ({prs})",
+    "bell.m.workerEnded":
+      "{name} was ended: its pull requests are merged or closed ({prs})",
     "busy.agResW": "Resuming {id}…",
     "busy.agResS": "Done: {id} resumed.",
     "busy.agResF": "Couldn't resume {id}.",
@@ -176,13 +177,67 @@
     "ag.why.member": "Group member ({role})",
     "ag.why.inGroup": "{group} member",
     "ag.why.persona": "Standing persona",
+    "set.server.server_agent": "__DEN_TITLE__ agent",
+    "set.server.server_agent.d":
+      "__DEN_TITLE__'s own agent. It handles new versions and helps set __DEN_TITLE__ up. Only a person can start it.",
+    "set.ui.saNone": "Not started. Nothing handles new versions until it runs.",
+    "set.ui.saRunning": "Running.",
+    "set.ui.saStopped": "Stopped.",
+    "set.ui.saStart": "Start",
+    "set.ui.saOpen": "Open",
+    "ag.new": "New agent",
+    "ag.server.start": "Start",
+    "ag.none.yet": "No agents yet",
+    "ag.none.den":
+      "This __DEN_TITLE__ has no agents yet. Start one to ask it to set up {ws}.",
+    "sa.why.login": "Claude needs a login.",
+    "sa.why.stopped": "It stopped: {why}",
+    "sa.why.silent": "It stopped without saying why.",
+    "sa.signIn": "Sign in",
+    "sa.retry": "Try again",
+    "sa.sub.fresh":
+      "Let's set up __DEN_TITLE__. It reads only until you allow a write.",
+    "sa.sub":
+      "For anything about this server: add a repo, fix a failing service, change a setting, or explain what's running.",
+    "sa.login":
+      "If Claude asks you to log in, log in here. Then {name} starts.",
+    "sa.trust": "The agent asks whether to trust its folder, {folder}.",
+    "sa.trust.yes": "Trust",
+    "sa.trust.no": "Not now",
+    "sa.trust.wait":
+      "The agent waits until you answer, here or in its terminal.",
+    "sa.model": "Model",
+    "sa.readsOnly":
+      "It changes __DEN_TITLE__ through its own tools, and commits only the distribution's own files. Each change asks you first, in this browser.",
+    "sa.starting": "Starting the agent…",
+    "sa.idle": "{name} isn't running.",
+    "sa.start": "Start",
+    "sa.fresh": "Start fresh",
+    "sa.fresh.h": "Start fresh?",
+    "sa.fresh.q": "This ends the {name}'s conversation. Start a new one?",
+    "sa.fresh.cancel": "Cancel",
+    "sa.fresh.go": "Start fresh",
+    "sa.fresh.w": "Starting a new {name}…",
+    "sa.fresh.done": "Done: a new {name} is running.",
+    "sa.fresh.fail": "Couldn't start a new {name}.",
+    "sa.failed": "It didn't start: {why}. {cli} agents doctor says more.",
+    "sa.unread": "Couldn't read the agent's status. Is the web server running?",
+    "sa.none.h": "No runtime can run the agent yet",
+    "sa.none":
+      "The agent runs on an agent CLI from the runtime catalog. Install one, log in to it once, then reload this page.",
+    "sa.noTools": "can't use __DEN_TITLE__'s tools yet",
+    "sa.manual.h": "Or set it up yourself",
+    "sa.manual": "Every step the agent takes is also a command. In a terminal:",
+    "sa.runsOn": "Runs on",
+    "sa.openAgents": "Open in Agents",
+    "sa.newProject": "New project",
+    "sa.saved": "Saved. The agent uses it from its next start.",
   };
 })((window.denMessages = window.denMessages || {}));
 
 (function (m) {
   Object.assign(m.en, {
-    "bell.m.hubFollowed":
-      "Hub moved to {url}",
+    "bell.m.hubFollowed": "Hub moved to {url}",
     "bell.m.hubFollowBadAddress":
       "Hub gave a new address that isn't a plain https address ({url}). Den keeps using the old address.",
     "bell.m.hubFollowNoChallenge":
@@ -223,8 +278,7 @@
     "op.removeBody": "Agents started from now on can't read 1Password.",
     "gh.field": "Token (ghp_… or github_pat_…)",
     "gh.removeTitle": "Remove the GitHub token?",
-    "gh.removeBody":
-      "Agents started from now on work as you on GitHub again.",
+    "gh.removeBody": "Agents started from now on work as you on GitHub again.",
     "gh.err.write":
       "Den couldn't write the token file on this machine. Check that the disk isn't full, then save again.",
     "gh.err.token":
@@ -250,16 +304,12 @@
     "set.agents.my_order": "My order",
     "set.agents.my_order.d": "Set by dragging on the Agents page.",
     "set.agents.my_order.clear": "Reset my order",
-    "set.agents.list_view":
-      "Agents list view",
+    "set.agents.list_view": "Agents list view",
     "set.agents.list_view.d":
       "Need puts agents that want you first, Project groups them by project, My order keeps the order you set. Pinned agents stay on top in all three.",
-    "set.agents.list_view.o.need":
-      "Need",
-    "set.agents.list_view.o.project":
-      "Project",
-    "set.agents.list_view.o.mine":
-      "My order",
+    "set.agents.list_view.o.need": "Need",
+    "set.agents.list_view.o.project": "Project",
+    "set.agents.list_view.o.mine": "My order",
     "ag.markSeen": "Mark all seen",
     "ag.markedSeen": "{n} finished agents marked seen",
     "ag.markedSeen.one": "{n} finished agent marked seen",
@@ -300,7 +350,8 @@
 
 (function (m) {
   Object.assign(m.en, {
-    "set.server.team_version": "When the maintainer moves this __DEN_TITLE__ to a new version",
+    "set.server.team_version":
+      "When the maintainer moves this __DEN_TITLE__ to a new version",
     "set.server.team_version.d":
       "Notify me: the bell says so, and you update when you like. Ask, then update: __DEN_TITLE__ asks first, then updates and restarts between your agent's turns. Update by itself: it updates and restarts between your agent's turns. Off: nothing happens. A maintainer's __DEN_TITLE__ follows npm, not this.",
     "set.server.team_version.o.notify": "Notify me",

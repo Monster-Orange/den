@@ -137,13 +137,15 @@ export function serverAgentNeverStarted(stateDir: string): boolean {
   );
 }
 
-export async function homeIsServerAgent(
+export async function homePage(
   d: AgentsResolved,
   s: ServerAgentDeps = {},
-): Promise<boolean> {
-  if (await (s.fresh ?? freshDen)()) return true;
-  if (!serverAgentNeverStarted(d.stateDir())) return false;
-  return pickRuntime(await listRuntimes(d), undefined) !== null;
+): Promise<"server-agent.html" | "local-dev.html"> {
+  const agent =
+    (await (s.fresh ?? freshDen)()) ||
+    (serverAgentNeverStarted(d.stateDir()) &&
+      pickRuntime(await listRuntimes(d), undefined) !== null);
+  return agent ? "server-agent.html" : "local-dev.html";
 }
 
 function noteStarted(stateDir: string): void {
