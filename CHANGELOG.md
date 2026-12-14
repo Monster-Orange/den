@@ -25,8 +25,11 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - An agent's new test-slot requests no longer queue behind its own overrun slot, where it could not read the message asking it to free it (issue 2640). They are refused at once, naming the slot and how to end it, and the overrun also reaches the project's lead.
+- A browser test of the rotation callout no longer fails at random (issue 2725). Its agent was idle, so the server's rotation timer could take the queued handoff away before the page showed it.
 - With it on, Den keeps a worker that still has saved work (issue 2619), and the list says why. An agent Den ended looks different from one you stopped, and removing one with saved work asks first and names what would be lost.
 - Den now records it when it ends a worker whose pull requests are merged, and tells you, with a Resume button (issue 2618). The project's point of contact is told too.
+- The groups check (gate/750.mjs) now times every setup step, including the second Den's boot, the first agent's start, the bed's groups read and the polls after the held restart, and its time limit is now 300 s: the 204 s its waits can take by design plus 96 s for the steps with no wait of their own. It was 120 s, less than the waits alone (issue 2732).
+- The groups check (gate/750.mjs) logs each step of its second-Den setup with its time in ms, so a setup timeout names the slow step, and waits for its two stub agents together instead of one after the other (issue 2732).
 - The groups check (gate/750.mjs) reads the agents page's view switch as it is now. By group passes when it is pressed with By project beside it, whatever other views the switch offers, and "no group UI" means no By group button and no group sections, not no switch at all (issue 750).
 - A second Den on another domain can no longer take the name of a stack that was started before 0.4.107 and is still running (issue 2616).
 - A Den can always stop a stack it holds the claim on, even once another Den routes one of its hosts (issue 2617). Starting and restarting are still refused.
@@ -39,6 +42,10 @@ config and manifest changes a distribution must make to move to it under
 - An agent's commits carry the agents' own name, email and signing key, never the person's (issue 2541). A commit signed with another key is refused before it is made (`agent_unknown_signing_key`), and Doctor warns about a repo that signs commits while agents have no key (`agents:commit-key:<repo>`).
 - An agent that started while your Hub didn't answer now gets Hub's tools by itself once Hub is back, and Den restarts it at most once for that. An agent that already has Hub's tools is not restarted, even when a later call to Hub fails (issues 2276 and 2637).
 - A queued test run is no longer dropped when the test queue's lock stays busy (issue 2508). It keeps its place and tries again. A run that is already going is no longer killed when one of the gate's own periodic reads meets the busy lock; that read is skipped and tried again (issue 2566). The wait is now a setting under Test gate, and gate status and `den doctor` show any wait that ran past it in the last day.
+- Doctor warns when `agents.github_agents` names an id no agent has, such as a typo. Before, the agent meant got the shared identity and Doctor's row for the typo looked fine (issue 2721).
+- `agent_create` no longer answers ok when the new agent exits at once: it answers `exited_at_once` with the exit code and the agent's last lines (issue 2567).
+- Doctor warns before an agent's settings file reaches the runtime's size limit, and the refusal for a file that is too large says which list is the larger one and what to shorten (issue 2567).
+- Doctor no longer tells an install in the temp area to restart to join the install registry, and entries for installs that are gone leave the registry. An install on a disk that is only unplugged stays (issue 2567).
 
 ## [0.4.112] - 2026-12-14
 

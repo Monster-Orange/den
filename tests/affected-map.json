@@ -3965,7 +3965,10 @@
     },
     {
       "when": ["gate/2567.mjs"],
-      "run": ["tests/unit/test-infra/gate-2567-clauses.test.ts"],
+      "run": [
+        "tests/unit/gates/gate-2567-bash-rules.test.ts",
+        "tests/unit/test-infra/gate-2567-clauses.test.ts"
+      ],
       "why": "tests that load gate/2567.mjs"
     },
     {
@@ -4094,6 +4097,7 @@
       "run": [
         "tests/unit/gates/gate-750-hub-leg.test.ts",
         "tests/unit/gates/gate-750-real-read.test.ts",
+        "tests/unit/gates/gate-750-setup-timing.test.ts",
         "tests/unit/gates/gate-750-view-switch.test.ts"
       ],
       "why": "tests that load gate/750.mjs"
