@@ -49,7 +49,8 @@ describe("den-ui code input: codeInputHtml and normalizeCode", () => {
 
   it("groups default to two halves, and a host's groups that don't add up fall back to them", () => {
     const dashes = (html: string) => html.match(/den-code-dash/g)?.length ?? 0;
-    const boxes = (html: string) => html.match(/data-box\b(?!es)/g)?.length ?? 0;
+    const boxes = (html: string) =>
+      html.match(/data-box\b(?!es)/g)?.length ?? 0;
     expect(dashes(codeInputHtml({ label: "C" }))).toBe(1);
     expect(boxes(codeInputHtml({ label: "C" }))).toBe(8);
     expect(

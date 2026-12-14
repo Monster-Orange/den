@@ -57,7 +57,11 @@ function call(
         let out = "";
         res.on("data", (d: Buffer) => (out += d.toString()));
         res.on("end", () =>
-          resolve({ status: res.statusCode ?? 0, body: out, headers: res.headers }),
+          resolve({
+            status: res.statusCode ?? 0,
+            body: out,
+            headers: res.headers,
+          }),
         );
       },
     );

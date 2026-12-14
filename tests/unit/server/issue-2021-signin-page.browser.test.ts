@@ -168,9 +168,9 @@ describe("issue 2021: the signed-out page shows the way in that works from here"
     await p.locator("#den-pair-start").click();
     await p.locator("#den-pair-failed").waitFor();
     const said = await p.evaluate(() =>
-      (window as unknown as { denShell: { t: (k: string) => string } }).denShell.t(
-        "err.signin.code.too_many_requests",
-      ),
+      (
+        window as unknown as { denShell: { t: (k: string) => string } }
+      ).denShell.t("err.signin.code.too_many_requests"),
     );
     expect(await p.locator("#den-pair-failed").innerText()).toBe(said);
     await p.context().close();
@@ -178,7 +178,10 @@ describe("issue 2021: the signed-out page shows the way in that works from here"
 
   it("from another computer, no signed-in browser yet: no code to approve is offered", async () => {
     if (skip()) return;
-    const p = await signedOut({ ...AWAY, methods: methods({ browser: false }) });
+    const p = await signedOut({
+      ...AWAY,
+      methods: methods({ browser: false }),
+    });
     expect(await p.locator("#den-pair").count()).toBe(0);
     expect(await p.locator("#den-pair-title").count()).toBe(0);
     await p.context().close();
@@ -195,7 +198,12 @@ describe("issue 2021: the signed-out page shows the way in that works from here"
     });
     const UP = "den web up";
     expect(await p.locator("#den-signin-cmd").innerText()).toContain(UP);
-    for (const id of ["#den-pair", "#den-gh", "#den-signin-methods", "#den-signin-ssh"])
+    for (const id of [
+      "#den-pair",
+      "#den-gh",
+      "#den-signin-methods",
+      "#den-signin-ssh",
+    ])
       expect(await p.locator(id).count()).toBe(0);
     const LOGIN = "den web login";
     expect(await text(p)).not.toContain(LOGIN);
