@@ -4,8 +4,8 @@ import * as fs from "fs";
 import * as http from "http";
 import * as os from "os";
 import * as path from "path";
+import { cliPrefix, sshMachineName } from "../../../src/shared/cli-command.js";
 import { cliAuthHeaders } from "../../../src/sign-in/web-secret.js";
-import { cliPrefix } from "../../../src/shared/cli-command.js";
 import { startDenServer, stopServer } from "../../child-servers.js";
 import { inTerminal, linkIn } from "./helpers/in-terminal.js";
 import { signedIn, type SignedIn } from "./helpers/signed-in.js";
@@ -220,6 +220,7 @@ describe("the signed-out page names the machine and prints commands that run her
       user: USER,
       name: true,
       login: `ssh ${USER}@${NAME} '${s.cmd as string}'`,
+      connect: `ssh ${USER}@${NAME}`,
     });
     if (prefix() !== "den")
       expect(String(s.cmd).startsWith("den ")).toBe(false);
@@ -264,7 +265,7 @@ describe("the signed-out page names the machine and prints commands that run her
     }
   });
 
-  it("through a service-name Host (the edge), the label is still the machine's; the ssh target is that Host", async () => {
+  it("through a service-name Host (the edge), the label is still the machine's; ssh goes to the machine, never the edge", async () => {
     const r = await call("GET", "/", {
       host: EDGE,
       "x-forwarded-for": "203.0.113.7",
@@ -274,7 +275,7 @@ describe("the signed-out page names the machine and prints commands that run her
     const s = signinOf(r);
     expect([s.machine, (s.ssh as { target: string }).target]).toEqual([
       SHORT,
-      EDGE,
+      sshMachineName(os.hostname()),
     ]);
   });
 });
