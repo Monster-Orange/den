@@ -262,4 +262,52 @@ describe("issue 2577: a finished run is told within two rounds, however many wat
     const l = w.list("planner");
     expect(l.filter((x) => x.state === "done" && x.delivered)).toHaveLength(30);
   });
+
+  const single = /\/actions\/runs\/\d+$/;
+  const list = /\/actions\/runs\?/;
+  const roundCalls = async (w: GithubWatcher) => {
+    const before = gh.calls.length;
+    await rounds(w, 1);
+    return gh.calls.slice(before);
+  };
+
+  it("ten unresolved run watches: one round makes its first look and four more", async () => {
+    const ids = [...RUNS, 909, 910];
+    for (const id of ids) setRun(id, "in_progress", null);
+    const w = watcher();
+    for (const id of ids) {
+      gh.next.push({ status: 500 });
+      await w.create(ask({ run: id }));
+    }
+    expect(w.list("planner")).toHaveLength(10);
+    const calls = await roundCalls(w);
+    expect(calls.filter((c) => single.test(c))).toHaveLength(5);
+  });
+
+  it("the run list answers for the other runs, so no more single looks", async () => {
+    const w = watcher();
+    for (const id of RUNS.slice(0, 6)) await w.create(ask({ run: id }));
+    setRun(906, "completed", "success");
+    const calls = await roundCalls(w);
+    expect(calls.filter((c) => list.test(c))).toHaveLength(1);
+    expect(calls.filter((c) => single.test(c))).toHaveLength(1);
+    expect(w.list("planner").find((x) => x.run === 906)?.state).toBe("done");
+  });
+
+  it("a finished run's jobs are a round's first call, ahead of an older watch", async () => {
+    const w = watcher();
+    await w.create(ask({ run: 901 }));
+    setRun(902, "completed", "success");
+    await w.create(ask({ run: 902 }));
+    const calls = await roundCalls(w);
+    expect(calls[0]).toContain("/actions/runs/902/jobs");
+  });
+
+  it("no further call in a round once the budget drops under the floor", async () => {
+    const w = watcher();
+    for (const id of RUNS) await w.create(ask({ run: id }));
+    gh.remaining = settings.budgetFloor;
+    const calls = await roundCalls(w);
+    expect(calls).toHaveLength(1);
+  });
 });
