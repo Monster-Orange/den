@@ -88,6 +88,7 @@ const ROWS = {
   "agents.skill_packs.pstack": ["skill_packs.pstack"],
   "agents.hub": ["hub.allow_tools", "hub.url", "hub.token", "hub.mcp_url"],
   "agents.runtimes": ["agents.runtimes"],
+  "cli.github_token": ["agents.github.token"],
   "server.address": ["web.url"],
   "server.gate_boxes": ["gate_slots.boxes"],
   "server.gate_runner_entries": ["gate_slots.runner_entries"],

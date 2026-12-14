@@ -932,7 +932,6 @@ export const AGENT_ROWS = [
       "A GitHub token that agents get when they start, so gh and git work as whoever the token belongs to (a machine login, not you). Saved on this machine in a file only you can read. It is never shown.",
     keywords: ["secrets", "github", "gh", "git", "token", "machine login"],
     scope: "user",
-    keys: ["agents.github.token"],
     control: { type: "custom", render: drawGithubToken },
     read: () => null,
   },

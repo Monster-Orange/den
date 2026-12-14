@@ -462,9 +462,7 @@
   },
   "cli.github_token": {
     "scope": "user",
-    "keys": [
-      "agents.github.token"
-    ]
+    "keys": []
   },
   "cli.op_token": {
     "scope": "user",
