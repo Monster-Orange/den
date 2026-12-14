@@ -4,26 +4,28 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.111] - unreleased
+## [0.4.112] - unreleased
 
 ### Added
 
 - Commands Den runs get your login shell's environment (PATH, tool homes); Settings › Server turns it off or skips names (issue 2507).
+- Drag agents to reorder them (issue 2546). The dragged row follows the pointer, the others open a gap that says where it lands, the list scrolls near its edges and Esc puts it back. A mouse drags by the grip; touch also by a long press. In My order, dragging into or out of Pinned pins or unpins; in Need and Project a row stays in its section.
+- Settings › Agents has Unpin all and Reset my order (issue 2546).
+- den-ui 0.34.0 adds a sortable list (`sortable.js`) and the full window part (`full-window.js`); Den's full window uses it (issue 2546).
 
 ### Fixed
 
 - The steps of a queued handoff on the Agents page no longer run together, and the current step stands out (issue 2546).
 - The edge reads its routes from a Docker volume that Den fills through `docker exec` after each change, not from the mounted host folder (issue 2408). On Docker Desktop and OrbStack the edge never saw a route file added or edited in the mounted folder, so a new stack's addresses answered 404 until the edge was restarted; they now answer in about a second and a half. The host folder stays the source of truth. `edge up` after this update recreates the edge once and fills the volume; a stopped edge is filled on the next `edge up`.
-- The left menu no longer shows a Verify heading with Tests under it while Verify is turned off (issue 2670). Turning `features.verify` on brings both back.
-- A message Den types for an agent, such as a finished GitHub watch, is no longer left sitting unsent in its input box, or typed there many times over (issues 2647 and 2620). Den looks again while the screen catches up, presses Enter once it sees its own text, and checks that Enter landed. If the text never shows, Den takes it back out and tries again later. A message counts as delivered only once it has been sent, and one you delete before that is sent again. Den still never presses Enter over a dialog or over something you are typing.
 - Den's own agent, such as "Warren agent", can be pinned to the top and ordered among the pinned agents like any other. Pinned, it stays there with a single project shown too (issue 2546).
 - Viewing all projects, the project badge on an agent's row is no longer cut off at the bottom (issue 2546).
 
-### Added
+## [0.4.111] - 2026-12-13
 
-- Drag agents to reorder them (issue 2546). The dragged row follows the pointer, the others open a gap that says where it lands, the list scrolls near its edges and Esc puts it back. A mouse drags by the grip; touch also by a long press. In My order, dragging into or out of Pinned pins or unpins; in Need and Project a row stays in its section.
-- Settings › Agents has Unpin all and Reset my order (issue 2546).
-- den-ui 0.34.0 adds a sortable list (`sortable.js`) and the full window part (`full-window.js`); Den's full window uses it (issue 2546).
+### Fixed
+
+- The left menu no longer shows a Verify heading with Tests under it while Verify is turned off (issue 2670). Turning `features.verify` on brings both back.
+- A message Den types for an agent, such as a finished GitHub watch, is no longer left sitting unsent in its input box, or typed there many times over (issues 2647 and 2620). Den looks again while the screen catches up, presses Enter once it sees its own text, and checks that Enter landed. If the text never shows, Den takes it back out and tries again later. A message counts as delivered only once it has been sent, and one you delete before that is sent again. Den still never presses Enter over a dialog or over something you are typing.
 
 ## [0.4.110] - 2026-12-13
 
