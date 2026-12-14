@@ -435,7 +435,7 @@ describe("a link to one setting lands on its row", () => {
   it("/settings#server.address opens Server with focus in Den's address", async () => {
     if (!browser) return;
     const { p } = await open("/settings#server.address");
-    expect(await openPane(p)).toBe("server");
+    expect(await openPane(p)).toBe("general");
     await p.waitForFunction(
       () => !!document.activeElement?.closest('[data-entry="server.address"]'),
       undefined,
@@ -446,10 +446,10 @@ describe("a link to one setting lands on its row", () => {
 });
 
 describe("Settings' search reads each setting's keywords", () => {
-  it('"revoke", a keyword of Server\'s CI runner tokens and in no label, finds Server', async () => {
+  it('"revoke", a keyword of Server\'s CI runner tokens and in no label, finds Tests', async () => {
     if (!browser) return;
     const { p } = await open("/?settings=general");
-    const row = p.locator('dialog[open] a[data-pane="server"]').first();
+    const row = p.locator('dialog[open] a[data-pane="tests"]').first();
     expect(await row.isVisible()).toBe(true);
     await p.locator("dialog[open]").getByRole("searchbox").fill("revoke");
     await p.waitForTimeout(300);
@@ -586,39 +586,22 @@ describe("Settings writes only the file a setting lives in (R21)", () => {
 });
 
 describe("Settings' rows (R21)", () => {
-  it("distribution rows are read-only and name the file; every row carries its scope", async () => {
+  it("the read-only rows and their two sections are gone; every row carries its scope", async () => {
     if (!browser) return;
-    const { p } = await open("/?settings=distribution");
-    const rows = p.locator(
-      'dialog[open] section[data-pane]:not([hidden]) [data-scope="distribution"]',
-    );
-    expect(await rows.count()).toBeGreaterThanOrEqual(6);
-    expect(
-      await rows
-        .locator("input:not([readonly]), select, button, textarea")
-        .count(),
-    ).toBe(0);
-    const brand = p.locator('dialog[open] [data-entry="distribution.brand"]');
-    expect(await brand.getByRole("textbox").inputValue()).toBe("Acme");
-    expect(await brand.textContent()).toContain(
-      await tr(p, "set.ui.setByIn", { file: "config/den.yml" }),
-    );
-    expect(
-      await p
-        .locator('dialog[open] [data-entry="distribution.orgs"]')
-        .getByRole("textbox")
-        .inputValue(),
-    ).toBe("acme-corp: Acme, globex: globex");
-    expect(
-      await p
-        .locator('dialog[open] [data-entry="appearance.org-theme"]')
-        .getAttribute("data-scope"),
-    ).toBe("distribution");
-    const scopes = await paneRows(p).evaluateAll((r) =>
-      r.map((x) => (x as HTMLElement).dataset.scope),
-    );
-    expect(scopes.length).toBeGreaterThan(0);
-    expect(scopes.every((s) => s === "distribution")).toBe(true);
+    const { p } = await open("/?settings=general");
+    for (const pane of ["distribution", "cli"])
+      expect(
+        await p.locator(`dialog[open] a[data-pane="${pane}"]`).count(),
+      ).toBe(0);
+    for (const id of [
+      "distribution.brand",
+      "distribution.orgs",
+      "appearance.org-theme",
+      "cli.web_port",
+    ])
+      expect(
+        await p.locator(`dialog[open] [data-entry="${id}"]`).count(),
+      ).toBe(0);
     await p.goto(BASE + "/?settings=appearance.theme");
     await settled(p);
     expect(
@@ -644,7 +627,7 @@ describe("Settings' rows (R21)", () => {
       await p
         .locator("dialog[open] section[data-pane]:not([hidden])")
         .getAttribute("data-pane"),
-    ).toBe("server");
+    ).toBe("general");
     const status = row.locator('[role="status"]:not([aria-live])');
     const before = await status.textContent();
     await row.getByRole("textbox").fill("https://nowhere.invalid");

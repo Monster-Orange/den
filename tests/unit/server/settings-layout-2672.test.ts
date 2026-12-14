@@ -1,10 +1,26 @@
 import { describe, expect, it } from "@jest/globals";
-import { sectionOf, layoutRows } from "../../../src/settings/ui/settings-layout.js";
+import * as fs from "fs";
+import * as path from "path";
+import {
+  sectionOf,
+  layoutRows,
+} from "../../../src/settings/ui/settings-layout.js";
 
-const order = require("../../fixtures/settings-registry-order.json") as { rows: [string, string][] };
+const order = JSON.parse(
+  fs.readFileSync(
+    path.join(__dirname, "../../fixtures/settings-registry-order.json"),
+    "utf-8",
+  ),
+) as { rows: [string, string][] };
 const rows = (ids: string) => ids.split(" ").map((id) => ({ id }));
 const placed = (section: string, ids: string) =>
-  layoutRows(section, rows(ids), (k: string) => k).map((r: { id: string; more?: boolean; heading?: string }) => [r.id, r.more === true, r.heading ?? ""]);
+  layoutRows(section, rows(ids), (k: string) => k).map(
+    (r: { id: string; more?: boolean; heading?: string }) => [
+      r.id,
+      r.more === true,
+      r.heading ?? "",
+    ],
+  );
 
 describe("settings layout: which section a row is in (issue 2672)", () => {
   it.each([
@@ -31,21 +47,23 @@ describe("settings layout: which section a row is in (issue 2672)", () => {
     expect(sectionOf({ id, category })).toBe(section);
   });
 
-  it("drops the read-only rows and leaves no Command line or Distribution section", () => {
-    const gone = order.rows.filter(([id, category]) => sectionOf({ id, category }) === null).map(([id]) => id);
-    expect(gone.sort()).toEqual(
-      [
-        "appearance.org-theme",
-        "cli.web_port",
-        "distribution.brand",
-        "distribution.domain",
-        "distribution.environments",
-        "distribution.github_org",
-        "distribution.orgs",
-        "distribution.web_port",
-      ].sort(),
+  it.each([
+    ["appearance.org-theme", "appearance"],
+    ["cli.web_port", "cli"],
+    ["distribution.brand", "distribution"],
+    ["distribution.domain", "distribution"],
+    ["distribution.environments", "distribution"],
+    ["distribution.github_org", "distribution"],
+    ["distribution.orgs", "distribution"],
+    ["distribution.web_port", "distribution"],
+  ])("drops the read-only row %s", (id, category) => {
+    expect(sectionOf({ id, category })).toBeNull();
+  });
+
+  it("leaves no Command line or Distribution section", () => {
+    const sections = new Set(
+      order.rows.map(([id, category]) => sectionOf({ id, category })),
     );
-    const sections = new Set(order.rows.map(([id, category]) => sectionOf({ id, category })));
     expect(sections.has("cli")).toBe(false);
     expect(sections.has("distribution")).toBe(false);
   });
@@ -53,7 +71,12 @@ describe("settings layout: which section a row is in (issue 2672)", () => {
 
 describe("settings layout: what shows and what is under More (issue 2672)", () => {
   it("orders the everyday Server rows first and heads the rest", () => {
-    expect(placed("server", "server.crash_loop server.sessions_max cli.log_window_lines server.restart server.sessions_io_ping server.login_env")).toEqual([
+    expect(
+      placed(
+        "server",
+        "server.crash_loop server.sessions_max cli.log_window_lines server.restart server.sessions_io_ping server.login_env",
+      ),
+    ).toEqual([
       ["server.restart", false, ""],
       ["server.sessions_max", false, ""],
       ["cli.log_window_lines", true, "set.layout.terminals"],
@@ -64,7 +87,12 @@ describe("settings layout: what shows and what is under More (issue 2672)", () =
   });
 
   it("shows the everyday Tests rows under their headings", () => {
-    expect(placed("tests", "server.gate_claim server.gate_boxes server.gate_cpu server.gate_load_hold_per_core server.gate_boxes.add server.gate_brand_new")).toEqual([
+    expect(
+      placed(
+        "tests",
+        "server.gate_claim server.gate_boxes server.gate_cpu server.gate_load_hold_per_core server.gate_boxes.add server.gate_brand_new",
+      ),
+    ).toEqual([
       ["server.gate_cpu", false, "set.layout.atOnce"],
       ["server.gate_boxes", false, "set.layout.machines"],
       ["server.gate_boxes.add", false, "set.layout.machines"],
@@ -75,7 +103,12 @@ describe("settings layout: what shows and what is under More (issue 2672)", () =
   });
 
   it("keeps a runtime's everyday rows and hides its sign-in rows", () => {
-    expect(placed("agents", "agents.runtimes|claude|token agents.runtimes agents.runtimes|claude agents.max_concurrent agents.hook_wait")).toEqual([
+    expect(
+      placed(
+        "agents",
+        "agents.runtimes|claude|token agents.runtimes agents.runtimes|claude agents.max_concurrent agents.hook_wait",
+      ),
+    ).toEqual([
       ["agents.runtimes", false, "set.layout.runtimes"],
       ["agents.runtimes|claude", false, "set.layout.runtimes"],
       ["agents.max_concurrent", false, "set.layout.howMany"],
