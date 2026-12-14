@@ -9,16 +9,13 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A message Den types for an agent, such as a finished GitHub watch, is no longer left sitting unsent in its input box, or typed there many times over (issues 2647 and 2620). Den looks again while the screen catches up, presses Enter once it sees its own text, and checks that Enter landed. If the text never shows, Den takes it back out and tries again later. A message counts as delivered only once it has been sent, and one you delete before that is sent again. Den still never presses Enter over a dialog or over something you are typing.
+- A queued test run is no longer dropped when the test queue's lock stays busy (issue 2508). It keeps its place and tries again. A run that is already going is no longer killed when one of the gate's own periodic reads meets the busy lock; that read is skipped and tried again (issue 2566). The wait is now a setting under Test gate, and gate status and `den doctor` show any wait that gave up in the last day.
 
 ## [0.4.110] - 2026-12-13
 
 ### Fixed
 
 - Den no longer restarts an agent again and again to load Hub's tools it already has, and no longer repeats that notice in one message (issue 2651). This undoes the change for issue 2276 in 0.4.109; an agent started while Hub did not answer gets Hub's tools on its next restart, as in 0.4.108.
-
-### Fixed
-
-- A queued test run is no longer dropped when the test queue's lock stays busy (issue 2508). It keeps its place and tries again. A run that is already going is no longer killed when one of the gate's own periodic reads meets the busy lock; that read is skipped and tried again (issue 2566). The wait is now a setting under Test gate, and gate status and `den doctor` show any wait that gave up in the last day.
 
 ## [0.4.109] - 2026-12-13
 
