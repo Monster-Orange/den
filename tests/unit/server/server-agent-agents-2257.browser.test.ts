@@ -114,7 +114,7 @@ describe("issue 2257: the server agent from /agents with a project picked", () =
     expect({
       pane: await pane.count(),
       project: new URL(p.url()).searchParams.get("project"),
-    }).toEqual({ pane: 1, project: "north" });
+    }).toEqual({ pane: 1, project: null });
     await p.context().close();
   }, 90_000);
 

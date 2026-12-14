@@ -191,12 +191,12 @@ describe("after setup", () => {
     });
   });
 
-  it("is off the rail (0.4.45); its page never starts it by itself; Start runs it", async () => {
+  it("is on the rail; once it has been started, its page never starts it by itself; Start runs it", async () => {
     if (!browser) return;
     const p = await open(s!, "/local-dev");
     await p.locator('.den-rail [data-nav="agents"]').waitFor();
     expect(await p.locator('.den-rail [data-nav="server-agent"]').count()).toBe(
-      0,
+      1,
     );
     await p.goto(`${s!.base}/server-agent`);
     await p.waitForSelector('[data-note="idle"]', { timeout: 20_000 });
@@ -242,30 +242,23 @@ describe("after setup", () => {
     await p.context().close();
   }, 60_000);
 
-  it("Agents ranks it by its state like any agent, tagged Server (issue 773)", async () => {
+  it("Agents lists it in its own group, first, tagged Server (issues 773, 2753)", async () => {
     if (!browser) return;
     const p = await open(s!, "/agents");
-    const row = p.locator("#agl div[data-band] button[data-kind]", {
+    const row = p.locator("#agl [data-server] button[data-kind]", {
       hasText: "Acme agent",
     });
     await row.waitFor({ timeout: 20_000 });
     expect(await row.locator('[data-ptag="server"]').count()).toBe(1);
     expect(
-      await p.evaluate(
-        () =>
-          [...document.querySelectorAll('#agl [data-ws="den-server"]')].filter(
-            (e) => !e.closest("[data-band]"),
-          ).length,
+      await p.evaluate(() =>
+        document.querySelector("#agl .wsg")?.hasAttribute("data-server"),
       ),
-    ).toBe(0);
-    const band = await row.evaluate((e) =>
-      e.closest("[data-band]")?.getAttribute("data-band"),
-    );
-    expect(["needs", "done", "working", "idle"]).toContain(band);
+    ).toBe(true);
     await p.context().close();
   }, 60_000);
 
-  it("one project's view leaves it out: only All projects lists it (issue 773)", async () => {
+  it("one project's view lists it too, first (issues 773, 2753)", async () => {
     if (!browser) return;
     const p = await open(s!, "/agents?ws=north");
     await p.waitForFunction(
@@ -284,7 +277,7 @@ describe("after setup", () => {
       await p
         .locator("#agl button[data-kind]", { hasText: "Acme agent" })
         .count(),
-    ).toBe(0);
+    ).toBe(1);
     await p.context().close();
   }, 60_000);
 

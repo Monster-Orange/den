@@ -137,6 +137,15 @@ export function serverAgentNeverStarted(stateDir: string): boolean {
   );
 }
 
+export async function homeIsServerAgent(
+  d: AgentsResolved,
+  s: ServerAgentDeps = {},
+): Promise<boolean> {
+  if (await (s.fresh ?? freshDen)()) return true;
+  if (!serverAgentNeverStarted(d.stateDir())) return false;
+  return pickRuntime(await listRuntimes(d), undefined) !== null;
+}
+
 function noteStarted(stateDir: string): void {
   writeFileAtomic(path.join(stateDir, SERVER_AGENT_STARTED), "1\n");
 }

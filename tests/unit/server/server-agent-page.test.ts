@@ -12,6 +12,7 @@ const base = {
   scope: "den-server",
   persona: "server",
   fresh: true,
+  neverStarted: true,
   runtime: { id: "den-claude", label: "Claude Code" },
   runtimes: [
     {

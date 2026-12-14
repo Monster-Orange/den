@@ -3945,6 +3945,14 @@ Resume after a restart, rotation and Den's hooks), with Den's persona
 `server` and the plain-writing rule, in a reserved scope, `den-server`: no
 project may take that name.
 
+- **How you reach it** (issue 2753). Its page is `/server-agent`, linked
+  first under Develop in the sidebar. Agents lists it first, with Start when
+  it isn't running. The first time a person opens a Den that has never
+  started it, the home page is its page and it starts, with or without
+  projects, as long as a runtime that can use Den's tools is installed. A
+  Den that has no projects with services also opens on its page, as before. A
+  start that fails says why, with Try again (and Sign in when the runtime
+  asks for a login).
 - **It acts only through Den's MCP.** Its MCP server
   (`<cli> mcp --workspace den-server --actor agent:server`) serves the whole
   Den, not one project, so it may use the onboarding tools a project's

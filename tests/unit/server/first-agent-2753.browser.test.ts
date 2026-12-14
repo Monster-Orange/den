@@ -245,3 +245,14 @@ describe("point 5: a brand-new Den reaches a running agent with no typed command
     await p.context().close();
   }, 90_000);
 });
+
+describe("a Den with projects and no runtime keeps its home page", () => {
+  const den = withServer({ serverAgent: "never", runtime: "missing" });
+
+  it("opens on Projects, not on an agent that can't start", async () => {
+    if (!browser) return;
+    const p = await open(den.s(), "/");
+    expect(await shellPage(p)).not.toBe("server-agent");
+    await p.context().close();
+  }, 60_000);
+});

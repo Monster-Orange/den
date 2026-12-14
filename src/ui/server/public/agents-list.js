@@ -89,6 +89,9 @@ function paintList() {
   );
   const shown = [
     ...new Set([
+      ...(visibleRows().some((r) => r.server)
+        ? [SERVER_WS]
+        : []),
       ...viewWorkspaces(),
       ...orphans.map((s) => s.workspace),
     ]),
@@ -145,7 +148,9 @@ function paintList() {
   const inView = shown.flatMap((ws) =>
     st.data.sessions.filter((s) => s.workspace === ws && belongsOn(PAGE, s)),
   );
-  const { pinned, unpinned } = viewSplit(inView.filter((r) => !r.server));
+  const { pinned, unpinned } = viewSplit(
+    inView.filter((r) => !r.server || r.pinned),
+  );
   const stopped = unpinned.filter(inStopped);
   if (PAGE !== "terminal") {
     const bar = toolsBarHtml(inView);
@@ -439,6 +444,7 @@ function stoppedGroupHtml(rows) {
 
 function serverGroupHtml() {
   const row = st.data.sessions.find((s) => s.server);
+  if (row?.pinned) return "";
   return (
     `<div class="wsg agserver" data-server=""><div class="wsh"><span>${esc(t("n.serverAgent"))}</span></div>` +
     (row

@@ -59,7 +59,7 @@ export function serverAgentView(s, o = {}) {
       autoStart: false,
       terminal: null,
     };
-  if (s.neverStarted && !o.popup)
+  if (s.neverStarted && s.state === "none" && !o.popup)
     return {
       sub,
       body: `<p class="note" data-note="starting">${esc(t("sa.starting"))}</p>${readsOnly}`,

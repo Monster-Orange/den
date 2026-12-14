@@ -119,7 +119,15 @@ describe("the rail", () => {
       {
         heading: "Develop",
         tag: null,
-        items: ["local-dev", "graph", "agents", "terminal", "services", "logs"],
+        items: [
+          "server-agent",
+          "local-dev",
+          "graph",
+          "agents",
+          "terminal",
+          "services",
+          "logs",
+        ],
       },
       { heading: "Verify", tag: null, items: ["verify", "tests"] },
       { heading: "Ship", tag: null, items: ["environments", "release"] },
@@ -225,7 +233,15 @@ describe("the rail", () => {
       [
         "Develop",
         null,
-        ["local-dev", "graph", "agents", "terminal", "services", "logs"],
+        [
+          "server-agent",
+          "local-dev",
+          "graph",
+          "agents",
+          "terminal",
+          "services",
+          "logs",
+        ],
       ],
       ["Verify", null, ["verify", "tests"]],
       ["Ship", null, ["environments", "release"]],
@@ -721,12 +737,12 @@ describe("pins (a consumer's dev.17 run)", () => {
     await p.keyboard.press("Delete");
     expect(await active()).toBe("pin-a");
     await p.keyboard.press("Delete");
-    expect(await active()).toBe("local-dev");
+    expect(await active()).toBe("server-agent");
     expect(
       await p.$$eval('.den-rail [tabindex="0"]', (e) =>
         e.map((x) => (x as HTMLElement).dataset.nav),
       ),
-    ).toEqual(["local-dev"]);
+    ).toEqual(["server-agent"]);
     await p.context().close();
   });
 
@@ -1028,7 +1044,15 @@ describe("Navigation prefs (R21)", () => {
       {
         heading: "Develop",
         tag: null,
-        items: ["logs", "local-dev", "graph", "agents", "terminal", "services"],
+        items: [
+          "logs",
+          "local-dev",
+          "server-agent",
+          "graph",
+          "agents",
+          "terminal",
+          "services",
+        ],
       },
       { heading: "Ship", tag: null, items: ["environments", "release"] },
       "den-rail-grow",
