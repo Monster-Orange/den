@@ -17,10 +17,11 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- A confirm such as Settings › Sign-in token › Clear no longer does nothing when the row is redrawn while it's asking (issue 2544). OK now runs the action on the button that stands there.
+- The Agents page offers the Standing view again (issue 2646). Its list now says which agents are standing, which one is the point of contact, and each one's conversation number.
 - A finished GitHub watch, or another message Den types for an agent, no longer arrives many times over in one message when the agent is too busy to read its input. Den no longer clears and types it again blind: it waits for its own text to show, then presses Enter (issue 2645).
 - A pop-up's failure or working card no longer shows unstyled for a moment the first time on a page, most visible on a phone or a slow connection (issue 2517). Pages now load its stylesheet with the others.
 - The steps of a queued handoff on the Agents page no longer run together, and the current step stands out (issue 2546).
+- A confirm such as Settings › Sign-in token › Clear no longer does nothing when the row is redrawn while it's asking (issue 2544). OK now runs the action on the button that stands there.
 - The edge reads its routes from a Docker volume that Den fills through `docker exec` after each change, not from the mounted host folder (issue 2408). On Docker Desktop and OrbStack the edge never saw a route file added or edited in the mounted folder, so a new stack's addresses answered 404 until the edge was restarted; they now answer in about a second and a half. The host folder stays the source of truth. `edge up` after this update recreates the edge once and fills the volume; a stopped edge is filled on the next `edge up`.
 - Den's own agent, such as "Warren agent", can be pinned to the top and ordered among the pinned agents like any other. Pinned, it stays there with a single project shown too (issue 2546).
 - Viewing all projects, the project badge on an agent's row is no longer cut off at the bottom (issue 2546).
