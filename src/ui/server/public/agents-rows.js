@@ -1,3 +1,4 @@
+import { endedChip } from "/agent-loss.js";
 import {
   bandGroup,
   chipHtml,
@@ -379,6 +380,8 @@ function whenShort(iso) {
 }
 
 function stoppedChip(r) {
+  const ended = endedChip(r);
+  if (ended) return t(ended);
   if (r.state === "interrupted") return t("ag.chip.interrupted");
   if (/^exited\b/.test(r.state)) return t("ag.chip.exited");
   return t("ag.chip.stopped");

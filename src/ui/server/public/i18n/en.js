@@ -114,6 +114,8 @@
       "Not delivered to {name}: it was removed. Messages: {n}",
     "bell.m.deliveryGone.no_agent":
       "Not delivered to {name}: this Den has no such agent. Messages: {n}",
+    "ag.chip.ended": "ended by Den",
+    "ag.lose.title": "Remove and lose saved work?",
     "ag.keep.item": "Keep running",
     "ag.keep.off": "Let it end with its pull request",
     "ag.keep.tag": "stays: {why}",

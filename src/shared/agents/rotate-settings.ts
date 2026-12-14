@@ -36,7 +36,7 @@ export type RotateScope = OverrideScope | "install" | "org" | "default";
 export const ROTATE_DEFAULTS: Required<RotateValues> = {
   after_compactions: 3,
   on_due: "auto",
-  on_pr_merged: true,
+  on_pr_merged: false,
   after_context_tokens: 150000,
   daily_hour: "off",
   relaunch_gap_minutes: 30,

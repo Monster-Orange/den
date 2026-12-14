@@ -34,6 +34,7 @@ const at = (min: number) => new Date(T0.getTime() + min * 60_000);
 const rec = (r: Rig) => readRecord(r.stateDir, "planner")!;
 
 async function started(r: Rig, standing = false): Promise<void> {
+  setRotateValue(r.stateDir, "install", undefined, "on_pr_merged", true);
   const packs = path.join(r.dir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(

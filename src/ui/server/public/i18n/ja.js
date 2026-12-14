@@ -2278,6 +2278,8 @@
     "ag.by.need": "対応順",
     "ag.by.project": "プロジェクト",
     "ag.by.group": "グループ",
+    "ag.chip.ended": "Den が終了",
+    "ag.lose.title": "削除すると保存された作業が失われます。削除しますか？",
     "ag.keep.item": "実行し続ける",
     "ag.keep.off": "プルリクエストの完了で終了させる",
     "ag.keep.tag": "継続理由：{why}",

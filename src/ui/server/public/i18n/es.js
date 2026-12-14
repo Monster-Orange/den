@@ -2356,6 +2356,8 @@
     "ag.by.need": "Urgencia",
     "ag.by.project": "Proyecto",
     "ag.by.group": "Grupo",
+    "ag.chip.ended": "terminado por Den",
+    "ag.lose.title": "¿Quitar y perder el trabajo guardado?",
     "ag.keep.item": "Mantener en marcha",
     "ag.keep.off": "Dejar que termine con su pull request",
     "ag.keep.tag": "se queda: {why}",

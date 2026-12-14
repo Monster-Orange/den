@@ -28,7 +28,7 @@ import { moveDir, moveOrder, orderItems, pinItems, pinRow } from "/agents-order-
 
 import { attachFiles, guardPageDrops, pickFiles } from "/term-drop.js";
 import { openHelpers, wireHelperRows } from "/agent-helpers.js";
-import { keepButtonHtml, keepItems, restartResumeItem, toggleKeep } from "/agents-keep.js";
+import { keepButtonHtml, keepItems, restartResumeItem, mayLose, toggleKeep } from "/agents-keep.js";
 import {
   commandProblem,
   filterBarHtml,
@@ -913,6 +913,7 @@ function removedToast(msg, ids) {
 }
 
 async function removeRow(r, button) {
+  if (!(await mayLose([r]))) return;
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(button)
     : () => {};
@@ -986,6 +987,7 @@ async function newTerminal(button) {
 }
 
 async function removeStoppedInView(opener) {
+  if (!(await mayLose(st.stoppedInView))) return;
   await removeAllStopped({
     rows: st.stoppedInView ?? [],
     kept: st.stoppedKept ?? [],
