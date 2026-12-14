@@ -1,12 +1,24 @@
 import { usage, type AgentsResolved, refused, AgentError } from "./deps-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
+  eraseTyped,
+  lookUntil,
+  mayStillBeThere,
+  type Unsent,
+  UNSENT_MS,
+  pressEnter,
+  sameBox,
+  SEEN_MS,
+  underPrompt,
+} from "./typed-box-cli.js";
+import {
   promptOnScreen,
   type TypingCheck,
   typingCheck,
   typedCheck,
   footerLength,
   inputLineEmpty,
+  screenText,
   trustPromptIn,
   plainTerminalText,
   trustAnswerKey,
@@ -106,8 +118,7 @@ export function draftWaiting(id: string): number {
   return draftHeld.has(id) ? (typingQueued.get(id) ?? 0) : 0;
 }
 
-const UNSENT_MS = 10 * 60_000;
-const unsent = new Map<string, { text: string; at: number; footer: number }>();
+const unsent = new Map<string, Unsent>();
 
 export async function sendFirstInstruction(
   d: AgentsResolved,
@@ -160,42 +171,79 @@ export async function sendFirstInstruction(
     }
     if (resume && check === "not_at_prompt") {
       resume = false;
-      unsent.delete(sessionId);
       check = agentScreenCheck(runtime, said);
     }
     if (check === "dialog") {
+      if (left) left.covered = true;
       o.onDialog?.();
       return false;
     }
-    if (!resume && left && left.text !== text && check === "ok") {
-      if (inputLineEmpty(said, rt)) unsent.delete(sessionId);
-      else if (typedCheck(said, rt, left.text, left.footer) === "ok")
+    if (!resume && left && check === "ok") {
+      const shown =
+        !inputLineEmpty(said, rt) &&
+        typedCheck(said, rt, left.text, left.footer) === "ok";
+      if (shown && left.text === text) resume = true;
+      else if (shown || mayStillBeThere(left, said, rt))
         check = "not_at_prompt";
+      else unsent.delete(sessionId);
     }
     if (check !== "ok") {
       o.onNotAtPrompt?.();
       return false;
     }
     if (o.held?.()) return false;
+    const under = resume ? left!.pressed : undefined;
+    if (under !== undefined && !sameBox(said, text, under)) {
+      unsent.delete(sessionId);
+      return true;
+    }
+    if (under !== undefined && screenText(said) !== left!.pressedScreen)
+      return false;
     const soft = softNewlineSeq(rt?.catalog);
     const b = instructionBytes(text, said, soft);
     const footer = resume ? left!.footer : footerLength(said);
     if (!resume) {
       c.write(sessionId, Buffer.from(b.body, "utf-8"));
-      unsent.set(sessionId, { text, at: Date.now(), footer });
-      await new Promise((r) => setTimeout(r, 120));
+      const screen = screenText(said);
+      unsent.set(sessionId, { text, at: Date.now(), footer, screen });
     }
-    const now = (await c.scrollback(sessionId, 256 * 1024)).toString("utf-8");
+    const shows = (x: string) =>
+      typedCheck(x, rt, text, footer) !== "not_at_prompt";
+    const now = await lookUntil(c, sessionId, SEEN_MS, shows);
     const typed = typedCheck(now, rt, text, footer);
-    if (typed !== "ok") {
-      if (typed === "dialog") o.onDialog?.();
-      else o.onNotAtPrompt?.();
+    const mine = unsent.get(sessionId);
+    if (typed === "dialog") {
+      if (mine) mine.covered = true;
+      o.onDialog?.();
       return false;
     }
-    unsent.delete(sessionId);
-    c.write(sessionId, Buffer.from(b.enter, "utf-8"));
-    await c.list();
-    return true;
+    if (typed !== "ok") {
+      const bare = underPrompt(now) <= underPrompt(said) + text.length;
+      if (!resume && bare && !o.held?.()) {
+        await eraseTyped(c, sessionId, text);
+        if (mine) mine.erased = now;
+      }
+      o.onNotAtPrompt?.();
+      return false;
+    }
+    const before = underPrompt(now);
+    if (mine)
+      Object.assign(mine, {
+        seen: true,
+        pressed: before,
+        pressedScreen: screenText(now),
+      });
+    if (o.held?.()) return false;
+    const gone = (x: string) =>
+      !rt?.inputPrompt ||
+      agentScreenCheck(runtime, x) === "dialog" ||
+      !sameBox(x, text, before);
+    if (await pressEnter(c, sessionId, b.enter, gone)) {
+      unsent.delete(sessionId);
+      return true;
+    }
+    o.onNotAtPrompt?.();
+    return false;
   } catch {
     return false;
   } finally {
