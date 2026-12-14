@@ -1,5 +1,5 @@
 import type { AgentsResolved } from "./deps-cli.js";
-import { typeIntoAgent } from "./input-cli.js";
+import { queueLine } from "../hub-link/queued-line.js";
 import { agentPagePath } from "../shared/agent-links.js";
 import type { AgentRecord } from "../shared/agents/records.js";
 import { readPocs } from "../shared/agents/standing.js";
@@ -15,7 +15,7 @@ export async function tellWorkerEnded(
   d: AgentsResolved,
   rec: AgentRecord,
   prs: readonly string[],
-  tell: TellAgent = (to, text) => typeIntoAgent(d, to, text).then(Boolean),
+  tell: TellAgent = (to, text) => queueLine(d.stateDir(), to, text),
 ): Promise<void> {
   const ws = rec.workspace;
   const name = rec.displayName ?? rec.id;
