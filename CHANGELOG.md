@@ -25,6 +25,7 @@ config and manifest changes a distribution must make to move to it under
 
 - With it on, Den keeps a worker that still has saved work (issue 2619), and the list says why. An agent Den ended looks different from one you stopped, and removing one with saved work asks first and names what would be lost.
 - Den now records it when it ends a worker whose pull requests are merged, and tells you, with a Resume button (issue 2618). The project's point of contact is told too.
+- The groups check (gate/750.mjs) now times every setup step, including the second Den's boot, the first agent's start, the bed's groups read and the polls after the held restart, and its time limit is now 300 s: the 204 s its waits can take by design plus 96 s for the steps with no wait of their own. It was 120 s, less than the waits alone (issue 2732).
 - The groups check (gate/750.mjs) logs each step of its second-Den setup with its time in ms, so a setup timeout names the slow step, and waits for its two stub agents together instead of one after the other (issue 2732).
 - The groups check (gate/750.mjs) reads the agents page's view switch as it is now. By group passes when it is pressed with By project beside it, whatever other views the switch offers, and "no group UI" means no By group button and no group sections, not no switch at all (issue 750).
 - A second Den on another domain can no longer take the name of a stack that was started before 0.4.107 and is still running (issue 2616).
