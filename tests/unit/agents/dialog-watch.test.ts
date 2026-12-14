@@ -5,7 +5,10 @@ import * as ops from "../../../src/agents/agent-ops.js";
 import { dialogScreenRoute } from "../../../src/agents/dialog-routes.js";
 import { dialogTick, forgetDialogs } from "../../../src/agents/dialog-watch.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
-import { listedSessions } from "../../../src/sessions/session-routes.js";
+import {
+  handleSessionList,
+  listedSessions,
+} from "../../../src/sessions/session-routes.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(async () => {
@@ -13,9 +16,11 @@ afterEach(async () => {
   await cleanupRigs();
 });
 
+const QUESTION = "Switch to the new model?";
+const CHOICES = ["Yes, switch", "No, stay"];
 const DIALOG =
-  "\x1b[2J\x1b[HSwitch to the new model?\r\n\r\n" +
-  "❯ 1. Yes, switch\r\n  2. No, stay\r\n\r\nEnter to confirm · Esc to cancel\r\n";
+  `\x1b[2J\x1b[H${QUESTION}\r\n\r\n❯ 1. ${CHOICES[0]}\r\n  2. ${CHOICES[1]}\r\n` +
+  "\r\nEnter to confirm · Esc to cancel\r\n";
 const PROMPT = "\x1b[2J\x1b[H────────\r\n❯ \r\n────────\r\n";
 
 const bell = (r: Rig): Array<Record<string, any>> => {
@@ -63,8 +68,8 @@ describe("issue 2583: an open dialog shows on the row", () => {
     const [row] = await rows(r);
     expect(row.waiting).toBe(true);
     expect(row.waitingWhy).toBe("dialog");
-    expect(row.dialog?.question).toBe("Switch to the new model?");
-    expect(row.dialog?.choices).toEqual(["Yes, switch", "No, stay"]);
+    expect(row.dialog?.question).toBe(QUESTION);
+    expect(row.dialog?.choices).toEqual(CHOICES);
   });
 
   it("goes when the dialog closes", async () => {
@@ -100,7 +105,7 @@ describe("issue 2583: one note for several agents on one dialog", () => {
       kind: "waiting",
       msg: {
         key: "bell.m.dialogMany",
-        vars: { n: 3, what: "Switch to the new model?" },
+        vars: { n: 3, what: QUESTION },
       },
     });
     expect(bell(r).filter((n) => !n.read)).toHaveLength(1);
@@ -142,7 +147,7 @@ async function screenOf(
     { method: "GET", url: `/api/agents/screen?agent=${agent}` } as never,
     res as never,
     "/api/agents/screen",
-    { ok: true, beyond: o.io === false },
+    o.io !== false,
     o.keep ?? null,
   );
   return { status, body: JSON.parse(body) as Record<string, any> };
@@ -160,9 +165,9 @@ describe("issue 2583: the dialog's screen, read without attaching", () => {
     await onDialog();
     const { status, body } = await screenOf("be-dev");
     expect(status).toBe(200);
-    expect(body.screen).toContain("Switch to the new model?");
+    expect(body.screen).toContain(QUESTION);
     expect(body.screen).not.toContain("\x1b");
-    expect(body.dialog.choices).toEqual(["Yes, switch", "No, stay"]);
+    expect(body.dialog.choices).toEqual(CHOICES);
   });
 
   it("is refused for another project's agent, and to a caller with no terminal access", async () => {
@@ -178,5 +183,22 @@ describe("issue 2583: the dialog's screen, read without attaching", () => {
     const { status, body } = await screenOf("be-dev");
     expect(status).toBe(404);
     expect(body.code).toBe("no_dialog");
+  });
+
+  it("is served with the session routes the web server runs", async () => {
+    let status = 200;
+    const res = {
+      setHeader: () => {},
+      writeHead: (n: number) => (status = n),
+      end: () => {},
+    };
+    const served = await handleSessionList(
+      { method: "GET", url: "/api/agents/screen?agent=be-dev" } as never,
+      res as never,
+      "/api/agents/screen",
+      false,
+    );
+    expect(served).toBe(true);
+    expect(status).toBe(403);
   });
 });

@@ -1,4 +1,5 @@
 import { denToolsOld } from "../shared/agents/den-tools-version.js";
+import { dialogScreenRoute } from "../agents/dialog-routes.js";
 import { dialogFields, shownRows } from "../agents/dialog-watch.js";
 import { apiOnlyNames } from "../shared/agents/api-only.js";
 import { SizeLead } from "./term-size-lead.js";
@@ -854,6 +855,7 @@ export async function handleSessionList(
   ioAllowed: boolean,
   deps: SessionRouteDeps = {},
 ): Promise<boolean> {
+  if (dialogScreenRoute(req, res, pathname, ioAllowed)) return true;
   if (pathname === "/api/sessions/helpers")
     return helpersRunning(req, res, deps);
   if (pathname !== "/api/sessions") return false;

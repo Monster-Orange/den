@@ -110,7 +110,7 @@ export const READ_TOOLS: DenTool[] = [
   read(
     "agent_screen",
     "Read what an agent's open dialog asks",
-    "Issue 2583: the screen of an agent stopped on a dialog, as text (secrets masked), with `dialog.question` and `dialog.choices`, so you can tell what is asked without attaching. An agent with no dialog open answers `no_dialog`; Reads only: nothing here answers the dialog, and you don't answer it another way either; tell the person.",
+    "Issue 2583: the screen of an agent stopped on a dialog, as text (secrets masked), with `dialog.question` and `dialog.choices`, so you can tell what is asked without attaching. With no dialog open there, it answers 404. Reads only: nothing here answers the dialog, and you don't answer it another way either; tell the person.",
     { agent: z.string().describe("The agent's id") },
     async (a, { api }) => {
       const agent = str(a.agent);

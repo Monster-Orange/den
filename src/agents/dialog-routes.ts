@@ -5,23 +5,14 @@ import { sendJson } from "../ui/server/http-helpers.js";
 import { openDialog } from "./dialog-watch.js";
 import { agentRowFilter } from "../sign-in/request-guard.js";
 
-interface IoGuard {
-  ok: boolean;
-  beyond?: unknown;
-  session?: unknown;
-  principal?: unknown;
-}
-
 export function dialogScreenRoute(
   req: http.IncomingMessage,
   res: http.ServerResponse,
   pathname: string,
-  guard: IoGuard,
+  ioAllowed: boolean,
   keep = agentRowFilter(req),
 ): boolean {
   if (pathname !== "/api/agents/screen") return false;
-  const ioAllowed =
-    guard.ok && (!guard.beyond || !!guard.session || !!guard.principal);
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.setHeader("Allow", "GET");
     sendJson(res, { ok: false, error: "method not allowed" }, 405);
