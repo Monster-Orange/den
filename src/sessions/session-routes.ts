@@ -78,6 +78,7 @@ import {
   type AgentRow,
 } from "../agents/agent-ops.js";
 import { standingOf } from "../agents/standing-row.js";
+import { marksOf, rowFacts } from "../agents/rows-facts.js";
 import type { AgentRecord, Override } from "../shared/agents/records.js";
 import { state as sessionState } from "./sessions-command.js";
 import { recordAction } from "../logs-audit/audit.js";
@@ -582,12 +583,9 @@ export function listedSessions(
     return set ? !set.has(repo) : false;
   };
   const ownPacks = ownAgentsConfig();
-  for (const r of agentRows(
-    mine,
-    records,
-    d.stateDir(),
-    d.rotationPolicy?.(),
-  )) {
+  const marked = marksOf(d.stateDir());
+  const policyOf = d.rotationPolicy?.();
+  for (const r of agentRows(mine, records, d.stateDir(), policyOf)) {
     const rec = records.find((x) => x.id === r.agent)!;
     const s = r.session;
     if (s) agentSessions.add(s.ref.id);
@@ -684,6 +682,7 @@ export function listedSessions(
       ...(r.handoffOnFile ? { handoffOnFile: true as const } : {}),
       ...(r.restartFailed ? { restartFailed: { ...r.restartFailed } } : {}),
       ...standingOf(r),
+      ...rowFacts(d.stateDir(), rec, r, marked, policyOf?.(rec)?.onPrMerged),
       ...(() => {
         const w = (d.hubWork ?? agentHubWork)(rec.id);
         return w ? { hubWork: w } : {};
