@@ -472,7 +472,9 @@ export function checkInstallPath(dir) {
 const JOB_ENV = ["DEN_TRAIN_DEN_BIN", "DEN_TRAIN_ALERT_CMD"];
 
 export function plist({ node, script, repo, log, env = {} }) {
-  const arg = (s) => `<string>${s}</string>`;
+  const xml = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+  const arg = (s) =>
+    `<string>${String(s).replace(/[&<>"]/g, (c) => xml[c])}</string>`;
   const carried = JOB_ENV.filter((k) => env[k])
     .map((k) => `<key>${k}</key>${arg(env[k])}`)
     .join("");

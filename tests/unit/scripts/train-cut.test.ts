@@ -906,6 +906,20 @@ describe("train-cut: the job's alert settings", () => {
     expect(p).toContain("<key>DEN_TRAIN_ALERT_CMD</key><string>a-cmd</string>");
   });
 
+  it("escapes XML in a command, so the job file reads back as written", () => {
+    const cmd = `a-cmd && b <in >"out" 'x &amp;'`;
+    const p = job({ DEN_TRAIN_ALERT_CMD: cmd });
+    const raw = /<key>DEN_TRAIN_ALERT_CMD<\/key><string>([^<]*)<\/string>/.exec(
+      p,
+    )![1]!;
+    expect(raw).not.toMatch(/[>"]|&(?!(amp|lt|gt|quot);)/);
+    const read = raw.replace(
+      /&(amp|lt|gt|quot);/g,
+      (_, n: string) => ({ amp: "&", lt: "<", gt: ">", quot: '"' })[n]!,
+    );
+    expect(read).toBe(cmd);
+  });
+
   it("carries nothing else, and nothing when unset", () => {
     const p = job({ SECRET_TOKEN: "t" });
     expect(p).not.toContain("DEN_TRAIN_DEN_BIN");
