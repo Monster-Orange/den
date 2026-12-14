@@ -1433,7 +1433,6 @@
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
-        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
@@ -1468,7 +1467,6 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
-        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
       "why": "edge.html"
@@ -1482,8 +1480,7 @@
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
-        "tests/unit/server/settings-edge-up.browser.test.ts",
-        "tests/unit/server/signin-code-cells.browser.test.ts"
+        "tests/unit/server/settings-edge-up.browser.test.ts"
       ],
       "why": "embed-connect.html"
     },
@@ -1495,8 +1492,7 @@
         "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
-        "tests/unit/server/settings-edge-up.browser.test.ts",
-        "tests/unit/server/signin-code-cells.browser.test.ts"
+        "tests/unit/server/settings-edge-up.browser.test.ts"
       ],
       "why": "embed.html"
     },
@@ -1519,7 +1515,6 @@
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
-        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
       "why": "environments.html"
@@ -1538,7 +1533,6 @@
         "tests/unit/server/release-no-env.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
-        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/untrusted-reports.browser.test.ts"
       ],
@@ -1558,7 +1552,6 @@
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/services-workspace-exec.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
-        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/untrusted-reports.browser.test.ts",
         "tests/unit/server/workspaces-page.browser.test.ts"
       ],
@@ -1754,7 +1747,6 @@
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
-        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts"
       ],
@@ -1779,7 +1771,6 @@
         "tests/unit/server/release-no-env.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
-        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
       "why": "release.html"
@@ -1817,7 +1808,6 @@
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
-        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
@@ -1865,7 +1855,6 @@
         "tests/unit/server/services-workspace-exec.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/shell-rail.browser.test.ts",
-        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
@@ -1922,7 +1911,6 @@
         "tests/unit/server/settings-hub-link-all.browser.test.ts",
         "tests/unit/server/settings-hub-project.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
-        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
@@ -1949,7 +1937,6 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
-        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/verify-page.browser.test.ts",
         "tests/unit/server/verify-schedules.browser.test.ts"
       ],
@@ -2039,7 +2026,6 @@
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
-        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
@@ -2294,7 +2280,6 @@
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
-        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts"
       ],
       "why": "environments.html, release.html"
