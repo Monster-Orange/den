@@ -193,7 +193,7 @@ function paintList() {
         ? bands
             .map(
               (b) =>
-                `<div class="wsg agband" data-band="${b.state}" role="group" aria-labelledby="agb-${b.state}"><div class="wsh"><span id="agb-${b.state}">${esc(t(`ag.band.${b.state}`))}</span><span class="n" data-count>${esc(b.rows.length)}</span>${markSeenHtml(b.state)}</div>` +
+                `<div class="wsg agband" data-band="${b.state}" data-sort-list="band:${b.state}" role="group" aria-labelledby="agb-${b.state}"><div class="wsh"><span id="agb-${b.state}">${esc(t(`ag.band.${b.state}`))}</span><span class="n" data-count>${esc(b.rows.length)}</span>${markSeenHtml(b.state)}</div>` +
                 reorderBandHtml(b) +
                 b.rows
                   .map((r) =>
@@ -297,7 +297,7 @@ function projectViewHtml(shown, running, stopped, need, none) {
     ? groups
         .map(
           (g, i) =>
-            `<div class="wsg" data-ws="${esc(g.ws)}"${pcAttr(g.ws)} role="group" aria-labelledby="agp-${i}"><div class="wsh"><span id="agp-${i}">${wsLinkHtml(g.ws)}</span><span>${esc(g.rows.length)}</span></div>` +
+            `<div class="wsg" data-ws="${esc(g.ws)}" data-sort-list="project:${esc(g.ws)}"${pcAttr(g.ws)} role="group" aria-labelledby="agp-${i}"><div class="wsh"><span id="agp-${i}">${wsLinkHtml(g.ws)}</span><span>${esc(g.rows.length)}</span></div>` +
             g.rows.map((r) => rowHtml(r)).join("") +
             `</div>`,
         )
@@ -310,7 +310,7 @@ function myOrderHtml(unpinned, none) {
   if (!rows.length) return none;
   const wsTag = new Set(rows.map((r) => r.workspace)).size > 1;
   return (
-    `<div class="wsg agband" data-band="mine" role="group" aria-labelledby="agb-mine"><div class="wsh"><span id="agb-mine">${esc(t("ag.band.mine"))}</span><span class="n" data-count>${esc(rows.length)}</span>${markSeenHtml(rows.some((r) => r.attn === "done") ? "done" : "")}</div>` +
+    `<div class="wsg agband" data-band="mine" data-sort-list="mine" role="group" aria-labelledby="agb-mine"><div class="wsh"><span id="agb-mine">${esc(t("ag.band.mine"))}</span><span class="n" data-count>${esc(rows.length)}</span>${markSeenHtml(rows.some((r) => r.attn === "done") ? "done" : "")}</div>` +
     rows
       .map((r) =>
         exitedShell(r)
@@ -328,7 +328,7 @@ function pinnedBandHtml(rows) {
   if (!rows.length) return "";
   const wsTag = new Set(rows.map((r) => r.workspace)).size > 1;
   return (
-    `<div class="wsg agband agpinned" data-band="pinned" role="group" aria-labelledby="agb-pinned"><div class="wsh"><span id="agb-pinned">${esc(t("ag.band.pinned"))}</span><span class="n" data-count>${esc(rows.length)}</span></div>` +
+    `<div class="wsg agband agpinned" data-band="pinned" data-sort-list="pinned" role="group" aria-labelledby="agb-pinned"><div class="wsh"><span id="agb-pinned">${esc(t("ag.band.pinned"))}</span><span class="n" data-count>${esc(rows.length)}</span></div>` +
     rows
       .map((r) => (inStopped(r) ? stoppedHtml(r, wsTag) : rowHtml(r)))
       .join("") +
@@ -420,7 +420,7 @@ function stoppedGroupHtml(rows) {
   return (
     `<div class="agstw">` +
     removeAllButtonHtml(st.stoppedInView.length, t) +
-    `<details class="wsg agstg" data-stopped${stoppedOpen(rows.length) ? " open" : ""}>` +
+    `<details class="wsg agstg" data-stopped data-sort-list="stopped"${stoppedOpen(rows.length) ? " open" : ""}>` +
     `<summary class="wsh" title="${esc(t("ag.stoppedGroupTip"))}"><span>${esc(t("ag.stoppedGroup", { n: rows.length }))}</span></summary>` +
     reorderStoppedHtml(rows) +
     rows
