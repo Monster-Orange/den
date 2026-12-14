@@ -92,6 +92,7 @@ import {
   swapSettings,
 } from "./swap-pressure.js";
 export { swapGbFromMeminfo, swapGbFromSysctl };
+import { noteLockGiveUp, takeLock } from "./lock-wait.js";
 
 export function gateDir(env: NodeJS.ProcessEnv = process.env): string {
   const set = env.DEN_GATE_DIR?.trim();
@@ -128,6 +129,7 @@ export type GateSettingsPatch = {
   swap_grow_gb?: number | null;
   swap_grow_window_seconds?: number | null;
   memory_reading_keep_seconds?: number | null;
+  lock_wait_seconds?: number | null;
   vm_memory_share?: number | null;
   overrun_margin_minutes?: number | null;
   overrun_bell_multiple?: number | null;
@@ -709,7 +711,8 @@ export class GateStore {
   readonly dir: string;
   private readonly now: () => number;
   private readonly alive: (pid: number) => boolean;
-  private readonly lockWaitMs: number;
+  private readonly lockWaitMs: number | undefined;
+  patient = false;
   lastAskReattached = false;
   private readonly probe: BoxProbe;
   private readonly readLoad: () => number;
@@ -737,7 +740,7 @@ export class GateStore {
     this.dir = o.dir ?? gateDir();
     this.now = o.now ?? Date.now;
     this.alive = o.alive ?? isAlive;
-    this.lockWaitMs = o.lockWaitMs ?? 10_000;
+    this.lockWaitMs = o.lockWaitMs;
     this.probe = o.probe ?? realBoxProbe;
     this.readLoad = o.load ?? (() => realLoad());
     this.readCores = o.cores ?? realCores;
@@ -821,9 +824,7 @@ export class GateStore {
     return this.now();
   }
 
-  settings(
-    patch?: GateSettingsPatch,
-  ): GateSettings & BoxSettings {
+  settings(patch?: GateSettingsPatch): GateSettings & BoxSettings {
     try {
       let v: Record<string, unknown>;
       try {
@@ -886,11 +887,11 @@ export class GateStore {
           GATE_DEFAULTS.memoryFreeMinPercent,
         ),
         vmMemoryShare: num("vm_memory_share", GATE_DEFAULTS.vmMemoryShare),
-        ...swapSettings(num),
-        memoryReadingKeepSeconds: num(
-          "memory_reading_keep_seconds",
-          GATE_DEFAULTS.memoryReadingKeepSeconds,
+        lockWaitSeconds: num(
+          "lock_wait_seconds",
+          GATE_DEFAULTS.lockWaitSeconds,
         ),
+        ...swapSettings(num),
         overrunMarginMinutes: num(
           "overrun_margin_minutes",
           GATE_DEFAULTS.overrunMarginMinutes,
@@ -1208,34 +1209,10 @@ export class GateStore {
   private locked<T>(fn: () => T): T {
     const lock = path.join(this.dir, "lock");
     fs.mkdirSync(this.dir, { recursive: true });
-    const until = Date.now() + this.lockWaitMs;
-    for (;;) {
-      try {
-        fs.mkdirSync(lock);
-        try {
-          fs.writeFileSync(path.join(lock, "pid"), String(process.pid));
-        } catch {
-          /* empty */
-        }
-        break;
-      } catch (e) {
-        if ((e as { code?: string }).code !== "EEXIST") throw e;
-        let tookBack = false;
-        try {
-          if (
-            Date.now() - fs.statSync(lock).mtimeMs > 30_000 ||
-            this.holderGone(lock)
-          ) {
-            fs.rmSync(lock, { recursive: true, force: true });
-            tookBack = true;
-          }
-        } catch {
-          /* empty */
-        }
-        if (tookBack) continue;
-        if (Date.now() >= until) throw new GateLockBusy(lock);
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
-      }
+    const wait = this.lockWaitMs ?? this.settings().lockWaitSeconds * 1000;
+    while (!takeLock(lock, wait, (l) => this.holderGone(l))) {
+      if (wait > 0) noteLockGiveUp(this.dir, this.now());
+      if (!this.patient) throw new GateLockBusy(lock);
     }
     try {
       return fn();
@@ -2115,7 +2092,6 @@ export class GateStore {
     });
   }
 
-
   private settingsFile(): Record<string, unknown> {
     try {
       const v = JSON.parse(
@@ -2194,7 +2170,6 @@ export class GateStore {
     }
     return out;
   }
-
 
   runnerEntries(): RunnerEntry[] {
     return runnerEntriesOf(this.settingsFile().runner_entries);
@@ -2310,8 +2285,7 @@ export class GateStore {
         this.locked(() => {
           const st = readBoxStates(this.dir);
           const at = new Date(this.now()).toISOString();
-          for (const { n, r } of found)
-            st[n] = boxStateOf(r, at);
+          for (const { n, r } of found) st[n] = boxStateOf(r, at);
           writeBoxStates(this.dir, st);
           this.settle();
           return found.some((f) => f.r.state !== "open");

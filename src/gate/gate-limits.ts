@@ -18,6 +18,7 @@ export const GATE_LIMITS: Record<
   swap_grow_gb: { min: 0, max: 1024, int: false },
   swap_grow_window_seconds: { min: 30, max: 3600, int: true },
   memory_reading_keep_seconds: { min: 0, max: 3600, int: true },
+  lock_wait_seconds: { min: 1, max: 600, int: true },
   vm_memory_share: { min: 0.1, max: 4, int: false },
   overrun_margin_minutes: { min: 0, max: 24 * 60, int: false },
   overrun_bell_multiple: { min: 1, max: 100, int: false },

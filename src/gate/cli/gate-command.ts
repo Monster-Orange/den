@@ -38,10 +38,10 @@ import {
   type GateSettings,
 } from "../rules.js";
 import {
-  SWAP_FLAGS,
   memoryUnavailableHoldWords,
   swapHoldWords,
 } from "../swap-pressure.js";
+import { GATE_PAIRS, patientRun } from "../lock-wait.js";
 export { memoryUnavailableHoldWords, swapHoldWords };
 import {
   GatePriorityRefused,
@@ -923,7 +923,7 @@ async function run(args: string[], d: GateDeps): Promise<number> {
     );
   if (reason && !priority)
     throw new GateUsage("--reason goes with --priority release");
-  const s = d.store;
+  const s = patientRun(d);
   const actor = d.env[AGENT_ACTOR_ENV]?.trim();
   const checkout = checkoutTag(checkoutOf(d.cwd));
   let e: GateEntry | null;
@@ -1462,7 +1462,7 @@ async function settings(args: string[], d: GateDeps): Promise<number> {
     "--max-start-wait-minutes": true,
     "--reap-grace-seconds": true,
     "--memory-free-min-percent": true,
-    ...Object.fromEntries(SWAP_FLAGS.map(([flag]) => [flag, true])),
+    ...Object.fromEntries(GATE_PAIRS.map(([flag]) => [flag, true])),
     "--vm-memory-share": true,
     "--priority-max": true,
     "--priority-pass-limit-minutes": true,
@@ -1500,7 +1500,7 @@ async function settings(args: string[], d: GateDeps): Promise<number> {
     ["--max-start-wait-minutes", "max_start_wait_minutes"],
     ["--reap-grace-seconds", "reap_grace_seconds"],
     ["--memory-free-min-percent", "memory_free_min_percent"],
-    ...SWAP_FLAGS,
+    ...GATE_PAIRS,
     ["--memory-reading-keep-seconds", "memory_reading_keep_seconds"],
     ["--vm-memory-share", "vm_memory_share"],
     ["--overrun-margin-minutes", "overrun_margin_minutes"],
