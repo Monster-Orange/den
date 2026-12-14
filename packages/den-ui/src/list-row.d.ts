@@ -1,4 +1,5 @@
 export interface ListRowOptions {
+  stack?: boolean;
   title: string;
   href?: string;
   kind?: string;

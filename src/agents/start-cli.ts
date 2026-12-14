@@ -127,7 +127,6 @@ import * as os from "os";
 import { AGENT_ACTOR_ENV } from "../sessions/env.js";
 import {
   workspaceEntryRaw,
-  workspacePermissionKey,
 } from "../projects/environment-manager/workspaces.js";
 import { checkModelChoice } from "../shared/agents/persona-store.js";
 import { rolePreset } from "../shared/agents/roles.js";
@@ -138,7 +137,18 @@ import {
   writeInstructionCheck,
   instructionWarning,
 } from "../shared/agents/context-watch.js";
-import { resolveMode } from "../shared/agents/effective-mode.js";
+import {
+  followedPermissionOf,
+  installPermissionOf,
+  startMode,
+  strictLocked,
+  workspacePermissionOf,
+} from "./permission-modes.js";
+export {
+  followedPermissionOf,
+  installPermissionOf,
+  workspacePermissionOf,
+};
 import { inScope } from "../shared/agents/conversations.js";
 import { ownFolder } from "../projects/environment-manager/local-checkout.js";
 import { lockAgent } from "./lifecycle-cli.js";
@@ -831,7 +841,8 @@ export function allowedFor(
   extras: readonly string[],
 ): string[] {
   const preset = rolePreset(registries(d).roles, persona.role);
-  return [...new Set([...preset, ...extras])];
+  const own = persona.hubLock?.commands ? persona.allowedCommands : extras;
+  return [...new Set([...preset, ...own])];
 }
 
 export function launchAfter(rt: Runtime, input: LaunchInput): number {
@@ -898,38 +909,6 @@ export interface StartRequest {
   folder?: string;
   strict?: boolean;
   repo?: string | null;
-}
-
-export function workspacePermissionOf(
-  d: AgentsResolved,
-  ws: string,
-): PermissionIntent | undefined {
-  const v = d.workspacePermission(ws);
-  if (v === undefined || v === null) return undefined;
-  try {
-    return checkIntent(v, workspacePermissionKey(ws));
-  } catch (e) {
-    throw usage(`agents start: ${(e as Error).message}`);
-  }
-}
-
-export function installPermissionOf(
-  d: AgentsResolved,
-): PermissionIntent | undefined {
-  const v = d.installPermission();
-  if (v === undefined || v === null) return undefined;
-  try {
-    return checkIntent(v, "agents.default_mode");
-  } catch (e) {
-    throw usage(`agents start: ${(e as Error).message}`);
-  }
-}
-
-export function followedPermissionOf(
-  d: AgentsResolved,
-  ws: string,
-): PermissionIntent | undefined {
-  return workspacePermissionOf(d, ws) ?? installPermissionOf(d);
 }
 
 interface Choices {
@@ -1002,11 +981,11 @@ function startChoices(
     if (permission !== intentOf(persona.permissionMode))
       overrides.push("permission");
   } else if (rt.permissions) {
-    permission = resolveMode({
-      project: wsPermission,
-      persona: persona.permissionMode,
-    }).mode;
+    permission = startMode(persona, wsPermission);
   }
+  if (req.permission !== undefined && persona.hubLock?.mode)
+    if (permission !== startMode(persona, wsPermission))
+      throw strictLocked(where, persona.id);
   let extras = persona.allowedCommands;
   if (req.allow !== undefined) {
     try {
@@ -1021,6 +1000,8 @@ function startChoices(
     const same =
       extras.length === persona.allowedCommands.length &&
       extras.every((c) => persona.allowedCommands.includes(c));
+    if (!same && persona.hubLock?.commands)
+      throw strictLocked(where, persona.id);
     if (!same) overrides.push("allow");
   }
   return {

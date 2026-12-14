@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- A Hub persona's mode and allowed commands are now defaults for its agents (issue 2437). You can change them on your machine from the persona's ⋯ menu, unless the company's Hub setting is strict. Each persona says whether a value is Hub's default, your local change or Hub strict.
 - Commands Den runs get your login shell's environment (PATH, tool homes); Settings › Server turns it off or skips names (issue 2507).
 - Drag agents to reorder them (issue 2546). The dragged row follows the pointer, the others open a gap that says where it lands, the list scrolls near its edges and Esc puts it back. A mouse drags by the grip; touch also by a long press. In My order, dragging into or out of Pinned pins or unpins; in Need and Project a row stays in its section.
 - Settings › Agents has Unpin all and Reset my order (issue 2546).

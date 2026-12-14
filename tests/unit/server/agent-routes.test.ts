@@ -165,6 +165,22 @@ describe("2344: the Personas pane's Hub routes", () => {
       expect((await a.call("POST", p, {}, headers)).status).toBe(403);
   });
 
+  it("a local mode override is for a person, and only for a Hub persona", async () => {
+    const a = await api();
+    await start(a, "north", { persona: "planner" });
+    const headers = {
+      authorization: `Bearer ${actorTokenOf(a.r.made[0].opts.env) ?? ""}`,
+    };
+    const path = "/api/personas/hub.scribe/hub-override";
+    expect(
+      (await a.call("POST", path, { permission: "edits" }, headers)).status,
+    ).toBe(403);
+    expect(await a.call("POST", path, { permission: "edits" })).toMatchObject({
+      status: 404,
+      json: { ok: false, code: "no_persona" },
+    });
+  });
+
   it("Read now answers the Hub state", async () => {
     const a = await api();
     expect(await a.call("POST", "/api/hub/personas/read", {})).toMatchObject({

@@ -14,6 +14,10 @@ import {
   type HubPersonaMeta,
   type HubPersonaText,
 } from "../shared/agents/hub-personas.js";
+import {
+  hubPermissions,
+  writeHubPolicy,
+} from "../shared/agents/hub-persona-policy.js";
 import { MAX_INSTRUCTIONS } from "../shared/agents/persona-store.js";
 
 export const PERSONAS_PATH = "/api/personas";
@@ -124,7 +128,8 @@ export async function syncHubPersonas(
       opts,
     );
   try {
-    const listed = (await get(PERSONAS_PATH)).personas;
+    const list = await get(PERSONAS_PATH);
+    const listed = list.personas;
     if (!Array.isArray(listed)) {
       writeHubStatus(stateDir, "unreachable");
       return { state: "unreachable" };
@@ -149,6 +154,7 @@ export async function syncHubPersonas(
       keepHubSettings(stateDir, key, row, row.settings ?? {});
       kept.push(row);
     }
+    writeHubPolicy(stateDir, hubPermissions(list.permissions));
     writeHubOffers(stateDir, key, kept);
     writeHubStatus(stateDir, "ok");
     return { state: "ok", count: kept.length };

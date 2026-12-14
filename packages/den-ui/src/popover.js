@@ -93,7 +93,7 @@ export function openPopover(anchor, o = {}) {
       r,
       el.offsetWidth,
       el.offsetHeight,
-      window.innerWidth,
+      Math.min(window.innerWidth, (o.within === "dialog" && anchor.closest?.("dialog[open]")?.getBoundingClientRect().right) || Infinity),
       window.innerHeight,
       o.placement,
     );

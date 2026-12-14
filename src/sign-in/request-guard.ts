@@ -709,6 +709,7 @@ export const AGENT_PERSON_WRITES: readonly string[] = [
   "/api/personas",
   "/api/personas/:id",
   "/api/personas/:id/copy-to-hub",
+  "/api/personas/:id/hub-override",
   "/api/hub/personas/read",
   "/api/report/send",
   "/api/report/drafts/:id",

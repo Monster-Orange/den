@@ -41,7 +41,7 @@ export function listRowHtml(o) {
   const body = o.href
     ? `<a class="den-lrow-a" href="${esc(o.href)}" title="${esc(o.title)}">${inner}</a>`
     : `<div class="den-lrow-a" title="${esc(o.title)}">${inner}</div>`;
-  return `<${tag} class="den-lrow${o.end ? " den-lrow-has-end" : ""}"${attrs}>${body}${o.end ? `<span class="den-lrow-end">${o.end}</span>` : ""}</${tag}>`;
+  return `<${tag} class="den-lrow${o.end ? " den-lrow-has-end" : ""}${o.stack ? " den-lrow-stack" : ""}"${attrs}>${body}${o.end ? `<span class="den-lrow-end">${o.end}</span>` : ""}</${tag}>`;
 }
 
 export function listRowsHtml(rows, o = {}) {

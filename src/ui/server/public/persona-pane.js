@@ -15,6 +15,12 @@ import {
   renderPersonasSettings,
   runtimeLabel,
 } from "./persona-ui.js";
+import {
+  openOverride,
+  overrideItem,
+  permLines,
+  sourceChip,
+} from "./persona-override.js";
 
 const ROW = "agents.personas";
 const t = (key, vars) => window.denShell?.t?.(key, vars) ?? key;
@@ -51,7 +57,8 @@ function ago(iso) {
 }
 
 const chip = (kind, text) =>
-  `<span class="tagx" data-chip="${kind}" translate="no">${esc(text)}</span>`;
+  `<span class="den-lrow-chip" data-chip="${kind}" translate="no">${esc(text)}</span>`;
+const kitChip = (html) => html.replace('class="tagx', 'class="den-lrow-chip');
 
 function shareLabel(info, company) {
   if (info.visibility === "private") return t("pe.hub.onlyYou");
@@ -82,15 +89,6 @@ const description = (p) =>
     ? `<span class="pe-desc" translate="no">${esc(p.description)}</span>`
     : "";
 
-const asked = (ask) =>
-  [
-    ask.mode ? t(`pm.name.${ask.mode}`) : "",
-    ask.allowedCommands.join(", "),
-    ask.runtime ?? "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
 const menuAction = (p) => ({
   label: "⋯",
   action: `${ROW}|menu|${p.id}`,
@@ -102,7 +100,7 @@ const menuAction = (p) => ({
 
 const stale = (p) =>
   isStale(data, personaRuntime(data, p), p.model, p.version)
-    ? [newerBadge()]
+    ? [kitChip(newerBadge())]
     : [];
 
 function hubRow(p) {
@@ -124,28 +122,32 @@ function hubRow(p) {
         ? [chip("share", shareLabel(info, data.hub.company))]
         : []),
       ...stale(p),
+      ...sourceChip(p, ask),
     ],
-    badgesShown: 3,
+    badgesShown: 4,
     badgesInline: true,
     reason: esc(
       [p.role || p.id, modelLine(p), by, usedBy(p.id)]
         .filter(Boolean)
         .join(" · "),
     ),
-    extra:
-      description(p) +
-      (ask
-        ? `<span class="pe-ask" data-ask="${waiting ? "waiting" : "allowed"}">${esc(t(waiting ? "pe.hub.waits" : "pe.hub.allowed", { what: asked(ask) }))}</span>`
-        : ""),
+    extra: description(p) + permLines(p, ask, data.installMode),
+    stack: true,
     attrs: { "data-pid": p.id },
     actions: [
-      ...(waiting
-        ? [{ label: t("pe.hub.allow"), action: `${ROW}|allow|${p.id}` }]
-        : []),
       ...(info.url
         ? [{ label: `${t("pe.hub.open")} ↗`, action: `${ROW}|open|${p.id}` }]
         : []),
       menuAction(p),
+      ...(waiting
+        ? [
+            {
+              label: t("pe.hub.allow"),
+              action: `${ROW}|allow|${p.id}`,
+              primary: true,
+            },
+          ]
+        : []),
     ],
   };
 }
@@ -156,7 +158,7 @@ function denRow(p) {
     id: p.id,
     title: personaName(p),
     as: "li",
-    badges: [originBadge(p), ...stale(p)],
+    badges: [kitChip(originBadge(p)), ...stale(p)],
     badgesInline: true,
     reason: esc(
       [
@@ -170,6 +172,7 @@ function denRow(p) {
     ),
     extra: description(p),
     attrs: { "data-pid": p.id },
+    stack: true,
     actions: [
       {
         label: t(mine ? "pe.editB" : "pe.view"),
@@ -185,7 +188,12 @@ function hubRows(personas) {
   const label = hub.company
     ? t("pe.hub.fromAt", { company: hub.company })
     : t("pe.hub.from");
-  const head = { kind: "action", id: `${ROW}|hubhead`, label };
+  const head = {
+    kind: "action",
+    id: `${ROW}|hubhead`,
+    label,
+    attrs: { "data-dn-end": "" },
+  };
   if (hub.state === "unlinked")
     return [
       {
@@ -254,6 +262,7 @@ export async function personasShell(ctx, row) {
   data = {
     ...normalizeData(raw),
     agentCounts: pane.agentCounts ?? {},
+    installMode: pane.installMode,
     hub: pane.hub ?? { state: "unlinked", personas: {} },
   };
   const fromHub = data.personas.filter((p) => p.origin === "hub");
@@ -268,6 +277,7 @@ export async function personasShell(ctx, row) {
       kind: "action",
       id: ROW,
       label,
+      attrs: { "data-dn-end": "" },
       help: t(linked ? "pe.whatHub" : "pe.what"),
       buttons: [
         { label: t("ag.new.newP"), action: `${ROW}|new` },
@@ -409,6 +419,11 @@ async function run(x, id, anchor) {
     const p = await personaDetail(id);
     if (x === "latest") await useLatest(p, anchor);
     else if (x === "copy") await copyToHub(p, anchor);
+    else if (x === "override")
+      await openOverride(p, {
+        hubAsk: data.hub.personas?.[id]?.ask,
+        onSaved: refresh,
+      });
     else if (x === "del") await remove(p, anchor);
     else
       openPersonaEditor({ data, src: p, dup: x === "dup", onSaved: refresh });
@@ -431,11 +446,13 @@ async function menu(anchor, id) {
     `<button type="button" role="menuitem" class="${buttonClass(danger ? "danger" : "ghost", "sm")} pe-mi" data-mx="${x}">${esc(label)}</button>`;
   const old = stale(p).length > 0;
   const pop = openPopover(anchor, {
+    within: "dialog",
     label: t("pe.more", { n: personaName(p) }),
     content:
       `<div class="pe-menu" role="menu">` +
       item(mine ? "edit" : "view", t(mine ? "pe.editB" : "pe.view")) +
       item("dup", t("pe.dup")) +
+      overrideItem(p, item) +
       (mine && data.hub.state !== "unlinked"
         ? item("copy", `${t("pe.copy.ok")}…`)
         : "") +

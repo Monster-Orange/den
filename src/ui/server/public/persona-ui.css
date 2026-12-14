@@ -597,6 +597,22 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.pe-why {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-xs, 12px);
+  overflow-wrap: anywhere;
+}
+.pe-menu .pe-why {
+  max-width: 240px;
+  padding: 4px 8px;
+}
+@media (max-width: 600px) {
+  .pe-desc {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
 .pe-menu {
   display: grid;
   gap: 2px;

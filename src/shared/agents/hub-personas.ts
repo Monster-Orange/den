@@ -8,6 +8,12 @@ import {
   checkIntent,
   type PermissionIntent,
 } from "./permissions.js";
+import {
+  readHubOverrides,
+  readHubPolicy,
+  withPolicy,
+  writeHubPolicy,
+} from "./hub-persona-policy.js";
 import { writePrivate } from "./records.js";
 import { REGISTRY_ID_RE } from "./roles.js";
 import { getRuntime } from "./runtime.js";
@@ -146,15 +152,18 @@ export interface HubAsk {
   allowed: boolean;
 }
 
-function settled(
+const keptSettings = (stateDir: string, key: string, offer: HubOffer) =>
+  hubSettings(
+    readJson(path.join(dirOf(stateDir), key, settingsName(offer)), {}),
+  );
+
+function hubSettled(
   stateDir: string,
   key: string,
   offer: HubOffer,
   p: Persona,
 ): { persona: Persona; ask?: HubAsk } {
-  const s = hubSettings(
-    readJson(path.join(dirOf(stateDir), key, settingsName(offer)), {}),
-  );
+  const s = keptSettings(stateDir, key, offer);
   const rt = s.runtime ? getRuntime(s.runtime) : undefined;
   const held = rt && !rt.permissions ? rt.id : undefined;
   const mode = s.mode && s.mode !== "ask" ? s.mode : undefined;
@@ -187,6 +196,35 @@ function settled(
       ...(held ? { runtime: held } : {}),
       allowed,
     },
+  };
+}
+
+function settled(
+  stateDir: string,
+  key: string,
+  offer: HubOffer,
+  p: Persona,
+): { persona: Persona; ask?: HubAsk } {
+  const r = hubSettled(stateDir, key, offer, p);
+  const strict = readHubPolicy(stateDir) === "strict";
+  const s = keptSettings(stateDir, key, offer);
+  const commands = Boolean(s.allowedCommands?.length);
+  return {
+    ...r,
+    persona: withPolicy(r.persona, {
+      hub: Boolean(r.ask),
+      strict,
+      override: readHubOverrides(stateDir)[offer.slug],
+      ...(s.mode || commands
+        ? {
+            lock: {
+              ...(s.mode ? { mode: s.mode } : {}),
+              commands,
+              allowed: r.ask?.allowed ?? true,
+            },
+          }
+        : {}),
+    }),
   };
 }
 
@@ -248,6 +286,7 @@ export function writeHubOffers(
 
 export function clearHubOffers(stateDir: string): void {
   if (fs.existsSync(offersFile(stateDir))) writeHubOffers(stateDir, "", []);
+  writeHubPolicy(stateDir, "default");
 }
 
 function readText(file: string): string | null {

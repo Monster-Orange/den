@@ -4,7 +4,8 @@ import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
 import { WORKSPACE_NAME_RE } from "../../sign-in/agent-actor.js";
-import { checkCommands } from "./permissions.js";
+import { checkCommands, type PermissionIntent,
+} from "./permissions.js";
 import { DEN_ROLES, REGISTRY_ID_RE } from "./roles.js";
 import { addressBriefLine } from "../agent-links.js";
 import {
@@ -33,6 +34,12 @@ export const PERSONA_ORIGINS: readonly PersonaOrigin[] = [
   "hub",
 ];
 
+export interface HubLock {
+  mode?: PermissionIntent;
+  commands: boolean;
+  allowed: boolean;
+}
+
 export interface Persona {
   id: string;
   displayName?: string;
@@ -57,6 +64,10 @@ export interface Persona {
   context: string[];
   argv?: string[];
   permissionMode?: string;
+  permissionFrom?: "hub_default" | "hub_strict" | "override";
+  commandsFrom?: "hub_default" | "hub_strict" | "override";
+  permissionLocked?: boolean;
+  hubLock?: HubLock;
   guardrailsSet?: Partial<Guardrails>;
   guardrails?: Guardrails;
   source: string;

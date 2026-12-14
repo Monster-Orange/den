@@ -8,7 +8,12 @@ import {
   checkIntent,
   DEFAULT_INTENT,
 } from "../shared/agents/permissions.js";
-import { type AgentsResolved, projectMcpServers, usage } from "./deps-cli.js";
+import {
+  type AgentsResolved,
+  projectMcpServers,
+  usage,
+} from "./deps-cli.js";
+import { chosenMode, refuseStrictMode } from "./mode-choice.js";
 import {
   listRecords,
   type AgentRecord,
@@ -1253,16 +1258,8 @@ export function setAgentPermission(
     throw usage(
       `agents permission: ${rec.runtime} can't take a permission mode from Den yet`,
     );
-  const rest = (rec.overrides ?? []).filter((o) => o !== "permission");
-  const next: AgentRecord = { ...rec };
-  if (intent) {
-    next.permission = intent;
-    next.overrides = [...rest, "permission"];
-  } else if (rest.length) next.overrides = rest;
-  else delete next.overrides;
-  const ran = rec.startedIn ?? rec.permission;
-  if (!rec.stoppedAt && ran && ran !== next.permission) next.startedIn = ran;
-  else delete next.startedIn;
+  if (intent) refuseStrictMode(personaLookup(d)(rec));
+  const next = chosenMode(rec, intent);
   writeRecord(d.stateDir(), next);
   return next;
 }

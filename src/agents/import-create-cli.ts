@@ -43,7 +43,9 @@ import {
   line as rl,
   type ReviewLine,
 } from "../approvals/review-lines.js";
+export { INTENT_RANK } from "../shared/agents/permissions.js";
 import {
+  INTENT_RANK,
   type PermissionIntent,
   DEFAULT_INTENT,
   checkIntent,
@@ -543,13 +545,6 @@ export interface AgentCreateArgs {
   folder?: string;
   sandboxOff?: boolean;
 }
-
-export const INTENT_RANK: Record<PermissionIntent, number> = {
-  ask: 0,
-  edits: 1,
-  auto: 2,
-  all: 3,
-};
 
 export function checkAgentCreate(
   d: AgentsResolved,

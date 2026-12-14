@@ -35,6 +35,11 @@ export const PERSONA_ROUTES: readonly Entry[] = [
     "/api/personas/:id/copy-to-hub",
     "issue 2344: a person copies one of Den's own personas to Hub, private; never an agent's token",
   ),
+  M(
+    ["POST"],
+    "/api/personas/:id/hub-override",
+    "issue 2437: a person overrides a Hub persona's mode and commands locally; never an agent's token",
+  ),
   R("/api/hub/personas", "issue 2344: Hub's state for the Personas pane"),
   M(
     ["POST"],
