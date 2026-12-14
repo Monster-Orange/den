@@ -536,13 +536,13 @@ describe("Settings writes only the file a setting lives in (R21)", () => {
     await settled(p);
     const pages = p.locator('dialog[open] [data-entry="shell.pages"]');
     done = saved(p, "/api/settings");
-    await pages.getByRole("switch", { name: "Shown: Tests" }).uncheck();
+    await pages.getByRole("switch", { name: "Shown: Logs" }).uncheck();
     expect((await done).ok()).toBe(true);
     expect(posts).toEqual([
-      { url: "/api/settings", body: { shell: { hidden: ["tests"] } } },
+      { url: "/api/settings", body: { shell: { hidden: ["logs"] } } },
     ]);
     await p.waitForFunction(
-      () => !document.querySelector('#den-rail [data-nav="tests"]'),
+      () => !document.querySelector('#den-rail [data-nav="logs"]'),
     );
     expect(changedSince(before)).toEqual([USER_YML]);
 
