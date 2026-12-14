@@ -126,6 +126,7 @@
       "src/logs-audit/web-log-file.ts"
     ],
     "tests/unit/server/settings-page.integration.test.ts": [
+      "src/page-frame/ui/shell.js",
       "src/ui/server/public/settings-page.js",
       "src/settings/ui/settings-common.js",
       "src/settings/ui/settings-registry.js",
@@ -6313,6 +6314,7 @@
     },
     {
       "when": [
+        "src/page-frame/ui/shell.js",
         "src/settings/ui/settings-common.js",
         "src/settings/ui/settings-registry.js",
         "src/settings/ui/settings-rows-agents.js",
