@@ -3949,7 +3949,9 @@ project may take that name.
   first under Develop in the sidebar. Agents lists it first, with Start when
   it isn't running. The first time a person opens a Den that has never
   started it, the home page is its page and it starts, with or without
-  projects, as long as a runtime that can use Den's tools is installed. A
+  projects, as long as a runtime that can use Den's tools is installed. Once
+  started, Den never starts it by itself again, even after you remove it, and
+  an upgraded Den whose agent ran before starts nothing. A
   Den that has no projects with services also opens on its page, as before. A
   start that fails says why, with Try again (and Sign in when the runtime
   asks for a login).
