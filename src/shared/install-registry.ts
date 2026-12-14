@@ -27,6 +27,8 @@ export function registryDir(env: NodeJS.ProcessEnv = process.env): string {
   );
 }
 
+type Entry = RegisteredInstall & { dev?: number };
+
 const real = (p: string): string => {
   try {
     return fs.realpathSync(p);
@@ -39,7 +41,7 @@ const uid = (): number | null =>
 const safePath = (p: unknown): p is string =>
   typeof p === "string" && path.isAbsolute(p) && !UNSAFE_PATH.test(p);
 
-export function isThrowawayState(
+function isThrowawayState(
   stateDir: string,
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
@@ -50,14 +52,20 @@ export function isThrowawayState(
     .some((t) => s === t || s.startsWith(t + path.sep));
 }
 
+export function neverRegisters(
+  stateDir: string,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return !env.DEN_INSTALLS_DIR?.trim() && isThrowawayState(stateDir, env);
+}
+
 export function registerInstall(
   dir: string,
   o: RegisteredInstall,
   env: NodeJS.ProcessEnv = process.env,
 ): { dropped: string[] } {
   const stateDir = real(o.stateDir);
-  if (!env.DEN_INSTALLS_DIR?.trim() && isThrowawayState(stateDir, env))
-    return { dropped: [] };
+  if (neverRegisters(stateDir, env)) return { dropped: [] };
   if (!safePath(stateDir))
     throw new Error(
       `install registry: refusing the path ${JSON.stringify(stateDir)}`,
@@ -69,10 +77,36 @@ export function registerInstall(
   const id = createHash("sha256").update(stateDir).digest("hex").slice(0, 16);
   writeFileAtomic(
     path.join(dir, `${id}.json`),
-    JSON.stringify({ stateDir, edgeKeyDirs }) + "\n",
+    JSON.stringify({ stateDir, edgeKeyDirs, dev: diskOf(stateDir) }) + "\n",
     { mode: 0o600 },
   );
   return { dropped: all.filter((d) => !safePath(d)) };
+}
+
+function diskOf(p: string): number | undefined {
+  try {
+    return fs.statSync(p).dev;
+  } catch {
+    return undefined;
+  }
+}
+
+function gone(e: Entry): boolean {
+  let at = e.stateDir;
+  for (;;) {
+    try {
+      const st = fs.statSync(at);
+      if (at === e.stateDir) return false;
+      return e.dev === undefined
+        ? isThrowawayState(e.stateDir)
+        : st.dev === e.dev;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") return false;
+      const up = path.dirname(at);
+      if (up === at) return false;
+      at = up;
+    }
+  }
 }
 
 export function listOtherInstalls(
@@ -93,7 +127,9 @@ export function listOtherInstalls(
   const kept = [own, o.home ?? os.homedir(), ...(o.protect ?? [])].map(real);
   const out: RegisteredInstall[] = [];
   for (const n of names.sort()) {
-    const e = readEntry(path.join(dir, n));
+    const file = path.join(dir, n);
+    const e = readEntry(file);
+    if (e && gone(e)) forget(file);
     if (!e || !stateDirOk(e.stateDir, own)) continue;
     if (out.some((x) => x.stateDir === e.stateDir)) continue;
     out.push({
@@ -106,13 +142,21 @@ export function listOtherInstalls(
   return out;
 }
 
+function forget(file: string): void {
+  try {
+    fs.rmSync(file, { force: true });
+  } catch {
+    return;
+  }
+}
+
 export function isRegistered(dir: string, stateDir: string): boolean {
   const own = real(stateDir);
   const id = createHash("sha256").update(own).digest("hex").slice(0, 16);
   return readEntry(path.join(dir, `${id}.json`))?.stateDir === own;
 }
 
-function readEntry(file: string): RegisteredInstall | null {
+function readEntry(file: string): Entry | null {
   let fd: number | null = null;
   try {
     fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
@@ -128,6 +172,7 @@ function readEntry(file: string): RegisteredInstall | null {
     return {
       stateDir: v.stateDir,
       edgeKeyDirs: keys.filter(safePath),
+      ...(typeof v.dev === "number" ? { dev: v.dev } : {}),
     };
   } catch {
     return null;

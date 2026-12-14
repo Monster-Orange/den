@@ -4,6 +4,7 @@ import {
   inScope,
   OPEN_ELSEWHERE_MESSAGE,
 } from "../shared/agents/conversations.js";
+import { earlyExitAnswer } from "./early-exit.js";
 import {
   runtimeIds,
   getRuntime,
@@ -672,7 +673,7 @@ export async function createAgent(
   raw: Record<string, unknown>,
 ): Promise<
   | { ok: true; id: string; project: string; repo?: string; cwd?: string }
-  | { ok: false; error: string }
+  | { ok: false; error: string; id?: string }
 > {
   const c = checkAgentCreate(d, raw);
   if (!c.ok) return c;
@@ -688,6 +689,10 @@ export async function createAgent(
     ...(a.repo !== undefined ? { repo: a.repo } : {}),
     ...(a.folder !== undefined ? { folder: a.folder } : {}),
   });
+  if (s.early) {
+    const answer = earlyExitAnswer(s.rec.id, s.early, s.warnings);
+    return { ...answer, ok: false, error: String(answer.error), id: s.rec.id };
+  }
   return {
     ok: true,
     id: s.rec.id,
