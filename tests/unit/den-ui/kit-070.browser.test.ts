@@ -1331,7 +1331,9 @@ for (const engine of ["chromium", "webkit"]) {
           })
           .map((c) => c.id);
         const title = top.querySelector<HTMLElement>(".den-title")!;
-        const left = top.querySelector(".den-left")!.getBoundingClientRect();
+        const left = top
+          .querySelector("#den-menu-btn")!
+          .parentElement!.getBoundingClientRect();
         const gap = parseFloat(getComputedStyle(top).columnGap) || 8;
         return {
           after: left.width ? Math.round((left.right + gap) * 10) / 10 : 0,

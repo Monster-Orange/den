@@ -63,6 +63,7 @@ async function mount(width: number, names: Names | null): Promise<Page> {
   await p.waitForSelector("#den-rail a", { state: "attached" });
   if (names)
     await p.evaluate((n) => {
+      (window as unknown as { fixtureNames: unknown }).fixtureNames = n;
       const shell = (
         window as unknown as {
           denShell: {
@@ -89,7 +90,6 @@ async function mount(width: number, names: Names | null): Promise<Page> {
 }
 
 interface Part {
-  sel: string;
   shown: boolean;
   cut: boolean;
   left: number;
@@ -99,23 +99,28 @@ interface Part {
 
 function measure(p: Page): Promise<Record<string, Part>> {
   return p.evaluate(() => {
-    const sels: Record<string, string> = {
-      companyCaption: "#org-crumb > :first-child",
-      companyName: "#org-crumb > :nth-child(2)",
-      projectCaption: "#ws-pill > :first-child",
-      projectName: "#ws-pill > :nth-child(2) > :first-child",
-      envCaption: "#env-btn > :first-child",
-      envName: "#env-btn > :nth-child(2) > :first-child",
-      company: "#org-crumb",
-      project: "#ws-pill",
-      env: "#env-btn",
-      search: "#den-search",
-      chips: "header > div:last-child",
-      brand: "#den-menu-btn + a",
+    const names = (window as unknown as { fixtureNames: Names }).fixtureNames;
+    const byId = (id: string) => document.getElementById(id);
+    const word = (id: string, text: string) =>
+      [...(byId(id)?.querySelectorAll<HTMLElement>("span") ?? [])].find(
+        (e) => e.textContent === text,
+      ) ?? null;
+    const parts: Record<string, HTMLElement | null> = {
+      companyCaption: word("org-crumb", "Company"),
+      companyName: word("org-crumb", names.company),
+      projectCaption: word("ws-pill", "Project"),
+      projectName: word("ws-pill", names.project),
+      envCaption: word("env-btn", "Env"),
+      envName: word("env-btn", "local"),
+      company: byId("org-crumb"),
+      project: byId("ws-pill"),
+      env: byId("env-btn"),
+      search: byId("den-search"),
+      chips: byId("version-pill")!.parentElement,
+      brand: document.querySelector<HTMLElement>("#den-menu-btn + a"),
     };
     const out: Record<string, unknown> = {};
-    for (const [key, sel] of Object.entries(sels)) {
-      const el = document.querySelector<HTMLElement>(sel);
+    for (const [key, el] of Object.entries(parts)) {
       const box = el?.getBoundingClientRect();
       const shown = !!box && box.width > 1 && box.height > 1;
       let cut = false;
@@ -131,7 +136,6 @@ function measure(p: Page): Promise<Record<string, Part>> {
         }
       }
       out[key] = {
-        sel,
         shown,
         cut,
         left: box?.left ?? 0,
@@ -197,7 +201,7 @@ describe("2749: the top bar shows full company and project names", () => {
     };
     expect(await w(p)).toBeLessThan(await w(wide));
     expect(await p.isVisible("#den-search kbd")).toBe(true);
-    expect(await p.isVisible("#den-search > :last-child")).toBe(true);
+    expect(await p.isVisible("#den-search > span[aria-hidden]")).toBe(true);
     const hit = await p.$eval("#den-search", (el) => {
       const b = el.getBoundingClientRect();
       const at = document.elementFromPoint(
@@ -228,7 +232,8 @@ describe("2749: the top bar shows full company and project names", () => {
     const m = await measure(p);
     expect(m.projectName!.cut).toBe(true);
     expect(overlaps(m)).toEqual([]);
-    expect(await p.getAttribute("#ws-pill > :nth-child(2) > :first-child", "title")).toBe(long);
+    const name = p.locator("#ws-pill").getByText(long, { exact: true });
+    expect(await name.getAttribute("title")).toBe(long);
     await p.context().close();
   });
 
@@ -236,10 +241,11 @@ describe("2749: the top bar shows full company and project names", () => {
     if (!browser) return;
     const p = await mount(860, { company: COMPANY, project: PROJECT });
     await p.setViewportSize({ width: 1280, height: 800 });
-    await p.waitForFunction(
-      () =>
-        document.querySelector("#ws-pill > :first-child")!.getBoundingClientRect()
-          .width > 1,
+    await p.waitForFunction(() =>
+      [...document.getElementById("ws-pill")!.querySelectorAll("span")].some(
+        (e) =>
+          e.textContent === "Project" && e.getBoundingClientRect().width > 1,
+      ),
     );
     expect(hiddenOrCut(await measure(p), LABELS)).toEqual([]);
     await p.context().close();
@@ -251,7 +257,9 @@ describe("2749: the top bar shows full company and project names", () => {
     const m = await measure(p);
     expect(hiddenOrCut(m, ["companyName", "projectName"])).toEqual([]);
     expect(m.companyName!.top).toBeGreaterThan(m.search!.top + 20);
-    expect(await p.isVisible("#den-search > :first-child")).toBe(false);
+    expect(await p.isVisible("#den-search > span:not([aria-hidden])")).toBe(
+      false,
+    );
     const search = await p.$eval("#den-search", (el) => {
       const s = getComputedStyle(el);
       return [s.borderTopColor, s.backgroundColor];
@@ -260,7 +268,10 @@ describe("2749: the top bar shows full company and project names", () => {
     const gap = await p.evaluate(
       () =>
         document.getElementById("den-content")!.getBoundingClientRect().top -
-        document.querySelector("header")!.getBoundingClientRect().bottom,
+        document
+          .getElementById("den-menu-btn")!
+          .closest("header")!
+          .getBoundingClientRect().bottom,
     );
     expect(gap).toBeGreaterThanOrEqual(0);
     await p.context().close();
@@ -281,7 +292,9 @@ describe("2749: the top bar shows full company and project names", () => {
       );
     await set(true);
     expect(await p.$$("#ws-pill [data-default-tag]")).toHaveLength(1);
-    expect(await p.textContent("#ws-pill > :nth-child(2) > :first-child")).toBe(PROJECT);
+    expect(
+      await p.locator("#ws-pill").getByText(PROJECT, { exact: true }).count(),
+    ).toBe(1);
     await set(false);
     expect(await p.$$("#ws-pill [data-default-tag]")).toHaveLength(0);
     await p.context().close();
