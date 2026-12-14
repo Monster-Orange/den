@@ -361,7 +361,9 @@ describe("the status chip (R6)", () => {
   it("a chip with no room is listed whole behind the counted button", async () => {
     if (!browser) return;
     const { p } = await mount({ width: 420 });
-    await p.waitForSelector("#den-status.bad", { state: "attached" });
+    await p.waitForFunction(() =>
+      document.getElementById("den-status")!.textContent!.includes("1 down"),
+    );
     await p.click("#den-chip-fold");
     expect(await text(p, "#den-status")).toBe("1 down");
     expect(await p.isVisible("#den-runs")).toBe(true);

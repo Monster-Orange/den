@@ -300,8 +300,10 @@ const VERSION = "v0.4.113-dev.1";
 async function withWords(width: number, names: Names): Promise<Page> {
   const p = await mount(width, names);
   await p.evaluate((version) => {
-    document.querySelector("#den-status .den-n")!.textContent = "2 not checked";
-    document.querySelector("#version-pill .v-txt")!.textContent = version;
+    document.getElementById("den-status")!.lastElementChild!.textContent =
+      "2 not checked";
+    document.getElementById("version-pill")!.firstElementChild!.textContent =
+      version;
     (window as unknown as { openChangelog: () => void }).openChangelog = () =>
       document.body.setAttribute("data-changelog", "open");
   }, VERSION);
@@ -323,16 +325,14 @@ function cutOrWordless(p: Page): Promise<string[]> {
     };
     for (const id of ["den-status", "den-runs"]) {
       const chip = document.getElementById(id)!;
-      if (shown(chip) && !shown(chip.querySelector(".den-n")!))
-        out.push(id + ":bare");
+      if (shown(chip) && !shown(chip.lastElementChild!)) out.push(id + ":bare");
     }
     const texts = [
-      ["den-status", "#den-status .den-n"],
-      ["den-runs", "#den-runs .den-n"],
-      ["version", "#version-pill .v-txt"],
+      ["den-status", document.getElementById("den-status")!.lastElementChild!],
+      ["den-runs", document.getElementById("den-runs")!.lastElementChild!],
+      ["version", document.getElementById("version-pill")!.firstElementChild!],
     ] as const;
-    for (const [key, selector] of texts) {
-      const el = document.querySelector(selector)!;
+    for (const [key, el] of texts) {
       if (!shown(el)) continue;
       const box = el.getBoundingClientRect();
       const range = document.createRange();
