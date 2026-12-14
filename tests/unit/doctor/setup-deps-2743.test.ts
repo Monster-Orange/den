@@ -71,7 +71,7 @@ describe("the tool list (#2743)", () => {
     ["a link that is not https", { ...AWS, url: "file:///etc/passwd" }],
     ["not a map", "aws"],
   ])("drops a declared tool with %s", (_why, bad) => {
-    expect(ids(sources({ declared: [bad] }))).toEqual(["git", "gh"]);
+    expect(ids(sources({ declared: [bad] }))).toStrictEqual(["git", "gh"]);
   });
 
   it("adds Den's own extra tools by name", () => {
@@ -206,6 +206,7 @@ describe("the dependency step (#2743)", () => {
   it("does not check gh's sign-in when gh is not installed", async () => {
     const f = fake({ present: ["git"], ghReady: false });
     expect((await runSetupDeps(f.io)).notReady).toEqual([]);
+    expect([...f.asked, ...f.ran]).toEqual([]);
   });
 });
 
