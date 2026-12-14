@@ -974,7 +974,8 @@ async function switchWorkspace(button) {
     ? window.denShell.holdDots(button)
     : () => {};
   try {
-    await api("POST", "/api/workspaces", { name: ws, action: "activate" });
+    const on = await api("POST", "/api/workspaces", { name: ws, action: "activate" });
+    await (await import("/project-delete.js")).projectRetired(on);
     await api("POST", "/api/scope", { scope: ws });
   } catch (err) {
     window.denShell?.errorToast?.(err);

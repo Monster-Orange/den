@@ -387,6 +387,7 @@
     "ws.hubTip":
       "This project's agents file their Hub work in this Hub project. Change it in Project setup.",
     "ws.noServices": "No services in this project yet",
+    "ws.noProjects": "No projects yet.",
     "ws.focusTip":
       "CLI commands run here when you don't name a project. Picking a project in the top bar also makes it the CLI default.",
     "ws.pickTip":
@@ -429,7 +430,6 @@
     "set.ui.pa.on": "Active: its services may run",
     "set.ui.pa.off": "Not active",
     "set.ui.pa.isDefault": "This is the CLI's default project",
-    "set.ui.pa.keepDefault": "The default project can't be deleted",
     "set.workspace.colour.d":
       "The colour of this project's agents, tabs, To line and top bar chip. Automatic picks one, the same every time; yours only, never shared or sent to Hub.",
     "ws.manage": "Manage projects…",
@@ -1618,8 +1618,11 @@
       "It is a hard dependency of: {list}. Their project's Up may fail readiness while it's off.",
     "dlg.autoFail": "Couldn't change auto-start for {repo}.",
     "dlg.delete": "Delete",
-    "dlg.delProjT": "Delete the project?",
-    "dlg.delProj": "Delete project “{ws}”?",
+    "dlg.delProjT": "Delete “{ws}”?",
+    "dlg.delEmpty": "It has no repos or agents.",
+    "dlg.delRest": "Next, you choose what happens to its folder, repos and agents.",
+    "dlg.cliNext": "New CLI default project",
+    "pj.retired": "Turned off the empty project “{name}”.",
     "dlg.dirT": "Delete its folder too?",
     "dlg.dir":
       "Also delete the project's directory from your machine?\n\n{dir}\n\nThis removes all files in the directory. Any unpushed commits will be lost.",
@@ -3916,7 +3919,6 @@
     "pe.desc": "One-line description",
     "pe.cat": "Category",
     "pe.copy": "{n} (copy)",
-    "pe.saved": "Saved {n}",
     "pe.ro": "Read-only here. Duplicate it to make a copy of your own.",
     "pf.search": "Search personas by name, role or description",
     "pf.cat": "Category",
@@ -4448,8 +4450,6 @@
     "ag.revoked": "token revoked",
     "ag.revokedTip":
       "Its token was revoked (web logout --all): stop and resume it, or start it again, to give it a new one",
-    "ag.ended":
-      "This terminal has ended. Its record stays until it is resumed or removed.",
     "ag.switched": "Switched to {p}",
     "ag.exitedLine": "[the terminal exited{code}]",
     "ag.refusedUnknown": "the server refused the terminal",
@@ -4527,6 +4527,7 @@
     "sa.manual": "Every step the agent takes is also a command. In a terminal:",
     "sa.runsOn": "Runs on",
     "sa.openAgents": "Open in Agents",
+    "sa.newProject": "New project",
     "sa.saved": "Saved. The agent uses it from its next start.",
     "co.tabs": "Agent views",
     "co.tab.terminal": "Terminal",
@@ -5171,7 +5172,6 @@
     "svc.ws.added": "(added)",
     "svc.ws.nameRequired": "Name required",
     "svc.ws.created": '✓ Created "{name}"',
-    "svc.ws.keepDefault": "Cannot delete default",
     "svc.ws.deleted": '✓ Deleted "{name}"',
     "svc.ws.pickRepo": "Select a repo",
     "svc.ws.addedRepo": "✓ Added {repo}",
