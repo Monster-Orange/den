@@ -669,10 +669,12 @@ describe("the scope breadcrumb (R4)", () => {
     ]);
     await p.setViewportSize({ width: 700, height: 700 });
     expect(await p.isVisible("#ws-pill")).toBe(true);
-    expect(await p.isVisible("#org-crumb > .den-k")).toBe(false);
+    expect((await p.innerText("#org-crumb")).trim()).toBe("Acme");
     const bottom = (sel: string) =>
       p.$eval(sel, (e) => e.getBoundingClientRect().bottom);
-    expect(await bottom("#ws-pill")).toBeGreaterThan(await bottom("#den-menu-btn + a"));
+    expect(await bottom("#ws-pill")).toBeGreaterThan(
+      await bottom("#den-menu-btn + a"),
+    );
     await p.context().close();
   });
 });
