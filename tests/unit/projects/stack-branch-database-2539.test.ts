@@ -187,8 +187,10 @@ describe("issue 2539: the database is checked before the app starts", () => {
     const runs = calls().filter((c) => / run /.test(c));
     expect(runs.length).toBeGreaterThan(0);
     for (const c of runs)
-      expect(c).toMatch(
-        / run --rm --no-deps -T --entrypoint list-revisions app --/,
+      expect(c.split(" ")).toEqual(
+        expect.arrayContaining(
+          "run --rm --no-deps -T --entrypoint list-revisions app --".split(" "),
+        ),
       );
   });
 
@@ -200,10 +202,10 @@ describe("issue 2539: the database is checked before the app starts", () => {
     expect(has(/ -v( |$)|--volumes/)).toBe(false);
   });
 
-  it.each([
+  it.each<["none" | "stopped", RegExp]>([
     ["none", / rm -f -s db$/],
     ["stopped", / stop db$/],
-  ] as const)("puts back a database it started itself (%s)", (was, undo) => {
+  ])("puts back a database it started itself (%s)", (was, undo) => {
     world.db = was;
     world.stamp = "b7\n";
     codeOf(up);

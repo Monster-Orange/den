@@ -7,6 +7,7 @@ import { runCommand } from "../../../src/updates/den-update.js";
 import {
   pinOf,
   pullRemotePin,
+  mover,
   quietGit,
   remoteVersion,
   readRemotePin,
@@ -81,7 +82,7 @@ describe("readRemotePin (acceptance 1: the source is the default branch)", () =>
     const t = team();
     t.move("1.3.0");
     const r = await readRemotePin(t.mine, NAME, runCommand);
-    expect(r).toEqual({ version: "1.3.0", ref: "origin/main" });
+    expect(r).toEqual({ version: "1.3.0", ref: "origin/main", by: "t" });
     expect(
       JSON.parse(fs.readFileSync(path.join(t.mine, "package.json"), "utf8"))
         .dependencies[NAME],
@@ -245,5 +246,16 @@ describe("remoteVersion tells no remote from an unreadable one", () => {
     expect(await remoteVersion(t.mine, NAME, runCommand)).toBe("1.3.0");
     fs.rmSync(t.origin, { recursive: true, force: true });
     expect(await remoteVersion(t.mine, NAME, runCommand)).toBeNull();
+  });
+});
+
+describe("who moved the pin", () => {
+  it("is the GitHub login when the commit has a noreply address, else the name", () => {
+    expect(mover("Octo\n123+octocat@users.noreply.github.com")).toBe(
+      "@octocat",
+    );
+    expect(mover("Octo\noctocat@users.noreply.github.com")).toBe("@octocat");
+    expect(mover("Octo\nocto@example.com")).toBe("Octo");
+    expect(mover("")).toBeNull();
   });
 });

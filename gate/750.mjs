@@ -238,6 +238,9 @@ async function hubLeg(ctx) {
       out.compose.location = r.headers?.get?.("location") ?? null;
     }
 
+    await held.restart();
+    if ((await held.running(30000)) == null)
+      return { ...out, ...fail("agents", "the held agent didn't restart") };
     held.line("/hubmcp-badinit");
     const failed = await poll(
       ctx,

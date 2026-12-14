@@ -470,6 +470,46 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
     }
   }, 60_000);
 
+  it("issue 2276: the restart didn't bring them: one restart, not a loop, and the person is belled once", async () => {
+    const { r, d } = await startedWhileHubFailed();
+    const gaveUp: string[] = [];
+    const rc = mcpReconnect(d, {
+      hubUp: async () => true,
+      attempts: () => 0,
+      pollMs: 20,
+      heldPollMs: 50,
+      gaveUp: (id, ws) => gaveUp.push(`${id}@${ws}`),
+      log: () => undefined,
+    });
+    expect(await rc.tick()).toEqual(["planner"]);
+    await restartDone(r);
+    r.made[1]?.emit("> ");
+    await rc.pending();
+    await until(() => rc.waiting().length === 0, 15_000);
+    expect(await rc.tick()).toEqual([]);
+    for (let i = 0; i < 3; i++) {
+      noteHubMcpInit(r.stateDir, "planner", {
+        ok: false,
+        error: "hub (502): Bad Gateway",
+      });
+      expect(await rc.tick()).toEqual([]);
+      await rc.pending();
+    }
+    expect(r.made).toHaveLength(2);
+    expect(gaveUp).toEqual(["planner@north"]);
+  }, 60_000);
+
+  it("issue 2276: Hub down when it started and still down: never restarted", async () => {
+    const { r, d } = await startedWhileHubFailed();
+    const rc = mcpReconnect(d, {
+      hubUp: async () => false,
+      attempts: () => 0,
+      log: () => undefined,
+    });
+    for (let i = 0; i < 5; i++) expect(await rc.tick()).toEqual([]);
+    expect(r.made).toHaveLength(1);
+  }, 40_000);
+
   it("0.4.48: started while Den couldn't read its Hub token (no Hub at all): once the token reads again, it is in the same list and gets the same restart", async () => {
     let hubUp = false;
     const r = await rig({
