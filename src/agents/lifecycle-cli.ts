@@ -51,12 +51,7 @@ import {
   availableOrRefuse,
 } from "./personas-cli.js";
 import { personaFor, recordedPersonaFields } from "./persona-pin.js";
-import {
-  relaunchAgent,
-  permissionNow,
-  hostSessions,
-  removeRecords,
-} from "./relaunch-cli.js";
+import { relaunchAgent, permissionNow } from "./relaunch-cli.js";
 import {
   type ResolvedAgentsConfig,
   RESTART_WAIT_MINUTES_DEFAULT,
@@ -64,13 +59,7 @@ import {
 } from "../shared/den-config.js";
 import * as fs from "fs";
 import { openInMessage } from "../shared/agents/open-check.js";
-import {
-  resumeRefusal,
-  agentsConfig,
-  helperSettings,
-  isStoppedState,
-  rowState,
-} from "./rows-cli.js";
+import { resumeRefusal, agentsConfig, helperSettings } from "./rows-cli.js";
 import {
   reasonText,
   newestHandoff,
@@ -220,6 +209,63 @@ function resumeWhereRefusal(
   return null;
 }
 
+async function resumeLaunchAt(
+  d: AgentsResolved,
+  cfg: ResolvedAgentsConfig,
+  rec: AgentRecord,
+  persona: NonNullable<ReturnType<typeof personaFor>>,
+  rt: ReturnType<typeof runtimeFor>,
+  bin: Parameters<typeof launchInput>[6],
+  grants: string[],
+) {
+  const permission = permissionNow(d, rec, persona, rt);
+  const input = launchInput(
+    d,
+    cfg,
+    persona,
+    rec.workspace,
+    rec.id,
+    launchModel(rec.model, rec.version),
+    bin,
+    grants,
+    {
+      ...(permission ? { permission } : {}),
+      ...(rt.permissions
+        ? {
+            allow: allowedFor(d, persona, rec.allow ?? persona.allowedCommands),
+          }
+        : {}),
+    },
+    rt.id,
+  );
+  const hub = await agentHub(d, rec.workspace);
+  const at = {
+    ...input,
+    ...(hub ? { mcp: { ...input.mcp, hub } } : {}),
+    sessionLabel: peerSessionName(d.cli, rec.workspace, rec),
+    worktree: rec.cwd,
+    ...(rec.resumeToken ? { resumeToken: rec.resumeToken } : {}),
+  };
+  return { input, at, permission };
+}
+
+async function resumable(d: AgentsResolved, rec: AgentRecord): Promise<void> {
+  await notQuarantined(d, rec.runtime, rec.workspace);
+  const cfg = agentsConfig(d);
+  const rt = runtimeFor(rec.runtime);
+  const persona = personaFor(d, rec, personas(d, cfg, rec.workspace));
+  if (!persona) return;
+  let at;
+  try {
+    const det = await availableOrRefuse(d, rt, rec.workspace);
+    const grants = resumeGrants(rec, cfg);
+    ({ at } = await resumeLaunchAt(d, cfg, rec, persona, rt, det.path, grants));
+  } catch {
+    return;
+  }
+  launchOrThrow(() => rt.resume?.(at) ?? rt.launch(at));
+}
+
 export async function resumeAgent(
   d: AgentsResolved,
   id: string,
@@ -267,39 +313,15 @@ export async function resumeAgent(
         sessions.filter((s) => !s.exited).map((s) => s.pid),
       );
       if (no) throw refused(no.message, [], no.status);
-      const permission = permissionNow(d, rec, persona, rt);
-      const input = launchInput(
+      const { input, at, permission } = await resumeLaunchAt(
         d,
         cfg,
+        rec,
         persona,
-        rec.workspace,
-        rec.id,
-        launchModel(rec.model, rec.version),
+        rt,
         det.path,
         grants,
-        {
-          ...(permission ? { permission } : {}),
-          ...(rt.permissions
-            ? {
-                allow: allowedFor(
-                  d,
-                  persona,
-                  rec.allow ?? persona.allowedCommands,
-                ),
-              }
-            : {}),
-        },
-        rt.id,
       );
-      const peerName = peerSessionName(d.cli, rec.workspace, rec);
-      const hub = await agentHub(d, rec.workspace);
-      const at = {
-        ...input,
-        ...(hub ? { mcp: { ...input.mcp, hub } } : {}),
-        sessionLabel: peerName,
-        worktree: rec.cwd,
-        ...(rec.resumeToken ? { resumeToken: rec.resumeToken } : {}),
-      };
       const token = rec.resumeToken;
       const onDisk =
         rt.conversationExists && token
@@ -373,7 +395,7 @@ export async function resumeAgent(
               ...subagentsField(rt, persona, cfg),
               skillPackDirs: (input.skillPacks ?? []).map((x) => x.dir),
               cwd: rec.cwd,
-              peerName,
+              peerName: at.sessionLabel,
               ...(token ? { launched: true } : {}),
               ...(newId && out.resumeToken
                 ? { resumeToken: out.resumeToken }
@@ -866,7 +888,7 @@ export async function restartAgent(
             [`Resume it: ${d.cli} agents resume ${rec.id}`],
           );
       }
-      await notQuarantined(d, cur.runtime, cur.workspace);
+      await resumable(d, cur);
       let stopped: Stopped;
       try {
         stopped = await stopAgent(
@@ -1082,7 +1104,8 @@ export async function moveAgent(
     }
   }
   return lockAgent(d, rec.id, async () => {
-    await notQuarantined(d, rec.runtime, to);
+    const there = { ...agentRecord(d, rec.id, rec.workspace), workspace: to };
+    await resumable(d, there);
     const stopped = await stopAgent(d, rec.id, rec.workspace);
     if (stopped.stillStopping)
       throw refused(
@@ -1092,82 +1115,6 @@ export async function moveAgent(
     const resumed = await resumeAgent(d, rec.id, to);
     return { rec: resumed.rec, from: rec.workspace, resumed };
   });
-}
-
-export interface WorkspaceAgent {
-  id: string;
-  name?: string;
-  running: boolean;
-}
-
-export interface WorkspaceAgentsDone {
-  stopped: string[];
-  moved: { id: string; pending: boolean }[];
-}
-
-export async function workspaceAgents(
-  d: AgentsResolved,
-  ws: string,
-): Promise<WorkspaceAgent[]> {
-  const recs = listRecords(d.stateDir()).filter((r) => r.workspace === ws);
-  if (!recs.length) return [];
-  const sessions = await hostSessions(d);
-  return recs.map((r) => ({
-    id: r.id,
-    ...(r.displayName ? { name: r.displayName } : {}),
-    running: !isStoppedState(rowState(r, sessionOf(sessions, r))),
-  }));
-}
-
-export async function disposeWorkspaceAgents(
-  d: AgentsResolved,
-  ws: string,
-  how: "stop" | "move" | undefined,
-  to?: string,
-): Promise<WorkspaceAgentsDone> {
-  const done: WorkspaceAgentsDone = { stopped: [], moved: [] };
-  const list = await workspaceAgents(d, ws);
-  if (!list.length) return done;
-  if (how === undefined) {
-    const names = list.map((a) => a.name ?? a.id).join(", ");
-    throw new AgentError(
-      `project "${ws}" has ${list.length} ${list.length === 1 ? "agent" : "agents"} (${names}): stop them, or move them to another project`,
-      { status: 409, code: "has_agents" },
-    );
-  }
-  if (how === "move") {
-    if (!to) throw usage("give the project to move its agents to");
-    if (to === ws) throw usage(`move its agents to another project, not ${ws}`);
-    if (!d.workspaceExists(to))
-      throw refused(`there is no project "${to}"`, [], 404);
-    for (const a of list) {
-      if (!a.running) {
-        await moveAgent(d, a.id, ws, to, "now");
-        done.moved.push({ id: a.id, pending: false });
-      } else {
-        void moveAgent(d, a.id, ws, to, "after-turn").catch(async () => {
-          try {
-            await stopAgent(d, a.id, ws);
-            await moveAgent(d, a.id, ws, to, "now");
-          } catch {
-            /* empty */
-          }
-        });
-        done.moved.push({ id: a.id, pending: true });
-      }
-    }
-    return done;
-  }
-  for (const a of list)
-    if (a.running) {
-      await stopAgent(d, a.id, ws);
-      done.stopped.push(a.id);
-    }
-  await removeRecords(
-    d,
-    listRecords(d.stateDir()).filter((r) => r.workspace === ws),
-  );
-  return done;
 }
 
 function clearPendingPersona(d: AgentsResolved, id: string): void {
