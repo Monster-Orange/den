@@ -23,6 +23,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The setup agent page's terminal follows the theme: switching between light and dark with the page open now changes its colours too, instead of leaving a light box on a dark page (issue 2750).
 - With it on, Den keeps a worker that still has saved work (issue 2619), and the list says why. An agent Den ended looks different from one you stopped, and removing one with saved work asks first and names what would be lost.
 - Den now records it when it ends a worker whose pull requests are merged, and tells you, with a Resume button (issue 2618). The project's point of contact is told too.
 - The groups check (gate/750.mjs) logs each step of its second-Den setup with its time in ms, so a setup timeout names the slow step, and waits for its two stub agents together instead of one after the other (issue 2732).

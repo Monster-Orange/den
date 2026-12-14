@@ -1,5 +1,40 @@
 import { paneReconnect, reconnectOptions } from "/pane-reconnect.js";
 
+export function cssVar(name) {
+  const v = getComputedStyle(document.documentElement)
+    .getPropertyValue(name)
+    .trim();
+  return v || undefined;
+}
+
+export function termTheme() {
+  const bg = cssVar("--sunken");
+  const fg = cssVar("--text");
+  const theme = {
+    background: bg,
+    foreground: fg,
+    cursor: cssVar("--accent") ?? fg,
+    cursorAccent: bg,
+    selectionBackground: cssVar("--border-strong"),
+  };
+  for (const k of Object.keys(theme))
+    if (theme[k] === undefined) delete theme[k];
+  return theme;
+}
+
+export function followTermTheme(term) {
+  const apply = () => {
+    term.options.theme = termTheme();
+  };
+  const mode = new MutationObserver(apply);
+  mode.observe(document.documentElement, { attributeFilter: ["data-mode"] });
+  window.addEventListener("den:appearance", apply);
+  return () => {
+    mode.disconnect();
+    window.removeEventListener("den:appearance", apply);
+  };
+}
+
 const panes = new Set();
 let wired = false;
 
