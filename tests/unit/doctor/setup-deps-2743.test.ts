@@ -254,6 +254,6 @@ describe("one dependency step for both setups (#2743)", () => {
     const out = dry(repo, ["setup"]);
     expect(out).toContain("scripts/setup-deps.ts");
     expect(out).not.toContain("setup-secrets.ts --cli");
-    expect(out).not.toContain("brew install");
+    expect(out).not.toMatch(/\bbrew\b/);
   });
 });

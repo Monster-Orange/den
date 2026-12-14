@@ -3810,9 +3810,15 @@
       "why": "tests that run scripts/settings-pin.mjs"
     },
     {
+      "when": ["scripts/setup-deps.ts"],
+      "run": ["tests/unit/doctor/setup-deps-2743.test.ts"],
+      "why": "tests that run scripts/setup-deps.ts"
+    },
+    {
       "when": ["scripts/setup-secrets.ts"],
       "run": [
         "tests/unit/cli/setup-secrets-gate.test.ts",
+        "tests/unit/doctor/setup-deps-2743.test.ts",
         "tests/unit/secrets/secrets-preflight.test.ts"
       ],
       "why": "tests that run scripts/setup-secrets.ts"
