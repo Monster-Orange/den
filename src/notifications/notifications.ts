@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { noteActs, type NoteActs } from "./note-acts.js";
 import fs from "node:fs";
 import path from "node:path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
@@ -29,14 +30,13 @@ export const NOTIFICATION_KINDS: readonly NotificationKind[] = [
   "shared",
 ];
 
-export interface Notification {
+export interface Notification extends NoteActs {
   id: string;
   source: "den" | "hub";
   kind: NotificationKind;
   subject: string;
   scope: string;
   text: string;
-  link?: string;
   at: string;
   read: boolean;
   hubRead?: boolean;
@@ -493,17 +493,17 @@ export class NotificationStore {
     return mutedIn(this.read().mutes, subject, scope, this.now().toISOString());
   }
 
-  add(n: {
-    source?: "den" | "hub";
-    kind: NotificationKind;
-    subject: string;
-    scope: string;
-    text: string;
-    msg?: NoteMsg;
-    link?: string;
-    links?: Notification["links"];
-    undo?: { approval: string };
-  }): Notification | null {
+  add(
+    n: {
+      source?: "den" | "hub";
+      kind: NotificationKind;
+      subject: string;
+      scope: string;
+      text: string;
+      msg?: NoteMsg;
+      links?: Notification["links"];
+    } & NoteActs,
+  ): Notification | null {
     if (this.muted(n.subject, n.scope)) return null;
     const at = this.now().toISOString();
     const text = plain(n.text);
@@ -525,8 +525,7 @@ export class NotificationStore {
         if (msg) same.msg = msg;
         else delete same.msg;
         same.at = at;
-        if (n.link) same.link = n.link;
-        if (n.undo) same.undo = { approval: String(n.undo.approval) };
+        Object.assign(same, noteActs(n));
         out = same;
       } else {
         out = {
@@ -537,9 +536,8 @@ export class NotificationStore {
           scope: n.scope,
           text,
           ...(msg ? { msg } : {}),
-          ...(n.link ? { link: n.link } : {}),
+          ...noteActs(n),
           ...(links ? { links } : {}),
-          ...(n.undo ? { undo: { approval: String(n.undo.approval) } } : {}),
           at,
           read: false,
         };
