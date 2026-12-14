@@ -1,5 +1,6 @@
 import { pathMatches } from "./path-matches.js";
 import { PERSONA_ROUTES } from "./persona-route-classes.js";
+import { SERVER_ENV_ROUTES } from "./server-env-route-classes.js";
 import { UI_FILE_ROUTES } from "./ui-file-routes.js";
 import { AGENT_STATE_ROUTES } from "./agent-route-classes.js";
 
@@ -508,11 +509,7 @@ export const ROUTES: readonly RouteEntry[] = [
   M(["POST"], "/api/settings/undo", "puts a setting back (user.yml)"),
   M(["POST"], "/api/web-url"),
   M(["POST"], "/api/web-url/adopt"),
-  M(
-    ["POST"],
-    "/api/keep-running-after-logout",
-    "re-installs Den's launchd jobs in the chosen mode",
-  ),
+  ...SERVER_ENV_ROUTES,
   M(
     ["POST", "DELETE"],
     "/api/agents/signin-token",

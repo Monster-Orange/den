@@ -4645,5 +4645,18 @@
       "tests/unit/shared/hub-delivery-loop.test.ts"
     ],
     "related": false
+  },
+  {
+    "run": "49193006791#1 train/v0.4.111-dev.2 2e0eede",
+    "file": "tests/unit/server/settings-page.integration.test.ts",
+    "verdict": "real",
+    "why": "the pull request passed its subset without it; the version pull request ran it and it failed (issue 2670 hid the Tests nav item the test switched off)",
+    "nodes": ["24.13.0"],
+    "changed": [
+      "CHANGELOG.md",
+      "src/page-frame/ui/shell.js",
+      "tests/unit/features/features-nav.browser.test.ts"
+    ],
+    "related": false
   }
 ]

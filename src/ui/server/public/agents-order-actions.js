@@ -1,4 +1,4 @@
-import { orderTo, orderable } from "/agent-order.js";
+import { listOrderable, orderTo, pinnable } from "/agent-order.js";
 import { inMyOrder, placed, splitPinned } from "/agents-pins.js";
 import { SERVER_WS, agentPath, api, st, t } from "/agents-core.js";
 import { displayName, groupOf } from "/agents-rows.js";
@@ -18,7 +18,7 @@ function orderScope(r) {
 }
 
 function pinItems(r) {
-  if (!orderable(r, SERVER_WS)) return [];
+  if (!pinnable(r)) return [];
   return [
     {
       label: t(r.pinned ? "ag.unpin" : "ag.pin"),
@@ -48,7 +48,7 @@ async function pinRow(r, pinned, focusRow) {
 }
 
 function orderItems(r, focusRow) {
-  if (!orderable(r, SERVER_WS)) return [];
+  if (!listOrderable(r, SERVER_WS, st.by === "mine")) return [];
   const scope = orderScope(r);
   const ids = scope ? scope.ids : groupOf(r);
   return [
