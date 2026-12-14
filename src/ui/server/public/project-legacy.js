@@ -44,7 +44,7 @@ async function askRename(suggested) {
       ids: { h: "ld-h", m: "ld-m" },
       title: sh.t("dlg.legacyT"),
       body: `<p class="dk-text">${t("dlg.legacy")}</p>`,
-      extra: `<label class="dk-opt"><span>${t("dlg.legacyName")}</span> <input id="ld-name" value="${esc(suggested)}" autocomplete="off"></label>`,
+      extra: `<style>#ld-name { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }</style><label class="dk-opt"><span>${t("dlg.legacyName")}</span> <input id="ld-name" value="${esc(suggested)}" autocomplete="off"></label>`,
       actions: [
         { label: sh.t("dlg.legacyKeep"), value: "cancel" },
         { label: sh.t("pj.rename"), value: "ok", kind: "primary" },

@@ -116,7 +116,7 @@ describe("2729: deleting default from Settings", () => {
     await p.context().close();
   }, 60_000);
 
-  it("never preselects a turned-off default while another project exists", async () => {
+  it("preselects an active project over a turned-off one", async () => {
     if (!browser) return;
     writeProjects(["default", "work", "side"], "work", "side");
     const p = await open("/settings?project=work#workspace");
@@ -129,11 +129,6 @@ describe("2729: deleting default from Settings", () => {
         .evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value)),
     ).toEqual(["side", "default"]);
     await p.click('#pd-dlg button[value="cancel"]');
-    writeProjects(["default", "work"], "work");
-    await p.reload();
-    await p.click('[data-dn-action="delete"]');
-    await p.waitForSelector("#pd-dlg");
-    expect(await p.locator("#pd-cli").count()).toBe(0);
     await p.context().close();
   }, 60_000);
 

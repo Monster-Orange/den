@@ -84,7 +84,7 @@ export async function shellDefaultProject(ctx, row) {
   const names = Object.keys(d?.workspaces ?? {});
   return {
     kind: "picker",
-    id: row.id,
+    id: `${row.id}|use`,
     label: row.label,
     help: row.description,
     style: "select",

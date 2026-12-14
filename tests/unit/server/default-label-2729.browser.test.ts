@@ -70,7 +70,7 @@ const waitFor = async (done: () => boolean) => {
     await new Promise((r) => setTimeout(r, 100));
 };
 
-const shoot = async (p: Page, name: string) => {
+const shoot = async (p: Page, name: string, again?: () => Promise<void>) => {
   if (!shots) return;
   for (const scheme of ["light", "dark"] as const) {
     await p.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
@@ -79,6 +79,7 @@ const shoot = async (p: Page, name: string) => {
       ["phone", 390, 844],
     ] as const) {
       await p.setViewportSize({ width, height });
+      await again?.();
       await p.screenshot({
         path: path.join(shots, `${name}-${device}-${scheme}.png`),
       });
@@ -103,7 +104,11 @@ describe("2729: the default is a tag after a real project's name", () => {
     await menu.waitFor();
     const texts = await menu.innerText();
     expect(texts.match(/\(default\)/g)).toHaveLength(1);
-    await shoot(p, "top-bar-menu");
+    await shoot(p, "top-bar-menu", async () => {
+      if (!(await p.locator("#ws-pill").isVisible())) return;
+      if (!(await menu.isVisible())) await p.click("#ws-pill");
+      await menu.waitFor();
+    });
     await p.context().close();
   }, 60_000);
 
@@ -111,9 +116,15 @@ describe("2729: the default is a tag after a real project's name", () => {
     if (!browser) return;
     two();
     const p = await open("/settings?settings=projects");
-    const pick = p.locator('select[id="projects.default-i"]');
+    const pick = p.locator('select[id="projects.default|use-i"]');
     await pick.waitFor();
     expect(await pick.inputValue()).toBe("web");
+    await p
+      .getByRole("dialog")
+      .getByText("web (default)")
+      .filter({ visible: true })
+      .first()
+      .waitFor();
     await pick.scrollIntoViewIfNeeded();
     await shoot(p, "settings-default-project");
     await pick.selectOption("shop");
@@ -129,7 +140,7 @@ describe("2729: the default is a tag after a real project's name", () => {
     if (!browser) return;
     write({ active: [], workspaces: {} });
     const p = await open("/settings?settings=projects");
-    const pick = p.locator('select[id="projects.default-i"]');
+    const pick = p.locator('select[id="projects.default|use-i"]');
     await pick.waitFor();
     expect(await pick.inputValue()).toBe("");
     expect(await pick.isDisabled()).toBe(true);
