@@ -142,6 +142,7 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
       "Pin to top",
       "Start fresh",
       `${RR}persona's`,
+      "Let it end with its pull request",
       "Move to project…",
       "Move up",
       "Move to top",
@@ -316,6 +317,7 @@ describe("stopped agents on the Agents page (AG-14, D37)", () => {
     expect(await menuOf(p, "lookout")).toEqual([
       "Pin to top",
       `${RR}persona's`,
+      "Let it end with its pull request",
       "Move to project…",
       "Move up",
       "Move down",

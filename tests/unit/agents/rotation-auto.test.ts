@@ -365,7 +365,7 @@ describe("the routes", () => {
     expect(put.status).toBe(200);
     const got = await call("GET", "/api/agents/rotation?ws=north&agent=be-dev");
     expect(got.json).toMatchObject({
-      defaults: { after_compactions: 3, on_due: "auto", on_pr_merged: true },
+      defaults: { after_compactions: 3, on_due: "auto", on_pr_merged: false },
       overrides: { persona: { "be-dev": { after_compactions: 5 } } },
       effective: {
         agent: "be-dev",
@@ -479,7 +479,7 @@ describe("agents rotate, keep (CLI)", () => {
       "agent be-dev:",
       "  after_compactions  never  (from persona be-dev in north)",
       "  on_due             ask  (from this install)",
-      "  on_pr_merged       true  (from default)",
+      "  on_pr_merged       false  (from default)",
     ]);
     expect(await agents(r, "rotate", "--unset", "on_due")).toBe(0);
     expect(readRotateFile(r.stateDir).install).toBeUndefined();
