@@ -64,6 +64,8 @@ import { mountFilterBar } from "./filter-bar.js";
 import { mountBulkBar } from "./bulk-bar.js";
 import { buttonHtml } from "./button.js";
 import { groupHeaderHtml } from "./group-header.js";
+import { sortable } from "./sortable.js";
+import { fullWindow } from "./full-window.js";
 import {
   hydrateSettingRow,
   mountSettingRow,
@@ -304,6 +306,8 @@ const DenUI = {
   bulkBar,
   buttonHtml,
   groupHeaderHtml,
+  sortable,
+  fullWindow,
   menuRowHtml,
   pageMenuButtonHtml,
   pageMenuHtml,
