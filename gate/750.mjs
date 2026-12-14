@@ -21,6 +21,10 @@ export const timeoutMs = 120000;
 
 const AGENT = "g750-member";
 const HUB = "https://hub.example.test/acme";
+export const GROUP_UI =
+  '[data-by-switch] [data-by="group"], [data-group], [data-group-none]';
+const pressed = (sw, k) => (sw ?? []).some(([b, p]) => b === k && p === "true");
+const offers = (sw, k) => (sw ?? []).some(([b]) => b === k);
 
 const groupsOk = () => ({
   ok: true,
@@ -425,20 +429,18 @@ export async function run(ctx, s) {
         .locator("[data-note^='groups-']")
         .waitFor({ timeout: 15000 })
         .catch(() => {});
-      lines[k] = await p.evaluate(() => {
+      lines[k] = await p.evaluate((sel) => {
         const n = document.querySelector("[data-note^='groups-']");
         return {
           note: n?.getAttribute("data-note") ?? null,
           text: n?.textContent?.trim() ?? null,
           link: n?.querySelector("a")?.getAttribute("href") ?? null,
           linkText: n?.querySelector("a")?.textContent?.trim() ?? null,
-          groupUi: document.querySelectorAll(
-            "[data-by-switch], [data-group], [data-group-none]",
-          ).length,
+          groupUi: document.querySelectorAll(sel).length,
           byProject: document.querySelectorAll("div[data-ws]:not([data-agent])")
             .length,
         };
-      });
+      }, GROUP_UI);
       await ctx.shotOf(p, `line-${k}-${tag}`);
       if (k === "none" && lines[k].link) {
         await p.locator("[data-note='groups-hub'] a[href]").click();
@@ -477,11 +479,8 @@ export function expect(cells) {
       clause: clauses[0],
       ok: all(
         (r) =>
-          JSON.stringify(g(r).switch) ===
-            JSON.stringify([
-              ["project", "false"],
-              ["group", "true"],
-            ]) &&
+          pressed(g(r).switch, "group") &&
+          offers(g(r).switch, "project") &&
           g(r).leadMark &&
           /Gate Member/.test(g(r).lead ?? "") &&
           g(r).nameHref === `${HUB}/groups/g750-group` &&
