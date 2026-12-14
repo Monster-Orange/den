@@ -10836,6 +10836,8 @@ void CRASH_GATE.then(() => {
           install: path.resolve(getStateDir()),
           projectOf: (agent) =>
             readAgentRecord(getStateDir(), agent)?.workspace ?? null,
+          atPrompt: async (a) =>
+            (await import("./gate-at-prompt.js")).atPrompt(a, deliveryHeldIds()),
           relay: async (dv) =>
             (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
           bell: (n) => {

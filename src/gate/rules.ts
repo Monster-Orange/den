@@ -46,6 +46,9 @@ export interface GateEntry {
     install: string;
     claimBy?: string;
     renewedAt?: string;
+    awayAt?: string;
+    passes?: number;
+    firstAskedAt?: string;
   };
   where?: string;
   pwVersion?: string;

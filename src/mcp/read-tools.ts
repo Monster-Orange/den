@@ -24,6 +24,7 @@ import {
 } from "./tool-context.js";
 import { readFeatures } from "../shared/read-features.js";
 import { z } from "zod";
+import { product } from "../shared/product.js";
 import { NAME_RE } from "./action-tools.js";
 import { Refusal, assertLogsEnv } from "../ui/mcp/guards.js";
 import {
@@ -382,7 +383,7 @@ export const READ_TOOLS: DenTool[] = [
       try {
         e = store.ask({
           kind,
-          who: `${ctx.scope?.actor ?? "an agent"} · ${ctx.scope?.workspace ?? "no project"}`,
+          who: `${product().title} · ${ctx.scope?.workspace ?? "no project"} · ${ctx.scope?.actor ?? "an agent"}`,
           label: (str(a.label) ?? "tests").slice(0, 120),
           pid: process.pid,
           ...(typeof a.estimate_minutes === "number"

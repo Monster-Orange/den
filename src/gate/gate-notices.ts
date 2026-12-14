@@ -1,3 +1,4 @@
+import { PASS_NOTICE_AFTER } from "./mcp-wait.js";
 import type { NotificationStore } from "../notifications/notifications.js";
 import { ThrowawaySweeper, type Docker } from "./ephemeral.js";
 import { embedDelivery, type Delivery } from "../hub-link/hub-delivery.js";
@@ -13,6 +14,7 @@ export interface GateNoticeDeps {
   install: string;
   projectOf: (agent: string) => string | null;
   relay: (dv: Delivery) => Promise<boolean>;
+  atPrompt?: (agent: string) => Promise<boolean>;
   bell: (n: Parameters<NotificationStore["add"]>[0]) => void;
   log?: (line: string) => void;
   now?: () => number;
@@ -34,6 +36,20 @@ const ENDS = new Set<string>([
 
 const mins = (n: number) => `${Math.max(1, Math.round(n))} min`;
 
+const passNotice = (
+  r: GateEventRow,
+  agent: string,
+  project: string,
+): Delivery =>
+  embedDelivery({
+    id: `gate-passes-${r.id}`,
+    agent,
+    project,
+    origin: "Den gate slots",
+    text: `Den: your gate slot ask ${r.id} ("${r.label}") was passed ${r.passes} times unclaimed. Claim it by calling gate_slot_request with its id, or cancel it with gate_slot_release.`,
+    at: Date.parse(r.at),
+  });
+
 export class GateNotices {
   private from = 0;
   private pending: Delivery[] = [];
@@ -52,6 +68,7 @@ export class GateNotices {
 
   async tick(): Promise<void> {
     const store = this.d.store();
+    await this.holdForPrompt(store);
     await gateLocked(() => store.list());
     const { rows, next } = store.eventsFrom(this.from);
     this.from = next;
@@ -71,6 +88,8 @@ export class GateNotices {
         this.lapsedBell(r, agent, project);
         continue;
       }
+      if (r.event === "passed-unclaimed" && r.passes === PASS_NOTICE_AFTER)
+        out.push(passNotice(r, agent, project));
       const text = await gateLocked(() => this.textOf(store, r));
       if (text)
         out.push(
@@ -93,6 +112,17 @@ export class GateNotices {
         held = false;
       }
       if (!held) this.pending.push(dv);
+    }
+  }
+
+  private async holdForPrompt(store: GateStore): Promise<void> {
+    if (!this.d.atPrompt) return;
+    for (const e of store.peekAll()) {
+      if (e.grantedAt || e.mcp?.install !== this.d.install) continue;
+      const agent = agentOf(e.actor);
+      if (!agent || !this.d.projectOf(agent)) continue;
+      const at = await this.d.atPrompt(agent).catch(() => true);
+      await gateLocked(() => store.markAway(e.id, !at));
     }
   }
 
