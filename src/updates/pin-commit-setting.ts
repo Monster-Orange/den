@@ -3,6 +3,12 @@ import { getStateDir } from "../shared/paths.js";
 import { TEAM_VERSIONS, type TeamVersion } from "./maintainer.js";
 import { readCheckState, type CheckState } from "./update-check-state.js";
 
+export const UPDATE_KEYS = [
+  "server_agent.self_update",
+  "server_agent.pin_commit",
+  "server_agent.team_version",
+];
+
 export function serverAgentSettings(): {
   server_agent_self_update: "ask" | "auto";
   server_agent_self_update_from: "user" | "org" | "default";
@@ -91,7 +97,5 @@ export function patchUpdatePins(
   },
 ): { ok: true } | { ok: false; error: string } {
   const pin = patchPinCommit(user, body.server_agent_pin_commit);
-  return pin.ok
-    ? patchTeamVersion(user, body.server_agent_team_version)
-    : pin;
+  return pin.ok ? patchTeamVersion(user, body.server_agent_team_version) : pin;
 }

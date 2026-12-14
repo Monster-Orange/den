@@ -9,6 +9,7 @@ import {
   readRemotePin,
   type RawRun,
   type Run,
+  pinDeps,
 } from "./distribution-pin.js";
 
 export interface SettingsChange {
@@ -64,7 +65,7 @@ interface Approvals {
   queue: import("../approvals/approvals.js").ApprovalQueue;
 }
 
-export function settingsDeps(
+export function followDeps(
   root: () => string,
   raw: RawRun,
   approvals: () => Approvals,
@@ -80,6 +81,7 @@ export function settingsDeps(
     return ok.ok ? { ap, ok } : null;
   };
   return {
+    ...pinDeps(root, ENGINE_PACKAGE, raw),
     settingsChange: () =>
       settingsChange(root(), ENGINE_PACKAGE, product().configFile, raw),
     takeSettings: (id: string) => pullSettings(root(), ENGINE_PACKAGE, raw, id),
