@@ -30,6 +30,7 @@ export interface OnboardCheck {
   ask?: string;
   url?: string;
   port?: number;
+  count?: number;
   settings?: string;
   host?: {
     pid: number | null;

@@ -17,7 +17,19 @@ export const clauses = [
   "real Hub: hub.groups auto (the default) reads the test group from a Hub whose whoami lists groups.read",
 ];
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280, 390] };
-export const timeoutMs = 120000;
+export const WAIT_MS = {
+  testerRunning: 20000,
+  agentsRunning: 30000,
+  hubIdentity: 20000,
+  groupsRead: 20000,
+  heldRestart: 30000,
+  mcpFailedPoll: 20000,
+  heldMarkPoll: 60000,
+  groupsOffSleeps: 2000 + 2000,
+};
+export const MARGIN_MS = 96000;
+export const timeoutMs =
+  Object.values(WAIT_MS).reduce((a, b) => a + b, 0) + MARGIN_MS;
 
 const AGENT = "g750-member";
 const LEAD_NAME = "Gate Member";
@@ -114,6 +126,15 @@ const skip = (why, detail) => ({
   ...(detail ? { why: detail } : {}),
 });
 
+const stepper = (ctx, where) => async (name, f) => {
+  const t0 = Date.now();
+  try {
+    return await f();
+  } finally {
+    ctx.log?.(`750 ${where}: ${name} ${Date.now() - t0} ms`);
+  }
+};
+
 async function poll(ctx, f, ms, every = 1000) {
   const end = Date.now() + ms;
   for (;;) {
@@ -125,9 +146,12 @@ async function poll(ctx, f, ms, every = 1000) {
 
 export async function hubLeg(ctx) {
   if (!ctx.den2) return skip("needs-den2", "the bed gives no ctx.den2");
+  const step = stepper(ctx, "hub leg");
   let d2;
   try {
-    d2 = await ctx.den2({ product: { testInstall: true } });
+    d2 = await step("den2 boot", () =>
+      ctx.den2({ product: { testInstall: true } }),
+    );
   } catch (e) {
     return skip(
       "needs-den2-person",
@@ -150,14 +174,6 @@ export async function hubLeg(ctx) {
       "no group / groupSend / groupThread on test Hub A",
     );
   const out = { fixture: "allowed by test fixture", hub: A.url, company };
-  const step = async (name, f) => {
-    const t0 = Date.now();
-    try {
-      return await f();
-    } finally {
-      ctx.log?.(`750 hub leg: ${name} ${Date.now() - t0} ms`);
-    }
-  };
   try {
     const on = await step("config hub.groups=on", () =>
       d2.cli(["config", "hub.groups=on"]),
@@ -193,7 +209,10 @@ export async function hubLeg(ctx) {
     lead.start("tester");
     held.start("tester");
     const up = await step("agents running", () =>
-      Promise.all([lead.running(30000), held.running(30000)]),
+      Promise.all([
+        lead.running(WAIT_MS.agentsRunning),
+        held.running(WAIT_MS.agentsRunning),
+      ]),
     );
     if (up.some((x) => x == null))
       return { ...out, ...fail("agents", "the stub agents didn't start") };
@@ -211,8 +230,8 @@ export async function hubLeg(ctx) {
       };
     const [idLead, idHeld] = await step("hub identity", () =>
       Promise.all([
-        poll(ctx, () => lead.hubIdentity(), 20000),
-        poll(ctx, () => held.hubIdentity(), 20000),
+        poll(ctx, () => lead.hubIdentity(), WAIT_MS.hubIdentity),
+        poll(ctx, () => held.hubIdentity(), WAIT_MS.hubIdentity),
       ]),
     );
     if (!idLead?.install || !idHeld?.install)
@@ -237,7 +256,7 @@ export async function hubLeg(ctx) {
             ? r
             : null;
         },
-        20000,
+        WAIT_MS.groupsRead,
       ),
     );
     const g = read?.groups?.find((x) => x.slug === SLUG) ?? null;
@@ -267,21 +286,23 @@ export async function hubLeg(ctx) {
 
     const back = await step("held restart", async () => {
       await held.restart();
-      return held.running(30000);
+      return held.running(WAIT_MS.heldRestart);
     });
     if (back == null)
       return { ...out, ...fail("agents", "the held agent didn't restart") };
     held.line("/hubmcp-badinit");
-    const failed = await poll(
-      ctx,
-      async () => {
-        const ss = await d2.api("/api/sessions");
-        const row = (ss?.sessions ?? []).find((x) => x.agent === HELD);
-        return Array.isArray(row?.mcpFailed) && row.mcpFailed.length
-          ? row.mcpFailed
-          : null;
-      },
-      20000,
+    const failed = await step("mcp failed poll", () =>
+      poll(
+        ctx,
+        async () => {
+          const ss = await d2.api("/api/sessions");
+          const row = (ss?.sessions ?? []).find((x) => x.agent === HELD);
+          return Array.isArray(row?.mcpFailed) && row.mcpFailed.length
+            ? row.mcpFailed
+            : null;
+        },
+        WAIT_MS.mcpFailedPoll,
+      ),
     );
     out.failed = !!failed;
     if (failed) {
@@ -291,15 +312,17 @@ export async function hubLeg(ctx) {
         `gate 750 check ${Date.now()}`,
       );
       out.thread = sent?.thread ?? null;
-      const marks = await poll(
-        ctx,
-        async () => {
-          const t = await A.groupThread(company, sent.thread);
-          const m = (t ?? []).find((x) => x.address === `${SLUG}/held`);
-          return m && m.state === "held" ? t : null;
-        },
-        60000,
-        2000,
+      const marks = await step("held mark poll", () =>
+        poll(
+          ctx,
+          async () => {
+            const t = await A.groupThread(company, sent.thread);
+            const m = (t ?? []).find((x) => x.address === `${SLUG}/held`);
+            return m && m.state === "held" ? t : null;
+          },
+          WAIT_MS.heldMarkPoll,
+          2000,
+        ),
       );
       const m = (marks ?? []).find((x) => x.address === `${SLUG}/held`) ?? null;
       out.held = { state: m?.state ?? null, reason: m?.reason ?? null };
@@ -307,40 +330,39 @@ export async function hubLeg(ctx) {
 
     if (!A.requests)
       out.off = skip("needs-hub-request-count", "no requests() on test Hub A");
-    else {
-      const onSince = new Date().toISOString();
-      groupsRead(d2.cli);
-      await ctx.sleep(2000);
-      const onRequests = await A.requests("/api/groups", { since: onSince });
-      const off = d2.cli(["config", "hub.groups=off"]);
-      if (off.code !== 0)
-        out.off = {
-          onRequests,
-          ...fail("config", `hub.groups=off: ${off.code}`),
-        };
-      else {
+    else
+      out.off = await step("groups off", async () => {
+        const onSince = new Date().toISOString();
+        groupsRead(d2.cli);
+        await ctx.sleep(WAIT_MS.groupsOffSleeps / 2);
+        const onRequests = await A.requests("/api/groups", { since: onSince });
+        const off = d2.cli(["config", "hub.groups=off"]);
+        if (off.code !== 0)
+          return {
+            onRequests,
+            ...fail("config", `hub.groups=off: ${off.code}`),
+          };
         const since = new Date().toISOString();
         const r = groupsRead(d2.cli);
-        await ctx.sleep(2000);
-        out.off = {
+        await ctx.sleep(WAIT_MS.groupsOffSleeps / 2);
+        return {
           state: r?.state ?? null,
           onRequests,
           requests: await A.requests("/api/groups", { since }),
         };
-      }
-    }
+      });
 
-    const au = d2.cli(["config", "hub.groups=auto"]);
-    if (au.code !== 0) out.auto = fail("config", `hub.groups=auto: ${au.code}`);
-    else {
+    out.auto = await step("groups auto", () => {
+      const au = d2.cli(["config", "hub.groups=auto"]);
+      if (au.code !== 0) return fail("config", `hub.groups=auto: ${au.code}`);
       const r = groupsRead(d2.cli);
-      out.auto = {
+      return {
         state: r?.state ?? null,
         why: r?.why ?? null,
         found: !!r?.groups?.some((g) => g.slug === SLUG),
         ...(r?.error ? { error: r.error } : {}),
       };
-    }
+    });
   } catch (e) {
     out.error = msg(e);
   }
@@ -348,11 +370,14 @@ export async function hubLeg(ctx) {
 }
 
 export async function setup(ctx) {
+  const step = stepper(ctx, "setup");
   const a = ctx.agent(AGENT);
   a.start("tester");
-  const s = { runMs: await a.running(20000) };
+  const s = {
+    runMs: await step("tester running", () => a.running(WAIT_MS.testerRunning)),
+  };
   try {
-    s.bed = bedGroups(ctx);
+    s.bed = await step("bed groups", () => bedGroups(ctx));
   } catch (e) {
     s.bed = { error: msg(e) };
   }

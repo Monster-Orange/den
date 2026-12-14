@@ -29,7 +29,7 @@ const good = {
   restartCode: 0,
   backMs: 3000,
   bytes: 200000,
-  refused: 300,
+  refused: { read: 300, bash: 300 },
 };
 
 describe("gate/2567.mjs: what it writes", () => {
@@ -53,8 +53,11 @@ describe("gate/2567.mjs: what it writes", () => {
     ]);
   });
 
-  it("a missed install fails the third clause", () => {
-    expect(rows({ ...good, refused: 299 }).map((r) => r.ok)).toEqual([
+  it.each([
+    { read: 299, bash: 300 },
+    { read: 300, bash: 299 },
+  ])("a missed install fails the third clause: %o", (refused) => {
+    expect(rows({ ...good, refused }).map((r) => r.ok)).toEqual([
       true,
       true,
       false,
