@@ -126,6 +126,19 @@ describe("issue 2021: the signed-out page shows the way in that works from here"
     await p.context().close();
   });
 
+  it("from another computer: no second Sign in bar over the sign-in page, and the why text stands apart", async () => {
+    if (skip()) return;
+    const p = await signedOut({ ...AWAY, methods: methods({ browser: true }) });
+    const bar = p.locator('[data-banner="signin"]');
+    await bar.waitFor({ state: "attached" });
+    expect(await bar.isVisible()).toBe(false);
+    await p.locator("#den-pair button").first().waitFor();
+    const above = await p.locator("#den-pair").boundingBox();
+    const why = await p.locator(".den-signin-why").boundingBox();
+    expect(why!.y - (above!.y + above!.height)).toBeGreaterThanOrEqual(12);
+    await p.context().close();
+  });
+
   it("a code the server won't give says why, in the page's language", async () => {
     if (skip()) return;
     const p = await signedOut({ ...AWAY, methods: methods({ browser: true }) });
