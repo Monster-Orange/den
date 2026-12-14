@@ -76,7 +76,7 @@ beforeAll(async () => {
   );
   fs.writeFileSync(
     wsFile(),
-    "active: [default, work]\nfocus: default\nworkspaces:\n  default:\n    services: {}\n  work:\n    services: {}\n  side:\n    services: {}\n",
+    "active: [default, work]\nfocus: default\nworkspaces:\n  default:\n    services: {}\n  work:\n    services: {}\n  side:\n    services: {}\nlegacy_default: answered\n",
   );
   await boot();
 }, 90_000);

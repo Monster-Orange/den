@@ -23,7 +23,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- The project named `default` can be deleted like any other, from the page and the API (issue 2729). Deleting the CLI default project asks which project takes over, and deleting the only project leaves Den with none; Den doesn't make `default` again by itself. Creating or activating your first other project turns off an empty `default`, with Undo. Commands that name no project use the CLI default project, or ask you to name one.
+- "Default" is now a setting that points at a project, not a project's name (issue 2729). It shows as "(default)" after that project's name, and Settings, All projects, Default project picks it. A new Den has no project; a setup's first project is named after the Den. No project can be named `default`. An empty `default` project is removed once, with Undo; one with repos or agents stays, and Den asks once whether to rename it. Any project can be deleted: deleting the default asks which takes over, and deleting the only one leaves Den with none. Commands that name no project use the default, or ask you to name one.
 - A browser test of the rotation callout no longer fails at random (issue 2725). Its agent was idle, so the server's rotation timer could take the queued handoff away before the page showed it.
 - With it on, Den keeps a worker that still has saved work (issue 2619), and the list says why. An agent Den ended looks different from one you stopped, and removing one with saved work asks first and names what would be lost.
 - Den now records it when it ends a worker whose pull requests are merged, and tells you, with a Resume button (issue 2618). The project's point of contact is told too.

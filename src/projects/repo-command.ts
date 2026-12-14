@@ -1,6 +1,7 @@
 import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
+import { suggestedProjectName } from "./legacy-default.js";
 import { product } from "../shared/product.js";
 import { getDistRoot, getInvokeCwd } from "../shared/paths.js";
 import {
@@ -195,7 +196,10 @@ function workspaceTarget(
   | { key: string; typed: string; exists: boolean }
   | { error: string; code?: string } {
   const file = readWorkspacesFile();
-  const typed = (named ?? getFocusedWorkspaceName() ?? "").trim();
+  const first = Object.keys(file.workspaces).length
+    ? ""
+    : suggestedProjectName();
+  const typed = (named ?? getFocusedWorkspaceName() ?? first).trim();
   if (!typed) return { error: "name a project", code: "project_required" };
   const key = resolveWorkspaceKey(typed, file.workspaces);
   if (key) return { key, typed, exists: true };

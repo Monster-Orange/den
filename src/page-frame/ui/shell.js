@@ -395,9 +395,9 @@
     "dlg.legacyKeep": "Keep as is",
     "ws.noProjects": "No projects yet.",
     "ws.focusTip":
-      "CLI commands run here when you don't name a project. Picking a project in the top bar also makes it the CLI default.",
+      "CLI commands run here when you don't name a project. Picking a project in the top bar also makes it the default.",
     "ws.pickTip":
-      "Picking a project here also makes it the CLI default, so __DEN_CLI__ commands run there.",
+      "Picking a project here also makes it the default, so __DEN_CLI__ commands run there.",
     "ws.none": "No active projects",
     "pc.title": "Colour for {name}",
     "pc.help":
@@ -428,8 +428,9 @@
     "set.workspace.active.d":
       "Whether this project's services may run. Deactivate stops them and keeps everything else.",
     "set.workspace.cli_default": "Default project",
-    "set.workspace.cli_default.d":
-      "The project the den command uses when you don't name one.",
+    "set.workspace.cli_default.d": "Used when no project is named.",
+    "set.projects.default": "Default project",
+    "set.projects.default.d": "Used when no project is named.",
     "set.workspace.delete": "Delete project",
     "set.workspace.delete.d":
       "Removes this project from Den. You choose whether its folder, repos and agents go too.",
@@ -1406,8 +1407,7 @@
     "ws.noneLabel": "none",
     "ws.viewTitle":
       "View: what every page shows ({ws}). A view filter only: it starts, stops and routes nothing.",
-    "ws.viewTitleFocus":
-      "View: what every page shows ({ws}). It starts, stops and routes nothing. CLI default: {focus}.",
+    "ws.viewTitleFocus": "View: what every page shows ({ws}). It starts, stops and routes nothing. Default project: {focus}.",
     "ws.viewFailed": "Could not change the view: {msg}",
     "ws.focusFailed": "Could not change the default project: {msg}",
     "org.n": "{n} projects",
@@ -4890,8 +4890,6 @@
     "ag.mv.pending": "{id} moves to {ws} when its turn ends.",
     "ag.mv.done": "{id} moved to {ws}.",
     "ag.where.logout": "Stops at logout",
-    "ag.where.logoutTip":
-      "It runs in the desktop login, so logging out ends it. To keep agents running: Settings › Keep agents running after logout, or {cli} service install --mode always (agents sign in there with a long-lived token: {cli} agents token set)",
     "ag.where.bg": "No GUI",
     "ag.where.bgTip":
       "It keeps running after logout, outside the desktop session: no login keychain and no GUI apps. 1Password uses the service-account token, browsers run headless, and protected folders need Full Disk Access ({cli} doctor).",

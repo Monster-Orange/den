@@ -206,8 +206,7 @@ export async function actProject(action, ctx, button) {
   return false;
 }
 
-const DEFAULT_HELP =
-  "The project the den command and agents use when you don't name one.";
+const DEFAULT_HELP = "Used when no project is named.";
 
 export const defaultProjectRow = {
   id: "projects.default",

@@ -414,9 +414,9 @@
     "dlg.legacyKeep": "Dejar como está",
     "ws.noProjects": "Todavía no hay proyectos.",
     "ws.focusTip":
-      "Los comandos de la CLI se ejecutan aquí si no indicas un proyecto. Elegir un proyecto en la barra superior también lo convierte en el predeterminado de la CLI.",
+      "Los comandos de la CLI se ejecutan aquí si no indicas un proyecto. Elegir un proyecto en la barra superior también lo convierte en el predeterminado.",
     "ws.pickTip":
-      "Elegir un proyecto aquí también lo convierte en el predeterminado de la CLI, así que los comandos de __DEN_CLI__ se ejecutan allí.",
+      "Elegir un proyecto aquí también lo convierte en el predeterminado, así que los comandos de __DEN_CLI__ se ejecutan allí.",
     "ws.none": "No hay proyectos activos",
     "pc.title": "Color de {name}",
     "pc.help":
@@ -447,8 +447,9 @@
     "set.workspace.active.d":
       "Si los servicios de este proyecto pueden ejecutarse. Desactivar los detiene y conserva todo lo demás.",
     "set.workspace.cli_default": "Proyecto predeterminado",
-    "set.workspace.cli_default.d":
-      "El proyecto que usa el comando den cuando no nombras ninguno.",
+    "set.workspace.cli_default.d": "Se usa cuando no se nombra ningún proyecto.",
+    "set.projects.default": "Proyecto predeterminado",
+    "set.projects.default.d": "Se usa cuando no se nombra ningún proyecto.",
     "set.workspace.delete": "Eliminar proyecto",
     "set.workspace.delete.d":
       "Quita este proyecto de Den. Tú eliges si su carpeta, sus repos y sus agentes se van también.",
@@ -505,7 +506,7 @@
     "ws.viewTitle":
       "Vista: lo que muestra cada página ({ws}). Es solo un filtro: no inicia, detiene ni enruta nada.",
     "ws.viewTitleFocus":
-      "Vista: lo que muestra cada página ({ws}). No inicia, detiene ni enruta nada. Predeterminado de la CLI: {focus}.",
+      "Vista: lo que muestra cada página ({ws}). No inicia, detiene ni enruta nada. Proyecto predeterminado: {focus}.",
     "ws.viewFailed": "No se pudo cambiar la vista: {msg}",
     "ws.focusFailed": "No se pudo cambiar el proyecto predeterminado: {msg}",
     "org.n": "{n} proyectos",
@@ -4334,8 +4335,6 @@
     "ag.mv.pending": "{id} se moverá a {ws} cuando termine su turno.",
     "ag.mv.done": "{id} se movió a {ws}.",
     "ag.where.logout": "Se detiene al cerrar sesión",
-    "ag.where.logoutTip":
-      "Se ejecuta en el escritorio, así que cerrar sesión lo termina. Para que los agentes sigan: Ajustes › Mantener los agentes al cerrar sesión, o {cli} service install --mode always (los agentes inician sesión allí con un token de larga duración: {cli} agents token set)",
     "ag.where.bg": "Sin GUI",
     "ag.where.bgTip":
       "Sigue ejecutándose tras cerrar sesión, fuera de la sesión de escritorio: sin el llavero de inicio de sesión ni apps con GUI. 1Password usa el token de la cuenta de servicio, los navegadores van sin interfaz y las carpetas protegidas necesitan Acceso total al disco ({cli} doctor).",
