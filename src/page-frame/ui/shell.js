@@ -6592,6 +6592,7 @@
       group: "verify",
       order: 20,
       href: "/test-runs",
+      feature: "verify",
     },
     {
       id: "environments",
