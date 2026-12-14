@@ -34,6 +34,7 @@ export const UI_MODULES: readonly string[] = [
   "/agents-pins.js",
   "/agents-order-actions.js",
   "/agents-full-window.js",
+  "/agents-drag.js",
   "/agents-remove-all.js",
   "/agents-actions.js",
   "/agents-start-dialog.js",
@@ -65,6 +66,7 @@ export const UI_MODULES: readonly string[] = [
   "/pane-reconnect.js",
   "/term-pane.js",
   "/peek.js",
+  "/bell-links.js",
   "/peek.css",
   "/shell-pick.js",
   "/terminals-list.js",
@@ -136,6 +138,9 @@ export const KIT_FILES: readonly string[] = [
   "setting-field.css",
   "group-header.js",
   "group-header.css",
+  "full-window.js",
+  "sortable.js",
+  "sortable.css",
   "time.js",
   "attention.js",
   "preview.js",
@@ -304,8 +309,10 @@ export const KIT_PAGE_CSS: readonly string[] = [
   "/kit/whatsnew.css",
   "/kit/report.css",
   "/kit/busy.css",
+  "/kit/toast.css",
   "/kit/dialog.css",
   "/kit/group-header.css",
+  "/kit/sortable.css",
 ];
 
 export function kitPage(html: string): string {

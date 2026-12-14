@@ -99,7 +99,6 @@ import { notCheckedReason } from "../../doctor/not-checked.js";
 import { repoHasRuntime } from "../../projects/repo-kind.js";
 import * as http from "http";
 import { EventEmitter } from "events";
-import { checkIntent } from "../../shared/agents/permissions.js";
 import * as net from "net";
 import * as fs from "fs";
 import * as os from "os";
@@ -753,12 +752,11 @@ import {
   patchAgentPrefs,
   coachCounts,
   patchCoachPrefs,
+  type AgentPrefsBody,
 } from "./agents-layout-pref.js";
 import {
-  bellFoldDays,
-  bellKinds,
-  patchBellFoldDays,
-  patchBellKinds,
+  bellSettings,
+  patchBell,
 } from "../../notifications/bell-prefs.js";
 import {
   forgetHubToken,
@@ -777,6 +775,7 @@ import {
 import {
   patchPinCommit,
   serverAgentSettings,
+  patchSelfUpdate,
 } from "../../updates/pin-commit-setting.js";
 import { serverHubAgentTokens } from "../../hub-link/hub-agent-tokens.js";
 import { syncAgentGrantNote } from "../../hub-link/hub-agent-grant.js";
@@ -1646,6 +1645,10 @@ import {
 } from "../../edge/watch.js";
 import { edgePeerCache } from "../../edge/edge-peer-cache.js";
 import { initLoginPath } from "../../shared/agents/runtime-search.js";
+import { commandEnv } from "../../shared/process/login-env.js";
+import { loginEnvRowValues } from "../../shared/settings-services-rows.js";
+import { patchDefaultMode } from "./default-mode-setting.js";
+import { inPersonRequest, readLoginEnvNow } from "./login-env-routes.js";
 import { nonCanonicalLoopback } from "../../sign-in/loopback-host.js";
 import { searchWithoutCsrf } from "../../sign-in/page-token.js";
 import {
@@ -5771,6 +5774,7 @@ function cliRowSettings(user: ReturnType<typeof readUserConfig>) {
         return null;
       }
     })(),
+    ...loginEnvRowValues(user),
     agents_resume: (() => {
       try {
         const r = agentsResume(() => user);
@@ -7550,7 +7554,7 @@ async function handleRequest(
     const svcProc = spawnStreaming(
       cmdString,
       [],
-      { ...process.env, E2E_ENVIRONMENT: env, ...getSudoEnv() },
+      { ...commandEnv(), E2E_ENVIRONMENT: env, ...getSudoEnv() },
       (line) => {
         mirrorLine(execId, line);
         emit({ type: "line", text: line });
@@ -8069,7 +8073,7 @@ async function handleRequest(
       currentProc = spawnStreaming(
         manifestCmd!,
         [],
-        { ...process.env },
+        commandEnv(),
         (line) => {
           if (confirmed) {
             emit({ type: "line", text: line });
@@ -9268,8 +9272,7 @@ async function handleRequest(
         shell: shellPrefs(user.shell, pinProjects()),
         ...agentPrefs(user),
         coach_counts: coachCounts(user),
-        bell_kinds: bellKinds(user),
-        bell_fold_days: bellFoldDays(user),
+        ...bellSettings(user),
         alerts: alertSettings(user),
         editor_open: editorOpen(user),
         distribution: distributionSettings(getDistRoot()),
@@ -9352,12 +9355,9 @@ async function handleRequest(
           edge_publish_addresses?: unknown;
           agents_git_name?: unknown;
           agents_git_email?: unknown;
-          agents_layout?: unknown;
-          agents_list_view?: unknown;
-          coach_counts?: unknown;
-          agents_helpers_shown?: unknown;
           bell_kinds?: unknown;
           bell_fold_days?: unknown;
+          bell_dialog_minutes?: unknown;
           alerts?: unknown;
           editor_open?: unknown;
           hub_allow_tools?: unknown;
@@ -9385,6 +9385,8 @@ async function handleRequest(
           agents_shell?: unknown;
           agents_draft?: unknown;
           agents_resume?: unknown;
+          command_login_env?: unknown;
+          command_login_env_skip?: unknown;
           restore_services_on_boot?: unknown;
           agent_issue_writes?: unknown;
           coach?: unknown;
@@ -9409,7 +9411,7 @@ async function handleRequest(
           approvals_critical?: unknown;
           approvals_settings?: unknown;
           install_mode?: unknown;
-        };
+        } & AgentPrefsBody;
         if (
           Object.prototype.hasOwnProperty.call(body, "test_install") ||
           Object.prototype.hasOwnProperty.call(body, "web_test_install")
@@ -9438,6 +9440,8 @@ async function handleRequest(
         {
           const c = patchCliRows(user as Record<string, unknown>, {
             local_dev: body.local_dev,
+            command_login_env: body.command_login_env,
+            command_login_env_skip: body.command_login_env_skip,
             cli_tabs: body.cli_tabs,
             log_window_lines: body.log_window_lines,
             panes_reconnect: body.panes_reconnect,
@@ -9486,33 +9490,11 @@ async function handleRequest(
           if (!g.ok) return send400(res, g.error);
           gatePatch = g.patch;
         }
-        let modesChanged = false;
-        if (body.agents_default_mode !== undefined) {
-          const v = body.agents_default_mode;
-          const agents = { ...(user.agents ?? {}) };
-          if (v === null || v === "") delete agents.default_mode;
-          else
-            try {
-              agents.default_mode = checkIntent(v, "agents_default_mode");
-            } catch (e) {
-              return send400(res, (e as Error).message);
-            }
-          if (Object.keys(agents).length) user.agents = agents;
-          else delete user.agents;
-          modesChanged = true;
-        }
-        if (body.server_agent_self_update !== undefined) {
-          const v = body.server_agent_self_update ?? "ask";
-          if (v !== "ask" && v !== "auto")
-            return send400(
-              res,
-              "server_agent_self_update is ask, auto or null",
-            );
-          const sa = { ...(user.server_agent ?? {}) };
-          delete sa.self_update_from;
-          sa.self_update = v;
-          user.server_agent = sa;
-        }
+        const mode = patchDefaultMode(user, body.agents_default_mode);
+        if (!mode.ok) return send400(res, mode.error);
+        const modesChanged = mode.changed;
+        const own = patchSelfUpdate(user, body.server_agent_self_update);
+        if (!own.ok) return send400(res, own.error);
         const pin = patchPinCommit(user, body.server_agent_pin_commit);
         if (!pin.ok) return send400(res, pin.error);
         if (
@@ -9587,18 +9569,19 @@ async function handleRequest(
           agents_layout: body.agents_layout,
           agents_list_view: body.agents_list_view,
           agents_helpers_shown: body.agents_helpers_shown,
+          agents_pins: body.agents_pins,
+          agents_mine: body.agents_mine,
         });
         if (!ap.ok) return send400(res, ap.error);
         const co = patchCoachPrefs(user, body.coach_counts, body.coach);
         if (!co.ok) return send400(res, co.error);
-        if (body.bell_kinds !== undefined) {
-          const k = patchBellKinds(user, body.bell_kinds);
-          if (!k.ok) return send400(res, k.error);
-        }
-        if (body.bell_fold_days !== undefined) {
-          const f = patchBellFoldDays(user, body.bell_fold_days);
-          if (!f.ok) return send400(res, f.error);
-        }
+        const bell = patchBell(
+          user,
+          body.bell_kinds,
+          body.bell_fold_days,
+          body.bell_dialog_minutes,
+        );
+        if (!bell.ok) return send400(res, bell.error);
         if (body.alerts !== undefined) {
           const a = patchAlerts(user, body.alerts);
           if (!a.ok) return send400(res, a.error);
@@ -9786,8 +9769,7 @@ async function handleRequest(
           ...agentGitSettingsData(user),
           ...agentPrefs(user),
           coach_counts: coachCounts(user),
-          bell_kinds: bellKinds(user),
-          bell_fold_days: bellFoldDays(user),
+          ...bellSettings(user),
           alerts: alertSettings(user),
           editor_open: editorOpen(user),
           embed: embedSettings(user),
@@ -10025,10 +10007,12 @@ const server = http.createServer((req, res) => {
   EDGE_PROVED(req);
   const wait = agentPeerWaitMs(req);
   const handle = () =>
-    inRequestLockScope(() =>
-      wait === null
-        ? handleRequest(req, res)
-        : peerSettled(req, wait).then(() => handleRequest(req, res)),
+    inPersonRequest(req, res, () =>
+      inRequestLockScope(() =>
+        wait === null
+          ? handleRequest(req, res)
+          : peerSettled(req, wait).then(() => handleRequest(req, res)),
+      ),
     );
   (req.headers[TEST_PERSON_HEADER] !== undefined
     ? inTestPersonScope(handle)
@@ -10353,7 +10337,7 @@ void (async () => {
         log: (line) => serverLog(line, "lifecycle"),
         store: () => notificationDeps().store,
       }),
-      upInProcess,
+      m.byStarter(daemonsAtStart, upInProcess),
     ),
     settleMs: queueConfig().gapMs,
     stillDown: async (_ws, addrs) =>
@@ -10556,6 +10540,7 @@ try {
   FIXTURE_SETUP_SECRET.drop();
 }
 void initLoginPath({ timeoutMs: shellPathTimeoutMs() });
+void readLoginEnvNow();
 const ADDRESS_BEFORE = readWebUrl();
 const ADDRESS = migrateWebUrl(() => {
   try {
