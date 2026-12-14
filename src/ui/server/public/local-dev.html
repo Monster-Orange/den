@@ -1526,16 +1526,6 @@
         color: var(--muted);
         font-size: 12px;
       }
-      .empty-state.no-projects {
-        flex-direction: column;
-      }
-      .empty-state .new-ws-form {
-        border-top: 0;
-      }
-      .ws-order[hidden],
-      .new-ws-form[hidden] {
-        display: none;
-      }
     </style>
   </head>
   <body>
@@ -1582,7 +1572,11 @@
               Loading…
             </div>
           </div>
-          <form class="new-ws-form" onsubmit="createWorkspace(event)">
+          <form
+            class="new-ws-form"
+            data-new-ws
+            onsubmit="createWorkspace(event)"
+          >
             <input
               id="new-ws-name"
               placeholder="new-project"
@@ -1818,7 +1812,7 @@
           );
           wsOrderNow = names;
           paintOrderBar(saved.length > 0, names.length);
-          paintNoProjects(!names.length);
+          (await import("/project-empty.js")).paintNoProjects(!names.length);
           document.getElementById("ws-list").innerHTML = names
             .map((n, i) => {
               const shown = projectLabel(wsData, n);
@@ -4017,22 +4011,6 @@
           await loadWorkspaces();
           await renderContent(name);
         };
-
-        function paintNoProjects(none) {
-          document.querySelector(".sidebar .new-ws-form").hidden = none;
-          const content = document.getElementById("content");
-          if (!none) {
-            content.querySelector('[data-empty="no-projects"]')?.remove();
-            return;
-          }
-          content.innerHTML = `<div class="empty-state no-projects" data-empty="no-projects">
-            <p>${escHtml(wsT("ws.noProjects", "No projects yet."))}</p>
-            <form class="new-ws-form" onsubmit="createWorkspace(event)">
-              <input placeholder="${escHtml(pT("pj.newPh", "new-project"))}" aria-label="${escHtml(pT("pj.newLabel", "New project's name"))}" autocomplete="off" />
-              <button type="submit">${escHtml(wsT("sa.newProject", "New project"))}</button>
-            </form>
-          </div>`;
-        }
 
         // ── Create workspace ──────────────────────────────────────────────────────
         window.createWorkspace = async function (e) {

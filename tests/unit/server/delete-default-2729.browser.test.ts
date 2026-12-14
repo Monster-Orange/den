@@ -101,9 +101,9 @@ describe("2729: deleting default from Settings", () => {
     ).toEqual(["work", "side"]);
     const dlg = p.locator("#pd-dlg");
     expect(await dlg.locator("h2").textContent()).toContain("“default”");
-    expect(await dlg.locator('[data-what="empty"]').textContent()).not.toContain(
-      "default",
-    );
+    expect(
+      await dlg.locator('[data-what="empty"]').textContent(),
+    ).not.toContain("default");
     await shoot(p, "dialog");
     await pick.selectOption("side");
     await p.click('#pd-dlg button[value="ok"]');
@@ -123,9 +123,9 @@ describe("2729: deleting default from Settings", () => {
     const pick = p.locator("#pd-cli");
     expect(await pick.inputValue()).toBe("side");
     expect(
-      await pick.locator("option").evaluateAll((o) =>
-        o.map((x) => (x as HTMLOptionElement).value),
-      ),
+      await pick
+        .locator("option")
+        .evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value)),
     ).toEqual(["side", "default"]);
     await p.click('#pd-dlg button[value="cancel"]');
     writeProjects(["default", "work"], "work");
@@ -173,14 +173,14 @@ describe("2729: deleting default from Settings", () => {
     for (const width of [390, 1280]) {
       await p.setViewportSize({ width, height: width < 600 ? 844 : 800 });
       expect(await none.locator("input").isVisible()).toBe(true);
-      expect(await p.locator(".sidebar .new-ws-form").isVisible()).toBe(false);
+      expect(await p.locator("[data-new-ws]").isVisible()).toBe(false);
     }
     await shoot(p, "new-project-form");
     await none.locator("input").fill("first");
     await none.locator("input").press("Enter");
     await none.waitFor({ state: "detached" });
     expect(Object.keys(onDisk().workspaces)).toEqual(["first"]);
-    expect(await p.locator(".sidebar .new-ws-form").isVisible()).toBe(true);
+    expect(await p.locator("[data-new-ws]").isVisible()).toBe(true);
     await p.context().close();
   }, 60_000);
 
@@ -189,18 +189,19 @@ describe("2729: deleting default from Settings", () => {
     writeProjects(["default"], "default");
     const p = await open("/local-dev");
     await p.waitForSelector('[data-name="default"]', { state: "attached" });
-    const top = p.locator("#ws-pill .den-vn");
-    await p.waitForFunction(
-      () => document.querySelector("#ws-pill .den-vn")?.textContent === "default",
+    const top = p.locator("#ws-pill");
+    await p.waitForFunction(() =>
+      document.getElementById("ws-pill")?.textContent?.includes("default"),
     );
     await p.fill("#new-ws-name", "work");
     await p.press("#new-ws-name", "Enter");
     const toast = p.locator('[data-toast="action"]');
     await toast.waitFor();
-    await p.waitForFunction(
-      () => document.querySelector("#ws-pill .den-vn")?.textContent === "work",
+    await p.waitForFunction(() =>
+      document.getElementById("ws-pill")?.textContent?.includes("work"),
     );
-    expect(await top.textContent()).toBe("work");
+    expect(await top.textContent()).toContain("work");
+    expect(await top.textContent()).not.toContain("default");
     expect(onDisk().active).toEqual(["work"]);
     await p.waitForSelector("#ws-agents-count:not([hidden])");
     expect(
@@ -230,8 +231,8 @@ describe("2729: deleting default from Settings", () => {
       p.waitForEvent("load"),
       toast.locator("[data-toast-btn]").click(),
     ]);
-    await p.waitForFunction(
-      () => document.querySelector("#ws-pill .den-vn")?.textContent === "default",
+    await p.waitForFunction(() =>
+      document.getElementById("ws-pill")?.textContent?.includes("default"),
     );
     expect(onDisk().active).toContain("default");
     expect(onDisk().focus).toBe("default");

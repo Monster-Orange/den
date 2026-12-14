@@ -1570,7 +1570,8 @@
         "src/ui/server/public/graph.js",
         "src/ui/server/public/local-dev-actions.js",
         "src/ui/server/public/local-dev.html",
-        "src/ui/server/public/poc-card.js"
+        "src/ui/server/public/poc-card.js",
+        "src/ui/server/public/project-empty.js"
       ],
       "run": [
         "tests/unit/den-ui/action-kit.browser.test.ts",
