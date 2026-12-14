@@ -2,6 +2,9 @@ import type { HostClient } from "../sessions/client.js";
 import {
   inputLineEmpty,
   screenText,
+  typedCheck,
+  typingCheck,
+  type TypingCheck,
   type TypingScreen,
 } from "../shared/agents/trust-prompt.js";
 
@@ -14,6 +17,7 @@ const PROMPT_MARK = /(?:^|\n)[ \t]*(?:│[ \t]*)?[>❯](?![\t\p{Zs}]*\d+[.)])/gu
 const BOX_END = /\n[ \t]*[─━╰]/u;
 const ERASE_LINE = "\x15";
 const ERASE_MAX = 60;
+const NARROW_COLUMNS = 40;
 const NEW_BELOW = 20;
 
 const alnum = (s: string): string => s.replace(/[^\p{L}\p{N}]/gu, "");
@@ -49,12 +53,15 @@ export async function lookUntil(
   }
 }
 
-export async function eraseTyped(
+async function eraseTyped(
   c: HostClient,
   sessionId: string,
   text: string,
 ): Promise<void> {
-  const lines = Math.min(ERASE_MAX, text.split("\n").length * 2 + 1);
+  const lines = Math.min(
+    ERASE_MAX,
+    text.split("\n").length * 2 + Math.ceil(text.length / NARROW_COLUMNS),
+  );
   for (let i = 0; i < lines; i++) {
     c.write(sessionId, Buffer.from(ERASE_LINE, "utf-8"));
     await new Promise((r) => setTimeout(r, 10));
@@ -86,23 +93,68 @@ export interface Unsent {
   text: string;
   at: number;
   footer: number;
-  screen: string;
   covered?: boolean;
-  erased?: string;
   seen?: boolean;
   pressed?: number;
   pressedScreen?: string;
 }
 
-export function mayStillBeThere(
+function mayStillBeThere(
   left: Unsent,
   said: string,
   rt: TypingScreen | undefined,
 ): boolean {
   if (Date.now() - left.at >= UNSENT_MS) return false;
-  if (left.erased !== undefined && said !== left.erased)
-    return !inputLineEmpty(said, rt);
-  if (!left.covered && !left.seen && screenText(said) === left.screen)
-    return true;
+  if (!left.covered && !left.seen) return true;
   return !!rt?.inputPrompt && !inputLineEmpty(said, rt);
+}
+
+export const unsent = new Map<string, Unsent>();
+
+export function ownTextShown(
+  left: Unsent,
+  screen: string,
+  rt: TypingScreen | undefined,
+): boolean {
+  return (
+    Date.now() - left.at < UNSENT_MS &&
+    !inputLineEmpty(screen, rt) &&
+    typedCheck(screen, rt, left.text, left.footer) === "ok"
+  );
+}
+
+export async function settleOwnText(
+  c: HostClient,
+  sessionId: string,
+  rt: TypingScreen | undefined,
+  o: {
+    left: Unsent;
+    text: string;
+    said: string;
+    check: TypingCheck;
+    held?: () => boolean;
+  },
+): Promise<{ said: string; check: TypingCheck; resume: boolean } | null> {
+  const { left, said, check } = o;
+  const found = { said, check, resume: false };
+  const shown = ownTextShown(left, said, rt);
+  if (shown && left.text === o.text) return { said, check: "ok", resume: true };
+  if (shown && !left.seen && !left.covered && !o.held?.()) {
+    await eraseTyped(c, sessionId, left.text);
+    const empty = await lookUntil(c, sessionId, SEEN_MS, (x) =>
+      inputLineEmpty(x, rt),
+    );
+    if (!inputLineEmpty(empty, rt)) return null;
+    unsent.delete(sessionId);
+    return {
+      said: empty,
+      check: typingCheck(empty, rt),
+      resume: false,
+    };
+  }
+  if (check !== "ok") return found;
+  if (shown || mayStillBeThere(left, said, rt))
+    return { ...found, check: "not_at_prompt" };
+  unsent.delete(sessionId);
+  return found;
 }
