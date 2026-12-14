@@ -4,7 +4,29 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.112] - unreleased
+## [0.4.113] - unreleased
+
+### Added
+
+- A release publishes itself once its test bed passes it: a new job on the release owner's machine makes the signed version commit and starts the release (issue 2477). A required item (`.github/release-required-items`) now needs its own `release/bed-item/<number>` success for that dev tag, or the release is refused. Install it with `node scripts/train-promote.mjs install <a clean checkout>`. A refused step, or no release 15 minutes after a pass, rings the bell and tells the project's lead agent.
+- Agents and scripts can post to Den's bell with `den notifications post`, and the daily train posts its alerts there unless `DEN_TRAIN_ALERT_CMD` is set (issue 2493). An agent's post is marked with its name.
+
+### Changed
+
+- A Hub decision on a held change now reaches the agent in the same shape as Den's own: one `held:` line with the held id, kind, decision, who, when, note, what was asked, the result link and the result (issue 2400). A Hub that sends no such object delivers as before.
+- Agents: commands run with the project's environment (issue 2507).
+- Settings has a row, When the maintainer moves this Den to a new version: Notify me, Ask then update (the default), Update by itself, or Off (issue 2443). Searching update, maintainer or version lists it. The bell says who moved this Den to a new version. Settings also says who maintains this Den's version, or that you do. Updates and restarts run only between your agent's turns.
+- When the maintainer changes this Den's settings without moving the version, the bell says who did it (issue 2443). Ask then update shows a restart request you can allow or deny. Update by itself restarts between your agent's turns. Off says nothing. Den takes the new settings (fast-forward only) before it restarts.
+
+### Fixed
+
+- The Agents page offers the Standing view again (issue 2646). Its list now says which agents are standing, which one is the point of contact, and each one's conversation number.
+- An update no longer rolls back on an install whose web service runs in `always` mode (issue 2590). Restarting it needed sudo, so Den never restarted; `web restart`, `den_update` and `den_restart_server` now end Den's own process and launchd starts it again. An update whose restart never happened, with the old version still serving, reads rolled back, not rollback failed.
+- A release browser run waiting in the gate is no longer starved by cpu runs: new cpu runs no longer start beside it while another browser run holds the browser slot, and once it has waited `release_pass_other_kind_minutes` no plain cpu run starts on that machine until it does. A cpu run that would end before the browser slot frees still starts, so a long browser run no longer stops every cpu run for its whole length (issue 2695).
+- Den's agent guide and its own agent's guide now say never to hand the person shell lines, `!` lines, a message to paste to another agent, or a hand-edit of an installed file: ask the other Den's agent through Hub, or file what Den can't do (issue 2677).
+- When your Hub changes its address, Den now follows it by itself (issue 2461). It moves only after the new address proves it is the same Hub, keeps the same connection, and says so in the bell. If the proof fails, Den keeps the old address and says why.
+
+## [0.4.112] - 2026-12-14
 
 ### Added
 
@@ -23,9 +45,7 @@ config and manifest changes a distribution must make to move to it under
 - The edge reads its routes from a Docker volume that Den fills through `docker exec` after each change, not from the mounted host folder (issue 2408). On Docker Desktop and OrbStack the edge never saw a route file added or edited in the mounted folder, so a new stack's addresses answered 404 until the edge was restarted; they now answer in about a second and a half. The host folder stays the source of truth. `edge up` after this update recreates the edge once and fills the volume; a stopped edge is filled on the next `edge up`.
 - Den's own agent, such as "Warren agent", can be pinned to the top and ordered among the pinned agents like any other. Pinned, it stays there with a single project shown too (issue 2546).
 - Viewing all projects, the project badge on an agent's row is no longer cut off at the bottom (issue 2546).
-- An update no longer rolls back on an install whose web service runs in `always` mode (issue 2590). Restarting it needed sudo, so Den never restarted; `web restart`, `den_update` and `den_restart_server` now end Den's own process and launchd starts it again. An update whose restart never happened, with the old version still serving, reads rolled back, not rollback failed.
 - A restart or a move that would be refused because the agent's settings file is too large now leaves the running agent running (issue 2567). Before, Den stopped it first, so the refusal left it down.
-- Den's agent guide and its own agent's guide now say never to hand the person shell lines, `!` lines, a message to paste to another agent, or a hand-edit of an installed file: ask the other Den's agent through Hub, or file what Den can't do (issue 2677).
 
 ## [0.4.111] - 2026-12-13
 

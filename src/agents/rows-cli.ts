@@ -1,4 +1,5 @@
 import { type SubagentModelFrom, INHERIT } from "../shared/agents/subagents.js";
+import { standingFields } from "./standing-row.js";
 import type { PermissionIntent } from "../shared/agents/permissions.js";
 import {
   type Override,
@@ -7,7 +8,6 @@ import {
   writeRecord,
   listRecords,
   readRecord,
-  readConversations,
 } from "../shared/agents/records.js";
 import {
   type RotationInfo,
@@ -180,12 +180,6 @@ function canResume(rec: AgentRecord, st: string): boolean {
 export function rotatedRefusal(rec: AgentRecord, r: RotationInfo): string {
   return `${rec.id} rotated (${reasonText(r.due!, r.compactions)}): relaunch it from its handoff`;
 }
-
-const standingFields = (stateDir: string, rec: AgentRecord, poc?: string) => ({
-  standing: true as const,
-  sessionNo: readConversations(stateDir, rec).length || 1,
-  ...(poc === rec.id ? { poc: true as const } : {}),
-});
 
 export function agentRows(
   sessions: SessionInfo[],

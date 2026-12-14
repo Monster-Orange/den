@@ -214,8 +214,13 @@ one with no issue, no `guards` or no evidence.
 
 The daily train (`scripts/train-cut.mjs`) reads the list on `next/queue`.
 Three days before an entry expires it comments on the entry's issue, once,
-and runs `DEN_TRAIN_ALERT_CMD` if set. When an entry would expire before
-the next day's cut, it holds the cut (`quarantine-expiring`) and names the
+and posts to the Den bell (`den notifications post`), or runs
+`DEN_TRAIN_ALERT_CMD` instead if set. The installed job runs with a short
+PATH, so `train-cut.mjs install` copies `DEN_TRAIN_DEN_BIN` (the `den`
+to run) and `DEN_TRAIN_ALERT_CMD` from its own environment into the job,
+and prints `train: alert-path-missing` when neither is set and `den` is
+not on that PATH. When an entry would expire before the
+next day's cut, it holds the cut (`quarantine-expiring`) and names the
 entries.
 
 ### The tests a pull request runs
@@ -589,7 +594,8 @@ trusted publishing (no token anywhere):
   Merge the release branch into `main` after the release: `v<version>`
   already tags its version commit, so nothing publishes again.
 - `.github/release-required-items` names the issues a release must carry, one
-  number per line: promoting refuses a dev tag whose `items:` line lacks one.
+  number per line: promoting refuses a dev tag whose `items:` line lacks one,
+  or whose test bed did not post a success for it (`docs/releasing.md`).
   A later version's tag doesn't list them again, so after publishing the
   release that carries an item, whoever promoted it removes that line in a PR
   into `main`, before the next promotion.
