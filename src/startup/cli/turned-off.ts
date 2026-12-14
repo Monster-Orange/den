@@ -10,7 +10,7 @@ export function sayTurnedOff(name: unknown): void {
   if (typeof name !== "string") return;
   console.log(
     chalk.gray(
-      `    Turned off the empty project "${name}". Undo: ${product().cli} workspace activate ${name}\n`,
+      `    Turned off the empty project "${name}". Undo: ${product().cli} workspace activate ${name}\n`, // words-ok: the command is named workspace
     ),
   );
 }

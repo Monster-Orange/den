@@ -270,7 +270,10 @@ export function repoAdd(
 
   const wsTarget = workspaceTarget(a.workspace);
   if ("error" in wsTarget)
-    return { ok: false, ...wsTarget, fix: `${bin} workspace list` };
+    return {
+      ok: false, ...wsTarget,
+      fix: `${bin} workspace list`,
+    };
 
   if (a.dryRun && url)
     return {
