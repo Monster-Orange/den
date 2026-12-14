@@ -10,6 +10,7 @@ import {
   throughServer,
   type PersonServer,
 } from "../sign-in/person-server-cli.js";
+import { withoutScreens } from "./screen-sample.js";
 
 export const NOTIFICATIONS_HELP = {
   usage: "notifications [list|read|clear]",
@@ -72,7 +73,8 @@ export async function cmdNotifications(
   if (sub === "list") {
     const json = rest.includes("--json");
     if (rest.some((a) => a !== "--json")) return usage();
-    const items = store.list();
+    const all = store.list();
+    const items = isAgentTokenEnv(env) ? withoutScreens(all) : all;
     const unread = items.filter((n) => !n.read).length;
     const groups = groupNotifications(items);
     if (json) {
