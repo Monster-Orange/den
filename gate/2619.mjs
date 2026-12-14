@@ -74,7 +74,13 @@ export function expect(result) {
       ok: r.default === false,
       detail: JSON.stringify({ default: r.default }),
     },
-    { clause: clauses[1], ok: null, skip: "needs-merged-pr" },
+    {
+      clause: clauses[1],
+      ok: null,
+      skip: "needs-merged-pr",
+      detail:
+        "a bed can't merge a pull request: proved by tests/unit/server/agent-loss-2619.test.ts",
+    },
     r.page?.skip
       ? { clause: clauses[2], ok: null, skip: r.page.skip }
       : {
