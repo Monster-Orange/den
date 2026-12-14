@@ -13,6 +13,14 @@ export interface StackConfig {
   healthchecks?: Record<string, string[]>;
   serviceEnv?: Record<string, Record<string, string>>;
   secretEnv?: Record<string, string>;
+  database?: StackDatabase;
+}
+
+export interface StackDatabase {
+  service: string;
+  stamp: string[];
+  known: { service: string; run: string[] };
+  heads: { service: string; run: string[] };
 }
 
 export interface ResolvedService {
@@ -23,6 +31,7 @@ export interface ResolvedService {
 }
 
 export interface ResolvedProject {
+  volumes?: Record<string, unknown>;
   name: string;
   services: Record<string, ResolvedService>;
   networks?: Record<string, { name?: string; external?: boolean }>;
