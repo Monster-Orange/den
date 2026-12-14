@@ -18,10 +18,11 @@ function stateDir(): string {
 }
 
 describe("hubMcpHooks (issue 2651)", () => {
-  it("gives the proxy exactly the init and tools-list hooks", () => {
+  it("gives the proxy the init, tools-list and use hooks", () => {
     expect(Object.keys(hubMcpHooks(stateDir())).sort()).toEqual([
       "onMcpInit",
       "onMcpToolsList",
+      "onMcpUse",
     ]);
   });
 

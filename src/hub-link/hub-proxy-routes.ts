@@ -1,4 +1,5 @@
 import * as http from "http";
+import { readRequest, rpcMethod } from "./hub-mcp-rpc.js";
 import * as https from "https";
 import { agentPrincipalOf } from "../sign-in/request-guard.js";
 import { searchWithoutCsrf } from "../sign-in/page-token.js";
@@ -26,7 +27,6 @@ export const HUB_PROXY_PATHS: readonly string[] = [
 const READ_ONLY_PATHS: readonly string[] = ["/f/*"];
 
 const SNIFF_BYTES = 64 * 1024;
-const TOOLS_LIST = /"method"\s*:\s*"tools\/list"/;
 const RESULT = /"result"\s*:/;
 
 const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "DELETE"]);
@@ -65,6 +65,7 @@ export interface HubProxyDeps {
     HubUpstream | { refused: "agent_removed" | "agent_unreadable" } | null
   >;
   onMcpInit?: (agentId: string, o: { ok: boolean; error?: string }) => void;
+  onMcpUse?: (agentId: string) => void;
   onMcpToolsList?: (
     agentId: string,
     o: { ok: boolean; error?: string },
@@ -85,6 +86,14 @@ export function hubProxyAllowed(sub: string): boolean {
   if (/(^|\/)\.\.?(\/|$)|%2f|%5c|\\/i.test(sub)) return false;
   if (/^\/api\/notifications(\/[^/]+)?\/read\/?$/i.test(sub)) return false;
   return HUB_PROXY_PATHS.some((r) => pathMatches(r, sub));
+}
+
+function quietly(note: () => void): void {
+  try {
+    note();
+  } catch {
+    /* empty */
+  }
 }
 
 export async function handleHubProxy(
@@ -126,8 +135,11 @@ export async function handleHubProxy(
     return true;
   }
   const agentId = p.actor.slice("agent:".length);
+  const sent =
+    sub === "/mcp" && method === "POST" ? await readRequest(req) : null;
+  const rpc = rpcMethod(sent);
   const init =
-    sub === "/mcp" && method === "POST" && !req.headers["mcp-session-id"];
+    (rpc === "initialize" || rpc === null) && !req.headers["mcp-session-id"];
   const answered = (status: number | null, error?: string) => {
     if (!deps.onHubAnswer) return;
     try {
@@ -141,26 +153,19 @@ export async function handleHubProxy(
     }
   };
   const noteInit = (ok: boolean, error?: string) => {
-    if (!init || !deps.onMcpInit) return;
-    try {
-      deps.onMcpInit(
+    if (!init) return;
+    quietly(() =>
+      deps.onMcpInit?.(
         agentId,
         ok ? { ok } : { ok, ...(error ? { error } : {}) },
-      );
-    } catch {
-      /* empty */
-    }
+      ),
+    );
   };
-  const session =
-    sub === "/mcp" &&
-    method === "POST" &&
-    !!req.headers["mcp-session-id"] &&
-    !!deps.onMcpToolsList;
-  let asked = "";
+  const listing = rpc === "tools/list" && !!deps.onMcpToolsList;
   let answer = "";
   let listed = false;
   const noteList = (ok: boolean, error?: string) => {
-    if (!session || listed || !TOOLS_LIST.test(asked)) return;
+    if (!listing || listed) return;
     listed = true;
     try {
       deps.onMcpToolsList!(
@@ -178,6 +183,10 @@ export async function handleHubProxy(
       session: p.session.id ?? p.session.name,
     })
     .catch(() => null);
+  if (req.socket.destroyed) {
+    noteInit(false, "the agent stopped waiting for Den");
+    return true;
+  }
   if (up && "refused" in up) {
     const gone = up.refused === "agent_removed";
     answered(null, gone ? "agent removed" : "agent record unreadable");
@@ -259,20 +268,23 @@ export async function handleHubProxy(
       const encoded = !/^(identity)?$/i.test(
         String(hubRes.headers["content-encoding"] ?? "").trim(),
       );
-      if (session && encoded) listed = true;
-      if (session && !encoded) {
+      const ok = status >= 200 && status < 300;
+      if (ok && (rpc === "tools/call" || (listing && encoded)))
+        quietly(() => deps.onMcpUse?.(agentId));
+      if (listing && encoded) listed = true;
+      if (listing && !encoded) {
         hubRes.on("data", (c: Buffer) => {
           if (answer.length < SNIFF_BYTES) answer += c.toString("utf8");
         });
         hubRes.on("end", () =>
-          status < 200 || status >= 300
+          !ok
             ? noteList(false, statusLine)
             : RESULT.test(answer)
               ? noteList(true)
               : noteList(false, "hub answered tools/list with an error"),
         );
       }
-      noteInit(status >= 200 && status < 300, statusLine);
+      noteInit(ok, statusLine);
       res.writeHead(status, back);
       res.flushHeaders?.();
       hubRes.pipe(res);
@@ -302,14 +314,9 @@ export async function handleHubProxy(
       if (!res.writableFinished) out.destroy();
       resolve();
     });
-    if (method === "GET" || method === "HEAD") out.end();
-    else {
-      if (session)
-        req.on("data", (c: Buffer) => {
-          if (asked.length < SNIFF_BYTES) asked += c.toString("utf8");
-        });
-      req.pipe(out);
-    }
+    if (sent) out.end(sent);
+    else if (method === "GET" || method === "HEAD") out.end();
+    else req.pipe(out);
   });
   return true;
 }

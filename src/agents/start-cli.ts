@@ -70,7 +70,6 @@ import {
 } from "../shared/agents/sandbox.js";
 import {
   type AgentSigning,
-  agentGitEnv,
   signingKeyAddLine,
 } from "../shared/agents/git-signing.js";
 import {
@@ -390,13 +389,13 @@ export async function startSession(
     );
     try {
       signing = d.agentSigning(launch.rec.cwd);
-      hold.own.push(...Object.keys(agentGitEnv(signing, gh.pairs)));
+      hold.own.push(...Object.keys(d.agentCommitEnv(signing, gh.pairs)));
       if (signing?.made)
         signingWarning = `${launch.rec.id} signs its commits with the agents' new SSH key. GitHub shows them Verified once you add it: ${signingKeyAddLine(signing)}`;
     } catch (e) {
       signingWarning = `${launch.rec.id}'s commits can't be signed with the agents' key: ${e instanceof Error ? e.message : String(e)}`;
     }
-    rewriteEnvHold(d, launch.rec.id, hold, agentGitEnv(signing, gh.pairs));
+    rewriteEnvHold(d, launch.rec.id, hold, d.agentCommitEnv(signing, gh.pairs));
     legacy =
       launch.existing === true &&
       isFromBefore(launch.rec as AgentRecord) &&
@@ -452,7 +451,7 @@ export async function startSession(
             launch.rec.id,
             tokenFile,
             launch.binDir ? [launch.binDir] : [],
-            { ...agentGitEnv(signing, gh.pairs), ...box.env },
+            { ...d.agentCommitEnv(signing, gh.pairs), ...box.env },
             signIn.env,
             hold,
           ),

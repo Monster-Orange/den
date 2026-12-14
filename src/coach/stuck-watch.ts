@@ -13,10 +13,11 @@ import {
   releaseSources,
   type NpmFetch,
 } from "./release-steps.js";
-import { checkStuck } from "./stuck.js";
+import { checkStuck, type ReleaseStep } from "./stuck.js";
+import { tellOnce } from "./stuck-tell.js";
 import type { CoachSettings } from "./settings.js";
 
-export const STUCK_TICK_MS = 10 * 60_000;
+export const STUCK_TICK_MS = 5 * 60_000;
 export const RELEASE_PR_BASE = "next/queue";
 export const STUCK_BACKUP = "the lead agent";
 
@@ -29,6 +30,7 @@ export interface StuckWatchDeps {
   bell: () => Pick<NotificationStore, "add">;
   now?: () => number;
   npm?: NpmFetch;
+  tell?: (repo: string, text: string, lead?: string) => Promise<boolean>;
 }
 
 export const httpNpm: NpmFetch = async (url, etag) => {
@@ -55,7 +57,7 @@ export async function stuckTick(d: StuckWatchDeps): Promise<{ sent: number }> {
   const s = d.settings();
   if (!s.enabled) return { sent: 0 };
   const reads = new Map(
-    d.repos().map((repo) => [
+    [...new Set([...d.repos(), ...s.release_repos])].map((repo) => [
       repo,
       repoReader({
         query: d.query,
@@ -93,12 +95,19 @@ export async function stuckTick(d: StuckWatchDeps): Promise<{ sent: number }> {
     agent_waiting: NO_SOURCE,
   };
   const { steps, unknown } = await collectSteps(sources, STUCK_BACKUP);
-  return checkStuck(
+  const due: ReleaseStep[] = [];
+  const r = checkStuck(
     d.stateDir,
     steps,
-    { now: (d.now ?? Date.now)(), minutes: s.stuck_minutes, unknown },
+    { now: (d.now ?? Date.now)(), minutes: s.stuck_minutes, unknown, due },
     d.bell(),
   );
+  const tell = d.tell;
+  if (tell)
+    await tellOnce(d.stateDir, due, (repo, text) =>
+      tell(repo, text, s.release_lead),
+    );
+  return r;
 }
 
 export function startStuckWatch(d: StuckWatchDeps): () => void {
