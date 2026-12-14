@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- Agents and scripts can post to Den's bell with `den notifications post`, and the daily train posts its alerts there unless `DEN_TRAIN_ALERT_CMD` is set (issue 2493). An agent's post is marked with its name.
 - The bell says when an agent is stuck on a dialog in its terminal that it can't answer, such as a prompt after switching the CLI's account (issue 2458). For now it watches Claude agents only, the CLI whose input box Den knows. The entry shows the prompt's first line and links to the terminal; several stuck agents make one entry that lists them all. It keeps the screen, with secrets redacted, for you and not for agents. It waits 5 minutes (a Setting under Notifications) and clears when the prompts are answered or the agents stop.
 - Commands Den runs get your login shell's environment (PATH, tool homes); Settings › Server turns it off or skips names (issue 2507).
 - Drag agents to reorder them (issue 2546). The dragged row follows the pointer, the others open a gap that says where it lands, the list scrolls near its edges and Esc puts it back. A mouse drags by the grip; touch also by a long press. In My order, dragging into or out of Pinned pins or unpins; in Need and Project a row stays in its section.
@@ -18,6 +19,7 @@ config and manifest changes a distribution must make to move to it under
 
 - With it on, Den keeps a worker that still has saved work (issue 2619), and the list says why. An agent Den ended looks different from one you stopped, and removing one with saved work asks first and names what would be lost.
 - Den now records it when it ends a worker whose pull requests are merged, and tells you, with a Resume button (issue 2618). The project's point of contact is told too.
+- The Agents page offers the Standing view again (issue 2646). Its list now says which agents are standing, which one is the point of contact, and each one's conversation number.
 - A finished GitHub watch, or another message Den types for an agent, no longer arrives many times over in one message when the agent is too busy to read its input. Den no longer clears and types it again blind: it waits for its own text to show, then presses Enter (issue 2645).
 - A pop-up's failure or working card no longer shows unstyled for a moment the first time on a page, most visible on a phone or a slow connection (issue 2517). Pages now load its stylesheet with the others.
 - The steps of a queued handoff on the Agents page no longer run together, and the current step stands out (issue 2546).
@@ -32,6 +34,8 @@ config and manifest changes a distribution must make to move to it under
 ### Changed
 
 - A merged pull request no longer ends a worker unless you turn that on (issue 2619): `on_pr_merged` is now off by default. To keep the old behaviour, set `agents.rotate.on_pr_merged: true`.
+- A Hub decision on a held change now reaches the agent in the same shape as Den's own: one `held:` line with the held id, kind, decision, who, when, note, what was asked, the result link and the result (issue 2400). A Hub that sends no such object delivers as before.
+- Agents: commands run with the project's environment (issue 2507).
 
 ## [0.4.111] - 2026-12-13
 

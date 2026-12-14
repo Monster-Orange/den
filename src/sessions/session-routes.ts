@@ -77,6 +77,7 @@ import {
   rowHelpers,
   type AgentRow,
 } from "../agents/agent-ops.js";
+import { standingOf } from "../agents/standing-row.js";
 import { marksOf, rowFacts } from "../agents/rows-facts.js";
 import type { AgentRecord, Override } from "../shared/agents/records.js";
 import { state as sessionState } from "./sessions-command.js";
@@ -679,6 +680,7 @@ export function listedSessions(
       ...(r.trustDeclined ? { trustDeclined: true as const } : {}),
       ...(r.handoffOnFile ? { handoffOnFile: true as const } : {}),
       ...(r.restartFailed ? { restartFailed: { ...r.restartFailed } } : {}),
+      ...standingOf(r),
       ...rowFacts(d.stateDir(), rec, r, marked, policyOf?.(rec)?.onPrMerged),
       ...(() => {
         const w = (d.hubWork ?? agentHubWork)(rec.id);

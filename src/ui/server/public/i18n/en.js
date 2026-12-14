@@ -110,6 +110,13 @@
       "This Hub can't take personas yet. Try again after Hub is updated.",
     "pe.copy.hub_unreachable":
       "Hub couldn't be reached, so nothing was copied. Try again.",
+    "bell.m.trainStopped": "The release train stopped at {step} ({code}).",
+    "bell.m.trainStoppedAgent":
+      "{name}: The release train stopped at {step} ({code}).",
+    "bell.m.quarantineExpiring":
+      "A test set aside as flaky expires on {expires}: {file}",
+    "bell.m.quarantineExpiringAgent":
+      "{name}: A test set aside as flaky expires on {expires}: {file}",
     "bell.m.deliveryGone.agent_removed":
       "Not delivered to {name}: it was removed. Messages: {n}",
     "bell.m.deliveryGone.no_agent":

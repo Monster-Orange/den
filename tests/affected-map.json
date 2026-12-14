@@ -265,6 +265,8 @@
     "tests/unit/cli/edge-owner-guard.integration.test.ts": [
       "src/edge/up.ts",
       "src/edge/config.ts",
+      "src/projects/stacks/claims.ts",
+      "src/projects/stacks/runtime.ts",
       "src/projects/stack-command.ts"
     ],
     "tests/unit/cli/edge-rejoin.integration.test.ts": [
@@ -3840,6 +3842,11 @@
       "why": "tests that run scripts/test-health.mjs"
     },
     {
+      "when": ["scripts/train-alert.mjs"],
+      "run": ["tests/unit/scripts/train-alert.test.ts"],
+      "why": "tests that run scripts/train-alert.mjs"
+    },
+    {
       "when": ["scripts/train-cut.mjs"],
       "run": ["tests/unit/scripts/train-cut.test.ts"],
       "why": "tests that run scripts/train-cut.mjs"
@@ -4138,7 +4145,9 @@
       "when": [
         "src/edge/config.ts",
         "src/edge/up.ts",
-        "src/projects/stack-command.ts"
+        "src/projects/stack-command.ts",
+        "src/projects/stacks/claims.ts",
+        "src/projects/stacks/runtime.ts"
       ],
       "run": ["tests/unit/cli/edge-owner-guard.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5066,6 +5075,7 @@
     {
       "when": [
         "src/notifications/attention.ts",
+        "src/notifications/bell-post.ts",
         "src/notifications/bell-prefs.ts",
         "src/sessions/bell.ts"
       ],
