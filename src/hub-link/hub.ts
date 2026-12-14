@@ -1,4 +1,5 @@
 import { isServerScope } from "../shared/agents/server-agent.js";
+import { listed, type ListOpts } from "./hub-held-items.js";
 import * as crypto from "crypto";
 import { hubBody, hubUrlProblem } from "./hub-url.js";
 import { denWire } from "./hub-wire.js";
@@ -1270,7 +1271,7 @@ export async function hubListDeliveries(
   url: string,
   token: string,
   after: string | null,
-  opts: { timeoutMs?: number; fetch?: FetchFn } = {},
+  opts: ListOpts = {},
 ): Promise<unknown[]> {
   const q = new URLSearchParams({ limit: "50" });
   if (after) q.set("after", after);
@@ -1282,8 +1283,7 @@ export async function hubListDeliveries(
     },
     { timeoutMs: 10_000, ...opts },
   );
-  const list = b.deliveries ?? b.items;
-  return Array.isArray(list) ? list.slice(0, 50) : [];
+  return listed(b, opts.held);
 }
 
 export async function hubInbox(

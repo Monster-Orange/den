@@ -1,3 +1,4 @@
+import { endedChip } from "/agent-loss.js";
 import {
   bandGroup,
   chipHtml,
@@ -108,6 +109,10 @@ export function stopReason(r) {
     return t("ag.why.restartFailed", { why: r.restartFailed.why });
   if (r.state === "interrupted")
     return t("ag.why.interrupted", { name: TITLE });
+  if (r.state === "stopped" && r.ended?.why === "pr_done")
+    return t("ag.why.prDone", {
+      prs: r.ended.prs.map((u) => `#${u.split("/").pop()}`).join(", "),
+    });
   if (r.state === "stopped")
     return t("ag.why.stopped", { time: when(r.stoppedAt ?? "") }).trim();
   const m = /^exited(?: \((-?\d+)\))?$/.exec(r.state);
@@ -375,6 +380,8 @@ function whenShort(iso) {
 }
 
 function stoppedChip(r) {
+  const ended = endedChip(r);
+  if (ended) return t(ended);
   if (r.state === "interrupted") return t("ag.chip.interrupted");
   if (/^exited\b/.test(r.state)) return t("ag.chip.exited");
   return t("ag.chip.stopped");
@@ -586,6 +593,12 @@ function attnParts(r, attn) {
   return { detail: r.attnSince ? ago(r.attnSince) : cwdText(r) };
 }
 
+function keepsTag(r) {
+  if (!r.keeps?.length) return "";
+  const why = r.keeps.map((k) => t(`ag.keep.why.${k}`)).join(", ");
+  return `<span class="tagx" data-keeps="${esc(r.keeps.join(" "))}">${esc(t("ag.keep.tag", { why }))}</span>`;
+}
+
 const sortRow = (r, html) =>
   listOrderable(r, SERVER_WS, st.by === "mine")
     ? `<div data-sort-row="${esc(r.agent)}" data-sort-ws="${esc(r.workspace)}">${html}</div>`
@@ -630,7 +643,7 @@ function runningHtml(r) {
   const gateTag = gateText
     ? `<span class="tagx" data-gate-tag>${esc(gateText)}</span>`
     : "";
-  const ctxTags = compactingTag(r) + instructionsTag(r);
+  const ctxTags = compactingTag(r) + instructionsTag(r) + keepsTag(r);
   const tags =
     rotTag || revokedTag || mTag || gateTag || ctxTags
       ? `<span class="agtags">${ctxTags}${revokedTag}${mTag}${gateTag}${rotTag}</span>`
@@ -699,7 +712,9 @@ function cardTip(r) {
   const s = r.launchd;
   const logout = s === "Aqua" || s === "LoginWindow";
   if (logout || s === "Background" || s === "System") {
-    lines.push(`${logout ? "⚠ " : ""}${t(logout ? "ag.where.logout" : "ag.where.bg")}`);
+    lines.push(
+      `${logout ? "⚠ " : ""}${t(logout ? "ag.where.logout" : "ag.where.bg")}`,
+    );
     attrs += ` data-tip-where="${logout ? "logout" : "bg"}"`;
   }
   const tips = overrideTips(r);

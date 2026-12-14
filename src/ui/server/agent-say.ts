@@ -78,6 +78,11 @@ export async function typeMessage(
   rec: AgentRecord,
   text: string,
 ): Promise<void> {
+  if (rec.stoppedAt && rec.endedBy?.stoppedAt === rec.stoppedAt)
+    throw new AgentError(
+      `${rec.id} was ended: its pull requests are merged or closed. Resume it to keep its conversation.`,
+      { status: 409, code: "worker_ended" },
+    );
   if (rec.stoppedAt)
     throw new AgentError(`${rec.id} is stopped. Resume it first.`, {
       status: 409,

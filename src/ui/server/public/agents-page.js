@@ -29,6 +29,7 @@ import { moveDir, moveOrder, orderItems, pinItems, pinRow } from "/agents-order-
 
 import { attachFiles, guardPageDrops, pickFiles } from "/term-drop.js";
 import { openHelpers, wireHelperRows } from "/agent-helpers.js";
+import { keepButtonHtml, keepItems, restartResumeItem, mayLose, toggleKeep } from "/agents-keep.js";
 import {
   commandProblem,
   filterBarHtml,
@@ -778,29 +779,6 @@ async function askHandoff(r, button, body) {
   }
 }
 
-function restartResumeItem(r) {
-  const on = !!r.resumesOnRestart;
-  return {
-    label: t("ag.rr.item"),
-    checked: on,
-    ...(r.resumeOnRestart === undefined ? { tag: t("ag.rr.default") } : {}),
-    onSelect: () => void setRestartResume(r, !on),
-  };
-}
-
-async function setRestartResume(r, on) {
-  try {
-    // busy-ok: a check in the closed menu saves on select; the toast answers
-    await api("POST", agentPath(r, "settings"), { resumeOnRestart: on });
-    window.denShell?.toast?.(
-      t(on ? "ag.rr.on" : "ag.rr.off", { id: displayName(r) }),
-    );
-  } catch (err) {
-    window.denShell?.errorToast?.(err);
-  }
-  await refresh();
-}
-
 async function keepConversation(r, button) {
   const never = !!button
     ?.closest(".agacts, .agrot")
@@ -844,6 +822,7 @@ function removedToast(msg, ids) {
 }
 
 async function removeRow(r, button) {
+  if (!(await mayLose([r]))) return;
   const release = window.denShell?.holdDots
     ? window.denShell.holdDots(button)
     : () => {};
@@ -917,6 +896,7 @@ async function newTerminal(button) {
 }
 
 async function removeStoppedInView(opener) {
+  if (!(await mayLose(st.stoppedInView))) return;
   await removeAllStopped({
     rows: st.stoppedInView ?? [],
     kept: st.stoppedKept ?? [],
@@ -2349,6 +2329,7 @@ function runningMenuItems(r, b) {
     ...modeItems(r, b),
     ...skillPackItems(r, b),
     restartResumeItem(r),
+    ...keepItems(r, b),
     { label: t("ag.mv.item"), onSelect: () => openMove(r, b) },
     ...orderItems(r, !!b?.closest?.("#agl")),
   ];
@@ -2375,6 +2356,7 @@ function stoppedMenuItems(r, opener) {
         ]
       : []),
     restartResumeItem(r),
+    ...keepItems(r, opener),
     { label: t("ag.mv.item"), onSelect: () => openMove(r, opener) },
     ...orderItems(r, !!opener?.closest?.("#agl")),
     { label: t("ag.remove"), onSelect: () => void removeRow(r, opener) },
@@ -2417,6 +2399,7 @@ function detailsHtml(r, det) {
     (runtime ? `<span class="den-svp-ms">${esc(runtime)}</span>` : "") +
     `</div></div>` +
     `<div class="den-svp-acts">${first}<button type="button" class="den-btn sm" data-agd="remove">${esc(t("ag.remove"))}</button>` +
+    keepButtonHtml(r, esc) +
     (r.attachable
       ? `<button type="button" class="den-btn sm" data-agd="open">${esc(t("ag.det.output"))}</button>`
       : "") +
@@ -2523,6 +2506,7 @@ function detailsAct(e) {
   else if (which === "resume" || which === "fresh")
     void restartRow(r, which, opener ?? b);
   else if (which === "remove") void removeRow(r, opener ?? b);
+  else if (which === "keep") void toggleKeep(r, opener ?? b);
 }
 
 async function openDetails(r, opener) {
