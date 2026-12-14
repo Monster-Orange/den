@@ -1170,19 +1170,23 @@ The top bar's search sits in the same place in every product (issue 303).
   search and the right group's reserve (`--den-top-right`, 380px) leave.
 - **Names show in full (issue 2749).** Names wider than the column push the
   search to the right of them, and the search narrows down to its icon and
-  ⌘K (`--den-top-search-min`, 56px). Focus widens it again.
+  ⌘K; when the words no longer fit it is the ⌕ icon alone, with ⌘K in
+  its tooltip (`--den-top-search-min`, 44px).
 - **The right group is anchored from the right edge.** ◐ at the bar's
   padding, then the version in a fixed slot (`--den-top-version` 96px;
   `--den-top-version-md` 64px up to 1100px; its text ends in "…", the
   whole version in its title), the bell and Report, 4px apart: the same
   x in any host. Report, the bell and ◐ never shrink; the kit sets their
   font and box. The host's chips (`div.den-end`, always drawn, empty
-  without chips) take the room left: a chip gives way down to its dot
-  and "…", and the kit puts its whole words in its title and name (a
-  name or title the host set itself is kept).
+  without chips) take the room left. A chip is never cut: when one no
+  longer fits, the kit folds them all into one button with a count
+  (`#den-chip-fold`) that lists them in full.
+- **The version is whole or moved.** Its slot grows to fit its words. When
+  the bar has no room, it leaves the bar and the rail's foot (the drawer on
+  a phone) holds it.
 - **Crumbs.** `hydrateShell` watches the bar and, only while a name would
   be cut, sets `data-fit` on the header, one step at a time: Report keeps its
-  icon; then the brand's word and the chips' words go; then the version;
+  icon; then the brand's word goes and the chips fold; then the version;
   then the small-caps labels. On a phone the names take their own line, and
   two lines when one is too narrow. A name still cut shows in full in its
   title and its menu.
@@ -1214,7 +1218,7 @@ The top bar's search sits in the same place in every product (issue 303).
 - **Settings** (custom properties on `.den-top`, with their defaults):
   `--den-top-left` (444px), `--den-top-right` (380px),
   `--den-top-search` (240px), `--den-top-left-min` (220px),
-  `--den-top-search-min` (56px), and under 720px `--den-top-left-md`
+  `--den-top-search-min` (44px), and under 720px `--den-top-left-md`
   (200px) and, under 480px, `--den-top-left-sm` (62px: ☰ and the mark).
   At 1280px the search is at x 464, 240 wide; on a phone at x 82.
 

@@ -49,7 +49,7 @@ body.den-has-shell > #den-content {
 .den-top {
   display: flex;
   --den-top-search-slot: clamp(
-    var(--den-top-search-min, 56px),
+    var(--den-top-search-min, 44px),
     calc(
       100% - var(--den-top-left-min, 220px) - var(--den-top-right, 380px) - 16px
     ),
@@ -215,21 +215,18 @@ body.den-has-shell > #den-content {
 .den-chips > .v-pill,
 #den-shell .den-chips > .v-pill {
   flex: none;
-  width: var(--den-top-version, 96px);
-  min-width: 0;
+  width: auto;
+  min-width: var(--den-top-version, 96px);
   justify-content: center;
   box-sizing: border-box;
 }
 @media (max-width: 1100px) {
   .den-chips > .v-pill,
   #den-shell .den-chips > .v-pill {
-    width: var(--den-top-version-md, 64px);
+    min-width: var(--den-top-version-md, 64px);
   }
 }
 .den-chips > .v-pill .v-txt {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .den-chips > .den-rb-top,
@@ -921,9 +918,7 @@ body.den-has-shell .den-upd {
 .den-top[data-fit="bare"] .den-scope .den-k {
   display: none;
 }
-.den-top[data-fit] .den-chips > .den-rb-top kbd,
-.den-top[data-fit]:not([data-fit="quiet"]) .den-end .den-lbl-l,
-.den-top[data-fit]:not([data-fit="quiet"]) .den-end .den-n {
+.den-top[data-fit] .den-chips > .den-rb-top kbd {
   display: none;
 }
 @media (min-width: 721px) {
@@ -934,8 +929,8 @@ body.den-has-shell .den-upd {
 .den-top[data-fit]:not([data-fit="quiet"]) .den-chips {
   padding-left: 0;
 }
-.den-top[data-fit="slim"] .den-chips > .v-pill,
-.den-top[data-fit="bare"] .den-chips > .v-pill {
+.den-top:not([data-nav-shape="no-rail"])[data-fit="slim"] .den-chips > .v-pill,
+.den-top:not([data-nav-shape="no-rail"])[data-fit="bare"] .den-chips > .v-pill {
   display: none;
 }
 @media (min-width: 721px) {
@@ -951,10 +946,72 @@ body.den-has-shell .den-upd {
 .den-top[data-fit]:not([data-fit="quiet"]) .den-scope .den-ib {
   padding-inline: 4px;
 }
+.den-chips > .den-chipfold {
+  display: none;
+  gap: 4px;
+}
+.den-top[data-fold] .den-chips > .den-chipfold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px var(--edge-style, solid) var(--border);
+  border-radius: var(--radius-button);
+}
+.den-chipfold svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.den-chipfold-n {
+  font: 11px var(--mono);
+}
+.den-top[data-fold] .den-end {
+  display: none;
+}
+.den-top[data-fold][data-fold-open] .den-end {
+  display: flex;
+  position: fixed;
+  top: var(--den-top-h);
+  right: 8px;
+  z-index: 60;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  contain: none;
+  overflow: visible;
+  width: max-content;
+  min-width: 0;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px var(--edge-style, solid) var(--border);
+  border-radius: var(--radius-button);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+.den-top[data-fold][data-fold-open] .den-end > * {
+  flex: none;
+  max-width: none;
+  overflow: visible;
+  justify-content: flex-start;
+}
+.den-top[data-search="icon"] .den-search {
+  flex: none;
+  width: 22px;
+  min-width: 0;
+  justify-content: center;
+}
+.den-top[data-search="icon"] .den-search > .den-search-ph,
+.den-top[data-search="icon"] .den-search > kbd {
+  display: none;
+}
 .den-search {
   flex: 0 1000000
     calc(min(var(--den-top-search, 240px), var(--den-top-search-slot)) - 22px);
-  container-type: inline-size;
   margin: 0;
   display: flex;
   align-items: center;
@@ -965,17 +1022,12 @@ body.den-has-shell .den-upd {
   padding: 5px 10px;
   color: var(--faint);
   cursor: text;
-  min-width: calc(var(--den-top-search-min, 56px) - 22px);
+  min-width: calc(var(--den-top-search-min, 44px) - 22px);
   font: inherit;
   box-sizing: content-box;
 }
 .den-search:focus-visible {
   flex-basis: calc(var(--den-top-search-slot) - 22px);
-}
-@container (max-width: 130px) {
-  .den-search-ph {
-    visibility: hidden;
-  }
 }
 .den-search-ph {
   flex: 1;

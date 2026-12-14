@@ -1368,7 +1368,7 @@ for (const engine of ["chromium", "webkit"]) {
       return (
         (atSlot || afterNames) &&
         x! >= m.after - 1 &&
-        w! >= 56 &&
+        w! >= 44 &&
         w! <= slot.w + 1
       );
     };
@@ -1454,7 +1454,8 @@ for (const engine of ["chromium", "webkit"]) {
           expect([w, k, m.appearance]).toEqual([w, k, got.short!.appearance]);
           if (m.version![1] === got.short!.version![1])
             expect([w, k, m.bell]).toEqual([w, k, got.short!.bell]);
-          expect([w, k, [0, versionSlotW(w)].includes(m.version![1]!)]).toEqual([
+          const wide = m.version![1]!;
+          expect([w, k, wide === 0 || wide >= versionSlotW(w) - 1]).toEqual([
             w,
             k,
             true,
@@ -1466,21 +1467,26 @@ for (const engine of ["chromium", "webkit"]) {
       }
     });
 
-    it("a host chip that gives way keeps its dot and stays reachable: its words in its title and name", async () => {
+    it("a host chip with no room folds into the counted button and shows whole there", async () => {
       const b = browsers[engine];
       if (!b) return;
-      for (const w of [1100, 960]) {
+      for (const w of [1100, 960, 390]) {
         const p = await open(b, "?long&chips&longver", w);
+        expect(await p.isVisible("#host-a")).toBe(false);
+        expect(
+          await p.getAttribute("#den-chip-fold", "data-count"),
+        ).toBe("2");
+        await p.click("#den-chip-fold");
         const got = await p.evaluate(() =>
           ["host-a", "host-b"].map((id) => {
             const c = document.getElementById(id)!;
+            const r = c.getBoundingClientRect();
             const dot = c.querySelector(".den-dot");
             return {
               id,
               tag: c.tagName,
-              title: c.getAttribute("title"),
-              name: c.getAttribute("aria-label"),
-              shown: c.getBoundingClientRect().width > 0,
+              whole: c.scrollWidth <= c.clientWidth + 1,
+              shown: r.width > 0 && r.right <= window.innerWidth,
               dot: dot ? dot.getBoundingClientRect().width : null,
             };
           }),
@@ -1489,22 +1495,8 @@ for (const engine of ["chromium", "webkit"]) {
         expect([w, got]).toEqual([
           w,
           [
-            {
-              id: "host-a",
-              tag: "BUTTON",
-              title: "12 of 12 services up",
-              name: "12 of 12 services up",
-              shown: true,
-              dot: 8,
-            },
-            {
-              id: "host-b",
-              tag: "A",
-              title: "Runs",
-              name: "Runs",
-              shown: true,
-              dot: null,
-            },
+            { id: "host-a", tag: "BUTTON", whole: true, shown: true, dot: 8 },
+            { id: "host-b", tag: "A", whole: true, shown: true, dot: null },
           ],
         ]);
       }

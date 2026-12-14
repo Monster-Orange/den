@@ -186,7 +186,7 @@ describe("2749: the top bar shows full company and project names", () => {
     await p.context().close();
   });
 
-  it("the search gives way to icon and shortcut before a name is cut", async () => {
+  it("the search gives way to an icon before a name is cut", async () => {
     if (!browser) return;
     const p = await mount(1024, { company: COMPANY, project: PROJECT });
     const wide = await mount(1920, { company: "Acme", project: "web" });
@@ -195,7 +195,6 @@ describe("2749: the top bar shows full company and project names", () => {
       return m.search!.right - m.search!.left;
     };
     expect(await w(p)).toBeLessThan(await w(wide));
-    expect(await p.isVisible("#den-search kbd")).toBe(true);
     expect(await p.isVisible("#den-search > span[aria-hidden]")).toBe(true);
     const hit = await p.$eval("#den-search", (el) => {
       const b = el.getBoundingClientRect();
@@ -292,6 +291,185 @@ describe("2749: the top bar shows full company and project names", () => {
     ).toBe(1);
     await set(false);
     expect(await p.$$("#ws-pill [data-crumb-tag]")).toHaveLength(0);
+    await p.context().close();
+  });
+});
+
+const VERSION = "v0.4.113-dev.1";
+
+async function withWords(width: number, names: Names): Promise<Page> {
+  const p = await mount(width, names);
+  await p.evaluate((version) => {
+    document.querySelector("#den-status .den-n")!.textContent = "2 not checked";
+    document.querySelector("#version-pill .v-txt")!.textContent = version;
+    (window as unknown as { openChangelog: () => void }).openChangelog = () =>
+      document.body.setAttribute("data-changelog", "open");
+  }, VERSION);
+  await p.evaluate(
+    () =>
+      new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      ),
+  );
+  return p;
+}
+
+function cutOrWordless(p: Page): Promise<string[]> {
+  return p.evaluate(() => {
+    const out: string[] = [];
+    const shown = (el: Element) => {
+      const b = el.getBoundingClientRect();
+      return b.width > 1 && b.height > 1;
+    };
+    for (const id of ["den-status", "den-runs"]) {
+      const chip = document.getElementById(id)!;
+      if (shown(chip) && !shown(chip.querySelector(".den-n")!))
+        out.push(id + ":bare");
+    }
+    const texts = [
+      ["den-status", "#den-status .den-n"],
+      ["den-runs", "#den-runs .den-n"],
+      ["version", "#version-pill .v-txt"],
+    ] as const;
+    for (const [key, selector] of texts) {
+      const el = document.querySelector(selector)!;
+      if (!shown(el)) continue;
+      const box = el.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      let cut = range.getBoundingClientRect().width > box.width + 0.5;
+      for (let up = el.parentElement; up; up = up.parentElement) {
+        if (getComputedStyle(up).overflowX === "visible") continue;
+        const clip = up.getBoundingClientRect();
+        if (box.right > clip.right + 1 || box.left < clip.left - 1) cut = true;
+      }
+      if (cut) out.push(key + ":cut");
+    }
+    return out;
+  });
+}
+
+const SHORT = { company: "Acme", project: "All active" };
+const LONG = { company: COMPANY, project: PROJECT };
+
+describe("2749 design check: nothing in the top bar shows cut", () => {
+  for (const width of [1280, 1024, 960, 860, 740, 390])
+    for (const [kind, names] of [
+      ["long", LONG],
+      ["short", SHORT],
+    ] as const)
+      it(`${width}px, ${kind} names: chips and version are whole or gone`, async () => {
+        if (!browser) return;
+        const p = await withWords(width, names);
+        expect(await cutOrWordless(p)).toEqual([]);
+        await p.context().close();
+      });
+
+  for (const width of [1024, 390])
+    it(`${width}px: the chips fold into one counted button that lists them`, async () => {
+      if (!browser) return;
+      const p = await withWords(width, LONG);
+      const fold = p.locator("#den-chip-fold");
+      expect(await p.isVisible("#den-status")).toBe(false);
+      expect(await fold.getAttribute("data-count")).toBe("2");
+      await fold.click();
+      expect(await fold.getAttribute("aria-expanded")).toBe("true");
+      expect(await p.isVisible("#den-status")).toBe(true);
+      expect(await p.isVisible("#den-runs")).toBe(true);
+      expect(await cutOrWordless(p)).toEqual([]);
+      const inside = await p.$eval("#den-runs", (el) => {
+        const b = el.getBoundingClientRect();
+        return b.left >= 0 && b.right <= window.innerWidth;
+      });
+      expect(inside).toBe(true);
+      await p.keyboard.press("Escape");
+      expect(await fold.getAttribute("aria-expanded")).toBe("false");
+      expect(await p.isVisible("#den-runs")).toBe(false);
+      await p.context().close();
+    });
+
+  it("chips that fit stay as chips", async () => {
+    if (!browser) return;
+    const p = await withWords(1920, SHORT);
+    expect(await p.isVisible("#den-status")).toBe(true);
+    expect(await p.locator("#den-chip-fold").count()).toBe(0);
+    expect(await p.isVisible("#version-pill")).toBe(true);
+    expect(await p.isVisible("[data-den-version]")).toBe(false);
+    await p.context().close();
+  });
+
+  for (const width of [860, 390])
+    it(`${width}px: a version with no room moves to the menu`, async () => {
+      if (!browser) return;
+      const p = await withWords(width, LONG);
+      expect(await p.isVisible("#version-pill")).toBe(false);
+      if (width < 720) await p.click("#den-menu-btn");
+      const row = p.locator("[data-den-version]");
+      expect(await row.isVisible()).toBe(true);
+      expect(await row.getByText(VERSION, { exact: true }).count()).toBe(1);
+      await row.click();
+      expect(await p.getAttribute("body", "data-changelog")).toBe("open");
+      await p.context().close();
+    });
+
+  it("a collapsed rail keeps the version as an icon that names it", async () => {
+    if (!browser) return;
+    const p = await withWords(860, LONG);
+    await p.evaluate(() => document.body.classList.add("den-rail-collapsed"));
+    const row = p.locator("[data-den-version]");
+    const words = await row.getByText(VERSION, { exact: true }).boundingBox();
+    expect(words!.width).toBeLessThanOrEqual(1);
+    expect(await row.getAttribute("title")).toContain(VERSION);
+    const inside = await row.evaluate(
+      (el) =>
+        el.getBoundingClientRect().right <=
+        document.getElementById("den-rail")!.getBoundingClientRect().right,
+    );
+    expect(inside).toBe(true);
+    await p.context().close();
+  });
+
+  it("Report gives up its word before the search gives up its words", async () => {
+    if (!browser) return;
+    const p = await withWords(1280, LONG);
+    expect(await p.isVisible("#den-search > span:not([aria-hidden])")).toBe(
+      true,
+    );
+    const report = await p.$eval(
+      "[data-den-report] > span",
+      (el) => el.getBoundingClientRect().width,
+    );
+    expect(report).toBeLessThanOrEqual(1);
+    await p.context().close();
+  });
+
+  it("a search too narrow for its words is one icon button", async () => {
+    if (!browser) return;
+    const p = await withWords(1024, LONG);
+    expect(await p.isVisible("#den-search kbd")).toBe(false);
+    expect(await p.isVisible("#den-search > span:not([aria-hidden])")).toBe(
+      false,
+    );
+    expect(await p.getAttribute("#den-search", "title")).toContain("⌘K");
+    const width = await p.$eval(
+      "#den-search",
+      (el) => el.getBoundingClientRect().width,
+    );
+    expect(width).toBeLessThanOrEqual(48);
+    await p.context().close();
+  });
+
+  it("on a phone the project name opens the project menu", async () => {
+    if (!browser) return;
+    const p = await withWords(390, LONG);
+    await p.click("#ws-pill");
+    expect(await p.getAttribute("#ws-pill", "aria-expanded")).toBe("true");
+    const shown = await p.$eval("#ws-pill", (el) => {
+      const menu = document.getElementById(el.getAttribute("aria-controls")!)!;
+      const b = menu.getBoundingClientRect();
+      return b.width > 1 && b.height > 1 && b.left >= 0 && b.right <= 390;
+    });
+    expect(shown).toBe(true);
     await p.context().close();
   });
 });

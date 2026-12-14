@@ -1,4 +1,5 @@
 import { kitT } from "./strings.js";
+import { icon } from "./icons.js";
 import {
   accountMenuHtml,
   appearanceMenuHtml,
@@ -28,7 +29,7 @@ export function syncPinToggles(root, isPinned, lang) {
   }
 }
 
-function fitScope(top) {
+function fitScope(root, top, lang) {
   const left = top && top.querySelector(".den-left");
   if (!left) return;
   const names = () => all(left, ".den-scope .den-vn, .den-scope .den-org-name");
@@ -41,21 +42,62 @@ function fitScope(top) {
       el.getBoundingClientRect().width + 0.1
     );
   };
-  const words = () => all(top, ".den-end .den-n");
+  const phone = () => window.matchMedia("(max-width: 720px)").matches;
+  const chips = () => all(top, ".den-end > *").filter((el) => !el.hidden);
+  const chipWordsCut = () =>
+    !top.hasAttribute("data-fold") &&
+    chips().some(
+      (chip) =>
+        cut(chip) ||
+        Array.from(chip.children).some(
+          (word) =>
+            cut(word) ||
+            (word.matches(".den-n, .den-lbl-l") && !word.getClientRects().length),
+        ),
+    );
+  const fitSearch = () => {
+    top.removeAttribute("data-search");
+    const words = top.querySelector(".den-search-ph");
+    if (words && !phone() && cut(words))
+      top.setAttribute("data-search", "icon");
+  };
+  const tipSearch = () => {
+    const search = top.querySelector(".den-search");
+    if (!search) return;
+    if (!top.hasAttribute("data-search")) search.removeAttribute("title");
+    else
+      search.title = search.getAttribute("aria-label") + " (⌘K)";
+  };
+  const chipCut = () => {
+    fitSearch();
+    return chipWordsCut();
+  };
+  const fold = chipFold(top, lang);
   let ro = null;
   function fit() {
     top.removeAttribute("data-fit");
-    const column =
-      parseFloat(getComputedStyle(top).getPropertyValue("--den-top-left")) ||
-      444;
-    const crowded = () =>
-      names().some(cut) ||
-      (left.getBoundingClientRect().width > column + 1 && words().some(cut));
-    for (const step of ["quiet", "tight"])
-      if (crowded()) top.setAttribute("data-fit", step);
-    const phone = window.matchMedia("(max-width: 720px)").matches;
-    for (const step of phone ? ["stack"] : ["slim", "bare"])
-      if (names().some(cut)) top.setAttribute("data-fit", step);
+    top.removeAttribute("data-fold");
+    const namesCut = () => {
+      fitSearch();
+      return names().some(cut);
+    };
+    const giveWay = () => {
+      for (const step of ["quiet", "tight"])
+        if (namesCut() || chipCut() || top.hasAttribute("data-search"))
+          top.setAttribute("data-fit", step);
+    };
+    giveWay();
+    const tight = top.getAttribute("data-fit") === "tight";
+    const count = chips().length;
+    if (count && (chipCut() || (tight && namesCut()))) {
+      top.setAttribute("data-fold", "");
+      fold?.paint(count);
+      top.removeAttribute("data-fit");
+      giveWay();
+    }
+    fold?.paint(count);
+    for (const step of phone() ? ["stack"] : ["slim", "bare"])
+      if (namesCut()) top.setAttribute("data-fit", step);
     for (const el of names()) {
       const full = (el.textContent || "").trim();
       if (cut(el)) {
@@ -67,6 +109,8 @@ function fitScope(top) {
       }
       if (ro) ro.observe(el);
     }
+    tipSearch();
+    versionRow(root, top);
   }
   if (typeof ResizeObserver === "function") ro = new ResizeObserver(fit);
   fit();
@@ -74,7 +118,7 @@ function fitScope(top) {
     ro.observe(top);
     ro.observe(left);
   }
-  if (typeof MutationObserver === "function")
+  if (typeof MutationObserver === "function") {
     new MutationObserver(fit).observe(top, {
       childList: true,
       subtree: true,
@@ -82,7 +126,88 @@ function fitScope(top) {
       attributes: true,
       attributeFilter: ["hidden"],
     });
+    const nav = root.querySelector(".den-rail");
+    if (nav)
+      new MutationObserver(() => versionRow(root, top)).observe(nav, {
+        childList: true,
+        subtree: true,
+      });
+  }
   if (document.fonts) document.fonts.ready.then(fit);
+}
+
+function chipFold(top, lang) {
+  const end = top.querySelector(".den-end");
+  if (!end) return null;
+  const doc = top.ownerDocument;
+  let btn = null;
+  const isOpen = () => top.hasAttribute("data-fold-open");
+  const set = (open) => {
+    top.toggleAttribute("data-fold-open", open);
+    btn?.setAttribute("aria-expanded", String(open));
+  };
+  const make = () => {
+    end.insertAdjacentHTML(
+      "beforebegin",
+      '<button type="button" class="den-ib den-chipfold" id="den-chip-fold" aria-expanded="false">' +
+        icon("warn") +
+        '<span class="den-chipfold-n"></span></button>',
+    );
+    btn = end.previousElementSibling;
+    btn.addEventListener("click", () => set(!isOpen()));
+  };
+  doc.addEventListener("click", (e) => {
+    if (!isOpen()) return;
+    if (btn?.contains(e.target) || end.contains(e.target)) return;
+    if (e.target.closest?.('[role="dialog"]')) return;
+    set(false);
+  });
+  doc.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !isOpen()) return;
+    set(false);
+    btn?.focus();
+  });
+  return {
+    paint(count) {
+      if (!top.hasAttribute("data-fold")) {
+        if (isOpen()) set(false);
+        return;
+      }
+      if (!btn) make();
+      if (btn.getAttribute("data-count") === String(count)) return;
+      btn.setAttribute("data-count", String(count));
+      const label = kitT(lang(), "kit.chips.label") + " (" + count + ")";
+      btn.setAttribute("aria-label", label);
+      btn.title = label;
+      btn.querySelector(".den-chipfold-n").textContent = String(count);
+    },
+  };
+}
+
+function versionRow(root, top) {
+  const chip = top.querySelector("#version-pill");
+  const foot = root.querySelector(".den-rail .den-rail-foot");
+  let row = root.querySelector(".den-ver-foot");
+  if (!chip || !foot || chip.getClientRects().length) {
+    row?.remove();
+    return;
+  }
+  if (!row) {
+    foot.insertAdjacentHTML(
+      "beforeend",
+      '<div class="den-rb-foot den-ver-foot"><button type="button" class="den-rb den-rb-in" data-den-version>' +
+        icon("releases") +
+        '<span class="den-lbl"></span></button></div>',
+    );
+    row = foot.lastElementChild;
+    row.querySelector("button").addEventListener("click", () => chip.click());
+  }
+  const button = row.querySelector("button");
+  const text = chip.querySelector(".v-txt")?.textContent || "";
+  const label = button.querySelector("span");
+  if (label.textContent !== text) label.textContent = text;
+  const title = [text, chip.title].filter(Boolean).join(" · ");
+  if (button.title !== title) button.title = title;
 }
 
 export function setCrumbTag(btn, text) {
@@ -135,7 +260,7 @@ export function hydrateShell(root, opts = {}) {
     }
   }
   nameHostChips();
-  fitScope(root.querySelector(".den-top"));
+  fitScope(root, root.querySelector(".den-top"), lang);
   if (end && typeof MutationObserver === "function")
     new MutationObserver(nameHostChips).observe(end, {
       childList: true,
@@ -1108,12 +1233,12 @@ export function hydrateRailFolds(root, opts = {}) {
       })),
     );
     const shown = folded && c.n > 0;
-    let n = head.querySelector("[data-den-fold-n]");
+    let n = head.querySelector("[data-den-chipfold-n]");
     if (shown && !n) {
       n = document.createElement("span");
       n.className = "den-bdg";
       n.setAttribute("aria-hidden", "true");
-      n.setAttribute("data-den-fold-n", "");
+      n.setAttribute("data-den-chipfold-n", "");
       head.insertBefore(n, head.querySelector(".den-gh-chev"));
     } else if (!shown && n) {
       n.remove();

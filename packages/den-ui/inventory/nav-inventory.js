@@ -128,6 +128,9 @@ export async function collectNav(page, opts = {}) {
         const here = same.length > 1 ? `${s}[${n + 1}]` : s;
         return parentKey ? `${parentKey} > ${here}` : here;
       };
+      const moved = document.querySelector(".den-ver-foot");
+      const movedWas = moved ? moved.style.display : "";
+      if (moved) moved.style.display = "none";
       const out = [];
       const used = new Map();
       const walk = (el, pathKey, boxParent, slot, hostIn) => {
@@ -201,8 +204,9 @@ export async function collectNav(page, opts = {}) {
             ...(el.hasAttribute("data-nav-shape")
               ? { shape: el.getAttribute("data-nav-shape") }
               : {}),
-            ...(el.matches("header.den-top") && el.hasAttribute("data-fit")
-              ? { fit: el.getAttribute("data-fit") }
+            ...(el.matches("header.den-top") &&
+            (el.hasAttribute("data-fit") || el.hasAttribute("data-fold"))
+              ? { fit: el.getAttribute("data-fit") || "fold" }
               : {}),
             ...(el.matches("header.den-top") &&
             document.querySelector(".den-menu-btn")
@@ -321,6 +325,7 @@ export async function collectNav(page, opts = {}) {
         faces[f] = Math.round(span.getBoundingClientRect().width * 1000) / 1000;
       }
       span.remove();
+      if (moved) moved.style.display = movedWas;
       return {
         viewport: { w: innerWidth, h: innerHeight },
         env: { userAgent: navigator.userAgent, faces },
@@ -441,7 +446,7 @@ const COLUMN = ["rail", "foot"];
 
 export const TOP_RIGHT_MIN = 380;
 export const TOP_LEFT_MIN = 220;
-export const SEARCH_MIN = 56;
+export const SEARCH_MIN = 44;
 export const SEARCH_W = 240;
 export function searchSlot(viewportW) {
   const pad = 12;
@@ -886,7 +891,13 @@ export function compareNav(actual, reference, opts = {}) {
     return dh != null && Math.abs(dh - acctDh) <= tol;
   };
   const { fit, crowded } = topCrowding(actual, tol);
-  const always = new Set(["hostText", "crumb.value", "slot.x", "slot.w"]);
+  const always = new Set([
+    "hostText",
+    "crumb.value",
+    "slot.x",
+    "slot.w",
+    "name",
+  ]);
   const moved = /^(box\.|style\.width$|style\.height$)/;
   return diffs.filter(
     (d) =>

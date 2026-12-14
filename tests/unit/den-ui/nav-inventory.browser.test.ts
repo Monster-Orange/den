@@ -375,7 +375,7 @@ for (const b of BROWSERS)
           const snap = await snapOf(p);
           expect(formatNavDiffs(searchSlotDiffs(snap))).toBe("");
           const off = structuredClone(snap);
-          off.elements.find((e) => e.key === SEARCH)!.box.x = 464;
+          off.elements.find((e) => e.key === SEARCH)!.box.x += 40;
           expect(searchSlotDiffs(off).map((d) => d.property)).toEqual([
             "slot.x",
           ]);

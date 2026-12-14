@@ -224,6 +224,8 @@ const ALLOWED_ATTRS = new Set([
   "data-nav-legacy",
   "data-nav-kit",
   "data-shot-box",
+  "data-fit",
+  "data-fold",
 ]);
 
 interface Node {
@@ -496,7 +498,11 @@ async function measure(p: Page, area: Area): Promise<Shot> {
           );
         for (const c of nodes(el)) {
           if (c.nodeType === 3) text += c.textContent ?? "";
-          else if (c.nodeType === 1 && depth < 40)
+          else if (
+            c.nodeType === 1 &&
+            (c as Element).id !== "den-chip-fold" &&
+            depth < 40
+          )
             kids.push(tree(c as Element, depth + 1));
         }
         const out: Node = { tag: el.tagName.toLowerCase(), attrs, kids };
