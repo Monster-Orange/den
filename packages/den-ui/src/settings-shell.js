@@ -4,6 +4,7 @@ import { settingFieldHtml, hydrateSettingField } from "./setting-field.js";
 import { listRowHtml } from "./list-row.js";
 import { buttonClass } from "./button.js";
 import { switchHtml } from "./switch.js";
+import { codeInputHtml, wireCodeInput } from "./code-input.js";
 import { askConfirm, dialogHtml, mountDialog } from "./dialog.js";
 import { esc, kitT } from "./strings.js";
 import { icon } from "./icons.js";
@@ -78,6 +79,8 @@ function inputHtml(r) {
       `</select>`
     );
   }
+  if (r.code)
+    return codeInputHtml({ id: `${r.id}-i`, name: r.name ?? r.id, length: r.code.reduce((a, b) => a + b, 0), groups: r.code });
   const type = r.type === "number" ? "number" : r.type === "password" ? "password" : "text";
   const req = r.required ? " required" : "";
   const bounds =
@@ -819,6 +822,10 @@ function wireShell(o) {
         else if (inner.matches(".dn-k-f")) continue;
         else hydrateSettingField(inner, { onSave: (v) => save(row, id, v, inner) });
       }
+    for (const el of body.querySelectorAll("[data-den-code]:not([data-dn-hydrated])")) {
+      el.dataset.dnHydrated = "1";
+      wireCodeInput(el, { words: { progress: kitT(document.documentElement.lang || "en", "kit.code.progress") } });
+    }
     reqForms(body);
     segFit(body);
     segRo?.observe(body);

@@ -1541,7 +1541,8 @@ fills a box and moves on, Backspace clears, the arrows, Home and End move, and
 a paste fills from the first box. When the last character lands it calls
 `onComplete(code)` once. It gives back `{ value, focus, clear, setError,
 setBusy, disable, destroy }`. `setError(message)` clears the boxes and puts the
-keyboard back on the first; the message stays until the person types. The kit
+keyboard back on the first; the message stays until the person types. In a
+settings dialog, a text row with `code: [3, 3]` is drawn as this input. The kit
 has no words of its own: `words.progress` ("{n} of {total} typed") and
 `words.checking` are the host's. The look is `code-input.css`; when the page
 hasn't linked it, `wireCodeInput` links it beside `tokens.css`.
