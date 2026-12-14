@@ -1663,6 +1663,19 @@
       "El sandbox, los permisos, las aprobaciones, los secretos y el tipo de instalación. Siempre te preguntan, o se rechazan. Un cambio hecho sin preguntar queda en la auditoría, y tus novedades lo dicen.",
     "set.agents.settings_agent_powers.o.ask": "Preguntarme",
     "set.agents.settings_agent_powers.o.never": "Nunca",
+    "set.server.login_env": "Los comandos usan tu perfil de shell",
+    "set.server.login_env.d":
+      "Activado, los comandos que __DEN_TITLE__ ejecuta reciben el entorno de tu shell de inicio de sesión, también cuando se ejecuta en segundo plano. __DEN_CLI__ config services.login_env=true",
+    "set.server.login_env_skip": "Variables que nunca se toman de tu shell",
+    "set.server.login_env_skip.d":
+      "Nombres separados por comas que los comandos nunca reciben de tu perfil de shell. __DEN_CLI__ config services.login_env_skip=NAME,OTHER",
+    "set.server.login_env_read": "Volver a leer tu perfil de shell",
+    "set.server.login_env_read.d":
+      "__DEN_TITLE__ lo lee al arrancar. Vuelve a leerlo después de cambiar una variable.",
+    "loginEnv.read": "Volver a leer",
+    "loginEnv.ok": "Leído.",
+    "loginEnv.off": "Desactivado.",
+    "loginEnv.failed": "No se ha leído. Doctor dice por qué.",
     "set.server.restore_services":
       "Volver a iniciar los servicios después de un reinicio",
     "set.server.restore_services.d":
@@ -4165,6 +4178,7 @@
     "ag.ord.reorderBand": "Reordenar los agentes en {band}",
     "ag.ord.reorderStopped": "Reordenar los agentes detenidos",
     "ag.ord.done": "Listo",
+    "ag.ord.lands": "irá aquí: {n} de {of}",
     "ag.ord.grip": "Arrastra para cambiar su orden en el proyecto",
     "ag.ord.gripOne": "Arrastra para mover {id}",
     "ag.ord.moved": "{name} pasó a la posición {n} de {of}",
@@ -5830,6 +5844,13 @@
     "ag.band.mine": "Los demás, en tu orden",
     "ag.by.mine": "Mi orden",
     "ag.hint.pin": "Alt + P fija o quita un agente.",
+    "set.agents.pins": "Agentes fijados",
+    "set.agents.pins.d": "Los agentes que fijaste se quedan arriba en la lista de agentes.",
+    "set.agents.pins.n": "{n} fijados por ti",
+    "set.agents.pins.clear": "Quitar todos",
+    "set.agents.my_order": "Mi orden",
+    "set.agents.my_order.d": "Se define arrastrando en la página de agentes.",
+    "set.agents.my_order.clear": "Restablecer mi orden",
     "set.agents.list_view":
       "Vista de la lista de agentes",
     "set.agents.list_view.d":
