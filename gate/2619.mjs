@@ -48,8 +48,13 @@ export async function run(ctx, state) {
     );
   await state.ctl.running(30000);
   await ctx.sleep(2000);
-  await state.ctl.askHuman("gate 2619: keep this question open?");
-  await ctx.sleep(2000);
+  const log = ctx.stubLog(state.name, { k: "start" }) ?? [];
+  const dir = log.pop()?.v?.filesDir ?? null;
+  if (!dir) throw new Error(`${state.name}: the bed named no files folder`);
+  const note = "## Open items\\nfinish it\\n## Next step\\nfinish it\\n";
+  out.wrote = (
+    await state.ctl.sh(`printf '%b' '${note}' > '${dir}/handoff.md'`, 30000)
+  )?.status;
   await state.ctl.stop();
   const row = await ctx.until(async () => {
     const r = await listRow(ctx, state.name);
@@ -95,7 +100,11 @@ export function expect(result) {
             r.loses.length > 0 &&
             r.page?.named === true &&
             r.page.kept === true,
-          detail: JSON.stringify({ loses: r.loses, page: r.page }),
+          detail: JSON.stringify({
+            wrote: r.wrote,
+            loses: r.loses,
+            page: r.page,
+          }),
         },
   ];
 }
