@@ -3,6 +3,7 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { sh } from "../../../src/edge/exec.js";
 import { createCopyRetry } from "../../../src/edge/live-sync-timer.js";
 import { EDGE_LIVE_DIR } from "../../../src/edge/render.js";
 import {
@@ -628,6 +629,28 @@ describe("the owner's timer notices a route file nobody copied (issue 2408)", ()
     expect(await retry()).toBe("started");
     expect(await retry()).toBe("none");
     expect(ran).toHaveLength(2);
+  });
+
+  it("a state folder with no route folder is left alone, and nothing is created", async () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "den-2408-none-"));
+    dirs.push(d);
+    const ran: string[] = [];
+    for (const stateDir of [d, path.join(d, "absent")]) {
+      const retry = createCopyRetry(
+        () => ({ org: "acme", stateDir }) as never,
+        async (c) => void ran.push(c),
+      );
+      expect(await retry()).toBe("none");
+    }
+    expect(ran).toEqual([]);
+    expect(fs.readdirSync(d)).toEqual([]);
+  });
+
+  it("a child that exits without reading its input still reports its own exit code", () => {
+    const r = sh("sh", ["-c", `exit ${NO_LIVE_FOLDER}`], {
+      input: Buffer.alloc(8 * 1024 * 1024),
+    });
+    expect(r.code).toBe(NO_LIVE_FOLDER);
   });
 
   it("a changed size or mtime changes the signature; the same files do not", () => {
