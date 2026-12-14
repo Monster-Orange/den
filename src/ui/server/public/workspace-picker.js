@@ -1,9 +1,9 @@
-
 export const EN_FALLBACK = {
   "ws.all": "All active",
   "ws.allN": "All active ({n})",
   "ws.allTip": "Every active project; a service several define is listed once",
   "ws.noneLabel": "none",
+  "ws.noneYet": "No projects",
   "ws.viewTitle":
     "View: what every page shows ({ws}). A view filter only: it starts, stops and routes nothing.",
   "ws.viewTitleFocus":
@@ -142,9 +142,14 @@ export function buildScopeMenuModel(scope, data, t = enT, locale) {
     })),
   ];
   return {
+    empty: !Object.keys(data?.workspaces ?? {}).length,
     label:
       active.length === 0
-        ? t("ws.noneLabel")
+        ? t(
+            Object.keys(data?.workspaces ?? {}).length
+              ? "ws.noneLabel"
+              : "ws.noneYet",
+          )
         : one
           ? projectLabel(data, one)
           : t("ws.all"),

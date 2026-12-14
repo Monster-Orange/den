@@ -400,6 +400,9 @@
     "dlg.legacyName": "新しい名前",
     "dlg.legacyKeep": "このまま",
     "ws.noProjects": "まだプロジェクトはありません。",
+    "ws.noneYet": "プロジェクトなし",
+    "ws.projectIs": "プロジェクトは、一緒に作業するリポジトリ、サービス、エージェントをまとめたものです。",
+    "ws.askAgent": "__DEN_TITLE__ エージェントに設定を頼む",
     "ws.focusTip":
       "プロジェクトを指定しないと CLI のコマンドはここで実行されます。上部バーでプロジェクトを選ぶと、それがデフォルトにもなります。",
     "ws.pickTip":

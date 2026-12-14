@@ -109,6 +109,12 @@ describe("2729: an old install's default project, once on update", () => {
   it.each([
     ["services", { services }],
     ["repos", { services: {}, repos: { app: {} } }],
+    [
+      "only agent servers",
+      { services: {}, agents: { mcp_servers: { docs: { url: "http://d" } } } },
+    ],
+    ["only a Hub link", { services: {}, hub_project: "p1" }],
+    ["only a stack namespace", { services: {}, stack_namespace: "side" }],
   ])("never removes one with %s: asks, until answered", (_what, def) => {
     write(old(def));
     legacy.migrateLegacyDefault(none);

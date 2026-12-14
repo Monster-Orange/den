@@ -4,6 +4,7 @@ import * as path from "path";
 import { parse as parseYaml } from "yaml";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
+import { enCatalog } from "./helpers/en-catalog.js";
 import {
   startAgentsPageServer,
   type AgentsPageServer,
@@ -160,6 +161,10 @@ describe("2729: deleting default from Settings", () => {
     await p.waitForSelector('[data-note="starting"]', { state: "detached" });
     await p.waitForSelector("#ws-pill");
     expect(await p.locator("#ws-pill").textContent()).not.toContain("default");
+    const words = enCatalog();
+    expect(await p.locator("#ws-pill").textContent()).toContain(
+      words["ws.noneYet"],
+    );
     expect(await p.locator('[data-name="default"]').count()).toBe(0);
     await shoot(p, "no-projects");
     expect(onDisk().workspaces).toEqual({});
@@ -171,6 +176,16 @@ describe("2729: deleting default from Settings", () => {
       expect(await none.locator("input").isVisible()).toBe(true);
       expect(await p.locator("[data-new-ws]").isVisible()).toBe(false);
     }
+    expect(await p.locator(".den-ph .sub").textContent()).not.toContain(
+      words["ws.noneYet"],
+    );
+    expect(await p.locator(".den-ph .sub").textContent()).not.toContain(
+      words["ws.noneLabel"],
+    );
+    expect(await none.getByLabel(words["pj.newLabel"]).isVisible()).toBe(true);
+    expect(await none.locator("[data-ask-agent]").getAttribute("href")).toBe(
+      "/server-agent",
+    );
     await shoot(p, "new-project-form");
     await none.locator("input").fill("first");
     await none.locator("input").press("Enter");

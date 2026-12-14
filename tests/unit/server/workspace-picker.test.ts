@@ -90,9 +90,21 @@ describe("buildScopeMenuModel", () => {
     ]);
   });
 
-  it("none active: an empty menu labelled none", () => {
+  it("no projects: an empty menu that says there are none", () => {
     const m = buildScopeMenuModel(null, { workspaces: {}, active: [] });
-    expect([m.label, m.items, m.focus]).toEqual(["none", [], null]);
+    expect([m.label, m.items, m.focus]).toEqual([
+      enText("ws.noneYet"),
+      [],
+      null,
+    ]);
+  });
+
+  it("projects but none active: labelled none", () => {
+    const m = buildScopeMenuModel(null, {
+      workspaces: { web: {} },
+      active: [],
+    });
+    expect(m.label).toBe(enText("ws.noneLabel"));
   });
 });
 

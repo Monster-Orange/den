@@ -413,6 +413,9 @@
     "dlg.legacyName": "Nombre nuevo",
     "dlg.legacyKeep": "Dejar como está",
     "ws.noProjects": "Todavía no hay proyectos.",
+    "ws.noneYet": "Sin proyectos",
+    "ws.projectIs": "Un proyecto agrupa los repositorios, servicios y agentes en los que trabajas juntos.",
+    "ws.askAgent": "Pide al agente de __DEN_TITLE__ que configure uno",
     "ws.focusTip":
       "Los comandos de la CLI se ejecutan aquí si no indicas un proyecto. Elegir un proyecto en la barra superior también lo convierte en el predeterminado.",
     "ws.pickTip":

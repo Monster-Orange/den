@@ -12,6 +12,8 @@ export type LegacyDefaultState = "removed" | "ask" | null;
 
 export type LegacyDefaultAnswer = "keep" | "rename" | "undo" | "seen";
 
+const SEEDED_KEYS = ["services", "repos", "seeded_repos"];
+
 export function suggestedProjectName(): string {
   const slug = workspaceSlug(readOrg()?.title ?? "");
   return slug && slug !== LEGACY_DEFAULT ? slug : "main";
@@ -23,7 +25,8 @@ export function migrateLegacyDefault(
   const file = readWorkspacesFile();
   const cfg = file.workspaces[LEGACY_DEFAULT];
   if (!cfg || file.legacy_default) return;
-  if (!isEmptyProject(LEGACY_DEFAULT, cfg, agents())) return;
+  const settings = Object.keys(cfg).filter((k) => !SEEDED_KEYS.includes(k));
+  if (settings.length || !isEmptyProject(LEGACY_DEFAULT, cfg, agents())) return;
   if (cfg.seeded_repos) file.seed_declined = true;
   delete file.workspaces[LEGACY_DEFAULT];
   file.active = file.active.filter((n) => n !== LEGACY_DEFAULT);

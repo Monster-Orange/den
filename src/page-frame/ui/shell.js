@@ -394,10 +394,11 @@
     "dlg.legacyName": "New name",
     "dlg.legacyKeep": "Keep as is",
     "ws.noProjects": "No projects yet.",
-    "ws.focusTip":
-      "CLI commands run here when you don't name a project. Picking a project in the top bar also makes it the default.",
-    "ws.pickTip":
-      "Picking a project here also makes it the default, so __DEN_CLI__ commands run there.",
+    "ws.noneYet": "No projects",
+    "ws.projectIs": "A project groups the repos, services and agents you work on together.",
+    "ws.askAgent": "Ask __DEN_TITLE__ agent to set one up",
+    "ws.focusTip": "CLI commands run here when you don't name a project. Picking a project in the top bar also makes it the default.",
+    "ws.pickTip": "Picking a project here also makes it the default, so __DEN_CLI__ commands run there.",
     "ws.none": "No active projects",
     "pc.title": "Colour for {name}",
     "pc.help":
@@ -1402,11 +1403,9 @@
       "edge.domain: services are served at https://<service>.<domain>.",
     "set.shell.projectOrder": "Project order",
     "ws.allN": "All active ({n})",
-    "ws.allTip":
-      "Every active project; a service several define is listed once",
+    "ws.allTip": "Every active project; a service several define is listed once",
     "ws.noneLabel": "none",
-    "ws.viewTitle":
-      "View: what every page shows ({ws}). A view filter only: it starts, stops and routes nothing.",
+    "ws.viewTitle": "View: what every page shows ({ws}). A view filter only: it starts, stops and routes nothing.",
     "ws.viewTitleFocus": "View: what every page shows ({ws}). It starts, stops and routes nothing. Default project: {focus}.",
     "ws.viewFailed": "Could not change the view: {msg}",
     "ws.focusFailed": "Could not change the default project: {msg}",
@@ -6902,6 +6901,7 @@
       scopeMenus.ws = null;
       return;
     }
+    btn.toggleAttribute("data-empty", !!model.empty);
     setValue(btn, model.label, model.title || null);
     paintProjectColour(btn, model.colour);
     btn.hidden = false;
@@ -7292,7 +7292,7 @@
     ].forEach(function (p) {
       if (p[1]) return parts.push(p[1]);
       var b = document.getElementById(p[0]);
-      var v = b && !b.hidden ? b.querySelector(".den-vn") : null;
+      var v = b && !b.hidden && !("empty" in b.dataset) ? b.querySelector(".den-vn") : null;
       if (v && v.textContent) parts.push(v.textContent);
     });
     return parts.join(" / ");
