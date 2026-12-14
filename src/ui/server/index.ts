@@ -1,5 +1,6 @@
 
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
+import { startCopyRetry } from "../../edge/live-sync-timer.js";
 import {
   takeTestInstallLaunchFlag,
   takeTestResolveLaunch,
@@ -237,7 +238,7 @@ import {
   ensureSnapshot,
   readPageBefore,
   searchSystemHistory,
-  pruneDeadSnapshots,
+  pruneDeadSnapshotsAtStart,
   isSafeServiceName,
   tailArgv,
 } from "../../logs-audit/log-history.js";
@@ -7692,7 +7693,7 @@ async function handleRequest(
       const proc = testRunner.spawnStreaming(
         logSource.cmd,
         [],
-        { ...process.env },
+        commandEnv(),
         (line) => {
           if (confirmed) {
             emit({ type: "line", text: line });
@@ -10709,13 +10710,7 @@ void CRASH_GATE.then(() => {
     startUpdateCheck();
     startHeldWritesBell();
     startEnvHoldAsk();
-    void pruneDeadSnapshots()
-      .then((n) => {
-        if (n > 0) serverLog(`Pruned ${n} orphaned log-history snapshot(s)`);
-      })
-      .catch((e: unknown) =>
-        serverLog(`Log-history snapshot prune failed: ${String(e)}`),
-      );
+    pruneDeadSnapshotsAtStart(serverLog);
     startSandboxOnAsk();
     void ownerNameFromGithub({
       api: GITHUB.api,
@@ -10737,6 +10732,7 @@ void CRASH_GATE.then(() => {
       EDGE_TRUST.held = (e as Error).message;
     });
     startContextWatch({ log: (l) => serverLog(`  ${l}`, "warn") });
+    startCopyRetry(readEdgeConfig);
     try {
       noteKeepRunningOffer(notificationDeps().store, getStateDir(), {
         installed: installedServiceMode,

@@ -457,7 +457,7 @@ export function assign(
   swap?: Parameters<typeof swapHoldFor>[2],
 ): { id: string; box?: string }[] {
   const holders = entries.filter((e) => e.grantedAt);
-  const room = localRoom(entries, s);
+  const room = localRoom(entries, s, now);
   const used: Record<string, number> = {};
   for (const h of holders) if (h.box) used[h.box] = (used[h.box] ?? 0) + 1;
   const key = (place: string, kind: GateEntry["kind"]) =>
