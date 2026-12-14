@@ -53,6 +53,22 @@ describe("a registry entry whose install is gone (issue 2567)", () => {
     expect(r.entries()).toEqual([]);
   });
 
+  it("records the disk of the state folder when it registers", () => {
+    const r = rig();
+    const [name] = r.entries();
+    const entry: unknown = JSON.parse(
+      fs.readFileSync(path.join(r.root, "installs", name), "utf-8"),
+    );
+    expect(entry).toHaveProperty("dev", fs.statSync(r.other).dev);
+  });
+
+  it("is removed outside the temp area when it was on the disk that is there", () => {
+    const r = rig();
+    r.rewrite({ stateDir: outsideTemp, dev: fs.statSync("/").dev });
+    r.read();
+    expect(r.entries()).toEqual([]);
+  });
+
   it("stays while its folder is there, even without a web secret", () => {
     const r = rig();
     r.read();
