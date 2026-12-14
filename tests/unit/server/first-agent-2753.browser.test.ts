@@ -188,6 +188,34 @@ describe("a start that fails", () => {
     expect(await p.locator('[data-act="start"]').isVisible()).toBe(true);
     await p.context().close();
   }, 90_000);
+
+  it("a start that never shows an agent ends in why and Try again", async () => {
+    if (!browser) return;
+    const p = await open(den.s(), "/agents");
+    await p.route("**/api/server-agent/start", (r) =>
+      r.fulfill({ status: 200, json: { ok: true } }),
+    );
+    await p.route("**/api/server-agent", async (r) => {
+      if (r.request().method() !== "GET") return r.continue();
+      const res = await r.fetch();
+      const j = (await res.json()) as Record<string, unknown>;
+      await r.fulfill({
+        response: res,
+        json: {
+          ...j,
+          state: "none",
+          sessionId: undefined,
+          neverStarted: true,
+          problem: undefined,
+        },
+      });
+    });
+    await p.goto(`${den.s().base}/server-agent`);
+    await p.locator('[data-note="failed"]').waitFor({ timeout: 40_000 });
+    expect(await p.locator('[data-note="starting"]').count()).toBe(0);
+    expect(await p.locator('[data-act="start"]').isVisible()).toBe(true);
+    await p.context().close();
+  }, 90_000);
 });
 
 describe("a Den with no agents says so and offers New agent", () => {
