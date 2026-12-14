@@ -3701,8 +3701,7 @@
     };
     wrapped.__denShell = true;
     window.fetch = wrapped;
-    if (window.denWrapEventSource)
-      window.denWrapEventSource(csrfToken, sameOrigin);
+    if (window.denWrapEventSource) window.denWrapEventSource(csrfToken, sameOrigin);
     if (!apiOffPage) csrfToken(false);
   }
 
@@ -3797,27 +3796,20 @@
   var kitDialog = null;
   function kitDlg() {
     if (!kitDialog)
-      kitDialog = Promise.all([
-        import("/kit/dialog.js"),
-        import("/page-kit/ui/dialog-den.js"),
-      ]).then(function (r) {
+      kitDialog = Promise.all([import("/kit/dialog.js"), import("/page-kit/ui/dialog-den.js")]).then(function (r) {
         r[1].useDenWords();
         return r[0];
       });
     return kitDialog;
   }
   function frameOf(m, spec, onLater) {
-    return m.mountDialog(
-      m.dialogHtml(Object.assign({ kind: "panel", size: "md" }, spec)),
-      {
-        show: false,
-        remove: false,
-        onTop: true,
-        onClose: function (v) {
-          if (v === "close" || v === "cancel") onLater();
-        },
+    return m.mountDialog(m.dialogHtml(Object.assign({ kind: "panel", size: "md" }, spec)), {
+      show: false,
+      remove: false, onTop: true,
+      onClose: function (v) {
+        if (v === "close" || v === "cancel") onLater();
       },
-    );
+    });
   }
   function apDialog(m) {
     if (ap.dlg) return ap.dlg;
@@ -4334,15 +4326,14 @@
     if (document.hidden || pr.polling || pr.off) return;
     if (ap.dlg && ap.dlg.open) return;
     pr.polling = true;
-    window
-      .denTokenGet(csrfToken, rawFetch, "/api/web/waiting", {
-        cache: "no-store",
-        credentials: "same-origin",
-        signal:
-          typeof AbortSignal !== "undefined" && AbortSignal.timeout
-            ? AbortSignal.timeout(20000)
-            : undefined,
-      })
+    window.denTokenGet(csrfToken, rawFetch, "/api/web/waiting", {
+      cache: "no-store",
+      credentials: "same-origin",
+      signal:
+        typeof AbortSignal !== "undefined" && AbortSignal.timeout
+          ? AbortSignal.timeout(20000)
+          : undefined,
+    })
       .then(function (r) {
         if (r.status === 401 || r.status === 403) pr.off = true;
         return r.ok ? r.json() : null;
@@ -4778,10 +4769,7 @@
         return;
       var to = a.hasAttribute("data-acct-open") ? "account" : "settings";
       var from = to === "account" ? "settings" : "account";
-      if (
-        !a.closest(".dn").querySelector ||
-        !document.querySelector("dialog#dn-" + from + "[open]")
-      )
+      if (!a.closest(".dn").querySelector || !document.querySelector("dialog#dn-" + from + "[open]"))
         return;
       e.preventDefault();
       e.stopPropagation();
@@ -4790,11 +4778,7 @@
       var u = new URL(location.href);
       u.searchParams.delete(from);
       if (from === "settings") u.searchParams.delete("project");
-      u.searchParams.set(
-        to,
-        new URLSearchParams(at).get(to) ||
-          (to === "account" ? "profile" : "general"),
-      );
+      u.searchParams.set(to, new URLSearchParams(at).get(to) || (to === "account" ? "profile" : "general"));
       u.hash = "";
       location.assign(u.pathname + u.search);
     },
@@ -4842,8 +4826,7 @@
         var m = mods[0];
         var api = window.denShell;
         if (api) mods[1].registerDenSettings(api);
-        var cats =
-          (api && api.settingsCategories && api.settingsCategories()) || [];
+        var cats = (api && api.settingsCategories && api.settingsCategories()) || [];
         var isCat = cats.some(function (c) {
           return c.id === want;
         });
@@ -4851,10 +4834,7 @@
           m.movedCategory(want) ||
           (isCat
             ? null
-            : m.accountPaneFor(
-                want,
-                (api && api.settings && api.settings()) || [],
-              ));
+            : m.accountPaneFor(want, (api && api.settings && api.settings()) || []));
         if (!pane) return openSettings(want);
         var u = new URL(location.href);
         u.searchParams.delete("settings");
