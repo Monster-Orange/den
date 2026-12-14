@@ -22,6 +22,7 @@ import {
   skillPackCheck,
   skillPackRestartDetail,
   trustTick,
+  accountTick,
   undoUnbegunRelaunches,
 } from "./agent-ops.js";
 import type {
@@ -669,6 +670,7 @@ export function startAgentUpkeep(
     if (trusting || hostRefreshing) return;
     trusting = true;
     try {
+      await accountTick(d);
       for (const e of await trustTick(d))
         if (e.kind === "waiting")
           log(`Agent ${e.agent} in ${e.workspace}: ${TRUST_WAITING}`);
