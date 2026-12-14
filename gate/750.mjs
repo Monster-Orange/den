@@ -20,6 +20,7 @@ export const matrix = { browsers: ["chromium", "webkit"], widths: [1280, 390] };
 export const timeoutMs = 120000;
 
 const AGENT = "g750-member";
+const LEAD = "Gate Member";
 const HUB = "https://hub.example.test/acme";
 export const GROUP_UI =
   '[data-by-switch] [data-by="group"], [data-group], [data-group-none]';
@@ -38,12 +39,12 @@ const groupsOk = () => ({
       slug: "g750-group",
       all: "g750-group/all",
       address: "g750-group/lead",
-      lead: { name: "Gate Member", kind: "agent", agentId: AGENT, here: true },
+      lead: { name: LEAD, kind: "agent", agentId: AGENT, here: true },
       members: [
         {
           role: "build",
           address: "g750-group/build",
-          name: "Gate Member",
+          name: LEAD,
           kind: "agent",
           agentId: AGENT,
           here: true,
@@ -482,7 +483,7 @@ export function expect(cells) {
           pressed(g(r).switch, "group") &&
           offers(g(r).switch, "project") &&
           g(r).leadMark &&
-          /Gate Member/.test(g(r).lead ?? "") &&
+          (g(r).lead ?? "").includes(LEAD) &&
           g(r).nameHref === `${HUB}/groups/g750-group` &&
           g(r).nameTarget === "_blank" &&
           !g(r).sideScroll,
