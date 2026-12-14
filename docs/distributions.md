@@ -2428,6 +2428,34 @@ and reach Den's files through `$(DEN_ENGINE)`. `make help` lists the main
 targets; define your own `help` by setting `DEN_OWN_HELP := 1` before the
 include. Add your own targets below it.
 
+### What `<prefix>-setup` installs
+
+`make <prefix>-setup` first checks the tools your repos need, then runs
+`den setup`. Den's own `make setup` runs the same step
+(`scripts/setup-deps.ts`). The tools are:
+
+- `git` and `gh`, always;
+- Docker when a repo needs it: OrbStack on a Mac, else a link to Docker
+  Desktop;
+- the CLI for `secrets.provider`;
+- every tool a repo manifest declares under `tools`:
+
+```yaml
+name: shop
+tools:
+  - bin: aws # the command that must be on PATH
+    brew: awscli # optional: a formula from Homebrew's own taps
+    url: https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
+```
+
+On a Mac with Homebrew it asks once for each missing tool and runs
+`brew install`. Elsewhere, after a no, or with no terminal, it prints the
+link. It never uses sudo. It then checks `gh auth status` and the secrets
+backend, and offers `gh auth login` or the setup-secrets step. With
+everything ready it asks nothing. Manifests are read from the distribution's
+root and `manifests/` folder and from each registered repo; `den setup` runs
+the check again after cloning, so a new clone's tools count.
+
 ## Two roots
 
 Den resolves two directories (`src/shared/paths.ts`, `src/shared/engine.ts`):

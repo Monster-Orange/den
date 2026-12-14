@@ -67,10 +67,11 @@ $(DEN_TARGET_PREFIX)-workspace:
 $(DEN_TARGET_PREFIX)-register:
 	@$(DEN_BIN) register $(args)
 
-# Run setup for registered services.
+# Install the tools the repos need, then run setup for registered services.
 # Usage: make $(DEN_TARGET_PREFIX)-setup  OR  make $(DEN_TARGET_PREFIX)-setup args="shop tasks-runner"
 $(DEN_TARGET_PREFIX)-setup:
-	@$(DEN_BIN) setup $(args)
+	@$(DEN_TSX) $(DEN_ENGINE)/scripts/setup-deps.ts
+	@DEN_SETUP_DEPS=1 $(DEN_BIN) setup $(args)
 
 # Scaffold a new .den.yml in a target directory (interactive).
 # Usage: make $(DEN_TARGET_PREFIX)-init  OR  make $(DEN_TARGET_PREFIX)-init args=/path/to/repo
