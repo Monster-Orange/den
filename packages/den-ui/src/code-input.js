@@ -61,6 +61,7 @@ export function codeInputHtml(o = {}) {
       ? ` inputmode="numeric"`
       : ` inputmode="text" autocapitalize="characters"`) +
     ` spellcheck="false" autocorrect="off" maxlength="${length}"` +
+    (o.required ? " required" : "") +
     ` aria-describedby="${said}">` +
     `</div>` +
     (help

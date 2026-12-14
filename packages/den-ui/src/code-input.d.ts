@@ -8,6 +8,7 @@ export interface CodeInputModel {
   length?: number;
   groups?: number[];
   alphabet?: string;
+  required?: boolean;
 }
 
 export interface CodeInputWords {

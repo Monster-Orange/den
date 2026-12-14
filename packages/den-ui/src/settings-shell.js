@@ -80,7 +80,7 @@ function inputHtml(r) {
     );
   }
   if (r.code)
-    return codeInputHtml({ id: `${r.id}-i`, name: r.name ?? r.id, length: r.code.reduce((a, b) => a + b, 0), groups: r.code });
+    return codeInputHtml({ id: `${r.id}-i`, name: r.name ?? r.id, length: r.code.reduce((a, b) => a + b, 0), groups: r.code, required: r.required });
   const type = r.type === "number" ? "number" : r.type === "password" ? "password" : "text";
   const req = r.required ? " required" : "";
   const bounds =
@@ -810,6 +810,16 @@ function wireShell(o) {
       if (turns.get(row) === turn) row.removeAttribute("aria-busy");
     }
   };
+  const hydrateCode = (el) => {
+    if (el.dataset.dnHydrated) return;
+    el.dataset.dnHydrated = "1";
+    wireCodeInput(el, { words: { progress: kitT(document.documentElement.lang || "en", "kit.code.progress") } });
+  };
+  const onCodeFocus = (e) => {
+    const el = e.target.closest?.("[data-den-code]");
+    if (el?.closest(sel)) hydrateCode(el);
+  };
+  document.addEventListener("focusin", onCodeFocus);
   const after = (body) => {
     if (!body) return;
     if (o.onChange)
@@ -822,10 +832,7 @@ function wireShell(o) {
         else if (inner.matches(".dn-k-f")) continue;
         else hydrateSettingField(inner, { onSave: (v) => save(row, id, v, inner) });
       }
-    for (const el of body.querySelectorAll("[data-den-code]:not([data-dn-hydrated])")) {
-      el.dataset.dnHydrated = "1";
-      wireCodeInput(el, { words: { progress: kitT(document.documentElement.lang || "en", "kit.code.progress") } });
-    }
+    for (const el of body.querySelectorAll("[data-den-code]")) hydrateCode(el);
     reqForms(body);
     segFit(body);
     segRo?.observe(body);
@@ -1475,6 +1482,7 @@ function wireShell(o) {
       document.removeEventListener("dn:pane", onPaneShown);
       document.removeEventListener("dn:open", onPaneShown);
       document.removeEventListener("change", onChangeEv);
+      document.removeEventListener("focusin", onCodeFocus);
       for (const id of [...lives.keys()]) stopLive(id);
       nav.destroy();
     },
