@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as http from "http";
 import type { AddressInfo } from "net";
 import {
+  HUB_PROOF_MS,
   hubMcpHooks,
   noteHubMcpInit,
+  readHubMcpInit,
 } from "../../../src/shared/agents/hub-mcp-connect.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { hubToolsMissing } from "../../../src/ui/cli/mcp-reconnect.js";
@@ -44,7 +46,9 @@ async function sessionless() {
   const fault = new Set<string>();
   const holds = () => ({ reached: () => {}, held: Promise.resolve() });
   const slow = { hub: holds(), upstream: holds() };
+  const toHub = { requests: 0 };
   const hub = http.createServer((req, res) => {
+    toHub.requests += 1;
     let body = "";
     req.on("data", (c) => (body += String(c)));
     req.on("end", async () => {
@@ -126,8 +130,8 @@ async function sessionless() {
     await initialize();
     await send("tools/list", 2);
   };
-  const missingLater = async () => {
-    const later = Date.now() + 60_000;
+  const missingLater = async (ms = 60_000) => {
+    const later = Date.now() + ms;
     jest.spyOn(Date, "now").mockReturnValue(later);
     const d = resolveAgentsDeps(r.deps);
     const got = await hubToolsMissing(d);
@@ -147,9 +151,30 @@ async function sessionless() {
     release();
     await new Promise((x) => setTimeout(x, 200));
   };
+  const leaveDuringBody = async () => {
+    const read = new Promise<void>((x) => (slow.upstream.reached = x));
+    const req = http.request(`${base}/hub/mcp`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+        "content-length": "200",
+      },
+    });
+    req.on("error", () => {});
+    await new Promise<void>((x) =>
+      req.write('{"jsonrpc":"2.0","id":1,"method":"initialize"', () => x()),
+    );
+    await new Promise((x) => setTimeout(x, 100));
+    req.destroy();
+    await read;
+    await new Promise((x) => setTimeout(x, 200));
+  };
   return {
     r,
     fault,
+    toHub,
+    leaveDuringBody,
     post,
     send,
     initialize,
@@ -203,6 +228,21 @@ describe("a Hub without sessions: who lacks Hub's tools (issue 2276)", () => {
   it("Hub answered initialize and the agent took nothing after it: missing", async () => {
     const h = await sessionless();
     await h.initialize();
+    expect(await h.missingLater()).toEqual(["planner"]);
+  });
+
+  it("an agent Hub just answered has a while to use the tools", async () => {
+    const h = await sessionless();
+    await h.initialize();
+    expect(await h.missingLater(HUB_PROOF_MS - 5_000)).toEqual([]);
+    expect(await h.missingLater(HUB_PROOF_MS + 5_000)).toEqual(["planner"]);
+  });
+
+  it("the agent left while Den read its connect: nothing reaches Hub", async () => {
+    const h = await sessionless();
+    await h.leaveDuringBody();
+    expect(h.toHub.requests).toBe(0);
+    expect(readHubMcpInit(h.r.stateDir, "planner")?.ok).toBe(false);
     expect(await h.missingLater()).toEqual(["planner"]);
   });
 

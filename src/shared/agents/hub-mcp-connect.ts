@@ -128,10 +128,6 @@ export function noteHubMcpTools(
     write(stateDir, agentId, { ...had, tools: true });
 }
 
-export function hubToolsListed(stateDir: string, agentId: string): boolean {
-  return readHubMcpInit(stateDir, agentId)?.tools === true;
-}
-
 export interface McpLoadFailure {
   server: string;
   error: string;
