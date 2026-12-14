@@ -8,12 +8,15 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- A project's point of contact is told when an action in Hub is waiting for a person's decision (issue 2600). It can't approve or deny it.
 - A release publishes itself once its test bed passes it: a new job on the release owner's machine makes the signed version commit and starts the release (issue 2477). A required item (`.github/release-required-items`) now needs its own `release/bed-item/<number>` success for that dev tag, or the release is refused. Install it with `node scripts/train-promote.mjs install <a clean checkout>`. A refused step, or no release 15 minutes after a pass, rings the bell and tells the project's lead agent.
 - Agents and scripts can post to Den's bell with `den notifications post`, and the daily train posts its alerts there unless `DEN_TRAIN_ALERT_CMD` is set (issue 2493). An agent's post is marked with its name.
+- One agent can have its own GitHub identity, set in `agents.github_agents.<agent-id>`, and a new page, `docs/agents-machine-account.md`, says how to set up a machine account (issue 2568).
 
 ### Changed
 
-- Settings is easier to scan (issue 2672). Server is split into Server, Updates, Tests and GitHub, and the address rows moved to Access. Each section shows the everyday rows and keeps the rest under a More button. Search lists every matching row, says which are under More, and opens More when you pick one. The Command line and Distribution sections are gone, with their read-only rows. den-ui 0.35.0 has the More button and the full search results.
+- Settings is easier to scan (issue 2672). Server is split into Server, Updates, Tests and GitHub, and the address rows moved to Access. Each section shows the everyday rows and keeps the rest under a More button, and a skill pack's skills sit behind a Choose skills button. Search lists every matching row, says which are under More, and opens More when you pick one. The Command line and Distribution sections are gone, with their read-only rows. Row help says things in plain words, and the Update checks value wraps on a phone. den-ui 0.35.0 has the More button and the full search results.
+- A merged pull request no longer ends a worker unless you turn that on (issue 2619): `on_pr_merged` is now off by default. To keep the old behaviour, set `agents.rotate.on_pr_merged: true`.
 - A Hub decision on a held change now reaches the agent in the same shape as Den's own: one `held:` line with the held id, kind, decision, who, when, note, what was asked, the result link and the result (issue 2400). A Hub that sends no such object delivers as before.
 - Agents: commands run with the project's environment (issue 2507).
 - Settings has a row, When the maintainer moves this Den to a new version: Notify me, Ask then update (the default), Update by itself, or Off (issue 2443). Searching update, maintainer or version lists it. The bell says who moved this Den to a new version. Settings also says who maintains this Den's version, or that you do. Updates and restarts run only between your agent's turns.
@@ -21,6 +24,10 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- With it on, Den keeps a worker that still has saved work (issue 2619), and the list says why. An agent Den ended looks different from one you stopped, and removing one with saved work asks first and names what would be lost.
+- Den now records it when it ends a worker whose pull requests are merged, and tells you, with a Resume button (issue 2618). The project's point of contact is told too.
+- The groups check (gate/750.mjs) logs each step of its second-Den setup with its time in ms, so a setup timeout names the slow step, and waits for its two stub agents together instead of one after the other (issue 2732).
+- The groups check (gate/750.mjs) reads the agents page's view switch as it is now. By group passes when it is pressed with By project beside it, whatever other views the switch offers, and "no group UI" means no By group button and no group sections, not no switch at all (issue 750).
 - A second Den on another domain can no longer take the name of a stack that was started before 0.4.107 and is still running (issue 2616).
 - A Den can always stop a stack it holds the claim on, even once another Den routes one of its hosts (issue 2617). Starting and restarting are still refused.
 - The Agents page offers the Standing view again (issue 2646). Its list now says which agents are standing, which one is the point of contact, and each one's conversation number.
@@ -32,6 +39,7 @@ config and manifest changes a distribution must make to move to it under
 - An agent's commits carry the agents' own name, email and signing key, never the person's (issue 2541). A commit signed with another key is refused before it is made (`agent_unknown_signing_key`), and Doctor warns about a repo that signs commits while agents have no key (`agents:commit-key:<repo>`).
 - An agent that started while your Hub didn't answer now gets Hub's tools by itself once Hub is back, and Den restarts it at most once for that. An agent that already has Hub's tools is not restarted, even when a later call to Hub fails (issues 2276 and 2637).
 - A queued test run is no longer dropped when the test queue's lock stays busy (issue 2508). It keeps its place and tries again. A run that is already going is no longer killed when one of the gate's own periodic reads meets the busy lock; that read is skipped and tried again (issue 2566). The wait is now a setting under Test gate, and gate status and `den doctor` show any wait that ran past it in the last day.
+- Doctor warns when `agents.github_agents` names an id no agent has, such as a typo. Before, the agent meant got the shared identity and Doctor's row for the typo looked fine (issue 2721).
 
 ## [0.4.112] - 2026-12-14
 

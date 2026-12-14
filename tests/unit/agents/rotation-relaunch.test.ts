@@ -322,6 +322,7 @@ describe("the other trigger and the settings", () => {
   it("its pull request merged (the record's outcome): ready to relaunch (PR merged)", async () => {
     const r = await rig();
     await started(r);
+    setRotateValue(r.stateDir, "install", undefined, "on_pr_merged", true);
     setPoc(r.stateDir, "north", "be-dev");
     compact(r, "be-dev", 1);
     const x: AgentRecord = {
