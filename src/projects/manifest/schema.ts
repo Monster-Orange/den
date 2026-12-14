@@ -272,6 +272,15 @@ const githubManifestConfig = z.object({
   environments: z.record(z.string(), z.string()).optional(),
 });
 
+const argv = z.array(z.string()).min(1);
+const listing = z.object({ service: z.string(), run: argv });
+const databaseConfig = z.object({
+  service: z.string(),
+  stamp: argv,
+  known: listing,
+  heads: listing,
+});
+
 const composeConfig = z.object({
   name: z.string().optional(),
   dir: z.string().optional(),
@@ -291,6 +300,7 @@ const composeConfig = z.object({
     )
     .optional(),
   secret_env: secretEnvConfig.optional(),
+  database: databaseConfig.optional(),
 });
 
 export const v1ManifestSchema = z.object({
