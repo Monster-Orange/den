@@ -13,10 +13,7 @@ import {
   UPLOAD_DEFAULTS,
   type UploadSettings,
 } from "../shared/agents/uploads.js";
-import {
-  SERVER_SCOPE,
-  isServerScope,
-} from "../shared/agents/server-agent.js";
+import { SERVER_SCOPE, isServerScope } from "../shared/agents/server-agent.js";
 import {
   personKey,
   withAgentStates,
@@ -46,11 +43,7 @@ import type {
   RotationInfo,
   RotationPolicy,
 } from "../shared/agents/rotation.js";
-import {
-  connectHost,
-  noHost,
-  type HostClient,
-} from "./client.js";
+import { connectHost, noHost, type HostClient } from "./client.js";
 import { parseSessionName } from "./names.js";
 import { sessionPaths } from "./paths.js";
 import { loadPty, type PtyLoad } from "./pty.js";
@@ -84,14 +77,12 @@ import {
   rowHelpers,
   type AgentRow,
 } from "../agents/agent-ops.js";
+import { standingOf } from "../agents/standing-row.js";
 import type { AgentRecord, Override } from "../shared/agents/records.js";
 import { state as sessionState } from "./sessions-command.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { sendJson } from "../ui/server/http-helpers.js";
-import {
-  agentOrderOf,
-  inAgentOrder,
-} from "../shared/agents/order.js";
+import { agentOrderOf, inAgentOrder } from "../shared/agents/order.js";
 import { annotateRows } from "../shared/agents/pins.js";
 import { agentHubWork } from "../hub-link/hub-delivery-service.js";
 import {
@@ -691,6 +682,7 @@ export function listedSessions(
       ...(r.trustDeclined ? { trustDeclined: true as const } : {}),
       ...(r.handoffOnFile ? { handoffOnFile: true as const } : {}),
       ...(r.restartFailed ? { restartFailed: { ...r.restartFailed } } : {}),
+      ...standingOf(r),
       ...(() => {
         const w = (d.hubWork ?? agentHubWork)(rec.id);
         return w ? { hubWork: w } : {};
