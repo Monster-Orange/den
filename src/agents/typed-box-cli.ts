@@ -129,16 +129,14 @@ export async function settleOwnText(
   rt: TypingScreen | undefined,
   o: {
     left: Unsent;
-    text: string;
     said: string;
     check: TypingCheck;
     held?: () => boolean;
   },
-): Promise<{ said: string; check: TypingCheck; resume: boolean } | null> {
+): Promise<{ said: string; check: TypingCheck } | null> {
   const { left, said, check } = o;
-  const found = { said, check, resume: false };
+  const found = { said, check };
   const shown = ownTextShown(left, said, rt);
-  if (shown && left.text === o.text) return { said, check: "ok", resume: true };
   if (shown && !left.seen && !left.covered && !o.held?.()) {
     await eraseTyped(c, sessionId, left.text);
     const empty = await lookUntil(c, sessionId, SEEN_MS, (x) =>
@@ -146,11 +144,7 @@ export async function settleOwnText(
     );
     if (!inputLineEmpty(empty, rt)) return null;
     unsent.delete(sessionId);
-    return {
-      said: empty,
-      check: typingCheck(empty, rt),
-      resume: false,
-    };
+    return { said: empty, check: typingCheck(empty, rt) };
   }
   if (check !== "ok") return found;
   if (shown || mayStillBeThere(left, said, rt))

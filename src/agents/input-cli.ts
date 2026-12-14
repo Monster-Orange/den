@@ -179,13 +179,12 @@ export async function sendFirstInstruction(
     if (!resume && left) {
       const found = await settleOwnText(c, sessionId, rt, {
         left,
-        text,
         said,
         check,
         held: o.held,
       });
       if (!found) return false;
-      ({ said, check, resume } = found);
+      ({ said, check } = found);
     }
     if (check !== "ok") {
       o.onNotAtPrompt?.();
