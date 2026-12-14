@@ -21,6 +21,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The groups check (gate/750.mjs) logs each step of its second-Den setup with its time in ms, so a setup timeout names the slow step, and waits for its two stub agents together instead of one after the other (issue 2732).
 - The groups check (gate/750.mjs) reads the agents page's view switch as it is now. By group passes when it is pressed with By project beside it, whatever other views the switch offers, and "no group UI" means no By group button and no group sections, not no switch at all (issue 750).
 - A second Den on another domain can no longer take the name of a stack that was started before 0.4.107 and is still running (issue 2616).
 - A Den can always stop a stack it holds the claim on, even once another Den routes one of its hosts (issue 2617). Starting and restarting are still refused.
