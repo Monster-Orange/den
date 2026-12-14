@@ -2,6 +2,11 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
+import {
+  asFiltered,
+  asPerson,
+  loginEnvReady,
+} from "../../shared/process/login-env.js";
 import type { RestartQueue } from "../../shared/agents/restart-queue.js";
 import { readUserConfig, type UserConfig } from "../../shared/den-config.js";
 import {
@@ -175,6 +180,7 @@ export async function restoreServicesOnBoot(
     sleep?: (ms: number) => Promise<void>;
   },
 ): Promise<RestoreResult> {
+  await loginEnvReady();
   const out: RestoreResult = {
     restored: [],
     failed: [],
@@ -394,6 +400,22 @@ export function runtimeMissingDoctorLine(o: {
     `${one ? "service needs" : "services need"} one: ${need.join(", ")}. ` +
     `A restart can't bring ${one ? "it" : "them"} back until one is installed.`
   );
+}
+
+export function byStarter(
+  records: readonly DaemonRecord[],
+  exec: (workspace: string, addresses: string[]) => Promise<number>,
+): (workspace: string, addresses: string[]) => Promise<number> {
+  const person = new Set(
+    records.filter((r) => r.startedBy === "person").map((r) => r.address),
+  );
+  return async (ws, addrs) => {
+    const mine = addrs.filter((a) => person.has(a));
+    const rest = addrs.filter((a) => !person.has(a));
+    const first = mine.length > 0 ? await asPerson(() => exec(ws, mine)) : 0;
+    const second = rest.length > 0 ? await asFiltered(() => exec(ws, rest)) : 0;
+    return first || second;
+  };
 }
 
 export function throughQueue(

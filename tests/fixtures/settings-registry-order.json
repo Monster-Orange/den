@@ -1,5 +1,8 @@
 {
   "rows": [
+    ["server.login_env", "server"],
+    ["server.login_env_skip", "server"],
+    ["server.login_env_read", "server"],
     ["server.crash_loop", "server"],
     ["server.crash_loop_minutes", "server"],
     ["server.crash_loop_wait", "server"],
@@ -184,6 +187,8 @@
     ["agents.instruction_share", "agents"],
     ["agents.context_tokens", "agents"],
     ["agents.list_view", "agents"],
+    ["agents.pins", "agents"],
+    ["agents.my_order", "agents"],
     ["agents.layout", "agents"],
     ["agents.coach", "agents"],
     ["agents.coach_counts", "agents"],
