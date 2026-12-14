@@ -232,7 +232,10 @@ describe("tls: none", () => {
     expect(svc.command).toContain("--entrypoints.web.address=:80");
     expect(svc.command.join(" ")).not.toContain("websecure");
     expect(svc.ports).toEqual(["80:80"]);
-    expect(svc.volumes).toEqual(["./dynamic:/etc/edge/dynamic:ro"]);
+    expect(svc.volumes).toEqual([
+      "./dynamic:/etc/edge/dynamic:ro",
+      "live:/etc/edge/live",
+    ]);
   });
 
   it("gives http URLs", () => {
