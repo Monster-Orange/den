@@ -696,6 +696,24 @@ never converted to HTML and back).
   links it from `opts.css`, else from beside another kit stylesheet on the
   page.
 
+## Full window
+
+`fullWindow({ attr, store, available, onShow })` from `full-window.js`: F
+enters, Esc, F or Back leaves, the address carries `?focus=1` and the choice
+is remembered. Keys are left to text fields, menus and open dialogs. It sets
+`attr` on the root; the host hides its own parts with CSS and draws its own
+button.
+
+## Sortable (issue 2546)
+
+`sortable(root, { item, handle, list, allow, onStart, onEnd, onDrop })`
+from `sortable.js`, styled by `sortable.css`. A mouse drags from the handle;
+touch drags from the handle or by a long press. A ghost follows the pointer,
+the row moves live to open the gap, the list scrolls near its edges and Esc
+puts the row back. `onDrop` gets the row, its list, the list it came from and
+its new neighbours. Hold your repaints between `onStart` and `onEnd`. It has
+no keyboard of its own: give each row Move up and Move down.
+
 ## The popover
 
 - `src/popover.js`, `src/popover.css` (exports `./popover`,

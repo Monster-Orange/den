@@ -7,6 +7,8 @@ const KEYS = {
   agents_git_email: "agents.git.email",
   agents_layout: "agents.layout",
   agents_list_view: "agents.list_view",
+  agents_pins: "agents.pins",
+  agents_mine: "agents.mine",
   agents_helpers_shown: "agents.helpers_shown",
   coach_counts: "agents.coach_counts",
   "coach.enabled": "agents.coach.enabled",
@@ -41,6 +43,7 @@ const KEYS = {
   "hub_groups.cache_seconds": "hub.groups_cache_seconds",
   bell_kinds: "notifications.kinds",
   bell_fold_days: "notifications.fold_days",
+  bell_dialog_minutes: "notifications.dialog_minutes",
   "alerts.quiet_from": "alerts.quiet.from",
   "alerts.quiet_to": "alerts.quiet.to",
 };
