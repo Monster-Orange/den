@@ -352,7 +352,7 @@ export function safeSyncRoutes(
     const raw = (e as { code?: unknown }).code;
     const code = typeof raw === "string" ? raw : "edge_routes.sync_failed";
     say(
-      `${container}: the route copy failed, Den tries again on its own while the web server runs, and on the next change or \`edge up\` (${code}): ${(e as Error).message.split("\n")[0]}`,
+      `${container}: the route copy failed, Den tries again on its own while it runs, and on the next change or \`edge up\` (${code}): ${(e as Error).message.split("\n")[0]}`,
     );
     recordOutcome(stateDir, "failed", code);
     recordSignature(stateDir, readAt.sig);
@@ -376,7 +376,7 @@ export function pendingCopyWarnings(
   const p = pendingCopy(edge.stateDir);
   return p && p.code !== NOT_RUNNING_CODE
     ? [
-        `the edge's route copy failed at ${p.at} (${p.code}); Den tries again on its own while the web server runs, or run \`edge up\``,
+        `the edge's route copy failed at ${p.at} (${p.code}); Den tries again on its own while it runs, or run \`edge up\``,
       ]
     : [];
 }
