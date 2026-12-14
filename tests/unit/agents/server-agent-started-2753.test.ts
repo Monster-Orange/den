@@ -3,6 +3,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import {
+  conversationsFile,
   purgeRemoved,
   removeRecord,
   writeRecord,
@@ -58,6 +59,13 @@ describe("issue 2753: when may Den start its own agent by itself", () => {
   it("removed, the marker kept: no", () => {
     mark();
     expect(serverAgentNeverStarted(dir)).toBe(false);
+  });
+
+  it("an upgraded Den holding only a removed record: no, and the marker is written", () => {
+    removed();
+    fs.rmSync(conversationsFile(dir, SERVER_AGENT_ID), { force: true });
+    expect(serverAgentNeverStarted(dir)).toBe(false);
+    expect(marker()).toBe(true);
   });
 
   it.each([
