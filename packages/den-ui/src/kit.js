@@ -40,6 +40,7 @@ import {
   railFoldStore,
   setWaiting,
   syncPinToggles,
+  setCrumbTag,
 } from "./shell-client.js";
 import { setUnread, setVersion, versionLabel } from "./version.js";
 import {
@@ -290,6 +291,7 @@ const DenUI = {
   hydrateAccount,
   attachMenuFilter,
   syncPinToggles,
+  setCrumbTag,
   hydrateRailFolds,
   railFoldStore,
   icon,

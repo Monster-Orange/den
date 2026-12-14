@@ -1186,6 +1186,9 @@ The top bar's search sits in the same place in every product (issue 303).
   then the small-caps labels. On a phone the names take their own line, and
   two lines when one is too narrow. A name still cut shows in full in its
   title and its menu.
+- **The default tag.** `setCrumbTag(button, text)` draws a short tag after
+  a crumb's name (`.den-vtag`), such as Den's "(default)", and takes it
+  away when the text is empty.
 - **Checks.** `topSlotDiffs(snap)` checks the search's slot and the
   right group's places at any width (no reference needed); `compareNav`
   runs it too, and fails a crumb whose label shows while its value is
