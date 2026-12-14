@@ -94,7 +94,7 @@ describe("a Den that has projects and has never started its own agent", () => {
 describe("the sidebar and Agents before the agent has ever started", () => {
   const den = withServer({ serverAgent: "never" });
 
-  it("the sidebar's first Develop entry is the agent's page", async () => {
+  it("the sidebar has the agent's page right under Projects", async () => {
     if (!browser) return;
     const p = await open(den.s(), "/agents");
     await p.waitForSelector('#den-shell a[data-nav="server-agent"]', {
@@ -104,9 +104,7 @@ describe("the sidebar and Agents before the agent has ever started", () => {
     const order = await p.$$eval("#den-shell a[data-nav]", (xs) =>
       xs.map((x) => (x as HTMLElement).dataset.nav),
     );
-    expect(order.indexOf("server-agent")).toBeLessThan(
-      order.indexOf("local-dev"),
-    );
+    expect(order.slice(0, 2)).toEqual(["local-dev", "server-agent"]);
     await p.context().close();
   }, 60_000);
 

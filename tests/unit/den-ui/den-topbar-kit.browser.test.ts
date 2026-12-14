@@ -73,6 +73,11 @@ async function open(b: Browser): Promise<Page> {
     reducedMotion: "reduce",
   });
   await ctx.addInitScript(spy, PIECES);
+  await ctx.route("**/api/sessions/helpers*", async (route) => {
+    const res = await route.fetch();
+    const j = (await res.json()) as Record<string, unknown>;
+    await route.fulfill({ response: res, json: { ...j, agents: 1 } });
+  });
   const p = await ctx.newPage();
   const pending = new Set<string>();
   p.on("request", (r) => pending.add(r.url()));

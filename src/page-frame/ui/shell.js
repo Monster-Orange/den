@@ -6504,7 +6504,7 @@
       label: "n.serverAgent",
       icon: "assistant",
       group: "develop",
-      order: 5,
+      order: 12,
       href: "/server-agent",
       keywords: ["agent", "coach", "update", "onboarding"],
     },
@@ -6634,7 +6634,6 @@
         '<select id="env-sel" hidden aria-hidden="true" tabindex="-1"><option value="local">local</option></select>',
     }) + DUI.searchHtml({ lang: lang });
   var slotEnd =
-    '<a class="den-btn primary sm" id="den-new-agent" href="/agents?start=1" hidden></a>' +
     '<button type="button" class="den-chip" id="den-status" aria-haspopup="dialog" aria-expanded="false" aria-busy="true">' +
     '<span class="den-dot off" aria-hidden="true"></span><span class="den-n">' +
     esc(t("status.checking")) +
@@ -9826,9 +9825,15 @@
       return;
     function paintNewAgent(none) {
       var a = document.getElementById("den-new-agent");
-      if (!a) return;
-      a.textContent = t("ag.new");
-      a.hidden = !none;
+      var next = document.getElementById("den-status");
+      if (a) a.remove();
+      if (none && next)
+        next.insertAdjacentHTML(
+          "beforebegin",
+          '<a class="den-btn primary sm" id="den-new-agent" href="/agents?start=1">' +
+            esc(t("ag.new")) +
+            "</a>",
+        );
     }
     function poll() {
       if (configInvalid()) return;
@@ -10460,7 +10465,7 @@
     "@keyframes den-pulse { 50% { opacity: .35; } }",
     "@media (prefers-reduced-motion: reduce) { .den-dot.run, .den-dot.pending { animation: none; } }",
     "@media (max-width: 480px) { #den-runs { display: none; } }",
-    "#den-new-agent[hidden] { display: none; } #den-new-agent { white-space: nowrap; }",
+    "#den-new-agent { white-space: nowrap; }",
     ".den-top .den-chip .den-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
     "@media (max-width: 720px) { .den-top .den-chips, .den-top #den-status { min-width: 0; flex-shrink: 1; } }",
     "a.den-pvisit { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }",

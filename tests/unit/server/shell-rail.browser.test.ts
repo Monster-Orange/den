@@ -120,8 +120,8 @@ describe("the rail", () => {
         heading: "Develop",
         tag: null,
         items: [
-          "server-agent",
           "local-dev",
+          "server-agent",
           "graph",
           "agents",
           "terminal",
@@ -234,8 +234,8 @@ describe("the rail", () => {
         "Develop",
         null,
         [
-          "server-agent",
           "local-dev",
+          "server-agent",
           "graph",
           "agents",
           "terminal",
@@ -737,12 +737,12 @@ describe("pins (a consumer's dev.17 run)", () => {
     await p.keyboard.press("Delete");
     expect(await active()).toBe("pin-a");
     await p.keyboard.press("Delete");
-    expect(await active()).toBe("server-agent");
+    expect(await active()).toBe("local-dev");
     expect(
       await p.$$eval('.den-rail [tabindex="0"]', (e) =>
         e.map((x) => (x as HTMLElement).dataset.nav),
       ),
-    ).toEqual(["server-agent"]);
+    ).toEqual(["local-dev"]);
     await p.context().close();
   });
 

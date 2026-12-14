@@ -295,7 +295,8 @@ export async function startDenServer(
     serverAgent?: "never" | "started";
   } = {},
 ): Promise<StartedServer> {
-  if (o.serverAgent !== "never") markServerAgentStarted(opts.env);
+  if (o.serverAgent !== "never" && opts.env?.DEN_TEST_INSTALL !== "1")
+    markServerAgentStarted(opts.env);
   const root = o.root ?? opts.env?.DEN_ROOT ?? String(opts.cwd ?? "");
   if (!root) throw new Error("startDenServer: no root to know it by");
   const want = real(root);
