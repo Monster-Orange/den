@@ -19,7 +19,7 @@ import {
   helperRowsHtml,
   helperToggleHtml,
 } from "/agent-helpers.js";
-import { orderGroup, orderable } from "/agent-order.js";
+import { listOrderable, orderGroup } from "/agent-order.js";
 import {
   CLI,
   SERVER_WS,
@@ -587,7 +587,7 @@ function attnParts(r, attn) {
 }
 
 const sortRow = (r, html) =>
-  orderable(r, SERVER_WS)
+  listOrderable(r, SERVER_WS, st.by === "mine")
     ? `<div data-sort-row="${esc(r.agent)}" data-sort-ws="${esc(r.workspace)}">${html}</div>`
     : html;
 
@@ -788,7 +788,7 @@ const groupOf = (r) =>
 
 const gripHtml = (r) =>
   st.by !== "group" &&
-  orderable(r, SERVER_WS) &&
+  listOrderable(r, SERVER_WS, st.by === "mine") &&
   (r.pinned || st.by === "mine" || inStopped(r) || groupOf(r).length > 0)
     ? `<span class="agrip" data-grip="" role="img" aria-label="${esc(t("ag.ord.gripOne", { id: displayName(r) }))}" title="${esc(t("ag.ord.grip"))}">⠿</span>`
     : "";
