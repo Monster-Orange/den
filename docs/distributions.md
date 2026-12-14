@@ -5372,6 +5372,9 @@ gh ssh-key add ~/.ssh/den_agents.pub --type signing --title "Den agents"
 (`gh auth refresh -s admin:ssh_signing_key`). An agent called `git` (an
 `agents.git` block with only `grants`) is still an agent.
 
+Setting up a machine account for agents, and giving one agent its own:
+[agents-machine-account.md](agents-machine-account.md).
+
 An agent's commits carry the agents' own name and email, never yours:
 `agents.github.name` and `.email`, else `agents.git`'s, else Den's agents
 identity. An agent's git refuses a signature with any other key before the

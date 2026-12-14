@@ -207,7 +207,7 @@ export interface AgentsResolved extends Resolved {
   agentSandbox: AgentSandboxFn;
   sessionTmp: () => string | undefined;
   sessionTmpBase: string;
-  agentSigning: (cwd: string) => AgentSigning | undefined;
+  agentSigning: (cwd: string, agentId?: string) => AgentSigning | undefined;
   agentCommitEnv: ReturnType<typeof agentCommitDeps>["agentCommitEnv"];
   mcpNotReadFromOrg: () => string[];
   distRoot: () => string;
@@ -601,7 +601,7 @@ export function resolveAgentsDeps(d: AgentsDeps): AgentsResolved {
             agentId,
             sockets: (d.agentsConfig ?? (() => readAgentsConfig()))()
               .sandboxSockets,
-            readableFiles: commit.signingReadFiles(),
+            readableFiles: commit.signingReadFiles(agentId),
             trailReadable: agentsMayReadTrail(
               (d.agentsConfig ?? (() => readAgentsConfig()))(),
               base.stateDir(),
