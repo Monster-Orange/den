@@ -79,6 +79,7 @@ import {
   rowHelpers,
   type AgentRow,
 } from "../agents/agent-ops.js";
+import { standingOf } from "../agents/standing-row.js";
 import type { AgentRecord, Override } from "../shared/agents/records.js";
 import { state as sessionState } from "./sessions-command.js";
 import { recordAction } from "../logs-audit/audit.js";
@@ -414,6 +415,7 @@ export interface ListedSession extends BlockedRow {
   tokenRevoked?: boolean;
   waiting?: boolean;
   waitingWhy?: string;
+  dialog?: ReturnType<typeof dialogFields>["dialog"];
   activity?: "working" | "idle";
   trustDeclined?: true;
   handoffOnFile?: true;
@@ -683,6 +685,7 @@ export function listedSessions(
       ...(r.trustDeclined ? { trustDeclined: true as const } : {}),
       ...(r.handoffOnFile ? { handoffOnFile: true as const } : {}),
       ...(r.restartFailed ? { restartFailed: { ...r.restartFailed } } : {}),
+      ...standingOf(r),
       ...(() => {
         const w = (d.hubWork ?? agentHubWork)(rec.id);
         return w ? { hubWork: w } : {};

@@ -1,5 +1,6 @@
 
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
+import { startCopyRetry } from "../../edge/live-sync-timer.js";
 import {
   takeTestInstallLaunchFlag,
   takeTestResolveLaunch,
@@ -237,7 +238,7 @@ import {
   ensureSnapshot,
   readPageBefore,
   searchSystemHistory,
-  pruneDeadSnapshots,
+  pruneDeadSnapshotsAtStart,
   isSafeServiceName,
   tailArgv,
 } from "../../logs-audit/log-history.js";
@@ -269,12 +270,8 @@ import {
 import { reapDeadDaemons } from "../../projects/daemon-reaper.js";
 import { runningDockerNamesAsync } from "../../projects/environment-manager/opctl.js";
 import { restoreNote } from "../../updates/restore-note.js";
-import {
-  localPin,
-  roleDeps,
-  remoteVersion,
-  syncPin,
-} from "../../updates/distribution-pin.js";
+import { roleDeps, syncPin } from "../../updates/distribution-pin.js";
+import { followDeps } from "../../updates/team-settings.js";
 import { servicesRestoreOnBoot } from "../../projects/environment-manager/restore-on-boot.js";
 import { queueConfig, restartQueue } from "./restart-queue-service.js";
 import {
@@ -755,10 +752,8 @@ import {
   type AgentPrefsBody,
 } from "./agents-layout-pref.js";
 import {
-  bellFoldDays,
-  bellKinds,
-  patchBellFoldDays,
-  patchBellKinds,
+  bellSettings,
+  patchBell,
 } from "../../notifications/bell-prefs.js";
 import {
   forgetHubToken,
@@ -775,9 +770,8 @@ import {
   patchHubDeliveryPrefs,
 } from "../../hub-link/hub-loop.js";
 import {
-  patchPinCommit,
+  patchUpdatePrefs,
   serverAgentSettings,
-  patchSelfUpdate,
 } from "../../updates/pin-commit-setting.js";
 import { serverHubAgentTokens } from "../../hub-link/hub-agent-tokens.js";
 import { syncAgentGrantNote } from "../../hub-link/hub-agent-grant.js";
@@ -7694,7 +7688,7 @@ async function handleRequest(
       const proc = testRunner.spawnStreaming(
         logSource.cmd,
         [],
-        { ...process.env },
+        commandEnv(),
         (line) => {
           if (confirmed) {
             emit({ type: "line", text: line });
@@ -9274,8 +9268,7 @@ async function handleRequest(
         shell: shellPrefs(user.shell, pinProjects()),
         ...agentPrefs(user),
         coach_counts: coachCounts(user),
-        bell_kinds: bellKinds(user),
-        bell_fold_days: bellFoldDays(user),
+        ...bellSettings(user),
         alerts: alertSettings(user),
         editor_open: editorOpen(user),
         distribution: distributionSettings(getDistRoot()),
@@ -9360,6 +9353,7 @@ async function handleRequest(
           agents_git_email?: unknown;
           bell_kinds?: unknown;
           bell_fold_days?: unknown;
+          bell_dialog_minutes?: unknown;
           alerts?: unknown;
           editor_open?: unknown;
           hub_allow_tools?: unknown;
@@ -9370,6 +9364,7 @@ async function handleRequest(
           agents_default_mode?: unknown;
           server_agent_self_update?: unknown;
           server_agent_pin_commit?: unknown;
+          server_agent_team_version?: unknown;
           local_dev?: unknown;
           cli_tabs?: unknown;
           log_window_lines?: unknown;
@@ -9495,10 +9490,13 @@ async function handleRequest(
         const mode = patchDefaultMode(user, body.agents_default_mode);
         if (!mode.ok) return send400(res, mode.error);
         const modesChanged = mode.changed;
-        const own = patchSelfUpdate(user, body.server_agent_self_update);
+        const own = patchUpdatePrefs(
+          user,
+          body.server_agent_self_update,
+          body.server_agent_pin_commit,
+          body.server_agent_team_version,
+        );
         if (!own.ok) return send400(res, own.error);
-        const pin = patchPinCommit(user, body.server_agent_pin_commit);
-        if (!pin.ok) return send400(res, pin.error);
         if (
           body.approvals_policy !== undefined ||
           body.approvals_watch !== undefined ||
@@ -9577,14 +9575,13 @@ async function handleRequest(
         if (!ap.ok) return send400(res, ap.error);
         const co = patchCoachPrefs(user, body.coach_counts, body.coach);
         if (!co.ok) return send400(res, co.error);
-        if (body.bell_kinds !== undefined) {
-          const k = patchBellKinds(user, body.bell_kinds);
-          if (!k.ok) return send400(res, k.error);
-        }
-        if (body.bell_fold_days !== undefined) {
-          const f = patchBellFoldDays(user, body.bell_fold_days);
-          if (!f.ok) return send400(res, f.error);
-        }
+        const bell = patchBell(
+          user,
+          body.bell_kinds,
+          body.bell_fold_days,
+          body.bell_dialog_minutes,
+        );
+        if (!bell.ok) return send400(res, bell.error);
         if (body.alerts !== undefined) {
           const a = patchAlerts(user, body.alerts);
           if (!a.ok) return send400(res, a.error);
@@ -9772,8 +9769,7 @@ async function handleRequest(
           ...agentGitSettingsData(user),
           ...agentPrefs(user),
           coach_counts: coachCounts(user),
-          bell_kinds: bellKinds(user),
-          bell_fold_days: bellFoldDays(user),
+          ...bellSettings(user),
           alerts: alertSettings(user),
           editor_open: editorOpen(user),
           embed: embedSettings(user),
@@ -10713,13 +10709,7 @@ void CRASH_GATE.then(() => {
     startUpdateCheck();
     startHeldWritesBell();
     startEnvHoldAsk();
-    void pruneDeadSnapshots()
-      .then((n) => {
-        if (n > 0) serverLog(`Pruned ${n} orphaned log-history snapshot(s)`);
-      })
-      .catch((e: unknown) =>
-        serverLog(`Log-history snapshot prune failed: ${String(e)}`),
-      );
+    pruneDeadSnapshotsAtStart(serverLog);
     startSandboxOnAsk();
     void ownerNameFromGithub({
       api: GITHUB.api,
@@ -10741,6 +10731,7 @@ void CRASH_GATE.then(() => {
       EDGE_TRUST.held = (e as Error).message;
     });
     startContextWatch({ log: (l) => serverLog(`  ${l}`, "warn") });
+    startCopyRetry(readEdgeConfig);
     try {
       noteKeepRunningOffer(notificationDeps().store, getStateDir(), {
         installed: installedServiceMode,
@@ -10915,7 +10906,7 @@ void CRASH_GATE.then(() => {
         const watch = await import("../../github/github-watch-service.js");
         const { ghGraphql } = await import("../../github/watch/gh-http.js");
         const { runGh } = await import("../../reports/report-routes.js");
-        (await import("../../coach/stuck-watch.js")).startStuckWatch({
+        (await import("./stuck-start.js")).startStuckWatch({
           stateDir: getStateDir(),
           settings: coachSettingsNow,
           repos: () =>
@@ -11130,10 +11121,8 @@ function startUpdateCheck(): void {
             `${ENGINE_PACKAGE}@latest`,
             getDistRoot(),
           ),
-        pinned: () => localPin(getDistRoot(), ENGINE_PACKAGE),
-        remotePin: () =>
-          remoteVersion(getDistRoot(), ENGINE_PACKAGE, u.runCommand),
         ...roleDeps(readServerAgentConfig, notificationDeps),
+        ...followDeps(getDistRoot, u.runCommand, approvalDeps, updateAskTtlMs),
         mode: () => (selfUpdateAuto() ? "auto" : "ask"),
         cantUpdate: () =>
           u.updateProblem(getDistRoot(), getEngineRoot(), ENGINE_PACKAGE),
@@ -11347,7 +11336,7 @@ function startUpdateCheck(): void {
         notice: (version, text, msg) => {
           try {
             const store = notificationDeps().store;
-            const ask = msg.key === "bell.m.updateOut";
+            const ask = /updateOut|teamMovedAsk/.test(msg.key);
             if (ask) store.remove(isUpdateAsk);
             store.add({
               kind: ask ? "decision" : "service",

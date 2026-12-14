@@ -265,6 +265,8 @@
     "tests/unit/cli/edge-owner-guard.integration.test.ts": [
       "src/edge/up.ts",
       "src/edge/config.ts",
+      "src/projects/stacks/claims.ts",
+      "src/projects/stacks/runtime.ts",
       "src/projects/stack-command.ts"
     ],
     "tests/unit/cli/edge-rejoin.integration.test.ts": [
@@ -2265,6 +2267,7 @@
         "src/page-kit/ui/den-kit.js",
         "src/page-kit/ui/popover.js",
         "src/shared/health/rollup-rule.js",
+        "src/ui/server/public/bell-links.js",
         "src/ui/server/public/bell.js",
         "src/ui/server/public/health-fit.js",
         "src/ui/server/public/health-rollup.js",
@@ -2969,6 +2972,7 @@
         "tests/unit/hub-link/hub-change.test.ts",
         "tests/unit/hub-link/hub-connect-648.test.ts",
         "tests/unit/hub-link/hub-connect-review.test.ts",
+        "tests/unit/hub-link/hub-follow.test.ts",
         "tests/unit/hub-link/hub-groups.test.ts",
         "tests/unit/hub-link/hub-plan-creates.test.ts",
         "tests/unit/hub-link/hub-project-sync.test.ts",
@@ -3032,6 +3036,7 @@
         "tests/unit/scripts/release-tree.test.ts",
         "tests/unit/scripts/review-ok.test.ts",
         "tests/unit/scripts/train-cut.test.ts",
+        "tests/unit/scripts/train-promote.test.ts",
         "tests/unit/server/keep-running-routes.test.ts",
         "tests/unit/shared/managed-repos-org.test.ts",
         "tests/unit/test-infra/release-promote.test.ts"
@@ -3393,6 +3398,7 @@
         "tests/unit/test-infra/gate-142-stubs.test.ts",
         "tests/unit/test-infra/gate-143-runner.test.ts",
         "tests/unit/test-infra/gate-1668-clauses.test.ts",
+        "tests/unit/test-infra/gate-2276-clauses.test.ts",
         "tests/unit/test-infra/gate-252-runner.test.ts",
         "tests/unit/test-infra/gate-2567-clauses.test.ts",
         "tests/unit/test-infra/gate-380-runner.test.ts",
@@ -3836,6 +3842,11 @@
       "why": "tests that run scripts/test-health.mjs"
     },
     {
+      "when": ["scripts/train-alert.mjs"],
+      "run": ["tests/unit/scripts/train-alert.test.ts"],
+      "why": "tests that run scripts/train-alert.mjs"
+    },
+    {
       "when": ["scripts/train-cut.mjs"],
       "run": ["tests/unit/scripts/train-cut.test.ts"],
       "why": "tests that run scripts/train-cut.mjs"
@@ -3844,6 +3855,11 @@
       "when": ["scripts/train-pr.mjs"],
       "run": ["tests/unit/scripts/train-cut.test.ts"],
       "why": "tests that run scripts/train-pr.mjs"
+    },
+    {
+      "when": ["scripts/train-promote.mjs"],
+      "run": ["tests/unit/scripts/train-promote.test.ts"],
+      "why": "tests that run scripts/train-promote.mjs"
     },
     {
       "when": ["scripts/typecheck-tests.mjs"],
@@ -3926,6 +3942,11 @@
       "when": ["gate/1668.mjs"],
       "run": ["tests/unit/test-infra/gate-1668-clauses.test.ts"],
       "why": "tests that load gate/1668.mjs"
+    },
+    {
+      "when": ["gate/2276.mjs"],
+      "run": ["tests/unit/test-infra/gate-2276-clauses.test.ts"],
+      "why": "tests that load gate/2276.mjs"
     },
     {
       "when": ["gate/2465.mjs"],
@@ -4134,7 +4155,9 @@
       "when": [
         "src/edge/config.ts",
         "src/edge/up.ts",
-        "src/projects/stack-command.ts"
+        "src/projects/stack-command.ts",
+        "src/projects/stacks/claims.ts",
+        "src/projects/stacks/runtime.ts"
       ],
       "run": ["tests/unit/cli/edge-owner-guard.integration.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -5062,6 +5085,7 @@
     {
       "when": [
         "src/notifications/attention.ts",
+        "src/notifications/bell-post.ts",
         "src/notifications/bell-prefs.ts",
         "src/sessions/bell.ts"
       ],
@@ -5573,7 +5597,7 @@
     {
       "when": [
         "src/agents/lifecycle-cli.ts",
-        "src/agents/relaunch-cli.ts",
+        "src/agents/not-back-cli.ts",
         "src/agents/ticks-cli.ts",
         "src/gate/pillars/browser/setup.ts",
         "src/gate/pillars/security/run.ts",

@@ -15,7 +15,12 @@ import {
 } from "../../../src/edge/render.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
 import { startDenServer, stopServer } from "../../child-servers.js";
-import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
+import {
+  dockerOk,
+  dockerShareTmp,
+  freePort,
+  onHostFolder,
+} from "./helpers/docker-edge.js";
 
 const ENGINE = path.join(__dirname, "../../..");
 const TSX = path.join(ENGINE, "node_modules", ".bin", "tsx");
@@ -193,7 +198,7 @@ async function startEdge(
       "-v",
       `${path.dirname(edgeYml())}:/etc/edge/dynamic:ro`,
       image,
-      ...edgeCommand(cfg()),
+      ...onHostFolder(edgeCommand(cfg())),
     ],
     { stdio: "ignore", timeout: 240_000 },
   );

@@ -2536,6 +2536,8 @@
       "Den はいったん止まり、同じアドレスで、いまインストールされているバージョンのまま再び起動します。",
     "ap.det.den.carryOn":
       "エージェントとターミナルはそのまま続きます。開いているページは再接続します。",
+    "ap.det.den_restart.pull":
+      "まず Den はディストリビューションの最新の設定を取り込みます (fast-forward のみ)。",
     "ap.det.den_restart.told":
       "頼んだエージェントには、Den が戻ったときに知らせます。",
     "ap.det.den_update.latest":
@@ -3339,6 +3341,7 @@
       "この種類だけです。アクティビティ記録には残ります。設定でいつでもオンに戻せます。",
     "bell.askYes": "表示しない",
     "bell.cancel": "キャンセル",
+    "bell.screen": "画面",
     "bell.undo": "元に戻す",
     "bell.undoMsg": "「{kind}」を表示しなくなりました。",
     "bell.clearRead": "既読を消去",
@@ -3367,6 +3370,18 @@
     "bell.m.pick": "{n} 件のプロジェクトで選択が必要です",
     "bell.m.hubMoved":
       "プロジェクト {project} は {hub} に移動しました。リンクを保つには、このインストールをその Hub に切り替えてください。",
+    "bell.m.hubFollowed":
+      "Hub は {url} に移転しました",
+    "bell.m.hubFollowBadAddress":
+      "Hub が示した新しいアドレスは単純な https アドレスではありません（{url}）。Den は以前のアドレスを使い続けます。",
+    "bell.m.hubFollowNoChallenge":
+      "Hub は新しいアドレスを確認するための証明を返しませんでした（{url}）。Den は以前のアドレスを使い続けます。",
+    "bell.m.hubFollowUnproven":
+      "新しいアドレスは同じ Hub であることを証明できませんでした（{url}）。Den は以前のアドレスを使い続けます。",
+    "bell.m.hubFollowMovedBack":
+      "Hub が過去 24 時間以内に離れたアドレスを示しました（{url}）。Den は以前のアドレスを使い続けます。",
+    "bell.m.hubFollowNotSaved":
+      "Den は Hub の新しいアドレスを保存できませんでした（{url}）。Den は以前のアドレスを使い続けます。",
     "bell.pickBody":
       "Den はどの Hub プロジェクトが合うか判断できません。クリックして選んでください。それまで何も保存されません。",
     "bell.m.hostRestarted":
@@ -3406,6 +3421,13 @@
     "bell.m.heldAllow": "{name} があなたの許可を待っています: {what}",
     "bell.m.heldWithdrawn":
       "{name} が依頼を取り下げました: {what}。理由: {reason}",
+    "bell.m.trainStopped": "リリーストレインは {step} で停止しました（{code}）。",
+    "bell.m.trainStoppedAgent":
+      "{name}: リリーストレインは {step} で停止しました（{code}）。",
+    "bell.m.quarantineExpiringAgent":
+      "{name}: 不安定として隔離したテストが {expires} に期限切れになります: {file}",
+    "bell.m.quarantineExpiring":
+      "不安定として隔離したテストが {expires} に期限切れになります: {file}",
     "bell.m.gateLapsed":
       "{name} の {kind} ゲート枠「{label}」が失効しました: 更新されず、見積もりを過ぎました。次の実行が始まりました。",
     "bell.m.vschedPass": "{env} の予定実行: {n} 件のチェックが通りました。",
@@ -3435,10 +3457,14 @@
       "dev タグ {id} は {minutes} 分間ベッドの判定がありません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckBed":
       "ベッド PASS {id} は {minutes} 分間プロモートされていません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
+    "bell.m.stuckRefused":
+      "リリース {id} は {minutes} 分前に {step} で拒否されました（{code}）。担当: {owner}。リンク: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckPromote":
       "プロモート {id} は {minutes} 分間 npm バージョンがありません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckWaiting":
       "{owner} はリリース手順 {id} を持ったまま {minutes} 分あなたを待っています。開く: {line}。代理: {backup}。代理が引き継ぎますか？",
+    "bell.m.stuckDialog": "{name} があなたを待っています: {line}",
+    "bell.m.stuckDialogs": "{n} 件のエージェントがあなたを待っています",
     "bell.m.capHeld":
       "{name} は起動しませんでした: {limit} のうち {n} のエージェントが動いています（{key}）。1 つ止めるか、{key} を上げてください。",
     "bell.m.managedFiles":
@@ -3532,6 +3558,13 @@
       "__DEN_TITLE__ を {v} に更新できず、元に戻す処理も失敗しました: __DEN_TITLE__ {from} は起動しない可能性があります。{root} でバージョンを {from} に戻し、そこで npm install を実行してください。理由: {why}",
     "bell.m.noMaintainer":
       "この __DEN_TITLE__ のバージョンを管理する人がいないため、新しいリリースには追従しません",
+    "bell.m.teamMoved": "{who} がこの __DEN_TITLE__ を {v} に移しました",
+    "bell.m.teamMovedAsk":
+      "{who} がこの __DEN_TITLE__ を {v} に移しました。都合のよいときに更新を許可してください",
+    "bell.m.settingsChanged":
+      "{who} がこの __DEN_TITLE__ の設定を変更しました。__DEN_TITLE__ の再起動が必要です",
+    "bell.m.settingsBlocked":
+      "{who} がこの __DEN_TITLE__ の設定を変更しましたが、__DEN_TITLE__ は取り込めませんでした: {why}",
     "bell.m.updateFailed": "__DEN_TITLE__ を {v} に更新できませんでした: {why}",
     "bell.m.updateWaits":
       "__DEN_TITLE__ の {v} への更新は待機中です: __DEN_TITLE__ エージェントがあなたの許可を待っています",
@@ -4965,6 +4998,9 @@
     "set.notifications.shared": "あなたに共有",
     "set.notifications.shared.d":
       "エージェントがあなたに文書またはモックを共有しました。",
+    "set.notifications.dialog_minutes": "ダイアログで停止とみなすまでの分数",
+    "set.notifications.dialog_minutes.d":
+      "ターミナルに答えられない選択肢が出たまま、この時間ターンがないエージェントをベルに表示します。",
     "set.notifications.fold_days": "次より古い項目をたたむ",
     "set.notifications.fold_days.d":
       "古い項目は「N日より古い通知」に移ります。何も削除されません。",
@@ -5693,3 +5729,23 @@
     "ag.startMore": "エージェントを開始するその他の方法",
   };
 })((window.denMessages = window.denMessages || {}));
+
+(function (m) {
+  Object.assign(m.ja, {
+    "set.server.team_version": "管理者がこの __DEN_TITLE__ を新しいバージョンに移したとき",
+    "set.server.team_version.d":
+      "通知のみ: ベルでお知らせし、更新は好きなときに行います。確認してから更新: まず __DEN_TITLE__ が確認し、そのあとエージェントのターンの合間に更新して再起動します。自動で更新: エージェントのターンの合間に更新して再起動します。オフ: 何も起きません。管理者の __DEN_TITLE__ はこれではなく npm に従います。",
+    "set.server.team_version.o.notify": "通知のみ",
+    "set.server.team_version.o.ask": "確認してから更新",
+    "set.server.team_version.o.auto": "自動で更新",
+    "set.server.team_version.o.off": "オフ",
+    "set.server.team_version.find": "更新 アップデート 管理者 バージョン 追従 通知",
+    "set.server.maintainer": "この __DEN_TITLE__ のバージョンの管理者",
+    "set.server.maintainer.d":
+      "全員のバージョンを動かすのは1人です。その人の __DEN_TITLE__ が npm を見てピンをコミットし、ほかの __DEN_TITLE__ はそれに従います。交代するには、プルリクエストで名前を変えます。",
+    "set.server.maintainer.find": "管理者 メンテナー バージョン 追従",
+    "set.ui.maint.me": "この __DEN_TITLE__ のバージョンはあなたが管理しています",
+    "set.ui.maint.by": "管理者: @{login}",
+    "set.ui.maint.none": "この __DEN_TITLE__ のバージョンを管理する人はいません",
+  });
+})(window.denMessages);
