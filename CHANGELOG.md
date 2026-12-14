@@ -17,6 +17,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The Agents page offers the Standing view again (issue 2646). Its list now says which agents are standing, which one is the point of contact, and each one's conversation number.
 - A finished GitHub watch, or another message Den types for an agent, no longer arrives many times over in one message when the agent is too busy to read its input. Den no longer clears and types it again blind: it waits for its own text to show, then presses Enter (issue 2645).
 - A pop-up's failure or working card no longer shows unstyled for a moment the first time on a page, most visible on a phone or a slow connection (issue 2517). Pages now load its stylesheet with the others.
 - The steps of a queued handoff on the Agents page no longer run together, and the current step stands out (issue 2546).
