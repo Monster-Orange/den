@@ -222,8 +222,12 @@ issue the person reported. It goes to the front of its kind's waiting runs.
   run holds the browser slot. Once it has waited
   `release_pass_other_kind_minutes`, no plain cpu run starts here beyond
   that, however long it has waited, until the release run starts
-  (issue 2695). A release run that only runs on test boxes holds nothing
-  here.
+  (issue 2695). This hold only applies to a cpu run that would still be
+  running when the browser slot frees, by the holder's expected end. One
+  that would end first still starts, so a long plain browser run never
+  stops every cpu run for its whole length. Once the holder is past its
+  expected end, every new cpu run waits. A release run that only runs on
+  test boxes holds nothing here.
 - `priority_agents` (default 1) lets agents ask for it. At 0, only a person
   may. The MCP tool `gate_slot_request` takes `priority: "release"` and a
   `reason` too.

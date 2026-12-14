@@ -200,7 +200,8 @@ function besideReleaseOf(s: Partial<QueueSettings>): number {
   return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
 }
 
-type RoomRun = Pick<GateEntry, "kind" | "priority">;
+type RoomRun = Pick<GateEntry, "kind" | "priority"> &
+  Partial<Pick<GateEntry, "estimateMin" | "boxTimeScale">>;
 
 function localBrowserOf(s: Partial<QueueSettings>): number {
   const n = s.localBrowserSlots ?? GATE_DEFAULTS.localBrowserSlots;
@@ -250,22 +251,31 @@ export function localRoom(
   const slots = Math.max(1, Math.floor(s.cpuSlots));
   const besideFor = (r: RoomRun) => (r.priority ? besideRelease : beside);
   const starved = releaseStarved(entries, s, now);
-  const cap = (): number => {
+  const browserEnds = local.map(expectedEnd);
+  const runEnd = (r: RoomRun) =>
+    now + (r.estimateMin ?? 0) * (r.boxTimeScale ?? 1) * 60_000;
+  const browserFreeAt = (): number =>
+    browser < browserSlots ? now : Math.min(...browserEnds);
+  const overlapsFree = (r: RoomRun) => runEnd(r) >= browserFreeAt();
+  const cap = (r: RoomRun): number => {
     let n = slots;
     if (browser > 0) n = Math.min(n, release ? besideRelease : beside);
-    if (starved) n = Math.min(n, besideRelease);
-    if (draining !== undefined) n = Math.min(n, draining);
+    if (overlapsFree(r)) {
+      if (starved) n = Math.min(n, besideRelease);
+      if (draining !== undefined) n = Math.min(n, draining);
+    }
     return n;
   };
   return {
     fits(r: RoomRun): boolean {
       if (r.kind === "browser")
         return browser < browserSlots && cpu <= besideFor(r);
-      return cpu < cap();
+      return cpu < cap(r);
     },
     take(r: RoomRun): void {
       if (r.kind === "browser") {
         browser++;
+        browserEnds.push(runEnd(r));
         if (r.priority) release = true;
       } else cpu++;
     },

@@ -19,6 +19,7 @@ const entry = (
     box?: string;
     where?: string;
     boxesOnly?: boolean;
+    est?: number;
   } = {},
 ): GateEntry => ({
   id,
@@ -27,7 +28,7 @@ const entry = (
   label: id,
   pid: 1,
   askedAt: iso(askedMin),
-  estimateMin: 10,
+  estimateMin: o.est ?? 10,
   ...(o.granted !== undefined ? { grantedAt: iso(o.granted) } : {}),
   ...(o.release ? { priority: { for: "release" as const, reason: "r" } } : {}),
   ...(o.box ? { box: o.box } : {}),
@@ -94,5 +95,35 @@ describe("issue 2695: a waiting release browser run is not starved by cpu runs",
       entry("c1", "cpu", 2),
     ];
     expect(grants(q, GATE_DEFAULTS, at(3))).toEqual(["c1"]);
+  });
+
+  it("a cpu run that ends before a long plain browser run frees the slot still starts", () => {
+    const q = [
+      entry("plain", "browser", 0, { granted: 0, est: 300 }),
+      entry("rel", "browser", 1, { release: true }),
+      entry("c1", "cpu", 2),
+    ];
+    for (const m of [3, 60, 180, 239])
+      expect(grants(q, GATE_DEFAULTS, at(m))).toEqual(["c1"]);
+    expect(assign(q, GATE_DEFAULTS, at(60))).toEqual([{ id: "c1" }]);
+  });
+
+  it("a cpu run that would still be running when that slot frees waits", () => {
+    const q = [
+      entry("plain", "browser", 0, { granted: 0, est: 300 }),
+      entry("rel", "browser", 1, { release: true }),
+      entry("c1", "cpu", 2),
+    ];
+    expect(grants(q, GATE_DEFAULTS, at(295))).toEqual([]);
+    expect(grants(q, GATE_DEFAULTS, at(310))).toEqual([]);
+  });
+
+  it("past release_pass_other_kind_minutes, a cpu ask behind a long plain browser run still starts", () => {
+    const q = [
+      entry("plain", "browser", 0, { granted: 0, est: 300 }),
+      entry("rel", "browser", 1, { release: true }),
+      entry("rc", "cpu", 2, { release: true }),
+    ];
+    expect(grants(q, GATE_DEFAULTS, at(41))).toEqual(["rc"]);
   });
 });
