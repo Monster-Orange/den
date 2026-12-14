@@ -1,3 +1,5 @@
+import * as fs from "fs";
+import * as path from "path";
 import type { HostClient } from "../sessions/client.js";
 import {
   inputLineEmpty,
@@ -17,16 +19,28 @@ const PROMPT_MARK = /(?:^|\n)[ \t]*(?:│[ \t]*)?[>❯](?![\t\p{Zs}]*\d+[.)])/gu
 const BOX_END = /\n[ \t]*[─━╰]/u;
 const ERASE_LINE = "\x15";
 const ERASE_MAX = 60;
-const NARROW_COLUMNS = 40;
+const ERASE_MISSES = 2;
+const ERASE_WAIT_MS = 1000;
+const OURS_MIN = 8;
 const NEW_BELOW = 20;
 
 const alnum = (s: string): string => s.replace(/[^\p{L}\p{N}]/gu, "");
 
-export function boxHolds(output: string, text: string): boolean {
+function boxText(output: string): string | null {
   const screen = screenText(output);
   const mark = [...screen.matchAll(PROMPT_MARK)].pop();
-  if (!mark) return false;
-  const box = screen.slice(mark.index + mark[0].length).split(BOX_END)[0]!;
+  if (!mark) return null;
+  return screen.slice(mark.index + mark[0].length).split(BOX_END)[0]!;
+}
+
+export function onlyOurs(output: string, text: string): boolean {
+  const box = alnum(boxText(output) ?? "");
+  return box.length >= OURS_MIN && alnum(text).startsWith(box);
+}
+
+export function boxHolds(output: string, text: string): boolean {
+  const box = boxText(output);
+  if (box === null) return false;
   if (/\[Pasted [^\]\n]*\]/.test(box)) return true;
   const typed = alnum(box);
   return !!typed && alnum(text).includes(typed.slice(0, 40));
@@ -56,22 +70,41 @@ export async function lookUntil(
 async function eraseTyped(
   c: HostClient,
   sessionId: string,
-  text: string,
-): Promise<void> {
-  const lines = Math.min(
-    ERASE_MAX,
-    text.split("\n").length * 2 + Math.ceil(text.length / NARROW_COLUMNS),
-  );
-  for (let i = 0; i < lines; i++) {
+  rt: TypingScreen | undefined,
+): Promise<string> {
+  let now = await screenOf(c, sessionId);
+  let misses = 0;
+  for (let i = 0; i < ERASE_MAX && misses < ERASE_MISSES; i++) {
+    if (inputLineEmpty(now, rt) || typingCheck(now, rt) === "dialog") break;
+    const before = boxText(now);
     c.write(sessionId, Buffer.from(ERASE_LINE, "utf-8"));
-    await new Promise((r) => setTimeout(r, 10));
+    now = await lookUntil(
+      c,
+      sessionId,
+      ERASE_WAIT_MS,
+      (x) => boxText(x) !== before,
+    );
+    misses = boxText(now) === before ? misses + 1 : 0;
   }
+  return now;
 }
 
 export function underPrompt(output: string): number {
   const screen = screenText(output);
   const mark = [...screen.matchAll(PROMPT_MARK)].pop();
   return mark ? alnum(screen.slice(mark.index + mark[0].length)).length : 0;
+}
+
+export function boxAsPressed(output: string): string {
+  return alnum(boxText(output) ?? "");
+}
+
+export function underAsPressed(output: string): string {
+  const screen = screenText(output);
+  const mark = [...screen.matchAll(PROMPT_MARK)].pop();
+  return mark
+    ? screen.slice(mark.index + mark[0].length).replace(/[^\p{L}]/gu, "")
+    : "";
 }
 
 export function sameBox(output: string, text: string, under: number): boolean {
@@ -96,7 +129,8 @@ export interface Unsent {
   covered?: boolean;
   seen?: boolean;
   pressed?: number;
-  pressedScreen?: string;
+  pressedBox?: string;
+  pressedUnder?: string;
 }
 
 function mayStillBeThere(
@@ -110,6 +144,42 @@ function mayStillBeThere(
 }
 
 export const unsent = new Map<string, Unsent>();
+
+const typedFile = (stateDir: string): string =>
+  path.join(stateDir, "typed-unsent.json");
+
+function typedOnDisk(stateDir: string): Record<string, Unsent> {
+  try {
+    return JSON.parse(fs.readFileSync(typedFile(stateDir), "utf-8"));
+  } catch {
+    return {};
+  }
+}
+
+export function recallTyped(
+  stateDir: string,
+  sessionId: string,
+): Unsent | undefined {
+  const left = unsent.get(sessionId) ?? typedOnDisk(stateDir)[sessionId];
+  if (left) unsent.set(sessionId, left);
+  return left;
+}
+
+export function keepTyped(
+  stateDir: string,
+  sessionId: string,
+  left: Unsent | undefined,
+): void {
+  const all = typedOnDisk(stateDir);
+  if (left) {
+    unsent.set(sessionId, left);
+    all[sessionId] = left;
+  } else {
+    unsent.delete(sessionId);
+    delete all[sessionId];
+  }
+  fs.writeFileSync(typedFile(stateDir), JSON.stringify(all), { mode: 0o600 });
+}
 
 export function ownTextShown(
   left: Unsent,
@@ -131,24 +201,29 @@ export async function settleOwnText(
     left: Unsent;
     said: string;
     check: TypingCheck;
+    forget: () => void;
     held?: () => boolean;
   },
 ): Promise<{ said: string; check: TypingCheck } | null> {
   const { left, said, check } = o;
   const found = { said, check };
-  const shown = ownTextShown(left, said, rt);
-  if (shown && !left.seen && !left.covered && !o.held?.()) {
-    await eraseTyped(c, sessionId, left.text);
-    const empty = await lookUntil(c, sessionId, SEEN_MS, (x) =>
-      inputLineEmpty(x, rt),
-    );
+  const nothingNewUnder =
+    left.pressed === undefined || underPrompt(said) <= left.pressed + NEW_BELOW;
+  const notAnEcho = !left.seen || boxAsPressed(said) !== left.pressedBox;
+  if (
+    onlyOurs(said, left.text) &&
+    notAnEcho &&
+    nothingNewUnder &&
+    !o.held?.()
+  ) {
+    const empty = await eraseTyped(c, sessionId, rt);
     if (!inputLineEmpty(empty, rt)) return null;
-    unsent.delete(sessionId);
+    o.forget();
     return { said: empty, check: typingCheck(empty, rt) };
   }
   if (check !== "ok") return found;
-  if (shown || mayStillBeThere(left, said, rt))
+  if (ownTextShown(left, said, rt) || mayStillBeThere(left, said, rt))
     return { ...found, check: "not_at_prompt" };
-  unsent.delete(sessionId);
+  o.forget();
   return found;
 }
