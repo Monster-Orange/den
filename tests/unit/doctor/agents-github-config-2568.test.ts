@@ -13,6 +13,11 @@ afterEach(() => {
 async function code(section: string, line: string): Promise<string> {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "den-gh-doc-2568-"));
   dirs.push(home);
+  const bin = path.join(home, "bin");
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, "gh"), "#!/bin/sh\necho octo\n", {
+    mode: 0o755,
+  });
   fs.writeFileSync(
     path.join(home, ".gitconfig"),
     `[http "${section}"]\n\t${line}\n`,
@@ -20,7 +25,7 @@ async function code(section: string, line: string): Promise<string> {
   const r = await agentGithubAccount({
     source: "env:GH_2568",
     env: {
-      PATH: "/usr/bin:/bin",
+      PATH: `${bin}:/usr/bin:/bin`,
       HOME: home,
       GIT_CONFIG_NOSYSTEM: "1",
       GH_2568: "fake-gh-token-2568-doctor",
@@ -51,6 +56,6 @@ describe("issue 2568 part 3: git config that beats the agents' token", () => {
     ["https://example.org/acme", "followRedirects = true"],
     ["https://example.org/acme", "extraheader = X-Probe: 1"],
   ])("%s with %s is left alone", async (section, line) => {
-    expect(["header", "redirect"]).not.toContain(await code(section, line));
+    expect(await code(section, line)).toBe("account");
   });
 });

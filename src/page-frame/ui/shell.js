@@ -4741,20 +4741,6 @@
     "ag.signIn": "on {label}",
     "ag.signIn.tip":
       "It signs in with {label}, whose token is in this install's secrets store, so it keeps running after logout.",
-    "ag.githubToken.unreadable":
-      "GitHub token can't be used: Den can't read the secret its setting names.",
-    "ag.githubToken.badSource":
-      "GitHub token can't be used: its setting doesn't say where the token is.",
-    "ag.githubToken.row":
-      "GitHub token can't be used",
-    "ag.githubToken.fix":
-      "Fix in Settings › Secrets",
-    "ag.githubToken.then":
-      ", then restart this agent.",
-    "ag.githubToken.own":
-      "This agent has its own GitHub identity: ask your Den agent to set its token again, then restart it.",
-    "ag.githubToken.tip":
-      "git and gh are refused on github.com for this agent, and it does not use your login. {reason}",
     "ag.hub.bound": "Verified on Hub",
     "ag.hub.bound.tip":
       "It calls Hub with its own token, so Hub counts its work and approvals as its own.",

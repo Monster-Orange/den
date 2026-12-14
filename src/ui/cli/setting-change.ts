@@ -32,10 +32,7 @@ import {
 import * as pin from "../../updates/pin-commit-setting.js";
 import { patchAlerts } from "../../notifications/alerts.js";
 import { checkIntent } from "../../shared/agents/permissions.js";
-import {
-  AGENT_GIT_SETTING_KEYS,
-  patchAgentGitSetting,
-} from "../../shared/agents/git-signing.js";
+import { AGENT_GIT_SETTING_KEYS, AGENT_GIT_SETTING_PATHS } from "../../shared/agents/git-signing.js";
 import { AGENT_GITHUB_KEYS, AGENT_GITHUB_SETTING_PATHS } from "../../secrets/agent-github-setting.js";
 import { patchMachineName } from "../../shared/cli-command.js";
 import { patchEditorOpen } from "../../projects/editor-open-pref.js";
@@ -756,10 +753,7 @@ const FIELD_KEYS: readonly {
   },
   ...coach.COACH_FIELDS,
   ...AGENT_GITHUB_SETTING_PATHS,
-  ...(["name", "email"] as const).map((k) => ({
-    key: `agents.git.${k}`,
-    patch: ((u, v) => patchAgentGitSetting(u, k, v)) as FieldPatch,
-  })),
+  ...AGENT_GIT_SETTING_PATHS,
   {
     key: "server_agent.self_update",
     also: ["server_agent.self_update_from"],

@@ -83,6 +83,14 @@ export function patchAgentGitSetting(
   return { ok: true };
 }
 
+export const AGENT_GIT_SETTING_PATHS = (["name", "email"] as const).map(
+  (k) => ({
+    key: `agents.git.${k}`,
+    patch: (user: Record<string, unknown>, v: unknown) =>
+      patchAgentGitSetting(user, k, v),
+  }),
+);
+
 export function agentGitSettingsData(user: object): {
   agents_git_name: string | null;
   agents_git_email: string | null;
