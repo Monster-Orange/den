@@ -106,3 +106,35 @@ describe("a reply to a send, as the runtime records it", () => {
     ).toBe(1);
   });
 });
+
+describe("the runtime's own meta turns", () => {
+  it("are not the person's prompt and answer no ask", async () => {
+    const stats = await mineAsks(
+      transcript([
+        {
+          type: "assistant",
+          timestamp: iso(T0),
+          message: {
+            content: [
+              {
+                type: "tool_use",
+                id: "q1",
+                name: "mcp__den__ask_human",
+                input: { question: "1. Ship it?" },
+              },
+            ],
+          },
+        },
+        {
+          type: "user",
+          isMeta: true,
+          timestamp: iso(T0 + MIN),
+          message: { content: "Base directory for this skill: /tmp/x" },
+        },
+      ]),
+    );
+    expect(stats.prompts).toEqual([]);
+    expect(stats.asks[0].answeredAt).toBeUndefined();
+  });
+});
+
