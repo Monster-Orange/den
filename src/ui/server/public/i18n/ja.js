@@ -383,7 +383,7 @@
     "org.title": "組織: {title}",
     "org.titleId": "組織: {title} ({id})",
     "ws.all": "すべてのアクティブ",
-    "ws.focus": "CLI の既定",
+    "ws.focus": "デフォルトプロジェクト",
     "ws.hubChip": "Hub: {name}",
     "ws.hubChipCo": "{company} · {name}",
     "ws.hubChipTip": "{company}（{host}）に接続中。このプロジェクト: {name}。",
@@ -394,6 +394,13 @@
     "ws.hubTip":
       "このプロジェクトのエージェントは Hub の作業をこの Hub プロジェクトに保存します。プロジェクト設定で変更できます。",
     "ws.noServices": "このプロジェクトにはまだサービスがありません",
+    "ws.defaultTag": "(デフォルト)",
+    "pj.legacyRemoved": "空の default プロジェクトを削除しました。",
+    "dlg.legacyT": "プロジェクト「default」の名前を変更しますか?",
+    "dlg.legacy":
+      "「デフォルト」はプロジェクトを指す設定になり、プロジェクト名ではなくなりました。",
+    "dlg.legacyName": "新しい名前",
+    "dlg.legacyKeep": "このまま",
     "ws.noProjects": "まだプロジェクトはありません。",
     "ws.focusTip":
       "プロジェクトを指定しないと CLI のコマンドはここで実行されます。上部バーでプロジェクトを選ぶと、それが CLI の既定にもなります。",
@@ -428,7 +435,7 @@
     "set.workspace.active": "有効",
     "set.workspace.active.d":
       "このプロジェクトのサービスを実行できるかどうか。無効にするとサービスを止め、ほかはそのまま残します。",
-    "set.workspace.cli_default": "CLI の既定",
+    "set.workspace.cli_default": "デフォルトプロジェクト",
     "set.workspace.cli_default.d":
       "プロジェクトを指定しないときに den コマンドが使うプロジェクト。",
     "set.workspace.delete": "プロジェクトを削除",
@@ -436,7 +443,7 @@
       "このプロジェクトを Den から外します。フォルダー、リポジトリ、エージェントも消すかは選べます。",
     "set.ui.pa.on": "有効: サービスを実行できます",
     "set.ui.pa.off": "無効",
-    "set.ui.pa.isDefault": "CLI の既定のプロジェクトです",
+    "set.ui.pa.isDefault": "これはデフォルトのプロジェクトです",
     "set.workspace.colour.d":
       "このプロジェクトのエージェント、タブ、「宛先」の行、上部バーの表示に使う色です。「自動」なら毎回同じ色が選ばれます。あなただけのもので、共有も Hub への送信もされません。",
     "ws.manage": "プロジェクトを管理…",
@@ -490,7 +497,7 @@
     "ws.viewTitleFocus":
       "表示: 各ページに出るもの ({ws})。起動・停止・ルーティングは行いません。CLI の既定: {focus}。",
     "ws.viewFailed": "表示を変更できませんでした: {msg}",
-    "ws.focusFailed": "フォーカスを設定できませんでした: {msg}",
+    "ws.focusFailed": "デフォルトプロジェクトを変更できませんでした: {msg}",
     "org.n": "{n} 個のプロジェクト",
     from: "{d} から",
     "act.pin": "ピン留め",
@@ -694,7 +701,7 @@
     "dlg.delEmpty": "リポジトリもエージェントもありません。",
     "dlg.delRest":
       "次に、フォルダー、リポジトリ、エージェントの扱いを選びます。",
-    "dlg.cliNext": "新しい CLI 既定プロジェクト",
+    "dlg.cliNext": "新しいデフォルトプロジェクト",
     "dlg.dirT": "フォルダーも削除しますか?",
     "dlg.dir":
       "このマシンからプロジェクトのディレクトリも削除しますか?\n\n{dir}\n\nディレクトリ内のファイルはすべて削除されます。プッシュしていないコミットは失われます。",
@@ -4473,10 +4480,10 @@
     "pj.activateFirst": "先にこのプロジェクトを有効にしてください",
     "pj.noManaged": "このプロジェクトに管理対象のサービスはありません",
     "pj.active": "アクティブ",
-    "pj.makeDefault": "CLI の既定にする",
+    "pj.makeDefault": "デフォルトにする",
     "pj.deactivateLc": "無効にする",
     "pj.activateLc": "有効にする",
-    "pj.activateDefault": "有効にして CLI の既定にする",
+    "pj.activateDefault": "有効化してデフォルトにする",
     "pj.openGraph": "グラフで開く →",
     "pj.moreProject": "このプロジェクトのその他の操作",
     "pj.setup": "プロジェクト設定",

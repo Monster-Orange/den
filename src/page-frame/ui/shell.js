@@ -376,7 +376,7 @@
     "org.title": "Org: {title}",
     "org.titleId": "Org: {title} ({id})",
     "ws.all": "All active",
-    "ws.focus": "CLI default",
+    "ws.focus": "Default project",
     "ws.hubChip": "Hub: {name}",
     "ws.hubChipCo": "{company} · {name}",
     "ws.hubChipTip": "Connected to {company} ({host}). This project: {name}.",
@@ -387,6 +387,13 @@
     "ws.hubTip":
       "This project's agents file their Hub work in this Hub project. Change it in Project setup.",
     "ws.noServices": "No services in this project yet",
+    "ws.defaultTag": "(default)",
+    "pj.legacyRemoved": "Removed the empty default project.",
+    "dlg.legacyT": "Rename project “default”?",
+    "dlg.legacy":
+      "“Default” is now a setting that points at a project, not a project’s name.",
+    "dlg.legacyName": "New name",
+    "dlg.legacyKeep": "Keep as is",
     "ws.noProjects": "No projects yet.",
     "ws.focusTip":
       "CLI commands run here when you don't name a project. Picking a project in the top bar also makes it the CLI default.",
@@ -421,7 +428,7 @@
     "set.workspace.active": "Active",
     "set.workspace.active.d":
       "Whether this project's services may run. Deactivate stops them and keeps everything else.",
-    "set.workspace.cli_default": "CLI default",
+    "set.workspace.cli_default": "Default project",
     "set.workspace.cli_default.d":
       "The project the den command uses when you don't name one.",
     "set.workspace.delete": "Delete project",
@@ -429,7 +436,7 @@
       "Removes this project from Den. You choose whether its folder, repos and agents go too.",
     "set.ui.pa.on": "Active: its services may run",
     "set.ui.pa.off": "Not active",
-    "set.ui.pa.isDefault": "This is the CLI's default project",
+    "set.ui.pa.isDefault": "This is the default project",
     "set.workspace.colour.d":
       "The colour of this project's agents, tabs, To line and top bar chip. Automatic picks one, the same every time; yours only, never shared or sent to Hub.",
     "ws.manage": "Manage projects…",
@@ -705,10 +712,10 @@
     "pj.activateFirst": "Activate this project first",
     "pj.noManaged": "No managed services in this project",
     "pj.active": "active",
-    "pj.makeDefault": "Make CLI default",
+    "pj.makeDefault": "Make default",
     "pj.deactivateLc": "deactivate",
     "pj.activateLc": "activate",
-    "pj.activateDefault": "activate + make CLI default",
+    "pj.activateDefault": "activate + make default",
     "pj.openGraph": "Open in Graph →",
     "pj.moreProject": "More for this project",
     "pj.setup": "Project settings",
@@ -1408,7 +1415,7 @@
     "ws.viewTitleFocus":
       "View: what every page shows ({ws}). It starts, stops and routes nothing. CLI default: {focus}.",
     "ws.viewFailed": "Could not change the view: {msg}",
-    "ws.focusFailed": "Could not change the CLI default: {msg}",
+    "ws.focusFailed": "Could not change the default project: {msg}",
     "org.n": "{n} projects",
     "org.n.one": "{n} project",
     from: "from {d}",
@@ -1630,7 +1637,7 @@
     "dlg.delEmpty": "It has no repos or agents.",
     "dlg.delRest":
       "Next, you choose what happens to its folder, repos and agents.",
-    "dlg.cliNext": "New CLI default project",
+    "dlg.cliNext": "New default project",
     "dlg.dirT": "Delete its folder too?",
     "dlg.dir":
       "Also delete the project's directory from your machine?\n\n{dir}\n\nThis removes all files in the directory. Any unpushed commits will be lost.",

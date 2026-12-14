@@ -57,14 +57,59 @@ export function renderProjectActive(host, ctx) {
   void draw();
 }
 
+export function renderDefaultProject(host) {
+  const draw = async () => {
+    const d = await workspaces();
+    const names = Object.keys(d?.workspaces ?? {});
+    const options = names.length
+      ? names.map(
+          (n) =>
+            `<option value="${esc(n)}"${n === d.focus ? " selected" : ""}>${esc(d.workspaces[n].name ?? n)}</option>`,
+        )
+      : [`<option value="">${esc(L("ws.noneLabel", "none"))}</option>`];
+    host.innerHTML = `<select data-default-project aria-label="${esc(L("set.workspace.cli_default", "Default project"))}"${names.length ? "" : " disabled"}>${options.join("")}</select>`;
+    const pick = host.querySelector("select");
+    pick.addEventListener("change", () => {
+      pick.disabled = true;
+      act(pick.value, "use", pick)
+        .catch((err) => window.denShell?.errorToast?.(err))
+        .then(draw);
+    });
+  };
+  void draw();
+}
+
+export async function shellDefaultProject(ctx, row) {
+  const d = await workspaces();
+  const names = Object.keys(d?.workspaces ?? {});
+  return {
+    kind: "picker",
+    id: row.id,
+    label: row.label,
+    help: row.description,
+    style: "select",
+    value: d?.focus ?? "",
+    options: names.length
+      ? names.map((n) => ({ value: n, label: d.workspaces[n].name ?? n }))
+      : [{ value: "", label: L("ws.noneLabel", "none") }],
+    ...(names.length ? {} : { readOnly: true }),
+  };
+}
+
+export async function actDefaultProject(action, ctx, el, value) {
+  if (!value) return false;
+  await act(value, "use", el);
+  return true;
+}
+
 export function renderProjectCliDefault(host, ctx) {
   const ws = ctx.workspace;
   const draw = async () => {
     const d = await workspaces();
     const is = d?.focus === ws;
     host.innerHTML = is
-      ? `<span class="set-state">${esc(L("set.ui.pa.isDefault", "This is the CLI's default project"))}</span>`
-      : button(L("pj.makeDefault", "Make CLI default"), "data-pa-focus");
+      ? `<span class="set-state">${esc(L("set.ui.pa.isDefault", "This is the default project"))}</span>`
+      : button(L("pj.makeDefault", "Make default"), "data-pa-focus");
     wire(host, "[data-pa-focus]", async (b) => {
       await act(ws, "focus", b);
       await draw();
@@ -122,11 +167,11 @@ export async function shellProjectCliDefault(ctx, row) {
     label: row.label,
     help: row.description,
     status: is
-      ? L("set.ui.pa.isDefault", "This is the CLI's default project")
+      ? L("set.ui.pa.isDefault", "This is the default project")
       : undefined,
     buttons: is
       ? []
-      : [{ label: L("pj.makeDefault", "Make CLI default"), action: "focus" }],
+      : [{ label: L("pj.makeDefault", "Make default"), action: "focus" }],
   };
 }
 

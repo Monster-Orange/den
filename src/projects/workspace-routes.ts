@@ -1,3 +1,11 @@
+import {
+  answerLegacyDefault,
+  legacyDefaultState,
+  migrateLegacyDefault,
+  suggestedProjectName,
+  type LegacyDefaultAnswer,
+} from "./legacy-default.js";
+import { listRecords } from "../shared/agents/records.js";
 import { projectSettingFields } from "../shared/setting-changes.js";
 import {
   removeServiceRoute,
@@ -105,7 +113,7 @@ import {
 import { getReposRoot, readUserConfig } from "../shared/den-config.js";
 import { workspaceNameRefusal, workspaceSlug } from "./workspace-name.js";
 import { redactRemote } from "./environment-manager/git-remote.js";
-import { getDistRoot } from "../shared/paths.js";
+import { getDistRoot, getStateDir } from "../shared/paths.js";
 import {
   isMultiBlueprint,
   seedBlueprintWorkspaces,
@@ -564,12 +572,25 @@ export async function handleWorkspaceRoutes(
         const body = await readBody(req);
         const parsed = JSON.parse(body) as {
           name?: string;
-          action?: "activate" | "deactivate" | "focus" | "use" | "rename";
+          action?:
+            | "activate"
+            | "deactivate"
+            | "focus"
+            | "use"
+            | "rename"
+            | "legacy-default";
           to?: string;
+          answer?: LegacyDefaultAnswer;
         };
         if (!parsed.name) return send400(res, "name required");
         const name = resolveWorkspaceInput(parsed.name);
         const act = parsed.action ?? "use";
+        if (act === "legacy-default") {
+          const op = { op: "rename" as const, slug: name };
+          if (fixtureProjectRefused(req, res, op)) return;
+          answerLegacyDefault(parsed.answer ?? "keep", parsed.to);
+          return sendJson(res, { ok: true });
+        }
         if (fixtureProjectRefused(req, res, { op: act, slug: name })) return;
         if (act === "rename") {
           if (!readWorkspacesFile().workspaces[name])
@@ -727,6 +748,7 @@ export async function handleWorkspaceRoutes(
         return send400(res, `Invalid request: ${(e as Error).message}`);
       }
     }
+    migrateLegacyDefault(() => listRecords(getStateDir()));
     const wsFile = readWorkspacesFile();
     const reposRoot = getReposRoot();
     const resolvedDirs: Record<string, string> = {};
@@ -775,6 +797,8 @@ export async function handleWorkspaceRoutes(
     const projectColours = prefs.projectColours;
     const body = {
       ...wsFile,
+      legacyDefault: legacyDefaultState(),
+      suggestedName: suggestedProjectName(),
       resolvedDirs,
       codeWorkspacePaths,
       stackNamespaces,

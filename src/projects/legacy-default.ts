@@ -47,7 +47,7 @@ export function answerLegacyDefault(
 ): void {
   if (answer === "rename") renameWorkspace(LEGACY_DEFAULT, String(name ?? ""));
   const file = readWorkspacesFile();
-  if (answer === "undo" && file.legacy_default === "removed") {
+  if (answer === "undo" && !file.workspaces[LEGACY_DEFAULT]) {
     file.workspaces[LEGACY_DEFAULT] = { services: {} };
     file.active.push(LEGACY_DEFAULT);
     file.focus ??= LEGACY_DEFAULT;

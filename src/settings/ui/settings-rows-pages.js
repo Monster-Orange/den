@@ -8,6 +8,9 @@ import {
 import {
   renderProjectActive,
   renderProjectCliDefault,
+  renderDefaultProject,
+  shellDefaultProject,
+  actDefaultProject,
   renderProjectDelete,
   shellProjectActive,
   shellProjectCliDefault,
@@ -323,6 +326,19 @@ export const PAGE_ROWS = [
     write: (v, ctx) => ctx.shell.setNavPrefs(v),
   },
   {
+    id: "projects.default",
+    category: "projects",
+    label: "Default project",
+    description:
+      "The project the den command and agents use when you don't name one.",
+    keywords: ["default", "project", "cli"],
+    scope: "user",
+    control: { type: "custom", render: renderDefaultProject },
+    shell: shellDefaultProject,
+    act: actDefaultProject,
+    read: () => null,
+  },
+  {
     id: "shell.projectOrder",
     category: "projects",
     label: "Project order",
@@ -564,8 +580,9 @@ export const PAGE_ROWS = [
   {
     id: "workspace.cli_default",
     category: "workspace",
-    label: "CLI default",
-    description: "The project the den command uses when you don't name one.",
+    label: "Default project",
+    description:
+      "The project the den command and agents use when you don't name one.",
     keywords: ["cli", "default", "focus", "project"],
     scope: "workspace",
     control: { type: "custom", render: renderProjectCliDefault },

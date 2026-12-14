@@ -1023,7 +1023,6 @@ export class DenCliWorkspace extends DenCliChecks {
             "Project",
             "Org",
             "Active",
-            "Focus",
             "Services",
             "Type",
             ...(nsCol ? ["Stacks"] : []),
@@ -1033,12 +1032,11 @@ export class DenCliWorkspace extends DenCliChecks {
         for (const [name, cfg] of shown) {
           const ns = nsRows.get(name);
           table.push([
-            chalk.bold(name),
+            chalk.bold(name) + (name === focus ? " (default)" : ""),
             orgOfWs.get(name) ?? chalk.gray("none"),
             activeSet.has(name) ? chalk.green("✓") : "",
-            name === focus ? chalk.cyan("●") : "",
             Object.keys(cfg.services).join(", ") || chalk.gray("none"),
-            cfg.directory ? chalk.magenta("feature") : chalk.blue("default"),
+            cfg.directory ? chalk.magenta("feature") : chalk.blue("standard"),
             ...(nsCol
               ? [
                   ns?.error

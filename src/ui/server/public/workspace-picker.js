@@ -1,4 +1,3 @@
-
 export const EN_FALLBACK = {
   "ws.all": "All active",
   "ws.allN": "All active ({n})",
@@ -7,9 +6,10 @@ export const EN_FALLBACK = {
   "ws.viewTitle":
     "View: what every page shows ({ws}). A view filter only: it starts, stops and routes nothing.",
   "ws.viewTitleFocus":
-    "View: what every page shows ({ws}). It starts, stops and routes nothing. CLI default: {focus}.",
+    "View: what every page shows ({ws}). It starts, stops and routes nothing. Default project: {focus}.",
   "ws.pickTip":
-    "Picking a project here also makes it the CLI default, so __DEN_CLI__ commands run there.",
+    "Picking a project here also makes it the default, so __DEN_CLI__ commands run there.",
+  "ws.defaultTag": "(default)",
 };
 function enT(key, vars) {
   return String(EN_FALLBACK[key] ?? key).replace(/\{(\w+)\}/g, (m, k) =>
@@ -131,7 +131,10 @@ export function buildScopeMenuModel(scope, data, t = enT, locale) {
       : []),
     ...active.map((n) => ({
       value: n,
-      label: projectLabel(data, n),
+      label:
+        n === focus
+          ? `${projectLabel(data, n)} ${t("ws.defaultTag")}`
+          : projectLabel(data, n),
       checked: n === one,
       focused: n === focus,
       title: t("ws.pickTip"),

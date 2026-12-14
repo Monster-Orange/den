@@ -172,7 +172,7 @@ function wsLinkHtml(ws) {
   if (ws === SERVER_WS)
     return `<span class="wslink" data-server>${esc(t("ag.server"))}</span>`;
   const name = projName(ws);
-  return `<span class="den-pc"${pcAttr(ws)} aria-hidden="true"></span><a class="wslink" href="${esc(wsHref(ws))}" title="${esc(t("ag.goWs", { ws: name }))}">${esc(name)}</a>`;
+  return `<span class="den-pc"${pcAttr(ws)} aria-hidden="true"></span><a class="wslink" href="${esc(wsHref(ws))}" title="${esc(t("ag.goWs", { ws: name }))}">${esc(name)}</a>${st.projects?.focus === ws ? ` <span class="ws-default" data-default>${esc(t("ws.defaultTag"))}</span>` : ""}`;
 }
 
 function whereTag(r, button = false) {

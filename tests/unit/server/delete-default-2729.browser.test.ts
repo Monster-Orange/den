@@ -38,12 +38,13 @@ const onDisk = () =>
     focus?: string;
     workspaces: Record<string, unknown>;
   };
-const writeProjects = (names: string[], focus: string) =>
+const writeProjects = (names: string[], focus: string, ...also: string[]) =>
   fs.writeFileSync(
     wsFile(),
     [
-      `active: [${focus}]`,
+      `active: [${[focus, ...also].join(", ")}]`,
       `focus: ${focus}`,
+      "legacy_default: answered",
       "workspaces:",
       ...names.flatMap((n) => [`  ${n}:`, "    services: {}"]),
       "",
@@ -117,7 +118,7 @@ describe("2729: deleting default from Settings", () => {
 
   it("never preselects a turned-off default while another project exists", async () => {
     if (!browser) return;
-    writeProjects(["default", "work", "side"], "work");
+    writeProjects(["default", "work", "side"], "work", "side");
     const p = await open("/settings?project=work#workspace");
     await p.click('[data-dn-action="delete"]');
     const pick = p.locator("#pd-cli");
