@@ -132,7 +132,7 @@ function setBy(by) {
       "save",
       (headers) =>
         api("POST", "/api/settings", { agents_list_view: st.by }, { headers }),
-      { button: st.root?.querySelector(`#agl [data-by="${st.by}"]`) },
+      { button: st.root?.querySelector(`#agby [data-by="${st.by}"]`) },
     );
   paintList();
 }
@@ -2675,14 +2675,16 @@ export async function mountAgentsPage(root) {
     () => refresh(),
   );
   wireOrder(root.querySelector("#agl"));
+  root.querySelector("#agby").addEventListener("click", (e) => {
+    const by = e.target.closest("[data-by-switch] button[data-by]");
+    if (by) setBy(by.dataset.by);
+  });
   root.querySelector("#agl").addEventListener("click", (e) => {
     const sum = e.target.closest("details[data-stopped] > summary");
     if (sum) {
       saveStoppedOpen(!sum.parentElement.open);
       return;
     }
-    const by = e.target.closest("[data-by-switch] button[data-by]");
-    if (by) return void setBy(by.dataset.by);
     const now = e.target.closest("button[data-rs-now]");
     if (now) return void restartNowFor([now]);
     if (e.target.closest("button[data-rs-all]"))
