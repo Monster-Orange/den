@@ -21,7 +21,12 @@ async function listRow(ctx, name) {
 async function warns(ctx, name) {
   const row = `[data-agent="${name}"]`;
   await ctx.goto(ctx.page, "/agents");
-  await ctx.page.click(`${row} [data-act="row-more"]`, { timeout: 20000 });
+  const more = ctx.page.locator(`${row} [data-act="row-more"]`);
+  await more.waitFor({ state: "attached", timeout: 20000 });
+  const group = ctx.page.locator("details[data-stopped]");
+  if ((await group.count()) && (await group.getAttribute("open")) === null)
+    await group.locator("summary").click();
+  await more.click({ timeout: 20000 });
   await ctx.page.getByRole("menuitem", { name: "Remove", exact: true }).click();
   const dialog = ctx.page.locator("dialog[open]");
   await dialog.waitFor({ timeout: 10000 });
