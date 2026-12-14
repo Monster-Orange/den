@@ -26,7 +26,7 @@ export function accountHeldLines(records: AgentRecord[]): string[] {
   const since = held.map((r) => r.accountHeld!).sort()[0];
   return [
     "",
-    `  ⚠ ${held.length} agent${held.length === 1 ? "" : "s"} stopped on the runtime's "another account" dialog since ${localDateTime(since)}; answer it in each: ${named(held.map((r) => r.id).sort())}`,
+    `  ⚠ ${held.length} agent${held.length === 1 ? "" : "s"} stopped on the runtime's "another login" dialog since ${localDateTime(since)}; answer it in each: ${named(held.map((r) => r.id).sort())}`,
   ];
 }
 

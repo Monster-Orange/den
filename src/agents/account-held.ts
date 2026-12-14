@@ -20,7 +20,7 @@ function note(store: NotificationStore, n: number, joined: boolean): void {
     kind: "waiting",
     subject: ACCOUNT_SUBJECT,
     scope: "workspace/den-server",
-    text: `${n} agent${n === 1 ? "" : "s"} stopped: the conversation belongs to another account. Answer in each agent.`,
+    text: `${n} agent${n === 1 ? "" : "s"} stopped: the conversation belongs to another login. Answer in each agent.`,
     msg: { key: "bell.m.accountWaiting", vars: { n } },
     link: "/agents",
   });
