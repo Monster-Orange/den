@@ -192,6 +192,7 @@ describe("Settings, a waiting computer's code is typed into cells", () => {
     expect(kids.join("")).toBe("bbb-bbb");
     await expect(row.isVisible()).resolves.toBe(true);
     const field = form.locator('input[name="code"]');
+    await p.locator("#den-pair-dlg[open] #den-pair-later").click();
     await field.focus();
     await expect(
       form.locator("[data-den-code]").getAttribute("data-dn-hydrated"),
