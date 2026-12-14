@@ -211,6 +211,46 @@ const skip = () =>
 
 describe("the agents page's list", () => {
   for (const engine of ENGINES)
+    it(`${engine}: Other groups stays open across a reload, under its own key (issue 2293)`, async () => {
+      if (skip()) return;
+      const p = await open(engine, 1280, "group");
+      try {
+        await p.route("**/api/hub/groups*", (r) =>
+          r.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify({
+              ok: true,
+              state: "ok",
+              rule: "",
+              groups: [
+                ...GROUPS,
+                { ...GROUPS[1], slug: "elsewhere", lead: null, members: [] },
+              ],
+              hub: "https://hub.example.test/acme",
+              groupsUrl: "https://hub.example.test/acme/groups",
+            }),
+          }),
+        );
+        const fold = "details[data-groups-other]";
+        const kept = () =>
+          p.evaluate(() => ({
+            other: localStorage.getItem("den-agents-other-groups-open"),
+            stopped: localStorage.getItem("den-agents-stopped-open"),
+          }));
+        await p.reload();
+        await p.waitForSelector(`${fold}:not([open])`);
+        const before = await kept();
+        await p.click(`${fold} > summary`);
+        await p.waitForSelector(`${fold}[open]`);
+        expect(await kept()).toEqual({ other: "1", stopped: before.stopped });
+        await p.reload();
+        await p.waitForSelector(`${fold}[open]`);
+      } finally {
+        await p.context().close();
+      }
+    }, 60_000);
+
+  for (const engine of ENGINES)
     it(`${engine}: the view switch is centred above the list, the layout switch's size`, async () => {
       if (skip()) return;
       const p = await open(engine, 1280, "group");

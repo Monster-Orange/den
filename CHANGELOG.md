@@ -8,9 +8,11 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- When a release ships, the lead Den tells its Hub which issues it closed, for Den and for any product listed under `release.watch` (issue 2480).
 - A project's point of contact is told when an action in Hub is waiting for a person's decision (issue 2600). It can't approve or deny it.
 - A release publishes itself once its test bed passes it: a new job on the release owner's machine makes the signed version commit and starts the release (issue 2477). A required item (`.github/release-required-items`) now needs its own `release/bed-item/<number>` success for that dev tag, or the release is refused. Install it with `node scripts/train-promote.mjs install <a clean checkout>`. A refused step, or no release 15 minutes after a pass, rings the bell and tells the project's lead agent.
 - Agents and scripts can post to Den's bell with `den notifications post`, and the daily train posts its alerts there unless `DEN_TRAIN_ALERT_CMD` is set (issue 2493). An agent's post is marked with its name.
+- Agents stopped on the runtime's "This session belongs to another account" dialog are no longer silent: one bell note says how many, Doctor names them, and each row on the Agents page says why. Den presses no key; answer the dialog in each agent (issue 2592).
 - One agent can have its own GitHub identity, set in `agents.github_agents.<agent-id>`, and a new page, `docs/agents-machine-account.md`, says how to set up a machine account (issue 2568).
 
 ### Changed
@@ -23,6 +25,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The By group list shows only the groups with a member on this Den. The others, which belong to other projects, fold under a collapsed "Other groups (N)" control (issue 2293).
 - "Default" is now a setting that points at a project, not a project's name (issue 2729). It shows as "(default)" after that project's name, and Settings, All projects, Default project picks it. A new Den has no project; a setup's first project is named after the Den. No project can be named `default`. An empty `default` project is removed once, with Undo; one with repos or agents stays, and Den asks once whether to rename it. Any project can be deleted: deleting the default asks which takes over, and deleting the only one leaves Den with none. Commands that name no project use the default, or ask you to name one.
 - A browser test of the rotation callout no longer fails at random (issue 2725). Its agent was idle, so the server's rotation timer could take the queued handoff away before the page showed it.
 - With it on, Den keeps a worker that still has saved work (issue 2619), and the list says why. An agent Den ended looks different from one you stopped, and removing one with saved work asks first and names what would be lost.

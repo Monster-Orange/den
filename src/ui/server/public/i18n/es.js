@@ -2434,6 +2434,7 @@
     "ag.grp.messageName": "Escribir a {group} en Hub",
     "ag.grp.empty": "Ninguno de sus miembros se ejecuta en este Den.",
     "ag.grp.notIn": "Sin grupo",
+    "ag.grp.other": "Otros grupos ({n})",
     "ag.mcp.restarting":
       "{id} se reinicia cuando quede libre, en la misma conversación.",
     "ag.det.label": "Detalles de {id}",
@@ -3368,6 +3369,7 @@
     "ag.waiting.input": "te espera",
     "ag.waiting.asked": "te preguntó",
     "ag.waiting.trust": "En espera: ¿confiar en esta carpeta?",
+    "ag.waiting.account": "En espera: conversación de otro inicio de sesión",
     "ag.band.needs": "Te necesitan",
     "ag.band.done": "Terminado, sin ver",
     "ag.band.working": "Trabajando",
@@ -3381,10 +3383,12 @@
     "ag.why.asked": "pregunta",
     "ag.why.approval": "Permitir",
     "ag.why.trust": "confiar en la carpeta",
+    "ag.why.account": "otro inicio de sesión",
     "ag.whyLong.permission": "pide tu permiso",
     "ag.whyLong.asked": "te hizo una pregunta",
     "ag.whyLong.approval": "espera tu Permitir",
     "ag.whyLong.trust": "pide confiar en su carpeta",
+    "ag.whyLong.account": "pide elegir el inicio de sesión",
     "ag.tag.server": "Servidor",
     "ag.sub.needs": "{n} te necesitan",
     "ag.sub.needsOne": "{n} te necesita",
@@ -3523,6 +3527,8 @@
     "bell.m.unaskedExit":
       "{name} terminó sin que Den lo pidiera (salida {code}): {why}",
     "bell.m.trust": "{name}: En espera: ¿confiar en esta carpeta?",
+    "bell.m.accountWaiting": "{n} agentes detenidos: conversación de otro inicio de sesión",
+    "bell.m.accountWaiting.one": "{n} agente detenido: conversación de otro inicio de sesión",
     "bell.m.trustDeclined":
       "{name}: No se inició: esta carpeta no es de confianza. Reanuda y elige Yes.",
     "bell.m.policyRan": "{name} lo hizo sin pedirte permiso: {what}",
