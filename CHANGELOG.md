@@ -10,16 +10,16 @@ config and manifest changes a distribution must make to move to it under
 
 - A message Den types for an agent, such as a finished GitHub watch, is no longer left sitting unsent in its input box, or typed there many times over (issues 2647 and 2620). Den looks again while the screen catches up, presses Enter once it sees its own text, and checks that Enter landed. If the text never shows, Den takes it back out and tries again later. A message counts as delivered only once it has been sent, and one you delete before that is sent again. Den still never presses Enter over a dialog or over something you are typing.
 
+### Changed
+
+- Settings has a row, When the maintainer moves this Den to a new version: Notify me, Ask then update (the default), Update by itself, or Off (issue 2443). Searching update, maintainer or version lists it. The bell says who moved this Den to a new version. Settings also says who maintains this Den's version, or that you do. Updates and restarts run only between your agent's turns.
+- When the maintainer changes this Den's settings without moving the version, the bell says who did it (issue 2443). Ask then update shows a restart request you can allow or deny. Update by itself restarts between your agent's turns. Off says nothing. Den takes the new settings (fast-forward only) before it restarts.
+
 ## [0.4.110] - 2026-12-13
 
 ### Fixed
 
 - Den no longer restarts an agent again and again to load Hub's tools it already has, and no longer repeats that notice in one message (issue 2651). This undoes the change for issue 2276 in 0.4.109; an agent started while Hub did not answer gets Hub's tools on its next restart, as in 0.4.108.
-
-### Changed
-
-- Settings has a row, When the maintainer moves this Den to a new version: Notify me, Ask then update (the default), Update by itself, or Off (issue 2443). Searching update, maintainer or version lists it. The bell says who moved this Den to a new version. Settings also says who maintains this Den's version, or that you do. Updates and restarts run only between your agent's turns.
-- When the maintainer changes this Den's settings without moving the version, the bell says who did it (issue 2443). Ask then update shows a restart request you can allow or deny. Update by itself restarts between your agent's turns. Off says nothing. Den takes the new settings (fast-forward only) before it restarts.
 
 ## [0.4.109] - 2026-12-13
 
