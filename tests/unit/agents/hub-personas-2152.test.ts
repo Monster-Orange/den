@@ -141,9 +141,20 @@ describe("2152: a company's personas through the Hub link", () => {
   });
 
   it.each([
-    ["a newer version", [{ slug: "scribe", version: 4, body: "SCRIBE-FOUR" }]],
-    ["no longer offered", [] as Offered[]],
-  ])("resume keeps the pinned text when Hub has %s", async (_, later) => {
+    [
+      "a newer version",
+      [{ slug: "scribe", version: 4, body: "SCRIBE-FOUR" }],
+      "SCRIBE-FOUR",
+      4,
+    ],
+    [
+      "gone back to an earlier one",
+      [{ slug: "scribe", version: 2, body: "SCRIBE-TWO" }],
+      "SCRIBE-TWO",
+      2,
+    ],
+    ["stopped offering it", [] as Offered[], "SCRIBE-THREE", 3],
+  ])("2763: the next start after Hub has %s", async (_, later, text, pin) => {
     const r = await rig();
     r.deps.stopWaitMs = 3_000;
     await sync(r, () => [{ slug: "scribe", version: 3, body: "SCRIBE-THREE" }]);
@@ -168,11 +179,13 @@ describe("2152: a company's personas through the Hub link", () => {
     expect(await agents(r, "stop", "hub.scribe")).toBe(0);
     expect(await agents(r, "resume", "hub.scribe")).toBe(0);
     const said = argAfter(r.made[1].args, "--append-system-prompt");
-    expect(said).toContain("SCRIBE-THREE");
-    expect(said).not.toContain("SCRIBE-FOUR");
+    expect(said).toContain(text);
+    expect(readRecord(r.stateDir, "hub.scribe")).toMatchObject({
+      personaPin: pin,
+    });
   });
 
-  it("relaunch from a handoff keeps the pinned text too", async () => {
+  it("2763: a relaunch from a handoff takes the newer version too", async () => {
     const r = await rig();
     r.deps.stopWaitMs = 3_000;
     r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: path.join(r.dir, "cc") };
@@ -202,10 +215,10 @@ describe("2152: a company's personas through the Hub link", () => {
     await sync(r, () => [{ slug: "scribe", version: 4, body: "SCRIBE-FOUR" }]);
     expect(await agents(r, "relaunch", "hub.scribe")).toBe(0);
     const said = argAfter(r.made[1].args, "--append-system-prompt");
-    expect(said).toContain("SCRIBE-THREE");
-    expect(said).not.toContain("SCRIBE-FOUR");
+    expect(said).toContain("SCRIBE-FOUR");
+    expect(said).not.toContain("SCRIBE-THREE");
     expect(readRecord(r.stateDir, "hub.scribe")).toMatchObject({
-      personaPin: 3,
+      personaPin: 4,
     });
   });
 
