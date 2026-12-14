@@ -1,3 +1,4 @@
+import { pendingCopyWarnings } from "../edge/live-sync.js";
 import { readEdgeWatchState } from "../edge/watch.js";
 import { featureProblems } from "../shared/features.js";
 import { MEMORY_NOT_MEASURED_WORDS } from "../gate/rules.js";
@@ -297,6 +298,7 @@ const SELECTORS: Record<string, Selector> = {
         warnings: [
           ...edgeTlsWarnings(cfg),
           ...edgeAccessWarnings(cfg),
+          ...pendingCopyWarnings(cfg),
           ...(image.status === "warn" ? [image.detail] : []),
         ],
         notes: [
