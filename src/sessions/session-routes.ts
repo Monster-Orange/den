@@ -1,4 +1,6 @@
 import { denToolsOld } from "../shared/agents/den-tools-version.js";
+import { dialogScreenRoute } from "../agents/dialog-routes.js";
+import { dialogFields, shownRows } from "../agents/dialog-watch.js";
 import { apiOnlyNames } from "../shared/agents/api-only.js";
 import { SizeLead } from "./term-size-lead.js";
 import { homeTilde } from "./home-tilde.js";
@@ -414,6 +416,7 @@ export interface ListedSession extends BlockedRow {
   tokenRevoked?: boolean;
   waiting?: boolean;
   waitingWhy?: string;
+  dialog?: ReturnType<typeof dialogFields>["dialog"];
   activity?: "working" | "idle";
   trustDeclined?: true;
   handoffOnFile?: true;
@@ -667,8 +670,8 @@ export function listedSessions(
             ...(why.has(rec.id) ? { waitingWhy: why.get(rec.id) } : {}),
           }
         : {}),
-      ...(r.trustWait && s && !s.exited
-        ? { waiting: true, waitingWhy: "trust" }
+      ...(s && !s.exited
+        ? dialogFields(rec.id, r.trustWait, why.get(rec.id))
         : {}),
       ...(doing.has(rec.id) &&
       s &&
@@ -854,6 +857,7 @@ export async function handleSessionList(
   ioAllowed: boolean,
   deps: SessionRouteDeps = {},
 ): Promise<boolean> {
+  if (dialogScreenRoute(req, res, pathname, ioAllowed)) return true;
   if (pathname === "/api/sessions/helpers")
     return helpersRunning(req, res, deps);
   if (pathname !== "/api/sessions") return false;
@@ -912,7 +916,7 @@ export async function handleSessionList(
     ? withAgentStates(listed, personKey(req), states)
     : listed;
   sendJson(res, {
-    sessions: keep ? rows.filter((r) => keep(r.workspace)) : rows,
+    sessions: shownRows(rows, keep, ioAllowed),
     workspaces: keep ? d.activeWorkspaces().filter(keep) : d.activeWorkspaces(),
     ...(wanted ? { requested: wanted } : {}),
     host,

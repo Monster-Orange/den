@@ -124,6 +124,8 @@ Reads (they change nothing):
 - `repos_detect`, `manifest_draft`, `manifest_validate`: find repos,
   draft and check a side-car manifest.
 - `agent_helpers`: an agent's helpers.
+- `agent_screen`: what an agent stopped on a dialog is asking, as text
+  (secrets masked). It never answers the dialog.
 - `report_screenshot`: the masked screenshot of a report filed from this
   Den, by the report id its issue names. Only you and your person may read
   it; a project agent is refused, so it asks you.

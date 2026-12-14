@@ -2,6 +2,7 @@ import { endedChip } from "/agent-loss.js";
 import {
   bandGroup,
   chipHtml,
+  dialogHtml,
   markHtml,
   metaHtml,
   needsWhy,
@@ -653,7 +654,7 @@ function runningHtml(r) {
     `<button type="button" class="agr" data-id="${esc(r.id)}" data-kind="${esc(r.kind)}" data-state="${esc(r.state)}" data-ws="${esc(r.workspace)}"${pcAttr(r.workspace)}` +
     ` aria-pressed="${open}"${open && r.id === st.cur ? ' aria-current="true"' : ""}${r.attachable ? "" : ' aria-disabled="true"'}` +
     ` data-attn="${attn}"${tip.attrs}${tip.title ? ` title="${esc(tip.title)}"` : ""}` +
-    ` aria-label="${esc(t("ag.openName", { id: `${r.workspace} / ${displayName(r)}` }) + ` · ${t(`ag.chip.${attn}`)}` + (said ? ` · ${said}` : ""))}">` +
+    ` aria-label="${esc(t("ag.openName", { id: `${r.workspace} / ${displayName(r)}` }) + ` · ${t(`ag.chip.${attn}`)}` + (said ? ` · ${said}` : "") + (r.dialog ? ` · ${r.dialog.question}` : ""))}">` +
     gripHtml(r) +
     markHtml(attn) +
     `<span class="nm">${tileHtml(r.kind === "agent" ? displayName(r) : r.label)}${nm}</span>${right}` +
@@ -662,6 +663,7 @@ function runningHtml(r) {
       : meta || ptag
         ? `<span class="meta" data-meta>${ptag}${meta}</span>`
         : "") +
+    dialogHtml(r) +
     tags +
     (attn ? `<span class="agchev" data-chev aria-hidden="true">›</span>` : "") +
     `</button>`;

@@ -91,6 +91,15 @@ export function markHtml(state) {
   return `<span class="agm ${cls}" data-mark="${st}" aria-hidden="true">${sign}</span>`;
 }
 
+export function dialogHtml(r) {
+  const d = r?.dialog;
+  if (!d) return "";
+  const choices = d.choices
+    .map((c) => `<span class="agdc" data-choice>${esc(c)}</span>`)
+    .join("");
+  return `<span class="agdlg" data-dialog title="${esc(d.text)}"><span class="agdq">${esc(d.question)}</span>${choices}</span>`;
+}
+
 export function chipHtml(r, seenNow) {
   const s = rowState(r, seenNow);
   const [cls] = MARK[s] ?? MARK.idle;

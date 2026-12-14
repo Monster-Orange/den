@@ -26,6 +26,7 @@ export const AGENT_SCOPE_ROUTES: Readonly<Record<string, AgentScopeEntry>> = {
     "filtered",
     "its projects' rows only; the ws filter is guarded",
   ),
+  "GET /api/agents/screen": e("filtered", "its projects' agents only"),
   "GET /api/agents/stale": e("filtered", "its projects' agents only"),
   "GET /api/notifications": e("filtered", "its projects' items and agents"),
 

@@ -409,6 +409,7 @@ export const ROUTE_SINCE: Readonly<Record<string, string>> = {
   "/api/verify/run": "0.4.51",
   "/api/server-agent/update": "0.4.64",
   "/api/agents/self/view": "0.4.82",
+  "/api/agents/screen": "0.4.113",
   "/api/agents/self/issue-write": "0.4.81",
 };
 

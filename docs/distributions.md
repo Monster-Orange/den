@@ -5914,6 +5914,20 @@ den-claude enforces it; for codex and gemini, `agents doctor` says
 **The hand-back template**, which the check enforces:
 
 ```markdown
+## An agent's open dialog
+
+When an agent's session is stopped on a dialog from its runtime, its row on
+the Agents page shows the question and the choices, and counts as needing
+you. Den looks every `agents.trust_check_seconds` seconds. When two or more
+agents show the same dialog, the bell has one note that says how many.
+
+An agent can read such a screen with the MCP tool `agent_screen` (route
+`GET /api/agents/screen?agent=<id>`), in its own project or one it is
+granted. It answers only while a dialog is open there, and secrets are
+masked.
+
+Den never answers the dialog. A person answers it in the agent's terminal.
+
 ## Hand-back
 
 - URL: <the full link the person opens, with https://>

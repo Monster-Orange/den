@@ -108,6 +108,24 @@ export const READ_TOOLS: DenTool[] = [
     },
   ),
   read(
+    "agent_screen",
+    "Read what an agent's open dialog asks",
+    "Issue 2583: the screen of an agent stopped on a dialog, as text (secrets masked), with `dialog.question` and `dialog.choices`, so you can tell what is asked without attaching. With no dialog open there, it answers 404. Reads only: nothing here answers the dialog, and you don't answer it another way either; tell the person.",
+    { agent: z.string().describe("The agent's id") },
+    async (a, { api }) => {
+      const agent = str(a.agent);
+      if (!agent || !NAME_RE.test(agent))
+        throw new Refusal("agent_screen: agent must be an agent id");
+      try {
+        return await api.get("/api/agents/screen", { agent });
+      } catch (e) {
+        if (e instanceof DenHttpError && [403, 404].includes(e.status))
+          throw new Refusal(`agent_screen: ${e.body}`);
+        throw e;
+      }
+    },
+  ),
+  read(
     "whoami",
     "Who you are to Den, and your tools",
     "D44: your agent id and project, and whether Hub's tools (hub_*) are yours: `hub.connected` (this Den is connected to Hub), `hub.loaded` (you started with Hub's tools), `hub.restart` (a restart from Den brings them in line), and `note`, one line to tell the person. Issue 1016: `webUrl` is this Den's address for people (null when it isn't set), and `links` the full links on it to give your person (`agent`: your page, `project`, `notifications`, `allow`: where they Allow your held writes); `address` says it in one line, or where a person sets it. Give only these links, never a localhost or 127.0.0.1 one. When Hub is connected but its tools are missing, say so and ask the person to restart you from Den (Restart keeps this conversation); there is no token for you or them to make. Reads only.",
@@ -752,7 +770,9 @@ export const READ_TOOLS: DenTool[] = [
       return {
         runs: await api.get("/api/release/runs"),
         ...(str(a.env)
-          ? { status: await api.get("/api/release/status", { env: str(a.env) }) }
+          ? {
+              status: await api.get("/api/release/status", { env: str(a.env) }),
+            }
           : {}),
         ...mine,
       };

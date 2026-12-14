@@ -128,6 +128,7 @@ const READ_ROUTES = new Set([
   "/api/notifications",
   "/api/report",
   "/api/agents/self/app-feeds",
+  "/api/agents/screen",
 ]);
 
 const ACTION_ROUTES: Record<string, string> = {
