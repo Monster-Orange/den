@@ -242,6 +242,7 @@ export {
   runningAgentIds,
   agentsOfSessions,
   endedAfterHostRestart,
+  noteNotBackAfterHostRestart,
   busyAgentIds,
   busyAgentHolds,
   resumeAfterHostRestart,
@@ -309,4 +310,3 @@ export type {
 export type { DetailKey };
 export { sameMcpUrl } from "./mcp-url.js";
 export { personaHashOf } from "./persona-pin.js";
-export { noteNotBackAfterHostRestart } from "./not-back-cli.js";
