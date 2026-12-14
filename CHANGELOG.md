@@ -20,9 +20,6 @@ config and manifest changes a distribution must make to move to it under
 
 - Den no longer restarts an agent again and again to load Hub's tools it already has, and no longer repeats that notice in one message (issue 2651). This undoes the change for issue 2276 in 0.4.109; an agent started while Hub did not answer gets Hub's tools on its next restart, as in 0.4.108.
 
-### Added
-
-
 ## [0.4.109] - 2026-12-13
 
 ### Migrations
