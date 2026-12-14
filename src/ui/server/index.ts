@@ -1,10 +1,9 @@
-
+import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
 import {
   activateProject,
   createEmptyProject,
   requireProject,
 } from "../../projects/project-activation.js";
-import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
 import {
   takeTestInstallLaunchFlag,
