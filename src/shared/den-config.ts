@@ -17,6 +17,7 @@ import { uploadsBlock, type UploadSettings } from "./agents/uploads.js";
 import { filesBlock, type FileSettings } from "./agents/file-deny.js";
 import { subagentsBlock, type SubagentSettings } from "./agents/subagents.js";
 import { checkIntent, type PermissionIntent } from "./agents/permissions.js";
+import { AGENTS_USER_ONLY_KEYS } from "./agents/user-only-keys.js";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -47,6 +48,7 @@ import {
 } from "./agents/limit-defaults.js";
 
 import { product } from "./product.js";
+import { hubKeys, type HubKeys } from "./hub-keys.js";
 import { auditConfig, type ConfigAuditRow } from "../logs-audit/config-audit.js";
 import { statSettled } from "./stat-settled.js";
 import { deriveRole, type RoleWhy } from "../updates/maintainer.js";
@@ -140,7 +142,7 @@ export interface DenConfig {
   github_org?: string;
   maintainer?: unknown;
   hub_editions?: unknown;
-  hub?: { default_url?: unknown };
+  hub?: HubKeys;
   orgs?: WorkOrgsConfig;
   graph?: GraphConfig;
   org?: OrgConfig;
@@ -185,7 +187,7 @@ export interface UserConfig {
   held_writes?: { wait_minutes?: unknown };
   health_poll?: { visible_seconds?: unknown; hidden_seconds?: unknown };
   git_reads?: { at_once?: unknown };
-  services?: { restore_on_boot?: unknown; restore_wait_seconds?: unknown };
+  services?: import("./services-config.js").ServicesConfig;
   secrets?: SecretsConfig;
   local_dev?: boolean;
   cli_tabs?: boolean;
@@ -304,12 +306,16 @@ export interface UserConfig {
     env_allow_agents?: unknown;
     env_guard?: unknown;
     env_hold_existing?: unknown;
+    github?: unknown;
     issue_writes_per_hour?: unknown;
     issue_writes_visibility_minutes?: unknown;
     issue_writes_public?: unknown;
     layout?: unknown;
     helpers_shown?: unknown;
     order?: unknown;
+    pins?: unknown;
+    mine?: unknown;
+    list_view?: unknown;
   };
   web?: Record<string, unknown>;
 }
@@ -788,6 +794,7 @@ export const USER_ONLY_WIDENING: readonly string[] = [
   "web.edge_unattested",
   "web.allow_plain_http_remote",
   "secrets.onepassword.token",
+  "secrets.doppler.token",
 ];
 
 export function readUserConfig(): UserConfig {
@@ -971,7 +978,7 @@ export function readDenConfig(): DenConfig {
       test_accounts: parsed?.test_accounts,
       defaults: parsed?.defaults,
       secrets: parsed?.secrets,
-      hub: { default_url: parsed?.hub?.default_url },
+      hub: hubKeys(parsed?.hub),
       skill_packs: parsed?.skill_packs,
       hub_editions: denYmlKey("hub_editions") ?? parsed?.hub_editions,
       install_mode: denYmlKey("install_mode") ?? parsed?.install_mode,
@@ -1411,6 +1418,8 @@ export const AGENTS_RESERVED_KEYS = [
   "env_allow_agents",
   "env_guard",
   "env_hold_existing",
+  "github",
+  "github_agents",
   "resume",
   "sandbox",
   "sandbox_sockets",
@@ -2062,13 +2071,7 @@ function parseAgentsConfig(config: DenConfig): ResolvedAgentsConfig {
       );
     out.exitedShellMinutes = exitedMin;
   }
-  for (const k of [
-    "env_hold",
-    "env_allow",
-    "env_allow_agents",
-    "env_guard",
-    "env_hold_existing",
-  ])
+  for (const k of AGENTS_USER_ONLY_KEYS)
     if ((raw as Record<string, unknown>)[k] !== undefined)
       throw new Error(
         `agents.${k}: set it in config/local/user.yml, never in the distribution's config (an agent can edit a repo)`,

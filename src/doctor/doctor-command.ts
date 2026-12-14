@@ -209,6 +209,7 @@ import {
   type WhereRow,
 } from "./doctor-where.js";
 import { hostLabel } from "../projects/service-command.js";
+import { loginEnvRows } from "./doctor-login-env.js";
 import { denWebBase } from "../edge/web-dial.js";
 import { opAccessRow } from "./doctor-op-access.js";
 
@@ -593,12 +594,14 @@ export async function defaultWhereDeps(): Promise<WhereDeps> {
   const { agentsWithoutSignIn } =
     await import("../shared/agents/signin-token.js");
   const { readWebPort } = await import("../edge/config.js");
+  const { machineGaps } = await import("../shared/agents/always-on-check.js");
   const { getDistRoot } = await import("../shared/paths.js");
   const { connectHost } = await import("../sessions/client.js");
   const { sessionPaths } = await import("../sessions/paths.js");
   return {
     cli: product().cli,
     platform: process.platform,
+    alwaysGaps: () => machineGaps(os.homedir(), getDistRoot()),
     server: async () => {
       const port = readWebPort(getDistRoot());
       const res = await fetch(`${denWebBase(port)}/api/server-info`, {
@@ -2548,7 +2551,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
           if (ou.problem) r.ok = false;
         }
       }
-      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).checks);
+      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).checks, ...loginEnvRows().checks);
       r.checks.push((await tokenRefusalRow()).check, ...(await opAccessRow()).checks);
       r.checks.push((await serverLogRow()).check);
       const bx = await gateBoxRows();
@@ -2707,7 +2710,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   const { osUserDoctorRow } = await import("../ui/cli/os-user-command.js");
   const osUser = osUserDoctorRow(product().cli);
   if (osUser) console.log(osUser.line);
-  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).lines]) console.log(l);
+  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).lines, ...loginEnvRows().lines]) console.log(l);
   for (const l of [...(await tokenRefusalRow()).lines, ...(await opAccessRow()).lines]) console.log(l);
   for (const l of (await serverLogRow()).lines) console.log(l);
   for (const l of (await gateBoxRows()).lines) console.log(l);

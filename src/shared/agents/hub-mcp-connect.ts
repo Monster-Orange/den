@@ -32,6 +32,15 @@ export function noteHubMcpInit(
   });
 }
 
+export function hubMcpHooks(stateDir: string) {
+  return {
+    onMcpInit: (agentId: string, o: { ok: boolean; error?: string }) =>
+      noteHubMcpInit(stateDir, agentId, o),
+    onMcpToolsList: (agentId: string, o: { ok: boolean; error?: string }) =>
+      noteHubMcpTools(stateDir, agentId, o),
+  };
+}
+
 export function noteHubMcpCall(
   stateDir: string,
   agentId: string,

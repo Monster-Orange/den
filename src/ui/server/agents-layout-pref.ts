@@ -30,6 +30,34 @@ export function patchAgentsLayout(
   return { ok: true };
 }
 
+export const AGENTS_LIST_VIEWS = ["need", "project", "mine"] as const;
+export type AgentsListView = (typeof AGENTS_LIST_VIEWS)[number];
+
+const isListView = (v: unknown): v is AgentsListView =>
+  typeof v === "string" && (AGENTS_LIST_VIEWS as readonly string[]).includes(v);
+
+export function agentsListView(user: UserConfig): AgentsListView | null {
+  const v = (user.agents as { list_view?: unknown } | undefined)?.list_view;
+  return isListView(v) ? v : null;
+}
+
+export function patchAgentsListView(
+  user: UserConfig,
+  v: unknown,
+): { ok: true } | { ok: false; error: string } {
+  if (v !== null && !isListView(v))
+    return {
+      ok: false,
+      error: `agents_list_view must be one of ${AGENTS_LIST_VIEWS.map((l) => `"${l}"`).join(", ")}, or null`,
+    };
+  const agents = { ...(user.agents ?? {}) } as Record<string, unknown>;
+  if (v === null) delete agents.list_view;
+  else agents.list_view = v;
+  if (Object.keys(agents).length) user.agents = agents as UserConfig["agents"];
+  else delete user.agents;
+  return { ok: true };
+}
+
 export const HELPERS_SHOWN = [1, 3, 5, 10] as const;
 export const HELPERS_SHOWN_DEFAULT = 3;
 
@@ -114,4 +142,58 @@ export function patchCoachPrefs(
   const on = (c as { enabled?: unknown } | undefined)?.enabled;
   if (on === undefined) return { ok: true };
   return patchCoachEnabled(user as Record<string, unknown>, on);
+}
+
+function patchForget(
+  user: UserConfig,
+  key: "pins" | "mine",
+  v: unknown,
+): { ok: true } | { ok: false; error: string } {
+  if (v !== null)
+    return { ok: false, error: `agents_${key} takes only null: it clears it` };
+  const agents = { ...(user.agents ?? {}) } as Record<string, unknown>;
+  delete agents[key];
+  if (Object.keys(agents).length) user.agents = agents as UserConfig["agents"];
+  else delete user.agents;
+  return { ok: true };
+}
+
+const keptCount = (user: UserConfig, key: "pins" | "mine"): number => {
+  const v = (user.agents as Record<string, unknown> | undefined)?.[key];
+  return Array.isArray(v) ? v.length : 0;
+};
+
+export const agentPrefs = (user: UserConfig) => ({
+  agents_pins_count: keptCount(user, "pins"),
+  agents_mine_count: keptCount(user, "mine"),
+  agents_layout: agentsLayout(user),
+  agents_list_view: agentsListView(user),
+  agents_helpers_shown: helpersShown(user),
+});
+
+export type AgentPrefsBody = {
+  agents_layout?: unknown;
+  agents_list_view?: unknown;
+  agents_helpers_shown?: unknown;
+  agents_pins?: unknown;
+  agents_mine?: unknown;
+  coach_counts?: unknown;
+};
+
+export function patchAgentPrefs(
+  user: UserConfig,
+  body: AgentPrefsBody,
+): { ok: true } | { ok: false; error: string } {
+  const steps: [unknown, typeof patchAgentsLayout][] = [
+    [body.agents_layout, patchAgentsLayout],
+    [body.agents_list_view, patchAgentsListView],
+    [body.agents_helpers_shown, patchHelpersShown],
+    [body.agents_pins, (u, v) => patchForget(u, "pins", v)],
+    [body.agents_mine, (u, v) => patchForget(u, "mine", v)],
+  ];
+  for (const [v, patch] of steps) {
+    const r = v === undefined ? { ok: true as const } : patch(user, v);
+    if (!r.ok) return r;
+  }
+  return { ok: true };
 }

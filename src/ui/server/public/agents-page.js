@@ -23,7 +23,9 @@ import { removeAllStopped } from "/agents-remove-all.js";
 import { reconnectOptions } from "/pane-reconnect.js";
 
 import { makeComposer } from "/agent-composer.js";
-import { dropTo, orderTo, orderable } from "/agent-order.js";
+import { listOrderable, pinnable } from "/agent-order.js";
+import { wireDrag } from "/agents-drag.js";
+import { moveDir, moveOrder, orderItems, pinItems, pinRow } from "/agents-order-actions.js";
 
 import { attachFiles, guardPageDrops, pickFiles } from "/term-drop.js";
 import { openHelpers, wireHelperRows } from "/agent-helpers.js";
@@ -102,6 +104,21 @@ function terminalsHref() {
     : "/terminals";
 }
 
+async function toggleStandingHistory(act) {
+  const key = act.dataset.key;
+  if (st.standingOpen.delete(key)) return paintList();
+  st.standingOpen.add(key);
+  paintList();
+  const ws = key.slice(0, key.indexOf("/"));
+  const r = await api(
+    "GET",
+    `/api/workspaces/${encodeURIComponent(ws)}/standing`,
+  ).catch(() => null);
+  for (const a of r?.agents ?? [])
+    st.standingHistory[`${ws}/${a.id}`] = a.sessions;
+  paintList();
+}
+
 function setBy(by) {
   st.by = BY.includes(by) ? by : "need";
   try {
@@ -109,6 +126,13 @@ function setBy(by) {
   } catch {
     /* empty */
   }
+  if (st.by !== "group")
+    void window.denShell.busyAction(
+      "save",
+      (headers) =>
+        api("POST", "/api/settings", { agents_list_view: st.by }, { headers }),
+      { button: st.root?.querySelector(`#agl [data-by="${st.by}"]`) },
+    );
   paintList();
 }
 
@@ -118,6 +142,65 @@ function saveStoppedOpen(open) {
   } catch {
     /* empty */
   }
+}
+
+let commitSeen = () => {};
+
+function markAllSeen() {
+  commitSeen();
+  const rows = visibleRows().filter(
+    (r) =>
+      r.kind === "agent" &&
+      r.attn === "done" &&
+      st.seenNow.get(r.id) !== r.attnSince,
+  );
+  if (!rows.length) return;
+  const before = new Map(st.seenNow);
+  for (const r of rows) st.seenNow.set(r.id, r.attnSince);
+  paintList();
+  let settled = false;
+  const settle = () => {
+    if (settled) return false;
+    settled = true;
+    gone.disconnect();
+    window.removeEventListener("pagehide", commit);
+    return true;
+  };
+  const commit = () => {
+    if (!settle()) return;
+    const still = rows.filter((r) => {
+      const now = rowOf(r.id);
+      return !now || now.attnSince === r.attnSince;
+    });
+    sayLooking(
+      still.map((r) => r.agent),
+      { keepalive: true },
+    );
+  };
+  const toast = showToast({
+    id: "agents:seen",
+    ms: UNDO_MS,
+    text: t(rows.length === 1 ? "ag.markedSeen.one" : "ag.markedSeen", {
+      n: rows.length,
+    }),
+    actions: [
+      {
+        key: "undo",
+        label: t("ag.undo"),
+        run: () => {
+          if (!settle()) return;
+          st.seenNow = before;
+          paintList();
+        },
+      },
+    ],
+  });
+  const gone = new MutationObserver(() => {
+    if (!toast.el.isConnected) commit();
+  });
+  gone.observe(toast.el.parentNode, { childList: true });
+  window.addEventListener("pagehide", commit);
+  commitSeen = commit;
 }
 
 async function showAllActive() {
@@ -180,6 +263,11 @@ async function savedLayout() {
     st.reconnect = reconnectOptions(b?.panes_reconnect);
     if (Number.isInteger(b?.agents_helpers_shown) && b.agents_helpers_shown > 0)
       st.helpersShown = b.agents_helpers_shown;
+    if (
+      ["need", "project", "mine"].includes(b?.agents_list_view) &&
+      st.by !== "group"
+    )
+      st.by = b.agents_list_view;
     return LAYOUTS.includes(b?.agents_layout) ? b.agents_layout : "focus";
   } catch {
     return "focus";
@@ -522,203 +610,31 @@ async function stopAgentNow(r, button) {
 
 
 
-function orderItems(r, focusRow) {
-  if (!orderable(r, SERVER_WS)) return [];
-  const ids = groupOf(r);
-  return [
-    ["up", "ag.ord.up"],
-    ["down", "ag.ord.down"],
-    ["top", "ag.ord.top"],
-  ]
-    .filter(([dir]) => orderTo(ids, r.agent, dir))
-    .map(([dir, key]) => ({
-      label: t(key),
-      onSelect: () => void moveDir(r, dir, focusRow),
-    }));
-}
 
-const moveDir = (r, dir, focusRow) =>
-  moveOrder(r, orderTo(groupOf(r), r.agent, dir), focusRow);
 
-async function moveOrder(r, to, focusRow) {
-  if (!to) return;
-  showMoved(r, to);
-  const row = st.root?.querySelector(
-    `#agl button.agr[data-id="${CSS.escape(r.id)}"]`,
-  );
-  const release = window.denShell.holdRow?.(row) ?? (async () => {});
-  const errEl = st.root?.querySelector("#ag-order-err");
-  let out = false;
-  try {
-    await api("POST", agentPath(r, "order"), { to });
-    out = true;
-    if (errEl) errEl.hidden = true;
-  } catch (e) {
-    if (errEl) {
-      errEl.textContent =
-        `${t("busy.ordF", { id: displayName(r) })} ${e?.message || ""}`.trim();
-      errEl.hidden = false;
-    }
-  } finally {
-    await release();
-  }
-  await refresh();
-  if (!out) return;
-  const now =
-    (st.data?.sessions ?? []).find(
-      (s) =>
-        s.kind === "agent" &&
-        s.agent === r.agent &&
-        s.workspace === r.workspace,
-    ) ?? r;
-  const ids = groupOf(now);
-  announceOrder(
-    t("ag.ord.moved", {
-      name: displayName(now),
-      n: ids.indexOf(r.agent) + 1,
-      of: ids.length,
-    }),
-  );
-  if (focusRow)
-    st.root
-      ?.querySelector(`#agl button.agr[data-id="${CSS.escape(now.id)}"]`)
-      ?.focus();
-}
 
-function showMoved(r, to) {
-  const all = st.data?.sessions;
-  if (!all) return;
-  const from = all.indexOf(r);
-  const other = all.find(
-    (s) =>
-      s.kind === "agent" &&
-      s.workspace === r.workspace &&
-      s.agent === (to.before ?? to.after),
-  );
-  if (from < 0 || !other) return;
-  const rest = all.filter((s) => s !== r);
-  const at = rest.indexOf(other) + (to.after ? 1 : 0);
-  st.data.sessions = [...rest.slice(0, at), r, ...rest.slice(at)];
-  let n = 0;
-  for (const s of st.data.sessions)
-    if (s.kind === "agent" && s.agent && s.workspace === r.workspace)
-      s.place = n++;
-  paintList();
-}
 
-function announceOrder(text) {
-  const el = st.root?.querySelector("#ag-order-live");
-  if (!el) return;
-  el.textContent = "";
-  requestAnimationFrame(() => (el.textContent = text));
-}
 
-const DRAG_SLOP = 4;
+
+
+
 
 function wireOrder(agl) {
   agl.addEventListener("keydown", (e) => {
     if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    const pin = e.code === "KeyP";
+    if (!pin && e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
     const b = e.target.closest?.("button.agr[data-id]");
     const r = b ? rowOf(b.dataset.id) : null;
-    if (!orderable(r, SERVER_WS)) return;
+    const can = pin
+      ? pinnable(r)
+      : listOrderable(r, SERVER_WS, st.by === "mine");
+    if (!can) return;
     e.preventDefault();
-    void moveDir(r, e.key === "ArrowUp" ? "up" : "down", true);
+    if (pin) void pinRow(r, !r.pinned, true);
+    else void moveDir(r, e.key === "ArrowUp" ? "up" : "down", true);
   });
-  const clearDrop = () => {
-    for (const x of agl.querySelectorAll("[data-drop], .lift")) {
-      x.removeAttribute("data-drop");
-      x.classList.remove("lift");
-    }
-  };
-  const hit = (x, y) => {
-    const r = st.drag?.r;
-    const el = r ? document.elementFromPoint(x, y) : null;
-    const b = el?.closest?.("#agl button.agr[data-id]");
-    const over = b ? rowOf(b.dataset.id) : null;
-    if (
-      !over ||
-      over.kind !== "agent" ||
-      over.workspace !== r.workspace ||
-      inStopped(over) !== inStopped(r) ||
-      !groupOf(r).includes(over.agent)
-    )
-      return null;
-    const box = b.getBoundingClientRect();
-    const after = y > box.top + box.height / 2;
-    const to = dropTo(groupOf(r), r.agent, over.agent, after);
-    return to ? { b, after, to } : null;
-  };
-  const end = () => {
-    const d = st.drag;
-    if (!d) return null;
-    st.drag = null;
-    try {
-      d.grip.releasePointerCapture?.(d.id);
-    } catch {
-      /* empty */
-    }
-    clearDrop();
-    agl.classList.remove("agdragging");
-    return d;
-  };
-  agl.addEventListener("pointerdown", (e) => {
-    const grip = e.target.closest?.("[data-grip]");
-    if (!grip || st.drag || (e.pointerType === "mouse" && e.button !== 0))
-      return;
-    const b = grip.closest("button.agr[data-id]");
-    const r = b ? rowOf(b.dataset.id) : null;
-    if (!orderable(r, SERVER_WS)) return;
-    e.preventDefault();
-    st.drag = { r, b, grip, id: e.pointerId, x: e.clientX, y: e.clientY };
-    try {
-      grip.setPointerCapture?.(e.pointerId);
-    } catch {
-      /* empty */
-    }
-  });
-  agl.addEventListener("pointermove", (e) => {
-    const d = st.drag;
-    if (!d || e.pointerId !== d.id) return;
-    if (!d.moved) {
-      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < DRAG_SLOP) return;
-      d.moved = true;
-      agl.classList.add("agdragging");
-    }
-    e.preventDefault();
-    for (const x of agl.querySelectorAll("[data-drop]"))
-      x.removeAttribute("data-drop");
-    d.b.classList.add("lift");
-    const h = hit(e.clientX, e.clientY);
-    if (h) h.b.setAttribute("data-drop", h.after ? "after" : "before");
-  });
-  agl.addEventListener("pointerup", (e) => {
-    const d = st.drag;
-    if (!d || e.pointerId !== d.id) return;
-    const h = d.moved ? hit(e.clientX, e.clientY) : null;
-    end();
-    if (!d.moved) return;
-    st.dragClick = true;
-    setTimeout(() => (st.dragClick = false), 0);
-    paintList();
-    if (h) void moveOrder(d.r, h.to, true);
-  });
-  agl.addEventListener("pointercancel", () => {
-    if (end()) paintList();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && st.drag && end()) paintList();
-  });
-  agl.addEventListener(
-    "click",
-    (e) => {
-      if (!st.dragClick) return;
-      e.preventDefault();
-      e.stopPropagation();
-      st.dragClick = false;
-    },
-    true,
-  );
+  wireDrag(agl);
 }
 
 const busyActs = new Map();
@@ -2296,9 +2212,9 @@ function translateStatic(root) {
   const term = PAGE === "terminal";
   set("#ag-h", term ? "n.terminal" : "n.agents");
   set("#ag-start", term ? "ag.newShell" : "ag.start");
-  const bring = root.querySelector("#ag-bring");
-  if (term && bring) bring.hidden = true;
-  if (!term) set("#ag-bring", "ag.bring");
+  const more = root.querySelector("#ag-start-more");
+  if (term && more) more.hidden = true;
+  if (more) more.setAttribute("aria-label", t("ag.startMore"));
   set("#ag-conv-t", "ag.bring.conv");
   set("#ag-conv-ot", "ag.bring.outside");
   set("#ag-dlg-h", "ag.new.title");
@@ -2425,8 +2341,21 @@ function openSkillPackMenu(anchor, r, own) {
   });
 }
 
+function runningMenuItems(r, b) {
+  return [
+    ...pinItems(r),
+    { label: t("ag.rn.item"), onSelect: () => openRename(r, b) },
+    ...modeItems(r, b),
+    ...skillPackItems(r, b),
+    restartResumeItem(r),
+    { label: t("ag.mv.item"), onSelect: () => openMove(r, b) },
+    ...orderItems(r, !!b?.closest?.("#agl")),
+  ];
+}
+
 function stoppedMenuItems(r, opener) {
   return [
+    ...pinItems(r),
     ...(r.resumable
       ? [
           {
@@ -2639,10 +2568,10 @@ async function openDetails(r, opener) {
   else reveal();
 }
 
-function openStoppedMenu(r, opener) {
+function openRowMenu(r, opener) {
   window.denShell?.openMenu?.(opener, {
     label: t("ag.more", { id: r.agent }),
-    items: stoppedMenuItems(r, opener),
+    items: isStopped(r) ? stoppedMenuItems(r, opener) : runningMenuItems(r, opener),
   });
 }
 
@@ -2781,6 +2710,7 @@ export async function mountAgentsPage(root) {
       const which = act.dataset.act;
       if (which === "tools-restart-all") return void restartAllForTools(act);
       if (which === "groups-retry") return void loadGroups(true);
+      if (which === "standing-history") return void toggleStandingHistory(act);
       if (which === "remove-stopped") return void removeStoppedInView(act);
       if (which === "resume-all") return void resumeAll(act);
       if (which === "review") return review();
@@ -2789,6 +2719,7 @@ export async function mountAgentsPage(root) {
       if (which === "switch-back") return void switchBack();
       if (which === "retry-list") return void refresh();
       if (which === "helpers-toggle") return void toggleHelpers(act);
+      if (which === "mark-seen") return void markAllSeen();
       if (which === "reorder") {
         if (act.hasAttribute("data-stopped"))
           st.reorderStopped = !st.reorderStopped;
@@ -2825,8 +2756,8 @@ export async function mountAgentsPage(root) {
           rowOf(act.closest(".agst")?.dataset.shell),
           act,
         );
-      const agent = act.closest(".agst")?.dataset.agent;
-      const ws = act.closest(".agst")?.dataset.ws;
+      const agent = act.closest(".agst, .agrm")?.dataset.agent;
+      const ws = act.closest(".agst, .agrm")?.dataset.ws;
       const r = visibleRows().find(
         (x) => x.agent === agent && x.workspace === ws,
       );
@@ -2844,7 +2775,7 @@ export async function mountAgentsPage(root) {
         void restartRow(r, which, act);
       else if (which === "remove") void removeRow(r, act);
       else if (which === "rename") openRename(r, act);
-      else if (which === "row-more") openStoppedMenu(r, act);
+      else if (which === "row-more") openRowMenu(r, act);
       return;
     }
     const b = e.target.closest(".agr");
@@ -2957,16 +2888,7 @@ export async function mountAgentsPage(root) {
       window.denShell?.openMenu?.(b, {
         label: t("ag.more", { id: r.agent }),
         items: [
-          ...(isStopped(r)
-            ? stoppedMenuItems(r, b)
-            : [
-                { label: t("ag.rn.item"), onSelect: () => openRename(r, b) },
-                ...modeItems(r, b),
-                ...skillPackItems(r, b),
-                restartResumeItem(r),
-                { label: t("ag.mv.item"), onSelect: () => openMove(r, b) },
-                ...orderItems(r, false),
-              ]),
+          ...(isStopped(r) ? stoppedMenuItems(r, b) : runningMenuItems(r, b)),
           {
             label: t("ag.rc.menu"),
             onSelect: () =>
@@ -2990,8 +2912,11 @@ export async function mountAgentsPage(root) {
     if (PAGE === "terminal") return void newTerminal(e.currentTarget);
     void openStart();
   });
-  root.querySelector("#ag-bring")?.addEventListener("click", () => {
-    void openStart(true);
+  root.querySelector("#ag-start-more")?.addEventListener("click", (e) => {
+    window.denShell.openMenu(e.currentTarget, {
+      label: t("ag.startMore"),
+      items: [{ label: t("ag.import"), onSelect: () => void openStart(true) }],
+    });
   });
   wireStartDialog(root);
   root.querySelector("#ag-cancel").addEventListener("click", () => {

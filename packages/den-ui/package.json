@@ -1,6 +1,6 @@
 {
   "name": "@monster-orange/den-ui",
-  "version": "0.31.0",
+  "version": "0.34.0",
   "description": "Den's UI kit: tokens, fonts and shared components, framework-free",
   "license": "MIT",
   "repository": {
@@ -76,6 +76,9 @@
     "./setting-field.css": "./src/setting-field.css",
     "./group-header": "./src/group-header.js",
     "./group-header.css": "./src/group-header.css",
+    "./full-window": "./src/full-window.js",
+    "./sortable": "./src/sortable.js",
+    "./sortable.css": "./src/sortable.css",
     "./marks/*": "./src/marks/*",
     "./site/*": "./src/site/*",
     "./inventory": {

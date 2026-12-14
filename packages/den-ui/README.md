@@ -618,6 +618,12 @@ never converted to HTML and back).
   works inside a `<dialog>`), the rest of the page is inert and doesn't
   scroll, and the button or Escape goes back with the focus on the
   button, the text and the caret kept.
+  An object in place of `true` adds, in full screen only:
+  `{ title, summary, actions }`. The title (it names the dialog) and the
+  summary sit above the toolbar. A character count shows under the text
+  when `maxLength` is set. `actions` is the host's own element (its Cancel
+  and Save): it moves in under the count and goes back where it was on
+  leaving, so inside a `<form>` its submit button still submits.
 - **Lazy.** The module imports no CodeMirror. On mount it loads
   `@codemirror/state`, `view`, `commands` and `@lezer/markdown` with
   `import()`, so a bundler puts them in a chunk of their own, and a plain
@@ -689,6 +695,24 @@ never converted to HTML and back).
 - Link `savestate.css` in the page's `<head>`. Without that, savestate.js
   links it from `opts.css`, else from beside another kit stylesheet on the
   page.
+
+## Full window
+
+`fullWindow({ attr, store, available, onShow })` from `full-window.js`: F
+enters, Esc, F or Back leaves, the address carries `?focus=1` and the choice
+is remembered. Keys are left to text fields, menus and open dialogs. It sets
+`attr` on the root; the host hides its own parts with CSS and draws its own
+button.
+
+## Sortable (issue 2546)
+
+`sortable(root, { item, handle, list, allow, onStart, onEnd, onDrop })`
+from `sortable.js`, styled by `sortable.css`. A mouse drags from the handle;
+touch drags from the handle or by a long press. A ghost follows the pointer,
+the row moves live to open the gap, the list scrolls near its edges and Esc
+puts the row back. `onDrop` gets the row, its list, the list it came from and
+its new neighbours. Hold your repaints between `onStart` and `onEnd`. It has
+no keyboard of its own: give each row Move up and Move down.
 
 ## The popover
 

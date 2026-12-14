@@ -1,5 +1,6 @@
 import { readDenConfig, readUserConfig } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
+import { product } from "../shared/product.js";
 import type { HubStatus } from "./hub.js";
 import { defaultHubUrl, type DefaultHubUrl } from "./hub-url.js";
 
@@ -40,10 +41,27 @@ export function hubDefaultUrlRows(d: DefaultHubUrl): {
   };
 }
 
+export function hubOldUrlRows(staleUrl: unknown): {
+  lines: string[];
+  checks: WarnRow[];
+} {
+  if (!staleUrl) return { lines: [], checks: [] };
+  const detail = `${product().configFile}: hub.url is read only as a fallback. Rename it to hub.default_url`;
+  return {
+    lines: [`  hub old url  ⚠  ${detail}`],
+    checks: [{ id: "hub:old-url", status: "warn", detail }],
+  };
+}
+
 export async function hubAddressRows(
   st: HubStatus,
 ): Promise<{ lines: string[]; checks: WarnRow[] }> {
-  const own = hubDefaultUrlRows(readDefaultHubUrl());
+  const bad = hubDefaultUrlRows(readDefaultHubUrl());
+  const old = hubOldUrlRows(readDenConfig().hub?.stale_url);
+  const own = {
+    lines: [...bad.lines, ...old.lines],
+    checks: [...bad.checks, ...old.checks],
+  };
   if (!st.configured || !st.connected) return own;
   const [{ readDenUrlTell, denUrlTellRow }, { readWebUrl }] = await Promise.all(
     [import("./hub-den-url.js"), import("../edge/web-url.js")],

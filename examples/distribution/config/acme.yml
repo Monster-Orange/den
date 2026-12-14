@@ -21,7 +21,7 @@ brand:
 
 # The Hub this Den connects to (Settings › Hub › Connect).
 # hub:
-#   url: https://hub.example.com
+#   default_url: https://hub.example.com
 
 # Secrets backend: none (this distribution needs no secrets store), or
 # env (plain environment variables), doppler or 1password. A backend's
