@@ -111,6 +111,18 @@ async function unfinished(tree: Tree): Promise<boolean> {
   ).ok;
 }
 
+const folderOf = async (cwd: string): Promise<string> =>
+  (await git(cwd, ["rev-parse", "--show-toplevel"])) ?? path.resolve(cwd);
+
+async function sharesFolder(
+  rec: AgentRecord,
+  running: AgentRecord[],
+): Promise<boolean> {
+  const others = running.filter((o) => o.id !== rec.id);
+  const mine = await folderOf(rec.cwd);
+  return (await Promise.all(others.map((o) => folderOf(o.cwd)))).includes(mine);
+}
+
 function keepOwn(
   d: AgentsResolved,
   id: string,
@@ -129,6 +141,7 @@ async function lookUp(
   d: AgentsResolved,
   rec: AgentRecord,
   made: { urls: string[]; trees: string[] },
+  running: AgentRecord[],
   now: number,
   o: PrLookups,
 ): Promise<Seen> {
@@ -146,14 +159,19 @@ async function lookUp(
     trees: [],
   };
   const states = new Map<string, string>();
+  const shared = await sharesFolder(rec, running);
   for (const dir of await ownDirs(rec.cwd, names)) {
     const branch = await ownBranch(dir);
     if (!branch) continue;
     const found = await (o.branchPr ?? ghBranchPr(d.env))(branch, { cwd: dir });
-    if (found) states.set(found.url, found.state);
+    const mine =
+      found && (!shared || dir !== rec.cwd || prs.includes(found.url))
+        ? found
+        : null;
+    if (mine) states.set(mine.url, mine.state);
     next.trees.push({
       dir,
-      ...(found?.state === "MERGED" ? { mergedHead: found.headRefOid } : {}),
+      ...(mine?.state === "MERGED" ? { mergedHead: mine.headRefOid } : {}),
     });
   }
   const owned = keepOwn(d, rec.id, "ownPrs", [...states.keys()]);
@@ -185,6 +203,7 @@ export async function endFinishedWorker(
   rec: AgentRecord,
   s: SessionInfo,
   pol: RotationPolicy,
+  running: AgentRecord[],
   now: Date,
   o: PrLookups = {},
 ): Promise<boolean> {
@@ -195,7 +214,7 @@ export async function endFinishedWorker(
   };
   let pr: Seen;
   try {
-    pr = await lookUp(d, rec, made, now.getTime(), o);
+    pr = await lookUp(d, rec, made, running, now.getTime(), o);
   } catch {
     return false;
   }

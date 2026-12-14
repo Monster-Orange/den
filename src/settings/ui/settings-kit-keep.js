@@ -9,7 +9,7 @@ import {
   keepTokenLine,
 } from "./settings-ui-access.js";
 import { escR } from "./settings-ui-runtimes.js";
-import { keyringNote } from "./keyring-note.js";
+import { gapNote, keyringNote } from "./keyring-note.js";
 
 const SEP = "|";
 const said = new Map();
@@ -338,6 +338,7 @@ export async function keepRunningAct(action, ctx, el, value) {
             ? t("keep.refused")
             : t("keep.failed"),
     );
+    said.set(rowId, said.get(rowId) + gapNote(r.gaps, t));
     return true;
   }
   if (verb === "token" && rest[0] === "submit") {

@@ -1,10 +1,24 @@
 import * as fs from "fs";
+import * as os from "os";
 import type * as http from "http";
 import * as path from "path";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import type { ServiceMode } from "../../doctor/doctor-where.js";
-import { handleOpTokenHere } from "./op-token-routes.js";
-export { opTokenNow } from "./op-token-routes.js";
+import {
+  machineGaps,
+  type AlwaysOnGap,
+} from "../../shared/agents/always-on-check.js";
+import { getDistRoot } from "../../shared/paths.js";
+import { handleOpTokenHere, opTokenNow } from "./op-token-routes.js";
+import {
+  githubTokenNow,
+  handleGithubTokenHere,
+} from "./github-token-routes.js";
+
+export const secretsNow = () => ({
+  op_token: opTokenNow(),
+  github_token: githubTokenNow(),
+});
 
 export interface KeepRunningDeps {
   isAgent: (req: http.IncomingMessage) => boolean;
@@ -14,9 +28,19 @@ export interface KeepRunningDeps {
   current?: () => boolean | undefined;
   save: (on: boolean | null) => void;
   install: (mode: ServiceMode) => Promise<number>;
+  gaps?: () => AlwaysOnGap[];
   cli: string;
   readBody: (req: http.IncomingMessage) => Promise<string>;
   sendJson: (res: http.ServerResponse, body: unknown, status?: number) => void;
+}
+
+function gapsHere(): AlwaysOnGap[] {
+  return machineGaps(os.homedir(), getDistRoot());
+}
+
+function gapAnswer(on: boolean, read: () => AlwaysOnGap[] = gapsHere) {
+  const found = on ? read().map(({ code, what }) => ({ code, what })) : [];
+  return found.length ? { gaps: found } : {};
 }
 
 export function installRunsSudo(
@@ -33,6 +57,7 @@ export function handleKeepRunningRoutes(
   d: KeepRunningDeps,
 ): boolean {
   if (handleOpTokenHere(req, res, pathname, d)) return true;
+  if (handleGithubTokenHere(req, res, pathname, d)) return true;
   if (pathname !== "/api/keep-running-after-logout" || req.method !== "POST")
     return false;
   void (async () => {
@@ -63,6 +88,7 @@ export function handleKeepRunningRoutes(
     const mode: ServiceMode = on ? "always" : "login";
     const installed = d.installed();
     const command = `${d.cli} service install --mode ${mode}`;
+    const gaps = gapAnswer(on, d.gaps);
     if (installed === null) {
       d.save(on);
       return d.sendJson(res, {
@@ -70,6 +96,7 @@ export function handleKeepRunningRoutes(
         applied: false,
         mode,
         message: `Saved. Den isn't running as a service yet: ${command} applies it.`,
+        ...gaps,
       });
     }
     if (installed === mode) {
@@ -79,6 +106,7 @@ export function handleKeepRunningRoutes(
         applied: false,
         mode,
         message: "Saved. Den already runs this way.",
+        ...gaps,
       });
     }
     if (installRunsSudo(mode, installed) && !d.sudoReady())
@@ -103,7 +131,7 @@ export function handleKeepRunningRoutes(
         500,
       );
     }
-    return d.sendJson(res, { ok: true, applied: true, mode });
+    return d.sendJson(res, { ok: true, applied: true, mode, ...gaps });
   })().catch((e) => {
     if (!res.headersSent)
       d.sendJson(res, { ok: false, error: (e as Error).message }, 500);
@@ -122,6 +150,7 @@ export function noteKeepRunningOffer(
   d: {
     installed: () => ServiceMode | null;
     keep: () => boolean | undefined;
+    gaps?: () => AlwaysOnGap[];
   },
 ): boolean {
   if (d.installed() !== "login") return false;
@@ -133,7 +162,7 @@ export function noteKeepRunningOffer(
   }
   if (keep !== undefined) return false;
   const file = path.join(stateDir, KEEP_OFFER_FILE);
-  if (fs.existsSync(file)) return false;
+  if (fs.existsSync(file) || (d.gaps ?? gapsHere)().length) return false;
   store.add({
     kind: "decision",
     subject: "record:keep-running-offer",

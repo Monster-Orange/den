@@ -818,6 +818,10 @@
       "No hay token de inicio de sesión; solo hace falta con «Mantener los agentes al cerrar sesión».",
     "keep.processLocal":
       "Solo en este proceso: se guarda hasta que Den se reinicie.",
+    "keep.gap.store":
+      "El servicio siempre activo no puede abrir el token de {store} en el llavero de inicio de sesión. Guarda ese token en un archivo o desactiva esta opción.",
+    "keep.gap.gh":
+      "El servicio siempre activo no puede abrir el token de gh en el llavero de inicio de sesión. Ejecuta gh auth login --insecure-storage o desactiva esta opción.",
     "keep.keyring":
       "{store} guarda su token en el llavero de inicio de sesión y el servicio siempre activo no puede abrirlo. Desactiva «Mantener los agentes al cerrar sesión» y vuelve a guardar el token de acceso.",
     "keep.keyring.store": "El almacén de secretos",
@@ -1970,6 +1974,7 @@
     "set.cli.signin": "Inicio de sesión del navegador",
     "set.cli.sudo": "Contraseña de administrador",
     "set.cli.op_token": "Token de 1Password",
+    "set.cli.github_token": "Token de GitHub para agentes",
     "set.access.owner": "Propietario",
     "set.access.devices": "Dispositivos vinculados",
     "set.access.waiting": "Dispositivos en espera",
@@ -2351,6 +2356,30 @@
     "ag.by.need": "Urgencia",
     "ag.by.project": "Proyecto",
     "ag.by.group": "Grupo",
+    "ag.by.standing": "Fijos",
+    "ag.standing.title": "Fijos",
+    "ag.standing.workers": "Trabajadores",
+    "ag.standing.poc": "punto de contacto",
+    "ag.standing.session": "{n} conversación",
+    "ag.standing.sessions": "{n} conversaciones",
+    "ag.standing.current": "Conversación {n}: actual",
+    "ag.standing.ended": "Conversación {n}: terminada ({why})",
+    "ag.standing.endedKept": "Conversación {n}: terminada ({why}), traspaso guardado",
+    "ag.end.compactions": "compactaciones",
+    "ag.end.pr-merged": "su pull request se fusionó",
+    "ag.end.context": "el contexto superó el límite de tamaño",
+    "ag.end.daily": "hora de rotación diaria",
+    "ag.end.manual": "relanzado a mano",
+    "ag.end.resume_failed": "no se pudo reanudar la conversación",
+    "ag.end.start": "iniciada de nuevo",
+    "ag.end.fresh": "iniciada desde cero",
+    "ag.end.rotation": "rotada",
+    "ag.end.bring-in": "incorporada",
+    "ag.why.poc": "Punto de contacto",
+    "ag.why.lead": "líder de {group}",
+    "ag.why.member": "Miembro del grupo ({role})",
+    "ag.why.inGroup": "miembro de {group}",
+    "ag.why.persona": "Persona fija",
     "ag.grp.noHub": "Los grupos vienen con Den Hub.",
     "ag.grp.connect": "Conectar Den Hub",
     "ag.grp.notInPlan":
@@ -4489,6 +4518,18 @@
     "pj.up": "Iniciar",
     "pj.down": "Detener",
     "pj.restart": "Reiniciar",
+    "pj.poc.title": "Punto de contacto",
+    "pj.poc.session": "conversación {n}",
+    "pj.poc.running": "en ejecución",
+    "pj.poc.stopped": "detenido",
+    "pj.poc.always": "siempre responde con este nombre",
+    "pj.poc.message": "Mensaje",
+    "pj.poc.change": "Cambiar",
+    "pj.poc.none": "Aún no hay punto de contacto",
+    "pj.poc.hint": "Uno por proyecto. Solo se pueden elegir agentes permanentes.",
+    "pj.poc.current": "conversación actual",
+    "pj.poc.reach": "Los mensajes a este nombre llegan a la conversación que esté en ejecución.",
+    "pj.poc.send": "Enviar",
     "pj.setupBtn": "Preparar",
     "pj.sync": "Sincronizar",
     "pj.addService": "Añadir servicio",
@@ -4723,6 +4764,18 @@
     "op.removeTitle": "¿Quitar el token de 1Password?",
     "op.removeBody":
       "Los agentes que arranquen a partir de ahora no podrán leer 1Password.",
+    "gh.field": "Token (ghp_… o github_pat_…)",
+    "gh.err.write":
+      "Den no pudo escribir el archivo del token en esta máquina. Comprueba que el disco no esté lleno y vuelve a guardar.",
+    "gh.err.token":
+      "Eso no parece un token. Pega el token entero en una sola línea.",
+    "gh.err.person":
+      "Solo una persona puede cambiarlo. Abre Ajustes en tu propio navegador.",
+    "gh.err.other":
+      "Comprueba que Den esté en marcha y vuelve a intentarlo.",
+    "gh.removeTitle": "¿Quitar el token de GitHub?",
+    "gh.removeBody":
+      "Los agentes que arranquen a partir de ahora volverán a trabajar como tú en GitHub.",
     "set.ui.terminalTag": "terminal",
     "set.ui.notFound": "no encontrado",
     "set.ui.off": "Desactivado",
@@ -5150,6 +5203,8 @@
       "Solo se usa cuando un comando que ejecuta Den necesita sudo, y solo se pide entonces. No es un inicio de sesión: nada más lo necesita.",
     "set.cli.op_token.d":
       "Un token de 1Password (empieza por ops_) que los agentes reciben al arrancar para leer secretos. Se guarda en esta máquina, en un archivo que solo tú puedes leer. Nunca se muestra.",
+    "set.cli.github_token.d":
+      "Un token de GitHub que los agentes reciben al arrancar, para que gh y git trabajen como el titular del token (un acceso de máquina, no tú). Se guarda en esta máquina, en un archivo que solo tú puedes leer. Nunca se muestra.",
     "set.access.owner.d":
       "La cuenta de GitHub a la que pertenece este Den. Vincularla solo guarda su id (el token se descarta), y desde entonces esa cuenta puede iniciar sesión desde cualquier dispositivo. __DEN_CLI__ web owner link hace lo mismo desde la línea de comandos.", // words-ok: the en string's own word, translated
     "set.access.devices.d":
@@ -5773,5 +5828,14 @@
       "Proyecto",
     "set.agents.list_view.o.mine":
       "Mi orden",
+    "ag.markSeen": "Marcar todo como visto",
+    "ag.markedSeen": "{n} agentes terminados marcados como vistos",
+    "ag.markedSeen.one": "{n} agente terminado marcado como visto",
+    "ag.import": "Importar…",
+    "ag.full": "Ventana completa",
+    "ag.fullTip": "Ventana completa (F)",
+    "ag.fullExit": "Salir de ventana completa",
+    "ag.fullExitTip": "Salir de ventana completa (Esc)",
+    "ag.startMore": "Más formas de iniciar un agente",
   };
 })((window.denMessages = window.denMessages || {}));

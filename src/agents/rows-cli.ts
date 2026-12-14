@@ -7,6 +7,7 @@ import {
   writeRecord,
   listRecords,
   readRecord,
+  readConversations,
 } from "../shared/agents/records.js";
 import {
   type RotationInfo,
@@ -17,6 +18,7 @@ import {
   newestHandoff,
 } from "../shared/agents/rotation.js";
 import type { SessionInfo } from "../sessions/types.js";
+import { readPocs } from "../shared/agents/standing.js";
 import {
   type McpLoadFailure,
   mcpLoadFailures,
@@ -88,6 +90,9 @@ import type { ResolvedAgentsConfig } from "../shared/den-config.js";
 
 export interface AgentRow {
   agent: string;
+  standing?: true;
+  sessionNo?: number;
+  poc?: true;
   handoffQueued?: { relaunch: boolean; at: string };
   personaNewer?: { version: string; hash: string };
   displayName?: string;
@@ -175,6 +180,12 @@ export function rotatedRefusal(rec: AgentRecord, r: RotationInfo): string {
   return `${rec.id} rotated (${reasonText(r.due!, r.compactions)}): relaunch it from its handoff`;
 }
 
+const standingFields = (stateDir: string, rec: AgentRecord, poc?: string) => ({
+  standing: true as const,
+  sessionNo: readConversations(stateDir, rec).length || 1,
+  ...(poc === rec.id ? { poc: true as const } : {}),
+});
+
 export function agentRows(
   sessions: SessionInfo[],
   records: AgentRecord[] = [],
@@ -184,6 +195,7 @@ export function agentRows(
   const bySession = new Map(records.map((r) => [r.session.id, r]));
   const rows: AgentRow[] = [];
   const shown = new Set<string>();
+  const pocs = stateDir ? readPocs(stateDir) : {};
   const row = (rec: AgentRecord, s?: SessionInfo): AgentRow => {
     const st = rowState(rec, s);
     const rot = stateDir ? rotationInfo(stateDir, rec, policyOf?.(rec)) : null;
@@ -197,6 +209,9 @@ export function agentRows(
     return {
       agent: rec.id,
       ...recordFields(rec),
+      ...(stateDir && policyOf?.(rec)?.standing
+        ? standingFields(stateDir, rec, pocs[rec.workspace])
+        : {}),
       ...(named ? { sessionTitle: named } : {}),
       state: st,
       startedAt: s?.startedAt ?? rec.startedAt,
