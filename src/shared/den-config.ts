@@ -188,7 +188,7 @@ export interface UserConfig {
   held_writes?: { wait_minutes?: unknown };
   health_poll?: { visible_seconds?: unknown; hidden_seconds?: unknown };
   git_reads?: { at_once?: unknown };
-  services?: { restore_on_boot?: unknown; restore_wait_seconds?: unknown };
+  services?: import("./services-config.js").ServicesConfig;
   secrets?: SecretsConfig;
   local_dev?: boolean;
   cli_tabs?: boolean;

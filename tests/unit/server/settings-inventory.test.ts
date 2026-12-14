@@ -242,6 +242,8 @@ describe("the settings inventory (R21)", () => {
         "server_agent_pin_commit",
         "server_agent_team_version",
         "restore_services_on_boot",
+        "command_login_env",
+        "command_login_env_skip",
         "shell.collapsed",
         "shell.dock",
         "shell.dockHeight",

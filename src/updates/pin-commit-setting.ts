@@ -83,14 +83,15 @@ export function patchSelfUpdate(
   return { ok: true };
 }
 
-export function patchUpdatePrefs(
+export function patchUpdatePins(
   user: { server_agent?: unknown },
-  selfUpdate: unknown,
-  pinCommit: unknown,
-  teamVersion: unknown,
+  body: {
+    server_agent_pin_commit?: unknown;
+    server_agent_team_version?: unknown;
+  },
 ): { ok: true } | { ok: false; error: string } {
-  const own = patchSelfUpdate(user, selfUpdate);
-  if (!own.ok) return own;
-  const pin = patchPinCommit(user, pinCommit);
-  return pin.ok ? patchTeamVersion(user, teamVersion) : pin;
+  const pin = patchPinCommit(user, body.server_agent_pin_commit);
+  return pin.ok
+    ? patchTeamVersion(user, body.server_agent_team_version)
+    : pin;
 }
