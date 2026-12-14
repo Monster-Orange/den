@@ -139,6 +139,20 @@ describe("issue 2021: the signed-out page shows the way in that works from here"
     await p.context().close();
   });
 
+  it("the signed-out page stands alone, with no app frame around it", async () => {
+    if (skip()) return;
+    const p = await signedOut({ ...AWAY, methods: methods({}) });
+    const around = await p.evaluate(
+      () =>
+        [...document.body.children].filter(
+          (el) =>
+            el.id !== "den-content" && el.getBoundingClientRect().height > 0,
+        ).length,
+    );
+    expect(around).toBe(0);
+    await p.context().close();
+  });
+
   it("a code the server won't give says why, in the page's language", async () => {
     if (skip()) return;
     const p = await signedOut({ ...AWAY, methods: methods({ browser: true }) });

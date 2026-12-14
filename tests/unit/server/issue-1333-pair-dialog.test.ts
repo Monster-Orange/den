@@ -395,7 +395,8 @@ describe("issue 1333: every new word in en, es and ja", () => {
   const keys = [
     "pair.from",
     "pair.fromNamed",
-    "pair.unknownAddr",
+    "pair.fromUnseen",
+    "pair.fromUnseenNamed",
     "pair.unexpected",
     "pair.codeLabel",
     "err.signin.pairStart",

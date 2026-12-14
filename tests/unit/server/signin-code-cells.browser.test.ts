@@ -197,8 +197,18 @@ describe("Settings, a waiting computer's code is typed into cells", () => {
     await expect(
       form.locator("[data-den-code]").getAttribute("data-dn-hydrated"),
     ).resolves.toBe("1");
+    const approve = form.locator('button[type="submit"]');
+    const deny = form.locator('[data-dn-action="access.waiting|deny|r1"]');
+    expect(await p.locator('#dn-settings [data-ref="r1"]').count()).toBe(1);
+    expect(await deny.count()).toBe(1);
     await field.click();
-    await field.pressSequentially("k7q42m");
+    await field.pressSequentially("k7");
+    expect(await approve.isDisabled()).toBe(true);
+    await field.pressSequentially("q42m");
+    expect(await approve.isDisabled()).toBe(false);
+    const sideA = await approve.boundingBox();
+    const sideD = await deny.boundingBox();
+    expect(Math.abs(sideA!.y - sideD!.y)).toBeLessThanOrEqual(4);
     await expect(field.inputValue()).resolves.toBe("K7Q42M");
     expect(await form.locator("[data-box][data-filled]").count()).toBe(6);
     await p.setViewportSize({ width: 390, height: 780 });
