@@ -39,6 +39,14 @@ export interface LifecycleExecOptions {
   onExit?: (exitCode: number, durationMs: number) => void;
 }
 
+function quietly(fn: () => unknown): void {
+  try {
+    fn();
+  } catch {
+    return;
+  }
+}
+
 export async function streamLifecycleExec(
   o: LifecycleExecOptions,
   deps: LifecycleExecDeps,
@@ -63,11 +71,7 @@ export async function streamLifecycleExec(
   let onServiceExitHook: (() => void) | undefined;
   o.onClientClose(() => {
     clientGone = true;
-    try {
-      proc?.kill();
-    } catch {
-      /* empty */
-    }
+    quietly(() => proc?.kill());
   });
 
   if (cmd === "up") {
@@ -91,6 +95,8 @@ export async function streamLifecycleExec(
     return;
   }
 
+  const { loginEnvReady } = await import("../shared/process/login-env.js");
+  await loginEnvReady();
   const result = deps.run({
     address: resolved.address,
     command: cmd,
@@ -116,11 +122,7 @@ export async function streamLifecycleExec(
   proc = result.proc;
 
   if (result.interactive) {
-    try {
-      proc.kill();
-    } catch {
-      /* empty */
-    }
+    quietly(() => proc?.kill());
     emit({
       type: "error",
       text: `"${cmd}" requires an interactive terminal (HITL). Run it from your terminal.`,

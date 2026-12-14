@@ -1,4 +1,5 @@
 import { actorFromHeaders } from "../sign-in/agent-actor.js";
+import { asFiltered } from "../shared/process/login-env.js";
 import type * as http from "http";
 import { agentTokenLive } from "../sign-in/actor-token.js";
 import {
@@ -109,11 +110,10 @@ export function createApprovalQueue(
       if (!a) return { ok: false, error: `no action ${action}` };
       const again = await a.check({ ...args }, undefined, { again: true });
       if (!again.ok) return { ok: false, error: again.error };
-      return a.run(again.args, asked);
+      return asFiltered(() => a.run(again.args, asked));
     },
   });
 }
-
 const ONE_PATH = /^\/api\/approvals\/([A-Za-z0-9_-]{16})$/;
 const DECIDE_PATH = /^\/api\/approvals\/([A-Za-z0-9_-]{16})\/decide$/;
 const WITHDRAW_REASON_MAX = 200;

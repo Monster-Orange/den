@@ -1669,6 +1669,19 @@
       "El sandbox, los permisos, las aprobaciones, los secretos y el tipo de instalación. Siempre te preguntan, o se rechazan. Un cambio hecho sin preguntar queda en la auditoría, y tus novedades lo dicen.",
     "set.agents.settings_agent_powers.o.ask": "Preguntarme",
     "set.agents.settings_agent_powers.o.never": "Nunca",
+    "set.server.login_env": "Los comandos usan tu perfil de shell",
+    "set.server.login_env.d":
+      "Activado, los comandos que __DEN_TITLE__ ejecuta reciben el entorno de tu shell de inicio de sesión, también cuando se ejecuta en segundo plano. __DEN_CLI__ config services.login_env=true",
+    "set.server.login_env_skip": "Variables que nunca se toman de tu shell",
+    "set.server.login_env_skip.d":
+      "Nombres separados por comas que los comandos nunca reciben de tu perfil de shell. __DEN_CLI__ config services.login_env_skip=NAME,OTHER",
+    "set.server.login_env_read": "Volver a leer tu perfil de shell",
+    "set.server.login_env_read.d":
+      "__DEN_TITLE__ lo lee al arrancar. Vuelve a leerlo después de cambiar una variable.",
+    "loginEnv.read": "Volver a leer",
+    "loginEnv.ok": "Leído.",
+    "loginEnv.off": "Desactivado.",
+    "loginEnv.failed": "No se ha leído. Doctor dice por qué.",
     "set.server.restore_services":
       "Volver a iniciar los servicios después de un reinicio",
     "set.server.restore_services.d":
