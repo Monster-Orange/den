@@ -117,7 +117,7 @@ export async function rig(over: Partial<AgentsDeps> = {}): Promise<Rig> {
         .join("\r\n")
         .split("\\\r")
         .join("\r\n");
-      if (t !== "\r") p.emit(t);
+      p.emit(t === "\r" ? "\r\n> " : t);
     };
     return p;
   };
