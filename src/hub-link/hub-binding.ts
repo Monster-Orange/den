@@ -222,6 +222,26 @@ export function bindHub(
   return { kind, archived };
 }
 
+export function moveHubBinding(
+  d: Omit<BindHubDeps, "now">,
+  from: string,
+  to: string,
+): void {
+  const bound = readHubBinding(d.stateDir);
+  if (bound?.origin === from)
+    writeJson(boundFile(d.stateDir), { ...bound, url: to, origin: to });
+  const file = d.readWorkspaces();
+  let moved = false;
+  for (const cfg of Object.values(file.workspaces ?? {})) {
+    const c = (cfg ?? {}) as unknown as Record<string, unknown>;
+    const link = c.hub_project as { hub?: { origin?: string } } | undefined;
+    if (link?.hub?.origin !== from) continue;
+    link.hub.origin = to;
+    moved = true;
+  }
+  if (moved) d.writeWorkspaces(file, "Hub moved (issue 2461)");
+}
+
 export function listPreviousHubs(stateDir: string): ArchivedHub[] {
   let names: string[];
   try {
