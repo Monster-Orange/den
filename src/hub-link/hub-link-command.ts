@@ -115,7 +115,7 @@ export async function cmdHubLink(
   if (!typedProject?.trim() || (none && hubTyped !== undefined)) return usage();
   if (isAgentTokenEnv(env) && (hubTyped !== undefined || none)) {
     err(
-      `${where}: linking a project to Hub is a person's ask; an agent can't. Ask your person to run it, or to pick it in Settings › Project setup.`,
+      `${where}: linking a project to Hub is a person's ask; an agent can't. Ask your person to pick it in Settings › Project setup.`,
     );
     return 2;
   }
