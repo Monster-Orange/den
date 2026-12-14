@@ -187,22 +187,22 @@ describe("2750: the setup agent's terminal pane follows the theme", () => {
       const live = new Set<unknown>();
       const add = window.addEventListener.bind(window);
       const remove = window.removeEventListener.bind(window);
-      window.addEventListener = (
+      window.addEventListener = ((
         type: string,
         fn: EventListener,
         o?: boolean,
       ) => {
         if (type === "den:appearance") live.add(fn);
         add(type, fn, o);
-      };
-      window.removeEventListener = (
+      }) as typeof window.addEventListener;
+      window.removeEventListener = ((
         type: string,
         fn: EventListener,
         o?: boolean,
       ) => {
         if (type === "den:appearance") live.delete(fn);
         remove(type, fn, o);
-      };
+      }) as typeof window.removeEventListener;
       Object.assign(window, { appearanceListeners: () => live.size });
     });
     await p.reload();
