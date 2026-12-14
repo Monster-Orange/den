@@ -220,6 +220,20 @@ describe("webServiceAction", () => {
     expect(f.lines).toContain(sudoLine);
   });
 
+  it.each([0, 1])(
+    "always mode, launchd reports pid %i: signals nothing, names the sudo command",
+    async (reported) => {
+      const f = fakeLaunchd("always");
+      const r = await webServiceAction("restart", 1, true, ready, {
+        ...f.deps,
+        jobPid: () => reported,
+      });
+      expect(r).toEqual({ handled: true, code: 1 });
+      expect(f.signalled).toEqual([]);
+      expect(f.lines).toContain(sudoLine);
+    },
+  );
+
   it("always mode: by default the job's process gets SIGTERM", async () => {
     const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"]);
     const gone = new Promise<NodeJS.Signals | null>((resolve) =>
