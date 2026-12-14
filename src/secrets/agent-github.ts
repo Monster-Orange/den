@@ -29,8 +29,21 @@ export interface AgentGithubEnv {
   reason?: string;
 }
 
-export function readAgentGithub(user: UserConfig): AgentGithub {
-  const g: unknown = user.agents?.github;
+export function readAgentGithub(
+  user: UserConfig,
+  agentId?: string,
+): AgentGithub {
+  const den = githubBlock(user.agents?.github);
+  const all: unknown = user.agents?.github_agents;
+  if (agentId === undefined || all === undefined || all === null) return den;
+  if (typeof all !== "object" || Array.isArray(all))
+    return { ...den, token: "" };
+  if (!Object.hasOwn(all, agentId)) return den;
+  const own = (all as Record<string, unknown>)[agentId];
+  return { ...den, ...githubBlock(own) };
+}
+
+function githubBlock(g: unknown): AgentGithub {
   if (g === undefined || g === null) return {};
   if (typeof g !== "object" || Array.isArray(g)) return { token: "" };
   const block = g as Record<string, unknown>;
@@ -48,11 +61,15 @@ export function readAgentGithub(user: UserConfig): AgentGithub {
   return out;
 }
 
-export function readAgentGithubFile(userConfigFile: string): AgentGithub {
+export function readAgentGithubFile(
+  userConfigFile: string,
+  agentId?: string,
+): AgentGithub {
   try {
     return readAgentGithub(
       (yaml.parse(fs.readFileSync(userConfigFile, "utf-8")) ??
         {}) as UserConfig,
+      agentId,
     );
   } catch (e) {
     return (e as NodeJS.ErrnoException).code === "ENOENT" ? {} : { token: "" };
@@ -96,9 +113,10 @@ export async function withAgentSecrets(
   signIn: { env: Record<string, string>; warning?: string },
   held: string[],
   d: { userConfigFile: () => string; env: NodeJS.ProcessEnv },
+  agentId?: string,
 ): Promise<{ pairs: [string, string][] }> {
   signIn.env = await withAgentOp(signIn.env, held, d);
-  const gh = await withAgentGithub(signIn.env, held, d);
+  const gh = await withAgentGithub(signIn.env, held, d, agentId);
   signIn.env = gh.signInEnv;
   if (gh.warning)
     signIn.warning = signIn.warning
@@ -111,13 +129,14 @@ export async function withAgentGithub(
   signInEnv: Record<string, string>,
   held: string[],
   d: { userConfigFile: () => string; env: NodeJS.ProcessEnv },
+  agentId?: string,
 ): Promise<{
   signInEnv: Record<string, string>;
   pairs: [string, string][];
   warning?: string;
 }> {
   const r = await agentGithubEnv(
-    readAgentGithubFile(d.userConfigFile()).token,
+    readAgentGithubFile(d.userConfigFile(), agentId).token,
     d.env,
   );
   held.push(...Object.keys(r.env));
