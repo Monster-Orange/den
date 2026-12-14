@@ -183,4 +183,17 @@ describe("issue 2609: a restart and a stack that is only partly up", () => {
       fs.writeFileSync(file, was);
     }
   });
+
+  it("a stack file that doesn't parse gets up, whatever its check says (issue 2630)", async () => {
+    const dir = runner.resolveService("shop/cache", "default")!.repoPath;
+    const file = path.join(dir, "docker-compose.yml");
+    const was = fs.readFileSync(file, "utf-8");
+    fs.writeFileSync(file, `${was}broken: [\n`);
+    try {
+      up = ["worker", "cache"];
+      expect(await restart()).toEqual([["shop/cache"]]);
+    } finally {
+      fs.writeFileSync(file, was);
+    }
+  });
 });

@@ -3031,9 +3031,11 @@ With the service installed, `web` works through launchd. `web restart`
 restarts the job (`launchctl kickstart -k`) and names its new pid and the
 service's log. `web up` starts the job when it isn't answering. `web down`
 refuses, because launchd would only start it again: use `service
-uninstall` to stop it. Under `always`, restarting needs sudo, so `web
-restart` prints the `sudo launchctl kickstart -k system/<label>` line for
-you to run.
+uninstall` to stop it. Under `always`, `launchctl kickstart` needs sudo, so
+`web restart` ends the job's own process instead and launchd starts it again
+(the job runs as you). An update and `den_restart_server` restart the same way.
+Only when that process can't be signalled does `web restart` print the `sudo
+launchctl kickstart -k system/<label>` line for you to run.
 
 ### Login or always
 
@@ -3717,6 +3719,12 @@ notifications list` still lists it. A row's ⊘ turns its kind off after
   put in the bell in an hour. The next is refused (429) until the oldest
   is an hour old. `notifications.hub_poll_seconds` (default 60; 10 to
   3600, or 0 for never): how often Den reads Hub's notifications.
+  `notifications.dialog_minutes` (default 5, 1 to 1440): how long an agent's
+  terminal may show a list of choices, with no turn, before the bell says that the
+  agent needs you. Several stuck agents make one entry that links each. The
+  entry keeps the screen (secrets redacted, at most 4000 characters) for you;
+  agents never see it. It is a Setting under Notifications. It only watches
+  a CLI whose input box Den knows (Claude today).
 - `GET /api/notifications` is the bell; `POST /api/notifications/read`,
   `/clear`, `/mute` and `/looking` change it, for people only. An agent
   reads it with `notifications_list` and changes nothing in it.
