@@ -19,7 +19,9 @@
  *    captured from Den before the move): each area's elements, their tree
  *    (tags, ids, classes, attributes, words) and their boxes and key
  *    computed styles must match. The only allowed differences are listed in
- *    ALLOWED below, each with its reason.
+ *    ALLOWED below, each with its reason. Issue 2749: the bar is a flex row,
+ *    the narrower search leaves the chips more room, and a phone's bar has a
+ *    second line for the names.
  * 2. The pixels, when the baseline PNGs are on this machine
  *    (DEN_UI_DIFF_DIR, default ~/Library/Logs/den-probe/den-ui-diff/
  *    baseline): a 0-pixel difference, compared in the browser. The PNGs
@@ -181,9 +183,18 @@ function geoDiff(want: Measure[], got: Measure[], tol: number): string[] {
 const ALLOWED_STYLES: Record<string, Array<[string, string]>> = {
   "header.den-top position": [["relative", "fixed"]],
   "header.den-top margin-left": [["-233px", "0px"]],
+  "header.den-top display": [["grid", "flex"]],
 };
 
-const ALLOWED_MOVES: Record<string, [number, number, number, number]> = {};
+const ALLOWED_MOVES: Record<string, [number, number, number, number]> = {
+  "shell-1280 .den-chips": [-62.52, 0, 62.52, 0],
+  "shell-390 header.den-top": [0, 0, 0, 44],
+  "shell-390 #den-rail": [0, 44, 0, -44],
+  "shell-390 .den-rail .den-ni": [0, 44, 0, 0],
+  "shell-390 .den-chips": [0, -6, 0, 12],
+  "update-390 .den-upd": [0, 22, 0, 0],
+  "update-390 .den-upd .upd-pill": [0, 22, 0, 0],
+};
 
 function allowMoves(key: string, want: Measure[]): Measure[] {
   return want.map((m) => {
