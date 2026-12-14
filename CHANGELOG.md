@@ -12,6 +12,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A confirm such as Settings › Sign-in token › Clear no longer does nothing when the row is redrawn while it's asking (issue 2544). OK now runs the action on the button that stands there.
 - The steps of a queued handoff on the Agents page no longer run together, and the current step stands out (issue 2546).
 - The left menu no longer shows a Verify heading with Tests under it while Verify is turned off (issue 2670). Turning `features.verify` on brings both back.
 - A message Den types for an agent, such as a finished GitHub watch, is no longer left sitting unsent in its input box, or typed there many times over (issues 2647 and 2620). Den looks again while the screen catches up, presses Enter once it sees its own text, and checks that Enter landed. If the text never shows, Den takes it back out and tries again later. A message counts as delivered only once it has been sent, and one you delete before that is sent again. Den still never presses Enter over a dialog or over something you are typing.
