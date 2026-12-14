@@ -139,7 +139,7 @@ export async function settleOwnText(
   const found = { said, check, resume: false };
   const shown = ownTextShown(left, said, rt);
   if (shown && left.text === o.text) return { said, check: "ok", resume: true };
-  if (shown && !o.held?.()) {
+  if (shown && !left.seen && !left.covered && !o.held?.()) {
     await eraseTyped(c, sessionId, left.text);
     const empty = await lookUntil(c, sessionId, SEEN_MS, (x) =>
       inputLineEmpty(x, rt),
@@ -153,7 +153,7 @@ export async function settleOwnText(
     };
   }
   if (check !== "ok") return found;
-  if (mayStillBeThere(left, said, rt))
+  if (shown || mayStillBeThere(left, said, rt))
     return { ...found, check: "not_at_prompt" };
   unsent.delete(sessionId);
   return found;
