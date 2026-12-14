@@ -145,6 +145,8 @@ html.dn-lock, html.dn-lock body { overflow: hidden; }
 .dn-tree .dn-hit { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; box-sizing: border-box; min-height: 36px; padding: 6px 10px 6px 42px; font-size: var(--fs-s); color: var(--text); }
 .dn-hit-in { color: var(--faint, var(--muted)); font-size: var(--fs-xs); }
 .dn-hit-in::before { content: "· "; }
+.dn-hit-more { margin-left: 6px; color: var(--faint, var(--muted)); font-size: var(--fs-xs); }
+.dn-hit-more::before { content: "· "; }
 .dn-trow b { color: var(--text); font-weight: 600; }
 .dn-tree .dn-row[aria-current] { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: none; color: var(--text); font-weight: 500; }
 .dn-dot { flex: none; width: 10px; height: 10px; border-radius: 3px; }

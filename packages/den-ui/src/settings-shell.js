@@ -476,6 +476,32 @@ function formBody(r, lang, act) {
   return fields.join("") + act;
 }
 
+const speaks = (r) => Boolean(r.failed || r.error || r.saved);
+
+function runHtml(rows, lang) {
+  let heading;
+  return rows
+    .map((r) => {
+      const head = r.heading && r.heading !== heading ? `<h4 class="dn-k-gh">${esc(r.heading)}</h4>` : "";
+      heading = r.heading;
+      return head + rowHtml(r, lang);
+    })
+    .join("");
+}
+
+function rowsWithMore(rows, pane, lang) {
+  const under = rows.filter((r) => r.more);
+  const shown = runHtml(rows.filter((r) => !r.more), lang);
+  if (!under.length) return shown;
+  const id = `dn-more-${pane}`;
+  const open = under.some(speaks);
+  return (
+    shown +
+    `<button type="button" class="dn-k-morebtn" aria-expanded="${open}" aria-controls="${esc(id)}" data-dn-count="${under.length}">${esc(kitT(lang, "kit.dn.more", { n: under.length }))}</button>` +
+    `<div class="dn-k-morebox" id="${esc(id)}"${open ? "" : " hidden"}>${runHtml(under, lang)}</div>`
+  );
+}
+
 export function settingsPaneHtml(spec, paneId) {
   const lang = spec.lang || "en";
   const p = (spec.panes ?? []).find((x) => x.id === (paneId ?? spec.current)) ?? spec.panes?.[0];
@@ -483,7 +509,7 @@ export function settingsPaneHtml(spec, paneId) {
   const notice = spec.notice && p.id === (spec.current ?? spec.panes[0].id) ? `<p class="dn-notice" role="status">${esc(spec.notice)}</p>` : "";
   const said = p.id === (spec.current ?? spec.panes[0].id) ? spec.saved : undefined;
   const isSaid = (r) => r.kind === "form" && (said === true || (typeof said === "string" && said !== "" && (said === r.id || said === r.saveState)));
-  if (p.rows) return notice + p.rows.map((r) => rowHtml(isSaid(r) ? { ...r, saved: true } : r, lang)).join("");
+  if (p.rows) return notice + rowsWithMore(p.rows.map((r) => (isSaid(r) ? { ...r, saved: true } : r)), p.id, lang);
   return notice + `<div class="dn-kbody" data-dn-body="${esc(p.id)}">${p.body ?? ""}</div>`;
 }
 
@@ -500,7 +526,8 @@ export function settingsShellHtml(spec) {
   if (contexts && spec.words?.filter) for (const it of contexts.items) if (it.children) it.filterLabel = spec.words.filter;
   const panes = (spec.panes ?? []).map((p) => {
     const named = (p.rows ?? []).flatMap((r) => [r, ...(r.kind === "form" ? r.rows ?? [] : []), ...(r.kind === "pickers" ? r.items ?? [] : [])]);
-    const entries = [...(p.entries ?? []), ...named.filter((r) => r.id && r.label).map((r) => ({ id: r.id, label: r.label, ...(r.terms ? { terms: r.terms } : {}) }))];
+    const under = new Set((p.rows ?? []).filter((r) => r.more).flatMap((r) => [r, ...(r.rows ?? []), ...(r.items ?? [])]));
+    const entries = [...(p.entries ?? []), ...named.filter((r) => r.id && r.label).map((r) => ({ id: r.id, label: r.label, ...(r.terms ? { terms: r.terms } : {}), ...(under.has(r) ? { more: true } : {}) }))];
     return {
       id: p.id,
       title: p.title,
@@ -546,7 +573,13 @@ async function swapInto(body, html, paneId) {
   }
   const at = document.activeElement;
   const keep = body.contains(at) ? (at.id ? `#${CSS.escape(at.id)}` : at.name ? `[name="${CSS.escape(at.name)}"]` : null) : null;
+  const opened = body.querySelector(".dn-k-morebox:not([hidden])")?.id;
   body.innerHTML = inner;
+  const again = opened ? body.querySelector(`#${CSS.escape(opened)}`) : null;
+  if (again) {
+    again.hidden = false;
+    again.previousElementSibling?.setAttribute("aria-expanded", "true");
+  }
   const back = body.querySelector('[aria-invalid="true"]') || (keep && body.querySelector(keep)) || body.querySelector('[role="alert"], [role="status"]');
   if (back) {
     if (!back.matches("input, select, textarea, button, a[href]")) back.setAttribute("tabindex", "-1");
@@ -1521,7 +1554,8 @@ export function settingsShellProblems(shell, kinds) {
   const bodyPanes = [];
   for (const b of shell.querySelectorAll(".dn-pane-body")) {
     if (b.hasAttribute("data-dn-load") || b.hasAttribute("data-dn-lazy")) continue;
-    for (const c of b.children) {
+    for (const c of [...b.children].flatMap((n) => (n.matches(".dn-k-morebox") ? [...n.children] : [n]))) {
+      if (c.matches(".dn-k-morebtn, .dn-k-gh")) continue;
       if (c.matches("[data-dn-body]")) {
         bodyPanes.push(c.getAttribute("data-dn-body"));
         continue;

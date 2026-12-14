@@ -3,6 +3,7 @@ import { SERVER_ROWS } from "./settings-rows-server.js";
 import { PAGE_ROWS } from "./settings-rows-pages.js";
 import { AGENT_ROWS } from "./settings-rows-agents.js";
 import { withAccountPane } from "./account-rows.js";
+import { sectionOf } from "./settings-layout.js";
 import { restartResultHtml } from "/updates/ui/restart-result.js";
 
 export { restartResultHtml };
@@ -113,24 +114,28 @@ export const DEN_SETTING_CATEGORIES = [
     level: "den",
     label: "Server",
     order: 54.5,
-    description:
-      "The Den web server this page talks to. A restart keeps agents and services running.",
+    description: "The Den app on this computer.",
   },
   {
-    id: "cli",
+    id: "updates",
     level: "den",
-    label: "Command line",
-    order: 60,
-    description:
-      "Also yours (config/local/user.yml), set from the command line: __DEN_CLI__ config <key>=<value>.",
+    label: "Updates",
+    order: 54.6,
+    description: "When Den updates itself.",
   },
   {
-    id: "distribution",
+    id: "tests",
     level: "den",
-    label: "Distribution",
-    order: 90,
-    description:
-      "What the distribution sets for everyone. Read-only here: it lives in the distribution's tracked config.",
+    label: "Tests",
+    order: 54.7,
+    description: "Where and when agents' test runs happen.",
+  },
+  {
+    id: "github",
+    level: "den",
+    label: "GitHub",
+    order: 54.8,
+    description: "How Den watches GitHub for your agents.",
   },
   {
     id: "projects",
@@ -162,7 +167,10 @@ export const DEN_SETTINGS = [
   ...SERVER_ROWS,
   ...PAGE_ROWS,
   ...AGENT_ROWS,
-];
+].flatMap((r) => {
+  const category = sectionOf(r);
+  return category ? [{ ...r, category }] : [];
+});
 
 export function registerDenSettings(shell) {
   for (const c of DEN_SETTING_CATEGORIES) shell.registerSettingsCategory(c);

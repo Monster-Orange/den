@@ -1,5 +1,31 @@
 (function (m) {
   m.es = {
+    "set.layout.terminals": "Terminales y registros",
+    "set.layout.health": "Estado y velocidad",
+    "set.layout.crash": "Tras un fallo",
+    "set.layout.reports": "Informes y avisos",
+    "set.layout.other": "Otros",
+    "set.layout.atOnce": "Cuántas a la vez",
+    "set.layout.machines": "Otras máquinas",
+    "set.layout.today": "Hoy",
+    "set.layout.holdBack": "Cuándo retener una ejecución",
+    "set.layout.order": "Orden y prioridad",
+    "set.layout.timeLimits": "Límites de tiempo",
+    "set.layout.runtimes": "Entornos de ejecución",
+    "set.layout.howMany": "Cuántos",
+    "set.layout.changes": "Qué pueden cambiar sin preguntar",
+    "set.layout.skills": "Habilidades y personas",
+    "set.layout.github": "GitHub",
+    "set.layout.signIn": "Inicio de sesión y otras instalaciones",
+    "set.layout.fresh": "Conversaciones nuevas",
+    "set.layout.restarts": "Reinicios",
+    "set.layout.timing": "Tiempos y límites",
+    "setc.updates": "Actualizaciones",
+    "setc.updates.d": "Cuándo se actualiza Den.",
+    "setc.tests": "Pruebas",
+    "setc.tests.d": "Dónde y cuándo se ejecutan las pruebas de los agentes.",
+    "setc.github": "GitHub",
+    "setc.github.d": "Cómo vigila Den GitHub para sus agentes.",
     "busy.undoW": "Deshaciendo…",
     "busy.undoS": "Deshecho.",
     "busy.undoF": "No se pudo deshacer.",
@@ -5003,7 +5029,7 @@
       "De dónde obtiene esta máquina las credenciales con las que Den resuelve los secretos. Por máquina (config/local/user.yml); solo se muestra el origen, nunca un secreto.",
     "setc.server": "Servidor", // words-ok: the en string's own word, translated
     "setc.server.d":
-      "El servidor web de Den con el que habla esta página. Un reinicio mantiene en marcha los agentes y los servicios.", // words-ok: the en string's own word, translated
+      "La aplicación Den en este equipo.",
     "setc.cli": "Línea de comandos",
     "setc.cli.d":
       "También son tuyos (config/local/user.yml) y se definen desde la línea de comandos: __DEN_CLI__ config <key>=<value>.",

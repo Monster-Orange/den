@@ -1,5 +1,31 @@
 (function (m) {
   m.ja = {
+    "set.layout.terminals": "ターミナルとログ",
+    "set.layout.health": "状態と速度",
+    "set.layout.crash": "クラッシュ後",
+    "set.layout.reports": "レポートと警告",
+    "set.layout.other": "その他の項目",
+    "set.layout.atOnce": "同時に実行する数",
+    "set.layout.machines": "ほかのマシン",
+    "set.layout.today": "今日",
+    "set.layout.holdBack": "実行を待たせる条件",
+    "set.layout.order": "順番と優先度",
+    "set.layout.timeLimits": "制限時間",
+    "set.layout.runtimes": "ランタイム",
+    "set.layout.howMany": "数",
+    "set.layout.changes": "確認なしで変更できるもの",
+    "set.layout.skills": "スキルとペルソナ",
+    "set.layout.github": "GitHub",
+    "set.layout.signIn": "サインインとほかのインストール",
+    "set.layout.fresh": "新しい会話",
+    "set.layout.restarts": "再起動",
+    "set.layout.timing": "時間と上限",
+    "setc.updates": "アップデート",
+    "setc.updates.d": "Den がいつ自分を更新するか。",
+    "setc.tests": "テスト",
+    "setc.tests.d": "エージェントのテストをどこで、いつ実行するか。",
+    "setc.github": "GitHub",
+    "setc.github.d": "Den がエージェントのために GitHub を監視する方法。",
     "busy.undoW": "元に戻しています…",
     "busy.undoS": "元に戻しました。",
     "busy.undoF": "元に戻せませんでした。",
@@ -4857,7 +4883,7 @@
       "Den がシークレットの解決に使う認証情報を、このマシンがどこから取得するかです。マシンごとの設定 (config/local/user.yml) で、表示されるのは取得元だけで、シークレットは表示されません。",
     "setc.server": "サーバー", // words-ok: the en string's own word, translated
     "setc.server.d":
-      "このページが通信している Den の Web サーバーです。再起動してもエージェントとサービスは動き続けます。", // words-ok: the en string's own word, translated
+      "このコンピューターの Den アプリ。",
     "setc.cli": "コマンドライン",
     "setc.cli.d":
       "これもあなた個人の設定 (config/local/user.yml) で、コマンドラインから設定します: __DEN_CLI__ config <key>=<value>。",

@@ -7,6 +7,7 @@ import {
 import { useDenDialog } from "/page-kit/ui/dialog-den.js";
 import { localizeCategory, localizeRow, settingRows } from "/settings-page.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
+import { layoutRows } from "./settings-layout.js";
 import { registerDenSettings, SETTING_LEVELS } from "./settings-registry.js";
 import { escHtml as esc, submitRow } from "./settings-common.js";
 import { hookOf } from "./shell-rows.js";
@@ -399,7 +400,7 @@ async function paneOf(c, level, ctx, counts, conv) {
       ...base,
       rows: [
         ...(c.id === "projects" ? [projectListRow(ctx)] : []),
-        ...kit.flat(),
+        ...layoutRows(c.id, kit.flat(), t),
       ],
     };
   }

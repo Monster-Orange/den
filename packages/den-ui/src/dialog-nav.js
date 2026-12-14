@@ -412,8 +412,8 @@ function search(root, raw) {
         .filter((e) => !seen.has(e.dataset.entry))
         .map((e) => ({ e, id: e.dataset.entry, label: entryLabel(e) }))
         .filter(({ e, label }) => label && lower(`${label} ${entryHelp(e)}`).includes(q))
-        .map(({ id, label }) => ({ id, label })),
-    ].slice(0, 6);
+        .map(({ e, id, label }) => ({ id, label, more: Boolean(e.closest(".dn-k-morebox")) })),
+    ];
     const self = lower(title).includes(q) || lower(pane?.dataset.terms).includes(q);
     r.hidden = !self && !hits.length;
     label.innerHTML = bold(title, q);
@@ -431,6 +431,12 @@ function search(root, raw) {
         c.className = "dn-hit-in";
         c.textContent = kitT(document.documentElement.lang || "en", "kit.dn.hitIn", { section: title });
         a.append(c);
+      }
+      if (e.more) {
+        const m = document.createElement("span");
+        m.className = "dn-hit-more";
+        m.textContent = kitT(document.documentElement.lang || "en", "kit.dn.underMore");
+        a.append(m);
       }
       after.after(a);
       after = a;
@@ -634,7 +640,7 @@ function wireTree(root, tree, h) {
 function entriesOf(pane) {
   try {
     const v = JSON.parse(pane?.dataset.dnEntries || "[]");
-    return Array.isArray(v) ? v.filter((e) => e && typeof e.id === "string" && e.label).map((e) => ({ id: e.id, label: String(e.label), terms: String(e.terms ?? "") })) : [];
+    return Array.isArray(v) ? v.filter((e) => e && typeof e.id === "string" && e.label).map((e) => ({ id: e.id, label: String(e.label), terms: String(e.terms ?? ""), more: e.more === true })) : [];
   } catch {
     return [];
   }
@@ -655,6 +661,8 @@ function flash(root, pane, entry, tries = 0) {
   if (!at && tries < 40) return void setTimeout(() => flash(root, pane, entry, tries + 1), 50);
   const el = at;
   if (!el) return;
+  const box = el.closest(".dn-k-morebox[hidden]");
+  if (box) openMore(box, true);
   inPane(el);
   el.classList.remove("dn-flash");
   void el.offsetWidth;
@@ -664,6 +672,11 @@ function flash(root, pane, entry, tries = 0) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) el._dnFlash = setTimeout(done, 1800);
   else el.addEventListener("animationend", done, { once: true });
   el.querySelector("input, select, textarea, button")?.focus({ preventScroll: true });
+}
+
+function openMore(box, open) {
+  box.hidden = !open;
+  box.previousElementSibling?.setAttribute("aria-expanded", String(open));
 }
 
 function toList(root) {
@@ -719,6 +732,8 @@ function wireCommon(root, h) {
     q.focus();
   });
   root.addEventListener("click", (e) => {
+    const more = e.target.closest?.(".dn-k-morebtn");
+    if (more) return openMore(more.nextElementSibling, more.nextElementSibling.hidden);
     const a = e.target.closest?.("a");
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     if (a.matches(".dn-ctx-row")) return;

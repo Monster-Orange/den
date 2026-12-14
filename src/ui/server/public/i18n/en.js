@@ -1,5 +1,25 @@
 (function (m) {
   m.en = {
+    "set.layout.terminals": "Terminals and logs",
+    "set.layout.health": "Health and speed",
+    "set.layout.crash": "After a crash",
+    "set.layout.reports": "Reports and warnings",
+    "set.layout.other": "Other",
+    "set.layout.atOnce": "How many at once",
+    "set.layout.machines": "Other machines",
+    "set.layout.today": "Today",
+    "set.layout.holdBack": "When to hold a run back",
+    "set.layout.order": "Order and priority",
+    "set.layout.timeLimits": "Time limits",
+    "set.layout.runtimes": "Runtimes",
+    "set.layout.howMany": "How many",
+    "set.layout.changes": "What they may change without asking",
+    "set.layout.skills": "Skills and personas",
+    "set.layout.github": "GitHub",
+    "set.layout.signIn": "Sign-in and other installs",
+    "set.layout.fresh": "Fresh conversations",
+    "set.layout.restarts": "Restarts",
+    "set.layout.timing": "Timing and limits",
     "set.server.github_watch_interval":
       "GitHub watch: first interval, in seconds",
     "set.server.github_watch_interval.d":

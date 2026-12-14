@@ -1,0 +1,119 @@
+const DROPPED =
+  /^(appearance\.org-theme|cli\.web_port|distribution\.(brand|domain|environments|github_org|orgs|web_port))$/;
+
+const MOVES = [
+  [
+    /^server\.(self_update|update_check|team_version|maintainer|pin_commit)$/,
+    "updates",
+  ],
+  [/^server\.gate_/, "tests"],
+  [/^server\.(github_|owner_name_timeout$)/, "github"],
+  [/^server\.(address|bridge_|edge_publish)/, "access"],
+  [/^cli\.(signin|sudo)$/, "access"],
+  [/^cli\.(local_dev|cli_tabs|log_window_lines)$/, "server"],
+];
+
+export function sectionOf(row) {
+  if (DROPPED.test(row.id)) return null;
+  return MOVES.find(([re]) => re.test(row.id))?.[1] ?? row.category;
+}
+
+const exact = (list) => {
+  const ids = list.split(" ");
+  const re = new RegExp(
+    `^(${ids.map((x) => x.replace(/[.|]/g, "\\$&")).join("|")})$`,
+  );
+  return { test: (id) => re.test(id), rank: (id) => ids.indexOf(id) };
+};
+const gate = (names) => new RegExp(`^server\\.gate_(${names})`);
+const shown = (heading, match) => ({ heading, match, more: false });
+const under = (heading, match) => ({ heading, match, more: true });
+
+const PLANS = {
+  server: [
+    shown(
+      "",
+      exact(
+        "server.restart server.install_mode server.restore_services server.sessions_max cli.local_dev cli.cli_tabs",
+      ),
+    ),
+    under("terminals", /^(server\.sessions_|cli\.log_window_lines$)/),
+    under(
+      "health",
+      /^server\.(health_poll|git_reads|ready_probe|start_wait|tools_probe|lookup_|menu_load_timeout)/,
+    ),
+    under("crash", /^server\.crash_loop/),
+    under(
+      "reports",
+      /^server\.(report_|server_log_max|slow_request_ms|event_loop_lag_ms)/,
+    ),
+    under("other", /./),
+  ],
+  tests: [
+    shown("atOnce", gate("cpu$|local_browser$")),
+    shown("machines", gate("boxes($|\\.)|box_default$|runners$|runner_entr")),
+    shown("today", gate("route_agents$|browser_container$|outside$")),
+    under("holdBack", gate("cpu_beside|load|memory|swap|vm|cpu_hold|max_start")),
+    under("order", gate("priority|class|release|waiter")),
+    under("timeLimits", gate("reap|overrun|remote|mcp|claim|box")),
+    under("other", /./),
+  ],
+  github: [
+    shown(
+      "",
+      exact("server.github_watch_interval server.github_api_budget_floor"),
+    ),
+    under("", /./),
+  ],
+  access: [
+    shown(
+      "",
+      exact(
+        "access.owner access.devices access.devices|signout access.waiting access.pair access.pair|form cli.signin server.address access.machine_name access.agent_view access.local_reads_need_proof",
+      ),
+    ),
+    under("", /./),
+  ],
+  agents: [
+    shown("runtimes", /^agents\.(runtimes(\|[^|]+)?$|keep_running\|on)/),
+    shown("howMany", exact("agents.max_concurrent agents.max_subagents")),
+    shown("changes", /^agents\.settings_/),
+    shown(
+      "skills",
+      /^agents\.(skill_packs($|\.pstack\|on$)|personas|coach$)/,
+    ),
+    shown(
+      "github",
+      exact("agents.issue_writes agents.git_name agents.git_email"),
+    ),
+    under("signIn", /^agents\.(runtimes|keep_running)/),
+    under("fresh", /^agents\.(rotation|compaction)/),
+    under("restarts", /^agents\.(resume|restart_after|handoff)/),
+    under("timing", /./),
+  ],
+  embed: [
+    shown("", exact("embed.origins embed.app_keys")),
+    under("", /./),
+  ],
+};
+
+export function layoutRows(section, rows, tr) {
+  const plan = PLANS[section];
+  if (!plan) return rows;
+  const at = (r) => plan.findIndex((p) => p.match.test(r.id));
+  return rows
+    .map((r, i) => {
+      const n = at(r);
+      return { r, n, i: plan[n]?.match.rank?.(r.id) ?? i };
+    })
+    .sort((a, b) => a.n - b.n || a.i - b.i)
+    .map(({ r, n }) => {
+      const p = plan[n];
+      if (!p) return r;
+      return {
+        ...r,
+        ...(p.more ? { more: true } : {}),
+        ...(p.heading ? { heading: tr(`set.layout.${p.heading}`) } : {}),
+      };
+    });
+}
