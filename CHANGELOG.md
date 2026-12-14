@@ -24,6 +24,7 @@ config and manifest changes a distribution must make to move to it under
 - Viewing all projects, the project badge on an agent's row is no longer cut off at the bottom (issue 2546).
 - An update no longer rolls back on an install whose web service runs in `always` mode (issue 2590). Restarting it needed sudo, so Den never restarted; `web restart`, `den_update` and `den_restart_server` now end Den's own process and launchd starts it again. An update whose restart never happened, with the old version still serving, reads rolled back, not rollback failed.
 - A restart or a move that would be refused because the agent's settings file is too large now leaves the running agent running (issue 2567). Before, Den stopped it first, so the refusal left it down.
+- Den's agent guide and its own agent's guide now say never to hand the person shell lines, `!` lines, a message to paste to another agent, or a hand-edit of an installed file: ask the other Den's agent through Hub, or file what Den can't do (issue 2677).
 
 ## [0.4.111] - 2026-12-13
 
