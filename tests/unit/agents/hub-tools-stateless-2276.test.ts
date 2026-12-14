@@ -48,6 +48,11 @@ async function sessionless() {
     let body = "";
     req.on("data", (c) => (body += String(c)));
     req.on("end", async () => {
+      if (!body.endsWith("}")) {
+        res.writeHead(400);
+        res.end();
+        return;
+      }
       const { id, method } = JSON.parse(body) as {
         id?: number;
         method: string;
@@ -98,7 +103,7 @@ async function sessionless() {
   });
   const base = await listen(den);
   const token = actorTokenOf(r.made[0].opts.env) ?? "";
-  const send = async (method: string, id?: number, signal?: AbortSignal) => {
+  const post = async (body: string, signal?: AbortSignal) => {
     const res = await fetch(`${base}/hub/mcp`, {
       method: "POST",
       ...(signal ? { signal } : {}),
@@ -106,11 +111,13 @@ async function sessionless() {
         authorization: `Bearer ${token}`,
         "content-type": "application/json",
       },
-      body: JSON.stringify({ jsonrpc: "2.0", id, method }),
+      body,
     });
     await res.text();
     return res.status;
   };
+  const send = (method: string, id?: number, signal?: AbortSignal) =>
+    post(JSON.stringify({ jsonrpc: "2.0", id, method }), signal);
   const initialize = async () => {
     await send("initialize", 1);
     await send("notifications/initialized");
@@ -143,6 +150,7 @@ async function sessionless() {
   return {
     r,
     fault,
+    post,
     send,
     initialize,
     connect,
@@ -213,6 +221,13 @@ describe("a Hub without sessions: who lacks Hub's tools (issue 2276)", () => {
       expect(await h.missingLater()).toEqual(["planner"]);
     },
   );
+
+  it("a connect Den can't read, refused by Hub: missing", async () => {
+    const h = await sessionless();
+    h.fault.add("down");
+    await h.post('{"jsonrpc":"2.0","id":1,"method":"initialize",');
+    expect(await h.missingLater()).toEqual(["planner"]);
+  });
 
   it("Hub was down as it connected: missing", async () => {
     const h = await sessionless();
