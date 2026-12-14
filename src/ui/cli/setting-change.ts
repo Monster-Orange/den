@@ -29,7 +29,7 @@ import {
   patchHubDeliveryLoop,
   patchHubDeliveryMaxQueueDays,
 } from "../../hub-link/hub-loop.js";
-import { patchPinCommit } from "../../updates/pin-commit-setting.js";
+import * as pin from "../../updates/pin-commit-setting.js";
 import { patchAlerts } from "../../notifications/alerts.js";
 import { checkIntent } from "../../shared/agents/permissions.js";
 import {
@@ -188,8 +188,7 @@ export const WIDENING_SETTINGS: readonly string[] = [
   PUBLISH_ADDRESSES_KEY, ...USER_ONLY_WIDENING,
   ...AGENT_GIT_SETTING_KEYS,
   "agents.default_mode",
-  "server_agent.self_update",
-  "server_agent.pin_commit",
+  ...pin.UPDATE_KEYS,
   "hub.allow_tools",
   "hub.url",
   "embed",
@@ -265,8 +264,7 @@ const CATEGORY_OF: readonly [SettingCategory, readonly string[]][] = [
       "services.login_env_skip",
       "local_dev",
       "agents.default_mode",
-      "server_agent.self_update",
-      "server_agent.pin_commit",
+      ...pin.UPDATE_KEYS,
     ],
   ],
   ["look", ["web.machine_name"]],
@@ -773,7 +771,8 @@ const FIELD_KEYS: readonly {
       return { ok: true };
     },
   },
-  { key: "server_agent.pin_commit", patch: patchPinCommit },
+  { key: "server_agent.pin_commit", patch: pin.patchPinCommit },
+  { key: "server_agent.team_version", patch: pin.patchTeamVersion },
   { key: "hub.allow_tools", patch: patchHubAllowTools },
   { key: "hub.delivery_loop", patch: patchHubDeliveryLoop },
   { key: "hub.delivery_max_queue_days", patch: patchHubDeliveryMaxQueueDays },

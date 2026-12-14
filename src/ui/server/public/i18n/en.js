@@ -181,6 +181,23 @@
 
 (function (m) {
   Object.assign(m.en, {
+    "bell.m.hubFollowed":
+      "Hub moved to {url}",
+    "bell.m.hubFollowBadAddress":
+      "Hub gave a new address that isn't a plain https address ({url}). Den keeps using the old address.",
+    "bell.m.hubFollowNoChallenge":
+      "Hub gave no proof to check its new address with ({url}). Den keeps using the old address.",
+    "bell.m.hubFollowUnproven":
+      "The new address didn't prove it's the same Hub ({url}). Den keeps using the old address.",
+    "bell.m.hubFollowMovedBack":
+      "Hub named an address it moved away from in the last day ({url}). Den keeps using the old address.",
+    "bell.m.hubFollowNotSaved":
+      "Den couldn't save Hub's new address ({url}). Den keeps using the old address.",
+  });
+})(window.denMessages);
+
+(function (m) {
+  Object.assign(m.en, {
     "set.server.pin_commit": "Commit __DEN_TITLE__'s own updates",
     "set.server.pin_commit.d":
       "After __DEN_TITLE__ updates itself, what happens to the new version pin. Push it: __DEN_TITLE__ commits and pushes it. Pull request: it goes on its own branch for you to review. Off: an agent or you commit it.",
@@ -266,6 +283,35 @@
     "keep.keyring":
       "{store} keeps its token in the login keychain, and the always-on service can't open that. Turn off Keep agents running after logout, then save the sign-in token again.",
     "keep.keyring.store": "The secrets store",
+    "set.ui.maint.me": "You maintain this __DEN_TITLE__'s version",
+    "set.ui.maint.by": "Maintained by @{login}",
+    "set.ui.maint.none": "Nobody maintains this __DEN_TITLE__'s version",
+    "ap.det.den_restart.pull":
+      "Den first takes the distribution's newest settings (fast-forward only).",
+    "bell.m.teamMoved": "{who} moved this __DEN_TITLE__ to {v}",
+    "bell.m.teamMovedAsk":
+      "{who} moved this __DEN_TITLE__ to {v}. Allow the update when it suits you",
+    "bell.m.settingsChanged":
+      "{who} changed this __DEN_TITLE__'s settings; __DEN_TITLE__ needs a restart",
+    "bell.m.settingsBlocked":
+      "{who} changed this __DEN_TITLE__'s settings, but __DEN_TITLE__ couldn't take them: {why}",
+  });
+})(window.denMessages);
+
+(function (m) {
+  Object.assign(m.en, {
+    "set.server.team_version": "When the maintainer moves this __DEN_TITLE__ to a new version",
+    "set.server.team_version.d":
+      "Notify me: the bell says so, and you update when you like. Ask, then update: __DEN_TITLE__ asks first, then updates and restarts between your agent's turns. Update by itself: it updates and restarts between your agent's turns. Off: nothing happens. A maintainer's __DEN_TITLE__ follows npm, not this.",
+    "set.server.team_version.o.notify": "Notify me",
+    "set.server.team_version.o.ask": "Ask, then update",
+    "set.server.team_version.o.auto": "Update by itself",
+    "set.server.team_version.o.off": "Off",
+    "set.server.team_version.find": "update maintainer version follow",
+    "set.server.maintainer": "Who maintains this __DEN_TITLE__'s version",
+    "set.server.maintainer.d":
+      "One person moves the version for everyone: their __DEN_TITLE__ watches npm and commits the pin, and every other __DEN_TITLE__ follows it. To hand over, change who is named in a pull request.",
+    "set.server.maintainer.find": "maintainer maintained version lead follow",
     "set.server.login_env": "Commands use your shell profile",
     "set.server.login_env.d":
       "On, the commands __DEN_TITLE__ runs get your login shell's environment, also when it runs in the background. __DEN_CLI__ config services.login_env=true",
