@@ -6,6 +6,7 @@ import {
 import { readWorkspacesFile } from "../../projects/environment-manager/workspaces.js";
 import { projectRepos } from "../../projects/project-repos.js";
 import { listRecords, type AgentRecord } from "../../shared/agents/records.js";
+import { readPocs } from "../../shared/agents/standing.js";
 import type { SessionInfo } from "../../sessions/types.js";
 import { agentRows, isStoppedState } from "../../agents/rows-cli.js";
 import { getStateDir } from "../../shared/paths.js";
@@ -65,10 +66,12 @@ export function projectSync(): ProjectSync {
     prepare: source.prepare,
     list: () => {
       const agents = source.agents();
+      const pocs = readPocs(getStateDir());
       return projectList(
         readWorkspacesFile(),
         projectRepos,
         (ws) => agents.get(ws) ?? [],
+        (ws) => pocs[ws],
       );
     },
     spelling: projectRepos,

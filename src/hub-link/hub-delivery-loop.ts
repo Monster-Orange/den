@@ -529,7 +529,7 @@ export class DeliveryLoop {
 
   landedLocal(id: string): boolean {
     return (
-      this.seenLocal(id) && !isQueued(this.queue, id) && !this.gone.has(id)
+      this.seenLocal(id) && !this.age.inFlight(id) && !isQueued(this.queue, id) && !this.gone.has(id)
     );
   }
 
