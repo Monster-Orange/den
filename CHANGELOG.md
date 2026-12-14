@@ -22,6 +22,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - The agents' own GitHub account (issue 2568): an agent whose GitHub token can't be used is marked in the Agents list, and its header says why and links the Settings field that fixes it; an agent can ask to set or change the identity, and the change waits for your Allow; and Doctor also names a git setting under github.com that turns redirects on, or sends its own header to a `user@` address or a differently capitalised host.
+- The groups check (gate/750.mjs) reads the agents page's view switch as it is now. By group passes when it is pressed with By project beside it, whatever other views the switch offers, and "no group UI" means no By group button and no group sections, not no switch at all (issue 750).
 - A second Den on another domain can no longer take the name of a stack that was started before 0.4.107 and is still running (issue 2616).
 - A Den can always stop a stack it holds the claim on, even once another Den routes one of its hosts (issue 2617). Starting and restarting are still refused.
 - The Agents page offers the Standing view again (issue 2646). Its list now says which agents are standing, which one is the point of contact, and each one's conversation number.
