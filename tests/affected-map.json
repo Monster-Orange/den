@@ -2530,6 +2530,7 @@
         "src/settings/ui/settings-registry.js",
         "src/settings/ui/settings-rows-agent-limits.js",
         "src/settings/ui/settings-rows-agents.js",
+        "src/settings/ui/settings-rows-gate.js",
         "src/settings/ui/settings-rows-github.js",
         "src/settings/ui/settings-rows-login-env.js",
         "src/settings/ui/settings-rows-pages.js",
@@ -4088,7 +4089,8 @@
       "when": ["gate/750.mjs"],
       "run": [
         "tests/unit/gates/gate-750-hub-leg.test.ts",
-        "tests/unit/gates/gate-750-real-read.test.ts"
+        "tests/unit/gates/gate-750-real-read.test.ts",
+        "tests/unit/gates/gate-750-view-switch.test.ts"
       ],
       "why": "tests that load gate/750.mjs"
     },
