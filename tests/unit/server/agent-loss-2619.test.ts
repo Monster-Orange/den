@@ -6,6 +6,8 @@ import * as path from "path";
 import { writeRecord } from "../../../src/shared/agents/records.js";
 import { ROTATE_DEFAULTS } from "../../../src/shared/agents/rotate-settings.js";
 import { handleSessionList } from "../../../src/sessions/session-routes.js";
+import { savedWork } from "../../../src/agents/saved-work.js";
+import { NOTIFICATIONS_FILE } from "../../../src/notifications/notifications.js";
 import {
   endedChip,
   lossList,
@@ -35,6 +37,13 @@ beforeEach(() => {
     endedBy: { stoppedAt: at, why: "pr_done", prs: ["https://x/pull/1"] },
   });
   rec("byperson", {});
+  rec("resumed", {
+    endedBy: {
+      stoppedAt: "2026-11-01T09:59:30.000Z",
+      why: "pr_done",
+      prs: ["https://x/pull/2"],
+    },
+  });
   const files = path.join(stateDir, "agent-files", "byperson");
   fs.mkdirSync(files, { recursive: true });
   fs.writeFileSync(
@@ -96,5 +105,43 @@ describe("issue 2619: a merged pull request and saved work", () => {
     expect(lossList([r.byden, r.byperson])).toEqual([
       { agent: "byperson", loses: ["handoff"] },
     ]);
+  });
+
+  it("an agent Den ended, then a person stopped, is not shown as ended", async () => {
+    const r = await rows();
+    expect([r.resumed.ended, endedChip(r.resumed)]).toEqual([undefined, null]);
+  });
+
+  const saved = (file: string, body: object) => {
+    const to = path.join(stateDir, file);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, JSON.stringify(body));
+    return ["open", "closed"].map((id) =>
+      savedWork(stateDir, { id } as Parameters<typeof savedWork>[1]),
+    );
+  };
+
+  it("an answered question no longer keeps the worker", () => {
+    const asked = (id: string, extra: object) => ({
+      subject: `agent:${id}`,
+      msg: { key: "bell.m.asked" },
+      ...extra,
+    });
+    expect(
+      saved(NOTIFICATIONS_FILE, {
+        items: [asked("open", {}), asked("closed", { settled: at })],
+      }),
+    ).toEqual([["question"], []]);
+  });
+
+  it("a finished pull request watch no longer keeps the worker", () => {
+    expect(
+      saved(path.join("github", "watches.json"), {
+        watches: [
+          { agent: "open", phase: "running" },
+          { agent: "closed", phase: "done" },
+        ],
+      }),
+    ).toEqual([["watch"], []]);
   });
 });
