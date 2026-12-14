@@ -47,31 +47,42 @@ async function open(scheme: Scheme, width = 1280, height = 800) {
   return { p, release };
 }
 
-const colours = (p: Page) =>
-  p.evaluate(() => {
+const PANE = "#sa-pane > [data-id]";
+const STARTED = "#sa-pane textarea";
+
+async function painted(p: Page) {
+  const png = (await p.locator(PANE).screenshot()).toString("base64");
+  return p.evaluate(async (data) => {
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const img = await createImageBitmap(new Blob([bytes]));
+    const canvas = new OffscreenCanvas(img.width, img.height);
+    const g = canvas.getContext("2d")!;
+    g.drawImage(img, 0, 0);
+    const common = (x: number, y: number, w: number, h: number) => {
+      const d = g.getImageData(x, y, w, h).data;
+      const seen = new Map<string, number>();
+      for (let i = 0; i < d.length; i += 4) {
+        const k = `rgb(${d[i]}, ${d[i + 1]}, ${d[i + 2]})`;
+        seen.set(k, (seen.get(k) ?? 0) + 1);
+      }
+      return [...seen].sort((a, b) => b[1] - a[1])[0][0];
+    };
     const probe = document.createElement("i");
     document.body.appendChild(probe);
-    const resolve = (v: string) => {
-      probe.style.color = `var(${v})`;
+    const token = (name: string) => {
+      probe.style.color = `var(${name})`;
       return getComputedStyle(probe).color;
     };
-    const sunken = resolve("--sunken");
-    const text = resolve("--text");
+    const want = { sunken: token("--sunken"), text: token("--text") };
     probe.remove();
-    const bg = (sel: string) => {
-      const el = document.querySelector(sel);
-      return el ? getComputedStyle(el).backgroundColor : null;
-    };
-    const rows = document.querySelector(".sa-term .xterm-rows");
     return {
+      ...want,
       mode: document.documentElement.dataset.mode,
-      sunken,
-      text,
-      pane: bg(".sa-term"),
-      term: bg(".sa-term .xterm-scrollable-element"),
-      rows: rows ? getComputedStyle(rows).color : null,
+      back: common(img.width - 80, img.height - 40, 30, 20),
+      ink: common(12, 10, 80, 12),
     };
-  });
+  }, png);
+}
 
 const light = (rgb: string) => {
   const [r, g, b] = rgb.match(/\d+/g)!.map(Number);
@@ -88,20 +99,25 @@ async function settle<T>(read: () => Promise<T>, want: T) {
   expect(got).toEqual(want);
 }
 
+async function start(p: Page, release: () => void) {
+  release();
+  await p.waitForSelector(STARTED, { state: "attached", timeout: 20_000 });
+  s!.made[0].emit(`\x1b[H${"\u2588".repeat(30)}\r\n\r\n\r\n`);
+}
+
 async function themed(p: Page, scheme: Scheme) {
   await settle(
     async () => {
-      const c = await colours(p);
+      const c = await painted(p);
       return {
         mode: c.mode,
-        pane: c.pane === c.sunken,
-        term: c.term === c.sunken,
-        rows: c.rows === c.text,
+        back: c.back === c.sunken,
+        ink: c.ink === c.text,
       };
     },
-    { mode: scheme, pane: true, term: true, rows: true },
+    { mode: scheme, back: true, ink: true },
   );
-  const c = await colours(p);
+  const c = await painted(p);
   expect(light(c.sunken) > 128).toBe(scheme === "light");
 }
 
@@ -118,14 +134,13 @@ describe("2750: the setup agent's terminal pane follows the theme", () => {
         ["phone", 390, 844],
       ] as const) {
         const { p, release } = await open(scheme, w, h);
-        await p.waitForSelector(".sa-term");
-        const before = await colours(p);
-        expect(before.term).toBeNull();
-        expect(before.pane).toBe(before.sunken);
+        await p.waitForSelector(PANE);
+        const before = await painted(p);
+        expect(await p.locator(STARTED).count()).toBe(0);
+        expect(before.back).toBe(before.sunken);
         expect(light(before.sunken) > 128).toBe(scheme === "light");
         await shoot(p, `before-start-${device}-${scheme}`);
-        release();
-        await p.waitForSelector(".sa-term .xterm-rows", { timeout: 20_000 });
+        await start(p, release);
         await themed(p, scheme);
         await shoot(p, `after-start-${device}-${scheme}`);
         await p.context().close();
@@ -135,8 +150,7 @@ describe("2750: the setup agent's terminal pane follows the theme", () => {
   it("changes colours when the theme is switched while the page is open", async () => {
     if (!browser) return;
     const { p, release } = await open("light");
-    release();
-    await p.waitForSelector(".sa-term .xterm-rows", { timeout: 20_000 });
+    await start(p, release);
     await themed(p, "light");
     await p.emulateMedia({ colorScheme: "dark" });
     await themed(p, "dark");
@@ -149,8 +163,7 @@ describe("2750: the setup agent's terminal pane follows the theme", () => {
   it("changes colours when the theme's stylesheet is replaced", async () => {
     if (!browser) return;
     const { p, release } = await open("dark");
-    release();
-    await p.waitForSelector(".sa-term .xterm-rows", { timeout: 20_000 });
+    await start(p, release);
     await themed(p, "dark");
     await p.evaluate(() => {
       const style = document.createElement("style");
@@ -160,7 +173,7 @@ describe("2750: the setup agent's terminal pane follows the theme", () => {
         new CustomEvent("den:appearance", { detail: { what: "css" } }),
       );
     });
-    await settle(async () => (await colours(p)).term, "rgb(16, 32, 48)");
+    await settle(async () => (await painted(p)).back, "rgb(16, 32, 48)");
     await p.context().close();
   }, 60_000);
 });
