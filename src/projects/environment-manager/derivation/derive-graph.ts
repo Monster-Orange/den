@@ -1,4 +1,3 @@
-
 import * as path from "path";
 import { readCatalog } from "../catalog.js";
 import { getReposRoot, readDenConfig } from "../../../shared/den-config.js";
@@ -59,7 +58,7 @@ export function buildContext(workspaceName?: string): DeriveContext {
     edgesOverride: graph?.edges ?? {},
     catalog,
     workspace: active?.config ?? null,
-    workspaceName: active?.name ?? "default",
+    workspaceName: active?.name ?? "",
     reposRoot: getReposRoot(),
   };
 }
