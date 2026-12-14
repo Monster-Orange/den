@@ -49,13 +49,25 @@ export class QueueAge {
     return born === undefined ? {} : { instance: born };
   }
 
+  private typingNow = new Set<string>();
+
   async type(
     agents: Pick<DeliveryAgents, "type">,
     agent: string,
     items: Delivery[],
     text: string,
   ): Promise<boolean> {
-    return !this.replaced(agent, items) && (await agents.type(agent, text));
+    if (this.replaced(agent, items)) return false;
+    for (const dv of items) this.typingNow.add(dv.id);
+    try {
+      return await agents.type(agent, text);
+    } finally {
+      for (const dv of items) this.typingNow.delete(dv.id);
+    }
+  }
+
+  inFlight(id: string): boolean {
+    return this.typingNow.has(id);
   }
 
   private replaced(agent: string, items: Delivery[]): boolean {
