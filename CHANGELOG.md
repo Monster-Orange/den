@@ -4,20 +4,31 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.111] - unreleased
+## [0.4.112] - unreleased
 
 ### Added
 
+- The bell says when an agent is stuck on a dialog in its terminal that it can't answer, such as a prompt after switching the CLI's account (issue 2458). For now it watches Claude agents only, the CLI whose input box Den knows. The entry shows the prompt's first line and links to the terminal; several stuck agents make one entry that lists them all. It keeps the screen, with secrets redacted, for you and not for agents. It waits 5 minutes (a Setting under Notifications) and clears when the prompts are answered or the agents stop.
 - Commands Den runs get your login shell's environment (PATH, tool homes); Settings › Server turns it off or skips names (issue 2507).
+- Drag agents to reorder them (issue 2546). The dragged row follows the pointer, the others open a gap that says where it lands, the list scrolls near its edges and Esc puts it back. A mouse drags by the grip; touch also by a long press. In My order, dragging into or out of Pinned pins or unpins; in Need and Project a row stays in its section.
+- Settings › Agents has Unpin all and Reset my order (issue 2546).
+- den-ui 0.34.0 adds a sortable list (`sortable.js`) and the full window part (`full-window.js`); Den's full window uses it (issue 2546).
 
 ### Fixed
 
+- A pop-up's failure or working card no longer shows unstyled for a moment the first time on a page, most visible on a phone or a slow connection (issue 2517). Pages now load its stylesheet with the others.
 - The steps of a queued handoff on the Agents page no longer run together, and the current step stands out (issue 2546).
-- The left menu no longer shows a Verify heading with Tests under it while Verify is turned off (issue 2670). Turning `features.verify` on brings both back.
-- A message Den types for an agent, such as a finished GitHub watch, is no longer left sitting unsent in its input box, or typed there many times over (issues 2647 and 2620). Den looks again while the screen catches up, presses Enter once it sees its own text, and checks that Enter landed. If the text never shows, Den takes it back out and tries again later. A message counts as delivered only once it has been sent, and one you delete before that is sent again. Den still never presses Enter over a dialog or over something you are typing.
 - Den's own agent, such as "Warren agent", can be pinned to the top and ordered among the pinned agents like any other. Pinned, it stays there with a single project shown too (issue 2546).
 - Viewing all projects, the project badge on an agent's row is no longer cut off at the bottom (issue 2546).
+- A restart or a move that would be refused because the agent's settings file is too large now leaves the running agent running (issue 2567). Before, Den stopped it first, so the refusal left it down.
 - Den's agent guide and its own agent's guide now say never to hand the person shell lines, `!` lines, a message to paste to another agent, or a hand-edit of an installed file: ask the other Den's agent through Hub, or file what Den can't do (issue 2677).
+
+## [0.4.111] - 2026-12-13
+
+### Fixed
+
+- The left menu no longer shows a Verify heading with Tests under it while Verify is turned off (issue 2670). Turning `features.verify` on brings both back.
+- A message Den types for an agent, such as a finished GitHub watch, is no longer left sitting unsent in its input box, or typed there many times over (issues 2647 and 2620). Den looks again while the screen catches up, presses Enter once it sees its own text, and checks that Enter landed. If the text never shows, Den takes it back out and tries again later. A message counts as delivered only once it has been sent, and one you delete before that is sent again. Den still never presses Enter over a dialog or over something you are typing.
 
 ## [0.4.110] - 2026-12-13
 

@@ -201,6 +201,13 @@
     "ag.band.mine": "Everyone else, in your order",
     "ag.by.mine": "My order",
     "ag.hint.pin": "Alt + P pins or unpins an agent.",
+    "set.agents.pins": "Pinned agents",
+    "set.agents.pins.d": "Agents you pinned stay on top of the Agents list.",
+    "set.agents.pins.n": "{n} pinned by you",
+    "set.agents.pins.clear": "Unpin all",
+    "set.agents.my_order": "My order",
+    "set.agents.my_order.d": "Set by dragging on the Agents page.",
+    "set.agents.my_order.clear": "Reset my order",
     "set.agents.list_view":
       "Agents list view",
     "set.agents.list_view.d":
@@ -247,5 +254,16 @@
     "loginEnv.ok": "Read.",
     "loginEnv.off": "Off.",
     "loginEnv.failed": "Not read. Doctor says why.",
+  });
+})(window.denMessages);
+
+(function (m) {
+  Object.assign(m.en, {
+    "set.notifications.dialog_minutes": "Stuck on a dialog after, in minutes",
+    "set.notifications.dialog_minutes.d":
+      "An agent stopped on a choice only you can make, with no turn for this long, shows in the bell.",
+    "bell.screen": "Screen",
+    "bell.m.stuckDialog": "{name} needs you: {line}",
+    "bell.m.stuckDialogs": "{n} agents need you",
   });
 })(window.denMessages);

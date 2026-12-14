@@ -3418,6 +3418,7 @@
       "Solo este tipo. El registro de actividad lo sigue anotando. Puedes volver a activarlo en Ajustes.",
     "bell.askYes": "Dejar de mostrar",
     "bell.cancel": "Cancelar",
+    "bell.screen": "Pantalla",
     "bell.undo": "Deshacer",
     "bell.undoMsg": "Ya no se muestra «{kind}».",
     "bell.clearRead": "Borrar las leídas",
@@ -3525,6 +3526,8 @@
       "La promoción {id} lleva {minutes} min sin versión en npm. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.stuckWaiting":
       "{owner} lleva {minutes} min esperándote y tiene el paso {id} de la publicación. Abre: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
+    "bell.m.stuckDialog": "{name} te necesita: {line}",
+    "bell.m.stuckDialogs": "{n} agentes te necesitan",
     "bell.m.capHeld":
       "{name} no se inició: hay {n} de {limit} agentes funcionando ({key}). Detén uno, o sube {key}.",
     "bell.m.managedFiles":
@@ -4166,6 +4169,7 @@
     "ag.ord.reorderBand": "Reordenar los agentes en {band}",
     "ag.ord.reorderStopped": "Reordenar los agentes detenidos",
     "ag.ord.done": "Listo",
+    "ag.ord.lands": "irá aquí: {n} de {of}",
     "ag.ord.grip": "Arrastra para cambiar su orden en el proyecto",
     "ag.ord.gripOne": "Arrastra para mover {id}",
     "ag.ord.moved": "{name} pasó a la posición {n} de {of}",
@@ -5109,6 +5113,9 @@
     "set.notifications.shared": "Compartido contigo",
     "set.notifications.shared.d":
       "Un agente compartió contigo un documento o una maqueta.",
+    "set.notifications.dialog_minutes": "Atascado en un diálogo tras, en minutos",
+    "set.notifications.dialog_minutes.d":
+      "Un agente cuya terminal muestra una elección que no puede responder, sin turnos durante este tiempo, aparece en la campana.",
     "set.notifications.fold_days": "Plegar elementos de más de",
     "set.notifications.fold_days.d":
       "Lo antiguo pasa a «Más de N días». No se borra nada.",
@@ -5831,6 +5838,13 @@
     "ag.band.mine": "Los demás, en tu orden",
     "ag.by.mine": "Mi orden",
     "ag.hint.pin": "Alt + P fija o quita un agente.",
+    "set.agents.pins": "Agentes fijados",
+    "set.agents.pins.d": "Los agentes que fijaste se quedan arriba en la lista de agentes.",
+    "set.agents.pins.n": "{n} fijados por ti",
+    "set.agents.pins.clear": "Quitar todos",
+    "set.agents.my_order": "Mi orden",
+    "set.agents.my_order.d": "Se define arrastrando en la página de agentes.",
+    "set.agents.my_order.clear": "Restablecer mi orden",
     "set.agents.list_view":
       "Vista de la lista de agentes",
     "set.agents.list_view.d":
