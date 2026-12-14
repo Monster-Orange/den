@@ -147,6 +147,34 @@ describe("the catalogs", () => {
     }
     expect(twice).toEqual({});
   });
+
+  it("every key the UI looks up by name is in en", () => {
+    const keys = new Set<string>();
+    for (const f of browserEntries(PUBLIC).filter((x) => x.endsWith(".js")))
+      for (const m of read(f).matchAll(/\btr?\(\s*"([\w.]+)"/g)) keys.add(m[1]);
+    for (const k of ["page", "service", "app", "agent", "action", "setting"])
+      keys.add(`kind.${k}`);
+    const unknown = [...keys].filter((k) => !(k in EN));
+    expect(unknown).toEqual([]);
+  });
+
+  it.each([
+    ["services.html", /\bt\(\s*"([\w.]+)"/g],
+    ["local-dev.html", /\bpT\(\s*"([\w.]+)"/g],
+  ] as [string, RegExp][])("every key %s looks up is in en", (file, re) => {
+    const keys = new Set([...read(file).matchAll(re)].map((m) => m[1]));
+    expect(keys.size).toBeGreaterThan(0);
+    expect([...keys].filter((k) => !(k in EN))).toEqual([]);
+  });
+
+  it.each([
+    ["../../../page-frame/ui/topbar.js", TOPBAR_EN],
+    ["appearance.js", APPEARANCE_EN],
+    ["workspace-picker.js", PICKER_EN],
+  ] as [string, Table][])("%s's EN_FALLBACK is en's words", (_f, table) => {
+    const drift = Object.keys(table).filter((k) => table[k] !== EN[k]);
+    expect(drift).toEqual([]);
+  });
 });
 
 describe("UK-2: Den's actions on the kit's working pop-up (busy-den.js)", () => {
@@ -369,13 +397,9 @@ describe("Sign in with GitHub's words (SEC-2a-UX)", () => {
     expect(en["err.signin.ghStep2"]).toBe(
       "It shows a code. Enter it at github.com/login/device and approve.",
     );
-    expect(en["err.signin.ghStep3"]).toBe(
-      enText("err.signin.ghStep3"),
-    );
+    expect(en["err.signin.ghStep3"]).toBe(enText("err.signin.ghStep3"));
     expect(en["err.signin.ghOwner"]).toBe("Owner: @{login}");
-    expect(en["err.signin.ghOnly"]).toBe(
-      enText("err.signin.ghOnly"),
-    );
+    expect(en["err.signin.ghOnly"]).toBe(enText("err.signin.ghOnly"));
   });
 });
 
