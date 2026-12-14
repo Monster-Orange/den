@@ -226,6 +226,7 @@
     "set.ui.isSet": "set",
     "op.field": "Token (ops_…)",
     "op.removeTitle": "Remove the 1Password token?",
+    "ag.grp.other": "Other groups ({n})",
     "op.removeBody": "Agents started from now on can't read 1Password.",
     "gh.field": "Token (ghp_… or github_pat_…)",
     "gh.removeTitle": "Remove the GitHub token?",

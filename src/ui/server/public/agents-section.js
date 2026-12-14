@@ -42,7 +42,7 @@ export function agentsSectionHtml(ws) {
               </table>
             </div>
             <div class="tbl-foot">
-              <button type="button" class="add-svc-open-btn" id="agent-start-open" aria-expanded="false" aria-controls="agent-start-form">${esc(t("ag.start"))}</button>
+              <button type="button" class="add-svc-open-btn" id="agent-start-open" data-toast-clear aria-expanded="false" aria-controls="agent-start-form">${esc(t("ag.start"))}</button>
               <form class="agent-form" id="agent-start-form" hidden>
                 <label>${esc(t("ag.persona"))} <select class="form-sel" name="persona" required></select></label>
                 <label>${esc(t("ag.runtime"))} <select class="form-sel" name="runtime"></select></label>

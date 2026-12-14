@@ -95,7 +95,7 @@ export function isFreshWorkspaceSetup(
   const names = Object.keys(file.workspaces);
   if (names.some((n) => n !== "default")) return false;
   const def = file.workspaces["default"];
-  if (!def) return true;
+  if (!def || file.active?.length === 0) return false;
   return (
     Object.keys(def.services ?? {}).length === 0 &&
     def.seeded_repos === undefined
