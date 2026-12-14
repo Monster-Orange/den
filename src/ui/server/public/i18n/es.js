@@ -406,6 +406,7 @@
     "ws.hubTip":
       "Los agentes de este proyecto archivan su trabajo de Hub en este proyecto de Hub. Cámbialo en Configuración del proyecto.",
     "ws.noServices": "Este proyecto aún no tiene servicios",
+    "ws.noProjects": "Todavía no hay proyectos.",
     "ws.focusTip":
       "Los comandos de la CLI se ejecutan aquí si no indicas un proyecto. Elegir un proyecto en la barra superior también lo convierte en el predeterminado de la CLI.",
     "ws.pickTip":
@@ -448,7 +449,6 @@
     "set.ui.pa.on": "Activo: sus servicios pueden ejecutarse",
     "set.ui.pa.off": "No activo",
     "set.ui.pa.isDefault": "Es el proyecto predeterminado de la CLI",
-    "set.ui.pa.keepDefault": "El proyecto predeterminado no se puede eliminar",
     "set.workspace.colour.d":
       "El color de los agentes, pestañas, línea «Para» y chip de la barra superior de este proyecto. Automático elige uno, siempre el mismo; solo tuyo, nunca compartido ni enviado a Hub.",
     "ws.manage": "Gestionar proyectos…",
@@ -712,8 +712,11 @@
     "dlg.close": "Cerrar",
     "dlg.keep": "Conservar",
     "dlg.delete": "Eliminar",
-    "dlg.delProjT": "¿Eliminar el proyecto?",
-    "dlg.delProj": "¿Eliminar el proyecto “{ws}”?",
+    "dlg.delProjT": "¿Eliminar “{ws}”?",
+    "dlg.delEmpty": "No tiene repositorios ni agentes.",
+    "dlg.delRest": "A continuación, elige qué pasa con su carpeta, repositorios y agentes.",
+    "dlg.cliNext": "Nuevo proyecto predeterminado de la CLI",
+    "pj.retired": "Se desactivó el proyecto vacío “{name}”.",
     "dlg.dirT": "¿Eliminar también su carpeta?",
     "dlg.dir":
       "¿Eliminar también el directorio del proyecto de este ordenador?\n\n{dir}\n\nSe borran todos los archivos del directorio. Los commits sin enviar se perderán.",
@@ -3290,7 +3293,6 @@
     "pe.desc": "Descripción de una línea",
     "pe.cat": "Categoría",
     "pe.copy": "{n} (copia)",
-    "pe.saved": "{n} guardado",
     "pe.ro": "Solo lectura aquí. Duplícalo para tener tu propia copia.",
     "pf.search": "Buscar personas por nombre, rol o descripción",
     "pf.cat": "Categoría",
@@ -3880,8 +3882,6 @@
     "ag.revoked": "token revocado",
     "ag.revokedTip":
       "Su token fue revocado (web logout --all): detenlo y reanúdalo, o inícialo de nuevo, para darle uno nuevo",
-    "ag.ended":
-      "Esta terminal se cerró. Su registro se queda hasta que se reanude o se elimine.",
     "ag.switched": "Cambiado a {p}",
     "ag.exitedLine": "[la terminal se cerró{code}]",
     "ag.refusedUnknown": "el servidor rechazó la terminal",
@@ -3963,6 +3963,7 @@
     "sa.manual": "Cada paso del agente también es un comando. En un terminal:",
     "sa.runsOn": "Se ejecuta en",
     "sa.openAgents": "Abrir en Agentes",
+    "sa.newProject": "Nuevo proyecto",
     "sa.saved": "Guardado. El agente lo usa desde su próximo inicio.",
     "co.tabs": "Vistas del agente",
     "co.tab.terminal": "Terminal",
@@ -5608,7 +5609,6 @@
     "svc.ws.added": "(añadido)",
     "svc.ws.nameRequired": "Falta el nombre",
     "svc.ws.created": '✓ Creado "{name}"',
-    "svc.ws.keepDefault": "No se puede eliminar default",
     "svc.ws.deleted": '✓ Eliminado "{name}"',
     "svc.ws.pickRepo": "Elige un repo",
     "svc.ws.addedRepo": "✓ Añadido {repo}",

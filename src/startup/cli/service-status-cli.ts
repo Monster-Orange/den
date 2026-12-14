@@ -440,10 +440,11 @@ export class DenCliServiceStatus extends DenCliServices {
     };
     const unmatched = names.filter((n) => !services.some((s) => matches(n, s)));
     if (unmatched.length > 0) {
-      const ws = getActiveWorkspace()?.name ?? "default";
+      const ws = getActiveWorkspace()?.name;
+      const why = ws ? `Not in project ${ws}` : "Name a project";
       console.error(
         chalk.red(
-          `\n  ✗ Not in project ${ws}: ${unmatched.join(", ")}. Nothing was set up.\n`,
+          `\n  ✗ ${why}: ${unmatched.join(", ")}. Nothing was set up.\n`,
         ),
       );
       process.exitCode = 1;
