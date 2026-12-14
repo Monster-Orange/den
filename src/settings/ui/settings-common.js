@@ -161,6 +161,18 @@ export async function submitRow(form, submitter, rows, actOf, ctx) {
   if (res && typeof res === "object") return res;
   return res === false ? undefined : { redraw: true };
 }
+
+export function maintainerText(data) {
+  if (data.server_agent_role === "lead")
+    return L("set.ui.maint.me", "You maintain this __DEN_TITLE__'s version");
+  const login = data.server_agent_maintainer;
+  if (login) return L("set.ui.maint.by", "Maintained by @{login}", { login });
+  return L(
+    "set.ui.maint.none",
+    "Nobody maintains this __DEN_TITLE__'s version",
+  );
+}
+
 export const bellAgeRows = () => [
   {
     id: "notifications.fold_days",

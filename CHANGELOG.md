@@ -34,6 +34,11 @@ config and manifest changes a distribution must make to move to it under
 - A Hub decision on a held change now reaches the agent in the same shape as Den's own: one `held:` line with the held id, kind, decision, who, when, note, what was asked, the result link and the result (issue 2400). A Hub that sends no such object delivers as before.
 - Agents: commands run with the project's environment (issue 2507).
 
+### Changed
+
+- Settings has a row, When the maintainer moves this Den to a new version: Notify me, Ask then update (the default), Update by itself, or Off (issue 2443). Searching update, maintainer or version lists it. The bell says who moved this Den to a new version. Settings also says who maintains this Den's version, or that you do. Updates and restarts run only between your agent's turns.
+- When the maintainer changes this Den's settings without moving the version, the bell says who did it (issue 2443). Ask then update shows a restart request you can allow or deny. Update by itself restarts between your agent's turns. Off says nothing. Den takes the new settings (fast-forward only) before it restarts.
+
 ## [0.4.111] - 2026-12-13
 
 ### Fixed
