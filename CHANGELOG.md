@@ -14,6 +14,8 @@ config and manifest changes a distribution must make to move to it under
 - `agent_create` no longer answers ok when the new agent exits at once: it answers `exited_at_once` with the exit code and the agent's last lines (issue 2567).
 - Doctor warns before an agent's settings file reaches the runtime's size limit, and the refusal for a file that is too large says which list is the larger one and what to shorten (issue 2567).
 - Doctor no longer tells an install in the temp area to restart to join the install registry, and entries for installs that are gone leave the registry. An install on a disk that is only unplugged stays (issue 2567).
+- Den's own agent, such as "Warren agent", can be pinned to the top and ordered among the pinned agents like any other. Pinned, it stays there with a single project shown too (issue 2546).
+- Viewing all projects, the project badge on an agent's row is no longer cut off at the bottom (issue 2546).
 
 ## [0.4.110] - 2026-12-13
 
