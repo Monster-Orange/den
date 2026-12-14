@@ -35,6 +35,10 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agents-github-token-2568.browser.test.ts": [
+      "src/ui/server/public/agents-github-tag.js",
+      "src/sessions/session-routes.ts"
+    ],
     "tests/unit/features/features-cli.integration.test.ts": [
       "src/shared/features.ts",
       "src/gate/cli/verify-command.ts",
@@ -1333,6 +1337,7 @@
         "src/ui/server/public/agents-data.js",
         "src/ui/server/public/agents-drag.js",
         "src/ui/server/public/agents-full-window.js",
+        "src/ui/server/public/agents-github-tag.js",
         "src/ui/server/public/agents-keep.js",
         "src/ui/server/public/agents-layout.js",
         "src/ui/server/public/agents-list.js",
@@ -1372,6 +1377,7 @@
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
         "tests/unit/server/agents-full-window.browser.test.ts",
+        "tests/unit/server/agents-github-token-2568.browser.test.ts",
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
@@ -1865,6 +1871,7 @@
         "tests/unit/server/add-service-dialog.browser.test.ts",
         "tests/unit/server/agent-mode-page.browser.test.ts",
         "tests/unit/server/agent-view.browser.test.ts",
+        "tests/unit/server/agents-github-token-2568.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-rotation-callout.browser.test.ts",
         "tests/unit/server/alerts.browser.test.ts",
@@ -1949,6 +1956,7 @@
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
         "tests/unit/server/agents-full-window.browser.test.ts",
+        "tests/unit/server/agents-github-token-2568.browser.test.ts",
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
@@ -2106,6 +2114,7 @@
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
         "tests/unit/server/agents-full-window.browser.test.ts",
+        "tests/unit/server/agents-github-token-2568.browser.test.ts",
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
@@ -2361,6 +2370,7 @@
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
         "tests/unit/server/agents-full-window.browser.test.ts",
+        "tests/unit/server/agents-github-token-2568.browser.test.ts",
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
@@ -2655,6 +2665,7 @@
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
         "tests/unit/server/agents-full-window.browser.test.ts",
+        "tests/unit/server/agents-github-token-2568.browser.test.ts",
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
@@ -3134,6 +3145,7 @@
         "tests/unit/server/agents-drop.browser.test.ts",
         "tests/unit/server/agents-exited-shell.browser.test.ts",
         "tests/unit/server/agents-full-window.browser.test.ts",
+        "tests/unit/server/agents-github-token-2568.browser.test.ts",
         "tests/unit/server/agents-helpers-badge.browser.test.ts",
         "tests/unit/server/agents-helpers.browser.test.ts",
         "tests/unit/server/agents-hub-work.browser.test.ts",
@@ -4771,6 +4783,14 @@
         "src/ui/server/public/agents-full-window.js"
       ],
       "run": ["tests/unit/server/agents-full-window.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/sessions/session-routes.ts",
+        "src/ui/server/public/agents-github-tag.js"
+      ],
+      "run": ["tests/unit/server/agents-github-token-2568.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

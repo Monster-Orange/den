@@ -363,7 +363,7 @@ export async function startSession(
     launch.rec.runtime,
     launch.rec.cwd,
   );
-  const gh = await withAgentSecrets(signIn, hold.own, d, id);
+  const gh = await withAgentSecrets(signIn, hold.own, d, id, launch.rec);
   const tty = d.stdout.isTTY;
   const minted = mintActorToken(d.stateDir(), {
     agentId: id,

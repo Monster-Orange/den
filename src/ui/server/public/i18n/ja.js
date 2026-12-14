@@ -4048,6 +4048,20 @@
     "ag.signIn": "{label} で実行",
     "ag.signIn.tip":
       "{label} でサインインします。そのトークンはこのインストールのシークレットストアにあるので、ログアウト後も動き続けます。",
+    "ag.githubToken.unreadable":
+      "GitHub トークンを使えません：設定が指すシークレットを Den が読み取れません。",
+    "ag.githubToken.badSource":
+      "GitHub トークンを使えません：設定にトークンの場所が書かれていません。",
+    "ag.githubToken.row":
+      "GitHub トークンを使えません",
+    "ag.githubToken.fix":
+      "「設定 › シークレット」で修正する",
+    "ag.githubToken.then":
+      "。その後、このエージェントを再起動してください。",
+    "ag.githubToken.own":
+      "このエージェントには専用の GitHub ID があります。Den のエージェントにトークンの再設定を依頼してから、再起動してください。",
+    "ag.githubToken.tip":
+      "このエージェントの git と gh は github.com で拒否され、あなたのログインは使いません。{reason}",
     "ag.hub.bound": "Hub で確認済み",
     "ag.hub.bound.tip":
       "自分のトークンで Hub を呼び出すので、Hub はその作業と承認をこのエージェント自身のものとして数えます。",

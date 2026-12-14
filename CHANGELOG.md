@@ -23,6 +23,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The agents' own GitHub account (issue 2568): an agent whose GitHub token can't be used is marked in the Agents list, and its header says why and links the Settings field that fixes it; an agent can ask to set or change the identity, and the change waits for your Allow; and Doctor also names a git setting under github.com that turns redirects on, or sends its own header to a `user@` address or a differently capitalised host.
 - A browser test of the rotation callout no longer fails at random (issue 2725). Its agent was idle, so the server's rotation timer could take the queued handoff away before the page showed it.
 - With it on, Den keeps a worker that still has saved work (issue 2619), and the list says why. An agent Den ended looks different from one you stopped, and removing one with saved work asks first and names what would be lost.
 - Den now records it when it ends a worker whose pull requests are merged, and tells you, with a Resume button (issue 2618). The project's point of contact is told too.

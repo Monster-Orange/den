@@ -3,6 +3,7 @@ import { helperBarButtonHtml } from "/agent-helpers.js";
 import { SERVER_WS, esc, restartKey, rowOf, st, t } from "/agents-core.js";
 import { compactingHtml, compactingTag, cwdText, hubBoundTag, instructionsTag, isStopped, linkTag, mcpStaleTag, modeTagHtml, paneName, projName, reasonCode, rotActionsHtml, rotMessage, rotationOf, rotationWhy, sessionExtra, signInTag, stateTone, stopReason, stoppedTip, subagentTag, tileHtml, whereTag, wsLinkHtml } from "/agents-rows.js";
 import { fullButtonHtml } from "/agents-full-window.js";
+import { githubTokenNote } from "/agents-github-tag.js";
 import { reconnectHtml } from "/agents-term.js";
 import { shownLayout } from "/agents-url.js";
 import { restartAllHtml } from "/updates/ui/restart-result.js";
@@ -127,6 +128,7 @@ function paintBar(p) {
     (r?.kind === "agent" && compactingHtml(r, t, { withStop: false })
       ? `<span class="agctx" data-compacting-bar>${compactingHtml(r, t, { withStop: false })}</span>`
       : "") +
+    githubTokenNote(r, t, esc) +
     `<span class="x">${r?.kind === "agent" ? helperBarButtonHtml(r) : ""}${reconnect}${attach}${stop}${newShell}${closeShell}${resume}${more}<span class="agfull-report">${window.denShell?.reportButton?.() ?? ""}</span>${fullButtonHtml()}<button type="button" class="den-btn sm" data-act="close" aria-label="${esc(t("ag.detachName", { id: name }))}" title="${esc(t("ag.detach"))}">×</button></span>`;
   if (p.barHtml !== html) {
     const had = bar.contains(document.activeElement)

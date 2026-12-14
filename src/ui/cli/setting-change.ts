@@ -32,10 +32,8 @@ import {
 import * as pin from "../../updates/pin-commit-setting.js";
 import { patchAlerts } from "../../notifications/alerts.js";
 import { checkIntent } from "../../shared/agents/permissions.js";
-import {
-  AGENT_GIT_SETTING_KEYS,
-  patchAgentGitSetting,
-} from "../../shared/agents/git-signing.js";
+import { AGENT_GIT_SETTING_KEYS, AGENT_GIT_SETTING_PATHS } from "../../shared/agents/git-signing.js";
+import { AGENT_GITHUB_KEYS, AGENT_GITHUB_SETTING_PATHS } from "../../secrets/agent-github-setting.js";
 import { patchMachineName } from "../../shared/cli-command.js";
 import { patchEditorOpen } from "../../projects/editor-open-pref.js";
 import { patchEmbed } from "../../apps/embed-settings.js";
@@ -188,6 +186,7 @@ export const NARROW_SETTINGS: readonly string[] = [
 export const WIDENING_SETTINGS: readonly string[] = [
   PUBLISH_ADDRESSES_KEY, ...USER_ONLY_WIDENING,
   ...AGENT_GIT_SETTING_KEYS,
+  ...AGENT_GITHUB_KEYS,
   "agents.default_mode",
   ...pin.UPDATE_KEYS,
   "hub.allow_tools",
@@ -266,6 +265,7 @@ const CATEGORY_OF: readonly [SettingCategory, readonly string[]][] = [
       "local_dev",
       "agents.default_mode",
       ...pin.UPDATE_KEYS,
+      ...AGENT_GITHUB_KEYS,
     ],
   ],
   ["look", ["web.machine_name"]],
@@ -727,6 +727,7 @@ function checkRuntimes(raw: unknown): void {
 type FieldPatch = (
   user: Record<string, unknown>,
   v: unknown,
+  key: string,
 ) => { ok: true } | { ok: false; error: string };
 
 const FIELD_KEYS: readonly {
@@ -751,10 +752,8 @@ const FIELD_KEYS: readonly {
     },
   },
   ...coach.COACH_FIELDS,
-  ...(["name", "email"] as const).map((k) => ({
-    key: `agents.git.${k}`,
-    patch: ((u, v) => patchAgentGitSetting(u, k, v)) as FieldPatch,
-  })),
+  ...AGENT_GITHUB_SETTING_PATHS,
+  ...AGENT_GIT_SETTING_PATHS,
   {
     key: "server_agent.self_update",
     also: ["server_agent.self_update_from"],
@@ -917,7 +916,7 @@ function patchKey(
   if (top) return top;
   if (key.startsWith("embed.")) return embedPatch(user, key, value);
   const field = FIELD_KEYS.find((f) => matchesSetting(f.key, key));
-  if (field) return field.patch(user, value);
+  if (field) return field.patch(user, value, key);
   if (configKeyNames().includes(key)) return patchConfigKey(user, key, value);
   const agentKey = /^agents\.([^.]+)\./.exec(key)?.[1];
   if (agentKey && AGENTS_RESERVED_KEYS.includes(agentKey))

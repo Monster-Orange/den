@@ -20,6 +20,7 @@ export interface GithubAccount {
     | "unauthorized"
     | "unchecked"
     | "header"
+    | "redirect"
     | "rewrite";
   login?: string;
   reason?: string;
@@ -34,6 +35,8 @@ const DETAIL: Record<Exclude<GithubAccount["code"], "account">, string> = {
     "Could not ask GitHub who the agents' token is (gh missing, no network or timed out)",
   header:
     "Your git config sends its own header to part of github.com, which beats the agents' token there: remove it",
+  redirect:
+    "Your git config lets git follow redirects under part of github.com, which is off for agents: remove it",
   rewrite:
     "Your git config rewrites GitHub's https addresses to SSH, which is off for agents: they can't fetch or push until that line is removed",
 };
@@ -70,10 +73,19 @@ async function httpsToSsh(env: NodeJS.ProcessEnv): Promise<string | undefined> {
   )?.[0];
 }
 
-async function pathHeader(env: NodeJS.ProcessEnv): Promise<string | undefined> {
-  const rows = await gitConfigRows(env, "^http\\..*\\.extraheader$");
-  return rows.find(([key]) =>
-    /^http\.https:\/\/(gist\.)?github\.com\/[^/]+.*\.extraheader$/.test(key),
+const UNDER_GITHUB =
+  /^http\.https:\/\/([^/@]+@(gist\.)?github\.com(:443)?(\/.*)?|(gist\.)?github\.com(:443)?\/[^/]+.*)\.[a-z]+$/i;
+
+async function underGithub(
+  env: NodeJS.ProcessEnv,
+  name: "extraheader" | "followredirects",
+): Promise<string | undefined> {
+  const rows = await gitConfigRows(env, `^http\\..*\\.${name}$`);
+  return rows.find(
+    ([key, value]) =>
+      UNDER_GITHUB.test(key) &&
+      (name === "extraheader" ||
+        /^(true|yes|on|1|initial)$/i.test(value ?? "")),
   )?.[0];
 }
 
@@ -93,8 +105,10 @@ export async function agentGithubAccount(i: {
     if (v !== undefined) from[k] = v;
   const env = { ...applyEnvHold(from, DEFAULT_ENV_HOLD), ...r.env };
   const theirs = { ...i.env, PATH: env.PATH };
-  const header = await pathHeader(theirs);
+  const header = await underGithub(theirs, "extraheader");
   if (header) return { code: "header", reason: header };
+  const redirect = await underGithub(theirs, "followredirects");
+  if (redirect) return { code: "redirect", reason: redirect };
   const rewrite = await httpsToSsh(theirs);
   if (rewrite) return { code: "rewrite", reason: rewrite };
   return new Promise((resolve) => {

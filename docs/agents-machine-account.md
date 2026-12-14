@@ -85,6 +85,13 @@ falls back to another account. Changes apply at the agent's next start.
 Agents run as your operating-system user. Keep token files where their
 sandbox hides them (Den's own state folder, or your keychain).
 
+## When an agent asks
+
+An agent can ask to set or change any of these fields, for example with the
+`setting_change` tool. The change waits for your Allow. A token is only ever
+given as a source (`env:`, `file:` or `keychain:`), never as the token itself.
+If an agent starts and its token can't be read, its page says why.
+
 ## Check it
 
 `den doctor` names the account agents act as, with one more row for each

@@ -123,6 +123,20 @@
       "Not delivered to {name}: this Den has no such agent. Messages: {n}",
     "ag.chip.ended": "ended by Den",
     "ag.lose.title": "Remove and lose saved work?",
+    "ag.githubToken.unreadable":
+      "GitHub token can't be used: Den can't read the secret its setting names.",
+    "ag.githubToken.badSource":
+      "GitHub token can't be used: its setting doesn't say where the token is.",
+    "ag.githubToken.row":
+      "GitHub token can't be used",
+    "ag.githubToken.fix":
+      "Fix in Settings › Secrets",
+    "ag.githubToken.then":
+      ", then restart this agent.",
+    "ag.githubToken.own":
+      "This agent has its own GitHub identity: ask your Den agent to set its token again, then restart it.",
+    "ag.githubToken.tip":
+      "git and gh are refused on github.com for this agent, and it does not use your login. {reason}",
     "ag.keep.item": "Keep running",
     "ag.keep.off": "Let it end with its pull request",
     "ag.keep.tag": "stays: {why}",

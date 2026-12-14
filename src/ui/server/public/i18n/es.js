@@ -4183,6 +4183,20 @@
     "ag.signIn": "con {label}",
     "ag.signIn.tip":
       "Inicia sesión con {label}, cuyo token está en el almacén de secretos de esta instalación, así que sigue en marcha tras cerrar la sesión.",
+    "ag.githubToken.unreadable":
+      "No se puede usar el token de GitHub: Den no puede leer el secreto que indica su ajuste.",
+    "ag.githubToken.badSource":
+      "No se puede usar el token de GitHub: su ajuste no dice dónde está el token.",
+    "ag.githubToken.row":
+      "No se puede usar el token de GitHub",
+    "ag.githubToken.fix":
+      "Arréglalo en Ajustes › Secretos",
+    "ag.githubToken.then":
+      ", y reinicia este agente.",
+    "ag.githubToken.own":
+      "Este agente tiene su propia identidad de GitHub: pide a tu agente de Den que vuelva a configurar su token y reinícialo.",
+    "ag.githubToken.tip":
+      "git y gh se rechazan en github.com para este agente, y no usa tu inicio de sesión. {reason}",
     "ag.hub.bound": "Verificado en Hub",
     "ag.hub.bound.tip":
       "Llama a Hub con su propio token, así que Hub reconoce su trabajo y sus aprobaciones como suyos.",

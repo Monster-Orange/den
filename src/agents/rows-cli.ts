@@ -128,6 +128,7 @@ export interface AgentRow {
   resumeOnRestart?: boolean;
   resumesOnRestart?: boolean;
   signIn?: string;
+  githubToken?: AgentRecord["githubToken"];
   outcome?: AgentRecord["outcome"];
   usage?: AgentRecord["usage"];
   rotation?: RotationInfo;
@@ -280,6 +281,7 @@ function recordFields(rec: AgentRecord): Partial<AgentRow> {
       ? { resumeOnRestart: rec.resumeOnRestart }
       : {}),
     ...(rec.signIn ? { signIn: rec.signIn.label } : {}),
+    githubToken: rec.githubToken,
     ...newerOf(rec),
     workspace: rec.workspace,
     cwd: rec.cwd,

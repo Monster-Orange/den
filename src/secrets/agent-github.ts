@@ -1,5 +1,6 @@
 import * as yaml from "yaml";
 import * as fs from "fs";
+import type { AgentRecord } from "../shared/agents/records.js";
 import type { UserConfig } from "../shared/den-config.js";
 import { withAgentOp } from "./agent-op.js";
 import {
@@ -114,10 +115,12 @@ export async function withAgentSecrets(
   held: string[],
   d: { userConfigFile: () => string; env: NodeJS.ProcessEnv },
   agentId?: string,
+  rec?: Pick<AgentRecord, "githubToken">,
 ): Promise<{ pairs: [string, string][] }> {
   signIn.env = await withAgentOp(signIn.env, held, d);
   const gh = await withAgentGithub(signIn.env, held, d, agentId);
   signIn.env = gh.signInEnv;
+  if (rec) rec.githubToken = gh.problem;
   if (gh.warning)
     signIn.warning = signIn.warning
       ? `${signIn.warning}; ${gh.warning}`
@@ -134,17 +137,22 @@ export async function withAgentGithub(
   signInEnv: Record<string, string>;
   pairs: [string, string][];
   warning?: string;
+  problem?: AgentRecord["githubToken"];
 }> {
-  const r = await agentGithubEnv(
-    readAgentGithubFile(d.userConfigFile(), agentId).token,
-    d.env,
-  );
+  const source = readAgentGithubFile(d.userConfigFile(), agentId).token;
+  const own = source !== readAgentGithubFile(d.userConfigFile()).token;
+  const r = await agentGithubEnv(source, d.env);
   held.push(...Object.keys(r.env));
   return {
     signInEnv: { ...signInEnv, ...r.env },
     pairs: r.pairs,
     ...(r.problem
       ? {
+          problem: {
+            code: r.problem,
+            reason: r.reason,
+            ...(own ? { own } : {}),
+          },
           warning: `the agents' GitHub token (agents.github.token) could not be used (${r.reason ?? r.problem}); the agent starts, and git and gh are refused by github.com rather than using your own login`,
         }
       : {}),
