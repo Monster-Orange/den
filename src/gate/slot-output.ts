@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
+import { writeFileAtomic } from "../shared/atomic-write.js";
 
 const EVERY_MS = 15_000;
 
@@ -9,7 +10,7 @@ const fileOf = (dir: string, id: string) =>
 export function markOutput(dir: string, id: string, at: number): void {
   try {
     fs.mkdirSync(path.join(dir, "output"), { recursive: true });
-    fs.writeFileSync(fileOf(dir, id), String(at));
+    writeFileAtomic(fileOf(dir, id), String(at));
   } catch {
     return;
   }
