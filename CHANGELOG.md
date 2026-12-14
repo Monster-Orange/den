@@ -4,7 +4,22 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.111] - unreleased
+## [0.4.112] - unreleased
+
+### Added
+
+- Commands Den runs get your login shell's environment (PATH, tool homes); Settings › Server turns it off or skips names (issue 2507).
+- Drag agents to reorder them (issue 2546). The dragged row follows the pointer, the others open a gap that says where it lands, the list scrolls near its edges and Esc puts it back. A mouse drags by the grip; touch also by a long press. In My order, dragging into or out of Pinned pins or unpins; in Need and Project a row stays in its section.
+- Settings › Agents has Unpin all and Reset my order (issue 2546).
+- den-ui 0.34.0 adds a sortable list (`sortable.js`) and the full window part (`full-window.js`); Den's full window uses it (issue 2546).
+
+### Fixed
+
+- The steps of a queued handoff on the Agents page no longer run together, and the current step stands out (issue 2546).
+- Den's own agent, such as "Warren agent", can be pinned to the top and ordered among the pinned agents like any other. Pinned, it stays there with a single project shown too (issue 2546).
+- Viewing all projects, the project badge on an agent's row is no longer cut off at the bottom (issue 2546).
+
+## [0.4.111] - 2026-12-13
 
 ### Fixed
 

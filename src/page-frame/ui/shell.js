@@ -4775,6 +4775,7 @@
     "ag.ord.reorderBand": "Reorder the {band} agents",
     "ag.ord.reorderStopped": "Reorder the stopped agents",
     "ag.ord.done": "Done",
+    "ag.ord.lands": "lands here: {n} of {of}",
     "ag.ord.grip": "Drag to move it in its project's order",
     "ag.ord.gripOne": "Drag to move {id}",
     "ag.ord.moved": "{name} moved to position {n} of {of}",
