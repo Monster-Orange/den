@@ -7,10 +7,7 @@ import {
   typeIntoAgent,
 } from "../../../src/agents/agent-ops.js";
 import { sendFinish } from "../../../src/github/watch/send-finish.js";
-import {
-  embedDelivery,
-  SeenDeliveries,
-} from "../../../src/hub-link/hub-delivery.js";
+import { SeenDeliveries } from "../../../src/hub-link/hub-delivery.js";
 import { DeliveryLoop } from "../../../src/hub-link/hub-delivery-loop.js";
 import "../../../src/shared/agents/runtimes.js";
 import { cleanupRigs, rig, settle } from "./helpers/rig.js";
@@ -44,7 +41,7 @@ async function busyClaude() {
     else if (k === "\r") {
       if (box) submitted.push(box);
       box = "";
-    } else box += k.replace(/\x1b\[20[01]~/g, "");
+    } else box += k.replace("\x1b[200~", "").replace("\x1b[201~", "");
   };
   const read = () => {
     const batch = unread.splice(0);

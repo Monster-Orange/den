@@ -2,6 +2,9 @@ import type { HostClient } from "../sessions/client.js";
 import {
   inputLineEmpty,
   screenText,
+  typedCheck,
+  typingCheck,
+  type TypingCheck,
   type TypingScreen,
 } from "../shared/agents/trust-prompt.js";
 
@@ -50,7 +53,7 @@ export async function lookUntil(
   }
 }
 
-export async function eraseTyped(
+async function eraseTyped(
   c: HostClient,
   sessionId: string,
   text: string,
@@ -96,7 +99,7 @@ export interface Unsent {
   pressedScreen?: string;
 }
 
-export function mayStillBeThere(
+function mayStillBeThere(
   left: Unsent,
   said: string,
   rt: TypingScreen | undefined,
@@ -104,4 +107,54 @@ export function mayStillBeThere(
   if (Date.now() - left.at >= UNSENT_MS) return false;
   if (!left.covered && !left.seen) return true;
   return !!rt?.inputPrompt && !inputLineEmpty(said, rt);
+}
+
+export const unsent = new Map<string, Unsent>();
+
+export function ownTextShown(
+  left: Unsent,
+  screen: string,
+  rt: TypingScreen | undefined,
+): boolean {
+  return (
+    Date.now() - left.at < UNSENT_MS &&
+    !inputLineEmpty(screen, rt) &&
+    typedCheck(screen, rt, left.text, left.footer) === "ok"
+  );
+}
+
+export async function settleOwnText(
+  c: HostClient,
+  sessionId: string,
+  rt: TypingScreen | undefined,
+  o: {
+    left: Unsent;
+    text: string;
+    said: string;
+    check: TypingCheck;
+    held?: () => boolean;
+  },
+): Promise<{ said: string; check: TypingCheck; resume: boolean } | null> {
+  const { left, said, check } = o;
+  const found = { said, check, resume: false };
+  const shown = ownTextShown(left, said, rt);
+  if (shown && left.text === o.text) return { said, check: "ok", resume: true };
+  if (shown && !o.held?.()) {
+    await eraseTyped(c, sessionId, left.text);
+    const empty = await lookUntil(c, sessionId, SEEN_MS, (x) =>
+      inputLineEmpty(x, rt),
+    );
+    if (!inputLineEmpty(empty, rt)) return null;
+    unsent.delete(sessionId);
+    return {
+      said: empty,
+      check: typingCheck(empty, rt),
+      resume: false,
+    };
+  }
+  if (check !== "ok") return found;
+  if (mayStillBeThere(left, said, rt))
+    return { ...found, check: "not_at_prompt" };
+  unsent.delete(sessionId);
+  return found;
 }
