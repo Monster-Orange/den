@@ -138,4 +138,53 @@ describe("issue 2600: held items reach the point of contact", () => {
     await s.held.pump();
     expect(ids(s.typed)).toEqual(["h1"]);
   });
+
+  it("redacts a token in what it shows the agent", async () => {
+    const token = `ghp_${"a1B2c3D4e5".repeat(4)}`;
+    const s = setup();
+    s.held.take([item("h1", { summary: `use ${token} for it` })]);
+    await s.held.pump();
+    expect(ids(s.typed)).toEqual(["h1"]);
+    expect(s.typed[0]![1]).not.toContain(token);
+  });
+
+  it("drops a url that isn't https", async () => {
+    const s = setup();
+    s.held.take([
+      item("h1", { url: "http://hub.example.test/held/h1" }),
+      item("h2", { url: "javascript:alert(1)" }),
+    ]);
+    await s.held.pump();
+    expect(ids(s.typed)).toEqual(["h1", "h2"]);
+    for (const [, text] of s.typed) expect(text).not.toMatch(/^url:/m);
+  });
+
+  it("doesn't type an item that left the list while it asked for the agent's state", async () => {
+    const typed: string[] = [];
+    const held: HeldItems = new HeldItems({
+      file: path.join(dir, "held-told.json"),
+      exists: () => true,
+      state: async () => (held.take([]), "idle"),
+      type: async (_id, text) => (typed.push(text), true),
+      log: () => {},
+    });
+    held.take([item("h1")]);
+    await held.pump();
+    expect(typed).toEqual([]);
+  });
+
+  it("still returns the deliveries when reading held fails", async () => {
+    const fetch = (async () =>
+      new Response(
+        JSON.stringify({ deliveries: [{ id: "d1" }], held: [] }),
+      )) as typeof globalThis.fetch;
+    expect(
+      await hubListDeliveries("https://hub.example.test", "t", null, {
+        fetch,
+        held: () => {
+          throw new Error("unreadable");
+        },
+      }),
+    ).toEqual([{ id: "d1" }]);
+  });
 });

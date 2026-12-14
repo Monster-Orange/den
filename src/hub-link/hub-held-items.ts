@@ -27,7 +27,12 @@ export function listed(
   b: Record<string, unknown>,
   held?: (v: unknown) => void,
 ): unknown[] {
-  if ("held" in b) held?.(b.held);
+  if ("held" in b)
+    try {
+      held?.(b.held);
+    } catch {
+      /* a bad held list never stops the deliveries */
+    }
   const list = b.deliveries ?? b.items;
   return Array.isArray(list) ? list.slice(0, 50) : [];
 }

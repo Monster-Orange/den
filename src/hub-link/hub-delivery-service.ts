@@ -603,7 +603,9 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
   pumpTimer = setInterval(() => {
     if (pumping) return;
     pumping = true;
-    void Promise.all([l.pump(), held.pump()]).finally(() => (pumping = false));
+    void Promise.allSettled([l.pump(), held.pump()]).finally(
+      () => (pumping = false),
+    );
   }, PUMP_MS);
   pumpTimer.unref();
   return l;
