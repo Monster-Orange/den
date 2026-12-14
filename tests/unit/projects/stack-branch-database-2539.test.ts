@@ -43,6 +43,7 @@ let world: {
   branch: string;
   stamp: string;
   stampCode: number;
+  stampFails: number;
   known: string;
   heads: string;
   db: "running" | "stopped" | "none";
@@ -72,6 +73,7 @@ beforeEach(() => {
     branch: "main",
     stamp: "a1\n",
     stampCode: 0,
+    stampFails: 0,
     known: "a0\na1\n",
     heads: "a1\n",
     db: "running",
@@ -125,8 +127,10 @@ beforeEach(() => {
       return world.db === "none"
         ? { status: 1, stdout: "", stderr: "no such object" }
         : ok(`${world.db === "running"}\n`);
-    if (args.includes("exec"))
-      return { status: world.stampCode, stdout: world.stamp, stderr: "" };
+    if (args.includes("exec")) {
+      const status = world.stampFails-- > 0 ? 2 : world.stampCode;
+      return { status, stdout: world.stamp, stderr: "" };
+    }
     if (args.includes("run"))
       return ok(line.includes("--heads") ? world.heads : world.known);
     return ok();
@@ -165,6 +169,21 @@ describe("issue 2539: the database is checked before the app starts", () => {
     up();
     expect(appStarted()).toBe(true);
     expect(said).toEqual([]);
+  });
+
+  it("says nothing about new migrations on the default branch", () => {
+    world.known = "a0\na1\nb2\n";
+    world.heads = "b2\n";
+    up();
+    expect(appStarted()).toBe(true);
+    expect(said).toEqual([]);
+  });
+
+  it("asks a database it just started for the stamp again", () => {
+    world.db = "stopped";
+    world.stampFails = 1;
+    up();
+    expect(appStarted()).toBe(true);
   });
 
   it("starts a fresh database without listing revisions", () => {
@@ -239,6 +258,7 @@ describe("issue 2539: the database is checked before the app starts", () => {
     expect(codeOf(() => stackRestartService(ctx, s, "app"))).toBe(
       "db_stamp_unknown",
     );
+    expect(codeOf(() => stackRestart(ctx, s, {}))).toBe("db_stamp_unknown");
     expect(has(/ (down|restart)( |$)/)).toBe(false);
   });
 
