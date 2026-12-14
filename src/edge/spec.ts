@@ -2,6 +2,7 @@ import * as path from "path";
 import {
   edgeCommand,
   edgeHttps,
+  EDGE_LIVE_DIR,
   edgeNames,
   dockerProxyName,
   EDGE_ACCESS_DIR,
@@ -63,7 +64,9 @@ export function parseEdgeInspect(json: string): RunningEdge | null {
   const mounts: Record<string, string> = {};
   for (const m of Array.isArray(c.Mounts) ? c.Mounts : []) {
     const mm = obj(m);
-    if (str(mm.Destination)) mounts[str(mm.Destination)] = str(mm.Source);
+    if (!str(mm.Destination)) continue;
+    mounts[str(mm.Destination)] =
+      str(mm.Type) === "volume" ? `volume:${str(mm.Name)}` : str(mm.Source);
   }
   const cmd = Array.isArray(config.Cmd)
     ? (config.Cmd as unknown[]).filter(
@@ -110,6 +113,7 @@ export function renderedEdgeSpec(
   }
   const mounts: Record<string, string> = {
     "/etc/edge/dynamic": path.join(root, "dynamic"),
+    [EDGE_LIVE_DIR]: `volume:${n.live}`,
   };
   if (cfg.tls.strategy === "mkcert")
     mounts["/etc/edge/certs"] = path.join(root, "certs");
