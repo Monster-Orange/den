@@ -1,4 +1,3 @@
-
 import * as fs from "fs";
 import * as path from "path";
 import { execFile, spawn } from "child_process";
@@ -13,7 +12,6 @@ import type { Environment, LogSource } from "../shared/types/index.js";
 import { getStateDir } from "../shared/paths.js";
 
 const HISTORY_DIR = path.join(getStateDir(), "history");
-
 
 export type HistorySource =
   | { kind: "docker"; container: string }
@@ -270,7 +268,6 @@ export async function resolveHistorySource(
   };
 }
 
-
 export async function ensureSnapshot(
   source: HistorySource,
 ): Promise<string | null> {
@@ -368,7 +365,6 @@ export async function pruneDeadSnapshots(): Promise<number> {
   return removed;
 }
 
-
 export interface HistoryPage {
   lines: string[];
   cursor: string;
@@ -437,7 +433,6 @@ export function readPageBefore(
     fs.closeSync(fd);
   }
 }
-
 
 export interface SearchMatch {
   ts: string | null;
@@ -583,4 +578,14 @@ export async function searchSystemHistory(
 
 export function tailArgv(file: string, lines: number): [string, string[]] {
   return ["tail", ["-F", "-n", String(lines), file]];
+}
+
+export function pruneDeadSnapshotsAtStart(log: (line: string) => void): void {
+  void pruneDeadSnapshots()
+    .then((n) => {
+      if (n > 0) log(`Pruned ${n} orphaned log-history snapshot(s)`);
+    })
+    .catch((e: unknown) =>
+      log(`Log-history snapshot prune failed: ${String(e)}`),
+    );
 }

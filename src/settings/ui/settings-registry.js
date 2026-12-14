@@ -1,3 +1,4 @@
+import { LOGIN_ENV_ROWS } from "./settings-rows-login-env.js";
 import { SERVER_ROWS } from "./settings-rows-server.js";
 import { PAGE_ROWS } from "./settings-rows-pages.js";
 import { AGENT_ROWS } from "./settings-rows-agents.js";
@@ -156,7 +157,12 @@ export const DEN_SETTING_CATEGORIES = [
   },
 ];
 
-export const DEN_SETTINGS = [...SERVER_ROWS, ...PAGE_ROWS, ...AGENT_ROWS];
+export const DEN_SETTINGS = [
+  ...LOGIN_ENV_ROWS,
+  ...SERVER_ROWS,
+  ...PAGE_ROWS,
+  ...AGENT_ROWS,
+];
 
 export function registerDenSettings(shell) {
   for (const c of DEN_SETTING_CATEGORIES) shell.registerSettingsCategory(c);

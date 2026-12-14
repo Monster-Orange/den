@@ -300,6 +300,12 @@
       "agents_git_name"
     ]
   },
+  "agents.my_order": {
+    "scope": "user",
+    "keys": [
+      "agents_mine"
+    ]
+  },
   "agents.pane_reconnect": {
     "scope": "user",
     "keys": [
@@ -321,6 +327,12 @@
   "agents.personas": {
     "scope": "user",
     "keys": []
+  },
+  "agents.pins": {
+    "scope": "user",
+    "keys": [
+      "agents_pins"
+    ]
   },
   "agents.restart_after_update": {
     "scope": "user",
@@ -660,6 +672,12 @@
     "scope": "user",
     "keys": [
       "bell_kinds"
+    ]
+  },
+  "notifications.dialog_minutes": {
+    "scope": "user",
+    "keys": [
+      "bell_dialog_minutes"
     ]
   },
   "notifications.fold_days": {
@@ -1158,6 +1176,22 @@
     "scope": "user",
     "keys": [
       "install_mode"
+    ]
+  },
+  "server.login_env": {
+    "scope": "user",
+    "keys": [
+      "command_login_env"
+    ]
+  },
+  "server.login_env_read": {
+    "scope": "user",
+    "keys": []
+  },
+  "server.login_env_skip": {
+    "scope": "user",
+    "keys": [
+      "command_login_env_skip"
     ]
   },
   "server.lookup_first": {
