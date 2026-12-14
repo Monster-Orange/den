@@ -1644,15 +1644,12 @@ function openPersonaChange(r) {
 }
 
 async function startServerRow(button) {
-  const release = window.denShell?.holdDots?.(button) ?? (() => {});
-  try {
-    await window.denShell.api("POST", "/api/server-agent/start", {});
-    await refresh();
-  } catch (err) {
-    window.denShell?.errorToast?.(err);
-  } finally {
-    void release();
-  }
+  await window.denShell.busyAction(
+    "start-agent",
+    (headers) => api("POST", "/api/server-agent/start", {}, { headers }),
+    { button, vars: { name: t("n.serverAgent") } },
+  );
+  await refresh();
 }
 
 async function openStart(bring = false, change = null) {
