@@ -22,7 +22,7 @@ async function warns(ctx, name) {
   const row = `[data-agent="${name}"]`;
   await ctx.goto(ctx.page, "/agents");
   await ctx.page.click(`${row} [data-act="row-more"]`, { timeout: 20000 });
-  await ctx.page.locator('[role="menuitem"]').last().click();
+  await ctx.page.getByRole("menuitem", { name: "Remove", exact: true }).click();
   const dialog = ctx.page.locator("dialog[open]");
   await dialog.waitFor({ timeout: 10000 });
   const named = (await dialog.textContent())?.includes(name) === true;
