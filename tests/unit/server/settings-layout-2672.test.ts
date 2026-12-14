@@ -132,6 +132,24 @@ describe("settings layout: what shows and what is under More (issue 2672)", () =
     expect(out[0].more).toBeUndefined();
   });
 
+  it("puts a skill pack's skills behind one Choose skills fold that counts them", () => {
+    const out = layoutRows(
+      "agents",
+      rows(
+        "agents.skill_packs.pstack|on agents.skill_packs.pstack.about agents.skill_packs.pstack.skills agents.skill_packs.pstack|skill|how agents.skill_packs.pstack|skill|why agents.coach",
+      ),
+      (k: string) => (k === "set.layout.chooseSkills" ? "skills:{n}" : k),
+    ) as { id: string; more?: boolean; fold?: string }[];
+    expect(out.map((r) => [r.id, r.fold ?? "", r.more === true])).toEqual([
+      ["agents.skill_packs.pstack|on", "", false],
+      ["agents.skill_packs.pstack.about", "skills:2", false],
+      ["agents.skill_packs.pstack.skills", "skills:2", false],
+      ["agents.skill_packs.pstack|skill|how", "skills:2", false],
+      ["agents.skill_packs.pstack|skill|why", "skills:2", false],
+      ["agents.coach", "", false],
+    ]);
+  });
+
   it("leaves a section it has no plan for as it is", () => {
     expect(placed("appearance", "a b")).toEqual([
       ["a", false, ""],

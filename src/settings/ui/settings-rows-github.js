@@ -4,7 +4,7 @@ export const GITHUB_WATCH_ROWS = [
     category: "server",
     label: "GitHub watch: first interval, in seconds",
     description:
-      "How often __DEN_TITLE__'s one GitHub watcher looks at the pull requests and runs agents watch (MCP github_watch). It doubles while nothing changes, and starts again on a change. __DEN_CLI__ config github.watch_interval_seconds=60",
+      "How often __DEN_TITLE__'s one GitHub watcher looks at the pull requests and runs agents watch. It doubles while nothing changes, and starts again on a change. __DEN_CLI__ config github.watch_interval_seconds=60",
     keywords: [
       "github",
       "watch",

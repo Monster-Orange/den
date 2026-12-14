@@ -489,17 +489,40 @@ function runHtml(rows, lang) {
     .join("");
 }
 
+function foldHtml(id, label, rows, lang) {
+  const open = rows.some(speaks);
+  return (
+    `<button type="button" class="dn-k-morebtn" aria-expanded="${open}" aria-controls="${esc(id)}" data-dn-count="${rows.length}">${esc(label)}</button>` +
+    `<div class="dn-k-morebox" id="${esc(id)}"${open ? "" : " hidden"}>${runHtml(rows, lang)}</div>`
+  );
+}
+
+function foldedHtml(rows, pane, lang) {
+  const parts = [];
+  const folds = new Map();
+  let run = null;
+  for (const r of rows) {
+    if (!r.fold) {
+      if (!run) parts.push((run = []));
+      run.push(r);
+      continue;
+    }
+    if (!folds.has(r.fold)) {
+      folds.set(r.fold, []);
+      parts.push(r.fold);
+      run = null;
+    }
+    folds.get(r.fold).push(r);
+  }
+  let n = 0;
+  return parts.map((p) => (Array.isArray(p) ? runHtml(p, lang) : foldHtml(`dn-fold-${pane}-${++n}`, p, folds.get(p), lang))).join("");
+}
+
 function rowsWithMore(rows, pane, lang) {
   const under = rows.filter((r) => r.more);
-  const shown = runHtml(rows.filter((r) => !r.more), lang);
+  const shown = foldedHtml(rows.filter((r) => !r.more), pane, lang);
   if (!under.length) return shown;
-  const id = `dn-more-${pane}`;
-  const open = under.some(speaks);
-  return (
-    shown +
-    `<button type="button" class="dn-k-morebtn" aria-expanded="${open}" aria-controls="${esc(id)}" data-dn-count="${under.length}">${esc(kitT(lang, "kit.dn.more", { n: under.length }))}</button>` +
-    `<div class="dn-k-morebox" id="${esc(id)}"${open ? "" : " hidden"}>${runHtml(under, lang)}</div>`
-  );
+  return shown + foldHtml(`dn-more-${pane}`, kitT(lang, "kit.dn.more", { n: under.length }), under, lang);
 }
 
 export function settingsPaneHtml(spec, paneId) {
@@ -526,7 +549,7 @@ export function settingsShellHtml(spec) {
   if (contexts && spec.words?.filter) for (const it of contexts.items) if (it.children) it.filterLabel = spec.words.filter;
   const panes = (spec.panes ?? []).map((p) => {
     const named = (p.rows ?? []).flatMap((r) => [r, ...(r.kind === "form" ? r.rows ?? [] : []), ...(r.kind === "pickers" ? r.items ?? [] : [])]);
-    const under = new Set((p.rows ?? []).filter((r) => r.more).flatMap((r) => [r, ...(r.rows ?? []), ...(r.items ?? [])]));
+    const under = new Set((p.rows ?? []).filter((r) => r.more || r.fold).flatMap((r) => [r, ...(r.rows ?? []), ...(r.items ?? [])]));
     const entries = [...(p.entries ?? []), ...named.filter((r) => r.id && r.label).map((r) => ({ id: r.id, label: r.label, ...(r.terms ? { terms: r.terms } : {}), ...(under.has(r) ? { more: true } : {}) }))];
     return {
       id: p.id,
@@ -573,10 +596,11 @@ async function swapInto(body, html, paneId) {
   }
   const at = document.activeElement;
   const keep = body.contains(at) ? (at.id ? `#${CSS.escape(at.id)}` : at.name ? `[name="${CSS.escape(at.name)}"]` : null) : null;
-  const opened = body.querySelector(".dn-k-morebox:not([hidden])")?.id;
+  const opened = [...body.querySelectorAll(".dn-k-morebox:not([hidden])")].map((b) => b.id);
   body.innerHTML = inner;
-  const again = opened ? body.querySelector(`#${CSS.escape(opened)}`) : null;
-  if (again) {
+  for (const id of opened) {
+    const again = body.querySelector(`#${CSS.escape(id)}`);
+    if (!again) continue;
     again.hidden = false;
     again.previousElementSibling?.setAttribute("aria-expanded", "true");
   }

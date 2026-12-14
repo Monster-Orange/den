@@ -133,7 +133,7 @@ export const EMBED_ROWS = [
     category: "embed",
     label: "Most app feed data in one read",
     description:
-      "The most event data one app_feed_read call gives an agent. It reads the rest with another call.",
+      "The most event data an agent gets in one read. It reads the rest with another read.",
     keywords: ["feed", "read", "size", "limit"],
     scope: "user",
     keys: ["embed.feed_read_max_kb"],
@@ -325,7 +325,7 @@ export const ACCESS_ROWS = [
     category: "access",
     label: "Test install",
     description:
-      "Whether this install is marked a test install: web.test_install in the distribution config, set by hand. Only then can live checks sign in, as a test person (never you, never an agent). Set up test person makes it once, here in your browser.",
+      "Whether this install is marked a test install, set by hand by whoever set it up. Only then can live checks sign in, as a test person (never you, never an agent). Set up test person makes it once, here in your browser.",
     keywords: ["test", "test install", "live checks", "fixture", "gate"],
     scope: "user",
     control: { type: "custom", render: drawTestInstall },

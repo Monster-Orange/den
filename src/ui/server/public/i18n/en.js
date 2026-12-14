@@ -6,6 +6,7 @@
     "setc.tests.d": "Where and when agents' test runs happen.",
     "setc.github": "GitHub",
     "setc.github.d": "How Den watches GitHub for your agents.",
+    "set.layout.chooseSkills": "Choose skills ({n})",
     "set.layout.terminals": "Terminals and logs",
     "set.layout.health": "Health and speed",
     "set.layout.crash": "After a crash",
@@ -29,7 +30,7 @@
     "set.server.github_watch_interval":
       "GitHub watch: first interval, in seconds",
     "set.server.github_watch_interval.d":
-      "How often __DEN_TITLE__'s one GitHub watcher looks at the pull requests and runs agents watch (MCP github_watch). It doubles while nothing changes, and starts again on a change. __DEN_CLI__ config github.watch_interval_seconds=60",
+      "How often __DEN_TITLE__'s one GitHub watcher looks at the pull requests and runs agents watch. It doubles while nothing changes, and starts again on a change. __DEN_CLI__ config github.watch_interval_seconds=60",
     "set.server.github_watch_max_interval":
       "GitHub watch: longest interval, in seconds",
     "set.server.github_watch_max_interval.d":
@@ -224,7 +225,7 @@
       "How long __DEN_TITLE__ waits for an address to answer when it checks that the address reaches this __DEN_TITLE__, before it prints or opens it. __DEN_CLI__ config web.address_check_timeout_seconds=5",
     "set.server.edge_publish_addresses": "Proxy addresses",
     "set.server.edge_publish_addresses.d":
-      "Comma-separated IP addresses the proxy publishes its ports on, for example 127.0.0.1, 100.64.0.5. IPv6 goes in brackets: [::1]. Keep 127.0.0.1 to open it on this machine. Empty: every address. Takes effect at the next __DEN_CLI__ edge up.",
+      "Comma-separated IP addresses the proxy publishes its ports on, for example 127.0.0.1, 100.64.0.5. IPv6 goes in brackets: [::1]. Keep 127.0.0.1 to open it on this machine. Empty: every address. Takes effect the next time the proxy is brought up.",
     "set.ui.isSet": "set",
     "op.field": "Token (ops_…)",
     "op.removeTitle": "Remove the 1Password token?",
@@ -242,7 +243,7 @@
     "gh.err.other": "Check that Den is running, then try again.",
     "set.cli.github_token": "GitHub token for agents",
     "set.cli.github_token.d":
-      "A GitHub token that agents get when they start, so gh and git work as whoever the token belongs to (a machine login, not you). Saved on this machine in a file only you can read. It is never shown.",
+      "A GitHub token that agents get when they start, so their GitHub commands run as whoever the token belongs to (a machine login, not you). Saved on this machine in a file only you can read. It is never shown.",
     "ag.pin": "Pin to top",
     "ag.unpin": "Unpin",
     "ag.pinned": "{id} pinned",

@@ -64,6 +64,28 @@ describe("den-ui settings shell: More", () => {
     expect(box(h)).toMatch(/^class="dn-k-morebox" id="[^"]*">/);
   });
 
+  it("puts rows that share a fold behind their own button, where the first one was", () => {
+    const h = shell([
+      row("a"),
+      row("s1", { fold: "Pick (2)" }),
+      row("s2", { fold: "Pick (2)" }),
+      row("b"),
+      row("c", { more: true }),
+    ]);
+    expect(ids(h)).toEqual(["a", "s1", "s2", "b", "c"]);
+    const buttons = [
+      ...h.matchAll(
+        /<button type="button" class="[^"]*\bdn-k-morebtn\b[^"]*"([^>]*)>([^<]*)</g,
+      ),
+    ];
+    expect(buttons.map((b) => b[2])).toEqual(["Pick (2)", "More (1)"]);
+    const controls = buttons.map(
+      (b) => /aria-controls="([^"]*)"/.exec(b[1]!)?.[1],
+    );
+    expect(new Set(controls).size).toBe(2);
+    for (const b of buttons) expect(b[1]).toContain('aria-expanded="false"');
+  });
+
   it("tells search which entries sit under More", () => {
     const h = shell([row("a"), row("b", { more: true })]);
     const entries = JSON.parse(

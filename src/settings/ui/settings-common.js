@@ -28,11 +28,11 @@ export function updateCheckText(data) {
   const from = data.server_agent_self_update_from ?? "default";
   const parts = [
     from === "user"
-      ? L("set.ui.suFrom.user", "Set by you (config/local/user.yml)")
+      ? L("set.ui.suFrom.user", "Set by you")
       : from === "org"
         ? L(
             "set.ui.suFrom.dist",
-            "From the distribution's config, copied to config/local/user.yml at the next start",
+            "From the shared settings, applied at the next start",
           )
         : L("set.ui.suFrom.default", "The default: Ask"),
   ];

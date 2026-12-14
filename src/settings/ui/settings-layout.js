@@ -92,7 +92,7 @@ const PLANS = {
     ),
     shown("howMany", exact("agents.max_concurrent agents.max_subagents")),
     shown("changes", /^agents\.settings_/),
-    shown("skills", /^agents\.(skill_packs($|\.pstack\|on$)|personas|coach$)/),
+    shown("skills", /^agents\.(skill_packs($|\.)|personas|coach$)/),
     shown(
       "github",
       exact("agents.issue_writes agents.git_name agents.git_email"),
@@ -105,11 +105,27 @@ const PLANS = {
   embed: [shown("", exact("embed.origins embed.app_keys")), under("", /./)],
 };
 
+const PACK_ROW = /^agents\.skill_packs\.([^.|]+)(\.about$|\.skills$|\|skill\|)/;
+
+function folded(rows, tr) {
+  const skills = new Map();
+  for (const r of rows) {
+    const [, pack, part] = PACK_ROW.exec(r.id) ?? [];
+    if (part === "|skill|") skills.set(pack, (skills.get(pack) ?? 0) + 1);
+  }
+  return rows.map((r) => {
+    const n = skills.get(PACK_ROW.exec(r.id)?.[1]);
+    return n
+      ? { ...r, fold: tr("set.layout.chooseSkills").replace("{n}", n) }
+      : r;
+  });
+}
+
 export function layoutRows(section, rows, tr) {
   const plan = PLANS[section];
   if (!plan) return rows;
   const at = (r) => plan.findIndex((p) => p.match.test(r.id));
-  return rows
+  return folded(rows, tr)
     .map((r, i) => {
       const n = at(r);
       return { r, n, i: plan[n]?.match.rank?.(r.id) ?? i };

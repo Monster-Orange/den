@@ -24,7 +24,7 @@ export const AGENT_LIMIT_ROWS = [
     category: "defaults",
     label: "Agents per project",
     description:
-      "How many agents one project may run at once. 0 means no limit beyond Agents at once. A project may set a lower value of its own (agents.max_per_project in its entry in workspaces.yml). A start past this is refused, and says which cap holds it. __DEN_CLI__ config agents.max_per_project=10",
+      "How many agents one project may run at once. 0 means no limit beyond Agents at once. A project may set a lower value of its own. A start past this is refused, and says which cap holds it. __DEN_CLI__ config agents.max_per_project=10",
     keywords: ["agents", "limit", "max_per_project", "project", "cap"],
     scope: "user",
     keys: ["agents_limits.max_per_project"],
