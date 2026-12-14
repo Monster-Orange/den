@@ -1,10 +1,24 @@
 import { usage, type AgentsResolved, refused, AgentError } from "./deps-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
+  eraseTyped,
+  lookUntil,
+  mayStillBeThere,
+  type Unsent,
+  UNSENT_MS,
+  pressEnter,
+  sameBox,
+  SEEN_MS,
+  underPrompt,
+} from "./typed-box-cli.js";
+import {
   promptOnScreen,
   type TypingCheck,
   typingCheck,
+  typedCheck,
+  footerLength,
   inputLineEmpty,
+  screenText,
   trustPromptIn,
   plainTerminalText,
   trustAnswerKey,
@@ -104,6 +118,8 @@ export function draftWaiting(id: string): number {
   return draftHeld.has(id) ? (typingQueued.get(id) ?? 0) : 0;
 }
 
+const unsent = new Map<string, Unsent>();
+
 export async function sendFirstInstruction(
   d: AgentsResolved,
   sessionId: string,
@@ -128,6 +144,14 @@ export async function sendFirstInstruction(
     let changedAt = Date.now();
     let said = "";
     let check: TypingCheck = "not_at_prompt";
+    const rt = getRuntime(runtime);
+    const left = unsent.get(sessionId);
+    let resume =
+      !!left && left.text === text && Date.now() - left.at < UNSENT_MS;
+    const look = (s: string) =>
+      resume
+        ? typedCheck(s, rt, text, left?.footer)
+        : agentScreenCheck(runtime, s);
     for (;;) {
       const s = (await c.list()).find((x) => x.ref.id === sessionId);
       if (!s || s.exited) return false;
@@ -136,31 +160,90 @@ export async function sendFirstInstruction(
         last = said;
         changedAt = Date.now();
       } else if (said && Date.now() - changedAt >= quiet) {
-        check = agentScreenCheck(runtime, said);
+        check = look(said);
         if (check !== "not_at_prompt") break;
       }
       if (Date.now() >= deadline) {
-        check = agentScreenCheck(runtime, said);
+        check = look(said);
         break;
       }
       await new Promise((r) => setTimeout(r, READY_POLL_MS));
     }
+    if (resume && check === "not_at_prompt") {
+      resume = false;
+      check = agentScreenCheck(runtime, said);
+    }
     if (check === "dialog") {
+      if (left) left.covered = true;
       o.onDialog?.();
       return false;
+    }
+    if (!resume && left && check === "ok") {
+      const shown =
+        !inputLineEmpty(said, rt) &&
+        typedCheck(said, rt, left.text, left.footer) === "ok";
+      if (shown && left.text === text) resume = true;
+      else if (shown || mayStillBeThere(left, said, rt))
+        check = "not_at_prompt";
+      else unsent.delete(sessionId);
     }
     if (check !== "ok") {
       o.onNotAtPrompt?.();
       return false;
     }
     if (o.held?.()) return false;
-    const soft = softNewlineSeq(getRuntime(runtime)?.catalog);
+    const under = resume ? left!.pressed : undefined;
+    if (under !== undefined && !sameBox(said, text, under)) {
+      unsent.delete(sessionId);
+      return true;
+    }
+    if (under !== undefined && screenText(said) !== left!.pressedScreen)
+      return false;
+    const soft = softNewlineSeq(rt?.catalog);
     const b = instructionBytes(text, said, soft);
-    c.write(sessionId, Buffer.from(b.body, "utf-8"));
-    await new Promise((r) => setTimeout(r, 120));
-    c.write(sessionId, Buffer.from(b.enter, "utf-8"));
-    await c.list();
-    return true;
+    const footer = resume ? left!.footer : footerLength(said);
+    if (!resume) {
+      c.write(sessionId, Buffer.from(b.body, "utf-8"));
+      const screen = screenText(said);
+      unsent.set(sessionId, { text, at: Date.now(), footer, screen });
+    }
+    const shows = (x: string) =>
+      typedCheck(x, rt, text, footer) !== "not_at_prompt";
+    const now = await lookUntil(c, sessionId, SEEN_MS, shows);
+    const typed = typedCheck(now, rt, text, footer);
+    const mine = unsent.get(sessionId);
+    if (typed === "dialog") {
+      if (mine) mine.covered = true;
+      o.onDialog?.();
+      return false;
+    }
+    if (typed !== "ok") {
+      const bare = underPrompt(now) <= underPrompt(said) + text.length;
+      if (!resume && bare && !o.held?.()) {
+        await eraseTyped(c, sessionId, text);
+        if (mine) mine.erased = now;
+      }
+      o.onNotAtPrompt?.();
+      return false;
+    }
+    const before = underPrompt(now);
+    if (mine)
+      Object.assign(mine, {
+        seen: true,
+        pressed: before,
+        pressedScreen: screenText(now),
+      });
+    if (o.held?.()) return false;
+    const gone = (x: string) =>
+      !rt?.inputPrompt ||
+      agentScreenCheck(runtime, x) === "dialog" ||
+      !sameBox(x, text, before);
+    if (await pressEnter(c, sessionId, b.enter, gone)) {
+      unsent.delete(sessionId);
+      return true;
+    }
+    o.onNotAtPrompt?.();
+    return false;
   } catch {
     return false;
   } finally {
@@ -534,27 +617,36 @@ export function typeIntoAgent(
   d: AgentsResolved,
   id: string,
   text: string,
-  opts?: { onDraft?: "wait" | "refuse" },
+  opts?: { onDraft?: "wait" | "refuse"; recordId?: string },
 ): Promise<boolean>;
 export function typeIntoAgent(
   d: AgentsResolved,
   id: string,
   text: string,
-  opts: { ready: () => Promise<boolean>; onDraft?: "wait" | "refuse" },
+  opts: {
+    ready: () => Promise<boolean>;
+    onDraft?: "wait" | "refuse";
+    recordId?: string;
+  },
 ): Promise<boolean | "not-ready">;
 export async function typeIntoAgent(
   d: AgentsResolved,
   id: string,
   text: string,
-  opts?: { ready?: () => Promise<boolean>; onDraft?: "wait" | "refuse" },
+  opts?: {
+    ready?: () => Promise<boolean>;
+    onDraft?: "wait" | "refuse";
+    recordId?: string;
+  },
 ): Promise<boolean | "not-ready"> {
+  const born = opts?.recordId ?? readRecord(d.stateDir(), id)?.recordId;
   const before = typing.get(id) ?? Promise.resolve();
   typingQueued.set(id, (typingQueued.get(id) ?? 0) + 1);
   const mine = before.then(async (): Promise<boolean | "not-ready"> => {
     for (;;) {
       if (opts?.ready && !(await opts.ready())) return "not-ready";
       const rec = readRecord(d.stateDir(), id);
-      if (!rec) return false;
+      if (!rec || rec.recordId !== born) return false;
       const sid = rec.session.id;
       if (draftPending(sid)) {
         draftHeld.add(id);
@@ -563,10 +655,11 @@ export async function typeIntoAgent(
         continue;
       }
       let heldByDraft = false;
+      const replaced = () => readRecord(d.stateDir(), id)?.recordId !== born;
       const sent = await sendFirstInstruction(d, sid, rec.runtime, text, {
         quietMs: 1500,
         maxMs: 10_000,
-        held: () => (heldByDraft = draftPending(sid)),
+        held: () => (heldByDraft = draftPending(sid)) || replaced(),
       });
       if (!heldByDraft) {
         if (sent) draftHeld.delete(id);
