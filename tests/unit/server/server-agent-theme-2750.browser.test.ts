@@ -65,7 +65,10 @@ async function painted(p: Page) {
         const k = `rgb(${d[i]}, ${d[i + 1]}, ${d[i + 2]})`;
         seen.set(k, (seen.get(k) ?? 0) + 1);
       }
-      return [...seen].sort((a, b) => b[1] - a[1])[0][0];
+      let top = { colour: "", count: 0 };
+      for (const [colour, count] of seen)
+        if (count > top.count) top = { colour, count };
+      return top.colour;
     };
     const probe = document.createElement("i");
     document.body.appendChild(probe);
