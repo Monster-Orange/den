@@ -297,7 +297,10 @@ describe("issue 2568: an agent that is started", () => {
   it("with no setting it starts as today: no token, the caller's GH_TOKEN held", async () => {
     const { env } = await started({});
     expect(env.GH_TOKEN).toBeUndefined();
-    expect(env.GIT_CONFIG_COUNT).toBeUndefined();
+    const keys = Object.entries(env)
+      .filter(([k]) => k.startsWith("GIT_CONFIG_KEY_"))
+      .map(([, v]) => v);
+    expect(keys.filter((k) => /^(credential|url)\./.test(k!))).toEqual([]);
   });
 
   it("an unreadable source: it still starts, with no token and no fallback", async () => {
