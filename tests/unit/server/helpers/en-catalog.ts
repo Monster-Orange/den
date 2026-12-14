@@ -80,3 +80,30 @@ export function enText(key: string): string {
   if (typeof v !== "string") throw new Error(`no English catalog key ${key}`);
   return v;
 }
+
+export function runCatalogs(
+  ...files: string[]
+): Record<string, Record<string, string>> {
+  const window: { denMessages?: Record<string, Record<string, string>> } = {};
+  const ctx = vm.createContext({
+    window,
+    document: {
+      getElementById: () => null,
+      documentElement: { lang: "en" },
+      addEventListener: () => {},
+    },
+    Intl,
+  });
+  for (const f of files) {
+    const src = fs.readFileSync(
+      path.join(process.cwd(), "src/ui/server/public", f),
+      "utf-8",
+    );
+    try {
+      vm.runInContext(src, ctx);
+    } catch {
+      /* the shell needs a real page after its catalog */
+    }
+  }
+  return window.denMessages ?? {};
+}

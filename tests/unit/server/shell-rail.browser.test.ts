@@ -5,7 +5,7 @@ import type { Browser, Page } from "playwright";
 import { kitAsset, kitPage } from "./helpers/kit-shell.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
-import { enText } from "./helpers/en-catalog.js";
+import { enCatalog, enText } from "./helpers/en-catalog.js";
 
 const SHELL = fs.readFileSync(
   path.join(
@@ -18,10 +18,7 @@ const SHELL = fs.readFileSync(
   ),
   "utf-8",
 );
-const EN_CATALOG = fs.readFileSync(
-  path.join(process.cwd(), "src", "ui", "server", "public", "i18n", "en.js"),
-  "utf-8",
-);
+const EN_CATALOG = `window.denMessages={en:${JSON.stringify(enCatalog())}};`;
 let browser: Browser | null = null;
 
 beforeAll(async () => {

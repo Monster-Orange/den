@@ -1,31 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import * as fs from "fs";
-import * as path from "path";
-import * as vm from "vm";
-
-const PUBLIC = path.join(process.cwd(), "src/ui/server/public");
-
-function load(...files: string[]): Record<string, Record<string, string>> {
-  const window: { denMessages?: Record<string, Record<string, string>> } = {};
-  const ctx = vm.createContext({
-    window,
-    document: {
-      getElementById: () => null,
-      documentElement: { lang: "en" },
-      addEventListener: () => {},
-    },
-    Intl,
-  });
-  for (const f of files) {
-    const src = fs.readFileSync(path.join(PUBLIC, f), "utf-8");
-    try {
-      vm.runInContext(src, ctx);
-    } catch {
-      /* the shell needs a real page after its catalog */
-    }
-  }
-  return window.denMessages ?? {};
-}
+import { runCatalogs as load } from "./helpers/en-catalog.js";
 
 describe("the English catalog lives in i18n/en.js (issue 2136)", () => {
   it("the shell adds no English string of its own", () => {
