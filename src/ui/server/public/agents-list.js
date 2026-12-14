@@ -89,7 +89,7 @@ function paintList() {
   );
   const shown = [
     ...new Set([
-      ...(!pickedWorkspace() && st.data.sessions.some((s) => s.server)
+      ...(visibleRows().some((r) => r.server)
         ? [SERVER_WS]
         : []),
       ...viewWorkspaces(),
@@ -442,7 +442,8 @@ function stoppedGroupHtml(rows) {
 function inView(s) {
   if (!s) return false;
   if (!belongsOn(PAGE, s)) return false;
-  if (s.server || s.workspace === SERVER_WS) return !pickedWorkspace();
+  if (s.server || s.workspace === SERVER_WS)
+    return !pickedWorkspace() || (PAGE !== "terminal" && !!s.pinned);
   if (s.orphan) return true;
   return viewWorkspaces().includes(s.workspace);
 }
