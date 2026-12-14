@@ -138,7 +138,8 @@ export async function handleHubProxy(
   const sent =
     sub === "/mcp" && method === "POST" ? await readRequest(req) : null;
   const rpc = rpcMethod(sent);
-  const init = rpc === "initialize" && !req.headers["mcp-session-id"];
+  const init =
+    (rpc === "initialize" || rpc === null) && !req.headers["mcp-session-id"];
   const answered = (status: number | null, error?: string) => {
     if (!deps.onHubAnswer) return;
     try {

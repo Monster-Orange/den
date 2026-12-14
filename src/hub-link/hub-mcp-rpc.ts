@@ -11,12 +11,12 @@ export function readRequest(req: http.IncomingMessage): Promise<Buffer> {
   });
 }
 
-export function rpcMethod(body: Buffer | null): string {
+export function rpcMethod(body: Buffer | null): string | null {
   if (!body) return "";
   try {
     const v = JSON.parse(body.toString("utf8")) as { method?: unknown } | null;
     return typeof v?.method === "string" ? v.method : "";
   } catch {
-    return "";
+    return null;
   }
 }
