@@ -435,6 +435,7 @@ function search(root, raw) {
       if (e.more) {
         const m = document.createElement("span");
         m.className = "dn-hit-more";
+        m.dataset.dnUnder = "";
         m.textContent = kitT(document.documentElement.lang || "en", "kit.dn.underMore");
         a.append(m);
       }

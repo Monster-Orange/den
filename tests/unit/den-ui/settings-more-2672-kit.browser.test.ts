@@ -72,13 +72,13 @@ async function openPage(browser: Browser, width: number): Promise<Page> {
   });
   await p.goto(`${ORIGIN}/?settings=server`);
   await p
-    .locator("[data-dn-wired] .dn-k-morebtn")
+    .locator("[data-dn-wired] [data-dn-count]")
     .waitFor({ state: "attached", timeout: 10_000 });
   return p;
 }
 
 const rare = (p: Page) => p.locator('[data-entry="rare-7"][data-dn-row]');
-const button = (p: Page) => p.locator(".dn-k-morebtn");
+const button = (p: Page) => p.locator("[data-dn-count]");
 
 for (const engine of ["chromium", "webkit"])
   describe(`den-ui settings: More (${engine}, issue 2672)`, () => {
@@ -100,10 +100,10 @@ for (const engine of ["chromium", "webkit"])
       if (!b) return;
       const p = await openPage(b, 1280);
       await p.getByRole("searchbox").fill("zebra");
-      const hits = p.locator("a.dn-hit[data-entry]");
+      const hits = p.locator("a[data-entry]");
       expect(await hits.count()).toBe(9);
-      expect(await p.locator("a.dn-hit .dn-hit-more").count()).toBe(8);
-      await p.locator('a.dn-hit[data-entry="rare-7"]').click();
+      expect(await hits.locator("[data-dn-under]").count()).toBe(8);
+      await p.locator('a[data-entry="rare-7"]').click();
       await rare(p).waitFor({ state: "visible" });
       expect(await button(p).getAttribute("aria-expanded")).toBe("true");
       await p.context().close();
@@ -114,10 +114,7 @@ for (const engine of ["chromium", "webkit"])
       if (!b) return;
       const p = await openPage(b, 390);
       if (!(await button(p).isVisible()))
-        await p
-          .locator('a[data-pane="server"]:not([data-entry])')
-          .first()
-          .click();
+        await p.getByRole("link", { name: "Server", exact: true }).click();
       await button(p).click();
       expect(await rare(p).isVisible()).toBe(true);
       expect(
