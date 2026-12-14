@@ -20,6 +20,8 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A second Den on another domain can no longer take the name of a stack that was started before 0.4.107 and is still running (issue 2616).
+- A Den can always stop a stack it holds the claim on, even once another Den routes one of its hosts (issue 2617). Starting and restarting are still refused.
 - The Agents page offers the Standing view again (issue 2646). Its list now says which agents are standing, which one is the point of contact, and each one's conversation number.
 - An update no longer rolls back on an install whose web service runs in `always` mode (issue 2590). Restarting it needed sudo, so Den never restarted; `web restart`, `den_update` and `den_restart_server` now end Den's own process and launchd starts it again. An update whose restart never happened, with the old version still serving, reads rolled back, not rollback failed.
 - A confirm such as Settings › Sign-in token › Clear no longer does nothing when the row is redrawn while it's asking (issue 2544). OK now runs the action on the button that stands there. Ships in den-ui 0.34.1.
