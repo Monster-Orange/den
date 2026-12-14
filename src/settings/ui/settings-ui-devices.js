@@ -1397,45 +1397,40 @@ drawWaiting.shell = async (ctx, row) => {
         "No computers are waiting. A signed-out page on another computer shows a code; it appears here to approve.",
       ),
     );
-  const lines = list.map((w) => [w, waitingLine(w, now)]);
   return [
     {
-      kind: "list",
+      kind: "note",
       id: row.id,
-      label: row.label,
-      help: row.description,
-      rows: lines.map(([w, l]) => ({
-        title: l.title,
-        reason: escHtml(l.detail),
-        attrs: { "data-ref": w.ref },
-        actions: [
+      html: `<div class="dn-k-txt"><span class="dn-k-l">${escHtml(row.label)}</span><span class="dn-k-h">${escHtml(row.description)}</span></div>`,
+    },
+    ...list.map((w, i) => {
+      const l = waitingLine(w, now);
+      return {
+        kind: "form",
+        id: `${row.id}|approve|${i}`,
+        action: "",
+        attrs: { "data-den-act": row.id, "data-ref": w.ref },
+        hidden: { ref: w.ref },
+        label: l.title,
+        help: l.detail,
+        rows: [
           {
-            label: L("set.ui.deny", "Deny"),
-            action: `${row.id}|deny|${w.ref}`,
+            kind: "text",
+            id: `${row.id}|code|${i}`,
+            name: "code",
+            label: L("set.ui.codeLabel", "Code on its screen"),
+            code: [3, 3],
+            required: true,
+            autofocus: i === 0,
           },
         ],
-      })),
-    },
-    ...lines.map(([w, l], i) => ({
-      kind: "form",
-      id: `${row.id}|approve|${i}`,
-      action: "",
-      attrs: { "data-den-act": row.id },
-      hidden: { ref: w.ref },
-      label: l.title,
-      rows: [
-        {
-          kind: "text",
-          id: `${row.id}|code|${i}`,
-          name: "code",
-          label: L("set.ui.codeLabel", "Code on its screen"),
-          code: [3, 3],
-          required: true,
-          autofocus: i === 0,
+        submit: L("set.ui.approve", "Approve"),
+        cancel: {
+          label: L("set.ui.deny", "Deny"),
+          action: `${row.id}|deny|${w.ref}`,
         },
-      ],
-      submit: L("set.ui.approve", "Approve"),
-    })),
+      };
+    }),
   ];
 };
 

@@ -347,5 +347,8 @@
     "err.signin.codeLabel": "Sign-in code",
     "err.signin.codeProgress": "{n} of {total} typed",
     "err.signin.codeChecking": "Checking…",
+    "pair.fromUnseen": "Asking for {host}, at {time}.",
+    "pair.fromUnseenNamed":
+      "It calls itself {name}, asking for {host}, at {time}.",
   });
 })(window.denMessages);

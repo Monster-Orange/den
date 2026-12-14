@@ -1415,7 +1415,7 @@ function wireShell(o) {
   const reqForms = (root) => {
     for (const f of root.querySelectorAll?.("form.dn-k-form") ?? []) {
       if (!f.querySelector("[required]")) continue;
-      const ok = [...f.querySelectorAll("[required]")].every((i) => String(i.value).trim() !== "");
+      const ok = [...f.querySelectorAll("[required]")].every((i) => String(i.value).trim() !== "" && !i.validity?.patternMismatch);
       for (const b of f.querySelectorAll('button[type="submit"]:not([formnovalidate])')) {
         b.disabled = !ok;
         b.toggleAttribute("aria-disabled", !ok);

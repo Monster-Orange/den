@@ -2405,7 +2405,9 @@
     "pair.from": "{client} から、{host} を求めています（{time}）。",
     "pair.fromNamed":
       "{client}（自称 {name}）から、{host} を求めています（{time}）。",
-    "pair.unknownAddr": "Den が確認できなかったアドレス",
+    "pair.fromUnseen": "{host} を求めています（{time}）。",
+    "pair.fromUnseenNamed":
+      "{name} と名乗り、{host} を求めています（{time}）。",
     "pair.unexpected":
       "今ほかのコンピューターでサインインしようとしていないなら、拒否してください。",
     "pair.codeLabel": "そのコンピューターに表示されているコードを入力",

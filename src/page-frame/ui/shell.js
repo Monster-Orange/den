@@ -3179,7 +3179,6 @@
     "pair.from": "From {client}, asking for {host}, at {time}.",
     "pair.fromNamed":
       "From {client} (it calls itself {name}), asking for {host}, at {time}.",
-    "pair.unknownAddr": "an address Den couldn't see",
     "pair.unexpected":
       "If you didn't just try to sign in on another computer, Deny.",
     "pair.codeLabel": "Type the code that computer shows",
@@ -9758,20 +9757,20 @@
         ? t("pair.local")
         : w.client || "",
     });
-    var addr = w.client || t("pair.unknownAddr");
     var time = localTime(w.createdAt) || "";
-    $("den-pair-from").textContent = w.clientName
-      ? t("pair.fromNamed", {
-          name: w.clientName,
-          client: addr,
-          host: w.host || location.host,
-          time: time,
-        })
-      : t("pair.from", {
-          client: addr,
-          host: w.host || location.host,
-          time: time,
-        });
+    var from = w.clientName
+      ? w.client
+        ? "pair.fromNamed"
+        : "pair.fromUnseenNamed"
+      : w.client
+        ? "pair.from"
+        : "pair.fromUnseen";
+    $("den-pair-from").textContent = t(from, {
+      name: w.clientName,
+      client: w.client,
+      host: w.host || location.host,
+      time: time,
+    });
     $("den-pair-unexpected").textContent = t("pair.unexpected");
     $("den-pair-when").textContent = prWhen(w);
     $("den-pair-code-label").textContent = t("pair.codeLabel");

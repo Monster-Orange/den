@@ -813,6 +813,7 @@ function mountSignedOut(root, sh, d) {
       ? t("err.signin.terminal")
       : t("err.signin.title", { name });
   document.title = document.title.replace(/Error$/, title);
+  document.body.classList.add("den-plain");
   const facts =
     `<dl class="facts">` +
     `<dt>${esc(t("err.500.id"))}</dt><dd class="mono" id="den-err-id">${esc(d.requestId)}</dd>` +
@@ -821,7 +822,6 @@ function mountSignedOut(root, sh, d) {
     `<div class="ph"><div><h1>${esc(title)}</h1>` +
     `<div class="sub">${esc(t("err.signin.sub"))}</div></div></div>`;
   if (s.confirm) {
-    document.body.classList.add("den-plain");
     root.innerHTML =
       `<div class="ph"><div><h1>${esc(t("err.signin.title", { name }))}</h1>` +
       `<div class="sub">${esc(t("err.signin.sub"))}</div></div></div>` +

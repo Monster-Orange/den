@@ -2483,7 +2483,9 @@
     "pair.from": "Desde {client}, pide {host}, a las {time}.",
     "pair.fromNamed":
       "Desde {client} (se hace llamar {name}), pide {host}, a las {time}.",
-    "pair.unknownAddr": "una dirección que Den no pudo ver",
+    "pair.fromUnseen": "Pide {host}, a las {time}.",
+    "pair.fromUnseenNamed":
+      "Dice llamarse {name}; pide {host}, a las {time}.",
     "pair.unexpected":
       "Si no acabas de intentar iniciar sesión en otro ordenador, deniégalo.",
     "pair.codeLabel": "Escribe el código que muestra ese ordenador",
