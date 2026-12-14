@@ -2351,6 +2351,7 @@
     "ag.grp.messageName": "Hub で {group} にメッセージ",
     "ag.grp.empty": "この Den で動いているメンバーはいません。",
     "ag.grp.notIn": "グループなし",
+    "ag.grp.other": "その他のグループ ({n})",
     "ag.mcp.restarting": "{id} は次の待機時に同じ会話で再起動します。",
     "ag.det.label": "{id} の詳細",
     "ag.det.close": "閉じる",
@@ -3283,6 +3284,7 @@
     "ag.waiting.input": "入力待ち",
     "ag.waiting.asked": "質問があります",
     "ag.waiting.trust": "待機中: このフォルダを信頼しますか?",
+    "ag.waiting.account": "待機中: 別のログインの会話",
     "ag.band.needs": "対応が必要",
     "ag.band.done": "完了・未確認",
     "ag.band.working": "作業中",
@@ -3296,10 +3298,12 @@
     "ag.why.asked": "質問",
     "ag.why.approval": "承認",
     "ag.why.trust": "フォルダの信頼",
+    "ag.why.account": "別のログイン",
     "ag.whyLong.permission": "許可を求めています",
     "ag.whyLong.asked": "質問しています",
     "ag.whyLong.approval": "承認を待っています",
     "ag.whyLong.trust": "フォルダの信頼を求めています",
+    "ag.whyLong.account": "使うログインの選択を求めています",
     "ag.tag.server": "サーバー", // words-ok: the approved mock's "Server" tag
     "ag.sub.needs": "対応が必要 {n}",
     "ag.sub.needsOne": "対応が必要 {n}",
@@ -3435,6 +3439,7 @@
     "bell.m.unaskedExit":
       "{name} は Den が求めていないのに終了しました (終了コード {code}): {why}",
     "bell.m.trust": "{name}: 待機中: このフォルダを信頼しますか?",
+    "bell.m.accountWaiting": "{n}件のエージェントが別ログインの会話で停止中",
     "bell.m.trustDeclined":
       "{name}: 開始しませんでした: このフォルダは信頼されていません。再開して Yes を選んでください。",
     "bell.m.policyRan": "{name} が許可を求めずに実行しました: {what}",
