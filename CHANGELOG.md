@@ -27,6 +27,10 @@ config and manifest changes a distribution must make to move to it under
 - A release browser run waiting in the gate is no longer starved by cpu runs: new cpu runs no longer start beside it while another browser run holds the browser slot, and once it has waited `release_pass_other_kind_minutes` no plain cpu run starts on that machine until it does. A cpu run that would end before the browser slot frees still starts, so a long browser run no longer stops every cpu run for its whole length (issue 2695).
 - Den's agent guide and its own agent's guide now say never to hand the person shell lines, `!` lines, a message to paste to another agent, or a hand-edit of an installed file: ask the other Den's agent through Hub, or file what Den can't do (issue 2677).
 
+### Changed
+
+- A Hub decision on a held change now reaches the agent in the same shape as Den's own: one `held:` line with the held id, kind, decision, who, when, note, what was asked, the result link and the result (issue 2400). A Hub that sends no such object delivers as before.
+
 ## [0.4.111] - 2026-12-13
 
 ### Fixed
