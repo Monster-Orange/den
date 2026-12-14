@@ -50,11 +50,12 @@ function bell() {
 }
 
 describe("issue 2264 criterion 1: the Coach knows the release-path steps", () => {
-  it("names the five steps by code", () => {
+  it("names the six steps by code", () => {
     expect([...RELEASE_STEP_CODES]).toEqual([
       "pr_unmerged",
       "dev_tag_no_verdict",
       "bed_pass_no_promote",
+      "promote_refused",
       "promote_no_npm",
       "agent_waiting",
     ]);
