@@ -186,12 +186,14 @@ describe("issue 2539: the database is checked before the app starts", () => {
     up();
     const runs = calls().filter((c) => / run /.test(c));
     expect(runs.length).toBeGreaterThan(0);
-    for (const c of runs)
+    for (const c of runs) {
       expect(c.split(" ")).toEqual(
         expect.arrayContaining(
-          "run --rm --no-deps -T --entrypoint list-revisions app --".split(" "),
+          "run --rm --no-deps -T --entrypoint list-revisions app".split(" "),
         ),
       );
+      expect(c).toMatch(/ app --(all|heads)$/);
+    }
   });
 
   it("leaves a running database alone when it stops the start", () => {
