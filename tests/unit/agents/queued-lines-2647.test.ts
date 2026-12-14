@@ -17,7 +17,7 @@ afterEach(cleanupRigs);
 const LINE = "Den: line-2647 for the lead";
 
 describe("issue 2647: a one-off line waits in the same queue as a notice", () => {
-  it("nothing is typed while the lead is busy, and one copy once it is idle", async () => {
+  it("nothing is typed while the lead is busy, and one copy once it is idle, after a restart too", async () => {
     const r = await rig();
     expect(
       await cmdAgents(["start", "-w", "north", "--persona", "planner"], r.deps),
@@ -29,21 +29,23 @@ describe("issue 2647: a one-off line waits in the same queue as a notice", () =>
     pty.emit("\x1b[2J\x1b[H❯ ");
     await settle();
     let state: "busy" | "idle" = "busy";
-    const loop = new DeliveryLoop({
-      hub: {
-        stream: () => {
-          throw Object.assign(new Error("no Hub"), { kind: "refused" });
+    const started = () =>
+      new DeliveryLoop({
+        hub: {
+          stream: () => {
+            throw Object.assign(new Error("no Hub"), { kind: "refused" });
+          },
+          list: async () => [],
+          ack: async () => undefined,
         },
-        list: async () => [],
-        ack: async () => undefined,
-      },
-      agents: {
-        state: async () => state,
-        type: (id, text) => typeIntoAgent(d, id, text, { onDraft: "refuse" }),
-      },
-      owner: () => null,
-      seen: new SeenDeliveries(path.join(r.dir, "seen.json")),
-    });
+        agents: {
+          state: async () => state,
+          type: (id, text) => typeIntoAgent(d, id, text, { onDraft: "refuse" }),
+        },
+        owner: () => null,
+        seen: new SeenDeliveries(path.join(r.dir, "seen.json")),
+      });
+    const loop = started();
     const before = pty.writes.length;
     const typed = () =>
       pty.writes.slice(before).filter((w) => w.toString().includes("line-2647"))
@@ -56,10 +58,11 @@ describe("issue 2647: a one-off line waits in the same queue as a notice", () =>
     ).toBe(true);
     await loop.pump();
     expect(typed()).toBe(0);
+    const restarted = started();
     state = "idle";
-    await loop.pump();
+    await restarted.pump();
     await settle();
-    await loop.pump();
+    await restarted.pump();
     expect(typed()).toBe(1);
   }, 60_000);
 });

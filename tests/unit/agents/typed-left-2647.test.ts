@@ -124,4 +124,16 @@ describe("issue 2647: a notice never stays in the message box", () => {
     expect(t.submitted).toEqual([FIRST]);
     expect(t.s.box).toBe("");
   }, 60_000);
+
+  it("after a restart, the record on disk lets Den take its old notice out before a different one", async () => {
+    const t = await claude();
+    t.s.stalled = true;
+    expect(await t.send(FIRST)).toBe(false);
+    t.catchUp();
+    unsent.clear();
+    expect(await t.send(SECOND)).toBe(true);
+    t.done();
+    expect(t.submitted).toEqual([SECOND]);
+    expect(t.s.box).toBe("");
+  }, 60_000);
 });
