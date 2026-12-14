@@ -9,6 +9,7 @@ config and manifest changes a distribution must make to move to it under
 ### Added
 
 - The UI kit has a one-time code input (DS component 15). It's one real field, drawn as a box per character, and typing, Backspace, the arrows and a paste work box by box. Den's sign-in code page (8 cells) and both places that approve a computer (6 cells) use it in place of one wide field (epic 2022).
+- A stack can name its database (`compose.database`), and Den checks it before the app starts (issue 2539). If the database is at a revision the checked-out branch doesn't have, or its stamp can't be read, the stack is not started. A non-default branch with new migrations gets a warning that it will change the stack's own database. With no `compose.database`, a non-default branch of a stack with volumes gets one line saying nothing is checked.
 - When a release ships, the lead Den tells its Hub which issues it closed, for Den and for any product listed under `release.watch` (issue 2480).
 - A project's point of contact is told when an action in Hub is waiting for a person's decision (issue 2600). It can't approve or deny it.
 - A release publishes itself once its test bed passes it: a new job on the release owner's machine makes the signed version commit and starts the release (issue 2477). A required item (`.github/release-required-items`) now needs its own `release/bed-item/<number>` success for that dev tag, or the release is refused. Install it with `node scripts/train-promote.mjs install <a clean checkout>`. A refused step, or no release 15 minutes after a pass, rings the bell and tells the project's lead agent.
@@ -27,6 +28,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- After a Hub outage, an agent that started while Hub didn't answer is restarted once, not twice: the check for changed tools now leaves an agent whose Hub tools didn't load to the restart that reconnects them (issue 2276).
 - The By group list shows only the groups with a member on this Den. The others, which belong to other projects, fold under a collapsed "Other groups (N)" control (issue 2293).
 - The project named `default` can be deleted like any other, from the page and the API (issue 2729). Deleting the CLI default project asks which project takes over, and deleting the only project leaves Den with none; Den doesn't make `default` again by itself. Creating or activating your first other project turns off an empty `default`, with Undo. Commands that name no project use the CLI default project, or ask you to name one.
 - A browser test of the rotation callout no longer fails at random (issue 2725). Its agent was idle, so the server's rotation timer could take the queued handoff away before the page showed it.
