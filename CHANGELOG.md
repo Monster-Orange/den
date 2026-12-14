@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.111] - unreleased
 
+### Added
+
+- A linked Den tells Hub which Hub personas it uses (issue 2364): each one's slug and version, and how many agents use it, sent at start and on each change. Hub needs its matching update to show it; until then Den tries again, at most hourly.
+
 ### Fixed
 
 - A message Den types for an agent, such as a finished GitHub watch, is no longer left sitting unsent in its input box, or typed there many times over (issues 2647 and 2620). Den looks again while the screen catches up, presses Enter once it sees its own text, and checks that Enter landed. If the text never shows, Den takes it back out and tries again later. A message counts as delivered only once it has been sent, and one you delete before that is sent again. Den still never presses Enter over a dialog or over something you are typing.
@@ -18,7 +22,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
-- A linked Den tells Hub which Hub personas it uses (issue 2364): each one's slug and version, and how many agents use it, sent at start and on each change. Hub needs its matching update to show it; until then Den tries again, at most hourly.
 
 ## [0.4.109] - 2026-12-13
 
