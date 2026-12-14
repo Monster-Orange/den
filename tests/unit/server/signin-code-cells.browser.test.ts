@@ -6,6 +6,8 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { openSettingRow } from "./helpers/settings-popup.js";
+import { signInPage } from "./helpers/signed-in.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
@@ -147,5 +149,56 @@ describe("the sign-in code page types the code into boxes (DS component 15)", ()
     expect(fit.right).toBeLessThanOrEqual(320);
     expect(fit.page).toBeLessThanOrEqual(320);
     await p.context().close();
+  });
+});
+
+describe("Settings, a waiting computer's code is typed into cells", () => {
+  it("3 cells, a dash, 3 cells; Approve posts the joined code", async () => {
+    if (skip()) return;
+    const ctx = await browser!.newContext({
+      viewport: { width: 1280, height: 900 },
+      reducedMotion: "reduce",
+    });
+    const p = await ctx.newPage();
+    await signInPage(p, s!.stateDir, s!.base, "/");
+    const posts: unknown[] = [];
+    await p.route(/\/api\/web\/waiting$/, (r) =>
+      r.fulfill({
+        contentType: "application/json",
+        json: {
+          waiting: [
+            {
+              ref: "r1",
+              device: "Chrome on macOS",
+              client: "203.0.113.7",
+              createdAt: new Date().toISOString(),
+            },
+          ],
+        },
+      }),
+    );
+    await p.route(/\/api\/web\/approve$/, (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ contentType: "application/json", json: { ok: true } });
+    });
+    const row = await openSettingRow(p, s!.base, "access.waiting");
+    const form = p.locator('form[data-den-act="access.waiting"]');
+    await form.waitFor();
+    const boxes = form.locator("[data-boxes]");
+    await boxes.waitFor();
+    const kids = await boxes.evaluate((r) =>
+      [...r.children].map((c) => (c.hasAttribute("data-box") ? "b" : "-")),
+    );
+    expect(kids.join("")).toBe("bbb-bbb");
+    await expect(row.isVisible()).resolves.toBe(true);
+    const field = form.locator('input[name="code"]');
+    await field.focus();
+    await p.keyboard.type("k7q42m");
+    expect(await boxes.locator("[data-box][data-filled]").count()).toBe(6);
+    const sent = p.waitForResponse(/\/api\/web\/approve$/);
+    await form.locator('button[type="submit"]').click();
+    await sent;
+    expect(posts).toEqual([{ ref: "r1", code: "K7Q42M" }]);
+    await ctx.close();
   });
 });
