@@ -17,6 +17,9 @@ export { githubGitPairs };
 
 export interface AgentGithub {
   token?: string;
+  name?: string;
+  email?: string;
+  signingKey?: string;
 }
 
 export interface AgentGithubEnv {
@@ -30,9 +33,19 @@ export function readAgentGithub(user: UserConfig): AgentGithub {
   const g: unknown = user.agents?.github;
   if (g === undefined || g === null) return {};
   if (typeof g !== "object" || Array.isArray(g)) return { token: "" };
-  const token = (g as { token?: unknown }).token;
-  if (token === undefined || token === null) return {};
-  return { token: typeof token === "string" ? token : "" };
+  const block = g as Record<string, unknown>;
+  const out: AgentGithub = {};
+  if (block.token !== undefined && block.token !== null)
+    out.token = typeof block.token === "string" ? block.token : "";
+  for (const [from, to] of [
+    ["name", "name"],
+    ["email", "email"],
+    ["signing_key", "signingKey"],
+  ] as const) {
+    const v = block[from];
+    if (typeof v === "string") out[to] = v;
+  }
+  return out;
 }
 
 export function readAgentGithubFile(userConfigFile: string): AgentGithub {
