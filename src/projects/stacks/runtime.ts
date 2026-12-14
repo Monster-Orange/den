@@ -8,8 +8,9 @@ import {
 import { parseEdgeAliases, routedHosts, hasHosts } from "./edge-names.js";
 import { assertStackCa, removeStackCertificate } from "./stack-cert.js";
 import { StackEdgeError } from "../../edge/stack-edge.js";
-import { settleWatches, type RouteWatch } from "../../edge/provider-check.js";
 import { stackRoutesFile, writeStackRoutes } from "./route-write.js";
+import { syncEdgeRoutes } from "../../edge/live-sync.js";
+import { settleWatches, type RouteWatch } from "../../edge/provider-check.js";
 import { clearRejected } from "../../edge/rejected-routes.js";
 import { createHash, randomBytes } from "crypto";
 import { spawnSync } from "child_process";
@@ -465,6 +466,7 @@ export function rejoinEdgeNetworks(
       live.push({ project, nets: [...new Set(nets)].sort() });
     }
   }
+  syncEdgeRoutes(edge);
   for (const rejected of settleWatches(watches))
     failed(rejected.file.replace(/^stack-|\.ya?ml$/g, ""), rejected);
   live.push(...otherDensNetworks(edge));
@@ -603,6 +605,7 @@ export function stackDown(ctx: StackContext, s: StackConfig): void {
   const routes = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
   fs.rmSync(routes, { force: true });
   clearRejected(ctx.edge.stateDir, path.basename(routes));
+  syncEdgeRoutes(ctx.edge);
   const edge = edgeNames(ctx.edge.org).container;
   const dir = repoDir(s);
   const override = path.join(stackDir(ctx, s), "override.yml");

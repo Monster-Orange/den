@@ -1605,6 +1605,19 @@
       "サンドボックス、権限付与、承認、シークレット、インストールの種類。常に確認するか、拒否されます。 確認なしの変更は監査に記録され、更新情報でお知らせします。",
     "set.agents.settings_agent_powers.o.ask": "確認する",
     "set.agents.settings_agent_powers.o.never": "許可しない",
+    "set.server.login_env": "コマンドでシェルのプロファイルを使う",
+    "set.server.login_env.d":
+      "オンにすると、__DEN_TITLE__ が実行するコマンドは、バックグラウンドで動いていてもログインシェルの環境を受け取ります。__DEN_CLI__ config services.login_env=true",
+    "set.server.login_env_skip": "シェルから取り込まない変数",
+    "set.server.login_env_skip.d":
+      "コマンドがシェルのプロファイルから受け取らない変数名をカンマで区切って指定します。__DEN_CLI__ config services.login_env_skip=NAME,OTHER",
+    "set.server.login_env_read": "シェルのプロファイルを読み直す",
+    "set.server.login_env_read.d":
+      "__DEN_TITLE__ は起動時に読み込みます。変数を変更したら読み直してください。",
+    "loginEnv.read": "読み直す",
+    "loginEnv.ok": "読み込みました。",
+    "loginEnv.off": "オフです。",
+    "loginEnv.failed": "読み込めませんでした。理由は Doctor に表示されます。",
     "set.server.restore_services": "再起動後にサービスを再開する",
     "set.server.restore_services.d":
       "オンにすると、マシンまたは __DEN_TITLE__ の再起動後、動いていたサービスが数件ずつ自動で再開します。あなたが停止したサービスは停止したままです。再開したものはベルでお知らせします。__DEN_CLI__ config services.restore_on_boot=true",
@@ -3323,6 +3336,7 @@
       "この種類だけです。アクティビティ記録には残ります。設定でいつでもオンに戻せます。",
     "bell.askYes": "表示しない",
     "bell.cancel": "キャンセル",
+    "bell.screen": "画面",
     "bell.undo": "元に戻す",
     "bell.undoMsg": "「{kind}」を表示しなくなりました。",
     "bell.clearRead": "既読を消去",
@@ -3390,6 +3404,13 @@
     "bell.m.heldAllow": "{name} があなたの許可を待っています: {what}",
     "bell.m.heldWithdrawn":
       "{name} が依頼を取り下げました: {what}。理由: {reason}",
+    "bell.m.trainStopped": "リリーストレインは {step} で停止しました（{code}）。",
+    "bell.m.trainStoppedAgent":
+      "{name}: リリーストレインは {step} で停止しました（{code}）。",
+    "bell.m.quarantineExpiringAgent":
+      "{name}: 不安定として隔離したテストが {expires} に期限切れになります: {file}",
+    "bell.m.quarantineExpiring":
+      "不安定として隔離したテストが {expires} に期限切れになります: {file}",
     "bell.m.gateLapsed":
       "{name} の {kind} ゲート枠「{label}」が失効しました: 更新されず、見積もりを過ぎました。次の実行が始まりました。",
     "bell.m.vschedPass": "{env} の予定実行: {n} 件のチェックが通りました。",
@@ -3423,6 +3444,8 @@
       "プロモート {id} は {minutes} 分間 npm バージョンがありません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckWaiting":
       "{owner} はリリース手順 {id} を持ったまま {minutes} 分あなたを待っています。開く: {line}。代理: {backup}。代理が引き継ぎますか？",
+    "bell.m.stuckDialog": "{name} があなたを待っています: {line}",
+    "bell.m.stuckDialogs": "{n} 件のエージェントがあなたを待っています",
     "bell.m.capHeld":
       "{name} は起動しませんでした: {limit} のうち {n} のエージェントが動いています（{key}）。1 つ止めるか、{key} を上げてください。",
     "bell.m.managedFiles":
@@ -4022,6 +4045,7 @@
     "ag.ord.reorderBand": "{band} のエージェントを並べ替え",
     "ag.ord.reorderStopped": "停止中のエージェントを並べ替え",
     "ag.ord.done": "完了",
+    "ag.ord.lands": "ここに移動: {of} 件中 {n} 番目",
     "ag.ord.grip": "ドラッグしてプロジェクト内の順番を変更",
     "ag.ord.gripOne": "ドラッグして {id} を移動",
     "ag.ord.moved": "{name} を {of} 件中 {n} 番目に移動しました",
@@ -4952,6 +4976,9 @@
     "set.notifications.shared": "あなたに共有",
     "set.notifications.shared.d":
       "エージェントがあなたに文書またはモックを共有しました。",
+    "set.notifications.dialog_minutes": "ダイアログで停止とみなすまでの分数",
+    "set.notifications.dialog_minutes.d":
+      "ターミナルに答えられない選択肢が出たまま、この時間ターンがないエージェントをベルに表示します。",
     "set.notifications.fold_days": "次より古い項目をたたむ",
     "set.notifications.fold_days.d":
       "古い項目は「N日より古い通知」に移ります。何も削除されません。",
@@ -5653,6 +5680,13 @@
     "ag.band.mine": "その他(自分の並び順)",
     "ag.by.mine": "自分の順",
     "ag.hint.pin": "Alt + P でエージェントを固定または解除します。",
+    "set.agents.pins": "ピン留めしたエージェント",
+    "set.agents.pins.d": "ピン留めしたエージェントは一覧の一番上に表示されます。",
+    "set.agents.pins.n": "ピン留め {n} 件",
+    "set.agents.pins.clear": "すべて解除",
+    "set.agents.my_order": "自分の並び順",
+    "set.agents.my_order.d": "エージェントのページでドラッグして決めます。",
+    "set.agents.my_order.clear": "並び順をリセット",
     "set.agents.list_view":
       "エージェント一覧の表示",
     "set.agents.list_view.d":

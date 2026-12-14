@@ -16,7 +16,7 @@ const user = (agents: Record<string, unknown>) =>
 const both = {
   github: { token: "env:DEN_FAKE_A", name: "Machine", email: "m@den.invalid" },
   github_agents: {
-    planner: { token: "env:DEN_FAKE_B", name: "Planner Bot" },
+    planner: { token: "env:DEN_FAKE_B", name: "planner-bot" },
   },
 };
 
@@ -26,7 +26,7 @@ describe("an agent's own GitHub identity (issue 2568)", () => {
   it("wins over the Den's, field by field", () => {
     expect(readAgentGithub(user(both), "planner")).toEqual({
       token: "env:DEN_FAKE_B",
-      name: "Planner Bot",
+      name: "planner-bot",
       email: "m@den.invalid",
     });
   });
@@ -71,7 +71,7 @@ describe("an agent that is started (issue 2568)", () => {
   it("gets its own token and commit name", async () => {
     const env = await started("planner");
     expect(env.GH_TOKEN).toBe(PLANNER_TOKEN);
-    expect(env.GIT_AUTHOR_NAME).toBe("Planner Bot");
+    expect(env.GIT_AUTHOR_NAME).toBe("planner-bot");
     expect(env.GIT_COMMITTER_EMAIL).toBe("m@den.invalid");
   });
 

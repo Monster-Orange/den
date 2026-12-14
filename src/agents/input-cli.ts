@@ -1,12 +1,24 @@
 import { usage, type AgentsResolved, refused, AgentError } from "./deps-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
+  lookUntil,
+  ownTextShown,
+  settleOwnText,
+  unsent,
+  UNSENT_MS,
+  pressEnter,
+  sameBox,
+  SEEN_MS,
+  underPrompt,
+} from "./typed-box-cli.js";
+import {
   promptOnScreen,
   type TypingCheck,
   typingCheck,
   typedCheck,
   footerLength,
   inputLineEmpty,
+  screenText,
   trustPromptIn,
   plainTerminalText,
   trustAnswerKey,
@@ -106,9 +118,6 @@ export function draftWaiting(id: string): number {
   return draftHeld.has(id) ? (typingQueued.get(id) ?? 0) : 0;
 }
 
-const UNSENT_MS = 10 * 60_000;
-const unsent = new Map<string, { text: string; at: number; footer: number }>();
-
 export async function sendFirstInstruction(
   d: AgentsResolved,
   sessionId: string,
@@ -160,42 +169,74 @@ export async function sendFirstInstruction(
     }
     if (resume && check === "not_at_prompt") {
       resume = false;
-      unsent.delete(sessionId);
       check = agentScreenCheck(runtime, said);
     }
     if (check === "dialog") {
+      if (left) left.covered = true;
       o.onDialog?.();
       return false;
     }
-    if (!resume && left && left.text !== text && check === "ok") {
-      if (inputLineEmpty(said, rt)) unsent.delete(sessionId);
-      else if (typedCheck(said, rt, left.text, left.footer) === "ok")
-        check = "not_at_prompt";
+    if (!resume && left) {
+      const found = await settleOwnText(c, sessionId, rt, {
+        left,
+        said,
+        check,
+        held: o.held,
+      });
+      if (!found) return false;
+      ({ said, check } = found);
     }
     if (check !== "ok") {
       o.onNotAtPrompt?.();
       return false;
     }
     if (o.held?.()) return false;
+    const under = resume ? left!.pressed : undefined;
+    if (under !== undefined && !sameBox(said, text, under)) {
+      unsent.delete(sessionId);
+      return true;
+    }
+    if (under !== undefined && screenText(said) !== left!.pressedScreen)
+      return false;
     const soft = softNewlineSeq(rt?.catalog);
     const b = instructionBytes(text, said, soft);
     const footer = resume ? left!.footer : footerLength(said);
     if (!resume) {
       c.write(sessionId, Buffer.from(b.body, "utf-8"));
       unsent.set(sessionId, { text, at: Date.now(), footer });
-      await new Promise((r) => setTimeout(r, 120));
     }
-    const now = (await c.scrollback(sessionId, 256 * 1024)).toString("utf-8");
+    const shows = (x: string) =>
+      typedCheck(x, rt, text, footer) !== "not_at_prompt";
+    const now = await lookUntil(c, sessionId, SEEN_MS, shows);
     const typed = typedCheck(now, rt, text, footer);
-    if (typed !== "ok") {
-      if (typed === "dialog") o.onDialog?.();
-      else o.onNotAtPrompt?.();
+    const mine = unsent.get(sessionId);
+    if (typed === "dialog") {
+      if (mine) mine.covered = true;
+      o.onDialog?.();
       return false;
     }
-    unsent.delete(sessionId);
-    c.write(sessionId, Buffer.from(b.enter, "utf-8"));
-    await c.list();
-    return true;
+    if (typed !== "ok") {
+      o.onNotAtPrompt?.();
+      return false;
+    }
+    const before = underPrompt(now);
+    if (mine)
+      Object.assign(mine, {
+        seen: true,
+        pressed: before,
+        pressedScreen: screenText(now),
+      });
+    if (o.held?.()) return false;
+    const gone = (x: string) =>
+      !rt?.inputPrompt ||
+      agentScreenCheck(runtime, x) === "dialog" ||
+      !sameBox(x, text, before);
+    if (await pressEnter(c, sessionId, b.enter, gone)) {
+      unsent.delete(sessionId);
+      return true;
+    }
+    o.onNotAtPrompt?.();
+    return false;
   } catch {
     return false;
   } finally {
@@ -341,7 +382,12 @@ export async function inputState(
     if (busy === true) return "busy";
     if (busy === null && !(await outputQuiet(d, rec.session.id, quietMs)))
       return "busy";
-    if (screen !== "ok" && o.promptCheck !== false) {
+    const left = unsent.get(sid);
+    if (
+      screen !== "ok" &&
+      o.promptCheck !== false &&
+      !(left && ownTextShown(left, out, getRuntime(rec.runtime)))
+    ) {
       notAtPrompt.add(id);
       return "busy";
     }

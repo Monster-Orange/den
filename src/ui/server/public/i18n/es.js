@@ -1663,6 +1663,19 @@
       "El sandbox, los permisos, las aprobaciones, los secretos y el tipo de instalación. Siempre te preguntan, o se rechazan. Un cambio hecho sin preguntar queda en la auditoría, y tus novedades lo dicen.",
     "set.agents.settings_agent_powers.o.ask": "Preguntarme",
     "set.agents.settings_agent_powers.o.never": "Nunca",
+    "set.server.login_env": "Los comandos usan tu perfil de shell",
+    "set.server.login_env.d":
+      "Activado, los comandos que __DEN_TITLE__ ejecuta reciben el entorno de tu shell de inicio de sesión, también cuando se ejecuta en segundo plano. __DEN_CLI__ config services.login_env=true",
+    "set.server.login_env_skip": "Variables que nunca se toman de tu shell",
+    "set.server.login_env_skip.d":
+      "Nombres separados por comas que los comandos nunca reciben de tu perfil de shell. __DEN_CLI__ config services.login_env_skip=NAME,OTHER",
+    "set.server.login_env_read": "Volver a leer tu perfil de shell",
+    "set.server.login_env_read.d":
+      "__DEN_TITLE__ lo lee al arrancar. Vuelve a leerlo después de cambiar una variable.",
+    "loginEnv.read": "Volver a leer",
+    "loginEnv.ok": "Leído.",
+    "loginEnv.off": "Desactivado.",
+    "loginEnv.failed": "No se ha leído. Doctor dice por qué.",
     "set.server.restore_services":
       "Volver a iniciar los servicios después de un reinicio",
     "set.server.restore_services.d":
@@ -3405,6 +3418,7 @@
       "Solo este tipo. El registro de actividad lo sigue anotando. Puedes volver a activarlo en Ajustes.",
     "bell.askYes": "Dejar de mostrar",
     "bell.cancel": "Cancelar",
+    "bell.screen": "Pantalla",
     "bell.undo": "Deshacer",
     "bell.undoMsg": "Ya no se muestra «{kind}».",
     "bell.clearRead": "Borrar las leídas",
@@ -3474,6 +3488,13 @@
     "bell.m.heldAllow": "{name} espera tu permiso: {what}",
     "bell.m.heldWithdrawn":
       "{name} retiró su solicitud: {what}. Retirada: {reason}",
+    "bell.m.trainStopped": "El tren de versiones se detuvo en {step} ({code}).",
+    "bell.m.trainStoppedAgent":
+      "{name}: El tren de versiones se detuvo en {step} ({code}).",
+    "bell.m.quarantineExpiringAgent":
+      "{name}: Una prueba apartada por inestable caduca el {expires}: {file}",
+    "bell.m.quarantineExpiring":
+      "Una prueba apartada por inestable caduca el {expires}: {file}",
     "bell.m.gateLapsed":
       'El turno {kind} "{label}" de {name} caducó: no se renovó y pasó su estimación. Empezó el siguiente de la cola.',
     "bell.m.vschedPass": "Corrida programada en {env}: pasaron {n} pruebas.",
@@ -3512,6 +3533,8 @@
       "La promoción {id} lleva {minutes} min sin versión en npm. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.stuckWaiting":
       "{owner} lleva {minutes} min esperándote y tiene el paso {id} de la publicación. Abre: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
+    "bell.m.stuckDialog": "{name} te necesita: {line}",
+    "bell.m.stuckDialogs": "{n} agentes te necesitan",
     "bell.m.capHeld":
       "{name} no se inició: hay {n} de {limit} agentes funcionando ({key}). Detén uno, o sube {key}.",
     "bell.m.managedFiles":
@@ -4157,6 +4180,7 @@
     "ag.ord.reorderBand": "Reordenar los agentes en {band}",
     "ag.ord.reorderStopped": "Reordenar los agentes detenidos",
     "ag.ord.done": "Listo",
+    "ag.ord.lands": "irá aquí: {n} de {of}",
     "ag.ord.grip": "Arrastra para cambiar su orden en el proyecto",
     "ag.ord.gripOne": "Arrastra para mover {id}",
     "ag.ord.moved": "{name} pasó a la posición {n} de {of}",
@@ -5100,6 +5124,9 @@
     "set.notifications.shared": "Compartido contigo",
     "set.notifications.shared.d":
       "Un agente compartió contigo un documento o una maqueta.",
+    "set.notifications.dialog_minutes": "Atascado en un diálogo tras, en minutos",
+    "set.notifications.dialog_minutes.d":
+      "Un agente cuya terminal muestra una elección que no puede responder, sin turnos durante este tiempo, aparece en la campana.",
     "set.notifications.fold_days": "Plegar elementos de más de",
     "set.notifications.fold_days.d":
       "Lo antiguo pasa a «Más de N días». No se borra nada.",
@@ -5822,6 +5849,13 @@
     "ag.band.mine": "Los demás, en tu orden",
     "ag.by.mine": "Mi orden",
     "ag.hint.pin": "Alt + P fija o quita un agente.",
+    "set.agents.pins": "Agentes fijados",
+    "set.agents.pins.d": "Los agentes que fijaste se quedan arriba en la lista de agentes.",
+    "set.agents.pins.n": "{n} fijados por ti",
+    "set.agents.pins.clear": "Quitar todos",
+    "set.agents.my_order": "Mi orden",
+    "set.agents.my_order.d": "Se define arrastrando en la página de agentes.",
+    "set.agents.my_order.clear": "Restablecer mi orden",
     "set.agents.list_view":
       "Vista de la lista de agentes",
     "set.agents.list_view.d":

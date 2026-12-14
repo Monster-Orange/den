@@ -197,8 +197,6 @@ export {
   changePersona,
   restartAgent,
   moveAgent,
-  workspaceAgents,
-  disposeWorkspaceAgents,
   cancelStalePersonaChanges,
   startFresh,
 } from "./lifecycle-cli.js";
@@ -208,8 +206,6 @@ export type {
   PersonaRequest,
   PersonaChanged,
   Moved,
-  WorkspaceAgent,
-  WorkspaceAgentsDone,
 } from "./lifecycle-cli.js";
 export {
   restartStateOf,
@@ -242,6 +238,7 @@ export {
   runningAgentIds,
   agentsOfSessions,
   endedAfterHostRestart,
+  noteNotBackAfterHostRestart,
   busyAgentIds,
   busyAgentHolds,
   resumeAfterHostRestart,
@@ -309,4 +306,8 @@ export type {
 export type { DetailKey };
 export { sameMcpUrl } from "./mcp-url.js";
 export { personaHashOf } from "./persona-pin.js";
-export { noteNotBackAfterHostRestart } from "./not-back-cli.js";
+export { workspaceAgents, disposeWorkspaceAgents } from "./workspace-agents.js";
+export type {
+  WorkspaceAgent,
+  WorkspaceAgentsDone,
+} from "./workspace-agents.js";

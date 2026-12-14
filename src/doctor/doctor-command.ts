@@ -1,3 +1,4 @@
+import { pendingCopyWarnings } from "../edge/live-sync.js";
 import { readEdgeWatchState } from "../edge/watch.js";
 import { featureProblems } from "../shared/features.js";
 import { MEMORY_NOT_MEASURED_WORDS } from "../gate/rules.js";
@@ -209,6 +210,7 @@ import {
   type WhereRow,
 } from "./doctor-where.js";
 import { hostLabel } from "../projects/service-command.js";
+import { loginEnvRows } from "./doctor-login-env.js";
 import { denWebBase } from "../edge/web-dial.js";
 import { opAccessRow } from "./doctor-op-access.js";
 import { stateCredentialsPresent } from "./doctor-state-credentials.js";
@@ -296,6 +298,7 @@ const SELECTORS: Record<string, Selector> = {
         warnings: [
           ...edgeTlsWarnings(cfg),
           ...edgeAccessWarnings(cfg),
+          ...pendingCopyWarnings(cfg),
           ...(image.status === "warn" ? [image.detail] : []),
         ],
         notes: [
@@ -2535,7 +2538,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
           if (ou.problem) r.ok = false;
         }
       }
-      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).checks);
+      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).checks, ...loginEnvRows().checks);
       r.checks.push((await tokenRefusalRow()).check, ...(await opAccessRow()).checks);
       r.checks.push((await serverLogRow()).check);
       const bx = await gateBoxRows();
@@ -2694,7 +2697,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   const { osUserDoctorRow } = await import("../ui/cli/os-user-command.js");
   const osUser = osUserDoctorRow(product().cli);
   if (osUser) console.log(osUser.line);
-  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).lines]) console.log(l);
+  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).lines, ...loginEnvRows().lines]) console.log(l);
   for (const l of [...(await tokenRefusalRow()).lines, ...(await opAccessRow()).lines]) console.log(l);
   for (const l of (await serverLogRow()).lines) console.log(l);
   for (const l of (await gateBoxRows()).lines) console.log(l);

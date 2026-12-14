@@ -110,6 +110,13 @@
       "This Hub can't take personas yet. Try again after Hub is updated.",
     "pe.copy.hub_unreachable":
       "Hub couldn't be reached, so nothing was copied. Try again.",
+    "bell.m.trainStopped": "The release train stopped at {step} ({code}).",
+    "bell.m.trainStoppedAgent":
+      "{name}: The release train stopped at {step} ({code}).",
+    "bell.m.quarantineExpiring":
+      "A test set aside as flaky expires on {expires}: {file}",
+    "bell.m.quarantineExpiringAgent":
+      "{name}: A test set aside as flaky expires on {expires}: {file}",
     "bell.m.deliveryGone.agent_removed":
       "Not delivered to {name}: it was removed. Messages: {n}",
     "bell.m.deliveryGone.no_agent":
@@ -201,6 +208,13 @@
     "ag.band.mine": "Everyone else, in your order",
     "ag.by.mine": "My order",
     "ag.hint.pin": "Alt + P pins or unpins an agent.",
+    "set.agents.pins": "Pinned agents",
+    "set.agents.pins.d": "Agents you pinned stay on top of the Agents list.",
+    "set.agents.pins.n": "{n} pinned by you",
+    "set.agents.pins.clear": "Unpin all",
+    "set.agents.my_order": "My order",
+    "set.agents.my_order.d": "Set by dragging on the Agents page.",
+    "set.agents.my_order.clear": "Reset my order",
     "set.agents.list_view":
       "Agents list view",
     "set.agents.list_view.d":
@@ -234,5 +248,29 @@
     "keep.keyring":
       "{store} keeps its token in the login keychain, and the always-on service can't open that. Turn off Keep agents running after logout, then save the sign-in token again.",
     "keep.keyring.store": "The secrets store",
+    "set.server.login_env": "Commands use your shell profile",
+    "set.server.login_env.d":
+      "On, the commands __DEN_TITLE__ runs get your login shell's environment, also when it runs in the background. __DEN_CLI__ config services.login_env=true",
+    "set.server.login_env_skip": "Variables never taken from your shell",
+    "set.server.login_env_skip.d":
+      "Comma-separated names that commands never get from your shell profile. __DEN_CLI__ config services.login_env_skip=NAME,OTHER",
+    "set.server.login_env_read": "Read your shell profile again",
+    "set.server.login_env_read.d":
+      "__DEN_TITLE__ reads it when it starts. Read it again after you change a variable.",
+    "loginEnv.read": "Read it again",
+    "loginEnv.ok": "Read.",
+    "loginEnv.off": "Off.",
+    "loginEnv.failed": "Not read. Doctor says why.",
+  });
+})(window.denMessages);
+
+(function (m) {
+  Object.assign(m.en, {
+    "set.notifications.dialog_minutes": "Stuck on a dialog after, in minutes",
+    "set.notifications.dialog_minutes.d":
+      "An agent stopped on a choice only you can make, with no turn for this long, shows in the bell.",
+    "bell.screen": "Screen",
+    "bell.m.stuckDialog": "{name} needs you: {line}",
+    "bell.m.stuckDialogs": "{n} agents need you",
   });
 })(window.denMessages);
