@@ -5,7 +5,6 @@ import {
   seedResetRefusal,
   seedResetViaServer,
 } from "../../projects/workspace-person.js";
-import { createProject, sayTurnedOff, turnOn } from "./turned-off.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { personServerFor } from "../../sign-in/person-server-cli.js";
 import chalk from "chalk";
@@ -16,7 +15,10 @@ import {
   DEN_SERVICES_DIR,
   readWorkspacesFile,
   writeWorkspacesFile,
+  activateWorkspace,
   deactivateWorkspace,
+  setActiveWorkspace,
+  createWorkspace,
   getActiveWorkspaces,
   setFocusedWorkspace,
   resolveWorkspaceInput,
@@ -108,10 +110,7 @@ async function workspaceThroughServer(
   if (a.kind === "refused") {
     console.log(chalk.red(`\n  ${a.error}; nothing was changed.\n`));
     process.exitCode = 1;
-  } else {
-    console.log(chalk.green(`\n  ✓ ${done}\n`));
-    sayTurnedOff(a.json.deactivated);
-  }
+  } else console.log(chalk.green(`\n  ✓ ${done}\n`));
   return true;
 }
 
@@ -1084,7 +1083,10 @@ export class DenCliWorkspace extends DenCliChecks {
           )
         )
           break;
-        turnOn("activate", name);
+        activateWorkspace(name);
+        console.log(
+          chalk.green(`\n  ✓ Activated project: ${chalk.bold(name)}\n`),
+        );
         break;
       }
       case "deactivate": {
@@ -1172,7 +1174,12 @@ export class DenCliWorkspace extends DenCliChecks {
           );
           return;
         }
-        turnOn("use", name);
+        setActiveWorkspace(name);
+        console.log(
+          chalk.green(
+            `\n  ✓ Activated and focused project: ${chalk.bold(name)}\n`,
+          ),
+        );
         break;
       }
       case "seed": {
@@ -1199,7 +1206,7 @@ export class DenCliWorkspace extends DenCliChecks {
           )
         )
           break;
-        const { slug } = createProject(name, { services: {} });
+        const slug = createWorkspace(name, { services: {} });
         console.log(
           chalk.green(
             `\n  ✓ Created project: ${chalk.bold(name)}${slug !== name ? ` (${slug})` : ""}`,

@@ -1,4 +1,11 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "@jest/globals";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -44,7 +51,8 @@ beforeAll(async () => {
   fs.writeFileSync(path.join(tmp, "den.yml"), "product:\n  name: den\n");
   process.env.DEN_ROOT = tmp;
   wsPath = path.join(tmp, "config/local/workspaces.yml");
-  ws = await import("../../../../src/projects/environment-manager/workspaces.js");
+  ws =
+    await import("../../../../src/projects/environment-manager/workspaces.js");
   hub = await import("../../../../src/hub-link/hub-project-link.js");
 });
 afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -135,9 +143,8 @@ describe("workspaces.yml writers keep hub_project", () => {
     expect(w["back-office"]?.name).toBe("back office");
     expect(w.beta?.hub_project).toEqual(B);
   });
-  it("a missing file read gives the default, which a writer persists (documents the ENOENT path)", () => {
+  it("a missing file read gives no project", () => {
     fs.rmSync(wsPath);
-    ws.setFocusedWorkspace("default");
-    expect(Object.keys(disk().workspaces)).toEqual(["default"]);
+    expect(ws.readWorkspacesFile().workspaces).toEqual({});
   });
 });

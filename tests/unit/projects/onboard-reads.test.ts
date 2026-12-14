@@ -347,12 +347,18 @@ describe("manifestDraft", () => {
         lines: [],
       }),
     } as HeldActionDeps);
-    const asked = await acts.repo_add.check({ path: dir }, {});
+    const asked = await acts.repo_add.check(
+      { path: dir, workspace: "north" },
+      {},
+    );
     expect(asked.ok ? "" : asked.error).toMatch(/Choices: it runs nothing/);
-    const c = await acts.repo_add.check({ path: dir, no_run: true }, {});
+    const c = await acts.repo_add.check(
+      { path: dir, workspace: "north", no_run: true },
+      {},
+    );
     expect(c.ok).toBe(true);
     if (!c.ok) return;
-    expect(c.args).toEqual({ path: dir, no_run: true });
+    expect(c.args).toEqual({ path: dir, workspace: "north", no_run: true });
     expect(c.details.join("\n")).toMatch(/Services: none\. It runs nothing/);
     expect(c.details.join("\n")).toMatch(/services: \{\}/);
     expect(fs.existsSync(manifests)).toBe(false);

@@ -1,5 +1,4 @@
 import { execFileSync } from "child_process";
-import { retireEmptyDefault } from "./project-activation.js";
 import * as fs from "fs";
 import * as path from "path";
 import { product } from "../shared/product.js";
@@ -221,7 +220,6 @@ function targetWorkspace(t: { key: string; typed: string }): {
   if (!file.active.includes(name)) file.active.push(name);
   if (!file.focus || !file.workspaces[file.focus]) file.focus = name;
   writeWorkspacesFile(file);
-  retireEmptyDefault(name);
   return { name, created: true };
 }
 
@@ -271,7 +269,8 @@ export function repoAdd(
   const wsTarget = workspaceTarget(a.workspace);
   if ("error" in wsTarget)
     return {
-      ok: false, ...wsTarget,
+      ok: false,
+      ...wsTarget,
       fix: `${bin} workspace list`,
     };
 

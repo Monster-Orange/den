@@ -3959,8 +3959,18 @@
 
         // btn: the pane's button pressed (a menu item passes none; its menu has closed).
         window.activateWorkspaceUi = async function (name, btn) {
-          const kit = await import("/project-delete.js");
-          await kit.turnOnProject(name, "activate", btn);
+          const release = window.denShell?.holdDots
+            ? window.denShell.holdDots(btn)
+            : () => {};
+          try {
+            await fetch("/api/workspaces", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name, action: "activate" }),
+            });
+          } finally {
+            release();
+          }
           await refreshWorkspacePill();
           await loadWorkspaces();
           await renderContent(name);
@@ -4005,8 +4015,18 @@
         };
 
         window.switchWorkspace = async function (name, btn) {
-          const kit = await import("/project-delete.js");
-          await kit.turnOnProject(name, "use", btn);
+          const release = window.denShell?.holdDots
+            ? window.denShell.holdDots(btn)
+            : () => {};
+          try {
+            await fetch("/api/workspaces", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name, action: "use" }),
+            });
+          } finally {
+            release();
+          }
           await refreshWorkspacePill();
           await loadWorkspaces();
           await renderContent(name);
@@ -4024,12 +4044,9 @@
               )
             : () => {};
           try {
-            const made = await window.denShell.api(
-              "POST",
-              "/api/workspaces/create",
-              { name },
-            );
-            (await import("/project-delete.js")).projectRetired(made);
+            await window.denShell.api("POST", "/api/workspaces/create", {
+              name,
+            });
           } catch (err) {
             window.denShell.errorToast(err);
             return;

@@ -1,4 +1,8 @@
-import { followRestarts, restartNow, waitsOnPerson } from "/updates/ui/restart-result.js";
+import {
+  followRestarts,
+  restartNow,
+  waitsOnPerson,
+} from "/updates/ui/restart-result.js";
 import {
   quarantinedHtml,
   quarantineNext,
@@ -9,7 +13,6 @@ import {
 } from "/agent-start.js";
 import { PROJECT_COLOURS_KEY } from "/workspace-picker.js";
 
-
 import { OPEN_MS } from "/kit/busy.js";
 import { timeHtml } from "/kit/time.js";
 import { showToast } from "/kit/toast.js";
@@ -18,18 +21,35 @@ import { startGateChip } from "/gate/ui/gate-chip.js";
 import { latestShell } from "/shell-pick.js";
 import { belongsOn, newTerminalChoices } from "/terminals-list.js";
 import { startFailTail, startFailText } from "/pty-refusal.js";
-import { askConfirm, dialogHtml, holdOpen, mountDialog } from "/page-kit/ui/dialog-den.js";
+import {
+  askConfirm,
+  dialogHtml,
+  holdOpen,
+  mountDialog,
+} from "/page-kit/ui/dialog-den.js";
 import { removeAllStopped } from "/agents-remove-all.js";
 import { reconnectOptions } from "/pane-reconnect.js";
 
 import { makeComposer } from "/agent-composer.js";
 import { listOrderable, pinnable } from "/agent-order.js";
 import { wireDrag } from "/agents-drag.js";
-import { moveDir, moveOrder, orderItems, pinItems, pinRow } from "/agents-order-actions.js";
+import {
+  moveDir,
+  moveOrder,
+  orderItems,
+  pinItems,
+  pinRow,
+} from "/agents-order-actions.js";
 
 import { attachFiles, guardPageDrops, pickFiles } from "/term-drop.js";
 import { openHelpers, wireHelperRows } from "/agent-helpers.js";
-import { keepButtonHtml, keepItems, restartResumeItem, mayLose, toggleKeep } from "/agents-keep.js";
+import {
+  keepButtonHtml,
+  keepItems,
+  restartResumeItem,
+  mayLose,
+  toggleKeep,
+} from "/agents-keep.js";
 import {
   commandProblem,
   filterBarHtml,
@@ -51,9 +71,56 @@ import {
   versionOptionsHtml,
 } from "/persona-ui.js";
 import { layoutKeyIndex } from "/term-input.js";
-import { BY, CLI, LAYOUTS, MAX_NAME, PHONE, SERVER_WS, UNDO_MS, agd, agentPath, api, esc, restartKey, rowOf, st, t } from "/agents-core.js";
-import { PAGE, deepLinkOf, layoutFromUrl, linkedAgentAsked, openFromUrl, rememberedOpen, shellUsed, shownLayout, urlWorkspace, viewWorkspaces, visibleIds, writeUrl } from "/agents-url.js";
-import { cancelQueued, displayName, exitedShell, groupOf, inStopped, isStopped, isToday, markOpened, modeName, paneName, rotFromText, rotationOf, rotationWhy, sayLooking, stateTone, stopReason, stoppedChip } from "/agents-rows.js";
+import {
+  BY,
+  CLI,
+  LAYOUTS,
+  MAX_NAME,
+  PHONE,
+  SERVER_WS,
+  UNDO_MS,
+  agd,
+  agentPath,
+  api,
+  esc,
+  restartKey,
+  rowOf,
+  st,
+  t,
+} from "/agents-core.js";
+import {
+  PAGE,
+  deepLinkOf,
+  layoutFromUrl,
+  linkedAgentAsked,
+  openFromUrl,
+  rememberedOpen,
+  shellUsed,
+  shownLayout,
+  urlWorkspace,
+  viewWorkspaces,
+  visibleIds,
+  writeUrl,
+} from "/agents-url.js";
+import {
+  cancelQueued,
+  displayName,
+  exitedShell,
+  groupOf,
+  inStopped,
+  isStopped,
+  isToday,
+  markOpened,
+  modeName,
+  paneName,
+  rotFromText,
+  rotationOf,
+  rotationWhy,
+  sayLooking,
+  stateTone,
+  stopReason,
+  stoppedChip,
+} from "/agents-rows.js";
 
 export { UNDO_MS, MAX_PANES, LAYOUTS } from "/agents-core.js";
 export {
@@ -68,14 +135,38 @@ export {
   modeTagHtml,
   stopReason,
 } from "/agents-rows.js";
-import { MOVED_KEY, STOPPED_OPEN_KEY, fitListFloor, inView, loadGroups, paintList, placeHelperToggles, showProject, switchToProjectOf, visibleRows } from "/agents-list.js";
+import {
+  MOVED_KEY,
+  STOPPED_OPEN_KEY,
+  fitListFloor,
+  inView,
+  loadGroups,
+  paintList,
+  placeHelperToggles,
+  showProject,
+  switchToProjectOf,
+  visibleRows,
+} from "/agents-list.js";
 import { freshLine, refresh, repaintNames } from "/agents-data.js";
 import { focusTerm, paintLayout, termTheme } from "/agents-layout.js";
-import { VIEWS_KEY, claimSize, connect, keepInTab, refit, remeasure } from "/agents-term.js";
-import { bringShell, closePane, closeShell, dropOpts, newShell, openPane, openTerminal } from "/agents-panes.js";
+import {
+  VIEWS_KEY,
+  claimSize,
+  connect,
+  keepInTab,
+  refit,
+  remeasure,
+} from "/agents-term.js";
+import {
+  bringShell,
+  closePane,
+  closeShell,
+  dropOpts,
+  newShell,
+  openPane,
+  openTerminal,
+} from "/agents-panes.js";
 export { deepLinkOf, layoutFromUrl, openFromUrl };
-
-
 
 async function clearCompacting(r, button) {
   await window.denShell.busyAction(
@@ -284,7 +375,6 @@ async function loadScope() {
     st.scope = "all";
   }
 }
-
 
 function setLayout(layout) {
   if (!LAYOUTS.includes(layout)) return;
@@ -578,7 +668,6 @@ function remeasureAll() {
   for (const p of st.panes.values()) remeasure(p);
 }
 
-
 function stopAgent(p, button) {
   const r = rowOf(p.id);
   if (!r?.agent) return;
@@ -608,17 +697,6 @@ async function stopAgentNow(r, button) {
     void release();
   }
 }
-
-
-
-
-
-
-
-
-
-
-
 
 function wireOrder(agl) {
   agl.addEventListener("keydown", (e) => {
@@ -708,8 +786,7 @@ async function restartRowNow(r, verb, button, body, answered) {
             : verb !== "resume"
               ? "ag.startedFresh"
               : o?.handoff
-                ?
-                  "ag.resumedHandoff"
+                ? "ag.resumedHandoff"
                 : o?.fresh
                   ? "ag.resumedFresh"
                   : "ag.resumed",
@@ -971,8 +1048,7 @@ async function switchWorkspace(button) {
     ? window.denShell.holdDots(button)
     : () => {};
   try {
-    const on = await api("POST", "/api/workspaces", { name: ws, action: "activate" });
-    await (await import("/project-delete.js")).projectRetired(on);
+    await api("POST", "/api/workspaces", { name: ws, action: "activate" });
     await api("POST", "/api/scope", { scope: ws });
   } catch (err) {
     window.denShell?.errorToast?.(err);
@@ -996,7 +1072,6 @@ function review() {
     first.querySelector('[data-act="resume"]') ?? first.querySelector(".agr")
   )?.focus();
 }
-
 
 const personasAsked = new Map();
 
@@ -2184,7 +2259,6 @@ function wireDocument() {
   });
 }
 
-
 function translateStatic(root) {
   const set = (sel, key) => {
     const el = root.querySelector(sel);
@@ -2362,7 +2436,6 @@ function stoppedMenuItems(r, opener) {
     { label: t("ag.remove"), onSelect: () => void removeRow(r, opener) },
   ];
 }
-
 
 const DET_SHEET = "(max-width: 639px)";
 function detailsHtml(r, det) {
@@ -2556,7 +2629,9 @@ async function openDetails(r, opener) {
 function openRowMenu(r, opener) {
   window.denShell?.openMenu?.(opener, {
     label: t("ag.more", { id: r.agent }),
-    items: isStopped(r) ? stoppedMenuItems(r, opener) : runningMenuItems(r, opener),
+    items: isStopped(r)
+      ? stoppedMenuItems(r, opener)
+      : runningMenuItems(r, opener),
   });
 }
 
@@ -2564,7 +2639,8 @@ const FRAMED = ["ag-dlg", "ag-rn", "ag-job", "ag-ln", "ag-mv"];
 
 function frameDialogs(root) {
   for (const id of FRAMED) {
-    const old = root.querySelector(`dialog#${id}`) ?? document.getElementById(id);
+    const old =
+      root.querySelector(`dialog#${id}`) ?? document.getElementById(id);
     if (!old || old.classList.contains("dk-dlg")) continue;
     const form = old.querySelector("form");
     if (!form) continue;
@@ -2585,19 +2661,39 @@ function frameDialogs(root) {
       title: h?.textContent.trim() ?? "",
       closeLabel: t("dlg.close"),
       attrs: describedby ? { "aria-describedby": describedby } : undefined,
-      body: own ? `<div class="pe-dlg">${form.outerHTML}</div>` : form.outerHTML,
+      body: own
+        ? `<div class="pe-dlg">${form.outerHTML}</div>`
+        : form.outerHTML,
       actions: buttons.map((b) =>
         b.type === "submit"
-          ? { label: b.textContent.trim(), kind: "primary", attrs: { id: b.id, form: form.id } }
-          : { label: b.textContent.trim(), type: "button", attrs: { id: b.id } },
+          ? {
+              label: b.textContent.trim(),
+              kind: "primary",
+              attrs: { id: b.id, form: form.id },
+            }
+          : {
+              label: b.textContent.trim(),
+              type: "button",
+              attrs: { id: b.id },
+            },
       ),
     }).trim();
     const framed = tpl.content.firstElementChild;
     framed.addEventListener("keydown", (e) => {
       const f = e.target.closest?.(`form#${form.id}`);
-      if (e.key !== "Enter" || e.defaultPrevented || e.isComposing || !f || e.target.matches("textarea, button, select, a")) return;
+      if (
+        e.key !== "Enter" ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        !f ||
+        e.target.matches("textarea, button, select, a")
+      )
+        return;
       e.preventDefault();
-      f.requestSubmit(framed.querySelector(`button[type="submit"][form="${form.id}"]`) ?? undefined);
+      f.requestSubmit(
+        framed.querySelector(`button[type="submit"][form="${form.id}"]`) ??
+          undefined,
+      );
     });
     old.replaceWith(framed);
   }

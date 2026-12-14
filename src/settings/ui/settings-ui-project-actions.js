@@ -20,10 +20,8 @@ function act(name, action, button) {
   const sh = window.denShell;
   return sh.busyAction(
     "save",
-    async (headers) =>
-      (await import("/project-delete.js")).projectRetired(
-        await sh.api("POST", "/api/workspaces", { name, action }, { headers }),
-      ),
+    (headers) =>
+      sh.api("POST", "/api/workspaces", { name, action }, { headers }),
     { button },
   );
 }

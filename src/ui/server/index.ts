@@ -1,9 +1,4 @@
-
-import {
-  activateProject,
-  createEmptyProject,
-  requireProject,
-} from "../../projects/project-activation.js";
+import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
 import {
@@ -11,7 +6,10 @@ import {
   takeTestResolveLaunch,
   testInstallRestartEnv,
 } from "../../test-installs/test-install-launch.js";
-import { patchSkillPacksBody, skillPacksData } from "../../projects/skill-pack-settings.js";
+import {
+  patchSkillPacksBody,
+  skillPacksData,
+} from "../../projects/skill-pack-settings.js";
 import { maskSecretLine } from "../../secrets/secret-values.js";
 import { createLogRing } from "../../logs-audit/log-ring.js";
 import {
@@ -42,10 +40,7 @@ import {
   openFindings,
   readDismissals,
 } from "../../coach/findings.js";
-import {
-  COACH_DEFAULTS,
-  type CoachSettings,
-} from "../../coach/settings.js";
+import { COACH_DEFAULTS, type CoachSettings } from "../../coach/settings.js";
 import {
   healthCacheTtlMs,
   healthPollSeconds,
@@ -57,7 +52,10 @@ import {
   handleNotificationRoutes,
   isNotificationPath,
 } from "../../notifications/notification-routes.js";
-import { handleAppFeedRoutes, isAppFeedPath } from "../../apps/app-feed-routes.js";
+import {
+  handleAppFeedRoutes,
+  isAppFeedPath,
+} from "../../apps/app-feed-routes.js";
 import { githubWatchConfigView } from "../../github/watch/settings.js";
 import {
   handleGithubWatchRoutes,
@@ -100,7 +98,10 @@ import {
   type ComposeHealthTarget,
   type ContainerHealthTarget,
 } from "../../projects/stacks/compose-health.js";
-import { healthCheckFields, type HealthCheckType } from "../../projects/health-row.js";
+import {
+  healthCheckFields,
+  type HealthCheckType,
+} from "../../projects/health-row.js";
 import { notCheckedReason } from "../../doctor/not-checked.js";
 import { repoHasRuntime } from "../../projects/repo-kind.js";
 import * as http from "http";
@@ -211,6 +212,8 @@ import {
 import {
   getActiveWorkspace,
   getActiveWorkspaces,
+  activateWorkspace,
+  createWorkspace,
   resolveWorkspaceInput,
   getFocusedWorkspaceName,
   getWorkspaceByName,
@@ -608,10 +611,7 @@ import {
   handleWebUrlRoutes,
   offeredAlias,
 } from "../../edge/web-url-routes.js";
-import {
-  aliasCandidates,
-  isLoopbackUrl,
-} from "../../edge/web-url-check.js";
+import { aliasCandidates, isLoopbackUrl } from "../../edge/web-url-check.js";
 import {
   handleAccountsRoute,
   handleKeepRunningRoutes,
@@ -674,7 +674,10 @@ import {
   type ReportRouteDeps,
 } from "../../reports/report-routes.js";
 import { reportHeld } from "../../reports/report-held.js";
-import { publicRepoVisibility, repoVisibilities } from "../../reports/report-visibility.js";
+import {
+  publicRepoVisibility,
+  repoVisibilities,
+} from "../../reports/report-visibility.js";
 import { orgMask, orgPatterns } from "../../shared/org-names.js";
 import {
   filedTextHits,
@@ -715,7 +718,10 @@ import { readWebOwner } from "../../sign-in/web-owner.js";
 import { FirstRun } from "../../sign-in/first-run.js";
 import { signinMethods } from "../../sign-in/signin-methods.js";
 import { ownerNameFromGithub } from "../../github/owner-github.js";
-import { noRuleMessage, unclaimedSigninReason } from "../../github/github-routes.js";
+import {
+  noRuleMessage,
+  unclaimedSigninReason,
+} from "../../github/github-routes.js";
 import { DeviceFlows, type Decide } from "../../sign-in/device-flows.js";
 import {
   decideFlow,
@@ -754,10 +760,7 @@ import {
   patchCoachPrefs,
   type AgentPrefsBody,
 } from "./agents-layout-pref.js";
-import {
-  bellSettings,
-  patchBell,
-} from "../../notifications/bell-prefs.js";
+import { bellSettings, patchBell } from "../../notifications/bell-prefs.js";
 import {
   forgetHubToken,
   hubTokenProblem,
@@ -778,7 +781,10 @@ import {
 } from "../../updates/pin-commit-setting.js";
 import { serverHubAgentTokens } from "../../hub-link/hub-agent-tokens.js";
 import { syncAgentGrantNote } from "../../hub-link/hub-agent-grant.js";
-import { editorOpen, patchEditorOpen } from "../../projects/editor-open-pref.js";
+import {
+  editorOpen,
+  patchEditorOpen,
+} from "../../projects/editor-open-pref.js";
 import {
   contextUrlProblem,
   embedSettings,
@@ -793,7 +799,10 @@ import {
 import { ServerKeys } from "../../apps/embed-server-keys.js";
 import { handleAgentLink } from "./agent-link-routes.js";
 import { graphPageHtml } from "../../projects/graph-page.js";
-import { terminalLinkRedirect, terminalsPageHtml } from "../../sessions/terminals-page.js";
+import {
+  terminalLinkRedirect,
+  terminalsPageHtml,
+} from "../../sessions/terminals-page.js";
 import {
   fixtureSave,
   mergeShellPrefs,
@@ -828,7 +837,10 @@ import { terminalOnly } from "./terminal-only.js";
 import { singleFlight } from "../../shared/http/single-flight.js";
 import { graphOrder } from "../../projects/graph-order.js";
 import { clearReadCache, enableReadCache } from "../../shared/read-cache.js";
-import { buildServicesList, type ServicesList } from "../../projects/services-list.js";
+import {
+  buildServicesList,
+  type ServicesList,
+} from "../../projects/services-list.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1378,7 +1390,10 @@ import {
 import { parseChangelog } from "../../updates/changelog-parser.js";
 
 import { GitHubService } from "../../github/github-service.js";
-import { EditorManager, SUPPORTED_LANGUAGES } from "../../projects/editor-manager.js";
+import {
+  EditorManager,
+  SUPPORTED_LANGUAGES,
+} from "../../projects/editor-manager.js";
 import {
   handleWorkspaceRoutes,
   workspaceCreateRefusal,
@@ -1638,10 +1653,7 @@ import {
 } from "../../edge/exposure.js";
 import { netData, netPatch } from "./net-settings.js";
 import { edgeStartRetrying, unsureHold } from "../../edge/start.js";
-import {
-  watchEdgeContainer,
-  writeEdgeWatchState,
-} from "../../edge/watch.js";
+import { watchEdgeContainer, writeEdgeWatchState } from "../../edge/watch.js";
 import { edgePeerCache } from "../../edge/edge-peer-cache.js";
 import { initLoginPath } from "../../shared/agents/runtime-search.js";
 import { commandEnv } from "../../shared/process/login-env.js";
@@ -1691,8 +1703,6 @@ const subagentGate = new SubagentGate({
   load1: () => os.loadavg()[0] ?? 0,
   running: () => [],
 });
-
-
 
 interface TestSource {
   repoName: string;
@@ -1746,7 +1756,6 @@ function formatSourceLine(src: TestSource): string {
   return `${src.repoName}${wsTag} · ${branch}${sha} — ${src.repoPath}`;
 }
 
-
 function formatDuration(ms: number): string {
   if (ms < 1000) return `${ms}ms`;
   const s = ms / 1000;
@@ -1764,7 +1773,6 @@ function mirrorLine(runId: string, text: string): void {
   if (!VERBOSE) return;
   process.stdout.write(`  ${dim(`[${runId}]`)} ${stripAnsi(text)}\n`);
 }
-
 
 function denEdgeHosts(): string[] {
   let cfg: ReturnType<typeof readEdgeConfig>;
@@ -3417,14 +3425,16 @@ function testInstallNow(except?: string): boolean {
       realOrResolved(stateDir) === realOrResolved(getProfile().stateDir),
     owned:
       !!readWebOwner(stateDir) ||
-      webSessions.list().some(
-        (s) =>
-          s.via === "github" ||
-          s.via === "claim" ||
-          ((s.via === "link" || s.via === "code" || s.via === undefined) &&
-            !s.testOperator &&
-            s.key !== except),
-      ),
+      webSessions
+        .list()
+        .some(
+          (s) =>
+            s.via === "github" ||
+            s.via === "claim" ||
+            ((s.via === "link" || s.via === "code" || s.via === undefined) &&
+              !s.testOperator &&
+              s.key !== except),
+        ),
   }).ok;
 }
 setFixtureTestInstall(() => testInstallNow());
@@ -3629,7 +3639,6 @@ function handleFixtureAuth(
   });
   res.end();
 }
-
 
 const AGENT_VIEW_CODES = new AgentViewCodes();
 
@@ -4522,9 +4531,9 @@ function approvalDeps(): ApprovalDeps {
     rules: () => processPathRules(getStateDir()),
     validate: (m) => validateManifest(m),
     workspaceCreateRefusal,
-    createWorkspace: createEmptyProject,
+    createWorkspace: (name) => createWorkspace(name, { services: {} }),
     resolveWorkspace: resolveWorkspaceInput,
-    activateWorkspace: activateProject,
+    activateWorkspace: (name) => activateWorkspace(name),
     workspaceActive: (name) => isWorkspaceActive(name),
     workspaceExists: (name) =>
       Object.prototype.hasOwnProperty.call(
@@ -4670,7 +4679,13 @@ function approvalDeps(): ApprovalDeps {
         restartEnv: testInstallRestartEnv(),
         run: (argv, cwd) => u.runCommand(argv, cwd, env),
         syncPin: (to) =>
-          syncPin(root, ENGINE_PACKAGE, to, u.runCommand, readServerAgentConfig),
+          syncPin(
+            root,
+            ENGINE_PACKAGE,
+            to,
+            u.runCommand,
+            readServerAgentConfig,
+          ),
         watch: (script, plan) =>
           u.spawnWatch(
             script,
@@ -4915,7 +4930,9 @@ function approvalDeps(): ApprovalDeps {
       run: (a) =>
         runAgentMode(agentWebDeps(), a, {
           apply: () =>
-            import("../../agents/agent-routes.js").then((m) => m.applyModesNow()),
+            import("../../agents/agent-routes.js").then((m) =>
+              m.applyModesNow(),
+            ),
         }),
     },
     agentSandbox: agentSandboxHeldOp(),
@@ -4934,12 +4951,14 @@ function approvalDeps(): ApprovalDeps {
   });
   approvals = {
     actions,
-    queue: heldEnds.watch(createApprovalQueue(actions, () => getStateDir(), {
-      ttlMs: () => heldWriteWaitMinutes() * 60_000,
-      file: path.join(getStateDir(), HELD_WRITES_FILE),
-      onExpire: (a) => void heldEnds.expired(a),
-      onLost: (a, why) => void heldEnds.lost(a, why),
-    })),
+    queue: heldEnds.watch(
+      createApprovalQueue(actions, () => getStateDir(), {
+        ttlMs: () => heldWriteWaitMinutes() * 60_000,
+        file: path.join(getStateDir(), HELD_WRITES_FILE),
+        onExpire: (a) => void heldEnds.expired(a),
+        onLost: (a, why) => void heldEnds.lost(a, why),
+      }),
+    ),
     enabled: () => readMcpConfig().approvals,
     autoAllow: (action, agent, workspace) =>
       selfUpdateAutoAllow(action, agent, workspace, selfUpdateAuto),
@@ -5232,7 +5251,8 @@ async function runPinCommit(
   const mode = readServerAgentConfig().pinCommit;
   if (mode === "off")
     return { did: "skipped", version, why: "server_agent.pin_commit: off" };
-  const { agentsCommitter } = await import("../../shared/agents/agents-committer.js");
+  const { agentsCommitter } =
+    await import("../../shared/agents/agents-committer.js");
   const who = agentsCommitter();
   return pc.commitPin(version, {
     root: getDistRoot(),
@@ -5414,7 +5434,8 @@ async function pinBellNotice(
   step: import("../../updates/pin-commit.js").PinStep,
 ): Promise<void> {
   try {
-    const { pinBellMessage, pinAgentLine } = await import("../../updates/pin-commit.js");
+    const { pinBellMessage, pinAgentLine } =
+      await import("../../updates/pin-commit.js");
     const line = pinAgentLine(step, product().title);
     if (line) void tellHeldAsker(SERVER_AGENT_ID, line).catch(() => undefined);
     const m = pinBellMessage(step, product().title);
@@ -5529,7 +5550,6 @@ function embedWaitingOf(agent: string): EmbedWaiting | null {
 }
 
 const SAFE_MODULE_RE = /^[A-Za-z0-9_@][A-Za-z0-9._@/-]{0,127}$/;
-
 
 let gateStore: GateStore | undefined;
 const gates = (): GateStore => {
@@ -6154,9 +6174,8 @@ async function handleRequest(
     return;
   }
   if (guard.ok && isGithubWatchPath(pathname)) {
-    const { githubWatcher, watchFollowUps } = await import(
-      "../../github/github-watch-service.js"
-    );
+    const { githubWatcher, watchFollowUps } =
+      await import("../../github/github-watch-service.js");
     const { projectRepos } = await import("../../projects/project-repos.js");
     await handleGithubWatchRoutes(req, res, pathname, {
       watcher: githubWatcher,
@@ -6399,7 +6418,9 @@ async function handleRequest(
       inputState: (id) => agentInputState(agentWebDeps(), id),
       waitingOf: (id) => embedWaitingOf(id),
       relay: async (dv) =>
-        (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
+        (await import("../../hub-link/hub-delivery-service.js")).relayMessage(
+          dv,
+        ),
     })
   )
     return;
@@ -6654,7 +6675,6 @@ async function handleRequest(
     return;
 
   if (serveUiAsset(res, pathname, PUBLIC_DIR)) return;
-
 
   if (
     pathname === "/favicon.ico" ||
@@ -7423,7 +7443,9 @@ async function handleRequest(
       }
       if (env === "local" && isLifecycleExecCmd(cmdName)) {
         if (cmdDef && isInteractiveServiceCommand(cmdDef))
-          return fail(terminalOnly(agentPrincipalOf(req), cmdName, resolved.address));
+          return fail(
+            terminalOnly(agentPrincipalOf(req), cmdName, resolved.address),
+          );
         const execId = shortRunId();
         const execDesc = `${repoName}/${svcName} ${cmdName} (${env})`;
         const execActor = auditActorOf(req);
@@ -9597,7 +9619,11 @@ async function handleRequest(
           const e = patchEmbed(user, body.embed);
           if (!e.ok) return send400(res, e.error);
         }
-        const net = netPatch(user, body.machine_name, body.edge_publish_addresses);
+        const net = netPatch(
+          user,
+          body.machine_name,
+          body.edge_publish_addresses,
+        );
         if (!net.ok) return send400(res, net.error);
         const git = [body.agents_git_name, body.agents_git_email] as const;
         const g = patchAgentGitBody(user, ...git);
@@ -9742,7 +9768,9 @@ async function handleRequest(
             );
         }
         if (modesChanged || body.skill_packs !== undefined)
-          void import("../../agents/agent-routes.js").then((m) => m.applyModesNow());
+          void import("../../agents/agent-routes.js").then((m) =>
+            m.applyModesNow(),
+          );
         return sendJson(res, {
           ok: true,
           ...cliRowSettings(user),
@@ -10301,8 +10329,10 @@ startupPrune = pruneDeadDaemonsAsync((a, why) => prunedAtStart.set(a, why))
 
 void (async () => {
   await startupPrune;
-  const m = await import("../../projects/environment-manager/restore-on-boot.js");
-  const c = await import("../../projects/environment-manager/restore-checks.js");
+  const m =
+    await import("../../projects/environment-manager/restore-on-boot.js");
+  const c =
+    await import("../../projects/environment-manager/restore-checks.js");
   let wait: number;
   try {
     if (!m.servicesRestoreOnBoot() || daemonsAtStart.length === 0) return;
@@ -10840,7 +10870,9 @@ void CRASH_GATE.then(() => {
           projectOf: (agent) =>
             readAgentRecord(getStateDir(), agent)?.workspace ?? null,
           relay: async (dv) =>
-            (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
+            (
+              await import("../../hub-link/hub-delivery-service.js")
+            ).relayMessage(dv),
           bell: (n) => {
             notificationDeps().store.add(n);
           },
@@ -10895,12 +10927,17 @@ void CRASH_GATE.then(() => {
         }),
       );
     let landedRelay: ((id: string) => boolean) | undefined;
-    void import("../../hub-link/hub-delivery-service.js").then((h) => (landedRelay = h.relayLanded));
-    void hubChecked.then(() => import("../../github/github-watch-service.js"))
+    void import("../../hub-link/hub-delivery-service.js").then(
+      (h) => (landedRelay = h.relayLanded),
+    );
+    void hubChecked
+      .then(() => import("../../github/github-watch-service.js"))
       .then((m) =>
         m.startGithubWatch({
           relay: async (dv) =>
-            (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
+            (
+              await import("../../hub-link/hub-delivery-service.js")
+            ).relayMessage(dv),
           landed: (id) => landedRelay?.(id) ?? false,
           log: (l) => serverLog(`  ${l}`, "warn"),
         }),
@@ -10920,7 +10957,12 @@ void CRASH_GATE.then(() => {
           mayCall: () => !watch.githubWatcher().paused(),
           bell: () => notificationDeps().store,
         });
-        (await import("../../projects/managed-files/managed-run.js")).startManagedFilesFor(watch.githubWatcher(), () => notificationDeps().store);
+        (
+          await import("../../projects/managed-files/managed-run.js")
+        ).startManagedFilesFor(
+          watch.githubWatcher(),
+          () => notificationDeps().store,
+        );
       });
     void hubChecked
       .then(() => import("../../hub-link/hub-agent-tokens.js"))
@@ -10945,7 +10987,9 @@ async function serverBack(): Promise<void> {
   const version = engineVersion() ?? "?";
   let update: import("../../updates/den-update.js").LastUpdate | null = null;
   try {
-    update = (await import("../../updates/den-update.js")).lastUpdate(getStateDir());
+    update = (await import("../../updates/den-update.js")).lastUpdate(
+      getStateDir(),
+    );
   } catch {
     /* empty */
   }
@@ -11037,7 +11081,9 @@ function startUpdateCheck(): void {
   const startedAt = Date.now();
   const before = readCheckStateSync(getStateDir());
   const firstMs = firstCheckDelay(before, every, startedAt);
-  const noteState = (last?: import("../../updates/update-check.js").CheckState["last"]) =>
+  const noteState = (
+    last?: import("../../updates/update-check.js").CheckState["last"],
+  ) =>
     void import("../../updates/update-check.js")
       .then((m) => {
         const was = last ?? m.readCheckState(getStateDir())?.last;
@@ -11460,7 +11506,6 @@ async function printBanner(address: { url: string } | null): Promise<void> {
   checkEdgeExposure();
   readEdgeNetworks();
 }
-
 
 async function stopDaemons(): Promise<void> {
   const daemons = listDaemons();

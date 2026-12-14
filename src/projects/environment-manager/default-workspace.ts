@@ -3,6 +3,8 @@ import {
   readWorkspacesFile,
   writeWorkspacesFile,
 } from "./workspaces.js";
+import { suggestedProjectName } from "../legacy-default.js";
+import { LEGACY_DEFAULT } from "../workspace-name.js";
 import { readCatalog, writeCatalog } from "./catalog.js";
 import {
   readWorkspaceBlueprints,
@@ -89,16 +91,25 @@ function fillCatalog(
   writeCatalog(catalog);
 }
 
+export function blueprintKey(file: WorkspacesFile): string {
+  if (file.workspaces[LEGACY_DEFAULT]) return LEGACY_DEFAULT;
+  const seeded = Object.entries(file.workspaces).find(
+    ([, ws]) => ws.seeded_repos !== undefined,
+  );
+  return seeded?.[0] ?? suggestedProjectName();
+}
+
 export function isFreshWorkspaceSetup(
   file: WorkspacesFile = readWorkspacesFile(),
 ): boolean {
-  const names = Object.keys(file.workspaces);
-  if (names.some((n) => n !== "default")) return false;
-  const def = file.workspaces["default"];
-  if (!def || file.active?.length === 0) return false;
-  return (
-    Object.keys(def.services ?? {}).length === 0 &&
-    def.seeded_repos === undefined
+  if (file.seed_declined) return false;
+  const all = Object.entries(file.workspaces);
+  if (all.length && !file.active?.length) return false;
+  return all.every(
+    ([name, ws]) =>
+      name === LEGACY_DEFAULT &&
+      !Object.keys(ws.services ?? {}).length &&
+      ws.seeded_repos === undefined,
   );
 }
 
@@ -111,7 +122,7 @@ export function defaultWorkspaceHasServices(): boolean {
   const file = readWorkspacesFile();
   const names = isMultiBlueprint()
     ? blueprintWorkspaces().map((b) => b.name)
-    : ["default"];
+    : [blueprintKey(file)];
   return names.some(
     (n) => Object.keys(file.workspaces[n]?.services ?? {}).length > 0,
   );
@@ -142,7 +153,7 @@ export function blueprintAlreadySeeded(
   if (bps.length === 0) return false;
   const multi = isMultiBlueprint();
   return bps.every((bp) => {
-    const name = multi ? bp.name : "default";
+    const name = multi ? bp.name : blueprintKey(file);
     const ws = file.workspaces[name];
     if (!ws) return false;
     if (multi && !(file.active ?? []).includes(name)) return false;
@@ -165,17 +176,18 @@ export function seedDefaultWorkspace(): string[] {
   if (!bp) return [];
   const repos = bp.repos;
 
-  fillCatalog([{ name: "default", repos }]);
   const file = readWorkspacesFile();
-  file.workspaces.default = {
-    ...(file.workspaces.default ?? {}),
+  const name = blueprintKey(file);
+  fillCatalog([{ name, repos }]);
+  file.workspaces[name] = {
+    ...(file.workspaces[name] ?? {}),
     services: blueprintServices(bp),
     seeded_repos: [...repos],
     ...blueprintStackNamespace(bp),
   };
   if (!file.active?.length) {
-    file.active = ["default"];
-    file.focus = "default";
+    file.active = [name];
+    file.focus = name;
   }
   writeWorkspacesFile(file);
   return repos;
@@ -201,7 +213,7 @@ export function seedBlueprintWorkspaces(): { name: string; repos: string[] }[] {
   const kept = (file.active ?? []).filter(
     (n) =>
       names.includes(n) ||
-      n !== "default" ||
+      n !== LEGACY_DEFAULT ||
       Object.keys(file.workspaces[n]?.services ?? {}).length > 0,
   );
   file.active = [...names, ...kept.filter((n) => !names.includes(n))];
@@ -216,8 +228,9 @@ export function topUpDefaultWorkspace(): string[] {
   const repos = bp.repos;
 
   const file = readWorkspacesFile();
-  if (Object.keys(file.workspaces).some((n) => n !== "default")) return [];
-  const def = file.workspaces["default"];
+  const name = blueprintKey(file);
+  if (Object.keys(file.workspaces).some((n) => n !== name)) return [];
+  const def = file.workspaces[name];
   if (!def || Object.keys(def.services ?? {}).length === 0) return [];
 
   const applied = new Set(def.seeded_repos ?? []);
@@ -240,8 +253,7 @@ export function topUpDefaultWorkspace(): string[] {
 
   def.seeded_repos = [...repos];
   writeWorkspacesFile(file);
-  if (missing.length > 0)
-    fillCatalog([{ name: "default", repos: missing }], catalog);
+  if (missing.length > 0) fillCatalog([{ name, repos: missing }], catalog);
   return missing;
 }
 
@@ -250,8 +262,8 @@ export function recordRemovedFromWorkspace(
   wsName: string,
   repoName: string,
 ): void {
-  if (wsName !== "default") return;
-  const def = file.workspaces["default"];
+  if (wsName !== blueprintKey(file)) return;
+  const def = file.workspaces[wsName];
   if (!def) return;
   let blueprint: string[] = [];
   try {
@@ -266,11 +278,6 @@ export function recordRemovedFromWorkspace(
 
 export function markDefaultWorkspaceDeclined(): void {
   const file = readWorkspacesFile();
-  file.workspaces.default = file.workspaces.default ?? { services: {} };
-  file.workspaces.default.seeded_repos ??= [];
-  if (!file.active?.length) {
-    file.active = ["default"];
-    file.focus = "default";
-  }
+  file.seed_declined = true;
   writeWorkspacesFile(file);
 }

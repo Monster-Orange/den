@@ -1,8 +1,3 @@
-import {
-  activateProject,
-  createProject,
-  useProject,
-} from "./project-activation.js";
 import { projectSettingFields } from "../shared/setting-changes.js";
 import {
   removeServiceRoute,
@@ -40,7 +35,9 @@ import {
   readWorkspacesFile,
   writeWorkspacesFile,
   setActiveWorkspace,
+  activateWorkspace,
   deactivateWorkspace,
+  createWorkspace,
   setFocusedWorkspace,
   getActiveWorkspace,
   getWorkspaceByName,
@@ -113,6 +110,7 @@ import {
   isMultiBlueprint,
   seedBlueprintWorkspaces,
   seedDefaultWorkspace,
+  blueprintKey,
 } from "./environment-manager/default-workspace.js";
 import { getSudoEnv, prewarmSudo, watchSudo } from "../secrets/sudo-store.js";
 import {
@@ -585,10 +583,9 @@ export async function handleWorkspaceRoutes(
           });
         }
         let released: Awaited<ReturnType<typeof releaseWorkspaceDaemons>> = [];
-        let deactivated: string | null = null;
         switch (act) {
           case "activate":
-            ({ deactivated } = activateProject(name));
+            activateWorkspace(name);
             break;
           case "deactivate":
             deactivateWorkspace(name);
@@ -598,7 +595,7 @@ export async function handleWorkspaceRoutes(
             setFocusedWorkspace(name);
             break;
           case "use":
-            ({ deactivated } = useProject(name));
+            setActiveWorkspace(name);
             break;
           default: {
             const _exhaustive: never = act;
@@ -613,7 +610,6 @@ export async function handleWorkspaceRoutes(
           active: file.active,
           focus: file.focus,
           released,
-          ...(deactivated ? { deactivated } : {}),
         });
       } catch (e) {
         return send400(res, `Invalid request: ${(e as Error).message}`);
@@ -826,7 +822,12 @@ export async function handleWorkspaceRoutes(
       seed: () =>
         isMultiBlueprint()
           ? seedBlueprintWorkspaces()
-          : [{ name: "default", repos: seedDefaultWorkspace() }],
+          : [
+              {
+                repos: seedDefaultWorkspace(),
+                name: blueprintKey(readWorkspacesFile()),
+              },
+            ],
       audit: (r, line, refused) =>
         recordAction(
           auditActorOf(r),
@@ -857,18 +858,13 @@ export async function handleWorkspaceRoutes(
         })
       )
         return;
-      const { slug, deactivated } = createProject(
+      const slug = createWorkspace(
         name,
         { services: {} },
         { fixtureMade: principalOf(req) === FIXTURE_PRINCIPAL },
       );
       auditProject(req, "create", slug);
-      return sendJson(res, {
-        ok: true,
-        name: name.trim(),
-        slug,
-        ...(deactivated ? { deactivated } : {}),
-      });
+      return sendJson(res, { ok: true, name: name.trim(), slug });
     } catch (e) {
       return send400(res, `Invalid request: ${(e as Error).message}`);
     }
