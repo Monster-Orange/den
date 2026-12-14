@@ -387,6 +387,7 @@
     "ws.hubTip":
       "This project's agents file their Hub work in this Hub project. Change it in Project setup.",
     "ws.noServices": "No services in this project yet",
+    "ws.noProjects": "No projects yet.",
     "ws.focusTip":
       "CLI commands run here when you don't name a project. Picking a project in the top bar also makes it the CLI default.",
     "ws.pickTip":
@@ -429,7 +430,6 @@
     "set.ui.pa.on": "Active: its services may run",
     "set.ui.pa.off": "Not active",
     "set.ui.pa.isDefault": "This is the CLI's default project",
-    "set.ui.pa.keepDefault": "The default project can't be deleted",
     "set.workspace.colour.d":
       "The colour of this project's agents, tabs, To line and top bar chip. Automatic picks one, the same every time; yours only, never shared or sent to Hub.",
     "ws.manage": "Manage projects…",
@@ -1611,8 +1611,11 @@
       "It is a hard dependency of: {list}. Their project's Up may fail readiness while it's off.",
     "dlg.autoFail": "Couldn't change auto-start for {repo}.",
     "dlg.delete": "Delete",
-    "dlg.delProjT": "Delete the project?",
-    "dlg.delProj": "Delete project “{ws}”?",
+    "dlg.delProjT": "Delete “{ws}”?",
+    "dlg.delEmpty": "It has no repos or agents.",
+    "dlg.delRest": "Next, you choose what happens to its folder, repos and agents.",
+    "dlg.cliNext": "New CLI default project",
+    "pj.retired": "Turned off the empty project “{name}”.",
     "dlg.dirT": "Delete its folder too?",
     "dlg.dir":
       "Also delete the project's directory from your machine?\n\n{dir}\n\nThis removes all files in the directory. Any unpushed commits will be lost.",
@@ -3909,7 +3912,6 @@
     "pe.desc": "One-line description",
     "pe.cat": "Category",
     "pe.copy": "{n} (copy)",
-    "pe.saved": "Saved {n}",
     "pe.ro": "Read-only here. Duplicate it to make a copy of your own.",
     "pf.search": "Search personas by name, role or description",
     "pf.cat": "Category",
@@ -3980,6 +3982,7 @@
     "ag.waiting.input": "waiting for you",
     "ag.waiting.asked": "asked you",
     "ag.waiting.trust": "Waiting: trust this folder?",
+    "ag.waiting.account": "Waiting: another login's conversation",
     "ag.band.needs": "Needs you",
     "ag.band.done": "Done, not seen",
     "ag.band.working": "Working",
@@ -3993,10 +3996,12 @@
     "ag.why.asked": "question",
     "ag.why.approval": "Allow",
     "ag.why.trust": "folder trust",
+    "ag.why.account": "another login",
     "ag.whyLong.permission": "asks for your permission",
     "ag.whyLong.asked": "asked you a question",
     "ag.whyLong.approval": "waits for your Allow",
     "ag.whyLong.trust": "asks to trust its folder",
+    "ag.whyLong.account": "asks which login to use",
     "ag.tag.server": "Server",
     "ag.sub.needs": "{n} need you",
     "ag.sub.needsOne": "{n} needs you",
@@ -4049,8 +4054,7 @@
     "peek.footType": "Esc closes · typing goes to {name}",
     "peek.footEsc": "Esc closes",
     "bell.askT": "Stop showing “{kind}”?",
-    "bell.askB":
-      "Only this kind. The activity trail still records it. You can turn it back on in Settings.",
+    "bell.askB": "Only this kind. The activity trail still records it. You can turn it back on in Settings.",
     "bell.askYes": "Stop showing",
     "bell.cancel": "Cancel",
     "bell.undo": "Undo",
@@ -4065,14 +4069,10 @@
     "bell.m.input": "{name} is waiting for you",
     "bell.m.asked": "{name} asked: {text}",
     "bell.m.toLead": "{name} asked the lead, {lead}: {text}",
-    "bell.m.settled":
-      "{name} withdrew its question, settled: {reason} ({text})",
-    "bell.m.settledYou":
-      "You withdrew {name}'s question, settled: {reason} ({text})",
-    "bell.m.settledLate":
-      "{name}'s question was settled: {reason}; your answer came after it and was passed on ({text})",
-    "bell.m.hubSwitchWaits":
-      "Sign in to {to} to finish switching Hubs; __DEN_TITLE__ stays on {from} until then",
+    "bell.m.settled": "{name} withdrew its question, settled: {reason} ({text})",
+    "bell.m.settledYou": "You withdrew {name}'s question, settled: {reason} ({text})",
+    "bell.m.settledLate": "{name}'s question was settled: {reason}; your answer came after it and was passed on ({text})",
+    "bell.m.hubSwitchWaits": "Sign in to {to} to finish switching Hubs; __DEN_TITLE__ stays on {from} until then",
     "bell.m.hubSwitchExpired":
       "The switch to {to} waited {days} days for a sign-in and has ended. __DEN_TITLE__ stays on {from}; ask again to switch",
     "bell.m.hubSwitchFailed":
@@ -4114,6 +4114,8 @@
     "bell.m.turnWaitExpired":
       "{name}'s queued request expired: Den didn't see its turn end within {minutes} min. Ask again, or do it now to interrupt it.",
     "bell.m.trust": "{name}: Waiting: trust this folder?",
+    "bell.m.accountWaiting": "{n} agents stopped on another login's conversation",
+    "bell.m.accountWaiting.one": "{n} agent stopped on another login's conversation",
     "bell.m.trustDeclined":
       "{name}: Didn't start: this folder isn't trusted. Resume and choose Yes.",
     "bell.m.policyRan": "{name} did this without your Allow: {what}",
@@ -4441,8 +4443,6 @@
     "ag.revoked": "token revoked",
     "ag.revokedTip":
       "Its token was revoked (web logout --all): stop and resume it, or start it again, to give it a new one",
-    "ag.ended":
-      "This terminal has ended. Its record stays until it is resumed or removed.",
     "ag.switched": "Switched to {p}",
     "ag.exitedLine": "[the terminal exited{code}]",
     "ag.refusedUnknown": "the server refused the terminal",
@@ -4520,6 +4520,7 @@
     "sa.manual": "Every step the agent takes is also a command. In a terminal:",
     "sa.runsOn": "Runs on",
     "sa.openAgents": "Open in Agents",
+    "sa.newProject": "New project",
     "sa.saved": "Saved. The agent uses it from its next start.",
     "co.tabs": "Agent views",
     "co.tab.terminal": "Terminal",
@@ -5164,7 +5165,6 @@
     "svc.ws.added": "(added)",
     "svc.ws.nameRequired": "Name required",
     "svc.ws.created": '✓ Created "{name}"',
-    "svc.ws.keepDefault": "Cannot delete default",
     "svc.ws.deleted": '✓ Deleted "{name}"',
     "svc.ws.pickRepo": "Select a repo",
     "svc.ws.addedRepo": "✓ Added {repo}",
