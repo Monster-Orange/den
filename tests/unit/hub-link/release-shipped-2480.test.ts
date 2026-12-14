@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
 import * as os from "os";
@@ -7,7 +14,15 @@ import {
   reportShipped,
   type ShippedDeps,
 } from "../../../src/hub-link/hub-release-shipped.js";
-import { readSent, shippedRows } from "../../../src/hub-link/hub-shipped-record.js";
+import {
+  createResult,
+  parseCreateArgs,
+} from "../../../src/distribution/create.js";
+import {
+  keep,
+  readSent,
+  shippedRows,
+} from "../../../src/hub-link/hub-shipped-record.js";
 
 const TOKEN = "install-token-2480";
 const START = Date.parse("2030-01-02T12:00:00Z");
@@ -344,5 +359,58 @@ describe("issue 2480: a bad release.watch", () => {
     );
     expect(posts).toEqual([]);
     expect(logs.join("\n")).toContain("release.watch");
+  });
+});
+
+describe("issue 2480: Doctor's Hub rows", () => {
+  const HUB = "https://hub.example.test";
+  const before = { root: process.env.DEN_ROOT, home: process.env.ACME_HOME };
+
+  afterEach(() => {
+    for (const [k, v] of [
+      ["DEN_ROOT", before.root],
+      ["ACME_HOME", before.home],
+    ] as const)
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    jest.resetModules();
+  });
+
+  it("carry a refused release for the connected Hub, as a check and a line", async () => {
+    const dist = path.join(dir, "d");
+    await createResult(
+      parseCreateArgs(["acme", dist, "--hub", HUB], dir),
+      dir,
+      "0.0.0",
+      { startPort: 41000, inUse: async () => false },
+    );
+    fs.appendFileSync(
+      path.join(dist, "config", "acme.yml"),
+      "\nfeatures:\n  releases: true\n",
+    );
+    process.env.DEN_ROOT = dist;
+    process.env.ACME_HOME = dir;
+    keep(dir, "widget@1.2.0", {
+      product: "widget",
+      version: "1.2.0",
+      hub: HUB,
+      state: "refused",
+      status: 400,
+      field: "date",
+      attempts: 1,
+    });
+    jest.resetModules();
+    const { hubAddressRows } =
+      await import("../../../src/hub-link/hub-default.js");
+    const rows = await hubAddressRows({
+      configured: true,
+      connected: true,
+      url: HUB,
+      state: "connected",
+    });
+    expect(rows.checks).toContainEqual(
+      expect.objectContaining({ id: "hub:release-shipped", status: "warn" }),
+    );
+    expect(rows.lines.join("\n")).toContain("1.2.0");
   });
 });
