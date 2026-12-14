@@ -20,7 +20,7 @@ import {
   helperRowsHtml,
   helperToggleHtml,
 } from "/agent-helpers.js";
-import { orderGroup, orderable } from "/agent-order.js";
+import { listOrderable, orderGroup } from "/agent-order.js";
 import {
   CLI,
   SERVER_WS,
@@ -393,7 +393,7 @@ function stoppedTip(r) {
   return [who, meta, stopReason(r), cant].filter(Boolean).join("\n");
 }
 
-function stoppedHtml(r, wsTag = false) {
+function stoppedBodyHtml(r, wsTag) {
   const open = st.open.includes(r.id);
   const name = displayName(r);
   const label = r.displayName || r.agent || name;
@@ -587,8 +587,17 @@ function attnParts(r, attn) {
   return { detail: r.attnSince ? ago(r.attnSince) : cwdText(r) };
 }
 
-function rowHtml(r) {
-  if (isStopped(r)) return stoppedHtml(r);
+const sortRow = (r, html) =>
+  listOrderable(r, SERVER_WS, st.by === "mine")
+    ? `<div data-sort-row="${esc(r.agent)}" data-sort-ws="${esc(r.workspace)}">${html}</div>`
+    : html;
+
+const rowHtml = (r) =>
+  isStopped(r) ? stoppedHtml(r) : sortRow(r, runningHtml(r));
+
+const stoppedHtml = (r, wsTag = false) => sortRow(r, stoppedBodyHtml(r, wsTag));
+
+function runningHtml(r) {
   const open = st.open.includes(r.id);
   const nm =
     r.kind === "agent"
@@ -692,9 +701,7 @@ function cardTip(r) {
   const s = r.launchd;
   const logout = s === "Aqua" || s === "LoginWindow";
   if (logout || s === "Background" || s === "System") {
-    lines.push(
-      `${logout ? "⚠ " : ""}${t(logout ? "ag.where.logout" : "ag.where.bg")}`,
-    );
+    lines.push(`${logout ? "⚠ " : ""}${t(logout ? "ag.where.logout" : "ag.where.bg")}`);
     attrs += ` data-tip-where="${logout ? "logout" : "bg"}"`;
   }
   const tips = overrideTips(r);
@@ -782,10 +789,9 @@ const groupOf = (r) =>
       );
 
 const gripHtml = (r) =>
-  !r.pinned &&
-  st.by !== "mine" &&
-  orderable(r, SERVER_WS) &&
-  (inStopped(r) || groupOf(r).length > 0)
+  st.by !== "group" &&
+  listOrderable(r, SERVER_WS, st.by === "mine") &&
+  (r.pinned || st.by === "mine" || inStopped(r) || groupOf(r).length > 0)
     ? `<span class="agrip" data-grip="" role="img" aria-label="${esc(t("ag.ord.gripOne", { id: displayName(r) }))}" title="${esc(t("ag.ord.grip"))}">⠿</span>`
     : "";
 

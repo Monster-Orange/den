@@ -281,8 +281,7 @@
         opacity: 0;
       }
       .agr:hover .agrip,
-      .agr:focus-visible .agrip,
-      .agr.lift .agrip {
+      .agr:focus-visible .agrip {
         opacity: 1;
         color: var(--text);
       }
@@ -290,23 +289,6 @@
         .agr .agrip {
           opacity: 1;
         }
-      }
-      .agl.agdragging,
-      .agl.agdragging .agr {
-        cursor: grabbing;
-        user-select: none;
-        -webkit-user-select: none;
-      }
-      .agr.lift {
-        background: var(--raised);
-        outline: 2px solid var(--accent);
-        outline-offset: -2px;
-      }
-      .agr[data-drop="before"] {
-        box-shadow: inset 0 3px 0 var(--accent);
-      }
-      .agr[data-drop="after"] {
-        box-shadow: inset 0 -3px 0 var(--accent);
       }
       .agl .wsh .agord-t {
         margin-right: 8px;
@@ -545,14 +527,16 @@
         flex-basis: 100%;
         display: flex;
         flex-wrap: wrap;
-        gap: 4px 12px;
+        gap: 4px 16px;
         margin: 0;
-        padding-left: 18px;
+        padding: 0;
+        list-style-position: inside;
         font: 11.5px/1.4 var(--sans);
         color: var(--faint);
       }
       .agst .aghq [aria-current="step"] {
         color: var(--warn);
+        font-weight: 600;
       }
       .agnever {
         display: inline-flex;
