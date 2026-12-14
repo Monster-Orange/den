@@ -23,6 +23,8 @@ config and manifest changes a distribution must make to move to it under
 
 - With it on, Den keeps a worker that still has saved work (issue 2619), and the list says why. An agent Den ended looks different from one you stopped, and removing one with saved work asks first and names what would be lost.
 - Den now records it when it ends a worker whose pull requests are merged, and tells you, with a Resume button (issue 2618). The project's point of contact is told too.
+- A second Den on another domain can no longer take the name of a stack that was started before 0.4.107 and is still running (issue 2616).
+- A Den can always stop a stack it holds the claim on, even once another Den routes one of its hosts (issue 2617). Starting and restarting are still refused.
 - The Agents page offers the Standing view again (issue 2646). Its list now says which agents are standing, which one is the point of contact, and each one's conversation number.
 - An update no longer rolls back on an install whose web service runs in `always` mode (issue 2590). Restarting it needed sudo, so Den never restarted; `web restart`, `den_update` and `den_restart_server` now end Den's own process and launchd starts it again. An update whose restart never happened, with the old version still serving, reads rolled back, not rollback failed.
 - A confirm such as Settings › Sign-in token › Clear no longer does nothing when the row is redrawn while it's asking (issue 2544). OK now runs the action on the button that stands there. Ships in den-ui 0.34.1.
@@ -30,6 +32,8 @@ config and manifest changes a distribution must make to move to it under
 - Den's agent guide and its own agent's guide now say never to hand the person shell lines, `!` lines, a message to paste to another agent, or a hand-edit of an installed file: ask the other Den's agent through Hub, or file what Den can't do (issue 2677).
 - When your Hub changes its address, Den now follows it by itself (issue 2461). It moves only after the new address proves it is the same Hub, keeps the same connection, and says so in the bell. If the proof fails, Den keeps the old address and says why.
 - An agent's commits carry the agents' own name, email and signing key, never the person's (issue 2541). A commit signed with another key is refused before it is made (`agent_unknown_signing_key`), and Doctor warns about a repo that signs commits while agents have no key (`agents:commit-key:<repo>`).
+- An agent that started while your Hub didn't answer now gets Hub's tools by itself once Hub is back, and Den restarts it at most once for that. An agent that already has Hub's tools is not restarted, even when a later call to Hub fails (issues 2276 and 2637).
+- A queued test run is no longer dropped when the test queue's lock stays busy (issue 2508). It keeps its place and tries again. A run that is already going is no longer killed when one of the gate's own periodic reads meets the busy lock; that read is skipped and tried again (issue 2566). The wait is now a setting under Test gate, and gate status and `den doctor` show any wait that ran past it in the last day.
 
 ## [0.4.112] - 2026-12-14
 

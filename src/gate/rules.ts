@@ -78,6 +78,7 @@ export interface GateSettings {
   swapGrowGb: number;
   swapGrowWindowSeconds: number;
   memoryReadingKeepSeconds: number;
+  lockWaitSeconds: number;
   vmMemoryShare: number;
   overrunMarginMinutes: number;
   overrunBellMultiple: number;
@@ -133,6 +134,7 @@ export const GATE_DEFAULTS: GateSettings = {
   swapGrowGb: 2,
   swapGrowWindowSeconds: 300,
   memoryReadingKeepSeconds: 30,
+  lockWaitSeconds: 10,
   vmMemoryShare: 1,
   overrunMarginMinutes: 15,
   overrunBellMultiple: 2,

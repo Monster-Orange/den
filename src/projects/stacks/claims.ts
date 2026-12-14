@@ -112,16 +112,12 @@ export function stackHosts(
   );
 }
 
-function hostOfStackRouter(
-  edge: EdgeConfig,
-  stack: string,
-  text: string,
-): string | undefined {
+function hostOfStackRouter(stack: string, text: string): string | undefined {
   const prefix = `stack-${stack}-`;
   for (const { name, hosts } of routerHosts(text)) {
     if (!name.startsWith(prefix)) continue;
-    const own = stackHosts(edge, stack, [name.slice(prefix.length)]);
-    const host = hosts.find((h) => own.includes(h));
+    const own = `${name.slice(prefix.length)}.${stack}.`.toLowerCase();
+    const host = hosts.find((h) => h.startsWith(own));
     if (host) return host;
   }
   return undefined;
@@ -144,11 +140,20 @@ export function assertStackFree(
       ? header.stack === stack
         ? hostsIn(text)[0]
         : undefined
-      : hostOfStackRouter(edge, stack, text);
+      : hostOfStackRouter(stack, text);
     const host = routed ?? named;
     if (host)
       throw new StackClaimError("stack_claim.host_taken", stack, header, host);
   }
+}
+
+export function assertStackStoppable(
+  edge: EdgeConfig,
+  stack: string,
+  routes: readonly string[],
+): void {
+  if (readClaim(edge.stateDir, stack)?.id !== thisDen().id)
+    assertStackFree(edge, stack, routes);
 }
 
 export function claimStack(
