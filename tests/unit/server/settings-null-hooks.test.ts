@@ -117,6 +117,7 @@ describe("Access › Waiting devices, signed in", () => {
     expect(forms[0]?.attrs).toEqual({
       "data-den-act": "access.waiting",
       "data-ref": "w1",
+      "data-inline": "",
     });
     expect(forms[0]?.hidden).toEqual({ ref: "w1" });
     expect(forms[0]?.cancel?.action).toBe("access.waiting|deny|w1");

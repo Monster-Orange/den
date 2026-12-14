@@ -12,7 +12,7 @@
 .den-code-msg:empty { display: none; }
 .den-code[data-bad] .den-code-box { border-color: var(--bad); }
 .den-code[data-bad] .den-code-msg { color: var(--bad); }
-.den-code[data-disabled] .den-code-box { background: var(--sunken); border-color: var(--border); color: var(--faint); }
+.den-code[data-disabled] .den-code-box { background: var(--border); border-color: var(--border); color: var(--faint); }
 .den-code[data-disabled] .den-code-field { cursor: default; }
 .den-code-dots { display: inline-flex; gap: 3px; }
 .den-code-dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: den-code-dot 1s infinite ease-in-out; }

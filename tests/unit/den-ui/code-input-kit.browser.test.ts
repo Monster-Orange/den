@@ -342,6 +342,36 @@ for (const engine of ["chromium", "webkit"]) {
       await p.context().close();
     });
 
+    it.each(["light", "dark"] as const)(
+      "%s: a disabled box is visibly filled, unlike an empty one",
+      async (scheme) => {
+        if (!b()) return;
+        const { p } = await open(b()!);
+        await p.emulateMedia({ colorScheme: scheme });
+        const box = p.locator("[data-den-code] [data-box]").nth(1);
+        const luminance = () =>
+          box.evaluate((el) => {
+            const [r, g, b2] = (
+              getComputedStyle(el).backgroundColor.match(/\d+/g) ?? []
+            ).map((v) => {
+              const c = Number(v) / 255;
+              return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r! + 0.7152 * g! + 0.0722 * b2!;
+          });
+        const empty = await luminance();
+        await p.evaluate(() =>
+          (
+            window as unknown as { ci: { disable(on: boolean): void } }
+          ).ci.disable(true),
+        );
+        const off = await luminance();
+        const [hi, lo] = [Math.max(empty, off), Math.min(empty, off)];
+        expect((hi + 0.05) / (lo + 0.05)).toBeGreaterThanOrEqual(1.25);
+        await p.context().close();
+      },
+    );
+
     it("each change, typed, pasted or cleared, reaches the host's own input listener", async () => {
       if (!b()) return;
       const { p } = await open(b()!);

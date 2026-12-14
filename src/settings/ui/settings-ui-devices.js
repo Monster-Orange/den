@@ -1409,7 +1409,7 @@ drawWaiting.shell = async (ctx, row) => {
         kind: "form",
         id: `${row.id}|approve|${i}`,
         action: "",
-        attrs: { "data-den-act": row.id, "data-ref": w.ref },
+        attrs: { "data-den-act": row.id, "data-ref": w.ref, "data-inline": "" },
         hidden: { ref: w.ref },
         label: l.title,
         help: l.detail,

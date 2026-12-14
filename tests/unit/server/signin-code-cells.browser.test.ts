@@ -212,9 +212,14 @@ describe("Settings, a waiting computer's code is typed into cells", () => {
     await expect(field.inputValue()).resolves.toBe("K7Q42M");
     expect(await form.locator("[data-box][data-filled]").count()).toBe(6);
     await p.setViewportSize({ width: 390, height: 780 });
-    const cells = await boxes.boundingBox();
-    const go = await form.locator('button[type="submit"]').boundingBox();
-    expect(go!.y).toBeGreaterThanOrEqual(cells!.y + cells!.height + 8);
+    await p.waitForFunction(() => {
+      const f = document.querySelector('form[data-den-act="access.waiting"]');
+      const cells = f?.querySelector("[data-boxes]")?.getBoundingClientRect();
+      const go = f
+        ?.querySelector('button[type="submit"]')
+        ?.getBoundingClientRect();
+      return !!cells && !!go && cells.height > 0 && go.top >= cells.bottom + 8;
+    });
     const sent = p.waitForResponse(/\/api\/web\/approve$/);
     await form.locator('button[type="submit"]').click();
     await sent;
