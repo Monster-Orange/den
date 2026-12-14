@@ -2814,6 +2814,7 @@
         "tests/unit/cli/service-modes.test.ts",
         "tests/unit/cli/service-plist-priority.test.ts",
         "tests/unit/distribution/create.test.ts",
+        "tests/unit/distribution/path-link-2756.test.ts",
         "tests/unit/edge/included.test.ts",
         "tests/unit/scripts/release-dry-run.test.ts",
         "tests/unit/scripts/release-tree.test.ts",
