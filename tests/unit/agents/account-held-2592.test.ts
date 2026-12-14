@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
-import { listRecords } from "../../../src/shared/agents/records.js";
+import { listRecords, writeRecord } from "../../../src/shared/agents/records.js";
 import * as ops from "../../../src/agents/agent-ops.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { listedSessions } from "../../../src/sessions/session-routes.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
 import { waitingLines } from "../../../src/doctor/waiting-lines.js";
 import { screensOf } from "../../../src/notifications/stuck-dialogs.js";
 import { dialogLine } from "../../../src/shared/agents/trust-prompt.js";
@@ -24,6 +25,8 @@ const SIGN_IN =
 const IDLE = CLEAR + "╭ Claude Code ╮\r\n> \r\n";
 
 interface Note {
+  id: string;
+  read?: unknown;
   subject: string;
   kind: string;
   msg?: { key: string; vars?: { n?: number } };
@@ -138,6 +141,56 @@ describe("issue 2592: agents held on the other-account dialog", () => {
     const text = waitingLines(r.stateDir).join("\n");
     for (const id of ids) expect(text).toContain(id);
     expect(text).toMatch(/\b2\b/);
+  }, 30_000);
+
+  it("a screen read that fails keeps the hold", async () => {
+    const r = await rig();
+    const { ptys, ids, d } = await two(r);
+    await show(ptys, HELD);
+    await ops.accountTick(d);
+    const [before] = notes(r);
+
+    const unreadable = {
+      ...d,
+      connectExisting: async () => {
+        const c = await d.connectExisting();
+        if (c) c.scrollback = () => Promise.reject(new Error("unreadable"));
+        return c;
+      },
+    };
+    expect(await ops.accountTick(unreadable)).toEqual(ids);
+
+    expect(notes(r).map((n) => n.id)).toEqual([before.id]);
+    expect(await waitsOnAccount(r)).toEqual(ids);
+  }, 30_000);
+
+  it("a note already read is not raised again when the count drops", async () => {
+    const r = await rig();
+    const { ptys, d } = await two(r);
+    await show(ptys, HELD);
+    await ops.accountTick(d);
+    const [before] = notes(r);
+    new NotificationStore(r.stateDir).markRead({ id: before.id });
+
+    await show([ptys[0]], IDLE);
+    expect(await ops.accountTick(d)).toHaveLength(1);
+
+    expect(notes(r).map((n) => n.id)).toEqual([before.id]);
+    expect(notes(r)[0].read).toBeTruthy();
+  }, 30_000);
+
+  it("Doctor leaves out an agent stopped since the last look", async () => {
+    const r = await rig();
+    const { ptys, d } = await two(r);
+    await show(ptys, HELD);
+    await ops.accountTick(d);
+    const [gone, kept] = listRecords(r.stateDir);
+    writeRecord(r.stateDir, { ...gone, stoppedAt: new Date().toISOString() });
+
+    const text = waitingLines(r.stateDir).join("\n");
+
+    expect(text).toContain(kept.id);
+    expect(text).not.toContain(gone.id);
   }, 30_000);
 });
 
