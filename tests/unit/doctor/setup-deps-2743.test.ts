@@ -246,7 +246,9 @@ describe("one dependency step for both setups (#2743)", () => {
     const out = dry(dir, ["acme-setup"]);
     const step = out.indexOf("scripts/setup-deps.ts");
     expect(step).toBeGreaterThan(-1);
-    expect(out.indexOf("bin/den setup")).toBeGreaterThan(step);
+    const repos = out.indexOf("bin/den setup");
+    expect(repos).toBeGreaterThan(step);
+    expect(out.indexOf("scripts/setup-web.ts")).toBeGreaterThan(repos);
     fs.rmSync(dir, { recursive: true, force: true });
   });
 

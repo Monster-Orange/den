@@ -3824,6 +3824,11 @@
       "why": "tests that run scripts/setup-secrets.ts"
     },
     {
+      "when": ["scripts/setup-web.ts"],
+      "run": ["tests/unit/doctor/setup-deps-2743.test.ts"],
+      "why": "tests that run scripts/setup-web.ts"
+    },
+    {
       "when": ["scripts/shard-plan.cjs"],
       "run": [
         "tests/unit/test-infra/fast-checks.test.ts",

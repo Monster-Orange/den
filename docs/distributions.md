@@ -2456,6 +2456,13 @@ everything ready it asks nothing. Manifests are read from the distribution's
 root and `manifests/` folder and from each registered repo; `den setup` runs
 the check again after cloning, so a new clone's tools count.
 
+Last, it starts the web server in the background on `web.port` (7777 if
+unset), opens no browser, and prints the address and the local URL once it
+answers. A server of this Den already there is left running. If another
+program holds the port, it names the port and the program and stops: it never
+kills anything and never picks another port, because the address points at
+this one.
+
 ## Two roots
 
 Den resolves two directories (`src/shared/paths.ts`, `src/shared/engine.ts`):
