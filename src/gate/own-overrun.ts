@@ -1,4 +1,4 @@
-import { overrunBell, queueMinOf, type GateEntry } from "./rules.js";
+import { installOf, overrunBell, queueMinOf, type GateEntry } from "./rules.js";
 import { GatePriorityRefused, type GateStore } from "./store.js";
 
 export class GateOverrunRefused extends GatePriorityRefused {
@@ -31,6 +31,7 @@ export function askUnlessOverrun(
       .find(
         (e) =>
           e.actor === o.actor &&
+          installOf(e) === installOf(o) &&
           !e.remote &&
           overrunBell(e, settings, store.clock()),
       );

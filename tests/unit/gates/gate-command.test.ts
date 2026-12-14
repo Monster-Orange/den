@@ -103,6 +103,32 @@ function deps(over: Partial<GateDeps> = {}) {
 
 const events = (d: GateDeps) => d.store.events().map((e) => e.event);
 
+describe("gate run records the asking agent's install", () => {
+  it.each([
+    [
+      "from its own token file",
+      {
+        DEN_AGENT: "agent:coder",
+        DEN_ACTOR_TOKEN_FILE: "/x/st/actor-token/coder/token",
+      },
+      "/x/st",
+    ],
+    ["none without one", { DEN_AGENT: "agent:coder" }, undefined],
+    ["none for a person", {}, undefined],
+  ])("%s", async (_name, env, install) => {
+    const seen: (string | undefined)[] = [];
+    const t = deps({
+      env,
+      exec: () => {
+        seen.push(t.d.store.list()[0]?.install);
+        return { pid: 5151, kill: () => {}, done: Promise.resolve(0) };
+      },
+    });
+    expect(await cmdGate(["run", "--kind", "cpu", "--", "true"], t.d)).toBe(0);
+    expect(seen).toEqual([install]);
+  });
+});
+
 describe("gate run", () => {
   it("releases on success; the exit code passes through", async () => {
     const t = deps();

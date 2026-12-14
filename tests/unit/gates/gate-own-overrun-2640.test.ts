@@ -42,7 +42,7 @@ function rig() {
   };
 }
 
-const ask = (store: GateStore, actor?: string) =>
+const ask = (store: GateStore, actor?: string, install = "/x/den-state") =>
   askUnlessOverrun(store, {
     kind: "cpu",
     who: "den · north",
@@ -50,7 +50,7 @@ const ask = (store: GateStore, actor?: string) =>
     pid: 4242,
     estimateMin: 8,
     agent: !!actor,
-    ...(actor ? { actor } : {}),
+    ...(actor ? { actor, install } : {}),
   });
 
 const refusal = (f: () => unknown): GateOverrunRefused => {
@@ -83,6 +83,13 @@ describe("an agent's new ask behind its own overrun slot (issue 2640)", () => {
     t.advance(17 * MIN);
     const e = refusal(() => ask(t.store, "agent:coder"));
     expect(e.message).toContain("gate_slot_release");
+  });
+
+  it("another install's same-named agent holding it doesn't refuse this one", () => {
+    const t = rig();
+    ask(t.store, "agent:coder", "/y/other-state");
+    t.advance(17 * MIN);
+    expect(() => ask(t.store, "agent:coder")).not.toThrow();
   });
 
   it("within the multiple, another agent, or a person: queued as before", () => {

@@ -7,6 +7,7 @@ import {
   type GateEventRow,
 } from "./store.js";
 import { gateOverrunWaiting } from "./gate-overrun-bell.js";
+import { installOf } from "./rules.js";
 import {
   GIVEN_BACK_CODE,
   GIVEN_BACK_WORDS,
@@ -196,7 +197,8 @@ export class GateNotices {
     for (const w of gateOverrunWaiting(entries, store.settings(), now)) {
       if (!w.agent || this.toldOverrun.has(w.id)) continue;
       const e = entries.find((x) => x.id === w.id);
-      if (e?.mcp && e.mcp.install !== this.d.install) continue;
+      const from = e && installOf(e);
+      if (from && from !== this.d.install) continue;
       const project = this.d.projectOf(w.agent);
       if (!project) continue;
       this.toldOverrun.add(w.id);

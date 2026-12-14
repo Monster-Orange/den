@@ -9,7 +9,10 @@ import { outputWatch } from "../slot-output.js";
 import { askUnlessOverrun } from "../own-overrun.js";
 import * as os from "os";
 import * as path from "path";
-import { isAgentTokenEnv } from "../../sign-in/actor-token.js";
+import {
+  installOfAgentEnv,
+  isAgentTokenEnv,
+} from "../../sign-in/actor-token.js";
 import {
   personServerFor,
   throughServer,
@@ -937,7 +940,7 @@ async function run(args: string[], d: GateDeps): Promise<number> {
       agent: isAgentEnv(d.env),
       project: path.basename(d.cwd),
       checkout,
-      ...(actor ? { actor } : {}),
+      ...(actor ? { actor, install: installOfAgentEnv(d.env) } : {}),
       ...(priority ? { priority: { reason } } : {}),
       ...(where ? { where } : {}),
       ...(pwVersion ? { pwVersion } : {}),

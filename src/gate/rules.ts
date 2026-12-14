@@ -41,6 +41,7 @@ export interface GateEntry {
   padded?: boolean;
   agent?: boolean;
   actor?: string;
+  install?: string;
   priority?: { for: "release"; reason: string; at?: string };
   mcp?: {
     install: string;
@@ -725,3 +726,8 @@ export function onOff(x: unknown): boolean | null {
   const t = x.trim().toLowerCase();
   return ON_WORDS.has(t) ? true : OFF_WORDS.has(t) ? false : null;
 }
+
+export const installOf = (e: {
+  install?: string;
+  mcp?: { install: string };
+}): string | undefined => e.mcp?.install ?? e.install;

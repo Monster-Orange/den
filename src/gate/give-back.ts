@@ -1,4 +1,4 @@
-import type { GateEntry } from "./rules.js";
+import { installOf, type GateEntry } from "./rules.js";
 import type { GateStore } from "./store.js";
 import { keepOutputMarks, lastOutput } from "./slot-output.js";
 
@@ -46,7 +46,7 @@ export async function giveBackStuck(
   const out: GivenBack[] = [];
   for (const e of entries) {
     if (!stuck(store, e, d.now)) continue;
-    if (e.mcp && e.mcp.install !== d.install) continue;
+    if (installOf(e) !== d.install) continue;
     const agent = e.actor!.slice("agent:".length);
     const project = d.projectOf(agent);
     if (!project || !(await d.holderIdle(agent))) continue;

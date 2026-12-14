@@ -1538,6 +1538,7 @@ export class GateStore {
     estimateMin?: number;
     agent?: boolean;
     actor?: string;
+    install?: string;
     priority?: { reason: string };
     mcp?: { install: string };
     where?: string;
@@ -1576,6 +1577,7 @@ export class GateStore {
         ...(o.actor && /^agent:[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(o.actor)
           ? { actor: o.actor }
           : {}),
+        ...(o.install ? { install: o.install.slice(0, 512) } : {}),
         ...(reason ? { priority: { for: "release" as const, reason } } : {}),
         ...(o.mcp ? { mcp: { install: o.mcp.install.slice(0, 512) } } : {}),
         ...whereOf(o.kind, o.where),

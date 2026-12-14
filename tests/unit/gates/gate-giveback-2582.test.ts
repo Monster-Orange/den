@@ -77,7 +77,11 @@ type Rig = ReturnType<typeof rig>;
 const run = (
   t: Rig,
   actor = "agent:coder",
-  o: { tracked?: boolean; kind?: "browser" | "cpu" } = {},
+  o: {
+    tracked?: boolean;
+    kind?: "browser" | "cpu";
+    install?: string | null;
+  } = {},
 ) => {
   const e = t.store.ask({
     kind: o.kind ?? "browser",
@@ -87,6 +91,7 @@ const run = (
     estimateMin: 12,
     agent: true,
     actor,
+    ...(o.install === null ? {} : { install: o.install ?? "/x/den-state" }),
   });
   if (t.store.get(e.id)?.grantedAt) {
     t.store.setRunPid(e.id, PGID, { group: PGID, cmd: "/usr/bin/node" });
@@ -162,6 +167,27 @@ describe("a stopped holder's silent overrun slot is given back (issue 2582)", ()
     t.advance(60 * MIN);
     await t.n.tick();
     expect(t.store.get(held.id)?.grantedAt).toBeTruthy();
+  });
+
+  it.each([
+    ["another install's same-named agent", "/y/other-state"],
+    ["an entry with no install recorded", null],
+  ])("%s keeps its slot, its run not signalled", async (_name, install) => {
+    const t = rig({ lead: "boss" });
+    const held = run(t, "agent:coder", { install });
+    t.advance(60 * MIN);
+    await t.n.tick();
+    expect(t.store.get(held.id)?.grantedAt).toBeDefined();
+    expect(t.signals).toEqual([]);
+    expect(t.audits).toEqual([]);
+  });
+
+  it("another install's overrun tells nobody here", async () => {
+    const t = rig({ idle: false, lead: "boss" });
+    run(t, "agent:coder", { install: "/y/other-state" });
+    t.advance(60 * MIN);
+    await t.n.tick();
+    expect(t.relayed).toEqual([]);
   });
 
   it("the Setting: default 10, at least 1", () => {
