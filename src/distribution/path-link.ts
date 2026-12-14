@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
+import { writeFileAtomic } from "../shared/atomic-write";
 
 export type CliLinkState =
   | "linked"
@@ -95,9 +96,7 @@ export function linkCli(ask: CliLinkAsk): CliLinkResult {
     if (old === null || fs.existsSync(old)) return { state: "taken", file };
   }
   try {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.rmSync(file, { force: true });
-    fs.writeFileSync(file, script(target), { mode: 0o755, flag: "wx" });
+    writeFileAtomic(file, script(target), { mode: 0o755 });
   } catch {
     return { state: "failed", file };
   }
