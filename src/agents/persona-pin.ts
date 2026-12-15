@@ -1,7 +1,10 @@
 import { createHash } from "crypto";
 import * as fs from "fs";
 import { DEFAULT_PACK_GUARDRAILS } from "../shared/agents/guardrails.js";
-import { pinnedHubPersona } from "../shared/agents/hub-personas.js";
+import {
+  offeredByTheSameHub,
+  pinnedHubPersona,
+} from "../shared/agents/hub-personas.js";
 import type { Persona } from "../shared/agents/personas.js";
 import type { AgentRecord } from "../shared/agents/records.js";
 
@@ -28,7 +31,7 @@ export function recordedPersonaFields(
   };
 }
 
-export function pinnedPersona(
+function pinnedPersona(
   stateDir: string,
   rec: AgentRecord | null | undefined,
 ): Persona | undefined {
@@ -44,10 +47,25 @@ export function pinnedPersona(
     : undefined;
 }
 
+const movesWithHub = (p: Persona) => p.origin === "hub";
+
 export function personaFor(
   d: { stateDir: () => string },
-  rec: AgentRecord,
+  rec: AgentRecord | null,
   all: Map<string, Persona>,
+  asked = rec?.persona ?? "",
 ): Persona | undefined {
-  return pinnedPersona(d.stateDir(), rec) ?? all.get(rec.persona);
+  const now = all.get(rec?.persona ?? asked);
+  const kept = pinnedPersona(d.stateDir(), rec);
+  if (!rec || !kept) return now;
+  const moves =
+    now &&
+    movesWithHub(now) &&
+    offeredByTheSameHub(
+      d.stateDir(),
+      rec.persona,
+      rec.personaPin!,
+      rec.personaHash!,
+    );
+  return moves ? now : kept;
 }

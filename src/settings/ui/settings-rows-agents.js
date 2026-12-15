@@ -749,6 +749,19 @@ export const AGENT_ROWS = [
       ctx.post({ hub_delivery_loop: v === true ? null : false }),
   },
   {
+    id: "agents.hub_skills",
+    category: "hub",
+    label: "Skills from Hub",
+    description:
+      "On, Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none.",
+    keywords: ["hub", "skills", "company", "agents"],
+    scope: "user",
+    keys: ["hub_skills"],
+    control: { type: "toggle" },
+    read: (ctx) => ctx.data.hub_skills === true,
+    write: (v, ctx) => ctx.post({ hub_skills: v === true }),
+  },
+  {
     id: "agents.hub_delivery_max_queue_days",
     category: "hub",
     label: "Hub items kept for",

@@ -1490,7 +1490,7 @@ export interface ResolvedAgentsConfig {
   maxSubagents?: number;
   subagentsRespectLoadHold?: boolean;
   restartAfterUpdate?: boolean;
-  skillPacks?: { den: unknown; user: unknown };
+  skillPacks?: { den: unknown; user: unknown; hub?: unknown[] };
   maxPerProject: number;
   mode?: InstallMode;
   modeFrom?: InstallModeFrom;
@@ -1689,7 +1689,7 @@ export function readAgentsConfig(
     () => userCoach(out.coach, u.agents?.coach, judgeOn === true),
     path.relative(ROOT, USER_CONFIG_PATH),
   );
-  out.skillPacks = { den: c.skill_packs, user: u.skill_packs };
+  out.skillPacks = { den: c.skill_packs, user: u.skill_packs, hub: [c, u].map((x) => (x as { hub?: unknown }).hub) };
   out.maxSubagents ??= SUBAGENTS_PER_AGENT_SLOT * out.maxConcurrent;
   out.subagentsRespectLoadHold ??= true;
   out.restartAfterUpdate ??= true;

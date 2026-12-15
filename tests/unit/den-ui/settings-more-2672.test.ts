@@ -113,6 +113,20 @@ describe("den-ui settings shell: More", () => {
     ]);
   });
 
+  it("tells search that a row behind a fold sits under More", () => {
+    const h = shell([row("a"), row("s1", { fold: "Pick (1)" })]);
+    const entries = JSON.parse(
+      (/data-dn-entries="([^"]*)"/.exec(h)?.[1] ?? "[]").replace(
+        /&quot;/g,
+        '"',
+      ),
+    );
+    expect(entries).toEqual([
+      { id: "a", label: "A" },
+      { id: "s1", label: "S1", more: true },
+    ]);
+  });
+
   it("heads each run of rows that share a heading", () => {
     const h = shell([
       row("a", { heading: "One" }),

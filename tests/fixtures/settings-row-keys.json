@@ -212,6 +212,12 @@
     "scope": "user",
     "keys": []
   },
+  "agents.hub_skills": {
+    "scope": "user",
+    "keys": [
+      "hub_skills"
+    ]
+  },
   "agents.instruction_share": {
     "scope": "user",
     "keys": [

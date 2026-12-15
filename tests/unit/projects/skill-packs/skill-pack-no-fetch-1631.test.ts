@@ -18,7 +18,7 @@ import {
   readSkillPacksConfig,
 } from "../../../../src/projects/skill-packs/launch";
 import { readPacks } from "../../../../src/projects/skill-packs/pin";
-import { skillPacksPrompt } from "../../../../src/shared/agents/den-claude";
+import { skillPacksPrompt } from "../../../../src/shared/agents/skill-launch";
 
 const PACKS_DIR = path.resolve(__dirname, "../../../../skill-packs");
 
