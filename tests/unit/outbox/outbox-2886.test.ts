@@ -223,3 +223,33 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
     expect(saved.find((m) => m.id === id)).toMatchObject({ state: "failed", reason: "no-route" });
   });
 });
+
+describe("outbox: a broken route is tried again after a while (issue 2886)", () => {
+  it("is skipped until brokenMs has passed, then used again", async () => {
+    const socket = fakeRoute("socket");
+    const typing = fakeRoute("typing", false);
+    socket.failWith = "socket-refused";
+    const clock = { t: 1_000_000 };
+    let n = 0;
+    const outbox = createOutbox({
+      store: memoryStore(),
+      routes: [socket, typing],
+      now: () => clock.t,
+      newId: () => `m${++n}`,
+      brokenMs: 60_000,
+    });
+    outbox.send(AGENT, "one");
+    await outbox.tick(AGENT);
+    expect(outbox.brokenRoutes(AGENT)).toHaveLength(1);
+    socket.failWith = null;
+    clock.t += 30_000;
+    outbox.send(AGENT, "two");
+    await outbox.tick(AGENT);
+    expect(socket.sent).toHaveLength(0);
+    clock.t += 31_000;
+    outbox.send(AGENT, "three");
+    await outbox.tick(AGENT);
+    expect(socket.sent.map((s) => s.id)).toEqual(["m3"]);
+    expect(outbox.brokenRoutes(AGENT)).toEqual([]);
+  });
+});
