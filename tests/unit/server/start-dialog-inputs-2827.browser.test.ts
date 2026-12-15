@@ -84,6 +84,11 @@ describe("the Start an agent pop-up's text boxes (issue 2827)", () => {
           expect([sel, got.padding[3]]).toEqual([sel, want.padding[3]]);
           expect([sel, got.textTransform]).toEqual([sel, "none"]);
         }
+        const caption = await p.$eval("#ag-name-t", (e) => {
+          const c = getComputedStyle(e);
+          return [c.fontSize, c.lineHeight.replace(/(\.\d)\d+/, "$1")];
+        });
+        expect(caption).toEqual(["11px", "16px"]);
         if (SHOTS) {
           await p.locator("#ag-folder-h").scrollIntoViewIfNeeded();
           await p.screenshot({
