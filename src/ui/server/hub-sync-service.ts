@@ -132,6 +132,9 @@ export function startProjectSync(checkSeconds: number): void {
     void s.tick();
     void retryDenUrlTellNow();
     followHubMoveNow();
+    void import("./release-shipped-start.js")
+      .then((m) => m.reportShippedNow(hubAndToken))
+      .catch(() => undefined);
     void import("../../hub-link/hub-create-routes.js")
       .then((m) => m.settleAllHubCreates())
       .catch(() => undefined);

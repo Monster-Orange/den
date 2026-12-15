@@ -1,4 +1,5 @@
 import { rememberSecretValues } from "../../secrets/secret-values.js";
+import { requireProject } from "./require-project.js";
 import { repoHasRuntime } from "../repo-kind.js";
 import { effectiveLocalCommands } from "../stacks/manifest-commands.js";
 import { serviceSecretEnvSpec, startsService } from "./service-secret-spec.js";
@@ -799,9 +800,9 @@ export function canonicalServiceAddress(
 ): string {
   const candidates = serviceAliasCandidates(address, workspaceName);
   if (candidates.length > 1) {
-    const ws = namedWorkspace(workspaceName)?.name ?? "default";
+    const ws = namedWorkspace(workspaceName)?.name;
     throw new Error(
-      `"${address}" is ambiguous in project "${ws}": ${candidates.join(", ")}; name one of them`,
+      `"${address}" is ambiguous${ws ? ` in project "${ws}"` : ""}: ${candidates.join(", ")}; name one of them`,
     );
   }
   return candidates[0] ?? address;
@@ -1357,12 +1358,13 @@ function repoStartedFallback(
   if (!repoEntry || repoEntry.subsystem === resolved.subsystem) return null;
   const manifest = readManifest(resolved.repoPath);
   if (!manifest) return null;
+  const project = requireProject(workspace);
   if (
     effectiveLocalCommands(
       manifest,
       resolved.subsystem,
       resolved.repoName,
-      workspace ?? "default",
+      project,
     )["up"]
   )
     return null;
@@ -1370,7 +1372,7 @@ function repoStartedFallback(
     manifest,
     repoEntry.subsystem,
     resolved.repoName,
-    workspace ?? "default",
+    project,
   );
   if (!repoCommands["up"]) return null;
   if (command === "up")
@@ -1420,7 +1422,7 @@ export function previewServiceSecretEnv(
           manifest,
           resolved.subsystem,
           resolved.repoName,
-          workspace ?? "default",
+          requireProject(workspace),
         )[command]
       : undefined;
   const compose = synthesized
@@ -1473,7 +1475,7 @@ export function previewUpSettle(
   const record = findDaemonByAddress(resolved.address);
   const legacy = !!record && isLegacyRecord(record);
   if (record && !legacy) return null;
-  const facts = serviceProcessFacts(resolved, workspace ?? "default");
+  const facts = serviceProcessFacts(resolved, requireProject(workspace));
   if (!facts.upCommand) return null;
   if (!legacy && (!facts.plain || !facts.port)) return null;
   const verdict = adoptLegacyProcess({
@@ -1517,11 +1519,14 @@ export function previewServiceCommand(
   const resolved = resolveService(address, workspace);
   if (!resolved) {
     const candidates = serviceAliasCandidates(address, workspace);
+    const project = workspace ?? getFocusedWorkspaceName();
     return {
       kind: "error",
       address,
       note:
-        `service "${address}" not found in project "${workspace ?? "default"}"` +
+        (project
+          ? `service "${address}" not found in project "${project}"`
+          : `service "${address}" not found: name a project`) +
         (candidates.length > 1
           ? `; it is ambiguous: ${candidates.join(", ")}`
           : ""),
@@ -1534,7 +1539,7 @@ export function previewServiceCommand(
         manifest,
         resolved.subsystem,
         resolved.repoName,
-        workspace ?? "default",
+        requireProject(workspace),
       )
     : {};
   if (own[command] || (command === "restart" && own["up"]))
@@ -1588,7 +1593,7 @@ export function runServiceCommand(
     force = false,
   } = options;
   const runtime = options.runtime ?? "daemon";
-  const workspace = options.workspace ?? getFocusedWorkspaceName() ?? "default";
+  const workspace = requireProject(options.workspace);
 
   const { sharedEnv, env } = commandServiceEnv(optionEnv);
   const tabEnv = setValues(sharedEnv);

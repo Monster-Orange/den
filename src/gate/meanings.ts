@@ -24,6 +24,7 @@ export type GateSettingKey =
   | "mcp_lapse_minutes"
   | "mcp_grace_minutes"
   | "waiter_return_minutes"
+  | "holder_silent_minutes"
   | "box_check_timeout_seconds"
   | "box_recheck_seconds"
   | "browser_requires_container"
@@ -80,6 +81,8 @@ export const GATE_MEANINGS: Record<
       "Minutes without a renewal, past its estimate and grace, before an agent's slot goes to the next",
     mcp_grace_minutes:
       "Minutes past its estimate an unrenewed agent slot still holds",
+    holder_silent_minutes:
+      "Minutes a stopped holder's command must be silent before Den gives back its slot, past twice the estimate",
     waiter_return_minutes:
       "Minutes a waiting run keeps its place in line after it ends, such as in a restart (0: it loses its place at once)",
     box_check_timeout_seconds:
@@ -146,6 +149,8 @@ export const GATE_MEANINGS: Record<
       "Minutos sin renovar, pasada su estimación y el margen, antes de que el turno de un agente pase al siguiente",
     mcp_grace_minutes:
       "Minutos pasada su estimación que aún dura un turno de agente sin renovar",
+    holder_silent_minutes:
+      "Minutos sin salida de la orden de un titular detenido antes de que Den recupere su turno, pasado el doble de la estimación",
     waiter_return_minutes:
       "Minutos que una ejecución en espera conserva su lugar en la fila después de terminar, por ejemplo en un reinicio (0: lo pierde al instante)",
     box_check_timeout_seconds:
@@ -208,6 +213,8 @@ export const GATE_MEANINGS: Record<
       "見積もりと猶予を過ぎて更新がないまま何分でエージェントの枠が次に移るか",
     mcp_grace_minutes:
       "更新のないエージェントの枠が見積もりを過ぎても保たれる時間（分）",
+    holder_silent_minutes:
+      "停止した保持者のコマンドが何分間出力しなければ Den が枠を回収するか（見積もりの2倍を過ぎた後）",
     waiter_return_minutes:
       "待っている実行が再起動などで終わったあと、列の順番を何分保つか（0: すぐに失う）",
     box_check_timeout_seconds:

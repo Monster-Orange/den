@@ -667,14 +667,15 @@ export function listedSessions(
             ...(why.has(rec.id) ? { waitingWhy: why.get(rec.id) } : {}),
           }
         : {}),
-      ...(r.trustWait && s && !s.exited
-        ? { waiting: true, waitingWhy: "trust" }
+      ...((r.trustWait || r.accountWait) && s && !s.exited
+        ? { waiting: true, waitingWhy: r.trustWait ? "trust" : "account" }
         : {}),
       ...(doing.has(rec.id) &&
       s &&
       !s.exited &&
       !waiting.has(rec.id) &&
-      !r.trustWait
+      !r.trustWait &&
+      !r.accountWait
         ? { activity: doing.get(rec.id) }
         : {}),
       ...(r.trustDeclined ? { trustDeclined: true as const } : {}),

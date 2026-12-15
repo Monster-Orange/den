@@ -89,11 +89,8 @@ import {
   sandboxSetting,
 } from "../shared/agents/sandbox.js";
 import { agentSandboxInput, agentsMayReadTrail } from "../agents/agent-ops.js";
-import { localDateTime } from "../shared/local-time.js";
-import {
-  readRestartsWaiting,
-  type RestartsWaiting,
-} from "../shared/agents/restarts-waiting.js";
+import { waitingLines } from "./waiting-lines.js";
+export { restartsWaitingLines } from "./waiting-lines.js";
 import {
   readTestResolveState,
   testResolveDoctorLine,
@@ -502,19 +499,6 @@ export function approvalsLines(read: () => boolean): {
       problem: true,
     };
   }
-}
-
-export function restartsWaitingLines(
-  read: () => RestartsWaiting | null,
-): string[] {
-  const w = read();
-  if (!w || w.waiting <= 0) return [];
-  const names = w.ids.slice(0, 5).join(", ");
-  const more = w.ids.length > 5 ? ` and ${w.ids.length - 5} more` : "";
-  return [
-    "",
-    `  ℹ ${w.waiting} agent${w.waiting === 1 ? "" : "s"} waiting to restart, a few at a time (as of ${localDateTime(w.at)}): ${names}${more}`,
-  ];
 }
 
 export function doctorNotes(cli: string, configured: boolean): string[] {
@@ -2671,10 +2655,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   for (const l of formatDoctor(rows, readBrand().name)) console.log(l);
   const held = approvalsLines(() => readMcpConfig().approvals);
   for (const l of [...held.lines, ...featureLines()]) console.log(l);
-  for (const l of restartsWaitingLines(() =>
-    readRestartsWaiting(getStateDir()),
-  ))
-    console.log(l);
+  for (const l of waitingLines(getStateDir())) console.log(l);
   const owner = await ownerCheck();
   console.log("");
   console.log(ownerLine(owner));

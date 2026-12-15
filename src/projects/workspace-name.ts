@@ -37,6 +37,8 @@ export function projectDisplayName(
     : workspaceDisplayName(slug, cfg);
 }
 
+export const LEGACY_DEFAULT = "default";
+
 export function workspaceNameRefusal(
   name: string | undefined,
   existing: Record<string, Named>,
@@ -50,6 +52,8 @@ export function workspaceNameRefusal(
     return `name must be ${WORKSPACE_NAME_MAX} characters or fewer`;
   const slug = workspaceSlug(n);
   if (!slug) return "name needs at least one letter or digit";
+  if (slug === LEGACY_DEFAULT)
+    return "the default is a setting, not a project's name: pick another name";
   for (const [key, cfg] of Object.entries(existing)) {
     if (
       key === slug ||

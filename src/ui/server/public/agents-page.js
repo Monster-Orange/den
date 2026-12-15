@@ -68,7 +68,7 @@ export {
   modeTagHtml,
   stopReason,
 } from "/agents-rows.js";
-import { MOVED_KEY, STOPPED_OPEN_KEY, fitListFloor, inView, loadGroups, paintList, placeHelperToggles, showProject, switchToProjectOf, visibleRows } from "/agents-list.js";
+import { MOVED_KEY, OTHER_GROUPS_OPEN_KEY, STOPPED_OPEN_KEY, fitListFloor, inView, loadGroups, paintList, placeHelperToggles, showProject, switchToProjectOf, visibleRows } from "/agents-list.js";
 import { freshLine, refresh, repaintNames } from "/agents-data.js";
 import { focusTerm, paintLayout, termTheme } from "/agents-layout.js";
 import { VIEWS_KEY, claimSize, connect, keepInTab, refit, remeasure } from "/agents-term.js";
@@ -137,9 +137,12 @@ function setBy(by) {
   paintList();
 }
 
-function saveStoppedOpen(open) {
+function saveDetailsOpen(details, open) {
+  const key = details.hasAttribute("data-stopped")
+    ? STOPPED_OPEN_KEY
+    : OTHER_GROUPS_OPEN_KEY;
   try {
-    localStorage.setItem(STOPPED_OPEN_KEY, open ? "1" : "0");
+    localStorage.setItem(key, open ? "1" : "0");
   } catch {
     /* empty */
   }
@@ -2680,9 +2683,11 @@ export async function mountAgentsPage(root) {
     if (by) setBy(by.dataset.by);
   });
   root.querySelector("#agl").addEventListener("click", (e) => {
-    const sum = e.target.closest("details[data-stopped] > summary");
+    const sum = e.target.closest(
+      "details:is([data-stopped], [data-groups-other]) > summary",
+    );
     if (sum) {
-      saveStoppedOpen(!sum.parentElement.open);
+      saveDetailsOpen(sum.parentElement, !sum.parentElement.open);
       return;
     }
     const now = e.target.closest("button[data-rs-now]");

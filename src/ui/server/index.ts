@@ -1,5 +1,5 @@
-
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
+import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
 import {
   takeTestInstallLaunchFlag,
@@ -67,6 +67,7 @@ import {
   notificationDeps,
 } from "../../notifications/notification-service.js";
 import type { UpdateWait } from "../../updates/update-check.js";
+import { gateHolderDeps } from "./gate-holder.js";
 
 import {
   isUpdateAsk,
@@ -4517,18 +4518,18 @@ function approvalDeps(): ApprovalDeps {
   if (approvals) return approvals;
   const actions = heldActionsPlus(() => approvals?.queue, {
     rules: () => processPathRules(getStateDir()),
-    validate: (m) => validateManifest(m),
+    validate: validateManifest,
     workspaceCreateRefusal,
-    createWorkspace: (name) => createWorkspace(name, { services: {} }),
+    createWorkspace: (n) => createWorkspace(n, { services: {} }),
     resolveWorkspace: resolveWorkspaceInput,
-    activateWorkspace: (name) => activateWorkspace(name),
-    workspaceActive: (name) => isWorkspaceActive(name),
+    activateWorkspace,
+    workspaceActive: isWorkspaceActive,
     workspaceExists: (name) =>
       Object.prototype.hasOwnProperty.call(
         readWorkspacesFile().workspaces ?? {},
         name,
       ),
-    defaultWorkspace: () => getFocusedWorkspaceName() ?? "default",
+    defaultWorkspace: requireProject,
     serviceTarget: (service, ws) => {
       const resolved = resolveService(service, ws);
       if (!resolved)
@@ -10833,14 +10834,10 @@ void CRASH_GATE.then(() => {
         m.startGateNotices({
           store: gates,
           docker: realDocker(),
-          install: path.resolve(getStateDir()),
-          projectOf: (agent) =>
-            readAgentRecord(getStateDir(), agent)?.workspace ?? null,
           relay: async (dv) =>
             (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
-          bell: (n) => {
-            notificationDeps().store.add(n);
-          },
+          bell: (n) => void notificationDeps().store.add(n),
+          ...gateHolderDeps(),
           log: (l) => serverLog(`  ${l}`, "warn"),
         }),
       );

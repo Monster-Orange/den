@@ -3,7 +3,6 @@ import type {
   HubProjectChoice,
   HubProjectLink,
 } from "./hub-project-link.js";
-import { isCatchAllProject } from "../projects/catch-all-project.js";
 import type { NotificationStore } from "../notifications/notifications.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import { agentPrincipalOf, auditActorOf } from "../sign-in/request-guard.js";
@@ -29,7 +28,7 @@ export interface HubLinkAllDeps {
 const MAX_LINKS = 200;
 
 const linkable = (d: HubLinkAllDeps) =>
-  d.projects().filter((p) => !isCatchAllProject(p) && !d.empty?.(p));
+  d.projects().filter((p) => !d.empty?.(p));
 
 export function hubMatchOf(
   suggestions: Suggestion[],

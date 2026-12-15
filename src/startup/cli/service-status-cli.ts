@@ -59,7 +59,11 @@ import { takeWorkspaceFlags } from "../../shared/cli/flag-parser.js";
 import { buildSetupPlan, renderClonePlan } from "../../projects/clone-plan.js";
 import * as fs from "fs";
 import * as nodePath from "path";
-import { getDistRoot } from "../../shared/paths.js";
+import { getDistRoot, getEngineRoot } from "../../shared/paths.js";
+import {
+  coveredTools,
+  setupClonedDependencies,
+} from "../../doctor/setup-deps-host.js";
 import {
   printJson,
   quietStdout,
@@ -421,7 +425,10 @@ export class DenCliServiceStatus extends DenCliServices {
       process.env.DEN_WORKSPACE_OVERRIDE = ws;
     } else if (!this.pickTargetWorkspace("setup", args)) return;
 
+    const covered =
+      process.env.DEN_SETUP_DEPS === "1" ? coveredTools(getEngineRoot()) : null;
     this.cloneMissingManagedRepos();
+    if (covered) await setupClonedDependencies(getEngineRoot(), covered);
 
     const services = getWorkspaceServices();
     if (services.length === 0) {
@@ -440,10 +447,11 @@ export class DenCliServiceStatus extends DenCliServices {
     };
     const unmatched = names.filter((n) => !services.some((s) => matches(n, s)));
     if (unmatched.length > 0) {
-      const ws = getActiveWorkspace()?.name ?? "default";
+      const ws = getActiveWorkspace()?.name;
+      const why = ws ? `Not in project ${ws}` : "Name a project";
       console.error(
         chalk.red(
-          `\n  ✗ Not in project ${ws}: ${unmatched.join(", ")}. Nothing was set up.\n`,
+          `\n  ✗ ${why}: ${unmatched.join(", ")}. Nothing was set up.\n`,
         ),
       );
       process.exitCode = 1;

@@ -382,7 +382,6 @@
     "org.title": "組織: {title}",
     "org.titleId": "組織: {title} ({id})",
     "ws.all": "すべてのアクティブ",
-    "ws.focus": "CLI の既定",
     "ws.hubChip": "Hub: {name}",
     "ws.hubChipCo": "{company} · {name}",
     "ws.hubChipTip": "{company}（{host}）に接続中。このプロジェクト: {name}。",
@@ -393,10 +392,21 @@
     "ws.hubTip":
       "このプロジェクトのエージェントは Hub の作業をこの Hub プロジェクトに保存します。プロジェクト設定で変更できます。",
     "ws.noServices": "このプロジェクトにはまだサービスがありません",
+    "ws.defaultTag": "(デフォルト)",
+    "pj.legacyRemoved": "空の default プロジェクトを削除しました。",
+    "dlg.legacyT": "プロジェクト「default」の名前を変更しますか?",
+    "dlg.legacy":
+      "「デフォルト」はプロジェクトを指す設定になり、プロジェクト名ではなくなりました。",
+    "dlg.legacyName": "新しい名前",
+    "dlg.legacyKeep": "このまま",
+    "ws.noProjects": "まだプロジェクトはありません。",
+    "ws.noneYet": "プロジェクトなし",
+    "ws.projectIs": "プロジェクトは、一緒に作業するリポジトリ、サービス、エージェントをまとめたものです。",
+    "ws.askAgent": "__DEN_TITLE__ エージェントに設定を頼む",
     "ws.focusTip":
-      "プロジェクトを指定しないと CLI のコマンドはここで実行されます。上部バーでプロジェクトを選ぶと、それが CLI の既定にもなります。",
+      "プロジェクトを指定しないと CLI のコマンドはここで実行されます。上部バーでプロジェクトを選ぶと、それがデフォルトにもなります。",
     "ws.pickTip":
-      "ここでプロジェクトを選ぶと CLI の既定にもなり、__DEN_CLI__ のコマンドはそこで実行されます。",
+      "ここでプロジェクトを選ぶとデフォルトにもなり、__DEN_CLI__ のコマンドはそこで実行されます。",
     "ws.none": "アクティブなプロジェクトはありません",
     "pc.title": "{name} の色",
     "pc.help":
@@ -426,16 +436,16 @@
     "set.workspace.active": "有効",
     "set.workspace.active.d":
       "このプロジェクトのサービスを実行できるかどうか。無効にするとサービスを止め、ほかはそのまま残します。",
-    "set.workspace.cli_default": "CLI の既定",
-    "set.workspace.cli_default.d":
-      "プロジェクトを指定しないときに den コマンドが使うプロジェクト。",
+    "set.workspace.cli_default": "デフォルトプロジェクト",
+    "set.workspace.cli_default.d": "プロジェクトを指定しないときに使われます。",
+    "set.projects.default": "デフォルトプロジェクト",
+    "set.projects.default.d": "プロジェクトを指定しないときに使われます。",
     "set.workspace.delete": "プロジェクトを削除",
     "set.workspace.delete.d":
       "このプロジェクトを Den から外します。フォルダー、リポジトリ、エージェントも消すかは選べます。",
     "set.ui.pa.on": "有効: サービスを実行できます",
     "set.ui.pa.off": "無効",
-    "set.ui.pa.isDefault": "CLI の既定のプロジェクトです",
-    "set.ui.pa.keepDefault": "既定のプロジェクトは削除できません",
+    "set.ui.pa.isDefault": "これはデフォルトのプロジェクトです",
     "set.workspace.colour.d":
       "このプロジェクトのエージェント、タブ、「宛先」の行、上部バーの表示に使う色です。「自動」なら毎回同じ色が選ばれます。あなただけのもので、共有も Hub への送信もされません。",
     "ws.manage": "プロジェクトを管理…",
@@ -487,9 +497,9 @@
     "ws.viewTitle":
       "表示: すべてのページに表示する範囲 ({ws})。表示の絞り込みだけで、何も起動・停止・ルーティングしません。",
     "ws.viewTitleFocus":
-      "表示: 各ページに出るもの ({ws})。起動・停止・ルーティングは行いません。CLI の既定: {focus}。",
+      "表示: 各ページに出るもの ({ws})。起動・停止・ルーティングは行いません。デフォルトプロジェクト: {focus}。",
     "ws.viewFailed": "表示を変更できませんでした: {msg}",
-    "ws.focusFailed": "フォーカスを設定できませんでした: {msg}",
+    "ws.focusFailed": "デフォルトプロジェクトを変更できませんでした: {msg}",
     "org.n": "{n} 個のプロジェクト",
     from: "{d} から",
     "act.pin": "ピン留め",
@@ -689,8 +699,10 @@
     "dlg.close": "閉じる",
     "dlg.keep": "残す",
     "dlg.delete": "削除",
-    "dlg.delProjT": "プロジェクトを削除しますか?",
-    "dlg.delProj": "プロジェクト「{ws}」を削除しますか?",
+    "dlg.delProjT": "「{ws}」を削除しますか?",
+    "dlg.delEmpty": "リポジトリもエージェントもありません。",
+    "dlg.delRest": "次に、フォルダー、リポジトリ、エージェントの扱いを選びます。",
+    "dlg.cliNext": "新しいデフォルトプロジェクト",
     "dlg.dirT": "フォルダーも削除しますか?",
     "dlg.dir":
       "このマシンからプロジェクトのディレクトリも削除しますか?\n\n{dir}\n\nディレクトリ内のファイルはすべて削除されます。プッシュしていないコミットは失われます。",
@@ -1328,6 +1340,12 @@
       "待っているテスト実行が終わったあと順番を保つ時間（分）",
     "set.server.gate_waiter_return.d":
       "待っているテスト実行が順番を手放さずに終わったとき（再起動や、ウィンドウを閉じたとき）、列の順番をこの時間保ちます。もう一度実行すると、その順番に戻ります。過ぎると順番は手放され、次に頼んだときにそのことを伝えます。0: すぐに手放す。__DEN_CLI__ gate settings --waiter-return-minutes 10",
+    "set.server.gate_holder_silent":
+      "停止した保持者の無出力の実行を終了するまでの時間（分）",
+    "set.server.gate_holder_silent.d":
+      "エージェントが停止中またはダイアログ待ちで、実行が見積もりの2倍を過ぎ、この時間出力がなければ枠を失います。Den がコマンドを止め、次の実行が始まります。__DEN_CLI__ gate settings --holder-silent-minutes 10",
+    "bell.m.gateGivenBack":
+      "Den が {name} の {kind} ゲート枠「{label}」を終了しました: 保持者が停止し、実行が超過しました。",
     "set.server.gate_class_order": "順番のクラス(高い順)",
     "set.server.gate_class_order.d":
       "カンマ区切りで、たとえば release, lane, other。高いクラスの待機中の実行が先に始まり、同じクラスの中では先着順です。順番を持っている実行は止まりません。空なら全員が先着順です。__DEN_CLI__ gate settings --class-order release,lane,other",
@@ -2348,6 +2366,7 @@
     "ag.grp.messageName": "Hub で {group} にメッセージ",
     "ag.grp.empty": "この Den で動いているメンバーはいません。",
     "ag.grp.notIn": "グループなし",
+    "ag.grp.other": "その他のグループ ({n})",
     "ag.mcp.restarting": "{id} は次の待機時に同じ会話で再起動します。",
     "ag.det.label": "{id} の詳細",
     "ag.det.close": "閉じる",
@@ -3205,7 +3224,6 @@
     "pe.desc": "1行の説明",
     "pe.cat": "カテゴリー",
     "pe.copy": "{n}（コピー）",
-    "pe.saved": "{n} を保存しました",
     "pe.ro": "ここでは読み取り専用です。複製すると自分用のコピーを作れます。",
     "pf.search": "名前、ロール、説明でペルソナを検索",
     "pf.cat": "カテゴリー",
@@ -3281,6 +3299,7 @@
     "ag.waiting.input": "入力待ち",
     "ag.waiting.asked": "質問があります",
     "ag.waiting.trust": "待機中: このフォルダを信頼しますか?",
+    "ag.waiting.account": "待機中: 別のログインの会話",
     "ag.band.needs": "対応が必要",
     "ag.band.done": "完了・未確認",
     "ag.band.working": "作業中",
@@ -3294,10 +3313,12 @@
     "ag.why.asked": "質問",
     "ag.why.approval": "承認",
     "ag.why.trust": "フォルダの信頼",
+    "ag.why.account": "別のログイン",
     "ag.whyLong.permission": "許可を求めています",
     "ag.whyLong.asked": "質問しています",
     "ag.whyLong.approval": "承認を待っています",
     "ag.whyLong.trust": "フォルダの信頼を求めています",
+    "ag.whyLong.account": "使うログインの選択を求めています",
     "ag.tag.server": "サーバー", // words-ok: the approved mock's "Server" tag
     "ag.sub.needs": "対応が必要 {n}",
     "ag.sub.needsOne": "対応が必要 {n}",
@@ -3433,6 +3454,7 @@
     "bell.m.unaskedExit":
       "{name} は Den が求めていないのに終了しました (終了コード {code}): {why}",
     "bell.m.trust": "{name}: 待機中: このフォルダを信頼しますか?",
+    "bell.m.accountWaiting": "{n}件のエージェントが別ログインの会話で停止中",
     "bell.m.trustDeclined":
       "{name}: 開始しませんでした: このフォルダは信頼されていません。再開して Yes を選んでください。",
     "bell.m.policyRan": "{name} が許可を求めずに実行しました: {what}",
@@ -3747,7 +3769,6 @@
     "ag.revoked": "トークン失効",
     "ag.revokedTip":
       "トークンが失効しました（web logout --all）。新しいトークンを渡すには停止して再開するか、もう一度開始してください",
-    "ag.ended": "このターミナルは終了しました。記録は再開か削除まで残ります。",
     "ag.switched": "{p} に切り替えました",
     "ag.exitedLine": "[ターミナルが終了しました{code}]",
     "ag.refusedUnknown": "サーバーがターミナルを拒否しました",
@@ -3828,6 +3849,7 @@
     "sa.manual": "エージェントの各手順はコマンドでもできます。ターミナルで：",
     "sa.runsOn": "実行するランタイム",
     "sa.openAgents": "エージェントで開く",
+    "sa.newProject": "新しいプロジェクト",
     "sa.saved": "保存しました。次回の起動から使われます。",
     "co.tabs": "エージェントの表示",
     "co.tab.terminal": "ターミナル",
@@ -4433,10 +4455,10 @@
     "pj.activateFirst": "先にこのプロジェクトを有効にしてください",
     "pj.noManaged": "このプロジェクトに管理対象のサービスはありません",
     "pj.active": "アクティブ",
-    "pj.makeDefault": "CLI の既定にする",
+    "pj.makeDefault": "デフォルトにする",
     "pj.deactivateLc": "無効にする",
     "pj.activateLc": "有効にする",
-    "pj.activateDefault": "有効にして CLI の既定にする",
+    "pj.activateDefault": "有効化してデフォルトにする",
     "pj.openGraph": "グラフで開く →",
     "pj.moreProject": "このプロジェクトのその他の操作",
     "pj.setup": "プロジェクト設定",
@@ -5447,7 +5469,6 @@
     "svc.ws.added": "（追加済み）",
     "svc.ws.nameRequired": "名前を入力してください",
     "svc.ws.created": "✓「{name}」を作成しました",
-    "svc.ws.keepDefault": "default は削除できません",
     "svc.ws.deleted": "✓「{name}」を削除しました",
     "svc.ws.pickRepo": "リポジトリを選んでください",
     "svc.ws.addedRepo": "✓ {repo} を追加しました",

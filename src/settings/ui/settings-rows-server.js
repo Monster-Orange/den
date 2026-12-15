@@ -8,6 +8,7 @@ import {
 import { renderAddress } from "./settings-ui-address.js";
 import { drawRestart } from "./settings-ui-access.js";
 import { GITHUB_WATCH_ROWS } from "./settings-rows-github.js";
+import { GATE_HOLD_ROWS } from "./settings-rows-gate-hold.js";
 import { GATE_LOCK_ROWS } from "./settings-rows-gate.js";
 
 export const SERVER_ROWS = [
@@ -913,20 +914,7 @@ export const SERVER_ROWS = [
     read: (ctx) => ctx.data.gate_slots?.mcpGraceMinutes ?? 15,
     write: (v, ctx) => ctx.post({ gate_slots: { mcp_grace_minutes: v } }),
   },
-  {
-    id: "server.gate_waiter_return",
-    category: "server",
-    label:
-      "A waiting test run keeps its place this long after it ends, in minutes",
-    description:
-      "When a waiting test run ends without giving up its place (a restart, or its window closed), its place in line is kept this long. Run again, it takes its place back. After that, the place is let go and the run says so the next time it asks. 0: let go at once. __DEN_CLI__ gate settings --waiter-return-minutes 10",
-    keywords: ["gate", "slot", "queue", "restart", "place", "waiting"],
-    scope: "user",
-    keys: ["gate_slots.waiter_return_minutes"],
-    control: { type: "number", min: 0, max: 1440, step: 1 },
-    read: (ctx) => ctx.data.gate_slots?.waiterReturnMinutes ?? 10,
-    write: (v, ctx) => ctx.post({ gate_slots: { waiter_return_minutes: v } }),
-  },
+  ...GATE_HOLD_ROWS,
   {
     id: "server.gate_class_order",
     category: "server",

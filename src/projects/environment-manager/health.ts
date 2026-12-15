@@ -582,13 +582,14 @@ export async function checkServiceHealth(
     };
   }
 
+  const focused = getFocusedWorkspaceName();
   const compose =
-    env === "local"
+    env === "local" && focused
       ? composeHealthTarget(
           manifest,
           resolved.subsystem,
           resolved.repoName,
-          getFocusedWorkspaceName() ?? "default",
+          focused,
         )
       : null;
   const plan = resolveHealthCheck(
