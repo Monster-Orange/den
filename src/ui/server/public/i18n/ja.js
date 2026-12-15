@@ -1331,6 +1331,12 @@
       "待っているテスト実行が終わったあと順番を保つ時間（分）",
     "set.server.gate_waiter_return.d":
       "待っているテスト実行が順番を手放さずに終わったとき（再起動や、ウィンドウを閉じたとき）、列の順番をこの時間保ちます。もう一度実行すると、その順番に戻ります。過ぎると順番は手放され、次に頼んだときにそのことを伝えます。0: すぐに手放す。__DEN_CLI__ gate settings --waiter-return-minutes 10",
+    "set.server.gate_holder_silent":
+      "停止した保持者の無出力の実行を終了するまでの時間（分）",
+    "set.server.gate_holder_silent.d":
+      "エージェントが停止中またはダイアログ待ちで、実行が見積もりの2倍を過ぎ、この時間出力がなければ枠を失います。Den がコマンドを止め、次の実行が始まります。__DEN_CLI__ gate settings --holder-silent-minutes 10",
+    "bell.m.gateGivenBack":
+      "Den が {name} の {kind} ゲート枠「{label}」を終了しました: 保持者が停止し、実行が超過しました。",
     "set.server.gate_class_order": "順番のクラス(高い順)",
     "set.server.gate_class_order.d":
       "カンマ区切りで、たとえば release, lane, other。高いクラスの待機中の実行が先に始まり、同じクラスの中では先着順です。順番を持っている実行は止まりません。空なら全員が先着順です。__DEN_CLI__ gate settings --class-order release,lane,other",
@@ -2351,6 +2357,7 @@
     "ag.grp.messageName": "Hub で {group} にメッセージ",
     "ag.grp.empty": "この Den で動いているメンバーはいません。",
     "ag.grp.notIn": "グループなし",
+    "ag.grp.other": "その他のグループ ({n})",
     "ag.mcp.restarting": "{id} は次の待機時に同じ会話で再起動します。",
     "ag.det.label": "{id} の詳細",
     "ag.det.close": "閉じる",
@@ -3283,6 +3290,7 @@
     "ag.waiting.input": "入力待ち",
     "ag.waiting.asked": "質問があります",
     "ag.waiting.trust": "待機中: このフォルダを信頼しますか?",
+    "ag.waiting.account": "待機中: 別のログインの会話",
     "ag.band.needs": "対応が必要",
     "ag.band.done": "完了・未確認",
     "ag.band.working": "作業中",
@@ -3296,10 +3304,12 @@
     "ag.why.asked": "質問",
     "ag.why.approval": "承認",
     "ag.why.trust": "フォルダの信頼",
+    "ag.why.account": "別のログイン",
     "ag.whyLong.permission": "許可を求めています",
     "ag.whyLong.asked": "質問しています",
     "ag.whyLong.approval": "承認を待っています",
     "ag.whyLong.trust": "フォルダの信頼を求めています",
+    "ag.whyLong.account": "使うログインの選択を求めています",
     "ag.tag.server": "サーバー", // words-ok: the approved mock's "Server" tag
     "ag.sub.needs": "対応が必要 {n}",
     "ag.sub.needsOne": "対応が必要 {n}",
@@ -3435,6 +3445,7 @@
     "bell.m.unaskedExit":
       "{name} は Den が求めていないのに終了しました (終了コード {code}): {why}",
     "bell.m.trust": "{name}: 待機中: このフォルダを信頼しますか?",
+    "bell.m.accountWaiting": "{n}件のエージェントが別ログインの会話で停止中",
     "bell.m.trustDeclined":
       "{name}: 開始しませんでした: このフォルダは信頼されていません。再開して Yes を選んでください。",
     "bell.m.policyRan": "{name} が許可を求めずに実行しました: {what}",

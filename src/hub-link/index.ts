@@ -36,6 +36,8 @@ export * from "./hub-project-routes.js";
 export * from "./hub-project-sync.js";
 export * from "./hub-proxy-routes.js";
 export * from "./hub-relink-after-move.js";
+export * from "./hub-release-shipped.js";
+export * from "./hub-shipped-record.js";
 export * from "./hub-rename-routes.js";
 export * from "./hub-switch.js";
 export * from "./hub-tools-service.js";

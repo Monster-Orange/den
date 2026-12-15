@@ -1,5 +1,11 @@
 (function (m) {
   m.en = {
+    "set.server.gate_holder_silent":
+      "A stopped holder's silent run is ended after, in minutes",
+    "set.server.gate_holder_silent.d":
+      "An agent that is stopped or waiting on a dialog, with a run past twice its estimate and silent this long, loses its slot: Den stops the command and the next in line starts. __DEN_CLI__ gate settings --holder-silent-minutes 10",
+    "bell.m.gateGivenBack":
+      "{name}'s {kind} gate slot \"{label}\" was ended by Den: holder stopped, run overran.",
     "set.server.github_watch_interval":
       "GitHub watch: first interval, in seconds",
     "set.server.github_watch_interval.d":
@@ -220,6 +226,7 @@
     "set.ui.isSet": "set",
     "op.field": "Token (ops_…)",
     "op.removeTitle": "Remove the 1Password token?",
+    "ag.grp.other": "Other groups ({n})",
     "op.removeBody": "Agents started from now on can't read 1Password.",
     "gh.field": "Token (ghp_… or github_pat_…)",
     "gh.removeTitle": "Remove the GitHub token?",
