@@ -59,11 +59,11 @@ export interface RestartRun {
   done: number;
 }
 
-let latest: RestartLive | null = null;
-
-export const restartingKeys = (): string[] => latest?.waitingKeys() ?? [];
+export const restartingKeys = (): string[] =>
+  RestartLive.current?.waitingKeys() ?? [];
 
 export class RestartLive {
+  static current: RestartLive | null = null;
   private readonly rows = new Map<string, LiveRow>();
   private run: RestartRun = { total: 0, done: 0 };
   private readonly claimed = new Set<string>();
@@ -78,7 +78,7 @@ export class RestartLive {
       store?: Pick<NotificationStore, "add" | "remove"> | null;
     } = {},
   ) {
-    latest = this;
+    RestartLive.current = this;
     this.keepDoneMs = o.keepDoneMs ?? KEEP_DONE_MS;
     this.now = o.now ?? Date.now;
     this.store = o.store ?? null;
