@@ -65,10 +65,10 @@ describe("typing route: the first plug-in of the outbox (issue 2886)", () => {
     expect(typed).toEqual([]);
   });
 
-  it("reports typing-refused when the typing code says no", async () => {
+  it("reports typing-refused as a passing reason when the typing code says no", async () => {
     const { d } = deps({ type: async () => false });
     const res = await typingRoute(d).handOver(AGENT, "m1", "x");
-    expect(res).toEqual({ ok: false, reason: "typing-refused" });
+    expect(res).toEqual({ ok: false, reason: "typing-refused", later: true });
   });
 
   it("through the outbox: one message is typed once and ends as sent-not-confirmed", async () => {

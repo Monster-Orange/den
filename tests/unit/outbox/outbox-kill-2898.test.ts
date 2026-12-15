@@ -24,7 +24,7 @@ const route = {
     ${mode === "kill" ? 'process.kill(process.pid, "SIGKILL");' : ""}
     return { ok: true };
   },
-  seen: async (_a, id) => fs.existsSync(log) && fs.readFileSync(log, "utf8").split("\\n").includes(id),
+  seen: async (_a, id) => ${confirming} && fs.existsSync(log) && fs.readFileSync(log, "utf8").split("\\n").includes(id),
 };
 let n = 0;
 const t = { t: Date.now() };

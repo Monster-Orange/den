@@ -3,7 +3,9 @@ import type { HandOver, Route } from "./outbox.js";
 export type TypingDeps = {
   state(agent: string): Promise<"missing" | "stopped" | "busy" | "idle">;
   hasDraft(agent: string): boolean;
-  type(agent: string, text: string): Promise<boolean | "not-ready">;
+  type(agent: string, text: string, incarnation?: string): Promise<boolean | "not-ready">;
+  resumable?(agent: string): boolean;
+  incarnation?(agent: string): string | undefined;
 };
 
 export const typingRoute = (deps: TypingDeps): Route => ({
@@ -12,14 +14,19 @@ export const typingRoute = (deps: TypingDeps): Route => ({
   async ready(agent: string): Promise<boolean> {
     if (deps.hasDraft(agent)) return false;
     const state = await deps.state(agent);
-    return state !== "busy" && state !== "stopped";
+    if (state === "stopped") return deps.resumable?.(agent) === false;
+    return state !== "busy";
   },
-  async handOver(agent: string, _id: string, text: string): Promise<HandOver> {
+  async handOver(agent: string, _id: string, text: string, incarnation?: string): Promise<HandOver> {
     const state = await deps.state(agent);
     if (state === "missing") return { ok: false, reason: "agent-removed" };
-    if (state === "stopped") return { ok: false, reason: "agent-stopped", later: true };
-    const typed = await deps.type(agent, text);
-    return typed === true ? { ok: true } : { ok: false, reason: "typing-refused" };
+    if (state === "stopped") {
+      return deps.resumable?.(agent) === false
+        ? { ok: false, reason: "agent-not-resumable" }
+        : { ok: false, reason: "agent-stopped", later: true };
+    }
+    const typed = await deps.type(agent, text, incarnation);
+    return typed === true ? { ok: true } : { ok: false, reason: "typing-refused", later: true };
   },
   async seen(): Promise<boolean> {
     return false;
