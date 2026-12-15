@@ -365,7 +365,6 @@ describe("the agents page fits its window", () => {
                 "Project",
                 "My order",
                 "Group",
-                "Standing",
               ]);
             });
           }, 120_000);
