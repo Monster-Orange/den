@@ -17,6 +17,7 @@ import {
   type MethodRules,
   type RequestLog,
 } from "./guard.js";
+import { commandEnv } from "../../shared/process/login-env.js";
 
 export type ModuleState = ResultState;
 export type Verdict = "passed" | "failed" | "nothing ran";
@@ -296,7 +297,7 @@ export function spawnCmd(
     const child = spawn("sh", ["-c", m.cmd ?? "false"], {
       cwd: m.repoPath,
       env: {
-        ...process.env,
+        ...commandEnv(),
         DEN_ENV: ctx.env,
         DEN_RUN_ID: ctx.runId,
         DEN_RESULTS_DIR: ctx.resultsDir,

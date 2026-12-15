@@ -58,6 +58,19 @@ function setList(el, html) {
   if (had) focusBack(had, key);
 }
 
+function paintBySwitch(standing) {
+  const el = st.root.querySelector("#agby");
+  if (!el) return;
+  const html = viewSwitchHtml(st.groupsRead, st.by, t, standing);
+  if (el.denHtml === html) return;
+  el.denHtml = html;
+  const had = el.contains(document.activeElement)
+    ? document.activeElement.dataset.by
+    : "";
+  el.innerHTML = html;
+  if (had) el.querySelector(`button[data-by="${CSS.escape(had)}"]`)?.focus();
+}
+
 function paintList() {
   const el = st.root.querySelector("#agl");
   el.removeAttribute("aria-busy");
@@ -172,6 +185,7 @@ function paintList() {
       rowHtml,
       groupsUrl: st.groupsRead.groupsUrl,
       order: need,
+      otherOpen: otherGroupsOpen(),
     });
   else if (standing && st.by === "standing")
     body =
@@ -215,10 +229,10 @@ function paintList() {
   setList(
     el,
     notes.join("") +
-      viewSwitchHtml(st.groupsRead, st.by, t, standing) +
       body +
       `<div class="aghint" id="agl-hint">${esc(t(`ag.hint.${shownLayout()}`))} ${esc(t("ag.hint.keys"))} ${esc(t("ag.hint.pin"))}</div>`,
   );
+  paintBySwitch(standing);
   const start = st.root.querySelector("#ag-start");
   if (start) start.hidden = st.data.requested?.known === false;
   fitListFloor();
@@ -244,9 +258,12 @@ function fitListFloor() {
     return;
   }
   const top = el.getBoundingClientRect().top - el.scrollTop;
-  const border = el.offsetHeight - el.clientHeight;
+  const card = el.parentElement;
+  const border = card.offsetHeight - card.clientHeight;
+  const above =
+    el.getBoundingClientRect().top - card.getBoundingClientRect().top;
   const upTo = (r) =>
-    Math.ceil(r.getBoundingClientRect().bottom - top + border);
+    Math.ceil(r.getBoundingClientRect().bottom - top + above + border);
   let px = upTo(rows[Math.min(LIST_FLOOR_ROWS, rows.length) - 1]);
   const right = agx.querySelector("#agr");
   const pane = right?.querySelector(".pane:not([hidden])");
@@ -411,6 +428,16 @@ function stoppedOpen(n) {
   return n <= 3;
 }
 
+const OTHER_GROUPS_OPEN_KEY = "den-agents-other-groups-open";
+
+function otherGroupsOpen() {
+  try {
+    return localStorage.getItem(OTHER_GROUPS_OPEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 function stoppedGroupHtml(rows) {
   const agents = rows.filter(isStopped);
   st.stoppedInView = agents.filter((r) => !r.removeBlockers);
@@ -524,4 +551,4 @@ function scopeLabelFor(shown) {
   return st.scope === "all" ? t("ag.all") : projName(st.scope);
 }
 
-export { GROUPS_EVERY_MS, LIST_FLOOR_MIN_PX, LIST_FLOOR_ROWS, MOVED_KEY, STOPPED_OPEN_KEY, fitListFloor, hideOtherProjects, inView, listFocusKey, loadGroups, movedNote, movedSeen, paintList, paintSub, placeHelperToggles, scopeLabelFor, setList, showProject, stoppedGroupHtml, stoppedOpen, switchToProjectOf, terminalsBodyHtml, visibleRows };
+export { GROUPS_EVERY_MS, LIST_FLOOR_MIN_PX, LIST_FLOOR_ROWS, MOVED_KEY, OTHER_GROUPS_OPEN_KEY, STOPPED_OPEN_KEY, fitListFloor, hideOtherProjects, inView, listFocusKey, loadGroups, movedNote, movedSeen, paintList, paintSub, placeHelperToggles, scopeLabelFor, setList, showProject, stoppedGroupHtml, stoppedOpen, switchToProjectOf, terminalsBodyHtml, visibleRows };

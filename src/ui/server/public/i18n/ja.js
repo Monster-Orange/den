@@ -382,7 +382,6 @@
     "org.title": "組織: {title}",
     "org.titleId": "組織: {title} ({id})",
     "ws.all": "すべてのアクティブ",
-    "ws.focus": "CLI の既定",
     "ws.hubChip": "Hub: {name}",
     "ws.hubChipCo": "{company} · {name}",
     "ws.hubChipTip": "{company}（{host}）に接続中。このプロジェクト: {name}。",
@@ -393,10 +392,21 @@
     "ws.hubTip":
       "このプロジェクトのエージェントは Hub の作業をこの Hub プロジェクトに保存します。プロジェクト設定で変更できます。",
     "ws.noServices": "このプロジェクトにはまだサービスがありません",
+    "ws.defaultTag": "(デフォルト)",
+    "pj.legacyRemoved": "空の default プロジェクトを削除しました。",
+    "dlg.legacyT": "プロジェクト「default」の名前を変更しますか?",
+    "dlg.legacy":
+      "「デフォルト」はプロジェクトを指す設定になり、プロジェクト名ではなくなりました。",
+    "dlg.legacyName": "新しい名前",
+    "dlg.legacyKeep": "このまま",
+    "ws.noProjects": "まだプロジェクトはありません。",
+    "ws.noneYet": "プロジェクトなし",
+    "ws.projectIs": "プロジェクトは、一緒に作業するリポジトリ、サービス、エージェントをまとめたものです。",
+    "ws.askAgent": "__DEN_TITLE__ エージェントに設定を頼む",
     "ws.focusTip":
-      "プロジェクトを指定しないと CLI のコマンドはここで実行されます。上部バーでプロジェクトを選ぶと、それが CLI の既定にもなります。",
+      "プロジェクトを指定しないと CLI のコマンドはここで実行されます。上部バーでプロジェクトを選ぶと、それがデフォルトにもなります。",
     "ws.pickTip":
-      "ここでプロジェクトを選ぶと CLI の既定にもなり、__DEN_CLI__ のコマンドはそこで実行されます。",
+      "ここでプロジェクトを選ぶとデフォルトにもなり、__DEN_CLI__ のコマンドはそこで実行されます。",
     "ws.none": "アクティブなプロジェクトはありません",
     "pc.title": "{name} の色",
     "pc.help":
@@ -426,16 +436,16 @@
     "set.workspace.active": "有効",
     "set.workspace.active.d":
       "このプロジェクトのサービスを実行できるかどうか。無効にするとサービスを止め、ほかはそのまま残します。",
-    "set.workspace.cli_default": "CLI の既定",
-    "set.workspace.cli_default.d":
-      "プロジェクトを指定しないときに den コマンドが使うプロジェクト。",
+    "set.workspace.cli_default": "デフォルトプロジェクト",
+    "set.workspace.cli_default.d": "プロジェクトを指定しないときに使われます。",
+    "set.projects.default": "デフォルトプロジェクト",
+    "set.projects.default.d": "プロジェクトを指定しないときに使われます。",
     "set.workspace.delete": "プロジェクトを削除",
     "set.workspace.delete.d":
       "このプロジェクトを Den から外します。フォルダー、リポジトリ、エージェントも消すかは選べます。",
     "set.ui.pa.on": "有効: サービスを実行できます",
     "set.ui.pa.off": "無効",
-    "set.ui.pa.isDefault": "CLI の既定のプロジェクトです",
-    "set.ui.pa.keepDefault": "既定のプロジェクトは削除できません",
+    "set.ui.pa.isDefault": "これはデフォルトのプロジェクトです",
     "set.workspace.colour.d":
       "このプロジェクトのエージェント、タブ、「宛先」の行、上部バーの表示に使う色です。「自動」なら毎回同じ色が選ばれます。あなただけのもので、共有も Hub への送信もされません。",
     "ws.manage": "プロジェクトを管理…",
@@ -487,9 +497,9 @@
     "ws.viewTitle":
       "表示: すべてのページに表示する範囲 ({ws})。表示の絞り込みだけで、何も起動・停止・ルーティングしません。",
     "ws.viewTitleFocus":
-      "表示: 各ページに出るもの ({ws})。起動・停止・ルーティングは行いません。CLI の既定: {focus}。",
+      "表示: 各ページに出るもの ({ws})。起動・停止・ルーティングは行いません。デフォルトプロジェクト: {focus}。",
     "ws.viewFailed": "表示を変更できませんでした: {msg}",
-    "ws.focusFailed": "フォーカスを設定できませんでした: {msg}",
+    "ws.focusFailed": "デフォルトプロジェクトを変更できませんでした: {msg}",
     "org.n": "{n} 個のプロジェクト",
     from: "{d} から",
     "act.pin": "ピン留め",
@@ -689,8 +699,10 @@
     "dlg.close": "閉じる",
     "dlg.keep": "残す",
     "dlg.delete": "削除",
-    "dlg.delProjT": "プロジェクトを削除しますか?",
-    "dlg.delProj": "プロジェクト「{ws}」を削除しますか?",
+    "dlg.delProjT": "「{ws}」を削除しますか?",
+    "dlg.delEmpty": "リポジトリもエージェントもありません。",
+    "dlg.delRest": "次に、フォルダー、リポジトリ、エージェントの扱いを選びます。",
+    "dlg.cliNext": "新しいデフォルトプロジェクト",
     "dlg.dirT": "フォルダーも削除しますか?",
     "dlg.dir":
       "このマシンからプロジェクトのディレクトリも削除しますか?\n\n{dir}\n\nディレクトリ内のファイルはすべて削除されます。プッシュしていないコミットは失われます。",
@@ -989,6 +1001,13 @@
     "err.signin.other": "その他の方法({cmd} による一回限りのリンク)",
     "err.signin.otherStep":
       "{host} で(このコンピューターではありません)次を実行し、表示されたリンクをこのブラウザで開きます:",
+    "err.signin.whereAway":
+      "{host} で、または ssh で接続して、これを実行します。表示されたリンクをこのブラウザーで開きます。",
+    "err.signin.sshFirst": "{host} にいない場合は、先に接続します:",
+    "err.signin.code.too_many_requests":
+      "このアドレスからのサインイン要求が多すぎます。1 分待ってから、もう一度お試しください。",
+    "err.signin.code.too_many_waiting":
+      "承認を待っているデバイスが多すぎます。数分待ってから、もう一度お試しください。",
     "err.signin.whereLocal":
       "{name} はこのコンピューターで動いています。このブラウザがあなたであることを確認するため、一度サインインしてください。サインインは続きます。",
     "err.signin.step1Local": "このコンピューターのターミナルで次を実行します:",
@@ -1024,6 +1043,9 @@
     "err.signin.confirmLead":
       "{host} で web login が表示したコードを入力してください:",
     "err.signin.confirmGo": "サインイン",
+    "err.signin.codeLabel": "サインインコード",
+    "err.signin.codeProgress": "{total} 文字中 {n} 文字入力済み",
+    "err.signin.codeChecking": "確認しています…",
     "err.signin.confirmWrong":
       "コードが正しくありません。web login の表示を確認して、もう一度お試しください。",
     "err.signin.confirmBusy":
@@ -1243,6 +1265,9 @@
       "メモリの読み取りに失敗したとき、最後の値を保つ時間（秒）",
     "set.server.gate_memory_reading_keep_seconds.d":
       "空きメモリやスワップを読み取れないとき、最後の正しい値をこの秒数だけ使います。その後は不明となり、不明な値は、ここで別の実行が進んでいる間、新しい実行を待たせます。0 ですぐに待たせます。__DEN_CLI__ gate settings --memory-reading-keep-seconds 30",
+    "set.server.gate_lock_wait_seconds": "テスト待ち行列のロックを待つ時間（秒）",
+    "set.server.gate_lock_wait_seconds.d":
+      "別の実行がロックを手放すのを1回の試行で待つ時間です。待ち行列の実行は順番を保ったまま再試行し、それ以外の呼び出しには gate_lock_busy コードが返ります。 __DEN_CLI__ gate settings --lock-wait-seconds 10",
     "set.server.gate_vm_memory_share":
       "仮想マシンがメモリのこの割合を超えて予約したら警告する",
     "set.server.gate_vm_memory_share.d":
@@ -1325,6 +1350,12 @@
       "待っているテスト実行が終わったあと順番を保つ時間（分）",
     "set.server.gate_waiter_return.d":
       "待っているテスト実行が順番を手放さずに終わったとき（再起動や、ウィンドウを閉じたとき）、列の順番をこの時間保ちます。もう一度実行すると、その順番に戻ります。過ぎると順番は手放され、次に頼んだときにそのことを伝えます。0: すぐに手放す。__DEN_CLI__ gate settings --waiter-return-minutes 10",
+    "set.server.gate_holder_silent":
+      "停止した保持者の無出力の実行を終了するまでの時間（分）",
+    "set.server.gate_holder_silent.d":
+      "エージェントが停止中またはダイアログ待ちで、実行が見積もりの2倍を過ぎ、この時間出力がなければ枠を失います。Den がコマンドを止め、次の実行が始まります。__DEN_CLI__ gate settings --holder-silent-minutes 10",
+    "bell.m.gateGivenBack":
+      "Den が {name} の {kind} ゲート枠「{label}」を終了しました: 保持者が停止し、実行が超過しました。",
     "set.server.gate_class_order": "順番のクラス(高い順)",
     "set.server.gate_class_order.d":
       "カンマ区切りで、たとえば release, lane, other。高いクラスの待機中の実行が先に始まり、同じクラスの中では先着順です。順番を持っている実行は止まりません。空なら全員が先着順です。__DEN_CLI__ gate settings --class-order release,lane,other",
@@ -2291,6 +2322,18 @@
     "ag.by.need": "対応順",
     "ag.by.project": "プロジェクト",
     "ag.by.group": "グループ",
+    "ag.chip.ended": "Den が終了",
+    "ag.lose.title": "削除すると保存された作業が失われます。削除しますか？",
+    "ag.keep.item": "実行し続ける",
+    "ag.keep.off": "プルリクエストの完了で終了させる",
+    "ag.keep.tag": "継続理由：{why}",
+    "ag.keep.why.marked": "人が指定",
+    "ag.keep.why.handoff": "引き継ぎが未完了",
+    "ag.keep.why.message": "未配信のメッセージ",
+    "ag.keep.why.question": "あなたへの質問",
+    "ag.keep.why.watch": "未完了の監視",
+    "ag.keep.why.work": "未マージの変更",
+    "ag.keep.why.unreadable": "保存された作業を確認できません",
     "ag.by.standing": "常駐",
     "ag.standing.title": "常駐",
     "ag.standing.workers": "ワーカー",
@@ -2333,6 +2376,7 @@
     "ag.grp.messageName": "Hub で {group} にメッセージ",
     "ag.grp.empty": "この Den で動いているメンバーはいません。",
     "ag.grp.notIn": "グループなし",
+    "ag.grp.other": "その他のグループ ({n})",
     "ag.mcp.restarting": "{id} は次の待機時に同じ会話で再起動します。",
     "ag.det.label": "{id} の詳細",
     "ag.det.close": "閉じる",
@@ -2376,7 +2420,9 @@
     "pair.from": "{client} から、{host} を求めています（{time}）。",
     "pair.fromNamed":
       "{client}（自称 {name}）から、{host} を求めています（{time}）。",
-    "pair.unknownAddr": "Den が確認できなかったアドレス",
+    "pair.fromUnseen": "{host} を求めています（{time}）。",
+    "pair.fromUnseenNamed":
+      "{name} と名乗り、{host} を求めています（{time}）。",
     "pair.unexpected":
       "今ほかのコンピューターでサインインしようとしていないなら、拒否してください。",
     "pair.codeLabel": "そのコンピューターに表示されているコードを入力",
@@ -2533,6 +2579,8 @@
       "Den はいったん止まり、同じアドレスで、いまインストールされているバージョンのまま再び起動します。",
     "ap.det.den.carryOn":
       "エージェントとターミナルはそのまま続きます。開いているページは再接続します。",
+    "ap.det.den_restart.pull":
+      "まず Den はディストリビューションの最新の設定を取り込みます (fast-forward のみ)。",
     "ap.det.den_restart.told":
       "頼んだエージェントには、Den が戻ったときに知らせます。",
     "ap.det.den_update.latest":
@@ -3188,7 +3236,6 @@
     "pe.desc": "1行の説明",
     "pe.cat": "カテゴリー",
     "pe.copy": "{n}（コピー）",
-    "pe.saved": "{n} を保存しました",
     "pe.ro": "ここでは読み取り専用です。複製すると自分用のコピーを作れます。",
     "pf.search": "名前、ロール、説明でペルソナを検索",
     "pf.cat": "カテゴリー",
@@ -3264,6 +3311,7 @@
     "ag.waiting.input": "入力待ち",
     "ag.waiting.asked": "質問があります",
     "ag.waiting.trust": "待機中: このフォルダを信頼しますか?",
+    "ag.waiting.account": "待機中: 別のログインの会話",
     "ag.band.needs": "対応が必要",
     "ag.band.done": "完了・未確認",
     "ag.band.working": "作業中",
@@ -3277,10 +3325,12 @@
     "ag.why.asked": "質問",
     "ag.why.approval": "承認",
     "ag.why.trust": "フォルダの信頼",
+    "ag.why.account": "別のログイン",
     "ag.whyLong.permission": "許可を求めています",
     "ag.whyLong.asked": "質問しています",
     "ag.whyLong.approval": "承認を待っています",
     "ag.whyLong.trust": "フォルダの信頼を求めています",
+    "ag.whyLong.account": "使うログインの選択を求めています",
     "ag.tag.server": "サーバー", // words-ok: the approved mock's "Server" tag
     "ag.sub.needs": "対応が必要 {n}",
     "ag.sub.needsOne": "対応が必要 {n}",
@@ -3336,6 +3386,12 @@
       "この種類だけです。アクティビティ記録には残ります。設定でいつでもオンに戻せます。",
     "bell.askYes": "表示しない",
     "bell.cancel": "キャンセル",
+    "bell.resume": "再開",
+    "bell.m.workerEnded": "{name} を終了しました：プルリクエストがマージまたはクローズされました（{prs}）",
+    "busy.agResW": "{id} を再開しています…",
+    "busy.agResS": "完了：{id} を再開しました。",
+    "busy.agResF": "{id} を再開できませんでした。",
+    "ag.why.prDone": "終了：プルリクエストがマージまたはクローズされました（{prs}）",
     "bell.screen": "画面",
     "bell.undo": "元に戻す",
     "bell.undoMsg": "「{kind}」を表示しなくなりました。",
@@ -3365,6 +3421,18 @@
     "bell.m.pick": "{n} 件のプロジェクトで選択が必要です",
     "bell.m.hubMoved":
       "プロジェクト {project} は {hub} に移動しました。リンクを保つには、このインストールをその Hub に切り替えてください。",
+    "bell.m.hubFollowed":
+      "Hub は {url} に移転しました",
+    "bell.m.hubFollowBadAddress":
+      "Hub が示した新しいアドレスは単純な https アドレスではありません（{url}）。Den は以前のアドレスを使い続けます。",
+    "bell.m.hubFollowNoChallenge":
+      "Hub は新しいアドレスを確認するための証明を返しませんでした（{url}）。Den は以前のアドレスを使い続けます。",
+    "bell.m.hubFollowUnproven":
+      "新しいアドレスは同じ Hub であることを証明できませんでした（{url}）。Den は以前のアドレスを使い続けます。",
+    "bell.m.hubFollowMovedBack":
+      "Hub が過去 24 時間以内に離れたアドレスを示しました（{url}）。Den は以前のアドレスを使い続けます。",
+    "bell.m.hubFollowNotSaved":
+      "Den は Hub の新しいアドレスを保存できませんでした（{url}）。Den は以前のアドレスを使い続けます。",
     "bell.pickBody":
       "Den はどの Hub プロジェクトが合うか判断できません。クリックして選んでください。それまで何も保存されません。",
     "bell.m.hostRestarted":
@@ -3398,12 +3466,20 @@
     "bell.m.unaskedExit":
       "{name} は Den が求めていないのに終了しました (終了コード {code}): {why}",
     "bell.m.trust": "{name}: 待機中: このフォルダを信頼しますか?",
+    "bell.m.accountWaiting": "{n}件のエージェントが別ログインの会話で停止中",
     "bell.m.trustDeclined":
       "{name}: 開始しませんでした: このフォルダは信頼されていません。再開して Yes を選んでください。",
     "bell.m.policyRan": "{name} が許可を求めずに実行しました: {what}",
     "bell.m.heldAllow": "{name} があなたの許可を待っています: {what}",
     "bell.m.heldWithdrawn":
       "{name} が依頼を取り下げました: {what}。理由: {reason}",
+    "bell.m.trainStopped": "リリーストレインは {step} で停止しました（{code}）。",
+    "bell.m.trainStoppedAgent":
+      "{name}: リリーストレインは {step} で停止しました（{code}）。",
+    "bell.m.quarantineExpiringAgent":
+      "{name}: 不安定として隔離したテストが {expires} に期限切れになります: {file}",
+    "bell.m.quarantineExpiring":
+      "不安定として隔離したテストが {expires} に期限切れになります: {file}",
     "bell.m.gateLapsed":
       "{name} の {kind} ゲート枠「{label}」が失効しました: 更新されず、見積もりを過ぎました。次の実行が始まりました。",
     "bell.m.vschedPass": "{env} の予定実行: {n} 件のチェックが通りました。",
@@ -3433,6 +3509,8 @@
       "dev タグ {id} は {minutes} 分間ベッドの判定がありません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckBed":
       "ベッド PASS {id} は {minutes} 分間プロモートされていません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
+    "bell.m.stuckRefused":
+      "リリース {id} は {minutes} 分前に {step} で拒否されました（{code}）。担当: {owner}。リンク: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckPromote":
       "プロモート {id} は {minutes} 分間 npm バージョンがありません。担当: {owner}。貼り付け: {line}。代理: {backup}。代理が引き継ぎますか？",
     "bell.m.stuckWaiting":
@@ -3532,6 +3610,13 @@
       "__DEN_TITLE__ を {v} に更新できず、元に戻す処理も失敗しました: __DEN_TITLE__ {from} は起動しない可能性があります。{root} でバージョンを {from} に戻し、そこで npm install を実行してください。理由: {why}",
     "bell.m.noMaintainer":
       "この __DEN_TITLE__ のバージョンを管理する人がいないため、新しいリリースには追従しません",
+    "bell.m.teamMoved": "{who} がこの __DEN_TITLE__ を {v} に移しました",
+    "bell.m.teamMovedAsk":
+      "{who} がこの __DEN_TITLE__ を {v} に移しました。都合のよいときに更新を許可してください",
+    "bell.m.settingsChanged":
+      "{who} がこの __DEN_TITLE__ の設定を変更しました。__DEN_TITLE__ の再起動が必要です",
+    "bell.m.settingsBlocked":
+      "{who} がこの __DEN_TITLE__ の設定を変更しましたが、__DEN_TITLE__ は取り込めませんでした: {why}",
     "bell.m.updateFailed": "__DEN_TITLE__ を {v} に更新できませんでした: {why}",
     "bell.m.updateWaits":
       "__DEN_TITLE__ の {v} への更新は待機中です: __DEN_TITLE__ エージェントがあなたの許可を待っています",
@@ -3696,7 +3781,6 @@
     "ag.revoked": "トークン失効",
     "ag.revokedTip":
       "トークンが失効しました（web logout --all）。新しいトークンを渡すには停止して再開するか、もう一度開始してください",
-    "ag.ended": "このターミナルは終了しました。記録は再開か削除まで残ります。",
     "ag.switched": "{p} に切り替えました",
     "ag.exitedLine": "[ターミナルが終了しました{code}]",
     "ag.refusedUnknown": "サーバーがターミナルを拒否しました",
@@ -3777,6 +3861,7 @@
     "sa.manual": "エージェントの各手順はコマンドでもできます。ターミナルで：",
     "sa.runsOn": "実行するランタイム",
     "sa.openAgents": "エージェントで開く",
+    "sa.newProject": "新しいプロジェクト",
     "sa.saved": "保存しました。次回の起動から使われます。",
     "co.tabs": "エージェントの表示",
     "co.tab.terminal": "ターミナル",
@@ -4382,10 +4467,10 @@
     "pj.activateFirst": "先にこのプロジェクトを有効にしてください",
     "pj.noManaged": "このプロジェクトに管理対象のサービスはありません",
     "pj.active": "アクティブ",
-    "pj.makeDefault": "CLI の既定にする",
+    "pj.makeDefault": "デフォルトにする",
     "pj.deactivateLc": "無効にする",
     "pj.activateLc": "有効にする",
-    "pj.activateDefault": "有効にして CLI の既定にする",
+    "pj.activateDefault": "有効化してデフォルトにする",
     "pj.openGraph": "グラフで開く →",
     "pj.moreProject": "このプロジェクトのその他の操作",
     "pj.setup": "プロジェクト設定",
@@ -5396,7 +5481,6 @@
     "svc.ws.added": "（追加済み）",
     "svc.ws.nameRequired": "名前を入力してください",
     "svc.ws.created": "✓「{name}」を作成しました",
-    "svc.ws.keepDefault": "default は削除できません",
     "svc.ws.deleted": "✓「{name}」を削除しました",
     "svc.ws.pickRepo": "リポジトリを選んでください",
     "svc.ws.addedRepo": "✓ {repo} を追加しました",
@@ -5696,3 +5780,23 @@
     "ag.startMore": "エージェントを開始するその他の方法",
   };
 })((window.denMessages = window.denMessages || {}));
+
+(function (m) {
+  Object.assign(m.ja, {
+    "set.server.team_version": "管理者がこの __DEN_TITLE__ を新しいバージョンに移したとき",
+    "set.server.team_version.d":
+      "通知のみ: ベルでお知らせし、更新は好きなときに行います。確認してから更新: まず __DEN_TITLE__ が確認し、そのあとエージェントのターンの合間に更新して再起動します。自動で更新: エージェントのターンの合間に更新して再起動します。オフ: 何も起きません。管理者の __DEN_TITLE__ はこれではなく npm に従います。",
+    "set.server.team_version.o.notify": "通知のみ",
+    "set.server.team_version.o.ask": "確認してから更新",
+    "set.server.team_version.o.auto": "自動で更新",
+    "set.server.team_version.o.off": "オフ",
+    "set.server.team_version.find": "更新 アップデート 管理者 バージョン 追従 通知",
+    "set.server.maintainer": "この __DEN_TITLE__ のバージョンの管理者",
+    "set.server.maintainer.d":
+      "全員のバージョンを動かすのは1人です。その人の __DEN_TITLE__ が npm を見てピンをコミットし、ほかの __DEN_TITLE__ はそれに従います。交代するには、プルリクエストで名前を変えます。",
+    "set.server.maintainer.find": "管理者 メンテナー バージョン 追従",
+    "set.ui.maint.me": "この __DEN_TITLE__ のバージョンはあなたが管理しています",
+    "set.ui.maint.by": "管理者: @{login}",
+    "set.ui.maint.none": "この __DEN_TITLE__ のバージョンを管理する人はいません",
+  });
+})(window.denMessages);

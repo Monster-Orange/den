@@ -4,6 +4,7 @@ import { settingFieldHtml, hydrateSettingField } from "./setting-field.js";
 import { listRowHtml } from "./list-row.js";
 import { buttonClass } from "./button.js";
 import { switchHtml } from "./switch.js";
+import { codeInputHtml, wireCodeInput } from "./code-input.js";
 import { askConfirm, dialogHtml, mountDialog } from "./dialog.js";
 import { esc, kitT } from "./strings.js";
 import { icon } from "./icons.js";
@@ -78,6 +79,8 @@ function inputHtml(r) {
       `</select>`
     );
   }
+  if (r.code)
+    return codeInputHtml({ id: `${r.id}-i`, name: r.name ?? r.id, length: r.code.reduce((a, b) => a + b, 0), groups: r.code, required: r.required });
   const type = r.type === "number" ? "number" : r.type === "password" ? "password" : "text";
   const req = r.required ? " required" : "";
   const bounds =
@@ -472,7 +475,7 @@ function formBody(r, lang, act) {
   const off = r.readOnly ? { readOnly: true } : {};
   const fields = (r.rows ?? []).map((f) => fieldHtml({ lang, ...f, ...off, inForm: true }));
   const shown = (r.rows ?? []).filter((f) => f.kind !== "hidden");
-  if (fields.length === 1 && shown.length === 1 && !r.cancel && !lineHtml(r, lang)) return withAct(fields[0], act);
+  if (fields.length === 1 && shown.length === 1 && !shown[0].code && !r.cancel && !lineHtml(r, lang)) return withAct(fields[0], act);
   return fields.join("") + act;
 }
 
@@ -807,6 +810,16 @@ function wireShell(o) {
       if (turns.get(row) === turn) row.removeAttribute("aria-busy");
     }
   };
+  const hydrateCode = (el) => {
+    if (el.dataset.dnHydrated) return;
+    el.dataset.dnHydrated = "1";
+    wireCodeInput(el, { words: { progress: kitT(document.documentElement.lang || "en", "kit.code.progress") } });
+  };
+  const onCodeFocus = (e) => {
+    const el = e.target.closest?.("[data-den-code]");
+    if (el?.closest(sel)) hydrateCode(el);
+  };
+  document.addEventListener("focusin", onCodeFocus);
   const after = (body) => {
     if (!body) return;
     if (o.onChange)
@@ -819,6 +832,7 @@ function wireShell(o) {
         else if (inner.matches(".dn-k-f")) continue;
         else hydrateSettingField(inner, { onSave: (v) => save(row, id, v, inner) });
       }
+    for (const el of body.querySelectorAll("[data-den-code]")) hydrateCode(el);
     reqForms(body);
     segFit(body);
     segRo?.observe(body);
@@ -1107,8 +1121,11 @@ function wireShell(o) {
       said.textContent = "";
     }, 2000);
   };
+  const rowOf = (b) => b.closest("[data-dn-ask]")?.dataset.dnAsk ?? b.closest("[data-dn-row]")?.dataset.entry;
+  const askKey = (b) => JSON.stringify([rowOf(b), b.dataset.dnAction, b.dataset.dnItem, b.dataset.dnConfirm, b.getAttribute("formaction"), b.getAttribute("href")]);
+  const standingIn = (key) => [...document.querySelectorAll(`${sel} [data-dn-confirm]`)].find((b) => askKey(b) === key);
   const onClick = async (e) => {
-    const t = e.target.closest?.(`${sel} [data-dn-in-pane], ${sel} [data-dn-confirm], ${sel} button[data-dn-action], ${sel} button[data-den-copy]`);
+    let t = e.target.closest?.(`${sel} [data-dn-in-pane], ${sel} [data-dn-confirm], ${sel} button[data-dn-action], ${sel} button[data-den-copy]`);
     if (!t || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     if (t.matches("[data-den-copy]")) return void copyText(t);
     if (t.matches('[data-dn-row="order"] [data-dn-action^="move-"]')) return void orderMove(t);
@@ -1116,7 +1133,10 @@ function wireShell(o) {
       e.preventDefault();
       e.stopPropagation();
       const c = JSON.parse(t.dataset.dnConfirm);
+      const key = askKey(t);
       for (const step of c.steps ?? [c]) if (!(await askConfirm({ danger: !!c.danger, ...step, message: step.message ?? step.body }))) return;
+      t = t.isConnected ? t : standingIn(key);
+      if (!t) return;
       delete t.dataset.dnConfirm;
       try {
         if (t.form && t.type === "submit") t.form.requestSubmit(t);
@@ -1132,7 +1152,7 @@ function wireShell(o) {
       return;
     }
     if (t.matches("button[data-dn-action]") && (!t.form || t.type === "button"))
-      t.dispatchEvent(new CustomEvent("dn:action", { bubbles: true, detail: { action: t.dataset.dnAction, row: t.closest("[data-dn-ask]")?.dataset.dnAsk ?? t.closest("[data-dn-row]")?.dataset.entry, ...(t.dataset.dnItem != null ? { item: t.dataset.dnItem } : {}) } }));
+      t.dispatchEvent(new CustomEvent("dn:action", { bubbles: true, detail: { action: t.dataset.dnAction, row: rowOf(t), ...(t.dataset.dnItem != null ? { item: t.dataset.dnItem } : {}) } }));
   };
   const mpValue = (row) => [...row.querySelectorAll(".dn-k-chip")].map((c) => c.dataset.v);
   const mpOpen = (row, open) => {
@@ -1395,7 +1415,7 @@ function wireShell(o) {
   const reqForms = (root) => {
     for (const f of root.querySelectorAll?.("form.dn-k-form") ?? []) {
       if (!f.querySelector("[required]")) continue;
-      const ok = [...f.querySelectorAll("[required]")].every((i) => String(i.value).trim() !== "");
+      const ok = [...f.querySelectorAll("[required]")].every((i) => String(i.value).trim() !== "" && !i.validity?.patternMismatch);
       for (const b of f.querySelectorAll('button[type="submit"]:not([formnovalidate])')) {
         b.disabled = !ok;
         b.toggleAttribute("aria-disabled", !ok);
@@ -1462,6 +1482,7 @@ function wireShell(o) {
       document.removeEventListener("dn:pane", onPaneShown);
       document.removeEventListener("dn:open", onPaneShown);
       document.removeEventListener("change", onChangeEv);
+      document.removeEventListener("focusin", onCodeFocus);
       for (const id of [...lives.keys()]) stopLive(id);
       nav.destroy();
     },

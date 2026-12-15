@@ -240,7 +240,6 @@
         outline: 2px solid var(--text);
         outline-offset: -2px;
       }
-      /* The CLI default (focus): a word, never a bare glyph. */
       /* 0.4.45: the project's name never wraps; its tags wrap under it. */
       .ws-item > span:first-child {
         display: flex;
@@ -258,12 +257,6 @@
       .ws-active-tag {
         font-size: 10px;
         color: var(--muted);
-      }
-      .ws-cli-default {
-        font-size: 10px;
-        color: var(--accent-text);
-        margin-left: 4px;
-        cursor: help;
       }
       .ws-item-right {
         display: flex;
@@ -530,6 +523,9 @@
       .badge.managed {
         border-color: var(--border-strong);
         color: var(--text);
+      }
+      .badge[hidden] {
+        display: none;
       }
       .badge.active-ws {
         border-color: color-mix(in srgb, var(--ok) 27%, transparent);
@@ -1569,7 +1565,11 @@
               Loading…
             </div>
           </div>
-          <form class="new-ws-form" onsubmit="createWorkspace(event)">
+          <form
+            class="new-ws-form"
+            data-new-ws
+            onsubmit="createWorkspace(event)"
+          >
             <input
               id="new-ws-name"
               placeholder="new-project"
@@ -1805,6 +1805,8 @@
           );
           wsOrderNow = names;
           paintOrderBar(saved.length > 0, names.length);
+          (await import("/project-empty.js")).paintNoProjects(!names.length);
+          (await import("/project-legacy.js")).offerLegacyDefault(wsData);
           document.getElementById("ws-list").innerHTML = names
             .map((n, i) => {
               const shown = projectLabel(wsData, n);
@@ -1820,16 +1822,12 @@
                   : "";
               const dirPath = wsData.resolvedDirs?.[n] ?? "";
               const menuId = `ws-menu-${n.replace(/[^a-z0-9]/gi, "-")}`;
-              const deleteItem =
-                n !== "default"
-                  ? `<button class="danger" data-action="delete">${escHtml(pT("pj.delete", "Delete"))}</button>`
-                  : "";
               const pc = projectColour(wsData, n);
               const dot = colourDotHtml(wsData, n, shown, (k, v) =>
                 pT(k, k, v),
               );
               return `<div class="ws-item ${n === activeWs ? "active" : ""}" data-name="${escHtml(n)}"${pc ? ` data-pc="${escHtml(pc)}"` : ""} data-action="select">
-          <span>${moves}${dot}<span class="ws-name" title="${escHtml(fromHub ? wsT("ws.named.hub", "Named in Hub") + " · " + n : n)}">${escHtml(shown)}</span>${isWsActive(n) ? ` <span class="ws-active-tag">${escHtml(pT("pj.activeTag", "(active)"))}</span>` : ""}${n === focusName() ? ` <span class="ws-cli-default" title="${escHtml(wsT("ws.focusTip", "CLI commands run here when you don't name a project. Picking a project in the top bar also makes it the CLI default."))}">${escHtml(wsT("ws.focus", "CLI default"))}</span>` : ""}</span>
+          <span>${moves}${dot}<span class="ws-name" title="${escHtml(fromHub ? wsT("ws.named.hub", "Named in Hub") + " · " + n : n)}">${escHtml(shown)}</span>${isWsActive(n) ? ` <span class="ws-active-tag">${escHtml(pT("pj.activeTag", "(active)"))}</span>` : ""}${n === focusName() ? defaultTag() : ""}</span>
           <span class="ws-item-right">
             <button class="ws-term-btn" title="${escHtml(pT("pj.openTerm", "Open in terminal"))}" data-open-term="${escHtml(dirPath)}">&#62;_</button>
             <button class="ws-open-btn" title="${escHtml(pT("pj.openEditor", "Open in editor"))}" data-open-path="${escHtml(wsData.codeWorkspacePaths?.[n] || dirPath)}">↗</button>
@@ -1843,7 +1841,7 @@
                 }
                 ${moveBtns}
                 <button data-action="rename">${escHtml(pT("pj.rename", "Rename"))}</button>
-                ${deleteItem}
+                <button class="danger" data-action="delete">${escHtml(pT("pj.delete", "Delete"))}</button>
               </div>
             </div>
           </span>
@@ -2157,7 +2155,10 @@
           return [];
         }
         function focusName() {
-          return wsData?.focus ?? activeSet()[0] ?? "default";
+          return wsData?.focus ?? activeSet()[0] ?? "";
+        }
+        function defaultTag() {
+          return ` <span class="ws-active-tag" data-default>${escHtml(wsT("ws.defaultTag", "(default)"))}</span>`;
         }
         function isWsActive(name) {
           return activeSet().includes(name);
@@ -2299,14 +2300,14 @@
             : "";
           content.innerHTML = `
         <div class="content-header">
-          <h2 title="${escHtml(wsName)}">${projectColour(wsData, wsName) ? `<span class="den-pc" data-pc="${escHtml(projectColour(wsData, wsName))}" aria-hidden="true"></span>` : ""}${escHtml(projectLabel(wsData, wsName))}</h2>
+          <h2 title="${escHtml(wsName)}">${projectColour(wsData, wsName) ? `<span class="den-pc" data-pc="${escHtml(projectColour(wsData, wsName))}" aria-hidden="true"></span>` : ""}${escHtml(projectLabel(wsData, wsName))}${isFocus ? defaultTag() : ""}</h2>
           ${
             isActive
-              ? `<span class="badge active-ws"${isFocus ? ` title="${escHtml(wsT("ws.focusTip", ""))}"` : ""}>${escHtml(pT("pj.active", "active"))}${isFocus ? ` · ${escHtml(wsT("ws.focus", "CLI default"))}` : ""}</span>
-               ${!isFocus ? `<button class="switch-btn" data-action="focus-ws" title="${escHtml(wsT("ws.setFocusTip", ""))}">${escHtml(pT("pj.makeDefault", "Make CLI default"))}</button>` : ""}
+              ? `<span class="badge active-ws"${isFocus ? ` title="${escHtml(wsT("ws.focusTip", ""))}"` : ""}>${escHtml(pT("pj.active", "active"))}</span>
+               ${!isFocus ? `<button class="switch-btn" data-action="focus-ws" title="${escHtml(wsT("ws.setFocusTip", ""))}">${escHtml(pT("pj.makeDefault", "Make default"))}</button>` : ""}
                <button class="switch-btn" data-action="deactivate-ws">${escHtml(pT("pj.deactivateLc", "deactivate"))}</button>`
               : `<button class="switch-btn" data-action="activate-ws">${escHtml(pT("pj.activateLc", "activate"))}</button>
-               <button class="switch-btn" data-action="switch-ws">${escHtml(pT("pj.activateDefault", "activate + make CLI default"))}</button>`
+               <button class="switch-btn" data-action="switch-ws">${escHtml(pT("pj.activateDefault", "activate + make default"))}</button>`
           }
           ${stackNsChip}
           <span class="badge ws-agents" id="ws-agents-count" hidden></span>
@@ -2319,7 +2320,7 @@
             <div class="action-dropdown" id="ws-more-menu" role="menu" style="display:none">
               <a role="menuitem" href="/settings?settings=general&amp;project=${enc}">${escHtml(pT("pj.setup", "Project settings"))}</a>
               <button type="button" role="menuitem" data-action="rename-ws">${escHtml(pT("pj.renameDots", "Rename…"))}</button>
-              ${wsName !== "default" ? `<button type="button" role="menuitem" class="danger" data-action="delete-ws">${escHtml(pT("pj.deleteDots", "Delete…"))}</button>` : ""}
+              <button type="button" role="menuitem" class="danger" data-action="delete-ws">${escHtml(pT("pj.deleteDots", "Delete…"))}</button>
             </div>
           </div>
         </div>
@@ -3953,20 +3954,22 @@
           return { same, toDown };
         }
 
-        // btn: the pane's button pressed (a menu item passes none; its menu has closed).
-        window.activateWorkspaceUi = async function (name, btn) {
-          const release = window.denShell?.holdDots
-            ? window.denShell.holdDots(btn)
-            : () => {};
+        async function postWs(name, action, btn) {
+          const release = window.denShell?.holdDots?.(btn);
           try {
             await fetch("/api/workspaces", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name, action: "activate" }),
+              body: JSON.stringify({ name, action }),
             });
           } finally {
-            release();
+            release?.();
           }
+        }
+
+        // btn: the pane's button pressed (a menu item passes none; its menu has closed).
+        window.activateWorkspaceUi = async function (name, btn) {
+          await postWs(name, "activate", btn);
           await refreshWorkspacePill();
           await loadWorkspaces();
           await renderContent(name);
@@ -4011,19 +4014,7 @@
         };
 
         window.switchWorkspace = async function (name, btn) {
-          // Activate + focus (back-compat "switch to active")
-          const release = window.denShell?.holdDots
-            ? window.denShell.holdDots(btn)
-            : () => {};
-          try {
-            await fetch("/api/workspaces", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name, action: "use" }),
-            });
-          } finally {
-            release();
-          }
+          await postWs(name, "use", btn);
           await refreshWorkspacePill();
           await loadWorkspaces();
           await renderContent(name);
@@ -4032,7 +4023,7 @@
         // ── Create workspace ──────────────────────────────────────────────────────
         window.createWorkspace = async function (e) {
           e.preventDefault();
-          const input = document.getElementById("new-ws-name");
+          const input = e.target.querySelector("input");
           const name = input.value.trim();
           if (!name) return;
           const release = window.denShell?.holdDots

@@ -14,6 +14,7 @@ import type { EdgeConfig } from "../../edge/types.js";
 import type { ResolvedProject, StackConfig } from "./types.js";
 
 import { product } from "../../shared/product.js";
+import { LEGACY_DEFAULT } from "../workspace-name.js";
 
 export const DEN_OWNER_LABEL = "den.stack.owner";
 const NAME_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
@@ -254,5 +255,5 @@ export function assertStackRoutes(
 }
 
 export function stackWorkspace(denWorkspace: string): string {
-  return denWorkspace === "default" ? "main" : denWorkspace;
+  return denWorkspace === LEGACY_DEFAULT ? "main" : denWorkspace;
 }

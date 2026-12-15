@@ -884,6 +884,49 @@ describe("train-cut: the launchd job", () => {
   });
 });
 
+describe("train-cut: the job's alert settings", () => {
+  const job = (env: Record<string, string>) =>
+    execFileSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `const m = await import("./scripts/train-cut.mjs");
+         process.stdout.write(m.plist({ node: "n", script: "s", repo: "r", log: "l", env: ${JSON.stringify(env)} }));`,
+      ],
+      { cwd: ROOT, encoding: "utf8" },
+    );
+
+  it("carries the den binary and the alert command into the job", () => {
+    const p = job({
+      DEN_TRAIN_DEN_BIN: "/x/den",
+      DEN_TRAIN_ALERT_CMD: "a-cmd",
+    });
+    expect(p).toContain("<key>DEN_TRAIN_DEN_BIN</key><string>/x/den</string>");
+    expect(p).toContain("<key>DEN_TRAIN_ALERT_CMD</key><string>a-cmd</string>");
+  });
+
+  it("escapes XML in a command, so the job file reads back as written", () => {
+    const cmd = `a-cmd && b <in >"out" 'x &amp;'`;
+    const p = job({ DEN_TRAIN_ALERT_CMD: cmd });
+    const raw = /<key>DEN_TRAIN_ALERT_CMD<\/key><string>([^<]*)<\/string>/.exec(
+      p,
+    )![1]!;
+    expect(raw).not.toMatch(/[>"]|&(?!(amp|lt|gt|quot);)/);
+    const read = raw.replace(
+      /&(amp|lt|gt|quot);/g,
+      (_, n: string) => ({ amp: "&", lt: "<", gt: ">", quot: '"' })[n]!,
+    );
+    expect(read).toBe(cmd);
+  });
+
+  it("carries nothing else, and nothing when unset", () => {
+    const p = job({ SECRET_TOKEN: "t" });
+    expect(p).not.toContain("DEN_TRAIN_DEN_BIN");
+    expect(p).not.toContain("SECRET_TOKEN");
+  });
+});
+
 describe("train-cut: reading gh output", () => {
   it("reads an answer larger than 1 MiB, as the green-runs list now is (issue 2308)", () => {
     const bin = fs.mkdtempSync(path.join(os.tmpdir(), "train-gh-"));

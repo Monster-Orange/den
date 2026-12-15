@@ -15,6 +15,7 @@ import { enText } from "./helpers/en-catalog.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 import { runtimeArgs } from "../helpers/unwrap-sandbox.js";
+import { setRotateValue } from "../../../src/shared/agents/rotate-settings.js";
 
 let s: AgentsPageServer | null = null;
 let browser: Browser | null = null;
@@ -45,6 +46,7 @@ beforeAll(async () => {
       }[]
     )[0]?.version ?? "";
   setPoc(s.stateDir, "north", "merger");
+  setRotateValue(s.stateDir, "install", undefined, "on_pr_merged", true);
   for (const [id, compactions] of [
     ["relay", 3],
     ["drift", 3],

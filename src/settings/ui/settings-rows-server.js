@@ -1,4 +1,4 @@
-import { L, seg, updateCheckText } from "./settings-common.js";
+import { L, maintainerText, seg, updateCheckText } from "./settings-common.js";
 import {
   drawGateBoxes,
   drawGateOutside,
@@ -8,6 +8,8 @@ import {
 import { renderAddress } from "./settings-ui-address.js";
 import { drawRestart } from "./settings-ui-access.js";
 import { GITHUB_WATCH_ROWS } from "./settings-rows-github.js";
+import { GATE_HOLD_ROWS } from "./settings-rows-gate-hold.js";
+import { GATE_LOCK_ROWS } from "./settings-rows-gate.js";
 
 export const SERVER_ROWS = [
   {
@@ -557,20 +559,7 @@ export const SERVER_ROWS = [
     write: (v, ctx) =>
       ctx.post({ gate_slots: { swap_grow_window_seconds: v } }),
   },
-  {
-    id: "server.gate_memory_reading_keep_seconds",
-    category: "server",
-    label: "If a memory reading fails, keep the last one for (seconds)",
-    description:
-      "When free memory or swap can't be read, the last good reading stands this many seconds. After that the reading is unknown, and an unknown reading holds new runs here while another run here is going. 0 holds at once. __DEN_CLI__ gate settings --memory-reading-keep-seconds 30",
-    keywords: ["gate", "slot", "tests", "queue", "memory", "swap"],
-    scope: "user",
-    keys: ["gate_slots.memory_reading_keep_seconds"],
-    control: { type: "number", min: 0, max: 3600, step: 1 },
-    read: (ctx) => ctx.data.gate_slots?.memoryReadingKeepSeconds ?? 30,
-    write: (v, ctx) =>
-      ctx.post({ gate_slots: { memory_reading_keep_seconds: v } }),
-  },
+  ...GATE_LOCK_ROWS,
   {
     id: "server.gate_vm_memory_share",
     category: "server",
@@ -925,20 +914,7 @@ export const SERVER_ROWS = [
     read: (ctx) => ctx.data.gate_slots?.mcpGraceMinutes ?? 15,
     write: (v, ctx) => ctx.post({ gate_slots: { mcp_grace_minutes: v } }),
   },
-  {
-    id: "server.gate_waiter_return",
-    category: "server",
-    label:
-      "A waiting test run keeps its place this long after it ends, in minutes",
-    description:
-      "When a waiting test run ends without giving up its place (a restart, or its window closed), its place in line is kept this long. Run again, it takes its place back. After that, the place is let go and the run says so the next time it asks. 0: let go at once. __DEN_CLI__ gate settings --waiter-return-minutes 10",
-    keywords: ["gate", "slot", "queue", "restart", "place", "waiting"],
-    scope: "user",
-    keys: ["gate_slots.waiter_return_minutes"],
-    control: { type: "number", min: 0, max: 1440, step: 1 },
-    read: (ctx) => ctx.data.gate_slots?.waiterReturnMinutes ?? 10,
-    write: (v, ctx) => ctx.post({ gate_slots: { waiter_return_minutes: v } }),
-  },
+  ...GATE_HOLD_ROWS,
   {
     id: "server.gate_class_order",
     category: "server",
@@ -1193,6 +1169,43 @@ export const SERVER_ROWS = [
     ]),
     read: (ctx) => ctx.data.server_agent_pin_commit ?? "push",
     write: (v, ctx) => ctx.post({ server_agent_pin_commit: v }),
+  },
+  {
+    id: "server.team_version",
+    category: "server",
+    label: "When the maintainer moves this __DEN_TITLE__ to a new version",
+    description:
+      "Notify me: the bell says so, and you update when you like. Ask, then update: __DEN_TITLE__ asks first, then updates and restarts between your agent's turns. Update by itself: it updates and restarts between your agent's turns. Off: nothing happens. A maintainer's __DEN_TITLE__ follows npm, not this.",
+    keywords: [
+      "update",
+      "maintainer",
+      "version",
+      "follow",
+      "notify",
+      "ask",
+      "auto",
+    ],
+    scope: "user",
+    keys: ["server_agent_team_version"],
+    control: seg([
+      { value: "notify", label: "Notify me" },
+      { value: "ask", label: "Ask, then update" },
+      { value: "auto", label: "Update by itself" },
+      { value: "off", label: "Off" },
+    ]),
+    read: (ctx) => ctx.data.server_agent_team_version ?? "ask",
+    write: (v, ctx) => ctx.post({ server_agent_team_version: v }),
+  },
+  {
+    id: "server.maintainer",
+    category: "server",
+    label: "Who maintains this __DEN_TITLE__'s version",
+    description:
+      "One person moves the version for everyone: their __DEN_TITLE__ watches npm and commits the pin, and every other __DEN_TITLE__ follows it. To hand over, change who is named in a pull request.",
+    keywords: ["maintainer", "maintained", "version", "lead", "follow"],
+    scope: "user",
+    control: { type: "readonly" },
+    read: (ctx) => maintainerText(ctx.data),
   },
   {
     id: "server.address",

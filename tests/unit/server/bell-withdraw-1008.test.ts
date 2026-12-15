@@ -373,7 +373,7 @@ describe("issue 1008: the tool and the CLI", () => {
 describe("issue 1008: the strings are in en, es and ja", () => {
   const PUBLIC = path.resolve(__dirname, "../../../src/ui/server/public");
   const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf-8");
-  it.each(["../../../page-frame/ui/shell.js", "i18n/es.js", "i18n/ja.js"])(
+  it.each(["i18n/en.js", "i18n/es.js", "i18n/ja.js"])(
     "%s",
     (f) => {
       const src = read(f);

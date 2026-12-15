@@ -1,4 +1,5 @@
 import { type SubagentModelFrom, INHERIT } from "../shared/agents/subagents.js";
+import { standingFields } from "./standing-row.js";
 import type { PermissionIntent } from "../shared/agents/permissions.js";
 import {
   type Override,
@@ -7,7 +8,6 @@ import {
   writeRecord,
   listRecords,
   readRecord,
-  readConversations,
 } from "../shared/agents/records.js";
 import {
   type RotationInfo,
@@ -19,6 +19,7 @@ import {
 } from "../shared/agents/rotation.js";
 import type { SessionInfo } from "../sessions/types.js";
 import { readPocs } from "../shared/agents/standing.js";
+import { addRowFacts } from "./rows-facts.js";
 import {
   type McpLoadFailure,
   mcpLoadFailures,
@@ -115,11 +116,14 @@ export interface AgentRow {
   personaChange?: boolean;
   noResume?: string;
   stoppedAt?: string;
+  ended?: { why: "pr_done"; prs: string[] };
+  keeps?: string[];
   endedAt?: string;
   interruptedAt?: string;
   restartFailed?: { at: string; why: string; relaunchTried?: boolean };
   handoffOnFile?: boolean;
   trustWait?: boolean;
+  accountWait?: boolean;
   trustDeclined?: boolean;
   autoResume?: boolean;
   resumeOnRestart?: boolean;
@@ -180,12 +184,6 @@ export function rotatedRefusal(rec: AgentRecord, r: RotationInfo): string {
   return `${rec.id} rotated (${reasonText(r.due!, r.compactions)}): relaunch it from its handoff`;
 }
 
-const standingFields = (stateDir: string, rec: AgentRecord, poc?: string) => ({
-  standing: true as const,
-  sessionNo: readConversations(stateDir, rec).length || 1,
-  ...(poc === rec.id ? { poc: true as const } : {}),
-});
-
 export function agentRows(
   sessions: SessionInfo[],
   records: AgentRecord[] = [],
@@ -221,12 +219,16 @@ export function agentRows(
         : {}),
       ...(why ? { noResume: why } : {}),
       ...(rec.stoppedAt ? { stoppedAt: rec.stoppedAt } : {}),
+      ...(rec.endedBy && rec.endedBy.stoppedAt === rec.stoppedAt
+        ? { ended: { why: rec.endedBy.why, prs: rec.endedBy.prs } }
+        : {}),
       ...(rec.endedAt ? { endedAt: rec.endedAt } : {}),
       ...(rec.interruptedAt ? { interruptedAt: rec.interruptedAt } : {}),
       ...(rec.restartFailed && isStoppedState(st)
         ? { restartFailed: { ...rec.restartFailed } }
         : {}),
       ...(rec.trustAsked && !isStoppedState(st) ? { trustWait: true } : {}),
+      ...(rec.accountHeld && !isStoppedState(st) ? { accountWait: true } : {}),
       ...(rec.trustDeclined && isStoppedState(st)
         ? { trustDeclined: true }
         : {}),
@@ -349,7 +351,7 @@ export async function listAgents(
   noteEnded(d.stateDir(), sessions, records, d.sessionTmpBase);
   const rows = agentRows(sessions, records, d.stateDir(), policyResolver(d));
   addHelperCounts(d, rows, records);
-  addRestartResume(d, rows, records);
+  addRowFacts(d.stateDir(), rows, records, restartResolver(d));
   await addMcpStale(d, rows);
   addPersonaNewer(d, rows, records, ws);
   const ordered = inAgentOrder(
@@ -380,19 +382,6 @@ export async function orderAgent(
   }
   const order = setAgentOrder(ws, next);
   return { order, position: order.indexOf(id) + 1, of: order.length };
-}
-
-function addRestartResume(
-  d: AgentsResolved,
-  rows: AgentRow[],
-  records: AgentRecord[],
-): void {
-  const of = restartResolver(d);
-  const byId = new Map(records.map((r) => [r.id, r]));
-  for (const row of rows) {
-    const rec = byId.get(row.agent);
-    if (rec) row.resumesOnRestart = of(rec);
-  }
 }
 
 export function restartResolver(

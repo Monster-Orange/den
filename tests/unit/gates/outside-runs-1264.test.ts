@@ -250,7 +250,7 @@ describe("issue 1264: the CLI and the Settings page show and change routing", ()
 
   it("en, es and ja have the rows' words and the count's", () => {
     for (const f of [
-      "../../../page-frame/ui/shell.js",
+      "i18n/en.js",
       "i18n/es.js",
       "i18n/ja.js",
     ]) {

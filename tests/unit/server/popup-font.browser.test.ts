@@ -54,7 +54,7 @@ beforeAll(async () => {
   );
   fs.writeFileSync(
     path.join(dist, "config", "local", "workspaces.yml"),
-    "active: [default]\nfocus: default\nworkspaces:\n  default:\n    services:\n      shop:\n        mode: dev-managed\n        path: /nowhere/shop\n",
+    "active: [default]\nfocus: default\nworkspaces:\n  default:\n    services:\n      shop:\n        mode: dev-managed\n        path: /nowhere/shop\nlegacy_default: answered\n",
   );
   fs.writeFileSync(
     path.join(dist, "config", "local", "service-catalog.yml"),

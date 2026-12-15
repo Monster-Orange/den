@@ -5,6 +5,7 @@ import {
   seedResetRefusal,
   seedResetViaServer,
 } from "../../projects/workspace-person.js";
+import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { personServerFor } from "../../sign-in/person-server-cli.js";
 import chalk from "chalk";
 import { DenCliChecks } from "./checks-cli.js";
@@ -12,15 +13,14 @@ import {
   getActiveWorkspace,
   parseAddress,
   DEN_SERVICES_DIR,
-  getFocusedWorkspaceName,
   readWorkspacesFile,
   writeWorkspacesFile,
   activateWorkspace,
   deactivateWorkspace,
-  getActiveWorkspaces,
-  setFocusedWorkspace,
   setActiveWorkspace,
   createWorkspace,
+  getActiveWorkspaces,
+  setFocusedWorkspace,
   resolveWorkspaceInput,
   deleteWorkspaceConfig,
   generateVSCodeWorkspace,
@@ -298,11 +298,7 @@ export class DenCliWorkspace extends DenCliChecks {
   }
 
   protected focusedWs(): string {
-    return (
-      process.env.DEN_WORKSPACE_OVERRIDE ??
-      getFocusedWorkspaceName() ??
-      "default"
-    );
+    return requireProject(process.env.DEN_WORKSPACE_OVERRIDE);
   }
 
   protected async seedDefaultWorkspaceFlow(
@@ -1027,7 +1023,6 @@ export class DenCliWorkspace extends DenCliChecks {
             "Project",
             "Org",
             "Active",
-            "Focus",
             "Services",
             "Type",
             ...(nsCol ? ["Stacks"] : []),
@@ -1037,12 +1032,11 @@ export class DenCliWorkspace extends DenCliChecks {
         for (const [name, cfg] of shown) {
           const ns = nsRows.get(name);
           table.push([
-            chalk.bold(name),
+            chalk.bold(name) + (name === focus ? " (default)" : ""),
             orgOfWs.get(name) ?? chalk.gray("none"),
             activeSet.has(name) ? chalk.green("✓") : "",
-            name === focus ? chalk.cyan("●") : "",
             Object.keys(cfg.services).join(", ") || chalk.gray("none"),
-            cfg.directory ? chalk.magenta("feature") : chalk.blue("default"),
+            cfg.directory ? chalk.magenta("feature") : chalk.blue("standard"),
             ...(nsCol
               ? [
                   ns?.error

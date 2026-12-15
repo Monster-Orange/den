@@ -1,5 +1,7 @@
-
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
+import { queueLine } from "../../hub-link/queued-line.js";
+import { tellHeldAsker } from "./tell-held-asker.js";
+import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
 import {
   takeTestInstallLaunchFlag,
@@ -67,6 +69,7 @@ import {
   notificationDeps,
 } from "../../notifications/notification-service.js";
 import type { UpdateWait } from "../../updates/update-check.js";
+import { gateHolderDeps } from "./gate-holder.js";
 
 import {
   isUpdateAsk,
@@ -270,12 +273,8 @@ import {
 import { reapDeadDaemons } from "../../projects/daemon-reaper.js";
 import { runningDockerNamesAsync } from "../../projects/environment-manager/opctl.js";
 import { restoreNote } from "../../updates/restore-note.js";
-import {
-  localPin,
-  roleDeps,
-  remoteVersion,
-  syncPin,
-} from "../../updates/distribution-pin.js";
+import { roleDeps, syncPin } from "../../updates/distribution-pin.js";
+import { followDeps } from "../../updates/team-settings.js";
 import { servicesRestoreOnBoot } from "../../projects/environment-manager/restore-on-boot.js";
 import { queueConfig, restartQueue } from "./restart-queue-service.js";
 import {
@@ -740,10 +739,9 @@ import { mayWriteSessions } from "../../sign-in/session-writes.js";
 import {
   cliCommand,
   cliPrefix,
-  isIpLiteral,
   machineLabel,
-  sshCommand,
-  sshLogin,
+  sshBlock,
+  sshMachineName,
   sshTarget,
   sshUser,
 } from "../../shared/cli-command.js";
@@ -774,9 +772,8 @@ import {
   patchHubDeliveryPrefs,
 } from "../../hub-link/hub-loop.js";
 import {
-  patchPinCommit,
+  patchUpdatePrefs,
   serverAgentSettings,
-  patchSelfUpdate,
 } from "../../updates/pin-commit-setting.js";
 import { serverHubAgentTokens } from "../../hub-link/hub-agent-tokens.js";
 import { syncAgentGrantNote } from "../../hub-link/hub-agent-grant.js";
@@ -2890,15 +2887,17 @@ function sendSignedOut(
   const local =
     host === `localhost:${PORT}` &&
     isLoopbackAddress(req.socket?.remoteAddress);
-  const ssh = sshTargetOf(req);
   const user = sshUserNow();
   const gh = githubSignin();
   const g = checkRequest(req, GUARD, product().cli, product().title);
+  const ssh =
+    g.via === "edge" ? sshMachineName(os.hostname()) : sshTargetOf(req);
   const remote = g.beyond ?? !isLoopbackAddress(req.socket?.remoteAddress);
   const methods = signinMethods({
     github: gh,
     signedInBrowser: personBrowserSignedIn(),
     remote,
+    foreign: "foreign" in g && g.foreign === true,
     firstRun: !FIRST_RUN.done(),
     terminal: cmd,
     restart: cliCommand(bin, "web", "restart"),
@@ -2918,12 +2917,7 @@ function sendSignedOut(
       ...adoptOffer(req),
       ...(local ? { local: true, up: cliCommand(bin, "web", "up") } : {}),
       machine: machineName(),
-      ssh: {
-        target: ssh,
-        user,
-        name: !isIpLiteral(ssh),
-        login: sshCommand(sshLogin(ssh, user), cmd),
-      },
+      ssh: sshBlock(ssh, user, cmd),
       github: {
         state: gh.state,
         owner: cliCommand(bin, "web", "owner", "link"),
@@ -4522,18 +4516,18 @@ function approvalDeps(): ApprovalDeps {
   if (approvals) return approvals;
   const actions = heldActionsPlus(() => approvals?.queue, {
     rules: () => processPathRules(getStateDir()),
-    validate: (m) => validateManifest(m),
+    validate: validateManifest,
     workspaceCreateRefusal,
-    createWorkspace: (name) => createWorkspace(name, { services: {} }),
+    createWorkspace: (n) => createWorkspace(n, { services: {} }),
     resolveWorkspace: resolveWorkspaceInput,
-    activateWorkspace: (name) => activateWorkspace(name),
-    workspaceActive: (name) => isWorkspaceActive(name),
+    activateWorkspace,
+    workspaceActive: isWorkspaceActive,
     workspaceExists: (name) =>
       Object.prototype.hasOwnProperty.call(
         readWorkspacesFile().workspaces ?? {},
         name,
       ),
-    defaultWorkspace: () => getFocusedWorkspaceName() ?? "default",
+    defaultWorkspace: requireProject,
     serviceTarget: (service, ws) => {
       const resolved = resolveService(service, ws);
       if (!resolved)
@@ -4995,28 +4989,9 @@ function heldProjectOf(a: Approval): string | undefined {
       ? (readAgentRecord(getStateDir(), a.agent)?.workspace ?? undefined)
       : undefined;
 }
-async function tellHeldAsker(agent: string, text: string): Promise<string> {
-  const ops = await import("../../agents/agent-ops.js");
-  const { webDeps } = await import("../../agents/agent-routes.js");
-  const d = webDeps();
-  const server = agent === SERVER_AGENT_ID;
-  const recordId = readAgentRecord(getStateDir(), agent)?.recordId;
-  return tellBack(text, {
-    state: () =>
-      server
-        ? ops.serverAgentInputState(d)
-        : ops.agentInputState(d, agent, typingHeldIds()),
-    type: (t) => ops.typeIntoAgent(d, agent, t, { recordId }),
-    dialog: () =>
-      server
-        ? ops.serverAgentDialogOpen(d)
-        : ops.agentDialogKind(d, agent).then((k) => k !== null),
-    waitMs: restartWaitSeconds() * 1000,
-  });
-}
 const HELD_WRITES_FILE = "held-writes.json";
 const heldEnds = serverHeldEnds({
-  fallback: tellHeldAsker,
+  fallback: (a, t) => tellHeldAsker(a, t, typingHeldIds),
   projectOf: heldProjectOf,
   store: () => notificationDeps().store,
 });
@@ -5418,7 +5393,7 @@ async function pinBellNotice(
   try {
     const { pinBellMessage, pinAgentLine } = await import("../../updates/pin-commit.js");
     const line = pinAgentLine(step, product().title);
-    if (line) void tellHeldAsker(SERVER_AGENT_ID, line).catch(() => undefined);
+    if (line) void tellHeldAsker(SERVER_AGENT_ID, line, typingHeldIds).catch(() => undefined);
     const m = pinBellMessage(step, product().title);
     if (!m) return;
     const store = notificationDeps().store;
@@ -7693,7 +7668,7 @@ async function handleRequest(
       const proc = testRunner.spawnStreaming(
         logSource.cmd,
         [],
-        { ...process.env },
+        commandEnv(),
         (line) => {
           if (confirmed) {
             emit({ type: "line", text: line });
@@ -9369,6 +9344,7 @@ async function handleRequest(
           agents_default_mode?: unknown;
           server_agent_self_update?: unknown;
           server_agent_pin_commit?: unknown;
+          server_agent_team_version?: unknown;
           local_dev?: unknown;
           cli_tabs?: unknown;
           log_window_lines?: unknown;
@@ -9494,10 +9470,13 @@ async function handleRequest(
         const mode = patchDefaultMode(user, body.agents_default_mode);
         if (!mode.ok) return send400(res, mode.error);
         const modesChanged = mode.changed;
-        const own = patchSelfUpdate(user, body.server_agent_self_update);
+        const own = patchUpdatePrefs(
+          user,
+          body.server_agent_self_update,
+          body.server_agent_pin_commit,
+          body.server_agent_team_version,
+        );
         if (!own.ok) return send400(res, own.error);
-        const pin = patchPinCommit(user, body.server_agent_pin_commit);
-        if (!pin.ok) return send400(res, pin.error);
         if (
           body.approvals_policy !== undefined ||
           body.approvals_watch !== undefined ||
@@ -10834,14 +10813,8 @@ void CRASH_GATE.then(() => {
         m.startGateNotices({
           store: gates,
           docker: realDocker(),
-          install: path.resolve(getStateDir()),
-          projectOf: (agent) =>
-            readAgentRecord(getStateDir(), agent)?.workspace ?? null,
-          relay: async (dv) =>
-            (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
-          bell: (n) => {
-            notificationDeps().store.add(n);
-          },
+          bell: (n) => void notificationDeps().store.add(n),
+          ...gateHolderDeps(deliveryHeldIds),
           log: (l) => serverLog(`  ${l}`, "warn"),
         }),
       );
@@ -10907,7 +10880,7 @@ void CRASH_GATE.then(() => {
         const watch = await import("../../github/github-watch-service.js");
         const { ghGraphql } = await import("../../github/watch/gh-http.js");
         const { runGh } = await import("../../reports/report-routes.js");
-        (await import("../../coach/stuck-watch.js")).startStuckWatch({
+        (await import("./stuck-start.js")).startStuckWatch({
           stateDir: getStateDir(),
           settings: coachSettingsNow,
           repos: () =>
@@ -10958,6 +10931,7 @@ async function serverBack(): Promise<void> {
       told = await tellBack(text, {
         state: () => ops.serverAgentInputState(d),
         type: (t) => ops.typeIntoAgent(d, SERVER_AGENT_ID, t),
+        queue: (t) => queueLine(getStateDir(), SERVER_AGENT_ID, t),
         dialog: () => ops.serverAgentDialogOpen(d),
         held: () => {
           serverLog(
@@ -11122,10 +11096,8 @@ function startUpdateCheck(): void {
             `${ENGINE_PACKAGE}@latest`,
             getDistRoot(),
           ),
-        pinned: () => localPin(getDistRoot(), ENGINE_PACKAGE),
-        remotePin: () =>
-          remoteVersion(getDistRoot(), ENGINE_PACKAGE, u.runCommand),
         ...roleDeps(readServerAgentConfig, notificationDeps),
+        ...followDeps(getDistRoot, u.runCommand, approvalDeps, updateAskTtlMs),
         mode: () => (selfUpdateAuto() ? "auto" : "ask"),
         cantUpdate: () =>
           u.updateProblem(getDistRoot(), getEngineRoot(), ENGINE_PACKAGE),
@@ -11339,7 +11311,7 @@ function startUpdateCheck(): void {
         notice: (version, text, msg) => {
           try {
             const store = notificationDeps().store;
-            const ask = msg.key === "bell.m.updateOut";
+            const ask = /updateOut|teamMovedAsk/.test(msg.key);
             if (ask) store.remove(isUpdateAsk);
             store.add({
               kind: ask ? "decision" : "service",

@@ -395,7 +395,6 @@
     "org.title": "Org: {title}",
     "org.titleId": "Org: {title} ({id})",
     "ws.all": "Todos los activos",
-    "ws.focus": "predeterminado de la CLI",
     "ws.hubChip": "Hub: {name}",
     "ws.hubChipCo": "{company} · {name}",
     "ws.hubChipTip": "Conectado a {company} ({host}). Este proyecto: {name}.",
@@ -406,10 +405,21 @@
     "ws.hubTip":
       "Los agentes de este proyecto archivan su trabajo de Hub en este proyecto de Hub. Cámbialo en Configuración del proyecto.",
     "ws.noServices": "Este proyecto aún no tiene servicios",
+    "ws.defaultTag": "(predeterminado)",
+    "pj.legacyRemoved": "Se eliminó el proyecto predeterminado vacío.",
+    "dlg.legacyT": "¿Cambiar el nombre del proyecto “default”?",
+    "dlg.legacy":
+      "«Predeterminado» ahora es un ajuste que señala un proyecto, no el nombre de un proyecto.",
+    "dlg.legacyName": "Nombre nuevo",
+    "dlg.legacyKeep": "Dejar como está",
+    "ws.noProjects": "Todavía no hay proyectos.",
+    "ws.noneYet": "Sin proyectos",
+    "ws.projectIs": "Un proyecto agrupa los repositorios, servicios y agentes en los que trabajas juntos.",
+    "ws.askAgent": "Pide al agente de __DEN_TITLE__ que configure uno",
     "ws.focusTip":
-      "Los comandos de la CLI se ejecutan aquí si no indicas un proyecto. Elegir un proyecto en la barra superior también lo convierte en el predeterminado de la CLI.",
+      "Los comandos de la CLI se ejecutan aquí si no indicas un proyecto. Elegir un proyecto en la barra superior también lo convierte en el predeterminado.",
     "ws.pickTip":
-      "Elegir un proyecto aquí también lo convierte en el predeterminado de la CLI, así que los comandos de __DEN_CLI__ se ejecutan allí.",
+      "Elegir un proyecto aquí también lo convierte en el predeterminado, así que los comandos de __DEN_CLI__ se ejecutan allí.",
     "ws.none": "No hay proyectos activos",
     "pc.title": "Color de {name}",
     "pc.help":
@@ -439,16 +449,16 @@
     "set.workspace.active": "Activo",
     "set.workspace.active.d":
       "Si los servicios de este proyecto pueden ejecutarse. Desactivar los detiene y conserva todo lo demás.",
-    "set.workspace.cli_default": "Predeterminado de la CLI",
-    "set.workspace.cli_default.d":
-      "El proyecto que usa el comando den cuando no nombras ninguno.",
+    "set.workspace.cli_default": "Proyecto predeterminado",
+    "set.workspace.cli_default.d": "Se usa cuando no se nombra ningún proyecto.",
+    "set.projects.default": "Proyecto predeterminado",
+    "set.projects.default.d": "Se usa cuando no se nombra ningún proyecto.",
     "set.workspace.delete": "Eliminar proyecto",
     "set.workspace.delete.d":
       "Quita este proyecto de Den. Tú eliges si su carpeta, sus repos y sus agentes se van también.",
     "set.ui.pa.on": "Activo: sus servicios pueden ejecutarse",
     "set.ui.pa.off": "No activo",
-    "set.ui.pa.isDefault": "Es el proyecto predeterminado de la CLI",
-    "set.ui.pa.keepDefault": "El proyecto predeterminado no se puede eliminar",
+    "set.ui.pa.isDefault": "Este es el proyecto predeterminado",
     "set.workspace.colour.d":
       "El color de los agentes, pestañas, línea «Para» y chip de la barra superior de este proyecto. Automático elige uno, siempre el mismo; solo tuyo, nunca compartido ni enviado a Hub.",
     "ws.manage": "Gestionar proyectos…",
@@ -499,9 +509,9 @@
     "ws.viewTitle":
       "Vista: lo que muestra cada página ({ws}). Es solo un filtro: no inicia, detiene ni enruta nada.",
     "ws.viewTitleFocus":
-      "Vista: lo que muestra cada página ({ws}). No inicia, detiene ni enruta nada. Predeterminado de la CLI: {focus}.",
+      "Vista: lo que muestra cada página ({ws}). No inicia, detiene ni enruta nada. Proyecto predeterminado: {focus}.",
     "ws.viewFailed": "No se pudo cambiar la vista: {msg}",
-    "ws.focusFailed": "No se pudo poner el foco: {msg}",
+    "ws.focusFailed": "No se pudo cambiar el proyecto predeterminado: {msg}",
     "org.n": "{n} proyectos",
     "org.n.one": "{n} proyecto",
     from: "de {d}",
@@ -711,8 +721,10 @@
     "dlg.close": "Cerrar",
     "dlg.keep": "Conservar",
     "dlg.delete": "Eliminar",
-    "dlg.delProjT": "¿Eliminar el proyecto?",
-    "dlg.delProj": "¿Eliminar el proyecto “{ws}”?",
+    "dlg.delProjT": "¿Eliminar “{ws}”?",
+    "dlg.delEmpty": "No tiene repositorios ni agentes.",
+    "dlg.delRest": "A continuación, elige qué pasa con su carpeta, repositorios y agentes.",
+    "dlg.cliNext": "Nuevo proyecto predeterminado",
     "dlg.dirT": "¿Eliminar también su carpeta?",
     "dlg.dir":
       "¿Eliminar también el directorio del proyecto de este ordenador?\n\n{dir}\n\nSe borran todos los archivos del directorio. Los commits sin enviar se perderán.",
@@ -1011,6 +1023,13 @@
     "err.signin.other": "Otras formas (el enlace de un solo uso con {cmd})",
     "err.signin.otherStep":
       "En {host} (no en este ordenador), ejecuta esto y abre en este navegador el enlace que imprime:",
+    "err.signin.whereAway":
+      "En {host}, o por ssh, ejecuta esto. Luego abre aquí, en este navegador, el enlace que muestra.",
+    "err.signin.sshFirst": "¿No estás en {host}? Conéctate primero:",
+    "err.signin.code.too_many_requests":
+      "Demasiadas solicitudes de inicio de sesión desde esta dirección. Espera un minuto y vuelve a intentarlo.",
+    "err.signin.code.too_many_waiting":
+      "Hay demasiados dispositivos esperando aprobación. Espera unos minutos y vuelve a intentarlo.",
     "err.signin.whereLocal":
       "{name} corre en este ordenador. Inicia sesión una vez para que sepa que este navegador eres tú. La sesión se mantiene.",
     "err.signin.step1Local": "En una terminal de este ordenador, ejecuta:",
@@ -1046,6 +1065,9 @@
     "err.signin.confirmLead":
       "Introduce el código que web login imprimió en {host}:",
     "err.signin.confirmGo": "Iniciar sesión",
+    "err.signin.codeLabel": "Código de acceso",
+    "err.signin.codeProgress": "{n} de {total} escritos",
+    "err.signin.codeChecking": "Comprobando…",
     "err.signin.confirmWrong":
       "Ese código no es correcto. Revisa lo que imprimió web login e inténtalo de nuevo.",
     "err.signin.confirmBusy":
@@ -1279,6 +1301,9 @@
       "Si falla una lectura de memoria, conservar la última durante (segundos)",
     "set.server.gate_memory_reading_keep_seconds.d":
       "Cuando no se puede leer la memoria libre o el swap, la última lectura válida vale durante estos segundos. Después, la lectura es desconocida, y una lectura desconocida retiene las nuevas ejecuciones aquí mientras otra está en marcha. 0 retiene al instante. __DEN_CLI__ gate settings --memory-reading-keep-seconds 30",
+    "set.server.gate_lock_wait_seconds": "Espera del bloqueo de la cola de pruebas (segundos)",
+    "set.server.gate_lock_wait_seconds.d":
+      "Cuánto espera cada intento a que otra ejecución suelte el bloqueo de la cola. Una ejecución en cola conserva su lugar y lo intenta de nuevo; cualquier otra llamada recibe el código gate_lock_busy. __DEN_CLI__ gate settings --lock-wait-seconds 10",
     "set.server.gate_vm_memory_share":
       "Avisar cuando las máquinas virtuales reserven más que esta parte de la memoria",
     "set.server.gate_vm_memory_share.d":
@@ -1370,6 +1395,12 @@
       "Una prueba en espera conserva su lugar este tiempo después de terminar, en minutos",
     "set.server.gate_waiter_return.d":
       "Cuando una prueba en espera termina sin ceder su lugar (un reinicio, o su ventana cerrada), su lugar en la fila se conserva este tiempo. Si se ejecuta de nuevo, recupera su lugar. Después, el lugar se libera y la prueba lo dice la próxima vez que pide turno. 0: se libera al instante. __DEN_CLI__ gate settings --waiter-return-minutes 10",
+    "set.server.gate_holder_silent":
+      "La prueba muda de un titular detenido se termina tras, en minutos",
+    "set.server.gate_holder_silent.d":
+      "Un agente detenido o esperando en un diálogo, con una prueba que pasó el doble de su estimación y lleva este tiempo sin salida, pierde su turno: Den detiene la orden y empieza el siguiente. __DEN_CLI__ gate settings --holder-silent-minutes 10",
+    "bell.m.gateGivenBack":
+      'Den terminó el turno {kind} "{label}" de {name}: el titular estaba detenido y la prueba se pasó.',
     "set.server.gate_class_order": "Clases de turno, de mayor a menor",
     "set.server.gate_class_order.d":
       "Separadas por comas, por ejemplo release, lane, other. Una ejecución en espera de una clase mayor empieza antes; dentro de una clase, por orden de llegada. Una ejecución que tiene su turno nunca se detiene. Vacío: orden de llegada para todas. __DEN_CLI__ gate settings --class-order release,lane,other",
@@ -2369,6 +2400,18 @@
     "ag.by.need": "Urgencia",
     "ag.by.project": "Proyecto",
     "ag.by.group": "Grupo",
+    "ag.chip.ended": "terminado por Den",
+    "ag.lose.title": "¿Quitar y perder el trabajo guardado?",
+    "ag.keep.item": "Mantener en marcha",
+    "ag.keep.off": "Dejar que termine con su pull request",
+    "ag.keep.tag": "se queda: {why}",
+    "ag.keep.why.marked": "marcado por una persona",
+    "ag.keep.why.handoff": "traspaso sin terminar",
+    "ag.keep.why.message": "un mensaje por entregar",
+    "ag.keep.why.question": "una pregunta para ti",
+    "ag.keep.why.watch": "una vigilancia sin terminar",
+    "ag.keep.why.work": "cambios sin fusionar",
+    "ag.keep.why.unreadable": "Den no puede comprobar el trabajo guardado",
     "ag.by.standing": "Fijos",
     "ag.standing.title": "Fijos",
     "ag.standing.workers": "Trabajadores",
@@ -2411,6 +2454,7 @@
     "ag.grp.messageName": "Escribir a {group} en Hub",
     "ag.grp.empty": "Ninguno de sus miembros se ejecuta en este Den.",
     "ag.grp.notIn": "Sin grupo",
+    "ag.grp.other": "Otros grupos ({n})",
     "ag.mcp.restarting":
       "{id} se reinicia cuando quede libre, en la misma conversación.",
     "ag.det.label": "Detalles de {id}",
@@ -2454,7 +2498,9 @@
     "pair.from": "Desde {client}, pide {host}, a las {time}.",
     "pair.fromNamed":
       "Desde {client} (se hace llamar {name}), pide {host}, a las {time}.",
-    "pair.unknownAddr": "una dirección que Den no pudo ver",
+    "pair.fromUnseen": "Pide {host}, a las {time}.",
+    "pair.fromUnseenNamed":
+      "Dice llamarse {name}; pide {host}, a las {time}.",
     "pair.unexpected":
       "Si no acabas de intentar iniciar sesión en otro ordenador, deniégalo.",
     "pair.codeLabel": "Escribe el código que muestra ese ordenador",
@@ -2611,6 +2657,8 @@
       "Den se detiene y vuelve a arrancar en la misma dirección, con la versión instalada ahora.",
     "ap.det.den.carryOn":
       "Los agentes y las terminales siguen donde estaban; las páginas abiertas se vuelven a conectar.",
+    "ap.det.den_restart.pull":
+      "Den primero toma los ajustes más recientes de la distribución (solo avance rápido).",
     "ap.det.den_restart.told":
       "Al agente que lo pidió se le avisa cuando Den vuelve.",
     "ap.det.den_update.latest":
@@ -3272,7 +3320,6 @@
     "pe.desc": "Descripción de una línea",
     "pe.cat": "Categoría",
     "pe.copy": "{n} (copia)",
-    "pe.saved": "{n} guardado",
     "pe.ro": "Solo lectura aquí. Duplícalo para tener tu propia copia.",
     "pf.search": "Buscar personas por nombre, rol o descripción",
     "pf.cat": "Categoría",
@@ -3345,6 +3392,7 @@
     "ag.waiting.input": "te espera",
     "ag.waiting.asked": "te preguntó",
     "ag.waiting.trust": "En espera: ¿confiar en esta carpeta?",
+    "ag.waiting.account": "En espera: conversación de otro inicio de sesión",
     "ag.band.needs": "Te necesitan",
     "ag.band.done": "Terminado, sin ver",
     "ag.band.working": "Trabajando",
@@ -3358,10 +3406,12 @@
     "ag.why.asked": "pregunta",
     "ag.why.approval": "Permitir",
     "ag.why.trust": "confiar en la carpeta",
+    "ag.why.account": "otro inicio de sesión",
     "ag.whyLong.permission": "pide tu permiso",
     "ag.whyLong.asked": "te hizo una pregunta",
     "ag.whyLong.approval": "espera tu Permitir",
     "ag.whyLong.trust": "pide confiar en su carpeta",
+    "ag.whyLong.account": "pide elegir el inicio de sesión",
     "ag.tag.server": "Servidor",
     "ag.sub.needs": "{n} te necesitan",
     "ag.sub.needsOne": "{n} te necesita",
@@ -3418,6 +3468,12 @@
       "Solo este tipo. El registro de actividad lo sigue anotando. Puedes volver a activarlo en Ajustes.",
     "bell.askYes": "Dejar de mostrar",
     "bell.cancel": "Cancelar",
+    "bell.resume": "Reanudar",
+    "bell.m.workerEnded": "{name} se terminó: sus pull requests se fusionaron o cerraron ({prs})",
+    "busy.agResW": "Reanudando {id}…",
+    "busy.agResS": "Listo: {id} reanudado.",
+    "busy.agResF": "No se pudo reanudar {id}.",
+    "ag.why.prDone": "terminado: sus pull requests se fusionaron o cerraron ({prs})",
     "bell.screen": "Pantalla",
     "bell.undo": "Deshacer",
     "bell.undoMsg": "Ya no se muestra «{kind}».",
@@ -3446,6 +3502,18 @@
     "bell.m.pick": "{n} proyectos necesitan tu elección",
     "bell.m.hubMoved":
       "El proyecto {project} se trasladó a {hub}. Cambia esta instalación a ese Hub para mantenerlo vinculado.",
+    "bell.m.hubFollowed":
+      "Hub se trasladó a {url}",
+    "bell.m.hubFollowBadAddress":
+      "Hub dio una dirección nueva que no es una dirección https simple ({url}). Den sigue usando la anterior.",
+    "bell.m.hubFollowNoChallenge":
+      "Hub no dio ninguna prueba para comprobar su dirección nueva ({url}). Den sigue usando la anterior.",
+    "bell.m.hubFollowUnproven":
+      "La dirección nueva no demostró que es el mismo Hub ({url}). Den sigue usando la anterior.",
+    "bell.m.hubFollowMovedBack":
+      "Hub indicó una dirección que dejó en el último día ({url}). Den sigue usando la anterior.",
+    "bell.m.hubFollowNotSaved":
+      "Den no pudo guardar la dirección nueva de Hub ({url}). Den sigue usando la anterior.",
     "bell.pickBody":
       "Den no sabe qué proyecto de Hub les corresponde. Haz clic para elegir. No se guarda nada de ellos hasta entonces.",
     "bell.pickBody.one":
@@ -3482,12 +3550,21 @@
     "bell.m.unaskedExit":
       "{name} terminó sin que Den lo pidiera (salida {code}): {why}",
     "bell.m.trust": "{name}: En espera: ¿confiar en esta carpeta?",
+    "bell.m.accountWaiting": "{n} agentes detenidos: conversación de otro inicio de sesión",
+    "bell.m.accountWaiting.one": "{n} agente detenido: conversación de otro inicio de sesión",
     "bell.m.trustDeclined":
       "{name}: No se inició: esta carpeta no es de confianza. Reanuda y elige Yes.",
     "bell.m.policyRan": "{name} lo hizo sin pedirte permiso: {what}",
     "bell.m.heldAllow": "{name} espera tu permiso: {what}",
     "bell.m.heldWithdrawn":
       "{name} retiró su solicitud: {what}. Retirada: {reason}",
+    "bell.m.trainStopped": "El tren de versiones se detuvo en {step} ({code}).",
+    "bell.m.trainStoppedAgent":
+      "{name}: El tren de versiones se detuvo en {step} ({code}).",
+    "bell.m.quarantineExpiringAgent":
+      "{name}: Una prueba apartada por inestable caduca el {expires}: {file}",
+    "bell.m.quarantineExpiring":
+      "Una prueba apartada por inestable caduca el {expires}: {file}",
     "bell.m.gateLapsed":
       'El turno {kind} "{label}" de {name} caducó: no se renovó y pasó su estimación. Empezó el siguiente de la cola.',
     "bell.m.vschedPass": "Corrida programada en {env}: pasaron {n} pruebas.",
@@ -3522,6 +3599,8 @@
       "La etiqueta dev {id} lleva {minutes} min sin veredicto del banco. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.stuckBed":
       "El PASS del banco {id} lleva {minutes} min sin promoción. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
+    "bell.m.stuckRefused":
+      "La publicación {id} se rechazó en {step} ({code}) hace {minutes} min. Responsable: {owner}. Enlace: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.stuckPromote":
       "La promoción {id} lleva {minutes} min sin versión en npm. Responsable: {owner}. Pega: {line}. Respaldo: {backup}. ¿Lo toma el respaldo?",
     "bell.m.stuckWaiting":
@@ -3651,6 +3730,13 @@
       "__DEN_TITLE__ no pudo actualizarse a {v}, y la reversión también falló: puede que __DEN_TITLE__ {from} no arranque. Vuelve a fijar la versión {from} en {root} y ejecuta npm install allí. Motivo: {why}",
     "bell.m.noMaintainer":
       "Nadie mantiene la versión de este __DEN_TITLE__, así que ya no sigue las nuevas versiones",
+    "bell.m.teamMoved": "{who} movió este __DEN_TITLE__ a {v}",
+    "bell.m.teamMovedAsk":
+      "{who} movió este __DEN_TITLE__ a {v}. Permite la actualización cuando te venga bien",
+    "bell.m.settingsChanged":
+      "{who} cambió los ajustes de este __DEN_TITLE__; __DEN_TITLE__ necesita reiniciarse",
+    "bell.m.settingsBlocked":
+      "{who} cambió los ajustes de este __DEN_TITLE__, pero __DEN_TITLE__ no pudo aplicarlos: {why}",
     "bell.m.updateFailed": "__DEN_TITLE__ no pudo actualizarse a {v}: {why}",
     "bell.m.updateWaits":
       "La actualización de __DEN_TITLE__ a {v} espera: el agente de __DEN_TITLE__ espera tu permiso",
@@ -3828,8 +3914,6 @@
     "ag.revoked": "token revocado",
     "ag.revokedTip":
       "Su token fue revocado (web logout --all): detenlo y reanúdalo, o inícialo de nuevo, para darle uno nuevo",
-    "ag.ended":
-      "Esta terminal se cerró. Su registro se queda hasta que se reanude o se elimine.",
     "ag.switched": "Cambiado a {p}",
     "ag.exitedLine": "[la terminal se cerró{code}]",
     "ag.refusedUnknown": "el servidor rechazó la terminal",
@@ -3911,6 +3995,7 @@
     "sa.manual": "Cada paso del agente también es un comando. En un terminal:",
     "sa.runsOn": "Se ejecuta en",
     "sa.openAgents": "Abrir en Agentes",
+    "sa.newProject": "Nuevo proyecto",
     "sa.saved": "Guardado. El agente lo usa desde su próximo inicio.",
     "co.tabs": "Vistas del agente",
     "co.tab.terminal": "Terminal",
@@ -4522,10 +4607,10 @@
     "pj.activateFirst": "Activa este proyecto primero",
     "pj.noManaged": "No hay servicios gestionados en este proyecto",
     "pj.active": "activo",
-    "pj.makeDefault": "Hacer predeterminado de la CLI",
+    "pj.makeDefault": "Hacer predeterminado",
     "pj.deactivateLc": "desactivar",
     "pj.activateLc": "activar",
-    "pj.activateDefault": "activar + hacer predeterminado de la CLI",
+    "pj.activateDefault": "activar + hacer predeterminado",
     "pj.openGraph": "Abrir en el Grafo →",
     "pj.moreProject": "Más para este proyecto",
     "pj.setup": "Configuración del proyecto",
@@ -5556,7 +5641,6 @@
     "svc.ws.added": "(añadido)",
     "svc.ws.nameRequired": "Falta el nombre",
     "svc.ws.created": '✓ Creado "{name}"',
-    "svc.ws.keepDefault": "No se puede eliminar default",
     "svc.ws.deleted": '✓ Eliminado "{name}"',
     "svc.ws.pickRepo": "Elige un repo",
     "svc.ws.addedRepo": "✓ Añadido {repo}",
@@ -5866,3 +5950,23 @@
     "ag.startMore": "Más formas de iniciar un agente",
   };
 })((window.denMessages = window.denMessages || {}));
+
+(function (m) {
+  Object.assign(m.es, {
+    "set.server.team_version": "Cuando quien mantiene mueve este __DEN_TITLE__ a una versión nueva",
+    "set.server.team_version.d":
+      "Avisarme: la campana lo dice y actualizas cuando quieras. Preguntar y actualizar: __DEN_TITLE__ pregunta primero, luego se actualiza y se reinicia entre los turnos de tu agente. Actualizar solo: se actualiza y se reinicia entre los turnos de tu agente. No: no pasa nada. El __DEN_TITLE__ de quien mantiene sigue npm, no esto.",
+    "set.server.team_version.o.notify": "Avisarme",
+    "set.server.team_version.o.ask": "Preguntar y actualizar",
+    "set.server.team_version.o.auto": "Actualizar solo",
+    "set.server.team_version.o.off": "No",
+    "set.server.team_version.find": "actualizar actualización responsable versión seguir avisar",
+    "set.server.maintainer": "Quién mantiene la versión de este __DEN_TITLE__",
+    "set.server.maintainer.d":
+      "Una persona mueve la versión para todos: su __DEN_TITLE__ vigila npm y hace el commit de la versión fijada, y los demás __DEN_TITLE__ la siguen. Para cambiar de persona, cambia el nombre en un pull request.",
+    "set.server.maintainer.find": "responsable mantiene mantenedor versión seguir",
+    "set.ui.maint.me": "Tú mantienes la versión de este __DEN_TITLE__",
+    "set.ui.maint.by": "Lo mantiene @{login}",
+    "set.ui.maint.none": "Nadie mantiene la versión de este __DEN_TITLE__",
+  });
+})(window.denMessages);

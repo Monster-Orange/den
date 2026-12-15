@@ -14,6 +14,8 @@ import { ghPrState } from "../github/git/gh-pr-state.js";
 import { ghBranchPr, type BranchPrLookup } from "../github/git/gh-branch-pr.js";
 import type { PrStateCheck } from "../shared/usage/report.js";
 import { GateStore, gateDir } from "../gate/store.js";
+import { tellWorkerEnded, type TellAgent } from "./worker-ended.js";
+import { savedWork } from "./saved-work.js";
 
 export const WORKER_END_GRACE_MS = 10 * 60_000;
 export const WORKER_PR_GAP_MS = 5 * 60_000;
@@ -23,6 +25,7 @@ export interface PrLookups {
   branchPr?: BranchPrLookup;
   prState?: PrStateCheck;
   gateActors?: () => string[];
+  tell?: TellAgent;
 }
 
 interface Seen {
@@ -198,6 +201,15 @@ function gateActorsNow(env: NodeJS.ProcessEnv): string[] {
     .flatMap((e) => (e.actor ? [e.actor] : []));
 }
 
+function keepFor(d: AgentsResolved, id: string, why: string[]): boolean {
+  const now = readRecord(d.stateDir(), id);
+  if (now && (now.keptFor ?? []).join() !== why.join()) {
+    const { keptFor: _was, ...rest } = now;
+    writeRecord(d.stateDir(), why.length ? { ...rest, keptFor: why } : rest);
+  }
+  return why.length > 0;
+}
+
 export async function endFinishedWorker(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -235,10 +247,22 @@ export async function endFinishedWorker(
   }
   if (now.getTime() - pr.overSince < WORKER_END_GRACE_MS) return false;
   if ((await leftRunningOf(d, rec, s)).length) return false;
-  for (const tree of pr.trees) if (await unfinished(tree)) return false;
+  const why: string[] = savedWork(d.stateDir(), rec);
+  for (const tree of pr.trees)
+    if (await unfinished(tree)) {
+      why.push("work");
+      break;
+    }
+  if (keepFor(d, rec.id, why)) return false;
   await stopAgent(d, rec.id, rec.workspace, { only: s.ref.id });
   const after = readRecord(d.stateDir(), rec.id);
-  if (after) writeRecord(d.stateDir(), { ...after, endedFor: owned });
   seen.delete(`${d.stateDir()}\0${rec.id}`);
+  if (!after?.stoppedAt) return true;
+  writeRecord(d.stateDir(), {
+    ...after,
+    endedFor: owned,
+    endedBy: { stoppedAt: after.stoppedAt, why: "pr_done", prs: owned },
+  });
+  await tellWorkerEnded(d, after, owned, o.tell);
   return true;
 }

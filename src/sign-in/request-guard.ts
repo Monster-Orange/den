@@ -162,6 +162,7 @@ export type GuardResult =
       scope?: SigninScope;
       via?: Via;
       beyond?: boolean;
+      foreign?: boolean;
       principal?: Principal;
     };
 
@@ -565,6 +566,7 @@ export function checkRequest(
       scope,
       via,
       beyond,
+      ...(who === "foreign" ? { foreign: true } : {}),
     };
   }
   const ok = (p: Principal | null): GuardResult => ({
@@ -750,6 +752,7 @@ export const AGENT_PERSON_WRITES: readonly string[] = [
   "/api/notifications/clear",
   "/api/notifications/mute",
   "/api/notifications/looking",
+  "/api/notifications/post",
   "/api/alerts/subscribe",
   "/api/alerts/unsubscribe",
   "/api/alerts/test",

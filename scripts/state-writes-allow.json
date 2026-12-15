@@ -39,10 +39,6 @@
     "count": 1,
     "reason": "test results: the index is written to a temp file and renamed, async"
   },
-  "src/gate/store.ts": {
-    "count": 1,
-    "reason": "a lock folder's pid note: a lost write is covered by the 30 s rule"
-  },
   "src/gate/verify/pin.ts": {
     "count": 1,
     "reason": "a pin note inside a temp folder that is renamed into place whole"
@@ -94,6 +90,10 @@
   "src/shared/agents/sandbox.ts": {
     "count": 1,
     "reason": "an empty locked gate file, created once with wx so it never overwrites one (bwrap binds only what exists)"
+  },
+  "src/gate/lock-wait.ts": {
+    "count": 1,
+    "reason": "a lock folder's pid note: a lost write is covered by the 30 s rule"
   },
   "src/ui/cli/theme-command.ts": {
     "count": 1,

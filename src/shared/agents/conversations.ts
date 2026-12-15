@@ -85,7 +85,8 @@ export function notATurn(rec: Record<string, unknown>): boolean {
   if (
     rec.isMeta === true ||
     rec.isCompactSummary === true ||
-    rec.isVisibleInTranscriptOnly === true
+    rec.isVisibleInTranscriptOnly === true ||
+    rec.queueTranscriptOnly === true
   )
     return true;
   const text = userText(rec).trimStart();

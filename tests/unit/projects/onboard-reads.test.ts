@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
+import { ProjectRequiredError } from "../../../src/projects/environment-manager/require-project.js";
 import { createHash } from "crypto";
 import * as fs from "fs";
 import * as os from "os";
@@ -328,6 +329,21 @@ describe("manifestDraft", () => {
     expect(fs.existsSync(manifests)).toBe(false);
   });
 
+  it("issue 2729: a held repo_add with no project names the one the draft makes", async () => {
+    const dir = repo("code/first", { "README.md": "# first\n" });
+    const acts = heldActions({
+      rules,
+      validate,
+      workspaceExists: () => false,
+      defaultWorkspace: () => {
+        throw new ProjectRequiredError();
+      },
+    } as unknown as HeldActionDeps);
+    const c = await acts.repo_add.check({ path: dir, no_run: true }, {});
+    expect([c.ok, c.ok && c.params?.workspace]).toEqual([true, expect.any(String)]);
+    expect(c.ok && c.params?.workspace).not.toBe("default");
+  });
+
   it("issue 277: repo_add's held check takes no_run, says it runs nothing, and passes it on", async () => {
     const dir = repo("code/rules", { "README.md": "# rulesets\n" });
     const acts = heldActions({
@@ -347,12 +363,18 @@ describe("manifestDraft", () => {
         lines: [],
       }),
     } as HeldActionDeps);
-    const asked = await acts.repo_add.check({ path: dir }, {});
+    const asked = await acts.repo_add.check(
+      { path: dir, workspace: "north" },
+      {},
+    );
     expect(asked.ok ? "" : asked.error).toMatch(/Choices: it runs nothing/);
-    const c = await acts.repo_add.check({ path: dir, no_run: true }, {});
+    const c = await acts.repo_add.check(
+      { path: dir, workspace: "north", no_run: true },
+      {},
+    );
     expect(c.ok).toBe(true);
     if (!c.ok) return;
-    expect(c.args).toEqual({ path: dir, no_run: true });
+    expect(c.args).toEqual({ path: dir, workspace: "north", no_run: true });
     expect(c.details.join("\n")).toMatch(/Services: none\. It runs nothing/);
     expect(c.details.join("\n")).toMatch(/services: \{\}/);
     expect(fs.existsSync(manifests)).toBe(false);

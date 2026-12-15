@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="/kit/fonts.css" />
     <link rel="stylesheet" href="/kit/tokens.css" />
     <link rel="stylesheet" href="/kit/base.css" />
+    <link rel="stylesheet" href="/kit/code-input.css" />
     <link rel="stylesheet" href="/theme.css" id="theme-css" />
     <title>__DEN_TITLE__ · Error</title>
     <style>
@@ -123,6 +124,12 @@
       #den-err-search kbd {
         font: 11px var(--mono);
         color: var(--faint);
+      }
+      body:has(#den-signin) [data-banner="signin"] {
+        display: none;
+      }
+      .empty .den-signin-why {
+        margin-top: 16px;
       }
       .acts {
         display: flex;

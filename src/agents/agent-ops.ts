@@ -238,7 +238,6 @@ export {
   runningAgentIds,
   agentsOfSessions,
   endedAfterHostRestart,
-  noteNotBackAfterHostRestart,
   busyAgentIds,
   busyAgentHolds,
   resumeAfterHostRestart,
@@ -279,6 +278,7 @@ export {
   typeIntoAgent,
   startPlainSession,
 } from "./input-cli.js";
+export { accountTick } from "./account-held.js";
 export type { TrustEvent, PlainStarted } from "./input-cli.js";
 export {
   ROTATION_TICK_MS,
@@ -311,3 +311,4 @@ export type {
   WorkspaceAgent,
   WorkspaceAgentsDone,
 } from "./workspace-agents.js";
+export { noteNotBackAfterHostRestart } from "./not-back-cli.js";

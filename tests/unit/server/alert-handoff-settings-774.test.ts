@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import { describe, expect, it } from "@jest/globals";
 import {
   alertPrefs,
@@ -6,6 +5,7 @@ import {
   patchAlerts,
 } from "../../../src/notifications/alerts.js";
 import type { UserConfig } from "../../../src/shared/den-config.js";
+import { enCatalog } from "./helpers/en-catalog.js";
 
 describe("774: alerts.tab_first_seconds and alerts.max_streams", () => {
   it("defaults: 3 s and 20 streams", () => {
@@ -56,13 +56,13 @@ describe("774: alerts.tab_first_seconds and alerts.max_streams", () => {
     const cap = rows.find((r) => r.id === "notifications.max_streams");
     expect(first?.keys).toEqual(["alerts.tab_first_seconds"]);
     expect(cap?.keys).toEqual(["alerts.max_streams"]);
-    const en = fs.readFileSync("src/page-frame/ui/shell.js", "utf-8");
+    const en = Object.keys(enCatalog());
     for (const k of [
       "set.notifications.tab_first",
       "set.notifications.tab_first.d",
       "set.notifications.max_streams",
       "set.notifications.max_streams.d",
     ])
-      expect(en).toContain(`"${k}":`);
+      expect(en).toContain(k);
   });
 });

@@ -1,7 +1,10 @@
 import crypto from "node:crypto";
+import { noteActs, type NoteActs } from "./note-acts.js";
 import fs from "node:fs";
 import path from "node:path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
+import { onHub, sharedWords, type NoteMsg } from "./shared-note.js";
+export type { NoteMsg };
 
 export {
   readNotificationConfig,
@@ -27,14 +30,13 @@ export const NOTIFICATION_KINDS: readonly NotificationKind[] = [
   "shared",
 ];
 
-export interface Notification {
+export interface Notification extends NoteActs {
   id: string;
   source: "den" | "hub";
   kind: NotificationKind;
   subject: string;
   scope: string;
   text: string;
-  link?: string;
   at: string;
   read: boolean;
   hubRead?: boolean;
@@ -43,6 +45,8 @@ export interface Notification {
   links?: { href: string; label: string; screen?: string }[];
   settled?: Settled;
   undo?: { approval: string };
+  dedupe?: string;
+  posted?: true;
 }
 
 export interface Settled {
@@ -50,11 +54,6 @@ export interface Settled {
   by: string;
   at: string;
   late?: true;
-}
-
-export interface NoteMsg {
-  key: string;
-  vars: Record<string, string | number>;
 }
 
 const MSG_KEY = /^bell\.m\.[A-Za-z]{1,24}$/;
@@ -80,55 +79,6 @@ export interface HubNote {
   readBy: string[];
   scopeName?: string;
   msg?: NoteMsg;
-}
-
-const field = (v: unknown, max: number): string =>
-  typeof v === "string"
-    ? v
-        .slice(0, max)
-        // eslint-disable-next-line no-control-regex
-        .replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-    : "";
-
-function sharedWords(
-  data: unknown,
-): { msg: NoteMsg; text: string; slug: string } | null {
-  const d = (data && typeof data === "object" ? data : {}) as Record<
-    string,
-    Record<string, unknown> | undefined
-  >;
-  const slug = field(d.artifact?.slug, 128);
-  const actor = field(d.actor?.login, 64);
-  if (!slug || !actor) return null;
-  const title = field(d.artifact?.title, 200) || slug;
-  const note = field((d as Record<string, unknown>).note, 1000);
-  const agent = d.actor?.kind === "agent";
-  const key = `bell.m.shared${agent ? "Agent" : ""}${note ? "Note" : ""}`;
-  const said = `${agent ? "The agent " : ""}${actor} shared ${title} with you`;
-  return {
-    msg: { key, vars: { actor, title, ...(note ? { note } : {}) } },
-    text: note ? `${said}: ${note}` : said,
-    slug,
-  };
-}
-
-function onHub(link: string, hub: string | undefined): string | undefined {
-  let origin = "";
-  try {
-    origin = hub ? new URL(hub).origin : "";
-  } catch {
-    origin = "";
-  }
-  if (!/^https:\/\//.test(origin)) return undefined;
-  try {
-    const u = new URL(link);
-    if (u.protocol === "https:" && u.origin === origin) return link;
-  } catch {
-    /* empty */
-  }
-  return `${origin}/`;
 }
 
 export function parseHubNote(v: unknown, hubUrl?: string): HubNote | null {
@@ -543,17 +493,17 @@ export class NotificationStore {
     return mutedIn(this.read().mutes, subject, scope, this.now().toISOString());
   }
 
-  add(n: {
-    source?: "den" | "hub";
-    kind: NotificationKind;
-    subject: string;
-    scope: string;
-    text: string;
-    msg?: NoteMsg;
-    link?: string;
-    links?: Notification["links"];
-    undo?: { approval: string };
-  }): Notification | null {
+  add(
+    n: {
+      source?: "den" | "hub";
+      kind: NotificationKind;
+      subject: string;
+      scope: string;
+      text: string;
+      msg?: NoteMsg;
+      links?: Notification["links"];
+    } & NoteActs,
+  ): Notification | null {
     if (this.muted(n.subject, n.scope)) return null;
     const at = this.now().toISOString();
     const text = plain(n.text);
@@ -566,7 +516,8 @@ export class NotificationStore {
     const id = crypto.randomUUID();
     return this.change((f) => {
       const same = f.items.find(
-        (x) => !x.read && x.subject === n.subject && x.kind === n.kind,
+        (x) =>
+          !x.read && !x.posted && x.subject === n.subject && x.kind === n.kind,
       );
       let out: Notification;
       if (same) {
@@ -574,8 +525,7 @@ export class NotificationStore {
         if (msg) same.msg = msg;
         else delete same.msg;
         same.at = at;
-        if (n.link) same.link = n.link;
-        if (n.undo) same.undo = { approval: String(n.undo.approval) };
+        Object.assign(same, noteActs(n));
         out = same;
       } else {
         out = {
@@ -586,9 +536,8 @@ export class NotificationStore {
           scope: n.scope,
           text,
           ...(msg ? { msg } : {}),
-          ...(n.link ? { link: n.link } : {}),
+          ...noteActs(n),
           ...(links ? { links } : {}),
-          ...(n.undo ? { undo: { approval: String(n.undo.approval) } } : {}),
           at,
           read: false,
         };
@@ -598,6 +547,47 @@ export class NotificationStore {
       if (f.items.length > MAX_NOTIFICATIONS)
         f.items = f.items.slice(-MAX_NOTIFICATIONS);
       return { out: { ...out } as Notification | null, changed: true };
+    });
+  }
+
+  post(n: {
+    kind: NotificationKind;
+    subject?: string;
+    scope: string;
+    text: string;
+    msg: NoteMsg;
+    link?: string;
+    dedupe?: string;
+  }): { id: string; duplicate: boolean } {
+    const id = crypto.randomUUID();
+    const subject = n.subject ?? `record:post-${id}`;
+    const msg = cleanMsg(n.msg);
+    return this.change<{ id: string; duplicate: boolean }>((f) => {
+      const same = n.dedupe
+        ? f.items.find((x) => x.dedupe === n.dedupe)
+        : undefined;
+      if (same)
+        return { out: { id: same.id, duplicate: true }, changed: false };
+      const at = this.now().toISOString();
+      if (mutedIn(f.mutes, subject, n.scope, at))
+        return { out: { id: "", duplicate: false }, changed: false };
+      f.items.push({
+        id,
+        source: "den",
+        kind: n.kind,
+        subject,
+        scope: n.scope,
+        text: plain(n.text),
+        ...(msg ? { msg } : {}),
+        ...(n.link ? { link: n.link } : {}),
+        ...(n.dedupe ? { dedupe: n.dedupe } : {}),
+        posted: true,
+        at,
+        read: false,
+      });
+      if (f.items.length > MAX_NOTIFICATIONS)
+        f.items = f.items.slice(-MAX_NOTIFICATIONS);
+      return { out: { id, duplicate: false }, changed: true };
     });
   }
 

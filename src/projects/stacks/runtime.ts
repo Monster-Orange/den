@@ -1,10 +1,12 @@
 import {
   assertStackFree,
+  assertStackStoppable,
   claimStack,
   releaseClaim,
   routeFiles,
   thisDen,
 } from "./claims.js";
+import { checkBranchDatabase } from "./branch-database.js";
 import { parseEdgeAliases, routedHosts, hasHosts } from "./edge-names.js";
 import { assertStackCa, removeStackCertificate } from "./stack-cert.js";
 import { StackEdgeError } from "../../edge/stack-edge.js";
@@ -493,6 +495,30 @@ function running(container: string): boolean {
   );
 }
 
+function composeArgs(ctx: StackContext, s: StackConfig): string[] {
+  const override = path.join(stackDir(ctx, s), "override.yml");
+  return fs.existsSync(override) ? overrideArgs(ctx, s) : baseArgs(ctx, s);
+}
+
+function checkDatabase(
+  ctx: StackContext,
+  s: StackConfig,
+  resolved: ReturnType<typeof resolve>,
+  secrets: Record<string, string>,
+  opts: { build?: boolean; onLine?: (line: string) => void },
+): void {
+  checkBranchDatabase({
+    stack: s,
+    resolved,
+    container: (svc) => containerName(projectName(s.name, ctx.workspace), svc),
+    compose: composeArgs(ctx, s),
+    cwd: repoDir(s),
+    env: { ...composeEnv(ctx, s), ...secrets },
+    build: opts.build,
+    say: opts.onLine ?? ((line) => console.log(line)),
+  });
+}
+
 export function stackUp(
   ctx: StackContext,
   s: StackConfig,
@@ -500,6 +526,8 @@ export function stackUp(
     build?: boolean;
     secretEnv?: Record<string, string>;
     service?: string;
+    onLine?: (line: string) => void;
+    checked?: boolean;
   } = {},
 ) {
   assertStackStartable(ctx, s);
@@ -529,6 +557,11 @@ export function stackUp(
       path.join(dir, "override.yml"),
       renderOverride(s, resolved, ctx.workspace, stackOwner(ctx, s)),
     );
+    if (
+      !opts.checked &&
+      (!opts.service || opts.service !== s.database?.service)
+    )
+      checkDatabase(ctx, s, resolved, secrets, opts);
   } catch (e) {
     if (claimed) releaseClaim(ctx.edge, s.name);
     throw e;
@@ -600,7 +633,7 @@ function stackNetworks(ctx: StackContext, s: StackConfig): string[] {
 }
 
 export function stackDown(ctx: StackContext, s: StackConfig): void {
-  assertStackFree(ctx.edge, s.name, Object.keys(s.routes));
+  assertStackStoppable(ctx.edge, s.name, Object.keys(s.routes));
   assertStackOwned(ctx, s, "down");
   const routes = stackRoutesFile(ctx.edge, projectName(s.name, ctx.workspace));
   fs.rmSync(routes, { force: true });
@@ -642,6 +675,27 @@ export function stackDownForRestart(ctx: StackContext, s: StackConfig): void {
   stackDown(ctx, s);
 }
 
+export function stackRestart(
+  ctx: StackContext,
+  s: StackConfig,
+  how: { build?: boolean; secretEnv?: Record<string, string> },
+): void {
+  assertStackStartable(ctx, s);
+  checkStackBeforeRestart(ctx, s, how);
+  stackDownForRestart(ctx, s);
+  stackUp(ctx, s, { ...how, checked: true });
+}
+
+export function checkStackBeforeRestart(
+  ctx: StackContext,
+  s: StackConfig,
+  opts: { secretEnv?: Record<string, string>; build?: boolean } = {},
+): void {
+  const secrets = secretComposeEnv(s, opts.secretEnv);
+  const env = { ...composeEnv(ctx, s), ...secrets };
+  checkDatabase(ctx, s, resolve(ctx, s, env), secrets, opts);
+}
+
 export function stackRestartService(
   ctx: StackContext,
   s: StackConfig,
@@ -651,11 +705,8 @@ export function stackRestartService(
   assertStackFree(ctx.edge, s.name, Object.keys(s.routes));
   assertStackOwned(ctx, s, "restart");
   const secrets = secretComposeEnv(s, opts.secretEnv);
-  const override = path.join(stackDir(ctx, s), "override.yml");
-  const args = fs.existsSync(override)
-    ? overrideArgs(ctx, s)
-    : baseArgs(ctx, s);
-  must("docker", [...args, "restart", service], {
+  if (service !== s.database?.service) checkStackBeforeRestart(ctx, s, opts);
+  must("docker", [...composeArgs(ctx, s), "restart", service], {
     cwd: repoDir(s),
     env: { ...composeEnv(ctx, s), ...secrets },
     inherit: true,
@@ -667,7 +718,7 @@ export function stackStopService(
   s: StackConfig,
   service: string,
 ): void {
-  assertStackFree(ctx.edge, s.name, Object.keys(s.routes));
+  assertStackStoppable(ctx.edge, s.name, Object.keys(s.routes));
   assertStackOwned(ctx, s, "down");
   const override = path.join(stackDir(ctx, s), "override.yml");
   const args = fs.existsSync(override)

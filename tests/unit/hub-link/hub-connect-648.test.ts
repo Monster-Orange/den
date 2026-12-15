@@ -88,7 +88,7 @@ const ALL = (hash: string) => ({
 });
 
 describe("issue 648: Connect sends the projects for Hub's page", () => {
-  it("review=1 and projects=<base64url JSON>, never the catch-all", () => {
+  it("review=1 and projects=<base64url JSON>, a `default` key like any other", () => {
     const f = hc(() => undefined, {
       reviewProjects: () => [
         ...PROJECTS,
@@ -104,6 +104,7 @@ describe("issue 648: Connect sends the projects for Hub's page", () => {
       "north",
       "south",
       "east",
+      "default",
     ]);
   });
 

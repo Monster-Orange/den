@@ -3,6 +3,10 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { sharedUserLines } from "../../../src/doctor/doctor-command.js";
+import {
+  AGENT_SIGN_GUARD,
+  AGENT_SIGN_GUARD_X509,
+} from "../../../src/shared/agents/agent-commit-env.js";
 import { registerInstall } from "../../../src/shared/install-registry.js";
 
 let root = "";
@@ -83,5 +87,19 @@ describe("issue 1521: the 0600 row and the OS sandbox", () => {
     expect(all).not.toContain(SECRET);
     expect(all).not.toContain(root);
     expect(r.lines.some((l) => l.includes("planner"))).toBe(true);
+  });
+
+  it("the signing guard alone is not a signing key (issue 2541)", () => {
+    const row = () =>
+      check(
+        run([{ id: "planner", projects: ["north"] }]),
+        "agent_unsandboxed:planner",
+      )!.detail;
+    const dir = path.join(state, "agent-signing");
+    fs.rmSync(dir, { recursive: true });
+    const without = row();
+    put(`state/agent-signing/${AGENT_SIGN_GUARD}`);
+    put(`state/agent-signing/${AGENT_SIGN_GUARD_X509}`);
+    expect(row()).toBe(without);
   });
 });

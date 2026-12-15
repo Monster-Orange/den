@@ -47,6 +47,19 @@ function seedScout(persona: string, session: string) {
     session: { backend: "den-pty", id: session },
     sessionName: "acme-north:scout",
   });
+  midTurn();
+}
+
+function midTurn(): void {
+  const dir = path.join(s!.tmp, "home", ".claude", "projects", "-seeded");
+  const line = {
+    type: "assistant",
+    message: { stop_reason: "tool_use", content: [] },
+  };
+  fs.writeFileSync(
+    path.join(dir, `${TOKEN}.jsonl`),
+    `${JSON.stringify(line)}\n`,
+  );
 }
 
 beforeAll(async () => {

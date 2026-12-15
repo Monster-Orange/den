@@ -5,65 +5,18 @@ import {
   heldLost,
   type LapsedDeps,
 } from "../notifications/held-bell.js";
-import { redactSecrets, safeLine } from "../secrets/redact.js";
 import { osUser } from "../sign-in/web-secret.js";
 import { OPERATOR_PRINCIPAL } from "../test-installs/test-operator.js";
 import type { Approval, ApprovalQueue } from "./approvals.js";
+import {
+  clean,
+  heldLine,
+  heldThen,
+  resultOf,
+  type HeldDecision,
+} from "./held-shape.js";
 
-export interface HeldDecision {
-  held_id: string;
-  kind: string;
-  decision: "allowed" | "denied" | "expired";
-  by: string | null;
-  at: string;
-  note: string | null;
-  asked: string;
-  result_url: string | null;
-  result?: Record<string, unknown>;
-}
-
-const SECRET_KEY =
-  /token|secret|passw|passphrase|credential|cookie|nonce|private|authorization|api_?key|^once$|^forAsker$|^env$/i;
-const MAX_STRING = 600;
-const MAX_ITEMS = 20;
-const MAX_RESULT = 2000;
-const MAX_DEPTH = 4;
-const READ_WITH = "approval_check";
-
-const clean = (v: string) => safeLine(v).slice(0, MAX_STRING);
-
-function scrub(v: unknown, depth: number): unknown {
-  if (typeof v === "string") return clean(v);
-  if (!v || typeof v !== "object") return v;
-  if (depth >= MAX_DEPTH) return undefined;
-  if (Array.isArray(v))
-    return v.slice(0, MAX_ITEMS).map((x) => scrub(x, depth + 1));
-  return Object.fromEntries(
-    Object.entries(v as Record<string, unknown>)
-      .filter(([k]) => !SECRET_KEY.test(k))
-      .slice(0, MAX_ITEMS)
-      .map(([k, x]) => [redactSecrets(k), scrub(x, depth + 1)]),
-  );
-}
-
-function resultOf(raw: unknown): Record<string, unknown> {
-  const r = (raw && typeof raw === "object" ? raw : {}) as Record<
-    string,
-    unknown
-  >;
-  const head = {
-    ok: r.ok !== false,
-    ...(typeof r.error === "string" ? { error: clean(r.error) } : {}),
-  };
-  const full = {
-    ...(scrub(r, 0) as Record<string, unknown>),
-    ...head,
-    ...("forAsker" in r ? { read_with: READ_WITH } : {}),
-  };
-  return JSON.stringify(full).length > MAX_RESULT
-    ? { ...head, read_with: READ_WITH }
-    : full;
-}
+export type { HeldDecision };
 
 export function heldDecision(a: Approval, by: string | null): HeldDecision {
   const decision =
@@ -87,16 +40,10 @@ export function heldDecision(a: Approval, by: string | null): HeldDecision {
 }
 
 export function decisionText(h: HeldDecision): string {
-  const then =
-    h.decision !== "allowed"
-      ? "Nothing ran."
-      : h.result?.ok === false
-        ? "It was allowed, and the call failed."
-        : "It was allowed, and the call ran.";
   return [
     "from: Den, about your own held request",
-    `held: ${JSON.stringify(h)}`,
-    `${then} Den sends this once: don't poll or ask anyone to relay it.`,
+    heldLine(h),
+    heldThen(h),
   ].join("\n");
 }
 
@@ -157,6 +104,7 @@ export function tellingQueue(
   teller: Pick<ReturnType<typeof decisionTeller>, "decided">,
 ): ApprovalQueue {
   const decide = queue.decide.bind(queue);
+  queue.onDoneAlready = (a) => void teller.decided(a, null);
   queue.decide = async (id, decision, by, chosen) => {
     const r = await decide(id, decision, by, chosen);
     if (by.startsWith("auto:")) return r;

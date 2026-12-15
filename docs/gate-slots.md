@@ -69,6 +69,13 @@ background after that. Its requests never wait for `sysctl`. On a platform with
 no reading (neither macOS nor Linux), memory isn't measured, and memory holds
 don't apply. `gate status`, the Gate pop-up and `den doctor` say so.
 
+Every change to the queue takes a lock for a moment. One try waits
+`lock_wait_seconds` (default 10; `gate settings --lock-wait-seconds N`). A
+queued `gate run` keeps its place and tries again, so a slow machine doesn't
+drop it. Any other caller gets the code `gate_lock_busy`. A lock whose holder
+is gone is taken over at once. Waits that ran past it in the last
+day show as `lockGiveUps` in gate status, and in `den doctor`.
+
 `den doctor` lists the VMs here (OrbStack machines, and Docker's VM when it
 isn't OrbStack's) with the memory and cpus each reserves, and warns when
 running VMs promise more than `vm_memory_share` × the machine's RAM
@@ -178,10 +185,17 @@ so the slot is held by a claim and a lease, not by a process:
   "Your browser slot is granted: <id>. Call gate_slot_request with this id
   to start …". Den types it only at the agent's input prompt, as it does a
   Hub comment, and holds it otherwise.
+- While the agent isn't at its prompt, its ask isn't granted: it keeps its
+  place, others go ahead, and `gate_slot_status` shows `waitingForPrompt`.
+  It is granted when the agent is back at its prompt, or at once when the
+  agent asks with its `id` and a slot is free. So a claim window never runs
+  out before the agent could hear of the grant.
 - The agent claims it by calling `gate_slot_request` with the id. Not
   claimed within `claim_minutes` (default 3) while someone else waits, it
   goes to the next in line (`passed-unclaimed` in the slot log). The agent
-  goes back in line and is told so.
+  goes back in line and is told so. After 3 unclaimed passes it gets one
+  more line asking it to claim or cancel, and `gate_slot_status` shows
+  `passes` and `firstAskedAt`.
 - While it holds the slot, the agent renews it the same way, every
   `mcp_renew_minutes` (default 5). A slot not renewed for
   `mcp_lapse_minutes` (default 15) and past its estimate plus
@@ -217,6 +231,17 @@ issue the person reported. It goes to the front of its kind's waiting runs.
   release run needs, and a browser run asked before a cpu release run
   doesn't start either. It stops at the first one that has waited longer,
   and at any marked run. At 0 it passes none of them.
+- A browser release run that waits for this machine holds new cpu runs
+  back to `cpu_slots_beside_release_browser`, even while a plain browser
+  run holds the browser slot. Once it has waited
+  `release_pass_other_kind_minutes`, no plain cpu run starts here beyond
+  that, however long it has waited, until the release run starts
+  (issue 2695). This hold only applies to a cpu run that would still be
+  running when the browser slot frees, by the holder's expected end. One
+  that would end first still starts, so a long plain browser run never
+  stops every cpu run for its whole length. Once the holder is past its
+  expected end, every new cpu run waits. A release run that only runs on
+  test boxes holds nothing here.
 - `priority_agents` (default 1) lets agents ask for it. At 0, only a person
   may. The MCP tool `gate_slot_request` takes `priority: "release"` and a
   `reason` too.
@@ -257,6 +282,39 @@ their own leases.
 
 Change it in Settings › Server, or with `den gate settings
 --waiter-return-minutes N` (0: a gone waiter loses its place at once).
+
+## A stopped agent's overrun slot is given back
+
+Den ends a slot by itself when all of these are true:
+
+- its agent is stopped, has exited, or waits on a permission or trust dialog;
+- it has held the slot for more than twice its estimate;
+- its command has written nothing for `holder_silent_minutes` (default 10).
+  A slot asked for over MCP has no command of its own, so it counts as silent.
+
+The command's process group gets SIGTERM, then SIGKILL after
+`reap_grace_seconds`. The agent is told why, the audit records "ended by Den:
+holder stopped, run overran", and the bell keeps a note that asks nothing. A
+working agent keeps its slot. A run whose output Den can't see (one in a
+terminal) is left alone.
+
+Every Den install on the machine shares the gate, so each slot records the
+install of the agent that asked. Den gives back only its own agents' slots: an
+agent with the same name in another install keeps its own, and so does a slot
+with no install recorded.
+
+To see its silence, Den reads an agent's run through a pipe when it has no
+terminal. A background process that outlives the command loses its output: the
+pipe closes a second after the command ends, and the next write fails.
+
+Change the time in Settings › Server, or with `den gate settings
+--holder-silent-minutes N`.
+
+While an agent holds a slot past `overrun_bell_multiple` times its expected
+time, its new asks are refused at once (`gate-overrun-held`) instead of
+queuing behind it. The refusal names the slot and how to end it, and the
+project's lead is told about the overrun too.
+Only slots of agents in the same install count.
 
 ## What a run leaves behind is stopped
 
