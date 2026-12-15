@@ -53,6 +53,7 @@ beforeAll(async () => {
   }
   s = await startAgentsPageServer({
     userYml: `hub:\n  url: ${HUB}\n  skills: true\n`,
+    bins: { codex: "codex-cli 0.50.0" },
   });
   writeHubSkills(s.stateDir, {
     skills: [
@@ -152,10 +153,6 @@ describe("2763: the Skills field in Start agent", () => {
           const sel = document.querySelector(
             "#ag-runtime",
           ) as HTMLSelectElement;
-          const o = sel.querySelector(
-            'option[value="codex"]',
-          ) as HTMLOptionElement;
-          o.disabled = false;
           sel.value = "codex";
           sel.dispatchEvent(new Event("change", { bubbles: true }));
         });
