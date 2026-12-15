@@ -10,6 +10,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- Each Coach finding on unclear asks, frequent refusals and polling has an Improve button (issue 2757). It shows the change to the agent's persona, which you can edit; pressing Apply makes it at once, and Undo puts it back. A persona Den or a distribution ships is changed as your own copy. "Tell <agent>" sends the running agent the finding and three examples, and the finding later says whether the number moved.
 - The UI kit has a one-time code input (DS component 15). It's one real field, drawn as a box per character, and typing, Backspace, the arrows and a paste work box by box. Den's sign-in code page (8 cells) and both places that approve a computer (6 cells) use it in place of one wide field (epic 2022).
 - `make <prefix>-setup` installs the tools your repos need (issue 2743): git, gh, Docker, the secrets CLI and what a repo manifest lists in the new `tools` field. It asks before each install, never uses sudo, and checks the sign-ins. Then it starts the web server in the background, unless one is already running.
 - Den gives back a test slot by itself when its agent is stopped or waiting on a dialog, the run is past twice its estimate and its command has been silent (issue 2582). The command is stopped, the agent is told why, and the bell keeps a note. New setting `gate_slots.holder_silent_minutes` (default 10).

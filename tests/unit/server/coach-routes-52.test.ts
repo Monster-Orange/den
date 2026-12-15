@@ -79,6 +79,7 @@ describe("the Coach's routes", () => {
         failed: null,
         findings: [],
         dismissed: [],
+        improved: {},
       },
     });
   });
