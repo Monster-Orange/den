@@ -10834,10 +10834,8 @@ void CRASH_GATE.then(() => {
         m.startGateNotices({
           store: gates,
           docker: realDocker(),
-          relay: async (dv) =>
-            (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
           bell: (n) => void notificationDeps().store.add(n),
-          ...gateHolderDeps(),
+          ...gateHolderDeps(deliveryHeldIds),
           log: (l) => serverLog(`  ${l}`, "warn"),
         }),
       );
