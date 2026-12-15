@@ -108,13 +108,35 @@ export async function stopServer(
   const deadline = Date.now() + graceMs;
   while (groupAlive(pgid) && Date.now() < deadline)
     await new Promise((r) => setTimeout(r, 50));
-  if (groupAlive(pgid)) killGroup(pgid, "SIGKILL");
+  if (groupAlive(pgid)) {
+    killGroup(pgid, "SIGKILL");
+    await goneWithin(() => groupAlive(pgid), `process group ${pgid}`);
+  }
   try {
     await stopSessionHost(STATE_DIRS.get(pgid), graceMs);
   } finally {
     STATE_DIRS.delete(pgid);
     forgetServer(child);
   }
+}
+
+/**
+ * Issue 2893: a process just sent SIGKILL still exists until the kernel has
+ * ended it; a folder removed before that can still be written to. Wait for
+ * it to be gone, and say which one is not when it isn't.
+ */
+async function goneWithin(
+  alive: () => boolean,
+  what: string,
+  ms = 5_000,
+): Promise<void> {
+  const deadline = Date.now() + ms;
+  while (alive() && Date.now() < deadline)
+    await new Promise((r) => setTimeout(r, 10));
+  if (alive())
+    throw new Error(
+      `stopServer: ${what} was still there ${ms} ms after SIGKILL`,
+    );
 }
 
 function stateDirOf(env: NodeJS.ProcessEnv): string | null {
@@ -176,6 +198,10 @@ async function stopSessionHost(
       `stopServer: could not SIGKILL the session host of ${stateDir} (pid ${pid}): ${(e as Error).message}`,
     );
   }
+  await goneWithin(
+    () => pidAlive(pid),
+    `the session host of ${stateDir} (pid ${pid})`,
+  );
 }
 
 export function forgetServer(child: ChildProcess | undefined): void {
