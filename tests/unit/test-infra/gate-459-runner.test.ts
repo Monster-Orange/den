@@ -52,7 +52,6 @@ function runGate(den: string, bed = "file", limitMs = 0) {
   };
 }
 
-/** Each clause's result; a mismatch says what every clause reported (issue 2406). */
 export function expectOks(
   r: Pick<ReturnType<typeof runGate>, "rows" | "error">,
   want: (boolean | null)[],
@@ -212,7 +211,7 @@ describe("gate/459.mjs as the bed runs it", () => {
   );
 });
 
-describe("expectOks (issue 2406)", () => {
+describe("expectOks", () => {
   const rows = [
     { clause: "one", ok: true },
     { clause: "two", ok: false, detail: "the bed was left: /tmp/x" },
