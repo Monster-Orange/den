@@ -448,8 +448,7 @@ function search(root, raw) {
     for (const e of hits) e.lead = lead(q, e.label, e.terms);
     hits.sort((a, b) => b.lead - a.lead);
     r._dnLead = Math.max(lead(q, title, pane?.dataset.terms), ...hits.map((e) => e.lead));
-    const rowed = listed.length || pane?.querySelector("[data-entry]");
-    const self = lower(title).includes(q) || (!rowed && lower(pane?.dataset.terms).includes(q));
+    const self = lower(title).includes(q) || atWord(pane?.dataset.terms, q);
     r.hidden = !self && !hits.length;
     label.innerHTML = bold(title, q);
     any ||= !r.hidden;
