@@ -97,7 +97,7 @@ export function wireSuggestions(ta, { label, load, insert, words, onPick }) {
   ta.setAttribute("aria-haspopup", "listbox");
 
   let open = false;
-  let shut = false; // closed for this "/" by Esc or a choice
+  let shut = false;
   let on = 0;
   let hits = [];
   let state = "idle";
