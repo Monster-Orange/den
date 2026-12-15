@@ -1,0 +1,245 @@
+import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import * as path from "path";
+import type { Browser, Page } from "playwright";
+import { connectHost } from "../../../src/sessions/client.js";
+import { sessionPaths } from "../../../src/sessions/paths.js";
+import { signInPage } from "./helpers/signed-in.js";
+import {
+  startAgentsPageServer,
+  type AgentsPageServer,
+} from "./helpers/agents-page-server.js";
+import { closeBrowserSuite } from "../../browser-teardown.js";
+import { launchBrowser } from "../helpers/browser.js";
+
+let s: AgentsPageServer | null = null;
+let browser: Browser | null = null;
+let latest = "";
+const SHOTS = process.env.DEN_2878_SHOTS;
+const BAR = '[data-note="tools-stale"]';
+const ALL = `${BAR} [data-act="tools-restart-all"]`;
+const NAMES = ["ana", "bo"];
+
+beforeAll(async () => {
+  try {
+    const { chromium } = await import("playwright");
+    browser = await launchBrowser(chromium);
+  } catch (err) {
+    if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
+    throw err;
+  }
+  s = await startAgentsPageServer();
+  const [newest] = (await (await fetch(`${s.base}/api/changelog`)).json()) as {
+    version: string;
+  }[];
+  latest = newest?.version ?? "";
+  const host = await connectHost(sessionPaths(s.stateDir).socket);
+  for (const id of NAMES) {
+    const info = await host.start({
+      name: `acme-north:${id}`,
+      cwd: s.wsDir("north"),
+      argv: ["sh"],
+      env: {},
+      cols: 80,
+      rows: 24,
+    });
+    s.seed({
+      id,
+      persona: "planner",
+      workspace: "north",
+      session: { backend: "den-pty", id: info.ref.id },
+      sessionName: `acme-north:${id}`,
+    });
+  }
+  host.close();
+}, 60_000);
+
+afterAll(async () => {
+  await closeBrowserSuite({ browsers: [browser], servers: [s] });
+});
+
+interface Stub {
+  queued?: string[];
+  status?: Record<string, unknown>;
+  stale?: Record<string, unknown>;
+}
+
+async function open(
+  width: number,
+  stub: Stub,
+  scheme: "light" | "dark" = "light",
+): Promise<Page> {
+  const ctx = await browser!.newContext({
+    viewport: { width, height: 900 },
+    colorScheme: scheme,
+    reducedMotion: "reduce",
+  });
+  await ctx.addInitScript((v) => {
+    for (const k of ["den-changelog-seen", "acme-changelog-seen"])
+      globalThis.localStorage?.setItem(k, v);
+  }, latest);
+  const p = await ctx.newPage();
+  await p.route("**/api/sessions*", async (r) => {
+    try {
+      const res = await r.fetch();
+      const body = (await res.json()) as {
+        sessions: {
+          agent?: string;
+          mcpStale?: unknown;
+          toolsRestarting?: true;
+        }[];
+      };
+      for (const x of body.sessions)
+        if (x.agent && NAMES.includes(x.agent)) {
+          x.mcpStale = {
+            adds: [],
+            drops: [],
+            den: { from: "0.0.1-old", to: "0.0.2-new" },
+          };
+          if (stub.queued?.includes(x.agent)) x.toolsRestarting = true;
+        }
+      await r.fulfill({ response: res, json: body });
+    } catch {
+      await r.abort().catch(() => undefined);
+    }
+  });
+  await p.route("**/api/agents/restart-status*", (r) =>
+    r.fulfill({
+      contentType: "application/json",
+      json: stub.status ?? { agents: [], run: null },
+    }),
+  );
+  if (stub.stale)
+    await p.route("**/api/agents/restart-stale", (r) =>
+      r.fulfill({
+        status: 202,
+        contentType: "application/json",
+        json: stub.stale,
+      }),
+    );
+  await signInPage(p, s!.stateDir, s!.base, "/agents");
+  await p.waitForSelector('#agl [data-id][data-kind="agent"]', {
+    state: "attached",
+    timeout: 20_000,
+  });
+  return p;
+}
+
+const rowsOf = (state: string) =>
+  NAMES.map((id) => ({ id, workspace: "north", state }));
+
+async function shot(p: Page, name: string, width: number, whole = false) {
+  if (!SHOTS) return;
+  if (whole) {
+    await p.screenshot({ path: path.join(SHOTS, `${name}-${width}.png`) });
+    return;
+  }
+  await p.locator(BAR).screenshot({
+    path: path.join(SHOTS, `${name}-${width}.png`),
+  });
+}
+
+describe.each([1280, 390])("issue 2878, Agents page at %i px", (width) => {
+  it.each(["light", "dark"] as const)(
+    "pressing Restart all when Den already queued every agent gives a visible answer (%s)",
+    async (scheme) => {
+      if (!browser) return;
+      const p = await open(
+        width,
+        {
+          stale: {
+            ok: true,
+            pending: [],
+            already: rowsOf("turn"),
+            agents: [],
+            run: { total: 2, done: 0 },
+          },
+        },
+        scheme,
+      );
+      await p.waitForSelector(`${ALL}:not([disabled])`, { timeout: 15_000 });
+      await p.click(ALL);
+      for (const id of NAMES) {
+        const line = `[data-rs-agent="${id}"]`;
+        await p.waitForSelector(line, { timeout: 10_000 });
+        expect(await p.getAttribute(line, "data-rs-state")).toBe("turn");
+      }
+      await shot(p, `queued-pressed-${scheme}`, width, true);
+      await p.context().close();
+    },
+    60_000,
+  );
+
+  it("a page opened while Den restarts the agents says so in place of the offer", async () => {
+    if (!browser) return;
+    const p = await open(width, {
+      queued: NAMES,
+      status: { agents: rowsOf("turn"), run: { total: 2, done: 0 } },
+    });
+    await p.waitForSelector(`${BAR}[data-restart-run]`, { timeout: 15_000 });
+    expect(await p.locator(ALL).count()).toBe(0);
+    expect(await p.locator('[data-act="tools-restart"]').count()).toBe(0);
+    await shot(p, "queued", width);
+    await p.context().close();
+  }, 60_000);
+
+  it("while Den waits for the load to drop, the notice says so with how many are left", async () => {
+    if (!browser) return;
+    const p = await open(width, {
+      queued: NAMES,
+      status: {
+        agents: rowsOf("turn"),
+        run: { total: 2, done: 0 },
+        wait: { why: "load", n: 2 },
+      },
+    });
+    await p.waitForSelector(`${BAR}[data-restart-wait="load"]`, {
+      timeout: 15_000,
+    });
+    expect(await p.getAttribute(BAR, "data-restart-left")).toBe("2");
+    expect(await p.locator(ALL).count()).toBe(0);
+    await shot(p, "paused-load", width);
+    await p.context().close();
+  }, 60_000);
+
+  it.each(["light", "dark"] as const)(
+    "an agent Den refused keeps its own Restart now choice, with a gap before it; a queued one doesn't get one (%s)",
+    async (scheme) => {
+      if (!browser) return;
+      const p = await open(
+        width,
+        {
+          stale: {
+            ok: true,
+            pending: [],
+            already: [{ id: "bo", workspace: "north", state: "turn" }],
+            agents: [
+              {
+                id: "ana",
+                workspace: "north",
+                state: "job",
+                job: { command: "npm run dev", minutes: 12 },
+              },
+            ],
+            run: null,
+          },
+        },
+        scheme,
+      );
+      await p.waitForSelector(`${ALL}:not([disabled])`, { timeout: 15_000 });
+      await p.click(ALL);
+      await p.waitForSelector('[data-rs-agent="ana"][data-rs-state="job"]');
+      const now = p.locator('[data-rs-agent="ana"] [data-rs-now]');
+      expect(await now.count()).toBe(1);
+      const gap = await now.evaluate((e) =>
+        parseFloat(getComputedStyle(e).marginLeft),
+      );
+      expect(gap).toBeGreaterThanOrEqual(8);
+      expect(
+        await p.locator('[data-rs-agent="bo"] [data-rs-now]').count(),
+      ).toBe(0);
+      await shot(p, `refused-${scheme}`, width, true);
+      await p.context().close();
+    },
+    60_000,
+  );
+});

@@ -91,6 +91,7 @@ import {
   usesInstallToken,
 } from "../hub-link/hub-agent-tokens.js";
 import { hubToolsRestarting } from "../hub-link/hub-tools-service.js";
+import { restartingKeys } from "../ui/server/restart-live.js";
 import { terminalReportOnly } from "./terminal-reports.js";
 import {
   clearDraft,
@@ -566,6 +567,7 @@ export function listedSessions(
   const records = all.filter((r) => active.has(r.workspace));
   const revoked = revokedAgentIds(d.stateDir());
   const toolsRestarting = hubToolsRestarting();
+  const heldByDen = new Set(restartingKeys());
   const waiting = d.waitingAgents?.() ?? new Set<string>();
   const why = d.waitingWhy?.() ?? new Map<string, string>();
   const doing = d.activity?.() ?? new Map<string, "working" | "idle">();
@@ -709,7 +711,8 @@ export function listedSessions(
       ...(typeof hubUrl === "string" && !usesInstallToken(rec)
         ? { hubBound: agentHubBound(d.stateDir(), rec.id) }
         : {}),
-      ...(toolsRestarting.has(rec.id)
+      ...(toolsRestarting.has(rec.id) ||
+      heldByDen.has(`${rec.workspace}/${rec.id}`)
         ? { toolsRestarting: true as const }
         : {}),
       ...contextFields(d.stateDir(), rec.id, isStoppedState(r.state)),

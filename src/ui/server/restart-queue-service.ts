@@ -155,3 +155,10 @@ export function restartQueue(
   queue = q;
   return q;
 }
+
+export function loadWait(): { why: "load"; n: number } | null {
+  const q = restartQueue();
+  return q.pausedFor() === "load"
+    ? { why: "load", n: agentsWaitingOf(q.waiting()).length }
+    : null;
+}

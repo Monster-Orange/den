@@ -59,6 +59,10 @@ export interface RestartRun {
   done: number;
 }
 
+let latest: RestartLive | null = null;
+
+export const restartingKeys = (): string[] => latest?.waitingKeys() ?? [];
+
 export class RestartLive {
   private readonly rows = new Map<string, LiveRow>();
   private run: RestartRun = { total: 0, done: 0 };
@@ -74,6 +78,7 @@ export class RestartLive {
       store?: Pick<NotificationStore, "add" | "remove"> | null;
     } = {},
   ) {
+    latest = this;
     this.keepDoneMs = o.keepDoneMs ?? KEEP_DONE_MS;
     this.now = o.now ?? Date.now;
     this.store = o.store ?? null;
@@ -129,6 +134,18 @@ export class RestartLive {
     if (this.claimed.has(key(ws, id))) return true;
     const r = this.rows.get(key(ws, id));
     return !!r && WAITING.has(r.state);
+  }
+
+  waitingKeys(): string[] {
+    const out: string[] = [];
+    for (const r of this.rows.values())
+      if (WAITING.has(r.state)) out.push(`${r.workspace}/${r.id}`);
+    return out;
+  }
+
+  rowOf(ws: string, id: string): LiveRow | undefined {
+    const r = this.rows.get(key(ws, id));
+    return r ? { ...r, ...(r.job ? { job: { ...r.job } } : {}) } : undefined;
   }
 
   restarting(): boolean {

@@ -4297,6 +4297,8 @@
     "rs.bar": "{n} agents need a restart to load their tools.",
     "rs.barBtn": "Restart all {n} at their next idle",
     "rs.barBusy": "Restarting {done} of {total}…",
+    "rs.load":
+      "Den is waiting for this computer to be less busy. Queued to restart: {n}.",
     "rs.allName": "the agents",
     "rs.done": "{id}: restarted, in the same conversation.",
     "rs.timedOut":

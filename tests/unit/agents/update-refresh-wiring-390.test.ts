@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it, jest } from "@jest/globals";
 const refresh = jest.fn(async () => ({ did: "no_update", plan: [] }));
 jest.mock("../../../src/agents/update-refresh.js", () => ({
   refreshAfterUpdate: refresh,
+  skippedAudit: () => [],
 }));
 
 import { startAgentUpkeep } from "../../../src/agents/agent-upkeep.js";

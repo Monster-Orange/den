@@ -31,6 +31,7 @@ const st = {
   loadFailed: false,
   restarts: new Map(),
   restartRun: null,
+  restartWait: null,
   drag: null,
   reorderStopped: false,
   reorderBand: null,

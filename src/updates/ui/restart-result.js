@@ -53,6 +53,46 @@ export function restartAllHtml(list, t) {
     : "";
 }
 
+export function restartAllAnswer(out, t) {
+  const seen = new Set();
+  const rows = [];
+  for (const a of [
+    ...(Array.isArray(out?.agents) ? out.agents : []),
+    ...(Array.isArray(out?.already) ? out.already : []),
+  ]) {
+    const k = `${a.workspace}/${a.id}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    rows.push(a);
+  }
+  const pending = Array.isArray(out?.pending) ? out.pending : [];
+  const wait = out?.wait?.why === "load" ? out.wait : null;
+  const run = out?.run ?? null;
+  if (wait) return { key: "rs.load", vars: { n: Number(wait.n) || 0 }, rows };
+  if (!rows.length && !pending.length) return { key: "rs.none", rows };
+  return {
+    key: "rs.barBusy",
+    vars: run
+      ? { done: run.done, total: run.total }
+      : {
+          done: 0,
+          total: rows.filter((r) => !waitsOnPerson(r)).length + pending.length,
+        },
+    rows,
+  };
+}
+
+export function restartAllText(out, t) {
+  const a = restartAllAnswer(out, t);
+  const waiting = a.rows.filter(waitsOnPerson).map((r) => restartLine(r, t));
+  if (!waiting.length) return t(a.key, a.vars);
+  const going = a.vars?.total ?? 0;
+  return [
+    ...(going > 0 && a.key === "rs.barBusy" ? [t(a.key, a.vars)] : []),
+    ...waiting,
+  ].join(" ");
+}
+
 export function restartResultHtml(agents, t) {
   const list = Array.isArray(agents) ? agents : [];
   if (!list.length)
@@ -152,16 +192,18 @@ export function followRestarts(o) {
     if (stopped) return;
     let rows = null;
     let run = null;
+    let wait = null;
     try {
       const r = await o.api("GET", "/api/agents/restart-status");
       rows = Array.isArray(r?.agents) ? r.agents : [];
       run = r?.run ?? null;
+      wait = r?.wait ?? null;
     } catch {
       rows = null;
     }
     if (stopped) return;
     if (rows) {
-      o.onRows(rows, run);
+      o.onRows(rows, run, wait);
       if (!rows.length) {
         stopped = true;
         o.onEnd?.();
