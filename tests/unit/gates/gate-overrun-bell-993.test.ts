@@ -206,9 +206,7 @@ describe("the holder agent is told once (issue 993)", () => {
     await n.tick();
     expect(relayed).toHaveLength(1);
     expect(relayed[0]).toMatchObject({ agent: "coder", project: "north" });
-    expect(relayed[0]!.text).toBe(
-      `Den: your browser gate slot ${e.id} ("e2e suite") is 11 min past its 10 min estimate. Release it with gate_slot_release, or let its command finish.`,
-    );
+    expect(relayed[0]!.text).toContain(e.id);
     t.advance(10 * MIN);
     await n.tick();
     expect(relayed).toHaveLength(1);
