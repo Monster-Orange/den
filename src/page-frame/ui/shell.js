@@ -801,8 +801,7 @@
     var w = el.offsetWidth;
     var h = el.offsetHeight;
     var vw = window.innerWidth;
-    var vh = window.innerHeight;
-    var below = vh - r.bottom - gap - TOP_MARGIN;
+    var below = window.innerHeight - r.bottom - gap - TOP_MARGIN;
     var above = r.top - gap - TOP_MARGIN;
     var up = h > below && above > below;
     var room = Math.max(80, up ? above : below);
@@ -3913,8 +3912,7 @@
       li.textContent = t("ap.own.item", { agent: o.agent, mode: o.mode });
       ol.appendChild(li);
     });
-    var offers = (a.choices || []).indexOf("follow") >= 0;
-    $("den-ap-follow-row").hidden = !offers;
+    $("den-ap-follow-row").hidden = (a.choices || []).indexOf("follow") < 0;
     $("den-ap-follow-l").textContent = t("ap.own.follow");
     if (!same) $("den-ap-follow").checked = false;
     $("den-ap-waits").textContent = t("ap.waits", {
