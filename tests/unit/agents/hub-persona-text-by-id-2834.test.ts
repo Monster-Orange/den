@@ -26,6 +26,9 @@ const state = () => {
   dirs.push(d);
   return d;
 };
+const MARK_A = "mark-a-2834";
+const MARK_B = "mark-b-2834";
+const MARK_OLD = "mark-old-2834";
 const KEY = hubKey("https://hub.example.test");
 
 const persona = (id: string, said: string): HubPersonaText => ({
@@ -45,21 +48,21 @@ const said = (d: string) => offeredHubPersonas(d)[0]?.persona.prompt ?? "";
 describe("2834: Hub persona text is kept per Hub persona id", () => {
   it("a second persona with the same short name and version gets its own text", () => {
     const d = state();
-    serve(d, persona("hub-id-a", "Text of A"));
-    expect(said(d)).toContain("Text of A");
+    serve(d, persona("hub-id-a", MARK_A));
+    expect(said(d).includes(MARK_A)).toBe(true);
     expect(hasHubText(d, KEY, persona("hub-id-b", "x"))).toBe(false);
-    serve(d, persona("hub-id-b", "Text of B"));
+    serve(d, persona("hub-id-b", MARK_B));
     const got = said(d);
-    expect(got).toContain("Text of B");
-    expect(got).not.toContain("Text of A");
+    expect(got.includes(MARK_B)).toBe(true);
+    expect(got.includes(MARK_A)).toBe(false);
   });
 
   it("serving the first persona again still gives its own text", () => {
     const d = state();
-    serve(d, persona("hub-id-a", "Text of A"));
-    serve(d, persona("hub-id-b", "Text of B"));
-    serve(d, persona("hub-id-a", "Text of A"));
-    expect(said(d)).toContain("Text of A");
+    serve(d, persona("hub-id-a", MARK_A));
+    serve(d, persona("hub-id-b", MARK_B));
+    serve(d, persona("hub-id-a", MARK_A));
+    expect(said(d).includes(MARK_A)).toBe(true);
   });
 
   it("an old-named file is never used for an offer that has a Hub id", () => {
@@ -68,9 +71,9 @@ describe("2834: Hub persona text is kept per Hub persona id", () => {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(
       path.join(dir, "release@1.md"),
-      "---\nid: hub.release\ndisplay_name: Release\ndescription: old\npersona_version: '1'\n---\n\nOld text\n",
+      `---\nid: hub.release\ndisplay_name: Release\ndescription: old\npersona_version: '1'\n---\n\n${MARK_OLD}\n`,
     );
-    const p = persona("hub-id-b", "Text of B");
+    const p = persona("hub-id-b", MARK_B);
     expect(hasHubText(d, KEY, p)).toBe(false);
     writeHubOffers(d, KEY, [p]);
     expect(offeredHubPersonas(d)).toEqual([]);
@@ -82,21 +85,21 @@ describe("2834: Hub persona text is kept per Hub persona id", () => {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(
       path.join(dir, "release@1.md"),
-      "---\nid: hub.release\ndisplay_name: Release\ndescription: old\npersona_version: '1'\n---\n\nOld text\n",
+      `---\nid: hub.release\ndisplay_name: Release\ndescription: old\npersona_version: '1'\n---\n\n${MARK_OLD}\n`,
     );
     const hash = pinnedHashOfLegacy(d);
-    expect(pinnedHubPersona(d, "hub.release", 1, hash)?.prompt).toContain(
-      "Old text",
-    );
+    expect(
+      pinnedHubPersona(d, "hub.release", 1, hash)?.prompt?.includes(MARK_OLD),
+    ).toBe(true);
   });
 
   it("an agent pinned to a version kept under the new name finds its text", () => {
     const d = state();
-    serve(d, persona("hub-id-a", "Text of A"));
+    serve(d, persona("hub-id-a", MARK_A));
     const hash = offeredHubPersonas(d)[0].persona.hash ?? "";
-    expect(pinnedHubPersona(d, "hub.release", 1, hash)?.prompt).toContain(
-      "Text of A",
-    );
+    expect(
+      pinnedHubPersona(d, "hub.release", 1, hash)?.prompt?.includes(MARK_A),
+    ).toBe(true);
   });
 });
 
@@ -106,7 +109,7 @@ describe("2834: upgrade, an agent with no pin and an old-named text, Hub unreach
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(
       path.join(dir, "release@1.md"),
-      "---\nid: hub.release\ndisplay_name: Release\ndescription: old\npersona_version: '1'\n---\n\nOld text\n",
+      `---\nid: hub.release\ndisplay_name: Release\ndescription: old\npersona_version: '1'\n---\n\n${MARK_OLD}\n`,
     );
   };
   const rec = { persona: "hub.release" } as AgentRecord;
@@ -115,7 +118,7 @@ describe("2834: upgrade, an agent with no pin and an old-named text, Hub unreach
   it("finds no persona, so the start is refused and no text is given", () => {
     const d = state();
     legacy(d);
-    writeHubOffers(d, KEY, [persona("hub-id-b", "Text of B")]);
+    writeHubOffers(d, KEY, [persona("hub-id-b", MARK_B)]);
     expect(all(d).size).toBe(0);
     expect(personaFor({ stateDir: () => d }, rec, all(d))).toBeUndefined();
   });
@@ -123,10 +126,10 @@ describe("2834: upgrade, an agent with no pin and an old-named text, Hub unreach
   it("once Hub is reachable again the persona has its own text", () => {
     const d = state();
     legacy(d);
-    serve(d, persona("hub-id-b", "Text of B"));
+    serve(d, persona("hub-id-b", MARK_B));
     const got = personaFor({ stateDir: () => d }, rec, all(d));
-    expect(got?.prompt).toContain("Text of B");
-    expect(got?.prompt).not.toContain("Old text");
+    expect(got?.prompt?.includes(MARK_B)).toBe(true);
+    expect(got?.prompt?.includes(MARK_OLD)).toBe(false);
   });
 });
 
