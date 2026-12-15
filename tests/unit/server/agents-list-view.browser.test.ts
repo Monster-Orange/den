@@ -151,6 +151,7 @@ async function open(
     viewport: { width, height },
   });
   const p = await ctx.newPage();
+  await p.route("**/api/changelog", (r) => r.fulfill({ json: [] }));
   await p.route("**/api/hub/groups*", (r) =>
     r.fulfill({
       contentType: "application/json",
@@ -185,10 +186,6 @@ async function open(
         : `/agents?open=${sids.join(",")}&layout=${layout}`),
   );
   await p.waitForSelector("[data-by-switch]");
-  await p
-    .getByRole("button", { name: "Got it" })
-    .click({ timeout: 3000 })
-    .catch(() => {});
   await p.waitForFunction(
     (n) => document.body.textContent!.includes(n),
     path ? SOUTH[1] : IDS[1],
