@@ -222,6 +222,13 @@ job_status() { # $1 label
   echo "$1 is not loaded"
 }
 
+link_cli() {
+  local tsx
+  tsx="$(find_tsx)" || return 0
+  DEN_ROOT="$DIST" "$(pick_node)" --import "$tsx/dist/loader.mjs" \
+    "$ENGINE/src/distribution/path-link-main.ts" || true
+}
+
 MODE="${1:-install}"
 case "$MODE" in
   install)
@@ -239,6 +246,7 @@ case "$MODE" in
     fi
     load_job "$HOST_LABEL" host
     load_job "$LABEL" web
+    link_cli
     if [ "${DEN_SERVICE_READY_CHECK:-}" = external ]; then
       echo "… $LABEL started ($SVC_MODE); waiting for it to answer"
     else

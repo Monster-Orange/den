@@ -43,7 +43,12 @@ const ready = once(async () => {
   return made;
 });
 
-const wsName = (slug) => (wsPayload ? projectLabel(wsPayload, slug) : slug);
+const wsName = (slug) => {
+  const name = wsPayload ? projectLabel(wsPayload, slug) : slug;
+  return wsPayload?.focus === slug
+    ? `${name} ${shell().tr("ws.defaultTag", "(default)")}`
+    : name;
+};
 
 function here() {
   const q = new URLSearchParams(location.search);

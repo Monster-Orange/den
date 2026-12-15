@@ -61,7 +61,7 @@ describe("SRV-P4: project_mode", () => {
     expect(c.detailKeys).toHaveLength(c.details.length);
     const pub = path.resolve(__dirname, "../../../src/ui/server/public");
     const cats = [
-      "../../../page-frame/ui/shell.js",
+      "i18n/en.js",
       "i18n/es.js",
       "i18n/ja.js",
     ].map((f) => fs.readFileSync(path.join(pub, f), "utf-8"));

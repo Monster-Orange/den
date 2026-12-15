@@ -1,9 +1,5 @@
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
-import {
-  activateProject,
-  createEmptyProject,
-  requireProject,
-} from "../../projects/project-activation.js";
+import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
 import {
   takeTestInstallLaunchFlag,
@@ -217,6 +213,8 @@ import {
 import {
   getActiveWorkspace,
   getActiveWorkspaces,
+  activateWorkspace,
+  createWorkspace,
   resolveWorkspaceInput,
   getFocusedWorkspaceName,
   getWorkspaceByName,
@@ -4633,12 +4631,12 @@ function approvalDeps(): ApprovalDeps {
   if (approvals) return approvals;
   const actions = heldActionsPlus(() => approvals?.queue, {
     rules: () => processPathRules(getStateDir()),
-    validate: (m) => validateManifest(m),
+    validate: validateManifest,
     workspaceCreateRefusal,
-    createWorkspace: createEmptyProject,
+    createWorkspace: (n) => createWorkspace(n, { services: {} }),
     resolveWorkspace: resolveWorkspaceInput,
-    activateWorkspace: activateProject,
-    workspaceActive: (name) => isWorkspaceActive(name),
+    activateWorkspace,
+    workspaceActive: isWorkspaceActive,
     workspaceExists: (name) =>
       Object.prototype.hasOwnProperty.call(
         readWorkspacesFile().workspaces ?? {},

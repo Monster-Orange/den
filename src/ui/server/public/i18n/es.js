@@ -395,7 +395,6 @@
     "org.title": "Org: {title}",
     "org.titleId": "Org: {title} ({id})",
     "ws.all": "Todos los activos",
-    "ws.focus": "predeterminado de la CLI",
     "ws.hubChip": "Hub: {name}",
     "ws.hubChipCo": "{company} · {name}",
     "ws.hubChipTip": "Conectado a {company} ({host}). Este proyecto: {name}.",
@@ -406,11 +405,21 @@
     "ws.hubTip":
       "Los agentes de este proyecto archivan su trabajo de Hub en este proyecto de Hub. Cámbialo en Configuración del proyecto.",
     "ws.noServices": "Este proyecto aún no tiene servicios",
+    "ws.defaultTag": "(predeterminado)",
+    "pj.legacyRemoved": "Se eliminó el proyecto predeterminado vacío.",
+    "dlg.legacyT": "¿Cambiar el nombre del proyecto “default”?",
+    "dlg.legacy":
+      "«Predeterminado» ahora es un ajuste que señala un proyecto, no el nombre de un proyecto.",
+    "dlg.legacyName": "Nombre nuevo",
+    "dlg.legacyKeep": "Dejar como está",
     "ws.noProjects": "Todavía no hay proyectos.",
+    "ws.noneYet": "Sin proyectos",
+    "ws.projectIs": "Un proyecto agrupa los repositorios, servicios y agentes en los que trabajas juntos.",
+    "ws.askAgent": "Pide al agente de __DEN_TITLE__ que configure uno",
     "ws.focusTip":
-      "Los comandos de la CLI se ejecutan aquí si no indicas un proyecto. Elegir un proyecto en la barra superior también lo convierte en el predeterminado de la CLI.",
+      "Los comandos de la CLI se ejecutan aquí si no indicas un proyecto. Elegir un proyecto en la barra superior también lo convierte en el predeterminado.",
     "ws.pickTip":
-      "Elegir un proyecto aquí también lo convierte en el predeterminado de la CLI, así que los comandos de __DEN_CLI__ se ejecutan allí.",
+      "Elegir un proyecto aquí también lo convierte en el predeterminado, así que los comandos de __DEN_CLI__ se ejecutan allí.",
     "ws.none": "No hay proyectos activos",
     "pc.title": "Color de {name}",
     "pc.help":
@@ -440,15 +449,16 @@
     "set.workspace.active": "Activo",
     "set.workspace.active.d":
       "Si los servicios de este proyecto pueden ejecutarse. Desactivar los detiene y conserva todo lo demás.",
-    "set.workspace.cli_default": "Predeterminado de la CLI",
-    "set.workspace.cli_default.d":
-      "El proyecto que usa el comando den cuando no nombras ninguno.",
+    "set.workspace.cli_default": "Proyecto predeterminado",
+    "set.workspace.cli_default.d": "Se usa cuando no se nombra ningún proyecto.",
+    "set.projects.default": "Proyecto predeterminado",
+    "set.projects.default.d": "Se usa cuando no se nombra ningún proyecto.",
     "set.workspace.delete": "Eliminar proyecto",
     "set.workspace.delete.d":
       "Quita este proyecto de Den. Tú eliges si su carpeta, sus repos y sus agentes se van también.",
     "set.ui.pa.on": "Activo: sus servicios pueden ejecutarse",
     "set.ui.pa.off": "No activo",
-    "set.ui.pa.isDefault": "Es el proyecto predeterminado de la CLI",
+    "set.ui.pa.isDefault": "Este es el proyecto predeterminado",
     "set.workspace.colour.d":
       "El color de los agentes, pestañas, línea «Para» y chip de la barra superior de este proyecto. Automático elige uno, siempre el mismo; solo tuyo, nunca compartido ni enviado a Hub.",
     "ws.manage": "Gestionar proyectos…",
@@ -499,9 +509,9 @@
     "ws.viewTitle":
       "Vista: lo que muestra cada página ({ws}). Es solo un filtro: no inicia, detiene ni enruta nada.",
     "ws.viewTitleFocus":
-      "Vista: lo que muestra cada página ({ws}). No inicia, detiene ni enruta nada. Predeterminado de la CLI: {focus}.",
+      "Vista: lo que muestra cada página ({ws}). No inicia, detiene ni enruta nada. Proyecto predeterminado: {focus}.",
     "ws.viewFailed": "No se pudo cambiar la vista: {msg}",
-    "ws.focusFailed": "No se pudo poner el foco: {msg}",
+    "ws.focusFailed": "No se pudo cambiar el proyecto predeterminado: {msg}",
     "org.n": "{n} proyectos",
     "org.n.one": "{n} proyecto",
     from: "de {d}",
@@ -714,8 +724,7 @@
     "dlg.delProjT": "¿Eliminar “{ws}”?",
     "dlg.delEmpty": "No tiene repositorios ni agentes.",
     "dlg.delRest": "A continuación, elige qué pasa con su carpeta, repositorios y agentes.",
-    "dlg.cliNext": "Nuevo proyecto predeterminado de la CLI",
-    "pj.retired": "Se desactivó el proyecto vacío “{name}”.",
+    "dlg.cliNext": "Nuevo proyecto predeterminado",
     "dlg.dirT": "¿Eliminar también su carpeta?",
     "dlg.dir":
       "¿Eliminar también el directorio del proyecto de este ordenador?\n\n{dir}\n\nSe borran todos los archivos del directorio. Los commits sin enviar se perderán.",
@@ -4628,10 +4637,10 @@
     "pj.activateFirst": "Activa este proyecto primero",
     "pj.noManaged": "No hay servicios gestionados en este proyecto",
     "pj.active": "activo",
-    "pj.makeDefault": "Hacer predeterminado de la CLI",
+    "pj.makeDefault": "Hacer predeterminado",
     "pj.deactivateLc": "desactivar",
     "pj.activateLc": "activar",
-    "pj.activateDefault": "activar + hacer predeterminado de la CLI",
+    "pj.activateDefault": "activar + hacer predeterminado",
     "pj.openGraph": "Abrir en el Grafo →",
     "pj.moreProject": "Más para este proyecto",
     "pj.setup": "Configuración del proyecto",

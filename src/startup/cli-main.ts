@@ -1,7 +1,5 @@
 #!/usr/bin/env node
 
-import { activateProject } from "../projects/project-activation.js";
-import { sayTurnedOff } from "./cli/turned-off.js";
 import { sandboxErrorHint } from "../shared/agents/sandbox.js";
 import chalk from "chalk";
 import {
@@ -15,6 +13,7 @@ import {
   readWorkspacesFile,
   getFocusedWorkspaceName,
   isWorkspaceActive,
+  activateWorkspace,
 } from "../projects/environment-manager/workspaces.js";
 import { ensureDaemonRegistryLoaded } from "../projects/environment-manager/service-runner.js";
 import { isConfigError } from "../shared/config-error.js";
@@ -297,7 +296,7 @@ class DenCLI extends DenCliServiceStatus {
       return false;
     }
     if (!dry) {
-      sayTurnedOff(activateProject(ws).deactivated);
+      activateWorkspace(ws);
       this.upActivated = ws;
     }
     process.stderr.write(

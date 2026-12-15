@@ -64,7 +64,7 @@ describe("default workspace seeding", () => {
     expect(seeded).toEqual(["shop-web", "shop", "infra-stack"]);
 
     const ws = readWorkspacesFile();
-    const services = ws.workspaces.default.services;
+    const services = ws.workspaces.main.services;
     expect(Object.keys(services).sort()).toEqual([
       "infra-stack",
       "shop",
@@ -81,9 +81,9 @@ describe("default workspace seeding", () => {
         branch: "main",
       });
     }
-    expect(ws.active).toEqual(["default"]);
-    expect(ws.focus).toBe("default");
-    expect(ws.workspaces.default.seeded_repos).toEqual([
+    expect(ws.active).toEqual(["main"]);
+    expect(ws.focus).toBe("main");
+    expect(ws.workspaces.main.seeded_repos).toEqual([
       "shop-web",
       "shop",
       "infra-stack",
@@ -284,9 +284,9 @@ describe("default workspace top-up (blueprint grows after seeding)", () => {
     expect(file.workspaces.default.seeded_repos).toEqual(["beta"]);
     fs.writeFileSync(wsPath(), JSON.stringify(file));
     expect(mod.topUpDefaultWorkspace()).toEqual([]);
-    expect(
-      Object.keys(readWorkspacesFile().workspaces.default.services),
-    ).toEqual(["alpha"]);
+    expect(Object.keys(readWorkspacesFile().workspaces.default.services)).toEqual([
+      "alpha",
+    ]);
   });
 
   it("a declined offer is not a fresh setup, so it is not asked again", () => {
