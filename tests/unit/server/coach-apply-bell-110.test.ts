@@ -43,6 +43,15 @@ describe("Apply's held write carries the Coach block", () => {
     const asked: unknown[] = [];
     const d: CoachApplyDeps = {
       sendJson: () => undefined,
+      approve: () => ({ ok: true, session: "s" }),
+      decide: () => Promise.resolve({ ok: true }),
+      undo: {
+        start: (persona, workspace) => ({ persona, workspace, before: null }),
+        finish: (start) => ({ ...start, after: null }),
+        stands: () => true,
+        run: () => true,
+      },
+      unlink: () => undefined,
       notAPerson: () => false,
       readBody: () => Promise.resolve('{"id":"subagent_opus:builder"}'),
       audit: () => undefined,

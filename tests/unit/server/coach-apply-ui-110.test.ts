@@ -104,7 +104,7 @@ describe("the change, in words (rule 2)", () => {
   it("under the reason, before Apply, naming the agent and the setting", () => {
     const r = rowOf(view([OPUS]), OPUS.id);
     expect(r).toContain(
-      "[co.ap.proposed:[co.ap.change.subagent_opus:builder]]",
+      "[co.ap.proposed:[co.ap.change.subagent_opus:builder|builder]]",
     );
     expect(r.indexOf("[co.f.subagent_opus.why")).toBeLessThan(
       r.indexOf("[co.ap.proposed"),

@@ -399,7 +399,8 @@ function words(f, th) {
 }
 
 function applyVars(f) {
-  return { persona: f?.apply?.args?.id ?? f?.persona ?? f?.agent ?? "" };
+  const persona = f?.apply?.args?.id ?? f?.persona ?? f?.agent ?? "";
+  return { persona, agent: f?.agent ?? "" };
 }
 
 function decidedWhen(a) {
@@ -413,7 +414,7 @@ const ruleRows = (f) =>
         `<li><code>${esc(r.label)}</code> <span class="co-muted">${esc(t("co.im.times", { n: r.n }))}</span>` +
         (r.rule
           ? `<label class="co-allow"><input type="checkbox" data-rule="${esc(r.rule)}"> ${esc(t("co.im.allow"))}</label>`
-          : "") +
+          : `<span class="co-muted co-noallow" data-note="coach-no-allow">${esc(t("co.im.noAllow"))}</span>`) +
         `</li>`,
     )
     .join("");
@@ -435,11 +436,13 @@ export function improveDialogBody(f) {
     (rows
       ? `<p class="dk-text co-muted">${esc(t("co.im.refused"))}</p><ul class="co-rules">${rows}</ul>`
       : "") +
-    (f.apply?.add ? `<pre class="co-add">${esc(f.apply.add)}</pre>` : "") +
+    (f.apply?.add
+      ? `<textarea class="co-add" data-add rows="6" maxlength="4000" aria-label="${esc(t("co.im.editLabel"))}">${esc(f.apply.add)}</textarea>`
+      : "") +
     (f.apply?.copy
       ? `<p class="dk-text" data-note="coach-copy">${esc(t("co.im.copy"))}</p>`
       : "") +
-    `<p class="dk-text co-muted">${esc(t("co.im.next"))}</p>`
+    `<p class="dk-text co-muted">${esc(t("co.im.next", applyVars(f)))}</p>`
   );
 }
 
@@ -456,8 +459,10 @@ function applyParts(f, wide) {
   const apply = (label) =>
     `<button type="button" class="den-btn primary ${cls("sm co-fap")}" data-act="coach-improve" data-id="${esc(f.id)}">${esc(t(label))}</button>`;
   const done = improvedLine(f.improved);
+  const pair = (html) =>
+    wide ? `<div class="co-fpair">${html}</div>` : html;
   if (!f.apply && !f.applied)
-    return { line: done, none: true, chip: "", buttons: tell + dismiss };
+    return { line: done, none: true, chip: "", buttons: pair(tell + dismiss) };
   const v = applyVars(f);
   const proposed = `<p class="co-fchg" data-note="coach-change">${esc(t("co.ap.proposed", { change: t(`co.ap.change.${f.kind}`, v) }))}</p>`;
   const a = f.applied;
@@ -477,6 +482,17 @@ function applyParts(f, wide) {
         buttons: tell,
       };
     case "applied":
+      if (a.undo)
+        return {
+          line:
+            proposed +
+            note(
+              `${esc(t("co.ap.done", v))} <button type="button" class="co-link" data-act="coach-unapply" data-id="${esc(f.id)}">${esc(t("co.ap.undo"))}</button>`,
+            ) +
+            done,
+          chip: chip("ok", "co.ap.applied"),
+          buttons: pair(tell + dismiss),
+        };
       return {
         line:
           proposed +
@@ -490,7 +506,7 @@ function applyParts(f, wide) {
           ) +
           done,
         chip: chip("ok", "co.ap.applied"),
-        buttons: tell + dismiss,
+        buttons: pair(tell + dismiss),
       };
     case "denied":
       return {
@@ -498,7 +514,7 @@ function applyParts(f, wide) {
           proposed +
           note(esc(t(a.by ? "co.ap.denied.by" : "co.ap.denied.at", w))),
         chip: chip("bad", "co.ap.denied"),
-        buttons: apply("co.ap.again") + tell + dismiss,
+        buttons: apply("co.ap.again") + pair(tell + dismiss),
       };
     case "failed":
       return {
@@ -512,13 +528,13 @@ function applyParts(f, wide) {
             ),
           ),
         chip: chip("bad", "co.ap.failed"),
-        buttons: apply("co.ap.retry") + tell + dismiss,
+        buttons: apply("co.ap.retry") + pair(tell + dismiss),
       };
     default:
       return {
         line: proposed + done,
         chip: "",
-        buttons: apply("co.im.improve") + tell + dismiss,
+        buttons: apply("co.im.improve") + pair(tell + dismiss),
       };
   }
 }
@@ -773,13 +789,17 @@ async function dismiss(button) {
   paint(`[data-act="coach-dismiss"][data-id="${CSS.escape(id)}"]`);
 }
 
-async function applyFinding(button, id, allow) {
-  const body = allow.length ? { id, allow } : { id };
+async function applyFinding(button, id, allow, add) {
+  const body = {
+    id,
+    ...(allow.length ? { allow } : {}),
+    ...(add === undefined ? {} : { add }),
+  };
   if (await write("coach-apply", "/api/coach/apply", body, button)) {
     view.applyFailed = null;
     await load();
     el.querySelector(
-      `tr[data-id="${CSS.escape(id)}"] [data-act="coach-bell"]`,
+      `tr[data-id="${CSS.escape(id)}"] [data-act="coach-unapply"]`,
     )?.focus();
     return;
   }
@@ -794,6 +814,8 @@ async function improve(button) {
   const { dialogHtml, mountDialog } =
     await import("/page-kit/ui/dialog-den.js");
   let allow = [];
+  let add;
+  let edited = false;
   const dialog = mountDialog(
     dialogHtml({
       id: "co-improve",
@@ -801,24 +823,41 @@ async function improve(button) {
       body: improveDialogBody(f),
       actions: [
         { label: t("dlg.cancel"), value: "cancel" },
-        { label: t("co.im.ask"), value: "ok", kind: "primary" },
+        { label: t("co.ap.apply"), value: "ok", kind: "primary" },
       ],
     }),
     {
       opener: button,
       onClose: (_v, d) => {
         allow = ticked(d);
+        add = edited ? d.querySelector("[data-add]")?.value : undefined;
       },
     },
   );
-  dialog.dialog.addEventListener("change", () => {
-    const pre = dialog.dialog.querySelector(".co-add");
-    if (!pre || !f.refused) return;
-    const text = previewAdd(f.apply.add, f.refused, ticked(dialog.dialog));
-    pre.textContent = text;
-    pre.hidden = !text;
+  dialog.dialog.addEventListener("input", (e) => {
+    if (e.target.matches?.("[data-add]")) edited = true;
   });
-  if ((await dialog.closed) === "ok") await applyFinding(button, id, allow);
+  dialog.dialog.addEventListener("change", () => {
+    const box = dialog.dialog.querySelector("[data-add]");
+    if (!box || !f.refused || edited) return;
+    const text = previewAdd(f.apply.add, f.refused, ticked(dialog.dialog));
+    box.value = text;
+    box.hidden = !text;
+  });
+  if ((await dialog.closed) === "ok")
+    await applyFinding(button, id, allow, add);
+}
+
+async function unapply(button) {
+  const id = button.dataset.id;
+  if (await write("coach-unapply", "/api/coach/unapply", { id }, button)) {
+    await load();
+    el.querySelector(
+      `[data-act="coach-improve"][data-id="${CSS.escape(id)}"]`,
+    )?.focus();
+    return;
+  }
+  sh()?.errorToast?.(t("co.ap.undoFail"));
 }
 
 async function tellAgent(button) {
@@ -864,6 +903,7 @@ function onClick(e) {
   else if (act === "coach-dismiss" && !a.disabled) void dismiss(a);
   else if (act === "coach-improve" && !a.disabled) void improve(a);
   else if (act === "coach-tell" && !a.disabled) void tellAgent(a);
+  else if (act === "coach-unapply" && !a.disabled) void unapply(a);
   else if (act === "coach-bell") doc().getElementById("den-bell")?.click();
   else if (act === "coach-undismiss" && !a.disabled) void undo(a.dataset.id, a);
   else if (act === "coach-dismissed-toggle") {

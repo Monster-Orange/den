@@ -36,7 +36,16 @@ function harness(over: Partial<CoachApplyDeps> = {}) {
   const d: CoachApplyDeps = {
     sendJson: (_res, b, status = 200) =>
       void sent.push({ status, body: b as Record<string, unknown> }),
-    notAPerson: () => false,
+    approve: () => ({ ok: true, session: "s" }),
+      decide: () => Promise.resolve({ ok: true }),
+      undo: {
+        start: (persona, workspace) => ({ persona, workspace, before: null }),
+        finish: (start) => ({ ...start, after: null }),
+        stands: () => true,
+        run: () => true,
+      },
+      unlink: () => undefined,
+      notAPerson: () => false,
     readBody: () => Promise.resolve(body),
     audit: () => undefined,
     openFindings: () => [DENIED],
@@ -71,7 +80,11 @@ function harness(over: Partial<CoachApplyDeps> = {}) {
 
 describe("Improve and Tell", () => {
   it("adds the tell route beside apply", () => {
-    expect(COACH_APPLY_ROUTES).toEqual(["/api/coach/apply", "/api/coach/tell"]);
+    expect(COACH_APPLY_ROUTES).toEqual([
+      "/api/coach/apply",
+      "/api/coach/tell",
+      "/api/coach/unapply",
+    ]);
   });
 
   it("asks for the chosen allow rules, and keeps the number it started from", async () => {
@@ -80,13 +93,14 @@ describe("Improve and Tell", () => {
       id: "denials:worker",
       allow: ["gh pr"],
     });
-    expect(r.status).toBe(202);
+    expect(r.status).toBe(200);
     expect(h.asked[0].args.allowedCommands).toEqual(["gh pr"]);
     expect(h.links[0]).toEqual([
       "denials:worker",
       "a1",
       expect.any(String),
       30,
+      expect.objectContaining({ persona: "worker" }),
     ]);
   });
 

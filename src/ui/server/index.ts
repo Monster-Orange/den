@@ -25,6 +25,7 @@ import {
   applyViewOf,
   type ApplyView,
   linkApply,
+  unlinkApply,
   readApplyLinks,
   type ApplyState,
 } from "../../coach/applies.js";
@@ -35,6 +36,8 @@ import {
 } from "../../coach/coach-apply-routes.js";
 import { readCoachReport } from "../../coach/store.js";
 import { improvedOf } from "../../coach/improved.js";
+import { coachUndo } from "../../coach/undo.js";
+import { localPersonasDir } from "../../shared/agents/persona-store.js";
 import { personaDetail } from "../../agents/personas-cli.js";
 import { resolveAgentsDeps } from "../../agents/deps-cli.js";
 import {
@@ -3876,6 +3879,9 @@ function withApplyState<
             ...coachHeldView(links[f.id].approval),
             approval: links[f.id].approval,
             at: links[f.id].at,
+            ...(links[f.id].undo && coachUndoNow().stands(links[f.id].undo!)
+              ? { undo: true }
+              : {}),
           },
         }
       : f;
@@ -3919,8 +3925,59 @@ function coachImproved() {
   );
 }
 
-function coachApplyDeps(): CoachApplyDeps {
+function coachPersonaFile(persona: string, ws: string): string {
+  try {
+    const p = personaDetail(
+      resolveAgentsDeps(agentWebDeps()),
+      persona,
+      coachProjectExists(ws) ? ws : undefined,
+    );
+    if (p.origin === "project") return p.source;
+  } catch {
+    /* empty */
+  }
+  return path.join(localPersonasDir(getStateDir()), `${persona}.md`);
+}
+
+const coachUndoNow = () => coachUndo(getStateDir(), coachPersonaFile);
+
+async function coachDecide(
+  req: http.IncomingMessage,
+  approval: string,
+  session: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const r = await approvalDeps().queue.decide(approval, "allow", session);
+  recordAction(
+    auditActorOf(req),
+    r.ok
+      ? {
+          verb: "approval-decide",
+          detail: `allow ${r.approval.action}: ${r.approval.summary} [${approval}]`,
+        }
+      : {
+          verb: "approval-decide",
+          detail: `allow [${approval}]`,
+          outcome: "refused",
+          reason: r.code,
+        },
+    principalOf(req),
+  );
+  approvalDeps().changed?.();
+  if (!r.ok) return { ok: false, error: r.error };
+  const view = applyViewOf(r.approval);
+  return view.state === "applied"
+    ? { ok: true }
+    : { ok: false, error: view.reason ?? view.state };
+}
+
+function coachApplyDeps(
+  guard: Extract<GuardResult, { ok: true }>,
+): CoachApplyDeps {
   return {
+    approve: (req) => approverAllowed(req, guard),
+    decide: coachDecide,
+    undo: coachUndoNow(),
+    unlink: (id) => unlinkApply(getStateDir(), id),
     sendJson,
     notAPerson: notAPersonOf,
     readBody,
@@ -3934,8 +3991,8 @@ function coachApplyDeps(): CoachApplyDeps {
     linkOf: (id) => applyLinkOf(getStateDir(), id),
     stateOf: coachHeldState,
     ask: (req, body, o) => askHeld(req, approvalDeps(), body, o),
-    link: (id, approval, at, was) =>
-      linkApply(getStateDir(), id, approval, at, was),
+    link: (id, approval, at, was, undo) =>
+      linkApply(getStateDir(), id, approval, at, was, undo),
     personaOf: coachPersonaOf,
     running: coachAgentRunning,
     tell: (agent, text) =>
@@ -9058,7 +9115,8 @@ async function handleRequest(
     return;
   if (
     (COACH_APPLY_ROUTES as readonly string[]).includes(pathname) &&
-    (await handleCoachApplyRoute(req, res, pathname, coachApplyDeps()))
+    guard.ok &&
+    (await handleCoachApplyRoute(req, res, pathname, coachApplyDeps(guard)))
   )
     return;
 

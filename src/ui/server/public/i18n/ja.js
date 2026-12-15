@@ -3953,7 +3953,6 @@
     "co.f.col.agent": "エージェント",
     "co.f.col.why": "Coach がそう言う理由",
     "co.im.improve": "改善",
-    "co.im.ask": "変更を依頼",
     "co.im.tell": "{agent} に伝える",
     "co.im.told": "{agent} に伝えています。手が空いたら読みます。",
     "co.im.tellFail": "{agent} に伝えられませんでした。動いていますか？",
@@ -3961,10 +3960,17 @@
     "co.im.times": "{n} 回拒否",
     "co.im.refused":
       "許可するものにチェックを入れてください。残りは、もう求めないようエージェントに指示します。",
+    "co.im.noAllow": "ここでは許可できません。許可できるのはコマンドだけです。",
+    "co.im.editLabel": "追加する文章",
+    "co.ap.done": "完了しました。{agent} は次の起動からこれに従います。",
+    "co.ap.undo": "元に戻す",
+    "co.ap.undoFail": "元に戻せませんでした。ペルソナが変更された可能性があります。",
+    "co.unap.w": "元に戻しています",
+    "co.unap.done": "元に戻しました",
     "co.im.copy":
       "このペルソナのあなた用コピーを保存します。Den の更新でコピーは変わりません。",
     "co.im.next":
-      "通知ベルで許可するまで何も変わりません。エージェントは次の起動から従います。",
+      "{agent} は次の起動からこれに従います。",
     "co.im.done.pending":
       "{when} に改善しました。数値が動いたかは次の実行でわかります。",
     "co.im.done.down":
@@ -3974,11 +3980,11 @@
     "co.im.done.same": "{when} に改善しました。数値は {now} のままです。",
     "co.im.done.cleared": "{when} に改善しました。基準を下回りました。",
     "co.ap.change.ask_r12":
-      "{persona} の指示に、わかりやすい質問のルールを追加します。",
+      "{agent} のペルソナ（{persona}）に、わかりやすい質問のルールを追加します。",
     "co.ap.change.polling":
-      "{persona} に、長い処理は確認を繰り返さず完了を待つよう指示します。",
+      "{agent} のペルソナ（{persona}）に、ポーリングせず長いジョブを待つよう伝えます。",
     "co.ap.change.denials":
-      "{persona} ができること、または求めることを変えます。",
+      "{agent} のペルソナ（{persona}）ができること、または求めることを変えます。",
     "co.ap.now.ask_r12": "{persona} に新しい指示が入りました。",
     "co.ap.now.polling": "{persona} に新しい指示が入りました。",
     "co.ap.now.denials": "{persona} に変更が入りました。",

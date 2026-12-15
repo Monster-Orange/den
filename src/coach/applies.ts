@@ -1,12 +1,14 @@
 import * as fs from "fs";
 import * as path from "path";
 import { writePrivate } from "../shared/agents/records.js";
+import type { ApplyUndo } from "./undo.js";
 import { redactSecrets } from "../secrets/redact.js";
 
 export interface ApplyLink {
   approval: string;
   at: string;
   was?: number;
+  undo?: ApplyUndo;
 }
 
 export type ApplyState = "waiting" | "applied" | "denied" | "failed";
@@ -20,6 +22,21 @@ const isLink = (v: unknown): v is ApplyLink =>
   typeof v === "object" &&
   typeof (v as ApplyLink).approval === "string" &&
   typeof (v as ApplyLink).at === "string";
+
+const isText = (v: unknown) => v === null || typeof v === "string";
+
+const isUndo = (v: unknown): v is ApplyUndo => {
+  const u = v as ApplyUndo | undefined;
+  return (
+    !!u &&
+    typeof u.persona === "string" &&
+    typeof u.workspace === "string" &&
+    isText(u.before) &&
+    isText(u.after) &&
+    (u.record === undefined ||
+      (typeof u.record.agent === "string" && Array.isArray(u.record.added)))
+  );
+};
 
 const BAD_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
@@ -38,6 +55,7 @@ export function readApplyLinks(stateDir: string): Record<string, ApplyLink> {
         approval: v.approval,
         at: v.at,
         ...(typeof v.was === "number" ? { was: v.was } : {}),
+        ...(isUndo(v.undo) ? { undo: v.undo } : {}),
       };
   return out;
 }
@@ -53,10 +71,26 @@ export function linkApply(
   approval: string,
   at: string,
   was?: number,
+  undo?: ApplyUndo,
 ): void {
   if (BAD_KEYS.has(id)) return;
   const links = readApplyLinks(stateDir);
-  links[id] = { approval, at, ...(was === undefined ? {} : { was }) };
+  links[id] = {
+    approval,
+    at,
+    ...(was === undefined ? {} : { was }),
+    ...(undo ? { undo } : {}),
+  };
+  saveLinks(stateDir, links);
+}
+
+export function unlinkApply(stateDir: string, id: string): void {
+  const links = readApplyLinks(stateDir);
+  delete links[id];
+  saveLinks(stateDir, links);
+}
+
+function saveLinks(stateDir: string, links: Record<string, ApplyLink>): void {
   fs.mkdirSync(path.dirname(appliesFile(stateDir)), { recursive: true });
   writePrivate(appliesFile(stateDir), JSON.stringify(links, null, 2) + "\n");
 }

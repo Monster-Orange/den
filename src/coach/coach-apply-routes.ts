@@ -6,10 +6,12 @@ import {
   type PersonaOf,
 } from "./findings.js";
 import { measureOf } from "./improved.js";
+import type { ApplyUndo, CoachUndo } from "./undo.js";
 
 export const COACH_APPLY_ROUTES = [
   "/api/coach/apply",
   "/api/coach/tell",
+  "/api/coach/unapply",
 ] as const;
 
 export interface CoachAskBlock {
@@ -40,6 +42,8 @@ function coachAskFor(
 
 const asking = new Set<string>();
 
+const MAX_EDIT = 4000;
+
 const isStrings = (v: unknown) =>
   Array.isArray(v) && v.length <= 20 && v.every((x) => typeof x === "string");
 
@@ -55,14 +59,28 @@ export function tellText(f: CoachFinding): string {
   ].join(" ");
 }
 
+type CoachVerb = "coach-apply" | "coach-tell" | "coach-unapply";
+
 export interface CoachApplyDeps {
+  approve: (
+    req: http.IncomingMessage,
+  ) =>
+    | { ok: true; session: string }
+    | { ok: false; code: string; error: string };
+  decide: (
+    req: http.IncomingMessage,
+    approval: string,
+    session: string,
+  ) => Promise<{ ok: true } | { ok: false; error: string }>;
+  undo: CoachUndo;
+  unlink: (id: string) => void;
   sendJson: (res: http.ServerResponse, body: unknown, status?: number) => void;
   notAPerson: (req: http.IncomingMessage) => boolean;
   readBody: (req: http.IncomingMessage) => Promise<string>;
   audit: (
     req: http.IncomingMessage,
     e: {
-      verb: "coach-apply" | "coach-tell";
+      verb: CoachVerb;
       detail: string;
       outcome?: "refused";
       reason?: string;
@@ -77,7 +95,13 @@ export interface CoachApplyDeps {
     opts: { coach: CoachAskBlock },
   ) => Promise<{ status: number; body: Record<string, unknown> }>;
   lineOf?: (kind: string) => number | undefined;
-  link: (id: string, approval: string, at: string, was?: number) => void;
+  link: (
+    id: string,
+    approval: string,
+    at: string,
+    was?: number,
+    undo?: ApplyUndo,
+  ) => void;
   personaOf?: PersonaOf;
   running: (agent: string) => Promise<boolean>;
   tell: (agent: string, text: string) => void;
@@ -93,8 +117,12 @@ export async function handleCoachApplyRoute(
 ): Promise<boolean> {
   if (!(COACH_APPLY_ROUTES as readonly string[]).includes(pathname))
     return false;
-  const telling = pathname === "/api/coach/tell";
-  const verb = telling ? "coach-tell" : "coach-apply";
+  const verb: CoachVerb =
+    pathname === "/api/coach/tell"
+      ? "coach-tell"
+      : pathname === "/api/coach/unapply"
+        ? "coach-unapply"
+        : "coach-apply";
   const method = (req.method ?? "GET").toUpperCase();
   if (method !== "POST") {
     res.setHeader?.("Allow", "POST");
@@ -103,19 +131,26 @@ export async function handleCoachApplyRoute(
   }
   const answer = (status: number, code: string, error: string) =>
     d.sendJson(res, { ok: false, code, error }, status);
-  if (d.notAPerson(req)) {
+  const refuse = (code: string, error: string) => {
     d.audit(req, {
       verb,
-      detail: telling ? "Coach Tell refused" : "Coach Apply refused",
+      detail: `${verb} refused`,
       outcome: "refused",
-      reason: "person_only",
+      reason: code,
     });
-    answer(
-      403,
+    answer(403, code, error);
+    return true;
+  };
+  if (d.notAPerson(req))
+    return refuse(
       "person_only",
       "Only a person acts on a Coach finding: an agent can't.",
     );
-    return true;
+  let session = "";
+  if (verb !== "coach-tell") {
+    const who = d.approve(req);
+    if (!who.ok) return refuse(who.code, who.error);
+    session = who.session;
   }
   let body: unknown;
   try {
@@ -124,12 +159,17 @@ export async function handleCoachApplyRoute(
     body = null;
   }
   const b = body as Record<string, unknown> | null;
+  const extras = verb === "coach-apply" ? ["id", "allow", "add"] : ["id"];
   if (
     !b ||
     typeof b !== "object" ||
     Array.isArray(b) ||
-    Object.keys(b).some((k) => k !== "id" && (telling || k !== "allow")) ||
+    Object.keys(b).some((k) => !extras.includes(k)) ||
     !(b.allow === undefined || isStrings(b.allow)) ||
+    !(
+      b.add === undefined ||
+      (typeof b.add === "string" && b.add.length <= MAX_EDIT)
+    ) ||
     typeof b.id !== "string" ||
     b.id.length === 0 ||
     b.id.length > 200
@@ -138,17 +178,20 @@ export async function handleCoachApplyRoute(
     return true;
   }
   const id = b.id;
+  if (verb === "coach-unapply") return unapply(req, res, id, d);
   const f = d.openFindings().find((x) => x.id === id);
   if (!f) {
     answer(404, "not_found", "No open Coach finding has that id.");
     return true;
   }
-  if (telling) return tellAgent(req, res, f, d);
+  if (verb === "coach-tell") return tellAgent(req, res, f, d);
+  const allow = (b.allow as string[] | undefined) ?? [];
   const apply = coachApplyFor(
     f,
     d.projectExists,
     d.personaOf,
-    (b.allow as string[] | undefined) ?? [],
+    allow,
+    b.add as string | undefined,
   );
   if (!apply) {
     answer(404, "no_apply", "This finding has no change to apply.");
@@ -165,20 +208,23 @@ export async function handleCoachApplyRoute(
   }
   asking.add(id);
   try {
-    return await askAndLink(req, res, f, apply, d);
+    return await applyNow(req, res, f, apply, session, d);
   } finally {
     asking.delete(id);
   }
 }
 
-async function askAndLink(
+async function applyNow(
   req: http.IncomingMessage,
   res: http.ServerResponse,
   f: CoachFinding,
   apply: NonNullable<ReturnType<typeof coachApplyFor>>,
+  session: string,
   d: CoachApplyDeps,
 ): Promise<boolean> {
   const id = f.id;
+  const persona = String(apply.args.id);
+  const start = d.undo.start(persona, f.workspace);
   const r = await d.ask(
     req,
     {
@@ -186,7 +232,7 @@ async function askAndLink(
       args: { ...apply.args },
       note: `Coach: ${apply.change}`,
     },
-    { coach: coachAskFor(f, String(apply.args.id), d.lineOf?.(f.kind)) },
+    { coach: coachAskFor(f, persona, d.lineOf?.(f.kind)) },
   );
   const approval = typeof r.body.id === "string" ? r.body.id : null;
   if (r.status !== 202 || r.body.ok !== true || !approval) {
@@ -194,12 +240,56 @@ async function askAndLink(
     return true;
   }
   const at = new Date((d.now ?? Date.now)()).toISOString();
-  d.link(id, approval, at, measureOf(f));
+  const done = await d.decide(req, approval, session);
+  if (!done.ok) {
+    d.link(id, approval, at, measureOf(f));
+    d.sendJson(
+      res,
+      { ok: false, code: "apply_failed", error: done.error },
+      409,
+    );
+    return true;
+  }
+  const rules = (f.refused ?? [])
+    .map((x) => x.rule)
+    .filter((x): x is string => {
+      const allowed = apply.args.allowedCommands as string[] | undefined;
+      return !!x && !!allowed?.includes(x);
+    });
+  d.link(id, approval, at, measureOf(f), d.undo.finish(start, f.agent, rules));
   d.audit(req, {
     verb: "coach-apply",
-    detail: `Coach finding ${id}: Apply asked for a held write [${approval}]`,
+    detail: `Coach finding ${id}: applied [${approval}]`,
   });
-  d.sendJson(res, { ok: true, approval, state: d.stateOf(approval), at }, 202);
+  d.sendJson(res, { ok: true, approval, state: "applied", at });
+  return true;
+}
+
+function unapply(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  id: string,
+  d: CoachApplyDeps,
+): boolean {
+  const link = d.linkOf(id);
+  const fail = (status: number, code: string, error: string) => {
+    d.sendJson(res, { ok: false, code, error }, status);
+    return true;
+  };
+  if (!link?.undo)
+    return fail(404, "no_undo", "That finding has nothing to undo.");
+  if (!d.undo.run(link.undo))
+    return fail(
+      409,
+      "changed_since",
+      "The persona changed since this was applied: edit it instead.",
+    );
+  d.unlink(id);
+  d.audit(req, {
+    verb: "coach-unapply",
+    detail: `Coach finding ${id}: undone [${link.approval}]`,
+  });
+  d.sendJson(res, { ok: true });
   return true;
 }
 

@@ -97,6 +97,7 @@ export function coachApplyFor(
   projectExists?: (ws: string) => boolean,
   personaOf?: PersonaOf,
   allow: readonly string[] = [],
+  edit?: string,
 ): CoachApply | undefined {
   const { persona, workspace } = f;
   const kind = f.kind as FindingKind;
@@ -132,7 +133,8 @@ export function coachApplyFor(
   const text = denied ? denied.text : INSTRUCTIONS[kind];
   const rules = denied?.rules ?? [];
   const marker = `<!-- coach:${kind} -->`;
-  const add = text && !now.instructions.includes(marker) ? text : "";
+  const fresh = text && !now.instructions.includes(marker) ? text : "";
+  const add = fresh && edit !== undefined ? edit.trim() : fresh;
   if (!add && !rules.length) return undefined;
   return {
     action: "persona_update",

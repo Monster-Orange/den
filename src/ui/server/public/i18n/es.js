@@ -4092,7 +4092,6 @@
     "co.f.col.agent": "Agente",
     "co.f.col.why": "Por qué lo dice el Coach",
     "co.im.improve": "Mejorar",
-    "co.im.ask": "Pedir el cambio",
     "co.im.tell": "Avisar a {agent}",
     "co.im.told": "Avisando a {agent}. Lo leerá cuando esté libre.",
     "co.im.tellFail": "No se pudo avisar a {agent}. ¿Está en marcha?",
@@ -4100,10 +4099,17 @@
     "co.im.times": "denegado {n} veces",
     "co.im.refused":
       "Marca lo que quieras permitir. Al agente se le dirá que deje de pedir lo demás.",
+    "co.im.noAllow": "No se puede permitir aquí: solo un comando se puede.",
+    "co.im.editLabel": "El texto que se añade",
+    "co.ap.done": "Hecho. {agent} lo sigue desde su próximo arranque.",
+    "co.ap.undo": "Deshacer",
+    "co.ap.undoFail": "No se pudo deshacer. Puede que la persona haya cambiado.",
+    "co.unap.w": "Deshaciendo",
+    "co.unap.done": "Deshecho",
     "co.im.copy":
       "Guarda tu propia copia de esta persona. Las actualizaciones de Den no cambiarán la copia.",
     "co.im.next":
-      "Nada cambia hasta que lo permitas en la campana. El agente lo sigue desde su próximo arranque.",
+      "{agent} lo sigue desde su próximo arranque.",
     "co.im.done.pending":
       "Mejorado {when}. El próximo análisis dirá si la cifra cambió.",
     "co.im.done.down": "Mejorado {when}. La cifra pasó de {was} a {now}.",
@@ -4111,11 +4117,11 @@
     "co.im.done.same": "Mejorado {when}. La cifra sigue en {now}.",
     "co.im.done.cleared": "Mejorado {when}. Ya está por debajo del límite.",
     "co.ap.change.ask_r12":
-      "Añadir reglas de preguntas claras a las instrucciones de {persona}.",
+      "Añadir reglas de preguntas claras a la persona de {agent} ({persona}).",
     "co.ap.change.polling":
-      "Decir a {persona} que espere los trabajos largos en vez de consultarlos.",
+      "Decir a la persona de {agent} ({persona}) que espere los trabajos largos en vez de sondear.",
     "co.ap.change.denials":
-      "Cambiar lo que {persona} puede hacer, o lo que pide.",
+      "Cambiar lo que la persona de {agent} ({persona}) puede hacer, o lo que pide.",
     "co.ap.now.ask_r12": "{persona} tiene las instrucciones nuevas.",
     "co.ap.now.polling": "{persona} tiene las instrucciones nuevas.",
     "co.ap.now.denials": "{persona} tiene el cambio.",

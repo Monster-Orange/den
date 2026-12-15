@@ -27,7 +27,8 @@ const NOT_LITERAL: Record<
   },
   "../../../coach/ui/coach-tab.js name": {
     calls: 1,
-    names: ["coach-dismiss", "coach-apply", "coach-tell", "coach-undismiss", "coach-counts"],
+    names: ["coach-dismiss", "coach-apply", "coach-tell",
+    "coach-unapply", "coach-undismiss", "coach-counts"],
   },
   "../../../page-frame/ui/shell.js name": {
     calls: 2,

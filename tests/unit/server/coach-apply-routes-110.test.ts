@@ -46,7 +46,16 @@ function harness(over: Partial<CoachApplyDeps> = {}) {
   const d: CoachApplyDeps = {
     sendJson: (_res, b, status = 200) =>
       void sent.push({ status, body: b as Record<string, unknown> }),
-    notAPerson: () => false,
+    approve: () => ({ ok: true, session: "s" }),
+      decide: () => Promise.resolve({ ok: true }),
+      undo: {
+        start: (persona, workspace) => ({ persona, workspace, before: null }),
+        finish: (start) => ({ ...start, after: null }),
+        stands: () => true,
+        run: () => true,
+      },
+      unlink: () => undefined,
+      notAPerson: () => false,
     readBody: () => Promise.resolve(body),
     audit: (_req, e) => void audits.push(e),
     running: () => Promise.resolve(true),
@@ -89,11 +98,11 @@ describe("POST /api/coach/apply", () => {
   it("asks for the stored proposal as a held write, keeps the link, and is audited", async () => {
     const h = harness();
     const { last } = await h.call("POST", { id: "subagent_opus:builder" });
-    expect(last.status).toBe(202);
+    expect(last.status).toBe(200);
     expect(last.body).toMatchObject({
       ok: true,
       approval: "a1",
-      state: "waiting",
+      state: "applied",
     });
     expect(h.asked).toEqual([
       {
@@ -110,7 +119,7 @@ describe("POST /api/coach/apply", () => {
       {
         verb: "coach-apply",
         detail:
-          "Coach finding subagent_opus:builder: Apply asked for a held write [a1]",
+          "Coach finding subagent_opus:builder: applied [a1]",
       },
     ]);
   });
@@ -147,7 +156,7 @@ describe("POST /api/coach/apply", () => {
     expect(h.asked).toHaveLength(1);
     h.states.a1 = "denied";
     const later = await h.call("POST", { id: "subagent_opus:builder" });
-    expect(later.last.status).toBe(202);
+    expect(later.last.status).toBe(200);
     expect(h.asked).toHaveLength(2);
   });
 
@@ -163,7 +172,7 @@ describe("POST /api/coach/apply", () => {
     };
     const h = harness({ openFindings: () => [forged] });
     const r = await h.call("POST", { id: "subagent_opus:builder" });
-    expect(r.last.status).toBe(202);
+    expect(r.last.status).toBe(200);
     expect(h.asked).toEqual([
       {
         action: "persona_update",
@@ -216,7 +225,7 @@ describe("POST /api/coach/apply", () => {
     const two = h.call("POST", { id: "subagent_opus:builder" });
     release();
     const [a, b] = await Promise.all([one, two]);
-    expect([a.last.status, b.last.status].sort()).toEqual([202, 409]);
+    expect([a.last.status, b.last.status].sort()).toEqual([200, 409]);
     expect(h.asked).toHaveLength(1);
   });
 

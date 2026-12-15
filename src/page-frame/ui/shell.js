@@ -4642,7 +4642,6 @@
     "co.f.col.agent": "Agent",
     "co.f.col.why": "Why Coach says so",
     "co.im.improve": "Improve",
-    "co.im.ask": "Ask to change",
     "co.im.tell": "Tell {agent}",
     "co.im.told": "Telling {agent}. It reads the note when it's free.",
     "co.im.tellFail": "Couldn't tell {agent}. Is it running?",
@@ -4650,10 +4649,17 @@
     "co.im.times": "refused {n} times",
     "co.im.refused":
       "Tick what to allow. The agent is told to stop asking for the rest.",
+    "co.im.noAllow": "Can't be allowed here: only a command can be.",
+    "co.im.editLabel": "The text to add",
+    "co.ap.done": "Done. {agent} follows it from its next start.",
+    "co.ap.undo": "Undo",
+    "co.ap.undoFail": "Couldn't undo. The persona may have changed since.",
+    "co.unap.w": "Undoing",
+    "co.unap.done": "Undone",
     "co.im.copy":
       "Saves your own copy of this persona. Den updates won't change the copy.",
     "co.im.next":
-      "Nothing changes until you Allow it in the bell. The agent follows it from its next start.",
+      "{agent} follows it from its next start.",
     "co.im.done.pending":
       "Improved {when}. The next run says whether the number moved.",
     "co.im.done.down": "Improved {when}. The number went from {was} to {now}.",
@@ -4661,11 +4667,11 @@
     "co.im.done.same": "Improved {when}. The number is still {now}.",
     "co.im.done.cleared": "Improved {when}. It is now below the line.",
     "co.ap.change.ask_r12":
-      "Add plain-question rules to {persona}'s instructions.",
+      "Add plain-question rules to {agent}'s persona ({persona}).",
     "co.ap.change.polling":
-      "Tell {persona} to wait for long jobs instead of polling.",
+      "Tell {agent}'s persona ({persona}) to wait for long jobs instead of polling.",
     "co.ap.change.denials":
-      "Change what {persona} may do, or what it asks for.",
+      "Change what {agent}'s persona ({persona}) may do, or what it asks for.",
     "co.ap.now.ask_r12": "{persona} has the new instructions.",
     "co.ap.now.polling": "{persona} has the new instructions.",
     "co.ap.now.denials": "{persona} has the change.",

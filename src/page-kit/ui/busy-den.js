@@ -297,6 +297,15 @@ export const DEN_ACTIONS = {
       failure: "co.dis.fail",
     },
   },
+  "coach-unapply": {
+    who: "Den",
+    autoClose: true,
+    keys: {
+      working: "co.unap.w",
+      success: "co.unap.done",
+      failure: "co.ap.undoFail",
+    },
+  },
   "coach-tell": {
     who: "Den",
     autoClose: true,
