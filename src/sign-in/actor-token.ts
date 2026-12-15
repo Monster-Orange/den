@@ -261,6 +261,11 @@ export function isPersonCredentialEnv(
     .some((part) => path.basename(part.replace(/[/\\]+$/, "")) === SECRET_FILE);
 }
 
+export function installOfAgentEnv(env: NodeJS.ProcessEnv): string | undefined {
+  const file = env[ACTOR_TOKEN_FILE_ENV]?.trim();
+  return file ? path.resolve(file, "../../..") : undefined;
+}
+
 export function actorTokenDir(stateDir: string, agentId: string): string {
   return path.join(stateDir, "actor-token", agentId);
 }

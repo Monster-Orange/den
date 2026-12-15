@@ -89,15 +89,15 @@ describe("gate slots over MCP", () => {
     );
     expect(a).toMatchObject({
       kind: "browser",
-      who: "agent:one · north",
+      who: "Den · north · agent:one",
       granted: true,
     });
-    expect(b).toMatchObject({ who: "agent:two · north", granted: false });
+    expect(b).toMatchObject({ who: "Den · north · agent:two", granted: false });
     expect(b.expectedStart).toBe(a.expectedEnd);
     expect(b.heldBy).toEqual([
       expect.objectContaining({
         id: a.id,
-        who: "agent:one · north",
+        who: "Den · north · agent:one",
         kind: "browser",
         expectedEnd: a.expectedEnd,
       }),
@@ -143,6 +143,7 @@ describe("gate slots over MCP", () => {
       swapHoldGb: 8,
       swapGrowGb: 2,
       swapGrowWindowSeconds: 300,
+      lockWaitSeconds: 10,
       throwawaySweep: true,
       vmMemoryShare: 1,
       localBrowserSlots: 1,
@@ -165,6 +166,7 @@ describe("gate slots over MCP", () => {
       routeCommands: GATE_DEFAULTS.routeCommands,
       remoteRenewSeconds: 30,
       waiterReturnMinutes: 10,
+      holderSilentMinutes: 10,
       remoteLapseSeconds: 120,
       remoteMaxSlots: 4,
       remoteMaxAsks: 4,

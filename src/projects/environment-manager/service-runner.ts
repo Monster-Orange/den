@@ -1,4 +1,5 @@
 import { rememberSecretValues } from "../../secrets/secret-values.js";
+import { requireProject } from "./require-project.js";
 import { repoHasRuntime } from "../repo-kind.js";
 import { effectiveLocalCommands } from "../stacks/manifest-commands.js";
 import { serviceSecretEnvSpec, startsService } from "./service-secret-spec.js";
@@ -34,7 +35,7 @@ import {
 } from "../../secrets/stores/secret-env.js";
 import type { SecretsProvider } from "../../secrets/stores/types.js";
 import { composeCommands } from "../stacks/manifest-commands.js";
-import { buildServiceEnv, opCommandEnv } from "./service-env.js";
+import { commandServiceEnv, startedBy, type Started } from "./service-env.js";
 import {
   devOpContainerNames,
   diffSpawnedContainers,
@@ -86,7 +87,7 @@ import { writeFileAtomic } from "../../shared/atomic-write.js";
 export type { ServiceHealthResult };
 export { checkServiceHealth, checkCatalogHealth };
 
-export interface DaemonRecord {
+export interface DaemonRecord extends Started {
   address: string;
   repoName: string;
   subsystem: string;
@@ -260,6 +261,7 @@ export function registerDaemon(record: DaemonRecord): void {
   _daemonRegistry.set(record.address, {
     ...record,
     ...(root ? { root } : {}),
+    ...startedBy(),
     workspaces,
     branch: normalizeBranch(record.branch),
   });
@@ -798,9 +800,9 @@ export function canonicalServiceAddress(
 ): string {
   const candidates = serviceAliasCandidates(address, workspaceName);
   if (candidates.length > 1) {
-    const ws = namedWorkspace(workspaceName)?.name ?? "default";
+    const ws = namedWorkspace(workspaceName)?.name;
     throw new Error(
-      `"${address}" is ambiguous in project "${ws}": ${candidates.join(", ")}; name one of them`,
+      `"${address}" is ambiguous${ws ? ` in project "${ws}"` : ""}: ${candidates.join(", ")}; name one of them`,
     );
   }
   return candidates[0] ?? address;
@@ -1356,12 +1358,13 @@ function repoStartedFallback(
   if (!repoEntry || repoEntry.subsystem === resolved.subsystem) return null;
   const manifest = readManifest(resolved.repoPath);
   if (!manifest) return null;
+  const project = requireProject(workspace);
   if (
     effectiveLocalCommands(
       manifest,
       resolved.subsystem,
       resolved.repoName,
-      workspace ?? "default",
+      project,
     )["up"]
   )
     return null;
@@ -1369,7 +1372,7 @@ function repoStartedFallback(
     manifest,
     repoEntry.subsystem,
     resolved.repoName,
-    workspace ?? "default",
+    project,
   );
   if (!repoCommands["up"]) return null;
   if (command === "up")
@@ -1419,7 +1422,7 @@ export function previewServiceSecretEnv(
           manifest,
           resolved.subsystem,
           resolved.repoName,
-          workspace ?? "default",
+          requireProject(workspace),
         )[command]
       : undefined;
   const compose = synthesized
@@ -1472,7 +1475,7 @@ export function previewUpSettle(
   const record = findDaemonByAddress(resolved.address);
   const legacy = !!record && isLegacyRecord(record);
   if (record && !legacy) return null;
-  const facts = serviceProcessFacts(resolved, workspace ?? "default");
+  const facts = serviceProcessFacts(resolved, requireProject(workspace));
   if (!facts.upCommand) return null;
   if (!legacy && (!facts.plain || !facts.port)) return null;
   const verdict = adoptLegacyProcess({
@@ -1516,11 +1519,14 @@ export function previewServiceCommand(
   const resolved = resolveService(address, workspace);
   if (!resolved) {
     const candidates = serviceAliasCandidates(address, workspace);
+    const project = workspace ?? getFocusedWorkspaceName();
     return {
       kind: "error",
       address,
       note:
-        `service "${address}" not found in project "${workspace ?? "default"}"` +
+        (project
+          ? `service "${address}" not found in project "${project}"`
+          : `service "${address}" not found: name a project`) +
         (candidates.length > 1
           ? `; it is ambiguous: ${candidates.join(", ")}`
           : ""),
@@ -1533,7 +1539,7 @@ export function previewServiceCommand(
         manifest,
         resolved.subsystem,
         resolved.repoName,
-        workspace ?? "default",
+        requireProject(workspace),
       )
     : {};
   if (own[command] || (command === "restart" && own["up"]))
@@ -1587,10 +1593,9 @@ export function runServiceCommand(
     force = false,
   } = options;
   const runtime = options.runtime ?? "daemon";
-  const workspace = options.workspace ?? getFocusedWorkspaceName() ?? "default";
+  const workspace = requireProject(options.workspace);
 
-  const sharedEnv = buildServiceEnv();
-  const env = opCommandEnv(sharedEnv, optionEnv ?? {});
+  const { sharedEnv, env } = commandServiceEnv(optionEnv);
   const tabEnv = setValues(sharedEnv);
 
   const dummy = (): RunCommandResult => ({
@@ -1793,7 +1798,7 @@ export function runServiceCommand(
       const proc = spawnStreaming(
         downCmd,
         [],
-        { ...process.env, ...env },
+        env,
         onLine,
         (exitCode) => {
           unregisterDaemon(resolved.address);
@@ -1977,12 +1982,7 @@ export function runServiceCommand(
   const interactive = isInteractiveServiceCommand(cmdDef);
 
   if (interactive) {
-    const proc = spawnInteractive(
-      cmdString,
-      { ...process.env, ...runEnv },
-      onClose,
-      repoPath,
-    );
+    const proc = spawnInteractive(cmdString, runEnv, onClose, repoPath);
     return { proc, detachable: false, interactive: true };
   }
 
@@ -2049,7 +2049,7 @@ export function runServiceCommand(
       const proc = spawnStreaming(
         downCmd,
         [],
-        { ...process.env, ...env },
+        env,
         onLine,
         (exitCode) => {
           if (exitCode !== 0) {
@@ -2155,7 +2155,7 @@ export function runServiceCommand(
     ? spawnStreaming(
         cmdString,
         [],
-        { ...process.env, ...runEnv },
+        runEnv,
         onLine,
         wrappedOnClose,
         repoPath,
@@ -2167,7 +2167,7 @@ export function runServiceCommand(
     : spawnStreaming(
         cmdString,
         [],
-        { ...process.env, ...runEnv },
+        runEnv,
         onLine,
         wrappedOnClose,
         repoPath,

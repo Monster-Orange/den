@@ -36,10 +36,7 @@
  * Its capture writes the record.
  */
 import { visualOff } from "../helpers/visual-guard.js";
-import {
-  visualEnvOf,
-  writeVisualEnv,
-} from "../../../src/gate/visual.js";
+import { visualEnvOf, writeVisualEnv } from "../../../src/gate/visual.js";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -62,7 +59,11 @@ import {
   type NavDiff,
   type NavSnapshot,
 } from "../../../packages/den-ui/inventory/nav-inventory.js";
-import { DEN_HOST_SLOTS, referenceFile } from "./nav-inventory-helpers.js";
+import {
+  closedIfItThrows,
+  DEN_HOST_SLOTS,
+  referenceFile,
+} from "./nav-inventory-helpers.js";
 import { launchBrowser } from "../helpers/browser.js";
 
 const CAPTURE = process.env.DEN_UI_NAV_CAPTURE === "1";
@@ -119,6 +120,12 @@ async function open(
     colorScheme: "light",
     reducedMotion: "reduce",
   });
+  return closedIfItThrows(ctx, () => ready(ctx));
+}
+
+async function ready(
+  ctx: BrowserContext,
+): Promise<{ p: Page; ctx: BrowserContext }> {
   await ctx.addInitScript(() => {
     try {
       localStorage.setItem("den-changelog-seen", "9.9.0");
@@ -462,7 +469,6 @@ for (const b of BROWSERS)
       });
       expect(ids(d)).toEqual(EXPECT.kbdIcon);
     }, 60_000);
-
 
     it("fails when a host restyles its first crumb (padding, colour)", async () => {
       if (skip(b)) return;

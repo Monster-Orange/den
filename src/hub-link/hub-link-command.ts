@@ -6,7 +6,6 @@ import {
   type HubProjectChoice,
   type HubProjectLink,
 } from "./hub-project-link.js";
-import { isCatchAllProject } from "../projects/catch-all-project.js";
 import { product } from "../shared/product.js";
 import {
   personServerFor,
@@ -115,7 +114,7 @@ export async function cmdHubLink(
   if (!typedProject?.trim() || (none && hubTyped !== undefined)) return usage();
   if (isAgentTokenEnv(env) && (hubTyped !== undefined || none)) {
     err(
-      `${where}: linking a project to Hub is a person's ask; an agent can't. Ask your person to run it, or to pick it in Settings › Project setup.`,
+      `${where}: linking a project to Hub is a person's ask; an agent can't. Ask your person to pick it in Settings › Project setup.`,
     );
     return 2;
   }
@@ -251,7 +250,7 @@ async function suggestedAll(
   const read = deps.read ?? ((w: string) => hubProjectOf(w));
   const choicesOf = deps.choices ?? defaultChoices;
   const projects = (await (deps.projects ?? defaultProjects)()).filter(
-    (p) => !isCatchAllProject(p) && !deps.empty?.(p),
+    (p) => !deps.empty?.(p),
   );
   const rows: {
     project: string;

@@ -127,9 +127,11 @@ Den types a Hub item into an agent only when the agent is idle, waiting for its 
 while:
 
 - the agent is in the middle of a turn;
-- the agent is at a permission prompt;
-- the agent asked you a question;
-- the agent has a held write waiting for your Allow.
+- the agent has a permission or trust dialog on its screen;
+- you're typing a message to it;
+- it is paused after a compaction loop.
+
+A question the agent asked you, or a change of its waiting for your Allow, doesn't hold them.
 
 Once the agent is idle again, it takes what waited, all at once. A stopped agent's items go in when
 it next runs. Items wait through a restart of Den. The server agent doesn't take Hub items.
@@ -251,6 +253,30 @@ Den writes On and Off to `user.yml` as `true` and `false`, and Auto as no key, s
 
   A 403 with any other code, or no answer, shows no groups. Den reads only Hub's code, never its words.
 
+## Releases that shipped
+
+When a watched product publishes a GitHub release, the lead Den tells its
+Hub which issues the release closed, so Hub can mark the linked designs and
+mocks as shipped. A release counts when it is published, is not a draft or a
+prerelease, and its tag matches the product's pattern. Only the lead Den
+calls, and only for a repository one of its projects holds.
+
+Den itself is watched already (`Monster-Orange/den`, tags `v*`). Add other
+products in `config/<product>.yml`:
+
+```yaml
+release:
+  watch:
+    - product: Widget
+      repo: owner/widget
+      tags: "v*"
+```
+
+Publish a release, or clear its prerelease flag, only once its deploy passed.
+With Releases off (`features.releases`), Den does none of this.
+Den looks every 10 minutes. A Hub that is down is asked again with a growing
+wait; one that refuses the call is not asked again, and `doctor` says why. A 403 can mean the token's person may not edit content, or does not see every project. A Hub that already has the product and version answers 409, which counts as done.
+
 ## Config reference
 
 Settings › Hub writes what you need. You rarely set these by hand.
@@ -265,6 +291,7 @@ user file wins.
 | `hub.token`                            | none               | Where this install's token is kept. Connect sets it. A secret ref, the name of a `secrets.refs` entry, or `file:` / `keychain:` / `env:`.                        |
 | `hub.mcp_url`                          | `<hub.url>/mcp`    | Hub's tools address. Connect sets it from Hub's answer.                                                                                                          |
 | `hub.allow_tools`                      | `true`             | Agents use Hub's tools without asking.                                                                                                                           |
+| `hub.skills`                           | `false`            | Skills from Hub: Den keeps a copy of the skills approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back.
 | `hub.delivery_loop`                    | `true`             | Every agent in a project connected to Hub gets the Hub delivery loop in its instructions. `false`: off for this install. Bad value: ignored, and doctor says so. |
 | `hub.inbox_on_stop`                    | `nudge`            | An agent about to stop is asked once to answer the Hub comments waiting on it. `off`: never asked.                                                               |
 | `hub.inbox_watch`                      | `true`             | Den reads Hub's inbox and types new items into their agents. `false`: it doesn't.                                                                                |
@@ -277,7 +304,7 @@ user file wins.
 | `hub.delivery_stream_silence_seconds`  | `75` (`0`: off)    | No bytes on the comment stream this long (three of Hub's 25 s keep-alives), and Den reopens it.                                                                  |
 | `hub.delivery_gone_keep_days`          | `30` (`0`: keep)   | How long Den keeps a message it could not deliver because its agent was removed or unknown.                                                                      |
 | `hub.delivery_held_note_seconds`       | `60` (at least 5)  | How long text waits for an agent that isn't at its prompt before the bell says so.                                                                               |
-| `hub.delivery_held_bell_minutes`       | `5` (at least 1)   | How long a Hub comment waits for a busy agent (or one with a dialog, a held Allow, a pause) before the bell says so, and why.                                    |
+| `hub.delivery_held_bell_minutes`       | `5` (at least 1)   | How long a Hub comment waits for a busy agent (or one with a dialog or a pause) before the bell says so, and why.                                                |
 | `hub.delivery_answer_minutes`          | `30` (at least 1)  | A typed comment whose turn never shows as ended is "delivered, no answer yet" after this; the agent's next comments go on.                                       |
 | `hub.delivery_state_timeout_seconds`   | `60` (at least 5)  | The longest Den waits to read one agent's state; that agent's comments wait, the others go on.                                                                   |
 | `hub.delivery_type_timeout_seconds`    | `120` (at least 5) | The longest one agent's paste holds the others' comments.                                                                                                        |

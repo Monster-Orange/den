@@ -49,6 +49,11 @@ beforeAll(async () => {
     path.join(dist, "config", "acme.yml"),
     "\nfeatures:\n  releases: true\n",
   );
+  fs.mkdirSync(path.join(dist, "config", "local"), { recursive: true });
+  fs.writeFileSync(
+    path.join(dist, "config", "local", "workspaces.yml"),
+    "active: [web]\nfocus: web\nworkspaces:\n  web:\n    services: {}\n",
+  );
   const fakeBin = path.join(tmp, "fake-bin");
   calls = path.join(tmp, "cli-calls");
   fs.mkdirSync(fakeBin);

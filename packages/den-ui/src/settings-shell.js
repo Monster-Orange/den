@@ -4,6 +4,7 @@ import { settingFieldHtml, hydrateSettingField } from "./setting-field.js";
 import { listRowHtml } from "./list-row.js";
 import { buttonClass } from "./button.js";
 import { switchHtml } from "./switch.js";
+import { codeInputHtml, wireCodeInput } from "./code-input.js";
 import { askConfirm, dialogHtml, mountDialog } from "./dialog.js";
 import { esc, kitT } from "./strings.js";
 import { icon } from "./icons.js";
@@ -78,6 +79,8 @@ function inputHtml(r) {
       `</select>`
     );
   }
+  if (r.code)
+    return codeInputHtml({ id: `${r.id}-i`, name: r.name ?? r.id, length: r.code.reduce((a, b) => a + b, 0), groups: r.code, required: r.required });
   const type = r.type === "number" ? "number" : r.type === "password" ? "password" : "text";
   const req = r.required ? " required" : "";
   const bounds =
@@ -472,8 +475,61 @@ function formBody(r, lang, act) {
   const off = r.readOnly ? { readOnly: true } : {};
   const fields = (r.rows ?? []).map((f) => fieldHtml({ lang, ...f, ...off, inForm: true }));
   const shown = (r.rows ?? []).filter((f) => f.kind !== "hidden");
-  if (fields.length === 1 && shown.length === 1 && !r.cancel && !lineHtml(r, lang)) return withAct(fields[0], act);
+  if (fields.length === 1 && shown.length === 1 && !shown[0].code && !r.cancel && !lineHtml(r, lang)) return withAct(fields[0], act);
   return fields.join("") + act;
+}
+
+const speaks = (r) => Boolean(r.failed || r.error || r.saved || r.alert);
+
+function headHtml(r, seen) {
+  const head = r.heading && r.heading !== seen.heading ? `<h4 class="dn-k-gh">${esc(r.heading)}</h4>` : "";
+  seen.heading = r.heading;
+  return head;
+}
+
+const runHtml = (rows, lang, seen = {}) => rows.map((r) => headHtml(r, seen) + rowHtml(r, lang)).join("");
+
+function foldHtml(id, label, rows, lang, seen) {
+  const open = rows.some(speaks);
+  return (
+    `<button type="button" class="dn-k-morebtn" aria-expanded="${open}" aria-controls="${esc(id)}" data-dn-count="${rows.length}">${esc(label)}</button>` +
+    `<div class="dn-k-morebox" id="${esc(id)}"${open ? "" : " hidden"}>${runHtml(rows, lang, seen)}</div>`
+  );
+}
+
+function foldedHtml(rows, pane, lang) {
+  const parts = [];
+  const folds = new Map();
+  let run = null;
+  for (const r of rows) {
+    if (!r.fold) {
+      if (!run) parts.push((run = []));
+      run.push(r);
+      continue;
+    }
+    if (!folds.has(r.fold)) {
+      folds.set(r.fold, []);
+      parts.push(r.fold);
+      run = null;
+    }
+    folds.get(r.fold).push(r);
+  }
+  let n = 0;
+  const seen = {};
+  return parts
+    .map((p) => {
+      if (Array.isArray(p)) return runHtml(p, lang, seen);
+      const under = folds.get(p);
+      return headHtml(under[0], seen) + foldHtml(`dn-fold-${pane}-${++n}`, p, under, lang, seen);
+    })
+    .join("");
+}
+
+function rowsWithMore(rows, pane, lang) {
+  const under = rows.filter((r) => r.more);
+  const shown = foldedHtml(rows.filter((r) => !r.more), pane, lang);
+  if (!under.length) return shown;
+  return shown + foldHtml(`dn-more-${pane}`, kitT(lang, "kit.dn.more", { n: under.length }), under, lang);
 }
 
 export function settingsPaneHtml(spec, paneId) {
@@ -483,7 +539,7 @@ export function settingsPaneHtml(spec, paneId) {
   const notice = spec.notice && p.id === (spec.current ?? spec.panes[0].id) ? `<p class="dn-notice" role="status">${esc(spec.notice)}</p>` : "";
   const said = p.id === (spec.current ?? spec.panes[0].id) ? spec.saved : undefined;
   const isSaid = (r) => r.kind === "form" && (said === true || (typeof said === "string" && said !== "" && (said === r.id || said === r.saveState)));
-  if (p.rows) return notice + p.rows.map((r) => rowHtml(isSaid(r) ? { ...r, saved: true } : r, lang)).join("");
+  if (p.rows) return notice + rowsWithMore(p.rows.map((r) => (isSaid(r) ? { ...r, saved: true } : r)), p.id, lang);
   return notice + `<div class="dn-kbody" data-dn-body="${esc(p.id)}">${p.body ?? ""}</div>`;
 }
 
@@ -500,7 +556,8 @@ export function settingsShellHtml(spec) {
   if (contexts && spec.words?.filter) for (const it of contexts.items) if (it.children) it.filterLabel = spec.words.filter;
   const panes = (spec.panes ?? []).map((p) => {
     const named = (p.rows ?? []).flatMap((r) => [r, ...(r.kind === "form" ? r.rows ?? [] : []), ...(r.kind === "pickers" ? r.items ?? [] : [])]);
-    const entries = [...(p.entries ?? []), ...named.filter((r) => r.id && r.label).map((r) => ({ id: r.id, label: r.label, ...(r.terms ? { terms: r.terms } : {}) }))];
+    const under = new Set((p.rows ?? []).filter((r) => r.more || r.fold).flatMap((r) => [r, ...(r.rows ?? []), ...(r.items ?? [])]));
+    const entries = [...(p.entries ?? []), ...named.filter((r) => r.id && r.label).map((r) => ({ id: r.id, label: r.label, ...(r.terms ? { terms: r.terms } : {}), ...(under.has(r) ? { more: true } : {}) }))];
     return {
       id: p.id,
       title: p.title,
@@ -546,7 +603,14 @@ async function swapInto(body, html, paneId) {
   }
   const at = document.activeElement;
   const keep = body.contains(at) ? (at.id ? `#${CSS.escape(at.id)}` : at.name ? `[name="${CSS.escape(at.name)}"]` : null) : null;
+  const opened = [...body.querySelectorAll(".dn-k-morebox:not([hidden])")].map((b) => b.id);
   body.innerHTML = inner;
+  for (const id of opened) {
+    const again = body.querySelector(`#${CSS.escape(id)}`);
+    if (!again) continue;
+    again.hidden = false;
+    again.previousElementSibling?.setAttribute("aria-expanded", "true");
+  }
   const back = body.querySelector('[aria-invalid="true"]') || (keep && body.querySelector(keep)) || body.querySelector('[role="alert"], [role="status"]');
   if (back) {
     if (!back.matches("input, select, textarea, button, a[href]")) back.setAttribute("tabindex", "-1");
@@ -807,6 +871,16 @@ function wireShell(o) {
       if (turns.get(row) === turn) row.removeAttribute("aria-busy");
     }
   };
+  const hydrateCode = (el) => {
+    if (el.dataset.dnHydrated) return;
+    el.dataset.dnHydrated = "1";
+    wireCodeInput(el, { words: { progress: kitT(document.documentElement.lang || "en", "kit.code.progress") } });
+  };
+  const onCodeFocus = (e) => {
+    const el = e.target.closest?.("[data-den-code]");
+    if (el?.closest(sel)) hydrateCode(el);
+  };
+  document.addEventListener("focusin", onCodeFocus);
   const after = (body) => {
     if (!body) return;
     if (o.onChange)
@@ -819,6 +893,7 @@ function wireShell(o) {
         else if (inner.matches(".dn-k-f")) continue;
         else hydrateSettingField(inner, { onSave: (v) => save(row, id, v, inner) });
       }
+    for (const el of body.querySelectorAll("[data-den-code]")) hydrateCode(el);
     reqForms(body);
     segFit(body);
     segRo?.observe(body);
@@ -1107,8 +1182,11 @@ function wireShell(o) {
       said.textContent = "";
     }, 2000);
   };
+  const rowOf = (b) => b.closest("[data-dn-ask]")?.dataset.dnAsk ?? b.closest("[data-dn-row]")?.dataset.entry;
+  const askKey = (b) => JSON.stringify([rowOf(b), b.dataset.dnAction, b.dataset.dnItem, b.dataset.dnConfirm, b.getAttribute("formaction"), b.getAttribute("href")]);
+  const standingIn = (key) => [...document.querySelectorAll(`${sel} [data-dn-confirm]`)].find((b) => askKey(b) === key);
   const onClick = async (e) => {
-    const t = e.target.closest?.(`${sel} [data-dn-in-pane], ${sel} [data-dn-confirm], ${sel} button[data-dn-action], ${sel} button[data-den-copy]`);
+    let t = e.target.closest?.(`${sel} [data-dn-in-pane], ${sel} [data-dn-confirm], ${sel} button[data-dn-action], ${sel} button[data-den-copy]`);
     if (!t || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     if (t.matches("[data-den-copy]")) return void copyText(t);
     if (t.matches('[data-dn-row="order"] [data-dn-action^="move-"]')) return void orderMove(t);
@@ -1116,7 +1194,10 @@ function wireShell(o) {
       e.preventDefault();
       e.stopPropagation();
       const c = JSON.parse(t.dataset.dnConfirm);
+      const key = askKey(t);
       for (const step of c.steps ?? [c]) if (!(await askConfirm({ danger: !!c.danger, ...step, message: step.message ?? step.body }))) return;
+      t = t.isConnected ? t : standingIn(key);
+      if (!t) return;
       delete t.dataset.dnConfirm;
       try {
         if (t.form && t.type === "submit") t.form.requestSubmit(t);
@@ -1132,7 +1213,7 @@ function wireShell(o) {
       return;
     }
     if (t.matches("button[data-dn-action]") && (!t.form || t.type === "button"))
-      t.dispatchEvent(new CustomEvent("dn:action", { bubbles: true, detail: { action: t.dataset.dnAction, row: t.closest("[data-dn-ask]")?.dataset.dnAsk ?? t.closest("[data-dn-row]")?.dataset.entry, ...(t.dataset.dnItem != null ? { item: t.dataset.dnItem } : {}) } }));
+      t.dispatchEvent(new CustomEvent("dn:action", { bubbles: true, detail: { action: t.dataset.dnAction, row: rowOf(t), ...(t.dataset.dnItem != null ? { item: t.dataset.dnItem } : {}) } }));
   };
   const mpValue = (row) => [...row.querySelectorAll(".dn-k-chip")].map((c) => c.dataset.v);
   const mpOpen = (row, open) => {
@@ -1395,7 +1476,7 @@ function wireShell(o) {
   const reqForms = (root) => {
     for (const f of root.querySelectorAll?.("form.dn-k-form") ?? []) {
       if (!f.querySelector("[required]")) continue;
-      const ok = [...f.querySelectorAll("[required]")].every((i) => String(i.value).trim() !== "");
+      const ok = [...f.querySelectorAll("[required]")].every((i) => String(i.value).trim() !== "" && !i.validity?.patternMismatch);
       for (const b of f.querySelectorAll('button[type="submit"]:not([formnovalidate])')) {
         b.disabled = !ok;
         b.toggleAttribute("aria-disabled", !ok);
@@ -1462,6 +1543,7 @@ function wireShell(o) {
       document.removeEventListener("dn:pane", onPaneShown);
       document.removeEventListener("dn:open", onPaneShown);
       document.removeEventListener("change", onChangeEv);
+      document.removeEventListener("focusin", onCodeFocus);
       for (const id of [...lives.keys()]) stopLive(id);
       nav.destroy();
     },
@@ -1521,7 +1603,8 @@ export function settingsShellProblems(shell, kinds) {
   const bodyPanes = [];
   for (const b of shell.querySelectorAll(".dn-pane-body")) {
     if (b.hasAttribute("data-dn-load") || b.hasAttribute("data-dn-lazy")) continue;
-    for (const c of b.children) {
+    for (const c of [...b.children].flatMap((n) => (n.matches(".dn-k-morebox") ? [...n.children] : [n]))) {
+      if (c.matches(".dn-k-morebtn, .dn-k-gh")) continue;
       if (c.matches("[data-dn-body]")) {
         bodyPanes.push(c.getAttribute("data-dn-body"));
         continue;

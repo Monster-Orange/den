@@ -1,5 +1,14 @@
 import path from "node:path";
-import { HubToolsWatch, fetchHubTools } from "./hub-tools.js";
+import {
+  HubToolsWatch,
+  fetchHubTools,
+  type HubToolsWatchDeps,
+} from "./hub-tools.js";
+import {
+  hubToolsFailed,
+  readHubMcpInit,
+} from "../shared/agents/hub-mcp-connect.js";
+import type { RestartQueue } from "../shared/agents/restart-queue.js";
 import { listRecords, readRecord } from "../shared/agents/records.js";
 import { getRuntime } from "../shared/agents/runtime.js";
 import { workspaceHubToolsRestart } from "../projects/environment-manager/workspaces.js";
@@ -37,6 +46,39 @@ async function checkSeconds(): Promise<number> {
   }
 }
 
+export function toolsRestartDeps(
+  stateDir: string,
+  queue: Pick<RestartQueue, "add">,
+  restartOne: (id: string) => Promise<void>,
+): Pick<HubToolsWatchDeps, "missing" | "loadedSince" | "restart"> {
+  return {
+    missing: (id) => {
+      const r = readRecord(stateDir, id);
+      return !!r && hubToolsFailed(stateDir, r);
+    },
+    loadedSince: (id, launchedAt) => {
+      const init = readHubMcpInit(stateDir, id);
+      const r = readRecord(stateDir, id);
+      return (
+        !!init &&
+        !!r &&
+        init.ok &&
+        init.tools !== false &&
+        Date.parse(init.at) >= Date.parse(launchedAt) &&
+        !hubToolsFailed(stateDir, r)
+      );
+    },
+    restart: (id, needed) =>
+      queue.add({
+        id,
+        why: "hub-tools",
+        run: async () => {
+          if (needed()) await restartOne(id);
+        },
+      }),
+  };
+}
+
 export function startHubToolsWatch(o: {
   waiting: () => ReadonlySet<string>;
   log: (line: string) => void;
@@ -57,8 +99,10 @@ export function startHubToolsWatch(o: {
         const { recordAction } = await import("../logs-audit/audit.js");
         const d = webDeps();
         const rec = (id: string) => readRecord(getStateDir(), id);
-        const { restartQueue } = await import("../ui/server/restart-queue-service.js");
-        const { notificationDeps } = await import("../notifications/notification-service.js");
+        const { restartQueue } =
+          await import("../ui/server/restart-queue-service.js");
+        const { notificationDeps } =
+          await import("../notifications/notification-service.js");
         const queue = restartQueue({
           log: o.log,
           store: () => notificationDeps().store,
@@ -117,8 +161,7 @@ export function startHubToolsWatch(o: {
             const r = rec(id);
             return r ? workspaceHubToolsRestart(r.workspace, installOn) : false;
           },
-          restart: (id) =>
-            queue.add({ id, why: "hub-tools", run: () => restartOne(id) }),
+          ...toolsRestartDeps(getStateDir(), queue, restartOne),
           file: path.join(getStateDir(), "hub", "tools-seen.json"),
           log: o.log,
         });

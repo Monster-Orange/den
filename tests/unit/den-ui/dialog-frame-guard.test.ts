@@ -29,7 +29,7 @@ const NOT_MOVED: Known = {
     why: "the menus' see-through backdrop (.den-pop), not a dialog frame",
   },
   "src/ui/server/public/agents.html": {
-    n: 7,
+    n: 6,
     why: "the Agents page's own pop-ups, not yet on the frame",
   },
   "src/ui/server/public/persona-ui.css": {

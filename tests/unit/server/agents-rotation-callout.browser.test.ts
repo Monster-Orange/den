@@ -47,6 +47,19 @@ function seedScout(persona: string, session: string) {
     session: { backend: "den-pty", id: session },
     sessionName: "acme-north:scout",
   });
+  midTurn();
+}
+
+function midTurn(): void {
+  const dir = path.join(s!.tmp, "home", ".claude", "projects", "-seeded");
+  const line = {
+    type: "assistant",
+    message: { stop_reason: "tool_use", content: [] },
+  };
+  fs.writeFileSync(
+    path.join(dir, `${TOKEN}.jsonl`),
+    `${JSON.stringify(line)}\n`,
+  );
 }
 
 beforeAll(async () => {
@@ -394,6 +407,61 @@ describe("a due agent's callout (D28)", () => {
     await p.context().close();
     fs.rmSync(queued, { force: true });
   }, 60_000);
+
+  it.each([1280, 390])(
+    "a queued handoff's steps stand apart, the current one marked (%i px)",
+    async (width) => {
+      if (!browser) return;
+      due();
+      const queued = path.join(files(), HANDOFF_QUEUED_FILE);
+      fs.writeFileSync(
+        queued,
+        JSON.stringify({
+          relaunch: true,
+          at: new Date().toISOString(),
+          session: sessionId,
+        }),
+      );
+      const { p } = await open(width);
+      await row(p).waitFor({ timeout: 20_000 });
+      const steps = await row(p)
+        .locator("[data-step]")
+        .evaluateAll((ls) =>
+          ls.map((l) => {
+            const r = l.getBoundingClientRect();
+            const look = getComputedStyle(l);
+            return {
+              left: r.left,
+              right: r.right,
+              top: r.top,
+              bottom: r.bottom,
+              current: l.getAttribute("aria-current") === "step",
+              weight: look.fontWeight,
+              numberInside:
+                look.listStylePosition === "inside" ||
+                look.listStyleType === "none",
+            };
+          }),
+        );
+      expect(steps).toHaveLength(4);
+      expect(steps.every((x) => x.numberInside)).toBe(true);
+      for (const [i, b] of steps.entries()) {
+        const a = steps[i - 1];
+        if (!a) continue;
+        const sameLine = b.top < a.bottom && a.top < b.bottom;
+        if (sameLine) expect(b.left - a.right).toBeGreaterThanOrEqual(8);
+        else expect(b.top).toBeGreaterThanOrEqual(a.bottom);
+      }
+      const now = steps.filter((x) => x.current);
+      expect(now).toHaveLength(1);
+      const other = steps.find((x) => !x.current)!;
+      expect(now[0].weight).not.toBe(other.weight);
+      expect(await hScroll(p)).toBe(false);
+      await p.context().close();
+      fs.rmSync(queued, { force: true });
+    },
+    60_000,
+  );
 
   it("a handoff queued mid-turn: the card says so, and Cancel clears it (issue 2133)", async () => {
     if (!browser) return;

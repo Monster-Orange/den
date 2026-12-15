@@ -85,7 +85,9 @@ function run(workspace: string) {
     );
   const edgeReads = new Set(["logs", "exec"]);
   const calls = docker.filter(
-    (l) => !edgeReads.has(l.split("|")[1]?.split(" ")[0] ?? ""),
+    (l) =>
+      /^COMPOSE_PROJECT_NAME=/.test(l) &&
+      !edgeReads.has(l.split("|")[1]?.split(" ")[0] ?? ""),
   );
   return { upPlan, ls, upOut, downOut, docker: calls, files };
 }

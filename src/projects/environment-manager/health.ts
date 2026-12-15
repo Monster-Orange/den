@@ -16,6 +16,7 @@ import * as os from "os";
 import * as path from "path";
 import * as dns from "dns";
 import { spawn } from "child_process";
+import { commandEnv } from "../../shared/process/login-env.js";
 import { testResolveLookup } from "../../test-installs/test-resolve.js";
 import {
   HEALTH_CHECK_TIMEOUT_MS,
@@ -452,7 +453,10 @@ function runShellCheck(
     try {
       proc = spawn(cmd, [], {
         shell: true,
-        env: withCommandOp({ ...process.env, ...extraEnv }),
+        env: withCommandOp({
+          ...commandEnv(process.env, { person: false }),
+          ...extraEnv,
+        }),
         cwd,
         stdio: "ignore",
       });
@@ -578,13 +582,14 @@ export async function checkServiceHealth(
     };
   }
 
+  const focused = getFocusedWorkspaceName();
   const compose =
-    env === "local"
+    env === "local" && focused
       ? composeHealthTarget(
           manifest,
           resolved.subsystem,
           resolved.repoName,
-          getFocusedWorkspaceName() ?? "default",
+          focused,
         )
       : null;
   const plan = resolveHealthCheck(

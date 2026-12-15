@@ -1,3 +1,4 @@
+import { pendingCopyWarnings } from "../edge/live-sync.js";
 import { readEdgeWatchState } from "../edge/watch.js";
 import { featureProblems } from "../shared/features.js";
 import { MEMORY_NOT_MEASURED_WORDS } from "../gate/rules.js";
@@ -64,10 +65,11 @@ import {
   stateDirDenyRules,
 } from "../shared/agents/den-claude.js";
 import {
-  isRegistered,
-  listOtherInstalls,
-  registryDir,
-} from "../shared/install-registry.js";
+  registryRow,
+  settingsSizeRows,
+  sharedLoginDetail,
+} from "./install-rows.js";
+import { listOtherInstalls, registryDir } from "../shared/install-registry.js";
 import { AUDIT_FILE } from "../logs-audit/audit-file.js";
 import {
   AUDIT_INTAKE_DIR,
@@ -87,11 +89,8 @@ import {
   sandboxSetting,
 } from "../shared/agents/sandbox.js";
 import { agentSandboxInput, agentsMayReadTrail } from "../agents/agent-ops.js";
-import { localDateTime } from "../shared/local-time.js";
-import {
-  readRestartsWaiting,
-  type RestartsWaiting,
-} from "../shared/agents/restarts-waiting.js";
+import { waitingLines } from "./waiting-lines.js";
+export { restartsWaitingLines } from "./waiting-lines.js";
 import {
   readTestResolveState,
   testResolveDoctorLine,
@@ -209,8 +208,13 @@ import {
   type WhereRow,
 } from "./doctor-where.js";
 import { hostLabel } from "../projects/service-command.js";
+import { loginEnvRows } from "./doctor-login-env.js";
 import { denWebBase } from "../edge/web-dial.js";
 import { opAccessRow } from "./doctor-op-access.js";
+import { stateCredentialsPresent } from "./doctor-state-credentials.js";
+import { unknownKeyChecks } from "./doctor-agent-commits.js";
+import { agentGitBlockInForce } from "../shared/agents/agent-commit-env.js";
+import { registeredRepos } from "../projects/onboard-command.js";
 
 export interface DoctorRow {
   kind: string;
@@ -292,6 +296,7 @@ const SELECTORS: Record<string, Selector> = {
         warnings: [
           ...edgeTlsWarnings(cfg),
           ...edgeAccessWarnings(cfg),
+          ...pendingCopyWarnings(cfg),
           ...(image.status === "warn" ? [image.detail] : []),
         ],
         notes: [
@@ -494,19 +499,6 @@ export function approvalsLines(read: () => boolean): {
       problem: true,
     };
   }
-}
-
-export function restartsWaitingLines(
-  read: () => RestartsWaiting | null,
-): string[] {
-  const w = read();
-  if (!w || w.waiting <= 0) return [];
-  const names = w.ids.slice(0, 5).join(", ");
-  const more = w.ids.length > 5 ? ` and ${w.ids.length - 5} more` : "";
-  return [
-    "",
-    `  ℹ ${w.waiting} agent${w.waiting === 1 ? "" : "s"} waiting to restart, a few at a time (as of ${localDateTime(w.at)}): ${names}${more}`,
-  ];
 }
 
 export function doctorNotes(cli: string, configured: boolean): string[] {
@@ -1548,17 +1540,9 @@ export function sharedUserLines(
     ownStateDir: stateDir,
     ...(home ? { home } : {}),
   }).length;
-  const shared = others
-    ? `${others} other install${others === 1 ? " runs" : "s run"} as this login on this computer. Their agents are kept out of ${title}'s credentials by deny rules, which bind an agent that follows them; a separate login for each install keeps them apart for certain`
-    : "no other install runs as this login on this computer";
-  const registered = isRegistered(reg, stateDir);
+  const shared = sharedLoginDetail(title, others);
   const running = (o.serverRunning ?? (() => serverRecorded(stateDir)))();
-  const regOk = registered || !running;
-  const regDetail = registered
-    ? "this install is in the install registry, so other installs' agents on this login are denied its files"
-    : running
-      ? `this install isn't in the install registry, though ${title} is running, so other installs' agents on this login aren't denied its files. Restart ${title} to add it`
-      : `this install isn't in the install registry yet: ${title} adds it at its next start`;
+  const registry = registryRow(title, reg, stateDir, running);
   const installMode =
     o.installMode ??
     (() => {
@@ -1647,20 +1631,29 @@ export function sharedUserLines(
       `${title} doctor: Installs on this login`,
       "",
       `  same login  ${mark(!others)}  ${shared}`,
-      `  registry  ${mark(regOk)}  ${regDetail}`,
+      `  registry  ${mark(registry.ok)}  ${registry.detail}`,
       `  0600 files  ${mark(!looseWarn)}  ${looseDetail}`,
       `  state folder  ${mark(!folderShared)}  ${folderDetail}`,
       ...(trailShown
         ? [`  activity trail  ${mark(trailOk)}  ${trailDetail}`]
         : []),
       ...agentRows.map((r) => `  sandbox off  ⚠  ${r.detail}`),
+      ...settingsSizeRows(stateDir).map(
+        (r) => `  settings size  ⚠  ${r.detail}`,
+      ),
     ],
     checks: [
-      { id: "shared_user", status: others ? "warn" : "ok", detail: shared },
+      {
+        id: "shared_user",
+        status: others ? "warn" : "ok",
+        detail: shared,
+        count: others,
+      },
+      ...settingsSizeRows(stateDir),
       {
         id: "install_registry",
-        status: regOk ? "ok" : "warn",
-        detail: regDetail,
+        status: registry.ok ? "ok" : "warn",
+        detail: registry.detail,
       },
       {
         id: "uncovered_files",
@@ -1700,29 +1693,6 @@ function unsandboxedAgents(
   } catch {
     return [];
   }
-}
-
-function hubTokenFiles(stateDir: string): boolean {
-  try {
-    return fs
-      .readdirSync(path.join(stateDir, "hub"))
-      .some((n) => n === "token" || /^token-[0-9a-f]{10}$/.test(n));
-  } catch {
-    return false;
-  }
-}
-
-function stateCredentialsPresent(stateDir: string): string[] {
-  const has = (rel: string) => fs.existsSync(path.join(stateDir, rel));
-  return [
-    ...(has("web.secret") ? ["web.secret"] : []),
-    ...(has("web-sessions.json") ? ["the browser sign-ins"] : []),
-    ...(has("actor-token") ? ["the agents' tokens"] : []),
-    ...(hubTokenFiles(stateDir) ? ["the Hub token"] : []),
-    ...(has("push-vapid.json") ? ["the push key"] : []),
-    ...(has("fixture-person.key") ? ["the test person's key"] : []),
-    ...(has(SESSION_SIGNING_DIR) ? ["the agents' signing key"] : []),
-  ];
 }
 
 export function repoSecretLines(
@@ -2237,13 +2207,14 @@ export function signingLines(
   title: string,
   readGit: () => AgentGitSettings | { off: true } | undefined = () => {
     try {
-      const git = readAgentsConfig().git;
-      return git?.off ? { off: true } : agentKeyInForce(git, getStateDir());
+      const git = agentGitBlockInForce(readAgentsConfig().git);
+      return git.off ? { off: true } : agentKeyInForce(git, getStateDir());
     } catch {
       return undefined;
     }
   },
   check: (g: AgentGitSettings) => SigningCheck = signingInSandbox,
+  repoRows = () => unknownKeyChecks(registeredRepos()),
 ): { lines: string[]; problem: boolean; checks: OnboardCheck[] } {
   const got = readGit();
   if (!got || !("signingKey" in got)) {
@@ -2254,6 +2225,7 @@ export function signingLines(
     const fix = off
       ? undefined
       : "set agents.git.signing_key in config/local/user.yml to an SSH key with no passphrase, or turn on commit signing in your git (commit.gpgsign): the next agent start makes the agents' own key";
+    const rows = off ? [] : repoRows();
     return {
       lines: [
         "",
@@ -2261,10 +2233,12 @@ export function signingLines(
         "",
         `  signing  ℹ  ${detail} (agents' commits and ${title}'s pin commits are unsigned)`,
         ...(fix ? [`           fix: ${fix}`] : []),
+        ...rows.map((r) => `  signing  ⚠  ${r.detail}`),
       ],
       problem: false,
       checks: [
         { id: "agents:signing", status: "ok", detail, ...(fix ? { fix } : {}) },
+        ...rows,
       ],
     };
   }
@@ -2550,7 +2524,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
           if (ou.problem) r.ok = false;
         }
       }
-      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).checks);
+      r.checks.push((await heldHubLines()).check, ...(await managedFilesRows()).checks, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).checks, ...loginEnvRows().checks);
       r.checks.push((await tokenRefusalRow()).check, ...(await opAccessRow()).checks);
       r.checks.push((await serverLogRow()).check);
       const bx = await gateBoxRows();
@@ -2681,10 +2655,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   for (const l of formatDoctor(rows, readBrand().name)) console.log(l);
   const held = approvalsLines(() => readMcpConfig().approvals);
   for (const l of [...held.lines, ...featureLines()]) console.log(l);
-  for (const l of restartsWaitingLines(() =>
-    readRestartsWaiting(getStateDir()),
-  ))
-    console.log(l);
+  for (const l of waitingLines(getStateDir())) console.log(l);
   const owner = await ownerCheck();
   console.log("");
   console.log(ownerLine(owner));
@@ -2709,7 +2680,7 @@ export async function cmdDoctor(args: string[]): Promise<number> {
   const { osUserDoctorRow } = await import("../ui/cli/os-user-command.js");
   const osUser = osUserDoctorRow(product().cli);
   if (osUser) console.log(osUser.line);
-  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).lines]) console.log(l);
+  for (const l of [...(await heldHubLines()).lines, ...(await managedFilesRows()).lines, ...(await (await import("./doctor-edge-addresses.js")).edgePublishedRows()).lines, ...loginEnvRows().lines]) console.log(l);
   for (const l of [...(await tokenRefusalRow()).lines, ...(await opAccessRow()).lines]) console.log(l);
   for (const l of (await serverLogRow()).lines) console.log(l);
   for (const l of (await gateBoxRows()).lines) console.log(l);

@@ -6,6 +6,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { holdingCut, warnExpiring } from "./quarantine-expiry.mjs";
 import { testedOf } from "./release-tree-check.mjs";
+import { alertPath, raise } from "./train-alert.mjs";
 import {
   isAncestor,
   openOrResume,
@@ -25,7 +26,7 @@ const MAIN = "origin/main";
 const SCAN = 50;
 export const LABEL = "local.den.train";
 
-function takeLock(dir) {
+export function takeLock(dir) {
   for (let i = 0; i < 2; i++) {
     try {
       fs.mkdirSync(dir);
@@ -468,14 +469,21 @@ export function checkInstallPath(dir) {
   }
 }
 
-export function plist({ node, script, repo, log }) {
-  const arg = (s) => `<string>${s}</string>`;
+const JOB_ENV = ["DEN_TRAIN_DEN_BIN", "DEN_TRAIN_ALERT_CMD"];
+
+export function plist({ node, script, repo, log, env = {} }) {
+  const xml = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+  const arg = (s) =>
+    `<string>${String(s).replace(/[&<>"]/g, (c) => xml[c])}</string>`;
+  const carried = JOB_ENV.filter((k) => env[k])
+    .map((k) => `<key>${k}</key>${arg(env[k])}`)
+    .join("");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>Label</key>${arg(LABEL)}
 <key>ProgramArguments</key><array>${arg(node)}${arg(script)}</array>
-<key>EnvironmentVariables</key><dict><key>PATH</key>${arg(launchPath())}</dict>
+<key>EnvironmentVariables</key><dict><key>PATH</key>${arg(launchPath())}${carried}</dict>
 <key>WorkingDirectory</key>${arg(repo)}
 <key>StartCalendarInterval</key><dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
 <key>StandardOutPath</key>${arg(log)}
@@ -615,15 +623,6 @@ const ghPr = (cwd, repo) => ({
   },
 });
 
-function hook(env, step, code, paths) {
-  const cmd = env.DEN_TRAIN_ALERT_CMD;
-  if (cmd)
-    spawnSync(cmd, [], {
-      shell: true,
-      env: { ...env, TRAIN_STEP: step, TRAIN_CODE: code, TRAIN_PATHS: paths },
-    });
-}
-
 const ghIssue = (cwd, repo) => ({
   comments: async (n) =>
     JSON.parse(
@@ -671,13 +670,17 @@ function realDeps(env, dryRun) {
       process.stderr.write(
         `::error::train step ${a.step}: ${a.code}${paths && ` ${paths}`}\n`,
       );
-      hook(env, a.step, a.code, paths);
+      raise({ step: a.step, code: a.code, paths }, env, { dryRun });
     },
     warn: async (e) => {
       process.stdout.write(
         `::warning::quarantine-expiring ${e.expires} #${e.issue} ${e.file}\n`,
       );
-      hook(env, "quarantine-warning", "quarantine-expiring", e.file);
+      raise(
+        { step: "quarantine-warning", code: "quarantine-expiring", entry: e },
+        env,
+        { dryRun },
+      );
     },
     out: (l) => process.stdout.write(`${l}\n`),
     lockDir: env.DEN_TRAIN_LOCK || path.join(os.tmpdir(), "den-train-cut.lock"),
@@ -712,8 +715,11 @@ export async function main(argv, env = process.env) {
         script: path.join(root, "scripts/train-cut.mjs"),
         repo: root,
         log,
+        env,
       }),
     );
+    const missing = alertPath(env, launchPath());
+    if (missing !== "ok") process.stdout.write(`train: ${missing}\n`);
     spawnSync("launchctl", ["bootout", `${domain()}/${LABEL}`]);
     const r = spawnSync("launchctl", ["bootstrap", domain(), plistPath()], {
       stdio: "inherit",

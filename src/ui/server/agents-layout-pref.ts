@@ -144,24 +144,52 @@ export function patchCoachPrefs(
   return patchCoachEnabled(user as Record<string, unknown>, on);
 }
 
+function patchForget(
+  user: UserConfig,
+  key: "pins" | "mine",
+  v: unknown,
+): { ok: true } | { ok: false; error: string } {
+  if (v !== null)
+    return { ok: false, error: `agents_${key} takes only null: it clears it` };
+  const agents = { ...(user.agents ?? {}) } as Record<string, unknown>;
+  delete agents[key];
+  if (Object.keys(agents).length) user.agents = agents as UserConfig["agents"];
+  else delete user.agents;
+  return { ok: true };
+}
+
+const keptCount = (user: UserConfig, key: "pins" | "mine"): number => {
+  const v = (user.agents as Record<string, unknown> | undefined)?.[key];
+  return Array.isArray(v) ? v.length : 0;
+};
+
 export const agentPrefs = (user: UserConfig) => ({
+  agents_pins_count: keptCount(user, "pins"),
+  agents_mine_count: keptCount(user, "mine"),
   agents_layout: agentsLayout(user),
   agents_list_view: agentsListView(user),
   agents_helpers_shown: helpersShown(user),
 });
 
+export type AgentPrefsBody = {
+  agents_layout?: unknown;
+  agents_list_view?: unknown;
+  agents_helpers_shown?: unknown;
+  agents_pins?: unknown;
+  agents_mine?: unknown;
+  coach_counts?: unknown;
+};
+
 export function patchAgentPrefs(
   user: UserConfig,
-  body: {
-    agents_layout?: unknown;
-    agents_list_view?: unknown;
-    agents_helpers_shown?: unknown;
-  },
+  body: AgentPrefsBody,
 ): { ok: true } | { ok: false; error: string } {
   const steps: [unknown, typeof patchAgentsLayout][] = [
     [body.agents_layout, patchAgentsLayout],
     [body.agents_list_view, patchAgentsListView],
     [body.agents_helpers_shown, patchHelpersShown],
+    [body.agents_pins, (u, v) => patchForget(u, "pins", v)],
+    [body.agents_mine, (u, v) => patchForget(u, "mine", v)],
   ];
   for (const [v, patch] of steps) {
     const r = v === undefined ? { ok: true as const } : patch(user, v);

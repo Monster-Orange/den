@@ -3,7 +3,8 @@ import {
   BELL_SWITCHES,
   bellPrefs,
 } from "./notifications.js";
-import type { UserConfig } from "../shared/den-config.js";
+import { readNotificationConfig } from "./notification-config.js";
+import { readDenConfig, type UserConfig } from "../shared/den-config.js";
 
 export function bellKinds(user: UserConfig): Record<string, boolean> {
   const off = new Set(bellPrefs(user).off);
@@ -62,5 +63,65 @@ export function patchBellFoldDays(
   if (v === null) delete n.fold_days;
   else n.fold_days = v;
   setNotes(user, n);
+  return { ok: true };
+}
+
+export function bellDialogMinutes(den: unknown, user: UserConfig): number {
+  try {
+    return readNotificationConfig(den, user).dialogMinutes;
+  } catch {
+    return readNotificationConfig({}, {}).dialogMinutes;
+  }
+}
+
+export function patchBellDialogMinutes(
+  user: UserConfig,
+  v: unknown,
+): { ok: true } | { ok: false; error: string } {
+  if (v !== null)
+    try {
+      readNotificationConfig({}, { notifications: { dialog_minutes: v } });
+    } catch (e) {
+      return { ok: false, error: (e as Error).message };
+    }
+  const n = notesOf(user);
+  if (v === null) delete n.dialog_minutes;
+  else n.dialog_minutes = v;
+  setNotes(user, n);
+  return { ok: true };
+}
+
+export function dialogMinutes(user: UserConfig): number {
+  let den: unknown = {};
+  try {
+    den = readDenConfig();
+  } catch {
+    den = {};
+  }
+  return bellDialogMinutes(den, user);
+}
+
+export const bellSettings = (user: UserConfig) => ({
+  bell_kinds: bellKinds(user),
+  bell_fold_days: bellFoldDays(user),
+  bell_dialog_minutes: dialogMinutes(user),
+});
+
+export function patchBell(
+  user: UserConfig,
+  kinds: unknown,
+  foldDays: unknown,
+  dialogMinutes: unknown,
+): { ok: true } | { ok: false; error: string } {
+  const patches = [
+    [kinds, patchBellKinds],
+    [foldDays, patchBellFoldDays],
+    [dialogMinutes, patchBellDialogMinutes],
+  ] as const;
+  for (const [v, patch] of patches) {
+    if (v === undefined) continue;
+    const r = patch(user, v);
+    if (!r.ok) return r;
+  }
   return { ok: true };
 }

@@ -243,6 +243,8 @@ describe("issue 2358: each row reads the path its setting is written to", () => 
     "secrets.**",
     "web.allow_plain_http_remote",
     "web.edge_unattested",
+    "agents.coach.release_repos",
+    "agents.coach.release_lead",
   ];
 
   it("every setting_change key lands on a row, or is one with no row", () => {

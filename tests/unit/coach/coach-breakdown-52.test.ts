@@ -124,6 +124,8 @@ describe("agents.coach settings", () => {
       window_days: 7,
       keep_runs: 100,
       stuck_minutes: 30,
+      release_repos: [],
+      release_lead: "",
       findings: FINDING_DEFAULTS,
       judge: JUDGE_DEFAULTS,
     });
@@ -133,6 +135,8 @@ describe("agents.coach settings", () => {
       window_days: 14,
       keep_runs: 100,
       stuck_minutes: 30,
+      release_repos: [],
+      release_lead: "",
       findings: FINDING_DEFAULTS,
       judge: JUDGE_DEFAULTS,
     });

@@ -162,6 +162,7 @@ export type GuardResult =
       scope?: SigninScope;
       via?: Via;
       beyond?: boolean;
+      foreign?: boolean;
       principal?: Principal;
     };
 
@@ -565,6 +566,7 @@ export function checkRequest(
       scope,
       via,
       beyond,
+      ...(who === "foreign" ? { foreign: true } : {}),
     };
   }
   const ok = (p: Principal | null): GuardResult => ({
@@ -690,12 +692,15 @@ export const AGENT_PERSON_WRITES: readonly string[] = [
   "/api/coach/dismiss",
   "/api/coach/undismiss",
   "/api/coach/apply",
+  "/api/coach/unapply",
+  "/api/coach/tell",
   "/api/settings",
   "/api/settings/undo",
   "/api/scope",
   "/api/web-url",
   "/api/web-url/adopt",
   "/api/keep-running-after-logout",
+  "/api/login-env/read",
   "/api/agents/signin-token",
   "/api/secrets/op-token",
   "/api/secrets/github-token",
@@ -749,6 +754,7 @@ export const AGENT_PERSON_WRITES: readonly string[] = [
   "/api/notifications/clear",
   "/api/notifications/mute",
   "/api/notifications/looking",
+  "/api/notifications/post",
   "/api/alerts/subscribe",
   "/api/alerts/unsubscribe",
   "/api/alerts/test",
@@ -888,6 +894,7 @@ function readsOnly(method: string, cls: RouteClass): boolean {
 
 export const STRICT_PERSON_READS: readonly string[] = [
   "/api/hub/personas",
+  "/api/hub/skills/offered",
   "/api/server-log",
   "/api/approvals",
   "/api/alerts",

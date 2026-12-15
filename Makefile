@@ -286,47 +286,7 @@ setup:
 	@echo "🎭 Installing Playwright browsers..."
 	@$(DEN_PLAYWRIGHT) install chromium firefox webkit
 	@echo ""
-	@echo "🔑 Checking secrets backend CLI (config/den.yml → secrets.provider)..."
-	@set -- $$($(DEN_TSX) $(DEN_ENGINE)/scripts/setup-secrets.ts --cli 2>/dev/null); \
-	provider="$${1:-none}"; bin="$${2:--}"; formula="$${3:--}"; \
-	if [ "$$bin" = "-" ]; then \
-		echo "  ✓ backend '$$provider' needs no CLI."; \
-	elif which "$$bin" > /dev/null 2>&1; then \
-		echo "  ✓ $$bin ($$($$bin --version 2>/dev/null | head -1)) for backend '$$provider'"; \
-	else \
-		echo "⚠️  $$bin not found (backend '$$provider')."; \
-		read -p "  Install it now? (Y/n): " answer; \
-		if [ -z "$$answer" ] || [ "$$answer" = "y" ] || [ "$$answer" = "Y" ]; then \
-			if [ "$$(uname)" = "Darwin" ] && which brew > /dev/null 2>&1; then \
-				echo "  Installing $$formula via Homebrew..."; \
-				brew install "$$formula" || echo "  ⚠️  Install failed — run: brew install $$formula"; \
-			else \
-				echo "  Install $$bin manually (Homebrew formula: $$formula), then re-run make setup."; \
-			fi; \
-		else \
-			echo "  Skipping. Install later with: brew install $$formula"; \
-			echo "  Or use another backend: set secrets.provider in config/local/user.yml (none | env | 1password | doppler)."; \
-		fi; \
-	fi
-	@echo ""
-	@echo "⚡ Checking for k6..."
-	@if ! which k6 > /dev/null 2>&1; then \
-		echo "⚠️  k6 not found (required for performance tests)."; \
-		read -p "  Install k6 now? (Y/n): " answer; \
-		if [ -z "$$answer" ] || [ "$$answer" = "y" ] || [ "$$answer" = "Y" ]; then \
-			if [ "$$(uname)" = "Darwin" ]; then \
-				echo "  Installing k6 via Homebrew..."; \
-				brew install k6; \
-			else \
-				echo "  Please install k6 manually: https://k6.io/docs/get-started/installation/"; \
-				exit 1; \
-			fi; \
-		else \
-			echo "  Skipping. Install later with: brew install k6"; \
-		fi; \
-	else \
-		echo "  ✓ k6 ($$(k6 version | head -1))"; \
-	fi
+	@$(DEN_TSX) $(DEN_ENGINE)/scripts/setup-deps.ts k6
 	@echo ""
 	@echo "📁 Creating output directories..."
 	@mkdir -p results reports playwright/.auth

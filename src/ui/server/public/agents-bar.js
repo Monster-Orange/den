@@ -87,7 +87,10 @@ function paintBar(p) {
       : "";
   const resume =
     r && isStopped(r) && r.resumable
-      ? `<button type="button" class="den-btn sm primary" data-act="resume" aria-label="${esc(t("ag.resumeName", { id: r.agent }))}">${esc(t("ag.resume"))}</button>`
+      ? `<button type="button" class="den-btn sm primary" data-act="resume" aria-label="${esc(t("ag.resumeName", { id: r.agent }))}">${esc(t("ag.resume"))}</button>` +
+        (rotationOf(r) === "ready"
+          ? `<button type="button" class="den-btn sm" data-act="relaunch" aria-label="${esc(t("ag.relaunchName", { id: r.agent }))}">${esc(t("ag.freshHandoff"))}</button>`
+          : "")
       : "";
   const reconnect = reconnectHtml(p);
   const attach =

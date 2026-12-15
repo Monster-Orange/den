@@ -30,6 +30,7 @@ const clock = (log: (t: number) => string | null) => {
     logs: () => log(c.t),
     wait: (ms: number) => void ((c.waits += 1), (c.t += ms)),
     now: () => c.t,
+    sync: () => {},
   };
   return { c, deps };
 };
@@ -141,6 +142,7 @@ describe("the log is read from the earliest write (issue 2408)", () => {
         t0 + 500 >= Date.parse(sinceIso) ? ERR("stack-a.yml") : "",
       wait: (ms) => void (c.t += ms),
       now: () => c.t,
+      sync: () => {},
     };
     const first = beginWatch(
       { stateDir: d, container: "c", file: "stack-a.yml" },

@@ -7,7 +7,12 @@ import * as path from "path";
 import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/edge/config.js";
 import { edgeCommand, renderEdgeDynamic } from "../../../src/edge/render.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
-import { dockerOk, dockerShareTmp, freePort } from "./helpers/docker-edge.js";
+import {
+  dockerOk,
+  dockerShareTmp,
+  freePort,
+  onHostFolder,
+} from "./helpers/docker-edge.js";
 
 const PROOF = crypto.randomBytes(32).toString("hex");
 const tag = `${process.pid}-${crypto.randomBytes(3).toString("hex")}`;
@@ -131,7 +136,7 @@ beforeAll(async () => {
       "traefik.http.middlewares.grab.chain.middlewares=den-edge-proof@file",
       ...router("chained", "chained.test", "grab@docker"),
       DEFAULT_TRAEFIK_IMAGE,
-      ...edgeCommand(cfg),
+      ...onHostFolder(edgeCommand(cfg)),
       "--providers.docker=true",
       "--providers.docker.exposedbydefault=false",
     ],

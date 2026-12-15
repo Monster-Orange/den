@@ -156,6 +156,35 @@ async function bands(p: Page): Promise<[string, string[]][]> {
 }
 
 describe("issue 773: four states, one list sorted by who needs you", () => {
+  it("a pinned agent that needs you, or is working, keeps its drag grip in Pinned (issue 2546)", async () => {
+    if (skip()) return;
+    const p = await open("/agents");
+    const toggle = async (agent: "planner" | "reviewer") => {
+      await p
+        .locator(`#agl [data-agent="${ag[agent].id}"] [data-act="row-more"]`)
+        .click();
+      await p.locator('[role="menu"] [role="menuitem"][data-i="0"]').click();
+    };
+    const pinned = (sid: string) =>
+      p.locator(`#agl [data-band="pinned"] button[data-id="${sid}"]`);
+    for (const k of ["planner", "reviewer"] as const) {
+      await toggle(k);
+      await pinned(ag[k].sid).waitFor();
+    }
+    for (const [k, state] of [
+      ["planner", "needs"],
+      ["reviewer", "working"],
+    ] as const) {
+      expect(await pinned(ag[k].sid).getAttribute("data-attn")).toBe(state);
+      expect(await pinned(ag[k].sid).locator("[data-grip]").count()).toBe(1);
+    }
+    for (const k of ["planner", "reviewer"] as const) {
+      await toggle(k);
+      await pinned(ag[k].sid).waitFor({ state: "detached" });
+    }
+    await p.context().close();
+  });
+
   it("All projects: the bands in order, each row's mark, chip and project tag; the sub-line", async () => {
     if (skip()) return;
     const p = await open("/agents");
@@ -208,16 +237,14 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
         window as unknown as { denMessages: { en: Record<string, string> } }
       ).denMessages.en["ag.meta.finished"].replace(/\{ago\}.*/, ""),
     );
-    expect(
-      (await meta("builder")).startsWith(finished),
-    ).toBe(true);
+    expect((await meta("builder")).startsWith(finished)).toBe(true);
     const css = await row("scribe").evaluate((el) => {
       const c = getComputedStyle(el);
       return [c.padding, c.rowGap, c.columnGap, c.borderTopWidth].join(" / ");
     });
     expect(css).toBe("9px 12px 9px 10px / 2px / 10px / 1px");
     const w = await p
-      .locator("#agl")
+      .locator("#aglc")
       .evaluate((el) => el.getBoundingClientRect().width);
     expect(Math.abs(w - 380)).toBeLessThanOrEqual(1);
     const sub = (await p.textContent("#ag-count")) ?? "";

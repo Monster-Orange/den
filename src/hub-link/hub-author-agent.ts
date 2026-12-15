@@ -52,12 +52,14 @@ export function neverDecides(d: {
   intent?: string;
   decision?: unknown;
   heldState?: unknown;
+  heldObject?: unknown;
 }): void {
   if (d.author.kind !== "agent") return;
   d.intent = "info";
   if (d.kind && DECISION_KINDS.has(d.kind)) d.kind = "comment";
   delete d.decision;
   delete d.heldState;
+  delete d.heldObject;
 }
 
 export const via = (v: string): string =>

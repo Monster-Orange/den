@@ -1,0 +1,45 @@
+.skl .skl-rows {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0;
+}
+.skl .skr {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: start;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  text-transform: none;
+  letter-spacing: normal;
+  font-family: inherit;
+}
+.skl .skr > :not(input) {
+  grid-column: 2;
+  min-width: 0;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.skl .skr input {
+  grid-column: 1;
+  grid-row: 1 / span 4;
+  margin-top: 3px;
+}
+.skl .skr .skn {
+  font: 12px var(--mono);
+  color: var(--text);
+}
+.skl .skr .skd,
+.skl .skr .sks {
+  font-size: 12px;
+  color: var(--faint);
+}
+.skl .skr.held {
+  opacity: 0.85;
+}
+.skl .skr .skw {
+  justify-self: start;
+  white-space: normal;
+}

@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
+import { UNSENT_MS } from "../../../src/agents/typed-box-cli.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   resolveAgentsDeps,
@@ -76,12 +77,31 @@ describe("issue 2620: a delivery is written into the input once", () => {
     expect(t.copies()).toBe(1);
   }, 60_000);
 
-  it("the box was cleared (the screen moved on and the prompt is empty): written again", async () => {
+  it("never seen, then an empty prompt: not written again until the wait is over", async () => {
     const t = await setup();
     expect(await t.send()).toBe(false);
     await t.show("\x1b[2J\x1b[H⏺ Done.\r\n> ");
     t.echoOn();
-    expect(await t.send()).toBe(true);
+    expect(await t.send()).toBe(false);
+    expect(t.copies()).toBe(1);
+    const later = Date.now() + UNSENT_MS + 1;
+    const clock = jest.spyOn(Date, "now").mockImplementation(() => later);
+    try {
+      expect(await t.send()).toBe(true);
+    } finally {
+      clock.mockRestore();
+    }
     expect([t.copies(), t.enters()]).toEqual([2, 1]);
+  }, 60_000);
+
+  it("an erase that does nothing: the newer text is not typed over the older one", async () => {
+    const t = await setup();
+    const long = `${NOTICE} ${"and more words ".repeat(30)}`;
+    expect(await t.send(long)).toBe(false);
+    await t.show(`${READY}${long}`);
+    expect(await t.send("another gw-2620 message")).toBe(false);
+    const erases = t.wrote.filter((w) => w === "\x15").length;
+    expect(erases).toBeGreaterThan(0);
+    expect([t.copies(), t.enters()]).toEqual([1, 0]);
   }, 60_000);
 });

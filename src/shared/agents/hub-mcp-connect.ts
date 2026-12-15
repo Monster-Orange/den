@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { HUB_SERVER } from "../../hub-link/hub.js";
-import { agentFilesDir } from "./records.js";
+import { agentFilesDir, readRecord } from "./records.js";
 import { writeFileAtomic } from "../atomic-write.js";
 
 export interface HubMcpInit {
@@ -10,6 +10,8 @@ export interface HubMcpInit {
   error?: string;
   last?: HubMcpCall;
   tools?: boolean;
+  awaiting?: boolean;
+  provenAt?: string;
 }
 
 export interface HubMcpCall {
@@ -20,22 +22,76 @@ export interface HubMcpCall {
 
 const FILE = "hub-mcp.json";
 
+export const HUB_PROOF_MS = 30_000;
+
 export function noteHubMcpInit(
   stateDir: string,
   agentId: string,
   o: { ok: boolean; error?: string },
 ): void {
-  const last = readRaw(stateDir, agentId)?.last;
   write(stateDir, agentId, {
     ...note(o),
-    ...(last ? { last } : {}),
+    ...kept(readRaw(stateDir, agentId)),
   });
+}
+
+export function noteHubMcpAnswer(
+  stateDir: string,
+  agentId: string,
+  o: { ok: boolean; error?: string },
+): void {
+  write(stateDir, agentId, {
+    ...note(o),
+    ...(o.ok ? { awaiting: true } : {}),
+    ...kept(readRaw(stateDir, agentId)),
+  });
+}
+
+export function noteHubMcpProof(stateDir: string, agentId: string): void {
+  const had = readRaw(stateDir, agentId);
+  const now = note({ ok: true });
+  write(stateDir, agentId, {
+    ...now,
+    tools: true,
+    ...(had?.last ? { last: had.last } : {}),
+    provenAt: now.at,
+  });
+}
+
+export function noteHubMcpAwaited(stateDir: string, id: string): string {
+  const rec = readRecord(stateDir, id);
+  const had = readHubMcpInit(stateDir, id);
+  if (rec && !(had && sinceStart(had.provenAt ?? had.at, rec)))
+    noteHubMcpAnswer(stateDir, id, { ok: true });
+  return id;
+}
+
+export function hubMcpProven(
+  stateDir: string,
+  rec: { id: string; startedAt: string },
+): boolean {
+  return sinceStart(readRaw(stateDir, rec.id)?.provenAt, rec);
+}
+
+function sinceStart(
+  at: string | undefined,
+  rec: { startedAt: string },
+): boolean {
+  return !!at && Date.parse(at) >= Date.parse(rec.startedAt);
+}
+
+function kept(had: Partial<HubMcpInit> | null): Partial<HubMcpInit> {
+  return {
+    ...(had?.last ? { last: had.last } : {}),
+    ...(had?.provenAt ? { provenAt: had.provenAt } : {}),
+  };
 }
 
 export function hubMcpHooks(stateDir: string) {
   return {
     onMcpInit: (agentId: string, o: { ok: boolean; error?: string }) =>
-      noteHubMcpInit(stateDir, agentId, o),
+      noteHubMcpAnswer(stateDir, agentId, o),
+    onMcpUse: (agentId: string) => noteHubMcpProof(stateDir, agentId),
     onMcpToolsList: (agentId: string, o: { ok: boolean; error?: string }) =>
       noteHubMcpTools(stateDir, agentId, o),
   };
@@ -67,18 +123,9 @@ export function noteHubMcpTools(
     });
     return;
   }
-  if (had?.tools === false)
-    write(stateDir, agentId, {
-      ...note({ ok: true }),
-      tools: true,
-      ...(last ? { last } : {}),
-    });
+  if (had?.tools === false || had?.ok) noteHubMcpProof(stateDir, agentId);
   else if (had && typeof had.ok === "boolean" && had.tools !== true)
     write(stateDir, agentId, { ...had, tools: true });
-}
-
-export function hubToolsListed(stateDir: string, agentId: string): boolean {
-  return readHubMcpInit(stateDir, agentId)?.tools === true;
 }
 
 export interface McpLoadFailure {
@@ -92,9 +139,15 @@ export function mcpLoadFailures(
   rec: { id: string; startedAt: string },
 ): McpLoadFailure[] {
   const init = readHubMcpInit(stateDir, rec.id);
-  if (!init || init.ok || Date.parse(init.at) < Date.parse(rec.startedAt))
+  if (!init || !sinceStart(init.at, rec) || hubMcpProven(stateDir, rec))
     return [];
-  return [{ server: HUB_SERVER, error: init.error ?? "an error", at: init.at }];
+  const unused =
+    init.awaiting === true && Date.now() - Date.parse(init.at) >= HUB_PROOF_MS;
+  if (init.ok && !unused) return [];
+  const error = unused
+    ? "nothing from the agent after Hub answered"
+    : (init.error ?? "an error");
+  return [{ server: HUB_SERVER, error, at: init.at }];
 }
 
 function note(o: { ok: boolean; error?: string }): HubMcpCall {

@@ -280,8 +280,12 @@ Only when Den's config turns them on (`mcp.actions`):
 
 ## Never
 
-- Never ask for a token, password or secret in chat. Name the command the
-  person runs themselves.
+- Never ask for a token, password or secret in chat. Send the person to
+  Den's Settings › Secrets.
+- <!-- rule: no-shell-relay --> Never hand the person a shell line, a `!`
+  line, a message to paste to another agent, or a hand-edit of an
+  installed file. Ask another Den's agent through Hub yourself; when Den
+  can't do a step, file it with `report`.
 - Never run sudo. When Den needs the password, it asks in its own prompt.
 - Never edit the person's repos, or files in your folder beyond the ones
   above.

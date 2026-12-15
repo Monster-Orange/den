@@ -41,11 +41,15 @@ export interface GateEntry {
   padded?: boolean;
   agent?: boolean;
   actor?: string;
+  install?: string;
   priority?: { for: "release"; reason: string; at?: string };
   mcp?: {
     install: string;
     claimBy?: string;
     renewedAt?: string;
+    awayAt?: string;
+    passes?: number;
+    firstAskedAt?: string;
   };
   where?: string;
   pwVersion?: string;
@@ -78,6 +82,7 @@ export interface GateSettings {
   swapGrowGb: number;
   swapGrowWindowSeconds: number;
   memoryReadingKeepSeconds: number;
+  lockWaitSeconds: number;
   vmMemoryShare: number;
   overrunMarginMinutes: number;
   overrunBellMultiple: number;
@@ -95,6 +100,7 @@ export interface GateSettings {
   mcpLapseMinutes: number;
   mcpGraceMinutes: number;
   waiterReturnMinutes: number;
+  holderSilentMinutes: number;
   classes?: GateClasses;
   classOrder?: string;
   classMap?: string;
@@ -133,6 +139,7 @@ export const GATE_DEFAULTS: GateSettings = {
   swapGrowGb: 2,
   swapGrowWindowSeconds: 300,
   memoryReadingKeepSeconds: 30,
+  lockWaitSeconds: 10,
   vmMemoryShare: 1,
   overrunMarginMinutes: 15,
   overrunBellMultiple: 2,
@@ -150,6 +157,7 @@ export const GATE_DEFAULTS: GateSettings = {
   mcpLapseMinutes: 15,
   mcpGraceMinutes: 15,
   waiterReturnMinutes: 10,
+  holderSilentMinutes: 10,
   browserRequiresContainer: process.platform === "darwin",
   browserContainerStrict: false,
   browserBoxDefault: "any",
@@ -200,16 +208,44 @@ function besideReleaseOf(s: Partial<QueueSettings>): number {
   return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
 }
 
-type RoomRun = Pick<GateEntry, "kind" | "priority">;
+type RoomRun = Pick<GateEntry, "kind" | "priority"> &
+  Partial<Pick<GateEntry, "estimateMin" | "boxTimeScale">>;
 
 function localBrowserOf(s: Partial<QueueSettings>): number {
   const n = s.localBrowserSlots ?? GATE_DEFAULTS.localBrowserSlots;
   return Number.isFinite(n) ? Math.max(1, Math.floor(n)) : 1;
 }
 
+function mayRunHere(e: GateEntry): boolean {
+  const w = e.where ?? "local";
+  return w === "local" || (w === "any" && !e.boxesOnly);
+}
+
+export function releaseStarved(
+  entries: GateEntry[],
+  s: Partial<PrioritySettings>,
+  now: number,
+): boolean {
+  const ms =
+    (s.releasePassOtherKindMinutes ??
+      GATE_DEFAULTS.releasePassOtherKindMinutes) * 60_000;
+  return (
+    ms > 0 &&
+    entries.some(
+      (e) =>
+        !e.grantedAt &&
+        e.kind === "browser" &&
+        !!e.priority &&
+        mayRunHere(e) &&
+        now - t(e.askedAt) >= ms,
+    )
+  );
+}
+
 export function localRoom(
   entries: GateEntry[],
   s: Pick<GateSettings, "cpuSlots"> & Partial<QueueSettings>,
+  now: number = Date.now(),
 ) {
   const holders = entries.filter((e) => e.grantedAt);
   let browser = holders.filter((e) => e.kind === "browser" && !e.box).length;
@@ -222,26 +258,37 @@ export function localRoom(
   const browserSlots = localBrowserOf(s);
   const slots = Math.max(1, Math.floor(s.cpuSlots));
   const besideFor = (r: RoomRun) => (r.priority ? besideRelease : beside);
-  const cap = (): number => {
+  const starved = releaseStarved(entries, s, now);
+  const browserEnds = local.map(expectedEnd);
+  const runEnd = (r: RoomRun) =>
+    now + (r.estimateMin ?? 0) * (r.boxTimeScale ?? 1) * 60_000;
+  const browserFreeAt = (): number =>
+    browser < browserSlots ? now : Math.min(...browserEnds);
+  const overlapsFree = (r: RoomRun) => runEnd(r) >= browserFreeAt();
+  const cap = (r: RoomRun): number => {
     let n = slots;
     if (browser > 0) n = Math.min(n, release ? besideRelease : beside);
-    if (draining !== undefined) n = Math.min(n, draining);
+    if (overlapsFree(r)) {
+      if (starved) n = Math.min(n, besideRelease);
+      if (draining !== undefined) n = Math.min(n, draining);
+    }
     return n;
   };
   return {
     fits(r: RoomRun): boolean {
       if (r.kind === "browser")
         return browser < browserSlots && cpu <= besideFor(r);
-      return cpu < cap();
+      return cpu < cap(r);
     },
     take(r: RoomRun): void {
       if (r.kind === "browser") {
         browser++;
+        browserEnds.push(runEnd(r));
         if (r.priority) release = true;
       } else cpu++;
     },
     wait(r: RoomRun): void {
-      if (r.kind === "browser" && browser < browserSlots)
+      if (r.kind === "browser" && (browser < browserSlots || r.priority))
         draining = Math.min(draining ?? Infinity, besideFor(r));
     },
   };
@@ -541,7 +588,7 @@ export function grants(
   load?: number,
   cores?: number,
 ): string[] {
-  const room = localRoom(entries, s);
+  const room = localRoom(entries, s, now);
   const held = windowHeld(entries, s.classes, now);
   const cpuHeld = !!loadHold(entries, s, load, cores);
   const out: string[] = [];
@@ -682,3 +729,8 @@ export function onOff(x: unknown): boolean | null {
   const t = x.trim().toLowerCase();
   return ON_WORDS.has(t) ? true : OFF_WORDS.has(t) ? false : null;
 }
+
+export const installOf = (e: {
+  install?: string;
+  mcp?: { install: string };
+}): string | undefined => e.mcp?.install ?? e.install;
