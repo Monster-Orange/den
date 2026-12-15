@@ -6,6 +6,14 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.114] - unreleased
 
+### Added
+
+- Den keeps a local copy of your company's skills from Den Hub, checking each file, so the copy is there when Hub isn't (issue 2763). Turn on Skills from Hub in Settings and Claude Code agents get them at their next start; a version that carries code is held back. Off by default.
+
+### Changed
+
+- An agent running as your own or a company Hub persona takes the version Hub now offers on its next resume or relaunch, instead of staying on the version it started with (issue 2763). It keeps its old text if Hub stops offering the persona.
+
 ## [0.4.113] - 2026-12-15
 
 ### Added
@@ -22,7 +30,6 @@ config and manifest changes a distribution must make to move to it under
 - Agents and scripts can post to Den's bell with `den notifications post`, and the daily train posts its alerts there unless `DEN_TRAIN_ALERT_CMD` is set (issue 2493). An agent's post is marked with its name.
 - Agents stopped on the runtime's "This session belongs to another account" dialog are no longer silent: one bell note says how many, Doctor names them, and each row on the Agents page says why. Den presses no key; answer the dialog in each agent (issue 2592).
 - One agent can have its own GitHub identity, set in `agents.github_agents.<agent-id>`, and a new page, `docs/agents-machine-account.md`, says how to set up a machine account (issue 2568).
-- Den keeps a local copy of your company's skills from Den Hub, checking each file, so the copy is there when Hub isn't (issue 2763). Turn on Skills from Hub in Settings and Claude Code agents get them at their next start; a version that carries code is held back. Off by default.
 
 ### Changed
 
@@ -32,7 +39,6 @@ config and manifest changes a distribution must make to move to it under
 - Agents: commands run with the project's environment (issue 2507).
 - Settings has a row, When the maintainer moves this Den to a new version: Notify me, Ask then update (the default), Update by itself, or Off (issue 2443). Searching update, maintainer or version lists it. The bell says who moved this Den to a new version. Settings also says who maintains this Den's version, or that you do. Updates and restarts run only between your agent's turns.
 - When the maintainer changes this Den's settings without moving the version, the bell says who did it (issue 2443). Ask then update shows a restart request you can allow or deny. Update by itself restarts between your agent's turns. Off says nothing. Den takes the new settings (fast-forward only) before it restarts.
-- An agent running as your own or a company Hub persona takes the version Hub now offers on its next resume or relaunch, instead of staying on the version it started with (issue 2763). It keeps its old text if Hub stops offering the persona.
 
 ### Fixed
 
