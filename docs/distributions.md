@@ -1120,7 +1120,7 @@ a password is stored, loads it from the vault (a page view alone never
 wakes the vault), and only then shows the password field, always on top,
 even over a dialog. After the password, the action runs again.
 
-Settings › Command line › Admin password says whether it is saved ("Saved
+Settings › Access › Admin password says whether it is saved ("Saved
 in 1Password", "Saved for this session" or "Not saved"), with **Forget**:
 `POST /api/sudo-password/forget` drops the password the server holds and,
 when this server saved it to the vault or loaded it from there, clears the
@@ -4246,10 +4246,10 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   in a row: a log line and one bell item, which says when the server
   agent is waiting on your Allow. A version that rolled back here is not tried
   again; a newer one is. A failed update and a rollback each put a notice
-  in the bell. A Den run from a checkout is skipped. Settings › Server ›
+  in the bell. A Den run from a checkout is skipped. Settings › Updates ›
   New versions sets `self_update` (a person's only). Doctor's "New
   versions" line (`doctor --json`: check `self_update`) and Settings ›
-  Server › Update checks say its value, where it came from (`user.yml`,
+  Updates › Update checks say its value, where it came from (`user.yml`,
   the org config not yet copied, or the default), and the last and next
   check (`server-agent/update/check.json` in the state folder).
 - **Where it lives.** On a fresh Den (no repo in any project yet), the
@@ -5420,9 +5420,11 @@ gh ssh-key add ~/.ssh/den_agents.pub --type signing --title "Den agents"
 Setting up a machine account for agents, and giving one agent its own:
 [agents-machine-account.md](agents-machine-account.md).
 
-An agent's commits carry the agents' own name and email, never yours:
-`agents.github.name` and `.email`, else `agents.git`'s, else Den's agents
-identity. An agent's git refuses a signature with any other key before the
+An agent's commits are signed with the agents' key. Their name and email are
+`agents.github.name` and `.email`, else `agents.git`'s; where none is set,
+git's own name and email for the repo or the person are kept, so GitHub shows
+the commit as Verified when the agents' key is on the person's account. An
+agent's git refuses a signature with any other key before the
 commit exists (code `agent_unknown_signing_key`), GPG included, and
 `<cli> doctor` warns about a repo whose own config turns commit signing on
 while agents have no key (`agents:commit-key:<repo>`). With `agents.git.signing: off`, agents'
@@ -6694,7 +6696,7 @@ How the watcher paces itself:
   whatever its checks say, and its agent is told why. This catches a check
   that never reports.
 
-These seven are Settings › Server rows, a person's only
+These seven are Settings › GitHub rows, a person's only
 (`<cli> config github.watch_interval_seconds=60`). `<cli> doctor` and
 `<cli> github status` show one line: the calls left, the reset time, the
 open and queued watches, the oldest open watch's age, the cap now and the

@@ -187,8 +187,11 @@ describe.each(ENGINES)("Issue 2546 in %s: the server agent pins", (engine) => {
     }
     await chooseFirst(p, "srv");
     await until(p, "pinned", ["ada"]);
-    await p.locator(row(sid.srv)).waitFor({ state: "detached" });
-    expect(await p.locator('#agl [data-agent="srv"]').count()).toBe(0);
+    await p.locator(row(sid.srv)).waitFor();
+    expect(
+      await p.locator('#agl [data-band="pinned"] [data-agent="srv"]').count(),
+    ).toBe(0);
+    expect(await p.locator('#agl [data-agent="srv"]').count()).toBe(1);
     await p.context().close();
   }, 90_000);
 

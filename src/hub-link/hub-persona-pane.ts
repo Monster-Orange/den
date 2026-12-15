@@ -6,9 +6,13 @@ import {
   type HubReadStatus,
 } from "../shared/agents/hub-personas.js";
 import { getStateDir } from "../shared/paths.js";
+import { readUserConfig } from "../shared/den-config.js";
+import { clearHubSkills } from "../shared/agents/hub-skills-store.js";
+import { skillsFromHubOn } from "./hub-loop.js";
 import { hubCall, HubCallError, readHubConfig, readHubToken } from "./hub.js";
 import { readHubBinding } from "./hub-binding.js";
 import { PERSONAS_PATH, syncHubPersonas } from "./hub-personas.js";
+import { syncHubSkills } from "./hub-skills.js";
 
 export interface HubPanePersona {
   version: number;
@@ -73,14 +77,22 @@ async function linkedHub(): Promise<{ url: string; token: string } | null> {
   return token ? { url: cfg.url, token } : null;
 }
 
-export async function refreshHubPersonas(): Promise<void> {
+async function onLinkedHub(
+  sync: typeof syncHubPersonas | typeof syncHubSkills,
+): Promise<void> {
   const at = await linkedHub();
   if (!at && readHubConfig()) return;
   const company = readHubBinding(getStateDir())?.company;
-  await syncHubPersonas(
+  await sync(
     getStateDir(),
     at ? { ...at, ...(company ? { company } : {}) } : null,
   );
+}
+
+export const refreshHubPersonas = () => onLinkedHub(syncHubPersonas);
+export async function refreshHubSkills(): Promise<void> {
+  if (!skillsFromHubOn(readUserConfig())) return clearHubSkills(getStateDir());
+  await onLinkedHub(syncHubSkills);
 }
 
 export interface CopySource {

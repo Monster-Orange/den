@@ -27,7 +27,7 @@ const PROTOTYPE = {
   chipH: 22.1,
   pghH: 26,
   taskH: 96,
-  selectH: 31,
+  selectH: 36,
   h2H: 20,
   labelH: 16,
   advClosedH: 36.8,

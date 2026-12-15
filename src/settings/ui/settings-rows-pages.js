@@ -258,7 +258,7 @@ export const PAGE_ROWS = [
     category: "editor",
     label: "Per-language IDE",
     description:
-      "For repos whose stack.yml names a language, open this editor instead of the default.",
+      "For repos whose setup file names a language, open this editor instead of the default.",
     keywords: [
       "language",
       "override",
@@ -266,7 +266,7 @@ export const PAGE_ROWS = [
       "ide",
       "go",
       "python",
-      "stack",
+      "stack.yml",
     ],
     scope: "user",
     control: {
@@ -392,7 +392,7 @@ export const PAGE_ROWS = [
   graphRow(
     "groupBy",
     "Group repos by",
-    "The Projects page's repo table: one list, or grouped by application (as __DEN_CLI__ apps) or by company.",
+    "The Projects page's repo table: one list, or grouped by application or by company.",
     [
       "workspaces",
       "group",
@@ -748,7 +748,7 @@ export const PAGE_ROWS = [
     category: "project-agents",
     label: "Agents' extra MCP servers: this project",
     description:
-      "HTTP MCP servers this project's agents get, besides Den's and Hub's, by name and address. A bearer is read from the install's secrets store at each call and is never shown. Change or remove one here. An agent asks with project_mcp_add, project_mcp_update or project_mcp_remove, and you Allow it.",
+      "HTTP MCP servers this project's agents get, besides Den's and Hub's, by name and address. A bearer is read from the install's secrets store at each call and is never shown. Change or remove one here. An agent can ask to add, change or remove one, and you Allow it.",
     keywords: ["agents", "mcp", "mcp server", "tools", "bearer", "http"],
     scope: "workspace",
     control: { type: "custom", render: renderProjectMcp },
@@ -759,7 +759,7 @@ export const PAGE_ROWS = [
     category: "project-agents",
     label: "App event feeds: this project",
     description:
-      "Events an app of this project sends on its own stream, for one agent. Den types the agent a short line when some are unread, when it is idle, never mid-turn; the agent reads them with app_feed_read. Each feed says whether it is connected and when its last event came. Add or remove one here; an agent asks with project_event_feed_add or project_event_feed_remove. A bearer is a secrets.refs name, never a value.",
+      "Events an app of this project sends on its own stream, for one agent. Den types the agent a short line when some are unread, when it is idle, never mid-turn; the agent then reads them. Each feed says whether it is connected and when its last event came. Add or remove one here; an agent can ask to add or remove one. A bearer is the name of one of your secrets, never its value.",
     keywords: ["feed", "events", "stream", "app", "sse"],
     scope: "workspace",
     control: { type: "custom", render: renderAppFeeds },

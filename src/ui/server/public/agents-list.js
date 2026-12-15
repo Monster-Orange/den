@@ -440,8 +440,9 @@ function otherGroupsOpen() {
 
 function stoppedGroupHtml(rows) {
   const agents = rows.filter(isStopped);
-  st.stoppedInView = agents.filter((r) => !r.removeBlockers);
-  st.stoppedKept = agents.filter((r) => r.removeBlockers);
+  const clearable = agents.filter((r) => !r.server && r.workspace !== SERVER_WS);
+  st.stoppedInView = clearable.filter((r) => !r.removeBlockers);
+  st.stoppedKept = clearable.filter((r) => r.removeBlockers);
   if (!rows.length) return "";
   const wsTag = new Set(rows.map((r) => r.workspace)).size > 1;
   return (
@@ -470,7 +471,7 @@ function inView(s) {
   if (!s) return false;
   if (!belongsOn(PAGE, s)) return false;
   if (s.server || s.workspace === SERVER_WS)
-    return !pickedWorkspace() || (PAGE !== "terminal" && !!s.pinned);
+    return !pickedWorkspace() || PAGE !== "terminal";
   if (s.orphan) return true;
   return viewWorkspaces().includes(s.workspace);
 }

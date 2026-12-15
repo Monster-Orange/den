@@ -2,6 +2,7 @@ import {
   afterAll,
   afterEach,
   beforeAll,
+  beforeEach,
   describe,
   expect,
   it,
@@ -95,10 +96,32 @@ afterEach(async () => {
   for (const c of contexts.splice(0)) await c.close().catch(() => {});
 });
 
+let settled = false;
+beforeEach(() => {
+  settled = false;
+});
+
+const NO_VIEWERS_MS = 30_000;
+async function noViewersLeft(): Promise<void> {
+  const attached = () =>
+    AGENTS.map(([id]) => id).filter((id) => s!.attached(sid[id]) > 0);
+  try {
+    await eventually(() => attached().length === 0, NO_VIEWERS_MS);
+  } catch {
+    throw new Error(
+      `an earlier page is still attached to ${attached().join(", ")} after ${NO_VIEWERS_MS} ms: not a fit failure`,
+    );
+  }
+}
+
 async function page(
   url: string,
   opts: { width?: number; height?: number; waiting?: string } = {},
 ): Promise<Page> {
+  if (!settled) {
+    await noViewersLeft();
+    settled = true;
+  }
   const ctx = await browser!.newContext({
     viewport: { width: opts.width ?? 1440, height: opts.height ?? 900 },
     reducedMotion: "reduce",

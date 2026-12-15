@@ -61,7 +61,7 @@ import * as fs from "fs";
 import { openInMessage } from "../shared/agents/open-check.js";
 import { resumeRefusal, agentsConfig, helperSettings } from "./rows-cli.js";
 import {
-  reasonText,
+  countAgain,
   newestHandoff,
   resumeHandoffPrompt,
   launchRotation,
@@ -235,6 +235,7 @@ async function resumeLaunchAt(
             allow: allowedFor(d, persona, rec.allow ?? persona.allowedCommands),
           }
         : {}),
+      ...(rec.skillsOff ? { skillsOff: rec.skillsOff } : {}),
     },
     rt.id,
   );
@@ -270,6 +271,7 @@ export async function resumeAgent(
   d: AgentsResolved,
   id: string,
   ws?: string,
+  opts: { countAgain?: boolean } = {},
 ): Promise<Resumed> {
   return lockAgent(d, id, async () => {
     const rec = agentRecord(d, id, ws);
@@ -280,18 +282,6 @@ export async function resumeAgent(
       throw refused(why, [
         `Start fresh: ${d.cli} agents start -w ${rec.workspace} --persona ${rec.persona} --id ${rec.id}`,
       ]);
-    const rot = rotationOf(d, rec);
-    if (rot?.ready && rot.onDue !== "off")
-      throw new AgentError(
-        `agent ${rec.id} rotated after ${reasonText(rot.due!, rot.compactions)}: its conversation is not resumed`,
-        {
-          code: "rotated",
-          hints: [
-            `Relaunch from handoff: ${d.cli} agents relaunch ${rec.id}`,
-            `Start fresh: ${d.cli} agents start -w ${rec.workspace} --persona ${rec.persona} --id ${rec.id}`,
-          ],
-        },
-      );
     const cfg = agentsConfig(d);
     const grants = resumeGrants(rec, cfg);
     const persona = personaFor(d, rec, personas(d, cfg, rec.workspace));
@@ -362,6 +352,7 @@ export async function resumeAgent(
           newId ? (out.resumeToken ?? token) : token,
           launchAfter(rt, input),
         );
+        if (opts.countAgain && !asFresh) countAgain(input.filesDir);
         const sized = measureInstructions(d, rt, {
           cwd: rec.cwd,
           filesDir: input.filesDir,
@@ -391,6 +382,7 @@ export async function resumeAgent(
           {
             rec: {
               ...base,
+              ...(rec.personaPin ? recordedPersonaFields(persona) : {}),
               ...(permission ? { permission } : {}),
               ...subagentsField(rt, persona, cfg),
               skillPackDirs: (input.skillPacks ?? []).map((x) => x.dir),
@@ -1227,5 +1219,6 @@ export function keptChoices(rec: AgentRecord): Partial<StartRequest> {
       ? { permission: rec.permission }
       : {}),
     ...(rec.allow ? { allow: [...rec.allow] } : {}),
+    ...(rec.skillsOff ? { skillsOff: rec.skillsOff } : {}),
   };
 }

@@ -43,3 +43,12 @@ export async function openSettingRow(
   await row.waitFor({ timeout: o.timeout ?? 20_000 });
   return row;
 }
+
+export async function openMore(p: Page): Promise<void> {
+  await settledPane(p);
+  await openPaneOf(p)
+    .locator('.dn-k-morebtn[aria-expanded="false"]')
+    .evaluateAll((all) =>
+      all.forEach((b) => (b as unknown as { click(): void }).click()),
+    );
+}

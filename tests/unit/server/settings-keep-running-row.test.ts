@@ -17,6 +17,7 @@ type Kit = {
   rows?: Kit[];
   attrs?: Record<string, string>;
   html?: string;
+  alert?: boolean;
 };
 
 const TOKEN = "sk-ant-oat01-secret";
@@ -111,6 +112,24 @@ describe("agents.keep_running as kit rows", () => {
       expect(f.placeholder).toBe("t:acct.setUnknown");
     }
     expect(JSON.stringify(rows)).not.toContain(TOKEN);
+  });
+
+  it("the token row asks for attention only when the token needs the person", async () => {
+    const alertOf = async (signin: Record<string, unknown>) => {
+      const { ctx } = ctxOf({
+        data: {
+          keep_running_after_logout: true,
+          agent_signin: signin,
+          agent_accounts: [],
+        },
+      });
+      const rows = flat(await keepRunningShell(ctx, keepRow));
+      return rows.find((r) => r.id === "agents.keep_running.token")?.alert;
+    };
+    expect(await alertOf({ configured: false, mode: "token" })).toBe(true);
+    expect(
+      await alertOf({ configured: true, store: "Keychain", mode: "token" }),
+    ).toBe(false);
   });
 
   it("no token yet: no set placeholder", async () => {

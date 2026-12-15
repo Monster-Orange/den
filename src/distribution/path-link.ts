@@ -64,6 +64,24 @@ function writable(dir: string): boolean {
   }
 }
 
+const replaceable = (file: string) => {
+  const old = linkedTo(file);
+  return old !== null && !fs.existsSync(old);
+};
+
+function write(
+  file: string,
+  target: string,
+  done: CliLinkResult,
+): CliLinkResult {
+  try {
+    writeFileAtomic(file, script(target), { mode: 0o755 });
+  } catch {
+    return { state: "failed", file };
+  }
+  return done;
+}
+
 export function linkCli(ask: CliLinkAsk): CliLinkResult {
   const { cli, target, env } = ask;
   if (env.DEN_CLI_LINK === "off" || !env.HOME) return { state: "off" };
@@ -83,23 +101,19 @@ export function linkCli(ask: CliLinkAsk): CliLinkResult {
     if (!there(found)) continue;
     if (sameFile(found, target) || linkedTo(found) === target)
       return { state: "already", file: found };
-    return { state: "taken", file: found };
+    if (!replaceable(found)) return { state: "taken", file: found };
+    return write(found, target, { state: "linked", file: found });
   }
 
   const done: CliLinkResult = dir
     ? { state: "linked", file }
     : { state: "off_path", file, dir: local };
   if (there(file)) {
-    const old = linkedTo(file);
-    if (old === target) return dir ? { state: "already", file } : done;
-    if (old === null || fs.existsSync(old)) return { state: "taken", file };
+    if (linkedTo(file) === target)
+      return dir ? { state: "already", file } : done;
+    if (!replaceable(file)) return { state: "taken", file };
   }
-  try {
-    writeFileAtomic(file, script(target), { mode: 0o755 });
-  } catch {
-    return { state: "failed", file };
-  }
-  return done;
+  return write(file, target, done);
 }
 
 export function cliLinkLine(

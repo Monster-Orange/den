@@ -454,7 +454,8 @@
   function pinToggles(root) {
     DUI.syncPinToggles(root, isPinned, lang);
   }
-  function saveShell(patch) {
+  var editedPrefs = {}, kept = function (k, v) { return editedPrefs[k] ? state[k] : v; };
+  function saveShell(patch) { for (var k in patch) editedPrefs[k] = true;
     remember();
     if (typeof fetch !== "function") return Promise.resolve();
     // busy-ok: pins and the rail's fold save in the background; the page shows them at once
@@ -4248,15 +4249,19 @@
   }
   function prLoad() {
     if (!pr.load)
-      pr.load = import("/page-frame/ui/pair-parts.js").then(
-        function (m) {
-          pr.parts = m;
-        },
-        function (e) {
-          pr.load = null;
-          throw e;
-        },
-      );
+      pr.load = import("/page-frame/ui/pair-parts.js")
+        .catch(function () {
+          return import("/page-frame/ui/pair-plain.js");
+        })
+        .then(
+          function (m) {
+            pr.parts = m;
+          },
+          function (e) {
+            pr.load = null;
+            throw e;
+          },
+        );
     return pr.load;
   }
   function prShow(w) {
@@ -4902,13 +4907,12 @@
         setState({
           pinList: pinTuples(s.shell.pins),
           pinsLoaded: true,
-          collapsed: s.shell.collapsed === true,
-          hidden: Array.isArray(s.shell.hidden) ? s.shell.hidden : [],
-          order: Array.isArray(s.shell.order) ? s.shell.order : [],
-          folded: Array.isArray(s.shell.folded) ? s.shell.folded : [],
-          dock: s.shell.dock === true,
-          dockHeight:
-            typeof s.shell.dockHeight === "number" ? s.shell.dockHeight : 0,
+          collapsed: kept("collapsed", s.shell.collapsed === true),
+          hidden: kept("hidden", Array.isArray(s.shell.hidden) ? s.shell.hidden : []),
+          order: kept("order", Array.isArray(s.shell.order) ? s.shell.order : []),
+          folded: kept("folded", Array.isArray(s.shell.folded) ? s.shell.folded : []),
+          dock: kept("dock", s.shell.dock === true),
+          dockHeight: kept("dockHeight", typeof s.shell.dockHeight === "number" ? s.shell.dockHeight : 0),
         });
         remember();
         dockFromPrefs();

@@ -255,6 +255,7 @@ describe("every person-only setting has an ask path (Vision's ruling, issue 1391
     ["agents.default_mode", "ask", true],
     ["server_agent.self_update", "auto", true],
     ["hub.allow_tools", false, true],
+    ["hub.skills", true, true],
     ["hub.delivery_loop", false, false],
     ["hub.url", "https://hub.example.com", true],
     ["alerts.desktop", false, false],
