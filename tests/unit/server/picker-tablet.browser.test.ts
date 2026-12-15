@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import { enCatalog } from "./helpers/en-catalog.js";
 import { type ChildProcess } from "child_process";
 import * as fs from "fs";
 import * as http from "http";
@@ -277,7 +278,7 @@ describe.each([
         await p.click("#ws-pill");
         await p.waitForSelector('[role="menuitemradio"][aria-checked="true"]');
         const row = await checkedRow(p);
-        expect(row.text).toBe(name);
+        expect(row.text).toBe(`${name} ${enCatalog()["ws.defaultTag"]}`);
         expect(row.mark).toMatch(/✓/);
         expect(row.zoom).toBeCloseTo(zoom, 2);
         expect(row.coarse).toBe(touch);

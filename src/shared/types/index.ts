@@ -418,6 +418,8 @@ export interface WorkspacesFile {
   active: string[];
   focus?: string;
   workspaces: Record<string, WorkspaceConfig>;
+  seed_declined?: true;
+  legacy_default?: "removed" | "answered";
 }
 
 export interface ResolvedService {
