@@ -65,7 +65,7 @@ const box = (p: Page, sel: string) =>
 
 const SIZES: [string, number, number][] = [
   ["phone", 390, 844],
-  ["laptop", 1280, 800],
+  ["laptop", 1280, 900],
 ];
 
 describe("the Start an agent pop-up's text boxes (issue 2827)", () => {
