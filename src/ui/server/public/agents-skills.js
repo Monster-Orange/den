@@ -105,6 +105,8 @@ export async function refreshSkills(workspace, persona, runtime, label) {
     if (state.asked !== key) return;
     state.data = got;
   } catch {
+    if (state.asked !== key) return;
+    state.asked = "";
     state.data = null;
   }
   paint();

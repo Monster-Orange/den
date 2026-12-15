@@ -4,6 +4,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { resolveAgentsDeps } from "../../../src/agents/agent-ops.js";
 import { startAgent } from "../../../src/agents/start-cli.js";
+import { startFresh } from "../../../src/agents/lifecycle-cli.js";
 import { hubPersonaRoute } from "../../../src/agents/hub-persona-routes.js";
 import { readRecord } from "../../../src/shared/agents/records.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
@@ -138,6 +139,21 @@ describe("2763: the choice made in Start agent", () => {
     expect(await cmdAgents(["stop", "planner"], r.deps)).toBe(0);
     expect(await cmdAgents(["resume", "planner"], r.deps)).toBe(0);
     expect(plugged(r, 1)).toEqual(["tidy"]);
+  });
+
+  it("a fresh start of a stopped agent keeps the choice", async () => {
+    const r = await rigWith();
+    await startAgent(resolveAgentsDeps(r.deps), {
+      workspace: "north",
+      persona: "planner",
+      skillsOff: ["acme:notes"],
+    });
+    expect(await cmdAgents(["stop", "planner"], r.deps)).toBe(0);
+    await startFresh(resolveAgentsDeps(r.deps), "planner");
+    expect(plugged(r, 1)).toEqual(["tidy"]);
+    expect(readRecord(r.stateDir, "planner")).toMatchObject({
+      skillsOff: ["acme:notes"],
+    });
   });
 
   it("with nothing unticked, every skill without code is given", async () => {

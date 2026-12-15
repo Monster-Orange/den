@@ -288,6 +288,12 @@ describe("2763: the rows the Skills field lists", () => {
     ]);
   });
 
+  it("lists nothing kept from another Hub or company", () => {
+    const d = state();
+    keep(d, [skill(d, "mine"), skill(d, "theirs", undefined, { key: "k2" })]);
+    expect(rows(d).map((r) => r.id)).toEqual(["acme:mine"]);
+  });
+
   it("lists nothing with the switch off", () => {
     const d = state();
     keep(d, [skill(d, "plain")]);
