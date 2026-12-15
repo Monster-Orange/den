@@ -103,18 +103,24 @@ describe("Access › Waiting devices, signed in", () => {
     ],
   };
 
-  it("lists each waiting device with Deny, and a form to approve it with its code", async () => {
+  it("is one row per waiting device: the code, Approve and Deny together", async () => {
     answer(waiting);
     const r = list(await (drawWaiting as unknown as Hooks).shell(ctx(), row));
     expect(r.every(Boolean)).toBe(true);
-    const l = r.find((x) => x?.kind === "list");
-    expect(l?.rows?.[0]?.title).toBe("Firefox on Linux");
-    expect(l?.rows?.[0]?.actions?.map((a) => a.action)).toEqual([
-      "access.waiting|deny|w1",
-    ]);
-    const f = r.find((x) => x?.kind === "form");
-    expect(f?.attrs).toEqual({ "data-den-act": "access.waiting" });
-    expect(f?.hidden).toEqual({ ref: "w1" });
+    expect(r.filter((x) => x?.kind === "list")).toHaveLength(0);
+    const forms = r.filter((x) => x?.kind === "form") as unknown as {
+      attrs?: Record<string, string>;
+      hidden?: Record<string, string>;
+      cancel?: { action?: string };
+    }[];
+    expect(forms).toHaveLength(1);
+    expect(forms[0]?.attrs).toEqual({
+      "data-den-act": "access.waiting",
+      "data-ref": "w1",
+      "data-inline": "",
+    });
+    expect(forms[0]?.hidden).toEqual({ ref: "w1" });
+    expect(forms[0]?.cancel?.action).toBe("access.waiting|deny|w1");
   });
 
   it("with none waiting, is a kit row that says so", async () => {

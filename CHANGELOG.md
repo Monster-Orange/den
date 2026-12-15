@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- The UI kit has a one-time code input (DS component 15). It's one real field, drawn as a box per character, and typing, Backspace, the arrows and a paste work box by box. Den's sign-in code page (8 cells) and both places that approve a computer (6 cells) use it in place of one wide field (epic 2022).
 - `make <prefix>-setup` installs the tools your repos need (issue 2743): git, gh, Docker, the secrets CLI and what a repo manifest lists in the new `tools` field. It asks before each install, never uses sudo, and checks the sign-ins. Then it starts the web server in the background, unless one is already running.
 - Den gives back a test slot by itself when its agent is stopped or waiting on a dialog, the run is past twice its estimate and its command has been silent (issue 2582). The command is stopped, the agent is told why, and the bell keeps a note. New setting `gate_slots.holder_silent_minutes` (default 10).
 - A stack can name its database (`compose.database`), and Den checks it before the app starts (issue 2539). If the database is at a revision the checked-out branch doesn't have, or its stamp can't be read, the stack is not started. A non-default branch with new migrations gets a warning that it will change the stack's own database. With no `compose.database`, a non-default branch of a stack with volumes gets one line saying nothing is checked.
@@ -21,6 +22,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- The signed-out page shows the way in that works from where the browser is. From another computer, it leads with the command to run on the Den machine, or over ssh to it (`ssh <user>@<machine>.local`, never the edge's hostname). It offers Sign in with GitHub only when it works from there, and approving with a code only when a signed-in browser can approve it. On the Den machine, it shows only `web up`. Printed commands use the bare CLI when the person's own bin folder runs this install, and a code the server won't give says why. It stands alone, without the app around it (issue 2021).
 - A merged pull request no longer ends a worker unless you turn that on (issue 2619): `on_pr_merged` is now off by default. To keep the old behaviour, set `agents.rotate.on_pr_merged: true`.
 - A Hub decision on a held change now reaches the agent in the same shape as Den's own: one `held:` line with the held id, kind, decision, who, when, note, what was asked, the result link and the result (issue 2400). A Hub that sends no such object delivers as before.
 - Agents: commands run with the project's environment (issue 2507).
@@ -30,6 +32,8 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - Install replaces a `PATH` command it wrote for an install that is gone, when it sits earlier on the `PATH` than the folder it would pick (issue 2778). It was reported as someone else's file and left broken.
+- A Den notice is no longer left typed in an agent's message box (issue 2647). Den takes its own unsent text out one line at a time and checks each, presses Enter again for a busy agent whose screen keeps changing, never types a notice on top of a leftover, and remembers what it typed across a restart.
+- A gate slot asked for by an agent's tool is no longer granted while the agent is busy and can't hear of it, so it isn't passed on unclaimed again and again. The agent keeps its place, is told at its prompt, and after 3 unclaimed passes is asked to claim or cancel. (issue 2754)
 - The setup agent page's terminal follows the theme: switching between light and dark with the page open now changes its colours too, instead of leaving a light box on a dark page (issue 2750).
 - An agent's new test-slot requests no longer queue behind its own overrun slot, where it could not read the message asking it to free it (issue 2640). They are refused at once, naming the slot and how to end it, and the overrun also reaches the project's lead.
 - After a Hub outage, an agent that started while Hub didn't answer is restarted once, not twice: the check for changed tools now leaves an agent whose Hub tools didn't load to the restart that reconnects them (issue 2276).
@@ -37,6 +41,7 @@ config and manifest changes a distribution must make to move to it under
 - Adding a repo by clone URL records its GitHub name (issue 2755), and so does adding a checkout whose origin is an `ssh://git@github.com/` URL, which `github_watch` refused before.
 - "Default" is now a setting that points at a project, not a project's name (issue 2729). It shows as "(default)" after that project's name, and Settings, All projects, Default project picks it. A new Den has no project; a setup's first project is named after the Den. No project can be named `default`. An empty `default` project is removed once, with Undo; one with repos or agents stays, and Den asks once whether to rename it. Any project can be deleted: deleting the default asks which takes over, and deleting the only one leaves Den with none. Commands that name no project use the default, or ask you to name one.
 - The Coach counted nearly every message between agents as unanswered, because it did not read replies in the form the runtime saves them (issue 2757). It now does.
+- A held request to start an agent no longer stays pending when that agent is started another way (issue 2123). Den marks it done, tells the agent that asked and names the running one, and a later Allow starts no second copy.
 - A browser test of the rotation callout no longer fails at random (issue 2725). Its agent was idle, so the server's rotation timer could take the queued handoff away before the page showed it.
 - With it on, Den keeps a worker that still has saved work (issue 2619), and the list says why. An agent Den ended looks different from one you stopped, and removing one with saved work asks first and names what would be lost.
 - Den now records it when it ends a worker whose pull requests are merged, and tells you, with a Resume button (issue 2618). The project's point of contact is told too.
