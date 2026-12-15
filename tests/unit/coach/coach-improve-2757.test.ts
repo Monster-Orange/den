@@ -139,4 +139,72 @@ describe("mineAsks: what an agent was refused", () => {
       ["Write", undefined],
     ]);
   });
+  it("keeps a poll's text with any secret in it redacted", async () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "den-coach-poll-"));
+    tmp.push(d);
+    const secret = `ghp_${"a1B2".repeat(6)}`;
+    const f = path.join(d, "s.jsonl");
+    fs.writeFileSync(
+      f,
+      JSON.stringify({
+        type: "assistant",
+        timestamp: "2026-12-14T12:00:00.000Z",
+        message: {
+          content: [
+            {
+              type: "tool_use",
+              id: "p",
+              name: "Bash",
+              input: { command: `sleep 30 # ${secret}` },
+            },
+          ],
+        },
+      }),
+    );
+    const polls = (await mineAsks(f)).polls!;
+    expect(polls).toHaveLength(1);
+    expect(polls[0]!.text).not.toContain(secret);
+  });
+
+  it("counts a refusal only when the tool result was an error", async () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "den-coach-ok-"));
+    tmp.push(d);
+    const at = "2026-12-14T12:00:00.000Z";
+    const f = path.join(d, "s.jsonl");
+    fs.writeFileSync(
+      f,
+      [
+        {
+          type: "assistant",
+          timestamp: at,
+          message: {
+            content: [
+              {
+                type: "tool_use",
+                id: "a",
+                name: "Bash",
+                input: { command: "grep denied app.log" },
+              },
+            ],
+          },
+        },
+        {
+          type: "user",
+          timestamp: at,
+          message: {
+            content: [
+              {
+                type: "tool_result",
+                tool_use_id: "a",
+                content: "request denied: 3 lines",
+              },
+            ],
+          },
+        },
+      ]
+        .map((l) => JSON.stringify(l))
+        .join("\n"),
+    );
+    expect((await mineAsks(f)).refused).toEqual([]);
+  });
 });

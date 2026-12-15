@@ -99,6 +99,15 @@ describe("Coach findings: Improve and Tell", () => {
     expect(body).toContain('data-rule="gh pr"');
     expect(body).toContain("co.im.copy");
   });
+
+  it("never lets a refused action's label become markup", () => {
+    const body = improveDialogBody({
+      ...DENIED,
+      refused: [{ label: "<img src=x onerror=1>", n: 3 }],
+    });
+    expect(body).not.toContain("<img");
+    expect(body).toContain("&lt;img");
+  });
 });
 
 describe("the preview follows what is ticked to allow", () => {

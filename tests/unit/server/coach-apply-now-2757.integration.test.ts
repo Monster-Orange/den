@@ -10,10 +10,7 @@ import {
   localPersonasDir,
   writeLocalPersona,
 } from "../../../src/shared/agents/persona-store.js";
-import {
-  readRecord,
-  writeRecord,
-} from "../../../src/shared/agents/records.js";
+import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 import { signedIn } from "./helpers/signed-in.js";
 import { startDenServer, stopServer } from "../../child-servers.js";
 import { denAuth } from "./helpers/den-auth.js";
@@ -264,14 +261,23 @@ describe("Coach Apply is a person's one press", () => {
         instructions: "i",
       },
     });
-    expect([r.status, r.body.state, r.body.error]).toEqual([202, "pending", undefined]);
+    expect([r.status, r.body.state, r.body.error]).toEqual([
+      202,
+      "pending",
+      undefined,
+    ]);
     expect(await pending()).toHaveLength(1);
   });
 
   it("undoes it for a person only, back to the same file", async () => {
-    const refused = await call("POST", "/api/coach/unapply", denAuth(stateDir), {
-      id: ID,
-    });
+    const refused = await call(
+      "POST",
+      "/api/coach/unapply",
+      denAuth(stateDir),
+      {
+        id: ID,
+      },
+    );
     expect(refused.status).toBe(403);
     const r = await call("POST", "/api/coach/unapply", await person(), {
       id: ID,
@@ -290,5 +296,6 @@ describe("Coach Apply is a person's one press", () => {
     });
     expect([r.status, r.body.code]).toEqual([409, "changed_since"]);
     expect(personaText()).toContain(HAND);
+    expect((await finding()).applied?.undo).toBeUndefined();
   });
 });
