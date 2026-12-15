@@ -74,12 +74,10 @@ beforeAll(async () => {
     onlyPersonas: [],
   });
   conversation(s.wsDir("north"), OLD, "Tidy the docs");
-  latest =
-    (
-      (await (await fetch(`${s.base}/api/changelog`)).json()) as {
-        version: string;
-      }[]
-    )[0]?.version ?? "";
+  const log = (await (await fetch(`${s.base}/api/changelog`)).json()) as {
+    version: string;
+  }[];
+  latest = log.map((c) => c.version).find(Boolean) ?? "";
 }, 60_000);
 
 afterAll(async () => {
@@ -97,7 +95,7 @@ async function page(url: string, before?: (p: Page) => Promise<void>) {
       for (const k of ["den-changelog-seen", "acme-changelog-seen"])
         localStorage.setItem(k, v);
     } catch {
-      /* empty */
+      return;
     }
   }, latest);
   const p = await ctx.newPage();
@@ -154,7 +152,7 @@ describe("2763: the Skills field only belongs to a new agent", () => {
     await p.waitForSelector(more);
     const urls = asked(p);
     await p.click(more);
-    await p.click('.den-pop .den-mi:has-text("Change persona")');
+    await p.getByRole("menuitem", { name: "Change persona" }).click();
     await p.waitForSelector("#ag-dlg[open]");
     await p.click('#ag-persona [data-pid="planner"]');
     await frames(p);

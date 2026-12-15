@@ -35,6 +35,10 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/start-skills-modes-2763.browser.test.ts": [
+      "src/ui/server/public/agents-skills.js",
+      "src/ui/server/public/agents-page.js"
+    ],
     "tests/unit/server/start-skills-2763.browser.test.ts": [
       "src/ui/server/public/agents-skills.js",
       "src/ui/server/public/agents-skills.css",
@@ -6352,6 +6356,14 @@
         "src/ui/server/public/agents-skills.js"
       ],
       "run": ["tests/unit/server/start-skills-2763.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-page.js",
+        "src/ui/server/public/agents-skills.js"
+      ],
+      "run": ["tests/unit/server/start-skills-modes-2763.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
