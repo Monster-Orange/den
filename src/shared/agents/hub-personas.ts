@@ -292,7 +292,6 @@ export function loadHubPersonas(stateDir: string): Persona[] {
   return offeredHubPersonas(stateDir).map((o) => o.persona);
 }
 
-/** Whether the Hub and company on offer now are the ones that wrote this text. */
 export function offeredByTheSameHub(
   stateDir: string,
   id: string,

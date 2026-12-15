@@ -47,7 +47,6 @@ function pinnedPersona(
     : undefined;
 }
 
-/** The origins whose newer text an existing agent takes on its next start. */
 const movesWithHub = (p: Persona) => p.origin === "hub";
 
 export function personaFor(

@@ -135,7 +135,6 @@ async function fetchFiles(
   return null;
 }
 
-/** The last good copy of a skill stands in for a version that fails a check. */
 async function keepRows(
   stateDir: string,
   base: string,

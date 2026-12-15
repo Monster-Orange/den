@@ -51,16 +51,19 @@ export function keepHubBlob(
   writeFileAtomic(hubBlobFile(stateDir, key, sha256), bytes, { mode: 0o444 });
 }
 
+const noSkills = (): HubSkills => ({ skills: [], onlyPersonas: [] });
+
 export function readHubSkills(stateDir: string): HubSkills {
   try {
     const v = JSON.parse(
       fs.readFileSync(offersFile(stateDir), "utf-8"),
     ) as HubSkills;
-    if (Array.isArray(v?.skills) && Array.isArray(v.onlyPersonas)) return v;
+    return Array.isArray(v?.skills) && Array.isArray(v.onlyPersonas)
+      ? v
+      : noSkills();
   } catch {
-    /* none kept yet */
+    return noSkills();
   }
-  return { skills: [], onlyPersonas: [] };
 }
 
 export const offeredHubSkills = (stateDir: string): HubSkill[] =>

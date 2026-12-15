@@ -74,7 +74,6 @@ async function linkedHub(): Promise<{ url: string; token: string } | null> {
   return token ? { url: cfg.url, token } : null;
 }
 
-/** Runs `sync` on the linked Hub; a token that can't be read keeps the copy. */
 async function onLinkedHub(
   sync: typeof syncHubPersonas | typeof syncHubSkills,
 ): Promise<void> {
