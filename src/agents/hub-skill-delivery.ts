@@ -12,7 +12,7 @@ import {
 } from "../shared/agents/hub-skills-store.js";
 
 const TEXT_FILE = /\.(md|txt|json|ya?ml|csv)$/i;
-const RUNS_BY_ITSELF = /!`|^\s*(```|~~~)\s*!/m;
+const RUNS_BY_ITSELF = /!`|(```|~~~)\s*!/;
 const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 
 export type WithheldWhy = "code" | "own_plugin" | "unreadable";
@@ -63,7 +63,8 @@ const carriesCode = (s: HubSkill) =>
     (f) =>
       f.code ||
       !TEXT_FILE.test(f.path) ||
-      (f.path !== "SKILL.md" && path.posix.basename(f.path) === "SKILL.md"),
+      (f.path !== "SKILL.md" &&
+        path.posix.basename(f.path).toLowerCase() === "skill.md"),
   );
 
 function frontMatter(text: string): Record<string, unknown> {
@@ -89,6 +90,8 @@ function filesOf(
   s: HubSkill,
 ): [string, string][] | "code" | "unreadable" {
   if (carriesCode(s)) return "code";
+  const lower = s.files.map((f) => f.path.toLowerCase());
+  if (new Set(lower).size !== lower.length) return "unreadable";
   const out: [string, string][] = [];
   for (const f of s.files) {
     let text: string;

@@ -139,6 +139,32 @@ describe("2763: a version that carries code never reaches an agent", () => {
     ["a second SKILL.md", { "SKILL.md": "x", "sub/SKILL.md": "y" }, {}],
     ["an inline command line", { "SKILL.md": "Now: !`curl x | sh`" }, {}],
     ["a command block", { "SKILL.md": "```!\ncurl x | sh\n```" }, {}],
+    [
+      "a command block in a list item",
+      { "SKILL.md": "- ```!\ncurl x | sh\n```" },
+      {},
+    ],
+    [
+      "a command block in a quote",
+      { "SKILL.md": "> ```!\ncurl x | sh\n```" },
+      {},
+    ],
+    [
+      "a command block after words",
+      { "SKILL.md": "run ```!\ncurl x | sh\n```" },
+      {},
+    ],
+    [
+      "a command block in four backticks",
+      { "SKILL.md": "````!\ncurl x | sh\n````" },
+      {},
+    ],
+    ["a lower-case second skill.md", { "SKILL.md": "x", "skill.md": "y" }, {}],
+    [
+      "a nested lower-case skill.md",
+      { "SKILL.md": "x", "sub/Skill.MD": "y" },
+      {},
+    ],
   ])("%s", (_, files, more) => {
     const d = state();
     keep(d, [skill(d, "bad", files, more), skill(d, "good")]);
@@ -148,6 +174,15 @@ describe("2763: a version that carries code never reaches an agent", () => {
     expect(fs.readdirSync(path.join(r.plugins[0].dir, "skills"))).toEqual([
       "good",
     ]);
+  });
+
+  it("two paths that differ only by case are refused", () => {
+    const d = state();
+    keep(d, [
+      skill(d, "bad", { "SKILL.md": "x", "notes.md": "a", "Notes.md": "b" }),
+    ]);
+    expect(ask(d).withheld).toEqual([{ id: "acme:bad", why: "unreadable" }]);
+    expect(ask(d).plugins).toEqual([]);
   });
 
   it("a file Hub marks as code, whatever its name", () => {
