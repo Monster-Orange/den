@@ -58,6 +58,11 @@
     "tests/unit/server/server-agent-tabs-2869.browser.test.ts": [
       "src/ui/server/public/server-agent.html"
     ],
+    "tests/unit/server/stopped-names-2890.browser.test.ts": [
+      "src/ui/server/public/agents-page.js",
+      "src/ui/server/public/agents-rows.js",
+      "src/ui/server/public/agents.html"
+    ],
     "tests/unit/server/empty-project-2888.browser.test.ts": [
       "src/ui/server/public/agents-list.js"
     ],
@@ -1522,6 +1527,7 @@
         "tests/unit/server/start-skills-2763.browser.test.ts",
         "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
+        "tests/unit/server/stopped-names-2890.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
@@ -2135,6 +2141,7 @@
         "tests/unit/server/start-skills-2763.browser.test.ts",
         "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
+        "tests/unit/server/stopped-names-2890.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
@@ -2359,6 +2366,7 @@
         "tests/unit/server/start-skills-2763.browser.test.ts",
         "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
+        "tests/unit/server/stopped-names-2890.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
@@ -2645,6 +2653,7 @@
         "tests/unit/server/start-skills-2763.browser.test.ts",
         "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
+        "tests/unit/server/stopped-names-2890.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
@@ -2958,6 +2967,7 @@
         "tests/unit/server/start-skills-2763.browser.test.ts",
         "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
+        "tests/unit/server/stopped-names-2890.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
@@ -3503,6 +3513,7 @@
         "tests/unit/server/start-skills-2763.browser.test.ts",
         "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
+        "tests/unit/server/stopped-names-2890.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
@@ -6492,6 +6503,15 @@
         "src/sign-in/login-waits.ts"
       ],
       "run": ["tests/unit/server/stop-ends-wait.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-page.js",
+        "src/ui/server/public/agents-rows.js",
+        "src/ui/server/public/agents.html"
+      ],
+      "run": ["tests/unit/server/stopped-names-2890.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
