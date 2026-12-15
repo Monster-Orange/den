@@ -262,14 +262,15 @@ describe("read out when it changes", () => {
 });
 
 describe("every Coach write has a busy action", () => {
-  it("each write(name, …) in coach-tab.js is named in busy-den.js", async () => {
+  it("each write(name, …) in the Coach tab's files is named in busy-den.js", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const pub = path.join(process.cwd(), "src", "ui", "server", "public");
-    const tab = fs.readFileSync(
-      path.join(pub, "../../../coach/ui/coach-tab.js"),
-      "utf-8",
-    );
+    const tab = ["coach-tab.js", "coach-improve.js"]
+      .map((f) =>
+        fs.readFileSync(path.join(pub, "../../../coach/ui", f), "utf-8"),
+      )
+      .join("\n");
     const den = fs.readFileSync(
       path.join(pub, "../../../page-kit/ui/busy-den.js"),
       "utf-8",
