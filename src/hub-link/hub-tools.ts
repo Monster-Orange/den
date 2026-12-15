@@ -208,6 +208,7 @@ export interface HubToolsWatchDeps {
   reloadsInPlace(id: string): boolean;
   restart(id: string, needed: () => boolean): Promise<unknown>;
   missing?(id: string): boolean;
+  loadedSince?(id: string, launchedAt: string): boolean;
   restartOn?(id: string): boolean;
   file: string;
   log?: (line: string) => void;
@@ -233,6 +234,7 @@ const atOrBefore = (at: string | undefined, than: string): boolean => {
 interface Launch {
   at: string;
   hash?: string;
+  known?: string;
 }
 
 const now = () => new Date().toISOString();
@@ -266,6 +268,7 @@ export class HubToolsWatch {
             this.launches.set(id, {
               at: l.at,
               ...(typeof l.hash === "string" ? { hash: l.hash } : {}),
+              ...(typeof l.known === "string" ? { known: l.known } : {}),
             });
       if (isRecord(raw?.tried))
         for (const [id, h] of Object.entries(raw.tried))
@@ -313,7 +316,8 @@ export class HubToolsWatch {
       for (const a of launched) {
         const prev = this.launches.get(a.id);
         const s = this.seen[a.id];
-        let hash = this.answered === false ? UNKNOWN : this.live?.hash;
+        const unchecked = this.answered === false;
+        let hash = unchecked ? UNKNOWN : this.live?.hash;
         if (hash === UNKNOWN) delete this.tried[a.id];
         if (!prev && s?.conv === a.conv && !this.d.reloadsInPlace(a.id)) {
           if (atOrBefore(s.at, a.launchedAt)) hash = s.hash;
@@ -325,6 +329,9 @@ export class HubToolsWatch {
         this.launches.set(a.id, {
           at: a.launchedAt,
           ...(hash ? { hash } : {}),
+          ...(unchecked && hash === UNKNOWN && this.live
+            ? { known: this.live.hash }
+            : {}),
         });
       }
       dirty = true;
@@ -349,9 +356,18 @@ export class HubToolsWatch {
       }
     for (const a of agents) {
       let s = this.seen[a.id];
+      let launch = this.launches.get(a.id);
+      if (
+        launch?.known === live.hash &&
+        this.d.loadedSince?.(a.id, launch.at)
+      ) {
+        launch = { at: launch.at, hash: live.hash };
+        this.launches.set(a.id, launch);
+        dirty = true;
+      }
       const loaded =
         this.d.reloadsInPlace(a.id) ||
-        (this.launches.get(a.id)?.hash ?? live.hash) === live.hash;
+        (launch?.hash ?? live.hash) === live.hash;
       if (!s || s.conv !== a.conv) {
         s = this.seen[a.id] = { conv: a.conv!, ...live, at: now() };
         dirty = true;
