@@ -185,10 +185,17 @@ so the slot is held by a claim and a lease, not by a process:
   "Your browser slot is granted: <id>. Call gate_slot_request with this id
   to start …". Den types it only at the agent's input prompt, as it does a
   Hub comment, and holds it otherwise.
+- While the agent isn't at its prompt, its ask isn't granted: it keeps its
+  place, others go ahead, and `gate_slot_status` shows `waitingForPrompt`.
+  It is granted when the agent is back at its prompt, or at once when the
+  agent asks with its `id` and a slot is free. So a claim window never runs
+  out before the agent could hear of the grant.
 - The agent claims it by calling `gate_slot_request` with the id. Not
   claimed within `claim_minutes` (default 3) while someone else waits, it
   goes to the next in line (`passed-unclaimed` in the slot log). The agent
-  goes back in line and is told so.
+  goes back in line and is told so. After 3 unclaimed passes it gets one
+  more line asking it to claim or cancel, and `gate_slot_status` shows
+  `passes` and `firstAskedAt`.
 - While it holds the slot, the agent renews it the same way, every
   `mcp_renew_minutes` (default 5). A slot not renewed for
   `mcp_lapse_minutes` (default 15) and past its estimate plus

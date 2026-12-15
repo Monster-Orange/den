@@ -1,4 +1,5 @@
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
+import { gateAgentDeps } from "./gate-agent-deps.js";
 import {
   activateProject,
   createEmptyProject,
@@ -10836,8 +10837,7 @@ void CRASH_GATE.then(() => {
           store: gates,
           docker: realDocker(),
           install: path.resolve(getStateDir()),
-          projectOf: (agent) =>
-            readAgentRecord(getStateDir(), agent)?.workspace ?? null,
+          ...gateAgentDeps(deliveryHeldIds),
           relay: async (dv) =>
             (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
           bell: (n) => {
