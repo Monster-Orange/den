@@ -756,7 +756,7 @@
     "dlg.delRest":
       "A continuación, elige qué pasa con su carpeta, repositorios y agentes.",
     "dlg.cliNext": "Nuevo proyecto predeterminado",
-    "dlg.wHead": "Trabajo que solo existe en este equipo",
+    "dlg.wHead": "Trabajo que solo existe en este ordenador",
     "dlg.wCommits": "{n} commits sin subir",
     "dlg.wCommits.one": "{n} commit sin subir",
     "dlg.wFiles": "{n} archivos sin confirmar",
