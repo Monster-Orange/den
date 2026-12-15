@@ -74,6 +74,8 @@ describe("issue 2790: a change waiting for Allow holds no notices", () => {
     const asked = await asAgent("/api/approvals", {
       action: "workspace_create",
       args: { name: "east" },
+      ask: true,
+      note: "test",
     });
     expect([asked.status, asked.body]).toEqual([202, expect.anything()]);
     allow = asked.body.id!;
