@@ -568,6 +568,32 @@
           display: none;
         }
       }
+      .agst1 > .agacts .when2 {
+        display: none;
+        font: 11.5px var(--mono);
+        color: var(--faint);
+        white-space: nowrap;
+        align-self: center;
+      }
+      @container agst1 (min-width: 331px) and (max-width: 440px) {
+        .agst1[data-longname] > .agacts .when2 {
+          display: inline;
+        }
+      }
+      /* One coloured bar for the whole row, buttons included. */
+      .agst1[data-pc] {
+        position: relative;
+      }
+      .agst1[data-pc]::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 4px;
+        background: var(--pc);
+      }
+      .agst1[data-pc] > .agr[data-pc] {
+        border-left-color: transparent;
+      }
       @container agst1 (max-width: 360px) {
         .agst1[data-longname] > .agr .stchip {
           display: none;
@@ -578,12 +604,14 @@
         margin-left: calc(-1 * var(--agst1-in, 38px));
         /* Never narrower than its name, chip and dot need: with no room,
            its buttons go under it (the row wraps). */
-        min-width: min-content;
+        min-width: min(calc(100% + var(--agst1-in, 38px)), min-content);
         /* The name keeps 4em, then the chip gives way to 3em (ellipsis;
            its title has it whole); the time stays whole, or goes. */
         grid-template-columns:
-          auto max-content minmax(0, 1fr) minmax(0, max-content);
+          auto fit-content(calc(100% - 100px)) minmax(3em, max-content)
+          minmax(0, max-content);
         column-gap: 6px;
+        justify-content: start;
         padding-right: 4px;
       }
       .agst1 > .agr .nm {
@@ -602,7 +630,6 @@
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
-        justify-self: end;
       }
       .agst1 > .agr .when {
         font: 11.5px var(--mono);
