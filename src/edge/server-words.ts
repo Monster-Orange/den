@@ -9,11 +9,11 @@ export function sayTaken(taken: TakenPort, log: (line: string) => void): void {
         `Restart agents that are already running: they still call port ${taken.previous}.`,
     );
   for (const host of taken.conflicts)
-    log(`  ! the edge server keeps its own certificate for ${host}`);
+    log(`  ! the edge keeps its own certificate for ${host}`);
 }
 
 export function sayRefused(e: EdgeError, log: (line: string) => void): void {
-  log(`\n  ! the edge server refused this Den: ${e.message}`);
+  log(`\n  ! the edge refused this Den: ${e.message}`);
   if (e.code === "token_mismatch")
     log(
       `    Run \`den-edge release ${e.owner ?? "<id>"}\`, then start ${product().title} again.`,
