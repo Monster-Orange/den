@@ -31,6 +31,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- In the Start an agent pop-up, the Name and Folder boxes now have a border and padding like the pop-up's other fields, on a phone and a laptop, in light and dark (issue 2827). They and the pop-up's drop-downs use the UI kit's own input style, so the pop-up no longer carries a rule of its own for them. The drop-downs are a little taller (36 px).
 - A Den notice is no longer left typed in an agent's message box (issue 2647). Den takes its own unsent text out one line at a time and checks each, presses Enter again for a busy agent whose screen keeps changing, never types a notice on top of a leftover, and remembers what it typed across a restart.
 - A gate slot asked for by an agent's tool is no longer granted while the agent is busy and can't hear of it, so it isn't passed on unclaimed again and again. The agent keeps its place, is told at its prompt, and after 3 unclaimed passes is asked to claim or cancel. (issue 2754)
 - The setup agent page's terminal follows the theme: switching between light and dark with the page open now changes its colours too, instead of leaving a light box on a dark page (issue 2750).

@@ -931,6 +931,9 @@
       "src/updates/server-restart.ts",
       "src/ui/server/server-agent-routes.ts"
     ],
+    "tests/unit/server/start-dialog-inputs-2827.browser.test.ts": [
+      "src/ui/server/public/agents.html"
+    ],
     "tests/unit/server/start-dialog.browser.test.ts": [
       "src/agents/agent-route-base.ts",
       "src/agents/agent-routes.ts",
