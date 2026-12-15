@@ -18,7 +18,11 @@ import {
   type HubTokenRotation,
 } from "./hub.js";
 import { denUrlRefusal } from "./hub-den-url.js";
-import { keepHubCompanyName, readOrgView, type Org } from "../projects/org.js";
+import {
+  keepHubCompanyName,
+  readLocalOrgView,
+  type Org,
+} from "../projects/org.js";
 import { recordAction } from "../logs-audit/audit.js";
 import {
   AGENT_GRANT_NOTE_SUBJECT,
@@ -484,7 +488,7 @@ export function defaultHubConnectDeps(): HubConnectDeps {
       const w = readWebUrl();
       return (w && denUrlOrigin(w.url)) || undefined;
     },
-    org: () => readOrgView(),
+    org: () => readLocalOrgView(),
     reviewAfter: async () =>
       (await import("./hub-connect-review.js")).defaultReviewAfter(),
     rebind: async (url, company) => {

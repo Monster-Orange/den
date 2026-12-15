@@ -99,13 +99,20 @@ export function resolveOrgView(
   return { ...org, title_source: "id" };
 }
 
-export function readOrgView(root: string = getDistRoot()): OrgView | undefined {
+export function readLocalOrgView(
+  root: string = getDistRoot(),
+): OrgView | undefined {
   try {
     return resolveOrgView(
       readParsed(root) as Parameters<typeof resolveOrgView>[0],
-      readHubCompanyName(),
     );
   } catch {
     return undefined;
   }
+}
+
+export function readOrgView(root: string = getDistRoot()): OrgView | undefined {
+  const local = readLocalOrgView(root);
+  const name = readHubCompanyName();
+  return local && name ? { ...local, title: name, title_source: "hub" } : local;
 }

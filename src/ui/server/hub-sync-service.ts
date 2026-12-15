@@ -152,7 +152,9 @@ export async function refreshHubNamesNow(): Promise<string[]> {
   const who = await hub
     .hubWhoami(at.url, at.token, { timeoutMs: 5000 })
     .catch(() => null);
-  if (who?.company?.name) keepHubCompanyName(who.company.name);
+  const still = who?.company?.name ? await hubAndToken() : null;
+  if (still?.url === at.url && still.token === at.token)
+    keepHubCompanyName(who?.company?.name);
   return refreshHubNames({
     linked: () => {
       const out: [

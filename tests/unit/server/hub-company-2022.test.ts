@@ -12,10 +12,11 @@ import {
 
 type Whoami = { company?: { slug?: string; name?: string } };
 const hubWhoami = jest.fn<() => Promise<Whoami>>();
+let held: string | null;
 jest.mock("../../../src/hub-link/hub.js", () => ({
   ...jest.requireActual<object>("../../../src/hub-link/hub.js"),
   readHubConfig: () => ({ url: "https://hub.example.test" }),
-  readHubToken: async () => "hubi_TESTONLY_2022",
+  readHubToken: async () => held,
   hubWhoami,
 }));
 jest.mock("../../../src/projects/environment-manager/workspaces.js", () => ({
@@ -23,7 +24,12 @@ jest.mock("../../../src/projects/environment-manager/workspaces.js", () => ({
 }));
 
 import { refreshHubNamesNow } from "../../../src/ui/server/hub-sync-service.js";
-import { HubConnect } from "../../../src/hub-link/hub-connect.js";
+import {
+  defaultHubConnectDeps,
+  HubConnect,
+} from "../../../src/hub-link/hub-connect.js";
+import { retireHubToken } from "../../../src/hub-link/hub-change.js";
+import * as org from "../../../src/projects/org.js";
 import type { HubConnectDeps } from "../../../src/hub-link/hub-connect.js";
 import {
   readHubCompanyName,
@@ -51,6 +57,7 @@ beforeEach(() => {
   home = process.env[HOME];
   process.env[HOME] = state;
   hubWhoami.mockReset();
+  held = "hubi_TESTONLY_2022";
 });
 
 afterEach(() => {
@@ -142,6 +149,40 @@ describe("issue 2022 point 11: the company name comes from Hub", () => {
   it("connecting to a company with no name drops the old one", async () => {
     await connect({ slug: "acme", name: "AcmeInc" }).finish();
     await connect({ slug: "other" }).finish();
+    expect(readHubCompanyName()).toBeUndefined();
+  });
+
+  it("Connect sends the local name, never the one Hub gave", async () => {
+    await connect({ slug: "acme", name: "AcmeInc" }).finish();
+    expect(org.readLocalOrgView(dist)?.title).toBe("LocalTitle");
+    const local = { id: "e1a2", title: "LocalTitle" };
+    const spy = jest
+      .spyOn(org, "readLocalOrgView")
+      .mockReturnValue({ ...local, title_source: "org.title" });
+    expect(defaultHubConnectDeps().org?.()).toMatchObject(local);
+    spy.mockRestore();
+  });
+
+  it("retiring the Hub's token, as a changed address does, drops the name", async () => {
+    await connect({ slug: "acme", name: "AcmeInc" }).finish();
+    await retireHubToken(
+      {
+        stateDir: () => state,
+        readToken: async () => "hubi_TESTONLY_2022",
+        revoke: async () => true,
+        forget: async () => undefined,
+      },
+      { url: "https://hub.example.test" } as never,
+    );
+    expect(readHubCompanyName()).toBeUndefined();
+  });
+
+  it("a name check answered after a disconnect keeps nothing", async () => {
+    hubWhoami.mockImplementation(async () => {
+      held = null;
+      return { company: { slug: "acme", name: "AcmeInc" } };
+    });
+    await refreshHubNamesNow();
     expect(readHubCompanyName()).toBeUndefined();
   });
 });

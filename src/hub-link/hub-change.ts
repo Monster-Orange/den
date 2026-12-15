@@ -2,6 +2,7 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../shared/atomic-write.js";
+import { keepHubCompanyName } from "../projects/org.js";
 import { moveAgentsNotCovered } from "./hub-agent-grant.js";
 import { moveAgentHubTokens } from "./hub-agent-tokens.js";
 import {
@@ -136,6 +137,7 @@ export async function retireHubToken(
     }
   }
   await d.forget(cfg).catch(() => undefined);
+  keepHubCompanyName(undefined);
   forgetHubToken(undefined, Date.now(), { now: true });
   return { revoked, recorded };
 }
