@@ -31,6 +31,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- A notice is no longer typed into an agent's box on top of its own earlier text (issues 2784 and 2645). Den now looks twice, half a second apart, before it counts a message as sent or forgets text it saw in the box, so a half-drawn screen no longer makes it paste the same notice again or lose it unsent.
 - A Den notice is no longer left typed in an agent's message box (issue 2647). Den takes its own unsent text out one line at a time and checks each, presses Enter again for a busy agent whose screen keeps changing, never types a notice on top of a leftover, and remembers what it typed across a restart.
 - A gate slot asked for by an agent's tool is no longer granted while the agent is busy and can't hear of it, so it isn't passed on unclaimed again and again. The agent keeps its place, is told at its prompt, and after 3 unclaimed passes is asked to claim or cancel. (issue 2754)
 - The setup agent page's terminal follows the theme: switching between light and dark with the page open now changes its colours too, instead of leaving a light box on a dark page (issue 2750).

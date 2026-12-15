@@ -15,6 +15,7 @@ export const UNSENT_MS = 10 * 60_000;
 export const SEEN_MS = 3000;
 const LANDED_MS = 2000;
 const LOOK_MS = 100;
+const REDRAW_MS = 500;
 const READY_POLL_MS = 150;
 
 const PROMPT_MARK = /(?:^|\n)[ \t]*(?:│[ \t]*)?[>❯](?![\t\p{Zs}]*\d+[.)])/gu;
@@ -140,7 +141,9 @@ export async function pressEnter(
 ): Promise<boolean> {
   c.write(sessionId, Buffer.from(enter, "utf-8"));
   await new Promise((r) => setTimeout(r, LOOK_MS));
-  return gone(await lookUntil(c, sessionId, LANDED_MS, gone));
+  if (!gone(await lookUntil(c, sessionId, LANDED_MS, gone))) return false;
+  await new Promise((r) => setTimeout(r, REDRAW_MS));
+  return gone(await screenOf(c, sessionId));
 }
 
 export function echoes(output: string, text: string): number {
@@ -298,6 +301,14 @@ export async function settleOwnText(
   if (check !== "ok") return found;
   if (ownTextShown(left, said, rt) || mayStillBeThere(left, said, rt))
     return { ...found, check: "not_at_prompt" };
+  if (left.seen) {
+    await new Promise((r) => setTimeout(r, REDRAW_MS));
+    const again = await screenOf(c, sessionId);
+    if (!inputLineEmpty(again, rt) || ownTextShown(left, again, rt))
+      return { said: again, check: "not_at_prompt" };
+    o.forget();
+    return { said: again, check: typingCheck(again, rt) };
+  }
   o.forget();
   return found;
 }
