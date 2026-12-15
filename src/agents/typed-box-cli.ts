@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import type { HostClient } from "../sessions/client.js";
+import { writeFileAtomic } from "../shared/atomic-write.js";
 import {
   inputLineEmpty,
   screenText,
@@ -178,7 +179,7 @@ export function keepTyped(
     unsent.delete(sessionId);
     delete all[sessionId];
   }
-  fs.writeFileSync(typedFile(stateDir), JSON.stringify(all), { mode: 0o600 });
+  writeFileAtomic(typedFile(stateDir), JSON.stringify(all), { mode: 0o600 });
 }
 
 export function ownTextShown(
