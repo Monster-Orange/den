@@ -5,6 +5,7 @@ export type OutboxMsg = {
   text: string;
   state: MsgState;
   reason?: string;
+  detail?: string;
   route?: string;
   handovers: number;
   createdAt: number;
@@ -18,7 +19,7 @@ export type OutboxStore = {
   save(state: OutboxState): void;
 };
 
-export type HandOver = { ok: true } | { ok: false; reason: string };
+export type HandOver = { ok: true } | { ok: false; reason: string; later?: true };
 
 export type Route = {
   id: string;
@@ -79,12 +80,15 @@ export const createOutbox = (opts: OutboxOptions) => {
     [...brokenFor(agent)].map(([route, b]) => ({ route, reason: b.reason }));
 
   const placeWaiting = async (agent: string, msg: OutboxMsg): Promise<void> => {
+    let lastReason: string | undefined;
     for (const route of opts.routes) {
       if (brokenFor(agent).has(route.id)) continue;
       if (!(await route.ready(agent))) return;
       const res = await route.handOver(agent, msg.id, wrapWithId(msg.id, msg.text));
       if (!res.ok) {
+        if (res.later) return;
         markBroken(agent, route.id, res.reason);
+        lastReason = res.reason;
         continue;
       }
       msg.route = route.id;
@@ -95,6 +99,7 @@ export const createOutbox = (opts: OutboxOptions) => {
     }
     msg.state = "failed";
     msg.reason = "no-route";
+    msg.detail = lastReason ?? [...brokenFor(agent).values()].at(-1)?.reason;
   };
 
   const checkHanded = async (agent: string, msg: OutboxMsg): Promise<void> => {

@@ -11,11 +11,13 @@ export const typingRoute = (deps: TypingDeps): Route => ({
   canConfirm: false,
   async ready(agent: string): Promise<boolean> {
     if (deps.hasDraft(agent)) return false;
-    return (await deps.state(agent)) !== "busy";
+    const state = await deps.state(agent);
+    return state !== "busy" && state !== "stopped";
   },
   async handOver(agent: string, _id: string, text: string): Promise<HandOver> {
     const state = await deps.state(agent);
-    if (state === "missing" || state === "stopped") return { ok: false, reason: "agent-not-running" };
+    if (state === "missing") return { ok: false, reason: "agent-removed" };
+    if (state === "stopped") return { ok: false, reason: "agent-stopped", later: true };
     const typed = await deps.type(agent, text);
     return typed === true ? { ok: true } : { ok: false, reason: "typing-refused" };
   },
