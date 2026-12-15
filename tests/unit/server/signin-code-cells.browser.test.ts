@@ -227,3 +227,56 @@ describe("Settings, a waiting computer's code is typed into cells", () => {
     await ctx.close();
   });
 });
+
+describe("the approve pop-up when its helpers fail to load (issue 2805)", () => {
+  for (const file of ["page-frame/ui/pair-parts.js", "kit/code-input.js"]) {
+    it(`without ${file} the pop-up still opens, with a plain field that approves`, async () => {
+      if (skip()) return;
+      const ctx = await browser!.newContext({ reducedMotion: "reduce" });
+      const p = await ctx.newPage();
+      await signInPage(p, s!.stateDir, s!.base, "/");
+      const posts: unknown[] = [];
+      await p.route(
+        (u) => u.pathname.endsWith(`/${file}`),
+        (r) => r.abort(),
+      );
+      await p.route(/\/api\/web\/waiting$/, (r) =>
+        r.fulfill({
+          contentType: "application/json",
+          json: {
+            waiting: [
+              {
+                ref: "r2",
+                device: "Chrome on macOS",
+                client: "203.0.113.7",
+                createdAt: new Date().toISOString(),
+              },
+            ],
+          },
+        }),
+      );
+      await p.route(/\/api\/web\/approve$/, (r) => {
+        posts.push(r.request().postDataJSON());
+        return r.fulfill({
+          contentType: "application/json",
+          json: { ok: true },
+        });
+      });
+      await p.goto(`${s!.base}/`);
+      const dlg = p.locator("#den-pair-dlg[open]");
+      await dlg.waitFor({ timeout: 15_000 });
+      const field = dlg.locator("#den-pair-code-in");
+      const allow = dlg.locator("#den-pair-allow");
+      await field.pressSequentially("k7q");
+      expect(await allow.isDisabled()).toBe(true);
+      await field.pressSequentially("-42m");
+      expect(await allow.isDisabled()).toBe(false);
+      expect(await dlg.locator("#den-pair-deny").isVisible()).toBe(true);
+      const sent = p.waitForResponse(/\/api\/web\/approve$/);
+      await allow.click();
+      await sent;
+      expect(posts).toEqual([{ ref: "r2", code: "K7Q42M" }]);
+      await ctx.close();
+    }, 60_000);
+  }
+});

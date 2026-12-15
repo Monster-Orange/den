@@ -34,6 +34,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The pop-up that approves a waiting computer opens even when its helper files fail to load (issue 2805). It shows a plain code field, as it did before the code boxes.
 - A Den notice is no longer left typed in an agent's message box (issue 2647). Den takes its own unsent text out one line at a time and checks each, presses Enter again for a busy agent whose screen keeps changing, never types a notice on top of a leftover, and remembers what it typed across a restart.
 - A gate slot asked for by an agent's tool is no longer granted while the agent is busy and can't hear of it, so it isn't passed on unclaimed again and again. The agent keeps its place, is told at its prompt, and after 3 unclaimed passes is asked to claim or cancel. (issue 2754)
 - Once Den is connected to Hub, the company name is Hub's (issue 2022): the page header no longer shows the edge's short id on a new install, and a rename in Hub follows within a few minutes. It wins over `org.title`. Disconnecting goes back to the local name.
