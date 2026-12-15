@@ -6,7 +6,6 @@ import * as path from "path";
 import { writeRecord } from "../../../src/shared/agents/records.js";
 import { setPoc } from "../../../src/shared/agents/standing.js";
 import { handleSessionList } from "../../../src/sessions/session-routes.js";
-import { standingOffered } from "../../../src/ui/server/public/agent-standing.js";
 
 let dir = "";
 let stateDir = "";
@@ -66,6 +65,5 @@ describe("issue 2646: the Agents page's list says who is standing", () => {
     expect(
       ["standing", "sessionNo", "poc"].filter((k) => k in by("builder")),
     ).toEqual([]);
-    expect(standingOffered(rows)).toBe(true);
   });
 });

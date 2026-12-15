@@ -106,21 +106,6 @@ function terminalsHref() {
     : "/terminals";
 }
 
-async function toggleStandingHistory(act) {
-  const key = act.dataset.key;
-  if (st.standingOpen.delete(key)) return paintList();
-  st.standingOpen.add(key);
-  paintList();
-  const ws = key.slice(0, key.indexOf("/"));
-  const r = await api(
-    "GET",
-    `/api/workspaces/${encodeURIComponent(ws)}/standing`,
-  ).catch(() => null);
-  for (const a of r?.agents ?? [])
-    st.standingHistory[`${ws}/${a.id}`] = a.sessions;
-  paintList();
-}
-
 function setBy(by) {
   st.by = BY.includes(by) ? by : "need";
   try {
@@ -133,7 +118,7 @@ function setBy(by) {
       "save",
       (headers) =>
         api("POST", "/api/settings", { agents_list_view: st.by }, { headers }),
-      { button: st.root?.querySelector(`#agby [data-by="${st.by}"]`) },
+      { button: st.root?.querySelector(`#agl [data-by-switch] [data-by="${st.by}"]`) },
     );
   paintList();
 }
@@ -2250,7 +2235,7 @@ function translateStatic(root) {
     });
   }
   root
-    .querySelector("[data-layouts]")
+    .querySelector("[data-layouts] .den-tabs-row")
     ?.setAttribute("aria-label", t("ag.layout"));
 }
 
@@ -2701,11 +2686,9 @@ export async function mountAgentsPage(root) {
     () => refresh(),
   );
   wireOrder(root.querySelector("#agl"));
-  root.querySelector("#agby").addEventListener("click", (e) => {
-    const by = e.target.closest("[data-by-switch] button[data-by]");
-    if (by) setBy(by.dataset.by);
-  });
   root.querySelector("#agl").addEventListener("click", (e) => {
+    const by = e.target.closest("[data-by-switch] button[data-by]");
+    if (by) return void setBy(by.dataset.by);
     const sum = e.target.closest(
       "details:is([data-stopped], [data-groups-other]) > summary",
     );
@@ -2724,7 +2707,6 @@ export async function mountAgentsPage(root) {
       const which = act.dataset.act;
       if (which === "tools-restart-all") return void restartAllForTools(act);
       if (which === "groups-retry") return void loadGroups(true);
-      if (which === "standing-history") return void toggleStandingHistory(act);
       if (which === "remove-stopped") return void removeStoppedInView(act);
       if (which === "resume-all") return void resumeAll(act);
       if (which === "review") return review();
