@@ -265,9 +265,16 @@ describe("after setup", () => {
     await p.context().close();
   }, 60_000);
 
-  it("one project's view leaves it out: only All projects lists it (issue 773)", async () => {
-    if (!browser) return;
-    const p = await open(s!, "/agents?ws=north");
+  const listed = async (by: string, at: string) => {
+    const p = await open(s!, at, async (pg) => {
+      await pg.addInitScript((v) => {
+        try {
+          localStorage.setItem("den-agents-by", v);
+        } catch {
+          /* empty */
+        }
+      }, by);
+    });
     await p.waitForFunction(
       () => {
         const l = document.getElementById("agl");
@@ -280,13 +287,43 @@ describe("after setup", () => {
       null,
       { timeout: 20_000 },
     );
-    expect(
-      await p
-        .locator("#agl button[data-kind]", { hasText: "Acme agent" })
-        .count(),
-    ).toBe(0);
+    const n = await p
+      .locator("#agl [data-id], #agl button[data-kind]", {
+        hasText: "Acme agent",
+      })
+      .count();
     await p.context().close();
-  }, 60_000);
+    return n > 0;
+  };
+  const VIEWS = ["need", "project", "mine", "group", "standing"];
+
+  it("a project picked: the server agent is still listed, running, in every view (issue 773, changed)", async () => {
+    if (!browser) return;
+    const got: Record<string, boolean> = {};
+    for (const by of VIEWS) got[by] = await listed(by, "/agents?ws=north");
+    expect(got).toEqual({
+      need: true,
+      project: true,
+      mine: true,
+      group: true,
+      standing: true,
+    });
+  }, 180_000);
+
+  it("a project picked: the server agent is still listed once stopped, in every view", async () => {
+    if (!browser) return;
+    for (const pty of s!.made) pty.exit(143);
+    await new Promise((r) => setTimeout(r, 1500));
+    const got: Record<string, boolean> = {};
+    for (const by of VIEWS) got[by] = await listed(by, "/agents?ws=north");
+    expect(got).toEqual({
+      need: true,
+      project: true,
+      mine: true,
+      group: true,
+      standing: true,
+    });
+  }, 180_000);
 
   it("⌘K has Ask the Acme agent, which opens it", async () => {
     if (!browser) return;
