@@ -107,6 +107,7 @@ export function wireSuggestions(ta, { label, load, insert, words, onPick }) {
   let tell = 0;
   let ask = 0;
   let gone = false;
+  let picking = false;
   const cleanups = [];
   const listen = (target, type, fn, opts) => {
     target.addEventListener(type, fn, opts);
@@ -157,6 +158,7 @@ export function wireSuggestions(ta, { label, load, insert, words, onPick }) {
   function draw() {
     const d = paint(p, { state, items, q: query(ta) ?? "", on, words });
     hits = d.hits;
+    on = Math.min(on, Math.max(hits.length - 1, 0));
     if (!open) {
       open = true;
       delete p.el.dataset.side;
@@ -225,22 +227,29 @@ export function wireSuggestions(ta, { label, load, insert, words, onPick }) {
 
   function pick(k) {
     const item = hits[k];
+    if (!item) return;
     const end = ta.selectionStart;
     close();
     shut = true;
+    picking = true;
     ta.focus();
     ta.setSelectionRange(0, end);
-    const t = insert(item);
-    if (!document.execCommand("insertText", false, t)) {
-      ta.setRangeText(t, 0, end, "end");
-      ta.dispatchEvent(new Event("input", { bubbles: true }));
+    try {
+      const t = insert(item);
+      if (!document.execCommand("insertText", false, t)) {
+        ta.setRangeText(t, 0, end, "end");
+        ta.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    } finally {
+      picking = false;
     }
     say(words.added(item.label));
     onPick?.(item);
   }
 
   listen(ta, "beforeinput", () => {
-    if (!startsWithSlash(ta)) {
+    const overAll = ta.selectionStart === 0 && ta.selectionEnd > 0;
+    if (!picking && (overAll || !startsWithSlash(ta))) {
       shut = false;
       state = "idle";
     }
@@ -316,9 +325,11 @@ export function wireSuggestions(ta, { label, load, insert, words, onPick }) {
   return {
     close,
     refresh() {
+      const asking = state === "loading";
+      ask++;
       state = "idle";
       items = [];
-      if (open) void fetchRows();
+      if (open || asking) void fetchRows();
     },
     destroy() {
       gone = true;

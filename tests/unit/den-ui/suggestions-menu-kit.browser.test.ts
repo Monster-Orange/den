@@ -54,9 +54,11 @@ const W = { loading: "w:loading", none: "w:none", empty: "w:empty", error: "w:er
   count: (n) => "count:" + n, added: (n) => "added:" + n };
 const load = async () => {
   window.loads++;
+  const mode = state.mode;
   if (state.delay) await new Promise((r) => setTimeout(r, state.delay));
-  if (state.mode === "fail") throw new Error("x");
-  return state.mode === "empty" ? [] : state.mode === "long" ? L : state.mode === "html" ? H : S;
+  window.done = (window.done || 0) + 1;
+  if (mode === "fail") throw new Error("x");
+  return mode === "empty" ? [] : mode === "long" ? L : mode === "html" ? H : S;
 };
 for (const id of ["top", "ta", "dta"]) {
   const t = document.getElementById(id);
@@ -408,15 +410,8 @@ for (const engine of ["chromium", "webkit"])
       await clear(p);
       await p.keyboard.press("Escape");
       await clear(p);
-      await setup(p, { delay: 1200 });
-      await p.keyboard.type("/");
-      await p.waitForFunction(
-        () =>
-          document
-            .querySelector("[data-state]:popover-open")
-            ?.getAttribute("data-state") === "loading",
-      );
       await setup(p, { mode: "fail", delay: 0 });
+      await p.keyboard.type("/");
       await p.waitForFunction(
         () =>
           document
@@ -559,6 +554,189 @@ for (const engine of ["chromium", "webkit"])
       expect(got.pwned).toBeNull();
       expect(got.inner).toBe(0);
       expect(got.name).toBe('<img src=x onerror="window.pwned=1">');
+      await p.context().close();
+    });
+
+    it("tells a screen reader which row is highlighted, and the arrows go the right way", async () => {
+      if (skip()) return;
+      const p = await open();
+      const hi = () =>
+        p.evaluate(() => {
+          const t = document.getElementById("ta")!;
+          const o = document.querySelector(
+            "[data-state]:popover-open [role=option][aria-selected=true]",
+          );
+          return {
+            id: t.getAttribute("aria-activedescendant"),
+            row: o?.getAttribute("data-id") ?? null,
+            same: !!o && o.id === t.getAttribute("aria-activedescendant"),
+          };
+        });
+      await p.focus("#ta");
+      await p.keyboard.type("/");
+      await expect(waitOpen(p)).resolves.toBe(true);
+      expect((await hi()).same).toBe(true);
+      expect((await hi()).row).toBe("i:acme:refund-policy");
+      await p.keyboard.press("ArrowDown");
+      expect(await hi()).toMatchObject({
+        same: true,
+        row: "i:acme:release-notes",
+      });
+      await p.keyboard.press("ArrowUp");
+      expect((await hi()).row).toBe("i:acme:refund-policy");
+      await p.keyboard.press("ArrowUp");
+      expect(await hi()).toMatchObject({ same: true, row: "i:pstack:how" });
+      await p.keyboard.press("ArrowDown");
+      expect((await hi()).row).toBe("i:acme:refund-policy");
+      await p.keyboard.press("Escape");
+      await expect(
+        p.locator("#ta").getAttribute("aria-activedescendant"),
+      ).resolves.toBeNull();
+      await expect(
+        p.locator("#ta + [role=status]").textContent(),
+      ).resolves.toBe("");
+      await p.context().close();
+    });
+
+    it("a click on a row chooses it and the box keeps the focus", async () => {
+      if (skip()) return;
+      const p = await open();
+      await p.focus("#ta");
+      await p.keyboard.type("/");
+      await expect(waitOpen(p)).resolves.toBe(true);
+      await p
+        .locator("[data-state]:popover-open [data-id='i:acme:release-notes']")
+        .click();
+      await expect(picked(p)).resolves.toEqual(["i:acme:release-notes"]);
+      await expect(active(p)).resolves.toBe("ta");
+      await expect(value(p)).resolves.toBe("/acme:release-notes ");
+      await p.context().close();
+    });
+
+    it("never opens in a read-only or a disabled box", async () => {
+      if (skip()) return;
+      const p = await open();
+      await p.focus("#ta");
+      await p.evaluate(() => {
+        const t = document.getElementById("ta") as HTMLTextAreaElement;
+        t.readOnly = true;
+        t.value = "/";
+        t.setSelectionRange(1, 1);
+        t.dispatchEvent(new InputEvent("input", { bubbles: true }));
+      });
+      await p.keyboard.press("Alt+ArrowDown");
+      await expect(stillShut(p)).resolves.toBe(true);
+      await p.evaluate(() => {
+        const t = document.getElementById("ta") as HTMLTextAreaElement;
+        t.readOnly = false;
+        t.disabled = true;
+        t.dispatchEvent(new InputEvent("input", { bubbles: true }));
+      });
+      await expect(stillShut(p)).resolves.toBe(true);
+      expect(
+        await p.evaluate(() => (window as unknown as { loads: number }).loads),
+      ).toBe(0);
+      await p.context().close();
+    });
+
+    it("a late answer to an earlier load is ignored, and refresh() during the first load asks again", async () => {
+      if (skip()) return;
+      const p = await open();
+      await setup(p, { delay: 1200 });
+      await p.focus("#ta");
+      await p.keyboard.type("/");
+      await p.waitForSelector("[data-state=loading]:popover-open");
+      await setup(p, { mode: "empty", delay: 0 });
+      await p.evaluate(() =>
+        (
+          window as unknown as { ctl: { ta: { refresh(): void } } }
+        ).ctl.ta.refresh(),
+      );
+      await p.waitForSelector("[data-state=empty]:popover-open");
+      await p.waitForFunction(
+        () => (window as unknown as { done: number }).done === 2,
+      );
+      expect(
+        await p.evaluate(() => (window as unknown as { loads: number }).loads),
+      ).toBe(2);
+      await expect(state(p)).resolves.toBe("empty");
+      await p.context().close();
+    });
+
+    it("Enter still chooses a row when the list gets shorter under the highlight", async () => {
+      if (skip()) return;
+      const p = await open();
+      await p.focus("#ta");
+      await p.keyboard.type("/rel");
+      await p.waitForFunction(
+        () =>
+          document.querySelectorAll("[data-state]:popover-open [role=option]")
+            .length === 1,
+      );
+      for (let i = 0; i < 3; i++) await p.keyboard.press("ArrowLeft");
+      await p.waitForFunction(
+        () =>
+          document.querySelectorAll("[data-state]:popover-open [role=option]")
+            .length === 5,
+      );
+      for (let i = 0; i < 4; i++) await p.keyboard.press("ArrowDown");
+      for (let i = 0; i < 3; i++) await p.keyboard.press("ArrowRight");
+      await p.waitForFunction(
+        () =>
+          document.querySelectorAll("[data-state]:popover-open [role=option]")
+            .length === 1,
+      );
+      await expect(on(p)).resolves.toEqual(["i:acme:release-notes"]);
+      await expect(
+        p.locator("#ta").getAttribute("aria-activedescendant"),
+      ).resolves.not.toBeNull();
+      await p.keyboard.press("Enter");
+      await expect(picked(p)).resolves.toEqual(["i:acme:release-notes"]);
+      await p.context().close();
+    });
+
+    it("Enter still chooses a row when refresh() brings fewer rows", async () => {
+      if (skip()) return;
+      const p = await open();
+      await p.focus("#ta");
+      await p.keyboard.type("/");
+      await expect(waitOpen(p)).resolves.toBe(true);
+      for (let i = 0; i < 4; i++) await p.keyboard.press("ArrowDown");
+      await setup(p, { mode: "html" });
+      await p.evaluate(() =>
+        (
+          window as unknown as { ctl: { ta: { refresh(): void } } }
+        ).ctl.ta.refresh(),
+      );
+      await p.waitForFunction(
+        () =>
+          document.querySelectorAll("[data-state]:popover-open [role=option]")
+            .length === 1,
+      );
+      await expect(on(p)).resolves.toEqual(["h1"]);
+      await p.keyboard.press("Enter");
+      await expect(picked(p)).resolves.toEqual(["h1"]);
+      await p.context().close();
+    });
+
+    it('a new "/" typed over the whole box opens the menu again after a choice', async () => {
+      if (skip()) return;
+      const p = await open();
+      await p.focus("#ta");
+      await p.keyboard.type("/rel");
+      await p.waitForFunction(
+        () =>
+          document.querySelectorAll("[data-state]:popover-open [role=option]")
+            .length === 1,
+      );
+      await p.keyboard.press("Enter");
+      await expect(isOpen(p)).resolves.toBe(false);
+      await p.evaluate(() =>
+        (document.getElementById("ta") as HTMLTextAreaElement).select(),
+      );
+      await p.keyboard.type("/");
+      await expect(waitOpen(p)).resolves.toBe(true);
+      await expect(value(p)).resolves.toBe("/");
       await p.context().close();
     });
 

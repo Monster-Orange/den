@@ -796,7 +796,9 @@ no keyboard of its own: give each row Move up and Move down.
   viewport, closes when the box scrolls out of view and is a manual popover,
   appended to the open dialog when the box is in one. At 600px or less, or
   with touch, rows are at least 44px and the description sits under the
-  name. It does not use `openPopover`, which would take the focus.
+  name. It does not use `openPopover`, which would take the focus. The box
+  must already be in the page, and in its dialog, when `wireSuggestions` is
+  called: the panel's parent is chosen then.
 
 ## The panel fold toggle, its edge strip and the switch
 
