@@ -5350,11 +5350,7 @@ function typingHeldIds(): Set<string> {
 }
 
 function deliveryHeldIds(): Set<string> {
-  return deliveryHeld(
-    attentionWaiting(),
-    heldEnds.holding(approvals?.queue.waitingActors() ?? []),
-    pausedAgents(),
-  );
+  return deliveryHeld(attentionWaiting(), pausedAgents());
 }
 
 function waitingReasons(): Map<string, string> {
@@ -10661,7 +10657,7 @@ void CRASH_GATE.then(() => {
           waitingWhy: (agent) =>
             pausedAgents().has(agent)
               ? "paused"
-              : (waitingReasons().get(agent) ?? null),
+              : (attentionWaiting().get(agent) ?? null),
           log: (l) => serverLog(`  ${l}`, "warn"),
         });
       });

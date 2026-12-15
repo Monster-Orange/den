@@ -73,11 +73,7 @@ interface StartOpts {
   log: (line: string) => void;
 }
 
-const MARK_CODES: ReadonlySet<string> = new Set([
-  "permission",
-  "approval",
-  "paused",
-]);
+const MARK_CODES: ReadonlySet<string> = new Set(["permission", "paused"]);
 
 function agentInstance(id: string): string | null {
   const rec = readRecord(getStateDir(), id);

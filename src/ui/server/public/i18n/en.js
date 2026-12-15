@@ -4259,10 +4259,6 @@
       "{name}: {n} messages wait for {m} min. Waiting: a permission question is on its screen",
     "bell.m.held.permission.one":
       "{name}: {n} message waits for {m} min. Waiting: a permission question is on its screen",
-    "bell.m.held.approval":
-      "{name}: {n} messages wait for {m} min. Waiting: it waits for you to Allow a change",
-    "bell.m.held.approval.one":
-      "{name}: {n} message waits for {m} min. Waiting: it waits for you to Allow a change",
     "bell.m.held.paused":
       "{name}: {n} messages wait for {m} min. Waiting: it is paused after a compaction loop until you go on",
     "bell.m.held.paused.one":

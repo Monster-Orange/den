@@ -3772,10 +3772,6 @@
       "{name}: {n} mensajes esperan desde hace {m} min. En espera: hay una pregunta de permiso en su pantalla",
     "bell.m.held.permission.one":
       "{name}: {n} mensaje espera desde hace {m} min. En espera: hay una pregunta de permiso en su pantalla",
-    "bell.m.held.approval":
-      "{name}: {n} mensajes esperan desde hace {m} min. En espera: espera a que permitas un cambio",
-    "bell.m.held.approval.one":
-      "{name}: {n} mensaje espera desde hace {m} min. En espera: espera a que permitas un cambio",
     "bell.m.held.paused":
       "{name}: {n} mensajes esperan desde hace {m} min. En espera: está en pausa tras un bucle de compactación hasta que sigas",
     "bell.m.held.paused.one":
