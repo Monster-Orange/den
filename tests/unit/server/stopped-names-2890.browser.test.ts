@@ -251,4 +251,38 @@ describe("issue 2890: a stopped agent's name is never cut", () => {
           await p.context().close();
         }
       });
+
+  for (const width of [1280, 390])
+    it(`at ${width}px a click on a stopped agent's mark opens its details, with no second tab stop`, async () => {
+      if (skip()) return;
+      const p = await open(width, "light");
+      try {
+        const mark = p.locator(`#agl [data-agent="${LONG}"] [data-chip]`);
+        expect(
+          await mark.evaluate(
+            (e) => (e as HTMLElement).tabIndex < 0 && e.tagName !== "BUTTON",
+          ),
+        ).toBe(true);
+        await mark.click();
+        await p.getByRole("dialog").waitFor({ timeout: 5000 });
+        expect(await p.getByRole("dialog").count()).toBe(1);
+      } finally {
+        await p.context().close();
+      }
+    });
+
+  for (const width of [1280, 390])
+    it(`at ${width}px the buttons beside the mark do only their own job`, async () => {
+      if (skip()) return;
+      const p = await open(width, "light");
+      try {
+        await p
+          .locator(`#agl [data-agent="${LONG}"] [data-act="row-more"]`)
+          .click();
+        await p.getByRole("menu").waitFor({ timeout: 5000 });
+        expect(await p.getByRole("dialog").count()).toBe(0);
+      } finally {
+        await p.context().close();
+      }
+    });
 });
