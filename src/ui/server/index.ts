@@ -1,4 +1,6 @@
 import { BORN_AS_TEST_INSTALL } from "../../test-installs/test-install-birth.js";
+import { queueLine } from "../../hub-link/queued-line.js";
+import { tellHeldAsker } from "./tell-held-asker.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
 import {
@@ -4987,28 +4989,9 @@ function heldProjectOf(a: Approval): string | undefined {
       ? (readAgentRecord(getStateDir(), a.agent)?.workspace ?? undefined)
       : undefined;
 }
-async function tellHeldAsker(agent: string, text: string): Promise<string> {
-  const ops = await import("../../agents/agent-ops.js");
-  const { webDeps } = await import("../../agents/agent-routes.js");
-  const d = webDeps();
-  const server = agent === SERVER_AGENT_ID;
-  const recordId = readAgentRecord(getStateDir(), agent)?.recordId;
-  return tellBack(text, {
-    state: () =>
-      server
-        ? ops.serverAgentInputState(d)
-        : ops.agentInputState(d, agent, typingHeldIds()),
-    type: (t) => ops.typeIntoAgent(d, agent, t, { recordId }),
-    dialog: () =>
-      server
-        ? ops.serverAgentDialogOpen(d)
-        : ops.agentDialogKind(d, agent).then((k) => k !== null),
-    waitMs: restartWaitSeconds() * 1000,
-  });
-}
 const HELD_WRITES_FILE = "held-writes.json";
 const heldEnds = serverHeldEnds({
-  fallback: tellHeldAsker,
+  fallback: (a, t) => tellHeldAsker(a, t, typingHeldIds),
   projectOf: heldProjectOf,
   store: () => notificationDeps().store,
 });
@@ -5410,7 +5393,7 @@ async function pinBellNotice(
   try {
     const { pinBellMessage, pinAgentLine } = await import("../../updates/pin-commit.js");
     const line = pinAgentLine(step, product().title);
-    if (line) void tellHeldAsker(SERVER_AGENT_ID, line).catch(() => undefined);
+    if (line) void tellHeldAsker(SERVER_AGENT_ID, line, typingHeldIds).catch(() => undefined);
     const m = pinBellMessage(step, product().title);
     if (!m) return;
     const store = notificationDeps().store;
@@ -10948,6 +10931,7 @@ async function serverBack(): Promise<void> {
       told = await tellBack(text, {
         state: () => ops.serverAgentInputState(d),
         type: (t) => ops.typeIntoAgent(d, SERVER_AGENT_ID, t),
+        queue: (t) => queueLine(getStateDir(), SERVER_AGENT_ID, t),
         dialog: () => ops.serverAgentDialogOpen(d),
         held: () => {
           serverLog(
