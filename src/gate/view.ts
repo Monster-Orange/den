@@ -1,3 +1,4 @@
+import { waitView } from "./mcp-wait.js";
 import {
   expectedStart,
   loadHold,
@@ -220,6 +221,7 @@ export function gateView(
         }
       : {}),
     ...swapSlot(e, swapFor(e)),
+    ...waitView(e, now),
     ...(e.grantedAt
       ? {
           grantedAt: e.grantedAt,

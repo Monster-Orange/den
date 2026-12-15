@@ -1,3 +1,10 @@
+import type { GateEvent, GateEventRow } from "./event-row.js";
+import {
+  grantedMcp,
+  markedAway,
+  passOn,
+  waitsForPrompt,
+} from "./mcp-wait.js";
 import { GATE_LIMITS, goneHolderSettings } from "./gate-limits.js";
 import { execFile, execFileSync } from "child_process";
 import { saveGateSettings } from "../shared/setting-changes.js";
@@ -252,27 +259,6 @@ export function checkGatePatch(
   return { ok: true, patch };
 }
 
-export type GateEvent =
-  | "asked"
-  | "waits"
-  | "granted"
-  | "released"
-  | "taken-back-gone"
-  | "taken-back-lapsed"
-  | "taken-back-revoked"
-  | "overdue"
-  | "ended-early"
-  | "priority"
-  | "priority-waits"
-  | "passed-unclaimed"
-  | "yielded"
-  | "waiter-gone"
-  | "reattached"
-  | "stopped-leftovers"
-  | "start-held"
-  | "started-busy"
-  | "outside"
-  | "containers-removed";
 
 export interface GateSettingChange {
   from: number | string | null;
@@ -322,40 +308,7 @@ function median(xs: number[]): number {
   return Math.max(1, Math.round(m));
 }
 
-export interface GateEventRow {
-  at: string;
-  event: GateEvent;
-  id: string;
-  kind: GateKind;
-  who: string;
-  label: string;
-  minutes?: number;
-  behind?: string[];
-  reason?: string;
-  passed?: string[];
-  expectedStart?: string;
-  held?: {
-    memory?: { free: number | null; limit: number; unavailable?: true };
-    swap?: { usedGb: number | null; limitGb: number; unavailable?: true };
-  };
-  by?: string;
-  runner?: string;
-  actor?: string;
-  install?: string;
-  claimBy?: string;
-  box?: string;
-  to?: string;
-  class?: string;
-  machine?: string;
-  hostWhy?: string;
-  count?: number;
-  images?: string[];
-  checkout?: string;
-  cmd?: string;
-  signal?: "TERM" | "KILL";
-  load?: number;
-  limit?: number;
-}
+export type { GateEvent, GateEventRow };
 
 export const SLOT_ENDS: ReadonlySet<GateEvent> = new Set<GateEvent>([
   "released",
@@ -1348,13 +1301,13 @@ export class GateStore {
       });
       if (why) this.noteDropped(e, at);
     }
-    if (entries.some((x) => !x.grantedAt))
+    if (entries.some((x) => !x.grantedAt && !waitsForPrompt(x, now)))
       for (const e of entries) {
         if (!unclaimed(e, now)) continue;
-        this.record(e, { event: "passed-unclaimed", ...this.heldFor(e, now) });
+        const passed = { ...this.heldFor(e, now), ...passOn(e) };
+        this.record(e, { event: "passed-unclaimed", ...passed });
         delete e.grantedAt;
         delete e.flaggedAt;
-        delete e.mcp!.claimBy;
         delete e.box;
         delete e.boxTimeScale;
         e.askedAt = at;
@@ -1373,7 +1326,7 @@ export class GateStore {
       });
     }
     const caps = this.boxCaps(now);
-    const live = entries.filter((x) => !x.orphanedAt);
+    const live = entries.filter((x) => !x.orphanedAt && !waitsForPrompt(x, now));
     for (const g of assign(
       live,
       s,
@@ -1387,13 +1340,11 @@ export class GateStore {
       const e = entries.find((x) => x.id === g.id)!;
       e.grantedAt = at;
       if (e.mcp)
-        e.mcp =
-          e.id === claimNow
-            ? { install: e.mcp.install, renewedAt: at }
-            : {
-                install: e.mcp.install,
-                claimBy: new Date(now + s.claimMinutes * 60_000).toISOString(),
-              };
+        e.mcp = grantedMcp(e.mcp, {
+          claimed: e.id === claimNow,
+          at,
+          claimBy: new Date(now + s.claimMinutes * 60_000).toISOString(),
+        });
       if (g.box) this.onBox(e, g.box, caps);
       this.write(e);
       this.record(e, {
@@ -1781,7 +1732,15 @@ export class GateStore {
     });
   }
 
+  markAway(id: string, away: boolean): void {
+    this.locked(() => {
+      const e = this.readAll().find((x) => x.id === id);
+      if (e && markedAway(e, away, this.now())) this.write(e);
+    });
+  }
+
   renewMcp(id: string): GateEntry | null {
+    this.markAway(id, false);
     return this.locked(() => {
       const e = this.settle().find((x) => x.id === id);
       if (!e?.mcp) return null;

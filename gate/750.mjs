@@ -1,4 +1,10 @@
 import { addTester } from "./lib/test-persona.mjs";
+import {
+  ACTIVATE_LIMIT_MS,
+  activateLine,
+  judgeActivate,
+  startWatch,
+} from "./lib/activate-watch.mjs";
 
 export const issue = 750;
 export const clauses = [
@@ -22,6 +28,7 @@ export const WAIT_MS = {
   agentsRunning: 30000,
   hubIdentity: 20000,
   groupsRead: 20000,
+  activate: ACTIVATE_LIMIT_MS,
   heldRestart: 30000,
   mcpFailedPoll: 20000,
   heldMarkPoll: 60000,
@@ -144,6 +151,27 @@ async function poll(ctx, f, ms, every = 1000) {
   }
 }
 
+function timedActivate(d2) {
+  const watch = d2.o?.bed ? startWatch(d2.o) : null;
+  const t0 = Date.now();
+  let code = null;
+  let seen = { controls: [], health: [], load: [] };
+  try {
+    code = d2.cli(["workspace", "activate", WS], {
+      timeout: WAIT_MS.activate,
+    }).code;
+  } finally {
+    if (watch) seen = watch.stop(t0);
+  }
+  const ms = Date.now() - t0;
+  return {
+    code,
+    ms,
+    ...seen,
+    ...judgeActivate({ code, ms, controls: seen.controls }),
+  };
+}
+
 export async function hubLeg(ctx) {
   if (!ctx.den2) return skip("needs-den2", "the bed gives no ctx.den2");
   const step = stepper(ctx, "hub leg");
@@ -195,13 +223,11 @@ export async function hubLeg(ctx) {
           `workspace create ${WS}: ${mk.code} ${mkSaid.trim().slice(0, 160)}`,
         ),
       };
-    const act = await step("workspace activate", () =>
-      d2.cli(["workspace", "activate", WS]),
-    );
-    if (act.code !== 0)
+    out.activate = await step("workspace activate", () => timedActivate(d2));
+    if (!out.activate.pass)
       return {
         ...out,
-        ...fail("project", `workspace activate ${WS}: ${act.code}`),
+        ...fail("project", `workspace activate ${WS}: ${out.activate.why}`),
       };
     addTester(d2);
     const lead = d2.agent(LEAD, { workspace: WS });
@@ -672,6 +698,13 @@ export function bedRows(b) {
 }
 
 export function hubRows(h) {
+  const rows = hubClauseRows(h);
+  if (h?.activate)
+    for (const x of rows) x.detail += `; ${activateLine(h.activate)}`;
+  return rows;
+}
+
+function hubClauseRows(h) {
   const at = (i) => clauses[8 + i];
   const ALL = [0, 1, 2, 3, 4];
   const skipped = (why, detail) =>
