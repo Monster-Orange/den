@@ -187,13 +187,14 @@ describe("issue 2732: check 750 times every setup step and budgets for its waits
       agentsRunning: 30000,
       hubIdentity: 20000,
       groupsRead: 20000,
+      activate: 180000,
       heldRestart: 30000,
       mcpFailedPoll: 20000,
       heldMarkPoll: 60000,
       groupsOffSleeps: 2000 + 2000,
     };
     const sum = Object.values(waits).reduce((a, b) => a + b, 0);
-    expect(sum).toBe(204000);
+    expect(sum).toBe(384000);
     expect(run.timeoutMs).toBeGreaterThanOrEqual(sum);
   });
 });

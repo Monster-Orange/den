@@ -1,4 +1,5 @@
 import { agentPagePath } from "../shared/agent-links.js";
+import { setLineRelay } from "./queued-line.js";
 import { HeldItems, tapHeld } from "./hub-held-items.js";
 import { hubTellsAgents } from "./hub-url.js";
 import path from "node:path";
@@ -625,6 +626,7 @@ export function deliveryAckHeld(): boolean {
 
 export async function startDeliveries(o: StartOpts): Promise<void> {
   lastOpts = o;
+  setLineRelay(relayMessage);
   stopDeliveries();
   const l = await ensureLoop(o);
   const at = await hubAndToken().catch(() => null);

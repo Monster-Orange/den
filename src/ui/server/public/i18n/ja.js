@@ -1004,6 +1004,13 @@
     "err.signin.other": "その他の方法({cmd} による一回限りのリンク)",
     "err.signin.otherStep":
       "{host} で(このコンピューターではありません)次を実行し、表示されたリンクをこのブラウザで開きます:",
+    "err.signin.whereAway":
+      "{host} で、または ssh で接続して、これを実行します。表示されたリンクをこのブラウザーで開きます。",
+    "err.signin.sshFirst": "{host} にいない場合は、先に接続します:",
+    "err.signin.code.too_many_requests":
+      "このアドレスからのサインイン要求が多すぎます。1 分待ってから、もう一度お試しください。",
+    "err.signin.code.too_many_waiting":
+      "承認を待っているデバイスが多すぎます。数分待ってから、もう一度お試しください。",
     "err.signin.whereLocal":
       "{name} はこのコンピューターで動いています。このブラウザがあなたであることを確認するため、一度サインインしてください。サインインは続きます。",
     "err.signin.step1Local": "このコンピューターのターミナルで次を実行します:",
@@ -1039,6 +1046,9 @@
     "err.signin.confirmLead":
       "{host} で web login が表示したコードを入力してください:",
     "err.signin.confirmGo": "サインイン",
+    "err.signin.codeLabel": "サインインコード",
+    "err.signin.codeProgress": "{total} 文字中 {n} 文字入力済み",
+    "err.signin.codeChecking": "確認しています…",
     "err.signin.confirmWrong":
       "コードが正しくありません。web login の表示を確認して、もう一度お試しください。",
     "err.signin.confirmBusy":
@@ -2423,7 +2433,9 @@
     "pair.from": "{client} から、{host} を求めています（{time}）。",
     "pair.fromNamed":
       "{client}（自称 {name}）から、{host} を求めています（{time}）。",
-    "pair.unknownAddr": "Den が確認できなかったアドレス",
+    "pair.fromUnseen": "{host} を求めています（{time}）。",
+    "pair.fromUnseenNamed":
+      "{name} と名乗り、{host} を求めています（{time}）。",
     "pair.unexpected":
       "今ほかのコンピューターでサインインしようとしていないなら、拒否してください。",
     "pair.codeLabel": "そのコンピューターに表示されているコードを入力",
