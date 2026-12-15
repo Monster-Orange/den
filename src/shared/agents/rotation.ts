@@ -32,6 +32,8 @@ export interface RotationState {
   waitingOn?: number;
   leftRunning?: LeftRunning[];
   leftAsked?: boolean;
+  resumedByPerson?: boolean;
+  resumeBase?: number;
 }
 
 export interface LeftRunning {
@@ -147,6 +149,8 @@ export function readRotation(filesDir: string): RotationState | null {
   if (typeof o.waitingSince === "string") s.waitingSince = o.waitingSince;
   if (count(o.waitingOn)) s.waitingOn = count(o.waitingOn);
   if (o.leftAsked === true) s.leftAsked = true;
+  if (o.resumedByPerson === true) s.resumedByPerson = true;
+  if (count(o.resumeBase)) s.resumeBase = count(o.resumeBase);
   const left = leftOf(o.leftRunning);
   if (left) s.leftRunning = left;
   return s;
@@ -249,6 +253,17 @@ export function launchRotation(
   }
   writeRotation(filesDir, s);
   return s;
+}
+
+export function countAgain(filesDir: string): void {
+  const s = readRotation(filesDir);
+  if (!s) return;
+  writeRotation(filesDir, {
+    ...(s.conversation !== undefined ? { conversation: s.conversation } : {}),
+    compactions: 0,
+    after: s.after,
+    resumedByPerson: true,
+  });
 }
 
 export function noteCompaction(
@@ -523,13 +538,13 @@ export function rotationInfo(
   ) {
     delete s.due;
   }
-  const merged = policy
-    ? policy.onPrMerged && policy.standing !== false
-    : true;
+  const merged = policy ? policy.onPrMerged && policy.standing !== false : true;
   if (!merged && s.due === "pr-merged") delete s.due;
   const due =
     dueFor(s) ??
-    (s.after > 0 && merged && rec.outcome?.prMerged ? "pr-merged" : undefined);
+    (s.after > 0 && merged && rec.outcome?.prMerged && !read.resumedByPerson
+      ? "pr-merged"
+      : undefined);
   const h = due
     ? readHandoff(files)
     : { status: "missing" as const, problems: [] };
