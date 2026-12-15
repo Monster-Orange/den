@@ -147,7 +147,9 @@ export function frameComplete(
     m = x;
     if (x[0] === "") re.lastIndex++;
   }
-  return !!m && BOX_END.test(screen.slice(m.index + m[0].length));
+  if (!m) return true;
+  if (!/[─━]{3,}[ \t]*$/u.test(screen.slice(0, m.index))) return true;
+  return BOX_END.test(screen.slice(m.index + m[0].length));
 }
 
 async function anyLook(
