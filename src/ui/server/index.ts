@@ -71,6 +71,7 @@ import {
   notificationDeps,
 } from "../../notifications/notification-service.js";
 import type { UpdateWait } from "../../updates/update-check.js";
+import { gateHolderDeps } from "./gate-holder.js";
 
 import {
   isUpdateAsk,
@@ -10835,14 +10836,10 @@ void CRASH_GATE.then(() => {
         m.startGateNotices({
           store: gates,
           docker: realDocker(),
-          install: path.resolve(getStateDir()),
-          projectOf: (agent) =>
-            readAgentRecord(getStateDir(), agent)?.workspace ?? null,
           relay: async (dv) =>
             (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
-          bell: (n) => {
-            notificationDeps().store.add(n);
-          },
+          bell: (n) => void notificationDeps().store.add(n),
+          ...gateHolderDeps(),
           log: (l) => serverLog(`  ${l}`, "warn"),
         }),
       );

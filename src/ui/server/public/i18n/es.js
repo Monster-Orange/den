@@ -1376,6 +1376,12 @@
       "Una prueba en espera conserva su lugar este tiempo después de terminar, en minutos",
     "set.server.gate_waiter_return.d":
       "Cuando una prueba en espera termina sin ceder su lugar (un reinicio, o su ventana cerrada), su lugar en la fila se conserva este tiempo. Si se ejecuta de nuevo, recupera su lugar. Después, el lugar se libera y la prueba lo dice la próxima vez que pide turno. 0: se libera al instante. __DEN_CLI__ gate settings --waiter-return-minutes 10",
+    "set.server.gate_holder_silent":
+      "La prueba muda de un titular detenido se termina tras, en minutos",
+    "set.server.gate_holder_silent.d":
+      "Un agente detenido o esperando en un diálogo, con una prueba que pasó el doble de su estimación y lleva este tiempo sin salida, pierde su turno: Den detiene la orden y empieza el siguiente. __DEN_CLI__ gate settings --holder-silent-minutes 10",
+    "bell.m.gateGivenBack":
+      'Den terminó el turno {kind} "{label}" de {name}: el titular estaba detenido y la prueba se pasó.',
     "set.server.gate_class_order": "Clases de turno, de mayor a menor",
     "set.server.gate_class_order.d":
       "Separadas por comas, por ejemplo release, lane, other. Una ejecución en espera de una clase mayor empieza antes; dentro de una clase, por orden de llegada. Una ejecución que tiene su turno nunca se detiene. Vacío: orden de llegada para todas. __DEN_CLI__ gate settings --class-order release,lane,other",
