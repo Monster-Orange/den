@@ -1,6 +1,3 @@
-// The suggestions menu: a person types "/" as the first character of a text
-// box and picks from a short list without leaving the box. The host owns the
-// box, the rows and the words; the kit owns the keys, the focus and the place.
 export const LIMIT = 50;
 const GAP = 4;
 const EDGE = 8;
@@ -8,7 +5,6 @@ const WAIT = 300;
 const SAY = 250;
 let seq = 0;
 
-/** Rows for what has been typed after the "/", best first. */
 export function match(items, q) {
   const s = q.toLowerCase();
   if (!s) return items;
@@ -27,8 +23,6 @@ export function match(items, q) {
     .map((r) => r[2]);
 }
 
-// The word being typed: from a "/" (or a full-width one) that is the text's
-// first character, up to the caret. Null when there is none.
 function query(ta) {
   if (ta.selectionStart !== ta.selectionEnd) return null;
   const m = /^[/／]([^\s/／]*)$/.exec(ta.value.slice(0, ta.selectionStart));
@@ -51,7 +45,6 @@ function make(label) {
   return { el, list, note };
 }
 
-// Draw the rows and the message line. Every name is set as text, never HTML.
 function paint(p, { state, items, q, on, words }) {
   const all = state === "ok" ? match(items, q) : [];
   const hits = all.slice(0, LIMIT);
@@ -92,9 +85,6 @@ function paint(p, { state, items, q, on, words }) {
   return { hits, total: all.length, text };
 }
 
-/**
- * Add the "/" menu to a text box. Returns { close, refresh, destroy }.
- */
 export function wireSuggestions(ta, { label, load, insert, words, onPick }) {
   const p = make(label);
   const sr = document.createElement("div");
@@ -110,7 +100,7 @@ export function wireSuggestions(ta, { label, load, insert, words, onPick }) {
   let shut = false; // closed for this "/" by Esc or a choice
   let on = 0;
   let hits = [];
-  let state = "idle"; // idle | loading | ok | error
+  let state = "idle";
   let items = [];
   let side = "above";
   let wait = 0;
@@ -241,8 +231,6 @@ export function wireSuggestions(ta, { label, load, insert, words, onPick }) {
     ta.focus();
     ta.setSelectionRange(0, end);
     const t = insert(item);
-    // execCommand keeps Undo and fires the box's own input event; the
-    // fallback does the same by hand where it is missing.
     if (!document.execCommand("insertText", false, t)) {
       ta.setRangeText(t, 0, end, "end");
       ta.dispatchEvent(new Event("input", { bubbles: true }));
@@ -251,8 +239,6 @@ export function wireSuggestions(ta, { label, load, insert, words, onPick }) {
     onPick?.(item);
   }
 
-  // The host may clear the box without an input event (a message box does
-  // after a send): the next "/" is a new one.
   listen(ta, "beforeinput", () => {
     if (!startsWithSlash(ta)) {
       shut = false;
@@ -297,7 +283,6 @@ export function wireSuggestions(ta, { label, load, insert, words, onPick }) {
   });
   const at = (e) =>
     [...p.list.children].indexOf(e.target.closest?.(".den-sugg-i"));
-  // The box keeps the focus: a press on the menu never moves it.
   listen(p.el, "pointerdown", (e) => {
     if (e.pointerType === "mouse") e.preventDefault();
   });
@@ -330,13 +315,11 @@ export function wireSuggestions(ta, { label, load, insert, words, onPick }) {
 
   return {
     close,
-    /** Drop the rows, for when the agent or its skills change. */
     refresh() {
       state = "idle";
       items = [];
       if (open) void fetchRows();
     },
-    /** Take the menu off the box and the page. */
     destroy() {
       gone = true;
       ask++;

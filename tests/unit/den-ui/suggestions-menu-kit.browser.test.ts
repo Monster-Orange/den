@@ -27,7 +27,6 @@ afterAll(async () => {
   await closeBrowserSuite({ browsers: Object.values(browsers) });
 }, 60_000);
 
-// The words are codes, so the tests assert which line is shown, never English.
 const PAGE = (mode: string) => `<!doctype html>
 <html lang="en"${mode ? ` data-mode="${mode}"` : ""}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -108,7 +107,7 @@ async function openPage(
   return p;
 }
 
-const OPEN = ".den-sugg:popover-open";
+const OPEN = "[data-state]:popover-open";
 const isOpen = (p: Page) =>
   p
     .locator(OPEN)
@@ -119,9 +118,13 @@ const waitOpen = (p: Page) =>
     () => true,
     () => false,
   );
-// Gives a closing menu time to show itself if it were going to.
 const stillShut = async (p: Page) => {
-  await p.waitForTimeout(450);
+  await p.evaluate(
+    () =>
+      new Promise<void>((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => r())),
+      ),
+  );
   return !(await isOpen(p));
 };
 const active = (p: Page) => p.evaluate(() => document.activeElement?.id ?? "");
@@ -178,7 +181,6 @@ for (const engine of ["chromium", "webkit"])
       await expect(
         p.locator("#ta").getAttribute("aria-autocomplete"),
       ).resolves.toBe("list");
-      // The full-width slash opens it once composing has ended, and not before.
       await p.keyboard.press("Escape");
       await clear(p);
       await p.evaluate(() => {
@@ -220,11 +222,10 @@ for (const engine of ["chromium", "webkit"])
       await p.keyboard.type("rel");
       await p.waitForFunction(
         () =>
-          document.querySelectorAll(".den-sugg:popover-open [role=option]")
+          document.querySelectorAll("[data-state]:popover-open [role=option]")
             .length === 1,
       );
       await expect(on(p)).resolves.toEqual(["i:acme:release-notes"]);
-      // Text after the caret stays.
       await p.keyboard.press("Escape");
       await p.evaluate(() => {
         const t = document.getElementById("ta") as HTMLTextAreaElement;
@@ -236,7 +237,7 @@ for (const engine of ["chromium", "webkit"])
       await p.keyboard.type("rel");
       await p.waitForFunction(
         () =>
-          document.querySelectorAll(".den-sugg:popover-open [role=option]")
+          document.querySelectorAll("[data-state]:popover-open [role=option]")
             .length === 1,
       );
       const before = await p.evaluate(
@@ -290,7 +291,6 @@ for (const engine of ["chromium", "webkit"])
           () => (document.getElementById("dlg") as HTMLDialogElement).open,
         ),
       ).resolves.toBe(false);
-      // The host clears the box in script, with no input event: the next "/" is a new one.
       await p.evaluate(() => {
         (document.getElementById("dlg") as HTMLDialogElement).showModal();
         (document.getElementById("dta") as HTMLTextAreaElement).value = "";
@@ -324,7 +324,7 @@ for (const engine of ["chromium", "webkit"])
       await p.waitForFunction(
         () =>
           document
-            .querySelector(".den-sugg:popover-open")
+            .querySelector("[data-state]:popover-open")
             ?.getAttribute("data-state") === "loading",
       );
       await p.keyboard.press("Enter");
@@ -385,12 +385,26 @@ for (const engine of ["chromium", "webkit"])
       if (skip()) return;
       const p = await open();
       await setup(p, { delay: 100 });
+      await p.evaluate(() => {
+        const seen: string[] = [];
+        (window as unknown as { seen: string[] }).seen = seen;
+        new MutationObserver((ms) =>
+          ms.forEach((m) =>
+            seen.push((m.target as Element).getAttribute("data-state") ?? ""),
+          ),
+        ).observe(document.body, {
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["data-state"],
+        });
+      });
       await p.focus("#ta");
       await p.keyboard.type("/");
-      await p.waitForTimeout(150);
-      expect(await p.locator(".den-sugg[data-state=loading]").count()).toBe(0);
       await expect(waitOpen(p)).resolves.toBe(true);
       await expect(state(p)).resolves.toBe("ok");
+      await expect(
+        p.evaluate(() => (window as unknown as { seen: string[] }).seen),
+      ).resolves.not.toContain("loading");
       await clear(p);
       await p.keyboard.press("Escape");
       await clear(p);
@@ -399,21 +413,21 @@ for (const engine of ["chromium", "webkit"])
       await p.waitForFunction(
         () =>
           document
-            .querySelector(".den-sugg:popover-open")
+            .querySelector("[data-state]:popover-open")
             ?.getAttribute("data-state") === "loading",
       );
       await setup(p, { mode: "fail", delay: 0 });
       await p.waitForFunction(
         () =>
           document
-            .querySelector(".den-sugg:popover-open")
+            .querySelector("[data-state]:popover-open")
             ?.getAttribute("data-state") === "error",
       );
       await p.keyboard.type("z");
       await p.waitForFunction(
         () =>
           document
-            .querySelector(".den-sugg:popover-open")
+            .querySelector("[data-state]:popover-open")
             ?.getAttribute("data-state") === "error",
       );
       expect(await state(p)).not.toBe("none");
@@ -432,7 +446,7 @@ for (const engine of ["chromium", "webkit"])
       await p.waitForFunction(
         () =>
           /count:60 w:more/.test(
-            document.querySelector("#ta + .den-sugg-sr")?.textContent ?? "",
+            document.querySelector("#ta + [role=status]")?.textContent ?? "",
           ),
         null,
         { timeout: 3_000 },
@@ -453,7 +467,7 @@ for (const engine of ["chromium", "webkit"])
       await p.keyboard.type("rel");
       await p.waitForFunction(
         () =>
-          document.querySelectorAll(".den-sugg:popover-open [role=option]")
+          document.querySelectorAll("[data-state]:popover-open [role=option]")
             .length === 1,
       );
       const m = await p.locator(OPEN).boundingBox();
@@ -505,10 +519,12 @@ for (const engine of ["chromium", "webkit"])
       await expect(waitOpen(p)).resolves.toBe(true);
       const got = await p.evaluate(() => {
         const m = document
-          .querySelector(".den-sugg:popover-open")!
+          .querySelector("[data-state]:popover-open")!
           .getBoundingClientRect();
         const hs = [
-          ...document.querySelectorAll(".den-sugg:popover-open [role=option]"),
+          ...document.querySelectorAll(
+            "[data-state]:popover-open [role=option]",
+          ),
         ].map((o) => o.getBoundingClientRect().height);
         return {
           left: m.left,
@@ -534,10 +550,10 @@ for (const engine of ["chromium", "webkit"])
       const got = await p.evaluate(() => ({
         pwned: (window as unknown as { pwned?: number }).pwned ?? null,
         inner: document.querySelectorAll(
-          ".den-sugg:popover-open [role=option] *:not(span)",
+          "[data-state]:popover-open [role=option] *:not(span)",
         ).length,
         name: document.querySelector(
-          ".den-sugg:popover-open [role=option] span",
+          "[data-state]:popover-open [role=option] span",
         )?.textContent,
       }));
       expect(got.pwned).toBeNull();
@@ -573,7 +589,6 @@ for (const engine of ["chromium", "webkit"])
                 type: "tag",
                 values: ["wcag2a", "wcag2aa", "best-practice"],
               },
-              // Page-level rules: the host page, not the menu, has the heading and the landmarks.
               rules: {
                 region: { enabled: false },
                 "page-has-heading-one": { enabled: false },
@@ -583,7 +598,9 @@ for (const engine of ["chromium", "webkit"])
           });
           expect(ids).toEqual([]);
           await expect(
-            p.locator("[role=listbox]").first().getAttribute("aria-label"),
+            p
+              .getByRole("listbox", { name: "Skills" })
+              .getAttribute("aria-label"),
           ).resolves.not.toBeNull();
           await p.context().close();
         });
