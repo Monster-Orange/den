@@ -64,7 +64,7 @@ for (const id of ["top", "ta", "dta"]) {
   const t = document.getElementById(id);
   t.addEventListener("input", () => window.inputs++);
   t.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { window.sent++; e.preventDefault(); } });
-  window.ctl[id] = wireSuggestions(t, { label: "Skills", load, insert: (i) => "/" + i.label + " ", words: W, onPick: (i) => window.picked.push(i.id) });
+  window.ctl[id] = wireSuggestions(t, { label: "Skills", load, insert: (i) => "/" + i.label + (state.noSpace ? "" : " "), words: W, onPick: (i) => window.picked.push(i.id) });
 }
 window.ready = true;
 </script></body></html>`;
@@ -737,6 +737,70 @@ for (const engine of ["chromium", "webkit"])
       await p.keyboard.type("/");
       await expect(waitOpen(p)).resolves.toBe(true);
       await expect(value(p)).resolves.toBe("/");
+      await p.context().close();
+    });
+
+    it("refresh() in the first 300 ms of a load still opens the menu, with a second load", async () => {
+      if (skip()) return;
+      const p = await open();
+      await setup(p, { delay: 600 });
+      await p.focus("#ta");
+      await p.keyboard.type("/");
+      await p.evaluate(() =>
+        (
+          window as unknown as { ctl: { ta: { refresh(): void } } }
+        ).ctl.ta.refresh(),
+      );
+      await expect(waitOpen(p)).resolves.toBe(true);
+      await expect(state(p)).resolves.toBe("ok");
+      expect(
+        await p.evaluate(() => (window as unknown as { loads: number }).loads),
+      ).toBe(2);
+      await p.context().close();
+    });
+
+    it("Escape closes the menu without reaching a listener on the page", async () => {
+      if (skip()) return;
+      const p = await open();
+      await p.evaluate(() => {
+        const seen: string[] = [];
+        (window as unknown as { escapes: string[] }).escapes = seen;
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") seen.push((e.target as Element).id);
+        });
+      });
+      await p.focus("#ta");
+      await p.keyboard.type("/");
+      await expect(waitOpen(p)).resolves.toBe(true);
+      await p.keyboard.press("Escape");
+      await expect(isOpen(p)).resolves.toBe(false);
+      await expect(
+        p.evaluate(() => (window as unknown as { escapes: string[] }).escapes),
+      ).resolves.toEqual([]);
+      await p.keyboard.press("Escape");
+      await expect(
+        p.evaluate(() => (window as unknown as { escapes: string[] }).escapes),
+      ).resolves.toEqual(["ta"]);
+      await p.context().close();
+    });
+
+    it("a choice whose text has no space after it leaves the menu shut", async () => {
+      if (skip()) return;
+      const p = await open();
+      await p.evaluate(() => {
+        (window as unknown as { state: { noSpace: boolean } }).state.noSpace =
+          true;
+      });
+      await p.focus("#ta");
+      await p.keyboard.type("/rel");
+      await p.waitForFunction(
+        () =>
+          document.querySelectorAll("[data-state]:popover-open [role=option]")
+            .length === 1,
+      );
+      await p.keyboard.press("Enter");
+      await expect(value(p)).resolves.toBe("/acme:release-notes");
+      await expect(stillShut(p)).resolves.toBe(true);
       await p.context().close();
     });
 
