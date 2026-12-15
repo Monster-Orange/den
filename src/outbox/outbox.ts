@@ -1,8 +1,15 @@
+export type Sender =
+  | { kind: "person" }
+  | { kind: "agent"; name: string }
+  | { kind: "hub" }
+  | { kind: "den" };
+
 export type MsgState = "waiting" | "handed" | "delivered" | "sent-not-confirmed" | "failed";
 
 export type OutboxMsg = {
   id: string;
   text: string;
+  sender: Sender;
   state: MsgState;
   reason?: string;
   detail?: string;
@@ -86,13 +93,14 @@ export const createOutbox = (opts: OutboxOptions) => {
       if (detail) m.detail = detail;
     });
 
-  const send = (agent: string, text: string): string => {
+  const send = (agent: string, text: string, sender: Sender): string => {
     const state = opts.store.load();
     const id = newId();
     const incarnation = opts.incarnation?.(agent);
     (state[agent] ??= []).push({
       id,
       text,
+      sender,
       state: "waiting",
       handovers: 0,
       createdAt: now(),

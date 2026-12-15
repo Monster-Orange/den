@@ -7,6 +7,7 @@ import { createOutbox, type OutboxState, type Route } from "../../../src/outbox/
 import { typingRoute, type TypingDeps } from "../../../src/outbox/typing-route.js";
 
 const ROOT = path.resolve(__dirname, "../../..");
+const PERSON = { kind: "person" } as const;
 const A = "agent-1";
 const tmps: string[] = [];
 afterAll(() => tmps.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
@@ -67,14 +68,14 @@ describe("a stopped agent that cannot be resumed (2898 point 8)", () => {
   it("fails its messages with the reason instead of waiting for ever", async () => {
     const { d, typed } = typeDeps({ state: async () => "stopped", resumable: () => false });
     const o = createOutbox({ store: mem(), routes: [typingRoute(d)], newId: () => "m1" });
-    o.send(A, "one"); await o.tick(A);
+    o.send(A, "one", PERSON); await o.tick(A);
     expect(typed).toEqual([]);
     expect(o.status(A)[0]).toMatchObject({ state: "failed", reason: "no-route", detail: "agent-not-resumable" });
   });
   it("but keeps them waiting when it can be resumed", async () => {
     const { d } = typeDeps({ state: async () => "stopped", resumable: () => true });
     const o = createOutbox({ store: mem(), routes: [typingRoute(d)], newId: () => "m1" });
-    o.send(A, "one"); await o.tick(A);
+    o.send(A, "one", PERSON); await o.tick(A);
     expect(o.status(A)[0].state).toBe("waiting");
   });
 });
@@ -85,7 +86,7 @@ describe("a new agent that reuses an id (2898 point 9)", () => {
     const sent: string[] = [];
     const r: Route = { id: "r", canConfirm: false, ready: async () => true, handOver: async (_a, id) => { sent.push(id); return { ok: true }; }, seen: async () => false };
     const o = createOutbox({ store: mem(), routes: [r], newId: () => "m1", incarnation: () => record });
-    o.send(A, "for the old one");
+    o.send(A, "for the old one", PERSON);
     record = "rec-new";
     await o.tick(A);
     expect(sent).toEqual([]);
@@ -95,7 +96,7 @@ describe("a new agent that reuses an id (2898 point 9)", () => {
     const seen: (string | undefined)[] = [];
     const { d } = typeDeps({ incarnation: () => "rec-1", type: async (_a, _x, rec) => { seen.push(rec); return true; } });
     const o = createOutbox({ store: mem(), routes: [typingRoute(d)], newId: () => "m1", incarnation: () => "rec-1" });
-    o.send(A, "one"); await o.tick(A);
+    o.send(A, "one", PERSON); await o.tick(A);
     expect(seen).toEqual(["rec-1"]);
   });
 });
