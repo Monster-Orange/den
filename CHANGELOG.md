@@ -21,6 +21,7 @@ config and manifest changes a distribution must make to move to it under
 - Install replaces a `PATH` command it wrote for an install that is gone, when it sits earlier on the `PATH` than the folder it would pick (issue 2778). It was reported as someone else's file and left broken.
 - The pop-up that approves a waiting computer opens even when its helper files fail to load (issue 2805). It shows a plain code field, as it did before the code boxes.
 - Once Den is connected to Hub, the company name is Hub's (issue 2022): the page header no longer shows the edge's short id on a new install, and a rename in Hub follows within a few minutes. It wins over `org.title`. Disconnecting goes back to the local name.
+- Pressing Show runs just as a page opens no longer shuts the runs dock again (issue 2680). The page's first read of your saved settings could answer after the press and put the old closed state back. A dock you opened or resized is kept.
 
 ## [0.4.113] - 2026-12-15
 
