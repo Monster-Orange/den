@@ -36,7 +36,6 @@
   ],
   "subjects": {
     "tests/unit/server/issue-2021-signin-one-way.integration.test.ts": [
-      "src/ui/server/index.ts",
       "src/sign-in/signin-methods.ts",
       "src/sign-in/request-guard.ts",
       "src/shared/cli-command.ts"
@@ -5508,8 +5507,7 @@
       "when": [
         "src/shared/cli-command.ts",
         "src/sign-in/request-guard.ts",
-        "src/sign-in/signin-methods.ts",
-        "src/ui/server/index.ts"
+        "src/sign-in/signin-methods.ts"
       ],
       "run": [
         "tests/unit/server/issue-2021-signin-one-way.integration.test.ts"
