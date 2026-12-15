@@ -117,7 +117,12 @@ async function fileBytes(
         : res.status === 403
           ? "forbidden"
           : "unreachable";
-    throw new HubCallError(kind, `Hub answered ${res.status}`);
+    throw new HubCallError(
+      kind,
+      `Hub answered ${res.status}`,
+      undefined,
+      res.status,
+    );
   }
   return new Uint8Array(await res.arrayBuffer());
 }
@@ -128,9 +133,11 @@ async function fetchFiles(
   hub: Hub,
   skill: HubSkill,
   opts: Opts,
+  stopped: boolean,
 ): Promise<SkippedWhy | null> {
   for (const f of skill.files) {
     if (fs.existsSync(hubBlobFile(stateDir, skill.key, f.sha256))) continue;
+    if (stopped) return "file_failed";
     const bytes = await fileBytes(base, hub, f.sha256, opts);
     if (!bytes) return "file_missing";
     const got = createHash("sha256").update(bytes).digest("hex");
@@ -139,6 +146,11 @@ async function fetchFiles(
   }
   return null;
 }
+
+const hubGaveNoAnswer = (e: unknown) =>
+  !(e instanceof HubCallError) ||
+  e.kind === "rejected" ||
+  e.kind === "forbidden";
 
 async function keepRows(
   stateDir: string,
@@ -160,16 +172,17 @@ async function keepRows(
   const skills: HubSkill[] = [];
   const skipped: { skill: string; why: SkippedWhy }[] = [];
   let failure: unknown = null;
+  let stopped = false;
   for (const row of list(body.skills).slice(0, MAX_SKILLS)) {
     const skill = parseRow(row, key);
     const id = String(record(row).skill ?? "");
     let why: SkippedWhy | null = "bad_row";
-    if (skill && failure) why = "file_failed";
-    else if (skill)
+    if (skill)
       try {
-        why = await fetchFiles(stateDir, base, hub, skill, opts);
+        why = await fetchFiles(stateDir, base, hub, skill, opts, stopped);
       } catch (e) {
-        failure = e;
+        failure ??= e;
+        stopped ||= hubGaveNoAnswer(e);
         why = "file_failed";
       }
     if (!why) skills.push(skill!);

@@ -223,37 +223,72 @@ describe("issue 2763: company skills are fetched and kept", () => {
     },
   );
 
-  it("after the first file fails it asks for no more files, and keeps the copies it holds", async () => {
-    const dir = state();
-    await sync(dir, hub([skill("a", 1), skill("b", 1), skill("c", 1)]));
-    const h = hub([skill("a", 2), skill("b", 2), skill("c", 2)], {
-      failFile: { body: "a v2", status: 500 },
-      recalled: [{ skill: "acme:c", version: 1 }],
-    });
-    const r = await sync(dir, h);
-    expect(r).toMatchObject({ state: "unreachable" });
-    expect(h.asked.filter((u) => u.includes("/files/"))).toHaveLength(1);
-    expect(offered(dir)).toEqual(["acme:a@1", "acme:b@1"]);
-  });
+  const files = (asked: string[]) => asked.filter((u) => u.includes("/files/"));
 
-  it("a file timing out ends the downloads the same way", async () => {
-    const dir = state();
-    await sync(dir, hub([skill("a", 1), skill("b", 1)]));
+  const noAnswer = (rows: ReturnType<typeof skill>[]) => {
     const asked: string[] = [];
     const f = (async (url: string) => {
       asked.push(String(url));
       if (String(url).includes("/files/"))
         throw new DOMException("timed out", "TimeoutError");
-      const rows = [skill("a", 2), skill("b", 2)].map(
-        ({ bodies: _b, ...row }) => row,
-      );
       return new Response(
-        JSON.stringify({ skills: rows, personas: [], recalled: [] }),
+        JSON.stringify({
+          skills: rows.map(({ bodies: _b, ...row }) => row),
+          personas: [],
+          recalled: [],
+        }),
       );
     }) as unknown as typeof fetch;
-    const r = await syncHubSkills(dir, HUB, { fetch: f });
+    return { fetch: f, asked };
+  };
+
+  it("a file refused with 403 ends the downloads, keeps the copies it holds and still drops a recalled one", async () => {
+    const dir = state();
+    await sync(dir, hub([skill("a", 1), skill("b", 1), skill("c", 1)]));
+    const h = hub([skill("a", 2), skill("b", 2), skill("c", 2)], {
+      failFile: { body: "a v2", status: 403 },
+      recalled: [{ skill: "acme:c", version: 1 }],
+    });
+    const r = await sync(dir, h);
+    expect(r).toMatchObject({ state: "forbidden" });
+    expect(files(h.asked)).toHaveLength(1);
+    expect(offered(dir)).toEqual(["acme:a@1", "acme:b@1"]);
+  });
+
+  it("a file timing out ends the downloads", async () => {
+    const dir = state();
+    await sync(dir, hub([skill("a", 1), skill("b", 1)]));
+    const h = noAnswer([skill("a", 2), skill("b", 2)]);
+    const r = await syncHubSkills(dir, HUB, { fetch: h.fetch });
     expect(r).toMatchObject({ state: "unreachable" });
-    expect(asked.filter((u) => u.includes("/files/"))).toHaveLength(1);
+    expect(files(h.asked)).toHaveLength(1);
+    expect(offered(dir)).toEqual(["acme:a@1", "acme:b@1"]);
+  });
+
+  it("a file that always answers 500 holds back only its own skill", async () => {
+    const dir = state();
+    await sync(dir, hub([skill("a", 1), skill("b", 1)]));
+    const h = hub([skill("a", 2), skill("b", 2), skill("c", 1)], {
+      failFile: { body: "a v2", status: 500 },
+    });
+    const r = await sync(dir, h);
+    expect(r).toMatchObject({ state: "unreachable" });
+    expect(offered(dir)).toEqual(["acme:a@1", "acme:b@2", "acme:c@1"]);
+  });
+
+  it("after the downloads stop, a skill whose files are all held still follows the new list", async () => {
+    const dir = state();
+    await sync(dir, hub([skill("a", 1), skill("b", 1)]));
+    const narrowed = {
+      ...skill("b", 1),
+      from: [{ kind: "project", name: "shop", workspaces: ["shop"] }],
+    };
+    const h = noAnswer([skill("a", 2), narrowed]);
+    await syncHubSkills(dir, HUB, { fetch: h.fetch });
+    const b = offeredHubSkills(dir).find((x) => x.name === "b");
+    expect(b?.from).toEqual([
+      { kind: "project", name: "shop", workspaces: ["shop"] },
+    ]);
     expect(offered(dir)).toEqual(["acme:a@1", "acme:b@1"]);
   });
 
