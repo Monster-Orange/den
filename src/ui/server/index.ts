@@ -140,6 +140,7 @@ import {
 import * as path from "path";
 import semver from "semver";
 import { edgeProofChecker, holdEdgeTrust } from "../../edge/proof.js";
+import { leaseDir, serverLease } from "../../edge/server-lease.js";
 import { edgeKeyDirs } from "../../edge/key-dirs.js";
 import { registerInstall, registryDir } from "../../shared/install-registry.js";
 import {
@@ -1631,6 +1632,7 @@ import {
   edgeExposure,
   edgeContainer,
   edgeNetworkSubnets,
+  namedContainer,
   runningEdgeServesApi,
   stopEdgeContainer,
 } from "../../edge/exposure.js";
@@ -2254,7 +2256,7 @@ const EDGE_PROOF_CHECK = edgeProofChecker(() => {
     }
     EDGE_DIR = { at: Date.now(), dir };
   }
-  return EDGE_DIR.dir;
+  return serverLease(getDistRoot()) ? leaseDir() : EDGE_DIR.dir;
 });
 let LOCAL_NET = { at: 0, net: localNet() };
 let EDGE_NETS: { address: string; netmask: string }[] = [];
@@ -2270,6 +2272,11 @@ function currentLocalNet(): ReturnType<typeof localNet> {
 }
 const EDGE_PEERS = edgePeerCache({
   read: async () => {
+    const lease = serverLease(getDistRoot());
+    if (lease)
+      return (
+        (await namedContainer(lease.container)) ?? { id: null, addresses: [] }
+      );
     const cfg = edgeIdentity();
     let root = cfg.stateDir;
     try {
@@ -2303,8 +2310,12 @@ function readEdgeNetworks(): void {
   EDGE_PEERS.start();
   let names: string[];
   try {
-    const cfg = readEdgeConfig();
-    names = [edgeNames(cfg.org).network, ...cfg.networks];
+    const lease = serverLease(getDistRoot());
+    if (lease) names = [lease.container];
+    else {
+      const cfg = readEdgeConfig();
+      names = [edgeNames(cfg.org).network, ...cfg.networks];
+    }
   } catch {
     const u = unmanagedEdge();
     if (!u) return;

@@ -49,6 +49,9 @@ import {
 import { revokeAllActorTokens } from "../sign-in/actor-token.js";
 import { engineBin, engineModuleFile } from "../shared/engine.js";
 import { readEdgeConfig, readWebPort } from "./config.js";
+import { portHolder } from "./port-holder.js";
+import { takeWebPort } from "./server-register.js";
+import { sayRefused, sayTaken } from "./server-words.js";
 import { edgeDomains, edgeNames, webRouteHosts } from "./render.js";
 import { containerState } from "./runtime.js";
 import {
@@ -1407,6 +1410,21 @@ async function runWeb(args: string[]): Promise<void> {
   if (options.setupBrowserAccess) {
     setupBrowserAccess();
     return;
+  }
+
+  if (
+    (options.action === "up" || options.action === "restart") &&
+    options.port === configuredPort()
+  ) {
+    const log = (line: string) => console.log(chalk.yellow(line));
+    const taken = await takeWebPort({
+      holder: portHolder,
+      refused: (e) => sayRefused(e, log),
+    });
+    if (taken) {
+      sayTaken(taken, log);
+      options.port = taken.port;
+    }
   }
 
   const addr = readWebUrl();
