@@ -391,6 +391,7 @@ export async function resumeAgent(
           {
             rec: {
               ...base,
+              ...(rec.personaPin ? recordedPersonaFields(persona) : {}),
               ...(permission ? { permission } : {}),
               ...subagentsField(rt, persona, cfg),
               skillPackDirs: (input.skillPacks ?? []).map((x) => x.dir),

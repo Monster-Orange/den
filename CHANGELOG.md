@@ -8,12 +8,20 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- Den keeps a local copy of your company's skills from Den Hub, checking each file, so the copy is there when Hub isn't (issue 2763). Turn on Skills from Hub in Settings and Claude Code agents get them at their next start; a version that carries code is held back. Off by default.
 - Each Coach finding on unclear asks, frequent refusals and polling has an Improve button (issue 2757). It shows the change to the agent's persona, which you can edit; pressing Apply makes it at once, and Undo puts it back. A persona Den or a distribution ships is changed as your own copy. "Tell <agent>" sends the running agent the finding and three examples, and the finding later says whether the number moved.
+
+### Changed
+
+- An agent running as your own or a company Hub persona takes the version Hub now offers on its next resume or relaunch, instead of staying on the version it started with (issue 2763). It keeps its old text if Hub stops offering the persona.
+- In the Start an agent pop-up, the Name and Folder boxes now have a border and padding like the pop-up's other fields, on a phone and a laptop, in light and dark (issue 2827). They and the pop-up's drop-downs use the UI kit's own input style, so the pop-up no longer carries a rule of its own for them. The drop-downs are a little taller (36 px).
 
 ### Fixed
 
+- Install replaces a `PATH` command it wrote for an install that is gone, when it sits earlier on the `PATH` than the folder it would pick (issue 2778). It was reported as someone else's file and left broken.
 - The pop-up that approves a waiting computer opens even when its helper files fail to load (issue 2805). It shows a plain code field, as it did before the code boxes.
 - Once Den is connected to Hub, the company name is Hub's (issue 2022): the page header no longer shows the edge's short id on a new install, and a rename in Hub follows within a few minutes. It wins over `org.title`. Disconnecting goes back to the local name.
+- Pressing Show runs just as a page opens no longer shuts the runs dock again (issue 2680). The page's first read of your saved settings could answer after the press and put the old closed state back. A dock you opened or resized is kept.
 - Hub comments, approvals and finished watches reach an idle agent at once again (issue 2790). A change of the agent's that was waiting for your Allow held every one of them, for hours. A permission or trust dialog, a pause, a busy turn and your draft still hold them.
 
 ## [0.4.113] - 2026-12-15

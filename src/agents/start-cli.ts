@@ -33,7 +33,8 @@ import {
   personas,
   availableOrRefuse,
 } from "./personas-cli.js";
-import { pinnedPersona, recordedPersonaFields } from "./persona-pin.js";
+import { hubSkillsAtLaunch } from "./skills-at-launch.js";
+import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
   type AgentRecord,
@@ -689,6 +690,7 @@ export function launchInput(
     })(),
     rotateAfter: after,
     ...skillPacksFor(d, cfg, persona, id, runtimeId),
+    ...hubSkillsAtLaunch(d, cfg, persona, ws, runtimeId),
     ...(perms.permission ? { permission: perms.permission } : {}),
     ...(perms.allow?.length ? { allow: [...perms.allow] } : {}),
     ...(isServerScope(ws) ? { denToolsAllowed: true } : {}),
@@ -1072,8 +1074,7 @@ export async function startAgent(
   const cfg = agentsConfig(d);
   const all = personas(d, cfg, ws);
   const relaunched = more.rotations && readRecord(d.stateDir(), req.id!);
-  const persona =
-    pinnedPersona(d.stateDir(), relaunched) ?? all.get(req.persona);
+  const persona = personaFor(d, relaunched || null, all, req.persona);
   if (!persona)
     throw usage(
       `${where}: no persona "${req.persona}" (personas: ${[...all.keys()].sort().join(", ")})`,

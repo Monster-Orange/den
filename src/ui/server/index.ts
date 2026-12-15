@@ -9137,12 +9137,7 @@ async function handleRequest(
             cache_seconds: typeof c === "number" ? c : 30,
           };
         })(),
-        hub_delivery_loop:
-          (
-            (user as Record<string, unknown>).hub as
-              | { delivery_loop?: unknown }
-              | undefined
-          )?.delivery_loop !== false,
+        ...hubDeliveryData(user),
         agents_mode_overrides: workspacesOverridingAgentMode(),
         ...serverAgentSettings(),
         ...approvalsSettings(user.approvals, installModeOf(user)),
@@ -9207,6 +9202,7 @@ async function handleRequest(
           hub_allow_tools?: unknown;
           hub_delivery_loop?: unknown;
           hub_delivery_max_queue_days?: unknown;
+          hub_skills?: unknown;
           hub_groups?: unknown;
           hub_url?: unknown;
           agents_default_mode?: unknown;
@@ -9398,6 +9394,7 @@ async function handleRequest(
         const hl = patchHubDeliveryPrefs(user, {
           hub_delivery_loop: body.hub_delivery_loop,
           hub_delivery_max_queue_days: body.hub_delivery_max_queue_days,
+          hub_skills: body.hub_skills,
         });
         if (!hl.ok) return send400(res, hl.error);
         let hubSaved: { before: HubConfig | null; url: string | null } | null =

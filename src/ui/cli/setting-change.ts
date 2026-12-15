@@ -25,10 +25,7 @@ import {
   type SettingCategory,
 } from "../../approvals/approval-policy.js";
 import { patchHubAllowTools, patchHubUrl } from "../../hub-link/hub.js";
-import {
-  patchHubDeliveryLoop,
-  patchHubDeliveryMaxQueueDays,
-} from "../../hub-link/hub-loop.js";
+import { HUB_FIELD_KEYS } from "../../hub-link/hub-loop.js";
 import * as pin from "../../updates/pin-commit-setting.js";
 import { patchAlerts } from "../../notifications/alerts.js";
 import { checkIntent } from "../../shared/agents/permissions.js";
@@ -191,6 +188,7 @@ export const WIDENING_SETTINGS: readonly string[] = [
   "agents.default_mode",
   ...pin.UPDATE_KEYS,
   "hub.allow_tools",
+  "hub.skills",
   "hub.url",
   "embed",
   "embed.origins",
@@ -775,8 +773,7 @@ const FIELD_KEYS: readonly {
   { key: "server_agent.pin_commit", patch: pin.patchPinCommit },
   { key: "server_agent.team_version", patch: pin.patchTeamVersion },
   { key: "hub.allow_tools", patch: patchHubAllowTools },
-  { key: "hub.delivery_loop", patch: patchHubDeliveryLoop },
-  { key: "hub.delivery_max_queue_days", patch: patchHubDeliveryMaxQueueDays },
+  ...HUB_FIELD_KEYS,
   {
     key: "hub.url",
     also: ["hub.token", "hub.mcp_url"],

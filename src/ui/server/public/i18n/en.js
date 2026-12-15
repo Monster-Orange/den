@@ -5467,7 +5467,7 @@
     "set.server.gate_holder_silent.d":
       "An agent that is stopped or waiting on a dialog, with a run past twice its estimate and silent this long, loses its slot: Den stops the command and the next in line starts. __DEN_CLI__ gate settings --holder-silent-minutes 10",
     "bell.m.gateGivenBack":
-      "{name}'s {kind} gate slot \"{label}\" was ended by Den: holder stopped, run overran.",
+      '{name}\'s {kind} gate slot "{label}" was ended by Den: holder stopped, run overran.',
     "set.server.github_watch_interval":
       "GitHub watch: first interval, in seconds",
     "set.server.github_watch_interval.d":
@@ -5602,7 +5602,8 @@
     "ag.keep.why.work": "changes not merged",
     "ag.keep.why.unreadable": "Den can't check for saved work",
     "bell.resume": "Resume",
-    "bell.m.workerEnded": "{name} was ended: its pull requests are merged or closed ({prs})",
+    "bell.m.workerEnded":
+      "{name} was ended: its pull requests are merged or closed ({prs})",
     "busy.agResW": "Resuming {id}…",
     "busy.agResS": "Done: {id} resumed.",
     "busy.agResF": "Couldn't resume {id}.",
@@ -5649,8 +5650,7 @@
 
 (function (m) {
   Object.assign(m.en, {
-    "bell.m.hubFollowed":
-      "Hub moved to {url}",
+    "bell.m.hubFollowed": "Hub moved to {url}",
     "bell.m.hubFollowBadAddress":
       "Hub gave a new address that isn't a plain https address ({url}). Den keeps using the old address.",
     "bell.m.hubFollowNoChallenge":
@@ -5692,8 +5692,7 @@
     "op.removeBody": "Agents started from now on can't read 1Password.",
     "gh.field": "Token (ghp_… or github_pat_…)",
     "gh.removeTitle": "Remove the GitHub token?",
-    "gh.removeBody":
-      "Agents started from now on work as you on GitHub again.",
+    "gh.removeBody": "Agents started from now on work as you on GitHub again.",
     "gh.err.write":
       "Den couldn't write the token file on this machine. Check that the disk isn't full, then save again.",
     "gh.err.token":
@@ -5719,16 +5718,12 @@
     "set.agents.my_order": "My order",
     "set.agents.my_order.d": "Set by dragging on the Agents page.",
     "set.agents.my_order.clear": "Reset my order",
-    "set.agents.list_view":
-      "Agents list view",
+    "set.agents.list_view": "Agents list view",
     "set.agents.list_view.d":
       "Need puts agents that want you first, Project groups them by project, My order keeps the order you set. Pinned agents stay on top in all three.",
-    "set.agents.list_view.o.need":
-      "Need",
-    "set.agents.list_view.o.project":
-      "Project",
-    "set.agents.list_view.o.mine":
-      "My order",
+    "set.agents.list_view.o.need": "Need",
+    "set.agents.list_view.o.project": "Project",
+    "set.agents.list_view.o.mine": "My order",
     "ag.markSeen": "Mark all seen",
     "ag.markedSeen": "{n} finished agents marked seen",
     "ag.markedSeen.one": "{n} finished agent marked seen",
@@ -5738,6 +5733,9 @@
     "ag.fullExit": "Exit full window",
     "ag.fullExitTip": "Exit full window (Esc)",
     "ag.startMore": "More ways to start an agent",
+    "set.agents.hub_skills": "Skills from Hub",
+    "set.agents.hub_skills.d":
+      "On, Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none.",
     "set.agents.hub_delivery_max_queue_days": "Hub items kept for",
     "set.agents.hub_delivery_max_queue_days.d":
       "How many days Den keeps a Hub comment or message waiting for an agent that can't take it yet (stopped, busy, or asking you something): 1 to 365. After that Den drops it and tells you it wasn't delivered. The clock restarts when Den restarts. __DEN_CLI__ config hub.delivery_max_queue_days=7",
@@ -5769,7 +5767,8 @@
 
 (function (m) {
   Object.assign(m.en, {
-    "set.server.team_version": "When the maintainer moves this __DEN_TITLE__ to a new version",
+    "set.server.team_version":
+      "When the maintainer moves this __DEN_TITLE__ to a new version",
     "set.server.team_version.d":
       "Notify me: the bell says so, and you update when you like. Ask, then update: __DEN_TITLE__ asks first, then updates and restarts between your agent's turns. Update by itself: it updates and restarts between your agent's turns. Off: nothing happens. A maintainer's __DEN_TITLE__ follows npm, not this.",
     "set.server.team_version.o.notify": "Notify me",
