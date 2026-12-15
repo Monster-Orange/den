@@ -16,6 +16,10 @@ import {
 } from "../shared/agents/permissions.js";
 import type { Persona } from "../shared/agents/personas.js";
 import type { AgentRecord } from "../shared/agents/records.js";
+import {
+  asksFirst,
+  type TextVersionCfg,
+} from "../shared/agents/hub-text-waits.js";
 
 export function personaHashOf(p: Persona): string | undefined {
   try {
@@ -79,10 +83,6 @@ function waitsForThePerson(
   );
 }
 
-const asksFirst = (cfg?: { skillPacks?: { hub?: unknown[] } }): boolean =>
-  (cfg?.skillPacks?.hub?.[1] as { new_text_versions?: unknown } | null)
-    ?.new_text_versions === "ask";
-
 export function missingPersonaCode(
   stateDir: string,
   personaId: string,
@@ -100,7 +100,7 @@ export function personaFor(
   rec: AgentRecord | null,
   all: Map<string, Persona>,
   asked = rec?.persona ?? "",
-  cfg?: { skillPacks?: { hub?: unknown[] } },
+  cfg?: TextVersionCfg,
 ): Persona | undefined {
   const now = all.get(rec?.persona ?? asked);
   const kept = pinnedPersona(d.stateDir(), rec);

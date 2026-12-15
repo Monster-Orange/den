@@ -3222,6 +3222,18 @@
     "pe.editB": "編集",
     "ap.do.persona_hub_allow":
       "Hub のペルソナ {name} (v{version}) に独自のモードとコマンドを使わせる",
+    "ap.do.persona_hub_allow.text":
+      "{name} v{version} に新しい指示があります",
+    "ap.det.persona_text_allow.added":
+      "「{text}」",
+    "ap.det.persona_text_allow.only":
+      "変わるのは本文だけです。新しい権限は求めません。",
+    "ap.det.persona_text_allow.until":
+      "許可するまで、{agents} は v{on} で起動します。",
+    "ap.det.persona_text_allow.here":
+      "この Den だけで確認します",
+    "pe.hub.what.text":
+      "v{version} の新しい指示",
     "crit.k.persona_hub_allow": "Hub のペルソナのモードとコマンドを許可",
     "ap.det.persona_hub_allow.persona":
       "ペルソナ: {name}、バージョン {version}（Hub）",

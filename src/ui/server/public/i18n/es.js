@@ -3316,6 +3316,18 @@
     "pe.editB": "Editar",
     "ap.do.persona_hub_allow":
       "Dejar que la persona de Hub {name} (v{version}) use su propio modo y sus órdenes",
+    "ap.do.persona_hub_allow.text":
+      "{name} v{version} tiene instrucciones nuevas",
+    "ap.det.persona_text_allow.added":
+      "«{text}»",
+    "ap.det.persona_text_allow.only":
+      "Solo cambia el texto. No pide ningún permiso nuevo.",
+    "ap.det.persona_text_allow.until":
+      "Hasta que lo permitas, {agents} arrancan con la v{on}.",
+    "ap.det.persona_text_allow.here":
+      "Se pregunta solo en este Den",
+    "pe.hub.what.text":
+      "instrucciones nuevas en la v{version}",
     "crit.k.persona_hub_allow":
       "Permitir el modo y las órdenes de una persona de Hub",
     "ap.det.persona_hub_allow.persona":

@@ -3761,6 +3761,7 @@
     var key =
       "ap.do." +
       a.action +
+      (p.newText ? ".text" : "") +
       (p.isNew
         ? ".new"
         : p.activates

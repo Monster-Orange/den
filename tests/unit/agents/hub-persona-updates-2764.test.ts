@@ -2,6 +2,12 @@ import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import { readRecord } from "../../../src/shared/agents/records.js";
+import { resolveAgentsDeps } from "../../../src/agents/deps-cli.js";
+import {
+  checkHubPersonaAllow,
+  runHubPersonaAllow,
+} from "../../../src/agents/hub-persona-allow.js";
+import { hubPane } from "../../../src/hub-link/hub-persona-pane.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { syncHubPersonas } from "../../../src/hub-link/hub-personas.js";
 import {
@@ -128,9 +134,7 @@ describe("2764: Ask me first holds a text-only version", () => {
     const r = await rig();
     askFirst(r, true);
     await startedOn(r, { slug: "scribe", version: 3, body: "SCRIBE-THREE" });
-    await sync(r, () => [
-      { slug: "scribe", version: 4, body: "SCRIBE-FOUR" },
-    ]);
+    await sync(r, () => [{ slug: "scribe", version: 4, body: "SCRIBE-FOUR" }]);
     expect(await restart(r, "hub.scribe")).toBe(0);
     expect(said(r, 1).includes("SCRIBE-THREE")).toBe(true);
     expect(readRecord(r.stateDir, "hub.scribe")).toMatchObject({
@@ -150,9 +154,7 @@ describe("2764: Ask me first holds a text-only version", () => {
     const r = await rig();
     askFirst(r, false);
     await startedOn(r, { slug: "scribe", version: 3, body: "SCRIBE-THREE" });
-    await sync(r, () => [
-      { slug: "scribe", version: 4, body: "SCRIBE-FOUR" },
-    ]);
+    await sync(r, () => [{ slug: "scribe", version: 4, body: "SCRIBE-FOUR" }]);
     expect(await restart(r, "hub.scribe")).toBe(0);
     expect(said(r, 1).includes("SCRIBE-FOUR")).toBe(true);
   });
@@ -162,13 +164,9 @@ describe("2764: a version that is withdrawn stops reaching agents", () => {
   it("the agent restarts on the newest approved version", async () => {
     const r = await rig();
     await startedOn(r, { slug: "scribe", version: 3, body: "SCRIBE-THREE" });
-    await sync(r, () => [
-      { slug: "scribe", version: 4, body: "SCRIBE-FOUR" },
-    ]);
+    await sync(r, () => [{ slug: "scribe", version: 4, body: "SCRIBE-FOUR" }]);
     expect(await restart(r, "hub.scribe")).toBe(0);
-    await sync(r, () => [
-      { slug: "scribe", version: 3, body: "SCRIBE-THREE" },
-    ]);
+    await sync(r, () => [{ slug: "scribe", version: 3, body: "SCRIBE-THREE" }]);
     expect(await restart(r, "hub.scribe")).toBe(0);
     expect(said(r, 2).includes("SCRIBE-THREE")).toBe(true);
     expect(said(r, 2).includes("SCRIBE-FOUR")).toBe(false);
@@ -183,5 +181,68 @@ describe("2764: a version that is withdrawn stops reaching agents", () => {
     await sync(r, () => []);
     expect(await restart(r, "hub.scribe")).toBe(0);
     expect(said(r, 1).includes("SCRIBE-THREE")).toBe(true);
+  });
+});
+
+describe("2764: the person allows a text-only version", () => {
+  const askFirst = (r: Rig) => {
+    r.config.skillPacks = {
+      den: undefined,
+      user: undefined,
+      hub: [null, { new_text_versions: "ask" }],
+    } as typeof r.config.skillPacks;
+  };
+  const ADDED = "mark-added-2764";
+  const waiting = async (): Promise<Rig> => {
+    const r = await rig();
+    askFirst(r);
+    await startedOn(r, { slug: "scribe", version: 3, body: "SCRIBE" });
+    await sync(r, () => [
+      { slug: "scribe", version: 4, body: `SCRIBE\n${ADDED}` },
+    ]);
+    return r;
+  };
+  const pane = (r: Rig) =>
+    hubPane(r.stateDir, { url: HUB.url }, r.config).personas["hub.scribe"];
+
+  it("shows what waits, and on which version the agents stay", async () => {
+    const r = await waiting();
+    expect(pane(r).waits).toEqual({
+      version: 4,
+      on: 3,
+      agents: ["hub.scribe"],
+    });
+  });
+
+  it("asks with the new text and the agents, and allowing gives them it", async () => {
+    const r = await waiting();
+    const d = resolveAgentsDeps(r.deps);
+    const c = checkHubPersonaAllow(d, { id: "hub.scribe" });
+    if (!c.ok) throw new Error(c.error);
+    expect(c.params).toMatchObject({ version: "4", newText: "1" });
+    expect(c.detailKeys?.map((k) => k?.key)).toEqual([
+      "ap.det.persona_text_allow.added",
+      "ap.det.persona_text_allow.only",
+      "ap.det.persona_text_allow.until",
+      "ap.det.persona_text_allow.here",
+    ]);
+    expect(c.detailKeys?.[0]?.vars).toEqual({ text: ADDED });
+    expect(c.detailKeys?.[2]?.vars).toEqual({
+      agents: "hub.scribe",
+      on: "3",
+    });
+    expect((await runHubPersonaAllow(d, c.args)).ok).toBe(true);
+    expect(pane(r).waits).toBeUndefined();
+    expect(await restart(r, "hub.scribe")).toBe(0);
+    expect(said(r, 1).includes(ADDED)).toBe(true);
+  });
+
+  it("has nothing to allow when the setting is auto", async () => {
+    const r = await waiting();
+    r.config.skillPacks = undefined;
+    expect(pane(r).waits).toBeUndefined();
+    expect(
+      checkHubPersonaAllow(resolveAgentsDeps(r.deps), { id: "hub.scribe" }),
+    ).toMatchObject({ ok: false, code: "nothing_to_allow" });
   });
 });

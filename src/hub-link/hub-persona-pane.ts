@@ -5,6 +5,10 @@ import {
   type HubAsk,
   type HubReadStatus,
 } from "../shared/agents/hub-personas.js";
+import {
+  textWait,
+  type TextVersionCfg,
+} from "../shared/agents/hub-text-waits.js";
 import { getStateDir } from "../shared/paths.js";
 import { readUserConfig } from "../shared/den-config.js";
 import { clearHubSkills } from "../shared/agents/hub-skills-store.js";
@@ -23,6 +27,7 @@ export interface HubPanePersona {
   shared?: string[];
   url?: string;
   ask?: Omit<HubAsk, "grant">;
+  waits?: { version: number; on: number; agents: string[] };
 }
 
 export interface HubPane {
@@ -38,6 +43,7 @@ const trimmed = (url: string) => url.replace(/\/+$/, "");
 export function hubPane(
   stateDir: string,
   link: { url: string; company?: string } | null,
+  cfg?: TextVersionCfg,
 ): HubPane {
   if (!link) return { state: "unlinked", personas: {} };
   const status = readHubStatus(stateDir);
@@ -49,7 +55,10 @@ export function hubPane(
   for (const { offer, persona, ask } of offeredHubPersonas(stateDir)) {
     const { slug: _slug, id, ...meta } = offer;
     const { grant: _grant, ...asked } = ask ?? { grant: "" };
+    const wait = textWait(stateDir, cfg, persona);
+    const { added: _added, ...waits } = wait ?? { added: "" };
     personas[persona.id] = {
+      ...(wait ? { waits: waits as HubPanePersona["waits"] } : {}),
       ...meta,
       ...(base && id ? { url: `${base}/${id}` } : {}),
       ...(ask ? { ask: asked as Omit<HubAsk, "grant"> } : {}),
@@ -64,11 +73,18 @@ export function hubPane(
   };
 }
 
-export function currentHubPane(stateDir: string): HubPane {
-  const cfg = readHubConfig();
-  if (!cfg) return hubPane(stateDir, null);
+export function currentHubPane(
+  stateDir: string,
+  cfg?: TextVersionCfg,
+): HubPane {
+  const hub = readHubConfig();
+  if (!hub) return hubPane(stateDir, null);
   const company = readHubBinding(stateDir)?.company;
-  return hubPane(stateDir, { url: cfg.url, ...(company ? { company } : {}) });
+  return hubPane(
+    stateDir,
+    { url: hub.url, ...(company ? { company } : {}) },
+    cfg,
+  );
 }
 
 async function linkedHub(): Promise<{ url: string; token: string } | null> {

@@ -5609,6 +5609,18 @@
       "The email on commits Den makes for the agents. Empty: an agent's commits keep the git email of the repo or the person, and the agents' key still signs them.",
     "ap.do.persona_hub_allow":
       "Let the Hub persona {name} (v{version}) use its own mode and commands",
+    "ap.do.persona_hub_allow.text":
+      "{name} v{version} has new instructions",
+    "ap.det.persona_text_allow.added":
+      "“{text}”",
+    "ap.det.persona_text_allow.only":
+      "Only the text changes. It asks for no new permission.",
+    "ap.det.persona_text_allow.until":
+      "Until you allow it, {agents} start on v{on}.",
+    "ap.det.persona_text_allow.here":
+      "Asked on this Den only",
+    "pe.hub.what.text":
+      "new instructions in v{version}",
     "crit.k.persona_hub_allow": "Allow a Hub persona's mode and commands",
     "ap.det.persona_hub_allow.persona":
       "Persona: {name}, version {version}, from Hub",
