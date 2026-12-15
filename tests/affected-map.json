@@ -45,6 +45,14 @@
       "src/ui/server/public/agent-groups.js",
       "src/ui/server/public/agents-core.js"
     ],
+    "tests/unit/server/project-delete-keep-2871.browser.test.ts": [
+      "src/ui/server/public/project-delete.js",
+      "src/ui/server/public/project-delete-step.js"
+    ],
+    "tests/unit/server/project-delete-unpushed-2871.test.ts": [
+      "src/projects/workspace-routes.ts",
+      "src/projects/unpushed-work.ts"
+    ],
     "tests/unit/server/resume-always-2852.browser.test.ts": [
       "src/ui/server/public/agents-rows.js",
       "src/ui/server/public/agents-bar.js",

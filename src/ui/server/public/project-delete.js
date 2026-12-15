@@ -59,24 +59,9 @@ export async function askDelete(ws, { others = [], agents, onAnswer } = {}) {
   return { sure, choice };
 }
 
-export async function deleteProject(name, { dir = null, others = [] } = {}) {
-  const dT = (k, v) => window.denShell?.t?.(k, v) ?? k;
-  const preview = await fetch(
-    `/api/workspaces/cleanup-preview?name=${encodeURIComponent(name)}`,
-  )
-    .then((r) => r.json())
-    .catch(() => ({ devManaged: [], denManaged: [] }));
+function deleteSteps(preview, dir, dT) {
   const list = (rs) => rs.map((r) => `  • ${r.address}`).join("\n");
-  const found = preview.unpushed ?? {};
-  const fresh = async (scope) => {
-    const again = await fetch(
-      `/api/workspaces/cleanup-preview?name=${encodeURIComponent(name)}`,
-    )
-      .then((r) => r.json())
-      .catch(() => null);
-    return again?.unpushed?.[scope] ?? null;
-  };
-  const steps = [
+  return [
     dir && {
       key: "cleanupDirectory",
       scope: "directory",
@@ -102,6 +87,25 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
       }),
     },
   ].filter(Boolean);
+}
+
+export async function deleteProject(name, { dir = null, others = [] } = {}) {
+  const dT = (k, v) => window.denShell?.t?.(k, v) ?? k;
+  const preview = await fetch(
+    `/api/workspaces/cleanup-preview?name=${encodeURIComponent(name)}`,
+  )
+    .then((r) => r.json())
+    .catch(() => ({ devManaged: [], denManaged: [] }));
+  const found = preview.unpushed ?? {};
+  const fresh = async (scope) => {
+    const again = await fetch(
+      `/api/workspaces/cleanup-preview?name=${encodeURIComponent(name)}`,
+    )
+      .then((r) => r.json())
+      .catch(() => null);
+    return again?.unpushed?.[scope] ?? null;
+  };
+  const steps = deleteSteps(preview, dir, dT);
   const hasAgents = !!preview.agents?.length;
   const choice = {
     cleanupDirectory: false,
