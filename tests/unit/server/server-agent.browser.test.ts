@@ -59,6 +59,20 @@ async function open(
   return p;
 }
 
+const settled = (p: Page) =>
+  p.waitForFunction(
+    () => {
+      const l = document.getElementById("agl");
+      return (
+        !!l &&
+        !l.hasAttribute("aria-busy") &&
+        !l.querySelector("[role=status][aria-label]")
+      );
+    },
+    null,
+    { timeout: 20_000 },
+  );
+
 describe("a fresh Den", () => {
   let s: AgentsPageServer | null = null;
   beforeAll(async () => {
@@ -265,28 +279,17 @@ describe("after setup", () => {
     await p.context().close();
   }, 60_000);
 
-  const listed = async (by: string, at: string) => {
+  const listed = async (by: string, at: string, exited = false) => {
     const p = await open(s!, at, async (pg) => {
       await pg.addInitScript((v) => {
-        try {
-          localStorage.setItem("den-agents-by", v);
-        } catch {
-          /* empty */
-        }
+        localStorage.setItem("den-agents-by", v);
       }, by);
     });
-    await p.waitForFunction(
-      () => {
-        const l = document.getElementById("agl");
-        return (
-          !!l &&
-          !l.hasAttribute("aria-busy") &&
-          !l.querySelector("[role=status][aria-label]")
-        );
-      },
-      null,
-      { timeout: 20_000 },
-    );
+    await settled(p);
+    if (exited)
+      await p
+        .locator("#agl", { hasText: "Exited" })
+        .waitFor({ timeout: 20_000 });
     const n = await p
       .locator("#agl [data-id], #agl button[data-kind]", {
         hasText: "Acme agent",
@@ -297,7 +300,7 @@ describe("after setup", () => {
   };
   const VIEWS = ["need", "project", "mine", "group", "standing"];
 
-  it("a project picked: the server agent is still listed, running, in every view (issue 773, changed)", async () => {
+  it("a project picked: the server agent is still listed, running, in each view the page offers (issue 773, changed)", async () => {
     if (!browser) return;
     const got: Record<string, boolean> = {};
     for (const by of VIEWS) got[by] = await listed(by, "/agents?ws=north");
@@ -310,12 +313,12 @@ describe("after setup", () => {
     });
   }, 180_000);
 
-  it("a project picked: the server agent is still listed once stopped, in every view", async () => {
+  it("a project picked: the server agent is still listed once stopped, in each view the page offers", async () => {
     if (!browser) return;
     for (const pty of s!.made) pty.exit(143);
-    await new Promise((r) => setTimeout(r, 1500));
     const got: Record<string, boolean> = {};
-    for (const by of VIEWS) got[by] = await listed(by, "/agents?ws=north");
+    for (const by of VIEWS)
+      got[by] = await listed(by, "/agents?ws=north", true);
     expect(got).toEqual({
       need: true,
       project: true,
@@ -324,6 +327,37 @@ describe("after setup", () => {
       standing: true,
     });
   }, 180_000);
+
+  it("Remove all stopped neither counts nor removes the server agent", async () => {
+    if (!browser) return;
+    s!.seed({
+      id: "gone-1",
+      persona: "reviewer",
+      workspace: "north",
+      stoppedAt: "2026-11-06T10:00:00.000Z",
+    });
+    const BUTTON = '#agl [data-act="remove-stopped"]';
+    const p = await open(s!, "/agents?ws=north");
+    await settled(p);
+    await p.locator(BUTTON).waitFor({ timeout: 20_000 });
+    expect(await p.locator(BUTTON).getAttribute("data-n")).toBe("1");
+    await p.locator(BUTTON).click();
+    await p.waitForFunction(
+      () => !document.querySelector('#agl [data-act="remove-stopped"]'),
+      null,
+      { timeout: 20_000 },
+    );
+    expect(await p.locator("#agl", { hasText: "Acme agent" }).count()).toBe(1);
+    expect(await p.locator(BUTTON).count()).toBe(0);
+    const all = await open(s!, "/agents");
+    await settled(all);
+    expect(await all.locator("#agl", { hasText: "Acme agent" }).count()).toBe(
+      1,
+    );
+    expect(await all.locator(BUTTON).count()).toBe(0);
+    await all.context().close();
+    await p.context().close();
+  }, 90_000);
 
   it("⌘K has Ask the Acme agent, which opens it", async () => {
     if (!browser) return;
