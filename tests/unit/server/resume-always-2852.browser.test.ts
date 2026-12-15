@@ -57,11 +57,15 @@ async function open(width: number): Promise<Page> {
 }
 
 const row = (p: Page, id: string) =>
-  p.locator(`#agl .agst[data-agent="${id}"]`);
+  p.locator(`#agl [data-agent="${id}"][data-ws]`);
 const acts = (p: Page, id: string) =>
   row(p, id)
-    .locator(".agacts [data-act]")
-    .evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.act));
+    .locator("[data-act]")
+    .evaluateAll((bs) =>
+      bs
+        .map((b) => (b as HTMLElement).dataset.act!)
+        .filter((a) => ["resume", "fresh", "relaunch", "row-more"].includes(a)),
+    );
 const skip = () => !browser && process.env.DEN_SKIP_BROWSER_TESTS === "1";
 
 describe("issue 2852: a rotation that is ready never hides Resume", () => {
@@ -92,15 +96,15 @@ describe("issue 2852: a rotation that is ready never hides Resume", () => {
     const p = await open(1280);
     try {
       await row(p, "rotated-agent").locator('[data-act="row-more"]').click();
-      const menu = p.locator('.den-pop[role="menu"]');
+      const menu = p.getByRole("menu");
       await menu.waitFor();
       const items = await menu
-        .locator(".den-mi")
+        .getByRole("menuitem")
         .evaluateAll((xs) => xs.map((x) => (x.textContent ?? "").trim()));
       expect(items).toContain(enCatalog()["ag.freshHandoff"]);
       await p.keyboard.press("Escape");
-      await row(p, "rotated-agent").locator(".agr").click();
-      const panel = p.locator(".den-agd");
+      await row(p, "rotated-agent").locator("[data-details]").click();
+      const panel = p.getByRole("dialog");
       await panel.waitFor();
       const keys = await panel
         .locator("[data-agd]")
