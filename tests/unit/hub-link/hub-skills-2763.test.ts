@@ -3,10 +3,12 @@ import { createHash } from "crypto";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { offeredTo } from "../../../src/agents/hub-skill-delivery.js";
 import { syncHubSkills } from "../../../src/hub-link/hub-skills.js";
 import {
   hubSkillFile,
   offeredHubSkills,
+  readHubSkills,
 } from "../../../src/shared/agents/hub-skills-store.js";
 
 const HUB = { url: "https://hub.example.test", token: "t", company: "acme" };
@@ -242,7 +244,7 @@ describe("issue 2763: company skills are fetched and kept", () => {
     return { fetch: f, asked };
   };
 
-  it("a file refused with 403 ends the downloads, keeps the copies it holds and still drops a recalled one", async () => {
+  it("a file refused with 403 holds back only its own skill and a recalled one is still dropped", async () => {
     const dir = state();
     await sync(dir, hub([skill("a", 1), skill("b", 1), skill("c", 1)]));
     const h = hub([skill("a", 2), skill("b", 2), skill("c", 2)], {
@@ -251,8 +253,7 @@ describe("issue 2763: company skills are fetched and kept", () => {
     });
     const r = await sync(dir, h);
     expect(r).toMatchObject({ state: "forbidden" });
-    expect(files(h.asked)).toHaveLength(1);
-    expect(offered(dir)).toEqual(["acme:a@1", "acme:b@1"]);
+    expect(offered(dir)).toEqual(["acme:a@1", "acme:b@2", "acme:c@2"]);
   });
 
   it("a file timing out ends the downloads", async () => {
@@ -274,6 +275,245 @@ describe("issue 2763: company skills are fetched and kept", () => {
     const r = await sync(dir, h);
     expect(r).toMatchObject({ state: "unreachable" });
     expect(offered(dir)).toEqual(["acme:a@1", "acme:b@2", "acme:c@1"]);
+  });
+
+  it.each([405, 304])(
+    "a file answering %s is a failed file, not an answer to the list: the held skills stay",
+    async (status) => {
+      const dir = state();
+      await sync(dir, hub([skill("a", 1), skill("b", 1)]));
+      const r = await sync(
+        dir,
+        hub([skill("a", 2), skill("b", 1)], {
+          failFile: { body: "a v2", status },
+        }),
+      );
+      expect(r).toMatchObject({ state: "unreachable" });
+      expect(offered(dir)).toEqual(["acme:a@1", "acme:b@1"]);
+    },
+  );
+
+  it("a skill held back by a failed file still takes the new audience, with the old text", async () => {
+    const dir = state();
+    await sync(dir, hub([skill("a", 1)]));
+    const narrowed = {
+      ...skill("a", 2),
+      from: [{ kind: "project", name: "shop", workspaces: ["shop"] }],
+    };
+    await sync(
+      dir,
+      hub([narrowed], { failFile: { body: "a v2", status: 500 } }),
+    );
+    const a = offeredHubSkills(dir).find((x) => x.name === "a");
+    expect(a?.version).toBe(1);
+    expect(a?.from).toEqual([
+      { kind: "project", name: "shop", workspaces: ["shop"] },
+    ]);
+  });
+
+  it("a round that has stopped still gives a skill with a new limit and a new file its new audience", async () => {
+    const dir = state();
+    await sync(dir, hub([skill("a", 1), skill("b", 1)]));
+    const narrowed = {
+      ...skill("b", 2),
+      from: [{ kind: "project", name: "shop", workspaces: ["shop"] }],
+    };
+    const h = noAnswer([skill("a", 2), narrowed]);
+    await syncHubSkills(dir, HUB, { fetch: h.fetch });
+    const b = offeredHubSkills(dir).find((x) => x.name === "b");
+    expect(b?.version).toBe(1);
+    expect(b?.from).toEqual([
+      { kind: "project", name: "shop", workspaces: ["shop"] },
+    ]);
+  });
+
+  const tagged = (h: ReturnType<typeof hub>): typeof fetch =>
+    (async (url: string, init: RequestInit) => {
+      const res = await h.fetch(url, init);
+      return new Response(await res.arrayBuffer(), {
+        status: res.status,
+        headers: { etag: '"x"' },
+      });
+    }) as unknown as typeof fetch;
+
+  it("a held back skill takes only the limit of the new row: its text, files and code flag stay the held copy's", async () => {
+    const dir = state();
+    await sync(dir, hub([skill("a", 1)]));
+    const withCode = {
+      ...skill("a", 2, { "SKILL.md": "a v2", "run.sh": "echo" }),
+      hasCode: true,
+      codeHash: "h",
+      draft: true,
+      from: [{ kind: "project", name: "shop", workspaces: ["shop"] }],
+    } as unknown as ReturnType<typeof skill>;
+    await sync(
+      dir,
+      hub([withCode], { failFile: { body: "a v2", status: 500 } }),
+    );
+    const a = offeredHubSkills(dir).find((x) => x.name === "a")!;
+    expect(a).toMatchObject({
+      version: 1,
+      hasCode: false,
+      codeHash: null,
+      draft: false,
+    });
+    expect(a.files.map((f) => f.path)).toEqual(["SKILL.md"]);
+    expect(read(dir, "a")).toBe("a v1");
+  });
+
+  const shop = (name: string, ws: string) => [
+    { kind: "project", name, workspaces: [ws] },
+  ];
+  const reach = (dir: string, ws: string) =>
+    offeredTo(readHubSkills(dir), ws, { id: "builder", origin: "local" }).map(
+      (x) => x.name,
+    );
+  const heldBack = async (
+    dir: string,
+    from: unknown[],
+    ...rounds: unknown[][]
+  ) => {
+    await sync(
+      dir,
+      hub([{ ...skill("a", 1), from } as ReturnType<typeof skill>]),
+    );
+    for (const next of rounds)
+      await sync(
+        dir,
+        hub([{ ...skill("a", 2), from: next } as ReturnType<typeof skill>], {
+          failFile: { body: "a v2", status: 500 },
+        }),
+      );
+  };
+
+  it("held back: company to shop is offered in shop only", async () => {
+    const dir = state();
+    await heldBack(dir, [{ kind: "company" }], shop("shop", "shop"));
+    expect(reach(dir, "shop")).toEqual(["a"]);
+    expect(reach(dir, "blog")).toEqual([]);
+  });
+
+  it("held back: shop to company stays in shop only, over two failed rounds and a read from disk", async () => {
+    const dir = state();
+    await heldBack(
+      dir,
+      shop("shop", "shop"),
+      [{ kind: "company" }],
+      [{ kind: "company" }],
+    );
+    expect(reach(dir, "shop")).toEqual(["a"]);
+    expect(reach(dir, "blog")).toEqual([]);
+  });
+
+  it("held back: shop to another project is offered nowhere until the new file arrives", async () => {
+    const dir = state();
+    await heldBack(dir, shop("shop", "shop"), shop("blog", "blog"));
+    expect(reach(dir, "shop")).toEqual([]);
+    expect(reach(dir, "blog")).toEqual([]);
+    await sync(
+      dir,
+      hub([
+        { ...skill("a", 2), from: shop("blog", "blog") } as ReturnType<
+          typeof skill
+        >,
+      ]),
+    );
+    expect(reach(dir, "blog")).toEqual(["a"]);
+    expect(readHubSkills(dir).skills[0]?.also).toBeUndefined();
+  });
+
+  it("a wider limit with no new file to fetch applies at once", async () => {
+    const dir = state();
+    await sync(
+      dir,
+      hub([
+        { ...skill("a", 1), from: shop("shop", "shop") } as ReturnType<
+          typeof skill
+        >,
+      ]),
+    );
+    await sync(dir, hub([skill("a", 1)]));
+    expect(reach(dir, "blog")).toEqual(["a"]);
+  });
+
+  it("a recalled version is dropped even when its skill is held back by a failed file", async () => {
+    const dir = state();
+    await sync(dir, hub([skill("a", 1)]));
+    await sync(
+      dir,
+      hub([skill("a", 2)], {
+        failFile: { body: "a v2", status: 500 },
+        recalled: [{ skill: "acme:a", version: 1 }],
+      }),
+    );
+    expect(offered(dir)).toEqual([]);
+  });
+
+  it("every file refused with 401 is still reported as rejected, from the first failure", async () => {
+    const dir = state();
+    await sync(dir, hub([skill("a", 1), skill("b", 1)]));
+    const rows = [skill("a", 2), skill("b", 2)];
+    const asked: string[] = [];
+    const f = (async (url: string) => {
+      asked.push(String(url));
+      if (String(url).includes("/files/"))
+        return new Response("{}", { status: 401 });
+      return new Response(
+        JSON.stringify({
+          skills: rows.map(({ bodies: _b, ...row }) => row),
+          personas: [],
+          recalled: [],
+        }),
+      );
+    }) as unknown as typeof fetch;
+    const r = await syncHubSkills(dir, HUB, { fetch: f });
+    expect(r).toMatchObject({ state: "rejected" });
+    expect(offered(dir)).toEqual(["acme:a@1", "acme:b@1"]);
+  });
+
+  it("no list tag is kept after a round that held something back, and one is after a clean round", async () => {
+    const dir = state();
+    await syncHubSkills(dir, HUB, { fetch: tagged(hub([skill("a", 1)])) });
+    expect(readHubSkills(dir).etag).toBe('"x"');
+    await syncHubSkills(dir, HUB, {
+      fetch: tagged(
+        hub([skill("a", 2)], { failFile: { body: "a v2", status: 500 } }),
+      ),
+    });
+    expect(readHubSkills(dir).etag).toBeUndefined();
+  });
+
+  it("a file that always times out does not block the skills after it for good", async () => {
+    const dir = state();
+    await sync(dir, hub([skill("a", 1), skill("b", 1), skill("c", 1)]));
+    const rows = [skill("a", 2), skill("b", 2), skill("c", 2)];
+    const asked: string[] = [];
+    const f = (async (url: string) => {
+      asked.push(String(url));
+      const u = new URL(String(url));
+      if (u.pathname === "/api/skills")
+        return new Response(
+          JSON.stringify({
+            skills: rows.map(({ bodies: _b, ...row }) => row),
+            personas: [],
+            recalled: [],
+          }),
+        );
+      const body = rows
+        .flatMap((x) => x.bodies)
+        .find((b) => sha(b) === u.pathname.split("/").pop());
+      if (body === "a v2") throw new DOMException("timed out", "TimeoutError");
+      return new Response(body);
+    }) as unknown as typeof fetch;
+    await syncHubSkills(dir, HUB, { fetch: f });
+    expect(offered(dir)).toEqual(["acme:a@1", "acme:b@1", "acme:c@1"]);
+    asked.length = 0;
+    await syncHubSkills(dir, HUB, { fetch: f });
+    expect(offered(dir)).toEqual(["acme:a@1", "acme:b@2", "acme:c@2"]);
+    expect(files(asked).pop()).toContain(sha("a v2"));
+    rows.pop();
+    await syncHubSkills(dir, HUB, { fetch: f });
+    expect(offered(dir)).toEqual(["acme:a@1", "acme:b@2"]);
   });
 
   it("after the downloads stop, a skill whose files are all held still follows the new list", async () => {
