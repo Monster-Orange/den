@@ -174,10 +174,10 @@ export async function pressEnter(
   await new Promise((r) => setTimeout(r, LOOK_MS));
   if (!gone(await lookUntil(c, sessionId, LANDED_MS, gone))) return false;
   if (await anyLook(c, sessionId, (x) => !gone(x))) return false;
-  const again = await lookUntil(c, sessionId, FRAME_MS, (x) =>
-    frameComplete(x, rt),
-  );
-  return frameComplete(again, rt) && gone(again);
+  const drawn = (x: string) =>
+    frameComplete(x, rt) || typingCheck(x, rt) === "dialog";
+  const again = await lookUntil(c, sessionId, FRAME_MS, drawn);
+  return drawn(again) && gone(again);
 }
 
 export function echoes(output: string, text: string): number {

@@ -35,6 +35,28 @@ async function wrong(period: number, gapMs: number, gap: string) {
   return sentWrongly;
 }
 
+describe("issue 2784: a notice the agent took is counted as sent when a question opens", () => {
+  for (const lines of [2, 120])
+    it(`the agent takes the notice and opens a question, ${lines} lines of output follow: sent on the first try, quickly`, async () => {
+      const rt = getRuntime("den-claude");
+      const screen = `\x1b[2J\x1b[H${"output line\r\n".repeat(lines)}Do you want to proceed?\r\n❯ 1. Yes\r\n  2. No\r\n`;
+      const client = {
+        write: () => undefined,
+        scrollback: async () => Buffer.from(screen, "utf-8"),
+      } as unknown as HostClient;
+      const began = Date.now();
+      const sent = await pressEnter(
+        client,
+        "s1",
+        "\r",
+        (x) => !boxHolds(x, TEXT),
+        rt,
+      );
+      expect(sent).toBe(true);
+      expect(Date.now() - began).toBeLessThan(3000);
+    }, 30_000);
+});
+
 describe("issue 2784: Enter that the runtime ignored is never counted as taken", () => {
   for (const [period, gapMs] of [
     [120, 50],
