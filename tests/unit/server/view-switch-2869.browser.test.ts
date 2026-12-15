@@ -20,7 +20,16 @@ beforeAll(async () => {
     throw err;
   }
   s = await startAgentsPageServer({});
-  for (const [i, id] of ["lead-agent", "worker-agent"].entries())
+  for (const [i, id] of [
+    "lead-agent",
+    "worker-agent",
+    "row-c",
+    "row-d",
+    "row-e",
+    "row-f",
+    "row-g",
+    "row-h",
+  ].entries())
     s.seed({
       id,
       persona: "planner",
@@ -140,6 +149,13 @@ const MEASURE = (sel: string) => {
   };
 };
 
+async function measure(p: Page, sel: string) {
+  await p.evaluate(() =>
+    Promise.all(document.getAnimations().map((a) => a.finished)),
+  );
+  return p.evaluate(MEASURE, sel);
+}
+
 describe("issue 2869: the view switch matches its approved mock", () => {
   for (const scheme of ["light", "dark"] as const)
     for (const width of [1280, 390])
@@ -147,7 +163,7 @@ describe("issue 2869: the view switch matches its approved mock", () => {
         if (skip()) return;
         const p = await open(width, { scheme, groups: true });
         try {
-          const m = await p.evaluate(MEASURE, "[data-by-switch]");
+          const m = await measure(p, "[data-by-switch]");
           expect(m.heights).toEqual(Array(4).fill(width === 1280 ? 36 : 44));
           for (const w of m.widths) expect(w).toBeGreaterThanOrEqual(72);
           expect(m.fonts).toEqual(Array(4).fill("13px"));
@@ -167,7 +183,7 @@ describe("issue 2869: the view switch matches its approved mock", () => {
       if (skip()) return;
       const p = await open(390, { groups: true, language });
       try {
-        const m = await p.evaluate(MEASURE, "[data-by-switch]");
+        const m = await measure(p, "[data-by-switch]");
         expect(m.widths).toHaveLength(4);
         expect(new Set(m.tops).size).toBe(1);
         expect({ w: m.widths, fits: m.fits, inside: m.inside }).toEqual({
@@ -218,6 +234,75 @@ describe("issue 2869: the view switch matches its approved mock", () => {
     }
   });
 
+  it("a repaint with the switch focused keeps where the list was scrolled", async () => {
+    if (skip()) return;
+    const p = await open(1280, {});
+    try {
+      await p.setViewportSize({ width: 1280, height: 330 });
+      await p.focus('[data-by-switch] [data-by="need"]');
+      const before = await p.evaluate(() => {
+        const l = document.getElementById("agl")!;
+        l.scrollTop = l.scrollHeight;
+        return l.scrollTop;
+      });
+      expect(before).toBeGreaterThan(0);
+      await p.keyboard.press("Control+Shift+2");
+      await p.waitForFunction(
+        () => new URL(location.href).searchParams.get("layout") === "tabs",
+      );
+      const after = await p.evaluate(
+        () => document.getElementById("agl")!.scrollTop,
+      );
+      expect(after).toBe(before);
+    } finally {
+      await p.context().close();
+    }
+  });
+
+  it("an agent moved with Alt+arrow in My order stays in view as the list is redrawn", async () => {
+    if (skip()) return;
+    const p = await open(1280, { saved: "mine" });
+    try {
+      await p.setViewportSize({ width: 1280, height: 330 });
+      const rows = p.locator("#agl button[data-id]");
+      const id = await p.evaluate(() =>
+        document.querySelector("#agl button[data-id]")!.getAttribute("data-id"),
+      );
+      await p.locator(`#agl button[data-id="${id}"]`).focus();
+      for (let i = 1; i <= 6; i++) {
+        await p.keyboard.press("Alt+ArrowDown");
+        await p.waitForFunction(
+          ([want, at]) =>
+            Array.from(
+              document.querySelectorAll("#agl button[data-id]"),
+            ).findIndex((b) => b.getAttribute("data-id") === want) >= at &&
+            (document.activeElement as HTMLElement | null)?.dataset.id === want,
+          [id, i] as [string | null, number],
+          { timeout: 10_000 },
+        );
+      }
+      await p.waitForFunction(
+        (want) => {
+          const at = document.activeElement as HTMLElement | null;
+          const list = document.getElementById("agl")!;
+          if (at?.dataset.id !== want) return false;
+          const r = at.getBoundingClientRect();
+          const l = list.getBoundingClientRect();
+          return r.top >= l.top - 1 && r.bottom <= l.bottom + 1;
+        },
+        id,
+        { timeout: 10_000 },
+      );
+      const index = await rows.evaluateAll(
+        (bs, want) => bs.findIndex((b) => b.getAttribute("data-id") === want),
+        id,
+      );
+      expect(index).toBeGreaterThan(2);
+    } finally {
+      await p.context().close();
+    }
+  });
+
   it("choosing a view still works with the mouse and keeps the choice pressed", async () => {
     if (skip()) return;
     const p = await open(1280, {});
@@ -247,7 +332,7 @@ describe("issue 2869: Focus, Tabs and Tile match the same style", () => {
       if (skip()) return;
       const p = await open(1280, { scheme });
       try {
-        const m = await p.evaluate(MEASURE, "[data-layouts]");
+        const m = await measure(p, "[data-layouts]");
         expect(m.heights).toEqual([36, 36, 36]);
         expect(m.widths).toEqual([72, 72, 72]);
         expect(m.fonts).toEqual(["13px", "13px", "13px"]);

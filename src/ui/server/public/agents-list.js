@@ -56,7 +56,9 @@ function setList(el, html) {
   const key = had ? listFocusKey(had) : "";
   el.innerHTML = html;
   placeHelperToggles(el);
-  if (had) focusBack(had, key);
+  if (had?.matches("[data-by-switch] button[data-by]"))
+    el.querySelector(key)?.focus({ preventScroll: true });
+  else if (had) focusBack(had, key);
 }
 
 function paintList() {
