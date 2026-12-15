@@ -27,7 +27,6 @@ export {
   rowState,
   isStoppedState,
   resumeRefusal,
-  rotatedRefusal,
   agentRows,
   newerOf,
   noteEnded,
@@ -85,10 +84,7 @@ export type {
   PersonaAsker,
   RuntimeChoice,
 } from "./personas-cli.js";
-export {
-  subagentsReport,
-  type SubagentsReport,
-} from "./personas-subagents.js";
+export { subagentsReport, type SubagentsReport } from "./personas-subagents.js";
 export {
   launchedFromHandoff,
   defaultId,

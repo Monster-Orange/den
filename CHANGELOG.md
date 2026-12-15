@@ -27,6 +27,7 @@ config and manifest changes a distribution must make to move to it under
 - Once Den is connected to Hub, the company name is Hub's (issue 2022): the page header no longer shows the edge's short id on a new install, and a rename in Hub follows within a few minutes. It wins over `org.title`. Disconnecting goes back to the local name.
 - Pressing Show runs just as a page opens no longer shuts the runs dock again (issue 2680). The page's first read of your saved settings could answer after the press and put the old closed state back. A dock you opened or resized is kept.
 - Hub comments, approvals and finished watches reach an idle agent at once again (issue 2790). A change of the agent's that was waiting for your Allow held every one of them, for hours. A permission or trust dialog, a pause, a busy turn and your draft still hold them.
+- Resume is always offered when an agent has a conversation to resume (issue 2852). A rotation that is due no longer hides or refuses it: Resume continues the same conversation, from the page and `agents resume`, and the rotation counts again from there instead of taking the agent back at once. A second button, "Start fresh from handoff", sits beside it. An agent with no conversation, or a runtime that cannot resume, still has no Resume.
 
 ## [0.4.113] - 2026-12-15
 

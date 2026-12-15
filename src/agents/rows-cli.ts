@@ -12,7 +12,6 @@ import {
 import {
   type RotationInfo,
   type RotationEntry,
-  reasonText,
   type RotationPolicy,
   rotationInfo,
   newestHandoff,
@@ -180,10 +179,6 @@ function canResume(rec: AgentRecord, st: string): boolean {
   return isStoppedState(st) && resumeRefusal(rec) === null;
 }
 
-export function rotatedRefusal(rec: AgentRecord, r: RotationInfo): string {
-  return `${rec.id} rotated (${reasonText(r.due!, r.compactions)}): relaunch it from its handoff`;
-}
-
 export function agentRows(
   sessions: SessionInfo[],
   records: AgentRecord[] = [],
@@ -197,12 +192,8 @@ export function agentRows(
   const row = (rec: AgentRecord, s?: SessionInfo): AgentRow => {
     const st = rowState(rec, s);
     const rot = stateDir ? rotationInfo(stateDir, rec, policyOf?.(rec)) : null;
-    const resumable =
-      canResume(rec, st) && !(rot?.ready && rot.onDue !== "off");
-    const why =
-      isStoppedState(st) && !resumable
-        ? (resumeRefusal(rec) ?? (rot?.ready ? rotatedRefusal(rec, rot) : null))
-        : null;
+    const resumable = canResume(rec, st);
+    const why = isStoppedState(st) && !resumable ? resumeRefusal(rec) : null;
     const named = stateDir ? agentSessionName(rec, stateDir) : undefined;
     return {
       agent: rec.id,

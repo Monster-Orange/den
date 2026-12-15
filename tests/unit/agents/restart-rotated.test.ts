@@ -118,22 +118,15 @@ describe("issue 923: restart of an agent due for rotation", () => {
 });
 
 describe("issue 923: on_due ask", () => {
-  it("a restart doesn't relaunch it: the person is told, and the sweep leaves it", async () => {
+  it("a restart doesn't relaunch it: it resumes the same conversation, and the sweep leaves it", async () => {
     const r = await rig();
     const t1 = await started(r);
     due(r);
     setRotateValue(r.stateDir, "install", undefined, "on_due", "ask");
     const d = resolveAgentsDeps(r.deps);
-    await expect(restartAgent(d, "be-dev", "north", "now")).rejects.toThrow(
-      /rotated after 3 compactions/,
-    );
-    expect(rec(r, "be-dev").restartFailed).toBeDefined();
-    expect(bell(r)).toEqual([
-      expect.objectContaining({
-        kind: "waiting",
-        msg: expect.objectContaining({ key: "bell.m.restartFailed" }),
-      }),
-    ]);
+    const out = await restartAgent(d, "be-dev", "north", "now");
+    expect(out.relaunched).toBeUndefined();
+    expect(rec(r, "be-dev").restartFailed).toBeUndefined();
     expect(await rotationTick(d, new Date())).toEqual([]);
     expect(rec(r, "be-dev").resumeToken).toBe(t1);
   });
