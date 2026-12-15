@@ -3376,6 +3376,8 @@
       "Den commits package.json and package-lock.json and pushes them to the branch's upstream.",
     "ap.det.den_pin_commit.only":
       "Nothing else in the distribution's folder is committed.",
+    "ap.det.persona.copy":
+      "File: your own copy of this persona. Den updates won't change it",
     "ap.det.persona.local":
       "File: this machine's own personas (not shared with the project)",
     "ap.det.persona.newFile":
@@ -4631,6 +4633,39 @@
     "co.f.col.finding": "Finding",
     "co.f.col.agent": "Agent",
     "co.f.col.why": "Why Coach says so",
+    "co.tell.w": "Telling the agent…",
+    "co.tell.done": "Note sent",
+    "co.tell.fail": "Couldn't send the note",
+    "co.im.improve": "Improve",
+    "co.im.tell": "Tell {agent}",
+    "co.im.told": "Telling {agent}. It reads the note when it's free.",
+    "co.im.tellFail": "Couldn't tell {agent}. Is it running?",
+    "co.im.allow": "Allow this",
+    "co.im.times": "refused {n} times",
+    "co.im.refused": "Tick what to allow. The agent is told to stop asking for the rest.",
+    "co.im.noAllow": "Can't be allowed here: only a command can be.",
+    "co.im.editLabel": "The text to add",
+    "co.ap.done": "Done. {agent} follows it from its next start.",
+    "co.ap.undo": "Undo",
+    "co.ap.undoFail": "Couldn't undo. The persona may have changed since.",
+    "co.unap.w": "Undoing",
+    "co.unap.done": "Undone",
+    "co.im.copy": "Saves your own copy of this persona. Den updates won't change the copy.",
+    "co.im.next": "{agent} follows it from its next start.",
+    "co.im.done.pending": "Improved {when}. The next run says whether the number moved.",
+    "co.im.done.down": "Improved {when}. The number went from {was} to {now}.",
+    "co.im.done.up": "Improved {when}. The number went from {was} to {now}.",
+    "co.im.done.same": "Improved {when}. The number is still {now}.",
+    "co.im.done.cleared": "Improved {when}. It is now below the line.",
+    "co.ap.change.ask_r12": "Add plain-question rules to {agent}'s persona ({persona}).",
+    "co.ap.change.polling": "Tell {agent}'s persona ({persona}) to wait for long jobs instead of polling.",
+    "co.ap.change.denials": "Change what {agent}'s persona ({persona}) may do, or what it asks for.",
+    "co.ap.now.ask_r12": "{persona} has the new instructions.",
+    "co.ap.now.polling": "{persona} has the new instructions.",
+    "co.ap.now.denials": "{persona} has the change.",
+    "co.ap.rev.ask_r12": "Yes: edit {persona}'s persona.",
+    "co.ap.rev.polling": "Yes: edit {persona}'s persona.",
+    "co.ap.rev.denials": "Yes: edit {persona}'s persona.",
     "co.ap.apply": "Apply",
     "co.ap.proposed": "Proposed change: {change}",
     "co.ap.change.subagent_opus": "Set {persona}’s subagent model to Sonnet.",
@@ -5436,7 +5471,7 @@
     "set.server.gate_holder_silent.d":
       "An agent that is stopped or waiting on a dialog, with a run past twice its estimate and silent this long, loses its slot: Den stops the command and the next in line starts. __DEN_CLI__ gate settings --holder-silent-minutes 10",
     "bell.m.gateGivenBack":
-      "{name}'s {kind} gate slot \"{label}\" was ended by Den: holder stopped, run overran.",
+      '{name}\'s {kind} gate slot "{label}" was ended by Den: holder stopped, run overran.',
     "set.server.github_watch_interval":
       "GitHub watch: first interval, in seconds",
     "set.server.github_watch_interval.d":
@@ -5571,7 +5606,8 @@
     "ag.keep.why.work": "changes not merged",
     "ag.keep.why.unreadable": "Den can't check for saved work",
     "bell.resume": "Resume",
-    "bell.m.workerEnded": "{name} was ended: its pull requests are merged or closed ({prs})",
+    "bell.m.workerEnded":
+      "{name} was ended: its pull requests are merged or closed ({prs})",
     "busy.agResW": "Resuming {id}…",
     "busy.agResS": "Done: {id} resumed.",
     "busy.agResF": "Couldn't resume {id}.",
@@ -5618,8 +5654,7 @@
 
 (function (m) {
   Object.assign(m.en, {
-    "bell.m.hubFollowed":
-      "Hub moved to {url}",
+    "bell.m.hubFollowed": "Hub moved to {url}",
     "bell.m.hubFollowBadAddress":
       "Hub gave a new address that isn't a plain https address ({url}). Den keeps using the old address.",
     "bell.m.hubFollowNoChallenge":
@@ -5661,8 +5696,7 @@
     "op.removeBody": "Agents started from now on can't read 1Password.",
     "gh.field": "Token (ghp_… or github_pat_…)",
     "gh.removeTitle": "Remove the GitHub token?",
-    "gh.removeBody":
-      "Agents started from now on work as you on GitHub again.",
+    "gh.removeBody": "Agents started from now on work as you on GitHub again.",
     "gh.err.write":
       "Den couldn't write the token file on this machine. Check that the disk isn't full, then save again.",
     "gh.err.token":
@@ -5688,16 +5722,12 @@
     "set.agents.my_order": "My order",
     "set.agents.my_order.d": "Set by dragging on the Agents page.",
     "set.agents.my_order.clear": "Reset my order",
-    "set.agents.list_view":
-      "Agents list view",
+    "set.agents.list_view": "Agents list view",
     "set.agents.list_view.d":
       "Need puts agents that want you first, Project groups them by project, My order keeps the order you set. Pinned agents stay on top in all three.",
-    "set.agents.list_view.o.need":
-      "Need",
-    "set.agents.list_view.o.project":
-      "Project",
-    "set.agents.list_view.o.mine":
-      "My order",
+    "set.agents.list_view.o.need": "Need",
+    "set.agents.list_view.o.project": "Project",
+    "set.agents.list_view.o.mine": "My order",
     "ag.markSeen": "Mark all seen",
     "ag.markedSeen": "{n} finished agents marked seen",
     "ag.markedSeen.one": "{n} finished agent marked seen",
@@ -5707,6 +5737,9 @@
     "ag.fullExit": "Exit full window",
     "ag.fullExitTip": "Exit full window (Esc)",
     "ag.startMore": "More ways to start an agent",
+    "set.agents.hub_skills": "Skills from Hub",
+    "set.agents.hub_skills.d":
+      "On, Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none.",
     "set.agents.hub_delivery_max_queue_days": "Hub items kept for",
     "set.agents.hub_delivery_max_queue_days.d":
       "How many days Den keeps a Hub comment or message waiting for an agent that can't take it yet (stopped, busy, or asking you something): 1 to 365. After that Den drops it and tells you it wasn't delivered. The clock restarts when Den restarts. __DEN_CLI__ config hub.delivery_max_queue_days=7",
@@ -5738,7 +5771,8 @@
 
 (function (m) {
   Object.assign(m.en, {
-    "set.server.team_version": "When the maintainer moves this __DEN_TITLE__ to a new version",
+    "set.server.team_version":
+      "When the maintainer moves this __DEN_TITLE__ to a new version",
     "set.server.team_version.d":
       "Notify me: the bell says so, and you update when you like. Ask, then update: __DEN_TITLE__ asks first, then updates and restarts between your agent's turns. Update by itself: it updates and restarts between your agent's turns. Off: nothing happens. A maintainer's __DEN_TITLE__ follows npm, not this.",
     "set.server.team_version.o.notify": "Notify me",

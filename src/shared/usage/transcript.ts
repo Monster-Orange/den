@@ -78,7 +78,7 @@ export function ghPrMergeRef(cmd: string): PrMergeClaim | null {
 
 const CORRECTION =
   /\b(wtf|fuck|shit|damn|not what i (said|asked)|that('s| is) wrong|you (missed|forgot|broke)|again\??$|still (not|broken|failing|404)|where (is|the)|why (did|didn't|are|is)|i told you|stop|no,|nope|ugh|boo)\b/i;
-const POLL = /\bsleep\s+\d|for i in \$\(seq|until |while .*sleep|watch /;
+export const POLL = /\bsleep\s+\d|for i in \$\(seq|until |while .*sleep|watch /;
 const TEST_RUN =
   /\b(jest|vitest|pytest|playwright test|go test|cargo test|(npm|pnpm|yarn)( run)? test\w*|make (test|check|gate)\w*)\b/;
 const PR_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/;
