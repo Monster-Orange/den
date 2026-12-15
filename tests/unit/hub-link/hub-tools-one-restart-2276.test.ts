@@ -99,6 +99,7 @@ async function startedDuringOutage() {
 describe("issue 2276: one restart path for an agent without Hub's tools", () => {
   it("Hub back: the tools-changed watch leaves an agent whose Hub tools didn't load to the reconnect", async () => {
     const x = await startedDuringOutage();
+    x.tick(31_000);
     await x.beat();
     await x.beat();
     x.runQueue();
@@ -107,9 +108,12 @@ describe("issue 2276: one restart path for an agent without Hub's tools", () => 
 
   it("an agent still without the tools after the reconnect's restart: the watch doesn't restart it either, when Hub's tools are checked again", async () => {
     const x = await startedDuringOutage();
+    x.hub(false);
     x.launch("late");
-    await x.beat();
     x.fail("late");
+    await x.beat();
+    x.hub(true);
+    x.tick(31_000);
     await x.beat();
     x.runQueue();
     expect(x.restarted).toEqual([]);
@@ -219,12 +223,16 @@ describe("issue 2276: one restart path for an agent without Hub's tools", () => 
 
     it("an agent still without the tools after its one restart is not restarted by the watch, across beats and a Den restart", async () => {
       const x = await startedDuringOutage();
+      x.hub(false);
       x.launch("late");
       x.fail("late");
       await x.beat();
       x.restartDen();
       x.hub(true);
-      for (let i = 0; i < 30; i++) await x.beat();
+      for (let i = 0; i < 30; i++) {
+        x.tick(31_000);
+        await x.beat();
+      }
       x.runQueue();
       expect(x.restarted).toEqual([]);
     });
