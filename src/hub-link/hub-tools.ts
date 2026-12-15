@@ -206,7 +206,8 @@ export interface HubToolsWatchDeps {
   state(id: string): Promise<AgentState>;
   type(id: string, text: string): Promise<boolean>;
   reloadsInPlace(id: string): boolean;
-  restart(id: string): Promise<unknown>;
+  restart(id: string, needed: () => boolean): Promise<unknown>;
+  missing?(id: string): boolean;
   restartOn?(id: string): boolean;
   file: string;
   log?: (line: string) => void;
@@ -356,12 +357,12 @@ export class HubToolsWatch {
         dirty = true;
         if (loaded) continue;
       }
-      if (this.running.has(a.id)) continue;
+      if (this.running.has(a.id) || this.d.missing?.(a.id)) continue;
       if (s.hash === live.hash && loaded) continue;
       const restartOn = this.d.restartOn?.(a.id) ?? true;
       if (!loaded && restartOn && this.tried[a.id] !== live.hash) {
         if ((await this.d.state(a.id).catch(() => "busy")) !== "idle") continue;
-        this.restartFor(a.id, live.hash);
+        this.restartFor(a, live.hash);
         continue;
       }
       const end = loaded ? "loaded" : "restart";
@@ -383,11 +384,19 @@ export class HubToolsWatch {
     if (dirty) this.persist();
   }
 
-  private restartFor(id: string, hash: string): void {
+  private restartFor(
+    a: { id: string; launchedAt: string },
+    hash: string,
+  ): void {
+    const { id, launchedAt } = a;
+    const needed = () =>
+      !this.d.missing?.(id) &&
+      this.d.agents().some((x) => x.id === id && x.launchedAt === launchedAt);
+    if (!needed()) return;
     this.d.log?.(`agent ${id}: restarting to load Hub's tools`);
     const p = (async () => {
       try {
-        await this.d.restart(id);
+        await this.d.restart(id, needed);
         this.tried[id] = hash;
       } catch (e) {
         const again = (e as { code?: unknown })?.code === "still_busy";
