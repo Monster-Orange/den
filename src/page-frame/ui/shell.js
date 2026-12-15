@@ -454,11 +454,8 @@
   function pinToggles(root) {
     DUI.syncPinToggles(root, isPinned, lang);
   }
-  var editedPrefs = {};
-  function saveShell(patch) {
-    Object.keys(patch).forEach(function (k) {
-      editedPrefs[k] = true;
-    });
+  var editedPrefs = {}, kept = function (k, v) { return editedPrefs[k] ? state[k] : v; };
+  function saveShell(patch) { for (var k in patch) editedPrefs[k] = true;
     remember();
     if (typeof fetch !== "function") return Promise.resolve();
     // busy-ok: pins and the rail's fold save in the background; the page shows them at once
@@ -4910,30 +4907,12 @@
         setState({
           pinList: pinTuples(s.shell.pins),
           pinsLoaded: true,
-          collapsed: editedPrefs.collapsed
-            ? state.collapsed
-            : s.shell.collapsed === true,
-          hidden: editedPrefs.hidden
-            ? state.hidden
-            : Array.isArray(s.shell.hidden)
-              ? s.shell.hidden
-              : [],
-          order: editedPrefs.order
-            ? state.order
-            : Array.isArray(s.shell.order)
-              ? s.shell.order
-              : [],
-          folded: editedPrefs.folded
-            ? state.folded
-            : Array.isArray(s.shell.folded)
-              ? s.shell.folded
-              : [],
-          dock: editedPrefs.dock ? state.dock : s.shell.dock === true,
-          dockHeight: editedPrefs.dockHeight
-            ? state.dockHeight
-            : typeof s.shell.dockHeight === "number"
-              ? s.shell.dockHeight
-              : 0,
+          collapsed: kept("collapsed", s.shell.collapsed === true),
+          hidden: kept("hidden", Array.isArray(s.shell.hidden) ? s.shell.hidden : []),
+          order: kept("order", Array.isArray(s.shell.order) ? s.shell.order : []),
+          folded: kept("folded", Array.isArray(s.shell.folded) ? s.shell.folded : []),
+          dock: kept("dock", s.shell.dock === true),
+          dockHeight: kept("dockHeight", typeof s.shell.dockHeight === "number" ? s.shell.dockHeight : 0),
         });
         remember();
         dockFromPrefs();

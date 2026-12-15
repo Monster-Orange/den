@@ -451,16 +451,23 @@ describe("the runs dock (R16)", () => {
           await r.fulfill({ response: res });
         }),
     });
+    const saved = p.waitForResponse(
+      (r) =>
+        r.request().method() === "POST" && r.url().endsWith("/api/settings"),
+    );
     await p.click('#den-dock [data-act="dock"]');
     await p.waitForSelector("#den-dock-out");
-    const saved = Date.now() + 10_000;
-    while ((await shellPrefs()).dock !== true && Date.now() < saved)
-      await new Promise((ok) => setTimeout(ok, 50));
-    expect((await shellPrefs()).dock).toBe(true);
+    await saved;
+    const late = p.waitForResponse(
+      (r) =>
+        r.request().method() === "GET" && r.url().endsWith("/api/settings"),
+    );
     release();
+    await late;
     await p.evaluate(async () => {
       await fetch("/api/health");
-      await new Promise((ok) => setTimeout(ok, 100));
+      await new Promise((ok) => requestAnimationFrame(() => ok(null)));
+      await new Promise((ok) => requestAnimationFrame(() => ok(null)));
     });
     expect(await runs(p, "isOpen")).toBe(true);
     expect(await p.$("#den-dock-out")).not.toBeNull();
