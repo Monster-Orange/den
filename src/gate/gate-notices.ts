@@ -7,6 +7,13 @@ import {
   type GateEventRow,
 } from "./store.js";
 import { gateOverrunWaiting } from "./gate-overrun-bell.js";
+import { installOf } from "./rules.js";
+import {
+  GIVEN_BACK_CODE,
+  GIVEN_BACK_WORDS,
+  giveBackStuck,
+  type GivenBack,
+} from "./give-back.js";
 
 export interface GateNoticeDeps {
   store: () => GateStore;
@@ -17,6 +24,14 @@ export interface GateNoticeDeps {
   log?: (line: string) => void;
   now?: () => number;
   docker?: Docker;
+  holderIdle?: (agent: string) => Promise<boolean>;
+  leadOf?: (project: string, agent: string) => Promise<string | null>;
+  audit?: (a: {
+    id: string;
+    code: string;
+    text: string;
+    project: string;
+  }) => void;
 }
 
 export const GATE_NOTICE_MS = 10_000;
@@ -53,6 +68,7 @@ export class GateNotices {
   async tick(): Promise<void> {
     const store = this.d.store();
     await gateLocked(() => store.list());
+    await this.giveBack(store);
     const { rows, next } = store.eventsFrom(this.from);
     this.from = next;
     if (this.sweeper && store.settings().throwawaySweep) {
@@ -84,7 +100,7 @@ export class GateNotices {
           }),
         );
     }
-    out.push(...this.overrunLines(store));
+    out.push(...(await this.overrunLines(store)));
     for (const dv of out) {
       let held = false;
       try {
@@ -96,8 +112,83 @@ export class GateNotices {
     }
   }
 
-  private overrunLines(store: GateStore): Delivery[] {
-    const now = this.d.now ? this.d.now() : store.clock();
+  private line(
+    id: string,
+    agent: string,
+    project: string,
+    text: string,
+    at: number,
+  ): Delivery {
+    return embedDelivery({
+      id,
+      agent,
+      project,
+      origin: "Den gate slots",
+      text,
+      at,
+    });
+  }
+
+  private nowOf(store: GateStore): number {
+    return this.d.now ? this.d.now() : store.clock();
+  }
+
+  private async giveBack(store: GateStore): Promise<void> {
+    if (!this.d.holderIdle) return;
+    const now = this.nowOf(store);
+    const ended = await giveBackStuck(store, {
+      install: this.d.install,
+      now,
+      projectOf: this.d.projectOf,
+      holderIdle: this.d.holderIdle,
+    });
+    for (const g of ended) this.tellGivenBack(g, now);
+  }
+
+  private tellGivenBack(g: GivenBack, now: number): void {
+    const silent = this.d.store().settings().holderSilentMinutes;
+    this.pending.push(
+      this.line(
+        `gate-given-back-${g.id}`,
+        g.agent,
+        g.project,
+        `Den: your ${g.kind} gate slot ${g.id} ("${g.label}") was ${GIVEN_BACK_WORDS}. You were stopped or waiting on a dialog, it had held ${mins(g.heldMin)} against a ${mins(g.estimateMin)} estimate, and its command had been silent for ${mins(silent)}. Den stopped the command if the gate ran it. Run it again if you still need the result.`,
+        now,
+      ),
+    );
+    this.note(() => {
+      this.d.audit?.({
+        id: g.id,
+        code: GIVEN_BACK_CODE,
+        text: GIVEN_BACK_WORDS,
+        project: g.project,
+      });
+      this.d.bell({
+        kind: "service",
+        subject: `record:gate-given-back-${g.id}`,
+        scope: `workspace/${g.project}`,
+        text: `${g.agent}'s ${g.kind} gate slot "${g.label}" was ${GIVEN_BACK_WORDS}.`,
+        msg: {
+          key: "bell.m.gateGivenBack",
+          vars: { name: g.agent, kind: g.kind, label: g.label },
+        },
+        link: "/agents",
+      });
+    });
+  }
+
+  private note(write: () => void): void {
+    try {
+      write();
+    } catch (e) {
+      this.d.log?.(
+        `gate notices: the bell: ${String((e as Error)?.message ?? e).slice(0, 200)}`,
+      );
+    }
+  }
+
+  private async overrunLines(store: GateStore): Promise<Delivery[]> {
+    const now = this.nowOf(store);
     const entries = store.peekAll();
     const live = new Set(entries.map((e) => e.id));
     for (const id of this.toldOverrun)
@@ -106,20 +197,35 @@ export class GateNotices {
     for (const w of gateOverrunWaiting(entries, store.settings(), now)) {
       if (!w.agent || this.toldOverrun.has(w.id)) continue;
       const e = entries.find((x) => x.id === w.id);
-      if (e?.mcp && e.mcp.install !== this.d.install) continue;
+      const from = e && installOf(e);
+      if (from && from !== this.d.install) continue;
       const project = this.d.projectOf(w.agent);
       if (!project) continue;
       this.toldOverrun.add(w.id);
+      const slot = `${w.slot} gate slot ${w.id} ("${w.label}"${e?.cmd ? `, ${e.cmd}` : ""})`;
+      const ran = `has run ${mins((now - Date.parse(w.since)) / 60_000)}`;
       out.push(
-        embedDelivery({
-          id: `gate-overrun-${w.id}`,
-          agent: w.agent,
+        this.line(
+          `gate-overrun-${w.id}`,
+          w.agent,
           project,
-          origin: "Den gate slots",
-          text: `Den: your ${w.slot} gate slot ${w.id} ("${w.label}") is ${mins(w.overMin)} past its ${mins(w.estimateMin)} estimate. Release it with gate_slot_release, or let its command finish.`,
-          at: now,
-        }),
+          `Den: your ${slot} ${ran}, ${mins(w.overMin)} past its ${mins(w.estimateMin)} estimate. Release it with gate_slot_release, or let its command finish.`,
+          now,
+        ),
       );
+      const lead = await this.d
+        .leadOf?.(project, w.agent)
+        .catch(() => null);
+      if (lead && lead !== w.agent)
+        out.push(
+          this.line(
+            `gate-overrun-lead-${w.id}`,
+            lead,
+            project,
+            `Den: ${w.agent}'s ${slot} ${ran} against a ${mins(w.estimateMin)} estimate. You are this project's lead.`,
+            now,
+          ),
+        );
     }
     return out;
   }
@@ -141,7 +247,7 @@ export class GateNotices {
   }
 
   private lapsedBell(r: GateEventRow, agent: string, project: string): void {
-    try {
+    this.note(() =>
       this.d.bell({
         kind: "service",
         subject: `record:gate-lapsed-${r.id}`,
@@ -152,12 +258,8 @@ export class GateNotices {
           vars: { name: agent, kind: r.kind, label: r.label },
         },
         link: "/agents",
-      });
-    } catch (e) {
-      this.d.log?.(
-        `gate notices: the bell: ${String((e as Error)?.message ?? e).slice(0, 200)}`,
-      );
-    }
+      }),
+    );
   }
 }
 
