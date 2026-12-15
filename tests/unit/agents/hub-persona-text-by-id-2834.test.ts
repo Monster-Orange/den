@@ -10,7 +10,7 @@ import {
 } from "../../../src/agents/persona-pin.js";
 import type { AgentRecord } from "../../../src/shared/agents/records.js";
 import { AgentError } from "../../../src/agents/deps-cli.js";
-import { noPersonaError } from "../../../src/agents/persona-missing.js";
+import { noPersonaError } from "../../../src/agents/deps-cli.js";
 import { syncHubPersonas } from "../../../src/hub-link/hub-personas.js";
 import {
   hasHubText,
@@ -255,12 +255,11 @@ describe("2834: what the person is told when no persona is found", () => {
   it("the refusal carries the waiting code only for a Hub persona Den can't get yet", () => {
     const e = state();
     writeHubStatus(e, "unreachable");
-    const gone = () => new AgentError("x", { code: "persona_gone" });
-    const d = { stateDir: () => e };
-    expect(noPersonaError(d, "hub.release", "agent a's", gone).code).toBe(
+    const gone = new AgentError("x", { code: "persona_gone" });
+    expect(noPersonaError(e, "hub.release", "agent a's", gone).code).toBe(
       "persona_waiting_for_hub",
     );
-    expect(noPersonaError(d, "builder", "agent a's", gone).code).toBe(
+    expect(noPersonaError(e, "builder", "agent a's", gone).code).toBe(
       "persona_gone",
     );
   });

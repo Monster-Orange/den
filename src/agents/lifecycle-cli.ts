@@ -298,7 +298,10 @@ export async function resumeAgent(
     const grants = resumeGrants(rec, cfg);
     const persona = personaFor(d, rec, personas(d, cfg, rec.workspace));
     if (!persona)
-      throw noPersonaError(d, rec.persona, `agent ${rec.id}'s`, () =>
+      throw noPersonaError(
+        d.stateDir(),
+        rec.persona,
+        `agent ${rec.id}'s`,
         refused(`agent ${rec.id}'s persona "${rec.persona}" is gone`),
       );
     const det = await availableOrRefuse(d, rt, rec.workspace);
