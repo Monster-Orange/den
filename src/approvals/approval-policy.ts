@@ -140,6 +140,11 @@ export const HELD_WRITE_RISK: Readonly<
     why: "starts an agent in the project's mode or a stricter one; one that would start outside the sandbox is the person's (issue 1328)",
   },
   agent_folder: { risk: "routine", why: "moves an agent within its project" },
+  service_exec: {
+    risk: "critical",
+    areas: ["secrets"],
+    why: "runs a command inside a running stack service: always the person's Allow (issue 2178)",
+  },
   agent_stop: {
     risk: "routine",
     why: "stops agents of the asker's own project; each stays resumable unless removed (issue 2125)",

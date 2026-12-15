@@ -12,6 +12,7 @@ export const WRITE_KINDS = [
   ["projects", "hub_project_create"],
   ["projects", "hub_link"],
   ["projects", "service_try"],
+  ["projects", "service_exec"],
   ["projects", "verify_run"],
   ["projects", "pr_close"],
   ["agents", "agent_create"],
