@@ -18,6 +18,10 @@ export const leaseDir = (): string => path.join(getStateDir(), "edge-lease");
 
 export function serverLease(root: string): ServerLease | null {
   if (edgeServerMode(root) === "off") return null;
+  return savedLease(root);
+}
+
+export function savedLease(root: string): ServerLease | null {
   let lease: ServerLease;
   try {
     lease = JSON.parse(fs.readFileSync(leaseFile(), "utf-8")) as ServerLease;

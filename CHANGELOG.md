@@ -6,10 +6,6 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.116] - unreleased
 
-### Added
-
-- With a shared edge server on the machine, Den registers with it and serves on the port it leases (issue 2744). New setting `edge.server` (`auto`, the default, or `off`). With no server nothing changes.
-
 ### Fixed
 
 - The Agents page's Project view now keeps a project that has no running agents, with its heading and a count of 0 (issue 2888).

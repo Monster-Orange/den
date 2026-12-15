@@ -1,14 +1,44 @@
 import chalk from "chalk";
 import { getDistRoot } from "../shared/paths.js";
+import { product } from "../shared/product.js";
 import { readWebPort } from "./config.js";
 import { portHolder } from "./port-holder.js";
 import { takeWebPort } from "./server-register.js";
+import { savedLease } from "./server-lease.js";
+import { edgeServerMode } from "./server-mode.js";
+import { samePath } from "./server-identity.js";
 import { sayRefused, sayTaken } from "./server-words.js";
+
+export interface WebUpDeps {
+  isOurPid: (pid: number, root: string) => boolean;
+  recorded: () => { port: number; pid?: number; root: string } | null;
+  stop: (port: number) => Promise<{ stopped: boolean; pids: number[] }>;
+}
+
+async function stopOtherPort(port: number, deps: WebUpDeps): Promise<void> {
+  const root = getDistRoot();
+  const lease = savedLease(root);
+  if (!lease) return;
+  const old = deps.recorded();
+  if (
+    !old ||
+    old.port === port ||
+    !samePath(old.root, root) ||
+    old.pid === undefined ||
+    !deps.isOurPid(old.pid, root)
+  )
+    return;
+  if (edgeServerMode(root) === "off" && old.port !== lease.port) return;
+  const result = await deps.stop(old.port);
+  if (!result.stopped && result.pids.length > 0)
+    throw new Error(
+      `Could not stop ${product().title} web on port ${old.port}, so it would run twice.`,
+    );
+}
 
 export async function leaseWebPort(
   options: { action: string; port: number },
-  isOurPid: (pid: number, root: string) => boolean,
-  stopOld: (port: number) => Promise<unknown> = async () => undefined,
+  deps: WebUpDeps,
 ): Promise<void> {
   if (options.action !== "up" && options.action !== "restart") return;
   try {
@@ -18,11 +48,13 @@ export async function leaseWebPort(
   }
   const log = (line: string) => console.log(chalk.yellow(line));
   const taken = await takeWebPort({
-    holder: (port) => portHolder(port, (pid) => isOurPid(pid, getDistRoot())),
+    holder: (port) =>
+      portHolder(port, (pid) => deps.isOurPid(pid, getDistRoot())),
     refused: (e) => sayRefused(e, log),
   });
-  if (!taken) return;
-  sayTaken(taken, log);
-  if (taken.port !== options.port) await stopOld(options.port);
-  options.port = taken.port;
+  if (taken) {
+    sayTaken(taken, log);
+    options.port = taken.port;
+  }
+  await stopOtherPort(options.port, deps);
 }
