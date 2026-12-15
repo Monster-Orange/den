@@ -756,6 +756,24 @@
     "dlg.delRest":
       "A continuación, elige qué pasa con su carpeta, repositorios y agentes.",
     "dlg.cliNext": "Nuevo proyecto predeterminado",
+    "dlg.wHead": "Trabajo que solo existe en este equipo",
+    "dlg.wCommits": "{n} commits sin subir",
+    "dlg.wCommits.one": "{n} commit sin subir",
+    "dlg.wFiles": "{n} archivos sin confirmar",
+    "dlg.wFiles.one": "{n} archivo sin confirmar",
+    "dlg.wStashes": "{n} stashes",
+    "dlg.wStashes.one": "{n} stash",
+    "dlg.wUnreadable":
+      "Den no pudo comprobarlo, así que puede tener trabajo sin subir",
+    "dlg.wNever": "la rama {branch} nunca se subió ({n} commits)",
+    "dlg.wNever.one": "la rama {branch} nunca se subió ({n} commit)",
+    "dlg.wTick": "Eliminar el trabajo sin subir en: {names}",
+    "dlg.wNeedTick":
+      "Marca la casilla para eliminar este trabajo, o pulsa Conservar.",
+    "dlg.wCleanDir":
+      "Comprobado ahora: todo el trabajo de esta carpeta está subido.",
+    "dlg.wCleanRepos":
+      "Comprobado ahora: todo el trabajo de estos repos está subido.",
     "dlg.dirT": "¿Eliminar también su carpeta?",
     "dlg.dir":
       "¿Eliminar también el directorio del proyecto de este ordenador?\n\n{dir}\n\nSe borran todos los archivos del directorio. Los commits sin enviar se perderán.",

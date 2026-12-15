@@ -1,8 +1,5 @@
-import {
-  askConfirm,
-  dialogHtml,
-  mountDialog,
-} from "/page-kit/ui/dialog-den.js";
+import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
+import { askKeepOrDelete } from "/project-delete-step.js";
 
 const esc = (s) =>
   String(s ?? "").replace(
@@ -70,14 +67,25 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
     .then((r) => r.json())
     .catch(() => ({ devManaged: [], denManaged: [] }));
   const list = (rs) => rs.map((r) => `  • ${r.address}`).join("\n");
+  const found = preview.unpushed ?? {};
+  const fresh = async (scope) => {
+    const again = await fetch(
+      `/api/workspaces/cleanup-preview?name=${encodeURIComponent(name)}`,
+    )
+      .then((r) => r.json())
+      .catch(() => null);
+    return again?.unpushed?.[scope] ?? null;
+  };
   const steps = [
     dir && {
       key: "cleanupDirectory",
+      scope: "directory",
       title: dT("dlg.dirT"),
       message: dT("dlg.dir", { dir }),
     },
     preview.devManaged?.length > 0 && {
       key: "cleanupDev",
+      scope: "dev",
       title: dT("dlg.reposT"),
       message: dT("dlg.devRepos", {
         n: preview.devManaged.length,
@@ -86,6 +94,7 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
     },
     preview.denManaged?.length > 0 && {
       key: "cleanupDen",
+      scope: "den",
       title: dT("dlg.reposT"),
       message: dT("dlg.denRepos", {
         n: preview.denManaged.length,
@@ -99,6 +108,7 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
     cleanupDev: false,
     cleanupDen: false,
   };
+  let unpushedChoice = {};
   let agentsChoice = {};
   let cliChoice = {};
   let deleted = false;
@@ -111,7 +121,7 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
         window.denShell.api(
           "DELETE",
           "/api/workspaces",
-          { name, ...choice, ...agentsChoice, ...cliChoice },
+          { name, ...choice, ...unpushedChoice, ...agentsChoice, ...cliChoice },
           { headers },
         ),
       {
@@ -155,19 +165,21 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
   }
   for (const [i, st] of steps.entries()) {
     const last = i === steps.length - 1;
-    choice[st.key] = await askConfirm({
+    const answer = await askKeepOrDelete({
+      id: `pd-${st.scope}`,
       title: st.title,
       message: st.message,
-      okLabel: dT("dlg.delete"),
-      cancelLabel: dT("dlg.keep"),
-      danger: true,
-      onAnswer: last
-        ? (yes) => {
-            choice[st.key] = yes;
-            return send();
-          }
-        : undefined,
+      work: found[st.scope] ?? [],
+      scope: st.scope === "den" ? "den" : st.scope,
+      recheck: () => fresh(st.scope),
+      onDelete: async ({ deleteUnpushed }) => {
+        choice[st.key] = true;
+        if (deleteUnpushed) unpushedChoice = { deleteUnpushed: true };
+        if (last) await send();
+      },
     });
+    choice[st.key] = answer.deleted;
+    if (answer.deleteUnpushed) unpushedChoice = { deleteUnpushed: true };
   }
   if (!tried) await send().catch((err) => window.denShell.errorToast(err));
   return deleted;

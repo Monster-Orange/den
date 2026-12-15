@@ -1,4 +1,10 @@
 import {
+  UnpushedWorkError,
+  describeWork,
+  type RepoWork,
+} from "../../projects/unpushed-work.js";
+import {
+  type DeleteChoice,
   type WorkspaceVerb,
   workspaceViaServer,
   workspacePersonRefusal,
@@ -100,15 +106,31 @@ import { getDistRoot, getStateDir } from "../../shared/paths.js";
 import { WORKSPACE_SUBCOMMANDS } from "./help-cli.js";
 import { listRecords } from "../../shared/agents/records.js";
 
+function printUnpushed(unpushed: Record<string, unknown[]> | undefined): void {
+  const rows = Object.values(unpushed ?? {}).flat() as RepoWork[];
+  if (!rows.length) return;
+  console.log(chalk.red("  Work that exists only on this computer:"));
+  for (const w of rows)
+    console.log(chalk.red(`    ${w.repo}: ${describeWork(w)}`));
+  console.log(
+    chalk.gray(
+      `  Add --delete-unpushed to delete this work too, or leave out --delete-files to keep the files.\n`,
+    ),
+  );
+}
+
 async function workspaceThroughServer(
   verb: WorkspaceVerb,
   name: string,
   done: string,
+  choice: DeleteChoice = {},
 ): Promise<boolean> {
-  const a = await workspaceViaServer(verb, name, personServerFor());
+  const a = await workspaceViaServer(verb, name, personServerFor(), choice);
   if (a.kind === "unanswered") return false;
   if (a.kind === "refused") {
-    console.log(chalk.red(`\n  ${a.error}; nothing was changed.\n`));
+    console.log(chalk.red(`\n  ${a.error}; nothing was changed.`));
+    if (a.code === "unpushed_work") printUnpushed(a.unpushed);
+    else console.log("");
     process.exitCode = 1;
   } else console.log(chalk.green(`\n  ✓ ${done}\n`));
   return true;
@@ -1231,6 +1253,10 @@ export class DenCliWorkspace extends DenCliChecks {
           return;
         }
         const yes = args.includes("--yes") || args.includes("-y");
+        const choice: DeleteChoice = {
+          deleteFiles: args.includes("--delete-files"),
+          deleteUnpushed: args.includes("--delete-unpushed"),
+        };
         if (!yes && !process.stdin.isTTY) {
           console.log(
             chalk.red(
@@ -1243,7 +1269,9 @@ export class DenCliWorkspace extends DenCliChecks {
         const confirmed =
           yes ||
           (await cliPrompts.confirm(
-            `Delete project "${name}"? This will remove ${product().workspacesDir}/${name}/`,
+            choice.deleteFiles
+              ? `Delete project "${name}" and its files in ${product().workspacesDir}/${name}/?`
+              : `Delete project "${name}"? Its files stay on disk (add --delete-files to remove them).`,
             false,
           ));
         if (!confirmed) return;
@@ -1252,10 +1280,23 @@ export class DenCliWorkspace extends DenCliChecks {
             "delete",
             name,
             `Deleted project: ${name}`,
+            choice,
           )
         )
           break;
-        deleteWorkspaceDirectory(name);
+        if (choice.deleteFiles) {
+          try {
+            deleteWorkspaceDirectory(name, {
+              deleteUnpushed: choice.deleteUnpushed === true,
+            });
+          } catch (e) {
+            if (!(e instanceof UnpushedWorkError)) throw e;
+            console.log(chalk.red(`\n  ${e.message}; nothing was changed.`));
+            printUnpushed({ directory: e.work });
+            process.exitCode = 1;
+            return;
+          }
+        }
         deleteWorkspaceConfig(name);
         console.log(chalk.green(`\n  ✓ Deleted project: ${name}\n`));
         break;

@@ -1,4 +1,12 @@
 import {
+  UNPUSHED_CODE,
+  UNPUSHED_ERROR,
+  UnpushedWorkError,
+  unpushedUnder,
+  unpushedWork,
+  type RepoWork,
+} from "./unpushed-work.js";
+import {
   answerLegacyDefault,
   legacyDefaultFields,
   migrateLegacyDefault,
@@ -78,6 +86,7 @@ import {
   ensureManagedServiceCloneNewBranch,
   ensureDevManagedClone,
   deleteWorkspaceDirectory,
+  workspaceDirectoryPath,
   checkManagedCloneBehind,
   pullManagedClone,
   runSetupHidden,
@@ -563,6 +572,24 @@ export async function handleWorkspaceRoutes(
     return { devManaged, denManaged };
   }
 
+  function unpushedForDelete(wsName: string): {
+    directory: RepoWork[];
+    dev: RepoWork[];
+    den: RepoWork[];
+  } {
+    const { devManaged, denManaged } = computeCleanupTargets(wsName);
+    const of = (rows: { address: string; cloneDir: string }[]): RepoWork[] =>
+      rows.flatMap((r) => {
+        const w = unpushedWork(r.cloneDir, r.address.split("/").pop());
+        return w ? [w] : [];
+      });
+    return {
+      directory: unpushedUnder(workspaceDirectoryPath(wsName)),
+      dev: of(devManaged),
+      den: of(denManaged),
+    };
+  }
+
   const VSCODE_LIKE_EDITORS = new Set(["vscode", "cursor"]);
 
   if (pathname === "/api/workspaces") {
@@ -643,6 +670,7 @@ export async function handleWorkspaceRoutes(
           cleanupDirectory?: boolean;
           cleanupDev?: boolean;
           cleanupDen?: boolean;
+          deleteUnpushed?: boolean;
           agents?: string;
           agentsTo?: string;
           cliDefault?: string;
@@ -681,6 +709,29 @@ export async function handleWorkspaceRoutes(
           parsed.agents !== "move"
         )
           return send400(res, "agents must be stop or move");
+        const deleteUnpushed = parsed.deleteUnpushed === true;
+        if (cleanupDirectory || cleanupDev || cleanupDen) {
+          const found = unpushedForDelete(name);
+          const asked = {
+            directory: cleanupDirectory ? found.directory : [],
+            dev: cleanupDev ? found.dev : [],
+            den: cleanupDen ? found.den : [],
+          };
+          if (
+            !deleteUnpushed &&
+            asked.directory.length + asked.dev.length + asked.den.length > 0
+          )
+            return sendJson(
+              res,
+              {
+                ok: false,
+                code: UNPUSHED_CODE,
+                error: UNPUSHED_ERROR,
+                unpushed: asked,
+              },
+              409,
+            );
+        }
         let agentsDone: Awaited<ReturnType<typeof disposeWorkspaceAgents>>;
         try {
           agentsDone = await disposeWorkspaceAgents(
@@ -707,37 +758,55 @@ export async function handleWorkspaceRoutes(
           );
         }
 
-        if (cleanupDirectory) {
+        const notDeleted: string[] = [];
+        const remove = (where: string, rm: () => void) => {
           try {
-            deleteWorkspaceDirectory(name);
-          } catch {
-            /* empty */
+            rm();
+          } catch (e) {
+            if (e instanceof UnpushedWorkError) throw e;
+            notDeleted.push(`${where} (${(e as Error).message})`);
           }
+        };
+        try {
+          if (cleanupDirectory)
+            remove(workspaceDirectoryPath(name), () =>
+              deleteWorkspaceDirectory(name, { deleteUnpushed }),
+            );
+          if (cleanupDev || cleanupDen) {
+            const { devManaged, denManaged } = computeCleanupTargets(name);
+            const clones = [
+              ...(cleanupDev ? devManaged : []),
+              ...(cleanupDen ? denManaged : []),
+            ];
+            for (const { cloneDir } of clones)
+              remove(cloneDir, () =>
+                fs.rmSync(cloneDir, { recursive: true, force: true }),
+              );
+          }
+        } catch (e) {
+          if (!(e instanceof UnpushedWorkError)) throw e;
+          return sendJson(
+            res,
+            {
+              ok: false,
+              code: UNPUSHED_CODE,
+              error: UNPUSHED_ERROR,
+              unpushed: { directory: e.work, dev: [], den: [] },
+            },
+            409,
+          );
         }
-
-        if (cleanupDev || cleanupDen) {
-          const { devManaged, denManaged } = computeCleanupTargets(name);
-
-          if (cleanupDev) {
-            for (const { cloneDir } of devManaged) {
-              try {
-                fs.rmSync(cloneDir, { recursive: true, force: true });
-              } catch {
-                /* empty */
-              }
-            }
-          }
-
-          if (cleanupDen) {
-            for (const { cloneDir } of denManaged) {
-              try {
-                fs.rmSync(cloneDir, { recursive: true, force: true });
-              } catch {
-                /* empty */
-              }
-            }
-          }
-        }
+        if (notDeleted.length)
+          return sendJson(
+            res,
+            {
+              ok: false,
+              code: "folder_not_deleted",
+              error: `Not deleted: ${notDeleted.join("; ")}. The project is still listed; try again once it can be removed.`,
+              notDeleted,
+            },
+            500,
+          );
 
         deleteWorkspaceConfig(name);
         if (cliDefault) setActiveWorkspace(cliDefault);
@@ -835,7 +904,11 @@ export async function handleWorkspaceRoutes(
     if (!wsName) return send400(res, "name required");
     const name = resolveWorkspaceInput(wsName);
     const agents = await workspaceAgents(wsAgentsDeps(), name).catch(() => []);
-    return sendJson(res, { ...computeCleanupTargets(name), agents });
+    return sendJson(res, {
+      ...computeCleanupTargets(name),
+      unpushed: unpushedForDelete(name),
+      agents,
+    });
   }
 
   if (
