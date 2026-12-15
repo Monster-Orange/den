@@ -223,6 +223,40 @@ describe("issue 2763: company skills are fetched and kept", () => {
     },
   );
 
+  it("after the first file fails it asks for no more files, and keeps the copies it holds", async () => {
+    const dir = state();
+    await sync(dir, hub([skill("a", 1), skill("b", 1), skill("c", 1)]));
+    const h = hub([skill("a", 2), skill("b", 2), skill("c", 2)], {
+      failFile: { body: "a v2", status: 500 },
+      recalled: [{ skill: "acme:c", version: 1 }],
+    });
+    const r = await sync(dir, h);
+    expect(r).toMatchObject({ state: "unreachable" });
+    expect(h.asked.filter((u) => u.includes("/files/"))).toHaveLength(1);
+    expect(offered(dir)).toEqual(["acme:a@1", "acme:b@1"]);
+  });
+
+  it("a file timing out ends the downloads the same way", async () => {
+    const dir = state();
+    await sync(dir, hub([skill("a", 1), skill("b", 1)]));
+    const asked: string[] = [];
+    const f = (async (url: string) => {
+      asked.push(String(url));
+      if (String(url).includes("/files/"))
+        throw new DOMException("timed out", "TimeoutError");
+      const rows = [skill("a", 2), skill("b", 2)].map(
+        ({ bodies: _b, ...row }) => row,
+      );
+      return new Response(
+        JSON.stringify({ skills: rows, personas: [], recalled: [] }),
+      );
+    }) as unknown as typeof fetch;
+    const r = await syncHubSkills(dir, HUB, { fetch: f });
+    expect(r).toMatchObject({ state: "unreachable" });
+    expect(asked.filter((u) => u.includes("/files/"))).toHaveLength(1);
+    expect(offered(dir)).toEqual(["acme:a@1", "acme:b@1"]);
+  });
+
   it.each([
     ["a path out of the folder", { "SKILL.md": "x", "../up": "y" }],
     ["an absolute path", { "SKILL.md": "x", "/etc/thing": "y" }],

@@ -164,11 +164,12 @@ async function keepRows(
     const skill = parseRow(row, key);
     const id = String(record(row).skill ?? "");
     let why: SkippedWhy | null = "bad_row";
-    if (skill)
+    if (skill && failure) why = "file_failed";
+    else if (skill)
       try {
         why = await fetchFiles(stateDir, base, hub, skill, opts);
       } catch (e) {
-        failure ??= e;
+        failure = e;
         why = "file_failed";
       }
     if (!why) skills.push(skill!);
