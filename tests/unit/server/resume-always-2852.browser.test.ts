@@ -114,4 +114,31 @@ describe("issue 2852: a rotation that is ready never hides Resume", () => {
       await p.context().close();
     }
   });
+
+  it("its pane bar keeps Resume and adds the handoff start", async () => {
+    if (skip()) return;
+    const p = await open(1280);
+    try {
+      await row(p, "rotated-agent").locator("[data-details]").click();
+      await p.getByRole("dialog").waitFor();
+      const id = await row(p, "rotated-agent")
+        .locator("[data-id]")
+        .first()
+        .getAttribute("data-id");
+      await p.goto(
+        `${s!.base}/agents?open=${encodeURIComponent(id!)}&layout=tabs`,
+      );
+      const bar = p.locator(".pane .bar2 [data-act]");
+      await bar.first().waitFor();
+      const keys = await bar.evaluateAll((bs) =>
+        bs.map((b) => (b as HTMLElement).dataset.act),
+      );
+      expect(keys.filter((k) => k === "resume" || k === "relaunch")).toEqual([
+        "resume",
+        "relaunch",
+      ]);
+    } finally {
+      await p.context().close();
+    }
+  });
 });

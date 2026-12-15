@@ -8,6 +8,7 @@ import { sessionPaths } from "../../../src/sessions/paths.js";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 import {
   markDue,
+  newestHandoff,
   noteCompaction,
   readRotation,
 } from "../../../src/shared/agents/rotation.js";
@@ -251,7 +252,56 @@ describe("issue 2852: after a person's Resume the rotation does not take the age
     expect(await tick(r)).toEqual([]);
     expect(r.made).toHaveLength(made);
     expect(await tick(r, new Date(Date.now() + 25 * 3_600_000))).toEqual([
-      "relaunched",
+      "asked",
     ]);
+  }, 60_000);
+
+  it("the handoff written before the Resume is kept aside, and a new trigger asks for a new one first", async () => {
+    const { r, token } = await rotatedByThenResumed("compactions");
+    expect(fs.existsSync(path.join(pfiles(r), "handoff.md"))).toBe(false);
+    expect(newestHandoff(pfiles(r))).toMatchObject({ kept: true });
+    for (let i = 0; i < 3; i++)
+      noteCompaction(
+        pfiles(r),
+        { session_id: token, trigger: "auto" },
+        readRotation(pfiles(r))!.after,
+      );
+    expect(await tick(r)).toEqual(["asked"]);
+    fs.writeFileSync(path.join(pfiles(r), "handoff.md"), GOOD_HANDOFF);
+    expect(await tick(r)).toEqual(["relaunched"]);
+  }, 60_000);
+
+  it("a pull request that merged before the Resume cannot mark it again, even through the mark den usage sets", async () => {
+    const { r, token } = await rotatedByThenResumed("pr-merged");
+    expect(markDue(pfiles(r), "pr-merged", token)).toBe(false);
+    const made = r.made.length;
+    expect(await tick(r)).toEqual([]);
+    expect(r.made).toHaveLength(made);
+  }, 60_000);
+
+  it("context size: resumed large, then compacted, it is due again once it grows past the limit", async () => {
+    const { r } = await rotatedByThenResumed("context");
+    expect(await tick(r)).toEqual([]);
+    transcript(r, 40_000, 200_000, 40_000);
+    expect(await tick(r)).toEqual([]);
+    transcript(r, 40_000, 200_000, 40_000, 199_000);
+    expect(await tick(r)).toEqual(["asked"]);
+  }, 60_000);
+
+  it("two Resumes each keep their own handoff, and the later one is the newest", async () => {
+    const { r, token } = await rotatedByThenResumed("compactions");
+    const dir = path.join(pfiles(r), "handoffs");
+    const first = fs.readdirSync(dir);
+    expect(first).toHaveLength(1);
+    expect(await agents(r, "stop", "planner")).toBe(0);
+    await settle();
+    const later = GOOD_HANDOFF.replace("## State", "## State\nSecond.");
+    fs.writeFileSync(path.join(pfiles(r), "handoff.md"), later);
+    expect(await agents(r, "resume", "planner")).toBe(0);
+    expect(fs.readdirSync(dir)).toHaveLength(2);
+    expect(fs.readdirSync(dir).every((n) => n.endsWith(`-${token}.md`))).toBe(
+      true,
+    );
+    expect(newestHandoff(pfiles(r))?.text).toBe(later);
   }, 60_000);
 });
