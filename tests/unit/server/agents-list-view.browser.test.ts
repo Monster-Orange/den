@@ -360,12 +360,21 @@ describe("the agents page's list", () => {
         try {
           if (long)
             await p.evaluate(() => {
-              for (const el of document.querySelectorAll(
-                ".den-scope .den-org-name",
-              ))
-                el.textContent = "Northwind Trading Company International";
-              for (const el of document.querySelectorAll(".den-scope .den-vn"))
-                el.textContent = "customer-portal-migration-2026-programme";
+              for (const crumb of document.querySelectorAll(
+                '[data-nav-role="crumb"]',
+              )) {
+                const value = Array.from(crumb.querySelectorAll("span"))
+                  .filter(
+                    (e) =>
+                      !e.children.length &&
+                      e.getAttribute("aria-hidden") !== "true" &&
+                      e.textContent?.trim(),
+                  )
+                  .at(-1);
+                if (value)
+                  value.textContent =
+                    "Northwind Trading Company customer-portal-migration-2026";
+              }
             });
           const saved = () =>
             p.waitForResponse(

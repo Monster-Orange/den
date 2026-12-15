@@ -544,7 +544,9 @@ describe("2749 design check: nothing in the top bar shows cut", () => {
     if (!browser) return;
     const p = await withWords(1024, LONG);
     await p.evaluate(() => {
-      document.querySelector(".den-search-ph")!.textContent =
+      document.querySelector(
+        "#den-search > span:not([aria-hidden])",
+      )!.textContent =
         "Search every project, agent, run, file and setting you can reach from here ".repeat(
           3,
         );
@@ -587,7 +589,7 @@ describe("2749 design check: nothing in the top bar shows cut", () => {
       if (!browser) return;
       const p = await withWords(width, LONG);
       await p.evaluate(() => {
-        const chips = document.querySelector(".den-chips")!;
+        const chips = document.getElementById("den-status")!.parentElement!;
         chips.insertAdjacentHTML(
           "beforeend",
           '<button id="stale-pill" class="stale-pill"><span aria-hidden="true">⚠</span><span class="stale-lbl"> Restart waiting · <b>Restart</b></span></button>',
