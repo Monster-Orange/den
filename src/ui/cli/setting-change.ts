@@ -42,7 +42,7 @@ import {
   SUPPORTED_LANGUAGES,
 } from "../../projects/editor-catalog.js";
 import { plainText } from "../../shared/agents/sandbox-set.js";
-import { listRecords } from "../../shared/agents/records.js";
+import { appliesLine, appliesNote, runningAgentsOf, type AppliesKind } from "./setting-change-applies.js";
 import {
   line,
   reviewLines,
@@ -77,12 +77,10 @@ export const SETTING_BACKUPS_KEPT = 20;
 export type SettingSeverity = "low" | "medium" | "high";
 export type { SettingCategory };
 
-export interface SettingKind {
+export interface SettingKind extends AppliesKind {
   category: SettingCategory;
   severity: SettingSeverity;
   widens: boolean;
-  restart?: "server";
-  atAgentStart?: true;
 }
 
 export const NARROW_SETTINGS: readonly string[] = [
@@ -321,8 +319,6 @@ const AT_START: readonly string[] = [
   "web.start_wait_seconds",
 ];
 
-const AT_AGENT_START: readonly string[] = ["agents.git.*"];
-
 export function matchesSetting(pattern: string, key: string): boolean {
   const p = pattern.split(".");
   const k = key.split(".");
@@ -494,7 +490,7 @@ export function settingKind(
     severity: SEVERITY[category],
     widens,
     ...(restart ? { restart } : {}),
-    ...(is(AT_AGENT_START) ? { atAgentStart: true as const } : {}),
+    ...(is(["agents.git.*"]) ? { atAgentStart: true as const } : {}),
   };
 }
 
@@ -1229,19 +1225,6 @@ export function personSetCaps(
   }
 }
 
-function agentStartLine(running: string[]): ReviewLine {
-  return running.length
-    ? line(
-        `It applies when an agent next starts. Restart these running agents to apply it: ${running.join(", ")}.`,
-        "ap.det.setting_change.atAgentStart",
-        { agents: running.join(", ") },
-      )
-    : line(
-        "It applies when an agent next starts. No agent is running now.",
-        "ap.det.setting_change.atAgentStartNone",
-      );
-}
-
 export function checkSettingChange(
   d: SettingChangeDeps,
   raw: Record<string, unknown>,
@@ -1400,14 +1383,7 @@ export function checkSettingChange(
         "ap.det.setting_change.writes",
         { key },
       ),
-      kind.restart
-        ? line(
-            "Den reads it when it starts: it applies after a restart of Den (den_restart_server).",
-            "ap.det.setting_change.restart",
-          )
-        : kind.atAgentStart
-          ? agentStartLine(d.runningAgents?.() ?? [])
-          : line("It applies at once.", "ap.det.setting_change.atOnce"),
+      appliesLine(kind, d.runningAgents?.() ?? []),
     ];
     const r = reviewLines(lines);
     return {
@@ -1496,8 +1472,6 @@ export function runSettingChange(
     `setting_change ${trailChange(key, getPath(c.before, key.split(".")), value, "default")}${asked?.agent ? ` (asked by ${asked.agent})` : ""}`,
     reason,
   );
-  const restart = c.kind.restart === "server";
-  const restartAgents = c.kind.atAgentStart ? (d.runningAgents?.() ?? []) : [];
   const parts = key.split(".");
   const after = (yaml.parse(text) ?? {}) as Record<string, unknown>;
   return {
@@ -1506,18 +1480,7 @@ export function runSettingChange(
     value,
     previous: getPath(c.before, parts) ?? null,
     set: getPath(after, parts) ?? null,
-    restart,
-    applies: restart
-      ? "restart"
-      : c.kind.atAgentStart
-        ? "agent_start"
-        : "at_once",
-    restartAgents,
-    note: restart
-      ? `${key} is set. Den reads it when it starts: ask for den_restart_server to apply it.`
-      : c.kind.atAgentStart
-        ? `${key} is set. It applies when an agent next starts${restartAgents.length ? `; restart these running agents: ${restartAgents.join(", ")}` : ""}.`
-        : `${key} is set, and applies at once.`,
+    ...appliesNote(key, c.kind, d.runningAgents?.() ?? []),
     ...(kept ? { backup: kept } : {}),
   };
 }
@@ -1539,10 +1502,7 @@ export function settingChangeDeps(o: {
     },
     audit: o.audit,
     now: () => new Date().toISOString(),
-    runningAgents: () =>
-      listRecords(o.stateDir)
-        .filter((r) => !r.stoppedAt)
-        .map((r) => r.id),
+    runningAgents: () => runningAgentsOf(o.stateDir),
   };
 }
 
