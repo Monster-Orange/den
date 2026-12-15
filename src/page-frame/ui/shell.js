@@ -380,17 +380,14 @@
     "ws.hubChipCo": "{company} · {name}",
     "ws.hubChipTip": "Connected to {company} ({host}). This project: {name}.",
     "ws.hubAway": "Another Hub",
-    "ws.hubAwayTip":
-      "This project's link points at another Hub, so it doesn't count here. Relink it in Project setup.",
+    "ws.hubAwayTip": "This project's link points at another Hub, so it doesn't count here. Relink it in Project setup.",
     "ws.hubUnseen": "Den Hub can't see {n} repos",
-    "ws.hubTip":
-      "This project's agents file their Hub work in this Hub project. Change it in Project setup.",
+    "ws.hubTip": "This project's agents file their Hub work in this Hub project. Change it in Project setup.",
     "ws.noServices": "No services in this project yet",
     "ws.defaultTag": "(default)",
     "pj.legacyRemoved": "Removed the empty default project.",
     "dlg.legacyT": "Rename project “default”?",
-    "dlg.legacy":
-      "“Default” is now a setting that points at a project, not a project’s name.",
+    "dlg.legacy": "“Default” is now a setting that points at a project, not a project’s name.",
     "dlg.legacyName": "New name",
     "dlg.legacyKeep": "Keep as is",
     "ws.noProjects": "No projects yet.",
@@ -444,8 +441,7 @@
     "ws.order.az": "Sorted A to Z",
     "ws.order.mine": "Your order",
     "ws.order.reset": "Reset to A to Z",
-    "ws.order.help":
-      "Drag a row by its handle, or use Move up / Move down in its ⋮ menu. A new project slots in A to Z until you move it.",
+    "ws.order.help": "Drag a row by its handle, or use Move up / Move down in its ⋮ menu. A new project slots in A to Z until you move it.",
     "ws.order.drag": "Drag to reorder",
     "ws.order.up": "Move up",
     "ws.order.down": "Move down",
@@ -784,8 +780,7 @@
     "pj.validate.paste": "…or paste {file} content here",
     "pj.checking": "checking…",
     "pj.noRuntime": "no runtime",
-    "pj.noRuntimeTip":
-      "This repo runs nothing: nothing to start or health-check. Agents can work in it.",
+    "pj.noRuntimeTip": "This repo runs nothing: nothing to start or health-check. Agents can work in it.",
     "pj.checkingTip": "waiting for the first health check",
     "pj.noUp": "{id} has no up command",
     "pj.start": "Start",
@@ -1619,8 +1614,7 @@
     "acct.moved": "Order changed.",
     "gate.priorityOffDone": "Release priority is off.",
     "dlg.autoOffDone": "Auto-start is off for {repo}.",
-    "dlg.autoOffDeps":
-      "It is a hard dependency of: {list}. Their project's Up may fail readiness while it's off.",
+    "dlg.autoOffDeps": "It is a hard dependency of: {list}. Their project's Up may fail readiness while it's off.",
     "dlg.autoFail": "Couldn't change auto-start for {repo}.",
     "dlg.delete": "Delete",
     "dlg.delProjT": "Delete “{ws}”?",
@@ -2965,6 +2959,7 @@
     "ag.hq.step.back": "back",
     "ag.hq.cancel": "Cancel",
     "ag.hq.cancelName": "Cancel {id}'s queued handoff",
+    "ag.rc.neverN": "never",
     "ag.rc.mode.auto": "relaunch by itself",
     "ag.rc.mode.ask": "ask",
     "ag.rc.mode.off": "nothing",
@@ -3157,6 +3152,7 @@
       "Agents that aren't running. Open one for its details.",
     "ag.bring.go": "Bring in",
     "ag.bring.done": "Brought in as {id}",
+    "ag.bring.now": "just now",
     "ag.bring.min": "{n} min ago",
     "ag.bring.h": "{n} h ago",
     "ap.title": "{agent} wants to:",
@@ -4397,6 +4393,7 @@
     "hp.title": "Helpers ({n})",
     "hp.bar": "Helpers: {n}",
     "hp.barRunning": "Helpers: {n}, {r} running",
+    "hp.titlePlain": "Helpers",
     "hp.rowRunning": "{n} helpers running",
     "hp.rowRunning.one": "{n} helper running",
     "hp.runningN": "{n} running",
@@ -4767,6 +4764,7 @@
     "ag.job.h": "A background job is still running",
     "ag.job.q":
       "{id}: a background job it started is still running ({min} min), such as a test run. Restart anyway? That ends the job.",
+    "ag.job.go": "Restart anyway",
     "ag.job.held":
       "{id}: a background job it started is still running: not restarted yet",
     "ag.mv.item": "Move to project…",
@@ -4889,6 +4887,8 @@
     "ag.mv.pending": "{id} moves to {ws} when its turn ends.",
     "ag.mv.done": "{id} moved to {ws}.",
     "ag.where.logout": "Stops at logout",
+    "ag.where.logoutTip":
+      "It runs in the desktop login, so logging out ends it. To keep agents running: Settings › Keep agents running after logout, or {cli} service install --mode always (agents sign in there with a long-lived token: {cli} agents token set)",
     "ag.where.bg": "No GUI",
     "ag.where.bgTip":
       "It keeps running after logout, outside the desktop session: no login keychain and no GUI apps. 1Password uses the service-account token, browsers run headless, and protected folders need Full Disk Access ({cli} doctor).",
@@ -5322,6 +5322,7 @@
     "rel.loading": "Loading deployed state",
     "rel.loading.sub":
       "Checking every repo against GitHub — this can take a minute.",
+    "rel.close": "Close",
     "rel.col.repo": "Repo",
     "rel.col.deployedAt": "Deployed At",
     "rel.col.deployer": "Deployer",

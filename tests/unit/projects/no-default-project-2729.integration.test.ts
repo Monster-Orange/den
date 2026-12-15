@@ -125,6 +125,31 @@ describe("2729: an old install's default project, once on update", () => {
     expect(legacy.legacyDefaultState()).toBeNull();
   });
 
+  it("removing a seeded-but-emptied one is remembered, so it is not seeded again", () => {
+    write(old({ services: {}, seeded_repos: [] }));
+    legacy.migrateLegacyDefault(none);
+    const f = ws.readWorkspacesFile();
+    expect([Object.keys(f.workspaces), f.seed_declined]).toEqual([
+      ["work"],
+      true,
+    ]);
+  });
+
+  it("removing the only active one turns another on", () => {
+    write({ ...old({ services: {} }), active: ["default"] });
+    legacy.migrateLegacyDefault(none);
+    expect(ws.readWorkspacesFile()).toMatchObject({
+      active: ["work"],
+      focus: "work",
+    });
+  });
+
+  it("does not ask about one a person already named", () => {
+    write(old({ name: "Shop", services }));
+    legacy.migrateLegacyDefault(none);
+    expect(legacy.legacyDefaultState()).toBeNull();
+  });
+
   it("never removes one with agents", () => {
     write(old({ services: {} }));
     legacy.migrateLegacyDefault(() => [{ workspace: "default" }]);

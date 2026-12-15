@@ -2209,6 +2209,7 @@
     "ag.hq.step.back": "de vuelta",
     "ag.hq.cancel": "Cancelar",
     "ag.hq.cancelName": "Cancelar el relevo en cola de {id}",
+    "ag.rc.neverN": "nunca",
     "ag.rc.mode.auto": "relanzar solo",
     "ag.rc.mode.ask": "preguntar",
     "ag.rc.mode.off": "nada",
@@ -2456,6 +2457,7 @@
       "Agentes que no están en marcha. Abre uno para ver sus detalles.",
     "ag.bring.go": "Traer",
     "ag.bring.done": "Traída como {id}",
+    "ag.bring.now": "ahora mismo",
     "ag.bring.min": "hace {n} min",
     "ag.bring.h": "hace {n} h",
     "ap.title": "{agent} quiere:",
@@ -3837,6 +3839,7 @@
     "hp.title": "Ayudantes ({n})",
     "hp.bar": "Ayudantes: {n}",
     "hp.barRunning": "Ayudantes: {n}, {r} en marcha",
+    "hp.titlePlain": "Ayudantes",
     "hp.rowRunning": "{n} ayudantes en marcha",
     "hp.rowRunning.one": "{n} ayudante en marcha",
     "hp.runningN": "{n} en marcha",
@@ -4220,6 +4223,7 @@
     "ag.job.h": "Hay una tarea en segundo plano en curso",
     "ag.job.q":
       "{id}: una tarea en segundo plano que inició sigue en curso ({min} min), como una ejecución de pruebas. ¿Reiniciar de todos modos? Eso termina la tarea.",
+    "ag.job.go": "Reiniciar de todos modos",
     "ag.job.held":
       "{id}: una tarea en segundo plano que inició sigue en curso: aún no se ha reiniciado",
     "ag.mv.item": "Mover a otro proyecto…",
@@ -4344,6 +4348,8 @@
     "ag.mv.pending": "{id} se moverá a {ws} cuando termine su turno.",
     "ag.mv.done": "{id} se movió a {ws}.",
     "ag.where.logout": "Se detiene al cerrar sesión",
+    "ag.where.logoutTip":
+      "Se ejecuta en el escritorio, así que cerrar sesión lo termina. Para que los agentes sigan: Ajustes › Mantener los agentes al cerrar sesión, o {cli} service install --mode always (los agentes inician sesión allí con un token de larga duración: {cli} agents token set)",
     "ag.where.bg": "Sin GUI",
     "ag.where.bgTip":
       "Sigue ejecutándose tras cerrar sesión, fuera de la sesión de escritorio: sin el llavero de inicio de sesión ni apps con GUI. 1Password usa el token de la cuenta de servicio, los navegadores van sin interfaz y las carpetas protegidas necesitan Acceso total al disco ({cli} doctor).",
@@ -5772,6 +5778,7 @@
     "rel.loading": "Cargando lo desplegado",
     "rel.loading.sub":
       "Comprobando cada repo con GitHub — puede tardar un minuto.",
+    "rel.close": "Cerrar",
     "rel.col.repo": "Repo",
     "rel.col.deployedAt": "Desplegado",
     "rel.col.deployer": "Quién desplegó",

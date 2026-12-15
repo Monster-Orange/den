@@ -2132,6 +2132,7 @@
     "ag.hq.step.back": "復帰",
     "ag.hq.cancel": "取り消す",
     "ag.hq.cancelName": "{id} の引き継ぎ待ちを取り消す",
+    "ag.rc.neverN": "しない",
     "ag.rc.mode.auto": "自動で再起動",
     "ag.rc.mode.ask": "たずねる",
     "ag.rc.mode.off": "何もしない",
@@ -2377,6 +2378,7 @@
       "実行していないエージェント。開くと詳細が表示されます。",
     "ag.bring.go": "取り込む",
     "ag.bring.done": "{id} として取り込みました",
+    "ag.bring.now": "たった今",
     "ag.bring.min": "{n} 分前",
     "ag.bring.h": "{n} 時間前",
     "ap.title": "{agent}が次のことを求めています:",
@@ -3706,6 +3708,7 @@
     "hp.title": "ヘルパー ({n})",
     "hp.bar": "ヘルパー: {n}",
     "hp.barRunning": "ヘルパー: {n}、実行中 {r}",
+    "hp.titlePlain": "ヘルパー",
     "hp.rowRunning": "実行中のヘルパー {n}",
     "hp.runningN": "実行中 {n}",
     "hp.chip": "ヘルパー {n}",
@@ -4085,6 +4088,7 @@
     "ag.job.h": "バックグラウンドのジョブが実行中です",
     "ag.job.q":
       "{id} が開始したバックグラウンドのジョブ（テスト実行など）がまだ実行中です（{min} 分）。それでも再起動しますか？ジョブは終了します。",
+    "ag.job.go": "それでも再起動",
     "ag.job.held":
       "{id} が開始したバックグラウンドのジョブがまだ実行中のため、まだ再起動していません",
     "ag.mv.item": "別のプロジェクトへ移動…",
@@ -4205,6 +4209,8 @@
     "ag.mv.pending": "{id} はターンの終了後に {ws} へ移動します。",
     "ag.mv.done": "{id} を {ws} へ移動しました。",
     "ag.where.logout": "ログアウトで停止",
+    "ag.where.logoutTip":
+      "デスクトップのログインで動いているため、ログアウトすると終了します。エージェントを動かし続けるには: 設定 › ログアウト後もエージェントを動かす、または {cli} service install --mode always (そこではエージェントは長期トークンでサインインします: {cli} agents token set)",
     "ag.where.bg": "GUI なし",
     "ag.where.bgTip":
       "デスクトップセッションの外で、ログアウト後も動き続けます。ログインキーチェーンと GUI アプリは使えません。1Password はサービスアカウントのトークン、ブラウザはヘッドレス、保護されたフォルダにはフルディスクアクセスが必要です ({cli} doctor)。",
@@ -5612,6 +5618,7 @@
     "rel.loading": "デプロイ状態を読み込み中",
     "rel.loading.sub":
       "すべてのリポジトリを GitHub と照合しています — 1 分ほどかかることがあります。",
+    "rel.close": "閉じる",
     "rel.col.repo": "リポジトリ",
     "rel.col.deployedAt": "デプロイ日時",
     "rel.col.deployer": "デプロイした人",
