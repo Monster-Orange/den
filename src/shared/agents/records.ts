@@ -25,6 +25,7 @@ export interface AgentRecord {
   model?: string;
   subagents?: { model?: string; from: "persona" | "org" | "default" };
   skillPackDirs?: string[];
+  skillsOff?: string[];
   workspace: string;
   cwd: string;
   project?: string;

@@ -2242,6 +2242,21 @@
     "ag.new.orNext": "または開始で {id} を作成します",
     "ag.new.taskPh":
       "例: 空の状態のストーリーを担当。デザインに合わせ、テストを追加する。",
+    "ag.new.skills": "スキル",
+    "ag.new.skillsOn":
+      "{n} 件が有効です。作業に合うとき、エージェントが 1 つ読み込みます。",
+    "ag.new.skillsNone": "Hub はこのエージェントにスキルを提供していません。",
+    "ag.new.skillsNote": "スキルは、Hub がこのエージェントに提供するものです。",
+    "ag.new.skillsRuntime": "{runtime} ではまだ使われません。",
+    "ag.new.skillsTokens": "起動時に約 {n} トークン増えます",
+    "ag.new.skillFrom.company": "会社から",
+    "ag.new.skillFrom.person": "あなたの",
+    "ag.new.skillFrom.project": "{name} から",
+    "ag.new.skillFrom.persona": "{name} から",
+    "ag.new.skillHeldCode":
+      "コードを含みます。Den はコードを含むスキルをまだ実行しません。",
+    "ag.new.skillHeldOwn": "同じ名前のご自身のプラグインが使われます。",
+    "ag.new.skillHeldBad": "Den のコピーを読み取れません。",
     "ag.new.adv": "詳細設定: モデルと権限",
     "ag.new.advNote":
       "既定値はペルソナのものです。ここでの変更はこのエージェントだけに適用され、一覧でエージェントに印が付きます。",
@@ -3658,8 +3673,6 @@
       "{name}: {n} 件のメッセージが {m} 分待っています。待機中: フォルダーを信頼するかの質問が画面に出ています",
     "bell.m.held.permission":
       "{name}: {n} 件のメッセージが {m} 分待っています。待機中: 権限の質問が画面に出ています",
-    "bell.m.held.approval":
-      "{name}: {n} 件のメッセージが {m} 分待っています。待機中: 変更の許可を待っています",
     "bell.m.held.paused":
       "{name}: {n} 件のメッセージが {m} 分待っています。待機中: 圧縮のループのあと、続けるまで一時停止しています",
     "bell.m.held.stopped":

@@ -35,11 +35,23 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/start-skills-modes-2763.browser.test.ts": [
+      "src/ui/server/public/agents-skills.js",
+      "src/ui/server/public/agents-page.js"
+    ],
+    "tests/unit/server/start-skills-2763.browser.test.ts": [
+      "src/ui/server/public/agents-skills.js",
+      "src/ui/server/public/agents-skills.css",
+      "src/ui/server/public/agents-page.js"
+    ],
     "tests/unit/server/coach-apply-now-2757.integration.test.ts": [
       "src/coach/web.ts",
       "src/coach/coach-apply-routes.ts",
       "src/coach/undo.ts",
       "src/coach/findings.ts"
+    ],
+    "tests/unit/server/held-allow-delivery-2790.integration.test.ts": [
+      "src/approvals/decision-notice.ts"
     ],
     "tests/unit/server/issue-2021-signin-one-way.integration.test.ts": [
       "src/sign-in/signin-methods.ts",
@@ -1387,6 +1399,8 @@
         "src/ui/server/public/agents-remove-all.js",
         "src/ui/server/public/agents-reorder.js",
         "src/ui/server/public/agents-rows.js",
+        "src/ui/server/public/agents-skills.css",
+        "src/ui/server/public/agents-skills.js",
         "src/ui/server/public/agents-start-dialog.js",
         "src/ui/server/public/agents-term.js",
         "src/ui/server/public/agents-url.js",
@@ -1482,6 +1496,8 @@
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
         "tests/unit/server/start-resume-hold.browser.test.ts",
+        "tests/unit/server/start-skills-2763.browser.test.ts",
+        "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
@@ -2088,6 +2104,8 @@
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
         "tests/unit/server/start-resume-hold.browser.test.ts",
+        "tests/unit/server/start-skills-2763.browser.test.ts",
+        "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
@@ -2306,6 +2324,8 @@
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
         "tests/unit/server/start-resume-hold.browser.test.ts",
+        "tests/unit/server/start-skills-2763.browser.test.ts",
+        "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
@@ -2585,6 +2605,8 @@
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
         "tests/unit/server/start-resume-hold.browser.test.ts",
+        "tests/unit/server/start-skills-2763.browser.test.ts",
+        "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
@@ -2891,6 +2913,8 @@
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
         "tests/unit/server/start-resume-hold.browser.test.ts",
+        "tests/unit/server/start-skills-2763.browser.test.ts",
+        "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
@@ -3428,6 +3452,8 @@
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
         "tests/unit/server/start-resume-hold.browser.test.ts",
+        "tests/unit/server/start-skills-2763.browser.test.ts",
+        "tests/unit/server/start-skills-modes-2763.browser.test.ts",
         "tests/unit/server/status-not-colour-1137.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
         "tests/unit/server/terminal-recent.browser.test.ts",
@@ -5520,6 +5546,11 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": ["src/approvals/decision-notice.ts"],
+      "run": ["tests/unit/server/held-allow-delivery-2790.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["packages/den-ui/src/busy.js", "src/page-frame/ui/shell.js"],
       "run": ["tests/unit/server/held-focus-den-1434.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -6345,6 +6376,23 @@
         "src/ui/server/public/agents-page.js"
       ],
       "run": ["tests/unit/server/start-resume-hold.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-page.js",
+        "src/ui/server/public/agents-skills.css",
+        "src/ui/server/public/agents-skills.js"
+      ],
+      "run": ["tests/unit/server/start-skills-2763.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-page.js",
+        "src/ui/server/public/agents-skills.js"
+      ],
+      "run": ["tests/unit/server/start-skills-modes-2763.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
