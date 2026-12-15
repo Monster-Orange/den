@@ -14,11 +14,29 @@ const CSS = `
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 10px;
+  padding: 24px 16px;
+  text-align: center;
+}
+[data-empty="no-projects"] h2,
+[data-empty="no-projects"] p {
+  margin: 0;
+}
+[data-empty="no-projects"] p {
   color: var(--muted);
-  font-size: 12px;
+  max-width: 44ch;
 }
 [data-empty="no-projects"] .new-ws-form {
   border-top: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+[data-empty="no-projects"] label {
+  width: 100%;
+}
+[data-empty="no-projects"] input {
+  flex: 0 1 240px;
 }
 .ws-order[hidden],
 .new-ws-form[hidden] {
@@ -40,10 +58,13 @@ export function paintNoProjects(none) {
   }
   const t = (key) => esc(window.denShell?.t?.(key) ?? key);
   content.innerHTML = `<div data-empty="no-projects">
-    <p>${t("ws.noProjects")}</p>
+    <h2>${t("ws.noProjects")}</h2>
+    <p>${t("ws.projectIs")}</p>
     <form class="new-ws-form" onsubmit="createWorkspace(event)">
-      <input placeholder="${t("pj.newPh")}" aria-label="${t("pj.newLabel")}" autocomplete="off" />
+      <label for="np-name">${t("pj.newLabel")}</label>
+      <input id="np-name" placeholder="${t("pj.newPh")}" autocomplete="off" />
       <button type="submit">${t("sa.newProject")}</button>
+      <a class="den-btn" href="/server-agent" data-ask-agent>${t("ws.askAgent")}</a>
     </form>
   </div>`;
 }

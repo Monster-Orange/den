@@ -20,22 +20,12 @@ export function getGitRemoteOrigin(repoPath: string): string | null {
   }
 }
 
+const GITHUB_REMOTE =
+  /^(?:https?:\/\/(?:[^@/]+@)?github\.com\/|ssh:\/\/git@github\.com(?::22)?\/|git@github\.com:)([^/]+)\/([^/]+?)(?:\.git)?\/?$/;
+
 export function parseGitHubOwnerRepo(remoteUrl: string): GitHubCoords | null {
-  const httpsMatch = remoteUrl.match(
-    /^https?:\/\/github\.com\/([^/]+)\/([^/]+?)(?:\.git)?$/,
-  );
-  if (httpsMatch) {
-    return { owner: httpsMatch[1], repo: httpsMatch[2] };
-  }
-
-  const sshMatch = remoteUrl.match(
-    /^git@github\.com:([^/]+)\/([^/]+?)(?:\.git)?$/,
-  );
-  if (sshMatch) {
-    return { owner: sshMatch[1], repo: sshMatch[2] };
-  }
-
-  return null;
+  const m = remoteUrl.match(GITHUB_REMOTE);
+  return m ? { owner: m[1], repo: m[2] } : null;
 }
 
 export function getGitHubCoords(repoPath: string): GitHubCoords | null {

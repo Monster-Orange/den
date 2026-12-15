@@ -1,6 +1,5 @@
 import { SERVER_SCOPE } from "../shared/agents/server-agent.js";
 import { WORKSPACE_NAME_RE } from "../sign-in/agent-actor.js";
-import { isCatchAllProject } from "../projects/catch-all-project.js";
 import { hubProjectOf } from "./hub-project-link.js";
 import type { WorkspacesFile } from "../shared/types/index.js";
 import { workspaceDisplayName } from "../projects/workspace-name.js";
@@ -41,7 +40,6 @@ export interface SyncProject {
   hub_project: string | null;
   agents: SyncAgent[];
   poc?: string | null;
-  catch_all?: true;
 }
 
 export function syncAgents(
@@ -99,7 +97,6 @@ export function projectList(
         ...(pocOf
           ? { poc: agents.some((a) => a.agent === poc) ? poc! : null }
           : {}),
-        ...(isCatchAllProject(ws) ? { catch_all: true as const } : {}),
       };
     });
 }

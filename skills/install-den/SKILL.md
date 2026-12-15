@@ -51,7 +51,10 @@ person (`ask`).
    folder already holds this Den, it answers `ok` with `existed: true` and changes nothing. When another Den already
    uses the usual port, it picks the next free one and says so (`portPicked`).
 2. `cd <dir> && npm install`
-3. From here on, the Den command is `./bin/<name>`, run from `<dir>`.
+3. From here on, the Den command is `./bin/<name>`, run from `<dir>`. `create` also puts `<name>` on the person's
+   `PATH`, and says how it went in `command.state`. `linked` or `already`: `<name>` works from any folder in a new
+   terminal. `off_path`: tell them to add `command.dir` to their `PATH`. `taken`: another `<name>` is at
+   `command.file`; keep using `./bin/<name>`.
 
 ## 3. Start the web server and hand over
 

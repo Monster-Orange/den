@@ -13,15 +13,15 @@ describe("issue 897: no CLI default tag in the project drop-down", () => {
   });
 
   it.each(["../../../page-frame/ui/shell.js", "i18n/es.js", "i18n/ja.js"])(
-    "%s keeps ws.focus for the Projects page's tag",
+    "%s carries the default tag's key (issue 2729)",
     (f) => {
       const src = read(f);
-      expect(src).toMatch(/"ws\.focus":/);
+      expect(src).toMatch(/"ws\.defaultTag":/);
       expect(src).toMatch(/"ws\.focusFailed":/);
     },
   );
 
-  it("the Projects page still uses ws.focus", () => {
-    expect(read("local-dev.html")).toMatch(/wsT\("ws\.focus"/);
+  it("the Projects page tags the default project", () => {
+    expect(read("local-dev.html")).toMatch(/wsT\("ws\.defaultTag"/);
   });
 });
