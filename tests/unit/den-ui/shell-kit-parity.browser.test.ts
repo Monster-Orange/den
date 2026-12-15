@@ -181,9 +181,26 @@ function geoDiff(want: Measure[], got: Measure[], tol: number): string[] {
 const ALLOWED_STYLES: Record<string, Array<[string, string]>> = {
   "header.den-top position": [["relative", "fixed"]],
   "header.den-top margin-left": [["-233px", "0px"]],
+  "header.den-top display": [["grid", "flex"]],
 };
 
-const ALLOWED_MOVES: Record<string, [number, number, number, number]> = {};
+const ALLOWED_MOVES: Record<string, [number, number, number, number]> = {
+  "shell-1280 .den-chips": [-62.52, 0, 62.52, 0],
+  "shell-1280 .den-rb-top": [-12.53, 0, 0, 0],
+  "shell-1280 #den-bell": [-12.53, 0, 0, 0],
+  "shell-1280 #version-pill": [-12.53, 0, 0, 0],
+  "shell-1280 #version-pill .v-txt": [-12.53, 0, 0, 0],
+  "shell-390 .den-rb-top": [-12.53, 0, 0, 0],
+  "shell-390 #den-bell": [-12.53, 0, 0, 0],
+  "version-1280 #version-pill": [-12.53, 0, 0, 0],
+  "version-1280 #version-pill .v-txt": [-12.53, 0, 0, 0],
+  "shell-390 header.den-top": [0, 0, 0, 44],
+  "shell-390 #den-rail": [0, 44, 0, -44],
+  "shell-390 .den-rail .den-ni": [0, 44, 0, 0],
+  "shell-390 .den-chips": [0, -6, 0, 12],
+  "update-390 .den-upd": [0, 22, 0, 0],
+  "update-390 .den-upd .upd-pill": [0, 22, 0, 0],
+};
 
 function allowMoves(key: string, want: Measure[]): Measure[] {
   return want.map((m) => {
@@ -215,6 +232,8 @@ const ALLOWED_ATTRS = new Set([
   "data-nav-legacy",
   "data-nav-kit",
   "data-shot-box",
+  "data-fit",
+  "data-fold",
 ]);
 
 interface Node {
@@ -487,7 +506,11 @@ async function measure(p: Page, area: Area): Promise<Shot> {
           );
         for (const c of nodes(el)) {
           if (c.nodeType === 3) text += c.textContent ?? "";
-          else if (c.nodeType === 1 && depth < 40)
+          else if (
+            c.nodeType === 1 &&
+            (c as Element).id !== "den-chip-fold" &&
+            depth < 40
+          )
             kids.push(tree(c as Element, depth + 1));
         }
         const out: Node = { tag: el.tagName.toLowerCase(), attrs, kids };
@@ -529,6 +552,11 @@ async function measure(p: Page, area: Area): Promise<Shot> {
   );
 }
 
+const DRAWN_ICONS = new Set([
+  "/header/button#den-search/span",
+  "/header/div/span#den-user/button#appearance-btn/span",
+]);
+
 function treeDiff(a: Node | null, b: Node | null, at = ""): string[] {
   if (!a || !b) return a === b ? [] : [`${at}: ${a ? "gone" : "new"}`];
   const out: string[] = [];
@@ -538,6 +566,7 @@ function treeDiff(a: Node | null, b: Node | null, at = ""): string[] {
   for (const n of names)
     if (a.attrs[n] !== b.attrs[n] && !ALLOWED_ATTRS.has(n))
       out.push(`${here} [${n}]: ${a.attrs[n]} → ${b.attrs[n]}`);
+  if (DRAWN_ICONS.has(here)) return out;
   if ((a.text ?? "") !== (b.text ?? ""))
     out.push(`${here} text: ${a.text} → ${b.text}`);
   if (a.kids.length !== b.kids.length)

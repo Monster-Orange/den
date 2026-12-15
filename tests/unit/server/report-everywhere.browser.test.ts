@@ -179,6 +179,8 @@ describe("the Report button in every pop-up (FB, den#81)", () => {
       await p.waitForSelector(".den-pal");
       await clean(p);
       await p.keyboard.press("Escape");
+      if (!(await p.isVisible("#den-status")))
+        await p.click("#den-chip-fold");
       await p.click("#den-status");
       await p.waitForSelector("#den-status-drawer");
       await clean(p);

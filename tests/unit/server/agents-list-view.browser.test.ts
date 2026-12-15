@@ -353,69 +353,80 @@ describe("the agents page's list", () => {
     }, 60_000);
 
   for (const engine of ENGINES)
-    it(`${engine}, 390x844, By project, an agent open, the runs dock open: the To line stays above the dock, the list keeps a whole row`, async () => {
-      if (skip()) return;
-      const p = await open(engine, 390, "project", "focus", 844);
-      try {
-        const saved = () =>
-          p.waitForResponse(
-            (r) =>
-              r.url().endsWith("/api/settings") &&
-              r.request().method() === "POST",
+    for (const long of [false, true])
+      it(`${engine}, 390x844, By project, an agent open, the runs dock open, ${long ? "long" : "short"} names: the To line stays above the dock, the list keeps a whole row`, async () => {
+        if (skip()) return;
+        const p = await open(engine, 390, "project", "focus", 844);
+        try {
+          if (long)
+            await p.evaluate(() => {
+              for (const el of document.querySelectorAll(
+                ".den-scope .den-org-name",
+              ))
+                el.textContent = "Northwind Trading Company International";
+              for (const el of document.querySelectorAll(".den-scope .den-vn"))
+                el.textContent = "customer-portal-migration-2026-programme";
+            });
+          const saved = () =>
+            p.waitForResponse(
+              (r) =>
+                r.url().endsWith("/api/settings") &&
+                r.request().method() === "POST",
+            );
+          const isOpen = () => p.locator("#den-dock-out").count();
+          if (!(await isOpen())) {
+            const wrote = saved();
+            await p.click('[data-act="dock"]');
+            await p.waitForSelector("#den-dock-out");
+            await wrote;
+          }
+          const look = () =>
+            p.evaluate(() => {
+              const list = document.getElementById("agl")!;
+              list.scrollTop = 0;
+              const c = document.getElementById("den-content")!;
+              c.scrollTop = c.scrollHeight;
+              window.scrollTo(0, document.documentElement.scrollHeight);
+              const box = list.getBoundingClientRect();
+              const rows = Array.from(
+                list.querySelectorAll("button[data-kind]"),
+              ).filter((r) => {
+                const b = r.getBoundingClientRect();
+                return b.top >= box.top - 0.5 && b.bottom <= box.bottom + 0.5;
+              }).length;
+              const to = Array.from(
+                document.querySelectorAll("#agr [data-to]"),
+              ).find((e) => e.getBoundingClientRect().height > 0)!;
+              return {
+                rows,
+                to: to.getBoundingClientRect().bottom,
+                dock: document
+                  .getElementById("den-dock")!
+                  .getBoundingClientRect().top,
+              };
+            });
+          await p.evaluate(
+            () =>
+              new Promise((r) =>
+                requestAnimationFrame(() => requestAnimationFrame(r)),
+              ),
           );
-        const isOpen = () => p.locator("#den-dock-out").count();
-        if (!(await isOpen())) {
-          const wrote = saved();
-          await p.click('[data-act="dock"]');
-          await p.waitForSelector("#den-dock-out");
-          await wrote;
+          const m = await look();
+          expect(m.to).toBeLessThanOrEqual(m.dock + 0.5);
+          expect(m.rows).toBeGreaterThanOrEqual(1);
+        } finally {
+          if (await p.locator("#den-dock-out").count()) {
+            const wrote = p.waitForResponse(
+              (r) =>
+                r.url().endsWith("/api/settings") &&
+                r.request().method() === "POST",
+            );
+            await p.click('[data-act="dock"]');
+            await wrote;
+          }
+          await p.context().close();
         }
-        const look = () =>
-          p.evaluate(() => {
-            const list = document.getElementById("agl")!;
-            list.scrollTop = 0;
-            const c = document.getElementById("den-content")!;
-            c.scrollTop = c.scrollHeight;
-            window.scrollTo(0, document.documentElement.scrollHeight);
-            const box = list.getBoundingClientRect();
-            const rows = Array.from(
-              list.querySelectorAll("button[data-kind]"),
-            ).filter((r) => {
-              const b = r.getBoundingClientRect();
-              return b.top >= box.top - 0.5 && b.bottom <= box.bottom + 0.5;
-            }).length;
-            const to = Array.from(
-              document.querySelectorAll("#agr [data-to]"),
-            ).find((e) => e.getBoundingClientRect().height > 0)!;
-            return {
-              rows,
-              to: to.getBoundingClientRect().bottom,
-              dock: document.getElementById("den-dock")!.getBoundingClientRect()
-                .top,
-            };
-          });
-        await p.evaluate(
-          () =>
-            new Promise((r) =>
-              requestAnimationFrame(() => requestAnimationFrame(r)),
-            ),
-        );
-        const m = await look();
-        expect(m.to).toBeLessThanOrEqual(m.dock + 0.5);
-        expect(m.rows).toBeGreaterThanOrEqual(1);
-      } finally {
-        if (await p.locator("#den-dock-out").count()) {
-          const wrote = p.waitForResponse(
-            (r) =>
-              r.url().endsWith("/api/settings") &&
-              r.request().method() === "POST",
-          );
-          await p.click('[data-act="dock"]');
-          await wrote;
-        }
-        await p.context().close();
-      }
-    }, 60_000);
+      }, 60_000);
 
   for (const engine of ENGINES) {
     it(`${engine}, 390x844, two running agents and a shut Stopped, one open: both running rows whole`, async () => {

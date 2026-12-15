@@ -1520,7 +1520,7 @@
            terminal rows and the To line fit above the dock at 390x844;
            260px ran about 56px under it. Shut, it keeps its 260px. */
         body:has(.den-dock.open) .pane {
-          min-height: 180px;
+          min-height: min(180px, max(90px, calc(228px - var(--den-top-h))));
         }
         /* Issue 194: a banner (Den's server isn't responding) pushes the
            page down. While it shows, the pane gives way to its own minimum
