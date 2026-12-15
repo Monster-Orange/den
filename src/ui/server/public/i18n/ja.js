@@ -5278,7 +5278,7 @@
     "set.cli.log_window_lines.d":
       "ログ欄に読み込んでおく行数です。全履歴の検索には影響しません。__DEN_CLI__ config log_window_lines=50000",
     "set.cli.web_port.d":
-      "config/local/user.yml の web.port はディストリビューションの値より優先されます。次に Web サーバーが起動したときに適用されます。", // words-ok: the en string's own word, translated
+      "config/local/user.yml の web.port はディストリビューションの値より優先されます。次に Web サーバーが起動したときに適用されます。共有 edge がリースを持つ間は、リースがポートを決めます。", // words-ok: the en string's own word, translated
     "set.cli.signin.d":
       "どのブラウザーも、このマシンでも一度サインインすると、サインインが続きます。ここでは、このマシンから Den を開くと一度きりのサインインリンクが使えます。サインインしていないブラウザーは閲覧だけでき、変更はできません。ほかのマシンからは、GitHub でサインインするか、一度きりのリンクを使います。設定 › アクセス に、サインイン済みのブラウザーが一覧で表示されます。",
     "set.cli.sudo.d":

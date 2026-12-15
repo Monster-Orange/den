@@ -1410,7 +1410,7 @@ async function runWeb(args: string[]): Promise<void> {
     return;
   }
 
-  await leaseWebPort(options, isOurWebPid);
+  await leaseWebPort(options, isOurWebPid, (p) => stopDenWebServer(p));
 
   const addr = readWebUrl();
   const shown = addr?.url ?? `(${notSetLine(product().cli)})`;

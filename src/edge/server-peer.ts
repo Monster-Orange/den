@@ -13,6 +13,16 @@ export function edgeProofDir(
   return serverLease(root) ? leaseDir() : own();
 }
 
+export function ownEdgeNote(root: string = getDistRoot()): string | null {
+  try {
+    return serverLease(root)
+      ? "a lease from the shared edge is in force: requests through this Den's own edge are not believed, so everyone signs in. Set edge.server: off to use the own edge."
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export function proofDirCache(
   own: () => string | null,
   root: () => string = getDistRoot,

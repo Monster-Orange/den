@@ -43,6 +43,7 @@ export function denRouteTarget(
   };
 }
 import { product } from "../shared/product.js";
+import { ownEdgeNote } from "./server-peer.js";
 
 export function routeFor(args: readonly string[]): string | null {
   for (let i = 0; i < args.length; i++) {
@@ -81,6 +82,8 @@ export async function cmdEdge(args: string[]): Promise<void> {
         ),
       );
       console.log(`  ports  ${published}`);
+      const leased = ownEdgeNote();
+      if (leased) console.log(chalk.yellow(`  ! ${leased}`));
       if (rotateProof)
         console.log("  proof  rotated: the old one no longer works");
       if (certs.issued)

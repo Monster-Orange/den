@@ -916,7 +916,7 @@ export const AGENT_ROWS = [
     category: "cli",
     label: "Your web port",
     description:
-      "web.port in config/local/user.yml overrides the distribution's. It applies when the web server next starts.",
+      "web.port in config/local/user.yml overrides the distribution's. It applies when the web server next starts. While the shared edge holds a lease, the lease decides the port.",
     keywords: ["port", "web", "server", "url"],
     scope: "user",
     control: { type: "readonly" },

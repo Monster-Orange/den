@@ -1381,7 +1381,7 @@
     "set.cli.log_window_lines.d":
       "How many lines a Logs pane keeps loaded; full-history search is unaffected. __DEN_CLI__ config log_window_lines=50000",
     "set.cli.web_port.d":
-      "web.port in config/local/user.yml overrides the distribution's. It applies when the web server next starts.", // words-ok: the Settings row's text, moved word for word
+      "web.port in config/local/user.yml overrides the distribution's. It applies when the web server next starts. While the shared edge holds a lease, the lease decides the port.", // words-ok: the Settings row's text, moved word for word
     "set.cli.signin.d":
       "Every browser signs in once, on this machine too, and stays signed in. Here, opening Den from this machine gives a one-time sign-in link; a browser that isn't signed in can look but change nothing. From another machine: Sign in with GitHub, or a one-time link. Settings › Access lists the signed-in browsers.",
     "set.cli.sudo.d":
