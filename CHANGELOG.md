@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.116] - unreleased
 
+### Fixed
+
+- A stopped agent's name in the Agents list is never cut: the row wraps by its real width, and the mark, the time and the buttons share a second line at the right edge (issue 2890).
+
 ## [0.4.115] - 2026-12-15
 
 ### Fixed
