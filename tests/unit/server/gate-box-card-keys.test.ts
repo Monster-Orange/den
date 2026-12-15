@@ -19,7 +19,7 @@ function catalogs(): Record<string, Table> {
   };
   const ctx = vm.createContext({ window, document, Intl });
   const files = [
-    ...UI_LANGUAGES.filter((l) => l !== "en").map((l) => `i18n/${l}.js`),
+    ...UI_LANGUAGES.map((l) => `i18n/${l}.js`),
     "../../../page-frame/ui/shell.js",
   ];
   for (const f of files)
