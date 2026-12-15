@@ -77,6 +77,7 @@ export const UI_MODULES: readonly string[] = [
   "/ws-delete-agents.js",
   "/project-delete.js",
   "/project-empty.js",
+  "/project-legacy.js",
   "/add-service.js",
   "/local-dev-actions.js",
 ];
@@ -162,6 +163,8 @@ export const KIT_FILES: readonly string[] = [
   "settings-shell.css",
   "list-row.js",
   "list-row.css",
+  "code-input.js",
+  "code-input.css",
   "strings.js",
   "icons.js",
   "shell-html.js",

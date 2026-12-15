@@ -59,7 +59,11 @@ import {
   type NavDiff,
   type NavSnapshot,
 } from "../../../packages/den-ui/inventory/nav-inventory.js";
-import { DEN_HOST_SLOTS, referenceFile } from "./nav-inventory-helpers.js";
+import {
+  closedIfItThrows,
+  DEN_HOST_SLOTS,
+  referenceFile,
+} from "./nav-inventory-helpers.js";
 import { launchBrowser } from "../helpers/browser.js";
 
 const CAPTURE = process.env.DEN_UI_NAV_CAPTURE === "1";
@@ -116,6 +120,12 @@ async function open(
     colorScheme: "light",
     reducedMotion: "reduce",
   });
+  return closedIfItThrows(ctx, () => ready(ctx));
+}
+
+async function ready(
+  ctx: BrowserContext,
+): Promise<{ p: Page; ctx: BrowserContext }> {
   await ctx.addInitScript(() => {
     try {
       localStorage.setItem("den-changelog-seen", "9.9.0");

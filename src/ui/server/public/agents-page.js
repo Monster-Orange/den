@@ -132,7 +132,7 @@ function setBy(by) {
       "save",
       (headers) =>
         api("POST", "/api/settings", { agents_list_view: st.by }, { headers }),
-      { button: st.root?.querySelector(`#agl [data-by="${st.by}"]`) },
+      { button: st.root?.querySelector(`#agby [data-by="${st.by}"]`) },
     );
   paintList();
 }
@@ -974,8 +974,7 @@ async function switchWorkspace(button) {
     ? window.denShell.holdDots(button)
     : () => {};
   try {
-    const on = await api("POST", "/api/workspaces", { name: ws, action: "activate" });
-    await (await import("/project-delete.js")).projectRetired(on);
+    await api("POST", "/api/workspaces", { name: ws, action: "activate" });
     await api("POST", "/api/scope", { scope: ws });
   } catch (err) {
     window.denShell?.errorToast?.(err);
@@ -1326,8 +1325,8 @@ function paintAdvanced() {
       : t("ag.keep.optNone");
     body.innerHTML =
       `<p>${esc(t("ag.keep.advNote"))}</p>` +
-      `<div class="two"><label class="fld"><span>${esc(t("ag.new.model"))}</span><select id="ag-model"${models.length ? "" : " disabled"}>${models.length ? modelOptionsHtml(sd.data, rt, sd.model, keep) : `<option value="">${esc(keep)}</option>`}</select></label>` +
-      `<label class="fld"><span>${esc(t("ag.new.ver"))}</span><select id="ag-ver"${models.length && sd.model ? "" : " disabled"}>${versionOptionsHtml(sd.data, rt, sd.model, sd.ver, t("ag.new.verDef", { v: versionLabel("latest") }))}</select></label></div>`;
+      `<div class="two"><label class="fld"><span>${esc(t("ag.new.model"))}</span><select class="dk-in" id="ag-model"${models.length ? "" : " disabled"}>${models.length ? modelOptionsHtml(sd.data, rt, sd.model, keep) : `<option value="">${esc(keep)}</option>`}</select></label>` +
+      `<label class="fld"><span>${esc(t("ag.new.ver"))}</span><select class="dk-in" id="ag-ver"${models.length && sd.model ? "" : " disabled"}>${versionOptionsHtml(sd.data, rt, sd.model, sd.ver, t("ag.new.verDef", { v: versionLabel("latest") }))}</select></label></div>`;
     return;
   }
   const model = sd.model || def.model;
@@ -1347,8 +1346,8 @@ function paintAdvanced() {
     (wsPm
       ? `<p class="faint" id="ag-wspm">${esc(t("pm.wsDefault", { m: t(`pm.${wsPm}`) }))}</p>`
       : "") +
-    `<div class="two"><label class="fld"><span>${esc(t("ag.new.model"))}</span><select id="ag-model"${models.length ? "" : " disabled"}>${models.length ? modelOptionsHtml(sd.data, rt, sd.model, first) : `<option value="">${esc(t("pe.nsModel", { r: name }))}</option>`}</select></label>` +
-    `<label class="fld"><span>${esc(t("ag.new.ver"))}</span><select id="ag-ver"${models.length && model ? "" : " disabled"}>${versionOptionsHtml(sd.data, rt, model, sd.ver, verFirst)}</select></label></div>` +
+    `<div class="two"><label class="fld"><span>${esc(t("ag.new.model"))}</span><select class="dk-in" id="ag-model"${models.length ? "" : " disabled"}>${models.length ? modelOptionsHtml(sd.data, rt, sd.model, first) : `<option value="">${esc(t("pe.nsModel", { r: name }))}</option>`}</select></label>` +
+    `<label class="fld"><span>${esc(t("ag.new.ver"))}</span><select class="dk-in" id="ag-ver"${models.length && model ? "" : " disabled"}>${versionOptionsHtml(sd.data, rt, model, sd.ver, verFirst)}</select></label></div>` +
     permBlockHtml("ag", sd.data, {
       intent: sd.intent,
       role: p.role,
@@ -2679,6 +2678,10 @@ export async function mountAgentsPage(root) {
     () => refresh(),
   );
   wireOrder(root.querySelector("#agl"));
+  root.querySelector("#agby").addEventListener("click", (e) => {
+    const by = e.target.closest("[data-by-switch] button[data-by]");
+    if (by) setBy(by.dataset.by);
+  });
   root.querySelector("#agl").addEventListener("click", (e) => {
     const sum = e.target.closest(
       "details:is([data-stopped], [data-groups-other]) > summary",
@@ -2687,8 +2690,6 @@ export async function mountAgentsPage(root) {
       saveDetailsOpen(sum.parentElement, !sum.parentElement.open);
       return;
     }
-    const by = e.target.closest("[data-by-switch] button[data-by]");
-    if (by) return void setBy(by.dataset.by);
     const now = e.target.closest("button[data-rs-now]");
     if (now) return void restartNowFor([now]);
     if (e.target.closest("button[data-rs-all]"))

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { repoToolSchema } from "../../shared/repo-tool.js";
 import { journeysAppSchema } from "../../gate/pillars/journeys/app-config.js";
 import {
   SECRET_ENV_KEY_RE,
@@ -331,6 +332,7 @@ export const v1ManifestSchema = z.object({
   agents: z.enum(["api_only"]).optional(),
   data_paths: z.array(z.string().min(1)).optional(),
   machine: z.string().min(1).optional(),
+  tools: z.array(repoToolSchema).optional(),
 });
 
 export type V1Manifest = z.infer<typeof v1ManifestSchema>;

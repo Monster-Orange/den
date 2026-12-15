@@ -2,9 +2,18 @@ import { usage, type AgentsResolved, refused, AgentError } from "./deps-cli.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
 import {
   lookUntil,
+  boxAsPressed,
+  underAsPressed,
+  keepTyped,
+  holdsOurs,
+  echoes,
+  settledScreen,
+  tookItLate,
+  onlyOurs,
   ownTextShown,
+  recallTyped,
   settleOwnText,
-  unsent,
+  takeBackTyped,
   UNSENT_MS,
   pressEnter,
   sameBox,
@@ -18,7 +27,6 @@ import {
   typedCheck,
   footerLength,
   inputLineEmpty,
-  screenText,
   trustPromptIn,
   plainTerminalText,
   trustAnswerKey,
@@ -72,7 +80,6 @@ export function checkInstruction(v: unknown): string | null {
 
 export const READY_QUIET_MS = 800;
 export const READY_MAX_MS = 30_000;
-const READY_POLL_MS = 150;
 const PASTE_ON = "\x1b[?2004h";
 const PASTE_OFF = "\x1b[?2004l";
 
@@ -137,50 +144,40 @@ export async function sendFirstInstruction(
   try {
     c = await d.connectExisting();
     if (!c) return false;
-    const deadline = Date.now() + max;
-    let last = "";
-    let changedAt = Date.now();
-    let said = "";
-    let check: TypingCheck = "not_at_prompt";
     const rt = getRuntime(runtime);
-    const left = unsent.get(sessionId);
+    const dir = d.stateDir();
+    const forget = () => keepTyped(dir, sessionId, undefined);
+    let left = recallTyped(dir, sessionId);
     let resume =
       !!left && left.text === text && Date.now() - left.at < UNSENT_MS;
     const look = (s: string) =>
       resume
         ? typedCheck(s, rt, text, left?.footer)
         : agentScreenCheck(runtime, s);
-    for (;;) {
-      const s = (await c.list()).find((x) => x.ref.id === sessionId);
-      if (!s || s.exited) return false;
-      said = (await c.scrollback(sessionId, 256 * 1024)).toString("utf-8");
-      if (said !== last) {
-        last = said;
-        changedAt = Date.now();
-      } else if (said && Date.now() - changedAt >= quiet) {
-        check = look(said);
-        if (check !== "not_at_prompt") break;
-      }
-      if (Date.now() >= deadline) {
-        check = look(said);
-        break;
-      }
-      await new Promise((r) => setTimeout(r, READY_POLL_MS));
-    }
+    const seen = await settledScreen(c, sessionId, { quiet, max }, look);
+    if (!seen) return false;
+    let { said, check } = seen;
     if (resume && check === "not_at_prompt") {
       resume = false;
       check = agentScreenCheck(runtime, said);
     }
     if (check === "dialog") {
-      if (left) left.covered = true;
+      if (left) keepTyped(dir, sessionId, { ...left, covered: true });
       o.onDialog?.();
       return false;
     }
+    if (check === "ok" && tookItLate(said, rt, left, text)) {
+      forget();
+      return true;
+    }
+    if (!left && onlyOurs(said, text))
+      left = { text, at: Date.now(), footer: 0 };
     if (!resume && left) {
       const found = await settleOwnText(c, sessionId, rt, {
         left,
         said,
         check,
+        forget,
         held: o.held,
       });
       if (!found) return false;
@@ -193,25 +190,25 @@ export async function sendFirstInstruction(
     if (o.held?.()) return false;
     const under = resume ? left!.pressed : undefined;
     if (under !== undefined && !sameBox(said, text, under)) {
-      unsent.delete(sessionId);
+      forget();
       return true;
     }
-    if (under !== undefined && screenText(said) !== left!.pressedScreen)
+    if (under !== undefined && underAsPressed(said) !== left!.pressedUnder)
       return false;
     const soft = softNewlineSeq(rt?.catalog);
     const b = instructionBytes(text, said, soft);
     const footer = resume ? left!.footer : footerLength(said);
     if (!resume) {
       c.write(sessionId, Buffer.from(b.body, "utf-8"));
-      unsent.set(sessionId, { text, at: Date.now(), footer });
+      keepTyped(dir, sessionId, { text, at: Date.now(), footer });
     }
     const shows = (x: string) =>
       typedCheck(x, rt, text, footer) !== "not_at_prompt";
     const now = await lookUntil(c, sessionId, SEEN_MS, shows);
     const typed = typedCheck(now, rt, text, footer);
-    const mine = unsent.get(sessionId);
+    const mine = recallTyped(dir, sessionId);
     if (typed === "dialog") {
-      if (mine) mine.covered = true;
+      if (mine) keepTyped(dir, sessionId, { ...mine, covered: true });
       o.onDialog?.();
       return false;
     }
@@ -221,10 +218,13 @@ export async function sendFirstInstruction(
     }
     const before = underPrompt(now);
     if (mine)
-      Object.assign(mine, {
+      keepTyped(dir, sessionId, {
+        ...mine,
         seen: true,
         pressed: before,
-        pressedScreen: screenText(now),
+        pressedBox: boxAsPressed(now),
+        pressedUnder: underAsPressed(now),
+        echoed: echoes(now, text),
       });
     if (o.held?.()) return false;
     const gone = (x: string) =>
@@ -232,7 +232,7 @@ export async function sendFirstInstruction(
       agentScreenCheck(runtime, x) === "dialog" ||
       !sameBox(x, text, before);
     if (await pressEnter(c, sessionId, b.enter, gone)) {
-      unsent.delete(sessionId);
+      forget();
       return true;
     }
     o.onNotAtPrompt?.();
@@ -241,6 +241,28 @@ export async function sendFirstInstruction(
     return false;
   } finally {
     c?.close();
+  }
+}
+
+export async function takeBackUnsent(
+  d: AgentsResolved,
+  sessionId: string,
+  runtime: string,
+  text: string,
+): Promise<void> {
+  const dir = d.stateDir();
+  const left = recallTyped(dir, sessionId);
+  if (left?.text !== text || draftPending(sessionId)) return;
+  const c = await d.connectExisting();
+  if (!c) return;
+  try {
+    await takeBackTyped(c, sessionId, getRuntime(runtime), {
+      left,
+      forget: () => keepTyped(dir, sessionId, undefined),
+      held: () => draftPending(sessionId),
+    });
+  } finally {
+    c.close();
   }
 }
 
@@ -382,12 +404,12 @@ export async function inputState(
     if (busy === true) return "busy";
     if (busy === null && !(await outputQuiet(d, rec.session.id, quietMs)))
       return "busy";
-    const left = unsent.get(sid);
-    if (
-      screen !== "ok" &&
-      o.promptCheck !== false &&
-      !(left && ownTextShown(left, out, getRuntime(rec.runtime)))
-    ) {
+    const left = recallTyped(d.stateDir(), sid);
+    const ours =
+      !!left &&
+      (holdsOurs(out, left) ||
+        ownTextShown(left, out, getRuntime(rec.runtime)));
+    if (screen !== "ok" && o.promptCheck !== false && !ours) {
       notAtPrompt.add(id);
       return "busy";
     }

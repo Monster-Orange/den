@@ -6,7 +6,7 @@ import type { RepoKind } from "../../shared/types/index.js";
 import { deriveGraph } from "./derivation/derive-graph.js";
 import type { DerivedGraph } from "./derivation/types.js";
 import { getWorkspaceServices } from "./service-runner.js";
-import { readOrg, type Org } from "../org.js";
+import { readShownOrg, type Org } from "../org.js";
 import {
   rollupPlacement,
   servicePlacement,
@@ -71,7 +71,7 @@ export function loadApplicationTree(workspace?: string): {
     });
   }
   const config = readDenConfig().applications ?? {};
-  const org = readOrg();
+  const org = readShownOrg();
   return {
     ...(org ? { org } : {}),
     applications: loadApplications(workspace).map((a) => {

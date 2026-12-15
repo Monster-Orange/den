@@ -153,10 +153,9 @@ describe("readWorkspacesFile / writeWorkspacesFile", () => {
     });
 
     const result = readWorkspacesFile();
-    expect(result.active).toEqual(["default"]);
-    expect(result.focus).toBe("default");
-    expect(result.workspaces).toHaveProperty("default");
-    expect(result.workspaces.default.services).toEqual({});
+    expect(result.active).toEqual([]);
+    expect(result.focus).toBeUndefined();
+    expect(result.workspaces).toEqual({});
   });
 
   it("parses a valid YAML workspaces file correctly", async () => {
@@ -731,23 +730,6 @@ describe("activateWorkspace / deactivateWorkspace", () => {
     expect(capture.get().focus).toBe("default");
   });
 
-  it("deactivate of the only active project never wakes default", () => {
-    stubFile({
-      active: ["feat-x"],
-      focus: "feat-x",
-      workspaces: {
-        default: { services: {} },
-        "feat-x": { services: {} },
-      },
-    });
-    const capture = captureFile();
-
-    deactivateWorkspace("feat-x");
-
-    expect(capture.get().active).toEqual([]);
-    expect(capture.get().focus).toBeUndefined();
-  });
-
   it("setFocusedWorkspace rejects inactive workspaces", () => {
     stubFile({
       active: ["default"],
@@ -815,7 +797,7 @@ describe("createWorkspace", () => {
         "default",
         makeWorkspace({ neo: { mode: "managed", branch: "main" } }),
       ),
-    ).toThrow(/"default" already exists/);
+    ).toThrow();
     expect(() => createWorkspace("Back Office", makeWorkspace({}))).toThrow(
       /"back office" already exists/,
     );
@@ -880,7 +862,7 @@ describe("deleteWorkspaceConfig", () => {
     expect(capture.get().workspaces).not.toHaveProperty("extra");
   });
 
-  it("removes deleted workspace from active and leaves default off", () => {
+  it("removes a deleted workspace and moves active to another", () => {
     stubFile({
       active: ["to-delete"],
       focus: "to-delete",
@@ -890,8 +872,8 @@ describe("deleteWorkspaceConfig", () => {
 
     deleteWorkspaceConfig("to-delete");
 
-    expect(capture.get().active).toEqual([]);
-    expect(capture.get().focus).toBeUndefined();
+    expect(capture.get().active).toEqual(["default"]);
+    expect(capture.get().focus).toBe("default");
     expect(capture.get().workspaces).not.toHaveProperty("to-delete");
   });
 

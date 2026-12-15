@@ -4,13 +4,38 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.113] - unreleased
+## [0.4.114] - unreleased
 
 ### Added
 
+- Den keeps a local copy of your company's skills from Den Hub, checking each file, so the copy is there when Hub isn't (issue 2763). Turn on Skills from Hub in Settings and Claude Code agents get them at their next start; a version that carries code is held back. Off by default.
+- Each Coach finding on unclear asks, frequent refusals and polling has an Improve button (issue 2757). It shows the change to the agent's persona, which you can edit; pressing Apply makes it at once, and Undo puts it back. A persona Den or a distribution ships is changed as your own copy. "Tell <agent>" sends the running agent the finding and three examples, and the finding later says whether the number moved.
+
+### Changed
+
+- Settings is easier to scan (issue 2672). Server is split into Server, Updates, Tests and GitHub, and the address rows moved to Access. Each section shows the everyday rows and keeps the rest under a More button, and a skill pack's skills sit behind a Choose skills button. Search lists every matching row, says which are under More, and opens More when you pick one. The Command line and Distribution sections are gone, with their read-only rows. Row help says things in plain words, and the Update checks value wraps on a phone. den-ui 0.35.0 has the More button and the full search results.
+- An agent running as your own or a company Hub persona takes the version Hub now offers on its next resume or relaunch, instead of staying on the version it started with (issue 2763). It keeps its old text if Hub stops offering the persona.
+- In the Start an agent pop-up, the Name and Folder boxes now have a border and padding like the pop-up's other fields, on a phone and a laptop, in light and dark (issue 2827). They and the pop-up's drop-downs use the UI kit's own input style, so the pop-up no longer carries a rule of its own for them. The drop-downs are a little taller (36 px).
+- The top bar shows company and project names in full (issue 2749). The search box is narrower and gives way to them, the small-caps labels go before any name is cut, and on a phone the names have their own line. The default project is marked "(default)". Crumbs no longer draw over each other on a narrow window (issue 1080). Nothing in the bar is cut: status chips with no room fold into one button with a count, a version that does not fit moves to the side menu, and a squeezed search shows its icon alone.
+
+### Fixed
+
+- Install replaces a `PATH` command it wrote for an install that is gone, when it sits earlier on the `PATH` than the folder it would pick (issue 2778). It was reported as someone else's file and left broken.
+- In the Start an agent pop-up, the Model and Version drop-downs under Advanced are now as tall as the pop-up's other drop-downs (36 px, not 31), the follow-up to issue 2827.
+- The pop-up that approves a waiting computer opens even when its helper files fail to load (issue 2805). It shows a plain code field, as it did before the code boxes.
+- Once Den is connected to Hub, the company name is Hub's (issue 2022): the page header no longer shows the edge's short id on a new install, and a rename in Hub follows within a few minutes. It wins over `org.title`. Disconnecting goes back to the local name.
+- Pressing Show runs just as a page opens no longer shuts the runs dock again (issue 2680). The page's first read of your saved settings could answer after the press and put the old closed state back. A dock you opened or resized is kept.
+
+## [0.4.113] - 2026-12-15
+
+### Added
+
+- The UI kit has a one-time code input (DS component 15). It's one real field, drawn as a box per character, and typing, Backspace, the arrows and a paste work box by box. Den's sign-in code page (8 cells) and both places that approve a computer (6 cells) use it in place of one wide field (epic 2022).
+- `make <prefix>-setup` installs the tools your repos need (issue 2743): git, gh, Docker, the secrets CLI and what a repo manifest lists in the new `tools` field. It asks before each install, never uses sudo, and checks the sign-ins. Then it starts the web server in the background, unless one is already running.
 - Den gives back a test slot by itself when its agent is stopped or waiting on a dialog, the run is past twice its estimate and its command has been silent (issue 2582). The command is stopped, the agent is told why, and the bell keeps a note. New setting `gate_slots.holder_silent_minutes` (default 10).
 - A stack can name its database (`compose.database`), and Den checks it before the app starts (issue 2539). If the database is at a revision the checked-out branch doesn't have, or its stamp can't be read, the stack is not started. A non-default branch with new migrations gets a warning that it will change the stack's own database. With no `compose.database`, a non-default branch of a stack with volumes gets one line saying nothing is checked.
 - When a release ships, the lead Den tells its Hub which issues it closed, for Den and for any product listed under `release.watch` (issue 2480).
+- After install, the command-line tool is on your `PATH` (issue 2756): `den create` and `service install` write it to `~/.local/bin`, or a writable system folder, without sudo. A file of that name they didn't write is left alone.
 - A project's point of contact is told when an action in Hub is waiting for a person's decision (issue 2600). It can't approve or deny it.
 - A release publishes itself once its test bed passes it: a new job on the release owner's machine makes the signed version commit and starts the release (issue 2477). A required item (`.github/release-required-items`) now needs its own `release/bed-item/<number>` success for that dev tag, or the release is refused. Install it with `node scripts/train-promote.mjs install <a clean checkout>`. A refused step, or no release 15 minutes after a pass, rings the bell and tells the project's lead agent.
 - Agents and scripts can post to Den's bell with `den notifications post`, and the daily train posts its alerts there unless `DEN_TRAIN_ALERT_CMD` is set (issue 2493). An agent's post is marked with its name.
@@ -19,6 +44,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- The signed-out page shows the way in that works from where the browser is. From another computer, it leads with the command to run on the Den machine, or over ssh to it (`ssh <user>@<machine>.local`, never the edge's hostname). It offers Sign in with GitHub only when it works from there, and approving with a code only when a signed-in browser can approve it. On the Den machine, it shows only `web up`. Printed commands use the bare CLI when the person's own bin folder runs this install, and a code the server won't give says why. It stands alone, without the app around it (issue 2021).
 - A merged pull request no longer ends a worker unless you turn that on (issue 2619): `on_pr_merged` is now off by default. To keep the old behaviour, set `agents.rotate.on_pr_merged: true`.
 - A Hub decision on a held change now reaches the agent in the same shape as Den's own: one `held:` line with the held id, kind, decision, who, when, note, what was asked, the result link and the result (issue 2400). A Hub that sends no such object delivers as before.
 - Agents: commands run with the project's environment (issue 2507).
@@ -27,12 +53,17 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- The top bar shows company and project names in full (issue 2749). The search box is narrower and gives way to them, the small-caps labels go before any name is cut, and on a phone the names have their own line. The default project is marked "(default)". Crumbs no longer draw over each other on a narrow window (issue 1080). Nothing in the bar is cut: status chips with no room fold into one button with a count, a version that does not fit moves to the side menu, and a squeezed search shows its icon alone.
+- A Den notice is no longer left typed in an agent's message box (issue 2647). Den takes its own unsent text out one line at a time and checks each, presses Enter again for a busy agent whose screen keeps changing, never types a notice on top of a leftover, and remembers what it typed across a restart.
+- A gate slot asked for by an agent's tool is no longer granted while the agent is busy and can't hear of it, so it isn't passed on unclaimed again and again. The agent keeps its place, is told at its prompt, and after 3 unclaimed passes is asked to claim or cancel. (issue 2754)
+- The setup agent page's terminal follows the theme: switching between light and dark with the page open now changes its colours too, instead of leaving a light box on a dark page (issue 2750).
 - An agent's new test-slot requests no longer queue behind its own overrun slot, where it could not read the message asking it to free it (issue 2640). They are refused at once, naming the slot and how to end it, and the overrun also reaches the project's lead.
 - After a Hub outage, an agent that started while Hub didn't answer is restarted once, not twice: the check for changed tools now leaves an agent whose Hub tools didn't load to the restart that reconnects them (issue 2276).
+- An agent that Den's own check could not look at when Hub's reconnect restarted it, but that did load Hub's tools, is no longer restarted a second time once Hub answers (issue 2276). It is still restarted once when Hub's tools changed from what Den last knew.
 - The By group list shows only the groups with a member on this Den. The others, which belong to other projects, fold under a collapsed "Other groups (N)" control (issue 2293).
-- The project named `default` can be deleted like any other, from the page and the API (issue 2729). Deleting the CLI default project asks which project takes over, and deleting the only project leaves Den with none; Den doesn't make `default` again by itself. Creating or activating your first other project turns off an empty `default`, with Undo. Commands that name no project use the CLI default project, or ask you to name one.
+- Adding a repo by clone URL records its GitHub name (issue 2755), and so does adding a checkout whose origin is an `ssh://git@github.com/` URL, which `github_watch` refused before.
+- "Default" is now a setting that points at a project, not a project's name (issue 2729). It shows as "(default)" after that project's name, and Settings, All projects, Default project picks it. A new Den has no project; a setup's first project is named after the Den. No project can be named `default`. An empty `default` project is removed once, with Undo; one with repos or agents stays, and Den asks once whether to rename it. Any project can be deleted: deleting the default asks which takes over, and deleting the only one leaves Den with none. Commands that name no project use the default, or ask you to name one.
 - The Coach counted nearly every message between agents as unanswered, because it did not read replies in the form the runtime saves them (issue 2757). It now does.
+- A held request to start an agent no longer stays pending when that agent is started another way (issue 2123). Den marks it done, tells the agent that asked and names the running one, and a later Allow starts no second copy.
 - A browser test of the rotation callout no longer fails at random (issue 2725). Its agent was idle, so the server's rotation timer could take the queued handoff away before the page showed it.
 - With it on, Den keeps a worker that still has saved work (issue 2619), and the list says why. An agent Den ended looks different from one you stopped, and removing one with saved work asks first and names what would be lost.
 - Den now records it when it ends a worker whose pull requests are merged, and tells you, with a Resume button (issue 2618). The project's point of contact is told too.
@@ -54,6 +85,7 @@ config and manifest changes a distribution must make to move to it under
 - `agent_create` no longer answers ok when the new agent exits at once: it answers `exited_at_once` with the exit code and the agent's last lines (issue 2567).
 - Doctor warns before an agent's settings file reaches the runtime's size limit, and the refusal for a file that is too large says which list is the larger one and what to shorten (issue 2567).
 - Doctor no longer tells an install in the temp area to restart to join the install registry, and entries for installs that are gone leave the registry. An install on a disk that is only unplugged stays (issue 2567).
+- On the Agents page, the Need | Project | Group switch is centred over the list when the list shows a scrollbar. It now sits at the top of the list and stays in view while the rows scroll (issue 1854).
 
 ## [0.4.112] - 2026-12-14
 

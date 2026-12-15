@@ -115,7 +115,7 @@ async function shellPrefs(): Promise<{ dock: boolean; dockHeight: number }> {
 async function open(
   url: string,
   width = 1280,
-  o: { keep?: boolean } = {},
+  o: { keep?: boolean; before?: (p: Page) => Promise<unknown> } = {},
 ): Promise<Page> {
   if (!o.keep) await resetDock();
   const ctx = await browser!.newContext({
@@ -135,6 +135,7 @@ async function open(
     }
   }, latest);
   const p = await ctx.newPage();
+  await o.before?.(p);
   await p.goto(`http://localhost:${port}${url}`);
   await p.waitForSelector("#den-dock .den-bar");
   return p;
@@ -436,6 +437,49 @@ describe("the runs dock (R16)", () => {
     expect(await runs(p, "isOpen")).toBe(true);
     await p.context().close();
   }, 30_000);
+
+  it("a click on Show runs before the page's first settings read lands keeps the dock open", async () => {
+    if (!browser) return;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((ok) => (release = ok));
+    const p = await open("/services", 1280, {
+      before: (pg) =>
+        pg.route("**/api/settings", async (r) => {
+          const req = r.request();
+          if (req.method() !== "GET" || req.headers().accept?.includes("json"))
+            return r.continue();
+          const res = await r.fetch();
+          const body = (await res.json()) as { shell?: object };
+          await held;
+          await r.fulfill({
+            response: res,
+            json: {
+              ...body,
+              shell: { ...body.shell, dock: false, collapsed: true },
+            },
+          });
+        }),
+    });
+    const saved = p.waitForResponse(
+      (r) =>
+        r.request().method() === "POST" && r.url().endsWith("/api/settings"),
+    );
+    await p.click('#den-dock [data-act="dock"]');
+    await p.waitForSelector("#den-dock-out");
+    await saved;
+    release();
+    await p.waitForFunction(() =>
+      Object.keys(localStorage).some(
+        (k) =>
+          k.endsWith("-shell") &&
+          JSON.parse(localStorage[k]).collapsed === true,
+      ),
+    );
+    expect(await runs(p, "isOpen")).toBe(true);
+    expect(await p.$("#den-dock-out")).not.toBeNull();
+    await p.unrouteAll({ behavior: "ignoreErrors" });
+    await p.context().close();
+  }, 45_000);
 
   it("R16a: open/closed and the height are user prefs: a reload and a fresh browser keep them; the drag stops at half the window", async () => {
     if (!browser) return;

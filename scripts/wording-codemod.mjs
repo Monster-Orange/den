@@ -17,7 +17,7 @@ export const KINDS = [
   "regex",
   "classLine",
 ];
-const SHELL = "src/page-frame/ui/shell.js";
+const CATALOG = "src/ui/server/public/i18n/en.js";
 const IN_PAGE =
   /(?:\bevaluate|\$\$?eval|\bwaitForFunction|\baddInitScript|\bevaluateHandle)\s*$/;
 const USAGE =
@@ -27,7 +27,7 @@ export function enCatalogOf(root) {
   const window = {};
   try {
     vm.runInContext(
-      fs.readFileSync(path.join(root, SHELL), "utf8"),
+      fs.readFileSync(path.join(root, CATALOG), "utf8"),
       vm.createContext({
         window,
         document: {

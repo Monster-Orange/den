@@ -1,4 +1,5 @@
 import { SERVER_WS, esc, rowOf, st, t } from "/agents-core.js";
+import { cssVar, termTheme } from "/term-pane.js";
 import { paneName, pcAttr, projName, sessionExtra, stateTone, waitingText } from "/agents-rows.js";
 import { refit } from "/agents-term.js";
 import { PAGE, shownLayout, viewWorkspaces, visibleIds } from "/agents-url.js";
@@ -46,28 +47,6 @@ async function csrf(fresh) {
     st.csrf = null;
   }
   return st.csrf;
-}
-
-function cssVar(name) {
-  const v = getComputedStyle(document.documentElement)
-    .getPropertyValue(name)
-    .trim();
-  return v || undefined;
-}
-
-function termTheme() {
-  const bg = cssVar("--sunken");
-  const fg = cssVar("--text");
-  const theme = {
-    background: bg,
-    foreground: fg,
-    cursor: cssVar("--accent") ?? fg,
-    cursorAccent: bg,
-    selectionBackground: cssVar("--border-strong"),
-  };
-  for (const k of Object.keys(theme))
-    if (theme[k] === undefined) delete theme[k];
-  return theme;
 }
 
 function tabWords(id) {

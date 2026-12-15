@@ -1120,7 +1120,7 @@ a password is stored, loads it from the vault (a page view alone never
 wakes the vault), and only then shows the password field, always on top,
 even over a dialog. After the password, the action runs again.
 
-Settings › Command line › Admin password says whether it is saved ("Saved
+Settings › Access › Admin password says whether it is saved ("Saved
 in 1Password", "Saved for this session" or "Not saved"), with **Forget**:
 `POST /api/sudo-password/forget` drops the password the server holds and,
 when this server saved it to the vault or loaded it from there, clears the
@@ -2465,6 +2465,41 @@ and reach Den's files through `$(DEN_ENGINE)`. `make help` lists the main
 targets; define your own `help` by setting `DEN_OWN_HELP := 1` before the
 include. Add your own targets below it.
 
+### What `<prefix>-setup` installs
+
+`make <prefix>-setup` first checks the tools your repos need, then runs
+`den setup`. Den's own `make setup` runs the same step
+(`scripts/setup-deps.ts`). The tools are:
+
+- `git` and `gh`, always;
+- Docker when a repo needs it: OrbStack on a Mac, else a link to Docker
+  Desktop;
+- the CLI for `secrets.provider`;
+- every tool a repo manifest declares under `tools`:
+
+```yaml
+name: shop
+tools:
+  - bin: aws # the command that must be on PATH
+    brew: awscli # optional: a formula from Homebrew's own taps
+    url: https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
+```
+
+On a Mac with Homebrew it asks once for each missing tool and runs
+`brew install`. Elsewhere, after a no, or with no terminal, it prints the
+link. It never uses sudo. It then checks `gh auth status` and the secrets
+backend, and offers `gh auth login` or the setup-secrets step. With
+everything ready it asks nothing. Manifests are read from the distribution's
+root and `manifests/` folder and from each registered repo; `den setup` runs
+the check again after cloning, so a new clone's tools count.
+
+Last, it starts the web server in the background on `web.port` (7777 if
+unset), opens no browser, and prints the address and the local URL once it
+answers. A server of this Den already there is left running. If another
+program holds the port, it names the port and the program and stops: it never
+kills anything and never picks another port, because the address points at
+this one.
+
 ## Two roots
 
 Den resolves two directories (`src/shared/paths.ts`, `src/shared/engine.ts`):
@@ -3303,6 +3338,16 @@ keeps the version manager's and warns. `DEN_SERVICE_NODE` names the node
 outright. `service status` exits 1 when the installed node no longer exists.
 Re-run `install` after changing node versions or upgrading Den. Keep the
 label stable: it is how launchd knows the service.
+
+### The command on your PATH
+
+`den create` and `service install` put the CLI's own name (`den`, or your
+distribution's) on your `PATH`, so it runs from any folder. It is a
+two-line script, in `~/.local/bin` when that is on your `PATH`, else in
+`/opt/homebrew/bin` or `/usr/local/bin`. It never uses sudo. A file of that
+name it didn't write is left alone, and it says so. When none of those is on
+your `PATH`, it writes to `~/.local/bin` and prints the line to add.
+`DEN_CLI_LINK=off` skips it.
 
 ## MCP server
 
@@ -4201,10 +4246,10 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   in a row: a log line and one bell item, which says when the server
   agent is waiting on your Allow. A version that rolled back here is not tried
   again; a newer one is. A failed update and a rollback each put a notice
-  in the bell. A Den run from a checkout is skipped. Settings › Server ›
+  in the bell. A Den run from a checkout is skipped. Settings › Updates ›
   New versions sets `self_update` (a person's only). Doctor's "New
   versions" line (`doctor --json`: check `self_update`) and Settings ›
-  Server › Update checks say its value, where it came from (`user.yml`,
+  Updates › Update checks say its value, where it came from (`user.yml`,
   the org config not yet copied, or the default), and the last and next
   check (`server-agent/update/check.json` in the state folder).
 - **Where it lives.** On a fresh Den (no repo in any project yet), the
@@ -6649,7 +6694,7 @@ How the watcher paces itself:
   whatever its checks say, and its agent is told why. This catches a check
   that never reports.
 
-These seven are Settings › Server rows, a person's only
+These seven are Settings › GitHub rows, a person's only
 (`<cli> config github.watch_interval_seconds=60`). `<cli> doctor` and
 `<cli> github status` show one line: the calls left, the reset time, the
 open and queued watches, the oldest open watch's age, the cap now and the

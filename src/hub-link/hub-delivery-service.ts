@@ -1,4 +1,5 @@
 import { agentPagePath } from "../shared/agent-links.js";
+import { setLineRelay } from "./queued-line.js";
 import { HeldItems, tapHeld } from "./hub-held-items.js";
 import { hubTellsAgents } from "./hub-url.js";
 import path from "node:path";
@@ -259,7 +260,9 @@ function startHubNotes(log: (line: string) => void): void {
     last = Date.now();
     try {
       await import("./hub-persona-pane.js")
-        .then((m) => m.refreshHubPersonas())
+        .then((m) =>
+          Promise.allSettled([m.refreshHubPersonas(), m.refreshHubSkills()]),
+        )
         .catch(() => undefined);
       if (!every) return;
       const at = await hubAndToken().catch(() => null);
@@ -623,6 +626,7 @@ export function deliveryAckHeld(): boolean {
 
 export async function startDeliveries(o: StartOpts): Promise<void> {
   lastOpts = o;
+  setLineRelay(relayMessage);
   stopDeliveries();
   const l = await ensureLoop(o);
   const at = await hubAndToken().catch(() => null);

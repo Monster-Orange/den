@@ -3,6 +3,11 @@ import {
   readClaudeHelperTranscript,
   readClaudeHelpers,
 } from "./claude-helpers.js";
+import {
+  hubSkillWarnings,
+  pluginsOf,
+  skillsPrompt,
+} from "./skill-launch.js";
 import { otherStateRules } from "./other-state-rules.js";
 import { fitted } from "./settings-size.js";
 import { sortHelpers, type Helper } from "./helpers.js";
@@ -578,18 +583,6 @@ export function settingsPath(input: Pick<LaunchInput, "filesDir">): string {
   return path.join(input.filesDir, "settings.json");
 }
 
-export function skillPacksPrompt(packs: LaunchInput["skillPacks"]): string {
-  if (!packs?.length) return "";
-  const lines = packs.map(
-    (p) =>
-      `The ${p.name} skills are loaded as the plugin ${p.name}. Before you use one, read ${p.dir}/docs/harness/claude-code.md once.`,
-  );
-  lines.push(
-    "Den's rules win over a skill's: watch checks with github_watch, never merge or force-push, and hand a green PR to whoever merges.",
-  );
-  return `\n\n${lines.join("\n")}`;
-}
-
 function common(input: LaunchInput): {
   argv: string[];
   files: Record<string, string>;
@@ -683,7 +676,7 @@ function common(input: LaunchInput): {
       ...(noConnectors ? ["--strict-mcp-config"] : []),
       "--settings",
       settings,
-      ...(input.skillPacks ?? []).flatMap((p) => ["--plugin-dir", p.dir]),
+      ...pluginsOf(input).flatMap((p) => ["--plugin-dir", p.dir]),
       "--permission-mode",
       mode,
       ...(input.model ? ["--model", input.model] : []),
@@ -695,7 +688,7 @@ function common(input: LaunchInput): {
         input.mcp.name,
         input.webUrl ?? null,
       ) +
-        skillPacksPrompt(input.skillPacks) +
+        skillsPrompt(input) +
         (input.mcp.hub ? `\n\n${HUB_PROMPT_LINE}` : "") +
         (input.mcp.hub?.loop ? `\n\n${input.mcp.hub.loop}` : ""),
     ],
@@ -709,7 +702,7 @@ function common(input: LaunchInput): {
             deny: [
               ...DENIED_TOOLS,
               ...ownFilesDenyRules([settings, file], input.env?.HOME),
-              ...(input.skillPacks ?? []).map(
+              ...pluginsOf(input).map(
                 (p) => `Edit(/${path.resolve(p.dir)}/**)`,
               ),
               ...(gate
@@ -769,7 +762,7 @@ function common(input: LaunchInput): {
         2,
       )}\n`,
     },
-    warnings:
+    warnings: hubSkillWarnings(input).concat(
       mode === "bypassPermissions"
         ? [
             input.permission === "all"
@@ -777,6 +770,7 @@ function common(input: LaunchInput): {
               : `⚠ persona ${input.persona.id} sets permission_mode: bypassPermissions: Claude Code will not ask before running any tool`,
           ]
         : [],
+    ),
   };
 }
 
