@@ -589,4 +589,34 @@ describe("2749 design check: nothing in the top bar shows cut", () => {
     ).toEqual([]);
     await p.context().close();
   });
+
+  const SHOTS = process.env.DEN_SHOTS_DIR;
+  const LONG_NAMES = { company: COMPANY, project: PROJECT };
+  for (const width of [1280, 1024, 960, 390])
+    for (const [label, names] of [
+      ["long", LONG_NAMES],
+      ["short", SHORT],
+    ] as const)
+      for (const mode of ["light", "dark"])
+        it(`shot: ${width}px, ${label} names, ${mode}`, async () => {
+          if (!browser || !SHOTS) return;
+          const p = await mount(width, names);
+          await p.evaluate((m) => {
+            document.documentElement.dataset.mode = m;
+          }, mode);
+          await p.evaluate(
+            () =>
+              new Promise((done) =>
+                requestAnimationFrame(() => requestAnimationFrame(done)),
+              ),
+          );
+          const bottom = await p.$eval("header", (e) =>
+            Math.ceil(e.getBoundingClientRect().bottom),
+          );
+          await p.screenshot({
+            path: path.join(SHOTS, `topbar-${width}-${label}-${mode}.png`),
+            clip: { x: 0, y: 0, width, height: bottom + 8 },
+          });
+          await p.context().close();
+        });
 });
