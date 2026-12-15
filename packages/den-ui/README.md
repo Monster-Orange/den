@@ -749,6 +749,55 @@ no keyboard of its own: give each row Move up and Move down.
   corners, in every theme. For a phone-width sheet, use the dialog
   instead.
 
+## The suggestions menu
+
+- `src/suggestions-menu.js`, `src/suggestions-menu.css` (exports
+  `./suggestions-menu`, `./suggestions-menu.css`): a menu that opens when a
+  person types "/" as the first character of a text box, so they pick from a
+  short list without leaving the box. The host owns the box, the rows and the
+  words; the kit owns the keys, the focus and the place.
+
+      import { wireSuggestions } from "@monster-orange/den-ui/suggestions-menu";
+      // link suggestions-menu.css after tokens.css
+      const menu = wireSuggestions(textarea, {
+        label: "Skills",                       // names the listbox
+        load: async () => rows,                // [{ id, label, sub?, end? }]
+        insert: (item) => `/${item.label} `,   // the text that goes in
+        words: { loading, none, empty, error, more,
+                 count: (n) => `${n} found`, added: (name) => `${name} added` },
+        onPick: (item) => {},
+      });
+      menu.refresh();   // the rows changed: ask `load` again
+      menu.destroy();   // take it off the box
+
+- The box keeps the focus and stays a text box (`aria-autocomplete="list"`,
+  `aria-haspopup="listbox"`, and `aria-controls` and `aria-activedescendant`
+  while it is open). It opens only for a "/" (or the full-width "／") that is
+  the first character, never in a disabled or read-only box or while an
+  input method is composing, and closes at a space, a second "/", when the
+  caret leaves the word or when the box loses focus.
+- `load` is asked once per "/", and again after an error. A late answer to an
+  earlier ask is ignored. Nothing shows for 0.3 seconds, then the loading
+  line. A failed load never says nothing matches.
+- Keys: ↓ ↑ move the highlight (round at the ends), Enter chooses the
+  highlighted row and otherwise does what it always does in the box, Esc
+  closes only the menu and keeps it closed for that "/", Alt+↓ opens it
+  again, Tab closes it without choosing, and Ctrl or Cmd + Enter closes it
+  and leaves the sending to the host. Keys pressed while composing are left
+  alone.
+- Choosing puts `insert(item)` in place of the "/" and what follows it up to
+  the caret, keeps the text after the caret, and goes through the box's
+  editing so Undo works and the host gets its `input` event. If the host
+  clears the box in script, with no `input` event, the next "/" opens it
+  again.
+- Names and descriptions are drawn as text, never HTML. At most 50 rows are
+  drawn, then `words.more`. The panel opens above the box (below, when
+  there is more room there), picks its side once, stays 8px inside the
+  viewport, closes when the box scrolls out of view and is a manual popover,
+  appended to the open dialog when the box is in one. At 600px or less, or
+  with touch, rows are at least 44px and the description sits under the
+  name. It does not use `openPopover`, which would take the focus.
+
 ## The panel fold toggle, its edge strip and the switch
 
 - `src/panel-fold.js`, `src/panel-fold.css` (exports `./panel-fold`,
