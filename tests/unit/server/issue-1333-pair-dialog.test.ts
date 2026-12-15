@@ -21,6 +21,7 @@ import {
   signinRequestCounts,
 } from "../../../src/sign-in/signin-request-log.js";
 import { wirePair } from "../../../src/page-kit/ui/error-page.js";
+import { codeHtml } from "../../../src/page-frame/ui/pair-parts.js";
 import { signinRequestLines } from "../../../src/doctor/doctor-command.js";
 import * as os from "os";
 
@@ -56,12 +57,12 @@ function catalogs(): Record<string, Table> {
 describe("issue 1333 (1, 4): the dialog's markup", () => {
   const shell = read("../../../page-frame/ui/shell.js");
   const markup = shell.slice(
-    shell.indexOf("function prCodeHtml("),
+    shell.indexOf('id: "den-pair-dlg"'),
     shell.indexOf("function prShow("),
   );
 
   it("the code box has no example code (no placeholder) and a label for it", () => {
-    const input = /<input id="den-pair-code-in"[^>]*>/.exec(markup)?.[0] ?? "";
+    const input = /<input[^>]*id="den-pair-code-in"[^>]*>/.exec(codeHtml())?.[0] ?? "";
     expect(input).not.toBe("");
     expect(input).not.toMatch(/placeholder=/);
     expect(input).not.toMatch(/autofocus/);

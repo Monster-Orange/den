@@ -4137,53 +4137,6 @@
     );
   }
   var pr = { dlg: null, shown: null, later: {}, polling: false, off: false };
-  function prTyped(v) {
-    return String(v == null ? "" : v)
-      .toUpperCase()
-      .replace(/[\s-]/g, "");
-  }
-  function prAge(w) {
-    var m = Math.floor((Date.now() - Date.parse(w.createdAt)) / 60000);
-    return !isFinite(m) || m < 1 ? t("pair.ageNow") : t("pair.age", { n: m });
-  }
-  function prWhen(w) {
-    var parts = [prAge(w)];
-    var at = w.fromLogin ? localTime(w.fromLogin) : "";
-    if (at) parts.push(t("pair.fromLogin", { time: at }));
-    return parts.join(" ");
-  }
-  function prGone(code) {
-    if (code === "ended" || code === "unknown") return t("pair.ended");
-    return code === "expired" ? t("pair.expired") : "";
-  }
-  function prWhy(code) {
-    if (code === "approve_not_agent" || code === "fixture_cannot_approve")
-      return t("set.access.approveNotAgent");
-    if (code === "approve_needs_browser" || code === "signin_to_approve")
-      return t("set.access.approveNeedsBrowser");
-    if (code === "wrong" || code === "malformed") return t("pair.wrong");
-    return code === "rate_limited" ? t("pair.busy") : "";
-  }
-  function prCodeHtml() {
-    return pr.kit
-      ? pr.kit.codeInputHtml({
-          id: "den-pair-code-in",
-          length: 6,
-          groups: [3, 3],
-        })
-      : '<input id="den-pair-code-in" class="den-pair-code mono" autocomplete="one-time-code" spellcheck="false" autocapitalize="characters" maxlength="7">';
-  }
-  function prWireCode(wrap, allow) {
-    return (
-      pr.kit &&
-      pr.kit.wireCodeInput(wrap, {
-        onComplete: function () {
-          if (!allow.disabled) allow.focus();
-        },
-        words: { progress: t("err.signin.codeProgress") },
-      })
-    );
-  }
   function prDialog(m) {
     if (pr.dlg) return pr.dlg;
     pr.frame = frameOf(
@@ -4199,7 +4152,7 @@
           '<p class="help den-ap-who" id="den-pair-unexpected"></p>' +
           '<label for="den-pair-code-in" id="den-pair-code-label" style="display:block;font-weight:600;margin-top:8px"></label>' +
           '<div id="den-pair-code-wrap" style="margin-top:4px">' +
-          prCodeHtml() +
+          pr.parts.codeHtml() +
           "</div>" +
           '<p class="help" id="den-pair-help"></p>' +
           '<p class="err" id="den-pair-err" role="alert" hidden></p>',
@@ -4223,9 +4176,9 @@
     var input = d.querySelector("#den-pair-code-in");
     var wrap = d.querySelector("#den-pair-code-wrap");
     var allow = d.querySelector("#den-pair-allow");
-    pr.ci = prWireCode(wrap, allow);
+    pr.ci = pr.parts.wireCode(wrap, allow, t);
     var sync = function () {
-      allow.disabled = prTyped(input.value).length !== 6;
+      allow.disabled = pr.parts.typed(input.value).length !== 6;
     };
     input.addEventListener("input", sync);
     var later = function () {
@@ -4240,7 +4193,7 @@
       var err = d.querySelector("#den-pair-err");
       var body =
         verb === "approve"
-          ? { ref: w.ref, code: prTyped(input.value) }
+          ? { ref: w.ref, code: pr.parts.typed(input.value) }
           : { ref: w.ref };
       var release = window.denShell.holdDots(
         d.querySelector(
@@ -4265,9 +4218,9 @@
             if (verb === "approve") toast(t("pair.allowed"));
           },
           function (e) {
-            var gone = prGone(e && e.code);
+            var gone = pr.parts.gone(e && e.code, t);
             err.textContent =
-              gone || prWhy(e && e.code) || (e && e.message) || String(e);
+              gone || pr.parts.why(e && e.code, t) || (e && e.message) || String(e);
             err.hidden = false;
             if (gone) {
               allow.hidden = true;
@@ -4276,11 +4229,7 @@
               d.querySelector("#den-pair-deny").hidden = true;
               d.querySelector("#den-pair-later").textContent = t("pair.close");
             } else if (verb === "approve") {
-              if (pr.ci) pr.ci.clear();
-              else {
-                input.focus();
-                input.select();
-              }
+              pr.ci.clear();
             }
           },
         );
@@ -4299,17 +4248,18 @@
     pr.dlg = d;
     return d;
   }
-  function prKit() {
-    if (!pr.kitLoad)
-      pr.kitLoad = import("/kit/code-input.js").then(
+  function prLoad() {
+    if (!pr.load)
+      pr.load = import("/page-frame/ui/pair-parts.js").then(
         function (m) {
-          pr.kit = m;
+          pr.parts = m;
         },
-        function () {
-          pr.kit = null;
+        function (e) {
+          pr.load = null;
+          throw e;
         },
       );
-    return pr.kitLoad;
+    return pr.load;
   }
   function prShow(w) {
     pr.shown = w;
@@ -4331,21 +4281,14 @@
         : w.client || "",
     });
     var time = localTime(w.createdAt) || "";
-    var from = w.clientName
-      ? w.client
-        ? "pair.fromNamed"
-        : "pair.fromUnseenNamed"
-      : w.client
-        ? "pair.from"
-        : "pair.fromUnseen";
-    $("den-pair-from").textContent = t(from, {
+    $("den-pair-from").textContent = t(pr.parts.fromKey(w), {
       name: w.clientName,
       client: w.client,
       host: w.host || location.host,
       time: time,
     });
     $("den-pair-unexpected").textContent = t("pair.unexpected");
-    $("den-pair-when").textContent = prWhen(w);
+    $("den-pair-when").textContent = pr.parts.when(w, t, localTime);
     $("den-pair-code-label").textContent = t("pair.codeLabel");
     $("den-pair-code-label").hidden = false;
     $("den-pair-code-in").value = "";
@@ -4409,10 +4352,10 @@
             })[0];
           if (same) {
             if (pr.dlg)
-              pr.dlg.querySelector("#den-pair-when").textContent = prWhen(same);
+              pr.dlg.querySelector("#den-pair-when").textContent = pr.parts.when(same, t, localTime);
             return;
           }
-          prKit().then(function () {
+          prLoad().then(function () {
             prShow(list[0]);
           });
         },

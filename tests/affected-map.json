@@ -50,6 +50,7 @@
       "src/page-kit/ui/signin-parts.js",
       "src/settings/ui/settings-ui-devices.js",
       "src/page-frame/ui/shell.js",
+      "src/page-frame/ui/pair-parts.js",
       "packages/den-ui/src/code-input.js"
     ],
     "tests/unit/server/server-agent-theme-2750.browser.test.ts": [
