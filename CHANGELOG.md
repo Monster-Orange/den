@@ -13,6 +13,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Changed
 
+- Settings is easier to scan (issue 2672). Server is split into Server, Updates, Tests and GitHub, and the address rows moved to Access. Each section shows the everyday rows and keeps the rest under a More button, and a skill pack's skills sit behind a Choose skills button. Search lists every matching row, says which are under More, and opens More when you pick one. The Command line and Distribution sections are gone, with their read-only rows. Row help says things in plain words, and the Update checks value wraps on a phone. den-ui 0.35.0 has the More button and the full search results.
 - An agent running as your own or a company Hub persona takes the version Hub now offers on its next resume or relaunch, instead of staying on the version it started with (issue 2763). It keeps its old text if Hub stops offering the persona.
 - In the Start an agent pop-up, the Name and Folder boxes now have a border and padding like the pop-up's other fields, on a phone and a laptop, in light and dark (issue 2827). They and the pop-up's drop-downs use the UI kit's own input style, so the pop-up no longer carries a rule of its own for them. The drop-downs are a little taller (36 px).
 

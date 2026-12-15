@@ -479,6 +479,59 @@ function formBody(r, lang, act) {
   return fields.join("") + act;
 }
 
+const speaks = (r) => Boolean(r.failed || r.error || r.saved || r.alert);
+
+function headHtml(r, seen) {
+  const head = r.heading && r.heading !== seen.heading ? `<h4 class="dn-k-gh">${esc(r.heading)}</h4>` : "";
+  seen.heading = r.heading;
+  return head;
+}
+
+const runHtml = (rows, lang, seen = {}) => rows.map((r) => headHtml(r, seen) + rowHtml(r, lang)).join("");
+
+function foldHtml(id, label, rows, lang, seen) {
+  const open = rows.some(speaks);
+  return (
+    `<button type="button" class="dn-k-morebtn" aria-expanded="${open}" aria-controls="${esc(id)}" data-dn-count="${rows.length}">${esc(label)}</button>` +
+    `<div class="dn-k-morebox" id="${esc(id)}"${open ? "" : " hidden"}>${runHtml(rows, lang, seen)}</div>`
+  );
+}
+
+function foldedHtml(rows, pane, lang) {
+  const parts = [];
+  const folds = new Map();
+  let run = null;
+  for (const r of rows) {
+    if (!r.fold) {
+      if (!run) parts.push((run = []));
+      run.push(r);
+      continue;
+    }
+    if (!folds.has(r.fold)) {
+      folds.set(r.fold, []);
+      parts.push(r.fold);
+      run = null;
+    }
+    folds.get(r.fold).push(r);
+  }
+  let n = 0;
+  const seen = {};
+  return parts
+    .map((p) => {
+      if (Array.isArray(p)) return runHtml(p, lang, seen);
+      const under = folds.get(p);
+      return headHtml(under[0], seen) + foldHtml(`dn-fold-${pane}-${++n}`, p, under, lang, seen);
+    })
+    .join("");
+}
+
+function rowsWithMore(rows, pane, lang) {
+  const under = rows.filter((r) => r.more);
+  const shown = foldedHtml(rows.filter((r) => !r.more), pane, lang);
+  if (!under.length) return shown;
+  return shown + foldHtml(`dn-more-${pane}`, kitT(lang, "kit.dn.more", { n: under.length }), under, lang);
+}
+
 export function settingsPaneHtml(spec, paneId) {
   const lang = spec.lang || "en";
   const p = (spec.panes ?? []).find((x) => x.id === (paneId ?? spec.current)) ?? spec.panes?.[0];
@@ -486,7 +539,7 @@ export function settingsPaneHtml(spec, paneId) {
   const notice = spec.notice && p.id === (spec.current ?? spec.panes[0].id) ? `<p class="dn-notice" role="status">${esc(spec.notice)}</p>` : "";
   const said = p.id === (spec.current ?? spec.panes[0].id) ? spec.saved : undefined;
   const isSaid = (r) => r.kind === "form" && (said === true || (typeof said === "string" && said !== "" && (said === r.id || said === r.saveState)));
-  if (p.rows) return notice + p.rows.map((r) => rowHtml(isSaid(r) ? { ...r, saved: true } : r, lang)).join("");
+  if (p.rows) return notice + rowsWithMore(p.rows.map((r) => (isSaid(r) ? { ...r, saved: true } : r)), p.id, lang);
   return notice + `<div class="dn-kbody" data-dn-body="${esc(p.id)}">${p.body ?? ""}</div>`;
 }
 
@@ -503,7 +556,8 @@ export function settingsShellHtml(spec) {
   if (contexts && spec.words?.filter) for (const it of contexts.items) if (it.children) it.filterLabel = spec.words.filter;
   const panes = (spec.panes ?? []).map((p) => {
     const named = (p.rows ?? []).flatMap((r) => [r, ...(r.kind === "form" ? r.rows ?? [] : []), ...(r.kind === "pickers" ? r.items ?? [] : [])]);
-    const entries = [...(p.entries ?? []), ...named.filter((r) => r.id && r.label).map((r) => ({ id: r.id, label: r.label, ...(r.terms ? { terms: r.terms } : {}) }))];
+    const under = new Set((p.rows ?? []).filter((r) => r.more || r.fold).flatMap((r) => [r, ...(r.rows ?? []), ...(r.items ?? [])]));
+    const entries = [...(p.entries ?? []), ...named.filter((r) => r.id && r.label).map((r) => ({ id: r.id, label: r.label, ...(r.terms ? { terms: r.terms } : {}), ...(under.has(r) ? { more: true } : {}) }))];
     return {
       id: p.id,
       title: p.title,
@@ -549,7 +603,14 @@ async function swapInto(body, html, paneId) {
   }
   const at = document.activeElement;
   const keep = body.contains(at) ? (at.id ? `#${CSS.escape(at.id)}` : at.name ? `[name="${CSS.escape(at.name)}"]` : null) : null;
+  const opened = [...body.querySelectorAll(".dn-k-morebox:not([hidden])")].map((b) => b.id);
   body.innerHTML = inner;
+  for (const id of opened) {
+    const again = body.querySelector(`#${CSS.escape(id)}`);
+    if (!again) continue;
+    again.hidden = false;
+    again.previousElementSibling?.setAttribute("aria-expanded", "true");
+  }
   const back = body.querySelector('[aria-invalid="true"]') || (keep && body.querySelector(keep)) || body.querySelector('[role="alert"], [role="status"]');
   if (back) {
     if (!back.matches("input, select, textarea, button, a[href]")) back.setAttribute("tabindex", "-1");
@@ -1542,7 +1603,8 @@ export function settingsShellProblems(shell, kinds) {
   const bodyPanes = [];
   for (const b of shell.querySelectorAll(".dn-pane-body")) {
     if (b.hasAttribute("data-dn-load") || b.hasAttribute("data-dn-lazy")) continue;
-    for (const c of b.children) {
+    for (const c of [...b.children].flatMap((n) => (n.matches(".dn-k-morebox") ? [...n.children] : [n]))) {
+      if (c.matches(".dn-k-morebtn, .dn-k-gh")) continue;
       if (c.matches("[data-dn-body]")) {
         bodyPanes.push(c.getAttribute("data-dn-body"));
         continue;
