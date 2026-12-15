@@ -50,6 +50,7 @@ import {
   personas,
   availableOrRefuse,
 } from "./personas-cli.js";
+import { noPersonaError } from "./persona-missing.js";
 import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import { relaunchAgent, permissionNow } from "./relaunch-cli.js";
 import {
@@ -286,7 +287,12 @@ export async function resumeAgent(
     const grants = resumeGrants(rec, cfg);
     const persona = personaFor(d, rec, personas(d, cfg, rec.workspace));
     if (!persona)
-      throw refused(`agent ${rec.id}'s persona "${rec.persona}" is gone`);
+      throw noPersonaError(
+        d.stateDir(),
+        rec.persona,
+        `agent ${rec.id}'s`,
+        refused(`agent ${rec.id}'s persona "${rec.persona}" is gone`),
+      );
     const det = await availableOrRefuse(d, rt, rec.workspace);
     ptyOrRefuse(d);
     return withClient(d, async (c) => {
