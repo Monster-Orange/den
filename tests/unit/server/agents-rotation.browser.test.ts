@@ -117,7 +117,13 @@ const acts = (p: Page, id: string) =>
     .locator(".agacts [data-act], .agcallout [data-act]")
     .evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.act));
 const text = async (p: Page, id: string, sel: string) =>
-  (await row(p, id).locator(sel).textContent())?.replace(/\s+/g, " ").trim();
+  (
+    await row(p, id)
+      .locator(sel.replace(".agr .stchip", "[data-chip]"))
+      .textContent()
+  )
+    ?.replace(/\s+/g, " ")
+    .trim();
 
 describe("rotated agents on the Agents page (den#4)", () => {
   it("at 1280 a Ready to relaunch row keeps its name readable and its chip inside the row (D37)", async () => {
@@ -150,7 +156,7 @@ describe("rotated agents on the Agents page (den#4)", () => {
     if (skip()) return;
     const p = await open("north");
     expect(await row(p, "relay").getAttribute("data-rotation")).toBe("ready");
-    expect(await text(p, "relay", ".stchip")).toBe(
+    expect(await text(p, "relay", ".agr .stchip")).toBe(
       "Ready to relaunch (3 compactions)",
     );
     expect(await acts(p, "relay")).toEqual([
@@ -159,7 +165,7 @@ describe("rotated agents on the Agents page (den#4)", () => {
       "row-more",
       "rot-keep",
     ]);
-    expect(await text(p, "merger", ".stchip")).toBe(
+    expect(await text(p, "merger", ".agr .stchip")).toBe(
       "Ready to relaunch (PR merged)",
     );
     expect(await acts(p, "merger")).toEqual([
