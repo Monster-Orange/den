@@ -36,9 +36,7 @@
   ],
   "subjects": {
     "tests/unit/server/held-allow-delivery-2790.integration.test.ts": [
-      "src/notifications/attention.ts",
-      "src/hub-link/hub-delivery-loop.ts",
-      "src/hub-link/hub-delivery-service.ts"
+      "src/approvals/decision-notice.ts"
     ],
     "tests/unit/server/issue-2021-signin-one-way.integration.test.ts": [
       "src/sign-in/signin-methods.ts",
@@ -5490,11 +5488,7 @@
       "why": "starts Den as a process: its subject"
     },
     {
-      "when": [
-        "src/hub-link/hub-delivery-loop.ts",
-        "src/hub-link/hub-delivery-service.ts",
-        "src/notifications/attention.ts"
-      ],
+      "when": ["src/approvals/decision-notice.ts"],
       "run": ["tests/unit/server/held-allow-delivery-2790.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },

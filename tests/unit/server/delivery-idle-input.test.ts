@@ -66,7 +66,7 @@ describe("issue 701: which agents Hub deliveries wait for", () => {
   });
 
   it("issue 2790: a change waiting for Allow holds typing, not deliveries", () => {
-    expect(typingHeld(why, ["agent:idle"]).has("idle")).toBe(true);
+    expect(typingHeld(why, ["agent:idle"])?.has("idle")).toBe(true);
     expect(deliveryHeld(why)?.has("idle")).toBe(false);
   });
 });

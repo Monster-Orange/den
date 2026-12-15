@@ -16,7 +16,6 @@ const DIALOG =
 
 let s: AgentsPageServer;
 let token = "";
-let allow = "";
 
 beforeAll(async () => {
   s = await startAgentsPageServer();
@@ -49,11 +48,11 @@ async function until(ok: () => boolean, ms: number): Promise<boolean> {
   return ok();
 }
 
-async function asAgent(p: string, body: unknown) {
+async function asAgent(p: string, body: unknown, as = token) {
   const r = await fetch(`${s.base}${p}`, {
     method: "POST",
     headers: {
-      authorization: `Bearer ${token}`,
+      authorization: `Bearer ${as}`,
       "content-type": "application/json",
     },
     body: JSON.stringify(body),
@@ -78,7 +77,6 @@ describe("issue 2790: a change waiting for Allow holds no notices", () => {
       note: "test",
     });
     expect([asked.status, asked.body]).toEqual([202, expect.anything()]);
-    allow = asked.body.id!;
     const name = await finishedWatch("first.txt");
     expect(await until(() => times(name) > 0, 30_000)).toBe(true);
   }, 60_000);
@@ -92,8 +90,33 @@ describe("issue 2790: a change waiting for Allow holds no notices", () => {
   }, 60_000);
 
   it("the Allow's own result reaches the agent once", async () => {
+    const r2 = await asPerson(s.stateDir, () =>
+      fetch(`${s.base}/api/workspaces/north/agents`, {
+        method: "POST",
+        headers: { ...denAuth(s.stateDir), "content-type": "application/json" },
+        body: JSON.stringify({ persona: "planner" }),
+      }),
+    );
+    expect(r2.status).toBe(200);
+    const second = pty();
+    const token2 = actorTokenOf(second.opts.env) ?? "";
+    expect(token2).toBeTruthy();
+    expect(token2).not.toBe(token);
+    second.emit(READY);
+    const asked = await asAgent(
+      "/api/approvals",
+      {
+        action: "workspace_create",
+        args: { name: "west" },
+        ask: true,
+        note: "test",
+      },
+      token2,
+    );
+    expect(asked.status).toBe(202);
+    const id = asked.body.id!;
     const me = await signedIn(s.stateDir, s.base);
-    const r = await fetch(`${s.base}/api/approvals/${allow}/decide`, {
+    const r = await fetch(`${s.base}/api/approvals/${id}/decide`, {
       method: "POST",
       headers: {
         ...me.headers,
@@ -103,8 +126,10 @@ describe("issue 2790: a change waiting for Allow holds no notices", () => {
       body: JSON.stringify({ decision: "allow" }),
     });
     expect(r.status).toBe(200);
-    expect(await until(() => times(allow) > 0, 30_000)).toBe(true);
+    const seen = () =>
+      Buffer.concat(second.writes).toString("utf-8").split(id).length - 1;
+    expect(await until(() => seen() > 0, 30_000)).toBe(true);
     await sleep(8_000);
-    expect(times(allow)).toBe(1);
-  }, 60_000);
+    expect(seen()).toBe(1);
+  }, 90_000);
 });
