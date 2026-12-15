@@ -111,15 +111,10 @@ export async function run(ctx, s) {
   };
 }
 
-export function expect(cells) {
-  const all = (f) =>
-    cells.every(({ result }) => result.ready === true && f(result));
-  const detail = cells
-    .map(
-      ({ result }) =>
-        `${JSON.stringify(result)} (busy is the bed's stand-in's, not a real agent's: this does not replace the live proof)`,
-    )
-    .join("; ");
+export function expect(got) {
+  const results = Array.isArray(got) ? got.map((c) => c.result) : [got];
+  const all = (f) => results.every((r) => r.ready === true && f(r));
+  const detail = `${JSON.stringify(results)} (busy is the bed's stand-in's, not a real agent's: this does not replace the live proof)`;
   return [
     {
       clause: clauses[0],
