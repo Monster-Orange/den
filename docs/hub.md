@@ -127,9 +127,11 @@ Den types a Hub item into an agent only when the agent is idle, waiting for its 
 while:
 
 - the agent is in the middle of a turn;
-- the agent is at a permission prompt;
-- the agent asked you a question;
-- the agent has a held write waiting for your Allow.
+- the agent has a permission or trust dialog on its screen;
+- you're typing a message to it;
+- it is paused after a compaction loop.
+
+A question the agent asked you, or a change of its waiting for your Allow, doesn't hold them.
 
 Once the agent is idle again, it takes what waited, all at once. A stopped agent's items go in when
 it next runs. Items wait through a restart of Den. The server agent doesn't take Hub items.
@@ -301,7 +303,7 @@ user file wins.
 | `hub.delivery_stream_silence_seconds`  | `75` (`0`: off)    | No bytes on the comment stream this long (three of Hub's 25 s keep-alives), and Den reopens it.                                                                  |
 | `hub.delivery_gone_keep_days`          | `30` (`0`: keep)   | How long Den keeps a message it could not deliver because its agent was removed or unknown.                                                                      |
 | `hub.delivery_held_note_seconds`       | `60` (at least 5)  | How long text waits for an agent that isn't at its prompt before the bell says so.                                                                               |
-| `hub.delivery_held_bell_minutes`       | `5` (at least 1)   | How long a Hub comment waits for a busy agent (or one with a dialog, a held Allow, a pause) before the bell says so, and why.                                    |
+| `hub.delivery_held_bell_minutes`       | `5` (at least 1)   | How long a Hub comment waits for a busy agent (or one with a dialog or a pause) before the bell says so, and why.                                                |
 | `hub.delivery_answer_minutes`          | `30` (at least 1)  | A typed comment whose turn never shows as ended is "delivered, no answer yet" after this; the agent's next comments go on.                                       |
 | `hub.delivery_state_timeout_seconds`   | `60` (at least 5)  | The longest Den waits to read one agent's state; that agent's comments wait, the others go on.                                                                   |
 | `hub.delivery_type_timeout_seconds`    | `120` (at least 5) | The longest one agent's paste holds the others' comments.                                                                                                        |
