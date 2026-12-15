@@ -562,6 +562,35 @@ for (const engine of ["chromium", "webkit"])
       await p.context().close();
     });
 
+    it("every line the menu shows is one of the words the host gave", async () => {
+      if (skip()) return;
+      const p = await open();
+      const line = () =>
+        p.locator("[data-state]:popover-open p:not([hidden])").textContent();
+      const seen: string[] = [];
+      const show = async (
+        want: string,
+        o: { mode?: string; delay?: number },
+      ) => {
+        await clear(p);
+        await p.keyboard.press("Escape");
+        await clear(p);
+        await setup(p, { mode: "ok", delay: 0, ...o });
+        await p.keyboard.type(want === "none" ? "/xyz" : "/");
+        await p.waitForSelector(`[data-state=${want}]:popover-open`);
+        seen.push((await line()) ?? "");
+      };
+      await p.focus("#ta");
+      await show("none", {});
+      await show("empty", { mode: "empty" });
+      await show("more", { mode: "long" });
+      await show("error", { mode: "fail" });
+      await show("loading", { delay: 20_000 });
+      expect(seen).toHaveLength(5);
+      for (const t of seen) expect(t).toMatch(/^w:[a-z]+$/);
+      await p.context().close();
+    });
+
     for (const mode of ["light", "dark"])
       for (const width of [1280, 390])
         it(`13. no accessibility failures, ${mode}, ${width} px`, async () => {
