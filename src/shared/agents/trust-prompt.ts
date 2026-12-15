@@ -95,6 +95,7 @@ const ANY_DIALOG = [
   /\bEsc to cancel\b/i,
 ];
 
+const TRY_HINT = /^Try"[^"]*"$/u;
 const PROMPT_CHARS = "❯>›│";
 
 function faintAfter(params: string, was: boolean): boolean {
@@ -216,7 +217,10 @@ export function screenText(
     else if (ch >= " " && ch !== "\x7f") {
       const l = line();
       while (l.length < col) l.push(" ");
-      l[col++] = o.skipHint && faint && !PROMPT_CHARS.includes(ch) ? " " : ch;
+      const mark =
+        PROMPT_CHARS.includes(ch) &&
+        l.every((c) => c === " " || PROMPT_CHARS.includes(c));
+      l[col++] = o.skipHint && faint && !mark ? " " : ch;
     }
   }
   const out = lines.map((l) => l.join("").replace(/\s+$/u, ""));
@@ -318,7 +322,8 @@ export function inputLineWords(
   }
   if (!m) return null;
   const text = m[0].replace(/^[\s│]*[>❯]/u, "").replace(/│\s*$/u, "");
-  return text.replace(/[\s\p{Zs}]/gu, "");
+  const words = text.replace(/[\s\p{Zs}]/gu, "");
+  return skipHint && TRY_HINT.test(words) ? "" : words;
 }
 
 export function inputLineEmpty(
