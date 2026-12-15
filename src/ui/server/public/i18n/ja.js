@@ -2636,6 +2636,8 @@
       "Den は package.json と package-lock.json をコミットし、ブランチの upstream にプッシュします。",
     "ap.det.den_pin_commit.only":
       "ディストリビューションのフォルダーのほかのものはコミットしません。",
+    "ap.det.persona.copy":
+      "ファイル: このペルソナのあなた用コピー。Den の更新では変わりません",
     "ap.det.persona.local":
       "ファイル: このマシン自身のペルソナ（プロジェクトとは共有しません）",
     "ap.det.persona.newFile":
@@ -3949,6 +3951,9 @@
     "co.run.w": "Coach を実行しています…",
     "co.run.done": "完了：Coach のレポートができました。",
     "co.run.fail": "Coach の実行に失敗しました。",
+    "co.tell.w": "エージェントに伝えています…",
+    "co.tell.done": "伝言を送りました",
+    "co.tell.fail": "伝言を送れませんでした",
     "co.dis.w": "閉じています…",
     "co.dis.done": "閉じました。",
     "co.dis.fail": "閉じられませんでした。",
@@ -3968,6 +3973,45 @@
     "co.f.col.finding": "内容",
     "co.f.col.agent": "エージェント",
     "co.f.col.why": "Coach がそう言う理由",
+    "co.im.improve": "改善",
+    "co.im.tell": "{agent} に伝える",
+    "co.im.told": "{agent} に伝えています。手が空いたら読みます。",
+    "co.im.tellFail": "{agent} に伝えられませんでした。動いていますか？",
+    "co.im.allow": "許可する",
+    "co.im.times": "{n} 回拒否",
+    "co.im.refused":
+      "許可するものにチェックを入れてください。残りは、もう求めないようエージェントに指示します。",
+    "co.im.noAllow": "ここでは許可できません。許可できるのはコマンドだけです。",
+    "co.im.editLabel": "追加する文章",
+    "co.ap.done": "完了しました。{agent} は次の起動からこれに従います。",
+    "co.ap.undo": "元に戻す",
+    "co.ap.undoFail": "元に戻せませんでした。ペルソナが変更された可能性があります。",
+    "co.unap.w": "元に戻しています",
+    "co.unap.done": "元に戻しました",
+    "co.im.copy":
+      "このペルソナのあなた用コピーを保存します。Den の更新でコピーは変わりません。",
+    "co.im.next":
+      "{agent} は次の起動からこれに従います。",
+    "co.im.done.pending":
+      "{when} に改善しました。数値が動いたかは次の実行でわかります。",
+    "co.im.done.down":
+      "{when} に改善しました。数値は {was} から {now} になりました。",
+    "co.im.done.up":
+      "{when} に改善しました。数値は {was} から {now} になりました。",
+    "co.im.done.same": "{when} に改善しました。数値は {now} のままです。",
+    "co.im.done.cleared": "{when} に改善しました。基準を下回りました。",
+    "co.ap.change.ask_r12":
+      "{agent} のペルソナ（{persona}）に、わかりやすい質問のルールを追加します。",
+    "co.ap.change.polling":
+      "{agent} のペルソナ（{persona}）に、ポーリングせず長いジョブを待つよう伝えます。",
+    "co.ap.change.denials":
+      "{agent} のペルソナ（{persona}）ができること、または求めることを変えます。",
+    "co.ap.now.ask_r12": "{persona} に新しい指示が入りました。",
+    "co.ap.now.polling": "{persona} に新しい指示が入りました。",
+    "co.ap.now.denials": "{persona} に変更が入りました。",
+    "co.ap.rev.ask_r12": "はい：{persona} のペルソナを編集します。",
+    "co.ap.rev.polling": "はい：{persona} のペルソナを編集します。",
+    "co.ap.rev.denials": "はい：{persona} のペルソナを編集します。",
     "co.ap.apply": "適用",
     "co.ap.proposed": "提案する変更: {change}",
     "co.ap.change.subagent_opus":
