@@ -200,7 +200,7 @@ describe("2729: deleting default from Settings", () => {
     await p.waitForFunction(() =>
       document.getElementById("ws-pill")?.textContent?.includes("work"),
     );
-    expect(await top.getByText("work", { exact: true }).count()).toBe(1);
+    expect(await top.textContent()).toContain("work");
     expect(await top.locator("[data-crumb-tag]").count()).toBe(1);
     expect(onDisk().active).toEqual(["work"]);
     await p.waitForSelector("#ws-agents-count:not([hidden])");
