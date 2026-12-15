@@ -40,3 +40,31 @@ export function ownIdentity(
   }
   return out;
 }
+
+function configPairs(env: NodeJS.ProcessEnv): [string, string][] {
+  const n = Number(env.GIT_CONFIG_COUNT);
+  if (!Number.isInteger(n) || n <= 0) return [];
+  const out: [string, string][] = [];
+  for (let i = 0; i < n; i++) {
+    const k = env[`GIT_CONFIG_KEY_${i}`];
+    const v = env[`GIT_CONFIG_VALUE_${i}`];
+    if (k !== undefined && v !== undefined) out.push([k, v]);
+  }
+  return out;
+}
+
+export function keepConfigPairs(
+  caller: NodeJS.ProcessEnv,
+  signing: Record<string, string>,
+): Record<string, string> {
+  const ours = configPairs(signing as NodeJS.ProcessEnv);
+  if (ours.length === 0) return signing;
+  const pairs = [...configPairs(caller), ...ours];
+  const out: Record<string, string> = { ...signing };
+  out.GIT_CONFIG_COUNT = String(pairs.length);
+  pairs.forEach(([k, v], i) => {
+    out[`GIT_CONFIG_KEY_${i}`] = k;
+    out[`GIT_CONFIG_VALUE_${i}`] = v;
+  });
+  return out;
+}

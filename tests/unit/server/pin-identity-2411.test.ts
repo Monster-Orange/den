@@ -110,7 +110,11 @@ describe("Den's pin commit keeps git's own name and email, signed with the agent
       () => ({ name: "Crew Bot", email: "crew@example.invalid" }),
       stateDir,
     );
-    await commitPin("1.1.0", { root, stateDir, git: pinGit(root, { env, who }) });
+    await commitPin("1.1.0", {
+      root,
+      stateDir,
+      git: pinGit(root, { env, who }),
+    });
     expect(identity("main")).toBe(both("Crew Bot", "crew@example.invalid"));
   });
 
@@ -119,16 +123,29 @@ describe("Den's pin commit keeps git's own name and email, signed with the agent
       () => ({ email: "crew@example.invalid" }),
       stateDir,
     );
-    await commitPin("1.1.0", { root, stateDir, git: pinGit(root, { env, who }) });
+    await commitPin("1.1.0", {
+      root,
+      stateDir,
+      git: pinGit(root, { env, who }),
+    });
     expect(identity("main")).toBe(
-      ["Pat Author", "crew@example.invalid", "Pat Person", "crew@example.invalid"].join("|"),
+      [
+        "Pat Author",
+        "crew@example.invalid",
+        "Pat Person",
+        "crew@example.invalid",
+      ].join("|"),
     );
   });
 
   it("no agents' key: unsigned, and still git's own identity", async () => {
     const who = agentsCommitter(() => ({ off: true }), stateDir);
     expect(who.signingKey).toBeUndefined();
-    await commitPin("1.1.0", { root, stateDir, git: pinGit(root, { env, who }) });
+    await commitPin("1.1.0", {
+      root,
+      stateDir,
+      git: pinGit(root, { env, who }),
+    });
     expect(identity("main")).toBe(PERSON);
     expect(git(remote, "cat-file", "commit", "main")).not.toMatch(/gpgsig/);
   });
@@ -148,5 +165,54 @@ describe("Den's pin commit keeps git's own name and email, signed with the agent
       git(root, "config", "--unset", k);
     await commitPin("1.1.0", { root, stateDir, git: pinGit(root, { env }) });
     expect(identity("main")).toBe(PLACEHOLDER);
+  });
+
+  it("only agents.github set (a machine account): its name and email, and its key", async () => {
+    const file = path.join(tmp, "user.yml");
+    fs.writeFileSync(
+      file,
+      "agents:\n  github:\n    name: Machine Account\n    email: machine@example.invalid\n",
+    );
+    const who = agentsCommitter(() => undefined, stateDir, file);
+    expect(who).toMatchObject({
+      name: "Machine Account",
+      email: "machine@example.invalid",
+    });
+    await commitPin("1.1.0", {
+      root,
+      stateDir,
+      git: pinGit(root, { env, who }),
+    });
+    expect(identity("main")).toBe(
+      both("Machine Account", "machine@example.invalid"),
+    );
+  });
+
+  it("with the agents' key, an identity that is only in GIT_CONFIG_* is kept", async () => {
+    for (const k of [
+      "user.name",
+      "user.email",
+      "author.name",
+      "committer.email",
+    ])
+      git(root, "config", "--unset", k);
+    const made = ensureAgentSigningKey(stateDir);
+    const who = { signingKey: made.signingKey };
+    const viaConfig = {
+      ...env,
+      GIT_CONFIG_COUNT: "2",
+      GIT_CONFIG_KEY_0: "user.name",
+      GIT_CONFIG_VALUE_0: "Env Person",
+      GIT_CONFIG_KEY_1: "user.email",
+      GIT_CONFIG_VALUE_1: "env@example.invalid",
+    };
+    await commitPin("1.1.0", {
+      root,
+      stateDir,
+      git: pinGit(root, { env: viaConfig, who }),
+      signed: true,
+    });
+    expect(identity("main")).toBe(both("Env Person", "env@example.invalid"));
+    expect(git(remote, "cat-file", "commit", "main")).toMatch(/gpgsig/);
   });
 });

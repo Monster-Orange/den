@@ -2,7 +2,7 @@ import { execFile } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { agentGitEnv } from "../shared/agents/git-signing.js";
-import { ownIdentity } from "./pin-identity.js";
+import { keepConfigPairs, ownIdentity } from "./pin-identity.js";
 import type { AgentsCommitter } from "../shared/agents/agents-committer.js";
 import type { Ran } from "./den-update.js";
 import { writeFileAtomic } from "../shared/atomic-write.js";
@@ -712,7 +712,10 @@ export function pinGit(
     ...base,
     GIT_TERMINAL_PROMPT: "0",
     ...ownIdentity(root, base, o.who),
-    ...agentGitEnv(signingKey ? { signingKey } : undefined),
+    ...keepConfigPairs(
+      base,
+      agentGitEnv(signingKey ? { signingKey } : undefined),
+    ),
   };
   const pre = signingKey
     ? ["-c", "gpg.ssh.program=ssh-keygen"]
