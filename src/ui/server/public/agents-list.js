@@ -180,7 +180,7 @@ function paintList() {
     });
   else if (byMine) body = myOrderHtml(unpinned, none);
   else if (byProject)
-    body = projectViewHtml(shown, running, stopped, need, none);
+    body = projectViewHtml(shown, running, stopped, need, none, inView);
   else {
     const bands = bandsOf(running, { seenNow: seenMap() });
     body =
@@ -283,7 +283,7 @@ function viewSplit(inView) {
   return { pinned, unpinned: inView.filter((r) => !set.has(r)) };
 }
 
-function projectViewHtml(shown, running, stopped, need, none) {
+function projectViewHtml(shown, running, stopped, need, none, inView) {
   const groups = shown
     .map((ws) => ({
       ws,
@@ -296,7 +296,7 @@ function projectViewHtml(shown, running, stopped, need, none) {
             `<div class="wsg" data-ws="${esc(g.ws)}" data-sort-list="project:${esc(g.ws)}"${pcAttr(g.ws)} role="group" aria-labelledby="agp-${i}"><div class="wsh"><span id="agp-${i}">${wsLinkHtml(g.ws)}</span><span data-count>${esc(g.rows.length)}</span></div>` +
             (g.rows.length
               ? g.rows.map((r) => rowHtml(r)).join("")
-              : stopped.some((s) => s.workspace === g.ws)
+              : inView.some((s) => s.workspace === g.ws)
                 ? ""
                 : `<div class="none" data-none>${esc(t("ag.none"))}</div>`) +
             `</div>`,

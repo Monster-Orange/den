@@ -37,6 +37,7 @@ async function open(
   width: number,
   running: boolean,
   by = "project",
+  pinned = false,
 ): Promise<Page> {
   const ctx = await browser!.newContext({ viewport: { width, height: 800 } });
   const p = await ctx.newPage();
@@ -47,7 +48,11 @@ async function open(
       const body = await res.json();
       for (const row of body.sessions ?? [])
         if (row.agent === "north-agent")
-          Object.assign(row, { state: "running", stoppedAt: null });
+          Object.assign(row, {
+            state: "running",
+            stoppedAt: null,
+            ...(pinned ? { pinned: true, pin: 1 } : {}),
+          });
       await r.fulfill({ response: res, json: body });
     });
   await p.addInitScript((v) => {
@@ -89,6 +94,24 @@ describe("issue 2888: the Project view keeps a project that has no running agent
           await p.context().close();
         }
       });
+
+  for (const width of [1280, 390])
+    it(`at ${width}px, a project whose only agent is pinned does not say it has no agents`, async () => {
+      if (skip()) return;
+      const p = await open(width, true, "project", true);
+      try {
+        expect(
+          await p
+            .locator("#agl [data-band='pinned'] [data-agent='north-agent']")
+            .count(),
+        ).toBe(1);
+        const g = Object.fromEntries((await headings(p)).map((x) => [x.ws, x]));
+        expect(g.north!.none).toBe(0);
+        expect(g.south!.none).toBe(1);
+      } finally {
+        await p.context().close();
+      }
+    });
 
   it("the Need view does not list the empty project", async () => {
     if (skip()) return;
