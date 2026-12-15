@@ -459,7 +459,8 @@ describe("2749 design check: nothing in the top bar shows cut", () => {
       });
     const bell = await size("#den-bell svg");
     expect(await size("#den-search .den-search-ic svg")).toEqual(bell);
-    expect((await size("#appearance-btn svg"))[1]).toBe(bell[1]);
+    const [, appearanceHeight] = await size("#appearance-btn svg");
+    expect(appearanceHeight).toBe(bell[1]);
     expect(
       await p.$$eval("#den-search, #appearance-btn", (els) =>
         els.some((el) => /[⌕◐▾]/.test(el.textContent ?? "")),

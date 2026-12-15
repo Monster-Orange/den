@@ -61,7 +61,7 @@ async function open(
 
 function cutInTopBar(p: Page): Promise<string[]> {
   return p.evaluate(() => {
-    const top = document.querySelector(".den-top")!;
+    const top = document.querySelector("header")!;
     const out: string[] = [];
     for (const el of top.querySelectorAll<HTMLElement>("*")) {
       const box = el.getBoundingClientRect();
@@ -103,12 +103,12 @@ describe("2749: a phone, a project with no services", () => {
           const b = el.getBoundingClientRect();
           return {
             width: b.width,
-            words: [
-              ...el.querySelectorAll("span:not(.den-search-ic), kbd"),
-            ].filter((w) => {
-              const r = w.getBoundingClientRect();
-              return r.width > 1 && r.height > 1;
-            }).length,
+            words: [...el.querySelectorAll("span:not(:has(svg)), kbd")].filter(
+              (w) => {
+                const r = w.getBoundingClientRect();
+                return r.width > 1 && r.height > 1;
+              },
+            ).length,
           };
         });
         expect(search.width).toBeLessThanOrEqual(60);
@@ -116,7 +116,9 @@ describe("2749: a phone, a project with no services", () => {
         await p.click("#den-chip-fold");
         const listed = await p.$eval("#den-status", (el) => {
           const b = el.getBoundingClientRect();
-          const text = el.querySelector(".den-n")!;
+          const text = [...el.querySelectorAll("span")].find((e) =>
+            e.textContent?.trim(),
+          )!;
           const r = document.createRange();
           r.selectNodeContents(text);
           return {
