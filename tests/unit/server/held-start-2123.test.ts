@@ -136,18 +136,20 @@ describe("a held agent_create whose agent was started another way (issue 2123)",
     expect(after.get(a.id)?.state).toBe("done");
   });
 
-  it("tells the asking agent once", () => {
+  it("tells the asking agent once, and not again after a restart", () => {
     const told: Approval[] = [];
-    const q = tellingQueue(queue(), {
-      decided: async (x) => {
+    const teller = {
+      decided: async (x: Approval) => {
         told.push(x);
-        return "queued";
+        return "queued" as const;
       },
-    });
+    };
+    const q = tellingQueue(queue(), teller);
     const a = ask(q);
     start("builder");
     q.pending();
     q.get(a.id);
+    tellingQueue(queue(), teller).get(a.id);
     expect(told.map((x) => [x.id, x.state])).toEqual([[a.id, "done"]]);
   });
 });
