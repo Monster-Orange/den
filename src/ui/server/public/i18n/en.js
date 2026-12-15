@@ -1,5 +1,11 @@
 (function (m) {
   m.en = {
+    "set.server.gate_holder_silent":
+      "A stopped holder's silent run is ended after, in minutes",
+    "set.server.gate_holder_silent.d":
+      "An agent that is stopped or waiting on a dialog, with a run past twice its estimate and silent this long, loses its slot: Den stops the command and the next in line starts. __DEN_CLI__ gate settings --holder-silent-minutes 10",
+    "bell.m.gateGivenBack":
+      "{name}'s {kind} gate slot \"{label}\" was ended by Den: holder stopped, run overran.",
     "set.server.github_watch_interval":
       "GitHub watch: first interval, in seconds",
     "set.server.github_watch_interval.d":
