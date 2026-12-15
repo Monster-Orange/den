@@ -697,6 +697,7 @@ export class HubConnect {
   async finish(q: URLSearchParams): Promise<ConnectResult> {
     const switching = !!this.pending.get(q.get("state") ?? "")?.switching;
     const r = await this.finishOnce(q);
+    if (r.ok) keepHubCompanyName(r.team);
     if (switching)
       this.deps.switched?.(r.ok ? { ok: true } : { ok: false, why: r.message });
     const message = r.ok
@@ -829,7 +830,6 @@ export class HubConnect {
       });
     if (leaving && !sameSlot(leaving, stored))
       await this.deps.forget(leaving).catch(() => undefined);
-    keepHubCompanyName(grant.company?.name);
     const company = grant.company?.slug || grant.company?.name || undefined;
     let rebound = true;
     if (this.deps.rebind)

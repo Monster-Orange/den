@@ -46,7 +46,7 @@ beforeEach(() => {
   });
   fs.writeFileSync(
     path.join(dist, product().configFile),
-    "org:\n  title: Local Title\nedge:\n  org: e1a2\n",
+    "org:\n  title: LocalTitle\nedge:\n  org: e1a2\n",
   );
   home = process.env[HOME];
   process.env[HOME] = state;
@@ -67,43 +67,43 @@ const hubSays = (name?: string) =>
 
 describe("issue 2022 point 11: the company name comes from Hub", () => {
   it("Hub's name wins over org.title and the edge's id", () => {
-    expect(resolveOrgView({ edge: { org: "e1a2" } }, "Acme Inc")).toEqual({
+    expect(resolveOrgView({ edge: { org: "e1a2" } }, "AcmeInc")).toEqual({
       id: "e1a2",
-      title: "Acme Inc",
+      title: "AcmeInc",
       title_source: "hub",
     });
     expect(
       resolveOrgView(
-        { org: { title: "Local Title" }, edge: { org: "e1a2" } },
-        "Acme Inc",
+        { org: { title: "LocalTitle" }, edge: { org: "e1a2" } },
+        "AcmeInc",
       )?.title_source,
     ).toBe("hub");
-    expect(resolveOrgView({}, "Acme Inc")).toBeUndefined();
+    expect(resolveOrgView({}, "AcmeInc")).toBeUndefined();
   });
 
   it("the name refresh reads it, with no project linked, and a rename follows", async () => {
-    expect(readOrgView(dist)?.title).toBe("Local Title");
-    hubSays("Acme Inc");
+    expect(readOrgView(dist)?.title).toBe("LocalTitle");
+    hubSays("AcmeInc");
     await refreshHubNamesNow();
     expect(readOrgView(dist)).toEqual({
       id: "e1a2",
-      title: "Acme Inc",
+      title: "AcmeInc",
       title_source: "hub",
     });
-    expect(readShownOrg(dist)).toEqual({ id: "e1a2", title: "Acme Inc" });
-    hubSays("Acme Group");
+    expect(readShownOrg(dist)).toEqual({ id: "e1a2", title: "AcmeInc" });
+    hubSays("AcmeGroup");
     await refreshHubNamesNow();
-    expect(readOrgView(dist)?.title).toBe("Acme Group");
+    expect(readOrgView(dist)?.title).toBe("AcmeGroup");
   });
 
   it("a Hub that can't answer, or names no company, keeps the last name", async () => {
-    hubSays("Acme Inc");
+    hubSays("AcmeInc");
     await refreshHubNamesNow();
     hubWhoami.mockRejectedValue(new Error("unreachable"));
     await refreshHubNamesNow();
     hubSays();
     await refreshHubNamesNow();
-    expect(readHubCompanyName()).toBe("Acme Inc");
+    expect(readHubCompanyName()).toBe("AcmeInc");
   });
 
   const connect = (company: { slug: string; name?: string }) => {
@@ -132,15 +132,15 @@ describe("issue 2022 point 11: the company name comes from Hub", () => {
   };
 
   it("Connect takes the name Hub's grant gives, and disconnect drops it", async () => {
-    const { h, finish } = connect({ slug: "acme", name: "Acme Inc" });
+    const { h, finish } = connect({ slug: "acme", name: "AcmeInc" });
     expect((await finish()).ok).toBe(true);
-    expect(readHubCompanyName()).toBe("Acme Inc");
+    expect(readHubCompanyName()).toBe("AcmeInc");
     expect((await h.disconnect()).ok).toBe(true);
     expect(readHubCompanyName()).toBeUndefined();
   });
 
   it("connecting to a company with no name drops the old one", async () => {
-    await connect({ slug: "acme", name: "Acme Inc" }).finish();
+    await connect({ slug: "acme", name: "AcmeInc" }).finish();
     await connect({ slug: "other" }).finish();
     expect(readHubCompanyName()).toBeUndefined();
   });
