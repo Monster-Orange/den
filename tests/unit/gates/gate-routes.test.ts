@@ -123,6 +123,7 @@ describe("gate-slot routes", () => {
       routeCommands: GATE_DEFAULTS.routeCommands,
       remoteRenewSeconds: 30,
       waiterReturnMinutes: 10,
+      holderSilentMinutes: 10,
       remoteLapseSeconds: 120,
       remoteMaxSlots: 4,
       remoteMaxAsks: 4,

@@ -76,6 +76,7 @@ describe("issue 963: each gate row says what it means, in en, es and ja", () => 
     "../../../page-frame/ui/shell.js",
     "i18n/es.js",
     "i18n/ja.js",
+    "i18n/en.js",
   ].map((f) => fs.readFileSync(path.join(pub, f), "utf-8"));
   const gateRows = (SETTINGS as unknown as Row[]).filter((r) =>
     (r.keys ?? []).some((k) => k.startsWith("gate_slots.")),
@@ -88,14 +89,12 @@ describe("issue 963: each gate row says what it means, in en, es and ja", () => 
   it.each(["../../../page-frame/ui/shell.js", "i18n/es.js", "i18n/ja.js"])(
     "%s has every gate row's meaning, and the Undo's words",
     (f) => {
-      const s =
-        files[
-          [
-            "../../../page-frame/ui/shell.js",
-            "i18n/es.js",
-            "i18n/ja.js",
-          ].indexOf(f)
-        ];
+      const at = [
+        "../../../page-frame/ui/shell.js",
+        "i18n/es.js",
+        "i18n/ja.js",
+      ].indexOf(f);
+      const s = at === 0 ? files[0]! + files[3]! : files[at]!;
       for (const r of gateRows) expect(s).toContain(`"set.${r.id}.d":`);
       expect(s).toContain(`"gate.priorityOffDone":`);
     },
