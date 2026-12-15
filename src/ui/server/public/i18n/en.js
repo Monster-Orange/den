@@ -4299,6 +4299,8 @@
     "rs.barBusy": "Restarting {done} of {total}…",
     "rs.load":
       "Den is waiting for this computer to be less busy. Queued to restart: {n}.",
+    "rs.idle":
+      "{id}: waiting its turn to restart, in the same conversation.",
     "rs.allName": "the agents",
     "rs.done": "{id}: restarted, in the same conversation.",
     "rs.timedOut":

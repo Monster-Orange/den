@@ -1,7 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
+import * as fs from "fs";
+import * as path from "path";
 import {
   restartAllAnswer,
   restartAllText,
+  restartLine,
+  followRestarts,
 } from "../../../src/updates/ui/restart-result.js";
 
 const t = (k: string, v?: Record<string, unknown>) =>
@@ -89,5 +93,85 @@ describe("issue 2878: the line after a press says what happened to each agent", 
 
   it("with nothing queued and nothing waiting, it says no agents need a restart", () => {
     expect(restartAllText({ pending: [], already: [] }, t)).toBe("[rs.none]");
+  });
+});
+
+describe("issue 2878: an idle queued agent has no turn to end", () => {
+  it("a working agent keeps the turn line; an idle one gets its own", () => {
+    expect(restartLine({ id: "ana", state: "turn" }, t)).toBe("[rs.turn:ana]");
+    expect(restartLine({ id: "ana", state: "turn", idle: false }, t)).toBe(
+      "[rs.turn:ana]",
+    );
+    expect(restartLine({ id: "ana", state: "turn", idle: true }, t)).toBe(
+      "[rs.idle:ana]",
+    );
+  });
+
+  it("every catalog has the idle line", () => {
+    for (const f of ["en", "es", "ja"]) {
+      const src = fs.readFileSync(
+        path.join(__dirname, "../../../src/ui/server/public/i18n", `${f}.js`),
+        "utf-8",
+      );
+      expect({ f, has: src.includes('"rs.idle"') }).toEqual({ f, has: true });
+    }
+  });
+});
+
+describe("issue 2878: refused agents and the load pause", () => {
+  const job = (id: string) => ({
+    id,
+    workspace: "w",
+    state: "job",
+    job: { command: "npm run dev", minutes: 12 },
+  });
+
+  it("every agent refused: no restart count, even when the route also lists them as pending", () => {
+    const out = {
+      pending: [
+        { id: "ana", workspace: "w" },
+        { id: "bo", workspace: "w" },
+      ],
+      already: [],
+      agents: [job("ana"), job("bo")],
+      run: null,
+    };
+    expect(restartAllText(out, t)).toBe(
+      "[rs.job:ana,npm run dev,12] [rs.job:bo,npm run dev,12]",
+    );
+  });
+
+  it("one refused while paused for load: the load reason comes first", () => {
+    const out = {
+      pending: [],
+      already: [],
+      agents: [job("ana")],
+      run: null,
+      wait: { why: "load", n: 3 },
+    };
+    expect(restartAllText(out, t)).toBe(
+      "[rs.load:3] [rs.job:ana,npm run dev,12]",
+    );
+  });
+
+  it("the follow loop keeps polling with no agents while a wait is set, and ends when it clears", async () => {
+    const answers = [
+      { agents: [], run: null, wait: { why: "load", n: 5 } },
+      { agents: [], run: null, wait: { why: "load", n: 5 } },
+      { agents: [], run: null, wait: null },
+    ];
+    const seen: unknown[] = [];
+    let polls = 0;
+    await new Promise<void>((done) => {
+      followRestarts({
+        api: async () => answers[Math.min(polls++, answers.length - 1)],
+        onRows: (_rows: unknown, _run: unknown, wait: unknown) =>
+          void seen.push(wait),
+        onEnd: () => done(),
+        everyMs: 5,
+      });
+    });
+    expect(seen).toEqual([{ why: "load", n: 5 }, { why: "load", n: 5 }, null]);
+    expect(polls).toBe(3);
   });
 });

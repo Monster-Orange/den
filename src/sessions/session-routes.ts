@@ -428,6 +428,7 @@ export interface ListedSession extends BlockedRow {
   mcpStale?: AgentRow["mcpStale"];
   mcpFailed?: AgentRow["mcpFailed"];
   toolsRestarting?: true;
+  restartQueued?: true;
   compacting?: {
     active: boolean;
     count: number;
@@ -711,10 +712,11 @@ export function listedSessions(
       ...(typeof hubUrl === "string" && !usesInstallToken(rec)
         ? { hubBound: agentHubBound(d.stateDir(), rec.id) }
         : {}),
-      ...(toolsRestarting.has(rec.id) ||
-      heldByDen.has(`${rec.workspace}/${rec.id}`)
+      ...(toolsRestarting.has(rec.id)
         ? { toolsRestarting: true as const }
-        : {}),
+        : heldByDen.has(`${rec.workspace}/${rec.id}`)
+          ? { restartQueued: true as const }
+          : {}),
       ...contextFields(d.stateDir(), rec.id, isStoppedState(r.state)),
       ...(() => {
         const live = !isStoppedState(r.state);

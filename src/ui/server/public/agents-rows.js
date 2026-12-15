@@ -12,6 +12,7 @@ import {
 import {
   toolsRestartButton,
   toolsRestartHtml,
+  staleKind,
   toolsStale,
 } from "/agent-groups.js";
 import {
@@ -737,8 +738,9 @@ const rowMoreHtml = (r) =>
 const helperKey = (r) => `${r.workspace}\0${r.agent}`;
 
 function mcpStaleTag(r, withButton) {
-  const why = toolsStale(r);
-  if (!why) return "";
+  const state = toolsStale(r);
+  if (!state) return "";
+  const why = state === "queued" ? staleKind(r) : state;
   if (why === "restarting")
     return `<span class="tagx warn" data-tools-restarting="1" title="${esc(t("ag.mcp.reloadingTip"))}">${esc(t("ag.mcp.reloading"))}</span>`;
   let tag;
@@ -755,7 +757,7 @@ function mcpStaleTag(r, withButton) {
   } else {
     tag = `<span class="tagx warn" data-mcp-stale="${why}" title="${esc(t(`ag.mcp.${why}Tip`))}">${esc(t(`ag.mcp.${why}`))}</span>`;
   }
-  if (!withButton) return tag;
+  if (!withButton || state === "queued") return tag;
   return `<span class="agstale">${tag}${toolsRestartButton(r, t)}</span>`;
 }
 
@@ -795,7 +797,9 @@ function restartAnswerHtml(r) {
     st.restarts.delete(k);
     return toolsRestartHtml(r, t);
   }
-  return a ? restartRowHtml(a, t) : toolsRestartHtml(r, t);
+  const line =
+    a ?? (why === "queued" ? { id: r.agent, workspace: r.workspace, state: "turn" } : null);
+  return line ? restartRowHtml({ ...line, idle: r.activity === "idle" }, t) : toolsRestartHtml(r, t);
 }
 
 const groupOf = (r) =>

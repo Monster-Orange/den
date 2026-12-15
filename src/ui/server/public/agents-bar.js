@@ -20,7 +20,7 @@ function apiOnlyTag(r) {
 function toolsBarHtml(rows) {
   const stale = rows.filter((r) => {
     const why = toolsStale(r);
-    return why && why !== "restarting";
+    return why && why !== "restarting" && why !== "queued";
   });
   const run = st.restartRun;
   const wait = st.restartWait?.why === "load" ? st.restartWait : null;

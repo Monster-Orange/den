@@ -25,7 +25,7 @@ export function restartLine(a, t) {
     case "unknown":
       return t("rs.unknown", { id });
     case "turn":
-      return t("rs.turn", { id });
+      return t(a.idle ? "rs.idle" : "rs.turn", { id });
     case "done":
     case "restarted":
       return t("rs.done", { id });
@@ -43,7 +43,7 @@ export function restartRowHtml(a, t) {
   const btn = waitsOnPerson(a)
     ? `<button type="button" class="den-btn sm" data-rs-now="${esc(id)}" data-rs-ws="${esc(String(a.workspace ?? ""))}">${esc(t(a.state === "job" ? "rs.nowJob" : "rs.nowBtn"))}</button>`
     : "";
-  return `<div class="hub-rs-row" data-rs-agent="${esc(id)}" data-rs-state="${esc(String(a?.state ?? ""))}"><span class="set-note" data-rs-line>${esc(restartLine(a, t))}</span>${btn}</div>`;
+  return `<div class="hub-rs-row" data-rs-agent="${esc(id)}" data-rs-state="${esc(String(a?.state ?? ""))}"${a?.state === "turn" ? ` data-rs-wait="${a.idle ? "idle" : "working"}"` : ""}><span class="set-note" data-rs-line>${esc(restartLine(a, t))}</span>${btn}</div>`;
 }
 
 export function restartAllHtml(list, t) {
@@ -76,7 +76,7 @@ export function restartAllAnswer(out, t) {
       ? { done: run.done, total: run.total }
       : {
           done: 0,
-          total: rows.filter((r) => !waitsOnPerson(r)).length + pending.length,
+          total: rows.filter((r) => !waitsOnPerson(r)).length,
         },
     rows,
   };
@@ -86,11 +86,8 @@ export function restartAllText(out, t) {
   const a = restartAllAnswer(out, t);
   const waiting = a.rows.filter(waitsOnPerson).map((r) => restartLine(r, t));
   if (!waiting.length) return t(a.key, a.vars);
-  const going = a.vars?.total ?? 0;
-  return [
-    ...(going > 0 && a.key === "rs.barBusy" ? [t(a.key, a.vars)] : []),
-    ...waiting,
-  ].join(" ");
+  const going = a.key === "rs.load" || (a.vars?.total ?? 0) > 0;
+  return [...(going ? [t(a.key, a.vars)] : []), ...waiting].join(" ");
 }
 
 export function restartResultHtml(agents, t) {
@@ -204,7 +201,7 @@ export function followRestarts(o) {
     if (stopped) return;
     if (rows) {
       o.onRows(rows, run, wait);
-      if (!rows.length) {
+      if (!rows.length && !run && !wait) {
         stopped = true;
         o.onEnd?.();
         return;

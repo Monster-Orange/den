@@ -59,6 +59,8 @@ afterAll(async () => {
 
 interface Stub {
   queued?: string[];
+  working?: string[];
+  queueOnPress?: string[];
   status?: Record<string, unknown>;
   stale?: Record<string, unknown>;
 }
@@ -85,7 +87,7 @@ async function open(
         sessions: {
           agent?: string;
           mcpStale?: unknown;
-          toolsRestarting?: true;
+          restartQueued?: true;
         }[];
       };
       for (const x of body.sessions)
@@ -95,7 +97,12 @@ async function open(
             drops: [],
             den: { from: "0.0.1-old", to: "0.0.2-new" },
           };
-          if (stub.queued?.includes(x.agent)) x.toolsRestarting = true;
+          if (stub.queued?.includes(x.agent)) x.restartQueued = true;
+          (x as { activity?: string }).activity = stub.working?.includes(
+            x.agent,
+          )
+            ? "working"
+            : "idle";
         }
       await r.fulfill({ response: res, json: body });
     } catch {
@@ -109,13 +116,14 @@ async function open(
     }),
   );
   if (stub.stale)
-    await p.route("**/api/agents/restart-stale", (r) =>
-      r.fulfill({
+    await p.route("**/api/agents/restart-stale", (r) => {
+      stub.queued = [...(stub.queued ?? []), ...(stub.queueOnPress ?? [])];
+      return r.fulfill({
         status: 202,
         contentType: "application/json",
         json: stub.stale,
-      }),
-    );
+      });
+    });
   await signInPage(p, s!.stateDir, s!.base, "/agents");
   await p.waitForSelector('#agl [data-id][data-kind="agent"]', {
     state: "attached",
@@ -208,6 +216,7 @@ describe.each([1280, 390])("issue 2878, Agents page at %i px", (width) => {
       const p = await open(
         width,
         {
+          queueOnPress: ["bo"],
           stale: {
             ok: true,
             pending: [],
@@ -228,6 +237,7 @@ describe.each([1280, 390])("issue 2878, Agents page at %i px", (width) => {
       await p.waitForSelector(`${ALL}:not([disabled])`, { timeout: 15_000 });
       await p.click(ALL);
       await p.waitForSelector('[data-rs-agent="ana"][data-rs-state="job"]');
+      await p.waitForSelector(ALL, { state: "detached", timeout: 10_000 });
       const now = p.locator('[data-rs-agent="ana"] [data-rs-now]');
       expect(await now.count()).toBe(1);
       const gap = await now.evaluate((e) =>
@@ -242,4 +252,60 @@ describe.each([1280, 390])("issue 2878, Agents page at %i px", (width) => {
     },
     60_000,
   );
+
+  it.each(["light", "dark"] as const)(
+    "an idle queued agent says it waits its turn, a working one that its turn ends first (%s)",
+    async (scheme) => {
+      if (!browser) return;
+      const p = await open(
+        width,
+        {
+          working: ["bo"],
+          queueOnPress: NAMES,
+          stale: {
+            ok: true,
+            pending: [],
+            already: rowsOf("turn"),
+            agents: [],
+            run: { total: 2, done: 0 },
+          },
+        },
+        scheme,
+      );
+      await p.waitForSelector(`${ALL}:not([disabled])`, { timeout: 15_000 });
+      await p.click(ALL);
+      await p.waitForSelector('[data-rs-agent="ana"][data-rs-wait="idle"]', {
+        timeout: 10_000,
+      });
+      await p.waitForSelector('[data-rs-agent="bo"][data-rs-wait="working"]', {
+        timeout: 10_000,
+      });
+      await shot(p, `idle-working-${scheme}`, width, true);
+      await p.context().close();
+    },
+    60_000,
+  );
+
+  it("a page that is already open shows Den's restart when it begins, with no press, and the load notice clears by itself", async () => {
+    if (!browser) return;
+    const stub: Stub = {};
+    const p = await open(width, stub);
+    await p.waitForSelector(ALL, { timeout: 15_000 });
+    stub.queued = NAMES;
+    stub.status = {
+      agents: rowsOf("turn"),
+      run: { total: 2, done: 0 },
+      wait: { why: "load", n: 2 },
+    };
+    await p.waitForSelector(`${BAR}[data-restart-wait="load"]`, {
+      timeout: 30_000,
+    });
+    stub.status = { agents: [], run: null, wait: null };
+    stub.queued = [];
+    await p.waitForSelector(`${BAR}[data-restart-wait]`, {
+      state: "detached",
+      timeout: 30_000,
+    });
+    await p.context().close();
+  }, 90_000);
 });

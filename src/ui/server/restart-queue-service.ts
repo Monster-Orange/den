@@ -156,9 +156,14 @@ export function restartQueue(
   return q;
 }
 
+export function loadWaitOf(q: {
+  pausedFor(): "load" | null;
+  waiting(): { id: string; why: string }[];
+}): { why: "load"; n: number } | null {
+  const n = q.waiting().filter((j) => j.why === "tools").length;
+  return q.pausedFor() === "load" && n > 0 ? { why: "load", n } : null;
+}
+
 export function loadWait(): { why: "load"; n: number } | null {
-  const q = restartQueue();
-  return q.pausedFor() === "load"
-    ? { why: "load", n: agentsWaitingOf(q.waiting()).length }
-    : null;
+  return loadWaitOf(restartQueue());
 }

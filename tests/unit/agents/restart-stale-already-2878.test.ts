@@ -9,6 +9,9 @@ import {
   jsonApiErrors,
   newRequestId,
 } from "../../../src/ui/server/http-errors.js";
+import { listedSessions } from "../../../src/sessions/session-routes.js";
+import { loadWaitOf } from "../../../src/ui/server/restart-queue-service.js";
+import { staleWhat } from "../../../src/agents/restart-stale-support.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 const servers: http.Server[] = [];
@@ -106,5 +109,51 @@ describe("issue 2878: Restart all when Den already queued the agents", () => {
     expect(go.status).toBe(202);
     expect(go.json.pending).toEqual([]);
     expect(go.json.already).toEqual([]);
+  });
+});
+
+describe("issue 2878: what the server tells the page", () => {
+  it("the sessions list marks the agents Den holds, and only those", async () => {
+    const r = await twoStale();
+    const c = await r.deps.connect!();
+    const sessions = await c.list();
+    c.close();
+    const d = {
+      stateDir: () => r.stateDir,
+      dist: () => "acme",
+      activeWorkspaces: () => ["north"],
+    };
+    const rows = () =>
+      listedSessions(sessions, d, undefined, null).filter((x) => x.agent);
+    expect(rows().every((x) => x.restartQueued === undefined)).toBe(true);
+    await queue("planner");
+    const held = rows()
+      .filter((x) => x.restartQueued)
+      .map((x) => x.agent);
+    expect(held).toEqual(["planner"]);
+    expect(rows().every((x) => x.toolsRestarting === undefined)).toBe(true);
+  });
+
+  it("the load wait counts the agents waiting for their tools, not the ones being resumed", () => {
+    const q = (why: string[], paused: "load" | null) => ({
+      pausedFor: () => paused,
+      waiting: () => why.map((w, i) => ({ id: `a${i}`, why: w })),
+    });
+    expect(loadWaitOf(q(["tools", "resume", "tools"], "load"))).toEqual({
+      why: "load",
+      n: 2,
+    });
+    expect(loadWaitOf(q(["resume", "resume"], "load"))).toBeNull();
+    expect(loadWaitOf(q(["tools"], null))).toBeNull();
+  });
+
+  it("the audit line names the agents Den restarts and the ones already queued", () => {
+    const a = { id: "ana", workspace: "w" };
+    const b = { id: "bo", workspace: "w" };
+    expect(staleWhat("base", [a], [b])).toBe(
+      "base: ana (w); already queued: bo (w)",
+    );
+    expect(staleWhat("base", [], [b])).toBe("base: already queued: bo (w)");
+    expect(staleWhat("base", [], [])).toBe("base: none");
   });
 });

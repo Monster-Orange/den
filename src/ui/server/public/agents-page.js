@@ -2984,6 +2984,11 @@ export async function mountAgentsPage(root) {
     });
   const [, saved] = await Promise.all([loadScope(), savedLayout()]);
   st.layout = linked ?? saved;
+  st.afterList = () => {
+    if (restartFollow || st.restartRun || st.restartWait) return;
+    if (st.data?.sessions?.some((s) => s.restartQueued || s.toolsRestarting))
+      void resumeRestartRun();
+  };
   await resumeRestartRun();
   await refresh();
   paintLayout();
