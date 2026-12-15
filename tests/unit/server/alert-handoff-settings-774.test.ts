@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import { describe, expect, it } from "@jest/globals";
 import {
   alertPrefs,
