@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
 import * as net from "net";
@@ -14,6 +21,7 @@ import { leaseDir, serverLease } from "../../../src/edge/server-lease.js";
 import { portHolder } from "../../../src/edge/port-holder.js";
 import { proofDirCache } from "../../../src/edge/server-peer.js";
 import { takeWebPort } from "../../../src/edge/server-register.js";
+import { leaseWebPort } from "../../../src/edge/server-web-up.js";
 import type { PortHolder } from "../../../src/doctor/setup-web.js";
 import { product } from "../../../src/shared/product.js";
 import { getProfile, getStateDir } from "../../../src/shared/paths.js";
@@ -327,6 +335,60 @@ describe("Den as a thin client of the edge server (#2744)", () => {
       await new Promise((done) => hung.close(done));
     }
   }, 60_000);
+
+  describe("web restart through leaseWebPort", () => {
+    const rootKey = envName(getProfile(), "ROOT");
+    let hung: net.Server;
+    const open = new Set<net.Socket>();
+    let port = 0;
+    let before: string | undefined;
+
+    beforeEach(async () => {
+      before = process.env[rootKey];
+      fs.copyFileSync("den.yml", path.join(root, "den.yml"));
+      process.env[rootKey] = root;
+      hung = net.createServer((socket) => {
+        open.add(socket);
+        socket.on("error", () => undefined);
+      });
+      await new Promise<void>((done) => hung.listen(0, "127.0.0.1", done));
+      port = (hung.address() as net.AddressInfo).port;
+      config(`${EDGE}web:\n  port: ${port}\n`);
+      fake = await serve(port);
+      jest.spyOn(console, "log").mockImplementation(() => undefined);
+    });
+
+    afterEach(async () => {
+      jest.restoreAllMocks();
+      if (before === undefined) delete process.env[rootKey];
+      else process.env[rootKey] = before;
+      for (const socket of open) socket.destroy();
+      open.clear();
+      await new Promise((done) => hung.close(done));
+    });
+
+    it("keeps the port when the hung listener is this Den's own", async () => {
+      const options = { action: "restart", port };
+      await leaseWebPort(options, (pid) => pid === process.pid);
+      expect(puts()).toHaveLength(1);
+      expect(fake!.seen.filter((s) => s.method === "POST")).toHaveLength(0);
+      expect(options.port).toBe(port);
+    }, 60_000);
+
+    it("asks for a new port when the listener is not this Den's", async () => {
+      const options = { action: "restart", port };
+      await leaseWebPort(options, () => false);
+      expect(fake!.seen.filter((s) => s.method === "POST")).toHaveLength(1);
+      expect(options.port).toBe(port + 1);
+    }, 60_000);
+
+    it("leaves a port the person chose alone", async () => {
+      const options = { action: "restart", port: port + 5 };
+      await leaseWebPort(options, () => false);
+      expect(fake!.seen).toHaveLength(0);
+      expect(options.port).toBe(port + 5);
+    });
+  });
 
   it.each(["edge: [\n", "edge:\n  server: on\n"])(
     "answers no proof, and does not throw, when user.yml is broken: %j",
