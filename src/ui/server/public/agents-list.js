@@ -470,7 +470,7 @@ function inView(s) {
   if (!s) return false;
   if (!belongsOn(PAGE, s)) return false;
   if (s.server || s.workspace === SERVER_WS)
-    return !pickedWorkspace() || (PAGE !== "terminal" && !!s.pinned);
+    return !pickedWorkspace() || PAGE !== "terminal";
   if (s.orphan) return true;
   return viewWorkspaces().includes(s.workspace);
 }
