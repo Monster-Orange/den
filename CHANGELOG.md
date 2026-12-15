@@ -4,7 +4,19 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.115] - unreleased
+## [0.4.116] - unreleased
+
+
+### Added
+
+- den-ui 0.36.0 adds a suggestions menu (`suggestions-menu.js` and `.css`, issue 2763): a person types "/" as the first character of a text box and picks from a short list without leaving the box. The host gives it the rows, the text to put in and its own words; the kit narrows the rows as the person types, handles the arrow, Enter, Esc and Tab keys, keeps the focus in the box, opens above or below it and works on a phone and with a screen reader. Nothing in Den uses it yet.
+
+### Fixed
+
+- The Agents page's Project view now keeps a project that has no running agents, with its heading and a count of 0 (issue 2888).
+- In the Agents list, a stopped or pinned agent's name is never cut. A stopped row wraps by its real width: the mark, the time and the buttons share a second line at the right edge (issue 2890).
+
+## [0.4.115] - 2026-12-15
 
 ### Fixed
 
