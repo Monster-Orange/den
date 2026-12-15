@@ -34,10 +34,12 @@ export type OutboxOptions = {
   now?: () => number;
   newId?: () => string;
   confirmMs?: number;
+  brokenMs?: number;
 };
 
 const MAX_HANDOVERS = 2;
 const DEFAULT_CONFIRM_MS = 120_000;
+const DEFAULT_BROKEN_MS = 60_000;
 
 const settled = (m: OutboxMsg): boolean =>
   m.state === "delivered" || m.state === "sent-not-confirmed" || m.state === "failed";
@@ -48,12 +50,17 @@ export const createOutbox = (opts: OutboxOptions) => {
   const now = opts.now ?? Date.now;
   const newId = opts.newId ?? (() => crypto.randomUUID());
   const confirmMs = opts.confirmMs ?? DEFAULT_CONFIRM_MS;
-  const broken = new Map<string, Map<string, string>>();
+  const brokenMs = opts.brokenMs ?? DEFAULT_BROKEN_MS;
+  const broken = new Map<string, Map<string, { reason: string; at: number }>>();
 
-  const brokenFor = (agent: string): Map<string, string> => {
+  const brokenFor = (agent: string): Map<string, { reason: string; at: number }> => {
     let m = broken.get(agent);
     if (!m) broken.set(agent, (m = new Map()));
+    for (const [route, b] of m) if (now() - b.at >= brokenMs) m.delete(route);
     return m;
+  };
+  const markBroken = (agent: string, route: string, reason: string): void => {
+    brokenFor(agent).set(route, { reason, at: now() });
   };
   const routeById = (id: string | undefined): Route | undefined =>
     opts.routes.find((r) => r.id === id);
@@ -69,7 +76,7 @@ export const createOutbox = (opts: OutboxOptions) => {
   const status = (agent: string): OutboxMsg[] => opts.store.load()[agent] ?? [];
 
   const brokenRoutes = (agent: string): { route: string; reason: string }[] =>
-    [...brokenFor(agent)].map(([route, reason]) => ({ route, reason }));
+    [...brokenFor(agent)].map(([route, b]) => ({ route, reason: b.reason }));
 
   const placeWaiting = async (agent: string, msg: OutboxMsg): Promise<void> => {
     for (const route of opts.routes) {
@@ -77,7 +84,7 @@ export const createOutbox = (opts: OutboxOptions) => {
       if (!(await route.ready(agent))) return;
       const res = await route.handOver(agent, msg.id, wrapWithId(msg.id, msg.text));
       if (!res.ok) {
-        brokenFor(agent).set(route.id, res.reason);
+        markBroken(agent, route.id, res.reason);
         continue;
       }
       msg.route = route.id;
@@ -104,7 +111,7 @@ export const createOutbox = (opts: OutboxOptions) => {
     }
     const res = await route.handOver(agent, msg.id, wrapWithId(msg.id, msg.text));
     if (!res.ok) {
-      brokenFor(agent).set(route.id, res.reason);
+      markBroken(agent, route.id, res.reason);
       msg.state = "failed";
       msg.reason = "could-not-confirm";
       return;
