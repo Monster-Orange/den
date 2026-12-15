@@ -49,7 +49,8 @@ const spec = () => ({
   kind: "settings", title: "Settings", base: "/", closeHref: "/", current: "server",
   panes: [
     { id: "server", title: "Server", rows: [toggle("shown", "Zebra shown"), ...Array.from({ length: 8 }, (_, i) => toggle("rare-" + i, "Zebra rare " + i, true)), toggle("shots", "Report shots")] },
-    { id: "other", title: "Other", rows: [toggle("plain", "Plain"), toggle("ssh", "ssh port")] },
+    { id: "other", title: "Other", rows: [toggle("plain", "Plain"), { kind: "text", id: "ssh", label: "ssh port", value: "" }, { kind: "text", id: "key", label: "ssh key file", value: "" }, { kind: "text", id: "host", label: "ssh host", value: "" }] },
+    { id: "access", title: "Access", terms: "support export", rows: [toggle("reach", "Reach")] },
   ],
 });
 window.shell = mountSettingsShell({ kind: "settings", src: async () => spec() });
@@ -114,7 +115,7 @@ for (const engine of ["chromium", "webkit"])
       if (!b) return;
       const p = await openPage(b, 1280);
       const order = () =>
-        p.locator("a[data-pane]").evaluateAll((all) =>
+        p.locator("a[data-pane]:visible").evaluateAll((all) =>
           all.map((a) => (a as unknown as { dataset: Record<string, string> }).dataset),
         ).then((all) => all.map((d) => d.entry ?? d.pane));
       const before = await order();
@@ -141,6 +142,91 @@ for (const engine of ["chromium", "webkit"])
       expect(outline).toBe("solid");
       await p.context().close();
     }, 60_000);
+
+    it("lists only sections with a matching row or title, and does not mark the current section while searching", async () => {
+      const b = browsers[engine];
+      if (!b) return;
+      const p = await openPage(b, 1280);
+      await p.getByRole("searchbox").fill("port");
+      const shown = await p
+        .locator("a.dn-row:not([hidden])")
+        .evaluateAll((all) =>
+          all.map((a) => (a as unknown as { dataset: Record<string, string> }).dataset.pane),
+        );
+      expect(shown).toEqual(["other", "server"]);
+      const cur = await p.locator("a.dn-row[data-pane='server']").evaluate((el) => {
+        const w = el.ownerDocument.defaultView as unknown as {
+          getComputedStyle(e: unknown): { boxShadow: string; backgroundColor: string };
+        };
+        const s = w.getComputedStyle(el);
+        return `${s.boxShadow}|${s.backgroundColor}`;
+      });
+      const other = await p.locator("a.dn-row[data-pane='other']").evaluate((el) => {
+        const w = el.ownerDocument.defaultView as unknown as {
+          getComputedStyle(e: unknown): { boxShadow: string; backgroundColor: string };
+        };
+        const s = w.getComputedStyle(el);
+        return `${s.boxShadow}|${s.backgroundColor}`;
+      });
+      expect(cur).toBe(other);
+      await p.context().close();
+    }, 60_000);
+
+    it("shows whether More is open with a mark that changes with aria-expanded", async () => {
+      const b = browsers[engine];
+      if (!b) return;
+      const p = await openPage(b, 1280);
+      const mark = () =>
+        button(p).evaluate((el) => {
+          const w = el.ownerDocument.defaultView as unknown as {
+            getComputedStyle(e: unknown, pseudo: string): { content: string };
+          };
+          return w.getComputedStyle(el, "::before").content;
+        });
+      const closed = await mark();
+      await button(p).click();
+      const open = await mark();
+      expect(closed).not.toBe("none");
+      expect(open).not.toBe("none");
+      expect(open).not.toBe(closed);
+      await p.context().close();
+    }, 60_000);
+
+    for (const width of [1280, 390])
+      it(`keeps the pick outline off the next label and inside the sheet padding (${width})`, async () => {
+        const b = browsers[engine];
+        if (!b) return;
+        const p = await openPage(b, width);
+        if (!(await p.getByRole("searchbox").isVisible()))
+          await p.locator(".dn-back:visible").first().click();
+        await p.getByRole("searchbox").fill("port");
+        await p.locator('a[data-entry="ssh"]').click();
+        const row = p.locator('[data-entry="ssh"][data-dn-row]');
+        await row.waitFor({ state: "visible" });
+        await p.waitForFunction(() => document.querySelector(".dn-flash"));
+        const m = await row.evaluate((el) => {
+          const w = el.ownerDocument.defaultView as unknown as {
+            getComputedStyle(e: unknown): { outlineOffset: string; outlineWidth: string };
+          };
+          const s = w.getComputedStyle(el);
+          const grow = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
+          const r = el.getBoundingClientRect();
+          const next = el.nextElementSibling as HTMLElement;
+          const range = el.ownerDocument.createRange();
+          range.selectNodeContents(next.querySelector("label") ?? next);
+          const pane = el.closest(".dn-pane") as HTMLElement;
+          const pr = pane.getBoundingClientRect();
+          return {
+            below: next ? range.getBoundingClientRect().top - (r.bottom + grow) : 99,
+            left: r.left - grow - pr.left,
+            right: pr.right - (r.right + grow),
+          };
+        });
+        expect(m.below).toBeGreaterThanOrEqual(0);
+        expect(m.left).toBeGreaterThanOrEqual(4);
+        expect(m.right).toBeGreaterThanOrEqual(4);
+        await p.context().close();
+      }, 60_000);
 
     it("fits a phone without scrolling sideways", async () => {
       const b = browsers[engine];

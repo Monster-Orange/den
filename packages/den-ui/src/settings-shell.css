@@ -6,6 +6,7 @@
 .dn-k { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2) var(--space-3); min-width: 0; padding: var(--space-3) 0; border-top: 1px var(--edge-style, solid) var(--border); }
 .dn-pane-body > .dn-k:first-child, .dn-pane-body > .dn-notice + .dn-k { border-top: 0; }
 .dn-k.dn-flash, .dn-flash + .dn-k { border-top-color: transparent; }
+.dn-k.dn-flash { --dn-flash-pad: 0px; outline-offset: 2px; margin-inline: -8px; padding-inline: 8px; border-radius: var(--r-btn); }
 .dn-k > form { display: contents; }
 .dn-k-txt { display: flex; flex-direction: column; gap: 2px; flex: 1 1 240px; min-width: 0; }
 .dn-k-l { font-size: var(--fs-s); font-weight: 500; color: var(--text); }
@@ -254,4 +255,6 @@
 .dn-k-gh + .dn-k, .dn-k-morebox > .dn-k:first-child { border-top: 0; }
 .dn-k-morebtn { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin: var(--space-3) 0 0; padding: var(--space-2) var(--space-3); border: 1px var(--edge-style, solid) var(--border); border-radius: var(--r-btn); background: none; color: var(--text); font: inherit; font-size: var(--fs-s); text-align: left; cursor: pointer; }
 .dn-k-morebtn:hover { background: var(--surface); }
+.dn-k-morebtn::before { content: "\25B8"; display: inline-block; width: 1.25em; color: var(--muted); }
+.dn-k-morebtn[aria-expanded="true"]::before { content: "\25BE"; }
 .dn-k-morebox[hidden] { display: none; }
