@@ -167,7 +167,7 @@ describe("Den's pin commit keeps git's own name and email, signed with the agent
     expect(identity("main")).toBe(PLACEHOLDER);
   });
 
-  it("only agents.github set (a machine account): its name and email, and its key", async () => {
+  it("only agents.github set (a machine account): its name and email", async () => {
     const file = path.join(tmp, "user.yml");
     fs.writeFileSync(
       file,
@@ -214,5 +214,34 @@ describe("Den's pin commit keeps git's own name and email, signed with the agent
     });
     expect(identity("main")).toBe(both("Env Person", "env@example.invalid"));
     expect(git(remote, "cat-file", "commit", "main")).toMatch(/gpgsig/);
+  });
+
+  it("a caller's GIT_CONFIG_* naming the person's key never beats the agents' key", async () => {
+    const made = ensureAgentSigningKey(stateDir);
+    const who = { signingKey: made.signingKey };
+    const viaConfig = {
+      ...env,
+      GIT_CONFIG_COUNT: "2",
+      GIT_CONFIG_KEY_0: "user.signingkey",
+      GIT_CONFIG_VALUE_0: personKey,
+      GIT_CONFIG_KEY_1: "commit.gpgsign",
+      GIT_CONFIG_VALUE_1: "true",
+    };
+    await commitPin("1.1.0", {
+      root,
+      stateDir,
+      git: pinGit(root, { env: viaConfig, who }),
+      signed: true,
+    });
+    const signedBy = git(
+      remote,
+      "-c",
+      `gpg.ssh.allowedSignersFile=${made.allowedSigners}`,
+      "log",
+      "-1",
+      "--format=%G?|%GF",
+      "main",
+    );
+    expect(signedBy).toBe(`G|${fingerprint(made.signingKey)}`);
   });
 });
