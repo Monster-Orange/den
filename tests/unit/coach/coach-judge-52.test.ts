@@ -152,6 +152,11 @@ describe("judgeReport: the model judges within the budget", () => {
     const rep = r.findings!.find((f) => f.kind === "repeat_ask")!;
     expect(rep.samples![0].text).toMatch(/still/);
     expect(rep.samples![0].problems).toEqual(["It restates the earlier ask."]);
+    expect(
+      (r.findings ?? []).map((f) => [f.kind, f.persona, f.workspace]),
+    ).toEqual(
+      expect.arrayContaining([["repeat_ask", "builder", "shop"]]),
+    );
     expect(calls.every((m) => m === JUDGE_DEFAULTS.model)).toBe(true);
     expect(r.cost).toEqual({
       model: JUDGE_DEFAULTS.model,

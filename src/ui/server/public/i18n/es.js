@@ -4249,6 +4249,26 @@
     "co.ap.rev.ask_r12": "Sí: edita la persona {persona}.",
     "co.ap.rev.polling": "Sí: edita la persona {persona}.",
     "co.ap.rev.denials": "Sí: edita la persona {persona}.",
+    "co.ap.change.msg_repeat":
+      "Decir a la persona de {agent} ({persona}) que envíe un mensaje una sola vez y espere a que le avisen.",
+    "co.ap.change.ask_wait":
+      "Decir a la persona de {agent} ({persona}) que pregunte primero al agente que tiene la respuesta y que agrupe sus preguntas.",
+    "co.ap.change.repeat_ask":
+      "Decir a la persona de {agent} ({persona}) que anote cada tarea y convierta una corrección repetida en una regla.",
+    "co.ap.change.trivial_ask":
+      "Decir a la persona de {agent} ({persona}) que decida sola las cuestiones pequeñas y pregunte solo lo que te corresponde decidir.",
+    "co.ap.change.relay":
+      "Decir a la persona de {agent} ({persona}) que indique de quién es la petición que transmite, y que envíe tu decisión solo después de que la tomes.",
+    "co.ap.now.msg_repeat": "{persona} tiene las instrucciones nuevas.",
+    "co.ap.now.ask_wait": "{persona} tiene las instrucciones nuevas.",
+    "co.ap.now.repeat_ask": "{persona} tiene las instrucciones nuevas.",
+    "co.ap.now.trivial_ask": "{persona} tiene las instrucciones nuevas.",
+    "co.ap.now.relay": "{persona} tiene las instrucciones nuevas.",
+    "co.ap.rev.msg_repeat": "Sí: edita la persona {persona}.",
+    "co.ap.rev.ask_wait": "Sí: edita la persona {persona}.",
+    "co.ap.rev.repeat_ask": "Sí: edita la persona {persona}.",
+    "co.ap.rev.trivial_ask": "Sí: edita la persona {persona}.",
+    "co.ap.rev.relay": "Sí: edita la persona {persona}.",
     "co.ap.apply": "Aplicar",
     "co.ap.proposed": "Cambio propuesto: {change}",
     "co.ap.change.subagent_opus":
