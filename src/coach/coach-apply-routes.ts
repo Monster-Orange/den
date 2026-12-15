@@ -115,14 +115,15 @@ export async function handleCoachApplyRoute(
   pathname: string,
   d: CoachApplyDeps,
 ): Promise<boolean> {
-  if (!(COACH_APPLY_ROUTES as readonly string[]).includes(pathname))
-    return false;
-  const verb: CoachVerb =
+  const verb: CoachVerb | null =
     pathname === "/api/coach/tell"
       ? "coach-tell"
       : pathname === "/api/coach/unapply"
         ? "coach-unapply"
-        : "coach-apply";
+        : pathname === "/api/coach/apply"
+          ? "coach-apply"
+          : null;
+  if (!verb) return false;
   const method = (req.method ?? "GET").toUpperCase();
   if (method !== "POST") {
     res.setHeader?.("Allow", "POST");
