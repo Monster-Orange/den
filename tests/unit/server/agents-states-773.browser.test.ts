@@ -307,7 +307,7 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
   it("By need is the default; By project groups by project, each sorted by need; the choice is kept", async () => {
     if (skip()) return;
     const p = await open("/agents");
-    const sw = "#agby [data-by-switch]";
+    const sw = "#agl [data-by-switch]";
     expect(await p.getAttribute(`${sw} [data-by="need"]`, "aria-pressed")).toBe(
       "true",
     );
@@ -352,7 +352,7 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
         (r) =>
           r.url().endsWith("/api/settings") && r.request().method() === "POST",
       );
-      await q.click(`#agby [data-by-switch] [data-by="${by}"]`);
+      await q.click(`#agl [data-by-switch] [data-by="${by}"]`);
       await saved;
       await q.context().close();
     };
@@ -360,7 +360,7 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
     const p = await open("/agents", 1280, "project");
     expect(
       await p.getAttribute(
-        '#agby [data-by-switch] [data-by="project"]',
+        '#agl [data-by-switch] [data-by="project"]',
         "aria-pressed",
       ),
     ).toBe("true");
@@ -379,7 +379,7 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
     expect(names.length).toBeGreaterThan(0);
     expect(names.every((n) => n.length > 0)).toBe(true);
     expect(new Set(names).size).toBe(names.length);
-    await p.click('#agby [data-by-switch] [data-by="need"]');
+    await p.click('#agl [data-by-switch] [data-by="need"]');
     await p.waitForSelector("#agl div[data-band]");
     await p.context().close();
   }, 60_000);
@@ -387,7 +387,7 @@ describe("issue 773: four states, one list sorted by who needs you", () => {
   it("a saved By group with no Hub groups: no By group button, By need, the choice kept", async () => {
     if (skip()) return;
     const p = await open("/agents", 1280, "group");
-    const sw = "#agby [data-by-switch]";
+    const sw = "#agl [data-by-switch]";
     expect(await p.locator(`${sw} [data-by="group"]`).count()).toBe(0);
     expect(await p.getAttribute(`${sw} [data-by="need"]`, "aria-pressed")).toBe(
       "true",

@@ -4,6 +4,17 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.115] - 2026-12-15
+
+### Fixed
+
+- The Agents page's view switch and its Focus/Tabs/Tile row, and the Terminal/Coach tabs on the server agent's page, now match their approved designs (issue 2869).
+- Setting the agents' commit name or email in your own settings no longer drops the signing key your organisation's config sets (issue 2868). The two blocks are now merged key by key, so the key in force stays the same and agents' commits stay Verified; your own signing key, `signing: on` or `signing: off` wins over the organisation's.
+
+### Removed
+
+- The Agents list no longer has a Standing view (issue 2435). The switch is Need, Project, My order and, with a Hub group, Group; a saved Standing choice opens Need. Agents that stay standing keep their identity, rotation and point of contact, and each project's point of contact is still set from its page.
+
 ## [0.4.114] - 2026-12-15
 
 ### Added

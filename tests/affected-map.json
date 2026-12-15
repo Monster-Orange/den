@@ -35,10 +35,28 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/agents-order-error-width.browser.test.ts": [
+      "src/ui/server/public/agents.html",
+      "src/ui/server/public/agents-page.js",
+      "src/ui/server/public/agents-*.js"
+    ],
+    "tests/unit/server/no-standing-view-2435.browser.test.ts": [
+      "src/ui/server/public/agents-list.js",
+      "src/ui/server/public/agent-groups.js",
+      "src/ui/server/public/agents-core.js"
+    ],
     "tests/unit/server/resume-always-2852.browser.test.ts": [
       "src/ui/server/public/agents-rows.js",
       "src/ui/server/public/agents-bar.js",
       "src/ui/server/public/agents-page.js"
+    ],
+    "tests/unit/server/view-switch-2869.browser.test.ts": [
+      "src/ui/server/public/agents-list.js",
+      "src/ui/server/public/agent-groups.js",
+      "src/ui/server/public/agents-page.js"
+    ],
+    "tests/unit/server/server-agent-tabs-2869.browser.test.ts": [
+      "src/ui/server/public/server-agent.html"
     ],
     "tests/unit/server/start-skills-modes-2763.browser.test.ts": [
       "src/ui/server/public/agents-skills.js",
@@ -1102,11 +1120,6 @@
       "src/ui/server/public/agents-page.js",
       "src/ui/server/public/agents-*.js"
     ],
-    "tests/unit/server/agents-order-error-width.browser.test.ts": [
-      "src/ui/server/public/agents.html",
-      "src/ui/server/public/agents-page.js",
-      "src/ui/server/public/agents-*.js"
-    ],
     "tests/unit/server/agents-tab-strip.browser.test.ts": [
       "src/ui/server/public/agents.html",
       "src/ui/server/public/agents-page.js",
@@ -1387,7 +1400,6 @@
         "src/ui/server/public/agent-helpers.js",
         "src/ui/server/public/agent-loss.js",
         "src/ui/server/public/agent-order.js",
-        "src/ui/server/public/agent-standing.js",
         "src/ui/server/public/agents-actions.js",
         "src/ui/server/public/agents-bar.js",
         "src/ui/server/public/agents-core.js",
@@ -1476,6 +1488,7 @@
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
+        "tests/unit/server/no-standing-view-2435.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/pane-ime.browser.test.ts",
@@ -1510,6 +1523,7 @@
         "tests/unit/server/terminal-reuse.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/update-pill.browser.test.ts",
+        "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts"
       ],
@@ -1881,6 +1895,7 @@
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
+        "tests/unit/server/server-agent-tabs-2869.browser.test.ts",
         "tests/unit/server/server-agent-theme-2750.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts",
@@ -2085,6 +2100,7 @@
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
+        "tests/unit/server/no-standing-view-2435.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/pane-ime.browser.test.ts",
@@ -2119,6 +2135,7 @@
         "tests/unit/server/terminal-reuse.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/update-pill.browser.test.ts",
+        "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts"
       ],
@@ -2272,6 +2289,7 @@
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
         "tests/unit/server/no-services-repo-projects.browser.test.ts",
+        "tests/unit/server/no-standing-view-2435.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/pane-ime.browser.test.ts",
@@ -2341,6 +2359,7 @@
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
         "tests/unit/server/update-pill.browser.test.ts",
+        "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
@@ -2547,6 +2566,7 @@
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
         "tests/unit/server/no-services-repo-projects.browser.test.ts",
+        "tests/unit/server/no-standing-view-2435.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/pane-ime.browser.test.ts",
@@ -2581,6 +2601,7 @@
         "tests/unit/server/sec2a-pair.browser.test.ts",
         "tests/unit/server/sec2a-signin.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
+        "tests/unit/server/server-agent-tabs-2869.browser.test.ts",
         "tests/unit/server/server-agent-theme-2750.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
@@ -2627,6 +2648,7 @@
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/verify-page.browser.test.ts",
         "tests/unit/server/verify-schedules.browser.test.ts",
+        "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/whats-new-dialog.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
@@ -2855,6 +2877,7 @@
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
         "tests/unit/server/no-services-repo-projects.browser.test.ts",
+        "tests/unit/server/no-standing-view-2435.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/pair-unseen.browser.test.ts",
@@ -2890,6 +2913,7 @@
         "tests/unit/server/sec2a-pair.browser.test.ts",
         "tests/unit/server/sec2a-signin.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
+        "tests/unit/server/server-agent-tabs-2869.browser.test.ts",
         "tests/unit/server/server-agent-theme-2750.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
@@ -2936,6 +2960,7 @@
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/verify-page.browser.test.ts",
         "tests/unit/server/verify-schedules.browser.test.ts",
+        "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/whats-new-dialog.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
@@ -3006,6 +3031,7 @@
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/verify-page.browser.test.ts",
         "tests/unit/server/verify-schedules.browser.test.ts",
+        "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts"
       ],
       "why": "the es and ja catalogs: the specs that switch language"
@@ -3395,6 +3421,7 @@
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
         "tests/unit/server/no-services-repo-projects.browser.test.ts",
+        "tests/unit/server/no-standing-view-2435.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/page-height-283.browser.test.ts",
         "tests/unit/server/pair-unseen.browser.test.ts",
@@ -3430,6 +3457,7 @@
         "tests/unit/server/sec2a-pair.browser.test.ts",
         "tests/unit/server/sec2a-signin.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
+        "tests/unit/server/server-agent-tabs-2869.browser.test.ts",
         "tests/unit/server/server-agent-theme-2750.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
@@ -3476,6 +3504,7 @@
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/verify-page.browser.test.ts",
         "tests/unit/server/verify-schedules.browser.test.ts",
+        "tests/unit/server/view-switch-2869.browser.test.ts",
         "tests/unit/server/whats-new-dialog.browser.test.ts",
         "tests/unit/server/workspace-delete-agents.browser.test.ts",
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
@@ -5695,6 +5724,15 @@
     },
     {
       "when": [
+        "src/ui/server/public/agent-groups.js",
+        "src/ui/server/public/agents-core.js",
+        "src/ui/server/public/agents-list.js"
+      ],
+      "run": ["tests/unit/server/no-standing-view-2435.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "src/notifications/notifications-command.ts",
         "src/notifications/notifications.ts"
       ],
@@ -6063,6 +6101,11 @@
         "src/ui/server/public/server-agent-page.js"
       ],
       "run": ["tests/unit/server/server-agent-links-1811.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/public/server-agent.html"],
+      "run": ["tests/unit/server/server-agent-tabs-2869.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
@@ -6529,6 +6572,15 @@
     {
       "when": ["src/projects/environment-manager/scope.ts"],
       "run": ["tests/unit/server/view-scope.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agent-groups.js",
+        "src/ui/server/public/agents-list.js",
+        "src/ui/server/public/agents-page.js"
+      ],
+      "run": ["tests/unit/server/view-switch-2869.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
