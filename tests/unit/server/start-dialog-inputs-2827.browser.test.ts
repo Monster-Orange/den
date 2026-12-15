@@ -41,11 +41,7 @@ async function open(
   });
   await signIn(ctx, s!.stateDir, s!.base);
   await ctx.addInitScript((m) => {
-    try {
-      localStorage.setItem("den-theme-mode", m);
-    } catch {
-      /* empty */
-    }
+    localStorage.setItem("den-theme-mode", m);
   }, mode);
   const p = await ctx.newPage();
   await p.goto(`${s!.base}/agents?ws=north&start=1`);
