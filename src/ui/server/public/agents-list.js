@@ -1,5 +1,4 @@
 import { attnSub, bandsOf, byNeed } from "/agent-bands.js";
-import { standingOffered, standingViewHtml } from "/agent-standing.js";
 import { groupsLineHtml, groupsOffered, groupsViewHtml, viewSwitchHtml } from "/agent-groups.js";
 import { toolsBarHtml } from "/agents-bar.js";
 import { CLI, SERVER_WS, TITLE, esc, rowOf, st, t } from "/agents-core.js";
@@ -58,10 +57,10 @@ function setList(el, html) {
   if (had) focusBack(had, key);
 }
 
-function paintBySwitch(standing) {
+function paintBySwitch() {
   const el = st.root.querySelector("#agby");
   if (!el) return;
-  const html = viewSwitchHtml(st.groupsRead, st.by, t, standing);
+  const html = viewSwitchHtml(st.groupsRead, st.by, t);
   if (el.denHtml === html) return;
   el.denHtml = html;
   const had = el.contains(document.activeElement)
@@ -175,7 +174,6 @@ function paintList() {
     PAGE !== "terminal" && st.by === "group" && groupsOffered(st.groupsRead);
   const byMine = PAGE !== "terminal" && st.by === "mine";
   const byProject = PAGE !== "terminal" && st.by === "project";
-  const standing = PAGE !== "terminal" && standingOffered(inView);
   const none = `<div class="none">${esc(t("ag.none.scope", { scope: st.scopeLabel }))}</div>`;
   let body;
   if (PAGE === "terminal") body = terminalsBodyHtml();
@@ -187,16 +185,6 @@ function paintList() {
       order: need,
       otherOpen: otherGroupsOpen(),
     });
-  else if (standing && st.by === "standing")
-    body =
-      standingViewHtml(running, {
-        t,
-        rowHtml,
-        groups: st.groupsRead?.groups,
-        open: st.standingOpen,
-        history: st.standingHistory,
-        order: need,
-      }) + stoppedGroupHtml(stopped);
   else if (byMine) body = myOrderHtml(unpinned, none);
   else if (byProject)
     body = projectViewHtml(shown, running, stopped, need, none);
@@ -232,7 +220,7 @@ function paintList() {
       body +
       `<div class="aghint" id="agl-hint">${esc(t(`ag.hint.${shownLayout()}`))} ${esc(t("ag.hint.keys"))} ${esc(t("ag.hint.pin"))}</div>`,
   );
-  paintBySwitch(standing);
+  paintBySwitch();
   const start = st.root.querySelector("#ag-start");
   if (start) start.hidden = st.data.requested?.known === false;
   fitListFloor();
