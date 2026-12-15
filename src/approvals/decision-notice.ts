@@ -94,6 +94,7 @@ export function tellingQueue(
   teller: Pick<ReturnType<typeof decisionTeller>, "decided">,
 ): ApprovalQueue {
   const decide = queue.decide.bind(queue);
+  queue.onDoneAlready = (a) => void teller.decided(a, null);
   queue.decide = async (id, decision, by, chosen) => {
     const r = await decide(id, decision, by, chosen);
     if (by.startsWith("auto:")) return r;

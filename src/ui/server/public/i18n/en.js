@@ -3175,7 +3175,6 @@
     "pair.from": "From {client}, asking for {host}, at {time}.",
     "pair.fromNamed":
       "From {client} (it calls itself {name}), asking for {host}, at {time}.",
-    "pair.unknownAddr": "an address Den couldn't see",
     "pair.unexpected":
       "If you didn't just try to sign in on another computer, Deny.",
     "pair.codeLabel": "Type the code that computer shows",
@@ -5771,5 +5770,18 @@
     "bell.screen": "Screen",
     "bell.m.stuckDialog": "{name} needs you: {line}",
     "bell.m.stuckDialogs": "{n} agents need you",
+    "err.signin.whereAway":
+      "On {host}, or over ssh to it, run this. Then open the link it prints here, in this browser.",
+    "err.signin.sshFirst": "Not at {host}? Connect to it first:",
+    "err.signin.code.too_many_requests":
+      "Too many sign-in requests from this address. Wait a minute, then try again.",
+    "err.signin.code.too_many_waiting":
+      "Too many devices are waiting to be approved. Wait a few minutes, then try again.",
+    "err.signin.codeLabel": "Sign-in code",
+    "err.signin.codeProgress": "{n} of {total} typed",
+    "err.signin.codeChecking": "Checking…",
+    "pair.fromUnseen": "Asking for {host}, at {time}.",
+    "pair.fromUnseenNamed":
+      "It calls itself {name}, asking for {host}, at {time}.",
   });
 })(window.denMessages);
