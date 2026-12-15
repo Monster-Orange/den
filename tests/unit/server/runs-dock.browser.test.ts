@@ -115,7 +115,7 @@ async function shellPrefs(): Promise<{ dock: boolean; dockHeight: number }> {
 async function open(
   url: string,
   width = 1280,
-  o: { keep?: boolean } = {},
+  o: { keep?: boolean; before?: (p: Page) => Promise<void> } = {},
 ): Promise<Page> {
   if (!o.keep) await resetDock();
   const ctx = await browser!.newContext({
@@ -135,6 +135,7 @@ async function open(
     }
   }, latest);
   const p = await ctx.newPage();
+  await o.before?.(p);
   await p.goto(`http://localhost:${port}${url}`);
   await p.waitForSelector("#den-dock .den-bar");
   return p;
@@ -436,6 +437,35 @@ describe("the runs dock (R16)", () => {
     expect(await runs(p, "isOpen")).toBe(true);
     await p.context().close();
   }, 30_000);
+
+  it("a click on Show runs before the page's first settings read lands keeps the dock open", async () => {
+    if (!browser) return;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((ok) => (release = ok));
+    const p = await open("/services", 1280, {
+      before: (pg) =>
+        pg.route("**/api/settings", async (r) => {
+          if (r.request().method() !== "GET") return r.continue();
+          const res = await r.fetch();
+          await held;
+          await r.fulfill({ response: res });
+        }),
+    });
+    await p.click('#den-dock [data-act="dock"]');
+    await p.waitForSelector("#den-dock-out");
+    const saved = Date.now() + 10_000;
+    while ((await shellPrefs()).dock !== true && Date.now() < saved)
+      await new Promise((ok) => setTimeout(ok, 50));
+    expect((await shellPrefs()).dock).toBe(true);
+    release();
+    await p.evaluate(async () => {
+      await fetch("/api/health");
+      await new Promise((ok) => setTimeout(ok, 100));
+    });
+    expect(await runs(p, "isOpen")).toBe(true);
+    expect(await p.$("#den-dock-out")).not.toBeNull();
+    await p.context().close();
+  }, 45_000);
 
   it("R16a: open/closed and the height are user prefs: a reload and a fresh browser keep them; the drag stops at half the window", async () => {
     if (!browser) return;
