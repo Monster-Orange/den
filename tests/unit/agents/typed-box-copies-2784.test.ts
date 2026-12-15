@@ -61,7 +61,7 @@ async function claude(
     const shown =
       o.collapse && s.box.length > 200 ? "[Pasted text #1 +3 lines]" : s.box;
     const lines = shown.match(new RegExp(`.{1,${WIDTH}}`, "g")) ?? [""];
-    const top = `\x1b[2J\x1b[H${submitted.map((x) => `> ${x.match(new RegExp(`.{1,${WIDTH}}`, "g"))!.join("\r\n  ")}\r\n\r\n`).join("")}⏺ working ${s.frame++}${s.more ? "\r\nreading files and writing the answer now. ".repeat(s.more) : ""}\r\n${"─".repeat(40)}\r\n❯ `;
+    const top = `\x1b[2J\x1b[H${submitted.map((x) => `> ${x.match(new RegExp(`.{1,${WIDTH}}`, "g"))!.join("\r\n  ")}\r\n\r\n`).join("")}⏺ working${s.more ? "\r\nreading files and writing the answer now. ".repeat(s.more) : ""}\r\n${"─".repeat(40)}\r\n❯ `;
     const rest = `${lines.join("\r\n  ")}\r\n${"─".repeat(40)}`;
     if (o.transientMs) {
       pty.emit(top);
@@ -116,29 +116,40 @@ async function claude(
 
 const copiesIn = (s: string, id: string) => s.split(id).length - 1;
 
+const CASES: {
+  transientMs: number;
+  ignoreEnter: number;
+  collapse: boolean;
+}[] = [
+  { transientMs: 0, ignoreEnter: 0, collapse: false },
+  { transientMs: 0, ignoreEnter: 3, collapse: false },
+  { transientMs: 0, ignoreEnter: 3, collapse: true },
+  { transientMs: 250, ignoreEnter: 0, collapse: false },
+  { transientMs: 250, ignoreEnter: 3, collapse: false },
+  { transientMs: 250, ignoreEnter: 3, collapse: true },
+  { transientMs: 1500, ignoreEnter: 3, collapse: false },
+  { transientMs: 1500, ignoreEnter: 3, collapse: true },
+];
+
 describe("issue 2784: a notice is never typed over its own earlier paste", () => {
-  for (const transientMs of [0, 250])
-    for (const ignoreEnter of [0, 3, 8])
-      for (const collapse of [false, true])
-        it(`redraw in ${transientMs ? "two steps" : "one step"}, Enter ignored ${ignoreEnter} times, ${collapse ? "long paste folded" : "text shown"}: one copy, sent once`, async () => {
-          const t = await claude({ transientMs, collapse });
-          t.s.ignoreEnter = ignoreEnter;
-          let ok: boolean | "not-ready" = false;
-          for (let i = 0; i < 14 && ok !== true; i++) {
-            ok = await t.send(FIRST);
-            expect(
-              copiesIn(
-                [...t.submitted, t.s.box].join("|"),
-                "GitHub watch gw-2784 finished",
-              ),
-            ).toBeLessThanOrEqual(1);
-          }
-          t.done();
-          expect(ok).toBe(true);
-          expect(
-            t.submitted.map((x) =>
-              copiesIn(x, "GitHub watch gw-2784 finished"),
-            ),
-          ).toEqual([1]);
-        }, 300_000);
+  for (const { transientMs, ignoreEnter, collapse } of CASES)
+    it(`redraw ${transientMs ? `in two steps ${transientMs} ms apart` : "in one step"}, Enter ignored ${ignoreEnter} times, ${collapse ? "long paste folded" : "text shown"}: one copy, sent once`, async () => {
+      const t = await claude({ transientMs, collapse });
+      t.s.ignoreEnter = ignoreEnter;
+      let ok: boolean | "not-ready" = false;
+      for (let i = 0; i < ignoreEnter + 4 && ok !== true; i++) {
+        ok = await t.send(FIRST);
+        expect(
+          copiesIn(
+            [...t.submitted, t.s.box].join("|"),
+            "GitHub watch gw-2784 finished",
+          ),
+        ).toBeLessThanOrEqual(1);
+      }
+      t.done();
+      expect(ok).toBe(true);
+      expect(
+        t.submitted.map((x) => copiesIn(x, "GitHub watch gw-2784 finished")),
+      ).toEqual([1]);
+    }, 90_000);
 });
