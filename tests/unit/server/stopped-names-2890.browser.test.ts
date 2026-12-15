@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { signInPage } from "./helpers/signed-in.js";
 import {
@@ -7,6 +7,8 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+
+jest.setTimeout(60_000);
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
@@ -150,14 +152,17 @@ const measure = (p: Page, name: string) =>
 describe("issue 2890: a stopped agent's name is never cut", () => {
   for (const scheme of ["light", "dark"] as const)
     for (const width of [1280, 390, 320])
-      for (const name of NAMES)
-        it(`${scheme} at ${width}px, ${name}: the whole name and every mark show inside the list; one bar covers the row`, async () => {
-          if (skip()) return;
-          const p = await open(width, scheme);
-          try {
+      it(`${scheme} at ${width}px: each name and mark shows inside the list; one bar covers each row`, async () => {
+        if (skip()) return;
+        const p = await open(width, scheme);
+        try {
+          for (const name of NAMES) {
             const m = await measure(p, name);
             expect(m.text).toContain(name);
-            expect(m.textRight).toBeLessThanOrEqual(1);
+            expect({ name, over: m.textRight > 1 }).toEqual({
+              name,
+              over: false,
+            });
             expect(m.textLeft).toBeLessThanOrEqual(1);
             expect(m.actsInside).toBe(true);
             expect(m.overName).toBe(false);
@@ -167,10 +172,11 @@ describe("issue 2890: a stopped agent's name is never cut", () => {
             expect(m.barColour).not.toBe("rgba(0, 0, 0, 0)");
             expect(m.barHeight).toBe(m.rowHeight);
             expect(m.barCoversButtons).toBe(true);
-          } finally {
-            await p.context().close();
           }
-        });
+        } finally {
+          await p.context().close();
+        }
+      });
 
   it("at 1280px a short tagged name stays on one line; long names take two; the buttons end at the same edge", async () => {
     if (skip()) return;
