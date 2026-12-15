@@ -1,4 +1,5 @@
 import * as fs from "fs";
+import { writeFileAtomic } from "../shared/atomic-write.js";
 import { readRecord, writeRecord } from "../shared/agents/records.js";
 
 export interface UndoStart {
@@ -54,7 +55,7 @@ export function coachUndo(
       if (!stands(u)) return false;
       const file = fileOf(u.persona, u.workspace);
       if (u.before === null) fs.rmSync(file, { force: true });
-      else fs.writeFileSync(file, u.before);
+      else writeFileAtomic(file, u.before);
       const rec = u.record ? readRecord(stateDir, u.record.agent) : null;
       if (rec?.allow)
         writeRecord(stateDir, {
