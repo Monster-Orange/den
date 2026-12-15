@@ -175,3 +175,11 @@ describe("issue 2878: refused agents and the load pause", () => {
     expect(polls).toBe(3);
   });
 });
+
+describe("issue 2878: a newer page with an older server", () => {
+  it("run set but no rows: the press shows the progress, not that nothing needs a restart", () => {
+    const out = { pending: [], agents: [], run: { total: 16, done: 3 } };
+    expect(restartAllText(out, t)).toBe("[rs.barBusy:3,16]");
+    expect(restartAllAnswer(out, t).key).toBe("rs.barBusy");
+  });
+});

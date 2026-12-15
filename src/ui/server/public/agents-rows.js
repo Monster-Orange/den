@@ -797,7 +797,9 @@ function restartAnswerHtml(r) {
   }
   const line =
     a ?? (why === "queued" ? { id: r.agent, workspace: r.workspace, state: "turn" } : null);
-  return line ? restartRowHtml({ ...line, idle: r.activity === "idle" }, t) : toolsRestartHtml(r, t);
+  if (!line) return toolsRestartHtml(r, t);
+  const state = r.restartQueued && line.state === "now" ? "turn" : line.state;
+  return restartRowHtml({ ...line, state, idle: r.activity === "idle" }, t);
 }
 
 const groupOf = (r) =>

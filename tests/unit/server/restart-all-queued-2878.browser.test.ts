@@ -265,7 +265,10 @@ describe.each([1280, 390])("issue 2878, Agents page at %i px", (width) => {
           stale: {
             ok: true,
             pending: [],
-            already: rowsOf("turn"),
+            already: [
+              { id: "ana", workspace: "north", state: "now" },
+              { id: "bo", workspace: "north", state: "turn" },
+            ],
             agents: [],
             run: { total: 2, done: 0 },
           },

@@ -69,7 +69,7 @@ export function restartAllAnswer(out, t) {
   const wait = out?.wait?.why === "load" ? out.wait : null;
   const run = out?.run ?? null;
   if (wait) return { key: "rs.load", vars: { n: Number(wait.n) || 0 }, rows };
-  if (!rows.length && !pending.length) return { key: "rs.none", rows };
+  if (!rows.length && !pending.length && !run) return { key: "rs.none", rows };
   return {
     key: "rs.barBusy",
     vars: run
