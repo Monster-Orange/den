@@ -18,8 +18,6 @@ import { personas } from "./personas-cli.js";
 import { agentsConfig } from "./rows-cli.js";
 import { offeredSkills } from "./skills-at-launch.js";
 
-export const SKILLS_OFFERED_PATH = "/api/hub/skills/offered";
-
 function skillsOffered(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -86,7 +84,7 @@ export async function hubPersonaRoute(
   deps: () => AgentsResolved,
 ): Promise<boolean> {
   const copied = COPY_TO_HUB_PATH.exec(pathname);
-  const offers = pathname === SKILLS_OFFERED_PATH;
+  const offers = pathname === "/api/hub/skills/offered";
   const reads = pathname === "/api/hub/personas" || offers;
   if (!copied && !reads && pathname !== "/api/hub/personas/read") return false;
   const method = req.method ?? "GET";

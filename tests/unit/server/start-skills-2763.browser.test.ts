@@ -128,6 +128,27 @@ describe("2763: the Skills field in Start agent", () => {
     await p.context().close();
   });
 
+  it("a Plain shell has no persona, so nothing is asked and the field hides", async () => {
+    if (!browser || !PTY) return;
+    const p = await open(1280);
+    const asked: string[] = [];
+    p.on("request", (r) => {
+      if (r.url().includes("/api/hub/skills/offered")) asked.push(r.url());
+    });
+    const failed: string[] = [];
+    p.on("response", (r) => {
+      if (r.status() >= 400) failed.push(r.url());
+    });
+    await p.click('#ag-persona [data-pid=":plain"]');
+    await p.waitForSelector("#ag-skills", { state: "hidden" });
+    await p.click('#ag-persona [data-pid="planner"]');
+    await p.waitForSelector("#ag-skills:not([hidden]) [data-skill]");
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain("persona=planner");
+    expect(failed).toEqual([]);
+    await p.context().close();
+  });
+
   it("an unticked skill goes into the start request as an id", async () => {
     if (!browser || !PTY) return;
     const p = await open(1280);
