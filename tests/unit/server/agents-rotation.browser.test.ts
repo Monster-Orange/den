@@ -126,9 +126,9 @@ describe("rotated agents on the Agents page (den#4)", () => {
     await p.setViewportSize({ width: 1280, height: 800 });
     await p.waitForTimeout(100);
     const m = await row(p, "relay").evaluate((r) => {
-      const b = r.querySelector(".agr")!.getBoundingClientRect();
+      const b = r.getBoundingClientRect();
       const nm = r.querySelector(".agr .nm") as HTMLElement;
-      const chip = r.querySelector(".agr .stchip") as HTMLElement;
+      const chip = r.querySelector("[data-chip]") as HTMLElement;
       const c = chip.getBoundingClientRect();
       return {
         name: nm.getBoundingClientRect().width,
@@ -150,7 +150,7 @@ describe("rotated agents on the Agents page (den#4)", () => {
     if (skip()) return;
     const p = await open("north");
     expect(await row(p, "relay").getAttribute("data-rotation")).toBe("ready");
-    expect(await text(p, "relay", ".agr .stchip")).toBe(
+    expect(await text(p, "relay", ".stchip")).toBe(
       "Ready to relaunch (3 compactions)",
     );
     expect(await acts(p, "relay")).toEqual([
@@ -159,7 +159,7 @@ describe("rotated agents on the Agents page (den#4)", () => {
       "row-more",
       "rot-keep",
     ]);
-    expect(await text(p, "merger", ".agr .stchip")).toBe(
+    expect(await text(p, "merger", ".stchip")).toBe(
       "Ready to relaunch (PR merged)",
     );
     expect(await acts(p, "merger")).toEqual([

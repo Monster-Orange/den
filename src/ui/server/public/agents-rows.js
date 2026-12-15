@@ -422,7 +422,7 @@ function stoppedBodyHtml(r, wsTag) {
     : `<button type="button" class="den-btn sm" data-act="fresh" aria-label="${esc(t("ag.freshName", { id: r.agent }))}">${esc(t("ag.fresh"))}</button>`;
   const more = `<button type="button" class="den-btn sm" data-act="row-more" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("ag.more", { id: r.agent }))}" title="${esc(t("ag.more", { id: r.agent }))}">⋯</button>`;
   return (
-    `<div class="agst agst1" data-agent="${who}" data-state="${esc(r.state)}" data-ws="${esc(r.workspace)}"${rot ? ` data-rotation="${rot}"` : ""}${(label + (wsTag ? ` ${r.workspace}` : "")).length > 14 ? " data-longname" : ""}${pcAttr(r.workspace)}>` +
+    `<div class="agst agst1" data-agent="${who}" data-state="${esc(r.state)}" data-ws="${esc(r.workspace)}"${rot ? ` data-rotation="${rot}"` : ""}${pcAttr(r.workspace)}>` +
     `<button type="button" class="agr" data-id="${esc(r.id)}" data-kind="agent" data-state="${esc(r.state)}"${pcAttr(r.workspace)} data-details=""` +
     ` aria-haspopup="dialog" aria-expanded="${agd.r?.id === r.id}"` +
     ` title="${esc(stoppedTip(r))}"` +
@@ -430,10 +430,8 @@ function stoppedBodyHtml(r, wsTag) {
     gripHtml(r) +
     `<span class="den-dot ${stateTone(r)} hollow" aria-hidden="true"></span>` +
     `<span class="nm" data-name>${tileHtml(label)}${esc(label)}${wsTag ? ` <span class="id">${esc(r.workspace)}</span>` : ""}</span>` +
-    `<span class="stchip" title="${esc(chip)}">${esc(chip)}</span>` +
-    (at ? `<span class="when" data-when>${at}</span>` : "") +
     `</button>` +
-    `<span class="agacts">${at ? `<span class="when when2" data-when>${at}</span>` : ""}${first}${more}</span>` +
+    `<span class="agacts"><span class="stchip" data-chip title="${esc(chip)}">${esc(chip)}</span>${at ? `<span class="when" data-when>${at}</span>` : ""}${first}${more}</span>` +
     (callout ? `<div class="agcallout">${callout}</div>` : "") +
     (compactingHtml(r)
       ? `<div class="agcallout">${compactingHtml(r)}</div>`
@@ -662,7 +660,7 @@ function runningHtml(r) {
     ` aria-label="${esc(t("ag.openName", { id: `${r.workspace} / ${displayName(r)}` }) + ` · ${t(`ag.chip.${attn}`)}` + (said ? ` · ${said}` : ""))}">` +
     gripHtml(r) +
     markHtml(attn) +
-    `<span class="nm">${tileHtml(r.kind === "agent" ? displayName(r) : r.label)}${nm}</span>${right}` +
+    `<span class="nm" data-name>${tileHtml(r.kind === "agent" ? displayName(r) : r.label)}${nm}</span>${right}` +
     (chip
       ? `<span class="agl2">${chip}${meta || ptag ? `<span class="meta" data-meta>${ptag}${meta}</span>` : ""}</span>`
       : meta || ptag
