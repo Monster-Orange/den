@@ -4,11 +4,16 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.115] - unreleased
+## [0.4.116] - unreleased
 
 ### Fixed
 
 - An agent could start with another persona's instructions when Hub later served a different persona under the same short name and version (issue 2834). Den kept the old text. It now keeps each persona's text by its Hub id, checks that a fetched text is the listed persona's (same id and version), and moves an agent to a newer version only when it is the same persona. An agent that started before this change moves only if its saved text is the one Hub offers now; otherwise it keeps its own text until it is started fresh. One that has no text under the new name yet is held with a note that Den can't reach Hub, and starts once Hub answers.
+
+## [0.4.115] - 2026-12-15
+
+### Fixed
+
 - The Agents page's view switch and its Focus/Tabs/Tile row, and the Terminal/Coach tabs on the server agent's page, now match their approved designs (issue 2869).
 - Setting the agents' commit name or email in your own settings no longer drops the signing key your organisation's config sets (issue 2868). The two blocks are now merged key by key, so the key in force stays the same and agents' commits stay Verified; your own signing key, `signing: on` or `signing: off` wins over the organisation's.
 
