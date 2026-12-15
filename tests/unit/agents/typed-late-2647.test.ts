@@ -25,7 +25,6 @@ const WIDTH = 60;
 const notice = (id: string) =>
   `Den: GitHub watch ${id} finished: acme/app pull request 7 (head abc1234): 3 passed, 0 failed. ${`${id} passed. `.repeat(12)}`;
 const FIRST = notice("gw-1111");
-const SECOND = notice("gw-2222");
 const PERSON = "please wait for me";
 
 async function claude(
