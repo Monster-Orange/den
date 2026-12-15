@@ -6216,6 +6216,7 @@
     {
       "when": [
         "packages/den-ui/src/code-input.js",
+        "src/page-frame/ui/pair-parts.js",
         "src/page-frame/ui/shell.js",
         "src/page-kit/ui/signin-parts.js",
         "src/settings/ui/settings-ui-devices.js"
