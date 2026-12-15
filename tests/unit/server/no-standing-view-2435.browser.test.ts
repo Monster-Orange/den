@@ -50,11 +50,7 @@ async function open(width: number, saved: string) {
     await r.fulfill({ response: res, json: body });
   });
   await p.addInitScript((by) => {
-    try {
-      localStorage.setItem("den-agents-by", by);
-    } catch {
-      /* empty */
-    }
+    localStorage.setItem("den-agents-by", by);
   }, saved);
   await signInPage(p, s!.stateDir, s!.base, "/agents");
   await p.waitForSelector("[data-by-switch]");
