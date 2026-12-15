@@ -1233,12 +1233,12 @@ export function hydrateRailFolds(root, opts = {}) {
       })),
     );
     const shown = folded && c.n > 0;
-    let n = head.querySelector("[data-den-chipfold-n]");
+    let n = head.querySelector("[data-den-fold-n]");
     if (shown && !n) {
       n = document.createElement("span");
       n.className = "den-bdg";
       n.setAttribute("aria-hidden", "true");
-      n.setAttribute("data-den-chipfold-n", "");
+      n.setAttribute("data-den-fold-n", "");
       head.insertBefore(n, head.querySelector(".den-gh-chev"));
     } else if (!shown && n) {
       n.remove();
