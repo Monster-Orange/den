@@ -561,6 +561,18 @@
           display: none;
         }
       }
+      /* A long name loses the time first, then the buttons go under the
+         row; the name is never shortened (issue 2890). */
+      @container agst1 (max-width: 440px) {
+        .agst1[data-longname] > .agr .when {
+          display: none;
+        }
+      }
+      @container agst1 (max-width: 360px) {
+        .agst1[data-longname] > .agr .stchip {
+          display: none;
+        }
+      }
       .agst1 > .agr {
         flex: 1 1 0;
         margin-left: calc(-1 * var(--agst1-in, 38px));
@@ -570,14 +582,15 @@
         /* The name keeps 4em, then the chip gives way to 3em (ellipsis;
            its title has it whole); the time stays whole, or goes. */
         grid-template-columns:
-          auto minmax(4em, 1fr) minmax(3em, max-content)
-          auto;
+          auto max-content minmax(0, 1fr) minmax(0, max-content);
         column-gap: 6px;
         padding-right: 4px;
       }
       .agst1 > .agr .nm {
         font-weight: 400;
         color: var(--muted);
+        overflow: visible;
+        text-overflow: clip;
       }
       .agst1 > .agr .stchip {
         font: 10.5px var(--mono);
@@ -589,11 +602,15 @@
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
+        justify-self: end;
       }
       .agst1 > .agr .when {
         font: 11.5px var(--mono);
         color: var(--faint);
         white-space: nowrap;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: clip;
       }
       .agst1 > .agacts {
         flex: none;
