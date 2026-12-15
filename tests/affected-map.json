@@ -4158,11 +4158,6 @@
       "why": "tests that load gate/746.mjs"
     },
     {
-      "when": ["gate/lib/activate-watch.mjs"],
-      "run": ["tests/unit/gates/gate-750-activate-2798.test.ts"],
-      "why": "tests that load gate/lib/activate-watch.mjs"
-    },
-    {
       "when": ["gate/750.mjs"],
       "run": [
         "tests/unit/gates/gate-750-activate-2798.test.ts",
