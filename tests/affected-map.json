@@ -59,8 +59,12 @@
       "src/ui/server/public/server-agent.html"
     ],
     "tests/unit/server/stopped-names-2890.browser.test.ts": [
+      "src/ui/server/public/agents-page.js",
       "src/ui/server/public/agents-rows.js",
       "src/ui/server/public/agents.html"
+    ],
+    "tests/unit/server/empty-project-2888.browser.test.ts": [
+      "src/ui/server/public/agents-list.js"
     ],
     "tests/unit/server/start-skills-modes-2763.browser.test.ts": [
       "src/ui/server/public/agents-skills.js",
@@ -1485,6 +1489,7 @@
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
+        "tests/unit/server/empty-project-2888.browser.test.ts",
         "tests/unit/server/gate-chip.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -2098,6 +2103,7 @@
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
+        "tests/unit/server/empty-project-2888.browser.test.ts",
         "tests/unit/server/gate-chip.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
@@ -2277,6 +2283,7 @@
         "tests/unit/server/dialogs-fit-ipad.browser.test.ts",
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
+        "tests/unit/server/empty-project-2888.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/gate-chip.browser.test.ts",
@@ -2550,6 +2557,7 @@
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/edge-page.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
+        "tests/unit/server/empty-project-2888.browser.test.ts",
         "tests/unit/server/environments-dead-host.browser.test.ts",
         "tests/unit/server/environments-view.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
@@ -2862,6 +2870,7 @@
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/edge-page.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
+        "tests/unit/server/empty-project-2888.browser.test.ts",
         "tests/unit/server/environments-dead-host.browser.test.ts",
         "tests/unit/server/environments-view.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
@@ -3407,6 +3416,7 @@
         "tests/unit/server/draft-hold-1311.browser.test.ts",
         "tests/unit/server/edge-page.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
+        "tests/unit/server/empty-project-2888.browser.test.ts",
         "tests/unit/server/environments-dead-host.browser.test.ts",
         "tests/unit/server/environments-view.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
@@ -5499,6 +5509,11 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": ["src/ui/server/public/agents-list.js"],
+      "run": ["tests/unit/server/empty-project-2888.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": [
         "src/projects/environment-manager/health.ts",
         "src/projects/health-row.ts"
@@ -6492,6 +6507,7 @@
     },
     {
       "when": [
+        "src/ui/server/public/agents-page.js",
         "src/ui/server/public/agents-rows.js",
         "src/ui/server/public/agents.html"
       ],
