@@ -1965,7 +1965,7 @@
       "Activado, cada agente que Den inicia en un proyecto conectado a Hub recibe el ciclo de entrega en sus instrucciones: documentos de requisitos en Hub, issues enlazados completos, revisión y comentarios en los hilos de Hub, estado desde git. Desactivado para todos los proyectos de aquí, salvo que un proyecto lo active. Llega a un agente en su próximo inicio.",
     "set.agents.hub_skills": "Habilidades desde Hub",
     "set.agents.hub_skills.d":
-      "Activado, Den guarda una copia de las habilidades que tu Hub ha aprobado para ti y las da a los agentes de Claude Code en su próximo inicio. Una versión que incluye código se retiene. Desactivado, Den no descarga ni entrega ninguna. __DEN_CLI__ config hub.skills=true",
+      "Activado, Den guarda una copia de las habilidades que tu Hub ha aprobado para ti y las da a los agentes de Claude Code en su próximo inicio. Una versión que incluye código se retiene. Desactivado, Den no descarga ni entrega ninguna.",
     "set.agents.hub_delivery_max_queue_days":
       "Elementos de Hub guardados durante",
     "set.agents.hub_delivery_max_queue_days.d":
