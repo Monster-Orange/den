@@ -144,9 +144,19 @@ export async function sendFirstInstruction(
   try {
     c = await d.connectExisting();
     if (!c) return false;
+    const rt = getRuntime(runtime);
+    const dir = d.stateDir();
+    const forget = () => keepTyped(dir, sessionId, undefined);
+    let left = recallTyped(dir, sessionId);
+    let resume =
+      !!left && left.text === text && Date.now() - left.at < UNSENT_MS;
+    const look = (s: string) =>
+      resume
+        ? typedCheck(s, rt, text, left?.footer)
+        : agentScreenCheck(runtime, s);
     const seen = await settledScreen(c, sessionId, { quiet, max }, look);
     if (!seen) return false;
-    ({ said, check } = seen);
+    let { said, check } = seen;
     if (resume && check === "not_at_prompt") {
       resume = false;
       check = agentScreenCheck(runtime, said);
