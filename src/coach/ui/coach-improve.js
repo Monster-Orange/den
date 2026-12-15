@@ -46,6 +46,9 @@ export function improveDialogBody(f) {
     (f.apply?.copy
       ? `<p class="dk-text" data-note="coach-copy">${esc(t("co.im.copy"))}</p>`
       : "") +
+    (f.apply?.sharedWith?.length
+      ? `<p class="dk-text co-muted" data-note="coach-shared">${esc(t("co.im.shared", { agents: f.apply.sharedWith.join(", ") }))}</p>`
+      : "") +
     `<p class="dk-text co-muted">${esc(t("co.im.next", applyVars(f)))}</p>`
   );
 }

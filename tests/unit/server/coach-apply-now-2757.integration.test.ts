@@ -100,6 +100,7 @@ const finding = async () =>
     (await call("GET", "/api/coach", await person())).body.findings as {
       id: string;
       applied?: { state: string; undo?: boolean };
+      apply?: { sharedWith?: string[] };
     }[]
   ).find((f) => f.id === ID)!;
 
@@ -140,6 +141,22 @@ beforeAll(async () => {
     stoppedAt: "2026-11-22T01:00:00.000Z",
     allow: ["ls"],
   } as never);
+  for (const [id, persona, workspace] of [
+    ["helper", "be-dev", "shop"],
+    ["outsider", "other-persona", "shop"],
+    ["elsewhere", "be-dev", "other-shop"],
+  ])
+    writeRecord(stateDir, {
+      id,
+      persona,
+      runtime: "claude",
+      workspace,
+      cwd: repo,
+      session: { backend: "den-pty", id: `s-${id}` },
+      sessionName: `${workspace}-${id}`,
+      startedAt: "2026-11-22T00:00:00.000Z",
+      stoppedAt: "2026-11-22T01:00:00.000Z",
+    } as never);
   writeCoachReport(
     stateDir,
     {
@@ -205,6 +222,13 @@ afterAll(async () => {
 });
 
 describe("Coach Apply is a person's one press", () => {
+  it("names the other agents on the machine-wide persona it would change", async () => {
+    expect((await finding()).apply?.sharedWith).toEqual([
+      "elsewhere (other-shop)",
+      "helper",
+    ]);
+  });
+
   it("refuses an agent's token", async () => {
     const { token } = mintActorToken(stateDir, {
       agentId: "worker",

@@ -4182,6 +4182,8 @@
     "co.unap.done": "Deshecho",
     "co.im.copy":
       "Guarda tu propia copia de esta persona. Las actualizaciones de Den no cambiarán la copia.",
+    "co.im.shared":
+      "Esta persona también la usan {agents}. La seguirán desde su próximo inicio.",
     "co.im.next":
       "{agent} lo sigue desde su próximo arranque.",
     "co.im.done.pending":

@@ -106,4 +106,13 @@ describe("Improve: every language words the change and its undo", () => {
       }
     },
   );
+
+  it("has the line for a persona other agents share, in each language", () => {
+    const all = catalogs();
+    for (const lang of UI_LANGUAGES) {
+      const line = all[lang]?.["co.im.shared"];
+      expect([lang, typeof line]).toEqual([lang, "string"]);
+      expect([lang, line!.includes("{agents}")]).toEqual([lang, true]);
+    }
+  });
 });

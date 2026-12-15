@@ -100,6 +100,16 @@ describe("Coach findings: Improve and Tell", () => {
     expect(body).toContain("co.im.copy");
   });
 
+  it("says which other agents share the persona, only when there are some", () => {
+    const shared = improveDialogBody({
+      ...DENIED,
+      apply: { ...DENIED.apply, sharedWith: ["helper", "scout"] },
+    });
+    expect(shared).toContain('data-note="coach-shared"');
+    expect(shared).toContain("[co.im.shared:helper, scout]");
+    expect(improveDialogBody(DENIED)).not.toContain("coach-shared");
+  });
+
   it("never lets a refused action's label become markup", () => {
     const body = improveDialogBody({
       ...DENIED,

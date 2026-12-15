@@ -4651,6 +4651,7 @@
     "co.unap.w": "Undoing",
     "co.unap.done": "Undone",
     "co.im.copy": "Saves your own copy of this persona. Den updates won't change the copy.",
+    "co.im.shared": "This persona is also used by {agents}. They follow it from their next start too.",
     "co.im.next": "{agent} follows it from its next start.",
     "co.im.done.pending": "Improved {when}. The next run says whether the number moved.",
     "co.im.done.down": "Improved {when}. The number went from {was} to {now}.",

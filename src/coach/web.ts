@@ -7,6 +7,7 @@ import { personaDetail } from "../agents/personas-cli.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { readWorkspacesFile } from "../projects/environment-manager/workspaces.js";
 import { localPersonasDir } from "../shared/agents/persona-store.js";
+import { listRecords } from "../shared/agents/records.js";
 import { SERVER_AGENT_ID } from "../shared/agents/server-agent.js";
 import { readAgentsConfig } from "../shared/den-config.js";
 import { getStateDir } from "../shared/paths.js";
@@ -39,6 +40,7 @@ import {
 import { improvedOf } from "./improved.js";
 import { runCoach } from "./run.js";
 import { COACH_DEFAULTS, type CoachSettings } from "./settings.js";
+import { sharedWith } from "./shared-with.js";
 import { readCoachReport } from "./store.js";
 import { coachUndo } from "./undo.js";
 
@@ -112,6 +114,18 @@ function lookups(host: CoachWebHost) {
     }
   }
 
+  function coachPersonaOrigin(persona: string, ws: string): string | null {
+    try {
+      return personaDetail(
+        host.agents(),
+        persona,
+        coachProjectExists(ws) ? ws : undefined,
+      ).origin;
+    } catch {
+      return null;
+    }
+  }
+
   async function coachAgentRunning(agent: string): Promise<boolean> {
     const ops = await import("../agents/agent-ops.js");
     const { webDeps } = await import("../agents/agent-routes.js");
@@ -173,6 +187,7 @@ function lookups(host: CoachWebHost) {
     coachHeldView,
     coachApplyState,
     coachPersonaOf,
+    coachPersonaOrigin,
     coachAgentRunning,
     coachUndoNow,
     coachDecide,
@@ -185,13 +200,20 @@ function withApplyState<
   T extends { id: string; kind: string; apply?: unknown },
 >(look: Lookups, open: T[]) {
   const links = readApplyLinks(getStateDir());
+  const records = listRecords(getStateDir());
   return open.map((raw) => {
     const { apply: _stored, ...rest } = raw;
-    const apply = coachApplyFor(
+    const made = coachApplyFor(
       raw,
       look.coachProjectExists,
       look.coachPersonaOf,
     );
+    const of = raw as { agent?: string; persona?: string; workspace?: string };
+    const shared = sharedWith(of, records, (ws) =>
+      of.persona ? look.coachPersonaOrigin(of.persona, ws) : null,
+    );
+    const apply =
+      made && shared.length ? { ...made, sharedWith: shared } : made;
     const f = { ...rest, ...(apply ? { apply } : {}) };
     return Object.hasOwn(links, f.id)
       ? {

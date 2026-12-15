@@ -53,6 +53,7 @@ export interface CoachApply {
   reversible: string;
   add?: string;
   copy?: boolean;
+  sharedWith?: string[];
 }
 
 export interface CoachPersona {
