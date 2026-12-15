@@ -10,7 +10,7 @@ const LEAD = "gate-2647-lead";
 const HAND = "gate-2647-hand";
 const ASKERS = ["gate-2647-ask1", "gate-2647-ask2"];
 const IDS = [LEAD, HAND, ...ASKERS];
-const BUSY_S = 30;
+const BUSY_S = 45;
 const DELIVER_MS = 90000;
 const SETTLE_MS = 20000;
 const HANDOFF = /handoff\.md/;
@@ -57,6 +57,16 @@ async function notices(ctx) {
   await ctx.sleep(3000);
   for (const [i, id] of ASKERS.entries())
     ctx.agent(id).askHuman(`Gate check ${tokens[i]}?`);
+  const asked = (i) =>
+    ctx
+      .stubLog(ASKERS[i], { since, k: "sh" })
+      .find((x) => String(x.v?.cmd).includes(tokens[i]));
+  await ctx.until(async () => tokens.every((_, i) => asked(i)), 30000);
+  const busyEnds = since + BUSY_S * 1000;
+  const askedBusy = tokens.map((_, i) => {
+    const row = asked(i);
+    return !!row && row.v.status === 0 && Date.parse(row.t) < busyEnds;
+  });
   const got = (t) => count(inputs(ctx, LEAD, since), t);
   const deliveredMs = await ctx.until(
     async () => tokens.every((t) => got(t) > 0),
@@ -66,6 +76,7 @@ async function notices(ctx) {
   const dropped = inputs(ctx, LEAD, since, "ignored-mid-turn");
   return {
     deliveredMs,
+    askedBusy,
     times: tokens.map(got),
     midTurn: tokens.map((t) => count(dropped, t)),
     unsent: unsent(ctx, LEAD, since),
@@ -113,13 +124,15 @@ export async function run(ctx, s) {
 
 export function expect(got) {
   const results = Array.isArray(got) ? got.map((c) => c.result) : [got];
-  const all = (f) => results.every((r) => r.ready === true && f(r));
+  const all = (f) =>
+    results.length > 0 && results.every((r) => r.ready === true && f(r));
   const detail = `${JSON.stringify(results)} (busy is the bed's stand-in's, not a real agent's: this does not replace the live proof)`;
   return [
     {
       clause: clauses[0],
       ok: all(
         (r) =>
+          r.notices.askedBusy.every(Boolean) &&
           r.notices.times.every((n) => n > 0) &&
           r.notices.midTurn.every((n) => n === 0) &&
           r.notices.unsent === 0,
@@ -128,7 +141,11 @@ export function expect(got) {
     },
     {
       clause: clauses[1],
-      ok: all((r) => r.notices.times.every((n) => n === 1)),
+      ok: all(
+        (r) =>
+          r.notices.askedBusy.every(Boolean) &&
+          r.notices.times.every((n) => n === 1),
+      ),
       detail,
     },
     {
