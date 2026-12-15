@@ -118,7 +118,7 @@ function setBy(by) {
       "save",
       (headers) =>
         api("POST", "/api/settings", { agents_list_view: st.by }, { headers }),
-      { button: st.root?.querySelector(`#agby [data-by="${st.by}"]`) },
+      { button: st.root?.querySelector(`#agl [data-by-switch] [data-by="${st.by}"]`) },
     );
   paintList();
 }
@@ -2222,7 +2222,7 @@ function translateStatic(root) {
     });
   }
   root
-    .querySelector("[data-layouts]")
+    .querySelector("[data-layouts] .den-tabs-row")
     ?.setAttribute("aria-label", t("ag.layout"));
 }
 
@@ -2673,11 +2673,9 @@ export async function mountAgentsPage(root) {
     () => refresh(),
   );
   wireOrder(root.querySelector("#agl"));
-  root.querySelector("#agby").addEventListener("click", (e) => {
-    const by = e.target.closest("[data-by-switch] button[data-by]");
-    if (by) setBy(by.dataset.by);
-  });
   root.querySelector("#agl").addEventListener("click", (e) => {
+    const by = e.target.closest("[data-by-switch] button[data-by]");
+    if (by) return void setBy(by.dataset.by);
     const sum = e.target.closest(
       "details:is([data-stopped], [data-groups-other]) > summary",
     );
@@ -2763,7 +2761,12 @@ export async function mountAgentsPage(root) {
       else if (which === "row-more") openRowMenu(r, act);
       return;
     }
-    const b = e.target.closest(".agr");
+    const b =
+      e.target.closest(".agr") ??
+      e.target
+        .closest("[data-chip]")
+        ?.closest("[data-agent]")
+        ?.querySelector(".agr");
     if (!b) return;
     if (b.hasAttribute("data-details")) {
       const r = visibleRows().find((x) => x.id === b.dataset.id);

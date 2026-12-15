@@ -153,6 +153,8 @@ export const KIT_FILES: readonly string[] = [
   "preview-frame.js",
   "update-pill.js",
   "update-pill.css",
+  "suggestions-menu.js",
+  "suggestions-menu.css",
   "pager.js",
   "pager.css",
   "tabs.js",

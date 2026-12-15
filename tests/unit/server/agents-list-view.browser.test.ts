@@ -221,7 +221,7 @@ describe("the agents page's list", () => {
             await p.evaluate(() => {
               const at = document.activeElement as HTMLElement | null;
               return {
-                inSwitch: !!at?.closest("#agby"),
+                inSwitch: !!at?.closest("[data-by-switch]"),
                 by: at?.dataset.by ?? null,
               };
             }),
@@ -278,7 +278,8 @@ describe("the agents page's list", () => {
       try {
         const m = await p.evaluate(() => {
           const sw = document.querySelector("[data-by-switch]")!;
-          const box = sw.parentElement!.getBoundingClientRect();
+          const list = document.getElementById("agl")!;
+          const box = list.getBoundingClientRect();
           const r = sw.getBoundingClientRect();
           const by = sw.querySelector("button")!;
           const lay = document.querySelector("[data-layouts] button")!;

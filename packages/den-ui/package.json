@@ -49,6 +49,8 @@
     "./popover.css": "./src/popover.css",
     "./switch": "./src/switch.js",
     "./switch.css": "./src/switch.css",
+    "./suggestions-menu": "./src/suggestions-menu.js",
+    "./suggestions-menu.css": "./src/suggestions-menu.css",
     "./pager": "./src/pager.js",
     "./pager.css": "./src/pager.css",
     "./tabs": "./src/tabs.js",
