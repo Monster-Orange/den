@@ -304,7 +304,7 @@ export async function settleOwnText(
   if (left.seen) {
     await new Promise((r) => setTimeout(r, REDRAW_MS));
     const again = await screenOf(c, sessionId);
-    if (!inputLineEmpty(again, rt) || ownTextShown(left, again, rt))
+    if (ownTextShown(left, again, rt))
       return { said: again, check: "not_at_prompt" };
     o.forget();
     return { said: again, check: typingCheck(again, rt) };

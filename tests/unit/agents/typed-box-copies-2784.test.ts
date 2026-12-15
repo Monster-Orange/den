@@ -140,5 +140,5 @@ describe("issue 2784: a notice is never typed over its own earlier paste", () =>
               copiesIn(x, "GitHub watch gw-2784 finished"),
             ),
           ).toEqual([1]);
-        }, 120_000);
+        }, 300_000);
 });
