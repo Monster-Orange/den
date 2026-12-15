@@ -4012,6 +4012,26 @@
     "co.ap.rev.ask_r12": "はい：{persona} のペルソナを編集します。",
     "co.ap.rev.polling": "はい：{persona} のペルソナを編集します。",
     "co.ap.rev.denials": "はい：{persona} のペルソナを編集します。",
+    "co.ap.change.msg_repeat":
+      "{agent} のペルソナ（{persona}）に、メッセージは一度だけ送り、連絡を待つよう伝えます。",
+    "co.ap.change.ask_wait":
+      "{agent} のペルソナ（{persona}）に、まず答えを持つエージェントに聞き、質問をまとめるよう伝えます。",
+    "co.ap.change.repeat_ask":
+      "{agent} のペルソナ（{persona}）に、各タスクを書き留め、繰り返された訂正をルールにするよう伝えます。",
+    "co.ap.change.trivial_ask":
+      "{agent} のペルソナ（{persona}）に、小さな判断は自分で行い、あなたが決めることだけを聞くよう伝えます。",
+    "co.ap.change.relay":
+      "{agent} のペルソナ（{persona}）に、伝える依頼が誰のものかを示し、あなたが決めた後にだけ決定を送るよう伝えます。",
+    "co.ap.now.msg_repeat": "{persona} に新しい指示が入りました。",
+    "co.ap.now.ask_wait": "{persona} に新しい指示が入りました。",
+    "co.ap.now.repeat_ask": "{persona} に新しい指示が入りました。",
+    "co.ap.now.trivial_ask": "{persona} に新しい指示が入りました。",
+    "co.ap.now.relay": "{persona} に新しい指示が入りました。",
+    "co.ap.rev.msg_repeat": "はい：{persona} のペルソナを編集します。",
+    "co.ap.rev.ask_wait": "はい：{persona} のペルソナを編集します。",
+    "co.ap.rev.repeat_ask": "はい：{persona} のペルソナを編集します。",
+    "co.ap.rev.trivial_ask": "はい：{persona} のペルソナを編集します。",
+    "co.ap.rev.relay": "はい：{persona} のペルソナを編集します。",
     "co.ap.apply": "適用",
     "co.ap.proposed": "提案する変更: {change}",
     "co.ap.change.subagent_opus":
