@@ -4135,33 +4135,6 @@
     );
   }
   var pr = { dlg: null, shown: null, later: {}, polling: false, off: false };
-  function prTyped(v) {
-    return String(v == null ? "" : v)
-      .toUpperCase()
-      .replace(/[\s-]/g, "");
-  }
-  function prAge(w) {
-    var m = Math.floor((Date.now() - Date.parse(w.createdAt)) / 60000);
-    return !isFinite(m) || m < 1 ? t("pair.ageNow") : t("pair.age", { n: m });
-  }
-  function prWhen(w) {
-    var parts = [prAge(w)];
-    var at = w.fromLogin ? localTime(w.fromLogin) : "";
-    if (at) parts.push(t("pair.fromLogin", { time: at }));
-    return parts.join(" ");
-  }
-  function prGone(code) {
-    if (code === "ended" || code === "unknown") return t("pair.ended");
-    return code === "expired" ? t("pair.expired") : "";
-  }
-  function prWhy(code) {
-    if (code === "approve_not_agent" || code === "fixture_cannot_approve")
-      return t("set.access.approveNotAgent");
-    if (code === "approve_needs_browser" || code === "signin_to_approve")
-      return t("set.access.approveNeedsBrowser");
-    if (code === "wrong" || code === "malformed") return t("pair.wrong");
-    return code === "rate_limited" ? t("pair.busy") : "";
-  }
   function prDialog(m) {
     if (pr.dlg) return pr.dlg;
     pr.frame = frameOf(
@@ -4176,8 +4149,9 @@
           '<p class="help" id="den-pair-when"></p>' +
           '<p class="help den-ap-who" id="den-pair-unexpected"></p>' +
           '<label for="den-pair-code-in" id="den-pair-code-label" style="display:block;font-weight:600;margin-top:8px"></label>' +
-          '<input id="den-pair-code-in" class="den-pair-code" autocomplete="off" spellcheck="false" autocapitalize="characters" maxlength="12" ' +
-          'style="display:block;font:600 22px var(--mono);letter-spacing:.08em;width:10ch;margin:4px 0 0;padding:4px 8px;border:1px solid var(--line-strong, var(--line, currentColor));border-radius:6px;background:var(--bg, transparent);color:inherit">' +
+          '<div id="den-pair-code-wrap" style="margin-top:4px">' +
+          pr.parts.codeHtml() +
+          "</div>" +
           '<p class="help" id="den-pair-help"></p>' +
           '<p class="err" id="den-pair-err" role="alert" hidden></p>',
         actions: [
@@ -4198,9 +4172,11 @@
     );
     var d = pr.frame.dialog;
     var input = d.querySelector("#den-pair-code-in");
+    var wrap = d.querySelector("#den-pair-code-wrap");
     var allow = d.querySelector("#den-pair-allow");
+    pr.ci = pr.parts.wireCode(wrap, allow, t);
     var sync = function () {
-      allow.disabled = prTyped(input.value).length !== 6;
+      allow.disabled = pr.parts.typed(input.value).length !== 6;
     };
     input.addEventListener("input", sync);
     var later = function () {
@@ -4215,7 +4191,7 @@
       var err = d.querySelector("#den-pair-err");
       var body =
         verb === "approve"
-          ? { ref: w.ref, code: prTyped(input.value) }
+          ? { ref: w.ref, code: pr.parts.typed(input.value) }
           : { ref: w.ref };
       var release = window.denShell.holdDots(
         d.querySelector(
@@ -4240,19 +4216,18 @@
             if (verb === "approve") toast(t("pair.allowed"));
           },
           function (e) {
-            var gone = prGone(e && e.code);
+            var gone = pr.parts.gone(e && e.code, t);
             err.textContent =
-              gone || prWhy(e && e.code) || (e && e.message) || String(e);
+              gone || pr.parts.why(e && e.code, t) || (e && e.message) || String(e);
             err.hidden = false;
             if (gone) {
               allow.hidden = true;
-              input.hidden = true;
+              wrap.hidden = true;
               d.querySelector("#den-pair-code-label").hidden = true;
               d.querySelector("#den-pair-deny").hidden = true;
               d.querySelector("#den-pair-later").textContent = t("pair.close");
             } else if (verb === "approve") {
-              input.focus();
-              input.select();
+              pr.ci.clear();
             }
           },
         );
@@ -4270,6 +4245,19 @@
     });
     pr.dlg = d;
     return d;
+  }
+  function prLoad() {
+    if (!pr.load)
+      pr.load = import("/page-frame/ui/pair-parts.js").then(
+        function (m) {
+          pr.parts = m;
+        },
+        function (e) {
+          pr.load = null;
+          throw e;
+        },
+      );
+    return pr.load;
   }
   function prShow(w) {
     pr.shown = w;
@@ -4290,26 +4278,20 @@
         ? t("pair.local")
         : w.client || "",
     });
-    var addr = w.client || t("pair.unknownAddr");
     var time = localTime(w.createdAt) || "";
-    $("den-pair-from").textContent = w.clientName
-      ? t("pair.fromNamed", {
-          name: w.clientName,
-          client: addr,
-          host: w.host || location.host,
-          time: time,
-        })
-      : t("pair.from", {
-          client: addr,
-          host: w.host || location.host,
-          time: time,
-        });
+    $("den-pair-from").textContent = t(pr.parts.fromKey(w), {
+      name: w.clientName,
+      client: w.client,
+      host: w.host || location.host,
+      time: time,
+    });
     $("den-pair-unexpected").textContent = t("pair.unexpected");
-    $("den-pair-when").textContent = prWhen(w);
+    $("den-pair-when").textContent = pr.parts.when(w, t, localTime);
     $("den-pair-code-label").textContent = t("pair.codeLabel");
     $("den-pair-code-label").hidden = false;
     $("den-pair-code-in").value = "";
-    $("den-pair-code-in").hidden = false;
+    $("den-pair-code-in").dispatchEvent(new Event("input", { bubbles: true }));
+    $("den-pair-code-wrap").hidden = false;
     $("den-pair-help").textContent = t("pair.help");
     $("den-pair-err").hidden = true;
     $("den-pair-later").textContent = t("ap.later");
@@ -4368,10 +4350,12 @@
             })[0];
           if (same) {
             if (pr.dlg)
-              pr.dlg.querySelector("#den-pair-when").textContent = prWhen(same);
+              pr.dlg.querySelector("#den-pair-when").textContent = pr.parts.when(same, t, localTime);
             return;
           }
-          prShow(list[0]);
+          prLoad().then(function () {
+            prShow(list[0]);
+          });
         },
         function () {
           pr.polling = false;
