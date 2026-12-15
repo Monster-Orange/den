@@ -404,7 +404,7 @@ describe("the Agents tab's layouts (AG-4b)", () => {
     await s!.settings({ agents_layout: null });
     const p = await page(`/agents?open=${all()}`);
     expect(await layoutOf(p)).toBe("focus");
-    const seg = p.locator('.ph [role="group"][data-layouts]');
+    const seg = p.getByRole("group", { name: "Layout" });
     expect(await seg.locator("button").allTextContents()).toEqual([
       "Focus",
       "Tabs",
