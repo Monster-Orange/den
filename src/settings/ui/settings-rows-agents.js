@@ -617,7 +617,7 @@ export const AGENT_ROWS = [
     label: "Coach",
     description:
       "On (the default), the Coach tab reads how this __DEN_TITLE__'s own agents spend tokens and time, and writes a report. It reads only on this machine, sends nothing anywhere and changes nothing. Off, the Coach tab says it's off. A step on the release path (a merge, a dev tag, a bed verdict, a promote, an agent waiting on you) that hasn't moved for a while (30 minutes unless changed) sends one bell alert with the line to paste, a backup owner and a yes/no question.",
-    keywords: ["coach", "tokens", "usage", "report", "on", "off"],
+    keywords: ["coach", "tokens", "usage", "report", "coach.stuck_minutes"],
     scope: "user",
     keys: ["coach.enabled"],
     control: { type: "toggle" },
