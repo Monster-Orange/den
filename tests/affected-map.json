@@ -2995,6 +2995,7 @@
         "tests/unit/server/bell-allow-review.test.ts",
         "tests/unit/server/bell-withdraw-1008.test.ts",
         "tests/unit/server/busy-dots-sweep.test.ts",
+        "tests/unit/server/coach-improve-rest-2757.test.ts",
         "tests/unit/server/en-catalog-2136.test.ts",
         "tests/unit/server/gate-box-card-keys.test.ts",
         "tests/unit/server/held-review-keys-205.test.ts",
