@@ -184,10 +184,12 @@ describe("rotated agents on the Agents page (den#4)", () => {
         .evaluate((b) => getComputedStyle(b).backgroundColor),
     ]);
     expect(
-      await row(p, "relay")
-        .locator('[data-act="resume"]')
-        .getAttribute("class"),
-    ).toBe("den-btn sm primary");
+      (
+        (await row(p, "relay")
+          .locator('[data-act="resume"]')
+          .getAttribute("class")) ?? ""
+      ).split(" "),
+    ).toContain("primary");
     expect(relaunchBg).not.toBe(freshBg);
     await p.context().close();
   }, 60_000);

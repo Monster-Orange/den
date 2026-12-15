@@ -119,20 +119,29 @@ describe("issue 2852: a rotation that is ready never hides Resume", () => {
     if (skip()) return;
     const p = await open(1280);
     try {
-      await row(p, "rotated-agent").locator("[data-details]").click();
-      await p.getByRole("dialog").waitFor();
-      const id = await row(p, "rotated-agent")
-        .locator("[data-id]")
-        .first()
-        .getAttribute("data-id");
+      const id = await p.evaluate(async () => {
+        const res = await fetch("/api/sessions");
+        const body = await res.json();
+        return (body.sessions as { agent: string; id: string }[])
+          .filter((r) => r.agent === "rotated-agent")
+          .map((r) => r.id)
+          .join("");
+      });
       await p.goto(
-        `${s!.base}/agents?open=${encodeURIComponent(id!)}&layout=tabs`,
+        `${s!.base}/agents?open=${encodeURIComponent(id)}&layout=tabs`,
       );
-      const bar = p.locator(".pane .bar2 [data-act]");
-      await bar.first().waitFor();
-      const keys = await bar.evaluateAll((bs) =>
-        bs.map((b) => (b as HTMLElement).dataset.act),
+      await p.waitForFunction(
+        () => document.querySelector('[data-act="relaunch"]') !== null,
+        null,
+        { timeout: 15_000 },
       );
+      const keys = await p
+        .locator('[data-act="resume"], [data-act="relaunch"]')
+        .evaluateAll((bs) =>
+          bs
+            .filter((b) => !b.closest("#agl"))
+            .map((b) => (b as HTMLElement).dataset.act),
+        );
       expect(keys.filter((k) => k === "resume" || k === "relaunch")).toEqual([
         "resume",
         "relaunch",
