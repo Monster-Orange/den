@@ -2322,6 +2322,22 @@
     "ag.new.orNext": "o Iniciar crea {id}",
     "ag.new.taskPh":
       "p. ej., Toma la historia del estado vacío. Sigue el diseño y añade una prueba.",
+    "ag.new.skills": "Habilidades",
+    "ag.new.skillsOn":
+      "{n} activadas. El agente carga una cuando el trabajo encaja.",
+    "ag.new.skillsNone": "Hub no ofrece habilidades a este agente.",
+    "ag.new.skillsNote":
+      "Las habilidades vienen de lo que Hub ofrece a este agente.",
+    "ag.new.skillsRuntime": "{runtime} aún no las usa.",
+    "ag.new.skillsTokens": "Añade unos {n} tokens a su inicio",
+    "ag.new.skillFrom.company": "de la empresa",
+    "ag.new.skillFrom.person": "tuya",
+    "ag.new.skillFrom.project": "de {name}",
+    "ag.new.skillFrom.persona": "de {name}",
+    "ag.new.skillHeldCode":
+      "Tiene código. Den aún no ejecuta habilidades con código.",
+    "ag.new.skillHeldOwn": "Se usa tu propio plugin con este nombre.",
+    "ag.new.skillHeldBad": "La copia de Den no se puede leer.",
     "ag.new.adv": "Avanzado: modelo y permisos",
     "ag.new.advNote":
       "Los valores predeterminados vienen de la persona. Los cambios aquí solo afectan a este agente, y el agente queda marcado en la lista.",
@@ -3772,10 +3788,6 @@
       "{name}: {n} mensajes esperan desde hace {m} min. En espera: hay una pregunta de permiso en su pantalla",
     "bell.m.held.permission.one":
       "{name}: {n} mensaje espera desde hace {m} min. En espera: hay una pregunta de permiso en su pantalla",
-    "bell.m.held.approval":
-      "{name}: {n} mensajes esperan desde hace {m} min. En espera: espera a que permitas un cambio",
-    "bell.m.held.approval.one":
-      "{name}: {n} mensaje espera desde hace {m} min. En espera: espera a que permitas un cambio",
     "bell.m.held.paused":
       "{name}: {n} mensajes esperan desde hace {m} min. En espera: está en pausa tras un bucle de compactación hasta que sigas",
     "bell.m.held.paused.one":
