@@ -6,6 +6,7 @@ import {
   underAsPressed,
   keepTyped,
   holdsOurs,
+  echoes,
   onlyOurs,
   ownTextShown,
   recallTyped,
@@ -183,6 +184,16 @@ export async function sendFirstInstruction(
       o.onDialog?.();
       return false;
     }
+    if (
+      check === "ok" &&
+      left?.text === text &&
+      left.pressed !== undefined &&
+      inputLineEmpty(said, rt) &&
+      echoes(said, text) > (left.echoed ?? 0)
+    ) {
+      forget();
+      return true;
+    }
     if (!left && onlyOurs(said, text))
       left = { text, at: Date.now(), footer: 0 };
     if (!resume && left) {
@@ -237,6 +248,7 @@ export async function sendFirstInstruction(
         pressed: before,
         pressedBox: boxAsPressed(now),
         pressedUnder: underAsPressed(now),
+        echoed: echoes(now, text),
       });
     if (o.held?.()) return false;
     const gone = (x: string) =>

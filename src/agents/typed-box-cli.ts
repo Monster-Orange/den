@@ -142,6 +142,14 @@ export async function pressEnter(
   return gone(await lookUntil(c, sessionId, LANDED_MS, gone));
 }
 
+export function echoes(output: string, text: string): number {
+  const screen = screenText(output);
+  const mark = [...screen.matchAll(PROMPT_MARK)].pop();
+  const needle = alnum(text);
+  if (!mark || needle.length < OURS_MIN) return 0;
+  return alnum(screen.slice(0, mark.index)).split(needle).length - 1;
+}
+
 export interface Unsent {
   text: string;
   at: number;
@@ -151,6 +159,7 @@ export interface Unsent {
   pressed?: number;
   pressedBox?: string;
   pressedUnder?: string;
+  echoed?: number;
 }
 
 function mayStillBeThere(
