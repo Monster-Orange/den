@@ -4209,6 +4209,7 @@
       "when": ["gate/750.mjs"],
       "run": [
         "tests/unit/gates/gate-750-activate-2798.test.ts",
+        "tests/unit/gates/gate-750-click-record-2798.test.ts",
         "tests/unit/gates/gate-750-hub-leg.test.ts",
         "tests/unit/gates/gate-750-real-read.test.ts",
         "tests/unit/gates/gate-750-setup-timing.test.ts",
