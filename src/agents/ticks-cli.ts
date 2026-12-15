@@ -1,5 +1,6 @@
 import { type AgentsResolved, refused, usage } from "./deps-cli.js";
-import { sendFirstInstruction } from "./input-cli.js";
+import { sendFirstInstruction, takeBackUnsent } from "./input-cli.js";
+import { draftPending } from "../shared/agents/draft-input.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
   busyAgentHolds,
@@ -328,7 +329,7 @@ export async function askForHandoff(
   id: string,
   ws?: string,
   send: typeof sendFirstInstruction = sendFirstInstruction,
-  o: { relaunch?: boolean; now?: boolean } = {},
+  o: { relaunch?: boolean; now?: boolean; fromQueue?: boolean } = {},
 ): Promise<
   AgentRecord & {
     resumed?: boolean;
@@ -350,15 +351,20 @@ export async function askForHandoff(
     noteAsked(files, new Date(), true);
     return { ...r.rec, resumed: true };
   }
-  if (!o.now && (await agentTurnBusy(d, rec)) === true) {
-    const q = queueHandoff(d, rec, o.relaunch === true);
+  const later = () => {
+    const q = o.fromQueue
+      ? undefined
+      : queueHandoff(d, rec, o.relaunch === true);
     return {
       ...rec,
-      queued: true,
-      ...(q.already ? { already: true } : {}),
-      ...(q.relaunchAdded ? { relaunchAdded: true } : {}),
+      queued: true as const,
+      ...(q?.already ? { already: true as const } : {}),
+      ...(q?.relaunchAdded ? { relaunchAdded: true as const } : {}),
     };
-  }
+  };
+  const sid = s.ref.id;
+  if (draftPending(sid)) return later();
+  if (!o.now && (await agentTurnBusy(d, rec)) === true) return later();
   const rot = rotationOf(d, rec);
   const files = agentFilesDir(d.stateDir(), rec.id);
   const text = rotationInstruction(
@@ -366,10 +372,15 @@ export async function askForHandoff(
     rot?.due ?? "compactions",
     rot?.compactions ?? readRotation(files)?.compactions ?? 0,
   );
-  if (
-    !(await send(d, s.ref.id, rec.runtime, text, { quietMs: 500, maxMs: 5000 }))
-  )
-    throw refused(`agent ${rec.id}'s session did not take the prompt`);
+  const sent = await send(d, sid, rec.runtime, text, {
+    quietMs: 500,
+    maxMs: 5000,
+    held: () => draftPending(sid),
+  });
+  if (!sent) {
+    await takeBackUnsent(d, sid, rec.runtime, text);
+    return later();
+  }
   noteAsked(files, new Date(), o.relaunch === true);
   return rec;
 }
@@ -406,11 +417,13 @@ export async function handoffQueueTick(
         continue;
       }
       if ((await busyAgentHolds(d, [rec.id])).some((h) => !h.job)) continue;
-      clearQueuedHandoff(d, rec.id);
-      await askForHandoff(d, rec.id, rec.workspace, o.send, {
+      const r = await askForHandoff(d, rec.id, rec.workspace, o.send, {
         relaunch: q.relaunch,
         now: true,
+        fromQueue: true,
       });
+      if (r.queued) continue;
+      clearQueuedHandoff(d, rec.id);
       events.push({ kind: "fired", ...ev });
     } catch (e) {
       events.push({ kind: "failed", ...ev, why: (e as Error).message });

@@ -228,3 +228,20 @@ export async function settleOwnText(
   o.forget();
   return found;
 }
+
+export async function takeBackTyped(
+  c: HostClient,
+  sessionId: string,
+  rt: TypingScreen | undefined,
+  o: { left: Unsent; forget: () => void },
+): Promise<void> {
+  const { left } = o;
+  if (left.covered) return;
+  const now = await lookUntil(c, sessionId, SEEN_MS, (x) =>
+    onlyOurs(x, left.text),
+  );
+  const enterCouldBePressedAgain =
+    left.seen && underAsPressed(now) !== left.pressedUnder;
+  if (!onlyOurs(now, left.text) || enterCouldBePressedAgain) return;
+  if (inputLineEmpty(await eraseTyped(c, sessionId, rt), rt)) o.forget();
+}

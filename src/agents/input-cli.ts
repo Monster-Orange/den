@@ -9,6 +9,7 @@ import {
   ownTextShown,
   recallTyped,
   settleOwnText,
+  takeBackTyped,
   UNSENT_MS,
   pressEnter,
   sameBox,
@@ -251,6 +252,27 @@ export async function sendFirstInstruction(
     return false;
   } finally {
     c?.close();
+  }
+}
+
+export async function takeBackUnsent(
+  d: AgentsResolved,
+  sessionId: string,
+  runtime: string,
+  text: string,
+): Promise<void> {
+  const dir = d.stateDir();
+  const left = recallTyped(dir, sessionId);
+  if (left?.text !== text || draftPending(sessionId)) return;
+  const c = await d.connectExisting();
+  if (!c) return;
+  try {
+    await takeBackTyped(c, sessionId, getRuntime(runtime), {
+      left,
+      forget: () => keepTyped(dir, sessionId, undefined),
+    });
+  } finally {
+    c.close();
   }
 }
 
