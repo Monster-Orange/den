@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { writeFileAtomic } from "../shared/atomic-write.js";
 import type { OutboxState, OutboxStore } from "./outbox.js";
 
 export const fileStore = (path: string): OutboxStore => ({
@@ -12,9 +12,6 @@ export const fileStore = (path: string): OutboxStore => ({
     }
   },
   save(state: OutboxState): void {
-    mkdirSync(dirname(path), { recursive: true });
-    const tmp = `${path}.${process.pid}.tmp`;
-    writeFileSync(tmp, JSON.stringify(state), { mode: 0o600 });
-    renameSync(tmp, path);
+    writeFileAtomic(path, JSON.stringify(state), { mode: 0o600 });
   },
 });
