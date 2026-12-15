@@ -45,13 +45,24 @@ describe("typing route: the first plug-in of the outbox (issue 2886)", () => {
     expect(typed).toEqual(["[den:m1] hello"]);
   });
 
-  it("types nothing and reports agent-not-running for a missing or stopped agent", async () => {
-    for (const s of ["missing", "stopped"] as const) {
-      const { d, typed } = deps({ state: async () => s });
-      const res = await typingRoute(d).handOver(AGENT, "m1", "x");
-      expect(res).toEqual({ ok: false, reason: "agent-not-running" });
-      expect(typed).toEqual([]);
-    }
+  it("is not ready while the agent is stopped: its messages are kept for Resume", async () => {
+    const r = typingRoute(deps({ state: async () => "stopped" }).d);
+    expect(await r.ready(AGENT)).toBe(false);
+  });
+
+  it("types nothing and reports agent-removed for an agent that is gone", async () => {
+    const { d, typed } = deps({ state: async () => "missing" });
+    expect(await typingRoute(d).ready(AGENT)).toBe(true);
+    const res = await typingRoute(d).handOver(AGENT, "m1", "x");
+    expect(res).toEqual({ ok: false, reason: "agent-removed" });
+    expect(typed).toEqual([]);
+  });
+
+  it("an agent that stops between ready and hand-over types nothing and the message waits", async () => {
+    const { d, typed } = deps({ state: async () => "stopped" });
+    const res = await typingRoute(d).handOver(AGENT, "m1", "x");
+    expect(res).toEqual({ ok: false, reason: "agent-stopped", later: true });
+    expect(typed).toEqual([]);
   });
 
   it("reports typing-refused when the typing code says no", async () => {
@@ -75,7 +86,7 @@ describe("typing route: the first plug-in of the outbox (issue 2886)", () => {
     expect(outbox.status(AGENT)[0].state).toBe("sent-not-confirmed");
   });
 
-  it("through the outbox: a stopped agent fails with a reason, then recovers when it runs again", async () => {
+  it("through the outbox: a stopped agent keeps its messages, then hands them over once and in order on Resume", async () => {
     let state: "stopped" | "idle" = "stopped";
     const { d, typed } = deps({ state: async () => state });
     let data: OutboxState = {};
@@ -89,13 +100,33 @@ describe("typing route: the first plug-in of the outbox (issue 2886)", () => {
       brokenMs: 60_000,
     });
     const a = outbox.send(AGENT, "one");
-    await outbox.tick(AGENT);
-    expect(outbox.status(AGENT).find((m) => m.id === a)).toMatchObject({ state: "failed", reason: "no-route" });
-    state = "idle";
-    clock.t += 60_001;
     const b = outbox.send(AGENT, "two");
+    for (let i = 0; i < 3; i++) {
+      clock.t += 600_000;
+      await outbox.tick(AGENT);
+    }
+    expect(typed).toEqual([]);
+    expect(outbox.status(AGENT).map((m) => m.state)).toEqual(["waiting", "waiting"]);
+    state = "idle";
     await outbox.tick(AGENT);
-    expect(typed).toEqual(["[den:m2] two"]);
+    await outbox.tick(AGENT);
+    await outbox.tick(AGENT);
+    expect(typed).toEqual(["[den:m1] one", "[den:m2] two"]);
+    expect(outbox.status(AGENT).find((m) => m.id === a)?.state).toBe("sent-not-confirmed");
     expect(outbox.status(AGENT).find((m) => m.id === b)?.state).toBe("sent-not-confirmed");
+  });
+
+  it("through the outbox: an agent that was removed fails its messages with the reason", async () => {
+    const { d, typed } = deps({ state: async () => "missing" });
+    let data: OutboxState = {};
+    const outbox = createOutbox({
+      store: { load: () => structuredClone(data), save: (s) => void (data = structuredClone(s)) },
+      routes: [typingRoute(d)],
+      newId: () => "m1",
+    });
+    outbox.send(AGENT, "one");
+    await outbox.tick(AGENT);
+    expect(typed).toEqual([]);
+    expect(outbox.status(AGENT)[0]).toMatchObject({ state: "failed", reason: "no-route", detail: "agent-removed" });
   });
 });
