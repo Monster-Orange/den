@@ -311,7 +311,10 @@ function rotActionsHtml(r) {
   if (queuedStep(r)) return queuedActionsHtml(r);
   if (!rot?.due || rot.onDue === "off") return "";
   const id = r.agent;
-  const now = `<button type="button" class="den-btn sm primary" data-act="relaunch" aria-label="${esc(t("ag.relaunchName", { id }))}">${esc(t("ag.relaunch"))}</button>`;
+  const now =
+    isStopped(r) && r.resumable
+      ? ""
+      : `<button type="button" class="den-btn sm primary" data-act="relaunch" aria-label="${esc(t("ag.relaunchName", { id }))}">${esc(t("ag.relaunch"))}</button>`;
   const write =
     !isStopped(r) && !rot.ready && !rot.relaunchWanted
       ? `<button type="button" class="den-btn sm" data-act="rot-write" aria-label="${esc(t("ag.rc.writeName", { id }))}">${esc(t("ag.rc.write"))}</button>`
@@ -412,7 +415,10 @@ function stoppedBodyHtml(r, wsTag) {
       ? t("ag.rot.ready", { why: rotationWhy(r.rotation) })
       : stoppedChip(r);
   const first = r.resumable
-    ? `<button type="button" class="den-btn sm primary" data-act="resume" aria-label="${esc(t("ag.resumeName", { id: r.agent }))}">${esc(t("ag.resume"))}</button>`
+    ? `<button type="button" class="den-btn sm primary" data-act="resume" aria-label="${esc(t("ag.resumeName", { id: r.agent }))}">${esc(t("ag.resume"))}</button>` +
+      (rotationOf(r) === "ready"
+        ? `<button type="button" class="den-btn sm" data-act="relaunch" aria-label="${esc(t("ag.relaunchName", { id: r.agent }))}">${esc(t("ag.freshHandoff"))}</button>`
+        : "")
     : `<button type="button" class="den-btn sm" data-act="fresh" aria-label="${esc(t("ag.freshName", { id: r.agent }))}">${esc(t("ag.fresh"))}</button>`;
   const more = `<button type="button" class="den-btn sm" data-act="row-more" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("ag.more", { id: r.agent }))}" title="${esc(t("ag.more", { id: r.agent }))}">⋯</button>`;
   return (

@@ -45,6 +45,11 @@
       "src/ui/server/public/agent-groups.js",
       "src/ui/server/public/agents-core.js"
     ],
+    "tests/unit/server/resume-always-2852.browser.test.ts": [
+      "src/ui/server/public/agents-rows.js",
+      "src/ui/server/public/agents-bar.js",
+      "src/ui/server/public/agents-page.js"
+    ],
     "tests/unit/server/start-skills-modes-2763.browser.test.ts": [
       "src/ui/server/public/agents-skills.js",
       "src/ui/server/public/agents-page.js"
@@ -1490,6 +1495,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
@@ -2099,6 +2105,7 @@
         "tests/unit/server/report-every-page.browser.test.ts",
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
+        "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
@@ -2290,6 +2297,7 @@
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runtime-link-focus.browser.test.ts",
         "tests/unit/server/sec1a-cross-origin.browser.test.ts",
@@ -2568,6 +2576,7 @@
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
@@ -2877,6 +2886,7 @@
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
@@ -3417,6 +3427,7 @@
         "tests/unit/server/report-everywhere.browser.test.ts",
         "tests/unit/server/report-shot-filing.browser.test.ts",
         "tests/unit/server/report-visibility.browser.test.ts",
+        "tests/unit/server/resume-always-2852.browser.test.ts",
         "tests/unit/server/run-outcome.browser.test.ts",
         "tests/unit/server/runs-bar-band-283.browser.test.ts",
         "tests/unit/server/runs-dock.browser.test.ts",
@@ -5921,6 +5932,15 @@
     {
       "when": ["src/projects/environment-manager/restore-on-boot.ts"],
       "run": ["tests/unit/server/restore-on-boot.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/agents-bar.js",
+        "src/ui/server/public/agents-page.js",
+        "src/ui/server/public/agents-rows.js"
+      ],
+      "run": ["tests/unit/server/resume-always-2852.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

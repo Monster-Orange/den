@@ -2340,10 +2340,10 @@ function stoppedMenuItems(r, opener) {
           },
         ]
       : []),
-    ...(r.handoffOnFile
+    ...(r.handoffOnFile || rotationOf(r) === "ready"
       ? [
           {
-            label: t("ag.relaunchHandoff"),
+            label: t(rotationOf(r) === "ready" ? "ag.freshHandoff" : "ag.relaunchHandoff"),
             onSelect: () =>
               void restartRow(r, "relaunch", opener, { fromHandoff: true }),
           },
@@ -2383,7 +2383,9 @@ function detailsHtml(r, det) {
     : "";
   const first = r.resumable
     ? `<button type="button" class="den-btn sm primary" data-agd="resume">${esc(t("ag.resume"))}</button>` +
-      `<button type="button" class="den-btn sm" data-agd="fresh">${esc(t("ag.fresh"))}</button>`
+      (rot === "ready"
+        ? `<button type="button" class="den-btn sm" data-agd="relaunch">${esc(t("ag.freshHandoff"))}</button>`
+        : `<button type="button" class="den-btn sm" data-agd="fresh">${esc(t("ag.fresh"))}</button>`)
     : `<button type="button" class="den-btn sm primary" data-agd="fresh">${esc(t("ag.fresh"))}</button>`;
   return (
     `<div class="den-svp-h"><div class="den-svp-t"><span class="den-dot ${stateTone(r)} hollow" aria-hidden="true"></span>` +
@@ -2499,6 +2501,7 @@ function detailsAct(e) {
   if (which === "open") void pick(r.id, false);
   else if (which === "resume" || which === "fresh")
     void restartRow(r, which, opener ?? b);
+  else if (which === "relaunch") void relaunchNow(r, opener ?? b);
   else if (which === "remove") void removeRow(r, opener ?? b);
   else if (which === "keep") void toggleKeep(r, opener ?? b);
 }
