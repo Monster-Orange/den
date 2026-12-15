@@ -74,7 +74,7 @@ afterAll(async () => {
 
 async function open(width: number, dark = false): Promise<Page> {
   const ctx = await browser!.newContext({
-    viewport: { width, height: width > 600 ? 900 : 1100 },
+    viewport: { width, height: width > 600 ? 900 : 844 },
     reducedMotion: "reduce",
     colorScheme: dark ? "dark" : "light",
   });
@@ -147,6 +147,31 @@ describe("2763: the Skills field in Start agent", () => {
     expect(asked[0]).toContain("persona=planner");
     expect(failed).toEqual([]);
     await p.context().close();
+  });
+
+  it("a Plain shell leaves no Skills heading or note behind", async () => {
+    if (!browser || !PTY) return;
+    for (const dark of [false, true])
+      for (const w of [1280, 390]) {
+        const p = await open(w, dark);
+        await p.click('#ag-persona [data-pid=":plain"]');
+        await p.waitForSelector("#ag-skills", { state: "hidden" });
+        expect(await p.isVisible("#ag-skills [data-skills-note]")).toBe(false);
+        expect(await p.isVisible("#ag-skills .k")).toBe(false);
+        await p.evaluate(() =>
+          document
+            .querySelector('#ag-persona [data-pid=":plain"]')!
+            .scrollIntoView({ block: "center" }),
+        );
+        if (SHOTS)
+          await p.screenshot({
+            path: path.join(
+              SHOTS,
+              `skills-plain-${w}-${dark ? "dark" : "light"}.png`,
+            ),
+          });
+        await p.context().close();
+      }
   });
 
   it("an unticked skill goes into the start request as an id", async () => {
