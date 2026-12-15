@@ -602,10 +602,7 @@ export class DenCliHelp {
     );
     console.log("  workspace use <n>        Activate and focus a project");
     console.log("  workspace create [n]     Create a new project");
-    console.log("  workspace delete <n>     Delete a project");
-    console.log(
-      "                           (its files stay unless --delete-files)",
-    );
+    console.log("  workspace delete <n>     Delete a project (keeps files)");
     console.log(
       "  workspace code [n]       Open project in VS Code (generates .code-workspace)",
     );

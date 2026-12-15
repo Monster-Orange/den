@@ -2,8 +2,18 @@ import { afterAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { unpushedWork } from "../../../src/projects/unpushed-work.js";
-import { makeRepo, removeRemotes, type Kind } from "./helpers/real-repos.js";
+import {
+  lastFetched,
+  unpushedScan,
+  unpushedUnder,
+  unpushedWork,
+} from "../../../src/projects/unpushed-work.js";
+import {
+  addIgnored,
+  makeRepo,
+  removeRemotes,
+  type Kind,
+} from "./helpers/real-repos.js";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "den-2871-"));
 afterAll(() => {
@@ -64,5 +74,211 @@ describe("what counts as unpushed work (issue 2871)", () => {
       repo: "repo",
       unreadable: true,
     });
+  });
+});
+
+let ids = 0;
+const fresh = (kind: Kind = "pushed") =>
+  makeRepo(path.join(tmp, `case${++ids}`), "repo", kind);
+
+describe("every kind of work the check must name (issue 2871)", () => {
+  it("counts commits on a detached HEAD", () => {
+    expect(work("detached")).toMatchObject({ commits: 1 });
+  });
+
+  it("counts a linked worktree with files not committed", () => {
+    expect(work("worktree")).toMatchObject({ worktrees: 1 });
+  });
+
+  it("records today's limit: a branch deleted on the remote still looks pushed until a fetch", () => {
+    expect(work("staleRemote")).toBeNull();
+  });
+
+  it("names an ignored file", () => {
+    const dir = fresh();
+    addIgnored(dir, [".env"], { ".env": "SECRET=1\n" });
+    expect(unpushedWork(dir)?.ignored).toEqual([".env"]);
+  });
+
+  it("names an ignored folder once, not every file in it", () => {
+    const dir = fresh();
+    addIgnored(dir, ["notes/"], { "notes/a.txt": "a", "notes/b.txt": "b" });
+    expect(unpushedWork(dir)?.ignored).toEqual(["notes/"]);
+  });
+
+  it("leaves out an ignored folder on the fixed list", () => {
+    const dir = fresh();
+    addIgnored(dir, ["build/", "node_modules/", "coverage/"], {
+      "build/out.js": "x",
+      "node_modules/m/index.js": "x",
+      "coverage/lcov.info": "x",
+    });
+    expect(unpushedWork(dir)).toBeNull();
+  });
+
+  it("names a *.env*, *.pem, *.key, *.sqlite* or *.db file inside a listed folder", () => {
+    const dir = fresh();
+    addIgnored(dir, ["build/"], {
+      "build/ok.js": "x",
+      "build/a.env.local": "x",
+      "build/sub/b.pem": "x",
+      "build/c.key": "x",
+      "build/d.sqlite3": "x",
+      "build/e.db": "x",
+    });
+    expect(unpushedWork(dir)?.ignored).toEqual([
+      "build/a.env.local",
+      "build/c.key",
+      "build/d.sqlite3",
+      "build/e.db",
+      "build/sub/b.pem",
+    ]);
+  });
+
+  it("does not look inside node_modules or .venv for those files", () => {
+    const dir = fresh();
+    addIgnored(dir, ["node_modules/", ".venv/"], {
+      "node_modules/m/x.env": "x",
+      ".venv/lib/y.pem": "x",
+    });
+    expect(unpushedWork(dir)).toBeNull();
+  });
+
+  it("gives a listed folder git does not ignore no exception", () => {
+    const dir = fresh();
+    fs.mkdirSync(path.join(dir, "dist"));
+    fs.writeFileSync(path.join(dir, "dist", "out.js"), "x");
+    expect(unpushedWork(dir)).toMatchObject({ files: 1 });
+  });
+
+  it("counts a listed folder it cannot search as one it could not check", () => {
+    const dir = fresh();
+    addIgnored(dir, ["build/"], { "build/a.js": "x" });
+    fs.chmodSync(path.join(dir, "build"), 0o000);
+    try {
+      expect(unpushedWork(dir)).toMatchObject({ unreadable: true });
+    } finally {
+      fs.chmodSync(path.join(dir, "build"), 0o755);
+    }
+  });
+
+  it("lists every other ignored name, in order", () => {
+    const dir = fresh();
+    const files = Object.fromEntries(
+      [1, 2, 3, 4, 5, 6, 7].map((i) => [`f${i}.log`, "x"]),
+    );
+    addIgnored(dir, ["*.log"], files);
+    expect(unpushedWork(dir)?.ignored).toEqual(
+      [1, 2, 3, 4, 5, 6, 7].map((i) => `f${i}.log`),
+    );
+  });
+
+  it("finds a repo nested deeper than three folders", () => {
+    const outer = path.join(tmp, `deep${++ids}`);
+    const deep = path.join(outer, "a", "b", "c", "d");
+    makeRepo(deep, "repo", "uncommitted");
+    expect(unpushedUnder(outer).map((w) => w.repo)).toEqual([
+      path.join("a", "b", "c", "d", "repo"),
+    ]);
+  });
+
+  it("counts a folder it cannot read as one it could not check", () => {
+    const outer = path.join(tmp, `locked${++ids}`);
+    fs.mkdirSync(path.join(outer, "sealed"), { recursive: true });
+    fs.chmodSync(path.join(outer, "sealed"), 0o000);
+    try {
+      const found = unpushedUnder(outer);
+      expect(found).toHaveLength(1);
+      expect(found[0]).toMatchObject({ repo: "sealed", unreadable: true });
+    } finally {
+      fs.chmodSync(path.join(outer, "sealed"), 0o755);
+    }
+  });
+});
+
+const reflog = (dir: string, ref: string, lines: [number, string][]) => {
+  const f = path.join(dir, ".git", "logs", "refs", "remotes", ref);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  const z = "0".repeat(40);
+  fs.writeFileSync(
+    f,
+    lines
+      .map(([at, msg]) => `${z} ${z} T <t@e.invalid> ${at} +0000\t${msg}\n`)
+      .join(""),
+  );
+};
+
+describe("when this computer last fetched (issue 2871)", () => {
+  it("counts a fresh clone as a fetch, though git writes no FETCH_HEAD", () => {
+    const dir = fresh();
+    expect(fs.existsSync(path.join(dir, ".git", "FETCH_HEAD"))).toBe(false);
+    const at = lastFetched(dir);
+    expect(at).not.toBeNull();
+    expect(Math.abs(Date.now() - at!)).toBeLessThan(120_000);
+  });
+
+  it("uses the time of FETCH_HEAD when it is newer than the clone", () => {
+    const dir = fresh();
+    reflog(dir, "origin/HEAD", [[1_700_000_000, "clone: from x"]]);
+    fs.rmSync(
+      path.join(dir, ".git", "logs", "refs", "remotes", "origin", "main"),
+      { force: true },
+    );
+    const f = path.join(dir, ".git", "FETCH_HEAD");
+    fs.writeFileSync(f, "");
+    fs.utimesSync(f, 1_700_003_600, 1_700_003_600);
+    expect(lastFetched(dir)).toBe(1_700_003_600_000);
+  });
+
+  it("does not let a push make the whole repo look freshly fetched", () => {
+    const dir = fresh();
+    reflog(dir, "origin/HEAD", [[1_700_000_000, "clone: from x"]]);
+    reflog(dir, "origin/main", [[1_700_009_000, "update by push"]]);
+    expect(lastFetched(dir)).toBe(1_700_000_000_000);
+  });
+
+  it("uses the push time only when there is nothing else", () => {
+    const dir = fresh();
+    fs.rmSync(path.join(dir, ".git", "logs", "refs", "remotes"), {
+      recursive: true,
+      force: true,
+    });
+    reflog(dir, "origin/main", [[1_700_009_000, "update by push"]]);
+    expect(lastFetched(dir)).toBe(1_700_009_000_000);
+  });
+
+  it("is unknown for a repo that was never fetched or pushed from here", () => {
+    const dir = fresh();
+    fs.rmSync(path.join(dir, ".git", "logs", "refs", "remotes"), {
+      recursive: true,
+      force: true,
+    });
+    expect(lastFetched(dir)).toBeNull();
+  });
+
+  it("puts a clean repo whose fetch age is unknown in the box as one it could not check", () => {
+    const outer = path.join(tmp, `age${++ids}`);
+    const dir = makeRepo(outer, "repo", "pushed");
+    fs.rmSync(path.join(dir, ".git", "logs", "refs", "remotes"), {
+      recursive: true,
+      force: true,
+    });
+    const scan = unpushedScan(outer);
+    expect(scan.work).toHaveLength(1);
+    expect(scan.work[0]).toMatchObject({ repo: "repo", unreadable: true });
+  });
+
+  it("gives the oldest fetch of all the repos in the folder", () => {
+    const outer = path.join(tmp, `oldest${++ids}`);
+    const a = makeRepo(outer, "a", "pushed");
+    const b = makeRepo(outer, "b", "pushed");
+    reflog(a, "origin/HEAD", [[1_700_000_000, "clone: from x"]]);
+    reflog(b, "origin/HEAD", [[1_700_050_000, "clone: from x"]]);
+    for (const d of [a, b])
+      fs.rmSync(
+        path.join(d, ".git", "logs", "refs", "remotes", "origin", "main"),
+        { force: true },
+      );
+    expect(unpushedScan(outer).fetchedAt).toBe(1_700_000_000_000);
   });
 });

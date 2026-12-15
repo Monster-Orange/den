@@ -174,6 +174,7 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
       title: st.title,
       message: st.message,
       work: found[st.scope] ?? [],
+      fetchedAt: found.fetched?.[st.scope] ?? null,
       scope: st.scope === "den" ? "den" : st.scope,
       recheck: () => fresh(st.scope),
       onDelete: async ({ deleteUnpushed }) => {

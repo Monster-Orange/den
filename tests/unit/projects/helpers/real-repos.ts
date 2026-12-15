@@ -11,7 +11,10 @@ export type Kind =
   | "stash"
   | "unreadable"
   | "noRemote"
-  | "ahead";
+  | "ahead"
+  | "detached"
+  | "worktree"
+  | "staleRemote";
 
 let remotes = "";
 const remotesRoot = (): string =>
@@ -84,6 +87,20 @@ export function makeRepo(parent: string, name: string, kind: Kind): string {
     git(dir, "checkout", "main");
   } else if (kind === "ahead") {
     commit(dir, "b.txt", "two\n", "ahead one");
+  } else if (kind === "detached") {
+    git(dir, "checkout", "--detach");
+    commit(dir, "b.txt", "two\n", "detached one");
+  } else if (kind === "worktree") {
+    const wt = `${dir}-wt`;
+    git(dir, "worktree", "add", wt, "-b", "wt-branch");
+    fs.writeFileSync(path.join(wt, "loose.txt"), "loose\n");
+  } else if (kind === "staleRemote") {
+    git(dir, "checkout", "-b", "gone");
+    commit(dir, "b.txt", "two\n", "gone one");
+    git(dir, "push", "origin", "gone");
+    const url = git(dir, "config", "remote.origin.url");
+    git(url, "branch", "-D", "gone");
+    git(dir, "checkout", "main");
   } else if (kind === "noUpstream") {
     git(dir, "checkout", "-b", "feature");
     commit(dir, "b.txt", "two\n", "feature one");
@@ -98,4 +115,19 @@ export function makeRepo(parent: string, name: string, kind: Kind): string {
     fs.writeFileSync(path.join(dir, ".git"), "gitdir: /nonexistent/den-2871\n");
   }
   return dir;
+}
+
+export function addIgnored(
+  dir: string,
+  patterns: string[],
+  files: Record<string, string>,
+): void {
+  fs.writeFileSync(path.join(dir, ".gitignore"), `${patterns.join("\n")}\n`);
+  git(dir, "add", ".gitignore");
+  git(dir, "commit", "-m", "ignore");
+  git(dir, "push", "origin", "main");
+  for (const [rel, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(dir, rel), text);
+  }
 }

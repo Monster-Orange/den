@@ -55,13 +55,48 @@ function project(repos: Record<string, Kind>) {
   return { slug, dir, repos: made };
 }
 
+function repoProject(where: "dev" | "den", kind: Kind) {
+  const slug = `p2871r${++n}`;
+  const repo = `jobs${n}`;
+  const dist = path.join(s!.tmp, "dist");
+  const clone =
+    where === "dev"
+      ? makeRepo(path.join(s!.tmp, slug), repo, kind)
+      : makeRepo(path.join(dist, ".acme-services", repo), "main", kind);
+  if (where === "den")
+    fs.appendFileSync(
+      path.join(dist, "config", "local", "service-catalog.yml"),
+      `${repo}:\n  gh: acme/${repo}\n`,
+    );
+  const dir = path.join(s!.tmp, "acme-workspaces", slug);
+  fs.mkdirSync(dir, { recursive: true });
+  const doc = yaml.parse(fs.readFileSync(wsFile(), "utf-8")) as {
+    workspaces: Record<string, unknown>;
+  };
+  doc.workspaces[slug] = {
+    directory: dir,
+    services: {
+      [repo]:
+        where === "dev"
+          ? { mode: "dev-managed", path: clone }
+          : { mode: "managed", branch: "main" },
+    },
+  };
+  fs.writeFileSync(wsFile(), yaml.stringify(doc));
+  return { slug, dir: null, clone };
+}
+
 const listed = () =>
   Object.keys(
     (yaml.parse(fs.readFileSync(wsFile(), "utf-8")) as { workspaces: object })
       .workspaces,
   );
 
-async function open(p: { slug: string; dir: string }): Promise<Page> {
+async function open(
+  p: { slug: string; dir: string | null },
+  byKeyboard = false,
+  dialog = "pd-directory",
+): Promise<Page> {
   const ctx = await browser!.newContext({ reducedMotion: "reduce" });
   const page = await ctx.newPage();
   await signInPage(page, s!.stateDir, s!.base, "/agents");
@@ -70,11 +105,14 @@ async function open(p: { slug: string; dir: string }): Promise<Page> {
   );
   await page.evaluate(
     `import("/project-delete.js").then((m) => {
-      window.__del = m.deleteProject(${JSON.stringify(p.slug)}, { dir: ${JSON.stringify(p.dir)} });
+      window.__del = m.deleteProject(${JSON.stringify(p.slug)}, { dir: ${JSON.stringify(p.dir ?? null)} });
     })`,
   );
-  await page.click('#pd-dlg button[value="ok"]');
-  await page.waitForSelector("#pd-directory[open]");
+  if (byKeyboard) {
+    await page.focus('#pd-dlg button[value="ok"]');
+    await page.keyboard.press("Enter");
+  } else await page.click('#pd-dlg button[value="ok"]');
+  await page.waitForSelector(`#${dialog}[open]`);
   return page;
 }
 
@@ -95,9 +133,8 @@ describe("the folder pop-up keeps the files unless told otherwise (issue 2871)",
     if (!browser) return;
     const p = project({ risky: "otherBranch" });
     const page = await open(p);
-    const values = await page.$$eval(
-      "#pd-directory[open] button[value]",
-      (b) => b.map((x) => (x as HTMLButtonElement).value),
+    const values = await page.$$eval("#pd-directory[open] button[value]", (b) =>
+      b.map((x) => (x as HTMLButtonElement).value),
     );
     expect(values).toEqual(["ok", "cancel"]);
     const keep = page.locator('#pd-directory[open] button[value="cancel"]');
@@ -113,6 +150,20 @@ describe("the folder pop-up keeps the files unless told otherwise (issue 2871)",
     expect(await result(page)).toBe(true);
     expect(fs.existsSync(p.repos.risky!)).toBe(true);
     expect(listed()).not.toContain(p.slug);
+    await page.context().close();
+  });
+
+  it("Keep has the focus, with its ring showing, when the pop-up opens from the keyboard", async () => {
+    if (!browser) return;
+    const p = project({ risky: "otherBranch" });
+    const page = await open(p, true);
+    const at = await page.evaluate(() => {
+      const a = document.activeElement as HTMLButtonElement | null;
+      return { value: a?.value ?? "", ring: a?.matches(":focus-visible") };
+    });
+    expect(at).toEqual({ value: "cancel", ring: true });
+    await page.keyboard.press("Escape");
+    expect(await result(page)).toBe(true);
     await page.context().close();
   });
 
@@ -192,4 +243,42 @@ describe("the folder pop-up keeps the files unless told otherwise (issue 2871)",
     expect(fs.existsSync(p.repos.risky!)).toBe(true);
     await page.context().close();
   });
+});
+
+describe("the repos pop-ups keep the files unless told otherwise (issue 2871)", () => {
+  for (const [where, dialog] of [
+    ["dev", "pd-dev"],
+    ["den", "pd-den"],
+  ] as const) {
+    it(`${where}: Keep has the focus with its ring showing, and Delete refuses until the box is ticked`, async () => {
+      if (!browser) return;
+      const p = repoProject(where, "otherBranch");
+      const page = await open(p, true, dialog);
+      const at = await page.evaluate(() => {
+        const a = document.activeElement as HTMLButtonElement | null;
+        return { value: a?.value ?? "", ring: a?.matches(":focus-visible") };
+      });
+      expect(at).toEqual({ value: "cancel", ring: true });
+      await page.click(`#${dialog} button[value="ok"]`);
+      expect(await page.textContent(`#${dialog} [data-pd="err"]`)).toBe(
+        await word(page, "dlg.wNeedTick"),
+      );
+      expect(fs.existsSync(p.clone)).toBe(true);
+      await page.check(`#${dialog} [data-pd="tick"]`);
+      await page.click(`#${dialog} button[value="ok"]`);
+      expect(await result(page)).toBe(true);
+      expect(fs.existsSync(p.clone)).toBe(false);
+      await page.context().close();
+    });
+
+    it(`${where}: Escape keeps the clone`, async () => {
+      if (!browser) return;
+      const p = repoProject(where, "otherBranch");
+      const page = await open(p, false, dialog);
+      await page.keyboard.press("Escape");
+      expect(await result(page)).toBe(true);
+      expect(fs.existsSync(p.clone)).toBe(true);
+      await page.context().close();
+    });
+  }
 });
