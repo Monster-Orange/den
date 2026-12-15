@@ -109,6 +109,9 @@ describe("2763: the Skills field in Start agent", () => {
       for (const dark of [false, true])
         for (const w of [1280, 390]) {
           const q = await open(w, dark);
+          await q
+            .locator("#ag-skills [data-skills-note]")
+            .scrollIntoViewIfNeeded();
           await q.screenshot({
             path: path.join(
               SHOTS,
