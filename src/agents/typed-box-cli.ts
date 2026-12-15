@@ -148,7 +148,7 @@ export function frameComplete(
     if (x[0] === "") re.lastIndex++;
   }
   if (!m) return true;
-  if (!/[─━]{3,}[ \t]*$/u.test(screen.slice(0, m.index))) return true;
+  if (!/(?:^|\n)[ \t]*[─━╭][^\n]*$/u.test(screen.slice(0, m.index))) return true;
   return BOX_END.test(screen.slice(m.index + m[0].length));
 }
 

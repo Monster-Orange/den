@@ -94,4 +94,39 @@ describe("issue 2784: the second look only asks whether our text is still there"
     });
     expect([forgotten, found?.check]).toEqual([false, "not_at_prompt"]);
   }, 20_000);
+
+  it("claude whose first look shows our text and later ones an empty box: held, not forgotten", async () => {
+    const rt = getRuntime("den-claude");
+    let forgotten = false;
+    const empty = claudeScreen("");
+    let looks = 0;
+    const c = {
+      scrollback: async () =>
+        Buffer.from(++looks === 1 ? claudeScreen(TEXT) : empty, "utf-8"),
+    } as unknown as HostClient;
+    const found = await settleOwnText(c, "s1", rt, {
+      left: seenLeft(1),
+      said: empty,
+      check: "ok",
+      forget: () => (forgotten = true),
+    });
+    expect([forgotten, found?.check]).toEqual([false, "not_at_prompt"]);
+  }, 20_000);
+
+  it("claude whose box stays half drawn at the last look: held, not forgotten", async () => {
+    const rt = getRuntime("den-claude");
+    let forgotten = false;
+    const empty = claudeScreen("");
+    const half = `\x1b[2J\x1b[H⏺ Done.\r\n${"─".repeat(40)}\r\n❯ `;
+    const c = {
+      scrollback: async () => Buffer.from(half, "utf-8"),
+    } as unknown as HostClient;
+    const found = await settleOwnText(c, "s1", rt, {
+      left: seenLeft(1),
+      said: empty,
+      check: "ok",
+      forget: () => (forgotten = true),
+    });
+    expect([forgotten, found?.check]).toEqual([false, "not_at_prompt"]);
+  }, 30_000);
 });
