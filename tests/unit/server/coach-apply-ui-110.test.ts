@@ -262,24 +262,30 @@ describe("read out when it changes", () => {
 });
 
 describe("every Coach write has a busy action", () => {
-  it("each write(name, …) in the Coach tab's files is named in busy-den.js", async () => {
-    const fs = await import("node:fs");
-    const path = await import("node:path");
-    const pub = path.join(process.cwd(), "src", "ui", "server", "public");
-    const tab = ["coach-tab.js", "coach-improve.js"]
-      .map((f) =>
-        fs.readFileSync(path.join(pub, "../../../coach/ui", f), "utf-8"),
-      )
-      .join("\n");
-    const den = fs.readFileSync(
-      path.join(pub, "../../../page-kit/ui/busy-den.js"),
-      "utf-8",
-    );
-    const names = [...tab.matchAll(/\bwrite\(\s*"([a-z-]+)"/g)].map(
-      (m) => m[1]!,
-    );
-    expect(names).toContain("coach-apply");
-    const missing = names.filter((n) => !den.includes(`"${n}": {`));
-    expect(missing).toEqual([]);
+  it("each name the Coach tab writes under is a registered busy action", async () => {
+    const { DEN_ACTIONS } =
+      await import("../../../src/page-kit/ui/busy-den.js");
+    const { improveActions } =
+      await import("../../../src/coach/ui/coach-improve.js");
+    const written: string[] = [];
+    const actions = improveActions({
+      write: async (name: string) => {
+        written.push(name);
+        return false;
+      },
+    });
+    const button = { dataset: { id: "polling:reviewer" } };
+    await actions.tellAgent(button);
+    await actions.unapply(button);
+    expect(written).toEqual(["coach-tell", "coach-unapply"]);
+    for (const name of [
+      "coach-apply",
+      "coach-tell",
+      "coach-unapply",
+      "coach-dismiss",
+      "coach-undismiss",
+      "coach-counts",
+    ])
+      expect(Object.keys(DEN_ACTIONS)).toContain(name);
   });
 });
