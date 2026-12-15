@@ -88,9 +88,9 @@ describe("Apply shows (mock v3, rule 1)", () => {
     const html = view([OPUS, POLL]);
     const r = rowOf(html, OPUS.id);
     expect(r).toMatch(
-      /<button type="button" class="den-btn primary sm co-fap" data-act="coach-apply" data-id="subagent_opus:builder">\[co\.ap\.apply\]<\/button>/,
+      /<button type="button" class="den-btn primary sm co-fap" data-act="coach-improve" data-id="subagent_opus:builder">\[co\.im\.improve\]<\/button>/,
     );
-    expect(r.indexOf('data-act="coach-apply"')).toBeLessThan(
+    expect(r.indexOf('data-act="coach-improve"')).toBeLessThan(
       r.indexOf('data-act="coach-dismiss"'),
     );
     const p = rowOf(html, POLL.id);
@@ -110,7 +110,7 @@ describe("the change, in words (rule 2)", () => {
       r.indexOf("[co.ap.proposed"),
     );
     expect(r.indexOf("[co.ap.proposed")).toBeLessThan(
-      r.indexOf('data-act="coach-apply"'),
+      r.indexOf('data-act="coach-improve"'),
     );
   });
 });
@@ -124,7 +124,7 @@ describe("waiting (rules 3, 4)", () => {
     expect(r).toContain(
       '<span class="co-chip wait" data-apply-state="waiting">[co.ap.waiting]</span>',
     );
-    expect(r).not.toContain('data-act="coach-apply"');
+    expect(r).not.toContain('data-act="coach-improve"');
     expect(r).not.toContain('data-act="coach-dismiss"');
     expect(r).toContain("[co.ap.waiting.line]");
     expect(r).toMatch(
@@ -155,7 +155,7 @@ describe("the ending states (rules 5–7)", () => {
     );
     expect(r).toContain("[co.ap.applied.by:Pat|");
     expect(r).toContain("[co.ap.now.subagent_opus:");
-    expect(r).not.toContain('data-act="coach-apply"');
+    expect(r).not.toContain('data-act="coach-improve"');
   });
   it("applied with no name known: when only", () => {
     const r = rowOf(
@@ -189,7 +189,7 @@ describe("the ending states (rules 5–7)", () => {
       '<span class="co-chip bad" data-apply-state="denied">[co.ap.denied]</span>',
     );
     expect(r).toContain("[co.ap.denied.by:Pat|");
-    expect(r).toMatch(/data-act="coach-apply"[^>]*>\[co\.ap\.again\]/);
+    expect(r).toMatch(/data-act="coach-improve"[^>]*>\[co\.ap\.again\]/);
     expect(r).toContain('data-act="coach-dismiss"');
   });
   it("failed: the chip, the reason as text; Try again and Dismiss", () => {
@@ -213,7 +213,7 @@ describe("the ending states (rules 5–7)", () => {
     );
     expect(r).toContain("[co.ap.failed.line:&lt;b&gt;locked&lt;/b&gt;]");
     expect(r).not.toContain("<b>locked</b>");
-    expect(r).toMatch(/data-act="coach-apply"[^>]*>\[co\.ap\.retry\]/);
+    expect(r).toMatch(/data-act="coach-improve"[^>]*>\[co\.ap\.retry\]/);
   });
   it("failed with no reason: the plain line", () => {
     const r = rowOf(
@@ -233,7 +233,7 @@ describe("phone (rule 9)", () => {
     let c = cardOf(view([OPUS, POLL]), OPUS.id);
     expect(c).toContain("[co.ap.proposed:");
     expect(c).toMatch(
-      /class="den-btn primary co-fdis-wide" data-act="coach-apply"/,
+      /class="den-btn primary co-fdis-wide" data-act="coach-improve"/,
     );
     expect(c).toMatch(/class="den-btn co-fdis-wide" data-act="coach-dismiss"/);
     c = cardOf(

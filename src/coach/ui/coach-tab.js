@@ -1,4 +1,3 @@
-
 import { formatTime } from "/kit/time.js";
 
 const sh = () => globalThis.window?.denShell;
@@ -407,11 +406,58 @@ function decidedWhen(a) {
   return a?.decidedAt ? when(a.decidedAt) : "";
 }
 
+const ruleRows = (f) =>
+  (f.refused ?? [])
+    .map(
+      (r) =>
+        `<li><code>${esc(r.label)}</code> <span class="co-muted">${esc(t("co.im.times", { n: r.n }))}</span>` +
+        (r.rule
+          ? `<label class="co-allow"><input type="checkbox" data-rule="${esc(r.rule)}"> ${esc(t("co.im.allow"))}</label>`
+          : "") +
+        `</li>`,
+    )
+    .join("");
+
+export function previewAdd(add, refused, allowed) {
+  const code = (r) => `\`${r.label}\``;
+  const left = refused.filter((r) => !r.rule || !allowed.includes(r.rule));
+  if (!left.length) return "";
+  return add.replace(refused.map(code).join(", "), left.map(code).join(", "));
+}
+
+const ticked = (d) =>
+  [...d.querySelectorAll("[data-rule]:checked")].map((x) => x.dataset.rule);
+
+export function improveDialogBody(f) {
+  const rows = ruleRows(f);
+  return (
+    `<p class="dk-text">${esc(t(`co.ap.change.${f.kind}`, applyVars(f)))}</p>` +
+    (rows
+      ? `<p class="dk-text co-muted">${esc(t("co.im.refused"))}</p><ul class="co-rules">${rows}</ul>`
+      : "") +
+    (f.apply?.add ? `<pre class="co-add">${esc(f.apply.add)}</pre>` : "") +
+    (f.apply?.copy
+      ? `<p class="dk-text" data-note="coach-copy">${esc(t("co.im.copy"))}</p>`
+      : "") +
+    `<p class="dk-text co-muted">${esc(t("co.im.next"))}</p>`
+  );
+}
+
+function improvedLine(i) {
+  if (!i) return "";
+  const vars = { when: when(i.at), was: i.was, now: i.now };
+  return `<p class="co-apl" data-improved="${esc(i.moved ?? "pending")}">${esc(t(`co.im.done.${i.moved ?? "pending"}`, vars))}</p>`;
+}
+
 function applyParts(f, wide) {
-  const dismiss = `<button type="button" class="den-btn ${wide ? "co-fdis-wide" : "sm co-fdis"}" data-act="coach-dismiss" data-id="${esc(f.id)}">${esc(t("co.f.dismiss"))}</button>`;
+  const cls = (small) => (wide ? "co-fdis-wide" : small);
+  const dismiss = `<button type="button" class="den-btn ${cls("sm co-fdis")}" data-act="coach-dismiss" data-id="${esc(f.id)}">${esc(t("co.f.dismiss"))}</button>`;
+  const tell = `<button type="button" class="den-btn ${cls("sm co-ftell")}" data-act="coach-tell" data-id="${esc(f.id)}">${esc(t("co.im.tell", { agent: f.agent }))}</button>`;
   const apply = (label) =>
-    `<button type="button" class="den-btn primary ${wide ? "co-fdis-wide" : "sm co-fap"}" data-act="coach-apply" data-id="${esc(f.id)}">${esc(t(label))}</button>`;
-  if (!f.apply) return { line: "", none: true, chip: "", buttons: dismiss };
+    `<button type="button" class="den-btn primary ${cls("sm co-fap")}" data-act="coach-improve" data-id="${esc(f.id)}">${esc(t(label))}</button>`;
+  const done = improvedLine(f.improved);
+  if (!f.apply && !f.applied)
+    return { line: done, none: true, chip: "", buttons: tell + dismiss };
   const v = applyVars(f);
   const proposed = `<p class="co-fchg" data-note="coach-change">${esc(t("co.ap.proposed", { change: t(`co.ap.change.${f.kind}`, v) }))}</p>`;
   const a = f.applied;
@@ -428,7 +474,7 @@ function applyParts(f, wide) {
             `${esc(t("co.ap.waiting.line"))} <button type="button" class="co-link" data-act="coach-bell">${esc(t("co.ap.openBell"))}</button>`,
           ),
         chip: chip("wait", "co.ap.waiting"),
-        buttons: "",
+        buttons: tell,
       };
     case "applied":
       return {
@@ -441,9 +487,10 @@ function applyParts(f, wide) {
                 now: t(`co.ap.now.${f.kind}`, v),
               }),
             ),
-          ),
+          ) +
+          done,
         chip: chip("ok", "co.ap.applied"),
-        buttons: "",
+        buttons: tell + dismiss,
       };
     case "denied":
       return {
@@ -451,7 +498,7 @@ function applyParts(f, wide) {
           proposed +
           note(esc(t(a.by ? "co.ap.denied.by" : "co.ap.denied.at", w))),
         chip: chip("bad", "co.ap.denied"),
-        buttons: apply("co.ap.again") + dismiss,
+        buttons: apply("co.ap.again") + tell + dismiss,
       };
     case "failed":
       return {
@@ -465,13 +512,13 @@ function applyParts(f, wide) {
             ),
           ),
         chip: chip("bad", "co.ap.failed"),
-        buttons: apply("co.ap.retry") + dismiss,
+        buttons: apply("co.ap.retry") + tell + dismiss,
       };
     default:
       return {
-        line: proposed,
+        line: proposed + done,
         chip: "",
-        buttons: apply("co.ap.apply") + dismiss,
+        buttons: apply("co.im.improve") + tell + dismiss,
       };
   }
 }
@@ -497,11 +544,15 @@ function findingsSection(data, rows, o) {
   const order = new Map(
     sortRows(rows, DEFAULT_SORT).map((r, i) => [r.agent, i]),
   );
-  const list = [...(data.findings ?? [])].sort(
-    (a, b) =>
-      (order.get(a.agent) ?? 1e9) - (order.get(b.agent) ?? 1e9) ||
-      String(a.id).localeCompare(String(b.id)),
-  );
+  const list = (data.findings ?? [])
+    .map((f) =>
+      data.improved?.[f.id] ? { ...f, improved: data.improved[f.id] } : f,
+    )
+    .sort(
+      (a, b) =>
+        (order.get(a.agent) ?? 1e9) - (order.get(b.agent) ?? 1e9) ||
+        String(a.id).localeCompare(String(b.id)),
+    );
   const dismissed = data.dismissed ?? [];
   let html = `<section class="co-findings" aria-labelledby="co-f-h">`;
   html +=
@@ -542,6 +593,19 @@ function findingsSection(data, rows, o) {
         .join("") +
       `</div>`;
   }
+  const gone = Object.entries(data.improved ?? {}).filter(
+    ([id]) => !list.some((f) => f.id === id),
+  );
+  if (gone.length)
+    html +=
+      `<ul class="co-fdl" data-note="coach-improved">` +
+      gone
+        .map(([id, i]) => {
+          const f = { id, kind: kindOf(id), agent: agentOf(id) };
+          return `<li><b>${esc(words(f, th).title)}</b><span>${esc(f.agent)}</span>${improvedLine(i)}</li>`;
+        })
+        .join("") +
+      `</ul>`;
   if (o.applyFailed) {
     const f = list.find((x) => x.id === o.applyFailed) ?? {
       id: o.applyFailed,
@@ -607,7 +671,6 @@ export function coachTabView(data, o = {}) {
   if (open) html += detail(open, r, data.findings ?? []);
   return html;
 }
-
 
 const view = {
   applyFailed: null,
@@ -710,9 +773,9 @@ async function dismiss(button) {
   paint(`[data-act="coach-dismiss"][data-id="${CSS.escape(id)}"]`);
 }
 
-async function applyFinding(button) {
-  const id = button.dataset.id;
-  if (await write("coach-apply", "/api/coach/apply", { id }, button)) {
+async function applyFinding(button, id, allow) {
+  const body = allow.length ? { id, allow } : { id };
+  if (await write("coach-apply", "/api/coach/apply", body, button)) {
     view.applyFailed = null;
     await load();
     el.querySelector(
@@ -721,7 +784,49 @@ async function applyFinding(button) {
     return;
   }
   view.applyFailed = id;
-  paint(`[data-act="coach-apply"][data-id="${CSS.escape(id)}"]`);
+  paint(`[data-act="coach-improve"][data-id="${CSS.escape(id)}"]`);
+}
+
+async function improve(button) {
+  const id = button.dataset.id;
+  const f = (data?.findings ?? []).find((x) => x.id === id);
+  if (!f) return;
+  const { dialogHtml, mountDialog } =
+    await import("/page-kit/ui/dialog-den.js");
+  let allow = [];
+  const dialog = mountDialog(
+    dialogHtml({
+      id: "co-improve",
+      title: words(f, data?.settings?.findings ?? {}).title,
+      body: improveDialogBody(f),
+      actions: [
+        { label: t("dlg.cancel"), value: "cancel" },
+        { label: t("co.im.ask"), value: "ok", kind: "primary" },
+      ],
+    }),
+    {
+      opener: button,
+      onClose: (_v, d) => {
+        allow = ticked(d);
+      },
+    },
+  );
+  dialog.dialog.addEventListener("change", () => {
+    const pre = dialog.dialog.querySelector(".co-add");
+    if (!pre || !f.refused) return;
+    const text = previewAdd(f.apply.add, f.refused, ticked(dialog.dialog));
+    pre.textContent = text;
+    pre.hidden = !text;
+  });
+  if ((await dialog.closed) === "ok") await applyFinding(button, id, allow);
+}
+
+async function tellAgent(button) {
+  const id = button.dataset.id;
+  const agent = agentOf(id);
+  if (await write("coach-tell", "/api/coach/tell", { id }, button))
+    sh().toast?.(t("co.im.told", { agent }));
+  else sh()?.errorToast?.(t("co.im.tellFail", { agent }));
 }
 
 async function undo(id, button) {
@@ -757,7 +862,8 @@ function onClick(e) {
   if (act === "coach-run" && !a.disabled) void runNow(a);
   else if (act === "coach-counts") void setCounts(a.dataset.v);
   else if (act === "coach-dismiss" && !a.disabled) void dismiss(a);
-  else if (act === "coach-apply" && !a.disabled) void applyFinding(a);
+  else if (act === "coach-improve" && !a.disabled) void improve(a);
+  else if (act === "coach-tell" && !a.disabled) void tellAgent(a);
   else if (act === "coach-bell") doc().getElementById("den-bell")?.click();
   else if (act === "coach-undismiss" && !a.disabled) void undo(a.dataset.id, a);
   else if (act === "coach-dismissed-toggle") {

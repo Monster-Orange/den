@@ -3381,6 +3381,8 @@
       "Den commits package.json and package-lock.json and pushes them to the branch's upstream.",
     "ap.det.den_pin_commit.only":
       "Nothing else in the distribution's folder is committed.",
+    "ap.det.persona.copy":
+      "File: your own copy of this persona. Den updates won't change it",
     "ap.det.persona.local":
       "File: this machine's own personas (not shared with the project)",
     "ap.det.persona.newFile":
@@ -4615,6 +4617,9 @@
     "co.run.w": "Running the Coach…",
     "co.run.done": "Done: the Coach's report is ready.",
     "co.run.fail": "The Coach run failed.",
+    "co.tell.w": "Telling the agent…",
+    "co.tell.done": "Note sent",
+    "co.tell.fail": "Couldn't send the note",
     "co.dis.w": "Dismissing…",
     "co.dis.done": "Dismissed.",
     "co.dis.fail": "Couldn't dismiss it.",
@@ -4636,6 +4641,37 @@
     "co.f.col.finding": "Finding",
     "co.f.col.agent": "Agent",
     "co.f.col.why": "Why Coach says so",
+    "co.im.improve": "Improve",
+    "co.im.ask": "Ask to change",
+    "co.im.tell": "Tell {agent}",
+    "co.im.told": "Telling {agent}. It reads the note when it's free.",
+    "co.im.tellFail": "Couldn't tell {agent}. Is it running?",
+    "co.im.allow": "Allow this",
+    "co.im.times": "refused {n} times",
+    "co.im.refused":
+      "Tick what to allow. The agent is told to stop asking for the rest.",
+    "co.im.copy":
+      "Saves your own copy of this persona. Den updates won't change the copy.",
+    "co.im.next":
+      "Nothing changes until you Allow it in the bell. The agent follows it from its next start.",
+    "co.im.done.pending":
+      "Improved {when}. The next run says whether the number moved.",
+    "co.im.done.down": "Improved {when}. The number went from {was} to {now}.",
+    "co.im.done.up": "Improved {when}. The number went from {was} to {now}.",
+    "co.im.done.same": "Improved {when}. The number is still {now}.",
+    "co.im.done.cleared": "Improved {when}. It is now below the line.",
+    "co.ap.change.ask_r12":
+      "Add plain-question rules to {persona}'s instructions.",
+    "co.ap.change.polling":
+      "Tell {persona} to wait for long jobs instead of polling.",
+    "co.ap.change.denials":
+      "Change what {persona} may do, or what it asks for.",
+    "co.ap.now.ask_r12": "{persona} has the new instructions.",
+    "co.ap.now.polling": "{persona} has the new instructions.",
+    "co.ap.now.denials": "{persona} has the change.",
+    "co.ap.rev.ask_r12": "Yes: edit {persona}'s persona.",
+    "co.ap.rev.polling": "Yes: edit {persona}'s persona.",
+    "co.ap.rev.denials": "Yes: edit {persona}'s persona.",
     "co.ap.apply": "Apply",
     "co.ap.proposed": "Proposed change: {change}",
     "co.ap.change.subagent_opus": "Set {persona}’s subagent model to Sonnet.",

@@ -6,6 +6,7 @@ import { redactSecrets } from "../secrets/redact.js";
 export interface ApplyLink {
   approval: string;
   at: string;
+  was?: number;
 }
 
 export type ApplyState = "waiting" | "applied" | "denied" | "failed";
@@ -33,7 +34,11 @@ export function readApplyLinks(stateDir: string): Record<string, ApplyLink> {
   const out: Record<string, ApplyLink> = Object.create(null);
   for (const [id, v] of Object.entries(raw as Record<string, unknown>))
     if (!BAD_KEYS.has(id) && isLink(v))
-      out[id] = { approval: v.approval, at: v.at };
+      out[id] = {
+        approval: v.approval,
+        at: v.at,
+        ...(typeof v.was === "number" ? { was: v.was } : {}),
+      };
   return out;
 }
 
@@ -47,10 +52,11 @@ export function linkApply(
   id: string,
   approval: string,
   at: string,
+  was?: number,
 ): void {
   if (BAD_KEYS.has(id)) return;
   const links = readApplyLinks(stateDir);
-  links[id] = { approval, at };
+  links[id] = { approval, at, ...(was === undefined ? {} : { was }) };
   fs.mkdirSync(path.dirname(appliesFile(stateDir)), { recursive: true });
   writePrivate(appliesFile(stateDir), JSON.stringify(links, null, 2) + "\n");
 }

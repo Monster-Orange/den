@@ -34,6 +34,9 @@ import {
   type CoachApplyDeps,
 } from "../../coach/coach-apply-routes.js";
 import { readCoachReport } from "../../coach/store.js";
+import { improvedOf } from "../../coach/improved.js";
+import { personaDetail } from "../../agents/personas-cli.js";
+import { resolveAgentsDeps } from "../../agents/deps-cli.js";
 import {
   dismissFinding,
   undismissFinding,
@@ -3809,6 +3812,7 @@ function coachRouteDeps(): CoachRouteDeps {
     findings: (report) => ({
       open: withApplyState(openFindings(getStateDir(), report?.findings ?? [])),
       dismissed: readDismissals(getStateDir()),
+      improved: coachImproved(),
     }),
     dismiss: (id, reason) =>
       coachApplyState(id) === "waiting"
@@ -3862,7 +3866,7 @@ function withApplyState<
   const links = readApplyLinks(getStateDir());
   return open.map((raw) => {
     const { apply: _stored, ...rest } = raw;
-    const apply = coachApplyFor(raw, coachProjectExists);
+    const apply = coachApplyFor(raw, coachProjectExists, coachPersonaOf);
     const f = { ...rest, ...(apply ? { apply } : {}) };
     return Object.hasOwn(links, f.id)
       ? {
@@ -3875,6 +3879,43 @@ function withApplyState<
         }
       : f;
   });
+}
+
+function coachPersonaOf(id: string, ws: string) {
+  try {
+    const p = personaDetail(
+      resolveAgentsDeps(agentWebDeps()),
+      id,
+      coachProjectExists(ws) ? ws : undefined,
+    );
+    return {
+      instructions: p.instructions,
+      allowedCommands: [...p.allowedCommands],
+      shipped: p.origin !== "local" && p.origin !== "project",
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function coachAgentRunning(agent: string): Promise<boolean> {
+  const ops = await import("../../agents/agent-ops.js");
+  const { webDeps } = await import("../../agents/agent-routes.js");
+  const state =
+    agent === SERVER_AGENT_ID
+      ? await ops.serverAgentInputState(webDeps())
+      : await ops.agentInputState(webDeps(), agent, typingHeldIds());
+  return state !== "missing" && state !== "stopped";
+}
+
+function coachImproved() {
+  const report = readCoachReport(getStateDir());
+  return improvedOf(
+    readApplyLinks(getStateDir()),
+    coachHeldView,
+    report?.ranAt,
+    report?.findings ?? [],
+  );
 }
 
 function coachApplyDeps(): CoachApplyDeps {
@@ -3892,12 +3933,27 @@ function coachApplyDeps(): CoachApplyDeps {
     linkOf: (id) => applyLinkOf(getStateDir(), id),
     stateOf: coachHeldState,
     ask: (req, body, o) => askHeld(req, approvalDeps(), body, o),
-    link: (id, approval, at) => linkApply(getStateDir(), id, approval, at),
+    link: (id, approval, at, was) =>
+      linkApply(getStateDir(), id, approval, at, was),
+    personaOf: coachPersonaOf,
+    running: coachAgentRunning,
+    tell: (agent, text) =>
+      void tellHeldAsker(agent, text).catch((e) =>
+        serverLog(
+          `  ⚠ Coach couldn't tell ${agent}: ${(e as Error).message}`,
+          "warn",
+        ),
+      ),
     projectExists: coachProjectExists,
-    lineOf: (kind) =>
-      kind === "subagent_opus"
-        ? coachSettingsNow().findings.subagent_opus_pct
-        : undefined,
+    lineOf: (kind) => {
+      const t = coachSettingsNow().findings;
+      return {
+        subagent_opus: t.subagent_opus_pct,
+        polling: t.polls_per_day,
+        denials: t.denials_per_day,
+        ask_r12: t.ask_r12_pass_pct,
+      }[kind as "polling"];
+    },
   };
 }
 

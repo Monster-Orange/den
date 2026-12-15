@@ -318,6 +318,18 @@ export function projectPersonaFile(dir: string, id: string): string {
   return path.join(dir, `${id}.md`);
 }
 
+export function copyToLocalPersona(
+  stateDir: string,
+  id: string,
+  source: string,
+): void {
+  if (!fs.existsSync(source)) return;
+  const dir = localPersonasDir(stateDir);
+  fs.mkdirSync(dir, { recursive: true });
+  const to = path.join(dir, `${id}.md`);
+  if (!fs.existsSync(to)) fs.copyFileSync(source, to);
+}
+
 export function writeProjectPersona(
   dir: string,
   id: string,

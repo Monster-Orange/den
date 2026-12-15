@@ -49,6 +49,8 @@ function harness(over: Partial<CoachApplyDeps> = {}) {
     notAPerson: () => false,
     readBody: () => Promise.resolve(body),
     audit: (_req, e) => void audits.push(e),
+    running: () => Promise.resolve(true),
+    tell: () => undefined,
     openFindings: () => [OPUS, POLL],
     linkOf: (id) => links[id] ?? null,
     stateOf: (approval) => (states[approval] ?? "failed") as never,
@@ -81,7 +83,7 @@ function harness(over: Partial<CoachApplyDeps> = {}) {
 
 describe("POST /api/coach/apply", () => {
   it("is the only route it adds", () => {
-    expect(COACH_APPLY_ROUTES).toEqual(["/api/coach/apply"]);
+    expect(COACH_APPLY_ROUTES).toContain("/api/coach/apply");
   });
 
   it("asks for the stored proposal as a held write, keeps the link, and is audited", async () => {

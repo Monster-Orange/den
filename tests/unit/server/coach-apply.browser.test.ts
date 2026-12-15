@@ -182,8 +182,8 @@ describe("Coach Apply", () => {
         width < 600
           ? '[data-note="coach-finding-cards"]'
           : '[data-note="coach-findings-table"]';
-      const apply = p.locator(`${scope} [data-act="coach-apply"]`);
-      await expect(apply.textContent()).resolves.toBe("Apply");
+      const apply = p.locator(`${scope} [data-act="coach-improve"]`);
+      await expect(apply.textContent()).resolves.toBe("Improve");
       expect(
         await p.locator(`${scope} [data-note="coach-change"]`).textContent(),
       ).toContain(
@@ -191,13 +191,14 @@ describe("Coach Apply", () => {
       );
       if (width < 600) expect(await under44(p, scope)).toEqual([]);
       await apply.click();
+      await p.locator('#co-improve [value="ok"]').click();
       await expect(apply.getAttribute("aria-busy")).resolves.toBe("true");
       expect(await apply.isDisabled()).toBe(true);
       release();
       await p
         .locator(`${scope} [data-apply-state="waiting"]`)
         .waitFor({ timeout: 15_000 });
-      expect(await p.locator(`${scope} [data-act="coach-apply"]`).count()).toBe(
+      expect(await p.locator(`${scope} [data-act="coach-improve"]`).count()).toBe(
         0,
       );
       expect(
@@ -250,7 +251,8 @@ describe("Coach Apply", () => {
     const persona = "opus-user-deny";
     const { p, release } = await open(1440, persona);
     const scope = '[data-note="coach-findings-table"]';
-    await p.locator(`${scope} [data-act="coach-apply"]`).click();
+    await p.locator(`${scope} [data-act="coach-improve"]`).click();
+    await p.locator('#co-improve [value="ok"]').click();
     release();
     await p
       .locator(`${scope} [data-apply-state="waiting"]`)
@@ -265,7 +267,7 @@ describe("Coach Apply", () => {
       .locator(`${scope} [data-apply-state="denied"]`)
       .waitFor({ timeout: 15_000 });
     await expect(
-      p.locator(`${scope} [data-act="coach-apply"]`).textContent(),
+      p.locator(`${scope} [data-act="coach-improve"]`).textContent(),
     ).resolves.toBe(AGAIN);
     expect(await p.locator(`${scope} [data-act="coach-dismiss"]`).count()).toBe(
       1,
@@ -281,7 +283,8 @@ describe("Coach Apply", () => {
     const persona = "opus-user-other-tab";
     const { p, release, checks } = await open(1440, persona);
     const scope = '[data-note="coach-findings-table"]';
-    await p.locator(`${scope} [data-act="coach-apply"]`).click();
+    await p.locator(`${scope} [data-act="coach-improve"]`).click();
+    await p.locator('#co-improve [value="ok"]').click();
     release();
     await p
       .locator(`${scope} [data-apply-state="waiting"]`)
@@ -316,7 +319,7 @@ describe("Coach Apply", () => {
       .locator(`${scope} [data-apply-state="denied"]`)
       .waitFor({ timeout: 2_500 });
     await expect(
-      p.locator(`${scope} [data-act="coach-apply"]`).textContent(),
+      p.locator(`${scope} [data-act="coach-improve"]`).textContent(),
     ).resolves.toBe(AGAIN);
     expect(errors).toEqual([]);
     await p.context().close();

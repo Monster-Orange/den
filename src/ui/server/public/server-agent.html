@@ -616,6 +616,28 @@
         color: var(--bad);
         border-color: var(--bad);
       }
+      .co-add {
+        white-space: pre-wrap;
+        font-size: 12.5px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 8px 10px;
+      }
+      .co-rules {
+        padding: 0;
+        list-style: none;
+      }
+      .co-allow {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-left: 10px;
+      }
+      @media (max-width: 600px) {
+        .co-allow {
+          min-height: 44px;
+        }
+      }
       .co-fc .co-fdis-wide + .co-fdis-wide {
         margin-top: 8px;
       }

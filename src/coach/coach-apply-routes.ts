@@ -3,9 +3,14 @@ import type { ApplyLink, ApplyState } from "./applies.js";
 import {
   coachApplyFor,
   type CoachFinding,
+  type PersonaOf,
 } from "./findings.js";
+import { measureOf } from "./improved.js";
 
-export const COACH_APPLY_ROUTES = ["/api/coach/apply"] as const;
+export const COACH_APPLY_ROUTES = [
+  "/api/coach/apply",
+  "/api/coach/tell",
+] as const;
 
 export interface CoachAskBlock {
   finding: string;
@@ -19,18 +24,36 @@ function coachAskFor(
   persona: string,
   line: number | undefined,
 ): CoachAskBlock {
-  const num = (v: unknown) =>
-    typeof v === "number" && Number.isFinite(v) ? v : undefined;
+  const e = f.evidence ?? {};
+  const given: Record<string, number | undefined> =
+    {
+      subagent_opus: { n: e.subagent_opus_pct, calls: e.subagent_calls },
+      polling: { n: e.polls_per_day },
+      denials: { n: e.denials_per_day },
+      ask_r12: { n: e.asks, pct: e.ask_r12_pass_pct },
+    }[f.kind as "subagent_opus"] ?? {};
   const vars: Record<string, string | number> = { agent: f.agent };
-  const n = num(f.evidence?.subagent_opus_pct);
-  const calls = num(f.evidence?.subagent_calls);
-  if (n !== undefined) vars.n = n;
-  if (calls !== undefined) vars.calls = calls;
-  if (num(line) !== undefined) vars.line = line as number;
+  for (const [k, v] of Object.entries({ ...given, line }))
+    if (typeof v === "number" && Number.isFinite(v)) vars[k] = v;
   return { finding: f.id, kind: f.kind, persona, vars };
 }
 
 const asking = new Set<string>();
+
+const isStrings = (v: unknown) =>
+  Array.isArray(v) && v.length <= 20 && v.every((x) => typeof x === "string");
+
+export function tellText(f: CoachFinding): string {
+  const examples = [
+    ...(f.samples ?? []).map((s) => s.text),
+    ...(f.refused ?? []).map((r) => `refused ${r.n} times: ${r.label}`),
+  ].slice(0, 3);
+  return [
+    `Coach, from your person: ${f.title} ${f.proposal}`,
+    ...examples.map((x, i) => `Example ${i + 1}: ${x}`),
+    "Fix how you work from now on.",
+  ].join(" ");
+}
 
 export interface CoachApplyDeps {
   sendJson: (res: http.ServerResponse, body: unknown, status?: number) => void;
@@ -39,7 +62,7 @@ export interface CoachApplyDeps {
   audit: (
     req: http.IncomingMessage,
     e: {
-      verb: "coach-apply";
+      verb: "coach-apply" | "coach-tell";
       detail: string;
       outcome?: "refused";
       reason?: string;
@@ -50,11 +73,14 @@ export interface CoachApplyDeps {
   stateOf: (approval: string) => ApplyState;
   ask: (
     req: http.IncomingMessage,
-    body: { action: string; args: Record<string, string>; note: string },
+    body: { action: string; args: Record<string, unknown>; note: string },
     opts: { coach: CoachAskBlock },
   ) => Promise<{ status: number; body: Record<string, unknown> }>;
   lineOf?: (kind: string) => number | undefined;
-  link: (id: string, approval: string, at: string) => void;
+  link: (id: string, approval: string, at: string, was?: number) => void;
+  personaOf?: PersonaOf;
+  running: (agent: string) => Promise<boolean>;
+  tell: (agent: string, text: string) => void;
   projectExists?: (ws: string) => boolean;
   now?: () => number;
 }
@@ -65,7 +91,10 @@ export async function handleCoachApplyRoute(
   pathname: string,
   d: CoachApplyDeps,
 ): Promise<boolean> {
-  if (pathname !== "/api/coach/apply") return false;
+  if (!(COACH_APPLY_ROUTES as readonly string[]).includes(pathname))
+    return false;
+  const telling = pathname === "/api/coach/tell";
+  const verb = telling ? "coach-tell" : "coach-apply";
   const method = (req.method ?? "GET").toUpperCase();
   if (method !== "POST") {
     res.setHeader?.("Allow", "POST");
@@ -76,15 +105,15 @@ export async function handleCoachApplyRoute(
     d.sendJson(res, { ok: false, code, error }, status);
   if (d.notAPerson(req)) {
     d.audit(req, {
-      verb: "coach-apply",
-      detail: "Coach Apply refused",
+      verb,
+      detail: telling ? "Coach Tell refused" : "Coach Apply refused",
       outcome: "refused",
       reason: "person_only",
     });
     answer(
       403,
       "person_only",
-      "Only a person applies a Coach finding: an agent can't.",
+      "Only a person acts on a Coach finding: an agent can't.",
     );
     return true;
   }
@@ -99,7 +128,8 @@ export async function handleCoachApplyRoute(
     !b ||
     typeof b !== "object" ||
     Array.isArray(b) ||
-    Object.keys(b).some((k) => k !== "id") ||
+    Object.keys(b).some((k) => k !== "id" && (telling || k !== "allow")) ||
+    !(b.allow === undefined || isStrings(b.allow)) ||
     typeof b.id !== "string" ||
     b.id.length === 0 ||
     b.id.length > 200
@@ -113,7 +143,13 @@ export async function handleCoachApplyRoute(
     answer(404, "not_found", "No open Coach finding has that id.");
     return true;
   }
-  const apply = coachApplyFor(f, d.projectExists);
+  if (telling) return tellAgent(req, res, f, d);
+  const apply = coachApplyFor(
+    f,
+    d.projectExists,
+    d.personaOf,
+    (b.allow as string[] | undefined) ?? [],
+  );
   if (!apply) {
     answer(404, "no_apply", "This finding has no change to apply.");
     return true;
@@ -150,7 +186,7 @@ async function askAndLink(
       args: { ...apply.args },
       note: `Coach: ${apply.change}`,
     },
-    { coach: coachAskFor(f, apply.args.id, d.lineOf?.(f.kind)) },
+    { coach: coachAskFor(f, String(apply.args.id), d.lineOf?.(f.kind)) },
   );
   const approval = typeof r.body.id === "string" ? r.body.id : null;
   if (r.status !== 202 || r.body.ok !== true || !approval) {
@@ -158,11 +194,34 @@ async function askAndLink(
     return true;
   }
   const at = new Date((d.now ?? Date.now)()).toISOString();
-  d.link(id, approval, at);
+  d.link(id, approval, at, measureOf(f));
   d.audit(req, {
     verb: "coach-apply",
     detail: `Coach finding ${id}: Apply asked for a held write [${approval}]`,
   });
   d.sendJson(res, { ok: true, approval, state: d.stateOf(approval), at }, 202);
+  return true;
+}
+
+async function tellAgent(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  f: CoachFinding,
+  d: CoachApplyDeps,
+): Promise<boolean> {
+  if (!(await d.running(f.agent))) {
+    d.sendJson(
+      res,
+      { ok: false, code: "not_running", error: `${f.agent} isn't running.` },
+      409,
+    );
+    return true;
+  }
+  d.tell(f.agent, tellText(f));
+  d.audit(req, {
+    verb: "coach-tell",
+    detail: `Coach finding ${f.id}: told ${f.agent}`,
+  });
+  d.sendJson(res, { ok: true }, 202);
   return true;
 }

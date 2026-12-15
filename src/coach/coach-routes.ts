@@ -36,6 +36,7 @@ export interface CoachRouteDeps {
   findings: (report: CoachReport | null) => {
     open: CoachFinding[];
     dismissed: Dismissal[];
+    improved?: Record<string, unknown>;
   };
   dismiss: (id: string, reason: string) => DismissResult;
   undismiss: (id: string) => UndismissResult;
@@ -70,6 +71,7 @@ export async function handleCoachRoute(
       failed,
       findings: f.open,
       dismissed: f.dismissed,
+      improved: f.improved ?? {},
     });
     return true;
   }
