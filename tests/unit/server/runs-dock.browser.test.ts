@@ -115,7 +115,7 @@ async function shellPrefs(): Promise<{ dock: boolean; dockHeight: number }> {
 async function open(
   url: string,
   width = 1280,
-  o: { keep?: boolean; before?: (p: Page) => Promise<void> } = {},
+  o: { keep?: boolean; before?: (p: Page) => Promise<unknown> } = {},
 ): Promise<Page> {
   if (!o.keep) await resetDock();
   const ctx = await browser!.newContext({
