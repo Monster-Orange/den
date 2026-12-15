@@ -348,7 +348,7 @@ for (const engine of ["chromium", "webkit"]) {
         if (!b()) return;
         const { p } = await open(b()!);
         await p.emulateMedia({ colorScheme: scheme });
-        const box = p.locator("[data-den-code] [data-box]").nth(1);
+        const box = p.locator('[data-den-code] [data-box="1"]');
         const luminance = () =>
           box.evaluate((el) => {
             const [r, g, b2] = (

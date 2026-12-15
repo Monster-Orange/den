@@ -39,10 +39,11 @@ export function codeInputHtml(o = {}) {
     .filter(Boolean)
     .join(" ");
   let boxes = "";
+  let nth = 0;
   groups.forEach((n, gi) => {
     if (gi) boxes += '<span class="den-code-dash">–</span>';
     for (let i = 0; i < n; i++)
-      boxes += '<span class="den-code-box" data-box></span>';
+      boxes += `<span class="den-code-box" data-box="${nth++}"></span>`;
   });
   return (
     `<div class="den-code" data-den-code data-length="${length}" data-alphabet="${esc(alphabet)}">` +

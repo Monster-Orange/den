@@ -740,6 +740,7 @@ import {
   cliPrefix,
   isIpLiteral,
   machineLabel,
+  sshBlock,
   sshCommand,
   sshLogin,
   sshMachineName,
@@ -2918,13 +2919,7 @@ function sendSignedOut(
       ...adoptOffer(req),
       ...(local ? { local: true, up: cliCommand(bin, "web", "up") } : {}),
       machine: machineName(),
-      ssh: {
-        target: ssh,
-        user,
-        name: !isIpLiteral(ssh),
-        login: sshCommand(sshLogin(ssh, user), cmd),
-        connect: cliCommand("ssh", sshLogin(ssh, user)),
-      },
+      ssh: sshBlock(ssh, user, cmd),
       github: {
         state: gh.state,
         owner: cliCommand(bin, "web", "owner", "link"),

@@ -1242,6 +1242,27 @@ export function approveRefusal(e) {
   return String((e && e.message) || e);
 }
 
+function wireCodeRow(input, go, kept) {
+  const sync = () => {
+    go.disabled = !pairCodeReady(input.value);
+  };
+  if (kept !== undefined) input.value = kept;
+  input.addEventListener("input", sync);
+  wireCodeInput(input.closest("[data-den-code]"), {
+    onComplete: () => {
+      if (!go.disabled) go.focus();
+    },
+    words: { progress: L("err.signin.codeProgress", "{n} of {total} typed") },
+  });
+  sync();
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !go.disabled) {
+      e.preventDefault();
+      go.click();
+    }
+  });
+}
+
 export function drawWaiting(host, ctx) {
   let timer = null;
   let shown = "";
@@ -1331,26 +1352,7 @@ export function drawWaiting(host, ctx) {
         host.querySelectorAll("input[data-code-for]").forEach((input) => {
           const ref = input.dataset.codeFor;
           const go = host.querySelector(`[data-approve="${CSS.escape(ref)}"]`);
-          const sync = () => {
-            go.disabled = !pairCodeReady(input.value);
-          };
-          if (typed[ref] !== undefined) input.value = typed[ref];
-          input.addEventListener("input", sync);
-          wireCodeInput(input.closest("[data-den-code]"), {
-            onComplete: () => {
-              if (!go.disabled) go.focus();
-            },
-            words: {
-              progress: L("err.signin.codeProgress", "{n} of {total} typed"),
-            },
-          });
-          sync();
-          input.addEventListener("keydown", (e) => {
-            if (e.key === "Enter" && !go.disabled) {
-              e.preventDefault();
-              go.click();
-            }
-          });
+          wireCodeRow(input, go, typed[ref]);
           go.addEventListener("click", () =>
             act(go, "/api/web/approve", {
               ref,

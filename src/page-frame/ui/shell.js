@@ -3157,46 +3157,6 @@
     "ag.bring.now": "just now",
     "ag.bring.min": "{n} min ago",
     "ag.bring.h": "{n} h ago",
-    "ap.title": "{agent} wants to:",
-    "ap.agent": "The {name} agent",
-    "ap.noAgent": "Something on this machine (no agent identity)",
-    "ap.noAgentWarn": "If you didn't ask an agent to do this, Deny.",
-    "ap.signin.title": "Something is waiting for your approval.",
-    "ap.signin": "Sign in on this browser to see it and approve it.",
-    "ap.signin.btn": "Sign in",
-    "pair.title": "Allow this computer?",
-    "pair.what": "{device} {client} wants to sign in to Den.",
-    "pair.aDevice": "A browser",
-    "pair.local": "on this computer, via localhost",
-    "pair.help":
-      "Typing it proves you are at that computer. Allow only a computer you are signing in yourself.",
-    "pair.allow": "Allow",
-    "pair.allowed": "That computer is signed in.",
-    "pair.ended":
-      "That request has ended: that computer closed its page or is already signed in. Nothing was allowed.",
-    "pair.expired": "That code expired. Nothing was allowed.",
-    "pair.close": "Close",
-    "pair.from": "From {client}, asking for {host}, at {time}.",
-    "pair.fromNamed":
-      "From {client} (it calls itself {name}), asking for {host}, at {time}.",
-    "pair.unexpected":
-      "If you didn't just try to sign in on another computer, Deny.",
-    "pair.codeLabel": "Type the code that computer shows",
-    "pair.age": "Asked {n} min ago.",
-    "pair.ageNow": "Asked just now.",
-    "pair.fromLogin": "From the web login run at {time}.",
-    "pair.wrong":
-      "That code doesn't match the one on that computer's screen. Check it and type it again.",
-    "pair.busy": "Too many tries. Wait a minute and try again.",
-    "ap.do.workspace_create": 'Create the project "{name}"',
-    "ap.do.repo_add": 'Add the repo at {path} to project "{workspace}"',
-    "ap.do.repo_add.new":
-      'Add the repo at {path} to a new project "{workspace}"',
-    "ap.do.service_try": "Start {service}",
-    "ap.do.den_restart": "Restart Den ({reason})",
-    "ap.do.den_update": "Update Den to {version} ({reason})",
-    "ap.do.hub_connect": "Set Hub's address to {url}",
-    "ap.do.hub_connect.clear": "Clear Hub's address",
     "ap.do.persona_create": "Add the persona {name} ({id})",
     "ap.do.persona_update": "Change the persona {id}: {fields}",
     "ap.do.persona_create.project":
@@ -9598,6 +9558,26 @@
     if (code === "wrong" || code === "malformed") return t("pair.wrong");
     return code === "rate_limited" ? t("pair.busy") : "";
   }
+  function prCodeHtml() {
+    return pr.kit
+      ? pr.kit.codeInputHtml({
+          id: "den-pair-code-in",
+          length: 6,
+          groups: [3, 3],
+        })
+      : '<input id="den-pair-code-in" class="den-pair-code mono" autocomplete="one-time-code" spellcheck="false" autocapitalize="characters" maxlength="7">';
+  }
+  function prWireCode(wrap, allow) {
+    return (
+      pr.kit &&
+      pr.kit.wireCodeInput(wrap, {
+        onComplete: function () {
+          if (!allow.disabled) allow.focus();
+        },
+        words: { progress: t("err.signin.codeProgress") },
+      })
+    );
+  }
   function prDialog(m) {
     if (pr.dlg) return pr.dlg;
     pr.frame = frameOf(
@@ -9613,13 +9593,7 @@
           '<p class="help den-ap-who" id="den-pair-unexpected"></p>' +
           '<label for="den-pair-code-in" id="den-pair-code-label" style="display:block;font-weight:600;margin-top:8px"></label>' +
           '<div id="den-pair-code-wrap" style="margin-top:4px">' +
-          (pr.kit
-            ? pr.kit.codeInputHtml({
-                id: "den-pair-code-in",
-                length: 6,
-                groups: [3, 3],
-              })
-            : '<input id="den-pair-code-in" class="den-pair-code mono" autocomplete="one-time-code" spellcheck="false" autocapitalize="characters" maxlength="7">') +
+          prCodeHtml() +
           "</div>" +
           '<p class="help" id="den-pair-help"></p>' +
           '<p class="err" id="den-pair-err" role="alert" hidden></p>',
@@ -9643,14 +9617,7 @@
     var input = d.querySelector("#den-pair-code-in");
     var wrap = d.querySelector("#den-pair-code-wrap");
     var allow = d.querySelector("#den-pair-allow");
-    pr.ci =
-      pr.kit &&
-      pr.kit.wireCodeInput(wrap, {
-        onComplete: function () {
-          if (!allow.disabled) allow.focus();
-        },
-        words: { progress: t("err.signin.codeProgress") },
-      });
+    pr.ci = prWireCode(wrap, allow);
     var sync = function () {
       allow.disabled = prTyped(input.value).length !== 6;
     };

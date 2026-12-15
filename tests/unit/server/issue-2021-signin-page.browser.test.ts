@@ -132,9 +132,9 @@ describe("issue 2021: the signed-out page shows the way in that works from here"
     const bar = p.locator('[data-banner="signin"]');
     await bar.waitFor({ state: "attached" });
     expect(await bar.isVisible()).toBe(false);
-    await p.locator("#den-pair button").first().waitFor();
+    await p.locator("#den-pair").getByRole("button").waitFor();
     const above = await p.locator("#den-pair").boundingBox();
-    const why = await p.locator(".den-signin-why").boundingBox();
+    const why = await p.getByTestId("signin-why").boundingBox();
     expect(why!.y - (above!.y + above!.height)).toBeGreaterThanOrEqual(12);
     await p.context().close();
   });

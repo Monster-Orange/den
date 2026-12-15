@@ -156,6 +156,17 @@ export function sshLogin(target: string, user: string): string {
   return user ? `${user}@${target}` : target;
 }
 
+export function sshBlock(target: string, user: string, cmd: string) {
+  const login = sshLogin(target, user);
+  return {
+    target,
+    user,
+    name: !isIpLiteral(target),
+    login: sshCommand(login, cmd),
+    connect: cliCommand("ssh", login),
+  };
+}
+
 export function shortHostname(hostname: string): string {
   const h = hostname.trim();
   if (!h || isIpLiteral(h)) return h;
