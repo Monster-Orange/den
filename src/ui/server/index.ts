@@ -140,7 +140,11 @@ import {
 import * as path from "path";
 import semver from "semver";
 import { edgeProofChecker, holdEdgeTrust } from "../../edge/proof.js";
-import { leaseDir, serverLease } from "../../edge/server-lease.js";
+import {
+  edgeNetworkNames,
+  edgeProofDir,
+  readEdgePeers,
+} from "../../edge/server-peer.js";
 import { edgeKeyDirs } from "../../edge/key-dirs.js";
 import { registerInstall, registryDir } from "../../shared/install-registry.js";
 import {
@@ -1630,9 +1634,7 @@ import {
   EDGE_SIGNIN_NOTE,
   edgeExposedMessage,
   edgeExposure,
-  edgeContainer,
   edgeNetworkSubnets,
-  namedContainer,
   runningEdgeServesApi,
   stopEdgeContainer,
 } from "../../edge/exposure.js";
@@ -2256,7 +2258,7 @@ const EDGE_PROOF_CHECK = edgeProofChecker(() => {
     }
     EDGE_DIR = { at: Date.now(), dir };
   }
-  return serverLease(getDistRoot()) ? leaseDir() : EDGE_DIR.dir;
+  return edgeProofDir(EDGE_DIR.dir);
 });
 let LOCAL_NET = { at: 0, net: localNet() };
 let EDGE_NETS: { address: string; netmask: string }[] = [];
@@ -2271,22 +2273,7 @@ function currentLocalNet(): ReturnType<typeof localNet> {
   return LOCAL_NET.net;
 }
 const EDGE_PEERS = edgePeerCache({
-  read: async () => {
-    const lease = serverLease(getDistRoot());
-    if (lease)
-      return (
-        (await namedContainer(lease.container)) ?? { id: null, addresses: [] }
-      );
-    const cfg = edgeIdentity();
-    let root = cfg.stateDir;
-    try {
-      root = fs.realpathSync(root);
-    } catch {
-      /* empty */
-    }
-    const c = await edgeContainer({ root, org: cfg.org });
-    return c ?? { id: null, addresses: [] };
-  },
+  read: () => readEdgePeers(edgeIdentity),
   watch: (id, on, sinceMs) => watchEdgeContainer(id, on, undefined, sinceMs),
   onWatchState: (st) => {
     try {
@@ -2308,19 +2295,8 @@ function peerIsEdge(req: http.IncomingMessage): boolean {
 }
 function readEdgeNetworks(): void {
   EDGE_PEERS.start();
-  let names: string[];
-  try {
-    const lease = serverLease(getDistRoot());
-    if (lease) names = [lease.container];
-    else {
-      const cfg = readEdgeConfig();
-      names = [edgeNames(cfg.org).network, ...cfg.networks];
-    }
-  } catch {
-    const u = unmanagedEdge();
-    if (!u) return;
-    names = [edgeNames(u.org).network];
-  }
+  const names = edgeNetworkNames(unmanagedEdge);
+  if (!names) return;
   void edgeNetworkSubnets(names)
     .then((nets) => {
       EDGE_NETS = nets;
