@@ -2,6 +2,7 @@ import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
+import { writeFileAtomic } from "../shared/atomic-write.js";
 import {
   hubBlobFile,
   hubSkillId,
@@ -136,7 +137,7 @@ function pluginDir(
   const tmp = fs.mkdtempSync(path.join(base, ".build-"));
   for (const [rel, text] of files) {
     fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true });
-    fs.writeFileSync(path.join(tmp, rel), text, { mode: 0o444 });
+    writeFileAtomic(path.join(tmp, rel), text, { mode: 0o444 });
   }
   removeTree(dest);
   try {
