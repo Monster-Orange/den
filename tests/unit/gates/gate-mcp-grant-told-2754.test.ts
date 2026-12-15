@@ -20,7 +20,9 @@ const T0 = Date.parse("2026-12-14T16:00:00Z");
 const MIN = 60_000;
 const INSTALL = "/x/den-state";
 
-function rig(o: { notices?: boolean } = {}) {
+function rig(
+  o: { notices?: boolean; atPrompt?: () => Promise<boolean> } = {},
+) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-gate2754-"));
   tmps.push(dir);
   const box = { now: T0, busy: new Set<string>() };
@@ -46,7 +48,11 @@ function rig(o: { notices?: boolean } = {}) {
     now: () => box.now,
     ...(o.notices === false
       ? {}
-      : { atPrompt: (a: string) => Promise.resolve(!box.busy.has(a)) }),
+      : {
+          atPrompt:
+            o.atPrompt ??
+            ((a: string) => Promise.resolve(!box.busy.has(a))),
+        }),
   });
   n.start();
   const pass = async (minutes: number) => {
@@ -122,6 +128,29 @@ describe("an MCP ask whose agent is busy (issue 2754)", () => {
     t.store.release(held.id);
     t.box.now += 3 * MIN;
     expect(t.store.get(mine.id)?.grantedAt).toBeDefined();
+  });
+
+  it("is granted when the prompt check itself fails", async () => {
+    const t = rig({ atPrompt: () => Promise.reject(new Error("no server")) });
+    const held = t.holder();
+    const mine = t.mcp("coder");
+    await t.pass(1);
+    t.store.release(held.id);
+    await t.pass(1);
+    expect(t.store.get(mine.id)?.grantedAt).toBeDefined();
+  });
+
+  it("isn't someone in line: an unclaimed slot isn't passed on for it", async () => {
+    const t = rig();
+    const held = t.holder();
+    const mine = t.mcp("coder");
+    t.store.release(held.id);
+    t.mcp("other");
+    t.box.busy.add("other");
+    await t.pass(10);
+    expect(t.events(mine.id, "granted")).toHaveLength(1);
+    expect(t.store.get(mine.id)?.mcp?.passes).toBeUndefined();
+    expect(t.events(mine.id, "passed-unclaimed")).toEqual([]);
   });
 });
 
