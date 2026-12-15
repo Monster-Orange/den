@@ -23,10 +23,15 @@ import { ownEdgeNote, proofDirCache } from "../../../src/edge/server-peer.js";
 import { sayTaken } from "../../../src/edge/server-words.js";
 import { edgeProofLines } from "../../../src/doctor/doctor-command.js";
 import { takeWebPort } from "../../../src/edge/server-register.js";
-import { leaseWebPort } from "../../../src/edge/server-web-up.js";
+import { leasePort as leaseWith } from "../../../src/edge/server-web-up.js";
+import type { WebUpDeps } from "../../../src/edge/server-web-up.js";
 import type { PortHolder } from "../../../src/doctor/setup-web.js";
 import { product } from "../../../src/shared/product.js";
-import { getDistRoot, getProfile, getStateDir } from "../../../src/shared/paths.js";
+import {
+  getDistRoot,
+  getProfile,
+  getStateDir,
+} from "../../../src/shared/paths.js";
 import { envName } from "../../../src/shared/profile.js";
 
 const PROOF = "a".repeat(64);
@@ -135,6 +140,11 @@ afterEach(async () => {
   process.env.DEN_EDGE_SOCKET = env.socket;
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+const leaseWebPort = (
+  options: { action: string; port: number },
+  d: WebUpDeps,
+) => leaseWith(options, d.isOurPid, d.recorded, d.stop);
 
 const puts = () => fake!.seen.filter((s) => s.method === "PUT");
 
@@ -344,7 +354,6 @@ describe("Den as a thin client of the edge server (#2744)", () => {
     }
   }, 60_000);
 
-
   it("carries the edge's reason when it saved the lease but did not apply it", async () => {
     fake = await serve(7801);
     fake.problem = "docker_down";
@@ -381,9 +390,13 @@ describe("Den as a thin client of the edge server (#2744)", () => {
   it("does not say it when web.port is unset or equals the lease", async () => {
     fake = await serve(7801);
     await takeWebPort({ root, holder: free });
-    expect((await takeWebPort({ root, holder: free }))!.ignored).toBeUndefined();
+    expect(
+      (await takeWebPort({ root, holder: free }))!.ignored,
+    ).toBeUndefined();
     config(`${EDGE}web:\n  port: 7801\n`);
-    expect((await takeWebPort({ root, holder: free }))!.ignored).toBeUndefined();
+    expect(
+      (await takeWebPort({ root, holder: free }))!.ignored,
+    ).toBeUndefined();
   });
 
   it("warns that the own edge is not trusted while a lease is in force", async () => {
@@ -399,13 +412,23 @@ describe("Den as a thin client of the edge server (#2744)", () => {
     fake = await serve(7801);
     await takeWebPort({ root, holder: free });
     const own = fs.mkdtempSync(path.join(dir, "own-"));
-    const lines = edgeProofLines("Den", "den", () => own, () => leaseDir());
+    const lines = edgeProofLines(
+      "Den",
+      "den",
+      () => own,
+      () => leaseDir(),
+    );
     expect(lines.check?.status).toBe("ok");
     fs.readdirSync(leaseDir()).forEach((f) => {
       if (f !== "token") fs.rmSync(path.join(leaseDir(), f), { force: true });
     });
     expect(
-      edgeProofLines("Den", "den", () => own, () => leaseDir()).check?.status,
+      edgeProofLines(
+        "Den",
+        "den",
+        () => own,
+        () => leaseDir(),
+      ).check?.status,
     ).toBe("warn");
   });
 
@@ -442,7 +465,10 @@ describe("Den as a thin client of the edge server (#2744)", () => {
 
     it("keeps the port when the hung listener is this Den's own", async () => {
       const options = { action: "restart", port };
-      await leaseWebPort(options, noStop((pid) => pid === process.pid));
+      await leaseWebPort(
+        options,
+        noStop((pid) => pid === process.pid),
+      );
       expect(puts()).toHaveLength(1);
       expect(fake!.seen.filter((s) => s.method === "POST")).toHaveLength(0);
       expect(options.port).toBe(port);
@@ -450,11 +476,13 @@ describe("Den as a thin client of the edge server (#2744)", () => {
 
     it("asks for a new port when the listener is not this Den's", async () => {
       const options = { action: "restart", port };
-      await leaseWebPort(options, noStop(() => false));
+      await leaseWebPort(
+        options,
+        noStop(() => false),
+      );
       expect(fake!.seen.filter((s) => s.method === "POST")).toHaveLength(1);
       expect(options.port).toBe(port + 1);
     }, 60_000);
-
 
     const noStop = (isOurPid: (pid: number) => boolean) => ({
       isOurPid,
@@ -505,10 +533,7 @@ describe("Den as a thin client of the edge server (#2744)", () => {
       fake = await serve(port + 10);
       await takeWebPort({ root, holder: free });
       const s = stopper();
-      await leaseWebPort(
-        { action: "up", port: port + 10 },
-        s.deps({ port }),
-      );
+      await leaseWebPort({ action: "up", port: port + 10 }, s.deps({ port }));
       expect(s.calls).toEqual([port]);
     }, 60_000);
 
@@ -527,15 +552,24 @@ describe("Den as a thin client of the edge server (#2744)", () => {
       fake = await serve(port + 10);
       await takeWebPort({ root, holder: free });
       const s = stopper();
-      await leaseWebPort({ action: "up", port: port + 10 }, s.deps({ port: port + 10 }));
-      await leaseWebPort({ action: "up", port: port + 10 }, {
-        ...s.deps({ port }),
-        isOurPid: () => false,
-      });
-      await leaseWebPort({ action: "up", port: port + 10 }, {
-        ...s.deps({ port }),
-        recorded: () => ({ port, pid: process.pid, root: "/elsewhere" }),
-      });
+      await leaseWebPort(
+        { action: "up", port: port + 10 },
+        s.deps({ port: port + 10 }),
+      );
+      await leaseWebPort(
+        { action: "up", port: port + 10 },
+        {
+          ...s.deps({ port }),
+          isOurPid: () => false,
+        },
+      );
+      await leaseWebPort(
+        { action: "up", port: port + 10 },
+        {
+          ...s.deps({ port }),
+          recorded: () => ({ port, pid: process.pid, root: "/elsewhere" }),
+        },
+      );
       await leaseWebPort({ action: "up", port: port + 10 }, s.deps(null));
       expect(s.calls).toEqual([]);
     }, 60_000);
@@ -558,7 +592,10 @@ describe("Den as a thin client of the edge server (#2744)", () => {
       await takeWebPort({ root, holder: free });
       config(`${EDGE}  server: off\nweb:\n  port: ${port}\n`);
       const s = stopper();
-      await leaseWebPort({ action: "restart", port }, s.deps({ port: port + 5 }));
+      await leaseWebPort(
+        { action: "restart", port },
+        s.deps({ port: port + 5 }),
+      );
       expect(s.calls).toEqual([]);
     }, 60_000);
 
@@ -586,7 +623,10 @@ describe("Den as a thin client of the edge server (#2744)", () => {
 
     it("leaves a port the person chose alone", async () => {
       const options = { action: "restart", port: port + 5 };
-      await leaseWebPort(options, noStop(() => false));
+      await leaseWebPort(
+        options,
+        noStop(() => false),
+      );
       expect(fake!.seen).toHaveLength(0);
       expect(options.port).toBe(port + 5);
     });

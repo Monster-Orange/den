@@ -36,10 +36,13 @@ async function stopOtherPort(port: number, deps: WebUpDeps): Promise<void> {
     );
 }
 
-export async function leaseWebPort(
+export async function leasePort(
   options: { action: string; port: number },
-  deps: WebUpDeps,
+  isOurPid: WebUpDeps["isOurPid"],
+  recorded: WebUpDeps["recorded"],
+  stop: WebUpDeps["stop"],
 ): Promise<void> {
+  const deps: WebUpDeps = { isOurPid, recorded, stop };
   if (options.action !== "up" && options.action !== "restart") return;
   try {
     if (options.port !== readWebPort()) return;

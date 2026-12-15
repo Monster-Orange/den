@@ -49,7 +49,7 @@ import {
 import { revokeAllActorTokens } from "../sign-in/actor-token.js";
 import { engineBin, engineModuleFile } from "../shared/engine.js";
 import { readEdgeConfig, readWebPort } from "./config.js";
-import { leaseWebPort } from "./server-web-up.js";
+import { leasePort } from "./server-web-up.js";
 import { edgeDomains, edgeNames, webRouteHosts } from "./render.js";
 import { containerState } from "./runtime.js";
 import {
@@ -1358,12 +1358,6 @@ export function couldntTell(port: number, err: LookupTimeoutError): string {
   return `Couldn't tell whether ${product().title} web is running on port ${port}: ${err.message}. The machine may be busy; run it again.`;
 }
 
-const webUpDeps = {
-  isOurPid: isOurWebPid,
-  recorded: readWebServerState,
-  stop: (port: number) => stopDenWebServer(port),
-};
-
 async function runWeb(args: string[]): Promise<void> {
   if (args[0] === "token") {
     process.exitCode = cmdWebToken(args.slice(1));
@@ -1416,7 +1410,7 @@ async function runWeb(args: string[]): Promise<void> {
     return;
   }
 
-  await leaseWebPort(options, webUpDeps);
+  await leasePort(options, isOurWebPid, readWebServerState, stopDenWebServer);
 
   const addr = readWebUrl();
   const shown = addr?.url ?? `(${notSetLine(product().cli)})`;
