@@ -7,6 +7,7 @@ import { Attention } from "../../../src/notifications/attention";
 import { HELD_CODES } from "../../../src/hub-link/hub-delivery-loop";
 import { heldBell } from "../../../src/hub-link/hub-delivery-service";
 import type { AgentRecord } from "../../../src/shared/agents/records";
+import { enCatalog, langCatalog } from "./helpers/en-catalog.js";
 
 let dir = "";
 const clock = Date.parse("2026-01-02T03:04:05.000Z");
@@ -85,13 +86,7 @@ describe("issue 701: held Hub comments in the bell", () => {
   });
 
   it("every reason's key is said in en, es and ja", () => {
-    const root = path.join(__dirname, "../../../src/ui/server/public");
-    const en = fs.readFileSync(
-      path.join(root, "../../../page-frame/ui/shell.js"),
-      "utf-8",
-    );
-    const es = fs.readFileSync(path.join(root, "i18n/es.js"), "utf-8");
-    const ja = fs.readFileSync(path.join(root, "i18n/ja.js"), "utf-8");
+    const tables = [enCatalog(), langCatalog("es"), langCatalog("ja")];
     const keys = [
       ...HELD_CODES.filter((c) => c !== "not_at_prompt").map(
         (c) => `bell.m.held.${c}`,
@@ -99,6 +94,6 @@ describe("issue 701: held Hub comments in the bell", () => {
       "bell.m.hubNoAnswer",
     ];
     for (const k of keys)
-      for (const src of [en, es, ja]) expect(src).toContain(`"${k}":`);
+      for (const t of tables) expect(Object.keys(t)).toContain(k);
   });
 });
