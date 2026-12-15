@@ -33,7 +33,9 @@ import {
   personas,
   availableOrRefuse,
 } from "./personas-cli.js";
-import { pinnedPersona, recordedPersonaFields } from "./persona-pin.js";
+import type { Perms } from "./launch-perms.js";
+import { hubSkillsAtLaunch } from "./skills-at-launch.js";
+import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
   type AgentRecord,
@@ -70,7 +72,6 @@ import {
 } from "../shared/agents/sandbox.js";
 import {
   type AgentSigning,
-  agentGitEnv,
   signingKeyAddLine,
 } from "../shared/agents/git-signing.js";
 import {
@@ -357,21 +358,17 @@ export async function startSession(
 }> {
   if (old?.exited) await c.forget(old.ref.id);
   const cfgNow = d.agentsConfig();
-  const hold = agentEnvHold(
-    d,
-    cfgNow.envHold,
-    launch.rec.id,
-    launch.rec.workspace,
-  );
+  const id = launch.rec.id;
+  const hold = agentEnvHold(d, cfgNow.envHold, id, launch.rec.workspace);
   const signIn = await d.agentSignIn(
     launch.tokenEnv,
     launch.rec.runtime,
     launch.rec.cwd,
   );
-  const gh = await withAgentSecrets(signIn, hold.own, d);
+  const gh = await withAgentSecrets(signIn, hold.own, d, id);
   const tty = d.stdout.isTTY;
   const minted = mintActorToken(d.stateDir(), {
-    agentId: launch.rec.id,
+    agentId: id,
     workspace: launch.rec.workspace,
     grants: launch.grants,
     sessionName: launch.rec.sessionName,
@@ -383,24 +380,20 @@ export async function startSession(
   let signing: AgentSigning | undefined;
   let signingWarning: string | undefined;
   try {
-    const tokenFile = writeActorTokenFile(
-      d.stateDir(),
-      launch.rec.id,
-      minted.token,
-    );
+    const tokenFile = writeActorTokenFile(d.stateDir(), id, minted.token);
     try {
-      signing = d.agentSigning(launch.rec.cwd);
-      hold.own.push(...Object.keys(agentGitEnv(signing, gh.pairs)));
+      signing = d.agentSigning(launch.rec.cwd, id);
+      hold.own.push(...Object.keys(d.agentCommitEnv(signing, gh.pairs, id)));
       if (signing?.made)
-        signingWarning = `${launch.rec.id} signs its commits with the agents' new SSH key. GitHub shows them Verified once you add it: ${signingKeyAddLine(signing)}`;
+        signingWarning = `${id} signs its commits with the agents' new SSH key. GitHub shows them Verified once you add it: ${signingKeyAddLine(signing)}`;
     } catch (e) {
-      signingWarning = `${launch.rec.id}'s commits can't be signed with the agents' key: ${e instanceof Error ? e.message : String(e)}`;
+      signingWarning = `${id}'s commits can't be signed with the agents' key: ${e instanceof Error ? e.message : String(e)}`;
     }
-    rewriteEnvHold(d, launch.rec.id, hold, agentGitEnv(signing, gh.pairs));
+    rewriteEnvHold(d, id, hold, d.agentCommitEnv(signing, gh.pairs, id));
     legacy =
       launch.existing === true &&
       isFromBefore(launch.rec as AgentRecord) &&
-      !sandboxSetByPerson(d.agentsConfig(), launch.rec.id);
+      !sandboxSetByPerson(d.agentsConfig(), id);
     box = legacy
       ? {
           applied: false,
@@ -410,23 +403,23 @@ export async function startSession(
         }
       : (() => {
           removeSessionTmp(launch.rec.sessionTmp, d.sessionTmpBase);
-          if (sandboxSetting(d.agentsConfig(), launch.rec.id)) {
+          if (sandboxSetting(d.agentsConfig(), id)) {
             try {
               sessionTmp = d.sessionTmp();
             } catch {
               sessionTmp = undefined;
             }
           }
-          const w = d.agentSandbox(launch.argv, launch.rec.id, sessionTmp);
+          const w = d.agentSandbox(launch.argv, id, sessionTmp);
           if (!w.applied) {
             removeSessionTmp(sessionTmp, d.sessionTmpBase);
             sessionTmp = undefined;
           }
           return w;
         })();
-    if (!box.applied && sandboxRequired(d.agentsConfig(), launch.rec.id))
+    if (!box.applied && sandboxRequired(d.agentsConfig(), id))
       throw refused(
-        `agents start: ${launch.rec.id} needs the agent sandbox (agents.sandbox: required), and it can't apply here: ${box.reason ?? "no sandbox"}`,
+        `agents start: ${id} needs the agent sandbox (agents.sandbox: required), and it can't apply here: ${box.reason ?? "no sandbox"}`,
         [`\`${d.cli} agents doctor\` shows why.`],
         409,
       );
@@ -449,10 +442,13 @@ export async function startSession(
             d.env,
             { envPassthrough: launch.passthrough, launchEnv: launch.launchEnv },
             launch.env,
-            launch.rec.id,
+            id,
             tokenFile,
             launch.binDir ? [launch.binDir] : [],
-            { ...agentGitEnv(signing, gh.pairs), ...box.env },
+            {
+              ...d.agentCommitEnv(signing, gh.pairs, id),
+              ...box.env,
+            },
             signIn.env,
             hold,
           ),
@@ -469,7 +465,7 @@ export async function startSession(
       .catch((e: unknown) => capOrThrow(d, e, projectCap));
   } catch (e) {
     revokeActorToken(d.stateDir(), minted.key);
-    removeActorTokenFile(d.stateDir(), launch.rec.id);
+    removeActorTokenFile(d.stateDir(), id);
     removeSessionTmp(sessionTmp, d.sessionTmpBase);
     throw e;
   }
@@ -591,7 +587,7 @@ export function launchInput(
   model: string | undefined,
   bin?: string,
   only?: readonly string[],
-  perms: { permission?: PermissionIntent; allow?: string[] } = {},
+  perms: Perms = {},
   runtimeId?: string,
 ): LaunchInput {
   const grants = only ? [...only] : (cfg.agents[id]?.grants ?? []);
@@ -695,6 +691,7 @@ export function launchInput(
     })(),
     rotateAfter: after,
     ...skillPacksFor(d, cfg, persona, id, runtimeId),
+    ...hubSkillsAtLaunch(d, cfg, persona, ws, runtimeId, perms.skillsOff),
     ...(perms.permission ? { permission: perms.permission } : {}),
     ...(perms.allow?.length ? { allow: [...perms.allow] } : {}),
     ...(isServerScope(ws) ? { denToolsAllowed: true } : {}),
@@ -898,6 +895,7 @@ export interface StartRequest {
   folder?: string;
   strict?: boolean;
   repo?: string | null;
+  skillsOff?: string[];
 }
 
 export function workspacePermissionOf(
@@ -1078,8 +1076,7 @@ export async function startAgent(
   const cfg = agentsConfig(d);
   const all = personas(d, cfg, ws);
   const relaunched = more.rotations && readRecord(d.stateDir(), req.id!);
-  const persona =
-    pinnedPersona(d.stateDir(), relaunched) ?? all.get(req.persona);
+  const persona = personaFor(d, relaunched || null, all, req.persona);
   if (!persona)
     throw usage(
       `${where}: no persona "${req.persona}" (personas: ${[...all.keys()].sort().join(", ")})`,
@@ -1134,6 +1131,7 @@ export async function startAgent(
       {
         ...(ch.permission ? { permission: ch.permission } : {}),
         ...(rt.permissions ? { allow } : {}),
+        ...(req.skillsOff ? { skillsOff: req.skillsOff } : {}),
       },
       rt.id,
     );
@@ -1199,6 +1197,7 @@ export async function startAgent(
               ...(ch.overrides.length ? { overrides: ch.overrides } : {}),
               ...subagentsField(rt, persona, cfg),
               skillPackDirs: (input.skillPacks ?? []).map((x) => x.dir),
+              ...(req.skillsOff?.length ? { skillsOff: req.skillsOff } : {}),
               workspace: ws,
               cwd: input.worktree,
               ...linkFields(d, ws, input.worktree, req.repo, prev),

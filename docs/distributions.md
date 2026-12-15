@@ -1120,7 +1120,7 @@ a password is stored, loads it from the vault (a page view alone never
 wakes the vault), and only then shows the password field, always on top,
 even over a dialog. After the password, the action runs again.
 
-Settings › Command line › Admin password says whether it is saved ("Saved
+Settings › Access › Admin password says whether it is saved ("Saved
 in 1Password", "Saved for this session" or "Not saved"), with **Forget**:
 `POST /api/sudo-password/forget` drops the password the server holds and,
 when this server saved it to the vault or loaded it from there, clears the
@@ -2254,6 +2254,43 @@ key. Without the new keys nothing
 changes: `/api/orgs` is byte for byte what 0.2.7 answered. They need Den
 0.2.8 or later.
 
+## A stack's database and branches
+
+A stack's named volumes follow its namespace, not the checked-out branch, so
+a branch with new migrations changes the same database. Name the database in
+the manifest's `compose` block (or in the stack's config) and Den checks it
+before the app starts, on `stack up` and `stack restart`:
+
+```yaml
+compose:
+  database:
+    service: db # holds the data
+    stamp: [psql, -Atc, "select version_num from alembic_version"]
+    known: { service: app, run: [list-revisions, --all] }
+    heads: { service: app, run: [list-revisions, --heads] }
+```
+
+- `stamp` runs in `service`. Print one revision per line. On a fresh
+  database exit 0 and print nothing, also when the version table is missing.
+- `known` prints every revision the checkout knows, `heads` the newest. Both
+  run in a one-off container with no dependencies and the entrypoint replaced
+  by `run`, so a migrating entrypoint can't run.
+
+| Den finds | It does |
+|---|---|
+| a stamp the checkout doesn't know | does not start, on any branch |
+| a stamp or a revision list it can't read | does not start |
+| a non-default branch with new migrations | warns, then starts |
+| a fresh database | starts |
+
+A warned branch can still change the database. To get back from a refused
+start: check out the branch that has the revision, repair the database with
+`stack exec`, or give the project its own `stack_namespace`.
+
+Den starts the database service only to read it, and puts it back if the
+start is refused. It never removes a volume. A running app that reloads on a
+branch switch is not checked, because no Den command runs.
+
 ## Stack namespaces
 
 A repo's compose stack runs as the Compose project `<stack>-<workspace>`,
@@ -2427,6 +2464,41 @@ Recipes run from the distribution root (reports and staged tests land there)
 and reach Den's files through `$(DEN_ENGINE)`. `make help` lists the main
 targets; define your own `help` by setting `DEN_OWN_HELP := 1` before the
 include. Add your own targets below it.
+
+### What `<prefix>-setup` installs
+
+`make <prefix>-setup` first checks the tools your repos need, then runs
+`den setup`. Den's own `make setup` runs the same step
+(`scripts/setup-deps.ts`). The tools are:
+
+- `git` and `gh`, always;
+- Docker when a repo needs it: OrbStack on a Mac, else a link to Docker
+  Desktop;
+- the CLI for `secrets.provider`;
+- every tool a repo manifest declares under `tools`:
+
+```yaml
+name: shop
+tools:
+  - bin: aws # the command that must be on PATH
+    brew: awscli # optional: a formula from Homebrew's own taps
+    url: https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
+```
+
+On a Mac with Homebrew it asks once for each missing tool and runs
+`brew install`. Elsewhere, after a no, or with no terminal, it prints the
+link. It never uses sudo. It then checks `gh auth status` and the secrets
+backend, and offers `gh auth login` or the setup-secrets step. With
+everything ready it asks nothing. Manifests are read from the distribution's
+root and `manifests/` folder and from each registered repo; `den setup` runs
+the check again after cloning, so a new clone's tools count.
+
+Last, it starts the web server in the background on `web.port` (7777 if
+unset), opens no browser, and prints the address and the local URL once it
+answers. A server of this Den already there is left running. If another
+program holds the port, it names the port and the program and stops: it never
+kills anything and never picks another port, because the address points at
+this one.
 
 ## Two roots
 
@@ -3031,9 +3103,11 @@ With the service installed, `web` works through launchd. `web restart`
 restarts the job (`launchctl kickstart -k`) and names its new pid and the
 service's log. `web up` starts the job when it isn't answering. `web down`
 refuses, because launchd would only start it again: use `service
-uninstall` to stop it. Under `always`, restarting needs sudo, so `web
-restart` prints the `sudo launchctl kickstart -k system/<label>` line for
-you to run.
+uninstall` to stop it. Under `always`, `launchctl kickstart` needs sudo, so
+`web restart` ends the job's own process instead and launchd starts it again
+(the job runs as you). An update and `den_restart_server` restart the same way.
+Only when that process can't be signalled does `web restart` print the `sudo
+launchctl kickstart -k system/<label>` line for you to run.
 
 ### Login or always
 
@@ -3264,6 +3338,16 @@ keeps the version manager's and warns. `DEN_SERVICE_NODE` names the node
 outright. `service status` exits 1 when the installed node no longer exists.
 Re-run `install` after changing node versions or upgrading Den. Keep the
 label stable: it is how launchd knows the service.
+
+### The command on your PATH
+
+`den create` and `service install` put the CLI's own name (`den`, or your
+distribution's) on your `PATH`, so it runs from any folder. It is a
+two-line script, in `~/.local/bin` when that is on your `PATH`, else in
+`/opt/homebrew/bin` or `/usr/local/bin`. It never uses sudo. A file of that
+name it didn't write is left alone, and it says so. When none of those is on
+your `PATH`, it writes to `~/.local/bin` and prints the line to add.
+`DEN_CLI_LINK=off` skips it.
 
 ## MCP server
 
@@ -3717,6 +3801,12 @@ notifications list` still lists it. A row's ⊘ turns its kind off after
   put in the bell in an hour. The next is refused (429) until the oldest
   is an hour old. `notifications.hub_poll_seconds` (default 60; 10 to
   3600, or 0 for never): how often Den reads Hub's notifications.
+  `notifications.dialog_minutes` (default 5, 1 to 1440): how long an agent's
+  terminal may show a list of choices, with no turn, before the bell says that the
+  agent needs you. Several stuck agents make one entry that links each. The
+  entry keeps the screen (secrets redacted, at most 4000 characters) for you;
+  agents never see it. It is a Setting under Notifications. It only watches
+  a CLI whose input box Den knows (Claude today).
 - `GET /api/notifications` is the bell; `POST /api/notifications/read`,
   `/clear`, `/mute` and `/looking` change it, for people only. An agent
   reads it with `notifications_list` and changes nothing in it.
@@ -4075,7 +4165,9 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   check), pulls it fast-forward only, and never moves it. With no
   maintainer every Den follows, and Den says so once.
   `server_agent.role: follower` in `user.yml` stays as an override to
-  follower. With `self_update: ask` one held "update Den to
+  follower. A follower's `server_agent.team_version` (user.yml, Settings
+  row "When the maintainer moves this Den to a new version") is `notify`, `ask`
+  (the default), `auto` or `off`; the bell names who moved the pin. With `self_update: ask` one held "update Den to
   X" waits for the person (24 hours) and the bell says X is out, once per
   version. With `auto` Den runs `den_update` at a quiet moment: the
   server agent not mid-turn, no Allow open, no update under way; busy, it
@@ -4154,10 +4246,10 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   in a row: a log line and one bell item, which says when the server
   agent is waiting on your Allow. A version that rolled back here is not tried
   again; a newer one is. A failed update and a rollback each put a notice
-  in the bell. A Den run from a checkout is skipped. Settings › Server ›
+  in the bell. A Den run from a checkout is skipped. Settings › Updates ›
   New versions sets `self_update` (a person's only). Doctor's "New
   versions" line (`doctor --json`: check `self_update`) and Settings ›
-  Server › Update checks say its value, where it came from (`user.yml`,
+  Updates › Update checks say its value, where it came from (`user.yml`,
   the org config not yet copied, or the default), and the last and next
   check (`server-agent/update/check.json` in the state folder).
 - **Where it lives.** On a fresh Den (no repo in any project yet), the
@@ -5269,7 +5361,7 @@ Which key, at each agent start:
 
 | `agents.git`          | Your git signs commits | The agent signs with              |
 | --------------------- | ---------------------- | --------------------------------- |
-| `signing: off`        | either                 | nothing (git as it is)            |
+| `signing: off`        | either                 | nothing: commits are unsigned     |
 | `signing_key: <path>` | either                 | that key                          |
 | unset                 | yes                    | the install's own key (made once) |
 | unset                 | no                     | nothing: nothing changes          |
@@ -5295,7 +5387,7 @@ read it, and `<cli> doctor` says so.
 ```yaml
 agents:
   git:
-    signing: on # or off: agents' commits are left as git makes them
+    signing: on # or off: agents' commits and tags are unsigned
     signing_key: ~/.ssh/den_agents # absolute, or ~/; no passphrase
 ```
 
@@ -5324,6 +5416,20 @@ gh ssh-key add ~/.ssh/den_agents.pub --type signing --title "Den agents"
 `gh` needs the `admin:ssh_signing_key` scope for it
 (`gh auth refresh -s admin:ssh_signing_key`). An agent called `git` (an
 `agents.git` block with only `grants`) is still an agent.
+
+Setting up a machine account for agents, and giving one agent its own:
+[agents-machine-account.md](agents-machine-account.md).
+
+An agent's commits are signed with the agents' key. Their name and email are
+`agents.github.name` and `.email`, else `agents.git`'s; where none is set,
+git's own name and email for the repo or the person are kept, so GitHub shows
+the commit as Verified when the agents' key is on the person's account. An
+agent's git refuses a signature with any other key before the
+commit exists (code `agent_unknown_signing_key`), GPG included, and
+`<cli> doctor` warns about a repo whose own config turns commit signing on
+while agents have no key (`agents:commit-key:<repo>`). With `agents.git.signing: off`, agents'
+commits and tags are unsigned, whatever the repo's config says, and an
+asked-for signature is refused; the name and email still apply.
 
 The key in force is `agents.git.signing_key`, else the install's own key
 once an agent start has made it. Den's own pin commits sign with the same
@@ -6055,16 +6161,20 @@ sessions. An agent is standing when its persona has `standing: true`, or it
 leads or belongs to a Hub group on this install, or it is its project's point
 of contact. Every other agent is a worker.
 
-A worker ends when every pull request it owns is merged or closed and it has
-been idle for 10 minutes. It is not done while a branch in its folder, or in a
+Den ends no worker over its pull requests unless `on_pr_merged` is `true`; it
+is off by default. With it on, a worker ends when every pull request it owns is
+merged or closed and it has been idle for 10 minutes. It is not done while a branch in its folder, or in a
 worktree it added, has uncommitted changes or commits in no merged pull
-request, or while a gate run of its own is queued or running. It owns a pull request whose head branch is checked
+request, while a gate run of its own is queued or running, or while it has
+saved work: a handoff with items left, a message to deliver, a question to you
+or a watch it asked for. It owns a pull request whose head branch is checked
 out in the folder it runs in (never the default branch or `next/queue`), and
 one its own `gh pr create` made. A pull request it only reads or comments on
 doesn't count. Den looks at GitHub every 5 minutes and stops a worker only
 between turns with no background work running. The conversation is kept, and a
-worker you resume stays up. `on_pr_merged: false` keeps a worker running. A
-worker still rotates after compactions.
+worker you resume stays up. An agent Den ended is marked "ended by Den" in the
+list, apart from one a person stopped. Removing an agent with saved work asks
+first and names what would be lost. A worker still rotates after compactions.
 
 A project has at most one point of contact. A person sets it with
 `agents poc <id> -w <project>` and clears it with
@@ -6072,22 +6182,16 @@ A project has at most one point of contact. A person sets it with
 comment or a held decision sent while a standing agent's session is being
 swapped waits and reaches the new session.
 
-A worker ends when the pull request it opened merges or closes. Den looks at
-GitHub every 5 minutes, waits 10 minutes more so the agent can report, and
-stops it only between turns with no background work running. The
-conversation is kept, and a worker you resume stays up. `on_pr_merged: false`
-keeps a worker running. A worker still rotates after compactions.
-
 **Settings.** Six keys:
 
-| Key                 | Values                 | Default |
-| ------------------- | ---------------------- | ------- |
-| `after_compactions` | 1 to 100, or `never`   | 3       |
-| `on_due`            | `auto`, `ask` or `off` | `auto`  |
-| `on_pr_merged`      | `true` or `false`      | `true`  |
-| `after_context_tokens` | 20000 to 2000000, or `never` | 150000 |
-| `daily_hour`        | 0 to 23, or `off`    | `off`   |
-| `relaunch_gap_minutes` | 1 to 1440         | 30      |
+| Key                    | Values                       | Default |
+| ---------------------- | ---------------------------- | ------- |
+| `after_compactions`    | 1 to 100, or `never`         | 3       |
+| `on_due`               | `auto`, `ask` or `off`       | `auto`  |
+| `on_pr_merged`         | `true` or `false`            | `false` |
+| `after_context_tokens` | 20000 to 2000000, or `never` | 150000  |
+| `daily_hour`           | 0 to 23, or `off`            | `off`   |
+| `relaunch_gap_minutes` | 1 to 1440                    | 30      |
 
 Den relaunches an agent by itself at most once per
 `relaunch_gap_minutes`; a rotation due sooner waits, with one bell entry.
@@ -6592,7 +6696,7 @@ How the watcher paces itself:
   whatever its checks say, and its agent is told why. This catches a check
   that never reports.
 
-These seven are Settings › Server rows, a person's only
+These seven are Settings › GitHub rows, a person's only
 (`<cli> config github.watch_interval_seconds=60`). `<cli> doctor` and
 `<cli> github status` show one line: the calls left, the reset time, the
 open and queued watches, the oldest open watch's age, the cap now and the

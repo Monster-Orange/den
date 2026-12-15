@@ -151,6 +151,7 @@ async function open(
     viewport: { width, height },
   });
   const p = await ctx.newPage();
+  await p.route("**/api/changelog", (r) => r.fulfill({ json: [] }));
   await p.route("**/api/hub/groups*", (r) =>
     r.fulfill({
       contentType: "application/json",
@@ -185,10 +186,6 @@ async function open(
         : `/agents?open=${sids.join(",")}&layout=${layout}`),
   );
   await p.waitForSelector("[data-by-switch]");
-  await p
-    .getByRole("button", { name: "Got it" })
-    .click({ timeout: 3000 })
-    .catch(() => {});
   await p.waitForFunction(
     (n) => document.body.textContent!.includes(n),
     path ? SOUTH[1] : IDS[1],
@@ -211,13 +208,78 @@ const skip = () =>
 
 describe("the agents page's list", () => {
   for (const engine of ENGINES)
+    it(`${engine}: a view pressed with the keyboard keeps focus on its button (issue 2795)`, async () => {
+      if (skip()) return;
+      const p = await open(engine, 1280, "project");
+      try {
+        for (const view of ["group", "need"]) {
+          const button = `[data-by-switch] button[data-by="${view}"]`;
+          await p.focus(button);
+          await p.keyboard.press("Enter");
+          await p.waitForSelector(`${button}[aria-pressed="true"]:enabled`);
+          expect(
+            await p.evaluate(() => {
+              const at = document.activeElement as HTMLElement | null;
+              return {
+                inSwitch: !!at?.closest("[data-by-switch]"),
+                by: at?.dataset.by ?? null,
+              };
+            }),
+          ).toEqual({ inSwitch: true, by: view });
+        }
+      } finally {
+        await p.context().close();
+      }
+    }, 120_000);
+  for (const engine of ENGINES)
+    it(`${engine}: Other groups stays open across a reload, under its own key (issue 2293)`, async () => {
+      if (skip()) return;
+      const p = await open(engine, 1280, "group");
+      try {
+        await p.route("**/api/hub/groups*", (r) =>
+          r.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify({
+              ok: true,
+              state: "ok",
+              rule: "",
+              groups: [
+                ...GROUPS,
+                { ...GROUPS[1], slug: "elsewhere", lead: null, members: [] },
+              ],
+              hub: "https://hub.example.test/acme",
+              groupsUrl: "https://hub.example.test/acme/groups",
+            }),
+          }),
+        );
+        const fold = "details[data-groups-other]";
+        const kept = () =>
+          p.evaluate(() => ({
+            other: localStorage.getItem("den-agents-other-groups-open"),
+            stopped: localStorage.getItem("den-agents-stopped-open"),
+          }));
+        await p.reload();
+        await p.waitForSelector(`${fold}:not([open])`);
+        const before = await kept();
+        await p.click(`${fold} > summary`);
+        await p.waitForSelector(`${fold}[open]`);
+        expect(await kept()).toEqual({ other: "1", stopped: before.stopped });
+        await p.reload();
+        await p.waitForSelector(`${fold}[open]`);
+      } finally {
+        await p.context().close();
+      }
+    }, 60_000);
+
+  for (const engine of ENGINES)
     it(`${engine}: the view switch is centred above the list, the layout switch's size`, async () => {
       if (skip()) return;
       const p = await open(engine, 1280, "group");
       try {
         const m = await p.evaluate(() => {
           const sw = document.querySelector("[data-by-switch]")!;
-          const box = sw.parentElement!.getBoundingClientRect();
+          const list = document.getElementById("agl")!;
+          const box = list.getBoundingClientRect();
           const r = sw.getBoundingClientRect();
           const by = sw.querySelector("button")!;
           const lay = document.querySelector("[data-layouts] button")!;
@@ -407,8 +469,9 @@ describe("the agents page's list", () => {
       try {
         const m = await p.evaluate(() => {
           const el = document.getElementById("agl")!;
-          const top = el.getBoundingClientRect().top - el.scrollTop;
-          const border = el.offsetHeight - el.clientHeight;
+          const card = document.getElementById("aglc")!;
+          const top = card.getBoundingClientRect().top - el.scrollTop;
+          const border = card.offsetHeight - card.clientHeight;
           const running = Array.from(
             el.querySelectorAll('button[data-kind][data-state="running"]'),
           );

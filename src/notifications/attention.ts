@@ -57,11 +57,10 @@ export function typingHeld(
 
 export function deliveryHeld(
   why: ReadonlyMap<string, string>,
-  approvalActors: Iterable<string>,
   paused: Iterable<string> = [],
 ): Set<string> {
   const asked = new Map([...why].filter(([, w]) => w !== "asked"));
-  return typingHeld(asked, approvalActors, paused);
+  return typingHeld(asked, [], paused);
 }
 
 export interface AttentionDeps {
@@ -194,6 +193,11 @@ export class Attention {
 
   waitingNow(): Map<string, WaitingWhy> {
     return new Map([...this.waiting].map(([a, w]) => [a, w.why]));
+  }
+
+  waitingKind(agent: string): WaitingWhy | "ask-dialog" | undefined {
+    const w = this.waiting.get(agent);
+    return w?.why === "asked" && w.dialog ? "ask-dialog" : w?.why;
   }
 
   statusNow(): Map<string, StatusState> {

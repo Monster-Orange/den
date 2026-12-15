@@ -116,11 +116,12 @@ describe("issue 2647: a notice is never left in the box", () => {
     expect([t.submitted.length, t.box()]).toEqual([1, ""]);
   }, 60_000);
 
-  it("the text never shows: Den takes it out again, and a later try sends one copy", async () => {
+  it("the text never shows: Den sends no key blind, and a later try sends the one copy", async () => {
     const t = await terminal({ drawAfterMs: null });
     expect(await t.send()).toBe(false);
+    expect([t.erases(), t.presses()]).toEqual([0, 0]);
     t.flush();
-    expect([t.box(), t.submitted.length]).toEqual(["", 0]);
+    expect(t.submitted).toHaveLength(0);
     await settle();
     const done = t.send();
     const pump = setInterval(t.flush, 100);

@@ -2,8 +2,10 @@ import { execFile } from "child_process";
 import * as os from "os";
 import { agentGithubEnv, readAgentGithub } from "../secrets/agent-github.js";
 import { applyEnvHold, DEFAULT_ENV_HOLD } from "../shared/agents/env-hold.js";
+import { listRecords } from "../shared/agents/records.js";
 import { withSessionPath } from "../shared/agents/runtimes.js";
-import { readUserConfig } from "../shared/den-config.js";
+import { readUserConfig, type UserConfig } from "../shared/den-config.js";
+import { getStateDir } from "../shared/paths.js";
 import type { OnboardCheck } from "./doctor-onboard.js";
 
 export const GITHUB_ACCESS_SETTINGS_LINK = "/settings?q=github";
@@ -129,22 +131,57 @@ export function githubAccountCheck(a: GithubAccount): OnboardCheck {
   };
 }
 
+function ownIdentityIds(user: UserConfig): string[] {
+  const all: unknown = user.agents?.github_agents;
+  return typeof all === "object" && all !== null ? Object.keys(all) : [];
+}
+
+function unknownAgentCheck(agentId: string): OnboardCheck {
+  return {
+    id: `agents:github:${agentId}`,
+    status: "warn",
+    code: "unknown_agent",
+    detail: `agents.github_agents.${agentId}: no agent has this id, so this identity is unused`,
+  };
+}
+
 export async function githubIdentityRows(
   env: NodeJS.ProcessEnv = process.env,
+  readUser: () => UserConfig = readUserConfig,
 ): Promise<{ checks: OnboardCheck[]; lines: string[] }> {
-  let source: string | undefined;
+  const row = async (agentId?: string): Promise<OnboardCheck> => {
+    let source: string | undefined;
+    try {
+      source = readAgentGithub(readUser(), agentId).token;
+    } catch {
+      source = "";
+    }
+    const check = githubAccountCheck(await agentGithubAccount({ source, env }));
+    return agentId === undefined
+      ? check
+      : {
+          ...check,
+          id: `agents:github:${agentId}`,
+          detail: `${agentId}, its own identity: ${check.detail}`,
+        };
+  };
+  let ids: string[] = [];
   try {
-    source = readAgentGithub(readUserConfig()).token;
+    ids = ownIdentityIds(readUser());
   } catch {
-    source = "";
+    ids = [];
   }
-  const check = githubAccountCheck(await agentGithubAccount({ source, env }));
+  const known = new Set(
+    ids.length ? listRecords(getStateDir()).map((r) => r.id) : [],
+  );
+  const checks = await Promise.all([
+    row(),
+    ...ids.map((id) => (known.has(id) ? row(id) : unknownAgentCheck(id))),
+  ]);
   return {
-    checks: [check],
-    lines: [
-      check.settings
-        ? `${check.detail} (Settings › Secrets: ${check.settings})`
-        : check.detail,
-    ],
+    checks,
+    lines: checks.map((c) =>
+      c.settings ? `${c.detail} (Settings › Secrets: ${c.settings})` : c.detail,
+    ),
   };
 }

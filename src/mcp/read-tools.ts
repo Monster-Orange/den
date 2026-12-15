@@ -24,6 +24,7 @@ import {
 } from "./tool-context.js";
 import { readFeatures } from "../shared/read-features.js";
 import { z } from "zod";
+import { product } from "../shared/product.js";
 import { NAME_RE } from "./action-tools.js";
 import { Refusal, assertLogsEnv } from "../ui/mcp/guards.js";
 import {
@@ -43,6 +44,7 @@ import {
 import * as path from "path";
 import { getStateDir } from "../shared/paths.js";
 import { GatePriorityRefused, GateYieldRefused } from "../gate/store.js";
+import { askUnlessOverrun } from "../gate/own-overrun.js";
 import { getApproval } from "./approval-ask.js";
 import { GITHUB_WATCH_TOOLS } from "./github-watch-tools.js";
 import {
@@ -380,9 +382,9 @@ export const READ_TOOLS: DenTool[] = [
         );
       let e;
       try {
-        e = store.ask({
+        e = askUnlessOverrun(store, {
           kind,
-          who: `${ctx.scope?.actor ?? "an agent"} · ${ctx.scope?.workspace ?? "no project"}`,
+          who: `${product().title} · ${ctx.scope?.workspace ?? "no project"} · ${ctx.scope?.actor ?? "an agent"}`,
           label: (str(a.label) ?? "tests").slice(0, 120),
           pid: process.pid,
           ...(typeof a.estimate_minutes === "number"

@@ -1,9 +1,9 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
+import { syncEdgeRoutes } from "../../edge/live-sync.js";
 import {
-  beginWatch,
-  routeLoadedProbe,
+  beginRouteWatch,
   settleWatches,
   type RouteWatch,
 } from "../../edge/provider-check.js";
@@ -11,7 +11,7 @@ import {
   clearRejected,
   setAsideBeforeWrite,
 } from "../../edge/rejected-routes.js";
-import { edgeDomains, edgeNames, routeHost } from "../../edge/render.js";
+import { edgeNames } from "../../edge/render.js";
 import type { EdgeConfig } from "../../edge/types.js";
 import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { routeHeader } from "./claims.js";
@@ -43,6 +43,7 @@ export function writeStackRoutes(
   if (!Object.keys(s.routes).length) {
     fs.rmSync(file, { force: true });
     clearRejected(ctx.edge.stateDir, path.basename(file));
+    if (!batch) syncEdgeRoutes(ctx.edge);
     return;
   }
   const project = projectName(s.name, ctx.workspace);
@@ -54,19 +55,12 @@ export function writeStackRoutes(
   });
   const cert = stackCertificate(ctx.edge, s.name, project);
   const container = edgeNames(ctx.edge.org).container;
-  const watch = beginWatch({
-    stateDir: ctx.edge.stateDir,
+  const watch = beginRouteWatch(
+    ctx.edge,
     container,
-    file: path.basename(file),
-    probe: routeLoadedProbe(
-      ctx.edge,
-      routeHost(
-        `${Object.keys(s.routes).sort()[0]}.${s.name}`,
-        edgeDomains(ctx.edge)[0],
-      ),
-      container,
-    ),
-  });
+    path.basename(file),
+    `${Object.keys(s.routes).sort()[0]}.${s.name}`,
+  );
   writeFileAtomic(
     file,
     (ctx.edge.managed === false
@@ -77,6 +71,7 @@ export function writeStackRoutes(
   );
   if (batch) batch.push(watch);
   else {
+    syncEdgeRoutes(ctx.edge);
     const [rejected] = settleWatches([watch]);
     if (rejected) throw rejected;
   }

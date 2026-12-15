@@ -53,6 +53,15 @@ export const DEN_ACTIONS = {
       failure: "busy.setUndoF",
     },
   },
+  "agent-resume": {
+    who: "__DEN_TITLE__",
+    autoClose: true,
+    keys: {
+      working: "busy.agResW",
+      success: "busy.agResS",
+      failure: "busy.agResF",
+    },
+  },
   "gate-end": {
     who: "__DEN_TITLE__",
     autoClose: true,
@@ -286,6 +295,24 @@ export const DEN_ACTIONS = {
       working: "co.dis.w",
       success: "co.dis.done",
       failure: "co.dis.fail",
+    },
+  },
+  "coach-unapply": {
+    who: "Den",
+    autoClose: true,
+    keys: {
+      working: "co.unap.w",
+      success: "co.unap.done",
+      failure: "co.ap.undoFail",
+    },
+  },
+  "coach-tell": {
+    who: "Den",
+    autoClose: true,
+    keys: {
+      working: "co.tell.w",
+      success: "co.tell.done",
+      failure: "co.tell.fail",
     },
   },
   "coach-undismiss": {

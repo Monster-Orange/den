@@ -17,6 +17,25 @@ import type { AgentsResolved } from "./agent-ops.js";
 import { planPersonaCopyAll } from "./hub-persona-copy-all.js";
 import { personas } from "./personas-cli.js";
 import { agentsConfig } from "./rows-cli.js";
+import { offeredSkills } from "./skills-at-launch.js";
+
+function skillsOffered(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  d: AgentsResolved,
+): void {
+  const q = new URL(req.url ?? "", "http://den").searchParams;
+  const ws = q.get("workspace") ?? "";
+  const persona = personas(d, agentsConfig(d), ws).get(q.get("persona") ?? "");
+  if (!d.workspaceExists(ws) || !persona) {
+    sendJson(res, { ok: false, code: "unknown_persona" }, 404);
+    return;
+  }
+  sendJson(res, {
+    ok: true,
+    ...offeredSkills(d, agentsConfig(d), persona, ws, q.get("runtime") ?? ""),
+  });
+}
 
 export const COPY_TO_HUB_PATH = /^\/api\/personas\/([^/]+)\/copy-to-hub$/;
 
@@ -67,7 +86,8 @@ export async function hubPersonaRoute(
 ): Promise<boolean> {
   const copied = COPY_TO_HUB_PATH.exec(pathname);
   const planning = pathname === "/api/hub/personas/copy-all";
-  const reads = planning || pathname === "/api/hub/personas";
+  const offers = pathname === "/api/hub/skills/offered";
+  const reads = planning || offers || pathname === "/api/hub/personas";
   if (!copied && !reads && pathname !== "/api/hub/personas/read") return false;
   const method = req.method ?? "GET";
   if (reads ? method !== "GET" && method !== "HEAD" : method !== "POST") {
@@ -84,7 +104,8 @@ export async function hubPersonaRoute(
     if (planning) {
       const plan = await planPersonaCopyAll(deps());
       sendJson(res, plan, plan.ok ? 200 : STATUS[plan.code as CopyCode]);
-    } else if (copied)
+    } else if (offers) skillsOffered(req, res, deps());
+    else if (copied)
       await copy(req, res, decodeURIComponent(copied[1]), deps());
     else {
       if (!reads) await refreshHubPersonas();

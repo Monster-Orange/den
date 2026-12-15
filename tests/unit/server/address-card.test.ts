@@ -23,7 +23,7 @@ function enCatalog(): Record<string, string> {
   try {
     vm.runInContext(
       fs.readFileSync(
-        path.join(PUBLIC, "../../../page-frame/ui/shell.js"),
+        path.join(PUBLIC, "i18n/en.js"),
         "utf-8",
       ),
       ctx,

@@ -13,10 +13,7 @@ import {
   UPLOAD_DEFAULTS,
   type UploadSettings,
 } from "../shared/agents/uploads.js";
-import {
-  SERVER_SCOPE,
-  isServerScope,
-} from "../shared/agents/server-agent.js";
+import { SERVER_SCOPE, isServerScope } from "../shared/agents/server-agent.js";
 import {
   personKey,
   withAgentStates,
@@ -46,11 +43,7 @@ import type {
   RotationInfo,
   RotationPolicy,
 } from "../shared/agents/rotation.js";
-import {
-  connectHost,
-  noHost,
-  type HostClient,
-} from "./client.js";
+import { connectHost, noHost, type HostClient } from "./client.js";
 import { parseSessionName } from "./names.js";
 import { sessionPaths } from "./paths.js";
 import { loadPty, type PtyLoad } from "./pty.js";
@@ -84,14 +77,13 @@ import {
   rowHelpers,
   type AgentRow,
 } from "../agents/agent-ops.js";
+import { standingOf } from "../agents/standing-row.js";
+import { marksOf, rowFacts } from "../agents/rows-facts.js";
 import type { AgentRecord, Override } from "../shared/agents/records.js";
 import { state as sessionState } from "./sessions-command.js";
 import { recordAction } from "../logs-audit/audit.js";
 import { sendJson } from "../ui/server/http-helpers.js";
-import {
-  agentOrderOf,
-  inAgentOrder,
-} from "../shared/agents/order.js";
+import { agentOrderOf, inAgentOrder } from "../shared/agents/order.js";
 import { annotateRows } from "../shared/agents/pins.js";
 import { agentHubWork } from "../hub-link/hub-delivery-service.js";
 import {
@@ -591,12 +583,9 @@ export function listedSessions(
     return set ? !set.has(repo) : false;
   };
   const ownPacks = ownAgentsConfig();
-  for (const r of agentRows(
-    mine,
-    records,
-    d.stateDir(),
-    d.rotationPolicy?.(),
-  )) {
+  const marked = marksOf(d.stateDir());
+  const policyOf = d.rotationPolicy?.();
+  for (const r of agentRows(mine, records, d.stateDir(), policyOf)) {
     const rec = records.find((x) => x.id === r.agent)!;
     const s = r.session;
     if (s) agentSessions.add(s.ref.id);
@@ -678,19 +667,22 @@ export function listedSessions(
             ...(why.has(rec.id) ? { waitingWhy: why.get(rec.id) } : {}),
           }
         : {}),
-      ...(r.trustWait && s && !s.exited
-        ? { waiting: true, waitingWhy: "trust" }
+      ...((r.trustWait || r.accountWait) && s && !s.exited
+        ? { waiting: true, waitingWhy: r.trustWait ? "trust" : "account" }
         : {}),
       ...(doing.has(rec.id) &&
       s &&
       !s.exited &&
       !waiting.has(rec.id) &&
-      !r.trustWait
+      !r.trustWait &&
+      !r.accountWait
         ? { activity: doing.get(rec.id) }
         : {}),
       ...(r.trustDeclined ? { trustDeclined: true as const } : {}),
       ...(r.handoffOnFile ? { handoffOnFile: true as const } : {}),
       ...(r.restartFailed ? { restartFailed: { ...r.restartFailed } } : {}),
+      ...standingOf(r),
+      ...rowFacts(d.stateDir(), rec, r, marked, policyOf?.(rec)?.onPrMerged),
       ...(() => {
         const w = (d.hubWork ?? agentHubWork)(rec.id);
         return w ? { hubWork: w } : {};

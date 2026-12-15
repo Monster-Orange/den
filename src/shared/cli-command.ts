@@ -1,11 +1,14 @@
 import * as fs from "fs";
 import * as net from "net";
+import * as os from "os";
 import * as path from "path";
 
 export interface CliResolveDeps {
   pathEnv?: string;
   isExecutable?: (file: string) => boolean;
   realpath?: (file: string) => string | null;
+  home?: string;
+  readHead?: (file: string) => string | null;
 }
 
 const defaultExecutable = (file: string): boolean => {
@@ -14,6 +17,21 @@ const defaultExecutable = (file: string): boolean => {
     return fs.statSync(file).isFile();
   } catch {
     return false;
+  }
+};
+const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const defaultReadHead = (file: string): string | null => {
+  try {
+    const fd = fs.openSync(file, "r");
+    try {
+      const buf = Buffer.alloc(4096);
+      const n = fs.readSync(fd, buf, 0, buf.length, 0);
+      return buf.subarray(0, n).toString("utf8");
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return null;
   }
 };
 const defaultRealpath = (file: string): string | null => {
@@ -61,13 +79,26 @@ export function cliPrefix(
   const real = deps.realpath ?? defaultRealpath;
   const bin = distributionBin(cli, distRoot, engineRoot, isExec);
   if (!bin) return cli;
+  const b = real(bin);
+  const runsBin = (f: string | null): boolean => {
+    if (!f || b === null) return false;
+    if (real(f) === b) return true;
+    const head = (deps.readHead ?? defaultReadHead)(f);
+    return (
+      head !== null &&
+      head.startsWith("#!") &&
+      new RegExp(`(^|\\s)exec\\s+"?(${esc(bin)}|${esc(b)})"?(\\s|$)`, "m").test(head)
+    );
+  };
   const hit = findOnPath(cli, deps.pathEnv ?? process.env.PATH ?? "", isExec);
-  if (hit) {
-    const a = real(hit);
-    const b = real(bin);
-    if (a !== null && a === b) return cli;
-  }
-  return bin;
+  if (hit) return runsBin(hit) ? cli : bin;
+  const home = deps.home ?? os.homedir();
+  const own = findOnPath(
+    cli,
+    [path.join(home, "bin"), path.join(home, ".local", "bin")].join(":"),
+    isExec,
+  );
+  return runsBin(own) ? cli : bin;
 }
 
 export function shellQuote(s: string): string {
@@ -123,6 +154,17 @@ export function sshUser(setting: string | undefined, osUser: string): string {
 
 export function sshLogin(target: string, user: string): string {
   return user ? `${user}@${target}` : target;
+}
+
+export function sshBlock(target: string, user: string, cmd: string) {
+  const login = sshLogin(target, user);
+  return {
+    target,
+    user,
+    name: !isIpLiteral(target),
+    login: sshCommand(login, cmd),
+    connect: cliCommand("ssh", login),
+  };
 }
 
 export function shortHostname(hostname: string): string {
@@ -186,4 +228,10 @@ export function machineNameSetting(user: {
   } catch {
     return null;
   }
+}
+
+export function sshMachineName(hostname: string): string {
+  const h = String(hostname).trim().replace(/\.$/, "");
+  const short = h.replace(/\.(localdomain|local)$/i, "");
+  return short.includes(".") ? h : `${short}.local`;
 }

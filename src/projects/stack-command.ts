@@ -10,7 +10,7 @@ import {
   type StackContext,
   resolveStackSecretEnv,
   stackDown,
-  stackDownForRestart,
+  stackRestart,
   stackHealth,
   stackLogs,
   stackPs,
@@ -228,8 +228,7 @@ export async function cmdStack(argv: string[]): Promise<void> {
               `  Warning: restarting a shared stack — this interrupts [${shared.get(n)!.join(", ")}]`,
             ),
           );
-        stackDownForRestart(ctx, stacks[n]);
-        stackUp(ctx, stacks[n], {
+        stackRestart(ctx, stacks[n], {
           build: args.includes("--build"),
           secretEnv: secrets.get(n),
         });

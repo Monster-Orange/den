@@ -696,6 +696,24 @@ never converted to HTML and back).
   links it from `opts.css`, else from beside another kit stylesheet on the
   page.
 
+## Full window
+
+`fullWindow({ attr, store, available, onShow })` from `full-window.js`: F
+enters, Esc, F or Back leaves, the address carries `?focus=1` and the choice
+is remembered. Keys are left to text fields, menus and open dialogs. It sets
+`attr` on the root; the host hides its own parts with CSS and draws its own
+button.
+
+## Sortable (issue 2546)
+
+`sortable(root, { item, handle, list, allow, onStart, onEnd, onDrop })`
+from `sortable.js`, styled by `sortable.css`. A mouse drags from the handle;
+touch drags from the handle or by a long press. A ghost follows the pointer,
+the row moves live to open the gap, the list scrolls near its edges and Esc
+puts the row back. `onDrop` gets the row, its list, the list it came from and
+its new neighbours. Hold your repaints between `onStart` and `onEnd`. It has
+no keyboard of its own: give each row Move up and Move down.
+
 ## The popover
 
 - `src/popover.js`, `src/popover.css` (exports `./popover`,
@@ -730,6 +748,57 @@ never converted to HTML and back).
   menus' (`.den-pop`): `--raised`, `--border-strong`, `--shadow`, 10px
   corners, in every theme. For a phone-width sheet, use the dialog
   instead.
+
+## The suggestions menu
+
+- `src/suggestions-menu.js`, `src/suggestions-menu.css` (exports
+  `./suggestions-menu`, `./suggestions-menu.css`): a menu that opens when a
+  person types "/" as the first character of a text box, so they pick from a
+  short list without leaving the box. The host owns the box, the rows and the
+  words; the kit owns the keys, the focus and the place.
+
+      import { wireSuggestions } from "@monster-orange/den-ui/suggestions-menu";
+      // link suggestions-menu.css after tokens.css
+      const menu = wireSuggestions(textarea, {
+        label: "Skills",                       // names the listbox
+        load: async () => rows,                // [{ id, label, sub?, end? }]
+        insert: (item) => `/${item.label} `,   // the text that goes in
+        words: { loading, none, empty, error, more,
+                 count: (n) => `${n} found`, added: (name) => `${name} added` },
+        onPick: (item) => {},
+      });
+      menu.refresh();   // the rows changed: ask `load` again
+      menu.destroy();   // take it off the box
+
+- The box keeps the focus and stays a text box (`aria-autocomplete="list"`,
+  `aria-haspopup="listbox"`, and `aria-controls` and `aria-activedescendant`
+  while it is open). It opens only for a "/" (or the full-width "／") that is
+  the first character, never in a disabled or read-only box or while an
+  input method is composing, and closes at a space, a second "/", when the
+  caret leaves the word or when the box loses focus.
+- `load` is asked once per "/", and again after an error. A late answer to an
+  earlier ask is ignored. Nothing shows for 0.3 seconds, then the loading
+  line. A failed load never says nothing matches.
+- Keys: ↓ ↑ move the highlight (round at the ends), Enter chooses the
+  highlighted row and otherwise does what it always does in the box, Esc
+  closes only the menu and keeps it closed for that "/", Alt+↓ opens it
+  again, Tab closes it without choosing, and Ctrl or Cmd + Enter closes it
+  and leaves the sending to the host. Keys pressed while composing are left
+  alone.
+- Choosing puts `insert(item)` in place of the "/" and what follows it up to
+  the caret, keeps the text after the caret, and goes through the box's
+  editing so Undo works and the host gets its `input` event. If the host
+  clears the box in script, with no `input` event, the next "/" opens it
+  again.
+- Names and descriptions are drawn as text, never HTML. At most 50 rows are
+  drawn, then `words.more`. The panel opens above the box (below, when
+  there is more room there), picks its side once, stays 8px inside the
+  viewport, closes when the box scrolls out of view and is a manual popover,
+  appended to the open dialog when the box is in one. At 600px or less, or
+  with touch, rows are at least 44px and the description sits under the
+  name. It does not use `openPopover`, which would take the focus. The box
+  must already be in the page, and in its dialog, when `wireSuggestions` is
+  called: the panel's parent is chosen then.
 
 ## The panel fold toggle, its edge strip and the switch
 
@@ -1507,6 +1576,27 @@ shows the no-screenshot words, as before.
 A report can go before the shot is there. It then goes without one, and
 Review says so (`kit.report.shotLate`). A shot only goes once the person has
 seen it on the first step, where they black out anything private.
+
+## One-time code input (DS component 15)
+
+`codeInputHtml({ id, name, label, help, length, groups, alphabet })` draws a
+code as boxes in groups with a dash between them (`[A][B][C][D] – [E][F][G][H]`).
+Underneath is one real field with `autocomplete="one-time-code"`, so autofill
+from a message, a password manager and a screen reader all see one field. It
+posts the joined code under `name`. The default alphabet is Crockford base32,
+read as the server does: any case, spaces and dashes dropped, O as 0, I and L
+as 1.
+
+`wireCodeInput(el, { onComplete, words })` does the typing: each character
+fills a box and moves on, Backspace clears, the arrows, Home and End move, and
+a paste fills from the first box. When the last character lands it calls
+`onComplete(code)` once. It gives back `{ value, focus, clear, setError,
+setBusy, disable, destroy }`. `setError(message)` clears the boxes and puts the
+keyboard back on the first; the message stays until the person types. In a
+settings dialog, a text row with `code: [3, 3]` is drawn as this input. The kit
+has no words of its own: `words.progress` ("{n} of {total} typed") and
+`words.checking` are the host's. The look is `code-input.css`; when the page
+hasn't linked it, `wireCodeInput` links it beside `tokens.css`.
 
 ## Licence
 

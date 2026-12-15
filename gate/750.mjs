@@ -1,4 +1,10 @@
 import { addTester } from "./lib/test-persona.mjs";
+import {
+  ACTIVATE_LIMIT_MS,
+  activateLine,
+  judgeActivate,
+  startWatch,
+} from "./lib/activate-watch.mjs";
 
 export const issue = 750;
 export const clauses = [
@@ -17,10 +23,28 @@ export const clauses = [
   "real Hub: hub.groups auto (the default) reads the test group from a Hub whose whoami lists groups.read",
 ];
 export const matrix = { browsers: ["chromium", "webkit"], widths: [1280, 390] };
-export const timeoutMs = 120000;
+export const WAIT_MS = {
+  testerRunning: 20000,
+  agentsRunning: 30000,
+  hubIdentity: 20000,
+  groupsRead: 20000,
+  activate: ACTIVATE_LIMIT_MS,
+  heldRestart: 30000,
+  mcpFailedPoll: 20000,
+  heldMarkPoll: 60000,
+  groupsOffSleeps: 2000 + 2000,
+};
+export const MARGIN_MS = 96000;
+export const timeoutMs =
+  Object.values(WAIT_MS).reduce((a, b) => a + b, 0) + MARGIN_MS;
 
 const AGENT = "g750-member";
+const LEAD_NAME = "Gate Member";
 const HUB = "https://hub.example.test/acme";
+export const GROUP_UI =
+  '[data-by-switch] [data-by="group"], [data-group], [data-group-none]';
+const pressed = (sw, k) => (sw ?? []).some(([b, p]) => b === k && p === "true");
+const offers = (sw, k) => (sw ?? []).some(([b]) => b === k);
 
 const groupsOk = () => ({
   ok: true,
@@ -34,12 +58,12 @@ const groupsOk = () => ({
       slug: "g750-group",
       all: "g750-group/all",
       address: "g750-group/lead",
-      lead: { name: "Gate Member", kind: "agent", agentId: AGENT, here: true },
+      lead: { name: LEAD_NAME, kind: "agent", agentId: AGENT, here: true },
       members: [
         {
           role: "build",
           address: "g750-group/build",
-          name: "Gate Member",
+          name: LEAD_NAME,
           kind: "agent",
           agentId: AGENT,
           here: true,
@@ -109,6 +133,15 @@ const skip = (why, detail) => ({
   ...(detail ? { why: detail } : {}),
 });
 
+const stepper = (ctx, where) => async (name, f) => {
+  const t0 = Date.now();
+  try {
+    return await f();
+  } finally {
+    ctx.log?.(`750 ${where}: ${name} ${Date.now() - t0} ms`);
+  }
+};
+
 async function poll(ctx, f, ms, every = 1000) {
   const end = Date.now() + ms;
   for (;;) {
@@ -118,11 +151,35 @@ async function poll(ctx, f, ms, every = 1000) {
   }
 }
 
-async function hubLeg(ctx) {
+function timedActivate(d2) {
+  const watch = d2.o?.bed ? startWatch(d2.o) : null;
+  const t0 = Date.now();
+  let code = null;
+  let seen = { controls: [], health: [], load: [] };
+  try {
+    code = d2.cli(["workspace", "activate", WS], {
+      timeout: WAIT_MS.activate,
+    }).code;
+  } finally {
+    if (watch) seen = watch.stop(t0);
+  }
+  const ms = Date.now() - t0;
+  return {
+    code,
+    ms,
+    ...seen,
+    ...judgeActivate({ code, ms, controls: seen.controls }),
+  };
+}
+
+export async function hubLeg(ctx) {
   if (!ctx.den2) return skip("needs-den2", "the bed gives no ctx.den2");
+  const step = stepper(ctx, "hub leg");
   let d2;
   try {
-    d2 = await ctx.den2({ product: { testInstall: true } });
+    d2 = await step("den2 boot", () =>
+      ctx.den2({ product: { testInstall: true } }),
+    );
   } catch (e) {
     return skip(
       "needs-den2-person",
@@ -146,13 +203,17 @@ async function hubLeg(ctx) {
     );
   const out = { fixture: "allowed by test fixture", hub: A.url, company };
   try {
-    const on = d2.cli(["config", "hub.groups=on"]);
+    const on = await step("config hub.groups=on", () =>
+      d2.cli(["config", "hub.groups=on"]),
+    );
     if (on.code !== 0)
       return { ...out, ...fail("config", `hub.groups=on: ${on.code}`) };
-    const c = await d2.hubConnect("a", { company });
+    const c = await step("connect", () => d2.hubConnect("a", { company }));
     if (!c?.ok)
       return { ...out, ...fail("connect", c?.why ?? "fixture Connect failed") };
-    const mk = d2.cli(["workspace", "create", WS]);
+    const mk = await step("workspace create", () =>
+      d2.cli(["workspace", "create", WS]),
+    );
     const mkSaid = String(mk.all ?? "");
     if (mk.code !== 0 && !/already/i.test(mkSaid))
       return {
@@ -162,21 +223,24 @@ async function hubLeg(ctx) {
           `workspace create ${WS}: ${mk.code} ${mkSaid.trim().slice(0, 160)}`,
         ),
       };
-    const act = d2.cli(["workspace", "activate", WS]);
-    if (act.code !== 0)
+    out.activate = await step("workspace activate", () => timedActivate(d2));
+    if (!out.activate.pass)
       return {
         ...out,
-        ...fail("project", `workspace activate ${WS}: ${act.code}`),
+        ...fail("project", `workspace activate ${WS}: ${out.activate.why}`),
       };
     addTester(d2);
     const lead = d2.agent(LEAD, { workspace: WS });
     const held = d2.agent(HELD, { workspace: WS });
     lead.start("tester");
     held.start("tester");
-    if (
-      (await lead.running(30000)) == null ||
-      (await held.running(30000)) == null
-    )
+    const up = await step("agents running", () =>
+      Promise.all([
+        lead.running(WAIT_MS.agentsRunning),
+        held.running(WAIT_MS.agentsRunning),
+      ]),
+    );
+    if (up.some((x) => x == null))
       return { ...out, ...fail("agents", "the stub agents didn't start") };
     if (!lead.line)
       return {
@@ -190,28 +254,36 @@ async function hubLeg(ctx) {
         ...out,
         ...skip("needs-hub-identity", "no ctx.agent(id).hubIdentity()"),
       };
-    const idLead = await poll(ctx, () => lead.hubIdentity(), 20000);
-    const idHeld = await poll(ctx, () => held.hubIdentity(), 20000);
+    const [idLead, idHeld] = await step("hub identity", () =>
+      Promise.all([
+        poll(ctx, () => lead.hubIdentity(), WAIT_MS.hubIdentity),
+        poll(ctx, () => held.hubIdentity(), WAIT_MS.hubIdentity),
+      ]),
+    );
     if (!idLead?.install || !idHeld?.install)
       return {
         ...out,
         ...fail("hub-identity", "Hub doesn't know the stub agents yet"),
       };
-    await A.group(company, SLUG, {
-      name: "G750 check",
-      leadAgent: `${idLead.install}:${idLead.agentKey}`,
-      roles: { held: `${idHeld.install}:${idHeld.agentKey}` },
-    });
+    await step("group create", () =>
+      A.group(company, SLUG, {
+        name: "G750 check",
+        leadAgent: `${idLead.install}:${idLead.agentKey}`,
+        roles: { held: `${idHeld.install}:${idHeld.agentKey}` },
+      }),
+    );
 
-    const read = await poll(
-      ctx,
-      async () => {
-        const r = groupsRead(d2.cli);
-        return r?.state === "ok" && r.groups?.some((g) => g.slug === SLUG)
-          ? r
-          : null;
-      },
-      20000,
+    const read = await step("groups read", () =>
+      poll(
+        ctx,
+        async () => {
+          const r = groupsRead(d2.cli);
+          return r?.state === "ok" && r.groups?.some((g) => g.slug === SLUG)
+            ? r
+            : null;
+        },
+        WAIT_MS.groupsRead,
+      ),
     );
     const g = read?.groups?.find((x) => x.slug === SLUG) ?? null;
     out.read = {
@@ -238,17 +310,25 @@ async function hubLeg(ctx) {
       out.compose.location = r.headers?.get?.("location") ?? null;
     }
 
+    const back = await step("held restart", async () => {
+      await held.restart();
+      return held.running(WAIT_MS.heldRestart);
+    });
+    if (back == null)
+      return { ...out, ...fail("agents", "the held agent didn't restart") };
     held.line("/hubmcp-badinit");
-    const failed = await poll(
-      ctx,
-      async () => {
-        const ss = await d2.api("/api/sessions");
-        const row = (ss?.sessions ?? []).find((x) => x.agent === HELD);
-        return Array.isArray(row?.mcpFailed) && row.mcpFailed.length
-          ? row.mcpFailed
-          : null;
-      },
-      20000,
+    const failed = await step("mcp failed poll", () =>
+      poll(
+        ctx,
+        async () => {
+          const ss = await d2.api("/api/sessions");
+          const row = (ss?.sessions ?? []).find((x) => x.agent === HELD);
+          return Array.isArray(row?.mcpFailed) && row.mcpFailed.length
+            ? row.mcpFailed
+            : null;
+        },
+        WAIT_MS.mcpFailedPoll,
+      ),
     );
     out.failed = !!failed;
     if (failed) {
@@ -258,15 +338,17 @@ async function hubLeg(ctx) {
         `gate 750 check ${Date.now()}`,
       );
       out.thread = sent?.thread ?? null;
-      const marks = await poll(
-        ctx,
-        async () => {
-          const t = await A.groupThread(company, sent.thread);
-          const m = (t ?? []).find((x) => x.address === `${SLUG}/held`);
-          return m && m.state === "held" ? t : null;
-        },
-        60000,
-        2000,
+      const marks = await step("held mark poll", () =>
+        poll(
+          ctx,
+          async () => {
+            const t = await A.groupThread(company, sent.thread);
+            const m = (t ?? []).find((x) => x.address === `${SLUG}/held`);
+            return m && m.state === "held" ? t : null;
+          },
+          WAIT_MS.heldMarkPoll,
+          2000,
+        ),
       );
       const m = (marks ?? []).find((x) => x.address === `${SLUG}/held`) ?? null;
       out.held = { state: m?.state ?? null, reason: m?.reason ?? null };
@@ -274,40 +356,39 @@ async function hubLeg(ctx) {
 
     if (!A.requests)
       out.off = skip("needs-hub-request-count", "no requests() on test Hub A");
-    else {
-      const onSince = new Date().toISOString();
-      groupsRead(d2.cli);
-      await ctx.sleep(2000);
-      const onRequests = await A.requests("/api/groups", { since: onSince });
-      const off = d2.cli(["config", "hub.groups=off"]);
-      if (off.code !== 0)
-        out.off = {
-          onRequests,
-          ...fail("config", `hub.groups=off: ${off.code}`),
-        };
-      else {
+    else
+      out.off = await step("groups off", async () => {
+        const onSince = new Date().toISOString();
+        groupsRead(d2.cli);
+        await ctx.sleep(WAIT_MS.groupsOffSleeps / 2);
+        const onRequests = await A.requests("/api/groups", { since: onSince });
+        const off = d2.cli(["config", "hub.groups=off"]);
+        if (off.code !== 0)
+          return {
+            onRequests,
+            ...fail("config", `hub.groups=off: ${off.code}`),
+          };
         const since = new Date().toISOString();
         const r = groupsRead(d2.cli);
-        await ctx.sleep(2000);
-        out.off = {
+        await ctx.sleep(WAIT_MS.groupsOffSleeps / 2);
+        return {
           state: r?.state ?? null,
           onRequests,
           requests: await A.requests("/api/groups", { since }),
         };
-      }
-    }
+      });
 
-    const au = d2.cli(["config", "hub.groups=auto"]);
-    if (au.code !== 0) out.auto = fail("config", `hub.groups=auto: ${au.code}`);
-    else {
+    out.auto = await step("groups auto", () => {
+      const au = d2.cli(["config", "hub.groups=auto"]);
+      if (au.code !== 0) return fail("config", `hub.groups=auto: ${au.code}`);
       const r = groupsRead(d2.cli);
-      out.auto = {
+      return {
         state: r?.state ?? null,
         why: r?.why ?? null,
         found: !!r?.groups?.some((g) => g.slug === SLUG),
         ...(r?.error ? { error: r.error } : {}),
       };
-    }
+    });
   } catch (e) {
     out.error = msg(e);
   }
@@ -315,11 +396,14 @@ async function hubLeg(ctx) {
 }
 
 export async function setup(ctx) {
+  const step = stepper(ctx, "setup");
   const a = ctx.agent(AGENT);
   a.start("tester");
-  const s = { runMs: await a.running(20000) };
+  const s = {
+    runMs: await step("tester running", () => a.running(WAIT_MS.testerRunning)),
+  };
   try {
-    s.bed = bedGroups(ctx);
+    s.bed = await step("bed groups", () => bedGroups(ctx));
   } catch (e) {
     s.bed = { error: msg(e) };
   }
@@ -422,28 +506,29 @@ export async function run(ctx, s) {
         .locator("[data-note^='groups-']")
         .waitFor({ timeout: 15000 })
         .catch(() => {});
-      lines[k] = await p.evaluate(() => {
+      lines[k] = await p.evaluate((sel) => {
         const n = document.querySelector("[data-note^='groups-']");
         return {
           note: n?.getAttribute("data-note") ?? null,
           text: n?.textContent?.trim() ?? null,
           link: n?.querySelector("a")?.getAttribute("href") ?? null,
           linkText: n?.querySelector("a")?.textContent?.trim() ?? null,
-          groupUi: document.querySelectorAll(
-            "[data-by-switch], [data-group], [data-group-none]",
-          ).length,
+          groupUi: document.querySelectorAll(sel).length,
           byProject: document.querySelectorAll("div[data-ws]:not([data-agent])")
             .length,
         };
-      });
+      }, GROUP_UI);
       await ctx.shotOf(p, `line-${k}-${tag}`);
       if (k === "none" && lines[k].link) {
+        const t0 = Date.now();
         await p.locator("[data-note='groups-hub'] a[href]").click();
-        await p
+        const urlOk = await p
           .waitForURL((u) => u.searchParams.has("settings"), {
             timeout: 15000,
           })
-          .catch(() => {});
+          .then(() => true)
+          .catch(() => false);
+        const t1 = Date.now();
         lines[k].lands = await p
           .waitForFunction(
             (s) => !!document.querySelector(s),
@@ -452,6 +537,26 @@ export async function run(ctx, s) {
           )
           .then(() => true)
           .catch(() => false);
+        const t2 = Date.now();
+        lines[k].click = {
+          urlOk,
+          urlMs: t1 - t0,
+          rowOk: lines[k].lands,
+          rowMs: t2 - t1,
+          ...(await p
+            .evaluate(() => ({
+              url: location.href,
+              open: !!document.querySelector("dialog#dn-settings[open]"),
+              pane:
+                document
+                  .querySelector(
+                    "dialog#dn-settings section[data-pane]:not([hidden])",
+                  )
+                  ?.getAttribute("data-pane") ?? null,
+            }))
+            .catch(() => ({ url: null, open: false, pane: null }))),
+        };
+        await ctx.shotOf(p, `line-none-click-${tag}`);
       }
     }
     out.lines = lines;
@@ -459,6 +564,11 @@ export async function run(ctx, s) {
     await p.close().catch(() => {});
   }
   return out;
+}
+
+function clickText(c) {
+  if (!c) return "";
+  return `; click: urlOk=${c.urlOk} urlMs=${c.urlMs} rowOk=${c.rowOk} rowMs=${c.rowMs} open=${c.open} pane=${c.pane ?? "none"} url=${c.url}`;
 }
 
 export function expect(cells) {
@@ -474,13 +584,10 @@ export function expect(cells) {
       clause: clauses[0],
       ok: all(
         (r) =>
-          JSON.stringify(g(r).switch) ===
-            JSON.stringify([
-              ["project", "false"],
-              ["group", "true"],
-            ]) &&
+          pressed(g(r).switch, "group") &&
+          offers(g(r).switch, "project") &&
           g(r).leadMark &&
-          /Gate Member/.test(g(r).lead ?? "") &&
+          (g(r).lead ?? "").includes(LEAD_NAME) &&
           g(r).nameHref === `${HUB}/groups/g750-group` &&
           g(r).nameTarget === "_blank" &&
           !g(r).sideScroll,
@@ -531,9 +638,9 @@ export function expect(cells) {
       ),
       detail: say(
         (r) =>
-          `"${L(r, "none").text}" → ${L(r, "none").link} (${L(r, "none").lands ? "Settings at the Hub row" : "no Hub row in the Settings pop-up"}); group UI ${L(r, "none").groupUi}; by project ${L(r, "none").byProject}`,
+          `"${L(r, "none").text}" → ${L(r, "none").link} (${L(r, "none").lands ? "Settings at the Hub row" : "no Hub row in the Settings pop-up"}); group UI ${L(r, "none").groupUi}; by project ${L(r, "none").byProject}${clickText(L(r, "none").click)}`,
       ),
-      evidence: shots("line-none"),
+      evidence: [...shots("line-none"), ...shots("line-none-click")],
     },
     {
       clause: clauses[5],
@@ -619,6 +726,13 @@ export function bedRows(b) {
 }
 
 export function hubRows(h) {
+  const rows = hubClauseRows(h);
+  if (h?.activate)
+    for (const x of rows) x.detail += `; ${activateLine(h.activate)}`;
+  return rows;
+}
+
+function hubClauseRows(h) {
   const at = (i) => clauses[8 + i];
   const ALL = [0, 1, 2, 3, 4];
   const skipped = (why, detail) =>

@@ -1,4 +1,3 @@
-
 export interface EnvironmentConfig {
   name: string;
   baseUrls: {
@@ -126,7 +125,6 @@ export type Pillar =
   | "security"
   | "suites";
 
-
 export interface ValidationError {
   path: string;
   message: string;
@@ -140,7 +138,6 @@ export interface ValidationResult {
   errors: ValidationError[];
   warnings: ValidationError[];
 }
-
 
 export type LogSource =
   | { type: "process"; distinct?: boolean }
@@ -358,6 +355,12 @@ export interface ManifestComposeConfig {
   healthchecks?: Record<string, string[]>;
   service_env?: Record<string, Record<string, string | number | boolean>>;
   secret_env?: Record<string, string>;
+  database?: {
+    service: string;
+    stamp: string[];
+    known: { service: string; run: string[] };
+    heads: { service: string; run: string[] };
+  };
 }
 
 export interface MigrationResult {
@@ -372,7 +375,6 @@ export interface DiscoveredRepo {
   repoPath: string;
   manifest: RawManifest;
 }
-
 
 export interface ServiceCatalogEntry {
   gh?: string;
@@ -416,6 +418,8 @@ export interface WorkspacesFile {
   active: string[];
   focus?: string;
   workspaces: Record<string, WorkspaceConfig>;
+  seed_declined?: true;
+  legacy_default?: "removed" | "answered";
 }
 
 export interface ResolvedService {

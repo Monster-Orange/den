@@ -1,16 +1,19 @@
-import { afterEach, describe, expect, it } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
 import {
+  hubToolsFailed,
   noteHubMcpInit,
   noteHubMcpTools,
 } from "../../../src/shared/agents/hub-mcp-connect.js";
-import { readRecord } from "../../../src/shared/agents/records.js";
+import { listRecords, readRecord } from "../../../src/shared/agents/records.js";
+import { HubToolsWatch } from "../../../src/hub-link/hub-tools.js";
 import { readHubConfig } from "../../../src/hub-link/hub.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import {
   agentTools,
   resolveAgentsDeps,
+  restartAgent,
   typeIntoAgent,
 } from "../../../src/agents/agent-ops.js";
 import {
@@ -469,6 +472,118 @@ describe("0.4.46: Den reconnects an agent's Hub tools by itself", () => {
       await always.pending();
     }
   }, 60_000);
+
+  it("issue 2276: the restart didn't bring them: one restart, not a loop, and the person is belled once", async () => {
+    const { r, d } = await startedWhileHubFailed();
+    const gaveUp: string[] = [];
+    const rc = mcpReconnect(d, {
+      hubUp: async () => true,
+      attempts: () => 0,
+      pollMs: 20,
+      heldPollMs: 50,
+      gaveUp: (id, ws) => gaveUp.push(`${id}@${ws}`),
+      log: () => undefined,
+    });
+    expect(await rc.tick()).toEqual(["planner"]);
+    await restartDone(r);
+    r.made[1]?.emit("> ");
+    await rc.pending();
+    await until(() => rc.waiting().length === 0, 15_000);
+    expect(await rc.tick()).toEqual([]);
+    for (let i = 0; i < 3; i++) {
+      noteHubMcpInit(r.stateDir, "planner", {
+        ok: false,
+        error: "hub (502): Bad Gateway",
+      });
+      expect(await rc.tick()).toEqual([]);
+      await rc.pending();
+    }
+    expect(r.made).toHaveLength(2);
+    expect(gaveUp).toEqual(["planner@north"]);
+  }, 60_000);
+
+  it("issue 2276: the tools watch runs too and the agent stays broken after the restart: one restart in all, still missing 15 minutes later, one bell", async () => {
+    const { r, d } = await startedWhileHubFailed();
+    const hub = { up: false };
+    const jobs: (() => Promise<unknown>)[] = [];
+    const deps = {
+      fetchTools: async () => {
+        if (!hub.up) throw new Error("Hub didn't answer");
+        return [{ name: "hub_get", inputSchema: {} }];
+      },
+      agents: () =>
+        listRecords(r.stateDir).map((a) => ({
+          id: a.id,
+          conv: a.resumeToken ?? null,
+          launchedAt: a.resumedAt ?? a.startedAt,
+        })),
+      state: async () => "idle" as const,
+      type: async () => true,
+      reloadsInPlace: () => false,
+      missing: (id: string) =>
+        hubToolsFailed(r.stateDir, readRecord(r.stateDir, id)!),
+      restart: async (id: string, needed?: () => boolean) => {
+        jobs.push(async () => {
+          if (needed?.() ?? true)
+            await restartAgent(d, id, "north", "after-turn", { pollMs: 20 });
+        });
+      },
+      file: path.join(r.dir, "tools-seen.json"),
+    };
+    const watch = new HubToolsWatch(deps);
+    const look = async () => {
+      await watch.check();
+      await watch.pump();
+      await watch.settled();
+    };
+    const queued = async () => {
+      for (const job of jobs.splice(0)) await job();
+    };
+    await look();
+    hub.up = true;
+    await look();
+    const gaveUp: string[] = [];
+    const rc = mcpReconnect(d, {
+      hubUp: async () => true,
+      attempts: () => 0,
+      pollMs: 20,
+      gaveUp: (id) => void gaveUp.push(id),
+    });
+    expect(await rc.tick()).toEqual(["planner"]);
+    await restartDone(r);
+    r.made[1]?.emit("> ");
+    await rc.pending();
+    await until(() => rc.waiting().length === 0, 15_000);
+    await queued();
+    noteHubMcpInit(r.stateDir, "planner", {
+      ok: false,
+      error: "hub (400): Bad Request",
+    });
+    const from = Date.now();
+    for (let minute = 1; minute <= 15; minute++) {
+      jest.spyOn(Date, "now").mockReturnValue(from + minute * 60_000);
+      expect(await rc.tick()).toEqual([]);
+      await look();
+      await queued();
+    }
+    jest.restoreAllMocks();
+    expect(r.made).toHaveLength(2);
+    expect(await hubToolsMissing(d)).toEqual([
+      { id: "planner", workspace: "north" },
+    ]);
+    expect(gaveUp).toEqual(["planner"]);
+  });
+
+  it("issue 2276: Hub down when it started and still down: never restarted", async () => {
+    const { r, d } = await startedWhileHubFailed();
+    const rc = mcpReconnect(d, {
+      hubUp: async () => false,
+      attempts: () => 0,
+      log: () => undefined,
+    });
+    for (let i = 0; i < 5; i++) expect(await rc.tick()).toEqual([]);
+    expect(r.made).toHaveLength(1);
+  }, 40_000);
 
   it("0.4.48: started while Den couldn't read its Hub token (no Hub at all): once the token reads again, it is in the same list and gets the same restart", async () => {
     let hubUp = false;

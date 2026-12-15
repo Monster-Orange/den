@@ -52,8 +52,13 @@ describe("a waiting browser release run and a cpu ask made before it", () => {
     expect(grants([c0, rel], GATE_DEFAULTS, at(12))).toEqual(["rel"]);
   });
 
-  it("past the bound, the cpu ask is given its slot", () => {
-    expect(grants([h1, c0, rel], GATE_DEFAULTS, at(40))).toEqual(["c0"]);
+  it("past the bound, the cpu ask keeps its place ahead of a release run that has waited less", () => {
+    const late = entry("late", "browser", 20, { release: true });
+    expect(grants([h1, c0, late], GATE_DEFAULTS, at(40))).toEqual(["c0"]);
+  });
+
+  it("issue 2695: once the release run has waited the bound too, no cpu run starts", () => {
+    expect(grants([h1, c0, rel], GATE_DEFAULTS, at(40))).toEqual([]);
   });
 
   it("at 0, today's order: the cpu ask goes first", () => {

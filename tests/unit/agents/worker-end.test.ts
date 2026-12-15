@@ -15,7 +15,13 @@ import {
   resolveAgentsDeps,
   rotationTick,
 } from "../../../src/agents/agent-ops.js";
+import { listAgents } from "../../../src/agents/rows-cli.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
+import { recentActions } from "../../../src/logs-audit/audit.js";
+import { NotificationStore } from "../../../src/notifications/notifications.js";
+import { setPoc } from "../../../src/shared/agents/standing.js";
+import { typeMessage } from "../../../src/ui/server/agent-say.js";
+import { savedWork } from "../../../src/agents/saved-work.js";
 import { cleanupRigs, rig, settle, type Rig } from "./helpers/rig.js";
 
 afterEach(cleanupRigs);
@@ -28,6 +34,7 @@ const at = (min: number) => new Date(T0.getTime() + min * 60_000);
 const rec = (r: Rig) => readRecord(r.stateDir, "planner")!;
 
 async function started(r: Rig, standing = false): Promise<void> {
+  setRotateValue(r.stateDir, "install", undefined, "on_pr_merged", true);
   const packs = path.join(r.dir, "personas");
   fs.mkdirSync(packs, { recursive: true });
   fs.writeFileSync(
@@ -390,5 +397,173 @@ describe("a worker ends with its pull request", () => {
       standing: false,
     });
     expect(info?.due).toBeUndefined();
+  });
+});
+
+describe("issue 2618: ending a worker is recorded and told", () => {
+  async function end(r: Rig, tell: string[] = []) {
+    await started(r);
+    turn(r);
+    setPoc(r.stateDir, "north", "lead");
+    const gh = github("MERGED");
+    for (const m of [0, 11])
+      await rotationTick(resolveAgentsDeps(r.deps), at(m), {
+        branchPr: gh.branchPr,
+        prState: gh.prState,
+        gateActors: () => [],
+        send: async () => true,
+        tell: async (to: string) => {
+          tell.push(to);
+          return true;
+        },
+      });
+  }
+  const rows = () =>
+    recentActions().filter(
+      (a) => a.code === "worker_ended" && a.target === "planner",
+    );
+  const notices = (r: Rig) =>
+    new NotificationStore(r.stateDir)
+      .list()
+      .filter((n) => n.msg?.key === "bell.m.workerEnded");
+
+  it("writes one audit row by Den, with the reason and the pull requests", async () => {
+    const r = await rig();
+    const before = rows().length;
+    await end(r);
+    const made = rows().slice(before);
+    expect(made).toHaveLength(1);
+    expect(made[0]).toMatchObject({
+      principal: "den",
+      reason: "pr_done",
+      targetWorkspace: "north",
+    });
+    expect(made[0]!.detail).toContain(PR);
+  });
+
+  it("tells the person in Updates, with Resume, and the point of contact", async () => {
+    const r = await rig();
+    const told: string[] = [];
+    await end(r, told);
+    expect(notices(r)).toHaveLength(1);
+    expect(notices(r)[0]).toMatchObject({
+      kind: "service",
+      resume: { workspace: "north", agent: "planner" },
+    });
+    expect(told).toEqual(["lead"]);
+  });
+
+  it("the agent's row carries why, until it is resumed", async () => {
+    const r = await rig();
+    await end(r);
+    const row = async () =>
+      (await listAgents(resolveAgentsDeps(r.deps), "north", {})).find(
+        (a) => a.agent === "planner",
+      )!;
+    expect((await row()).ended).toEqual({ why: "pr_done", prs: [PR] });
+    writeRecord(r.stateDir, {
+      ...rec(r),
+      stoppedAt: "2027-01-01T00:00:00.000Z",
+    });
+    expect((await row()).ended).toBeUndefined();
+  });
+
+  it("a message to it answers that it was ended", async () => {
+    const r = await rig();
+    await end(r);
+    await expect(
+      typeMessage(resolveAgentsDeps(r.deps), rec(r), "hi"),
+    ).rejects.toMatchObject({ status: 409, code: "worker_ended" });
+  });
+
+  it("a stop that fails leaves no row and no notice", async () => {
+    const r = await rig();
+    await started(r);
+    turn(r);
+    for (const pty of r.made)
+      pty.kill = () => {
+        throw new Error("no");
+      };
+    const before = rows().length;
+    const gh = github("MERGED");
+    for (const m of [0, 11])
+      await rotationTick(resolveAgentsDeps(r.deps), at(m), {
+        branchPr: gh.branchPr,
+        prState: gh.prState,
+        gateActors: () => [],
+        send: async () => true,
+      });
+    expect(rec(r).stoppedAt).toBeUndefined();
+    expect(rows().length).toBe(before);
+    expect(notices(r)).toHaveLength(0);
+  });
+});
+
+describe("issue 2619: saved work keeps a worker", () => {
+  const write = (r: Rig, file: string, text: string) => {
+    const to = path.join(r.stateDir, file);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, text);
+  };
+  const handoff = (next: string) =>
+    `## Objective\no\n## State\ns\n## Open items\nnone\n## How to QA\nq\n## Next step\n${next}\n`;
+  const sources: [string, string, string][] = [
+    ["handoff", "agent-files/planner/handoff.md", handoff("Check the box")],
+    [
+      "message",
+      "hub/deliveries-seen.json",
+      JSON.stringify({ held: { queue: { planner: [{}] } } }),
+    ],
+    [
+      "question",
+      "notifications.json",
+      JSON.stringify({
+        items: [{ subject: "agent:planner", msg: { key: "bell.m.asked" } }],
+      }),
+    ],
+    [
+      "watch",
+      "github/watches.json",
+      JSON.stringify({ watches: [{ agent: "planner", phase: "running" }] }),
+    ],
+    ["unreadable", "github/follow-ups.json", "{"],
+  ];
+
+  async function ready(r: Rig) {
+    await started(r);
+    turn(r);
+  }
+
+  it.each(sources)(
+    "keeps one with %s, and says so",
+    async (code, file, text) => {
+      const r = await rig();
+      await ready(r);
+      write(r, file, text);
+      await stays(r);
+      expect(savedWork(r.stateDir, rec(r))).toEqual([code]);
+      const row = (
+        await listAgents(resolveAgentsDeps(r.deps), "north", {})
+      ).find((a) => a.agent === "planner")!;
+      expect(row.keeps).toEqual([code]);
+    },
+  );
+
+  it("ends one whose handoff has nothing left", async () => {
+    const r = await rig();
+    await ready(r);
+    write(r, "agent-files/planner/handoff.md", handoff("Nothing."));
+    expect(await ticks(r, github("MERGED"), 0, 11)).toEqual(["ended"]);
+  });
+
+  it("one a person marked stays, and its row says so", async () => {
+    const r = await rig();
+    await ready(r);
+    setRotateValue(r.stateDir, "agent", "planner", "on_pr_merged", false);
+    await stays(r);
+    const row = (await listAgents(resolveAgentsDeps(r.deps), "north", {})).find(
+      (a) => a.agent === "planner",
+    )!;
+    expect(row.keeps).toEqual(["marked"]);
   });
 });

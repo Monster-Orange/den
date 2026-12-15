@@ -1,5 +1,7 @@
 import { pathMatches } from "./path-matches.js";
+import { NOTIFICATION_WRITE_ROUTES } from "./notification-route-classes.js";
 import { PERSONA_ROUTES } from "./persona-route-classes.js";
+import { SERVER_ENV_ROUTES } from "./server-env-route-classes.js";
 import { UI_FILE_ROUTES } from "./ui-file-routes.js";
 
 export { pathMatches };
@@ -384,7 +386,17 @@ export const ROUTES: readonly RouteEntry[] = [
   M(
     ["POST"],
     "/api/coach/apply",
-    "issue 110: Apply a Coach finding's change, a person's: it asks for a held write, which waits for a person's Allow",
+    "issue 2757: Apply a Coach finding's change, a person's only (the same signed-in check as the bell's Allow): the change is allowed in the same press, and Undo puts it back",
+  ),
+  M(
+    ["POST"],
+    "/api/coach/unapply",
+    "issue 2757: Undo an applied Coach change, a person's only; refused once the persona changed since",
+  ),
+  M(
+    ["POST"],
+    "/api/coach/tell",
+    "issue 2757: Tell the running agent a Coach finding and samples, a person's only (a message, no change)",
   ),
   M(
     ["POST"],
@@ -514,11 +526,7 @@ export const ROUTES: readonly RouteEntry[] = [
   M(["POST"], "/api/settings/undo", "puts a setting back (user.yml)"),
   M(["POST"], "/api/web-url"),
   M(["POST"], "/api/web-url/adopt"),
-  M(
-    ["POST"],
-    "/api/keep-running-after-logout",
-    "re-installs Den's launchd jobs in the chosen mode",
-  ),
+  ...SERVER_ENV_ROUTES,
   M(
     ["POST", "DELETE"],
     "/api/agents/signin-token",
@@ -855,23 +863,7 @@ export const ROUTES: readonly RouteEntry[] = [
     "/api/agents/self/github-watches/cancel",
     "An agent stops one of its own GitHub watches",
   ),
-  M(["POST"], "/api/notifications/read", "NT-3: mark notifications read"),
-  M(["POST"], "/api/notifications/clear", "NT-3: clear the read ones"),
-  M(
-    ["POST"],
-    "/api/notifications/mute",
-    "NT-3: mute an agent or a project for a time",
-  ),
-  M(
-    ["POST"],
-    "/api/notifications/withdraw",
-    "Issue 1008: withdraw a question settled elsewhere (the agent that asked, or the person); audited",
-  ),
-  M(
-    ["POST"],
-    "/api/notifications/looking",
-    "NT-2: a page shows these agents now, so they don't notify",
-  ),
+  ...NOTIFICATION_WRITE_ROUTES,
   R(
     "/api/alerts",
     "Issue 172: the person's new alerts (an agent needs them) for an open tab to show; never an agent's",

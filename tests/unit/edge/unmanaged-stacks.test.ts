@@ -20,6 +20,7 @@ jest.mock("child_process", () => ({
 import {
   rejoinEdgeNetworks,
   stackDown,
+  stackDownForRestart,
   stackRestartService,
   stackStopService,
   stackUp,
@@ -619,6 +620,96 @@ describe("a stack started before claims keeps its name (issue 2584)", () => {
     asDen("second");
     const s = second();
     expect(code(() => stackUp(s, s.stacks.registry))).toBeNull();
+  });
+});
+
+describe("a second Den on another domain leaves a running stack its name (issue 2616)", () => {
+  const second = () =>
+    context(
+      "other",
+      { managed: false, domain: "other.test" },
+      { registry: stack("registry", { web: "web:80" }) },
+    );
+  const rewrite = (to: (lines: string[]) => string[]) => {
+    const f = routeFile("registry-main");
+    fs.writeFileSync(f, to(fs.readFileSync(f, "utf-8").split("\n")).join("\n"));
+  };
+
+  it.each([
+    ["no header, by its router names", (lines: string[]) => lines.slice(1)],
+    [
+      "a den-claim header and no claim file",
+      (lines: string[]) => [
+        routeHeader("registry", []).trimEnd(),
+        ...lines.filter((l) => !l.startsWith("# den-claim: ")),
+      ],
+    ],
+  ])("%s", (_, age) => {
+    const first = context("main");
+    stackUp(first, first.stacks.registry);
+    rewrite(age);
+    fs.rmSync(path.join(stateDir, "claims"), { recursive: true });
+    asDen("second");
+    const s = second();
+    expect(code(() => stackUp(s, s.stacks.registry))?.code).toBe(
+      "stack_claim.host_taken",
+    );
+    asDen("first");
+    expect(code(() => stackDown(first, first.stacks.registry))).toBeNull();
+    expect(up.size).toBe(0);
+  });
+});
+
+describe("the claim's holder can always stop its stack (issue 2617)", () => {
+  const otherRoutesMyHost = () => {
+    asDen("second");
+    fs.writeFileSync(
+      routeFile("shop-other"),
+      routeHeader("shop", []) +
+        "http:\n  routers:\n    x:\n      rule: Host(`api.registry.acme.test`)\n      service: x@file\n",
+    );
+    asDen("first");
+  };
+
+  it("down works, frees the claim and leaves the other Den's route", () => {
+    const first = context("main");
+    stackUp(first, first.stacks.registry);
+    otherRoutesMyHost();
+    expect(code(() => stackDown(first, first.stacks.registry))).toBeNull();
+    expect(up.size).toBe(0);
+    expect(fs.existsSync(path.join(stateDir, "claims", "registry.json"))).toBe(
+      false,
+    );
+    expect(fs.existsSync(routeFile("shop-other"))).toBe(true);
+  });
+
+  it("so does stopping one service", () => {
+    const first = context("main");
+    stackUp(first, first.stacks.registry);
+    otherRoutesMyHost();
+    expect(
+      code(() => stackStopService(first, first.stacks.registry, "web")),
+    ).toBeNull();
+  });
+
+  it("a restart is still refused before anything goes down", () => {
+    const first = context("main");
+    stackUp(first, first.stacks.registry);
+    otherRoutesMyHost();
+    expect(
+      code(() => stackDownForRestart(first, first.stacks.registry))?.code,
+    ).toBe("stack_claim.host_taken");
+    expect([...up]).toEqual(["registry-main"]);
+  });
+
+  it("a Den with no claim is still refused", () => {
+    otherRoutesMyHost();
+    const first = context("main");
+    for (const verb of [
+      () => stackDown(first, first.stacks.registry),
+      () => stackStopService(first, first.stacks.registry, "web"),
+    ])
+      expect(code(verb)?.code).toBe("stack_claim.host_taken");
   });
 });
 

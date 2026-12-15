@@ -32,6 +32,8 @@ export interface RotationState {
   waitingOn?: number;
   leftRunning?: LeftRunning[];
   leftAsked?: boolean;
+  resumedByPerson?: boolean;
+  resumeBase?: number;
 }
 
 export interface LeftRunning {
@@ -147,6 +149,8 @@ export function readRotation(filesDir: string): RotationState | null {
   if (typeof o.waitingSince === "string") s.waitingSince = o.waitingSince;
   if (count(o.waitingOn)) s.waitingOn = count(o.waitingOn);
   if (o.leftAsked === true) s.leftAsked = true;
+  if (o.resumedByPerson === true) s.resumedByPerson = true;
+  if (count(o.resumeBase)) s.resumeBase = count(o.resumeBase);
   const left = leftOf(o.leftRunning);
   if (left) s.leftRunning = left;
   return s;
@@ -251,6 +255,22 @@ export function launchRotation(
   return s;
 }
 
+export function countAgain(filesDir: string): void {
+  const s = readRotation(filesDir);
+  if (!s) return;
+  if (fs.existsSync(handoffFile(filesDir)))
+    archiveHandoff(
+      filesDir,
+      `${new Date().toISOString().replace(/[:.]/g, "-")}-${s.conversation ?? "conversation"}`,
+    );
+  writeRotation(filesDir, {
+    ...(s.conversation !== undefined ? { conversation: s.conversation } : {}),
+    compactions: 0,
+    after: s.after,
+    resumedByPerson: true,
+  });
+}
+
 export function noteCompaction(
   filesDir: string,
   input: unknown,
@@ -317,6 +337,7 @@ export function markDue(
   const s = readRotation(filesDir);
   if (!s || s.due || (s.after === 0 && !isStandingTrigger(reason)))
     return false;
+  if (reason === "pr-merged" && s.resumedByPerson) return false;
   if (conversation && s.conversation && s.conversation !== conversation)
     return false;
   writeRotation(filesDir, { ...s, due: reason, dueAt: now.toISOString() });
@@ -523,13 +544,13 @@ export function rotationInfo(
   ) {
     delete s.due;
   }
-  const merged = policy
-    ? policy.onPrMerged && policy.standing !== false
-    : true;
+  const merged = policy ? policy.onPrMerged && policy.standing !== false : true;
   if (!merged && s.due === "pr-merged") delete s.due;
   const due =
     dueFor(s) ??
-    (s.after > 0 && merged && rec.outcome?.prMerged ? "pr-merged" : undefined);
+    (s.after > 0 && merged && rec.outcome?.prMerged && !read.resumedByPerson
+      ? "pr-merged"
+      : undefined);
   const h = due
     ? readHandoff(files)
     : { status: "missing" as const, problems: [] };

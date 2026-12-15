@@ -26,6 +26,7 @@ import {
   dockerPull,
   dockerRunOnFreePort,
   dockerShareTmp,
+  onHostFolder,
 } from "./helpers/docker-edge.js";
 
 const NAME = `den-test-edge-access-${process.pid}-${crypto.randomBytes(3).toString("hex")}`;
@@ -116,7 +117,7 @@ beforeAll(async () => {
     "-v",
     `${accessPaths(dir).dir}:${EDGE_ACCESS_DIR}`,
     DEFAULT_TRAEFIK_IMAGE,
-    ...edgeCommand(cfg),
+    ...onHostFolder(edgeCommand(cfg)),
   ]);
   const end = Date.now() + 60_000;
   while ((await get("/ready").catch(() => 0)) !== 200) {

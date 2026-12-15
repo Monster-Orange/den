@@ -40,6 +40,10 @@ export const PERSONA_ROUTES: readonly Entry[] = [
     "/api/hub/personas/copy-all",
     "issue 2474: what Copy all to Hub would do with each persona; writes nothing",
   ),
+  R(
+    "/api/hub/skills/offered",
+    "issue 2763: the skills Hub offers an agent, for the Start agent form; never an agent's token",
+  ),
   M(
     ["POST"],
     "/api/hub/personas/read",

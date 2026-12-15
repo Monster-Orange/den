@@ -199,14 +199,22 @@
         margin: 0 0 14px;
       }
       .sa-tabs [role="tab"] {
-        padding: 8px 14px;
-        min-height: 36px;
+        box-sizing: border-box;
+        padding: 0 12px;
+        min-width: 72px;
+        height: var(--tap-min);
         background: none;
         border: 0;
         border-bottom: 2px solid transparent;
         color: var(--muted);
         font: inherit;
+        font-size: var(--fs-s);
         cursor: pointer;
+      }
+      @media (max-width: 600px), (pointer: coarse) {
+        .sa-tabs [role="tab"] {
+          height: var(--tap);
+        }
       }
       .sa-tabs [role="tab"].on {
         color: var(--text);
@@ -616,8 +624,67 @@
         color: var(--bad);
         border-color: var(--bad);
       }
+      .co-add {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        resize: vertical;
+        font-family: var(--mono);
+        color: var(--text);
+        background: var(--surface, transparent);
+        white-space: pre-wrap;
+        font-size: 12.5px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 8px 10px;
+      }
+      .co-rules {
+        padding: 0;
+        list-style: none;
+      }
+      .co-rule {
+        display: grid;
+        grid-template-columns: 1fr 8.5em;
+        align-items: center;
+        column-gap: 12px;
+        row-gap: 2px;
+        padding: 4px 0;
+      }
+      .co-allow {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        justify-self: start;
+      }
+      @media (max-width: 600px) {
+        .co-allow {
+          min-height: 44px;
+        }
+        .co-apl .co-link {
+          display: inline-flex;
+          align-items: center;
+          min-height: 44px;
+        }
+      }
       .co-fc .co-fdis-wide + .co-fdis-wide {
         margin-top: 8px;
+      }
+      .co-noallow {
+        grid-column: 1;
+        grid-row: 2;
+        font-size: 12.5px;
+      }
+      .co-fpair {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .co-fpair > button {
+        flex: 1;
+        min-width: 0;
+      }
+      .co-fpair > .co-fdis-wide + .co-fdis-wide {
+        margin-top: 0;
       }
       .co-fc .co-chip {
         margin-top: 8px;
@@ -761,6 +828,9 @@
             ><span>Model</span>
             <select></select
           ></label>
+          <a class="den-btn primary" id="sa-new-project" href="/local-dev" hidden
+            >New project</a
+          >
           <a class="den-btn" id="sa-open" href="/agents" hidden
             >Open in Agents</a
           >

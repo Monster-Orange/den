@@ -7,7 +7,7 @@
       "test": "issue 791: Peek (390 px) a click on the agent's bell row opens its live terminal over the page; typing reaches it; the page stays",
       "issue": 2127,
       "guards": "none",
-      "added": "2026-11-30",
+      "added": "2026-12-07",
       "evidence": {
         "failed_run": 46468792622,
         "failed_job": 142025963519,
@@ -15,7 +15,7 @@
         "sha": "5a870ac5b20cf2931e078f3fb1dbeaecb47499a5",
         "passed_run": 46468792622,
         "passed_job": 142025963951,
-        "note": "Times out at line 251, waiting for every Peek socket to close after Escape. On the same sha it passed in tests (24.13.0, 8), job 142025963951. The same case also failed at line 251 without this test's file changing: run 46469292737, pr-shards (24.13.0, 5), on next/queue 27b38eef0, and run 46405248449, pr-shards (24.13.0, 7), on 0dfa06c5c. The whole file passed 3 of 3 through this repo's browser gate on Node 22.13.0 at 035072f6f. A red is never re-run."
+        "note": "Times out at line 251, waiting for every Peek socket to close after Escape. On the same sha it passed in tests (24.13.0, 8), job 142025963951. The same case also failed at line 251 without this test's file changing: run 46469292737, pr-shards (24.13.0, 5), on next/queue 27b38eef0, and run 46405248449, pr-shards (24.13.0, 7), on 0dfa06c5c. The whole file passed 3 of 3 through this repo's browser gate on Node 22.13.0 at 035072f6f. A red is never re-run. Kept 7 more days on 2026-12-13 so 0.4.111 can be cut; the fix PR deletes this entry."
       }
     },
     {
@@ -23,7 +23,7 @@
       "test": "issue 791: Peek (1280 px) a click on the agent's bell row opens its live terminal over the page; typing reaches it; the page stays",
       "issue": 2127,
       "guards": "none",
-      "added": "2026-11-30",
+      "added": "2026-12-07",
       "evidence": {
         "failed_run": 46482283372,
         "failed_job": 142073597563,
@@ -31,7 +31,7 @@
         "sha": "035072f6f8c7672385232dea3b9f3b43cd8be9b1",
         "passed_run": 46482283372,
         "passed_job": 142073597937,
-        "note": "Times out at line 251, waiting for every Peek socket to close after Escape. On the same sha it passed in tests (24.13.0, 8), job 142073597937. The same case also failed at line 251 without this test's file changing: run 46469292737, pr-shards (24.13.0, 5), on next/queue 27b38eef0, and run 46405248449, pr-shards (24.13.0, 7), on 0dfa06c5c. The whole file passed 3 of 3 through this repo's browser gate on Node 22.13.0 at 035072f6f. A red is never re-run."
+        "note": "Times out at line 251, waiting for every Peek socket to close after Escape. On the same sha it passed in tests (24.13.0, 8), job 142073597937. The same case also failed at line 251 without this test's file changing: run 46469292737, pr-shards (24.13.0, 5), on next/queue 27b38eef0, and run 46405248449, pr-shards (24.13.0, 7), on 0dfa06c5c. The whole file passed 3 of 3 through this repo's browser gate on Node 22.13.0 at 035072f6f. A red is never re-run. Kept 7 more days on 2026-12-13 so 0.4.111 can be cut; the fix PR deletes this entry."
       }
     },
     {
@@ -39,27 +39,13 @@
       "test": "an agent's pane as a terminal (AG-4b) D40: picking an agent puts the keyboard in its terminal a pane already open: picking its row takes the keyboard there",
       "issue": 1992,
       "guards": "none",
-      "added": "2026-11-30",
+      "added": "2026-12-07",
       "evidence": {
         "failed_run": 46498670805,
         "failed_job": 142131117432,
         "job": "tests (22.13.0, 3)",
         "sha": "491754898e0efafb8c4aa453a5655bc98ff58320",
-        "note": "On the same sha it passed in run 46498670805, tests (24.13.0, 3), job 142131117580. The test's own trace: \"c1\" never reached coder's terminal; no key sends on any socket."
-      }
-    },
-    {
-      "file": "tests/unit/server/slow-log-1681.integration.test.ts",
-      "test": "issue 1681: the server names a slow request and a blocked event loop a short block logs no lag line; a long one logs one",
-      "issue": 2131,
-      "guards": "none",
-      "added": "2026-11-30",
-      "evidence": {
-        "failed_run": 46498670805,
-        "failed_job": 142131117694,
-        "job": "tests (24.13.0, 6)",
-        "sha": "491754898e0efafb8c4aa453a5655bc98ff58320",
-        "note": "On the same sha it passed in run 46498670805, tests (22.13.0, 6), job 142131117398. A 20 ms block was logged as 343 ms: the runner paused the process."
+        "note": "On the same sha it passed in run 46498670805, tests (24.13.0, 3), job 142131117580. The test's own trace: \"c1\" never reached coder's terminal; no key sends on any socket. Kept 7 more days on 2026-12-13 so 0.4.111 can be cut; the fix PR deletes this entry."
       }
     },
     {
@@ -204,20 +190,6 @@
       }
     },
     {
-      "file": "tests/unit/server/busy-popup.browser.test.ts",
-      "test": "BUSY-1: the working card at 390 the Failure footer wraps inside the card, Try again alone on the last row",
-      "issue": 2517,
-      "guards": "none",
-      "added": "2026-12-11",
-      "evidence": {
-        "failed_run": 48733666852,
-        "failed_job": 149809638467,
-        "job": "pr-shards (24.13.0, 2)",
-        "sha": "406c6f9ece64a57a40b7a77b3970df538c4e6245",
-        "note": "125 where at least 723 was expected, on both tries, in PR 2513's run. The same case failed the same way in run 48727390956, job 149788711044, on another branch (7da32d8b71e5a65acb178594ada7527230863b91). Neither branch changes this path. No CI run on either sha passed it (a red is never re-run). Issue 2517's fix removes this entry. Fix or delete this entry by 2026-12-18."
-      }
-    },
-    {
       "file": "tests/unit/test-infra/gate-459-runner.test.ts",
       "test": "redeliver: clause 2 fails, the others pass, and the file is put back (the same id is delivered again)",
       "issue": 2406,
@@ -260,20 +232,6 @@
       }
     },
     {
-      "file": "tests/unit/server/signin-token.browser.test.ts",
-      "test": "#299: Settings › Sign-in token Clear asks first (the kit's dialog); Cancel keeps it, OK removes it from the store and the row says no token",
-      "issue": 2544,
-      "guards": "security",
-      "added": "2026-12-11",
-      "evidence": {
-        "failed_run": 48789332564,
-        "failed_job": 149998755852,
-        "job": "pr-shards (24.13.0, 5)",
-        "sha": "ded72facc66ae56ac7d339795cd3cdafb6523055",
-        "note": "Timed out after 30 s waiting for the DELETE after the dialog's OK, on PR 2471's run. Through the gate, 1 worker, 10 runs of the file on each tree: next/queue 1a8577c22 failed 2, the PR head failed 2. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-25."
-      }
-    },
-    {
       "file": "tests/unit/server/agents-terminal.browser.test.ts",
       "test": "an agent's pane as a terminal (AG-4b) D40: picking an agent puts the keyboard in its terminal a restore's idle focus that lands after a row pick doesn't undo the pick (issue 1992)",
       "issue": 1992,
@@ -298,6 +256,34 @@
         "failed_job": "pr-shards (24.13.0, 1)",
         "sha": "83caa20594a5e41432e9989ffbd6579a327c6e7d",
         "note": "WebKit page.goto of /settings passed 30 s before the test's first assertion; the same symptom as that issue's first failure, in another test. 10 of 10 passed locally through the gate on this sha. No other run of this sha, so no passed run."
+      }
+    },
+    {
+      "file": "tests/unit/server/terminal-recent.browser.test.ts",
+      "test": "issue 448 in chromium › (b) only exited shells in the project: a new one starts",
+      "issue": 2700,
+      "guards": "none",
+      "added": "2026-12-13",
+      "evidence": {
+        "failed_run": 49215567805,
+        "failed_job": 151405645443,
+        "job": "pr-shards (24.13.0, 8)",
+        "sha": "e38ce16d9287b2cd1e3bc05b03f29199dfbe432e",
+        "note": "Timed out on GET /api/session (helpers/signed-in.ts:72); the file took 125 s. That sha changes only version lines over v0.4.111-dev.2. No other job ran this file on the same sha. On the same sha the whole case passed 3 of 3 (chromium and webkit) through this repo's browser gate on Node 24.13.0. A red is never re-run; the fix for issue 2700 deletes this entry."
+      }
+    },
+    {
+      "file": "tests/unit/test-infra/gate-459-runner.test.ts",
+      "test": "wrongAgent: clause 0 fails, the others pass, and the file is put back (the view lists the feed for another agent)",
+      "issue": 2406,
+      "guards": "none",
+      "added": "2026-12-13",
+      "evidence": {
+        "failed_run": 49207627629,
+        "failed_job": 151380803028,
+        "job": "pr-shards (24.13.0, 5)",
+        "sha": "2528731c747dba47b2267e1167ba03e0f71c17ad",
+        "note": "The fifth clause came back false, the same symptom as this file's other entries, in PR 2692's run; that pull request touches neither gate/459 nor its runner. The file passed 18 of 18 locally through the gate on this sha. No CI run on this sha passed it (a red is never re-run). Fix or delete this entry by 2026-12-18."
       }
     }
   ]

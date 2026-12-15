@@ -1,13 +1,15 @@
-
 import { z } from "zod";
+import { repoToolSchema } from "../../shared/repo-tool.js";
 import { journeysAppSchema } from "../../gate/pillars/journeys/app-config.js";
-import { SECRET_ENV_KEY_RE, secretEnvRefError } from "../../secrets/stores/secret-env.js";
+import {
+  SECRET_ENV_KEY_RE,
+  secretEnvRefError,
+} from "../../secrets/stores/secret-env.js";
 import { reviewSchema } from "../../github/review/rules.js";
 import { verifySchema } from "../../gate/verify/config.js";
 
 export const CURRENT_SCHEMA_VERSION = 1;
 export const KNOWN_VERSIONS = [1] as const;
-
 
 const commandDef = z.union([
   z.string(),
@@ -110,7 +112,6 @@ const secretEnvConfig = z.record(
   }),
 );
 
-
 const dependsOnEntry = z.union([
   z.string(),
   z.object({
@@ -151,7 +152,6 @@ const serviceManagementConfig = z.object({
     )
     .optional(),
 });
-
 
 const validAuthRoles = ["admin", "user", "beta"] as const;
 
@@ -272,6 +272,15 @@ const githubManifestConfig = z.object({
   environments: z.record(z.string(), z.string()).optional(),
 });
 
+const argv = z.array(z.string()).min(1);
+const listing = z.object({ service: z.string(), run: argv });
+const databaseConfig = z.object({
+  service: z.string(),
+  stamp: argv,
+  known: listing,
+  heads: listing,
+});
+
 const composeConfig = z.object({
   name: z.string().optional(),
   dir: z.string().optional(),
@@ -291,8 +300,8 @@ const composeConfig = z.object({
     )
     .optional(),
   secret_env: secretEnvConfig.optional(),
+  database: databaseConfig.optional(),
 });
-
 
 export const v1ManifestSchema = z.object({
   version: z.number().int().positive().optional(),
@@ -323,6 +332,7 @@ export const v1ManifestSchema = z.object({
   agents: z.enum(["api_only"]).optional(),
   data_paths: z.array(z.string().min(1)).optional(),
   machine: z.string().min(1).optional(),
+  tools: z.array(repoToolSchema).optional(),
 });
 
 export type V1Manifest = z.infer<typeof v1ManifestSchema>;
