@@ -50,8 +50,25 @@ export const hubPersonaId = (slug: string) => `hub.${slug}`;
 const dirOf = (stateDir: string) => path.join(stateDir, "hub-personas");
 const offersFile = (stateDir: string) =>
   path.join(dirOf(stateDir), "offered.json");
-const textName = (o: HubOffer) => `${o.slug}@${o.version}.md`;
-const settingsName = (o: HubOffer) => `${o.slug}@${o.version}.json`;
+const idTag = (o: { id?: string }) =>
+  o.id
+    ? `.${createHash("sha256").update(o.id).digest("hex").slice(0, 12)}`
+    : "";
+const textName = (o: HubOffer, tag = idTag(o)) =>
+  `${o.slug}@${o.version}${tag}.md`;
+const settingsName = (o: HubOffer, tag = idTag(o)) =>
+  `${o.slug}@${o.version}${tag}.json`;
+const keptTags = (dir: string, slug: string, version: number): string[] => {
+  const re = new RegExp(`^${slug}@${version}(\\.[0-9a-f]{12})?\\.md$`);
+  try {
+    return fs.readdirSync(dir).flatMap((n) => {
+      const m = re.exec(n);
+      return m ? [m[1] ?? ""] : [];
+    });
+  } catch {
+    return [];
+  }
+};
 const grantsFile = (stateDir: string) =>
   path.join(dirOf(stateDir), "allowed.json");
 const statusFile = (stateDir: string) =>
@@ -151,9 +168,10 @@ function settled(
   key: string,
   offer: HubOffer,
   p: Persona,
+  tag = idTag(offer),
 ): { persona: Persona; ask?: HubAsk } {
   const s = hubSettings(
-    readJson(path.join(dirOf(stateDir), key, settingsName(offer)), {}),
+    readJson(path.join(dirOf(stateDir), key, settingsName(offer, tag)), {}),
   );
   const rt = s.runtime ? getRuntime(s.runtime) : undefined;
   const held = rt && !rt.permissions ? rt.id : undefined;
@@ -301,12 +319,11 @@ export function offeredByTheSameHub(
   const offered = readJson<{ hub: string } | null>(offersFile(stateDir), null);
   if (!offered?.hub) return false;
   const slug = id.replace(/^hub\./, "");
-  const file = path.join(
-    dirOf(stateDir),
-    offered.hub,
-    textName({ slug, version }),
+  const dir = path.join(dirOf(stateDir), offered.hub);
+  return keptTags(dir, slug, version).some(
+    (tag) =>
+      readKept(path.join(dir, textName({ slug, version }, tag)))?.hash === hash,
   );
-  return readKept(file)?.hash === hash;
 }
 
 export function pinnedHubPersona(
@@ -323,10 +340,14 @@ export function pinnedHubPersona(
   } catch {
     return null;
   }
+  const offer = { slug, version };
   for (const key of keys) {
-    const offer = { slug, version };
-    const p = readKept(path.join(dirOf(stateDir), key, textName(offer)));
-    if (p?.hash === hash) return settled(stateDir, key, offer, p).persona;
+    const dir = path.join(dirOf(stateDir), key);
+    for (const tag of keptTags(dir, slug, version)) {
+      const p = readKept(path.join(dir, textName(offer, tag)));
+      if (p?.hash === hash)
+        return settled(stateDir, key, offer, p, tag).persona;
+    }
   }
   return null;
 }
