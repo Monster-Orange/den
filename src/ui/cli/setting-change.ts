@@ -161,7 +161,6 @@ export const NARROW_SETTINGS: readonly string[] = [
   "git_reads.at_once",
   "hub.groups_cache_seconds",
   "hub.delivery_loop",
-  "hub.skills",
   "hub.delivery_max_queue_days",
   "alerts.desktop",
   "alerts.phone",

@@ -4,6 +4,7 @@ import * as path from "path";
 import {
   boundFile,
   hubDir,
+  parseBinding,
   readHubBinding,
   readJson,
   type HubBinding,

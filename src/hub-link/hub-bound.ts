@@ -20,7 +20,7 @@ export function readJson(file: string): unknown {
   }
 }
 
-function parseBinding(v: unknown): HubBinding | null {
+export function parseBinding(v: unknown): HubBinding | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
   if (typeof o.url !== "string" || typeof o.origin !== "string") return null;
