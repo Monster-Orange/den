@@ -61,6 +61,7 @@ export interface AgentRecord {
   unaskedExit?: { at: string; session: string; code: number; back?: boolean };
   trustAsked?: string;
   trustDeclined?: string;
+  accountHeld?: string;
   outcome?: AgentOutcome;
   usage?: AgentUsage;
   rotations?: RotationEntry[];

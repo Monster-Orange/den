@@ -9,9 +9,13 @@ config and manifest changes a distribution must make to move to it under
 ### Added
 
 - Each Coach finding on unclear asks, frequent refusals and polling has an Improve button (issue 2757). It shows the change to the agent's persona, and nothing changes until you Allow it. A persona Den or a distribution ships is changed as your own copy. "Tell <agent>" sends the running agent the finding and three examples, and the finding later says whether the number moved.
+- Den gives back a test slot by itself when its agent is stopped or waiting on a dialog, the run is past twice its estimate and its command has been silent (issue 2582). The command is stopped, the agent is told why, and the bell keeps a note. New setting `gate_slots.holder_silent_minutes` (default 10).
+- A stack can name its database (`compose.database`), and Den checks it before the app starts (issue 2539). If the database is at a revision the checked-out branch doesn't have, or its stamp can't be read, the stack is not started. A non-default branch with new migrations gets a warning that it will change the stack's own database. With no `compose.database`, a non-default branch of a stack with volumes gets one line saying nothing is checked.
+- When a release ships, the lead Den tells its Hub which issues it closed, for Den and for any product listed under `release.watch` (issue 2480).
 - A project's point of contact is told when an action in Hub is waiting for a person's decision (issue 2600). It can't approve or deny it.
 - A release publishes itself once its test bed passes it: a new job on the release owner's machine makes the signed version commit and starts the release (issue 2477). A required item (`.github/release-required-items`) now needs its own `release/bed-item/<number>` success for that dev tag, or the release is refused. Install it with `node scripts/train-promote.mjs install <a clean checkout>`. A refused step, or no release 15 minutes after a pass, rings the bell and tells the project's lead agent.
 - Agents and scripts can post to Den's bell with `den notifications post`, and the daily train posts its alerts there unless `DEN_TRAIN_ALERT_CMD` is set (issue 2493). An agent's post is marked with its name.
+- Agents stopped on the runtime's "This session belongs to another account" dialog are no longer silent: one bell note says how many, Doctor names them, and each row on the Agents page says why. Den presses no key; answer the dialog in each agent (issue 2592).
 - One agent can have its own GitHub identity, set in `agents.github_agents.<agent-id>`, and a new page, `docs/agents-machine-account.md`, says how to set up a machine account (issue 2568).
 
 ### Changed
@@ -24,6 +28,9 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- An agent's new test-slot requests no longer queue behind its own overrun slot, where it could not read the message asking it to free it (issue 2640). They are refused at once, naming the slot and how to end it, and the overrun also reaches the project's lead.
+- After a Hub outage, an agent that started while Hub didn't answer is restarted once, not twice: the check for changed tools now leaves an agent whose Hub tools didn't load to the restart that reconnects them (issue 2276).
+- The By group list shows only the groups with a member on this Den. The others, which belong to other projects, fold under a collapsed "Other groups (N)" control (issue 2293).
 - The project named `default` can be deleted like any other, from the page and the API (issue 2729). Deleting the CLI default project asks which project takes over, and deleting the only project leaves Den with none; Den doesn't make `default` again by itself. Creating or activating your first other project turns off an empty `default`, with Undo. Commands that name no project use the CLI default project, or ask you to name one.
 - The Coach counted nearly every message between agents as unanswered, because it did not read replies in the form the runtime saves them (issue 2757). It now does.
 - A browser test of the rotation callout no longer fails at random (issue 2725). Its agent was idle, so the server's rotation timer could take the queued handoff away before the page showed it.
