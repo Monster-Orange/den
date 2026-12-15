@@ -24,6 +24,7 @@ function acceptedFields(): string[] {
 const MUST_BE_PERSON = [
   "hub_allow_tools",
   "hub_delivery_loop",
+  "hub_skills",
   "agents_default_mode",
   "editor",
   "terminal",
