@@ -238,6 +238,17 @@ describe("issue 2021: the printed command and the ssh target", () => {
       }),
     ).toBe("den");
   });
+  it("the full path when the file there only mentions the bin and is no script", () => {
+    expect(
+      cliPrefix("den", "/opt/acme/dist", "/opt/acme/engine", {
+        pathEnv: "",
+        home: "/home/p",
+        isExecutable: exec,
+        realpath: (f) => f,
+        readHead: () => `\nexec ${bin}\n`,
+      }),
+    ).toBe(bin);
+  });
   it("the full path when the wrapper there runs another install", () => {
     expect(
       cliPrefix("den", "/opt/acme/dist", "/opt/acme/engine", {
