@@ -209,20 +209,20 @@ describe("a repo removed from default is never re-added", () => {
 });
 
 describe("explicit seeding", () => {
-  it("fresh setup, single blueprint: `workspace seed` seeds default as before", () => {
+  it("fresh setup, single blueprint: `workspace seed` seeds one project named after the Den", () => {
     config(SINGLE);
     const { out, status } = den(["workspace", "seed"]);
     expect(status).toBe(0);
     expect(out).toMatch(/Default project ready — 3 repos/);
     const ws = readWs();
-    expect(ws.active).toEqual(["default"]);
-    expect(ws.focus).toBe("default");
-    expect(ws.workspaces.default.services).toEqual({
+    expect(ws.active).toEqual(["main"]);
+    expect(ws.focus).toBe("main");
+    expect(ws.workspaces.main.services).toEqual({
       alpha: managed,
       beta: managed,
       gamma: managed,
     });
-    expect(ws.workspaces.default.seeded_repos).toEqual([
+    expect(ws.workspaces.main.seeded_repos).toEqual([
       "alpha",
       "beta",
       "gamma",
@@ -233,7 +233,7 @@ describe("explicit seeding", () => {
     config(SINGLE);
     const { status } = den(["init", root]);
     expect(status).toBe(0);
-    expect(Object.keys(readWs().workspaces.default.services)).toEqual([
+    expect(Object.keys(readWs().workspaces.main.services)).toEqual([
       "alpha",
       "beta",
       "gamma",
@@ -344,7 +344,7 @@ describe("a repeat seed", () => {
     config(SINGLE);
     den(["workspace", "seed"]);
     const ws = readWs();
-    ws.workspaces.default.services.beta = {
+    ws.workspaces.main.services.beta = {
       mode: "dev-managed",
       path: "/somewhere/beta",
     };
@@ -363,7 +363,7 @@ describe("a repeat seed", () => {
     config(SINGLE);
     den(["workspace", "seed"]);
     const ws = readWs();
-    ws.workspaces.default.services.beta = { mode: "dev-managed" };
+    ws.workspaces.main.services.beta = { mode: "dev-managed" };
     workspaces(ws);
     const viaInit = den(["init", "--reset"]);
     expect(viaInit.status).toBe(0);
@@ -373,14 +373,14 @@ describe("a repeat seed", () => {
     expect(status).toBe(0);
     expect(out).toMatch(/Default project reset to the blueprint — 3 repos/);
     expect(out).not.toMatch(/already seeded/);
-    expect(readWs().workspaces.default.services.beta).toEqual(managed);
+    expect(readWs().workspaces.main.services.beta).toEqual(managed);
   }, 60_000);
 
   it("issue 989: an agent's session can't reset, with --reset or without", () => {
     config(SINGLE);
     den(["workspace", "seed"]);
     const ws = readWs();
-    ws.workspaces.default.services.beta = {
+    ws.workspaces.main.services.beta = {
       mode: "dev-managed",
       path: "/mine/beta",
     };
@@ -402,7 +402,7 @@ describe("a repeat seed", () => {
     config(SINGLE);
     const { status } = den(["workspace", "seed"], true);
     expect(status).toBe(0);
-    expect(Object.keys(readWs().workspaces.default.services)).not.toHaveLength(
+    expect(Object.keys(readWs().workspaces.main.services)).not.toHaveLength(
       0,
     );
   }, 60_000);
@@ -411,7 +411,7 @@ describe("a repeat seed", () => {
     config(SINGLE);
     den(["workspace", "seed"]);
     const ws = readWs();
-    ws.workspaces.default.services.beta = { mode: "dev-managed" };
+    ws.workspaces.main.services.beta = { mode: "dev-managed" };
     workspaces(ws);
     write(path.join(root, "config", "local", "service-catalog.yml"), "{}\n");
     write(

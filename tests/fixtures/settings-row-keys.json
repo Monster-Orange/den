@@ -774,6 +774,10 @@
       "bell_kinds"
     ]
   },
+  "projects.default": {
+    "scope": "user",
+    "keys": []
+  },
   "server.address": {
     "scope": "user",
     "keys": []

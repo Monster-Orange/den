@@ -265,7 +265,7 @@ function approvalsCheck(d: OnboardDeps): OnboardCheck {
   };
 }
 
-function onPath(bin: string): boolean {
+export function onPath(bin: string): boolean {
   for (const dir of (process.env.PATH ?? "").split(path.delimiter)) {
     if (!dir) continue;
     try {
@@ -278,8 +278,8 @@ function onPath(bin: string): boolean {
   return false;
 }
 
-export function registeredDockerRepos(): string[] {
-  const out: string[] = [];
+export function registeredRepoDirs(): { repo: string; dir: string }[] {
+  const out: { repo: string; dir: string }[] = [];
   let file;
   try {
     file = readWorkspacesFile();
@@ -291,15 +291,22 @@ export function registeredDockerRepos(): string[] {
       file.workspaces[ws]?.services ?? {},
     )) {
       const repo = addr.split("/")[0];
-      if (out.includes(repo)) continue;
       const dir =
         entry.mode === "dev-managed"
           ? entry.path
           : path.join(DEN_SERVICES_DIR, repo, entry.branch ?? "main");
-      if (!dir) continue;
-      if (needsDocker(readManifest(dir), fs.existsSync(dir) ? dir : undefined))
-        out.push(repo);
+      if (dir) out.push({ repo, dir });
     }
+  }
+  return out;
+}
+
+export function registeredDockerRepos(): string[] {
+  const out: string[] = [];
+  for (const { repo, dir } of registeredRepoDirs()) {
+    if (out.includes(repo)) continue;
+    if (needsDocker(readManifest(dir), fs.existsSync(dir) ? dir : undefined))
+      out.push(repo);
   }
   return out;
 }

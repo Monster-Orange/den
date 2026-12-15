@@ -1468,6 +1468,7 @@
       scopeMenus.ws = null;
       return;
     }
+    btn.toggleAttribute("data-empty", !!model.empty);
     setValue(btn, model.label, model.title || null);
     paintProjectColour(btn, model.colour);
     btn.hidden = false;
@@ -1858,7 +1859,7 @@
     ].forEach(function (p) {
       if (p[1]) return parts.push(p[1]);
       var b = document.getElementById(p[0]);
-      var v = b && !b.hidden ? b.querySelector(".den-vn") : null;
+      var v = b && !b.hidden && !("empty" in b.dataset) ? b.querySelector(".den-vn") : null;
       if (v && v.textContent) parts.push(v.textContent);
     });
     return parts.join(" / ");

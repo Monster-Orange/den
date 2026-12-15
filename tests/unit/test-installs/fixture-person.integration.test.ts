@@ -581,7 +581,7 @@ describe("the fixture person's own projects (issue 1215)", () => {
       name: "fx-1215-long-name",
       action: "deactivate",
     });
-    expect(off.json.active).not.toContain("fx-1215-long-name");
+    expect([off.status, off.json.active]).toEqual([200, ["fx-1215-long-name"]]);
     const del = await call(test, "DELETE", "/api/workspaces", f.headers, {
       name: "fx-1215-long-name",
     });

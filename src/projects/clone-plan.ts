@@ -1,3 +1,4 @@
+import { suggestedProjectName } from "./legacy-default.js";
 import * as fs from "fs";
 import * as path from "path";
 import {
@@ -184,7 +185,7 @@ function blueprintClonePlan(ctx: OrgContext): ClonePlanWorkspace[] {
   const multi = isMultiBlueprint();
   const bps = blueprintWorkspaces().map((b) => ({
     ...b,
-    name: multi ? b.name : "default",
+    name: multi ? b.name : suggestedProjectName(),
   }));
   let fill = new Map<string, string>();
   try {
