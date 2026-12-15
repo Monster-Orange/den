@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.116] - unreleased
 
+### Added
+
+- den-ui 0.36.0 adds a suggestions menu (`suggestions-menu.js` and `.css`, issue 2763): a person types "/" as the first character of a text box and picks from a short list without leaving the box. The host gives it the rows, the text to put in and its own words; the kit narrows the rows as the person types, handles the arrow, Enter, Esc and Tab keys, keeps the focus in the box, opens above or below it and works on a phone and with a screen reader. Nothing in Den uses it yet.
+
 ## [0.4.115] - 2026-12-15
 
 ### Fixed
@@ -21,7 +25,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
-- den-ui 0.36.0 adds a suggestions menu (`suggestions-menu.js` and `.css`, issue 2763): a person types "/" as the first character of a text box and picks from a short list without leaving the box. The host gives it the rows, the text to put in and its own words; the kit narrows the rows as the person types, handles the arrow, Enter, Esc and Tab keys, keeps the focus in the box, opens above or below it and works on a phone and with a screen reader. Nothing in Den uses it yet.
 - Start agent has a Skills field (issue 2763): the skills Hub offers this agent, each ticked, so the person can untick one for that agent only. A skill with code is shown held back and can't be ticked, and a runtime that doesn't get skills yet says so. The choice stays with the agent across resume and relaunch.
 - Den keeps a local copy of your company's skills from Den Hub, checking each file, so the copy is there when Hub isn't (issue 2763). Turn on Skills from Hub in Settings and Claude Code agents get them at their next start; a version that carries code is held back. Off by default.
 - Each Coach finding on unclear asks, frequent refusals and polling has an Improve button (issue 2757). It shows the change to the agent's persona, which you can edit; pressing Apply makes it at once, and Undo puts it back. A persona Den or a distribution ships is changed as your own copy. "Tell <agent>" sends the running agent the finding and three examples, and the finding later says whether the number moved.
