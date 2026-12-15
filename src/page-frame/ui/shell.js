@@ -376,22 +376,26 @@
     "org.title": "Org: {title}",
     "org.titleId": "Org: {title} ({id})",
     "ws.all": "All active",
-    "ws.focus": "CLI default",
     "ws.hubChip": "Hub: {name}",
     "ws.hubChipCo": "{company} · {name}",
     "ws.hubChipTip": "Connected to {company} ({host}). This project: {name}.",
     "ws.hubAway": "Another Hub",
-    "ws.hubAwayTip":
-      "This project's link points at another Hub, so it doesn't count here. Relink it in Project setup.",
+    "ws.hubAwayTip": "This project's link points at another Hub, so it doesn't count here. Relink it in Project setup.",
     "ws.hubUnseen": "Den Hub can't see {n} repos",
-    "ws.hubTip":
-      "This project's agents file their Hub work in this Hub project. Change it in Project setup.",
+    "ws.hubTip": "This project's agents file their Hub work in this Hub project. Change it in Project setup.",
     "ws.noServices": "No services in this project yet",
+    "ws.defaultTag": "(default)",
+    "pj.legacyRemoved": "Removed the empty default project.",
+    "dlg.legacyT": "Rename project “default”?",
+    "dlg.legacy": "“Default” is now a setting that points at a project, not a project’s name.",
+    "dlg.legacyName": "New name",
+    "dlg.legacyKeep": "Keep as is",
     "ws.noProjects": "No projects yet.",
-    "ws.focusTip":
-      "CLI commands run here when you don't name a project. Picking a project in the top bar also makes it the CLI default.",
-    "ws.pickTip":
-      "Picking a project here also makes it the CLI default, so __DEN_CLI__ commands run there.",
+    "ws.noneYet": "No projects",
+    "ws.projectIs": "A project groups the repos, services and agents you work on together.",
+    "ws.askAgent": "Ask __DEN_TITLE__ agent to set one up",
+    "ws.focusTip": "CLI commands run here when you don't name a project. Picking a project in the top bar also makes it the default.",
+    "ws.pickTip": "Picking a project here also makes it the default, so __DEN_CLI__ commands run there.",
     "ws.none": "No active projects",
     "pc.title": "Colour for {name}",
     "pc.help":
@@ -421,23 +425,23 @@
     "set.workspace.active": "Active",
     "set.workspace.active.d":
       "Whether this project's services may run. Deactivate stops them and keeps everything else.",
-    "set.workspace.cli_default": "CLI default",
-    "set.workspace.cli_default.d":
-      "The project the den command uses when you don't name one.",
+    "set.workspace.cli_default": "Default project",
+    "set.workspace.cli_default.d": "Used when no project is named.",
+    "set.projects.default": "Default project",
+    "set.projects.default.d": "Used when no project is named.",
     "set.workspace.delete": "Delete project",
     "set.workspace.delete.d":
       "Removes this project from Den. You choose whether its folder, repos and agents go too.",
     "set.ui.pa.on": "Active: its services may run",
     "set.ui.pa.off": "Not active",
-    "set.ui.pa.isDefault": "This is the CLI's default project",
+    "set.ui.pa.isDefault": "This is the default project",
     "set.workspace.colour.d":
       "The colour of this project's agents, tabs, To line and top bar chip. Automatic picks one, the same every time; yours only, never shared or sent to Hub.",
     "ws.manage": "Manage projects…",
     "ws.order.az": "Sorted A to Z",
     "ws.order.mine": "Your order",
     "ws.order.reset": "Reset to A to Z",
-    "ws.order.help":
-      "Drag a row by its handle, or use Move up / Move down in its ⋮ menu. A new project slots in A to Z until you move it.",
+    "ws.order.help": "Drag a row by its handle, or use Move up / Move down in its ⋮ menu. A new project slots in A to Z until you move it.",
     "ws.order.drag": "Drag to reorder",
     "ws.order.up": "Move up",
     "ws.order.down": "Move down",
@@ -705,10 +709,10 @@
     "pj.activateFirst": "Activate this project first",
     "pj.noManaged": "No managed services in this project",
     "pj.active": "active",
-    "pj.makeDefault": "Make CLI default",
+    "pj.makeDefault": "Make default",
     "pj.deactivateLc": "deactivate",
     "pj.activateLc": "activate",
-    "pj.activateDefault": "activate + make CLI default",
+    "pj.activateDefault": "activate + make default",
     "pj.openGraph": "Open in Graph →",
     "pj.moreProject": "More for this project",
     "pj.setup": "Project settings",
@@ -776,8 +780,7 @@
     "pj.validate.paste": "…or paste {file} content here",
     "pj.checking": "checking…",
     "pj.noRuntime": "no runtime",
-    "pj.noRuntimeTip":
-      "This repo runs nothing: nothing to start or health-check. Agents can work in it.",
+    "pj.noRuntimeTip": "This repo runs nothing: nothing to start or health-check. Agents can work in it.",
     "pj.checkingTip": "waiting for the first health check",
     "pj.noUp": "{id} has no up command",
     "pj.start": "Start",
@@ -1395,15 +1398,12 @@
       "edge.domain: services are served at https://<service>.<domain>.",
     "set.shell.projectOrder": "Project order",
     "ws.allN": "All active ({n})",
-    "ws.allTip":
-      "Every active project; a service several define is listed once",
+    "ws.allTip": "Every active project; a service several define is listed once",
     "ws.noneLabel": "none",
-    "ws.viewTitle":
-      "View: what every page shows ({ws}). A view filter only: it starts, stops and routes nothing.",
-    "ws.viewTitleFocus":
-      "View: what every page shows ({ws}). It starts, stops and routes nothing. CLI default: {focus}.",
+    "ws.viewTitle": "View: what every page shows ({ws}). A view filter only: it starts, stops and routes nothing.",
+    "ws.viewTitleFocus": "View: what every page shows ({ws}). It starts, stops and routes nothing. Default project: {focus}.",
     "ws.viewFailed": "Could not change the view: {msg}",
-    "ws.focusFailed": "Could not change the CLI default: {msg}",
+    "ws.focusFailed": "Could not change the default project: {msg}",
     "org.n": "{n} projects",
     "org.n.one": "{n} project",
     from: "from {d}",
@@ -1614,15 +1614,13 @@
     "acct.moved": "Order changed.",
     "gate.priorityOffDone": "Release priority is off.",
     "dlg.autoOffDone": "Auto-start is off for {repo}.",
-    "dlg.autoOffDeps":
-      "It is a hard dependency of: {list}. Their project's Up may fail readiness while it's off.",
+    "dlg.autoOffDeps": "It is a hard dependency of: {list}. Their project's Up may fail readiness while it's off.",
     "dlg.autoFail": "Couldn't change auto-start for {repo}.",
     "dlg.delete": "Delete",
     "dlg.delProjT": "Delete “{ws}”?",
     "dlg.delEmpty": "It has no repos or agents.",
     "dlg.delRest": "Next, you choose what happens to its folder, repos and agents.",
-    "dlg.cliNext": "New CLI default project",
-    "pj.retired": "Turned off the empty project “{name}”.",
+    "dlg.cliNext": "New default project",
     "dlg.dirT": "Delete its folder too?",
     "dlg.dir":
       "Also delete the project's directory from your machine?\n\n{dir}\n\nThis removes all files in the directory. Any unpushed commits will be lost.",
@@ -6904,6 +6902,7 @@
       scopeMenus.ws = null;
       return;
     }
+    btn.toggleAttribute("data-empty", !!model.empty);
     setValue(btn, model.label, model.title || null);
     paintProjectColour(btn, model.colour);
     btn.hidden = false;
@@ -7294,7 +7293,7 @@
     ].forEach(function (p) {
       if (p[1]) return parts.push(p[1]);
       var b = document.getElementById(p[0]);
-      var v = b && !b.hidden ? b.querySelector(".den-vn") : null;
+      var v = b && !b.hidden && !("empty" in b.dataset) ? b.querySelector(".den-vn") : null;
       if (v && v.textContent) parts.push(v.textContent);
     });
     return parts.join(" / ");

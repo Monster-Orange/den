@@ -113,6 +113,7 @@
     ["editor_overrides", "editor"],
     ["terminal", "editor"],
     ["shell.pages", "navigation"],
+    ["projects.default", "projects"],
     ["shell.projectOrder", "projects"],
     ["shell.pins", "navigation"],
     ["shell.collapsed", "navigation"],

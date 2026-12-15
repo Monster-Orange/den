@@ -6,7 +6,7 @@ import {
 import { enText } from "./helpers/en-catalog.js";
 
 const TIP =
-  "Picking a project here also makes it the CLI default, so __DEN_CLI__ commands run there.";
+  "Picking a project here also makes it the default, so __DEN_CLI__ commands run there.";
 
 const payload = {
   workspaces: { "files-api": {}, "tasks-api": {}, default: {} },
@@ -37,7 +37,7 @@ describe("buildScopeMenuModel", () => {
       },
       {
         value: "files-api",
-        label: "files-api",
+        label: "files-api (default)",
         checked: false,
         focused: true,
         title: TIP,
@@ -51,7 +51,9 @@ describe("buildScopeMenuModel", () => {
       },
     ]);
     expect(m.title).toBe(
-      "View: what every page shows (files-api, tasks-api). It starts, stops and routes nothing. CLI default: files-api.",
+      enText("ws.viewTitleFocus")
+        .replace("{ws}", ["files-api", "tasks-api"].join(", "))
+        .replace("{focus}", "files-api"),
     );
   });
 
@@ -80,7 +82,7 @@ describe("buildScopeMenuModel", () => {
     expect(m.items).toEqual([
       {
         value: "default",
-        label: "default",
+        label: "default (default)",
         checked: true,
         focused: true,
         title: TIP,
@@ -88,9 +90,21 @@ describe("buildScopeMenuModel", () => {
     ]);
   });
 
-  it("none active: an empty menu labelled none", () => {
+  it("no projects: an empty menu that says there are none", () => {
     const m = buildScopeMenuModel(null, { workspaces: {}, active: [] });
-    expect([m.label, m.items, m.focus]).toEqual(["none", [], null]);
+    expect([m.label, m.items, m.focus]).toEqual([
+      enText("ws.noneYet"),
+      [],
+      null,
+    ]);
+  });
+
+  it("projects but none active: labelled none", () => {
+    const m = buildScopeMenuModel(null, {
+      workspaces: { web: {} },
+      active: [],
+    });
+    expect(m.label).toBe(enText("ws.noneLabel"));
   });
 });
 

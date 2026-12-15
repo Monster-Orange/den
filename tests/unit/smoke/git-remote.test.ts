@@ -31,6 +31,16 @@ describe("parseGitHubOwnerRepo", () => {
       "git@github.com:acme/app",
       { owner: "acme", repo: "app" },
     ],
+    [
+      "ssh:// URL",
+      "ssh://git@github.com/acme/app.git",
+      { owner: "acme", repo: "app" },
+    ],
+    [
+      "HTTPS with user info",
+      "https://x-access-token@github.com/acme/app",
+      { owner: "acme", repo: "app" },
+    ],
   ])("parses %s", (_label, url, expected) => {
     expect(parseGitHubOwnerRepo(url)).toEqual(expected);
   });
@@ -38,6 +48,8 @@ describe("parseGitHubOwnerRepo", () => {
   it.each([
     ["GitLab HTTPS", "https://gitlab.com/org/repo.git"],
     ["GitLab SSH", "git@gitlab.com:org/repo.git"],
+    ["a look-alike host", "https://github.com.example.test/org/repo"],
+    ["github.com as user info", "https://github.com@example.test/org/repo"],
     ["bare string", "not-a-url"],
     ["empty string", ""],
   ])("returns null for %s", (_label, url) => {
