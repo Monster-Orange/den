@@ -31,7 +31,7 @@ const COMPANY: HubSkillFrom[] = [{ kind: "company" }];
 function skill(
   dir: string,
   name: string,
-  files: Record<string, string> = { "SKILL.md": "Do the thing." },
+  files: Record<string, string> = { "SKILL.md": "BODY-TEXT" },
   more: Partial<HubSkill> = {},
 ): HubSkill {
   return {
@@ -173,7 +173,7 @@ describe("2763: the folder a Claude Code agent is given", () => {
       "model: opus",
       "---",
       "",
-      "Do the thing.",
+      "BODY-TEXT",
     ].join("\n");
     keep(d, [skill(d, "notes", { "SKILL.md": md, "ref/a.md": "A" })]);
     const r = ask(d);
@@ -186,7 +186,7 @@ describe("2763: the folder a Claude Code agent is given", () => {
       name: "notes",
       description: "From the file",
     });
-    expect(body.trim()).toBe("Do the thing.");
+    expect(body.trim()).toBe("BODY-TEXT");
     expect(read(r, "skills/notes/ref/a.md")).toBe("A");
   });
 

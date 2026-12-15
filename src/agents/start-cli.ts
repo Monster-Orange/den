@@ -33,9 +33,7 @@ import {
   personas,
   availableOrRefuse,
 } from "./personas-cli.js";
-import { hubSkillsFor } from "./hub-skill-delivery.js";
-import { hubSkillsKey } from "../shared/agents/hub-skills-store.js";
-import { readHubBinding } from "../hub-link/hub-binding.js";
+import { skillsAtLaunch } from "./skills-at-launch.js";
 import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
@@ -121,13 +119,6 @@ import {
 } from "../shared/agents/server-agent.js";
 import { safeWebUrl, checkWorkspaceName, agentsConfig } from "./rows-cli.js";
 import { hookCallSettings } from "../shared/agents/guardrails/hook-call.js";
-import {
-  agentSkillPacks,
-  personOwnPlugins,
-  SKILL_PACK_RUNTIMES,
-  readSkillPacksConfig,
-} from "../projects/skill-packs/launch.js";
-import * as os from "os";
 import { AGENT_ACTOR_ENV } from "../sessions/env.js";
 import {
   workspaceEntryRaw,
@@ -693,8 +684,7 @@ export function launchInput(
       }
     })(),
     rotateAfter: after,
-    ...skillPacksFor(d, cfg, persona, id, runtimeId),
-    ...hubSkillsAtLaunch(d, cfg, persona, ws, runtimeId),
+    ...skillsAtLaunch(d, cfg, persona, id, ws, runtimeId),
     ...(perms.permission ? { permission: perms.permission } : {}),
     ...(perms.allow?.length ? { allow: [...perms.allow] } : {}),
     ...(isServerScope(ws) ? { denToolsAllowed: true } : {}),
@@ -704,56 +694,6 @@ export function launchInput(
       call: hookCallSettings(readUserConfig),
     },
   };
-}
-
-function hubSkillsAtLaunch(
-  d: AgentsResolved,
-  cfg: ResolvedAgentsConfig,
-  persona: Persona,
-  workspace: string,
-  runtimeId: string | undefined,
-): Pick<LaunchInput, "hubSkills"> {
-  if (!runtimeId || !SKILL_PACK_RUNTIMES.includes(runtimeId)) return {};
-  if (!cfg.hubSkills?.on) return {};
-  const env = { ...process.env, ...d.env };
-  const got = hubSkillsFor({
-    stateDir: d.stateDir(),
-    on: true,
-    key: hubSkillsKey(cfg.hubSkills.url, readHubBinding(d.stateDir())?.company),
-    workspace,
-    persona,
-    ownPlugins: personOwnPlugins(
-      env.CLAUDE_CONFIG_DIR ?? path.join(env.HOME ?? os.homedir(), ".claude"),
-    ),
-  });
-  return got.plugins.length || got.withheld.length
-    ? { hubSkills: { plugins: got.plugins, withheld: got.withheld } }
-    : {};
-}
-
-export function skillPacksFor(
-  d: AgentsResolved,
-  cfg: ResolvedAgentsConfig,
-  persona: Persona,
-  id: string,
-  runtimeId: string | undefined,
-): Pick<LaunchInput, "skillPacks"> {
-  if (!runtimeId) return {};
-  const env = { ...process.env, ...d.env };
-  try {
-    const got = agentSkillPacks({
-      stateDir: d.stateDir(),
-      runtimeId,
-      install: readSkillPacksConfig(cfg.skillPacks?.den, cfg.skillPacks?.user),
-      persona: persona.skillPacks,
-      agent: cfg.agents[id]?.skillPacks,
-      claudeConfigDir:
-        env.CLAUDE_CONFIG_DIR ?? path.join(env.HOME ?? os.homedir(), ".claude"),
-    });
-    return got.packs.length ? { skillPacks: got.packs } : {};
-  } catch (e) {
-    throw refused(`agent ${id}: ${(e as Error).message}`, [], 422);
-  }
 }
 
 export function agentEnvHold(

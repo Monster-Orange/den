@@ -40,8 +40,11 @@ async function started(on: boolean) {
   const cfg = path.join(r.dir, "claude-config");
   fs.mkdirSync(cfg);
   r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: cfg };
-  r.config.skillPacks = { den: undefined, user: { on: false } };
-  r.config.hubSkills = { on, url: URL };
+  r.config.skillPacks = {
+    den: undefined,
+    user: { on: false },
+    hub: [undefined, { url: URL, skills: on }],
+  };
   writeHubSkills(r.stateDir, {
     skills: [skill(r, "notes"), skill(r, "deploy", { hasCode: true })],
     onlyPersonas: [],

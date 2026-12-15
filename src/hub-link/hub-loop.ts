@@ -162,3 +162,9 @@ export function hubDeliveryData(user: object): {
     hub_skills: skillsFromHubOn(user),
   };
 }
+
+export const HUB_FIELD_KEYS = [
+  { key: "hub.delivery_loop", patch: patchHubDeliveryLoop },
+  { key: "hub.skills", patch: patchHubSkills },
+  { key: "hub.delivery_max_queue_days", patch: patchHubDeliveryMaxQueueDays },
+];

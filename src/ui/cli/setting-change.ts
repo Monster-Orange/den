@@ -25,11 +25,7 @@ import {
   type SettingCategory,
 } from "../../approvals/approval-policy.js";
 import { patchHubAllowTools, patchHubUrl } from "../../hub-link/hub.js";
-import {
-  patchHubDeliveryLoop,
-  patchHubSkills,
-  patchHubDeliveryMaxQueueDays,
-} from "../../hub-link/hub-loop.js";
+import { HUB_FIELD_KEYS } from "../../hub-link/hub-loop.js";
 import * as pin from "../../updates/pin-commit-setting.js";
 import { patchAlerts } from "../../notifications/alerts.js";
 import { checkIntent } from "../../shared/agents/permissions.js";
@@ -53,11 +49,7 @@ import {
   type ReviewLine,
 } from "../../approvals/review-lines.js";
 import { configKeyNames, patchConfigKey } from "./config-command.js";
-import {
-  checkPublishAddresses,
-  PUBLISH_ADDRESSES_KEY,
-  widensPublishAddresses,
-} from "../../edge/publish-addresses.js";
+import { checkPublishAddresses, PUBLISH_ADDRESSES_KEY, widensPublishAddresses } from "../../edge/publish-addresses.js";
 import { patchCliRows } from "../../shared/settings-cli-rows.js";
 import { GATE_DEFAULTS, onOff } from "../../gate/rules.js";
 import {
@@ -192,8 +184,7 @@ export const NARROW_SETTINGS: readonly string[] = [
 ];
 
 export const WIDENING_SETTINGS: readonly string[] = [
-  PUBLISH_ADDRESSES_KEY,
-  ...USER_ONLY_WIDENING,
+  PUBLISH_ADDRESSES_KEY, ...USER_ONLY_WIDENING,
   ...AGENT_GIT_SETTING_KEYS,
   "agents.default_mode",
   ...pin.UPDATE_KEYS,
@@ -277,10 +268,7 @@ const CATEGORY_OF: readonly [SettingCategory, readonly string[]][] = [
     ],
   ],
   ["look", ["web.machine_name"]],
-  [
-    "network",
-    ["web.**", "embed", "embed.**", "hub.url", PUBLISH_ADDRESSES_KEY],
-  ],
+  ["network", ["web.**", "embed", "embed.**", "hub.url", PUBLISH_ADDRESSES_KEY]],
   [
     "integrations",
     [
@@ -786,9 +774,7 @@ const FIELD_KEYS: readonly {
   { key: "server_agent.pin_commit", patch: pin.patchPinCommit },
   { key: "server_agent.team_version", patch: pin.patchTeamVersion },
   { key: "hub.allow_tools", patch: patchHubAllowTools },
-  { key: "hub.delivery_loop", patch: patchHubDeliveryLoop },
-  { key: "hub.skills", patch: patchHubSkills },
-  { key: "hub.delivery_max_queue_days", patch: patchHubDeliveryMaxQueueDays },
+  ...HUB_FIELD_KEYS,
   {
     key: "hub.url",
     also: ["hub.token", "hub.mcp_url"],

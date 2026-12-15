@@ -27,10 +27,7 @@ import { getDistRoot } from "./paths.js";
 import { writeUserFile } from "./setting-changes.js";
 import type { SecretsConfig } from "../secrets/stores/index.js";
 import type { OrgConfig } from "../projects/org.js";
-import {
-  validateOrgSources,
-  type WorkOrgsConfig,
-} from "../projects/org-sources.js";
+import { validateOrgSources, type WorkOrgsConfig } from "../projects/org-sources.js";
 import { ConfigError, isConfigError } from "./config-error.js";
 import { validateCatalog, type CatalogEntry } from "./agents/catalog.js";
 import type { Guardrails } from "./agents/guardrails.js";
@@ -52,10 +49,7 @@ import {
 
 import { product } from "./product.js";
 import { hubKeys, type HubKeys } from "./hub-keys.js";
-import {
-  auditConfig,
-  type ConfigAuditRow,
-} from "../logs-audit/config-audit.js";
+import { auditConfig, type ConfigAuditRow } from "../logs-audit/config-audit.js";
 import { statSettled } from "./stat-settled.js";
 import { deriveRole, type RoleInfo } from "../updates/maintainer.js";
 const ROOT = getDistRoot();
@@ -1051,6 +1045,7 @@ export function isLocalEnabled(): boolean {
   return readDenConfig().environments.includes("local");
 }
 
+
 export interface SecurityConfig {
   owned_hosts?: string[];
   auto_targets?: boolean;
@@ -1309,6 +1304,7 @@ export function readMcpConfig(
   };
 }
 
+
 export interface AgentsConfig {
   max_concurrent?: number;
   max_per_project?: number;
@@ -1494,8 +1490,7 @@ export interface ResolvedAgentsConfig {
   maxSubagents?: number;
   subagentsRespectLoadHold?: boolean;
   restartAfterUpdate?: boolean;
-  skillPacks?: { den: unknown; user: unknown };
-  hubSkills?: { on: boolean; url: string };
+  skillPacks?: { den: unknown; user: unknown; hub?: unknown[] };
   maxPerProject: number;
   mode?: InstallMode;
   modeFrom?: InstallModeFrom;
@@ -1694,13 +1689,7 @@ export function readAgentsConfig(
     () => userCoach(out.coach, u.agents?.coach, judgeOn === true),
     path.relative(ROOT, USER_CONFIG_PATH),
   );
-  out.skillPacks = { den: c.skill_packs, user: u.skill_packs };
-  const own = (u as { hub?: { url?: unknown; skills?: unknown } }).hub;
-  const hub = { ...(c as { hub?: { url?: unknown } }).hub, ...own };
-  out.hubSkills = {
-    on: own?.skills === true,
-    url: typeof hub.url === "string" ? hub.url.trim() : "",
-  };
+  out.skillPacks = { den: c.skill_packs, user: u.skill_packs, hub: [c, u].map((x) => (x as { hub?: unknown }).hub) };
   out.maxSubagents ??= SUBAGENTS_PER_AGENT_SLOT * out.maxConcurrent;
   out.subagentsRespectLoadHold ??= true;
   out.restartAfterUpdate ??= true;
@@ -2408,6 +2397,7 @@ function parseSessionsConfig(config: DenConfig): ResolvedSessionsConfig {
   return out;
 }
 
+
 export interface WebConfig {
   port?: number;
   keep_alive_seconds?: number;
@@ -2629,6 +2619,7 @@ export function readWebServiceConfig(
     logs: path.isAbsolute(expanded) ? expanded : path.join(distRoot, expanded),
   };
 }
+
 
 export const DEFAULT_RELEASE_CONFIG: ReleaseConfig = {
   deploy: false,
