@@ -33,7 +33,7 @@
 }
 .skl .skr .skd,
 .skl .skr .sks {
-  font: 12px var(--sans, inherit);
+  font-size: 12px;
   color: var(--faint);
 }
 .skl .skr.held {
