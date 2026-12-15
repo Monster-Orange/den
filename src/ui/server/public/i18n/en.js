@@ -3554,6 +3554,10 @@
     "ap.det.setting_change.restart":
       "Den reads it when it starts: it applies after a restart of Den (den_restart_server).",
     "ap.det.setting_change.atOnce": "It applies at once.",
+    "ap.det.setting_change.atAgentStart":
+      "It applies when an agent next starts. Restart these running agents to apply it: {agents}.",
+    "ap.det.setting_change.atAgentStartNone":
+      "It applies when an agent next starts. No agent is running now.",
     "ap.do.setting_change": "Change {key}: {now} → {value}",
     "ap.do.setting_change.loosens":
       "This widens what agents can do: {key}: {now} → {value}",

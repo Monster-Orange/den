@@ -25,6 +25,7 @@ config and manifest changes a distribution must make to move to it under
 - The pop-up that approves a waiting computer opens even when its helper files fail to load (issue 2805). It shows a plain code field, as it did before the code boxes.
 - Once Den is connected to Hub, the company name is Hub's (issue 2022): the page header no longer shows the edge's short id on a new install, and a rename in Hub follows within a few minutes. It wins over `org.title`. Disconnecting goes back to the local name.
 - Pressing Show runs just as a page opens no longer shuts the runs dock again (issue 2680). The page's first read of your saved settings could answer after the press and put the old closed state back. A dock you opened or resized is kept.
+- An agent's commits keep the git name and email of the repo or the person unless `agents.git` or `agents.github` sets one (issue 2853). 0.4.113 forced a placeholder email on them, so GitHub showed them as Unverified on an install whose agents' key is on the person's account. The agents' key still signs them, and an agent still never signs with the person's key. Saving `agents.git.name` or `agents.git.email` now says it applies when an agent next starts, and names the running agents to restart.
 - Hub comments, approvals and finished watches reach an idle agent at once again (issue 2790). A change of the agent's that was waiting for your Allow held every one of them, for hours. A permission or trust dialog, a pause, a busy turn and your draft still hold them.
 
 ## [0.4.113] - 2026-12-15

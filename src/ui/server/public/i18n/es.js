@@ -2878,6 +2878,10 @@
     "ap.det.setting_change.restart":
       "Den lo lee al arrancar: se aplica tras reiniciar Den (den_restart_server).",
     "ap.det.setting_change.atOnce": "Se aplica al momento.",
+    "ap.det.setting_change.atAgentStart":
+      "Se aplica cuando un agente arranque de nuevo. Reinicia estos agentes en marcha para aplicarlo: {agents}.",
+    "ap.det.setting_change.atAgentStartNone":
+      "Se aplica cuando un agente arranque de nuevo. Ahora no hay ningún agente en marcha.",
     "ap.do.setting_change": "Cambiar {key}: {now} → {value}",
     "ap.do.setting_change.loosens":
       "Esto amplía lo que pueden hacer los agentes: {key}: {now} → {value}",

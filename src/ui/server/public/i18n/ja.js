@@ -2798,6 +2798,10 @@
     "ap.det.setting_change.restart":
       "Den は起動時にこれを読みます。Den の再起動後に反映されます（den_restart_server）。",
     "ap.det.setting_change.atOnce": "すぐに反映されます。",
+    "ap.det.setting_change.atAgentStart":
+      "エージェントが次に起動するときに反映されます。反映するには、実行中の次のエージェントを再起動してください: {agents}。",
+    "ap.det.setting_change.atAgentStartNone":
+      "エージェントが次に起動するときに反映されます。いま実行中のエージェントはありません。",
     "ap.do.setting_change": "{key} を変更: {now} → {value}",
     "ap.do.setting_change.loosens":
       "エージェントにできることが広がります: {key}: {now} → {value}",
