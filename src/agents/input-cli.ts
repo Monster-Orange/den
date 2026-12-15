@@ -7,6 +7,8 @@ import {
   keepTyped,
   holdsOurs,
   echoes,
+  settledScreen,
+  tookItLate,
   onlyOurs,
   ownTextShown,
   recallTyped,
@@ -78,7 +80,6 @@ export function checkInstruction(v: unknown): string | null {
 
 export const READY_QUIET_MS = 800;
 export const READY_MAX_MS = 30_000;
-const READY_POLL_MS = 150;
 const PASTE_ON = "\x1b[?2004h";
 const PASTE_OFF = "\x1b[?2004l";
 
@@ -143,38 +144,9 @@ export async function sendFirstInstruction(
   try {
     c = await d.connectExisting();
     if (!c) return false;
-    const deadline = Date.now() + max;
-    let last = "";
-    let changedAt = Date.now();
-    let said = "";
-    let check: TypingCheck = "not_at_prompt";
-    const rt = getRuntime(runtime);
-    const dir = d.stateDir();
-    const forget = () => keepTyped(dir, sessionId, undefined);
-    let left = recallTyped(dir, sessionId);
-    let resume =
-      !!left && left.text === text && Date.now() - left.at < UNSENT_MS;
-    const look = (s: string) =>
-      resume
-        ? typedCheck(s, rt, text, left?.footer)
-        : agentScreenCheck(runtime, s);
-    for (;;) {
-      const s = (await c.list()).find((x) => x.ref.id === sessionId);
-      if (!s || s.exited) return false;
-      said = (await c.scrollback(sessionId, 256 * 1024)).toString("utf-8");
-      if (said !== last) {
-        last = said;
-        changedAt = Date.now();
-      } else if (said && Date.now() - changedAt >= quiet) {
-        check = look(said);
-        if (check !== "not_at_prompt") break;
-      }
-      if (Date.now() >= deadline) {
-        check = look(said);
-        break;
-      }
-      await new Promise((r) => setTimeout(r, READY_POLL_MS));
-    }
+    const seen = await settledScreen(c, sessionId, { quiet, max }, look);
+    if (!seen) return false;
+    ({ said, check } = seen);
     if (resume && check === "not_at_prompt") {
       resume = false;
       check = agentScreenCheck(runtime, said);
@@ -184,13 +156,7 @@ export async function sendFirstInstruction(
       o.onDialog?.();
       return false;
     }
-    if (
-      check === "ok" &&
-      left?.text === text &&
-      left.pressed !== undefined &&
-      inputLineEmpty(said, rt) &&
-      echoes(said, text) > (left.echoed ?? 0)
-    ) {
+    if (check === "ok" && tookItLate(said, rt, left, text)) {
       forget();
       return true;
     }

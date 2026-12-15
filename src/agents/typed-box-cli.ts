@@ -15,6 +15,7 @@ export const UNSENT_MS = 10 * 60_000;
 export const SEEN_MS = 3000;
 const LANDED_MS = 2000;
 const LOOK_MS = 100;
+const READY_POLL_MS = 150;
 
 const PROMPT_MARK = /(?:^|\n)[ \t]*(?:│[ \t]*)?[>❯](?![\t\p{Zs}]*\d+[.)])/gu;
 const BOX_END = /\n[ \t]*[─━╰]/u;
@@ -148,6 +149,46 @@ export function echoes(output: string, text: string): number {
   const needle = alnum(text);
   if (!mark || needle.length < OURS_MIN) return 0;
   return alnum(screen.slice(0, mark.index)).split(needle).length - 1;
+}
+
+export function tookItLate(
+  screen: string,
+  rt: TypingScreen | undefined,
+  left: Unsent | undefined,
+  text: string,
+): boolean {
+  return (
+    left?.text === text &&
+    left.pressed !== undefined &&
+    inputLineEmpty(screen, rt) &&
+    echoes(screen, text) > (left.echoed ?? 0)
+  );
+}
+
+export async function settledScreen(
+  c: HostClient,
+  sessionId: string,
+  o: { quiet: number; max: number },
+  look: (screen: string) => TypingCheck,
+): Promise<{ said: string; check: TypingCheck } | null> {
+  const deadline = Date.now() + o.max;
+  let last = "";
+  let changedAt = Date.now();
+  let said = "";
+  for (;;) {
+    const s = (await c.list()).find((x) => x.ref.id === sessionId);
+    if (!s || s.exited) return null;
+    said = await screenOf(c, sessionId);
+    if (said !== last) {
+      last = said;
+      changedAt = Date.now();
+    } else if (said && Date.now() - changedAt >= o.quiet) {
+      const check = look(said);
+      if (check !== "not_at_prompt") return { said, check };
+    }
+    if (Date.now() >= deadline) return { said, check: look(said) };
+    await new Promise((r) => setTimeout(r, READY_POLL_MS));
+  }
 }
 
 export interface Unsent {
