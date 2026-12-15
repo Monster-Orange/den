@@ -2774,7 +2774,12 @@ export async function mountAgentsPage(root) {
       else if (which === "row-more") openRowMenu(r, act);
       return;
     }
-    const b = e.target.closest(".agr");
+    const b =
+      e.target.closest(".agr") ??
+      e.target
+        .closest("[data-chip]")
+        ?.closest("[data-agent]")
+        ?.querySelector(".agr");
     if (!b) return;
     if (b.hasAttribute("data-details")) {
       const r = visibleRows().find((x) => x.id === b.dataset.id);

@@ -430,6 +430,12 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      [data-band="pinned"] .agr[data-kind="agent"] .nm {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        overflow: visible;
+        text-overflow: clip;
+      }
       .agr .nm .id {
         font-weight: 400;
         color: var(--faint);
@@ -556,50 +562,81 @@
            is in the row's details; nothing overlaps. */
         container: agst1 / inline-size;
       }
+      /* A narrow list drops the time (it is in the row's details);
+         nothing overlaps (0.4.45). */
       @container agst1 (max-width: 330px) {
-        .agst1 > .agr .when {
+        .agst1 > .agacts .when {
           display: none;
         }
       }
+      /* One coloured bar for the whole row, second line included. */
+      .agst1[data-pc] {
+        position: relative;
+      }
+      .agst1[data-pc]::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 4px;
+        background: var(--pc);
+      }
+      .agst1[data-pc] > .agr[data-pc] {
+        border-left-color: transparent;
+      }
+      /* Issue 2890: the name is never cut. The row wraps by its real
+         width: the name on its line; the mark, the time and the buttons
+         beside it when they fit, else together on a second line at the
+         right edge. */
       .agst1 > .agr {
-        flex: 1 1 0;
+        flex: 0 0 auto;
+        width: auto;
         margin-left: calc(-1 * var(--agst1-in, 38px));
-        /* Never narrower than its name, chip and dot need: with no room,
-           its buttons go under it (the row wraps). */
-        min-width: min-content;
-        /* The name keeps 4em, then the chip gives way to 3em (ellipsis;
-           its title has it whole); the time stays whole, or goes. */
-        grid-template-columns:
-          auto minmax(4em, 1fr) minmax(3em, max-content)
-          auto;
+        max-width: calc(100% + var(--agst1-in, 38px));
+        grid-template-columns: auto minmax(0, 1fr);
         column-gap: 6px;
-        padding-right: 4px;
+        padding-right: 12px;
       }
       .agst1 > .agr .nm {
         font-weight: 400;
         color: var(--muted);
+        white-space: normal;
+        overflow-wrap: anywhere;
+        overflow: visible;
+        text-overflow: clip;
       }
-      .agst1 > .agr .stchip {
+      .agst1 > .agacts {
+        flex: 1 1 0;
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+        gap: 4px;
+        min-width: min-content;
+        padding: 0 4px 0 0;
+      }
+      /* A row with Resume, Fresh handoff and ⋯ has three buttons and a long
+         mark: it always takes a second line, and wraps inside it. */
+      .agst1[data-rotation="ready"] > .agacts {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        min-width: 0;
+        row-gap: 4px;
+        padding-bottom: 8px;
+      }
+      .agst1 > .agacts .stchip {
+        cursor: pointer;
         font: 10.5px var(--mono);
         color: var(--faint);
         border: 1px solid var(--border);
         border-radius: 999px;
         padding: 0 5px;
         white-space: nowrap;
-        min-width: 0;
+        min-width: 3em;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      .agst1 > .agr .when {
+      .agst1 > .agacts .when {
         font: 11.5px var(--mono);
         color: var(--faint);
         white-space: nowrap;
-      }
-      .agst1 > .agacts {
-        flex: none;
-        flex-wrap: nowrap;
-        gap: 4px;
-        padding: 0 8px 0 0;
       }
       .agst1 > .agcallout {
         flex: 1 1 100%;
