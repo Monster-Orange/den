@@ -5603,10 +5603,10 @@
       "Before it tells a result again, Den asks GitHub whether the pull request moved. When GitHub doesn't answer, Den tries again after the watch interval, then twice as long each time, and stops after this many tries. It never asks while GitHub's API budget is under Den's floor. __DEN_CLI__ config github.watch_retell_tries=5",
     "set.agents.git_name": "Agents' commit name",
     "set.agents.git_name.d":
-      "The name on commits Den makes for the agents, such as the managed files pull requests. Empty: an agent's commits keep the git name of the repo or the person.",
+      "The name on commits Den makes itself and on agents' commits. Empty: they keep the git name of the repo or the person.",
     "set.agents.git_email": "Agents' commit email",
     "set.agents.git_email.d":
-      "The email on commits Den makes for the agents. Empty: an agent's commits keep the git email of the repo or the person, and the agents' key still signs them.",
+      "The email on commits Den makes itself and on agents' commits. Empty: they keep the git email of the repo or the person, and the agents' key still signs them.",
     "ap.do.persona_hub_allow":
       "Let the Hub persona {name} (v{version}) use its own mode and commands",
     "crit.k.persona_hub_allow": "Allow a Hub persona's mode and commands",
