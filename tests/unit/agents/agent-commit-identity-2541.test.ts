@@ -7,11 +7,6 @@ import {
   agentCommitDeps,
   agentCommitEnv,
 } from "../../../src/shared/agents/agent-commit-env";
-import {
-  AGENT_GIT_EMAIL_DEFAULT,
-  AGENT_GIT_NAME_DEFAULT,
-} from "../../../src/shared/agents/git-signing";
-
 describe("an agent's commits carry the agents' identity and key (issue 2541)", () => {
   let dir: string;
   let repo: string;
@@ -40,7 +35,20 @@ describe("an agent's commits carry the agents' identity and key (issue 2541)", (
   const head = () =>
     git({}, "log", "-1", "--format=%an|%ae|%cn|%ce").stdout.trim();
   const commits = () => git({}, "rev-list", "--all", "--count").stdout.trim();
-  const AGENT = `${AGENT_GIT_NAME_DEFAULT}|${AGENT_GIT_EMAIL_DEFAULT}|${AGENT_GIT_NAME_DEFAULT}|${AGENT_GIT_EMAIL_DEFAULT}`;
+  const PERSON = "person|person@example.invalid|person|person@example.invalid";
+  const signedByAgents = () => {
+    const pub = fs.readFileSync(`${agentsKey}.pub`, "utf8").trim();
+    const signers = path.join(dir, "signers");
+    fs.writeFileSync(signers, `* ${pub}\n`);
+    return git(
+      {},
+      "-c",
+      `gpg.ssh.allowedSignersFile=${signers}`,
+      "log",
+      "-1",
+      "--format=%G?",
+    ).stdout.trim();
+  };
 
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "den-2541-"));
@@ -61,14 +69,69 @@ describe("an agent's commits carry the agents' identity and key (issue 2541)", (
 
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-  it("rewrites the person's repo identity and signs with the agents' key", () => {
+  it("with no name or email set, keeps the repo's own identity and signs with the agents' key", () => {
+    const env = agentCommitEnv({
+      signing: { signingKey: agentsKey },
+      pairs: [],
+      guardDir: dir,
+    });
+    expect(
+      Object.keys(env).filter((k) => /^GIT_(AUTHOR|COMMITTER)/.test(k)),
+    ).toEqual([]);
+    expect(Object.values(env)).not.toContain("user.name");
+    expect(Object.values(env)).not.toContain("user.email");
+    expect(commit(env).status).toBe(0);
+    expect(head()).toBe(PERSON);
+    expect(signedByAgents()).toBe("G");
+  });
+
+  it("with no name or email set, keeps the person's global identity when the repo has none", () => {
+    git({}, "config", "--unset", "user.name");
+    git({}, "config", "--unset", "user.email");
+    git({}, "config", "--unset", "author.name");
+    fs.writeFileSync(
+      path.join(dir, ".gitconfig"),
+      "[user]\n\tname = global person\n\temail = global@example.invalid\n",
+    );
     const env = agentCommitEnv({
       signing: { signingKey: agentsKey },
       pairs: [],
       guardDir: dir,
     });
     expect(commit(env).status).toBe(0);
-    expect(head()).toBe(AGENT);
+    expect(head()).toBe(
+      "global person|global@example.invalid|global person|global@example.invalid",
+    );
+    expect(signedByAgents()).toBe("G");
+  });
+
+  it("with only a name set, forces the name and keeps the repo's email", () => {
+    const env = agentCommitEnv({
+      signing: { signingKey: agentsKey },
+      pairs: [],
+      guardDir: dir,
+      name: "machine",
+    });
+    expect(env.GIT_AUTHOR_EMAIL).toBeUndefined();
+    expect(env.GIT_COMMITTER_EMAIL).toBeUndefined();
+    expect(commit(env).status).toBe(0);
+    expect(head()).toBe(
+      "machine|person@example.invalid|machine|person@example.invalid",
+    );
+  });
+
+  it("with only an email set, forces the email and keeps the repo's name", () => {
+    const env = agentCommitEnv({
+      signing: { signingKey: agentsKey },
+      pairs: [],
+      guardDir: dir,
+      email: "machine@example.invalid",
+    });
+    expect(env.GIT_AUTHOR_NAME).toBeUndefined();
+    expect(commit(env).status).toBe(0);
+    expect(head()).toBe(
+      "person|machine@example.invalid|person|machine@example.invalid",
+    );
   });
 
   it("uses the name and email from the setting when set", () => {
@@ -122,7 +185,7 @@ describe("an agent's commits carry the agents' identity and key (issue 2541)", (
     expect(git(env, "config", "--get", "den.probe").stdout.trim()).toBe("1");
     git({}, "config", "tag.gpgsign", "true");
     expect(commit(env).status).toBe(0);
-    expect(head()).toBe(AGENT);
+    expect(head()).toBe(PERSON);
     expect(git({}, "log", "-1", "--format=%G?").stdout.trim()).toBe("N");
     expect(git(env, "tag", "-m", "t", "t1").status).toBe(0);
     expect(git({}, "cat-file", "tag", "t1").stdout).not.toContain("-----BEGIN");
@@ -159,6 +222,7 @@ describe("an agent's commits carry the agents' identity and key (issue 2541)", (
     fs.writeFileSync(userFile, "{}\n");
     expect(deps.agentSigning(repo)?.signingKey).toBe(personKey);
     expect(deps.agentCommitEnv(undefined, []).GIT_AUTHOR_NAME).toBe("older");
+    expect(deps.agentCommitEnv(undefined, []).GIT_AUTHOR_EMAIL).toBeUndefined();
 
     fs.writeFileSync(
       userFile,

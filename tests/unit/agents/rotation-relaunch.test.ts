@@ -180,7 +180,7 @@ describe("a session that rotated after 3 compactions", () => {
     expect(r.made[1].args.slice(0, 1)).toEqual(["--resume"]);
   });
 
-  it("with a handoff, on_due ask: Resume refuses (exit 1) naming relaunch; relaunch starts a new conversation from it", async () => {
+  it("with a handoff, on_due ask: Resume stays offered; relaunch starts a new conversation from it", async () => {
     const r = await rig();
     const t1 = await started(r);
     compact(r, "be-dev", 3);
@@ -190,23 +190,13 @@ describe("a session that rotated after 3 compactions", () => {
 
     const [row] = await listRows(r);
     expect(row).toMatchObject({
-      resumable: false,
-      noResume: "be-dev rotated (3 compactions): relaunch it from its handoff",
+      resumable: true,
       rotation: { due: "compactions", handoff: "ok", ready: true },
     });
+    expect(row.noResume).toBeUndefined();
     r.out.length = 0;
     await agents(r, "list", "-w", "north");
     expect(r.out.join("\n")).toMatch(/ready to relaunch \(3 compactions\)/);
-
-    r.err.length = 0;
-    expect(await agents(r, "resume", "be-dev")).toBe(1);
-    expect(r.err[0]).toBe(
-      "✗ agent be-dev rotated after 3 compactions: its conversation is not resumed",
-    );
-    expect(r.err).toContain(
-      "  Relaunch from handoff: acme agents relaunch be-dev",
-    );
-    expect(r.made).toHaveLength(1);
 
     r.out.length = 0;
     expect(await agents(r, "relaunch", "be-dev")).toBe(0);
@@ -399,26 +389,16 @@ describe("the routes", () => {
     };
   }
 
-  it("D28: with a handoff, on_due auto (the default): Resume relaunches it from the handoff", async () => {
+  it("issue 2852: with a handoff, on_due auto (the default): Resume still resumes the same conversation", async () => {
     const r = await rig();
     const t1 = await started(r);
     compact(r, "be-dev", 3);
     writeHandoff(r, "be-dev");
     await stop(r);
-    r.out.length = 0;
     expect(await agents(r, "resume", "be-dev")).toBe(0);
-    expect(r.out.join("\n")).toMatch(
-      /relaunched agent be-dev from its handoff \(the last session ended after 3 compactions\)/,
-    );
-    const args = r.made[1].args;
-    expect(args).not.toContain("--resume");
-    expect(args[args.length - 1]).toContain(GOOD_HANDOFF);
-    expect(rec(r, "be-dev").resumeToken).not.toBe(t1);
-    expect(rec(r, "be-dev").rotations?.[0]).toMatchObject({
-      auto: true,
-      conversation: t1,
-      compactions: 3,
-    });
+    expect(r.made[1].args.slice(0, 2)).toEqual(["--resume", t1]);
+    expect(rec(r, "be-dev").resumeToken).toBe(t1);
+    expect(rec(r, "be-dev").rotations).toBeUndefined();
   });
 
   it("D28: on_due off: Resume goes on with the same conversation", async () => {
@@ -439,7 +419,7 @@ describe("the routes", () => {
     expect(r.made[1].args.slice(0, 2)).toEqual(["--resume", t1]);
   });
 
-  it("resume answers 409 rotated with the relaunch hint (on_due ask); relaunch starts it from the handoff", async () => {
+  it("relaunch starts it from the handoff (on_due ask)", async () => {
     const r = await rig();
     await started(r);
     compact(r, "be-dev", 3);
@@ -447,12 +427,6 @@ describe("the routes", () => {
     await stop(r);
     setRotateValue(r.stateDir, "workspace", "north", "on_due", "ask");
     const post = await route(r);
-    const no = await post("/api/workspaces/north/agents/be-dev/resume");
-    expect(no.status).toBe(409);
-    expect(no.json).toMatchObject({ ok: false, code: "rotated" });
-    expect(no.json.hints).toContain(
-      "Relaunch from handoff: acme agents relaunch be-dev",
-    );
     const ok = await post("/api/workspaces/north/agents/be-dev/relaunch");
     expect(ok.status).toBe(200);
     expect(ok.json).toMatchObject({

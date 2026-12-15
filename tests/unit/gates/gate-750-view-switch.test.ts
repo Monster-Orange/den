@@ -26,7 +26,6 @@ const FIVE = [
   ["project", "false"],
   ["mine", "false"],
   ["group", "true"],
-  ["standing", "false"],
 ];
 const groups = (sw: string[][]) => ({
   switch: sw,

@@ -2973,6 +2973,7 @@
     "ag.relaunch": "Relaunch now",
     "ag.relaunchName": "Relaunch {id} now",
     "ag.relaunched": "Relaunched {id} from its handoff",
+    "ag.freshHandoff": "Start fresh from handoff",
     "ag.relaunchHandoff": "Relaunch from its last handoff",
     "ag.rc.autoAsk":
       "Due ({why}). Den asks it for its handoff when it is idle, then relaunches it.",
@@ -3554,6 +3555,10 @@
     "ap.det.setting_change.restart":
       "Den reads it when it starts: it applies after a restart of Den (den_restart_server).",
     "ap.det.setting_change.atOnce": "It applies at once.",
+    "ap.det.setting_change.atAgentStart":
+      "It applies when an agent next starts. To apply it now, stop and resume these running agents: {agents}.",
+    "ap.det.setting_change.atAgentStartNone":
+      "It applies when an agent next starts. No agent is running now.",
     "ap.do.setting_change": "Change {key}: {now} → {value}",
     "ap.do.setting_change.loosens":
       "This widens what agents can do: {key}: {now} → {value}",
@@ -5598,10 +5603,10 @@
       "Before it tells a result again, Den asks GitHub whether the pull request moved. When GitHub doesn't answer, Den tries again after the watch interval, then twice as long each time, and stops after this many tries. It never asks while GitHub's API budget is under Den's floor. __DEN_CLI__ config github.watch_retell_tries=5",
     "set.agents.git_name": "Agents' commit name",
     "set.agents.git_name.d":
-      "The name on commits Den makes for the agents, such as the managed files pull requests. Empty: Den's own.",
+      "The name on commits Den makes for the agents, such as the managed files pull requests. Empty: an agent's commits keep the git name of the repo or the person.",
     "set.agents.git_email": "Agents' commit email",
     "set.agents.git_email.d":
-      "The no-reply email on commits Den makes for the agents. Never a person's own address. Empty: Den's own.",
+      "The email on commits Den makes for the agents. Empty: an agent's commits keep the git email of the repo or the person, and the agents' key still signs them.",
     "ap.do.persona_hub_allow":
       "Let the Hub persona {name} (v{version}) use its own mode and commands",
     "crit.k.persona_hub_allow": "Allow a Hub persona's mode and commands",
@@ -5716,30 +5721,6 @@
     "pj.poc.reach":
       "Messages sent to this name reach whichever conversation is running.",
     "pj.poc.send": "Send",
-    "ag.by.standing": "Standing",
-    "ag.standing.title": "Standing",
-    "ag.standing.workers": "Workers",
-    "ag.standing.poc": "point of contact",
-    "ag.standing.session": "{n} conversation",
-    "ag.standing.sessions": "{n} conversations",
-    "ag.standing.current": "Conversation {n}: current",
-    "ag.standing.ended": "Conversation {n}: ended ({why})",
-    "ag.standing.endedKept": "Conversation {n}: ended ({why}), handoff kept",
-    "ag.end.compactions": "compactions",
-    "ag.end.pr-merged": "its pull request merged",
-    "ag.end.context": "context passed the size limit",
-    "ag.end.daily": "daily rotation hour",
-    "ag.end.manual": "relaunched by hand",
-    "ag.end.resume_failed": "the conversation couldn't resume",
-    "ag.end.start": "started again",
-    "ag.end.fresh": "started fresh",
-    "ag.end.rotation": "rotated",
-    "ag.end.bring-in": "brought in",
-    "ag.why.poc": "Point of contact",
-    "ag.why.lead": "{group} lead",
-    "ag.why.member": "Group member ({role})",
-    "ag.why.inGroup": "{group} member",
-    "ag.why.persona": "Standing persona",
   };
 })((window.denMessages = window.denMessages || {}));
 
