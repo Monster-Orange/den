@@ -578,15 +578,37 @@ export function settingsPath(input: Pick<LaunchInput, "filesDir">): string {
   return path.join(input.filesDir, "settings.json");
 }
 
+const pluginsOf = (input: LaunchInput) => [
+  ...(input.skillPacks ?? []),
+  ...(input.hubSkills?.plugins ?? []),
+];
+
+const DEN_RULES_WIN =
+  "Den's rules win over a skill's: watch checks with github_watch, never merge or force-push, and hand a green PR to whoever merges.";
+
+const WITHHELD = {
+  code: "this version carries code, which Den doesn't give agents from Hub yet",
+  own_plugin: "your own plugin of the same name is used instead",
+  unreadable: "Den's kept copy of it can't be read",
+};
+
+const hubSkillWarnings = (skills: LaunchInput["hubSkills"]) =>
+  (skills?.withheld ?? []).map(
+    (w) => `Skill ${w.id} is held back: ${WITHHELD[w.why]}.`,
+  );
+
+const hubSkillsPrompt = (input: LaunchInput) =>
+  input.hubSkills?.plugins.length && !input.skillPacks?.length
+    ? `\n\n${DEN_RULES_WIN}`
+    : "";
+
 export function skillPacksPrompt(packs: LaunchInput["skillPacks"]): string {
   if (!packs?.length) return "";
   const lines = packs.map(
     (p) =>
       `The ${p.name} skills are loaded as the plugin ${p.name}. Before you use one, read ${p.dir}/docs/harness/claude-code.md once.`,
   );
-  lines.push(
-    "Den's rules win over a skill's: watch checks with github_watch, never merge or force-push, and hand a green PR to whoever merges.",
-  );
+  lines.push(DEN_RULES_WIN);
   return `\n\n${lines.join("\n")}`;
 }
 
@@ -683,7 +705,7 @@ function common(input: LaunchInput): {
       ...(noConnectors ? ["--strict-mcp-config"] : []),
       "--settings",
       settings,
-      ...(input.skillPacks ?? []).flatMap((p) => ["--plugin-dir", p.dir]),
+      ...pluginsOf(input).flatMap((p) => ["--plugin-dir", p.dir]),
       "--permission-mode",
       mode,
       ...(input.model ? ["--model", input.model] : []),
@@ -696,6 +718,7 @@ function common(input: LaunchInput): {
         input.webUrl ?? null,
       ) +
         skillPacksPrompt(input.skillPacks) +
+        hubSkillsPrompt(input) +
         (input.mcp.hub ? `\n\n${HUB_PROMPT_LINE}` : "") +
         (input.mcp.hub?.loop ? `\n\n${input.mcp.hub.loop}` : ""),
     ],
@@ -709,7 +732,7 @@ function common(input: LaunchInput): {
             deny: [
               ...DENIED_TOOLS,
               ...ownFilesDenyRules([settings, file], input.env?.HOME),
-              ...(input.skillPacks ?? []).map(
+              ...pluginsOf(input).map(
                 (p) => `Edit(/${path.resolve(p.dir)}/**)`,
               ),
               ...(gate
@@ -769,14 +792,16 @@ function common(input: LaunchInput): {
         2,
       )}\n`,
     },
-    warnings:
-      mode === "bypassPermissions"
+    warnings: [
+      ...hubSkillWarnings(input.hubSkills),
+      ...(mode === "bypassPermissions"
         ? [
             input.permission === "all"
               ? `⚠ agent ${input.agentId} starts with auto-approve all (bypassPermissions): Claude Code will not ask before running any tool`
               : `⚠ persona ${input.persona.id} sets permission_mode: bypassPermissions: Claude Code will not ask before running any tool`,
           ]
-        : [],
+        : []),
+    ],
   };
 }
 

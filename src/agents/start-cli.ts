@@ -33,6 +33,9 @@ import {
   personas,
   availableOrRefuse,
 } from "./personas-cli.js";
+import { hubSkillsFor } from "./hub-skill-delivery.js";
+import { hubSkillsKey } from "../shared/agents/hub-skills-store.js";
+import { readHubBinding } from "../hub-link/hub-binding.js";
 import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
@@ -120,6 +123,8 @@ import { safeWebUrl, checkWorkspaceName, agentsConfig } from "./rows-cli.js";
 import { hookCallSettings } from "../shared/agents/guardrails/hook-call.js";
 import {
   agentSkillPacks,
+  personOwnPlugins,
+  SKILL_PACK_RUNTIMES,
   readSkillPacksConfig,
 } from "../projects/skill-packs/launch.js";
 import * as os from "os";
@@ -689,6 +694,7 @@ export function launchInput(
     })(),
     rotateAfter: after,
     ...skillPacksFor(d, cfg, persona, id, runtimeId),
+    ...hubSkillsAtLaunch(d, cfg, persona, ws, runtimeId),
     ...(perms.permission ? { permission: perms.permission } : {}),
     ...(perms.allow?.length ? { allow: [...perms.allow] } : {}),
     ...(isServerScope(ws) ? { denToolsAllowed: true } : {}),
@@ -698,6 +704,31 @@ export function launchInput(
       call: hookCallSettings(readUserConfig),
     },
   };
+}
+
+function hubSkillsAtLaunch(
+  d: AgentsResolved,
+  cfg: ResolvedAgentsConfig,
+  persona: Persona,
+  workspace: string,
+  runtimeId: string | undefined,
+): Pick<LaunchInput, "hubSkills"> {
+  if (!runtimeId || !SKILL_PACK_RUNTIMES.includes(runtimeId)) return {};
+  if (!cfg.hubSkills?.on) return {};
+  const env = { ...process.env, ...d.env };
+  const got = hubSkillsFor({
+    stateDir: d.stateDir(),
+    on: true,
+    key: hubSkillsKey(cfg.hubSkills.url, readHubBinding(d.stateDir())?.company),
+    workspace,
+    persona,
+    ownPlugins: personOwnPlugins(
+      env.CLAUDE_CONFIG_DIR ?? path.join(env.HOME ?? os.homedir(), ".claude"),
+    ),
+  });
+  return got.plugins.length || got.withheld.length
+    ? { hubSkills: { plugins: got.plugins, withheld: got.withheld } }
+    : {};
 }
 
 export function skillPacksFor(

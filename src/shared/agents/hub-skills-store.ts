@@ -1,6 +1,10 @@
 import * as fs from "fs";
 import * as path from "path";
 import { writeFileAtomic } from "../atomic-write.js";
+import { hubKey } from "./hub-personas.js";
+
+export const hubSkillsKey = (url: string, company?: string) =>
+  hubKey(`${url.replace(/\/+$/, "")} ${company ?? ""}`);
 
 export interface HubSkillFile {
   path: string;
@@ -20,6 +24,7 @@ export interface HubSkill {
   version: number;
   draft: boolean;
   description: string;
+  hasCode: boolean;
   codeHash: string | null;
   from: HubSkillFrom[];
   files: HubSkillFile[];

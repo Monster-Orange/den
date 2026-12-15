@@ -1,11 +1,11 @@
 import { createHash } from "crypto";
 import * as fs from "fs";
 import { hubCall, HubCallError } from "./hub.js";
-import { hubKey } from "../shared/agents/hub-personas.js";
 import {
   clearHubSkills,
   hubBlobFile,
   hubSkillId,
+  hubSkillsKey,
   keepHubBlob,
   readHubSkills,
   writeHubSkills,
@@ -80,6 +80,7 @@ function parseRow(v: unknown, key: string): HubSkill | null {
     version: r.version as number,
     draft: r.draft === true,
     description: typeof r.description === "string" ? r.description : "",
+    hasCode: r.hasCode === true,
     codeHash:
       typeof r.codeHash === "string" && SHA.test(r.codeHash)
         ? r.codeHash
@@ -142,7 +143,7 @@ async function keepRows(
   body: Record<string, unknown>,
   opts: Opts,
 ) {
-  const key = hubKey(`${base} ${hub.company ?? ""}`);
+  const key = hubSkillsKey(base, hub.company);
   const recalled = new Set(
     list(body.recalled).map((x) => `${record(x).skill}@${record(x).version}`),
   );

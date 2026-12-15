@@ -6,6 +6,9 @@ import {
   type HubReadStatus,
 } from "../shared/agents/hub-personas.js";
 import { getStateDir } from "../shared/paths.js";
+import { readUserConfig } from "../shared/den-config.js";
+import { clearHubSkills } from "../shared/agents/hub-skills-store.js";
+import { skillsFromHubOn } from "./hub-loop.js";
 import { hubCall, HubCallError, readHubConfig, readHubToken } from "./hub.js";
 import { readHubBinding } from "./hub-binding.js";
 import { PERSONAS_PATH, syncHubPersonas } from "./hub-personas.js";
@@ -87,7 +90,10 @@ async function onLinkedHub(
 }
 
 export const refreshHubPersonas = () => onLinkedHub(syncHubPersonas);
-export const refreshHubSkills = () => onLinkedHub(syncHubSkills);
+export async function refreshHubSkills(): Promise<void> {
+  if (!skillsFromHubOn(readUserConfig())) return clearHubSkills(getStateDir());
+  await onLinkedHub(syncHubSkills);
+}
 
 export interface CopySource {
   id: string;

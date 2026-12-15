@@ -81,6 +81,23 @@ export function patchHubDeliveryLoop(
   return { ok: true };
 }
 
+export function patchHubSkills(
+  user: Record<string, unknown>,
+  v: unknown,
+): { ok: true } | { ok: false; error: string } {
+  if (v !== null && typeof v !== "boolean")
+    return { ok: false, error: "hub_skills must be true, false or null" };
+  const hub = { ...((user.hub as Record<string, unknown> | undefined) ?? {}) };
+  if (v === true) hub.skills = true;
+  else delete hub.skills;
+  if (Object.keys(hub).length) user.hub = hub;
+  else delete user.hub;
+  return { ok: true };
+}
+
+export const skillsFromHubOn = (user: unknown): boolean =>
+  (user as { hub?: { skills?: unknown } } | null)?.hub?.skills === true;
+
 export const HUB_QUEUE_DAYS = { min: 1, max: 365, def: 7 };
 
 const queueDaysOk = (v: unknown): v is number =>
@@ -117,11 +134,16 @@ export function patchHubDeliveryPrefs(
   body: {
     hub_delivery_loop?: unknown;
     hub_delivery_max_queue_days?: unknown;
+    hub_skills?: unknown;
   },
 ): { ok: true } | { ok: false; error: string } {
   const u = user as Record<string, unknown>;
   if (body.hub_delivery_loop !== undefined) {
     const r = patchHubDeliveryLoop(u, body.hub_delivery_loop);
+    if (!r.ok) return r;
+  }
+  if (body.hub_skills !== undefined) {
+    const r = patchHubSkills(u, body.hub_skills);
     if (!r.ok) return r;
   }
   if (body.hub_delivery_max_queue_days === undefined) return { ok: true };
@@ -131,10 +153,12 @@ export function patchHubDeliveryPrefs(
 export function hubDeliveryData(user: object): {
   hub_delivery_loop: boolean;
   hub_delivery_max_queue_days: number;
+  hub_skills: boolean;
 } {
   const hub = (user as { hub?: { delivery_loop?: unknown } }).hub;
   return {
     hub_delivery_loop: hub?.delivery_loop !== false,
     hub_delivery_max_queue_days: deliveryMaxQueueDays(user),
+    hub_skills: skillsFromHubOn(user),
   };
 }

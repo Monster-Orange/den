@@ -9,6 +9,11 @@ import { offeredHubSkills } from "../../../src/shared/agents/hub-skills-store.js
 const HUB_URL = "https://hub.example.test";
 let mockLink: { url: string } | null = { url: HUB_URL };
 let mockToken: string | null = "t";
+let mockOn = true;
+jest.mock("../../../src/hub-link/hub-loop.js", () => ({
+  ...jest.requireActual<object>("../../../src/hub-link/hub-loop.js"),
+  skillsFromHubOn: () => mockOn,
+}));
 jest.mock("../../../src/hub-link/hub.js", () => ({
   ...jest.requireActual<object>("../../../src/hub-link/hub.js"),
   readHubConfig: () => mockLink,
@@ -55,6 +60,24 @@ describe("2763: the delivery timer's read of company skills", () => {
 
   it("keeps the copy when the token can't be read", async () => {
     mockToken = null;
+    await refreshHubSkills();
+    expect(kept()).toEqual(["review"]);
+  });
+
+  it("with the switch off it asks Hub nothing and drops the copy", async () => {
+    mockToken = "t";
+    mockOn = false;
+    const asked: string[] = [];
+    const was = globalThis.fetch;
+    globalThis.fetch = (async (url: string) => {
+      asked.push(url);
+      return new Response("{}");
+    }) as unknown as typeof fetch;
+    await refreshHubSkills();
+    globalThis.fetch = was;
+    expect(asked).toEqual([]);
+    expect(kept()).toEqual([]);
+    mockOn = true;
     await refreshHubSkills();
     expect(kept()).toEqual(["review"]);
   });
