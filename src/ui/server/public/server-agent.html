@@ -634,11 +634,19 @@
         padding: 0;
         list-style: none;
       }
+      .co-rule {
+        display: grid;
+        grid-template-columns: 1fr 8.5em;
+        align-items: center;
+        column-gap: 12px;
+        row-gap: 2px;
+        padding: 4px 0;
+      }
       .co-allow {
         display: inline-flex;
         align-items: center;
-        gap: 4px;
-        margin-left: 10px;
+        gap: 6px;
+        justify-self: start;
       }
       @media (max-width: 600px) {
         .co-allow {
@@ -654,7 +662,8 @@
         margin-top: 8px;
       }
       .co-noallow {
-        display: block;
+        grid-column: 1;
+        grid-row: 2;
         font-size: 12.5px;
       }
       .co-fpair {

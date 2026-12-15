@@ -128,7 +128,7 @@ beforeAll(async () => {
     role: "sde",
     description: "Builds.",
     instructions: "Base.",
-    allowedCommands: [],
+    allowedCommands: ["git push"],
   } as never);
   before = personaText();
   writeRecord(stateDir, {
@@ -167,7 +167,10 @@ beforeAll(async () => {
           title: "worker is refused often",
           proposal: "p",
           evidence: { denials_per_day: 30 },
-          refused: [{ label: "gh pr", rule: "gh pr", n: 9 }],
+          refused: [
+            { label: "gh pr", rule: "gh pr", n: 9 },
+            { label: "git push", rule: "git push", n: 4 },
+          ],
           window: {
             from: "2026-11-15T00:00:00.000Z",
             to: "2026-11-22T00:00:00.000Z",

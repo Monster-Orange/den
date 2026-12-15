@@ -3765,7 +3765,7 @@ const coachWeb = createCoachWeb({
   approvals: () => approvalDeps(),
   ask: (req, body, o) => askHeld(req, approvalDeps(), body, o),
   ownerName: () => ownerIdentity()?.name,
-  tell: (agent, text) => tellHeldAsker(agent, text),
+  tell: (agent, text) => tellHeldAsker(agent, text, typingHeldIds),
   log: (line) => serverLog(line, "warn"),
 });
 

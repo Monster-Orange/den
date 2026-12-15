@@ -208,7 +208,7 @@ export async function handleCoachApplyRoute(
   }
   asking.add(id);
   try {
-    return await applyNow(req, res, f, apply, session, d);
+    return await applyNow(req, res, f, apply, session, d, allow);
   } finally {
     asking.delete(id);
   }
@@ -221,6 +221,7 @@ async function applyNow(
   apply: NonNullable<ReturnType<typeof coachApplyFor>>,
   session: string,
   d: CoachApplyDeps,
+  ticked: readonly string[],
 ): Promise<boolean> {
   const id = f.id;
   const persona = String(apply.args.id);
@@ -252,10 +253,7 @@ async function applyNow(
   }
   const rules = (f.refused ?? [])
     .map((x) => x.rule)
-    .filter((x): x is string => {
-      const allowed = apply.args.allowedCommands as string[] | undefined;
-      return !!x && !!allowed?.includes(x);
-    });
+    .filter((x): x is string => !!x && ticked.includes(x));
   d.link(id, approval, at, measureOf(f), d.undo.finish(start, f.agent, rules));
   d.audit(req, {
     verb: "coach-apply",
