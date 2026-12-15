@@ -1,7 +1,7 @@
 export const issue = 2646;
 export const clauses = [
   "/api/sessions carries standing and the conversation number for a standing agent",
-  "the Agents page offers the Standing view and shows that agent in it",
+  "the Agents page lists that agent and its switch has no Standing view",
 ];
 export const matrix = { browsers: ["chromium"], widths: [1280] };
 export const timeoutMs = 120000;
@@ -34,15 +34,15 @@ export async function run(ctx, state) {
   if (!ctx.page) return { ...out, page: { skip: "needs-page" } };
   try {
     await ctx.goto(ctx.page, "/agents");
-    await ctx.page.click('[data-by-switch] button[data-by="standing"]', {
+    await ctx.page.waitForSelector(`[data-agent="${state.name}"]`, {
       timeout: 20000,
     });
-    await ctx.page.waitForSelector(
-      `[data-standing-section] [data-agent="${state.name}"]`,
-      { timeout: 20000 },
+    const keys = await ctx.page.$$eval(
+      "[data-by-switch] button[data-by]",
+      (bs) => bs.map((b) => b.dataset.by),
     );
-    out.page = { shown: true };
-    await ctx.shot?.("standing-view");
+    out.page = { shown: !keys.includes("standing"), keys };
+    await ctx.shot?.("agents-switch");
   } catch (e) {
     out.page = { shown: false, why: msg(e) };
   }
