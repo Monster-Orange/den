@@ -50,6 +50,7 @@ function world() {
     reloadsInPlace: () => false,
     missing: (id: string) => missing.has(id),
     loadedSince: (id: string) => loaded.has(id),
+    nowMs: () => t,
     restart: async (id: string, needed?: () => boolean) => {
       queued.push({ id, needed });
     },
@@ -62,6 +63,9 @@ function world() {
     queued,
     onState,
     hub: (on: boolean) => (up = on),
+    tick: (ms: number) => {
+      t += ms;
+    },
     restartDen: () => {
       w = new HubToolsWatch(deps);
     },
@@ -119,6 +123,7 @@ describe("issue 2276: one restart path for an agent without Hub's tools", () => 
     x.launch("b");
     await x.beat();
     x.hub(true);
+    x.tick(31_000);
     x.onState.run = (id) => {
       if (id === "b") x.launch("b");
     };
@@ -135,6 +140,7 @@ describe("issue 2276: one restart path for an agent without Hub's tools", () => 
     x.launch("b");
     await x.beat();
     x.hub(true);
+    x.tick(31_000);
     await x.beat();
     expect(x.queued.map((q) => q.id)).toEqual(["b"]);
     x.launch("b");
@@ -226,10 +232,105 @@ describe("issue 2276: one restart path for an agent without Hub's tools", () => 
     it("nothing shows it loaded Hub's tools at that launch: it is restarted once when Hub answers", async () => {
       const x = await reconnected(false);
       x.hub(true);
+      x.tick(31_000);
       await x.beat();
       await x.beat();
       x.runQueue();
       expect(lateRestarts(x)).toEqual(["late"]);
+    });
+
+    it("the check works again before the agent has connected, tools unchanged: no second restart, before or after it connects", async () => {
+      const x = await reconnected(false);
+      x.hub(true);
+      await x.beat();
+      await x.beat();
+      x.runQueue();
+      expect(x.restarted).toEqual([]);
+      x.load("late");
+      await x.beat();
+      await x.beat();
+      x.runQueue();
+      expect(x.restarted).toEqual([]);
+    });
+
+    it("the check works again before the agent has connected, tools really changed: one restart, after it connects", async () => {
+      const x = await reconnected(false);
+      x.change();
+      x.hub(true);
+      await x.beat();
+      await x.beat();
+      x.runQueue();
+      expect(lateRestarts(x)).toEqual([]);
+      x.load("late");
+      await x.beat();
+      await x.beat();
+      x.runQueue();
+      expect(lateRestarts(x)).toEqual(["late"]);
+    });
+
+    it("the agent never connects: the wait ends and it is restarted once", async () => {
+      const x = await reconnected(false);
+      x.hub(true);
+      await x.beat();
+      x.tick(29_000);
+      await x.beat();
+      x.runQueue();
+      expect(lateRestarts(x)).toEqual([]);
+      x.tick(2_000);
+      await x.beat();
+      await x.beat();
+      x.runQueue();
+      expect(lateRestarts(x)).toEqual(["late"]);
+    });
+
+    it("the wait still counts from the launch after Den restarts and reads its saved state", async () => {
+      const x = await reconnected(false);
+      x.restartDen();
+      x.hub(true);
+      await x.beat();
+      x.runQueue();
+      expect(lateRestarts(x)).toEqual([]);
+      x.tick(31_000);
+      await x.beat();
+      await x.beat();
+      x.runQueue();
+      expect(lateRestarts(x)).toEqual(["late"]);
+    });
+
+    it("the agent connects while its restart waits in the queue: the queued restart does nothing", async () => {
+      const x = await reconnected(false);
+      x.hub(true);
+      x.tick(31_000);
+      await x.beat();
+      expect(x.queued.map((q) => q.id)).toEqual(["late"]);
+      x.load("late");
+      x.runQueue();
+      expect(x.restarted).toEqual([]);
+    });
+
+    it("two agents relaunched at about the same time while the check fails, tools changed: one restart each, after each connects", async () => {
+      const x = world();
+      x.launch("has");
+      await x.beat();
+      x.hub(false);
+      for (const id of ["a", "b"]) {
+        x.launch(id);
+        x.fail(id);
+      }
+      await x.beat();
+      for (const id of ["a", "b"]) x.launch(id);
+      await x.beat();
+      x.change();
+      x.hub(true);
+      await x.beat();
+      for (const id of ["a", "b"]) x.load(id);
+      await x.beat();
+      await x.beat();
+      x.runQueue();
+      expect(x.restarted.filter((id) => id !== "has").sort()).toEqual([
+        "a",
+        "b",
+      ]);
     });
   });
 });
