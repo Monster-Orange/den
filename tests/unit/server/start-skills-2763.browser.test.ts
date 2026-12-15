@@ -1,0 +1,152 @@
+import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import { createHash } from "crypto";
+import * as fs from "fs";
+import * as path from "path";
+import type { Browser, Page } from "playwright";
+import { loadPty } from "../../../src/sessions/pty.js";
+import {
+  hubSkillsKey,
+  keepHubBlob,
+  writeHubSkills,
+  type HubSkill,
+} from "../../../src/shared/agents/hub-skills-store.js";
+import {
+  startAgentsPageServer,
+  type AgentsPageServer,
+} from "./helpers/agents-page-server.js";
+import { closeBrowserSuite } from "../../browser-teardown.js";
+import { signIn } from "./helpers/signed-in.js";
+import { launchBrowser } from "../helpers/browser.js";
+
+const HUB = "https://hub.example.test";
+const SHOTS = process.env.DEN_SKILLS_SHOTS;
+const PTY = loadPty().available;
+let s: AgentsPageServer | null = null;
+let browser: Browser | null = null;
+
+function skill(name: string, more: Partial<HubSkill> = {}): HubSkill {
+  const key = hubSkillsKey(HUB);
+  const sha256 = createHash("sha256").update(name).digest("hex");
+  keepHubBlob(s!.stateDir, key, sha256, Buffer.from(name));
+  return {
+    pack: "acme",
+    name,
+    version: 1,
+    draft: false,
+    description: `Does ${name} work`,
+    hasCode: false,
+    codeHash: null,
+    from: [{ kind: "company" }],
+    files: [{ path: "SKILL.md", sha256, bytes: name.length, code: false }],
+    key,
+    ...more,
+  };
+}
+
+beforeAll(async () => {
+  try {
+    const { chromium } = await import("playwright");
+    browser = await launchBrowser(chromium);
+  } catch (err) {
+    if (process.env.DEN_SKIP_BROWSER_TESTS === "1") return;
+    throw err;
+  }
+  s = await startAgentsPageServer({
+    userYml: `hub:\n  url: ${HUB}\n  skills: true\n`,
+  });
+  writeHubSkills(s.stateDir, {
+    skills: [
+      skill("notes"),
+      skill("tidy", {
+        from: [{ kind: "project", name: "Website", workspaces: ["north"] }],
+      }),
+      skill("deploy", { hasCode: true }),
+    ],
+    onlyPersonas: [],
+  });
+  if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+}, 60_000);
+
+afterAll(async () => {
+  await closeBrowserSuite({ browsers: [browser], servers: [s] });
+});
+
+async function open(width: number, dark = false): Promise<Page> {
+  const ctx = await browser!.newContext({
+    viewport: { width, height: 1100 },
+    reducedMotion: "reduce",
+    colorScheme: dark ? "dark" : "light",
+  });
+  await signIn(ctx, s!.stateDir, s!.base);
+  const p = await ctx.newPage();
+  await p.goto(`${s!.base}/agents?ws=north&start=1`);
+  await p.waitForSelector("#ag-dlg[open]", { timeout: 20_000 });
+  await p.waitForSelector("#ag-skills:not([hidden]) [data-skill]");
+  return p;
+}
+
+const ids = (p: Page, sel: string) =>
+  p.$$eval(sel, (es) => es.map((e) => (e as HTMLInputElement).dataset.skill));
+
+describe("2763: the Skills field in Start agent", () => {
+  it("lists offered skills, ticked; the one with code is held and not tickable", async () => {
+    if (!browser || !PTY) return;
+    const p = await open(1280);
+    expect(await ids(p, "#ag-skills [data-skill]")).toEqual([
+      "acme:notes",
+      "acme:tidy",
+      "acme:deploy",
+    ]);
+    expect(await ids(p, "#ag-skills [data-skill]:checked")).toEqual([
+      "acme:notes",
+      "acme:tidy",
+    ]);
+    expect(await ids(p, "#ag-skills [data-skill]:disabled")).toEqual([
+      "acme:deploy",
+    ]);
+    expect(await p.$("#ag-skills [data-skills-note]")).not.toBeNull();
+    if (SHOTS) {
+      for (const dark of [false, true])
+        for (const w of [1280, 390]) {
+          const q = await open(w, dark);
+          await q.screenshot({
+            path: path.join(
+              SHOTS,
+              `skills-${w}-${dark ? "dark" : "light"}.png`,
+            ),
+          });
+          await q.context().close();
+        }
+    }
+    await p.context().close();
+  });
+
+  it("an unticked skill goes into the start request as an id", async () => {
+    if (!browser || !PTY) return;
+    const p = await open(1280);
+    let body: { skillsOff?: string[] } = {};
+    await p.route("**/api/workspaces/north/agents", async (route) => {
+      body = JSON.parse(route.request().postData() ?? "{}");
+      await route.abort();
+    });
+    await p.uncheck('#ag-skills [data-skill="acme:tidy"]');
+    await p.click("#ag-dlg button[type=submit]");
+    await p.waitForTimeout(300);
+    expect(body.skillsOff).toEqual(["acme:tidy"]);
+    await p.context().close();
+  });
+
+  it("a runtime that gets no skills says so and sends no choice", async () => {
+    if (!browser || !PTY) return;
+    const p = await open(1280);
+    await p.evaluate(() => {
+      const sel = document.querySelector("#ag-runtime") as HTMLSelectElement;
+      sel.innerHTML = '<option value="codex">codex</option>';
+      sel.value = "codex";
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await p.waitForSelector("#ag-skills [data-skills-runtime]");
+    expect(await p.$$("#ag-skills [data-skill]")).toHaveLength(0);
+    await p.context().close();
+  });
+});

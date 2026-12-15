@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- Start agent has a Skills field (issue 2763): the skills Hub offers this agent, each ticked, so the person can untick one for that agent only. A skill with code is shown held back and can't be ticked, and a runtime that doesn't get skills yet says so. The choice stays with the agent across resume and relaunch.
 - `make <prefix>-setup` installs the tools your repos need (issue 2743): git, gh, Docker, the secrets CLI and what a repo manifest lists in the new `tools` field. It asks before each install, never uses sudo, and checks the sign-ins. Then it starts the web server in the background, unless one is already running.
 - Den gives back a test slot by itself when its agent is stopped or waiting on a dialog, the run is past twice its estimate and its command has been silent (issue 2582). The command is stopped, the agent is told why, and the bell keeps a note. New setting `gate_slots.holder_silent_minutes` (default 10).
 - A stack can name its database (`compose.database`), and Den checks it before the app starts (issue 2539). If the database is at a revision the checked-out branch doesn't have, or its stamp can't be read, the stack is not started. A non-default branch with new migrations gets a warning that it will change the stack's own database. With no `compose.database`, a non-default branch of a stack with volumes gets one line saying nothing is checked.

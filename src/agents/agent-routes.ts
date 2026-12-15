@@ -665,6 +665,7 @@ export async function handleAgentRoutes(
         ...(body.name !== undefined ? { name: body.name } : {}),
         ...(body.folder !== undefined ? { folder: body.folder } : {}),
         ...(body.repo !== undefined ? { repo: body.repo } : {}),
+        ...(body.skillsOff ? { skillsOff: body.skillsOff } : {}),
         strict: true,
       });
       const ov = s.rec.overrides?.length

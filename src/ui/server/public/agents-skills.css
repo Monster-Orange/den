@@ -1,0 +1,40 @@
+.skl .skl-rows {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0;
+}
+.skr {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: start;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.skr input {
+  grid-row: 1 / span 3;
+  margin-top: 3px;
+}
+.skr .skn {
+  font: 12px var(--mono);
+  color: var(--text);
+}
+.skr .skd,
+.skr .sks {
+  font-size: 12px;
+  color: var(--faint);
+}
+.skr.held {
+  opacity: 0.85;
+}
+.skr .skw {
+  justify-self: start;
+  white-space: normal;
+}
+@media (max-width: 480px) {
+  .skr {
+    padding: 6px;
+  }
+}

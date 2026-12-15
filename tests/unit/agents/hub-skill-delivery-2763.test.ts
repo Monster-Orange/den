@@ -4,7 +4,10 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as yaml from "yaml";
-import { hubSkillsFor } from "../../../src/agents/hub-skill-delivery.js";
+import {
+  hubSkillRows,
+  hubSkillsFor,
+} from "../../../src/agents/hub-skill-delivery.js";
 import {
   keepHubBlob,
   writeHubSkills,
@@ -112,13 +115,13 @@ describe("2763: which skills an agent is offered", () => {
     expect(given(ask(d, scribe))).toEqual(["acme:scribes"]);
   });
 
-  it("the Start agent choice narrows the list and never widens it", () => {
+  it("the Start agent choice turns skills off for that agent only", () => {
     const d = state();
     keep(d, [skill(d, "one"), skill(d, "two")]);
-    expect(given(ask(d, { chosen: ["acme:two", "acme:nope"] }))).toEqual([
+    expect(given(ask(d, { off: ["acme:one", "acme:nope"] }))).toEqual([
       "acme:two",
     ]);
-    expect(given(ask(d, { chosen: [] }))).toEqual([]);
+    expect(given(ask(d, { off: ["acme:one", "acme:two"] }))).toEqual([]);
   });
 
   it("with the switch off, or a copy from another Hub, gives nothing", () => {
@@ -217,5 +220,42 @@ describe("2763: the folder a Claude Code agent is given", () => {
     s.files[0].sha256 = "b".repeat(64);
     keep(d, [s]);
     expect(ask(d).withheld).toEqual([{ id: "acme:gone", why: "unreadable" }]);
+  });
+});
+
+describe("2763: the rows the Skills field lists", () => {
+  const rows = (d: string, more: object = {}) =>
+    hubSkillRows({
+      stateDir: d,
+      on: true,
+      key: KEY,
+      workspace: "north",
+      persona: { id: "builder", origin: "local" },
+      ownPlugins: [],
+      ...more,
+    });
+
+  it("lists every offered skill with where it came from, held ones marked", () => {
+    const d = state();
+    keep(d, [
+      skill(d, "plain"),
+      skill(d, "risky", undefined, {
+        hasCode: true,
+        from: [
+          { kind: "project", name: "Website", workspaces: ["north"] },
+          { kind: "project", name: "Other", workspaces: ["south"] },
+        ],
+      }),
+    ]);
+    expect(rows(d).map((r) => [r.id, r.from, r.held ?? null])).toEqual([
+      ["acme:plain", [{ kind: "company" }], null],
+      ["acme:risky", [{ kind: "project", name: "Website" }], "code"],
+    ]);
+  });
+
+  it("lists nothing with the switch off", () => {
+    const d = state();
+    keep(d, [skill(d, "plain")]);
+    expect(rows(d, { on: false })).toEqual([]);
   });
 });
