@@ -186,6 +186,23 @@ describe.each([1280, 390])("issue 2878, Agents page at %i px", (width) => {
     await p.waitForSelector(`${BAR}[data-restart-run]`, { timeout: 15_000 });
     expect(await p.locator(ALL).count()).toBe(0);
     expect(await p.locator('[data-act="tools-restart"]').count()).toBe(0);
+    const bar = (await p.evaluate(`import("/agents-rows.js").then((m) => {
+      const row = {
+        kind: "agent",
+        agent: "ana",
+        workspace: "north",
+        state: "running",
+        restartQueued: true,
+        mcpStale: { adds: [], drops: [], den: { from: "0.0.1", to: "0.0.2" } },
+      };
+      return {
+        queued: m.mcpStaleTag(row, true),
+        free: m.mcpStaleTag({ ...row, restartQueued: undefined }, true),
+      };
+    })`)) as { queued: string; free: string };
+    expect(bar.queued.includes('data-act="tools-restart"')).toBe(false);
+    expect(bar.queued.includes("data-mcp-stale")).toBe(true);
+    expect(bar.free.includes('data-act="tools-restart"')).toBe(true);
     await shot(p, "queued", width);
     await p.context().close();
   }, 60_000);
@@ -276,7 +293,30 @@ describe.each([1280, 390])("issue 2878, Agents page at %i px", (width) => {
         scheme,
       );
       await p.waitForSelector(`${ALL}:not([disabled])`, { timeout: 15_000 });
+      await p.evaluate(() => {
+        const w = window as unknown as {
+          __toasts: string[];
+          denShell: { toast: (x: string) => void };
+        };
+        w.__toasts = [];
+        const was = w.denShell.toast.bind(w.denShell);
+        w.denShell.toast = (x: string) => {
+          w.__toasts.push(String(x));
+          was(x);
+        };
+      });
       await p.click(ALL);
+      await p.waitForFunction(
+        () =>
+          ((window as unknown as { __toasts?: string[] }).__toasts ?? [])
+            .length > 0,
+        null,
+        { timeout: 10_000 },
+      );
+      const said = await p.evaluate(
+        () => (window as unknown as { __toasts: string[] }).__toasts,
+      );
+      expect(said.some((x) => /2/.test(x))).toBe(true);
       await p.waitForSelector('[data-rs-agent="ana"][data-rs-wait="idle"]', {
         timeout: 10_000,
       });

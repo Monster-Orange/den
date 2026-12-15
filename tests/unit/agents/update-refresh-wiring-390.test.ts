@@ -12,6 +12,7 @@ jest.mock("../../../src/agents/update-refresh.js", () => ({
     }
   ).skippedAudit,
 }));
+const CMD = "npm run dev";
 const recorded: { detail?: string; outcome?: string; reason?: string }[] = [];
 jest.mock("../../../src/logs-audit/audit.js", () => ({
   ...(jest.requireActual("../../../src/logs-audit/audit.js") as object),
@@ -44,7 +45,7 @@ describe("issue 390: Den's start runs the refresh", () => {
           id: "ana",
           workspace: "north",
           state: "job",
-          job: { command: "npm run dev", minutes: 12 },
+          job: { command: CMD, minutes: 12 },
         },
       ],
     });
@@ -55,6 +56,6 @@ describe("issue 390: Den's start runs the refresh", () => {
       await new Promise((x) => setTimeout(x, 50));
     const line = recorded.find((x) => x.outcome === "refused");
     expect(line?.detail?.includes("ana")).toBe(true);
-    expect(line?.reason?.includes("npm run dev")).toBe(true);
+    expect(line?.reason?.includes(CMD)).toBe(true);
   }, 20_000);
 });

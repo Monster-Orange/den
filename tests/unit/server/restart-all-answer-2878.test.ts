@@ -1,6 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import * as fs from "fs";
-import * as path from "path";
+import { catalogOf } from "./helpers/en-catalog.js";
 import {
   restartAllAnswer,
   restartAllText,
@@ -108,13 +107,11 @@ describe("issue 2878: an idle queued agent has no turn to end", () => {
   });
 
   it("every catalog has the idle line", () => {
-    for (const f of ["en", "es", "ja"]) {
-      const src = fs.readFileSync(
-        path.join(__dirname, "../../../src/ui/server/public/i18n", `${f}.js`),
-        "utf-8",
-      );
-      expect({ f, has: src.includes('"rs.idle"') }).toEqual({ f, has: true });
-    }
+    for (const f of ["en", "es", "ja"])
+      expect({ f, has: Boolean(catalogOf(f)["rs.idle"]) }).toEqual({
+        f,
+        has: true,
+      });
   });
 });
 

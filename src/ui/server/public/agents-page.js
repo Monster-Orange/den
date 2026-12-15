@@ -507,6 +507,12 @@ async function restartAllForTools(button) {
   followAgentRestarts();
 }
 
+st.afterList = () => {
+  if (restartFollow || st.restartRun || st.restartWait) return;
+  if (st.data?.sessions?.some((s) => s.restartQueued || s.toolsRestarting))
+    void resumeRestartRun();
+};
+
 async function resumeRestartRun() {
   try {
     const r = await api("GET", "/api/agents/restart-status");
@@ -2989,11 +2995,6 @@ export async function mountAgentsPage(root) {
     });
   const [, saved] = await Promise.all([loadScope(), savedLayout()]);
   st.layout = linked ?? saved;
-  st.afterList = () => {
-    if (restartFollow || st.restartRun || st.restartWait) return;
-    if (st.data?.sessions?.some((s) => s.restartQueued || s.toolsRestarting))
-      void resumeRestartRun();
-  };
   await resumeRestartRun();
   await refresh();
   paintLayout();
