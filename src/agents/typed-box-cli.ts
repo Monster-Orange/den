@@ -315,5 +315,6 @@ export async function takeBackTyped(
     left.seen && underAsPressed(now) !== left.pressedUnder;
   if (!holdsOurs(now, left) || enterCouldBePressedAgain) return;
   const after = await eraseTyped(c, sessionId, rt, left, o.held);
+  if (tookItLate(after, rt, left, left.text)) return;
   if (inputLineEmpty(after, rt)) o.forget();
 }
