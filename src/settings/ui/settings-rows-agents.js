@@ -762,6 +762,31 @@ export const AGENT_ROWS = [
     write: (v, ctx) => ctx.post({ hub_skills: v === true }),
   },
   {
+    id: "agents.hub_new_text_versions",
+    category: "hub",
+    label: "New text versions",
+    description:
+      "What Den does with a newer approved version of a shared persona's text. Use them when they're approved: an agent takes it at its next start. Ask me first: Den holds the agent on the version it has until you allow the new one. A version that asks for more permission always waits for you. __DEN_CLI__ config hub.new_text_versions=auto",
+    keywords: [
+      "hub",
+      "persona",
+      "text",
+      "versions",
+      "update",
+      "approve",
+      "agents",
+    ],
+    scope: "user",
+    keys: ["hub_new_text_versions"],
+    control: seg([
+      { value: "auto", label: "Use them when they're approved" },
+      { value: "ask", label: "Ask me first" },
+    ]),
+    read: (ctx) => ctx.data.hub_new_text_versions ?? "auto",
+    write: (v, ctx) =>
+      ctx.post({ hub_new_text_versions: v === "ask" ? "ask" : null }),
+  },
+  {
     id: "agents.hub_delivery_max_queue_days",
     category: "hub",
     label: "Hub items kept for",

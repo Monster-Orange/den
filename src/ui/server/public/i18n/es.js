@@ -2003,6 +2003,11 @@
     "set.agents.hub_skills": "Habilidades desde Hub",
     "set.agents.hub_skills.d":
       "Activado, Den guarda una copia de las habilidades que tu Hub ha aprobado para ti y las da a los agentes de Claude Code en su próximo inicio. Una versión que incluye código se retiene. Desactivado, Den no descarga ni entrega ninguna.",
+    "set.agents.hub_new_text_versions": "Versiones nuevas del texto",
+    "set.agents.hub_new_text_versions.d":
+      "Qué hace Den con una versión aprobada más nueva del texto de una persona compartida. Usarlas cuando se aprueban: un agente la toma en su próximo inicio. Preguntarme primero: Den mantiene al agente en la versión que tiene hasta que permitas la nueva. Una versión que pide más permisos siempre espera a que tú decidas. __DEN_CLI__ config hub.new_text_versions=auto",
+    "set.agents.hub_new_text_versions.o.auto": "Usarlas cuando se aprueban",
+    "set.agents.hub_new_text_versions.o.ask": "Preguntarme primero",
     "set.agents.hub_delivery_max_queue_days":
       "Elementos de Hub guardados durante",
     "set.agents.hub_delivery_max_queue_days.d":
@@ -3636,6 +3641,8 @@
     "bell.m.heldAllow": "{name} espera tu permiso: {what}",
     "bell.m.heldWithdrawn":
       "{name} retiró su solicitud: {what}. Retirada: {reason}",
+    "bell.m.personaUnapproved":
+      "{name} no tiene ninguna versión aprobada en tu empresa ahora mismo. Los agentes que la usan conservan la versión que tienen.",
     "bell.m.trainStopped": "El tren de versiones se detuvo en {step} ({code}).",
     "bell.m.trainStoppedAgent":
       "{name}: El tren de versiones se detuvo en {step} ({code}).",

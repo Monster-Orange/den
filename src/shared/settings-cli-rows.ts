@@ -64,6 +64,7 @@ export const PERSON_ONLY_SETTINGS = [
   "hub_allow_tools",
   "hub_delivery_loop",
   "hub_skills",
+  "hub_new_text_versions",
   "hub_delivery_max_queue_days",
   "hub_groups",
   "hub_url",

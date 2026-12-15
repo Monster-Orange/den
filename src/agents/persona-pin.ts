@@ -2,11 +2,18 @@ import { createHash } from "crypto";
 import * as fs from "fs";
 import { DEFAULT_PACK_GUARDRAILS } from "../shared/agents/guardrails.js";
 import {
+  hubGrantAllowed,
   offeredByTheSameHub,
+  offeredHubPersonas,
   pinnedHubPersona,
+  textGrantOf,
   readHubOffered,
   readHubStatus,
 } from "../shared/agents/hub-personas.js";
+import {
+  DEFAULT_INTENT,
+  PERMISSION_INTENTS,
+} from "../shared/agents/permissions.js";
 import type { Persona } from "../shared/agents/personas.js";
 import type { AgentRecord } from "../shared/agents/records.js";
 
@@ -53,6 +60,29 @@ function pinnedPersona(
 
 const movesWithHub = (p: Persona) => p.origin === "hub";
 
+const rank = (m: string | undefined) =>
+  PERMISSION_INTENTS.indexOf((m ?? DEFAULT_INTENT) as never);
+
+function waitsForThePerson(
+  stateDir: string,
+  now: Persona,
+  kept: Persona,
+): boolean {
+  const ask = offeredHubPersonas(stateDir).find(
+    (o) => o.persona.id === now.id,
+  )?.ask;
+  if (!ask || ask.allowed) return false;
+  const had = new Set(kept.allowedCommands ?? []);
+  return (
+    rank(ask.mode) > rank(kept.permissionMode) ||
+    ask.allowedCommands.some((c) => !had.has(c))
+  );
+}
+
+const asksFirst = (cfg?: { skillPacks?: { hub?: unknown[] } }): boolean =>
+  (cfg?.skillPacks?.hub?.[1] as { new_text_versions?: unknown } | null)
+    ?.new_text_versions === "ask";
+
 export function missingPersonaCode(
   stateDir: string,
   personaId: string,
@@ -70,6 +100,7 @@ export function personaFor(
   rec: AgentRecord | null,
   all: Map<string, Persona>,
   asked = rec?.persona ?? "",
+  cfg?: { skillPacks?: { hub?: unknown[] } },
 ): Persona | undefined {
   const now = all.get(rec?.persona ?? asked);
   const kept = pinnedPersona(d.stateDir(), rec);
@@ -84,5 +115,11 @@ export function personaFor(
       rec.personaPin!,
       rec.personaHash!,
     );
-  return moves ? now : kept;
+  const held =
+    moves &&
+    (waitsForThePerson(d.stateDir(), now, kept) ||
+      (asksFirst(cfg) &&
+        now.hash !== kept.hash &&
+        !hubGrantAllowed(d.stateDir(), textGrantOf(now))));
+  return moves && !held ? now : kept;
 }

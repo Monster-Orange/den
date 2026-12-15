@@ -209,6 +209,14 @@ function settled(
   };
 }
 
+export const textGrantOf = (p: Persona): string =>
+  createHash("sha256")
+    .update(JSON.stringify(["text", p.id, p.hash]))
+    .digest("hex");
+
+export const hubGrantAllowed = (stateDir: string, grant: string): boolean =>
+  readJson<string[]>(grantsFile(stateDir), []).includes(grant);
+
 export function allowHubGrant(stateDir: string, grant: string): void {
   const had = readJson<string[]>(grantsFile(stateDir), []);
   if (had.includes(grant)) return;
@@ -249,10 +257,35 @@ export function writeHubStatus(
   );
 }
 
+export interface HubRetired {
+  id: string;
+  slug: string;
+}
+
+export const hubTagOf = (id: string): string => idTag({ id }).slice(1);
+
+export const hubOffersKey = (stateDir: string): string | undefined =>
+  readJson<{ hub?: string } | null>(offersFile(stateDir), null)?.hub;
+
+export function isRetiredFromHub(
+  stateDir: string,
+  personaId: string,
+  tag: string | undefined,
+): boolean {
+  const offered = readJson<{ retired?: HubRetired[] } | null>(
+    offersFile(stateDir),
+    null,
+  );
+  return (offered?.retired ?? []).some(
+    (r) => hubPersonaId(r.slug) === personaId && idTag(r) === `.${tag}`,
+  );
+}
+
 export function writeHubOffers(
   stateDir: string,
   key: string,
   personas: readonly HubOffer[],
+  retired: readonly HubRetired[] = [],
 ): void {
   const next = `${JSON.stringify({
     hub: key,
@@ -267,6 +300,7 @@ export function writeHubOffers(
         you,
       }),
     ),
+    ...(retired.length ? { retired } : {}),
   })}\n`;
   if (readText(offersFile(stateDir)) !== next)
     writePrivate(offersFile(stateDir), next);
