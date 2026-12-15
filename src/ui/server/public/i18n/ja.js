@@ -1,5 +1,32 @@
 (function (m) {
   m.ja = {
+    "set.layout.chooseSkills": "スキルを選ぶ（{n}）",
+    "set.layout.terminals": "ターミナルとログ",
+    "set.layout.health": "状態と速度",
+    "set.layout.crash": "クラッシュ後",
+    "set.layout.reports": "レポートと警告",
+    "set.layout.other": "その他の項目",
+    "set.layout.atOnce": "同時に実行する数",
+    "set.layout.machines": "ほかのマシン",
+    "set.layout.today": "今日",
+    "set.layout.holdBack": "実行を待たせる条件",
+    "set.layout.order": "順番と優先度",
+    "set.layout.timeLimits": "制限時間",
+    "set.layout.runtimes": "ランタイム",
+    "set.layout.howMany": "数",
+    "set.layout.changes": "確認なしで変更できるもの",
+    "set.layout.skills": "スキルとペルソナ",
+    "set.layout.github": "GitHub",
+    "set.layout.signIn": "サインインとほかのインストール",
+    "set.layout.fresh": "新しい会話",
+    "set.layout.restarts": "再起動",
+    "set.layout.timing": "時間と上限",
+    "setc.updates": "アップデート",
+    "setc.updates.d": "Den がいつ自分を更新するか。",
+    "setc.tests": "テスト",
+    "setc.tests.d": "エージェントのテストをどこで、いつ実行するか。",
+    "setc.github": "GitHub",
+    "setc.github.d": "Den がエージェントのために GitHub を監視する方法。",
     "busy.undoW": "元に戻しています…",
     "busy.undoS": "元に戻しました。",
     "busy.undoF": "元に戻せませんでした。",
@@ -9,7 +36,8 @@
     "hubp.unlinked": "{project} を Hub プロジェクト「{hub}」から解除しました。",
     "gate.priorityOffDone": "リリース優先をオフにしました。",
     "dlg.autoOffDone": "{repo} の自動起動をオフにしました。",
-    "dlg.autoOffDeps": "{list} の必須の依存先です。オフの間、そのプロジェクトの起動が失敗することがあります。",
+    "dlg.autoOffDeps":
+      "{list} の必須の依存先です。オフの間、そのプロジェクトの起動が失敗することがあります。",
     "dlg.autoFail": "{repo} の自動起動を変更できませんでした。",
     "pmode.changed": "プロジェクトのモードを変更しました。",
     "acct.moved": "順序を変更しました。",
@@ -401,7 +429,8 @@
     "dlg.legacyKeep": "このまま",
     "ws.noProjects": "まだプロジェクトはありません。",
     "ws.noneYet": "プロジェクトなし",
-    "ws.projectIs": "プロジェクトは、一緒に作業するリポジトリ、サービス、エージェントをまとめたものです。",
+    "ws.projectIs":
+      "プロジェクトは、一緒に作業するリポジトリ、サービス、エージェントをまとめたものです。",
     "ws.askAgent": "__DEN_TITLE__ エージェントに設定を頼む",
     "ws.focusTip":
       "プロジェクトを指定しないと CLI のコマンドはここで実行されます。上部バーでプロジェクトを選ぶと、それがデフォルトにもなります。",
@@ -701,7 +730,8 @@
     "dlg.delete": "削除",
     "dlg.delProjT": "「{ws}」を削除しますか?",
     "dlg.delEmpty": "リポジトリもエージェントもありません。",
-    "dlg.delRest": "次に、フォルダー、リポジトリ、エージェントの扱いを選びます。",
+    "dlg.delRest":
+      "次に、フォルダー、リポジトリ、エージェントの扱いを選びます。",
     "dlg.cliNext": "新しいデフォルトプロジェクト",
     "dlg.dirT": "フォルダーも削除しますか?",
     "dlg.dir":
@@ -1134,9 +1164,9 @@
     "set.server.update_check": "更新の確認",
     "set.server.update_check.d":
       "「新しいバージョン」の設定の出どころと、__DEN_TITLE__ が最後に新しいバージョンを確認した時刻と次の確認の時刻。",
-    "set.ui.suFrom.user": "あなたの設定 (config/local/user.yml)",
+    "set.ui.suFrom.user": "あなたの設定",
     "set.ui.suFrom.dist":
-      "ディストリビューションの設定から。次の起動で config/local/user.yml にコピーされます",
+      "共有の設定から。次の起動で反映されます",
     "set.ui.suFrom.default": "既定値: 確認",
     "set.ui.ucOff": "確認はオフです",
     "set.ui.ucNone": "まだ確認していません",
@@ -1196,7 +1226,7 @@
       "まだ名前がないとき、起動時に __DEN_TITLE__ がオーナーの公開 GitHub プロフィールから名前を待つ時間です。起動を遅らせることはありません。__DEN_CLI__ config web.owner_name_timeout_seconds=10",
     "set.server.github_watch_interval": "GitHub の監視: 最初の間隔 (秒)",
     "set.server.github_watch_interval.d":
-      "__DEN_TITLE__ のひとつの GitHub 監視が、エージェントの監視するプルリクエストと実行 (MCP github_watch) を確認する間隔です。変化がない間は倍になり、変化があると最初に戻ります。__DEN_CLI__ config github.watch_interval_seconds=60",
+      "__DEN_TITLE__ のひとつの GitHub 監視が、エージェントの監視するプルリクエストと実行を確認する間隔です。変化がない間は倍になり、変化があると最初に戻ります。",
     "set.server.github_watch_max_interval": "GitHub の監視: 最長の間隔 (秒)",
     "set.server.github_watch_max_interval.d":
       "変化がない間、GitHub の監視が確認と確認の間に待つ最長の時間です。__DEN_CLI__ config github.watch_max_interval_seconds=300",
@@ -1220,7 +1250,8 @@
       "GitHub の監視: 結果をもう一度伝えるまでの時間 (分)",
     "set.server.github_retell.d":
       "終わった監視のプルリクエストに、この分数のあいだ新しいプッシュもコメントもなければ、Den はその結果をエージェントにもう一度伝えます。ファイルの監視も同じ時間のあとにもう一度伝えます。__DEN_CLI__ config github.watch_retell_minutes=15",
-    "set.server.github_retell_tries": "GitHub の監視: 再通知をやめるまでの試行回数",
+    "set.server.github_retell_tries":
+      "GitHub の監視: 再通知をやめるまでの試行回数",
     "set.server.github_retell_tries.d":
       "結果をもう一度伝える前に、Den はプルリクエストが動いたかを GitHub に確かめます。GitHub が答えないときは、監視の間隔のあとにもう一度試し、そのたびに待ち時間を倍にして、この回数で止めます。GitHub の API の残りが Den の下限を下回っているあいだは問い合わせません。__DEN_CLI__ config github.watch_retell_tries=5",
     "set.server.ready_probe": "起動確認の待ち時間 (秒)",
@@ -1231,10 +1262,10 @@
       "エージェントの Den ツールが、__DEN_TITLE__ がこのインストールだと答えるのを待つ時間です。これを過ぎると呼び出しは拒否されます。忙しい __DEN_TITLE__ は遅れて答えますが、遅れた答えも有効です。次の呼び出しで再び確認します。__DEN_CLI__ config web.tools_probe_seconds=30",
     "set.server.start_wait": "起動の待ち時間 (秒)",
     "set.server.start_wait.d":
-      "`web up` が __DEN_TITLE__ の準備完了を待つ時間です。これを過ぎると起動しなかったと伝えます。起動に失敗したときはすぐに待つのをやめます。__DEN_CLI__ config web.start_wait_seconds=120",
+      "__DEN_TITLE__ を起動したとき、準備完了を待つ時間です。これを過ぎると起動しなかったと伝えます。起動に失敗したときはすぐに待つのをやめます。",
     "set.server.gate_cpu": "このマシンで同時に動かす単体テスト",
     "set.server.gate_cpu.d":
-      "このマシンを共有する単体テスト実行 (`gate run --kind cpu`) の数です。単体テストとブラウザーテストは別々の列で待ちます。ここにあるすべてのインストールとリポジトリが同じ待ち行列を使います。__DEN_CLI__ gate settings --cpu-slots 2",
+      "このマシンを共有する単体テスト実行の数です。単体テストとブラウザーテストは別々の列で待ちます。ここにあるすべてのインストールとリポジトリが同じ待ち行列を使います。",
     "set.server.gate_cpu_beside": "ブラウザーテストと並んで動かす単体テスト",
     "set.server.gate_cpu_beside.d":
       "ブラウザーテストの実行中に、このマシンで同時に動かせる単体テストの数です。同時に動かす単体テストの数を超えることはありません。0 ではブラウザーテストは単独で動きます。テスト用マシンで動くブラウザーテストは数えません。__DEN_CLI__ gate settings --cpu-slots-beside-browser 2",
@@ -1245,7 +1276,7 @@
     "set.server.gate_load_hold_per_core":
       "コアあたりこの負荷を超えたら新しい単体テストを待たせる",
     "set.server.gate_load_hold_per_core.d":
-      "このマシンの 5 分間の平均負荷がコア数のこの倍数を超えている間、新しい単体テストは待ちます。ただし待つのは別の単体テストが動いている間だけで、動いているものがなければ負荷にかかわらず次が始まります。リリース用の実行とすでに動いている実行は待ちません。各単体テストには DEN_GATE_WORKERS でコアの割り当て分も渡します。0 で待たせません。__DEN_CLI__ gate settings --load-hold-per-core 3",
+      "このマシンの 5 分間の平均負荷がコア数のこの倍数を超えている間、新しい単体テストは待ちます。ただし待つのは別の単体テストが動いている間だけで、動いているものがなければ負荷にかかわらず次が始まります。リリース用の実行とすでに動いている実行は待ちません。各単体テストにはコアの割り当て分も伝えます。0 で待たせません。",
     "set.server.gate_memory_free_min_percent":
       "空きメモリがこの割合 (%) を下回ったらこのマシンの新しい実行を待たせる",
     "set.server.gate_memory_free_min_percent.d":
@@ -1265,9 +1296,10 @@
       "メモリの読み取りに失敗したとき、最後の値を保つ時間（秒）",
     "set.server.gate_memory_reading_keep_seconds.d":
       "空きメモリやスワップを読み取れないとき、最後の正しい値をこの秒数だけ使います。その後は不明となり、不明な値は、ここで別の実行が進んでいる間、新しい実行を待たせます。0 ですぐに待たせます。__DEN_CLI__ gate settings --memory-reading-keep-seconds 30",
-    "set.server.gate_lock_wait_seconds": "テスト待ち行列のロックを待つ時間（秒）",
+    "set.server.gate_lock_wait_seconds":
+      "テスト待ち行列のロックを待つ時間（秒）",
     "set.server.gate_lock_wait_seconds.d":
-      "別の実行がロックを手放すのを1回の試行で待つ時間です。待ち行列の実行は順番を保ったまま再試行し、それ以外の呼び出しには gate_lock_busy コードが返ります。 __DEN_CLI__ gate settings --lock-wait-seconds 10",
+      "別の実行がロックを手放すのを 1 回の試行で待つ時間です。待ち行列の実行は順番を保ったまま再試行し、それ以外にはロックが使用中であることを伝えます。 __DEN_CLI__ gate settings --lock-wait-seconds 10",
     "set.server.gate_vm_memory_share":
       "仮想マシンがメモリのこの割合を超えて予約したら警告する",
     "set.server.gate_vm_memory_share.d":
@@ -1295,7 +1327,7 @@
       "見込みのこの倍数より長く使われているテスト枠は、ベルの「対応が必要」に「終了」付きで出ます。エージェントが使っている場合は、Den がそのエージェントに一度だけ解放するよう伝えます。2: 見込みの 2 倍。__DEN_CLI__ gate settings --overrun-bell-multiple 2",
     "set.server.gate_overrun": "見込みを過ぎたテストに印を付けるまで (分)",
     "set.server.gate_overrun.d":
-      "見込みをこの時間過ぎても続くテスト実行は、`gate status` とエージェント画面で印が付きます。止められることはありません。__DEN_CLI__ gate settings --overrun-margin-minutes 15",
+      "見込みをこの時間過ぎても続くテスト実行は、テストの待ち行列とエージェント画面で印が付きます。止められることはありません。",
     "set.server.gate_remote_renew": "CI ランナーがスロットを更新する間隔 (秒)",
     "set.server.gate_remote_renew.d":
       "ランナー VM の CI ジョブは、この間隔で更新してゲートスロットを保ちます (頼んだときに数を伝えます)。__DEN_CLI__ gate settings --remote-renew-seconds 30",
@@ -1331,7 +1363,7 @@
       "オンなら、ランナートークンを持つ CI ジョブが理由を添えて実行をリリース実行として優先にできます。オフなら、その依頼は断られ、通常の列で待ちます。追い越しはすべて、ランナーと理由とともにスロットの記録に残ります。__DEN_CLI__ gate settings --priority-runners 1",
     "set.server.gate_browser_container": "ブラウザ実行にはコンテナが必要",
     "set.server.gate_browser_container.d":
-      "オンなら、このマシンでのブラウザのテスト実行は、ブラウザがどこで動くかを示す必要があります: コンテナの Playwright エンドポイント (ws:// または wss://。DEN_PW_WS、HUB_PW_WEBKIT_WS、E2E_WEBKIT_WS からも読みます)、または実行が自分でコンテナを起動するときは self。示さない実行は断られるので、この Mac 自体でブラウザを起動するテストはありません。macOS では既定でオン、それ以外ではオフ。__DEN_CLI__ gate settings --browser-requires-container 1",
+      "オンなら、このマシンでのブラウザーテストは、ブラウザーがどのコンテナで動くかを示すか、自分でコンテナを起動する必要があります。示さない実行は断られるので、この Mac 自体でブラウザーを起動するテストはありません。macOS では既定でオン、それ以外ではオフです。",
     "set.server.gate_claim": "エージェントのゲート枠: 受け取るまでの分数",
     "set.server.gate_claim.d":
       "エージェントが待っていた枠が割り当てられると、Den がエージェントに伝えます。この時間内に受け取らなければ、枠は次に回り、エージェントは列に戻ります。__DEN_CLI__ gate settings --claim-minutes 3",
@@ -1382,7 +1414,7 @@
       "保留中か応答のなかったマシンはこの時間飛ばし、その後そのマシンのスロットが求められたときに再確認します。タイマーでは確認しません。__DEN_CLI__ gate settings --box-recheck-seconds 30",
     "set.server.gate_box_default": "ブラウザテストの行き先",
     "set.server.gate_box_default.d":
-      "--box のないブラウザテストの行き先です。ここかテストマシン: ここかテストマシンのうち、先に空いたブラウザ枠。--base-url がない実行や、Playwright のバージョンに合うマシンがない実行は、ここに残り、その理由を表示します。ここだけ: これまでどおりで、--box を付けたときだけマシンに行きます。__DEN_CLI__ gate settings --browser-box-default any",
+      "マシンを指定しないブラウザーテストの行き先です。ここかテストマシン: ここかテストマシンのうち、先に空いたブラウザー枠。テストマシンで受けられない実行はここに残り、その理由を表示します。ここだけ: これまでどおりで、指定したときだけテストマシンに行きます。",
     "set.server.gate_box_default.any": "ここかテストマシン",
     "set.server.gate_box_default.local": "ここだけ",
     "set.server.gate_host_only": "ここに残すブラウザテスト",
@@ -1408,10 +1440,10 @@
       "次の起動が待つ最長の時間です。0 なら待ちません。__DEN_CLI__ config web.crash_loop_max_wait_seconds=300",
     "set.server.report_screenshot_days": "報告のスクリーンショットの保存期間",
     "set.server.report_screenshot_days.d":
-      "ここから送った報告のマスク済みスクリーンショットを __DEN_TITLE__ が保存する日数です。あなたとこのインストール自身のエージェントが読めます(report_screenshot)。過ぎると削除されます。__DEN_CLI__ config reports.screenshot_keep_days=30",
+      "ここから送った報告のマスク済みスクリーンショットを __DEN_TITLE__ が保存する日数です。あなたとこのインストール自身のエージェントが読めます。過ぎると削除されます。",
     "set.server.server_log_max": "警告ログの最大サイズ",
     "set.server.server_log_max.d":
-      "__DEN_TITLE__ がサービスとして動いている間、警告は状態フォルダーの logs/server.log にも書かれるので、再起動後も残ります。このサイズに達すると server.log.1 に移し（1 回だけ）、新しく書き始めます。__DEN_CLI__ config server_log.max_mb=20",
+      "__DEN_TITLE__ がサービスとして動いている間、警告はログファイルにも残るので、再起動後も確認できます。このサイズに達すると、古いファイルを 1 つだけ残して新しく書き始めます。",
     "set.server.slow_request_ms": "遅いリクエストを記録するまでの時間",
     "set.server.slow_request_ms.d":
       "リクエストがこれより長くかかると、__DEN_TITLE__ のログにそのルート、依頼元、かかった時間を 1 行で書きます。アドレス、クエリ、ヘッダー、本文は書きません。__DEN_CLI__ config server_log.slow_request_ms=3000",
@@ -1451,7 +1483,7 @@
       "最初の試行は 1 秒待ち、待ち時間は毎回倍になり、この値までです。__DEN_CLI__ config panes.reconnect_max_seconds=30",
     "set.agents.shell_path_wait": "シェルの PATH の待ち時間",
     "set.agents.shell_path_wait.d":
-      "エージェントの CLI を探すとき、__DEN_TITLE__ がシェルの PATH の応答を待つ時間です。起動ファイルも含め、新しいシェルと同じ PATH です。これを過ぎると、通常の場所を探します。__DEN_CLI__ config agents.shell_path_timeout_seconds=10",
+      "エージェントのツールを探すとき、プログラムの場所をシェルが答えるのを __DEN_TITLE__ が待つ時間です。起動ファイルも含め、新しいシェルと同じ内容です。これを過ぎると、通常の場所を探します。",
     "set.agents.draft_hold_max": "下書き中の保留から通知まで",
     "set.agents.draft_hold_max.d":
       "エージェントのターミナルに未送信のメッセージを入力している間、__DEN_TITLE__ はそこへ入力する予定のものを保留し、あなたの下書きを送信することはありません。この時間を過ぎると、ベルが待機中のメッセージを知らせます。__DEN_CLI__ config agents.draft_hold_max_minutes=30",
@@ -1490,10 +1522,10 @@
       "このマシンで同時に動かせるエージェントの数です。通常のターミナルは数に入りません。これを超える起動は拒否され、その旨が表示されます。この値はディストリビューションの値より優先されます。__DEN_CLI__ config agents.max_concurrent=4",
     "set.agents.max_per_project": "プロジェクトごとのエージェント数",
     "set.agents.max_per_project.d":
-      "1 つのプロジェクトで同時に動かせるエージェントの数です。0 は「同時に動かせるエージェント数」以外の上限なしです。プロジェクトは自分用にもっと低い値を設定できます（workspaces.yml のそのプロジェクトの agents.max_per_project）。これを超える起動は拒否され、どの上限で止まったかが表示されます。__DEN_CLI__ config agents.max_per_project=10",
+      "1 つのプロジェクトで同時に動かせるエージェントの数です。0 は「同時に動かせるエージェント数」以外の上限なしです。プロジェクトは自分用にもっと低い値を設定できます。これを超える起動は拒否され、どの上限で止まったかが表示されます。",
     "set.server.edge_publish_addresses": "プロキシのアドレス",
     "set.server.edge_publish_addresses.d":
-      "プロキシがポートを公開する IP アドレス（カンマ区切り）。例: 127.0.0.1, 100.64.0.5。IPv6 は角かっこで囲みます: [::1]。このマシンで開くには 127.0.0.1 を残してください。空欄: すべてのアドレス。次の __DEN_CLI__ edge up から有効になります。",
+      "プロキシがポートを公開する IP アドレス（カンマ区切り）。例: 127.0.0.1, 100.64.0.5。IPv6 は角かっこで囲みます: [::1]。このマシンで開くには 127.0.0.1 を残してください。空欄: すべてのアドレス。次にプロキシを起動するときから有効になります。",
     "set.server.sessions_max": "同時に開けるターミナル数",
     "set.server.sessions_max.d":
       "同時に動かせる通常のターミナルの数です。エージェントは数に入りません。これを超える新しいターミナルは断られ、その旨が表示されます。__DEN_CLI__ config sessions.max_concurrent=8",
@@ -1539,7 +1571,7 @@
       "オン: ベルがエージェントの圧縮の繰り返しを知らせたら、そのエージェントへの新しい配信 (Hub のコメントやお知らせ) は、人がエージェントページで解除するまで待ちます。オフ (既定): いつもどおり届けます。__DEN_CLI__ config agent_context.pause_after_loop=true",
     "set.agents.instruction_share": "指示ファイル: この割合を超えたら警告",
     "set.agents.instruction_share.d":
-      "エージェントが起動時に読み込む指示ファイル (CLAUDE.md、AGENTS.md など、フォルダーをさかのぼって) がモデルのコンテキストのこの割合を超えると、その行と doctor が警告し、最も大きいファイルを示します。サイズはバイト数 / 4 トークンで見積もります。__DEN_CLI__ config agent_context.instruction_share_percent=15",
+      "エージェントが起動時に読み込む指示 (そのフォルダーと上位フォルダーのもの) がモデルのコンテキストのこの割合を超えると、その行と Den の状態チェックが警告し、最も大きいものを示します。サイズはバイト数 / 4 トークンで見積もります。",
     "set.agents.context_tokens": "不明なときのコンテキストサイズ",
     "set.agents.context_tokens.d":
       "__DEN_TITLE__ がモデル自身のサイズを知らないときに、上の割合の基準にするコンテキストサイズ (トークン数) です。__DEN_CLI__ config agent_context.context_tokens=200000",
@@ -1830,7 +1862,8 @@
     "hubgh.retry": "もう一度確認",
     "set.distribution.hub_github": "Den Hub の GitHub アクセス",
     "set.agents.hub_github": "Den Hub の GitHub アクセス",
-    "hubla.noProjects": "ありません。どのプロジェクトにも Hub プロジェクトがあります。",
+    "hubla.noProjects":
+      "ありません。どのプロジェクトにも Hub プロジェクトがあります。",
     "hubla.linked": "{n} 件のプロジェクトをリンクしました。",
     "hubla.failed":
       "{n} 件をリンクできませんでした: {names}。もう一度お試しください。",
@@ -1899,6 +1932,9 @@
     "set.agents.hub_delivery_loop": "Hub のデリバリーループ",
     "set.agents.hub_delivery_loop.d":
       "オンにすると、Hub に接続したプロジェクトで Den が起動するすべてのエージェントの指示にデリバリーループが入ります。要件ドキュメントは Hub に、issue は完全な形でリンク、レビューとフィードバックは Hub のスレッドで、ステータスは git から。オフにすると、プロジェクトがオンにしない限り、ここのすべてのプロジェクトで外れます。エージェントの次の起動から反映されます。",
+    "set.agents.hub_skills": "Hub のスキル",
+    "set.agents.hub_skills.d":
+      "オンにすると、Den は Hub で承認されたスキルのコピーを保持し、Claude Code エージェントに次の起動時に渡します。コードを含むバージョンは保留されます。オフの場合、Den は何も取得せず、何も渡しません。",
     "set.agents.hub_delivery_max_queue_days": "Hub の項目を保持する日数",
     "set.agents.hub_delivery_max_queue_days.d":
       "まだ受け取れないエージェント(停止中、作業中、またはあなたの返事待ち)を待っている Hub のコメントやメッセージを、Den が何日保持するか: 1〜365 日。それを過ぎると Den は破棄し、届かなかったことを知らせます。Den を再起動すると、この日数の数え直しが始まります。__DEN_CLI__ config hub.delivery_max_queue_days=7",
@@ -2132,15 +2168,19 @@
     "ag.rc.from": "圧縮 {n} 回で交代（{src}）。時期が来たら: {mode}（{src2}）",
     "ag.rc.fellBackBad":
       "交代の時期です（{why}）。2 回頼んでも引き継ぎが確認を通りません。",
-    "ag.rc.fromNever": "圧縮回数によるローテーションはオフ（{src}）、期限時: {mode}（{src2}）",
+    "ag.rc.fromNever":
+      "圧縮回数によるローテーションはオフ（{src}）、期限時: {mode}（{src2}）",
     "ag.rc.midTurn":
       "キューに入れました: {id} は今のターンが終わると引き継ぎます",
     "ag.rot.context": "コンテキストサイズ",
     "ag.rot.daily": "毎日の時刻",
-    "ag.rc.atContext": "コンテキストが {n} トークンを超えるとローテーションします",
+    "ag.rc.atContext":
+      "コンテキストが {n} トークンを超えるとローテーションします",
     "ag.rc.atHour": "毎日 {h}:00 以降にローテーションします",
-    "ag.hq.line": "引き継ぎは予約済みです。{name} のターンが終わると、Den が引き継ぎを保存して再起動します。操作は不要です。",
-    "ag.hq.lineWrite": "引き継ぎは予約済みです。{name} のターンが終わると、Den が引き継ぎを保存します。操作は不要です。",
+    "ag.hq.line":
+      "引き継ぎは予約済みです。{name} のターンが終わると、Den が引き継ぎを保存して再起動します。操作は不要です。",
+    "ag.hq.lineWrite":
+      "引き継ぎは予約済みです。{name} のターンが終わると、Den が引き継ぎを保存します。操作は不要です。",
     "ag.hq.now": "今すぐ再起動する",
     "ag.hq.step.waiting": "待機中",
     "ag.hq.step.writing": "引き継ぎを作成中",
@@ -2636,6 +2676,8 @@
       "Den は package.json と package-lock.json をコミットし、ブランチの upstream にプッシュします。",
     "ap.det.den_pin_commit.only":
       "ディストリビューションのフォルダーのほかのものはコミットしません。",
+    "ap.det.persona.copy":
+      "ファイル: このペルソナのあなた用コピー。Den の更新では変わりません",
     "ap.det.persona.local":
       "ファイル: このマシン自身のペルソナ（プロジェクトとは共有しません）",
     "ap.det.persona.newFile":
@@ -2679,11 +2721,14 @@
       "頼んだのはこのエージェントです。あなたが許可すると止まり、あなたへの返答もそこで終わります。",
     "ap.det.agent_stop.reason": "理由: {v}",
     "ap.det.agent_stop.stopped": "すでに停止しています。",
-    "ap.det.agent_stop.midturn": "ターンの途中です: ターンが終わると Den が停止します。",
+    "ap.det.agent_stop.midturn":
+      "ターンの途中です: ターンが終わると Den が停止します。",
     "ap.det.agent_stop.idle": "待機中です: Den が今すぐ停止します。",
-    "ap.det.agent_stop.remove": "停止後にそれぞれ削除されます: 履歴は監査に残ります。",
+    "ap.det.agent_stop.remove":
+      "停止後にそれぞれ削除されます: 履歴は監査に残ります。",
     "ap.det.agent_stop.resumable": "それぞれ再開できます: 削除ではありません。",
-    "ap.det.agent_stop.self": "この一覧には依頼したエージェント自身が含まれます: それも停止し、あなたへの返答はそこで終わります。",
+    "ap.det.agent_stop.self":
+      "この一覧には依頼したエージェント自身が含まれます: それも停止し、あなたへの返答はそこで終わります。",
     "ap.det.agent_mode.loosens":
       "これにより、{agent} はあなたに確認せずに動けるようになります。",
     "ap.det.agent_mode.now": "現在: 独自のモード、{mode}",
@@ -2883,11 +2928,11 @@
       "このプロジェクトのエージェントが動くモードで、Den 全体の既定より優先されます。優先順位: エージェント独自の設定、次にプロジェクト、次に Den 全体の既定、最後にペルソナ。下に各エージェントのモードとその出どころを示します。変更は実行中のエージェントにもターンの後で自動的に届きます。",
     "set.workspace.mcp_servers": "エージェントの追加 MCP: このプロジェクト",
     "set.workspace.mcp_servers.d":
-      "このプロジェクトのエージェントが Den と Hub のものに加えて使う HTTP の MCP(名前とアドレス)。bearer は呼び出しのたびにインストールのシークレットストアから読まれ、表示されることはありません。ここで変更や削除もできます。エージェントは project_mcp_add、project_mcp_update、project_mcp_remove で求め、あなたが許可します。",
+      "このプロジェクトのエージェントが Den と Hub のものに加えて使う HTTP の MCP(名前とアドレス)。bearer は呼び出しのたびにインストールのシークレットストアから読まれ、表示されることはありません。ここで変更や削除もできます。エージェントは追加、変更、削除を求めることができ、あなたが許可します。",
     "pmcp.none": "このプロジェクトのエージェントに追加の MCP はありません。",
     "set.workspace.event_feeds": "アプリのイベントフィード: このプロジェクト",
     "set.workspace.event_feeds.d":
-      "このプロジェクトのアプリが自分のストリームで 1 つのエージェントに送るイベントです。未読があると、Den はエージェントが待機中のときに短い 1 行を入力します。ターンの途中には入力しません。エージェントは app_feed_read で読みます。各フィードは接続しているかと最後のイベントの時刻を示します。ここで追加や削除ができます。エージェントは project_event_feed_add か project_event_feed_remove で求めます。bearer は secrets.refs の名前で、値ではありません。",
+      "このプロジェクトのアプリが自分のストリームで 1 つのエージェントに送るイベントです。未読があると、Den はエージェントが待機中のときに短い 1 行を入力します。ターンの途中には入力しません。エージェントはそのあとで読みます。各フィードは接続しているかと最後のイベントの時刻を示します。ここで追加や削除ができ、エージェントも追加や削除を求めることができます。bearer はシークレットの名前で、値ではありません。",
     "set.embed.feed_max_streams": "同時に読むアプリフィード",
     "set.embed.feed_max_streams.d":
       "Den が全プロジェクトで同時に読むアプリのイベントフィードの最大数です。超えたフィードは読まれず、そのプロジェクトの通知でお知らせします。",
@@ -2907,7 +2952,7 @@
       "Den が 1 つのアプリフィードのために保存するイベントの最大数です。超えると古いものから消え、未読のものが消えたときはプロジェクトの通知でお知らせします。",
     "set.embed.feed_read_max_kb": "1 回の読み取りのアプリフィードデータ",
     "set.embed.feed_read_max_kb.d":
-      "app_feed_read の 1 回の呼び出しでエージェントに渡すイベントデータの最大量です。残りは次の呼び出しで読みます。",
+      "エージェントが 1 回の読み取りで受け取るイベントデータの最大量です。残りは次の読み取りで受け取ります。",
     "set.embed.feed_list_timeout": "アプリフィードの一覧の待ち時間",
     "set.embed.feed_list_timeout.d":
       "切断後の抜けを埋めるアプリのイベント一覧を Den が待つ時間です。過ぎると後でもう一度試します。",
@@ -3159,7 +3204,8 @@
     "pf.g.may": "何をしてよいか",
     "pf.cmdAdd": "コマンドを追加",
     "pf.cmdNone": "ロールの分のみ",
-    "pf.cmdsPreset": "{role} ロールはすでに次を許可しています: {list}。ここで追加できます。",
+    "pf.cmdsPreset":
+      "{role} ロールはすでに次を許可しています: {list}。ここで追加できます。",
     "pf.need.name": "名前を入力してください。",
     "pf.need.role": "ロールを選んでください。",
     "pf.need.instr": "指示を書いてください。",
@@ -3169,17 +3215,24 @@
     "pf.roleAsk": "指示・カテゴリ・権限を {role} のものに置き換えますか?",
     "pf.roleReplace": "置き換える",
     "pf.roleKeep": "自分のものを残す",
-    "pf.packsOwn": "オン: このペルソナ専用のパック ({n}) を使います。オフ: なし。",
+    "pf.packsOwn":
+      "オン: このペルソナ専用のパック ({n}) を使います。オフ: なし。",
     "pf.packsInstall": "オン: インストールのスキルパック。オフ: なし。",
     "pe.editB": "編集",
-    "ap.do.persona_hub_allow": "Hub のペルソナ {name} (v{version}) に独自のモードとコマンドを使わせる",
+    "ap.do.persona_hub_allow":
+      "Hub のペルソナ {name} (v{version}) に独自のモードとコマンドを使わせる",
     "crit.k.persona_hub_allow": "Hub のペルソナのモードとコマンドを許可",
-    "ap.det.persona_hub_allow.persona": "ペルソナ: {name}、バージョン {version}（Hub）",
+    "ap.det.persona_hub_allow.persona":
+      "ペルソナ: {name}、バージョン {version}（Hub）",
     "ap.det.persona_hub_allow.mode": "モード: {mode}",
-    "ap.det.persona_hub_allow.commands": "確認なしで実行するコマンド: {commands}",
-    "ap.det.persona_hub_allow.runtime": "Den がモードを適用できないランタイム: {runtime}",
-    "ap.det.persona_hub_allow.then": "このバージョンのエージェントは次の起動か再起動で適用されます。新しいバージョンは再び確認します。",
-    "pe.whatHub": "エージェントが従う指示です。Hub のペルソナは会社のものです。編集は Hub で行います。",
+    "ap.det.persona_hub_allow.commands":
+      "確認なしで実行するコマンド: {commands}",
+    "ap.det.persona_hub_allow.runtime":
+      "Den がモードを適用できないランタイム: {runtime}",
+    "ap.det.persona_hub_allow.then":
+      "このバージョンのエージェントは次の起動か再起動で適用されます。新しいバージョンは再び確認します。",
+    "pe.whatHub":
+      "エージェントが従う指示です。Hub のペルソナは会社のものです。編集は Hub で行います。",
     "pe.f.label": "表示",
     "pe.f.all": "すべて",
     "pe.f.hub": "Hub から",
@@ -3191,16 +3244,21 @@
     "pe.agents.n": "エージェント {n} 件",
     "pe.hub.from": "Hub から",
     "pe.hub.fromAt": "Hub から · {company}",
-    "pe.hub.unlinked": "この Den を会社の Hub に接続すると、そこで共有されているペルソナを使えます。",
+    "pe.hub.unlinked":
+      "この Den を会社の Hub に接続すると、そこで共有されているペルソナを使えます。",
     "pe.hub.link": "Hub に接続",
     "pe.hub.readAt": "{ago}に読み込み",
     "pe.hub.readNow": "今すぐ読み込む",
     "pe.hub.never": "まだ読み込んでいません。",
     "pe.hub.tryAgain": "再試行",
-    "pe.hub.unreachable": "Hub に接続できません。{ago}のコピーを表示しています。エージェントは引き続き使えます。",
-    "pe.hub.unreachableNever": "Hub に接続できず、まだ何も読み込んでいません。接続を確認して再試行してください。",
-    "pe.hub.rejected": "Hub がこの Den を受け付けません。設定の Hub で再接続してください。",
-    "pe.hub.noSupport": "この Hub はまだこの Den にペルソナを提供していません。",
+    "pe.hub.unreachable":
+      "Hub に接続できません。{ago}のコピーを表示しています。エージェントは引き続き使えます。",
+    "pe.hub.unreachableNever":
+      "Hub に接続できず、まだ何も読み込んでいません。接続を確認して再試行してください。",
+    "pe.hub.rejected":
+      "Hub がこの Den を受け付けません。設定の Hub で再接続してください。",
+    "pe.hub.noSupport":
+      "この Hub はまだこの Den にペルソナを提供していません。",
     "pe.hub.empty": "まだ誰もペルソナを共有していません。",
     "pe.hub.new": "Hub で新規ペルソナ",
     "pe.hub.open": "Hub で開く",
@@ -3215,15 +3273,24 @@
     "pe.hub.allowed": "許可済み: {what}",
     "pe.copy.ok": "Hub にコピー",
     "pe.copy.title": "{n} を Hub にコピーしますか?",
-    "pe.copy.body": "名前、説明、役割、指示が Hub に送られ、あなただけが見られるペルソナになります。共有は Hub で行います。モードとコマンドはここに残ります。",
-    "pe.copy.done": "{n} を Hub にコピーしました。Hub で共有するまで、あなただけが見られます。",
-    "pe.copy.persona_exists": "同じ名前のペルソナが Hub にあります。Hub で編集するか、別の名前で複製してください。",
-    "pe.copy.persona_forbidden": "Hub であなたはペルソナを追加できません。会社の Hub 管理者に依頼してください。",
-    "pe.copy.persona_invalid": "Hub がペルソナの {field} を拒否しました。短くするか変更して、もう一度コピーしてください。",
-    "pe.copy.hub_unlinked": "この Den は Hub に接続されていません。設定の Hub で接続してください。",
-    "pe.copy.hub_rejected": "Hub がこの Den を受け付けません。設定の Hub で再接続してください。",
-    "pe.copy.hub_no_personas": "この Hub はまだペルソナを受け付けません。Hub の更新後に再試行してください。",
-    "pe.copy.hub_unreachable": "Hub に接続できず、コピーされませんでした。再試行してください。",
+    "pe.copy.body":
+      "名前、説明、役割、指示が Hub に送られ、あなただけが見られるペルソナになります。共有は Hub で行います。モードとコマンドはここに残ります。",
+    "pe.copy.done":
+      "{n} を Hub にコピーしました。Hub で共有するまで、あなただけが見られます。",
+    "pe.copy.persona_exists":
+      "同じ名前のペルソナが Hub にあります。Hub で編集するか、別の名前で複製してください。",
+    "pe.copy.persona_forbidden":
+      "Hub であなたはペルソナを追加できません。会社の Hub 管理者に依頼してください。",
+    "pe.copy.persona_invalid":
+      "Hub がペルソナの {field} を拒否しました。短くするか変更して、もう一度コピーしてください。",
+    "pe.copy.hub_unlinked":
+      "この Den は Hub に接続されていません。設定の Hub で接続してください。",
+    "pe.copy.hub_rejected":
+      "Hub がこの Den を受け付けません。設定の Hub で再接続してください。",
+    "pe.copy.hub_no_personas":
+      "この Hub はまだペルソナを受け付けません。Hub の更新後に再試行してください。",
+    "pe.copy.hub_unreachable":
+      "Hub に接続できず、コピーされませんでした。再試行してください。",
     "pe.view": "表示",
     "pe.save": "ペルソナを保存",
     "pe.del": "削除",
@@ -3387,11 +3454,13 @@
     "bell.askYes": "表示しない",
     "bell.cancel": "キャンセル",
     "bell.resume": "再開",
-    "bell.m.workerEnded": "{name} を終了しました：プルリクエストがマージまたはクローズされました（{prs}）",
+    "bell.m.workerEnded":
+      "{name} を終了しました：プルリクエストがマージまたはクローズされました（{prs}）",
     "busy.agResW": "{id} を再開しています…",
     "busy.agResS": "完了：{id} を再開しました。",
     "busy.agResF": "{id} を再開できませんでした。",
-    "ag.why.prDone": "終了：プルリクエストがマージまたはクローズされました（{prs}）",
+    "ag.why.prDone":
+      "終了：プルリクエストがマージまたはクローズされました（{prs}）",
     "bell.screen": "画面",
     "bell.undo": "元に戻す",
     "bell.undoMsg": "「{kind}」を表示しなくなりました。",
@@ -3421,8 +3490,7 @@
     "bell.m.pick": "{n} 件のプロジェクトで選択が必要です",
     "bell.m.hubMoved":
       "プロジェクト {project} は {hub} に移動しました。リンクを保つには、このインストールをその Hub に切り替えてください。",
-    "bell.m.hubFollowed":
-      "Hub は {url} に移転しました",
+    "bell.m.hubFollowed": "Hub は {url} に移転しました",
     "bell.m.hubFollowBadAddress":
       "Hub が示した新しいアドレスは単純な https アドレスではありません（{url}）。Den は以前のアドレスを使い続けます。",
     "bell.m.hubFollowNoChallenge":
@@ -3458,9 +3526,12 @@
       "Den {v} のツールを読み込むため再起動しました: {ids}",
     "bell.m.noHub": "{n} 件のエージェントが Hub なしで起動しました",
     "bell.m.restartFailed": "{name} は再起動後に戻りませんでした: {why}",
-    "bell.m.handoffRelaunched": "{name} は引き継ぎを保存し、Den が再起動しました。",
-    "bell.m.contextStartOver": "{name} は開始時点で {tokens} トークンあり、上限の {limit} を超えているため、さらに 50,000 増えるまで交代しません。避けるには、コンテキストの上限サイズを上げてください。",
-    "bell.m.relaunchHeld": "{name} はまた交代の時期ですが、{minutes} 分以内に再起動したばかりなので待ちます。",
+    "bell.m.handoffRelaunched":
+      "{name} は引き継ぎを保存し、Den が再起動しました。",
+    "bell.m.contextStartOver":
+      "{name} は開始時点で {tokens} トークンあり、上限の {limit} を超えているため、さらに 50,000 増えるまで交代しません。避けるには、コンテキストの上限サイズを上げてください。",
+    "bell.m.relaunchHeld":
+      "{name} はまた交代の時期ですが、{minutes} 分以内に再起動したばかりなので待ちます。",
     "bell.m.turnWaitExpired":
       "{name} の待ちは期限切れです: {minutes} 分以内にターンの終わりを確認できませんでした。もう一度頼むか、今すぐ割り込んで実行してください。",
     "bell.m.unaskedExit":
@@ -3473,7 +3544,8 @@
     "bell.m.heldAllow": "{name} があなたの許可を待っています: {what}",
     "bell.m.heldWithdrawn":
       "{name} が依頼を取り下げました: {what}。理由: {reason}",
-    "bell.m.trainStopped": "リリーストレインは {step} で停止しました（{code}）。",
+    "bell.m.trainStopped":
+      "リリーストレインは {step} で停止しました（{code}）。",
     "bell.m.trainStoppedAgent":
       "{name}: リリーストレインは {step} で停止しました（{code}）。",
     "bell.m.quarantineExpiringAgent":
@@ -3949,6 +4021,9 @@
     "co.run.w": "Coach を実行しています…",
     "co.run.done": "完了：Coach のレポートができました。",
     "co.run.fail": "Coach の実行に失敗しました。",
+    "co.tell.w": "エージェントに伝えています…",
+    "co.tell.done": "伝言を送りました",
+    "co.tell.fail": "伝言を送れませんでした",
     "co.dis.w": "閉じています…",
     "co.dis.done": "閉じました。",
     "co.dis.fail": "閉じられませんでした。",
@@ -3968,6 +4043,45 @@
     "co.f.col.finding": "内容",
     "co.f.col.agent": "エージェント",
     "co.f.col.why": "Coach がそう言う理由",
+    "co.im.improve": "改善",
+    "co.im.tell": "{agent} に伝える",
+    "co.im.told": "{agent} に伝えています。手が空いたら読みます。",
+    "co.im.tellFail": "{agent} に伝えられませんでした。動いていますか？",
+    "co.im.allow": "許可する",
+    "co.im.times": "{n} 回拒否",
+    "co.im.refused":
+      "許可するものにチェックを入れてください。残りは、もう求めないようエージェントに指示します。",
+    "co.im.noAllow": "ここでは許可できません。許可できるのはコマンドだけです。",
+    "co.im.editLabel": "追加する文章",
+    "co.ap.done": "完了しました。{agent} は次の起動からこれに従います。",
+    "co.ap.undo": "元に戻す",
+    "co.ap.undoFail": "元に戻せませんでした。ペルソナが変更された可能性があります。",
+    "co.unap.w": "元に戻しています",
+    "co.unap.done": "元に戻しました",
+    "co.im.copy":
+      "このペルソナのあなた用コピーを保存します。Den の更新でコピーは変わりません。",
+    "co.im.next":
+      "{agent} は次の起動からこれに従います。",
+    "co.im.done.pending":
+      "{when} に改善しました。数値が動いたかは次の実行でわかります。",
+    "co.im.done.down":
+      "{when} に改善しました。数値は {was} から {now} になりました。",
+    "co.im.done.up":
+      "{when} に改善しました。数値は {was} から {now} になりました。",
+    "co.im.done.same": "{when} に改善しました。数値は {now} のままです。",
+    "co.im.done.cleared": "{when} に改善しました。基準を下回りました。",
+    "co.ap.change.ask_r12":
+      "{agent} のペルソナ（{persona}）に、わかりやすい質問のルールを追加します。",
+    "co.ap.change.polling":
+      "{agent} のペルソナ（{persona}）に、ポーリングせず長いジョブを待つよう伝えます。",
+    "co.ap.change.denials":
+      "{agent} のペルソナ（{persona}）ができること、または求めることを変えます。",
+    "co.ap.now.ask_r12": "{persona} に新しい指示が入りました。",
+    "co.ap.now.polling": "{persona} に新しい指示が入りました。",
+    "co.ap.now.denials": "{persona} に変更が入りました。",
+    "co.ap.rev.ask_r12": "はい：{persona} のペルソナを編集します。",
+    "co.ap.rev.polling": "はい：{persona} のペルソナを編集します。",
+    "co.ap.rev.denials": "はい：{persona} のペルソナを編集します。",
     "co.ap.apply": "適用",
     "co.ap.proposed": "提案する変更: {change}",
     "co.ap.change.subagent_opus":
@@ -4488,7 +4602,8 @@
     "pj.poc.message": "メッセージ",
     "pj.poc.change": "変更",
     "pj.poc.none": "窓口エージェントは未設定です",
-    "pj.poc.hint": "プロジェクトごとに1つです。常駐エージェントだけを選べます。",
+    "pj.poc.hint":
+      "プロジェクトごとに1つです。常駐エージェントだけを選べます。",
     "pj.poc.current": "現在の会話",
     "pj.poc.reach": "この名前へのメッセージは、実行中の会話に届きます。",
     "pj.poc.send": "送信",
@@ -4619,7 +4734,8 @@
     "set.ui.appKeyMake": "キーを作成",
     "set.ui.appKeyNoOrigin": "まず上のリストにウェブアプリを追加してください。",
     "set.ui.hub.waiting": "Hub でこのインストールの承認を待っています…",
-    "set.ui.hub.notConnectedLine": "未接続です。Hub のアドレスを入力して、接続を押してください。",
+    "set.ui.hub.notConnectedLine":
+      "未接続です。Hub のアドレスを入力して、接続を押してください。",
     "set.ui.yourProjects": "あなたのプロジェクト",
     "set.ui.rot.noOverride": "上書きなし",
     "set.ui.hub.docs": "Hub について読む",
@@ -4862,7 +4978,8 @@
     "set.ui.default": "既定",
     "set.ui.saved": "✓ 保存しました",
     "set.ui.saveFailed": "✗ 保存に失敗しました",
-    "set.ui.rowFailed": "この設定を読み込めませんでした。設定を閉じて、もう一度開くと再試行します。",
+    "set.ui.rowFailed":
+      "この設定を読み込めませんでした。設定を閉じて、もう一度開くと再試行します。",
     "set.ui.loadFailed": "設定を読み込めませんでした。",
     "set.ui.reload": "再読み込みしてもう一度お試しください。",
     "set.ui.matching": "{n} 件が一致",
@@ -4933,13 +5050,7 @@
       "Den がシークレットの解決に使う認証情報を、このマシンがどこから取得するかです。マシンごとの設定 (config/local/user.yml) で、表示されるのは取得元だけで、シークレットは表示されません。",
     "setc.server": "サーバー", // words-ok: the en string's own word, translated
     "setc.server.d":
-      "このページが通信している Den の Web サーバーです。再起動してもエージェントとサービスは動き続けます。", // words-ok: the en string's own word, translated
-    "setc.cli": "コマンドライン",
-    "setc.cli.d":
-      "これもあなた個人の設定 (config/local/user.yml) で、コマンドラインから設定します: __DEN_CLI__ config <key>=<value>。",
-    "setc.distribution": "ディストリビューション",
-    "setc.distribution.d":
-      "ディストリビューションが全員に設定する内容です。ここでは読み取り専用で、ディストリビューションの管理された設定にあります。",
+      "このコンピューターの Den アプリ。",
     "set.server.restart.d":
       "同じポートで Web サーバーを再起動します。エージェント、サービス、デプロイは動き続け、このページはその場で再接続します。__DEN_CLI__ web restart と同じです。", // words-ok: the en string's own word, translated
     "set.appearance.mode.d":
@@ -4964,7 +5075,7 @@
     "set.editor.open.o.zed": "Zed",
     "set.editor.open.o.none": "なし",
     "set.editor_overrides.d":
-      "stack.yml で言語を指定しているリポジトリは、既定の代わりにこのエディターで開きます。",
+      "設定ファイルで言語を指定しているリポジトリは、既定の代わりにこのエディターで開きます。",
     "set.terminal.d":
       ">_ をクリックすると、__DEN_TITLE__ はサービスのディレクトリでターミナルを開きます。",
     "set.shell.pages.d":
@@ -4982,7 +5093,7 @@
     "set.graph.workspaces.o.open": "開く",
     "set.graph.workspaces.o.collapsed": "折りたたむ",
     "set.graph.groupBy.d":
-      "プロジェクトページのリポジトリ表です。1 つの一覧にするか、アプリケーション別 (__DEN_CLI__ apps と同じ) または会社別にグループ分けします。",
+      "プロジェクトページのリポジトリ表です。1 つの一覧にするか、アプリケーション別または会社別にグループ分けします。",
     "set.graph.groupBy.o.none": "なし",
     "set.graph.groupBy.o.app": "アプリケーション",
     "set.graph.groupBy.o.org": "会社",
@@ -5010,7 +5121,7 @@
     "set.agents.layout.o.tile": "タイル",
     "set.agents.coach": "Coach",
     "set.agents.coach.d":
-      "オン（既定）のとき、Coach タブはこの __DEN_TITLE__ 自身のエージェントがトークンと時間をどう使っているかを読み、レポートを書きます。このマシンの上だけで読み、どこにも何も送らず、何も変えません。オフのとき、Coach タブはオフであることを表示します。リリースの道筋の手順（マージ、dev タグ、ベッドの判定、プロモート、あなたを待つエージェント）が coach.stuck_minutes（既定 30）分動かないと、貼り付ける行、代理の担当、はい／いいえの質問つきで、ベルに通知を1回だけ送ります。",
+      "オン（既定）のとき、Coach タブはこの __DEN_TITLE__ 自身のエージェントがトークンと時間をどう使っているかを読み、レポートを書きます。このマシンの上だけで読み、どこにも何も送らず、何も変えません。オフのとき、Coach タブはオフであることを表示します。リリースの道筋の手順（マージ、dev タグ、ベッドの判定、プロモート、あなたを待つエージェント）がしばらく（変更しなければ 30 分）動かないと、貼り付ける行、代理の担当、はい／いいえの質問つきで、ベルに通知を 1 回だけ送ります。",
     "set.agents.coach_counts": "Coach タブ：件数の表示",
     "set.agents.coach_counts.d":
       "合計は期間の件数を、1 日あたりは日数で割った件数を表示します。割合と平均は変わりません。Coach タブの切り替えでも変えられます。",
@@ -5024,7 +5135,8 @@
     "set.agents.helpers_shown.o.5": "5",
     "set.agents.helpers_shown.o.10": "10",
     "setc.alerts-server": "通知の配信",
-    "setc.alerts-server.d": "この Den が開いているタブやデバイスに通知を届ける方法です。待つ時間、プッシュを保つ時間、受け取るタブの数を決めます。Den 全体に適用されます。",
+    "setc.alerts-server.d":
+      "この Den が開いているタブやデバイスに通知を届ける方法です。待つ時間、プッシュを保つ時間、受け取るタブの数を決めます。Den 全体に適用されます。",
     "setc.notifications": "通知",
     "setc.notifications.d":
       "ベルに表示し、バッジで数えるものです。あなた個人の選択です。オフにするとベルの項目もバッジも出ません。アクティビティ記録には残ります。",
@@ -5155,13 +5267,13 @@
     "set.cli.web_port.d":
       "config/local/user.yml の web.port はディストリビューションの値より優先されます。次に Web サーバーが起動したときに適用されます。", // words-ok: the en string's own word, translated
     "set.cli.signin.d":
-      "どのブラウザも、このマシンでも一度サインインすると、サインインが続きます。ここでは __DEN_CLI__ web up が一回限りのサインインリンクを開きます。サインインしていないブラウザは表示はできますが、何も変更できません。別のマシンからは: GitHub でサインイン、または一回限りのリンク (__DEN_CLI__ web login)。設定 › アクセス にサインイン済みのブラウザが表示されます。",
+      "どのブラウザーも、このマシンでも一度サインインすると、サインインが続きます。ここでは、このマシンから Den を開くと一度きりのサインインリンクが使えます。サインインしていないブラウザーは閲覧だけでき、変更はできません。ほかのマシンからは、GitHub でサインインするか、一度きりのリンクを使います。設定 › アクセス に、サインイン済みのブラウザーが一覧で表示されます。",
     "set.cli.sudo.d":
       "Den が実行するコマンドに sudo が必要なときだけ使い、そのときだけ尋ねます。サインインではないので、ほかには必要ありません。",
     "set.cli.op_token.d":
       "エージェントが起動時に受け取り、シークレットを読むための 1Password のトークン (ops_ で始まります) です。このマシンの、あなただけが読めるファイルに保存します。表示されることはありません。",
     "set.cli.github_token.d":
-      "エージェントが起動時に受け取る GitHub のトークンです。gh と git があなたではなく、トークンの持ち主として動きます。このマシンの、あなただけが読めるファイルに保存します。表示されることはありません。",
+      "エージェントが起動時に受け取る GitHub のトークンです。エージェントの GitHub の操作は、あなたではなくトークンの持ち主として実行されます。このマシンの、あなただけが読めるファイルに保存します。表示されることはありません。",
     "set.access.owner.d":
       "この Den が属する GitHub アカウントです。リンクすると ID だけが保存され (トークンは破棄されます)、以後そのアカウントはどのデバイスからでもサインインできます。__DEN_CLI__ web owner link でもコマンドラインから同じことができます。", // words-ok: the en string's own word, translated
     "set.access.devices.d":
@@ -5191,7 +5303,7 @@
     "set.access.test_installs_here.d":
       "起動元が知らせている、テスト用の人物を待っているこのコンピューター上のテスト用インストール。「テスト用の人物を設定」で、どのブラウザーからでも、あなた自身の許可でここから設定します。",
     "set.access.test_install.d":
-      "このインストールがテスト用として印付けされているかどうか: ディストリビューションの設定の web.test_install で、手作業で設定します。その場合に限り、ライブチェックはテスト用の人物としてサインインできます (あなたでも、エージェントでもありません)。ブラウザのこの画面で「テスト用の人物を設定」を押して一度作成します。",
+      "このインストールがテスト用として印付けされているかどうかです。設定した人が手作業で付けます。その場合に限り、ライブチェックはテスト用の人物としてサインインできます (あなたでも、エージェントでもありません)。ブラウザーのこの画面で「テスト用の人物を設定」を押して一度作成します。",
     "set.distribution.brand.d":
       "brand.name: ページ、CLI のバナー、ヘルプに表示される名前です。",
     "set.distribution.github_org.d":
@@ -5754,22 +5866,19 @@
     "ag.by.mine": "自分の順",
     "ag.hint.pin": "Alt + P でエージェントを固定または解除します。",
     "set.agents.pins": "ピン留めしたエージェント",
-    "set.agents.pins.d": "ピン留めしたエージェントは一覧の一番上に表示されます。",
+    "set.agents.pins.d":
+      "ピン留めしたエージェントは一覧の一番上に表示されます。",
     "set.agents.pins.n": "ピン留め {n} 件",
     "set.agents.pins.clear": "すべて解除",
     "set.agents.my_order": "自分の並び順",
     "set.agents.my_order.d": "エージェントのページでドラッグして決めます。",
     "set.agents.my_order.clear": "並び順をリセット",
-    "set.agents.list_view":
-      "エージェント一覧の表示",
+    "set.agents.list_view": "エージェント一覧の表示",
     "set.agents.list_view.d":
       "「対応順」は対応が必要なエージェントを先頭に、「プロジェクト」はプロジェクトごとに、「自分の順」は設定した順に並べます。固定したエージェントは3つとも先頭に残ります。",
-    "set.agents.list_view.o.need":
-      "対応順",
-    "set.agents.list_view.o.project":
-      "プロジェクト",
-    "set.agents.list_view.o.mine":
-      "自分の順",
+    "set.agents.list_view.o.need": "対応順",
+    "set.agents.list_view.o.project": "プロジェクト",
+    "set.agents.list_view.o.mine": "自分の順",
     "ag.markSeen": "すべて確認済みにする",
     "ag.markedSeen": "完了した {n} 件のエージェントを確認済みにしました",
     "ag.import": "インポート…",
@@ -5783,20 +5892,24 @@
 
 (function (m) {
   Object.assign(m.ja, {
-    "set.server.team_version": "管理者がこの __DEN_TITLE__ を新しいバージョンに移したとき",
+    "set.server.team_version":
+      "管理者がこの __DEN_TITLE__ を新しいバージョンに移したとき",
     "set.server.team_version.d":
       "通知のみ: ベルでお知らせし、更新は好きなときに行います。確認してから更新: まず __DEN_TITLE__ が確認し、そのあとエージェントのターンの合間に更新して再起動します。自動で更新: エージェントのターンの合間に更新して再起動します。オフ: 何も起きません。管理者の __DEN_TITLE__ はこれではなく npm に従います。",
     "set.server.team_version.o.notify": "通知のみ",
     "set.server.team_version.o.ask": "確認してから更新",
     "set.server.team_version.o.auto": "自動で更新",
     "set.server.team_version.o.off": "オフ",
-    "set.server.team_version.find": "更新 アップデート 管理者 バージョン 追従 通知",
+    "set.server.team_version.find":
+      "更新 アップデート 管理者 バージョン 追従 通知",
     "set.server.maintainer": "この __DEN_TITLE__ のバージョンの管理者",
     "set.server.maintainer.d":
       "全員のバージョンを動かすのは1人です。その人の __DEN_TITLE__ が npm を見てピンをコミットし、ほかの __DEN_TITLE__ はそれに従います。交代するには、プルリクエストで名前を変えます。",
     "set.server.maintainer.find": "管理者 メンテナー バージョン 追従",
-    "set.ui.maint.me": "この __DEN_TITLE__ のバージョンはあなたが管理しています",
+    "set.ui.maint.me":
+      "この __DEN_TITLE__ のバージョンはあなたが管理しています",
     "set.ui.maint.by": "管理者: @{login}",
-    "set.ui.maint.none": "この __DEN_TITLE__ のバージョンを管理する人はいません",
+    "set.ui.maint.none":
+      "この __DEN_TITLE__ のバージョンを管理する人はいません",
   });
 })(window.denMessages);

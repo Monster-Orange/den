@@ -1,0 +1,246 @@
+import { createHash } from "crypto";
+import * as fs from "fs";
+import { hubCall, HubCallError } from "./hub.js";
+import {
+  clearHubSkills,
+  hubBlobFile,
+  hubSkillId,
+  hubSkillsKey,
+  keepHubBlob,
+  readHubSkills,
+  writeHubSkills,
+  type HubSkill,
+  type HubSkillFile,
+  type HubSkillFrom,
+} from "../shared/agents/hub-skills-store.js";
+
+export const SKILLS_PATH = "/api/skills";
+const MAX_SKILLS = 1000;
+const MAX_FILES = 200;
+const MAX_FILE = 1024 * 1024;
+const MAX_SKILL = 5 * MAX_FILE;
+const SKILL_ID = /^([a-z0-9][a-z0-9-]{0,63}):([a-z0-9][a-z0-9-]{0,63})$/;
+const SHA = /^[0-9a-f]{64}$/;
+const SEGMENT = /^[^./\\\p{Cc}][^/\\\p{Cc}]{0,127}$/u;
+
+export type SkippedWhy =
+  | "bad_row"
+  | "file_missing"
+  | "file_mismatch"
+  | "file_failed";
+
+export type HubSkillsSync =
+  | {
+      state: "ok";
+      count: number;
+      skipped: { skill: string; why: SkippedWhy }[];
+    }
+  | {
+      state: "unlinked" | "none" | "rejected" | "forbidden" | "unreachable";
+    };
+
+type Hub = { url: string; token: string; company?: string };
+type Opts = { fetch?: typeof fetch; timeoutMs?: number };
+
+const record = (v: unknown): Record<string, unknown> =>
+  v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+function parseFile(v: unknown): HubSkillFile | null {
+  const f = record(v);
+  if (typeof f.path !== "string" || typeof f.sha256 !== "string") return null;
+  if (!f.path.split("/").every((s) => SEGMENT.test(s))) return null;
+  const bytes = f.bytes as number;
+  if (!SHA.test(f.sha256) || !Number.isSafeInteger(bytes)) return null;
+  if (bytes < 0 || bytes > MAX_FILE) return null;
+  return { path: f.path, sha256: f.sha256, bytes, code: f.code === true };
+}
+
+function parseFrom(v: unknown): HubSkillFrom[] {
+  return list(v).flatMap((x): HubSkillFrom[] => {
+    const f = record(x);
+    if (f.kind === "company" || f.kind === "person") return [{ kind: f.kind }];
+    if (f.kind === "persona" && typeof f.slug === "string")
+      return [{ kind: "persona", slug: f.slug }];
+    if (f.kind !== "project" || typeof f.name !== "string") return [];
+    const workspaces = list(f.workspaces).filter((w) => typeof w === "string");
+    return [{ kind: "project", name: f.name, workspaces }];
+  });
+}
+
+function parseRow(v: unknown, key: string): HubSkill | null {
+  const r = record(v);
+  const id = SKILL_ID.exec(typeof r.skill === "string" ? r.skill : "");
+  if (!id || !Number.isSafeInteger(r.version)) return null;
+  const rows = list(r.files);
+  if (rows.length > MAX_FILES) return null;
+  const files = rows.map(parseFile).filter((f) => f !== null);
+  const total = files.reduce((n, f) => n + f.bytes, 0);
+  if (files.length !== rows.length || total > MAX_SKILL) return null;
+  if (!files.some((f) => f.path === "SKILL.md")) return null;
+  return {
+    pack: id[1],
+    name: id[2],
+    version: r.version as number,
+    draft: r.draft === true,
+    description: typeof r.description === "string" ? r.description : "",
+    hasCode: r.hasCode === true,
+    codeHash:
+      typeof r.codeHash === "string" && SHA.test(r.codeHash)
+        ? r.codeHash
+        : null,
+    from: parseFrom(r.from),
+    files,
+    key,
+  };
+}
+
+async function fileBytes(
+  base: string,
+  hub: Hub,
+  sha256: string,
+  opts: Opts,
+): Promise<Uint8Array | null> {
+  const res = await (opts.fetch ?? fetch)(
+    `${base}${SKILLS_PATH}/files/${sha256}`,
+    {
+      headers: { Authorization: `Bearer ${hub.token}` },
+      redirect: "error",
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 10_000),
+    },
+  );
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const kind =
+      res.status === 401
+        ? "rejected"
+        : res.status === 403
+          ? "forbidden"
+          : "unreachable";
+    throw new HubCallError(kind, `Hub answered ${res.status}`);
+  }
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+async function fetchFiles(
+  stateDir: string,
+  base: string,
+  hub: Hub,
+  skill: HubSkill,
+  opts: Opts,
+): Promise<SkippedWhy | null> {
+  for (const f of skill.files) {
+    if (fs.existsSync(hubBlobFile(stateDir, skill.key, f.sha256))) continue;
+    const bytes = await fileBytes(base, hub, f.sha256, opts);
+    if (!bytes) return "file_missing";
+    const got = createHash("sha256").update(bytes).digest("hex");
+    if (bytes.length !== f.bytes || got !== f.sha256) return "file_mismatch";
+    keepHubBlob(stateDir, skill.key, f.sha256, bytes);
+  }
+  return null;
+}
+
+async function keepRows(
+  stateDir: string,
+  base: string,
+  hub: Hub,
+  body: Record<string, unknown>,
+  opts: Opts,
+) {
+  const key = hubSkillsKey(base, hub.company);
+  const recalled = new Set(
+    list(body.recalled).map((x) => `${record(x).skill}@${record(x).version}`),
+  );
+  const held = new Map(
+    readHubSkills(stateDir)
+      .skills.filter((s) => s.key === key)
+      .filter((s) => !recalled.has(`${hubSkillId(s)}@${s.version}`))
+      .map((s) => [hubSkillId(s), s]),
+  );
+  const skills: HubSkill[] = [];
+  const skipped: { skill: string; why: SkippedWhy }[] = [];
+  let failure: unknown = null;
+  for (const row of list(body.skills).slice(0, MAX_SKILLS)) {
+    const skill = parseRow(row, key);
+    const id = String(record(row).skill ?? "");
+    let why: SkippedWhy | null = "bad_row";
+    if (skill)
+      try {
+        why = await fetchFiles(stateDir, base, hub, skill, opts);
+      } catch (e) {
+        failure ??= e;
+        why = "file_failed";
+      }
+    if (!why) skills.push(skill!);
+    else {
+      skipped.push({ skill: id, why });
+      const last = held.get(id);
+      if (last) skills.push(last);
+    }
+  }
+  const onlyPersonas = list(body.personas)
+    .map(record)
+    .filter((p) => p.only === true && typeof p.slug === "string")
+    .map((p) => p.slug as string);
+  return { skills, onlyPersonas, skipped, failure };
+}
+
+export async function syncHubSkills(
+  stateDir: string,
+  hub: Hub | null,
+  opts: Opts = {},
+): Promise<HubSkillsSync> {
+  if (!hub) {
+    clearHubSkills(stateDir);
+    return { state: "unlinked" };
+  }
+  const base = hub.url.replace(/\/+$/, "");
+  const before = readHubSkills(stateDir);
+  let etag: string | null = null;
+  const send = opts.fetch ?? fetch;
+  const noteTag: typeof fetch = async (url, init) => {
+    const res = await send(url, init);
+    etag = res.headers.get("etag");
+    return res;
+  };
+  try {
+    const body = await hubCall(
+      `${base}${SKILLS_PATH}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${hub.token}`,
+          Accept: "application/json",
+          ...(before.etag ? { "If-None-Match": before.etag } : {}),
+        },
+      },
+      { ...opts, fetch: noteTag },
+    );
+    if (!Array.isArray(body.skills)) return { state: "unreachable" };
+    const { skills, onlyPersonas, skipped, failure } = await keepRows(
+      stateDir,
+      base,
+      hub,
+      body,
+      opts,
+    );
+    writeHubSkills(stateDir, {
+      skills,
+      onlyPersonas,
+      ...(etag && !skipped.length ? { etag } : {}),
+    });
+    if (failure) throw failure;
+    return { state: "ok", count: skills.length, skipped };
+  } catch (e) {
+    if (!(e instanceof HubCallError)) return { state: "unreachable" };
+    if (e.status === 304)
+      return { state: "ok", count: before.skills.length, skipped: [] };
+    if (e.kind === "rejected" || e.kind === "forbidden")
+      return { state: e.kind };
+    if (e.status === 404 || e.status === 405) {
+      clearHubSkills(stateDir);
+      return { state: "none" };
+    }
+    return { state: "unreachable" };
+  }
+}

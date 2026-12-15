@@ -1,5 +1,32 @@
 (function (m) {
   m.en = {
+    "setc.updates": "Updates",
+    "setc.updates.d": "When Den updates itself.",
+    "setc.tests": "Tests",
+    "setc.tests.d": "Where and when agents' test runs happen.",
+    "setc.github": "GitHub",
+    "setc.github.d": "How Den watches GitHub for your agents.",
+    "set.layout.chooseSkills": "Choose skills ({n})",
+    "set.layout.terminals": "Terminals and logs",
+    "set.layout.health": "Health and speed",
+    "set.layout.crash": "After a crash",
+    "set.layout.reports": "Reports and warnings",
+    "set.layout.other": "Other",
+    "set.layout.atOnce": "How many at once",
+    "set.layout.machines": "Other machines",
+    "set.layout.today": "Today",
+    "set.layout.holdBack": "When to hold a run back",
+    "set.layout.order": "Order and priority",
+    "set.layout.timeLimits": "Time limits",
+    "set.layout.runtimes": "Runtimes",
+    "set.layout.howMany": "How many",
+    "set.layout.changes": "What they may change without asking",
+    "set.layout.skills": "Skills and personas",
+    "set.layout.github": "GitHub",
+    "set.layout.signIn": "Sign-in and other installs",
+    "set.layout.fresh": "Fresh conversations",
+    "set.layout.restarts": "Restarts",
+    "set.layout.timing": "Timing and limits",
     "g.pinned": "Pinned",
     "g.develop": "Develop",
     "g.verify": "Verify",
@@ -1132,13 +1159,7 @@
       "Where this machine gets the credentials Den resolves secrets with. Per machine (config/local/user.yml); only the source is shown, never a secret.",
     "setc.server": "Server",
     "setc.server.d":
-      "The Den web server this page talks to. A restart keeps agents and services running.", // words-ok: the Settings row's text, moved word for word
-    "setc.cli": "Command line",
-    "setc.cli.d":
-      "Also yours (config/local/user.yml), set from the command line: __DEN_CLI__ config <key>=<value>.",
-    "setc.distribution": "Distribution",
-    "setc.distribution.d":
-      "What the distribution sets for everyone. Read-only here: it lives in the distribution's tracked config.",
+      "The Den app on this computer.", // words-ok: the Settings row's text, moved word for word
     "set.server.restart.d":
       "Restarts the web server on the same port. Agents, services and deploys keep running; this page reconnects in place. Same as __DEN_CLI__ web restart.", // words-ok: the Settings row's text, moved word for word
     "set.appearance.mode.d":
@@ -1163,7 +1184,7 @@
     "set.editor.open.o.zed": "Zed",
     "set.editor.open.o.none": "None",
     "set.editor_overrides.d":
-      "For repos whose stack.yml names a language, open this editor instead of the default.",
+      "For repos whose setup file names a language, open this editor instead of the default.",
     "set.terminal.d":
       "__DEN_TITLE__ opens a terminal to the service directory when you click >_.",
     "set.shell.pages.d":
@@ -1181,7 +1202,7 @@
     "set.graph.workspaces.o.open": "Open",
     "set.graph.workspaces.o.collapsed": "Collapsed",
     "set.graph.groupBy.d":
-      "The Projects page's repo table: one list, or grouped by application (as __DEN_CLI__ apps) or by company.",
+      "The Projects page's repo table: one list, or grouped by application or by company.",
     "set.graph.groupBy.o.none": "None",
     "set.graph.groupBy.o.app": "Application",
     "set.graph.groupBy.o.org": "Company",
@@ -1209,7 +1230,7 @@
     "set.agents.layout.o.tabs": "Tabs",
     "set.agents.layout.o.tile": "Tile",
     "set.agents.coach.d":
-      "On (the default), the Coach tab reads how this __DEN_TITLE__'s own agents spend tokens and time, and writes a report. It reads only on this machine, sends nothing anywhere and changes nothing. Off, the Coach tab says it's off. A step on the release path (a merge, a dev tag, a bed verdict, a promote, an agent waiting on you) that hasn't moved for coach.stuck_minutes (30 by default) sends one bell alert with the line to paste, a backup owner and a yes/no question.",
+      "On (the default), the Coach tab reads how this __DEN_TITLE__'s own agents spend tokens and time, and writes a report. It reads only on this machine, sends nothing anywhere and changes nothing. Off, the Coach tab says it's off. A step on the release path (a merge, a dev tag, a bed verdict, a promote, an agent waiting on you) that hasn't moved for a while (30 minutes unless changed) sends one bell alert with the line to paste, a backup owner and a yes/no question.",
     "set.agents.coach_counts.d":
       "Total shows the window's counts; Per day divides them by its days. Percents and averages stay the same. The Coach tab's switch sets it too.",
     "set.agents.coach_counts.o.total": "Total",
@@ -1349,7 +1370,7 @@
     "set.cli.web_port.d":
       "web.port in config/local/user.yml overrides the distribution's. It applies when the web server next starts.", // words-ok: the Settings row's text, moved word for word
     "set.cli.signin.d":
-      "Every browser signs in once, on this machine too, and stays signed in. Here, __DEN_CLI__ web up opens a one-time sign-in link; a browser that isn't signed in can look but change nothing. From another machine: Sign in with GitHub, or a one-time link (__DEN_CLI__ web login). Settings › Access lists the signed-in browsers.",
+      "Every browser signs in once, on this machine too, and stays signed in. Here, opening Den from this machine gives a one-time sign-in link; a browser that isn't signed in can look but change nothing. From another machine: Sign in with GitHub, or a one-time link. Settings › Access lists the signed-in browsers.",
     "set.cli.sudo.d":
       "Used only when a command Den runs needs sudo, and asked for only then. It is no sign-in: nothing else needs it.",
     "set.cli.op_token.d":
@@ -1379,7 +1400,7 @@
     "set.access.test_installs_here.d":
       "Test installs on this computer whose launcher announces them and that wait for their test person. Set up test person sets it up from here, in any browser, on your own Allow.",
     "set.access.test_install.d":
-      "Whether this install is marked a test install: web.test_install in the distribution config, set by hand. Only then can live checks sign in, as a test person (never you, never an agent). Set up test person makes it once, here in your browser.",
+      "Whether this install is marked a test install, set by hand by whoever set it up. Only then can live checks sign in, as a test person (never you, never an agent). Set up test person makes it once, here in your browser.",
     "set.distribution.brand.d":
       "brand.name: the name on pages, the CLI banner and help.",
     "set.distribution.github_org.d":
@@ -2261,9 +2282,9 @@
     "set.server.update_check": "Update checks",
     "set.server.update_check.d":
       "Where the New versions choice comes from, and when __DEN_TITLE__ last looked for a new version and looks next.",
-    "set.ui.suFrom.user": "Set by you (config/local/user.yml)",
+    "set.ui.suFrom.user": "Set by you",
     "set.ui.suFrom.dist":
-      "From the distribution's config, copied to config/local/user.yml at the next start",
+      "From the shared settings, applied at the next start",
     "set.ui.suFrom.default": "The default: Ask",
     "set.ui.ucOff": "Checks are off",
     "set.ui.ucNone": "No check yet",
@@ -2320,10 +2341,10 @@
       "How long __DEN_TITLE__ waits at its start for the owner's name from their public GitHub profile, when it doesn't have the name yet. It never delays the start. __DEN_CLI__ config web.owner_name_timeout_seconds=10",
     "set.server.start_wait": "Start wait, in seconds",
     "set.server.start_wait.d":
-      "How long `web up` waits for __DEN_TITLE__ to be ready before it says it didn't start. A start that fails ends the wait at once. __DEN_CLI__ config web.start_wait_seconds=120",
+      "How long __DEN_TITLE__ waits, when it is started, to be ready before it says it didn't start. A start that fails ends the wait at once. __DEN_CLI__ config web.start_wait_seconds=120",
     "set.server.gate_cpu": "Unit test runs at once, on this machine",
     "set.server.gate_cpu.d":
-      "How many unit-test runs (`gate run --kind cpu`) share this machine. Unit and browser test runs wait in separate lines. Every install and repo here shares the same queue. __DEN_CLI__ gate settings --cpu-slots 2",
+      "How many unit-test runs share this machine. Unit and browser test runs wait in separate lines. Every install and repo here shares the same queue. __DEN_CLI__ gate settings --cpu-slots 2",
     "set.server.gate_cpu_beside": "Unit test runs beside a browser test run",
     "set.server.gate_cpu_beside.d":
       "How many unit-test runs may run on this machine while a browser test run does, never more than the unit test runs at once. 0: a browser test run runs alone. A browser run on a test box doesn't count. __DEN_CLI__ gate settings --cpu-slots-beside-browser 2",
@@ -2334,7 +2355,7 @@
     "set.server.gate_load_hold_per_core":
       "Hold new unit test runs over this load per core",
     "set.server.gate_load_hold_per_core.d":
-      "New unit-test runs wait while this machine's 5-minute load average is over this many times its cores, but only while another unit-test run is going: with none going, the next one starts whatever the load. Release runs and runs already going never wait. Each unit-test run also gets its share of the cores in DEN_GATE_WORKERS. 0 turns the hold off. __DEN_CLI__ gate settings --load-hold-per-core 3",
+      "New unit-test runs wait while this machine's 5-minute load average is over this many times its cores, but only while another unit-test run is going: with none going, the next one starts whatever the load. Release runs and runs already going never wait. Each unit-test run is also told its share of the cores. 0 turns the hold off. __DEN_CLI__ gate settings --load-hold-per-core 3",
     "set.server.gate_memory_free_min_percent":
       "Hold new runs here under this much free memory (%)",
     "set.server.gate_memory_free_min_percent.d":
@@ -2356,7 +2377,7 @@
       "When free memory or swap can't be read, the last good reading stands this many seconds. After that the reading is unknown, and an unknown reading holds new runs here while another run here is going. 0 holds at once. __DEN_CLI__ gate settings --memory-reading-keep-seconds 30",
     "set.server.gate_lock_wait_seconds": "Wait for the test queue's lock (seconds)",
     "set.server.gate_lock_wait_seconds.d":
-      "How long one try waits for another run to let go of the gate's lock. A queued run keeps its place and tries again; any other caller gets the code gate_lock_busy. __DEN_CLI__ gate settings --lock-wait-seconds 10",
+      "How long one try waits for another run to let go of the gate's lock. A queued run keeps its place and tries again; anything else is told the lock is busy. __DEN_CLI__ gate settings --lock-wait-seconds 10",
     "set.server.gate_vm_memory_share":
       "Warn when VMs promise more than this share of memory",
     "set.server.gate_vm_memory_share.d":
@@ -2385,7 +2406,7 @@
       "A test slot held this many times longer than its estimate shows in the bell under Needs you, with End. If an agent holds it, Den tells that agent once to release it. 2: twice its estimate. __DEN_CLI__ gate settings --overrun-bell-multiple 2",
     "set.server.gate_overrun": "Test run flagged past its estimate, in minutes",
     "set.server.gate_overrun.d":
-      "A test run still going this long after its estimate is flagged in `gate status` and on the Agents page. It is never stopped. __DEN_CLI__ gate settings --overrun-margin-minutes 15",
+      "A test run still going this long after its estimate is flagged in the test queue and on the Agents page. It is never stopped. __DEN_CLI__ gate settings --overrun-margin-minutes 15",
     "set.server.gate_remote_renew":
       "CI runner renews its gate slot every, in seconds",
     "set.server.gate_remote_renew.d":
@@ -2421,7 +2442,7 @@
       "On, a CI job with a runner token may mark its run as a release run, with a reason. Off, its ask is refused and it waits in the normal queue. Every jump is in the slot log, with the runner and why. __DEN_CLI__ gate settings --priority-runners 1",
     "set.server.gate_browser_container": "Browser runs need a container",
     "set.server.gate_browser_container.d":
-      "On, a browser test run on this machine must say where its browser runs: a container's Playwright endpoint (ws:// or wss://, also from DEN_PW_WS, HUB_PW_WEBKIT_WS or E2E_WEBKIT_WS), or self when the run starts its own container. A run without one is refused, so no test starts a browser on this Mac itself. On by default on macOS, off elsewhere. __DEN_CLI__ gate settings --browser-requires-container 1",
+      "On, a browser test run on this machine must say where its browser runs: in a container it names or starts itself. A run without one is refused, so no test starts a browser on this Mac itself. On by default on macOS, off elsewhere. __DEN_CLI__ gate settings --browser-requires-container 1",
     "set.server.gate_claim": "An agent's gate slot: minutes to claim it",
     "set.server.gate_claim.d":
       "When a slot an agent waited for is granted, Den tells the agent. Not claimed within this time, it goes to the next in line and the agent goes back in line. __DEN_CLI__ gate settings --claim-minutes 3",
@@ -2468,7 +2489,7 @@
       "A box that was held or didn't answer is passed over this long, then checked again the next time a slot on it is wanted. Never on a timer. __DEN_CLI__ gate settings --box-recheck-seconds 30",
     "set.server.gate_box_default": "Browser runs go to",
     "set.server.gate_box_default.d":
-      "Where a browser test run with no --box goes. Here or a test box: the first free browser slot, here or on a test box. A run with no --base-url, or no box for its Playwright version, stays here and says why. Here only: as before; a run goes to a box only with --box. __DEN_CLI__ gate settings --browser-box-default any",
+      "Where a browser test run goes when it names no machine. Here or a test box: the first free browser slot, here or on a test box. A run a test box can't take stays here and says why. Here only: as before; a run goes to a box only when it asks for one. __DEN_CLI__ gate settings --browser-box-default any",
     "set.server.gate_box_default.any": "Here or a test box",
     "set.server.gate_box_default.local": "Here only",
     "set.server.gate_host_only": "Browser runs kept here",
@@ -2495,10 +2516,10 @@
       "The longest the next start waits. 0 never waits. __DEN_CLI__ config web.crash_loop_max_wait_seconds=300",
     "set.server.report_screenshot_days": "Report screenshots, kept for",
     "set.server.report_screenshot_days.d":
-      "How many days __DEN_TITLE__ keeps the masked screenshot of a report filed from here, for you and this install's own agent to read (report_screenshot). Then it is deleted. __DEN_CLI__ config reports.screenshot_keep_days=30",
+      "How many days __DEN_TITLE__ keeps the masked screenshot of a report filed from here, for you and this install's own agent to read. Then it is deleted. __DEN_CLI__ config reports.screenshot_keep_days=30",
     "set.server.server_log_max": "Warnings log, largest size",
     "set.server.server_log_max.d":
-      "While __DEN_TITLE__ runs as a service, its warnings also go to logs/server.log in its state folder, so they are still there after a restart. At this size it moves to server.log.1 (once) and starts again. __DEN_CLI__ config server_log.max_mb=20",
+      "While __DEN_TITLE__ runs as a service, its warnings are also kept in a log file, so they are still there after a restart. At this size __DEN_TITLE__ sets the file aside, keeping one old copy, and starts a new one. __DEN_CLI__ config server_log.max_mb=20",
     "set.server.slow_request_ms": "Slow request, log after",
     "set.server.slow_request_ms.d":
       "When a request takes longer than this, __DEN_TITLE__'s log gets one line with its route, who asked, and how long it took. Never its address, query, headers or body. __DEN_CLI__ config server_log.slow_request_ms=3000",
@@ -2536,7 +2557,7 @@
       "The first try waits 1 s, and each wait doubles, up to this. __DEN_CLI__ config panes.reconnect_max_seconds=30",
     "set.agents.shell_path_wait": "Shell PATH wait",
     "set.agents.shell_path_wait.d":
-      "How long __DEN_TITLE__ waits for your shell to say its PATH when it looks for agent CLIs: the PATH a new shell gets, startup files and all. After this, it looks in the usual places instead. __DEN_CLI__ config agents.shell_path_timeout_seconds=10",
+      "How long __DEN_TITLE__ waits for your shell to say where programs are installed, when it looks for agent tools: what a new shell gets, startup files and all. After this, it looks in the usual places instead. __DEN_CLI__ config agents.shell_path_timeout_seconds=10",
     "set.agents.draft_hold_max": "Draft hold before the bell",
     "set.agents.draft_hold_max.d":
       "While you have an unsent message typed into an agent's terminal, __DEN_TITLE__ holds what it would type there, and never sends your draft. After this long, the bell says messages are waiting. __DEN_CLI__ config agents.draft_hold_max_minutes=30",
@@ -2568,7 +2589,7 @@
       "How many agents may run at once on this machine. Plain terminals never count. A start past this is refused, and says so. This wins over the distribution's value. __DEN_CLI__ config agents.max_concurrent=4",
     "set.agents.max_per_project": "Agents per project",
     "set.agents.max_per_project.d":
-      "How many agents one project may run at once. 0 means no limit beyond Agents at once. A project may set a lower value of its own (agents.max_per_project in its entry in workspaces.yml). A start past this is refused, and says which cap holds it. __DEN_CLI__ config agents.max_per_project=10",
+      "How many agents one project may run at once. 0 means no limit beyond Agents at once. A project may set a lower value of its own. A start past this is refused, and says which cap holds it. __DEN_CLI__ config agents.max_per_project=10",
     "set.agents.list_host_wait": "Terminal host wait",
     "set.agents.list_host_wait.d":
       "How long the Agents list waits for the terminal host. After this, the list says it couldn't reach it and tries again. __DEN_CLI__ config agents_list.host_timeout_seconds=10",
@@ -2617,7 +2638,7 @@
       "On: once the bell says an agent is compacting repeatedly, new deliveries to it (Hub comments, notes) wait until a person clears it on the Agents page. Off (the default): they go as usual. __DEN_CLI__ config agent_context.pause_after_loop=true",
     "set.agents.instruction_share": "Instruction files: warn above",
     "set.agents.instruction_share.d":
-      "When the instruction files an agent loads at start (CLAUDE.md, AGENTS.md and the like, up its folders) are more than this share of its model's context, its row and doctor warn, naming the largest. Sizes are estimated as bytes / 4 tokens. __DEN_CLI__ config agent_context.instruction_share_percent=15",
+      "When the written instructions an agent loads at start (those in its folder and the folders above) are more than this share of its model's context, its row and Den's health check warn, naming the largest. Sizes are estimated as bytes / 4 tokens. __DEN_CLI__ config agent_context.instruction_share_percent=15",
     "set.agents.context_tokens": "Context size when unknown",
     "set.agents.context_tokens.d":
       "The context size, in tokens, the share above is taken of when __DEN_TITLE__ doesn't know the model's own. __DEN_CLI__ config agent_context.context_tokens=200000",
@@ -3376,6 +3397,8 @@
       "Den commits package.json and package-lock.json and pushes them to the branch's upstream.",
     "ap.det.den_pin_commit.only":
       "Nothing else in the distribution's folder is committed.",
+    "ap.det.persona.copy":
+      "File: your own copy of this persona. Den updates won't change it",
     "ap.det.persona.local":
       "File: this machine's own personas (not shared with the project)",
     "ap.det.persona.newFile":
@@ -3619,11 +3642,11 @@
       "The mode this project's agents run in, over the Den-wide default. Which wins: an agent's own setting, then the project, then the Den-wide default, then its persona. Each agent below says its mode and where it comes from. A change reaches running agents after their turn, on its own.",
     "set.workspace.mcp_servers": "Agents' extra MCP servers: this project",
     "set.workspace.mcp_servers.d":
-      "HTTP MCP servers this project's agents get, besides Den's and Hub's, by name and address. A bearer is read from the install's secrets store at each call and is never shown. Change or remove one here. An agent asks with project_mcp_add, project_mcp_update or project_mcp_remove, and you Allow it.",
+      "HTTP MCP servers this project's agents get, besides Den's and Hub's, by name and address. A bearer is read from the install's secrets store at each call and is never shown. Change or remove one here. An agent can ask to add, change or remove one, and you Allow it.",
     "pmcp.none": "No extra MCP servers for this project's agents.",
     "set.workspace.event_feeds": "App event feeds: this project",
     "set.workspace.event_feeds.d":
-      "Events an app of this project sends on its own stream, for one agent. Den types the agent a short line when some are unread, when it is idle, never mid-turn; the agent reads them with app_feed_read. Each feed says whether it is connected and when its last event came. Add or remove one here; an agent asks with project_event_feed_add or project_event_feed_remove. A bearer is a secrets.refs name, never a value.",
+      "Events an app of this project sends on its own stream, for one agent. Den types the agent a short line when some are unread, when it is idle, never mid-turn; the agent then reads them. Each feed says whether it is connected and when its last event came. Add or remove one here; an agent can ask to add or remove one. A bearer is the name of one of your secrets, never its value.",
     "set.embed.feed_max_streams": "App feeds read at once",
     "set.embed.feed_max_streams.d":
       "The most app event feeds Den reads at one time, across every project. Past it, a feed isn't read, and its project's notifications say so.",
@@ -3642,7 +3665,7 @@
       "The most events Den keeps for one app feed. Past it, the oldest go, and the project's notifications say so when one wasn't read yet.",
     "set.embed.feed_read_max_kb": "Most app feed data in one read",
     "set.embed.feed_read_max_kb.d":
-      "The most event data one app_feed_read call gives an agent. It reads the rest with another call.",
+      "The most event data an agent gets in one read. It reads the rest with another read.",
     "set.embed.feed_list_timeout": "App feed list wait",
     "set.embed.feed_list_timeout.d":
       "How long Den waits for an app's list of events (it fills a gap after a cut) before it tries again later.",
@@ -4631,6 +4654,39 @@
     "co.f.col.finding": "Finding",
     "co.f.col.agent": "Agent",
     "co.f.col.why": "Why Coach says so",
+    "co.tell.w": "Telling the agent…",
+    "co.tell.done": "Note sent",
+    "co.tell.fail": "Couldn't send the note",
+    "co.im.improve": "Improve",
+    "co.im.tell": "Tell {agent}",
+    "co.im.told": "Telling {agent}. It reads the note when it's free.",
+    "co.im.tellFail": "Couldn't tell {agent}. Is it running?",
+    "co.im.allow": "Allow this",
+    "co.im.times": "refused {n} times",
+    "co.im.refused": "Tick what to allow. The agent is told to stop asking for the rest.",
+    "co.im.noAllow": "Can't be allowed here: only a command can be.",
+    "co.im.editLabel": "The text to add",
+    "co.ap.done": "Done. {agent} follows it from its next start.",
+    "co.ap.undo": "Undo",
+    "co.ap.undoFail": "Couldn't undo. The persona may have changed since.",
+    "co.unap.w": "Undoing",
+    "co.unap.done": "Undone",
+    "co.im.copy": "Saves your own copy of this persona. Den updates won't change the copy.",
+    "co.im.next": "{agent} follows it from its next start.",
+    "co.im.done.pending": "Improved {when}. The next run says whether the number moved.",
+    "co.im.done.down": "Improved {when}. The number went from {was} to {now}.",
+    "co.im.done.up": "Improved {when}. The number went from {was} to {now}.",
+    "co.im.done.same": "Improved {when}. The number is still {now}.",
+    "co.im.done.cleared": "Improved {when}. It is now below the line.",
+    "co.ap.change.ask_r12": "Add plain-question rules to {agent}'s persona ({persona}).",
+    "co.ap.change.polling": "Tell {agent}'s persona ({persona}) to wait for long jobs instead of polling.",
+    "co.ap.change.denials": "Change what {agent}'s persona ({persona}) may do, or what it asks for.",
+    "co.ap.now.ask_r12": "{persona} has the new instructions.",
+    "co.ap.now.polling": "{persona} has the new instructions.",
+    "co.ap.now.denials": "{persona} has the change.",
+    "co.ap.rev.ask_r12": "Yes: edit {persona}'s persona.",
+    "co.ap.rev.polling": "Yes: edit {persona}'s persona.",
+    "co.ap.rev.denials": "Yes: edit {persona}'s persona.",
     "co.ap.apply": "Apply",
     "co.ap.proposed": "Proposed change: {change}",
     "co.ap.change.subagent_opus": "Set {persona}’s subagent model to Sonnet.",
@@ -5436,11 +5492,11 @@
     "set.server.gate_holder_silent.d":
       "An agent that is stopped or waiting on a dialog, with a run past twice its estimate and silent this long, loses its slot: Den stops the command and the next in line starts. __DEN_CLI__ gate settings --holder-silent-minutes 10",
     "bell.m.gateGivenBack":
-      "{name}'s {kind} gate slot \"{label}\" was ended by Den: holder stopped, run overran.",
+      '{name}\'s {kind} gate slot "{label}" was ended by Den: holder stopped, run overran.',
     "set.server.github_watch_interval":
       "GitHub watch: first interval, in seconds",
     "set.server.github_watch_interval.d":
-      "How often __DEN_TITLE__'s one GitHub watcher looks at the pull requests and runs agents watch (MCP github_watch). It doubles while nothing changes, and starts again on a change. __DEN_CLI__ config github.watch_interval_seconds=60",
+      "How often __DEN_TITLE__'s one GitHub watcher looks at the pull requests and runs agents watch. It doubles while nothing changes, and starts again on a change. __DEN_CLI__ config github.watch_interval_seconds=60",
     "set.server.github_watch_max_interval":
       "GitHub watch: longest interval, in seconds",
     "set.server.github_watch_max_interval.d":
@@ -5571,7 +5627,8 @@
     "ag.keep.why.work": "changes not merged",
     "ag.keep.why.unreadable": "Den can't check for saved work",
     "bell.resume": "Resume",
-    "bell.m.workerEnded": "{name} was ended: its pull requests are merged or closed ({prs})",
+    "bell.m.workerEnded":
+      "{name} was ended: its pull requests are merged or closed ({prs})",
     "busy.agResW": "Resuming {id}…",
     "busy.agResS": "Done: {id} resumed.",
     "busy.agResF": "Couldn't resume {id}.",
@@ -5618,8 +5675,7 @@
 
 (function (m) {
   Object.assign(m.en, {
-    "bell.m.hubFollowed":
-      "Hub moved to {url}",
+    "bell.m.hubFollowed": "Hub moved to {url}",
     "bell.m.hubFollowBadAddress":
       "Hub gave a new address that isn't a plain https address ({url}). Den keeps using the old address.",
     "bell.m.hubFollowNoChallenge":
@@ -5653,7 +5709,7 @@
       "How long __DEN_TITLE__ waits for an address to answer when it checks that the address reaches this __DEN_TITLE__, before it prints or opens it. __DEN_CLI__ config web.address_check_timeout_seconds=5",
     "set.server.edge_publish_addresses": "Proxy addresses",
     "set.server.edge_publish_addresses.d":
-      "Comma-separated IP addresses the proxy publishes its ports on, for example 127.0.0.1, 100.64.0.5. IPv6 goes in brackets: [::1]. Keep 127.0.0.1 to open it on this machine. Empty: every address. Takes effect at the next __DEN_CLI__ edge up.",
+      "Comma-separated IP addresses the proxy publishes its ports on, for example 127.0.0.1, 100.64.0.5. IPv6 goes in brackets: [::1]. Keep 127.0.0.1 to open it on this machine. Empty: every address. Takes effect the next time the proxy is brought up.",
     "set.ui.isSet": "set",
     "op.field": "Token (ops_…)",
     "op.removeTitle": "Remove the 1Password token?",
@@ -5661,8 +5717,7 @@
     "op.removeBody": "Agents started from now on can't read 1Password.",
     "gh.field": "Token (ghp_… or github_pat_…)",
     "gh.removeTitle": "Remove the GitHub token?",
-    "gh.removeBody":
-      "Agents started from now on work as you on GitHub again.",
+    "gh.removeBody": "Agents started from now on work as you on GitHub again.",
     "gh.err.write":
       "Den couldn't write the token file on this machine. Check that the disk isn't full, then save again.",
     "gh.err.token":
@@ -5672,7 +5727,7 @@
     "gh.err.other": "Check that Den is running, then try again.",
     "set.cli.github_token": "GitHub token for agents",
     "set.cli.github_token.d":
-      "A GitHub token that agents get when they start, so gh and git work as whoever the token belongs to (a machine login, not you). Saved on this machine in a file only you can read. It is never shown.",
+      "A GitHub token that agents get when they start, so their GitHub commands run as whoever the token belongs to (a machine login, not you). Saved on this machine in a file only you can read. It is never shown.",
     "ag.pin": "Pin to top",
     "ag.unpin": "Unpin",
     "ag.pinned": "{id} pinned",
@@ -5688,16 +5743,12 @@
     "set.agents.my_order": "My order",
     "set.agents.my_order.d": "Set by dragging on the Agents page.",
     "set.agents.my_order.clear": "Reset my order",
-    "set.agents.list_view":
-      "Agents list view",
+    "set.agents.list_view": "Agents list view",
     "set.agents.list_view.d":
       "Need puts agents that want you first, Project groups them by project, My order keeps the order you set. Pinned agents stay on top in all three.",
-    "set.agents.list_view.o.need":
-      "Need",
-    "set.agents.list_view.o.project":
-      "Project",
-    "set.agents.list_view.o.mine":
-      "My order",
+    "set.agents.list_view.o.need": "Need",
+    "set.agents.list_view.o.project": "Project",
+    "set.agents.list_view.o.mine": "My order",
     "ag.markSeen": "Mark all seen",
     "ag.markedSeen": "{n} finished agents marked seen",
     "ag.markedSeen.one": "{n} finished agent marked seen",
@@ -5707,6 +5758,9 @@
     "ag.fullExit": "Exit full window",
     "ag.fullExitTip": "Exit full window (Esc)",
     "ag.startMore": "More ways to start an agent",
+    "set.agents.hub_skills": "Skills from Hub",
+    "set.agents.hub_skills.d":
+      "On, Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none.",
     "set.agents.hub_delivery_max_queue_days": "Hub items kept for",
     "set.agents.hub_delivery_max_queue_days.d":
       "How many days Den keeps a Hub comment or message waiting for an agent that can't take it yet (stopped, busy, or asking you something): 1 to 365. After that Den drops it and tells you it wasn't delivered. The clock restarts when Den restarts. __DEN_CLI__ config hub.delivery_max_queue_days=7",
@@ -5738,7 +5792,8 @@
 
 (function (m) {
   Object.assign(m.en, {
-    "set.server.team_version": "When the maintainer moves this __DEN_TITLE__ to a new version",
+    "set.server.team_version":
+      "When the maintainer moves this __DEN_TITLE__ to a new version",
     "set.server.team_version.d":
       "Notify me: the bell says so, and you update when you like. Ask, then update: __DEN_TITLE__ asks first, then updates and restarts between your agent's turns. Update by itself: it updates and restarts between your agent's turns. Off: nothing happens. A maintainer's __DEN_TITLE__ follows npm, not this.",
     "set.server.team_version.o.notify": "Notify me",

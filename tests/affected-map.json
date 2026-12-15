@@ -35,6 +35,12 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/coach-apply-now-2757.integration.test.ts": [
+      "src/coach/web.ts",
+      "src/coach/coach-apply-routes.ts",
+      "src/coach/undo.ts",
+      "src/coach/findings.ts"
+    ],
     "tests/unit/server/issue-2021-signin-one-way.integration.test.ts": [
       "src/sign-in/signin-methods.ts",
       "src/sign-in/request-guard.ts",
@@ -931,6 +937,9 @@
       "src/updates/server-restart.ts",
       "src/ui/server/server-agent-routes.ts"
     ],
+    "tests/unit/server/start-dialog-inputs-2827.browser.test.ts": [
+      "src/ui/server/public/agents.html"
+    ],
     "tests/unit/server/start-dialog.browser.test.ts": [
       "src/agents/agent-route-base.ts",
       "src/agents/agent-routes.ts",
@@ -1469,6 +1478,7 @@
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
+        "tests/unit/server/start-dialog-inputs-2827.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
         "tests/unit/server/start-resume-hold.browser.test.ts",
@@ -1648,6 +1658,7 @@
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
@@ -1817,6 +1828,8 @@
     },
     {
       "when": [
+        "src/coach/ui/coach-base.js",
+        "src/coach/ui/coach-improve.js",
         "src/coach/ui/coach-tab.js",
         "src/ui/server/public/server-agent-page.js",
         "src/ui/server/public/server-agent.html"
@@ -2071,6 +2084,7 @@
         "tests/unit/server/shell-close.browser.test.ts",
         "tests/unit/server/shell-poll-in-flight.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
+        "tests/unit/server/start-dialog-inputs-2827.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
         "tests/unit/server/start-resume-hold.browser.test.ts",
@@ -2128,6 +2142,7 @@
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
@@ -2287,6 +2302,7 @@
         "tests/unit/server/signin-token-nostore.browser.test.ts",
         "tests/unit/server/signin-token.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
+        "tests/unit/server/start-dialog-inputs-2827.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
         "tests/unit/server/start-resume-hold.browser.test.ts",
@@ -2389,6 +2405,7 @@
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
@@ -2564,6 +2581,7 @@
         "tests/unit/server/signin-token-nostore.browser.test.ts",
         "tests/unit/server/signin-token.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
+        "tests/unit/server/start-dialog-inputs-2827.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
         "tests/unit/server/start-resume-hold.browser.test.ts",
@@ -2603,6 +2621,7 @@
         "src/settings/ui/settings-kit-editor.js",
         "src/settings/ui/settings-kit-keep.js",
         "src/settings/ui/settings-kit-order.js",
+        "src/settings/ui/settings-layout.js",
         "src/settings/ui/settings-registry.js",
         "src/settings/ui/settings-rows-agent-limits.js",
         "src/settings/ui/settings-rows-agents.js",
@@ -2690,6 +2709,7 @@
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
         "tests/unit/den-ui/settings-project-switch-kit.browser.test.ts",
         "tests/unit/den-ui/settings-redraw-2506-kit.browser.test.ts",
@@ -2867,6 +2887,7 @@
         "tests/unit/server/signin-token-nostore.browser.test.ts",
         "tests/unit/server/signin-token.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
+        "tests/unit/server/start-dialog-inputs-2827.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
         "tests/unit/server/start-resume-hold.browser.test.ts",
@@ -3222,6 +3243,7 @@
         "tests/unit/den-ui/settings-aside-confirm-kit.browser.test.ts",
         "tests/unit/den-ui/settings-field-row-2568.browser.test.ts",
         "tests/unit/den-ui/settings-host-words-kit.browser.test.ts",
+        "tests/unit/den-ui/settings-more-2672-kit.browser.test.ts",
         "tests/unit/den-ui/settings-post-line-kit-chromium.browser.test.ts",
         "tests/unit/den-ui/settings-post-line-kit-webkit.browser.test.ts",
         "tests/unit/den-ui/settings-preview-pieces-kit.browser.test.ts",
@@ -3402,6 +3424,7 @@
         "tests/unit/server/signin-token-nostore.browser.test.ts",
         "tests/unit/server/signin-token.browser.test.ts",
         "tests/unit/server/size-claim-1724.browser.test.ts",
+        "tests/unit/server/start-dialog-inputs-2827.browser.test.ts",
         "tests/unit/server/start-dialog.browser.test.ts",
         "tests/unit/server/start-prefill.browser.test.ts",
         "tests/unit/server/start-resume-hold.browser.test.ts",
@@ -3430,6 +3453,7 @@
         "tests/unit/den-ui/dialog-frame-guard.test.ts",
         "tests/unit/den-ui/fixture-account-name-1210.test.ts",
         "tests/unit/den-ui/form-dialog-kit.test.ts",
+        "tests/unit/den-ui/settings-more-2672.test.ts",
         "tests/unit/den-ui/settings-nav-tree.test.ts",
         "tests/unit/den-ui/settings-row-kinds.test.ts",
         "tests/unit/den-ui/settings-who-when-kit.test.ts",
@@ -4209,6 +4233,7 @@
       "when": ["gate/750.mjs"],
       "run": [
         "tests/unit/gates/gate-750-activate-2798.test.ts",
+        "tests/unit/gates/gate-750-click-record-2798.test.ts",
         "tests/unit/gates/gate-750-hub-leg.test.ts",
         "tests/unit/gates/gate-750-real-read.test.ts",
         "tests/unit/gates/gate-750-setup-timing.test.ts",
@@ -5244,6 +5269,16 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "src/coach/coach-apply-routes.ts",
+        "src/coach/findings.ts",
+        "src/coach/undo.ts",
+        "src/coach/web.ts"
+      ],
+      "run": ["tests/unit/server/coach-apply-now-2757.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/coach/coach-apply-routes.ts"],
       "run": ["tests/unit/server/coach-apply.browser.test.ts"],
       "why": "starts Den as a process: its subject"
@@ -6276,6 +6311,11 @@
         "src/updates/server-restart.ts"
       ],
       "run": ["tests/unit/server/srv1a-restart.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/ui/server/public/agents.html"],
+      "run": ["tests/unit/server/start-dialog-inputs-2827.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

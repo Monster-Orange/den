@@ -1466,7 +1466,9 @@
       .ag-dlg label {
         display: grid;
         gap: 6px;
-        font: 11px var(--mono);
+      }
+      .ag-dlg label > span:first-child {
+        font: 11px/1.45 var(--mono);
         color: var(--faint);
         text-transform: uppercase;
         letter-spacing: 0.07em;
@@ -1482,19 +1484,6 @@
       }
       .ag-dlg label[hidden] {
         display: none;
-      }
-      .ag-dlg input[type="password"],
-      .ag-dlg select {
-        width: 100%;
-        min-width: 0;
-        font: 13px var(--sans);
-        text-transform: none;
-        letter-spacing: 0;
-        border: 1px solid var(--border);
-        background: var(--bg);
-        color: var(--text);
-        border-radius: var(--radius-button);
-        padding: 6px 8px;
       }
       /* Issue 89: what a failed start printed, line by line. */
       #ag-err .ag-tail-h,
@@ -1719,11 +1708,11 @@
           <div class="two">
             <label class="fld" id="ag-r-l"
               ><span id="ag-r-t">Runtime</span>
-              <select name="runtime" id="ag-runtime"></select
+              <select class="dk-in" name="runtime" id="ag-runtime"></select
             ></label>
             <label class="fld" id="ag-ws-l"
               ><span id="ag-ws-t">Project</span>
-              <select name="ws" id="ag-ws"></select
+              <select class="dk-in" name="ws" id="ag-ws"></select
             ></label>
           </div>
           <p class="helpl warn" id="ag-r-fb" role="status" hidden></p>
@@ -1741,11 +1730,17 @@
           </label>
           <label class="fld" id="ag-name-l"
             ><span id="ag-name-t">Name (optional)</span>
-            <input id="ag-name" maxlength="40" autocomplete="off" />
+            <input
+              class="dk-in"
+              id="ag-name"
+              maxlength="40"
+              autocomplete="off"
+            />
           </label>
           <label class="fld" id="ag-folder-l"
             ><span id="ag-folder-t">Folder (optional)</span>
             <input
+              class="dk-in"
               id="ag-folder"
               maxlength="4096"
               autocomplete="off"
@@ -1758,7 +1753,11 @@
           </p>
           <label class="fld" id="ag-repo-l"
             ><span id="ag-repo-t">Repo</span>
-            <select id="ag-repo" aria-describedby="ag-repo-h"></select>
+            <select
+              class="dk-in"
+              id="ag-repo"
+              aria-describedby="ag-repo-h"
+            ></select>
           </label>
           <p class="helpl" id="ag-repo-h">
             Its repo's service cards list it. None: it shows under the whole
@@ -1789,7 +1788,12 @@
           <h2 id="ag-rn-h">Rename</h2>
           <label class="fld"
             ><span id="ag-rn-t">Name</span>
-            <input id="ag-rn-name" maxlength="40" autocomplete="off" />
+            <input
+              class="dk-in"
+              id="ag-rn-name"
+              maxlength="40"
+              autocomplete="off"
+            />
           </label>
           <p class="help" id="ag-rn-help"></p>
           <p class="err" id="ag-rn-err" role="alert" hidden></p>
@@ -1828,7 +1832,7 @@
           <h2 id="ag-ln-h">Repo</h2>
           <label class="fld"
             ><span id="ag-ln-t">Repo</span>
-            <select id="ag-ln-repo"></select>
+            <select class="dk-in" id="ag-ln-repo"></select>
           </label>
           <p class="help" id="ag-ln-help"></p>
           <p class="err" id="ag-ln-err" role="alert" hidden></p>
@@ -1847,7 +1851,7 @@
           <h2 id="ag-mv-h">Move</h2>
           <label class="fld"
             ><span id="ag-mv-t">To project</span>
-            <select id="ag-mv-ws"></select>
+            <select class="dk-in" id="ag-mv-ws"></select>
           </label>
           <p class="help" id="ag-mv-help"></p>
           <label class="chk" id="ag-mv-now-l" hidden

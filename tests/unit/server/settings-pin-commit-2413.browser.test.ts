@@ -121,7 +121,7 @@ describe("Settings' own-updates row (issue 2413)", () => {
       const q = p.locator("dialog[open]").getByRole("searchbox");
       await q.fill(word);
       await p
-        .locator('dialog[open] a[data-dn-to="den"][href*="settings=server"]')
+        .locator('dialog[open] a[data-dn-to="den"][href*="settings=updates"]')
         .waitFor({ timeout: 5_000 });
       await p.context().close();
     },
