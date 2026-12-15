@@ -20,6 +20,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The Den's own server agent is listed on the Agents page with any project picked, in every view, running or stopped (issue 2854). It was left out of a single project's view unless pinned, so it could not be found. It uses the row and "Server" group it already has under All projects, and the Terminals page is unchanged.
 - Install replaces a `PATH` command it wrote for an install that is gone, when it sits earlier on the `PATH` than the folder it would pick (issue 2778). It was reported as someone else's file and left broken.
 - In the Start an agent pop-up, the Model and Version drop-downs under Advanced are now as tall as the pop-up's other drop-downs (36 px, not 31), the follow-up to issue 2827.
 - The pop-up that approves a waiting computer opens even when its helper files fail to load (issue 2805). It shows a plain code field, as it did before the code boxes.
