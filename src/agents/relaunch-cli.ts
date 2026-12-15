@@ -43,7 +43,6 @@ import {
   rowState,
   resumesOnRestart,
   resumeRefusal,
-  rotatedRefusal,
 } from "./rows-cli.js";
 import {
   restartAgent,
@@ -969,15 +968,13 @@ export async function resumeInterrupted(
   const resumed: Resumed[] = [];
   const failed: { agent: string; why: string }[] = [];
   for (const rec of recs) {
-    const rot = rotationOf(d, rec);
-    const why =
-      resumeRefusal(rec) ?? (rot?.ready ? rotatedRefusal(rec, rot) : null);
+    const why = resumeRefusal(rec);
     if (why) {
       failed.push({ agent: rec.id, why });
       continue;
     }
     try {
-      const r = await resumeAgent(d, rec.id);
+      const r = await resumeAgent(d, rec.id, undefined, { countAgain: true });
       if (r.early) failed.push({ agent: rec.id, why: "exited at once" });
       else resumed.push(r);
     } catch (e) {

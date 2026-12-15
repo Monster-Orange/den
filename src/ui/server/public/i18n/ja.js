@@ -2145,6 +2145,7 @@
     "ag.relaunch": "今すぐ再起動",
     "ag.relaunchName": "{id} を今すぐ再起動",
     "ag.relaunched": "{id} を引き継ぎから再起動しました",
+    "ag.freshHandoff": "引き継ぎから新しく始める",
     "ag.relaunchHandoff": "最後の引き継ぎから再起動",
     "ag.rc.autoAsk":
       "交代の時期です（{why}）。待機中になったら Den が引き継ぎを書かせ、再起動します。",
@@ -2389,30 +2390,6 @@
     "ag.keep.why.watch": "未完了の監視",
     "ag.keep.why.work": "未マージの変更",
     "ag.keep.why.unreadable": "保存された作業を確認できません",
-    "ag.by.standing": "常駐",
-    "ag.standing.title": "常駐",
-    "ag.standing.workers": "ワーカー",
-    "ag.standing.poc": "窓口",
-    "ag.standing.session": "{n} 会話",
-    "ag.standing.sessions": "{n} 会話",
-    "ag.standing.current": "会話 {n}：現在",
-    "ag.standing.ended": "会話 {n}：終了（{why}）",
-    "ag.standing.endedKept": "会話 {n}：終了（{why}）、引き継ぎあり",
-    "ag.end.compactions": "圧縮の回数",
-    "ag.end.pr-merged": "プルリクエストがマージされた",
-    "ag.end.context": "コンテキストがサイズ上限を超えた",
-    "ag.end.daily": "毎日の切り替え時刻",
-    "ag.end.manual": "手動で再起動",
-    "ag.end.resume_failed": "会話を再開できなかった",
-    "ag.end.start": "再度開始",
-    "ag.end.fresh": "新規に開始",
-    "ag.end.rotation": "切り替え",
-    "ag.end.bring-in": "取り込み",
-    "ag.why.poc": "窓口",
-    "ag.why.lead": "{group} のリーダー",
-    "ag.why.member": "グループのメンバー（{role}）",
-    "ag.why.inGroup": "{group} のメンバー",
-    "ag.why.persona": "常駐ペルソナ",
     "ag.grp.noHub": "グループは Den Hub の機能です。",
     "ag.grp.connect": "Den Hub に接続",
     "ag.grp.notInPlan":
@@ -2798,6 +2775,10 @@
     "ap.det.setting_change.restart":
       "Den は起動時にこれを読みます。Den の再起動後に反映されます（den_restart_server）。",
     "ap.det.setting_change.atOnce": "すぐに反映されます。",
+    "ap.det.setting_change.atAgentStart":
+      "エージェントが次に起動するときに反映されます。今すぐ反映するには、実行中の次のエージェントを「停止」してから「再開」してください: {agents}。",
+    "ap.det.setting_change.atAgentStartNone":
+      "エージェントが次に起動するときに反映されます。いま実行中のエージェントはありません。",
     "ap.do.setting_change": "{key} を変更: {now} → {value}",
     "ap.do.setting_change.loosens":
       "エージェントにできることが広がります: {key}: {now} → {value}",
@@ -5308,9 +5289,9 @@
     "set.access.machine_name.d":
       "サインアウト中のページでのこのマシンの呼び名 (「<name> で動作」) です。ほかのコンピューターの人がどこでコマンドを実行すればよいかわかります。空欄の場合は短いホスト名を使います。",
     "set.agents.git_name.d":
-      "管理ファイルのプルリクエストなど、Den がエージェントのために作るコミットの名前。空: Den 既定。",
+      "管理ファイルのプルリクエストなど、Den がエージェントのために作るコミットの名前。空: エージェントのコミットは、リポジトリまたは個人の git の名前のままです。",
     "set.agents.git_email.d":
-      "Den がエージェントのために作るコミットの no-reply メール。個人のアドレスは使いません。空: Den 既定。",
+      "Den がエージェントのために作るコミットのメール。空: エージェントのコミットは、リポジトリまたは個人の git のメールのままで、エージェントの鍵で署名されます。",
     "set.access.pair.d":
       "GitHub を使わない場合やオフラインの場合: エッジのホスト名 1 つに対する一回限りのリンクと QR コードです (__DEN_CLI__ web login --host <name>)。",
     "set.access.test_installs_here.d":

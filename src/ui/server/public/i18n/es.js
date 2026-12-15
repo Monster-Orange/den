@@ -2219,6 +2219,7 @@
     "ag.relaunch": "Relanzar ahora",
     "ag.relaunchName": "Relanzar {id} ahora",
     "ag.relaunched": "{id} relanzado desde su traspaso",
+    "ag.freshHandoff": "Empezar de cero desde el traspaso",
     "ag.relaunchHandoff": "Relanzar desde su último traspaso",
     "ag.rc.autoAsk":
       "Toca rotar ({why}). Den le pide el traspaso cuando esté libre y luego lo relanza.",
@@ -2469,31 +2470,6 @@
     "ag.keep.why.watch": "una vigilancia sin terminar",
     "ag.keep.why.work": "cambios sin fusionar",
     "ag.keep.why.unreadable": "Den no puede comprobar el trabajo guardado",
-    "ag.by.standing": "Fijos",
-    "ag.standing.title": "Fijos",
-    "ag.standing.workers": "Trabajadores",
-    "ag.standing.poc": "punto de contacto",
-    "ag.standing.session": "{n} conversación",
-    "ag.standing.sessions": "{n} conversaciones",
-    "ag.standing.current": "Conversación {n}: actual",
-    "ag.standing.ended": "Conversación {n}: terminada ({why})",
-    "ag.standing.endedKept":
-      "Conversación {n}: terminada ({why}), traspaso guardado",
-    "ag.end.compactions": "compactaciones",
-    "ag.end.pr-merged": "su pull request se fusionó",
-    "ag.end.context": "el contexto superó el límite de tamaño",
-    "ag.end.daily": "hora de rotación diaria",
-    "ag.end.manual": "relanzado a mano",
-    "ag.end.resume_failed": "no se pudo reanudar la conversación",
-    "ag.end.start": "iniciada de nuevo",
-    "ag.end.fresh": "iniciada desde cero",
-    "ag.end.rotation": "rotada",
-    "ag.end.bring-in": "incorporada",
-    "ag.why.poc": "Punto de contacto",
-    "ag.why.lead": "líder de {group}",
-    "ag.why.member": "Miembro del grupo ({role})",
-    "ag.why.inGroup": "miembro de {group}",
-    "ag.why.persona": "Persona fija",
     "ag.grp.noHub": "Los grupos vienen con Den Hub.",
     "ag.grp.connect": "Conectar Den Hub",
     "ag.grp.notInPlan":
@@ -2878,6 +2854,10 @@
     "ap.det.setting_change.restart":
       "Den lo lee al arrancar: se aplica tras reiniciar Den (den_restart_server).",
     "ap.det.setting_change.atOnce": "Se aplica al momento.",
+    "ap.det.setting_change.atAgentStart":
+      "Se aplica cuando un agente arranque de nuevo. Para aplicarlo ahora, Detener y Reanudar estos agentes en marcha: {agents}.",
+    "ap.det.setting_change.atAgentStartNone":
+      "Se aplica cuando un agente arranque de nuevo. Ahora no hay ningún agente en marcha.",
     "ap.do.setting_change": "Cambiar {key}: {now} → {value}",
     "ap.do.setting_change.loosens":
       "Esto amplía lo que pueden hacer los agentes: {key}: {now} → {value}",
@@ -5464,9 +5444,9 @@
     "set.access.machine_name.d":
       "Cómo llama a esta máquina la página sin iniciar sesión («se ejecuta en <name>»), para que quien esté en otro ordenador sepa dónde ejecutar un comando. Vacío: su nombre de host corto.",
     "set.agents.git_name.d":
-      "El nombre en los commits que Den hace para los agentes, como los pull requests de archivos gestionados. Vacío: el de Den.",
+      "El nombre en los commits que Den hace para los agentes, como los pull requests de archivos gestionados. Vacío: los commits de un agente conservan el nombre de git del repositorio o de la persona.",
     "set.agents.git_email.d":
-      "El correo no-reply en los commits que Den hace para los agentes. Nunca la dirección de una persona. Vacío: el de Den.",
+      "El correo en los commits que Den hace para los agentes. Vacío: los commits de un agente conservan el correo de git del repositorio o de la persona, y la clave de los agentes los sigue firmando.",
     "set.access.pair.d":
       "Sin GitHub, o sin conexión: un enlace de un solo uso y un código QR para un nombre de host de edge (__DEN_CLI__ web login --host <name>).",
     "set.access.test_installs_here.d":

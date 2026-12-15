@@ -4,7 +4,19 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.114] - unreleased
+## [0.4.115] - unreleased
+
+### Fixed
+
+- An agent could start with another persona's instructions when Hub later served a different persona under the same short name and version (issue 2834). Den kept the old text. It now keeps each persona's text by its Hub id, checks that a fetched text is the listed persona's (same id and version), and moves an agent to a newer version only when it is the same persona. An agent that started before this change moves only if its saved text is the one Hub offers now; otherwise it keeps its own text until it is started fresh. One that has no text under the new name yet is held with a note that Den can't reach Hub, and starts once Hub answers.
+- The Agents page's view switch and its Focus/Tabs/Tile row, and the Terminal/Coach tabs on the server agent's page, now match their approved designs (issue 2869).
+- Setting the agents' commit name or email in your own settings no longer drops the signing key your organisation's config sets (issue 2868). The two blocks are now merged key by key, so the key in force stays the same and agents' commits stay Verified; your own signing key, `signing: on` or `signing: off` wins over the organisation's.
+
+### Removed
+
+- The Agents list no longer has a Standing view (issue 2435). The switch is Need, Project, My order and, with a Hub group, Group; a saved Standing choice opens Need. Agents that stay standing keep their identity, rotation and point of contact, and each project's point of contact is still set from its page.
+
+## [0.4.114] - 2026-12-15
 
 ### Added
 
@@ -20,13 +32,15 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
-- An agent could start with another persona's instructions when Hub later served a different persona under the same short name and version (issue 2834). Den kept the old text. It now keeps each persona's text by its Hub id, checks that a fetched text is the listed persona's (same id and version), and moves an agent to a newer version only when it is the same persona. An agent that started before this change moves only if its saved text is the one Hub offers now; otherwise it keeps its own text until it is started fresh. One that has no text under the new name yet is held with a note that Den can't reach Hub, and starts once Hub answers.
+- The Den's own server agent is listed on the Agents page with any project picked, in every view, running or stopped (issue 2854). It was left out of a single project's view unless pinned, so it could not be found. It uses the row and "Server" group it already has under All projects, and the Terminals page is unchanged.
 - Install replaces a `PATH` command it wrote for an install that is gone, when it sits earlier on the `PATH` than the folder it would pick (issue 2778). It was reported as someone else's file and left broken.
 - In the Start an agent pop-up, the Model and Version drop-downs under Advanced are now as tall as the pop-up's other drop-downs (36 px, not 31), the follow-up to issue 2827.
 - The pop-up that approves a waiting computer opens even when its helper files fail to load (issue 2805). It shows a plain code field, as it did before the code boxes.
 - Once Den is connected to Hub, the company name is Hub's (issue 2022): the page header no longer shows the edge's short id on a new install, and a rename in Hub follows within a few minutes. It wins over `org.title`. Disconnecting goes back to the local name.
 - Pressing Show runs just as a page opens no longer shuts the runs dock again (issue 2680). The page's first read of your saved settings could answer after the press and put the old closed state back. A dock you opened or resized is kept.
+- An agent's commits keep the git name and email of the repo or the person unless `agents.git` or `agents.github` sets one (issue 2853). 0.4.113 forced a placeholder email on them, so GitHub showed them as Unverified on an install whose agents' key is on the person's account. The agents' key still signs them, and an agent still never signs with the person's key. Saving `agents.git.name` or `agents.git.email` now says it applies when an agent next starts, and names the running agents to restart. An agent started on 0.4.113 keeps the placeholder until you stop and resume it.
 - Hub comments, approvals and finished watches reach an idle agent at once again (issue 2790). A change of the agent's that was waiting for your Allow held every one of them, for hours. A permission or trust dialog, a pause, a busy turn and your draft still hold them.
+- Resume is always offered when an agent has a conversation to resume (issue 2852). A rotation that is due no longer hides or refuses it: Resume continues the same conversation, from the page and `agents resume`, and the rotation counts again from there instead of taking the agent back at once. A second button, "Start fresh from handoff", sits beside it. An agent with no conversation, or a runtime that cannot resume, still has no Resume.
 
 ## [0.4.113] - 2026-12-15
 

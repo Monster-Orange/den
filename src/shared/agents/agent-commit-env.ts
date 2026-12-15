@@ -6,7 +6,6 @@ import { userConfigPath } from "../den-config.js";
 import {
   AGENT_SIGNING_DIR,
   agentGitEnv,
-  agentGitIdentity,
   gitSigningBlock,
   resolveAgentSigning,
   signingReadFiles,
@@ -76,18 +75,18 @@ function guardIn(dir: string, name: string): string {
 }
 
 export function agentCommitEnv(i: AgentCommitInput): Record<string, string> {
-  const who = agentGitIdentity({ name: i.name, email: i.email });
-  const pairs: [string, string][] = [
-    ...i.pairs,
-    ["user.name", who.name],
-    ["user.email", who.email],
-  ];
-  const env: Record<string, string> = {
-    GIT_AUTHOR_NAME: who.name,
-    GIT_AUTHOR_EMAIL: who.email,
-    GIT_COMMITTER_NAME: who.name,
-    GIT_COMMITTER_EMAIL: who.email,
-  };
+  const pairs: [string, string][] = [...i.pairs];
+  const env: Record<string, string> = {};
+  if (i.name) {
+    pairs.push(["user.name", i.name]);
+    env.GIT_AUTHOR_NAME = i.name;
+    env.GIT_COMMITTER_NAME = i.name;
+  }
+  if (i.email) {
+    pairs.push(["user.email", i.email]);
+    env.GIT_AUTHOR_EMAIL = i.email;
+    env.GIT_COMMITTER_EMAIL = i.email;
+  }
   const guard = guardIn(i.guardDir, AGENT_SIGN_GUARD);
   pairs.push(
     ["gpg.program", guard],

@@ -106,21 +106,6 @@ function terminalsHref() {
     : "/terminals";
 }
 
-async function toggleStandingHistory(act) {
-  const key = act.dataset.key;
-  if (st.standingOpen.delete(key)) return paintList();
-  st.standingOpen.add(key);
-  paintList();
-  const ws = key.slice(0, key.indexOf("/"));
-  const r = await api(
-    "GET",
-    `/api/workspaces/${encodeURIComponent(ws)}/standing`,
-  ).catch(() => null);
-  for (const a of r?.agents ?? [])
-    st.standingHistory[`${ws}/${a.id}`] = a.sessions;
-  paintList();
-}
-
 function setBy(by) {
   st.by = BY.includes(by) ? by : "need";
   try {
@@ -133,7 +118,7 @@ function setBy(by) {
       "save",
       (headers) =>
         api("POST", "/api/settings", { agents_list_view: st.by }, { headers }),
-      { button: st.root?.querySelector(`#agby [data-by="${st.by}"]`) },
+      { button: st.root?.querySelector(`#agl [data-by-switch] [data-by="${st.by}"]`) },
     );
   paintList();
 }
@@ -2237,7 +2222,7 @@ function translateStatic(root) {
     });
   }
   root
-    .querySelector("[data-layouts]")
+    .querySelector("[data-layouts] .den-tabs-row")
     ?.setAttribute("aria-label", t("ag.layout"));
 }
 
@@ -2355,10 +2340,10 @@ function stoppedMenuItems(r, opener) {
           },
         ]
       : []),
-    ...(r.handoffOnFile
+    ...(r.handoffOnFile || rotationOf(r) === "ready"
       ? [
           {
-            label: t("ag.relaunchHandoff"),
+            label: t(rotationOf(r) === "ready" ? "ag.freshHandoff" : "ag.relaunchHandoff"),
             onSelect: () =>
               void restartRow(r, "relaunch", opener, { fromHandoff: true }),
           },
@@ -2398,7 +2383,9 @@ function detailsHtml(r, det) {
     : "";
   const first = r.resumable
     ? `<button type="button" class="den-btn sm primary" data-agd="resume">${esc(t("ag.resume"))}</button>` +
-      `<button type="button" class="den-btn sm" data-agd="fresh">${esc(t("ag.fresh"))}</button>`
+      (rot === "ready"
+        ? `<button type="button" class="den-btn sm" data-agd="relaunch">${esc(t("ag.freshHandoff"))}</button>`
+        : `<button type="button" class="den-btn sm" data-agd="fresh">${esc(t("ag.fresh"))}</button>`)
     : `<button type="button" class="den-btn sm primary" data-agd="fresh">${esc(t("ag.fresh"))}</button>`;
   return (
     `<div class="den-svp-h"><div class="den-svp-t"><span class="den-dot ${stateTone(r)} hollow" aria-hidden="true"></span>` +
@@ -2514,6 +2501,7 @@ function detailsAct(e) {
   if (which === "open") void pick(r.id, false);
   else if (which === "resume" || which === "fresh")
     void restartRow(r, which, opener ?? b);
+  else if (which === "relaunch") void relaunchNow(r, opener ?? b);
   else if (which === "remove") void removeRow(r, opener ?? b);
   else if (which === "keep") void toggleKeep(r, opener ?? b);
 }
@@ -2685,11 +2673,9 @@ export async function mountAgentsPage(root) {
     () => refresh(),
   );
   wireOrder(root.querySelector("#agl"));
-  root.querySelector("#agby").addEventListener("click", (e) => {
-    const by = e.target.closest("[data-by-switch] button[data-by]");
-    if (by) setBy(by.dataset.by);
-  });
   root.querySelector("#agl").addEventListener("click", (e) => {
+    const by = e.target.closest("[data-by-switch] button[data-by]");
+    if (by) return void setBy(by.dataset.by);
     const sum = e.target.closest(
       "details:is([data-stopped], [data-groups-other]) > summary",
     );
@@ -2708,7 +2694,6 @@ export async function mountAgentsPage(root) {
       const which = act.dataset.act;
       if (which === "tools-restart-all") return void restartAllForTools(act);
       if (which === "groups-retry") return void loadGroups(true);
-      if (which === "standing-history") return void toggleStandingHistory(act);
       if (which === "remove-stopped") return void removeStoppedInView(act);
       if (which === "resume-all") return void resumeAll(act);
       if (which === "review") return review();
