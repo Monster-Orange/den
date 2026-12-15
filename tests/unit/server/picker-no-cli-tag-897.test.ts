@@ -7,12 +7,12 @@ const read = (f: string) => fs.readFileSync(path.join(PUBLIC, f), "utf-8");
 
 describe("issue 897: no CLI default tag in the project drop-down", () => {
   it("the drop-down's rows carry no ws.focus tag", () => {
-    expect(read("../../../page-frame/ui/shell.js")).not.toMatch(
+    expect(read("i18n/en.js")).not.toMatch(
       /t\("ws\.focus"\)/,
     );
   });
 
-  it.each(["../../../page-frame/ui/shell.js", "i18n/es.js", "i18n/ja.js"])(
+  it.each(["i18n/en.js", "i18n/es.js", "i18n/ja.js"])(
     "%s carries the default tag's key (issue 2729)",
     (f) => {
       const src = read(f);

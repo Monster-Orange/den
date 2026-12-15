@@ -87,7 +87,7 @@ describe("issue 1407: the page shows each agent's answer", () => {
       "rs.timedOut",
     ];
     for (const f of [
-      "../../../page-frame/ui/shell.js",
+      "i18n/en.js",
       "i18n/es.js",
       "i18n/ja.js",
     ]) {

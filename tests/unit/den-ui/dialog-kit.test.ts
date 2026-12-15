@@ -12,6 +12,7 @@ import {
   firstFocus,
 } from "../../../packages/den-ui/src/dialog.js";
 import { domainUiFile, kitAssetFile } from "../../../src/page-kit/ui-assets.js";
+import { enCatalog } from "../server/helpers/en-catalog.js";
 
 const ROOT = path.join(__dirname, "../../..");
 const SRC = fs.readFileSync(
@@ -161,10 +162,7 @@ describe("den#133: Den serves it and its pages use it", () => {
   );
 
   it("every dlg.* key the pages use is in Den's en catalog", () => {
-    const shell = fs.readFileSync(
-      path.join(PUBLIC, "../../../page-frame/ui/shell.js"),
-      "utf-8",
-    );
+    const en = enCatalog();
     const used = new Set<string>();
     for (const f of [
       "local-dev.html",
@@ -176,7 +174,7 @@ describe("den#133: Den serves it and its pages use it", () => {
         .matchAll(/["'](dlg\.[\w.]+)["']/g))
         used.add(m[1]!);
     expect(used.size).toBeGreaterThan(10);
-    const missing = [...used].filter((k) => !shell.includes(`"${k}":`));
+    const missing = [...used].filter((k) => !(k in en));
     expect(missing).toEqual([]);
   });
 });
