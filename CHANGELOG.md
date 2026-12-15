@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.116] - unreleased
 
+### Added
+
+- With a shared edge server on the machine, Den registers with it and serves on the port it leases (issue 2744). New setting `edge.server` (`auto`, the default, or `off`). With no server nothing changes.
+
 ### Fixed
 
 - The Agents page's Project view now keeps a project that has no running agents, with its heading and a count of 0 (issue 2888).
@@ -25,7 +29,6 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
-- With a shared edge server on the machine, Den registers with it and serves on the port it leases (issue 2744). New setting `edge.server` (`auto`, the default, or `off`). With no server nothing changes.
 - Start agent has a Skills field (issue 2763): the skills Hub offers this agent, each ticked, so the person can untick one for that agent only. A skill with code is shown held back and can't be ticked, and a runtime that doesn't get skills yet says so. The choice stays with the agent across resume and relaunch.
 - Den keeps a local copy of your company's skills from Den Hub, checking each file, so the copy is there when Hub isn't (issue 2763). Turn on Skills from Hub in Settings and Claude Code agents get them at their next start; a version that carries code is held back. Off by default.
 - Each Coach finding on unclear asks, frequent refusals and polling has an Improve button (issue 2757). It shows the change to the agent's persona, which you can edit; pressing Apply makes it at once, and Undo puts it back. A persona Den or a distribution ships is changed as your own copy. "Tell <agent>" sends the running agent the finding and three examples, and the finding later says whether the number moved.
