@@ -103,6 +103,32 @@ function deps(over: Partial<GateDeps> = {}) {
 
 const events = (d: GateDeps) => d.store.events().map((e) => e.event);
 
+describe("gate run records the asking agent's install", () => {
+  it.each([
+    [
+      "from its own token file",
+      {
+        DEN_AGENT: "agent:coder",
+        DEN_ACTOR_TOKEN_FILE: "/x/st/actor-token/coder/token",
+      },
+      "/x/st",
+    ],
+    ["none without one", { DEN_AGENT: "agent:coder" }, undefined],
+    ["none for a person", {}, undefined],
+  ])("%s", async (_name, env, install) => {
+    const seen: (string | undefined)[] = [];
+    const t = deps({
+      env,
+      exec: () => {
+        seen.push(t.d.store.list()[0]?.install);
+        return { pid: 5151, kill: () => {}, done: Promise.resolve(0) };
+      },
+    });
+    expect(await cmdGate(["run", "--kind", "cpu", "--", "true"], t.d)).toBe(0);
+    expect(seen).toEqual([install]);
+  });
+});
+
 describe("gate run", () => {
   it("releases on success; the exit code passes through", async () => {
     const t = deps();
@@ -430,7 +456,7 @@ describe("gate end and settings: a person's only", () => {
     expect(t.d.store.settings().cpuSlots).toBe(2);
     expect(await cmdGate(["settings", "--cpu-slots", "4"], t.d)).toBe(0);
     expect(t.out.at(-1)).toBe(
-      `cpu slots 4, 2 beside a browser run, none beside a release one · browser runs at once here 1 · cpu runs wait at load ${GATE_DEFAULTS.cpuHoldLoad} while a release browser run holds · new cpu runs wait over a load of 3 × the cores while one is going · no run starts at a load of ${GATE_DEFAULTS.maxStartLoad} or more (starts anyway after 10 min) · leftovers killed 10 s after a run ends · flagged 15 min past its estimate, in the bell past 2× it · CI runners renew every 30 s, taken back after 120 s, at most 4 slots and 4 asks each · release priority: 1 per kind at a time, never past another marked run, past the other kind's earlier runs waiting up to 30 min, agents and people may ask · test boxes checked within 8 s, a held or unreachable one checked again after 30 s · browser runs need a container: no · a browser run with no --box: here or a test box`,
+      `cpu slots 4, 2 beside a browser run, none beside a release one · browser runs at once here 1 · cpu runs wait at load ${GATE_DEFAULTS.cpuHoldLoad} while a release browser run holds · new cpu runs wait over a load of 3 × the cores while one is going · no run starts at a load of ${GATE_DEFAULTS.maxStartLoad} or more (starts anyway after 10 min) · leftovers killed 10 s after a run ends · flagged 15 min past its estimate, in the bell past 2× it · a stopped holder's overrun slot given back after 10 min of silence · CI runners renew every 30 s, taken back after 120 s, at most 4 slots and 4 asks each · release priority: 1 per kind at a time, never past another marked run, past the other kind's earlier runs waiting up to 30 min, agents and people may ask · test boxes checked within 8 s, a held or unreachable one checked again after 30 s · browser runs need a container: no · a browser run with no --box: here or a test box`,
     );
     expect(await cmdGate(["settings"], agent)).toBe(0);
   });
