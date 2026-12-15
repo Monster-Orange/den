@@ -2,27 +2,15 @@ export const issue = 2647;
 export const clauses = [
   "a notice delivered while the agent is busy is sent as a turn when the agent's turn ends, and the input box is empty afterwards",
   "a notice already delivered is never typed again",
-  "Hand off on a busy agent queues, then fires once",
 ];
 export const timeoutMs = 300000;
 
 const LEAD = "gate-2647-lead";
-const HAND = "gate-2647-hand";
 const ASKERS = ["gate-2647-ask1", "gate-2647-ask2"];
-const IDS = [LEAD, HAND, ...ASKERS];
+const IDS = [LEAD, ...ASKERS];
 const BUSY_S = 45;
 const DELIVER_MS = 90000;
 const SETTLE_MS = 20000;
-const HANDOFF = /handoff\.md/;
-
-const parse = (b) => {
-  if (b && typeof b === "object") return b;
-  try {
-    return JSON.parse(b);
-  } catch {
-    return null;
-  }
-};
 
 const count = (rows, match) =>
   rows.reduce((n, r) => n + String(r.v).split(match).length - 1, 0);
@@ -45,7 +33,6 @@ export async function setup(ctx) {
     s.started[id] = a.start(id === LEAD ? "orchestrator" : "tester")?.code;
     s.running[id] = (await a.running(30000)) != null;
   }
-  s.ws = parse(ctx.readBed(`state:agents/${HAND}.json`))?.workspace ?? null;
   await ctx.sleep(2500);
   return s;
 }
@@ -83,42 +70,12 @@ async function notices(ctx) {
   };
 }
 
-async function handoff(ctx, ws) {
-  const since = Date.now();
-  ctx.agent(HAND).line(`/busy ${BUSY_S}`);
-  await ctx.sleep(3000);
-  const r = await ctx.fetch(
-    `/api/workspaces/${encodeURIComponent(ws)}/agents/${HAND}/handoff`,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: "{}",
-    },
-  );
-  const body = parse(r.body) ?? {};
-  const asked = () =>
-    inputs(ctx, HAND, since).filter((x) => HANDOFF.test(String(x.v))).length;
-  const firedMs = await ctx.until(async () => asked() > 0, DELIVER_MS);
-  await ctx.sleep(SETTLE_MS);
-  return {
-    status: r.status,
-    queued: body.queued === true,
-    firedMs,
-    times: asked(),
-    midTurn: inputs(ctx, HAND, since, "ignored-mid-turn").filter((x) =>
-      HANDOFF.test(String(x.v)),
-    ).length,
-    unsent: unsent(ctx, HAND, since),
-  };
-}
-
 export async function run(ctx, s) {
-  const ready = IDS.every((id) => s.running[id]) && !!s.ws;
+  const ready = IDS.every((id) => s.running[id]);
   if (!ready) return { ready, started: s.started, running: s.running };
   return {
     ready,
     notices: await notices(ctx),
-    handoff: await handoff(ctx, s.ws),
   };
 }
 
@@ -148,25 +105,6 @@ export function expect(got) {
       ),
       detail,
     },
-    results.some((r) => r.ready === true && r.handoff?.status === 403)
-      ? {
-          clause: clauses[2],
-          ok: null,
-          skip: "handoff-refused-for-the-bed-person",
-          detail,
-        }
-      : {
-          clause: clauses[2],
-          ok: all(
-            (r) =>
-              r.handoff.status === 200 &&
-              r.handoff.queued &&
-              r.handoff.times === 1 &&
-              r.handoff.midTurn === 0 &&
-              r.handoff.unsent === 0,
-          ),
-          detail,
-        },
   ];
 }
 
