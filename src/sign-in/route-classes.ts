@@ -386,7 +386,17 @@ export const ROUTES: readonly RouteEntry[] = [
   M(
     ["POST"],
     "/api/coach/apply",
-    "issue 110: Apply a Coach finding's change, a person's: it asks for a held write, which waits for a person's Allow",
+    "issue 2757: Apply a Coach finding's change, a person's only (the same signed-in check as the bell's Allow): the change is allowed in the same press, and Undo puts it back",
+  ),
+  M(
+    ["POST"],
+    "/api/coach/unapply",
+    "issue 2757: Undo an applied Coach change, a person's only; refused once the persona changed since",
+  ),
+  M(
+    ["POST"],
+    "/api/coach/tell",
+    "issue 2757: Tell the running agent a Coach finding and samples, a person's only (a message, no change)",
   ),
   M(
     ["POST"],

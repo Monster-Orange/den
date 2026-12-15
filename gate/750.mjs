@@ -520,12 +520,15 @@ export async function run(ctx, s) {
       }, GROUP_UI);
       await ctx.shotOf(p, `line-${k}-${tag}`);
       if (k === "none" && lines[k].link) {
+        const t0 = Date.now();
         await p.locator("[data-note='groups-hub'] a[href]").click();
-        await p
+        const urlOk = await p
           .waitForURL((u) => u.searchParams.has("settings"), {
             timeout: 15000,
           })
-          .catch(() => {});
+          .then(() => true)
+          .catch(() => false);
+        const t1 = Date.now();
         lines[k].lands = await p
           .waitForFunction(
             (s) => !!document.querySelector(s),
@@ -534,6 +537,26 @@ export async function run(ctx, s) {
           )
           .then(() => true)
           .catch(() => false);
+        const t2 = Date.now();
+        lines[k].click = {
+          urlOk,
+          urlMs: t1 - t0,
+          rowOk: lines[k].lands,
+          rowMs: t2 - t1,
+          ...(await p
+            .evaluate(() => ({
+              url: location.href,
+              open: !!document.querySelector("dialog#dn-settings[open]"),
+              pane:
+                document
+                  .querySelector(
+                    "dialog#dn-settings section[data-pane]:not([hidden])",
+                  )
+                  ?.getAttribute("data-pane") ?? null,
+            }))
+            .catch(() => ({ url: null, open: false, pane: null }))),
+        };
+        await ctx.shotOf(p, `line-none-click-${tag}`);
       }
     }
     out.lines = lines;
@@ -541,6 +564,11 @@ export async function run(ctx, s) {
     await p.close().catch(() => {});
   }
   return out;
+}
+
+function clickText(c) {
+  if (!c) return "";
+  return `; click: urlOk=${c.urlOk} urlMs=${c.urlMs} rowOk=${c.rowOk} rowMs=${c.rowMs} open=${c.open} pane=${c.pane ?? "none"} url=${c.url}`;
 }
 
 export function expect(cells) {
@@ -610,9 +638,9 @@ export function expect(cells) {
       ),
       detail: say(
         (r) =>
-          `"${L(r, "none").text}" → ${L(r, "none").link} (${L(r, "none").lands ? "Settings at the Hub row" : "no Hub row in the Settings pop-up"}); group UI ${L(r, "none").groupUi}; by project ${L(r, "none").byProject}`,
+          `"${L(r, "none").text}" → ${L(r, "none").link} (${L(r, "none").lands ? "Settings at the Hub row" : "no Hub row in the Settings pop-up"}); group UI ${L(r, "none").groupUi}; by project ${L(r, "none").byProject}${clickText(L(r, "none").click)}`,
       ),
-      evidence: shots("line-none"),
+      evidence: [...shots("line-none"), ...shots("line-none-click")],
     },
     {
       clause: clauses[5],

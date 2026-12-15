@@ -18,7 +18,11 @@ import {
   type HubTokenRotation,
 } from "./hub.js";
 import { denUrlRefusal } from "./hub-den-url.js";
-import { readOrgView, type Org } from "../projects/org.js";
+import {
+  keepHubCompanyName,
+  readLocalOrgView,
+  type Org,
+} from "../projects/org.js";
 import { recordAction } from "../logs-audit/audit.js";
 import {
   AGENT_GRANT_NOTE_SUBJECT,
@@ -484,7 +488,7 @@ export function defaultHubConnectDeps(): HubConnectDeps {
       const w = readWebUrl();
       return (w && denUrlOrigin(w.url)) || undefined;
     },
-    org: () => readOrgView(),
+    org: () => readLocalOrgView(),
     reviewAfter: async () =>
       (await import("./hub-connect-review.js")).defaultReviewAfter(),
     rebind: async (url, company) => {
@@ -697,6 +701,7 @@ export class HubConnect {
   async finish(q: URLSearchParams): Promise<ConnectResult> {
     const switching = !!this.pending.get(q.get("state") ?? "")?.switching;
     const r = await this.finishOnce(q);
+    if (r.ok) keepHubCompanyName(r.team);
     if (switching)
       this.deps.switched?.(r.ok ? { ok: true } : { ok: false, why: r.message });
     const message = r.ok
@@ -951,6 +956,7 @@ export class HubConnect {
       }
     }
     await this.deps.forget(cfg).catch(() => undefined);
+    keepHubCompanyName(undefined);
     forgetHubToken(undefined, Date.now(), { now: true });
     const user = this.deps.readUser();
     const hub = {

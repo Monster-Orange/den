@@ -14,35 +14,13 @@ import { createLogRing } from "../../logs-audit/log-ring.js";
 import {
   COACH_ROUTES,
   handleCoachRoute,
-  type CoachRouteDeps,
 } from "../../coach/coach-routes.js";
-import { runCoach } from "../../coach/run.js";
-import {
-  applyLinkOf,
-  applyStateOf,
-  applyViewOf,
-  type ApplyView,
-  linkApply,
-  readApplyLinks,
-  type ApplyState,
-} from "../../coach/applies.js";
 import {
   COACH_APPLY_ROUTES,
   handleCoachApplyRoute,
-  type CoachApplyDeps,
 } from "../../coach/coach-apply-routes.js";
-import { readCoachReport } from "../../coach/store.js";
-import {
-  dismissFinding,
-  undismissFinding,
-  coachApplyFor,
-  openFindings,
-  readDismissals,
-} from "../../coach/findings.js";
-import {
-  COACH_DEFAULTS,
-  type CoachSettings,
-} from "../../coach/settings.js";
+import { coachSettingsNow, createCoachWeb } from "../../coach/web.js";
+import { resolveAgentsDeps } from "../../agents/deps-cli.js";
 import {
   healthCacheTtlMs,
   healthPollSeconds,
@@ -3781,122 +3759,15 @@ function handleAgentViewAuth(
   res.end();
 }
 
-function coachSettingsNow(): CoachSettings {
-  try {
-    return readAgentsConfig().coach ?? { ...COACH_DEFAULTS };
-  } catch {
-    return { ...COACH_DEFAULTS };
-  }
-}
-
-function coachRouteDeps(): CoachRouteDeps {
-  return {
-    sendJson,
-    notAPerson: notAPersonOf,
-    settings: coachSettingsNow,
-    latest: () => readCoachReport(getStateDir()),
-    run: (progress) =>
-      runCoach({
-        stateDir: getStateDir(),
-        settings: coachSettingsNow(),
-        ...(progress ? { progress } : {}),
-      }),
-    audit: (req, e) =>
-      void recordAction(auditActorOf(req), e, principalOf(req)),
-    findings: (report) => ({
-      open: withApplyState(openFindings(getStateDir(), report?.findings ?? [])),
-      dismissed: readDismissals(getStateDir()),
-    }),
-    dismiss: (id, reason) =>
-      coachApplyState(id) === "waiting"
-        ? {
-            ok: false,
-            code: "apply_waiting",
-            error:
-              "This finding's change is waiting for a person's Allow: Deny it in the bell first.",
-          }
-        : dismissFinding(getStateDir(), id, reason, "person"),
-    undismiss: (id) => undismissFinding(getStateDir(), id),
-    readBody,
-  };
-}
-
-function coachProjectExists(ws: string): boolean {
-  try {
-    return Object.hasOwn(readWorkspacesFile().workspaces ?? {}, ws);
-  } catch {
-    return false;
-  }
-}
-
-function coachHeldState(approval: string): ApplyState {
-  try {
-    return applyStateOf(approvalDeps().queue.get(approval));
-  } catch {
-    return "failed";
-  }
-}
-
-function coachHeldView(approval: string): ApplyView {
-  try {
-    return applyViewOf(
-      approvalDeps().queue.get(approval),
-      ownerIdentity()?.name,
-    );
-  } catch {
-    return { state: "failed" };
-  }
-}
-
-function coachApplyState(id: string): ApplyState | null {
-  const link = applyLinkOf(getStateDir(), id);
-  return link ? coachHeldState(link.approval) : null;
-}
-
-function withApplyState<
-  T extends { id: string; kind: string; apply?: unknown },
->(open: T[]) {
-  const links = readApplyLinks(getStateDir());
-  return open.map((raw) => {
-    const { apply: _stored, ...rest } = raw;
-    const apply = coachApplyFor(raw, coachProjectExists);
-    const f = { ...rest, ...(apply ? { apply } : {}) };
-    return Object.hasOwn(links, f.id)
-      ? {
-          ...f,
-          applied: {
-            ...coachHeldView(links[f.id].approval),
-            approval: links[f.id].approval,
-            at: links[f.id].at,
-          },
-        }
-      : f;
-  });
-}
-
-function coachApplyDeps(): CoachApplyDeps {
-  return {
-    sendJson,
-    notAPerson: notAPersonOf,
-    readBody,
-    audit: (req, e) =>
-      void recordAction(auditActorOf(req), e, principalOf(req)),
-    openFindings: () =>
-      openFindings(
-        getStateDir(),
-        readCoachReport(getStateDir())?.findings ?? [],
-      ),
-    linkOf: (id) => applyLinkOf(getStateDir(), id),
-    stateOf: coachHeldState,
-    ask: (req, body, o) => askHeld(req, approvalDeps(), body, o),
-    link: (id, approval, at) => linkApply(getStateDir(), id, approval, at),
-    projectExists: coachProjectExists,
-    lineOf: (kind) =>
-      kind === "subagent_opus"
-        ? coachSettingsNow().findings.subagent_opus_pct
-        : undefined,
-  };
-}
+const coachWeb = createCoachWeb({
+  agents: () => resolveAgentsDeps(agentWebDeps()),
+  typingHeld: () => typingHeldIds(),
+  approvals: () => approvalDeps(),
+  ask: (req, body, o) => askHeld(req, approvalDeps(), body, o),
+  ownerName: () => ownerIdentity()?.name,
+  tell: (agent, text) => tellHeldAsker(agent, text, typingHeldIds),
+  log: (line) => serverLog(line, "warn"),
+});
 
 async function handleFixturePersonRoute(
   req: http.IncomingMessage,
@@ -8974,12 +8845,13 @@ async function handleRequest(
 
   if (
     (COACH_ROUTES as readonly string[]).includes(pathname) &&
-    (await handleCoachRoute(req, res, pathname, coachRouteDeps()))
+    (await handleCoachRoute(req, res, pathname, coachWeb.routeDeps()))
   )
     return;
   if (
     (COACH_APPLY_ROUTES as readonly string[]).includes(pathname) &&
-    (await handleCoachApplyRoute(req, res, pathname, coachApplyDeps()))
+    guard.ok &&
+    (await handleCoachApplyRoute(req, res, pathname, coachWeb.applyDeps(guard)))
   )
     return;
 
