@@ -177,6 +177,24 @@ describe("outbox: one route, one queue, one state per message (issue 2886)", () 
     expect(m?.reason).toBe("could-not-confirm");
   });
 
+  it("a route that says it handed over but whose id never shows in the record loses nothing: the message stays, is sent once more, and is never counted delivered", async () => {
+    const route = fakeRoute("hook");
+    const { outbox, clock } = setup([route]);
+    const id = outbox.send(AGENT, "hello");
+    await outbox.tick(AGENT);
+    expect(route.sent).toHaveLength(1);
+    expect(outbox.status(AGENT).map((m) => [m.id, m.state])).toEqual([[id, "handed"]]);
+    clock.t += CONFIRM_MS - 1;
+    await outbox.tick(AGENT);
+    expect(outbox.status(AGENT).map((m) => m.id)).toEqual([id]);
+    expect(route.sent).toHaveLength(1);
+    clock.t += 2;
+    await outbox.tick(AGENT);
+    expect(route.sent.map((x) => x.id)).toEqual([id, id]);
+    expect(stateOf(outbox, id)).toBe("handed");
+    expect(stateOf(outbox, id)).not.toBe("delivered");
+  });
+
   it("an id that shows up after the second hand-over still ends as delivered, once", async () => {
     const route = fakeRoute("hook");
     const { outbox, clock } = setup([route]);
