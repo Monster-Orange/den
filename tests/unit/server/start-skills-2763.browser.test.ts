@@ -124,14 +124,15 @@ describe("2763: the Skills field in Start agent", () => {
   it("an unticked skill goes into the start request as an id", async () => {
     if (!browser || !PTY) return;
     const p = await open(1280);
-    let body: { skillsOff?: string[] } = {};
-    await p.route("**/api/workspaces/north/agents", async (route) => {
-      body = JSON.parse(route.request().postData() ?? "{}");
-      await route.abort();
+    const sent = new Promise<{ skillsOff?: string[] }>((resolve) => {
+      void p.route("**/api/workspaces/north/agents", async (route) => {
+        resolve(JSON.parse(route.request().postData() ?? "{}"));
+        await route.abort();
+      });
     });
     await p.uncheck('#ag-skills [data-skill="acme:tidy"]');
     await p.click("#ag-dlg button[type=submit]");
-    await p.waitForTimeout(300);
+    const body = await sent;
     expect(body.skillsOff).toEqual(["acme:tidy"]);
     await p.context().close();
   });
