@@ -96,7 +96,7 @@ describe("the folder pop-up keeps the files unless told otherwise (issue 2871)",
     const p = project({ risky: "otherBranch" });
     const page = await open(p);
     const values = await page.$$eval(
-      "#pd-directory[open] .dk-ft button[value]",
+      "#pd-directory[open] button[value]",
       (b) => b.map((x) => (x as HTMLButtonElement).value),
     );
     expect(values).toEqual(["ok", "cancel"]);
