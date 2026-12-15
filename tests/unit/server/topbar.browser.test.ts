@@ -368,6 +368,13 @@ describe("the status chip (R6)", () => {
     expect(await text(p, "#den-status")).toBe("1 down");
     expect(await p.isVisible("#den-runs")).toBe(true);
     expect(await p.isHidden("#den-lock")).toBe(true);
+    await p.click("#den-status");
+    await p.waitForSelector("#den-status-drawer");
+    await p.keyboard.press("Escape");
+    await p.waitForSelector("#den-status-drawer", { state: "hidden" });
+    expect(await p.evaluate(() => document.activeElement?.id)).toBe(
+      "den-status",
+    );
     await p.context().close();
   }, 30_000);
 });

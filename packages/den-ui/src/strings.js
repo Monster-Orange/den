@@ -659,6 +659,7 @@ export const ja = {
   "kit.menu.none": "一致なし",
   "kit.pages": "ページ",
   "kit.collapse": "折りたたむ",
+  "kit.chips.label": "ステータス",
   "kit.expand": "展開する",
   "kit.rail.fold": "{section}を隠す",
   "kit.rail.unfold": "{section}を表示",
