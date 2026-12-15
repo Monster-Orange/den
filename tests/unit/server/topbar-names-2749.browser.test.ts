@@ -46,6 +46,19 @@ async function mount(width: number, names: Names | null): Promise<Page> {
     const script = /^\/page-frame\/ui\/(shell|page-token)\.js$/.exec(
       url.pathname,
     );
+    if (url.pathname === "/i18n/en.js")
+      return r.fulfill({
+        contentType: "text/javascript; charset=utf-8",
+        path: path.join(
+          process.cwd(),
+          "src",
+          "ui",
+          "server",
+          "public",
+          "i18n",
+          "en.js",
+        ),
+      });
     if (script)
       return r.fulfill({
         contentType: "text/javascript; charset=utf-8",
@@ -64,7 +77,7 @@ async function mount(width: number, names: Names | null): Promise<Page> {
     return r.fulfill({
       contentType: "text/html; charset=utf-8",
       body: kitPage(
-        `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; }</style></head><body><div id="den-shell" data-page="services"></div><script src="/page-frame/ui/shell.js"></script><main id="den-content">page</main></body></html>`,
+        `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; }</style></head><body><div id="den-shell" data-page="services"></div><script src="/i18n/en.js"></script><script src="/page-frame/ui/shell.js"></script><main id="den-content">page</main></body></html>`,
       ),
     });
   });
