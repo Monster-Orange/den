@@ -4,7 +4,13 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.115] - unreleased
+## [0.4.116] - unreleased
+
+### Fixed
+
+- The Agents page's Project view now keeps a project that has no running agents, with its heading and a count of 0 (issue 2888).
+
+## [0.4.115] - 2026-12-15
 
 ### Fixed
 
