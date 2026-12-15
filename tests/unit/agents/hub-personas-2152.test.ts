@@ -222,6 +222,52 @@ describe("2152: a company's personas through the Hub link", () => {
     });
   });
 
+  it("2763: another company's persona of the same name doesn't replace the text", async () => {
+    const r = await rig();
+    r.deps.stopWaitMs = 3_000;
+    r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: path.join(r.dir, "cc") };
+    const as = (company: string, version: number, body: string) =>
+      syncHubPersonas(
+        r.stateDir,
+        { ...HUB, company },
+        { fetch: hub(() => [{ slug: "scribe", version, body }]) },
+      );
+    await as("first", 3, "FIRST-TEXT");
+    const push = r.made.push.bind(r.made);
+    r.made.push = (...ps) => {
+      for (const p of ps) {
+        const kill = p.kill.bind(p);
+        p.kill = (sig: string) => {
+          kill(sig);
+          setTimeout(() => p.exit(143), 5);
+        };
+      }
+      return push(...ps);
+    };
+    expect(
+      await agents(r, "start", "-w", "north", "--persona", "hub.scribe"),
+    ).toBe(0);
+    await as("second", 4, "SECOND-TEXT");
+    expect(await agents(r, "stop", "hub.scribe")).toBe(0);
+    expect(await agents(r, "resume", "hub.scribe")).toBe(0);
+    expect(argAfter(r.made[1].args, "--append-system-prompt")).toContain(
+      "FIRST-TEXT",
+    );
+    expect(readRecord(r.stateDir, "hub.scribe")).toMatchObject({
+      personaPin: 3,
+    });
+  });
+
+  it("2763: a new start is refused once Hub stops offering the persona", async () => {
+    const r = await rig();
+    await sync(r, () => [{ slug: "scribe", version: 3, body: "SCRIBE-THREE" }]);
+    await sync(r, () => []);
+    expect(
+      await agents(r, "start", "-w", "north", "--persona", "hub.scribe"),
+    ).not.toBe(0);
+    expect(r.made).toHaveLength(0);
+  });
+
   it("takes only the text and names: Hub can't set what an agent may do", async () => {
     const r = await rig();
     const body = [

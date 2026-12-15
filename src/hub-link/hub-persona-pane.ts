@@ -9,6 +9,7 @@ import { getStateDir } from "../shared/paths.js";
 import { hubCall, HubCallError, readHubConfig, readHubToken } from "./hub.js";
 import { readHubBinding } from "./hub-binding.js";
 import { PERSONAS_PATH, syncHubPersonas } from "./hub-personas.js";
+import { syncHubSkills } from "./hub-skills.js";
 
 export interface HubPanePersona {
   version: number;
@@ -73,15 +74,21 @@ async function linkedHub(): Promise<{ url: string; token: string } | null> {
   return token ? { url: cfg.url, token } : null;
 }
 
-export async function refreshHubPersonas(): Promise<void> {
+/** Runs `sync` on the linked Hub; a token that can't be read keeps the copy. */
+async function onLinkedHub(
+  sync: typeof syncHubPersonas | typeof syncHubSkills,
+): Promise<void> {
   const at = await linkedHub();
   if (!at && readHubConfig()) return;
   const company = readHubBinding(getStateDir())?.company;
-  await syncHubPersonas(
+  await sync(
     getStateDir(),
     at ? { ...at, ...(company ? { company } : {}) } : null,
   );
 }
+
+export const refreshHubPersonas = () => onLinkedHub(syncHubPersonas);
+export const refreshHubSkills = () => onLinkedHub(syncHubSkills);
 
 export interface CopySource {
   id: string;

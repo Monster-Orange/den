@@ -292,6 +292,24 @@ export function loadHubPersonas(stateDir: string): Persona[] {
   return offeredHubPersonas(stateDir).map((o) => o.persona);
 }
 
+/** Whether the Hub and company on offer now are the ones that wrote this text. */
+export function offeredByTheSameHub(
+  stateDir: string,
+  id: string,
+  version: number,
+  hash: string,
+): boolean {
+  const offered = readJson<{ hub: string } | null>(offersFile(stateDir), null);
+  if (!offered?.hub) return false;
+  const slug = id.replace(/^hub\./, "");
+  const file = path.join(
+    dirOf(stateDir),
+    offered.hub,
+    textName({ slug, version }),
+  );
+  return readKept(file)?.hash === hash;
+}
+
 export function pinnedHubPersona(
   stateDir: string,
   id: string,

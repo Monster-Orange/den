@@ -33,7 +33,7 @@ import {
   personas,
   availableOrRefuse,
 } from "./personas-cli.js";
-import { pinnedPersona, recordedPersonaFields } from "./persona-pin.js";
+import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
   type AgentRecord,
@@ -1072,8 +1072,9 @@ export async function startAgent(
   const cfg = agentsConfig(d);
   const all = personas(d, cfg, ws);
   const relaunched = more.rotations && readRecord(d.stateDir(), req.id!);
-  const persona =
-    pinnedPersona(d.stateDir(), relaunched) ?? all.get(req.persona);
+  const persona = relaunched
+    ? personaFor(d, relaunched, all)
+    : all.get(req.persona);
   if (!persona)
     throw usage(
       `${where}: no persona "${req.persona}" (personas: ${[...all.keys()].sort().join(", ")})`,
