@@ -44,6 +44,7 @@ function pinnedPersona(
     rec.persona,
     rec.personaPin,
     rec.personaHash,
+    rec.personaHubTag,
   );
   return kept
     ? { ...kept, guardrails: { ...DEFAULT_PACK_GUARDRAILS } }

@@ -348,6 +348,7 @@ export function pinnedHubPersona(
   id: string,
   version: number,
   hash: string,
+  only?: string,
 ): Persona | null {
   const slug = id.replace(/^hub\./, "");
   if (!HUB_SLUG_RE.test(slug)) return null;
@@ -360,7 +361,7 @@ export function pinnedHubPersona(
   const offer = { slug, version };
   for (const key of keys) {
     const dir = path.join(dirOf(stateDir), key);
-    for (const tag of keptTags(dir, slug, version)) {
+    for (const tag of only ? [`.${only}`] : keptTags(dir, slug, version)) {
       const p = readKept(path.join(dir, textName(offer, tag)));
       if (p?.hash === hash)
         return settled(stateDir, key, offer, p, tag).persona;

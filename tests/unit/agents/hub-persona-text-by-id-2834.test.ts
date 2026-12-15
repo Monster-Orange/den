@@ -15,6 +15,7 @@ import { syncHubPersonas } from "../../../src/hub-link/hub-personas.js";
 import {
   hasHubText,
   hubKey,
+  keepHubSettings,
   keepHubText,
   writeHubStatus,
   loadHubPersonas,
@@ -309,6 +310,36 @@ describe("2834: the sync checks the fetched text is the listed persona's", () =>
     expect(offeredHubPersonas(d)[0]?.persona.prompt.includes(MARK_B)).toBe(
       true,
     );
+  });
+});
+
+describe("2834: a saved agent reads only its own persona's file", () => {
+  const served = (d: string, p: HubPersonaText, model: string) => {
+    serve(d, p);
+    keepHubSettings(d, KEY, p, { model });
+  };
+  const all = (d: string) =>
+    new Map(loadHubPersonas(d).map((x) => [x.id, x]));
+
+  it.each([
+    ["hub-id-a", "hub-id-b"],
+    ["hub-id-b", "hub-id-a"],
+  ])("same text under two ids: %s stays itself beside %s", (a, b) => {
+    const d = state();
+    const dirs = { stateDir: () => d };
+    served(d, persona(a, MARK_A), "model-first");
+    let rec = {
+      ...recordedPersonaFields(all(d).get("hub.release")!),
+    } as AgentRecord;
+    const tag = rec.personaHubTag;
+    served(d, persona(b, MARK_A), "model-second");
+    const one = personaFor(dirs, rec, all(d))!;
+    rec = { ...rec, ...recordedPersonaFields(one) };
+    served(d, { ...persona(b, MARK_B), version: 2 }, "model-second");
+    const two = personaFor(dirs, rec, all(d))!;
+    expect(rec.personaHubTag).toBe(tag);
+    expect(one.model).toBe("model-first");
+    expect(two.prompt.includes(MARK_B)).toBe(false);
   });
 });
 
