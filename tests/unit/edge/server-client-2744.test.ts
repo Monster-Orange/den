@@ -19,7 +19,9 @@ import {
 import { connectEdge, EdgeError } from "../../../src/edge/server-client.js";
 import { leaseDir, serverLease } from "../../../src/edge/server-lease.js";
 import { portHolder } from "../../../src/edge/port-holder.js";
-import { proofDirCache } from "../../../src/edge/server-peer.js";
+import { ownEdgeNote, proofDirCache } from "../../../src/edge/server-peer.js";
+import { sayTaken } from "../../../src/edge/server-words.js";
+import { edgeProofLines } from "../../../src/doctor/doctor-command.js";
 import { takeWebPort } from "../../../src/edge/server-register.js";
 import { leaseWebPort } from "../../../src/edge/server-web-up.js";
 import type { PortHolder } from "../../../src/doctor/setup-web.js";
@@ -41,6 +43,7 @@ interface Fake {
   seen: Seen[];
   port: number;
   refuse: ((s: Seen) => { status: number; error: object } | null) | null;
+  problem?: string;
   close(): Promise<void>;
 }
 
@@ -84,14 +87,19 @@ async function serve(port = 7801): Promise<Fake> {
         return send(200, { api: 1, container: "den-edge", domains: [] });
       if (s.method === "POST") {
         f.port += 1;
-        return send(200, { port: f.port, applied: true });
+        return send(200, {
+          port: f.port,
+          applied: !f.problem,
+          ...(f.problem ? { problem: f.problem } : {}),
+        });
       }
       const first = !s.auth;
       return send(200, {
         port: f.port,
         urls: [`https://${s.body.names[0]}.${s.body.domains[0].name}`],
         proof: PROOF,
-        applied: true,
+        applied: !f.problem,
+        ...(f.problem ? { problem: f.problem } : {}),
         ...(first ? { token: TOKEN } : {}),
       });
     });
@@ -336,6 +344,71 @@ describe("Den as a thin client of the edge server (#2744)", () => {
     }
   }, 60_000);
 
+
+  it("carries the edge's reason when it saved the lease but did not apply it", async () => {
+    fake = await serve(7801);
+    fake.problem = "docker_down";
+    const taken = await takeWebPort({ root, holder: free });
+    expect(taken).toMatchObject({ port: 7801, problem: "docker_down" });
+    const lines: string[] = [];
+    sayTaken(taken!, (l) => lines.push(l));
+    expect(lines.join("\n")).toContain("docker_down");
+  });
+
+  it("uses the reason from the new-port answer after a move", async () => {
+    fake = await serve(7801);
+    await takeWebPort({ root, holder: free });
+    fake.problem = "cert_failed";
+    const taken = await takeWebPort({
+      root,
+      holder: async (port) =>
+        port === 7801 ? { kind: "other", program: "x" } : { kind: "free" },
+    });
+    expect(taken).toMatchObject({ port: 7802, problem: "cert_failed" });
+  });
+
+  it("says a changed web.port is not used while a lease holds the port", async () => {
+    fake = await serve(7801);
+    await takeWebPort({ root, holder: free });
+    config(`${EDGE}web:\n  port: 7790\n`);
+    const taken = await takeWebPort({ root, holder: free });
+    expect(taken).toMatchObject({ port: 7801, ignored: 7790 });
+    const lines: string[] = [];
+    sayTaken(taken!, (l) => lines.push(l));
+    expect(lines.join("\n")).toContain("7790");
+  });
+
+  it("does not say it when web.port is unset or equals the lease", async () => {
+    fake = await serve(7801);
+    await takeWebPort({ root, holder: free });
+    expect((await takeWebPort({ root, holder: free }))!.ignored).toBeUndefined();
+    config(`${EDGE}web:\n  port: 7801\n`);
+    expect((await takeWebPort({ root, holder: free }))!.ignored).toBeUndefined();
+  });
+
+  it("warns that the own edge is not trusted while a lease is in force", async () => {
+    expect(ownEdgeNote(root)).toBeNull();
+    fake = await serve(7801);
+    await takeWebPort({ root, holder: free });
+    expect(ownEdgeNote(root)).not.toBeNull();
+    config(`${EDGE}  server: off\n`);
+    expect(ownEdgeNote(root)).toBeNull();
+  });
+
+  it("doctor reads the proof the web server believes while a lease is in force", async () => {
+    fake = await serve(7801);
+    await takeWebPort({ root, holder: free });
+    const own = fs.mkdtempSync(path.join(dir, "own-"));
+    const lines = edgeProofLines("Den", "den", () => own, () => leaseDir());
+    expect(lines.check?.status).toBe("ok");
+    fs.readdirSync(leaseDir()).forEach((f) => {
+      if (f !== "token") fs.rmSync(path.join(leaseDir(), f), { force: true });
+    });
+    expect(
+      edgeProofLines("Den", "den", () => own, () => leaseDir()).check?.status,
+    ).toBe("warn");
+  });
+
   describe("web restart through leaseWebPort", () => {
     const rootKey = envName(getProfile(), "ROOT");
     let hung: net.Server;
@@ -380,6 +453,32 @@ describe("Den as a thin client of the edge server (#2744)", () => {
       await leaseWebPort(options, () => false);
       expect(fake!.seen.filter((s) => s.method === "POST")).toHaveLength(1);
       expect(options.port).toBe(port + 1);
+    }, 60_000);
+
+
+    it("stops this Den's own server on the old port when the lease gives another", async () => {
+      await fake!.close();
+      fake = await serve(port + 10);
+      const stopped: number[] = [];
+      const options = { action: "restart", port };
+      await leaseWebPort(
+        options,
+        (pid) => pid === process.pid,
+        async (p) => {
+          stopped.push(p);
+        },
+      );
+      expect(options.port).toBe(port + 10);
+      expect(stopped).toEqual([port]);
+    }, 60_000);
+
+    it("stops nothing when the port stays", async () => {
+      const stopped: number[] = [];
+      const options = { action: "restart", port };
+      await leaseWebPort(options, (pid) => pid === process.pid, async (p) => {
+        stopped.push(p);
+      });
+      expect(stopped).toEqual([]);
     }, 60_000);
 
     it("leaves a port the person chose alone", async () => {
