@@ -3,8 +3,7 @@ import fs from "node:fs";
 import readline from "node:readline";
 import { bareIds } from "../shared/agents/handback.js";
 import { redactSecrets } from "../secrets/redact.js";
-import { commandProblem } from "../shared/agents/permissions.js";
-import { POLL } from "../shared/usage/transcript.js";
+import { noteResult, noteUse, type ToolUses } from "./refusals.js";
 import { FINDING_DEFAULTS } from "./settings.js";
 
 export type AskTool = "ask_human" | "AskUserQuestion";
@@ -145,7 +144,7 @@ export async function mineAsks(
     refused: [],
     polls: [],
   };
-  const uses = new Map<string, { label: string; rule?: string }>();
+  const uses: ToolUses = new Map();
   if (/[\\/]subagents[\\/]/.test(file)) return r;
   const since = opts.since ?? -Infinity;
   let pending: AskSeen[] = [];
@@ -180,10 +179,7 @@ export async function mineAsks(
         if (tu.type !== "tool_use") continue;
         const name = typeof tu.name === "string" ? tu.name : "";
         const input = (tu.input ?? {}) as Record<string, unknown>;
-        if (typeof tu.id === "string" && name)
-          uses.set(tu.id, refusedOf(name, input));
-        if (name === "Bash" && POLL.test(String(input.command ?? "")))
-          r.polls!.push({ at, text: keep(String(input.command)) });
+        noteUse(uses, r.polls!, { id: tu.id, name, input, at }, keep);
         if (name === "ask_human" || name.endsWith("__ask_human")) {
           const q = String(input.question ?? "");
           const a: AskSeen = {
@@ -236,9 +232,7 @@ export async function mineAsks(
         if (!c || typeof c !== "object") continue;
         const tr = c as Record<string, unknown>;
         if (tr.type !== "tool_result") continue;
-        const use = uses.get(String(tr.tool_use_id ?? ""));
-        if (use && tr.is_error === true && REFUSED.test(textOf(tr.content)))
-          r.refused!.push({ at, ...use });
+        noteResult(uses, r.refused!, tr, at, textOf);
         const a = byUse.get(String(tr.tool_use_id ?? ""));
         if (a && tr.is_error !== true) a.answeredAt = at;
       }
@@ -256,17 +250,6 @@ export async function mineAsks(
     pending = [];
   }
   return r;
-}
-
-const REFUSED = /doesn't want to proceed|denied|rejected|blocked/i;
-const PLAIN_COMMAND = /^[A-Za-z][\w.-]*\s+[A-Za-z][\w:.-]*(?=\s|$)/;
-
-function refusedOf(name: string, input: Record<string, unknown>) {
-  if (name !== "Bash") return { label: name };
-  const cmd = String(input.command ?? "").trim();
-  const rule = PLAIN_COMMAND.exec(cmd)?.[0].replace(/\s+/, " ");
-  if (rule && !commandProblem(rule)) return { label: rule, rule };
-  return { label: keep(cmd.split(/\s+/)[0] || name) };
 }
 
 const bare = (name: string) =>
