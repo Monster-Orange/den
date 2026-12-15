@@ -6,9 +6,15 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.116] - unreleased
 
+### Added
+
+- den-ui 0.36.0 adds a suggestions menu (`suggestions-menu.js` and `.css`, issue 2763): a person types "/" as the first character of a text box and picks from a short list without leaving the box. The host gives it the rows, the text to put in and its own words; the kit narrows the rows as the person types, handles the arrow, Enter, Esc and Tab keys, keeps the focus in the box, opens above or below it and works on a phone and with a screen reader. Nothing in Den uses it yet.
+
 ### Fixed
 
 - An agent could start with another persona's instructions when Hub later served a different persona under the same short name and version (issue 2834). Den kept the old text. It now keeps each persona's text by its Hub id, checks that a fetched text is the listed persona's (same id and version), and moves an agent to a newer version only when it is the same persona. An agent that started before this change moves only if its saved text is the one Hub offers now; otherwise it keeps its own text until it is started fresh. One that has no text under the new name yet is held with a note that Den can't reach Hub, and starts once Hub answers.
+- The Agents page's Project view now keeps a project that has no running agents, with its heading and a count of 0 (issue 2888).
+- In the Agents list, a stopped or pinned agent's name is never cut. A stopped row wraps by its real width: the mark, the time and the buttons share a second line at the right edge (issue 2890).
 
 ## [0.4.115] - 2026-12-15
 
