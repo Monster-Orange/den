@@ -1,4 +1,5 @@
 import * as path from "path";
+import type { Delivery } from "../../hub-link/hub-delivery.js";
 import { getStateDir } from "../../shared/paths.js";
 import { readRecord as readAgentRecord } from "../../shared/agents/records.js";
 import { attentionWaiting } from "../../notifications/notification-service.js";
@@ -31,6 +32,8 @@ async function atPrompt(
 
 export const gateHolderDeps = (waiting: () => ReadonlySet<string>) => ({
   atPrompt: (agent: string) => atPrompt(agent, waiting),
+  relay: async (dv: Delivery) =>
+    (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
   install: path.resolve(getStateDir()),
   projectOf: (agent: string) =>
     readAgentRecord(getStateDir(), agent)?.workspace ?? null,
