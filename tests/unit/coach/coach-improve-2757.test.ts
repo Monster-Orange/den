@@ -71,7 +71,7 @@ describe("Improve: the change built from a finding", () => {
     const stop = coachApplyFor(f, () => true, of(persona()))!;
     addedTo("denials", stop.args);
     expect(stop.args.allowedCommands).toBeUndefined();
-    expect(stop.add).toContain("gh pr");
+    expect(stop.add).toContain(refused[0].label);
     expect(stop.add).toContain("Write");
   });
 
@@ -79,7 +79,7 @@ describe("Improve: the change built from a finding", () => {
     const f = finding("denials", { refused });
     const a = coachApplyFor(f, () => true, of(persona()), ["gh pr"])!;
     expect(a.args.allowedCommands).toEqual(["npm test", "gh pr"]);
-    expect(a.add).not.toContain("gh pr");
+    expect(a.add).not.toContain(refused[0].label);
     expect(a.add).toContain("Write");
   });
 

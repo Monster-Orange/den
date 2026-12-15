@@ -21,6 +21,8 @@ import { denAuth } from "./helpers/den-auth.js";
 const ENGINE = path.resolve(__dirname, "../../..");
 const TSX = path.join(ENGINE, "node_modules", ".bin", "tsx");
 const ID = "denials:worker";
+const RULE = "gh pr";
+const HAND = "\nx-by-hand\n";
 let tmp = "";
 let stateDir = "";
 let port = 0;
@@ -236,7 +238,7 @@ describe("Coach Apply is a person's one press", () => {
   it("allows the ticked command at once, with nothing left in the bell", async () => {
     const r = await apply(await person());
     expect([r.status, r.body.state]).toEqual([200, "applied"]);
-    expect(personaText()).toContain("gh pr");
+    expect(personaText()).toContain(RULE);
     expect(readRecord(stateDir, "worker")?.allow).toEqual(["ls", "gh pr"]);
     expect(await pending()).toEqual([]);
     expect((await finding()).applied).toMatchObject({
@@ -279,11 +281,11 @@ describe("Coach Apply is a person's one press", () => {
 
   it("won't undo over a later edit", async () => {
     expect((await apply(await person())).status).toBe(200);
-    fs.appendFileSync(personaFile, "\nedited by hand\n");
+    fs.appendFileSync(personaFile, HAND);
     const r = await call("POST", "/api/coach/unapply", await person(), {
       id: ID,
     });
     expect([r.status, r.body.code]).toEqual([409, "changed_since"]);
-    expect(personaText()).toContain("edited by hand");
+    expect(personaText()).toContain(HAND);
   });
 });
