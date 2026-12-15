@@ -10,6 +10,7 @@ import { readPocs } from "../../shared/agents/standing.js";
 import type { SessionInfo } from "../../sessions/types.js";
 import { agentRows, isStoppedState } from "../../agents/rows-cli.js";
 import { getStateDir } from "../../shared/paths.js";
+import { keepHubCompanyName } from "../../projects/org.js";
 
 let sync: ProjectSync | null = null;
 
@@ -148,6 +149,12 @@ export async function refreshHubNamesNow(): Promise<string[]> {
     await import("../../hub-link/hub-project-names.js");
   const link = await import("../../hub-link/hub-project-link.js");
   const hub = await import("../../hub-link/hub.js");
+  const who = await hub
+    .hubWhoami(at.url, at.token, { timeoutMs: 5000 })
+    .catch(() => null);
+  const still = who?.company?.name ? await hubAndToken() : null;
+  if (still?.url === at.url && still.token === at.token)
+    keepHubCompanyName(who?.company?.name);
   return refreshHubNames({
     linked: () => {
       const out: [
