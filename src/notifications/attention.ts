@@ -57,11 +57,10 @@ export function typingHeld(
 
 export function deliveryHeld(
   why: ReadonlyMap<string, string>,
-  approvalActors: Iterable<string>,
   paused: Iterable<string> = [],
 ): Set<string> {
   const asked = new Map([...why].filter(([, w]) => w !== "asked"));
-  return typingHeld(asked, approvalActors, paused);
+  return typingHeld(asked, [], paused);
 }
 
 export interface AttentionDeps {

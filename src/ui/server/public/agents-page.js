@@ -7,6 +7,7 @@ import {
   runtimeOptions,
   wireQuarantine,
 } from "/agent-start.js";
+import { refreshSkills, resetSkills, skillsOff } from "/agents-skills.js";
 import { PROJECT_COLOURS_KEY } from "/workspace-picker.js";
 
 
@@ -1325,8 +1326,8 @@ function paintAdvanced() {
       : t("ag.keep.optNone");
     body.innerHTML =
       `<p>${esc(t("ag.keep.advNote"))}</p>` +
-      `<div class="two"><label class="fld"><span>${esc(t("ag.new.model"))}</span><select id="ag-model"${models.length ? "" : " disabled"}>${models.length ? modelOptionsHtml(sd.data, rt, sd.model, keep) : `<option value="">${esc(keep)}</option>`}</select></label>` +
-      `<label class="fld"><span>${esc(t("ag.new.ver"))}</span><select id="ag-ver"${models.length && sd.model ? "" : " disabled"}>${versionOptionsHtml(sd.data, rt, sd.model, sd.ver, t("ag.new.verDef", { v: versionLabel("latest") }))}</select></label></div>`;
+      `<div class="two"><label class="fld"><span>${esc(t("ag.new.model"))}</span><select class="dk-in" id="ag-model"${models.length ? "" : " disabled"}>${models.length ? modelOptionsHtml(sd.data, rt, sd.model, keep) : `<option value="">${esc(keep)}</option>`}</select></label>` +
+      `<label class="fld"><span>${esc(t("ag.new.ver"))}</span><select class="dk-in" id="ag-ver"${models.length && sd.model ? "" : " disabled"}>${versionOptionsHtml(sd.data, rt, sd.model, sd.ver, t("ag.new.verDef", { v: versionLabel("latest") }))}</select></label></div>`;
     return;
   }
   const model = sd.model || def.model;
@@ -1346,8 +1347,8 @@ function paintAdvanced() {
     (wsPm
       ? `<p class="faint" id="ag-wspm">${esc(t("pm.wsDefault", { m: t(`pm.${wsPm}`) }))}</p>`
       : "") +
-    `<div class="two"><label class="fld"><span>${esc(t("ag.new.model"))}</span><select id="ag-model"${models.length ? "" : " disabled"}>${models.length ? modelOptionsHtml(sd.data, rt, sd.model, first) : `<option value="">${esc(t("pe.nsModel", { r: name }))}</option>`}</select></label>` +
-    `<label class="fld"><span>${esc(t("ag.new.ver"))}</span><select id="ag-ver"${models.length && model ? "" : " disabled"}>${versionOptionsHtml(sd.data, rt, model, sd.ver, verFirst)}</select></label></div>` +
+    `<div class="two"><label class="fld"><span>${esc(t("ag.new.model"))}</span><select class="dk-in" id="ag-model"${models.length ? "" : " disabled"}>${models.length ? modelOptionsHtml(sd.data, rt, sd.model, first) : `<option value="">${esc(t("pe.nsModel", { r: name }))}</option>`}</select></label>` +
+    `<label class="fld"><span>${esc(t("ag.new.ver"))}</span><select class="dk-in" id="ag-ver"${models.length && model ? "" : " disabled"}>${versionOptionsHtml(sd.data, rt, model, sd.ver, verFirst)}</select></label></div>` +
     permBlockHtml("ag", sd.data, {
       intent: sd.intent,
       role: p.role,
@@ -1373,6 +1374,8 @@ function pickPersona(id) {
   paintDetails();
   paintRuntime(true);
   paintAdvanced();
+  if (id === PLAIN || sd.bring || sd.change) resetSkills();
+  else void refreshSkills(sd.data?.workspace, id, chosenRuntime(), runtimeName(sd.data?.runtimes ?? [], chosenRuntime()));
   if (sd.det) void loadDetail();
 }
 
@@ -1666,6 +1669,7 @@ async function openStart(bring = false, change = null) {
   sd.f = { q: "", cat: "", src: "" };
   sd.det = false;
   sd.what = false;
+  resetSkills();
   $d("#ag-err").hidden = true;
   $d("#ag-task").value = "";
   $d("#ag-adv").open = false;
@@ -1708,6 +1712,8 @@ function startBody() {
   if (folder) body.folder = folder;
   const repo = $d("#ag-repo")?.value ?? "auto";
   if (repo !== "auto") body.repo = repo || null;
+  const off = skillsOff();
+  if (off.length) body.skillsOff = off;
   return body;
 }
 
@@ -2122,6 +2128,7 @@ function wireStartDialog(root) {
       $d("#ag-r-fb").hidden = true;
       paintRuntime(false);
       paintAdvanced();
+      if (sd.pid !== PLAIN && !sd.bring && !sd.change) void refreshSkills(sd.data?.workspace, sd.pid, chosenRuntime(), runtimeName(sd.data?.runtimes ?? [], chosenRuntime()));
     } else if (id === "ag-model") {
       sd.model = e.target.value;
       sd.ver = "";

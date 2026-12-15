@@ -71,7 +71,7 @@ describe.each(ENGINES)("issue 393 in %s: Browser sign-in", (e) => {
     await p.waitForURL(/\/signin\?again=1&next=/, { timeout: 15_000 });
     const next = new URL(p.url()).searchParams.get("next");
     expect(next).toBe(here.pathname + here.search + here.hash);
-    expect(new URL(next!, s.base).searchParams.get("settings")).toBe("cli");
+    expect(new URL(next!, s.base).searchParams.get("settings")).toBe("general");
     await p.waitForSelector("#den-signin", { timeout: 15_000 });
     await p.context().close();
   });
