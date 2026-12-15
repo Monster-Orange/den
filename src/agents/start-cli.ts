@@ -33,7 +33,7 @@ import {
   personas,
   availableOrRefuse,
 } from "./personas-cli.js";
-import { skillsAtLaunch } from "./skills-at-launch.js";
+import { hubSkillsAtLaunch } from "./skills-at-launch.js";
 import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
@@ -119,6 +119,11 @@ import {
 } from "../shared/agents/server-agent.js";
 import { safeWebUrl, checkWorkspaceName, agentsConfig } from "./rows-cli.js";
 import { hookCallSettings } from "../shared/agents/guardrails/hook-call.js";
+import {
+  agentSkillPacks,
+  readSkillPacksConfig,
+} from "../projects/skill-packs/launch.js";
+import * as os from "os";
 import { AGENT_ACTOR_ENV } from "../sessions/env.js";
 import {
   workspaceEntryRaw,
@@ -684,7 +689,8 @@ export function launchInput(
       }
     })(),
     rotateAfter: after,
-    ...skillsAtLaunch(d, cfg, persona, id, ws, runtimeId),
+    ...skillPacksFor(d, cfg, persona, id, runtimeId),
+    ...hubSkillsAtLaunch(d, cfg, persona, ws, runtimeId),
     ...(perms.permission ? { permission: perms.permission } : {}),
     ...(perms.allow?.length ? { allow: [...perms.allow] } : {}),
     ...(isServerScope(ws) ? { denToolsAllowed: true } : {}),
@@ -694,6 +700,31 @@ export function launchInput(
       call: hookCallSettings(readUserConfig),
     },
   };
+}
+
+export function skillPacksFor(
+  d: AgentsResolved,
+  cfg: ResolvedAgentsConfig,
+  persona: Persona,
+  id: string,
+  runtimeId: string | undefined,
+): Pick<LaunchInput, "skillPacks"> {
+  if (!runtimeId) return {};
+  const env = { ...process.env, ...d.env };
+  try {
+    const got = agentSkillPacks({
+      stateDir: d.stateDir(),
+      runtimeId,
+      install: readSkillPacksConfig(cfg.skillPacks?.den, cfg.skillPacks?.user),
+      persona: persona.skillPacks,
+      agent: cfg.agents[id]?.skillPacks,
+      claudeConfigDir:
+        env.CLAUDE_CONFIG_DIR ?? path.join(env.HOME ?? os.homedir(), ".claude"),
+    });
+    return got.packs.length ? { skillPacks: got.packs } : {};
+  } catch (e) {
+    throw refused(`agent ${id}: ${(e as Error).message}`, [], 422);
+  }
 }
 
 export function agentEnvHold(
@@ -1043,9 +1074,7 @@ export async function startAgent(
   const cfg = agentsConfig(d);
   const all = personas(d, cfg, ws);
   const relaunched = more.rotations && readRecord(d.stateDir(), req.id!);
-  const persona = relaunched
-    ? personaFor(d, relaunched, all)
-    : all.get(req.persona);
+  const persona = personaFor(d, relaunched || null, all, req.persona);
   if (!persona)
     throw usage(
       `${where}: no persona "${req.persona}" (personas: ${[...all.keys()].sort().join(", ")})`,

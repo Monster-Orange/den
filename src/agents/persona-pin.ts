@@ -51,12 +51,13 @@ const movesWithHub = (p: Persona) => p.origin === "hub";
 
 export function personaFor(
   d: { stateDir: () => string },
-  rec: AgentRecord,
+  rec: AgentRecord | null,
   all: Map<string, Persona>,
+  asked = rec?.persona ?? "",
 ): Persona | undefined {
-  const now = all.get(rec.persona);
+  const now = all.get(rec?.persona ?? asked);
   const kept = pinnedPersona(d.stateDir(), rec);
-  if (!kept) return now;
+  if (!rec || !kept) return now;
   const moves =
     now &&
     movesWithHub(now) &&

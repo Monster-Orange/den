@@ -22,6 +22,7 @@ import {
   workspacePermissionOf,
   installPermissionOf,
   followedPermissionOf,
+  skillPacksFor,
   type Started,
   liveSessionOf,
   runtimeFor,
@@ -56,7 +57,6 @@ import {
 import * as fs from "fs";
 import * as path from "path";
 import { SKILL_PACK_CACHE } from "../projects/skill-packs/build.js";
-import { skillPacksFor } from "./skills-at-launch.js";
 import { SKILL_PACK_RUNTIMES } from "../projects/skill-packs/launch.js";
 import {
   type RelaunchReason,
