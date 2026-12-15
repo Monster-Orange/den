@@ -10,6 +10,7 @@ config and manifest changes a distribution must make to move to it under
 
 - Den keeps a local copy of your company's skills from Den Hub, checking each file, so the copy is there when Hub isn't (issue 2763). Turn on Skills from Hub in Settings and Claude Code agents get them at their next start; a version that carries code is held back. Off by default.
 - Each Coach finding on unclear asks, frequent refusals and polling has an Improve button (issue 2757). It shows the change to the agent's persona, which you can edit; pressing Apply makes it at once, and Undo puts it back. A persona Den or a distribution ships is changed as your own copy. "Tell <agent>" sends the running agent the finding and three examples, and the finding later says whether the number moved.
+- The Coach's Improve button now also covers findings on repeated messages, long waits for an answer, repeated asks, asks an agent could decide itself, and requests passed on as its own (issue 2757). Each adds a short instruction to the agent's persona, which you can edit before you press Apply. Undo puts it back.
 
 ### Changed
 
