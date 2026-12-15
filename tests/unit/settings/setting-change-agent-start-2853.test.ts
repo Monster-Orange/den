@@ -66,14 +66,19 @@ describe("issue 2853: agents.git.name and agents.git.email apply when an agent n
 
   it("the result says it applies at an agent's next start, and which agents", () => {
     running = ["planner"];
-    const r = runSettingChange(deps(), ask("agents.git.email", "m@example.invalid"));
+    const r = runSettingChange(
+      deps(),
+      ask("agents.git.email", "m@example.invalid"),
+    );
     if (!r.ok) throw new Error(r.error);
     expect(r.applies).toBe("agent_start");
     expect(r.restartAgents).toEqual(["planner"]);
   });
 
   it("a setting that does apply at once still says so", () => {
-    expect(settingKind("agents.coach.enabled", "personal", true).atAgentStart).toBeUndefined();
+    expect(
+      settingKind("agents.coach.enabled", "personal", true).atAgentStart,
+    ).toBeUndefined();
     const r = runSettingChange(deps(), ask("agents.coach.enabled", true));
     if (!r.ok) throw new Error(r.error);
     expect(r.applies).toBe("at_once");

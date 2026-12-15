@@ -2879,7 +2879,7 @@
       "Den lo lee al arrancar: se aplica tras reiniciar Den (den_restart_server).",
     "ap.det.setting_change.atOnce": "Se aplica al momento.",
     "ap.det.setting_change.atAgentStart":
-      "Se aplica cuando un agente arranque de nuevo. Reinicia estos agentes en marcha para aplicarlo: {agents}.",
+      "Se aplica cuando un agente arranque de nuevo. Para aplicarlo ahora, Detener y Reanudar estos agentes en marcha: {agents}.",
     "ap.det.setting_change.atAgentStartNone":
       "Se aplica cuando un agente arranque de nuevo. Ahora no hay ningún agente en marcha.",
     "ap.do.setting_change": "Cambiar {key}: {now} → {value}",
@@ -5468,9 +5468,9 @@
     "set.access.machine_name.d":
       "Cómo llama a esta máquina la página sin iniciar sesión («se ejecuta en <name>»), para que quien esté en otro ordenador sepa dónde ejecutar un comando. Vacío: su nombre de host corto.",
     "set.agents.git_name.d":
-      "El nombre en los commits que Den hace para los agentes, como los pull requests de archivos gestionados. Vacío: el de Den.",
+      "El nombre en los commits que Den hace para los agentes, como los pull requests de archivos gestionados. Vacío: los commits de un agente conservan el nombre de git del repositorio o de la persona.",
     "set.agents.git_email.d":
-      "El correo no-reply en los commits que Den hace para los agentes. Nunca la dirección de una persona. Vacío: el de Den.",
+      "El correo en los commits que Den hace para los agentes. Vacío: los commits de un agente conservan el correo de git del repositorio o de la persona, y la clave de los agentes los sigue firmando.",
     "set.access.pair.d":
       "Sin GitHub, o sin conexión: un enlace de un solo uso y un código QR para un nombre de host de edge (__DEN_CLI__ web login --host <name>).",
     "set.access.test_installs_here.d":

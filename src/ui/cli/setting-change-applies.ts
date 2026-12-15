@@ -16,7 +16,7 @@ export function appliesLine(kind: AppliesKind, running: string[]): ReviewLine {
     return line("It applies at once.", "ap.det.setting_change.atOnce");
   return running.length
     ? line(
-        `It applies when an agent next starts. Restart these running agents to apply it: ${running.join(", ")}.`,
+        `It applies when an agent next starts. To apply it now, stop and resume these running agents: ${running.join(", ")}.`,
         "ap.det.setting_change.atAgentStart",
         { agents: running.join(", ") },
       )
@@ -26,11 +26,7 @@ export function appliesLine(kind: AppliesKind, running: string[]): ReviewLine {
       );
 }
 
-export function appliesNote(
-  key: string,
-  kind: AppliesKind,
-  running: string[],
-) {
+export function appliesNote(key: string, kind: AppliesKind, running: string[]) {
   const restart = kind.restart === "server";
   const restartAgents = kind.atAgentStart ? running : [];
   const applies = restart
@@ -41,13 +37,13 @@ export function appliesNote(
   const note = restart
     ? `${key} is set. Den reads it when it starts: ask for den_restart_server to apply it.`
     : kind.atAgentStart
-      ? `${key} is set. It applies when an agent next starts${restartAgents.length ? `; restart these running agents: ${restartAgents.join(", ")}` : ""}.`
+      ? `${key} is set. It applies when an agent next starts${restartAgents.length ? `; to apply it now, stop and resume these running agents: ${restartAgents.join(", ")}` : ""}.`
       : `${key} is set, and applies at once.`;
   return { restart, applies, restartAgents, note };
 }
 
 export function runningAgentsOf(stateDir: string): string[] {
   return listRecords(stateDir)
-    .filter((r) => !r.stoppedAt)
+    .filter((r) => !r.stoppedAt && !r.endedAt && !r.restartFailed)
     .map((r) => r.id);
 }
