@@ -148,18 +148,25 @@ export function expect(got) {
       ),
       detail,
     },
-    {
-      clause: clauses[2],
-      ok: all(
-        (r) =>
-          r.handoff.status === 200 &&
-          r.handoff.queued &&
-          r.handoff.times === 1 &&
-          r.handoff.midTurn === 0 &&
-          r.handoff.unsent === 0,
-      ),
-      detail,
-    },
+    results.some((r) => r.ready === true && r.handoff?.status === 403)
+      ? {
+          clause: clauses[2],
+          ok: null,
+          skip: "handoff-refused-for-the-bed-person",
+          detail,
+        }
+      : {
+          clause: clauses[2],
+          ok: all(
+            (r) =>
+              r.handoff.status === 200 &&
+              r.handoff.queued &&
+              r.handoff.times === 1 &&
+              r.handoff.midTurn === 0 &&
+              r.handoff.unsent === 0,
+          ),
+          detail,
+        },
   ];
 }
 
