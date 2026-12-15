@@ -1374,7 +1374,7 @@ function pickPersona(id) {
   paintDetails();
   paintRuntime(true);
   paintAdvanced();
-  void refreshSkills(sd.data?.workspace, id, chosenRuntime());
+  void refreshSkills(sd.data?.workspace, id, chosenRuntime(), runtimeName(sd.data?.runtimes ?? [], chosenRuntime()));
   if (sd.det) void loadDetail();
 }
 
@@ -2127,7 +2127,7 @@ function wireStartDialog(root) {
       $d("#ag-r-fb").hidden = true;
       paintRuntime(false);
       paintAdvanced();
-      void refreshSkills(sd.data?.workspace, sd.pid, chosenRuntime());
+      void refreshSkills(sd.data?.workspace, sd.pid, chosenRuntime(), runtimeName(sd.data?.runtimes ?? [], chosenRuntime()));
     } else if (id === "ag-model") {
       sd.model = e.target.value;
       sd.ver = "";

@@ -73,7 +73,7 @@ afterAll(async () => {
 
 async function open(width: number, dark = false): Promise<Page> {
   const ctx = await browser!.newContext({
-    viewport: { width, height: 1100 },
+    viewport: { width, height: width > 600 ? 900 : 1100 },
     reducedMotion: "reduce",
     colorScheme: dark ? "dark" : "light",
   });
@@ -84,6 +84,11 @@ async function open(width: number, dark = false): Promise<Page> {
   await p.waitForSelector("#ag-skills:not([hidden]) [data-skill]");
   return p;
 }
+
+const showSkills = (p: Page) =>
+  p.evaluate(() =>
+    document.querySelector("#ag-skills")!.scrollIntoView({ block: "start" }),
+  );
 
 const ids = (p: Page, sel: string) =>
   p.$$eval(sel, (es) => es.map((e) => (e as HTMLInputElement).dataset.skill));
@@ -109,9 +114,7 @@ describe("2763: the Skills field in Start agent", () => {
       for (const dark of [false, true])
         for (const w of [1280, 390]) {
           const q = await open(w, dark);
-          await q
-            .locator("#ag-skills [data-skills-note]")
-            .scrollIntoViewIfNeeded();
+          await showSkills(q);
           await q.screenshot({
             path: path.join(
               SHOTS,
@@ -142,19 +145,31 @@ describe("2763: the Skills field in Start agent", () => {
 
   it("a runtime that gets no skills says so and lists none", async () => {
     if (!browser || !PTY) return;
-    const ctx = await browser.newContext({
-      viewport: { width: 1280, height: 1100 },
-    });
-    await signIn(ctx, s!.stateDir, s!.base);
-    const p = await ctx.newPage();
-    await p.route("**/api/hub/skills/offered**", async (route) => {
-      await route.fulfill({
-        json: { ok: true, on: true, runtimeGets: false, skills: [] },
-      });
-    });
-    await p.goto(`${s!.base}/agents?ws=north&start=1`);
-    await p.waitForSelector("#ag-skills [data-skills-runtime]");
-    expect(await p.$$("#ag-skills [data-skill]")).toHaveLength(0);
-    await ctx.close();
+    for (const dark of [false, true])
+      for (const w of [1280, 390]) {
+        const p = await open(w, dark);
+        await p.evaluate(() => {
+          const sel = document.querySelector(
+            "#ag-runtime",
+          ) as HTMLSelectElement;
+          const o = sel.querySelector(
+            'option[value="codex"]',
+          ) as HTMLOptionElement;
+          o.disabled = false;
+          sel.value = "codex";
+          sel.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        await p.waitForSelector("#ag-skills [data-skills-runtime]");
+        expect(await p.$$("#ag-skills [data-skill]")).toHaveLength(0);
+        await showSkills(p);
+        if (SHOTS)
+          await p.screenshot({
+            path: path.join(
+              SHOTS,
+              `skills-notused-${w}-${dark ? "dark" : "light"}.png`,
+            ),
+          });
+        await p.context().close();
+      }
   });
 });

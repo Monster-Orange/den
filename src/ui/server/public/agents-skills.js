@@ -91,12 +91,12 @@ export function resetSkills() {
   if (el) el.hidden = true;
 }
 
-export async function refreshSkills(workspace, persona, runtime) {
+export async function refreshSkills(workspace, persona, runtime, label) {
   if (!workspace || !persona) return;
   const key = `${workspace}\n${persona}\n${runtime}`;
   if (key === state.asked) return;
   state.asked = key;
-  state.runtime = runtime;
+  state.runtime = label || runtime;
   try {
     const got = await api(
       "GET",
