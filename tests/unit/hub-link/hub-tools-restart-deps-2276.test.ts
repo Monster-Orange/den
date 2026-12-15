@@ -68,4 +68,20 @@ describe("issue 2276: what Den's tools watch restarts with", () => {
     await jobs[1].run();
     expect(restarted).toEqual(["a"]);
   });
+
+  it("an agent loaded Hub's tools since a launch when Hub answered its connect after that launch and nothing failed", () => {
+    for (const id of ["ok", "failed", "never", "before"]) record(id);
+    noteHubMcpInit(stateDir, "ok", { ok: true });
+    noteHubMcpInit(stateDir, "failed", { ok: false, error: "hub (502)" });
+    noteHubMcpInit(stateDir, "before", { ok: true });
+    const { d } = deps();
+    const since = "2026-01-01T00:00:00.000Z";
+    expect([
+      d.loadedSince!("ok", since),
+      d.loadedSince!("failed", since),
+      d.loadedSince!("never", since),
+      d.loadedSince!("before", "2999-01-01T00:00:00.000Z"),
+      d.loadedSince!("gone", since),
+    ]).toEqual([true, false, false, false, false]);
+  });
 });
