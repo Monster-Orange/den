@@ -23,6 +23,7 @@ const ERASE_MAX = 60;
 const ERASE_MISSES = 2;
 const ERASE_WAIT_MS = 1000;
 const OURS_MIN = 8;
+const PASTED_ONLY = /^[\s│|]*\[Pasted text [^\]\n]*\][\s│|]*$/u;
 const NEW_BELOW = 20;
 
 const alnum = (s: string): string => s.replace(/[^\p{L}\p{N}]/gu, "");
@@ -37,6 +38,21 @@ function boxText(output: string): string | null {
 export function onlyOurs(output: string, text: string): boolean {
   const box = alnum(boxText(output) ?? "");
   return box.length >= OURS_MIN && alnum(text).startsWith(box);
+}
+
+function pastedOnly(output: string, left: Unsent): boolean {
+  if (!PASTED_ONLY.test(boxText(output) ?? "")) return false;
+  return !left.seen || boxAsPressed(output) === left.pressedBox;
+}
+
+export function holdsOurs(output: string, left: Unsent): boolean {
+  return onlyOurs(output, left.text) || pastedOnly(output, left);
+}
+
+function restIsOurs(output: string, left: Unsent): boolean {
+  const box = boxText(output);
+  if (box === null) return false;
+  return alnum(left.text).startsWith(alnum(box)) || pastedOnly(output, left);
 }
 
 export function boxHolds(output: string, text: string): boolean {
@@ -72,11 +88,14 @@ async function eraseTyped(
   c: HostClient,
   sessionId: string,
   rt: TypingScreen | undefined,
+  left: Unsent,
+  held?: () => boolean,
 ): Promise<string> {
   let now = await screenOf(c, sessionId);
   let misses = 0;
   for (let i = 0; i < ERASE_MAX && misses < ERASE_MISSES; i++) {
     if (inputLineEmpty(now, rt) || typingCheck(now, rt) === "dialog") break;
+    if (held?.() || !restIsOurs(now, left)) break;
     const before = boxText(now);
     c.write(sessionId, Buffer.from(ERASE_LINE, "utf-8"));
     now = await lookUntil(
@@ -210,15 +229,18 @@ export async function settleOwnText(
   const found = { said, check };
   const nothingNewUnder =
     left.pressed === undefined || underPrompt(said) <= left.pressed + NEW_BELOW;
-  const notAnEcho = !left.seen || boxAsPressed(said) !== left.pressedBox;
+  const notAnEcho =
+    !left.seen ||
+    boxAsPressed(said) !== left.pressedBox ||
+    underAsPressed(said) === left.pressedUnder;
   if (
-    onlyOurs(said, left.text) &&
+    holdsOurs(said, left) &&
     notAnEcho &&
     !left.covered &&
     nothingNewUnder &&
     !o.held?.()
   ) {
-    const empty = await eraseTyped(c, sessionId, rt);
+    const empty = await eraseTyped(c, sessionId, rt, left, o.held);
     if (!inputLineEmpty(empty, rt)) return null;
     o.forget();
     return { said: empty, check: typingCheck(empty, rt) };
@@ -234,15 +256,14 @@ export async function takeBackTyped(
   c: HostClient,
   sessionId: string,
   rt: TypingScreen | undefined,
-  o: { left: Unsent; forget: () => void },
+  o: { left: Unsent; forget: () => void; held?: () => boolean },
 ): Promise<void> {
   const { left } = o;
   if (left.covered) return;
-  const now = await lookUntil(c, sessionId, SEEN_MS, (x) =>
-    onlyOurs(x, left.text),
-  );
+  const now = await lookUntil(c, sessionId, SEEN_MS, (x) => holdsOurs(x, left));
   const enterCouldBePressedAgain =
     left.seen && underAsPressed(now) !== left.pressedUnder;
-  if (!onlyOurs(now, left.text) || enterCouldBePressedAgain) return;
-  if (inputLineEmpty(await eraseTyped(c, sessionId, rt), rt)) o.forget();
+  if (!holdsOurs(now, left) || enterCouldBePressedAgain) return;
+  const after = await eraseTyped(c, sessionId, rt, left, o.held);
+  if (inputLineEmpty(after, rt)) o.forget();
 }

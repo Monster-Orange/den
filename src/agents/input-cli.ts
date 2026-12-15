@@ -5,6 +5,7 @@ import {
   boxAsPressed,
   underAsPressed,
   keepTyped,
+  holdsOurs,
   onlyOurs,
   ownTextShown,
   recallTyped,
@@ -270,6 +271,7 @@ export async function takeBackUnsent(
     await takeBackTyped(c, sessionId, getRuntime(runtime), {
       left,
       forget: () => keepTyped(dir, sessionId, undefined),
+      held: () => draftPending(sessionId),
     });
   } finally {
     c.close();
@@ -417,7 +419,7 @@ export async function inputState(
     const left = recallTyped(d.stateDir(), sid);
     const ours =
       !!left &&
-      (onlyOurs(out, left.text) ||
+      (holdsOurs(out, left) ||
         ownTextShown(left, out, getRuntime(rec.runtime)));
     if (screen !== "ok" && o.promptCheck !== false && !ours) {
       notAtPrompt.add(id);
