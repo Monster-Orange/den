@@ -11,10 +11,15 @@ function programOf(pid: number): string {
   return `${name} (pid ${pid})`;
 }
 
-export async function portHolder(port: number): Promise<PortHolder> {
+export async function portHolder(
+  port: number,
+  isOurPid?: (pid: number) => boolean,
+): Promise<PortHolder> {
   const id = await identifyServer(port);
   if (id.kind === "ours") return { kind: "ours" };
-  const [pid] = listenerPids(port);
+  const pids = listenerPids(port);
+  if (isOurPid && pids.some(isOurPid)) return { kind: "ours" };
+  const [pid] = pids;
   if (pid !== undefined) return { kind: "other", program: programOf(pid) };
   return id.kind === "none"
     ? { kind: "free" }

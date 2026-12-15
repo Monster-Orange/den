@@ -6,8 +6,32 @@ import { edgeContainer, namedContainer } from "./exposure.js";
 import { edgeNames } from "./render.js";
 import { leaseDir, serverLease } from "./server-lease.js";
 
-export function edgeProofDir(own: string | null): string | null {
-  return serverLease(getDistRoot()) ? leaseDir() : own;
+export function edgeProofDir(
+  own: () => string | null,
+  root: string = getDistRoot(),
+): string | null {
+  return serverLease(root) ? leaseDir() : own();
+}
+
+export function proofDirCache(
+  own: () => string | null,
+  root: () => string = getDistRoot,
+  now: () => number = Date.now,
+  ttlMs = 10_000,
+): () => string | null {
+  let at = -Infinity;
+  let dir: string | null = null;
+  return () => {
+    if (now() - at > ttlMs) {
+      try {
+        dir = edgeProofDir(own, root());
+      } catch {
+        dir = null;
+      }
+      at = now();
+    }
+    return dir;
+  };
 }
 
 export async function readEdgePeers(

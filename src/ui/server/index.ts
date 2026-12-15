@@ -144,7 +144,7 @@ import semver from "semver";
 import { edgeProofChecker, holdEdgeTrust } from "../../edge/proof.js";
 import {
   edgeNetworkNames,
-  edgeProofDir,
+  proofDirCache,
   readEdgePeers,
 } from "../../edge/server-peer.js";
 import { edgeKeyDirs } from "../../edge/key-dirs.js";
@@ -2131,7 +2131,6 @@ const LOCAL_NAMED = new NamedAddressWatch({
 });
 
 const LAN_HOSTS = lanHosts();
-let EDGE_DIR = { at: 0, dir: null as string | null };
 const ADDRESS_PROOF_FILE = "address-proof.json";
 
 function onTheAddress(req: http.IncomingMessage, there: string): boolean {
@@ -2249,18 +2248,9 @@ function EDGE_PROVED(req: http.IncomingMessage): boolean {
   const ok = EDGE_PROOF_CHECK(req);
   return ok && !EDGE_TRUST.starting && !EDGE_TRUST.held;
 }
-const EDGE_PROOF_CHECK = edgeProofChecker(() => {
-  if (Date.now() - EDGE_DIR.at > 10_000) {
-    let dir: string | null = null;
-    try {
-      dir = readEdgeConfig().stateDir;
-    } catch {
-      /* empty */
-    }
-    EDGE_DIR = { at: Date.now(), dir };
-  }
-  return edgeProofDir(EDGE_DIR.dir);
-});
+const EDGE_PROOF_CHECK = edgeProofChecker(
+  proofDirCache(() => readEdgeConfig().stateDir),
+);
 let LOCAL_NET = { at: 0, net: localNet() };
 let EDGE_NETS: { address: string; netmask: string }[] = [];
 function currentLocalNet(): ReturnType<typeof localNet> {

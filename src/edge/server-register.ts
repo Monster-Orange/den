@@ -31,7 +31,9 @@ export async function takeWebPort({
 }: TakeWebPort): Promise<TakenPort | null> {
   if (edgeServerMode(root) === "off") return null;
   const client = connectEdge();
-  const status = await client.status().catch(() => null);
+  const status = await connectEdge({ timeoutMs: 3_000 })
+    .status()
+    .catch(() => null);
   if (status?.api !== API_VERSION) return null;
 
   const before = serverLease(root)?.port;
@@ -56,13 +58,11 @@ export async function takeWebPort({
       urls: got.urls,
       container: status.container,
     };
-    saveLease(lease, got.proof);
-
     if ((await holder(lease.port)).kind === "other") {
       const moved = await client.newPort(id, "port_taken", leaseToken()!);
       lease.port = moved.port;
-      saveLease(lease);
     }
+    saveLease(lease, got.proof);
     return {
       port: lease.port,
       url: lease.urls[0] ?? null,

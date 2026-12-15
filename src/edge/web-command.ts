@@ -787,7 +787,7 @@ function runsFromRoot(pid: number, root: string): boolean {
   return samePath(cwd, root);
 }
 
-function isOurWebPid(pid: number, root: string): boolean {
+export function isOurWebPid(pid: number, root: string): boolean {
   const command = commandForPid(pid);
   return (
     !!command &&
@@ -795,6 +795,13 @@ function isOurWebPid(pid: number, root: string): boolean {
     runsFromRoot(pid, root)
   );
 }
+
+const leaseHere = (options: { action: string; port: number }) =>
+  leaseWebPort(
+    options,
+    (line) => console.log(chalk.yellow(line)),
+    (pid) => isOurWebPid(pid, getDistRoot()),
+  );
 
 const webPortOwner = (port: number) =>
   refuseForeignServer(port, ownServer(), isOurWebPid);
@@ -1410,7 +1417,7 @@ async function runWeb(args: string[]): Promise<void> {
     return;
   }
 
-  await leaseWebPort(options, (line) => console.log(chalk.yellow(line)));
+  await leaseHere(options);
 
   const addr = readWebUrl();
   const shown = addr?.url ?? `(${notSetLine(product().cli)})`;

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as http from "http";
+import * as net from "net";
 import * as os from "os";
 import * as path from "path";
 import { readWebPort } from "../../../src/edge/config.js";
@@ -10,6 +11,8 @@ import {
 } from "../../../src/edge/proof.js";
 import { connectEdge, EdgeError } from "../../../src/edge/server-client.js";
 import { leaseDir, serverLease } from "../../../src/edge/server-lease.js";
+import { portHolder } from "../../../src/edge/port-holder.js";
+import { proofDirCache } from "../../../src/edge/server-peer.js";
 import { takeWebPort } from "../../../src/edge/server-register.js";
 import type { PortHolder } from "../../../src/doctor/setup-web.js";
 import { product } from "../../../src/shared/product.js";
@@ -277,6 +280,68 @@ describe("Den as a thin client of the edge server (#2744)", () => {
       expect(taken).toBeNull();
       expect(refused).toEqual([code]);
       expect(readWebPort(root)).toBe(7777);
+    },
+  );
+
+  it("keeps its own port and the old lease when the edge refuses a new port", async () => {
+    fake = await serve(7801);
+    fake.refuse = (s) =>
+      s.method === "POST"
+        ? { status: 409, error: { code: "port_pool_full" } }
+        : null;
+    const refused: string[] = [];
+    const taken = await takeWebPort({
+      root,
+      holder: async () => ({ kind: "other", program: "x" }),
+      refused: (e) => refused.push(e.code),
+    });
+    expect(taken).toBeNull();
+    expect(refused).toEqual(["port_pool_full"]);
+    expect(readWebPort(root)).toBe(7777);
+    expect(serverLease(root)).toBeNull();
+    expect(fs.readFileSync(path.join(leaseDir(), "token"), "utf-8")).toContain(
+      TOKEN,
+    );
+  });
+
+  it("counts this Den's own hung server as ours, not as another program", async () => {
+    const open = new Set<net.Socket>();
+    const hung = net.createServer((socket) => {
+      open.add(socket);
+    });
+    await new Promise<void>((done) => hung.listen(0, "127.0.0.1", done));
+    const { port } = hung.address() as net.AddressInfo;
+    try {
+      const mine = (pid: number) => pid === process.pid;
+      expect(await portHolder(port, mine)).toEqual({ kind: "ours" });
+      expect((await portHolder(port, () => false)).kind).toBe("other");
+      fake = await serve(port);
+      const taken = await takeWebPort({
+        root,
+        holder: (p) => portHolder(p, mine),
+      });
+      expect(fake.seen.filter((s) => s.method === "POST")).toHaveLength(0);
+      expect(taken).toMatchObject({ port });
+    } finally {
+      for (const socket of open) socket.destroy();
+      await new Promise((done) => hung.close(done));
+    }
+  }, 60_000);
+
+  it.each(["edge: [\n", "edge:\n  server: on\n"])(
+    "answers no proof, and does not throw, when user.yml is broken: %j",
+    (text) => {
+      fs.writeFileSync(path.join(root, "config", "local", "user.yml"), text);
+      const dirOf = proofDirCache(
+        () => dir,
+        () => root,
+      );
+      expect(dirOf()).toBeNull();
+      const check = edgeProofChecker(dirOf);
+      expect(() =>
+        check({ headers: { [EDGE_PROOF_HEADER]: PROOF } }),
+      ).not.toThrow();
+      expect(check({ headers: { [EDGE_PROOF_HEADER]: PROOF } })).toBe(false);
     },
   );
 

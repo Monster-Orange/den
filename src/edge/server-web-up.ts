@@ -6,6 +6,7 @@ import { sayRefused, sayTaken } from "./server-words.js";
 export async function leaseWebPort(
   options: { action: string; port: number },
   log: (line: string) => void,
+  isOurPid: (pid: number) => boolean,
 ): Promise<void> {
   if (options.action !== "up" && options.action !== "restart") return;
   try {
@@ -14,7 +15,7 @@ export async function leaseWebPort(
     return;
   }
   const taken = await takeWebPort({
-    holder: portHolder,
+    holder: (port) => portHolder(port, isOurPid),
     refused: (e) => sayRefused(e, log),
   });
   if (!taken) return;
