@@ -3,38 +3,43 @@
   gap: 6px;
   margin: 6px 0;
 }
-.skr {
+.skl .skr {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   column-gap: 8px;
   row-gap: 2px;
   align-items: start;
   padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
+  text-transform: none;
+  letter-spacing: normal;
+  font-family: inherit;
 }
-.skr input {
-  grid-row: 1 / span 3;
+.skl .skr > :not(input) {
+  grid-column: 2;
+  min-width: 0;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.skl .skr input {
+  grid-column: 1;
+  grid-row: 1 / span 4;
   margin-top: 3px;
 }
-.skr .skn {
+.skl .skr .skn {
   font: 12px var(--mono);
   color: var(--text);
 }
-.skr .skd,
-.skr .sks {
-  font-size: 12px;
+.skl .skr .skd,
+.skl .skr .sks {
+  font: 12px var(--sans, inherit);
   color: var(--faint);
 }
-.skr.held {
+.skl .skr.held {
   opacity: 0.85;
 }
-.skr .skw {
+.skl .skr .skw {
   justify-self: start;
   white-space: normal;
-}
-@media (max-width: 480px) {
-  .skr {
-    padding: 6px;
-  }
 }
