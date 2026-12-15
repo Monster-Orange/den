@@ -9,6 +9,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - The Agents page's Project view now keeps a project that has no running agents, with its heading and a count of 0 (issue 2888).
+- After an update, the Agents page answers "Restart all at their next idle": it says when Den already has the agents queued or is waiting for the computer to be less busy, names them in the audit log, and a queued agent no longer offers Restart (issue 2878).
 
 ## [0.4.115] - 2026-12-15
 
