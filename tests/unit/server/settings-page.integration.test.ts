@@ -446,6 +446,27 @@ describe("a link to one setting lands on its row", () => {
 });
 
 describe("Settings' search reads each setting's keywords", () => {
+  it("the outline on a picked setting stays clear of the next label", async () => {
+    if (!browser) return;
+    const { p } = await open("/?settings=general");
+    await p.locator("dialog[open]").getByRole("searchbox").fill("port");
+    await p.waitForTimeout(300);
+    await p.locator("dialog[open] a[data-entry]").first().click();
+    await p.locator("dialog[open] [data-entry].dn-flash").waitFor();
+    const gap = await p.evaluate(() => {
+      const el = document.querySelector("dialog[open] [data-entry].dn-flash")!;
+      const cs = getComputedStyle(el);
+      const grow = parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth);
+      const label = el.nextElementSibling?.querySelector("label, .dn-k-l");
+      return label
+        ? label.getBoundingClientRect().top -
+            (el.getBoundingClientRect().bottom + grow)
+        : 99;
+    });
+    expect(gap).toBeGreaterThanOrEqual(2);
+    await p.context().close();
+  }, 60_000);
+
   it("a section found by a hidden keyword lists the setting that has it", async () => {
     if (!browser) return;
     const { p } = await open("/?settings=general");

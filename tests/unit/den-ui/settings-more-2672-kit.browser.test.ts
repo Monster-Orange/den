@@ -253,7 +253,7 @@ for (const engine of ["chromium", "webkit"])
             right: pr.right - (r.right + grow),
           };
         });
-        expect(m.grow).toBeLessThanOrEqual(0);
+        expect(m.grow).toBeLessThanOrEqual(4);
         expect(m.below).toBeGreaterThanOrEqual(0);
         expect(m.left).toBeGreaterThanOrEqual(4);
         expect(m.right).toBeGreaterThanOrEqual(4);
