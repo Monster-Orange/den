@@ -81,9 +81,7 @@ export async function cmdEdge(args: string[]): Promise<void> {
             .join(", ")}`,
         ),
       );
-      console.log(`  ports  ${published}`);
-      const leased = ownEdgeNote();
-      if (leased) console.log(chalk.yellow(`  ! ${leased}`));
+      printPortsAndLease(published);
       if (rotateProof)
         console.log("  proof  rotated: the old one no longer works");
       if (certs.issued)
@@ -212,6 +210,12 @@ export async function cmdEdge(args: string[]): Promise<void> {
         `Unknown edge command "${sub}". Use: up [--take-over] [--rotate-proof] | down | status | trust | untrust | routes | route --for ${PROXIES.join("|")}`,
       );
   }
+}
+
+function printPortsAndLease(published: string): void {
+  console.log(`  ports  ${published}`);
+  const leased = ownEdgeNote();
+  if (leased) console.log(chalk.yellow(`  ! ${leased}`));
 }
 
 function printStatusWarnings(st: EdgeStatus): void {
