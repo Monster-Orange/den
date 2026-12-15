@@ -738,11 +738,8 @@ import { mayWriteSessions } from "../../sign-in/session-writes.js";
 import {
   cliCommand,
   cliPrefix,
-  isIpLiteral,
   machineLabel,
   sshBlock,
-  sshCommand,
-  sshLogin,
   sshMachineName,
   sshTarget,
   sshUser,
