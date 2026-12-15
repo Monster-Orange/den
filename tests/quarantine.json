@@ -49,20 +49,6 @@
       }
     },
     {
-      "file": "tests/unit/server/slow-log-1681.integration.test.ts",
-      "test": "issue 1681: the server names a slow request and a blocked event loop a short block logs no lag line; a long one logs one",
-      "issue": 2131,
-      "guards": "none",
-      "added": "2026-12-07",
-      "evidence": {
-        "failed_run": 46498670805,
-        "failed_job": 142131117694,
-        "job": "tests (24.13.0, 6)",
-        "sha": "491754898e0efafb8c4aa453a5655bc98ff58320",
-        "note": "On the same sha it passed in run 46498670805, tests (22.13.0, 6), job 142131117398. A 20 ms block was logged as 343 ms: the runner paused the process. Kept 7 more days on 2026-12-13 so 0.4.111 can be cut; the fix PR deletes this entry."
-      }
-    },
-    {
       "file": "tests/unit/server/bell-decide-746.browser.test.ts",
       "test": "the bell's Allow and Deny (issue 746) Deny in the bell runs nothing",
       "issue": 2224,

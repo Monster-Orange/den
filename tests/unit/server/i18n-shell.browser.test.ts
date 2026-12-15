@@ -37,10 +37,7 @@ function pseudo(): Record<string, string> {
   });
   try {
     vm.runInContext(
-      fs.readFileSync(
-        path.join(PUBLIC, "../../../page-frame/ui/shell.js"),
-        "utf-8",
-      ),
+      fs.readFileSync(path.join(PUBLIC, "i18n/en.js"), "utf-8"),
       ctx,
     );
   } catch {
@@ -83,7 +80,7 @@ async function mount(): Promise<Page> {
         contentType: "text/javascript; charset=utf-8",
         body: fs.readFileSync(path.join(KIT, kit[1]), "utf-8"),
       });
-    const file = /^\/([\w-]+\.js)$/.exec(url.pathname);
+    const file = /^\/((?:i18n\/)?[\w-]+\.js)$/.exec(url.pathname);
     const served =
       (file &&
         (uiModuleFile(url.pathname, PUBLIC) ?? path.join(PUBLIC, file[1]))) ||
@@ -173,7 +170,7 @@ async function mount(): Promise<Page> {
       body: kitPage(
         `<!doctype html><html lang="qps"><head><style>:root { --mono: monospace; --sans: sans-serif; }</style></head><body>` +
           `<script>window.denMessages = { qps: ${qps} };</script>` +
-          `<div id="den-shell" data-page="services"></div><script src="/page-frame/ui/shell.js"></script>` +
+          `<div id="den-shell" data-page="services"></div><script src="/i18n/en.js"></script><script src="/page-frame/ui/shell.js"></script>` +
           `<main id="den-content"><h1>page</h1></main>` +
           `<script type="module">window.__hdr = await import("/page-frame/ui/header.js"); window.__hdr.initHealth();</script></body></html>`,
       ),

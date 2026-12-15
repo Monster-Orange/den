@@ -242,7 +242,7 @@ describe("the CLI and the Settings page", () => {
     expect(readSettingsSources()).toContain('"gate_slots.throwaway_sweep"');
     const pub = path.join(process.cwd(), "src/ui/server/public");
     for (const f of [
-      "../../../page-frame/ui/shell.js",
+      "i18n/en.js",
       "i18n/es.js",
       "i18n/ja.js",
     ]) {

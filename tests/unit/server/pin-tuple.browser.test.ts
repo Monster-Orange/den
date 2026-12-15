@@ -74,7 +74,7 @@ async function mount(
     const json = (j: unknown) => r.fulfill({ json: j });
     const kit = kitAsset(url.pathname);
     if (kit) return r.fulfill(kit);
-    const file = /^\/([\w-]+\.js)$/.exec(url.pathname);
+    const file = /^\/((?:i18n\/)?[\w-]+\.js)$/.exec(url.pathname);
     const served =
       (file &&
         (uiModuleFile(url.pathname, PUBLIC) ?? path.join(PUBLIC, file[1]))) ||
@@ -118,7 +118,7 @@ async function mount(
       contentType: "text/html; charset=utf-8",
       body: kitPage(
         `<!doctype html><html><head><style>:root { --mono: monospace; --sans: sans-serif; --display: sans-serif; }</style></head><body>` +
-          `<div id="den-shell" data-page="${page}"></div><script src="/page-frame/ui/shell.js"></script>` +
+          `<div id="den-shell" data-page="${page}"></div><script src="/i18n/en.js"></script><script src="/page-frame/ui/shell.js"></script>` +
           `<main id="den-content"><button type="button" data-pin-toggle="common/web">?</button></main>` +
           `<script type="module">const h = await import("/page-frame/ui/header.js"); await h.initWorkspacePill(); window.__hdr = h;</script></body></html>`,
       ),
