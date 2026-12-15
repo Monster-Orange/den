@@ -9,6 +9,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
+import { enText } from "./helpers/en-catalog.js";
 
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
@@ -91,12 +92,7 @@ afterAll(async () => {
   await closeBrowserSuite({ browsers: [browser], servers: [s] });
 });
 
-const AGAIN = /"co\.ap\.again":\s*"([^"]+)"/.exec(
-  fs.readFileSync(
-    path.join(__dirname, "../../../src/page-frame/ui/shell.js"),
-    "utf-8",
-  ),
-)![1];
+const AGAIN = enText("co.ap.again");
 
 const SLOW_RUNNER_MS = 12_000;
 

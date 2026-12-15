@@ -331,7 +331,7 @@ describe("the two settings: gate settings and the Settings page", () => {
     for (const id of ["gate_box_default", "gate_host_only"]) {
       expect(reg).toContain(`id: "server.${id}"`);
       for (const f of [
-        "../../../page-frame/ui/shell.js",
+        "i18n/en.js",
         "i18n/es.js",
         "i18n/ja.js",
       ]) {
@@ -341,7 +341,7 @@ describe("the two settings: gate settings and the Settings page", () => {
       }
     }
     for (const f of [
-      "../../../page-frame/ui/shell.js",
+      "i18n/en.js",
       "i18n/es.js",
       "i18n/ja.js",
     ]) {

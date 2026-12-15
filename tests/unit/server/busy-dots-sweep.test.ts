@@ -3,6 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { readSettingsSources } from "./helpers/settings-sources.js";
 import { browserEntries } from "../helpers/browser-files.js";
+import { enCatalog } from "./helpers/en-catalog.js";
 
 const PUBLIC = path.join(process.cwd(), "src", "ui", "server", "public");
 
@@ -132,7 +133,10 @@ describe("issue 698: every Den button that waits shows the kit's dots", () => {
   });
 
   it("3. no page writes its own in-progress words over a button's label", () => {
-    const progress = progressWords(all);
+    const progress = progressWords({
+      ...all,
+      "i18n/en.js": JSON.stringify(enCatalog()),
+    });
     expect(progress.has("busy.saveW")).toBe(true);
     const bad: string[] = [];
     for (const [f, src] of Object.entries(all))
