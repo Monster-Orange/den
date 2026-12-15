@@ -276,6 +276,39 @@ their own leases.
 Change it in Settings › Server, or with `den gate settings
 --waiter-return-minutes N` (0: a gone waiter loses its place at once).
 
+## A stopped agent's overrun slot is given back
+
+Den ends a slot by itself when all of these are true:
+
+- its agent is stopped, has exited, or waits on a permission or trust dialog;
+- it has held the slot for more than twice its estimate;
+- its command has written nothing for `holder_silent_minutes` (default 10).
+  A slot asked for over MCP has no command of its own, so it counts as silent.
+
+The command's process group gets SIGTERM, then SIGKILL after
+`reap_grace_seconds`. The agent is told why, the audit records "ended by Den:
+holder stopped, run overran", and the bell keeps a note that asks nothing. A
+working agent keeps its slot. A run whose output Den can't see (one in a
+terminal) is left alone.
+
+Every Den install on the machine shares the gate, so each slot records the
+install of the agent that asked. Den gives back only its own agents' slots: an
+agent with the same name in another install keeps its own, and so does a slot
+with no install recorded.
+
+To see its silence, Den reads an agent's run through a pipe when it has no
+terminal. A background process that outlives the command loses its output: the
+pipe closes a second after the command ends, and the next write fails.
+
+Change the time in Settings › Server, or with `den gate settings
+--holder-silent-minutes N`.
+
+While an agent holds a slot past `overrun_bell_multiple` times its expected
+time, its new asks are refused at once (`gate-overrun-held`) instead of
+queuing behind it. The refusal names the slot and how to end it, and the
+project's lead is told about the overrun too.
+Only slots of agents in the same install count.
+
 ## What a run leaves behind is stopped
 
 `gate run` starts its command in its own process group, and in a new

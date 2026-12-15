@@ -1116,6 +1116,12 @@
       "gate_slots.vm_memory_share"
     ]
   },
+  "server.gate_holder_silent": {
+    "scope": "user",
+    "keys": [
+      "gate_slots.holder_silent_minutes"
+    ]
+  },
   "server.gate_waiter_return": {
     "scope": "user",
     "keys": [
