@@ -75,4 +75,19 @@ describe("issue 2868: user.yml's agents.git merges into the org's, key by key", 
     ).git;
     expect(g).toEqual({ signingKey: ORG_KEY });
   });
+
+  it("3b: user.yml's signing: on wins over the org's signing: off", () => {
+    const g = readAgentsConfig(
+      org({ signing: "off" }),
+      user({ signing: "on", name: "Me" }),
+    ).git;
+    expect(g?.off).toBeUndefined();
+    expect(g?.name).toBe("Me");
+    const keyed = readAgentsConfig(
+      org({ signing: "off", signing_key: ORG_KEY }),
+      user({ signing: true }),
+    ).git;
+    expect(keyed?.off).toBeUndefined();
+    expect(keyed?.signingKey).toBe(ORG_KEY);
+  });
 });

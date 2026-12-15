@@ -1719,7 +1719,8 @@ export function readAgentsConfig(
       () => gitSigningBlock(myGit),
       path.relative(ROOT, USER_CONFIG_PATH),
     );
-    if (g) out.git = mergeAgentGit(out.git, g);
+    const on = isMapping(myGit) && (myGit.signing === "on" || myGit.signing === true);
+    if (g || on) out.git = mergeAgentGit(out.git, g ?? {}, on);
   }
   return out;
 }
