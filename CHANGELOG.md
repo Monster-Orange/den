@@ -57,6 +57,7 @@ config and manifest changes a distribution must make to move to it under
 - `agent_create` no longer answers ok when the new agent exits at once: it answers `exited_at_once` with the exit code and the agent's last lines (issue 2567).
 - Doctor warns before an agent's settings file reaches the runtime's size limit, and the refusal for a file that is too large says which list is the larger one and what to shorten (issue 2567).
 - Doctor no longer tells an install in the temp area to restart to join the install registry, and entries for installs that are gone leave the registry. An install on a disk that is only unplugged stays (issue 2567).
+- On the Agents page, the Need | Project | Group switch is centred over the list when the list shows a scrollbar. It now sits at the top of the list and stays in view while the rows scroll (issue 1854).
 
 ## [0.4.112] - 2026-12-14
 
