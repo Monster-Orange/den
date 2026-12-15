@@ -89,13 +89,16 @@ function fitScope(root, top, lang) {
     giveWay();
     const tight = top.getAttribute("data-fit") === "tight";
     const count = chips().length;
+    const attention = chips().some(
+      (chip) => chip.classList.contains("bad") || chip.id === "den-lock",
+    );
     if (count && (chipCut() || (tight && namesCut()))) {
       top.setAttribute("data-fold", "");
-      fold?.paint(count);
+      fold?.paint(count, attention);
       top.removeAttribute("data-fit");
       giveWay();
     }
-    fold?.paint(count);
+    fold?.paint(count, attention);
     for (const step of phone() ? ["stack"] : ["slim", "bare"])
       if (namesCut()) top.setAttribute("data-fit", step);
     for (const el of names()) {
@@ -131,7 +134,7 @@ function fitScope(root, top, lang) {
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ["hidden"],
+      attributeFilter: ["hidden", "class"],
     });
     const nav = root.querySelector(".den-rail");
     if (nav)
@@ -157,7 +160,7 @@ function chipFold(top, lang) {
     end.insertAdjacentHTML(
       "beforebegin",
       '<button type="button" class="den-ib den-chipfold" id="den-chip-fold" aria-expanded="false">' +
-        icon("warn") +
+        icon("status") +
         '<span class="den-chipfold-n"></span></button>',
     );
     btn = end.previousElementSibling;
@@ -175,12 +178,19 @@ function chipFold(top, lang) {
     btn?.focus();
   });
   return {
-    paint(count) {
+    paint(count, attention) {
       if (!top.hasAttribute("data-fold")) {
         if (isOpen()) set(false);
+        btn?.remove();
+        btn = null;
         return;
       }
       if (!btn) make();
+      const tone = attention ? "warn" : "calm";
+      if (btn.getAttribute("data-tone") !== tone) {
+        btn.setAttribute("data-tone", tone);
+        btn.querySelector("svg").outerHTML = icon(attention ? "warn" : "status");
+      }
       if (btn.getAttribute("data-count") === String(count)) return;
       btn.setAttribute("data-count", String(count));
       const label = kitT(lang(), "kit.chips.label") + " (" + count + ")";

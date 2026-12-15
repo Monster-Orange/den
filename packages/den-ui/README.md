@@ -1170,7 +1170,7 @@ The top bar's search sits in the same place in every product (issue 303).
   search and the right group's reserve (`--den-top-right`, 380px) leave.
 - **Names show in full (issue 2749).** Names wider than the column push the
   search to the right of them, and the search narrows down to its icon and
-  ⌘K; when the words no longer fit it is the ⌕ icon alone, with ⌘K in
+  ⌘K; when the words no longer fit it is the drawn search icon alone, the size of the bell's, with ⌘K in
   its tooltip (`--den-top-search-min`, 44px).
 - **The right group is anchored from the right edge.** ◐ at the bar's
   padding, then the version in a fixed slot (`--den-top-version` 96px;

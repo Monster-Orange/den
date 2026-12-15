@@ -29,11 +29,15 @@ afterAll(async () => {
 });
 
 const PAGES = [
-  ["coach", "/server-agent?tab=coach"],
-  ["projects", "/local-dev"],
+  ["coach", "/server-agent?tab=coach", "#sa-open:not([hidden])"],
+  ["projects", "/local-dev", "#den-status:not([aria-busy='true'])"],
 ] as const;
 
-async function open(url: string, scheme: "light" | "dark"): Promise<Page> {
+async function open(
+  url: string,
+  ready: string,
+  scheme: "light" | "dark",
+): Promise<Page> {
   const ctx = await browser!.newContext({
     viewport: { width: 390, height: 844 },
     colorScheme: scheme,
@@ -45,6 +49,7 @@ async function open(url: string, scheme: "light" | "dark"): Promise<Page> {
     state: "attached",
     timeout: 20_000,
   });
+  await p.waitForSelector(ready, { state: "attached", timeout: 30_000 });
   await p.evaluate(
     () =>
       new Promise((done) =>
@@ -84,11 +89,11 @@ function cutInTopBar(p: Page): Promise<string[]> {
 }
 
 describe("2749: a phone, a project with no services", () => {
-  for (const [name, url] of PAGES)
+  for (const [name, url, ready] of PAGES)
     for (const scheme of ["light", "dark"] as const)
       it(`${name}, ${scheme}: nothing in the top bar is cut and the search is an icon`, async () => {
         if (!browser) return;
-        const p = await open(url, scheme);
+        const p = await open(url, ready, scheme);
         if (shots)
           await p.screenshot({
             path: path.join(shots, `phone-no-services-${name}-${scheme}.png`),

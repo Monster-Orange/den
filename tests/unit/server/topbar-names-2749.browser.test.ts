@@ -402,6 +402,75 @@ describe("2749 design check: nothing in the top bar shows cut", () => {
       await p.context().close();
     });
 
+  it("the folded button warns only when a folded chip is a real warning", async () => {
+    if (!browser) return;
+    const p = await withWords(1024, LONG);
+    const settle = () =>
+      p.evaluate(
+        () =>
+          new Promise((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(done)),
+          ),
+      );
+    const tone = () => p.getAttribute("#den-chip-fold", "data-tone");
+    const warnShape = () =>
+      p.$eval("#den-chip-fold svg", (el) => el.innerHTML.includes("M12 3.5"));
+    expect(await tone()).toBe("calm");
+    expect(await warnShape()).toBe(false);
+    await p.evaluate(() =>
+      document.getElementById("den-status")!.classList.add("bad"),
+    );
+    await settle();
+    expect(await tone()).toBe("warn");
+    expect(await warnShape()).toBe(true);
+    await p.evaluate(() =>
+      document.getElementById("den-status")!.classList.remove("bad"),
+    );
+    await settle();
+    expect(await tone()).toBe("calm");
+    await p.evaluate(() => {
+      document.getElementById("den-lock")!.hidden = false;
+    });
+    await settle();
+    expect(await tone()).toBe("warn");
+    await p.context().close();
+  });
+
+  it("the search and the theme button are drawn icons the size of the bell's", async () => {
+    if (!browser) return;
+    const p = await withWords(1280, SHORT);
+    const size = (sel: string) =>
+      p.$eval(sel, (el) => {
+        const b = el.getBoundingClientRect();
+        return [Math.round(b.width), Math.round(b.height)];
+      });
+    const bell = await size("#den-bell svg");
+    expect(await size("#den-search .den-search-ic svg")).toEqual(bell);
+    expect((await size("#appearance-btn svg"))[1]).toBe(bell[1]);
+    expect(
+      await p.$$eval("#den-search, #appearance-btn", (els) =>
+        els.some((el) => /[⌕◐▾]/.test(el.textContent ?? "")),
+      ),
+    ).toBe(false);
+    await p.context().close();
+  });
+
+  it("the fold button leaves the page when the chips fit again", async () => {
+    if (!browser) return;
+    const p = await withWords(1024, LONG);
+    expect(await p.locator("#den-chip-fold").count()).toBe(1);
+    await p.setViewportSize({ width: 1920, height: 800 });
+    await p.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ),
+    );
+    expect(await p.locator("#den-chip-fold").count()).toBe(0);
+    expect(await p.isVisible("#den-status")).toBe(true);
+    await p.context().close();
+  });
+
   it("chips that fit stay as chips", async () => {
     if (!browser) return;
     const p = await withWords(1920, SHORT);

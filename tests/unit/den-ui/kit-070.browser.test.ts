@@ -625,14 +625,14 @@ for (const engine of ["chromium", "webkit"]) {
           e.getAttribute("aria-label"),
           e.getAttribute("title"),
           e.getAttribute("aria-haspopup"),
-          e.textContent,
+          [e.querySelectorAll("svg").length, (e.textContent ?? "").trim()],
           e === document.querySelector(".den-chips")!.lastElementChild,
         ]),
       ).resolves.toEqual([
         "Appearance",
         "Appearance and theme",
         "menu",
-        "◐ ▾",
+        [2, ""],
         true,
       ]);
       await btn.click();
@@ -1473,9 +1473,7 @@ for (const engine of ["chromium", "webkit"]) {
       for (const w of [1100, 960, 390]) {
         const p = await open(b, "?long&chips&longver", w);
         expect(await p.isVisible("#host-a")).toBe(false);
-        expect(
-          await p.getAttribute("#den-chip-fold", "data-count"),
-        ).toBe("2");
+        expect(await p.getAttribute("#den-chip-fold", "data-count")).toBe("2");
         await p.click("#den-chip-fold");
         const got = await p.evaluate(() =>
           ["host-a", "host-b"].map((id) => {

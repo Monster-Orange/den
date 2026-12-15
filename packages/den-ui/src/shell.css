@@ -1038,6 +1038,12 @@ body.den-has-shell .den-upd {
 }
 .den-search-ic {
   flex: none;
+  display: inline-flex;
+}
+.den-ib.appearance-btn > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 .den-search > kbd {
   flex: 0 1 auto;

@@ -186,6 +186,14 @@ const ALLOWED_STYLES: Record<string, Array<[string, string]>> = {
 
 const ALLOWED_MOVES: Record<string, [number, number, number, number]> = {
   "shell-1280 .den-chips": [-62.52, 0, 62.52, 0],
+  "shell-1280 .den-rb-top": [-12.53, 0, 0, 0],
+  "shell-1280 #den-bell": [-12.53, 0, 0, 0],
+  "shell-1280 #version-pill": [-12.53, 0, 0, 0],
+  "shell-1280 #version-pill .v-txt": [-12.53, 0, 0, 0],
+  "shell-390 .den-rb-top": [-12.53, 0, 0, 0],
+  "shell-390 #den-bell": [-12.53, 0, 0, 0],
+  "version-1280 #version-pill": [-12.53, 0, 0, 0],
+  "version-1280 #version-pill .v-txt": [-12.53, 0, 0, 0],
   "shell-390 header.den-top": [0, 0, 0, 44],
   "shell-390 #den-rail": [0, 44, 0, -44],
   "shell-390 .den-rail .den-ni": [0, 44, 0, 0],
@@ -544,6 +552,11 @@ async function measure(p: Page, area: Area): Promise<Shot> {
   );
 }
 
+const DRAWN_ICONS = new Set([
+  "/header/button#den-search/span",
+  "/header/div/span#den-user/button#appearance-btn/span",
+]);
+
 function treeDiff(a: Node | null, b: Node | null, at = ""): string[] {
   if (!a || !b) return a === b ? [] : [`${at}: ${a ? "gone" : "new"}`];
   const out: string[] = [];
@@ -553,6 +566,7 @@ function treeDiff(a: Node | null, b: Node | null, at = ""): string[] {
   for (const n of names)
     if (a.attrs[n] !== b.attrs[n] && !ALLOWED_ATTRS.has(n))
       out.push(`${here} [${n}]: ${a.attrs[n]} → ${b.attrs[n]}`);
+  if (DRAWN_ICONS.has(here)) return out;
   if ((a.text ?? "") !== (b.text ?? ""))
     out.push(`${here} text: ${a.text} → ${b.text}`);
   if (a.kids.length !== b.kids.length)

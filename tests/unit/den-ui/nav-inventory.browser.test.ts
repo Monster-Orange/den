@@ -36,10 +36,7 @@
  * Its capture writes the record.
  */
 import { visualOff } from "../helpers/visual-guard.js";
-import {
-  visualEnvOf,
-  writeVisualEnv,
-} from "../../../src/gate/visual.js";
+import { visualEnvOf, writeVisualEnv } from "../../../src/gate/visual.js";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import * as fs from "fs";
 import * as path from "path";
@@ -257,6 +254,8 @@ const EXPECT: Record<string, string[]> = {
   move3: [
     "#den-search > kbd box.left",
     "#den-search > kbd box.right",
+    "#den-search > span.den-search-ic > svg box.left",
+    "#den-search > span.den-search-ic > svg box.right",
     "#den-search > span.den-search-ic box.left",
     "#den-search > span.den-search-ic box.right",
     "#den-search > span.den-search-ph box.left",
@@ -295,6 +294,7 @@ const EXPECT: Record<string, string[]> = {
   ],
   kbdIcon: [
     "#den-search > kbd element",
+    "#den-search > span.den-search-ic > svg element",
     "#den-search > span.den-search-ic element",
     "#den-search > span.den-search-ph box.right",
   ],
@@ -462,7 +462,6 @@ for (const b of BROWSERS)
       });
       expect(ids(d)).toEqual(EXPECT.kbdIcon);
     }, 60_000);
-
 
     it("fails when a host restyles its first crumb (padding, colour)", async () => {
       if (skip(b)) return;
