@@ -31,6 +31,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The pop-up that approves a waiting computer opens even when its helper files fail to load (issue 2805). It shows a plain code field, as it did before the code boxes.
 - A gate slot asked for by an agent's tool is no longer granted while the agent is busy and can't hear of it, so it isn't passed on unclaimed again and again. The agent keeps its place, is told at its prompt, and after 3 unclaimed passes is asked to claim or cancel. (issue 2754)
 - The setup agent page's terminal follows the theme: switching between light and dark with the page open now changes its colours too, instead of leaving a light box on a dark page (issue 2750).
 - An agent's new test-slot requests no longer queue behind its own overrun slot, where it could not read the message asking it to free it (issue 2640). They are refused at once, naming the slot and how to end it, and the overrun also reaches the project's lead.

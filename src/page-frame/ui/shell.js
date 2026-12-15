@@ -4248,15 +4248,19 @@
   }
   function prLoad() {
     if (!pr.load)
-      pr.load = import("/page-frame/ui/pair-parts.js").then(
-        function (m) {
-          pr.parts = m;
-        },
-        function (e) {
-          pr.load = null;
-          throw e;
-        },
-      );
+      pr.load = import("/page-frame/ui/pair-parts.js")
+        .catch(function () {
+          return import("/page-frame/ui/pair-plain.js");
+        })
+        .then(
+          function (m) {
+            pr.parts = m;
+          },
+          function (e) {
+            pr.load = null;
+            throw e;
+          },
+        );
     return pr.load;
   }
   function prShow(w) {
