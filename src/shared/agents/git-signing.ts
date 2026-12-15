@@ -112,6 +112,16 @@ export function patchAgentGitBody(
   return { ok: true };
 }
 
+export function mergeAgentGit(
+  org: AgentGitBlock | undefined,
+  mine: AgentGitBlock,
+): AgentGitBlock {
+  const out: AgentGitBlock = { ...org, ...mine };
+  if (mine.signingKey && !mine.off) delete out.off;
+  if (mine.off) delete out.signingKey;
+  return out;
+}
+
 export function gitSigningBlock(
   raw: unknown,
   home: string = os.homedir(),
