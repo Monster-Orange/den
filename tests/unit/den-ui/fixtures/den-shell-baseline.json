@@ -130,7 +130,7 @@
           "data-nav-role": "crumb",
           "aria-haspopup": "menu",
           "aria-expanded": "false",
-          "title": "View: what every page shows (north, south). It starts, stops and routes nothing. CLI default: north."
+          "title": "View: what every page shows (north, south). It starts, stops and routes nothing. Default project: north."
          },
          "kids": [
           {
@@ -2075,7 +2075,7 @@
           "data-nav-role": "crumb",
           "aria-haspopup": "menu",
           "aria-expanded": "false",
-          "title": "View: what every page shows (north, south). It starts, stops and routes nothing. CLI default: north."
+          "title": "View: what every page shows (north, south). It starts, stops and routes nothing. Default project: north."
          },
          "kids": [
           {

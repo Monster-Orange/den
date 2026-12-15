@@ -37,7 +37,7 @@ beforeAll(async () => {
   write(path.join(root, "config", "den.yml"), "environments: [local]\n");
   write(
     path.join(root, "config", "local", "workspaces.yml"),
-    "active: [default]\nfocus: default\nworkspaces:\n  default:\n    services:\n      shop:\n        mode: dev-managed\n        path: /nowhere/shop\n",
+    "active: [default]\nfocus: default\nworkspaces:\n  default:\n    services:\n      shop:\n        mode: dev-managed\n        path: /nowhere/shop\nlegacy_default: answered\n",
   );
   srv = await startSlowGitServer({ tmp, root, slow: [], delayS: 0 });
   browser = await launchBrowser(chromium);

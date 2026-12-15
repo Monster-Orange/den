@@ -30,12 +30,12 @@ describe("issue 648: what Connect sends", () => {
     expect(r.keys).toEqual(["north", "south", "east"]);
   });
 
-  it("the catch-all `default` is never sent", () => {
+  it("a project keyed `default` is sent like any other", () => {
     const r = reviewParam([
       ...P,
       { key: "default", name: "Default", repos: [] },
     ]);
-    expect(r.ok && r.keys).toEqual(["north", "south", "east"]);
+    expect(r.ok && r.keys).toEqual(["north", "south", "east", "default"]);
   });
 
   it("past 50 projects or 6 KB: falls back, saying why", () => {

@@ -290,7 +290,7 @@ export function heldActions(d: HeldActionDeps): HeldActions {
       const ws =
         workspace !== undefined
           ? (wsArg(workspace) ?? workspace)
-          : d.defaultWorkspace();
+          : (draft.workspace ?? d.defaultWorkspace());
       const isNew = !d.workspaceExists(ws);
       const folder = shown(where.dir, rules.home);
       const details = [
