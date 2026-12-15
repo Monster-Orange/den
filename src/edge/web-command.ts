@@ -796,13 +796,6 @@ export function isOurWebPid(pid: number, root: string): boolean {
   );
 }
 
-const leaseHere = (options: { action: string; port: number }) =>
-  leaseWebPort(
-    options,
-    (line) => console.log(chalk.yellow(line)),
-    (pid) => isOurWebPid(pid, getDistRoot()),
-  );
-
 const webPortOwner = (port: number) =>
   refuseForeignServer(port, ownServer(), isOurWebPid);
 
@@ -1417,7 +1410,7 @@ async function runWeb(args: string[]): Promise<void> {
     return;
   }
 
-  await leaseHere(options);
+  await leaseWebPort(options, isOurWebPid);
 
   const addr = readWebUrl();
   const shown = addr?.url ?? `(${notSetLine(product().cli)})`;

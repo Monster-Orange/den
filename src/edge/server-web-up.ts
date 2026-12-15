@@ -1,3 +1,5 @@
+import chalk from "chalk";
+import { getDistRoot } from "../shared/paths.js";
 import { readWebPort } from "./config.js";
 import { portHolder } from "./port-holder.js";
 import { takeWebPort } from "./server-register.js";
@@ -5,8 +7,7 @@ import { sayRefused, sayTaken } from "./server-words.js";
 
 export async function leaseWebPort(
   options: { action: string; port: number },
-  log: (line: string) => void,
-  isOurPid: (pid: number) => boolean,
+  isOurPid: (pid: number, root: string) => boolean,
 ): Promise<void> {
   if (options.action !== "up" && options.action !== "restart") return;
   try {
@@ -14,8 +15,9 @@ export async function leaseWebPort(
   } catch {
     return;
   }
+  const log = (line: string) => console.log(chalk.yellow(line));
   const taken = await takeWebPort({
-    holder: (port) => portHolder(port, isOurPid),
+    holder: (port) => portHolder(port, (pid) => isOurPid(pid, getDistRoot())),
     refused: (e) => sayRefused(e, log),
   });
   if (!taken) return;
