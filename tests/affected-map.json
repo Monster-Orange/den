@@ -35,6 +35,12 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/coach-apply-now-2757.integration.test.ts": [
+      "src/coach/web.ts",
+      "src/coach/coach-apply-routes.ts",
+      "src/coach/undo.ts",
+      "src/coach/findings.ts"
+    ],
     "tests/unit/server/held-allow-delivery-2790.integration.test.ts": [
       "src/approvals/decision-notice.ts"
     ],
@@ -1820,6 +1826,8 @@
     },
     {
       "when": [
+        "src/coach/ui/coach-base.js",
+        "src/coach/ui/coach-improve.js",
         "src/coach/ui/coach-tab.js",
         "src/ui/server/public/server-agent-page.js",
         "src/ui/server/public/server-agent.html"
@@ -4212,6 +4220,7 @@
       "when": ["gate/750.mjs"],
       "run": [
         "tests/unit/gates/gate-750-activate-2798.test.ts",
+        "tests/unit/gates/gate-750-click-record-2798.test.ts",
         "tests/unit/gates/gate-750-hub-leg.test.ts",
         "tests/unit/gates/gate-750-real-read.test.ts",
         "tests/unit/gates/gate-750-setup-timing.test.ts",
@@ -5244,6 +5253,16 @@
     {
       "when": ["src/updates/changelog-parser.ts"],
       "run": ["tests/unit/server/changelog-dialog.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/coach/coach-apply-routes.ts",
+        "src/coach/findings.ts",
+        "src/coach/undo.ts",
+        "src/coach/web.ts"
+      ],
+      "run": ["tests/unit/server/coach-apply-now-2757.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

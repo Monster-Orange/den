@@ -172,3 +172,51 @@ describe("issue 2798: check 750 prints what it saw of activate", () => {
     }
   });
 });
+
+describe("issue 2798: a slow activate that exits 0 still fails check 750", () => {
+  const run = node<Leg>(`
+    const fs = await import("fs");
+    const os = await import("os");
+    const path = await import("path");
+    const g = await import("./gate/750.mjs");
+    const bed = fs.mkdtempSync(path.join(os.tmpdir(), "g750-"));
+    fs.mkdirSync(path.join(bed, "bin"));
+    fs.writeFileSync(path.join(bed, "bin", "den-gate"),
+      "#!/bin/sh\\nsleep 0.1\\n", { mode: 0o755 });
+    const real = Date.now;
+    const d2 = {
+      o: { bed, env: process.env, base: "http://127.0.0.1:1" },
+      hubs: {
+        a: {
+          url: "https://hub.example.test",
+          companies: ["gate-750-x"],
+          group() {},
+          groupSend() {},
+          groupThread() {},
+        },
+      },
+      hubConnect: async () => ({ ok: true }),
+      cli: (args) => {
+        if (args[1] === "activate") {
+          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3000);
+          Date.now = () => real() + 61000;
+        }
+        return { code: 0, all: "" };
+      },
+      agent: () => ({ start() {}, running: async () => 1 }),
+    };
+    const ctx = { den2: async () => d2, log() {}, sleep: async () => {} };
+    const out = await g.hubLeg(ctx);
+    Date.now = real;
+    fs.rmSync(bed, { recursive: true, force: true });
+    process.stdout.write(
+      JSON.stringify({ limit: 0, out, rows: g.hubRows(out) }));
+  `);
+
+  it("fails the leg on the verdict, not the exit code", () => {
+    expect(run.out.activate.code).toBe(0);
+    expect(run.out.activate.why).toBe("slow_activate");
+    expect(run.out.fail).toBe("project");
+    for (const r of run.rows) expect(r.ok).toBe(false);
+  });
+});
