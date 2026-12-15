@@ -2713,6 +2713,8 @@
       "Den hace commit de package.json y package-lock.json y los sube a la rama remota de la rama.",
     "ap.det.den_pin_commit.only":
       "No se hace commit de nada más en la carpeta de la distribución.",
+    "ap.det.persona.copy":
+      "Archivo: tu propia copia de esta persona. Las actualizaciones de Den no la cambian",
     "ap.det.persona.local":
       "Archivo: las personas propias de esta máquina (no se comparten con el proyecto)",
     "ap.det.persona.newFile":
@@ -4086,6 +4088,9 @@
     "co.run.w": "Ejecutando el Coach…",
     "co.run.done": "Listo: el informe del Coach está listo.",
     "co.run.fail": "La ejecución del Coach falló.",
+    "co.tell.w": "Avisando al agente…",
+    "co.tell.done": "Nota enviada",
+    "co.tell.fail": "No se pudo enviar la nota",
     "co.dis.w": "Descartando…",
     "co.dis.done": "Descartado.",
     "co.dis.fail": "No se pudo descartar.",
@@ -4107,6 +4112,43 @@
     "co.f.col.finding": "Hallazgo",
     "co.f.col.agent": "Agente",
     "co.f.col.why": "Por qué lo dice el Coach",
+    "co.im.improve": "Mejorar",
+    "co.im.tell": "Avisar a {agent}",
+    "co.im.told": "Avisando a {agent}. Lo leerá cuando esté libre.",
+    "co.im.tellFail": "No se pudo avisar a {agent}. ¿Está en marcha?",
+    "co.im.allow": "Permitirlo",
+    "co.im.times": "denegado {n} veces",
+    "co.im.refused":
+      "Marca lo que quieras permitir. Al agente se le dirá que deje de pedir lo demás.",
+    "co.im.noAllow": "No se puede permitir aquí: solo un comando se puede.",
+    "co.im.editLabel": "El texto que se añade",
+    "co.ap.done": "Hecho. {agent} lo sigue desde su próximo arranque.",
+    "co.ap.undo": "Deshacer",
+    "co.ap.undoFail": "No se pudo deshacer. Puede que la persona haya cambiado.",
+    "co.unap.w": "Deshaciendo",
+    "co.unap.done": "Deshecho",
+    "co.im.copy":
+      "Guarda tu propia copia de esta persona. Las actualizaciones de Den no cambiarán la copia.",
+    "co.im.next":
+      "{agent} lo sigue desde su próximo arranque.",
+    "co.im.done.pending":
+      "Mejorado {when}. El próximo análisis dirá si la cifra cambió.",
+    "co.im.done.down": "Mejorado {when}. La cifra pasó de {was} a {now}.",
+    "co.im.done.up": "Mejorado {when}. La cifra pasó de {was} a {now}.",
+    "co.im.done.same": "Mejorado {when}. La cifra sigue en {now}.",
+    "co.im.done.cleared": "Mejorado {when}. Ya está por debajo del límite.",
+    "co.ap.change.ask_r12":
+      "Añadir reglas de preguntas claras a la persona de {agent} ({persona}).",
+    "co.ap.change.polling":
+      "Decir a la persona de {agent} ({persona}) que espere los trabajos largos en vez de sondear.",
+    "co.ap.change.denials":
+      "Cambiar lo que la persona de {agent} ({persona}) puede hacer, o lo que pide.",
+    "co.ap.now.ask_r12": "{persona} tiene las instrucciones nuevas.",
+    "co.ap.now.polling": "{persona} tiene las instrucciones nuevas.",
+    "co.ap.now.denials": "{persona} tiene el cambio.",
+    "co.ap.rev.ask_r12": "Sí: edita la persona {persona}.",
+    "co.ap.rev.polling": "Sí: edita la persona {persona}.",
+    "co.ap.rev.denials": "Sí: edita la persona {persona}.",
     "co.ap.apply": "Aplicar",
     "co.ap.proposed": "Cambio propuesto: {change}",
     "co.ap.change.subagent_opus":

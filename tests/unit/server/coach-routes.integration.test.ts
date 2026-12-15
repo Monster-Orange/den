@@ -236,7 +236,7 @@ describe("the Coach's routes on a real server", () => {
     expect(after).toMatch(/^tools: Read, Grep$/m);
   });
 
-  it("issue 110 slice 2: Apply asks from the stored finding, waits, follows its held write, and blocks a second Apply and Dismiss", async () => {
+  it("issue 2757: Apply takes the stored finding, not its stored change, and applies on the one press", async () => {
     const dir = path.join(stateDir, "personas");
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, "opus-user.md");
@@ -295,48 +295,28 @@ describe("the Coach's routes on a real server", () => {
     const before = fs.readFileSync(file, "utf-8");
     const anon = await call("POST", "/api/coach/apply", {}, { id: finding.id });
     expect([401, 403]).toContain(anon.status);
-    const asked = await call("POST", "/api/coach/apply", person.headers, {
+    const noKey = await call("POST", "/api/coach/apply", person.headers, {
       id: finding.id,
     });
-    expect([asked.status, asked.json.state, asked.json.error]).toEqual([
-      202,
-      "waiting",
-      undefined,
-    ]);
-    const id = String(asked.json.approval);
+    expect([noKey.status, noKey.json.code]).toEqual([403, "signin_to_approve"]);
     expect(fs.readFileSync(file, "utf-8")).toBe(before);
-    const waiting = await call("GET", "/api/coach", person.headers);
-    const row = (waiting.json.findings as Record<string, unknown>[]).find(
-      (f) => f.id === finding.id,
-    );
-    expect(row?.applied).toMatchObject({ state: "waiting", approval: id });
-    expect(row?.apply).toEqual({
-      action: "persona_update",
-      args: { id: "opus-user", subagentModel: "sonnet" },
-      change: "Set opus-user's subagent model to Sonnet.",
-      reversible: "Set it back in opus-user's persona.",
-    });
-    const again = await call("POST", "/api/coach/apply", person.headers, {
-      id: finding.id,
-    });
-    expect([again.status, again.json.code]).toEqual([409, "apply_waiting"]);
-    const dismissed = await call("POST", "/api/coach/dismiss", person.headers, {
-      id: finding.id,
-      reason: "not now",
-    });
-    expect(dismissed.json.code).toBe("apply_waiting");
-    const allowed = await call(
+    const applied = await call(
       "POST",
-      `/api/approvals/${id}/decide`,
+      "/api/coach/apply",
       { ...person.headers, "x-den-approve-key": person.approveKey },
-      { decision: "allow" },
+      { id: finding.id },
     );
-    expect([allowed.status, allowed.json.state]).toEqual([200, "done"]);
+    expect([applied.status, applied.json.state]).toEqual([200, "applied"]);
     expect(fs.readFileSync(file, "utf-8")).toMatch(/^subagent_model: sonnet$/m);
     const done = await call("GET", "/api/coach", person.headers);
-    const after = (done.json.findings as Record<string, unknown>[]).find(
+    const row = (done.json.findings as Record<string, unknown>[]).find(
       (f) => f.id === finding.id,
     );
-    expect(after?.applied).toMatchObject({ state: "applied", approval: id });
+    expect(row?.applied).toMatchObject({
+      state: "applied",
+      approval: applied.json.approval,
+      undo: true,
+    });
+    expect(row?.apply).toMatchObject({ action: "persona_update" });
   });
 });
