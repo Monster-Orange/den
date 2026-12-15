@@ -103,6 +103,64 @@ describe("the CLI on the PATH after install (issue 2756)", () => {
     expect(r.link([r.local])).toMatchObject({ state: "linked", file });
   });
 
+  function deadEarlier() {
+    const r = rig();
+    const old = exe(path.join(r.t, "old", "bin", "acme"), "echo old");
+    r.link([r.system], old);
+    fs.rmSync(path.join(r.t, "old"), { recursive: true });
+    return { ...r, dead: path.join(r.system, "acme") };
+  }
+
+  it("replaces its own dead link earlier on the PATH than the folder it would pick (issue 2778)", () => {
+    const r = deadEarlier();
+    expect(r.link([r.system, r.local])).toMatchObject({
+      state: "linked",
+      file: r.dead,
+    });
+    expect(fs.existsSync(path.join(r.local, "acme"))).toBe(false);
+    const ran = spawnSync("acme", [], {
+      cwd: r.t,
+      encoding: "utf-8",
+      env: { PATH: `${r.system}:${r.local}:/usr/bin:/bin` },
+    });
+    expect(ran.stdout).toBe(`acme::${r.t}\n`);
+  });
+
+  it("reports a dead link it can't replace as failed, not as someone else's (issue 2778)", () => {
+    const r = deadEarlier();
+    fs.chmodSync(r.system, 0o555);
+    try {
+      expect(r.link([r.system, r.local])).toMatchObject({
+        state: "failed",
+        file: r.dead,
+      });
+    } finally {
+      fs.chmodSync(r.system, 0o755);
+    }
+  });
+
+  it("leaves a live install's link earlier on the PATH (issue 2778)", () => {
+    const r = rig();
+    const other = exe(path.join(r.t, "other", "bin", "acme"), "echo other");
+    r.link([r.system], other);
+    const file = path.join(r.system, "acme");
+    const before = fs.readFileSync(file, "utf-8");
+    expect(r.link([r.system, r.local])).toMatchObject({ state: "taken", file });
+    expect(fs.readFileSync(file, "utf-8")).toBe(before);
+  });
+
+  it("DEN_CLI_LINK=off writes nothing (issue 2778)", () => {
+    const r = rig();
+    const out = linkCli({
+      cli: "acme",
+      target: r.target,
+      env: { HOME: r.home, PATH: r.local, DEN_CLI_LINK: "off" },
+      systemDirs: [r.system],
+    });
+    expect(out).toEqual({ state: "off" });
+    expect(fs.existsSync(path.join(r.local, "acme"))).toBe(false);
+  });
+
   it("uses a system folder on the PATH when ~/.local/bin isn't on it", () => {
     const r = rig();
     expect(r.link([r.system])).toMatchObject({

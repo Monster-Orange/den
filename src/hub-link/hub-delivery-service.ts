@@ -260,7 +260,9 @@ function startHubNotes(log: (line: string) => void): void {
     last = Date.now();
     try {
       await import("./hub-persona-pane.js")
-        .then((m) => m.refreshHubPersonas())
+        .then((m) =>
+          Promise.allSettled([m.refreshHubPersonas(), m.refreshHubSkills()]),
+        )
         .catch(() => undefined);
       if (!every) return;
       const at = await hubAndToken().catch(() => null);

@@ -237,6 +237,7 @@ describe("the settings inventory (R21)", () => {
         "graph.workspaces",
         "hub_allow_tools",
         "hub_delivery_loop",
+        "hub_skills",
         "hub_delivery_max_queue_days",
         "hub_url",
         "language",
