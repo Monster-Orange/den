@@ -70,6 +70,7 @@ export interface ShellTextRow extends Omit<SettingFieldOptions, "label" | "help"
   maxLength?: number;
   counter?: boolean;
   mono?: boolean;
+  code?: number[];
   autofocus?: boolean;
   form?: ShellForm | null;
   saved?: boolean;

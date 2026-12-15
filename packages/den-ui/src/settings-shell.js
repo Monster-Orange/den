@@ -4,6 +4,7 @@ import { settingFieldHtml, hydrateSettingField } from "./setting-field.js";
 import { listRowHtml } from "./list-row.js";
 import { buttonClass } from "./button.js";
 import { switchHtml } from "./switch.js";
+import { codeInputHtml, wireCodeInput } from "./code-input.js";
 import { askConfirm, dialogHtml, mountDialog } from "./dialog.js";
 import { esc, kitT } from "./strings.js";
 import { icon } from "./icons.js";
@@ -78,6 +79,8 @@ function inputHtml(r) {
       `</select>`
     );
   }
+  if (r.code)
+    return codeInputHtml({ id: `${r.id}-i`, name: r.name ?? r.id, length: r.code.reduce((a, b) => a + b, 0), groups: r.code, required: r.required });
   const type = r.type === "number" ? "number" : r.type === "password" ? "password" : "text";
   const req = r.required ? " required" : "";
   const bounds =
@@ -472,7 +475,7 @@ function formBody(r, lang, act) {
   const off = r.readOnly ? { readOnly: true } : {};
   const fields = (r.rows ?? []).map((f) => fieldHtml({ lang, ...f, ...off, inForm: true }));
   const shown = (r.rows ?? []).filter((f) => f.kind !== "hidden");
-  if (fields.length === 1 && shown.length === 1 && !r.cancel && !lineHtml(r, lang)) return withAct(fields[0], act);
+  if (fields.length === 1 && shown.length === 1 && !shown[0].code && !r.cancel && !lineHtml(r, lang)) return withAct(fields[0], act);
   return fields.join("") + act;
 }
 
@@ -868,6 +871,16 @@ function wireShell(o) {
       if (turns.get(row) === turn) row.removeAttribute("aria-busy");
     }
   };
+  const hydrateCode = (el) => {
+    if (el.dataset.dnHydrated) return;
+    el.dataset.dnHydrated = "1";
+    wireCodeInput(el, { words: { progress: kitT(document.documentElement.lang || "en", "kit.code.progress") } });
+  };
+  const onCodeFocus = (e) => {
+    const el = e.target.closest?.("[data-den-code]");
+    if (el?.closest(sel)) hydrateCode(el);
+  };
+  document.addEventListener("focusin", onCodeFocus);
   const after = (body) => {
     if (!body) return;
     if (o.onChange)
@@ -880,6 +893,7 @@ function wireShell(o) {
         else if (inner.matches(".dn-k-f")) continue;
         else hydrateSettingField(inner, { onSave: (v) => save(row, id, v, inner) });
       }
+    for (const el of body.querySelectorAll("[data-den-code]")) hydrateCode(el);
     reqForms(body);
     segFit(body);
     segRo?.observe(body);
@@ -1462,7 +1476,7 @@ function wireShell(o) {
   const reqForms = (root) => {
     for (const f of root.querySelectorAll?.("form.dn-k-form") ?? []) {
       if (!f.querySelector("[required]")) continue;
-      const ok = [...f.querySelectorAll("[required]")].every((i) => String(i.value).trim() !== "");
+      const ok = [...f.querySelectorAll("[required]")].every((i) => String(i.value).trim() !== "" && !i.validity?.patternMismatch);
       for (const b of f.querySelectorAll('button[type="submit"]:not([formnovalidate])')) {
         b.disabled = !ok;
         b.toggleAttribute("aria-disabled", !ok);
@@ -1529,6 +1543,7 @@ function wireShell(o) {
       document.removeEventListener("dn:pane", onPaneShown);
       document.removeEventListener("dn:open", onPaneShown);
       document.removeEventListener("change", onChangeEv);
+      document.removeEventListener("focusin", onCodeFocus);
       for (const id of [...lives.keys()]) stopLive(id);
       nav.destroy();
     },

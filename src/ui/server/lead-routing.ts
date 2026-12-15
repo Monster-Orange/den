@@ -1,5 +1,6 @@
 import { listRecords, type AgentRecord } from "../../shared/agents/records.js";
 import { getStateDir } from "../../shared/paths.js";
+import { queueLine } from "../../hub-link/queued-line.js";
 
 export const LEAD_ROLES: readonly string[] = ["lead", "orchestrator"];
 
@@ -84,13 +85,13 @@ export async function tellRepoLead(
   return lead ? tellLead(lead, text) : false;
 }
 
-export async function tellLead(lead: string, text: string): Promise<boolean> {
+export async function tellLead(
+  lead: string,
+  text: string,
+  o: { stateDir?: string; relay?: Parameters<typeof queueLine>[3] } = {},
+): Promise<boolean> {
   try {
-    const [{ webDeps }, ops] = await Promise.all([
-      import("../../agents/agent-routes.js"),
-      import("../../agents/agent-ops.js"),
-    ]);
-    return await ops.typeIntoAgent(webDeps(), lead, text);
+    return await queueLine(o.stateDir ?? getStateDir(), lead, text, o.relay);
   } catch {
     return false;
   }

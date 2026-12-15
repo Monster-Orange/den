@@ -192,6 +192,7 @@ export interface TellDeps {
   state: () => Promise<"missing" | "stopped" | "busy" | "idle">;
   type: (text: string) => Promise<boolean>;
   dialog?: () => Promise<boolean>;
+  queue?: (text: string) => Promise<boolean>;
   held?: () => void;
   cleared?: () => void;
   waitMs: number;
@@ -220,7 +221,12 @@ export async function tellBack(
       return s;
     }
     const dialog = d.dialog ? await d.dialog().catch(() => true) : false;
-    if (!dialog && (s === "idle" || now() >= until)) {
+    const late = !dialog && s !== "idle" && now() >= until;
+    if (late && d.queue && (await d.queue(safeLine(text)))) {
+      clear();
+      return "told";
+    }
+    if (!dialog && (s === "idle" || (late && !d.queue))) {
       if (await d.type(safeLine(text))) {
         clear();
         return "told";

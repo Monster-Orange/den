@@ -62,6 +62,8 @@
     "./dialog-contract": "./src/dialog-contract.js",
     "./list-row": "./src/list-row.js",
     "./list-row.css": "./src/list-row.css",
+    "./code-input": "./src/code-input.js",
+    "./code-input.css": "./src/code-input.css",
     "./preview": "./src/preview.js",
     "./preview-frame": "./src/preview-frame.js",
     "./filter-bar": "./src/filter-bar.js",
