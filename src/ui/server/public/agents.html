@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="/kit/fonts.css" />
     <link rel="stylesheet" href="/kit/tokens.css" />
     <link rel="stylesheet" href="/kit/base.css" />
+    <link rel="stylesheet" href="/kit/tabs.css" />
     <link rel="stylesheet" href="/theme.css" id="theme-css" />
     <link rel="stylesheet" href="/persona-ui.css" />
     <link rel="stylesheet" href="/vendor/xterm.css" />
@@ -1324,17 +1325,11 @@
         border-radius: 0;
         background: none;
       }
-      .aglc .agby {
+      .agl .agby {
         display: flex;
-        flex: none;
         width: fit-content;
-        max-width: calc(100% - 24px);
+        max-width: 100%;
         margin: 8px auto 2px;
-      }
-      @media (pointer: coarse) {
-        .aglc .agby button {
-          min-height: 44px;
-        }
       }
       /* Issue 750: a line's button (Connect Den Hub, Open Hub, Try again). */
       .agnote .den-btn {
@@ -1572,9 +1567,10 @@
           </div>
         </div>
         <div class="act">
-          <div class="seg" role="group" aria-label="Layout" data-layouts>
+          <div class="den-tabs" data-den-tabs="switch" data-size="auto" data-layouts><div class="den-tabs-row" role="group" aria-label="Layout">
             <button
               type="button"
+              class="den-tab"
               data-layout="focus"
               aria-pressed="true"
               aria-keyshortcuts="Control+Shift+1"
@@ -1583,6 +1579,7 @@
             </button>
             <button
               type="button"
+              class="den-tab"
               data-layout="tabs"
               aria-pressed="false"
               aria-keyshortcuts="Control+Shift+2"
@@ -1591,13 +1588,14 @@
             </button>
             <button
               type="button"
+              class="den-tab"
               data-layout="tile"
               aria-pressed="false"
               aria-keyshortcuts="Control+Shift+3"
             >
               Tile
             </button>
-          </div>
+          </div></div>
           <span class="agsplit">
             <button type="button" class="den-btn primary" id="ag-start">
               + Start agent
@@ -1616,7 +1614,6 @@
       </div>
       <div class="agx" id="agx">
         <div class="aglc" id="aglc">
-          <div id="agby"></div>
           <div
             class="agl"
             id="agl"

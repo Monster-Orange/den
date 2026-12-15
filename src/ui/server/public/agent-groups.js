@@ -82,14 +82,14 @@ export function viewSwitchHtml(read, by, t) {
   const offered = groupsOffered(read);
   const shown = by === "group" && !offered ? "need" : by;
   const b = (k) =>
-    `<button type="button" data-by="${k}" aria-pressed="${shown === k}">${esc(t(`ag.by.${k}`))}</button>`;
+    `<button type="button" class="den-tab" data-by="${k}" aria-pressed="${shown === k}">${esc(t(`ag.by.${k}`))}</button>`;
   return (
-    `<div class="seg agby" role="group" aria-label="${esc(t("ag.by.label"))}" data-by-switch>` +
+    `<div class="den-tabs agby" data-den-tabs="switch" data-size="auto"><div class="den-tabs-row" role="group" aria-label="${esc(t("ag.by.label"))}" data-by-switch>` +
     b("need") +
     b("project") +
     b("mine") +
     (offered ? b("group") : "") +
-    `</div>`
+    `</div></div>`
   );
 }
 

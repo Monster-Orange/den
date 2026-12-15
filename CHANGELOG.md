@@ -4,7 +4,18 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.114] - unreleased
+## [0.4.115] - unreleased
+
+### Fixed
+
+- The Agents page's view switch and its Focus/Tabs/Tile row, and the Terminal/Coach tabs on the server agent's page, now match their approved designs (issue 2869).
+- Setting the agents' commit name or email in your own settings no longer drops the signing key your organisation's config sets (issue 2868). The two blocks are now merged key by key, so the key in force stays the same and agents' commits stay Verified; your own signing key, `signing: on` or `signing: off` wins over the organisation's.
+
+### Removed
+
+- The Agents list no longer has a Standing view (issue 2435). The switch is Need, Project, My order and, with a Hub group, Group; a saved Standing choice opens Need. Agents that stay standing keep their identity, rotation and point of contact, and each project's point of contact is still set from its page.
+
+## [0.4.114] - 2026-12-15
 
 ### Added
 
@@ -29,10 +40,6 @@ config and manifest changes a distribution must make to move to it under
 - An agent's commits keep the git name and email of the repo or the person unless `agents.git` or `agents.github` sets one (issue 2853). 0.4.113 forced a placeholder email on them, so GitHub showed them as Unverified on an install whose agents' key is on the person's account. The agents' key still signs them, and an agent still never signs with the person's key. Saving `agents.git.name` or `agents.git.email` now says it applies when an agent next starts, and names the running agents to restart. An agent started on 0.4.113 keeps the placeholder until you stop and resume it.
 - Hub comments, approvals and finished watches reach an idle agent at once again (issue 2790). A change of the agent's that was waiting for your Allow held every one of them, for hours. A permission or trust dialog, a pause, a busy turn and your draft still hold them.
 - Resume is always offered when an agent has a conversation to resume (issue 2852). A rotation that is due no longer hides or refuses it: Resume continues the same conversation, from the page and `agents resume`, and the rotation counts again from there instead of taking the agent back at once. A second button, "Start fresh from handoff", sits beside it. An agent with no conversation, or a runtime that cannot resume, still has no Resume.
-
-### Removed
-
-- The Agents list no longer has a Standing view (issue 2435). The switch is Need, Project, My order and, with a Hub group, Group; a saved Standing choice opens Need. Agents that stay standing keep their identity, rotation and point of contact, and each project's point of contact is still set from its page.
 
 ## [0.4.113] - 2026-12-15
 
