@@ -1872,9 +1872,9 @@ export function edgeProofLines(
   leased: () => string | null = () =>
     serverLease(getDistRoot()) ? leaseDir() : null,
 ): { lines: string[]; check?: OnboardCheck } {
-  const held = leased();
-  if (held) {
-    const ok = !!readEdgeProof(held) && proofIsCurrent(held);
+  const leasedDir = leased();
+  if (leasedDir) {
+    const ok = !!readEdgeProof(leasedDir) && proofIsCurrent(leasedDir);
     return {
       lines: [
         "",
