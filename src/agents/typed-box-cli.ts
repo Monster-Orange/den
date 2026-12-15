@@ -213,6 +213,7 @@ export async function settleOwnText(
   if (
     onlyOurs(said, left.text) &&
     notAnEcho &&
+    !left.covered &&
     nothingNewUnder &&
     !o.held?.()
   ) {
