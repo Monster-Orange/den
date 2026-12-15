@@ -112,7 +112,14 @@ function fitScope(root, top, lang) {
     tipSearch();
     versionRow(root, top);
   }
-  if (typeof ResizeObserver === "function") ro = new ResizeObserver(fit);
+  let queued = 0;
+  if (typeof ResizeObserver === "function")
+    ro = new ResizeObserver(() => {
+      queued ||= requestAnimationFrame(() => {
+        queued = 0;
+        fit();
+      });
+    });
   fit();
   if (ro) {
     ro.observe(top);

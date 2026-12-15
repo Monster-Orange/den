@@ -33,15 +33,29 @@ async function mount(width: number, names: Names | null): Promise<Page> {
     viewport: { width, height: 800 },
     reducedMotion: "reduce",
   });
+  await ctx.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { pageErrors: string[] }).pageErrors = seen;
+    window.addEventListener("error", (e) => void seen.push(e.message));
+  });
   const p = await ctx.newPage();
   await p.route("http://den.test/**", async (r) => {
     const url = new URL(r.request().url());
     const kit = kitAsset(url.pathname);
     if (kit) return r.fulfill(kit);
-    if (url.pathname === "/page-frame/ui/shell.js")
+    const script = /^\/page-frame\/ui\/(shell|page-token)\.js$/.exec(
+      url.pathname,
+    );
+    if (script)
       return r.fulfill({
         contentType: "text/javascript; charset=utf-8",
-        path: path.join(process.cwd(), "src", "page-frame", "ui", "shell.js"),
+        path: path.join(
+          process.cwd(),
+          "src",
+          "page-frame",
+          "ui",
+          `${script[1]}.js`,
+        ),
       });
     if (url.pathname === "/api/settings")
       return r.fulfill({
@@ -470,6 +484,26 @@ describe("2749 design check: nothing in the top bar shows cut", () => {
       return b.width > 1 && b.height > 1 && b.left >= 0 && b.right <= 390;
     });
     expect(shown).toBe(true);
+    await p.context().close();
+  });
+
+  it("fitting raises no page error as the window changes width", async () => {
+    if (!browser) return;
+    const p = await mount(1280, { company: COMPANY, project: PROJECT });
+    for (const width of [1024, 960, 800, 390, 720, 1024, 1280]) {
+      await p.setViewportSize({ width, height: 800 });
+      await p.evaluate(
+        () =>
+          new Promise((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(done)),
+          ),
+      );
+    }
+    expect(
+      await p.evaluate(
+        () => (window as unknown as { pageErrors: string[] }).pageErrors,
+      ),
+    ).toEqual([]);
     await p.context().close();
   });
 });
