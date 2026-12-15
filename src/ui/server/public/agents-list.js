@@ -288,14 +288,17 @@ function projectViewHtml(shown, running, stopped, need, none) {
     .map((ws) => ({
       ws,
       rows: need(running.filter((s) => s.workspace === ws)),
-    }))
-    .filter((g) => g.rows.length > 0);
+    }));
   return groups.length || stopped.length
     ? groups
         .map(
           (g, i) =>
-            `<div class="wsg" data-ws="${esc(g.ws)}" data-sort-list="project:${esc(g.ws)}"${pcAttr(g.ws)} role="group" aria-labelledby="agp-${i}"><div class="wsh"><span id="agp-${i}">${wsLinkHtml(g.ws)}</span><span>${esc(g.rows.length)}</span></div>` +
-            g.rows.map((r) => rowHtml(r)).join("") +
+            `<div class="wsg" data-ws="${esc(g.ws)}" data-sort-list="project:${esc(g.ws)}"${pcAttr(g.ws)} role="group" aria-labelledby="agp-${i}"><div class="wsh"><span id="agp-${i}">${wsLinkHtml(g.ws)}</span><span data-count>${esc(g.rows.length)}</span></div>` +
+            (g.rows.length
+              ? g.rows.map((r) => rowHtml(r)).join("")
+              : stopped.some((s) => s.workspace === g.ws)
+                ? ""
+                : `<div class="none" data-none>${esc(t("ag.none"))}</div>`) +
             `</div>`,
         )
         .join("") + stoppedGroupHtml(stopped)
