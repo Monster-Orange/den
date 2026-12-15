@@ -18,7 +18,7 @@ beforeAll(async () => {
   fs.mkdirSync(path.dirname(user), { recursive: true });
   fs.writeFileSync(
     user,
-    "server_log:\n  slow_request_ms: 300\n  event_loop_lag_ms: 300\n",
+    "server_log:\n  slow_request_ms: 300\n  event_loop_lag_ms: 2000\n",
   );
 }, 60_000);
 
@@ -115,16 +115,13 @@ describe("issue 1681: the server names a slow request and a blocked event loop",
   });
 
   it("a short block logs no lag line; a long one logs one", async () => {
-    fs.writeFileSync(
-      path.join(s!.tmp, "dist", "config", "local", "user.yml"),
-      "server_log:\n  slow_request_ms: 300\n  event_loop_lag_ms: 2000\n",
-    );
+    const before = lagLines().length;
     await s!.req("GET", "/api/_den/block?ms=20");
     await new Promise((r) => setTimeout(r, 1200));
-    expect(lagLines()).toEqual([]);
+    expect(lagLines().slice(before)).toEqual([]);
     await s!.req("GET", "/api/_den/block?ms=3500");
     await new Promise((r) => setTimeout(r, 1200));
-    const lines = lagLines();
+    const lines = lagLines().slice(before);
     expect(lines).toHaveLength(1);
     const ms = Number(/blocked for (\d+) ms/.exec(lines[0])![1]);
     expect(ms).toBeGreaterThanOrEqual(3000);

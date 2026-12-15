@@ -13,59 +13,14 @@ const esc = (s) =>
       ],
   );
 
-async function showProject(name) {
-  if (!name) return;
-  const release = window.denShell?.holdDots?.(null);
-  try {
-    await window.denShell.api("POST", "/api/scope", { scope: name });
-    await (await import("/page-frame/ui/header.js")).refreshWorkspacePill();
-  } finally {
-    release?.();
-  }
-}
-
-export async function projectRetired(res) {
-  const name = res?.deactivated;
-  if (!name) return;
-  const sh = window.denShell;
-  await showProject(res.slug ?? res.focus).catch(sh.errorToast);
-  sh.toastAction(
-    sh.t("pj.retired", { name }),
-    sh.t("toast.undo"),
-    () =>
-      turnOnProject(name, "use")
-        .then(() => showProject(name))
-        .then(() => location.reload())
-        .catch(sh.errorToast),
-    15000,
-  );
-}
-
-export async function turnOnProject(name, action, button) {
-  const release = window.denShell?.holdDots?.(button);
-  try {
-    const res = await fetch("/api/workspaces", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, action }),
-    });
-    await projectRetired(await res.json());
-  } finally {
-    release?.();
-  }
-}
-
 export async function askDelete(ws, { others = [], agents, onAnswer } = {}) {
   const dT = (k, v) => window.denShell?.t?.(k, v) ?? k;
   const file = await fetch("/api/workspaces")
     .then((r) => r.json())
     .catch(() => null);
   const rest = file?.focus === ws ? others.filter((w) => w !== ws) : [];
-  const real = rest.filter((w) => w !== "default");
-  const offerDefault =
-    rest.includes("default") &&
-    (real.length > 0 || file.active.includes("default"));
-  const next = offerDefault ? [...real, "default"] : real;
+  const on = (w) => Number(file.active.includes(w));
+  const next = [...rest].sort((a, b) => on(b) - on(a));
   const empty =
     !agents && !Object.keys(file?.workspaces?.[ws]?.services ?? {}).length;
   const pick = next.length
