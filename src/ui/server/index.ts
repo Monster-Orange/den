@@ -737,10 +737,9 @@ import { mayWriteSessions } from "../../sign-in/session-writes.js";
 import {
   cliCommand,
   cliPrefix,
-  isIpLiteral,
   machineLabel,
-  sshCommand,
-  sshLogin,
+  sshBlock,
+  sshMachineName,
   sshTarget,
   sshUser,
 } from "../../shared/cli-command.js";
@@ -2886,15 +2885,17 @@ function sendSignedOut(
   const local =
     host === `localhost:${PORT}` &&
     isLoopbackAddress(req.socket?.remoteAddress);
-  const ssh = sshTargetOf(req);
   const user = sshUserNow();
   const gh = githubSignin();
   const g = checkRequest(req, GUARD, product().cli, product().title);
+  const ssh =
+    g.via === "edge" ? sshMachineName(os.hostname()) : sshTargetOf(req);
   const remote = g.beyond ?? !isLoopbackAddress(req.socket?.remoteAddress);
   const methods = signinMethods({
     github: gh,
     signedInBrowser: personBrowserSignedIn(),
     remote,
+    foreign: "foreign" in g && g.foreign === true,
     firstRun: !FIRST_RUN.done(),
     terminal: cmd,
     restart: cliCommand(bin, "web", "restart"),
@@ -2914,12 +2915,7 @@ function sendSignedOut(
       ...adoptOffer(req),
       ...(local ? { local: true, up: cliCommand(bin, "web", "up") } : {}),
       machine: machineName(),
-      ssh: {
-        target: ssh,
-        user,
-        name: !isIpLiteral(ssh),
-        login: sshCommand(sshLogin(ssh, user), cmd),
-      },
+      ssh: sshBlock(ssh, user, cmd),
       github: {
         state: gh.state,
         owner: cliCommand(bin, "web", "owner", "link"),
@@ -10834,10 +10830,8 @@ void CRASH_GATE.then(() => {
         m.startGateNotices({
           store: gates,
           docker: realDocker(),
-          relay: async (dv) =>
-            (await import("../../hub-link/hub-delivery-service.js")).relayMessage(dv),
           bell: (n) => void notificationDeps().store.add(n),
-          ...gateHolderDeps(),
+          ...gateHolderDeps(deliveryHeldIds),
           log: (l) => serverLog(`  ${l}`, "warn"),
         }),
       );
