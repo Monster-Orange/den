@@ -208,6 +208,30 @@ const skip = () =>
 
 describe("the agents page's list", () => {
   for (const engine of ENGINES)
+    it(`${engine}: a view pressed with the keyboard keeps focus on its button (issue 2795)`, async () => {
+      if (skip()) return;
+      const p = await open(engine, 1280, "project");
+      try {
+        for (const view of ["group", "need"]) {
+          const button = `[data-by-switch] button[data-by="${view}"]`;
+          await p.focus(button);
+          await p.keyboard.press("Enter");
+          await p.waitForSelector(`${button}[aria-pressed="true"]:enabled`);
+          expect(
+            await p.evaluate(() => {
+              const at = document.activeElement as HTMLElement | null;
+              return {
+                inSwitch: !!at?.closest("#agby"),
+                by: at?.dataset.by ?? null,
+              };
+            }),
+          ).toEqual({ inSwitch: true, by: view });
+        }
+      } finally {
+        await p.context().close();
+      }
+    }, 120_000);
+  for (const engine of ENGINES)
     it(`${engine}: Other groups stays open across a reload, under its own key (issue 2293)`, async () => {
       if (skip()) return;
       const p = await open(engine, 1280, "group");
