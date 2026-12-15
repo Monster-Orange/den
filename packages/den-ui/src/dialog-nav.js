@@ -379,6 +379,33 @@ const bold = (text, q) => {
     ? esc(text)
     : `${esc(text.slice(0, i))}<b>${esc(text.slice(i, i + q.length))}</b>${esc(text.slice(i + q.length))}`;
 };
+const UNSPACED = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+const atWord = (text, q) => {
+  const t = lower(text);
+  for (let i = t.indexOf(q); i >= 0; i = t.indexOf(q, i + 1))
+    if (!i || UNSPACED.test(q[0]) || !/[\p{L}\p{N}]/u.test(t[i - 1])) return true;
+  return false;
+};
+const lead = (q, name, rest) => (!q ? 0 : atWord(name, q) ? 2 : atWord(rest, q) ? 1 : 0);
+function byLead(list) {
+  const rows = [...list.querySelectorAll(".dn-row")];
+  rows.forEach((r, i) => (r._dnAt ??= i));
+  const runs = [];
+  for (const r of rows) {
+    const run = runs.at(-1);
+    let next = run?.at(-1).nextElementSibling;
+    while (next?.matches(".dn-hit")) next = next.nextElementSibling;
+    if (next === r) run.push(r);
+    else runs.push([r]);
+  }
+  for (const run of runs) {
+    const mark = document.createComment("");
+    run[0].before(mark);
+    const sorted = [...run].sort((a, b) => b._dnLead - a._dnLead || a._dnAt - b._dnAt);
+    const groups = sorted.map((r) => [r, ...(r._dnHits ?? [])]);
+    mark.replaceWith(...groups.flat());
+  }
+}
 const phone = () => window.matchMedia("(max-width: 600px)").matches;
 const fire = (root, name, detail) =>
   root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
@@ -399,6 +426,8 @@ function search(root, raw) {
     const pane = paneEl(root, r.dataset.pane);
     const label = r.querySelector(".dn-row-t") ?? r;
     const title = r.dataset.title ?? (r.dataset.title = label.textContent);
+    r._dnLead = 0;
+    r._dnHits = [];
     if (!q) {
       r.hidden = false;
       label.textContent = title;
@@ -412,8 +441,11 @@ function search(root, raw) {
         .filter((e) => !seen.has(e.dataset.entry))
         .map((e) => ({ e, id: e.dataset.entry, label: entryLabel(e) }))
         .filter(({ e, label }) => label && lower(`${label} ${entryHelp(e)}`).includes(q))
-        .map(({ e, id, label }) => ({ id, label, more: Boolean(e.closest(".dn-k-morebox")) })),
+        .map(({ e, id, label }) => ({ id, label, terms: entryHelp(e), more: Boolean(e.closest(".dn-k-morebox")) })),
     ];
+    for (const e of hits) e.lead = lead(q, e.label, e.terms);
+    hits.sort((a, b) => b.lead - a.lead);
+    r._dnLead = Math.max(lead(q, title, pane?.dataset.terms), ...hits.map((e) => e.lead));
     const self = lower(title).includes(q) || lower(pane?.dataset.terms).includes(q);
     r.hidden = !self && !hits.length;
     label.innerHTML = bold(title, q);
@@ -441,8 +473,10 @@ function search(root, raw) {
       }
       after.after(a);
       after = a;
+      r._dnHits.push(a);
     }
   }
+  byLead(list);
   for (const c of list.querySelectorAll(".dn-cap")) c.hidden = Boolean(q);
   if (list.matches(".dn-tree")) any = treeFilter(list, q) || any;
   if (none) {

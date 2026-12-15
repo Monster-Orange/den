@@ -48,8 +48,8 @@ const toggle = (id, label, more) => ({ kind: "toggle", id, label, value: false, 
 const spec = () => ({
   kind: "settings", title: "Settings", base: "/", closeHref: "/", current: "server",
   panes: [
-    { id: "server", title: "Server", rows: [toggle("shown", "Zebra shown"), ...Array.from({ length: 8 }, (_, i) => toggle("rare-" + i, "Zebra rare " + i, true))] },
-    { id: "other", title: "Other", rows: [toggle("plain", "Plain")] },
+    { id: "server", title: "Server", rows: [toggle("shown", "Zebra shown"), ...Array.from({ length: 8 }, (_, i) => toggle("rare-" + i, "Zebra rare " + i, true)), toggle("shots", "Report shots")] },
+    { id: "other", title: "Other", rows: [toggle("plain", "Plain"), toggle("ssh", "ssh port")] },
   ],
 });
 window.shell = mountSettingsShell({ kind: "settings", src: async () => spec() });
@@ -106,6 +106,39 @@ for (const engine of ["chromium", "webkit"])
       await p.locator('a[data-entry="rare-7"]').click();
       await rare(p).waitFor({ state: "visible" });
       expect(await button(p).getAttribute("aria-expanded")).toBe("true");
+      await p.context().close();
+    }, 60_000);
+
+    it("puts rows that start a word with the search first, and puts the sections back after", async () => {
+      const b = browsers[engine];
+      if (!b) return;
+      const p = await openPage(b, 1280);
+      const order = () =>
+        p.locator("a[data-pane]").evaluateAll((all) =>
+          all.map((a) => (a as unknown as { dataset: Record<string, string> }).dataset),
+        ).then((all) => all.map((d) => d.entry ?? d.pane));
+      const before = await order();
+      await p.getByRole("searchbox").fill("port");
+      expect(await order()).toEqual(["other", "ssh", "server", "shots"]);
+      await p.getByRole("searchbox").fill("");
+      expect(await order()).toEqual(before);
+      await p.context().close();
+    }, 60_000);
+
+    it("outlines the row a pick lands on", async () => {
+      const b = browsers[engine];
+      if (!b) return;
+      const p = await openPage(b, 1280);
+      await p.getByRole("searchbox").fill("zebra");
+      await p.locator('a[data-entry="rare-7"]').click();
+      await rare(p).waitFor({ state: "visible" });
+      const outline = await rare(p).evaluate((el) => {
+        const w = el.ownerDocument.defaultView as unknown as {
+          getComputedStyle(e: unknown): { outlineStyle: string };
+        };
+        return w.getComputedStyle(el).outlineStyle;
+      });
+      expect(outline).toBe("solid");
       await p.context().close();
     }, 60_000);
 
