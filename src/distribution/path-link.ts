@@ -45,8 +45,7 @@ function linkedTo(file: string): string | null {
   }
 }
 
-const there = (file: string) =>
-  !!fs.lstatSync(file, { throwIfNoEntry: false });
+const there = (file: string) => !!fs.lstatSync(file, { throwIfNoEntry: false });
 
 function sameFile(a: string, b: string): boolean {
   try {
@@ -122,4 +121,24 @@ export function cliLinkLine(
     case "off":
       return null;
   }
+}
+
+const shim = (dir: string, cli: string) => path.join(dir, "bin", cli);
+
+export function linkInstall(
+  where: CliLinkWhere | undefined,
+  cli: string,
+  dir: string,
+): { command?: CliLinkResult } {
+  return where
+    ? { command: linkCli({ ...where, cli, target: shim(dir, cli) }) }
+    : {};
+}
+
+export function linkInstallLine(
+  r: CliLinkResult | undefined,
+  cli: string,
+  dir: string,
+): string | null {
+  return r ? cliLinkLine(r, cli, shim(dir, cli)) : null;
 }

@@ -16,8 +16,8 @@ import { plural } from "../shared/plural.js";
 import { DEFAULT_PORT } from "../shared/constants.js";
 import { pickFreePort } from "../edge/port-pick.js";
 import {
-  cliLinkLine,
-  linkCli,
+  linkInstall,
+  linkInstallLine,
   type CliLinkResult,
   type CliLinkWhere,
 } from "./path-link.js";
@@ -552,16 +552,6 @@ export async function createResult(
   portOpts: CreatePortOptions & CreateOrgOptions = {},
 ): Promise<CreateJson> {
   const cli = args.cli ?? args.name;
-  const command = (dir: string): Pick<CreateJson, "command"> =>
-    portOpts.link
-      ? {
-          command: linkCli({
-            ...portOpts.link,
-            cli,
-            target: path.join(dir, "bin", cli),
-          }),
-        }
-      : {};
   const next = (dir: string, org?: string | null): string[] => [
     `cd ${cdPathFor(cwd, dir)}`,
     "npm install",
@@ -587,7 +577,7 @@ export async function createResult(
         existed: true,
         port: configuredWebPort(args.dir, args.name),
         next: next(args.dir),
-        ...command(args.dir),
+        ...linkInstall(portOpts.link, cli, args.dir),
       };
     if (
       fs.existsSync(args.dir) &&
@@ -648,7 +638,7 @@ export async function createResult(
       githubOrg: githubOrg ?? null,
       ...(args.hubUrl ? { hub: args.hubUrl } : {}),
       next: next(args.dir, githubOrg ?? null),
-      ...command(args.dir),
+      ...linkInstall(portOpts.link, cli, args.dir),
     };
   } catch (e) {
     const error = (e as Error).message;
@@ -839,9 +829,7 @@ export async function runCreate(
         ? `GitHub org: ${r.githubOrg} (web.allowed_github_org: its members connect their GitHub account to their own instance).`
         : `GitHub org: not known. Set web.allowed_github_org in config/${args.name}.yml, or pass --github-org <org>, so your team can connect GitHub from the browser.`,
     );
-  const linked =
-    r.command &&
-    cliLinkLine(r.command, r.cli!, path.join(dir, "bin", r.cli!));
+  const linked = linkInstallLine(r.command, r.cli!, dir);
   if (linked) console.log(linked);
   console.log("");
   console.log("Next:");
