@@ -129,9 +129,9 @@ function resumeBaseOf(
 ): number | undefined {
   const s = readRotation(files);
   if (!s?.resumedByPerson || tokens <= 0) return started ?? undefined;
-  if (s.resumeBase === undefined)
-    writeRotation(files, { ...s, resumeBase: tokens });
-  return s.resumeBase ?? tokens;
+  const base = Math.min(s.resumeBase ?? tokens, tokens);
+  if (base !== s.resumeBase) writeRotation(files, { ...s, resumeBase: base });
+  return base;
 }
 
 function markStandingTrigger(

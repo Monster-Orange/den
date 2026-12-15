@@ -258,6 +258,11 @@ export function launchRotation(
 export function countAgain(filesDir: string): void {
   const s = readRotation(filesDir);
   if (!s) return;
+  if (fs.existsSync(handoffFile(filesDir)))
+    archiveHandoff(
+      filesDir,
+      `${new Date().toISOString().replace(/[:.]/g, "-")}-${s.conversation ?? "conversation"}`,
+    );
   writeRotation(filesDir, {
     ...(s.conversation !== undefined ? { conversation: s.conversation } : {}),
     compactions: 0,
@@ -332,6 +337,7 @@ export function markDue(
   const s = readRotation(filesDir);
   if (!s || s.due || (s.after === 0 && !isStandingTrigger(reason)))
     return false;
+  if (reason === "pr-merged" && s.resumedByPerson) return false;
   if (conversation && s.conversation && s.conversation !== conversation)
     return false;
   writeRotation(filesDir, { ...s, due: reason, dueAt: now.toISOString() });
