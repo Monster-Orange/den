@@ -18,7 +18,7 @@ import {
   type HubTokenRotation,
 } from "./hub.js";
 import { denUrlRefusal } from "./hub-den-url.js";
-import { readOrgView, type Org } from "../projects/org.js";
+import { keepHubCompanyName, readOrgView, type Org } from "../projects/org.js";
 import { recordAction } from "../logs-audit/audit.js";
 import {
   AGENT_GRANT_NOTE_SUBJECT,
@@ -829,6 +829,7 @@ export class HubConnect {
       });
     if (leaving && !sameSlot(leaving, stored))
       await this.deps.forget(leaving).catch(() => undefined);
+    keepHubCompanyName(grant.company?.name);
     const company = grant.company?.slug || grant.company?.name || undefined;
     let rebound = true;
     if (this.deps.rebind)
@@ -951,6 +952,7 @@ export class HubConnect {
       }
     }
     await this.deps.forget(cfg).catch(() => undefined);
+    keepHubCompanyName(undefined);
     forgetHubToken(undefined, Date.now(), { now: true });
     const user = this.deps.readUser();
     const hub = {
