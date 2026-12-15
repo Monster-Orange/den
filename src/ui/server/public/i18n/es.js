@@ -1,5 +1,32 @@
 (function (m) {
   m.es = {
+    "set.layout.chooseSkills": "Elegir habilidades ({n})",
+    "set.layout.terminals": "Terminales y registros",
+    "set.layout.health": "Estado y velocidad",
+    "set.layout.crash": "Tras un fallo",
+    "set.layout.reports": "Informes y avisos",
+    "set.layout.other": "Otros",
+    "set.layout.atOnce": "Cuántas a la vez",
+    "set.layout.machines": "Otras máquinas",
+    "set.layout.today": "Hoy",
+    "set.layout.holdBack": "Cuándo retener una ejecución",
+    "set.layout.order": "Orden y prioridad",
+    "set.layout.timeLimits": "Límites de tiempo",
+    "set.layout.runtimes": "Entornos de ejecución",
+    "set.layout.howMany": "Cuántos",
+    "set.layout.changes": "Qué pueden cambiar sin preguntar",
+    "set.layout.skills": "Habilidades y personas",
+    "set.layout.github": "GitHub",
+    "set.layout.signIn": "Inicio de sesión y otras instalaciones",
+    "set.layout.fresh": "Conversaciones nuevas",
+    "set.layout.restarts": "Reinicios",
+    "set.layout.timing": "Tiempos y límites",
+    "setc.updates": "Actualizaciones",
+    "setc.updates.d": "Cuándo se actualiza Den.",
+    "setc.tests": "Pruebas",
+    "setc.tests.d": "Dónde y cuándo se ejecutan las pruebas de los agentes.",
+    "setc.github": "GitHub",
+    "setc.github.d": "Cómo vigila Den GitHub para sus agentes.",
     "busy.undoW": "Deshaciendo…",
     "busy.undoS": "Deshecho.",
     "busy.undoF": "No se pudo deshacer.",
@@ -1161,9 +1188,9 @@
     "set.server.update_check": "Comprobaciones de versión",
     "set.server.update_check.d":
       "De dónde viene la opción Versiones nuevas, y cuándo __DEN_TITLE__ buscó una versión nueva por última vez y cuándo vuelve a buscar.",
-    "set.ui.suFrom.user": "Elegido por ti (config/local/user.yml)",
+    "set.ui.suFrom.user": "Elegido por ti",
     "set.ui.suFrom.dist":
-      "De la configuración de la distribución; se copia a config/local/user.yml en el próximo arranque",
+      "De la configuración compartida; se aplica en el próximo arranque",
     "set.ui.suFrom.default": "El valor por defecto: Preguntar",
     "set.ui.ucOff": "Las comprobaciones están desactivadas",
     "set.ui.ucNone": "Aún sin comprobar",
@@ -1229,7 +1256,7 @@
     "set.server.github_watch_interval":
       "Vigilancia de GitHub: primer intervalo, en segundos",
     "set.server.github_watch_interval.d":
-      "Cada cuánto el único vigilante de GitHub de __DEN_TITLE__ mira las solicitudes de cambios y las ejecuciones que vigilan los agentes (MCP github_watch). Se duplica mientras nada cambia y vuelve a empezar cuando algo cambia. __DEN_CLI__ config github.watch_interval_seconds=60",
+      "Cada cuánto el único vigilante de GitHub de __DEN_TITLE__ mira las solicitudes de cambios y las ejecuciones que vigilan los agentes. Se duplica mientras nada cambia y vuelve a empezar cuando algo cambia. __DEN_CLI__ config github.watch_interval_seconds=60",
     "set.server.github_watch_max_interval":
       "Vigilancia de GitHub: intervalo más largo, en segundos",
     "set.server.github_watch_max_interval.d":
@@ -1271,10 +1298,10 @@
       "Cuánto esperan las herramientas de Den de un agente a que __DEN_TITLE__ diga que es esta instalación antes de rechazar una llamada. Un __DEN_TITLE__ ocupado responde tarde; una respuesta tardía también vale. La siguiente llamada vuelve a comprobarlo. __DEN_CLI__ config web.tools_probe_seconds=30",
     "set.server.start_wait": "Espera al arrancar, en segundos",
     "set.server.start_wait.d":
-      "Cuánto espera `web up` a que __DEN_TITLE__ esté listo antes de decir que no arrancó. Un arranque que falla termina la espera enseguida. __DEN_CLI__ config web.start_wait_seconds=120",
+      "Cuánto se espera, al arrancar __DEN_TITLE__, a que esté listo antes de decir que no arrancó. Un arranque que falla termina la espera enseguida. __DEN_CLI__ config web.start_wait_seconds=120",
     "set.server.gate_cpu": "Pruebas unitarias a la vez, en esta máquina",
     "set.server.gate_cpu.d":
-      "Cuántas ejecuciones de pruebas unitarias (`gate run --kind cpu`) comparten esta máquina. Las pruebas unitarias y las de navegador esperan en colas separadas. Cada instalación y repositorio de aquí comparte la misma cola. __DEN_CLI__ gate settings --cpu-slots 2",
+      "Cuántas ejecuciones de pruebas unitarias comparten esta máquina. Las pruebas unitarias y las de navegador esperan en colas separadas. Cada instalación y repositorio de aquí comparte la misma cola. __DEN_CLI__ gate settings --cpu-slots 2",
     "set.server.gate_cpu_beside":
       "Pruebas unitarias junto a una prueba de navegador",
     "set.server.gate_cpu_beside.d":
@@ -1286,7 +1313,7 @@
     "set.server.gate_load_hold_per_core":
       "Esperar nuevas pruebas unitarias por encima de esta carga por núcleo",
     "set.server.gate_load_hold_per_core.d":
-      "Las nuevas pruebas unitarias esperan mientras la carga media de 5 minutos de esta máquina supere este número de veces sus núcleos, pero solo mientras otra prueba unitaria se ejecuta: si no hay ninguna, la siguiente empieza con cualquier carga. Las pruebas de versión y las que ya se ejecutan nunca esperan. Cada prueba unitaria recibe también su parte de los núcleos en DEN_GATE_WORKERS. 0 desactiva la espera. __DEN_CLI__ gate settings --load-hold-per-core 3",
+      "Las nuevas pruebas unitarias esperan mientras la carga media de 5 minutos de esta máquina supere este número de veces sus núcleos, pero solo mientras otra prueba unitaria se ejecuta: si no hay ninguna, la siguiente empieza con cualquier carga. Las pruebas de versión y las que ya se ejecutan nunca esperan. Cada prueba unitaria recibe también su parte de los núcleos. 0 desactiva la espera. __DEN_CLI__ gate settings --load-hold-per-core 3",
     "set.server.gate_memory_free_min_percent":
       "Esperar nuevas pruebas aquí con menos memoria libre que esta (%)",
     "set.server.gate_memory_free_min_percent.d":
@@ -1310,7 +1337,7 @@
     "set.server.gate_lock_wait_seconds":
       "Espera del bloqueo de la cola de pruebas (segundos)",
     "set.server.gate_lock_wait_seconds.d":
-      "Cuánto espera cada intento a que otra ejecución suelte el bloqueo de la cola. Una ejecución en cola conserva su lugar y lo intenta de nuevo; cualquier otra llamada recibe el código gate_lock_busy. __DEN_CLI__ gate settings --lock-wait-seconds 10",
+      "Cuánto espera cada intento a que otra ejecución suelte el bloqueo de la cola. Una ejecución en cola conserva su lugar y lo intenta de nuevo; a cualquier otra se le dice que el bloqueo está ocupado. __DEN_CLI__ gate settings --lock-wait-seconds 10",
     "set.server.gate_vm_memory_share":
       "Avisar cuando las máquinas virtuales reserven más que esta parte de la memoria",
     "set.server.gate_vm_memory_share.d":
@@ -1342,7 +1369,7 @@
     "set.server.gate_overrun":
       "Prueba marcada pasada su estimación, en minutos",
     "set.server.gate_overrun.d":
-      "Una prueba que sigue tanto tiempo después de su estimación se marca en `gate status` y en la página Agentes. Nunca se detiene. __DEN_CLI__ gate settings --overrun-margin-minutes 15",
+      "Una prueba que sigue tanto tiempo después de su estimación se marca en la cola de pruebas y en la página Agentes. Nunca se detiene. __DEN_CLI__ gate settings --overrun-margin-minutes 15",
     "set.server.gate_remote_renew":
       "El runner de CI renueva su turno cada, en segundos",
     "set.server.gate_remote_renew.d":
@@ -1382,7 +1409,7 @@
     "set.server.gate_browser_container":
       "Las ejecuciones de navegador necesitan un contenedor",
     "set.server.gate_browser_container.d":
-      "Activado, una ejecución de pruebas de navegador en esta máquina debe indicar dónde corre su navegador: el endpoint de Playwright de un contenedor (ws:// o wss://, también desde DEN_PW_WS, HUB_PW_WEBKIT_WS o E2E_WEBKIT_WS), o self cuando la ejecución inicia su propio contenedor. Una ejecución sin él se rechaza, así ninguna prueba inicia un navegador en este Mac. Activado por defecto en macOS, desactivado en los demás. __DEN_CLI__ gate settings --browser-requires-container 1",
+      "Activado, una ejecución de pruebas de navegador en esta máquina debe indicar dónde corre su navegador: en un contenedor que ella nombra o inicia. Una ejecución sin él se rechaza, así ninguna prueba inicia un navegador en este Mac. Activado por defecto en macOS, desactivado en los demás. __DEN_CLI__ gate settings --browser-requires-container 1",
     "set.server.gate_claim": "Turno de un agente: minutos para reclamarlo",
     "set.server.gate_claim.d":
       "Cuando se concede un turno que un agente esperaba, Den se lo dice. Si no lo reclama en este tiempo, pasa al siguiente de la cola y el agente vuelve a la cola. __DEN_CLI__ gate settings --claim-minutes 3",
@@ -1436,7 +1463,7 @@
       "Una máquina en pausa o que no respondió se omite durante este tiempo y luego se comprueba de nuevo la próxima vez que se quiera un turno en ella. Nunca con un temporizador. __DEN_CLI__ gate settings --box-recheck-seconds 30",
     "set.server.gate_box_default": "Las pruebas de navegador van a",
     "set.server.gate_box_default.d":
-      "Adónde va una prueba de navegador sin --box. Aquí o una máquina de pruebas: el primer turno de navegador libre, aquí o en una máquina de pruebas. Una prueba sin --base-url, o sin máquina para su versión de Playwright, se queda aquí y dice por qué. Solo aquí: como antes; una prueba va a una máquina solo con --box. __DEN_CLI__ gate settings --browser-box-default any",
+      "Adónde va una prueba de navegador que no nombra ninguna máquina. Aquí o una máquina de pruebas: el primer turno de navegador libre, aquí o en una máquina de pruebas. Una prueba que ninguna máquina de pruebas puede aceptar se queda aquí y dice por qué. Solo aquí: como antes; una prueba va a una máquina solo cuando la pide. __DEN_CLI__ gate settings --browser-box-default any",
     "set.server.gate_box_default.any": "Aquí o una máquina de pruebas",
     "set.server.gate_box_default.local": "Solo aquí",
     "set.server.gate_host_only": "Pruebas de navegador que se quedan aquí",
@@ -1465,10 +1492,10 @@
       "Lo más que espera el siguiente arranque. 0 nunca espera. __DEN_CLI__ config web.crash_loop_max_wait_seconds=300",
     "set.server.report_screenshot_days": "Capturas de informes, se guardan",
     "set.server.report_screenshot_days.d":
-      "Cuántos días guarda __DEN_TITLE__ la captura con las zonas tapadas de un informe enviado desde aquí, para que tú y el agente propio de esta instalación la leáis (report_screenshot). Después se borra. __DEN_CLI__ config reports.screenshot_keep_days=30",
+      "Cuántos días guarda __DEN_TITLE__ la captura con las zonas tapadas de un informe enviado desde aquí, para que tú y el agente propio de esta instalación la leáis. Después se borra. __DEN_CLI__ config reports.screenshot_keep_days=30",
     "set.server.server_log_max": "Registro de avisos, tamaño máximo",
     "set.server.server_log_max.d":
-      "Mientras __DEN_TITLE__ funciona como servicio, sus avisos también van a logs/server.log en su carpeta de estado, así siguen ahí después de un reinicio. Al llegar a este tamaño pasa a server.log.1 (una vez) y empieza de nuevo. __DEN_CLI__ config server_log.max_mb=20",
+      "Mientras __DEN_TITLE__ funciona como servicio, sus avisos también se guardan en un archivo de registro, así siguen ahí después de un reinicio. Al llegar a este tamaño, __DEN_TITLE__ aparta el archivo, conserva una copia antigua y empieza uno nuevo. __DEN_CLI__ config server_log.max_mb=20",
     "set.server.slow_request_ms": "Petición lenta, registrar después de",
     "set.server.slow_request_ms.d":
       "Cuando una petición tarda más que esto, el registro de __DEN_TITLE__ recibe una línea con su ruta, quién la pidió y cuánto tardó. Nunca su dirección, consulta, cabeceras ni cuerpo. __DEN_CLI__ config server_log.slow_request_ms=3000",
@@ -1510,7 +1537,7 @@
       "El primer intento espera 1 s y cada espera se duplica, hasta este valor. __DEN_CLI__ config panes.reconnect_max_seconds=30",
     "set.agents.shell_path_wait": "Espera al PATH del shell",
     "set.agents.shell_path_wait.d":
-      "Cuánto espera __DEN_TITLE__ a que tu shell diga su PATH al buscar las CLI de agentes: el PATH que recibe un shell nuevo, con sus archivos de inicio. Pasado este tiempo, busca en los lugares habituales. __DEN_CLI__ config agents.shell_path_timeout_seconds=10",
+      "Cuánto espera __DEN_TITLE__ a que tu shell diga dónde están instalados los programas al buscar las herramientas de agentes: lo que recibe un shell nuevo, con sus archivos de inicio. Pasado este tiempo, busca en los lugares habituales. __DEN_CLI__ config agents.shell_path_timeout_seconds=10",
     "set.agents.draft_hold_max": "Espera por un borrador antes del aviso",
     "set.agents.draft_hold_max.d":
       "Mientras tienes un mensaje sin enviar escrito en la terminal de un agente, __DEN_TITLE__ retiene lo que escribiría allí y nunca envía tu borrador. Pasado este tiempo, la campana avisa de que hay mensajes esperando. __DEN_CLI__ config agents.draft_hold_max_minutes=30",
@@ -1550,10 +1577,10 @@
       "Cuántos agentes pueden funcionar a la vez en esta máquina. Las terminales simples nunca cuentan. Un inicio por encima de esto se rechaza, y lo dice. Esto prevalece sobre el valor de la distribución. __DEN_CLI__ config agents.max_concurrent=4",
     "set.agents.max_per_project": "Agentes por proyecto",
     "set.agents.max_per_project.d":
-      "Cuántos agentes puede tener funcionando a la vez un proyecto. 0 significa sin límite más allá de Agentes a la vez. Un proyecto puede fijar un valor propio más bajo (agents.max_per_project en su entrada de workspaces.yml). Un inicio por encima de esto se rechaza, y dice qué límite lo frena. __DEN_CLI__ config agents.max_per_project=10",
+      "Cuántos agentes puede tener funcionando a la vez un proyecto. 0 significa sin límite más allá de Agentes a la vez. Un proyecto puede fijar un valor propio más bajo. Un inicio por encima de esto se rechaza, y dice qué límite lo frena. __DEN_CLI__ config agents.max_per_project=10",
     "set.server.edge_publish_addresses": "Direcciones del proxy",
     "set.server.edge_publish_addresses.d":
-      "Direcciones IP, separadas por comas, en las que el proxy publica sus puertos, por ejemplo 127.0.0.1, 100.64.0.5. IPv6 va entre corchetes: [::1]. Conserva 127.0.0.1 para abrirlo en esta máquina. Vacío: todas las direcciones. Se aplica en el siguiente __DEN_CLI__ edge up.",
+      "Direcciones IP, separadas por comas, en las que el proxy publica sus puertos, por ejemplo 127.0.0.1, 100.64.0.5. IPv6 va entre corchetes: [::1]. Conserva 127.0.0.1 para abrirlo en esta máquina. Vacío: todas las direcciones. Se aplica la próxima vez que se levante el proxy.",
     "set.server.sessions_max": "Terminales a la vez",
     "set.server.sessions_max.d":
       "Cuántas terminales simples pueden funcionar a la vez. Los agentes nunca cuentan. Una nueva por encima de esto se rechaza, y lo dice. __DEN_CLI__ config sessions.max_concurrent=8",
@@ -1603,7 +1630,7 @@
     "set.agents.instruction_share":
       "Archivos de instrucciones: avisar por encima de",
     "set.agents.instruction_share.d":
-      "Cuando los archivos de instrucciones que un agente carga al empezar (CLAUDE.md, AGENTS.md y similares, subiendo por sus carpetas) superan esta parte del contexto de su modelo, su fila y doctor avisan y nombran el más grande. El tamaño se estima como bytes / 4 tokens. __DEN_CLI__ config agent_context.instruction_share_percent=15",
+      "Cuando las instrucciones escritas que un agente carga al empezar (las de su carpeta y las superiores) superan esta parte del contexto de su modelo, su fila y la revisión de estado de Den avisan y nombran la más grande. El tamaño se estima como bytes / 4 tokens. __DEN_CLI__ config agent_context.instruction_share_percent=15",
     "set.agents.context_tokens": "Tamaño del contexto si se desconoce",
     "set.agents.context_tokens.d":
       "El tamaño del contexto, en tokens, sobre el que se toma la parte de arriba cuando __DEN_TITLE__ no conoce el del modelo. __DEN_CLI__ config agent_context.context_tokens=200000",
@@ -2295,6 +2322,22 @@
     "ag.new.orNext": "o Iniciar crea {id}",
     "ag.new.taskPh":
       "p. ej., Toma la historia del estado vacío. Sigue el diseño y añade una prueba.",
+    "ag.new.skills": "Habilidades",
+    "ag.new.skillsOn":
+      "{n} activadas. El agente carga una cuando el trabajo encaja.",
+    "ag.new.skillsNone": "Hub no ofrece habilidades a este agente.",
+    "ag.new.skillsNote":
+      "Las habilidades vienen de lo que Hub ofrece a este agente.",
+    "ag.new.skillsRuntime": "{runtime} aún no las usa.",
+    "ag.new.skillsTokens": "Añade unos {n} tokens a su inicio",
+    "ag.new.skillFrom.company": "de la empresa",
+    "ag.new.skillFrom.person": "tuya",
+    "ag.new.skillFrom.project": "de {name}",
+    "ag.new.skillFrom.persona": "de {name}",
+    "ag.new.skillHeldCode":
+      "Tiene código. Den aún no ejecuta habilidades con código.",
+    "ag.new.skillHeldOwn": "Se usa tu propio plugin con este nombre.",
+    "ag.new.skillHeldBad": "La copia de Den no se puede leer.",
     "ag.new.adv": "Avanzado: modelo y permisos",
     "ag.new.advNote":
       "Los valores predeterminados vienen de la persona. Los cambios aquí solo afectan a este agente, y el agente queda marcado en la lista.",
@@ -2987,11 +3030,11 @@
     "set.workspace.mcp_servers":
       "MCP adicionales de los agentes: este proyecto",
     "set.workspace.mcp_servers.d":
-      "MCP por HTTP que reciben los agentes de este proyecto, además de los de Den y Hub, por nombre y dirección. El bearer se lee del almacén de secretos de la instalación en cada llamada y nunca se muestra. Cambia o quita uno aquí. Un agente lo pide con project_mcp_add, project_mcp_update o project_mcp_remove, y tú lo permites.",
+      "MCP por HTTP que reciben los agentes de este proyecto, además de los de Den y Hub, por nombre y dirección. El bearer se lee del almacén de secretos de la instalación en cada llamada y nunca se muestra. Cambia o quita uno aquí. Un agente puede pedir añadir, cambiar o quitar uno, y tú lo permites.",
     "pmcp.none": "No hay MCP adicionales para los agentes de este proyecto.",
     "set.workspace.event_feeds": "Flujos de eventos de apps: este proyecto",
     "set.workspace.event_feeds.d":
-      "Eventos que una app de este proyecto envía en su propio flujo, para un agente. Den escribe al agente una línea corta cuando hay sin leer, cuando está libre, nunca a mitad de turno; el agente los lee con app_feed_read. Cada flujo dice si está conectado y cuándo llegó su último evento. Añade o quita uno aquí; un agente lo pide con project_event_feed_add o project_event_feed_remove. El bearer es un nombre de secrets.refs, nunca un valor.",
+      "Eventos que una app de este proyecto envía en su propio flujo, para un agente. Den escribe al agente una línea corta cuando hay sin leer, cuando está libre, nunca a mitad de turno; el agente entonces los lee. Cada flujo dice si está conectado y cuándo llegó su último evento. Añade o quita uno aquí; un agente puede pedir añadir o quitar uno. El bearer es el nombre de uno de tus secretos, nunca su valor.",
     "set.embed.feed_max_streams": "Flujos de apps leídos a la vez",
     "set.embed.feed_max_streams.d":
       "El máximo de flujos de eventos de apps que Den lee a la vez, en todos los proyectos. Por encima, un flujo no se lee y las notificaciones de su proyecto lo dicen.",
@@ -3010,7 +3053,7 @@
       "El máximo de eventos que Den guarda para un flujo de app. Por encima, se van los más antiguos, y las notificaciones del proyecto lo dicen si alguno no se había leído.",
     "set.embed.feed_read_max_kb": "Datos de flujo en una lectura",
     "set.embed.feed_read_max_kb.d":
-      "El máximo de datos de eventos que da una llamada a app_feed_read. El agente lee el resto con otra llamada.",
+      "El máximo de datos de eventos que un agente recibe en una lectura. Lee el resto con otra lectura.",
     "set.embed.feed_list_timeout": "Espera de la lista de un flujo",
     "set.embed.feed_list_timeout.d":
       "Cuánto espera Den la lista de eventos de una app (llena un hueco tras un corte) antes de volver a intentarlo más tarde.",
@@ -3745,10 +3788,6 @@
       "{name}: {n} mensajes esperan desde hace {m} min. En espera: hay una pregunta de permiso en su pantalla",
     "bell.m.held.permission.one":
       "{name}: {n} mensaje espera desde hace {m} min. En espera: hay una pregunta de permiso en su pantalla",
-    "bell.m.held.approval":
-      "{name}: {n} mensajes esperan desde hace {m} min. En espera: espera a que permitas un cambio",
-    "bell.m.held.approval.one":
-      "{name}: {n} mensaje espera desde hace {m} min. En espera: espera a que permitas un cambio",
     "bell.m.held.paused":
       "{name}: {n} mensajes esperan desde hace {m} min. En espera: está en pausa tras un bucle de compactación hasta que sigas",
     "bell.m.held.paused.one":
@@ -5177,13 +5216,7 @@
       "De dónde obtiene esta máquina las credenciales con las que Den resuelve los secretos. Por máquina (config/local/user.yml); solo se muestra el origen, nunca un secreto.",
     "setc.server": "Servidor", // words-ok: the en string's own word, translated
     "setc.server.d":
-      "El servidor web de Den con el que habla esta página. Un reinicio mantiene en marcha los agentes y los servicios.", // words-ok: the en string's own word, translated
-    "setc.cli": "Línea de comandos",
-    "setc.cli.d":
-      "También son tuyos (config/local/user.yml) y se definen desde la línea de comandos: __DEN_CLI__ config <key>=<value>.",
-    "setc.distribution": "Distribución",
-    "setc.distribution.d":
-      "Lo que la distribución define para todos. Aquí es de solo lectura: está en la configuración versionada de la distribución.",
+      "La aplicación Den en este equipo.", // words-ok: Spanish for this computer, not a team
     "set.server.restart.d":
       "Reinicia el servidor web en el mismo puerto. Los agentes, servicios y despliegues siguen en marcha; esta página se reconecta sin moverse. Equivale a __DEN_CLI__ web restart.", // words-ok: the en string's own word, translated
     "set.appearance.mode.d":
@@ -5208,7 +5241,7 @@
     "set.editor.open.o.zed": "Zed",
     "set.editor.open.o.none": "Ninguno",
     "set.editor_overrides.d":
-      "Para los repositorios cuyo stack.yml indica un lenguaje, abre este editor en lugar del predeterminado.",
+      "Para los repositorios cuyo archivo de preparación indica un lenguaje, abre este editor en lugar del predeterminado.",
     "set.terminal.d":
       "__DEN_TITLE__ abre una terminal en la carpeta del servicio cuando haces clic en >_.",
     "set.shell.pages.d":
@@ -5226,7 +5259,7 @@
     "set.graph.workspaces.o.open": "Abierta",
     "set.graph.workspaces.o.collapsed": "Contraída",
     "set.graph.groupBy.d":
-      "La tabla de repositorios de la página Proyectos: una sola lista, o agrupada por aplicación (como __DEN_CLI__ apps) o por empresa.",
+      "La tabla de repositorios de la página Proyectos: una sola lista, o agrupada por aplicación o por empresa.",
     "set.graph.groupBy.o.none": "Ninguno",
     "set.graph.groupBy.o.app": "Aplicación",
     "set.graph.groupBy.o.org": "Empresa",
@@ -5254,7 +5287,7 @@
     "set.agents.layout.o.tile": "Mosaico",
     "set.agents.coach": "Coach",
     "set.agents.coach.d":
-      "Activado (lo predeterminado), la pestaña Coach lee cómo gastan tokens y tiempo los propios agentes de este __DEN_TITLE__ y escribe un informe. Solo lee en esta máquina, no envía nada a ningún sitio y no cambia nada. Desactivado, la pestaña Coach dice que está apagado. Un paso del camino de publicación (una fusión, una etiqueta dev, un veredicto del banco, una promoción, un agente que te espera) que lleva coach.stuck_minutes sin moverse (30 por defecto) envía un solo aviso a la campana con la línea que pegar, un responsable de respaldo y una pregunta de sí o no.",
+      "Activado (lo predeterminado), la pestaña Coach lee cómo gastan tokens y tiempo los propios agentes de este __DEN_TITLE__ y escribe un informe. Solo lee en esta máquina, no envía nada a ningún sitio y no cambia nada. Desactivado, la pestaña Coach dice que está apagado. Un paso del camino de publicación (una fusión, una etiqueta dev, un veredicto del banco, una promoción, un agente que te espera) que lleva un rato sin moverse (30 minutos si no se cambia) envía un solo aviso a la campana con la línea que pegar, un responsable de respaldo y una pregunta de sí o no.",
     "set.agents.coach_counts": "Pestaña Coach: mostrar recuentos como",
     "set.agents.coach_counts.d":
       "Total muestra los recuentos del periodo; Por día los divide entre sus días. Los porcentajes y las medias no cambian. El interruptor de la pestaña Coach también lo cambia.",
@@ -5403,13 +5436,13 @@
     "set.cli.web_port.d":
       "web.port en config/local/user.yml tiene prioridad sobre el de la distribución. Se aplica la próxima vez que se inicie el servidor web.", // words-ok: the en string's own word, translated
     "set.cli.signin.d":
-      "Cada navegador inicia sesión una vez, también en esta máquina, y la sesión se mantiene. Aquí, __DEN_CLI__ web up abre un enlace de acceso de un solo uso; un navegador que no ha iniciado sesión puede mirar pero no cambiar nada. Desde otra máquina: Iniciar sesión con GitHub o un enlace de un solo uso (__DEN_CLI__ web login). Ajustes › Acceso lista los navegadores con la sesión iniciada.", // words-ok: "iniciar sesión" is how Spanish says sign in
+      "Cada navegador inicia sesión una vez, también en esta máquina, y la sesión se mantiene. Aquí, al abrir Den desde esta máquina se obtiene un enlace de acceso de un solo uso; un navegador que no ha iniciado sesión puede mirar pero no cambiar nada. Desde otra máquina: Iniciar sesión con GitHub o un enlace de un solo uso. Ajustes › Acceso muestra los navegadores con sesión iniciada.", // words-ok: "iniciar sesión" is how Spanish says sign in
     "set.cli.sudo.d":
       "Solo se usa cuando un comando que ejecuta Den necesita sudo, y solo se pide entonces. No es un inicio de sesión: nada más lo necesita.",
     "set.cli.op_token.d":
       "Un token de 1Password (empieza por ops_) que los agentes reciben al arrancar para leer secretos. Se guarda en esta máquina, en un archivo que solo tú puedes leer. Nunca se muestra.",
     "set.cli.github_token.d":
-      "Un token de GitHub que los agentes reciben al arrancar, para que gh y git trabajen como el titular del token (un acceso de máquina, no tú). Se guarda en esta máquina, en un archivo que solo tú puedes leer. Nunca se muestra.",
+      "Un token de GitHub que los agentes reciben al arrancar, para que sus órdenes de GitHub se ejecuten como el titular del token (un acceso de máquina, no tú). Se guarda en esta máquina, en un archivo que solo tú puedes leer. Nunca se muestra.",
     "set.access.owner.d":
       "La cuenta de GitHub a la que pertenece este Den. Vincularla solo guarda su id (el token se descarta), y desde entonces esa cuenta puede iniciar sesión desde cualquier dispositivo. __DEN_CLI__ web owner link hace lo mismo desde la línea de comandos.", // words-ok: the en string's own word, translated
     "set.access.devices.d":
@@ -5439,7 +5472,7 @@
     "set.access.test_installs_here.d":
       "Instalaciones de prueba de esta máquina que su lanzador anuncia y que esperan su persona de prueba. Configurar persona de prueba la configura desde aquí, en cualquier navegador, con tu propia autorización.",
     "set.access.test_install.d":
-      "Si esta instalación está marcada como de prueba: web.test_install en la configuración de la distribución, puesto a mano. Solo entonces las comprobaciones en vivo pueden iniciar sesión, como una persona de prueba (nunca tú, nunca un agente). Configurar persona de prueba la crea una vez, aquí en tu navegador.",
+      "Si esta instalación está marcada como de prueba, algo que pone a mano quien la configuró. Solo entonces las comprobaciones en vivo pueden iniciar sesión, como una persona de prueba (nunca tú, nunca un agente). Configurar persona de prueba la crea una vez, aquí en tu navegador.",
     "set.distribution.brand.d":
       "brand.name: el nombre en las páginas, el banner de la CLI y la ayuda.",
     "set.distribution.github_org.d":

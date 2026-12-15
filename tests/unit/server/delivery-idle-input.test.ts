@@ -38,18 +38,16 @@ describe("which agents Den won't type into", () => {
 
 const deliveryHeld = (
   why: Map<string, string>,
-  approvals: string[],
   paused: string[] = [],
 ): Set<string> | undefined =>
   (
     attention as {
       deliveryHeld?: (
         w: Map<string, string>,
-        a: Iterable<string>,
         p: Iterable<string>,
       ) => Set<string>;
     }
-  ).deliveryHeld?.(why, approvals, paused);
+  ).deliveryHeld?.(why, paused);
 
 describe("issue 701: which agents Hub deliveries wait for", () => {
   const why = new Map([
@@ -59,11 +57,16 @@ describe("issue 701: which agents Hub deliveries wait for", () => {
   ]);
 
   it("an agent that asked its person a question takes deliveries", () => {
-    expect(deliveryHeld(why, [])?.has("asking")).toBe(false);
+    expect(deliveryHeld(why)?.has("asking")).toBe(false);
   });
 
-  it("a permission prompt, a held Allow or a pause still holds them", () => {
-    const held = deliveryHeld(why, ["agent:allow"], ["paused"]);
-    expect([...(held ?? [])].sort()).toEqual(["allow", "paused", "prompt"]);
+  it("a permission prompt or a pause still holds them", () => {
+    const held = deliveryHeld(why, ["paused"]);
+    expect([...(held ?? [])].sort()).toEqual(["paused", "prompt"]);
+  });
+
+  it("issue 2790: a change waiting for Allow holds typing, not deliveries", () => {
+    expect(typingHeld(why, ["agent:idle"])?.has("idle")).toBe(true);
+    expect(deliveryHeld(why)?.has("idle")).toBe(false);
   });
 });

@@ -1,5 +1,32 @@
 (function (m) {
   m.ja = {
+    "set.layout.chooseSkills": "スキルを選ぶ（{n}）",
+    "set.layout.terminals": "ターミナルとログ",
+    "set.layout.health": "状態と速度",
+    "set.layout.crash": "クラッシュ後",
+    "set.layout.reports": "レポートと警告",
+    "set.layout.other": "その他の項目",
+    "set.layout.atOnce": "同時に実行する数",
+    "set.layout.machines": "ほかのマシン",
+    "set.layout.today": "今日",
+    "set.layout.holdBack": "実行を待たせる条件",
+    "set.layout.order": "順番と優先度",
+    "set.layout.timeLimits": "制限時間",
+    "set.layout.runtimes": "ランタイム",
+    "set.layout.howMany": "数",
+    "set.layout.changes": "確認なしで変更できるもの",
+    "set.layout.skills": "スキルとペルソナ",
+    "set.layout.github": "GitHub",
+    "set.layout.signIn": "サインインとほかのインストール",
+    "set.layout.fresh": "新しい会話",
+    "set.layout.restarts": "再起動",
+    "set.layout.timing": "時間と上限",
+    "setc.updates": "アップデート",
+    "setc.updates.d": "Den がいつ自分を更新するか。",
+    "setc.tests": "テスト",
+    "setc.tests.d": "エージェントのテストをどこで、いつ実行するか。",
+    "setc.github": "GitHub",
+    "setc.github.d": "Den がエージェントのために GitHub を監視する方法。",
     "busy.undoW": "元に戻しています…",
     "busy.undoS": "元に戻しました。",
     "busy.undoF": "元に戻せませんでした。",
@@ -1137,9 +1164,9 @@
     "set.server.update_check": "更新の確認",
     "set.server.update_check.d":
       "「新しいバージョン」の設定の出どころと、__DEN_TITLE__ が最後に新しいバージョンを確認した時刻と次の確認の時刻。",
-    "set.ui.suFrom.user": "あなたの設定 (config/local/user.yml)",
+    "set.ui.suFrom.user": "あなたの設定",
     "set.ui.suFrom.dist":
-      "ディストリビューションの設定から。次の起動で config/local/user.yml にコピーされます",
+      "共有の設定から。次の起動で反映されます",
     "set.ui.suFrom.default": "既定値: 確認",
     "set.ui.ucOff": "確認はオフです",
     "set.ui.ucNone": "まだ確認していません",
@@ -1199,7 +1226,7 @@
       "まだ名前がないとき、起動時に __DEN_TITLE__ がオーナーの公開 GitHub プロフィールから名前を待つ時間です。起動を遅らせることはありません。__DEN_CLI__ config web.owner_name_timeout_seconds=10",
     "set.server.github_watch_interval": "GitHub の監視: 最初の間隔 (秒)",
     "set.server.github_watch_interval.d":
-      "__DEN_TITLE__ のひとつの GitHub 監視が、エージェントの監視するプルリクエストと実行 (MCP github_watch) を確認する間隔です。変化がない間は倍になり、変化があると最初に戻ります。__DEN_CLI__ config github.watch_interval_seconds=60",
+      "__DEN_TITLE__ のひとつの GitHub 監視が、エージェントの監視するプルリクエストと実行を確認する間隔です。変化がない間は倍になり、変化があると最初に戻ります。",
     "set.server.github_watch_max_interval": "GitHub の監視: 最長の間隔 (秒)",
     "set.server.github_watch_max_interval.d":
       "変化がない間、GitHub の監視が確認と確認の間に待つ最長の時間です。__DEN_CLI__ config github.watch_max_interval_seconds=300",
@@ -1235,10 +1262,10 @@
       "エージェントの Den ツールが、__DEN_TITLE__ がこのインストールだと答えるのを待つ時間です。これを過ぎると呼び出しは拒否されます。忙しい __DEN_TITLE__ は遅れて答えますが、遅れた答えも有効です。次の呼び出しで再び確認します。__DEN_CLI__ config web.tools_probe_seconds=30",
     "set.server.start_wait": "起動の待ち時間 (秒)",
     "set.server.start_wait.d":
-      "`web up` が __DEN_TITLE__ の準備完了を待つ時間です。これを過ぎると起動しなかったと伝えます。起動に失敗したときはすぐに待つのをやめます。__DEN_CLI__ config web.start_wait_seconds=120",
+      "__DEN_TITLE__ を起動したとき、準備完了を待つ時間です。これを過ぎると起動しなかったと伝えます。起動に失敗したときはすぐに待つのをやめます。",
     "set.server.gate_cpu": "このマシンで同時に動かす単体テスト",
     "set.server.gate_cpu.d":
-      "このマシンを共有する単体テスト実行 (`gate run --kind cpu`) の数です。単体テストとブラウザーテストは別々の列で待ちます。ここにあるすべてのインストールとリポジトリが同じ待ち行列を使います。__DEN_CLI__ gate settings --cpu-slots 2",
+      "このマシンを共有する単体テスト実行の数です。単体テストとブラウザーテストは別々の列で待ちます。ここにあるすべてのインストールとリポジトリが同じ待ち行列を使います。",
     "set.server.gate_cpu_beside": "ブラウザーテストと並んで動かす単体テスト",
     "set.server.gate_cpu_beside.d":
       "ブラウザーテストの実行中に、このマシンで同時に動かせる単体テストの数です。同時に動かす単体テストの数を超えることはありません。0 ではブラウザーテストは単独で動きます。テスト用マシンで動くブラウザーテストは数えません。__DEN_CLI__ gate settings --cpu-slots-beside-browser 2",
@@ -1249,7 +1276,7 @@
     "set.server.gate_load_hold_per_core":
       "コアあたりこの負荷を超えたら新しい単体テストを待たせる",
     "set.server.gate_load_hold_per_core.d":
-      "このマシンの 5 分間の平均負荷がコア数のこの倍数を超えている間、新しい単体テストは待ちます。ただし待つのは別の単体テストが動いている間だけで、動いているものがなければ負荷にかかわらず次が始まります。リリース用の実行とすでに動いている実行は待ちません。各単体テストには DEN_GATE_WORKERS でコアの割り当て分も渡します。0 で待たせません。__DEN_CLI__ gate settings --load-hold-per-core 3",
+      "このマシンの 5 分間の平均負荷がコア数のこの倍数を超えている間、新しい単体テストは待ちます。ただし待つのは別の単体テストが動いている間だけで、動いているものがなければ負荷にかかわらず次が始まります。リリース用の実行とすでに動いている実行は待ちません。各単体テストにはコアの割り当て分も伝えます。0 で待たせません。",
     "set.server.gate_memory_free_min_percent":
       "空きメモリがこの割合 (%) を下回ったらこのマシンの新しい実行を待たせる",
     "set.server.gate_memory_free_min_percent.d":
@@ -1272,7 +1299,7 @@
     "set.server.gate_lock_wait_seconds":
       "テスト待ち行列のロックを待つ時間（秒）",
     "set.server.gate_lock_wait_seconds.d":
-      "別の実行がロックを手放すのを1回の試行で待つ時間です。待ち行列の実行は順番を保ったまま再試行し、それ以外の呼び出しには gate_lock_busy コードが返ります。 __DEN_CLI__ gate settings --lock-wait-seconds 10",
+      "別の実行がロックを手放すのを 1 回の試行で待つ時間です。待ち行列の実行は順番を保ったまま再試行し、それ以外にはロックが使用中であることを伝えます。 __DEN_CLI__ gate settings --lock-wait-seconds 10",
     "set.server.gate_vm_memory_share":
       "仮想マシンがメモリのこの割合を超えて予約したら警告する",
     "set.server.gate_vm_memory_share.d":
@@ -1300,7 +1327,7 @@
       "見込みのこの倍数より長く使われているテスト枠は、ベルの「対応が必要」に「終了」付きで出ます。エージェントが使っている場合は、Den がそのエージェントに一度だけ解放するよう伝えます。2: 見込みの 2 倍。__DEN_CLI__ gate settings --overrun-bell-multiple 2",
     "set.server.gate_overrun": "見込みを過ぎたテストに印を付けるまで (分)",
     "set.server.gate_overrun.d":
-      "見込みをこの時間過ぎても続くテスト実行は、`gate status` とエージェント画面で印が付きます。止められることはありません。__DEN_CLI__ gate settings --overrun-margin-minutes 15",
+      "見込みをこの時間過ぎても続くテスト実行は、テストの待ち行列とエージェント画面で印が付きます。止められることはありません。",
     "set.server.gate_remote_renew": "CI ランナーがスロットを更新する間隔 (秒)",
     "set.server.gate_remote_renew.d":
       "ランナー VM の CI ジョブは、この間隔で更新してゲートスロットを保ちます (頼んだときに数を伝えます)。__DEN_CLI__ gate settings --remote-renew-seconds 30",
@@ -1336,7 +1363,7 @@
       "オンなら、ランナートークンを持つ CI ジョブが理由を添えて実行をリリース実行として優先にできます。オフなら、その依頼は断られ、通常の列で待ちます。追い越しはすべて、ランナーと理由とともにスロットの記録に残ります。__DEN_CLI__ gate settings --priority-runners 1",
     "set.server.gate_browser_container": "ブラウザ実行にはコンテナが必要",
     "set.server.gate_browser_container.d":
-      "オンなら、このマシンでのブラウザのテスト実行は、ブラウザがどこで動くかを示す必要があります: コンテナの Playwright エンドポイント (ws:// または wss://。DEN_PW_WS、HUB_PW_WEBKIT_WS、E2E_WEBKIT_WS からも読みます)、または実行が自分でコンテナを起動するときは self。示さない実行は断られるので、この Mac 自体でブラウザを起動するテストはありません。macOS では既定でオン、それ以外ではオフ。__DEN_CLI__ gate settings --browser-requires-container 1",
+      "オンなら、このマシンでのブラウザーテストは、ブラウザーがどのコンテナで動くかを示すか、自分でコンテナを起動する必要があります。示さない実行は断られるので、この Mac 自体でブラウザーを起動するテストはありません。macOS では既定でオン、それ以外ではオフです。",
     "set.server.gate_claim": "エージェントのゲート枠: 受け取るまでの分数",
     "set.server.gate_claim.d":
       "エージェントが待っていた枠が割り当てられると、Den がエージェントに伝えます。この時間内に受け取らなければ、枠は次に回り、エージェントは列に戻ります。__DEN_CLI__ gate settings --claim-minutes 3",
@@ -1387,7 +1414,7 @@
       "保留中か応答のなかったマシンはこの時間飛ばし、その後そのマシンのスロットが求められたときに再確認します。タイマーでは確認しません。__DEN_CLI__ gate settings --box-recheck-seconds 30",
     "set.server.gate_box_default": "ブラウザテストの行き先",
     "set.server.gate_box_default.d":
-      "--box のないブラウザテストの行き先です。ここかテストマシン: ここかテストマシンのうち、先に空いたブラウザ枠。--base-url がない実行や、Playwright のバージョンに合うマシンがない実行は、ここに残り、その理由を表示します。ここだけ: これまでどおりで、--box を付けたときだけマシンに行きます。__DEN_CLI__ gate settings --browser-box-default any",
+      "マシンを指定しないブラウザーテストの行き先です。ここかテストマシン: ここかテストマシンのうち、先に空いたブラウザー枠。テストマシンで受けられない実行はここに残り、その理由を表示します。ここだけ: これまでどおりで、指定したときだけテストマシンに行きます。",
     "set.server.gate_box_default.any": "ここかテストマシン",
     "set.server.gate_box_default.local": "ここだけ",
     "set.server.gate_host_only": "ここに残すブラウザテスト",
@@ -1413,10 +1440,10 @@
       "次の起動が待つ最長の時間です。0 なら待ちません。__DEN_CLI__ config web.crash_loop_max_wait_seconds=300",
     "set.server.report_screenshot_days": "報告のスクリーンショットの保存期間",
     "set.server.report_screenshot_days.d":
-      "ここから送った報告のマスク済みスクリーンショットを __DEN_TITLE__ が保存する日数です。あなたとこのインストール自身のエージェントが読めます(report_screenshot)。過ぎると削除されます。__DEN_CLI__ config reports.screenshot_keep_days=30",
+      "ここから送った報告のマスク済みスクリーンショットを __DEN_TITLE__ が保存する日数です。あなたとこのインストール自身のエージェントが読めます。過ぎると削除されます。",
     "set.server.server_log_max": "警告ログの最大サイズ",
     "set.server.server_log_max.d":
-      "__DEN_TITLE__ がサービスとして動いている間、警告は状態フォルダーの logs/server.log にも書かれるので、再起動後も残ります。このサイズに達すると server.log.1 に移し（1 回だけ）、新しく書き始めます。__DEN_CLI__ config server_log.max_mb=20",
+      "__DEN_TITLE__ がサービスとして動いている間、警告はログファイルにも残るので、再起動後も確認できます。このサイズに達すると、古いファイルを 1 つだけ残して新しく書き始めます。",
     "set.server.slow_request_ms": "遅いリクエストを記録するまでの時間",
     "set.server.slow_request_ms.d":
       "リクエストがこれより長くかかると、__DEN_TITLE__ のログにそのルート、依頼元、かかった時間を 1 行で書きます。アドレス、クエリ、ヘッダー、本文は書きません。__DEN_CLI__ config server_log.slow_request_ms=3000",
@@ -1456,7 +1483,7 @@
       "最初の試行は 1 秒待ち、待ち時間は毎回倍になり、この値までです。__DEN_CLI__ config panes.reconnect_max_seconds=30",
     "set.agents.shell_path_wait": "シェルの PATH の待ち時間",
     "set.agents.shell_path_wait.d":
-      "エージェントの CLI を探すとき、__DEN_TITLE__ がシェルの PATH の応答を待つ時間です。起動ファイルも含め、新しいシェルと同じ PATH です。これを過ぎると、通常の場所を探します。__DEN_CLI__ config agents.shell_path_timeout_seconds=10",
+      "エージェントのツールを探すとき、プログラムの場所をシェルが答えるのを __DEN_TITLE__ が待つ時間です。起動ファイルも含め、新しいシェルと同じ内容です。これを過ぎると、通常の場所を探します。",
     "set.agents.draft_hold_max": "下書き中の保留から通知まで",
     "set.agents.draft_hold_max.d":
       "エージェントのターミナルに未送信のメッセージを入力している間、__DEN_TITLE__ はそこへ入力する予定のものを保留し、あなたの下書きを送信することはありません。この時間を過ぎると、ベルが待機中のメッセージを知らせます。__DEN_CLI__ config agents.draft_hold_max_minutes=30",
@@ -1495,10 +1522,10 @@
       "このマシンで同時に動かせるエージェントの数です。通常のターミナルは数に入りません。これを超える起動は拒否され、その旨が表示されます。この値はディストリビューションの値より優先されます。__DEN_CLI__ config agents.max_concurrent=4",
     "set.agents.max_per_project": "プロジェクトごとのエージェント数",
     "set.agents.max_per_project.d":
-      "1 つのプロジェクトで同時に動かせるエージェントの数です。0 は「同時に動かせるエージェント数」以外の上限なしです。プロジェクトは自分用にもっと低い値を設定できます（workspaces.yml のそのプロジェクトの agents.max_per_project）。これを超える起動は拒否され、どの上限で止まったかが表示されます。__DEN_CLI__ config agents.max_per_project=10",
+      "1 つのプロジェクトで同時に動かせるエージェントの数です。0 は「同時に動かせるエージェント数」以外の上限なしです。プロジェクトは自分用にもっと低い値を設定できます。これを超える起動は拒否され、どの上限で止まったかが表示されます。",
     "set.server.edge_publish_addresses": "プロキシのアドレス",
     "set.server.edge_publish_addresses.d":
-      "プロキシがポートを公開する IP アドレス（カンマ区切り）。例: 127.0.0.1, 100.64.0.5。IPv6 は角かっこで囲みます: [::1]。このマシンで開くには 127.0.0.1 を残してください。空欄: すべてのアドレス。次の __DEN_CLI__ edge up から有効になります。",
+      "プロキシがポートを公開する IP アドレス（カンマ区切り）。例: 127.0.0.1, 100.64.0.5。IPv6 は角かっこで囲みます: [::1]。このマシンで開くには 127.0.0.1 を残してください。空欄: すべてのアドレス。次にプロキシを起動するときから有効になります。",
     "set.server.sessions_max": "同時に開けるターミナル数",
     "set.server.sessions_max.d":
       "同時に動かせる通常のターミナルの数です。エージェントは数に入りません。これを超える新しいターミナルは断られ、その旨が表示されます。__DEN_CLI__ config sessions.max_concurrent=8",
@@ -1544,7 +1571,7 @@
       "オン: ベルがエージェントの圧縮の繰り返しを知らせたら、そのエージェントへの新しい配信 (Hub のコメントやお知らせ) は、人がエージェントページで解除するまで待ちます。オフ (既定): いつもどおり届けます。__DEN_CLI__ config agent_context.pause_after_loop=true",
     "set.agents.instruction_share": "指示ファイル: この割合を超えたら警告",
     "set.agents.instruction_share.d":
-      "エージェントが起動時に読み込む指示ファイル (CLAUDE.md、AGENTS.md など、フォルダーをさかのぼって) がモデルのコンテキストのこの割合を超えると、その行と doctor が警告し、最も大きいファイルを示します。サイズはバイト数 / 4 トークンで見積もります。__DEN_CLI__ config agent_context.instruction_share_percent=15",
+      "エージェントが起動時に読み込む指示 (そのフォルダーと上位フォルダーのもの) がモデルのコンテキストのこの割合を超えると、その行と Den の状態チェックが警告し、最も大きいものを示します。サイズはバイト数 / 4 トークンで見積もります。",
     "set.agents.context_tokens": "不明なときのコンテキストサイズ",
     "set.agents.context_tokens.d":
       "__DEN_TITLE__ がモデル自身のサイズを知らないときに、上の割合の基準にするコンテキストサイズ (トークン数) です。__DEN_CLI__ config agent_context.context_tokens=200000",
@@ -2215,6 +2242,21 @@
     "ag.new.orNext": "または開始で {id} を作成します",
     "ag.new.taskPh":
       "例: 空の状態のストーリーを担当。デザインに合わせ、テストを追加する。",
+    "ag.new.skills": "スキル",
+    "ag.new.skillsOn":
+      "{n} 件が有効です。作業に合うとき、エージェントが 1 つ読み込みます。",
+    "ag.new.skillsNone": "Hub はこのエージェントにスキルを提供していません。",
+    "ag.new.skillsNote": "スキルは、Hub がこのエージェントに提供するものです。",
+    "ag.new.skillsRuntime": "{runtime} ではまだ使われません。",
+    "ag.new.skillsTokens": "起動時に約 {n} トークン増えます",
+    "ag.new.skillFrom.company": "会社から",
+    "ag.new.skillFrom.person": "あなたの",
+    "ag.new.skillFrom.project": "{name} から",
+    "ag.new.skillFrom.persona": "{name} から",
+    "ag.new.skillHeldCode":
+      "コードを含みます。Den はコードを含むスキルをまだ実行しません。",
+    "ag.new.skillHeldOwn": "同じ名前のご自身のプラグインが使われます。",
+    "ag.new.skillHeldBad": "Den のコピーを読み取れません。",
     "ag.new.adv": "詳細設定: モデルと権限",
     "ag.new.advNote":
       "既定値はペルソナのものです。ここでの変更はこのエージェントだけに適用され、一覧でエージェントに印が付きます。",
@@ -2901,11 +2943,11 @@
       "このプロジェクトのエージェントが動くモードで、Den 全体の既定より優先されます。優先順位: エージェント独自の設定、次にプロジェクト、次に Den 全体の既定、最後にペルソナ。下に各エージェントのモードとその出どころを示します。変更は実行中のエージェントにもターンの後で自動的に届きます。",
     "set.workspace.mcp_servers": "エージェントの追加 MCP: このプロジェクト",
     "set.workspace.mcp_servers.d":
-      "このプロジェクトのエージェントが Den と Hub のものに加えて使う HTTP の MCP(名前とアドレス)。bearer は呼び出しのたびにインストールのシークレットストアから読まれ、表示されることはありません。ここで変更や削除もできます。エージェントは project_mcp_add、project_mcp_update、project_mcp_remove で求め、あなたが許可します。",
+      "このプロジェクトのエージェントが Den と Hub のものに加えて使う HTTP の MCP(名前とアドレス)。bearer は呼び出しのたびにインストールのシークレットストアから読まれ、表示されることはありません。ここで変更や削除もできます。エージェントは追加、変更、削除を求めることができ、あなたが許可します。",
     "pmcp.none": "このプロジェクトのエージェントに追加の MCP はありません。",
     "set.workspace.event_feeds": "アプリのイベントフィード: このプロジェクト",
     "set.workspace.event_feeds.d":
-      "このプロジェクトのアプリが自分のストリームで 1 つのエージェントに送るイベントです。未読があると、Den はエージェントが待機中のときに短い 1 行を入力します。ターンの途中には入力しません。エージェントは app_feed_read で読みます。各フィードは接続しているかと最後のイベントの時刻を示します。ここで追加や削除ができます。エージェントは project_event_feed_add か project_event_feed_remove で求めます。bearer は secrets.refs の名前で、値ではありません。",
+      "このプロジェクトのアプリが自分のストリームで 1 つのエージェントに送るイベントです。未読があると、Den はエージェントが待機中のときに短い 1 行を入力します。ターンの途中には入力しません。エージェントはそのあとで読みます。各フィードは接続しているかと最後のイベントの時刻を示します。ここで追加や削除ができ、エージェントも追加や削除を求めることができます。bearer はシークレットの名前で、値ではありません。",
     "set.embed.feed_max_streams": "同時に読むアプリフィード",
     "set.embed.feed_max_streams.d":
       "Den が全プロジェクトで同時に読むアプリのイベントフィードの最大数です。超えたフィードは読まれず、そのプロジェクトの通知でお知らせします。",
@@ -2925,7 +2967,7 @@
       "Den が 1 つのアプリフィードのために保存するイベントの最大数です。超えると古いものから消え、未読のものが消えたときはプロジェクトの通知でお知らせします。",
     "set.embed.feed_read_max_kb": "1 回の読み取りのアプリフィードデータ",
     "set.embed.feed_read_max_kb.d":
-      "app_feed_read の 1 回の呼び出しでエージェントに渡すイベントデータの最大量です。残りは次の呼び出しで読みます。",
+      "エージェントが 1 回の読み取りで受け取るイベントデータの最大量です。残りは次の読み取りで受け取ります。",
     "set.embed.feed_list_timeout": "アプリフィードの一覧の待ち時間",
     "set.embed.feed_list_timeout.d":
       "切断後の抜けを埋めるアプリのイベント一覧を Den が待つ時間です。過ぎると後でもう一度試します。",
@@ -3631,8 +3673,6 @@
       "{name}: {n} 件のメッセージが {m} 分待っています。待機中: フォルダーを信頼するかの質問が画面に出ています",
     "bell.m.held.permission":
       "{name}: {n} 件のメッセージが {m} 分待っています。待機中: 権限の質問が画面に出ています",
-    "bell.m.held.approval":
-      "{name}: {n} 件のメッセージが {m} 分待っています。待機中: 変更の許可を待っています",
     "bell.m.held.paused":
       "{name}: {n} 件のメッセージが {m} 分待っています。待機中: 圧縮のループのあと、続けるまで一時停止しています",
     "bell.m.held.stopped":
@@ -5023,13 +5063,7 @@
       "Den がシークレットの解決に使う認証情報を、このマシンがどこから取得するかです。マシンごとの設定 (config/local/user.yml) で、表示されるのは取得元だけで、シークレットは表示されません。",
     "setc.server": "サーバー", // words-ok: the en string's own word, translated
     "setc.server.d":
-      "このページが通信している Den の Web サーバーです。再起動してもエージェントとサービスは動き続けます。", // words-ok: the en string's own word, translated
-    "setc.cli": "コマンドライン",
-    "setc.cli.d":
-      "これもあなた個人の設定 (config/local/user.yml) で、コマンドラインから設定します: __DEN_CLI__ config <key>=<value>。",
-    "setc.distribution": "ディストリビューション",
-    "setc.distribution.d":
-      "ディストリビューションが全員に設定する内容です。ここでは読み取り専用で、ディストリビューションの管理された設定にあります。",
+      "このコンピューターの Den アプリ。",
     "set.server.restart.d":
       "同じポートで Web サーバーを再起動します。エージェント、サービス、デプロイは動き続け、このページはその場で再接続します。__DEN_CLI__ web restart と同じです。", // words-ok: the en string's own word, translated
     "set.appearance.mode.d":
@@ -5054,7 +5088,7 @@
     "set.editor.open.o.zed": "Zed",
     "set.editor.open.o.none": "なし",
     "set.editor_overrides.d":
-      "stack.yml で言語を指定しているリポジトリは、既定の代わりにこのエディターで開きます。",
+      "設定ファイルで言語を指定しているリポジトリは、既定の代わりにこのエディターで開きます。",
     "set.terminal.d":
       ">_ をクリックすると、__DEN_TITLE__ はサービスのディレクトリでターミナルを開きます。",
     "set.shell.pages.d":
@@ -5072,7 +5106,7 @@
     "set.graph.workspaces.o.open": "開く",
     "set.graph.workspaces.o.collapsed": "折りたたむ",
     "set.graph.groupBy.d":
-      "プロジェクトページのリポジトリ表です。1 つの一覧にするか、アプリケーション別 (__DEN_CLI__ apps と同じ) または会社別にグループ分けします。",
+      "プロジェクトページのリポジトリ表です。1 つの一覧にするか、アプリケーション別または会社別にグループ分けします。",
     "set.graph.groupBy.o.none": "なし",
     "set.graph.groupBy.o.app": "アプリケーション",
     "set.graph.groupBy.o.org": "会社",
@@ -5100,7 +5134,7 @@
     "set.agents.layout.o.tile": "タイル",
     "set.agents.coach": "Coach",
     "set.agents.coach.d":
-      "オン（既定）のとき、Coach タブはこの __DEN_TITLE__ 自身のエージェントがトークンと時間をどう使っているかを読み、レポートを書きます。このマシンの上だけで読み、どこにも何も送らず、何も変えません。オフのとき、Coach タブはオフであることを表示します。リリースの道筋の手順（マージ、dev タグ、ベッドの判定、プロモート、あなたを待つエージェント）が coach.stuck_minutes（既定 30）分動かないと、貼り付ける行、代理の担当、はい／いいえの質問つきで、ベルに通知を1回だけ送ります。",
+      "オン（既定）のとき、Coach タブはこの __DEN_TITLE__ 自身のエージェントがトークンと時間をどう使っているかを読み、レポートを書きます。このマシンの上だけで読み、どこにも何も送らず、何も変えません。オフのとき、Coach タブはオフであることを表示します。リリースの道筋の手順（マージ、dev タグ、ベッドの判定、プロモート、あなたを待つエージェント）がしばらく（変更しなければ 30 分）動かないと、貼り付ける行、代理の担当、はい／いいえの質問つきで、ベルに通知を 1 回だけ送ります。",
     "set.agents.coach_counts": "Coach タブ：件数の表示",
     "set.agents.coach_counts.d":
       "合計は期間の件数を、1 日あたりは日数で割った件数を表示します。割合と平均は変わりません。Coach タブの切り替えでも変えられます。",
@@ -5246,13 +5280,13 @@
     "set.cli.web_port.d":
       "config/local/user.yml の web.port はディストリビューションの値より優先されます。次に Web サーバーが起動したときに適用されます。", // words-ok: the en string's own word, translated
     "set.cli.signin.d":
-      "どのブラウザも、このマシンでも一度サインインすると、サインインが続きます。ここでは __DEN_CLI__ web up が一回限りのサインインリンクを開きます。サインインしていないブラウザは表示はできますが、何も変更できません。別のマシンからは: GitHub でサインイン、または一回限りのリンク (__DEN_CLI__ web login)。設定 › アクセス にサインイン済みのブラウザが表示されます。",
+      "どのブラウザーも、このマシンでも一度サインインすると、サインインが続きます。ここでは、このマシンから Den を開くと一度きりのサインインリンクが使えます。サインインしていないブラウザーは閲覧だけでき、変更はできません。ほかのマシンからは、GitHub でサインインするか、一度きりのリンクを使います。設定 › アクセス に、サインイン済みのブラウザーが一覧で表示されます。",
     "set.cli.sudo.d":
       "Den が実行するコマンドに sudo が必要なときだけ使い、そのときだけ尋ねます。サインインではないので、ほかには必要ありません。",
     "set.cli.op_token.d":
       "エージェントが起動時に受け取り、シークレットを読むための 1Password のトークン (ops_ で始まります) です。このマシンの、あなただけが読めるファイルに保存します。表示されることはありません。",
     "set.cli.github_token.d":
-      "エージェントが起動時に受け取る GitHub のトークンです。gh と git があなたではなく、トークンの持ち主として動きます。このマシンの、あなただけが読めるファイルに保存します。表示されることはありません。",
+      "エージェントが起動時に受け取る GitHub のトークンです。エージェントの GitHub の操作は、あなたではなくトークンの持ち主として実行されます。このマシンの、あなただけが読めるファイルに保存します。表示されることはありません。",
     "set.access.owner.d":
       "この Den が属する GitHub アカウントです。リンクすると ID だけが保存され (トークンは破棄されます)、以後そのアカウントはどのデバイスからでもサインインできます。__DEN_CLI__ web owner link でもコマンドラインから同じことができます。", // words-ok: the en string's own word, translated
     "set.access.devices.d":
@@ -5282,7 +5316,7 @@
     "set.access.test_installs_here.d":
       "起動元が知らせている、テスト用の人物を待っているこのコンピューター上のテスト用インストール。「テスト用の人物を設定」で、どのブラウザーからでも、あなた自身の許可でここから設定します。",
     "set.access.test_install.d":
-      "このインストールがテスト用として印付けされているかどうか: ディストリビューションの設定の web.test_install で、手作業で設定します。その場合に限り、ライブチェックはテスト用の人物としてサインインできます (あなたでも、エージェントでもありません)。ブラウザのこの画面で「テスト用の人物を設定」を押して一度作成します。",
+      "このインストールがテスト用として印付けされているかどうかです。設定した人が手作業で付けます。その場合に限り、ライブチェックはテスト用の人物としてサインインできます (あなたでも、エージェントでもありません)。ブラウザーのこの画面で「テスト用の人物を設定」を押して一度作成します。",
     "set.distribution.brand.d":
       "brand.name: ページ、CLI のバナー、ヘルプに表示される名前です。",
     "set.distribution.github_org.d":

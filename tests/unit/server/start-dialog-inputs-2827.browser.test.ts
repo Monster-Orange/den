@@ -60,6 +60,7 @@ const box = (p: Page, sel: string) =>
       border: [c.borderTopWidth, c.borderTopStyle, c.borderLeftWidth],
       padding: [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft],
       textTransform: c.textTransform,
+      height: c.height,
     };
   });
 
@@ -93,6 +94,27 @@ describe("the Start an agent pop-up's text boxes (issue 2827)", () => {
           await p.locator("#ag-folder-h").scrollIntoViewIfNeeded();
           await p.screenshot({
             path: path.join(SHOTS, `start-dialog-${label}-${mode}.png`),
+          });
+        }
+        await p.context().close();
+      }, 60_000);
+
+  for (const [label, w, h] of SIZES)
+    for (const mode of ["light", "dark"])
+      it(`Model and Version under Advanced are drawn like the other drop-downs: ${label}, ${mode}`, async () => {
+        if (!browser) return;
+        const p = await open(w, h, mode);
+        await p.click("#ag-adv summary");
+        await p.waitForSelector("#ag-model", { state: "visible" });
+        const want = await box(p, "#ag-ws");
+        for (const sel of ["#ag-model", "#ag-ver"]) {
+          const got = await box(p, sel);
+          expect([sel, got]).toEqual([sel, want]);
+        }
+        if (SHOTS) {
+          await p.locator("#ag-model").scrollIntoViewIfNeeded();
+          await p.screenshot({
+            path: path.join(SHOTS, `start-advanced-${label}-${mode}.png`),
           });
         }
         await p.context().close();

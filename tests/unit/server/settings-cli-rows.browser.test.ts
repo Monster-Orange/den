@@ -7,7 +7,7 @@ import {
 } from "./helpers/agents-page-server.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
-import { openSettingRow } from "./helpers/settings-popup.js";
+import { openMore, openSettingRow } from "./helpers/settings-popup.js";
 
 jest.setTimeout(60_000);
 
@@ -102,6 +102,7 @@ describe("MODE-5: Settings rows that were the command line's", () => {
     await ctl(p, "cli.cli_tabs").check();
     expect((await tabs).request().postDataJSON()).toEqual({ cli_tabs: true });
     await savedMark(p, "cli.cli_tabs");
+    await openMore(p);
     expect(await setNumber(p, "cli.log_window_lines", 50000)).toEqual({
       log_window_lines: 50000,
     });
@@ -120,12 +121,14 @@ describe("MODE-5: Settings rows that were the command line's", () => {
       { crash_loop: { max_wait_seconds: 600 } },
     ]);
     await p.reload();
+    await openMore(p);
     await p.waitForSelector(
       'dialog[open] [data-entry="server.crash_loop_wait"] input',
     );
     expect(await ctl(p, "server.crash_loop_wait").inputValue()).toBe("600");
     expect(await ctl(p, "server.crash_loop").inputValue()).toBe("5");
-    await show(p, "cli", "cli.cli_tabs");
+    await show(p, "server", "cli.cli_tabs");
+    await openMore(p);
     expect(await ctl(p, "cli.cli_tabs").isChecked()).toBe(true);
     expect(await ctl(p, "cli.log_window_lines").inputValue()).toBe("50000");
     await show(p, "agents", "agents.pane_reconnect");
@@ -164,6 +167,7 @@ describe("MODE-5: Settings rows that were the command line's", () => {
     const popupGone = () =>
       p.waitForSelector("den-busy", { state: "detached" });
     try {
+      await openMore(p);
       holdSaves();
       expect(await ctl(p, "cli.cli_tabs").isChecked()).toBe(false);
       await ctl(p, "cli.cli_tabs").click();
@@ -197,7 +201,7 @@ describe("MODE-5: Settings rows that were the command line's", () => {
     if (skip()) return;
     const p = await settings();
     for (const [cat, ids] of [
-      ["cli", ["cli.local_dev", "cli.cli_tabs", "cli.log_window_lines"]],
+      ["server", ["cli.local_dev", "cli.cli_tabs", "cli.log_window_lines"]],
       [
         "agents",
         [

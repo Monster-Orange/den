@@ -438,10 +438,6 @@
       "appearance.mode"
     ]
   },
-  "appearance.org-theme": {
-    "scope": "distribution",
-    "keys": []
-  },
   "appearance.theme": {
     "scope": "user",
     "keys": [
@@ -482,35 +478,7 @@
     "scope": "user",
     "keys": []
   },
-  "cli.web_port": {
-    "scope": "user",
-    "keys": []
-  },
-  "distribution.brand": {
-    "scope": "distribution",
-    "keys": []
-  },
-  "distribution.domain": {
-    "scope": "distribution",
-    "keys": []
-  },
-  "distribution.environments": {
-    "scope": "distribution",
-    "keys": []
-  },
-  "distribution.github_org": {
-    "scope": "distribution",
-    "keys": []
-  },
   "distribution.hub_github": {
-    "scope": "distribution",
-    "keys": []
-  },
-  "distribution.orgs": {
-    "scope": "distribution",
-    "keys": []
-  },
-  "distribution.web_port": {
     "scope": "distribution",
     "keys": []
   },

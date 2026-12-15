@@ -235,6 +235,7 @@ async function resumeLaunchAt(
             allow: allowedFor(d, persona, rec.allow ?? persona.allowedCommands),
           }
         : {}),
+      ...(rec.skillsOff ? { skillsOff: rec.skillsOff } : {}),
     },
     rt.id,
   );
@@ -1228,5 +1229,6 @@ export function keptChoices(rec: AgentRecord): Partial<StartRequest> {
       ? { permission: rec.permission }
       : {}),
     ...(rec.allow ? { allow: [...rec.allow] } : {}),
+    ...(rec.skillsOff ? { skillsOff: rec.skillsOff } : {}),
   };
 }

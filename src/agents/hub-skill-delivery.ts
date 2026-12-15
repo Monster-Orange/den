@@ -23,7 +23,7 @@ export interface HubSkillsAsk {
   key: string;
   workspace: string;
   persona: { id: string; origin: string };
-  chosen?: readonly string[];
+  off?: readonly string[];
   ownPlugins: readonly string[];
 }
 
@@ -159,7 +159,7 @@ export function hubSkillsFor(ask: HubSkillsAsk): HubSkillsGiven {
   const packs = new Map<string, Map<string, string>>();
   for (const s of offeredTo(kept, ask.workspace, ask.persona)) {
     const id = hubSkillId(s);
-    if (s.key !== ask.key || (ask.chosen && !ask.chosen.includes(id))) continue;
+    if (s.key !== ask.key || ask.off?.includes(id)) continue;
     if (ask.ownPlugins.includes(s.pack)) {
       given.withheld.push({ id, why: "own_plugin" });
       continue;
@@ -182,4 +182,42 @@ export function hubSkillsFor(ask: HubSkillsAsk): HubSkillsGiven {
     given.plugins.push({ name, dir: pluginDir(ask.stateDir, name, files) });
   }
   return given;
+}
+
+export interface HubSkillRow {
+  id: string;
+  name: string;
+  description: string;
+  version: number;
+  from: { kind: "company" | "person" | "project" | "persona"; name?: string }[];
+  held?: WithheldWhy;
+}
+
+export function hubSkillRows(ask: Omit<HubSkillsAsk, "off">): HubSkillRow[] {
+  if (!ask.on) return [];
+  const slug =
+    ask.persona.origin === "hub" ? ask.persona.id.replace(/^hub\./, "") : "";
+  return offeredTo(readHubSkills(ask.stateDir), ask.workspace, ask.persona)
+    .filter((s) => s.key === ask.key)
+    .map((s) => {
+      const held = ask.ownPlugins.includes(s.pack)
+        ? "own_plugin"
+        : filesOf(ask.stateDir, s);
+      return {
+        id: hubSkillId(s),
+        name: s.name,
+        description: s.description,
+        version: s.version,
+        from: s.from.flatMap((f): HubSkillRow["from"] => {
+          if (f.kind === "project")
+            return f.workspaces.includes(ask.workspace)
+              ? [{ kind: "project", name: f.name }]
+              : [];
+          if (f.kind === "persona")
+            return f.slug === slug ? [{ kind: "persona", name: f.slug }] : [];
+          return [{ kind: f.kind }];
+        }),
+        ...(typeof held === "string" ? { held } : {}),
+      };
+    });
 }
