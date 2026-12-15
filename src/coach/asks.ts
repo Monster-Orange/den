@@ -112,9 +112,12 @@ function textOf(content: unknown): string {
     .join("\n");
 }
 
+const PEER_HEAD =
+  /^(?:Another Claude session sent a message:\s*)?<(?:cross-session|agent)-message\s([^>]*)>/;
+
 function peerOf(text: string): { from: string; fromName?: string } | null {
-  if (!text.startsWith("<cross-session-message")) return null;
-  const head = text.slice(0, text.indexOf(">") + 1 || 600);
+  const head = PEER_HEAD.exec(text)?.[1];
+  if (head === undefined) return null;
   const from = /\bfrom="([^"]*)"/.exec(head)?.[1] ?? "";
   const name = /\bfrom-name="([^"]*)"/.exec(head)?.[1];
   return name ? { from, fromName: name } : { from };
@@ -134,7 +137,12 @@ export async function mineAsks(
     crlfDelay: Infinity,
   });
   for await (const line of lines) {
-    if (!line.includes('"assistant"') && !line.includes('"user"')) continue;
+    if (
+      !line.includes('"assistant"') &&
+      !line.includes('"user"') &&
+      !line.includes('"queued_command"')
+    )
+      continue;
     let d: Record<string, unknown>;
     try {
       const v: unknown = JSON.parse(line);
@@ -192,6 +200,13 @@ export async function mineAsks(
       }
       continue;
     }
+    if (d.type === "attachment") {
+      const q = (d.attachment ?? {}) as Record<string, unknown>;
+      const peer =
+        q.type === "queued_command" ? peerOf(textOf(q.prompt).trim()) : null;
+      if (peer) r.received.push({ at, ...peer });
+      continue;
+    }
     if (d.type !== "user") continue;
     const content = m.content;
     if (Array.isArray(content))
@@ -202,13 +217,14 @@ export async function mineAsks(
         const a = byUse.get(String(tr.tool_use_id ?? ""));
         if (a && tr.is_error !== true) a.answeredAt = at;
       }
-    if (d.isMeta || d.isCompactSummary || d.isVisibleInTranscriptOnly) continue;
+    if (d.isCompactSummary || d.isVisibleInTranscriptOnly) continue;
     const text = textOf(content).trim();
     const peer = peerOf(text);
     if (peer !== null) {
       r.received.push({ at, ...peer });
       continue;
     }
+    if (d.isMeta) continue;
     if (!text || text.startsWith("<") || text.startsWith("Caveat:")) continue;
     r.prompts!.push({ at, text: keep(text) });
     for (const a of pending) a.answeredAt = at;

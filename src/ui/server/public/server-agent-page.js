@@ -1,5 +1,11 @@
 
-import { paneSettings, termPane } from "/term-pane.js";
+import {
+  cssVar,
+  followTermTheme,
+  paneSettings,
+  termPane,
+  termTheme,
+} from "/term-pane.js";
 import { imeOnce } from "/term-input.js";
 import { dialogHtml, mountDialog } from "/page-kit/ui/dialog-den.js";
 
@@ -356,13 +362,6 @@ async function saveRuntime(id) {
 }
 
 
-function cssVar(name) {
-  const v = getComputedStyle(document.documentElement)
-    .getPropertyValue(name)
-    .trim();
-  return v || undefined;
-}
-
 async function csrf() {
   try {
     const r = await fetch("/api/session", { credentials: "same-origin" });
@@ -381,6 +380,7 @@ function closeTerminal() {
   p.conn?.stop();
   p.term?.dispose();
   p.observer?.disconnect();
+  p.unfollow?.();
   p.el.remove();
 }
 
@@ -412,17 +412,17 @@ async function openTerminal(id) {
     return;
   }
   if (p.closed) return;
-  const bg = cssVar("--sunken");
   const term = new lib.Terminal({
     fontFamily: cssVar("--mono") ?? "monospace",
     fontSize: 12,
     lineHeight: 1.25,
     scrollback: 5000,
-    theme: { background: bg, foreground: cssVar("--text"), cursorAccent: bg },
+    theme: termTheme(),
   });
   const fit = new lib.FitAddon();
   term.loadAddon(fit);
   term.open(el.querySelector(".tbox"));
+  p.unfollow = followTermTheme(term);
   p.term = term;
   p.fit = fit;
   const refit = () => {

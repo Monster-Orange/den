@@ -1,3 +1,5 @@
+import { suggestedProjectName } from "./legacy-default.js";
+import { readWorkspacesFile } from "./environment-manager/workspaces.js";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -297,6 +299,9 @@ export function manifestDraft(
       sidecar: false,
       json: true,
       dryRun: true,
+      ...(Object.keys(readWorkspacesFile().workspaces).length
+        ? {}
+        : { workspace: suggestedProjectName() }),
       ...opts,
     },
     validate,

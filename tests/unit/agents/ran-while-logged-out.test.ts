@@ -231,7 +231,7 @@ describe("the bell note on return", () => {
       const pub = path.resolve(__dirname, "../../../src/ui/server/public");
       const re = new RegExp(`"${key.replace(/\./g, "\\.")}":\\s*"([^"]+)"`);
       for (const f of [
-        "../../../page-frame/ui/shell.js",
+        "i18n/en.js",
         "i18n/es.js",
         "i18n/ja.js",
       ]) {

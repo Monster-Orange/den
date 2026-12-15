@@ -4,7 +4,6 @@ import type {
   HubProjectChoice,
   HubProjectLink,
 } from "./hub-project-link.js";
-import { isCatchAllProject } from "../projects/catch-all-project.js";
 import { readBody, sendJson } from "../ui/server/http-helpers.js";
 import { hubMatchOf } from "./hub-link-all-routes.js";
 import { agentPrincipalOf, auditActorOf } from "../sign-in/request-guard.js";
@@ -83,7 +82,7 @@ async function inTurn<T, R>(
 }
 
 const projectsOf = (d: HubReviewDeps) =>
-  d.projects().filter((p) => !isCatchAllProject(p) && !d.empty?.(p));
+  d.projects().filter((p) => !d.empty?.(p));
 
 export async function reviewRows(d: HubReviewDeps): Promise<{
   connected: boolean;

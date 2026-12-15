@@ -61,13 +61,7 @@ export function readManifestAnyBranch(
   return null;
 }
 
-const DEFAULT_FILE: WorkspacesFile = {
-  active: ["default"],
-  focus: "default",
-  workspaces: {
-    default: { services: {} },
-  },
-};
+const DEFAULT_FILE: WorkspacesFile = { active: [], workspaces: {} };
 
 export function normalizeMode(mode: unknown): "dev-managed" | "managed" {
   if (mode === "linked" || mode === "dev-managed") return "dev-managed";
@@ -76,11 +70,11 @@ export function normalizeMode(mode: unknown): "dev-managed" | "managed" {
   return (mode ?? "dev-managed") as "dev-managed" | "managed";
 }
 
-export function normalizeWorkspacesFileShape(parsed: {
-  active?: string | string[];
-  focus?: string;
-  workspaces?: Record<string, WorkspaceConfig>;
-}): { file: WorkspacesFile; changed: boolean } {
+export function normalizeWorkspacesFileShape(
+  parsed: Partial<Omit<WorkspacesFile, "active">> & {
+    active?: string | string[];
+  },
+): { file: WorkspacesFile; changed: boolean } {
   let changed = false;
   const mig = migrateWorkspaceKeys(
     parsed.workspaces && typeof parsed.workspaces === "object"
@@ -122,12 +116,7 @@ export function normalizeWorkspacesFileShape(parsed: {
   active = existing;
 
   if (active.length === 0) {
-    const emptied = Array.isArray(parsed.active) && !parsed.active.length;
-    const first =
-      emptied && workspaces.default
-        ? undefined
-        : (otherProject(workspaces) ??
-          (workspaces.default ? "default" : undefined));
+    const first = otherProject(workspaces);
     if (first) {
       active = [first];
       changed = true;
@@ -141,7 +130,15 @@ export function normalizeWorkspacesFileShape(parsed: {
   }
 
   return {
-    file: { active, focus, workspaces },
+    file: {
+      active,
+      focus,
+      workspaces,
+      ...(parsed.seed_declined ? { seed_declined: true as const } : {}),
+      ...(parsed.legacy_default
+        ? { legacy_default: parsed.legacy_default }
+        : {}),
+    },
     changed,
   };
 }
@@ -167,11 +164,9 @@ export function readWorkspacesFile(): WorkspacesFile {
     if (!parsedRaw || typeof parsedRaw !== "object") {
       return structuredClone(DEFAULT_FILE);
     }
-    const parsed = parsedRaw as {
-      active?: string | string[];
-      focus?: string;
-      workspaces?: Record<string, WorkspaceConfig>;
-    };
+    const parsed = parsedRaw as Parameters<
+      typeof normalizeWorkspacesFileShape
+    >[0];
     if (!parsed.workspaces || typeof parsed.workspaces !== "object") {
       parsed.workspaces = {};
     }
@@ -451,9 +446,7 @@ export function deactivateWorkspace(name: string): void {
   file.active = file.active.filter((n) => n !== name);
   if (file.active.length === 0) {
     const next = otherProject(file.workspaces, name);
-    if (next) file.active = [next];
-    else if (name === "default" || !file.workspaces.default)
-      file.active = [name];
+    file.active = [next ?? name];
   }
   if (!file.active.includes(file.focus ?? "")) {
     file.focus = file.active[0];
@@ -530,6 +523,7 @@ export function renameWorkspace(slug: string, name: string): void {
 export function deleteWorkspaceConfig(name: string): void {
   const file = readWorkspacesFile();
   delete file.workspaces[name];
+  if (!Object.keys(file.workspaces).length) file.seed_declined = true;
   file.active = file.active.filter((n) => n !== name);
   if (file.active.length === 0) {
     const next = otherProject(file.workspaces);

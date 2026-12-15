@@ -2254,6 +2254,43 @@ key. Without the new keys nothing
 changes: `/api/orgs` is byte for byte what 0.2.7 answered. They need Den
 0.2.8 or later.
 
+## A stack's database and branches
+
+A stack's named volumes follow its namespace, not the checked-out branch, so
+a branch with new migrations changes the same database. Name the database in
+the manifest's `compose` block (or in the stack's config) and Den checks it
+before the app starts, on `stack up` and `stack restart`:
+
+```yaml
+compose:
+  database:
+    service: db # holds the data
+    stamp: [psql, -Atc, "select version_num from alembic_version"]
+    known: { service: app, run: [list-revisions, --all] }
+    heads: { service: app, run: [list-revisions, --heads] }
+```
+
+- `stamp` runs in `service`. Print one revision per line. On a fresh
+  database exit 0 and print nothing, also when the version table is missing.
+- `known` prints every revision the checkout knows, `heads` the newest. Both
+  run in a one-off container with no dependencies and the entrypoint replaced
+  by `run`, so a migrating entrypoint can't run.
+
+| Den finds | It does |
+|---|---|
+| a stamp the checkout doesn't know | does not start, on any branch |
+| a stamp or a revision list it can't read | does not start |
+| a non-default branch with new migrations | warns, then starts |
+| a fresh database | starts |
+
+A warned branch can still change the database. To get back from a refused
+start: check out the branch that has the revision, repair the database with
+`stack exec`, or give the project its own `stack_namespace`.
+
+Den starts the database service only to read it, and puts it back if the
+start is refused. It never removes a volume. A running app that reloads on a
+branch switch is not checked, because no Den command runs.
+
 ## Stack namespaces
 
 A repo's compose stack runs as the Compose project `<stack>-<workspace>`,
@@ -2427,6 +2464,41 @@ Recipes run from the distribution root (reports and staged tests land there)
 and reach Den's files through `$(DEN_ENGINE)`. `make help` lists the main
 targets; define your own `help` by setting `DEN_OWN_HELP := 1` before the
 include. Add your own targets below it.
+
+### What `<prefix>-setup` installs
+
+`make <prefix>-setup` first checks the tools your repos need, then runs
+`den setup`. Den's own `make setup` runs the same step
+(`scripts/setup-deps.ts`). The tools are:
+
+- `git` and `gh`, always;
+- Docker when a repo needs it: OrbStack on a Mac, else a link to Docker
+  Desktop;
+- the CLI for `secrets.provider`;
+- every tool a repo manifest declares under `tools`:
+
+```yaml
+name: shop
+tools:
+  - bin: aws # the command that must be on PATH
+    brew: awscli # optional: a formula from Homebrew's own taps
+    url: https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
+```
+
+On a Mac with Homebrew it asks once for each missing tool and runs
+`brew install`. Elsewhere, after a no, or with no terminal, it prints the
+link. It never uses sudo. It then checks `gh auth status` and the secrets
+backend, and offers `gh auth login` or the setup-secrets step. With
+everything ready it asks nothing. Manifests are read from the distribution's
+root and `manifests/` folder and from each registered repo; `den setup` runs
+the check again after cloning, so a new clone's tools count.
+
+Last, it starts the web server in the background on `web.port` (7777 if
+unset), opens no browser, and prints the address and the local URL once it
+answers. A server of this Den already there is left running. If another
+program holds the port, it names the port and the program and stops: it never
+kills anything and never picks another port, because the address points at
+this one.
 
 ## Two roots
 
@@ -3266,6 +3338,16 @@ keeps the version manager's and warns. `DEN_SERVICE_NODE` names the node
 outright. `service status` exits 1 when the installed node no longer exists.
 Re-run `install` after changing node versions or upgrading Den. Keep the
 label stable: it is how launchd knows the service.
+
+### The command on your PATH
+
+`den create` and `service install` put the CLI's own name (`den`, or your
+distribution's) on your `PATH`, so it runs from any folder. It is a
+two-line script, in `~/.local/bin` when that is on your `PATH`, else in
+`/opt/homebrew/bin` or `/usr/local/bin`. It never uses sudo. A file of that
+name it didn't write is left alone, and it says so. When none of those is on
+your `PATH`, it writes to `~/.local/bin` and prints the line to add.
+`DEN_CLI_LINK=off` skips it.
 
 ## MCP server
 
