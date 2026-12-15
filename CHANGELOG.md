@@ -27,6 +27,7 @@ config and manifest changes a distribution must make to move to it under
 ### Fixed
 
 - A gate slot asked for by an agent's tool is no longer granted while the agent is busy and can't hear of it, so it isn't passed on unclaimed again and again. The agent keeps its place, is told at its prompt, and after 3 unclaimed passes is asked to claim or cancel. (issue 2754)
+- After a Hub outage, an agent that started while Hub didn't answer is restarted once, not twice: the check for changed tools now leaves an agent whose Hub tools didn't load to the restart that reconnects them (issue 2276).
 - The By group list shows only the groups with a member on this Den. The others, which belong to other projects, fold under a collapsed "Other groups (N)" control (issue 2293).
 - The project named `default` can be deleted like any other, from the page and the API (issue 2729). Deleting the CLI default project asks which project takes over, and deleting the only project leaves Den with none; Den doesn't make `default` again by itself. Creating or activating your first other project turns off an empty `default`, with Undo. Commands that name no project use the CLI default project, or ask you to name one.
 - A browser test of the rotation callout no longer fails at random (issue 2725). Its agent was idle, so the server's rotation timer could take the queued handoff away before the page showed it.
