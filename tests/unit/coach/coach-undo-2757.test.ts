@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { coachUndo } from "../../../src/coach/undo.js";
 import { readRecord, writeRecord } from "../../../src/shared/agents/records.js";
 
+const EDITED = "x-edited-x";
 let dir = "";
 let file = "";
 beforeEach(() => {
@@ -75,9 +76,9 @@ describe("Coach Undo: the persona file", () => {
     const start = undo().start("be-dev", "shop");
     fs.writeFileSync(file, "after");
     const done = undo().finish(start, "worker", []);
-    fs.writeFileSync(file, "edited by hand");
+    fs.writeFileSync(file, EDITED);
     expect(undo().stands(done)).toBe(false);
     expect(undo().run(done)).toBe(false);
-    expect(fs.readFileSync(file, "utf-8")).toBe("edited by hand");
+    expect(fs.readFileSync(file, "utf-8")).toBe(EDITED);
   });
 });
