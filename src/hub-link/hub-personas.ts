@@ -142,6 +142,7 @@ export async function syncHubPersonas(
           if (e instanceof HubCallError && e.status === 404) continue;
           throw e;
         }
+        if (metaOf(one).id !== row.id || one.version !== row.version) continue;
         const text = parseBody(row, one.body);
         if (!text) continue;
         keepHubText(stateDir, key, text);

@@ -179,6 +179,7 @@ function settled(
   const commands = s.allowedCommands ?? [];
   let persona: Persona = {
     ...p,
+    ...(tag ? { hubTag: tag.slice(1) } : {}),
     ...(rt && !held ? { runtime: rt.id } : {}),
     ...(s.model && !held && (!s.runtime || rt) ? { model: s.model } : {}),
   };
@@ -220,6 +221,13 @@ export function allowHubGrant(stateDir: string, grant: string): void {
 export interface HubReadStatus {
   state: "ok" | "none" | "rejected" | "unreachable";
   readAt?: string;
+}
+
+export function readHubOffered(stateDir: string): HubOffer[] {
+  return (
+    readJson<{ personas?: HubOffer[] } | null>(offersFile(stateDir), null)
+      ?.personas ?? []
+  );
 }
 
 export function readHubStatus(stateDir: string): HubReadStatus | null {
@@ -316,13 +324,22 @@ export function offeredByTheSameHub(
   version: number,
   hash: string,
 ): boolean {
-  const offered = readJson<{ hub: string } | null>(offersFile(stateDir), null);
+  const offered = readJson<{
+    hub: string;
+    personas: { slug: string; id?: string }[];
+  } | null>(offersFile(stateDir), null);
   if (!offered?.hub) return false;
   const slug = id.replace(/^hub\./, "");
-  const dir = path.join(dirOf(stateDir), offered.hub);
-  return keptTags(dir, slug, version).some(
-    (tag) =>
-      readKept(path.join(dir, textName({ slug, version }, tag)))?.hash === hash,
+  const now = offered.personas?.find((o) => o.slug === slug);
+  if (!now) return false;
+  return (
+    readKept(
+      path.join(
+        dirOf(stateDir),
+        offered.hub,
+        textName({ slug, version }, idTag(now)),
+      ),
+    )?.hash === hash
   );
 }
 
