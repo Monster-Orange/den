@@ -50,11 +50,8 @@ import {
   personas,
   availableOrRefuse,
 } from "./personas-cli.js";
-import {
-  noPersonaError,
-  personaFor,
-  recordedPersonaFields,
-} from "./persona-pin.js";
+import { noPersonaError } from "./persona-missing.js";
+import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import { relaunchAgent, permissionNow } from "./relaunch-cli.js";
 import {
   type ResolvedAgentsConfig,

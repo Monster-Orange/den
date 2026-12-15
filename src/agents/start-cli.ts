@@ -35,11 +35,8 @@ import {
 } from "./personas-cli.js";
 import type { Perms } from "./launch-perms.js";
 import { hubSkillsAtLaunch } from "./skills-at-launch.js";
-import {
-  noPersonaError,
-  personaFor,
-  recordedPersonaFields,
-} from "./persona-pin.js";
+import { noPersonaError } from "./persona-missing.js";
+import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
   type AgentRecord,

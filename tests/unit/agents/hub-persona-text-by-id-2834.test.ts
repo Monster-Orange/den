@@ -10,7 +10,7 @@ import {
 } from "../../../src/agents/persona-pin.js";
 import type { AgentRecord } from "../../../src/shared/agents/records.js";
 import { AgentError } from "../../../src/agents/deps-cli.js";
-import { noPersonaError } from "../../../src/agents/persona-pin.js";
+import { noPersonaError } from "../../../src/agents/persona-missing.js";
 import { syncHubPersonas } from "../../../src/hub-link/hub-personas.js";
 import {
   hasHubText,

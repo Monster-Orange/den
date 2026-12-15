@@ -7,7 +7,6 @@ import {
   readHubOffered,
   readHubStatus,
 } from "../shared/agents/hub-personas.js";
-import { AgentError } from "./deps-cli.js";
 import type { Persona } from "../shared/agents/personas.js";
 import type { AgentRecord } from "../shared/agents/records.js";
 
@@ -23,7 +22,7 @@ export function recordedPersonaFields(
   p: Persona,
 ): Pick<
   AgentRecord,
-  "persona" | "personaOrigin" | "personaHash" | "personaPin"
+  "persona" | "personaOrigin" | "personaHash" | "personaPin" | "personaHubTag"
 > {
   const hash = personaHashOf(p);
   return {
@@ -63,20 +62,6 @@ export function missingPersonaCode(
   return offered || readHubStatus(stateDir)?.state === "unreachable"
     ? "persona_waiting_for_hub"
     : "persona_gone";
-}
-
-export function noPersonaError(
-  d: { stateDir: () => string },
-  personaId: string,
-  who: string,
-  gone: () => AgentError,
-): AgentError {
-  if (missingPersonaCode(d.stateDir(), personaId) === "persona_gone")
-    return gone();
-  return new AgentError(
-    `${who} persona "${personaId}" comes from Hub and Den has not got its text yet (it can't reach Hub); it can start once Hub answers`,
-    { status: 409, code: "persona_waiting_for_hub" },
-  );
 }
 
 export function personaFor(
