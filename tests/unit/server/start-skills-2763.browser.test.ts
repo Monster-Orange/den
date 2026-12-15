@@ -131,23 +131,27 @@ describe("2763: the Skills field in Start agent", () => {
       });
     });
     await p.uncheck('#ag-skills [data-skill="acme:tidy"]');
-    await p.click("#ag-dlg button[type=submit]");
+    await p.click("#ag-go");
     const body = await sent;
     expect(body.skillsOff).toEqual(["acme:tidy"]);
     await p.context().close();
   });
 
-  it("a runtime that gets no skills says so and sends no choice", async () => {
+  it("a runtime that gets no skills says so and lists none", async () => {
     if (!browser || !PTY) return;
-    const p = await open(1280);
-    await p.evaluate(() => {
-      const sel = document.querySelector("#ag-runtime") as HTMLSelectElement;
-      sel.innerHTML = '<option value="codex">codex</option>';
-      sel.value = "codex";
-      sel.dispatchEvent(new Event("change", { bubbles: true }));
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 1100 },
     });
+    await signIn(ctx, s!.stateDir, s!.base);
+    const p = await ctx.newPage();
+    await p.route("**/api/hub/skills/offered**", async (route) => {
+      await route.fulfill({
+        json: { ok: true, on: true, runtimeGets: false, skills: [] },
+      });
+    });
+    await p.goto(`${s!.base}/agents?ws=north&start=1`);
     await p.waitForSelector("#ag-skills [data-skills-runtime]");
     expect(await p.$$("#ag-skills [data-skill]")).toHaveLength(0);
-    await p.context().close();
+    await ctx.close();
   });
 });
