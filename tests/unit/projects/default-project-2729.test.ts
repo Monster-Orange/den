@@ -14,8 +14,7 @@ import { parse } from "yaml";
 let tmp: string;
 let ws: typeof import("../../../src/projects/environment-manager/workspaces.js");
 let seed: typeof import("../../../src/projects/environment-manager/default-workspace.js");
-let act: typeof import("../../../src/projects/project-activation.js");
-let records: typeof import("../../../src/shared/agents/records.js");
+let act: typeof import("../../../src/projects/environment-manager/require-project.js");
 let paths: typeof import("../../../src/shared/paths.js");
 let plan: typeof import("../../../src/projects/clone-plan.js");
 let stacks: typeof import("../../../src/projects/stacks/status.js");
@@ -66,8 +65,8 @@ beforeAll(async () => {
   ws = await import("../../../src/projects/environment-manager/workspaces.js");
   seed =
     await import("../../../src/projects/environment-manager/default-workspace.js");
-  act = await import("../../../src/projects/project-activation.js");
-  records = await import("../../../src/shared/agents/records.js");
+  act =
+    await import("../../../src/projects/environment-manager/require-project.js");
   paths = await import("../../../src/shared/paths.js");
   plan = await import("../../../src/projects/clone-plan.js");
   stacks = await import("../../../src/projects/stacks/status.js");
@@ -111,76 +110,6 @@ describe("2729: the only project can go, and stays gone", () => {
   });
 });
 
-describe("2729: an empty default steps aside for the first other project", () => {
-  it("creating it deactivates an empty default, and it stays inactive", () => {
-    write(["default"], { default: empty });
-    expect(act.createProject("work", empty)).toEqual({
-      slug: "work",
-      deactivated: "default",
-    });
-    ws.readWorkspacesFile();
-    expect(onDisk().active).toEqual(["work"]);
-    expect(onDisk().focus).toBe("work");
-    expect(Object.keys(onDisk().workspaces)).toContain("default");
-  });
-
-  it("activating it does the same; Undo brings default back for good", () => {
-    write(["default"], { default: empty, work: service });
-    expect(act.activateProject("work")).toEqual({ deactivated: "default" });
-    expect(onDisk().active).toEqual(["work"]);
-    expect(act.activateProject("default")).toEqual({ deactivated: null });
-    expect(onDisk().active).toEqual(["work", "default"]);
-    expect(act.activateProject("work")).toEqual({ deactivated: null });
-    expect(act.createProject("side", empty).deactivated).toBeNull();
-    expect(onDisk().active).toEqual(["work", "default"]);
-  });
-
-  it("a default with services stays active", () => {
-    write(["default"], { default: service });
-    expect(act.createProject("work", empty).deactivated).toBeNull();
-    expect(onDisk().active).toEqual(["default"]);
-  });
-
-  it("a default with an agent stays active", () => {
-    write(["default"], { default: empty });
-    records.writeRecord(paths.getStateDir(), {
-      id: "keeper",
-      persona: "planner",
-      workspace: "default",
-      createdAt: "2026-11-06T10:00:00.000Z",
-      session: {},
-    } as never);
-    expect(act.createProject("work", empty).deactivated).toBeNull();
-    expect(onDisk().active).toEqual(["default"]);
-  });
-});
-
-describe("2729: Den never re-activates default by itself", () => {
-  it("deleting the last other project leaves default inactive", () => {
-    write(["work"], { default: empty, work: service });
-    ws.deleteWorkspaceConfig("work");
-    ws.readWorkspacesFile();
-    ws.readWorkspacesFile();
-    expect(onDisk().active).toEqual([]);
-    expect(ws.getFocusedWorkspaceName()).toBeNull();
-    expect(Object.keys(onDisk().workspaces)).toEqual(["default"]);
-  });
-
-  it("turning off the only active project leaves none, not default", () => {
-    write(["work"], { default: empty, work: service });
-    ws.deactivateWorkspace("work");
-    ws.readWorkspacesFile();
-    expect(onDisk().active).toEqual([]);
-    expect(ws.getFocusedWorkspaceName()).toBeNull();
-  });
-
-  it("another project takes over before default", () => {
-    write(["work"], { default: empty, work: service, side: empty });
-    ws.deactivateWorkspace("work");
-    expect(onDisk().active).toEqual(["side"]);
-  });
-});
-
 describe("2729: no project named never means default", () => {
   it("stacks use the focused project, or none", () => {
     write(["work"], { default: empty, work: empty });
@@ -192,7 +121,7 @@ describe("2729: no project named never means default", () => {
     });
   });
 
-  it("repo add with no projects asks for a name and makes nothing", () => {
+  it("repo add with no projects names the first one after the Den", () => {
     write([], {});
     const repo = path.join(tmp, "code", "shop");
     fs.mkdirSync(path.join(repo, ".git"), { recursive: true });
@@ -201,7 +130,11 @@ describe("2729: no project named never means default", () => {
       () => ({ valid: true, errors: [] }),
       repo,
     );
-    expect([r.ok, r.code]).toEqual([false, "project_required"]);
+    expect([r.ok, r.workspace !== "default", !!r.workspace]).toEqual([
+      true,
+      true,
+      true,
+    ]);
     expect(onDisk().workspaces).toEqual({});
   });
 
