@@ -735,16 +735,11 @@
     "dlg.cliNext": "新しいデフォルトプロジェクト",
     "dlg.wHead": "このコンピューターにしかない作業",
     "dlg.wCommits": "未プッシュのコミット {n} 件",
-    "dlg.wCommits.one": "未プッシュのコミット {n} 件",
     "dlg.wFiles": "未コミットのファイル {n} 件",
-    "dlg.wFiles.one": "未コミットのファイル {n} 件",
     "dlg.wStashes": "スタッシュ {n} 件",
-    "dlg.wStashes.one": "スタッシュ {n} 件",
     "dlg.wUnreadable":
       "Den が確認できなかったため、未プッシュの作業がある可能性があります",
     "dlg.wNever": "ブランチ {branch} は一度もプッシュされていません（{n} コミット）",
-    "dlg.wNever.one":
-      "ブランチ {branch} は一度もプッシュされていません（{n} コミット）",
     "dlg.wTick": "未プッシュの作業を削除する: {names}",
     "dlg.wNeedTick":
       "この作業を削除するにはチェックを入れるか、「残す」を押してください。",

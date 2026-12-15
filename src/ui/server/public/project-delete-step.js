@@ -35,7 +35,10 @@ function ensureStyle() {
 }
 
 const tr = (k, v) => window.denShell?.t?.(k, v) ?? k;
-const many = (k, n) => tr(n === 1 ? `${k}.one` : k, { n });
+const many = (k, n) => {
+  const one = n === 1 ? tr(`${k}.one`, { n }) : k;
+  return one === `${k}.one` || n !== 1 ? tr(k, { n }) : one;
+};
 
 export function workLine(w, scope) {
   if (w.unreadable) return tr("dlg.wUnreadable");
@@ -48,12 +51,11 @@ export function workLine(w, scope) {
     never.length === (w.branches ?? []).length
   )
     return never
-      .map((b) =>
-        tr(b.commits === 1 ? "dlg.wNever.one" : "dlg.wNever", {
-          branch: b.branch,
-          n: b.commits,
-        }),
-      )
+      .map((b) => {
+        const vars = { branch: b.branch, n: b.commits };
+        const one = b.commits === 1 ? tr("dlg.wNever.one", vars) : "";
+        return one && one !== "dlg.wNever.one" ? one : tr("dlg.wNever", vars);
+      })
       .join("; ");
   const parts = [];
   if (w.commits) parts.push(many("dlg.wCommits", w.commits));
