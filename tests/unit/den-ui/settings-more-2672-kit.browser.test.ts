@@ -115,9 +115,15 @@ for (const engine of ["chromium", "webkit"])
       if (!b) return;
       const p = await openPage(b, 1280);
       const order = () =>
-        p.locator("a[data-pane]:visible").evaluateAll((all) =>
-          all.map((a) => (a as unknown as { dataset: Record<string, string> }).dataset),
-        ).then((all) => all.map((d) => d.entry ?? d.pane));
+        p
+          .locator("a[data-pane]:visible")
+          .evaluateAll((all) =>
+            all.map(
+              (a) =>
+                (a as unknown as { dataset: Record<string, string> }).dataset,
+            ),
+          )
+          .then((all) => all.map((d) => d.entry ?? d.pane));
       const before = await order();
       await p.getByRole("searchbox").fill("port");
       expect(await order()).toEqual(["other", "ssh", "server", "shots"]);
@@ -149,25 +155,39 @@ for (const engine of ["chromium", "webkit"])
       const p = await openPage(b, 1280);
       await p.getByRole("searchbox").fill("port");
       const shown = await p
-        .locator("a.dn-row:not([hidden])")
+        .locator("a[data-pane]:not([data-entry]):not([hidden])")
         .evaluateAll((all) =>
-          all.map((a) => (a as unknown as { dataset: Record<string, string> }).dataset.pane),
+          all.map(
+            (a) =>
+              (a as unknown as { dataset: Record<string, string> }).dataset
+                .pane,
+          ),
         );
       expect(shown).toEqual(["other", "server"]);
-      const cur = await p.locator("a.dn-row[data-pane='server']").evaluate((el) => {
-        const w = el.ownerDocument.defaultView as unknown as {
-          getComputedStyle(e: unknown): { boxShadow: string; backgroundColor: string };
-        };
-        const s = w.getComputedStyle(el);
-        return `${s.boxShadow}|${s.backgroundColor}`;
-      });
-      const other = await p.locator("a.dn-row[data-pane='other']").evaluate((el) => {
-        const w = el.ownerDocument.defaultView as unknown as {
-          getComputedStyle(e: unknown): { boxShadow: string; backgroundColor: string };
-        };
-        const s = w.getComputedStyle(el);
-        return `${s.boxShadow}|${s.backgroundColor}`;
-      });
+      const cur = await p
+        .locator("a[data-pane='server']:not([data-entry])")
+        .evaluate((el) => {
+          const w = el.ownerDocument.defaultView as unknown as {
+            getComputedStyle(e: unknown): {
+              boxShadow: string;
+              backgroundColor: string;
+            };
+          };
+          const s = w.getComputedStyle(el);
+          return `${s.boxShadow}|${s.backgroundColor}`;
+        });
+      const other = await p
+        .locator("a[data-pane='other']:not([data-entry])")
+        .evaluate((el) => {
+          const w = el.ownerDocument.defaultView as unknown as {
+            getComputedStyle(e: unknown): {
+              boxShadow: string;
+              backgroundColor: string;
+            };
+          };
+          const s = w.getComputedStyle(el);
+          return `${s.boxShadow}|${s.backgroundColor}`;
+        });
       expect(cur).toBe(other);
       await p.context().close();
     }, 60_000);
@@ -198,15 +218,23 @@ for (const engine of ["chromium", "webkit"])
         if (!b) return;
         const p = await openPage(b, width);
         if (!(await p.getByRole("searchbox").isVisible()))
-          await p.locator(".dn-back:visible").first().click();
+          await p.locator("a[data-dn-back]:visible").click();
         await p.getByRole("searchbox").fill("port");
         await p.locator('a[data-entry="ssh"]').click();
         const row = p.locator('[data-entry="ssh"][data-dn-row]');
         await row.waitFor({ state: "visible" });
-        await p.waitForFunction(() => document.querySelector(".dn-flash"));
+        await p.waitForFunction(
+          () =>
+            getComputedStyle(
+              document.querySelector('[data-entry="ssh"][data-dn-row]')!,
+            ).outlineStyle === "solid",
+        );
         const m = await row.evaluate((el) => {
           const w = el.ownerDocument.defaultView as unknown as {
-            getComputedStyle(e: unknown): { outlineOffset: string; outlineWidth: string };
+            getComputedStyle(e: unknown): {
+              outlineOffset: string;
+              outlineWidth: string;
+            };
           };
           const s = w.getComputedStyle(el);
           const grow = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
@@ -214,10 +242,12 @@ for (const engine of ["chromium", "webkit"])
           const next = el.nextElementSibling as HTMLElement;
           const range = el.ownerDocument.createRange();
           range.selectNodeContents(next.querySelector("label") ?? next);
-          const pane = el.closest(".dn-pane") as HTMLElement;
+          const pane = el.closest("section[data-pane]") as HTMLElement;
           const pr = pane.getBoundingClientRect();
           return {
-            below: next ? range.getBoundingClientRect().top - (r.bottom + grow) : 99,
+            below: next
+              ? range.getBoundingClientRect().top - (r.bottom + grow)
+              : 99,
             left: r.left - grow - pr.left,
             right: pr.right - (r.right + grow),
           };
