@@ -157,7 +157,7 @@ describe("2763: the Skills field in Start agent", () => {
         await p.click('#ag-persona [data-pid=":plain"]');
         await p.waitForSelector("#ag-skills", { state: "hidden" });
         expect(await p.isVisible("#ag-skills [data-skills-note]")).toBe(false);
-        expect(await p.isVisible("#ag-skills .k")).toBe(false);
+        expect(await p.isVisible("#ag-skills")).toBe(false);
         await p.evaluate(() =>
           document
             .querySelector('#ag-persona [data-pid=":plain"]')!
