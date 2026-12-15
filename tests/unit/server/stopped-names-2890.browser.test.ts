@@ -8,8 +8,6 @@ import {
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
-jest.setTimeout(60_000);
-
 let browser: Browser | null = null;
 let s: AgentsPageServer | null = null;
 const LONG = "example-worker-1143-carry-my-doc";
