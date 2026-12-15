@@ -245,6 +245,7 @@ for (const engine of ["chromium", "webkit"])
           const pane = el.closest("section[data-pane]") as HTMLElement;
           const pr = pane.getBoundingClientRect();
           return {
+            grow,
             below: next
               ? range.getBoundingClientRect().top - (r.bottom + grow)
               : 99,
@@ -252,6 +253,7 @@ for (const engine of ["chromium", "webkit"])
             right: pr.right - (r.right + grow),
           };
         });
+        expect(m.grow).toBeLessThanOrEqual(0);
         expect(m.below).toBeGreaterThanOrEqual(0);
         expect(m.left).toBeGreaterThanOrEqual(4);
         expect(m.right).toBeGreaterThanOrEqual(4);

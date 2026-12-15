@@ -7,7 +7,7 @@ import {
 import { useDenDialog } from "/page-kit/ui/dialog-den.js";
 import { localizeCategory, localizeRow, settingRows } from "/settings-page.js";
 import { projectColour, projectLabel } from "/workspace-picker.js";
-import { layoutRows } from "./settings-layout.js";
+import { layoutRows, sectionOf } from "./settings-layout.js";
 import { registerDenSettings, SETTING_LEVELS } from "./settings-registry.js";
 import { escHtml as esc, submitRow } from "./settings-common.js";
 import { hookOf } from "./shell-rows.js";
@@ -359,7 +359,7 @@ function foundBy(r) {
 }
 
 function searched(r, made) {
-  const terms = foundBy(r);
+  const terms = [foundBy(r), ...(r.keywords ?? [])].filter(Boolean).join(" ");
   const first = [made].flat()[0];
   if (terms && first) first.terms = terms;
   return made;
@@ -367,6 +367,7 @@ function searched(r, made) {
 
 const termsOf = (c) =>
   rowsOf(c.id)
+    .filter((r) => sectionOf(r) !== null)
     .flatMap((r) => [r.label, ...(r.keywords ?? []), foundBy(r)])
     .join(" ");
 

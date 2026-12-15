@@ -446,6 +446,22 @@ describe("a link to one setting lands on its row", () => {
 });
 
 describe("Settings' search reads each setting's keywords", () => {
+  it("a section found by a hidden keyword lists the setting that has it", async () => {
+    if (!browser) return;
+    const { p } = await open("/?settings=general");
+    await p.locator("dialog[open]").getByRole("searchbox").fill("port");
+    await p.waitForTimeout(300);
+    const section = p
+      .locator('dialog[open] a[data-pane="general"]:not([data-entry])')
+      .first();
+    const hit = p
+      .locator('dialog[open] a[data-entry="server.address_check_timeout"]')
+      .first();
+    expect(await section.isVisible()).toBe(true);
+    expect(await hit.isVisible()).toBe(true);
+    await p.context().close();
+  }, 60_000);
+
   it('"revoke", a keyword of Server\'s CI runner tokens and in no label, finds Tests', async () => {
     if (!browser) return;
     const { p } = await open("/?settings=general");
@@ -589,9 +605,9 @@ describe("Settings' rows (R21)", () => {
       "appearance.org-theme",
       "cli.web_port",
     ])
-      expect(
-        await p.locator(`dialog[open] [data-entry="${id}"]`).count(),
-      ).toBe(0);
+      expect(await p.locator(`dialog[open] [data-entry="${id}"]`).count()).toBe(
+        0,
+      );
     await p.goto(BASE + "/?settings=appearance.theme");
     await settled(p);
     expect(
