@@ -9,9 +9,13 @@ import {
   recordedPersonaFields,
 } from "../../../src/agents/persona-pin.js";
 import type { AgentRecord } from "../../../src/shared/agents/records.js";
-import { AgentError } from "../../../src/agents/deps-cli.js";
+import { AgentError, resolveAgentsDeps } from "../../../src/agents/deps-cli.js";
 import { noPersonaError } from "../../../src/agents/persona-missing.js";
 import { syncHubPersonas } from "../../../src/hub-link/hub-personas.js";
+import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
+import { resumeAgent } from "../../../src/agents/lifecycle-cli.js";
+import { startAgent } from "../../../src/agents/start-cli.js";
+import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
 import {
   hasHubText,
   hubKey,
@@ -26,6 +30,7 @@ import {
 } from "../../../src/shared/agents/hub-personas.js";
 
 const dirs: string[] = [];
+afterEach(cleanupRigs);
 afterEach(() => {
   for (const d of dirs.splice(0))
     fs.rmSync(d, { recursive: true, force: true });
@@ -318,8 +323,7 @@ describe("2834: a saved agent reads only its own persona's file", () => {
     serve(d, p);
     keepHubSettings(d, KEY, p, { model });
   };
-  const all = (d: string) =>
-    new Map(loadHubPersonas(d).map((x) => [x.id, x]));
+  const all = (d: string) => new Map(loadHubPersonas(d).map((x) => [x.id, x]));
 
   it.each([
     ["hub-id-a", "hub-id-b"],
@@ -340,6 +344,54 @@ describe("2834: a saved agent reads only its own persona's file", () => {
     expect(rec.personaHubTag).toBe(tag);
     expect(one.model).toBe("model-first");
     expect(two.prompt.includes(MARK_B)).toBe(false);
+    expect(two.prompt.includes(MARK_A)).toBe(true);
+  });
+});
+
+describe("2834: start and resume hold an agent whose Hub text is not here", () => {
+  const WAITING = { code: "persona_waiting_for_hub", status: 409 };
+  const offerWithoutText = (d: string) =>
+    writeHubOffers(d, KEY, [persona("hub-id-a", MARK_A)]);
+  const start = (r: Rig) =>
+    cmdAgents(["start", "-w", "north", "--persona", "hub.release"], r.deps);
+
+  it("a real start refuses", async () => {
+    const r = await rig();
+    offerWithoutText(r.stateDir);
+    await expect(
+      startAgent(resolveAgentsDeps(r.deps), {
+        workspace: "north",
+        persona: "hub.release",
+      }),
+    ).rejects.toMatchObject(WAITING);
+  });
+
+  it("a real resume refuses", async () => {
+    const r = await rig();
+    r.deps.stopWaitMs = 3_000;
+    serve(r.stateDir, persona("hub-id-a", MARK_A));
+    const push = r.made.push.bind(r.made);
+    r.made.push = (...ps) => {
+      for (const p of ps) {
+        const kill = p.kill.bind(p);
+        p.kill = (sig: string) => {
+          kill(sig);
+          setTimeout(() => p.exit(143), 5);
+        };
+      }
+      return push(...ps);
+    };
+    const claude = path.join(r.dir, "claude-config");
+    fs.mkdirSync(path.join(claude, "projects"), { recursive: true });
+    r.deps.env = { ...r.deps.env, CLAUDE_CONFIG_DIR: claude };
+    expect(await start(r)).toBe(0);
+    expect(await cmdAgents(["stop", "hub.release"], r.deps)).toBe(0);
+    const dir = path.join(r.stateDir, "hub-personas", KEY);
+    for (const f of fs.readdirSync(dir))
+      if (f.startsWith("release@")) fs.rmSync(path.join(dir, f));
+    await expect(
+      resumeAgent(resolveAgentsDeps(r.deps), "hub.release"),
+    ).rejects.toMatchObject(WAITING);
   });
 });
 
