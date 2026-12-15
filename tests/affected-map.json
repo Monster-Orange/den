@@ -39,6 +39,7 @@
       "src/ui/server/public/agents-skills.js",
       "src/ui/server/public/agents-skills.css",
       "src/ui/server/public/agents-page.js"
+    ],
     "tests/unit/server/issue-2021-signin-one-way.integration.test.ts": [
       "src/sign-in/signin-methods.ts",
       "src/sign-in/request-guard.ts",
