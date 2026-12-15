@@ -93,7 +93,7 @@ describe("2834: Hub persona text is kept per Hub persona id", () => {
   it("an agent pinned to a version kept under the new name finds its text", () => {
     const d = state();
     serve(d, persona("hub-id-a", "Text of A"));
-    const hash = offeredHubPersonas(d)[0].persona.hash;
+    const hash = offeredHubPersonas(d)[0].persona.hash ?? "";
     expect(pinnedHubPersona(d, "hub.release", 1, hash)?.prompt).toContain(
       "Text of A",
     );
