@@ -445,10 +445,19 @@ describe("the runs dock (R16)", () => {
     const p = await open("/services", 1280, {
       before: (pg) =>
         pg.route("**/api/settings", async (r) => {
-          if (r.request().method() !== "GET") return r.continue();
+          const req = r.request();
+          if (req.method() !== "GET" || req.headers().accept?.includes("json"))
+            return r.continue();
           const res = await r.fetch();
+          const body = (await res.json()) as { shell?: object };
           await held;
-          await r.fulfill({ response: res });
+          await r.fulfill({
+            response: res,
+            json: {
+              ...body,
+              shell: { ...body.shell, dock: false, collapsed: true },
+            },
+          });
         }),
     });
     const saved = p.waitForResponse(
@@ -458,19 +467,17 @@ describe("the runs dock (R16)", () => {
     await p.click('#den-dock [data-act="dock"]');
     await p.waitForSelector("#den-dock-out");
     await saved;
-    const late = p.waitForResponse(
-      (r) =>
-        r.request().method() === "GET" && r.url().endsWith("/api/settings"),
-    );
     release();
-    await late;
-    await p.evaluate(async () => {
-      await fetch("/api/health");
-      await new Promise((ok) => requestAnimationFrame(() => ok(null)));
-      await new Promise((ok) => requestAnimationFrame(() => ok(null)));
-    });
+    await p.waitForFunction(() =>
+      Object.keys(localStorage).some(
+        (k) =>
+          k.endsWith("-shell") &&
+          JSON.parse(localStorage[k]).collapsed === true,
+      ),
+    );
     expect(await runs(p, "isOpen")).toBe(true);
     expect(await p.$("#den-dock-out")).not.toBeNull();
+    await p.unrouteAll({ behavior: "ignoreErrors" });
     await p.context().close();
   }, 45_000);
 
