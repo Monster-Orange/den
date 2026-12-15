@@ -4,7 +4,10 @@ import {
   fetchHubTools,
   type HubToolsWatchDeps,
 } from "./hub-tools.js";
-import { hubToolsFailed } from "../shared/agents/hub-mcp-connect.js";
+import {
+  hubToolsFailed,
+  readHubMcpInit,
+} from "../shared/agents/hub-mcp-connect.js";
 import type { RestartQueue } from "../shared/agents/restart-queue.js";
 import { listRecords, readRecord } from "../shared/agents/records.js";
 import { getRuntime } from "../shared/agents/runtime.js";
@@ -47,11 +50,23 @@ export function toolsRestartDeps(
   stateDir: string,
   queue: Pick<RestartQueue, "add">,
   restartOne: (id: string) => Promise<void>,
-): Pick<HubToolsWatchDeps, "missing" | "restart"> {
+): Pick<HubToolsWatchDeps, "missing" | "loadedSince" | "restart"> {
   return {
     missing: (id) => {
       const r = readRecord(stateDir, id);
       return !!r && hubToolsFailed(stateDir, r);
+    },
+    loadedSince: (id, launchedAt) => {
+      const init = readHubMcpInit(stateDir, id);
+      const r = readRecord(stateDir, id);
+      return (
+        !!init &&
+        !!r &&
+        init.ok &&
+        init.tools !== false &&
+        Date.parse(init.at) >= Date.parse(launchedAt) &&
+        !hubToolsFailed(stateDir, r)
+      );
     },
     restart: (id, needed) =>
       queue.add({

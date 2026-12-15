@@ -208,6 +208,8 @@ export interface HubToolsWatchDeps {
   reloadsInPlace(id: string): boolean;
   restart(id: string, needed: () => boolean): Promise<unknown>;
   missing?(id: string): boolean;
+  loadedSince?(id: string, launchedAt: string): boolean;
+  nowMs?(): number;
   restartOn?(id: string): boolean;
   file: string;
   log?: (line: string) => void;
@@ -222,6 +224,8 @@ interface Seen {
 
 const UNKNOWN = "unknown";
 
+const CONNECT_WAIT_MS = 30_000;
+
 const STATE_V = 2;
 
 const atOrBefore = (at: string | undefined, than: string): boolean => {
@@ -233,6 +237,7 @@ const atOrBefore = (at: string | undefined, than: string): boolean => {
 interface Launch {
   at: string;
   hash?: string;
+  known?: string;
 }
 
 const now = () => new Date().toISOString();
@@ -266,6 +271,7 @@ export class HubToolsWatch {
             this.launches.set(id, {
               at: l.at,
               ...(typeof l.hash === "string" ? { hash: l.hash } : {}),
+              ...(typeof l.known === "string" ? { known: l.known } : {}),
             });
       if (isRecord(raw?.tried))
         for (const [id, h] of Object.entries(raw.tried))
@@ -313,7 +319,8 @@ export class HubToolsWatch {
       for (const a of launched) {
         const prev = this.launches.get(a.id);
         const s = this.seen[a.id];
-        let hash = this.answered === false ? UNKNOWN : this.live?.hash;
+        const unchecked = this.answered === false;
+        let hash = unchecked ? UNKNOWN : this.live?.hash;
         if (hash === UNKNOWN) delete this.tried[a.id];
         if (!prev && s?.conv === a.conv && !this.d.reloadsInPlace(a.id)) {
           if (atOrBefore(s.at, a.launchedAt)) hash = s.hash;
@@ -325,6 +332,9 @@ export class HubToolsWatch {
         this.launches.set(a.id, {
           at: a.launchedAt,
           ...(hash ? { hash } : {}),
+          ...(unchecked && hash === UNKNOWN && this.live
+            ? { known: this.live.hash }
+            : {}),
         });
       }
       dirty = true;
@@ -349,9 +359,26 @@ export class HubToolsWatch {
       }
     for (const a of agents) {
       let s = this.seen[a.id];
+      let launch = this.launches.get(a.id);
+      if (
+        launch?.known === live.hash &&
+        this.d.loadedSince?.(a.id, launch.at)
+      ) {
+        launch = { at: launch.at, hash: live.hash };
+        this.launches.set(a.id, launch);
+        dirty = true;
+      }
+      if (
+        launch?.hash === UNKNOWN &&
+        launch.known !== undefined &&
+        !this.d.loadedSince?.(a.id, launch.at) &&
+        (this.d.nowMs?.() ?? Date.now()) <
+          Date.parse(launch.at) + CONNECT_WAIT_MS
+      )
+        continue;
       const loaded =
         this.d.reloadsInPlace(a.id) ||
-        (this.launches.get(a.id)?.hash ?? live.hash) === live.hash;
+        (launch?.hash ?? live.hash) === live.hash;
       if (!s || s.conv !== a.conv) {
         s = this.seen[a.id] = { conv: a.conv!, ...live, at: now() };
         dirty = true;
@@ -389,9 +416,11 @@ export class HubToolsWatch {
     hash: string,
   ): void {
     const { id, launchedAt } = a;
+    const known = this.launches.get(id)?.known;
     const needed = () =>
       !this.d.missing?.(id) &&
-      this.d.agents().some((x) => x.id === id && x.launchedAt === launchedAt);
+      this.d.agents().some((x) => x.id === id && x.launchedAt === launchedAt) &&
+      !(known === hash && this.d.loadedSince?.(id, launchedAt));
     if (!needed()) return;
     this.d.log?.(`agent ${id}: restarting to load Hub's tools`);
     const p = (async () => {

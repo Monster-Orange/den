@@ -3228,7 +3228,6 @@
     "pair.from": "From {client}, asking for {host}, at {time}.",
     "pair.fromNamed":
       "From {client} (it calls itself {name}), asking for {host}, at {time}.",
-    "pair.unknownAddr": "an address Den couldn't see",
     "pair.unexpected":
       "If you didn't just try to sign in on another computer, Deny.",
     "pair.codeLabel": "Type the code that computer shows",
@@ -5779,7 +5778,7 @@
     "ag.startMore": "More ways to start an agent",
     "set.agents.hub_skills": "Skills from Hub",
     "set.agents.hub_skills.d":
-      "On, Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none. __DEN_CLI__ config hub.skills=true",
+      "On, Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none.",
     "set.agents.hub_delivery_max_queue_days": "Hub items kept for",
     "set.agents.hub_delivery_max_queue_days.d":
       "How many days Den keeps a Hub comment or message waiting for an agent that can't take it yet (stopped, busy, or asking you something): 1 to 365. After that Den drops it and tells you it wasn't delivered. The clock restarts when Den restarts. __DEN_CLI__ config hub.delivery_max_queue_days=7",
@@ -5848,5 +5847,18 @@
     "bell.screen": "Screen",
     "bell.m.stuckDialog": "{name} needs you: {line}",
     "bell.m.stuckDialogs": "{n} agents need you",
+    "err.signin.whereAway":
+      "On {host}, or over ssh to it, run this. Then open the link it prints here, in this browser.",
+    "err.signin.sshFirst": "Not at {host}? Connect to it first:",
+    "err.signin.code.too_many_requests":
+      "Too many sign-in requests from this address. Wait a minute, then try again.",
+    "err.signin.code.too_many_waiting":
+      "Too many devices are waiting to be approved. Wait a few minutes, then try again.",
+    "err.signin.codeLabel": "Sign-in code",
+    "err.signin.codeProgress": "{n} of {total} typed",
+    "err.signin.codeChecking": "Checking…",
+    "pair.fromUnseen": "Asking for {host}, at {time}.",
+    "pair.fromUnseenNamed":
+      "It calls itself {name}, asking for {host}, at {time}.",
   });
 })(window.denMessages);

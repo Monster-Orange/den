@@ -1027,6 +1027,13 @@
     "err.signin.other": "Otras formas (el enlace de un solo uso con {cmd})",
     "err.signin.otherStep":
       "En {host} (no en este ordenador), ejecuta esto y abre en este navegador el enlace que imprime:",
+    "err.signin.whereAway":
+      "En {host}, o por ssh, ejecuta esto. Luego abre aquí, en este navegador, el enlace que muestra.",
+    "err.signin.sshFirst": "¿No estás en {host}? Conéctate primero:",
+    "err.signin.code.too_many_requests":
+      "Demasiadas solicitudes de inicio de sesión desde esta dirección. Espera un minuto y vuelve a intentarlo.",
+    "err.signin.code.too_many_waiting":
+      "Hay demasiados dispositivos esperando aprobación. Espera unos minutos y vuelve a intentarlo.",
     "err.signin.whereLocal":
       "{name} corre en este ordenador. Inicia sesión una vez para que sepa que este navegador eres tú. La sesión se mantiene.",
     "err.signin.step1Local": "En una terminal de este ordenador, ejecuta:",
@@ -1062,6 +1069,9 @@
     "err.signin.confirmLead":
       "Introduce el código que web login imprimió en {host}:",
     "err.signin.confirmGo": "Iniciar sesión",
+    "err.signin.codeLabel": "Código de acceso",
+    "err.signin.codeProgress": "{n} de {total} escritos",
+    "err.signin.codeChecking": "Comprobando…",
     "err.signin.confirmWrong":
       "Ese código no es correcto. Revisa lo que imprimió web login e inténtalo de nuevo.",
     "err.signin.confirmBusy":
@@ -1965,7 +1975,7 @@
       "Activado, cada agente que Den inicia en un proyecto conectado a Hub recibe el ciclo de entrega en sus instrucciones: documentos de requisitos en Hub, issues enlazados completos, revisión y comentarios en los hilos de Hub, estado desde git. Desactivado para todos los proyectos de aquí, salvo que un proyecto lo active. Llega a un agente en su próximo inicio.",
     "set.agents.hub_skills": "Habilidades desde Hub",
     "set.agents.hub_skills.d":
-      "Activado, Den guarda una copia de las habilidades que tu Hub ha aprobado para ti y las da a los agentes de Claude Code en su próximo inicio. Una versión que incluye código se retiene. Desactivado, Den no descarga ni entrega ninguna. __DEN_CLI__ config hub.skills=true",
+      "Activado, Den guarda una copia de las habilidades que tu Hub ha aprobado para ti y las da a los agentes de Claude Code en su próximo inicio. Una versión que incluye código se retiene. Desactivado, Den no descarga ni entrega ninguna.",
     "set.agents.hub_delivery_max_queue_days":
       "Elementos de Hub guardados durante",
     "set.agents.hub_delivery_max_queue_days.d":
@@ -2519,7 +2529,9 @@
     "pair.from": "Desde {client}, pide {host}, a las {time}.",
     "pair.fromNamed":
       "Desde {client} (se hace llamar {name}), pide {host}, a las {time}.",
-    "pair.unknownAddr": "una dirección que Den no pudo ver",
+    "pair.fromUnseen": "Pide {host}, a las {time}.",
+    "pair.fromUnseenNamed":
+      "Dice llamarse {name}; pide {host}, a las {time}.",
     "pair.unexpected":
       "Si no acabas de intentar iniciar sesión en otro ordenador, deniégalo.",
     "pair.codeLabel": "Escribe el código que muestra ese ordenador",

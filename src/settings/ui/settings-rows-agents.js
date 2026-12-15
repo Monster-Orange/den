@@ -753,7 +753,7 @@ export const AGENT_ROWS = [
     category: "hub",
     label: "Skills from Hub",
     description:
-      "On, Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none. __DEN_CLI__ config hub.skills=true",
+      "On, Den keeps a copy of the skills your Hub has approved for you and gives them to Claude Code agents at their next start. A version that carries code is held back. Off, Den fetches none and gives none.",
     keywords: ["hub", "skills", "company", "agents"],
     scope: "user",
     keys: ["hub_skills"],

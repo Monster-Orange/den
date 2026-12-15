@@ -1,4 +1,5 @@
 import { actorFromHeaders } from "../sign-in/agent-actor.js";
+import { agentsThereAtAsk, startedAnotherWay } from "./held-start.js";
 import { asFiltered } from "../shared/process/login-env.js";
 import type * as http from "http";
 import { agentTokenLive } from "../sign-in/actor-token.js";
@@ -102,6 +103,8 @@ export function createApprovalQueue(
   return new ApprovalQueue({
     ...o,
     knownAction: (action) => Object.hasOwn(actions, action),
+    thereAtAsk: (action) => agentsThereAtAsk(stateDir(), action),
+    doneAlready: (a) => startedAnotherWay(stateDir(), a),
     actorLive: (actor) =>
       !actor.startsWith("agent:") ||
       agentTokenLive(stateDir(), actor.slice("agent:".length)),

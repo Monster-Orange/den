@@ -39,6 +39,22 @@
       "src/ui/server/public/agents-skills.js",
       "src/ui/server/public/agents-skills.css",
       "src/ui/server/public/agents-page.js"
+    "tests/unit/server/issue-2021-signin-one-way.integration.test.ts": [
+      "src/sign-in/signin-methods.ts",
+      "src/sign-in/request-guard.ts",
+      "src/shared/cli-command.ts"
+    ],
+    "tests/unit/server/issue-2021-signin-page.browser.test.ts": [
+      "src/page-kit/ui/error-page.js",
+      "src/page-kit/ui/signin-parts.js",
+      "src/ui/server/public/error.html"
+    ],
+    "tests/unit/server/signin-code-cells.browser.test.ts": [
+      "src/page-kit/ui/signin-parts.js",
+      "src/settings/ui/settings-ui-devices.js",
+      "src/page-frame/ui/shell.js",
+      "src/page-frame/ui/pair-parts.js",
+      "packages/den-ui/src/code-input.js"
     ],
     "tests/unit/server/server-agent-theme-2750.browser.test.ts": [
       "src/ui/server/public/server-agent-page.js",
@@ -1434,6 +1450,7 @@
         "tests/unit/server/gate-chip.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
@@ -1486,6 +1503,7 @@
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/edge-page.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
@@ -1502,6 +1520,7 @@
       ],
       "run": [
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts"
       ],
@@ -1512,6 +1531,7 @@
       "run": [
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/embed-frame.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/settings-edge-up.browser.test.ts"
@@ -1528,6 +1548,7 @@
         "tests/unit/server/environments-view.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
@@ -1543,12 +1564,14 @@
     {
       "when": [
         "src/page-kit/ui/error-page.js",
+        "src/page-kit/ui/signin-parts.js",
         "src/ui/server/public/error.html"
       ],
       "run": [
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/error-frame.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/release-no-env.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
@@ -1564,6 +1587,7 @@
         "tests/unit/den-ui/full-window-kit.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
@@ -1597,6 +1621,7 @@
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/busy-no-modal-2384.browser.test.ts",
+        "tests/unit/den-ui/code-input-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
         "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
@@ -1685,6 +1710,7 @@
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/lk0-sudo.browser.test.ts",
@@ -1734,6 +1760,7 @@
         "tests/unit/server/shell-rail.browser.test.ts",
         "tests/unit/server/sign-out-everywhere.browser.test.ts",
         "tests/unit/server/signin-accounts.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/signin-token-nostore.browser.test.ts",
         "tests/unit/server/signin-token.browser.test.ts",
@@ -1758,6 +1785,7 @@
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
@@ -1782,6 +1810,7 @@
         "tests/unit/server/environments-view.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
@@ -1815,6 +1844,7 @@
         "tests/unit/server/delete-default-2729.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
         "tests/unit/server/pane-reconnect.browser.test.ts",
@@ -1853,6 +1883,7 @@
         "tests/unit/server/held-focus-den-1434.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/i18n-shell.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
@@ -1913,6 +1944,7 @@
         "tests/unit/server/error-frame.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/graph-popout-837.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
@@ -1948,6 +1980,7 @@
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/server/config-invalid-page.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
@@ -2020,6 +2053,7 @@
         "tests/unit/server/gate-chip.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/mode-layers.browser.test.ts",
         "tests/unit/server/my-reports.browser.test.ts",
@@ -2068,6 +2102,7 @@
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/busy-no-modal-2384.browser.test.ts",
+        "tests/unit/den-ui/code-input-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
         "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
@@ -2196,6 +2231,7 @@
         "tests/unit/server/graph-popout-837.browser.test.ts",
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/lk0-sudo.browser.test.ts",
@@ -2254,6 +2290,7 @@
         "tests/unit/server/shell-rail.browser.test.ts",
         "tests/unit/server/sign-out-everywhere.browser.test.ts",
         "tests/unit/server/signin-accounts.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/signin-token-nostore.browser.test.ts",
         "tests/unit/server/signin-token.browser.test.ts",
@@ -2288,6 +2325,7 @@
         "tests/unit/server/environments-view.browser.test.ts",
         "tests/unit/server/fresh-create-ui.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/local-dev-room.browser.test.ts",
         "tests/unit/server/one-url-per-module.browser.test.ts",
@@ -2326,6 +2364,7 @@
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/busy-no-modal-2384.browser.test.ts",
+        "tests/unit/den-ui/code-input-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
         "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
@@ -2463,6 +2502,7 @@
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/i18n-shell.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/lk0-sudo.browser.test.ts",
@@ -2528,6 +2568,7 @@
         "tests/unit/server/shell-rail.browser.test.ts",
         "tests/unit/server/sign-out-everywhere.browser.test.ts",
         "tests/unit/server/signin-accounts.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/signin-token-nostore.browser.test.ts",
         "tests/unit/server/signin-token.browser.test.ts",
@@ -2625,6 +2666,7 @@
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/busy-no-modal-2384.browser.test.ts",
+        "tests/unit/den-ui/code-input-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
         "tests/unit/den-ui/dialog-on-top-kit.browser.test.ts",
@@ -2763,6 +2805,7 @@
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/i18n-shell.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/lk0-sudo.browser.test.ts",
@@ -2829,6 +2872,7 @@
         "tests/unit/server/shell-rail.browser.test.ts",
         "tests/unit/server/sign-out-everywhere.browser.test.ts",
         "tests/unit/server/signin-accounts.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/signin-token-nostore.browser.test.ts",
         "tests/unit/server/signin-token.browser.test.ts",
@@ -3153,6 +3197,7 @@
         "tests/unit/den-ui/bell-row-opens-420.browser.test.ts",
         "tests/unit/den-ui/busy-kit.browser.test.ts",
         "tests/unit/den-ui/busy-no-modal-2384.browser.test.ts",
+        "tests/unit/den-ui/code-input-kit.browser.test.ts",
         "tests/unit/den-ui/den-topbar-kit.browser.test.ts",
         "tests/unit/den-ui/dialog-close-x-2057.browser.test.ts",
         "tests/unit/den-ui/dialog-contract-kit.browser.test.ts",
@@ -3296,6 +3341,7 @@
         "tests/unit/server/i18n-layout.browser.test.ts",
         "tests/unit/server/i18n-pages.browser.test.ts",
         "tests/unit/server/i18n-shell.browser.test.ts",
+        "tests/unit/server/issue-2021-signin-page.browser.test.ts",
         "tests/unit/server/kit-dialog.browser.test.ts",
         "tests/unit/server/light-contrast.browser.test.ts",
         "tests/unit/server/lk0-sudo.browser.test.ts",
@@ -3362,6 +3408,7 @@
         "tests/unit/server/shell-rail.browser.test.ts",
         "tests/unit/server/sign-out-everywhere.browser.test.ts",
         "tests/unit/server/signin-accounts.browser.test.ts",
+        "tests/unit/server/signin-code-cells.browser.test.ts",
         "tests/unit/server/signin-this-machine.browser.test.ts",
         "tests/unit/server/signin-token-nostore.browser.test.ts",
         "tests/unit/server/signin-token.browser.test.ts",
@@ -4173,6 +4220,7 @@
     {
       "when": ["gate/750.mjs"],
       "run": [
+        "tests/unit/gates/gate-750-activate-2798.test.ts",
         "tests/unit/gates/gate-750-hub-leg.test.ts",
         "tests/unit/gates/gate-750-real-read.test.ts",
         "tests/unit/gates/gate-750-setup-timing.test.ts",
@@ -5470,6 +5518,26 @@
     },
     {
       "when": [
+        "src/shared/cli-command.ts",
+        "src/sign-in/request-guard.ts",
+        "src/sign-in/signin-methods.ts"
+      ],
+      "run": [
+        "tests/unit/server/issue-2021-signin-one-way.integration.test.ts"
+      ],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/page-kit/ui/error-page.js",
+        "src/page-kit/ui/signin-parts.js",
+        "src/ui/server/public/error.html"
+      ],
+      "run": ["tests/unit/server/issue-2021-signin-page.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
         "src/edge/named-address.ts",
         "src/hub-link/index.ts",
         "src/ui/server/index.ts"
@@ -6154,6 +6222,17 @@
     {
       "when": ["src/shared/agents/signin-accounts.ts"],
       "run": ["tests/unit/server/signin-accounts.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/code-input.js",
+        "src/page-frame/ui/pair-parts.js",
+        "src/page-frame/ui/shell.js",
+        "src/page-kit/ui/signin-parts.js",
+        "src/settings/ui/settings-ui-devices.js"
+      ],
+      "run": ["tests/unit/server/signin-code-cells.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

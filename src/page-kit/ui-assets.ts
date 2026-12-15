@@ -165,6 +165,8 @@ export const KIT_FILES: readonly string[] = [
   "settings-shell.css",
   "list-row.js",
   "list-row.css",
+  "code-input.js",
+  "code-input.css",
   "strings.js",
   "icons.js",
   "shell-html.js",
