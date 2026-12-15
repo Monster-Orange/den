@@ -536,7 +536,6 @@
     "ws.allTip":
       "Todos los proyectos activos; un servicio que definen varios aparece una sola vez",
     "ws.noneLabel": "ninguno",
-    "ws.defaultTag": "(predeterminado)",
     "ws.viewTitle":
       "Vista: lo que muestra cada página ({ws}). Es solo un filtro: no inicia, detiene ni enruta nada.",
     "ws.viewTitleFocus":
