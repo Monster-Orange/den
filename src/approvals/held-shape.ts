@@ -66,9 +66,11 @@ export function heldThen(h: HeldDecision): string {
       ? "It was allowed (result_unknown): Den has no result to show."
       : h.decision !== "allowed"
         ? "Nothing ran."
-        : h.result?.ok === false
-          ? "It was allowed, and the call failed."
-          : "It was allowed, and the call ran.";
+        : h.result?.already === "started"
+          ? "It was started another way, so Den ran nothing."
+          : h.result?.ok === false
+            ? "It was allowed, and the call failed."
+            : "It was allowed, and the call ran.";
   return `${then} Den sends this once: don't poll or ask anyone to relay it.`;
 }
 
