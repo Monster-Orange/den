@@ -223,6 +223,7 @@ const KIT_SHELL_NAMES = [
   "reportButtonHtml",
   "hydrateShell",
   "syncPinToggles",
+  "setCrumbTag",
   "icon",
   "esc",
   "kitT",

@@ -250,6 +250,7 @@ describe("the shell in a pseudo-locale", () => {
     await p.waitForSelector("#den-lock-pop form");
     for (const l of await leaks(p)) found.add(l);
     await p.keyboard.press("Escape");
+    if (!(await p.isVisible("#den-runs"))) await p.click("#den-chip-fold");
     await p.click("#den-runs");
     await p.waitForSelector("#den-dock");
     for (const l of await leaks(p)) found.add(l);

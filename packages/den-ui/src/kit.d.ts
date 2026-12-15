@@ -78,6 +78,7 @@ import type {
   hydrateRailFolds,
   railFoldStore,
   syncPinToggles,
+  setCrumbTag,
 } from "./shell-client.js";
 import type { UpdatePill } from "./update-pill.js";
 import type { SaveState, SaveStateOptions } from "./savestate.js";
@@ -270,6 +271,7 @@ export interface DenUIKit {
   hydrateAccount: typeof hydrateAccount;
   attachMenuFilter: typeof attachMenuFilter;
   syncPinToggles: typeof syncPinToggles;
+  setCrumbTag: typeof setCrumbTag;
   hydrateRailFolds: typeof hydrateRailFolds;
   railFoldStore: typeof railFoldStore;
   icon: typeof icon;
