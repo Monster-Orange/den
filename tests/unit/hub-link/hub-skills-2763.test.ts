@@ -53,6 +53,7 @@ function hub(
     down?: boolean;
     recalled?: unknown[];
     tamper?: string;
+    failFile?: { body: string; status: number };
   } = {},
 ) {
   const asked: string[] = [];
@@ -73,6 +74,8 @@ function hub(
         { status: opts.status ?? 200 },
       );
     const body = blobs.get(u.pathname.split("/").pop()!);
+    if (body !== undefined && body === opts.failFile?.body)
+      return new Response("{}", { status: opts.failFile.status });
     if (body === undefined) return new Response("{}", { status: 404 });
     return new Response(body === opts.tamper ? "something else" : body);
   }) as unknown as typeof fetch;
@@ -87,16 +90,18 @@ const offered = (dir: string) =>
 
 const read = (dir: string, name: string, file = "SKILL.md") =>
   fs.readFileSync(
-    hubSkillFile(dir, offeredHubSkills(dir).find((s) => s.name === name)!, file),
+    hubSkillFile(
+      dir,
+      offeredHubSkills(dir).find((s) => s.name === name)!,
+      file,
+    ),
     "utf-8",
   );
 
 describe("issue 2763: company skills are fetched and kept", () => {
   it("asks once for everything this Den may use and keeps each file by its hash", async () => {
     const dir = state();
-    const h = hub([
-      skill("notes", 1, { "SKILL.md": "do", "ref/a.txt": "ay" }),
-    ]);
+    const h = hub([skill("notes", 1, { "SKILL.md": "do", "ref/a.txt": "ay" })]);
     expect(await sync(dir, h)).toEqual({
       state: "ok",
       count: 1,
@@ -196,6 +201,27 @@ describe("issue 2763: company skills are fetched and kept", () => {
     );
     expect(offered(dir)).toEqual([]);
   });
+
+  it.each([
+    [500, "unreachable"],
+    [403, "forbidden"],
+  ])(
+    "a file answering %s still drops what the same answer recalled",
+    async (status, state_) => {
+      const dir = state();
+      await sync(dir, hub([skill("a", 1)]));
+      expect(offered(dir)).toEqual(["acme:a@1"]);
+      const r = await sync(
+        dir,
+        hub([skill("b", 1)], {
+          failFile: { body: "b v1", status },
+          recalled: [{ skill: "acme:a", version: 1 }],
+        }),
+      );
+      expect(r).toMatchObject({ state: state_ });
+      expect(offered(dir)).toEqual([]);
+    },
+  );
 
   it.each([
     ["a path out of the folder", { "SKILL.md": "x", "../up": "y" }],

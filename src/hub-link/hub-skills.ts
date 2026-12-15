@@ -23,7 +23,11 @@ const SKILL_ID = /^([a-z0-9][a-z0-9-]{0,63}):([a-z0-9][a-z0-9-]{0,63})$/;
 const SHA = /^[0-9a-f]{64}$/;
 const SEGMENT = /^[^./\\\p{Cc}][^/\\\p{Cc}]{0,127}$/u;
 
-export type SkippedWhy = "bad_row" | "file_missing" | "file_mismatch";
+export type SkippedWhy =
+  | "bad_row"
+  | "file_missing"
+  | "file_mismatch"
+  | "file_failed";
 
 export type HubSkillsSync =
   | {
@@ -155,12 +159,18 @@ async function keepRows(
   );
   const skills: HubSkill[] = [];
   const skipped: { skill: string; why: SkippedWhy }[] = [];
+  let failure: unknown = null;
   for (const row of list(body.skills).slice(0, MAX_SKILLS)) {
     const skill = parseRow(row, key);
     const id = String(record(row).skill ?? "");
-    const why = skill
-      ? await fetchFiles(stateDir, base, hub, skill, opts)
-      : "bad_row";
+    let why: SkippedWhy | null = "bad_row";
+    if (skill)
+      try {
+        why = await fetchFiles(stateDir, base, hub, skill, opts);
+      } catch (e) {
+        failure ??= e;
+        why = "file_failed";
+      }
     if (!why) skills.push(skill!);
     else {
       skipped.push({ skill: id, why });
@@ -172,7 +182,7 @@ async function keepRows(
     .map(record)
     .filter((p) => p.only === true && typeof p.slug === "string")
     .map((p) => p.slug as string);
-  return { skills, onlyPersonas, skipped };
+  return { skills, onlyPersonas, skipped, failure };
 }
 
 export async function syncHubSkills(
@@ -207,7 +217,7 @@ export async function syncHubSkills(
       { ...opts, fetch: noteTag },
     );
     if (!Array.isArray(body.skills)) return { state: "unreachable" };
-    const { skills, onlyPersonas, skipped } = await keepRows(
+    const { skills, onlyPersonas, skipped, failure } = await keepRows(
       stateDir,
       base,
       hub,
@@ -219,6 +229,7 @@ export async function syncHubSkills(
       onlyPersonas,
       ...(etag && !skipped.length ? { etag } : {}),
     });
+    if (failure) throw failure;
     return { state: "ok", count: skills.length, skipped };
   } catch (e) {
     if (!(e instanceof HubCallError)) return { state: "unreachable" };

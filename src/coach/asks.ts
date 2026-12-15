@@ -3,6 +3,7 @@ import fs from "node:fs";
 import readline from "node:readline";
 import { bareIds } from "../shared/agents/handback.js";
 import { redactSecrets } from "../secrets/redact.js";
+import { noteResult, noteUse, type ToolUses } from "./refusals.js";
 import { FINDING_DEFAULTS } from "./settings.js";
 
 export type AskTool = "ask_human" | "AskUserQuestion";
@@ -22,7 +23,15 @@ export interface SendSeen {
   text: string;
 }
 
+export interface RefusedSeen {
+  at: number;
+  label: string;
+  rule?: string;
+}
+
 export interface AskStats {
+  refused?: RefusedSeen[];
+  polls?: { at: number; text: string }[];
   asks: AskSeen[];
   sends: SendSeen[];
   received: { at: number; from: string; fromName?: string }[];
@@ -127,7 +136,15 @@ export async function mineAsks(
   file: string,
   opts: { since?: number; maxWords?: number } = {},
 ): Promise<AskStats> {
-  const r: AskStats = { asks: [], sends: [], received: [], prompts: [] };
+  const r: AskStats = {
+    asks: [],
+    sends: [],
+    received: [],
+    prompts: [],
+    refused: [],
+    polls: [],
+  };
+  const uses: ToolUses = new Map();
   if (/[\\/]subagents[\\/]/.test(file)) return r;
   const since = opts.since ?? -Infinity;
   let pending: AskSeen[] = [];
@@ -162,6 +179,7 @@ export async function mineAsks(
         if (tu.type !== "tool_use") continue;
         const name = typeof tu.name === "string" ? tu.name : "";
         const input = (tu.input ?? {}) as Record<string, unknown>;
+        noteUse(uses, r.polls!, { id: tu.id, name, input, at }, keep);
         if (name === "ask_human" || name.endsWith("__ask_human")) {
           const q = String(input.question ?? "");
           const a: AskSeen = {
@@ -214,6 +232,7 @@ export async function mineAsks(
         if (!c || typeof c !== "object") continue;
         const tr = c as Record<string, unknown>;
         if (tr.type !== "tool_result") continue;
+        noteResult(uses, r.refused!, tr, at, textOf);
         const a = byUse.get(String(tr.tool_use_id ?? ""));
         if (a && tr.is_error !== true) a.answeredAt = at;
       }
