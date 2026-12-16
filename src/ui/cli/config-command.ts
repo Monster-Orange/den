@@ -1,3 +1,8 @@
+import {
+  SOCKET_KEY,
+  patchSocketRoute,
+  socketRouteOn,
+} from "../../outbox/socket-switch.js";
 import chalk from "chalk";
 import * as yaml from "yaml";
 import {
@@ -219,12 +224,14 @@ export function configKeyNames(): string[] {
     ...Object.keys(DOTTED_SWITCH),
     ...Object.keys(HUB_GROUPS),
     HUB_DAYS,
+    SOCKET_KEY,
     ...skillPackKeyNames(),
   ];
 }
 
 function hubGroupsValue(name: string): string | undefined {
   if (name === HUB_DAYS) return String(deliveryMaxQueueDays(readUserConfig()));
+  if (name === SOCKET_KEY) return String(socketRouteOn(readUserConfig()));
   const field = HUB_GROUPS[name];
   if (!field) return undefined;
   const hubOf = (c: unknown) =>
@@ -255,6 +262,7 @@ export function patchConfigKey(
   if (TEST_INSTALL_KEYS.has(name))
     return { ok: false, error: testInstallByHandRefusal(product().configFile) };
   if (name === HUB_DAYS) return patchHubDeliveryMaxQueueDays(user, value);
+  if (name === SOCKET_KEY) return patchSocketRoute(user, value);
   if (HUB_GROUPS[name])
     return patchHubGroups(user, { [HUB_GROUPS[name]]: value });
   if (isSkillPackKey(name))
