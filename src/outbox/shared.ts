@@ -84,3 +84,7 @@ export const sharedOutbox = (d: AgentsResolved, home: string = os.homedir()): Bu
   }
   return b.outbox;
 };
+
+export const startOutbox = (resolve: () => AgentsResolved, home: string = os.homedir()): void => {
+  sharedOutbox(resolve(), home);
+};

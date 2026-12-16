@@ -9,6 +9,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- Messages to agents get a second route (issue 2886, step B): Den can hand a message to an agent's own session socket and read the agent's record for the message id. The socket route is off by default; turn it on with `den config outbox.socket_route=true`. A message not seen in the record after 2 minutes is sent again by typing, marked `[den:<id> again]`, and Den counts a late first copy. Nothing in Den sends through the queue yet, so no one sees a change.
 - den-ui 0.36.0 adds a suggestions menu (`suggestions-menu.js` and `.css`, issue 2763): a person types "/" as the first character of a text box and picks from a short list without leaving the box. The host gives it the rows, the text to put in and its own words; the kit narrows the rows as the person types, handles the arrow, Enter, Esc and Tab keys, keeps the focus in the box, opens above or below it and works on a phone and with a screen reader. Nothing in Den uses it yet.
 
 ### Changed

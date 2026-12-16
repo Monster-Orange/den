@@ -1,0 +1,45 @@
+import type { AgentsResolved } from "../agents/deps-cli.js";
+import { typeIntoAgent as rawTypeIntoAgent } from "../agents/input-cli.js";
+import { readUserConfig } from "../shared/den-config.js";
+import type { Sender } from "./outbox.js";
+import { socketRouteOn } from "./socket-switch.js";
+
+type Opts = {
+  ready?: () => Promise<boolean>;
+  onDraft?: "wait" | "refuse";
+  recordId?: string;
+};
+type Typing = (d: AgentsResolved, id: string, text: string, opts?: Opts) => Promise<boolean | "not-ready">;
+type Queue = {
+  send(agent: string, text: string, sender: Sender): string;
+  tick(agent: string): Promise<void>;
+  status(agent: string): { id: string; state: string }[];
+};
+
+export const throughOutbox =
+  (raw: Typing, on: () => boolean, outbox: (d: AgentsResolved) => Promise<Queue>): Typing =>
+  async (d, id, text, opts) => {
+    if (!on()) return raw(d, id, text, opts);
+    if (opts?.ready && !(await opts.ready())) return "not-ready";
+    const queue = await outbox(d);
+    const msg = queue.send(id, text, { kind: "den" });
+    await queue.tick(id);
+    return queue.status(id).find((m) => m.id === msg)?.state !== "failed";
+  };
+
+const through = throughOutbox(
+  rawTypeIntoAgent as Typing,
+  () => socketRouteOn(readUserConfig()),
+  async (d) => (await import("./shared.js")).sharedOutbox(d),
+);
+
+export function typeIntoAgent(d: AgentsResolved, id: string, text: string, opts?: Omit<Opts, "ready">): Promise<boolean>;
+export function typeIntoAgent(
+  d: AgentsResolved,
+  id: string,
+  text: string,
+  opts: Opts & { ready: () => Promise<boolean> },
+): Promise<boolean | "not-ready">;
+export function typeIntoAgent(d: AgentsResolved, id: string, text: string, opts?: Opts): Promise<boolean | "not-ready"> {
+  return through(d, id, text, opts);
+}
