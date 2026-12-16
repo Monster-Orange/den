@@ -52,7 +52,22 @@ function runGate(den: string, bed = "file", limitMs = 0) {
   };
 }
 
-const oks = (r: ReturnType<typeof runGate>) => (r.rows ?? []).map((x) => x.ok);
+export function expectOks(
+  r: Pick<ReturnType<typeof runGate>, "rows" | "error">,
+  want: (boolean | null)[],
+): void {
+  const got = (r.rows ?? []).map((x) => x.ok);
+  if (JSON.stringify(got) === JSON.stringify(want)) return;
+  const rows = (r.rows ?? []).map(
+    (x, i) =>
+      `  ${i + 1}. ok=${x.ok}${x.skip ? ` skip=${x.skip}` : ""} ${x.clause}: ${x.detail ?? ""}`,
+  );
+  throw new Error(
+    `clauses ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}` +
+      (r.error ? `\nerror: ${r.error}` : "") +
+      `\n${rows.join("\n")}`,
+  );
+}
 
 function putBack(r: ReturnType<typeof runGate>) {
   expect(r.after.text).toBe(r.original);
@@ -67,7 +82,7 @@ describe("gate/459.mjs as the bed runs it", () => {
     const r = runGate("good");
     expect(r.error).toBeUndefined();
     expect(r.clauses).toHaveLength(5);
-    expect(oks(r)).toEqual([true, true, true, true, true]);
+    expectOks(r, [true, true, true, true, true]);
     expect(r.after.gotos[0]).toContain("project=north");
     expect(r.after.downs).toBe(2);
     expect(r.after.ups).toBe(2);
@@ -77,7 +92,7 @@ describe("gate/459.mjs as the bed runs it", () => {
   it("enterApart: the Enter typed as a key of its own still passes every clause", () => {
     const r = runGate("enterApart");
     expect(r.error).toBeUndefined();
-    expect(oks(r)).toEqual([true, true, true, true, true]);
+    expectOks(r, [true, true, true, true, true]);
     putBack(r);
   });
 
@@ -110,7 +125,7 @@ describe("gate/459.mjs as the bed runs it", () => {
       expect(r.error).toBeUndefined();
       const want = [true, true, true, true, true];
       want[n as number] = false;
-      expect(oks(r)).toEqual(want);
+      expectOks(r, want);
       putBack(r);
     },
   );
@@ -125,7 +140,7 @@ describe("gate/459.mjs as the bed runs it", () => {
   it("no bed root given: every clause fails, saying so, and nothing is touched", () => {
     const r = runGate("good", "missing");
     expect(r.error).toBeUndefined();
-    expect(oks(r)).toEqual([false, false, false, false, false]);
+    expectOks(r, [false, false, false, false, false]);
     for (const x of r.rows ?? [])
       expect(x.detail).toMatch(/bed root not given/);
     expect(r.after.downs).toBe(0);
@@ -134,7 +149,7 @@ describe("gate/459.mjs as the bed runs it", () => {
 
   it("no session at run time, though setup started it: every clause fails, never skipped", () => {
     const r = runGate("noSession");
-    expect(oks(r)).toEqual([false, false, false, false, false]);
+    expectOks(r, [false, false, false, false, false]);
     expect((r.rows ?? []).some((x) => x.skip)).toBe(false);
     expect(r.after.text).toBe(r.original);
     expect(r.after.downs).toBe(0);
@@ -142,7 +157,7 @@ describe("gate/459.mjs as the bed runs it", () => {
 
   it("the bed had no workspaces.yml: it has none after", () => {
     const r = runGate("good", "none");
-    expect(oks(r)).toEqual([true, true, true, true, true]);
+    expectOks(r, [true, true, true, true, true]);
     expect(r.after.text).toBeNull();
     expect(r.after.up).toBe(true);
     expect(r.after.feeds).toBe(0);
@@ -158,7 +173,7 @@ describe("gate/459.mjs as the bed runs it", () => {
   it("someone else writes to the file mid-run: only the feed comes out, their change stays", () => {
     const r = runGate("changedMidRun");
     expect(r.error).toBeUndefined();
-    expect(oks(r)).toEqual([true, true, true, true, true]);
+    expectOks(r, [true, true, true, true, true]);
     expect(r.rows?.[0].detail).toMatch(
       /changed during the check: only the gate459 feed taken out/,
     );
@@ -174,7 +189,7 @@ describe("gate/459.mjs as the bed runs it", () => {
   it("Den doesn't come back after the bed is put back: every clause fails", () => {
     const r = runGate("noComeBack");
     expect(r.error).toBeUndefined();
-    expect(oks(r)).toEqual([false, false, false, false, false]);
+    expectOks(r, [false, false, false, false, false]);
     for (const x of r.rows ?? []) expect(x.detail).toMatch(/NOT put back/);
     expect(r.after.text).toBe(r.original);
     expect(r.removed).toBe(true);
@@ -185,7 +200,7 @@ describe("gate/459.mjs as the bed runs it", () => {
     () => {
       const r = runGate("readOnly");
       expect(r.error).toBeUndefined();
-      expect(oks(r)).toEqual([false, false, false, false, false]);
+      expectOks(r, [false, false, false, false, false]);
       for (const x of r.rows ?? [])
         expect(x.detail).toMatch(/EACCES|permission denied/i);
       expect(r.after.downs).toBe(2);
@@ -194,4 +209,19 @@ describe("gate/459.mjs as the bed runs it", () => {
       expect(r.removed).toBe(true);
     },
   );
+});
+
+describe("expectOks", () => {
+  const rows = [
+    { clause: "one", ok: true },
+    { clause: "two", ok: false, detail: "the bed was left: /tmp/x" },
+  ];
+  it("passes when the results are what was wanted", () => {
+    expect(() => expectOks({ rows }, [true, false])).not.toThrow();
+  });
+  it("names each clause and its detail when they differ", () => {
+    expect(() => expectOks({ rows }, [true, true])).toThrow(
+      /2\. ok=false two: the bed was left: \/tmp\/x/,
+    );
+  });
 });

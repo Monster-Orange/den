@@ -1660,14 +1660,36 @@
     "dlg.delRest":
       "Next, you choose what happens to its folder, repos and agents.",
     "dlg.cliNext": "New default project",
+    "dlg.wHead": "Work that exists only on this computer",
+    "dlg.wCommits": "{n} commits not pushed",
+    "dlg.wCommits.one": "{n} commit not pushed",
+    "dlg.wFiles": "{n} files not committed",
+    "dlg.wFiles.one": "{n} file not committed",
+    "dlg.wStashes": "{n} stashes",
+    "dlg.wStashes.one": "{n} stash",
+    "dlg.wUnreadable": "Den couldn't check it, so it may hold unpushed work",
+    "dlg.wNever": "branch {branch} was never pushed ({n} commits)",
+    "dlg.wNever.one": "branch {branch} was never pushed ({n} commit)",
+    "dlg.wTick": "Also delete this work, in: {names}",
+    "dlg.wLoose": "files in no repo: {names}",
+    "dlg.wNeedTick": "Tick the box to delete this work, or press Keep.",
+    "dlg.wCleanDir":
+      "Checked just now: all work in this folder was pushed when this computer last fetched, {age}.",
+    "dlg.wCleanRepos":
+      "Checked just now: all work in these repos was pushed when this computer last fetched, {age}.",
+    "dlg.wNoRepos": "Checked just now: this folder holds no git repos.",
+    "dlg.wIgnored": "files git ignores: {names}",
+    "dlg.wMore": "and {n} more",
+    "dlg.wTrees": "{n} linked worktrees with unsaved work",
+    "dlg.wTrees.one": "{n} linked worktree with unsaved work",
     "dlg.dirT": "Delete its folder too?",
     "dlg.dir":
-      "Also delete the project's directory from your machine?\n\n{dir}\n\nThis removes all files in the directory. Any unpushed commits will be lost.",
+      "Also delete the project's directory from your machine?\n\n{dir}\n\nThis removes all files in the directory.",
     "dlg.reposT": "Delete its repos too?",
     "dlg.devRepos.one":
-      "Also delete {n} dev-managed repo from your machine?\n\n{list}\n\nAny unpushed commits will be lost.",
+      "Also delete {n} dev-managed repo from your machine?\n\n{list}",
     "dlg.devRepos":
-      "Also delete {n} dev-managed repos from your machine?\n\n{list}\n\nAny unpushed commits will be lost.",
+      "Also delete {n} dev-managed repos from your machine?\n\n{list}",
     "dlg.denRepos.one":
       "Also delete {n} managed repo only used by this project?\n\n{list}\n\nNo other project uses these clones.",
     "dlg.denRepos":
