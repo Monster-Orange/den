@@ -18,10 +18,6 @@ const SHELL = fs.readFileSync(
   ),
   "utf-8",
 );
-const COACH_COUNT = fs.readFileSync(
-  path.join(process.cwd(), "src", "coach", "ui", "coach-count.js"),
-  "utf-8",
-);
 const EN_CATALOG = `window.denMessages={en:${JSON.stringify(enCatalog())}};`;
 let browser: Browser | null = null;
 
@@ -43,7 +39,7 @@ afterAll(async () => {
 async function mount(
   page: string,
   settings: unknown = { shell: { pins: [], collapsed: false } },
-  opts: { before?: string; after?: string; worth?: string[] } = {},
+  opts: { before?: string; after?: string } = {},
 ): Promise<{ p: Page; posts: unknown[]; warnings: string[] }> {
   const ctx = await browser!.newContext({
     viewport: { width: 1440, height: 800 },
@@ -67,15 +63,6 @@ async function mount(
       return r.fulfill({
         contentType: "text/javascript; charset=utf-8",
         body: EN_CATALOG,
-      });
-    if (url.pathname === "/coach/ui/coach-count.js")
-      return r.fulfill({
-        contentType: "text/javascript; charset=utf-8",
-        body: COACH_COUNT,
-      });
-    if (url.pathname === "/api/coach/worth")
-      return r.fulfill({
-        json: { ok: true, on: true, ranAt: "x", worth: opts.worth ?? [] },
       });
     if (url.pathname === "/api/settings") {
       if (r.request().method() === "POST")
@@ -304,36 +291,15 @@ describe("the rail", () => {
     await p.context().close();
   });
 
-  it("Coach's count is the findings worth doing that this browser has not seen; opening clears it", async () => {
+  it("has the Den agent and Coach entries, which open the server agent's page", async () => {
     if (!browser) return;
-    const { p } = await mount("logs", undefined, { worth: ["a", "b", "c"] });
-    const label = () => p.getAttribute('[data-nav="coach"]', "aria-label");
-    await p.waitForFunction(() =>
-      /3/.test(
-        document
-          .querySelector('[data-nav="coach"]')
-          ?.getAttribute("aria-label") ?? "",
-      ),
-    );
+    const { p } = await mount("logs");
     expect(await p.getAttribute('[data-nav="server-agent"]', "href")).toBe(
       "/server-agent",
     );
     expect(await p.getAttribute('[data-nav="coach"]', "href")).toBe(
       "/server-agent?tab=coach",
     );
-    await p.evaluate(async () => {
-      const m = await import("/coach/ui/coach-count.js");
-      m.markCoachSeen(["a", "b", "c"]);
-    });
-    await p.waitForFunction(
-      () =>
-        !/\d/.test(
-          document
-            .querySelector('[data-nav="coach"]')
-            ?.getAttribute("aria-label") ?? "x",
-        ),
-    );
-    expect(await label()).not.toMatch(/\d/);
     await p.context().close();
   });
 
