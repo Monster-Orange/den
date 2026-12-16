@@ -300,6 +300,27 @@ describe("the rail", () => {
     expect(await p.getAttribute('[data-nav="coach"]', "href")).toBe(
       "/server-agent?tab=coach",
     );
+    const shots = process.env.DEN_COACH_A_SHOTS;
+    if (shots) {
+      await p.evaluate(() =>
+        (
+          window as unknown as { denShell: { setState(s: unknown): void } }
+        ).denShell.setState({ coachNew: 3 }),
+      );
+      for (const scheme of ["light", "dark"] as const) {
+        await p.emulateMedia({ colorScheme: scheme });
+        for (const w of [1280, 390]) {
+          await p.setViewportSize({ width: w, height: w === 390 ? 844 : 800 });
+          if (w === 390) {
+            const burger = p.getByRole("button", { name: /menu/i }).first();
+            if (await burger.count()) await burger.click();
+          }
+          await p.screenshot({
+            path: path.join(shots, `menu-${w}-${scheme}.png`),
+          });
+        }
+      }
+    }
     await p.context().close();
   });
 
