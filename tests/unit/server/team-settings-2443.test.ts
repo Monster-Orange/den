@@ -3,6 +3,7 @@ import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { enCatalog, langCatalog } from "./helpers/en-catalog.js";
 import { runCommand } from "../../../src/updates/den-update.js";
 import {
   pullSettings,
@@ -185,19 +186,14 @@ describe("2856: team notices name no author, also one saved before the update", 
     "settingsBlocked",
   ];
   it.each(["en", "es", "ja"])("%s", (lang) => {
-    const src = fs.readFileSync(
-      path.join(process.cwd(), `src/ui/server/public/i18n/${lang}.js`),
-      "utf-8",
-    );
+    const words = lang === "en" ? enCatalog() : langCatalog(lang);
     const saved: Record<string, string> = {
       v: "1.2.7",
       why: "blocked-why",
       who: "@octocat",
     };
     for (const key of keys) {
-      const text = new RegExp(`"bell\\.m\\.${key}":\\s*"([^"]*)"`).exec(
-        src,
-      )![1];
+      const text = words[`bell.m.${key}`];
       const shown = text.replace(/\{(\w+)\}/g, (m, n) => saved[n] ?? m);
       expect([key, text.includes("{who}"), /\{\w+\}/.test(shown)]).toEqual([
         key,
