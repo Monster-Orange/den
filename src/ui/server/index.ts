@@ -21,6 +21,8 @@ import {
 } from "../../coach/coach-apply-routes.js";
 import { coachSettingsNow, createCoachWeb } from "../../coach/web.js";
 import { resolveAgentsDeps } from "../../agents/deps-cli.js";
+import { startOutbox } from "../../outbox/shared.js";
+import { healWorkspacesAtStart } from "./heal-at-start.js";
 import {
   healthCacheTtlMs,
   healthPollSeconds,
@@ -5350,11 +5352,7 @@ function typingHeldIds(): Set<string> {
 }
 
 function deliveryHeldIds(): Set<string> {
-  return deliveryHeld(
-    attentionWaiting(),
-    heldEnds.holding(approvals?.queue.waitingActors() ?? []),
-    pausedAgents(),
-  );
+  return deliveryHeld(attentionWaiting(), pausedAgents());
 }
 
 function waitingReasons(): Map<string, string> {
@@ -9141,12 +9139,7 @@ async function handleRequest(
             cache_seconds: typeof c === "number" ? c : 30,
           };
         })(),
-        hub_delivery_loop:
-          (
-            (user as Record<string, unknown>).hub as
-              | { delivery_loop?: unknown }
-              | undefined
-          )?.delivery_loop !== false,
+        ...hubDeliveryData(user),
         agents_mode_overrides: workspacesOverridingAgentMode(),
         ...serverAgentSettings(),
         ...approvalsSettings(user.approvals, installModeOf(user)),
@@ -9211,6 +9204,7 @@ async function handleRequest(
           hub_allow_tools?: unknown;
           hub_delivery_loop?: unknown;
           hub_delivery_max_queue_days?: unknown;
+          hub_skills?: unknown;
           hub_groups?: unknown;
           hub_url?: unknown;
           agents_default_mode?: unknown;
@@ -9402,6 +9396,7 @@ async function handleRequest(
         const hl = patchHubDeliveryPrefs(user, {
           hub_delivery_loop: body.hub_delivery_loop,
           hub_delivery_max_queue_days: body.hub_delivery_max_queue_days,
+          hub_skills: body.hub_skills,
         });
         if (!hl.ok) return send400(res, hl.error);
         let hubSaved: { before: HubConfig | null; url: string | null } | null =
@@ -10592,21 +10587,12 @@ void CRASH_GATE.then(() => {
     } catch {
       /* empty */
     }
-    void import("../../shared/agents/heal-workspace.js").then(async (m) => {
-      const { isServerScope } =
-        await import("../../shared/agents/server-agent.js");
-      try {
-        const n = m.healRecordWorkspaces(
-          getStateDir(),
-          readWorkspacesFile().workspaces,
-          isServerScope,
-        );
-        if (n.length)
-          serverLog(`  Moved ${n.length} agent(s) to their project's new key`);
-      } catch {
-        /* empty */
-      }
-    });
+    void healWorkspacesAtStart(
+      getStateDir(),
+      () => readWorkspacesFile().workspaces,
+      serverLog,
+    );
+    startOutbox(() => resolveAgentsDeps(agentWebDeps()));
     const hubChecked = import("../../hub-link/hub-change.js")
       .then(async (m) => m.hubChangeAtStart(await m.defaultHubChangeDeps()))
       .then((r) => {
@@ -10664,7 +10650,7 @@ void CRASH_GATE.then(() => {
           waitingWhy: (agent) =>
             pausedAgents().has(agent)
               ? "paused"
-              : (waitingReasons().get(agent) ?? null),
+              : (attentionWaiting().get(agent) ?? null),
           log: (l) => serverLog(`  ${l}`, "warn"),
         });
       });

@@ -41,7 +41,7 @@ import {
   type RolesConfig,
 } from "./agents/roles.js";
 import type { TestAccountsConfig } from "../sign-in/auth/test-accounts.js";
-import { gitSigningBlock, type AgentGitBlock } from "./agents/git-signing.js";
+import { gitSigningBlock, mergeAgentGit, type AgentGitBlock } from "./agents/git-signing.js";
 import {
   LOCK_WAIT_MINUTES_DEFAULT,
   TURN_READ_MAX_BYTES,
@@ -1490,7 +1490,7 @@ export interface ResolvedAgentsConfig {
   maxSubagents?: number;
   subagentsRespectLoadHold?: boolean;
   restartAfterUpdate?: boolean;
-  skillPacks?: { den: unknown; user: unknown };
+  skillPacks?: { den: unknown; user: unknown; hub?: unknown[] };
   maxPerProject: number;
   mode?: InstallMode;
   modeFrom?: InstallModeFrom;
@@ -1689,7 +1689,7 @@ export function readAgentsConfig(
     () => userCoach(out.coach, u.agents?.coach, judgeOn === true),
     path.relative(ROOT, USER_CONFIG_PATH),
   );
-  out.skillPacks = { den: c.skill_packs, user: u.skill_packs };
+  out.skillPacks = { den: c.skill_packs, user: u.skill_packs, hub: [c, u].map((x) => (x as { hub?: unknown }).hub) };
   out.maxSubagents ??= SUBAGENTS_PER_AGENT_SLOT * out.maxConcurrent;
   out.subagentsRespectLoadHold ??= true;
   out.restartAfterUpdate ??= true;
@@ -1719,7 +1719,8 @@ export function readAgentsConfig(
       () => gitSigningBlock(myGit),
       path.relative(ROOT, USER_CONFIG_PATH),
     );
-    if (g) out.git = g;
+    const on = isMapping(myGit) && (myGit.signing === "on" || myGit.signing === true);
+    if (g || on) out.git = mergeAgentGit(out.git, g ?? {}, on);
   }
   return out;
 }

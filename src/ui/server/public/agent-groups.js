@@ -9,9 +9,8 @@ const esc = (s) =>
       ],
   );
 
-export function toolsStale(r) {
+export function staleKind(r) {
   if (r?.kind !== "agent") return null;
-  if (r.toolsRestarting) return "restarting";
   if (r.state !== "running" && r.state !== "stopping") return null;
   if (Array.isArray(r.mcpFailed) && r.mcpFailed.length) return "failed";
   const sx = r.mcpStale;
@@ -21,9 +20,16 @@ export function toolsStale(r) {
   return null;
 }
 
+export function toolsStale(r) {
+  if (r?.kind !== "agent") return null;
+  if (r.toolsRestarting) return "restarting";
+  const k = staleKind(r);
+  return k && r.restartQueued ? "queued" : k;
+}
+
 export function toolsRestartHtml(r, t) {
   const why = toolsStale(r);
-  return why && why !== "restarting" ? toolsRestartButton(r, t) : "";
+  return why && why !== "restarting" && why !== "queued" ? toolsRestartButton(r, t) : "";
 }
 
 export function toolsRestartButton(r, t) {
@@ -78,22 +84,18 @@ export function groupsLineHtml(read, t) {
   return "";
 }
 
-export function viewSwitchHtml(read, by, t, standing = false) {
+export function viewSwitchHtml(read, by, t) {
   const offered = groupsOffered(read);
-  const shown =
-    (by === "group" && !offered) || (by === "standing" && !standing)
-      ? "need"
-      : by;
+  const shown = by === "group" && !offered ? "need" : by;
   const b = (k) =>
-    `<button type="button" data-by="${k}" aria-pressed="${shown === k}">${esc(t(`ag.by.${k}`))}</button>`;
+    `<button type="button" class="den-tab" data-by="${k}" aria-pressed="${shown === k}">${esc(t(`ag.by.${k}`))}</button>`;
   return (
-    `<div class="seg agby" role="group" aria-label="${esc(t("ag.by.label"))}" data-by-switch>` +
+    `<div class="den-tabs agby" data-den-tabs="switch" data-size="auto"><div class="den-tabs-row" role="group" aria-label="${esc(t("ag.by.label"))}" data-by-switch>` +
     b("need") +
     b("project") +
     b("mine") +
     (offered ? b("group") : "") +
-    (standing ? b("standing") : "") +
-    `</div>`
+    `</div></div>`
   );
 }
 

@@ -11,7 +11,7 @@ export interface ShellLevel {
   children?: ShellLevel[];
 }
 
-export type ShellRow = { terms?: string } & (
+export type ShellRow = { terms?: string; more?: boolean; heading?: string; alert?: boolean; fold?: string } & (
   | ({ kind: "toggle"; instant?: boolean } & SettingRowOptions)
   | ({ kind: "multipicker" } & ShellMultiPickerRow)
   | ({ kind: "toggles" } & ShellTogglesRow)

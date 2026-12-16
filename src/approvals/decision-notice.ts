@@ -50,14 +50,11 @@ export function decisionText(h: HeldDecision): string {
 export interface DecisionTellerDeps {
   relay: (dv: Delivery) => Promise<boolean>;
   seen: (id: string) => boolean;
-  landed: (id: string) => boolean;
   fallback: (agent: string, text: string) => Promise<string>;
   projectOf?: (a: Approval) => string | undefined;
 }
 
 export function decisionTeller(d: DecisionTellerDeps) {
-  const waiting = new Map<string, string>();
-
   async function tell(a: Approval, by: string | null): Promise<string> {
     if (!a.actor.startsWith("agent:")) return "not an agent";
     const agent = a.actor.slice("agent:".length);
@@ -78,13 +75,10 @@ export function decisionTeller(d: DecisionTellerDeps) {
       at: Date.parse(h.at),
     });
     try {
-      waiting.set(dv.id, agent);
       if (await d.relay(dv)) return "queued";
       if (d.seen(dv.id)) return "queued";
-      waiting.delete(dv.id);
       return await d.fallback(agent, text);
     } catch (e) {
-      waiting.delete(dv.id);
       return `not told: ${(e as Error)?.message ?? String(e)}`;
     }
   }
@@ -92,10 +86,6 @@ export function decisionTeller(d: DecisionTellerDeps) {
   return {
     decided: (a: Approval, by: string | null) => tell(a, by),
     expired: (a: Approval) => tell(a, null),
-    due(): Set<string> {
-      for (const id of waiting.keys()) if (d.landed(id)) waiting.delete(id);
-      return new Set(waiting.values());
-    },
   };
 }
 
@@ -140,7 +130,6 @@ export function serverHeldEnds(
       return sessions.relayMessage(dv);
     },
     seen: (id) => sessions?.relaySeen(id) ?? false,
-    landed: (id) => sessions?.relayLanded(id) ?? false,
   });
   const trail = (verb: string, detail: string, actor?: string) => {
     try {
@@ -151,10 +140,6 @@ export function serverHeldEnds(
   };
   return {
     watch: (queue: ApprovalQueue) => tellingQueue(queue, teller),
-    holding(actors: Iterable<string>): string[] {
-      const due = teller.due();
-      return [...actors].filter((a) => !due.has(a.replace(/^agent:/, "")));
-    },
     async expired(a: Approval): Promise<void> {
       let store: LapsedDeps["store"];
       try {

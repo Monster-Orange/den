@@ -6,12 +6,20 @@ import * as path from "path";
 jest.mock("child_process");
 jest.mock("fs");
 jest.mock("../../../../src/projects/environment-manager/clone-guard.js");
-jest.mock("../../../../src/projects/environment-manager/workspaces-root.js", () => ({
-  ...jest.requireActual<object>(
-    "../../../../src/projects/environment-manager/workspaces-root.js",
-  ),
-  assertOwnWorkspaceDir: jest.fn(),
-  claimOwnRoot: jest.fn(),
+jest.mock(
+  "../../../../src/projects/environment-manager/workspaces-root.js",
+  () => ({
+    ...jest.requireActual<object>(
+      "../../../../src/projects/environment-manager/workspaces-root.js",
+    ),
+    assertOwnWorkspaceDir: jest.fn(),
+    claimOwnRoot: jest.fn(),
+  }),
+);
+
+jest.mock("../../../../src/projects/unpushed-work.js", () => ({
+  ...jest.requireActual<object>("../../../../src/projects/unpushed-work.js"),
+  unpushedUnder: jest.fn(() => []),
 }));
 
 const mockCp = cp as jest.Mocked<typeof cp>;
@@ -144,6 +152,8 @@ describe("deleteWorkspaceDirectory", () => {
       await import("../../../../src/projects/environment-manager/workspaces.js");
     DEN_WORKSPACES_DIR = ws.DEN_WORKSPACES_DIR;
     stubExecSync();
+    const un = await import("../../../../src/projects/unpushed-work.js");
+    (un.unpushedUnder as jest.Mock).mockReturnValue([]);
   });
 
   it("does nothing when the workspace directory does not exist", () => {
@@ -166,23 +176,45 @@ describe("deleteWorkspaceDirectory", () => {
     });
   });
 
-  it("warns about unpushed commits but still deletes", () => {
-    const wsDir = path.join(DEN_WORKSPACES_DIR, "Test");
+  it("issue 2871: refuses, and removes nothing, when a repo has unpushed work", async () => {
+    const un = await import("../../../../src/projects/unpushed-work.js");
+    const work = {
+      repo: "my-repo",
+      commits: 3,
+      files: 0,
+      stashes: 0,
+      unreadable: false,
+      branches: [],
+    };
+    (un.unpushedUnder as jest.Mock).mockReturnValue([work]);
     mockFs.existsSync.mockReturnValue(true);
-    const entry = { name: "my-repo", isDirectory: () => true } as fs.Dirent;
-    mockFs.readdirSync.mockReturnValue([entry] as unknown as fs.Dirent[]);
     mockFs.rmSync.mockReturnValue(undefined);
-    (mockCp.execSync as jest.Mock).mockReturnValue("3");
-    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
 
-    deleteWorkspaceDirectory("Test");
+    let thrown: unknown;
+    try {
+      deleteWorkspaceDirectory("Test");
+    } catch (e) {
+      thrown = e;
+    }
 
-    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("my-repo"));
+    expect(thrown).toBeInstanceOf(un.UnpushedWorkError);
+    expect((thrown as { code: string }).code).toBe("unpushed_work");
+    expect(mockFs.rmSync).not.toHaveBeenCalled();
+  });
+
+  it("issue 2871: deletes the unpushed work when told to", async () => {
+    const wsDir = path.join(DEN_WORKSPACES_DIR, "Test");
+    const un = await import("../../../../src/projects/unpushed-work.js");
+    (un.unpushedUnder as jest.Mock).mockReturnValue([{ repo: "r" }]);
+    mockFs.existsSync.mockReturnValue(true);
+    mockFs.rmSync.mockReturnValue(undefined);
+
+    deleteWorkspaceDirectory("Test", { deleteUnpushed: true });
+
     expect(mockFs.rmSync).toHaveBeenCalledWith(wsDir, {
       recursive: true,
       force: true,
     });
-    warnSpy.mockRestore();
   });
 
   it("issue 2040: refuses, and removes nothing, when the folder isn't this install's", async () => {
@@ -196,17 +228,6 @@ describe("deleteWorkspaceDirectory", () => {
 
     expect(() => deleteWorkspaceDirectory("Test")).toThrow(/didn't create/);
     expect(mockFs.rmSync).not.toHaveBeenCalled();
-  });
-
-  it("skips unpushed-commit check when readdirSync entry is not a directory", () => {
-    mockFs.existsSync.mockReturnValue(true);
-    const entry = { name: "file.txt", isDirectory: () => false } as fs.Dirent;
-    mockFs.readdirSync.mockReturnValue([entry] as unknown as fs.Dirent[]);
-    mockFs.rmSync.mockReturnValue(undefined);
-
-    deleteWorkspaceDirectory("Test");
-
-    expect(mockCp.execSync).not.toHaveBeenCalled();
   });
 });
 

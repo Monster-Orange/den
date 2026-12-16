@@ -1,0 +1,104 @@
+import * as os from "node:os";
+import * as path from "node:path";
+import type { AgentsResolved } from "../agents/deps-cli.js";
+import { agentInputState, typeIntoAgent as typeRaw } from "../agents/input-cli.js";
+import { transcriptFile } from "../shared/agents/den-claude.js";
+import { readRecord } from "../shared/agents/records.js";
+import { readUserConfig } from "../shared/den-config.js";
+import { fileLedger, fileStore } from "./outbox-file-store.js";
+import { createOutbox, type OutboxMsg, type OutboxStore } from "./outbox.js";
+import { recordCountId, recordHasId, recordHeldId, recordQueuedId, recordTakenBackId } from "./record-reader.js";
+import { outboxRoutes } from "./routes.js";
+import { locateSessionById } from "./session-files.js";
+import { readSwitch } from "./socket-switch.js";
+import { typingRoute } from "./typing-route.js";
+import { noticeSender } from "./notice.js";
+import { typingDeps } from "./typing-deps.js";
+
+export const outboxFiles = (stateDir: string): { messages: string; ledger: string } => ({
+  messages: path.join(stateDir, "outbox.json"),
+  ledger: path.join(stateDir, "outbox-ledger.json"),
+});
+
+export const tickOwed = async (
+  store: OutboxStore,
+  tick: (agent: string) => Promise<void>,
+  now: () => number = Date.now,
+  watchMs = 600_000,
+): Promise<void> => {
+  const lookingFor = (m: OutboxMsg): boolean =>
+    m.handovers >= 2 && m.state !== "failed" && now() - (m.settledAt ?? m.createdAt) < watchMs;
+  const owed = Object.entries(store.load())
+    .filter(([, list]) => list.some((m) => m.state === "waiting" || m.state === "handed" || lookingFor(m)))
+    .map(([agent]) => agent);
+  await Promise.all(owed.map((agent) => tick(agent).catch(() => undefined)));
+};
+
+const TICK_MS = 5000;
+
+const build = (d: AgentsResolved, home: string) => {
+  const files = outboxFiles(d.stateDir());
+  const store = fileStore(files.messages);
+  const token = (agent: string): string => readRecord(d.stateDir(), agent)?.resumeToken ?? "";
+  const outbox = createOutbox({
+    store,
+    ledger: fileLedger(files.ledger),
+    onFailed: noticeSender((agent, text) => typeRaw(d, agent, text, { onDraft: "refuse" })),
+    incarnation: (agent) => readRecord(d.stateDir(), agent)?.recordId,
+    routes: outboxRoutes({
+      socketOn: () => readSwitch(readUserConfig),
+      typing: typingRoute(typingDeps(d)),
+      socket: {
+        locate: (agent) => locateSessionById(home, token(agent)),
+        hasId: async (agent, id) => {
+          const file = transcriptFile(token(agent));
+          return file ? recordHasId(file, id) : false;
+        },
+        takenBack: async (agent, id) => {
+          const file = transcriptFile(token(agent));
+          return file ? recordTakenBackId(file, id) : false;
+        },
+        held: async (agent, id) => {
+          const file = transcriptFile(token(agent));
+          return file ? recordHeldId(file, id) : false;
+        },
+        queued: async (agent, id) => {
+          const file = transcriptFile(token(agent));
+          return file ? recordQueuedId(file, id) : false;
+        },
+        copies: async (agent, id) => {
+          const file = transcriptFile(token(agent));
+          return file ? recordCountId(file, id) : 0;
+        },
+        running: async (agent) => {
+          const state = await agentInputState(d, agent);
+          return state === "idle" || state === "busy";
+        },
+      },
+    }),
+  });
+  return { outbox, store };
+};
+
+type Built = ReturnType<typeof build>;
+const instances = new Map<string, Built>();
+
+export const sharedOutbox = (d: AgentsResolved, home: string = os.homedir()): Built["outbox"] => {
+  const key = d.stateDir();
+  let b = instances.get(key);
+  if (!b) {
+    const made = build(d, home);
+    instances.set(key, (b = made));
+    let busy = false;
+    setInterval(() => {
+      if (busy) return;
+      busy = true;
+      void tickOwed(made.store, made.outbox.tick).finally(() => void (busy = false));
+    }, TICK_MS).unref();
+  }
+  return b.outbox;
+};
+
+export const startOutbox = (resolve: () => AgentsResolved, home: string = os.homedir()): void => {
+  sharedOutbox(resolve(), home);
+};

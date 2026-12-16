@@ -1,4 +1,5 @@
 import * as http from "http";
+import { checkSkillsOff } from "./skills-at-launch.js";
 import { earlyExitAnswer } from "./early-exit.js";
 import {
   AgentError,
@@ -204,6 +205,7 @@ interface StartBody {
   name?: unknown;
   folder?: string;
   repo?: string | null;
+  skillsOff?: string[];
 }
 
 const START_KEYS = [
@@ -218,6 +220,7 @@ const START_KEYS = [
   "name",
   "folder",
   "repo",
+  "skillsOff",
 ];
 
 export async function startBody(req: http.IncomingMessage): Promise<StartBody> {
@@ -269,6 +272,12 @@ export async function startBody(req: http.IncomingMessage): Promise<StartBody> {
     if (typeof o.folder !== "string" || o.folder.length > 4096)
       throw new AgentError("folder must be a path", { usage: true });
     out.folder = o.folder;
+  }
+  try {
+    const off = checkSkillsOff(o.skillsOff);
+    if (off) out.skillsOff = off;
+  } catch (e) {
+    throw new AgentError((e as Error).message, { usage: true });
   }
   if (o.repo === null || o.repo === "") out.repo = null;
   else if (o.repo !== undefined) out.repo = checkRepoName(o.repo);
