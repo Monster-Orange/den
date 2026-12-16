@@ -6,7 +6,7 @@ export interface ToggleProps {
   help?: ReactNode;
   checked: boolean;
   disabled?: boolean;
-  onChange: (checked: boolean) => void;
+  onChange: (checked: boolean, el: HTMLInputElement) => void;
 }
 
 export function Toggle({
@@ -42,10 +42,11 @@ export function Toggle({
         id={key}
         aria-labelledby={`${key}-label`}
         aria-describedby={help ? `${key}-help` : undefined}
-        checked={checked}
+        key={String(checked)}
+        defaultChecked={checked}
         disabled={disabled}
         data-den-switch=""
-        onChange={(e) => onChange(e.target.checked)}
+        onChange={(e) => onChange(e.target.checked, e.target)}
       />
     </label>
   );

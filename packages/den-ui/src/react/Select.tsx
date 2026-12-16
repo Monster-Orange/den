@@ -7,7 +7,7 @@ export interface SelectProps extends Pick<
   value: string;
   options: readonly { value: string; label: string }[];
   disabled?: boolean;
-  onChange: (value: string) => void;
+  onChange: (value: string, el: HTMLSelectElement) => void;
 }
 
 export function Select({
@@ -22,11 +22,12 @@ export function Select({
       {({ id, describedBy, invalid }) => (
         <select
           id={id}
-          value={value}
+          key={value}
+          defaultValue={value}
           disabled={disabled}
           aria-describedby={describedBy}
           aria-invalid={invalid || undefined}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => onChange(e.target.value, e.target)}
         >
           {options.map((o) => (
             <option key={o.value} value={o.value}>

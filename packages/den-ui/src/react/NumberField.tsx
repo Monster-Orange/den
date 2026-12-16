@@ -9,7 +9,7 @@ export interface NumberFieldProps extends Pick<
   max?: number;
   step?: number;
   disabled?: boolean;
-  onChange: (value: number) => void;
+  onChange: (value: number, el: HTMLInputElement) => void;
 }
 
 export function NumberField({
@@ -27,14 +27,15 @@ export function NumberField({
         <input
           type="number"
           id={id}
-          value={Number.isFinite(value) ? value : ""}
+          key={String(value)}
+          defaultValue={Number.isFinite(value) ? value : ""}
           min={min}
           max={max}
           step={step}
           disabled={disabled}
           aria-describedby={describedBy}
           aria-invalid={invalid || undefined}
-          onChange={(e) => onChange(e.target.valueAsNumber)}
+          onChange={(e) => onChange(e.target.valueAsNumber, e.target)}
         />
       )}
     </Field>

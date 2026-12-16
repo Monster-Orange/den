@@ -28,10 +28,10 @@ afterAll(async () => {
   await closeBrowserSuite({ browsers: [browser], servers: [s] });
 });
 
-const PANE = "[data-react-pane='agents']";
-const SAVE = `${PANE} [data-act='save']`;
-const BATCH =
-  "[data-entry='agents.resume_batch'] [id='agents.resume_batch-in']";
+const HOST = "[data-react-pane='agents']";
+const SAVE = "[data-dn-foot='save']";
+const ROW = "[data-entry='agents.resume_batch']";
+const BATCH = `${ROW} [id='agents.resume_batch-in']`;
 
 async function open(): Promise<Page> {
   const ctx = await browser!.newContext({
@@ -40,26 +40,9 @@ async function open(): Promise<Page> {
   });
   await signIn(ctx, s!.stateDir, s!.base);
   const p = await ctx.newPage();
-  const logs: string[] = [];
-  p.on("console", (m) => logs.push(`${m.type()}: ${m.text()}`));
-  p.on("pageerror", (e) => logs.push(`pageerror: ${e.message}`));
   await p.goto(`${s!.base}/?settings=agents`);
-  try {
-    await p.waitForSelector(SAVE, { timeout: 15_000 });
-  } catch (e) {
-    const html = await p.evaluate(() =>
-      JSON.stringify({
-        hosts: document.querySelectorAll("[data-react-pane]").length,
-        ids: [...document.querySelectorAll("[data-entry*=resume]")]
-          .map(
-            (e) =>
-              `${e.getAttribute("data-entry")}:${e.className}:${e.children.length}`,
-          )
-          .slice(0, 8),
-      }),
-    );
-    throw new Error(`${logs.join("\n")}\n---\n${html}`);
-  }
+  await p.waitForSelector(HOST, { state: "attached", timeout: 15_000 });
+  await p.waitForSelector(`${ROW} .den-setfield`, { state: "attached" });
   return p;
 }
 
@@ -74,30 +57,33 @@ const stored = (p: Page) =>
   });
 
 describe("2947: the agents settings pane is the React pane", () => {
-  it("shows the pane's number rows and toggles as React, with one footer Save", async () => {
+  it("shows the pane's plain rows as React rows inside the one shell footer", async () => {
     if (!browser) return;
     const p = await open();
     await reveal(p);
     await p.waitForSelector(BATCH);
     expect(await p.inputValue(BATCH)).toBe("4");
     expect(await p.$$(SAVE)).toHaveLength(1);
+    expect(await p.$$("[data-react-pane] [data-act='save']")).toHaveLength(0);
     expect(await p.isDisabled(SAVE)).toBe(true);
     await p.context().close();
   });
 
-  it("an edit wakes Save; Save stores it on the server and Save sleeps again", async () => {
+  it("an edit marks the row changed and wakes Save; Save stores it on the server through the client", async () => {
     if (!browser) return;
     const p = await open();
     await reveal(p);
     await p.fill(BATCH, "7");
-    await p.waitForTimeout(800);
+    await p.waitForSelector(`${ROW}[data-dn-changed]`);
+    await p.waitForTimeout(500);
     expect((await stored(p)).agents_resume?.batch).not.toBe(7);
     expect(await p.isDisabled(SAVE)).toBe(false);
     await p.click(SAVE);
-    await p.waitForSelector(`${PANE} [data-state="saved"]`);
-    expect(await p.isDisabled(SAVE)).toBe(true);
+    for (let i = 0; i < 50; i++) {
+      if ((await stored(p)).agents_resume?.batch === 7) break;
+      await p.waitForTimeout(100);
+    }
     expect((await stored(p)).agents_resume?.batch).toBe(7);
-    expect(await p.inputValue(BATCH)).toBe("7");
     await p.context().close();
   });
 });

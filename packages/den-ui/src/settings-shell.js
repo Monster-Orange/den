@@ -1024,6 +1024,7 @@ function wireShell(o) {
     d._dnSummary = summary;
     d._dnChanged = () => (pending.size || changedField(d) ? footBtn("save") ?? d : null);
     d._dnSave = commit;
+    d._dnQueue = save;
     d._dnDiscard = discard;
     syncFooter();
   };

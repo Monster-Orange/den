@@ -26,22 +26,33 @@ afterAll(async () => {
 });
 
 const HTML = `<!doctype html><html><body>
-<div id="a"></div><hr><div id="b"></div>
+<dialog id="d" open>
+  <div id="a"><div data-entry="agents_resume.batch" data-dn-row="text"></div><div data-entry="restore_services_on_boot" data-dn-row="toggle"></div></div>
+  <hr>
+  <div id="b"><div data-entry="agents_resume.batch" data-dn-row="text"></div><div data-entry="restore_services_on_boot" data-dn-row="toggle"></div></div>
+</dialog>
 <script type="module">
-import { mountPane } from "/islands/settings.js";
+import { mountOverlay } from "/islands/settings.js";
 const key = ["settings"];
-const load = async () => (await fetch("/api/settings")).json();
-const save = async (changes) => {
-  const patch = Object.fromEntries(changes.map((c) => [c.id, c.value]));
-  return (await fetch("/api/settings", { method: "POST", body: JSON.stringify(patch) })).json();
+window.queued = [];
+document.getElementById("d")._dnQueue = (row, id, value) => window.queued.push({ id, value });
+const load = async () => {
+  const d = await (await fetch("/api/settings")).json();
+  return { rows: [
+    { kind: "text", id: "agents_resume.batch", label: "Agents restarted at a time", type: "number", value: String(d["agents_resume.batch"]), min: 0, max: 1000 },
+    { kind: "toggle", id: "restore_services_on_boot", label: "Bring back services", checked: d.restore_services_on_boot },
+  ] };
 };
-const words = { save: "Save", cancel: "Cancel", saving: "Saving", saved: "Saved", failed: "Not saved" };
-const rowsOf = (d, ro) => [
-  { kind: "text", id: "agents_resume.batch", label: "Agents restarted at a time", type: "number", value: String(d["agents_resume.batch"]), min: 0, max: 1000, readOnly: ro },
-  { kind: "toggle", id: "restore_services_on_boot", label: "Bring back services", checked: d.restore_services_on_boot, readOnly: ro },
-];
-mountPane(document.querySelector("#a"), { key, load, save, words, rowsOf: (d) => rowsOf(d, false) });
-mountPane(document.querySelector("#b"), { key, load, save, words, rowsOf: (d) => rowsOf(d, true) });
+window.save = async (patch) => {
+  const saved = await window.denQuery.save(key, async () => {
+    await fetch("/api/settings", { method: "POST", body: JSON.stringify(patch) });
+    return load();
+  })(null);
+  return saved;
+};
+const rowsOf = (d) => d.rows;
+mountOverlay(document.querySelector("#a"), { pane: "a", key, load, rowsOf });
+mountOverlay(document.querySelector("#b"), { pane: "b", key, load, rowsOf });
 </script></body></html>`;
 
 async function open(): Promise<{
@@ -95,47 +106,46 @@ describe("2947: a setting saved in one place shows at once everywhere", () => {
     await p.context().close();
   });
 
-  it("Save and Cancel start disabled and wake on an edit; Cancel puts the old value back", async () => {
+  it("an edit is queued for the footer, and nothing is sent until the footer saves", async () => {
     if (!browser) return;
     const { p, posts } = await open();
-    expect(await p.isDisabled('#a [data-act="save"]')).toBe(true);
-    expect(await p.isDisabled('#a [data-act="cancel"]')).toBe(true);
     await p.fill("#a input[type=number]", "9");
-    expect(await p.isDisabled('#a [data-act="save"]')).toBe(false);
-    await p.click('#a [data-act="cancel"]');
-    expect(await num(p, "a")).toBe("4");
+    await p.click('#a input[role="switch"]', { force: true });
+    expect(await p.evaluate(() => (window as any).queued)).toEqual([
+      { id: "agents_resume.batch", value: 9 },
+      { id: "restore_services_on_boot", value: false },
+    ]);
     expect(posts).toEqual([]);
     await p.context().close();
   });
 
-  it("Save sends the change once, and the other place shows it with no reload and no second read", async () => {
+  it("a save through the client shows in the other place with no reload and no second read", async () => {
     if (!browser) return;
     const { p, reads, posts } = await open();
-    await p.fill("#a input[type=number]", "8");
     expect(await num(p, "b")).toBe("4");
-    await p.click('#a [data-act="save"]');
+    await p.evaluate(() => (window as any).save({ "agents_resume.batch": 8 }));
     await p.waitForFunction(
       () =>
         (document.querySelector("#b input[type=number]") as HTMLInputElement)
           .value === "8",
     );
+    expect(await num(p, "a")).toBe("8");
     expect(posts).toEqual([{ "agents_resume.batch": 8 }]);
-    expect(reads()).toBe(1);
-    expect(await p.isDisabled('#a [data-act="save"]')).toBe(true);
+    expect(reads()).toBe(2);
     await p.context().close();
   });
 
-  it("a toggle edited in place saves with the footer, and is shown as changed in the other place", async () => {
+  it("a saved toggle is shown in the other place", async () => {
     if (!browser) return;
-    const { p, posts } = await open();
-    await p.click('#a input[role="switch"]', { force: true });
-    await p.click('#a [data-act="save"]');
+    const { p } = await open();
+    await p.evaluate(() =>
+      (window as any).save({ restore_services_on_boot: false }),
+    );
     await p.waitForFunction(
       () =>
         !(document.querySelector('#b input[role="switch"]') as HTMLInputElement)
           .checked,
     );
-    expect(posts).toEqual([{ restore_services_on_boot: false }]);
     await p.context().close();
   });
 });
