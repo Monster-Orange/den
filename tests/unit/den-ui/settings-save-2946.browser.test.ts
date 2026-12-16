@@ -297,7 +297,6 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
       const focused = await colours();
       expect(focused.border).toBe(focused.bad);
       expect(focused.outline).toBe(focused.bad);
-      await p.locator("dialog[open] h2, dialog[open] .dk-hd").first().focus();
       await input(p).blur();
       await p.waitForFunction(
         `(() => { const el = document.querySelector('dialog[open] ${ROW} input'); const probe = document.createElement('i'); probe.style.color = 'var(--bad)'; document.body.append(probe); const bad = getComputedStyle(probe).color; probe.remove(); return getComputedStyle(el).borderTopColor === bad; })()`,
