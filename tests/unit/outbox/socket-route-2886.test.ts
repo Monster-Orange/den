@@ -96,3 +96,53 @@ describe("finding a session's socket and key (a throwaway or Den-launched sessio
     expect(locateSession(home(true, "relative.txt"), 42)).toBeNull();
   });
 });
+
+import { locateSessionById } from "../../../src/outbox/session-files.js";
+import { createOutbox, type OutboxState, type Route } from "../../../src/outbox/outbox.js";
+import { outboxRoutes } from "../../../src/outbox/routes.js";
+
+describe("finding the session by the conversation id Den gave it (no pid guessing, one key file read)", () => {
+  const make = () => {
+    const h = tmp(); const dir = path.join(h, ".claude", "sessions"); fs.mkdirSync(dir, { recursive: true });
+    for (const [pid, sid] of [[41, "sid-other"], [42, "sid-mine"]] as const) {
+      fs.writeFileSync(path.join(dir, `${pid}.json`), JSON.stringify({ pid, sessionId: sid, messagingSocketPath: `/tmp/cc-socks/${pid}.sock` }));
+      fs.writeFileSync(path.join(dir, `${pid}.${"b".repeat(64)}.key`), `key-of-${pid}\n`);
+    }
+    return { h, dir };
+  };
+  it("returns the matching session only", () => {
+    expect(locateSessionById(make().h, "sid-mine")).toEqual({ path: "/tmp/cc-socks/42.sock", key: "key-of-42" });
+  });
+  it("never opens another session's key file", () => {
+    const { h } = make();
+    const opened: string[] = [];
+    locateSessionById(h, "sid-mine", (f) => (opened.push(f), fs.readFileSync(f, "utf8")));
+    expect(opened.some((f) => f.includes("41.") && f.endsWith(".key"))).toBe(false);
+    expect(opened.some((f) => f.includes("42.") && f.endsWith(".key"))).toBe(true);
+  });
+  it("is null for an unknown conversation id or an empty one", () => {
+    expect(locateSessionById(make().h, "nope")).toBeNull();
+    expect(locateSessionById(make().h, "")).toBeNull();
+  });
+});
+
+describe("the one switch: the socket route off sends everything by typing, and never reads a key", () => {
+  const mem = () => { let d: OutboxState = {}; return { load: () => structuredClone(d), save: (s: OutboxState) => void (d = structuredClone(s)) }; };
+  it("off at once, on at once, no restart", async () => {
+    let on = false; let located = 0; const typed: string[] = [];
+    const sock = path.join(tmp(), "a.sock"); const srv = await listen(sock);
+    const routes = outboxRoutes({
+      socketOn: () => on,
+      socket: deps(sock, { locate: () => (located++, { path: sock, key: KEY }), hasId: async () => true }),
+      typing: { id: "typing", canConfirm: false, ready: async () => true, handOver: async (_a, _i, t) => (typed.push(t), { ok: true }), seen: async () => false } as Route,
+    });
+    const o = createOutbox({ store: mem(), routes, newId: (() => { let n = 0; return () => `m${++n}`; })() });
+    o.send("a", "one", { kind: "den" }); await o.tick("a");
+    expect(typed).toEqual(["[den:m1] one"]); expect(located).toBe(0);
+    on = true; o.send("a", "two", { kind: "den" }); await o.tick("a");
+    expect(located).toBeGreaterThan(0); expect(typed).toHaveLength(1);
+    on = false; o.send("a", "three", { kind: "den" }); await o.tick("a");
+    expect(typed).toEqual(["[den:m1] one", "[den:m3] three"]);
+    srv.close();
+  });
+});
