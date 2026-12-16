@@ -35,6 +35,11 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/outbox-start-2886.test.ts": [
+      "src/outbox/shared.ts",
+      "src/outbox/outbox.ts",
+      "src/ui/server/heal-at-start.ts"
+    ],
     "tests/unit/server/agents-order-error-width.browser.test.ts": [
       "src/ui/server/public/agents.html",
       "src/ui/server/public/agents-page.js",
