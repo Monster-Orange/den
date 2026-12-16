@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@jest/globals";
+import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -189,6 +189,19 @@ describe("issue 2315: backfill refuses without the agents' identity", () => {
 });
 
 describe("issue 2315: the commit is the agents', signed, never the machine's user", () => {
+  const GIT_ENV = /^(GIT_(AUTHOR|COMMITTER)_|GIT_CONFIG_(COUNT|KEY_|VALUE_))/;
+  let kept: Record<string, string> = {};
+  beforeAll(() => {
+    kept = {};
+    for (const k of Object.keys(process.env))
+      if (GIT_ENV.test(k)) {
+        kept[k] = process.env[k] as string;
+        delete process.env[k];
+      }
+  });
+  afterAll(() => {
+    Object.assign(process.env, kept);
+  });
   function repoWithPerson() {
     const root = tmp();
     const sh = (cwd: string, ...a: string[]) =>
@@ -233,6 +246,26 @@ describe("issue 2315: the commit is the agents', signed, never the machine's use
     const ref = branch.replace(/^\*?\s*/, "");
     expect(t.sh(t.bare, "log", "-1", "--format=%an|%ae|%cn|%ce", ref).trim()).toBe(
       "Den agents|den-agents@noreply.invalid|Den agents|den-agents@noreply.invalid",
+    );
+    expect(
+      t.sh(t.bare, "-c", `gpg.ssh.allowedSignersFile=${t.allowed}`, "log", "-1", "--format=%G?", ref).trim(),
+    ).toBe("G");
+  });
+
+  it("issue 2856: with no agents' name or email set, the clone's own identity is kept and the agents' key still signs", async () => {
+    const t = repoWithPerson();
+    const r = await openPrViaClone(
+      () => t.clone,
+      gh,
+      () => ({ signingKey: t.key }) as never,
+    )(ask);
+    expect(r).toMatchObject({ ok: true, number: 9 });
+    const ref = t
+      .sh(t.bare, "branch", "--list", "den/managed-files*")
+      .trim()
+      .replace(/^\*?\s*/, "");
+    expect(t.sh(t.bare, "log", "-1", "--format=%an|%ae|%cn|%ce", ref).trim()).toBe(
+      "person-x|person@person.invalid|person-x|person@person.invalid",
     );
     expect(
       t.sh(t.bare, "-c", `gpg.ssh.allowedSignersFile=${t.allowed}`, "log", "-1", "--format=%G?", ref).trim(),

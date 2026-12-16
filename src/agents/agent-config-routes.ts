@@ -32,10 +32,11 @@ import type { AgentsResolved, RestartOutcome } from "./agent-ops.js";
 import type { AgentMove } from "../shared/agents/order.js";
 import type { AgentRecord } from "../shared/agents/records.js";
 import { FILE_DENY_DEFAULTS } from "../shared/agents/file-deny.js";
-import type { NotificationStore } from "../notifications/notifications.js";
 import type { PathFence } from "../ui/server/agent-paths.js";
 import { checkIntent } from "../shared/agents/permissions.js";
 import type { PermissionIntent } from "../shared/agents/permissions.js";
+import * as stale from "./restart-stale-support.js";
+import type { NotificationStore } from "../notifications/notifications.js";
 import { RestartLive } from "../ui/server/restart-live.js";
 import {
   UPLOAD_DEFAULTS,
@@ -276,7 +277,11 @@ export async function restartStatusRoute(
     return true;
   }
   const live = await restartLive();
-  sendJson(res, { agents: live.list(), run: live.progress() });
+  sendJson(res, {
+    agents: live.list(),
+    run: live.progress(),
+    wait: (await import("../ui/server/restart-queue-service.js")).loadWait(),
+  });
   return true;
 }
 
@@ -357,7 +362,8 @@ export async function staleRoute(
         : all,
     );
     claimed = list;
-    what = `${what}: ${list.map((a) => `${a.id} (${a.workspace})`).join(", ") || "none"}`;
+    const already = stale.alreadyQueued(all, list, live, operator);
+    what = stale.staleWhat(what, list, already);
     audit(what);
     const one = (id: string, ws: string) =>
       `restart ${id} in ${ws} (at its next idle), same conversation, for its tools`;
@@ -378,32 +384,26 @@ export async function staleRoute(
           if (begun) live.done(o);
           else outcomes.push(o);
           if (o.outcome === "restarted") audit(one(o.id, o.workspace));
-          else
-            audit(
-              one(o.id, o.workspace),
-              o.outcome === "job"
-                ? `a background job is still running (${o.job?.command ?? "?"}, ${o.job?.minutes ?? 0} min)`
-                : o.outcome === "timedOut"
-                  ? `still working after ${o.minutes ?? 0} min; not restarted`
-                  : (o.error ?? "not restarted"),
-            );
+          else audit(one(o.id, o.workspace), stale.outcomeReason(o));
         },
       },
     );
     live.begin(plan);
     begun = true;
     for (const o of outcomes.splice(0)) live.done(o);
-    for (const p of plan)
-      if (p.state === "job" || p.state === "unknown")
-        audit(
-          one(p.id, p.workspace),
-          p.state === "job"
-            ? `waits for the person: a background job is running (${p.job?.command ?? "?"}, ${p.job?.minutes ?? 0} min)`
-            : "waits for the person: Den can't tell when its turn ends",
-        );
+    stale.auditSkipped(plan, "for its tools", audit);
     sendJson(
       res,
-      { ok: true, pending: list, agents: plan, run: live.progress() },
+      {
+        ok: true,
+        pending: list,
+        already,
+        agents: plan,
+        run: live.progress(),
+        wait: (
+          await import("../ui/server/restart-queue-service.js")
+        ).loadWait(),
+      },
       202,
     );
   } catch (e) {

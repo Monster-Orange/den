@@ -1170,8 +1170,7 @@
     "setc.secrets.d":
       "Where this machine gets the credentials Den resolves secrets with. Per machine (config/local/user.yml); only the source is shown, never a secret.",
     "setc.server": "Server",
-    "setc.server.d":
-      "The Den app on this computer.", // words-ok: the Settings row's text, moved word for word
+    "setc.server.d": "The Den app on this computer.", // words-ok: the Settings row's text, moved word for word
     "set.server.restart.d":
       "Restarts the web server on the same port. Agents, services and deploys keep running; this page reconnects in place. Same as __DEN_CLI__ web restart.", // words-ok: the Settings row's text, moved word for word
     "set.appearance.mode.d":
@@ -1661,14 +1660,36 @@
     "dlg.delRest":
       "Next, you choose what happens to its folder, repos and agents.",
     "dlg.cliNext": "New default project",
+    "dlg.wHead": "Work that exists only on this computer",
+    "dlg.wCommits": "{n} commits not pushed",
+    "dlg.wCommits.one": "{n} commit not pushed",
+    "dlg.wFiles": "{n} files not committed",
+    "dlg.wFiles.one": "{n} file not committed",
+    "dlg.wStashes": "{n} stashes",
+    "dlg.wStashes.one": "{n} stash",
+    "dlg.wUnreadable": "Den couldn't check it, so it may hold unpushed work",
+    "dlg.wNever": "branch {branch} was never pushed ({n} commits)",
+    "dlg.wNever.one": "branch {branch} was never pushed ({n} commit)",
+    "dlg.wTick": "Also delete this work, in: {names}",
+    "dlg.wLoose": "files in no repo: {names}",
+    "dlg.wNeedTick": "Tick the box to delete this work, or press Keep.",
+    "dlg.wCleanDir":
+      "Checked just now: all work in this folder was pushed when this computer last fetched, {age}.",
+    "dlg.wCleanRepos":
+      "Checked just now: all work in these repos was pushed when this computer last fetched, {age}.",
+    "dlg.wNoRepos": "Checked just now: this folder holds no git repos.",
+    "dlg.wIgnored": "files git ignores: {names}",
+    "dlg.wMore": "and {n} more",
+    "dlg.wTrees": "{n} linked worktrees with unsaved work",
+    "dlg.wTrees.one": "{n} linked worktree with unsaved work",
     "dlg.dirT": "Delete its folder too?",
     "dlg.dir":
-      "Also delete the project's directory from your machine?\n\n{dir}\n\nThis removes all files in the directory. Any unpushed commits will be lost.",
+      "Also delete the project's directory from your machine?\n\n{dir}\n\nThis removes all files in the directory.",
     "dlg.reposT": "Delete its repos too?",
     "dlg.devRepos.one":
-      "Also delete {n} dev-managed repo from your machine?\n\n{list}\n\nAny unpushed commits will be lost.",
+      "Also delete {n} dev-managed repo from your machine?\n\n{list}",
     "dlg.devRepos":
-      "Also delete {n} dev-managed repos from your machine?\n\n{list}\n\nAny unpushed commits will be lost.",
+      "Also delete {n} dev-managed repos from your machine?\n\n{list}",
     "dlg.denRepos.one":
       "Also delete {n} managed repo only used by this project?\n\n{list}\n\nNo other project uses these clones.",
     "dlg.denRepos":
@@ -2304,8 +2325,7 @@
     "set.server.update_check.d":
       "Where the New versions choice comes from, and when __DEN_TITLE__ last looked for a new version and looks next.",
     "set.ui.suFrom.user": "Set by you",
-    "set.ui.suFrom.dist":
-      "From the shared settings, applied at the next start",
+    "set.ui.suFrom.dist": "From the shared settings, applied at the next start",
     "set.ui.suFrom.default": "The default: Ask",
     "set.ui.ucOff": "Checks are off",
     "set.ui.ucNone": "No check yet",
@@ -4297,6 +4317,11 @@
     "rs.bar": "{n} agents need a restart to load their tools.",
     "rs.barBtn": "Restart all {n} at their next idle",
     "rs.barBusy": "Restarting {done} of {total}…",
+    "rs.barJob": "Restarting {done} of {total} ({n} waiting on a job)…",
+    "rs.load":
+      "Den is waiting for this computer to be less busy. Queued to restart: {n}.",
+    "rs.idle":
+      "{id}: waiting its turn to restart, in the same conversation.",
     "rs.allName": "the agents",
     "rs.done": "{id}: restarted, in the same conversation.",
     "rs.timedOut":
@@ -4738,7 +4763,8 @@
     "co.im.tellFail": "Couldn't tell {agent}. Is it running?",
     "co.im.allow": "Allow this",
     "co.im.times": "refused {n} times",
-    "co.im.refused": "Tick what to allow. The agent is told to stop asking for the rest.",
+    "co.im.refused":
+      "Tick what to allow. The agent is told to stop asking for the rest.",
     "co.im.noAllow": "Can't be allowed here: only a command can be.",
     "co.im.editLabel": "The text to add",
     "co.ap.done": "Done. {agent} follows it from its next start.",
@@ -4746,16 +4772,21 @@
     "co.ap.undoFail": "Couldn't undo. The persona may have changed since.",
     "co.unap.w": "Undoing",
     "co.unap.done": "Undone",
-    "co.im.copy": "Saves your own copy of this persona. Den updates won't change the copy.",
+    "co.im.copy":
+      "Saves your own copy of this persona. Den updates won't change the copy.",
     "co.im.next": "{agent} follows it from its next start.",
-    "co.im.done.pending": "Improved {when}. The next run says whether the number moved.",
+    "co.im.done.pending":
+      "Improved {when}. The next run says whether the number moved.",
     "co.im.done.down": "Improved {when}. The number went from {was} to {now}.",
     "co.im.done.up": "Improved {when}. The number went from {was} to {now}.",
     "co.im.done.same": "Improved {when}. The number is still {now}.",
     "co.im.done.cleared": "Improved {when}. It is now below the line.",
-    "co.ap.change.ask_r12": "Add plain-question rules to {agent}'s persona ({persona}).",
-    "co.ap.change.polling": "Tell {agent}'s persona ({persona}) to wait for long jobs instead of polling.",
-    "co.ap.change.denials": "Change what {agent}'s persona ({persona}) may do, or what it asks for.",
+    "co.ap.change.ask_r12":
+      "Add plain-question rules to {agent}'s persona ({persona}).",
+    "co.ap.change.polling":
+      "Tell {agent}'s persona ({persona}) to wait for long jobs instead of polling.",
+    "co.ap.change.denials":
+      "Change what {agent}'s persona ({persona}) may do, or what it asks for.",
     "co.ap.now.ask_r12": "{persona} has the new instructions.",
     "co.ap.now.polling": "{persona} has the new instructions.",
     "co.ap.now.denials": "{persona} has the change.",
@@ -5603,10 +5634,10 @@
       "Before it tells a result again, Den asks GitHub whether the pull request moved. When GitHub doesn't answer, Den tries again after the watch interval, then twice as long each time, and stops after this many tries. It never asks while GitHub's API budget is under Den's floor. __DEN_CLI__ config github.watch_retell_tries=5",
     "set.agents.git_name": "Agents' commit name",
     "set.agents.git_name.d":
-      "The name on commits Den makes for the agents, such as the managed files pull requests. Empty: an agent's commits keep the git name of the repo or the person.",
+      "The name on commits Den makes itself and on agents' commits. Empty: they keep the git name of the repo or the person.",
     "set.agents.git_email": "Agents' commit email",
     "set.agents.git_email.d":
-      "The email on commits Den makes for the agents. Empty: an agent's commits keep the git email of the repo or the person, and the agents' key still signs them.",
+      "The email on commits Den makes itself and on agents' commits. Empty: they keep the git email of the repo or the person, and the agents' key still signs them.",
     "ap.do.persona_hub_allow":
       "Let the Hub persona {name} (v{version}) use its own mode and commands",
     "ap.do.persona_hub_allow.text":
@@ -5850,13 +5881,12 @@
     "set.ui.maint.none": "Nobody maintains this __DEN_TITLE__'s version",
     "ap.det.den_restart.pull":
       "Den first takes the distribution's newest settings (fast-forward only).",
-    "bell.m.teamMoved": "{who} moved this __DEN_TITLE__ to {v}",
+    "bell.m.teamMoved": "This __DEN_TITLE__'s version moved to {v}",
     "bell.m.teamMovedAsk":
-      "{who} moved this __DEN_TITLE__ to {v}. Allow the update when it suits you",
+      "This __DEN_TITLE__'s version moved to {v}. Allow the update when it suits you",
     "bell.m.settingsChanged":
-      "{who} changed this __DEN_TITLE__'s settings; __DEN_TITLE__ needs a restart",
-    "bell.m.settingsBlocked":
-      "{who} changed this __DEN_TITLE__'s settings, but __DEN_TITLE__ couldn't take them: {why}",
+      "This __DEN_TITLE__'s settings changed; __DEN_TITLE__ needs a restart",
+    "bell.m.settingsBlocked": "This __DEN_TITLE__'s settings changed: {why}",
   });
 })(window.denMessages);
 

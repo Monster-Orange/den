@@ -756,14 +756,38 @@
     "dlg.delRest":
       "A continuación, elige qué pasa con su carpeta, repositorios y agentes.",
     "dlg.cliNext": "Nuevo proyecto predeterminado",
+    "dlg.wHead": "Trabajo que solo existe en este ordenador",
+    "dlg.wCommits": "{n} commits sin subir",
+    "dlg.wCommits.one": "{n} commit sin subir",
+    "dlg.wFiles": "{n} archivos sin confirmar",
+    "dlg.wFiles.one": "{n} archivo sin confirmar",
+    "dlg.wStashes": "{n} stashes",
+    "dlg.wStashes.one": "{n} stash",
+    "dlg.wUnreadable":
+      "Den no pudo comprobarlo, así que puede tener trabajo sin subir",
+    "dlg.wNever": "la rama {branch} nunca se subió ({n} commits)",
+    "dlg.wNever.one": "la rama {branch} nunca se subió ({n} commit)",
+    "dlg.wTick": "Borrar también este trabajo, en: {names}",
+    "dlg.wLoose": "archivos fuera de todo repo: {names}",
+    "dlg.wNeedTick":
+      "Marca la casilla para eliminar este trabajo, o pulsa Conservar.",
+    "dlg.wCleanDir":
+      "Comprobado ahora: todo el trabajo de esta carpeta estaba subido cuando este ordenador hizo el último fetch, {age}.",
+    "dlg.wCleanRepos":
+      "Comprobado ahora: todo el trabajo de estos repos estaba subido cuando este ordenador hizo el último fetch, {age}.",
+    "dlg.wNoRepos": "Comprobado ahora: esta carpeta no contiene repos de git.",
+    "dlg.wIgnored": "archivos que git ignora: {names}",
+    "dlg.wMore": "y {n} más",
+    "dlg.wTrees": "{n} worktrees enlazados con trabajo sin guardar",
+    "dlg.wTrees.one": "{n} worktree enlazado con trabajo sin guardar",
     "dlg.dirT": "¿Eliminar también su carpeta?",
     "dlg.dir":
-      "¿Eliminar también el directorio del proyecto de este ordenador?\n\n{dir}\n\nSe borran todos los archivos del directorio. Los commits sin enviar se perderán.",
+      "¿Eliminar también el directorio del proyecto de este ordenador?\n\n{dir}\n\nSe borran todos los archivos del directorio.",
     "dlg.reposT": "¿Eliminar también sus repositorios?",
     "dlg.devRepos.one":
-      "¿Eliminar también {n} repositorio gestionado en desarrollo de este ordenador?\n\n{list}\n\nLos commits sin enviar se perderán.",
+      "¿Eliminar también {n} repositorio gestionado en desarrollo de este ordenador?\n\n{list}",
     "dlg.devRepos":
-      "¿Eliminar también {n} repositorios gestionados en desarrollo de este ordenador?\n\n{list}\n\nLos commits sin enviar se perderán.",
+      "¿Eliminar también {n} repositorios gestionados en desarrollo de este ordenador?\n\n{list}",
     "dlg.denRepos.one":
       "¿Eliminar también {n} repositorio gestionado que solo usa este proyecto?\n\n{list}\n\nNingún otro proyecto usa estos clones.",
     "dlg.denRepos":
@@ -2538,8 +2562,7 @@
     "pair.fromNamed":
       "Desde {client} (se hace llamar {name}), pide {host}, a las {time}.",
     "pair.fromUnseen": "Pide {host}, a las {time}.",
-    "pair.fromUnseenNamed":
-      "Dice llamarse {name}; pide {host}, a las {time}.",
+    "pair.fromUnseenNamed": "Dice llamarse {name}; pide {host}, a las {time}.",
     "pair.unexpected":
       "Si no acabas de intentar iniciar sesión en otro ordenador, deniégalo.",
     "pair.codeLabel": "Escribe el código que muestra ese ordenador",
@@ -3742,6 +3765,11 @@
     "rs.bar": "{n} agentes necesitan reiniciarse para cargar sus herramientas.",
     "rs.barBtn": "Reiniciar los {n} en su próxima pausa",
     "rs.barBusy": "Reiniciando {done} de {total}…",
+    "rs.barJob": "Reiniciando {done} de {total} ({n} esperando un trabajo)…",
+    "rs.load":
+      "Den espera a que este ordenador esté menos ocupado. En cola para reiniciarse: {n}.",
+    "rs.idle":
+      "{id}: espera su turno para reiniciarse, en la misma conversación.",
     "rs.allName": "los agentes",
     "rs.done": "{id}: reiniciado, en la misma conversación.",
     "rs.timedOut":
@@ -3823,13 +3851,13 @@
       "__DEN_TITLE__ no pudo actualizarse a {v}, y la reversión también falló: puede que __DEN_TITLE__ {from} no arranque. Vuelve a fijar la versión {from} en {root} y ejecuta npm install allí. Motivo: {why}",
     "bell.m.noMaintainer":
       "Nadie mantiene la versión de este __DEN_TITLE__, así que ya no sigue las nuevas versiones",
-    "bell.m.teamMoved": "{who} movió este __DEN_TITLE__ a {v}",
+    "bell.m.teamMoved": "La versión de este __DEN_TITLE__ pasó a {v}",
     "bell.m.teamMovedAsk":
-      "{who} movió este __DEN_TITLE__ a {v}. Permite la actualización cuando te venga bien",
+      "La versión de este __DEN_TITLE__ pasó a {v}. Permite la actualización cuando te venga bien",
     "bell.m.settingsChanged":
-      "{who} cambió los ajustes de este __DEN_TITLE__; __DEN_TITLE__ necesita reiniciarse",
+      "Los ajustes de este __DEN_TITLE__ cambiaron; __DEN_TITLE__ necesita reiniciarse",
     "bell.m.settingsBlocked":
-      "{who} cambió los ajustes de este __DEN_TITLE__, pero __DEN_TITLE__ no pudo aplicarlos: {why}",
+      "Los ajustes de este __DEN_TITLE__ cambiaron: {why}",
     "bell.m.updateFailed": "__DEN_TITLE__ no pudo actualizarse a {v}: {why}",
     "bell.m.updateWaits":
       "La actualización de __DEN_TITLE__ a {v} espera: el agente de __DEN_TITLE__ espera tu permiso",
@@ -4215,13 +4243,13 @@
     "co.im.editLabel": "El texto que se añade",
     "co.ap.done": "Hecho. {agent} lo sigue desde su próximo arranque.",
     "co.ap.undo": "Deshacer",
-    "co.ap.undoFail": "No se pudo deshacer. Puede que la persona haya cambiado.",
+    "co.ap.undoFail":
+      "No se pudo deshacer. Puede que la persona haya cambiado.",
     "co.unap.w": "Deshaciendo",
     "co.unap.done": "Deshecho",
     "co.im.copy":
       "Guarda tu propia copia de esta persona. Las actualizaciones de Den no cambiarán la copia.",
-    "co.im.next":
-      "{agent} lo sigue desde su próximo arranque.",
+    "co.im.next": "{agent} lo sigue desde su próximo arranque.",
     "co.im.done.pending":
       "Mejorado {when}. El próximo análisis dirá si la cifra cambió.",
     "co.im.done.down": "Mejorado {when}. La cifra pasó de {was} a {now}.",
@@ -5214,8 +5242,7 @@
     "setc.secrets.d":
       "De dónde obtiene esta máquina las credenciales con las que Den resuelve los secretos. Por máquina (config/local/user.yml); solo se muestra el origen, nunca un secreto.",
     "setc.server": "Servidor", // words-ok: the en string's own word, translated
-    "setc.server.d":
-      "La aplicación Den en este equipo.", // words-ok: Spanish for this computer, not a team
+    "setc.server.d": "La aplicación Den en este equipo.", // words-ok: Spanish for this computer, not a team
     "set.server.restart.d":
       "Reinicia el servidor web en el mismo puerto. Los agentes, servicios y despliegues siguen en marcha; esta página se reconecta sin moverse. Equivale a __DEN_CLI__ web restart.", // words-ok: the en string's own word, translated
     "set.appearance.mode.d":
@@ -5463,9 +5490,9 @@
     "set.access.machine_name.d":
       "Cómo llama a esta máquina la página sin iniciar sesión («se ejecuta en <name>»), para que quien esté en otro ordenador sepa dónde ejecutar un comando. Vacío: su nombre de host corto.",
     "set.agents.git_name.d":
-      "El nombre en los commits que Den hace para los agentes, como los pull requests de archivos gestionados. Vacío: los commits de un agente conservan el nombre de git del repositorio o de la persona.",
+      "El nombre en los commits que hace el propio Den y en los de los agentes. Vacío: conservan el nombre de git del repositorio o de la persona.",
     "set.agents.git_email.d":
-      "El correo en los commits que Den hace para los agentes. Vacío: los commits de un agente conservan el correo de git del repositorio o de la persona, y la clave de los agentes los sigue firmando.",
+      "El correo en los commits que hace el propio Den y en los de los agentes. Vacío: conservan el correo de git del repositorio o de la persona, y la clave de los agentes los sigue firmando.",
     "set.access.pair.d":
       "Sin GitHub, o sin conexión: un enlace de un solo uso y un código QR para un nombre de host de edge (__DEN_CLI__ web login --host <name>).",
     "set.access.test_installs_here.d":
