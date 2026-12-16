@@ -171,6 +171,23 @@ describe("a config-only change to the distribution (issue 2443, item 4)", () => 
     },
   );
 
+  it.each(["notify", "ask", "auto"] as const)(
+    "%s: the restart reason and the notice text name no one",
+    async (mode) => {
+      const t = pass(mode);
+      const said: string[] = [];
+      t.d.askRestart = async (reason) => !!said.push(reason);
+      t.d.restartForSettings = async (reason) => {
+        said.push(reason);
+        return { ok: true };
+      };
+      t.d.notice = (_v, text) => void said.push(text);
+      await settingsPass(t.d);
+      expect(said.length).toBeGreaterThan(0);
+      for (const text of said) expect(text).not.toMatch(/maintainer|@/i);
+    },
+  );
+
   it("auto waits for the agent's turn to end", async () => {
     const t = pass("auto", false);
     await settingsPass(t.d);

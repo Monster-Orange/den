@@ -1,23 +1,30 @@
 import { existsSync, readFileSync, renameSync } from "node:fs";
 import { writeFileAtomic } from "../shared/atomic-write.js";
-import type { OutboxState, OutboxStore } from "./outbox.js";
+import type { LedgerStore, OutboxState, OutboxStore } from "./outbox.js";
 
-export const fileStore = (
-  path: string,
-  onDamaged: (keptAs: string) => void = () => undefined,
-): OutboxStore => ({
-  load(): OutboxState {
-    if (!existsSync(path)) return {};
+const jsonFile = <T extends object>(path: string, onDamaged: (keptAs: string) => void) => ({
+  load(): T {
+    if (!existsSync(path)) return {} as T;
     try {
-      return JSON.parse(readFileSync(path, "utf8")) as OutboxState;
+      return JSON.parse(readFileSync(path, "utf8")) as T;
     } catch {
       const keptAs = `${path}.damaged-${Date.now()}`;
       renameSync(path, keptAs);
       onDamaged(keptAs);
-      return {};
+      return {} as T;
     }
   },
-  save(state: OutboxState): void {
-    writeFileAtomic(path, JSON.stringify(state), { mode: 0o600 });
+  save(value: T): void {
+    writeFileAtomic(path, JSON.stringify(value), { mode: 0o600 });
   },
 });
+
+export const fileStore = (
+  path: string,
+  onDamaged: (keptAs: string) => void = () => undefined,
+): OutboxStore => jsonFile<OutboxState>(path, onDamaged);
+
+export const fileLedger = (
+  path: string,
+  onDamaged: (keptAs: string) => void = () => undefined,
+): LedgerStore => jsonFile<ReturnType<LedgerStore["load"]>>(path, onDamaged);

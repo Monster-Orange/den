@@ -233,6 +233,22 @@ describe("a follower install", () => {
   });
 });
 
+describe("2856: the version notice's plain text names no one", () => {
+  it.each(["notify", "ask"] as const)("%s", async (teamMode) => {
+    const texts: string[] = [];
+    const { d } = fake({
+      role: () => "follower",
+      remotePin: async () => "1.2.7",
+      teamMode: () => teamMode,
+      notice: (_v, text) => void texts.push(text),
+    });
+    await updateCheck(d).tick();
+    expect(texts).toHaveLength(1);
+    expect(texts[0]).toContain("1.2.7");
+    expect(texts[0]).not.toMatch(/maintainer|@/i);
+  });
+});
+
 describe("a follower's setting for when its team moves (issue 2443)", () => {
   const team = (teamMode: "notify" | "ask" | "auto" | "off") => {
     const notes: { key: string; vars: Record<string, string> }[] = [];

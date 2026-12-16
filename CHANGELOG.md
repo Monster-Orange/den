@@ -4,11 +4,19 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
+## [0.4.117] - unreleased
+
+### Fixed
+
+- The Peek test for a click on the agent's bell row runs again, at 1280 and 390 px (issue 2127): it was skipped after its wait for every socket to close timed out now and then. It has not been reproduced in 58 case runs, including 4x to 16x CPU throttle, so the issue stays open; if it times out again, the error lists the sockets still open and the peek's state.
+
 ## [0.4.116] - unreleased
 
 
 ### Added
 
+- When the socket route is on (`outbox.socket_route`, off by default), a message the person declines at Claude Code's held-message box, or pulls back into the input, now fails with the reason `declined` or `taken-back` and is never typed instead, and an agent that sent it is told by a typed notice (issue 2886). Nothing changes while the switch is off.
+- Messages to agents get a second route (issue 2886, step B): Den can hand a message to an agent's own session socket and read the agent's record for the message id. The socket route is off by default; turn it on with `den config outbox.socket_route=true`. A message not seen in the record after 2 minutes is sent again by typing, marked `[den:<id> again]`, and Den counts a late first copy. Nothing in Den sends through the queue yet, so no one sees a change.
 - den-ui 0.36.0 adds a suggestions menu (`suggestions-menu.js` and `.css`, issue 2763): a person types "/" as the first character of a text box and picks from a short list without leaving the box. The host gives it the rows, the text to put in and its own words; the kit narrows the rows as the person types, handles the arrow, Enter, Esc and Tab keys, keeps the focus in the box, opens above or below it and works on a phone and with a screen reader. Nothing in Den uses it yet.
 
 ### Changed
@@ -17,12 +25,19 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Den now logs one line when it tells Hub a delivery is held, with the delivery id, the agent and the reason code, and check 750 keeps the second Den's delivery journal in its evidence (issue 2953), so a failed held-ack row can be answered from what the run kept.
+- The line under the Agents title no longer reads "0 agents" above a list of stopped agents (issue 2847). It now adds the stopped count, as the list's own Stopped band shows it, such as "0 agents · Stopped (2) · All projects". With no stopped agents the line is unchanged.
+- In the Agents list, My order, the count keeps a clear gap from "Mark all seen" on a phone (issue 2905). Before, the two touched on a narrow screen.
+- The Coach page draws the list of improved findings again when an improved finding is no longer in the findings list (issue 2907). It had drawn nothing since a private helper was left out of the page's imports.
+- A GitHub watch no longer tells an agent 19 to 27 minutes late (issue 2918). Den looked at GitHub and told agents in one chain, so one agent that was slow to take its notice held up every other watch and notice behind it. Looking and telling now run apart: a slow agent delays only its own notices, notices to one agent still go one at a time and in order, and one watch is never told twice.
 - An agent could start with another persona's instructions when Hub later served a different persona under the same short name and version (issue 2834). Den kept the old text. It now keeps each persona's text by its Hub id, checks that a fetched text is the listed persona's (same id and version), and moves an agent to a newer version only when it is the same persona. An agent that started before this change moves only if its saved text is the one Hub offers now; otherwise it keeps its own text until it is started fresh. One that has no text under the new name yet is held with a note that Den can't reach Hub, and starts once Hub answers.
 - The Agents page's Project view now keeps a project that has no running agents, with its heading and a count of 0 (issue 2888).
 - In the Agents list, a stopped or pinned agent's name is never cut. A stopped row wraps by its real width: the mark, the time and the buttons share a second line at the right edge (issue 2890).
 - Deleting a project now keeps its files unless the person says otherwise (issue 2871). In the folder and repos pop-ups, Keep is the default: the filled button, focused when the pop-up opens, so Enter and Escape both keep the files. Delete is outlined before it. Den first lists work that exists only on this computer: commits on any branch that no remote has, files not committed, stashes, worktrees with unsaved work, and files git ignores (a fixed list of folders such as node_modules and build is left out, but a `.env`, `.pem`, `.key`, `.sqlite` or `.db` file inside one is named). Delete is refused until the box is ticked, and Den checks again when Delete is pressed. A repo Den could not check counts as holding unpushed work. "Pushed" rests on what this computer last fetched, and the pop-up says how long ago. The server refuses, so the page, the command line and agents all get the same answer. The command line changed too: `workspace delete` now keeps the project's files; add `--delete-files` to remove them, and `--delete-unpushed` to remove unpushed work as well. A folder that could not be removed no longer answers "ok" and the project stays listed.
-- Agents stopped on an account switch warning are now named in the bell, each with a link to its own page (issue 2909). Before, one entry said how many agents were held and linked only to the Agents list. An agent that shows a held message box from another session, with no hooks to say so, is now raised as needing you after the usual wait.
+- Agents stopped on an account switch warning are now named in the bell, each with a link to its own page (issue 2909). Before, one entry said how many agents were held and linked only to the Agents list.
 - Den's own commits (the pin commit after an update, and managed files pull requests) now keep git's own name and email, signed with the agents' key, and use the placeholder only where git has none (issue 2856). They show as Verified on GitHub.
+- After an update, the Agents page answers "Restart all at their next idle": it says when Den already has the agents queued or is waiting for the computer to be less busy, names them in the audit log, and a queued agent no longer offers Restart (issue 2878).
+- The Settings test "release priority 0 saves at once, and Undo puts the number back" no longer fails now and then (issue 2521). It read the field the moment the undo's save was answered, before the page had put the number back, so a slow machine saw 0. It now waits for the number to read 1, and it is out of quarantine. This was a stale read in the test, not a bug in Undo.
 
 ## [0.4.115] - 2026-12-15
 

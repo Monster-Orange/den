@@ -4,17 +4,21 @@ import * as vm from "vm";
 
 type Vars = Record<string, unknown>;
 
-export function enCatalog(): Record<string, string> {
+export function catalogOf(lang: string): Record<string, string> {
   const window: Record<string, unknown> = {};
   const ctx = vm.createContext({ window });
   vm.runInContext(
     fs.readFileSync(
-      path.join(process.cwd(), "src/ui/server/public/i18n/en.js"),
+      path.join(process.cwd(), `src/ui/server/public/i18n/${lang}.js`),
       "utf-8",
     ),
     ctx,
   );
-  return (window.denMessages as Record<string, Record<string, string>>).en;
+  return (window.denMessages as Record<string, Record<string, string>>)[lang]!;
+}
+
+export function enCatalog(): Record<string, string> {
+  return catalogOf("en");
 }
 
 export function installEnShell(): void {

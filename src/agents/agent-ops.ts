@@ -273,9 +273,9 @@ export {
   trustTick,
   serverAgentTrustPrompt,
   answerServerAgentTrust,
-  typeIntoAgent,
   startPlainSession,
 } from "./input-cli.js";
+export { typeIntoAgent } from "../outbox/send.js";
 export { accountTick } from "./account-held.js";
 export type { TrustEvent, PlainStarted } from "./input-cli.js";
 export {
