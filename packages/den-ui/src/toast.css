@@ -1,6 +1,6 @@
 .den-toasts {
   position: fixed;
-  inset: auto var(--space-4) var(--space-4) auto;
+  inset: auto var(--space-4) calc(var(--dn-foot-top, 0px) + var(--space-4)) auto;
   margin: 0;
   padding: 0;
   border: 0;

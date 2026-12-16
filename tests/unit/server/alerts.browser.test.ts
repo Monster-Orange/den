@@ -2,7 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
 import type { Browser, Page } from "playwright";
 import { denAuth } from "./helpers/den-auth.js";
 import { asPerson } from "./helpers/as-person.js";
-import { footerSaved, pressFooterSave, settledPane } from "./helpers/settings-popup.js";
+import {
+  footerSaved,
+  pressFooterSave,
+  settledPane,
+} from "./helpers/settings-popup.js";
 import { kitT } from "../../../packages/den-ui/src/strings.js";
 import { signInPage } from "./helpers/signed-in.js";
 import {
@@ -270,6 +274,7 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
     expect(await desk.isChecked()).toBe(false);
     await desk.click();
     await pressFooterSave(p);
+    await footerSaved(p, kitT("en", "kit.dn.savedNow"));
     await p.waitForFunction(
       () => (window as unknown as { __asked: number }).__asked === 1,
     );
@@ -283,6 +288,12 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
     expect(await s!.settingsGet()).toMatchObject({
       alerts: { desktop: true },
     });
+    expect(
+      await p.evaluate(
+        (sel) => document.activeElement?.matches(sel) ?? false,
+        `${ACCT} [data-entry="notifications.desktop"] input[role="switch"]`,
+      ),
+    ).toBe(true);
     const half = p.locator(
       `${ACCT} [data-dn-preview="notifications.quiet_from"] [role="status"]`,
     );
@@ -290,6 +301,7 @@ describe("issue 172 S1: desktop alerts from an open tab", () => {
       .locator("select")
       .selectOption("22:00");
     await pressFooterSave(p);
+    await footerSaved(p, kitT("en", "kit.dn.savedNow"));
     await half.waitFor();
     await entry(p, "notifications.quiet_to")
       .locator("select")

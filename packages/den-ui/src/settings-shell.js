@@ -594,6 +594,12 @@ export function settingsShellHtml(spec) {
   });
 }
 
+function scrollerOf(el) {
+  let n = el;
+  while (n && !(n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement;
+  return n;
+}
+
 async function swapInto(body, html, paneId) {
   let inner = html;
   if (/class="dn-pane-body/.test(html)) {
@@ -794,6 +800,24 @@ const selectMoved = (c) => {
 const fieldMoved = (c) =>
   c.matches("input[type=checkbox], input[type=radio]") ? c.checked !== c.defaultChecked : c.matches("select") ? selectMoved(c) : c.value !== c.defaultValue;
 
+const fieldKey = (c) => `${c.closest("[data-dn-row]")?.dataset.entry ?? ""}|${c.name || c.id}|${c.matches("input[type=checkbox], input[type=radio]") ? c.value : ""}`;
+const fieldNow = (c) => (c.matches("input[type=checkbox], input[type=radio]") ? c.checked : c.value);
+
+const fieldSnapshot = (root) => new Map([...root.querySelectorAll(FIELDS)].map((c) => [fieldKey(c), fieldNow(c)]));
+
+const editedSince = (root, was) => [...root.querySelectorAll(FIELDS)].filter((c) => was.has(fieldKey(c)) && was.get(fieldKey(c)) !== fieldNow(c)).map((c) => [fieldKey(c), fieldNow(c)]);
+
+const restoreEdits = (root, edited) => {
+  if (!root || !edited.length) return;
+  const want = new Map(edited);
+  for (const c of root.querySelectorAll(FIELDS)) {
+    const k = fieldKey(c);
+    if (!want.has(k)) continue;
+    if (c.matches("input[type=checkbox], input[type=radio]")) c.checked = want.get(k);
+    else c.value = want.get(k);
+  }
+};
+
 export function changedField(root) {
   for (const c of root.querySelectorAll(FIELDS)) if (fieldMoved(c)) return c;
   return null;
@@ -947,10 +971,19 @@ function wireShell(o) {
     }), el);
   const save = (row, id, value, el, retry) => {
     if (!o.onChange) return undefined;
-    if (!footerMode) return saveNow(row, id, value, el, retry);
+    if (!footerMode || row.hasAttribute("data-dn-apply")) return saveNow(row, id, value, el, retry);
+    const ctl = el?.matches?.(FIELDS) ? el : el?.querySelector?.(FIELDS);
+    if (ctl) lastKey = fieldKey(ctl);
     pending.set(`${row.dataset.entry ?? ""}|${id}`, { row, id, value, el });
     syncFooter();
     return Promise.resolve();
+  };
+  let lastKey = "";
+  const backToWork = (d) => {
+    const at = document.activeElement;
+    if (at?.matches?.(FIELDS)) return;
+    const ctl = lastKey ? [...d.querySelectorAll(FIELDS)].find((c) => fieldKey(c) === lastKey && !c.disabled) : null;
+    (ctl ?? footBtn("cancel"))?.focus();
   };
   async function commit() {
     if (committing) return false;
@@ -965,6 +998,7 @@ function wireShell(o) {
       return false;
     }
     committing = true;
+    const sent = fieldSnapshot(d);
     syncFooter();
     let ok = true;
     try {
@@ -979,8 +1013,12 @@ function wireShell(o) {
       committing = false;
     }
     if (ok) {
+      const edited = editedSince(d, sent);
       settleFields(d, true);
       await redrawPane();
+      restoreEdits(dlgEl(), edited);
+      if (dlgEl()) backToWork(dlgEl());
+      lastKey = "";
       window.dispatchEvent(new CustomEvent("den:setting-saved"));
       said = "saved";
       setStatus(kitT(pageLang(), "kit.dn.savedNow"));
@@ -1013,6 +1051,33 @@ function wireShell(o) {
     said = "";
     syncFooter();
   };
+  const liftToasts = (d) => {
+    if (d._dnLift) return;
+    d._dnLift = true;
+    const root = document.documentElement.style;
+    const footOf = () => d.querySelector(".dk-ft");
+    const set = () => {
+      const r = footOf()?.getBoundingClientRect();
+      if (!r || !r.height || !d.open) root.removeProperty("--dn-foot-top");
+      else root.setProperty("--dn-foot-top", `${Math.max(0, Math.round(innerHeight - r.top))}px`);
+    };
+    const ro = new ResizeObserver(set);
+    ro.observe(d);
+    const f = footOf();
+    if (f) ro.observe(f);
+    addEventListener("resize", set);
+    d.addEventListener(
+      "close",
+      () => {
+        ro.disconnect();
+        removeEventListener("resize", set);
+        root.removeProperty("--dn-foot-top");
+        d._dnLift = false;
+      },
+      { once: true },
+    );
+    set();
+  };
   const mountFooter = (d) => {
     if (!footerMode || !d?.matches?.(sel)) return;
     d.setAttribute("data-dn-footer", "");
@@ -1021,6 +1086,7 @@ function wireShell(o) {
       if (foot) foot.insertAdjacentHTML("beforeend", footerHtml(d.getAttribute("lang") || pageLang()));
       else d.insertAdjacentHTML("beforeend", `<div class="dk-ft">${footerHtml(d.getAttribute("lang") || pageLang())}</div>`);
     }
+    liftToasts(d);
     d._dnSummary = summary;
     d._dnChanged = () => (pending.size || changedField(d) ? footBtn("save") ?? d : null);
     d._dnSave = commit;
@@ -1256,8 +1322,11 @@ function wireShell(o) {
       if (!r?.ok) return;
       html = await r.text();
     }
+    const scroller = scrollerOf(body);
+    const at = scroller ? scroller.scrollTop : 0;
     await swapInto(body, html, pane);
     after(body);
+    if (scroller && scroller.scrollTop !== at) scroller.scrollTop = at;
   }
   const sayOnce = (root) => {
     const lines = [...root.querySelectorAll(".dn-k-state[data-dn-said], .den-setrow-state[data-dn-said]")].map((st) => [st, st.dataset.dnSaid]);
@@ -1829,13 +1898,14 @@ export function settingsShellProblems(shell, kinds) {
   const bodyPanes = [];
   for (const b of shell.querySelectorAll(".dn-pane-body")) {
     if (b.hasAttribute("data-dn-load") || b.hasAttribute("data-dn-lazy")) continue;
-    for (const c of [...b.children].flatMap((n) => (n.matches(".dn-k-morebox") ? [...n.children] : [n]))) {
+    const rowsOf = (n) => (n.matches(".dn-k-morebox, [data-react-row]") ? [...n.children].flatMap(rowsOf) : [n]);
+    for (const c of [...b.children].flatMap(rowsOf)) {
       if (c.matches(".dn-k-morebtn, .dn-k-gh")) continue;
       if (c.matches("[data-dn-body]")) {
         bodyPanes.push(c.getAttribute("data-dn-body"));
         continue;
       }
-      if (c.matches(".dn-notice")) continue;
+      if (c.matches(".dn-notice, [data-react-pane]")) continue;
       if (!c.matches("[data-dn-row]") || !kinds.includes(c.getAttribute("data-dn-row")))
         bad.push(`pane "${b.closest(".dn-pane")?.dataset.pane}": a row that is not a kit row kind: <${c.tagName.toLowerCase()} class="${c.className}">`);
     }

@@ -12,7 +12,7 @@ import type { EdgeConfig } from "../../../src/edge/types.js";
 import {
   dockerOk,
   dockerShareTmp,
-  freePort,
+  publishedPort,
   onHostFolder,
 } from "./helpers/docker-edge.js";
 
@@ -95,7 +95,6 @@ beforeAll(async () => {
   ok = dockerOk();
   if (!ok) return;
   const up = await startUpstream();
-  edgePort = await freePort();
   dir = dockerShareTmp("edge-idle-");
   const cfg: EdgeConfig = {
     org: "idle",
@@ -142,7 +141,7 @@ beforeAll(async () => {
       "--name",
       NAME,
       "-p",
-      `127.0.0.1:${edgePort}:80`,
+      `127.0.0.1::80`,
       "--add-host",
       "host.docker.internal:host-gateway",
       "-v",
@@ -152,6 +151,7 @@ beforeAll(async () => {
     ],
     { stdio: "ignore", timeout: 180_000 },
   );
+  edgePort = publishedPort(NAME, 80);
   const until = Date.now() + 60_000;
   for (;;) {
     const r = await post().catch(() => null);
