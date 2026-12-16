@@ -61,6 +61,33 @@ export function restartAllHtml(list, t) {
     : "";
 }
 
+export const jobCount = (rows) =>
+  [...rows].filter((a) => a?.state === "job").length;
+
+export function barText(run, jobs, t) {
+  const vars = { done: run.done, total: run.total, n: jobs };
+  return t(jobs > 0 ? "rs.barJob" : "rs.barBusy", vars);
+}
+
+export function syncRestarts(map, rows, keyOf) {
+  let changed = false;
+  const seen = new Set();
+  for (const b of rows) {
+    const k = keyOf(b.workspace, b.id);
+    seen.add(k);
+    if (map.get(k)?.state !== b.state) {
+      map.set(k, b);
+      changed = true;
+    }
+  }
+  for (const k of [...map.keys()])
+    if (!seen.has(k)) {
+      map.delete(k);
+      changed = true;
+    }
+  return changed;
+}
+
 export function restartAllAnswer(out, t) {
   const seen = new Set();
   const rows = [];
@@ -78,14 +105,18 @@ export function restartAllAnswer(out, t) {
   const run = out?.run ?? null;
   if (wait) return { key: "rs.load", vars: { n: Number(wait.n) || 0 }, rows };
   if (!rows.length && !pending.length && !run) return { key: "rs.none", rows };
+  const jobs = jobCount(rows);
   return {
-    key: "rs.barBusy",
-    vars: run
-      ? { done: run.done, total: run.total }
-      : {
-          done: 0,
-          total: rows.filter((r) => !waitsOnPerson(r)).length,
-        },
+    key: jobs > 0 ? "rs.barJob" : "rs.barBusy",
+    vars: {
+      ...(run
+        ? { done: run.done, total: run.total }
+        : {
+            done: 0,
+            total: rows.filter((r) => !waitsOnPerson(r)).length,
+          }),
+      n: jobs,
+    },
     rows,
   };
 }

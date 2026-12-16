@@ -3746,6 +3746,7 @@
     "rs.bar": "{n} agentes necesitan reiniciarse para cargar sus herramientas.",
     "rs.barBtn": "Reiniciar los {n} en su próxima pausa",
     "rs.barBusy": "Reiniciando {done} de {total}…",
+    "rs.barJob": "Reiniciando {done} de {total} ({n} esperando un trabajo)…",
     "rs.load":
       "Den espera a que este ordenador esté menos ocupado. En cola para reiniciarse: {n}.",
     "rs.idle":

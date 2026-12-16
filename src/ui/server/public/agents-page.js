@@ -1,4 +1,4 @@
-import { followRestarts, restartAllAnswer, restartAllText, restartNow, waitsOnPerson } from "/updates/ui/restart-result.js";
+import { followRestarts, restartAllAnswer, restartAllText, restartNow, syncRestarts, waitsOnPerson } from "/updates/ui/restart-result.js";
 import {
   quarantinedHtml,
   quarantineNext,
@@ -466,17 +466,7 @@ function followAgentRestarts() {
         restartFollow = null;
         return;
       }
-      let changed = false;
-      for (const [k, a] of [...st.restarts]) {
-        const live = rows.find((b) => restartKey(b.workspace, b.id) === k);
-        if (!live) {
-          st.restarts.delete(k);
-          changed = true;
-        } else if (live.state !== a.state) {
-          st.restarts.set(k, live);
-          changed = true;
-        }
-      }
+      const changed = syncRestarts(st.restarts, rows, restartKey);
       if (!st.restarts.size && !st.restartRun && !st.restartWait) {
         restartFollow?.stop();
         restartFollow = null;

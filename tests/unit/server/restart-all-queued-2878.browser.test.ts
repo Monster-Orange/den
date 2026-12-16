@@ -87,6 +87,8 @@ interface Stub {
   stale?: Record<string, unknown>;
 }
 
+const followed = new WeakMap<Page, Promise<void>>();
+
 async function open(
   width: number,
   stub: Stub,
@@ -154,6 +156,17 @@ async function open(
         json: stub.stale,
       });
     });
+  followed.set(
+    p,
+    new Promise<void>((done) => {
+      let polls = 0;
+      p.on("response", (r) => {
+        const u = r.url();
+        if (u.includes("/api/agents/restart-status")) polls++;
+        else if (polls >= 2 && u.includes("/api/sessions")) done();
+      });
+    }),
+  );
   await signInPage(p, s!.stateDir, s!.base, "/agents");
   await p.waitForSelector('#agl [data-id][data-kind="agent"]', {
     state: "attached",
@@ -390,12 +403,85 @@ describe.each([1280, 390])("issue 2878, Agents page at %i px", (width) => {
       status: { agents: rowsOf("now"), run: { total: 2, done: 0 } },
     });
     await p.waitForSelector(`${BAR}[data-restart-run]`, { timeout: 15_000 });
+    await followed.get(p);
     await p.waitForSelector('[data-rs-agent="bo"][data-rs-state="now"]', {
       timeout: 10_000,
     });
     expect(
       (await p.textContent('[data-rs-agent="bo"] [data-rs-line]')) ?? "",
     ).toBe(enCatalog()["rs.now"]?.replace("{id}", "bo"));
+    expect(
+      await p
+        .locator('[data-rs-agent="bo"] [data-act="tools-restart"]')
+        .count(),
+    ).toBe(0);
+    await p.context().close();
+  }, 60_000);
+
+  it("a page opened after the press still shows the refused agent's job line and Restart now, and the bar says how many wait on a job", async () => {
+    if (!browser) return;
+    const p = await open(width, {
+      queued: ["bo"],
+      status: {
+        agents: [
+          {
+            id: "ana",
+            workspace: "north",
+            state: "job",
+            job: { command: "npm run dev", minutes: 12 },
+          },
+          { id: "bo", workspace: "north", state: "turn" },
+        ],
+        run: { total: 1, done: 0 },
+      },
+    });
+    await p.waitForSelector('[data-rs-agent="ana"][data-rs-state="job"]', {
+      timeout: 15_000,
+    });
+    expect(await p.locator('[data-rs-agent="ana"] [data-rs-now]').count()).toBe(
+      1,
+    );
+    const note = await p.textContent(`${BAR}[data-restart-run]`);
+    expect(note).toBe(
+      enCatalog()
+        ["rs.barJob"]?.replace("{done}", "0")
+        .replace("{total}", "1")
+        .replace("{n}", "1"),
+    );
+    await p.context().close();
+  }, 60_000);
+
+  it("a queued agent that is idle by its badge, with no activity in the list, says it waits its turn", async () => {
+    if (!browser) return;
+    const p = await open(width, {
+      queued: ["ana"],
+      noActivity: ["ana"],
+      status: {
+        agents: [{ id: "ana", workspace: "north", state: "turn" }],
+        run: { total: 1, done: 0 },
+      },
+    });
+    await followed.get(p);
+    await p.waitForSelector('[data-rs-agent="ana"][data-rs-wait="idle"]', {
+      timeout: 15_000,
+    });
+    await p.context().close();
+  }, 60_000);
+
+  it("a queued idle agent whose server state is now says it waits its turn, not that it restarts now", async () => {
+    if (!browser) return;
+    const p = await open(width, {
+      queued: ["ana"],
+      status: {
+        agents: [{ id: "ana", workspace: "north", state: "now" }],
+        run: { total: 1, done: 0 },
+      },
+    });
+    await followed.get(p);
+    await p.waitForSelector(
+      '[data-rs-agent="ana"][data-rs-state="turn"][data-rs-wait="idle"]',
+      { timeout: 15_000 },
+    );
     await p.context().close();
   }, 60_000);
 
