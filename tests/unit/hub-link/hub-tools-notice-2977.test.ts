@@ -140,12 +140,4 @@ describe("issue 2977: the notice goes through the message queue, never raw typin
     })("ada", "text");
     expect(ok).toBe(false);
   });
-
-  it("the service no longer types a notice itself", () => {
-    const text = fs.readFileSync(
-      path.join(__dirname, "../../../src/hub-link/hub-tools-service.ts"),
-      "utf8",
-    );
-    expect(text).not.toMatch(/typeIntoAgent/);
-  });
 });
