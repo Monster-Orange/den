@@ -41,7 +41,6 @@ export function pinOf(packageJson: string, name: string): string | null {
 export interface RemotePin {
   version: string;
   ref: string;
-  by: string | null;
 }
 
 export async function readRemotePin(
@@ -65,23 +64,7 @@ export async function readRemotePin(
   if (file.code !== 0) return null;
   const version = pinOf(file.out, name);
   if (!version) return null;
-  const log = await git(
-    "log",
-    "-1",
-    "--format=%an%n%ae",
-    ref,
-    "--",
-    "package.json",
-  );
-  return { version, ref, by: log.code === 0 ? mover(log.out) : null };
-}
-
-export function mover(out: string): string | null {
-  const [name, email] = out.split("\n").map((l) => l.trim());
-  const login = /^(?:\d+\+)?([A-Za-z0-9-]+)@users\.noreply\.github\.com$/.exec(
-    email ?? "",
-  )?.[1];
-  return login ? `@${login}` : name || null;
+  return { version, ref };
 }
 
 export type PullResult =
@@ -146,7 +129,7 @@ export async function remoteInfo(
   root: string,
   name: string,
   raw: RawRun,
-): Promise<{ version: string; by: string | null } | null | false> {
+): Promise<RemotePin | null | false> {
   const run = quietGit(raw);
   if (!(await hasOrigin(root, run))) return false;
   return await readRemotePin(root, name, run);
@@ -224,14 +207,11 @@ export function roleDeps(
 }
 
 export function pinDeps(root: () => string, name: string, run: RawRun) {
-  let by: string | null = null;
   return {
     pinned: () => localPin(root(), name),
     remotePin: async () => {
       const r = await remoteInfo(root(), name, run);
-      by = r ? r.by : null;
       return r ? r.version : r;
     },
-    pinBy: async () => by,
   };
 }

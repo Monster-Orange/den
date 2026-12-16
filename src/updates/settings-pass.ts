@@ -1,7 +1,7 @@
 export interface SettingsPassDeps {
   teamMode?(): "notify" | "ask" | "auto" | "off";
   idle(): Promise<boolean>;
-  settingsChange?(): Promise<{ id: string; by: string | null } | null>;
+  settingsChange?(): Promise<{ id: string } | null>;
   askRestart?(reason: string, id: string): Promise<boolean>;
   restartForSettings?(
     reason: string,
@@ -23,25 +23,20 @@ export async function settingsPass(d: SettingsPassDeps): Promise<void> {
   if (!d.settingsChange || mode === "off") return;
   const change = await d.settingsChange().catch(() => null);
   if (!change || told.get(d) === change.id) return;
-  const who = change.by ?? "The maintainer";
-  const reason = `${who} changed this Den's settings`;
+  const reason = "This Den's settings changed";
   const version = `settings-${change.id.slice(0, 8)}`;
   const say = () =>
-    d.notice(
-      version,
-      `${who} changed this Den's settings; Den needs a restart`,
-      {
-        key: "bell.m.settingsChanged",
-        vars: { who },
-      },
-    );
+    d.notice(version, `${reason}; Den needs a restart`, {
+      key: "bell.m.settingsChanged",
+      vars: {},
+    });
   const takeNow = async () => {
     const why = await d.takeSettings?.(change.id);
     if (!why) return say();
     d.log?.(`update check: settings: ${why}`);
-    d.notice(version, `${who} changed this Den's settings: ${why}`, {
+    d.notice(version, `${reason}: ${why}`, {
       key: "bell.m.settingsBlocked",
-      vars: { who, why },
+      vars: { why },
     });
   };
   if (mode === "auto") {
