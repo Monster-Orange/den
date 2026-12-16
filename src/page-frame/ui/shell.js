@@ -100,9 +100,7 @@
   }
 
   var DUI = window.DenUIShell;
-  function icon(name) {
-    return DUI.icon(name);
-  }
+  var icon = DUI.icon;
 
   var GROUPS = [];
   var NAV = [];
@@ -1471,6 +1469,7 @@
     btn.toggleAttribute("data-empty", !!model.empty);
     setValue(btn, model.label, model.title || null);
     paintProjectColour(btn, model.colour);
+    DUI.setCrumbTag(btn, model.isDefault ? t("ws.defaultTag") : "");
     btn.hidden = false;
     if (sep) sep.hidden = false;
     var items = [{ heading: t("k.ws") }];
@@ -4978,6 +4977,7 @@
     ".den-chip:hover { border-color: var(--border-strong); }",
     ".den-chip.bad { border-color: color-mix(in srgb, var(--bad) 50%, var(--border)); }",
     ".den-chip .den-n { font-variant-numeric: tabular-nums; }",
+    "@media (max-width: 860px) { .den-chip .den-n .den-lbl-l { display: none; } }",
     ".den-chip .den-dot, .den-drawer .den-dot, .den-pal .den-dot { margin: 0; }",
     ".den-chip[aria-expanded='true'] { border-color: var(--border-strong); }",
     ".den-chip[hidden] { display: none; }",
@@ -5030,9 +5030,6 @@
     ".den-dot.pending { background: var(--faint); animation: den-pulse 1.2s infinite; }",
     "@keyframes den-pulse { 50% { opacity: .35; } }",
     "@media (prefers-reduced-motion: reduce) { .den-dot.run, .den-dot.pending { animation: none; } }",
-    "@media (max-width: 480px) { #den-runs { display: none; } }",
-    ".den-top .den-chip .den-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
-    "@media (max-width: 720px) { .den-top .den-chips, .den-top #den-status { min-width: 0; flex-shrink: 1; } }",
     "a.den-pvisit { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }",
     "a.den-pvisit { display: grid; }",
     ".den-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100%); z-index: 41;",
@@ -5212,8 +5209,6 @@
     ".den-dock-grip { display: none; position: absolute; left: 0; right: 0; top: -3px; height: 6px;",
     "  cursor: ns-resize; z-index: 1; }",
     ".den-dock.open .den-dock-grip { display: block; }",
-    "@media (max-width: 960px) { .den-scope .den-k { display: none; } }",
-    "@media (max-width: 860px) { .den-chip .den-lbl-l { display: none; } }",
     "@media (max-width: 479.98px) {",
     "  .den-dock .den-ib, .den-dock .den-rtab { min-height: 32px; min-width: 32px; }",
     "}",

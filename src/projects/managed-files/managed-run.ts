@@ -66,8 +66,8 @@ export function projectRepoList(): ProjectRepo[] {
 }
 
 export interface AgentsWho {
-  name: string;
-  email: string;
+  name?: string;
+  email?: string;
   signingKey: string;
 }
 

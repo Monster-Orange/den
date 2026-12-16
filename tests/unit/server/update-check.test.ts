@@ -239,7 +239,6 @@ describe("a follower's setting for when its team moves (issue 2443)", () => {
     const { d, calls } = fake({
       role: () => "follower",
       remotePin: async () => "1.2.7",
-      pinBy: async () => "octocat",
       teamMode: () => teamMode,
       notice: (_v, _t, msg) => void notes.push(msg),
     });
@@ -253,22 +252,22 @@ describe("a follower's setting for when its team moves (issue 2443)", () => {
     expect(t.notes).toEqual([]);
   });
 
-  it("notify: one bell notice naming who moved the pin, no ask, no update", async () => {
+  it("notify: one bell notice that names no author, no ask, no update", async () => {
     const t = team("notify");
     await t.check.tick();
     await t.check.tick();
     expect(t.calls).toEqual([]);
     expect(t.notes).toEqual([
-      { key: "bell.m.teamMoved", vars: { v: "1.2.7", who: "octocat" } },
+      { key: "bell.m.teamMoved", vars: { v: "1.2.7" } },
     ]);
   });
 
-  it("ask: one held update and a notice that names who moved it", async () => {
+  it("ask: one held update and a notice that names no author", async () => {
     const t = team("ask");
     expect(await t.check.tick()).toEqual({ did: "asked", version: "1.2.7" });
     expect(t.calls).toEqual(["ask 1.2.7"]);
     expect(t.notes).toEqual([
-      { key: "bell.m.teamMovedAsk", vars: { v: "1.2.7", who: "octocat" } },
+      { key: "bell.m.teamMovedAsk", vars: { v: "1.2.7" } },
     ]);
   });
 
