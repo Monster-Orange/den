@@ -78,6 +78,7 @@ const toastsOf = (p: Page): Promise<string[]> =>
 interface Stub {
   queued?: string[];
   working?: string[];
+  noActivity?: string[];
   queueOnPress?: string[];
   status?: Record<string, unknown>;
   stale?: Record<string, unknown>;
@@ -116,11 +117,12 @@ async function open(
             den: { from: "0.0.1-old", to: "0.0.2-new" },
           };
           if (stub.queued?.includes(x.agent)) x.restartQueued = true;
-          (x as { activity?: string }).activity = stub.working?.includes(
-            x.agent,
-          )
-            ? "working"
-            : "idle";
+          if (!stub.noActivity?.includes(x.agent))
+            (x as { activity?: string }).activity = stub.working?.includes(
+              x.agent,
+            )
+              ? "working"
+              : "idle";
         }
       await r.fulfill({ response: res, json: body });
     } catch {
@@ -296,6 +298,7 @@ describe.each([1280, 390])("issue 2878, Agents page at %i px", (width) => {
         width,
         {
           working: ["bo"],
+          noActivity: ["ana"],
           queueOnPress: NAMES,
           stale: {
             ok: true,
