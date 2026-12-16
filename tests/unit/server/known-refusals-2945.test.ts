@@ -121,3 +121,39 @@ describe("issue 2945: apiErrorBody adds help for a known code", () => {
     expect(b.help).toBeUndefined();
   });
 });
+
+describe("issue 2945: the line names the refused action, taken from the request", () => {
+  const capWith = (subject?: string) => ({
+    ...CAP,
+    ...(subject ? { subject } : {}),
+  });
+
+  it("two different actions give two different lines in en, es and ja", () => {
+    for (const lang of LANGS) {
+      const a = helpFor("cap", capWith("Prototyping"), lang)!;
+      const b = helpFor("cap", capWith("Reviewing"), lang)!;
+      expect(a.line).toContain("Prototyping");
+      expect(b.line).toContain("Reviewing");
+      expect(a.line).not.toContain("Reviewing");
+      expect(a.line).not.toBe(b.line);
+    }
+  });
+
+  it("the English line is the v5 words for prototyping", () => {
+    expect(helpFor("cap", capWith("Prototyping"), "en")!.line).toBe(
+      "Prototyping didn't start. Stop an agent, or raise the limit.",
+    );
+  });
+
+  it("with no action named the line still reads plainly and names none", () => {
+    const h = helpFor("cap", capWith(), "en")!;
+    expect(h.line.length).toBeGreaterThan(0);
+    expect(h.line).not.toMatch(/undefined|null/);
+  });
+
+  it("a subject with markup or a long text is cut to a plain short name", () => {
+    const h = helpFor("cap", capWith("<b>x</b>".repeat(40)), "en")!;
+    expect(h.line).not.toMatch(/[<>]/);
+    expect(h.line.length).toBeLessThan(200);
+  });
+});
