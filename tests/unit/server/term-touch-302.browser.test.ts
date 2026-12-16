@@ -156,7 +156,7 @@ async function openPhone(engine: Engine, width: number): Promise<Phone> {
   });
   await p.goto(`${s.base}/agents?open=${sid}&layout=tabs`);
   await p.locator(`[data-term="screen"]`).waitFor();
-  await p.locator(`.pane[data-id="${sid}"][data-pty-cols]`).waitFor();
+  await p.locator(`[data-id="${sid}"][data-pty-cols]`).waitFor();
   await p.evaluate(() =>
     (window as unknown as { closeChangelog?: () => void }).closeChangelog?.(),
   );

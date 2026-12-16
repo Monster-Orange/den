@@ -42,18 +42,52 @@ function urlAt(term, root, x, y) {
   return null;
 }
 
+function cellHeight(term, root) {
+  const screen = root.querySelector(".xterm-screen");
+  return (screen?.getBoundingClientRect().height || 0) / term.rows || 15;
+}
+
+function wheel(root, steps, at) {
+  const screen = root.querySelector(".xterm-screen") ?? root;
+  sendingWheel = true;
+  for (let i = 0; i < Math.abs(steps); i++)
+    screen.dispatchEvent(
+      new WheelEvent("wheel", {
+        deltaY: Math.sign(steps),
+        deltaMode: WheelEvent.DOM_DELTA_LINE,
+        clientX: at.x,
+        clientY: at.y,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  sendingWheel = false;
+}
+
+function move(term, root, state, pixels, at) {
+  const reports = REPORTS_WHEEL.includes(term.modes.mouseTrackingMode);
+  const unit = cellHeight(term, root) * (reports ? LINES_PER_NOTCH : 1);
+  state.rest += pixels;
+  const steps = Math.trunc(state.rest / unit);
+  if (!steps) return true;
+  state.rest -= steps * unit;
+  if (reports) {
+    wheel(root, steps, at);
+    return true;
+  }
+  if (term.buffer.active.type === "alternate") return false;
+  const before = term.buffer.active.viewportY;
+  term.scrollLines(steps);
+  return term.buffer.active.viewportY !== before;
+}
+
 export function touchScroll(term) {
   const root = term.element;
-  if (!root) return;
+  if (!root) return term;
   root.style.touchAction = "pinch-zoom";
   root.dataset.term = "screen";
   let gesture = null;
   let momentum = 0;
-
-  const cellHeight = () => {
-    const screen = root.querySelector(".xterm-screen");
-    return (screen?.getBoundingClientRect().height || 0) / term.rows || 15;
-  };
 
   const stopMomentum = () => {
     if (!momentum) return false;
@@ -62,46 +96,12 @@ export function touchScroll(term) {
     return true;
   };
 
-  function move(state, pixels, at) {
-    const reports = REPORTS_WHEEL.includes(term.modes.mouseTrackingMode);
-    const unit = cellHeight() * (reports ? LINES_PER_NOTCH : 1);
-    state.rest += pixels;
-    const steps = Math.trunc(state.rest / unit);
-    if (!steps) return true;
-    state.rest -= steps * unit;
-    if (reports) {
-      wheel(steps, at);
-      return true;
-    }
-    if (term.buffer.active.type === "alternate") return false;
-    const before = term.buffer.active.viewportY;
-    term.scrollLines(steps);
-    return term.buffer.active.viewportY !== before;
-  }
-
-  function wheel(steps, at) {
-    const screen = root.querySelector(".xterm-screen") ?? root;
-    sendingWheel = true;
-    for (let i = 0; i < Math.abs(steps); i++)
-      screen.dispatchEvent(
-        new WheelEvent("wheel", {
-          deltaY: Math.sign(steps),
-          deltaMode: WheelEvent.DOM_DELTA_LINE,
-          clientX: at.x,
-          clientY: at.y,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-    sendingWheel = false;
-  }
-
   function fling(state, velocity, at) {
     let last = performance.now();
     const step = (now) => {
       const passed = Math.min(now - last, 64);
       last = now;
-      const moving = move(state, velocity * passed, at);
+      const moving = move(term, root, state, velocity * passed, at);
       velocity *= FRICTION ** (passed / 16);
       momentum =
         moving && Math.abs(velocity) > STOP && root.isConnected
@@ -143,7 +143,7 @@ export function touchScroll(term) {
     g.trail.push({ y: t.clientY, at: e.timeStamp });
     while (g.trail.length > 2 && e.timeStamp - g.trail[0].at > 100)
       g.trail.shift();
-    move(g, pixels, { x: t.clientX, y: t.clientY });
+    move(term, root, g, pixels, { x: t.clientX, y: t.clientY });
   }
 
   function onEnd(e) {
@@ -201,4 +201,5 @@ export function touchScroll(term) {
     },
     { passive: true },
   );
+  return term;
 }

@@ -10,7 +10,7 @@ import { terminalFailText } from "/pty-refusal.js";
 import { latestShell } from "/shell-pick.js";
 import { wireDrop } from "/term-drop.js";
 import { imeOnce, softNewlineKey } from "/term-input.js";
-import { touchScroll, wheelFromFinger } from "/term-touch.js";
+import { touchScroll } from "/term-touch.js";
 import { lastUsedProject } from "/terminals-list.js";
 
 async function openPane(id, { front = true } = {}) {
@@ -82,14 +82,12 @@ async function openPane(id, { front = true } = {}) {
   );
   el.querySelector(".term").addEventListener("click", takePendingWeb, true);
   term.open(el.querySelector(".term .tbox"));
-  touchScroll(term);
-  p.term = term;
+  p.term = touchScroll(term);
   p.fit = fit;
   const enc = new TextEncoder();
   const typeIn = (d) => {
     if (p.sock?.readyState !== WebSocket.OPEN) return;
-    if (!wheelFromFinger() && personTyped(p) && (p.following || outOfStep(p)))
-      claimSize(p, true);
+    if (personTyped(p) && (p.following || outOfStep(p))) claimSize(p, true);
     p.sock.send(enc.encode(d));
   };
   for (const ev of [
