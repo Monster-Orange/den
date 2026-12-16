@@ -972,9 +972,18 @@ function wireShell(o) {
   const save = (row, id, value, el, retry) => {
     if (!o.onChange) return undefined;
     if (!footerMode || row.hasAttribute("data-dn-apply")) return saveNow(row, id, value, el, retry);
+    const ctl = el?.matches?.(FIELDS) ? el : el?.querySelector?.(FIELDS);
+    if (ctl) lastKey = fieldKey(ctl);
     pending.set(`${row.dataset.entry ?? ""}|${id}`, { row, id, value, el });
     syncFooter();
     return Promise.resolve();
+  };
+  let lastKey = "";
+  const backToWork = (d) => {
+    const at = document.activeElement;
+    if (at?.matches?.(FIELDS)) return;
+    const ctl = lastKey ? [...d.querySelectorAll(FIELDS)].find((c) => fieldKey(c) === lastKey && !c.disabled) : null;
+    (ctl ?? footBtn("cancel"))?.focus();
   };
   async function commit() {
     if (committing) return false;
@@ -1008,6 +1017,8 @@ function wireShell(o) {
       settleFields(d, true);
       await redrawPane();
       restoreEdits(dlgEl(), edited);
+      if (dlgEl()) backToWork(dlgEl());
+      lastKey = "";
       window.dispatchEvent(new CustomEvent("den:setting-saved"));
       said = "saved";
       setStatus(kitT(pageLang(), "kit.dn.savedNow"));
