@@ -18,6 +18,20 @@ export type OutboxMsg = {
   handovers: number;
   createdAt: number;
   handedAt?: number;
+  settledAt?: number;
+};
+
+export type LedgerLine = {
+  id: string;
+  sender: Sender;
+  state: MsgState;
+  reason?: string;
+  createdAt: number;
+};
+
+export type LedgerStore = {
+  load(): Record<string, LedgerLine[]>;
+  save(ledger: Record<string, LedgerLine[]>): void;
 };
 
 export type OutboxState = Record<string, OutboxMsg[]>;
@@ -39,6 +53,10 @@ export type Route = {
 
 export type OutboxOptions = {
   store: OutboxStore;
+  ledger?: LedgerStore;
+  keepSettledMs?: number;
+  maxSettled?: number;
+  maxLedger?: number;
   routes: Route[];
   now?: () => number;
   newId?: () => string;
@@ -50,6 +68,22 @@ export type OutboxOptions = {
 const MAX_HANDOVERS = 2;
 const DEFAULT_CONFIRM_MS = 120_000;
 const DEFAULT_BROKEN_MS = 60_000;
+const DEFAULT_KEEP_SETTLED_MS = 7 * 86_400_000;
+const DEFAULT_MAX_SETTLED = 200;
+const DEFAULT_MAX_LEDGER = 10_000;
+
+const memoryLedger = (): LedgerStore => {
+  let data: Record<string, LedgerLine[]> = {};
+  return { load: () => structuredClone(data), save: (l) => void (data = structuredClone(l)) };
+};
+
+const ledgerLine = (m: OutboxMsg): LedgerLine => ({
+  id: m.id,
+  sender: m.sender,
+  state: m.state,
+  ...(m.reason === undefined ? {} : { reason: m.reason }),
+  createdAt: m.createdAt,
+});
 
 const settled = (m: OutboxMsg): boolean =>
   m.state === "delivered" || m.state === "sent-not-confirmed" || m.state === "failed";
@@ -63,6 +97,10 @@ export const createOutbox = (opts: OutboxOptions) => {
   const brokenMs = opts.brokenMs ?? DEFAULT_BROKEN_MS;
   const broken = new Map<string, Map<string, { reason: string; at: number }>>();
   const running = new Map<string, Promise<void>>();
+  const ledger = opts.ledger ?? memoryLedger();
+  const keepSettledMs = opts.keepSettledMs ?? DEFAULT_KEEP_SETTLED_MS;
+  const maxSettled = opts.maxSettled ?? DEFAULT_MAX_SETTLED;
+  const maxLedger = opts.maxLedger ?? DEFAULT_MAX_LEDGER;
 
   const brokenFor = (agent: string): Map<string, { reason: string; at: number }> => {
     let m = broken.get(agent);
@@ -84,6 +122,7 @@ export const createOutbox = (opts: OutboxOptions) => {
     const msg = state[agent]?.find((m) => m.id === id);
     if (!msg) return;
     change(msg);
+    if (settled(msg)) msg.settledAt ??= now();
     opts.store.save(state);
   };
   const fail = (agent: string, id: string, reason: string, detail?: string): void =>
@@ -215,13 +254,49 @@ export const createOutbox = (opts: OutboxOptions) => {
     }
   };
 
+  const prune = (agent: string): void => {
+    const state = opts.store.load();
+    const queue = state[agent] ?? [];
+    const done = queue.filter(settled);
+    const over = done.length - maxSettled;
+    const drop = done.filter(
+      (m, i) => i < over || now() - (m.settledAt ?? m.createdAt) >= keepSettledMs,
+    );
+    if (drop.length === 0) return;
+    const book = ledger.load();
+    const lines = book[agent] ?? [];
+    const known = new Set(lines.map((l) => l.id));
+    const added = drop.filter((m) => !known.has(m.id)).map(ledgerLine);
+    book[agent] = [...lines, ...added].slice(-maxLedger);
+    ledger.save(book);
+    const gone = new Set(drop.map((m) => m.id));
+    state[agent] = queue.filter((m) => !gone.has(m.id));
+    opts.store.save(state);
+  };
+
+  const lookup = (agent: string, id: string): LedgerLine | undefined => {
+    const msg = read(agent, id);
+    return msg ? ledgerLine(msg) : ledger.load()[agent]?.find((l) => l.id === id);
+  };
+
+  const forget = (agent: string): void => {
+    const state = opts.store.load();
+    delete state[agent];
+    opts.store.save(state);
+    const book = ledger.load();
+    delete book[agent];
+    ledger.save(book);
+  };
+
   const tick = (agent: string): Promise<void> => {
     const going = running.get(agent);
     if (going) return going;
-    const p = run(agent).finally(() => void running.delete(agent));
+    const p = run(agent)
+      .then(() => prune(agent))
+      .finally(() => void running.delete(agent));
     running.set(agent, p);
     return p;
   };
 
-  return { send, tick, status, brokenRoutes };
+  return { send, tick, status, lookup, forget, brokenRoutes };
 };
