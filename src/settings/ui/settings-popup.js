@@ -598,19 +598,18 @@ const ensureCssHere = () =>
     "/settings/ui/settings-widgets.css",
   ]);
 
-const REACT_PANES = new Set(["agents"]);
+const REACT_PANES = new Set(["agents", "tests"]);
 const reactMounted = new WeakMap();
-const reactOwned = new Set();
-let reactReload = null;
+const reactOwned = new Map();
 
 async function saveThroughClient(id, value) {
   const saver = await saving();
-  if (!reactOwned.has(id) || !reactReload || !window.denQuery)
-    return saver.onChange(id, value);
+  const reload = reactOwned.get(id);
+  if (!reload || !window.denQuery) return saver.onChange(id, value);
   let res;
   await window.denQuery.save(["settings"], async () => {
     res = await saver.onChange(id, value);
-    return reactReload();
+    return reload();
   })(null);
   return res;
 }
@@ -631,12 +630,10 @@ async function mountReactPane(pane, body) {
     const again = await paneOf(cat, "den", ctx, null, conv);
     return { rows: again.rows ?? [] };
   };
-  reactReload = fresh;
   const drawn = drawnPanes.get(cat.id);
   drawnPanes.delete(cat.id);
   const rows = drawn?.rows ?? (await fresh()).rows;
-  reactOwned.clear();
-  for (const r of rows) if (reactable(r)) reactOwned.add(r.id);
+  for (const r of rows) if (reactable(r)) reactOwned.set(r.id, fresh);
   window.denQuery.client.setQueryData(["settings"], { rows });
   reactMounted.set(
     body,
