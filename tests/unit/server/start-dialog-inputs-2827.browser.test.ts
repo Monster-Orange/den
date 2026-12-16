@@ -150,7 +150,8 @@ describe("the Start an agent pop-up's text boxes (issue 2827)", () => {
           els.map((e) => getComputedStyle(e).borderLeftWidth),
         );
         expect(lefts).toEqual(["0px", "0px", "0px", "0px"]);
-        const edges = await p.$eval(".pmode", (group) => {
+        const edges = await p.$eval("[data-pm]", (first) => {
+          const group = first.parentElement!;
           const inner = group.getBoundingClientRect();
           const cells = Array.from(group.querySelectorAll("[data-pm]"));
           return cells.map((cell) => {
