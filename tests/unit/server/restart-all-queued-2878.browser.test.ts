@@ -442,11 +442,9 @@ describe.each([1280, 390])("issue 2878, Agents page at %i px", (width) => {
       1,
     );
     const note = await p.textContent(`${BAR}[data-restart-run]`);
+    const want = enCatalog()["rs.barJob"] ?? "";
     expect(note).toBe(
-      enCatalog()
-        ["rs.barJob"]?.replace("{done}", "0")
-        .replace("{total}", "1")
-        .replace("{n}", "1"),
+      want.replace("{done}", "0").replace("{total}", "1").replace("{n}", "1"),
     );
     await p.context().close();
   }, 60_000);

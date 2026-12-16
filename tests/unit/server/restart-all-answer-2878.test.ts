@@ -32,7 +32,7 @@ describe("issue 2878: Restart all always answers", () => {
       t,
     );
     expect(a.key).toBe("rs.barBusy");
-    expect(a.vars).toEqual({ done: 0, total: 2 });
+    expect(a.vars).toEqual({ done: 0, total: 2, n: 0 });
     expect(a.rows.map((r) => r.id)).toEqual(["ana", "bo"]);
   });
 
@@ -79,9 +79,10 @@ describe("issue 2878: the line after a press says what happened to each agent", 
       agents: [job],
       run: null,
     };
-    expect(restartAllAnswer(out, t).vars).toEqual({ done: 0, total: 1 });
+    expect(restartAllAnswer(out, t).vars).toEqual({ done: 0, total: 1, n: 1 });
+    expect(restartAllAnswer(out, t).key).toBe("rs.barJob");
     expect(restartAllText(out, t)).toBe(
-      "[rs.barBusy:0,1] [rs.job:ana,npm run dev,12]",
+      "[rs.barJob:0,1,1] [rs.job:ana,npm run dev,12]",
     );
   });
 
@@ -176,7 +177,7 @@ describe("issue 2878: refused agents and the load pause", () => {
 describe("issue 2878: a newer page with an older server", () => {
   it("run set but no rows: the press shows the progress, not that nothing needs a restart", () => {
     const out = { pending: [], agents: [], run: { total: 16, done: 3 } };
-    expect(restartAllText(out, t)).toBe("[rs.barBusy:3,16]");
+    expect(restartAllText(out, t)).toBe("[rs.barBusy:3,16,0]");
     expect(restartAllAnswer(out, t).key).toBe("rs.barBusy");
   });
 });
