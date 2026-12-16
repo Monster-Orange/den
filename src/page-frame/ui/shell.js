@@ -5193,6 +5193,7 @@
     "  padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) 16px;",
     "  font-size: 13px; color: var(--muted); }",
     ".den-dock .den-bar b { color: var(--text); font-weight: 500; }",
+    "@media (max-width: 520px) { #den-new-agent { display: none; } }",
     ".den-dock .den-runs-l { display: flex; gap: 6px; overflow-x: auto; flex: 1; min-width: 0; }",
     ".den-dock .den-rtab-w { position: relative; display: inline-flex; flex: none; }",
     ".den-dock .den-rtab { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--border);",

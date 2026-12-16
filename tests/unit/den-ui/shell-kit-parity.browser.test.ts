@@ -340,10 +340,13 @@ async function open(
   });
   await ctx.route("**/api/changelog", (r) => r.fulfill({ json: NOTES }));
   await ctx.route("**/api/sessions/helpers*", async (route) => {
-    const res = await route.fetch().catch(() => null);
-    if (!res) return;
-    const j = (await res.json()) as Record<string, unknown>;
-    await route.fulfill({ response: res, json: { ...j, agents: 1 } });
+    try {
+      const res = await route.fetch();
+      const j = (await res.json()) as Record<string, unknown>;
+      await route.fulfill({ response: res, json: { ...j, agents: 1 } });
+    } catch {
+      return;
+    }
   });
   await ctx.route("**/api/server-info", async (route) => {
     const res = await route.fetch();
