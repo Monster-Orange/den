@@ -33,6 +33,8 @@ export const tickOwed = async (
   await Promise.all(owed.map((agent) => tick(agent).catch(() => undefined)));
 };
 
+const TICK_MS = 5000;
+
 const build = (d: AgentsResolved, home: string) => {
   const files = outboxFiles(d.stateDir());
   const store = fileStore(files.messages);
@@ -70,26 +72,15 @@ const instances = new Map<string, Built>();
 export const sharedOutbox = (d: AgentsResolved, home: string = os.homedir()): Built["outbox"] => {
   const key = d.stateDir();
   let b = instances.get(key);
-  if (!b) instances.set(key, (b = build(d, home)));
+  if (!b) {
+    const made = build(d, home);
+    instances.set(key, (b = made));
+    let busy = false;
+    setInterval(() => {
+      if (busy) return;
+      busy = true;
+      void tickOwed(made.store, made.outbox.tick).finally(() => void (busy = false));
+    }, TICK_MS).unref();
+  }
   return b.outbox;
-};
-
-export const startOutboxTicker = (
-  resolve: () => AgentsResolved,
-  everyMs = 5000,
-  home: string = os.homedir(),
-): (() => void) => {
-  let busy = false;
-  const timer = setInterval(() => {
-    if (busy) return;
-    busy = true;
-    const d = resolve();
-    sharedOutbox(d, home);
-    const built = instances.get(d.stateDir());
-    void (built ? tickOwed(built.store, built.outbox.tick) : Promise.resolve()).finally(() => {
-      busy = false;
-    });
-  }, everyMs);
-  timer.unref();
-  return () => clearInterval(timer);
 };

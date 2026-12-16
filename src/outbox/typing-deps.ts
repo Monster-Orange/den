@@ -1,9 +1,27 @@
 import type { AgentsResolved } from "../agents/deps-cli.js";
-import { agentHasDraft, agentInputState, agentScreenText, typeIntoAgent } from "../agents/input-cli.js";
+import { agentHasDraft, agentInputState, typeIntoAgent } from "../agents/input-cli.js";
 import { resumeRefusal } from "../agents/rows-cli.js";
+import { sessionOf } from "../agents/start-cli.js";
+import type { AgentRecord } from "../shared/agents/records.js";
 import { readRecord } from "../shared/agents/records.js";
 import { waitingOnPersonKind } from "./waiting-on-person.js";
 import type { TypingDeps } from "./typing-route.js";
+
+export const agentScreenText = async (d: AgentsResolved, rec: AgentRecord): Promise<string> => {
+  try {
+    const c = await d.connectExisting();
+    if (!c) return "";
+    try {
+      const s = sessionOf(await c.list(), rec);
+      if (!s || s.exited) return "";
+      return (await c.scrollback(s.ref.id, 16 * 1024)).toString("utf-8");
+    } finally {
+      c.close();
+    }
+  } catch {
+    return "";
+  }
+};
 
 export const typingDeps = (d: AgentsResolved): TypingDeps => ({
   state: (agent) => agentInputState(d, agent),

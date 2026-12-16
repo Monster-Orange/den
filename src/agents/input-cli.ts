@@ -266,22 +266,6 @@ export async function takeBackUnsent(
   }
 }
 
-export async function agentScreenText(d: AgentsResolved, rec: AgentRecord): Promise<string> {
-  try {
-    const c = await d.connectExisting();
-    if (!c) return "";
-    try {
-      const s = sessionOf(await c.list(), rec);
-      if (!s || s.exited) return "";
-      return (await c.scrollback(s.ref.id, 16 * 1024)).toString("utf-8");
-    } finally {
-      c.close();
-    }
-  } catch {
-    return "";
-  }
-}
-
 export function agentHasDraft(d: AgentsResolved, id: string): boolean {
   const rec = readRecord(d.stateDir(), id);
   return rec ? draftPending(rec.session.id) : false;

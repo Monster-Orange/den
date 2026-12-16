@@ -51,19 +51,19 @@ describe("settled messages do not stay in the file for ever (issue 2900)", () =>
     let ready = true;
     const { o } = make({ maxSettled: 2 }, { ...okRoute(), ready: async () => ready });
     for (let i = 0; i < 5; i++) { o.send(A, `s${i}`, PERSON); await o.tick(A); }
-    ready = false; o.send(A, "keep me", PERSON); await o.tick(A);
-    expect(o.status(A).some((m) => m.text === "keep me" && m.state === "waiting")).toBe(true);
+    ready = false; o.send(A, "KEEP_1", PERSON); await o.tick(A);
+    expect(o.status(A).some((m) => m.text === "KEEP_1" && m.state === "waiting")).toBe(true);
   });
 });
 
 describe("the id and the sender stay findable after the message is pruned (issue 2900 ledger)", () => {
   it("a pruned message is gone from the outbox but its id, sender and state are in the ledger", async () => {
     const { o, ledger, t } = make({ keepSettledMs: DAY });
-    const id = o.send(A, "secret words", { kind: "agent", name: "den-builder" }); await o.tick(A);
+    const id = o.send(A, "SECRET_1", { kind: "agent", name: "den-builder" }); await o.tick(A);
     t.t += 2 * DAY; await o.tick(A);
     expect(o.status(A)).toEqual([]);
     expect(o.lookup(A, id)).toMatchObject({ id, sender: { kind: "agent", name: "den-builder" }, state: "sent-not-confirmed" });
-    expect(JSON.stringify(ledger.load())).not.toContain("secret words");
+    expect(JSON.stringify(ledger.load())).not.toContain("SECRET_1");
   });
   it("lookup also finds a message that is still in the outbox", () => {
     const { o } = make();

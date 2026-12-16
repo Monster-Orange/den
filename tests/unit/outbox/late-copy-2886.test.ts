@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import { AGAIN_RULE, createOutbox, type LedgerLine, type OutboxState, type Route, type Sender } from "../../../src/outbox/outbox.js";
 
 const A = "agent-1";
+const SENT_TEXT = "body";
 const FROM: Sender = { kind: "agent", name: "den-builder" };
 const CONFIRM = 1000;
 const DAY = 86_400_000;
@@ -31,10 +32,10 @@ describe("a second copy says it is a second copy (issue 2886)", () => {
   it("the second copy carries the rule for the agent: a repeat, do nothing if already done", async () => {
     const texts: string[] = [];
     const { o, t } = setup([sentTexts([], "socket", true, () => false), sentTexts(texts, "typing", false, () => false)]);
-    o.send(A, "do it", FROM); await o.tick(A);
+    o.send(A, SENT_TEXT, FROM); await o.tick(A);
     t.t += CONFIRM + 1; await o.tick(A);
     expect(texts[0]).toContain(AGAIN_RULE);
-    expect(texts[0].endsWith("do it")).toBe(true);
+    expect(texts[0].split("\n").at(-1)).toBe(SENT_TEXT);
   });
   it("the first copy does not carry the rule", async () => {
     const texts: string[] = [];
