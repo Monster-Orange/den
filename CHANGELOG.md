@@ -4,17 +4,12 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.117] - unreleased
-
-### Added
-
-- "Copy all to Hub" for personas, as one request you allow once (issue 2474). It lists each persona as copy, skip (already in Hub) or rename: a persona whose name a different one has in Hub is copied as "<name> (from <Den>)", and nothing in Hub is overwritten. Use the button on the Personas page, `agents personas copy-to-hub` (add `--dry-run` to only list), or the MCP tool `persona_copy_all`. Personas kept from an earlier Den are now labelled "kept from an earlier Den", not "builtin". An agent can ask for it; only your Allow runs it.
-
 ## [0.4.116] - unreleased
 
 
 ### Added
 
+- "Copy all to Hub" for personas, as one request you allow once (issue 2474). It lists each persona as copy, skip (already in Hub) or rename: a persona whose name a different one has in Hub is copied as "<name> (from <Den>)", and nothing in Hub is overwritten. Use the button on the Personas page, `agents personas copy-to-hub` (add `--dry-run` to only list), or the MCP tool `persona_copy_all`. Personas kept from an earlier Den are now labelled "kept from an earlier Den", not "builtin". An agent can ask for it; only your Allow runs it.
 - den-ui 0.36.0 adds a suggestions menu (`suggestions-menu.js` and `.css`, issue 2763): a person types "/" as the first character of a text box and picks from a short list without leaving the box. The host gives it the rows, the text to put in and its own words; the kit narrows the rows as the person types, handles the arrow, Enter, Esc and Tab keys, keeps the focus in the box, opens above or below it and works on a phone and with a screen reader. Nothing in Den uses it yet.
 
 ### Fixed
