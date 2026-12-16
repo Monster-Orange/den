@@ -12,7 +12,7 @@ export class EdgeAdoptedError extends Error {
   constructor(readonly code = "edge_adopted.stopped") {
     super(
       "This edge now belongs to the shared edge, so Den changes nothing in it. " +
-        "To take it back, undo the takeover under Edge in Den's Settings.",
+        "Undo the takeover in the shared edge to give it back to Den.",
     );
   }
 }

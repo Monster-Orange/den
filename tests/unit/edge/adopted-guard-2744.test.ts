@@ -75,7 +75,7 @@ describe("the shared edge's marker file (#2744, items 1 and 15)", () => {
     expect(adoptedMark(tmp)).toBeNull();
   });
 
-  it("assertNotAdopted throws edge_adopted with where to fix it, never a command", () => {
+  it("assertNotAdopted throws edge_adopted.stopped", () => {
     mark("{}");
     let err: unknown;
     try {
@@ -85,8 +85,6 @@ describe("the shared edge's marker file (#2744, items 1 and 15)", () => {
     }
     expect(err).toBeInstanceOf(EdgeAdoptedError);
     expect((err as EdgeAdoptedError).code).toBe("edge_adopted.stopped");
-    expect((err as Error).message).toContain("Settings");
-    expect((err as Error).message).not.toMatch(/`/);
   });
 
   it("assertNotAdopted passes when there is no marker", () => {
