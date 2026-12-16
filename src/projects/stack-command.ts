@@ -31,7 +31,7 @@ import {
 } from "./stacks/owners.js";
 import { resolveStackNamespace } from "./stacks/namespace.js";
 import type { StackConfig } from "./stacks/types.js";
-import { stackServer } from "../edge/server-routes.js";
+import { sharedEdgeSilent, stackServer } from "../edge/server-routes.js";
 import { STACK_HEALTH_UNKNOWN_EXIT } from "../shared/constants.js";
 
 function serviceFlag(args: string[]): { service?: string; rest: string[] } {
@@ -95,6 +95,10 @@ function stackHealthCommand(args: string[], service?: string): void {
 }
 
 async function ensureEdge(ctx: StackContext): Promise<void> {
+  if (!ctx.server && sharedEdgeSilent())
+    throw new Error(
+      "the shared edge holds a lease for this Den but is not answering, so no stack is started (this Den's own edge would not serve it). Start the shared edge, or turn it off in Settings",
+    );
   if (!ctx.server && ctx.edge.managed !== false) await edgeUp(ctx.edge);
 }
 

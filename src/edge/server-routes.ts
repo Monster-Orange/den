@@ -16,6 +16,14 @@ export interface StackServer {
   remove(set: string): Promise<EdgeErrorCode[]>;
 }
 
+export function sharedEdgeSilent(root: string = getDistRoot()): boolean {
+  try {
+    return !!serverLease(root) && !!leaseToken();
+  } catch {
+    return false;
+  }
+}
+
 export async function stackServer(
   root: string = getDistRoot(),
 ): Promise<StackServer | null> {
@@ -49,7 +57,12 @@ export async function stackServer(
     flush,
     remove: async (set) => {
       pending.set(set, null);
-      return flush();
+      try {
+        return await flush();
+      } catch (e) {
+        if (e instanceof EdgeError) return [e.code];
+        throw e;
+      }
     },
   };
 }
