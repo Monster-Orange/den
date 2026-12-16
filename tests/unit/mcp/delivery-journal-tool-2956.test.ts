@@ -7,6 +7,8 @@ import type { McpScope } from "../../../src/ui/mcp/scope.js";
 import { callTool, toolsFor } from "../../../src/mcp/tools.js";
 import {
   appendJournal,
+  JOURNAL_PAGE_MAX,
+  journalPage,
   type JournalEntry,
 } from "../../../src/hub-link/hub-delivery-journal.js";
 
@@ -226,5 +228,51 @@ describe("the delivery_journal tool (issue 2956)", () => {
     expect(r.next).toEqual(expect.any(String));
     const bad = await call({ delivery_id: "many", cursor: "x-y" }, dir);
     expect(bad.isError).toBe(true);
+  });
+
+  it("a why that holds text or a link is left out; a code is kept", async () => {
+    const dir = install([
+      {
+        at: at(0),
+        id: "w1",
+        agent: "lead",
+        outcome: "refused",
+        why: "see https://hub.example/secret?x=1 for why",
+      },
+      { at: at(1), id: "w1", agent: "lead", outcome: "refused", why: "A b" },
+      {
+        at: at(2),
+        id: "w1",
+        agent: "lead",
+        outcome: "held",
+        why: "not_at_prompt",
+      },
+    ]);
+    const r = JSON.parse((await call({ delivery_id: "w1" }, dir)).text) as {
+      events: { outcome: string; why?: string }[];
+    };
+    expect(r.events.map((e) => e.why)).toEqual([
+      "not_at_prompt",
+      undefined,
+      undefined,
+    ]);
+    expect(JSON.stringify(r)).not.toContain("hub.example");
+  });
+
+  it("a page asked for beyond the maximum is the maximum", async () => {
+    const dir = install(
+      Array.from({ length: 230 }, (_, i) => ({
+        at: at(i),
+        id: "big",
+        agent: "lead",
+        outcome: "repeat" as const,
+      })),
+    );
+    const page = await journalPage(path.join(dir, "hub", "deliveries.jsonl"), {
+      agent: "lead",
+      limit: 1000,
+    });
+    expect(page.events).toHaveLength(JOURNAL_PAGE_MAX);
+    expect(page.next).toEqual(expect.any(String));
   });
 });
