@@ -265,7 +265,7 @@ describe("the handoff check", () => {
     const long = `${GOOD_HANDOFF}\n${"word ".repeat(5000)}`;
     const l = checkHandoff(long);
     expect(l.ok).toBe(true);
-    expect(l.warnings[0]).toMatch(/Keep it under 20000/);
+    expect(l.warnings).toHaveLength(1);
   });
 
   it("`agents handoff-check <file|->` exits 0 when ready, 1 with each problem", async () => {

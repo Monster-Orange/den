@@ -487,6 +487,29 @@ export async function undoUnbegunRelaunches(
   return out;
 }
 
+type HandoffRead = {
+  status: string;
+  text?: string;
+  problems: string[];
+  warnings?: string[];
+};
+
+function readManualHandoff(source: string): HandoffRead {
+  let text: string;
+  try {
+    text = fs.readFileSync(source, "utf-8");
+  } catch {
+    throw usage(`agents relaunch: can't read ${source}`, 404);
+  }
+  const c = checkHandoff(text);
+  return {
+    status: c.ok ? "ok" : "invalid",
+    text,
+    problems: c.problems,
+    warnings: c.warnings,
+  };
+}
+
 export async function relaunchAgent(
   d: AgentsResolved,
   id: string,
@@ -514,28 +537,11 @@ export async function relaunchAgent(
         resume,
         fromLast,
       ]);
-    let h: {
-      status: string;
-      text?: string;
-      problems: string[];
-      warnings?: string[];
-    };
+    let h: HandoffRead;
     let source = handoffFile(files);
     if (manual?.file !== undefined) {
       source = path.resolve(manual.file);
-      let text: string;
-      try {
-        text = fs.readFileSync(source, "utf-8");
-      } catch {
-        throw usage(`agents relaunch: can't read ${source}`, 404);
-      }
-      const c = checkHandoff(text);
-      h = {
-        status: c.ok ? "ok" : "invalid",
-        text,
-        problems: c.problems,
-        warnings: c.warnings,
-      };
+      h = readManualHandoff(source);
     } else if (manual) {
       const n = newestHandoff(files);
       if (n) source = n.file;
