@@ -1,4 +1,5 @@
-import { mountSettingsShell } from "/kit/settings-shell.js";
+import { mountSettingsShell, shellRowHtml } from "/kit/settings-shell.js";
+import { kitT } from "/kit/strings.js";
 import {
   redrawLine,
   viewerReadOnly,
@@ -594,6 +595,53 @@ const ensureCssHere = () =>
     "/settings/ui/settings-widgets.css",
   ]);
 
+const REACT_PANES = new Set(["agents"]);
+const reactMounted = new WeakMap();
+
+async function mountReactPane(pane, body) {
+  if (reactMounted.has(body)) return;
+  reactMounted.set(body, null);
+  const cat = categoriesAt("den").find((c) => paneIdOf(c.id, "den") === pane);
+  if (!cat) return;
+  const [{ mountPane }, made, conv] = await Promise.all([
+    import("/islands/settings.js"),
+    ready(),
+    converter(),
+  ]);
+  const { ctx } = made;
+  const lang = shell()?.lang?.() || document.documentElement.lang || "en";
+  const load = async () => {
+    ctx.data = await made.getJson("/api/settings");
+    const spec = await paneOf(cat, "den", ctx, null, conv);
+    return { rows: spec.rows ?? [] };
+  };
+  body.innerHTML = "";
+  const host = document.createElement("div");
+  host.dataset.reactPane = pane;
+  body.append(host);
+  reactMounted.set(
+    body,
+    mountPane(host, {
+      key: ["settings"],
+      load,
+      rowsOf: (d) => d.rows,
+      save: async (changes) => {
+        const saver = await saving();
+        for (const c of changes) await saver.onChange(c.id, c.value);
+        return load();
+      },
+      legacyHtml: (row) => shellRowHtml(row, lang),
+      words: {
+        save: kitT(lang, "kit.verb.save"),
+        cancel: kitT(lang, "kit.verb.cancel"),
+        saving: kitT(lang, "kit.savestate.saving"),
+        saved: kitT(lang, "kit.savestate.saved"),
+        failed: kitT(lang, "kit.setrow.error"),
+      },
+    }),
+  );
+}
+
 let nav = null;
 function settingsNav() {
   if (nav) return nav;
@@ -640,6 +688,7 @@ function settingsNav() {
     },
     refreshRow,
     onPane: (pane, body) => {
+      if (REACT_PANES.has(pane) && body) return void mountReactPane(pane, body);
       void wireBody(pane, body);
       void mountRows(body);
     },

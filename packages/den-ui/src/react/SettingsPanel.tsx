@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -47,6 +48,9 @@ export function SettingsPanel({
   const [base, setBase] = useState<Values>(initial);
   const [state, setState] = useState<State>("idle");
   const seen = useRef(initial);
+  const [tick, setTick] = useState(0);
+  const saveBtn = useRef<HTMLButtonElement>(null);
+  const cancelBtn = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (seen.current === initial) return;
@@ -75,12 +79,19 @@ export function SettingsPanel({
     setValues((v) => ({ ...v, [id]: value }));
   }, []);
 
+  const asleep = !dirty || state === "saving";
+  useLayoutEffect(() => {
+    if (saveBtn.current) saveBtn.current.disabled = asleep;
+    if (cancelBtn.current) cancelBtn.current.disabled = asleep;
+  }, [asleep, tick]);
+
   const onSave = async () => {
     setState("saving");
     try {
       await save(changed.map((id) => ({ id, value: values[id] })));
       setBase(values);
       setState("saved");
+      requestAnimationFrame(() => setTick((n) => n + 1));
     } catch {
       setState("error");
     }
@@ -92,10 +103,14 @@ export function SettingsPanel({
   };
 
   return (
-    <form
+    <div
       className="den-settings-panel"
       data-dirty={dirty ? "" : undefined}
-      onSubmit={(e) => {
+      data-changed={changed.join(" ") || undefined}
+      onKeyDown={(e) => {
+        const t = e.target as HTMLElement;
+        if (e.key !== "Enter" || t.tagName !== "INPUT") return;
+        if ((t as HTMLInputElement).type === "checkbox") return;
         e.preventDefault();
         if (dirty && state !== "saving") void onSave();
       }}
@@ -119,21 +134,24 @@ export function SettingsPanel({
         <button
           type="button"
           className="den-btn"
-          disabled={!dirty || state === "saving"}
+          ref={cancelBtn}
+          disabled={asleep}
           onClick={onCancel}
           data-act="cancel"
         >
           {words.cancel}
         </button>
         <button
-          type="submit"
+          type="button"
           className="den-btn primary"
-          disabled={!dirty || state === "saving"}
+          ref={saveBtn}
+          disabled={asleep}
+          onClick={() => void onSave()}
           data-act="save"
         >
           {words.save}
         </button>
       </div>
-    </form>
+    </div>
   );
 }

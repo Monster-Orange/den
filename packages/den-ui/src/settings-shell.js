@@ -532,6 +532,8 @@ function rowsWithMore(rows, pane, lang) {
   return shown + foldHtml(`dn-more-${pane}`, kitT(lang, "kit.dn.more", { n: under.length }), under, lang);
 }
 
+export const shellRowHtml = (row, lang) => rowHtml(row, lang);
+
 export function settingsPaneHtml(spec, paneId) {
   const lang = spec.lang || "en";
   const p = (spec.panes ?? []).find((x) => x.id === (paneId ?? spec.current)) ?? spec.panes?.[0];
