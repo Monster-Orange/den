@@ -50,18 +50,21 @@ function cellHeight(term, root) {
 function wheel(root, steps, at) {
   const screen = root.querySelector(".xterm-screen") ?? root;
   sendingWheel = true;
-  for (let i = 0; i < Math.abs(steps); i++)
-    screen.dispatchEvent(
-      new WheelEvent("wheel", {
-        deltaY: Math.sign(steps),
-        deltaMode: WheelEvent.DOM_DELTA_LINE,
-        clientX: at.x,
-        clientY: at.y,
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
-  sendingWheel = false;
+  try {
+    for (let i = 0; i < Math.abs(steps); i++)
+      screen.dispatchEvent(
+        new WheelEvent("wheel", {
+          deltaY: Math.sign(steps),
+          deltaMode: WheelEvent.DOM_DELTA_LINE,
+          clientX: at.x,
+          clientY: at.y,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+  } finally {
+    sendingWheel = false;
+  }
 }
 
 function move(term, root, state, pixels, at) {
