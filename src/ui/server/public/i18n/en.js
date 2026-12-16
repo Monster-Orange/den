@@ -4127,8 +4127,6 @@
     "ag.list.failed": "The list could not load.",
     "ag.list.retry": "Retry",
     "ag.list.keepRunning": "Your agents keep running.",
-    "ag.runningOnly": "Showing running agents only.",
-    "ag.runningAll": "Show all",
     "ag.list.loading": "Loading the agents",
     "bell.doneRow": "{name} finished",
     "bell.seenSub": "{where} · seen",

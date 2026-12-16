@@ -53,7 +53,6 @@ const st = {
   xtermFails: 0,
   csrf: null,
   docWired: false,
-  runningOnly: false,
   layout: "focus",
   cur: null,
   side: new Set(),
