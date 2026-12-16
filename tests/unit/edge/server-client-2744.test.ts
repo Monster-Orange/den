@@ -49,6 +49,7 @@ interface Fake {
   port: number;
   refuse: ((s: Seen) => { status: number; error: object } | null) | null;
   problem?: string;
+  movedProblem?: string;
   close(): Promise<void>;
 }
 
@@ -92,10 +93,11 @@ async function serve(port = 7801): Promise<Fake> {
         return send(200, { api: 1, container: "den-edge", domains: [] });
       if (s.method === "POST") {
         f.port += 1;
+        const why = f.movedProblem ?? f.problem;
         return send(200, {
           port: f.port,
-          applied: !f.problem,
-          ...(f.problem ? { problem: f.problem } : {}),
+          applied: !why,
+          ...(why ? { problem: why } : {}),
         });
       }
       const first = !s.auth;
@@ -367,7 +369,8 @@ describe("Den as a thin client of the edge server (#2744)", () => {
   it("uses the reason from the new-port answer after a move", async () => {
     fake = await serve(7801);
     await takeWebPort({ root, holder: free });
-    fake.problem = "cert_failed";
+    fake.problem = "docker_down";
+    fake.movedProblem = "cert_failed";
     const taken = await takeWebPort({
       root,
       holder: async (port) =>
