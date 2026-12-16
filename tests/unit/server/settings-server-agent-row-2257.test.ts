@@ -56,6 +56,30 @@ describe("issue 2257: Settings › server agent row", () => {
     expect(on?.buttons?.[0]?.primary).toBeFalsy();
   });
 
+  it.each([
+    ["none", "set.ui.saNone", "set.ui.saStart"],
+    ["running", "set.ui.saRunning", "set.ui.saOpen"],
+    ["stopping", "set.ui.saRunning", "set.ui.saOpen"],
+    ["stopped", "set.ui.saStopped", "set.ui.saOpen"],
+    ["interrupted", "set.ui.saStopped", "set.ui.saOpen"],
+  ])(
+    "%s: the status and the button it shows",
+    async (state, status, button) => {
+      const g = globalThis as { window?: unknown };
+      g.window = { denShell: { tr: (k: string) => k } };
+      try {
+        const r = (await sa.shell(
+          ctx(async () => ({ state })),
+          row,
+        )) as { status?: string; buttons?: { label?: string }[] };
+        expect(r.status).toBe(status);
+        expect(r.buttons?.[0]?.label).toBe(button);
+      } finally {
+        delete g.window;
+      }
+    },
+  );
+
   it("an invalid config: no call (it would answer 422), the link stays", async () => {
     let asked = 0;
     const g = globalThis as { document?: unknown };

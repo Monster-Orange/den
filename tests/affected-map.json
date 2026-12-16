@@ -35,10 +35,6 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
-    "tests/unit/server/server-agent-agents-2257.browser.test.ts": [
-      "src/ui/server/public/agents-list.js",
-      "src/ui/server/public/agents-page.js"
-    ],
     "tests/unit/server/restart-all-queued-2878.browser.test.ts": [
       "src/ui/server/public/agents-bar.js",
       "src/ui/server/public/agents-page.js",
@@ -1827,7 +1823,6 @@
         "tests/unit/server/sec2a-identity.browser.test.ts",
         "tests/unit/server/sec2a-pair.browser.test.ts",
         "tests/unit/server/sec2a-signin.browser.test.ts",
-        "tests/unit/server/server-agent-agents-2257.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
@@ -1946,7 +1941,6 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
-        "tests/unit/server/server-agent-agents-2257.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/server-agent-tabs-2869.browser.test.ts",
         "tests/unit/server/server-agent-theme-2750.browser.test.ts",
@@ -2383,7 +2377,6 @@
         "tests/unit/server/sec2a-identity.browser.test.ts",
         "tests/unit/server/sec2a-pair.browser.test.ts",
         "tests/unit/server/sec2a-signin.browser.test.ts",
-        "tests/unit/server/server-agent-agents-2257.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/server-agent.browser.test.ts",
         "tests/unit/server/service-panel.browser.test.ts",
@@ -2675,7 +2668,6 @@
         "tests/unit/server/sec2a-identity.browser.test.ts",
         "tests/unit/server/sec2a-pair.browser.test.ts",
         "tests/unit/server/sec2a-signin.browser.test.ts",
-        "tests/unit/server/server-agent-agents-2257.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/server-agent-tabs-2869.browser.test.ts",
         "tests/unit/server/server-agent-theme-2750.browser.test.ts",
@@ -2998,7 +2990,6 @@
         "tests/unit/server/sec2a-identity.browser.test.ts",
         "tests/unit/server/sec2a-pair.browser.test.ts",
         "tests/unit/server/sec2a-signin.browser.test.ts",
-        "tests/unit/server/server-agent-agents-2257.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/server-agent-tabs-2869.browser.test.ts",
         "tests/unit/server/server-agent-theme-2750.browser.test.ts",
@@ -3552,7 +3543,6 @@
         "tests/unit/server/sec2a-identity.browser.test.ts",
         "tests/unit/server/sec2a-pair.browser.test.ts",
         "tests/unit/server/sec2a-signin.browser.test.ts",
-        "tests/unit/server/server-agent-agents-2257.browser.test.ts",
         "tests/unit/server/server-agent-links-1811.browser.test.ts",
         "tests/unit/server/server-agent-tabs-2869.browser.test.ts",
         "tests/unit/server/server-agent-theme-2750.browser.test.ts",
@@ -6247,14 +6237,6 @@
         "src/updates/update-check.ts"
       ],
       "run": ["tests/unit/server/self-update-setting.integration.test.ts"],
-      "why": "starts Den as a process: its subject"
-    },
-    {
-      "when": [
-        "src/ui/server/public/agents-list.js",
-        "src/ui/server/public/agents-page.js"
-      ],
-      "run": ["tests/unit/server/server-agent-agents-2257.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

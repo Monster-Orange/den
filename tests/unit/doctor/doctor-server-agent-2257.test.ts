@@ -51,4 +51,17 @@ describe("issue 2257: doctor names a missing server agent", () => {
       check: null,
     });
   });
+
+  it("doctor's checks list and its text both carry the row", () => {
+    const src = fs.readFileSync(
+      path.resolve("src/doctor/doctor-command.ts"),
+      "utf8",
+    );
+    const body = (name: string) =>
+      src.slice(src.indexOf(`async function ${name}(`)).split("\n}\n")[0];
+    expect(body("agentRowChecks")).toContain("await serverAgentRows()");
+    expect(body("watchAndAgentLines")).toContain("await serverAgentRows()");
+    expect(src).toContain("for (const c of await agentRowChecks())");
+    expect(src).toContain("of await watchAndAgentLines()");
+  });
 });
