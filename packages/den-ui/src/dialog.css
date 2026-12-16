@@ -24,6 +24,9 @@
 .dk-dlg::backdrop {
   background: var(--kit-scrim);
 }
+.dk-dlg.dk-confirm::backdrop {
+  background: var(--kit-scrim-over, var(--kit-scrim));
+}
 .dk-dlg :where(button, input, select, textarea) {
   font: inherit;
 }

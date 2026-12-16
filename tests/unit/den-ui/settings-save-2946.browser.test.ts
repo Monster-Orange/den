@@ -282,6 +282,56 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
     });
   });
 
+  it("a refused field keeps the error colour on its border and focus ring, focused or not", async () => {
+    await withPage(async (p) => {
+      await input(p).fill("0");
+      await input(p).blur();
+      await saveBtn(p).click();
+      const row = p.locator(`dialog[open] ${ROW}`);
+      await row.and(p.locator('[data-dn-changed="error"]')).waitFor();
+      await input(p).focus();
+      const colours = () =>
+        p.evaluate(
+          `(() => { const el = document.querySelector('dialog[open] ${ROW} input'); const c = getComputedStyle(el); const probe = document.createElement('i'); probe.style.color = 'var(--bad)'; document.body.append(probe); const bad = getComputedStyle(probe).color; probe.remove(); return { bad, border: c.borderTopColor, outline: c.outlineColor }; })()`,
+        ) as Promise<{ bad: string; border: string; outline: string }>;
+      const focused = await colours();
+      expect(focused.border).toBe(focused.bad);
+      expect(focused.outline).toBe(focused.bad);
+      await p.locator("dialog[open] h2, dialog[open] .dk-hd").first().focus();
+      await input(p).blur();
+      await p.waitForFunction(
+        `(() => { const el = document.querySelector('dialog[open] ${ROW} input'); const probe = document.createElement('i'); probe.style.color = 'var(--bad)'; document.body.append(probe); const bad = getComputedStyle(probe).color; probe.remove(); return getComputedStyle(el).borderTopColor === bad; })()`,
+      );
+    });
+  });
+
+  it("the Save changes? prompt dims the page behind it, more than a plain dialog does, at both widths", async () => {
+    for (const width of [1280, 390]) {
+      if (!browser || !s) return;
+      const ctx = await browser.newContext({
+        viewport: { width, height: 900 },
+        reducedMotion: "reduce",
+      });
+      try {
+        const p = await ctx.newPage();
+        await open(p);
+        await change(p, 5);
+        await close(p);
+        await asked(p);
+        const alpha = (sel: string) =>
+          p.evaluate(
+            `(() => { const m = getComputedStyle(document.querySelector('${sel}'), '::backdrop').backgroundColor.match(/[\\d.]+/g); return Number(m[3] ?? 1); })()`,
+          ) as Promise<number>;
+        const over = await alpha(PROMPT);
+        const plain = await alpha("dialog[open][data-dn-footer]");
+        expect(over).toBeGreaterThan(plain);
+        expect(over).toBeGreaterThanOrEqual(0.5);
+      } finally {
+        await ctx.close();
+      }
+    }
+  });
+
   it("a Save the server refuses: the footer does not say Saved, the row stays changed, nothing settles, closing still asks", async () => {
     await withPage(async (p) => {
       const was = await input(p).inputValue();
