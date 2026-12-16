@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mock title</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@monster-orange/den-ui@0.36.1/src/tokens.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@monster-orange/den-ui@0.36.1/src/fonts.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@monster-orange/den-ui@0.36.1/src/base.css"
+    />
+    <style>
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-size: var(--fs-m);
+        line-height: var(--lh);
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 24px 16px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px;
+      }
+      a {
+        color: var(--accent-text);
+      }
+      .primary {
+        background: var(--accent-fill);
+        color: var(--on-accent);
+        border: 0;
+        border-radius: var(--radius-button);
+        padding: 8px 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Mock title</h1>
+      <div class="card">
+        <p>
+          Build the mock here. Colours come from the kit's tokens only:
+          <code>var(--accent)</code>, <code>var(--text)</code>,
+          <code>var(--warn)</code> and the rest. Never write a hex or rgb
+          colour, a font, or your own palette.
+        </p>
+        <p>
+          <a href="#">A link</a>
+          <button class="primary" type="button">Primary</button>
+        </p>
+      </div>
+    </main>
+  </body>
+</html>

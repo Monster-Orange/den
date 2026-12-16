@@ -8,6 +8,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Added
 
+- Every Den mock now starts from one template, `docs/den-mock-template.html`, that links den-ui's own tokens, fonts and base styles and defines no colours or fonts of its own (issue 2996). Mocks had come out orange because a page pasted the kit's tokens and then laid an old palette over them. The server agent's pack and the Hub doc say so, and a test fails if the template defines a colour or drops one of the three links.
 - Agents can read Den's Hub delivery journal for their own deliveries (issue 2956): the new read tool `delivery_journal` returns each event's time and outcome (received, held, typed, repeat, done and so on), newest first, 50 to a page with a `next` cursor, and counts over every matching event. Give a `delivery_id` to see only that delivery, so an agent can tell whether Den typed it once. Ids, times and kinds only: no message text, links or thread ids, and never another agent's events.
 
 ### Fixed

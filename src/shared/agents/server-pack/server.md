@@ -157,6 +157,8 @@ Hub files (through Den, as you; when Hub is connected):
   image or doc, sent in parts. Publish files through it, never by pasting
   a page's text into one call.
 - `hub_pull`: fetch a version's files into a folder, each hash checked.
+- Every Den mock starts from `docs/den-mock-template.html` in Den's install
+  and never pastes or overrides colours: it links den-ui's own tokens.
 
 Direct writes (they run at once, audited, as you):
 
