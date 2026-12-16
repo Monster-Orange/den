@@ -28,6 +28,7 @@ config and manifest changes a distribution must make to move to it under
 - Agents stopped on an account switch warning are now named in the bell, each with a link to its own page (issue 2909). Before, one entry said how many agents were held and linked only to the Agents list.
 - Den's own commits (the pin commit after an update, and managed files pull requests) now keep git's own name and email, signed with the agents' key, and use the placeholder only where git has none (issue 2856). They show as Verified on GitHub.
 - After an update, the Agents page answers "Restart all at their next idle": it says when Den already has the agents queued or is waiting for the computer to be less busy, names them in the audit log, and a queued agent no longer offers Restart (issue 2878).
+- On a phone, the version tag in an Agents list row now wraps inside its row instead of running past it (issue 2927).
 
 ## [0.4.115] - 2026-12-15
 
