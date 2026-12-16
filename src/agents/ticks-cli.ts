@@ -36,6 +36,7 @@ import {
 } from "./lifecycle-cli.js";
 import {
   readRotation,
+  writeRotation,
   syncAfter,
   rotationInfo,
   clearWaiting,
@@ -121,6 +122,18 @@ const heldByGap = (
     now,
   );
 
+function resumeBaseOf(
+  files: string,
+  tokens: number,
+  started: number | null | undefined,
+): number | undefined {
+  const s = readRotation(files);
+  if (!s?.resumedByPerson || tokens <= 0) return started ?? undefined;
+  const base = Math.min(s.resumeBase ?? tokens, tokens);
+  if (base !== s.resumeBase) writeRotation(files, { ...s, resumeBase: base });
+  return base;
+}
+
 function markStandingTrigger(
   d: AgentsResolved,
   rec: AgentRecord,
@@ -133,11 +146,16 @@ function markStandingTrigger(
   if (afterContextTokens <= 0 && dailyHour < 0) return;
   const files = agentFilesDir(d.stateDir(), rec.id);
   const rt = afterContextTokens > 0 ? getRuntime(rec.runtime) : undefined;
-  const startTokens = rt?.startTokens?.(rec, d.env) ?? undefined;
+  const tokens = rt?.contextTokens?.(rec, d.env) ?? 0;
+  const startTokens = resumeBaseOf(
+    files,
+    tokens,
+    rt?.startTokens?.(rec, d.env),
+  );
   if (startTokens !== undefined)
     noteStartSize(d.stateDir(), rec, startTokens, afterContextTokens);
   const due = standingTriggerDue(readRotation(files), {
-    tokens: rt?.contextTokens?.(rec, d.env) ?? 0,
+    tokens,
     startTokens,
     afterContextTokens,
     dailyHour,
@@ -436,20 +454,24 @@ export async function resumeOrRelaunch(
   d: AgentsResolved,
   id: string,
   ws?: string,
+  o: { bringBack?: boolean } = {},
 ): Promise<
   { kind: "resumed"; s: Resumed } | { kind: "relaunched"; s: Relaunched }
 > {
   undoUnbegunRelaunch(d, agentRecord(d, id, ws), await hostSessions(d));
   const rec = agentRecord(d, id, ws);
   const rot = rotationOf(d, rec);
-  if (rot?.ready && (rot.onDue === "auto" || rot.relaunchWanted))
+  if (o.bringBack && rot?.ready && (rot.onDue === "auto" || rot.relaunchWanted))
     return {
       kind: "relaunched",
       s: await relaunchAgent(d, id, ws, {
         ...(rot.onDue === "auto" ? { auto: true } : {}),
       }),
     };
-  return { kind: "resumed", s: await resumeAgent(d, id, ws) };
+  return {
+    kind: "resumed",
+    s: await resumeAgent(d, id, ws, { countAgain: !o.bringBack }),
+  };
 }
 
 export type ExitEvent = {
@@ -567,7 +589,9 @@ async function unaskedExit(
       return { kind: "left", ...who, why };
     }
     try {
-      const r = await resumeOrRelaunch(d, rec.id, rec.workspace);
+      const r = await resumeOrRelaunch(d, rec.id, rec.workspace, {
+        bringBack: true,
+      });
       const back = agentRecord(d, rec.id, rec.workspace);
       writeRecord(d.stateDir(), {
         ...back,

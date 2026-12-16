@@ -50,6 +50,7 @@ import {
   personas,
   availableOrRefuse,
 } from "./personas-cli.js";
+import { noPersonaError } from "./persona-missing.js";
 import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import { relaunchAgent, permissionNow } from "./relaunch-cli.js";
 import {
@@ -61,7 +62,7 @@ import * as fs from "fs";
 import { openInMessage } from "../shared/agents/open-check.js";
 import { resumeRefusal, agentsConfig, helperSettings } from "./rows-cli.js";
 import {
-  reasonText,
+  countAgain,
   newestHandoff,
   resumeHandoffPrompt,
   launchRotation,
@@ -271,6 +272,7 @@ export async function resumeAgent(
   d: AgentsResolved,
   id: string,
   ws?: string,
+  opts: { countAgain?: boolean } = {},
 ): Promise<Resumed> {
   return lockAgent(d, id, async () => {
     const rec = agentRecord(d, id, ws);
@@ -281,23 +283,16 @@ export async function resumeAgent(
       throw refused(why, [
         `Start fresh: ${d.cli} agents start -w ${rec.workspace} --persona ${rec.persona} --id ${rec.id}`,
       ]);
-    const rot = rotationOf(d, rec);
-    if (rot?.ready && rot.onDue !== "off")
-      throw new AgentError(
-        `agent ${rec.id} rotated after ${reasonText(rot.due!, rot.compactions)}: its conversation is not resumed`,
-        {
-          code: "rotated",
-          hints: [
-            `Relaunch from handoff: ${d.cli} agents relaunch ${rec.id}`,
-            `Start fresh: ${d.cli} agents start -w ${rec.workspace} --persona ${rec.persona} --id ${rec.id}`,
-          ],
-        },
-      );
     const cfg = agentsConfig(d);
     const grants = resumeGrants(rec, cfg);
     const persona = personaFor(d, rec, personas(d, cfg, rec.workspace));
     if (!persona)
-      throw refused(`agent ${rec.id}'s persona "${rec.persona}" is gone`);
+      throw noPersonaError(
+        d.stateDir(),
+        rec.persona,
+        `agent ${rec.id}'s`,
+        refused(`agent ${rec.id}'s persona "${rec.persona}" is gone`),
+      );
     const det = await availableOrRefuse(d, rt, rec.workspace);
     ptyOrRefuse(d);
     return withClient(d, async (c) => {
@@ -363,6 +358,7 @@ export async function resumeAgent(
           newId ? (out.resumeToken ?? token) : token,
           launchAfter(rt, input),
         );
+        if (opts.countAgain && !asFresh) countAgain(input.filesDir);
         const sized = measureInstructions(d, rt, {
           cwd: rec.cwd,
           filesDir: input.filesDir,

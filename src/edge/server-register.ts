@@ -1,8 +1,13 @@
 import { thisDen } from "../projects/stacks/claims.js";
 import { getDistRoot } from "../shared/paths.js";
 import type { PortHolder } from "../doctor/setup-web.js";
-import { configuredWebPort, edgeServerRequest } from "./config.js";
-import { API_VERSION, connectEdge, EdgeError } from "./server-client.js";
+import { configuredWebPort, edgeServerRequest, explicitWebPort } from "./config.js";
+import {
+  API_VERSION,
+  connectEdge,
+  EdgeError,
+  type EdgeErrorCode,
+} from "./server-client.js";
 import { edgeServerMode } from "./server-mode.js";
 import {
   leaseToken,
@@ -22,6 +27,8 @@ export interface TakenPort {
   url: string | null;
   previous?: number;
   conflicts: string[];
+  problem?: EdgeErrorCode;
+  ignored?: number;
 }
 
 export async function takeWebPort({
@@ -58,15 +65,22 @@ export async function takeWebPort({
       urls: got.urls,
       container: status.container,
     };
+    let problem = got.applied ? undefined : got.problem;
     if ((await holder(lease.port)).kind === "other") {
       const moved = await client.newPort(id, "port_taken", leaseToken()!);
       lease.port = moved.port;
+      problem = moved.applied ? undefined : moved.problem;
     }
+    const chosen = explicitWebPort(root);
     saveLease(lease, got.proof);
     return {
       port: lease.port,
       url: lease.urls[0] ?? null,
       conflicts: got.conflicts,
+      ...(problem ? { problem } : {}),
+      ...(before !== undefined && chosen !== null && chosen !== before
+        ? { ignored: chosen }
+        : {}),
       ...(lease.port === current ? {} : { previous: current }),
     };
   } catch (e) {

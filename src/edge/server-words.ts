@@ -8,6 +8,15 @@ export function sayTaken(taken: TakenPort, log: (line: string) => void): void {
       `\n  ! the web port moved from ${taken.previous} to ${taken.port}. ` +
         `Restart agents that are already running: they still call port ${taken.previous}.`,
     );
+  if (taken.problem)
+    log(
+      `  ! the edge saved this Den's address but has not applied it yet (${taken.problem})`,
+    );
+  if (taken.ignored !== undefined)
+    log(
+      `  ! web.port ${taken.ignored} is not used: the edge's lease keeps port ${taken.port}. ` +
+        `Set edge.server: off to use web.port.`,
+    );
   for (const host of taken.conflicts)
     log(`  ! the edge keeps its own certificate for ${host}`);
 }

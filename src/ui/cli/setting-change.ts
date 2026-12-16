@@ -42,6 +42,7 @@ import {
   SUPPORTED_LANGUAGES,
 } from "../../projects/editor-catalog.js";
 import { plainText } from "../../shared/agents/sandbox-set.js";
+import { appliesLine, appliesNote, runningAgentsOf, type AppliesKind } from "./setting-change-applies.js";
 import {
   line,
   reviewLines,
@@ -76,11 +77,10 @@ export const SETTING_BACKUPS_KEPT = 20;
 export type SettingSeverity = "low" | "medium" | "high";
 export type { SettingCategory };
 
-export interface SettingKind {
+export interface SettingKind extends AppliesKind {
   category: SettingCategory;
   severity: SettingSeverity;
   widens: boolean;
-  restart?: "server";
 }
 
 export const NARROW_SETTINGS: readonly string[] = [
@@ -190,6 +190,7 @@ export const WIDENING_SETTINGS: readonly string[] = [
   "hub.allow_tools",
   "hub.skills",
   "hub.url",
+  "outbox.socket_route",
   "embed",
   "embed.origins",
   "embed.key_minutes",
@@ -490,6 +491,7 @@ export function settingKind(
     severity: SEVERITY[category],
     widens,
     ...(restart ? { restart } : {}),
+    ...(is(["agents.git.*"]) ? { atAgentStart: true as const } : {}),
   };
 }
 
@@ -1068,6 +1070,7 @@ export interface SettingChangeDeps {
   denConfig: () => DenConfig;
   audit: (detail: string, reason?: string) => void;
   now: () => string;
+  runningAgents?: () => string[];
 }
 
 export interface SettingChangeArgs {
@@ -1381,12 +1384,7 @@ export function checkSettingChange(
         "ap.det.setting_change.writes",
         { key },
       ),
-      kind.restart
-        ? line(
-            "Den reads it when it starts: it applies after a restart of Den (den_restart_server).",
-            "ap.det.setting_change.restart",
-          )
-        : line("It applies at once.", "ap.det.setting_change.atOnce"),
+      appliesLine(kind, d.runningAgents?.() ?? []),
     ];
     const r = reviewLines(lines);
     return {
@@ -1446,6 +1444,8 @@ export function runSettingChange(
       previous: unknown;
       set: unknown;
       restart: boolean;
+      applies: "at_once" | "agent_start" | "restart";
+      restartAgents: string[];
       note: string;
       backup?: string;
     }
@@ -1473,7 +1473,6 @@ export function runSettingChange(
     `setting_change ${trailChange(key, getPath(c.before, key.split(".")), value, "default")}${asked?.agent ? ` (asked by ${asked.agent})` : ""}`,
     reason,
   );
-  const restart = c.kind.restart === "server";
   const parts = key.split(".");
   const after = (yaml.parse(text) ?? {}) as Record<string, unknown>;
   return {
@@ -1482,10 +1481,7 @@ export function runSettingChange(
     value,
     previous: getPath(c.before, parts) ?? null,
     set: getPath(after, parts) ?? null,
-    restart,
-    note: restart
-      ? `${key} is set. Den reads it when it starts: ask for den_restart_server to apply it.`
-      : `${key} is set, and applies at once.`,
+    ...appliesNote(key, c.kind, d.runningAgents?.() ?? []),
     ...(kept ? { backup: kept } : {}),
   };
 }
@@ -1507,6 +1503,7 @@ export function settingChangeDeps(o: {
     },
     audit: o.audit,
     now: () => new Date().toISOString(),
+    runningAgents: () => runningAgentsOf(o.stateDir),
   };
 }
 

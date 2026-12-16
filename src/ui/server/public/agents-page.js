@@ -1,4 +1,4 @@
-import { followRestarts, restartNow, waitsOnPerson } from "/updates/ui/restart-result.js";
+import { followRestarts, restartAllAnswer, restartAllText, restartNow, syncRestarts, waitsOnPerson } from "/updates/ui/restart-result.js";
 import {
   quarantinedHtml,
   quarantineNext,
@@ -106,21 +106,6 @@ function terminalsHref() {
     : "/terminals";
 }
 
-async function toggleStandingHistory(act) {
-  const key = act.dataset.key;
-  if (st.standingOpen.delete(key)) return paintList();
-  st.standingOpen.add(key);
-  paintList();
-  const ws = key.slice(0, key.indexOf("/"));
-  const r = await api(
-    "GET",
-    `/api/workspaces/${encodeURIComponent(ws)}/standing`,
-  ).catch(() => null);
-  for (const a of r?.agents ?? [])
-    st.standingHistory[`${ws}/${a.id}`] = a.sessions;
-  paintList();
-}
-
 function setBy(by) {
   st.by = BY.includes(by) ? by : "need";
   try {
@@ -133,7 +118,7 @@ function setBy(by) {
       "save",
       (headers) =>
         api("POST", "/api/settings", { agents_list_view: st.by }, { headers }),
-      { button: st.root?.querySelector(`#agby [data-by="${st.by}"]`) },
+      { button: st.root?.querySelector(`#agl [data-by-switch] [data-by="${st.by}"]`) },
     );
   paintList();
 }
@@ -463,30 +448,26 @@ async function restartForTools(r, button) {
 let restartFollow = null;
 
 function followAgentRestarts() {
-  if (restartFollow || (!st.restarts.size && !st.restartRun)) return;
+  if (restartFollow || (!st.restarts.size && !st.restartRun && !st.restartWait))
+    return;
   restartFollow = followRestarts({
     api,
-    onRows: (rows, run) => {
-      const before = JSON.stringify(st.restartRun);
+    onRows: (rows, run, wait) => {
+      const before = JSON.stringify([st.restartRun, st.restartWait]);
       st.restartRun = run ?? null;
-      if (JSON.stringify(st.restartRun) !== before) void refresh();
-      if (!st.root?.isConnected || (!st.restarts.size && !st.restartRun)) {
+      st.restartWait = wait ?? null;
+      if (JSON.stringify([st.restartRun, st.restartWait]) !== before)
+        void refresh();
+      if (
+        !st.root?.isConnected ||
+        (!st.restarts.size && !st.restartRun && !st.restartWait)
+      ) {
         restartFollow?.stop();
         restartFollow = null;
         return;
       }
-      let changed = false;
-      for (const [k, a] of [...st.restarts]) {
-        const live = rows.find((b) => restartKey(b.workspace, b.id) === k);
-        if (!live) {
-          st.restarts.delete(k);
-          changed = true;
-        } else if (live.state !== a.state) {
-          st.restarts.set(k, live);
-          changed = true;
-        }
-      }
-      if (!st.restarts.size && !st.restartRun) {
+      const changed = syncRestarts(st.restarts, rows, restartKey);
+      if (!st.restarts.size && !st.restartRun && !st.restartWait) {
         restartFollow?.stop();
         restartFollow = null;
       }
@@ -502,23 +483,37 @@ async function restartAllForTools(button) {
   const out = await window.denShell.busyAction(
     "restart-agent",
     (headers) => api("POST", "/api/agents/restart-stale", {}, { headers }),
-    { button, vars: { name: t("rs.allName") } },
+    {
+      button,
+      vars: { name: t("rs.allName") },
+      success: (o) => restartAllText(o, t),
+      skipDone: (o) => restartAllAnswer(o, t).key !== "rs.none",
+    },
   );
-  for (const a of Array.isArray(out?.agents) ? out.agents : [])
+  for (const a of restartAllAnswer(out, t).rows)
     st.restarts.set(restartKey(a.workspace, a.id), a);
   st.restartRun = out?.run ?? null;
+  st.restartWait = out?.wait ?? null;
   await refresh();
   followAgentRestarts();
 }
+
+st.afterList = () => {
+  if (restartFollow || st.restartRun || st.restartWait) return;
+  if (st.data?.sessions?.some((s) => s.restartQueued || s.toolsRestarting))
+    void resumeRestartRun();
+};
 
 async function resumeRestartRun() {
   try {
     const r = await api("GET", "/api/agents/restart-status");
     st.restartRun = r?.run ?? null;
+    st.restartWait = r?.wait ?? null;
   } catch {
     st.restartRun = null;
+    st.restartWait = null;
   }
-  if (st.restartRun) followAgentRestarts();
+  if (st.restartRun || st.restartWait) followAgentRestarts();
 }
 
 async function restartNowFor(buttons) {
@@ -2237,7 +2232,7 @@ function translateStatic(root) {
     });
   }
   root
-    .querySelector("[data-layouts]")
+    .querySelector("[data-layouts] .den-tabs-row")
     ?.setAttribute("aria-label", t("ag.layout"));
 }
 
@@ -2355,10 +2350,10 @@ function stoppedMenuItems(r, opener) {
           },
         ]
       : []),
-    ...(r.handoffOnFile
+    ...(r.handoffOnFile || rotationOf(r) === "ready"
       ? [
           {
-            label: t("ag.relaunchHandoff"),
+            label: t(rotationOf(r) === "ready" ? "ag.freshHandoff" : "ag.relaunchHandoff"),
             onSelect: () =>
               void restartRow(r, "relaunch", opener, { fromHandoff: true }),
           },
@@ -2398,7 +2393,9 @@ function detailsHtml(r, det) {
     : "";
   const first = r.resumable
     ? `<button type="button" class="den-btn sm primary" data-agd="resume">${esc(t("ag.resume"))}</button>` +
-      `<button type="button" class="den-btn sm" data-agd="fresh">${esc(t("ag.fresh"))}</button>`
+      (rot === "ready"
+        ? `<button type="button" class="den-btn sm" data-agd="relaunch">${esc(t("ag.freshHandoff"))}</button>`
+        : `<button type="button" class="den-btn sm" data-agd="fresh">${esc(t("ag.fresh"))}</button>`)
     : `<button type="button" class="den-btn sm primary" data-agd="fresh">${esc(t("ag.fresh"))}</button>`;
   return (
     `<div class="den-svp-h"><div class="den-svp-t"><span class="den-dot ${stateTone(r)} hollow" aria-hidden="true"></span>` +
@@ -2514,6 +2511,7 @@ function detailsAct(e) {
   if (which === "open") void pick(r.id, false);
   else if (which === "resume" || which === "fresh")
     void restartRow(r, which, opener ?? b);
+  else if (which === "relaunch") void relaunchNow(r, opener ?? b);
   else if (which === "remove") void removeRow(r, opener ?? b);
   else if (which === "keep") void toggleKeep(r, opener ?? b);
 }
@@ -2685,11 +2683,9 @@ export async function mountAgentsPage(root) {
     () => refresh(),
   );
   wireOrder(root.querySelector("#agl"));
-  root.querySelector("#agby").addEventListener("click", (e) => {
-    const by = e.target.closest("[data-by-switch] button[data-by]");
-    if (by) setBy(by.dataset.by);
-  });
   root.querySelector("#agl").addEventListener("click", (e) => {
+    const by = e.target.closest("[data-by-switch] button[data-by]");
+    if (by) return void setBy(by.dataset.by);
     const sum = e.target.closest(
       "details:is([data-stopped], [data-groups-other]) > summary",
     );
@@ -2708,7 +2704,6 @@ export async function mountAgentsPage(root) {
       const which = act.dataset.act;
       if (which === "tools-restart-all") return void restartAllForTools(act);
       if (which === "groups-retry") return void loadGroups(true);
-      if (which === "standing-history") return void toggleStandingHistory(act);
       if (which === "remove-stopped") return void removeStoppedInView(act);
       if (which === "resume-all") return void resumeAll(act);
       if (which === "review") return review();
@@ -2776,7 +2771,12 @@ export async function mountAgentsPage(root) {
       else if (which === "row-more") openRowMenu(r, act);
       return;
     }
-    const b = e.target.closest(".agr");
+    const b =
+      e.target.closest(".agr") ??
+      e.target
+        .closest("[data-chip]")
+        ?.closest("[data-agent]")
+        ?.querySelector(".agr");
     if (!b) return;
     if (b.hasAttribute("data-details")) {
       const r = visibleRows().find((x) => x.id === b.dataset.id);

@@ -35,6 +35,7 @@ import {
 } from "./personas-cli.js";
 import type { Perms } from "./launch-perms.js";
 import { hubSkillsAtLaunch } from "./skills-at-launch.js";
+import { noPersonaMessage } from "./persona-missing.js";
 import { personaFor, recordedPersonaFields } from "./persona-pin.js";
 import type { SessionInfo } from "../sessions/types.js";
 import {
@@ -1077,10 +1078,7 @@ export async function startAgent(
   const all = personas(d, cfg, ws);
   const relaunched = more.rotations && readRecord(d.stateDir(), req.id!);
   const persona = personaFor(d, relaunched || null, all, req.persona);
-  if (!persona)
-    throw usage(
-      `${where}: no persona "${req.persona}" (personas: ${[...all.keys()].sort().join(", ")})`,
-    );
+  if (!persona) throw noPersonaMessage(d.stateDir(), req.persona, where, all);
   let given: string | null = null;
   if (req.name !== undefined)
     try {

@@ -49,7 +49,7 @@ import {
 import { revokeAllActorTokens } from "../sign-in/actor-token.js";
 import { engineBin, engineModuleFile } from "../shared/engine.js";
 import { readEdgeConfig, readWebPort } from "./config.js";
-import { leaseWebPort } from "./server-web-up.js";
+import { leasePort } from "./server-web-up.js";
 import { edgeDomains, edgeNames, webRouteHosts } from "./render.js";
 import { containerState } from "./runtime.js";
 import {
@@ -1410,7 +1410,7 @@ async function runWeb(args: string[]): Promise<void> {
     return;
   }
 
-  await leaseWebPort(options, isOurWebPid);
+  await leasePort(options, isOurWebPid, readWebServerState, stopDenWebServer);
 
   const addr = readWebUrl();
   const shown = addr?.url ?? `(${notSetLine(product().cli)})`;

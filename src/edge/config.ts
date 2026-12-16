@@ -299,13 +299,16 @@ export function readWebPort(root: string = getDistRoot()): number {
   return serverLease(root)?.port ?? configuredWebPort(root);
 }
 
-export function configuredWebPort(root: string = getDistRoot()): number {
+export function explicitWebPort(root: string = getDistRoot()): number | null {
   const { team, user } = layers(root);
   const v =
     (user.web as { port?: number } | undefined)?.port ??
-    (team.web as { port?: number } | undefined)?.port ??
-    DEFAULT_PORT;
-  return port(v, "web.port");
+    (team.web as { port?: number } | undefined)?.port;
+  return v === undefined ? null : port(v, "web.port");
+}
+
+export function configuredWebPort(root: string = getDistRoot()): number {
+  return explicitWebPort(root) ?? port(DEFAULT_PORT, "web.port");
 }
 
 export function edgeServerRequest(root: string): DenRequest | null {

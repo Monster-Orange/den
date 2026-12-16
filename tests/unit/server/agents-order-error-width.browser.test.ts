@@ -330,7 +330,7 @@ const spills = async (p: Page, followMs = 5_000) => {
 
 const switchAt = (p: Page) =>
   p.$eval("[data-by-switch]", (by) => {
-    const col = by.parentElement!;
+    const col = document.getElementById("agl")!;
     const b = by.getBoundingClientRect();
     const c = col.getBoundingClientRect();
     const cs = getComputedStyle(col);
@@ -365,7 +365,6 @@ describe("the agents page fits its window", () => {
                 "Project",
                 "My order",
                 "Group",
-                "Standing",
               ]);
             });
           }, 120_000);
@@ -392,7 +391,16 @@ const offCentre = (p: Page) =>
       .querySelector("[data-by-switch]")!
       .getBoundingClientRect();
     const box = list.getBoundingClientRect();
-    return Math.abs((by.left + by.right - box.left - box.right) / 2);
+    const cs = getComputedStyle(list);
+    const inner = {
+      left:
+        box.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft),
+      right:
+        box.right -
+        parseFloat(cs.borderRightWidth) -
+        parseFloat(cs.paddingRight),
+    };
+    return Math.abs((by.left + by.right - inner.left - inner.right) / 2);
   });
 
 describe("the view switch is centred over the list when the list keeps room for a scrollbar", () => {
