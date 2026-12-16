@@ -971,7 +971,7 @@ function wireShell(o) {
     }), el);
   const save = (row, id, value, el, retry) => {
     if (!o.onChange) return undefined;
-    if (!footerMode) return saveNow(row, id, value, el, retry);
+    if (!footerMode || row.hasAttribute("data-dn-apply")) return saveNow(row, id, value, el, retry);
     pending.set(`${row.dataset.entry ?? ""}|${id}`, { row, id, value, el });
     syncFooter();
     return Promise.resolve();
@@ -1040,6 +1040,33 @@ function wireShell(o) {
     said = "";
     syncFooter();
   };
+  const liftToasts = (d) => {
+    if (d._dnLift) return;
+    d._dnLift = true;
+    const root = document.documentElement.style;
+    const footOf = () => d.querySelector(".dk-ft");
+    const set = () => {
+      const r = footOf()?.getBoundingClientRect();
+      if (!r || !r.height || !d.open) root.removeProperty("--dn-foot-top");
+      else root.setProperty("--dn-foot-top", `${Math.max(0, Math.round(innerHeight - r.top))}px`);
+    };
+    const ro = new ResizeObserver(set);
+    ro.observe(d);
+    const f = footOf();
+    if (f) ro.observe(f);
+    addEventListener("resize", set);
+    d.addEventListener(
+      "close",
+      () => {
+        ro.disconnect();
+        removeEventListener("resize", set);
+        root.removeProperty("--dn-foot-top");
+        d._dnLift = false;
+      },
+      { once: true },
+    );
+    set();
+  };
   const mountFooter = (d) => {
     if (!footerMode || !d?.matches?.(sel)) return;
     d.setAttribute("data-dn-footer", "");
@@ -1048,6 +1075,7 @@ function wireShell(o) {
       if (foot) foot.insertAdjacentHTML("beforeend", footerHtml(d.getAttribute("lang") || pageLang()));
       else d.insertAdjacentHTML("beforeend", `<div class="dk-ft">${footerHtml(d.getAttribute("lang") || pageLang())}</div>`);
     }
+    liftToasts(d);
     d._dnSummary = summary;
     d._dnChanged = () => (pending.size || changedField(d) ? footBtn("save") ?? d : null);
     d._dnSave = commit;

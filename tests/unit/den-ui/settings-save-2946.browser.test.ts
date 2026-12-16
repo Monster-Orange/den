@@ -488,4 +488,35 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
       expect(refused.tag).toBe(refused.bad);
     });
   });
+
+  it("a toast on the page never covers the footer's Save or Cancel", async () => {
+    for (const width of [1280, 390]) {
+      await withPage(async (p) => {
+        await p.setViewportSize({ width, height: 820 });
+        await change(p, 2);
+        await p.evaluate(
+          `import("/kit/toast.js").then((m) => m.showToast({ kind: "error", text: "x", ms: 0 }))`,
+        );
+        await p.locator("[data-toast]").waitFor();
+        const inView = await p.locator("[data-toast]").evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          return r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
+        });
+        expect(inView).toBe(true);
+        for (const k of ["save", "cancel"]) {
+          const onTop = await p
+            .locator(`dialog[open] [data-dn-foot="${k}"]`)
+            .evaluate((e) => {
+              const r = e.getBoundingClientRect();
+              const at = document.elementFromPoint(
+                r.left + r.width / 2,
+                r.top + r.height / 2,
+              );
+              return at === e || e.contains(at);
+            });
+          expect(onTop).toBe(true);
+        }
+      });
+    }
+  });
 });
