@@ -1,5 +1,6 @@
 import {
   removeChosen,
+  tickedFrom,
   unpushedForDelete,
   unpushedRefusal,
 } from "./workspace-delete-work.js";
@@ -647,7 +648,7 @@ export async function handleWorkspaceRoutes(
           cleanupDirectory?: boolean;
           cleanupDev?: boolean;
           cleanupDen?: boolean;
-          deleteUnpushed?: boolean;
+          deleteUnpushed?: unknown;
           agents?: string;
           agentsTo?: string;
           cliDefault?: string;
@@ -690,7 +691,7 @@ export async function handleWorkspaceRoutes(
           cleanupDirectory: cleanupDirectory === true,
           cleanupDev: cleanupDev === true,
           cleanupDen: cleanupDen === true,
-          deleteUnpushed: parsed.deleteUnpushed === true,
+          deleteUnpushed: tickedFrom(parsed.deleteUnpushed),
         };
         const refused = unpushedRefusal(
           name,

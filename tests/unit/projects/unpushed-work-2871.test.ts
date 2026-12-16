@@ -10,6 +10,7 @@ import {
 } from "../../../src/projects/unpushed-work.js";
 import {
   addIgnored,
+  git,
   makeRepo,
   removeRemotes,
   type Kind,
@@ -225,7 +226,7 @@ describe("when this computer last fetched (issue 2871)", () => {
       { force: true },
     );
     const f = path.join(dir, ".git", "FETCH_HEAD");
-    fs.writeFileSync(f, "");
+    fs.writeFileSync(f, `${"0".repeat(40)}\t\tbranch 'main' of x\n`);
     fs.utimesSync(f, 1_700_003_600, 1_700_003_600);
     expect(lastFetched(dir)).toBe(1_700_003_600_000);
   });
@@ -280,5 +281,178 @@ describe("when this computer last fetched (issue 2871)", () => {
         { force: true },
       );
     expect(unpushedScan(outer).fetchedAt).toBe(1_700_000_000_000);
+  });
+});
+
+const put = (f: string, t = "x\n") => {
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, t);
+};
+const commitFile = (d: string, f: string) => {
+  put(path.join(d, f));
+  git(d, "add", "-f", f);
+  git(d, "commit", "-m", f);
+};
+const folder = () => {
+  const d = path.join(tmp, `rev${++ids}`);
+  fs.mkdirSync(d, { recursive: true });
+  return d;
+};
+const rows = (d: string) => unpushedScan(d).work;
+
+describe("work the first version showed as clean (review of issue 2871)", () => {
+  it("names a loose file in the project folder, beside a pushed repo", () => {
+    const d = folder();
+    makeRepo(d, "a", "pushed");
+    put(path.join(d, "notes.md"));
+    put(path.join(d, ".env"));
+    expect(rows(d)).toHaveLength(1);
+    expect(rows(d)[0]).toMatchObject({ loose: [".env", "notes.md"] });
+  });
+
+  it("names a loose folder once, not every file in it", () => {
+    const d = folder();
+    makeRepo(d, "a", "pushed");
+    put(path.join(d, "docs", "plan.md"));
+    put(path.join(d, "docs", "more.md"));
+    expect(rows(d)[0]).toMatchObject({ loose: ["docs/"] });
+  });
+
+  it("looks inside a folder that holds a repo for loose files, not at the repo", () => {
+    const d = folder();
+    makeRepo(path.join(d, "group"), "a", "pushed");
+    put(path.join(d, "group", "readme.txt"));
+    expect(rows(d)[0]).toMatchObject({ loose: ["group/readme.txt"] });
+  });
+
+  it("checks the project folder itself when it is a repo", () => {
+    const d = folder();
+    git(d, "init");
+    commitFile(d, "a.txt");
+    expect(rows(d)).toHaveLength(1);
+    expect(rows(d)[0]).toMatchObject({ commits: 1 });
+  });
+
+  const withSubmodule = () => {
+    const d = folder();
+    const a = makeRepo(d, "a", "pushed");
+    const b = makeRepo(`${d}-x`, "b", "pushed");
+    git(
+      a,
+      "-c",
+      "protocol.file.allow=always",
+      "submodule",
+      "add",
+      git(b, "config", "remote.origin.url"),
+      "lib",
+    );
+    git(a, "commit", "-m", "sub");
+    git(a, "push", "origin", "main");
+    fs.rmSync(path.dirname(b), { recursive: true, force: true });
+    return { d, lib: path.join(a, "lib") };
+  };
+
+  it("a pushed submodule is clean", () => {
+    expect(rows(withSubmodule().d)).toEqual([]);
+  });
+
+  it("sees a commit on another branch of a submodule", () => {
+    const { d, lib } = withSubmodule();
+    git(lib, "checkout", "-b", "side");
+    commitFile(lib, "s.txt");
+    git(lib, "checkout", "main");
+    expect(rows(d).map((w) => w.repo)).toEqual([path.join("a", "lib")]);
+  });
+
+  it("sees a stash in a submodule", () => {
+    const { d, lib } = withSubmodule();
+    put(path.join(lib, "a.txt"), "changed\n");
+    git(lib, "stash");
+    expect(rows(d)[0]).toMatchObject({ stashes: 1 });
+  });
+
+  it("counts an edit to a file marked skip-worktree or assume-unchanged", () => {
+    for (const flag of ["--skip-worktree", "--assume-unchanged"]) {
+      const d = folder();
+      const a = makeRepo(d, "a", "pushed");
+      git(a, "update-index", flag, "a.txt");
+      put(path.join(a, "a.txt"), "mine\n");
+      expect(rows(d)[0]).toMatchObject({ files: 1 });
+    }
+  });
+
+  it("does not count a file a sparse checkout never wrote to disk", () => {
+    const d = folder();
+    const a = makeRepo(d, "a", "pushed");
+    git(a, "update-index", "--skip-worktree", "a.txt");
+    fs.rmSync(path.join(a, "a.txt"));
+    expect(rows(d)).toEqual([]);
+  });
+
+  it("counts a bare repo as one it could not check", () => {
+    const d = folder();
+    makeRepo(d, "a", "pushed");
+    const n = makeRepo(`${d}-n`, "n", "noRemote");
+    git(d, "clone", "--bare", n, "keep.git");
+    expect(rows(d)).toHaveLength(1);
+    expect(rows(d)[0]).toMatchObject({ repo: "keep.git", unreadable: true });
+  });
+
+  it("counts a commit only a local tag holds", () => {
+    const d = folder();
+    const a = makeRepo(d, "a", "pushed");
+    git(a, "checkout", "--detach");
+    commitFile(a, "t.txt");
+    git(a, "tag", "keep");
+    git(a, "checkout", "main");
+    expect(rows(d)[0]).toMatchObject({ commits: 1 });
+  });
+
+  it("counts a locked linked worktree that is not reachable as one it could not check", () => {
+    const d = folder();
+    const a = makeRepo(d, "a", "pushed");
+    const w = `${d}-w`;
+    git(a, "worktree", "add", "--detach", w);
+    git(a, "worktree", "lock", w);
+    fs.renameSync(w, `${w}-away`);
+    expect(rows(d)[0]).toMatchObject({ repo: "a", unreadable: true });
+  });
+
+  it("ignores a linked worktree git calls prunable", () => {
+    const d = folder();
+    const a = makeRepo(d, "a", "pushed");
+    const w = `${d}-w`;
+    git(a, "worktree", "add", "--detach", w);
+    fs.rmSync(w, { recursive: true, force: true });
+    expect(rows(d)).toEqual([]);
+  });
+
+  it("does not let an empty FETCH_HEAD, which a failed fetch leaves, make the age younger", () => {
+    const dir = fresh();
+    const old = 1_700_000_000;
+    fs.writeFileSync(
+      path.join(dir, ".git", "logs", "refs", "remotes", "origin", "HEAD"),
+      `${"0".repeat(40)} ${"0".repeat(40)} T <t@e.invalid> ${old} +0000\tclone: from x\n`,
+    );
+    fs.rmSync(
+      path.join(dir, ".git", "logs", "refs", "remotes", "origin", "main"),
+      { force: true },
+    );
+    fs.writeFileSync(path.join(dir, ".git", "FETCH_HEAD"), "");
+    expect(lastFetched(dir)).toBe(old * 1000);
+  });
+
+  it("reads a Japanese file name as itself", () => {
+    const dir = fresh();
+    addIgnored(dir, ["*.local"], { "メモ.local": "x" });
+    expect(unpushedWork(dir)?.ignored).toEqual(["メモ.local"]);
+  });
+
+  it("gives every row a key that changes when the work changes", () => {
+    const dir = fresh("uncommitted");
+    const before = unpushedWork(dir)!.key;
+    put(path.join(dir, "third.txt"));
+    expect(unpushedWork(dir)!.key).not.toBe(before);
+    expect(unpushedWork(dir)!.key).toBe(unpushedWork(dir)!.key);
   });
 });

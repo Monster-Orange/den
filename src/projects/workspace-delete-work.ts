@@ -3,9 +3,8 @@ import {
   UNPUSHED_CODE,
   UNPUSHED_ERROR,
   UnpushedWorkError,
-  lastFetched,
+  repoScan,
   unpushedScan,
-  unpushedWork,
   type RepoWork,
 } from "./unpushed-work.js";
 import {
@@ -27,7 +26,22 @@ export interface DeleteFlags {
   cleanupDirectory: boolean;
   cleanupDev: boolean;
   cleanupDen: boolean;
-  deleteUnpushed: boolean;
+  deleteUnpushed: Ticked;
+}
+
+type Scope = "directory" | "dev" | "den";
+export type Ticked = boolean | Partial<Record<Scope, string[]>>;
+
+export function tickedFrom(sent: unknown): Ticked {
+  if (sent === true) return true;
+  if (!sent || typeof sent !== "object" || Array.isArray(sent)) return false;
+  const out: Partial<Record<Scope, string[]>> = {};
+  for (const scope of ["directory", "dev", "den"] as const) {
+    const keys = (sent as Record<string, unknown>)[scope];
+    if (Array.isArray(keys))
+      out[scope] = keys.filter((k): k is string => typeof k === "string");
+  }
+  return out;
 }
 
 export interface UnpushedByScope {
@@ -53,27 +67,13 @@ function scanClones(rows: CleanupRow[]): {
   const work: RepoWork[] = [];
   let oldest: number | null = null;
   for (const r of rows) {
-    const label = r.address.split("/").pop() ?? r.address;
-    const w = unpushedWork(r.cloneDir, label);
-    const at = lastFetched(r.cloneDir);
-    if (w) work.push(w);
-    else if (at === null)
-      work.push({ ...EMPTY, repo: label, unreadable: true });
+    const scan = repoScan(r.cloneDir, r.address.split("/").pop() ?? r.address);
+    work.push(...scan.work);
+    const at = scan.fetchedAt;
     if (at !== null && (oldest === null || at < oldest)) oldest = at;
   }
   return { work, fetchedAt: oldest };
 }
-
-const EMPTY: RepoWork = {
-  repo: "",
-  commits: 0,
-  files: 0,
-  stashes: 0,
-  worktrees: 0,
-  ignored: [],
-  unreadable: false,
-  branches: [],
-};
 
 export function unpushedForDelete(
   name: string,
@@ -109,8 +109,9 @@ export function unpushedRefusal(
   targets: CleanupTargets,
   flags: DeleteFlags,
 ): DeleteAnswer | null {
+  const ticked = flags.deleteUnpushed;
   if (
-    flags.deleteUnpushed ||
+    ticked === true ||
     !(flags.cleanupDirectory || flags.cleanupDev || flags.cleanupDen)
   )
     return null;
@@ -120,7 +121,11 @@ export function unpushedRefusal(
     dev: flags.cleanupDev ? found.dev : [],
     den: flags.cleanupDen ? found.den : [],
   };
-  return asked.directory.length + asked.dev.length + asked.den.length > 0
+  const unseen = (scope: Scope): boolean => {
+    const seen = new Set((ticked && ticked[scope]) || []);
+    return asked[scope].some((w) => !seen.has(w.key));
+  };
+  return (["directory", "dev", "den"] as const).some(unseen)
     ? refusal(asked)
     : null;
 }
@@ -130,6 +135,8 @@ export function removeChosen(
   targets: CleanupTargets,
   flags: DeleteFlags,
 ): DeleteAnswer | null {
+  const changed = unpushedRefusal(name, targets, flags);
+  if (changed) return changed;
   const notDeleted: string[] = [];
   const remove = (where: string, rm: () => void) => {
     try {
@@ -142,9 +149,7 @@ export function removeChosen(
   try {
     if (flags.cleanupDirectory)
       remove(workspaceDirectoryPath(name), () =>
-        deleteWorkspaceDirectory(name, {
-          deleteUnpushed: flags.deleteUnpushed,
-        }),
+        deleteWorkspaceDirectory(name, { deleteUnpushed: true }),
       );
     const clones = [
       ...(flags.cleanupDev ? targets.devManaged : []),

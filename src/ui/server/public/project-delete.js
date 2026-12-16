@@ -91,18 +91,16 @@ function deleteSteps(preview, dir, dT) {
 
 export async function deleteProject(name, { dir = null, others = [] } = {}) {
   const dT = (k, v) => window.denShell?.t?.(k, v) ?? k;
-  const preview = await fetch(
-    `/api/workspaces/cleanup-preview?name=${encodeURIComponent(name)}`,
-  )
-    .then((r) => r.json())
-    .catch(() => ({ devManaged: [], denManaged: [] }));
-  const found = preview.unpushed ?? {};
-  const fresh = async (scope) => {
-    const again = await fetch(
-      `/api/workspaces/cleanup-preview?name=${encodeURIComponent(name)}`,
-    )
-      .then((r) => r.json())
+  const look = () =>
+    fetch(`/api/workspaces/cleanup-preview?name=${encodeURIComponent(name)}`)
+      .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
+  const looked = await look();
+  const preview = looked ?? { devManaged: [], denManaged: [] };
+  const unchecked = [{ repo: name, unreadable: true, key: "unchecked" }];
+  const found = preview.unpushed ?? { directory: unchecked };
+  const fresh = async (scope) => {
+    const again = await look();
     return again?.unpushed?.[scope] ?? null;
   };
   const steps = deleteSteps(preview, dir, dT);
@@ -112,7 +110,7 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
     cleanupDev: false,
     cleanupDen: false,
   };
-  let unpushedChoice = {};
+  const seen = {};
   let agentsChoice = {};
   let cliChoice = {};
   let deleted = false;
@@ -125,7 +123,13 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
         window.denShell.api(
           "DELETE",
           "/api/workspaces",
-          { name, ...choice, ...unpushedChoice, ...agentsChoice, ...cliChoice },
+          {
+            name,
+            ...choice,
+            deleteUnpushed: seen,
+            ...agentsChoice,
+            ...cliChoice,
+          },
           { headers },
         ),
       {
@@ -177,14 +181,14 @@ export async function deleteProject(name, { dir = null, others = [] } = {}) {
       fetchedAt: found.fetched?.[st.scope] ?? null,
       scope: st.scope === "den" ? "den" : st.scope,
       recheck: () => fresh(st.scope),
-      onDelete: async ({ deleteUnpushed }) => {
+      onDelete: async (ticked) => {
         choice[st.key] = true;
-        if (deleteUnpushed) unpushedChoice = { deleteUnpushed: true };
+        seen[st.scope] = ticked.seen;
         if (last) await send();
       },
     });
     choice[st.key] = answer.deleted;
-    if (answer.deleteUnpushed) unpushedChoice = { deleteUnpushed: true };
+    if (answer.deleted) seen[st.scope] = answer.seen;
   }
   if (!tried) await send().catch((err) => window.denShell.errorToast(err));
   return deleted;

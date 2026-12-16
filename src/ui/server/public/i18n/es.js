@@ -767,7 +767,8 @@
       "Den no pudo comprobarlo, así que puede tener trabajo sin subir",
     "dlg.wNever": "la rama {branch} nunca se subió ({n} commits)",
     "dlg.wNever.one": "la rama {branch} nunca se subió ({n} commit)",
-    "dlg.wTick": "Eliminar el trabajo sin subir en: {names}",
+    "dlg.wTick": "Borrar también este trabajo, en: {names}",
+    "dlg.wLoose": "archivos fuera de todo repo: {names}",
     "dlg.wNeedTick":
       "Marca la casilla para eliminar este trabajo, o pulsa Conservar.",
     "dlg.wCleanDir":

@@ -740,7 +740,8 @@
     "dlg.wUnreadable":
       "Den が確認できなかったため、未プッシュの作業がある可能性があります",
     "dlg.wNever": "ブランチ {branch} は一度もプッシュされていません（{n} コミット）",
-    "dlg.wTick": "未プッシュの作業を削除する: {names}",
+    "dlg.wTick": "この作業も削除する: {names}",
+    "dlg.wLoose": "どのリポジトリにも入っていないファイル: {names}",
     "dlg.wNeedTick":
       "この作業を削除するにはチェックを入れるか、「残す」を押してください。",
     "dlg.wCleanDir":

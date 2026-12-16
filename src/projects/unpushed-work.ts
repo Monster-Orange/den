@@ -1,4 +1,5 @@
 import { spawnSync } from "child_process";
+import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 
@@ -15,8 +16,10 @@ export interface RepoWork {
   stashes: number;
   worktrees: number;
   ignored: string[];
+  loose: string[];
   unreadable: boolean;
   branches: BranchWork[];
+  key: string;
 }
 
 export const IGNORED_LEFT_OUT = [
@@ -58,7 +61,7 @@ const MAX_DEPTH = 8;
 const SKIP = new Set(["node_modules"]);
 
 function run(dir: string, args: string[]): string | null {
-  const r = spawnSync("git", args, {
+  const r = spawnSync("git", ["-c", "core.quotePath=false", ...args], {
     cwd: dir,
     encoding: "utf-8",
     stdio: ["ignore", "pipe", "pipe"],
@@ -121,39 +124,103 @@ export function ignoredWork(repoDir: string): string[] | null {
 function otherWorktrees(repoDir: string): string[] | null {
   const out = run(repoDir, ["worktree", "list", "--porcelain"]);
   if (out === null) return null;
-  return out
+  const paths = out
     .split("\n\n")
     .slice(1)
     .filter((block) => block.trim() && !/^prunable/m.test(block))
     .map((block) => /^worktree (.+)$/m.exec(block)?.[1] ?? "")
-    .filter((p) => p && fs.existsSync(p));
+    .filter(Boolean);
+  return paths.every((p) => fs.existsSync(p)) ? paths : null;
 }
 
-function worktreeHasWork(dir: string): boolean | null {
+const NUL = "\0";
+const HASH_CHUNK = 500;
+
+function unwatchedEdits(dir: string): string[] | null {
+  const flagged = run(dir, ["ls-files", "-v", "-z"]);
+  if (flagged === null) return null;
+  const paths = flagged
+    .split(NUL)
+    .filter((e) => /^[a-zS] /.test(e))
+    .map((e) => e.slice(2))
+    .filter((p) => {
+      try {
+        return fs.lstatSync(path.join(dir, p)).isFile();
+      } catch {
+        return false;
+      }
+    });
+  const edited: string[] = [];
+  for (let i = 0; i < paths.length; i += HASH_CHUNK) {
+    const chunk = paths.slice(i, i + HASH_CHUNK);
+    const staged = run(dir, [
+      "--literal-pathspecs",
+      "ls-files",
+      "-s",
+      "-z",
+      "--",
+      ...chunk,
+    ]);
+    const onDisk = run(dir, ["hash-object", "--", ...chunk]);
+    if (staged === null || onDisk === null) return null;
+    const blob = new Map(
+      staged
+        .split(NUL)
+        .filter(Boolean)
+        .map((e) => [e.slice(e.indexOf("\t") + 1), e.split(" ")[1]]),
+    );
+    const hashes = lines(onDisk);
+    chunk.forEach((p, n) => {
+      if (blob.get(p) !== hashes[n]) edited.push(p);
+    });
+  }
+  return edited;
+}
+
+function worktreeState(dir: string): string | null {
   const status = run(dir, ["status", "--porcelain", "--untracked-files=all"]);
+  const head = run(dir, ["rev-parse", "HEAD"]);
   const ahead = run(dir, ["rev-list", "--count", "HEAD", "--not", "--remotes"]);
   const ignored = ignoredWork(dir);
-  if (status === null || ahead === null || ignored === null) return null;
-  return (
-    lines(status).length > 0 || parseInt(ahead, 10) > 0 || ignored.length > 0
-  );
+  const edits = unwatchedEdits(dir);
+  if (status === null || ahead === null || ignored === null || edits === null)
+    return null;
+  const has =
+    lines(status).length ||
+    parseInt(ahead, 10) ||
+    ignored.length ||
+    edits.length;
+  return has ? JSON.stringify([dir, head, status, ignored, edits]) : "";
 }
 
-export function unpushedWork(
-  repoDir: string,
-  label = path.basename(repoDir),
-): RepoWork | null {
+function row(repo: string, over: Partial<RepoWork> = {}): RepoWork {
   const work: RepoWork = {
-    repo: label,
+    repo,
     commits: 0,
     files: 0,
     stashes: 0,
     worktrees: 0,
     ignored: [],
+    loose: [],
     unreadable: false,
     branches: [],
+    key: "",
+    ...over,
   };
-  const unreadable = (): RepoWork => ({ ...work, unreadable: true });
+  return { ...work, key: work.key || keyOf(work) };
+}
+
+const keyOf = (...parts: unknown[]): string =>
+  createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 16);
+
+export const unreadableRow = (repo: string): RepoWork =>
+  row(repo, { unreadable: true });
+
+export function unpushedWork(
+  repoDir: string,
+  label = path.basename(repoDir),
+): RepoWork | null {
+  const unreadable = (): RepoWork => unreadableRow(label);
   if (run(repoDir, ["rev-parse", "--git-dir"]) === null) return unreadable();
   const remote = run(repoDir, [
     "for-each-ref",
@@ -170,13 +237,14 @@ export function unpushedWork(
     "refs/heads",
   ]);
   if (heads === null) return unreadable();
+  const branches: BranchWork[] = [];
   for (const ref of lines(heads)) {
     const n = run(repoDir, ["rev-list", "--count", ref, "--not", "--remotes"]);
     if (n === null) return unreadable();
     const commits = parseInt(n, 10);
     if (commits > 0) {
       const branch = ref.replace(/^refs\/heads\//, "");
-      work.branches.push({ branch, commits, pushed: onRemote.has(branch) });
+      branches.push({ branch, commits, pushed: onRemote.has(branch) });
     }
   }
   const hasHead =
@@ -185,48 +253,114 @@ export function unpushedWork(
     "rev-list",
     "--count",
     "--branches",
+    "--tags",
     ...(hasHead ? ["HEAD"] : []),
     "--not",
     "--remotes",
   ]);
   if (total === null) return unreadable();
-  work.commits = parseInt(total, 10);
+  const commits = parseInt(total, 10);
   const status = run(repoDir, [
     "status",
     "--porcelain",
     "--untracked-files=all",
   ]);
   if (status === null) return unreadable();
-  work.files = lines(status).length;
-  const stash = run(repoDir, ["stash", "list"]);
+  const edits = unwatchedEdits(repoDir);
+  if (edits === null) return unreadable();
+  const files = lines(status).length + edits.length;
+  const stash = run(repoDir, ["stash", "list", "--format=%H"]);
   if (stash === null) return unreadable();
-  work.stashes = lines(stash).length;
+  const stashes = lines(stash).length;
   const ignored = ignoredWork(repoDir);
   if (ignored === null) return unreadable();
-  work.ignored = ignored;
   const trees = otherWorktrees(repoDir);
   if (trees === null) return unreadable();
+  const treeStates: string[] = [];
   for (const t of trees) {
-    const has = worktreeHasWork(t);
-    if (has === null) return unreadable();
-    if (has) work.worktrees++;
+    const state = worktreeState(t);
+    if (state === null) return unreadable();
+    if (state) treeStates.push(state);
   }
-  return work.commits ||
-    work.files ||
-    work.stashes ||
-    work.worktrees ||
-    work.ignored.length
-    ? work
-    : null;
+  if (!(commits || files || stashes || treeStates.length || ignored.length))
+    return null;
+  const work = row(label, {
+    commits,
+    files,
+    stashes,
+    worktrees: treeStates.length,
+    ignored,
+    branches,
+  });
+  const refs = run(repoDir, [
+    "for-each-ref",
+    "--format=%(refname) %(objectname)",
+    "refs/heads",
+    "refs/tags",
+  ]);
+  return {
+    ...work,
+    key: keyOf(work, refs, status, stash, edits, treeStates),
+  };
+}
+
+function submodulePaths(repoDir: string): string[] | null {
+  const out = run(repoDir, ["ls-files", "-s", "-z"]);
+  if (out === null) return null;
+  return out
+    .split(NUL)
+    .filter((e) => e.startsWith("160000 "))
+    .map((e) => e.slice(e.indexOf("\t") + 1));
+}
+
+function submoduleRows(repoDir: string, label: string, depth = 0): RepoWork[] {
+  const subs = submodulePaths(repoDir);
+  if (subs === null || depth >= MAX_DEPTH) return [unreadableRow(label)];
+  return subs.flatMap((sub) => {
+    const dir = path.join(repoDir, sub);
+    if (!fs.existsSync(path.join(dir, ".git"))) return [];
+    const name = path.join(label, sub);
+    const own = unpushedWork(dir, name);
+    return [...(own ? [own] : []), ...submoduleRows(dir, name, depth + 1)];
+  });
+}
+
+export function repoScan(
+  repoDir: string,
+  label: string,
+): { work: RepoWork[]; fetchedAt: number | null } {
+  const own = unpushedWork(repoDir, label);
+  const fetchedAt = lastFetched(repoDir);
+  const work = own ? [own] : fetchedAt === null ? [unreadableRow(label)] : [];
+  if (!own?.unreadable) work.push(...submoduleRows(repoDir, label));
+  return { work, fetchedAt };
 }
 
 export interface Found {
   repos: string[];
   unreadable: string[];
+  loose: string[];
+}
+
+function looksBare(dir: string): boolean {
+  return ["HEAD", "objects", "refs"].every((n) =>
+    fs.existsSync(path.join(dir, n)),
+  );
+}
+
+function generatedByDen(dir: string, name: string): boolean {
+  if (name === ".DS_Store") return true;
+  if (name !== `${path.basename(dir)}.code-workspace`) return false;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(dir, name), "utf-8"));
+    return Object.keys(parsed).join() === "folders";
+  } catch {
+    return false;
+  }
 }
 
 export function reposUnder(dir: string, depth = 0): Found {
-  const out: Found = { repos: [], unreadable: [] };
+  const out: Found = { repos: [], unreadable: [], loose: [] };
   let entries: fs.Dirent[];
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -235,29 +369,27 @@ export function reposUnder(dir: string, depth = 0): Found {
     return out;
   }
   for (const e of entries) {
-    if (!e.isDirectory() || SKIP.has(e.name) || e.name === ".git") continue;
+    if (e.isSymbolicLink() || SKIP.has(e.name) || e.name === ".git") continue;
+    if (!e.isDirectory()) {
+      if (depth > 0 || !generatedByDen(dir, e.name)) out.loose.push(e.name);
+      continue;
+    }
     const sub = path.join(dir, e.name);
     if (fs.existsSync(path.join(sub, ".git"))) out.repos.push(sub);
+    else if (looksBare(sub)) out.unreadable.push(sub);
     else if (depth + 1 < MAX_DEPTH) {
       const inner = reposUnder(sub, depth + 1);
       out.repos.push(...inner.repos);
       out.unreadable.push(...inner.unreadable);
+      if (inner.repos.length || inner.unreadable.length)
+        out.loose.push(...inner.loose.map((f) => `${e.name}/${f}`));
+      else if (inner.loose.length) out.loose.push(`${e.name}/`);
     } else out.unreadable.push(sub);
   }
   out.repos.sort();
+  out.loose.sort();
   return out;
 }
-
-const unreadableRow = (repo: string): RepoWork => ({
-  repo,
-  commits: 0,
-  files: 0,
-  stashes: 0,
-  worktrees: 0,
-  ignored: [],
-  unreadable: true,
-  branches: [],
-});
 
 export interface Scan {
   work: RepoWork[];
@@ -266,17 +398,19 @@ export interface Scan {
 
 export function unpushedScan(dir: string): Scan {
   if (!fs.existsSync(dir)) return { work: [], fetchedAt: null };
+  const self = path.basename(dir);
+  const isRepo = fs.existsSync(path.join(dir, ".git"));
   const found = reposUnder(dir);
   const work: RepoWork[] = found.unreadable.map((p) =>
-    unreadableRow(path.relative(dir, p) || path.basename(p)),
+    unreadableRow(path.relative(dir, p) || self),
   );
+  if (found.loose.length && !isRepo)
+    work.push(row(self, { loose: found.loose }));
   let oldest: number | null = null;
-  for (const repo of found.repos) {
-    const label = path.relative(dir, repo);
-    const w = unpushedWork(repo, label);
-    const at = lastFetched(repo);
-    if (w) work.push(w);
-    else if (at === null) work.push(unreadableRow(label));
+  for (const repo of [...(isRepo ? [dir] : []), ...found.repos]) {
+    const scan = repoScan(repo, path.relative(dir, repo) || self);
+    work.push(...scan.work);
+    const at = scan.fetchedAt;
     if (at !== null && (oldest === null || at < oldest)) oldest = at;
   }
   return { work, fetchedAt: oldest };
@@ -293,7 +427,8 @@ export function lastFetched(repoDir: string): number | null {
   let fetched = 0;
   let pushed = 0;
   try {
-    fetched = fs.statSync(path.join(gitDir, "FETCH_HEAD")).mtimeMs;
+    const head = fs.statSync(path.join(gitDir, "FETCH_HEAD"));
+    fetched = head.size > 0 ? head.mtimeMs : 0;
   } catch {
     fetched = 0;
   }
@@ -327,6 +462,12 @@ export function lastFetched(repoDir: string): number | null {
 const plural = (n: number, one: string, many: string): string =>
   `${n} ${n === 1 ? one : many}`;
 
+const looseNames = (names: string[]): string => {
+  const more = names.length - IGNORED_SHOWN;
+  const shown = names.slice(0, IGNORED_SHOWN).join(", ");
+  return more > 0 ? `${shown} and ${more} more` : shown;
+};
+
 export function describeWork(w: RepoWork): string {
   if (w.unreadable)
     return "Den couldn't check it, so it may hold unpushed work";
@@ -339,6 +480,7 @@ export function describeWork(w: RepoWork): string {
     w.worktrees
       ? `${plural(w.worktrees, "linked worktree", "linked worktrees")} with unsaved work`
       : "",
+    w.loose.length ? `files in no repo: ${looseNames(w.loose)}` : "",
     w.ignored.length
       ? `files git ignores: ${shown}${more > 0 ? ` and ${more} more` : ""}`
       : "",

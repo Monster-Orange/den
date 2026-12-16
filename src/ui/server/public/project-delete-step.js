@@ -41,6 +41,12 @@ const many = (k, n) => {
   return one === `${k}.one` || n !== 1 ? tr(k, { n }) : one;
 };
 
+const namesLine = (all) => {
+  const rest = all.length - SHOWN;
+  const names = all.slice(0, SHOWN).join(", ");
+  return rest > 0 ? `${names}, ${tr("dlg.wMore", { n: rest })}` : names;
+};
+
 export function workLine(w, scope) {
   if (w.unreadable) return tr("dlg.wUnreadable");
   const never = (w.branches ?? []).filter((b) => !b.pushed);
@@ -63,15 +69,10 @@ export function workLine(w, scope) {
   if (w.files) parts.push(many("dlg.wFiles", w.files));
   if (w.stashes) parts.push(many("dlg.wStashes", w.stashes));
   if (w.worktrees) parts.push(many("dlg.wTrees", w.worktrees));
-  if (w.ignored?.length) {
-    const rest = w.ignored.length - SHOWN;
-    const names = w.ignored.slice(0, SHOWN).join(", ");
-    parts.push(
-      tr("dlg.wIgnored", {
-        names: rest > 0 ? `${names}, ${tr("dlg.wMore", { n: rest })}` : names,
-      }),
-    );
-  }
+  if (w.loose?.length)
+    parts.push(tr("dlg.wLoose", { names: namesLine(w.loose) }));
+  if (w.ignored?.length)
+    parts.push(tr("dlg.wIgnored", { names: namesLine(w.ignored) }));
   return parts.join(", ");
 }
 
@@ -106,7 +107,7 @@ export function ageWords(ms, now = Date.now()) {
 }
 
 const sig = (list, scope) =>
-  JSON.stringify(list.map((w) => [w.repo, workLine(w, scope)]));
+  JSON.stringify(list.map((w) => [w.repo, workLine(w, scope), w.key]));
 
 export async function askKeepOrDelete({
   id,
@@ -138,7 +139,7 @@ export async function askKeepOrDelete({
     ],
   });
   let deleted = false;
-  let ticked = false;
+  let ticked = [];
   const handle = mountDialog(html, {
     focus: '[value="cancel"]',
     onClose: (value) => {
@@ -165,8 +166,8 @@ export async function askKeepOrDelete({
         throw new Error(tr("dlg.wNeedTick"));
       }
     }
-    ticked = work.length > 0;
-    if (onDelete) await onDelete({ deleteUnpushed: ticked });
+    ticked = work.map((w) => w.key);
+    if (onDelete) await onDelete({ seen: ticked });
   };
   del.addEventListener("click", (e) => {
     e.preventDefault();
@@ -174,5 +175,5 @@ export async function askKeepOrDelete({
     void holdOpen(d, finish, { button: del, value: "ok" });
   });
   await handle.closed;
-  return { deleted, deleteUnpushed: deleted && ticked };
+  return { deleted, seen: deleted ? ticked : [] };
 }

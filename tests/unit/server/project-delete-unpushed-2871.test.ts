@@ -255,6 +255,7 @@ describe("a folder that can't be deleted (issue 2871)", () => {
       const r = await api("DELETE", "/api/workspaces", {
         name: p.slug,
         cleanupDirectory: true,
+        deleteUnpushed: true,
       });
       expect([r.status, r.json.ok, r.json.code]).toEqual([
         500,
@@ -305,5 +306,58 @@ describe("deleting a project's dev-managed repos (issue 2871)", () => {
     );
     const u = r.json.unpushed as Record<string, { repo: string }[]>;
     expect([u.directory, u.dev?.map((w) => w.repo)]).toEqual([[], ["api"]]);
+  });
+});
+
+describe("a tick covers only the work the person was shown (review of issue 2871)", () => {
+  const shown = async (slug: string) => {
+    const r = await api("GET", `/api/workspaces/cleanup-preview?name=${slug}`);
+    const u = r.json.unpushed as Record<string, { key: string }[]>;
+    return {
+      directory: (u.directory ?? []).map((w) => w.key),
+      dev: (u.dev ?? []).map((w) => w.key),
+    };
+  };
+
+  it("deletes when the server finds the list the person saw", async () => {
+    const p = project({ risky: "uncommitted" }, "folder");
+    const seen = await shown(p.slug);
+    const r = await api("DELETE", "/api/workspaces", {
+      name: p.slug,
+      cleanupDirectory: true,
+      deleteUnpushed: { directory: seen.directory },
+    });
+    expect(r.status).toBe(200);
+    expect(fs.existsSync(p.dir)).toBe(false);
+  });
+
+  it("refuses when a commit was made after the list was shown", async () => {
+    const p = project({ risky: "otherBranch" }, "folder");
+    const seen = await shown(p.slug);
+    git(p.repos.risky!, "commit", "--allow-empty", "-m", "later");
+    const r = await api("DELETE", "/api/workspaces", {
+      name: p.slug,
+      cleanupDirectory: true,
+      deleteUnpushed: { directory: seen.directory },
+    });
+    expect([r.status, r.json.code]).toEqual([409, "unpushed_work"]);
+    expect(fs.existsSync(p.repos.risky!)).toBe(true);
+    expect(listed()).toContain(p.slug);
+  });
+
+  it("refuses when the tick was for another pop-up", async () => {
+    const p = project({ api: "stash" }, "dev");
+    fs.writeFileSync(path.join(p.dir, "notes.md"), "x\n");
+    const seen = await shown(p.slug);
+    expect([seen.directory.length, seen.dev.length]).toEqual([1, 1]);
+    const r = await api("DELETE", "/api/workspaces", {
+      name: p.slug,
+      cleanupDirectory: true,
+      cleanupDev: true,
+      deleteUnpushed: { directory: seen.directory },
+    });
+    expect([r.status, r.json.code]).toEqual([409, "unpushed_work"]);
+    expect(fs.existsSync(p.repos.api!)).toBe(true);
+    expect(fs.existsSync(p.dir)).toBe(true);
   });
 });

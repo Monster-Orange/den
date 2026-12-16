@@ -201,6 +201,63 @@ describe("the folder pop-up keeps the files unless told otherwise (issue 2871)",
     await page.context().close();
   });
 
+  it("after Delete is refused the focus is on the tick box, and Enter deletes nothing", async () => {
+    if (!browser) return;
+    const p = project({ risky: "otherBranch" });
+    const page = await open(p);
+    await page.click('#pd-directory[open] button[value="ok"]');
+    await page.waitForFunction(
+      () =>
+        !!document.querySelector('#pd-directory [data-pd="err"]')?.textContent,
+    );
+    expect(
+      await page.evaluate(
+        () => document.activeElement?.getAttribute("data-pd") ?? "",
+      ),
+    ).toBe("tick");
+    await page.keyboard.press("Enter");
+    expect(await result(page)).toBe(true);
+    expect(fs.existsSync(p.repos.risky!)).toBe(true);
+    expect(fs.existsSync(p.dir)).toBe(true);
+    await page.context().close();
+  });
+
+  for (const [name, answer] of [
+    ["fails", { status: 500, body: "{}" }],
+    ["is refused", { status: 403, body: '{"ok":false}' }],
+  ] as const)
+    it(`says it couldn't check, and needs the tick, when the look at the folder ${name}`, async () => {
+      if (!browser) return;
+      const p = project({ clean: "pushed" });
+      const ctx = await browser.newContext({ reducedMotion: "reduce" });
+      const page = await ctx.newPage();
+      await page.route("**/api/workspaces/cleanup-preview**", (r) =>
+        r.fulfill({ ...answer, contentType: "application/json" }),
+      );
+      await signInPage(page, s!.stateDir, s!.base, "/agents");
+      await page.waitForFunction(() =>
+        Boolean((window as never as { denShell?: unknown }).denShell),
+      );
+      await page.evaluate(
+        `import("/project-delete.js").then((m) => {
+          window.__del = m.deleteProject(${JSON.stringify(p.slug)}, { dir: ${JSON.stringify(p.dir)} });
+        })`,
+      );
+      await page.click('#pd-dlg button[value="ok"]');
+      await page.waitForSelector("#pd-directory[open]");
+      expect(await page.$('#pd-directory [data-pd="clean"]')).toBeNull();
+      expect(
+        await page.textContent('#pd-directory [data-pd="work"] li'),
+      ).toContain(await word(page, "dlg.wUnreadable"));
+      await page.click('#pd-directory[open] button[value="ok"]');
+      expect(await page.textContent('#pd-directory [data-pd="err"]')).toBe(
+        await word(page, "dlg.wNeedTick"),
+      );
+      expect(fs.existsSync(p.dir)).toBe(true);
+      expect(listed()).toContain(p.slug);
+      await ctx.close();
+    });
+
   it("shows no box when everything is pushed", async () => {
     if (!browser) return;
     const p = project({ clean: "pushed" });

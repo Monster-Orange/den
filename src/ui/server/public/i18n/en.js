@@ -1671,7 +1671,8 @@
     "dlg.wUnreadable": "Den couldn't check it, so it may hold unpushed work",
     "dlg.wNever": "branch {branch} was never pushed ({n} commits)",
     "dlg.wNever.one": "branch {branch} was never pushed ({n} commit)",
-    "dlg.wTick": "Delete unpushed work in: {names}",
+    "dlg.wTick": "Also delete this work, in: {names}",
+    "dlg.wLoose": "files in no repo: {names}",
     "dlg.wNeedTick": "Tick the box to delete this work, or press Keep.",
     "dlg.wCleanDir":
       "Checked just now: all work in this folder was pushed when this computer last fetched, {age}.",
