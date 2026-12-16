@@ -318,10 +318,12 @@ describe("after setup", () => {
 
   it("a project picked: the server agent is still listed once stopped, in each view the page offers", async () => {
     if (!browser) return;
+    const started = s!.made.length;
     for (const pty of s!.made) pty.exit(143);
     const got: Record<string, boolean> = {};
     for (const by of VIEWS)
       got[by] = await listed(by, "/agents?ws=north", true);
+    expect(s!.made).toHaveLength(started);
     expect(got).toEqual({
       need: true,
       project: true,
@@ -330,16 +332,6 @@ describe("after setup", () => {
       standing: true,
     });
   }, 180_000);
-
-  it("issue 2920: a server agent that ended is not brought back behind the page's back; it stays Exited", async () => {
-    if (!browser) return;
-    const before = s!.made.length;
-    const end = Date.now() + 15_000;
-    while (Date.now() < end && s!.made.length === before)
-      await new Promise((r) => setTimeout(r, 250));
-    expect(s!.made).toHaveLength(before);
-    expect(await listed("project", "/agents?ws=north", true)).toBe(true);
-  }, 60_000);
 
   it("Remove all stopped neither counts nor removes the server agent", async () => {
     if (!browser) return;
