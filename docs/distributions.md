@@ -4241,7 +4241,9 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   them; anything else dirty or staged stays as it was. The commit is
   signed with `agents.git.signing_key` when that is set (SSH,
   `ssh-keygen`); with no key it is unsigned. It never uses the person's
-  GPG key and never prompts. It pushes to the checkout branch's upstream
+  GPG key and never prompts. Its author name and email are the agents'
+  when set, else git's own for the repo or the person, else a
+  placeholder where git has none. It pushes to the checkout branch's upstream
   (`branch.<name>.remote` and `.merge`; `origin` and the same branch when
   unset). A push that fails (offline, rejected) keeps the commit. The next
   update check pushes it again, and the bell says it once. A pushed pin
@@ -5447,6 +5449,12 @@ commit exists (code `agent_unknown_signing_key`), GPG included, and
 while agents have no key (`agents:commit-key:<repo>`). With `agents.git.signing: off`, agents'
 commits and tags are unsigned, whatever the repo's config says, and an
 asked-for signature is refused; the name and email still apply.
+
+Commits Den makes itself (the pin commit after an update, managed files
+pull requests) follow the same rule for name and email, and use the
+placeholder `Den agents <den-agents@noreply.den.invalid>` only where git
+has none. These commits can carry the person's name and email, so only the
+signing key, never the email, tells them from the person's own.
 
 The key in force is `agents.git.signing_key`, else the install's own key
 once an agent start has made it. Den's own pin commits sign with the same

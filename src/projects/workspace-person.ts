@@ -6,9 +6,19 @@ import {
 
 export type WorkspaceVerb = "create" | "activate" | "deactivate" | "delete";
 
+export interface DeleteChoice {
+  deleteFiles?: boolean;
+  deleteUnpushed?: boolean;
+}
+
 export type WorkspaceAnswer =
   | { kind: "done"; json: Record<string, unknown> }
-  | { kind: "refused"; error: string }
+  | {
+      kind: "refused";
+      error: string;
+      code?: string;
+      unpushed?: Record<string, unknown[]>;
+    }
   | { kind: "unanswered" };
 
 export function workspacePersonRefusal(
@@ -24,6 +34,7 @@ export async function workspaceViaServer(
   verb: WorkspaceVerb,
   name: string,
   server: PersonServer,
+  choice: DeleteChoice = {},
 ): Promise<WorkspaceAnswer> {
   const call =
     verb === "create"
@@ -32,14 +43,27 @@ export async function workspaceViaServer(
         ? ([
             "DELETE",
             "/api/workspaces",
-            { name, cleanupDirectory: true },
+            {
+              name,
+              ...(choice.deleteFiles ? { cleanupDirectory: true } : {}),
+              ...(choice.deleteUnpushed ? { deleteUnpushed: true } : {}),
+            },
           ] as const)
         : (["POST", "/api/workspaces", { name, action: verb }] as const);
   try {
     const json = await throughServer(server, call[0], call[1], call[2]);
     return json === null ? { kind: "unanswered" } : { kind: "done", json };
   } catch (e) {
-    return { kind: "refused", error: (e as Error).message };
+    const err = e as Error & {
+      code?: string;
+      body?: { unpushed?: Record<string, unknown[]> };
+    };
+    return {
+      kind: "refused",
+      error: err.message,
+      ...(err.code ? { code: err.code } : {}),
+      ...(err.body?.unpushed ? { unpushed: err.body.unpushed } : {}),
+    };
   }
 }
 

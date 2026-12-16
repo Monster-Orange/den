@@ -21,6 +21,8 @@ import {
 } from "../../coach/coach-apply-routes.js";
 import { coachSettingsNow, createCoachWeb } from "../../coach/web.js";
 import { resolveAgentsDeps } from "../../agents/deps-cli.js";
+import { startOutbox } from "../../outbox/shared.js";
+import { healWorkspacesAtStart } from "./heal-at-start.js";
 import {
   healthCacheTtlMs,
   healthPollSeconds,
@@ -10562,21 +10564,12 @@ void CRASH_GATE.then(() => {
     } catch {
       /* empty */
     }
-    void import("../../shared/agents/heal-workspace.js").then(async (m) => {
-      const { isServerScope } =
-        await import("../../shared/agents/server-agent.js");
-      try {
-        const n = m.healRecordWorkspaces(
-          getStateDir(),
-          readWorkspacesFile().workspaces,
-          isServerScope,
-        );
-        if (n.length)
-          serverLog(`  Moved ${n.length} agent(s) to their project's new key`);
-      } catch {
-        /* empty */
-      }
-    });
+    void healWorkspacesAtStart(
+      getStateDir(),
+      () => readWorkspacesFile().workspaces,
+      serverLog,
+    );
+    startOutbox(() => resolveAgentsDeps(agentWebDeps()));
     const hubChecked = import("../../hub-link/hub-change.js")
       .then(async (m) => m.hubChangeAtStart(await m.defaultHubChangeDeps()))
       .then((r) => {

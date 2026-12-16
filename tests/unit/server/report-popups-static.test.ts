@@ -44,6 +44,12 @@ const OWN: {
     why: "the notice stack in the top layer; it is not a pop-up and builds none",
   },
   {
+    file: "packages/den-ui/src/suggestions-menu.js",
+    anchor: "p.el.",
+    mark: null,
+    why: "a list beside a text box that holds the focus in the box; it is not a pop-up and has no controls for Report",
+  },
+  {
     file: "src/ui/server/public/bell.js",
     anchor: "den-bell-ask",
     mark: null,

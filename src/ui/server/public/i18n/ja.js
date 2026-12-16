@@ -733,12 +733,31 @@
     "dlg.delRest":
       "次に、フォルダー、リポジトリ、エージェントの扱いを選びます。",
     "dlg.cliNext": "新しいデフォルトプロジェクト",
+    "dlg.wHead": "このコンピューターにしかない作業",
+    "dlg.wCommits": "未プッシュのコミット {n} 件",
+    "dlg.wFiles": "未コミットのファイル {n} 件",
+    "dlg.wStashes": "スタッシュ {n} 件",
+    "dlg.wUnreadable":
+      "Den が確認できなかったため、未プッシュの作業がある可能性があります",
+    "dlg.wNever": "ブランチ {branch} は一度もプッシュされていません（{n} コミット）",
+    "dlg.wTick": "この作業も削除する: {names}",
+    "dlg.wLoose": "どのリポジトリにも入っていないファイル: {names}",
+    "dlg.wNeedTick":
+      "この作業を削除するにはチェックを入れるか、「残す」を押してください。",
+    "dlg.wCleanDir":
+      "今確認しました: このフォルダーの作業はすべて、このコンピューターが最後にフェッチした {age}の時点でプッシュ済みです。",
+    "dlg.wCleanRepos":
+      "今確認しました: これらのリポジトリーの作業はすべて、このコンピューターが最後にフェッチした {age}の時点でプッシュ済みです。",
+    "dlg.wNoRepos": "今確認しました: このフォルダーに Git リポジトリーはありません。",
+    "dlg.wIgnored": "Git が無視しているファイル: {names}",
+    "dlg.wMore": "ほか {n} 件",
+    "dlg.wTrees": "未保存の作業がある連携ワークツリー {n} 件",
     "dlg.dirT": "フォルダーも削除しますか?",
     "dlg.dir":
-      "このマシンからプロジェクトのディレクトリも削除しますか?\n\n{dir}\n\nディレクトリ内のファイルはすべて削除されます。プッシュしていないコミットは失われます。",
+      "このマシンからプロジェクトのディレクトリも削除しますか?\n\n{dir}\n\nディレクトリ内のファイルはすべて削除されます。",
     "dlg.reposT": "リポジトリも削除しますか?",
     "dlg.devRepos":
-      "このマシンから開発用に管理しているリポジトリ {n} 個も削除しますか?\n\n{list}\n\nプッシュしていないコミットは失われます。",
+      "このマシンから開発用に管理しているリポジトリ {n} 個も削除しますか?\n\n{list}",
     "dlg.denRepos":
       "このプロジェクトだけが使う管理リポジトリ {n} 個も削除しますか?\n\n{list}\n\nほかのプロジェクトはこれらのクローンを使っていません。",
     "dlg.renameT": "プロジェクト名を変更",
@@ -1165,8 +1184,7 @@
     "set.server.update_check.d":
       "「新しいバージョン」の設定の出どころと、__DEN_TITLE__ が最後に新しいバージョンを確認した時刻と次の確認の時刻。",
     "set.ui.suFrom.user": "あなたの設定",
-    "set.ui.suFrom.dist":
-      "共有の設定から。次の起動で反映されます",
+    "set.ui.suFrom.dist": "共有の設定から。次の起動で反映されます",
     "set.ui.suFrom.default": "既定値: 確認",
     "set.ui.ucOff": "確認はオフです",
     "set.ui.ucNone": "まだ確認していません",
@@ -3620,6 +3638,11 @@
     "rs.bar": "{n} 件のエージェントがツールを読み込むために再起動が必要です。",
     "rs.barBtn": "{n} 件すべてを次の待機時に再起動",
     "rs.barBusy": "{total} 件中 {done} 件を再起動中…",
+    "rs.barJob": "{total} 件中 {done} 件を再起動中 ({n} 件はジョブを待機中)…",
+    "rs.load":
+      "Den はこのコンピューターの負荷が下がるのを待っています。再起動待ち: {n} 件。",
+    "rs.idle":
+      "{id}: 再起動の順番を待っています。同じ会話のまま再起動します。",
     "rs.allName": "エージェント",
     "rs.done": "{id}: 同じ会話のまま再起動しました。",
     "rs.timedOut":
@@ -3676,13 +3699,13 @@
       "__DEN_TITLE__ を {v} に更新できず、元に戻す処理も失敗しました: __DEN_TITLE__ {from} は起動しない可能性があります。{root} でバージョンを {from} に戻し、そこで npm install を実行してください。理由: {why}",
     "bell.m.noMaintainer":
       "この __DEN_TITLE__ のバージョンを管理する人がいないため、新しいリリースには追従しません",
-    "bell.m.teamMoved": "{who} がこの __DEN_TITLE__ を {v} に移しました",
+    "bell.m.teamMoved": "この __DEN_TITLE__ のバージョンが {v} になりました",
     "bell.m.teamMovedAsk":
-      "{who} がこの __DEN_TITLE__ を {v} に移しました。都合のよいときに更新を許可してください",
+      "この __DEN_TITLE__ のバージョンが {v} になりました。都合のよいときに更新を許可してください",
     "bell.m.settingsChanged":
-      "{who} がこの __DEN_TITLE__ の設定を変更しました。__DEN_TITLE__ の再起動が必要です",
+      "この __DEN_TITLE__ の設定が変更されました。__DEN_TITLE__ の再起動が必要です",
     "bell.m.settingsBlocked":
-      "{who} がこの __DEN_TITLE__ の設定を変更しましたが、__DEN_TITLE__ は取り込めませんでした: {why}",
+      "この __DEN_TITLE__ の設定が変更されました: {why}",
     "bell.m.updateFailed": "__DEN_TITLE__ を {v} に更新できませんでした: {why}",
     "bell.m.updateWaits":
       "__DEN_TITLE__ の {v} への更新は待機中です: __DEN_TITLE__ エージェントがあなたの許可を待っています",
@@ -4049,13 +4072,13 @@
     "co.im.editLabel": "追加する文章",
     "co.ap.done": "完了しました。{agent} は次の起動からこれに従います。",
     "co.ap.undo": "元に戻す",
-    "co.ap.undoFail": "元に戻せませんでした。ペルソナが変更された可能性があります。",
+    "co.ap.undoFail":
+      "元に戻せませんでした。ペルソナが変更された可能性があります。",
     "co.unap.w": "元に戻しています",
     "co.unap.done": "元に戻しました",
     "co.im.copy":
       "このペルソナのあなた用コピーを保存します。Den の更新でコピーは変わりません。",
-    "co.im.next":
-      "{agent} は次の起動からこれに従います。",
+    "co.im.next": "{agent} は次の起動からこれに従います。",
     "co.im.done.pending":
       "{when} に改善しました。数値が動いたかは次の実行でわかります。",
     "co.im.done.down":
@@ -5043,8 +5066,7 @@
     "setc.secrets.d":
       "Den がシークレットの解決に使う認証情報を、このマシンがどこから取得するかです。マシンごとの設定 (config/local/user.yml) で、表示されるのは取得元だけで、シークレットは表示されません。",
     "setc.server": "サーバー", // words-ok: the en string's own word, translated
-    "setc.server.d":
-      "このコンピューターの Den アプリ。",
+    "setc.server.d": "このコンピューターの Den アプリ。",
     "set.server.restart.d":
       "同じポートで Web サーバーを再起動します。エージェント、サービス、デプロイは動き続け、このページはその場で再接続します。__DEN_CLI__ web restart と同じです。", // words-ok: the en string's own word, translated
     "set.appearance.mode.d":
@@ -5289,9 +5311,9 @@
     "set.access.machine_name.d":
       "サインアウト中のページでのこのマシンの呼び名 (「<name> で動作」) です。ほかのコンピューターの人がどこでコマンドを実行すればよいかわかります。空欄の場合は短いホスト名を使います。",
     "set.agents.git_name.d":
-      "管理ファイルのプルリクエストなど、Den がエージェントのために作るコミットの名前。空: エージェントのコミットは、リポジトリまたは個人の git の名前のままです。",
+      "Den 自身が作るコミットとエージェントのコミットの名前。空: リポジトリまたは個人の git の名前のままです。",
     "set.agents.git_email.d":
-      "Den がエージェントのために作るコミットのメール。空: エージェントのコミットは、リポジトリまたは個人の git のメールのままで、エージェントの鍵で署名されます。",
+      "Den 自身が作るコミットとエージェントのコミットのメール。空: リポジトリまたは個人の git のメールのままで、エージェントの鍵で署名されます。",
     "set.access.pair.d":
       "GitHub を使わない場合やオフラインの場合: エッジのホスト名 1 つに対する一回限りのリンクと QR コードです (__DEN_CLI__ web login --host <name>)。",
     "set.access.test_installs_here.d":
