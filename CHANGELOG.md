@@ -4,17 +4,12 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.117] - unreleased
-
-### Added
-
-- A linked Den tells Hub which Hub personas it uses (issue 2364): each one's slug and version, and how many agents use it, sent at start and on each change. Hub needs its matching update to show it; until then Den tries again, at most hourly.
-
 ## [0.4.116] - unreleased
 
 
 ### Added
 
+- A linked Den tells Hub which Hub personas it uses (issue 2364): each one's slug and version, and how many agents use it, sent at start and on each change. Hub needs its matching update to show it; until then Den tries again, at most hourly.
 - den-ui 0.36.0 adds a suggestions menu (`suggestions-menu.js` and `.css`, issue 2763): a person types "/" as the first character of a text box and picks from a short list without leaving the box. The host gives it the rows, the text to put in and its own words; the kit narrows the rows as the person types, handles the arrow, Enter, Esc and Tab keys, keeps the focus in the box, opens above or below it and works on a phone and with a screen reader. Nothing in Den uses it yet.
 
 ### Fixed
