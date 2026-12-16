@@ -344,12 +344,29 @@ describe("issue 2536: services a stack takes in through include", () => {
     ).toEqual(["a", "db"]);
   });
 
-  it("a missing file and a loop of includes do not fail the stack", async () => {
-    expect(
-      await upNames({
-        "docker-compose.yml": `include:\n  - gone.yml\n  - loop.yml\n${own}`,
-        "loop.yml": `include:\n  - docker-compose.yml\nservices:\n${svc("l")}`,
-      }),
-    ).toEqual(["a", "l"]);
+  it("a missing file and a loop of includes do not fail the stack, and each file is read once", async () => {
+    const realFs = jest.requireActual("fs") as typeof import("fs");
+    const real = realFs.readFileSync;
+    const reads: string[] = [];
+    const spy = jest.spyOn(realFs, "readFileSync").mockImplementation(((
+      f: unknown,
+      ...rest: unknown[]
+    ) => {
+      reads.push(String(f));
+      return (real as (...a: unknown[]) => unknown)(f, ...rest);
+    }) as never);
+    try {
+      expect(
+        await upNames({
+          "docker-compose.yml": `include:\n  - gone.yml\n  - loop.yml\n${own}`,
+          "loop.yml": `include:\n  - docker-compose.yml\nservices:\n${svc("l")}`,
+        }),
+      ).toEqual(["a", "l"]);
+    } finally {
+      spy.mockRestore();
+    }
+    const count = (name: string) =>
+      reads.filter((f) => path.basename(f) === name).length;
+    expect([count("loop.yml"), count("docker-compose.yml")]).toEqual([1, 1]);
   });
 });
