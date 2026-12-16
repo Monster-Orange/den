@@ -74,7 +74,7 @@ export function checkHandoff(text: string): HandoffResult {
   }
   if (s.length > HANDOFF_HARD_MAX_CHARS)
     problems.push(
-      `The handoff is ${s.length} characters long, past the ${HANDOFF_HARD_MAX_CHARS} Den accepts. Cut it down: it is the next session's first prompt.`,
+      `The handoff is ${s.length} characters long, past the ${HANDOFF_HARD_MAX_CHARS} Den accepts. Cut it down: it is the first thing the next agent reads.`,
     );
   else if (s.length > HANDOFF_MAX_CHARS)
     warnings.push(
