@@ -1017,11 +1017,21 @@ async function run(args: string[], d: GateDeps): Promise<number> {
       if (!e) throw new Error(`the slot ${id} was ended while waiting`);
     }
     const box = e.box ? s.boxes().find((b) => b.name === e!.box) : undefined;
+    if (e.box && !box)
+      throw new Error(
+        `the test box ${e.box} is no longer set, so this run was not started; set the box again or ask for another`,
+      );
     const held = await waitForLoad(d, id, label);
     if (cancelled !== undefined) return cancelled;
     if (held === "gone")
       throw new Error(`the slot ${id} was ended while waiting`);
-    d.err(`gate: ${id} holds ${kind}${machineWords(e)}; running ${label}`);
+    d.err(
+      `gate: ${id} holds ${kind}${machineWords(e)}; running ${label}${
+        e.box
+          ? ` (only the browser is on box ${e.box}; the command runs on this machine)`
+          : ""
+      }`,
+    );
     const slotEnv: Record<string, string> = {
       [GATE_SLOT_ENV]: id,
       [GATE_SLOT_KIND_ENV]: kind,
