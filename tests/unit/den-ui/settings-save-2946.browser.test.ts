@@ -342,4 +342,48 @@ describe("issue 2946: one Save for the pane (mock v3)", () => {
       await p.unroute("**/api/settings");
     });
   });
+
+  it("after Save the pane keeps its scroll position", async () => {
+    await withPage(async (p) => {
+      await p.setViewportSize({ width: 1280, height: 700 });
+      await change(p, 3);
+      await close(p);
+      await asked(p);
+      await p.locator(`${PROMPT} [data-dk="cancel"]`).click();
+      await unasked(p);
+      await input(p).fill("0");
+      await input(p).blur();
+      await saveBtn(p).click();
+      await p.locator(`dialog[open] ${ROW}[data-dn-changed="error"]`).waitFor();
+      const next = String(Number(await input(p).evaluate((e: HTMLInputElement) => e.defaultValue)) + 2);
+      await input(p).fill(next);
+      await input(p).blur();
+      const top = () =>
+        input(p).evaluate((e: HTMLInputElement) => {
+          let n: HTMLElement | null = e.parentElement;
+          while (n && !(n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement;
+          return n ? n.scrollTop : -1;
+        });
+      await input(p).evaluate((e: HTMLInputElement) => {
+        let n: HTMLElement | null = e.parentElement;
+        while (n && !(n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement;
+        if (n) n.scrollTop = 400;
+      });
+      const before = await top();
+      expect(before).toBe(400);
+      const saved = savedEvent(p);
+      await saveBtn(p).click();
+      await saved;
+      await settled(p, next);
+      await p.evaluate(
+        () =>
+          new Promise<void>((r) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => requestAnimationFrame(() => r())),
+            ),
+          ),
+      );
+      expect(Math.abs((await top()) - before)).toBeLessThan(3);
+    });
+  });
 });

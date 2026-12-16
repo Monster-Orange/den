@@ -594,6 +594,12 @@ export function settingsShellHtml(spec) {
   });
 }
 
+function scrollerOf(el) {
+  let n = el;
+  while (n && !(n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement;
+  return n;
+}
+
 async function swapInto(body, html, paneId) {
   let inner = html;
   if (/class="dn-pane-body/.test(html)) {
@@ -1276,8 +1282,11 @@ function wireShell(o) {
       if (!r?.ok) return;
       html = await r.text();
     }
+    const scroller = scrollerOf(body);
+    const at = scroller ? scroller.scrollTop : 0;
     await swapInto(body, html, pane);
     after(body);
+    if (scroller && scroller.scrollTop !== at) scroller.scrollTop = at;
   }
   const sayOnce = (root) => {
     const lines = [...root.querySelectorAll(".dn-k-state[data-dn-said], .den-setrow-state[data-dn-said]")].map((st) => [st, st.dataset.dnSaid]);
