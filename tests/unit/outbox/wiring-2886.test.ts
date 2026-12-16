@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { createOutbox, type OutboxState, type Route } from "../../../src/outbox/outbox.js";
 import { outboxRoutes } from "../../../src/outbox/routes.js";
@@ -62,10 +63,12 @@ describe("a send goes through the outbox and its socket route while the switch i
 });
 
 describe("the server starts the one shared outbox (issue 2886)", () => {
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+  });
   it("startOutbox builds the shared instance for the state folder and one timer ticks it", () => {
     jest.useFakeTimers();
-    const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "outbox-start-"));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "outbox-start-"));
     const d = { stateDir: () => dir } as unknown as AgentsResolved;
     const before = jest.getTimerCount();
     startOutbox(() => d);
