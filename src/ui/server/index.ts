@@ -21,6 +21,7 @@ import {
 } from "../../coach/coach-apply-routes.js";
 import { coachSettingsNow, createCoachWeb } from "../../coach/web.js";
 import { resolveAgentsDeps } from "../../agents/deps-cli.js";
+import { startOutboxTicker } from "../../outbox/shared.js";
 import {
   healthCacheTtlMs,
   healthPollSeconds,
@@ -10293,6 +10294,7 @@ function sweepEdgeAccess(): void {
 }
 sweepEdgeAccess();
 setInterval(sweepEdgeAccess, EDGE_ACCESS_SWEEP_MS).unref();
+startOutboxTicker(() => resolveAgentsDeps(agentWebDeps()));
 
 try {
   if (dropStaleEnvTokenRecord({ stateDir: getStateDir() }))
