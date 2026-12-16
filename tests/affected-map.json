@@ -6317,6 +6317,7 @@
     },
     {
       "when": [
+        "src/agents/server-agent-screen.ts",
         "src/shared/agents/server-agent-problem.ts",
         "src/shared/agents/server-agent-started.ts",
         "src/shared/agents/server-agent.ts",
