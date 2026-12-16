@@ -197,7 +197,10 @@ describe("a fresh Den with no runtime", () => {
 describe("after setup", () => {
   let s: AgentsPageServer | null = null;
   beforeAll(async () => {
-    if (browser) s = await startAgentsPageServer();
+    if (browser)
+      s = await startAgentsPageServer({
+        userYml: "agents:\n  unasked_exit_window_minutes: 0\n",
+      });
   }, 60_000);
   afterAll(async () => {
     await closeBrowserSuite({
@@ -327,6 +330,16 @@ describe("after setup", () => {
       standing: true,
     });
   }, 180_000);
+
+  it("issue 2920: a server agent that ended is not brought back behind the page's back; it stays Exited", async () => {
+    if (!browser) return;
+    const before = s!.made.length;
+    const end = Date.now() + 15_000;
+    while (Date.now() < end && s!.made.length === before)
+      await new Promise((r) => setTimeout(r, 250));
+    expect(s!.made).toHaveLength(before);
+    expect(await listed("project", "/agents?ws=north", true)).toBe(true);
+  }, 60_000);
 
   it("Remove all stopped neither counts nor removes the server agent", async () => {
     if (!browser) return;
