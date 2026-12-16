@@ -47,8 +47,9 @@ const DENIED = {
     copy: true,
   },
 };
-const view = (findings: unknown[]) =>
+const view = (findings: unknown[], improved?: unknown) =>
   coachTabView({
+    improved,
     ok: true,
     settings: { enabled: true, findings: {} },
     report: {
@@ -89,6 +90,14 @@ describe("Coach findings: Improve and Tell", () => {
         improved: { at: W.to, was: 30, now: 12, moved: "down" },
       },
     ]);
+    expect(html).toContain('data-improved="down"');
+  });
+
+  it("still draws the improved list when the finding is gone", () => {
+    const html = view([], {
+      "denials:worker": { at: W.to, was: 30, now: 12, moved: "down" },
+    });
+    expect(html).toContain('data-note="coach-improved"');
     expect(html).toContain('data-improved="down"');
   });
 

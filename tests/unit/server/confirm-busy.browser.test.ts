@@ -477,7 +477,16 @@ describe("issue 1054: confirm actions show their wait on the button pressed", ()
       ["POST", { gate_slots: { priority_max: 0 } }],
       ["POST", { gate_slots: { priority_max: 1 } }],
     ]);
-    expect(await field.inputValue()).toBe("1");
+    await p.waitForFunction(
+      () =>
+        (
+          document.querySelector(
+            '[data-entry="server.gate_priority_max"] input',
+          ) as HTMLInputElement | null
+        )?.value === "1",
+      null,
+      { timeout: 20_000 },
+    );
     expect(await others(p)).toEqual([]);
     await p.context().close();
   }, 90_000);

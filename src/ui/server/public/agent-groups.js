@@ -9,9 +9,8 @@ const esc = (s) =>
       ],
   );
 
-export function toolsStale(r) {
+export function staleKind(r) {
   if (r?.kind !== "agent") return null;
-  if (r.toolsRestarting) return "restarting";
   if (r.state !== "running" && r.state !== "stopping") return null;
   if (Array.isArray(r.mcpFailed) && r.mcpFailed.length) return "failed";
   const sx = r.mcpStale;
@@ -21,9 +20,16 @@ export function toolsStale(r) {
   return null;
 }
 
+export function toolsStale(r) {
+  if (r?.kind !== "agent") return null;
+  if (r.toolsRestarting) return "restarting";
+  const k = staleKind(r);
+  return k && r.restartQueued ? "queued" : k;
+}
+
 export function toolsRestartHtml(r, t) {
   const why = toolsStale(r);
-  return why && why !== "restarting" ? toolsRestartButton(r, t) : "";
+  return why && why !== "restarting" && why !== "queued" ? toolsRestartButton(r, t) : "";
 }
 
 export function toolsRestartButton(r, t) {
