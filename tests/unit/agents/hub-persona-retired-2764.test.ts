@@ -7,7 +7,11 @@ import {
   resumeAgent,
 } from "../../../src/agents/lifecycle-cli.js";
 import { relaunchAgent } from "../../../src/agents/relaunch-cli.js";
-import { agentFilesDir } from "../../../src/shared/agents/records.js";
+import {
+  agentFilesDir,
+  readRecord,
+  writeRecord,
+} from "../../../src/shared/agents/records.js";
 import { syncHubPersonas } from "../../../src/hub-link/hub-personas.js";
 import { cmdAgents } from "../../../src/ui/cli/agents-command.js";
 import { cleanupRigs, rig, type Rig } from "./helpers/rig.js";
@@ -122,6 +126,27 @@ describe("2764: a retired Hub persona", () => {
     const args = r.made[1].args;
     const said = args[args.indexOf("--append-system-prompt") + 1];
     expect(said.includes("SCRIBE-ONE")).toBe(true);
+  });
+
+  it("holds an agent saved before Den recorded the Hub id", async () => {
+    const r = await started();
+    expect(await stop(r)).toBe(0);
+    const { personaHubTag: _t, ...old } = readRecord(r.stateDir, "hub.scribe")!;
+    writeRecord(r.stateDir, old);
+    await sync(r, { personas: [], retired: [GONE] });
+    await expect(
+      resumeAgent(resolveAgentsDeps(r.deps), "hub.scribe"),
+    ).rejects.toMatchObject(RETIRED);
+  });
+
+  it("does not hold an older agent while another persona is offered under the name", async () => {
+    const r = await started();
+    expect(await stop(r)).toBe(0);
+    const { personaHubTag: _t, ...old } = readRecord(r.stateDir, "hub.scribe")!;
+    writeRecord(r.stateDir, old);
+    await sync(r, { personas: [ROW], retired: [{ ...GONE, id: "id-other" }] });
+    await resumeAgent(resolveAgentsDeps(r.deps), "hub.scribe");
+    expect(r.made.length).toBe(2);
   });
 
   it("does nothing different when Hub sends no retired list", async () => {

@@ -272,12 +272,17 @@ export function isRetiredFromHub(
   personaId: string,
   tag: string | undefined,
 ): boolean {
-  const offered = readJson<{ retired?: HubRetired[] } | null>(
-    offersFile(stateDir),
-    null,
+  const offered = readJson<{
+    personas?: HubOffer[];
+    retired?: HubRetired[];
+  } | null>(offersFile(stateDir), null);
+  const named = (offered?.retired ?? []).filter(
+    (r) => hubPersonaId(r.slug) === personaId,
   );
-  return (offered?.retired ?? []).some(
-    (r) => hubPersonaId(r.slug) === personaId && idTag(r) === `.${tag}`,
+  if (tag) return named.some((r) => idTag(r) === `.${tag}`);
+  return (
+    named.length > 0 &&
+    !(offered?.personas ?? []).some((o) => hubPersonaId(o.slug) === personaId)
   );
 }
 
