@@ -1829,13 +1829,14 @@ export function settingsShellProblems(shell, kinds) {
   const bodyPanes = [];
   for (const b of shell.querySelectorAll(".dn-pane-body")) {
     if (b.hasAttribute("data-dn-load") || b.hasAttribute("data-dn-lazy")) continue;
-    for (const c of [...b.children].flatMap((n) => (n.matches(".dn-k-morebox") ? [...n.children] : [n]))) {
+    const rowsOf = (n) => (n.matches(".dn-k-morebox, [data-react-row]") ? [...n.children].flatMap(rowsOf) : [n]);
+    for (const c of [...b.children].flatMap(rowsOf)) {
       if (c.matches(".dn-k-morebtn, .dn-k-gh")) continue;
       if (c.matches("[data-dn-body]")) {
         bodyPanes.push(c.getAttribute("data-dn-body"));
         continue;
       }
-      if (c.matches(".dn-notice")) continue;
+      if (c.matches(".dn-notice, [data-react-pane]")) continue;
       if (!c.matches("[data-dn-row]") || !kinds.includes(c.getAttribute("data-dn-row")))
         bad.push(`pane "${b.closest(".dn-pane")?.dataset.pane}": a row that is not a kit row kind: <${c.tagName.toLowerCase()} class="${c.className}">`);
     }
