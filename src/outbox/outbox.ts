@@ -187,6 +187,7 @@ const placeWaiting = async (c: Ctx, agent: string, id: string): Promise<void> =>
       m.handovers = 1;
       m.handedAt = c.now();
       m.state = "handed";
+      delete m.detail;
     });
     const res = await attempt(route, agent, msg);
     if (res === "unknown") return;
