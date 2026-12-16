@@ -35,6 +35,11 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/cli/up-after-setup-2777.integration.test.ts": [
+      "src/startup/cli/managed-setup-mark.ts",
+      "src/startup/cli/up-exit-guard.ts",
+      "src/startup/cli/services-cli.ts"
+    ],
     "tests/unit/server/restart-all-queued-2878.browser.test.ts": [
       "src/ui/server/public/agents-bar.js",
       "src/ui/server/public/agents-page.js",
@@ -4605,6 +4610,15 @@
     {
       "when": ["src/shared/cli/table.ts"],
       "run": ["tests/unit/cli/table.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/startup/cli/managed-setup-mark.ts",
+        "src/startup/cli/services-cli.ts",
+        "src/startup/cli/up-exit-guard.ts"
+      ],
+      "run": ["tests/unit/cli/up-after-setup-2777.integration.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
