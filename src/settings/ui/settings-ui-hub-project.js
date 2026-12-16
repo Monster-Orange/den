@@ -2365,6 +2365,9 @@ async function rotPut(ctx, body, pressed) {
 }
 
 let rotFor = null;
+window.addEventListener("den:settings-discarded", () => {
+  rotFor = null;
+});
 
 const ROT_KEY_EN = Object.fromEntries(ROT_KEYS);
 const ROT_OPTS = {

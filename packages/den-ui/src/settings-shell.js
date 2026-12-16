@@ -1029,10 +1029,12 @@ function wireShell(o) {
     syncFooter();
     return ok;
   }
-  function discard() {
+  async function discard() {
     pending.clear();
+    window.dispatchEvent(new CustomEvent("den:settings-discarded"));
     const d = dlgEl();
     if (d) settleFields(d, false);
+    if (d?.querySelector("[data-dn-apply]")) await redrawPane();
     syncFooter();
   }
   const onFootClick = (e) => {
