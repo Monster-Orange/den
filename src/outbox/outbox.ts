@@ -56,6 +56,7 @@ export type Route = {
   handOver(agent: string, id: string, text: string, incarnation?: string): Promise<HandOver>;
   seen(agent: string, id: string): Promise<boolean>;
   copies?(agent: string, id: string): Promise<number>;
+  queued?(agent: string, id: string): Promise<boolean>;
 };
 
 export type OutboxOptions = {
@@ -287,6 +288,7 @@ const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => 
     return;
   }
   if (route?.canConfirm) await noteBlockedBy(c, agent, id);
+  if (route?.queued && (await route.queued(agent, id))) return;
   if (route && !route.canConfirm) {
     c.book.patch(agent, id, (m) => void (m.state = "sent-not-confirmed"));
     return;
@@ -297,6 +299,19 @@ const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => 
     return;
   }
   await sendAgain(c, agent, msg, route);
+};
+
+const shareDetail = async (c: Ctx, agent: string): Promise<void> => {
+  const open = c.book.status(agent).filter((m) => m.state === "waiting" || m.state === "handed");
+  const head = open[0];
+  if (!head) return;
+  for (const m of open.slice(1)) {
+    if (m.state !== "waiting" || m.detail === head.detail) continue;
+    c.book.patch(agent, m.id, (x) => {
+      if (head.detail === undefined) delete x.detail;
+      else x.detail = head.detail;
+    });
+  }
 };
 
 const auditCopies = async (c: Ctx, agent: string, watchMs: number): Promise<void> => {
@@ -439,6 +454,7 @@ export const createOutbox = (opts: OutboxOptions) => {
     const going = running.get(agent);
     if (going) return going;
     const p = run(agent)
+      .then(() => shareDetail(c, agent))
       .then(() => auditCopies(c, agent, opts.watchCopiesMs ?? DEFAULT_WATCH_COPIES_MS))
       .then(() => keep.prune(agent))
       .finally(() => void running.delete(agent));

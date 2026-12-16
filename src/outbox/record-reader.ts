@@ -44,3 +44,15 @@ export const recordCountId = (file: string, id: string): number => {
 };
 
 export const recordHasId = (file: string, id: string): boolean => recordCountId(file, id) > 0;
+
+export const recordQueuedId = (file: string, id: string): boolean => {
+  if (!id) return false;
+  const text = tail(file);
+  if (text === null) return false;
+  const re = marker(id);
+  return text.split("\n").some((line) => {
+    if (!line.includes("[den:") || !inOwnQueue(line)) return false;
+    re.lastIndex = 0;
+    return re.test(line);
+  });
+};

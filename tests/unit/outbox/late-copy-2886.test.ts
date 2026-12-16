@@ -117,3 +117,53 @@ describe("a late first copy after the second was typed is noticed (issue 2886, t
     expect(looks).toBe(0);
   });
 });
+
+describe("an id the agent took into its own queue is not a failure of the route (issue 2886, trial busy)", () => {
+  const busy = () => {
+    const taken = { v: true }; const read = { v: false }; const sent: string[] = []; const typed: string[] = [];
+    const socket: Route = { id: "socket", canConfirm: true, ready: async () => true, handOver: async (_a, id) => (sent.push(id), { ok: true }), seen: async () => read.v, queued: async () => taken.v };
+    const typing: Route = { id: "typing", canConfirm: false, ready: async () => true, handOver: async (_a, id) => (typed.push(id), { ok: true }), seen: async () => false };
+    return { taken, read, sent, typed, ...setup([socket, typing]) };
+  };
+  it("past the confirm time it is not sent again, the socket stays in, and the message stays handed", async () => {
+    const { o, t, sent, typed } = busy();
+    const id = o.send(A, "one", FROM); await o.tick(A);
+    t.t += CONFIRM * 5; await o.tick(A);
+    expect(o.status(A)[0]).toMatchObject({ state: "handed", handovers: 1, route: "socket" });
+    expect(typed).toEqual([]);
+    expect(o.brokenRoutes(A)).toEqual([]);
+    expect(sent).toHaveLength(1);
+    expect(id).toBeTruthy();
+  });
+  it("the next messages go by the socket too, and each is delivered when the agent reads them", async () => {
+    const { o, t, sent, typed, read } = busy();
+    o.send(A, "one", FROM); await o.tick(A);
+    t.t += CONFIRM * 5; await o.tick(A);
+    o.send(A, "two", FROM); await o.tick(A);
+    expect(sent).toHaveLength(1);
+    read.v = true; await o.tick(A); await o.tick(A);
+    expect(o.status(A).map((m) => m.state)).toEqual(["delivered", "delivered"]);
+    expect(sent).toHaveLength(2);
+    expect(typed).toEqual([]);
+  });
+  it("an id that is not even in the agent's queue after the confirm time still goes by the next route", async () => {
+    const { o, t, typed, taken } = busy();
+    taken.v = false;
+    o.send(A, "one", FROM); await o.tick(A);
+    t.t += CONFIRM + 1; await o.tick(A);
+    expect(typed).toHaveLength(1);
+  });
+});
+
+describe("every message that waits shows why (issue 2886, trial dialog-stuck)", () => {
+  it("the ones behind the first carry the same detail, and lose it when the first is placed", async () => {
+    let why: string | undefined = "agent-waiting-on-person";
+    const typing: Route = { id: "typing", canConfirm: false, ready: async () => !why, blocked: async () => why, handOver: async () => ({ ok: true }), seen: async () => false };
+    const { o } = setup([typing]);
+    o.send(A, "one", FROM); o.send(A, "two", FROM); o.send(A, "three", FROM);
+    await o.tick(A);
+    expect(o.status(A).map((m) => m.detail)).toEqual(["agent-waiting-on-person", "agent-waiting-on-person", "agent-waiting-on-person"]);
+    why = undefined; await o.tick(A);
+    expect(o.status(A).map((m) => m.detail)).toEqual([undefined, undefined, undefined]);
+  });
+});

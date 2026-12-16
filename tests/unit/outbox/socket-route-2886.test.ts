@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
-import { recordCountId, recordHasId } from "../../../src/outbox/record-reader.js";
+import { recordCountId, recordHasId, recordQueuedId } from "../../../src/outbox/record-reader.js";
 import { locateSession } from "../../../src/outbox/session-files.js";
 import { socketRoute, type SocketDeps } from "../../../src/outbox/socket-route.js";
 
@@ -173,5 +173,20 @@ describe("a line in Claude Code's own queue is not a delivery (issue 2886, trial
   });
   it("a dequeue or remove entry does not count either", () => {
     expect(recordHasId(rec([{ type: "queue-operation", operation: "dequeue", content: "[den:m1] hi" }]), "m1")).toBe(false);
+  });
+});
+
+describe("is an id in the agent's own queue (issue 2886, trial busy)", () => {
+  it("true for an enqueue entry only, false for a user message, nothing, or a longer id", () => {
+    const f = (lines: object[]) => {
+      const p = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "enq-")), "r.jsonl");
+      fs.writeFileSync(p, lines.map((l) => JSON.stringify(l)).join("\n"));
+      return p;
+    };
+    const enq = { type: "queue-operation", operation: "enqueue", content: "[den:m1] hi" };
+    expect(recordQueuedId(f([enq]), "m1")).toBe(true);
+    expect(recordQueuedId(f([enq]), "m10")).toBe(false);
+    expect(recordQueuedId(f([{ type: "user", message: { content: "[den:m1] hi" } }]), "m1")).toBe(false);
+    expect(recordQueuedId(path.join(os.tmpdir(), "none-xyz"), "m1")).toBe(false);
   });
 });
