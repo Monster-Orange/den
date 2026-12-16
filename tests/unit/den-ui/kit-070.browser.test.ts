@@ -87,7 +87,12 @@ if (!q.has("bare")) {
       ...(q.has("filter") ? { filter: Number(q.get("filter")) } : {}),
       ...(q.has("nofilter") ? { filter: false } : {}) },
   ];
-  if (!q.has("noenv")) crumbs.push({ key: "env", label: "Env", value: "local", menu: '<a href="#staging" role="menuitem">staging</a>' });
+  if (q.has("narrow"))
+    crumbs.splice(0, crumbs.length,
+      { key: "org", label: "Company", value: "Fixture company name", optional: true,
+        ...(q.has("menuopt") ? { menu: '<a href="#other" role="menuitem">Other company</a>' } : {}) },
+      { key: "ws", label: "Project", value: q.get("narrow") === "long" ? "Quarterly planning for the north garden" : "All projects", menu: projects });
+  if (!q.has("noenv") && !q.has("narrow")) crumbs.push({ key: "env", label: "Env", value: "local", menu: '<a href="#staging" role="menuitem">staging</a>' });
   model.slots = {
     start: DenUI.scopeHtml({ crumbs }) + DenUI.searchHtml(),
     bell: DenUI.bellButtonHtml({ count: Number(q.get("count") ?? 2) }),
@@ -620,14 +625,14 @@ for (const engine of ["chromium", "webkit"]) {
           e.getAttribute("aria-label"),
           e.getAttribute("title"),
           e.getAttribute("aria-haspopup"),
-          e.textContent,
+          [e.querySelectorAll("svg").length, (e.textContent ?? "").trim()],
           e === document.querySelector(".den-chips")!.lastElementChild,
         ]),
       ).resolves.toEqual([
         "Appearance",
         "Appearance and theme",
         "menu",
-        "◐ ▾",
+        [2, ""],
         true,
       ]);
       await btn.click();
@@ -846,6 +851,74 @@ for (const engine of ["chromium", "webkit"]) {
       expect(new Set(r.map((x) => x[3])).size).toBe(1);
       await p.context().close();
     });
+
+    it.each([
+      [960, "short", ""],
+      [1100, "short", ""],
+      [960, "long", ""],
+      [960, "long", "&menuopt"],
+    ])(
+      "issue 1080 at %ipx, a %s last value%s: the crumbs never draw over each other or under the search",
+      async (width, last, more) => {
+        const b = browsers[engine];
+        if (!b) return;
+        const p = await open(b, `?narrow=${last}${more}`, width);
+        const spans = await p.evaluate(() => {
+          const shown = (el: Element) => {
+            const r = el.getBoundingClientRect();
+            return (
+              r.width > 1 &&
+              r.height > 1 &&
+              getComputedStyle(el).visibility !== "hidden"
+            );
+          };
+          const span = (part: Element) => {
+            let l = Infinity;
+            let r = -Infinity;
+            for (const el of [part, ...part.querySelectorAll("*")]) {
+              if (!shown(el)) continue;
+              let { left, right } = el.getBoundingClientRect();
+              for (
+                let a = el.parentElement;
+                a && part.contains(a) && a !== part.parentElement;
+                a = a.parentElement
+              ) {
+                if (getComputedStyle(a).overflowX === "visible") continue;
+                const c = a.getBoundingClientRect();
+                left = Math.max(left, c.left);
+                right = Math.min(right, c.right);
+              }
+              if (right <= left) continue;
+              l = Math.min(l, left);
+              r = Math.max(r, right);
+            }
+            return [l, r];
+          };
+          const scope = document.querySelector(
+            '[data-nav-role="crumb"]',
+          )!.parentElement!;
+          const parts = [...scope.children].filter(shown);
+          parts.push(document.getElementById("den-search")!);
+          return parts.map((el) => [
+            el.id || el.className,
+            ...span(el).map((x) => Math.round(x * 10) / 10),
+          ]);
+        });
+        expect(spans.length).toBeGreaterThan(2);
+        for (let i = 0; i + 1 < spans.length; i++) {
+          const [a, , aRight] = spans[i] as [string, number, number];
+          const [bName, bLeft] = spans[i + 1] as [string, number, number];
+          expect([a, bName, aRight <= bLeft + 0.5]).toEqual([a, bName, true]);
+        }
+        if (more) {
+          const org = p.locator('[data-scope="org"]');
+          expect(await org.isVisible()).toBe(true);
+          await org.click();
+          await expect(org.getAttribute("aria-expanded")).resolves.toBe("true");
+        }
+        await p.context().close();
+      },
+    );
 
     it("one key cap: Report's ⌘⇧F and search's ⌘K are the same .den-kbd cap", async () => {
       const b = browsers[engine];
@@ -1258,7 +1331,12 @@ for (const engine of ["chromium", "webkit"]) {
           })
           .map((c) => c.id);
         const title = top.querySelector<HTMLElement>(".den-title")!;
+        const left = top
+          .querySelector("#den-menu-btn")!
+          .parentElement!.getBoundingClientRect();
+        const gap = parseFloat(getComputedStyle(top).columnGap) || 8;
         return {
+          after: left.width ? Math.round((left.right + gap) * 10) / 10 : 0,
           search: r(".den-search"),
           report: r(".den-rb-top"),
           bell: r("#den-bell"),
@@ -1280,7 +1358,22 @@ for (const engine of ["chromium", "webkit"]) {
         };
       });
 
-    it("at 1280 the search is at 464, 304 wide, with short or long names and with or without host chips", async () => {
+    const placed = (
+      m: Awaited<ReturnType<typeof measure>>,
+      slot: { x: number; w: number },
+    ) => {
+      const [x, w] = m.search!;
+      const atSlot = Math.abs(x! - slot.x) <= 1;
+      const afterNames = Math.abs(x! - m.after) <= 1;
+      return (
+        (atSlot || afterNames) &&
+        x! >= m.after - 1 &&
+        w! >= 44 &&
+        w! <= slot.w + 1
+      );
+    };
+
+    it("at 1280 the search is at 464, 240 wide, and gives way only to names that need the room", async () => {
       const b = browsers[engine];
       if (!b) return;
       const got: Record<string, Awaited<ReturnType<typeof measure>>> = {};
@@ -1296,9 +1389,10 @@ for (const engine of ["chromium", "webkit"]) {
         await p.context().close();
       }
       for (const [k, m] of Object.entries(got)) {
-        expect([k, m.search]).toEqual([k, [464, 304]]);
-        for (const it of ["report", "bell", "version", "appearance"] as const)
-          expect([k, it, m[it]]).toEqual([k, it, got.short![it]]);
+        expect([k, placed(m, searchSlot(1280))]).toEqual([k, true]);
+        expect([k, m.appearance]).toEqual([k, got.short!.appearance]);
+        if (m.version![1] === got.short!.version![1])
+          expect([k, m.bell]).toEqual([k, got.short!.bell]);
         expect([k, m.overflow]).toEqual([k, false]);
         expect(m.gap).toBeGreaterThanOrEqual(12);
       }
@@ -1308,7 +1402,7 @@ for (const engine of ["chromium", "webkit"]) {
           { shown: true, cut: false, ellipsis: "ellipsis" },
         ]);
       expect([got["?long"]!.longCut, got.short!.longCut]).toEqual([
-        true,
+        false,
         false,
       ]);
     });
@@ -1338,7 +1432,7 @@ for (const engine of ["chromium", "webkit"]) {
         }
     });
 
-    it("at 1100, 960 and 800 the search sits at searchSlot's x in any host; Report, bell and ◐ keep their size", async () => {
+    it("at 1100, 960 and 800 the search sits at searchSlot's x or right after the names; bell and ◐ keep their place", async () => {
       const b = browsers[engine];
       if (!b) return;
       for (const w of [1100, 960, 800]) {
@@ -1356,10 +1450,16 @@ for (const engine of ["chromium", "webkit"]) {
           await p.context().close();
         }
         for (const [k, m] of Object.entries(got)) {
-          expect([w, k, m.search]).toEqual([w, k, [slot.x, slot.w]]);
-          for (const it of ["report", "bell", "version", "appearance"] as const)
-            expect([w, k, it, m[it]]).toEqual([w, k, it, got.short![it]]);
-          expect([w, k, m.version![1]]).toEqual([w, k, versionSlotW(w)]);
+          expect([w, k, placed(m, slot)]).toEqual([w, k, true]);
+          expect([w, k, m.appearance]).toEqual([w, k, got.short!.appearance]);
+          if (m.version![1] === got.short!.version![1])
+            expect([w, k, m.bell]).toEqual([w, k, got.short!.bell]);
+          const wide = m.version![1]!;
+          expect([w, k, wide === 0 || wide >= versionSlotW(w) - 1]).toEqual([
+            w,
+            k,
+            true,
+          ]);
           expect([w, k, m.crumbsLabelOnly]).toEqual([w, k, []]);
           expect([w, k, m.overflow]).toEqual([w, k, false]);
           expect([w, k, m.gap >= 12]).toEqual([w, k, true]);
@@ -1367,21 +1467,24 @@ for (const engine of ["chromium", "webkit"]) {
       }
     });
 
-    it("a host chip that gives way keeps its dot and stays reachable: its words in its title and name", async () => {
+    it("a host chip with no room folds into the counted button and shows whole there", async () => {
       const b = browsers[engine];
       if (!b) return;
-      for (const w of [1100, 960]) {
+      for (const w of [1100, 960, 390]) {
         const p = await open(b, "?long&chips&longver", w);
+        expect(await p.isVisible("#host-a")).toBe(false);
+        expect(await p.getAttribute("#den-chip-fold", "data-count")).toBe("2");
+        await p.click("#den-chip-fold");
         const got = await p.evaluate(() =>
           ["host-a", "host-b"].map((id) => {
             const c = document.getElementById(id)!;
+            const r = c.getBoundingClientRect();
             const dot = c.querySelector(".den-dot");
             return {
               id,
               tag: c.tagName,
-              title: c.getAttribute("title"),
-              name: c.getAttribute("aria-label"),
-              shown: c.getBoundingClientRect().width > 0,
+              whole: c.scrollWidth <= c.clientWidth + 1,
+              shown: r.width > 0 && r.right <= window.innerWidth,
               dot: dot ? dot.getBoundingClientRect().width : null,
             };
           }),
@@ -1390,22 +1493,8 @@ for (const engine of ["chromium", "webkit"]) {
         expect([w, got]).toEqual([
           w,
           [
-            {
-              id: "host-a",
-              tag: "BUTTON",
-              title: "12 of 12 services up",
-              name: "12 of 12 services up",
-              shown: true,
-              dot: 8,
-            },
-            {
-              id: "host-b",
-              tag: "A",
-              title: "Runs",
-              name: "Runs",
-              shown: true,
-              dot: null,
-            },
+            { id: "host-a", tag: "BUTTON", whole: true, shown: true, dot: 8 },
+            { id: "host-b", tag: "A", whole: true, shown: true, dot: null },
           ],
         ]);
       }

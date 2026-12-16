@@ -280,14 +280,14 @@ export const AGENT_ROWS = [
       key: "name",
       label: "Agents' commit name",
       description:
-        "The name on commits Den makes for the agents, such as the managed files pull requests. Empty: Den's own.",
+        "The name on commits Den makes itself and on agents' commits. Empty: they keep the git name of the repo or the person.",
       keywords: ["agents", "git", "commit", "author", "name", "identity"],
     },
     {
       key: "email",
       label: "Agents' commit email",
       description:
-        "The no-reply email on commits Den makes for the agents. Never a person's own address. Empty: Den's own.",
+        "The email on commits Den makes itself and on agents' commits. Empty: they keep the git email of the repo or the person, and the agents' key still signs them.",
       keywords: ["agents", "git", "commit", "author", "email", "identity"],
     },
   ].map((r) => ({

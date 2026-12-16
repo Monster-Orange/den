@@ -156,6 +156,7 @@ export function buildScopeMenuModel(scope, data, t = enT, locale) {
     items,
     names: Object.keys(data?.workspaces ?? {}),
     pinProject: one ?? null,
+    isDefault: !!one && one === focusName(data),
     colour: one ? projectColour(data, one) : null,
     colours: projectColours(data),
     pinImplicit: !!one && !multi && scope?.scope !== one,

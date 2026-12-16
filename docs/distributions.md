@@ -4224,7 +4224,9 @@ folder, project? }`, the held action `agent_folder`): a repo of the
   them; anything else dirty or staged stays as it was. The commit is
   signed with `agents.git.signing_key` when that is set (SSH,
   `ssh-keygen`); with no key it is unsigned. It never uses the person's
-  GPG key and never prompts. It pushes to the checkout branch's upstream
+  GPG key and never prompts. Its author name and email are the agents'
+  when set, else git's own for the repo or the person, else a
+  placeholder where git has none. It pushes to the checkout branch's upstream
   (`branch.<name>.remote` and `.merge`; `origin` and the same branch when
   unset). A push that fails (offline, rejected) keeps the commit. The next
   update check pushes it again, and the bell says it once. A pushed pin
@@ -5420,14 +5422,22 @@ gh ssh-key add ~/.ssh/den_agents.pub --type signing --title "Den agents"
 Setting up a machine account for agents, and giving one agent its own:
 [agents-machine-account.md](agents-machine-account.md).
 
-An agent's commits carry the agents' own name and email, never yours:
-`agents.github.name` and `.email`, else `agents.git`'s, else Den's agents
-identity. An agent's git refuses a signature with any other key before the
+An agent's commits are signed with the agents' key. Their name and email are
+`agents.github.name` and `.email`, else `agents.git`'s; where none is set,
+git's own name and email for the repo or the person are kept, so GitHub shows
+the commit as Verified when the agents' key is on the person's account. An
+agent's git refuses a signature with any other key before the
 commit exists (code `agent_unknown_signing_key`), GPG included, and
 `<cli> doctor` warns about a repo whose own config turns commit signing on
 while agents have no key (`agents:commit-key:<repo>`). With `agents.git.signing: off`, agents'
 commits and tags are unsigned, whatever the repo's config says, and an
 asked-for signature is refused; the name and email still apply.
+
+Commits Den makes itself (the pin commit after an update, managed files
+pull requests) follow the same rule for name and email, and use the
+placeholder `Den agents <den-agents@noreply.den.invalid>` only where git
+has none. These commits can carry the person's name and email, so only the
+signing key, never the email, tells them from the person's own.
 
 The key in force is `agents.git.signing_key`, else the install's own key
 once an agent start has made it. Den's own pin commits sign with the same

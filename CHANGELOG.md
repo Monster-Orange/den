@@ -4,7 +4,43 @@ All notable changes to Den are documented here. Each release lists the
 config and manifest changes a distribution must make to move to it under
 **Migrations**.
 
-## [0.4.114] - unreleased
+## [0.4.116] - unreleased
+
+
+### Added
+
+- When the socket route is on (`outbox.socket_route`, off by default), a message the person declines at Claude Code's held-message box, or pulls back into the input, now fails with the reason `declined` or `taken-back` and is never typed instead, and an agent that sent it is told by a typed notice (issue 2886). Nothing changes while the switch is off.
+- Messages to agents get a second route (issue 2886, step B): Den can hand a message to an agent's own session socket and read the agent's record for the message id. The socket route is off by default; turn it on with `den config outbox.socket_route=true`. A message not seen in the record after 2 minutes is sent again by typing, marked `[den:<id> again]`, and Den counts a late first copy. Nothing in Den sends through the queue yet, so no one sees a change.
+- den-ui 0.36.0 adds a suggestions menu (`suggestions-menu.js` and `.css`, issue 2763): a person types "/" as the first character of a text box and picks from a short list without leaving the box. The host gives it the rows, the text to put in and its own words; the kit narrows the rows as the person types, handles the arrow, Enter, Esc and Tab keys, keeps the focus in the box, opens above or below it and works on a phone and with a screen reader. Nothing in Den uses it yet.
+
+### Changed
+
+- The top bar shows company and project names in full (issue 2749). The search box is narrower and gives way to them, the small-caps labels go before any name is cut, and on a phone the names have their own line. The default project is marked "(default)". Crumbs no longer draw over each other on a narrow window (issue 1080). Nothing in the bar is cut: status chips with no room fold into one button with a count, a version that does not fit moves to the side menu, and a squeezed search shows its icon alone.
+
+### Fixed
+
+- The Coach page draws the list of improved findings again when an improved finding is no longer in the findings list (issue 2907). It had drawn nothing since a private helper was left out of the page's imports.
+- A GitHub watch no longer tells an agent 19 to 27 minutes late (issue 2918). Den looked at GitHub and told agents in one chain, so one agent that was slow to take its notice held up every other watch and notice behind it. Looking and telling now run apart: a slow agent delays only its own notices, notices to one agent still go one at a time and in order, and one watch is never told twice.
+- An agent could start with another persona's instructions when Hub later served a different persona under the same short name and version (issue 2834). Den kept the old text. It now keeps each persona's text by its Hub id, checks that a fetched text is the listed persona's (same id and version), and moves an agent to a newer version only when it is the same persona. An agent that started before this change moves only if its saved text is the one Hub offers now; otherwise it keeps its own text until it is started fresh. One that has no text under the new name yet is held with a note that Den can't reach Hub, and starts once Hub answers.
+- The Agents page's Project view now keeps a project that has no running agents, with its heading and a count of 0 (issue 2888).
+- In the Agents list, a stopped or pinned agent's name is never cut. A stopped row wraps by its real width: the mark, the time and the buttons share a second line at the right edge (issue 2890).
+- Deleting a project now keeps its files unless the person says otherwise (issue 2871). In the folder and repos pop-ups, Keep is the default: the filled button, focused when the pop-up opens, so Enter and Escape both keep the files. Delete is outlined before it. Den first lists work that exists only on this computer: commits on any branch that no remote has, files not committed, stashes, worktrees with unsaved work, and files git ignores (a fixed list of folders such as node_modules and build is left out, but a `.env`, `.pem`, `.key`, `.sqlite` or `.db` file inside one is named). Delete is refused until the box is ticked, and Den checks again when Delete is pressed. A repo Den could not check counts as holding unpushed work. "Pushed" rests on what this computer last fetched, and the pop-up says how long ago. The server refuses, so the page, the command line and agents all get the same answer. The command line changed too: `workspace delete` now keeps the project's files; add `--delete-files` to remove them, and `--delete-unpushed` to remove unpushed work as well. A folder that could not be removed no longer answers "ok" and the project stays listed.
+- Agents stopped on an account switch warning are now named in the bell, each with a link to its own page (issue 2909). Before, one entry said how many agents were held and linked only to the Agents list.
+- Den's own commits (the pin commit after an update, and managed files pull requests) now keep git's own name and email, signed with the agents' key, and use the placeholder only where git has none (issue 2856). They show as Verified on GitHub.
+- After an update, the Agents page answers "Restart all at their next idle": it says when Den already has the agents queued or is waiting for the computer to be less busy, names them in the audit log, and a queued agent no longer offers Restart (issue 2878).
+
+## [0.4.115] - 2026-12-15
+
+### Fixed
+
+- The Agents page's view switch and its Focus/Tabs/Tile row, and the Terminal/Coach tabs on the server agent's page, now match their approved designs (issue 2869).
+- Setting the agents' commit name or email in your own settings no longer drops the signing key your organisation's config sets (issue 2868). The two blocks are now merged key by key, so the key in force stays the same and agents' commits stay Verified; your own signing key, `signing: on` or `signing: off` wins over the organisation's.
+
+### Removed
+
+- The Agents list no longer has a Standing view (issue 2435). The switch is Need, Project, My order and, with a Hub group, Group; a saved Standing choice opens Need. Agents that stay standing keep their identity, rotation and point of contact, and each project's point of contact is still set from its page.
+
+## [0.4.114] - 2026-12-15
 
 ### Added
 
@@ -20,13 +56,16 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- The Den's own server agent is listed on the Agents page with any project picked, in every view, running or stopped (issue 2854). It was left out of a single project's view unless pinned, so it could not be found. It uses the row and "Server" group it already has under All projects, and the Terminals page is unchanged.
 - Install replaces a `PATH` command it wrote for an install that is gone, when it sits earlier on the `PATH` than the folder it would pick (issue 2778). It was reported as someone else's file and left broken.
 - In the Start an agent pop-up, the Model and Version drop-downs under Advanced are now as tall as the pop-up's other drop-downs (36 px, not 31), the follow-up to issue 2827.
 - The pop-up that approves a waiting computer opens even when its helper files fail to load (issue 2805). It shows a plain code field, as it did before the code boxes.
 - Once Den is connected to Hub, the company name is Hub's (issue 2022): the page header no longer shows the edge's short id on a new install, and a rename in Hub follows within a few minutes. It wins over `org.title`. Disconnecting goes back to the local name.
 - A Hub that gives no answer no longer holds up the sync of company skills (issue 2763). After the first skill file that times out or fails to connect, Den asks for no more files that round and keeps the copies it already holds; the next round starts with the skills it did not reach. Any answer from Hub, such as a 500 or a 403, holds back only that one skill. A skill held back keeps its old text and is offered only where both its old limit and its new one allow it.
 - Pressing Show runs just as a page opens no longer shuts the runs dock again (issue 2680). The page's first read of your saved settings could answer after the press and put the old closed state back. A dock you opened or resized is kept.
+- An agent's commits keep the git name and email of the repo or the person unless `agents.git` or `agents.github` sets one (issue 2853). 0.4.113 forced a placeholder email on them, so GitHub showed them as Unverified on an install whose agents' key is on the person's account. The agents' key still signs them, and an agent still never signs with the person's key. Saving `agents.git.name` or `agents.git.email` now says it applies when an agent next starts, and names the running agents to restart. An agent started on 0.4.113 keeps the placeholder until you stop and resume it.
 - Hub comments, approvals and finished watches reach an idle agent at once again (issue 2790). A change of the agent's that was waiting for your Allow held every one of them, for hours. A permission or trust dialog, a pause, a busy turn and your draft still hold them.
+- Resume is always offered when an agent has a conversation to resume (issue 2852). A rotation that is due no longer hides or refuses it: Resume continues the same conversation, from the page and `agents resume`, and the rotation counts again from there instead of taking the agent back at once. A second button, "Start fresh from handoff", sits beside it. An agent with no conversation, or a runtime that cannot resume, still has no Resume.
 
 ## [0.4.113] - 2026-12-15
 

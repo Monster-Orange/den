@@ -27,7 +27,6 @@ export {
   rowState,
   isStoppedState,
   resumeRefusal,
-  rotatedRefusal,
   agentRows,
   newerOf,
   noteEnded,
@@ -85,10 +84,7 @@ export type {
   PersonaAsker,
   RuntimeChoice,
 } from "./personas-cli.js";
-export {
-  subagentsReport,
-  type SubagentsReport,
-} from "./personas-subagents.js";
+export { subagentsReport, type SubagentsReport } from "./personas-subagents.js";
 export {
   launchedFromHandoff,
   defaultId,
@@ -277,9 +273,9 @@ export {
   trustTick,
   serverAgentTrustPrompt,
   answerServerAgentTrust,
-  typeIntoAgent,
   startPlainSession,
 } from "./input-cli.js";
+export { typeIntoAgent } from "../outbox/send.js";
 export { accountTick } from "./account-held.js";
 export type { TrustEvent, PlainStarted } from "./input-cli.js";
 export {

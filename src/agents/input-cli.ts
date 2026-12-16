@@ -266,6 +266,11 @@ export async function takeBackUnsent(
   }
 }
 
+export function agentHasDraft(d: AgentsResolved, id: string): boolean {
+  const rec = readRecord(d.stateDir(), id);
+  return rec ? draftPending(rec.session.id) : false;
+}
+
 export async function agentInputState(
   d: AgentsResolved,
   id: string,

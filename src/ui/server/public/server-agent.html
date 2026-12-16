@@ -199,14 +199,22 @@
         margin: 0 0 14px;
       }
       .sa-tabs [role="tab"] {
-        padding: 8px 14px;
-        min-height: 36px;
+        box-sizing: border-box;
+        padding: 0 12px;
+        min-width: 72px;
+        height: var(--tap-min);
         background: none;
         border: 0;
         border-bottom: 2px solid transparent;
         color: var(--muted);
         font: inherit;
+        font-size: var(--fs-s);
         cursor: pointer;
+      }
+      @media (max-width: 600px), (pointer: coarse) {
+        .sa-tabs [role="tab"] {
+          height: var(--tap);
+        }
       }
       .sa-tabs [role="tab"].on {
         color: var(--text);

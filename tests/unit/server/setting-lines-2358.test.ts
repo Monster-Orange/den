@@ -219,6 +219,7 @@ describe("issue 2358: each row reads the path its setting is written to", () => 
     ([id, r]) => storedAt({ id, ...r }, "north")?.paths ?? [],
   );
   const NO_ROW = [
+    "outbox.socket_route",
     "agents.*.grants",
     "agents.*.sandbox",
     "agents.*.skill_packs",

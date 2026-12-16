@@ -3,7 +3,6 @@ import { ENGINE_PACKAGE, getDistRoot } from "../shared/paths.js";
 import { runCommand } from "./den-update.js";
 import {
   hasOrigin,
-  mover,
   pullRemotePin,
   quietGit,
   readRemotePin,
@@ -14,7 +13,6 @@ import {
 
 export interface SettingsChange {
   id: string;
-  by: string | null;
   ref: string;
 }
 
@@ -29,20 +27,12 @@ export async function settingsChange(
   const remote = await readRemotePin(root, name, run);
   if (!remote) return null;
   const log = await run(
-    [
-      "git",
-      "log",
-      "-1",
-      "--format=%H%n%an%n%ae",
-      `HEAD..${remote.ref}`,
-      "--",
-      file,
-    ],
+    ["git", "log", "-1", "--format=%H", `HEAD..${remote.ref}`, "--", file],
     root,
   );
-  const [id, ...who] = log.out.split("\n");
-  if (log.code !== 0 || !id.trim()) return null;
-  return { id: id.trim(), by: mover(who.join("\n")), ref: remote.ref };
+  const id = log.out.trim();
+  if (log.code !== 0 || !id) return null;
+  return { id, ref: remote.ref };
 }
 
 export async function pullSettings(
