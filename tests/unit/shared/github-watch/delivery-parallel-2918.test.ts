@@ -1,0 +1,187 @@
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { GithubWatcher } from "../../../../src/github/watch/watcher.js";
+import { startWatchPump } from "../../../../src/github/watch/pump.js";
+import { type GithubWatchSettings } from "../../../../src/github/watch/settings.js";
+import type { Delivery } from "../../../../src/hub-link/hub-delivery.js";
+import { FakeGithub } from "./fake-github.js";
+
+const A = "acme/north";
+const SHA1 = "a1".repeat(20);
+const MIN = 60_000;
+
+let t = Date.parse("2030-01-01T12:00:00Z");
+const now = () => t;
+let gh: FakeGithub;
+let settings: GithubWatchSettings;
+let started: Delivery[];
+let finished: Delivery[];
+let open: Map<string, () => void>;
+let slow: Set<string>;
+let peak: Map<string, number>;
+let live: Map<string, number>;
+
+const flush = async () => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
+
+const watcher = () =>
+  new GithubWatcher({
+    get: (p) => gh.get(p),
+    settings: () => settings,
+    relay: (dv) => {
+      started.push(dv);
+      live.set(dv.agent, (live.get(dv.agent) ?? 0) + 1);
+      peak.set(
+        dv.agent,
+        Math.max(peak.get(dv.agent) ?? 0, live.get(dv.agent)!),
+      );
+      const done = () => {
+        live.set(dv.agent, live.get(dv.agent)! - 1);
+        finished.push(dv);
+        return true;
+      };
+      if (!slow.has(dv.agent)) return Promise.resolve(done());
+      return new Promise<boolean>((ok) => {
+        open.set(dv.id, () => ok(done()));
+      });
+    },
+    now,
+  });
+
+const ask = (agent: string, run: number) => ({
+  agent,
+  project: "north",
+  repo: A,
+  allowedRepos: [A],
+  run,
+});
+
+const finishedRun = (id: number) => {
+  gh.run(A, {
+    id,
+    name: "ci",
+    status: "completed",
+    conclusion: "success",
+    head_sha: SHA1,
+    check_suite_id: id + 1000,
+    run_attempt: 1,
+  });
+  gh.job(A, id, {
+    id: id * 10,
+    name: "lint",
+    status: "completed",
+    conclusion: "success",
+  });
+};
+
+async function watching(w: GithubWatcher, who: [string, number][]) {
+  for (const [agent, id] of who) {
+    finishedRun(id);
+    expect((await w.create(ask(agent, id))).ok).toBe(true);
+  }
+  t += MIN;
+  await w.tick();
+  expect(w.watches.every((x) => x.phase === "done")).toBe(true);
+}
+
+beforeEach(() => {
+  t = Date.parse("2030-01-01T12:00:00Z");
+  gh = new FakeGithub(now);
+  gh.remaining = 4900;
+  started = [];
+  finished = [];
+  open = new Map();
+  slow = new Set();
+  peak = new Map();
+  live = new Map();
+  settings = {
+    intervalSeconds: 60,
+    maxIntervalSeconds: 60,
+    budgetFloor: 500,
+    watchesMax: 50,
+    staleMinutes: 60,
+    maxOpenHours: 24,
+    rerunLookMinutes: 5,
+    retellMinutes: 15,
+    retellTries: 5,
+  };
+});
+
+describe("issue 2918: a slow agent does not hold the others", () => {
+  it("(b) tells a second agent while the first is still slow", async () => {
+    const w = watcher();
+    slow.add("alpha");
+    await watching(w, [
+      ["alpha", 1],
+      ["beta", 2],
+    ]);
+    const all = w.deliver();
+    await flush();
+    expect(started.map((d) => d.agent).sort()).toEqual(["alpha", "beta"]);
+    expect(finished.map((d) => d.agent)).toEqual(["beta"]);
+    open.forEach((release) => release());
+    await all;
+    expect(finished.map((d) => d.agent).sort()).toEqual(["alpha", "beta"]);
+  });
+
+  it("(c) never types two notices to one agent at once, and keeps their order", async () => {
+    const w = watcher();
+    slow.add("alpha");
+    await watching(w, [
+      ["alpha", 1],
+      ["alpha", 2],
+      ["alpha", 3],
+    ]);
+    const all = w.deliver();
+    await flush();
+    expect(started).toHaveLength(1);
+    const order: string[] = [];
+    while (open.size) {
+      const [id, release] = [...open.entries()][0];
+      open.delete(id);
+      order.push(id);
+      release();
+      await flush();
+    }
+    await all;
+    expect(peak.get("alpha")).toBe(1);
+    expect(finished).toHaveLength(3);
+    expect(order).toEqual(started.map((d) => d.id));
+  });
+
+  it("(d) never tells one watch twice while its delivery runs long", async () => {
+    const w = watcher();
+    slow.add("alpha");
+    await watching(w, [["alpha", 1]]);
+    const first = w.deliver();
+    await flush();
+    const second = w.deliver();
+    await flush();
+    expect(started).toHaveLength(1);
+    open.forEach((release) => release());
+    await Promise.all([first, second]);
+    expect(finished).toHaveLength(1);
+    await w.deliver();
+    expect(started).toHaveLength(1);
+  });
+});
+
+describe("issue 2918: polling goes on while a notice is slow", () => {
+  it("(a) keeps calling tick while deliver never answers", async () => {
+    jest.useFakeTimers();
+    try {
+      const ticks = jest.fn(async () => undefined);
+      const stop = startWatchPump({
+        tick: ticks,
+        deliver: () => new Promise<void>(() => undefined),
+        followUps: async () => undefined,
+        everyMs: 5000,
+      });
+      await jest.advanceTimersByTimeAsync(5000 * 6);
+      stop();
+      expect(ticks.mock.calls.length).toBeGreaterThanOrEqual(5);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});

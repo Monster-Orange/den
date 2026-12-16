@@ -2,7 +2,7 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { type Delivery } from "../../hub-link/hub-delivery.js";
-import { sendFinish } from "./send-finish.js";
+import { needsTelling, sendFinish } from "./send-finish.js";
 import { GITHUB_WATCH_LIMITS, type GithubWatchSettings } from "./settings.js";
 import type { GhGet, GhResponse } from "./gh-http.js";
 import {
@@ -152,6 +152,8 @@ export class GithubWatcher {
   private lastChecks = new Set<string>();
   private lastResolve = new Set<string>();
   private lastRun = new Set<string>();
+  private readonly telling = new Set<string>();
+  private readonly tails = new Map<string, Promise<void>>();
   private readonly now: () => number;
 
   constructor(private readonly d: GithubWatchDeps) {
@@ -440,13 +442,35 @@ export class GithubWatcher {
   }
 
   async deliver(): Promise<void> {
-    let told = false;
-    for (const w of this.watches)
-      if (
-        await sendFinish(w, this.d.relay, this.now(), this.d.log, this.d.landed)
-      )
-        told = true;
-    if (told) this.save();
+    const jobs: Promise<void>[] = [];
+    for (const w of this.watches) {
+      if (this.telling.has(w.id) || !needsTelling(w)) continue;
+      this.telling.add(w.id);
+      const after = this.tails.get(w.agent) ?? Promise.resolve();
+      const job = after.then(async () => {
+        try {
+          if (
+            await sendFinish(
+              w,
+              this.d.relay,
+              this.now(),
+              this.d.log,
+              this.d.landed,
+            )
+          )
+            this.save();
+        } finally {
+          this.telling.delete(w.id);
+        }
+      });
+      const tail = job.catch(() => undefined);
+      this.tails.set(w.agent, tail);
+      void tail.then(() => {
+        if (this.tails.get(w.agent) === tail) this.tails.delete(w.agent);
+      });
+      jobs.push(job);
+    }
+    await Promise.allSettled(jobs);
   }
 
   private resolvePath(w: Watch): string {

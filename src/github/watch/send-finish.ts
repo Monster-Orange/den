@@ -14,6 +14,10 @@ interface FinishedWatch {
   undeliveredWhy?: string;
 }
 
+export function needsTelling(w: FinishedWatch): boolean {
+  return w.phase === "done" && !w.delivered && !!w.text;
+}
+
 export async function sendFinish(
   w: FinishedWatch,
   relay: (dv: Delivery) => Promise<boolean>,
@@ -21,7 +25,7 @@ export async function sendFinish(
   log?: (line: string) => void,
   landed?: (id: string) => boolean,
 ): Promise<boolean> {
-  if (w.phase !== "done" || w.delivered || !w.text) return false;
+  if (!needsTelling(w)) return false;
   const dv = embedDelivery({
     id: `github-watch-${w.id}${(w.attempt ?? 1) > 1 ? `-a${w.attempt}` : ""}`,
     agent: w.agent,
