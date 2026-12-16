@@ -994,6 +994,9 @@
       "src/updates/server-restart.ts",
       "src/ui/server/server-agent-routes.ts"
     ],
+    "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts": [
+      "src/page-frame/ui/shell.js"
+    ],
     "tests/unit/server/start-dialog-inputs-2827.browser.test.ts": [
       "src/ui/server/public/agents.html"
     ],
@@ -1836,6 +1839,7 @@
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
+        "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
         "tests/unit/server/workspace-health-unfocused.browser.test.ts",
         "tests/unit/server/workspaces-agents.browser.test.ts",
@@ -1929,7 +1933,8 @@
         "tests/unit/server/settings-edge-up.browser.test.ts",
         "tests/unit/server/settings-hub.browser.test.ts",
         "tests/unit/server/terminal-rail.browser.test.ts",
-        "tests/unit/server/time-zone.browser.test.ts"
+        "tests/unit/server/time-zone.browser.test.ts",
+        "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts"
       ],
       "why": "server-agent.html"
     },
@@ -2394,6 +2399,7 @@
         "tests/unit/server/terminal-recent.browser.test.ts",
         "tests/unit/server/terminal-reuse.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
+        "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
         "tests/unit/server/update-pill.browser.test.ts",
         "tests/unit/server/view-switch-2869.browser.test.ts",
@@ -2685,6 +2691,7 @@
         "tests/unit/server/terminal-reuse.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/toast-hold.browser.test.ts",
+        "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
         "tests/unit/server/untrusted-reports.browser.test.ts",
         "tests/unit/server/update-pill.browser.test.ts",
@@ -3003,6 +3010,7 @@
         "tests/unit/server/terminal-reuse.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/toast-hold.browser.test.ts",
+        "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
         "tests/unit/server/untrusted-reports.browser.test.ts",
         "tests/unit/server/update-pill.browser.test.ts",
@@ -3553,6 +3561,8 @@
         "tests/unit/server/terminal-reuse.browser.test.ts",
         "tests/unit/server/time-zone.browser.test.ts",
         "tests/unit/server/toast-hold.browser.test.ts",
+        "tests/unit/server/topbar-names-2749.browser.test.ts",
+        "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts",
         "tests/unit/server/topbar.browser.test.ts",
         "tests/unit/server/untrusted-reports.browser.test.ts",
         "tests/unit/server/update-pill.browser.test.ts",
@@ -6646,6 +6656,13 @@
     {
       "when": ["src/sign-in/actor-token.ts", "src/sign-in/token-binding.ts"],
       "run": ["tests/unit/server/token-rebind-1131.integration.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": ["src/page-frame/ui/shell.js"],
+      "run": [
+        "tests/unit/server/topbar-phone-no-services-2749.browser.test.ts"
+      ],
       "why": "starts Den as a process: its subject"
     },
     {
