@@ -5820,6 +5820,15 @@
       "why": "starts Den as a process: its subject"
     },
     {
+      "when": [
+        "src/outbox/outbox.ts",
+        "src/outbox/shared.ts",
+        "src/ui/server/heal-at-start.ts"
+      ],
+      "run": ["tests/unit/server/outbox-start-2886.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
       "when": ["src/page-frame/ui/shell.js"],
       "run": ["tests/unit/server/page-height-283.browser.test.ts"],
       "why": "starts Den as a process: its subject"
