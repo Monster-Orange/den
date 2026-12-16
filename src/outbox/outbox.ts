@@ -59,6 +59,7 @@ export type Route = {
   copies?(agent: string, id: string): Promise<number>;
   queued?(agent: string, id: string): Promise<boolean>;
   held?(agent: string, id: string): Promise<boolean>;
+  takenBack?(agent: string, id: string): Promise<boolean>;
 };
 
 export type OutboxOptions = {
@@ -312,6 +313,10 @@ const checkHanded = async (c: Ctx, agent: string, id: string): Promise<void> => 
     return;
   }
   if (route?.canConfirm) await noteBlockedBy(c, agent, id);
+  if (route?.takenBack && (await route.takenBack(agent, id))) {
+    c.book.fail(agent, id, "taken-back");
+    return;
+  }
   if (route?.queued && (await route.queued(agent, id))) return;
   if (route?.held && (await route.held(agent, id))) return checkDeclined(c, agent, id);
   if (route && !route.canConfirm) {

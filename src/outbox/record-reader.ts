@@ -54,10 +54,10 @@ const queueOperation = (line: string): string | null => {
   }
 };
 
-export const recordQueuedId = (file: string, id: string): boolean => {
-  if (!id) return false;
+const lastQueueOp = (file: string, id: string): string | null => {
+  if (!id) return null;
   const text = tail(file);
-  if (text === null) return false;
+  if (text === null) return null;
   const re = marker(id);
   let last: string | null = null;
   for (const line of text.split("\n")) {
@@ -67,8 +67,12 @@ export const recordQueuedId = (file: string, id: string): boolean => {
     const op = queueOperation(line);
     if (op !== null) last = op;
   }
-  return last === "enqueue";
+  return last;
 };
+
+export const recordQueuedId = (file: string, id: string): boolean => lastQueueOp(file, id) === "enqueue";
+
+export const recordTakenBackId = (file: string, id: string): boolean => lastQueueOp(file, id) === "popAll";
 
 export const recordHeldId = (file: string, id: string): boolean => {
   if (!id) return false;

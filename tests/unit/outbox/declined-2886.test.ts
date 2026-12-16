@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { createOutbox, type OutboxState, type Route, type Sender } from "../../../src/outbox/outbox.js";
-import { recordHeldId } from "../../../src/outbox/record-reader.js";
+import { recordHeldId, recordTakenBackId } from "../../../src/outbox/record-reader.js";
 
 const A = "agent-1";
 const FROM: Sender = { kind: "agent", name: "den-builder" };
@@ -87,5 +87,38 @@ describe("a person's No is never overridden by typing (issue 2886, declined)", (
     o.send(A, "do it", FROM); await o.tick(A);
     t.t += CONFIRM + 1; await o.tick(A);
     expect(typed).toEqual(["m1"]);
+  });
+});
+
+describe("a person pulled the queued message back into the input (issue 2886, popAll)", () => {
+  const file = (ops: string[]) => {
+    const p = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "popall-")), "r.jsonl");
+    fs.writeFileSync(p, ops.map((operation) => JSON.stringify({ type: "queue-operation", operation, content: "[den:m1] hi" })).join("\n"));
+    return p;
+  };
+  it("is true only while the newest queue entry for the id is popAll", () => {
+    expect(recordTakenBackId(file(["enqueue", "popAll"]), "m1")).toBe(true);
+    expect(recordTakenBackId(file(["enqueue", "popAll", "enqueue"]), "m1")).toBe(false);
+    expect(recordTakenBackId(file(["enqueue"]), "m1")).toBe(false);
+    expect(recordTakenBackId(file(["enqueue", "popAll"]), "m10")).toBe(false);
+  });
+  it("the message ends failed with reason taken-back and is never typed, however long it waits", async () => {
+    const s = { back: false, read: false };
+    const typed: string[] = [];
+    const socket: Route = { id: "socket", canConfirm: true, ready: async () => true, handOver: async () => ({ ok: true }), seen: async () => s.read, queued: async () => !s.back, takenBack: async () => s.back };
+    const typing: Route = { id: "typing", canConfirm: false, ready: async () => true, handOver: async (_a, id) => (typed.push(id), { ok: true }), seen: async () => false };
+    const t = { t: 1_000_000 };
+    const o = createOutbox({ store: mem(), routes: [socket, typing], now: () => t.t, newId: () => "m1", confirmMs: CONFIRM });
+    o.send(A, "do it", FROM); await o.tick(A);
+    s.back = true; t.t += 10; await o.tick(A);
+    expect(o.status(A)[0]).toMatchObject({ state: "failed", reason: "taken-back" });
+    t.t += 600_000; await o.tick(A);
+    expect(typed).toEqual([]);
+  });
+  it("if the person sent it on by hand and the agent has it, it is delivered, not failed", async () => {
+    const socket: Route = { id: "socket", canConfirm: true, ready: async () => true, handOver: async () => ({ ok: true }), seen: async () => true, takenBack: async () => true };
+    const o = createOutbox({ store: mem(), routes: [socket], newId: () => "m1" });
+    o.send(A, "do it", FROM); await o.tick(A); await o.tick(A);
+    expect(o.status(A)[0].state).toBe("delivered");
   });
 });
