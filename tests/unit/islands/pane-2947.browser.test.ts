@@ -144,6 +144,7 @@ describe("2947: a setting saved in one place shows at once everywhere", () => {
         !(document.querySelector('#b input[role="switch"]') as HTMLInputElement)
           .checked,
     );
+    expect(await p.isChecked('#b input[role="switch"]')).toBe(false);
     await p.context().close();
   });
 });

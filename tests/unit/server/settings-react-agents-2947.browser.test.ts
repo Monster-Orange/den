@@ -75,14 +75,22 @@ describe("2947: the agents settings pane is the React pane", () => {
     await reveal(p);
     await p.fill(BATCH, "7");
     await p.waitForSelector(`${ROW}[data-dn-changed]`);
-    await p.waitForTimeout(500);
+    await p.waitForFunction(
+      () => document.querySelector("[data-dn-savestatus]")?.textContent !== "",
+    );
     expect((await stored(p)).agents_resume?.batch).not.toBe(7);
     expect(await p.isDisabled(SAVE)).toBe(false);
     await p.click(SAVE);
-    for (let i = 0; i < 50; i++) {
-      if ((await stored(p)).agents_resume?.batch === 7) break;
-      await p.waitForTimeout(100);
-    }
+    await p.waitForFunction(
+      async () =>
+        (
+          (await (await fetch("/api/settings")).json()) as {
+            agents_resume?: { batch?: number };
+          }
+        ).agents_resume?.batch === 7,
+      null,
+      { timeout: 15_000 },
+    );
     expect((await stored(p)).agents_resume?.batch).toBe(7);
     await p.context().close();
   });

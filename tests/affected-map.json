@@ -35,6 +35,11 @@
     "tests/unit/sign-in/route-classes.test.ts"
   ],
   "subjects": {
+    "tests/unit/server/settings-react-agents-2947.browser.test.ts": [
+      "src/settings/ui/settings-popup.js",
+      "src/ui/islands/**",
+      "packages/den-ui/src/react/**"
+    ],
     "tests/unit/den-ui/settings-save-2946.browser.test.ts": [
       "packages/den-ui/src/settings-shell.js",
       "packages/den-ui/src/dialog-nav.js",
@@ -1760,6 +1765,8 @@
         "tests/unit/den-ui/whatsnew-steps-aside-2185.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/pane-2947.browser.test.ts",
+        "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
@@ -1843,6 +1850,7 @@
         "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
+        "tests/unit/server/settings-react-agents-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/shell-hub-rail.browser.test.ts",
@@ -2262,6 +2270,8 @@
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/pane-2947.browser.test.ts",
+        "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
@@ -2397,6 +2407,7 @@
         "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
+        "tests/unit/server/settings-react-agents-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
@@ -2539,6 +2550,8 @@
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/pane-2947.browser.test.ts",
+        "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
@@ -2691,6 +2704,7 @@
         "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
+        "tests/unit/server/settings-react-agents-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
@@ -2859,6 +2873,8 @@
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/pane-2947.browser.test.ts",
+        "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
         "tests/unit/server/account-popup.browser.test.ts",
@@ -3013,6 +3029,7 @@
         "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
+        "tests/unit/server/settings-react-agents-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
@@ -3412,6 +3429,8 @@
         "tests/unit/features/features-nav.browser.test.ts",
         "tests/unit/gates/box-guard-991.browser.test.ts",
         "tests/unit/hub-link/hub-switch.browser.test.ts",
+        "tests/unit/islands/pane-2947.browser.test.ts",
+        "tests/unit/islands/row-parity-2947.browser.test.ts",
         "tests/unit/scripts/doc-shots-guard.browser.test.ts",
         "tests/unit/server/a11y.browser.test.ts",
         "tests/unit/server/account-entry-parity.browser.test.ts",
@@ -3567,6 +3586,7 @@
         "tests/unit/server/settings-pin-commit-2413.browser.test.ts",
         "tests/unit/server/settings-pressed.browser.test.ts",
         "tests/unit/server/settings-project-name.browser.test.ts",
+        "tests/unit/server/settings-react-agents-2947.browser.test.ts",
         "tests/unit/server/settings-signin.browser.test.ts",
         "tests/unit/server/settings-token-go.browser.test.ts",
         "tests/unit/server/shell-close.browser.test.ts",
@@ -3839,6 +3859,11 @@
       "why": "tests that run scripts/brittle-ratchet.mjs"
     },
     {
+      "when": ["scripts/build-islands.mjs"],
+      "run": ["tests/unit/islands/islands-build-2947.test.ts"],
+      "why": "tests that run scripts/build-islands.mjs"
+    },
+    {
       "when": ["scripts/build-pw-guard.mjs"],
       "run": ["tests/unit/gates/pw-guard-export-1010.test.ts"],
       "why": "tests that run scripts/build-pw-guard.mjs"
@@ -3855,6 +3880,16 @@
         "tests/unit/scripts/changelog-line-placed-1769.test.ts"
       ],
       "why": "tests that run scripts/changelog-line.mjs"
+    },
+    {
+      "when": ["scripts/check-islands-size.mjs"],
+      "run": ["tests/unit/islands/islands-build-2947.test.ts"],
+      "why": "tests that run scripts/check-islands-size.mjs"
+    },
+    {
+      "when": ["scripts/check-no-raw-fetch.mjs"],
+      "run": ["tests/unit/islands/no-raw-fetch-2947.test.ts"],
+      "why": "tests that run scripts/check-no-raw-fetch.mjs"
     },
     {
       "when": ["scripts/ci-force-all.mjs"],
@@ -6429,6 +6464,15 @@
         "src/ui/server/hub-names-routes.ts"
       ],
       "run": ["tests/unit/server/settings-project-name.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "packages/den-ui/src/react/**",
+        "src/settings/ui/settings-popup.js",
+        "src/ui/islands/**"
+      ],
+      "run": ["tests/unit/server/settings-react-agents-2947.browser.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {

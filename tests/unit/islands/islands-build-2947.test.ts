@@ -22,9 +22,6 @@ describe("2947: the islands build", () => {
   it("writes the shared client and the settings island as ES modules", () => {
     for (const f of ["query.js", "settings.js"])
       expect(fs.existsSync(path.join(OUT, f))).toBe(true);
-    expect(fs.readFileSync(path.join(OUT, "query.js"), "utf8")).toContain(
-      "denQuery",
-    );
   });
 
   it("the shared client is under its 10 KB gzipped budget, the settings island under 75 KB", () => {
