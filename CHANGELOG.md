@@ -6,6 +6,10 @@ config and manifest changes a distribution must make to move to it under
 
 ## [0.4.117] - unreleased
 
+### Added
+
+- Every release now has to pass the core journey: start a set of services, restart one and stop them all, from Den's pages, Den's CLI and an agent. The check can't be quarantined or waived. (issue 2451)
+
 ### Fixed
 
 - The Peek test for a click on the agent's bell row runs again, at 1280 and 390 px (issue 2127): it was skipped after its wait for every socket to close timed out now and then. It has not been reproduced in 58 case runs, including 4x to 16x CPU throttle, so the issue stays open; if it times out again, the error lists the sockets still open and the peek's state.
@@ -22,10 +26,6 @@ config and manifest changes a distribution must make to move to it under
 ### Changed
 
 - The top bar shows company and project names in full (issue 2749). The search box is narrower and gives way to them, the small-caps labels go before any name is cut, and on a phone the names have their own line. The default project is marked "(default)". Crumbs no longer draw over each other on a narrow window (issue 1080). Nothing in the bar is cut: status chips with no room fold into one button with a count, a version that does not fit moves to the side menu, and a squeezed search shows its icon alone.
-
-### Added
-
-- Every release now has to pass the core journey: start a set of services, restart one and stop them all, from Den's pages, Den's CLI and an agent. The check can't be quarantined or waived. (issue 2451)
 
 ### Fixed
 
