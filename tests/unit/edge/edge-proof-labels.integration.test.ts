@@ -4,13 +4,14 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as http from "http";
 import * as path from "path";
+import type { AddressInfo } from "net";
 import { DEFAULT_TRAEFIK_IMAGE } from "../../../src/edge/config.js";
 import { edgeCommand, renderEdgeDynamic } from "../../../src/edge/render.js";
 import type { EdgeConfig } from "../../../src/edge/types.js";
 import {
   dockerOk,
   dockerShareTmp,
-  freePort,
+  publishedPort,
   onHostFolder,
 } from "./helpers/docker-edge.js";
 
@@ -49,7 +50,6 @@ beforeAll(async () => {
   ok = dockerOk();
   if (!ok) return;
   tmp = fs.realpathSync(dockerShareTmp("edge-labels-"));
-  const recPort = await freePort();
   recorder = http.createServer((req, res) => {
     const p = req.headers["x-den-edge-proof"];
     seen.push({
@@ -60,11 +60,12 @@ beforeAll(async () => {
   });
   await new Promise<void>((r) =>
     recorder!.listen(
-      recPort,
+      0,
       process.platform === "linux" ? "0.0.0.0" : "127.0.0.1",
       r,
     ),
   );
+  const recPort = (recorder.address() as AddressInfo).port;
   const upstream = `http://host.docker.internal:${recPort}`;
   const cfg = {
     org: "acme",
@@ -101,7 +102,6 @@ beforeAll(async () => {
       "",
     ].join("\n"),
   );
-  edgePort = await freePort();
   const router = (name: string, host: string, mw?: string) => [
     "--label",
     `traefik.http.routers.${name}.rule=Host(\`${host}\`)`,
@@ -121,7 +121,7 @@ beforeAll(async () => {
       "--name",
       NAME,
       "-p",
-      `127.0.0.1:${edgePort}:80`,
+      `127.0.0.1::80`,
       "--add-host",
       "host.docker.internal:host-gateway",
       "-v",
@@ -142,6 +142,7 @@ beforeAll(async () => {
     ],
     { stdio: "ignore", timeout: 240_000 },
   );
+  edgePort = publishedPort(NAME, 80);
   const until = Date.now() + 90_000;
   while (
     (await get("den.acme.localhost")) !== 200 ||

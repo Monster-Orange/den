@@ -2534,6 +2534,7 @@ renderRotation.shell = async (ctx, row) => {
       kind: "searchpicker",
       id: `${row.id}|for`,
       label: L("set.ui.rot.add", "Add override"),
+      attrs: { "data-dn-apply": true },
       value: chosen,
       groups,
     },

@@ -18,7 +18,7 @@ import {
   type AgentsPageServer,
 } from "./helpers/agents-page-server.js";
 import { signInPage } from "./helpers/signed-in.js";
-import { openSettingRow } from "./helpers/settings-popup.js";
+import { openSettingRow, pressFooterSave } from "./helpers/settings-popup.js";
 import { closeBrowserSuite } from "../../browser-teardown.js";
 import { launchBrowser } from "../helpers/browser.js";
 
@@ -549,6 +549,10 @@ describe("the add override form (D30)", () => {
       await due.waitFor();
       expect(await due.isVisible()).toBe(true);
       await due.getByRole("radio", { name: "Ask" }).check();
+      expect(
+        readRotateFile(s!.stateDir).overrides?.agent?.scout,
+      ).toBeUndefined();
+      await pressFooterSave(p);
       expect((await saved).status()).toBe(200);
       expect(readRotateFile(s!.stateDir).overrides?.agent?.scout).toEqual({
         on_due: "ask",
@@ -584,6 +588,8 @@ describe("Settings › Agents › Rotation (D28)", () => {
         );
       let res = saved();
       await rot(p, "on_due").getByRole("radio", { name: "Ask" }).check();
+      expect(readRotateFile(s!.stateDir).install?.on_due).toBeUndefined();
+      await pressFooterSave(p);
       expect((await res).status()).toBe(200);
       await rot(p, "on_due").filter({ hasText: "this install" }).waitFor();
       const picker = await chooseFor(p, "be-d");
@@ -596,7 +602,10 @@ describe("Settings › Agents › Rotation (D28)", () => {
       await after.waitFor();
       res = saved();
       await after.fill("5");
-      await ov.getByRole("button", { name: "Save" }).click();
+      expect(
+        readRotateFile(s!.stateDir).overrides?.persona?.["be-dev"],
+      ).toBeUndefined();
+      await pressFooterSave(p);
       expect((await res).status()).toBe(200);
       await rot(p, "overrides").locator('[title="be-dev"]').waitFor();
       expect(
