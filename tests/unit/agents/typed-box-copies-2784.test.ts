@@ -69,6 +69,7 @@ async function claude(
     } else pty.emit(top + rest);
   };
   const read = () => {
+    if (!unread.length) return;
     for (const k of unread.splice(0)) {
       if (k === "\x15") {
         s.erases++;
