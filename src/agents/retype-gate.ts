@@ -1,12 +1,11 @@
-import type { AgentsResolved } from "./agent-ops.js";
-import { agentTurnBusy } from "./lifecycle-cli.js";
-import { listRecords } from "../shared/agents/records.js";
+import { listRecords, type AgentRecord } from "../shared/agents/records.js";
 import type { Unsent } from "./typed-box-cli.js";
 
 export function retypeGate(
-  d: AgentsResolved,
+  d: { stateDir(): string },
   sessionId: string,
   left: Unsent | undefined,
+  turnBusy: (rec: AgentRecord) => Promise<boolean | null>,
 ): () => Promise<boolean> {
   return async () => {
     if ((left?.retyped ?? 0) >= 1) return false;
@@ -15,7 +14,7 @@ export function retypeGate(
     );
     if (!rec) return false;
     try {
-      return (await agentTurnBusy(d, rec)) === false;
+      return (await turnBusy(rec)) === false;
     } catch {
       return false;
     }

@@ -182,7 +182,7 @@ export async function sendFirstInstruction(
         check,
         forget,
         held: o.held,
-        mayRetype: retypeGate(d, sessionId, left),
+        mayRetype: retypeGate(d, sessionId, left, (r) => agentTurnBusy(d, r)),
       });
       if (!found) return false;
       ({ said, check } = found);
