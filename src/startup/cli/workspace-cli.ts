@@ -5,6 +5,7 @@ import {
   seedResetRefusal,
   seedResetViaServer,
 } from "../../projects/workspace-person.js";
+import { deleteProjectCli } from "./workspace-delete-cli.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { personServerFor } from "../../sign-in/person-server-cli.js";
 import chalk from "chalk";
@@ -22,7 +23,6 @@ import {
   getActiveWorkspaces,
   setFocusedWorkspace,
   resolveWorkspaceInput,
-  deleteWorkspaceConfig,
   generateVSCodeWorkspace,
   syncJetBrainsWorkspaceSymlinks,
   DEN_WORKSPACES_DIR,
@@ -42,7 +42,6 @@ import {
   runSetupHidden,
   markSetupSucceeded,
   runSetupInteractive,
-  deleteWorkspaceDirectory,
   checkBehindCount,
   pullRepo,
 } from "../../projects/environment-manager/workspace-manager.js";
@@ -1230,34 +1229,7 @@ export class DenCliWorkspace extends DenCliChecks {
           process.exitCode = 1;
           return;
         }
-        const yes = args.includes("--yes") || args.includes("-y");
-        if (!yes && !process.stdin.isTTY) {
-          console.log(
-            chalk.red(
-              `\n  Deleting a project asks first, and there is no terminal to ask in. Add --yes: ${product().cli} workspace delete ${JSON.stringify(args[1])} --yes\n`,
-            ),
-          );
-          process.exitCode = 2;
-          return;
-        }
-        const confirmed =
-          yes ||
-          (await cliPrompts.confirm(
-            `Delete project "${name}"? This will remove ${product().workspacesDir}/${name}/`,
-            false,
-          ));
-        if (!confirmed) return;
-        if (
-          await workspaceThroughServer(
-            "delete",
-            name,
-            `Deleted project: ${name}`,
-          )
-        )
-          break;
-        deleteWorkspaceDirectory(name);
-        deleteWorkspaceConfig(name);
-        console.log(chalk.green(`\n  ✓ Deleted project: ${name}\n`));
+        await deleteProjectCli(name, args);
         break;
       }
       case "code": {
