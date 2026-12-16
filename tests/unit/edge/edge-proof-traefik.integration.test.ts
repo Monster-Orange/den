@@ -19,6 +19,7 @@ import {
   dockerOk,
   dockerShareTmp,
   freePort,
+  publishedPort,
   onHostFolder,
 } from "./helpers/docker-edge.js";
 
@@ -177,7 +178,7 @@ async function startEdge(
   at?: { network: string; ip: string },
 ): Promise<number> {
   const name = EDGE_NAME;
-  const port = await freePort();
+  let port = 0;
   containers.push(name);
   execFileSync(
     "docker",
@@ -187,7 +188,7 @@ async function startEdge(
       "--name",
       name,
       "-p",
-      `127.0.0.1:${port}:80`,
+      `127.0.0.1::80`,
       "--add-host",
       "host.docker.internal:host-gateway",
       ...(at ? ["--network", at.network, "--ip", at.ip] : []),
@@ -202,6 +203,7 @@ async function startEdge(
     ],
     { stdio: "ignore", timeout: 240_000 },
   );
+  port = publishedPort(name, 80);
   const until = Date.now() + 60_000;
   for (;;) {
     const r = await get(port, "/api/health", { host: denHost() }).catch(
