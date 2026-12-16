@@ -39,7 +39,7 @@ async function wrong(period: number, gapMs: number, gap: string) {
 describe("issue 2784: a notice the agent took is counted as sent when a question opens", () => {
   it("a question opens above a half-drawn box: sent, quickly", async () => {
     const rt = getRuntime("den-claude");
-    const screen = `\x1b[2J\x1b[H⏺ working\r\nDo you want to proceed?\r\n${"─".repeat(40)}\r\n❯ \r\nEsc to cancel`;
+    const screen = `\x1b[2J\x1b[H⏺ working\r\nDo you want to proceed?\r\nEsc to cancel\r\n${"─".repeat(40)}\r\n❯ `;
     const client = {
       write: () => undefined,
       scrollback: async () => Buffer.from(screen, "utf-8"),
