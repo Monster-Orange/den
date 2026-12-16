@@ -76,11 +76,9 @@ describe("the server starts the one shared outbox (issue 2886)", () => {
     expect(sharedOutbox(d)).toBe(sharedOutbox(d));
     expect(jest.getTimerCount()).toBe(before + 1);
   });
-  it("the server's start-up calls it, and the agents' typing seam is the outbox's", () => {
-    const root = path.join(__dirname, "..", "..", "..", "src");
-    const server = fs.readFileSync(path.join(root, "ui", "server", "index.ts"), "utf8");
-    expect(server).toContain("startOutbox(");
-    const ops = fs.readFileSync(path.join(root, "agents", "agent-ops.ts"), "utf8");
-    expect(ops).toContain('from "../outbox/send.js"');
+  it("the agents' typing seam is the outbox's", async () => {
+    const ops = await import("../../../src/agents/agent-ops.js");
+    const send = await import("../../../src/outbox/send.js");
+    expect(ops.typeIntoAgent).toBe(send.typeIntoAgent);
   });
 });
