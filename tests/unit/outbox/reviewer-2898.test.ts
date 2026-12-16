@@ -70,8 +70,8 @@ describe("2898 trial", () => {
   });
   it("7 a damaged state file is not silently replaced by an empty one", () => {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), "den-2898-")); const f = path.join(d, "o.json");
-    try { const bad = '{"agent-1":[{"id":"m1","text":"keep me"'; fs.writeFileSync(f, bad); const o = box(fileStore(f), [route().r], undefined, { n: 5 }); try { o.send(A, "new", PERSON); } catch { /* refused is fine */ }
-      expect(fs.readdirSync(d).some((n) => fs.readFileSync(path.join(d, n), "utf8").includes("keep me"))).toBe(true);
+    try { const bad = '{"agent-1":[{"id":"m1","text":"kept_7f3"'; fs.writeFileSync(f, bad); const o = box(fileStore(f), [route().r], undefined, { n: 5 }); try { o.send(A, "new", PERSON); } catch { void 0; }
+      expect(fs.readdirSync(d).some((n) => fs.readFileSync(path.join(d, n), "utf8").includes("kept_7f3"))).toBe(true);
     } finally { fs.rmSync(d, { recursive: true, force: true }); }
   });
 });
