@@ -1,4 +1,4 @@
-import { assertNotAdopted } from "./adopted-guard.js";
+import { adoptedMark, assertNotAdopted } from "./adopted-guard.js";
 import { prepareAccessRaw } from "./access-sweep.js";
 import * as fs from "fs";
 import * as path from "path";
@@ -116,6 +116,7 @@ export function syncEdgeProof(
   copy: (cfg: EdgeConfig) => unknown = (c) =>
     syncEdgeRoutes(c, { lockWaitMs: 3000 }),
 ): "written" | "rotated" | "current" | "no-edge" {
+  if (adoptedMark(cfg.stateDir)) return "no-edge";
   if (readEdgeDynamic(cfg.stateDir) === null) return "no-edge";
   const have = readEdgeProof(cfg.stateDir);
   const proof = ensureEdgeProof(cfg.stateDir);

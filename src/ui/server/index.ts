@@ -3,6 +3,9 @@ import { queueLine } from "../../hub-link/queued-line.js";
 import { tellHeldAsker } from "./tell-held-asker.js";
 import { requireProject } from "../../projects/environment-manager/require-project.js";
 import { startCopyRetry } from "../../edge/live-sync-timer.js";
+import { adoptedMark } from "../../edge/adopted-guard.js";
+import { markOwnFiles } from "../../projects/stacks/claims.js";
+import { rejoinRunningStacks } from "../../projects/stacks/status.js";
 import {
   takeTestInstallLaunchFlag,
   takeTestResolveLaunch,
@@ -10431,6 +10434,7 @@ try {
   );
 }
 function syncEdgeProofAtStart(): void {
+  if (adoptedMark(readEdgeConfig().stateDir)) return;
   const ports = new Set([PORT, readWebPortSafe()]);
   rotateEdgeProofAtStart({
     readConfig: readEdgeConfig,
@@ -10465,6 +10469,7 @@ async function edgeAtStart(): Promise<void> {
     return;
   }
   const dir = cfg.stateDir;
+  markOwnFiles(dir);
   const out = await edgeStartRetrying(
     {
       servesApi: () => runningEdgeServesApi(cfg),
@@ -10555,7 +10560,10 @@ void CRASH_GATE.then(() => {
       EDGE_TRUST.held = (e as Error).message;
     });
     startContextWatch({ log: (l) => serverLog(`  ${l}`, "warn") });
-    startCopyRetry(readEdgeConfig);
+    startCopyRetry(readEdgeConfig, () => {
+      syncEdgeProofAtStart();
+      rejoinRunningStacks();
+    });
     try {
       noteKeepRunningOffer(notificationDeps().store, getStateDir(), {
         installed: installedServiceMode,
