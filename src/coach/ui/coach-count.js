@@ -24,8 +24,8 @@ export function markCoachSeen(ids) {
     const known = seen();
     for (const id of ids) if (!known.includes(id)) known.push(id);
     localStorage.setItem(SEEN, JSON.stringify(known.slice(-500)));
-  } catch {
-    /* empty */
+  } catch (e) {
+    void e;
   }
   recount();
 }
@@ -40,8 +40,8 @@ async function poll() {
       const b = r.ok ? await r.json() : null;
       worth = Array.isArray(b?.worth) ? b.worth : [];
       recount();
-    } catch {
-      /* empty */
+    } catch (e) {
+      void e;
     }
   }
   setTimeout(poll, EVERY_MS);
