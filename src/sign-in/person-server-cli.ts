@@ -110,5 +110,6 @@ export async function throughServer(
         : `the web app answered ${r.status}`,
     ),
     typeof r.json?.code === "string" ? { code: r.json.code } : {},
+    { body: r.json ?? {} },
   );
 }

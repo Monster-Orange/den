@@ -4,6 +4,8 @@ import { DEFAULT_PACK_GUARDRAILS } from "../shared/agents/guardrails.js";
 import {
   offeredByTheSameHub,
   pinnedHubPersona,
+  readHubOffered,
+  readHubStatus,
 } from "../shared/agents/hub-personas.js";
 import type { Persona } from "../shared/agents/personas.js";
 import type { AgentRecord } from "../shared/agents/records.js";
@@ -20,7 +22,7 @@ export function recordedPersonaFields(
   p: Persona,
 ): Pick<
   AgentRecord,
-  "persona" | "personaOrigin" | "personaHash" | "personaPin"
+  "persona" | "personaOrigin" | "personaHash" | "personaPin" | "personaHubTag"
 > {
   const hash = personaHashOf(p);
   return {
@@ -28,6 +30,7 @@ export function recordedPersonaFields(
     personaOrigin: p.origin,
     ...(hash ? { personaHash: hash } : {}),
     ...(p.origin === "hub" ? { personaPin: Number(p.personaVersion) } : {}),
+    ...(p.origin === "hub" && p.hubTag ? { personaHubTag: p.hubTag } : {}),
   };
 }
 
@@ -41,6 +44,7 @@ function pinnedPersona(
     rec.persona,
     rec.personaPin,
     rec.personaHash,
+    rec.personaHubTag,
   );
   return kept
     ? { ...kept, guardrails: { ...DEFAULT_PACK_GUARDRAILS } }
@@ -48,6 +52,18 @@ function pinnedPersona(
 }
 
 const movesWithHub = (p: Persona) => p.origin === "hub";
+
+export function missingPersonaCode(
+  stateDir: string,
+  personaId: string,
+): "persona_waiting_for_hub" | "persona_gone" {
+  if (!personaId.startsWith("hub.")) return "persona_gone";
+  const slug = personaId.slice(4);
+  const offered = readHubOffered(stateDir).some((o) => o.slug === slug);
+  return offered || readHubStatus(stateDir)?.state === "unreachable"
+    ? "persona_waiting_for_hub"
+    : "persona_gone";
+}
 
 export function personaFor(
   d: { stateDir: () => string },
@@ -61,6 +77,7 @@ export function personaFor(
   const moves =
     now &&
     movesWithHub(now) &&
+    (!rec.personaHubTag || now.hubTag === rec.personaHubTag) &&
     offeredByTheSameHub(
       d.stateDir(),
       rec.persona,

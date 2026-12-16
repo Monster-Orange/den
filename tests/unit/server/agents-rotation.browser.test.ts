@@ -117,7 +117,13 @@ const acts = (p: Page, id: string) =>
     .locator(".agacts [data-act], .agcallout [data-act]")
     .evaluateAll((bs) => bs.map((b) => (b as HTMLElement).dataset.act));
 const text = async (p: Page, id: string, sel: string) =>
-  (await row(p, id).locator(sel).textContent())?.replace(/\s+/g, " ").trim();
+  (
+    await row(p, id)
+      .locator(sel.replace(".agr .stchip", "[data-chip]"))
+      .textContent()
+  )
+    ?.replace(/\s+/g, " ")
+    .trim();
 
 describe("rotated agents on the Agents page (den#4)", () => {
   it("at 1280 a Ready to relaunch row keeps its name readable and its chip inside the row (D37)", async () => {
@@ -126,9 +132,9 @@ describe("rotated agents on the Agents page (den#4)", () => {
     await p.setViewportSize({ width: 1280, height: 800 });
     await p.waitForTimeout(100);
     const m = await row(p, "relay").evaluate((r) => {
-      const b = r.querySelector(".agr")!.getBoundingClientRect();
+      const b = r.getBoundingClientRect();
       const nm = r.querySelector(".agr .nm") as HTMLElement;
-      const chip = r.querySelector(".agr .stchip") as HTMLElement;
+      const chip = r.querySelector("[data-chip]") as HTMLElement;
       const c = chip.getBoundingClientRect();
       return {
         name: nm.getBoundingClientRect().width,
