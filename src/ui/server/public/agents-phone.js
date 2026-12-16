@@ -8,8 +8,8 @@ export const phoneHooks = { composer: null };
 export function paintPhoneScreen() {
   const two = twoScreens();
   const open = two && st.open.some((id) => rowOf(id)?.kind === "agent");
-  const list = open && st.phoneList;
-  const agent = open && !list;
+  const agent = open && !st.phoneList;
+  const list = two && !agent;
   document.body.toggleAttribute("data-phone-agent", agent);
   document.body.toggleAttribute("data-phone-list", list);
   if (!two) return;

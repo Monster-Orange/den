@@ -117,6 +117,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
     it("tapping an agent takes the whole screen: one bar, the agent, the message box", async () => {
       if (!browsers.size) return;
       expect(await phoneScreen(p)).toBe(false);
+      expect((await rect(p, "#agr"))?.shown ?? false).toBe(false);
       await openAgent(p);
       await p.locator(`[data-id="${sid}"] form textarea`).waitFor();
       expect(await phoneScreen(p)).toBe(true);
@@ -303,11 +304,16 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       await p.waitForFunction(() =>
         document.documentElement.hasAttribute("data-kbd-up"),
       );
+      await p.evaluate(() => {
+        document.documentElement.style.minHeight = "2000px";
+        window.scrollTo(0, 150);
+      });
       const bar = await rect(p, `[data-id="${sid}"] [data-pane-bar]`);
       expect(bar?.shown ?? false).toBe(false);
       const box = await rect(p, `[data-id="${sid}"] form textarea`);
       expect(box!.bottom).toBeLessThanOrEqual(up);
       const term = await rect(p, `[data-id="${sid}"] [data-term]`);
+      expect(term!.top).toBeGreaterThanOrEqual(0);
       expect(term!.bottom).toBeLessThanOrEqual(box!.top + 1);
       expect(term!.bottom - term!.top).toBeGreaterThan(60);
       const marker = p
