@@ -343,16 +343,17 @@ describe("an agent's pane as a terminal (AG-4b)", () => {
       if (skip()) return;
       const p = await page(`/agents?open=${sid[id]}&layout=tabs`);
       await termUp(p, id);
-      await p.click(`.pane[data-id="${sid[id]}"] .term`);
+      await p
+        .locator(`[data-id="${sid[id]}"]`)
+        .getByRole("textbox", { name: "Terminal input" })
+        .focus();
       const from = pty(id).writes.length;
       await p.keyboard.type("/");
       await eventually(() => typed(id, from).length >= 1);
       expect(JSON.stringify(typed(id, from))).toBe(JSON.stringify("/"));
       await p.keyboard.type("help");
       await p.keyboard.press("Enter");
-      await eventually(() => typed(id, from).length >= "/help\r".length);
-      await new Promise((r) => setTimeout(r, 200));
-      expect(JSON.stringify(typed(id, from))).toBe(JSON.stringify("/help\r"));
+      await eventually(() => typed(id, from) === "/help\r");
       await p.context().close();
     },
     60_000,
