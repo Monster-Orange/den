@@ -42,6 +42,7 @@ async function open(
   engine: BrowserEngine,
   width: number,
   theme: string,
+  count: number,
 ): Promise<Page> {
   const ctx = await browsers[engine]!.newContext({
     viewport: { width, height: 800 },
@@ -52,14 +53,23 @@ async function open(
   await p.route("**/api/sessions*", async (r) => {
     const res = await r.fetch();
     const body = await res.json();
-    for (const row of body.sessions ?? [])
-      if (row.agent === "north-agent")
-        Object.assign(row, {
-          state: "running",
-          stoppedAt: null,
-          attn: "done",
-          attnSince: "2026-11-13T09:05:00.000Z",
+    const rows: Record<string, unknown>[] = body.sessions ?? [];
+    const one = rows.find((row) => row.agent === "north-agent");
+    if (one) {
+      Object.assign(one, {
+        state: "running",
+        stoppedAt: null,
+        attn: "done",
+        attnSince: "2026-11-13T09:05:00.000Z",
+      });
+      for (let i = 1; i < count; i++)
+        rows.push({
+          ...one,
+          id: `${one.id}-${i}`,
+          agent: `north-agent-${i}`,
+          displayName: `north-agent-${i}`,
         });
+    }
     await r.fulfill({ response: res, json: body });
   });
   await p.addInitScript(() => {
@@ -84,21 +94,22 @@ const gap = (p: Page) =>
 
 describe("issue 2905: My order keeps a gap between the count and Mark all seen", () => {
   for (const engine of ENGINES)
-    for (const [width, theme] of [
-      [390, "light"],
-      [390, "dark"],
-      [320, "light"],
-      [320, "dark"],
-      [1280, "light"],
+    for (const [width, theme, count] of [
+      [390, "light", 12],
+      [390, "light", 120],
+      [390, "dark", 120],
+      [320, "light", 1],
+      [320, "dark", 1],
+      [1280, "light", 1],
     ] as const)
-      it(`${engine} at ${width} px, ${theme}`, async () => {
+      it(`${engine} at ${width} px, ${theme}, ${count} done`, async () => {
         if (skip()) return;
-        const p = await open(engine, width, theme);
+        const p = await open(engine, width, theme, count);
         try {
           expect(await gap(p)).toBeGreaterThanOrEqual(8);
           if (process.env.DEN_SHOTS_DIR)
             await p.screenshot({
-              path: `${process.env.DEN_SHOTS_DIR}/mark-seen-gap-${engine}-${width}-${theme}.png`,
+              path: `${process.env.DEN_SHOTS_DIR}/mark-seen-gap-${engine}-${width}-${theme}-${count}.png`,
             });
         } finally {
           await p.context().close();
