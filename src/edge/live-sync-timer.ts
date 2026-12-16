@@ -2,9 +2,11 @@ import { execFile, spawn } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { scriptEntrypoint } from "../shared/engine.js";
+import { adoptedMark } from "./adopted-guard.js";
 import {
   NOT_RUNNING_CODE,
   copiedSignature,
+  forgetCopied,
   pendingCopy,
   routeSignature,
 } from "./live-sync.js";
@@ -57,8 +59,10 @@ export function createCopyRetry(
   run: RetryRun = runCopyInChild,
   running: (container: string) => Promise<boolean> = edgeIsRunning,
   now: () => number = Date.now,
+  restore: () => void = () => undefined,
 ): () => Promise<"started" | "none" | "busy"> {
   let busy = false;
+  let wasAdopted = false;
   let lastPending = -Infinity;
   return async () => {
     if (busy) return "busy";
@@ -67,6 +71,15 @@ export function createCopyRetry(
       cfg = readConfig();
     } catch {
       return "none";
+    }
+    if (adoptedMark(cfg.stateDir)) {
+      wasAdopted = true;
+      return "none";
+    }
+    if (wasAdopted) {
+      wasAdopted = false;
+      forgetCopied(cfg.stateDir);
+      restore();
     }
     if (!fs.existsSync(path.join(cfg.stateDir, "dynamic"))) return "none";
     const container = edgeNames(cfg.org).container;
@@ -95,7 +108,14 @@ export function createCopyRetry(
 
 export function startCopyRetry(
   readConfig: Parameters<typeof createCopyRetry>[0],
+  restore?: () => void,
 ): void {
-  const retry = createCopyRetry(readConfig);
+  const retry = createCopyRetry(
+    readConfig,
+    runCopyInChild,
+    edgeIsRunning,
+    Date.now,
+    restore,
+  );
   setInterval(() => void retry(), 2000).unref();
 }

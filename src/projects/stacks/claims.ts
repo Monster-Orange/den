@@ -5,6 +5,7 @@ import { writeFileAtomic } from "../../shared/atomic-write.js";
 import { brandSlug } from "../../shared/brand.js";
 import { getDistRoot, getStateDir } from "../../shared/paths.js";
 import { product } from "../../shared/product.js";
+import { adoptedMark } from "../../edge/adopted-guard.js";
 import { edgeDomains, routeHost } from "../../edge/render.js";
 import type { EdgeConfig } from "../../edge/types.js";
 import { hostsIn, routerHosts } from "./edge-names.js";
@@ -13,6 +14,7 @@ export interface ClaimOwner {
   id: string;
   name: string;
   root: string;
+  edgeMarker?: 1;
 }
 
 export interface RouteHeader extends ClaimOwner {
@@ -44,6 +46,7 @@ export function thisDen(): ClaimOwner {
     id: createHash("sha256").update(getStateDir()).digest("hex").slice(0, 16),
     name: brandSlug(),
     root: getDistRoot(),
+    edgeMarker: 1,
   };
 }
 
@@ -162,7 +165,15 @@ export function claimStack(
   routes: readonly string[],
 ): boolean {
   assertStackFree(edge, stack, routes);
-  if (readClaim(edge.stateDir, stack)) return false;
+  const had = readClaim(edge.stateDir, stack);
+  if (had) {
+    if (had.id === thisDen().id && had.edgeMarker !== 1)
+      writeFileAtomic(
+        claimFile(edge.stateDir, stack),
+        JSON.stringify(thisDen()),
+      );
+    return false;
+  }
   try {
     writeFileAtomic(
       claimFile(edge.stateDir, stack),
@@ -217,4 +228,37 @@ export function orphanClaims(
       const owner = readClaim(stateDir, stack);
       return owner && !fs.existsSync(owner.root) ? [{ stack, owner }] : [];
     });
+}
+
+export function markOwnFiles(stateDir: string): void {
+  if (adoptedMark(stateDir)) return;
+  const me = thisDen().id;
+  let names: string[] = [];
+  try {
+    names = fs.readdirSync(claimsDir(stateDir));
+  } catch {
+    names = [];
+  }
+  for (const f of names.filter((n) => n.endsWith(".json"))) {
+    const file = path.join(claimsDir(stateDir), f);
+    try {
+      const claim = JSON.parse(fs.readFileSync(file, "utf-8")) as ClaimOwner;
+      if (claim.id === me && claim.edgeMarker !== 1)
+        writeFileAtomic(file, JSON.stringify({ ...claim, edgeMarker: 1 }));
+    } catch {
+      continue;
+    }
+  }
+  for (const { file, text, header } of routeFiles(stateDir)) {
+    if (header?.id !== me || header.edgeMarker === 1) continue;
+    const rest = text.slice(text.indexOf("\n") + 1);
+    try {
+      writeFileAtomic(
+        file,
+        `${HEADER}${JSON.stringify({ ...header, edgeMarker: 1 })}\n${rest}`,
+      );
+    } catch {
+      continue;
+    }
+  }
 }
