@@ -652,6 +652,61 @@ describe("Settings › Agents › Rotation (D28)", () => {
     }, 60_000);
 });
 
+describe("a saved override follows the one save model (issue 2946)", () => {
+  it("Save empties the add form; Clear is Not saved, counts, and Save removes it", async () => {
+    if (!browser) return;
+    fs.rmSync(path.join(s!.stateDir, "agent-rotation.json"), { force: true });
+    const { p, errors } = await openRotation(1280);
+    const writes: string[] = [];
+    p.on("request", (r) => {
+      if (r.method() !== "GET" && new URL(r.url()).pathname.startsWith("/api/"))
+        writes.push(`${r.method()} ${new URL(r.url()).pathname}`);
+    });
+    const picker = await chooseFor(p, "be-d");
+    await picker
+      .getByRole("group", { name: "Persona", exact: true })
+      .getByRole("button", { name: "be-dev" })
+      .click();
+    const ov = rot(p, "ov|after_compactions");
+    await ov.waitFor();
+    await ov.getByRole("textbox", { name: "After compactions" }).fill("5");
+    const tag = ov.locator("[data-dn-tag]");
+    expect(
+      await tag.evaluate((e) => getComputedStyle(e).display === "inline-block"),
+    ).toBe(true);
+    expect(
+      await tag.evaluate((e) => e.getBoundingClientRect().width < 200),
+    ).toBe(true);
+    await pressFooterSave(p);
+    await ov.waitFor({ state: "detached" });
+    const status = p.locator("dialog[open] [data-dn-savestatus]");
+    const save = p.locator('dialog[open] [data-dn-foot="save"]');
+    const list = rot(p, "overrides");
+    const clear = list.locator("[data-dn-queue]");
+    expect(await clear.count()).toBe(1);
+    const before = writes.length;
+    await clear.click();
+    const entry = list.locator("[data-dn-removing]");
+    await entry.waitFor();
+    expect(await entry.locator("[data-dn-tag]").count()).toBe(1);
+    expect(await entry.getAttribute("data-dn-changed")).not.toBeNull();
+    expect(await status.textContent()).toBe(kitT("en", "kit.dn.changeOne"));
+    expect(await save.isDisabled()).toBe(false);
+    expect(writes.length).toBe(before);
+    expect(
+      readRotateFile(s!.stateDir).overrides?.persona?.["be-dev"],
+    ).toBeDefined();
+    await pressFooterSave(p);
+    await list.locator("[data-dn-queue]").waitFor({ state: "detached" });
+    expect(writes.length).toBeGreaterThan(before);
+    expect(
+      readRotateFile(s!.stateDir).overrides?.persona?.["be-dev"],
+    ).toBeUndefined();
+    expect(errors).toEqual([]);
+    await p.context().close();
+  }, 120_000);
+});
+
 describe("Add override is not a save (issue 2946)", () => {
   it("picking an agent writes nothing; a value is Not saved and counts; Discard drops both", async () => {
     if (!browser) return;

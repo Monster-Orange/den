@@ -2365,8 +2365,14 @@ async function rotPut(ctx, body, pressed) {
 }
 
 let rotFor = null;
+let rotUsed = false;
 window.addEventListener("den:settings-discarded", () => {
   rotFor = null;
+  rotUsed = false;
+});
+window.addEventListener("den:settings-committed", () => {
+  if (rotUsed) rotFor = null;
+  rotUsed = false;
 });
 
 const ROT_KEY_EN = Object.fromEntries(ROT_KEYS);
@@ -2502,6 +2508,7 @@ renderRotation.shell = async (ctx, row) => {
                 : L("set.ui.rot.clear", "Clear"),
               action: `${row.id}|clear|${scope}|${k}|${target}`,
               attrs: {
+                "data-dn-queue": true,
                 "aria-label": L(
                   who.gone ? "set.ui.rot.removeX" : "set.ui.rot.clearX",
                   who.gone
@@ -2579,6 +2586,7 @@ renderRotation.act = async (action, ctx, el, value) => {
   else return false;
   try {
     await rotPut(ctx, body, el);
+    if (verb === "ov") rotUsed = true;
   } catch {
     throw new Error(L("set.ui.notSaved", "Not saved"));
   }
