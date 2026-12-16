@@ -97,7 +97,7 @@ const KIND_ICON = {
 const okHref = (h) =>
   typeof h === "string" && (/^\/(?!\/)/.test(h) || /^https:\/\//.test(h));
 export function knownHelp(err) {
-  const h = err?.body?.help;
+  const h = err?.body?.help ?? err?.data?.help;
   if (!h || typeof h !== "object" || !KINDS.includes(h.kind)) return null;
   const text = (v) => typeof v === "string" && v.trim() !== "";
   if (!text(h.title) || !text(h.line)) return null;
