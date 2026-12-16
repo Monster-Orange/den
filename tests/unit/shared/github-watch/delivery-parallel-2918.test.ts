@@ -17,6 +17,7 @@ let started: Delivery[];
 let finished: Delivery[];
 let open: Map<string, () => void>;
 let slow: Set<string>;
+let answer: boolean;
 let peak: Map<string, number>;
 let live: Map<string, number>;
 
@@ -38,7 +39,7 @@ const watcher = () =>
       const done = () => {
         live.set(dv.agent, live.get(dv.agent)! - 1);
         finished.push(dv);
-        return true;
+        return answer;
       };
       if (!slow.has(dv.agent)) return Promise.resolve(done());
       return new Promise<boolean>((ok) => {
@@ -95,6 +96,7 @@ beforeEach(() => {
   finished = [];
   open = new Map();
   slow = new Set();
+  answer = true;
   peak = new Map();
   live = new Map();
   settings = {
@@ -152,6 +154,21 @@ describe("issue 2918: a slow agent does not hold the others", () => {
     expect(order).toEqual(started.map((d) => d.id));
   });
 
+  it("(d2) relays a watch once when two rounds overlap, even if the agent refuses it", async () => {
+    const w = watcher();
+    slow.add("alpha");
+    answer = false;
+    await watching(w, [["alpha", 1]]);
+    const first = w.deliver();
+    await flush();
+    const second = w.deliver();
+    await flush();
+    [...open.values()].forEach((release) => release());
+    await Promise.all([first, second]);
+    await flush();
+    expect(started).toHaveLength(1);
+  });
+
   it("(d) never tells one watch twice while its delivery runs long", async () => {
     const w = watcher();
     slow.add("alpha");
@@ -170,6 +187,42 @@ describe("issue 2918: a slow agent does not hold the others", () => {
 });
 
 describe("issue 2918: polling goes on while a notice is slow", () => {
+  it("(a2) still tells agents while a tick never ends", async () => {
+    jest.useFakeTimers();
+    try {
+      const told = jest.fn(async () => undefined);
+      const stop = startWatchPump({
+        tick: () => new Promise<void>(() => undefined),
+        deliver: told,
+        followUps: async () => undefined,
+        everyMs: 5000,
+      });
+      await jest.advanceTimersByTimeAsync(5000 * 6);
+      stop();
+      expect(told.mock.calls.length).toBeGreaterThanOrEqual(5);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("(a3) still looks at follow-ups while a notice never ends", async () => {
+    jest.useFakeTimers();
+    try {
+      const follow = jest.fn(async () => undefined);
+      const stop = startWatchPump({
+        tick: async () => undefined,
+        deliver: () => new Promise<void>(() => undefined),
+        followUps: follow,
+        everyMs: 5000,
+      });
+      await jest.advanceTimersByTimeAsync(5000 * 6);
+      stop();
+      expect(follow.mock.calls.length).toBeGreaterThanOrEqual(5);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("(a) keeps calling tick while deliver never answers", async () => {
     jest.useFakeTimers();
     try {
