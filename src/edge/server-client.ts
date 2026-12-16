@@ -108,7 +108,7 @@ function edgeFolder(home: string): string {
     if (typeof pointer.root === "string" && path.isAbsolute(pointer.root))
       return pointer.root;
   } catch {
-    /* empty */
+    return base;
   }
   return base;
 }
