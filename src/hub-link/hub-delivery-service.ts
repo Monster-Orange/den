@@ -479,7 +479,7 @@ async function ensureLoop(o: StartOpts): Promise<DeliveryLoop> {
     },
     agents: {
       state: (id) => ops.agentInputState(d, id, o.waiting()),
-      type: (id, text) => ops.typeIntoAgent(d, id, text, { onDraft: "refuse" }),
+      type: (id, text, sender) => ops.typeIntoAgent(d, id, text, { onDraft: "refuse", ...(sender ? { sender } : {}) }),
       notAtPrompt: (id) => ops.heldNotAtPrompt(id),
       instance: agentInstance,
       owns: async (id, project) => {
