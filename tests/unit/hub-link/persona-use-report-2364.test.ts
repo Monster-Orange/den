@@ -141,6 +141,16 @@ describe("2364: the Den tells its Hub which Hub personas it uses", () => {
     expect(lists(h)).toEqual([[{ slug: "reviewer", version: 1, agents: 2 }]]);
   });
 
+  it("leaves out an agent whose persona text is not the kept Hub text", async () => {
+    const dir = state();
+    await read(dir, { reviewer: 1 });
+    agent(dir, "ag-1", "reviewer");
+    agent(dir, "ag-2", "reviewer", { personaHash: "not-the-kept-text" });
+    const h = hub();
+    await report(dir, h);
+    expect(lists(h)).toEqual([[{ slug: "reviewer", version: 1, agents: 1 }]]);
+  });
+
   it("leaves out other personas and another Hub's personas", async () => {
     const dir = state();
     await read(dir, { elsewhere: 1 }, OTHER);
