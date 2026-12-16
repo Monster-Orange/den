@@ -3094,6 +3094,7 @@ function openComposer(r, text) {
           },
         );
         if (!out) throw new Error(t("agc.kept"));
+        p.term?.scrollToBottom();
       },
       onClose: () => {
         c.el.remove();
