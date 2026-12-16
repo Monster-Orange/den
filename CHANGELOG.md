@@ -19,6 +19,7 @@ config and manifest changes a distribution must make to move to it under
 
 ### Fixed
 
+- Den now logs one line when it tells Hub a delivery is held, with the delivery id, the agent and the reason code, and check 750 keeps the second Den's delivery journal in its evidence (issue 2953), so a failed held-ack row can be answered from what the run kept.
 - The line under the Agents title no longer reads "0 agents" above a list of stopped agents (issue 2847). It now adds the stopped count, as the list's own Stopped band shows it, such as "0 agents · Stopped (2) · All projects". With no stopped agents the line is unchanged.
 - In the Agents list, My order, the count keeps a clear gap from "Mark all seen" on a phone (issue 2905). Before, the two touched on a narrow screen.
 - The Coach page draws the list of improved findings again when an improved finding is no longer in the findings list (issue 2907). It had drawn nothing since a private helper was left out of the page's imports.

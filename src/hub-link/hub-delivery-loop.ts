@@ -529,7 +529,10 @@ export class DeliveryLoop {
 
   landedLocal(id: string): boolean {
     return (
-      this.seenLocal(id) && !this.age.inFlight(id) && !isQueued(this.queue, id) && !this.gone.has(id)
+      this.seenLocal(id) &&
+      !this.age.inFlight(id) &&
+      !isQueued(this.queue, id) &&
+      !this.gone.has(id)
     );
   }
 
@@ -966,10 +969,14 @@ export class DeliveryLoop {
       if (code === "stopped") this.unclaimed.add(dv.id);
       if (this.heldReason.get(dv.id) === reason) continue;
       this.heldReason.set(dv.id, reason);
-      await this.ack(dv.id, state, {
+      const sent = await this.ack(dv.id, state, {
         reason,
         ...(code === "stopped" ? { code } : {}),
       });
+      if (sent === "ok")
+        this.d.log?.(
+          `hub delivery ${dv.id}: told Hub ${state} for ${dv.agent} (${code === "hub_tools" ? reason : code})`,
+        );
     }
   }
 
