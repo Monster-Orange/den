@@ -254,9 +254,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       if (!browsers.size) return;
       phone = await openPhone(engine, width);
     }, 90_000);
-    afterAll(async () => {
-      await phone?.p.context().close();
-    });
+    afterAll(() => closeBrowserSuite({ contexts: [phone?.p.context()] }));
 
     it("a drag down reads back, the page stays put and nothing is sent", async () => {
       if (!browsers.size) return;
