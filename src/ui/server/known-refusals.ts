@@ -30,7 +30,7 @@ interface Entry {
   words: Record<HelpLang, (f: Facts) => Words>;
 }
 
-const AGENTS_RUNNING = "/agents?state=running";
+const AGENTS_RUNNING = "/agents";
 const AGENT_LIMIT = "/settings?q=agents.max_concurrent";
 const CAP_MESSAGE =
   /^(\d+) agents? (?:is|are) running and agents\.max_concurrent is (\d+)$/;

@@ -68,7 +68,7 @@ describe("issue 2945: apiErrorBody adds help for a known code", () => {
     };
     expect(help.kind).toBe("limit");
     expect(help.actions.map((a) => a.href)).toEqual([
-      "/agents?state=running",
+      "/agents",
       "/settings?q=agents.max_concurrent",
     ]);
     expect(help.actions.map((a) => !!a.primary)).toEqual([false, true]);

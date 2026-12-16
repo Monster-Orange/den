@@ -108,20 +108,20 @@ describe("issue 2945: starting an agent at the cap shows the limit alert with it
       .locator("[data-bz-ft] a")
       .evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     expect(hrefs).toEqual([
-      "/agents?state=running",
+      "/agents",
       "/settings?q=agents.max_concurrent",
     ]);
     await close();
   });
 
-  it("See running agents lands on the running list; Change the agent limit lands on the focused row", async () => {
+  it("See running agents lands on /agents; Change the agent limit lands on the focused row", async () => {
     if (!browser || !s) return;
     const a = await atCap();
     const card = a.p.locator('den-busy > [data-bz-card][data-state="known"]');
     await card.waitFor({ timeout: 30_000 });
-    await card.locator('a[href="/agents?state=running"]').click();
-    await a.p.waitForURL(/state=running/);
-    await a.p.waitForSelector('#agl [data-note="running-only"]');
+    await card.locator('a[href="/agents"]').click();
+    await a.p.waitForURL((u) => u.pathname === "/agents" && !u.search);
+    await a.p.waitForSelector("#agl button[data-id]");
     expect(
       await a.p
         .locator("#agl button[data-id]")
