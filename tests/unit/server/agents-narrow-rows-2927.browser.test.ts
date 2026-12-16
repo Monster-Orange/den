@@ -112,13 +112,7 @@ describe.each(LANGS.flatMap((l) => SCHEMES.map((c) => [l, c] as const)))(
         const row = tag?.closest("[data-id]");
         const t = tag?.getBoundingClientRect();
         const r = row?.getBoundingClientRect();
-        const more = row?.querySelector(
-          '[data-act="row-menu"], .agmore, button',
-        );
-        const m = more?.getBoundingClientRect();
-        return t && r
-          ? { tagRight: t.right, rowRight: r.right, moreLeft: m?.left ?? null }
-          : null;
+        return t && r ? { tagRight: t.right, rowRight: r.right } : null;
       });
       const shots = process.env.DEN_2927_SHOTS;
       if (shots)
@@ -140,9 +134,7 @@ describe.each(LANGS.flatMap((l) => SCHEMES.map((c) => [l, c] as const)))(
           const el = document.querySelector(
             `[data-rs-agent="${who}"] [data-rs-line]`,
           );
-          const card =
-            document.querySelector("#agl")?.closest(".agl") ??
-            document.querySelector(".agl");
+          const card = document.getElementById("agl");
           const l = el?.getBoundingClientRect();
           const c = card?.getBoundingClientRect();
           return l && c
