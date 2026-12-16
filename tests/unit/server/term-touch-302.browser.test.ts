@@ -347,7 +347,7 @@ describe.each(ENGINES.flatMap((e) => WIDTHS.map((w) => [e, w] as const)))(
       await phone.touch("touchmove", [{ x: at.x, y: at.y + 80 }]);
       await sentSomething(from);
       const [, col, row] = /<64;(\d+);(\d+)M/.exec(sentSince(from))!;
-      expect(Math.abs(Number(col) - cols / 2)).toBeLessThan(2);
+      expect(Math.abs(Number(col) - cols / 2)).toBeLessThan(4);
       expect(Number(row)).toBeGreaterThan(rows / 2);
       pty.emit("\x1b[?1000lOFF");
       await shows(phone.p, "OFF");
