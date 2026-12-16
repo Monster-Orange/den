@@ -1,4 +1,5 @@
 import { accountDialogOnScreen } from "../shared/agents/account-dialog.js";
+import { heldMessageLine } from "../shared/agents/held-message.js";
 import { agentPagePath } from "../shared/agent-links.js";
 import type { AgentRecord } from "../shared/agents/records.js";
 import { getRuntime } from "../shared/agents/runtimes.js";
@@ -62,7 +63,9 @@ export class StuckDialogs {
     const next = new Map<string, { line: string; since: number }>();
     const stuck: Stuck[] = [];
     for (const s of seen) {
-      const line = s.named ? null : dialogLine(s.screen, s.rt);
+      const line = s.named
+        ? null
+        : (dialogLine(s.screen, s.rt) ?? heldMessageLine(s.screen));
       if (!line) continue;
       const prev = this.since.get(s.agent);
       let since = now;
