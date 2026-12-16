@@ -46,6 +46,21 @@ async function checkSeconds(): Promise<number> {
   }
 }
 
+export function noticeThroughQueue(queue: {
+  send(agent: string, text: string, sender: { kind: "den" }): string;
+  tick(agent: string): Promise<void>;
+}): (id: string, text: string) => Promise<boolean> {
+  return async (id, text) => {
+    try {
+      queue.send(id, text, { kind: "den" });
+    } catch {
+      return false;
+    }
+    await queue.tick(id).catch(() => undefined);
+    return true;
+  };
+}
+
 export function toolsRestartDeps(
   stateDir: string,
   queue: Pick<RestartQueue, "add">,
@@ -152,7 +167,10 @@ export function startHubToolsWatch(o: {
             id === SERVER_AGENT_ID
               ? ops.serverAgentInputState(d)
               : ops.agentInputState(d, id, o.waiting()),
-          type: (id, text) => ops.typeIntoAgent(d, id, text),
+          type: async (id, text) => {
+            const { sharedOutbox } = await import("../outbox/shared.js");
+            return noticeThroughQueue(sharedOutbox(d))(id, text);
+          },
           reloadsInPlace: (id) => {
             const r = rec(id);
             return Boolean(r && getRuntime(r.runtime)?.reloadsToolsInPlace);

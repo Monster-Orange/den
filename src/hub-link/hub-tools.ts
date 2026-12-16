@@ -57,15 +57,9 @@ export function toolsHash(s: ToolShape): string {
 
 export const NOTE_END = {
   loaded: "Your tool list has Hub's current tools now.",
-  restart:
-    "Your tool list is still the one you started with, so you can't use these yet. A restart loads them and keeps this conversation: ask your person to press Restart on you in Den.",
 } as const;
 
-export function toolsChangeNote(
-  was: ToolShape,
-  now: ToolShape,
-  end: keyof typeof NOTE_END = "loaded",
-): string | null {
+export function toolsChangeNote(was: ToolShape, now: ToolShape): string | null {
   const parts: string[] = [];
   for (const name of Object.keys(now).sort()) {
     const n = now[name];
@@ -94,7 +88,7 @@ export function toolsChangeNote(
   if (!parts.length) return null;
   let list = parts.join("; ");
   if (list.length > NOTE_MAX) list = `${list.slice(0, NOTE_MAX)}…`;
-  return `Hub's tools changed since this conversation started: ${list}. ${NOTE_END[end]}`;
+  return `Hub's tools changed since this conversation started: ${list}. ${NOTE_END.loaded}`;
 }
 
 type FetchFn = typeof fetch;
@@ -228,6 +222,9 @@ const CONNECT_WAIT_MS = 30_000;
 
 const STATE_V = 2;
 
+const RESTART_RETRY_MS = 10 * 60_000;
+const RESTART_MAX_TRIES = 3;
+
 const atOrBefore = (at: string | undefined, than: string): boolean => {
   const a = at ? Date.parse(at) : NaN;
   const b = Date.parse(than);
@@ -250,6 +247,8 @@ export class HubToolsWatch {
   private seen: Record<string, Seen> = {};
   private readonly launches = new Map<string, Launch>();
   private tried: Record<string, string> = {};
+  private told: Record<string, string> = {};
+  private retries: Record<string, { hash: string; n: number; at: number }> = {};
   private readonly running = new Map<string, Promise<void>>();
   private checking: Promise<void> | null = null;
   private lastSaid = "";
@@ -262,6 +261,8 @@ export class HubToolsWatch {
         agents?: Record<string, Seen>;
         launches?: Record<string, Launch>;
         tried?: Record<string, string>;
+        told?: Record<string, string>;
+        retries?: Record<string, { hash?: unknown; n?: unknown; at?: unknown }>;
       };
       if (isRecord(raw?.agents)) this.seen = raw.agents;
       if (raw?.v !== STATE_V) return;
@@ -276,6 +277,18 @@ export class HubToolsWatch {
       if (isRecord(raw?.tried))
         for (const [id, h] of Object.entries(raw.tried))
           if (typeof h === "string") this.tried[id] = h;
+      if (isRecord(raw?.told))
+        for (const [id, h] of Object.entries(raw.told))
+          if (typeof h === "string") this.told[id] = h;
+      if (isRecord(raw?.retries))
+        for (const [id, r] of Object.entries(raw.retries))
+          if (
+            isRecord(r) &&
+            typeof r.hash === "string" &&
+            typeof r.n === "number" &&
+            typeof r.at === "number"
+          )
+            this.retries[id] = { hash: r.hash, n: r.n, at: r.at };
     } catch {
       /* empty */
     }
@@ -350,10 +363,14 @@ export class HubToolsWatch {
       ...Object.keys(this.seen),
       ...this.launches.keys(),
       ...Object.keys(this.tried),
+      ...Object.keys(this.told),
+      ...Object.keys(this.retries),
     ]))
       if (!ids.has(id)) {
         delete this.seen[id];
         delete this.tried[id];
+        delete this.told[id];
+        delete this.retries[id];
         this.launches.delete(id);
         dirty = true;
       }
@@ -387,23 +404,39 @@ export class HubToolsWatch {
       if (this.running.has(a.id) || this.d.missing?.(a.id)) continue;
       if (s.hash === live.hash && loaded) continue;
       const restartOn = this.d.restartOn?.(a.id) ?? true;
-      if (!loaded && restartOn && this.tried[a.id] !== live.hash) {
+      const retry = this.retries[a.id];
+      const retryDue =
+        !!retry &&
+        retry.hash === live.hash &&
+        retry.n < RESTART_MAX_TRIES &&
+        (this.d.nowMs?.() ?? Date.now()) - retry.at >= RESTART_RETRY_MS;
+      if (
+        !loaded &&
+        restartOn &&
+        (this.tried[a.id] !== live.hash || retryDue)
+      ) {
         if ((await this.d.state(a.id).catch(() => "busy")) !== "idle") continue;
         this.restartFor(a, live.hash);
         continue;
       }
-      const end = loaded ? "loaded" : "restart";
+      if (!loaded) {
+        if (s.hash !== live.hash) {
+          this.seen[a.id] = { conv: a.conv!, ...live, at: now() };
+          dirty = true;
+        }
+        continue;
+      }
       const note =
-        toolsChangeNote(s.tools, live.tools, end) ??
+        toolsChangeNote(s.tools, live.tools) ??
         (s.hash === UNKNOWN
-          ? `Hub's tools changed since this conversation started. ${NOTE_END[end]}`
+          ? `Hub's tools changed since this conversation started. ${NOTE_END.loaded}`
           : null);
-      if (note) {
+      if (note && this.told[a.id] !== live.hash) {
         if ((await this.d.state(a.id).catch(() => "busy")) !== "idle") continue;
-        if (!(await this.d.type(a.id, note).catch(() => false))) continue;
-        this.d.log?.(
-          `agent ${a.id}: told Hub's tools changed${loaded ? "" : " (a restart loads them)"}`,
-        );
+        this.told[a.id] = live.hash;
+        this.persist();
+        await this.d.type(a.id, note).catch(() => false);
+        this.d.log?.(`agent ${a.id}: told Hub's tools changed`);
       }
       this.seen[a.id] = { conv: a.conv!, ...live, at: now() };
       dirty = true;
@@ -424,12 +457,24 @@ export class HubToolsWatch {
     if (!needed()) return;
     this.d.log?.(`agent ${id}: restarting to load Hub's tools`);
     const p = (async () => {
+      const count = () => {
+        const r = this.retries[id];
+        this.retries[id] = {
+          hash,
+          n: (r?.hash === hash ? r.n : 0) + 1,
+          at: this.d.nowMs?.() ?? Date.now(),
+        };
+      };
       try {
         await this.d.restart(id, needed);
         this.tried[id] = hash;
+        count();
       } catch (e) {
         const again = (e as { code?: unknown })?.code === "still_busy";
-        if (!again) this.tried[id] = hash;
+        if (!again) {
+          this.tried[id] = hash;
+          count();
+        }
         this.d.log?.(
           `agent ${id}: not restarted for Hub's tools${again ? " yet (tried again later)" : ""}: ${String((e as Error)?.message ?? e).slice(0, 200)}`,
         );
@@ -449,6 +494,8 @@ export class HubToolsWatch {
           agents: this.seen,
           launches: Object.fromEntries(this.launches),
           tried: this.tried,
+          told: this.told,
+          retries: this.retries,
         }),
         { mode: 0o600 },
       );
