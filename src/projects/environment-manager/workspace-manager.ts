@@ -1,3 +1,4 @@
+import { UnpushedWorkError, unpushedUnder } from "../unpushed-work.js";
 import { execSync, spawnSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
@@ -448,26 +449,20 @@ export function ensureWorkspaceClone(
   return cloneDir;
 }
 
-export function deleteWorkspaceDirectory(workspaceName: string): void {
-  const wsDir = path.join(DEN_WORKSPACES_DIR, workspaceName);
+export function workspaceDirectoryPath(workspaceName: string): string {
+  return path.join(DEN_WORKSPACES_DIR, workspaceName);
+}
+
+export function deleteWorkspaceDirectory(
+  workspaceName: string,
+  opts: { deleteUnpushed?: boolean } = {},
+): void {
+  const wsDir = workspaceDirectoryPath(workspaceName);
   if (!fs.existsSync(wsDir)) return;
 
-  for (const entry of fs.readdirSync(wsDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const repoDir = path.join(wsDir, entry.name);
-    try {
-      const unpushed = gitCapture(
-        "git log --oneline @{u}..HEAD 2>/dev/null | wc -l",
-        repoDir,
-      );
-      if (parseInt(unpushed, 10) > 0) {
-        console.warn(
-          `  ⚠ ${entry.name} has unpushed commits — push before deleting`,
-        );
-      }
-    } catch {
-      /* empty */
-    }
+  if (!opts.deleteUnpushed) {
+    const work = unpushedUnder(wsDir);
+    if (work.length) throw new UnpushedWorkError(work);
   }
 
   assertOwnWorkspaceDir(wsDir, getDistRoot());
