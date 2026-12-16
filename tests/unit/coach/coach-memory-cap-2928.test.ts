@@ -95,7 +95,7 @@ describe("issue 2928: the Coach keeps a bounded number of prompts per agent", ()
       sessionName: "shop-ana",
       startedAt: iso(NOW - 30 * DAY),
       resumeToken: "t1",
-    } as AgentRecord;
+    } as unknown as AgentRecord;
     const report = await coachBreakdown([rec], {
       stateDir: dir(),
       now: NOW,
