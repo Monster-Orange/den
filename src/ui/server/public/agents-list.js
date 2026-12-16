@@ -486,22 +486,29 @@ function hideOtherProjects() {
   writeUrl();
 }
 
+async function inViewOrServer(r) {
+  if (!inView(r) && r.server) await switchToProjectOf(r);
+  return inView(r);
+}
+
 async function switchToProjectOf(r) {
   if (!r || inView(r)) return;
   const was = viewWorkspaces();
   st.switchedFrom = was.length === 1 ? was[0] : null;
-  await showProject(r.workspace);
+  const server = r.server || r.workspace === SERVER_WS;
+  await showProject(server ? null : r.workspace);
 }
 
 async function showProject(ws) {
   const u = new URL(location.href);
   u.searchParams.delete("ws");
-  u.searchParams.set("project", ws);
+  if (ws) u.searchParams.set("project", ws);
+  else u.searchParams.delete("project");
   history.replaceState(history.state, "", u.pathname + u.search);
-  st.scope = ws;
+  st.scope = ws ?? "all";
   try {
     // busy-ok: the stored view follows the page, which shows it already
-    await window.denShell?.api?.("POST", "/api/scope", { scope: ws });
+    await window.denShell?.api?.("POST", "/api/scope", { scope: st.scope });
   } catch {
     /* empty */
   }
@@ -535,4 +542,4 @@ function scopeLabelFor(shown) {
   return st.scope === "all" ? t("ag.all") : projName(st.scope);
 }
 
-export { GROUPS_EVERY_MS, LIST_FLOOR_MIN_PX, LIST_FLOOR_ROWS, MOVED_KEY, OTHER_GROUPS_OPEN_KEY, STOPPED_OPEN_KEY, fitListFloor, hideOtherProjects, inView, listFocusKey, loadGroups, movedNote, movedSeen, paintList, paintSub, placeHelperToggles, scopeLabelFor, setList, showProject, stoppedGroupHtml, stoppedOpen, switchToProjectOf, terminalsBodyHtml, visibleRows };
+export { GROUPS_EVERY_MS, LIST_FLOOR_MIN_PX, LIST_FLOOR_ROWS, MOVED_KEY, OTHER_GROUPS_OPEN_KEY, STOPPED_OPEN_KEY, fitListFloor, hideOtherProjects, inView, inViewOrServer, listFocusKey, loadGroups, movedNote, movedSeen, paintList, paintSub, placeHelperToggles, scopeLabelFor, setList, showProject, stoppedGroupHtml, stoppedOpen, switchToProjectOf, terminalsBodyHtml, visibleRows };
