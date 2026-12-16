@@ -14,6 +14,7 @@ export const HANDOFF_MAX_CHARS = 20_000;
 export interface HandoffResult {
   ok: boolean;
   problems: string[];
+  warnings: string[];
 }
 
 const LABEL = new RegExp(
@@ -54,9 +55,11 @@ export function handoffParts(text: string): Map<HandoffPart, string[]> {
 export function checkHandoff(text: string): HandoffResult {
   const s = String(text ?? "");
   const problems: string[] = [];
+  const warnings: string[] = [];
   if (!s.trim())
     return {
       ok: false,
+      warnings: [],
       problems: [
         `The handoff is empty. Write ${HANDOFF_PARTS.map((p) => `"## ${p}"`).join(", ")}, each with its part filled in.`,
       ],
@@ -69,12 +72,12 @@ export function checkHandoff(text: string): HandoffResult {
       problems.push(`"## ${part}" is empty. Fill it in.`);
   }
   if (s.length > HANDOFF_MAX_CHARS)
-    problems.push(
+    warnings.push(
       `The handoff is ${s.length} characters long. Keep it under ${HANDOFF_MAX_CHARS}: it is the next session's first prompt.`,
     );
   for (const id of bareIds(s))
-    problems.push(
+    warnings.push(
       `"${id}" is not explained. Say what it is, e.g. "${id} (what it is)".`,
     );
-  return { ok: problems.length === 0, problems };
+  return { ok: problems.length === 0, problems, warnings };
 }

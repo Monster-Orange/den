@@ -514,7 +514,12 @@ export async function relaunchAgent(
         resume,
         fromLast,
       ]);
-    let h: { status: string; text?: string; problems: string[] };
+    let h: {
+      status: string;
+      text?: string;
+      problems: string[];
+      warnings?: string[];
+    };
     let source = handoffFile(files);
     if (manual?.file !== undefined) {
       source = path.resolve(manual.file);
@@ -525,7 +530,12 @@ export async function relaunchAgent(
         throw usage(`agents relaunch: can't read ${source}`, 404);
       }
       const c = checkHandoff(text);
-      h = { status: c.ok ? "ok" : "invalid", text, problems: c.problems };
+      h = {
+        status: c.ok ? "ok" : "invalid",
+        text,
+        problems: c.problems,
+        warnings: c.warnings,
+      };
     } else if (manual) {
       const n = newestHandoff(files);
       if (n) source = n.file;
@@ -599,6 +609,7 @@ export async function relaunchAgent(
           manual ? [] : (before?.leftRunning ?? []),
           new Date(),
           personTimeZone(),
+          h.warnings ?? [],
         ),
         rotations: [...(rec.rotations ?? []), entry],
         beforeLaunch: () => {

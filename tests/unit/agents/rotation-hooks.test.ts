@@ -223,7 +223,11 @@ describe("SessionStart and Stop while a rotation is due", () => {
 
 describe("the handoff check", () => {
   it("passes a complete, plain handoff", () => {
-    expect(checkHandoff(GOOD_HANDOFF)).toEqual({ ok: true, problems: [] });
+    expect(checkHandoff(GOOD_HANDOFF)).toEqual({
+      ok: true,
+      problems: [],
+      warnings: [],
+    });
   });
 
   it("names each missing or empty part", () => {
@@ -247,16 +251,21 @@ describe("the handoff check", () => {
     expect(checkHandoff("").problems[0]).toMatch(/The handoff is empty/);
   });
 
-  it("names a bare ID, and a handoff too long to be a first prompt", () => {
+  it("warns on a bare ID, and on a handoff too long to be a first prompt, and accepts both", () => {
     const bare = GOOD_HANDOFF.replace(
       "Translate the CSV header.",
       "Fix AG-9 next.",
     );
-    expect(checkHandoff(bare).problems).toEqual([
+    const r = checkHandoff(bare);
+    expect(r.ok).toBe(true);
+    expect(r.problems).toEqual([]);
+    expect(r.warnings).toEqual([
       '"AG-9" is not explained. Say what it is, e.g. "AG-9 (what it is)".',
     ]);
     const long = `${GOOD_HANDOFF}\n${"word ".repeat(5000)}`;
-    expect(checkHandoff(long).problems[0]).toMatch(/Keep it under 20000/);
+    const l = checkHandoff(long);
+    expect(l.ok).toBe(true);
+    expect(l.warnings[0]).toMatch(/Keep it under 20000/);
   });
 
   it("`agents handoff-check <file|->` exits 0 when ready, 1 with each problem", async () => {
@@ -282,7 +291,11 @@ describe("the handoff check", () => {
         readHandback: async () => GOOD_HANDOFF,
       } as never),
     ).toBe(0);
-    expect(JSON.parse(out.join("\n"))).toEqual({ ok: true, problems: [] });
+    expect(JSON.parse(out.join("\n"))).toEqual({
+      ok: true,
+      problems: [],
+      warnings: [],
+    });
   });
 });
 
