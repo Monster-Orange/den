@@ -644,6 +644,7 @@ describe("Settings › Agents › Rotation (D28)", () => {
           name: "Clear After compactions for be-dev",
         })
         .click();
+      await pressFooterSave(p);
       expect((await res).status()).toBe(200);
       expect(await hScroll(p)).toBe(false);
       expect(errors).toEqual([]);
