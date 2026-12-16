@@ -18,6 +18,7 @@ interface Status {
   description?: string;
   target_url?: string;
   created_at?: string;
+  creator?: { login: string };
 }
 interface Run {
   displayTitle: string;
@@ -33,6 +34,7 @@ interface World {
   dispatchFails?: boolean;
   fetchFails?: boolean;
   bySha?: Record<string, Status[]>;
+  creators?: string[];
 }
 
 let dir: string;
@@ -117,6 +119,7 @@ const tick = (world: World) => {
       lockDir: ${JSON.stringify(path.join(dir, "lock"))},
       now: () => ${NOW},
       out: () => {},
+      creators: w.creators ?? ["tester"],
       statuses: async (sha) => (w.bySha && w.bySha[sha]) ?? w.statuses,
       post: async (sha, s) => { posted.push({ sha, ...s }); },
       dispatch: async (sha) => {
@@ -146,7 +149,13 @@ const relHead = (tag = "9.8.7-dev.1") =>
 const bed = (
   state: string,
   description = "bed PASS for v9.8.7-dev.1",
-): Status => ({ context: "release/bed", state, description });
+  login = "tester",
+): Status => ({
+  context: "release/bed",
+  state,
+  description,
+  creator: { login },
+});
 const promote = (state: string, created_at: string): Status => ({
   context: "release/promote",
   state,
@@ -323,7 +332,13 @@ const item = (
   n: number,
   state: string,
   description = "passed for v9.8.7-dev.1",
-): Status => ({ context: `release/bed-item/${n}`, state, description });
+  login = "tester",
+): Status => ({
+  context: `release/bed-item/${n}`,
+  state,
+  description,
+  creator: { login },
+});
 const requireOnMain = (text: string) => {
   fs.writeFileSync(path.join(work, ".github/release-required-items"), text);
   commit("require");
@@ -376,6 +391,49 @@ describe("issue 2477: a required item the bed did not prove is refused", () => {
     expect(
       tick({ statuses: [bed("success", COUNTED), item(7, "success")] }).code,
     ).toBe("dispatched");
+  });
+});
+
+describe("issue 2722: only a listed tester's status counts", () => {
+  const refused = (code: string, step: string, world: World) => {
+    expect(tick(world)).toMatchObject({ code: "failed", step });
+    expect(posted.at(-1)?.description).toContain(`code=${code}`);
+    expect(dispatched).toEqual([]);
+    expect(relHead()).toBe("");
+  };
+
+  it("a verdict from an unlisted account makes no commit and starts nothing", () => {
+    refused("bed-wrong-creator", "bed-creator", {
+      statuses: [bed("success", undefined, "stranger")],
+    });
+  });
+
+  it("a required item from an unlisted account is bed-item-wrong-creator", () => {
+    requireOnMain("7\n");
+    refused("bed-item-wrong-creator", "bed-item-7", {
+      statuses: [bed("success"), item(7, "success", undefined, "stranger")],
+    });
+  });
+
+  it("an empty tester list counts no PASS", () => {
+    refused("no-bed-testers", "bed-creator", {
+      statuses: [bed("success")],
+      creators: [],
+    });
+  });
+
+  it("a listed tester's verdict and item still promote", () => {
+    requireOnMain("7\n");
+    expect(
+      tick({
+        statuses: [bed("success"), item(7, "success")],
+        creators: ["other", "tester"],
+      }).code,
+    ).toBe("dispatched");
+  });
+
+  it("a verdict that is not a success needs no tester", () => {
+    expect(tick({ statuses: [], creators: [] }).code).toBe("no-pass");
   });
 });
 
