@@ -18,8 +18,11 @@
 }
 .bz-card[data-state="known"] [data-bz-line] {
   margin: 0;
-  padding: var(--space-3) var(--space-4) 0;
   line-height: 1.5;
+}
+.bz-card[data-state="known"] [data-bz-issue] {
+  color: var(--accent);
+  text-underline-offset: 2px;
 }
 .bz-card[data-state="known"] .bz-ft {
   flex-wrap: wrap;
