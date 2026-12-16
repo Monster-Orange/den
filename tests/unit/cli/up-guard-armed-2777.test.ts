@@ -3,6 +3,22 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
+jest.mock("ora", () => {
+  const stub: Record<string, unknown> = {};
+  for (const m of [
+    "start",
+    "stop",
+    "succeed",
+    "fail",
+    "info",
+    "warn",
+    "clear",
+    "render",
+  ])
+    stub[m] = () => stub;
+  return { __esModule: true, default: () => stub };
+});
+
 let tmp = "";
 const saved: Record<string, string | undefined> = {};
 const KEYS = ["DEN_ROOT", "DEN_HOME", "HOME", "DEN_SECRETS_PROVIDER"];
