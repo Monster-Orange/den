@@ -51,6 +51,14 @@
       "src/ui/server/public/agent-groups.js",
       "src/ui/server/public/agents-core.js"
     ],
+    "tests/unit/server/project-delete-keep-2871.browser.test.ts": [
+      "src/ui/server/public/project-delete.js",
+      "src/ui/server/public/project-delete-step.js"
+    ],
+    "tests/unit/server/project-delete-unpushed-2871.test.ts": [
+      "src/projects/workspace-routes.ts",
+      "src/projects/unpushed-work.ts"
+    ],
     "tests/unit/server/resume-always-2852.browser.test.ts": [
       "src/ui/server/public/agents-rows.js",
       "src/ui/server/public/agents-bar.js",
@@ -1513,6 +1521,7 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
+        "tests/unit/server/project-delete-keep-2871.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
         "tests/unit/server/report-dialog.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
@@ -2130,6 +2139,7 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
+        "tests/unit/server/project-delete-keep-2871.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
         "tests/unit/server/report-dialog.browser.test.ts",
         "tests/unit/server/report-every-page.browser.test.ts",
@@ -2324,6 +2334,7 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
+        "tests/unit/server/project-delete-keep-2871.browser.test.ts",
         "tests/unit/server/project-mcp-row.browser.test.ts",
         "tests/unit/server/project-mode.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
@@ -2607,6 +2618,7 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
+        "tests/unit/server/project-delete-keep-2871.browser.test.ts",
         "tests/unit/server/project-mcp-row.browser.test.ts",
         "tests/unit/server/project-mode.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
@@ -2744,6 +2756,7 @@
         "src/ui/server/public/persona-ui.css",
         "src/ui/server/public/persona-ui.js",
         "src/ui/server/public/project-colour-picker.js",
+        "src/ui/server/public/project-delete-step.js",
         "src/ui/server/public/project-delete.js",
         "src/ui/server/public/shell-pick.js",
         "src/ui/server/public/term-input.js",
@@ -2923,6 +2936,7 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
+        "tests/unit/server/project-delete-keep-2871.browser.test.ts",
         "tests/unit/server/project-mcp-row.browser.test.ts",
         "tests/unit/server/project-mode.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
@@ -3235,6 +3249,7 @@
         "tests/unit/projects/repo-clone.test.ts",
         "tests/unit/projects/skill-packs/skill-pack-pin-1631.test.ts",
         "tests/unit/projects/skill-packs/skill-pack-resolve-1631.test.ts",
+        "tests/unit/projects/unpushed-work-2871.test.ts",
         "tests/unit/review/review-rules-798.test.ts",
         "tests/unit/scripts/changelog-line-1611.test.ts",
         "tests/unit/scripts/docs-links.test.ts",
@@ -3471,6 +3486,7 @@
         "tests/unit/server/popup-font.browser.test.ts",
         "tests/unit/server/popup-footer.browser.test.ts",
         "tests/unit/server/project-colours.browser.test.ts",
+        "tests/unit/server/project-delete-keep-2871.browser.test.ts",
         "tests/unit/server/project-mcp-row.browser.test.ts",
         "tests/unit/server/project-mode.browser.test.ts",
         "tests/unit/server/rail-lit.browser.test.ts",
@@ -5904,6 +5920,22 @@
         "src/ui/server/theme-runtime.ts"
       ],
       "run": ["tests/unit/server/project-colours.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/ui/server/public/project-delete-step.js",
+        "src/ui/server/public/project-delete.js"
+      ],
+      "run": ["tests/unit/server/project-delete-keep-2871.browser.test.ts"],
+      "why": "starts Den as a process: its subject"
+    },
+    {
+      "when": [
+        "src/projects/unpushed-work.ts",
+        "src/projects/workspace-routes.ts"
+      ],
+      "run": ["tests/unit/server/project-delete-unpushed-2871.test.ts"],
       "why": "starts Den as a process: its subject"
     },
     {
